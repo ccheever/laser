@@ -1,0 +1,30 @@
+pub fn test_rc_registry_guards() -> bool:
+	facets no_gc, fuel
+	var r: RcRegistry=RcRegistry()
+	if r.policy(renderer: 9,slot: 0,field: 5)!=1: return false
+	if r.policy(renderer: 9,slot: 0,field: 0)!=0: return false
+	if r.admit(renderer: 9,slot: 1,flags: 0,ordered: true): return false
+	if r.admit(renderer: 9,slot: 0,flags: 32,ordered: true): return false
+	if not r.admit(renderer: 9,slot: 0,flags: 3,ordered: false): return false
+	if r.admit(renderer: 8,slot: 1,flags: 4,ordered: false): return false
+	if r.admit(renderer: 9,slot: 0,flags: 0,ordered: true): return false
+	if r.policy(renderer: 9,slot: 0,field: 5)!=1: return false
+	if r.policy(renderer: 8,slot: 0,field: 5)!=0: return false
+	if r.policy(renderer: 8,slot: 0,field: 2)!=0: return false
+	if r.policy(renderer: 9,slot: 0,field: 6)!=0: return false
+	if not r.admit(renderer: 9,slot: 1,flags: 4,ordered: false): return false
+	if not r.admit(renderer: 9,slot: 2,flags: 0,ordered: false): return false
+	if r.policy(renderer: 9,slot: 1,field: 2)!=2 or r.policy(renderer: 9,slot: 1,field: 4)!=1: return false
+	if r.policy(renderer: 9,slot: 0,field: 5)!=2: return false
+	var order: RcRegistry=RcRegistry()
+	if not order.admit(renderer: 1,slot: 0,flags: 0,ordered: true): return false
+	if order.policy(renderer: 1,slot: 0,field: 5)!=2: return false
+	if not order.admit(renderer: 1,slot: 1,flags: 31,ordered: true): return false
+	return order.policy(renderer: 1,slot: 1,field: 4)==2
+
+pub fn test_rc_registry_full() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[RcRegistrationState]=arena_new(1)
+	var listens=false
+	if rc_registry_add(edit rows:,edit listens:,renderer: 0,slot: 0,flags: 4,ordered: true): return false
+	return not listens and rows.len==0

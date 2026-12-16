@@ -1,71 +1,71 @@
 file	line	class	was	became	result	seconds	source
-build.lsrk	4	1	path.len>0 and path[0]==45	true	refused	1	if path.len>0 and path[0]==45: return 1
+build.lsrk	4	1	path.len>0 and path[0]==45	true	refused	0	if path.len>0 and path[0]==45: return 1
 build.lsrk	4	1	path.len>0 and path[0]==45	false	refused	1	if path.len>0 and path[0]==45: return 1
 build.lsrk	4	1	>	>=	refused	0	if path.len>0 and path[0]==45: return 1
-build.lsrk	4	1	==	!=	refused	0	if path.len>0 and path[0]==45: return 1
+build.lsrk	4	1	==	!=	refused	1	if path.len>0 and path[0]==45: return 1
 build.lsrk	4	1	and	or	refused	1	if path.len>0 and path[0]==45: return 1
 build.lsrk	4	3	0	1	refused	1	if path.len>0 and path[0]==45: return 1
 build.lsrk	4	3	1	2	refused	1	if path.len>0 and path[0]==45: return 1
-build.lsrk	4	3	45	46	refused	1	if path.len>0 and path[0]==45: return 1
+build.lsrk	4	3	45	46	refused	0	if path.len>0 and path[0]==45: return 1
 build.lsrk	4	3	1	0	refused	1	if path.len>0 and path[0]==45: return 1
 build.lsrk	4	3	45	44	refused	1	if path.len>0 and path[0]==45: return 1
 build.lsrk	4	3	0	1	refused	1	if path.len>0 and path[0]==45: return 1
-build.lsrk	5	1	not resolved	true	refused	0	if not resolved: return 2
-build.lsrk	5	1	not	(removed)	refused	0	if not resolved: return 2
+build.lsrk	5	1	not resolved	true	refused	1	if not resolved: return 2
+build.lsrk	5	1	not	(removed)	refused	1	if not resolved: return 2
 build.lsrk	5	1	not resolved	false	refused	1	if not resolved: return 2
-build.lsrk	5	3	2	3	refused	0	if not resolved: return 2
-build.lsrk	5	3	2	1	refused	1	if not resolved: return 2
-build.lsrk	6	1	inside and not target	false	refused	1	if inside and not target: return 3
+build.lsrk	5	3	2	3	refused	1	if not resolved: return 2
+build.lsrk	5	3	2	1	refused	0	if not resolved: return 2
+build.lsrk	6	1	inside and not target	false	refused	0	if inside and not target: return 3
 build.lsrk	6	1	inside and not target	true	refused	1	if inside and not target: return 3
 build.lsrk	6	1	not	(removed)	refused	1	if inside and not target: return 3
-build.lsrk	6	1	and	or	refused	1	if inside and not target: return 3
+build.lsrk	6	1	and	or	refused	0	if inside and not target: return 3
 build.lsrk	6	3	3	4	refused	1	if inside and not target: return 3
-build.lsrk	6	3	3	2	refused	1	if inside and not target: return 3
+build.lsrk	6	3	3	2	refused	0	if inside and not target: return 3
 build.lsrk	7	3	0	1	refused	1	return 0
-build.lsrk	18	1	completed>11	true	refused	1	if completed>11: return 32
-build.lsrk	18	1	>	>=	refused	1	if completed>11: return 32
+build.lsrk	18	1	completed>11	true	refused	0	if completed>11: return 32
+build.lsrk	18	1	>	>=	refused	0	if completed>11: return 32
 build.lsrk	18	1	completed>11	false	refused	1	if completed>11: return 32
 build.lsrk	18	3	11	10	refused	1	if completed>11: return 32
 build.lsrk	18	3	32	33	refused	1	if completed>11: return 32
-build.lsrk	18	3	32	31	refused	1	if completed>11: return 32
-build.lsrk	18	3	11	12	refused	1	if completed>11: return 32
-build.lsrk	19	1	completed!=0 and not succeeded	false	refused	0	if completed!=0 and not succeeded: return completed+16
+build.lsrk	18	3	32	31	refused	0	if completed>11: return 32
+build.lsrk	18	3	11	12	refused	0	if completed>11: return 32
+build.lsrk	19	1	completed!=0 and not succeeded	false	refused	1	if completed!=0 and not succeeded: return completed+16
 build.lsrk	19	1	and	or	refused	1	if completed!=0 and not succeeded: return completed+16
-build.lsrk	19	1	completed!=0 and not succeeded	true	refused	0	if completed!=0 and not succeeded: return completed+16
-build.lsrk	19	1	not	(removed)	refused	0	if completed!=0 and not succeeded: return completed+16
+build.lsrk	19	1	completed!=0 and not succeeded	true	refused	1	if completed!=0 and not succeeded: return completed+16
+build.lsrk	19	1	not	(removed)	refused	1	if completed!=0 and not succeeded: return completed+16
 build.lsrk	19	1	!=	==	refused	1	if completed!=0 and not succeeded: return completed+16
 build.lsrk	19	2	+	-	refused	1	if completed!=0 and not succeeded: return completed+16
 build.lsrk	19	3	16	17	refused	1	if completed!=0 and not succeeded: return completed+16
-build.lsrk	19	3	0	1	refused	1	if completed!=0 and not succeeded: return completed+16
-build.lsrk	19	3	16	15	refused	1	if completed!=0 and not succeeded: return completed+16
-build.lsrk	20	1	and	or	refused	1	if completed==6 and not hello:
-build.lsrk	20	1	==	!=	refused	1	if completed==6 and not hello:
+build.lsrk	19	3	0	1	refused	0	if completed!=0 and not succeeded: return completed+16
+build.lsrk	19	3	16	15	refused	0	if completed!=0 and not succeeded: return completed+16
+build.lsrk	20	1	and	or	refused	0	if completed==6 and not hello:
+build.lsrk	20	1	==	!=	refused	0	if completed==6 and not hello:
 build.lsrk	20	1	completed==6 and not hello	false	refused	1	if completed==6 and not hello:
-build.lsrk	20	1	completed==6 and not hello	true	refused	1	if completed==6 and not hello:
-build.lsrk	20	1	not	(removed)	refused	1	if completed==6 and not hello:
+build.lsrk	20	1	completed==6 and not hello	true	refused	0	if completed==6 and not hello:
+build.lsrk	20	1	not	(removed)	refused	0	if completed==6 and not hello:
 build.lsrk	20	3	6	5	refused	1	if completed==6 and not hello:
 build.lsrk	20	3	6	7	refused	1	if completed==6 and not hello:
 build.lsrk	21	1	delivery	true	refused	0	if delivery: return 8
 build.lsrk	21	1	delivery	false	refused	1	if delivery: return 8
 build.lsrk	21	3	8	9	refused	1	if delivery: return 8
-build.lsrk	21	3	8	7	refused	1	if delivery: return 8
+build.lsrk	21	3	8	7	refused	0	if delivery: return 8
 build.lsrk	22	3	9	8	refused	1	return 9
 build.lsrk	22	3	9	10	refused	1	return 9
-build.lsrk	23	1	==	!=	refused	1	if completed==7 and not delivery: return 9
-build.lsrk	23	1	completed==7 and not delivery	false	refused	1	if completed==7 and not delivery: return 9
-build.lsrk	23	1	and	or	refused	1	if completed==7 and not delivery: return 9
-build.lsrk	23	1	completed==7 and not delivery	true	refused	1	if completed==7 and not delivery: return 9
-build.lsrk	23	1	not	(removed)	refused	1	if completed==7 and not delivery: return 9
-build.lsrk	23	3	9	10	refused	1	if completed==7 and not delivery: return 9
+build.lsrk	23	1	==	!=	refused	0	if completed==7 and not delivery: return 9
+build.lsrk	23	1	completed==7 and not delivery	false	refused	0	if completed==7 and not delivery: return 9
+build.lsrk	23	1	and	or	refused	0	if completed==7 and not delivery: return 9
+build.lsrk	23	1	completed==7 and not delivery	true	refused	0	if completed==7 and not delivery: return 9
+build.lsrk	23	1	not	(removed)	refused	0	if completed==7 and not delivery: return 9
+build.lsrk	23	3	9	10	refused	0	if completed==7 and not delivery: return 9
 build.lsrk	23	3	7	6	refused	1	if completed==7 and not delivery: return 9
-build.lsrk	23	3	7	8	refused	1	if completed==7 and not delivery: return 9
-build.lsrk	23	3	9	8	refused	1	if completed==7 and not delivery: return 9
-build.lsrk	24	1	completed==11	true	refused	1	if completed==11: return 0
-build.lsrk	24	1	completed==11	false	refused	1	if completed==11: return 0
+build.lsrk	23	3	7	8	refused	0	if completed==7 and not delivery: return 9
+build.lsrk	23	3	9	8	refused	0	if completed==7 and not delivery: return 9
+build.lsrk	24	1	completed==11	true	refused	0	if completed==11: return 0
+build.lsrk	24	1	completed==11	false	refused	0	if completed==11: return 0
 build.lsrk	24	1	==	!=	refused	1	if completed==11: return 0
 build.lsrk	24	3	0	1	refused	1	if completed==11: return 0
-build.lsrk	24	3	11	10	refused	1	if completed==11: return 0
+build.lsrk	24	3	11	10	refused	0	if completed==11: return 0
 build.lsrk	24	3	11	12	refused	1	if completed==11: return 0
 build.lsrk	25	2	+	-	refused	1	return completed+1
 build.lsrk	25	3	1	0	refused	1	return completed+1
-build.lsrk	25	3	1	2	refused	1	return completed+1
+build.lsrk	25	3	1	2	refused	0	return completed+1

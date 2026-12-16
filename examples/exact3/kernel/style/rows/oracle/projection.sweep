@@ -1,0 +1,42 @@
+89c7a4574e78d355a8f8c53e965da72e0b670775aef75912264d1086b0f421ca
+file	line	class	was	became	result	seconds	source
+projection.lsrk	5	1	tag==29	true	refused	2	if tag==29: return 1
+projection.lsrk	6	1	tag==31	false	refused	3	if tag==31: return 2
+projection.lsrk	6	1	tag==31	true	refused	2	if tag==31: return 2
+projection.lsrk	7	1	==	!=	refused	2	if tag==12: return 3
+projection.lsrk	7	1	tag==12	true	refused	2	if tag==12: return 3
+projection.lsrk	8	1	tag==0	true	refused	2	if tag==0: return 4
+projection.lsrk	9	1	==	!=	refused	3	if tag==20: return 5
+projection.lsrk	9	1	tag==20	false	refused	2	if tag==20: return 5
+projection.lsrk	10	1	==	!=	refused	2	if tag==28: return 6
+projection.lsrk	10	1	tag==28	false	refused	2	if tag==28: return 6
+projection.lsrk	12	1	tag==35	false	refused	3	if tag==35: return 8
+projection.lsrk	12	1	==	!=	refused	2	if tag==35: return 8
+projection.lsrk	12	1	tag==35	true	refused	2	if tag==35: return 8
+projection.lsrk	13	1	tag==36	false	refused	2	if tag==36: return 9
+projection.lsrk	13	1	tag==36	true	refused	3	if tag==36: return 9
+projection.lsrk	14	1	tag==13	true	refused	2	if tag==13: return 10
+projection.lsrk	14	1	==	!=	refused	2	if tag==13: return 10
+projection.lsrk	15	1	==	!=	refused	2	if tag==14: return 11
+projection.lsrk	16	1	tag==7	true	refused	2	if tag==7: return 12
+projection.lsrk	16	1	==	!=	refused	2	if tag==7: return 12
+projection.lsrk	17	1	tag==10	false	refused	2	if tag==10: return 13
+projection.lsrk	27	1	<	<=	refused	2	if data.len<520 or written.len!=4 or ids.len>256: return bad
+projection.lsrk	27	1	>	>=	refused	2	if data.len<520 or written.len!=4 or ids.len>256: return bad
+projection.lsrk	31	1	>=	>	refused	2	if i>0 and ids[i-1]>=ids[i]: return bad
+projection.lsrk	34	1	not ks_props_set(edit table:,edit data:,id:,value: pending)	true	refused	2	if not ks_props_set(edit table:,edit data:,id:,value: pending): return bad
+projection.lsrk	34	1	not ks_props_set(edit table:,edit data:,id:,value: pending)	false	refused	2	if not ks_props_set(edit table:,edit data:,id:,value: pending): return bad
+projection.lsrk	43	1	table.width!=256 or data.len<520 or at>256	true	refused	2	if table.width!=256 or data.len<520 or at>256: return 0
+projection.lsrk	43	1	table.width!=256 or data.len<520 or at>256	false	refused	2	if table.width!=256 or data.len<520 or at>256: return 0
+projection.lsrk	43	1	or	and	refused	2	if table.width!=256 or data.len<520 or at>256: return 0
+projection.lsrk	43	1	<	<=	refused	2	if table.width!=256 or data.len<520 or at>256: return 0
+projection.lsrk	43	1	>	>=	refused	2	if table.width!=256 or data.len<520 or at>256: return 0
+projection.lsrk	45	1	at<256	false	refused	2	if at<256:
+projection.lsrk	45	1	<	<=	refused	2	if at<256:
+projection.lsrk	47	1	!=	==	refused	2	if old.tag!=37 or value.tag>36: return 0
+projection.lsrk	49	1	not ks_props_set(edit table:,edit data:,id: at,value: row)	false	refused	2	if not ks_props_set(edit table:,edit data:,id: at,value: row): return 0
+projection.lsrk	49	1	not ks_props_set(edit table:,edit data:,id: at,value: row)	true	refused	2	if not ks_props_set(edit table:,edit data:,id: at,value: row): return 0
+projection.lsrk	50	1	not valid	false	refused	2	if not valid: return 256+at
+projection.lsrk	50	1	not valid	true	refused	2	if not valid: return 256+at
+projection.lsrk	53	1	id==256	false	refused	2	if id==256: return 1
+projection.lsrk	53	1	id==256	true	refused	3	if id==256: return 1

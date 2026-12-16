@@ -28,6 +28,9 @@ fn observe<T>(adapter: impl FnOnce() -> T, stock: impl FnOnce() -> T) -> T {
 # A second fault per binding uses an alternate operand or a well-formed
 # replacement. The same fault is present in the stock-substitution trial.
 INPUT = {
+    'migration_open':'count=0',
+    'admit_requests':'key=&key[..0]', 'admit_locale':'name=&b"x"[..]',
+    'admit_finding':'host=&b"other"[..]',
     'replay':'input=&[][..]', 'revision':'root=&b"other"[..]', 'why':'host=true',
     'why_result':'subject=&b"other"[..]', 'record_append':'a=&b"other"[..]',
     'lookup':'has_app=false', 'setup_probe':'found=!found', 'setup':'check=!check',
@@ -41,6 +44,8 @@ INPUT = {
     'push_pair':'left=if right.len()<=left.len() {right} else {left}', 'migrate':'prior=!prior', 'files_push':'name=&b"x"[..]',
 }
 OUTPUT = {
+    'admit_ranges':'return Ok(0);',
+    'admit_display':'return Ok(0);',
     'web_measure':'return Ok(2);', 'step_finish':'state.field=8; return Ok(8);',
     'session_step':'rows.committed=0; return Ok(0);',
     'files_begin':'return Ok(XcliMigrationFiles{count:0,used:1});',
@@ -62,6 +67,7 @@ def alternate(fn, test):
     return pre,post
 
 DIRECT = {
+    'presentation_cases': [('projected::run(cwd,failure())','stock::run(cwd,failure())')],
     'sign_cases': [('check(i,true)', 'check(i,false)')],
     'stderr_cases': [('android_tail(raw)', 'original(raw)')],
     'android_cases': [('typed::build_android(r,release,profile,mode.clone())',

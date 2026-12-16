@@ -57,3 +57,23 @@
 [observed] K now chooses the multipart frame and the reference slot to change after insertion. The adapter still stores immutable projections for get. A public K record cannot carry even a borrowed name slice. A numeric offset suffices for K lookup but cannot be returned as a Rust reference to an entry with owned String fields. A supplemental test warms two slots, inserts out of order and replaces an occupied number.
 
 [observed] Archive 4e9c7cceda passed 89 reference and 29 supplemental cases per arm on 3214567e. Lean approved 989 sites and retained 486 checks per target. All 37 fixed edits and all 40 sampled edits in visitor.lsrk were refused. The adapter passed two original, ten registry and three supplemental tests. All 19 watched operations detected missing calls and changed K answers. The separate discarded SAF result was refused. The seven-pair medians for 200,000 SAF checks were Rust 3.366 ms and K 86.168 ms, with peak RSS 1,982,464 and 1,982,464 bytes.
+
+## Round 4 replay
+
+[observed] Export d27d322823 on 3214567e passed 89 Rust-derived and 36 supplemental K tests on each native arm and Wasm. Lean approved 1,007 sites and retained 493 checks per target. All 46 fixed edits produced named test failures. The release differential compared 7,000,000 generated cases and observed 18,202 changed public answers on sampled repeats. Its partial Rust fallback failed with `missing K call doc_saf in saf`. The ordinary overlay passed 2 crate, 10 registry and 5 supplemental tests. All 19 fixed probes detected bypasses and changed answers. The separate discard control failed as required.
+
+[observed] The generated bindings differed only in the command comment across two scratch directories on this Mac. Replacing the source path made the watched digests equal. The Linux reviewer ran the preceding revision’s native stages. This comparison did not test the revised probes on Linux.
+
+[observed] Changing the document schema to include manifest kind 5 first failed test_doc_serde_expected, which still treated kind 5 as invalid. The first invalid kind below the valid range is now 4. A deliberately reversed boundary decision in the generated probe sent an invalid boundary to header construction and tripped its precondition. The probe now observes the constructor directly. In the segmented comparison case 4, the reader counted a peeked byte and reported column 125 instead of Rust’s 124. The diagnostic pass now uses the original slice. The ordinary, split and paged comparisons agree on the million generated manifests.
+
+[observed] manifest_beyond_u32 reads a logical four GiB prefix through the production K window loop. It tests the width of the input cursor, not a four GiB retained entry or resident set. The wide path can reread and retain the original input for serde_json. Its ordered index is a single u32-length loan with two words per source entry and a three-word header. Very large individual keep arguments and the packed store’s save loan still have u32 limits. The typed projections, Serde tokenization on the wide path, wide save formatting and host operations keep this row partial.
+
+[observed] The release profile aborts on overflow, preventing unwind inspection in the first trial. With the dev profile the same original Rust and K adapter trace agreed at u64::MAX in both configurations recorded in evidence.json. The test compares the public state after the panic and after a successful wrap.
+
+[observed] For 200,000 SAF checks, the seven-pair release medians were Rust 3.065 ms and K 61.031 ms. Median peak RSS was 1,982,464 and 1,982,464 bytes respectively on the shared host.
+
+[observed] In an additional scratch trial the selective fallback called K first with the generated arguments, discarded that result and returned the original Rust answer. The comparison failed with `ignored K result doc_saf in saf at 257`. This trial is separate from the automatic selective bypass and fixed discard controls.
+
+[observed] The first full check failed at generated entry 10,794. The comparison watch mapped an ignored extension key to its existing sentinel. It now changes that case to a required numeric field and changes known fields to the unknown sentinel. The input and ordinary comparison are unchanged.
+
+[observed] A separate release trial against the Rust crate opened a 23,400,217-byte file with one escaped UTF-8 display name, compared get, inserted a second entry, compared the complete saved bytes and reopened with two entries. A file with 17 MiB of leading spaces matched Rust on success and after trailing characters were appended at column 17,825,911. These disk examples supplement the committed window and typed-row tests.

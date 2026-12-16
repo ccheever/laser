@@ -28,8 +28,10 @@ The first index sweep could return a valid handle after a failed push. The revis
 
 The cancellation list now enters K as a slice of u64 tickets. K writes delimiters and unsigned decimal digits. A million complete batch comparisons include an empty array, duplicates, zero and u64::MAX. Omitting dev_tickets or dev_batch breaks the comparison. The requests and remaining nested engine values still use serde.
 
+The current compiler rerun reached the end of the app-call, wire and native stages. The fresh samples include selections and wide. The earlier audit's extra checked-charge seed remains a fixed test. The sample history and the full input fingerprint are recorded separately. The audit measured bind under much higher shared load. The two sets of measurements leave performance unresolved.
+
 ## Measured baseline
 
-With Laser 3214567e on macOS arm64, 45 cases passed per execution on O3, sanitizer, Pilot and Wasm. In 15 paired samples the median K/Rust ratio was 1.45, ranging from 0.22 to 3.28. The Rust repeat divided by the first Rust sample ranged from 0.15 to 1.55. These are observed extrema on a shared machine. Parity remains unproven. Keep shipping Rust.
+With Laser 3214567e on macOS arm64, 45 cases passed per execution on O3, sanitizer, Pilot and Wasm. In 15 paired samples the median K/Rust ratio was 1.45, ranging from 1.10 to 5.06. The Rust repeat divided by the first Rust sample ranged from 0.91 to 1.04. These are observed extrema on a shared machine. Parity remains unproven. Keep shipping Rust.
 
-Peak test process RSS in MiB was 25.36 stock and 25.77 mixed for default, 19.77 stock and 20.14 mixed for app calls, 27.75 stock and 28.53 mixed for native. This includes fixtures and linked code. Mixed binaries include observation code. Integrated latency and marginal allocation costs remain unmeasured.
+Peak test process RSS in MiB was 25.30 stock and 26.12 mixed for default, 19.83 stock and 20.09 mixed for app calls, 28.23 stock and 28.47 mixed for native. This includes fixtures and linked code. Mixed binaries include observation code. Integrated latency and marginal allocation costs remain unmeasured.

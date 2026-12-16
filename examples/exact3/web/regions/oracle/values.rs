@@ -6,6 +6,20 @@ fn web_regions_value_stream() {
     let max=(u32::MAX as usize).min(isize::MAX as usize);
     assert_eq!(next_region_capacity(max/2+1),Some(max));
     assert_eq!(next_region_capacity(max),None);
+    // Check every combination with sentinels in authored fields.
+    let long="x".repeat(65534)+"雪-->\u{2029}\x01\x02\x03\x04\"~K~\"";
+    for flags in 0..256u32 {
+        let has=|n:u32|flags&n!=0;
+        let press=has(64).then(||PressRows{manifest:"\x01\"~K~\"".to_owned(),
+            aliases:has(2),single:has(4),sources:Default::default()});
+        let hints=if has(128) {"\x02"} else {""};
+        let actual=loader(&long,"manifest",hints,press.as_ref(),has(1),has(8),has(32),has(16),"\x03");
+        let expected=stock::loader(&long,"manifest",hints,press.as_ref(),has(1),has(8),has(32),has(16),"\x03");
+        assert_eq!(actual,expected,"paged boot {flags}");
+        let custom=format!("{long}/*aliases{{*/Y/*}}else{{*/N/*}}aliases*/");
+        assert_eq!(loader_template(&custom,has(1),has(2),has(4),has(8),has(16)),
+                   stock::loader_template(&custom,has(1),has(2),has(4),has(8),has(16)));
+    }
     let mut seed=0xa50c_ecf7_0312_f478u64;
     let mut compared=0;
     for i in 0..1_000_000u32 {

@@ -1,0 +1,119 @@
+from "saved_cache.lsrk" import GvCacheOpen, gv_saved_cache_find, gv_saved_cache_store, gv_saved_cache_flags, gv_saved_cache_mode
+from "shared.lsrk" import GvRequest
+
+// The wire image survives the syscall. Keep the borrowed directory
+// separate from a newly opened file, including when its descriptor is 0.
+fn gv_readings_issue(edit rows:Arena[GvCacheOpen],edit q:Slice[u64],action:u32) -> u32:
+	facets fuel
+	let item=GvCacheOpen(ticket:q[1]+1,directory:q[16],path_start:0,path_count:as_u32(q[15]),file:0,operation:action)
+	if not gv_saved_cache_store(edit rows:,item:): return 3
+	let row=rows.at(gv_saved_cache_find(rows:,ticket:item.ticket))
+	let req=GvRequest(generation:as_u32(q[0]),ticket:row.ticket,operation:3584+row.operation,target:row.directory,first:as_u64(gv_saved_cache_flags(row)),second:as_u64(gv_saved_cache_mode(row)),start:row.path_start,count:row.path_count)
+	q[1]=req.ticket
+	q[2]=as_u64(req.operation)
+	q[3]=req.target
+	q[4]=req.first
+	q[5]=req.second
+	q[17]=row.file
+	return 1
+
+fn gv_readings_finish(edit q: Slice[u64], reason: u64) -> u32:
+	q[2]=3590
+	q[6]=reason
+	if reason==0: return 0
+	return 2
+
+fn gv_readings_close(edit q: Slice[u64], reason: u64) -> u32:
+	q[1]+=1
+	q[2]=3589
+	q[4]=0
+	q[5]=0
+	q[6]=reason
+	return 1
+
+// 0 create directory, 1 reopen, 2 read cache, 3 replace cache.
+// Each invocation accepts one completion or starts a fresh generation.
+// A cancellation consumes the pending completion before closing its result.
+@export_abi
+pub fn gv_readings_cache(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<18: return 3
+	if q[1]==18446744073709551615: return 4
+	if q[0]>4294967295 or q[15]>4294967295 or q[7]>3: return 4
+	var rows:Arena[GvCacheOpen]=arena_new(0)
+	let last=q[2]
+	if last==0:
+		if q[1]!=0: return 4
+		if q[14]!=0: return gv_readings_finish(edit q:,reason:7)
+		q[16]=q[3]
+		if q[7]<2: return gv_readings_issue(edit rows:,edit q:,action:as_u32(q[7]))
+		return gv_readings_issue(edit rows:,edit q:,action:as_u32(q[7])+1)
+	if last<3584 or last>3589 or q[0]!=q[8]: return 4
+	if last==3589:
+		if q[1]!=q[9]: return 4
+		if q[7]<2: q[16]=0
+		q[17]=0
+		q[3]=0
+		return gv_readings_finish(edit q:,reason:q[6])
+	if q[3]!=q[16]: return 4
+	let pending=GvCacheOpen(ticket:q[1],directory:q[16],path_start:0,path_count:as_u32(q[15]),file:q[17],operation:as_u32(last)-3584)
+	if not gv_saved_cache_store(edit rows:,item:pending): return 3
+	let index=gv_saved_cache_find(rows:,ticket:q[9])
+	if index==rows.len: return 4
+	var row=rows.at(index)
+	let ok=q[10]==0
+	if ok and row.operation==1: row.directory=q[11]
+	if ok and row.operation>=3: row.file=q[11]
+	q[16]=row.directory
+	q[17]=row.file
+	if row.operation>=3 and ok: q[3]=row.file
+	else: q[3]=row.directory
+	if q[14]!=0:
+		if row.operation==2 or (ok and row.operation!=0): return gv_readings_close(edit q:,reason:7)
+		return gv_readings_finish(edit q:,reason:7)
+	if row.operation==0:
+		if not ok and q[10]!=2: return gv_readings_finish(edit q:,reason:1)
+		return gv_readings_issue(edit rows:,edit q:,action:1)
+	if row.operation==1:
+		if not ok: return gv_readings_finish(edit q:,reason:2)
+		return gv_readings_issue(edit rows:,edit q:,action:2)
+	if row.operation==2:
+		if not ok: return gv_readings_close(edit q:,reason:3)
+		var fields: FixedArray[u64,3]=fixed_new()
+		fields[0]=q[11]
+		fields[1]=q[13]
+		fields[2]=q[12]
+		let status=gv_readings_directory(edit q: fields.as_mut_slice())
+		if status!=0: return gv_readings_close(edit q:,reason:3+as_u64(status))
+	else:
+		if not ok: return gv_readings_finish(edit q:,reason:6)
+	return gv_readings_finish(edit q:,reason:0)
+
+fn gv_readings_append(edit dst: Slice[u8], n: u32, part: Slice[u8]) -> u32:
+	if n>dst.len or part.len>dst.len-n: return 4294967295
+	for i in 0..<part.len:
+		dst[n+i]=part[i]
+	return n+part.len
+
+// Only Rust str and Path::display output are admitted by the Unix adapter.
+// On a short loan the caller must discard the scratch bytes.
+@export_abi
+pub fn gv_readings_message(reason: u32, name, detail: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if reason==0: return gv_readings_append(edit dst:, n: 0, part: b"saved-caches")
+	if reason>6: return 4294967295
+	var n: u32=0
+	if reason==6:
+		n=gv_readings_append(edit dst:, n:, part: b"saved pipeline cache ")
+	else:
+		n=gv_readings_append(edit dst:, n:, part: b"the reading's directory ")
+	n=gv_readings_append(edit dst:, n:, part: name)
+	if reason==1: n=gv_readings_append(edit dst:, n:, part: b" was not made (")
+	if reason==2 or reason==6: n=gv_readings_append(edit dst:, n:, part: b" was not opened (")
+	if reason==3: n=gv_readings_append(edit dst:, n:, part: b" was not read (")
+	if reason==4: n=gv_readings_append(edit dst:, n:, part: b" belongs to another user")
+	if reason==5: n=gv_readings_append(edit dst:, n:, part: b" is open to others")
+	if reason<=3 or reason==6:
+		n=gv_readings_append(edit dst:, n:, part: detail)
+		n=gv_readings_append(edit dst:, n:, part: b")")
+	if reason==6: return gv_readings_append(edit dst:, n:, part: b"; fix: take the cold launch again")
+	return gv_readings_append(edit dst:, n:, part: b"; fix: remove it and take the cold launch again")

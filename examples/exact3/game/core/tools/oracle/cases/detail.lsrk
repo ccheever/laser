@@ -1,0 +1,117 @@
+fn gc_tools_explain_trial(a, b: Slice[u8], deep, retained: bool, resumed: u32, skip: Slice[u64], cap: u32, edit x, edit y: Slice[u8]) -> GcToolsAnswer:
+	var left: FixedArray[u32,96]=fixed_new()
+	var right: FixedArray[u32,96]=fixed_new()
+	var nodes: FixedArray[u64,512]=fixed_new()
+	var l: FixedArray[u8,256]=fixed_new()
+	var r: FixedArray[u8,256]=fixed_new()
+	var o: FixedArray[u8,256]=fixed_new()
+	var path: FixedArray[u32,200]=fixed_new()
+	return gc_tools_explain(a:, b:, deep:, retained:, resumed:, skipped: skip, wire: b"\x01", names: b"", edit left: left.as_mut_slice(), edit right: right.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit lbuf: l.as_mut_slice().take_mut(cap), edit rbuf: r.as_mut_slice().take_mut(cap), edit option: o.as_mut_slice().take_mut(cap), edit x:, edit y:, edit path: path.as_mut_slice())
+
+fn gc_tools_expect(a, b: Slice[u8], tag, status: u32) -> bool:
+	var x: FixedArray[u8,96]=fixed_new()
+	var y: FixedArray[u8,96]=fixed_new()
+	var ids: FixedArray[u64,1]=fixed_new()
+	let s=ids.as_slice().take(0)
+	let d=gc_tools_explain_trial(a:, b:, deep: true, retained: false, resumed: 0, skip: s, cap: 256, edit x: x.as_mut_slice(), edit y: y.as_mut_slice())
+	if d.status!=status or d.section!=tag: return false
+	if status!=0: return true
+	if tag==2: return d.x==12 and d.y==16 and x.as_slice().eq_at(0,b"\x22one schema\x22") and y.as_slice().eq_at(0,b"\x22another schema\x22")
+	if tag==13: return d.id==1 and d.hi-d.lo==1 and a[d.lo]==107 and d.x==7 and d.y==6 and x.as_slice().eq_at(0,b"present") and y.as_slice().eq_at(0,b"absent")
+	if tag==8:
+		if d.x!=1 or d.y!=1 or x[0]!=51 or y[0]!=52 or d.id!=7: return false
+		let q=gc_tools_explain_trial(a:, b:, deep: true, retained: true, resumed: 0, skip: s, cap: 256, edit x: x.as_mut_slice(), edit y: y.as_mut_slice())
+		if q.status!=15 or q.index!=0 or q.id!=7: return false
+		let short=gc_tools_explain_trial(a:, b:, deep: true, retained: true, resumed: 1, skip: s, cap: 1, edit x: x.as_mut_slice(), edit y: y.as_mut_slice())
+		if short.status!=14: return false
+		let full=gc_tools_explain_trial(a:, b:, deep: false, retained: false, resumed: 0, skip: s, cap: 0, edit x: x.as_mut_slice(), edit y: y.as_mut_slice())
+		return full.status==0 and full.x==7 and full.y==7 and x.as_slice().eq_at(0,b"differs") and y.as_slice().eq_at(0,b"differs")
+	return true
+
+pub fn test_gc_tools_diff_version() -> bool:
+	let a=b"EXACT3GS\xff\x00\x00\x00"
+	var x: FixedArray[u8,1]=fixed_new()
+	var y: FixedArray[u8,1]=fixed_new()
+	var ids: FixedArray[u64,1]=fixed_new()
+	let d=gc_tools_explain_trial(a:, b: b"", deep: false, retained: false, resumed: 0, skip: ids.as_slice(), cap: 0, edit x: x.as_mut_slice(), edit y: y.as_mut_slice())
+	return d.status==2 and d.detail==255 and d.hi==1 and gc_tools_expect(a: b"", b: a, tag: 0, status: 1)
+
+pub fn test_gc_tools_diff_debug() -> bool:
+	var x: FixedArray[u8,96]=fixed_new()
+	var ids: FixedArray[u64,3]=fixed_new()
+	ids[1]=7
+	ids[2]=7
+	if gc_tools_binding(ids: ids.as_slice(), id: 7)!=1 or gc_tools_binding(ids: ids.as_slice(), id: 8)!=GD_NONE: return false
+	let n=gc_tools_debug(section: 13, id: 0, cap: b"\x02\x00\x00\x00a\x0a", edit dst: x.as_mut_slice())
+	if n!=17 or not x.as_slice().eq_at(0,b"Capability(\x22a\x5cn\x22)"): return false
+	let m=gc_tools_debug(section: 7, id: 99, cap: b"", edit dst: x.as_mut_slice())
+	return m==13 and x.as_slice().eq_at(0,b"Component(99)") and gc_tools_debug(section: 8, id: 3, cap: b"", edit dst: x.as_mut_slice().take_mut(2))==GD_NONE
+
+pub fn test_gc_tools_diff_names_all() -> bool:
+	var debug: FixedArray[u8,80]=fixed_new()
+	var dst: FixedArray[u8,100]=fixed_new()
+	var path: FixedArray[u32,1]=fixed_new()
+	var nodes: FixedArray[u64,16]=fixed_new()
+	let n=gc_tools_description(section: 12, id: 0, cap: b"", name: b"", shape: b"", names: b"", has_entity: false, entity: 0, path: path.as_slice().take(0), a: b"5", b: b"6", edit nodes: nodes.as_mut_slice(), edit temp: debug.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if n!=20 or not dst.as_slice().eq_at(0,b"Emitted: 5 against 6"): return false
+	for tag in 1..<13:
+		let m=gc_tools_debug(section: tag, id: 1, cap: b"", edit dst: debug.as_mut_slice())
+		if m==0 or m==GD_NONE: return false
+		if tag==1 and not debug.as_slice().eq_at(0,b"Identity"): return false
+		if tag==2 and not debug.as_slice().eq_at(0,b"Schema"): return false
+		if tag==3 and not debug.as_slice().eq_at(0,b"Clock"): return false
+		if tag==4 and not debug.as_slice().eq_at(0,b"Arguments"): return false
+		if tag==5 and not debug.as_slice().eq_at(0,b"ContentArguments"): return false
+		if tag==6 and not debug.as_slice().eq_at(0,b"Allocator"): return false
+		if tag==7 and not debug.as_slice().eq_at(0,b"Component(1)"): return false
+		if tag==8 and not debug.as_slice().eq_at(0,b"Resource(1)"): return false
+		if tag==9 and not debug.as_slice().eq_at(0,b"Input"): return false
+		if tag==10 and not debug.as_slice().eq_at(0,b"Messages"): return false
+		if tag==11 and not debug.as_slice().eq_at(0,b"Cues"): return false
+	return gc_tools_debug(section: 13, id: 0, cap: b"", edit dst: debug.as_mut_slice())==GD_NONE
+
+pub fn test_gc_tools_diff_shapes() -> bool:
+	var a: FixedArray[u8,48]=fixed_new()
+	var b: FixedArray[u8,48]=fixed_new()
+	var nodes: FixedArray[u64,72]=fixed_new()
+	var path: FixedArray[u32,12]=fixed_new()
+	var q=GcToolsAnswer(status: 0, section: 6, id: 0, index: 0, generation: 0, entity: 0, depth: 0, x: 0, y: 0, lo: 0, hi: 0, other: 0, end: 0, why: 1, detail: 0)
+	let end=gc_tools_detail_value(q:, shape: b"", names: b"", a: b"\x00", b: b"", allocator: b"", edit nodes: nodes.as_mut_slice(), edit x: a.as_mut_slice(), edit y: b.as_mut_slice(), edit path: path.as_mut_slice())
+	if end.status!=21 or end.lo!=1: return false
+	q.section=7
+	let data=b"\x01\x00\x00\x00\x03\x00\x00\x00\x01\x00\x00\x00\x01"
+	let row=gc_tools_detail_value(q:, shape: b"\x01", names: b"", a: data, b: b"\x00\x00\x00\x00", allocator: b"\x05\x00\x00\x00\x00\x00\x00\x00", edit nodes: nodes.as_mut_slice(), edit x: a.as_mut_slice(), edit y: b.as_mut_slice(), edit path: path.as_mut_slice())
+	if row.status!=0 or row.index!=3 or row.entity!=1 or row.generation!=0 or row.x!=7 or row.y!=6: return false
+	q.section=9
+	let ext=gc_tools_detail_value(q:, shape: b"\x01", names: b"", a: data, b: data, allocator: b"", edit nodes: nodes.as_mut_slice(), edit x: a.as_mut_slice(), edit y: b.as_mut_slice(), edit path: path.as_mut_slice())
+	if ext.status!=17: return false
+	let tiny=gc_tools_detail_value(q:, shape: b"\x01", names: b"", a: data, b: data, allocator: b"", edit nodes: nodes.as_mut_slice().take_mut(7), edit x: a.as_mut_slice(), edit y: b.as_mut_slice(), edit path: path.as_mut_slice())
+	return tiny.status==13
+
+pub fn test_gc_tools_diff_windows() -> bool:
+	var a: FixedArray[u8,2]=fixed_new()
+	var b: FixedArray[u8,3]=fixed_new()
+	let q=GcToolsAnswer(status: 0, section: 6, id: 0, index: 0, generation: 0, entity: 0, depth: 0, x: 0, y: 0, lo: 0, hi: 0, other: 0, end: 0, why: 1, detail: 0)
+	let short=gc_tools_literal(q:, a: b"ABC", b: b"ABC", edit x: a.as_mut_slice(), edit y: b.as_mut_slice())
+	if short.status!=18: return false
+	let data=b"\x07\x00\x00\x00\x00\x00\x00\x00\x02\x01\x08\x00\x00\x00\x03\x00\x00\x00\x30abc"
+	if gc_tools_unpack(src: data, header: 0, blob: 10, edit dst: a.as_mut_slice())!=GD_NONE: return false
+	if gc_tools_unpack(src: data, header: 0, blob: 10, edit dst: b.as_mut_slice())!=3: return false
+	return b.as_slice().eq_at(0,b"abc")
+
+pub fn test_gc_tools_diff_input_layout() -> bool:
+	var a: FixedArray[u8,98]=fixed_new()
+	var b: FixedArray[u8,98]=fixed_new()
+	var x: FixedArray[u8,8]=fixed_new()
+	var y: FixedArray[u8,8]=fixed_new()
+	var ids: FixedArray[u64,1]=fixed_new()
+	let prefix=b"EXACT3GS\x05\x00\x00\x00"
+	let h=gd_copy(edit dst: a.as_mut_slice(), at: 0, src: prefix)
+	let k=gd_put(edit dst: a.as_mut_slice(), at: 32, kind: 4, bits: GC_CHANCE_ID)
+	a[40]=3
+	a[73]=1
+	a[77]=2
+	let n=gd_copy(edit dst: b.as_mut_slice(), at: 0, src: a.as_slice())
+	b[77]=3
+	let d=gc_tools_explain_trial(a: a.as_slice(), b: b.as_slice(), deep: true, retained: false, resumed: 0, skip: ids.as_slice(), cap: 8, edit x: x.as_mut_slice(), edit y: y.as_mut_slice())
+	return d.section==9 and d.status==0 and d.lo==77 and d.hi==78 and x[0]==50 and y[0]==51

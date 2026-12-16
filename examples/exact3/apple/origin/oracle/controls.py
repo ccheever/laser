@@ -21,6 +21,7 @@ PROBES={
  'ao_remaining':('attempt::ao_samples_remaining','out_ret ^= 1'),
  'ao_message':(ATTEMPT,'if dst.len()>1 {dst[0]=33}'),
  'ao_retry':(ATTEMPT,'out_ret=(out_ret+1)%3'),
+ 'ao_window':('attempt::ao_samples_path','if !src.is_empty() {out_ret=0}'),
  'ao_path':('attempt::ao_samples_path','if !dst.is_empty() {dst[0]=33}'),
  'ao_signal':(HOST,'if release {out_ret=99}'),
  'ao_attempt':(HOST,'out_ret=99'),
@@ -45,6 +46,7 @@ PROBES={
  'ao_account':('startup_tests::apple_admits_account_envelopes_with_the_generated_reader_and_order_links','out_ret=99'),
  'ao_product':('ao_samples_binding','out_ret=99'),
  'ao_register':(PRODUCT,'fields[2] ^= 1'),
+ 'ao_scan':(STALE,'out_ret=0'),
  'ao_check_links':(STALE,'out_ret=0'),
  'ao_start':(PRODUCT,'out_ret=false'),
  'ao_style':(OPEN,'out_ret=99'),
@@ -86,6 +88,45 @@ NATIVE={
  'ao_images':(OPEN,'out_ret=2'),
 }
 
+# Each clock consumer is perturbed separately, even when two sites share
+# the same binding, function or test. Keep the original binding probes too.
+WALL_LAUNCH='ao_samples_wall_launch'
+FALLBACK='startup_tests::fallback_wall_sample_excludes_the_pause_since_elapsed_start'
+SITES={
+    'ao_live.open_wall':(WALL_LAUNCH,'out_ret+=17.0'),
+    'ao_live.open_clocked':(FALLBACK,'out_ret+=17.0'),
+    'ao_live.open_live':(FALLBACK,'out_ret+=17.0'),
+    'ao_live.boot_clock':('clock::ao_samples_errors','out_ret=42.0'),
+    'ao_open.open_wall.entry':(WALL_LAUNCH,'out_ret=0'),
+    'ao_open.open_wall.sample':(WALL_LAUNCH,'out_ret=0'),
+    'ao_open.open_clocked.sample':(FALLBACK,'out_ret=0'),
+    'ao_open.open_live.entry':(FALLBACK,'out_ret=0'),
+    'ao_offset.open_wall':(WALL_LAUNCH,'out_ret+=17.0'),
+    'ao_offset.open_live':(RANGE,'out_ret=0.0'),
+}
+
+def clock_sites(source):
+    found={}
+    for number,line in enumerate(source.splitlines(),1):
+        fn=re.match(r'^(?:pub\(super\) )?fn (\w+)',line)
+        if fn: caller=fn[1]
+        for symbol in re.findall(r'\b(ao_live|ao_open|ao_offset)\(',line):
+            key=symbol+'.'+caller
+            if symbol=='ao_open':
+                key+='.entry' if 'engine.is_open()' in line else '.sample'
+            assert key not in found,key
+            found[key]=number
+    assert set(found)==set(SITES),set(found)^set(SITES)
+    return found
+
+def site_injections(symbol,sites):
+    for key,number in sites.items():
+        if key.startswith(symbol+'.'):
+            change=SITES[key][1]
+            yield (f'#[cfg(test)] if std::panic::Location::caller().line()=={number} '
+                   f'&& std::panic::Location::caller().file().ends_with("/clock.rs") '
+                   f'&& crate::challenge("{key}") {{ {change}; }}')
+
 def inject(symbol):
     case,change={**PROBES,**NATIVE}.get(symbol,(None,None))
     if not case: return ''
@@ -111,7 +152,7 @@ fn challenge(symbol: &str) -> bool {
 
 def exercise(tree,work,exe,report,native=False):
     outcomes=report.setdefault('answer_controls',{})
-    cases=NATIVE if native else PROBES
+    cases=NATIVE if native else {**PROBES, **SITES}
     clean={}
     missed=[]
     for symbol,(case,_) in cases.items():

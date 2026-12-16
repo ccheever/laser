@@ -1,0 +1,7 @@
+pub fn test_web_mutation_index_error() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 32]=fixed_new()
+	if web_mutation_error(code: -46, edit dst: dst.as_mut_slice().take_mut(31))!= -1: return false
+	if web_mutation_error(code: -46, edit dst: dst.as_mut_slice())!=32: return false
+	if not dst.as_slice().eq_at(0,b"Mutation write index unavailable"): return false
+	return web_mutation_error(code: -47, edit dst: dst.as_mut_slice())== -3

@@ -1,3 +1,7 @@
+mod parts {
+    use super::k;
+    include!(concat!(env!("EXACT_ORACLE"), "/adapter/parts.rs"));
+}
 use crate::k;
 use std::{io::Write, time::Instant};
 mod value {
@@ -45,16 +49,22 @@ pub fn finish(start: Option<Instant>, stage: &str, work: serde_json::Value) {
             },
             8 => {
                 let mut src = Vec::new();
-                value::pack(&mut src, &work);
+                let mut fields = parts::Fields::default();
+                let stage = fields.lend(stage);
+                value::pack_with(&mut src, &work, &mut |s| fields.lend(s));
                 let mut json = vec![0; (src.len() * 6 + 64).min(u32::MAX as usize)];
                 let size = k::host_work(&src, &mut json).unwrap();
                 assert!(size >= 0);
                 json.truncate(size as usize);
-                row.resize((json.len() + stage.len() * 6 + 200).min(u32::MAX as usize), 0);
+                row.resize(
+                    (json.len() + stage.len() * 6 + 200).min(u32::MAX as usize),
+                    0,
+                );
                 let n =
                     k::host_timing_json(stage.as_bytes(), &json, elapsed, epoch, &mut row).unwrap();
                 assert!(n >= 0);
                 row.truncate(n as usize);
+                row = fields.expand(&row);
             }
             6 => {
                 if let Err(e) = file.as_mut().unwrap().write_all(&row) {

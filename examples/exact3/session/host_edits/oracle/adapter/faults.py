@@ -7,12 +7,18 @@ import re
 import subprocess
 
 
+# ses_host_reply is internal to the K continuation. ses_host_argument is
+# hosting's search over shared SesAcceptedEdit rows. Neither is called
+# by the two assigned Rust files. The K replay and sweep check both.
+UNWRAPPED={"ses_host_reply","ses_host_argument"}
+
+
 def faultable(text):
     symbols=[]
     def wrap(m):
         signature,name,ty,body=m.groups()
-        if name=="ses_host_reply":
-            return m[0]  # internal to the K continuation
+        if name in UNWRAPPED:
+            return m[0]
         symbols.append(name)
         if ty=="SesHostEditOffer":
             changed="{ out_ret.request.op=99; out_ret }"
@@ -32,7 +38,7 @@ def faultable(text):
             +'    if std::env::var("SES_REPLACE").as_deref()==Ok("'+name+'") { return Ok('+changed+'); }\n    Ok(out_ret)\n}')
     pattern=r'(pub fn (ses_host_\w+)\([^\n]+\) -> Result<(\w+), LaserError> \{)(.*?\n)    Ok\(out_ret\)\n\}'
     result=re.sub(pattern,wrap,text,flags=re.S)
-    assert symbols and len(symbols)==text.count("pub fn ses_host_")-1
+    assert symbols and len(symbols)==text.count("pub fn ses_host_")-len(UNWRAPPED)
     return result,symbols
 
 
@@ -58,6 +64,7 @@ def fault_checks(tree,dest,run):
                 binary,=[x["executable"] for x in map(json.loads,output.splitlines()) if x.get("executable")]
             root=tree/"session"
             trace={}
+            browser={}
             filters=["hosts::style::tests::","hosts::undo::tests::"]
             listing=run(binary,*filters,"--list",cwd=root,env=env)
             for test in re.findall(r"^(hosts::(?:style|undo)::tests::\w+): test$",listing,re.M):
@@ -65,6 +72,14 @@ def fault_checks(tree,dest,run):
                     env={**env,"SES_TRACE":"1"},text=True,capture_output=True)
                 assert p.returncode==0,p.stdout+p.stderr
                 if "1 ignored" in p.stdout:
+                    # Browser cases run unchanged with --ignored when the
+                    # pinned carrier is available. Record their K returns.
+                    p=subprocess.run([binary,"--exact",test,"--ignored","--nocapture"],cwd=root,
+                        env={**env,"SES_TRACE":"1"},text=True,capture_output=True)
+                    ok=p.returncode==0 and "1 passed;" in p.stdout
+                    browser[test]=dict(passed=ok,calls=parse(p.stderr))
+                    if not ok:
+                        browser[test]["output"]=(p.stdout+p.stderr)[-1200:]
                     continue
                 assert "1 passed;" in p.stdout,p.stdout
                 calls[test]=parse(p.stderr)
@@ -94,7 +109,7 @@ def fault_checks(tree,dest,run):
                 case="measure_host_undo"
                 if name in ("ses_host_select","ses_host_read"):
                     case="measure_host_style"
-                if name=="ses_host_argument":
+                if name=="ses_host_visit":
                     case="style::tests::two_held_argument_edits"
                 pages=name in {"ses_host_hash","ses_host_window","ses_host_scan","ses_host_write"}
                 settings={"SES_PAGES":"1"} if pages else {}
@@ -125,4 +140,4 @@ def fault_checks(tree,dest,run):
             checks.append(["SES_SITE","undo::source_moved",label,called!=expected[label]])
     finally:
         binding.write_text(original)
-    return checks,trace,bodies
+    return checks,trace,bodies,browser

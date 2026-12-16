@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+hyphen.lsrk	6	1	same	true	refused	0	if same: return 0
+hyphen.lsrk	7	1	trailing	false	refused	0	if trailing: return 2
+hyphen.lsrk	8	1	not start and hanging	false	refused	0	if not start and hanging: return 1
+hyphen.lsrk	8	1	and	or	refused	0	if not start and hanging: return 1
+hyphen.lsrk	13	1	kind==0	false	refused	0	if kind==0: return true
+hyphen.lsrk	13	1	kind==0	true	refused	0	if kind==0: return true
+hyphen.lsrk	13	1	true	false	refused	0	if kind==0: return true
+hyphen.lsrk	19	1	and	or	refused	0	return as_u64(cell)+1<as_u64(end) and lu_fits(used: word, offer: available) and not lu_fits(used: word+extra, offer: available) and not opens
+hyphen.lsrk	19	1	and	or	refused	0	return as_u64(cell)+1<as_u64(end) and lu_fits(used: word, offer: available) and not lu_fits(used: word+extra, offer: available) and not opens
+hyphen.lsrk	45	1	not	(removed)	refused	1	if not terminal:
+hyphen.lsrk	46	1	>	>=	refused	0	if mode>5 or level>255 or s.end==0xffffffff: return 6
+hyphen.lsrk	46	1	mode>5 or level>255 or s.end==0xffffffff	true	refused	0	if mode>5 or level>255 or s.end==0xffffffff: return 6
+hyphen.lsrk	46	1	or	and	refused	0	if mode>5 or level>255 or s.end==0xffffffff: return 6
+hyphen.lsrk	47	1	==	!=	refused	0	let blank=te_slot_scalar(row)==32
+hyphen.lsrk	48	1	and	or	refused	0	if blank and mode==5 and s.end==s.cell+1:
+hyphen.lsrk	48	1	blank and mode==5 and s.end==s.cell+1	false	refused	1	if blank and mode==5 and s.end==s.cell+1:
+hyphen.lsrk	48	1	==	!=	refused	0	if blank and mode==5 and s.end==s.cell+1:
+hyphen.lsrk	48	1	==	!=	refused	1	if blank and mode==5 and s.end==s.cell+1:
+hyphen.lsrk	51	1	and	or	refused	1	if blank and te_phase_two(mode)!=2:
+hyphen.lsrk	52	1	==	!=	refused	0	if s.space==0:
+hyphen.lsrk	55	1	te_phase_two(mode)==1	true	refused	0	if te_phase_two(mode)==1: s.hang=1
+hyphen.lsrk	56	1	==	!=	refused	0	if s.end==s.cell+1 and same: s.joined=1
+hyphen.lsrk	57	1	not	(removed)	refused	0	if not same and (s.joined==1 or s.joined==3): s.joined=2
+hyphen.lsrk	57	1	not same and (s.joined==1 or s.joined==3)	true	refused	0	if not same and (s.joined==1 or s.joined==3): s.joined=2
+hyphen.lsrk	57	1	==	!=	refused	0	if not same and (s.joined==1 or s.joined==3): s.joined=2
+hyphen.lsrk	61	1	te_slot_outside(row)	false	refused	0	if te_slot_outside(row):
+hyphen.lsrk	66	1	s.space==0	true	refused	0	if s.space==0:
+hyphen.lsrk	69	1	and	or	refused	0	let text=not terminal and (row.packed>>24)==0
+hyphen.lsrk	69	1	==	!=	refused	0	let text=not terminal and (row.packed>>24)==0
+hyphen.lsrk	70	1	==	!=	refused	0	let within=s.joined==1 and text and same and s.level==level
+hyphen.lsrk	70	1	and	or	refused	0	let within=s.joined==1 and text and same and s.level==level
+hyphen.lsrk	72	1	==	!=	refused	0	return te_following(same: within, trailing:, start: s.joined!=0, hanging: s.hang==1)
+hyphen.lsrk	76	1	>	>=	refused	0	return target==cell and (te_phase_two(mode)==1 or (cell>0 and before==after))
+hyphen.lsrk	76	1	==	!=	refused	0	return target==cell and (te_phase_two(mode)==1 or (cell>0 and before==after))
+hyphen.lsrk	76	1	==	!=	refused	0	return target==cell and (te_phase_two(mode)==1 or (cell>0 and before==after))
+hyphen.lsrk	90	1	value.diagnostic!=0	true	refused	0	if value.diagnostic!=0: return TeSelectionExtension(present: 2, first: 0, last: 0, advance: 0, gap: 0)
+hyphen.lsrk	93	1	base==1	true	refused	0	if base==1: advance=lu_sub(a: 0, b: advance)
+hyphen.lsrk	93	1	==	!=	refused	0	if base==1: advance=lu_sub(a: 0, b: advance)
+hyphen.lsrk	94	1	level!=255 and (level&1)!=0	false	refused	0	if level!=255 and (level&1)!=0: gap=lu_sub(a: 0, b: gap)
+hyphen.lsrk	94	1	!=	==	refused	0	if level!=255 and (level&1)!=0: gap=lu_sub(a: 0, b: gap)

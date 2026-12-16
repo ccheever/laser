@@ -156,3 +156,150 @@ rejected. The final unmodified and linked libraries again each passed
 419 tests and failed five. All 14 active launch and ratchets integrations
 and 128 active exact-macos tests passed in each run. These totals count
 Rust-only paths too. See REPORT.md for the exclusions and failures.
+
+## Update 7 ownership pass
+
+The supplied compiler already reported 3214567e. A forced stock and
+linked run before edits repeated the prior counts. The integration
+branch had no incoming changes. The published snapshot was 007.
+STALE-BASE.tsv was unavailable. The build checks the actual contents
+of the vendored base files, the TOML writer and symbols.
+
+The K series reader now fills 22 AtLaunch and AtMark records from the
+frozen module. It borrows both arrays under a length precondition. A
+stale answer, wrong arm or late process returns the first failing index.
+A 23rd row stops before decoding into a slot. The first generated
+timestamp test put the warmup arms in the wrong order, returning 1
+instead of 5. Correcting the oracle case to Current then Core let it
+reach the intended check. The extra overlength vector detects deleting
+the outer guard. The reader still borrows one contiguous input window.
+
+The stream keeps one mark, a saturated count and the earliest error.
+The synchronous host lends scratch, reads both pipes and joins the
+child before reporting completion. K also chooses the first matching
+command word and renders all 15 lines. Fixed precision scales the
+binary significand before rounding. Exact decimal doubling handles
+large finite exponents. Shortest formatting uses base_display. Public
+Value creation, transport of optional numbers, OS errors and the open
+callback are still Rust. NaN results compare by class. All other
+computed numbers compare by bits, including negative zero. The public
+JSON form turns non-finite numbers into null. A raw-word comparison
+runs alongside it. Rust min and max tie rules are inapplicable here.
+
+The R9 driver enumerates changed Rust bodies in the installed scratch
+copy. Each enters a scope. Only a successful native ABI return in
+that scope counts. A nested call cannot satisfy its caller. The checker
+compiles a stock control and a linked binary, then compiles a separate
+original-body substitution for each changed entry. Each must still
+produce the stock output and lose that entry's native witness. A
+reviewed digest of the four installed modules also refuses edits that
+keep the call and discard its answer. Digest comparison alone cannot
+prove data flow. Early probe generation mistook a nested closing brace
+for the function end and rustc reported an unexpected delimiter.
+Matching balanced blocks fixed it. The first witness probe found no
+call to Arm::name and mistook the platform variants of load for an edit.
+The fixture now invokes name explicitly. Both unchanged load bodies
+stay outside the entry inventory.
+
+The first two launch comparisons shared one integration workspace.
+After the second copied the tree during the first dependent run, the
+first run recorded 126 passes and two failures in navigation_insets.
+The failed cases were image_extension_follows_the_local_title_bar_with_one_bitmap
+and navigation_scroll_insets_link_only_for_native_viewport_sessions.
+Swift reported “Error Domain=NSCocoaErrorDomain Code=256” and “The file
+‘sender.png’ couldn’t be opened”. This run is excluded from matched
+evidence. The following comparison ran in a fresh workspace.
+
+The fresh comparison matched the control, including 128 macOS passes.
+The launch checkpoint passed 418 cases on all four arms, 1,000,000
+launch input sets, 234 float edge checks and 32 original-body controls.
+Lean approved 1,911 of 3,080 sites. The 144 production mutation samples
+include 139 rejections and five documented equivalents. The launch
+source remains partial because the Rust-facing callback, process IO and
+Value interface are still required.
+
+## Update 7 product checks
+
+The sorted limit index now lives in Arena[AtMeasureLimit]. K checks a
+batch in product order and renders the individual failures and guidance.
+Rust still extracts borrowed product JSON fields, including as_u64.
+The public path no longer builds deserialized Sizes and Ledger objects
+to do those checks. Malformed input and the retained test-only map
+conversion keep this row partial. The first seal check refused the
+changed adapter pending source review. The reviewed bodies are hashed.
+The integration workspace now takes a file lock across each pair.
+
+The first sample missed a non-increasing key, a rightward search and a
+short buffer on a late failure. Direct arena and publication tests
+brought the new sample to 12/12 refused. Overall 151 of 156 production
+faults were refused and five are explained. The whole check passed
+432 cases per arm, six separate probe cases, 33 bypass controls, 234
+float edges and seven groups of one million generated cases. Lean
+approved 1,989 of 3,179 sites. Both integration runs gave 561 passes,
+five failures, 126 ignored and one excluded test.
+
+## Update 7 ledger revision
+
+One call now owns the proposed change from attribution rows through
+qualification. The old file, insertion anchor, product name, measured
+groups and byte totals stay borrowed until the result returns. The host
+emits a change notice even if the new ceilings fail a later check. K
+withholds a write on any failure or byte-identical revision. The scratch
+adapter retains two growing u32 tapes for TOML. Arena[u32].as_mut_slice()
+was rejected with LSR0107. K requests retries before any external effect,
+using geometric growth capped at the binding maximum.
+
+A reduced run matched 4,096 edits and 4,096 revisions. Early mutation
+runs found an unchecked bad row tag and width boundaries. A test now
+covers each bad row location and the retry range, including the last
+valid size. A subsequent mutant changed the push failure return. The
+loop now propagates push's boolean result directly. This does not test
+allocator failure. The final sample refused 12/12. The separate rounding
+comparison runs the unchanged Rust round function under both checked
+multiplication without debug assertions and unchecked multiplication
+with debug assertions. The K scalar result is written only on success.
+The private adapter preserves Rust's panic mode on overflow. The full
+rendering path has no corresponding proof at extreme byte counts.
+
+The recording checkpoint matched one million edits and one million
+revisions in addition to the seven previous groups. Both overflow modes
+matched 48 inputs each. All 444 cases per arm and six native probes
+passed. The 33 original-body guards refused every bypass. Of 168
+production samples 163 were refused with the same five equivalents.
+Lean approved 2,063 of 3,271 sites. The fresh stock and overlay pair
+each had 561 passes, five failures, 126 ignored and one filtered.
+
+## Swift launch inputs and symbol probes
+
+The final tests/launch.rs case bypasses the Rust tool. It compiles
+LaunchMark.swift against a small stand-in for UIKit. The original
+case and assertions stay in the paired run. A separate scratch copy
+adds a single observation at the child output in the same test to
+capture every status and stdout. The K fixture receives window-space
+view fields, revision, refusal and the rule the Rust seed drops. It
+replays the ten inputs for the stock rule and the nine variants.
+The position and size fields are unsigned integers because all these
+frames are nonnegative and integral. This is a replay of these inputs
+only. It is not a general CGRect implementation.
+
+A first mutation removed the label-type check. The bare view in the
+original case also has no text, window or area. A separate vector
+now varies only the label field. Additional guards cover the right
+and bottom edges, an empty list and coordinate addition near u32::MAX.
+All 12 samples were then refused by the fast stage. The original
+probe mutation recording remains valid. A separate differential uses
+the original catalogue scan, formatter and routine-path selector in
+a scratch module. It varies mangled names, nested receiver names, line
+ends and controls, applying UTF-8 loss replacement before the Rust
+str boundary. The reduced run passed 4,096 sets.
+
+The final check matched one million sets for each symbol reader, 100
+Swift status and byte comparisons and one extra guard case on each
+arm. The four main arms passed 444 cases each. All six separate
+native probes, 33 bypass controls and 96 overflow observations passed.
+The nine production groups again matched one million iterations each.
+The test-only change reused the matched recording pair. Production
+and both fixture mutation samples retained their results. The join
+built 515 sources across 15 groups with 17,255 of 27,020 sites approved.
+The repository check passed 22 budget tests, issue format and 2,477
+references with no errors or unchecked references.

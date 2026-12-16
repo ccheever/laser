@@ -11,8 +11,8 @@
     "verified_functions": 6,
     "total_functions": 11,
     "counterexamples": 0,
-    "approved": 10,
-    "residual": 10
+    "approved": 13,
+    "residual": 11
   },
   "rung2": {
     "commands": [
@@ -40,6 +40,38 @@
       "$CARGO_TARGET_DIR/fh/compare fh_checked_header (expect missing call)",
       "$CARGO_TARGET_DIR/fh/compare spoil_fh_checked_header (expect wrong answer)",
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/vectors.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_db.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_app.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_low.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_high.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_namespace.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_stage.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_incarnation.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_marker.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_witness.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_foreign.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_marked.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_short.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_above.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_published.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_hidden.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_cleanup.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_rollback.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_restore.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_lease.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_listing.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_barrier.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_absent.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_open.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_read_error.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_accept.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_selected.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_exhausted.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_seek.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_first_entry.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_second_entry.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_first_error.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_second_error.lsrk --json --native-timeout-ms 3600000",
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/replay.lsrk --json --native-timeout-ms 3600000"
     ],
     "generated": {
@@ -50,7 +82,7 @@
       "fh_publish_ancestor": 1000000,
       "fh_checked_header": 1000000
     },
-    "vectors": 783,
+    "vectors": 801,
     "omission_rejected": [
       "fh_database",
       "fh_staged_database",
@@ -75,24 +107,25 @@
       "fh_publish_ancestor",
       "fh_checked_header"
     ],
-    "tests": 105,
+    "tests": 107,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
     "mutation_inputs": {
-      "source_sha256": "91c64ded63a3122450dc969da09e128ebbf1340ecff02aabf7b0901093a423f5",
-      "files_sha256": "71e802edcdcdca497e380e74f4cd9ffb3ecb2f7b2481ef7d0ab59a9d4c5d05cc",
+      "source_sha256": "c2b247c867fed4528cce25ec34de9bcc60ddf6dd8bc09ae5dc0d164feed13280",
+      "files_sha256": "3318ea60b33cec3150ada147209cfe1e1c4792d2501ca3ceab0b32e8e61c8df9",
       "files": 188,
       "tests": {
-        "identity/oracle/mutations.tsv": "92e97a0422c0350a1203babef9ede71f1a6d7b32ad6dece7e3c6e2c363f6cd7b"
+        "identity/oracle/mutations.tsv": "cd9f79785e91db09fda943e9c205a55dd6ae2b5db18748ce55a53f182ff9ccdb"
       },
       "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
       "host": "macOS-27.0.1-arm64-arm-64bit",
       "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2"
     },
+    "mutation_reused": false,
     "rejected": {
       "db": 9,
       "app": 8,
@@ -103,28 +136,31 @@
       "incarnation": 4,
       "marker": 1,
       "witness": 1,
-      "foreign": 2,
+      "foreign": 1,
       "marked": 2,
-      "short": 2,
-      "above": 1,
-      "published": 1,
+      "short": 3,
+      "above": 2,
+      "published": 2,
       "hidden": 7,
-      "cleanup": 23,
+      "cleanup": 24,
       "rollback": 18,
-      "restore": 18,
+      "restore": 16,
       "lease": 9,
       "listing": 10,
-      "barrier": 10,
-      "absent": 5,
+      "barrier": 12,
+      "absent": 6,
       "open": 21,
-      "read_error": 18,
-      "accept": 21,
+      "read_error": 17,
+      "accept": 20,
       "selected": 20,
       "exhausted": 20,
-      "seek": 13
+      "seek": 13,
+      "first_entry": 2,
+      "second_entry": 3,
+      "first_error": 3,
+      "second_error": 2
     },
-    "mutation_reused": true,
-    "mutation_sha256": "adf0a971ba708757760e51884bdab72b1d8c8b21265352847e5e1b577c9bbb2f",
+    "mutation_sha256": "23579721765c9b8390a8daa6c1977f99e40d7f36d4b3c381078da6414ae1a056",
     "observed_vectors": 52
   },
   "rung3": {
@@ -149,13 +185,13 @@
       "fh_native_version": 5,
       "fh_numbered_reserved": 46,
       "fh_marker": 25,
-      "fh_foreign_entries": 3,
+      "fh_foreign_entries": 4,
       "fh_short_stage": 387,
       "fh_prepare_parent": 7,
       "fh_publish_ancestor": 27,
       "fh_checked_header": 405
     },
-    "tests_with_calls": 348,
+    "tests_with_calls": 349,
     "distinct_inputs": 52
   },
   "group": "identity",
@@ -166,6 +202,6 @@
     "identity/header.lsrk",
     "shared/header_accept.lsrk"
   ],
-  "sha256": "07df2d82f73555630f332c2854674500e4bc6fced8743b6c3b363165bd25c983",
+  "sha256": "91206802fc6a7e270e5887a68e976561bea63a042a31a99e79ac0d58581be755",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }

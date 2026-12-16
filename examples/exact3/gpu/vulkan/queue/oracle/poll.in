@@ -1,0 +1,132 @@
+use exact_gpu_device::{Reply,ReplyBody,SubmissionId,ReadbackId};
+struct Flight {
+    serial:u64,id:SubmissionId,transfers:u32,timestamps:Option<u32>,
+}
+struct Belt;
+impl Belt {
+    fn finish(&self,id:u32)->Option<ReplyBody>{
+        (id!=0).then(||ReplyBody::BufferReadback{id:id.into(),bytes:vec![]})
+    }
+}
+struct Times;
+impl Times {
+    fn finish(&self,_:&Context,pass:u32)->Option<ReplyBody>{Some(ReplyBody::PassTime{pass,nanos:None})}
+}
+#[derive(Default)]
+struct Queue{
+    cx:Context,flight:VecDeque<Flight>,retired:VecDeque<(u64,Object)>,passes:Log,counters:Log,completed:u64,
+    faults:VecDeque<(u64,SubmissionId,ReplyBody)>,replies:Vec<Reply>,loss:Option<String>,table:Log,
+    surfaces:BTreeMap<u32,()>,offscreen:BTreeMap<u32,Size>,belt:Belt,timestamps:Option<Times>
+}
+impl Default for Belt {fn default()->Self{Self}}
+impl Queue{
+    fn generation(&self)->u32{7}
+    fn flush_all_timings(&mut self){}
+    fn surface_live(&self)->Result<(),String>{self.loss.clone().map_or(Ok(()),Err)}
+    // METHODS
+    fn snapshot(&self)->Vec<u64>{
+        let mut q=vec![0;38+12+11*5];
+        q[0]=self.generation().into();q[1]=self.completed;
+        if self.loss.is_some(){q[2]=77}
+        q[3]=self.flight.len() as u64;q[4]=self.faults.len() as u64;q[5]=self.replies.len() as u64;
+        q[6]=self.cx.calls.get();q[9]=77;q[13]=3;
+        for (i,f) in self.flight.iter().enumerate(){
+            let p=14+i*8;
+            q[p..p+8].copy_from_slice(&[f.serial,f.id.0,f.serial+40,f.serial+50,f.serial+60,
+                                         f.transfers.into(),f.timestamps.unwrap_or(0).into(),0]);
+        }
+        for (i,(serial,id,b)) in self.faults.iter().enumerate(){
+            let p=38+i*4;
+            let (_,cmd,why)=body(b);
+            q[p..p+4].copy_from_slice(&[*serial,id.0,cmd,why]);
+        }
+        for (i,r) in self.replies.iter().enumerate(){
+            let p=50+i*5;
+            let (tag,a,b)=body(&r.body);
+            q[p..p+5].copy_from_slice(&[r.generation.into(),r.submission.0,tag,a,b]);
+        }
+        q
+    }
+}
+fn body(b:&ReplyBody)->(u64,u64,u64){
+    match b {
+        ReplyBody::BufferReadback{id,..}=>(9,*id,0),
+        ReplyBody::PassTime{pass,..}=>(4,(*pass).into(),0),
+        ReplyBody::Fault{command_index,reason}=>{
+            let token=if reason=="lost"{77}else{reason.split(';').next().unwrap().parse().unwrap()};
+            (1,command_index.unwrap_or(u32::MAX).into(),token)
+        },
+        ReplyBody::DeviceLost{generation}=>(5,(*generation).into(),0),
+        _=>unreachable!()
+    }
+}
+
+#[test]
+fn deliveries(){
+    for statuses in [&[][..],&[0],&[2],&[1],&[1,1,1],&[1,0,1],&[1,2,1],&[4294967292,1],&[1,4294967295,0]]{
+        for pending in [&[][..],&[(1,11)],&[(2,12),(2,15),(3,16)],&[(3,15),(1,11)]]{
+            for force in [false,true] {
+                let mut s=Queue{timestamps:Some(Times),..Default::default()};
+                for (i,&status) in statuses.iter().enumerate(){
+                    let serial=i as u64+1;
+                    s.flight.push_back(Flight{serial,id:SubmissionId(10+serial),
+                        transfers:if i==1{0}else{serial as u32+80},timestamps:(i!=2).then_some(30+serial as u32)});
+                    s.cx.status.insert(serial,status);
+                }
+                for &(serial,id) in pending{
+                    s.faults.push_back((serial,SubmissionId(id),ReplyBody::Fault{
+                        command_index:Some(id as u32+6),reason:format!("{id}; fix: retry")
+                    }));
+                }
+                let mut q=s.snapshot();
+                if force{
+                    s.record_loss("lost".into());
+                    let (_,got)=compare!(gv_queue_lose,q,s.snapshot(),0);
+                    compare!(gv_queue_lose,got.clone(),got,0);
+                }else{
+                    q[10..10+statuses.len()].copy_from_slice(statuses);
+                    let result=s.reap();
+                    if result.is_err(){s.record_loss("lost".into());}
+                    let mut out=s.snapshot();
+                    out[7]=q[3]-out[3];out[8]=result.err().unwrap_or_default().as_raw() as u32 as u64;
+                    out[10..13].copy_from_slice(&q[10..13]);
+                    compare!(gv_queue_poll,q,out,0);
+                }
+            }
+        }
+    }
+}
+#[test]
+fn hosts(){
+    for id in [0,1,2,3,u64::MAX,1<<32] {
+        for ids in [&[][..],&[0,2],&[3,1,1],&[1<<32,u64::MAX]] {
+            let mut s=Queue::default();
+            for &f in ids{s.faults.push_back((0,SubmissionId(f),ReplyBody::Committed));}
+            let mut q=vec![id];q.extend_from_slice(ids);
+            compare!(gv_queue_awaits,q.clone(),q,s.awaits_present_fault(SubmissionId(id)) as u32);
+        }
+    }
+    for target in [0,1,2,3,u32::MAX] {
+        for (lost,w,h,native) in [(true,0,0,true),(false,0,1,false),(false,1,0,false),
+            (false,8,8,true),(false,9,1,false),(false,1,9,false),(false,8,8,false),(false,1,2,false)]{
+            let mut s=Queue::default();
+            s.cx.properties.limits.max_image_dimension2_d=8;
+            if lost{s.loss=Some("lost".into());}
+            if native{s.surfaces.insert(target,());}
+            for v in [1,3]{s.offscreen.insert(v,Size{width:3,height:v});}
+            let snapshot=|s:&Queue|{
+                let mut q=[0;17];
+                q[..8].copy_from_slice(&[lost as u64,target.into(),w as u64,h as u64,8,native as u64,s.offscreen.len() as u64,s.table.0]);
+                for (j,(k,v)) in s.offscreen.iter().enumerate(){
+                    let p=8+3*j;q[p..p+3].copy_from_slice(&[(*k).into(),v.width.into(),v.height.into()]);
+                }
+                q
+            };
+            let q=snapshot(&s);
+            let result=s.offscreen_target(SurfaceId(target),Size{width:w,height:h});
+            let status=match result {Ok(())=>0,Err(e) if e=="lost"=>1,Err(e) if e.starts_with("invalid")=>2,
+                                     Err(e) if e.starts_with("view has")=>3,_=>unreachable!()};
+            compare!(gv_queue_attach,q,snapshot(&s),status);
+        }
+    }
+}

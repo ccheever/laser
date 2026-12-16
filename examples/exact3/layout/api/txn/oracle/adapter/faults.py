@@ -71,15 +71,16 @@ def inject_sites(source,rollback,review):
     for label,line in zip(root_trials,(solve,admission,solve)):
         # The two identical keys carry distinct solvers in the stock job.
         condition=f"std::panic::Location::caller().line()=={line} && keys.len()==2 && out_ret==0 && keys[0]==keys[1]"
-        guards[label]=(condition,"1" if label==root_trials[0] else "keys.len() as u32")
+        guards[label]=(condition,"1" if label==root_trials[0] else "base+keys.len() as u64")
     return source,guards
 
 # Other entries use the stock-checked Cargo tests, examples or the
 # private fixture. Keep refusal and malformed-command probes separate
 # from the in-domain changes below. Both sets must be detected.
 other={
-    "la_tree_can_recycle":"false","la_tree_issue":"false","la_tree_overflow":"0",
-    "la_tree_withdraw":"false","la_tree_free_stack":"u32::MAX",
+    "la_tree_can_recycle":"false","la_tree_page_insert":"false","la_tree_overflow":"0",
+    "la_tree_page_take":"false","la_tree_page_next":"false",
+    "la_tree_page_live":"false","la_tree_slot_page":"0",
     "la_tree_prepare_fields":"false","la_tree_unlink_field":"0",
     "la_tree_leaf_save":"0","la_tree_leaf_pop":"0","la_txn_reinstate":"false",
     "la_accepted_change":"4","la_accepted_read":"4","la_counter_change":"4","la_table_read":"0",
@@ -178,8 +179,8 @@ def hooks(name,guards):
     # At the audited finder, independently recompute the Rust position.
     original="out_ret"
     if name=="la_txn_find_root":
-        original="""keys.iter().position(|&key| key==((u64::from(index)<<32)|u64::from(generation)))
-            .unwrap_or(keys.len()) as u32"""
+        original="""base+keys.iter().position(|&key| key==((u64::from(index)<<32)|u64::from(generation)))
+            .unwrap_or(keys.len()) as u64"""
     return write+"".join(f"""
     if std::env::var("TXN_CHANGE").as_deref()==Ok("{label}") && {condition} {{
         eprintln!("changed {label}");

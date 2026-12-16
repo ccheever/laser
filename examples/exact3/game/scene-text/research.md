@@ -548,7 +548,7 @@ st_candidate and st_field_start run within other K bodies.
 
 ## Update 7
 
-The [second audit response](AUDIT-RESPONSE.md) describes the two
+The [second audit response](AUDIT-RESPONSE-7.md) describes the two
 reproduced panics and the fixes for F1 through F5. The integration base
 was aa4e82d684. The implementation and check ran from 4b59ac8dd4.
 The compiler was 3214567e49a7c269f30b969994aa3e2fde1541a2.
@@ -601,7 +601,7 @@ duplicates the modified function and affected callers. It first checks
 the original path on the same data. The mutation run uses the first
 wrong answer as a witness. The three-arm totals above apply to clean K.
 The input hashes permit reuse of this result on identical inputs.
-The [separate sample](AUDIT-RESPONSE.md#additional-mutations) on seed 7
+The [separate sample](AUDIT-RESPONSE-7.md#additional-mutations) on seed 7
 covered lex, grammar and edit. The other fourteen files keep their
 earlier sample and corresponding compiler pin in the Update 6 table.
 
@@ -638,3 +638,130 @@ for 10,000. The resident warm median was 223 µs for checking and
 1.289458 ms for baking. These timings include Rust work. The one-minute
 load average at the end of the command was 149.76. Contention varies
 and these figures describe this machine and run only.
+
+## Third audit and the description controls
+
+[Round three](AUDIT-RESPONSE.md) covers the sibling refresh and parser
+limit at 370d749233. The baseline receipt for that run is in e375cddc60.
+The implementation at 3dec0da205 extends the partial describe.rs
+row. Commit 22f9e9aef8 adds a separate witness for resident::q after
+the new K implementation displaced its last stock Rust caller. The earlier run counts in this file refer to the named revisions.
+The current receipts below refer to the extension.
+
+### Traversal and formatting
+
+The original visitor entered a field, parsed its effective value, walked
+its children, then printed the parent. K now chooses these operations
+using an editable StTraversal and a slice of StControlLevel records.
+It tracks the next index and count in each frame and carries the
+conjunction of all ancestor source flags. For a defaulted parent whose
+text contains an explicit child, the child has a value but no written
+source. The private inherited_controls case tests this distinction,
+a written child under a hidden root and a visible written child.
+
+The adapter lends the stack, holds pending text and parsed ranges,
+projects reflection rows, looks up tools, decodes numeric and composite
+defaults, selects effective text and calls the mixed parser. A complete
+control, its string packet and the descriptor projection must fit u32
+loans. Oversized packets can still fail in the Rust adapter. The
+describe.rs row remains partial. Only the stock tests contribute to
+its runtime coverage.
+
+The formatter renders numeric extents and steps using the vendored
+number formatter with the Rust display convention. Labels are JSON
+strings or null. The genmeta comparison uses seed 0x543f8db, three
+independent floating-point inputs per row and all eight combinations
+of extent, step and name rendering. Every fifth case uses generated
+IEEE bits. The remaining cases draw from signed zeros, subnormals,
+finite extrema, infinities and NaN. Nonfinite values here test rendering
+of a supplied description. They do not change the scene number grammar.
+The comparison checks the original hints function, name or field joins
+and the original enclosing object. All one million cases matched.
+There are 160 saved rows in [meta.hex](oracle/meta.hex).
+
+The separate [recursive model](oracle/limits/traversal.rs) made
+429,491,056 member visits on a million synthetic trees to depth 33.
+It checked selection, child requests, return order, sibling indexes,
+source propagation and root termination, reusing dirty storage on
+each new root. This stress test is independent of the Rust text oracle
+and adds no rows to the normal generated count.
+
+The [large lexer comparison](oracle/limits/over4g.py) ran on the same
+K-only build. Rust and the adapter agreed on all three tokens and no
+faults, including the 4,294,967,296 start offset. Peak resident memory
+for the separate run was 8,593,014,784 bytes.
+
+### Mutation coverage
+
+The new controls.lsrk was the only changed implementation file.
+[Seed 8](oracle/samples-8/inputs.json) records the compiler pin, command,
+70 input hashes and [the raw sample](oracle/samples-8/controls.tsv).
+The fast native replay refused 39 of 40 faults. The remaining fault
+at line 31 replaced the phase-3 guard by true. The old invalid phase
+probe happened to use an exhausted frame, which failed on a second
+guard regardless of phase. Both stages accepted the fault.
+
+Commit 3dec0da205 starts that probe on a live member, checks refusal
+without cursor movement, then finishes the same member with phase 3.
+The exact change now fails the first boundary check. The paired
+directed suite includes it, the propagation of source across an
+unwritten edge and a valid empty fragment. The first two fail
+test_st_field_next and the third fails st_meta. No new equivalence
+was needed. Older per-file samples retain their original pins above.
+The samples mode reports the extra test in oracle/transport.lsrk as
+a change since seed 8. It also reports the older seed 7 differences.
+Neither table supplies credit to the current directed run.
+
+### Evidence for the extended implementation
+
+The full check ran unedited in a new local clone of 22f9e9aef8 on
+macOS arm64 with K 3214567e49a7c269f30b969994aa3e2fde1541a2 and
+rustc 1.100.1. The native build approved 2,035 of 3,296 sites, including
+providers, with 1,261 residual. The K-only run with RUST_TREE unset and
+the separate record run produced the same joined source. Its SHA-256 is
+`29934041a5154e90eee2987ad74c8395b2b08d31f5bf629bf542e3f22dfdecc3`.
+The Wasm module on this host occupied 301,460 bytes. All 903 returned
+paths matched the reference lengths and bytes.
+
+The separate record run at 3dec0da205 regenerated 10,295 rows in 20
+files. The five private integration tests are independent of this
+corpus. Both full and record runs passed 97 tests across optimized
+native, sanitized native and Pilot. The 16 generated families exercised
+16 million inputs. The [paired mutation run](oracle/seeded.json)
+executed all 85 faults and produced the same results as a standalone
+run. The supplemental iterator and lexer stress tests above are
+excluded from all those counts.
+
+The initial extended check reached both suites but stopped on the
+missing st_quote call. The previous Rust formatter used resident::q
+directly. The new K formatter quotes labels inside K. A private test now
+calls the original resident::opt and q entry points and exercises growth
+on control characters. The adapter grows output on an explicit short
+write and caps the loan at u32::MAX. All five private tests ran on
+both sides. The required-entry gate still checks every binding.
+
+The [full receipt](evidence.json) records 211 passing scene-text tests
+and two ignored measurements. The unchanged Rust control had the same
+counts on rerun. Lantern Isle passed 11 cases and reached 25 entries.
+Of the 213 stock scene-text cases, 196 reached K, including 14 isolated
+workers or subprocesses and both release cases. The stock trace reached
+93 bindings. Three more came from the private cases. All 96 had both a
+failed block and a failed answer substitution. The separate baked table
+consumer also passed. The receipt counts all 42 Rust files and 14,192
+lines. The 17 untraced cases are identified in its inventory.
+
+Both [release tests](oracle/measurements.json) passed on the first trial.
+Lantern Field took 73.375 µs, 1,250 entities took 3.9325 ms and 10,000
+took 26.904958 ms. The resident warm median was 219.125 µs for checking
+and 1.235042 ms for baking. These are mixed-build measurements. The
+one-minute load average was 90.17 at the end of the run.
+
+The [path benchmark](oracle/bench-final.csv) used seven alternating
+pairs of 400,000 operations. Each returned checksum 6,500,000.
+Medians include allocation and the process memory figure covers the
+entire executable.
+
+| Engine | Time in ms | Peak resident bytes |
+|---|---:|---:|
+| K | 21.173833 | 2,408,448 |
+| Rust | 65.110959 | 2,490,368 |

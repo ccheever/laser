@@ -1,0 +1,65 @@
+// A world entity has a small list for all its parts and generations.
+// Overlay and instance owners never enter this directory.
+pub record RcEntityLink:
+	entity: u32
+	generation: u32
+	part: u32
+	next: u32
+	live: u8
+
+const RC_CHAIN_END: u32=0xffffffff
+
+// A count in the upper word charges every live row visited, including
+// misses. A missing head and an empty chain both cost zero comparisons.
+@export_abi
+pub fn rc_store_find(heads: Slice[u32], links: Slice[RcEntityLink], entity,generation,part: u32) -> u64:
+	facets no_gc, fuel
+	if entity>=heads.len: return as_u64(RC_CHAIN_END)
+	var at=heads[entity]
+	var visits: u64=0
+	for i in 0..<links.len:
+		if at>=links.len: break
+		let row=links[at]
+		if row.live!=1 or row.entity!=entity: break
+		visits+=0x100000000
+		if row.part==part and row.generation==generation: return visits|as_u64(at)
+		at=row.next
+	return visits|as_u64(RC_CHAIN_END)
+
+@export_abi
+pub fn rc_store_link(edit heads: Slice[u32], edit links: Slice[RcEntityLink], entity,generation,part,index: u32) -> bool:
+	if entity>=heads.len or index>=links.len: return false
+	if links[index].live!=0: return false
+	let next=heads[entity]
+	if next!=RC_CHAIN_END:
+		if next>=links.len or links[next].entity!=entity or links[next].live!=1: return false
+	links[index]=RcEntityLink(entity:,generation:,part:,next:,live: 1)
+	heads[entity]=index
+	return true
+
+// Only splice a reachable live row, even when the caller retained an
+// earlier position that the free list has since issued to a new owner.
+@export_abi
+pub fn rc_store_unlink(edit heads: Slice[u32], edit links: Slice[RcEntityLink], entity,generation,part,index: u32) -> bool:
+	facets no_gc, fuel
+	if entity>=heads.len or index>=links.len: return false
+	var at=heads[entity]
+	var prior=RC_CHAIN_END
+	for i in 0..<links.len:
+		if at>=links.len: return false
+		var row=links[at]
+		if row.live!=1 or row.entity!=entity: return false
+		if at==index:
+			if row.part!=part or row.generation!=generation: return false
+			if prior==RC_CHAIN_END:
+				heads[entity]=row.next
+			else:
+				var p=links[prior]
+				p.next=row.next
+				links[prior]=p
+			row.live=0
+			links[at]=row
+			return true
+		prior=at
+		at=row.next
+	return false

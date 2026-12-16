@@ -13,11 +13,11 @@ import runpy
 from seeds import refuse
 sys.path.append(str(Path("../oracle").resolve()))
 from replay_result import complete
-from render import replay
+from render import replay,focused
 
 mode=sys.argv[1] if len(sys.argv)>1 else "all"
-if mode not in ("all","portable","bench","replay","k-only","seeds","link","sample"):
-    raise SystemExit("expected all, portable, bench, replay, k-only, seeds, link or sample")
+if mode not in ("fast","all","portable","bench","replay","k-only","seeds","link","sample"):
+    raise SystemExit("expected fast FILE, all, portable, bench, replay, k-only, seeds, link or sample")
 target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
 target.mkdir(exist_ok=True,parents=True)
 work=Path(tempfile.mkdtemp(dir=target,prefix="driver_"))
@@ -83,7 +83,7 @@ def main():
     report.update(compiler_pin=re.search("git=(\\w+)",version)[1],rustc=run("rustc","--version").stdout.strip())
     source="\n".join(Path(f).read_text() for f in Path("sources.order").read_text().split())
     for f in Path("vendor/base").glob("*.lsrk"):
-        if mode!="replay":
+        if mode not in ("replay","fast"):
             snap=sorted(Path("../../base/snapshot").glob("[0-9][0-9][0-9]"))[-1]
             assert f.read_bytes()==(snap/f.name).read_bytes()
             report.setdefault("base",{})[f.name]=snap.name
@@ -96,10 +96,20 @@ def main():
     source=source.replace('"../types.lsrk"','"types.lsrk"').replace('"vendor/base/','"')
     impl=work/"session.lsrk"
     impl.write_text(source)
+    if mode=="fast":
+        name=sys.argv[2]
+        tests=focused(name,replay(name))
+        suite=work/"suite.lsrk"
+        suite.write_text(source+"\n"+tests)
+        run(laser,"build",suite,"--lean","--release","--target=wasm32","-o",work/"suite.wasm")
+        n=int(run("node","oracle/wasm.js",work/"suite.wasm").stdout)
+        assert n==tests.count("pub fn test_") and n>0
+        print(n,"focused wasm cases")
+        return
     if mode=="seeds":
         print(len(refuse(run,laser,work,source,replay())))
         return
-    if mode!="replay":
+    if mode not in ("replay","fast"):
         report[phase]={}
         for arch in ["native64","wasm32"]:
             data=json.loads(run(laser,"verify",impl,"--lean","--target="+arch,"--json").stdout)
@@ -130,7 +140,9 @@ def main():
         shutil.copyfile("oracle/compare.rs",work/"compare.rs")
         projection=Path("oracle/adapter/driver.rs").read_text()
         emit=projection[projection.index("fn emit("):projection.index("fn msg(")]
-        (work/"generated.rs").write_text(Path("oracle/generated.rs").read_text()+"\n"+emit)
+        helpers=projection[projection.index("const PAGE:"):projection.index("fn hintable(")]
+        helpers+=projection[projection.index("fn scalars("):projection.index("type Issued =")]
+        (work/"generated.rs").write_text(Path("oracle/generated.rs").read_text()+"\n"+emit+helpers.replace("65536;","5;"))
         run("rustc","--edition=2021","-O","compare.rs","-Lnative=.","-lstatic=session",cwd=work)
         requested=5000 if mode=="sample" else 1000000
         cases,valid,lossy=map(int,run(work/"compare",str(requested)).stdout.split())
@@ -140,9 +152,9 @@ def main():
             return
         assert cases>=1000000 and 0<valid<cases and 0<lossy<cases
         report["generated"]=dict(each=cases,accepted_clocks=valid,lossy_http=lossy,
-            comparisons=["clock","HTTP","chunked HTTP","layout","measured bits","number","hint","declared","join","equal","hintable","settle","message fields","join fields"])
+            comparisons=["clock","paged clock","paged hint","HTTP","chunked HTTP","layout","measured bits","number","hint","declared","join","equal","hintable","settle","message fields","join fields"])
     suite=work/"suite.lsrk"
-    tests=replay()
+    tests=replay(sys.argv[2] if mode=="replay" and len(sys.argv)>2 else None)
     suite.write_text(source+"\n"+tests)
     data=complete(json.loads(run(laser,"test",suite,"--json").stdout),suite)
     assert data["ok"] and data["passed"]==tests.count("pub fn test_")
@@ -160,9 +172,11 @@ def main():
     link=runpy.run_path("oracle/adapter/link.py")
     dest=link["link"](run,laser,work)
     controls=link["skips"](run,dest)
+    report[phase]["quote_scalar_cases"]=0x110000-0x800
+    report[phase]["adapter_effects"]=controls["effects"]
     report[phase]["skips"]=controls["skipped"]
     report[phase]["substitutions"]=controls["substituted"]
-    print(len(report[phase]["skips"]),"skips and Rust substitutions refused per control",flush=True)
+    print(len(report[phase]["skips"]),"skips, substitutions and adapter effects per control",flush=True)
     report["source_hashes"]={f:hashlib.sha256(Path(f).read_bytes()).hexdigest()
         for f in Path("sources.order").read_text().split()+["oracle/adapter/driver.rs","oracle/harvest.rs"]}
     if mode=="portable":

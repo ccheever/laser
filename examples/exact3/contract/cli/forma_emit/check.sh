@@ -7,4 +7,10 @@ if [ -z "${CARGO_TARGET_DIR:-}" ]; then
     target=$(mktemp -d)
     export CARGO_TARGET_DIR="$target/target"
 fi
-exec python3 -u oracle/check.py "$@"
+case "${1:-check}" in
+    receipts) exec python3 -B oracle/receipts.py ;;
+    check|strict)
+        python3 -u oracle/check.py "$@"
+        exec python3 -B oracle/receipts.py ;;
+    *) exec python3 -u oracle/check.py "$@" ;;
+esac

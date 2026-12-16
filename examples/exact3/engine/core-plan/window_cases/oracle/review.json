@@ -1,0 +1,106 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+  "rungs": {
+    "1": [],
+    "2": [
+      {
+        "command": "$LASER test verify_fixture.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "comparator": true,
+        "passed": 23,
+        "tests": 23,
+        "failed": 0
+      },
+      {
+        "command": "$LASER test fault_gap_sign.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "gap_sign",
+        "passed": 0,
+        "tests": 1,
+        "failed": 1,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test fault_hash_checked.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "hash_checked",
+        "passed": 0,
+        "tests": 1,
+        "failed": 1,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test fault_pin_miss.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "pin_miss",
+        "passed": 0,
+        "tests": 1,
+        "failed": 1,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test fault_no_compare.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "no_compare",
+        "passed": 19,
+        "tests": 23,
+        "failed": 4,
+        "mutation_refused": true
+      }
+    ],
+    "3": []
+  },
+  "base": {
+    "vendor/base/checksum.lsrk": "007",
+    "vendor/base/codec.lsrk": "007",
+    "vendor/base/cursor.lsrk": "007",
+    "vendor/base/digest.lsrk": "007",
+    "vendor/base/fields.lsrk": "007",
+    "vendor/base/ignore.lsrk": "007",
+    "vendor/base/json.lsrk": "007",
+    "vendor/base/libm/binary.lsrk": "007",
+    "vendor/base/libm/cube.lsrk": "007",
+    "vendor/base/libm/elementary.lsrk": "007",
+    "vendor/base/libm/fused.lsrk": "007",
+    "vendor/base/libm/integral.lsrk": "007",
+    "vendor/base/libm/logarithm.lsrk": "007",
+    "vendor/base/libm/power.lsrk": "007",
+    "vendor/base/libm/remainder.lsrk": "007",
+    "vendor/base/libm/roots.lsrk": "007",
+    "vendor/base/libm/selection.lsrk": "007",
+    "vendor/base/libm/single.lsrk": "007",
+    "vendor/base/libm/trig.lsrk": "007",
+    "vendor/base/number.lsrk": "007",
+    "vendor/base/order.lsrk": "007",
+    "vendor/base/pull.lsrk": "007",
+    "vendor/base/radix.lsrk": "007",
+    "vendor/base/table.lsrk": "007",
+    "vendor/base/text.lsrk": "007",
+    "vendor/base/vector.lsrk": "007",
+    "lists/vendor/base/006/fields.lsrk": "007",
+    "lists/vendor/base/006/number.lsrk": "007",
+    "lists/vendor/base/006/text.lsrk": "007",
+    "rows/vendor/base/007/text.lsrk": "007",
+    "data/vendor/base/007/text.lsrk": "007"
+  },
+  "gate_controls": 21,
+  "sweep": {
+    "sha256": "c6151fec6584bbf436c866ff22aafd9373405f08c080168a0eeb1d4de7a2ecf6",
+    "files": 55,
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "joined_index": "ddc2cf02af0f8e55c515d76ed38513499817453d15f7525632e2520e55eb8424",
+    "results": {
+      "refused": 38,
+      "SURVIVED": 2
+    }
+  }
+}

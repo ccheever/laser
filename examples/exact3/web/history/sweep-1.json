@@ -20,13 +20,13 @@
     "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
   },
   "script_parts": {
-    "complete": false,
+    "complete": true,
     "inputs": "cf3ed065bd905daccde0a96a0e04a891dc0d9d6f2ee4dec4f562dd1ae46a2125",
     "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
   },
   "settings_shape": {
-    "complete": false,
-    "inputs": "372c7672743496be16b9b267707900749ab25d5ca38dde4dfbc9b58ad77baec0",
+    "complete": true,
+    "inputs": "b774da5b18d34869da79d1f24c74b4ea3c3dc271c30fea5d28cb6a05e811f2ba",
     "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
   },
   "tab_keys": {

@@ -1,0 +1,4 @@
+pub fn test_diagnostic_invalid() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,1]=fixed_new()
+	return at_prebuilt_commit_error(s: b"\xff",edit dst: dst.as_mut_slice())==0

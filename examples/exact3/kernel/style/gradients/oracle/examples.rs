@@ -331,4 +331,175 @@ fn main() {
             place(s, w, h)
         }
     }
+    rendering();
+}
+fn paint(c: ColorValue, mode: ColorText) {
+    let [tag, a, b, c2, d] = authored(c);
+    let mut text = String::new();
+    if mode == ColorText::Css {
+        color_css(&mut text, c)
+    } else {
+        color_text(&mut text, c, mode)
+    }
+    let provider = source_text(c, mode);
+    emit(
+        10,
+        tag,
+        &u32s(&[a, b, c2, d]),
+        text.as_bytes(),
+        provider.as_bytes(),
+    );
+}
+fn print_layers(image: &BackgroundImage, mode: ColorText) {
+    let mut headers = vec![];
+    let mut points = vec![];
+    let mut text = String::new();
+    for g in image.layers() {
+        headers.extend(layer_header(g));
+        for s in &g.stops {
+            paint(s.color, mode);
+            let start = text.len();
+            color_text(&mut text, s.color, mode);
+            points.extend(u64s(&[packed_point(s.at, s.unit as u32)]));
+            points.extend(u32s(&[(text.len() - start) as u32]));
+        }
+    }
+    let rendered = if mode == ColorText::Css {
+        image.css()
+    } else {
+        image.wire()
+    };
+    if image.layers().len() == 1 {
+        let g = image.gradient().unwrap();
+        assert_eq!(
+            rendered,
+            if mode == ColorText::Css {
+                g.css()
+            } else {
+                g.wire()
+            }
+        );
+    }
+    let mut input = u32s(&headers);
+    input.extend(points);
+    emit(
+        9,
+        headers.len() as u32,
+        &input,
+        rendered.as_bytes(),
+        text.as_bytes(),
+    );
+}
+fn samples(g: &Gradient, dark: bool) {
+    let rows: Vec<_> = g
+        .stops
+        .iter()
+        .flat_map(|s| response(s, dark, &style::wide::wide, true))
+        .collect();
+    let mut t = u32s(&[
+        method_code(g.interpolation(dark)),
+        g.is_scheme_aware() as u32,
+    ]);
+    let raw = g.interpolated(dark);
+    let pixels = g.resolved(dark);
+    if let Some(r) = &raw {
+        assert_eq!(r.len(), pixels.len())
+    }
+    for (i, (at, c)) in pixels.into_iter().enumerate() {
+        t.extend(u64s(&[packed_point(at, c.0)]));
+        if let Some(r) = &raw {
+            let (p, rgb, a) = r[i];
+            assert_eq!(at.to_bits(), p.to_bits());
+            t.extend(u64s(&rgb.map(f64::to_bits)));
+            t.extend(u64s(&[a.to_bits()]));
+        } else {
+            t.extend([0; 32])
+        }
+    }
+    emit(
+        11,
+        method_code(g.interpolation) | ((dark as u32) << 16),
+        &u64s(&rows),
+        &t,
+        &[],
+    );
+}
+fn rendering() {
+    link();
+    for c in [
+        ColorValue::Moving([-32768, -1, 32767], 145),
+        ColorValue::Moving([0, 2048, 8192], 255),
+        ColorValue::Wide(u16::MAX),
+        ColorValue::Profiled(u16::MAX),
+        ColorValue::Role(u8::MAX),
+        ColorValue::Platform(u16::MAX),
+    ] {
+        paint(c, ColorText::Css);
+    }
+    for hex in include_str!("gradients_cases.inc").lines() {
+        let b = (0..hex.len())
+            .step_by(2)
+            .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap())
+            .collect::<Vec<_>>();
+        let s = std::str::from_utf8(&b).unwrap();
+        if let Some(m) = BackgroundImage::parse(s) {
+            print_layers(&m, ColorText::Css);
+            print_layers(&m, ColorText::Wire);
+            for g in m.layers() {
+                if g.stops.len() <= 4 {
+                    samples(g, false);
+                    if g.is_scheme_aware() {
+                        samples(g, true)
+                    }
+                }
+            }
+        }
+    }
+    for space in [
+        "srgb",
+        "srgb-linear",
+        "display-p3",
+        "display-p3-linear",
+        "a98-rgb",
+        "prophoto-rgb",
+        "rec2020",
+        "lab",
+        "oklab",
+        "xyz-d50",
+        "xyz-d65",
+        "hsl increasing hue",
+        "hwb decreasing hue",
+        "lch shorter hue",
+        "oklch longer hue",
+    ] {
+        let m = BackgroundImage::check(&format!("linear-gradient(in {space},#6af7 20%,#ef0c 80%)"))
+            .unwrap();
+        print_layers(&m, ColorText::Css);
+        samples(m.gradient().unwrap(), false);
+    }
+    for s in [
+        "linear-gradient(in srgb,red,red)",
+        "linear-gradient(in oklab,red 40%,blue 40%)",
+        "linear-gradient(in srgb, rgb(none 0 0) 10%, rgb(0 none 0) 45%, rgb(0 0 none) 80%)",
+        "linear-gradient(light-dark(white,color(display-p3 1 0 0)),blue)",
+        "linear-gradient(rgb(none 0 0),red)",
+        "linear-gradient(black 2px, white,blue 80%)",
+    ] {
+        let m = BackgroundImage::check(s).unwrap();
+        samples(m.gradient().unwrap(), true);
+    }
+    let mut g = BackgroundImage::check("linear-gradient(in srgb, red 20%, blue 80%)")
+        .unwrap()
+        .gradient()
+        .unwrap()
+        .clone();
+    g.stops[0].color = ColorValue::Wide(u16::MAX);
+    samples(&g, false);
+    g.interpolation = None;
+    samples(&g, false);
+    g.interpolation = Some(exact_color::Interpolation::OKLAB);
+    g.stops[1].color = ColorValue::Wide(u16::MAX);
+    samples(&g, false);
+    g.stops.clear();
+    samples(&g, false);
 }

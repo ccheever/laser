@@ -15,7 +15,12 @@ def literal(b):
 def suite(prefix,src,vectors):
     p=prefix
     out=[]
+    # The Debug text of a component goes through tmp and its walk through
+    # check, so give each test at least its pinned minima of both.
+    pinned=Path(__file__).parent/'workspace.txt'
+    minima=[list(map(int,l.split())) for l in pinned.read_text().splitlines()] if pinned.exists() else []
     for i,(data,answer) in enumerate(vectors):
+        least=minima[i] if i<len(minima) else [0]*5
         # K writes report rows into d as it goes and a later Rust panic
         # replaces them, so an exact-size d or a small h is a refusal to
         # retry. The native probes test those refusals; give tests room.
@@ -24,8 +29,8 @@ def suite(prefix,src,vectors):
         temps=''
         if p=='cc':
             cap=max(4096,cap)
-            temps=f'''  var check: FixedArray[u32, 8192]=fixed_new()
-  var tmp: FixedArray[u8, 4096]=fixed_new()
+            temps=f'''  var check: FixedArray[u32, {max(8192,least[1])}]=fixed_new()
+  var tmp: FixedArray[u8, {max(4096,least[2])}]=fixed_new()
   var errors: FixedArray[u8, 1024]=fixed_new()
   var cache: FixedArray[u8, {max(4096,2*len(answer)+1024)}]=fixed_new()
 '''

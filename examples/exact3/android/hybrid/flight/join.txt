@@ -2,6 +2,8 @@
 ../shared/frame_api.lsrk
 ../shared/visits_api.lsrk
 ../shared/rows_api.lsrk
+../shared/retained_api.lsrk
+../shared/modal_api.lsrk
 ../shared/invokers_api.lsrk
 ../shared/nodes_api.lsrk
 ../shared/faces_api.lsrk

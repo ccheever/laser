@@ -1,0 +1,3 @@
+fn test_te_selection_bits() -> bool:
+	let bits: u64=0x7ff8000000000001
+	return f64_to_bits(f64_from_bits(bits))==bits

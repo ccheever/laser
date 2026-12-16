@@ -1,21 +1,21 @@
 file	line	class	was	became	result	seconds	source
 names.lsrk	7	1	count>ends.len	true	refused	1	if count>ends.len: return 0
 names.lsrk	7	1	>	>=	refused	1	if count>ends.len: return 0
-names.lsrk	7	1	count>ends.len	false	refused	1	if count>ends.len: return 0
-names.lsrk	7	3	0	1	refused	1	if count>ends.len: return 0
+names.lsrk	7	1	count>ends.len	false	refused	2	if count>ends.len: return 0
+names.lsrk	7	3	0	1	refused	2	if count>ends.len: return 0
 names.lsrk	8	3	0	1	refused	1	var start: u32=0
-names.lsrk	9	1	<	<=	refused	0	for i in 0..<count:
-names.lsrk	11	1	or	and	refused	1	if end<start or end>data.len: return 0
+names.lsrk	9	1	<	<=	refused	1	for i in 0..<count:
+names.lsrk	11	1	or	and	refused	2	if end<start or end>data.len: return 0
 names.lsrk	11	1	>	>=	refused	1	if end<start or end>data.len: return 0
 names.lsrk	11	1	end<start or end>data.len	true	refused	1	if end<start or end>data.len: return 0
 names.lsrk	11	1	end<start or end>data.len	false	refused	1	if end<start or end>data.len: return 0
 names.lsrk	11	1	<	<=	refused	1	if end<start or end>data.len: return 0
-names.lsrk	11	3	0	1	refused	1	if end<start or end>data.len: return 0
+names.lsrk	11	3	0	1	refused	2	if end<start or end>data.len: return 0
 names.lsrk	12	1	==	!=	refused	1	if end-start==name.len and data.eq_at(start,name): return i+1
 names.lsrk	12	1	end-start==name.len and data.eq_at(start,name)	false	refused	1	if end-start==name.len and data.eq_at(start,name): return i+1
 names.lsrk	12	1	end-start==name.len and data.eq_at(start,name)	true	refused	1	if end-start==name.len and data.eq_at(start,name): return i+1
 names.lsrk	12	1	and	or	refused	1	if end-start==name.len and data.eq_at(start,name): return i+1
-names.lsrk	12	2	+	-	refused	1	if end-start==name.len and data.eq_at(start,name): return i+1
+names.lsrk	12	2	+	-	refused	2	if end-start==name.len and data.eq_at(start,name): return i+1
 names.lsrk	12	2	-	+	refused	1	if end-start==name.len and data.eq_at(start,name): return i+1
 names.lsrk	12	3	1	2	refused	1	if end-start==name.len and data.eq_at(start,name): return i+1
 names.lsrk	12	3	1	0	refused	1	if end-start==name.len and data.eq_at(start,name): return i+1
@@ -23,12 +23,12 @@ names.lsrk	14	1	count==ends.len or name.len>data.len-start	true	refused	1	if cou
 names.lsrk	14	1	count==ends.len or name.len>data.len-start	false	refused	1	if count==ends.len or name.len>data.len-start: return 0
 names.lsrk	14	1	==	!=	refused	1	if count==ends.len or name.len>data.len-start: return 0
 names.lsrk	14	1	or	and	refused	1	if count==ends.len or name.len>data.len-start: return 0
-names.lsrk	14	1	>	>=	refused	1	if count==ends.len or name.len>data.len-start: return 0
+names.lsrk	14	1	>	>=	refused	2	if count==ends.len or name.len>data.len-start: return 0
 names.lsrk	14	2	-	+	refused	1	if count==ends.len or name.len>data.len-start: return 0
-names.lsrk	14	3	0	1	refused	1	if count==ends.len or name.len>data.len-start: return 0
+names.lsrk	14	3	0	1	refused	2	if count==ends.len or name.len>data.len-start: return 0
 names.lsrk	15	1	<	<=	refused	0	for i in 0..<name.len: data[start+i]=name[i]
 names.lsrk	15	2	+	-	refused	1	for i in 0..<name.len: data[start+i]=name[i]
-names.lsrk	16	2	+	-	refused	1	ends[count]=start+name.len
+names.lsrk	16	2	+	-	refused	2	ends[count]=start+name.len
 names.lsrk	17	2	+	-	refused	1	return count+1
 names.lsrk	17	3	1	0	refused	1	return count+1
 names.lsrk	17	3	1	2	refused	1	return count+1

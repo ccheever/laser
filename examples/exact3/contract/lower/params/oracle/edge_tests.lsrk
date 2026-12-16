@@ -52,3 +52,85 @@ pub fn test_cl_params_metadata_limits() -> bool:
   var rows: FixedArray[u32,1]=fixed_new()
   var dst: FixedArray[u8,1]=fixed_new()
   return cl_params_metadata_attrs(attrs: b"", name: b"x", bounded: false, start: 2, pos: 0, edit dst: dst.as_mut_slice(), edit rows: rows.as_mut_slice())==CL_NONE
+
+pub fn test_cl_params_compact_index() -> bool:
+  facets fuel
+  let wire=b"\x17\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x03\x00\x00\x00app"
+  let fields=b"\x01\x00\x00\x00\x03\x00\x00\x00a2ms\x01\x00\x00\x00\x03\x00\x00\x00a3ms\x01\x00\x00\x00\x06\x00\x00\x00blinear\x01\x00\x00\x00\x03\x00\x00\x00a4ms\x01\x00\x00\x00\x04\x00\x00\x00aicon\x00\x00\x00\x00\x00\x00\x00\x00"
+  var data: FixedArray[u8,128]=fixed_new()
+  var rows: FixedArray[u8,128]=fixed_new()
+  var answers: FixedArray[u8,256]=fixed_new()
+  var meta: FixedArray[u32,25]=fixed_new()
+  var slots: FixedArray[u32,35]=fixed_new()
+  var offsets: FixedArray[u32,5]=fixed_new()
+  meta[0]=5
+  meta[2]=5
+  meta[4]=1073741824
+  meta[5]=5
+  meta[6]=1
+  meta[7]=5
+  meta[9]=1074266112
+  meta[10]=6
+  meta[12]=6
+  meta[15]=5
+  meta[17]=5
+  meta[19]=1074790400
+  meta[20]=9
+  meta[22]=1
+  if cl_params_checked(wire:, fields:, meta: meta.as_slice(), tuples: 2, edit data: data.as_mut_slice(), edit rows: rows.as_mut_slice(), edit answers: answers.as_mut_slice(), edit offsets: offsets.as_mut_slice(), edit slots: slots.as_mut_slice().take_mut(16))!=0: return false
+  let h=cl_params_checked(wire:, fields:, meta: meta.as_slice(), tuples: 2, edit data: data.as_mut_slice(), edit rows: rows.as_mut_slice(), edit answers: answers.as_mut_slice(), edit offsets: offsets.as_mut_slice(), edit slots: slots.as_mut_slice().take_mut(17))
+  if h==0: return false
+  if cl_params_pick(answers: answers.as_slice(), h:, slots: slots.as_slice().take(17), name: b"a", icon: false)!=0: return false
+  if cl_params_pick(answers: answers.as_slice(), h:, slots: slots.as_slice().take(16), name: b"a", icon: false)!=CL_NONE: return false
+  if cl_params_pick(answers: answers.as_slice(), h:, slots: slots.as_slice().take(1), name: b"a", icon: false)!=CL_NONE: return false
+  slots[0]=11
+  if cl_params_pick(answers: answers.as_slice(), h:, slots: slots.as_slice(), name: b"a", icon: false)!=CL_NONE: return false
+  var result: FixedArray[u64,1]=fixed_new()
+  var spans: FixedArray[u64,2]=fixed_new()
+  if cl_params_sites(names: b"a", overrides: slots.as_slice().take(0), params: slots.as_slice().take(2), written: 9, edit spans: spans.as_mut_slice(), edit result: result.as_mut_slice()): return false
+  return not cl_params_sites(names: b"a", overrides: slots.as_slice().take(0), params: slots.as_slice().take(3), written: CL_NONE, edit spans: spans.as_mut_slice(), edit result: result.as_mut_slice())
+
+pub fn test_cl_params_discard_bad_loans() -> bool:
+  facets fuel
+  var rows: FixedArray[u32,84]=fixed_new()
+  var cells: FixedArray[u64,148]=fixed_new()
+  var ranges: FixedArray[u32,22]=fixed_new()
+  var kinds: FixedArray[u8,11]=fixed_new()
+  var edges: FixedArray[u32,9]=fixed_new()
+  if not cl_params_fixture(edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice()): return false
+  for i in 0..<4: rows[80+i]=rows[76+i]
+  rows[76]=55
+  rows[79]=119
+  rows[82]=119
+  rows[83]=148
+  for i in 0..<29: cells[147-i]=cells[143-i]
+  cells[115]=3
+  cells[116]=3
+  cells[117]=0
+  cells[118]=1
+  let text=b"VaR(--a)colorease.in"
+  var ids: FixedArray[u32,1]=fixed_new()
+  var slots: FixedArray[u32,2]=fixed_new()
+  var hits: FixedArray[u32,3]=fixed_new()
+  hits[1]=1
+  hits[2]=1
+  if cl_var_tokens_own(rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text:, hits: hits.as_slice(), edit slots: slots.as_mut_slice(), edit ids: ids.as_mut_slice().take_mut(0)): return false
+  var changes: FixedArray[u32,8]=fixed_new()
+  var bodies: FixedArray[u32,2]=fixed_new()
+  changes[0]=7
+  changes[2]=19
+  changes[3]=2
+  changes[4]=7
+  changes[5]=1
+  changes[6]=19
+  changes[7]=3
+  ids[0]=7
+  if cl_var_tokens_elements(rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text:, roots: ids.as_slice(), changes: changes.as_slice().take(7), edit bodies: bodies.as_mut_slice()): return false
+  if cl_var_tokens_elements(rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text:, roots: ids.as_slice(), changes: changes.as_slice().take(0), edit bodies: bodies.as_mut_slice().take_mut(0)): return false
+  changes[3]=1
+  changes[2]=0
+  if cl_var_tokens_elements(rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text:, roots: ids.as_slice(), changes: changes.as_slice(), edit bodies: bodies.as_mut_slice()): return false
+  var spans: FixedArray[u64,4]=fixed_new()
+  var result: FixedArray[u64,1]=fixed_new()
+  if cl_params_sites(names: b"x", overrides: slots.as_slice().take(0), params: hits.as_slice(), written: 4, edit spans: spans.as_mut_slice(), edit result: result.as_mut_slice().take_mut(0)): return false
+  return true

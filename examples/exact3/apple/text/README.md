@@ -19,7 +19,8 @@ The full glyph and stress probes require a Mac with Swift and AppKit.
 * `./check.sh build` builds the six archives without reading Rust bodies.
   Set APPLE_LIBRARIES to a manifest path for the lead's link.
 * `./check.sh mutate` refreshes the separate kmutate samples for each
-  implementation file and checks every survivor against the ledger.
+  changed implementation or replay and checks survivors against the ledger.
+  Pass a file stem such as `measure` to select a changed file.
 * `./check.sh bench` prints six optimized width-offer pairs and saves bench.json.
 
 ## Interface and lifetime contract
@@ -66,7 +67,31 @@ JSON or the session's output buffer.
 
 The ASCII test replays raw slices and the three Swift files through K.
 AppKit still generates advances. The tests run in their original languages.
-The local scaffold includes 767 Rust oracle lines and 226 Rust adapter
-lines. The 1,161 lines of Python include the Tier-2 installation script.
-They drive generation, builds, installation and comparison.
+The oracle includes the Rust comparisons and adapters. Python also installs
+the Tier-2 adapter into the disposable tree.
 Generated bindings, scaffolding and vendored providers earn no port credit.
+
+
+## Checking the evidence
+
+The gate validates mutation inputs before running Cargo and again when
+writing evidence.json. A change to the group driver rechecks the exact
+generated scalar replay against the saved hash. Run `./check.sh mutate`
+to refresh any stale samples. The Wasm stage runs first. Successful
+mutants then reach the native stage. A 30-second watchdog bounds the
+Wasm execution only, since an empty-arena pop in a mutated rollback loop
+can otherwise repeat forever.
+
+Finite results, infinities and signed zeros compare by bits. Arithmetic
+NaNs compare by class. Separate tests check bit preservation for values
+carried through the ABI and for the cursor and glyph payload policy.
+The callback test changes the width word in a scratch copy of the
+generated binding after K returns. It observes the callback through the
+actual adapter and repeats with a deliberately substituted Rust width.
+The cache test makes two visits per key, changing only text_box_edge,
+and repeats with a deliberate early return.
+
+The binding limits a single owner slice to i32::MAX elements. The
+adapter asserts on an append refusal. The check exercises bounded arena
+failures and rollback, without allocating multi-gigabyte inputs. These
+limits remain part of the partial styled row.

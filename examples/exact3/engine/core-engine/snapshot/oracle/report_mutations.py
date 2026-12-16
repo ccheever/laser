@@ -28,3 +28,6 @@ with open(work/'mutation-results.tsv','w') as f:
     output.writeheader()
     output.writerows(results)
 print('kmutate',len(results),'seeded,',sum(r['result']=='refused' for r in results),'refused')
+import check
+import sweeps
+sweeps.refresh(check,work,parts)

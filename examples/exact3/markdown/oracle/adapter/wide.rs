@@ -20,86 +20,153 @@ fn stage(mut pos: usize, s: &str, w: &mut [u64]) -> u64 {
     lines
 }
 
-fn wide(op: u32, r: Range, mode: u32, s: &str, arg: &str, kinds: &str, faces: &str) -> Reply {
-    let bank = u32::MAX as usize;
-    let max = 128 * bank;
-    let mut words = (8192 + 80 * s.len() + 64 * (arg.len() + kinds.len() + faces.len())).min(max);
-    let split = [s, arg, kinds, faces].iter().any(|v| v.len() > bank);
+// The only persistent host values here are zeroed backing pages. K owns
+// the directory, continuation, page number and output interval.
+fn paged(op: u32, fields: [&str; 4], plan: &[u64; 9]) -> Reply {
+    let width = plan[0] as usize;
+    let mut pages = Vec::<Vec<u64>>::new();
+    fn loan(pages: &mut Vec<Vec<u64>>, index: usize, width: usize) -> &mut [u64] {
+        if pages.len() <= index {
+            pages.resize_with(index + 1, Vec::new);
+        }
+        if pages[index].is_empty() {
+            pages[index].resize(width, 0);
+        }
+        &mut pages[index]
+    }
+    let mut lines = 0;
+    for (i, text) in fields.iter().enumerate() {
+        let mut offset = plan[4 + i] as usize;
+        let mut remaining = text.as_bytes();
+        while !remaining.is_empty() {
+            let page = loan(&mut pages, offset / width, width);
+            let slice = &mut page[offset % width..];
+            let n = remaining.len().min(slice.len());
+            let count = k::md_stage(&remaining[..n], &mut slice[..n]).unwrap();
+            if i == 0 {
+                lines += count;
+            }
+            offset += n;
+            remaining = &remaining[n..];
+        }
+    }
+    let [s, arg, kinds, faces] = fields;
+    let mut state = vec![0; pg::pg_words().unwrap() as usize];
+    assert_eq!(
+        pg::pg_begin(
+            op.into(),
+            plan[1],
+            plan[2],
+            s.len() as u64,
+            lines,
+            arg.len() as u64,
+            kinds.len() as u64,
+            faces.len() as u64,
+            plan[3],
+            &mut state
+        )
+        .unwrap(),
+        0
+    );
     loop {
-        let mut w = vec![0u64; words];
+        let page = loan(&mut pages, state[131] as usize, width);
+        match pg::pg_step(&mut state, page).unwrap() {
+            0 => break,
+            1 => continue,
+            status => panic!("paged call {status}"),
+        }
+    }
+    assert_eq!(state[132], 0);
+    if plan[8] != 0 {
+        apply_carry(state[55]);
+    }
+    let bytes = (state[2] as usize..state[0] as usize)
+        .map(|i| u8::try_from(pages[i / width][i % width]).unwrap())
+        .collect();
+    Reply::Large(String::from_utf8(bytes).unwrap())
+}
+
+fn wide(op: u32, r: Range, mode: u32, s: &str, arg: &str, kinds: &str, faces: &str) -> Reply {
+    let mut plan = [0u64; 9];
+    let mut minimum = 0;
+    loop {
+        let kind = pg::pg_plan(
+            op,
+            r.start,
+            r.end,
+            mode,
+            s.len() as u64,
+            arg.len() as u64,
+            kinds.len() as u64,
+            faces.len() as u64,
+            BANK as u32,
+            plan[0],
+            minimum,
+            &mut plan,
+        )
+        .unwrap();
+        if kind == 4 {
+            return paged(op, [s, arg, kinds, faces], &plan);
+        }
+        let mut w = vec![0u64; plan[0] as usize];
         let mut lines = 0;
-        if split {
-            let mut pos = 128;
-            lines = stage(pos, s, &mut w);
-            pos += s.len() + 9;
-            for text in [arg, kinds, faces] {
-                stage(pos, text, &mut w);
-                pos += text.len();
+        if kind == 3 {
+            lines = stage(plan[4] as usize, s, &mut w);
+            for (offset, text) in plan[5..8].iter().zip([arg, kinds, faces]) {
+                stage(*offset as usize, text, &mut w);
             }
         }
-        let mut chunks = w.chunks_mut(bank);
+        let mut chunks = w.chunks_mut(BANK);
         let mut next = || chunks.next().unwrap_or_default();
-        let status = if split {
-            let mut a = u64::from(r.start);
-            let mut b = u64::from(r.end);
-            if op == 5 || op == 6 {
-                a |= b << 32;
-            }
-            if op == 3 && mode & 4 != 0 {
-                b = u64::MAX;
-            }
-            mx::mp_request(
+        let status = match kind {
+            1 => mw::mw_request(
                 op.into(),
-                a,
-                b,
+                plan[1],
+                plan[2],
+                s.as_bytes(),
+                arg.as_bytes(),
+                kinds.as_bytes(),
+                faces.as_bytes(),
+                plan[3], /*8 banks*/
+            )
+            .unwrap(),
+            2 => mx::mx_request(
+                op.into(),
+                plan[1],
+                plan[2],
+                s.as_bytes(),
+                arg.as_bytes(),
+                kinds.as_bytes(),
+                faces.as_bytes(),
+                plan[3], /*128 banks*/
+            )
+            .unwrap(),
+            3 => mx::mp_request(
+                op.into(),
+                plan[1],
+                plan[2],
                 s.len() as u64,
                 lines,
                 arg.len() as u64,
                 kinds.len() as u64,
                 faces.len() as u64,
-                (mode & 3).into(), /*128 banks*/
+                plan[3], /*128 banks*/
             )
-            .unwrap()
-        } else if words <= 8 * bank {
-            mw::mw_request(
-                op.into(),
-                r.start.into(),
-                r.end.into(),
-                s.as_bytes(),
-                arg.as_bytes(),
-                kinds.as_bytes(),
-                faces.as_bytes(),
-                mode.into(), /*8 banks*/
-            )
-            .unwrap()
-        } else {
-            mx::mx_request(
-                op.into(),
-                r.start.into(),
-                r.end.into(),
-                s.as_bytes(),
-                arg.as_bytes(),
-                kinds.as_bytes(),
-                faces.as_bytes(),
-                mode.into(), /*128 banks*/
-            )
-            .unwrap()
+            .unwrap(),
+            _ => unreachable!(),
         };
-        if split && !(op == 3 && mode & 4 != 0) && status == 0 {
-            // K publishes the carry only for a non-ASCII Offset table.
-            // Let the caller's actual overflow-checks setting handle it.
-            apply_carry(w[55]);
-        }
         match status {
             0 => {
+                if kind == 3 && plan[8] != 0 {
+                    apply_carry(w[55]);
+                }
                 let out = w[w[2] as usize..w[0] as usize]
                     .iter()
                     .map(|&x| u8::try_from(x).unwrap())
                     .collect();
                 return Reply::Large(String::from_utf8(out).unwrap());
             }
-            1 if words < max => words = (2 * words).max(w[0] as usize).min(max),
-            1 => return Reply::Refused,
+            1 => minimum = w[0],
             _ => panic!("md request {op} status {status}"),
         }
     }

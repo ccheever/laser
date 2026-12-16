@@ -88,3 +88,323 @@ fn p3_tb_check_travel(f: P3BodyFrame, frame: P3ConvexFrame, s: Slice[u32]) -> bo
 	row.p=max
 	let end=p3_predict(f: row, frame:, placed: frame, s:, present: false, dt: 1.0, slop: 0.0, g: zero)
 	return end.status==1 and gm_finite3(end.area.lo) and not gm_finite3(end.area.hi)
+
+fn p3_tb_shape(d: Slice[u8]) -> u32:
+	facets fuel
+	var f=p3_bt_input(d)
+	f.pose=p3_bt_pose(d:, i: 64)
+	f.rot=f.pose.q
+	f.target=p3_bt_pose(d:, i: 74)
+	f.p=p3_bt_v(d:, i: 94)
+	f.v=p3_bt_v(d:, i: 97)
+	f.prescribed_linear=p3_bt_v(d:, i: 100)
+	f.state=p3_turn_straight(p3_bt_v(d:, i: 103))
+	var frame=P3ConvexFrame(tag: 2, radius: 0.0, half: p3_bt_v(d:, i: 109), centre: p3_bt_v(d:, i: 106), x: gm_v3_x(), y: gm_v3_y(), z: gm_v3_z())
+	if p3_tb_read(d:, i: 63)==25:
+		frame.tag=1
+		frame.half=gm_v3_scale(a: gm_v3_y(), k: 0.75)
+		frame.radius=0.125
+	var empty: FixedArray[u32, 1]=fixed_new()
+	let s=empty.as_slice().take(0)
+	let answer=p3_prepare_proxy(f:, frame:, s:, child: p3_tb_read(d:, i: 60)!=0, local: p3_bt_pose(d:, i: 84), dt: p3_bt_f(d:, i: 61), substeps: p3_tb_read(d:, i: 62))
+	if answer.status!=p3_tb_read(d:, i: 112): return 259
+	if answer.status==1: return 0
+	if answer.status==2:
+		if answer.bound!=p3_tb_read(d:, i: 113) or answer.value!=d.read_u64_le(456): return 260
+		return 0
+	if not p3_bt_equal(d:, i: 113, x: answer.core) or not p3_bt_equal(d:, i: 114, x: answer.radius): return 261
+	if not p3_tb_box(d:, i: 115, a: p3_geo_bounds(frame: answer.parts, s:, margin: 0.0)): return 262
+	if not p3_tb_box(d:, i: 121, a: p3_geo_bounds(frame: answer.placed, s:, margin: 0.0)): return 263
+	return 0
+
+fn p3_tb_tree_slots() -> bool:
+	facets fuel
+	if p3_tree_slots(0xffffffff)!=4294967296 or p3_tree_at(8589934589)!=0xfffffffe: return false
+	var slots: Arena[P3NodePage]=arena_new(0)
+	if not p3_reserve_slots(edit s: slots, need: 2): return false
+	let area=P3Box(lo: gm_v3_zero(), hi: gm_v3_one())
+	let head=P3TreeBranch(box: area, parent: 0, left: 0, right: 0, height: 0, first: 47)
+	let placed=p3_tree_put(edit s: slots, i: 2, node: head)
+	if p3_tree_branch(s: slots, i: placed).first!=47 or p3_tree_branch(s: slots, i: 3).first!=0: return false
+	let parent=p3_tree_parent(edit s: slots, i: 2, parent: 8589934588)
+	if p3_tree_branch(s: slots, i: parent).parent!=8589934588: return false
+	let next=p3_tree_push_free(edit s: slots, i: 2, node: 8589934587)
+	if p3_tree_free(s: slots, i: next-1)!=8589934587: return false
+	let leaf=p3_tree_leaf(edit s: slots, id: 1, node: 8589934586)
+	return p3_slot_read(s: slots, index: 1).leaf==leaf and leaf==8589934586
+
+fn p3_tb_cache() -> bool:
+	facets fuel
+	var t=p3_tree_empty()
+	if p3_tree_cache_size(tree: t, bound: 0)!=0: return false
+	t.slots=0xffffffff
+	let bound=p3_tree_pair_limit(t:, seed: false, limit: 0)
+	if bound!=68719476784: return false
+	let size=p3_tree_cache_size(tree: t, bound:)
+	if size!=68719476785 or p3_tree_cache_blocks(size)!=4042322164: return false
+	if p3_cache_at(size-1)!=4042322163 or p3_cache_at(73014444014)!=0xfffffffe: return false
+	if p3_tree_cache_blocks(34)!=2 or p3_tree_cache_blocks(35)!=3: return false
+	if p3_cache_batch(bound)!=0xffffffff or p3_cache_batch(17)!=17: return false
+	if p3_tree_cache_size(tree: t, bound: 0xffffffffffffffff)!=9223372030412324865: return false
+	t.pairs=bound
+	if p3_tree_cache_size(tree: t, bound: 1)!=bound: return false
+	var pairs: Arena[P3PairPage]=arena_new(0)
+	if not p3_reserve_pairs(edit pairs:, capacity: 34): return false
+	for i in 0..<34:
+		let row=p3_overlap(first: 0xfffffffe-i, second: 0x80000000+i)
+		if p3_cache_write(edit pairs: pairs, index: as_u64(i), row:)!=as_u64(i)+1: return false
+	for i in 0..<34:
+		let row=p3_cache_read(edit pairs: pairs, index: as_u64(i))
+		if row.first!=0xfffffffe-i or row.second!=0x80000000+i: return false
+	var stack: FixedArray[u64, 512]=fixed_new()
+	var slots: Arena[P3NodePage]=arena_new(0)
+	var log: Arena[u32]=arena_new(0)
+	if not p3_reserve_slots(edit s: slots, need: 1): return false
+	var moves: FixedArray[u32, 1]=fixed_new()
+	t=p3_tree_empty()
+	t.slots=2
+	let short=p3_tree_list(tree: t, bound:, s: slots, edit moves: log, edit pairs: pairs, capacity: 0, edit stack: stack.as_mut_slice())
+	if short.mode!=3: return false
+	let beyond=p3_tree_list(tree: t, bound:, s: slots, edit moves: log, edit pairs: pairs, capacity: 35, edit stack: stack.as_mut_slice())
+	if beyond.mode!=3: return false
+	let bad=p3_tree_next(state: short, s: slots, edit pairs: pairs, capacity: 35, edit stack: stack.as_mut_slice(), edit output: moves.as_mut_slice())
+	return bad.mode==3
+
+fn p3_tb_storage() -> bool:
+	facets fuel
+	var slots: Arena[P3NodePage]=arena_new(416)
+	var cache: Arena[P3PairPage]=arena_new(416)
+	var tiny: Arena[u32]=arena_new(4)
+	if p3_reserve_slots(edit s: slots, need: 2) or slots.len!=0: return false
+	if p3_reserve_slots(edit s: slots, need: 4294967296): return false
+	if not p3_reserve_slots(edit s: slots, need: 1) or slots.len!=1: return false
+	if p3_reserve_pairs(edit pairs: cache, capacity: 18) or cache.len!=0: return false
+	if p3_reserve_pairs(edit pairs: cache, capacity: 73014444016): return false
+	if not p3_reserve_pairs(edit pairs: cache, capacity: 17) or cache.len!=1: return false
+	if p3_reserve_moves(edit moves: tiny, need: 2) or tiny.len!=0: return false
+	if not p3_reserve_moves(edit moves: tiny, need: 1) or tiny.len!=1: return false
+	var ids: Arena[u32]=arena_new(0)
+	if not p3_reserve_moves(edit moves: ids, need: 128): return false
+	for i in 0..<64:
+		let j=(i*37)%64
+		ids[2*i]=j
+		ids[2*i+1]=0x80000000+(j%32)
+	let n=p3_move_unique(edit moves: ids, n: 128)
+	if n!=96 or p3_move_gone(moves: ids, n:, id: 64): return false
+	for i in 0..<96:
+		var id=i
+		if i>=64: id=0x80000000+(i-64)
+		if ids[i]!=id or not p3_move_gone(moves: ids, n:, id:): return false
+	return true
+
+fn p3_tb_stamp(d: Slice[u8], index: u32) -> P3ReadStamp:
+	return P3ReadStamp(since: d.read_u64_le(4*(index+2)), classified: d.read_u64_le(4*(index+5)), accepted: p3_bt_u(d:, i: index+1)!=0, current: p3_bt_u(d:, i: index)!=0, has_classification: p3_bt_u(d:, i: index+4)!=0)
+
+fn p3_tb_stamp_equal(a, b: P3ReadStamp) -> bool:
+	return a.since==b.since and a.classified==b.classified and a.accepted==b.accepted and a.current==b.current and a.has_classification==b.has_classification
+
+fn p3_tb_retry_space(prior: P3ReadStamp, edits, targets: Slice[u32]) -> bool:
+	facets fuel
+	if not prior.accepted or edits.len==0 or targets.len==0: return true
+	var rows: FixedArray[u32, 4]=fixed_new()
+	var ids: FixedArray[u32, 3]=fixed_new()
+	for i in 0..<2:
+		rows[0]=77
+		ids[0]=88
+		let failed=p3_retry_update(prior:, revision: 3, accept: false, edits:, targets:, edit rows: rows.as_mut_slice().take_mut(4-i), edit commands: ids.as_mut_slice().take_mut(2+i))
+		if not failed.refused or failed.publish or not p3_tb_stamp_equal(a: prior, b: failed.stamp): return false
+		if rows[0]!=77 or ids[0]!=88: return false
+	return true
+
+fn p3_tb_revision(d: Slice[u8]) -> u32:
+	facets fuel
+	var old: FixedArray[u32, 4]=fixed_new()
+	var targets: FixedArray[u32, 3]=fixed_new()
+	var rows: FixedArray[u32, 4]=fixed_new()
+	var ids: FixedArray[u32, 3]=fixed_new()
+	let prior=p3_tb_stamp(d:, index: 3)
+	let revision=d.read_u64_le(4)
+	let n=p3_bt_u(d:, i: 17)
+	let m=p3_bt_u(d:, i: 18+n)
+	if n>4 or m>3: return 264
+	if not p3_tb_retry_load(d:, start: 18, edit ids: old.as_mut_slice().take_mut(n)): return 265
+	if not p3_tb_retry_load(d:, start: 19+n, edit ids: targets.as_mut_slice().take_mut(m)): return 266
+	if not p3_tb_retry_space(prior:, edits: old.as_slice().take(n), targets: targets.as_slice().take(m)): return 267
+	let staged=p3_retry_update(prior:, revision:, accept: false, edits: old.as_slice().take(n), targets: targets.as_slice().take(m), edit rows: rows.as_mut_slice().take_mut(n), edit commands: ids.as_mut_slice().take_mut(m))
+	var pos=19+n+m
+	if staged.refused or not p3_tb_stamp_equal(a: staged.stamp, b: p3_tb_stamp(d:, index: pos)): return 268
+	pos=pos+7
+	if staged.publish:
+		if staged.edited>4 or staged.targeted>3: return 269
+		pos=p3_tb_retry_match(d:, start: pos, ids: rows.as_slice().take(staged.edited))
+		pos=p3_tb_retry_match(d:, start: pos, ids: ids.as_slice().take(staged.targeted))
+	else:
+		for k in 0..<7:
+			if p3_bt_u(d:, i: pos+k)!=p3_bt_u(d:, i: 10+k): return 291
+		pos=pos+7
+	if pos==0: return 292
+	let final=p3_retry_update(prior: staged.stamp, revision:, accept: true, edits: old.as_slice().take(n), targets: targets.as_slice().take(m), edit rows: rows.as_mut_slice().take_mut(0), edit commands: ids.as_mut_slice().take_mut(0))
+	if final.refused or not final.publish or not p3_tb_stamp_equal(a: final.stamp, b: p3_tb_stamp(d:, index: pos)): return 293
+	if final.edited!=p3_bt_u(d:, i: pos+7) or final.targeted!=p3_bt_u(d:, i: pos+8): return 294
+	return 0
+
+fn p3_tb_key_space() -> bool:
+	facets fuel
+	var p: FixedArray[u64, 300]=fixed_new()
+	let need=p3_keys_begin(edit pool: p.as_mut_slice().take_mut(0), prior: 0)
+	if need.refused or need.root!=0 or need.words!=148: return false
+	let live=p3_keys_begin(edit pool: p.as_mut_slice().take_mut(148), prior: 0)
+	if live.root==0 or live.refused or live.words!=0: return false
+	let short=p3_keys_begin(edit pool: p.as_mut_slice().take_mut(148), prior: live.root)
+	if short.refused or short.root!=0 or short.words!=296: return false
+	let copy=p3_keys_begin(edit pool: p.as_mut_slice().take_mut(220), prior: live.root)
+	if copy.refused or copy.root==0 or copy.root==live.root: return false
+	let stop=p3_keys_change(edit pool: p.as_mut_slice().take_mut(220), root: copy.root, key: 7, live: true)
+	if stop.refused or stop.words!=440 or stop.root!=copy.root: return false
+	if p3_keys_read(pool: p.as_slice(), root: copy.root, key: 7, seek: false).found: return false
+	let ok=p3_keys_change(edit pool: p.as_mut_slice(), root: copy.root, key: 7, live: true)
+	if ok.refused or ok.words!=0: return false
+	if not p3_keys_read(pool: p.as_slice(), root: copy.root, key: 7, seek: false).found: return false
+	if p3_keys_read(pool: p.as_slice(), root: live.root, key: 7, seek: false).found: return false
+	if not p3_keys_drop(edit pool: p.as_mut_slice(), root: live.root): return false
+	if p3_keys_drop(edit pool: p.as_mut_slice(), root: live.root): return false
+	let stale=p3_keys_change(edit pool: p.as_mut_slice(), root: live.root, key: 0, live: true)
+	if not stale.refused or stale.words!=0: return false
+	if not p3_keys_drop(edit pool: p.as_mut_slice(), root: copy.root): return false
+	return gc_pages_room(p.as_slice())==4
+
+fn p3_tb_keys(d: Slice[u8]) -> u32:
+	facets fuel
+	if not p3_tb_key_space(): return 401
+	var pool: FixedArray[u64, 2048]=fixed_new()
+	let first=p3_keys_begin(edit pool: pool.as_mut_slice(), prior: 0)
+	if first.refused or first.root==0: return 402
+	var root=first.root
+	let n=p3_bt_u(d:, i: 1)
+	for j in 0..<n:
+		let pos=2+j*7
+		let op=p3_bt_u(d:, i: pos)
+		let key=d.read_u64_le((pos+1)*4)
+		if op==3:
+			let fork=p3_keys_begin(edit pool: pool.as_mut_slice(), prior: root)
+			if fork.refused or fork.root==0 or fork.root==root: return 403
+			root=fork.root
+		if op==4:
+			if not p3_keys_drop(edit pool: pool.as_mut_slice(), root: root): return 404
+			root=first.root
+		if op==1 or op==2:
+			let changed=p3_keys_change(edit pool: pool.as_mut_slice(), root:, key:, live: op==1)
+			if changed.refused or changed.words!=0: return 405
+		let exact=p3_keys_read(pool: pool.as_slice(), root:, key:, seek: false)
+		if exact.found!=(p3_bt_u(d:, i: pos+3)!=0): return 406
+		if exact.found and exact.key!=key: return 407
+		let following=p3_keys_read(pool: pool.as_slice(), root:, key:, seek: true)
+		if following.found!=(p3_bt_u(d:, i: pos+4)!=0): return 408
+		if following.key!=d.read_u64_le((pos+5)*4): return 409
+	if not p3_keys_drop(edit pool: pool.as_mut_slice(), root: root): return 410
+	if gc_pages_room(pool.as_slice())!=28: return 411
+	return 0
+
+fn p3_tb_pages() -> bool:
+	facets fuel
+	let inline_rows=p3_tree_heap(nodes: 2, changes: 256, cache: 2, prior: 0)
+	if inline_rows.pairs!=0 or inline_rows.moves!=0 or inline_rows.bytes!=0: return false
+	let first=p3_tree_heap(nodes: 3, changes: 257, cache: 3, prior: 0)
+	if first.pairs!=3230 or first.moves!=512 or first.bytes!=55296: return false
+	let held=p3_tree_heap(nodes: 64, changes: 512, cache: 0, prior: 65)
+	if held.pairs!=6494 or held.moves!=512 or held.bytes!=81920: return false
+	if p3_native_rows(peak: 513, movement: true)!=1024: return false
+	if p3_native_rows(peak: 1073741824, movement: false)!=1073741824: return false
+	if p3_native_rows(peak: 1431655766, movement: false)!=2147483647: return false
+	// The last row of each page must be immediately followed by
+	// the first row of the next one. Check the physical page too.
+	if p3_tree_page(0)!=0 or p3_tree_page(1)!=1 or p3_tree_page(2)!=1: return false
+	if p3_tree_page(3)!=1 or p3_tree_page(4)!=2: return false
+	if p3_tree_pages(0)!=0 or p3_tree_pages(1)!=1 or p3_tree_pages(2)!=2 or p3_tree_pages(4)!=2 or p3_tree_pages(5)!=3: return false
+	if p3_tree_pages(4294967295)!=1431655766 or p3_tree_page(4294967294)!=1431655765: return false
+	if p3_tree_pages(4042322164)!=1347440722: return false
+	var s: Arena[P3NodePage]=arena_new(832)
+	var p: Arena[P3PairPage]=arena_new(832)
+	if not p3_reserve_slots(edit s:, need: 1) or not p3_reserve_pairs(edit pairs: p, capacity: 17): return false
+	if p3_reserve_slots(edit s:, need: 5) or p3_reserve_pairs(edit pairs: p, capacity: 69): return false
+	if p3_slot_count(s)!=1 or p3_pair_count(p)!=1 or s.len!=1 or p.len!=1: return false
+	for i in 0..<4:
+		if not p3_reserve_slots(edit s:, need: as_u64(i)+1): return false
+		if not p3_reserve_pairs(edit pairs: p, capacity: 17*(as_u64(i)+1)): return false
+		let stored=p3_tree_leaf(edit s:, id: i, node: 100+as_u64(i))
+		let written=p3_cache_write(edit pairs: p, index: 17*as_u64(i), row: p3_overlap(first: 400+i, second: i))
+		if written!=17*as_u64(i)+1 or stored!=100+as_u64(i): return false
+		if p3_slot_count(s)!=i+1 or p3_pair_count(p)!=i+1: return false
+	if not p3_reserve_slots(edit s:, need: 1) or not p3_reserve_pairs(edit pairs: p, capacity: 1): return false
+	if p3_slot_count(s)!=4 or p3_pair_count(p)!=4: return false
+	for i in 0..<4:
+		if p3_slot_read(s:, index: i).leaf!=100+as_u64(i): return false
+		let row=p3_cache_read(edit pairs: p, index: 17*as_u64(i))
+		if row.first!=400+i or row.second!=i: return false
+	return true
+
+fn p3_tb_kin_checked() -> bool:
+	facets fuel
+	var slots: Arena[P3ChildPage]=arena_new(144)
+	var result: FixedArray[u32, 4]=fixed_new()
+	let bad: u32=0xffffffff
+	let root: u32=3
+	if p3_children_find(rows: slots, start: 0)!=bad: return false
+	if p3_children_find(rows: slots, start: bad)!=bad: return false
+	if p3_children_reserve(edit rows: slots, id: bad): return false
+	if p3_children_change(edit rows: slots, link: p3_child(root: bad, child: 1), add: true): return false
+	if p3_children_change(edit rows: slots, link: p3_child(root:, child: bad), add: true): return false
+	if p3_children_change(edit rows: slots, link: p3_child(root:, child: root), add: true): return false
+	if p3_children_change(edit rows: slots, link: p3_child(root: bad, child: 1), add: false): return false
+	if p3_children_change(edit rows: slots, link: p3_child(root:, child: bad), add: false): return false
+	if p3_children_change(edit rows: slots, link: p3_child(root:, child: 4), add: true) or slots.len!=0: return false
+	if p3_children_change(edit rows: slots, link: p3_child(root: 4, child: 1), add: true) or slots.len!=0: return false
+	if not p3_children_change(edit rows: slots, link: p3_child(root:, child: 2), add: false) or slots.len!=0: return false
+	for i in 0..<3:
+		if not p3_children_change(edit rows: slots, link: p3_child(root:, child: i), add: true): return false
+	if slots.len!=2 or p3_children_find(rows: slots, start: 0)!=root: return false
+	if p3_children_find(rows: slots, start: 3)!=3 or p3_children_find(rows: slots, start: 4)!=bad: return false
+	if p3_children_change(edit rows: slots, link: p3_child(root: 0, child: 2), add: true): return false
+	if not p3_children_change(edit rows: slots, link: p3_child(root: 0, child: 2), add: false): return false
+	result[0]=77
+	if p3_children_read(rows: slots, root:, edit dst: result.as_mut_slice().take_mut(2))!=bad or result[0]!=77: return false
+	if p3_children_read(rows: slots, root:, edit dst: result.as_mut_slice().take_mut(3))!=3: return false
+	if result[0]!=0 or result[1]!=1 or result[2]!=2: return false
+	if not p3_children_change(edit rows: slots, link: p3_child(root:, child: 1), add: false): return false
+	if p3_children_read(rows: slots, root:, edit dst: result.as_mut_slice())!=2 or result[0]!=0 or result[1]!=2: return false
+	if p3_child_cell(rows: slots, id: 2).prev!=0: return false
+	if not p3_children_change(edit rows: slots, link: p3_child(root: 2, child: 1), add: true): return false
+	if not p3_children_change(edit rows: slots, link: p3_child(root:, child: 2), add: false): return false
+	if p3_child_cell(rows: slots, id: root).tail!=0 or p3_child_cell(rows: slots, id: 0).next!=bad: return false
+	if p3_children_read(rows: slots, root: 2, edit dst: result.as_mut_slice())!=1 or result[0]!=1: return false
+	if p3_children_find(rows: slots, start: 0)!=2 or p3_children_find(rows: slots, start: 3)!=3: return false
+	if not p3_children_change(edit rows: slots, link: p3_child(root:, child: 0), add: false): return false
+	let empty=p3_child_cell(rows: slots, id: root)
+	if empty.count!=0 or empty.head!=bad or empty.tail!=bad: return false
+	if p3_children_heap(14)!=0 or p3_children_heap(15)!=4608 or p3_children_heap(65)!=9216: return false
+	return true
+
+fn p3_tb_kin(d: Slice[u8], n: u32) -> bool:
+	facets fuel
+	var rows: Arena[P3ChildPage]=arena_new(0)
+	var dst: FixedArray[u32, 64]=fixed_new()
+	let root=p3_tb_read(d:, i: 2)
+	let other=p3_tb_read(d:, i: 3)
+	var pos=4+n
+	for pass in 0..<2:
+		for i in 0..<n:
+			let child=p3_tb_read(d:, i: 4+i)
+			var parent=root
+			if pass==1:
+				if not p3_children_change(edit rows:, link: p3_child(root:, child:), add: false): return false
+				if i%2==0: parent=other
+			if not p3_children_change(edit rows:, link: p3_child(root: parent, child:), add: true): return false
+		for k in 0..<2:
+			let id=p3_tb_read(d:, i: 2+k)
+			let count=p3_children_read(rows:, root: id, edit dst: dst.as_mut_slice())
+			if count>n or count+1!=p3_tb_read(d:, i: pos) or id!=p3_tb_read(d:, i: pos+1): return false
+			for j in 0..<count:
+				if dst[j]!=p3_tb_read(d:, i: pos+2+j): return false
+			pos=pos+count+2
+		pos=pos+1+p3_tb_read(d:, i: pos)
+	return pos==d.len/4

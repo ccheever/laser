@@ -38,7 +38,7 @@ const VALUES: [ManifestImpact; 6] = [
 impl Serialize for ManifestImpact {
     fn serialize<S: serde::Serializer>(&self, out: S) -> Result<S::Ok, S::Error> {
         let mut buf = [0; 20];
-        let tag = crate::ast::ast_impact_index(*self as u64).unwrap();
+        let tag = crate::ast::ast_impact_index_for_encode(*self as u64).unwrap();
         let n = crate::ast::ast_impact_encode(tag, &mut buf).unwrap() as usize;
         let name = IMPACT_NAMES[tag as usize - 1];
         assert_eq!(&buf[1..n - 1], name.as_bytes());
@@ -52,7 +52,7 @@ impl<'de> serde::de::Visitor<'de> for ImpactKey {
         f.write_str("variant identifier")
     }
     fn visit_u64<E: serde::de::Error>(self, i: u64) -> Result<Self::Value, E> {
-        let tag = crate::ast::ast_impact_index(i).unwrap();
+        let tag = crate::ast::ast_impact_index_for_decode(i).unwrap();
         if tag == 0 {
             return Err(E::invalid_value(
                 serde::de::Unexpected::Unsigned(i),

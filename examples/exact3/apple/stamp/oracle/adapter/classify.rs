@@ -213,7 +213,7 @@ fn check_linked(
         let r = crate::ast::ast_containment(&bytes, &mut out).unwrap();
         match r {
             0 => return,
-            -1 => out.resize(out.len().checked_mul(2).unwrap(), 0),
+            -1 => out.resize(crate::wire::next_capacity(out.len()), 0),
             -2 => unreachable!("invalid module-schema projection"),
             _ => {
                 let mut data = &out[..(-3 - r) as usize];

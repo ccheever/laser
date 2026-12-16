@@ -32,7 +32,7 @@ fn connection(path:&Path,mut q:k::SesRequest)->Result<Client,Diagnostic>{
                 let ready=k::ses_cli_ready(line.as_bytes()).unwrap();
                 if ready.tag==0 {Ok(())}else{
                     let reason=&line[(ready.value>>32) as usize..][..ready.value as u32 as usize];
-                    Err(explained(ids::SESSION_NO_APP,format!("the session did not start: {reason}")))
+                    Err(explained(ids::SESSION_NO_APP,detail(2,"",reason)))
                 }
             },
             7=>ask(client.as_ref().unwrap(),Op::Url,pick!(Answer::Url, u=>u)).map(drop),

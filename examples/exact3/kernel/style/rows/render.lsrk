@@ -1,0 +1,54 @@
+from "types.lsrk" import KsRelativeEntry, KsLineHeight
+from "api.lsrk" import ks_env_hooks, ks_env_hook_css, ks_env_region_css, ks_style_css
+
+// The relative ID is local to its schema table. The output grammar
+// uses the root at medium size for text styles and active ramps.
+@export_abi
+fn ks_rows_relative_basis(entry: KsRelativeEntry,hair: bool) -> f32:
+	let medium=ks_rows_medium(kind: entry.unit,hairline: hair)
+	if medium==0: return 0.0
+	let size=f64_to_f32(u32_to_f64(medium))
+	var tag: u32=2
+	if entry.unit==3: tag=4
+	if entry.unit==5: tag=5
+	return ks_len_basis(tag:,id: entry.argument,root: size,reference: size,device: 1.0,sample: 0.0)
+
+@export_abi
+fn ks_rows_line_css(v: KsLineHeight,edit dst: Slice[u8]) -> u64:
+	if v.tag>2: return 0
+	let value=KsStyleLink(style: 0,status: 0,detail: 0,first: 0,count: 0,tag: 29+v.tag,a: v.valueBits,b: 0)
+	return ks_style_css(value:,text: b"",edit dst:)
+
+@export_abi
+fn ks_rows_segment_css(tag,plus,x,y: u32,linked: bool,edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if tag<8 or tag>13: return 0xffffffffffffffff
+	var d=ks_dimension_new()
+	d.tag=7
+	d.kind=tag-8
+	d.aBits=plus
+	d.x=x
+	d.y=y
+	var state: u32=0
+	if linked: state=ks_env_hooks(state)
+	let n=ks_env_hook_css(state:,d:,edit dst:)
+	if n== -1: return 0xffffffffffffffff
+	if n<0: return as_u64(-2-n)
+	return as_u64(n)
+
+// A zero-length tree denotes text held as authored. Otherwise retain
+// the exact pairs through the last call to the comparison printer.
+@export_abi
+fn ks_rows_expression(tree: Slice[u64],text: Slice[u8],edit data: Slice[u64],edit frames: Slice[u64],edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if tree.len==0: return num_bytes(edit dst:,pos: 0,s: text)
+	var pool=ks_comparison_new()
+	let n=ks_comparison_insert(edit pool:,edit data:,key: 1,tree:)
+	if n==0 or n>as_u64(data.len): return 0xffffffffffffffff
+	let view=ks_comparison_find(pool:,data:,key: 1)
+	return ks_comparison_css(tree: data.tail(view.first).take(view.words),edit frames:,edit dst:)
+
+@export_abi
+fn ks_rows_browser(text: Slice[u8],edit stack: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets fuel
+	return ks_env_region_css(text:,edit stack:,edit dst:)

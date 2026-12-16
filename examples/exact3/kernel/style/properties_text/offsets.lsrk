@@ -1,0 +1,25 @@
+from "types.lsrk" import KsSpan
+from "api.lsrk" import ks_monospace_run
+
+fn ks_pt_span_fits(span: KsSpan,size: u32) -> bool:
+	return span.first<=size and span.count<=size-span.first
+
+// The adapter lends byte counts and text. Establish the complete
+// partition before publishing any absolute ends into the run table.
+@export_abi
+pub fn ks_pt_run_offsets(s: Slice[u8],edit runs: Slice[u32]) -> bool:
+	if runs.len%12!=0 or not num_utf8(s): return false
+	let count=runs.len/12
+	var end: u32=0
+	for i in 0..<count:
+		let span=KsSpan(first: end,count: runs[i*12])
+		if not ks_pt_span_fits(span:,size: s.len): return false
+		end=span.first+span.count
+		if end<s.len and (s[end]&192)==128: return false
+	if end!=s.len: return false
+	var row: FixedArray[u32,12]=fixed_new()
+	for i in 0..<count:
+		row[0]+=runs[i*12]
+		for j in 1..<12: row[j]=runs[i*12+j]
+		if not ks_monospace_run(edit runs:,at: i,row: row.as_slice()): return false
+	return true

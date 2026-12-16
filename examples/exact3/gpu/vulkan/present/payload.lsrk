@@ -1,0 +1,47 @@
+// Packed frame faults. The header contains operation, command, byte
+// length, live rows, used words after the header, last command, current
+// token and next token. Each token names a command, byte length and
+// little-endian words. Tokens stay valid until loss replaces the list.
+// Operation 0 appends, 1 supersedes earlier faults, 2 borrows a reason.
+// The caller lends the new words after two reserved header cells.
+// The length stays u64 so even a four GiB reason has a representation.
+fn gv_payload_read(edit q: Slice[u64], used: u32) -> u32:
+	requires q.len>=8
+	if used<2 or q[6]>as_u64(used-2): return 4
+	let token=as_u32(q[6])
+	let room=used-token
+	let p=8+token
+	let n=q[p+1]
+	if n>as_u64(room-2)*8 or q[p]>4294967295: return 4
+	q[1]=q[p]
+	q[2]=n
+	q[7]=q[6]+2+(n+7)/8
+	return 0
+
+@export_abi
+pub fn gv_present_payload(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<8 or q[4]>as_u64(q.len-8): return 3
+	let used=as_u32(q[4])
+	if q[3]>as_u64(used/2) or q[0]>2: return 4
+	if q[0]==2: return gv_payload_read(edit q:, used:)
+	if q[1]>4294967295: return 4
+	let free=q.len-8-used
+	if free<2 or q[2]>as_u64(free-2)*8: return 3
+	let words=as_u32((q[2]+7)/8)
+	var at=used
+	if q[0]==1:
+		at=0
+		q[3]=0
+		for i in 0..<words:
+			q[10+i]=q[10+used+i]
+		for i in 0..<used:
+			q[10+words+i]=0
+	q[8+at]=q[1]
+	q[9+at]=q[2]
+	q[3]+=1
+	q[4]=as_u64(at+2+words)
+	q[5]=q[1]
+	q[6]=as_u64(at)
+	q[7]=q[4]
+	return 0

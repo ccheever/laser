@@ -7,13 +7,13 @@ h[2]=self.session;
 h[3]=self.generation;
 h[4]=self.serial;
 encode_answer(&mut h[12..17],w.answer,w.answer_proof);
-let row=w.stack.records.last_mut().unwrap();
+let (mut row,mut state)=w.stack.read(false);
 let live=w.stack.payload[row[2] as usize-1].as_ref().unwrap();
 row[7]=live.provisional.is_some() as u64;
 row[8]=live.provisional.map_or(0,|r|r.0);
 row[9]=live.shaping.len() as u64;
 let token=row[2];
-assert!(jobs_k::ffi::la_jobs_begin_call(&mut h,row,w.resuming.get_mut().is_some(),w.record_observations,budget.remaining).unwrap(),"frame loan rejected");
+assert!(jobs_k::ffi::la_jobs_begin_call(&mut h,&row,w.resuming.get_mut().is_some(),w.record_observations,budget.remaining).unwrap(),"frame loan rejected");
 w.stack.issued=h[0];
 let ticket=h[1];
 let frame=w.stack.payload[h[17] as usize-1].as_mut().unwrap();
@@ -26,9 +26,11 @@ let mut ctx=StepContext{
     provisional:frame.provisional,shaping:&frame.shaping,inline_cache:Some(&self.inline_cache),
 };
 let fixture=if std::env::var_os("LA_JOBS_FIXTURES").is_some() {
-    fixture_step(frame.solver.jobs_provider(),w.stack.fixtures.last_mut().unwrap(),&ctx,h[8] as u32)
+    fixture_step(frame.solver.jobs_provider(),&mut state,&ctx,h[8] as u32)
 } else {None};
+let named=fixture.is_some();
 let next=fixture.unwrap_or_else(||frame.solver.step(&mut ctx,budget));
+if named {w.stack.resume(token,&state);}
 let (tag,answer,solver,kind)=match &next {
     FrameStep::Continue=>(0,0,0,0),
     FrameStep::Ask(q)=>(1,0,q.solver as u32,question_tag(&q.kind)),

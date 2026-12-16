@@ -3,7 +3,7 @@
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.0.1-arm64-arm-64bit",
-  "source_sha256": "e810ac7594c2bb3265534d61acb267662f242f0df1dd1ceba53864e59ed6beee",
+  "source_sha256": "29934041a5154e90eee2987ad74c8395b2b08d31f5bf629bf542e3f22dfdecc3",
   "vendors": {
     "snapshot": "007",
     "base": {
@@ -27,7 +27,7 @@
       "vendor/game/core/content/content.lsrk": "3ad094d5f34e78bac6187e5e3047987cc016f080e72da453fe0fff7b4178e3d6",
       "vendor/game/core/content/display.lsrk": "dfa09c3ff9c37ae33ca81a0745765df5ca9a354680267c48125432b3b5490f87",
       "vendor/game/core/content/look_rows.lsrk": "41396f1d2904e3fc8ef1b90c3173e8c4d0b02a822cc0b643e8a34ac82abac32b",
-      "vendor/game/core/content/oracle/adapter/command_value.rs": "e29cb61c1223948793665b1d032e0b49a06348a75315930ec8fecd7e56d2fa58",
+      "vendor/game/core/content/oracle/adapter/command_value.rs": "aa2d6adfd5a693015bf28accdb3bb7e9bd323b617f335825b778a8d341440038",
       "vendor/game/core/content/oracle/adapter/pack.rs": "f5c469816b072895eeeeb91c9a77245159f5f4db41a3f9623a4aa51f3923a899",
       "vendor/game/core/types.lsrk": "749d98737019b5cf8abe3594bc7f9a91b5434ad51f88e913b339f4ec2a8b942f",
       "vendor/game/data/digest.lsrk": "817b8454b3398edf496fee86feea4fda75bb9551b1c23fea338b24085f70fb93",
@@ -99,6 +99,10 @@
       "exit": 0
     },
     {
+      "command": "./probe genmeta",
+      "exit": 0
+    },
+    {
       "command": "./probe genprojection",
       "exit": 0
     },
@@ -124,6 +128,10 @@
     },
     {
       "command": "./probe genlex",
+      "exit": 0
+    },
+    {
+      "command": "./probe meta",
       "exit": 0
     },
     {
@@ -247,79 +255,79 @@
       "exit": 0
     },
     {
-      "command": "$OUT/integrated/debug/build/exact-game-scene-text/9ff17be5d6ef8244/out/fuzz-9ff17be5d6ef8244 --list",
+      "command": "$OUT/integrated/debug/build/exact-game-scene-text/ba8d74d02d6f84f6/out/fuzz-ba8d74d02d6f84f6 --list",
       "exit": 0
     },
     {
-      "command": "env ST_TRACE=$OUT/worker-fuzz-a_nul_byte_is_refused_plain $OUT/integrated/debug/build/exact-game-scene-text/9ff17be5d6ef8244/out/fuzz-9ff17be5d6ef8244 --exact a_nul_byte_is_refused_plain",
+      "command": "env ST_TRACE=$OUT/worker-fuzz-a_nul_byte_is_refused_plain $OUT/integrated/debug/build/exact-game-scene-text/ba8d74d02d6f84f6/out/fuzz-ba8d74d02d6f84f6 --exact a_nul_byte_is_refused_plain",
       "exit": 0
     },
     {
-      "command": "env ST_TRACE=$OUT/worker-fuzz-mutations_end_in_a_verdict $OUT/integrated/debug/build/exact-game-scene-text/9ff17be5d6ef8244/out/fuzz-9ff17be5d6ef8244 --exact mutations_end_in_a_verdict",
+      "command": "env ST_TRACE=$OUT/worker-fuzz-mutations_end_in_a_verdict $OUT/integrated/debug/build/exact-game-scene-text/ba8d74d02d6f84f6/out/fuzz-ba8d74d02d6f84f6 --exact mutations_end_in_a_verdict",
       "exit": 0
     },
     {
-      "command": "env ST_TRACE=$OUT/worker-fuzz-seeded_8_nul_ignored_is_refused $OUT/integrated/debug/build/exact-game-scene-text/9ff17be5d6ef8244/out/fuzz-9ff17be5d6ef8244 --exact seeded_8_nul_ignored_is_refused",
+      "command": "env ST_TRACE=$OUT/worker-fuzz-seeded_8_nul_ignored_is_refused $OUT/integrated/debug/build/exact-game-scene-text/ba8d74d02d6f84f6/out/fuzz-ba8d74d02d6f84f6 --exact seeded_8_nul_ignored_is_refused",
       "exit": 0
     },
     {
-      "command": "$OUT/integrated/debug/build/exact-game-scene-text/77047cc2d40784a8/out/limits-77047cc2d40784a8 --list",
+      "command": "$OUT/integrated/debug/build/exact-game-scene-text/15d8afdacb58b153/out/limits-15d8afdacb58b153 --list",
       "exit": 0
     },
     {
-      "command": "env ST_TRACE=$OUT/worker-limits-a_value_far_past_its_ceiling_is_refused $OUT/integrated/debug/build/exact-game-scene-text/77047cc2d40784a8/out/limits-77047cc2d40784a8 --exact a_value_far_past_its_ceiling_is_refused",
+      "command": "env ST_TRACE=$OUT/worker-limits-a_value_far_past_its_ceiling_is_refused $OUT/integrated/debug/build/exact-game-scene-text/15d8afdacb58b153/out/limits-15d8afdacb58b153 --exact a_value_far_past_its_ceiling_is_refused",
       "exit": 0
     },
     {
-      "command": "env ST_TRACE=$OUT/worker-limits-an_entity_far_past_its_ceiling_is_refused $OUT/integrated/debug/build/exact-game-scene-text/77047cc2d40784a8/out/limits-77047cc2d40784a8 --exact an_entity_far_past_its_ceiling_is_refused",
+      "command": "env ST_TRACE=$OUT/worker-limits-an_entity_far_past_its_ceiling_is_refused $OUT/integrated/debug/build/exact-game-scene-text/15d8afdacb58b153/out/limits-15d8afdacb58b153 --exact an_entity_far_past_its_ceiling_is_refused",
       "exit": 0
     },
     {
-      "command": "env ST_TRACE=$OUT/worker-limits-includes_far_past_their_ceiling_are_refused $OUT/integrated/debug/build/exact-game-scene-text/77047cc2d40784a8/out/limits-77047cc2d40784a8 --exact includes_far_past_their_ceiling_are_refused",
+      "command": "env ST_TRACE=$OUT/worker-limits-includes_far_past_their_ceiling_are_refused $OUT/integrated/debug/build/exact-game-scene-text/15d8afdacb58b153/out/limits-15d8afdacb58b153 --exact includes_far_past_their_ceiling_are_refused",
       "exit": 0
     },
     {
-      "command": "env ST_TRACE=$OUT/worker-limits-sixty_doublings_are_refused_in_time $OUT/integrated/debug/build/exact-game-scene-text/77047cc2d40784a8/out/limits-77047cc2d40784a8 --exact sixty_doublings_are_refused_in_time",
+      "command": "env ST_TRACE=$OUT/worker-limits-sixty_doublings_are_refused_in_time $OUT/integrated/debug/build/exact-game-scene-text/15d8afdacb58b153/out/limits-15d8afdacb58b153 --exact sixty_doublings_are_refused_in_time",
       "exit": 0
     },
     {
-      "command": "$OUT/integrated/debug/build/exact-game-scene-text/63a5a9c1f85f6f99/out/linear-63a5a9c1f85f6f99 --list",
+      "command": "$OUT/integrated/debug/build/exact-game-scene-text/3a4f3927083af11a/out/linear-3a4f3927083af11a --list",
       "exit": 0
     },
     {
-      "command": "env ST_TRACE=$OUT/worker-linear-a_chain_of_cycles_far_is_refused $OUT/integrated/debug/build/exact-game-scene-text/63a5a9c1f85f6f99/out/linear-63a5a9c1f85f6f99 --exact a_chain_of_cycles_far_is_refused",
+      "command": "env ST_TRACE=$OUT/worker-linear-a_chain_of_cycles_far_is_refused $OUT/integrated/debug/build/exact-game-scene-text/3a4f3927083af11a/out/linear-3a4f3927083af11a --exact a_chain_of_cycles_far_is_refused",
       "exit": 0
     },
     {
-      "command": "env ST_TRACE=$OUT/worker-linear-a_word_far_past_its_ceiling_is_refused $OUT/integrated/debug/build/exact-game-scene-text/63a5a9c1f85f6f99/out/linear-63a5a9c1f85f6f99 --exact a_word_far_past_its_ceiling_is_refused",
+      "command": "env ST_TRACE=$OUT/worker-linear-a_word_far_past_its_ceiling_is_refused $OUT/integrated/debug/build/exact-game-scene-text/3a4f3927083af11a/out/linear-3a4f3927083af11a --exact a_word_far_past_its_ceiling_is_refused",
       "exit": 0
     },
     {
-      "command": "env ST_TRACE=$OUT/worker-linear-paths_far_past_their_ceiling_are_refused $OUT/integrated/debug/build/exact-game-scene-text/63a5a9c1f85f6f99/out/linear-63a5a9c1f85f6f99 --exact paths_far_past_their_ceiling_are_refused",
+      "command": "env ST_TRACE=$OUT/worker-linear-paths_far_past_their_ceiling_are_refused $OUT/integrated/debug/build/exact-game-scene-text/3a4f3927083af11a/out/linear-3a4f3927083af11a --exact paths_far_past_their_ceiling_are_refused",
       "exit": 0
     },
     {
-      "command": "env ST_TRACE=$OUT/worker-linear-the_widest_chain_far_is_named $OUT/integrated/debug/build/exact-game-scene-text/63a5a9c1f85f6f99/out/linear-63a5a9c1f85f6f99 --exact the_widest_chain_far_is_named",
+      "command": "env ST_TRACE=$OUT/worker-linear-the_widest_chain_far_is_named $OUT/integrated/debug/build/exact-game-scene-text/3a4f3927083af11a/out/linear-3a4f3927083af11a --exact the_widest_chain_far_is_named",
       "exit": 0
     },
     {
-      "command": "$OUT/integrated/debug/build/exact-game-scene-text/33c1decae9165af3/out/publication-33c1decae9165af3 --list",
+      "command": "$OUT/integrated/debug/build/exact-game-scene-text/889ef5b8e62875bc/out/publication-889ef5b8e62875bc --list",
       "exit": 0
     },
     {
-      "command": "env ST_TRACE=$OUT/worker-publication-a_bare_output_name_uses_the_current_directory $OUT/integrated/debug/build/exact-game-scene-text/33c1decae9165af3/out/publication-33c1decae9165af3 --exact a_bare_output_name_uses_the_current_directory",
+      "command": "env ST_TRACE=$OUT/worker-publication-a_bare_output_name_uses_the_current_directory $OUT/integrated/debug/build/exact-game-scene-text/889ef5b8e62875bc/out/publication-889ef5b8e62875bc --exact a_bare_output_name_uses_the_current_directory",
       "exit": 0
     },
     {
-      "command": "env ST_TRACE=$OUT/worker-publication-seeded_empty_parent_read_as_it_is_is_refused $OUT/integrated/debug/build/exact-game-scene-text/33c1decae9165af3/out/publication-33c1decae9165af3 --exact seeded_empty_parent_read_as_it_is_is_refused",
+      "command": "env ST_TRACE=$OUT/worker-publication-seeded_empty_parent_read_as_it_is_is_refused $OUT/integrated/debug/build/exact-game-scene-text/889ef5b8e62875bc/out/publication-889ef5b8e62875bc --exact seeded_empty_parent_read_as_it_is_is_refused",
       "exit": 0
     },
     {
-      "command": "$OUT/integrated/debug/build/exact-game-scene-text/bdba6770d3bfd386/out/resident-bdba6770d3bfd386 --list",
+      "command": "$OUT/integrated/debug/build/exact-game-scene-text/7b756664e570755d/out/resident-7b756664e570755d --list",
       "exit": 0
     },
     {
-      "command": "env ST_TRACE=$OUT/worker-resident-the_binary_answers_on_its_standard_input_until_it_ends $OUT/integrated/debug/build/exact-game-scene-text/bdba6770d3bfd386/out/resident-bdba6770d3bfd386 --exact the_binary_answers_on_its_standard_input_until_it_ends",
+      "command": "env ST_TRACE=$OUT/worker-resident-the_binary_answers_on_its_standard_input_until_it_ends $OUT/integrated/debug/build/exact-game-scene-text/7b756664e570755d/out/resident-7b756664e570755d --exact the_binary_answers_on_its_standard_input_until_it_ends",
       "exit": 0
     },
     {
@@ -367,6 +375,7 @@
           "st_control",
           "st_cycles",
           "st_decimal",
+          "st_describe",
           "st_dev_select",
           "st_diagnostic",
           "st_diagnostics",
@@ -380,12 +389,15 @@
           "st_envelope",
           "st_expand",
           "st_fault_text",
+          "st_field_next",
           "st_files",
           "st_fit",
           "st_float",
+          "st_fragments",
           "st_grammar_fault",
           "st_has_seed",
           "st_header",
+          "st_hints",
           "st_inline",
           "st_is_key",
           "st_key_fix",
@@ -404,7 +416,6 @@
           "st_payload",
           "st_projection",
           "st_publish",
-          "st_quote",
           "st_range",
           "st_refresh",
           "st_refusal",
@@ -470,22 +481,27 @@
         "reference": [
           "adapter_private::continued_lexeme",
           "adapter_private::default_strings_and_colours",
-          "adapter_private::identifier_boundaries"
+          "adapter_private::identifier_boundaries",
+          "adapter_private::inherited_controls",
+          "adapter_private::optional_quoted_strings"
         ],
         "integrated": [
           "adapter_private::continued_lexeme",
           "adapter_private::default_strings_and_colours",
-          "adapter_private::identifier_boundaries"
+          "adapter_private::identifier_boundaries",
+          "adapter_private::inherited_controls",
+          "adapter_private::optional_quoted_strings"
         ]
       },
       "control_counts": {
-        "entries": 92,
-        "blocked": 92,
-        "changed": 92
+        "entries": 96,
+        "blocked": 96,
+        "changed": 96
       },
       "private_entries": [
         "st_default",
-        "st_is_ident"
+        "st_is_ident",
+        "st_quote"
       ],
       "supplemental": {
         "command": [
@@ -607,6 +623,10 @@
           "exact_game_scene_text",
           "adapter_private::default_strings_and_colours"
         ],
+        "st_describe": [
+          "resident",
+          "each_answer_is_the_one_shot_answer"
+        ],
         "st_dev_select": [
           "development",
           "declaration_generates_controls_and_checker_encodes_or_refuses_fields"
@@ -659,6 +679,10 @@
           "refusals",
           "every_refusal_id_has_its_record"
         ],
+        "st_field_next": [
+          "resident",
+          "each_answer_is_the_one_shot_answer"
+        ],
         "st_files": [
           "assets",
           "a_combined_bake_keeps_its_own_staged_scene"
@@ -671,6 +695,10 @@
           "acceptance",
           "case_1_lantern_field_passes"
         ],
+        "st_fragments": [
+          "resident",
+          "each_answer_is_the_one_shot_answer"
+        ],
         "st_grammar_fault": [
           "refusals",
           "every_refusal_id_has_its_record"
@@ -682,6 +710,10 @@
         "st_header": [
           "resident",
           "each_answer_is_the_one_shot_answer"
+        ],
+        "st_hints": [
+          "resident_looks",
+          "resident_describes_hints_from_the_description"
         ],
         "st_inline": [
           "resident",
@@ -760,8 +792,8 @@
           "a_combined_bake_keeps_its_own_staged_scene"
         ],
         "st_quote": [
-          "resident",
-          "each_answer_is_the_one_shot_answer"
+          "exact_game_scene_text",
+          "adapter_private::optional_quoted_strings"
         ],
         "st_range": [
           "acceptance",
@@ -1210,6 +1242,10 @@
           "exact_game_scene_text",
           "adapter_private::default_strings_and_colours"
         ],
+        "st_describe": [
+          "resident",
+          "each_answer_is_the_one_shot_answer"
+        ],
         "st_dev_select": [
           "resident",
           "each_answer_is_the_one_shot_answer"
@@ -1262,6 +1298,10 @@
           "acceptance",
           "case_5_keys_and_references"
         ],
+        "st_field_next": [
+          "resident",
+          "each_answer_is_the_one_shot_answer"
+        ],
         "st_files": [
           "assets",
           "a_combined_bake_keeps_its_own_staged_scene"
@@ -1274,6 +1314,10 @@
           "acceptance",
           "case_1_lantern_field_passes"
         ],
+        "st_fragments": [
+          "resident",
+          "each_answer_is_the_one_shot_answer"
+        ],
         "st_grammar_fault": [
           "refusals",
           "every_refusal_id_has_its_record"
@@ -1283,6 +1327,10 @@
           "case_6_durations"
         ],
         "st_header": [
+          "resident",
+          "each_answer_is_the_one_shot_answer"
+        ],
+        "st_hints": [
           "resident",
           "each_answer_is_the_one_shot_answer"
         ],
@@ -1363,8 +1411,8 @@
           "a_combined_bake_keeps_its_own_staged_scene"
         ],
         "st_quote": [
-          "resident",
-          "each_answer_is_the_one_shot_answer"
+          "exact_game_scene_text",
+          "adapter_private::optional_quoted_strings"
         ],
         "st_range": [
           "acceptance",
@@ -1809,17 +1857,17 @@
         ]
       },
       "separate_release_measurements": {
-        "source_sha256": "e810ac7594c2bb3265534d61acb267662f242f0df1dd1ceba53864e59ed6beee",
+        "source_sha256": "29934041a5154e90eee2987ad74c8395b2b08d31f5bf629bf542e3f22dfdecc3",
         "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
         "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
         "passed": 2,
         "output": [
-          "test checker_bars ... description: 7351 bytes, exported in 96.792\u00b5s, read in 38.292\u00b5s",
-          "Lantern Field's file: 68.875\u00b5s (bar 50 ms)",
-          "10,000 entities (527616 bytes): 27.835458ms (bar 150 ms); 1,250: 2.580292ms",
-          "test resident_times ... check of 5290 bytes, 40 rows: cold 202.5745ms, warm median 223\u00b5s, warm 95th 362\u00b5s",
-          "bake of 5290 bytes, 40 rows: cold 64.841167ms, warm median 1.289458ms, warm 95th 2.318041ms"
+          "test checker_bars ... description: 7351 bytes, exported in 72.583\u00b5s, read in 36.792\u00b5s",
+          "Lantern Field's file: 73.375\u00b5s (bar 50 ms)",
+          "10,000 entities (527616 bytes): 26.904958ms (bar 150 ms); 1,250: 3.9325ms",
+          "test resident_times ... check of 5290 bytes, 40 rows: cold 139.08975ms, warm median 219.125\u00b5s, warm 95th 325.75\u00b5s",
+          "bake of 5290 bytes, 40 rows: cold 11.209417ms, warm median 1.235042ms, warm 95th 1.680541ms"
         ],
         "reached": {
           "measure": [
@@ -1833,14 +1881,14 @@
           {
             "exit": 0,
             "load": [
-              149.75732421875,
-              253.47412109375,
-              270.18310546875
+              90.16796875,
+              78.57080078125,
+              80.392578125
             ],
-            "log": "71.log",
+            "log": "73.log",
             "bars": [
-              "Lantern Field's file: 68.875\u00b5s (bar 50 ms)",
-              "10,000 entities (527616 bytes): 27.835458ms (bar 150 ms); 1,250: 2.580292ms"
+              "Lantern Field's file: 73.375\u00b5s (bar 50 ms)",
+              "10,000 entities (527616 bytes): 26.904958ms (bar 150 ms); 1,250: 3.9325ms"
             ]
           }
         ],
@@ -2065,12 +2113,12 @@
       "wasm_paths": 903,
       "wasm_artifact": {
         "host": "macOS-27.0.1-arm64-arm-64bit",
-        "sha256": "e2aec4c61a3a7a84da4b0fabc390264f492e248bf3af06cd023e4f39e89b5688",
+        "sha256": "6b5b40b83840a873c16604ee284001ff0f1ac386174adcb3b1ed0e8f3cb18ce6",
         "paths_sha256": "5405e11a92bd9340af52e8789457a3daf7a0ebb0980d702d0d832d002e432775"
       },
-      "approved": 1966,
-      "residual": 1257,
-      "wasm_bytes": 297668
+      "approved": 2035,
+      "residual": 1261,
+      "wasm_bytes": 301460
     },
     "2": {
       "generated_edits": 1000000,
@@ -2099,6 +2147,7 @@
       "colors": 1000000,
       "expansions": 1000000,
       "controls": 1000000,
+      "metadata": 1000000,
       "projections": 1000000,
       "panels": 1000000,
       "near_queries": 1000000,
@@ -2108,6 +2157,7 @@
       "header_and_args": 1000000,
       "generated_numbers": 1000000,
       "additional": {
+        "meta": 160,
         "keyed": 144,
         "colors": 192,
         "bounds": 180,
@@ -2130,7 +2180,7 @@
       "generated_lex": 1000000,
       "path_vectors": 903,
       "random_paths": 1000000,
-      "three_arm_tests": 94,
+      "three_arm_tests": 97,
       "mutation_status": "executed",
       "rejected": {
         "if slots[j]<w:": {
@@ -2222,6 +2272,24 @@
           "change": "\t\tif start>=end or end>past or past>text.len: return -2",
           "failures": 1,
           "witness": "test_st_empty_edits"
+        },
+        "frame.source!=0 and raw": {
+          "family": "meta",
+          "change": "frame.source!=0 or raw",
+          "failures": 1,
+          "witness": "test_st_field_next"
+        },
+        "else if walk.step==3:": {
+          "family": "meta",
+          "change": "else if true:",
+          "failures": 1,
+          "witness": "test_st_field_next"
+        },
+        "if end<start or end>pool.len: return -2\n\t\tif i!=0 and not st_emit": {
+          "family": "meta",
+          "change": "if end<=start or end>pool.len: return -2\n\t\tif i!=0 and not st_emit",
+          "failures": 1,
+          "witness": "st_meta"
         },
         "return a<b\n\nfn st_sift": {
           "family": "keyed",

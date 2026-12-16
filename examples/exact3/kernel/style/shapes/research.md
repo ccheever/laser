@@ -324,3 +324,74 @@ zero timeouts and six documented equivalents. The stock and overlaid
 suites both passed 153 style and 30 exact-svg-file tests. The
 four assigned paths retain their group rung 3. The outstanding
 shared waiting-list issue still belongs to the lead.
+
+## Shared records and callbacks at 6af607bf61
+
+[observed] The lead's waiting lists named three files already
+marked complete in the shapes ledger. I took shape.rs, corner.rs
+and clip.rs in decreasing physical length. The coverage change is
+zero lines. The three commits replace the remaining Rust record
+decoding, link decisions and command spans with shared K calls.
+The overlay copies the public constants from a K executable and
+passes registration events to a synchronized KsGrammar. Rust still
+lends buffers and caches the two borrowed public projections.
+The existing filter handler remains in place.
+
+[observed] The unmodified style metadata blocks both the API generator
+and the waiting-list check. The storage ledger has a header and zero
+of its twelve assigned paths. The two failures were
+
+```text
+oracle/groups.py:25 in groups
+AssertionError: storage
+oracle/ledger.py:14 in rows
+AssertionError
+```
+
+[observed] In scratch, omitting only that header under the open-group
+rule lets the unchanged generator select entry_parsers and effect_link
+together. The production join passes laser check. Importing only
+the functions in the sibling probe failed with LSR0203 for KsGrammar
+and KsEffectParse. Importing the signature records from the same API
+fixed the probe. It checks initially unlinked web sessions, independent
+registrations, the clip result and the shared flags on all four builds.
+The first benchmark build gave E0308, expected KsGrammar and found
+&KsGrammar or &MutexGuard. Passing the small record by value fixed it.
+
+[observed] The initial sweeps rejected 38/40 shape, 39/40 corner and
+38/40 clip faults. New tests reject keyword inset radii, malformed
+none headers, a missed invalid byte before an open parenthesis,
+a rejected exact-end URL span and a shifted invalid command. The
+[follow-up results](oracle/sweep.json) report both operator positions
+where the mutation listing was ambiguous. All five survivors failed
+the new tests. The original TSV files are preserved as raw results.
+The unchanged outline source retains 38 refusals, two equivalences
+and eight manual controls. The other 42 manual faults were retested.
+
+[observed] The combined runner had omitted the two clip cases used by
+the standalone test. I added both those cases and the three boundary
+tests to its fixture. In a disposable group run, all 74 tests passed
+before seeding command_offset and word_span. Both were refused.
+The resulting control source matched the standalone replay byte for
+byte. Refreshing the runner hash changed no mutation command, K input,
+vector or raw sweep row. The original file-set digest was
+`e6f2031bfc3be13d89910acf3b9f09fc921b64ccdfb1e27eb904c22abd90226c`.
+
+[observed] The [benchmark](baseline.json) gave 97.60 ms for stock,
+105.63 ms for the Rust control and 162.25 ms for the K overlay.
+The median paired change was +56.74% over nine runs. Median peak
+process RSS was 2.25 MiB for both Rust runs and 1.50 MiB for K.
+Timing includes conversion, allocation and synchronization.
+
+[observed] The final [group check](evidence.json) passed on Linux
+x86-64 at compiler 3214567e and Rust 1.100.1. Lean approved 796
+sites and kept 480 runtime checks per target in the larger join.
+A standalone K build and the benchmark matched both artifact hashes.
+The 74 replay tests and one callback probe each passed on optimized
+native, ASan with UBSan, Pilot and Node Wasm. All 1,270 vectors and
+three million generated grammar comparisons matched. The platform
+powf differed from libm by one ULP on 118 of 9,932 calls. All 33
+skipped calls and all 33 altered answers were detected, including
+the three calls used to generate constants. Stock and overlay each
+passed 153 style and 30 exact-svg-file tests. The outstanding lead
+metadata issue limits these results to the four assigned rows.

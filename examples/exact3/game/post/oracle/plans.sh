@@ -12,10 +12,12 @@ for kind in stock overlay; do
     mkdir -p "$dir"
     cp -R "$src/" "$dir/"
     printf '\npub(crate) fn set_fixture(scene:&mut ScaledScene,p:u8){%s}\n' "$setter" >>"$dir/scale.rs"
+    python3 oracle/typed.py "$kind" >>"$dir/lib.rs"
     cat oracle/plans.rs >>"$dir/lib.rs"
     rustc -C debug-assertions=no --edition 2021 --crate-name exact_game_post "@$W/args" "${libs[@]}" "$dir/lib.rs" -o "$dir/plans"
-    "$dir/plans" >"$W/$kind.plans"
+    "$dir/plans" >"$W/$kind.plans" 2>"$W/$kind.typed"
 done
+cmp "$W/stock.typed" "$W/overlay.typed"
 cmp "$W/stock.plans" "$W/overlay.plans"
 cmp oracle/plans.txt "$W/stock.plans"
 cat schedule.lsrk scale.lsrk >"$W/plans.lsrk"

@@ -37,4 +37,10 @@ def sweeps():
             results[name]['retested_refused']=sum(r['result']=='refused' for r in repeat)
             results[name]['remaining']=[dict(line=int(r['line']),was=r['was'],change=r['became'])
                                         for r in repeat if r['result']=='SURVIVED']
+    with Path('mutation-survivors.tsv').open() as f:
+        ledger=list(csv.DictReader(f,delimiter='\t'))
+    assert all(row['reason'].strip() for row in ledger)
+    missing={(name,m['line'],m['was'],m['change']) for name,data in results.items()
+             for m in data.get('remaining',data['initial_survivors'])}
+    assert missing=={(row['file'],int(row['line']),row['was'],row['became']) for row in ledger},missing
     return results

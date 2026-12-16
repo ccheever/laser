@@ -10,6 +10,7 @@ import re
 
 base = Path("integrated/game/core/src")
 contract = Path(__file__).with_name("sites.tsv").read_text().splitlines()
+contract += Path(__file__).with_name("shared.tsv").read_text().splitlines()
 expected = {}
 for row in contract:
     path, name, count = row.split()
@@ -20,7 +21,7 @@ for row in contract:
 def locate(sources, required=expected):
     found = {name: [] for name in expected}
     for path, text in sources.items():
-        for kind in ("layer","snapshot","scene","directory","pending"):
+        for kind in ("layer","snapshot","scene","directory","pending","reading"):
             for m in re.finditer(rf"(?<!\.)\b{kind}\s*\.(\w+)\(", text):
                 name = kind + "_" + m[1]
                 if name in expected:
@@ -77,7 +78,7 @@ for dim, first, last in [("height", "top", "bottom"), ("width", "left", "right")
         raise RuntimeError(f"accepted Rust fallback for {dim}")
 
 binding = Path("combined/combined.rs").read_text()
-owners = {name: Path(f"{name}-abi/{name}.rs").read_text() for name in ("layer","snapshot","scene","directory","pending")}
+owners = {name: Path(f"{name}-abi/{name}.rs").read_text() for name in ("layer","snapshot","scene","directory","pending","reading")}
 # A zero skip matches valid no-op paths in these four entries. Use a
 # refusal, a forced reset or an impossible Tree request for those.
 early = {
@@ -86,9 +87,22 @@ early = {
     "gc_tree_tick": "GcTreeRequest { op: u32::MAX, ..out_ret }",
     "gc_tree_report": "GcTreeRequest { op: u32::MAX, ..out_ret }",
 }
-# Bit 62 selects post-return corruption at the same contracted site.
+# Bit 126 selects post-return corruption at the same contracted site.
 # Preserve native edits, including cursor and owner session state.
 substitutions = {
+    "reading_start": "return Ok(3);",
+    "reading_transfer": "return Ok(2);",
+    "reading_publish": "arg_counts[0] ^= 1;",
+    "reading_lookup": "arg_words[0] ^= 1;",
+    "reading_notice": "arg_result[0] ^= 1;",
+    "reading_finish": "return Ok(2);",
+    **{n: "out_ret = !out_ret;" for n in sites if n.startswith(("gc_anchorkey_", "gc_rigslot_"))},
+    "gc_rigslot_shot": "out_ret.ready = false;",
+    "gc_pieces_begin": "out_ret.serial = 0;",
+    "gc_pieces_write": "out_ret.serial = 0;",
+    "gc_pieces_order": "out_ret.code = 0;",
+    "gc_pieces_seal": "out_ret = !out_ret;",
+    "gc_pieces_share": "out_ret = !out_ret;",
     "gc_tree_tick": "out_ret.op = u32::MAX;",
     "gc_tree_report": "out_ret.op = u32::MAX;",
     "gc_views_advice": "out_ret = 8;",
@@ -124,13 +138,13 @@ for index, (name, lines) in enumerate(sites.items()):
     arms = []
     individual = []
     for line in lines:
-        arms.append(f"{line} => 1u64 << {len(labels)},")
+        arms.append(f"{line} => 1u128 << {len(labels)},")
         labels.append(f"{path}:{line} {name}")
         if len(lines)>1:
-            individual.append(f"{line} => 1u64 << {len(sites)+repeated},")
+            individual.append(f"{line} => 1u128 << {len(sites)+repeated},")
             repeated+=1
     bad = substitutions.get(name, "out_ret = u32::MAX;")
-    corrupt = f"if bit != 0 && crate::kv::replace_result(1u64 << {index}) {{ {bad} }}"
+    corrupt = f"if bit != 0 && crate::kv::replace_result(1u128 << {index}) {{ {bad} }}"
     owner, _, method = name.partition("_")
     if owner in owners:
         code = owners[owner]
@@ -143,9 +157,9 @@ for index, (name, lines) in enumerate(sites.items()):
         owners[owner] = code[:start] + f"""
         let caller = std::panic::Location::caller();
         let bit = if caller.file().ends_with("/{path}") {{
-            match caller.line() {{ {' '.join(arms)} _ => 0u64 }}
-        }} else {{ 0u64 }};
-        if bit != 0 && crate::kv::bypass(1u64 << {index}) {{ return Ok(Default::default()); }}
+            match caller.line() {{ {' '.join(arms)} _ => 0u128 }}
+        }} else {{ 0u128 }};
+        if bit != 0 && crate::kv::bypass(1u128 << {index}) {{ return Ok(Default::default()); }}
         {code[start:end]}
         {corrupt}
         if crate::kv::recording() {{ crate::kv::observed({index}, bit); }}
@@ -159,19 +173,19 @@ for index, (name, lines) in enumerate(sites.items()):
     binding = binding[:match.start()] + f"""
     let caller = std::panic::Location::caller();
     let bit = if caller.file().ends_with("/{path}") {{
-        match caller.line() {{ {' '.join(arms)} _ => 0u64 }}
-    }} else {{ 0u64 }};
-    let single = if bit==0 {{0}} else {{ match caller.line() {{ {' '.join(individual)} _ => 0u64 }} }};
-    if bit != 0 && crate::kv::bypass((1u64 << {index}) | single) {{ return Ok({early.get(name,"out_ret")}); }}
+        match caller.line() {{ {' '.join(arms)} _ => 0u128 }}
+    }} else {{ 0u128 }};
+    let single = if bit==0 {{0}} else {{ match caller.line() {{ {' '.join(individual)} _ => 0u128 }} }};
+    if bit != 0 && crate::kv::bypass((1u128 << {index}) | single) {{ return Ok({early.get(name,"out_ret")}); }}
 {match[0]}
     {corrupt}
     if st == 0 && crate::kv::recording() {{ crate::kv::observed({index}, bit); }}
 """ + binding[match.end():]
 for name, code in owners.items():
     Path(name+"-tracked.rs").write_text(code)
-assert 0 < len(sites) <= len(labels) <= 63
+assert 0 < len(sites) <= len(labels) <= 127
 # Each repeated ordinary entry has a second set of skip bits.
-assert len(sites)+repeated <= 62
+assert len(sites)+repeated <= 126
 Path("tracked.rs").write_text(binding)
 Path("entry-names").write_text("\n".join(sites)+"\n")
 Path("call-sites").write_text("\n".join(labels)+"\n")

@@ -1,38 +1,40 @@
 file	line	class	was	became	result	seconds	source
 window/naming.lsrk	3	1	and	or	refused	2	return lower>=97 and lower<=122
-window/naming.lsrk	3	1	>=	>	refused	1	return lower>=97 and lower<=122
+window/naming.lsrk	3	1	>=	>	refused	2	return lower>=97 and lower<=122
+window/naming.lsrk	6	1	<	<=	refused	1	for i in 0..<s.len: dst[i]=s[i]
 window/naming.lsrk	12	1	<	<=	refused	2	if dst.len<65: return 0xffffffff
-window/naming.lsrk	12	1	dst.len<65	true	refused	2	if dst.len<65: return 0xffffffff
-window/naming.lsrk	12	1	dst.len<65	false	refused	1	if dst.len<65: return 0xffffffff
-window/naming.lsrk	13	1	>=	>	refused	2	if state>=256: return state
-window/naming.lsrk	13	1	state>=256	true	refused	1	if state>=256: return state
-window/naming.lsrk	13	1	state>=256	false	refused	1	if state>=256: return state
+window/naming.lsrk	12	1	dst.len<65	true	refused	3	if dst.len<65: return 0xffffffff
+window/naming.lsrk	12	1	dst.len<65	false	refused	2	if dst.len<65: return 0xffffffff
+window/naming.lsrk	13	1	>=	>	refused	3	if state>=256: return state
+window/naming.lsrk	13	1	state>=256	true	refused	2	if state>=256: return state
+window/naming.lsrk	13	1	state>=256	false	refused	2	if state>=256: return state
 window/naming.lsrk	16	1	<	<=	refused	1	while i<src.len:
-window/naming.lsrk	19	1	<=	<	refused	4	if n==0 and c<=32: continue
-window/naming.lsrk	19	1	and	or	refused	3	if n==0 and c<=32: continue
-window/naming.lsrk	19	1	n==0 and c<=32	false	refused	1	if n==0 and c<=32: continue
-window/naming.lsrk	19	1	n==0 and c<=32	true	refused	1	if n==0 and c<=32: continue
+window/naming.lsrk	19	1	<=	<	refused	5	if n==0 and c<=32: continue
+window/naming.lsrk	19	1	and	or	refused	1	if n==0 and c<=32: continue
+window/naming.lsrk	19	1	n==0 and c<=32	false	refused	2	if n==0 and c<=32: continue
+window/naming.lsrk	19	1	n==0 and c<=32	true	refused	2	if n==0 and c<=32: continue
 window/naming.lsrk	19	1	==	!=	refused	2	if n==0 and c<=32: continue
-window/naming.lsrk	20	1	c==58 and n!=0	true	refused	1	if c==58 and n!=0:
-window/naming.lsrk	20	1	and	or	refused	1	if c==58 and n!=0:
+window/naming.lsrk	20	1	c==58 and n!=0	true	refused	2	if c==58 and n!=0:
+window/naming.lsrk	20	1	and	or	refused	3	if c==58 and n!=0:
 window/naming.lsrk	20	1	c==58 and n!=0	false	refused	2	if c==58 and n!=0:
 window/naming.lsrk	20	1	==	!=	refused	2	if c==58 and n!=0:
 window/naming.lsrk	21	1	n>64	false	refused	2	if n>64: return ah_wn_label(s:b"a URL whose scheme is longer than 64 characters",edit dst:)
 window/naming.lsrk	21	1	>	>=	refused	2	if n>64: return ah_wn_label(s:b"a URL whose scheme is longer than 64 characters",edit dst:)
-window/naming.lsrk	25	1	==	!=	refused	2	if not letter and (n==0 or ((c<48 or c>57) and c!=43 and c!=45 and c!=46)): return ah_wn_label(s:b"a URL with no scheme",edit dst:)
+window/naming.lsrk	25	1	==	!=	refused	1	if not letter and (n==0 or ((c<48 or c>57) and c!=43 and c!=45 and c!=46)): return ah_wn_label(s:b"a URL with no scheme",edit dst:)
 window/naming.lsrk	25	1	or	and	refused	2	if not letter and (n==0 or ((c<48 or c>57) and c!=43 and c!=45 and c!=46)): return ah_wn_label(s:b"a URL with no scheme",edit dst:)
-window/naming.lsrk	25	1	!=	==	refused	1	if not letter and (n==0 or ((c<48 or c>57) and c!=43 and c!=45 and c!=46)): return ah_wn_label(s:b"a URL with no scheme",edit dst:)
+window/naming.lsrk	25	1	!=	==	refused	3	if not letter and (n==0 or ((c<48 or c>57) and c!=43 and c!=45 and c!=46)): return ah_wn_label(s:b"a URL with no scheme",edit dst:)
 window/naming.lsrk	25	1	and	or	refused	2	if not letter and (n==0 or ((c<48 or c>57) and c!=43 and c!=45 and c!=46)): return ah_wn_label(s:b"a URL with no scheme",edit dst:)
 window/naming.lsrk	25	1	>	>=	refused	2	if not letter and (n==0 or ((c<48 or c>57) and c!=43 and c!=45 and c!=46)): return ah_wn_label(s:b"a URL with no scheme",edit dst:)
 window/naming.lsrk	25	1	and	or	refused	2	if not letter and (n==0 or ((c<48 or c>57) and c!=43 and c!=45 and c!=46)): return ah_wn_label(s:b"a URL with no scheme",edit dst:)
-window/naming.lsrk	25	1	and	or	refused	1	if not letter and (n==0 or ((c<48 or c>57) and c!=43 and c!=45 and c!=46)): return ah_wn_label(s:b"a URL with no scheme",edit dst:)
+window/naming.lsrk	25	1	and	or	refused	2	if not letter and (n==0 or ((c<48 or c>57) and c!=43 and c!=45 and c!=46)): return ah_wn_label(s:b"a URL with no scheme",edit dst:)
 window/naming.lsrk	25	1	not letter and (n==0 or ((c<48 or c>57) and c!=43 and c!=45 and c!=46))	true	refused	2	if not letter and (n==0 or ((c<48 or c>57) and c!=43 and c!=45 and c!=46)): return ah_wn_label(s:b"a URL with no scheme",edit dst:)
-window/naming.lsrk	25	1	not letter and (n==0 or ((c<48 or c>57) and c!=43 and c!=45 and c!=46))	false	refused	2	if not letter and (n==0 or ((c<48 or c>57) and c!=43 and c!=45 and c!=46)): return ah_wn_label(s:b"a URL with no scheme",edit dst:)
+window/naming.lsrk	25	1	not letter and (n==0 or ((c<48 or c>57) and c!=43 and c!=45 and c!=46))	false	refused	3	if not letter and (n==0 or ((c<48 or c>57) and c!=43 and c!=45 and c!=46)): return ah_wn_label(s:b"a URL with no scheme",edit dst:)
+window/naming.lsrk	25	1	!=	==	refused	3	if not letter and (n==0 or ((c<48 or c>57) and c!=43 and c!=45 and c!=46)): return ah_wn_label(s:b"a URL with no scheme",edit dst:)
 window/naming.lsrk	26	1	n<64	false	refused	2	if n<64:
 window/naming.lsrk	26	1	n<64	true	refused	2	if n<64:
-window/naming.lsrk	26	1	<	<=	refused	1	if n<64:
-window/naming.lsrk	34	1	src.len-i>=4 and src.read_u32_le(i)==run	false	SURVIVED	2	while src.len-i>=4 and src.read_u32_le(i)==run: i+=4
-window/naming.lsrk	34	1	>=	>	SURVIVED	1	while src.len-i>=4 and src.read_u32_le(i)==run: i+=4
+window/naming.lsrk	26	1	<	<=	refused	2	if n<64:
+window/naming.lsrk	34	1	src.len-i>=4 and src.read_u32_le(i)==run	false	SURVIVED	5	while src.len-i>=4 and src.read_u32_le(i)==run: i+=4
+window/naming.lsrk	34	1	>=	>	SURVIVED	2	while src.len-i>=4 and src.read_u32_le(i)==run: i+=4
 window/naming.lsrk	34	1	==	!=	refused	2	while src.len-i>=4 and src.read_u32_le(i)==run: i+=4
 window/naming.lsrk	34	1	and	or	refused	2	while src.len-i>=4 and src.read_u32_le(i)==run: i+=4
 window/naming.lsrk	35	1	not last	true	refused	2	if not last: return n

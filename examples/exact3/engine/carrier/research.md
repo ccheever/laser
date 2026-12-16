@@ -81,6 +81,57 @@ Weak evidence: Linux x86-64 is untested. The timing has no quiet-host
 control. The patch writer's datetime and float rules are
 compared only on the shapes the vectors and generator draw.
 
+## Third audit pass (2026-12-15, compiler 3214567e)
+
+[observed] Moving to the snapshot 007 TOML reader was not a byte swap.
+Events grew from 13 to 16 words, with AVL index words in 13 to 15.
+Containers keep a child count in word 8 and an index root in word 9, and
+`base_toml_get` returns 0 for a parent that is not a table. ec_cargo and
+ec_patch_rows were rewritten against that layout. The reader also
+reports short event storage separately (-4294967297), so the adapter
+now grows events on STYLE_BAD-6 instead of failing.
+
+[observed] The refusal text was the remaining declared difference.
+base/toml/diagnostic.lsrk renders toml's Display, so ec_cargo_error now
+writes the exact parse-error text Rust's `patches()` returns. 13 new
+vectors were recorded from Rust and the K text equals each one. A path
+that is not UTF-8 after Path::join gets Cargo's lossy message.
+ec_lossy ports String::from_utf8_lossy (one U+FFFD per maximal invalid
+prefix, and one for an incomplete tail), with 14 vectors from Rust. A
+million edited manifests (1 to 3 random edits of a valid one) compare
+`patches()` and `manifest_path_deps` texts with K.
+
+[observed] The per-site probe (audit F2) found six adapter sites whose K
+answer no run depended on: ec_config (a config read error), ec_stream
+(a write failure), ec_queue at both ends and ec_post's credit return (a
+full queue and a dead worker), and ec_surface (the roster a worker
+prints, which only its parent judges). oracle/edges.rs reaches each
+through the public API. It passes against the original Rust crate, and
+each zeroed site fails it.
+
+[observed] Merging port/exact3 at 9103dc16 brought a fix to the shared
+style_api JSON reader that changes answers: `\u+041` is refused, as
+serde_json refuses it. The carrier's copy predated it. Three new reply
+vectors fail on the old copy and pass on the refreshed one. Neither the
+audit's 3.5M wire lines nor the lane's generator drew a `\u+` escape.
+The generator now does.
+
+[observed] kmutate under 3214567e on the two edited implementation
+files (cargo and manifest): 120 seeded, 113 refused, 7 survived. Five
+survivors got a test or vector and two are equivalent. Inputs are pinned
+by hash in oracle/km/second-audit/sweep5/inputs.sha256.
+
+[observed] F4: vendor/num/text.lsrk now writes its two f32 thresholds by
+bits. It is the one vendored copy that differs from its source, and
+vendor-sources.tsv records both hashes and the reason.
+
+[observed] Timing under 3214567e ([oracle/timing-3214567e.txt](oracle/timing-3214567e.txt)):
+nine alternating pairs of 50,000 empty-list Adapter echoes. Medians were
+2.54 ms for Rust and 3.41 ms for K. The paired ratio had a median of
+1.36, with a range of 1.07 to 1.48, and peak RSS was 2,228,224 bytes.
+Load averages ran from 92 to 167. K was slower in every pair, so Rust
+stays in place.
+
 ## Earlier experiments
 
 The remaining sections are the historical measurements and failures

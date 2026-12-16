@@ -67,6 +67,11 @@ selects the system linker for native tests.
   replays and live oracles. A cached refusal never replaces those checks.
   The [selector record](inline/oracle/selector.json) includes the fast
   command and fallback inputs. Earlier compiler samples are historical.
+  [The source index](mutation-pins.tsv) reports one sample per file.
+  A later ledger sweep replaces the earlier two-fault sample for that
+  file. The aggregate verifies both tables' hashes and the indexed K
+  sources. Each group verifies the rest of its inputs. An inventory
+  entry alone gives no credit for a changed dependency or test.
 
 * `./shared/check.sh` calls the [shared operations](EXPORTS.md) through
   sibling imports on three K arms and Wasm. `./shared/check.sh replay cases`
@@ -220,13 +225,13 @@ Run `python3 -B oracle/counts.py` from this directory to refresh both tables.
 
 | Group | Rust bridge | Rust oracle | K replay | Scripts |
 |---|---:|---:|---:|---:|
-| frames | 579 | 752 | 443 | 2,453 |
+| frames | 579 | 752 | 443 | 2,478 |
 | styles | 312 | 182 | 62 | 68 |
 | generator | 632 | 269 | 117 | 142 |
 | engine | 261 | 332 | 143 | 187 |
-| captures | 868 | 1,392 | 495 | 751 |
-| computed | 210 | 1,349 | 341 | 589 |
-| ledger | 244 | 2,515 | 893 | 937 |
+| captures | 930 | 1,589 | 683 | 860 |
+| computed | 260 | 1,829 | 461 | 728 |
+| ledger | 241 | 2,640 | 973 | 979 |
 | controls | 178 | 330 | 71 | 189 |
 | inline | 648 | 286 | 263 | 753 |
 | blocks | 38 | 40 | 69 | 249 |

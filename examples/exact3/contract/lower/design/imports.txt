@@ -16,3 +16,7 @@ from "role_store.lsrk" import ClRoleOverride, cl_roles_add, cl_roles_read
 from "source_map.lsrk" import ClSourceMap, cl_source_map_open, cl_source_map_line, cl_source_map_span
 from "font_ops.lsrk" import cl_rows_fonts_of, cl_rows_font_row
 from "asset_catalog.lsrk" import ClAssetCatalog, cl_catalog_build, cl_catalog_find
+from "component_lookup.lsrk" import ct_component_begin, ct_component_scope, ct_component_find, ct_component_child, ct_infer_occurrence
+from "lexical.lsrk" import CtResolution, ct_scope_resolve
+from "checked.lsrk" import ct_checked_create, ct_checked_seal
+from "scale_ops.lsrk" import KsThemeContext, KsThemeTable, KsThemeColor, ks_theme_new, ks_theme_table, ks_theme_color, cl_params_ks_ks_theme_role_named

@@ -36,5 +36,17 @@
       "runner": "97fe7cec9aa2adb52e6cd9328126ab346f32b70d625ad5df0ea67b34f0105293",
       "tests": "5b5dbbd3d0d523cfd81ea52c965c8374626a233bbe739ae9fb469b83173c497f"
     }
+  },
+  "outbound": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": {
+      "oracle/sweep.py": "32a3ae3ff3e98c8e81c23fef0ee6159628d5e9abd436d42d1f2dedd5a6b2a870",
+      "oracle/wasm.js": "90a0a738dc29e48c86fd5154dbc842e49d612c552eb8606b1fd4e22b63ec4f19",
+      "outbound.lsrk": "d074e0b228c96187007ffae26dfa6562d1bde84c5e886ebe274c269baaea63da",
+      "results": "1d8547b7dfe9ac875131696854fed628bd01de9209ab2cdd0e77a7205d2df9a8",
+      "runner": "06dae60b94a1748e10503e9438c24f935636c1853f4742c1faafb7668e33e90a",
+      "tests": "6b8bc27c0c66ebb1f980f18c71c41c1aeb7e9daec15f6de98b74583b0b09ff3b",
+      "ws_outbound.lsrk": "fd5da0020abdb62f346f69dbae531ec5f405c2c1846555f308b94407302cf0c6"
+    }
   }
 }

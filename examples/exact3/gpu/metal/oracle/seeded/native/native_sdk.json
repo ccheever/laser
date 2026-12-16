@@ -1,0 +1,26 @@
+{
+  "inputs": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "files": {
+      "oracle/test_report.py": "b95d2794e129dbe3ed168248ecde68ba93530ee05427f4f303fe1ccee2f1d6c9",
+      "oracle/seeded.py": "add943a189837bd16ecdea7f56a47f0abe3e89c701bcb1a1785e5cf52bf4640c",
+      "native/check.sh": "b3f1eb6965e5128b10d3b34695cf551595ddd41fa817740e0be9fd4e060f9d8c",
+      "native/oracle/check.py": "d90c67fa9bb632bb4f1ae21f023972897f8bf404e5f3347062fd9bd1b80485c4",
+      "native/oracle/sdk.tsv": "26aedc1c8f27cdec4d238c97b75e4103ce7c2f44cd2c336c920871774fa3f87b",
+      "native/oracle/sdk_test.lsrk": "6dae2d75c0b3dd2ed7e359bba41f752dd1fb3d0bd2158ce7a5fad78aa64ace76"
+    },
+    "staged": {
+      "native_test.lsrk": "3ec97af23cec98e92aea30f412b1974c9c42b2778b5d3b797a3d0281335fa9e1",
+      "native_sdk.lsrk": "a6eb2a9d18915438a2247c099eae56c2594dca9d2319805745cf8aa6874e68df"
+    },
+    "edits": "f435a2ec4e1ef1854073d483158d4fda96d341f0830d0c9bd988d6721b23f591"
+  },
+  "refused": {
+    "sdk: vendor.len!=5 -> vendor.len==5": 85,
+    "sdk: if catalyst or -> if catalyst and": 21,
+    "sdk: if packet.len>=data.len -> if packet.len>data.len": 21
+  },
+  "source": "128eec5767c1e1925d213b8731925a0cf0a7f376",
+  "sha256": "2ee22d0b06d7f0714fd0b80b8c7d10f38637b21996f54309fafaed30e5844b78"
+}

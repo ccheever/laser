@@ -35,13 +35,22 @@ fn ks_range_key(s: Slice[u8]) -> u64:
 	if ks_shape_word(s:,pattern: b"exit-crossing"): return 6
 	return 0
 
+// The ABI projects into this same constant to support a static borrow.
+const KS_TIME_NAMES: Slice[u8]=b"covercontainentryexitentry-crossingexit-crossing"
+
+@export_abi
+fn ks_range_name_name(key: u32) -> KsSpan:
+	if key==1: return KsSpan(first: 0,count: 5)
+	if key==2: return KsSpan(first: 5,count: 7)
+	if key==3: return KsSpan(first: 12,count: 5)
+	if key==4: return KsSpan(first: 17,count: 4)
+	if key==5: return KsSpan(first: 21,count: 14)
+	if key==6: return KsSpan(first: 35,count: 13)
+	return KsSpan(first: 0,count: 0)
+
 fn ks_range_word(key,pos: u64,edit dst: Slice[u8]) -> u64:
-	if key==1: return num_bytes(edit dst:,pos:,s: b"cover")
-	if key==2: return num_bytes(edit dst:,pos:,s: b"contain")
-	if key==3: return num_bytes(edit dst:,pos:,s: b"entry")
-	if key==4: return num_bytes(edit dst:,pos:,s: b"exit")
-	if key==5: return num_bytes(edit dst:,pos:,s: b"entry-crossing")
-	return num_bytes(edit dst:,pos:,s: b"exit-crossing")
+	let part=ks_range_name_name(as_u32(key))
+	return num_bytes(edit dst:,pos:,s: KS_TIME_NAMES.tail(part.first).take(part.count))
 
 fn ks_animation_range_parse(s: Slice[u8],edit v: Slice[u64]) -> bool:
 	facets no_gc, fuel
@@ -158,12 +167,13 @@ fn ks_animation_range_lengths(v: Slice[u64]) -> bool:
 // Keep the two responses separate, even for equal names.
 @export_abi
 fn ks_animation_range_request(v: Slice[u64],index: u32) -> u32:
-	if v.len<5 or v[0]==0 or index>=2: return 0
+	if index>=2 or ks_animation_range(v).start==KS_TIME_NONE: return 0
 	return as_u32(v[1+index])
 
 @export_abi
 fn ks_animation_range_place(v,basis: Slice[u64],present,signs: u32,edit dst: Slice[u64]) -> bool:
 	if v.len<5 or basis.len<6 or dst.len<2: return false
+	if v[0]!=0 and ks_animation_range(v).start==KS_TIME_NONE: return false
 	for i in 0..<2:
 		var at: u32=0
 		if ks_animation_range_request(v:,index: i)!=0 and (present&(1<<i))!=0: at=2+2*i

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+grid/rows.lsrk	5	2	|	&	refused	1	return links|1
+grid/rows.lsrk	12	1	>	>=	refused	2	if (links&1)==0 or id<36 or id>41: return 0
+grid/rows.lsrk	12	1	(links&1)==0 or id<36 or id>41	false	refused	1	if (links&1)==0 or id<36 or id>41: return 0
+grid/rows.lsrk	12	1	(links&1)==0 or id<36 or id>41	true	refused	1	if (links&1)==0 or id<36 or id>41: return 0
+grid/rows.lsrk	12	1	==	!=	refused	1	if (links&1)==0 or id<36 or id>41: return 0
+grid/rows.lsrk	12	1	<	<=	refused	1	if (links&1)==0 or id<36 or id>41: return 0
+grid/rows.lsrk	12	1	or	and	refused	1	if (links&1)==0 or id<36 or id>41: return 0
+grid/rows.lsrk	12	1	or	and	refused	1	if (links&1)==0 or id<36 or id>41: return 0
+grid/rows.lsrk	12	2	&	|	refused	1	if (links&1)==0 or id<36 or id>41: return 0
+grid/rows.lsrk	13	2	-	+	refused	1	return id-35
+grid/rows.lsrk	13	3	35	34	refused	1	return id-35
+grid/rows.lsrk	19	1	==	!=	refused	1	if (links&1)==0: return 0xffffffff
+grid/rows.lsrk	19	1	(links&1)==0	false	refused	1	if (links&1)==0: return 0xffffffff
+grid/rows.lsrk	19	1	(links&1)==0	true	refused	1	if (links&1)==0: return 0xffffffff
+grid/rows.lsrk	19	2	&	|	refused	1	if (links&1)==0: return 0xffffffff
+grid/rows.lsrk	20	1	>=	>	SURVIVED	6	if after>=6: return 0
+grid/rows.lsrk	20	1	after>=6	false	SURVIVED	6	if after>=6: return 0
+grid/rows.lsrk	20	1	after>=6	true	refused	1	if after>=6: return 0
+grid/rows.lsrk	21	1	<	<=	refused	0	for i in after..<6:
+grid/rows.lsrk	22	1	(mask&(as_u64(1)<<(36+i)))!=0	false	refused	1	if (mask&(as_u64(1)<<(36+i)))!=0: return i+1
+grid/rows.lsrk	22	1	(mask&(as_u64(1)<<(36+i)))!=0	true	refused	1	if (mask&(as_u64(1)<<(36+i)))!=0: return i+1
+grid/rows.lsrk	22	1	!=	==	refused	1	if (mask&(as_u64(1)<<(36+i)))!=0: return i+1
+grid/rows.lsrk	22	2	+	-	refused	1	if (mask&(as_u64(1)<<(36+i)))!=0: return i+1
+grid/rows.lsrk	22	2	<<	>>	refused	1	if (mask&(as_u64(1)<<(36+i)))!=0: return i+1
+grid/rows.lsrk	22	2	&	|	refused	1	if (mask&(as_u64(1)<<(36+i)))!=0: return i+1
+grid/rows.lsrk	22	2	+	-	refused	1	if (mask&(as_u64(1)<<(36+i)))!=0: return i+1
+grid/rows.lsrk	22	3	36	37	refused	1	if (mask&(as_u64(1)<<(36+i)))!=0: return i+1
+grid/rows.lsrk	28	1	and	or	refused	2	if op==1 and value<5: return value+1
+grid/rows.lsrk	28	1	<	<=	refused	1	if op==1 and value<5: return value+1
+grid/rows.lsrk	28	1	==	!=	refused	1	if op==1 and value<5: return value+1
+grid/rows.lsrk	28	1	op==1 and value<5	true	refused	1	if op==1 and value<5: return value+1
+grid/rows.lsrk	28	1	op==1 and value<5	false	refused	1	if op==1 and value<5: return value+1
+grid/rows.lsrk	28	2	+	-	refused	1	if op==1 and value<5: return value+1
+grid/rows.lsrk	29	1	op==6 and value<30	true	refused	2	if op==6 and value<30: return value+1
+grid/rows.lsrk	29	1	op==6 and value<30	false	refused	1	if op==6 and value<30: return value+1
+grid/rows.lsrk	29	1	<	<=	refused	1	if op==6 and value<30: return value+1
+grid/rows.lsrk	29	1	and	or	refused	1	if op==6 and value<30: return value+1
+grid/rows.lsrk	29	1	==	!=	refused	1	if op==6 and value<30: return value+1
+grid/rows.lsrk	29	2	+	-	refused	1	if op==6 and value<30: return value+1
+grid/rows.lsrk	34	1	and	or	refused	1	return ks_grid_valid_line(kind: a,value: x,name: first) and ks_grid_valid_line(kind: b,value: y,name: last)

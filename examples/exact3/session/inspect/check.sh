@@ -1,14 +1,8 @@
 #!/usr/bin/env bash
 set -eu
 cd "$(dirname "$0")"
-if [[ -n "${LANE_ROOT:-}" && -f "$LANE_ROOT/lane-env.sh" ]]; then
-    target="${CARGO_TARGET_DIR:-}"
-    source "$LANE_ROOT/lane-env.sh"
-    export CARGO_TARGET_DIR="${target:-$CARGO_TARGET_DIR}"
-    export TMPDIR="$LANE_ROOT/scratch/tmp"
-    mkdir -p "$TMPDIR"
-    export RUST_TREE="${RUST_TREE:-$LANE_ROOT/rust}"
-fi
+export TMPDIR="${TMPDIR:-$CARGO_TARGET_DIR/tmp}"
+mkdir -p "$TMPDIR"
 export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:-}}"
 export CARGO_NET_OFFLINE=true CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0
 export PYTHONDONTWRITEBYTECODE=1

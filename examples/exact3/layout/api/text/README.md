@@ -194,33 +194,36 @@ Only the libraries for standalone rustc have release LTO disabled.
 For the ignored paid-by-use test on macOS, the gate exposes llvm-nm as
 nm on a scratch PATH so the Rust test can use GNU-style options.
 
-To repeat the mutation search, run the following from the group directory.
-Each invocation works in a copy of the API, uses the committed vectors
-and tests private state. Inspect each TSV even when kmutate exits 1.
+Sweep only a changed implementation. For the new retained-owner,
+span and page fixtures, set `file` to `owner`, `span` or `paged`.
+From the group directory, an example for changed page logic is
 
 ```bash
 cd ..
-for file in index debug paragraph shaper lines intern oracle/shape_abi oracle/line_abi oracle/adapter_ops
-do
-  kmutate "text/$file.lsrk" --root . --run 'cd text && python3 -B oracle/fault.py' \
-    --out "$CARGO_TARGET_DIR/text/${file##*/}.tsv"
-done
-kmutate text/oracle/owner.lsrk --root . --run 'cd text && python3 -B oracle/owner_test.py' \
-  --out "$CARGO_TARGET_DIR/text/owner.tsv"
-kmutate text/oracle/delivery.lsrk --root . --run 'cd text && python3 -B oracle/fault.py --delivery' \
-  --out "$CARGO_TARGET_DIR/text/delivery.tsv"
+file=paged
+kmutate "text/oracle/$file.lsrk" --root . --jobs 2 --max 40 \
+  --fast "cd text && python3 -B oracle/fast.py $file" \
+  --run "cd text && python3 -B oracle/fast.py $file --all" \
+  --out "$CARGO_TARGET_DIR/text/$file.tsv"
 ```
+
+The fast stage runs the selected fixtures on Wasm. Survivors get
+the same tests on all three Laser arms. For the other implementations,
+`python3 -B oracle/fault.py` from text replays the committed public
+vectors and private fixtures on Wasm. Use `--delivery` for postings.
+[The search records](oracle/sweeps.json) distinguish the original
+input hashes from follow-up tests. The main gate verifies the reports
+and records drift separately from the answer tests.
 
 The normal gate replays the changed call paths in
 [oracle/witnesses.tsv](oracle/witnesses.tsv). Each original path must
-meet its expectation. The negative accessor tests require a contract
-violation and require the loosened version to expose the adjacent
-record. The other tests require the original to succeed and the
+meet its expectation. The negative tests require a contract violation. The loosened
+version must succeed on the same input. The other tests require the original to succeed and the
 mutation to fail. Equivalent mutations
 are explained in [mutation-survivors.tsv](mutation-survivors.tsv).
 The unchanged UTF-8 snapshot and the lead's sources are dependencies.
 The search covers the six local implementations listed in SOURCES,
-four ABI bridges and the retained owner. Both Wasm fault builds run
+six ABI bridges and the retained owner. Both Wasm fault builds run
 all stock vectors. The delivery build uses the default Wasm stack for
 cross-module arena loans. The separate large line fixtures use 1 MiB.
 
@@ -231,8 +234,15 @@ words for packed line ranges, and u64 for request bounds. Physical
 loans, record counts, shared LaSpan and LaRange still use u32. K selects UTF-8 windows for Debug and shaping.
 RTL windows start at the high end. K commits the last accepted cluster in a
 two-word cursor. Adjacent glyph windows have no overlap.
-Paragraph comparison takes two independent loans. Rust's usize part
-budget can exceed u32. The K entry `la_text_credit` limits work to one
+Paragraph comparison takes two independent streams of bounded loans.
+For long native strings the adapter gives K the 64-bit length and
+endpoint bytes. K validates and selects pages, then rebases clusters.
+The view uses 1 MiB spans. The backing sessions transfer the rolling
+hash at a scalar boundary. The 64-bit refusal test borrows a real
+4,294,967,303-byte zero-filled string. It needs that virtual address
+space. The largest retained paragraph in the check is 430,000,000 bytes.
+Deterministic fallback needs the byte count and raw font bits.
+Rust's usize part budget can exceed u32. The K entry `la_text_credit` limits work to one
 packed record and returns all unused credit as u64.
 A byte range is relative to the paragraph, while line storage uses offsets
 in u32 words. Exact3's native hash has 64-bit length and discriminant
@@ -256,7 +266,11 @@ base snapshot. A detached API copy can set BASE_SNAPSHOTS to the same
 snapshot directory. The generator compares Rust with the native K
 exports on every scalar, surrogates, and seeded mixtures of valid and
 malformed UTF-8. Both paragraph constructors see each generated string.
-All float results compare by bits. The focused cases use both zeros,
+Copied float fields compare by bits. Only constant-foldable arithmetic
+NaNs in the focused metrics check compare by class. The runtime
+comparison checks all seven fields bit for bit, including NaNs, with a
+fresh K trace per call on one million random inputs and 0x7fc12345.
+The focused cases use both zeros,
 both infinities, positive and negative subnormals, quiet and signaling
 NaNs and a finite control. They vary each glyph component independently.
 The native Rust oracle copies NaN payloads on assignment and quiets
@@ -264,9 +278,11 @@ signaling NaNs during metric multiplication. The K ABI preserves the
 input bits before conversion to K f32, which can canonicalize NaNs.
 
 The wide fixture uses the same program in the reference and the
-overlay. The dispatch probe records the result of each API operation
+overlay. The dispatch probe records four scenarios for each operation
 and which generated K bindings returned successfully during that
-operation. It compares the answers before substituting each Rust-only
+operation. Fixed defaults have no input to vary. Stateful cases vary
+the paragraph, direction, previous cluster, metric, record or budget.
+The probe compares the answers before substituting each Rust-only
 execution in turn and requiring rejection. It also reruns each entry
 with one K result changed after the generated binding checked its
 status. Unchanged observations fail. Only a completed perturbation
@@ -276,14 +292,14 @@ allows a caught Rust panic to count. The benchmark omits these hooks.
 
 | Scope | Lines |
 |---|---:|
-| Rust reference, probes, generated comparisons, packer, Debug table and benchmark | 1803 |
-| Rust adapter bodies | 733 |
-| Adapter installer and suite runner | 197 |
-| Python gate, replay generator, owner join and mutations | 750 |
-| K ABI bridges | 645 |
-| K persistent owner | 129 |
-| K differential helpers and graph tests | 1561 |
-| Node Wasm replay and mutation checks | 101 |
+| Rust reference, probes, generated comparisons, packer, Debug table and benchmark | 2118 |
+| Rust adapter bodies | 886 |
+| Adapter installer and suite runner | 219 |
+| Python gate, replay generator, owner join and mutations | 852 |
+| K ABI bridges | 724 |
+| K persistent owner | 136 |
+| K differential helpers and graph tests | 1674 |
+| Node Wasm replay and mutation checks | 103 |
 
 Counts exclude generated bindings, vectors, the shell entry point
 and the unchanged snapshot 007 helper and lead-owned services. The six local K files in

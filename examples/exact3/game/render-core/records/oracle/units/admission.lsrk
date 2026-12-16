@@ -1,0 +1,42 @@
+// include schema
+// include providers
+// include ../shared/registered.lsrk
+// include ../shared/contracts/declarations.lsrk
+// include counted.lsrk
+from "declarations.lsrk" import RcPipelineBook, rc_pipeline_book, rc_pipeline_register, rc_pipeline_new
+from "registered.lsrk" import rc_registration_new
+from "types.lsrk" import RcPipeline, RcRegistrar
+
+fn rc_test_admission(book: RcPipelineBook, choice: RcCountChoice, p: RcPipeline, vertices: u32) -> u64:
+	let header=rc_registration_new(renderer: book.owner.epoch,owner: book.owner.producer)
+	return rc_count_admit(header:,used: book.used,choice:,p:,vertices:,role: 0,force: false,validate: true,samples: b"",reads: b"")
+
+pub fn test_rc_book_counted() -> bool:
+	var rows: FixedArray[RcPipeline,2]=fixed_new()
+	var book=rc_pipeline_book(producer: 8,epoch: 11)
+	let issuer=RcRegistrar(producer: 8,epoch: 11)
+	var p=rc_pipeline_new(role: 1,vertex: 13,layout: 0,samples: 0)
+	p.procedural=1
+	if rc_pipeline_register(edit book:,edit rows: rows.as_mut_slice(),issuer:,p:,targeted: false,linear: false)!=0: return false
+	let header=rc_registration_new(renderer: 11,owner: 8)
+	var c=rc_count_choose(header:,used: book.used,original: 1,chosen: 0,accepted: true)
+	if c.store.scope!=0 or c.index!=0 or c.accepted!=1 or rc_test_admission(book:,choice: c,p: rows[0],vertices: 1)!=244: return false
+	if rc_test_admission(book:,choice: c,p:,vertices: 0)!=2: return false
+	c=rc_count_choose(header:,used: book.used,original: 0,chosen: 1,accepted: false)
+	if c.accepted!=0 or rc_test_admission(book:,choice: c,p:,vertices: 1)!=0: return false
+	p.procedural=0
+	if rc_test_admission(book:,choice: c,p:,vertices: 1)!=1: return false
+	p.procedural=1
+	p.layout=1
+	if rc_test_admission(book:,choice: c,p:,vertices: 1)!=1: return false
+	c.index=1
+	if rc_test_admission(book:,choice: c,p:,vertices: 1)!=3: return false
+	c.index=0
+	c.accepted=2
+	if rc_test_admission(book:,choice: c,p:,vertices: 1)!=3: return false
+	c.accepted=1
+	book.owner.epoch=12
+	if rc_test_admission(book:,choice: c,p:,vertices: 1)!=3: return false
+	book.owner.epoch=11
+	book.owner.producer=7
+	return rc_test_admission(book:,choice: c,p:,vertices: 1)==3

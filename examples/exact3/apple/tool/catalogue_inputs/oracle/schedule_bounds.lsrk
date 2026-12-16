@@ -11,3 +11,41 @@ pub fn test_ci_unique_directories_exhausted() -> bool:
 	if at_catalogue_next(worker: 1,failed: false,edit state: state.as_mut_slice())!=0: return false
 	if at_catalogue_schedule(jobs: 0,names: b"aa",ends: ends.as_slice(),edit state: state.as_mut_slice())!=1: return false
 	return at_catalogue_schedule(jobs: 0,names: b"ab",ends: ends.as_slice(),edit state: state.as_mut_slice())==0
+
+pub fn test_ci_schedule_endpoints() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,3]=fixed_new()
+	var state: FixedArray[u32,17]=fixed_new()
+	ends[0]=2
+	ends[1]=3
+	ends[2]=5
+	if at_catalogue_schedule(jobs: 2,names: b"aabaa",ends: ends.as_slice(),edit state: state.as_mut_slice())!=2: return false
+	if at_catalogue_next(worker: 0,failed: false,edit state: state.as_mut_slice())!=1: return false
+	if at_catalogue_next(worker: 0,failed: false,edit state: state.as_mut_slice())!=3: return false
+	if at_catalogue_next(worker: 1,failed: false,edit state: state.as_mut_slice())!=2: return false
+	if at_catalogue_schedule(jobs: 1,names: b"aabaa",ends: ends.as_slice(),edit state: state.as_mut_slice())!=1: return false
+	if at_catalogue_schedule(jobs: 2,names: b"aabaa",ends: ends.as_slice(),edit state: state.as_mut_slice().take_mut(16))!=0xffffffff: return false
+	ends[2]=6
+	if at_catalogue_schedule(jobs: 1,names: b"aabaa",ends: ends.as_slice(),edit state: state.as_mut_slice())!=0xffffffff: return false
+	ends[2]=2
+	if at_catalogue_schedule(jobs: 1,names: b"aabaa",ends: ends.as_slice(),edit state: state.as_mut_slice())!=0xffffffff: return false
+	if at_catalogue_share(jobs: 9,workers: 2,worker: 2)!=0: return false
+	if at_catalogue_share(jobs: 9,workers: 2,worker: 1)!=4: return false
+	if at_catalogue_share(jobs: 9,workers: 2,worker: 0)!=5: return false
+	if at_catalogue_next(worker: 0,failed: false,edit state: state.as_mut_slice().take_mut(1))!=0: return false
+	if at_catalogue_next(worker: 3,failed: false,edit state: state.as_mut_slice())!=0: return false
+	state[4]=4
+	if at_catalogue_next(worker: 0,failed: false,edit state: state.as_mut_slice())!=0: return false
+	if at_catalogue_limit(cores: 9,present: false,value: b"2")!=9: return false
+	if at_catalogue_limit(cores: 9,present: true,value: b"2")!=2: return false
+	var dst: FixedArray[u8,2]=fixed_new()
+	if at_catalogue_cargo(present: true,jobs: 10,edit dst: dst.as_mut_slice())!=2: return false
+	return dst.as_slice().eq_at(0,b"10")
+
+pub fn test_ci_schedule_directory_prefix() -> bool:
+	facets fuel
+	var state: FixedArray[u32,12]=fixed_new()
+	var ends: FixedArray[u32,2]=fixed_new()
+	ends[0]=2
+	ends[1]=3
+	return at_catalogue_schedule(jobs: 3,names: b"aba",ends: ends.as_slice(),edit state: state.as_mut_slice())==2

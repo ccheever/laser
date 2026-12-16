@@ -11,7 +11,7 @@ def overlay(s,splice):
         return Path('oracle/adapter/'+name+'.rs').read_text()
 
     s=splice(s,'pub fn resolved(scene:', '/// FNV-1a',part('resolved'))
-    s=splice(s,'    const BASIS:', '\n}\n\npub enum Started',"""    let mut parts = bytes.chunks(u32::MAX as usize);
+    s=splice(s,'    const BASIS:', '\n}\n\npub enum Started',"""    let mut parts = bytes.chunks(65536);
     let start = k::ses_launch_digest(from, parts.next().unwrap_or_default()).unwrap();
     parts.fold(start, |h, chunk| k::ses_launch_extend(h, chunk).unwrap())""")
     s=splice(s,'    let dir = digest(0, dir.as_os_str()', '\n}\n\n/// An engine maker','''    let hash = digest(0,dir.as_os_str().as_encoded_bytes());

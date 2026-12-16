@@ -1,0 +1,61 @@
+// Structural equality over two checked rows. Canonical calls erase
+// spans, but retain types, named fields and the ordering of every list.
+fn cs_su_equal(a, z: u32, canonical: bool, edit x: CsSu, r: Slice[u32], c: Slice[u64], g: Slice[u32], e: Slice[u32], b: Slice[u8], edit w: Slice[u32]) -> bool:
+  facets fuel
+  var top=x.top
+  if w.len-top<2:
+    x.fault=CS_STACK_FULL
+    return false
+  w[top]=a
+  w[top+1]=z
+  top+=2
+  let schema=CS_TREE_FIELDS
+  while top>x.top:
+    top=top-2
+    let left=w[top]
+    let right=w[top+1]
+    if left==right: continue
+    let kind=r[left*4]
+    if kind!=r[right*4] or r[left*4+1]!=r[right*4+1]: return false
+    if kind==2 and canonical: continue
+    let shape=cs_tree_shape(kind:, tag: r[left*4+1])
+    let n=shape.end-shape.start
+    for i in 0..<n:
+      let at=(shape.start+i)*2
+      let ty=schema[at]
+      let l=c[r[left*4+2]+i]
+      let q=c[r[right*4+2]+i]
+      if l==q: continue
+      if ty==6 and canonical:
+        // Debug prints all NaN payloads alike, including negative NaN.
+        if (l&0x7fffffffffffffff)>0x7ff0000000000000 and (q&0x7fffffffffffffff)>0x7ff0000000000000: continue
+      if ty!=7 and ty!=2 and (ty<13 or ty>201): return false
+      let one=as_u32(l)
+      let two=as_u32(q)
+      if one==CS_NONE or two==CS_NONE: return false
+      var count: u32=1
+      let list=schema[at+1]>=2
+      if list:
+        count=cs_walk_len(id: one, ranges: g)
+        if count!=cs_walk_len(id: two, ranges: g): return false
+      for j in 0..<count:
+        var u=one
+        var v=two
+        if list:
+          u=e[g[one*2]+j]
+          v=e[g[two*2]+j]
+        if ty==7:
+          if not cs_su_eq(a: u, z: v, g:, b:): return false
+        else:
+          if w.len-top<2:
+            x.fault=CS_STACK_FULL
+            return false
+          w[top]=u
+          w[top+1]=v
+          top+=2
+  return true
+
+fn cs_su_lazy(id: u32, r: Slice[u32], c: Slice[u64]) -> bool:
+  if r[id*4+1]!=13: return false
+  let op=cs_su_field(id: id, i: 0, r:, c:)
+  return op==11 or op==12

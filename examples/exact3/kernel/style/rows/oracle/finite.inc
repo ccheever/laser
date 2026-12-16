@@ -64,9 +64,15 @@ impl RowValue<'_> {
         let request = k::ks_rows_action(r.tag).unwrap();
         let answer = match (request, self) {
             (0..=3, _) => false,
-            (4, LineHeight(v)) => v.is_finite(),
+            (4, LineHeight(v)) => {
+                let (tag,bits)=v.k_height();
+                k::ks_rows_scalar(request,tag,bits,0).unwrap()
+            },
             (5, BackdropFilter(v)) => v.is_finite(),
-            (6, Dimension(v)) => v.is_finite(),
+            (6, Dimension(v)) => {
+                let (tag,[a,b,_,_],_)=crate::row_json::dim(v);
+                k::ks_rows_scalar(request,tag,a as u32,b as u32).unwrap()
+            },
             (7, Tracks(v)) => v.is_finite(),
             (8, Transitions(v)) => v.is_finite(),
             (9, Animations(v)) => v.is_finite(),

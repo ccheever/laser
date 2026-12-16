@@ -403,6 +403,49 @@ and a separate ref-check confirmed exit zero, 337 LLP documents,
 
 The complete `npm run check` retry passed in 18.92 seconds.
 
+## Reusing the six unchanged replays after integration
+
+The lead took this group at f1b2fa18e0 after its lane retired. The first
+combined runs failed at oracle/sweeps.py line 80 with
+`AssertionError: stale mutation vendor_sha256`. The original 46-file
+inventory moved two device imports from base 003 to 007 without changing
+their bytes. The device owner added three shared modules and updated
+bindings and view. That accounts for all 49 current files. The lead
+checked all 48 provider blobs against the source tree and Git blob IDs.
+The other file is the unchanged libm license. None of the six fixed
+replays imports the device provider.
+
+For the comparison, export the Metal directories from 8e08fdaf01 and
+f1b2fa18e0 into separate scratch trees. Give each a fresh TMPDIR and
+run `python3 ../oracle/group.py replay` in its resources directory.
+Both generated programs were 142,604 bytes with SHA-256
+`003d7e57b9a203461f72caaa24d988fdc2bf28a98fdde4cbf1fba638fc0ba982`.
+Both passed 111 tests on all three arms. The source hash of generate
+changed because the lead added an archive-only branch. The remaining
+five generators, all six transitive K inputs, vectors and raw fault
+tables matched the original record.
+
+The [replay lock](oracle/replay-lock.json) pins the unchanged sweep
+record and separately checks the current generator, complete vendor
+inventory and emitted resource replay. The inventory digest uses the
+sorted path-to-SHA-256 dictionary encoded as compact JSON. Ordinary
+checks never update the lock. Fourteen isolated changes were rejected.
+They covered the historical record, three vendor files, the replay
+template, two vector files, the registry, a shared row, the wasm32
+driver, a raw result, the generator, the emitted program and compiler
+pin. The original 62 targeted refusals and 233 of 240 broad refusals
+remain recorded. The seven equivalences are in mutation-survivors.tsv.
+No unchanged K module was swept again.
+
+The standalone check at 54dc3c2eb5 matched 79 observations across
+15 Rust cases and the SDK fixture. It passed 147 tests per arm and
+on wasm32 across 1,247 inputs, plus 15 million generated cases.
+The six wasm32 replay modules totalled 203,577 bytes. The joined
+graph exported 389 functions on both targets. Metal passed 247 with
+five ignored and painter passed 60 with seven ignored. For all 47
+bindings the checker refused both the injected early return and a
+passing stock result without a K return. No coverage rung changed.
+
 ## Standalone audit preparation
 
 The pre-audit run from an archive of 8e08fdaf01 reproduced the previous
@@ -485,3 +528,18 @@ The first npm run check reported
 `Gate exceeded its 60-second budget.` at 60.03 seconds. Reference
 checking passed separately with 337 documents, 2,371 references, no
 errors and zero unchecked. The complete retry passed in 40.82 seconds.
+
+## Merge with 2eb275736a
+
+The independent audit writes its report under the target directory.
+The parent now clears both possible stale reports, passes the base
+snapshot directory explicitly and copies the fresh result into its
+scratch group directory. The published JSON is the unchanged output
+of the audit at 1274e566b9. The six K providers are unchanged. The
+registry record now includes integration's revised sweep. The shared
+1,055-expression replay still generates identical K.
+
+The audit replayed 1,254 observations in 150 tests per build and
+verified 62 targeted refusals. All 48 early returns and 48 substitutions
+of stock answers were caught. The joined Metal and painter runs passed
+247 and 60 tests with five and seven ignored respectively.

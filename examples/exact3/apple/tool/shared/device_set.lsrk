@@ -1,0 +1,46 @@
+from "types.lsrk" import AtSimulator
+
+// A set handle refers to a retained, private CoreSimulator directory.
+// No zero ID is a live device. The owner never falls back to the default set.
+pub record AtSimulatorSet:
+	generation: u64
+	directory: u32
+	session: AtSimulator
+	phase: u32
+
+pub fn at_set_new(generation: u64, directory: u32, session: AtSimulator) -> AtSimulatorSet:
+	var phase: u32=1
+	if directory==0xffffffff or session.id!=0 or session.owns_device!=0: phase=0
+	return AtSimulatorSet(generation:, directory:, session:, phase:)
+
+pub fn at_set_created(edit owner: AtSimulatorSet, generation: u64, directory, id: u32) -> bool:
+	if generation!=owner.generation or owner.directory!=directory or owner.phase!=1 or id==0: return false
+	owner.session.id=id
+	owner.session.owns_device=1
+	owner.phase=2
+	return true
+
+// Return the complete prefix and the retained path. The device command
+// follows this sequence. The caller must discard short output.
+pub fn at_set_prefix(owner: AtSimulatorSet, generation: u64, directory: u32, path: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if generation!=owner.generation or directory!=owner.directory or (owner.phase!=1 and owner.phase!=2): return 0
+	if path.len==0 or path[0]!=47: return 0
+	for i in 0..<path.len:
+		if path[i]==0: return 0
+	let lead=b"simctl\x00--set\x00"
+	let required=as_i64(path.len)+as_i64(lead.len)+1
+	if required>as_i64(dst.len): return -required
+	for i in 0..<lead.len: dst[i]=lead[i]
+	for i in 0..<path.len: dst[lead.len+i]=path[i]
+	dst[lead.len+path.len]=0
+	return required
+
+// Only acknowledge deletion after successful cleanup. Failed deletion
+// leaves the lease owned, including the path needed to retry.
+pub fn at_set_deleted(edit owner: AtSimulatorSet, generation: u64, directory, id: u32, ok: bool) -> bool:
+	if generation!=owner.generation or directory!=owner.directory or owner.phase!=2 or owner.session.id!=id or not ok: return false
+	owner.session.id=0
+	owner.session.owns_device=0
+	owner.phase=3
+	return true

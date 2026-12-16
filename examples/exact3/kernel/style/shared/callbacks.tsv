@@ -56,3 +56,8 @@ typeface::stack_lookup	family	ks_typeface_stack_lookup
 fmt::Arguments	dispatch	ks_diagnostic_arguments
 stderr::lock_and_write	dispatch	ks_diagnostic_stderr
 StyleProps::typed_equality	equivalence	ks_style_props_typed_equality
+theme::resolved	resolve	ks_theme_color
+StyleProps::set_resolved	relative	ks_style_props_set_resolved
+scale::evaluate	scale	ks_scale_evaluate
+StyleNodeRef::computed_row	computed	ks_style_node_ref_computed_row
+StyleTree::control_start	tree	ks_style_control_start

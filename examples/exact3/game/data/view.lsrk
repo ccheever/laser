@@ -1,3 +1,12 @@
+// Writes part at at when it fits and counts it either way, so a path
+// gives its whole length even when dst is short. GD_NONE past u32.
+fn gd_path_put(edit dst: Slice[u8], at: u32, part: Slice[u8]) -> u32:
+	if at==GD_NONE or part.len>=GD_NONE-at: return GD_NONE
+	if at<=dst.len and part.len<=dst.len-at:
+		for i in 0..<part.len:
+			dst[at+i]=part[i]
+	return at+part.len
+
 // The name sidecar supplies one length-prefixed UTF-8 name per node.
 // Empty labels fall back to numeric field or variant tags.
 fn gd_label(names: Slice[u8], node, tag, at: u32, edit dst: Slice[u8]) -> u32:
@@ -8,16 +17,23 @@ fn gd_label(names: Slice[u8], node, tag, at: u32, edit dst: Slice[u8]) -> u32:
 			if p>=names.len: break
 			let len=names.read_u32_le(p)
 			let body=names.tail(p+4)
-			if i==n-1 and len>0: return gd_text(edit dst:, at:, part: body.take(len))
+			if i==n-1 and len>0:
+				if not gd_utf8(body.take(len)): return GD_NONE
+				return gd_path_put(edit dst:, at:, part: body.take(len))
 			p+=4+len
-	return gd_number(edit dst:, at:, x: as_u64(tag))
+	var digits: FixedArray[u8, 20]=fixed_new()
+	let k=gd_decimal(edit dst: digits.as_mut_slice(), n: as_u64(tag))
+	let shown=digits.as_slice()
+	return gd_path_put(edit dst:, at:, part: shown.take(k))
 
+// Shape::path_names. Returns the text's length; dst holds the text when
+// that length fits in it, and a caller with less room calls again.
 @export_abi
 pub fn gd_path_names(nodes: Slice[u64], names: Slice[u8], path: Slice[u32], edit dst: Slice[u8]) -> u32:
 	var p: u32=0
 	var at: u32=0
 	for i in 0..<path.len:
-		if i!=0: at=gd_copy(edit dst:, at:, src: b".")
+		if i!=0: at=gd_path_put(edit dst:, at:, part: b".")
 		for j in 0..<nodes.len/8:
 			if nodes[p]!=14: break
 			p+=8
@@ -25,9 +41,14 @@ pub fn gd_path_names(nodes: Slice[u64], names: Slice[u8], path: Slice[u32], edit
 		if nodes[p]>=15:
 			q=gd_find_field(nodes:, p:, tag: path[i])
 			if q!=GD_NONE: p=q
+			// Rust's path_names takes a variant's payload for one step,
+			// found or not; on a miss the enum is current again.
+			else:
+				if nodes[p]==17: p=as_u32(nodes[p+6])
 		else:
 			if nodes[p]==12 or nodes[p]==13: p+=8
 		at=gd_label(names:, node: q, tag: path[i], at:, edit dst:)
+		if at==GD_NONE: return GD_NONE
 	return at
 
 fn gd_emit(edit r: GDReader, edit dst: Slice[u8], data: Slice[u8]) -> bool:

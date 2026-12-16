@@ -1,0 +1,22 @@
+pub fn test_gv_queue_submit_guards() -> bool:
+	var q: FixedArray[u64, 41]=fixed_new()
+	q[0]=1
+	if gv_queue_submit(edit q: q.as_mut_slice().take_mut(40))!=3: return false
+	q[10]=4
+	if gv_queue_submit(edit q: q.as_mut_slice())!=4: return false
+	q[10]=0
+	q[11]=4
+	if gv_queue_submit(edit q: q.as_mut_slice())!=4: return false
+	q[11]=0
+	q[1]=0xfffffffffffffff7
+	if gv_queue_submit(edit q: q.as_mut_slice())!=3: return false
+	q[1]-=1
+	if gv_queue_submit(edit q: q.as_mut_slice())!=0 or q[2]!=4294967295: return false
+	if gv_queue_submit(edit q: q.as_mut_slice())!=4: return false
+	q[2]=0
+	q[11]=3
+	if gv_queue_submit(edit q: q.as_mut_slice())!=1: return false
+	q[3]=1
+	q[4]=q[1]
+	q[6]=1
+	return gv_queue_submit(edit q: q.as_mut_slice())==4 and q[2]==2830

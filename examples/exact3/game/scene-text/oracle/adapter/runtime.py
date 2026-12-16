@@ -22,6 +22,14 @@ def substitution(name, body):
         return 'if compare || out_ret!=1 { return Ok(out_ret); } out_ret=6;'
     if name=='st_lex_page':
         return 'if out_ret<=17 { return Ok(out_ret); } out_ret=st_lex(&[],ignore_nul,unlimited,dst)?;'
+    if name=='st_field_next':
+        return 'if out_ret!=1 { return Ok(out_ret); } out_ret=0;'
+    if name=='st_hints':
+        return 'if out_ret<=0 { return Ok(out_ret); } out_ret=0;'
+    if name=='st_fragments':
+        return 'if out_ret<=0 { return Ok(out_ret); } out_ret=0;'
+    if name=='st_describe':
+        return 'if out_ret<=0 { return Ok(out_ret); } out_ret=0;'
     if name=='st_bind':
         return 'if errors.is_empty() || errors[0]!=0 { return Ok(out_ret); } errors[0]=2;'
     if name=='st_table':
@@ -121,7 +129,7 @@ def bypass(trace,tree,out,env,extra_trace):
         candidates.setdefault(entry,set()).add((exe,case))
     stock={entry for _,_,entry in calls(trace)}
     private={entry for _,_,entry in calls(extra_trace)}-stock
-    supplemental={'st_is_ident','st_default','st_lex_page'}
+    supplemental={'st_is_ident','st_default','st_lex_page','st_quote'}
     for entry in supplemental:
         witnesses={(exe,case) for exe,case,e in calls(extra_trace)
                    if e==entry and case.startswith('adapter_private::')}

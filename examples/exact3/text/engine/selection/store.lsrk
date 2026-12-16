@@ -1,0 +1,63 @@
+from "breaks.lsrk" import TeBreakEntry, te_break_store, te_break_lower
+from "balance_poll.lsrk" import TeMeasurePair, te_pair_begin, te_pair_ready, TeSelectedEnd, te_choice_push, te_choice_valid
+from "bands.lsrk" import TeExclusionBand, TeBandProbe, te_band_add, te_band_probe, te_band_reply
+
+// Keep both queues until a painted regular break fits or all regular
+// candidates have failed. An emergency after the first regular is stale.
+record TeSelectionQueues:
+	mode: u32
+	earlier: u32
+	count: u32
+
+fn te_selection_lower(values: Arena[u32], key: u32) -> u32:
+	facets no_gc, fuel
+	var low: u32=0
+	var high=values.len
+	while low<high:
+		let mid=low+(high-low)/2
+		if values.at(mid)<key: low=mid+1
+		else: high=mid
+	return low
+
+fn te_selection_push(edit values: Arena[u32], index: u32) -> bool:
+	if index==0xffffffff: return false
+	if values.len>0 and values.at(values.len-1)>=index: return false
+	return values.push(index)
+
+fn te_selection_seal(edit q: TeSelectionQueues, regular, emergency: Arena[u32]) -> u32:
+	facets no_gc, fuel
+	if q.mode!=0: return 0
+	if regular.len!=0:
+		q.mode=1
+		q.count=regular.len
+		q.earlier=te_selection_lower(values: emergency, key: regular.at(0))
+	else if emergency.len!=0:
+		q.mode=2
+		q.count=emergency.len
+	return q.count
+
+fn te_selection_earlier(edit q: TeSelectionQueues) -> bool:
+	if q.mode!=1 or q.earlier==0: return false
+	q.mode=2
+	q.count=q.earlier
+	q.earlier=0
+	return true
+
+// The restart field identifies the forced prefix before the point.
+// Lookahead identifies the prefix including the current break.
+fn te_selection_point(edit points: Arena[TeBreakEntry], byte, kind, action: u32) -> bool:
+	if kind>3: return false
+	var before: u32=0
+	if points.len!=0:
+		let last=points.at(points.len-1)
+		if last.byte>=byte: return false
+		before=last.lookahead
+	var after=before
+	if action==2: after+=1
+	return te_break_store(edit rows: points, byte: as_u64(byte), kind:, lookahead: after, restart: before)
+
+fn te_selection_rank(points: Arena[TeBreakEntry], key: u32) -> u32:
+	facets no_gc, fuel
+	let i=te_break_lower(rows: points, byte: as_u64(key))
+	if i==points.len or points.at(i).byte!=key: return 0
+	return i+1

@@ -94,6 +94,12 @@ if 'mutate' in sys.argv:
     except subprocess.TimeoutExpired:
         sys.exit('K replay did not terminate')
     sys.exit(p.returncode)
+# A recorded mutation sweep holds while its hashes match (sweep rule 3).
+import provenance
+sweeps=provenance.verify()
+if 'provenance' in sys.argv:
+    print(sweeps)
+    sys.exit(0 if sweeps['current'] else 1)
 wasm=bool(shutil.which('wasm-ld'))
 if not wasm: print('wasm-ld unavailable. wasm32 Lean verification only. Wasm execution not run.')
 if 'build' in sys.argv:
@@ -186,6 +192,8 @@ for seed in seeds:
     killed.append(dict(seed=before,failures=result.count('FAIL test_')))
     print(result[-230:])
 evidence=dict(reference=reference,compiler=pin,rustc=rustc,compiler_sha256=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest(),host=platform.platform(),rung1=lean,rung2=dict(vectors=len(vectors.splitlines()),tests=test_count,seeds=len(seeds),killed=killed),commands=commands)
+evidence['mutation_sweeps']=sweeps
+assert sweeps['current'],('mutation sweep record is stale or incomplete',sweeps)
 integrate.link(d,run)
 evidence['generated']=grammar.compare(d,rust,deps,run)
 evidence['entry_controls']=entries.controls(d,rust,deps,run)

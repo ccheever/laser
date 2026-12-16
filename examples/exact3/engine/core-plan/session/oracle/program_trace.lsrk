@@ -1,0 +1,522 @@
+fn cp_program_step_trace(edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let second=msg[0]!=0
+	let selection=as_u32(msg[1])
+	let n=msg[3]
+	let stop=msg[4]
+	var flags: FixedArray[u8,5]=fixed_new()
+	var count: u64=0
+	for i in 0..<5:
+		flags[i]=as_u8((msg[2]>>i)&1)
+		count+=as_u64(flags[i])
+	for i in 0..<6: msg[i]=0
+	var c: FixedArray[u64,3]=fixed_new()
+	var failed=false
+	var loaded: u32=0
+	for i in 0..<16:
+		let phase=cp_session_program_step(second:, selection:, unsettled: flags.as_slice(), guards: n, actions: n, failed:, edit cursor: c.as_mut_slice())
+		if phase==0:
+			if c[0]!=10: return 8
+			return 0
+		if phase==8:
+			msg[0]=1
+			return 0
+		if phase==1:
+			if second or c[2]!=count or i!=0: return 8
+			loaded=1
+		else if phase==4:
+			if not second or i!=0: return 8
+			loaded=4
+		else if phase==5:
+			if loaded!=4: return 8
+			loaded=5
+		else:
+			var id: u64=12
+			if phase==2: id=c[1]+1
+			else if phase==3: id=c[1]+6
+			else if phase==6: id=c[1]+9
+			else if phase!=7: return 8
+			if (second and loaded!=5) or (not second and loaded!=1): return 8
+			msg[1]=msg[1]*16+id
+			failed=id==stop
+			if not failed:
+				if phase==2: msg[2]=msg[2]|(as_u64(1)<<as_u32(c[1]))
+				else if phase==3: msg[3]+=1
+				else if phase==6: msg[4]+=1
+				else: msg[5]=12
+	return 8
+
+pub fn test_cp_program_step_invalid() -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u64,3]=fixed_new()
+	if cp_session_program_step(second: false, selection: 0, unsettled: b"", guards: 0, actions: 0, failed: false, edit cursor: c.as_mut_slice().take_mut(2))!=9: return false
+	if cp_session_program_step(second: false, selection: 0, unsettled: b"", guards: 0x100000000, actions: 0, failed: false, edit cursor: c.as_mut_slice())!=9: return false
+	if cp_session_program_step(second: false, selection: 0, unsettled: b"", guards: 0, actions: 0x100000000, failed: false, edit cursor: c.as_mut_slice())!=9: return false
+	if cp_session_program_step(second: false, selection: 0, unsettled: b"", guards: 0, actions: 0, failed: true, edit cursor: c.as_mut_slice())!=9: return false
+	if cp_session_program_step(second: false, selection: 0, unsettled: b"\x02", guards: 0, actions: 0, failed: false, edit cursor: c.as_mut_slice())!=9: return false
+	for i in 1..<9:
+		c[0]=as_u64(i)
+		if cp_session_program_step(second: i<4, selection: 0, unsettled: b"", guards: 0, actions: 0, failed: false, edit cursor: c.as_mut_slice())!=9: return false
+		if i==2 or i==3 or i==6 or i==8:
+			if cp_session_program_step(second: i>=4, selection: 0, unsettled: b"", guards: 0, actions: 0, failed: false, edit cursor: c.as_mut_slice())!=9: return false
+	c[0]=0
+	c[1]=7
+	c[2]=9
+	if cp_session_program_step(second: false, selection: 0, unsettled: b"\x01", guards: 0xffffffff, actions: 0xffffffff, failed: false, edit cursor: c.as_mut_slice())!=1: return false
+	if c[0]!=1 or c[1]!=0 or c[2]!=1: return false
+	c[0]=2
+	if cp_session_program_step(second: false, selection: 0, unsettled: b"\x01", guards: 0, actions: 0, failed: false, edit cursor: c.as_mut_slice())!=0: return false
+	c[0]=6
+	c[1]=1
+	c[2]=0
+	if cp_session_program_step(second: true, selection: 0, unsettled: b"", guards: 0, actions: 1, failed: false, edit cursor: c.as_mut_slice())!=9: return false
+	return true
+
+fn cp_regboot_step_trace(edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let selection=as_u32(msg[0])
+	let mask=as_u32(msg[1])
+	let bits=as_u32(msg[2])
+	let present=(bits&1)!=0
+	var nodes: FixedArray[u8,2]=fixed_new()
+	nodes[0]=1
+	nodes[1]=5
+	if (bits&2)!=0: nodes[1]=4
+	for i in 0..<7: msg[i]=0
+	var shape=cp_session_regboot_shape(selection:, mask:, present:, ready: false, nodes: b"")
+	if shape==16: shape=cp_session_regboot_shape(selection:, mask:, present:, ready: true, nodes: nodes.as_slice())
+	if shape==0xffffffff:
+		msg[0]=1
+		return 0
+	if shape>14: return 8
+	msg[2]=as_u64(shape&3)
+	var calls: u64=16+msg[2]
+	if (shape&4)!=0: calls=calls*16+2
+	var authored=false
+	if (shape&8)!=0:
+		calls=calls*16+3
+		authored=(bits&32)!=0
+	let parent=(selection&CP_LINKS_WINDOWS)!=0 and (bits&8)!=0
+	let contextual=(bits&4)!=0
+	var requests=cp_session_regboot_step(shape:, parent:, contextual:, ready: false, eager: false, authored:)
+	if requests==8:
+		calls=calls*16+4
+		requests=cp_session_regboot_step(shape:, parent:, contextual:, ready: true, eager: (bits&16)!=0, authored:)
+	if requests>6: return 8
+	if (requests&1)!=0:
+		calls=calls*16+5
+		msg[3]=1
+	let kept=(bits&64)!=0
+	if kept: calls=calls*16+6
+	if (requests&4)!=0: calls=calls*16+7
+	let rows=cp_session_regboot_rows(requests:, kept:, index: kept and (bits&128)!=0, regions: (requests&4)!=0 and (bits&256)!=0)
+	if rows>7: return 8
+	msg[4]=as_u64(rows&1)
+	msg[5]=as_u64((rows&2)!=0)
+	if (rows&4)!=0:
+		calls=calls*16+8
+		msg[6]=as_u64((bits&512)!=0)
+	msg[1]=calls
+	return 0
+
+pub fn test_cp_regboot_step_invalid() -> bool:
+	facets no_gc, fuel
+	if cp_session_regboot_shape(selection: CP_LINKS_LISTS, mask: CP_LINKS_LISTS, present: true, ready: false, nodes: b"")!=16: return false
+	if cp_session_regboot_shape(selection: CP_LINKS_LISTS, mask: CP_LINKS_LISTS, present: false, ready: false, nodes: b"")!=0xffffffff: return false
+	if cp_session_regboot_shape(selection: CP_LINKS_LISTS, mask: 0, present: true, ready: false, nodes: b"")!=0: return false
+	for i in 0..<18:
+		let request=cp_session_regboot_step(shape: i, parent: false, contextual: true, ready: false, eager: false, authored: false)
+		if (request==9)!=(i>14 or (i&3)==3): return false
+		let rows=cp_session_regboot_rows(requests: i, kept: false, index: true, regions: true)
+		if (rows==9)!=(i!=0 and i!=2 and i!=3 and i!=4 and i!=6): return false
+		if rows!=9 and (rows&5)!=0: return false
+	return true
+
+fn cp_fieldboot_step_trace(edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let bits=as_u32(msg[0])
+	let kind=(bits>>8)&3
+	let literal=(bits&1024)!=0
+	let control=(bits&8)!=0
+	var selection: u32=0
+	if (bits&128)!=0: selection+=CP_LINKS_PROPERTY_WORDS
+	if (bits&4096)!=0: selection+=CP_LINKS_PAGINATED
+	for i in 0..<4: msg[i]=0
+	var phase: u32=0
+	var reply: u32=0
+	var failed: u32=0
+	for i in 0..<14:
+		phase=cp_session_fieldboot_step(selection:, data: (bits&2048)!=0, terminal: (bits&4)!=0, contextual: (bits&16)!=0, columns: (bits&32)!=0, input: (bits&64)!=0, phase:, reply:)
+		reply=0
+		if phase==0: return 0
+		if phase==13:
+			msg[0]=as_u64(failed)
+			return 0
+		if phase==12:
+			msg[3]=1
+			return 0
+		if phase>12: return 8
+		if phase<=3:
+			msg[1]=msg[1]*16+as_u64(phase)
+			if (bits&3)==phase: reply=1+as_u32(control)
+		else if phase==4 or phase==5:
+			if phase==5: msg[1]=msg[1]*16+5
+			if (phase==5 or not control) and kind!=0: reply=1+as_u32(kind==2)
+		else if phase==10: msg[2]+=1
+		else if phase!=11 or (kind>=2 and not literal):
+			msg[1]=msg[1]*16+as_u64(phase)
+			if phase==6: reply=as_u32(literal)
+			if phase==7: reply=as_u32((bits&8192)!=0)
+			if phase==9: reply=as_u32((bits&16384)!=0)
+			if phase==11: reply=as_u32((bits&32768)!=0)
+			if reply!=0: failed=phase
+	return 8
+
+pub fn test_cp_fieldboot_step_invalid() -> bool:
+	facets no_gc, fuel
+	for phase in 0..<14:
+		for reply in 0..<4:
+			let status=cp_session_fieldboot_step(selection: 0, data: false, terminal: true, contextual: false, columns: false, input: true, phase:, reply:)
+			let empty=phase==0 or phase==8 or phase==10
+			let invalid=phase>11 or reply>2 or (empty and reply!=0) or (phase>5 and reply>1)
+			if (status==15)!=invalid: return false
+	return true
+
+fn cp_publish_step_trace(edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let ordinal=msg[0]
+	let bits=as_u32(msg[1])
+	let forms=(bits&1)!=0
+	let theme=(bits&2)!=0
+	let present=(bits&4)!=0
+	let reads=(bits&8)!=0
+	var mask: u32=0
+	if (bits&64)!=0: mask=CP_LINKS_CONTROLS
+	var fault=(bits>>4)&3
+	if fault==3: fault=2
+	for i in 0..<6: msg[i]=0
+	var phase: u32=0
+	var reply: u32=0
+	var value: u64=0
+	if present: value=11
+	for i in 0..<4:
+		let request=cp_session_publish_step(ordinal:, mask:, forms:, theme:, present:, reads:, phase:, reply:)
+		phase=as_u32(request)
+		if phase==0: return 0
+		if phase==7:
+			msg[0]=as_u64(fault)
+			return 0
+		if phase==4 or phase==5:
+			msg[2]=as_u64(phase)
+			if phase==5: msg[3]=msg[5]
+			return 0
+		if phase>3: return 8
+		if phase==1 and not present:
+			fault=3
+			reply=2
+		else:
+			msg[1]=msg[1]*16+as_u64(phase)
+			if phase==2: value+=1
+			else:
+				msg[4]=value
+				msg[5]=request>>32
+				reply=fault
+	return 8
+
+pub fn test_cp_publish_step_invalid() -> bool:
+	facets no_gc, fuel
+	if cp_session_publish_step(ordinal: 0xffffffff, mask: 0, forms: false, theme: false, present: false, reads: false, phase: 0, reply: 0)!=9: return false
+	for i in 0..<16:
+		let f=(i&1)!=0
+		let t=(i&2)!=0
+		let p=(i&4)!=0
+		let r=(i&8)!=0
+		for phase in 0..<5:
+			for reply in 0..<4:
+				let status=cp_session_publish_step(ordinal: 1, mask: 0, forms: f, theme: t, present: p, reads: r, phase:, reply:)
+				let invalid=phase>3 or reply>2 or (phase==0 and reply!=0) or (phase==1 and not f) or (phase>1 and f) or (phase==2 and (not t or not p or reply!=0))
+				if (status==9)!=invalid: return false
+	return true
+
+fn cp_attach_step_trace(edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let flags=as_u32(msg[0])
+	let parent=as_u32(msg[1])
+	let cut=msg[2]
+	var selection: u32=0
+	if (flags&1)!=0: selection=CP_LINKS_WINDOWS
+	let linked=(flags&2)!=0
+	var owner: FixedArray[u64,2]=fixed_new()
+	for i in 0..<4: msg[i]=0
+	for i in 0..<4:
+		var node=i
+		if i==3 and (flags&32)!=0: node=1
+		var site: u64=0
+		if i==1: site=0x100000007
+		if i==2: site=0xabcdef0123456789
+		if i==3: site=0xffffffffffffffff
+		let status=cp_session_attach_step(selection:, finish: false, linked:, pending: false, kept: false, ordinal: as_u64(i), cut:, node:, parent:, site:, edit owner: owner.as_mut_slice())
+		if status==8:
+			msg[0]=8
+			return 0
+		if status==1:
+			msg[2]=1
+			msg[3]=owner[1]
+			if (flags&16)!=0:
+				msg[0]=7
+				return 0
+		else if status!=0: return 8
+	let result=cp_session_attach_step(selection:, finish: true, linked:, pending: (flags&4)!=0, kept: (flags&8)!=0, ordinal: 0, cut:, node: 0, parent: 0, site: 0, edit owner: owner.as_mut_slice())
+	msg[0]=as_u64(result)
+	if result==2 or result==3: msg[1]=owner[1]
+	return 0
+
+pub fn test_cp_attach_step_invalid() -> bool:
+	facets no_gc
+	var o: FixedArray[u64,2]=fixed_new()
+	if cp_session_attach_step(selection: 0, finish: false, linked: true, pending: false, kept: false, ordinal: 0, cut: 1, node: 1, parent: 1, site: 0, edit owner: o.as_mut_slice().take_mut(1))!=9: return false
+	o[0]=2
+	if cp_session_attach_step(selection: 0, finish: true, linked: true, pending: false, kept: false, ordinal: 0, cut: 1, node: 1, parent: 1, site: 0, edit owner: o.as_mut_slice())!=9: return false
+	o[0]=1
+	o[1]=6
+	if cp_session_attach_step(selection: 0, finish: false, linked: true, pending: false, kept: false, ordinal: 0xffffffff, cut: 0, node: 1, parent: 1, site: 7, edit owner: o.as_mut_slice())!=9: return false
+	if cp_session_attach_step(selection: 0, finish: false, linked: true, pending: false, kept: false, ordinal: 0xfffffffe, cut: 0xffffffff, node: 0, parent: 1, site: 7, edit owner: o.as_mut_slice())!=1: return false
+	return o[0]==1 and o[1]==6
+
+fn cp_bootfinish_step_trace(edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let bits=as_u32(msg[0])
+	let stop=as_u32(msg[1])
+	var selection: u32=0
+	if (bits&32)!=0: selection=CP_DATA_DELIVERED
+	let data=(bits&16)!=0
+	var live=(bits&4)!=0
+	var book=(bits&8)!=0
+	for i in 0..<4: msg[i]=0
+	var phase: u32=0
+	var install=false
+	var failed=false
+	var staged: u32=0
+	for i in 0..<10:
+		let next=cp_session_bootfinish_step(selection:, data:, install:, columns: (bits&1)!=0, splits: (bits&2)!=0, live:, book:, phase:, failed:)
+		if next==8:
+			msg[0]=as_u64(phase)
+			return 0
+		if next>7: return 8
+		phase=next
+		if phase==0:
+			if install: return 0
+			msg[1]=msg[1]*16+5
+			if stop==5:
+				msg[0]=5
+				return 0
+			install=true
+			live=(staged&1)!=0
+			book=(staged&2)!=0
+		else if phase<=4:
+			msg[1]=msg[1]*16+as_u64(phase)
+			failed=phase>1 and phase==stop
+			if phase==3: staged+=1
+			if phase==4: staged+=2
+		else if phase==5:
+			msg[2]+=1
+			live=false
+		else:
+			msg[1]=msg[1]*16+as_u64(phase)
+			if phase==6:
+				msg[2]+=2
+				book=false
+			else: msg[3]=msg[2]+1
+	return 8
+
+pub fn test_cp_bootfinish_step_invalid() -> bool:
+	facets no_gc, fuel
+	for i in 0..<4:
+		let install=(i&1)!=0
+		let failed=(i&2)!=0
+		for phase in 0..<9:
+			let status=cp_session_bootfinish_step(selection: 0, data: true, install:, columns: true, splits: true, live: true, book: true, phase:, failed:)
+			let invalid=phase>7 or (phase>0 and (phase>4)!=install) or (failed and (phase<2 or phase>4))
+			if (status==9)!=invalid: return false
+			if not invalid and failed and status!=8: return false
+			if not invalid and not failed and phase!=0 and (status!=0 and status<=phase): return false
+	return true
+
+fn cp_router_step_trace(edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let bits=as_u32(msg[0])
+	let declared=(bits&1)!=0
+	let linked=(bits&2)!=0
+	let rooted=(bits&4)!=0
+	var location=CP_LINKS_NONE
+	if (bits&32)!=0: location=0
+	for i in 0..<5: msg[i]=0
+	var phase: u32=0
+	var yes=false
+	var initial: u64=0
+	for i in 0..<6:
+		phase=cp_session_router_step(declared:, linked:, rooted:, phase:, yes:)
+		if phase>=6:
+			msg[0]=as_u64(phase)
+			return 0
+		if phase==0 or phase==5:
+			msg[2]=as_u64(initial!=0)
+			msg[3]=initial
+			msg[4]=as_u64(phase==5)
+			return 0
+		if phase<3:
+			initial=as_u64(phase)
+			msg[1]=msg[1]*16+initial
+			yes=(bits&8)==0
+		else if phase==3:
+			var last: u32=0
+			var reply=false
+			for turn in 0..<3:
+				last=cp_links_route(last:, location:, reply:)
+				if last<=1: break
+				if last==2: reply=(bits&16)!=0
+				else if last==3: reply=(bits&64)!=0
+				else: return 8
+				msg[1]=msg[1]*16+as_u64(last)+1
+			if last>1: return 8
+			yes=last==1
+		else:
+			msg[1]=msg[1]*16+5
+			yes=(bits&128)!=0
+	return 8
+
+pub fn test_cp_router_step_invalid() -> bool:
+	facets no_gc, fuel
+	for i in 0..<16:
+		let declared=(i&1)!=0
+		let linked=(i&2)!=0
+		let rooted=(i&4)!=0
+		let yes=(i&8)!=0
+		for phase in 0..<7:
+			let status=cp_session_router_step(declared:, linked:, rooted:, phase:, yes:)
+			let invalid=phase>4 or (phase==0 and yes) or (phase>0 and (not declared or not linked)) or (phase==1 and rooted) or (phase==2 and not rooted)
+			if (status==9)!=invalid: return false
+	return true
+
+fn cp_sourcegate_step_trace(key: Slice[u8], edit msg: Slice[u64]) -> u32:
+	facets no_gc
+	let bits=as_u32(msg[0])
+	let n=as_u32(msg[1])
+	let selection=as_u32(msg[2])
+	let data=(bits&4)!=0
+	if n>key.len: return 8
+	let resources=bits&1
+	let fetches=(bits>>1)&1
+	var flags=cp_session_sourcegate_step(data:, selection:, resources:, fetches:, phase: 0, flags: 0, text: b"")
+	flags=cp_session_sourcegate_step(data:, selection:, resources:, fetches:, phase: 1, flags:, text: key.take(n))
+	if (flags&1)==0: flags=cp_session_sourcegate_step(data:, selection:, resources:, fetches:, phase: 2, flags:, text: key.tail(n))
+	msg[0]=as_u64(flags)
+	return 0
+
+pub fn test_cp_sourcegate_step_invalid() -> bool:
+	facets no_gc
+	if cp_session_sourcegate_step(data: true, selection: 0, resources: 0, fetches: 0, phase: 3, flags: 0, text: b"")!=16: return false
+	if cp_session_sourcegate_step(data: true, selection: 0, resources: 0, fetches: 0, phase: 0, flags: 1, text: b"")!=16: return false
+	if cp_session_sourcegate_step(data: true, selection: 0, resources: 0, fetches: 0, phase: 0, flags: 0, text: b"x")!=16: return false
+	if cp_session_sourcegate_step(data: true, selection: 0, resources: 0, fetches: 0, phase: 1, flags: 16, text: b"")!=16: return false
+	let flags=cp_session_sourcegate_step(data: true, selection: 0, resources: 0, fetches: 0, phase: 1, flags: 9, text: b"opcode.FailureResource")
+	if flags!=11: return false
+	if cp_session_sourcegate_step(data: true, selection: 0, resources: 0, fetches: 0, phase: 1, flags:, text: b"prop.datetime")!=15: return false
+	return cp_session_sourcegate_step(data: true, selection: 0, resources: 0, fetches: 0, phase: 2, flags: 15, text: b"local/") == 15
+
+fn cp_seed_step_trace(edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let bits=as_u32(msg[0])
+	let data=(bits&512)!=0
+	let carry=(bits&1024)!=0
+	let flags=(bits&1)|((bits&16)>>2)
+	let entries=as_u64((bits&192)==192)
+	for i in 0..<6: msg[i]=0
+	var phase: u32=0
+	var failed=false
+	for i in 0..<10:
+		phase=cp_session_seed_step(data:, carry:, seeded: (bits&256)!=0, linked: (bits&2)!=0, facts: (bits&32)!=0, accounts: (bits&4)!=0, entries:, flags:, phase:, failed:)
+		if phase==0: return 0
+		if phase==10 or phase==11:
+			msg[0]=as_u64(phase)
+			return 0
+		if phase>8: return 8
+		if phase!=2 and phase!=4: msg[1]=msg[1]*16+as_u64(phase)
+		if phase==1:
+			failed=(bits&8)!=0
+			if not failed: msg[2]=1
+		else if phase==2 or phase==3: msg[3]=as_u64(phase-1)
+		else if phase==4: msg[4]=1
+		else if phase==6: msg[5]=1
+	return 8
+
+pub fn test_cp_seed_step_invalid() -> bool:
+	facets no_gc, fuel
+	for i in 0..<10:
+		let status=cp_session_seed_step(data: true, carry: true, seeded: true, linked: true, facts: true, accounts: true, entries: 1, flags: 15, phase: i, failed: true)
+		if i==1:
+			if status!=11: return false
+		else if status!=9: return false
+	if cp_session_seed_step(data: false, carry: false, seeded: false, linked: false, facts: false, accounts: false, entries: 0, flags: 16, phase: 0, failed: false)!=9: return false
+	if cp_session_seed_step(data: false, carry: false, seeded: false, linked: false, facts: false, accounts: false, entries: 0, flags: 0, phase: 9, failed: false)!=9: return false
+	if cp_session_seed_step(data: true, carry: false, seeded: false, linked: true, facts: false, accounts: false, entries: 0, flags: 15, phase: 0, failed: false)!=1: return false
+	return cp_session_seed_step(data: true, carry: false, seeded: false, linked: false, facts: false, accounts: false, entries: 0x100000000, flags: 0, phase: 0, failed: false)==4
+
+fn cp_modal_step_trace(key: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if args.len!=6 or args[5]>as_u64(key.len): return 8
+	let names=key.tail(key.len-as_u32(args[5]))
+	var ends: FixedArray[u32,6]=fixed_new()
+	var ids: FixedArray[u32,6]=fixed_new()
+	var keep: FixedArray[u8,6]=fixed_new()
+	var events: FixedArray[u32,12]=fixed_new()
+	for i in 0..<6: ends[i]=as_u32(args[i])
+	var pos: u32=0
+	var used: u32=0
+	for i in 0..<as_u32(msg[0]):
+		let count=as_u32(key[pos])
+		pos+=1
+		for j in 0..<count:
+			let prop=key[pos]!=0
+			let id=as_u32(key[pos+1])
+			let width=as_u32(key[pos+2])
+			pos+=3
+			var event=cp_session_modal_step(prop:, id:, ready: false, present: false, text: b"", names:, ends: ends.as_slice())
+			if event==4:
+				var n: u32=0
+				if width!=255: n=width
+				event=cp_session_modal_step(prop:, id:, ready: true, present: width!=255, text: key.tail(pos).take(n), names:, ends: ends.as_slice())
+			if event!=0:
+				events[used]=as_u32(event)
+				events[used+1]=as_u32(event>>32)
+				used+=2
+			if width!=255: pos+=width
+		used+=2
+	if pos!=key.len-names.len: return 8
+	let status=cp_session_restore_modals(events: events.as_slice().take(used), names:, ends: ends.as_slice(), edit ids: ids.as_mut_slice(), edit keep: keep.as_mut_slice())
+	for i in 0..<6: msg[i]=as_u64(keep[i])
+	return status
+
+pub fn test_cp_modal_step_invalid() -> bool:
+	facets no_gc, fuel
+	var ends: FixedArray[u32,2]=fixed_new()
+	var ids: FixedArray[u32,2]=fixed_new()
+	var keep: FixedArray[u8,2]=fixed_new()
+	var events: FixedArray[u32,2]=fixed_new()
+	let names=b"ab"
+	ends[0]=1
+	ends[1]=2
+	if cp_session_modal_step(prop: true, id: 33, ready: false, present: false, text: b"", names:, ends: ends.as_slice())!=4: return false
+	if cp_session_modal_step(prop: true, id: 44, ready: false, present: false, text: b"", names:, ends: ends.as_slice())!=4: return false
+	if cp_session_modal_step(prop: true, id: 43, ready: false, present: false, text: b"", names:, ends: ends.as_slice())!=0: return false
+	if cp_session_modal_step(prop: false, id: 33, ready: false, present: false, text: b"", names:, ends: ends.as_slice())!=0: return false
+	if cp_session_restore_modals(events: events.as_slice(), names:, ends: ends.as_slice(), edit ids: ids.as_mut_slice().take_mut(1), edit keep: keep.as_mut_slice())!=8: return false
+	if cp_session_restore_modals(events: events.as_slice(), names:, ends: ends.as_slice(), edit ids: ids.as_mut_slice(), edit keep: keep.as_mut_slice().take_mut(1))!=8: return false
+	if cp_session_restore_modals(events: events.as_slice(), names: b"\xffx", ends: ends.as_slice(), edit ids: ids.as_mut_slice(), edit keep: keep.as_mut_slice())!=8: return false
+	ends[1]=3
+	if cp_session_restore_modals(events: events.as_slice(), names:, ends: ends.as_slice(), edit ids: ids.as_mut_slice(), edit keep: keep.as_mut_slice())!=8: return false
+	if cp_session_modal_id(names:, ends: ends.as_slice(), text: b"bad")!=CP_DATA_NONE: return false
+	ends[1]=0
+	if cp_session_restore_modals(events: events.as_slice(), names:, ends: ends.as_slice(), edit ids: ids.as_mut_slice(), edit keep: keep.as_mut_slice())!=8: return false
+	ends[1]=1
+	return cp_session_restore_modals(events: events.as_slice(), names:, ends: ends.as_slice(), edit ids: ids.as_mut_slice(), edit keep: keep.as_mut_slice())==8

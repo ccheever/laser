@@ -1,0 +1,107 @@
+// hourly::worker_settings of loop/src/hourly.rs in K, with
+// deadlines::setting and hourly::worker_count. Workers come from
+// EXACT_HOURLY_WORKERS, else the processor count; test threads from
+// EXACT_HOURLY_TEST_THREADS, else RUST_TEST_THREADS, else the processor
+// count. The host reads the three variables and asks
+// std::thread::available_parallelism only when K returns ASK, as the Rust
+// closures run only when every variable before them is absent.
+//
+// Four slots: the three variables in that order, then the processor query.
+// kinds[i]: 0 absent (for slot 3, not asked yet); 1 a value, values[i] the
+// span word (start<<32|count) of the variable's bytes in text, or for slot
+// 3 the processor count; 2 an error, values[i] the span of the host's text
+// of the VarError (NotUnicode) or of the query's io::Error.
+
+const LO_WORKERS_TOP: u64=0x8000000000000000
+const LO_WORKERS_LONG: u64=0x4000000000000000
+const LO_WORKERS_ASK: u64=1
+const LO_WORKERS_BAD: u64=2
+
+fn lo_workers_fits(text: Slice[u8], word: u64) -> bool:
+	let start=word>>32
+	let count=word&0xffffffff
+	return start<=as_u64(text.len) and count<=as_u64(text.len)-start
+
+// usize::from_str on a 64-bit host and the positive filter of
+// deadlines::setting: an optional +, then at least one ASCII digit, at
+// most 2^64-1, above 0. Returns the value, or 0 when the setting refuses.
+pub fn lo_workers_parse(s: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var first: u32=0
+	if s.len>0:
+		if s[0]==43: first=1
+	if first==s.len: return 0
+	var n: u64=0
+	for i in first..<s.len:
+		let c=s[i]
+		if c<48 or c>57: return 0
+		let d=as_u64(c)-48
+		if n>1844674407370955161 or (n==1844674407370955161 and d>5): return 0
+		n=n*10+d
+	return n
+
+fn lo_workers_put(src: Slice[u8], edit m: Slice[u8], at: u32, write: bool) -> u32:
+	facets no_gc, fuel
+	requires src.len<=0xffffffff-at
+	if write:
+		for j in 0..<src.len:
+			m[at+j]=src[j]
+	return at+src.len
+
+// The refusal text of slot: kind 1 is the setting's "needs a positive
+// integer"; kind 2 the variable's error, or for slot 3 the processor
+// query's. Writes it only when write; returns its length either way.
+fn lo_workers_message(slot, kind: u32, text: Slice[u8], span: u64, edit m: Slice[u8], write: bool) -> u32:
+	facets no_gc, fuel
+	let error=text.tail(as_u32(span>>32)).take(as_u32(span&0xffffffff))
+	if slot==3:
+		let at=lo_workers_put(src: b"processor-count: ", edit m:, at: 0, write:)
+		let next=lo_workers_put(src: error, edit m:, at:, write:)
+		return lo_workers_put(src: b"; allow host processor queries and retry scripts/hourly", edit m:, at: next, write:)
+	var at: u32=0
+	if slot==0: at=lo_workers_put(src: b"EXACT_HOURLY_WORKERS", edit m:, at: 0, write:)
+	if slot==1: at=lo_workers_put(src: b"EXACT_HOURLY_TEST_THREADS", edit m:, at: 0, write:)
+	if slot==2: at=lo_workers_put(src: b"RUST_TEST_THREADS", edit m:, at: 0, write:)
+	if kind==1: return lo_workers_put(src: b" needs a positive integer", edit m:, at:, write:)
+	let next=lo_workers_put(src: b": ", edit m:, at:, write:)
+	return lo_workers_put(src: error, edit m:, at: next, write:)
+
+fn lo_workers_refuse(slot, kind: u32, text: Slice[u8], span: u64, edit message: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let n=lo_workers_message(slot:, kind:, text:, span:, edit m: message, write: false)
+	if n>message.len: return LO_WORKERS_TOP|LO_WORKERS_LONG|as_u64(n)
+	let w=lo_workers_message(slot:, kind:, text:, span:, edit m: message, write: true)
+	return LO_WORKERS_TOP|as_u64(w)
+
+// hourly::worker_settings. Returns 0 with counts[0] the workers and counts[1]
+// the test threads; ASK (1) to ask the processor count: fill slot 3 and
+// call again; BAD (2) for a kind above 2, a span outside text or a zero
+// processor count; TOP|n after writing the n-byte refusal into message,
+// or TOP|LONG|n, writing nothing, when message is shorter. The first
+// refusal in Rust's order wins: workers before threads. Only a 0 result
+// writes counts.
+pub fn lo_workers(kinds: Slice[u32], values: Slice[u64], text: Slice[u8], edit counts: Slice[u64], edit message: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	requires kinds.len>=4 and values.len>=4 and counts.len>=2
+	for i in 0..<4:
+		if kinds[i]>2: return LO_WORKERS_BAD
+		if kinds[i]==2 or (kinds[i]==1 and i<3):
+			if not lo_workers_fits(text:, word: values[i]): return LO_WORKERS_BAD
+	if kinds[3]==1 and values[3]==0: return LO_WORKERS_BAD
+	var answer: FixedArray[u64,2]=fixed_new()
+	for k in 0..<2:
+		var slot: u32=3
+		if k==0 and kinds[0]!=0: slot=0
+		if k==1 and kinds[1]!=0: slot=1
+		if k==1 and kinds[1]==0 and kinds[2]!=0: slot=2
+		if slot==3 and kinds[3]==0: return LO_WORKERS_ASK
+		if kinds[slot]==2: return lo_workers_refuse(slot:, kind: 2, text:, span: values[slot], edit message:)
+		if slot==3:
+			answer[k]=values[3]
+		else:
+			let v=lo_workers_parse(s: text.tail(as_u32(values[slot]>>32)).take(as_u32(values[slot]&0xffffffff)))
+			if v==0: return lo_workers_refuse(slot:, kind: 1, text:, span: 0, edit message:)
+			answer[k]=v
+	counts[0]=answer[0]
+	counts[1]=answer[1]
+	return 0

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+pending.lsrk	14	1	not lo_cli_valid(text: input, span: other)	true	refused	1	if not lo_cli_valid(text: input, span: other): return 0xffffffff
+pending.lsrk	15	1	==	!=	refused	2	if lo_cli_compare(text: input, x: file, y: other)==0: return as_u32(row)
+pending.lsrk	20	1	>=	>	SURVIVED	8	requires index.len>=7
+pending.lsrk	27	1	from_at>total or count>total-from_at	false	refused	1	if from_at>total or count>total-from_at: return 15
+pending.lsrk	30	1	need>as_u64(pending.len)	false	refused	1	if need>as_u64(pending.len):
+pending.lsrk	33	1	count!=0	false	refused	1	if count!=0:
+pending.lsrk	37	1	<	<=	refused	0	for i in 0..<draft.len:
+pending.lsrk	49	1	or	and	refused	1	if input.len<24 or state.len<36 or index.len<7: return 15
+pending.lsrk	49	1	input.len<24 or state.len<36 or index.len<7	false	refused	2	if input.len<24 or state.len<36 or index.len<7: return 15
+pending.lsrk	50	1	state[4]!=24 and state[4]!=25	true	refused	1	if state[4]!=24 and state[4]!=25: return 15
+pending.lsrk	50	1	!=	==	refused	1	if state[4]!=24 and state[4]!=25: return 15
+pending.lsrk	54	1	>=	>	refused	1	if ids>words or rows>(words-ids)/5 or state[30]>=rows: return 15
+pending.lsrk	54	1	ids>words or rows>(words-ids)/5 or state[30]>=rows	false	refused	1	if ids>words or rows>(words-ids)/5 or state[30]>=rows: return 15
+pending.lsrk	54	1	or	and	refused	1	if ids>words or rows>(words-ids)/5 or state[30]>=rows: return 15
+pending.lsrk	54	1	>	>=	refused	1	if ids>words or rows>(words-ids)/5 or state[30]>=rows: return 15
+pending.lsrk	54	1	or	and	refused	1	if ids>words or rows>(words-ids)/5 or state[30]>=rows: return 15
+pending.lsrk	55	1	rows+7>as_u64(index.len)	false	refused	1	if rows+7>as_u64(index.len):
+pending.lsrk	55	1	rows+7>as_u64(index.len)	true	refused	1	if rows+7>as_u64(index.len):
+pending.lsrk	61	1	not lo_cli_valid(text: input, span: file) or not lo_cli_valid(text: input, span: id)	false	refused	2	if not lo_cli_valid(text: input, span: file) or not lo_cli_valid(text: input, span: id): return 15
+pending.lsrk	63	1	key>=index.len-7	true	refused	1	if key>=index.len-7: return 15
+pending.lsrk	63	1	key>=index.len-7	false	refused	1	if key>=index.len-7: return 15
+pending.lsrk	65	1	and	or	refused	2	if old!=0 and not lo_cli_valid(text: pending, span: old): return 15
+pending.lsrk	65	1	old!=0 and not lo_cli_valid(text: pending, span: old)	false	refused	1	if old!=0 and not lo_cli_valid(text: pending, span: old): return 15
+pending.lsrk	66	1	==	!=	refused	1	if state[4]==25:
+pending.lsrk	66	1	state[4]==25	true	refused	2	if state[4]==25:
+pending.lsrk	73	1	as_u32(old)>size	true	refused	1	if as_u32(old)>size: size=as_u32(old)
+pending.lsrk	74	1	>	>=	refused	1	if size>text.len:
+pending.lsrk	74	1	size>text.len	false	refused	1	if size>text.len:
+pending.lsrk	74	1	size>text.len	true	refused	1	if size>text.len:
+pending.lsrk	78	1	old==0	false	refused	1	if old==0:
+pending.lsrk	78	1	old==0	true	refused	1	if old==0:
+pending.lsrk	83	1	==	!=	refused	1	if valid== -4294967297: n=LO_CLI_EMPTY-1
+pending.lsrk	83	1	valid== -4294967297	true	refused	1	if valid== -4294967297: n=LO_CLI_EMPTY-1
+pending.lsrk	84	1	valid<=0	false	refused	1	else if valid<=0: return 21
+pending.lsrk	84	1	<=	<	SURVIVED	8	else if valid<=0: return 21
+pending.lsrk	87	1	n==LO_CLI_EMPTY	true	refused	1	if n==LO_CLI_EMPTY: return 21
+pending.lsrk	88	1	n==LO_CLI_EMPTY-1	false	refused	1	if n==LO_CLI_EMPTY-1:
+pending.lsrk	90	1	cap==0	true	refused	1	if cap==0: return 15
+pending.lsrk	93	1	>	>=	refused	1	if n>as_u64(dst.len):
+pending.lsrk	100	1	>=	>	SURVIVED	8	if words>=0x7fffffff: return 0xffffffff

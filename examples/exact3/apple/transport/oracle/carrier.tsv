@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-carrier.lsrk	5	1	done==0	true	refused	4	if done==0: return 1
-carrier.lsrk	6	1	done==1	false	refused	6	if done==1: return 2
-carrier.lsrk	7	1	==	!=	refused	3	if done==2 or done==3:
-carrier.lsrk	7	1	==	!=	refused	9	if done==2 or done==3:
-carrier.lsrk	7	1	done==2 or done==3	true	refused	5	if done==2 or done==3:
-carrier.lsrk	8	1	more	true	refused	4	if more: return 3
-carrier.lsrk	10	1	done==4 or done==5	false	refused	4	if done==4 or done==5:
-carrier.lsrk	10	1	==	!=	refused	5	if done==4 or done==5:
-carrier.lsrk	10	1	==	!=	refused	6	if done==4 or done==5:
-carrier.lsrk	11	1	more	false	refused	5	if more: return 5
-carrier.lsrk	22	1	not	(removed)	refused	7	if not failure: return 1
+carrier.lsrk	5	1	done==0	true	refused	2	if done==0: return 1
+carrier.lsrk	6	1	done==1	false	refused	2	if done==1: return 2
+carrier.lsrk	7	1	==	!=	refused	2	if done==2 or done==3:
+carrier.lsrk	7	1	==	!=	refused	2	if done==2 or done==3:
+carrier.lsrk	7	1	done==2 or done==3	true	refused	2	if done==2 or done==3:
+carrier.lsrk	8	1	more	true	refused	3	if more: return 3
+carrier.lsrk	10	1	done==4 or done==5	false	refused	1	if done==4 or done==5:
+carrier.lsrk	10	1	==	!=	refused	3	if done==4 or done==5:
+carrier.lsrk	10	1	==	!=	refused	2	if done==4 or done==5:
+carrier.lsrk	11	1	more	false	refused	3	if more: return 5
+carrier.lsrk	22	1	not	(removed)	refused	2	if not failure: return 1
 carrier.lsrk	23	1	kind==0	true	refused	4	if kind==0: return 2
-carrier.lsrk	23	1	kind==0	false	refused	4	if kind==0: return 2
-carrier.lsrk	24	1	==	!=	refused	3	if kind==1: return 3
-carrier.lsrk	25	1	kind==2	true	refused	12	if kind==2: return 4
+carrier.lsrk	23	1	kind==0	false	refused	6	if kind==0: return 2
+carrier.lsrk	24	1	==	!=	refused	4	if kind==1: return 3
+carrier.lsrk	25	1	kind==2	true	refused	2	if kind==2: return 4
 carrier.lsrk	25	1	kind==2	false	refused	3	if kind==2: return 4
-carrier.lsrk	30	1	and	or	refused	5	return response and (header or len!=0)
-carrier.lsrk	30	1	or	and	refused	5	return response and (header or len!=0)
+carrier.lsrk	30	1	and	or	refused	1	return response and (header or len!=0)
+carrier.lsrk	30	1	or	and	refused	3	return response and (header or len!=0)
 carrier.lsrk	39	1	<	<=	refused	4	while pos<s.len:
-carrier.lsrk	39	1	pos<s.len	false	refused	5	while pos<s.len:
-carrier.lsrk	42	1	==	!=	refused	11	if as_u32(item)==0xffffffff:
-carrier.lsrk	42	1	as_u32(item)==0xffffffff	false	refused	12	if as_u32(item)==0xffffffff:
-carrier.lsrk	43	1	<=	<	refused	5	if n+3<=as_u64(dst.len):
-carrier.lsrk	43	1	n+3<=as_u64(dst.len)	true	refused	4	if n+3<=as_u64(dst.len):
-carrier.lsrk	49	1	==	!=	refused	4	if next==0: break
-carrier.lsrk	49	1	next==0	false	refused	17	if next==0: break
-carrier.lsrk	53	1	n<as_u64(dst.len)	false	refused	3	if n<as_u64(dst.len): dst[as_u32(n)]=s[j]
-carrier.lsrk	53	1	<	<=	refused	4	if n<as_u64(dst.len): dst[as_u32(n)]=s[j]
-carrier.lsrk	62	1	!=	==	refused	4	if base_validate(url)!=as_u64(url.len): return 0
-carrier.lsrk	62	1	base_validate(url)!=as_u64(url.len)	false	refused	4	if base_validate(url)!=as_u64(url.len): return 0
-carrier.lsrk	64	1	url.len==0	false	refused	6	if url.len==0: mode=1
-carrier.lsrk	64	1	==	!=	refused	3	if url.len==0: mode=1
-carrier.lsrk	65	1	image	true	refused	5	if image: mode+=4
+carrier.lsrk	39	1	pos<s.len	false	refused	3	while pos<s.len:
+carrier.lsrk	42	1	==	!=	refused	10	if as_u32(item)==0xffffffff:
+carrier.lsrk	42	1	as_u32(item)==0xffffffff	false	refused	10	if as_u32(item)==0xffffffff:
+carrier.lsrk	43	1	<=	<	refused	3	if n+3<=as_u64(dst.len):
+carrier.lsrk	43	1	n+3<=as_u64(dst.len)	true	refused	3	if n+3<=as_u64(dst.len):
+carrier.lsrk	49	1	==	!=	refused	2	if next==0: break
+carrier.lsrk	49	1	next==0	false	refused	12	if next==0: break
+carrier.lsrk	53	1	n<as_u64(dst.len)	false	refused	2	if n<as_u64(dst.len): dst[as_u32(n)]=s[j]
+carrier.lsrk	53	1	<	<=	refused	3	if n<as_u64(dst.len): dst[as_u32(n)]=s[j]
+carrier.lsrk	62	1	!=	==	refused	3	if base_validate(url)!=as_u64(url.len): return 0
+carrier.lsrk	62	1	base_validate(url)!=as_u64(url.len)	false	refused	2	if base_validate(url)!=as_u64(url.len): return 0
+carrier.lsrk	64	1	url.len==0	false	refused	2	if url.len==0: mode=1
+carrier.lsrk	64	1	==	!=	refused	4	if url.len==0: mode=1
+carrier.lsrk	65	1	image	true	refused	2	if image: mode+=4
 carrier.lsrk	65	1	image	false	refused	4	if image: mode+=4
-carrier.lsrk	79	1	and	or	refused	5	return (method.len==3 and method.eq_at(0,b"GET")) or (method.len==4 and method.eq_at(0,b"POST"))
-carrier.lsrk	79	1	and	or	refused	7	return (method.len==3 and method.eq_at(0,b"GET")) or (method.len==4 and method.eq_at(0,b"POST"))
-carrier.lsrk	79	1	==	!=	refused	4	return (method.len==3 and method.eq_at(0,b"GET")) or (method.len==4 and method.eq_at(0,b"POST"))
-carrier.lsrk	85	1	n>as_u64(dst.len)	true	refused	4	if n>as_u64(dst.len): return n
-carrier.lsrk	86	1	<	<=	refused	3	for i in 0..<name.len:
-carrier.lsrk	90	1	<	<=	refused	3	for j in 0..<value.len:
+carrier.lsrk	79	1	and	or	refused	3	return (method.len==3 and method.eq_at(0,b"GET")) or (method.len==4 and method.eq_at(0,b"POST"))
+carrier.lsrk	79	1	and	or	refused	3	return (method.len==3 and method.eq_at(0,b"GET")) or (method.len==4 and method.eq_at(0,b"POST"))
+carrier.lsrk	79	1	==	!=	refused	2	return (method.len==3 and method.eq_at(0,b"GET")) or (method.len==4 and method.eq_at(0,b"POST"))
+carrier.lsrk	85	1	n>as_u64(dst.len)	true	refused	3	if n>as_u64(dst.len): return n
+carrier.lsrk	86	1	<	<=	refused	1	for i in 0..<name.len:
+carrier.lsrk	90	1	<	<=	refused	2	for j in 0..<value.len:

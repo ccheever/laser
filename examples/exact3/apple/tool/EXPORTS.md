@@ -489,3 +489,27 @@ order files owned by the two writers.
 ## Pending recipe execution queue
 
 `AtRecipeQueue` and the private `AtRecipeExecution` arena hold dispatch order and the failure latch. `at_recipe_queue_finish` accepts a matching worker and completion once, including previously issued work after a failure. Pass the latch to the scheduler, join by worker, and collect each worker's results in its own dispatch order.
+
+## Shared jobs on 3214567e
+
+Import the indicated module beside the unmodified types.lsrk. All new
+handles refer to the issuing session. Generation is u64. Handle
+0xffffffff means absent unless the provider explicitly reserves zero.
+A returned false never instructs the host to issue the next operation.
+See the corresponding *_tests.lsrk file for the full call sequences.
+
+| File in shared | Consumer and lifetime |
+| --- | --- |
+| link_job.lsrk | Products lends AtSwiftLinkInputs and ordered sources by index. at_link_begin retains the action and output lock. at_link_submit checks the range and the test-only action. at_link_complete takes either failure or an optional product. at_link_release transfers the lock once after completion or before submission. |
+| byte_pages.lsrk | at_page_add appends a nonempty contiguous page with a u64 logical start. at_page_find returns the page index. at_page_take bounds a read to the current u32 window. Call again at the advanced offset. The owner retains all page handles. |
+| output_stamp.lsrk | at_output_stamp starts a claim. at_output_reply handles mkdir, open, lock and stamp failures. at_output_publish binds a successful product, build record, data app and manifest. at_output_release returns the file to close once on failure or publication drop. Never duplicate a live file across jobs. |
+| compiled_origin.lsrk | at_compiled_origin holds the map, plan, declaration, envelope, auth, kept grants, handler range and target. at_compiled_admit preserves account failure before declaration failure. at_compiled_finish retains the link result through cleanup. at_compiled_release invalidates the binding once. |
+| provider_session.lsrk | at_provider_select appends extension, view, module, target, schema and grant references in plan order. at_provider_find returns the first index. at_provider_commit checks the receipt against immutable spans and bytes. at_provider_release ends the borrow. Discard a failed private batch. |
+| signed_bootstrap.lsrk | at_signed_reply consumes the Delivery validation result while the clock and provider stay alive. Phase 1 keeps six field cuts, grant and capability ranges, and the nine numeric fields in distribution order. Absent minimum schema is 4294967296. The bundle presence bit distinguishes absent and empty. Phase 2 retains the diagnostic span. Release once after publication. |
+| device_set.lsrk | Supply a verified private device-set directory and an unbound AtSimulator. at_set_prefix emits simctl, --set and the raw path before the command. at_set_created and at_set_deleted check the directory and generation. Failed deletion keeps ownership. The host must bind the path to the retained handle. |
+| host_child.lsrk | at_host_child selects captured, null or detached mode. at_host_reply checks the generation and operation, retaining the first failure during reverse-order cleanup. Retire a failed wait before releasing captures. On successful operation 7 the caller takes the child. |
+| resident_tree.lsrk | at_resident_tree takes both path handles. at_tree_reply orders source canonicalization, destination resolution and copy_entries. Compare canonical Unix components and reject self-copy, allowing the original .exact exception only for skip_exact. Operations 4, 5 and 6 end with success, host failure or containment refusal. |
+
+The transfer methods name ownership changes. Passing a file from one
+owner to the next always ends the previous owner's ability to close it.
+A device-set loan does not grant authority to use a live Simulator.

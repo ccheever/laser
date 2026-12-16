@@ -1,0 +1,280 @@
+from "processor_sample.lsrk" import GvProcessorBlock, gv_processor_sample_find, gv_processor_sample_store, gv_processor_sample_busy, gv_processor_sample_estimate
+from "processor_record.lsrk" import GvProcessRecord, gv_processor_record_find, gv_processor_record_store, gv_processor_record_counters
+
+const GV_PROCESSOR_NONE: u32=4294967295
+
+// Retain row numbers into the observation loan. Missing measurements
+// have a separate presence bit so zero still represents a real reading.
+fn gv_processor_payload(process, workload, block: u32, frames: u64, q: Slice[u64], at: u32) -> GvProcessorBlock:
+	return GvProcessorBlock(process:, workload:, block:, frames:, cpu: f64_from_bits(q[at]), wall: f64_from_bits(q[at+1]), off: f64_from_bits(q[at+2]), drained: f64_from_bits(q[at+3]), mhz: f64_from_bits(q[at+4]), estimate: 0.0, counted: at+14, core_counts: at+20, switches: GV_PROCESSOR_NONE, clock_known: as_u32(q[at+5]))
+
+// CPU, wall, MHz and presence. Off time is compared after
+// formatting at five places by the fixture reader.
+@export_abi
+pub fn gv_processor_block(edit q: Slice[u64]) -> u32:
+	if q.len!=7 or q[6]>1: return 3
+	var item=GvProcessorBlock(process: 0, workload: 0, block: 0, frames: 0, cpu: f64_from_bits(q[3]), wall: f64_from_bits(q[4]), off: 0.0, drained: 0.0, mhz: f64_from_bits(q[5]), estimate: 0.0, counted: GV_PROCESSOR_NONE, core_counts: GV_PROCESSOR_NONE, switches: GV_PROCESSOR_NONE, clock_known: as_u32(q[6]))
+	q[0]=f64_to_bits(gv_processor_sample_busy(item))
+	var off=item.wall-item.cpu
+	// Rust max(-0, +0) may select either zero. The caller supplies its tie rule.
+	if off<0.0 or off!=off or (off==0.0 and q[2]==0): off=0.0
+	q[2]=f64_to_bits(off)
+	if not gv_processor_sample_estimate(edit row: item): return 0
+	q[1]=f64_to_bits(item.estimate)
+	return 1
+
+fn gv_processor_lookup(rows: Arena[GvProcessRecord], process: u32) -> GvProcessRecord:
+	facets fuel
+	let i=gv_processor_record_find(rows:, process:)
+	if i<rows.len: return rows.at(i)
+	return GvProcessRecord(process:, capacities: 0, count: 0, most: GV_PROCESSOR_NONE, cycles: 0, instructions: 0, known: 0)
+
+// Return the first disagreement, in held_to order. The two off-time
+// columns identify strings interned at the reader's display precision.
+fn gv_processor_validate(q: Slice[u64], evidence: Arena[u64], item: GvProcessorBlock, row: GvProcessRecord, at: u32, flags: u64, checked: bool) -> u32:
+	if q[at+6]!=q[at+7]: return 1
+	if item.drained+0.0005<item.wall: return 2
+	let frames=as_u32(item.frames)
+	let n=as_u32(q[at+19])
+	let changes=q[at+10]
+	var total: u32=0
+	var moved: u64=0
+	var weight=0.0
+	var known=true
+	for i in 0..<n:
+		let p=item.core_counts+i*2
+		let core=q[p]
+		if (flags&2)!=0 or core!=q[at+8]: moved+=1
+		if q[p+1]>4294967295: return 14
+		let count=as_u32(q[p+1])
+		if checked and count>4294967295-total: return 16
+		total=total+%count
+		if core>=as_u64(row.count):
+			known=false
+		else:
+			let cap=evidence.at(row.capacities+as_u32(core))
+			if cap==18446744073709551615:
+				known=false
+			else:
+				weight=weight+gv_processor_float(cap)*gv_processor_float(q[p+1])
+	if n!=0:
+		if total!=frames: return 3
+		if changes<moved or changes>item.frames: return 4
+		if known!=(q[at+11]!=0): return 5
+		if known:
+			let mean=weight/gv_processor_float(item.frames)
+			if f64_round(mean*100.0)/100.0!=f64_from_bits(q[at+12]): return 5
+	if (flags&1)!=0:
+		if row.most==GV_PROCESSOR_NONE: return 6
+		let one=evidence.at(row.most)
+		if n!=1 or q[item.core_counts]!=one or q[item.core_counts+1]!=item.frames: return 7
+		if flags!=1 or q[at+8]!=one or q[at+9]!=one or changes!=0: return 7
+	let cycles=as_u32(q[item.counted-1])
+	let instructions=as_u32(q[item.counted+2])
+	let agree=gv_processor_record_counters(row:, cycles:, instructions:)
+	for i in 0..<2:
+		let p=item.counted+i*3
+		if not agree:
+			var open=row.cycles
+			if i==1: open=row.instructions
+			if q[p-1]!=0 and open==0: return 8+3*i
+			if q[p-1]==0 and open!=0: return 9+3*i
+		if q[p-1]!=0 and q[p]>q[p+1]: return 10+3*i
+	return 0
+
+// One call per parsed record. The reader consumes the first refusal
+// before a later parser error. All rows are private until success.
+// 14 rejects malformed transport, 15 storage exhaustion and 16 checked
+// u32 overflow. The second header word selects checked sums on input.
+@export_abi
+pub fn gv_processor_record(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<3 or q[2]>4294967295: return 14
+	let checked=q[1]==1
+	q[1]=0
+	// Each process refers to its own snapshot of the most recent readings.
+	// A core identifier is a full usize, so most indexes the evidence arena.
+	var evidence: Arena[u64]=arena_new(0)
+	var processes: Arena[GvProcessRecord]=arena_new(0)
+	var blocks: Arena[GvProcessorBlock]=arena_new(0)
+	var cursor: u32=3
+	while cursor<q.len:
+		if q.len-cursor<4 or q[cursor+1]>4294967295: return 14
+		let tag=q[cursor]
+		let process=as_u32(q[cursor+1])
+		var row=gv_processor_lookup(rows: processes, process:)
+		if tag==0:
+			if q.len-cursor<5 or q[cursor+3]>1: return 14
+			row.most=GV_PROCESSOR_NONE
+			if q[cursor+3]==1:
+				row.most=evidence.len
+				if not evidence.push(q[cursor+2]): return 15
+			let count=q[cursor+4]
+			cursor+=5
+			if count!=18446744073709551615:
+				if count>as_u64(q.len-cursor): return 14
+				row.capacities=evidence.len
+				row.count=as_u32(count)
+				for i in 0..<row.count:
+					let cap=q[cursor+i]
+					if cap!=18446744073709551615 and cap>4294967295: return 14
+					if not evidence.push(cap): return 15
+				cursor+=row.count
+		else:
+			if tag==1:
+				if q[cursor+2]>1 or q[cursor+3]>1: return 14
+				row.cycles=as_u32(q[cursor+2])
+				row.instructions=as_u32(q[cursor+3])
+				row.known=1
+				cursor+=4
+			else:
+				if tag!=2 or q.len-cursor<25: return 14
+				if q[cursor+2]>4294967295 or q[cursor+3]>4294967295: return 14
+				let at=cursor+5
+				let n=q[at+19]
+				if n>as_u64((q.len-at-20)/2): return 14
+				if q[cursor+4]>7 or q[at+10]>4294967295 or q[at+11]>1: return 14
+				if q[at+5]>1 or q[at+13]>1 or q[at+16]>1: return 14
+				let item=gv_processor_payload(process:, workload: as_u32(q[cursor+2]), block: as_u32(q[cursor+3]), frames: q[2], q:, at:)
+				let code=gv_processor_validate(q:, evidence:, item:, row:, at:, flags: q[cursor+4], checked:)
+				if code!=0:
+					if code==7: q[1]=evidence.at(row.most)
+					return code
+				if gv_processor_sample_find(rows: blocks, process:, workload: item.workload, block: item.block)!=blocks.len: return 14
+				if not gv_processor_sample_store(edit rows: blocks, item:): return 15
+				q[0]=as_u64(blocks.len)
+				cursor=at+20+as_u32(n)*2
+		if not gv_processor_record_store(edit rows: processes, item: row): return 15
+	return 0
+
+// A set is identified by process, workload, executor and held state.
+// Return its first-seen index for every block up to the first bad number.
+// The parser consumes this prefix in line order, including syntax errors.
+record GvProcessorSet:
+	process: u64
+	workload: u64
+	executor: u64
+	held: u64
+	count: u32
+
+@export_abi
+pub fn gv_processor_order(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<1 or (q.len-1)%6!=0: return 14
+	let n=(q.len-1)/6
+	var sets: Arena[GvProcessorSet]=arena_new(0)
+	q[0]=0
+	for i in 0..<n:
+		let at=1+n+5*i
+		if q[at+3]>1: return 14
+		var index=sets.len
+		for j in 0..<sets.len:
+			let row=sets.at(j)
+			if row.process==q[at] and row.workload==q[at+1] and row.executor==q[at+2] and row.held==q[at+3]:
+				index=j
+				break
+		if index==sets.len:
+			if not sets.push(GvProcessorSet(process: q[at], workload: q[at+1], executor: q[at+2], held: q[at+3], count: 0)): return 15
+		var row=sets.at(index)
+		if q[at+4]!=as_u64(row.count)+1: return 17
+		row.count+=1
+		sets[index]=row
+		q[i+1]=as_u64(index)
+		q[0]=as_u64(i+1)
+	return 0
+
+// A summary receives 32 control words and one scratch word per block,
+// then 22 input words per block. Retain the shared rows in encounter
+// order. The table owns the estimate and points at its auxiliary columns.
+fn gv_processor_summary_rows(edit rows: Arena[GvProcessorBlock], q: Slice[u64], n: u32) -> u32:
+	facets fuel
+	for i in 0..<n:
+		let p=32+n+i*22
+		if q[p+5]>1 or q[p+7]>1 or q[p+9]>1 or q[p+11]>1: return 14
+		if q[p+13]>1 or q[p+16]>1 or q[p+19]>1: return 14
+		if q[p+14]>4294967295 or q[p+15]>4294967295: return 14
+		var row=GvProcessorBlock(process: 0, workload: 0, block: i, frames: q[p], cpu: f64_from_bits(q[p+1]), wall: f64_from_bits(q[p+2]), off: f64_from_bits(q[p+3]), drained: f64_from_bits(q[p+4]), mhz: f64_from_bits(q[p+8]), estimate: 0.0, counted: p+9, core_counts: GV_PROCESSOR_NONE, switches: GV_PROCESSOR_NONE, clock_known: as_u32(q[p+7]))
+		let _=gv_processor_sample_estimate(edit row:)
+		if not gv_processor_sample_store(edit rows:, item: row): return 15
+	return 0
+
+// Entries 0..7 are CPU time, busy fraction, drained time, capacity,
+// frequency, estimated cycles, millions of instructions and cycles per frame.
+fn gv_processor_column(edit q: Slice[u64], rows: Arena[GvProcessorBlock], column: u32, negative_invalid: bool) -> bool:
+	facets fuel
+	if rows.len==0: return false
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		let p=row.counted-9
+		var value=row.cpu
+		if column==1: value=gv_processor_sample_busy(row)
+		if column==2: value=row.drained
+		if column==3:
+			if q[p+5]==0: return false
+			value=f64_from_bits(q[p+6])
+		if column==4 or column==5:
+			if row.clock_known==0: return false
+			value=row.mhz
+			if column==5: value=row.estimate
+		if column>=6:
+			let at=row.counted+2*(7-column)
+			if q[at]==0: return false
+			value=gv_processor_float(q[at+1])/gv_processor_float(row.frames)/1000000.0
+		var bits=f64_to_bits(value)
+		// total_cmp puts negative NaNs below all numbers. f64_to_bits
+		// canonicalizes NaNs, so restore the sign before sorting.
+		if value!=value:
+			var negative=negative_invalid
+			if column==0 or ((column==1 or column==5) and row.cpu!=row.cpu):
+				negative=(q[p+1]>>63)!=0
+			else:
+				if column==1 and row.wall!=row.wall: negative=(q[p+2]>>63)!=0
+				if column==2: negative=(q[p+4]>>63)!=0
+				if column==3: negative=(q[p+6]>>63)!=0
+				if column==4 or (column==5 and row.mhz!=row.mhz): negative=(q[p+8]>>63)!=0
+			if negative: bits=bits|9223372036854775808
+		q[3+i]=bits
+	return gv_processor_spread(edit q: q.take_mut(3+rows.len))==0
+
+@export_abi
+pub fn gv_processor_summary(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<32 or (q.len-32)%23!=0 or q[31]>3: return 14
+	let n=(q.len-32)/23
+	let mode=q[31]
+	let checked=(mode&1)!=0
+	var rows: Arena[GvProcessorBlock]=arena_new(0)
+	let code=gv_processor_summary_rows(edit rows:, q:, n:)
+	if code!=0: return code
+	var result: FixedArray[u64,31]=fixed_new()
+	// Rust collects a complete optional column before summing it.
+	// A missing last value suppresses even an earlier overflow.
+	for j in 0..<3:
+		var present=j!=0 or n!=0
+		for i in 0..<n:
+			let row=rows.at(i)
+			if q[row.counted+4+j*3]==0: present=false
+		if not present: continue
+		let target_slot=25+j*2
+		result[0]=result[0]|(as_u64(1)<<(8+j))
+		if j==0: result[target_slot]=4294967295
+		for k in 0..<2:
+			for i in 0..<n:
+				let row=rows.at(i)
+				let word=q[row.counted+5+j*3+k]
+				if j==0:
+					if word<result[target_slot]: result[target_slot]=word
+					if word>result[target_slot+1]: result[target_slot+1]=word
+				else:
+					if checked and word>18446744073709551615-result[target_slot+k]: return 16
+					result[target_slot+k]=result[target_slot+k]+%word
+	for j in 0..<8:
+		if not gv_processor_column(edit q:, rows:, column: j, negative_invalid: (mode&2)!=0): continue
+		result[0]=result[0]|(as_u64(1)<<j)
+		for k in 0..<3:
+			let v=f64_from_bits(q[k])
+			result[1+j*3+k]=f64_to_bits(v)
+	for i in 0..<31: q[i]=result[i]
+	q[31]=mode
+	for i in 0..<n: q[32+i]=0
+	return 0

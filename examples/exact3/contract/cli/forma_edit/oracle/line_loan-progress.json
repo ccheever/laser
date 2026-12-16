@@ -1,0 +1,8 @@
+{
+  "inputs": "d3df758e51f4207dfdcf5e65370503bf08fa9baa70eeed33946824a9037a2e5c",
+  "script": "9c1a2bd8fa8636e554e5efc375fa8f1de09448bd2ddca20c82dde861bf16db01",
+  "probe": "fc5346feaac3bf1979702d84e790eee7ff92c1374aa394accae95d9e3f8aa1b7",
+  "fast": "python3 -B line_budget.py > limited.k && cat probe.k >> limited.k && python3 -B fast.py limited.k && \"$LASER\" build trial.lsrk --target=wasm32 --lean --wasm-export laser_cli_fe_wasm -o tests.wasm && node wasm.js && python3 -B fast.py cases.k && \"$LASER\" build trial.lsrk --target=wasm32 --lean --wasm-export laser_cli_fe_wasm -o tests.wasm && node wasm.js",
+  "run": "python3 -B fast.py full.k full && \"$LASER\" build trial.lsrk --target=wasm32 --lean --wasm-export laser_cli_fe_wasm -o tests.wasm && node wasm.js",
+  "generator": "867250a4aab79489d684d55dfd49fad740214bd98dd875744cca3386559fda96"
+}

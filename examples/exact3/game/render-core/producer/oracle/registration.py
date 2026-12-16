@@ -65,3 +65,6 @@ def install(src):
                 s=re.sub(r'\b((?:s\.|slot\.|s\[p\]\.|slots\[\*p\]\.)?registered)\.'+field+r'\b',
                     lambda m: f'crate::rc_native::rc_registration_has({m[1]}.header,{index}).unwrap()',s)
         path.write_text(s)
+    import runpy
+    from pathlib import Path
+    runpy.run_path(str(Path(__file__).parent/'adapter/declarations.py'))['install'](src)

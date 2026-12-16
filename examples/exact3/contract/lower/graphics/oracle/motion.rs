@@ -228,4 +228,43 @@ fn choices() {
         let err = check_length("refX", &value).err().map(|e| e.message);
         println!("VECTOR {}", json!(["budget-length", g.text, g.rows, err]));
     }
+    // Deep trees on this test thread's default 2 MiB stack: the syntax caps
+    // one expression at 100 levels, and derive expansion nests them further.
+    // Rust's walks stop at 4,096 visits; the projection reaches every node.
+    // Rust's own walks overflow this stack below 1,000 nested lets and
+    // below 4,097 nested choices. Keep each shape to depths Rust answers.
+    for (depth, shapes) in [(100usize, 0..3), (400, 0..3), (1000, 0..1)] {
+        for shape in shapes {
+            let mut value = word("1em");
+            for i in 0..depth {
+                value = match shape {
+                    0 => choice(word(if i % 2 == 0 { "2px" } else { "x" }), value),
+                    1 => bind(word("3px"), value),
+                    _ => Expr::Typed(
+                        Box::new(value),
+                        contract_syntax::TypeExpr::Named("T".into(), span),
+                        span,
+                    ),
+                };
+            }
+            let mut count = 0u32;
+            each_literal(&value, &mut |_, _| {
+                count += 1;
+                Ok(())
+            })
+            .unwrap();
+            let err = check_length("refX", &value).err().map(|e| e.message);
+            println!("VECTOR {}", json!(["deep", depth, shape, count, err]));
+            // Drop the chain without recursion.
+            let mut rest = Some(value);
+            while let Some(e) = rest.take() {
+                rest = match e {
+                    Expr::Ternary(_, _, no, _) => Some(*no),
+                    Expr::Let { body, .. } => Some(*body),
+                    Expr::Typed(inner, ..) => Some(*inner),
+                    _ => None,
+                };
+            }
+        }
+    }
 }

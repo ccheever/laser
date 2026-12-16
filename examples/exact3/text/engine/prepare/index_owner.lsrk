@@ -1,0 +1,140 @@
+from "shared.lsrk" import TeItem, TeAtomicCell
+from "flow.lsrk" import TeFlowSlot, te_slots_append, te_slots_at, te_slot_scalar
+from "levels.lsrk" import TeLevelRow, te_level_add, te_level_get
+from "runs.lsrk" import TeRunRange, te_run_add, te_run_containing
+from "safety.lsrk" import TeRunSafety, TeSafetyWord, te_safety, te_safety_at, te_word_append
+from "breaks.lsrk" import TeBreakEntry, te_break_store, te_break_lower
+from "item_rows.lsrk" import te_item_add, te_atomic_add, te_item_atomic
+from "discretionary.lsrk" import TeDiscretionary, te_hyphen_add
+from "shape_wait.lsrk" import TeShapeWait, te_wait_new, te_wait_reply, te_wait_cancel
+
+record TePrepareClusters:
+	first: u32
+	count: u32
+	joining: u32
+
+// The job owns its indexes across Rust suspension. Abort the entire
+// unpublished job on an allocation failure. The host retains the glyphs.
+owner TePrepareIndex:
+	slots: Arena[TeFlowSlot]=arena_new(0)
+	levels: Arena[TeLevelRow]=arena_new(0)
+	ranges: Arena[TeRunRange]=arena_new(0)
+	safety: Arena[TeRunSafety]=arena_new(0)
+	words: Arena[TeSafetyWord]=arena_new(0)
+	clusters: Arena[u32]=arena_new(0)
+	spans: Arena[TePrepareClusters]=arena_new(0)
+	breaks: Arena[TeBreakEntry]=arena_new(0)
+	hyphens: Arena[TeDiscretionary]=arena_new(0)
+	pending_width: u64=0x8000000000000000
+	atoms: Arena[TeAtomicCell]=arena_new(0)
+	items: Arena[TeItem]=arena_new(0)
+	wait: TeShapeWait=TeShapeWait(ticket: 0, action: 0, reply: 0xffffffff, phase: 3)
+	continuous: u32=1
+	rtl: u32=1
+
+	fn issue(ticket: u32) -> bool:
+		if wait.phase==0 or ticket==0xffffffff: return false
+		wait=te_wait_new(ticket:, action: 1)
+		return true
+
+	fn settle(ticket, payload: u32, cancelled: bool) -> bool:
+		if cancelled:
+			if ticket!=wait.ticket: return false
+			return te_wait_cancel(edit job: wait)
+		return te_wait_reply(edit job: wait, ticket:, reply: payload)
+
+	fn atomic(byte, limit, style, node, generation, source, stop: u32, width, height, baseline: i32, outside: bool) -> u64:
+		let id=atoms.len
+		let a=TeAtomicCell(node_index: node, node_generation: generation, width:, height:, baseline:, vertical_align: id, out_of_flow: as_u8(outside))
+		if not te_atomic_add(edit cells: atoms, cell: a): return 0xffffffffffffffff
+		let row=TeItem(kind: 4, payload: id, start: byte, end: limit, source_start: source, source_end: stop, style:)
+		if not te_item_add(edit rows: items, cells: atoms, item: row): return 0xffffffffffffffff
+		let at=te_item_atomic(rows: items, cells: atoms, index: as_u64(id))
+		if at>=atoms.len: return 0xffffffffffffffff
+		return f64_to_bits(i32_to_f64(atoms.at(at).width)/64.0)
+
+	fn cell(byte, packed, original, resolved, level: u32) -> bool:
+		if not te_slots_append(edit rows: slots, byte:, packed:): return false
+		if not te_level_add(edit rows: levels, original:, resolved:, level:): return false
+		if te_level_get(rows: levels, base: 0, index: as_u64(slots.len-1))!=1: rtl=0
+		return true
+
+	fn cache(start, end, level, base, tag: u32, joining: bool, bits: u64, heap: Slice[u64]) -> bool:
+		facets no_gc, fuel
+		if tag>3: return false
+		let id=ranges.len
+		var previous: u32=0
+		if id>0: previous=ranges.at(id-1).end
+		if level!=base or previous!=start: continuous=0
+		if not te_run_add(edit rows: ranges, start:, end:, run: id): return false
+		let offset=words.len
+		for j in 0..<heap.len:
+			if not te_word_append(edit words:, bits: heap[j]): return false
+		if not safety.push(te_safety(run: id, tag:, inline_bits: bits, first: offset, count: heap.len)): return false
+		return spans.push(TePrepareClusters(first: clusters.len, count: 0, joining: as_u32(joining)))
+
+	fn keys(data: Slice[u32]) -> bool:
+		facets no_gc, fuel
+		if spans.len==0 or data.len>0xffffffff-clusters.len: return false
+		let id=spans.len-1
+		var span=spans.at(id)
+		for j in 0..<data.len:
+			if not clusters.push(data[j]): return false
+		span.count=clusters.len-span.first
+		spans[id]=span
+		return true
+
+	fn header(bytes: u64) -> u32:
+		var result=rtl*2
+		if continuous==1 and ranges.len>0 and as_u64(ranges.at(ranges.len-1).end)==bytes: result+=1
+		return result
+
+	fn safe(byte: u64) -> bool:
+		facets no_gc, fuel
+		let id=te_run_containing(rows: ranges, byte:)
+		if id>=ranges.len: return true
+		if as_u64(ranges.at(id).start)==byte: return true
+		let span=spans.at(id)
+		if span.joining!=0: return false
+		var lo: u32=0
+		var hi=span.count
+		while lo<hi:
+			let m=lo+(hi-lo)/2
+			let value=as_u64(clusters.at(span.first+m))
+			if value<byte: lo=m+1
+			else: hi=m
+		if lo>=span.count or as_u64(clusters.at(span.first+lo))!=byte: return false
+		return te_safety_at(words:, row: safety.at(id), idx: as_u64(lo))
+
+	fn trim(index, trailing: u32, collapses: bool) -> u64:
+		facets no_gc, fuel
+		if index>slots.len: return 0xffffffffffffffff
+		var left=index
+		while left>0 and trailing!=2:
+			let cp=te_slot_scalar(te_slots_at(rows: slots, index: left-1))
+			if cp!=32 and cp!=9: break
+			left-=1
+		var right=index
+		while right<slots.len and collapses:
+			if te_slot_scalar(te_slots_at(rows: slots, index: right))!=32: break
+			right+=1
+		return as_u64(left)|(as_u64(right)<<32)
+
+	fn point(byte: u64, kind, state: u32) -> u64:
+		facets no_gc, fuel
+		if kind>3: return 0xffffffffffffffff
+		if not te_break_store(edit rows: breaks, byte:, kind:, lookahead: state, restart: state): return 0xffffffffffffffff
+		let i=te_break_lower(rows: breaks, byte:)
+		let b=breaks.at(i)
+		return as_u64(b.byte)|(as_u64(b.kind)<<32)
+
+	fn hyphen(cell, end, following: u32, advances: Slice[f64], final: bool) -> u64:
+		facets no_gc, fuel
+		if following>3: return 0xffffffffffffffff
+		for i in 0..<advances.len:
+			pending_width=f64_to_bits(f64_from_bits(pending_width)+advances[i])
+		if not final: return pending_width
+		let id=hyphens.len
+		if not te_hyphen_add(edit rows: hyphens, cell:, end:, width: f64_from_bits(pending_width), glyphs: id, following:): return 0xffffffffffffffff
+		pending_width=0x8000000000000000
+		return f64_to_bits(hyphens.at(id).width)

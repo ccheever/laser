@@ -1,0 +1,61 @@
+from "host_child.lsrk" import AtHostChild, at_host_child, at_host_reply
+
+fn host_step(edit j: AtHostChild, op, err: u32) -> bool:
+	return at_host_reply(edit job: j, generation: 3, op:, handle: op+20, error: err, status: -2)
+
+@export_abi
+pub fn test_at_host_completion() -> bool:
+	facets fuel
+	var j=at_host_child(generation: 3, mode: 0, command: 7)
+	if j.command!=7 or j.failure!=0xffffffff or j.exit_code!=0: return false
+	for i in 1..<7:
+		if j.op!=i or host_step(edit j:, op: i+1, err: 0): return false
+		if at_host_reply(edit job: j, generation: 4, op: i, handle: 4, error: 0xffffffff, status: 1): return false
+		if i!=4 and at_host_reply(edit job: j, generation: 3, op: i, handle: 0xffffffff, error: 0xffffffff, status: 1): return false
+		if not host_step(edit j:, op: i, err: 0xffffffff): return false
+		if i==3 and j.child!=23: return false
+	if j.output!=21 or j.errors!=22 or j.stdout_bytes!=25 or j.stderr_bytes!=26 or j.exit_code!= -2: return false
+	if not host_step(edit j:, op: 9, err: 0xffffffff): return false
+	if not host_step(edit j:, op: 10, err: 0xffffffff): return false
+	if j.output!=0xffffffff or j.errors!=0xffffffff or j.child!=0xffffffff or j.failure!=0xffffffff: return false
+	return j.op==11 and not host_step(edit j:, op: 11, err: 0)
+
+@export_abi
+pub fn test_at_host_unwind() -> bool:
+	facets fuel
+	for failed in 1..<7:
+		var j=at_host_child(generation: 3, mode: 0, command: 1)
+		for i in 1..<failed:
+			if not host_step(edit j:, op: i, err: 0xffffffff): return false
+		if not host_step(edit j:, op: failed, err: 0): return false
+		if failed==4:
+			if j.child!=23 or not host_step(edit j:, op: 8, err: 7): return false
+		if failed>2 and not host_step(edit j:, op: 9, err: 8): return false
+		if failed>1 and not host_step(edit j:, op: 10, err: 9): return false
+		if j.op!=11 or j.failure!=0: return false
+	return true
+
+@export_abi
+pub fn test_at_host_modes() -> bool:
+	var j=at_host_child(generation: 3, mode: 2, command: 0)
+	if not host_step(edit j:, op: 3, err: 0xffffffff) or j.child!=23: return false
+	if not host_step(edit j:, op: 7, err: 0xffffffff) or j.child!=0xffffffff or j.op!=11: return false
+	var n=at_host_child(generation: 3, mode: 1, command: 1)
+	if not host_step(edit j: n, op: 3, err: 0xffffffff): return false
+	if not at_host_reply(edit job: n, generation: 3, op: 4, handle: 0xffffffff, error: 0xffffffff, status: 0) or n.op!=11: return false
+	var bad=at_host_child(generation: 3, mode: 3, command: 1)
+	if bad.op!=0 or host_step(edit j: bad, op: 0, err: 0): return false
+	let missing=at_host_child(generation: 3, mode: 1, command: 0xffffffff)
+	return missing.op==0
+
+@export_abi
+pub fn test_at_host_retirement() -> bool:
+	facets fuel
+	var j=at_host_child(generation: 3, mode: 0, command: 2)
+	for i in 1..<4:
+		if not host_step(edit j:, op: i, err: 0xffffffff): return false
+	if not host_step(edit j:, op: 4, err: 31) or j.op!=8: return false
+	if not host_step(edit j:, op: 8, err: 0xffffffff) or j.op!=9: return false
+	if not host_step(edit j:, op: 9, err: 0xffffffff) or j.op!=10: return false
+	if not host_step(edit j:, op: 10, err: 0xffffffff): return false
+	return j.op==11 and j.failure==31 and j.child==0xffffffff and j.output==0xffffffff and j.errors==0xffffffff

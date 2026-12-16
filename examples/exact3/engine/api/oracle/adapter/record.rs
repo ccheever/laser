@@ -4,9 +4,8 @@
 fn ea_static_key(schema:u32, i:u32, names:&'static [&'static str]) -> &'static str {
     let mut name=[0u8;16];
     let n=ea_k::ea_field_name(schema,i,&mut name).unwrap() as usize;
-    let key=names[i as usize];
-    assert_eq!(key.as_bytes(),&name[..n]);
-    key
+    names.iter().copied().find(|key|key.as_bytes()==&name[..n])
+        .expect("K returned a field without static storage")
 }
 
 macro_rules! ea_record {

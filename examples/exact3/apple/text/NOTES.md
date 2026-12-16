@@ -44,3 +44,14 @@ and both atom lengths. The adapter converts references and calls the
 original RandomState. The K window_slot method selects the bucket. Future
 support for a keyed hash provider would close the remaining host boundary.
 The existing PLAN.md explicitly keeps that call with the host.
+
+## Independent audit follow-up
+
+The text gate hashes the generated scalar replay separately from the
+lead's complete driver. A change to the driver can reuse a sweep only
+when its effective K, fixed tests, vectors, vendored inputs, runner and
+compiler still match. Mutation inputs are checked before starting Cargo.
+The callback and cache examples now exercise an adapter substitution and
+early return, respectively. Empty run lists reach AppleBucket.candidate
+with zero projected words. The original platform still supplies the miss.
+No shared files or exported signatures changed.

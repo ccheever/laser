@@ -31,3 +31,18 @@ for n in [0usize,1,2,256,1<<32,usize::MAX]{
  let mut row=vec![2,v.is_some()as u32];for value in [n,d as usize,v.unwrap_or_default()]{row.extend([value as u32,(value>>32)as u32]);}emit(&row);
  }
 }
+let mut seed=29u32;
+let mut next=||{seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);seed as usize};
+let tokens=["", "é", "א ", "a\tb", "🇦🇧", "e\u{301}", "\n", "abc", "\u{2068}"];
+for _ in 0..192 {
+    let s=tokens[next()%tokens.len()];
+    let insert=tokens[next()%tokens.len()];
+    let a=next()%(s.len()+2);
+    let b=next()%(s.len()+2);
+    let mut sh=DeterministicShaper::default();
+    let mut p=ParagraphState::new(s.into(),TextStyle::default(),Settings::default(),Epoch(0),&mut sh,None).unwrap();
+    let ok=p.apply(EditReceipt{range:a..b,new_text:insert.into(),epoch:Epoch(1)},&mut sh,None).is_ok();
+    let mut row=vec![3,a as u32,b as u32,s.len() as u32,insert.len() as u32,ok as u32];
+    row.extend(s.bytes().chain(insert.bytes()).chain(p.text().bytes()).map(u32::from));
+    emit(&row);
+}

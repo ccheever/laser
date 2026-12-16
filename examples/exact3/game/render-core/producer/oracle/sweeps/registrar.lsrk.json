@@ -1,0 +1,6 @@
+{
+  "hash": "ae9162a8576a60fd25a82b65950c160d131b4eac6c2f375ca329a4338f73e743",
+  "tsv": "9ca67ce4af16805b0dd19c8cae10f6f3345eabd8d88b5b5d61300b8870c40202",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "command": "(cat before; sed '/^from /d' registrar.lsrk; cat after) > tests.lsrk && \"$LASER\" build tests.lsrk --release --lean --target=wasm32 -o tests.wasm && node wasm.js"
+}

@@ -6,76 +6,239 @@ arrival/waits.lsrk	5	or	and	refused	-
 arrival/waits.lsrk	11	not ready	true	refused	-
 arrival/waits.lsrk	11	not	(removed)	refused	-
 arrival/waits.lsrk	11	not ready	false	refused	-
-arrival/waits.lsrk	11	1	0	refused	-
-arrival/waits.lsrk	11	1	2	refused	-
 arrival/waits.lsrk	12	own and not last	false	refused	-
-arrival/waits.lsrk	12	and	or	refused	-
 arrival/waits.lsrk	12	not	(removed)	refused	-
 arrival/waits.lsrk	12	own and not last	true	refused	-
-arrival/waits.lsrk	12	0	1	refused	-
-arrival/waits.lsrk	13	retain	false	refused	-
+arrival/waits.lsrk	12	and	or	refused	-
 arrival/waits.lsrk	13	retain	true	refused	-
-arrival/waits.lsrk	13	3	2	refused	-
-arrival/waits.lsrk	13	3	4	refused	-
-arrival/waits.lsrk	14	2	3	refused	-
-arrival/waits.lsrk	14	2	1	refused	-
-arrival/waits.lsrk	21	owners.len>nodes.len/6	true	refused	-
-arrival/waits.lsrk	21	owners.len>nodes.len/6	false	refused	-
-arrival/waits.lsrk	21	>	>=	refused	-
-arrival/waits.lsrk	21	0xffffffff	0x100000000	refused	-
-arrival/waits.lsrk	21	0xffffffff	0xfffffffe	refused	-
-arrival/waits.lsrk	21	6	7	refused	-
-arrival/waits.lsrk	22	6	7	refused	-
-arrival/waits.lsrk	22	6	5	SURVIVED	The preflight caps the number of insertions at one per six words. Raising the internal limit cannot admit another insertion.
-arrival/waits.lsrk	23	1	2	SURVIVED	Insert ignores the result slice. Neither one nor two scratch cells are read.
-arrival/waits.lsrk	23	1	0	refused	-
-arrival/waits.lsrk	24	<	<=	refused	-
-arrival/waits.lsrk	25	0	1	SURVIVED	Changing the stored value to one cannot change the ordered keys. The independent change to the operation number was refused.
-arrival/waits.lsrk	25	0	1	refused	-
-arrival/waits.lsrk	26	tree.code!=0	false	SURVIVED	A fresh index has at least one node per input, and six words per node. The preflight and AVL height bound make insertion failure unreachable.
-arrival/waits.lsrk	26	tree.code!=0	true	refused	-
-arrival/waits.lsrk	26	!=	==	refused	-
-arrival/waits.lsrk	26	0xffffffff	0x100000000	refused	-
-arrival/waits.lsrk	26	0	1	refused	-
-arrival/waits.lsrk	26	0xffffffff	0xfffffffe	SURVIVED	A fresh index has at least one node per input, and six words per node. The preflight and AVL height bound make insertion failure unreachable.
-arrival/waits.lsrk	29	<	<=	refused	-
-arrival/arrival.lsrk	5	indices==0 or indices>0x3fffffff	true	refused	-
-arrival/arrival.lsrk	5	or	and	refused	-
-arrival/arrival.lsrk	5	>	>=	refused	-
-arrival/arrival.lsrk	5	indices==0 or indices>0x3fffffff	false	refused	-
-arrival/arrival.lsrk	5	==	!=	refused	-
-arrival/arrival.lsrk	5	0x100000000	0x100000001	refused	-
-arrival/arrival.lsrk	5	0x100000000	0xffffffff	refused	-
-arrival/arrival.lsrk	6	vertices!=0 and stride>0xffffffff/as_u64(vertices)	false	refused	-
-arrival/arrival.lsrk	6	>	>=	refused	-
-arrival/arrival.lsrk	6	!=	==	refused	-
-arrival/arrival.lsrk	6	and	or	refused	-
-arrival/arrival.lsrk	6	vertices!=0 and stride>0xffffffff/as_u64(vertices)	true	refused	-
-arrival/arrival.lsrk	6	0	1	refused	-
-arrival/arrival.lsrk	14	or	and	refused	-
-arrival/arrival.lsrk	14	==	!=	refused	-
-arrival/arrival.lsrk	14	state.len!=4 or state[2]==0xffffffffffffffff	true	refused	-
-arrival/arrival.lsrk	14	false	true	refused	-
-arrival/arrival.lsrk	14	state.len!=4 or state[2]==0xffffffffffffffff	false	refused	-
-arrival/arrival.lsrk	14	!=	==	refused	-
-arrival/arrival.lsrk	14	2	3	refused	-
-arrival/arrival.lsrk	15	write	false	refused	-
-arrival/arrival.lsrk	15	write	true	refused	-
-arrival/arrival.lsrk	16	>	>=	refused	-
-arrival/arrival.lsrk	16	false	true	refused	-
-arrival/arrival.lsrk	16	bytes>0xffffffffffffffff-state[0]	true	refused	-
-arrival/arrival.lsrk	16	bytes>0xffffffffffffffff-state[0]	false	refused	-
-arrival/arrival.lsrk	16	-	+	refused	-
-arrival/arrival.lsrk	16	0	1	refused	-
-arrival/arrival.lsrk	17	payload and state[1]==0xffffffffffffffff	true	refused	-
-arrival/arrival.lsrk	17	and	or	refused	-
-arrival/arrival.lsrk	17	false	true	refused	-
-arrival/arrival.lsrk	17	==	!=	refused	-
-arrival/arrival.lsrk	17	payload and state[1]==0xffffffffffffffff	false	refused	-
-arrival/arrival.lsrk	17	0xffffffffffffffff	0xfffffffffffffffe	refused	-
-arrival/arrival.lsrk	17	1	0	refused	-
-arrival/arrival.lsrk	19	payload	false	refused	-
-arrival/arrival.lsrk	19	payload	true	refused	-
-arrival/arrival.lsrk	19	1	0	refused	-
-arrival/arrival.lsrk	20	3	2	refused	-
-arrival/arrival.lsrk	22	true	false	refused	-
+arrival/waits.lsrk	13	retain	false	refused	-
+arrival/waits.lsrk	21	<	<=	refused	-
+arrival/waits.lsrk	21	at<end/2	false	refused	-
+arrival/waits.lsrk	22	+	-	refused	-
+arrival/waits.lsrk	23	child+1<end and owners[child]<owners[child+1]	false	refused	-
+arrival/waits.lsrk	23	and	or	refused	-
+arrival/waits.lsrk	23	child+1<end and owners[child]<owners[child+1]	true	refused	-
+arrival/waits.lsrk	23	<	<=	refused	-
+arrival/waits.lsrk	23	<	<=	SURVIVED	The second comparison picks the right child on an equal key. Either child restores the heap and yields the same sorted prefix. The child bounds edit on this line was refused.
+arrival/waits.lsrk	23	+	-	refused	-
+arrival/waits.lsrk	23	+	-	refused	-
+arrival/waits.lsrk	24	owners[at]>=owners[child]	false	refused	-
+arrival/waits.lsrk	24	owners[at]>=owners[child]	true	refused	-
+arrival/waits.lsrk	24	>=	>	SURVIVED	Continuing on equality exchanges identical keys and descends into a subtree already satisfying the heap property.
+arrival/waits.lsrk	35	count>owners.len	true	refused	-
+arrival/waits.lsrk	35	>	>=	refused	-
+arrival/waits.lsrk	35	count>owners.len	false	refused	-
+arrival/waits.lsrk	37	!=	==	refused	-
+arrival/waits.lsrk	37	i!=0	false	refused	-
+arrival/waits.lsrk	41	end>1	false	refused	-
+arrival/waits.lsrk	41	>	>=	SURVIVED	One final iteration on a singleton swaps index zero with itself and sifts an empty prefix.
+arrival/waits.lsrk	48	<	<=	refused	-
+arrival/waits.lsrk	49	n==0 or owners[n-1]!=owners[j]	true	refused	-
+arrival/waits.lsrk	49	==	!=	refused	-
+arrival/waits.lsrk	49	n==0 or owners[n-1]!=owners[j]	false	refused	-
+arrival/waits.lsrk	49	!=	==	refused	-
+arrival/waits.lsrk	49	or	and	refused	-
+arrival/waits.lsrk	49	-	+	refused	-
+arrival/arrival.lsrk	9	==	!=	refused	-
+arrival/arrival.lsrk	11	<	<=	refused	-
+arrival/arrival.lsrk	12	not wrap and widths[i]>0xffffffffffffffff-stride[0]	true	refused	-
+arrival/arrival.lsrk	12	and	or	refused	-
+arrival/arrival.lsrk	12	not	(removed)	refused	-
+arrival/arrival.lsrk	12	not wrap and widths[i]>0xffffffffffffffff-stride[0]	false	refused	-
+arrival/arrival.lsrk	12	false	true	refused	-
+arrival/arrival.lsrk	14	true	false	refused	-
+arrival/arrival.lsrk	20	not	(removed)	refused	-
+arrival/arrival.lsrk	20	and	or	refused	-
+arrival/arrival.lsrk	20	not wrap and vertices!=0 and stride>0xffffffffffffffff/as_u64(vertices)	true	refused	-
+arrival/arrival.lsrk	20	not wrap and vertices!=0 and stride>0xffffffffffffffff/as_u64(vertices)	false	refused	-
+arrival/arrival.lsrk	20	and	or	refused	-
+arrival/arrival.lsrk	22	>	>=	refused	-
+arrival/arrival.lsrk	22	or	and	refused	-
+arrival/arrival.lsrk	22	size>0xffffffff or indices==0 or indices>0x3fffffff	false	refused	-
+arrival/arrival.lsrk	22	>	>=	refused	-
+arrival/arrival.lsrk	22	or	and	refused	-
+arrival/arrival.lsrk	22	==	!=	refused	-
+arrival/arrival.lsrk	30	!=	==	refused	-
+arrival/arrival.lsrk	30	state.len!=4	false	refused	-
+arrival/arrival.lsrk	30	state.len!=4	true	refused	-
+arrival/arrival.lsrk	31	write	true	refused	-
+arrival/arrival.lsrk	32	and	or	refused	-
+arrival/arrival.lsrk	32	false	true	refused	-
+arrival/arrival.lsrk	32	>	>=	refused	-
+arrival/arrival.lsrk	32	not	(removed)	refused	-
+arrival/arrival.lsrk	32	not wrap and bytes>0xffffffffffffffff-state[0]	true	refused	-
+arrival/arrival.lsrk	32	not wrap and bytes>0xffffffffffffffff-state[0]	false	refused	-
+arrival/arrival.lsrk	34	payload	false	refused	-
+arrival/arrival.lsrk	34	payload	true	refused	-
+arrival/arrival.lsrk	35	==	!=	refused	-
+arrival/arrival.lsrk	35	not wrap and state[1]==0xffffffffffffffff	false	refused	-
+arrival/arrival.lsrk	35	not wrap and state[1]==0xffffffffffffffff	true	refused	-
+arrival/arrival.lsrk	35	not	(removed)	refused	-
+arrival/arrival.lsrk	38	not wrap and state[2]==0xffffffffffffffff	true	refused	-
+arrival/arrival.lsrk	38	not wrap and state[2]==0xffffffffffffffff	false	refused	-
+arrival/arrival.lsrk	38	==	!=	refused	-
+arrival/arrival.lsrk	38	and	or	refused	-
+arrival/arrival.lsrk	40	true	false	refused	-
+arrival/scopes.lsrk	7	false	true	refused	-
+arrival/scopes.lsrk	8	0	1	refused	-
+arrival/scopes.lsrk	9	0xffffffff	0xfffffffe	SURVIVED	Both the scan and the lookup assign the cursor before the first read.
+arrival/scopes.lsrk	9	0xffffffff	0x100000000	refused	-
+arrival/scopes.lsrk	10	scan	false	refused	-
+arrival/scopes.lsrk	10	scan	true	refused	-
+arrival/scopes.lsrk	13	<	<=	refused	-
+arrival/scopes.lsrk	14	1	2	refused	-
+arrival/scopes.lsrk	14	1	0	refused	-
+arrival/scopes.lsrk	15	==	!=	refused	-
+arrival/scopes.lsrk	15	nodes[p]==scope	true	refused	-
+arrival/scopes.lsrk	15	nodes[p]==scope	false	refused	-
+arrival/scopes.lsrk	18	0	1	refused	-
+arrival/scopes.lsrk	19	p!=0xffffffff	false	refused	-
+arrival/scopes.lsrk	19	p!=0xffffffff	true	refused	-
+arrival/scopes.lsrk	19	!=	==	refused	-
+arrival/scopes.lsrk	19	0xffffffff	0x100000000	refused	-
+arrival/scopes.lsrk	19	0xffffffff	0xfffffffe	refused	-
+arrival/scopes.lsrk	20	true	false	refused	-
+arrival/scopes.lsrk	21	+	-	refused	-
+arrival/scopes.lsrk	21	1	2	refused	-
+arrival/scopes.lsrk	21	1	0	refused	-
+arrival/scopes.lsrk	29	heads.len!=tree.len	true	refused	-
+arrival/scopes.lsrk	29	false	true	refused	-
+arrival/scopes.lsrk	29	heads.len!=tree.len	false	refused	-
+arrival/scopes.lsrk	29	!=	==	refused	-
+arrival/scopes.lsrk	31	<	<=	refused	-
+arrival/scopes.lsrk	32	+	-	refused	-
+arrival/scopes.lsrk	32	&	|	refused	-
+arrival/scopes.lsrk	32	0xffffffff	0x100000000	refused	-
+arrival/scopes.lsrk	32	1	2	refused	-
+arrival/scopes.lsrk	32	0xffffffff	0xfffffffe	refused	-
+arrival/scopes.lsrk	32	1	0	refused	-
+arrival/scopes.lsrk	34	true	false	refused	-
+arrival/queue.lsrk	17	or	and	refused	-
+arrival/queue.lsrk	17	>	>=	refused	-
+arrival/queue.lsrk	17	false	true	refused	-
+arrival/queue.lsrk	19	false	true	refused	-
+arrival/queue.lsrk	19	!=	==	refused	-
+arrival/queue.lsrk	19	link.wait.shelf!=id	true	refused	-
+arrival/queue.lsrk	20	link.world!=0	true	refused	-
+arrival/queue.lsrk	20	link.world!=0	false	refused	-
+arrival/queue.lsrk	21	==	!=	refused	-
+arrival/queue.lsrk	30	>	>=	refused	-
+arrival/queue.lsrk	32	==	!=	refused	-
+arrival/queue.lsrk	32	id==0	true	refused	-
+arrival/queue.lsrk	32	id==0	false	refused	-
+arrival/queue.lsrk	33	>=	>	refused	-
+arrival/queue.lsrk	33	pool.used>=links.len	false	refused	-
+arrival/queue.lsrk	38	!=	==	refused	-
+arrival/queue.lsrk	43	t.code!=0	true	refused	-
+arrival/queue.lsrk	44	==	!=	refused	-
+arrival/queue.lsrk	44	pool.free==0	true	refused	-
+arrival/queue.lsrk	46	tail!=0	false	refused	-
+arrival/queue.lsrk	52	==	!=	refused	-
+arrival/queue.lsrk	52	scope==0	true	refused	-
+arrival/queue.lsrk	66	not rc_arrival_live(edit links:,id:,scope:)	false	refused	-
+arrival/queue.lsrk	68	p==0xffffffff	false	refused	-
+arrival/queue.lsrk	68	p==0xffffffff	true	refused	-
+arrival/queue.lsrk	72	==	!=	refused	-
+arrival/queue.lsrk	72	previous==0	false	refused	-
+arrival/queue.lsrk	73	!=	==	refused	-
+arrival/queue.lsrk	73	head!=id	true	refused	-
+arrival/queue.lsrk	76	not rc_arrival_live(edit links:,id: previous,scope:)	false	refused	-
+arrival/queue.lsrk	78	prior.next!=id	false	refused	-
+arrival/queue.lsrk	81	tail==id	false	refused	-
+arrival/queue.lsrk	82	head==0	false	refused	-
+arrival/queue.lsrk	82	==	!=	refused	-
+arrival/queue.lsrk	100	<	<=	refused	-
+arrival/queue.lsrk	102	id!=0	false	refused	-
+arrival/queue.lsrk	102	!=	==	refused	-
+arrival/queue.lsrk	104	==	!=	refused	-
+arrival/queue.lsrk	104	link.wait.owner==producer	false	refused	-
+arrival/queue.lsrk	104	link.wait.owner==producer	true	refused	-
+arrival/snapshot.lsrk	8	0xffffffff	0x100000000	refused	-
+arrival/snapshot.lsrk	8	0xffffffff	0x100000000	refused	-
+arrival/snapshot.lsrk	8	0xffffffff	0xfffffffe	refused	-
+arrival/snapshot.lsrk	8	0xffffffff	0xfffffffe	refused	-
+arrival/snapshot.lsrk	8	0xffffffff	0xfffffffe	refused	-
+arrival/snapshot.lsrk	8	0xffffffff	0x100000000	refused	-
+arrival/snapshot.lsrk	9	>	>=	refused	-
+arrival/snapshot.lsrk	9	or	and	refused	-
+arrival/snapshot.lsrk	9	!=	==	refused	-
+arrival/snapshot.lsrk	9	tag>1 or tag!=prior or a!=x or b!=y	false	refused	-
+arrival/snapshot.lsrk	9	tag>1 or tag!=prior or a!=x or b!=y	true	refused	-
+arrival/snapshot.lsrk	9	or	and	refused	-
+arrival/snapshot.lsrk	9	!=	==	refused	-
+arrival/snapshot.lsrk	9	or	and	refused	-
+arrival/snapshot.lsrk	9	!=	==	refused	-
+arrival/snapshot.lsrk	9	1	2	refused	-
+arrival/snapshot.lsrk	9	1	0	refused	-
+arrival/snapshot.lsrk	10	or	and	refused	-
+arrival/snapshot.lsrk	10	==	!=	refused	-
+arrival/snapshot.lsrk	10	tag==1 and (key.len!=saved.len or not key.eq_at(0,saved))	false	refused	-
+arrival/snapshot.lsrk	10	tag==1 and (key.len!=saved.len or not key.eq_at(0,saved))	true	refused	-
+arrival/snapshot.lsrk	10	and	or	refused	-
+arrival/snapshot.lsrk	10	not	(removed)	refused	-
+arrival/snapshot.lsrk	10	!=	==	refused	-
+arrival/snapshot.lsrk	10	0	1	refused	-
+arrival/snapshot.lsrk	10	1	2	refused	-
+arrival/snapshot.lsrk	10	1	0	refused	-
+arrival/snapshot.lsrk	11	pose	true	refused	-
+arrival/snapshot.lsrk	11	pose	false	refused	-
+arrival/snapshot.lsrk	11	0xffffffff	0xfffffffe	refused	-
+arrival/snapshot.lsrk	11	0xffffffff	0x100000000	refused	-
+arrival/snapshot.lsrk	12	0xffffffff	0x100000000	refused	-
+arrival/snapshot.lsrk	12	0xffffffff	0xfffffffe	refused	-
+arrival/dispatch.lsrk	16	pool.free!=0	true	refused	-
+arrival/dispatch.lsrk	16	pool.free!=0	false	refused	-
+arrival/dispatch.lsrk	16	!=	==	refused	-
+arrival/dispatch.lsrk	17	+	-	refused	-
+arrival/dispatch.lsrk	21	link.world==0	false	refused	-
+arrival/dispatch.lsrk	21	==	!=	refused	-
+arrival/dispatch.lsrk	21	link.world==0	true	refused	-
+arrival/dispatch.lsrk	21	+	-	refused	-
+arrival/dispatch.lsrk	26	id==0 or id>links.len	true	refused	-
+arrival/dispatch.lsrk	26	==	!=	refused	-
+arrival/dispatch.lsrk	26	>	>=	refused	-
+arrival/dispatch.lsrk	26	or	and	refused	-
+arrival/dispatch.lsrk	26	id==0 or id>links.len	false	refused	-
+arrival/dispatch.lsrk	28	-	+	refused	-
+arrival/dispatch.lsrk	37	12	13	refused	-
+arrival/dispatch.lsrk	38	>	>=	refused	-
+arrival/dispatch.lsrk	38	action>3	true	refused	-
+arrival/dispatch.lsrk	38	action>3	false	refused	-
+arrival/dispatch.lsrk	39	and	or	refused	-
+arrival/dispatch.lsrk	39	>=	>	refused	-
+arrival/dispatch.lsrk	39	action>=2 and cursor.count>=owners.len	true	refused	-
+arrival/dispatch.lsrk	39	>=	>	refused	-
+arrival/dispatch.lsrk	39	action>=2 and cursor.count>=owners.len	false	refused	-
+arrival/dispatch.lsrk	39	2	1	refused	-
+arrival/dispatch.lsrk	40	0	1	refused	-
+arrival/dispatch.lsrk	43	(action&1)==0	true	refused	-
+arrival/dispatch.lsrk	43	==	!=	refused	-
+arrival/dispatch.lsrk	43	(action&1)==0	false	refused	-
+arrival/dispatch.lsrk	43	&	|	refused	-
+arrival/dispatch.lsrk	45	t.code!=0	false	refused	-
+arrival/dispatch.lsrk	45	t.code!=0	true	refused	-
+arrival/dispatch.lsrk	45	!=	==	refused	-
+arrival/dispatch.lsrk	50	action>=2	false	refused	-
+arrival/dispatch.lsrk	50	>=	>	refused	-
+arrival/dispatch.lsrk	50	action>=2	true	refused	-
+arrival/dispatch.lsrk	52	1	0	refused	-
+arrival/dispatch.lsrk	54	!=	==	refused	-
+arrival/dispatch.lsrk	54	next!=0	false	refused	-
+arrival/dispatch.lsrk	54	next!=0	true	refused	-
+arrival/dispatch.lsrk	55	-	+	refused	-
+arrival/registration.lsrk	9	false	true	refused	-
+arrival/registration.lsrk	9	not rc_sized(expected: width,actual:)	true	refused	-
+arrival/registration.lsrk	9	not rc_sized(expected: width,actual:)	false	refused	-
+arrival/registration.lsrk	9	not	(removed)	refused	-
+arrival/registration.lsrk	10	true	false	refused	-
+arrival/registration.lsrk	10	1	2	refused	-
+arrival/registration.lsrk	10	1	0	refused	-
+arrival/registration.lsrk	17	0	1	refused	-
+arrival/registration.lsrk	17	0	1	refused	-
+arrival/registration.lsrk	17	0	1	refused	-
+arrival/registration.lsrk	17	0	1	refused	-
+arrival/registration.lsrk	17	1	0	refused	-
+arrival/registration.lsrk	17	0	1	refused	-
+arrival/registration.lsrk	17	0	1	refused	-
+arrival/registration.lsrk	17	0	1	refused	-
+arrival/registration.lsrk	17	1	2	refused	-

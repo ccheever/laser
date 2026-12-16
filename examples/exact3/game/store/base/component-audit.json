@@ -1,0 +1,391 @@
+{
+  "environment": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "vendors": {
+      "vendor/base/006/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "vendor/base/006/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "vendor/base/006/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/data/codec.lsrk": "cc12504ed9eaff96bb29ceef2457420501d50d24bb709574ff8458c1315a2a98",
+      "vendor/data/digest.lsrk": "817b8454b3398edf496fee86feea4fda75bb9551b1c23fea338b24085f70fb93",
+      "vendor/data/refusal.lsrk": "990307623c2e55a95b0d13e9f9ae434cc26bb8eb3b32809ce3eb5fbf4ee9322c",
+      "vendor/data/text.lsrk": "d04a5820e2021f95fb1168027b7934a5eeff6d194110ee751d3e48101d4c6f3f",
+      "vendor/data/types.lsrk": "4d41854129e2bfabcea786cc0c1155b4b32f3ba86c24654b453c3ac105969712"
+    },
+    "inputs": {
+      "base/component.lsrk": "045bee6e99e0334059a0cf82462315af4c52e9ac025bae0cc36a9b55c5098f77",
+      "oracle/base/vectors.csv": "493b27d919579b404930e337a730187d2fd37ce32b81fb507e6b94eaa12a3b9c",
+      "oracle/base/replay.lsrk": "ca0eed95dda8d12b96e72bb9c21952569fc73aa90ba97508502037afede0009d",
+      "base/oracle/sources.txt": "f6bedd9eb275949e9b5038a842e08493256096706fbd47c75e8611447933cd2f",
+      "oracle/fast.py": "67492ea1211c53374a4148b44db87ee0c99b89ae036eff7b0ca871137cf2d2c5",
+      "oracle/mutation.py": "ebd7eee1cd6c94fbc2546104b29d20df4436767453004bad4efa058e4e748592",
+      "oracle/wasm.js": "8ac2bd5db7afd11e0d0e381367c8fdba913fd2b93a2fcf3df3b887c315ef2d73",
+      "oracle/test_report.py": "c1da4caca49009b479cef85e16e72a003a898a74f360452b47c00864a2b7db83"
+    },
+    "replay_sha256": "1deb0b3cd5f790e5c0dd2491dcfb7772037343f9313b267b3313ab876e23bad3"
+  },
+  "command": "./check.sh audit base/component.lsrk",
+  "jobs": 2,
+  "seed": 1,
+  "edits": [
+    {
+      "file": "base/component.lsrk",
+      "line": "3",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "source": "if dst.len<8: return GS_NONE"
+    },
+    {
+      "file": "base/component.lsrk",
+      "line": "3",
+      "class": "1",
+      "was": "dst.len<8",
+      "became": "false",
+      "result": "refused",
+      "source": "if dst.len<8: return GS_NONE"
+    },
+    {
+      "file": "base/component.lsrk",
+      "line": "3",
+      "class": "1",
+      "was": "dst.len<8",
+      "became": "true",
+      "result": "refused",
+      "source": "if dst.len<8: return GS_NONE"
+    },
+    {
+      "file": "base/component.lsrk",
+      "line": "12",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if reader.code==0:"
+    },
+    {
+      "file": "base/component.lsrk",
+      "line": "12",
+      "class": "1",
+      "was": "reader.code==0",
+      "became": "true",
+      "result": "SURVIVED",
+      "source": "if reader.code==0:"
+    },
+    {
+      "file": "base/component.lsrk",
+      "line": "12",
+      "class": "1",
+      "was": "reader.code==0",
+      "became": "false",
+      "result": "refused",
+      "source": "if reader.code==0:"
+    },
+    {
+      "file": "base/component.lsrk",
+      "line": "22",
+      "class": "1",
+      "was": "dst.len<left+1+right",
+      "became": "false",
+      "result": "refused",
+      "source": "if dst.len<left+1+right: return GS_NONE"
+    },
+    {
+      "file": "base/component.lsrk",
+      "line": "22",
+      "class": "1",
+      "was": "dst.len<left+1+right",
+      "became": "true",
+      "result": "refused",
+      "source": "if dst.len<left+1+right: return GS_NONE"
+    },
+    {
+      "file": "base/component.lsrk",
+      "line": "22",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "source": "if dst.len<left+1+right: return GS_NONE"
+    },
+    {
+      "file": "base/component.lsrk",
+      "line": "22",
+      "class": "2",
+      "was": "+",
+      "became": "-",
+      "result": "refused",
+      "source": "if dst.len<left+1+right: return GS_NONE"
+    },
+    {
+      "file": "base/component.lsrk",
+      "line": "22",
+      "class": "2",
+      "was": "+",
+      "became": "-",
+      "result": "refused",
+      "source": "if dst.len<left+1+right: return GS_NONE"
+    },
+    {
+      "file": "base/component.lsrk",
+      "line": "22",
+      "class": "3",
+      "was": "1",
+      "became": "2",
+      "result": "refused",
+      "source": "if dst.len<left+1+right: return GS_NONE"
+    },
+    {
+      "file": "base/component.lsrk",
+      "line": "24",
+      "class": "3",
+      "was": "118",
+      "became": "119",
+      "result": "refused",
+      "source": "dst[sep]=118"
+    },
+    {
+      "file": "base/component.lsrk",
+      "line": "25",
+      "class": "2",
+      "was": "+",
+      "became": "-",
+      "result": "refused",
+      "source": "return gd_copy(edit dst:, at: sep+1, src: b.as_slice().take(right))"
+    },
+    {
+      "file": "base/component.lsrk",
+      "line": "41",
+      "class": "1",
+      "was": "not wrapping",
+      "became": "false",
+      "result": "refused",
+      "source": "if not wrapping: return gs_listed_lookup(bases:, list:, index:)"
+    },
+    {
+      "file": "base/component.lsrk",
+      "line": "41",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "source": "if not wrapping: return gs_listed_lookup(bases:, list:, index:)"
+    },
+    {
+      "file": "base/component.lsrk",
+      "line": "41",
+      "class": "1",
+      "was": "not wrapping",
+      "became": "true",
+      "result": "refused",
+      "source": "if not wrapping: return gs_listed_lookup(bases:, list:, index:)"
+    },
+    {
+      "file": "base/component.lsrk",
+      "line": "43",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "source": "if base>4294967295: return base"
+    },
+    {
+      "file": "base/component.lsrk",
+      "line": "43",
+      "class": "1",
+      "was": "base>4294967295",
+      "became": "false",
+      "result": "refused",
+      "source": "if base>4294967295: return base"
+    },
+    {
+      "file": "base/component.lsrk",
+      "line": "43",
+      "class": "1",
+      "was": "base>4294967295",
+      "became": "true",
+      "result": "refused",
+      "source": "if base>4294967295: return base"
+    },
+    {
+      "file": "base/component.lsrk",
+      "line": "44",
+      "class": "2",
+      "was": "+",
+      "became": "-",
+      "result": "refused",
+      "source": "return (base+as_u64(index))&4294967295"
+    },
+    {
+      "file": "base/component.lsrk",
+      "line": "44",
+      "class": "2",
+      "was": "&",
+      "became": "|",
+      "result": "refused",
+      "source": "return (base+as_u64(index))&4294967295"
+    },
+    {
+      "file": "base/component.lsrk",
+      "line": "54",
+      "class": "2",
+      "was": "<<",
+      "became": ">>",
+      "result": "refused",
+      "source": "return (as_u64(index)<<32)|as_u64(generation)"
+    },
+    {
+      "file": "base/component.lsrk",
+      "line": "54",
+      "class": "2",
+      "was": "|",
+      "became": "&",
+      "result": "refused",
+      "source": "return (as_u64(index)<<32)|as_u64(generation)"
+    },
+    {
+      "file": "base/component.lsrk",
+      "line": "60",
+      "class": "1",
+      "was": "right>left",
+      "became": "false",
+      "result": "refused",
+      "source": "if right>left: return 0"
+    },
+    {
+      "file": "base/component.lsrk",
+      "line": "60",
+      "class": "1",
+      "was": "right>left",
+      "became": "true",
+      "result": "refused",
+      "source": "if right>left: return 0"
+    },
+    {
+      "file": "base/component.lsrk",
+      "line": "60",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "source": "if right>left: return 0"
+    },
+    {
+      "file": "base/component.lsrk",
+      "line": "61",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "source": "if left>right: return 2"
+    },
+    {
+      "file": "base/component.lsrk",
+      "line": "61",
+      "class": "1",
+      "was": "left>right",
+      "became": "true",
+      "result": "refused",
+      "source": "if left>right: return 2"
+    },
+    {
+      "file": "base/component.lsrk",
+      "line": "61",
+      "class": "1",
+      "was": "left>right",
+      "became": "false",
+      "result": "refused",
+      "source": "if left>right: return 2"
+    },
+    {
+      "file": "base/component.lsrk",
+      "line": "69",
+      "class": "1",
+      "was": "names.len<21 or parts.len<11",
+      "became": "true",
+      "result": "refused",
+      "source": "if names.len<21 or parts.len<11: return false"
+    },
+    {
+      "file": "base/component.lsrk",
+      "line": "69",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "source": "if names.len<21 or parts.len<11: return false"
+    },
+    {
+      "file": "base/component.lsrk",
+      "line": "69",
+      "class": "1",
+      "was": "names.len<21 or parts.len<11",
+      "became": "false",
+      "result": "refused",
+      "source": "if names.len<21 or parts.len<11: return false"
+    },
+    {
+      "file": "base/component.lsrk",
+      "line": "69",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "source": "if names.len<21 or parts.len<11: return false"
+    },
+    {
+      "file": "base/component.lsrk",
+      "line": "69",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "source": "if names.len<21 or parts.len<11: return false"
+    },
+    {
+      "file": "base/component.lsrk",
+      "line": "69",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "source": "if names.len<21 or parts.len<11: return false"
+    },
+    {
+      "file": "base/component.lsrk",
+      "line": "74",
+      "class": "3",
+      "was": "3",
+      "became": "2",
+      "result": "refused",
+      "source": "parts[4]=3"
+    },
+    {
+      "file": "base/component.lsrk",
+      "line": "79",
+      "class": "3",
+      "was": "0",
+      "became": "1",
+      "result": "refused",
+      "source": "parts[9]=0"
+    },
+    {
+      "file": "base/component.lsrk",
+      "line": "80",
+      "class": "3",
+      "was": "6",
+      "became": "5",
+      "result": "refused",
+      "source": "parts[10]=gd_copy(edit dst: names, at: parts[6], src: b\"generation\")"
+    },
+    {
+      "file": "base/component.lsrk",
+      "line": "81",
+      "class": "1",
+      "was": "true",
+      "became": "false",
+      "result": "refused",
+      "source": "return true"
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/shell_steps.lsrk	28	1	<=	<	refused	1	requires from<=text.len and count<=text.len-from and at<=text.len and text.len<0x40000000
+shared/shell_steps.lsrk	44	1	phase==3	false	refused	0	else if phase==3:
+shared/shell_steps.lsrk	44	1	phase==3	true	refused	0	else if phase==3:
+shared/shell_steps.lsrk	47	1	and	or	refused	0	else if amp and text[i]==38 and stop-i>=2 and text[i+1]==38:
+shared/shell_steps.lsrk	47	1	>=	>	refused	1	else if amp and text[i]==38 and stop-i>=2 and text[i+1]==38:
+shared/shell_steps.lsrk	54	1	c==10	false	refused	0	if c==10: comment=false
+shared/shell_steps.lsrk	66	1	true	false	refused	0	keep=true
+shared/shell_steps.lsrk	67	1	quote==34	true	refused	0	else if quote==34:
+shared/shell_steps.lsrk	67	1	quote==34	false	refused	0	else if quote==34:
+shared/shell_steps.lsrk	70	1	c==34	true	refused	0	else if c==34:
+shared/shell_steps.lsrk	74	1	c==32 or c==9 or c==10	true	refused	0	else if c==32 or c==9 or c==10:
+shared/shell_steps.lsrk	74	1	==	!=	refused	0	else if c==32 or c==9 or c==10:
+shared/shell_steps.lsrk	74	1	c==32 or c==9 or c==10	false	refused	0	else if c==32 or c==9 or c==10:
+shared/shell_steps.lsrk	76	1	wat>=work.len or n>=work.len-wat	true	refused	0	if wat>=work.len or n>=work.len-wat: return LO_STEPS_TOP|LO_STEPS_LONG
+shared/shell_steps.lsrk	83	1	not active	false	refused	0	if not active:
+shared/shell_steps.lsrk	86	1	==	!=	refused	0	if c==34 or c==39:
+shared/shell_steps.lsrk	86	1	==	!=	refused	0	if c==34 or c==39:
+shared/shell_steps.lsrk	86	1	or	and	refused	0	if c==34 or c==39:
+shared/shell_steps.lsrk	88	1	==	!=	refused	0	else if c==92:
+shared/shell_steps.lsrk	93	1	t==text.len	false	refused	0	if t==text.len: return LO_STEPS_TOP|LO_STEPS_LONG
+shared/shell_steps.lsrk	96	1	or	and	refused	0	if quote!=0 or escaped: return LO_STEPS_TOP|as_u64(n)
+shared/shell_steps.lsrk	96	1	quote!=0 or escaped	true	refused	0	if quote!=0 or escaped: return LO_STEPS_TOP|as_u64(n)
+shared/shell_steps.lsrk	110	1	lo_steps_is(text:, span:, word: b"&&")	true	refused	0	if lo_steps_is(text:, span:, word: b"&&"): return 1
+shared/shell_steps.lsrk	111	1	lo_steps_is(text:, span:, word: b"||")	true	refused	0	if lo_steps_is(text:, span:, word: b"||"): return 2
+shared/shell_steps.lsrk	125	1	and	or	refused	1	let letter=(c>=65 and c<=90) or (c>=97 and c<=122) or c==95
+shared/shell_steps.lsrk	127	1	false	true	refused	0	return false
+shared/shell_steps.lsrk	142	1	<	<=	refused	0	for k in from..<end:
+shared/shell_steps.lsrk	143	1	not lo_steps_assignment(text:, span: work[k])	false	refused	0	if not lo_steps_assignment(text:, span: work[k]): return k-from
+shared/shell_steps.lsrk	171	1	false	true	refused	1	let r=lo_steps_split(edit text:, from: 0, count: line.len, amp: false, at: line.len, edit work: words, wat: 0)
+shared/shell_steps.lsrk	172	1	(r&LO_STEPS_TOP)!=0	true	refused	0	if (r&LO_STEPS_TOP)!=0: return r
+shared/shell_steps.lsrk	187	1	<	<=	refused	0	requires text.len<0x40000000 and list.len<0x1000000 and work.len<0x40000000
+shared/shell_steps.lsrk	188	1	>	>=	refused	1	if line.len>text.len or work.len<4: return LO_STEPS_TOP|LO_STEPS_LONG
+shared/shell_steps.lsrk	188	1	<	<=	refused	1	if line.len>text.len or work.len<4: return LO_STEPS_TOP|LO_STEPS_LONG
+shared/shell_steps.lsrk	197	1	!=	==	refused	0	if (first&LO_STEPS_TOP)!=0: return first&(LO_STEPS_TOP|LO_STEPS_LONG)
+shared/shell_steps.lsrk	210	1	end>wc	false	refused	0	if end>wc:
+shared/shell_steps.lsrk	211	1	b==0	true	refused	0	if b==0: break
+shared/shell_steps.lsrk	230	1	lo_steps_is(text:, span: work[wb+r], word: b"env")	false	refused	0	if lo_steps_is(text:, span: work[wb+r], word: b"env"): r+=1
+shared/shell_steps.lsrk	234	1	end-a==3	true	refused	1	if end-a==3:
+shared/shell_steps.lsrk	259	1	at>list.len or na>list.len or nw>list.len or 1+na+nw>list.len-at	true	refused	0	if at>list.len or na>list.len or nw>list.len or 1+na+nw>list.len-at: return LO_STEPS_TOP|LO_STEPS_LONG
+shared/shell_steps.lsrk	259	1	>	>=	SURVIVED	5	if at>list.len or na>list.len or nw>list.len or 1+na+nw>list.len-at: return LO_STEPS_TOP|LO_STEPS_LONG

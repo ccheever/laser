@@ -18,3 +18,5 @@ file_input.lsrk
 role_rows.lsrk
 scan_fonts.lsrk
 declared.lsrk
+scope_lookup.lsrk
+theme_color.lsrk

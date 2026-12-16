@@ -1,0 +1,67 @@
+pub fn test_web_windows_boundary_grouped_marks() -> bool:
+	facets fuel
+	var a: FixedArray[u32,2]=fixed_new()
+	a[0]=224
+	a[1]=226
+	if web_grouped_selected(a.as_slice()): return false
+	a[1]=225
+	if not web_grouped_selected(a.as_slice()): return false
+	if web_grouped_symbol_mark(source: b"symbol:sf/forward-chevron",marked: true,sized: true)!=2: return false
+	if web_grouped_symbol_mark(source: b"symbol:chevron.forward",marked: true,sized: true)!=2: return false
+	if web_grouped_symbol_mark(source: b"symbol:sf/sf/checkmark",marked: true,sized: true)!=2: return false
+	var dst: FixedArray[u8,32]=fixed_new()
+	let row=b"top bottom p12 g12"
+	if web_grouped_row(site: 12,flags: 15,edit dst: dst.as_mut_slice())!=as_i64(row.len) or not dst.as_slice().eq_at(0,row): return false
+	if web_grouped_admit(96,true)!=4 or web_grouped_admit(352,true)!=0 or web_grouped_admit(480,true)!=4: return false
+	if web_grouped_admit(1,false)!=3 or web_grouped_admit(5,false)!=2 or web_grouped_admit(17,false)!=0: return false
+	return web_grouped_admit(0,false)==0 and web_grouped_admit(7,false)==0
+
+pub fn test_web_windows_boundary_grouped_runs() -> bool:
+	facets fuel
+	var p: FixedArray[u32,24]=fixed_new()
+	p[0]=1
+	p[1]=3
+	if web_grouped_runs(p.as_slice().take(3))!= -1: return false
+	p[1]=6
+	if web_grouped_runs(p.as_slice().take(3))!= -2: return false
+	p[1]=9
+	p[2]=2
+	p[5]=11
+	p[6]=4
+	p[11]=2
+	p[14]=2
+	p[16]=37
+	p[17]=5
+	if web_grouped_runs(p.as_slice().take(18))!=37: return false
+	p[14]=5
+	if web_grouped_runs(p.as_slice().take(15))!= -1: return false
+	p[14]=2
+	p[2]=1
+	if web_grouped_runs(p.as_slice().take(18))!= -1: return false
+	p[2]=2
+	p[11]=0
+	if web_grouped_runs(p.as_slice().take(18))!= -1: return false
+	p[11]=2
+	p[6]=5
+	if web_grouped_runs(p.as_slice().take(18))!= -2: return false
+	p[6]=4
+	p[0]=2
+	p[2]=0
+	if web_grouped_runs(p.as_slice().take(18))!=37: return false
+	p[0]=0
+	p[2]=9
+	p[3]=1
+	p[4]=12
+	p[5]=1
+	p[6]=0
+	p[8]=0
+	p[9]=4
+	p[11]=0
+	p[14]=2
+	p[17]=2
+	p[20]=2
+	p[23]=5
+	p[8]=2
+	if web_grouped_runs(p.as_slice())!=0: return false
+	p[8]=0
+	return web_grouped_runs(p.as_slice())== -1

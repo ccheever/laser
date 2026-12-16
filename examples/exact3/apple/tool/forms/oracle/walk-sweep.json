@@ -1,0 +1,436 @@
+{
+  "inputs": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "vectors": 434,
+    "seed": 1,
+    "limit": 40,
+    "files": {
+      "bars.lsrk": "dd4293ab6c50797d588f069afbd86d1aa54839fa97679c61f0c15ee9a4fc9519",
+      "journey.lsrk": "66a3840686a03ddfaede3c1895b6f308ac9a4b468de3d290e2a59b05a6a34b4a",
+      "native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+      "once.py": "131da28d5f05e83f620087bf8109328aea40725de7dc7929beaaf562e9f47f21",
+      "order": "fec5767e38017c9abb16fb2e62922efffc8451ab8e05034ba1a2c1da752085d9",
+      "products.lsrk": "6e6583ce9f0d7557f498f8f77e5c38f28a46773de51d197e84d3a942356f488e",
+      "profiles.lsrk": "365df66f1023fcd83646a45e21bf36c33c8a7e46ce60bf4a2ea992caf15c469d",
+      "providers": "dcf84d2fdb684064b6481dfa6ab2c0ebeda61b297978f53c0fece9e63d5ddbbb",
+      "replace.lsrk": "3a4a78cc224e7748db40e64a098d05a75151f2f784bbc09bd389f2f520c3380c",
+      "tests": "9ee580a2db3da8ac14e79acce772b6ecc369abdf6788055ba0ebff1fd29d53e8",
+      "walk.lsrk": "6b60c69d53df895c80a15e5fe15e87fe5cca1619cbe20de0bedf031f1f0faa3c",
+      "wasm.js": "bde407d73cd2e9b5d4228c1b9ff6d35072ea14d2bba11f3c7fbefcdef041aee0"
+    },
+    "driver": {
+      "forms/oracle/replay.py": "56cbf9fcababcc9d1a7ec3f6faa1b1520c6bc9352296edecdd7018060a758529",
+      "forms/oracle/sweep.py": "15b6004a4537620a4b9d2eec4a4d98abb10370a64bfe6a0ef37bfde1d1f5c3b3",
+      "forms/oracle/field_check.py": "f9192486ef0ca71371bc70db3e910bc17d0c4d9d674057b61f086d4765781847",
+      "oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+      "oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+      "oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14",
+      "forms/oracle/fields.jsonl": "ba3d42d27d017014b17f2d3df207bfc16aae45a600e2c5e26df32ee605af49b2"
+    }
+  },
+  "rows": [
+    {
+      "file": "walk.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if base_validate(pairs)!=as_u64(pairs.len): return at_devices_bad"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": "base_validate(pairs)!=as_u64(pairs.len)",
+      "became": "false",
+      "result": "SURVIVED",
+      "seconds": "5",
+      "source": "if base_validate(pairs)!=as_u64(pairs.len): return at_devices_bad"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "12",
+      "class": "1",
+      "was": "true",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "var first=true"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "14",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if pairs[i]!=0: continue"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "17",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if key and part.len==0:"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "17",
+      "class": "1",
+      "was": "key and part.len==0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if key and part.len==0:"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "17",
+      "class": "1",
+      "was": "key and part.len==0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if key and part.len==0:"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "17",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if key and part.len==0:"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "18",
+      "class": "1",
+      "was": "first",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if first: return at_devices_bad"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "18",
+      "class": "1",
+      "was": "first",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if first: return at_devices_bad"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "21",
+      "class": "1",
+      "was": "true",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "first=true"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "23",
+      "class": "1",
+      "was": "key",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if key:"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "24",
+      "class": "1",
+      "was": "not first or step!=0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if not first or step!=0: p=at_devices_put(edit d:, p:, s: b\",\")"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "24",
+      "class": "1",
+      "was": "not first or step!=0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not first or step!=0: p=at_devices_put(edit d:, p:, s: b\",\")"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "24",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not first or step!=0: p=at_devices_put(edit d:, p:, s: b\",\")"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "25",
+      "class": "1",
+      "was": "first",
+      "became": "true",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if first: p=at_devices_put(edit d:, p:, s: b\"{\")"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "26",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "first=false"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "29",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "1",
+      "source": "key=not key"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "30",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not first or start!=pairs.len or step!=count: return at_devices_bad"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "30",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not first or start!=pairs.len or step!=count: return at_devices_bad"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "30",
+      "class": "1",
+      "was": "not first or start!=pairs.len or step!=count",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not first or start!=pairs.len or step!=count: return at_devices_bad"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "30",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not first or start!=pairs.len or step!=count: return at_devices_bad"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "30",
+      "class": "1",
+      "was": "not first or start!=pairs.len or step!=count",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not first or start!=pairs.len or step!=count: return at_devices_bad"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "43",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "SURVIVED",
+      "seconds": "5",
+      "source": "if count>d.len: return at_devices_bad"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "43",
+      "class": "1",
+      "was": "count>d.len",
+      "became": "false",
+      "result": "SURVIVED",
+      "seconds": "6",
+      "source": "if count>d.len: return at_devices_bad"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "43",
+      "class": "1",
+      "was": "count>d.len",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if count>d.len: return at_devices_bad"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "44",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not at_forms_valid(cold) or not at_devices_arg(seed): return at_devices_bad"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "44",
+      "class": "1",
+      "was": "not at_forms_valid(cold) or not at_devices_arg(seed)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not at_forms_valid(cold) or not at_devices_arg(seed): return at_devices_bad"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "44",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not at_forms_valid(cold) or not at_devices_arg(seed): return at_devices_bad"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "44",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not at_forms_valid(cold) or not at_devices_arg(seed): return at_devices_bad"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "44",
+      "class": "1",
+      "was": "not at_forms_valid(cold) or not at_devices_arg(seed)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if not at_forms_valid(cold) or not at_devices_arg(seed): return at_devices_bad"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "64",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not at_forms_valid(name) or not at_forms_valid(file): return at_devices_bad"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "64",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not at_forms_valid(name) or not at_forms_valid(file): return at_devices_bad"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "64",
+      "class": "1",
+      "was": "not at_forms_valid(name) or not at_forms_valid(file)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not at_forms_valid(name) or not at_forms_valid(file): return at_devices_bad"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "64",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not at_forms_valid(name) or not at_forms_valid(file): return at_devices_bad"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "66",
+      "class": "1",
+      "was": "image",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if image: p=at_devices_put(edit d:, p:, s: b\"image\\x00\")"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "76",
+      "class": "1",
+      "was": "return_only",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if return_only: return at_devices_put(edit d:, p: 0, s: b\"testKeyboardReturn\\x00\")"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "82",
+      "class": "1",
+      "was": "not at_forms_valid(bundle)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not at_forms_valid(bundle): return at_devices_bad"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "82",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not at_forms_valid(bundle): return at_devices_bad"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "82",
+      "class": "1",
+      "was": "not at_forms_valid(bundle)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not at_forms_valid(bundle): return at_devices_bad"
+    }
+  ],
+  "refused": 37
+}

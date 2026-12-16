@@ -1,0 +1,71 @@
+fn at_navigation_press_name(slot: u32, edit d: Slice[u8], p: u32) -> u32:
+	if slot==0: return at_devices_put(edit d:, p:, s: b"control")
+	if slot==1: return at_devices_put(edit d:, p:, s: b"retired")
+	if slot==2: return at_devices_put(edit d:, p:, s: b"reused-node")
+	if slot==3: return at_devices_put(edit d:, p:, s: b"retired-batch")
+	if slot==4: return at_devices_put(edit d:, p:, s: b"ordinary-action")
+	if slot==5: return at_devices_put(edit d:, p:, s: b"held-action")
+	if slot==6: return at_devices_put(edit d:, p:, s: b"ordinary-link")
+	return at_devices_put(edit d:, p:, s: b"held-link")
+
+fn at_navigation_reset_name(slot: u32, edit d: Slice[u8], p: u32) -> u32:
+	if slot==0 or slot==8: return at_devices_put(edit d:, p:, s: b"control")
+	if slot==1: return at_devices_put(edit d:, p:, s: b"href-lost")
+	if slot==2: return at_devices_put(edit d:, p:, s: b"chrome-bar")
+	if slot==3: return at_devices_put(edit d:, p:, s: b"chrome-scroll")
+	if slot==4: return at_devices_put(edit d:, p:, s: b"chrome-large")
+	if slot==5: return at_devices_put(edit d:, p:, s: b"viewport-cover")
+	if slot==6: return at_devices_put(edit d:, p:, s: b"viewport-never-insets")
+	if slot==7: return at_devices_put(edit d:, p:, s: b"viewport-loses-scroll-origin")
+	return at_devices_put(edit d:, p:, s: b"release")
+
+fn at_navigation_tab_seed(slot: u32, edit d: Slice[u8], p: u32) -> u32:
+	if slot==0: return at_devices_put(edit d:, p:, s: b"control\x00")
+	if slot==1: return at_devices_put(edit d:, p:, s: b"appends-unbound-tab\x00")
+	if slot==2: return at_devices_put(edit d:, p:, s: b"blank-tab-top\x00")
+	if slot==3: return at_devices_put(edit d:, p:, s: b"resets-tab-stack\x00")
+	if slot==4: return at_devices_put(edit d:, p:, s: b"shrinks-to-outlet\x00")
+	if slot==5: return at_devices_put(edit d:, p:, s: b"covers-tab-content\x00")
+	return at_devices_put(edit d:, p:, s: b"paints-over-tab-content\x00")
+
+// Modes select held press, controller resets, tab stacks and four
+// clearance cases. Slots are ordered within each case.
+@export_abi
+pub fn at_navigation_controller(mode,slot: u32, scene: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets fuel
+	if mode==0:
+		if slot>=8 or scene.len==0 or not at_devices_arg(scene): return at_devices_bad
+		let a=at_devices_put(edit d:, p: 0, s: b"--alerts-suite\x00--held-press\x00")
+		let b=at_navigation_press_name(slot:, edit d:, p: a)
+		let c=at_devices_put(edit d:, p: b, s: b"\x00--held-press-scene\x00")
+		let end=at_devices_put(edit d:, p: c, s: scene)
+		return at_devices_put(edit d:, p: end, s: b"\x00")
+	if scene.len!=0: return at_devices_bad
+	if mode==1:
+		if slot>=11: return at_devices_bad
+		let a=at_devices_put(edit d:, p: 0, s: b"--navigation-suite\x00--applier-seed\x00")
+		let b=at_navigation_reset_name(slot:, edit d:, p: a)
+		if slot==8 or slot==10: return at_devices_put(edit d:, p: b, s: b"\x00--navigation-reset\x00direct\x00")
+		return at_devices_put(edit d:, p: b, s: b"\x00--navigation-reset\x00uncover\x00")
+	if mode==2:
+		if slot>=7: return at_devices_bad
+		let a=at_devices_put(edit d:, p: 0, s: b"--tabs-suite\x00--applier-seed\x00")
+		return at_navigation_tab_seed(slot:, edit d:, p: a)
+	if slot!=0: return at_devices_bad
+	if mode==3: return at_devices_put(edit d:, p: 0, s: b"--navigation-suite\x00--scroll-inset-limit\x00yes\x00")
+	if mode==4: return at_devices_put(edit d:, p: 0, s: b"--navigation-suite\x00--heading-inset\x00yes\x00")
+	if mode==5: return at_devices_put(edit d:, p: 0, s: b"--navigation-suite\x00--window-padding\x00yes\x00")
+	if mode==6: return at_devices_put(edit d:, p: 0, s: b"--navigation-suite\x00--scroll-range\x00yes\x00")
+	return at_devices_bad
+
+@export_abi
+pub fn at_navigation_tabs(tabs: Slice[u8], resources: u32, edit d: Slice[u8]) -> u32:
+	facets fuel
+	var count: u64=0
+	for i in 0..<tabs.len:
+		if tabs[i]>1: return at_devices_bad
+		count+=as_u64(tabs[i])
+	let a=at_devices_decimal(edit d:, p: 0, x: count)
+	let b=at_devices_put(edit d:, p: a, s: b"\x00")
+	let c=at_devices_decimal(edit d:, p: b, x: as_u64(resources))
+	return at_devices_put(edit d:, p: c, s: b"\x00")

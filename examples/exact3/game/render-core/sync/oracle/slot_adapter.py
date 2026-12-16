@@ -1,4 +1,5 @@
-"""Supply route storage. K owns membership, the dense slot cursor and the lookup order."""
+"""Link the native route arena to the shared slot contract."""
+from pathlib import Path
 
 def install(src):
     def change(p,old,new):
@@ -19,30 +20,7 @@ def install(src):
     change(file, 'self.arrival |= crate::rc_native::rc_registration_has(registered.header,1).unwrap();',
            'assert!(crate::rc_native::rc_slot_commit(&mut self.producer_of.header,registered.header).unwrap());')
     with file.open('a') as f:
-        f.write('''
-pub(crate) struct SlotRoutes {
-    header: crate::rc_native::RcSlotTable,
-    rows: Vec<crate::rc_native::RcSlotRoute>,
-}
-impl SlotRoutes {
-    fn new(identity: u64) -> Self {
-        Self { header: crate::rc_native::rc_slots_new(identity).unwrap(), rows: Vec::new() }
-    }
-    pub(crate) fn next(&self) -> u32 {
-        self.header.slots.try_into().expect("producer slots fit u32")
-    }
-    pub(crate) fn get(&self, id: u64) -> Option<u32> {
-        crate::rc_native::rc_slot_find(&self.header,&self.rows,id).unwrap().try_into().ok()
-    }
-    pub(crate) fn contains_key(&self, id:u64) -> bool { self.get(id).is_some() }
-    fn bind(&mut self, producer: crate::rc_native::RcRegistrationState, id: u64) -> Option<u32> {
-        self.rows.resize(self.header.used as usize + 1, Default::default());
-        let answer=crate::rc_native::rc_slot_bind(&mut self.header,&mut self.rows,producer,id).unwrap();
-        assert!(answer<=1u64<<32, "foreign or stale producer");
-        answer.try_into().ok()
-    }
-}
-''')
+        f.write((Path(__file__).parent/'adapter/routes.rs').read_text())
     file=src/'adding.rs'
     change(file,'renderer.slots.len() as u32','renderer.producer_of.next()')
     change(file,'self.0.slots.len() as u64','self.0.producer_of.next() as u64')
@@ -53,3 +31,8 @@ impl SlotRoutes {
     change(file,'use exact_game_core::data::KeyMap;','')
     change(file,'&KeyMap<u64, u32>','&crate::renderer::SlotRoutes')
     change(file,'producer_of.get(row.key().1).copied()','producer_of.get(row.key().1)')
+    import runpy, sys
+    sys.path.insert(0,str(Path(__file__).parent))
+    runpy.run_path(str(Path(__file__).parent/'state.py'))['install'](src)
+    runpy.run_path(str(Path(__file__).parent/'adapter/session.py'))['install'](src)
+    runpy.run_path(str(Path(__file__).parent/'adapter/registration.py'))['install'](src)

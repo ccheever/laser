@@ -87,170 +87,170 @@
   "oracle/xctest.lsrk": {
     "identity": {
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "implementation": "bac65d37306042476bd39a90d9dc2afaa5fdce92207be4a61a8b6b2e075ec00a",
-      "tests": "b91c723c1ec63b6c66c92275e599ce68e9102af18e4073fb796fbce81bc264e1",
-      "vectors": "661ba272c8aedc41258c6466003b2206311634639d20610a6060ee567f5bab3e",
+      "implementation": "bd6072e3360b3eea0f518f923db9a4e4f19412a0dea39fe2a851d74003780ffb",
+      "tests": "42d6a25b2b084fd9ff7ea1c92859bef4f754881d8248f7ff8a63c1c99635d5ce",
+      "vectors": "b7ec56ddadf4103c2e7c713fe374fdb8fdd6c4d39a4e5ce3fd7462db8e69b44d",
       "dependencies": "063ddd7e79b5b365d5a03a49c2e0090cf2ce36ba11e7ca51b0c2ef7d5b3eee66",
       "runner": "58bf350c2157614c0c64be518e2f9033f3faffb78ecc13e5ce236fc05a759529",
-      "harness": "423b79967e7b9e21a80c4306fd3799be5453264d2baf5e1ab0cabf27ee2fc8ce"
+      "harness": "93c4a501215a87d240ff5979a7196e304fac9d8e3a928fabb87a461f194286f2"
     },
     "faults": [
       {
         "file": "part.lsrk",
-        "line": "11",
+        "line": "5",
         "class": "1",
-        "was": "buf.len>dst.len",
-        "became": "false",
+        "was": "<",
+        "became": "<=",
         "result": "refused",
-        "source": "if buf.len>dst.len: return -as_i64(buf.len)"
+        "source": "for i in 0..<s.len:"
       },
       {
         "file": "part.lsrk",
-        "line": "27",
+        "line": "42",
         "class": "1",
-        "was": "base_find(s: line, needle: b\"UIKIT FIELD \", start: 0)>=0",
+        "was": "test.len==0",
         "became": "true",
         "result": "refused",
-        "source": "if base_find(s: line, needle: b\"UIKIT FIELD \", start: 0)>=0:"
+        "source": "if test.len==0: return at_fields_piece(capacity:, edit buf:, s: base)"
       },
       {
         "file": "part.lsrk",
-        "line": "37",
+        "line": "57",
         "class": "1",
-        "was": "scheme",
+        "was": "not at_fields_piece(capacity:, edit buf:, s: b\"mkdir\\x00\") or not at_fields_dir(capacity:, base:, test:, edit buf:)",
         "became": "false",
         "result": "refused",
-        "source": "if scheme: return at_fields_append(edit buf:, s: b\"/Observe.xcodeproj/xcshareddata/xcschemes/Observe.xcscheme\")"
+        "source": "if not at_fields_piece(capacity:, edit buf:, s: b\"mkdir\\x00\") or not at_fields_dir(capacity:, base:, test:, edit buf:): return false"
       },
       {
         "file": "part.lsrk",
-        "line": "50",
+        "line": "61",
         "class": "1",
-        "was": "n==3",
-        "became": "false",
+        "was": "not",
+        "became": "(removed)",
         "result": "refused",
-        "source": "if n==3:"
+        "source": "if not at_fields_piece(capacity:, edit buf:, s: b\"/apple/tool/tests/dialog_access\") or not at_fields_project(capacity:, scheme: n==2, edit buf:): return false"
       },
       {
         "file": "part.lsrk",
-        "line": "51",
+        "line": "61",
         "class": "1",
-        "was": "not at_fields_append(edit buf:, s: b\"write\\x00\") or not at_fields_dir(base:, test:, edit buf:)",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "source": "if not at_fields_piece(capacity:, edit buf:, s: b\"/apple/tool/tests/dialog_access\") or not at_fields_project(capacity:, scheme: n==2, edit buf:): return false"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "61",
+        "class": "1",
+        "was": "false",
         "became": "true",
         "result": "refused",
-        "source": "if not at_fields_append(edit buf:, s: b\"write\\x00\") or not at_fields_dir(base:, test:, edit buf:): return false"
+        "source": "if not at_fields_piece(capacity:, edit buf:, s: b\"/apple/tool/tests/dialog_access\") or not at_fields_project(capacity:, scheme: n==2, edit buf:): return false"
       },
       {
         "file": "part.lsrk",
-        "line": "55",
+        "line": "67",
         "class": "1",
-        "was": "not at_fields_append(edit buf:, s: b\"/Observe.xcodeproj\\x00-scheme\\x00Observe\\x00-derivedDataPath\\x00\") or not at_fields_dir(base:, test:, edit buf:)",
+        "was": "n==6",
+        "became": "true",
+        "result": "refused",
+        "source": "if n==6: return at_fields_log(report:, edit buf:)"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "82",
+        "class": "1",
+        "was": "error!=0",
         "became": "false",
         "result": "refused",
-        "source": "if not at_fields_append(edit buf:, s: b\"/Observe.xcodeproj\\x00-scheme\\x00Observe\\x00-derivedDataPath\\x00\") or not at_fields_dir(base:, test:, edit buf:): return false"
-      },
-      {
-        "file": "part.lsrk",
-        "line": "74",
-        "class": "1",
-        "was": "not at_fields_request(n: job[0], root:, base:, test:, id:, swift:, report:, edit buf:)",
-        "became": "false",
-        "result": "refused",
-        "source": "if not at_fields_request(n: job[0], root:, base:, test:, id:, swift:, report:, edit buf:): return -4294967296"
-      },
-      {
-        "file": "part.lsrk",
-        "line": "76",
-        "class": "1",
-        "was": ">=",
-        "became": ">",
-        "result": "refused",
-        "source": "if wrote>=0: job[0]+=1"
+        "source": "if error!=0:"
       }
     ]
   },
   "oracle/schema.lsrk": {
     "identity": {
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "implementation": "e4e1773abcd536844b4d30948b4be134ee29fe819942c86af7645e52e64b2117",
-      "tests": "a202ef5a820ffce9000249613cfc6117ca56365e1b55560fe5bee16583085fbc",
-      "vectors": "b54cf3e9cf4f52db52b85955d2f2d20b291cef7f3b1f70c6e43ea170acae2333",
+      "implementation": "35ca60d647148c07d15536be07e51bfb9d661643755cb738869d65e11711f31e",
+      "tests": "08b29efc316638107e089b846ff82e6ee73264a70b11a496c658a2e4bdd20802",
+      "vectors": "4605941e05f88a735b0b22408946a3b83207d9399986c5177414838c0571f146",
       "dependencies": "62bde8a2f56b40da84c154e1741f995165d87961cca6df6807d96990df1d843c",
       "runner": "58bf350c2157614c0c64be518e2f9033f3faffb78ecc13e5ce236fc05a759529",
-      "harness": "423b79967e7b9e21a80c4306fd3799be5453264d2baf5e1ab0cabf27ee2fc8ce"
+      "harness": "93c4a501215a87d240ff5979a7196e304fac9d8e3a928fabb87a461f194286f2"
     },
     "faults": [
       {
         "file": "part.lsrk",
-        "line": "16",
+        "line": "34",
         "class": "1",
-        "was": "at_devices_same(a: action, b: b\"set\")",
+        "was": "buf.len>capacity or capacity-buf.len<7 or not at_fields_append(edit buf:, s: b\"schema-\")",
+        "became": "true",
+        "result": "refused",
+        "source": "if buf.len>capacity or capacity-buf.len<7 or not at_fields_append(edit buf:, s: b\"schema-\"): return false"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "38",
+        "class": "1",
+        "was": "capacity-buf.len<3 or not at_fields_index(edit buf:, i: paint) or not buf.push(45) or not at_fields_index(edit buf:, i: clip)",
         "became": "false",
         "result": "refused",
-        "source": "if at_devices_same(a: action, b: b\"set\"): return 2"
+        "source": "if capacity-buf.len<3 or not at_fields_index(edit buf:, i: paint) or not buf.push(45) or not at_fields_index(edit buf:, i: clip): return false"
       },
       {
         "file": "part.lsrk",
-        "line": "48",
+        "line": "60",
         "class": "1",
-        "was": "owner==1 and (buf.len>capacity or capacity-buf.len<6 or not at_fields_append(edit buf:, s: b\"-owned\"))",
-        "became": "false",
+        "was": "and",
+        "became": "or",
         "result": "refused",
-        "source": "if owner==1 and (buf.len>capacity or capacity-buf.len<6 or not at_fields_append(edit buf:, s: b\"-owned\")): return false"
+        "source": "if not roots and not entry: return flags"
       },
       {
         "file": "part.lsrk",
-        "line": "49",
-        "class": "1",
-        "was": "or",
-        "became": "and",
-        "result": "refused",
-        "source": "if buf.len>=capacity or not buf.push(as_u8(owner)): return false"
-      },
-      {
-        "file": "part.lsrk",
-        "line": "59",
-        "class": "1",
-        "was": "or",
-        "became": "and",
-        "result": "refused",
-        "source": "let entry=at_devices_same(a: name, b: b\"entry-realised-later\") or at_devices_same(a: name, b: b\"entry-content-replaced\") or at_devices_same(a: name, b: b\"entries-swap-nodes\")"
-      },
-      {
-        "file": "part.lsrk",
-        "line": "61",
+        "line": "63",
         "class": "1",
         "was": "!=",
         "became": "==",
         "result": "refused",
-        "source": "if counts.len!=5: return flags+6"
+        "source": "if counts[i]!=0: return flags+6"
       },
       {
         "file": "part.lsrk",
-        "line": "81",
+        "line": "79",
         "class": "1",
-        "was": "end-start>=target.len and s.eq_at(end-target.len,target)",
+        "was": "end>start and s[end-1]==13",
         "became": "false",
         "result": "refused",
-        "source": "if end-start>=target.len and s.eq_at(end-target.len,target): return true"
+        "source": "if end>start and s[end-1]==13: end-=1"
       },
       {
         "file": "part.lsrk",
-        "line": "97",
+        "line": "105",
         "class": "1",
-        "was": "at_devices_same(a: key, b: b\"scene-clip-hit-reader\") or at_fields_named(names:, key:)",
-        "became": "false",
+        "was": "not at_devices_allocate(n: raw.len, edit storage:)",
+        "became": "true",
         "result": "refused",
-        "source": "if at_devices_same(a: key, b: b\"scene-clip-hit-reader\") or at_fields_named(names:, key:): return true"
+        "source": "if not at_devices_allocate(n: raw.len, edit storage:): return false"
       },
       {
         "file": "part.lsrk",
-        "line": "113",
+        "line": "118",
         "class": "1",
-        "was": "or",
-        "became": "and",
+        "was": "at_devices_same(a: name, b: b\"native-button\")",
+        "became": "true",
         "result": "refused",
-        "source": "if errors+1>=t.at(errors).end or t.at(errors+1).end!=t.at(errors).end: return false"
+        "source": "if at_devices_same(a: name, b: b\"native-button\"): return node==1 and kind==3"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "139",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "source": "if not visit(first: i, second: j, edit log: log.as_mut_slice()): return false"
       }
     ]
   },

@@ -2704,3 +2704,162 @@ for 1,024 host and 480 forwarded calls, and 13 batches for 205
 projection pairs. The evidence reports joined_passed only. The
 independent gate is still open for tree, txn and graph. The group
 coverage remains 35 complete, 15 partial and 11 replayed files.
+
+### Independent readers of interned lines
+
+The December 16 integration checkout at 31a620780c still stopped at
+the same 25 names as 9103dc16d5. The clean merge of 119e8ea984 passed
+./check.sh build in 93 seconds. The hash of each artifact matched
+the isolated repair. The shared types requested by text were then
+tested on top of that merge.
+
+The Rust LineTable::records result owns a reference to the complete
+list. An iterator's position belongs to the reader. A clone can
+happen after the graph has dropped its last reference and removed both
+index entries. Resolving by LinesId again would fail at that point.
+
+The new la_line_view_share validates the session, the current block,
+its lifecycle and reader count, and an empty destination. It increments
+the count before publishing a new cursor at the first record. It
+preserves the source cursor. The block cannot be reused until all
+readers have ended. If the graph releases first, the last reader frees
+the block without scheduling a second retirement. This requires an
+explicit view_end per reader. It cannot observe arbitrary Rc copies
+in foreign code. The text writer still needs its host view for them.
+
+[The Rust fixture](oracle/storage/line_views.rs) takes the first
+record, shares before or after graph removal, and drops the original
+reader before walking the second. It checks pointer equality, queue
+state and final weak-reference expiry. The [12 stock rows](oracle/storage/line_views.txt)
+cover 0, 1, 8, 9, 13 and 16 records. The K replay compares reference
+counts and line widths and verifies block reuse eligibility at the
+last drop. The focused run passed five tests on O3, ASan/UBSan and
+Pilot, including private saturation and foreign-arena refusals.
+
+The first sample of 40 faults left three survivors. New malformed
+block limits and a saturated begin-read case rejected two more.
+The remaining change clears a hold unconditionally after the
+validated release. The same leaf is present at the second lookup.
+No intervening access can remove it. Only a missing leaf returns
+the refusal sentinel. See mutation-survivors.tsv for the exact change.
+The last run refused 39 with no timeouts. The historical ledger across
+44 shared files still contains 1,709 refusals and 22 equivalences.
+
+The clean merge at 8d36b023d6 passed the two-target build in 119
+seconds. Lean approved 9,463 of 16,271 sites and kept 6,808 checks
+on each target. All 25 previously missing names, the two removed-node
+operations and the additional reader appear once in the joined entry.
+The exported archive and Wasm remain byte-identical to the preceding
+build. The reader runs in the test consumer. No group has switched
+its public Rust return type to this operation.
+
+The independent text build included the helper both in the slice
+implementation and in the retained owner. It passed in 25 seconds.
+My first scratch replay name contained hyphens and was rejected as
+an invalid native K module name. Using replay.lsrk with identical bytes
+passed 600 tests on all three arms, including the new private test,
+using 498 existing text vectors. This was the vector replay stage only.
+
+A second trial ran the same 12 generated rows through the text
+owner's implementation with K arenas. In scratch I used the group's
+owner.py source(), initialized a tree and store of 11 and 312 words,
+and changed only the test's slice storage and argument forms. The
+test passed on all three arms. It checks the block logic that the
+retained owner can use. The group's public session does not yet
+expose a reader token.
+
+The archived sources at 8d36b023d6 completed ./check.sh joined in
+509 seconds. The public consumer approved 7,737 of 12,279 sites,
+leaving 4,542 residual on each target. All 131 tests passed. The
+replay exercised 822 page operations, 12 line-reader rows, 39
+calculations, 532 table entries, nine CLI frames and 23 tree cases.
+The changed program rejected 39 substitutions. The 37 input hashes
+and result checksum matched, and a repeated lookup reused the result.
+The production Wasm matched 66,112 products and 1,914 stock rows,
+including 294 owner rows. The three arms each passed 84 peer cases, including
+the six journal fixtures. Independent suites are excluded from this
+result. The group claims and the open integration requests for tree,
+graph and txn are unchanged.
+
+### Scene bytes on the complete Wasm module
+
+The earlier 1,024-word pool failed on receipt 308. Scene now asks K
+for the page bound. Reuse its Wasm driver on the joined artifact to
+exercise the same sizing decision, export names and byte writers with
+all groups present. This step runs during the joined and full replays.
+It leaves the integration build independent of Node, Rust and tests.
+
+I decoded the stock archive with long integers preserved as decimal
+strings for BigInt. The result matched the producer's JSON input byte
+for byte. The driver checked 123 canonical snapshots, 154 receipt
+diffs and 31 line encodings. Each class independently rejected a
+one-byte change to its expected output. Other scene tags stay with
+the producer's separate suite.
+
+A clean merge of 0ce9207be1 into 31a620780c with no compiler cache
+finished ./check.sh build in 166 seconds. All 21 artifacts matched
+the prior reader build, including the report, record exchange,
+16 siblings, generated K, native archive and Wasm module. I checked
+the 25 previously missing names, the two removed-node operations
+and the additional reader against the source list and entry again.
+Each occurs once.
+
+The separate clean archive passed ./check.sh joined in 457 seconds.
+It ran all 308 eligible scene cases on Wasm and 131 shared tests.
+Each of the three peer arms passed 84 tests. The generated peer entry and
+37 inputs to the shared fault sweep matched the earlier run exactly.
+The runner reused all 39 rejections. Every other reported count
+matched the previous replay. The recorded result still excludes
+the independent group suites.
+
+### Integration at 2eb275736a and wide child frames
+
+On 16 December the coordinator picked up the lead through 119e8ea984
+and the tree update. A clean checkout of origin/port/exact3 at
+2eb275736a passed ./check.sh build in 117 seconds from an empty
+compiler cache. There was no Rust tree. PATH guards excluded cargo,
+rustc and node. Both targets approved 9,487 of 16,288 sites and
+retained 6,801 checks. I found one definition for each of the 25
+previously missing names, the two removed-node operations and three
+new tree operations. This is the first passing unmodified integration
+checkout after the failure on 9103dc16d5.
+
+A second clean clone with the remaining lead changes at 1848a0aebc
+passed the same command in 121 seconds on another empty cache. It
+adds the independent line reader. Lean approved 9,492 of 16,301
+sites and kept 6,809 checks on both targets. Both builds combined
+165 sources, imported 130 shared records and staged 16 siblings.
+The 701,734-byte native archives and 603,850-byte Wasm modules
+matched byte for byte. Wasm had zero imports and 454 exports.
+
+The tree entry now lends a single frame to a wide cursor. A raw
+text scan uses u64::MAX before the first edge. The nested position
+0xffffffff remains usable even though that value ends an inline
+measured walk. On a push, the cursor must supply both replacement
+frames. On one replacement it must leave the spare words intact.
+The new peer tests exercise these cases and the projection of
+anonymous fields for all ten combinations of mode and direction.
+
+I generated a Rust binding for the complete integration entry. Its
+archive matched libcombined.a. I linked the original libcombined.a
+against the tree group's frames.rs, the group's children adapter and
+stock style/children.rs from the pin. All 19 traces and 95 steps
+agreed. This uses synthetic starting positions in a small tree. It
+does not measure an allocation of billions of siblings. Rust warned
+about the unused ffi::* re-export in the binding.
+
+The separate tree build still fails at verification of owner.lsrk.
+The unresolved style constructor and the two-argument save are
+documented in LEAD-NOTES.md. With just the four generated substitutions
+in a scratch copy, the standalone entry passed verify and release
+builds on both targets. Each approved 3,530 of 5,634 sites. The
+group's own checkout and coverage are unchanged.
+
+The clean archive at 1848a0aebc passed ./check.sh joined in 363
+seconds. After adding the three tree cases, the archive at
+2c3257def8 passed in 379 seconds. Native O3, ASan/UBSan and Pilot
+each passed 87 peer tests, up from 84. The other results matched,
+including 131 shared tests, 822 page operations, 66,112 wide products,
+1,914 storage rows and 308 scene cases. The 39 shared rejections
+were reused after checking all 37 inputs. The ledger still accounts
+for 61 paths and 26,366 lines with no coverage change.

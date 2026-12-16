@@ -1,0 +1,321 @@
+file	line	class	was	became	result	seconds	source
+epoch.lsrk	3	3	18446744073709551615	18446744073709551616	refused	1	const TRUST_UNKNOWN: u64=18446744073709551615
+epoch.lsrk	3	3	18446744073709551615	18446744073709551614	refused	10	const TRUST_UNKNOWN: u64=18446744073709551615
+epoch.lsrk	6	2	|	&	refused	12	return (as_u64(n)<<32)|as_u64(at)
+epoch.lsrk	6	2	<<	>>	refused	13	return (as_u64(n)<<32)|as_u64(at)
+epoch.lsrk	6	3	32	33	refused	10	return (as_u64(n)<<32)|as_u64(at)
+epoch.lsrk	6	3	32	31	refused	10	return (as_u64(n)<<32)|as_u64(at)
+epoch.lsrk	12	2	>>	<<	refused	12	let n=as_u32(a>>32)
+epoch.lsrk	12	3	32	31	SURVIVED	11	let n=as_u32(a>>32)
+epoch.lsrk	12	3	32	33	refused	10	let n=as_u32(a>>32)
+epoch.lsrk	13	2	>>	<<	refused	12	let m=as_u32(b>>32)
+epoch.lsrk	13	3	32	33	refused	10	let m=as_u32(b>>32)
+epoch.lsrk	13	3	32	31	SURVIVED	10	let m=as_u32(b>>32)
+epoch.lsrk	14	1	<	<=	refused	1	for i in 0..<n:
+epoch.lsrk	15	1	false	true	refused	12	if i==m: return false
+epoch.lsrk	15	1	i==m	false	refused	14	if i==m: return false
+epoch.lsrk	15	1	==	!=	refused	13	if i==m: return false
+epoch.lsrk	15	1	i==m	true	refused	13	if i==m: return false
+epoch.lsrk	16	1	data[x+i]!=data[y+i]	false	refused	13	if data[x+i]!=data[y+i]: return data[x+i]<data[y+i]
+epoch.lsrk	16	1	<	<=	SURVIVED	14	if data[x+i]!=data[y+i]: return data[x+i]<data[y+i]
+epoch.lsrk	16	1	!=	==	refused	14	if data[x+i]!=data[y+i]: return data[x+i]<data[y+i]
+epoch.lsrk	16	1	data[x+i]!=data[y+i]	true	refused	13	if data[x+i]!=data[y+i]: return data[x+i]<data[y+i]
+epoch.lsrk	16	2	+	-	refused	12	if data[x+i]!=data[y+i]: return data[x+i]<data[y+i]
+epoch.lsrk	16	2	+	-	refused	13	if data[x+i]!=data[y+i]: return data[x+i]<data[y+i]
+epoch.lsrk	16	2	+	-	refused	13	if data[x+i]!=data[y+i]: return data[x+i]<data[y+i]
+epoch.lsrk	16	2	+	-	refused	13	if data[x+i]!=data[y+i]: return data[x+i]<data[y+i]
+epoch.lsrk	17	1	<	<=	SURVIVED	13	return n<m
+epoch.lsrk	19	3	56	55	refused	1	fn trust_initial_epoch(data: Slice[u8],start: u32,edit r: FixedArray[u64,56]) -> u32:
+epoch.lsrk	19	3	56	57	refused	1	fn trust_initial_epoch(data: Slice[u8],start: u32,edit r: FixedArray[u64,56]) -> u32:
+epoch.lsrk	21	3	20	19	refused	10	r[20]=as_u64(start)
+epoch.lsrk	21	3	20	21	refused	11	r[20]=as_u64(start)
+epoch.lsrk	22	1	r[11]==TRUST_UNKNOWN	true	refused	11	if r[11]==TRUST_UNKNOWN: return start
+epoch.lsrk	22	1	==	!=	refused	12	if r[11]==TRUST_UNKNOWN: return start
+epoch.lsrk	22	1	r[11]==TRUST_UNKNOWN	false	refused	12	if r[11]==TRUST_UNKNOWN: return start
+epoch.lsrk	22	3	11	12	refused	11	if r[11]==TRUST_UNKNOWN: return start
+epoch.lsrk	22	3	11	10	refused	10	if r[11]==TRUST_UNKNOWN: return start
+epoch.lsrk	23	1	r[11]>as_u64((data.len-start)/4)	true	refused	13	if r[11]>as_u64((data.len-start)/4): return 0
+epoch.lsrk	23	1	>	>=	refused	13	if r[11]>as_u64((data.len-start)/4): return 0
+epoch.lsrk	23	1	r[11]>as_u64((data.len-start)/4)	false	SURVIVED	13	if r[11]>as_u64((data.len-start)/4): return 0
+epoch.lsrk	23	2	-	+	SURVIVED	12	if r[11]>as_u64((data.len-start)/4): return 0
+epoch.lsrk	23	3	11	12	SURVIVED	11	if r[11]>as_u64((data.len-start)/4): return 0
+epoch.lsrk	23	3	11	10	SURVIVED	11	if r[11]>as_u64((data.len-start)/4): return 0
+epoch.lsrk	23	3	4	5	SURVIVED	10	if r[11]>as_u64((data.len-start)/4): return 0
+epoch.lsrk	23	3	4	3	SURVIVED	10	if r[11]>as_u64((data.len-start)/4): return 0
+epoch.lsrk	23	3	0	1	SURVIVED	10	if r[11]>as_u64((data.len-start)/4): return 0
+epoch.lsrk	24	3	11	12	refused	11	let count=as_u32(r[11])
+epoch.lsrk	24	3	11	10	refused	10	let count=as_u32(r[11])
+epoch.lsrk	26	1	<	<=	refused	1	for i in 0..<count:
+epoch.lsrk	27	1	data.len-p<4	false	SURVIVED	14	if data.len-p<4: return 0
+epoch.lsrk	27	1	<	<=	SURVIVED	14	if data.len-p<4: return 0
+epoch.lsrk	27	1	data.len-p<4	true	refused	11	if data.len-p<4: return 0
+epoch.lsrk	27	2	-	+	SURVIVED	12	if data.len-p<4: return 0
+epoch.lsrk	27	3	4	3	SURVIVED	14	if data.len-p<4: return 0
+epoch.lsrk	27	3	4	5	SURVIVED	11	if data.len-p<4: return 0
+epoch.lsrk	27	3	0	1	SURVIVED	10	if data.len-p<4: return 0
+epoch.lsrk	29	3	4	5	refused	10	p+=4
+epoch.lsrk	29	3	4	3	refused	10	p+=4
+epoch.lsrk	30	1	n>data.len-p or not validate_utf8_range(bytes: data,start: p,end: p+n)	false	SURVIVED	12	if n>data.len-p or not validate_utf8_range(bytes: data,start: p,end: p+n): return 0
+epoch.lsrk	30	1	not	(removed)	refused	11	if n>data.len-p or not validate_utf8_range(bytes: data,start: p,end: p+n): return 0
+epoch.lsrk	30	1	n>data.len-p or not validate_utf8_range(bytes: data,start: p,end: p+n)	true	refused	13	if n>data.len-p or not validate_utf8_range(bytes: data,start: p,end: p+n): return 0
+epoch.lsrk	30	1	or	and	SURVIVED	13	if n>data.len-p or not validate_utf8_range(bytes: data,start: p,end: p+n): return 0
+epoch.lsrk	30	1	>	>=	refused	12	if n>data.len-p or not validate_utf8_range(bytes: data,start: p,end: p+n): return 0
+epoch.lsrk	30	2	-	+	SURVIVED	13	if n>data.len-p or not validate_utf8_range(bytes: data,start: p,end: p+n): return 0
+epoch.lsrk	30	2	+	-	refused	12	if n>data.len-p or not validate_utf8_range(bytes: data,start: p,end: p+n): return 0
+epoch.lsrk	30	3	0	1	SURVIVED	10	if n>data.len-p or not validate_utf8_range(bytes: data,start: p,end: p+n): return 0
+epoch.lsrk	31	1	i<32	false	refused	12	if i<32: r[24+i]=trust_span(at: p,n:)
+epoch.lsrk	31	1	i<32	true	refused	13	if i<32: r[24+i]=trust_span(at: p,n:)
+epoch.lsrk	31	1	<	<=	refused	12	if i<32: r[24+i]=trust_span(at: p,n:)
+epoch.lsrk	31	2	+	-	refused	13	if i<32: r[24+i]=trust_span(at: p,n:)
+epoch.lsrk	31	3	24	23	refused	11	if i<32: r[24+i]=trust_span(at: p,n:)
+epoch.lsrk	31	3	32	33	refused	10	if i<32: r[24+i]=trust_span(at: p,n:)
+epoch.lsrk	31	3	24	25	refused	10	if i<32: r[24+i]=trust_span(at: p,n:)
+epoch.lsrk	31	3	32	31	refused	10	if i<32: r[24+i]=trust_span(at: p,n:)
+epoch.lsrk	35	3	56	57	refused	1	fn trust_epoch_has(data: Slice[u8],r: FixedArray[u64,56],size: u32,label: u64) -> bool:
+epoch.lsrk	35	3	56	55	refused	1	fn trust_epoch_has(data: Slice[u8],r: FixedArray[u64,56],size: u32,label: u64) -> bool:
+epoch.lsrk	37	3	20	19	refused	11	var p=as_u32(r[20])
+epoch.lsrk	37	3	20	21	refused	10	var p=as_u32(r[20])
+epoch.lsrk	38	1	<	<=	refused	1	for i in 0..<size:
+epoch.lsrk	39	3	0	1	SURVIVED	10	var other: u64=0
+epoch.lsrk	40	1	>	>=	SURVIVED	15	if size>32:
+epoch.lsrk	40	1	size>32	false	refused	13	if size>32:
+epoch.lsrk	40	1	size>32	true	refused	13	if size>32:
+epoch.lsrk	40	3	32	31	SURVIVED	11	if size>32:
+epoch.lsrk	40	3	32	33	refused	10	if size>32:
+epoch.lsrk	42	2	+	-	refused	12	other=trust_span(at: p+4,n:)
+epoch.lsrk	42	3	4	3	refused	10	other=trust_span(at: p+4,n:)
+epoch.lsrk	42	3	4	5	refused	10	other=trust_span(at: p+4,n:)
+epoch.lsrk	43	2	+	-	refused	12	p+=4+n
+epoch.lsrk	43	3	4	3	refused	10	p+=4+n
+epoch.lsrk	43	3	4	5	refused	10	p+=4+n
+epoch.lsrk	45	2	+	-	refused	12	other=r[24+i]
+epoch.lsrk	45	3	24	23	refused	10	other=r[24+i]
+epoch.lsrk	45	3	24	25	refused	10	other=r[24+i]
+epoch.lsrk	46	1	and	or	refused	14	if (other>>32)==(label>>32) and trust_equal(a: data,x: as_u32(other),b: data,y: as_u32(label),n: as_u32(label>>32)): return true
+epoch.lsrk	46	1	true	false	refused	14	if (other>>32)==(label>>32) and trust_equal(a: data,x: as_u32(other),b: data,y: as_u32(label),n: as_u32(label>>32)): return true
+epoch.lsrk	46	1	(other>>32)==(label>>32) and trust_equal(a: data,x: as_u32(other),b: data,y: as_u32(label),n: as_u32(label>>32))	true	refused	14	if (other>>32)==(label>>32) and trust_equal(a: data,x: as_u32(other),b: data,y: as_u32(label),n: as_u32(label>>32)): return true
+epoch.lsrk	46	1	==	!=	refused	13	if (other>>32)==(label>>32) and trust_equal(a: data,x: as_u32(other),b: data,y: as_u32(label),n: as_u32(label>>32)): return true
+epoch.lsrk	46	1	(other>>32)==(label>>32) and trust_equal(a: data,x: as_u32(other),b: data,y: as_u32(label),n: as_u32(label>>32))	false	refused	12	if (other>>32)==(label>>32) and trust_equal(a: data,x: as_u32(other),b: data,y: as_u32(label),n: as_u32(label>>32)): return true
+epoch.lsrk	46	2	>>	<<	refused	12	if (other>>32)==(label>>32) and trust_equal(a: data,x: as_u32(other),b: data,y: as_u32(label),n: as_u32(label>>32)): return true
+epoch.lsrk	46	2	>>	<<	refused	13	if (other>>32)==(label>>32) and trust_equal(a: data,x: as_u32(other),b: data,y: as_u32(label),n: as_u32(label>>32)): return true
+epoch.lsrk	46	2	>>	<<	refused	13	if (other>>32)==(label>>32) and trust_equal(a: data,x: as_u32(other),b: data,y: as_u32(label),n: as_u32(label>>32)): return true
+epoch.lsrk	46	3	32	31	refused	11	if (other>>32)==(label>>32) and trust_equal(a: data,x: as_u32(other),b: data,y: as_u32(label),n: as_u32(label>>32)): return true
+epoch.lsrk	46	3	32	33	refused	10	if (other>>32)==(label>>32) and trust_equal(a: data,x: as_u32(other),b: data,y: as_u32(label),n: as_u32(label>>32)): return true
+epoch.lsrk	46	3	32	33	SURVIVED	10	if (other>>32)==(label>>32) and trust_equal(a: data,x: as_u32(other),b: data,y: as_u32(label),n: as_u32(label>>32)): return true
+epoch.lsrk	46	3	32	31	refused	10	if (other>>32)==(label>>32) and trust_equal(a: data,x: as_u32(other),b: data,y: as_u32(label),n: as_u32(label>>32)): return true
+epoch.lsrk	46	3	32	33	refused	10	if (other>>32)==(label>>32) and trust_equal(a: data,x: as_u32(other),b: data,y: as_u32(label),n: as_u32(label>>32)): return true
+epoch.lsrk	46	3	32	31	refused	10	if (other>>32)==(label>>32) and trust_equal(a: data,x: as_u32(other),b: data,y: as_u32(label),n: as_u32(label>>32)): return true
+epoch.lsrk	47	1	false	true	refused	13	return false
+epoch.lsrk	51	3	56	55	refused	1	fn trust_overlap(data: Slice[u8],r: FixedArray[u64,56],root: Slice[u64]) -> bool:
+epoch.lsrk	51	3	56	57	refused	1	fn trust_overlap(data: Slice[u8],r: FixedArray[u64,56],root: Slice[u64]) -> bool:
+epoch.lsrk	53	1	false	true	refused	12	if r[11]==0 or r[11]==TRUST_UNKNOWN: return false
+epoch.lsrk	53	1	==	!=	refused	12	if r[11]==0 or r[11]==TRUST_UNKNOWN: return false
+epoch.lsrk	53	1	r[11]==0 or r[11]==TRUST_UNKNOWN	true	refused	14	if r[11]==0 or r[11]==TRUST_UNKNOWN: return false
+epoch.lsrk	53	1	or	and	SURVIVED	14	if r[11]==0 or r[11]==TRUST_UNKNOWN: return false
+epoch.lsrk	53	1	r[11]==0 or r[11]==TRUST_UNKNOWN	false	SURVIVED	13	if r[11]==0 or r[11]==TRUST_UNKNOWN: return false
+epoch.lsrk	53	1	==	!=	refused	13	if r[11]==0 or r[11]==TRUST_UNKNOWN: return false
+epoch.lsrk	53	3	11	10	SURVIVED	11	if r[11]==0 or r[11]==TRUST_UNKNOWN: return false
+epoch.lsrk	53	3	11	12	refused	11	if r[11]==0 or r[11]==TRUST_UNKNOWN: return false
+epoch.lsrk	53	3	11	10	refused	10	if r[11]==0 or r[11]==TRUST_UNKNOWN: return false
+epoch.lsrk	53	3	0	1	refused	10	if r[11]==0 or r[11]==TRUST_UNKNOWN: return false
+epoch.lsrk	53	3	11	12	SURVIVED	10	if r[11]==0 or r[11]==TRUST_UNKNOWN: return false
+epoch.lsrk	54	3	21	22	refused	11	var p=as_u32(root[21])
+epoch.lsrk	54	3	21	20	refused	10	var p=as_u32(root[21])
+epoch.lsrk	55	3	18	19	refused	11	let count=as_u32(root[18])
+epoch.lsrk	55	3	18	17	refused	11	let count=as_u32(root[18])
+epoch.lsrk	56	1	<	<=	refused	1	for i in 0..<count:
+epoch.lsrk	57	3	64	65	refused	10	var n: u32=64
+epoch.lsrk	57	3	64	63	refused	11	var n: u32=64
+epoch.lsrk	58	3	66	65	refused	10	var gap: u32=66
+epoch.lsrk	58	3	66	67	refused	10	var gap: u32=66
+epoch.lsrk	59	1	!=	==	refused	14	if root[30]!=0:
+epoch.lsrk	59	1	root[30]!=0	false	refused	13	if root[30]!=0:
+epoch.lsrk	59	1	root[30]!=0	true	refused	13	if root[30]!=0:
+epoch.lsrk	59	3	0	1	refused	10	if root[30]!=0:
+epoch.lsrk	59	3	30	29	refused	10	if root[30]!=0:
+epoch.lsrk	59	3	30	31	refused	10	if root[30]!=0:
+epoch.lsrk	61	3	4	3	refused	10	p+=4
+epoch.lsrk	61	3	4	5	refused	10	p+=4
+epoch.lsrk	62	3	32	33	refused	11	gap=32
+epoch.lsrk	62	3	32	31	refused	10	gap=32
+epoch.lsrk	63	1	trust_epoch_has(data:,r:,size: as_u32(r[11]),label: trust_span(at: p,n:))	false	refused	13	if trust_epoch_has(data:,r:,size: as_u32(r[11]),label: trust_span(at: p,n:)): return true
+epoch.lsrk	63	1	true	false	refused	14	if trust_epoch_has(data:,r:,size: as_u32(r[11]),label: trust_span(at: p,n:)): return true
+epoch.lsrk	63	1	trust_epoch_has(data:,r:,size: as_u32(r[11]),label: trust_span(at: p,n:))	true	refused	13	if trust_epoch_has(data:,r:,size: as_u32(r[11]),label: trust_span(at: p,n:)): return true
+epoch.lsrk	63	3	11	12	refused	10	if trust_epoch_has(data:,r:,size: as_u32(r[11]),label: trust_span(at: p,n:)): return true
+epoch.lsrk	63	3	11	10	refused	10	if trust_epoch_has(data:,r:,size: as_u32(r[11]),label: trust_span(at: p,n:)): return true
+epoch.lsrk	64	1	i+1<count	true	SURVIVED	13	if i+1<count: p+=n+gap
+epoch.lsrk	64	1	<	<=	SURVIVED	14	if i+1<count: p+=n+gap
+epoch.lsrk	64	1	i+1<count	false	refused	14	if i+1<count: p+=n+gap
+epoch.lsrk	64	2	+	-	refused	13	if i+1<count: p+=n+gap
+epoch.lsrk	64	2	+	-	refused	14	if i+1<count: p+=n+gap
+epoch.lsrk	64	3	1	0	SURVIVED	11	if i+1<count: p+=n+gap
+epoch.lsrk	64	3	1	2	refused	10	if i+1<count: p+=n+gap
+epoch.lsrk	65	1	false	true	refused	14	return false
+epoch.lsrk	67	3	56	57	refused	1	fn trust_union(data: Slice[u8],root: Slice[u64],edit r: FixedArray[u64,56]) -> u64:
+epoch.lsrk	67	3	56	55	refused	1	fn trust_union(data: Slice[u8],root: Slice[u64],edit r: FixedArray[u64,56]) -> u64:
+epoch.lsrk	69	1	r[11]>32	false	refused	12	if r[11]>32: return TRUST_UNKNOWN
+epoch.lsrk	69	1	r[11]>32	true	refused	12	if r[11]>32: return TRUST_UNKNOWN
+epoch.lsrk	69	1	>	>=	refused	14	if r[11]>32: return TRUST_UNKNOWN
+epoch.lsrk	69	3	32	31	refused	11	if r[11]>32: return TRUST_UNKNOWN
+epoch.lsrk	69	3	11	12	refused	11	if r[11]>32: return TRUST_UNKNOWN
+epoch.lsrk	69	3	32	33	refused	10	if r[11]>32: return TRUST_UNKNOWN
+epoch.lsrk	69	3	11	10	refused	10	if r[11]>32: return TRUST_UNKNOWN
+epoch.lsrk	70	3	11	10	refused	10	var size=as_u32(r[11])
+epoch.lsrk	70	3	11	12	refused	10	var size=as_u32(r[11])
+epoch.lsrk	71	3	21	20	refused	10	var p=as_u32(root[21])
+epoch.lsrk	71	3	21	22	refused	11	var p=as_u32(root[21])
+epoch.lsrk	72	3	18	19	refused	10	let count=as_u32(root[18])
+epoch.lsrk	72	3	18	17	refused	10	let count=as_u32(root[18])
+epoch.lsrk	73	1	<	<=	refused	1	for i in 0..<count:
+epoch.lsrk	74	3	64	63	refused	11	var n: u32=64
+epoch.lsrk	74	3	64	65	refused	10	var n: u32=64
+epoch.lsrk	75	3	66	65	refused	10	var gap: u32=66
+epoch.lsrk	75	3	66	67	refused	10	var gap: u32=66
+epoch.lsrk	76	1	root[30]!=0	false	refused	14	if root[30]!=0:
+epoch.lsrk	76	1	root[30]!=0	true	refused	13	if root[30]!=0:
+epoch.lsrk	76	1	!=	==	refused	12	if root[30]!=0:
+epoch.lsrk	76	3	0	1	refused	10	if root[30]!=0:
+epoch.lsrk	76	3	30	31	refused	10	if root[30]!=0:
+epoch.lsrk	76	3	30	29	refused	10	if root[30]!=0:
+epoch.lsrk	78	3	4	3	refused	14	p+=4
+epoch.lsrk	78	3	4	5	refused	11	p+=4
+epoch.lsrk	79	3	32	33	refused	11	gap=32
+epoch.lsrk	79	3	32	31	refused	12	gap=32
+epoch.lsrk	81	1	i+1<count	true	SURVIVED	12	if i+1<count: p+=n+gap
+epoch.lsrk	81	1	<	<=	SURVIVED	12	if i+1<count: p+=n+gap
+epoch.lsrk	81	1	i+1<count	false	refused	12	if i+1<count: p+=n+gap
+epoch.lsrk	81	2	+	-	refused	13	if i+1<count: p+=n+gap
+epoch.lsrk	81	2	+	-	refused	13	if i+1<count: p+=n+gap
+epoch.lsrk	81	3	1	2	refused	14	if i+1<count: p+=n+gap
+epoch.lsrk	81	3	1	0	SURVIVED	11	if i+1<count: p+=n+gap
+epoch.lsrk	82	1	trust_epoch_has(data:,r:,size:,label:)	false	refused	14	if trust_epoch_has(data:,r:,size:,label:): continue
+epoch.lsrk	82	1	trust_epoch_has(data:,r:,size:,label:)	true	refused	13	if trust_epoch_has(data:,r:,size:,label:): continue
+epoch.lsrk	83	1	==	!=	refused	12	if size==32: return TRUST_UNKNOWN
+epoch.lsrk	83	1	size==32	true	refused	16	if size==32: return TRUST_UNKNOWN
+epoch.lsrk	83	1	size==32	false	refused	14	if size==32: return TRUST_UNKNOWN
+epoch.lsrk	83	3	32	33	refused	11	if size==32: return TRUST_UNKNOWN
+epoch.lsrk	83	3	32	31	refused	10	if size==32: return TRUST_UNKNOWN
+epoch.lsrk	84	2	+	-	refused	13	r[24+size]=label
+epoch.lsrk	84	3	24	25	refused	11	r[24+size]=label
+epoch.lsrk	84	3	24	23	refused	10	r[24+size]=label
+epoch.lsrk	85	3	1	0	refused	10	size+=1
+epoch.lsrk	85	3	1	2	refused	10	size+=1
+epoch.lsrk	86	1	<	<=	refused	1	for i in 1..<size:
+epoch.lsrk	88	1	and	or	refused	12	while j>0 and trust_label_less(data:,a: r[24+j],b: r[23+j]):
+epoch.lsrk	88	1	j>0 and trust_label_less(data:,a: r[24+j],b: r[23+j])	false	refused	13	while j>0 and trust_label_less(data:,a: r[24+j],b: r[23+j]):
+epoch.lsrk	88	1	>	>=	SURVIVED	12	while j>0 and trust_label_less(data:,a: r[24+j],b: r[23+j]):
+epoch.lsrk	88	2	+	-	refused	13	while j>0 and trust_label_less(data:,a: r[24+j],b: r[23+j]):
+epoch.lsrk	88	2	+	-	refused	13	while j>0 and trust_label_less(data:,a: r[24+j],b: r[23+j]):
+epoch.lsrk	88	3	24	23	refused	11	while j>0 and trust_label_less(data:,a: r[24+j],b: r[23+j]):
+epoch.lsrk	88	3	23	24	refused	11	while j>0 and trust_label_less(data:,a: r[24+j],b: r[23+j]):
+epoch.lsrk	88	3	24	25	refused	11	while j>0 and trust_label_less(data:,a: r[24+j],b: r[23+j]):
+epoch.lsrk	88	3	23	22	refused	10	while j>0 and trust_label_less(data:,a: r[24+j],b: r[23+j]):
+epoch.lsrk	88	3	0	1	refused	12	while j>0 and trust_label_less(data:,a: r[24+j],b: r[23+j]):
+epoch.lsrk	89	2	+	-	refused	13	let saved=r[24+j]
+epoch.lsrk	89	3	24	23	refused	12	let saved=r[24+j]
+epoch.lsrk	89	3	24	25	refused	10	let saved=r[24+j]
+epoch.lsrk	90	2	+	-	refused	12	r[24+j]=r[23+j]
+epoch.lsrk	90	2	+	-	refused	13	r[24+j]=r[23+j]
+epoch.lsrk	90	3	24	25	refused	10	r[24+j]=r[23+j]
+epoch.lsrk	90	3	23	24	refused	11	r[24+j]=r[23+j]
+epoch.lsrk	90	3	24	23	refused	10	r[24+j]=r[23+j]
+epoch.lsrk	90	3	23	22	refused	10	r[24+j]=r[23+j]
+epoch.lsrk	91	2	+	-	refused	13	r[23+j]=saved
+epoch.lsrk	91	3	23	24	refused	10	r[23+j]=saved
+epoch.lsrk	91	3	23	22	refused	10	r[23+j]=saved
+epoch.lsrk	92	3	1	2	refused	10	j-=1
+epoch.lsrk	92	3	1	0	refused	10	j-=1
+epoch.lsrk	95	3	56	55	refused	1	fn trust_write_epoch(data: Slice[u8],r: FixedArray[u64,56],edit dst: Slice[u8]) -> bool:
+epoch.lsrk	95	3	56	57	refused	1	fn trust_write_epoch(data: Slice[u8],r: FixedArray[u64,56],edit dst: Slice[u8]) -> bool:
+epoch.lsrk	98	1	r[11]>32	true	refused	12	if r[11]>32: return true
+epoch.lsrk	98	1	>	>=	refused	12	if r[11]>32: return true
+epoch.lsrk	98	1	r[11]>32	false	refused	15	if r[11]>32: return true
+epoch.lsrk	98	1	true	false	refused	13	if r[11]>32: return true
+epoch.lsrk	98	3	11	10	refused	11	if r[11]>32: return true
+epoch.lsrk	98	3	32	33	refused	11	if r[11]>32: return true
+epoch.lsrk	98	3	11	12	refused	10	if r[11]>32: return true
+epoch.lsrk	98	3	32	31	refused	10	if r[11]>32: return true
+epoch.lsrk	99	3	8384	8385	refused	10	var p: u32=8384
+epoch.lsrk	99	3	8384	8383	refused	10	var p: u32=8384
+epoch.lsrk	100	3	11	12	refused	10	let count=as_u32(r[11])
+epoch.lsrk	100	3	11	10	refused	10	let count=as_u32(r[11])
+epoch.lsrk	101	1	<	<=	refused	1	for i in 0..<count:
+epoch.lsrk	102	2	+	-	refused	12	let label=r[24+i]
+epoch.lsrk	102	3	24	23	refused	12	let label=r[24+i]
+epoch.lsrk	102	3	24	25	refused	10	let label=r[24+i]
+epoch.lsrk	103	2	>>	<<	refused	13	let n=as_u32(label>>32)
+epoch.lsrk	103	3	32	33	refused	10	let n=as_u32(label>>32)
+epoch.lsrk	103	3	32	31	refused	10	let n=as_u32(label>>32)
+epoch.lsrk	104	1	or	and	SURVIVED	12	if dst.len-p<4 or n>dst.len-p-4: return false
+epoch.lsrk	104	1	<	<=	SURVIVED	13	if dst.len-p<4 or n>dst.len-p-4: return false
+epoch.lsrk	104	1	dst.len-p<4 or n>dst.len-p-4	false	SURVIVED	14	if dst.len-p<4 or n>dst.len-p-4: return false
+epoch.lsrk	104	1	false	true	SURVIVED	13	if dst.len-p<4 or n>dst.len-p-4: return false
+epoch.lsrk	104	1	>	>=	SURVIVED	13	if dst.len-p<4 or n>dst.len-p-4: return false
+epoch.lsrk	104	1	dst.len-p<4 or n>dst.len-p-4	true	refused	13	if dst.len-p<4 or n>dst.len-p-4: return false
+epoch.lsrk	104	2	-	+	SURVIVED	12	if dst.len-p<4 or n>dst.len-p-4: return false
+epoch.lsrk	104	2	-	+	SURVIVED	12	if dst.len-p<4 or n>dst.len-p-4: return false
+epoch.lsrk	104	2	-	+	SURVIVED	14	if dst.len-p<4 or n>dst.len-p-4: return false
+epoch.lsrk	104	3	4	5	SURVIVED	11	if dst.len-p<4 or n>dst.len-p-4: return false
+epoch.lsrk	104	3	4	3	SURVIVED	11	if dst.len-p<4 or n>dst.len-p-4: return false
+epoch.lsrk	104	3	4	3	SURVIVED	10	if dst.len-p<4 or n>dst.len-p-4: return false
+epoch.lsrk	104	3	4	5	SURVIVED	10	if dst.len-p<4 or n>dst.len-p-4: return false
+epoch.lsrk	105	1	<	<=	refused	1	for j in 0..<4:
+epoch.lsrk	105	3	4	3	SURVIVED	10	for j in 0..<4:
+epoch.lsrk	105	3	4	5	SURVIVED	10	for j in 0..<4:
+epoch.lsrk	106	2	+	-	refused	12	dst[p+j]=as_u8(n>>(j*8))
+epoch.lsrk	106	2	>>	<<	refused	13	dst[p+j]=as_u8(n>>(j*8))
+epoch.lsrk	106	3	8	7	refused	11	dst[p+j]=as_u8(n>>(j*8))
+epoch.lsrk	106	3	8	9	refused	10	dst[p+j]=as_u8(n>>(j*8))
+epoch.lsrk	107	2	+	-	refused	13	let _=trust_copy(edit dst:,p: p+4,src: data,at: as_u32(label),n:)
+epoch.lsrk	107	3	4	5	refused	11	let _=trust_copy(edit dst:,p: p+4,src: data,at: as_u32(label),n:)
+epoch.lsrk	107	3	4	3	refused	10	let _=trust_copy(edit dst:,p: p+4,src: data,at: as_u32(label),n:)
+epoch.lsrk	108	2	+	-	refused	13	p+=4+n
+epoch.lsrk	108	3	4	5	refused	11	p+=4+n
+epoch.lsrk	108	3	4	3	refused	11	p+=4+n
+epoch.lsrk	109	1	true	false	refused	13	return true
+epoch.lsrk	114	1	now<t	true	refused	13	if now<t: t=now
+epoch.lsrk	114	1	<	<=	SURVIVED	13	if now<t: t=now
+epoch.lsrk	114	1	now<t	false	refused	13	if now<t: t=now
+epoch.lsrk	115	1	t<floor	true	refused	12	if t<floor: return floor
+epoch.lsrk	115	1	t<floor	false	refused	14	if t<floor: return floor
+epoch.lsrk	115	1	<	<=	SURVIVED	14	if t<floor: return floor
+epoch.lsrk	120	1	and	or	refused	10	return issued>now and issued-now>TRUST_CLOCK_SKEW_SECS
+epoch.lsrk	120	1	>	>=	refused	12	return issued>now and issued-now>TRUST_CLOCK_SKEW_SECS
+epoch.lsrk	120	1	>	>=	SURVIVED	14	return issued>now and issued-now>TRUST_CLOCK_SKEW_SECS
+epoch.lsrk	120	2	-	+	refused	13	return issued>now and issued-now>TRUST_CLOCK_SKEW_SECS
+epoch.lsrk	122	3	56	57	refused	1	fn trust_identity(data,s: Slice[u8],m: Slice[u64],edit r: FixedArray[u64,56],edit dst: Slice[u8]) -> u32:
+epoch.lsrk	122	3	56	55	refused	1	fn trust_identity(data,s: Slice[u8],m: Slice[u64],edit r: FixedArray[u64,56],edit dst: Slice[u8]) -> u32:
+epoch.lsrk	124	3	352	351	refused	10	var p: u32=352
+epoch.lsrk	124	3	352	353	refused	10	var p: u32=352
+epoch.lsrk	125	1	<	<=	refused	1	for i in 0..<2:
+epoch.lsrk	125	3	2	3	refused	9	for i in 0..<2:
+epoch.lsrk	125	3	2	1	refused	10	for i in 0..<2:
+epoch.lsrk	126	2	+	-	refused	11	let n=as_u32(data.read_u64_le(48+i*8))
+epoch.lsrk	126	3	48	49	refused	10	let n=as_u32(data.read_u64_le(48+i*8))
+epoch.lsrk	126	3	48	47	refused	9	let n=as_u32(data.read_u64_le(48+i*8))
+epoch.lsrk	126	3	8	9	refused	10	let n=as_u32(data.read_u64_le(48+i*8))
+epoch.lsrk	126	3	8	7	refused	9	let n=as_u32(data.read_u64_le(48+i*8))
+epoch.lsrk	127	2	+	-	refused	12	let at=as_u32(m[3+i*2])
+epoch.lsrk	127	3	2	1	refused	9	let at=as_u32(m[3+i*2])
+epoch.lsrk	127	3	3	2	refused	9	let at=as_u32(m[3+i*2])
+epoch.lsrk	127	3	3	4	refused	9	let at=as_u32(m[3+i*2])
+epoch.lsrk	127	3	2	3	refused	9	let at=as_u32(m[3+i*2])
+epoch.lsrk	128	2	+	-	refused	12	let len=as_u32(m[4+i*2])
+epoch.lsrk	128	3	2	3	refused	10	let len=as_u32(m[4+i*2])
+epoch.lsrk	128	3	2	1	refused	10	let len=as_u32(m[4+i*2])
+epoch.lsrk	128	3	4	3	refused	10	let len=as_u32(m[4+i*2])
+epoch.lsrk	128	3	4	5	refused	9	let len=as_u32(m[4+i*2])
+epoch.lsrk	129	1	!=	==	refused	11	if len!=n or not trust_equal(a: data,x: p,b: s,y: at,n: len):
+epoch.lsrk	129	1	not	(removed)	refused	11	if len!=n or not trust_equal(a: data,x: p,b: s,y: at,n: len):
+epoch.lsrk	129	1	len!=n or not trust_equal(a: data,x: p,b: s,y: at,n: len)	false	refused	12	if len!=n or not trust_equal(a: data,x: p,b: s,y: at,n: len):
+epoch.lsrk	129	1	len!=n or not trust_equal(a: data,x: p,b: s,y: at,n: len)	true	refused	13	if len!=n or not trust_equal(a: data,x: p,b: s,y: at,n: len):
+epoch.lsrk	129	1	or	and	SURVIVED	14	if len!=n or not trust_equal(a: data,x: p,b: s,y: at,n: len):
+epoch.lsrk	130	3	64	65	refused	11	let _=trust_copy(edit dst:,p: 64,src: s,at:,n: len)
+epoch.lsrk	130	3	64	63	refused	10	let _=trust_copy(edit dst:,p: 64,src: s,at:,n: len)
+epoch.lsrk	131	2	+	-	refused	12	return trust_fail(edit r:,code: 50+i,role: 0,a: as_u64(len),b: 0,c: 0)
+epoch.lsrk	131	3	50	51	refused	14	return trust_fail(edit r:,code: 50+i,role: 0,a: as_u64(len),b: 0,c: 0)
+epoch.lsrk	131	3	0	1	refused	10	return trust_fail(edit r:,code: 50+i,role: 0,a: as_u64(len),b: 0,c: 0)
+epoch.lsrk	131	3	0	1	refused	10	return trust_fail(edit r:,code: 50+i,role: 0,a: as_u64(len),b: 0,c: 0)
+epoch.lsrk	131	3	0	1	refused	10	return trust_fail(edit r:,code: 50+i,role: 0,a: as_u64(len),b: 0,c: 0)
+epoch.lsrk	131	3	50	49	refused	10	return trust_fail(edit r:,code: 50+i,role: 0,a: as_u64(len),b: 0,c: 0)
+epoch.lsrk	133	3	0	1	refused	10	return 0

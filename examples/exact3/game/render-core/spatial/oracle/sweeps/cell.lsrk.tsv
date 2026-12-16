@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+cell.lsrk	3	1	and	or	refused	3	if c.x!=0.0 and c.y==0.0 and c.z==0.0: return 1
+cell.lsrk	4	1	and	or	refused	3	if c.y!=0.0 and c.x==0.0 and c.z==0.0: return 2
+cell.lsrk	4	1	and	or	refused	3	if c.y!=0.0 and c.x==0.0 and c.z==0.0: return 2
+cell.lsrk	5	1	c.z!=0.0 and c.x==0.0 and c.y==0.0	true	refused	2	if c.z!=0.0 and c.x==0.0 and c.y==0.0: return 3
+cell.lsrk	5	1	and	or	refused	2	if c.z!=0.0 and c.x==0.0 and c.y==0.0: return 3
+cell.lsrk	5	1	==	!=	refused	3	if c.z!=0.0 and c.x==0.0 and c.y==0.0: return 3
+cell.lsrk	5	1	!=	==	refused	3	if c.z!=0.0 and c.x==0.0 and c.y==0.0: return 3
+cell.lsrk	5	1	c.z!=0.0 and c.x==0.0 and c.y==0.0	false	refused	2	if c.z!=0.0 and c.x==0.0 and c.y==0.0: return 3
+cell.lsrk	5	1	==	!=	refused	3	if c.z!=0.0 and c.x==0.0 and c.y==0.0: return 3
+cell.lsrk	9	1	==	!=	refused	4	if axis==1: return q.y==0.0 and q.z==0.0
+cell.lsrk	9	1	axis==1	true	refused	2	if axis==1: return q.y==0.0 and q.z==0.0
+cell.lsrk	9	1	==	!=	refused	3	if axis==1: return q.y==0.0 and q.z==0.0
+cell.lsrk	10	1	and	or	refused	3	if axis==2: return q.x==0.0 and q.z==0.0
+cell.lsrk	10	1	==	!=	refused	2	if axis==2: return q.x==0.0 and q.z==0.0
+cell.lsrk	10	1	==	!=	refused	6	if axis==2: return q.x==0.0 and q.z==0.0
+cell.lsrk	11	1	and	or	refused	3	return axis==3 and q.x==0.0 and q.y==0.0
+cell.lsrk	11	1	==	!=	refused	3	return axis==3 and q.x==0.0 and q.y==0.0
+cell.lsrk	14	1	not	(removed)	refused	3	if not rc_vec_eq(a: p.s,b: scale): return false
+cell.lsrk	18	1	and	or	refused	3	if not (t.x>=a.x and t.x<b.x and t.y>=a.y and t.y<b.y and t.z>=a.z and t.z<b.z): return false
+cell.lsrk	18	1	not (t.x>=a.x and t.x<b.x and t.y>=a.y and t.y<b.y and t.z>=a.z and t.z<b.z)	false	refused	3	if not (t.x>=a.x and t.x<b.x and t.y>=a.y and t.y<b.y and t.z>=a.z and t.z<b.z): return false
+cell.lsrk	18	1	>=	>	refused	3	if not (t.x>=a.x and t.x<b.x and t.y>=a.y and t.y<b.y and t.z>=a.z and t.z<b.z): return false
+cell.lsrk	18	1	>=	>	refused	2	if not (t.x>=a.x and t.x<b.x and t.y>=a.y and t.y<b.y and t.z>=a.z and t.z<b.z): return false
+cell.lsrk	18	1	not (t.x>=a.x and t.x<b.x and t.y>=a.y and t.y<b.y and t.z>=a.z and t.z<b.z)	true	refused	2	if not (t.x>=a.x and t.x<b.x and t.y>=a.y and t.y<b.y and t.z>=a.z and t.z<b.z): return false
+cell.lsrk	18	1	and	or	refused	2	if not (t.x>=a.x and t.x<b.x and t.y>=a.y and t.y<b.y and t.z>=a.z and t.z<b.z): return false
+cell.lsrk	18	1	false	true	refused	3	if not (t.x>=a.x and t.x<b.x and t.y>=a.y and t.y<b.y and t.z>=a.z and t.z<b.z): return false
+cell.lsrk	19	1	axis==0	true	refused	4	if axis==0: return true
+cell.lsrk	21	1	==	!=	refused	4	return rc_fixed(axis:,q:)==fixed and gm_finite(q.x) and gm_finite(q.y) and gm_finite(q.z) and gm_finite(q.w)
+cell.lsrk	21	1	and	or	refused	4	return rc_fixed(axis:,q:)==fixed and gm_finite(q.x) and gm_finite(q.y) and gm_finite(q.z) and gm_finite(q.w)
+cell.lsrk	28	1	at>dst.len or dst.len-at<6	true	refused	3	if at>dst.len or dst.len-at<6: return false
+cell.lsrk	39	1	cell.len<11 or pose.len<10	true	refused	3	if cell.len<11 or pose.len<10: return false
+cell.lsrk	40	1	!=	==	refused	2	return rc_inside(limits: rc_load_box(cell),scale: rc_xyz(x: cell[6],y: cell[7],z: cell[8]),axis: cell[9],fixed: cell[10]!=0,p: rc_pose_value(pose))
+cell.lsrk	64	1	pose.len<10	true	refused	3	if pose.len<10: return as_u64(RC_SPILL)
+cell.lsrk	72	1	<	<=	refused	2	if pair.len<20 or dst.len<21: return false
+cell.lsrk	82	1	code==RC_SPILL	false	refused	4	if code==RC_SPILL:
+cell.lsrk	89	1	fixed	true	refused	3	if fixed: origin=centre
+cell.lsrk	103	1	not rc_inside(limits:,scale: z.s,axis:,fixed:,p: a)	true	refused	4	if not rc_inside(limits:,scale: z.s,axis:,fixed:,p: a):
+cell.lsrk	105	1	not rc_pose_finite(a)	true	refused	3	if not rc_pose_finite(a): return rc_store_box(edit dst:,at: 15,b: rc_invalid_box())
+cell.lsrk	107	1	fixed and not rc_fixed(axis:,q: a.q)	false	refused	3	if fixed and not rc_fixed(axis:,q: a.q):
+cell.lsrk	112	1	false	true	SURVIVED	3	bounds=rc_box_union(a: bounds,b: rc_grid_box(p: old,width: w),ordered_zero: false)
+cell.lsrk	113	1	false	true	SURVIVED	3	bounds=rc_box_union(a: bounds,b: rc_grid_box(p: adjusted,width: w),ordered_zero: false)

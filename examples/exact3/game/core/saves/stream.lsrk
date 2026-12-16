@@ -1,0 +1,53 @@
+// A length-prefixed body plus its prefix can exceed one ABI slice by
+// four bytes. Pin both adjacent loans until the cursor has committed.
+@export_abi
+pub fn gc_saves_stream(prefix, end: u64, first, next: Slice[u8]) -> GcSectionCursor:
+	var s=gc_section_reader(at: prefix, end:)
+	let part=gc_section_read(edit s:, origin: prefix, src: first)
+	if part.code==1:
+		let origin=s.at
+		let _=gc_section_read(edit s:, origin:, src: next)
+	return s
+
+@export_abi
+pub fn gc_saves_emit(prefix: u64, src: Slice[u8], edit head: Slice[u8], edit body: Slice[u8]) -> GcSectionCursor:
+	var s=gc_section_writer(at: prefix, end: 18446744073709551615, size: src.len)
+	let part=gc_section_write(edit s:, origin: prefix, src:, edit dst: head)
+	if part.code==1:
+		let at=s.at
+		let _=gc_section_write(edit s:, origin: at, src: src.tail(part.count), edit dst: body)
+	return s
+
+// Return the ordered arguments of the same immutable queue used by
+// Events. Each payload selects the length prefix of the argument bytes.
+// A short loan reports the required number of directory rows.
+@export_abi
+pub fn gc_saves_arguments(src: Slice[u8], version: u32, slots: bool, edit rows: Slice[GcPendingRow]) -> u32:
+	var r=gc_events_start()
+	let batch=gc_events_parse_pending(src:, version:, slots:, edit r:)
+	if r.error!=0 or r.pos!=src.len: return 4294967295
+	r.pos=batch.queue
+	let n=gc_events_count(src:, edit r:)
+	var state=gc_pending_new(rows.len)
+	var count: u32=0
+	for i in 0..<n:
+		let at=r.pos
+		if not gc_events_event(src:, edit r:, slots:): return 4294967295
+		if src.read_u32_le(at+9)!=4: continue
+		if count<rows.len:
+			let row=GcPendingRow(tick: src.read_u64_le(at), player: src[at+8], tag: 4, view: 0, contact: 0, payload: as_u64(at+13))
+			if not gc_pending_edit_slice(edit state:, edit rows:, index: count, insert: true, row:): return 4294967295
+		count+=1
+	return count
+
+// A header probe has no registered continuation yet. Keep the detailed
+// version and truncation diagnostics from Saves when probing fails.
+@export_abi
+pub fn gc_saves_identify(src: Slice[u8]) -> GcSavesHead:
+	var directory: Arena[GcIdentity]=arena_new(0)
+	var pairs: FixedArray[u64,1]=fixed_new()
+	let empty=gc_paths_new(logic: 0, content: 0, named: 0)
+	let p=gc_identity_bind(binding: 1, limit: 0, m: empty, pairs: pairs.as_slice(), edit directory:)
+	let decision=gc_identity_probe(p:, edit directory:, src:, current: p.build)
+	if not decision.known: return gc_saves_head(src:)
+	return GcSavesHead(code: 0, version: src.read_u32_le(8), logic: decision.saved.logic, content: decision.saved.content, at: 0)

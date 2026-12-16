@@ -244,5 +244,17 @@ pub(crate) fn defaults(runner:bool,images:bool)->Limits {
     }''')
     replace('run','End::Trapped(format!("panic: {text}"))','\n    });','End::Trapped(call_text(10,"",&text))')
 
+    replace('cli','    let states = Mutex::new(vec![None;', '    let drive =', '''    let states:Mutex<Answers>=Mutex::new((
+        vec![T262Answer::default();tests.len()],vec![Vec::new();tests.len()]));''')
+    replace('cli','    let states = states.into_inner()', 'fn drive(', '''    let (rows,loans)=states.into_inner().unwrap();
+    assert!(crate::ffi::t262_finished(&rows).unwrap(),"every test ran");
+    Ok(rows.into_iter().zip(loans).map(|(r,b)|project(r,b)).collect())
+}
+''')
+    replace('cli','    states: &Mutex<Vec<Option<State>>>', ') -> Result<(), String>', '    states: &Mutex<Answers>,')
+    replace('cli','        states.lock().unwrap()[i] = Some(state);','    }\n    if let Some(w) = current','')
+    with (src/'cli.rs').open('a') as f:
+        f.write('type Answers=(Vec<crate::ffi::T262Answer>, Vec<Vec<u8>>);\n'+adapter('results'))
+
     for gate in ['boundary.py','adapter-sources.json']:
         (d/gate).write_bytes((here.parent/gate).read_bytes())

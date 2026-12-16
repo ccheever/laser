@@ -2,6 +2,7 @@
 import csv
 from pathlib import Path
 import sys
+import re
 
 core = Path(__file__).resolve().parents[1]
 ledger = list(csv.DictReader(sys.stdin))
@@ -47,3 +48,29 @@ print(sum(row['state'] == 'published' for row in local), 'published providers fo
 print(len(seams)-len(local), 'render-core requests covering', len(consumers), 'paths,',
       sum(external[path] for path in consumers), 'lines. Published for', len(provided),
       'paths,', sum(external[path] for path in provided), 'lines')
+
+
+# The index points to public operations in the combined library.
+with (core/'GROUPS.tsv').open() as stream:
+    owners = {p: g['group'] for g in csv.DictReader(stream, delimiter='\t')
+              for p in g['paths'].split(',')}
+expected = {r['seam']: sorted({owners.get(p, 'render-core') for p in r['rows waiting'].split(',')})
+            for r in seams if r['state']=='published'}
+ops = {}
+for name in (core/'shared/join').read_text().splitlines():
+    body = (core/'shared'/name).read_text()
+    ops[name] = set(re.findall(r'^pub fn (\w+)\(', body, re.M))
+indexed = set()
+for line in (core/'PROVIDERS.md').read_text().splitlines():
+    if not line.startswith('| `'):
+        continue
+    label, groups, links = line[2:-2].split(' | ')
+    key = label.strip('`')
+    assert key not in indexed and key in expected, key
+    assert groups.split(', ') == expected[key], (key, groups, expected[key])
+    for link in links.split():
+        match = re.fullmatch(r'\[`(\w+)`\]\(shared/(\w+\.lsrk)\)', link)
+        assert match and match[1] in ops[match[2]], link
+    indexed.add(key)
+assert indexed == set(expected), set(expected) - indexed
+print(len(indexed), 'published entries link to their public K operations')

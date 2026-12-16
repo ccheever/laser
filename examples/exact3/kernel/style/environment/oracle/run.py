@@ -21,6 +21,8 @@ def tests(only=None):
             project+=guard.replace('ks_project_guard',fn).replace(line,line.replace(f',{n}]',f',{m}]'))
             project+=f'@export_abi\nfn test_{fn}() -> bool:\n\treturn {fn}(a: 2,b: 1,op: 0,ok: false)\n\n'
     if only=='project': return project
+    callbacks=(here/'callbacks.lsrk').read_text()
+    if only=='callbacks': return callbacks
     typed=(here/'typed.lsrk').read_text()
     converted=[v for v in vectors if v[0]==1]
     for i in range(0,len(converted),80):
@@ -59,7 +61,7 @@ def tests(only=None):
         word=''.join('\\x%02x'%c for c in b''.join(snap[i:i+60]))
         text+=f'\n@export_abi\nfn test_ks_snap_{i}() -> bool:\n\tfacets fuel\n\treturn ks_snapshot_replay(b"{word}")\n'
     if only=='snapshot': return text
-    text+='\n'+project+'\n'+typed+'\n'+resolved+'\n'+readers+'\n'+browser+'\n'+names+'\n'+(here/'replay.lsrk').read_text()
+    text+='\n'+callbacks+'\n'+project+'\n'+typed+'\n'+resolved+'\n'+readers+'\n'+browser+'\n'+names+'\n'+(here/'replay.lsrk').read_text()
     if only=='env':
         text=(here/'replay.lsrk').read_text()
         text=text[:text.index('fn ks_ec_value')]+text[text.index('// Raw words captured'):text.index('@export_abi\nfn test_ks_cells_ties')]
@@ -89,7 +91,7 @@ def code():
     from focus import focus
     base=root/'vendor/base/snapshot/007'
     files=[base/'text.lsrk',base/'libm/integral.lsrk']+[root/('vendor/num/'+name+'.lsrk') for name in ('records','decimal','writer','lib','digits','text','utf8')]
-    files.extend(root/(name+'.lsrk') for name in ('types','words','position_try','style_viewport','shared/records','shared/comparison','calc/value','calc/codec','calc/syntax','grid/names','shared/props','shared/environment','shared/linked/value','shared/linked/dimension'))
+    files.extend(root/(name+'.lsrk') for name in ('types','words','position_try','style_viewport','shared/records','shared/comparison','calc/value','calc/codec','calc/syntax','grid/names','shared/props','shared/environment','shared/linked/value','shared/linked/dimension','shared/linked/projection','shared/linked/insets','shared/linked/calculation','calc/actions','calc/projection','calc/dimension','calc/model','calc/fold','calc/index','calc/terms','calc/simplify'))
     import re
     body='\n'.join(re.sub('^from .* import .*$', '', p.read_text(), flags=re.M) for p in files)
     main='\n'.join(re.sub('^from .* import .*$', '', (here.parent/name).read_text(),flags=re.M)

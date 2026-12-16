@@ -1,0 +1,200 @@
+// web/tests/support/script_bytes.rs and collections.rs in K: which inline
+// scripts a built document carries, which recorded script ceilings fail,
+// and which corpus sources must refuse for the missing collection port.
+// Brotli sizes stay with the host (the brotli seam, an external crate).
+
+const WEB_TURNS_NONE: u32=4294967295
+
+// True when the bytes at `at` start with `want`.
+fn web_turns_at(s: Slice[u8], at: u32, want: Slice[u8]) -> bool:
+	facets no_gc
+	if at>s.len or want.len>s.len-at: return false
+	return s.tail(at).take(want.len).eq_at(0, want)
+
+// The first `want` at or after `from`, or NONE.
+fn web_turns_find(s: Slice[u8], from: u32, want: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if want.len==0 or from>s.len or want.len>s.len-from: return WEB_TURNS_NONE
+	let last=s.len-want.len
+	for i in from..<last+1:
+		if web_turns_at(s:, at: i, want:): return i
+	return WEB_TURNS_NONE
+
+// script_bytes::inline_script_sizes before Brotli: html split at every
+// "<script"; in each piece after the first, the body runs from just after
+// the first '>' to the first "</script>". Empty bodies are dropped. Writes
+// (start, length) pairs into dst and returns the count; -1 when dst is
+// short; -2 when a piece has no '>' or its body no "</script>" (the Rust
+// unwraps there).
+@export_abi
+pub fn web_turns_scripts(html: Slice[u8], edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	var n: u32=0
+	var at=web_turns_find(s: html, from: 0, want: b"<script")
+	let bound=html.len+1
+	for step in 0..<bound:
+		if at==WEB_TURNS_NONE: return as_i64(n)
+		let piece=at+7
+		var end=web_turns_find(s: html, from: piece, want: b"<script")
+		if end==WEB_TURNS_NONE: end=html.len
+		let close=web_turns_find(s: html.take(end), from: piece, want: b">")
+		if close==WEB_TURNS_NONE: return -2
+		let stop=web_turns_find(s: html.take(end), from: close+1, want: b"</script>")
+		if stop==WEB_TURNS_NONE: return -2
+		if stop>close+1:
+			if dst.len<2 or n>dst.len/2-1: return -1
+			dst[n*2]=close+1
+			dst[n*2+1]=stop-close-1
+			n+=1
+		at=end
+		if end==html.len: at=WEB_TURNS_NONE
+	return as_i64(n)
+
+// Append `text` at `at`; NONE when it does not fit.
+fn web_turns_put(edit dst: Slice[u8], at: u32, text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if at==WEB_TURNS_NONE or at>dst.len or text.len>dst.len-at: return WEB_TURNS_NONE
+	for i in 0..<text.len:
+		dst[at+i]=text[i]
+	return at+text.len
+
+// Append the decimal digits of x.
+fn web_turns_decimal(edit dst: Slice[u8], at: u32, x: u64) -> u32:
+	facets no_gc, fuel
+	var digits: FixedArray[u8,20]=fixed_new()
+	var n: u32=0
+	var v=x
+	for i in 0..<20:
+		digits[19-i]=as_u8(48+v%10)
+		n+=1
+		v=v/10
+		if v==0: return web_turns_put(edit dst:, at:, text: digits.as_slice().tail(20-n))
+	return web_turns_put(edit dst:, at:, text: digits.as_slice().tail(20-n))
+
+// Start one failure: a u32 length placeholder, then "{name}: ".
+fn web_turns_open(edit dst: Slice[u8], at: u32, name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let body=web_turns_put(edit dst:, at:, text: b"\x00\x00\x00\x00")
+	let named=web_turns_put(edit dst:, at: body, text: name)
+	return web_turns_put(edit dst:, at: named, text: b": ")
+
+// Finish one failure: write its length (u32 LE) before its text.
+fn web_turns_close(edit dst: Slice[u8], start, at: u32) -> u32:
+	facets no_gc
+	if at==WEB_TURNS_NONE or start>at or 4>at-start or at>dst.len: return WEB_TURNS_NONE
+	let len=at-start-4
+	dst[start]=as_u8(len%256)
+	dst[start+1]=as_u8((len/256)%256)
+	dst[start+2]=as_u8((len/65536)%256)
+	dst[start+3]=as_u8(len/16777216)
+	return at
+
+// script_bytes::script_failures: the messages in order, each as a u32 LE
+// length and its UTF-8 text. Returns the bytes written, or -1 when dst is
+// short.
+@export_abi
+pub fn web_turns_failures(name: Slice[u8], sizes, ceilings: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var at: u32=0
+	if sizes.len>ceilings.len:
+		let start=at
+		at=web_turns_open(edit dst:, at:, name:)
+		at=web_turns_decimal(edit dst:, at:, x: as_u64(sizes.len))
+		at=web_turns_put(edit dst:, at:, text: b" scripts exceed the ")
+		at=web_turns_decimal(edit dst:, at:, x: as_u64(ceilings.len))
+		at=web_turns_put(edit dst:, at:, text: b" recorded")
+		at=web_turns_close(edit dst:, start:, at:)
+		if at==WEB_TURNS_NONE: return -1
+	var n=sizes.len
+	if ceilings.len<n: n=ceilings.len
+	for i in 0..<n:
+		if sizes[i]>ceilings[i]:
+			let start=at
+			at=web_turns_open(edit dst:, at:, name:)
+			at=web_turns_put(edit dst:, at:, text: b"script ")
+			at=web_turns_decimal(edit dst:, at:, x: as_u64(i)+1)
+			at=web_turns_put(edit dst:, at:, text: b" uses ")
+			at=web_turns_decimal(edit dst:, at:, x: sizes[i])
+			at=web_turns_put(edit dst:, at:, text: b" B Brotli, limit ")
+			at=web_turns_decimal(edit dst:, at:, x: ceilings[i])
+			at=web_turns_put(edit dst:, at:, text: b" B")
+			at=web_turns_close(edit dst:, start:, at:)
+			if at==WEB_TURNS_NONE: return -1
+	return as_i64(at)
+
+// The next path component of p at or after `at` as Rust's Path::components
+// yields it after the prefix: separators repeat freely and a "." component
+// is skipped. Writes its (start, end) and returns where the scan resumes,
+// or NONE at the end.
+fn web_turns_component(p: Slice[u8], at: u32, edit span: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	requires span.len==2
+	var i=at
+	let bound=p.len+1
+	for step in 0..<bound:
+		if i>=p.len: return WEB_TURNS_NONE
+		if p[i]==47:
+			i+=1
+		else:
+			var j=i
+			for k in i..<p.len:
+				if p[j]==47: break
+				j+=1
+			if j-i==1 and p[i]==46:
+				i=j
+			else:
+				span[0]=i
+				span[1]=j
+				return j
+	return WEB_TURNS_NONE
+
+// Path::new(a)==Path::new(b) for Unix paths: the same root, the same
+// leading "." and the same components after it.
+fn web_turns_same_path(a, b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let ra=a.len>0 and a[0]==47
+	let rb=b.len>0 and b[0]==47
+	if ra!=rb: return false
+	// A leading "." (alone or before a separator) is a CurDir component.
+	let ca=not ra and a.len>0 and a[0]==46 and (a.len==1 or a[1]==47)
+	let cb=not rb and b.len>0 and b[0]==46 and (b.len==1 or b[1]==47)
+	if ca!=cb: return false
+	var sa: FixedArray[u32,2]=fixed_new()
+	var sb: FixedArray[u32,2]=fixed_new()
+	var ia: u32=0
+	var ib: u32=0
+	if ca: ia=1
+	if cb: ib=1
+	let bound=a.len+b.len+2
+	for step in 0..<bound:
+		ia=web_turns_component(p: a, at: ia, edit span: sa.as_mut_slice())
+		ib=web_turns_component(p: b, at: ib, edit span: sb.as_mut_slice())
+		if ia==WEB_TURNS_NONE or ib==WEB_TURNS_NONE: return ia==ib
+		let la=sa[1]-sa[0]
+		if la!=sb[1]-sb[0]: return false
+		if not a.tail(sa[0]).take(la).eq_at(0, b.tail(sb[0]).take(la)): return false
+	return false
+
+// collections::unpublished: the reason when `source` is one of the corpus
+// sources the web target refuses for the missing collection port, written
+// to dst. Returns its length, 0 for any other source, -1 when dst is short.
+@export_abi
+pub fn web_turns_unpublished(source: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var hit=web_turns_same_path(a: source, b: b"apps/notebook/app.contract")
+	if not hit: hit=web_turns_same_path(a: source, b: b"apps/notebook-auth/app.contract")
+	if not hit: hit=web_turns_same_path(a: source, b: b"contract/corpus/origin-collection-set.contract")
+	if not hit: hit=web_turns_same_path(a: source, b: b"contract/corpus/origin-collection.contract")
+	if not hit: return 0
+	let at=web_turns_put(edit dst:, at: 0, text: b"an origin collection: the web build carries no collection port")
+	if at==WEB_TURNS_NONE: return -1
+	return as_i64(at)
+
+// collections::port: the refusal is the web build's missing collection
+// port, by its catalogue id and message prefix.
+@export_abi
+pub fn web_turns_port(id, message: Slice[u8]) -> bool:
+	facets no_gc
+	let want=b"web.input-invalid"
+	if id.len!=want.len or not id.eq_at(0, want): return false
+	return web_turns_at(s: message, at: 0, want: b"this target cannot open the origin collection")

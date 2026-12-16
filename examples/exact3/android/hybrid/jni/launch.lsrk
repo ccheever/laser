@@ -1,0 +1,33 @@
+// Session construction borrows the URL and three byte arrays in order.
+// A missing wake box is optional. A missing measurer is fatal.
+@export_abi
+pub fn ah_jni_launch(op: u32,ok,tier: bool,flags: u32) -> u32:
+	if op==6:
+		if tier: return 8
+		return 7
+	if not ok: return 0
+	if op<4: return op+1
+	if op==4:
+		if flags==8: return 9
+		return 5
+	if op==5: return 6
+	return 0
+
+// Detail is an opaque UTF-8 fragment supplied by the plan provider.
+// Only the first chunk gets a prefix.
+fn ah_plan_copy(prefix,detail: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if dst.len<prefix.len or dst.len-prefix.len<detail.len: return 0
+	var n: u32=0
+	for i in 0..<prefix.len:
+		dst[n]=prefix[i]
+		n+=1
+	for j in 0..<detail.len:
+		dst[n]=detail[j]
+		n+=1
+	return n
+
+@export_abi
+pub fn ah_jni_plan(app,first: bool,detail: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if not first: return ah_plan_copy(prefix:b"",detail:,edit dst:)
+	if app: return ah_plan_copy(prefix:b"the app refused the plan: ",detail:,edit dst:)
+	return ah_plan_copy(prefix:b"the session refused the plan: ",detail:,edit dst:)

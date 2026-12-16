@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-projection.lsrk	15	1	true	false	refused	14	w.full=true
-projection.lsrk	20	1	true	false	refused	15	return true
-projection.lsrk	33	1	!=	==	refused	15	while parent!=0:
-projection.lsrk	35	1	!=	==	refused	14	if (painted_word(rows:, i: slot, field: 4)&256)!=0:
-projection.lsrk	46	1	not have	false	refused	15	if not have: return painted_put(edit dst:, edit w:, v: 1)
-projection.lsrk	53	1	false	true	refused	14	if tags[i]==0 or tags[i]>2: return false
-projection.lsrk	61	1	not painted_put(edit dst:, edit w:, v: 0)	true	refused	14	if not painted_put(edit dst:, edit w:, v: 0): return 0
-projection.lsrk	64	1	mode==0	true	refused	14	if mode==0:
-projection.lsrk	67	1	false	true	refused	16	subtree=false
-projection.lsrk	75	1	not	(removed)	refused	13	if not painted_inside(rows:, i: j, root: i): break
-projection.lsrk	77	1	n!=PAINTED_NONE	false	refused	14	if n!=PAINTED_NONE:
-projection.lsrk	113	1	true	false	refused	13	if not painted_blocked(rows:, i:, authored: true):
-projection.lsrk	113	1	not painted_blocked(rows:, i:, authored: true)	false	refused	13	if not painted_blocked(rows:, i:, authored: true):
-projection.lsrk	120	1	role==3 and length==0 and e	false	refused	13	if role==3 and length==0 and e: dst[mark]=1
-projection.lsrk	121	1	not	(removed)	refused	15	return not w.full
-projection.lsrk	136	1	!=	==	refused	15	if size==PAINTED_NONE and (bits&96)!=0: size=0x7fc00000
-projection.lsrk	141	1	(bits&512)!=0	false	refused	16	if (bits&512)!=0:
-projection.lsrk	155	1	false	true	refused	13	var w=PaintedWriter(pos: 0, full: false)
-projection.lsrk	157	1	last.len!=0	true	refused	13	if last.len!=0:
-projection.lsrk	161	1	!=	==	refused	14	while div!=0:
-projection.lsrk	162	1	w.pos==dst.len	false	refused	15	if w.pos==dst.len: return -1
-projection.lsrk	174	1	full and colour.len!=0	false	refused	14	if full and colour.len!=0:
-projection.lsrk	174	1	!=	==	refused	14	if full and colour.len!=0:
-projection.lsrk	176	1	!=	==	refused	14	if refusal!=0: return refusal
-projection.lsrk	177	1	revision==0	false	refused	14	if revision==0:
-projection.lsrk	177	1	==	!=	refused	14	if revision==0:
-projection.lsrk	180	1	!=	==	refused	16	if rows.len%PAINTED_ROW!=0: return -2
-projection.lsrk	182	1	painted_word(rows:, i:, field: 1)>i	true	refused	13	if painted_word(rows:, i:, field: 1)>i: return -2
-projection.lsrk	182	1	>	>=	refused	14	if painted_word(rows:, i:, field: 1)>i: return -2
-projection.lsrk	193	1	len!=PAINTED_NONE	false	refused	14	if len!=PAINTED_NONE:
-projection.lsrk	198	1	!=	==	refused	12	if base_validate(word)!=as_u64(len): return -2
-projection.lsrk	198	1	base_validate(word)!=as_u64(len)	true	refused	14	if base_validate(word)!=as_u64(len): return -2
-projection.lsrk	201	1	painted_word(rows:, i:, field: 2)==PAINTED_NONE	false	refused	13	if painted_word(rows:, i:, field: 2)==PAINTED_NONE:
-projection.lsrk	201	1	==	!=	refused	15	if painted_word(rows:, i:, field: 2)==PAINTED_NONE:
-projection.lsrk	211	1	not	(removed)	refused	15	if not painted_put(edit dst:, edit w:, v: 0): return -1
-projection.lsrk	217	1	==	!=	refused	15	if pass==0:
-projection.lsrk	217	1	pass==0	true	refused	15	if pass==0:
-projection.lsrk	221	1	pass==0	false	SURVIVED	16	if pass==0: continue
-projection.lsrk	221	1	pass==0	true	refused	15	if pass==0: continue
-projection.lsrk	236	1	!=	==	refused	14	if pass!=2:
+projection.lsrk	15	1	true	false	refused	1	w.full=true
+projection.lsrk	20	1	true	false	refused	1	return true
+projection.lsrk	33	1	!=	==	refused	7	while parent!=0:
+projection.lsrk	35	1	!=	==	refused	3	if (painted_word(rows:, i: slot, field: 4)&256)!=0:
+projection.lsrk	46	1	not have	false	refused	1	if not have: return painted_put(edit dst:, edit w:, v: 1)
+projection.lsrk	53	1	false	true	refused	1	if tags[i]==0 or tags[i]>2: return false
+projection.lsrk	61	1	not painted_put(edit dst:, edit w:, v: 0)	true	refused	1	if not painted_put(edit dst:, edit w:, v: 0): return 0
+projection.lsrk	64	1	mode==0	true	refused	1	if mode==0:
+projection.lsrk	67	1	false	true	refused	1	subtree=false
+projection.lsrk	75	1	not	(removed)	refused	2	if not painted_inside(rows:, i: j, root: i): break
+projection.lsrk	77	1	n!=PAINTED_NONE	false	refused	1	if n!=PAINTED_NONE:
+projection.lsrk	113	1	true	false	refused	1	if not painted_blocked(rows:, i:, authored: true):
+projection.lsrk	113	1	not painted_blocked(rows:, i:, authored: true)	false	refused	1	if not painted_blocked(rows:, i:, authored: true):
+projection.lsrk	120	1	role==3 and length==0 and e	false	refused	2	if role==3 and length==0 and e: dst[mark]=1
+projection.lsrk	121	1	not	(removed)	refused	1	return not w.full
+projection.lsrk	136	1	!=	==	refused	3	if size==PAINTED_NONE and (bits&96)!=0: size=0x7fc00000
+projection.lsrk	141	1	(bits&512)!=0	false	refused	1	if (bits&512)!=0:
+projection.lsrk	155	1	false	true	refused	1	var w=PaintedWriter(pos: 0, full: false)
+projection.lsrk	157	1	last.len!=0	true	refused	1	if last.len!=0:
+projection.lsrk	161	1	!=	==	refused	1	while div!=0:
+projection.lsrk	162	1	w.pos==dst.len	false	refused	7	if w.pos==dst.len: return -1
+projection.lsrk	179	1	full and colour.len!=0	false	refused	1	if full and colour.len!=0:
+projection.lsrk	179	1	!=	==	refused	1	if full and colour.len!=0:
+projection.lsrk	181	1	!=	==	refused	1	if refusal!=0: return refusal
+projection.lsrk	182	1	revision==0	false	refused	2	if revision==0:
+projection.lsrk	182	1	==	!=	refused	1	if revision==0:
+projection.lsrk	185	1	!=	==	refused	1	if rows.len%PAINTED_ROW!=0: return -2
+projection.lsrk	187	1	painted_word(rows:, i:, field: 1)>i	true	refused	1	if painted_word(rows:, i:, field: 1)>i: return -2
+projection.lsrk	187	1	>	>=	refused	1	if painted_word(rows:, i:, field: 1)>i: return -2
+projection.lsrk	198	1	len!=PAINTED_NONE	false	refused	1	if len!=PAINTED_NONE:
+projection.lsrk	203	1	!=	==	refused	1	if base_validate(word)!=as_u64(len): return -2
+projection.lsrk	203	1	base_validate(word)!=as_u64(len)	true	refused	1	if base_validate(word)!=as_u64(len): return -2
+projection.lsrk	206	1	painted_word(rows:, i:, field: 2)==PAINTED_NONE	false	refused	1	if painted_word(rows:, i:, field: 2)==PAINTED_NONE:
+projection.lsrk	206	1	==	!=	refused	1	if painted_word(rows:, i:, field: 2)==PAINTED_NONE:
+projection.lsrk	215	1	not	(removed)	refused	1	if not painted_put(edit dst:, edit w:, v: 0): return -1
+projection.lsrk	221	1	==	!=	refused	1	if pass==0:
+projection.lsrk	221	1	pass==0	true	refused	1	if pass==0:
+projection.lsrk	225	1	pass==0	false	SURVIVED	7	if pass==0: continue
+projection.lsrk	225	1	pass==0	true	refused	1	if pass==0: continue
+projection.lsrk	240	1	!=	==	refused	1	if pass!=2:

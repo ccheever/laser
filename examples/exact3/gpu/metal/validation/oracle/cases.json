@@ -1,0 +1,96 @@
+{
+  "src/validation_tests.rs": {
+    "target": "lib",
+    "prefix": "validate::tests::",
+    "default": [
+      "gm_validation_draw"
+    ],
+    "require": {
+      "seeded_transient_texture_descriptor_and_pass_uses": [
+        "gm_validation_texture"
+      ],
+      "seeded_transient_resolve_target": [
+        "gm_validation_texture"
+      ],
+      "seeded_baked_shader_registration_and_pipeline_reflection": [
+        "gm_stage"
+      ],
+      "seeded_two_sample_texture_and_pipeline_require_grant": [
+        "gm_validation_texture"
+      ],
+      "stable_draw_state_checks_once_per_pass": [
+        "gm_validation_draw",
+        "gm_validation_texture"
+      ],
+      "seeded_uncached_draw_validation_exceeds_bound": [
+        "gm_validation_draw",
+        "gm_validation_texture"
+      ],
+      "seeded_direct_draw_ranges_exceed_bound_slices": [
+        "gm_validation_draw",
+        "gm_validation_texture"
+      ]
+    }
+  },
+  "src/invalidation_tests.rs": {
+    "target": "lib",
+    "prefix": "validate::invalidation_tests::",
+    "default": [
+      "gm_validation_draw"
+    ],
+    "require": {
+      "changed_draw_state_refuses_before_publication": [
+        "gm_minimum",
+        "gm_stage",
+        "gm_validation_draw",
+        "gm_validation_texture",
+        "gm_library_key",
+        "gm_variant_find"
+      ],
+      "seeded_stale_draw_cache_accepts_each_invalid_draw": [
+        "gm_minimum",
+        "gm_stage",
+        "gm_validation_draw",
+        "gm_validation_texture"
+      ],
+      "a_draw_the_shared_check_refuses_after_a_valid_one_is_refused_by_its_text": [
+        "gm_minimum",
+        "gm_stage",
+        "gm_validation_draw",
+        "gm_validation_texture",
+        "gm_library_key",
+        "gm_variant_find"
+      ],
+      "a_run_the_shared_check_answers_gives_this_check_every_command": [
+        "gm_validation_draw",
+        "gm_validation_texture"
+      ]
+    }
+  },
+  "src/serves_tests.rs": {
+    "target": "lib",
+    "prefix": "validate::serves_tests::",
+    "default": [
+      "gm_stage"
+    ],
+    "require": {}
+  },
+  "tests/hostile.rs": {
+    "target": "hostile",
+    "prefix": "",
+    "default": [
+      "gm_queue_scan"
+    ],
+    "require": {
+      "seeded_unserved_pipelines_are_refused_in_frame_preflight": [
+        "gm_stage",
+        "gm_library_key",
+        "gm_variant_find"
+      ],
+      "seeded_hostile_records_are_refused_before_driver_work": [
+        "gm_queue_scan",
+        "gm_variant_find"
+      ]
+    }
+  }
+}

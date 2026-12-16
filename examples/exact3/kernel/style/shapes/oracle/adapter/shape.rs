@@ -10,45 +10,46 @@ pub(crate) fn text(f: impl Fn(&mut [u8]) -> i64) -> String {
     bytes.truncate(n.try_into().unwrap());
     String::from_utf8(bytes).unwrap()
 }
-fn length(v: u64) -> ShapeLength {
-    let f = f32::from_bits(v as u32);
-    match v >> 32 {
+fn length(a: &[u64], index: u32) -> ShapeLength {
+    let v = k::ks_shape_length_at(a, index).unwrap();
+    let f = f32::from_bits(v.valueBits);
+    match v.tag {
         0 => ShapeLength::Px(f),
         1 => ShapeLength::Percent(f),
         _ => unreachable!(),
     }
 }
-fn radius(v: u64) -> ShapeRadius {
-    match v >> 32 {
-        2 => ShapeRadius::Closest,
-        3 => ShapeRadius::Farthest,
-        _ => ShapeRadius::Length(length(v)),
+fn radius(a: &[u64], index: u32) -> ShapeRadius {
+    let v = k::ks_shape_radius_at(a, index).unwrap();
+    match v.tag {
+        0 => ShapeRadius::Length(length(a, v.length)),
+        1 => ShapeRadius::Closest,
+        2 => ShapeRadius::Farthest,
+        _ => unreachable!(),
     }
 }
 
 // The typed Rust view exists only for APIs lending &BasicShape.
 pub(crate) fn project(a: &[u64]) -> BasicShape {
     let v = k::ks_shape_outside_shape(a).unwrap();
-    let pos = || [length(a[v.x as usize]), length(a[v.y as usize])];
-    let start = v.first as usize;
+    let pos = || [length(a, v.x), length(a, v.y)];
     match v.tag {
         0 => BasicShape::None,
         1 => BasicShape::Circle {
-            radius: radius(a[v.radius as usize]),
+            radius: radius(a, v.radius),
             position: pos(),
         },
         2 => BasicShape::Ellipse {
-            radii: [radius(a[v.radius as usize]), radius(a[v.radiusY as usize])],
+            radii: [radius(a, v.radius), radius(a, v.radiusY)],
             position: pos(),
         },
         3 => BasicShape::Inset {
-            edges: std::array::from_fn(|i| length(a[start + i])),
-            radius: length(a[v.radius as usize]),
+            edges: std::array::from_fn(|i| length(a, v.first + u32::try_from(i).unwrap())),
+            radius: length(a, v.radius),
         },
         4 => BasicShape::Polygon {
-            points: a[start..][..2 * v.count as usize]
-                .chunks_exact(2)
-                .map(|p| (length(p[0]), length(p[1])))
+            points: (0..v.count)
+                .map(|i| (length(a, v.first + 2*i), length(a, v.first + 2*i + 1)))
                 .collect(),
             evenodd: v.evenodd != 0,
         },

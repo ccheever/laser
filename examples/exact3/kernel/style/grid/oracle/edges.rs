@@ -67,6 +67,17 @@ fn placement_css(a: &GridLine, b: &GridLine) -> String {
 fn css_ident(s: &str) -> String {
     css(|dst| k::ks_grid_identifier(s.as_bytes(), dst).unwrap())
 }
-fn scalar(value: f32, suffix: &str) -> String {
-    css(|dst| k::ks_grid_scalar(value.to_bits(), suffix.as_bytes(), dst).unwrap())
+impl GridPlacement {
+    pub fn parse(text:&str)->Option<Self>{Self::check(text)}
+    fn check(text:&str)->Option<Self>{
+        let (start,end)=placement_tokens(text)?;
+        Some(Self::from_lines(start,end))
+    }
+    pub fn from_lines(start:GridLine,end:GridLine)->Self{Self{start,end}}
+    pub fn css(&self)->String{placement_css(&self.start,&self.end)}
+    pub fn is_valid(&self)->bool{
+        let (a,x,first)=packed(&self.start);
+        let (b,y,last)=packed(&self.end);
+        k::ks_grid_placement_is_valid(a,x,b,y,first.as_bytes(),last.as_bytes()).unwrap()
+    }
 }

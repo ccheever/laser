@@ -15,7 +15,7 @@ pub(crate) struct DeclarationFiles {
 
 impl Default for DeclarationFiles {
     fn default() -> Self {
-        let mut rows = vec![0; 9];
+        let mut rows = vec![0; 10];
         assert_eq!(cli_capture_begin(&mut rows).unwrap(), 0);
         Self {
             rows,
@@ -78,14 +78,15 @@ impl DeclarationFiles {
             return Ok(self.leases[self.rows[4] as usize].clone());
         }
         assert_eq!(code, 4);
+        let attempt = u64::from(self.rows[2]) | (u64::from(self.rows[5]) << 32);
         #[cfg(test)]
         {
-            self.opens = self.rows[2] as usize;
+            self.opens = attempt.try_into().unwrap();
         }
         let result = read();
         loop {
             let code = cli_capture_complete(
-                self.rows[2],
+                attempt,
                 result.is_ok(),
                 result.as_deref().unwrap_or_default().as_bytes(),
                 &mut self.rows,
@@ -96,7 +97,7 @@ impl DeclarationFiles {
                 1 => return Err(result.unwrap_err()),
                 2 => self.grow(),
                 0 => {
-                    let row = 5 + 4 * self.rows[4] as usize;
+                    let row = 6 + 4 * self.rows[4] as usize;
                     let at = self.rows[row + 2] as usize;
                     let len = self.rows[row + 3] as usize;
                     let text: Arc<str> = std::str::from_utf8(&self.bytes[at..at + len]).unwrap().into();

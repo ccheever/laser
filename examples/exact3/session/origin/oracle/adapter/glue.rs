@@ -2,6 +2,14 @@ use ses_origin_bindings::*;
 use std::os::unix::ffi::OsStrExt;
 
 fn message(tag:u32,name:&str,path:&Path,id:&str,detail:&str,file:&Path,generated:&Path)->String {
+    if tag==16 && (detail.len()>u32::MAX as usize/4 || id.len()>u32::MAX as usize/4) {
+        let mut answer=message(160,name,path,"","",file,generated);
+        answer.push_str(detail);
+        answer.push_str(&message(161,"",path,"","",file,generated));
+        answer.push_str(id);
+        answer.push_str(&message(162,"",path,"","",file,generated));
+        return answer
+    }
     let path=path.to_string_lossy();
     let file=file.to_string_lossy();
     let generated=generated.to_string_lossy();
@@ -62,10 +70,17 @@ fn checked_app_id<'a>(app: &Path, compiled: &'a contract::CompiledCollection) ->
         Err(e) if e.kind()==io::ErrorKind::NotFound => (1,&[][..]),
         Err(_) => (2,&[][..]),
     };
-    let mut buf=vec![0; text.len().max(128)];
-    let result=ses_origin_read(status,text,id.as_bytes(),&mut buf).unwrap();
-    let detail=std::str::from_utf8(&buf[..result.count as usize]).unwrap();
-    match result.tag {
+    const PAGE:usize=1024*1024;
+    let (tag,buf)=if status==0 && (text.len()>PAGE || id.len()>PAGE) {
+        paged_id(text,id.as_bytes(),PAGE)
+    } else {
+        let mut bytes=vec![0; text.len().max(128)];
+        let result=ses_origin_read(status,text,&id.as_bytes()[..id.len().min(PAGE)],&mut bytes).unwrap();
+        bytes.truncate(result.count as usize);
+        (result.tag,bytes)
+    };
+    let detail=std::str::from_utf8(&buf).unwrap();
+    match tag {
         0 => Ok(id),
         1 => Err(at(1,name,&path,"")),
         16 => {

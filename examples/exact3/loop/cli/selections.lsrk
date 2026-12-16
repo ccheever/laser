@@ -1,0 +1,33 @@
+fn lo_cli_appendable(size, written: u32) -> bool:
+	facets no_gc, fuel
+	return written!=0 and written<=0xffffffff-size
+
+// Each boundary marks a path, price and all its four-word unit rows.
+// Build the sorted index, serialize the rows in that order and publish
+// a single report. The upper word of the result requests more scratch.
+@export_abi
+pub fn lo_cli_selections(margin: u64, text: Slice[u8], words: Slice[u64], bounds: Slice[u32], failures: Slice[u64], edit keys: Slice[u64], edit order: Slice[u32], edit spans: Slice[u64], edit data: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if bounds.len==0 or bounds[0]!=0: return LO_CLI_EMPTY
+	let n=bounds.len-1
+	if n>keys.len/2 or n>order.len or n>spans.len or bounds[n]!=words.len: return LO_CLI_EMPTY
+	for i in 0..<n:
+		let at=bounds[i]
+		let end=bounds[i+1]
+		if end>words.len or at>end or end-at<2: return LO_CLI_EMPTY
+		keys[2*i]=words[at]
+		keys[2*i+1]=words[at+1]
+	if not lo_cli_sort(text:,rows: keys.take(n*2),edit indices: order): return LO_CLI_EMPTY
+	var size=lo_cli_put(edit dst: data,at: 0,s: text)
+	for i in 0..<n:
+		let row=order[i]
+		let at=bounds[row]
+		let count=bounds[row+1]-at
+		let written=lo_cli_selection(text:,w: words.tail(at).take(count),edit dst: data.tail_mut(lo_cli_room(n: size,cap: data.len)))
+		if not lo_cli_appendable(size:,written:): return LO_CLI_EMPTY
+		spans[i]=lo_cli_span(at: size,size: written)
+		size+=written
+	if size>data.len: return as_u64(size)<<32
+	let bytes=lo_cli_report(selection: true,option: margin,text: data.take(size),rows: spans.take(n),errors: failures,edit dst:)
+	if bytes==0: return LO_CLI_EMPTY
+	return as_u64(bytes)

@@ -10,7 +10,7 @@ record P3TreeWalk:
 fn p3_tree_begin(tree: P3Tree) -> P3TreeWalk:
 	return P3TreeWalk(at: tree.root, prior: 0xffffffffffffffff, count: 0, visits: 0)
 
-fn p3_tree_query(walk: P3TreeWalk, s: Arena[P3TreeSlot], bound: P3Box, edit ids: Slice[u32]) -> P3TreeWalk:
+fn p3_tree_query(walk: P3TreeWalk, s: Arena[P3NodePage], bound: P3Box, edit ids: Slice[u32]) -> P3TreeWalk:
 	facets fuel
 	var r=walk
 	r.count=0
@@ -84,7 +84,7 @@ fn p3_tree_pair_limit(t: P3Tree, seed: bool, limit: u64) -> u64:
 	if seed: return limit
 	return 16*as_u64(t.slots)+64
 
-fn p3_tree_relist(tree: P3Tree, s: Arena[P3TreeSlot], edit moves: Arena[u32], edit pairs: Arena[P3CacheBlock], capacity, bound: u64) -> P3Tree:
+fn p3_tree_relist(tree: P3Tree, s: Arena[P3NodePage], edit moves: Arena[u32], edit pairs: Arena[P3PairPage], capacity, bound: u64) -> P3Tree:
 	facets fuel
 	var t=tree
 	if not t.listed or t.moved==0: return t
@@ -105,7 +105,7 @@ fn p3_tree_relist(tree: P3Tree, s: Arena[P3TreeSlot], edit moves: Arena[u32], ed
 	var ids: FixedArray[u32, 64]=fixed_new()
 	for i in 0..<n:
 		let id=moves[i]
-		let node=s[id].leaf
+		let node=p3_slot_read(s:, index: id).leaf
 		if node==0xffffffffffffffff: continue
 		let box=p3_tree_box(s:, i: node)
 		var walk=p3_tree_begin(t)

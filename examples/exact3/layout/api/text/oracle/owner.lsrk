@@ -127,3 +127,10 @@ owner LaTextStorage:
 		installed=state[0]
 		kind=state[1]
 		return ok
+
+	// Continue the scalar digest on a fresh page. The caller transfers
+	// only the preceding owner's hash, never a partial UTF-8 scalar.
+	fn resume(previous: u64) -> bool:
+		if bytes.len!=0: return false
+		digest=previous
+		return true

@@ -31,9 +31,17 @@ def producers(src):
         let withheld=(offer>>32) as u32;
 """)
     code=code.replace("budget.remaining += withheld;","budget.remaining=txn_k::la_txn_window(2,budget.remaining,budget.spent,withheld).unwrap().try_into().unwrap();")
-    code=code.replace("writes: VecDeque<Write<T>>","writes: JobQueue<Write<T>>").replace("writes: VecDeque::new()","writes: JobQueue::new()")
+    code=code.replace("writes: VecDeque<Write<T>>","writes: JobWrites<T>").replace("writes: VecDeque::new()","writes: JobWrites::new(session,generation)")
     code=code.replace("use crate::no_std_collections::HashMap;","").replace("collections::{BTreeMap, LinkedList, VecDeque}","collections::LinkedList")
-    code=code.replace("BTreeMap<ShapeTicket, (usize, ShapeInput)>","Vec<(ShapeTicket, (usize, ShapeInput))>")
+    code=code.replace("BTreeMap<ShapeTicket, (usize, ShapeInput)>","Vec<usize>")
+    start=code.index("if self.tree.mutations().is_none()",code.index("pub fn write("))
+    end=code.index("self.writes.push_back(Box::new(edit));",start)+len("self.writes.push_back(Box::new(edit));")
+    code=code[:start]+"""if !self.writes.enqueue(self.tree.mutations().is_some(),Box::new(edit)) {
+            return WriteDisposition::ReadOnly;
+        }"""+code[end:]
+    code=code.replace("generation,\n            ..Default::default()", "generation,\n            inline_cache: InlineCacheSlot::owned(session,generation),\n            ..Default::default()")
+    lines=src/"lines.rs"
+    lines.write_text(span(lines.read_text(),"#[derive(Default)]\npub struct InlineCacheSlot","#[cfg(test)]",(jobs/"cache_slot.rs").read_text()))
     code=code.replace("stack: Vec<ActiveFrame>","stack: FrameStack")
     code=code.replace("pub trait SolverFrame {","pub trait SolverFrame { fn jobs_provider(&self)->&'static str {core::any::type_name::<Self>()}")
     code+="\n"+(jobs/"providers.rs").read_text()
@@ -46,7 +54,7 @@ def producers(src):
         budget.remaining=offer as u32;
         self.0.set(*budget);""",1))
     shape.install(src)
-    for path in (job,retire,cold_path,src/"job/shaping.rs",src/"incremental/state.rs",src/"incremental/children.rs"):
+    for path in (job,retire,cold_path,lines,src/"shaper.rs",src/"job/shaping.rs",src/"incremental/state.rs",src/"incremental/children.rs"):
         path.write_text(path.read_text().replace("jobs_k::","txn_k::"))
     obs=api/"observe/oracle/adapter"
     base=src/"incremental"

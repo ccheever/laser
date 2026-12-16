@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+source.lsrk	5	1	or	and	refused	14	return tag==1 or tag==2
+source.lsrk	5	1	==	!=	refused	17	return tag==1 or tag==2
+source.lsrk	5	1	==	!=	refused	8	return tag==1 or tag==2
+source.lsrk	12	1	==	!=	refused	16	if split==1: return side==0
+source.lsrk	12	1	split==1	false	refused	14	if split==1: return side==0
+source.lsrk	16	1	==	!=	refused	8	return side==1
+source.lsrk	17	1	and	or	refused	8	if b<=start and not (a==b and a==start and tag==2):
+source.lsrk	17	1	==	!=	refused	12	if b<=start and not (a==b and a==start and tag==2):
+source.lsrk	18	1	side!=0	true	refused	12	if side!=0: return false
+source.lsrk	21	1	>=	>	refused	9	if a>=stop:
+source.lsrk	27	1	true	false	refused	17	return true
+source.lsrk	28	1	==	!=	refused	14	if tag==0:
+source.lsrk	28	1	tag==0	true	refused	10	if tag==0:
+source.lsrk	29	1	side==0	true	refused	16	if side==0:
+source.lsrk	30	1	<=	<	refused	8	if a<=start: state[2]=style
+source.lsrk	30	1	a<=start	false	refused	14	if a<=start: state[2]=style
+source.lsrk	32	1	<	<=	refused	8	return a<start
+source.lsrk	33	1	b<=stop	true	refused	8	if b<=stop: return false
+source.lsrk	33	1	b<=stop	false	refused	11	if b<=stop: return false
+source.lsrk	36	1	true	false	refused	18	return true
+source.lsrk	37	1	==	!=	refused	10	if side==0 or not te_edit_marker(tag): return false
+source.lsrk	37	1	false	true	refused	14	if side==0 or not te_edit_marker(tag): return false
+source.lsrk	44	1	pair.len<2 or start>end or end>size or a>b or b>size or tag>8	false	refused	6	if pair.len<2 or start>end or end>size or a>b or b>size or tag>8: return -1
+source.lsrk	44	1	or	and	refused	7	if pair.len<2 or start>end or end>size or a>b or b>size or tag>8: return -1
+source.lsrk	44	1	>	>=	refused	13	if pair.len<2 or start>end or end>size or a>b or b>size or tag>8: return -1
+source.lsrk	44	1	>	>=	refused	13	if pair.len<2 or start>end or end>size or a>b or b>size or tag>8: return -1
+source.lsrk	44	1	>	>=	refused	12	if pair.len<2 or start>end or end>size or a>b or b>size or tag>8: return -1
+source.lsrk	44	1	>	>=	refused	15	if pair.len<2 or start>end or end>size or a>b or b>size or tag>8: return -1
+source.lsrk	44	1	<	<=	refused	10	if pair.len<2 or start>end or end>size or a>b or b>size or tag>8: return -1
+source.lsrk	47	1	hi>end	true	refused	11	if hi>end: hi=end
+source.lsrk	48	1	tag!=0	true	refused	14	if tag!=0:
+source.lsrk	49	1	a<start or a>end	true	refused	7	if a<start or a>end: return 0
+source.lsrk	50	1	a==start and start>0 and tag==2	false	refused	11	if a==start and start>0 and tag==2: return 0
+source.lsrk	50	1	==	!=	refused	12	if a==start and start>0 and tag==2: return 0
+source.lsrk	50	1	and	or	refused	16	if a==start and start>0 and tag==2: return 0
+source.lsrk	51	1	a==end and end<size and tag!=2	true	refused	11	if a==end and end<size and tag!=2: return 0
+source.lsrk	51	1	==	!=	refused	9	if a==end and end<size and tag!=2: return 0
+source.lsrk	51	1	!=	==	refused	10	if a==end and end<size and tag!=2: return 0
+source.lsrk	51	1	<	<=	refused	9	if a==end and end<size and tag!=2: return 0
+source.lsrk	53	1	lo<start	true	refused	11	if lo<start: lo=start

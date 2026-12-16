@@ -1,0 +1,13 @@
+{
+  "inputs": {
+    "GROUPS.tsv": "8f887405d49968d3f8435fb504114054fce395dd625096a183aa6ca5301b6679",
+    "flight/join.txt": "5b3048992fa771c42c124c49cadd7b2ce2072f8cfc274cf74915eb86484e8aae",
+    "flight/oracle/sweep.py": "81e15e20f66bb4c243b12f80289f0a54f6e2084f9a38a07372aa700a72d4e884",
+    "oracle/integration.py": "40a48bdeec39bd535d5c69641d51148792a94ec333bfb8950b39520a85c5cff8",
+    "oracle/navigation.py": "9ed9c63ff37588d3e4094746f8966e9dcfda4ee77cf4d55ce78655182e0e1853",
+    "shared/modal.lsrk": "94bc075cb2016851834b8e059b69183d3c6b7c85884ccd8681094d5d50863363",
+    "shared/modal_api.lsrk": "49067fddb48639b4a4e3dcb8eda01d5710bf634cb13ebbf08650b2156cd5e249",
+    "shared/retained_api.lsrk": "9ab46d96d927a32615ff32b2409967b215943b9156c6f8840d6f8016698f833c"
+  },
+  "sample": "17116b3fe21d4ae1ccd05df0764dbbdd74b8a8d4792342bccf3467ea9c9f1397"
+}

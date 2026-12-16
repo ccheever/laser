@@ -26,5 +26,17 @@ fn result_classes(){
             compare!(gv_present_queued,q,out,queued as u32);
         }
     }
+    let mut seed=0xa51c2b39u32;
+    for _ in 0..32 {
+        seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        let r=R::from_raw(seed as i32);
+        let fence=(seed&1) as u64;
+        let q=[1,seed as u64,fence,9,9];
+        let state=rust_queued(Err(r));
+        let mut after=q;
+        after[3]=(state!=Queued::No) as u64*fence;
+        after[4]=(state==Queued::No) as u64;
+        compare!(gv_present_queued,q,after,state as u32);
+    }
     for width in [0,1,u32::MAX]{for height in [0,1,u32::MAX]{let _=crate::VulkanDevice::check_extent(Size{width,height});}}
 }

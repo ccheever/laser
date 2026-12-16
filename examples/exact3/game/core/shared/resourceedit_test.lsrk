@@ -1,0 +1,248 @@
+from "payload.lsrk" import GcPayload, GcPayloadCell, GcPayloadPool, gc_payload_pool, gc_payload_find, gc_payload_release, gc_payload_share
+from "capture_ops.lsrk" import GcHistoryResource
+from "capture.lsrk" import GcCaptureRow, GcCaptureSet, GcCaptureMove, gc_captured_slot, gc_captured_empty, gc_captured_hold, gc_captured_restore, gc_captured_finish, gc_captured_drop
+from "resourcewire.lsrk" import GcResourceValue, GcResourceDecode, gc_resource_empty, gc_resource_decode, gc_resource_encode
+from "resourceedit.lsrk" import GcResourceEditor, GcResourceMut, gc_edit_cell, gc_edit_begin, gc_edit_assign, gc_edit_end
+
+fn gc_editor_load(src: Slice[u64], edit pos: u32, edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], edit editors: Arena[GcResourceEditor], edit live: Arena[GcCaptureRow]) -> bool:
+	facets fuel
+	var data: FixedArray[u8,32]=fixed_new()
+	for i in 0..<3:
+		if src.len-pos<2: return false
+		let id=src[pos]
+		let n=as_u32(src[pos+1])
+		pos+=2
+		if n>32 or src.len-pos<n: return false
+		for j in 0..<n: data[j]=as_u8(src[pos+j])
+		pos+=n
+		var value=gc_resource_empty(id:, body: i+1)
+		if pool.used>pool.limit or pool.used>bytes.len: return false
+		let decoded=gc_resource_decode(edit pool:, edit cells:, edit bytes:, edit dst: value, src: data.as_slice().take(n), pos: 0)
+		if decoded.code!=0 or decoded.pos!=n: return false
+		var row=gc_captured_slot(kind: id, content: false)
+		row.item.root=value.root
+		row.item.revision=1
+		row.hashed=true
+		row.item.digest=44
+		if not live.push(row) or not editors.push(gc_edit_cell(kind: id, body: i+1)): return false
+	return true
+
+fn gc_editor_fold(edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], root: GcPayload, body, n: u32, edit sum: u64) -> bool:
+	facets fuel
+	var data: FixedArray[u8,32]=fixed_new()
+	let item=GcResourceValue(body:, root:)
+	if n>32 or not gc_resource_encode(edit cells:, edit bytes:, item:, edit dst: data.as_mut_slice().take_mut(n)): return false
+	sum=0
+	for i in 0..<n: sum=sum*%257+%as_u64(data[i])
+	return true
+
+fn gc_editor_observe(edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], edit live: Arena[GcCaptureRow], edit saved: Arena[GcCaptureRow], edit dst: Slice[u64], edit written: u32) -> bool:
+	facets fuel
+	if dst.len-written<15: return false
+	for i in 0..<3:
+		let root=live.at(i).item.root
+		let other=saved.at(i).item.root
+		let cell=gc_payload_find(edit cells:, root:)
+		let same=root.slot==other.slot and root.generation==other.generation
+		if cell.claims!=1+as_u64(same): return false
+		var now: u64=0
+		var prior: u64=0
+		if not gc_editor_fold(edit cells:, edit bytes:, root:, body: i+1, n: cell.size, edit sum: now): return false
+		if not gc_editor_fold(edit cells:, edit bytes:, root: other, body: i+1, n: cell.size, edit sum: prior): return false
+		var raw=as_u64(bytes.at(cell.start))
+		if i==0:
+			raw=0
+			for j in 0..<4: raw=raw|(as_u64(bytes.at(cell.start+8+j))<<(8*j))
+		if i==1: raw=as_u64(bytes.at(cell.start+5))
+		dst[written]=as_u64(cell.size)
+		dst[written+1]=now
+		dst[written+2]=prior
+		dst[written+3]=as_u64(same)
+		dst[written+4]=raw
+		written+=5
+	return true
+
+fn gc_editor_apply(edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], edit editors: Arena[GcResourceEditor], edit live: Arena[GcCaptureRow], slot, first, second: u32, revision: u64) -> bool:
+	facets fuel
+	let loan=gc_edit_begin(edit editors:, edit live:, slot:, readers: 0, frozen: false)
+	if loan.status!=0: return false
+	if pool.used>pool.limit or pool.used>bytes.len: return false
+	if not gc_edit_assign(edit pool:, edit cells:, edit bytes:, edit editors:, edit live:, loan:, revision:, index: as_u32(slot!=2), bits: first): return false
+	if slot!=2:
+		if pool.used>pool.limit or pool.used>bytes.len: return false
+		if not gc_edit_assign(edit pool:, edit cells:, edit bytes:, edit editors:, edit live:, loan:, revision: revision+1, index: 2+slot*2, bits: second): return false
+	if not gc_edit_end(edit editors:, loan:): return false
+	let row=live.at(slot)
+	return row.item.revision==revision and not row.hashed and row.item.digest==0
+
+fn gc_editor_restore(edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], edit live: Arena[GcCaptureRow], capture: GcCaptureSet, edit saved: Arena[GcCaptureRow], edit moves: Arena[GcCaptureMove], revision: u64) -> bool:
+	facets fuel
+	var held=gc_captured_empty()
+	if pool.used>bytes.len: return false
+	if not gc_captured_restore(edit pool:, edit cells:, edit bytes:, schema: 91, edit live:, capture:, edit saved:, edit moves:, edit held:, revision:): return false
+	if pool.used>bytes.len: return false
+	if not gc_captured_finish(edit pool:, edit cells:, edit bytes:, edit held:, edit moves:): return false
+	return pool.used==26
+
+@export_abi
+pub fn gc_resourceedit_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	var pool=gc_payload_pool(limit: 52)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var editors: Arena[GcResourceEditor]=arena_new(0)
+	var live: Arena[GcCaptureRow]=arena_new(0)
+	var saved: Arena[GcCaptureRow]=arena_new(0)
+	var moves: Arena[GcCaptureMove]=arena_new(0)
+	var capture=gc_captured_empty()
+	var pos: u32=0
+	var written: u32=0
+	if not gc_editor_load(src:, edit pos:, edit pool:, edit cells:, edit bytes:, edit editors:, edit live:): return false
+	if pool.used>bytes.len: return false
+	if not gc_captured_hold(edit pool:, edit cells:, edit bytes:, schema: 91, edit live:, edit capture:, edit saved:): return false
+	if not gc_editor_observe(edit cells:, edit bytes:, edit live:, edit saved:, edit dst:, edit written:): return false
+	for i in 0..<12:
+		if src.len-pos<5: return false
+		let revision=2+as_u64(i)*3
+		let prior=live.at(1)
+		if i==0:
+			let blocked=gc_edit_begin(edit editors:, edit live:, slot: 1, readers: 0, frozen: false)
+			if pool.used>pool.limit or pool.used>bytes.len: return false
+			if gc_edit_assign(edit pool:, edit cells:, edit bytes:, edit editors:, edit live:, loan: blocked, revision: 99, index: 5, bits: 5): return false
+			if editors.at(1).written or not gc_edit_end(edit editors:, loan: blocked): return false
+		let read=gc_edit_begin(edit editors:, edit live:, slot: 1, readers: 0, frozen: false)
+		if not gc_edit_end(edit editors:, loan: read): return false
+		if live.at(1).item.revision!=prior.item.revision or live.at(1).hashed!=prior.hashed: return false
+		if not gc_editor_observe(edit cells:, edit bytes:, edit live:, edit saved:, edit dst:, edit written:): return false
+		if not gc_editor_apply(edit pool:, edit cells:, edit bytes:, edit editors:, edit live:, slot: 0, first: as_u32(src[pos]), second: as_u32(src[pos+1]), revision:): return false
+		if not gc_editor_observe(edit cells:, edit bytes:, edit live:, edit saved:, edit dst:, edit written:): return false
+		if not gc_editor_apply(edit pool:, edit cells:, edit bytes:, edit editors:, edit live:, slot: 1, first: as_u32(src[pos+2]), second: as_u32(src[pos+3]), revision:): return false
+		if not gc_editor_apply(edit pool:, edit cells:, edit bytes:, edit editors:, edit live:, slot: 2, first: as_u32(src[pos+4]), second: 0, revision:): return false
+		pos+=5
+		if not gc_editor_observe(edit cells:, edit bytes:, edit live:, edit saved:, edit dst:, edit written:): return false
+		if i%3==2:
+			if not gc_editor_restore(edit pool:, edit cells:, edit bytes:, edit live:, capture:, edit saved:, edit moves:, revision: revision+2): return false
+		if not gc_editor_observe(edit cells:, edit bytes:, edit live:, edit saved:, edit dst:, edit written:): return false
+	if pool.used>bytes.len: return false
+	if not gc_captured_drop(edit pool:, edit cells:, edit bytes:, edit capture:, edit saved:): return false
+	for i in 0..<3:
+		var root=live.at(i).item.root
+		if pool.used>bytes.len or not gc_payload_release(edit pool:, edit cells:, edit bytes:, edit root:): return false
+	return pos==src.len and written==dst.len and pool.used==0
+
+fn gc_editor_fault(fault: u32) -> bool:
+	facets fuel
+	var pool=gc_payload_pool(limit: 4)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var editors: Arena[GcResourceEditor]=arena_new(0)
+	var live: Arena[GcCaptureRow]=arena_new(0)
+	var value=gc_resource_empty(id: 57, body: 3)
+	if pool.used>pool.limit or pool.used>bytes.len: return false
+	let decoded=gc_resource_decode(edit pool:, edit cells:, edit bytes:, edit dst: value, src: b"q", pos: 0)
+	if decoded.code!=0: return false
+	var row=gc_captured_slot(kind: 57, content: fault==5)
+	if fault!=6: row.item.root=value.root
+	row.item.revision=7
+	row.hashed=true
+	row.item.digest=44
+	var editor=gc_edit_cell(kind: 57, body: 3)
+	if editor.written or editor.held!=0 or editor.serial!=0: return false
+	if fault==0: editor.kind=58
+	if fault==1: editor.body=0
+	if fault==2: editor.body=4
+	if fault==3: editor.serial=18446744073709551615
+	if not editors.push(editor) or not live.push(row): return false
+	let loan=gc_edit_begin(edit editors:, edit live:, slot: as_u32(fault==8), readers: as_u64(fault==7), frozen: fault==4)
+	if fault<9:
+		if fault==4: return loan.status==3
+		if fault==5: return loan.status==4
+		if fault==6: return loan.status==1
+		if fault==7: return loan.status==2
+		return loan.status==9 and editors.at(0).held==0
+	if loan.status!=0: return false
+	if gc_edit_begin(edit editors:, edit live:, slot: 0, readers: 0, frozen: false).status!=2: return false
+	var trial=loan
+	if fault==9: trial.slot=1
+	if fault==10: trial.ticket=0
+	if fault==11: trial.status=1
+	if fault==12:
+		if not gc_edit_end(edit editors:, loan:): return false
+	if fault==13:
+		row.content=true
+		live[0]=row
+	if fault==14:
+		row.item.root.kind=58
+		live[0]=row
+	if fault==15:
+		row.item.root.generation=3
+		live[0]=row
+	var index: u32=0
+	var bits: u32=9
+	if fault==16: index=1
+	if fault==17: bits=256
+	if fault==19:
+		var changed=editors.at(0)
+		changed.body=2
+		editors[0]=changed
+	if fault==20:
+		var changed=editors.at(0)
+		changed.held=1
+		editors[0]=changed
+		return not gc_edit_end(edit editors:, loan:)
+	if fault==21:
+		var cell=cells.at(0)
+		cell.size=0
+		cells[0]=cell
+	if fault==22:
+		var empty: Arena[GcResourceEditor]=arena_new(0)
+		var absent: Arena[GcCaptureRow]=arena_new(0)
+		if gc_edit_begin(edit editors: empty, edit live:, slot: 0, readers: 0, frozen: false).status!=9: return false
+		if gc_edit_begin(edit editors:, edit live: absent, slot: 0, readers: 0, frozen: false).status!=9: return false
+		if pool.used>pool.limit or pool.used>bytes.len: return false
+		if gc_edit_assign(edit pool:, edit cells:, edit bytes:, edit editors: empty, edit live:, loan:, revision: 19, index:, bits:): return false
+		if pool.used>pool.limit or pool.used>bytes.len: return false
+		return not gc_edit_assign(edit pool:, edit cells:, edit bytes:, edit editors:, edit live: absent, loan:, revision: 19, index:, bits:)
+	if fault==18:
+		var copy=gc_resource_empty(id: 57, body: 3)
+		var other=copy.root
+		if not gc_payload_share(edit cells:, source: row.item.root, edit dst: other): return false
+		pool.limit=1
+	if pool.used>pool.limit or pool.used>bytes.len: return false
+	if gc_edit_assign(edit pool:, edit cells:, edit bytes:, edit editors:, edit live:, loan: trial, revision: 19, index:, bits:): return false
+	if fault<=12 and gc_edit_end(edit editors:, loan: trial): return false
+	if fault!=18:
+		let next=live.at(0)
+		return next.item.revision==7 and next.hashed and next.item.digest==44 and bytes.at(0)==113
+	let marked=live.at(0)
+	if marked.item.revision!=19 or marked.hashed or marked.item.digest!=0: return false
+	pool.limit=4
+	if pool.used>pool.limit or pool.used>bytes.len: return false
+	if gc_edit_assign(edit pool:, edit cells:, edit bytes:, edit editors:, edit live:, loan:, revision: 20, index:, bits:): return false
+	if not gc_edit_end(edit editors:, loan:): return false
+	let fresh=gc_edit_begin(edit editors:, edit live:, slot: 0, readers: 0, frozen: false)
+	if gc_edit_end(edit editors:, loan:): return false
+	if pool.used>pool.limit or pool.used>bytes.len: return false
+	if not gc_edit_assign(edit pool:, edit cells:, edit bytes:, edit editors:, edit live:, loan: fresh, revision: 21, index:, bits:): return false
+	return gc_edit_end(edit editors:, loan: fresh) and pool.used==2 and bytes.at(0)==113 and bytes.at(1)==9
+
+@export_abi
+pub fn test_gc_editor_policy() -> bool:
+	facets fuel
+	for i in 0..<9:
+		if not gc_editor_fault(i): return false
+	return true
+
+@export_abi
+pub fn test_gc_editor_stale() -> bool:
+	facets fuel
+	for i in 9..<18:
+		if not gc_editor_fault(i): return false
+	return true
+
+@export_abi
+pub fn test_gc_editor_shared_failure() -> bool:
+	facets fuel
+	for i in 18..<23:
+		if not gc_editor_fault(i): return false
+	return true

@@ -1,0 +1,64 @@
+fn rebuild(generation:u32,lost:bool,ids:&[u32],off:&[u32],close:u64,open:u64,fail:u64,save:bool){
+    let log=Events::default();
+    let mut s=Replacement::new(log.clone(),fail);
+    s.table.0=generation;s.mode.visible=true;s.replies.push(u64::MAX);
+    s.close=close;s.open=open;
+    if lost{s.loss=Some("lost".into());}
+    let mut q=vec![generation.into(),lost as u64,close,open,ids.len() as u64,off.len() as u64,0,0,0,0];
+    for (i,&id) in ids.iter().enumerate(){
+        let chain=800+i as u64*3;
+        s.surfaces.insert(id,present::Surface(id.into(),true,chain,None));
+        q.extend([id.into(),if fail==id as u64{LOST}else{0},chain,chain+1,0]);
+    }
+    for &id in off{s.offscreen.insert(id,());q.push(id.into());}
+    let offset=q.len();
+    q.resize(offset+ids.len(),0);
+    let mut out=q.clone();
+    let r=s.recover_device();
+    assert_eq!(s.replies,[u64::MAX]);assert!(s.mode.visible);
+    assert_eq!(s.offscreen.len(),off.len());
+    for &id in off{assert!(s.offscreen.contains_key(&id));}
+    for (i,id) in ids.iter().enumerate(){out[14+5*i]=s.surfaces[id].2;}
+    out[0]=s.generation().into();out[1]=s.loss.is_some() as u64;
+    if let Err(why)=&r{
+        out[6]=if why.starts_with("device is live"){1}
+            else if why.contains("exhausted"){2}
+            else if why.contains("could not finish"){3}
+            else if why=="open"{4}
+            else if why.contains("could not rebuild"){5}
+            else{panic!("{why}")};
+    }
+    for e in log.borrow().chunks_exact(4){
+        if e[0]==2823{let k=offset+out[7] as usize;out[k]=e[1];out[7]+=1;}
+        if e[0]==2824{out[8]=1;}
+    }
+    out[9]=s.table.1;
+    let code=if r.is_ok(){0}else{2};
+    if save{compare!(gv_queue_renew,q,out,code);}
+    else{
+        let mut a=q.clone();
+        let status=bridge::gv_queue_renew(&mut a).unwrap();
+        assert_eq!((status,a),(code,out),"differential gv_queue_renew {q:?}");
+    }
+}
+#[test]
+fn restore(){
+    let ids=[u32::MAX,0,41];
+    for (generation,lost) in [(1,false),(1,true),(u32::MAX-1,true),(u32::MAX,true)]{
+        for (close,open,fail) in [(0,0,99),(2,0,99),(0,LOST,99),(0,0,0),(0,0,41),(0,0,u32::MAX as u64)]{
+            rebuild(generation,lost,&ids,&[13,77],close,open,fail,true);
+        }
+    }
+    rebuild(9,true,&[],&[],0,0,99,true);
+    if std::env::var_os("GV_CAPTURE").is_none(){return;}
+    let mut seed=1187u64;
+    let mut next=||{seed^=seed<<13;seed^=seed>>7;seed^=seed<<17;seed};
+    let mut count=0;
+    for _ in 0..GENERATED{
+        let ids=[next() as u32|0x80000000,next() as u32&0x3fffffff,(next() as u32&0x3fffffff)|0x40000000];
+        let fail=if next()%2==0{ids[next() as usize%3].into()}else{u64::MAX};
+        rebuild(next() as u32|1,next()%5!=0,&ids[..next() as usize%4],&[],if next()%9==0{2}else{0},if next()%8==0{LOST}else{0},fail,false);
+        count+=1;
+    }
+    println!("generated {count}");
+}

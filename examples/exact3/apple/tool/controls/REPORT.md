@@ -2,17 +2,20 @@
 
 All six files and 1,140 assigned lines have rung 2 evidence. The
 two production hook files are complete. Four Rust test files have
-replays. No file is at rung 0, 1, 3 or 4. The lead still needs to
-route the root inventory to the group table. Count each path once.
-See [NOTES.md](NOTES.md).
+replays. No file is at rung 0, 1, 3 or 4. The lead's inventory selects the
+group table. The redundant parent rows still need the lead's patch.
+The group count includes each path once.
+See [the audit response](AUDIT-RESPONSE.md) and [the lead handoff](NOTES.md).
 
 | Status at rung 2 | Files | Rust lines | Scope |
 | --- | ---: | ---: | --- |
 | Complete | 2 | 130 | Control hooks and gesture hooks |
 | Replayed | 4 | 1,010 | Pan, date picker, S2 textarea and gesture tests |
 
-The gate runs 483 portable checks per engine and five million generated
-comparisons. An additional 100,000 malformed byte strings exercise the
+On macOS, `./check.sh` exited 0 with compiler `3214567e49`.
+It ran 483 portable checks per engine and five million generated
+comparisons. Other hosts keep the same K replays and skip
+the two macOS-only Rust suites. An additional 100,000 malformed byte strings exercise the
 gesture text boundary. The new test drivers stay outside the production
 join. Scripted device responses establish harness behavior only.
 
@@ -22,12 +25,12 @@ The K code builds without Rust. The hook library has 30 approved and
 14 residual Lean sites. The standalone replay has 246 checks and the
 two plan representations have 132 combined checks. All passed on
 optimized native, ASan/UBSan, Pilot and Wasm. Two million generated
-native comparisons agreed. The mutation sweep rejected 87 changes
+native comparisons agreed. The regenerated mutation sweep rejected 67 of 68 changes
 and retained one equivalent cursor extension. Nine directed mutations,
 six early exits and six discarded K results were detected.
 
 All 52 hook tests passed. The 203-source join with selection approved
-6,283 sites with 4,012 residuals. Both pan tests passed in this join.
+6,286 sites with 4,015 residuals. Both pan tests passed in this join.
 Both original date tests passed and the supplemental K-emitted hooks
 served all three timezone runs. Four supplemental textarea variants
 compiled for iOS Simulator. The standalone Rust harness never invokes
@@ -88,23 +91,25 @@ eight sampled faults.
 
 ## Library comparison
 
-The joined library run passed 423 tests, failed one and ignored 43.
-One test was excluded. The only failure was
+The stock and joined library runs each passed 423 tests, failed one
+and ignored 43. Each excluded the PID 1 test. The only failure was
 `ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result`.
 The unmodified control failed the identical assertion with the same
 diagnostic. Both Cargo commands exited 101. The group checks for new
 failures and retains this one. It precludes a rung 3 claim.
 
-The prior repository gate twice exceeded 60 seconds during Python
-reference validation. Both follow-up attempts exceeded the budget during
-cap regressions after all seven budget categories passed. Run separately,
-22 cap regressions, issue formatting and 2,371 reference checks passed.
+The dependent exact-macos run passed 128 tests in 14 suites, with
+77 ignored and zero failures. All five regression tests for target
+selection and stock comparisons passed. Linux target selection was
+tested via rustc cfg on macOS. A native Linux run remains unverified.
 
-The pre-change and S2 full checks each passed the comparison and
-128 exact-macos tests across 14 suites. The final gesture check exited
-1. The dependent passed 127 tests, ignored 77 and failed one. In
-`appkit_navigation_scroll_keeps_native_range_and_indicator_clearance`,
-Swift reported `Precondition failed: only the resting offset is due`.
-The entire exact-macos command then passed 128 and ignored 77 on the
-same joined build. The original failure remains in
-[evidence.json](evidence.json) alongside the separate dependent retry.
+Both audit runs of `npm run check` passed all seven budget categories,
+22 cap regressions and issue formatting. Both then returned
+`LLP references and metadata: spawnSync python3 ETIMEDOUT` at the
+shared 60-second limit. The standalone `python3 ref-check` passed
+2,475 references across 337 LLP documents with zero unchecked.
+
+The earlier gesture run had an intermittent AppKit failure. The full
+dependent retry passed. The original failure and the retry remain in
+the evidence at commit 081cb29c04. The current [evidence](evidence.json)
+records only the new run.

@@ -144,5 +144,54 @@ fn main() {
     put(4, 0, &[]);
     walk(&t, &g, 1_000_000);
     check(&t, &g, 1_000_000, 0);
-    println!("{ok} {refused} {comparisons} {found} {}", many.len());
+    let (props, replacements, misses) = attributes();
+    println!("{ok} {refused} {comparisons} {found} {} {props} {replacements} {misses}", many.len());
+}
+
+fn attributes() -> (usize, usize, usize) {
+    let mut seed = 0x746e_b213_4623_aa97;
+    let mut rust = PropList::new();
+    let mut actual = Attributes::default();
+    let mut count = 0;
+    let mut replacements = 0;
+    let mut misses = 0;
+    let long = "x".repeat(4096);
+    let texts = ["", "a\0b", "🦀", "e\u{301}", "\r\n\t", "東京", &long];
+    for step in 0..1_000_000 {
+        if step % 257 == 0 {
+            rust = PropList::new();
+            actual = Attributes::default();
+        }
+        let pick = |x: u32| PropId::ALL[x as usize % PropId::ALL.len()];
+        let key = pick(next(&mut seed));
+        let n = next(&mut seed);
+        let bits = u64::from(n) << 32 | u64::from(next(&mut seed));
+        let value = match n & 3 {
+            0 => PropValue::from(texts[(n >> 2) as usize % texts.len()]),
+            1 => PropValue::Bool(n & 4 != 0),
+            2 => PropValue::Int(bits as i64),
+            _ => PropValue::Float(f64::from_bits(bits & 0xffef_ffff_ffff_ffff)),
+        };
+        replacements += usize::from(rust.set(key, value.clone()).is_some());
+        actual.set(key, &value);
+        let query = if step & 1 == 0 { key } else { pick(next(&mut seed)) };
+        let row = actual.get(query);
+        let expected = rust.get(query);
+        misses += usize::from(expected.is_none());
+        let matched = match (expected, row) {
+            (None, None) => true,
+            (Some(PropValue::Str(s)), Some(v)) => v.tag == 0 && v.bits == s.len() as u64
+                && actual.str(query) == Some(s.as_str()),
+            (Some(PropValue::Bool(b)), Some(v)) => v.tag == 1 && actual.bool(query) == Some(*b),
+            (Some(PropValue::Int(i)), Some(v)) => v.tag == 2 && v.bits == *i as u64,
+            (Some(PropValue::Float(f)), Some(v)) => v.tag == 3 && v.bits == f.to_bits(),
+            _ => false,
+        };
+        assert!(matched, "attribute {step} {key:?} {value:?}, query {query:?}, expected {expected:?}");
+        if step % 31 == 0 {
+            assert_eq!(actual.borrow(), &rust, "loan {step} {key:?} {value:?}");
+        }
+        count += 1;
+    }
+    (count, replacements, misses)
 }

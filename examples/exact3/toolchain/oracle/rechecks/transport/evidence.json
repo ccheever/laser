@@ -2710,6 +2710,7 @@
       "targeted_assertions": 210,
       "mutation_inputs_sha256": "73e7b8d9988d8fdf8620a07c5072c12cfd641ce6183cd2cfeabefdc8605d44fc",
       "mutation_commands_sha256": "c2e4bdae2d53318fa9981fe69ab9b83ccc5c3a916d4e661c9afbf349752923be",
+      "cached_mutations": 210,
       "sweeps": {
         "manifest": "8df9213d1cbabf2d16cc13d621d5ab2acf159044c7ff76440fc143a7c5a4310a",
         "samples": {
@@ -2862,7 +2863,7 @@
         {
           "command": "python3 -B $CRATE/oracle/adapter/run.py exact-cli",
           "exit": 1,
-          "adapter_sha256": "25585fd99083700861a0f944a38604e5042b2c2db1db1cbc87fc9243a52b7429"
+          "adapter_sha256": "121330c1f4cb0a52648d9b5710a5171f987dc82dffd283c1126d63a9903158ff"
         }
       ],
       "status": "failed",
@@ -2892,7 +2893,7 @@
         "failed_names": [],
         "transport_calls": {
           "xtc_bundle_reason": 1,
-          "xtc_bundle_step": 58,
+          "xtc_bundle_step": 85,
           "xtc_http_attempt": 487,
           "xtc_http_error": 1,
           "xtc_http_reason": 24,
@@ -2915,9 +2916,9 @@
           "xtc_transport_ca": 176,
           "xtc_transport_name": 193,
           "xtc_transport_policy": 131,
-          "xtc_transport_remaining": 492,
+          "xtc_transport_remaining": 501,
           "xtc_transport_route": 234,
-          "xtc_transport_step": 1507,
+          "xtc_transport_step": 1525,
           "xtc_transport_timeout": 80,
           "xtc_transport_url": 62
         },
@@ -2926,8 +2927,7 @@
           "xtc_release_decode",
           "xtc_release_read_reason",
           "xtc_roots_text"
-        ],
-        "case_error": "archive seeded_optional_parts_share_the_origin_deadline failed\n) panicked at toolchain/tests/archive.rs:607:9:\n\nrunning 1 test\ntest seeded_optional_parts_share_the_origin_deadline ... FAILED\n\nfailures:\n\nfailures:\n    seeded_optional_parts_share_the_origin_deadline\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 30 filtered out; finished in 1.17s\n\n\nthread 'seeded_optional_parts_share_the_origin_deadline' (42233562) panicked at toolchain/tests/archive.rs:638:5:\nassertion failed: fetch.cache.join(&parts[0].hash).is_dir()\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    seeded_optional_parts_share_the_origin_deadline\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 30 filtered out; finished in 1.25s\n\n"
+        ]
       },
       "joined_unreached": [
         "xtc_admit_step",
@@ -2980,31 +2980,37 @@
       "exact-cli": {
         "command": "cargo test --offline --locked --no-fail-fast -p exact-cli",
         "exit": 101,
-        "passed": 0,
-        "failed": 0,
+        "passed": 166,
+        "failed": 1,
         "ignored": 0,
         "artifact_sha256": "ba45946f493d12d2fbb1afabda5ee1f30a644c8fe238ba55e4e7cc01ee722006",
         "stock": {
           "exit": 101,
-          "passed": 0,
-          "failed": 0,
+          "passed": 166,
+          "failed": 1,
           "ignored": 0,
-          "suites": 0,
-          "failures": [],
-          "complete": false
+          "suites": 21,
+          "failures": [
+            "every_cli_id_is_produced_by_its_fixture"
+          ],
+          "complete": true
         },
-        "matches_stock": false,
-        "failed_names": [],
-        "transport_calls": {},
+        "matches_stock": true,
+        "failed_names": [
+          "every_cli_id_is_produced_by_its_fixture"
+        ],
+        "transport_calls": {
+          "xtc_release_time": 1
+        },
         "stock_call_bytes": 0,
         "output": [
-          "\nerror: failed to write `$CARGO_TARGET_DIR/debug/build/exact-engine-origin-development/024a5647c0291db0/fingerprint/lib-exact_engine_origin_development`\n\nCaused by:\n  No space left on device (os error 28)\n"
+          "\nthread 'every_cli_id_is_produced_by_its_fixture' (46313543) panicked at cli/tests/fixtures.rs:237:5:\n\npush.evolution-refused: the CLI produces\n{\n  \"id\": \"push.evolution-refused\",\n  \"class\": \"finding\",\n  \"severity\": \"error\",\n  \"message\": \"The candidate failed the compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",\n  \"range\": null,\n  \"lost\": null,\n  \"expected\": null,\n  \"actual\": null,\n  \"related\": [],\n  \"host_fact\": null,\n  \"fixes\": [\n    {\n      \"title\": \"Show OTA check options\",\n      \"applicability\": \"none\",\n      \"action\": {\n        \"kind\": \"command\",\n        \"argv\": [\n          \"exact\",\n          \"help\",\n          \"push\"\n        ]\n      }\n    }\n  ],\n  \"doc\": \"diag/REFERENCE.md#push.evolution-refused\",\n  \"consequences\": []\n}\nbut record.json holds\n{\n  \"id\": \"push.evolution-refused\",\n  \"class\": \"finding\",\n  \"severity\": \"error\",\n  \"message\": \"The candidate failed the persisted-state compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",\n  \"range\": null,\n  \"lost\": null,\n  \"expected\": null,\n  \"actual\": null,\n  \"related\": [],\n  \"host_fact\": null,\n  \"fixes\": [\n    {\n      \"title\": \"Show OTA check options\",\n      \"applicability\": \"none\",\n      \"action\": {\n        \"kind\": \"command\",\n        \"argv\": [\n          \"exact\",\n          \"help\",\n          \"push\"\n        ]\n      }\n    }\n  ],\n  \"doc\": \"diag/REFERENCE.md#push.evolution-refused\",\n  \"consequences\": []\n}\n\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\n"
         ],
         "output.stock": [
-          "ut -L dependency=$CARGO_TARGET_DIR/xtc/tmp/tmp28q7qr2b/target/debug/build/siphasher/767cfbd1a65dc7bb/out -L dependency=$CARGO_TARGET_DIR/xtc/tmp/tmp28q7qr2b/target/debug/build/unicode-ident/620b7e86fa30cb0b/out --extern phf_generator=$CARGO_TARGET_DIR/xtc/tmp/tmp28q7qr2b/target/debug/build/phf_generator/de26d9687473269b/out/libphf_generator-de26d9687473269b.rlib --extern phf_shared=$CARGO_TARGET_DIR/xtc/tmp/tmp28q7qr2b/target/debug/build/phf_shared/3101b4b5a1e92168/out/libphf_shared-3101b4b5a1e92168.rlib --extern proc_macro2=$CARGO_TARGET_DIR/xtc/tmp/tmp28q7qr2b/target/debug/build/proc-macro2/b3c6e369b47fa6f0/out/libproc_macro2-b3c6e369b47fa6f0.rlib --extern quote=$CARGO_TARGET_DIR/xtc/tmp/tmp28q7qr2b/target/debug/build/quote/05e4b974a4a88e8e/out/libquote-05e4b974a4a88e8e.rlib --extern syn=$CARGO_TARGET_DIR/xtc/tmp/tmp28q7qr2b/target/debug/build/syn/b37802f15b37a8cd/out/libsyn-b37802f15b37a8cd.rlib --extern proc_macro --cap-lints allow --force-warn=unused_crate_dependencies` (exit status: 101)\nwarning: build failed, waiting for other jobs to finish...\nerror: failed to create file encoder: No space left on device (os error 28)\n\nerror: could not compile `exact-core` (lib) due to 1 previous error\n"
+          "\nthread 'every_cli_id_is_produced_by_its_fixture' (46280657) panicked at cli/tests/fixtures.rs:237:5:\n\npush.evolution-refused: the CLI produces\n{\n  \"id\": \"push.evolution-refused\",\n  \"class\": \"finding\",\n  \"severity\": \"error\",\n  \"message\": \"The candidate failed the compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",\n  \"range\": null,\n  \"lost\": null,\n  \"expected\": null,\n  \"actual\": null,\n  \"related\": [],\n  \"host_fact\": null,\n  \"fixes\": [\n    {\n      \"title\": \"Show OTA check options\",\n      \"applicability\": \"none\",\n      \"action\": {\n        \"kind\": \"command\",\n        \"argv\": [\n          \"exact\",\n          \"help\",\n          \"push\"\n        ]\n      }\n    }\n  ],\n  \"doc\": \"diag/REFERENCE.md#push.evolution-refused\",\n  \"consequences\": []\n}\nbut record.json holds\n{\n  \"id\": \"push.evolution-refused\",\n  \"class\": \"finding\",\n  \"severity\": \"error\",\n  \"message\": \"The candidate failed the persisted-state compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",\n  \"range\": null,\n  \"lost\": null,\n  \"expected\": null,\n  \"actual\": null,\n  \"related\": [],\n  \"host_fact\": null,\n  \"fixes\": [\n    {\n      \"title\": \"Show OTA check options\",\n      \"applicability\": \"none\",\n      \"action\": {\n        \"kind\": \"command\",\n        \"argv\": [\n          \"exact\",\n          \"help\",\n          \"push\"\n        ]\n      }\n    }\n  ],\n  \"doc\": \"diag/REFERENCE.md#push.evolution-refused\",\n  \"consequences\": []\n}\n\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\n"
         ]
       },
-      "matches_stock": false
+      "matches_stock": true
     }
   },
   "vendor": {

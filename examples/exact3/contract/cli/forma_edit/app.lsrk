@@ -31,7 +31,13 @@ pub fn cli_fe_member(parts: u32,identity,listed: bool) -> bool:
 
 @export_abi
 pub fn cli_fe_fold(identity,file: Slice[u8],packaged: bool) -> bool:
-	return cl_params_folds(identity:,file:,packaged:,present: true)
+	facets fuel
+	var package=CLI_FE_NONE
+	if packaged: package=0
+	let declaration=ClParamToken(token: 0,full: 0,identity: 0,param: 0,package:,root: 0)
+	var why: FixedArray[u8,128]=fixed_new()
+	let fold=cl_cli_params_fold(declaration:,identity:,file:,present: true,bounded: false,text: b"",edit why: why.as_mut_slice())
+	return fold.from_design
 
 // The caller owns the retained byte and word slices, pinned alongside
 // one immutable token list. Store length count as the table handle.
@@ -62,8 +68,12 @@ pub fn cli_fe_shown(message,data: Slice[u8],slots,lengths: Slice[u32],edit dst: 
 // Status is one-based so a missing result never claims declaration zero.
 @export_abi
 pub fn cli_fe_resolver(data: Slice[u8],edit slots: Slice[u32]) -> i64:
-	return 1+as_i64(cl_params_resolver_new(data:,edit slots:))
+	facets fuel
+	let resolver=cl_cli_params_new(generation: 1,data:,edit slots:)
+	return 1+as_i64(resolver.status)
 
 @export_abi
 pub fn cli_fe_resolve(data: Slice[u8],slots: Slice[u32],name: Slice[u8],edit meta: Slice[u32],edit dst: Slice[u8]) -> i64:
-	return 1+as_i64(cl_params_resolver_resolve(data:,slots:,name:,edit meta:,edit dst:))
+	facets fuel
+	let resolver=ClCliResolver(generation: 1,bytes: data.len,words: slots.len,status: 0)
+	return 1+as_i64(cl_cli_params_resolve(resolver:,generation: 1,data:,slots:,name:,edit meta:,edit dst:))

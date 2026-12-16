@@ -41,11 +41,11 @@ fn cl_diagnostics_leaves(d: Slice[u8], attr: u32, edit named: Arena[u32], edit c
     let depth=top.depth
     let k=cl_wl_kind(d:, i:)
     if k==31:
-      if not cl_diagnostics_swatches(d:, id: i, first:, template: false, edit named:, edit colours:): return false
+      if not cl_diagnostics_swatches(d:, id: i, first:, capacity: 0, template: false, edit named:, edit colours:): return false
     else if k==44:
       var j=i+1
       while j<cl_wl_end(d:, i:):
-        if cl_wl_kind(d:, i: j)==45 and not cl_diagnostics_swatches(d:, id: j, first:, template: true, edit named:, edit colours:): return false
+        if cl_wl_kind(d:, i: j)==45 and not cl_diagnostics_swatches(d:, id: j, first:, capacity: 0, template: true, edit named:, edit colours:): return false
         j=cl_wl_end(d:, i: j)
     else if k==34 or k==35 or k==46:
       if k!=46 and not stack.push(ClDiagnosticsBranch(id: cl_wl_child(d:, i:, k: 2), depth:)): return false

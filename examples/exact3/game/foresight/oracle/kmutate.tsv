@@ -79,86 +79,6 @@ hitstop.lsrk	43	1	(n&1)!=(total&1)	true	refused	3	if (n&1)!=(total&1): dx= -dx	i
 hitstop.lsrk	43	1	!=	==	refused	2	if (n&1)!=(total&1): dx= -dx	initial replay
 hitstop.lsrk	48	1	<	<=	refused	0	for i in 3..<10: live[i]=state[i+4]	initial replay
 hitstop.lsrk	49	2	-	+	refused	3	state[0]=n-1	initial replay
-lib.lsrk	9	1	limit<candidates	true	refused	3	if limit<candidates:	initial replay
-lib.lsrk	13	1	threads<as_u64(workers)	true	refused	3	if threads<as_u64(workers): workers=as_u32(threads)	initial replay
-lib.lsrk	13	1	<	<=	SURVIVED	3	if threads<as_u64(workers): workers=as_u32(threads)	equivalent (mutation-survivors.tsv)
-lib.lsrk	13	1	threads<as_u64(workers)	false	refused	3	if threads<as_u64(workers): workers=as_u32(threads)	initial replay
-lib.lsrk	30	1	now<=before	true	refused	4	if now<=before: return prior	initial replay
-lib.lsrk	30	1	<=	<	SURVIVED	4	if now<=before: return prior	equivalent (mutation-survivors.tsv)
-lib.lsrk	41	1	samples>=max_samples	true	refused	3	if samples>=max_samples: return false	initial replay
-lib.lsrk	41	1	samples>=max_samples	false	refused	3	if samples>=max_samples: return false	initial replay
-lib.lsrk	48	1	offsets.len!=order.len	true	refused	3	if offsets.len!=order.len: return false	initial replay
-lib.lsrk	54	1	or	and	refused	3	if offsets.len!=order.len or start>order.len: return 0xffffffff	initial replay
-lib.lsrk	58	1	offsets[order[i]]>step	false	refused	3	if offsets[order[i]]>step: return i	initial replay
-lib.lsrk	71	1	used.len!=keys.len	false	refused	3	if used.len!=keys.len: return 0xffffffff	initial replay
-lib.lsrk	74	1	keys[i]==key and used[i]==0	true	refused	3	if keys[i]==key and used[i]==0:	initial replay
-lib.lsrk	74	1	keys[i]==key and used[i]==0	false	refused	2	if keys[i]==key and used[i]==0:	initial replay
-lib.lsrk	82	1	count>keys.len or count>ticks.len	true	refused	3	if count>keys.len or count>ticks.len: return 0xffffffff	initial replay
-lib.lsrk	82	1	or	and	refused	3	if count>keys.len or count>ticks.len: return 0xffffffff	initial replay
-lib.lsrk	87	1	>	>=	refused	3	while i>0:	initial replay
-lib.lsrk	89	1	<	<=	refused	3	if ticks[j]<tick or (ticks[j]==tick and keys[j]<key): break	initial replay
-lib.lsrk	89	1	or	and	refused	3	if ticks[j]<tick or (ticks[j]==tick and keys[j]<key): break	initial replay
-lib.lsrk	100	1	==	!=	refused	2	if keys[i]==key: return true	initial replay
-lib.lsrk	101	1	false	true	refused	3	return false	initial replay
-lib.lsrk	108	1	!=	==	refused	3	if state.len!=10 or offsets.len!=order.len: return 0	initial replay
-lib.lsrk	108	1	state.len!=10 or offsets.len!=order.len	true	refused	3	if state.len!=10 or offsets.len!=order.len: return 0	initial replay
-lib.lsrk	108	1	!=	==	refused	3	if state.len!=10 or offsets.len!=order.len: return 0	initial replay
-lib.lsrk	112	1	state[2]>as_u64(order.len)	false	refused	3	if state[2]>as_u64(order.len): return 0	initial replay
-lib.lsrk	113	1	==	!=	refused	3	if prior==1 and state[2]==as_u64(order.len): return 0	initial replay
-lib.lsrk	113	1	prior==1 and state[2]==as_u64(order.len)	false	refused	3	if prior==1 and state[2]==as_u64(order.len): return 0	initial replay
-lib.lsrk	114	1	==	!=	refused	3	if prior==1:	initial replay
-lib.lsrk	114	1	prior==1	true	refused	3	if prior==1:	initial replay
-lib.lsrk	114	1	prior==1	false	refused	3	if prior==1:	initial replay
-lib.lsrk	115	1	not ok	true	refused	2	if not ok:	initial replay
-lib.lsrk	119	1	prior==2	false	refused	3	if prior==2:	initial replay
-lib.lsrk	119	1	prior==2	true	refused	3	if prior==2:	initial replay
-lib.lsrk	126	1	not fs_admit(samples: state[3],pages: state[4],before: state[5],now:,max_samples: state[7],max_pages: state[8],parallel: par,after: true)	true	refused	3	if not fs_admit(samples: state[3],pages: state[4],before: state[5],now:,max_samples: state[7],max_pages: state[8],parallel: par,after: true):	initial replay
-lib.lsrk	126	1	not	(removed)	refused	2	if not fs_admit(samples: state[3],pages: state[4],before: state[5],now:,max_samples: state[7],max_pages: state[8],parallel: par,after: true):	initial replay
-lib.lsrk	132	1	and	or	refused	3	if prior!=1 and not fs_admit(samples: state[3],pages: state[4],before: state[5],now:,max_samples: state[7],max_pages: state[8],parallel: par,after: false):	initial replay
-lib.lsrk	132	1	prior!=1 and not fs_admit(samples: state[3],pages: state[4],before: state[5],now:,max_samples: state[7],max_pages: state[8],parallel: par,after: false)	false	refused	2	if prior!=1 and not fs_admit(samples: state[3],pages: state[4],before: state[5],now:,max_samples: state[7],max_pages: state[8],parallel: par,after: false):	initial replay
-lib.lsrk	132	1	false	true	refused	2	if prior!=1 and not fs_admit(samples: state[3],pages: state[4],before: state[5],now:,max_samples: state[7],max_pages: state[8],parallel: par,after: false):	initial replay
-lib.lsrk	135	1	<	<=	refused	3	if state[2]<as_u64(order.len):	initial replay
-lib.lsrk	137	1	slot>=offsets.len	false	refused	3	if slot>=offsets.len: return 0	initial replay
-moment.lsrk	20	1	<	<=	refused	1	for i in 0..<src.len: dst[p+i]=src[i]	initial replay
-moment.lsrk	27	1	<	<=	refused	1	for j in 0..<8: c=(c>>1)^(0xedb88320&(0-%(c&1)))	initial replay
-moment.lsrk	49	1	>	>=	refused	4	return count>FS_MAX-header	initial replay
-moment.lsrk	53	1	data.len<34	false	refused	4	if data.len<34: return fs_result(code: 2,size: 0)	initial replay
-moment.lsrk	54	1	not data.eq_at(0,b"EX3M")	true	refused	4	if not data.eq_at(0,b"EX3M"): return fs_result(code: 5,size: 0)	initial replay
-moment.lsrk	56	1	!=	==	refused	3	if v!=1: return fs_result(code: 6,size: v)	initial replay
-moment.lsrk	58	1	!=	==	refused	4	if n!=as_u64(data.len-34): return fs_result(code: 2,size: 0)	initial replay
-moment.lsrk	62	1	and	or	refused	3	if check and (a!=logic or b!=content): code=8	initial replay
-moment.lsrk	69	1	<	<=	refused	4	if src.len<8 or not src.eq_at(0,b"\x89PNG\x0d\x0a\x1a\x0a"): return fs_result(code: 1,size: 0)	initial replay
-moment.lsrk	69	1	not	(removed)	refused	4	if src.len<8 or not src.eq_at(0,b"\x89PNG\x0d\x0a\x1a\x0a"): return fs_result(code: 1,size: 0)	initial replay
-moment.lsrk	71	1	inject	true	refused	4	if inject:	initial replay
-moment.lsrk	74	1	cap>as_u64(dst.len)	true	refused	4	if cap>as_u64(dst.len): return fs_result(code: 9,size: cap)	initial replay
-moment.lsrk	74	1	cap>as_u64(dst.len)	false	refused	3	if cap>as_u64(dst.len): return fs_result(code: 9,size: cap)	initial replay
-moment.lsrk	79	1	<	<=	refused	3	if src.len-p<12: return fs_result(code: 2,size: 0)	initial replay
-moment.lsrk	81	1	n>src.len-p-12	true	refused	3	if n>src.len-p-12: return fs_result(code: 2,size: 0)	initial replay
-moment.lsrk	85	1	fs_be(src:,p: end,n: 4)!=as_u64(crc)	false	refused	3	if fs_be(src:,p: end,n: 4)!=as_u64(crc): return fs_result(code: 3,size: as_u64(kind))	initial replay
-moment.lsrk	86	1	kind==FS_CHUNK	true	refused	3	if kind==FS_CHUNK:	initial replay
-moment.lsrk	87	1	not	(removed)	refused	4	if not inject:	initial replay
-moment.lsrk	87	1	not inject	true	refused	4	if not inject:	initial replay
-moment.lsrk	91	1	kind==0x49454e44	true	refused	4	if kind==0x49454e44:	initial replay
-moment.lsrk	92	1	not inject	true	refused	4	if not inject: return fs_result(code: 4,size: 0)	initial replay
-moment.lsrk	100	1	not inject	true	refused	3	if not inject: return fs_result(code: 4,size: 0)	initial replay
-moment.lsrk	100	1	not inject	false	refused	4	if not inject: return fs_result(code: 4,size: 0)	initial replay
-moment.lsrk	101	1	not inserted	true	refused	3	if not inserted: return fs_result(code: 2,size: 0)	initial replay
-moment.lsrk	101	1	not	(removed)	refused	4	if not inserted: return fs_result(code: 2,size: 0)	initial replay
-moment.lsrk	106	1	n>65535	true	refused	3	if n>65535: n=65535	initial replay
-moment.lsrk	114	1	!=	==	refused	4	if pixels>1073741823 or pixels*4!=as_u64(rgba.len): return fs_result(code: 10,size: 0)	initial replay
-moment.lsrk	114	1	or	and	refused	3	if pixels>1073741823 or pixels*4!=as_u64(rgba.len): return fs_result(code: 10,size: 0)	initial replay
-moment.lsrk	114	1	pixels>1073741823 or pixels*4!=as_u64(rgba.len)	false	refused	3	if pixels>1073741823 or pixels*4!=as_u64(rgba.len): return fs_result(code: 10,size: 0)	initial replay
-moment.lsrk	118	1	>	>=	refused	4	if cap>as_u64(dst.len): return fs_result(code: 9,size: cap)	initial replay
-moment.lsrk	133	1	left>0	false	refused	3	while left>0:	initial replay
-moment.lsrk	133	1	>	>=	refused	4	while left>0:	initial replay
-moment.lsrk	136	1	n==left	false	refused	4	if n==left: dst[p]=1	initial replay
-moment.lsrk	142	1	<	<=	refused	1	for i in 0..<n:	initial replay
-moment.lsrk	144	1	!=	==	refused	4	if col!=0:	initial replay
-moment.lsrk	152	1	col==w*4+1	false	refused	4	if col==w*4+1: col=0	initial replay
-moment.lsrk	167	1	r.code!=0	false	refused	4	if r.code!=0: return r	initial replay
-moment.lsrk	168	1	r.size>as_u64(dst.len)	true	refused	4	if r.size>as_u64(dst.len): return fs_result(code: 9,size: r.size)	initial replay
-moment.lsrk	168	1	r.size>as_u64(dst.len)	false	refused	3	if r.size>as_u64(dst.len): return fs_result(code: 9,size: r.size)	initial replay
-moment.lsrk	171	1	<	<=	refused	0	for i in 0..<n: dst[i]=src[start+i]	initial replay
 observations.lsrk	5	1	!=	==	refused	2	if order.len!=keys.len or used.len!=keys.len: return false	initial replay
 observations.lsrk	5	1	or	and	refused	2	if order.len!=keys.len or used.len!=keys.len: return false	initial replay
 observations.lsrk	5	1	false	true	refused	2	if order.len!=keys.len or used.len!=keys.len: return false	initial replay
@@ -279,3 +199,83 @@ state.lsrk	52	2	-	+	refused	4	slot=slot-1	initial replay
 state.lsrk	53	1	ticks[slot]<=target	true	refused	3	if ticks[slot]<=target: return FsCarry(request: 3,slot:)	initial replay
 state.lsrk	53	1	ticks[slot]<=target	false	refused	4	if ticks[slot]<=target: return FsCarry(request: 3,slot:)	initial replay
 state.lsrk	53	1	<=	<	refused	4	if ticks[slot]<=target: return FsCarry(request: 3,slot:)	initial replay
+lib.lsrk	21	1	==	!=	refused	2	if workers==0 or next>=as_u64(count): return 0xffffffff	fast or full replay
+lib.lsrk	21	1	workers==0 or next>=as_u64(count)	true	refused	1	if workers==0 or next>=as_u64(count): return 0xffffffff	fast or full replay
+lib.lsrk	37	1	now<=before	true	refused	1	if now<=before: return prior	fast or full replay
+lib.lsrk	37	1	now<=before	false	refused	2	if now<=before: return prior	fast or full replay
+lib.lsrk	48	1	false	true	refused	2	if samples>=max_samples: return false	fast or full replay
+lib.lsrk	48	1	>=	>	refused	2	if samples>=max_samples: return false	fast or full replay
+lib.lsrk	49	1	parallel	false	refused	1	if parallel: return copied<max_pages	fast or full replay
+lib.lsrk	61	1	offsets.len!=order.len or start>order.len	false	refused	2	if offsets.len!=order.len or start>order.len: return 0xffffffff	fast or full replay
+lib.lsrk	63	1	i<order.len	false	refused	2	while i<order.len:	fast or full replay
+lib.lsrk	64	1	order[i]>=offsets.len	false	refused	2	if order[i]>=offsets.len: return 0xffffffff	fast or full replay
+lib.lsrk	65	1	>	>=	refused	2	if offsets[order[i]]>step: return i	fast or full replay
+lib.lsrk	65	1	offsets[order[i]]>step	true	refused	2	if offsets[order[i]]>step: return i	fast or full replay
+lib.lsrk	78	1	!=	==	refused	2	if used.len!=keys.len: return 0xffffffff	fast or full replay
+lib.lsrk	81	1	keys[i]==key and used[i]==0	false	refused	3	if keys[i]==key and used[i]==0:	fast or full replay
+lib.lsrk	89	1	count>keys.len or count>ticks.len	false	refused	2	if count>keys.len or count>ticks.len: return 0xffffffff	fast or full replay
+lib.lsrk	89	1	>	>=	refused	2	if count>keys.len or count>ticks.len: return 0xffffffff	fast or full replay
+lib.lsrk	90	1	<	<=	refused	0	for i in 0..<count:	fast or full replay
+lib.lsrk	92	1	count>=keys.len or count>=ticks.len	true	refused	1	if count>=keys.len or count>=ticks.len: return 0xffffffff	fast or full replay
+lib.lsrk	106	1	<	<=	refused	0	for i in 0..<keys.len:	fast or full replay
+lib.lsrk	115	1	!=	==	refused	2	if state.len!=10 or offsets.len!=order.len: return 0	fast or full replay
+lib.lsrk	117	1	>	>=	refused	2	if prior>6: return 0	fast or full replay
+lib.lsrk	120	1	prior==1 and state[2]==as_u64(order.len)	false	refused	2	if prior==1 and state[2]==as_u64(order.len): return 0	fast or full replay
+lib.lsrk	120	1	==	!=	refused	1	if prior==1 and state[2]==as_u64(order.len): return 0	fast or full replay
+lib.lsrk	120	1	prior==1 and state[2]==as_u64(order.len)	true	refused	1	if prior==1 and state[2]==as_u64(order.len): return 0	fast or full replay
+lib.lsrk	120	1	==	!=	refused	1	if prior==1 and state[2]==as_u64(order.len): return 0	fast or full replay
+lib.lsrk	121	1	prior==1	true	refused	2	if prior==1:	fast or full replay
+lib.lsrk	121	1	prior==1	false	refused	2	if prior==1:	fast or full replay
+lib.lsrk	122	1	not ok	true	refused	2	if not ok:	fast or full replay
+lib.lsrk	126	1	prior==2	false	refused	2	if prior==2:	fast or full replay
+lib.lsrk	126	1	prior==2	true	refused	2	if prior==2:	fast or full replay
+lib.lsrk	131	1	ok	true	refused	2	if ok: state[3]+=1	fast or full replay
+lib.lsrk	133	1	true	false	refused	2	if not fs_admit(samples: state[3],pages: state[4],before: state[5],now:,max_samples: state[7],max_pages: state[8],parallel: par,after: true):	fast or full replay
+lib.lsrk	133	1	not	(removed)	refused	2	if not fs_admit(samples: state[3],pages: state[4],before: state[5],now:,max_samples: state[7],max_pages: state[8],parallel: par,after: true):	fast or full replay
+lib.lsrk	139	1	and	or	refused	1	if prior!=1 and not fs_admit(samples: state[3],pages: state[4],before: state[5],now:,max_samples: state[7],max_pages: state[8],parallel: par,after: false):	fast or full replay
+lib.lsrk	139	1	!=	==	refused	2	if prior!=1 and not fs_admit(samples: state[3],pages: state[4],before: state[5],now:,max_samples: state[7],max_pages: state[8],parallel: par,after: false):	fast or full replay
+lib.lsrk	139	1	false	true	refused	3	if prior!=1 and not fs_admit(samples: state[3],pages: state[4],before: state[5],now:,max_samples: state[7],max_pages: state[8],parallel: par,after: false):	fast or full replay
+lib.lsrk	139	1	prior!=1 and not fs_admit(samples: state[3],pages: state[4],before: state[5],now:,max_samples: state[7],max_pages: state[8],parallel: par,after: false)	false	refused	1	if prior!=1 and not fs_admit(samples: state[3],pages: state[4],before: state[5],now:,max_samples: state[7],max_pages: state[8],parallel: par,after: false):	fast or full replay
+lib.lsrk	142	1	state[2]<as_u64(order.len)	false	refused	2	if state[2]<as_u64(order.len):	fast or full replay
+lib.lsrk	144	1	>=	>	refused	2	if slot>=offsets.len: return 0	fast or full replay
+lib.lsrk	144	1	slot>=offsets.len	false	refused	2	if slot>=offsets.len: return 0	fast or full replay
+moment.lsrk	20	1	<	<=	refused	1	for i in 0..<src.len: dst[p+i]=src[i]	fast or full replay
+moment.lsrk	27	1	<	<=	refused	1	for j in 0..<8: c=(c>>1)^(0xedb88320&(0-%(c&1)))	fast or full replay
+moment.lsrk	49	1	>	>=	refused	2	return count>FS_MAX-header	fast or full replay
+moment.lsrk	53	1	data.len<34	false	refused	2	if data.len<34: return fs_result(code: 2,size: 0)	fast or full replay
+moment.lsrk	54	1	not data.eq_at(0,b"EX3M")	true	refused	2	if not data.eq_at(0,b"EX3M"): return fs_result(code: 5,size: 0)	fast or full replay
+moment.lsrk	56	1	!=	==	refused	2	if v!=1: return fs_result(code: 6,size: v)	fast or full replay
+moment.lsrk	58	1	!=	==	refused	2	if n!=as_u64(data.len-34): return fs_result(code: 2,size: 0)	fast or full replay
+moment.lsrk	62	1	and	or	refused	2	if check and (a!=logic or b!=content): code=8	fast or full replay
+moment.lsrk	69	1	<	<=	refused	3	if src.len<8 or not src.eq_at(0,b"\x89PNG\x0d\x0a\x1a\x0a"): return fs_result(code: 1,size: 0)	fast or full replay
+moment.lsrk	69	1	not	(removed)	refused	3	if src.len<8 or not src.eq_at(0,b"\x89PNG\x0d\x0a\x1a\x0a"): return fs_result(code: 1,size: 0)	fast or full replay
+moment.lsrk	71	1	inject	true	refused	2	if inject:	fast or full replay
+moment.lsrk	74	1	cap>as_u64(dst.len)	true	refused	2	if cap>as_u64(dst.len): return fs_result(code: 9,size: cap)	fast or full replay
+moment.lsrk	74	1	cap>as_u64(dst.len)	false	refused	2	if cap>as_u64(dst.len): return fs_result(code: 9,size: cap)	fast or full replay
+moment.lsrk	79	1	<	<=	refused	2	if src.len-p<12: return fs_result(code: 2,size: 0)	fast or full replay
+moment.lsrk	81	1	n>src.len-p-12	true	refused	2	if n>src.len-p-12: return fs_result(code: 2,size: 0)	fast or full replay
+moment.lsrk	85	1	fs_be(src:,p: end,n: 4)!=as_u64(crc)	false	refused	3	if fs_be(src:,p: end,n: 4)!=as_u64(crc): return fs_result(code: 3,size: as_u64(kind))	fast or full replay
+moment.lsrk	86	1	kind==FS_CHUNK	true	refused	2	if kind==FS_CHUNK:	fast or full replay
+moment.lsrk	87	1	not	(removed)	refused	2	if not inject:	fast or full replay
+moment.lsrk	87	1	not inject	true	refused	2	if not inject:	fast or full replay
+moment.lsrk	91	1	kind==0x49454e44	true	refused	2	if kind==0x49454e44:	fast or full replay
+moment.lsrk	92	1	not inject	true	refused	2	if not inject: return fs_result(code: 4,size: 0)	fast or full replay
+moment.lsrk	100	1	not inject	true	refused	3	if not inject: return fs_result(code: 4,size: 0)	fast or full replay
+moment.lsrk	100	1	not inject	false	refused	3	if not inject: return fs_result(code: 4,size: 0)	fast or full replay
+moment.lsrk	101	1	not inserted	true	refused	3	if not inserted: return fs_result(code: 2,size: 0)	fast or full replay
+moment.lsrk	101	1	not	(removed)	refused	2	if not inserted: return fs_result(code: 2,size: 0)	fast or full replay
+moment.lsrk	106	1	n>65535	true	refused	2	if n>65535: n=65535	fast or full replay
+moment.lsrk	114	1	!=	==	refused	2	if pixels>1073741823 or pixels*4!=as_u64(rgba.len): return fs_result(code: 10,size: 0)	fast or full replay
+moment.lsrk	114	1	or	and	refused	2	if pixels>1073741823 or pixels*4!=as_u64(rgba.len): return fs_result(code: 10,size: 0)	fast or full replay
+moment.lsrk	114	1	pixels>1073741823 or pixels*4!=as_u64(rgba.len)	false	refused	2	if pixels>1073741823 or pixels*4!=as_u64(rgba.len): return fs_result(code: 10,size: 0)	fast or full replay
+moment.lsrk	118	1	>	>=	refused	2	if cap>as_u64(dst.len): return fs_result(code: 9,size: cap)	fast or full replay
+moment.lsrk	133	1	left>0	false	refused	2	while left>0:	fast or full replay
+moment.lsrk	133	1	>	>=	refused	2	while left>0:	fast or full replay
+moment.lsrk	136	1	n==left	false	refused	3	if n==left: dst[p]=1	fast or full replay
+moment.lsrk	142	1	<	<=	refused	1	for i in 0..<n:	fast or full replay
+moment.lsrk	144	1	!=	==	refused	2	if col!=0:	fast or full replay
+moment.lsrk	152	1	col==w*4+1	false	refused	2	if col==w*4+1: col=0	fast or full replay
+moment.lsrk	167	1	r.code!=0	false	refused	3	if r.code!=0: return r	fast or full replay
+moment.lsrk	168	1	r.size>as_u64(dst.len)	true	refused	3	if r.size>as_u64(dst.len): return fs_result(code: 9,size: r.size)	fast or full replay
+moment.lsrk	168	1	r.size>as_u64(dst.len)	false	refused	2	if r.size>as_u64(dst.len): return fs_result(code: 9,size: r.size)	fast or full replay
+moment.lsrk	171	1	<	<=	refused	1	for i in 0..<n: dst[i]=src[start+i]	fast or full replay

@@ -76,7 +76,7 @@ pointing at the pinned Rust tree, EXACT3_PIN, LASER, LASER_LEAN_CHECK,
 K_PIN, LASER_CACHE_DIR and CARGO_TARGET_DIR. LASER_PIN, when supplied,
 must match K_PIN. Use Rust 1.100.1 with its offline Cargo cache, Clang,
 wasm-ld, Python 3, kmutate and Node. The driver reads library locations
-from Cargo JSON. It checks shared files against base snapshot 007 and
+from Cargo JSON. It compares shared files byte for byte with the latest base snapshot and
 its committed digests. A standalone export uses the digests alone.
 The K library consists of the files in oracle/order joined once,
 with one import per shared type from fields.lsrk. The join also extracts the private numeric and Debug writer helpers named in oracle/join.py. Its build needs
@@ -91,23 +91,38 @@ PYTHONPATH=oracle python3 -B -c 'import join; print(join.source(), end="")' > "$
 
 Run `./check.sh` to verify and build, regenerate both Rust vector sets,
 compare them with the snapshots, run three native arms and Wasm, seed
-faults and compare the two unfiltered Cargo runs. The Cargo tests run
-alongside the independent K checks. The test harness observes successful
-K calls in the generated Rust bindings. It rejects the original Rust
-implementation even if all answers agree. The same public harvester also
-runs against the compiled adapter and must reproduce the complete Rust
-snapshot. The direct HostPolicy parser is reached in that probe because
-K now selects the policy internally for the retained cases. Logs go to
-CARGO_TARGET_DIR/ee_sessions.
-The script writes evidence.json and exits nonzero for the census failures
-and missing dependent. Use `python3 oracle/sample.py run` to sample changed implementation files. Each saved set is keyed by file and selected test digests, and records the compiler that ran it. Use `./check.sh bench` for ten alternating pairs of 400,000
-policy parses and combined peak RSS. `python3 repro/probe.py` checks for
+faults and compare the two unfiltered Cargo runs. The driver finds
+artifacts in Cargo's JSON messages and writes logs to
+`CARGO_TARGET_DIR/ee_sessions`. A reference failure must recur with
+the same test name, outcome and diagnostic. A compilation failure,
+a missing suite or an extra failing case fails the comparison. Passing
+this comparison alone gives no rung 3 credit.
+
+The public harvester must reproduce the Rust snapshot through the
+compiled adapter. The driver collects successful returns at the K ABI.
+`oracle/adapter.json` records the reviewed Rust consumers, including
+the test-only views. Compare changes to those files against the Rust
+body and the K interface before refreshing the manifest. The negative
+controls keep the K calls present while discarding answers. The formatter
+also has a runtime output test. See [the audit response](AUDIT-RESPONSE.md).
+
+Use `python3 oracle/sample.py run` with the same environment to sweep
+invalidated files. Each sample covers 40 edits with seed 1. A Wasm
+build first replays the selected vectors. Only survivors need the full
+replay. The check verifies the input hashes for retained results.
+`./check.sh bench` times ten alternating pairs of 400,000 policy parses
+and reports combined peak RSS. `python3 repro/probe.py` checks for
 the five missing provider functions documented in research.md.
 
-The eight local K files total 1,952 lines. Oracle code adds 2,539 lines
-excluding vector data and the 19-line check.sh. Adapter scaffolding adds
-2,440 lines including the shared packer and model decoders. The 33 lines
-of negative probes, the oracle, adapter and vendor tree earn no coverage.
+### Representation limits
+
+The K source lookup borrows scratch sized to the immutable source
+storage. State keys use explicit end offsets so U+0000 inside a command
+survives the newline join. Retry buffers grow to the u32 slice limit.
+The bindings still reject a single loan with 2^32 elements and some
+operations require more than one word per input byte or record. There
+is no streaming equivalent for an arbitrarily large schedule or model.
+All arithmetic comparisons here use the pinned host-dev profile.
 
 ## Audit coverage
 
@@ -123,17 +138,23 @@ for individual findings and [research.md](research.md) for limitations.
 
 ## Results on 3214567e
 
-Lean approved 2,533 sites and retained 2,388 runtime checks. All 307
-cases passed in native O3, ASan/UBSan, Pilot and Wasm. The 120 targeted
-edits each caused a test failure. Of 56 sampled edits, 55 were refused
-and one was equivalent. The 16 samples on unchanged data.lsrk and
-bfs.lsrk retain pin 2f0700f0. Refused samples include build rejections.
+The production graph has 2,554 Lean approvals and 2,420 runtime checks.
+All 323 replays passed on native O3, ASan/UBSan, Pilot and Wasm32.
+They include 93 public and 158 private Rust vectors, 19 misuse tests,
+41 edge cases and 12 additional guard tests. All 123 targeted edits
+produced failing tests. Of 280 sampled edits, 278 were refused and
+two were equivalent. Each of the seven files has 40 samples on
+3214567e. See mutation-survivors.tsv for the root flag and the policy
+tag that the immutable catalogue cannot produce.
 
-The adapter reproduced all 93 public Rust vectors. Cargo and the public
-probe reached 64 distinct K exports together. The call audit rejected
-each of 47 missing required return markers and the Rust-only substitution.
-The two Cargo runs each passed 95 tests, failed the same six census tests
-and ignored one reader test. Names, outcomes and diagnostics matched.
-Cargo found no workspace dependent. The integration gate exits 1.
-All five production files remain partial at rung 2. Five test files have
-full native adapter input replay and fourteen lack full replay.
+The public adapter probe matched all 93 vectors. The ABI trace reached
+63 names in Cargo, 10 in the public probe and 4 in dedicated consumer
+probes, covering 67 distinct names overall. The guard rejected all 67
+omissions and all 67 discarded-answer builds. The latter were rejected
+by a source check after type-checking. The separate runtime canary
+confirmed that CannotTake::fmt consumes K output. Both Cargo runs
+passed 95 tests, failed the same six census tests and ignored one.
+The ten suites had identical names, outcomes and diagnostics.
+Cargo metadata found no dependent. The comparison passed while
+rung 3 remains unearned. All five source rows remain partial at rung 2.
+Five test files have full input replay and fourteen lack full replay.

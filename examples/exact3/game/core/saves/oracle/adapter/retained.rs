@@ -14,7 +14,7 @@
             shapes.section(|w|ty.encode(w));
             let mut raw=Writer::new();
             col.encode(&mut raw,at);
-            values.bytes(&column_bytes(&ty,col.kind().id(),schema.registration.page_rows,raw.as_bytes()));
+            section_emit(&mut values,&column_bytes(&ty,col.kind().id(),schema.registration.page_rows,raw.as_bytes()));
         }
         for &slot in &schema.resources_by_id {
             let res=schema.resources[slot];

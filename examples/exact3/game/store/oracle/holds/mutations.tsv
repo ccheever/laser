@@ -9,3 +9,5 @@ hold_lending	pass==0 or gs_lends(held) or gs_lends(incoming)	pass==0 or gs_lends
 hold_rollback	let rollback=gs_holds_release(edit stack:, edit terms:, slot: end)	let rollback=GS_NONE
 hold_pending	if top.live==2: return GS_HOLD_ERROR	if top.live==0: return GS_HOLD_ERROR
 hold_restart	if 1==pass:	if 1!=pass:
+hold_single_term	h.shape.terms.count==0	h.shape.terms.count<=1
+hold_end	slot>=stack.len	slot>stack.len

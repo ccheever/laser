@@ -6,3 +6,15 @@ pub fn test_web_mutation_resource_flags() -> bool:
 	if web_mutation_mount(source: hook, mutations: 1, resources: b"\x08", edit dst: dst.as_mut_slice())!= -3: return false
 	if web_mutation_mount(source: b"\xff", mutations: 0, resources: b"", edit dst: dst.as_mut_slice())!= -2: return false
 	return web_mutation_mount(source: hook, mutations: 1, resources: b"", edit dst: dst.as_mut_slice().take_mut(hook.len))== -1
+
+pub fn test_web_mutation_splice_capacity() -> bool:
+	facets fuel
+	let source=b"let changed;do{changed=false;}while(changed);"
+	let expected=b"let changed,passes=0;do{changed=false;if(changed&&++passes>resources.length)throw Error('resource gate cycle');}while(changed);"
+	var dst: FixedArray[u8, 128]=fixed_new()
+	if expected.len!=127: return false
+	if web_mutation_guard_gates(source:, cycle: 1, keyed: 0, pages: 0, edit dst: dst.as_mut_slice().take_mut(126))!= -1: return false
+	if web_mutation_guard_gates(source:, cycle: 1, keyed: 0, pages: 0, edit dst: dst.as_mut_slice().take_mut(127))!=127: return false
+	if not dst.as_slice().eq_at(0,expected): return false
+	if web_mutation_guard_gates(source:, cycle: 1, keyed: 0, pages: 0, edit dst: dst.as_mut_slice())!=127: return false
+	return dst.as_slice().eq_at(0,expected)

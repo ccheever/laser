@@ -1,138 +1,179 @@
 {
-  "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-  "probe": "18802f28cebcc161884208d68a07e8a0382e28c7a1ef52ca9da3ba027717b242",
-  "vectors": "1297a999b69a9418714bfe78ed4b51b337e029bf698ef6dcdb7ab8fa38c38e16",
-  "stock": "582cd2cc84740cd816509b2b51ab75b86ec82e28d5c1bfc50990bdb576058eaa",
+  "inputs": {
+    "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "joined": "d843502be3e498e80b6f4dbbc485608460b56bc9bd4727d4ac7464af773c888c",
+    "types": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638",
+    "prelude": "11dcf1a7edb134e2336997ddb3364866f0aad2eb71891968e24f93929fef27e1",
+    "join": "4d2b6d115a29249fcd17d2b7484810d167e0cd4172c1e91b6b907948ed0f4b50",
+    "files": {
+      "oracle/probe.py": "1b8f3c9a976b158976832a489ce69ee9ca591a3e2031e4301701ad376f10640b",
+      "oracle/fault.py": "724840e0e76dc38db48d121f8b68047e54cbd3b0482b632dbea88670dd2f89a2",
+      "oracle/join_wn.py": "76822a405bfc87ae053f4fcc11592cb0289f52e373fd103a32613b62277f5a1d",
+      "oracle/mutate.py": "ccf76623b9b8438941c332b7db0be0f5861f60ae8dad8424487cb8d69689023b",
+      "oracle/tests.lsrk": "3d60051bce9579bfdba99013d3e64731f485dc62df6a496078ee79a48d873fda",
+      "oracle/stock.tsv": "582cd2cc84740cd816509b2b51ab75b86ec82e28d5c1bfc50990bdb576058eaa",
+      "oracle/vectors.tsv": "eb5359b4bf1e70ddd4f222f8425d62b59c076dcd6e63b1f05318db3805c792da",
+      "sources.txt": "ca22cd5a6cc1c5ada157cf4b1299dce6ebea86da4f4867642e22a99e3515d520",
+      "vendor/contract/syntax/lex/debug_ranges.lsrk": "6324288bc76fa3e3d0a1ecc904896235abf561ca0480c906477c955fab69a916",
+      "vendor/contract/syntax/lex/type_display.lsrk": "b49fd8f0ced3a415cf80b4447cf8671e91e10f2826ac9dc45d170e331e1a81a2",
+      "vendor/contract/syntax/tree/spelling.lsrk": "35184e85e657068aec4aee0db8b55db506549f781dd848b9a5b624f2caebd571",
+      "vendor/kernel/style/vendor/kernel/schema/bars.lsrk": "01e8c50003a2efd246460d101cfe7d00111bdc51170d4fa117230d03c5f83100",
+      "vendor/kernel/style/vendor/kernel/schema/build/rows.lsrk": "4ae3f2711c2744d6a89d6ccab60fc2f858809ebf460321c0548cbf34ecb3e572",
+      "vendor/kernel/style/vendor/kernel/schema/common.lsrk": "d1b8e5dc7fb477e9bb08ff1b320c4db9e05b0873c1bdc1f6d0f47c588d081f39",
+      "vendor/kernel/style/vendor/kernel/schema/metrics.lsrk": "5be0f1abb464250878b942ead7702e8a45ff49c847af039864afc1c5d1b7a295",
+      "vendor/kernel/style/vendor/kernel/schema/node.lsrk": "2792a072f64f800c3a645a8237b2c98dd331eff86c4e6c625728b90a6a5f73b2",
+      "vendor/kernel/style/vendor/kernel/schema/numbers.lsrk": "236c7295634c0ac6d65f8fa027fe8211b660c52a1718bd22c16b9a4cf342d207",
+      "vendor/kernel/style/vendor/kernel/schema/rom.lsrk": "aaefb6a0d5f953c51fee56b7608a937194c62b16dc4e3d29cb8a8abd7026d5e8",
+      "vendor/kernel/style/vendor/kernel/schema/types.lsrk": "4ffaf039b5d44ccfdaeac8f378d8999ad5fbc3f69347a986f61e01cc8d3bc4cc",
+      "vendor/kernel/style/vendor/kernel/schema/vocabulary.lsrk": "fb3371000e455833f403250b611431f3068db90d9b90fd80f8f80565e26ebe1c",
+      "vendor/num/decimal.lsrk": "c261a567d081235b869ee0eaf4313cd218656d739291a4614feb707c35164e08",
+      "vendor/num/digits.lsrk": "9f7df10165ba1649605b4c3d125c5059c5ee9e22910b2cb9a2c7131049ddf5ce",
+      "vendor/num/lib.lsrk": "1ad8d35f6298e921854be9fb3622e25cd4d7d1160787dfcece2c489782396b00",
+      "vendor/num/records.lsrk": "e38f415148978d37c45387b1d09456773c8db823ccb1ec10a37ded417dc12650",
+      "vendor/num/text.lsrk": "7bf4f7191bc6653c1c9744fddb94b34690c4de9321bd162b94d956fe452f6225",
+      "vendor/num/utf8.lsrk": "ecca825c8af3eddb3382170f5b19aea18823905e3b50865bf3077bec439dd1a3",
+      "vendor/num/writer.lsrk": "d7c51a8bba624cf868c07167fb69e16bc337e687f7126bef8319a12ecf5cae85"
+    }
+  },
   "results": {
     "entry.lsrk": {
+      "file": "entry.lsrk",
       "sha256": "a4d518b146fc5794cd432e7bb239e556442326408b5146a69b220b8c6a0c2146",
-      "result": {
-        "file": "entry.lsrk",
-        "seed": 1,
-        "refused": true,
-        "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nentry.lsrk\t15\t1\top==11\ttrue\trefused\t8\tif op==11: return cl_warnings_idents(w:, t:, root:12, edit d:, edit r:)\n",
-        "status": 0
-      }
+      "command": "kmutate entry.lsrk --root . --fast 'python3 -B oracle/fault.py focused' --run 'python3 -B oracle/fault.py all' --max 5 --jobs 2 --seed 1 --timeout 600",
+      "seeded": 5,
+      "refused": 5,
+      "survived": 0,
+      "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nentry.lsrk\t7\t1\t==\t!=\trefused\t4\tif op==3: return cl_warnings_navigation_back(w:, t:, root:cl_wn_first(w:, i:12), edit d:, edit r:)\nentry.lsrk\t7\t1\top==3\tfalse\trefused\t4\tif op==3: return cl_warnings_navigation_back(w:, t:, root:cl_wn_first(w:, i:12), edit d:, edit r:)\nentry.lsrk\t9\t1\top==5\ttrue\trefused\t3\tif op==5: return cl_warnings_header_bar(w:, t:, list:12, edit d:, edit r:)\nentry.lsrk\t13\t1\top==10\ttrue\trefused\t4\tif op==10: return cl_warnings_root_replace(w:, t:, edit d:, edit r:)\nentry.lsrk\t15\t1\top==11\ttrue\trefused\t2\tif op==11: return cl_warnings_idents(w:, t:, root:12, edit d:, edit r:)\n"
     },
     "header_bar.lsrk": {
+      "file": "header_bar.lsrk",
       "sha256": "470d575c50b51c1ae10d16ed4bea3eeb68895733914d6a86c99c3e61a97825ac",
-      "result": {
-        "file": "header_bar.lsrk",
-        "seed": 1,
-        "refused": true,
-        "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nheader_bar.lsrk\t144\t1\tk==6\ttrue\trefused\t8\tif k==6: tap=true\n",
-        "status": 0
-      }
+      "command": "kmutate header_bar.lsrk --root . --fast 'python3 -B oracle/fault.py focused' --run 'python3 -B oracle/fault.py all' --max 5 --jobs 2 --seed 1 --timeout 600",
+      "seeded": 5,
+      "refused": 5,
+      "survived": 0,
+      "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nheader_bar.lsrk\t14\t1\tcl_wn_eq(w:, t:, i:a, s:b\"disabled\")\tfalse\trefused\t4\tif cl_wn_eq(w:, t:, i:a, s:b\"disabled\"):\nheader_bar.lsrk\t59\t1\tand\tor\trefused\t5\tif cl_wn_has(w:, t:, i:node, key:b\"flex-direction\") and not cl_wn_computed(w:, t:, i:node, key:b\"flex-direction\") and not cl_wn_lit(w:, t:, i:node, key:b\"flex-direction\", val:b\"row\"): return false\nheader_bar.lsrk\t142\t1\tand\tor\trefused\t4\tif (k==7 or (not tap and cl_wn_has(w:, t:, i:i, key:b\"press\"))) and cl_wn_holds(w:, t:, node:i, heading:true):\nheader_bar.lsrk\t144\t1\tk==6\ttrue\trefused\t4\tif k==6: tap=true\nheader_bar.lsrk\t160\t1\tand\tor\trefused\t4\tlet untitled=headings==0 and placed and not avatar and missing.len==0\n"
     },
     "launch.lsrk": {
-      "sha256": "d1d786410b6121dd58b077a4dbb97fcaf249a9675a731176532291a4904924fe",
-      "result": {
-        "file": "launch.lsrk",
-        "seed": 1,
-        "refused": true,
-        "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nlaunch.lsrk\t225\t1\t(pass==0 and (w[i]==51 or w[i]==52)) or (pass==1 and w[i]==2)\ttrue\trefused\t8\tif (pass==0 and (w[i]==51 or w[i]==52)) or (pass==1 and w[i]==2): expr=cl_wn_first(w:, i:i)\n",
-        "status": 0
-      }
+      "file": "launch.lsrk",
+      "sha256": "e426f8bf6eb112f0d6dc3d5b7d9a0740ed45cf62684bb53aff06ef658bd87549",
+      "command": "kmutate launch.lsrk --root . --fast 'python3 -B oracle/fault.py focused' --run 'python3 -B oracle/fault.py all' --max 5 --jobs 2 --seed 1 --timeout 600",
+      "seeded": 5,
+      "refused": 4,
+      "survived": 1,
+      "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nlaunch.lsrk\t41\t1\ti!=root and cl_wn_next(w:, i:i)==0\tfalse\trefused\t5\twhile i!=root and cl_wn_next(w:, i:i)==0:\nlaunch.lsrk\t122\t1\tor\tand\trefused\t4\tif k==50 or k==51 or k==53 or k==55:\nlaunch.lsrk\t214\t1\tfunction!=0\ttrue\tSURVIVED\t11\tif function!=0:\nlaunch.lsrk\t239\t1\tand\tor\trefused\t5\tif w[i]==53 and cl_wn_eq(w:, t:, i:x, s:b\"exactTime\"): bits=1\nlaunch.lsrk\t334\t1\tpass==0\ttrue\trefused\t4\tif pass==0: i=w[i+1]\n"
     },
     "navigation_back.lsrk": {
-      "sha256": "6f444619da7d103fcbdd6e577cb3cb7250639a0a90a8e5b64047d1b2eedee1f2",
-      "result": {
-        "file": "navigation_back.lsrk",
-        "seed": 1,
-        "refused": true,
-        "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nnavigation_back.lsrk\t18\t1\tnot\t(removed)\trefused\t8\tif not ambiguous:\n",
-        "status": 0
-      }
+      "file": "navigation_back.lsrk",
+      "sha256": "ac7696bb9c8e3d0d316e735a525d43b6f8aa1875b3d05f7775ef1f0e6997d94f",
+      "command": "kmutate navigation_back.lsrk --root . --fast 'python3 -B oracle/fault.py focused' --run 'python3 -B oracle/fault.py all' --max 5 --jobs 2 --seed 1 --timeout 600",
+      "seeded": 5,
+      "refused": 5,
+      "survived": 0,
+      "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nnavigation_back.lsrk\t13\t1\t==\t!=\trefused\t2\tif w[i]==5 or w[i]==6: return 0\nnavigation_back.lsrk\t17\t1\t!=\t==\trefused\t3\tif w[id]!=30 or cl_wn_same(w:, t:, a:id, b:name): return 0\nnavigation_back.lsrk\t24\t1\tnot\t(removed)\trefused\t4\tif near!=0 and not cl_wn_same(w:, t:, a:near, b:id):\nnavigation_back.lsrk\t31\t1\tor\tand\trefused\t3\tif test or ambiguous or near!=0: break\nnavigation_back.lsrk\t42\t1\tnear!=0\tfalse\trefused\t5\telse if near!=0:\n"
     },
     "nested_header.lsrk": {
+      "file": "nested_header.lsrk",
       "sha256": "ba1a47cd6974df3cc651b91f1580eac3af10d9355f2eab62f005c19f01922658",
-      "result": {
-        "file": "nested_header.lsrk",
-        "seed": 1,
-        "refused": true,
-        "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nnested_header.lsrk\t38\t1\tcl_wn_no_bar(w:, t:, i:node)\tfalse\trefused\t6\tif cl_wn_no_bar(w:, t:, i:node): return 0\n",
-        "status": 0
-      }
+      "command": "kmutate nested_header.lsrk --root . --fast 'python3 -B oracle/fault.py focused' --run 'python3 -B oracle/fault.py all' --max 5 --jobs 2 --seed 1 --timeout 600",
+      "seeded": 5,
+      "refused": 5,
+      "survived": 0,
+      "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nnested_header.lsrk\t9\t1\tor\tand\trefused\t3\treturn cl_wn_lit(w:, t:, i:i, key:b\"display\", val:b\"none\") or cl_wn_computed(w:, t:, i:i, key:b\"display\")\nnested_header.lsrk\t12\t1\tor\tand\trefused\t3\treturn cl_wn_hidden(w:, t:, i:) or cl_wn_lit(w:, t:, i:i, key:b\"appearance\", val:b\"none\") or cl_wn_computed(w:, t:, i:i, key:b\"appearance\")\nnested_header.lsrk\t37\t1\tcl_wn_eq(w:, t:, i:node, s:b\"header\")\tfalse\trefused\t2\tif cl_wn_eq(w:, t:, i:node, s:b\"header\"):\nnested_header.lsrk\t38\t1\tcl_wn_no_bar(w:, t:, i:node)\tfalse\trefused\t4\tif cl_wn_no_bar(w:, t:, i:node): return 0\nnested_header.lsrk\t48\t1\tnot\t(removed)\trefused\t4\tif not cl_wn_wrapper(w:, t:, i:node): return 0\n"
     },
     "root_replace.lsrk": {
+      "file": "root_replace.lsrk",
       "sha256": "bc3b77371fd2bc57dd93ef9673d5dd4c379f294b14056165eb8fb9e99a1f2b9a",
-      "result": {
-        "file": "root_replace.lsrk",
-        "seed": 1,
-        "refused": true,
-        "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nroot_replace.lsrk\t40\t1\tor\tand\trefused\t8\treturn cl_wn_hidden(w:, t:, i:) or cl_wn_computed(w:, t:, i:i, key:b\"visibility\") or cl_wn_lit(w:, t:, i:i, key:b\"visibility\", val:b\"hidden\") or cl_wn_lit(w:, t:, i:i, key:b\"visibility\", val:b\"collapse\") or cl_wn_computed(w:, t:, i:i, key:b\"pointer-events\") or cl_wn_lit(w:, t:, i:i, key:b\"pointer-events\", val:b\"none\")\n",
-        "status": 0
-      }
+      "command": "kmutate root_replace.lsrk --root . --fast 'python3 -B oracle/fault.py focused' --run 'python3 -B oracle/fault.py all' --max 5 --jobs 2 --seed 1 --timeout 600",
+      "seeded": 5,
+      "refused": 5,
+      "survived": 0,
+      "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nroot_replace.lsrk\t40\t1\tor\tand\trefused\t3\treturn cl_wn_hidden(w:, t:, i:) or cl_wn_computed(w:, t:, i:i, key:b\"visibility\") or cl_wn_lit(w:, t:, i:i, key:b\"visibility\", val:b\"hidden\") or cl_wn_lit(w:, t:, i:i, key:b\"visibility\", val:b\"collapse\") or cl_wn_computed(w:, t:, i:i, key:b\"pointer-events\") or cl_wn_lit(w:, t:, i:i, key:b\"pointer-events\", val:b\"none\")\nroot_replace.lsrk\t72\t1\t(k==61 or k==62) and cl_wn_same(w:, t:, a:i, b:nav)\ttrue\trefused\t3\tif (k==61 or k==62) and cl_wn_same(w:, t:, a:i, b:nav): return 0\nroot_replace.lsrk\t106\t1\ttrue\tfalse\trefused\t5\tif cl_wn_eq(w:, t:, i:i, s:b\"link\") or cl_wn_has(w:, t:, i:i, key:b\"href\"): return true\nroot_replace.lsrk\t193\t1\tw[i]==15\ttrue\trefused\t3\tif w[i]==15:\nroot_replace.lsrk\t206\t1\tor\tand\trefused\t4\tif w[member]!=35 or not cl_wn_eq(w:, t:, i:member, s:b\"name\") or w[route]!=30 or not ((w[x]==31 and cl_wn_same(w:, t:, a:x, b:each)) or cl_wn_unary_call(w:, t:, i:x, nav:, name:b\"top\")):\n"
     },
     "routeless_header.lsrk": {
-      "sha256": "a22c5b205ac0a82095ea7384d3452c17f8aa75299da8693d83c396d63c2389f5",
-      "result": {
-        "file": "routeless_header.lsrk",
-        "seed": 1,
-        "refused": true,
-        "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nrouteless_header.lsrk\t67\t1\tcl_wn_eq(w:, t:, i:i, s:b\"text\") and cl_wn_lit(w:, t:, i:i, key:b\"role\", val:b\"heading\")\ttrue\trefused\t8\telse if cl_wn_eq(w:, t:, i:i, s:b\"text\") and cl_wn_lit(w:, t:, i:i, key:b\"role\", val:b\"heading\"): count=1\n",
-        "status": 0
-      }
+      "file": "routeless_header.lsrk",
+      "sha256": "df4fdc9a44a9b3de3c820695a007b57bdf692e4e8cde68465f16073883e5e8c7",
+      "command": "kmutate routeless_header.lsrk --root . --fast 'python3 -B oracle/fault.py focused' --run 'python3 -B oracle/fault.py all' --max 5 --jobs 2 --seed 1 --timeout 600",
+      "seeded": 5,
+      "refused": 5,
+      "survived": 0,
+      "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nrouteless_header.lsrk\t46\t1\tnot totals.push(0)\ttrue\trefused\t3\tif not totals.push(0): return CL_NONE-1\nrouteless_header.lsrk\t53\t1\tchild!=0\tfalse\trefused\t3\twhile child!=0:\nrouteless_header.lsrk\t67\t1\tcl_wn_eq(w:, t:, i:i, s:b\"text\") and cl_wn_lit(w:, t:, i:i, key:b\"role\", val:b\"heading\")\ttrue\trefused\t3\telse if cl_wn_eq(w:, t:, i:i, s:b\"text\") and cl_wn_lit(w:, t:, i:i, key:b\"role\", val:b\"heading\"): count=1\nrouteless_header.lsrk\t72\t1\tother==0 or totals[(other-list)/12]!=count\ttrue\trefused\t2\tif other==0 or totals[(other-list)/12]!=count: count=CL_NONE\nrouteless_header.lsrk\t88\t1\tcount!=1\tfalse\trefused\t2\tif count!=1: return 0\n"
     },
     "router_actions.lsrk": {
+      "file": "router_actions.lsrk",
       "sha256": "144d22f07239f0312f1e3dcb2ff7e055609a53da8eeaac91b71f168fa06d06d4",
-      "result": {
-        "file": "router_actions.lsrk",
-        "seed": 1,
-        "refused": true,
-        "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nrouter_actions.lsrk\t125\t1\ti>=stop\tfalse\trefused\t6\tif i>=stop:\n",
-        "status": 0
-      }
+      "command": "kmutate router_actions.lsrk --root . --fast 'python3 -B oracle/fault.py focused' --run 'python3 -B oracle/fault.py all' --max 5 --jobs 2 --seed 1 --timeout 600",
+      "seeded": 5,
+      "refused": 5,
+      "survived": 0,
+      "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nrouter_actions.lsrk\t44\t1\tverb==0\tfalse\trefused\t1\tif verb==0: verb=result\nrouter_actions.lsrk\t69\t1\tw[action]==57\ttrue\trefused\t2\tif w[action]==57:\nrouter_actions.lsrk\t116\t1\tor\tand\trefused\t3\tif w[task]==71 or w[task]==72:\nrouter_actions.lsrk\t116\t1\tw[task]==71 or w[task]==72\ttrue\trefused\t2\tif w[task]==71 or w[task]==72:\nrouter_actions.lsrk\t125\t1\ti>=stop\tfalse\trefused\t4\tif i>=stop:\n"
     },
     "screen_walk.lsrk": {
+      "file": "screen_walk.lsrk",
       "sha256": "e6e66d38fb2ef9897e71ff6e8c1bcc27416d694edb5983453f5e950c26e76293",
-      "result": {
-        "file": "screen_walk.lsrk",
-        "seed": 1,
-        "refused": true,
-        "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nscreen_walk.lsrk\t48\t1\t<\t<=\trefused\t8\twhile j<n:\n",
-        "status": 0
-      }
+      "command": "kmutate screen_walk.lsrk --root . --fast 'python3 -B oracle/fault.py focused' --run 'python3 -B oracle/fault.py all' --max 5 --jobs 2 --seed 1 --timeout 600",
+      "seeded": 5,
+      "refused": 5,
+      "survived": 0,
+      "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nscreen_walk.lsrk\t48\t1\t<\t<=\trefused\t3\twhile j<n:\nscreen_walk.lsrk\t76\t1\tj%3==0 and not arms.push(0)\tfalse\trefused\t2\tif j%3==0 and not arms.push(0): return CL_NONE\nscreen_walk.lsrk\t78\t1\t<\t<=\trefused\t4\twhile i<w[13]:\nscreen_walk.lsrk\t92\t1\tm[i]!=0 or k==12 or k>=20\tfalse\trefused\t4\tif m[i]!=0 or k==12 or k>=20:\nscreen_walk.lsrk\t118\t1\tcl_wn_fresh(w:, r:, count:, start:0, i:, full:true)\tfalse\trefused\t3\tif cl_wn_fresh(w:, r:, count:, start:0, i:, full:true):\n"
     },
     "screens.lsrk": {
+      "file": "screens.lsrk",
       "sha256": "a35f0c4030da5b55e9573f9477455230b7c449823a31e9fd95eb71b3b459808c",
-      "result": {
-        "file": "screens.lsrk",
-        "seed": 1,
-        "refused": true,
-        "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nscreens.lsrk\t135\t1\tand\tor\trefused\t8\tif w[y]==31 and w[x]==30 and cl_wn_find(w:, t:, kind:50, name:y)!=0: return i\n",
-        "status": 0
-      }
+      "command": "kmutate screens.lsrk --root . --fast 'python3 -B oracle/fault.py focused' --run 'python3 -B oracle/fault.py all' --max 5 --jobs 2 --seed 1 --timeout 600",
+      "seeded": 5,
+      "refused": 4,
+      "survived": 1,
+      "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nscreens.lsrk\t21\t1\tw[i]==1\ttrue\trefused\t3\tif w[i]==1:\nscreens.lsrk\t84\t1\tm[decl+3]==1\tfalse\trefused\t3\tif m[decl+3]==1:\nscreens.lsrk\t96\t1\tw[a]==50\ttrue\tSURVIVED\t7\tif w[a]==50:\nscreens.lsrk\t135\t1\tand\tor\trefused\t3\tif w[y]==31 and w[x]==30 and cl_wn_find(w:, t:, kind:50, name:y)!=0: return i\nscreens.lsrk\t229\t1\tkeyed\tfalse\trefused\t3\tif keyed: data=true\n"
     },
     "tabs.lsrk": {
+      "file": "tabs.lsrk",
       "sha256": "7ac5f168114d5c123b328832a0d720a4f5f9599bb713871cd5abd056954e4ecc",
-      "result": {
-        "file": "tabs.lsrk",
-        "seed": 1,
-        "refused": true,
-        "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\ntabs.lsrk\t39\t1\t==\t!=\trefused\t9\tif w[x]==30 and sc_rel_has(rel:t.tail(w[x+3]).take(w[x+4]), token:b\"search\"):\n",
-        "status": 0
-      }
+      "command": "kmutate tabs.lsrk --root . --fast 'python3 -B oracle/fault.py focused' --run 'python3 -B oracle/fault.py all' --max 5 --jobs 2 --seed 1 --timeout 600",
+      "seeded": 5,
+      "refused": 5,
+      "survived": 0,
+      "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\ntabs.lsrk\t6\t1\tfalse\ttrue\trefused\t2\tvar controls=false\ntabs.lsrk\t13\t1\tcl_wn_computed(w:, t:, i:, key:b\"role\")\ttrue\trefused\t3\tif cl_wn_computed(w:, t:, i:, key:b\"role\"): return 0\ntabs.lsrk\t32\t1\t>=\t>\trefused\t3\tif w[i]>=20:\ntabs.lsrk\t35\t1\tw[i]==1\ttrue\trefused\t2\tif w[i]==1:\ntabs.lsrk\t39\t1\t==\t!=\trefused\t2\tif w[x]==30 and sc_rel_has(rel:t.tail(w[x+3]).take(w[x+4]), token:b\"search\"):\n"
     },
     "title.lsrk": {
+      "file": "title.lsrk",
       "sha256": "f781f51e3a1666e838be48cb265be45954dc7dd64a8280d810bcc1cc596e7d18",
-      "result": {
-        "file": "title.lsrk",
-        "seed": 1,
-        "refused": true,
-        "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\ntitle.lsrk\t80\t1\t==\t!=\trefused\t7\tif e==0: return start\n",
-        "status": 0
-      }
+      "command": "kmutate title.lsrk --root . --fast 'python3 -B oracle/fault.py focused' --run 'python3 -B oracle/fault.py all' --max 5 --jobs 2 --seed 1 --timeout 600",
+      "seeded": 5,
+      "refused": 5,
+      "survived": 0,
+      "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\ntitle.lsrk\t33\t1\tand\tor\trefused\t3\tif gap and not dst.push(32): return false\ntitle.lsrk\t50\t1\tk==32\tfalse\trefused\t3\tif k==32:\ntitle.lsrk\t80\t1\t==\t!=\trefused\t3\tif e==0: return start\ntitle.lsrk\t83\t1\twords and not cl_wn_normalize(w:, t:, i:e, edit dst:text)\tfalse\trefused\t2\tif words and not cl_wn_normalize(w:, t:, i:e, edit dst:text): return CL_NONE\ntitle.lsrk\t105\t1\ttrue\tfalse\trefused\t3\tif w[at]==1 and cl_wn_eq(w:, t:, i:at, s:b\"section\"): section=true\n"
     },
     "tree.lsrk": {
-      "sha256": "647a54d638ef521282240725db4527c2109336c17d44b910506a239ea9565cc5",
-      "result": {
-        "file": "tree.lsrk",
-        "seed": 1,
-        "refused": true,
-        "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\ntree.lsrk\t35\t1\tend<w[w[i+2]+1]\ttrue\trefused\t7\tif end<w[w[i+2]+1]: return end\n",
-        "status": 0
-      }
+      "file": "tree.lsrk",
+      "sha256": "32468b27a10cedb96b1ae7a9f09cda00cb465b0ee2b293688cef1f7af4438432",
+      "command": "kmutate tree.lsrk --root . --fast 'python3 -B oracle/fault.py focused' --run 'python3 -B oracle/fault.py all' --max 5 --jobs 2 --seed 1 --timeout 600",
+      "seeded": 5,
+      "refused": 5,
+      "survived": 0,
+      "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\ntree.lsrk\t11\t1\tand\tor\trefused\t2\twhile parent!=0 and i==w[parent+1]:\ntree.lsrk\t20\t1\tor\tand\trefused\t4\tif w[i]==30 or w[i]==36:\ntree.lsrk\t22\t1\tor\tand\trefused\t2\tif link!=0 and (link%12!=0 or link>=w.len or w[link]!=78): return false\ntree.lsrk\t22\t1\tfalse\ttrue\trefused\t3\tif link!=0 and (link%12!=0 or link>=w.len or w[link]!=78): return false\ntree.lsrk\t28\t1\t==\t!=\trefused\t2\treturn i!=0 and w[i+4]==s.len and t.eq_at(w[i+3],s)\n"
     }
-  }
+  },
+  "targeted": [
+    "M2",
+    "M4",
+    "M6",
+    "M8"
+  ],
+  "equivalent": [
+    {
+      "file": "launch.lsrk",
+      "line": "214",
+      "was": "function!=0",
+      "became": "true",
+      "reason": "Only an unresolved call changes path. Its body is row zero. Entering the next plane at start=end=0 reads the zero slot immediately, masks to zero and returns to the same caller. Row zero never receives a value. The level guard still bounds the arrays. The original unresolved call also stores zero."
+    },
+    {
+      "file": "screens.lsrk",
+      "line": "96",
+      "was": "w[a]==50",
+      "became": "true",
+      "reason": "The mark read at a+4 is set only on a state row by cl_wn_reads. Nonstate slots begin and remain zero. Clearing mark 2 on an extra row also writes zero, and only state rows are queried for marks 1 and 2."
+    }
+  ]
 }

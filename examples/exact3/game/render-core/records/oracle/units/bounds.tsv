@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+bounds.lsrk	8	1	>	>=	refused	0	if table.len<385 or slot==0 or slot>64: return 0
+bounds.lsrk	8	1	or	and	refused	0	if table.len<385 or slot==0 or slot>64: return 0
+bounds.lsrk	8	1	==	!=	refused	0	if table.len<385 or slot==0 or slot>64: return 0
+bounds.lsrk	8	1	table.len<385 or slot==0 or slot>64	false	refused	0	if table.len<385 or slot==0 or slot>64: return 0
+bounds.lsrk	8	1	table.len<385 or slot==0 or slot>64	true	refused	0	if table.len<385 or slot==0 or slot>64: return 0
+bounds.lsrk	8	1	or	and	refused	0	if table.len<385 or slot==0 or slot>64: return 0
+bounds.lsrk	8	1	<	<=	refused	0	if table.len<385 or slot==0 or slot>64: return 0
+bounds.lsrk	8	3	0	1	refused	0	if table.len<385 or slot==0 or slot>64: return 0
+bounds.lsrk	8	3	385	384	refused	0	if table.len<385 or slot==0 or slot>64: return 0
+bounds.lsrk	8	3	64	63	refused	0	if table.len<385 or slot==0 or slot>64: return 0
+bounds.lsrk	9	2	-	+	refused	0	let p=(slot-1)*6
+bounds.lsrk	9	3	6	5	refused	0	let p=(slot-1)*6
+bounds.lsrk	10	1	==	!=	refused	0	if table[p]==0: return 0
+bounds.lsrk	10	1	table[p]==0	false	refused	0	if table[p]==0: return 0
+bounds.lsrk	10	1	table[p]==0	true	refused	0	if table[p]==0: return 0
+bounds.lsrk	10	3	0	1	refused	0	if table[p]==0: return 0
+bounds.lsrk	10	3	0	1	refused	0	if table[p]==0: return 0
+bounds.lsrk	11	1	bounds.width>0xffffffff-bounds.x or bounds.height>0xffffffff-bounds.y	false	refused	0	if bounds.width>0xffffffff-bounds.x or bounds.height>0xffffffff-bounds.y: return 1
+bounds.lsrk	11	1	bounds.width>0xffffffff-bounds.x or bounds.height>0xffffffff-bounds.y	true	refused	0	if bounds.width>0xffffffff-bounds.x or bounds.height>0xffffffff-bounds.y: return 1
+bounds.lsrk	11	1	>	>=	refused	0	if bounds.width>0xffffffff-bounds.x or bounds.height>0xffffffff-bounds.y: return 1
+bounds.lsrk	11	1	or	and	refused	0	if bounds.width>0xffffffff-bounds.x or bounds.height>0xffffffff-bounds.y: return 1
+bounds.lsrk	11	1	>	>=	refused	0	if bounds.width>0xffffffff-bounds.x or bounds.height>0xffffffff-bounds.y: return 1
+bounds.lsrk	11	2	-	+	refused	0	if bounds.width>0xffffffff-bounds.x or bounds.height>0xffffffff-bounds.y: return 1
+bounds.lsrk	11	2	-	+	refused	0	if bounds.width>0xffffffff-bounds.x or bounds.height>0xffffffff-bounds.y: return 1
+bounds.lsrk	12	2	+	-	refused	0	let x=f32_from_bits(table[p+2])
+bounds.lsrk	12	3	2	3	refused	0	let x=f32_from_bits(table[p+2])
+bounds.lsrk	12	3	2	1	refused	0	let x=f32_from_bits(table[p+2])
+bounds.lsrk	13	2	+	-	refused	0	let y=f32_from_bits(table[p+3])
+bounds.lsrk	16	2	+	-	refused	0	let width=f32_from_bits(table[p+4])
+bounds.lsrk	16	3	4	3	refused	0	let width=f32_from_bits(table[p+4])
+bounds.lsrk	16	3	4	5	refused	0	let width=f32_from_bits(table[p+4])
+bounds.lsrk	17	2	+	-	refused	0	let x1=rc_edge(point: x+width,scale: s,start: bounds.x,n: bounds.width)
+bounds.lsrk	19	2	+	-	refused	0	let height=f32_from_bits(table[p+5])
+bounds.lsrk	19	3	5	4	refused	0	let height=f32_from_bits(table[p+5])
+bounds.lsrk	20	2	+	-	refused	0	let y1=rc_edge(point: y+height,scale: s,start: bounds.y,n: bounds.height)
+bounds.lsrk	21	1	or	and	refused	0	if x1<x0 or y1<y0: return 2
+bounds.lsrk	21	1	x1<x0 or y1<y0	false	refused	0	if x1<x0 or y1<y0: return 2
+bounds.lsrk	21	1	<	<=	refused	0	if x1<x0 or y1<y0: return 2
+bounds.lsrk	21	1	x1<x0 or y1<y0	true	refused	0	if x1<x0 or y1<y0: return 2
+bounds.lsrk	21	1	<	<=	refused	0	if x1<x0 or y1<y0: return 2

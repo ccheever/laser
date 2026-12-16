@@ -42,6 +42,9 @@ def source():
                 imports.setdefault(mod, set()).update(names.split(", "))
             else:
                 body.append(line)
+    import gesture
+    body.append(gesture.provider())
+    imports['from "plan_view.lsrk"'].add('web_view_str_is')
     head = [m+" import "+", ".join(sorted(names)) for m,names in imports.items()]
     return "\n".join(head+body)+"\n"
 
@@ -67,7 +70,7 @@ def harvest():
         exports.harvest(P(env["RUST_TREE"]),work,run,vectors)
         motion.harvest(P(env["RUST_TREE"]),work,run,vectors)
         count=sheet.normal(css, work, run, vectors, mode in ("check","differential","scoped"))
-        if count is not None: stage["generated_normalizations"]=count
+        if count is not None: stage["generated_normalizations"],stage["reverse_order"]=count
     num = re.search(r"pub\(crate\) fn fmt_css_num.*?\n}", css, re.S)[0]
     inputs = re.findall(r'assert_eq!\(fmt_css_num\((.*?)\), "', css)
     assert inputs
@@ -155,20 +158,25 @@ if mode!="audit":
     stage["wasm"]=json.loads(run("node","oracle/wasm.mjs",work/"webcss.wasm"))
     (work/"comparisons.json").write_text(json.dumps(evidence,indent=2)+"\n")
 
+ok=True
+if mode in ("check","scoped"):
+    from integrate import exercise, stock
+    integration=dict(commands=[])
+    stock_ok=stock(work,integration)
+    ok=exercise(work,integration,run,mode=="check") and stock_ok
+    integration["passed"]=ok
+    evidence["rung3" if ok and mode=="check" else "integration_attempt"]=integration
+    (work/"integration-progress.json").write_text(json.dumps(integration,indent=2)+"\n")
+
 import audit
 if mode=="audit":
     stage=dict(commands=[])
-findings=audit.audit(stage,work,replay())
-assert not [row for rows in findings.values() for row in rows if row["result"]=="SURVIVED"]
+import guards
+tests=replay()
+audit.audit(stage,work,tests)
+guards.verify(stage,work,tests)
 if mode=="audit":
     sys.exit()
 (work/"audit/evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
-out=P("evidence.json")
-out.write_text(json.dumps(evidence,indent=2)+"\n")
-if mode in ("check","scoped"):
-    from integrate import exercise, stock
-    stage=evidence["rung3"]=dict(commands=[])
-    stock(work,stage)
-    ok=exercise(work,stage,run,mode=="check")
-    out.write_text(json.dumps(evidence,indent=2)+"\n")
-    sys.exit(0 if ok else 1)
+P("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+sys.exit(0 if ok else 1)
