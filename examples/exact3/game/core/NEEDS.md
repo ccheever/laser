@@ -99,7 +99,7 @@ Game Data published this provider. Use the retained shape graph, declarations, d
 
 ## game/data · `Data::encode / decode`
 
-Game Data published this provider. Use [values.lsrk](shared/values.lsrk) with records.lsrk and shapes.lsrk for typed events, writes and custom failures. Each game still has to apply its own effects. Delivery needs recoverable nested reader state after an arbitrary custom rejection, including readers with no usable shape. Preserve the result lifetime without imposing a static bound.
+Game Data published this provider. Use [values.lsrk](shared/values.lsrk) with records.lsrk and shapes.lsrk for typed events, writes and custom failures. Each game still has to apply its own effects. Delivery can use [payloadread.lsrk](shared/payloadread.lsrk) over the existing Data primitives for recoverable nested reads without a shape. Bind every other caller to its typed constructor. Preserve the result lifetime without imposing a static bound.
 
 4,187 lines across the following rows.
 

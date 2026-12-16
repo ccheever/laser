@@ -171,6 +171,7 @@ def joined(*, history=False, views=False, frames=False, delivery=False, events=F
     if not meter:
         excluded.add('meter.lsrk')
     if not wire:
+        excluded.add('payloadread.lsrk')
         excluded.add('argwire.lsrk')
         excluded.add('resourcewire.lsrk')
     return ''.join(internal(directory / name) for name in (directory / 'join').read_text().splitlines()

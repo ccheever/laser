@@ -4075,3 +4075,15 @@ publishing events. Feed the shape from the checked listing.
 A type name can wrap a scalar shape. Keep the concrete game
 decoder for types with additional custom effects. Preserve the
 ordered failure site and existing key and spelling checks.
+
+### Delivery
+
+Use shared/payloadread.lsrk for the recoverable Message::value
+and Cue::value reader. Start from the payload span. Dispatch the
+caller's named operation, as gc_outread_custom does for Custom in
+oracle/adapter/probe.rs. A rejected bool consumes a byte, even in
+a child. A failed take leaves the cursor in place. The outer
+reader has already advanced past a successfully opened child.
+No shape or encoder is called. Retain the Rust bindings for other
+callers until each has its concrete K operation and constructor.
+Keep outbox.rs partial. Game Data field evolution is still separate.

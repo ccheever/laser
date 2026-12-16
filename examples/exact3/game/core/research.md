@@ -3891,3 +3891,26 @@ second refused all 39 after bounding row insertion, checking the
 writer sentinel separately and relying on the encoder's existing
 reader check. Arbitrary custom decoder effects still need the game
 binding.
+
+## Recoverable outbox readers
+
+The caller in Delivery defines Custom with a shape that panics and
+no usable encoder. Its decoder reads a variable tag, opens a section,
+ignores the result of reading a bool and expects an i32 and a clean
+end of section. Two more reads own bytes and text. The K reader
+preserves the position after each individual Data operation. The
+outer finish is part of the public value call. The typed constructor
+copies bytes only after both finishes, undoing partial allocation.
+
+The comparison uses both Message::value and Cue::value on all 76
+inputs, including prefixes, byte edits, invalid UTF-8 and section
+lengths. It checks each error at its relative offset, both scalars,
+both lengths and both byte hashes. The native and Wasm tests also
+exercise recovery, exact end offsets and short storage. The existing
+Rust games still supply their own custom bodies and constructors.
+
+Three tests passed on three native arms and Wasm. They matched
+1,368 Rust observations and rejected the two bypasses. Lean approved
+214 of 294 sites per target. The last sweep refused 39 of 40 after
+adding an empty span at the exact end. The preceding length check
+makes the remaining take failure unreachable.
