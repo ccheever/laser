@@ -1,0 +1,33 @@
+// Translate one prevalidated value in place. The plan and evaluator
+// use different tags for Unit, None, List and Record. Text is opaque.
+pub fn cp_session_tags(edit value: Slice[u8], output: bool) -> u32:
+	facets no_gc, fuel
+	var pos: u32=0
+	while pos<value.len:
+		let tag=value[pos]
+		let at=pos
+		pos+=1
+		if tag==0:
+			if value.len-pos<8: return 1
+			pos+=8
+		else if tag==1:
+			if pos==value.len: return 1
+			pos+=1
+		else if tag==3: value[at]=4
+		else if tag==4: value[at]=3
+		else if tag!=5:
+			if tag!=2:
+				if output:
+					if tag!=13 and tag!=14: return 1
+				else if tag!=6 and tag!=7: return 1
+			if value.len-pos<4: return 1
+			let count=value.read_u32_le(pos)
+			pos+=4
+			if tag==2:
+				if count>value.len-pos: return 1
+				pos+=count
+			else if tag==13: value[at]=7
+			else if tag==14: value[at]=6
+			else if tag==6: value[at]=14
+			else: value[at]=13
+	return 0

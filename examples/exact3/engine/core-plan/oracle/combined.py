@@ -478,7 +478,7 @@ def build(records, work, landed):
     shutil.copyfile("vendor/base/text.lsrk", shared / "text.lsrk")
     for name in ("records.lsrk", "rows.lsrk", "tables.lsrk", "values.lsrk", "plan.lsrk", "builder.lsrk"):
         shutil.copyfile(Path("vendor/plan/shared", name), shared / name)
-    for name in ("eval_types.lsrk", "eval.lsrk"):
+    for name in ("eval_types.lsrk", "eval.lsrk", "redirect.lsrk"):
         shutil.copyfile(Path("vendor/engine/core-eval/shared", name), shared / name)
     shutil.copyfile("vendor/base/order.lsrk", shared / "order.lsrk")
     for path in sorted(shared.glob("*_tests.lsrk")):

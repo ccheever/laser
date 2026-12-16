@@ -8,7 +8,6 @@ measure callers waiting on each interface, not credit for a port.
 |---|---|---|---|---:|
 | exact-core | vm::Admission, Counts | Borrow the accepted construct map with stable name and count pairs during repeated boots. Retain the same admission and expose the existing ordered map to callers. | state/boot.rs, state/mount.rs | 1,222 |
 | exact-core | demand::bindings::Bindings, Candidate, keyed::instances::Context | Loan graph slots by id with staged overrides, commit and roll back subscriptions, and expose component-local cells by instance. | state.rs, state/actions.rs, state/hooks.rs, state/mount.rs, state/settlement.rs, state/timers.rs | 5,282 |
-| exact-core-eval | Scope, Step, Demand, ReadSite | Invoke the evaluator with host slot callbacks and an editable ordered read set. Return nested step, trap and demand payloads through typed loans. | state.rs, state/actions.rs, state/hooks.rs, state/mount.rs, state/settlement.rs, state/timers.rs | 5,282 |
 | exact-core | Turn, scene_delta::Field, style_ir::StyleOperand | Lend a live turn and its field, set a validated operand or clear it, publish a tracked choice, and return CoreFault to the same caller. | state.rs, state/hooks.rs, state/mount.rs, state/settlement.rs | 4,649 |
 | exact-core | keyed::instances::Instances, keyed::tree::Node, scene_names::RegionPosition | Keep occurrence identity, live nodes, parent and cut in an owner. Replace the whole set or install a keyed patch on commit. Loan the selected window or outer instances for a read. | state.rs, state/hooks.rs, state/mount.rs, state/settlement.rs | 4,649 |
 | exact-core-regions | template::Template, template::Hook | Lend a program with its template to the selected renderer and visit kept rows or nested windows with a live hook. | state.rs, state/hooks.rs, state/mount.rs, state/settlement.rs | 4,649 |
@@ -43,14 +42,13 @@ state/rows/install.rs, state/rows/remade.rs and state/rows/runs.rs,
 the rows group needs the following operations for one mounted
 generation. Use the shared PlanValue store for heap-preserving loans. Exact-core
 owns keyed parent, slot and generation handles and Instances patch
-commit or discard. Exact-core-eval owns Scope read-set save and
-restore. Exact-core-regions owns nested frame calls. Exact-core-data
+commit or discard. Use cp_scope_save and cp_scope_restore for nested reads. Exact-core-regions owns nested frame calls. Exact-core-data
 must keep the landing suffix, read cell and editable ledger alive
 through the append comparison. These rows overlap across providers.
 
-At 03cc742837 the original plan tables and typed rows, compound
-values, builder, evaluator and redirect modules are in vendor.
-The CLI loan uses the new table readers directly. The shared
-evaluator offers ce_eval_resume for payload requests, ce_rebase
-for buffer growth and separate nested jobs. Its caller still
-supplies the mutable host graph, marker bindings and reader context.
+The shared evaluator now supplies Step, CeOutcome, CeTrapInfo,
+ce_merge, ce_enter, ce_leave and ce_eval_resume. The scope in this
+crate supplies read tracking and PlanValue replies. The graph and
+candidate loans requested from exact-core are still required to
+provide live slot values. Custom product callbacks remain with the
+product. Neither operation requires a new evaluator export.

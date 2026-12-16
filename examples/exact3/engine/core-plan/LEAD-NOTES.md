@@ -1211,3 +1211,11 @@ original plan/shared modules. See EXPORTS.md for dependencies. Use the
 u32 SlotsId accepted by plan_slots_read. Keep one PlanValue store for
 all forks of a session. Retain borrowed results before replacing a row.
 The native Rust adapter still needs graph and reference views.
+
+### Scope and read-set loans
+
+Session, timers, rows and tests can now import shared/scope.lsrk and
+the provider evaluator from vendor/engine/core-eval/shared. See EXPORTS.md.
+A nested read can insert before the old prefix. Save and restore the
+entire set. Reuse shared/value_tags.lsrk for PlanValue replies and for
+the session action and parameter paths.

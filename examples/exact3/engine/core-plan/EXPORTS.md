@@ -1030,3 +1030,29 @@ tables,values,plan}.lsrk. Use each original basename in one directory.
   its references. cp_slots_close drops each value and the plan reference.
   Release the backing plan only for a nonzero dropped[0]. Do not copy
   CpPlanSlots to create a second owner.
+
+### Scope, steps, demand and read sites
+
+Add shared/{scope,value_tags,image_types,image,step_types,steps,
+step_eval,demands}.lsrk, the decoded slot modules, base/order.lsrk and
+core-eval/shared/{eval_types,eval,redirect}.lsrk using the original names.
+
+* Use cp_steps_lower for the retained three-word step table. Run
+  ce_eval_job and ce_eval_resume on its words. Each job keeps a private
+  23-word state, scratch and heap until its CeOutcome completes.
+* For request 106, cp_scope_slot accepts the graph metadata, committed
+  arena and the selected local, staged or pending loan with its ordinal.
+  A zero high word gives the reply length in the low word. Retry high
+  0xfffffffd with more byte capacity or 0xfffffff8 with more read keys.
+  Other high words are cp_image_source errors. Local reads do not subscribe.
+  Keep the graph key independent of the u32 plan slot index.
+* cp_scope_save and cp_scope_restore preserve the entire sorted read set
+  around a nested evaluation. Use one empty scratch arena per nesting
+  level. cp_scope_enter passes the parent's work counters and cut. On
+  success ce_leave restores the counters. On a trap cp_scope_error writes
+  the four-word leaf and returns CeTrapInfo. Use ce_at and ce_asking for
+  site and question metadata. Use the provider's ce_chain row layout for
+  formatting names. Preserve full-width PCs and indices.
+* Demand tags 0 through 4 denote Observe, More, Retry, MoreOrRetry and
+  Refresh. cp_demand_map merges each resource with ce_merge in key order.
+  Keep data and allowed-action checks at the Image call boundary.

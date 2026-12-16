@@ -1,0 +1,73 @@
+from "records.lsrk" import PlanBytes, PlanTable, PlanValue, PlanValuesSlot
+from "values.lsrk" import plan_value_unit, plan_value_to_bytes
+from "value_loan_types.lsrk" import CpValueLoan
+from "value_loans.lsrk" import cp_loan_get
+from "slot_types.lsrk" import CpPlanSlots
+from "slot_values.lsrk" import cp_slot_get
+from "value_tags.lsrk" import cp_session_tags
+from "image_types.lsrk" import CpImageSlot, CpImageReads
+from "image.lsrk" import cp_image_source, cp_image_insert
+from "eval_types.lsrk" import CeOutcome, CeTrapInfo
+from "eval.lsrk" import ce_eval_trap, ce_enter, ce_eval_job
+
+// LoadSlot suspended at a full-width pc. The graph supplies a cell key
+// and scope metadata. Local, direct and staged sources pass their own
+// loan table and ordinal. Slot ids and dependency keys are independent.
+// The low half is the reply length. High half 8 or 19 is an image
+// error. CE_SPACE needs more reply bytes, CE_WORDS more read keys.
+// Refusals leave both caller buffers and the read count unchanged.
+pub fn cp_scope_slot(request: CeOutcome, root: CpPlanSlots, committed, overrides: Arena[CpValueLoan], ordinal: u32, slot: CpImageSlot, slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], edit reads: CpImageReads, edit keys: Slice[u64], edit reply: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if request.status!=106 or request.op!=6 or root.holder==0 or request.operand>=as_u64(root.schema.rows) or reads.size>keys.len: return 0x800000000
+	let id=as_u32(request.operand)
+	let source=cp_image_source(slot:)
+	if source>4: return as_u64(source)<<32
+	var v=plan_value_unit()
+	if source==2:
+		if not cp_slot_get(root:, rows: committed, id:, edit value: v): return 0x800000000
+	else:
+		if not cp_loan_get(loans: overrides, index: ordinal, slot: id, edit value: v): return 0x800000000
+	var wire: Arena[u8]=arena_new(0)
+	if not plan_value_to_bytes(slots:, cells:, v:, edit dst: wire): return 0xfffffffd00000000
+	if wire.len>reply.len: return 0xfffffffd00000000|as_u64(wire.len)
+	if source!=1 and not cp_image_insert(edit reads:, edit keys:, id: slot.id): return 0xfffffff800000000
+	for i in 0..<wire.len: reply[i]=wire.at(i)
+	let translated=cp_session_tags(edit value: reply.take_mut(wire.len), output: false)
+	return as_u64(wire.len)
+
+// Initialize the child with its own step count, then inherit depth,
+// budget and cut from the suspended parent. Call ce_leave on success.
+pub fn cp_scope_enter(parent: Slice[u64], cut, steps: u32, edit child: Slice[u64]) -> u32:
+	if not ce_eval_job(edit state: child, n: steps, depth: 0): return 0xfffffffd
+	return ce_enter(parent:, cut:, edit child:)
+
+// Preserve the actual nested error. Context rows supplied outside the
+// four-word leaf stay in place for ce_chain, including u64 site ids.
+pub fn cp_scope_error(result: CeOutcome, state: Slice[u64], edit chain: Slice[u64]) -> CeTrapInfo:
+	requires state.len>=23 and result.status>=1 and result.status<=26 and chain.len>=4
+	let trap=ce_eval_trap(state:, status: result.status)
+	chain[0]=as_u64(trap.code)
+	chain[1]=trap.pc
+	chain[2]=as_u64(trap.op)
+	chain[3]=trap.detail
+	return trap
+
+// A nested evaluation can insert a dependency before an existing
+// key. Remember the entire ordered prefix. Truncating to the old
+// length alone would silently retain the wrong set.
+pub fn cp_scope_save(reads: CpImageReads, keys: Slice[u64], edit saved: Arena[u64]) -> bool:
+	facets no_gc, fuel
+	if reads.size>keys.len or saved.len!=0: return false
+	for i in 0..<reads.size:
+		if not saved.push(keys[i]):
+			saved.clear()
+			return false
+	return true
+
+pub fn cp_scope_restore(edit reads: CpImageReads, edit keys: Slice[u64], edit saved: Arena[u64]) -> bool:
+	facets no_gc, fuel
+	if saved.len>keys.len: return false
+	for i in 0..<saved.len: keys[i]=saved.at(i)
+	reads.size=saved.len
+	saved.clear()
+	return true
