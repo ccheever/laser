@@ -1,6 +1,4 @@
 file	line	was	became	reason
-window_cases/oracle/replay.lsrk	26	false	true	An initial rebuild recomputes every parent instead of walking edited paths. Both call cp_index_pull on the same ordered children. The query resets visits and entries before use.
-window_cases/oracle/replay.lsrk	35	>	>=	At exactly base/32 changed leaves a rebuild replaces path updates. Parent sums and minimum epochs use the same child order. No setup work is charged to a query.
-window_cases/oracle/replay.lsrk	35	stop-first>base/32	true	Every nonempty edit batch now takes the full rebuild path. Both methods propagate the same final leaf values through cp_index_pull. This changes setup cost only for valid snapshots.
-window_cases/oracle/replay.lsrk	44	rebuild	true	After narrow updates the extra rebuild repeats cp_index_pull on unchanged children. Valid reference trees have finite roots. The deliberately overflowing input already rebuilds in both versions.
-window_cases/oracle/replay.lsrk	60	>	>=	Equality would require 4294967295 disjoint nonempty row ranges. There are at most 2^30 leaves by cp_index_allocate and insertion coalesces touching ranges, so the count cannot equal that bound.
+window_cases/oracle/replay.lsrk	65	not rebuild	true	This adds path updates during a wide edit. They only write ancestors before cp_index_rebuild overwrites every ancestor from the final leaves. Each window resets the setup counters.
+window_cases/oracle/replay.lsrk	66	true	false	The both flag in cp_index_pull only charges two extra setup entries. Both branches compute the same sum and minimum epoch and setup entries are reset before the query.
+window_cases/oracle/replay.lsrk	97	>	>=	Equality would require 4294967295 disjoint nonempty ranges. cp_index_allocate permits at most 2^30 leaves and the ranges coalesce on contact.

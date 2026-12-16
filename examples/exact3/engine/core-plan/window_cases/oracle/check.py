@@ -165,6 +165,7 @@ def main():
     import corpus
     import integration
     import gate
+    import sweep
     import replays
 
     if sys.argv[1:] not in ([], ['--record'], ['portable'], ['build'], ['review']):
@@ -173,6 +174,7 @@ def main():
     evidence["gate_controls"] = gate.check()
     shutil.copyfile('types.lsrk', WORK / 'types.lsrk')
     if 'build' not in sys.argv:
+        evidence['sweep'] = sweep.validate(identity)
         replays.comparator(WORK, run, LASER, rungs['2'], 'review' in sys.argv)
     if 'review' in sys.argv:
         return
