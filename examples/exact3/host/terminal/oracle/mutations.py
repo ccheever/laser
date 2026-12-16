@@ -1,5 +1,8 @@
 # One targeted semantic error per implementation, checked on the same vectors.
 seeds = {
+    "keys_space_lock": ("((q-1)&63)!=0","((q-1)&127)!=0"),
+    "keys_surrogate_end": ("c<=57343","c<57343"),
+    "color_hint": ("hint.len>0","hint.len>1"),
     "raster": ("mask&63", "mask&62"),
     "raster_cells": ("col+=w","col+=1"),
     "color": ("x<=115", "x<115"),

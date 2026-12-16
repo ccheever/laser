@@ -64,6 +64,11 @@ fn stream(i: usize, seed: &mut Seed) -> Vec<u8> {
     if (512..544).contains(&i) {
         buf = format!("\x1b[1;{}R", i - 512).into_bytes();
     }
+    if (544..576).contains(&i) {
+        let code = [32, 55295, 55296, 57343, 57344, 32, 32, 32][i % 8];
+        let mods = [65, 5, 5, 5, 5, 66, 129, 193][i % 8];
+        buf = format!("\x1b[{code};{mods}u").into_bytes();
+    }
     if i % 8192 == 0 {
         buf.extend_from_slice(
             b"\x1b[1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1A",
@@ -630,7 +635,7 @@ fn environment(count: usize) {
             seed.pick(&["", "kitty", "256color", "direct", "extra", "色"])
         );
         let disabled = seed.next() % 5 == 0;
-        let hint = *seed.pick(&["", "truecolor", "24bit", "yes", "TRUECOLOR"]);
+        let hint = *seed.pick(&["", "truecolor", "24bit", "yes", "TRUECOLOR", "1", "x"]);
         let req = *seed.pick(&["kitty", "iterm", "blocks", "auto", ""]);
         let program = *seed.pick(&["", "ghostty", "WezTerm", "iTerm.app", "x"]);
         let mux = seed.next() % 2 == 0;
