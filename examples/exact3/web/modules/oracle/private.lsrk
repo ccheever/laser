@@ -501,3 +501,19 @@ pub fn test_web_modules_world_files() -> bool:
 	if web_world_files(prior: b"\xff\xff\xff\xff", delivery: b"", edit dst: dst.as_mut_slice())!= -3: return false
 	if web_world_files(prior:, delivery: b"", edit dst: dst.as_mut_slice())!=10: return false
 	return dst.as_slice().eq_at(0,prior)
+
+pub fn test_web_modules_local_files() -> bool:
+	facets fuel
+	var asset: FixedArray[u8, 31]=fixed_new()
+	var path: FixedArray[u8, 88]=fixed_new()
+	var dst: FixedArray[u8, 127]=fixed_new()
+	var info: FixedArray[u32, 1]=fixed_new()
+	let name=b"exact-pkg/local/foo/bbce0392e2801f04a77ed50bee1c69467811d6e99b55fbbb4149450d311f9c39.mjs"
+	let body=b"abc\nexport const __exact = {};\n"
+	for i in 0..<3:
+		let n=web_modules_local_files(prior: b"", slug: b"foo", code: b"abc", api: b"{}", edit asset: asset.as_mut_slice(), edit path: path.as_mut_slice(), edit info: info.as_mut_slice().take_mut(i%2), edit dst: dst.as_mut_slice().take_mut(127-i/2))
+		if i!=1 and n!= -1: return false
+		if i==1:
+			if n!=127 or info[0]!=name.len or not path.as_slice().eq_at(0,name): return false
+			if not dst.as_slice().eq_at(4,name) or not dst.as_slice().eq_at(96,body): return false
+	return true

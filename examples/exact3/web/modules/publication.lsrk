@@ -46,3 +46,16 @@ pub fn web_world_files(prior, delivery: Slice[u8], edit dst: Slice[u8]) -> i64:
 	if not web_files_load(edit index:, edit bytes:, flat: delivery): return -3
 	if not web_modules_paths_valid(index:, data: bytes.as_slice()): return -2
 	return web_modules_files_store(index:, bytes:, edit dst:)
+
+// The module URL and inserted file use the same digest and exact asset bytes.
+// info[0] is the URL length only on success. All output is scratch on refusal.
+@export_abi
+pub fn web_modules_local_files(prior, slug, code, api: Slice[u8], edit asset, edit path: Slice[u8], edit info: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if info.len==0: return -1
+	let n=web_modules_local_bundle(slug:, code:, api:, edit asset:, edit written: info, edit dst: path)
+	if n<0: return n
+	let size=info[0]
+	let count=web_modules_publish(prior:, kind: 0, path: path.take(as_u32(n)), content: asset.take(size), edit dst:)
+	if count>=0: info[0]=as_u32(n)
+	return count

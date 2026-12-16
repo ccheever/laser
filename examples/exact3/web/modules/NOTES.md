@@ -23,6 +23,11 @@ does not represent route reachability, site-specific expression code,
 typed delivery declarations or the mutable census. The partial row
 still needs those facts.
 
+For modules/local.rs the generated ESM, digest, name and insertion
+are one K call. The schema owner still needs to supply typed values,
+events and handler fields. The esbuild and Oxc host work is independent
+of publication-files.
+
 No shared declaration changes. The build coordinator should retain the
 shipping product byte ceilings. Two stock tests exceed the 294 byte
 products Brotli ceiling by six. A source assertion in routes_tests.rs
