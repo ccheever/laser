@@ -133,3 +133,26 @@ pub(crate) fn param_loan(dir:&Path,design:&str,p:&ParamToken,app:&AppParams,snap
     }
     loan
 }
+
+use exact_kernel_style::style::scale::{self,ScaleSource};
+pub(crate) fn base_loan(name:&str,file:&str,design:&exact_forma::Design)->Loan{
+    let mut loan=Loan::default();
+    loan.text(name);loan.text(file);
+    if let Some(row)=scale::row(name){
+        for (_,col) in scale::COLUMNS{
+            let (kind,id,why)=match scale::cell(row,col).source{
+                ScaleSource::Metric(m)=>(0,m,""),
+                ScaleSource::Stretch{metric,why}=>(1,metric,why),
+                ScaleSource::Measured(id)=>(2,id,""),
+                ScaleSource::Guideline(id)=>(3,id,""),
+                ScaleSource::Full=>(4,"",""),
+                ScaleSource::Terminal=>(5,"",""),
+            };
+            loan.num(kind);loan.text(id);loan.text(why);
+        }
+    }
+    for t in &design.tokens{
+        loan.text(&t.name.value);loan.num(t.name.line);loan.num(t.name.col);loan.text(&t.value.value);
+    }
+    loan
+}

@@ -39,3 +39,11 @@ def install(src,work):
     s=body(path.read_text(),'fn param(', 'crate::fv::param_loan(dir,design,p,app,snap).write(11,0)')
     s=body(s,'fn draws(', 'crate::fv::draw_loan(dir,app,icon).write(12,0)')
     path.write_text(s)
+    path=src/'forma_base.rs'
+    s=body(path.read_text(),'fn row(','''let v=crate::fv::base_loan(name,file,design).write(14,0);
+    (!v.is_null()).then_some(v)''')
+    s=body(s,'fn columns_of(','''let mut loan=crate::fv::Loan::default();
+    loan.text(text);
+    let v=loan.write(13,0);
+    (!v.is_null()).then_some(v)''')
+    path.write_text(s)

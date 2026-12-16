@@ -32,7 +32,8 @@ def replay(lines):
         assert tag=='temp'
         yield f'pub fn test_cli_fv_{i}() -> bool:\n\treturn cli_fv_temp_name({literal(s)})=={str(result).lower()}\n'
 def stage(d):
-    for f in P("vendor/base").glob("*.lsrk"): shutil.copy(f,d)
+    from stage import stage_vendor
+    stage_vendor(d)
     code='\n'.join(P(x).read_text() for x in P("sources.txt").read_text().splitlines())
     (d/'view.lsrk').write_text(code)
     return code
@@ -74,7 +75,7 @@ oracle=work/'oracle'
 def compile_oracle():
     args=['rustc','--edition=2021','-O','-Cpanic=abort','main.rs','-o','oracle','-L','.','-l','static=view','-Awarnings']
     for path in sorted(paths):args+=['-L','dependency='+str(path)]
-    for name in ['contract','contract_lower','contract_syntax','sha2','exact_forma','serde_json']:
+    for name in ['contract','contract_lower','exact_kernel_style','contract_syntax','sha2','exact_forma','serde_json']:
         args+=['--extern',name+'='+deps[name]]
     header=f'#[path="{src}/forma_answers.rs"] mod answers;\n#[path="abi/view.rs"] mod fv_bindings;\n#[path="{P("oracle/adapter/fv.rs").resolve()}"] mod fv;\n'
     serve=(src/'forma_serve.rs').read_text()
@@ -85,6 +86,11 @@ def compile_oracle():
     start=ops.index("pub(crate) fn files_json(")
     header+='mod forma_ops { use serde_json::{json,Value}; '+ops[start:ops.index('\n}',start)+2]+'}\n'
     header+=f'#[path="{src}/forma_explain.rs"] mod explain;\n'
+    base=(src/'forma_base.rs').read_text()
+    header+=base[base.index('use exact_kernel_style'):base.index('use serde_json')]+ 'use serde_json::Value;\n'
+    for name in ['row','columns_of','value','source']:
+        start=base.index('fn '+name+'(')
+        header+=base[start:base.index('\n}',start)+2]+'\n'
     (work/'main.rs').write_text(header+P('oracle/main.rs').read_text())
     run(args)
 compile_oracle()

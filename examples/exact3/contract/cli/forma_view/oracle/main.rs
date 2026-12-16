@@ -43,6 +43,7 @@ fn main(){
             answer_vectors();
             package_vectors();
             explain_vectors();
+            base_vectors();
             for s in &names {
                 println!("{}",json!(["temp",s,answers::temp_name(s)]));
             }
@@ -54,9 +55,9 @@ use fv::Loan;
 fn vector(op:u32,arg:u64,loan:Loan,expected:serde_json::Value){
     let packet=loan.packet();
     let text=expected.to_string();
-    let mut dst=vec![0;text.len()];
+    let mut dst=vec![0;text.len()+1024];
     let n=fv_bindings::cli_fv_write(op,arg,&packet,&mut dst).unwrap();
-    assert_eq!(n,text.len() as i64,"op {op}: {text}");
+    assert!(n>=0,"op {op}: {text}"); dst.truncate(n as usize);
     assert_eq!(std::str::from_utf8(&dst).unwrap(),text,"op {op}");
     println!("{}",json!([op,arg,packet,text]));
 }
@@ -155,5 +156,19 @@ fn explain_vectors(){
     let f=exact_forma::check("forma t\n\nicons\n  icon.a = icon(sf \"star\")\n",&contract_lower::forma_vocab()).unwrap();
     for icon in &f.icons{
         vector(12,0,fv::draw_loan(dir,&app,icon),explain::draws(dir,&app,icon));
+    }
+}
+
+fn base_vectors(){
+    use exact_kernel_style::style::scale;
+    let design=exact_forma::parse("forma t\n\ntheme\n  space.md = 6px\n  radius.full = 20px\n").unwrap();
+    for name in scale::names().chain(["other"]){
+        vector(14,0,fv::base_loan(name,"app.forma",&design),json!(row(name,"app.forma",&design)));
+    }
+    let fixture=include_str!(concat!(env!("RUST_TREE"),"/contract/cli/tests/it/forma_base_expression.rs"));
+    for text in scale::names().chain(["", "16px","unknown","xspace.md","calc(space.md * -0)","calc(space.md + 2px)","calc(2 * space.md)","calc(space.md / 0)","clamp(1px, space.md, 10px)","calc(space.md / 3)","max(radius.sm, 2px)"]).chain(fixture.split('"').filter(|s|s.starts_with("calc(")&&s.ends_with(')'))){
+        let mut loan=Loan::default();loan.text(text);
+        eprintln!("column comparison {text}");
+        vector(13,0,loan,json!(columns_of(text)));
     }
 }

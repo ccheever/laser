@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/forma_answers.rs,56,src,partial,2,temporary.lsrk answers.lsrk writer.lsrk,K owns temporary names and answer projections. Rust supplies diagnostic relocation and Value transport.
-contract/cli/src/forma_base.rs,719,src,untouched,0,,forma_view
+contract/cli/src/forma_base.rs,719,src,partial,2,base.lsrk vendor/style/scale.lsrk,K projects base rows and evaluates length columns. Rust owns the rest of the server view and provides provenance.
 contract/cli/src/forma_explain.rs,291,src,partial,2,explain.lsrk writer.lsrk,K selects parameter default spans and settings and writes target maps. Rust supplies sources and owns icon and site resolution.
 contract/cli/src/forma_packages.rs,531,src,partial,2,packages.lsrk writer.lsrk,K hashes packages and selects owners and overrides including icon and when rows. Rust supplies designs and filesystem and edit admission.
 contract/cli/tests/it/forma_base_expression.rs,508,test,untouched,0,,forma_view
