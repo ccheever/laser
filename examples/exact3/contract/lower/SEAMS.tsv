@@ -59,7 +59,7 @@ Tokens.names and row kind candidates	map	contract/lower/src/var_tokens.rs	1013	p
 var_tokens::rewrite_element_attrs writer	callback	contract/lower/src/var_tokens.rs	1013	published
 params::rewrite::Visit and source_parts	callback	contract/lower/src/params/rewrite.rs	950	published
 params::rewrite_component scoped naming	callback	contract/lower/src/params/rewrite.rs	950	published
-collection diagnostic arguments	payload	contract/lower/src/collection.rs	912	open
+collection diagnostic arguments	payload	contract/lower/src/collection.rs	912	published
 Lowerer element targets and control roles	payload	contract/lower/src/attrs.rs,contract/lower/src/handlers.rs	862	open
 Lowerer layout and style host traversal	callback	contract/lower/src/anatomy/slot.rs,contract/lower/src/style_hosts.rs	818	open
 Folded state source choices	storage	contract/lower/src/states.rs	807	published

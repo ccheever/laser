@@ -60,6 +60,17 @@ def builder_sources(src, source):
     return modules,suffix
 
 
+def stage_collection_args(src, work):
+    deps=('collections/flow', 'collections/refusals', 'vocabulary/tables', 'vocabulary/editor_grammar', 'vocabulary/vocab')
+    text=library()+'\n'+'\n'.join(joined(src/(key+'.lsrk')) for key in deps)
+    body=reachable(import_records(text),['cl_check_collection','cl_col_refusal','cl_vocab_collection_edge_refusal'])
+    body=body.replace('\nfn cl_put(','\npub fn cl_put(')
+    # The message store already imports text.lsrk. Keep the common
+    # helpers internal here so each symbol has only one native export.
+    body=body.replace('pub fn base_', 'fn base_')
+    (work/'collection_ops.lsrk').write_text(body.replace('@export_abi\n',''))
+
+
 def stage_param_visit(work,params):
     # The rewrite visitor uses the original scanner and token spelling.
     body=reachable(import_records(params),['cl_params_found','cl_params_token_name','cl_params_scoped'])
@@ -255,7 +266,7 @@ def verify_sweep_inputs(src, work):
         raise ValueError('duplicate mutation input')
     pending=['oracle/shared_wasm.js','oracle/service_faults.js','oracle/service_faults.py',
              'staged/fields.lsrk']
-    for name in ('param_folded','file_tokens','element_attrs','pool','param_visit'):
+    for name in ('param_folded','file_tokens','element_attrs','pool','param_visit','collection_args'):
         pending.extend((f'staged/{name}.lsrk',f'staged/{name}_test.lsrk',
                         f'oracle/{name}_faults.lsrk'))
     while pending:
@@ -313,6 +324,7 @@ def shared_checks(run, src, work, laser):
     params=runpy.run_path(str(src/'params/oracle/join.py'))['library']()
     (work/'params.lsrk').write_text(reachable(import_records(params),['cl_motion_tokens_and_var_tokens']))
     stage_param_visit(work,params)
+    stage_collection_args(src,work)
     verify_sweep_inputs(src, work)
     results={}
     for path in sorted(folder.glob('*_test.lsrk')):

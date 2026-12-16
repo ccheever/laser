@@ -2473,3 +2473,20 @@ order and distinguish absent from explicitly empty identity.
 These operations do not synthesize missing binders, expanded argument
 sites or checked roots. Keep the syntax edit private until all visits
 complete and publish with the original occurrence and revision.
+
+## Collection diagnostic arguments at 9103dc16d5
+
+### collections and vocabulary
+
+Import ClCollectionArgs, cl_collection_args and cl_collection_report
+from shared/collection_args.lsrk. Use stage_collection_args for
+collection_ops.lsrk and stage messages, types and base text as in
+EXPORTS.md. Keep the packed result and key kinds from the same
+cl_check_collection call. Lend site and name rows in authored order.
+
+This replaces the check.inc ID array, attribute ordinal unpacking,
+key or container span selection, edge special case and message
+dispatch. Template, nested and inset refusals share the same writer.
+The vocabulary group still owns its event wording. A successful
+write consumes the request and a failed append leaves it available.
+The job still needs the actual spans and inferred key display.

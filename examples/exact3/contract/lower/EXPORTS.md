@@ -1447,3 +1447,34 @@ rewrite_ops.lsrk. The production join already supplies those bodies.
    forma-param-unknown, then the computation issues as
    forma-param-scope, at their saved spans. Each output is a byte
    length or 4294967295. See [the cases](shared/param_visit_test.lsrk).
+
+## Collection diagnostic arguments
+
+Import ClCollectionArgs, cl_collection_args and cl_collection_report
+from [collection_args.lsrk](shared/collection_args.lsrk). Stage
+collection_ops.lsrk with stage_collection_args from oracle/shared.py.
+Use [messages.lsrk](shared/messages.lsrk), types.lsrk and base text
+beside it. The parent already contains both source groups.
+
+Pass the packed cl_check_collection or cl_col_axis refusal, generation,
+row flag, inferred key kind and keep-mounted kind to cl_collection_args.
+For later template, nested and inset checks use codes 27–34 from
+[the collection formatter](collections/refusals.lsrk), with the
+zero-based authored attribute ordinal in the high word when relevant.
+The caller owns one pending record per refusal. Skip a successful check.
+
+cl_collection_report accepts six span words per site. Supply the syntax
+ID followed by the five ClDiagnostic coordinates, first for the container,
+then the key, then every authored attribute. Supply concatenated attribute
+names and exclusive byte ends in that order. Also pass the tag, key type
+display bytes and a private message scratch slice. The selected ID and
+text go into the job's ClMessage and byte arenas with the original span.
+
+* Missing bounds and template errors use the container. Typed reorder
+  errors use the key. Attribute errors retain the exact occurrence.
+* Edge events use cl_vocab_collection_edge_refusal. The remaining
+  messages use cl_col_refusal. The [consumer cases](shared/collection_args_test.lsrk)
+  compare all 34 public IDs against the group adapter mapping.
+* Success returns the message index and consumes the pending code.
+  On 4294967295 discard the scratch contents. Both arenas and the
+  pending record retain their previous values for retry.
