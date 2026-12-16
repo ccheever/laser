@@ -739,8 +739,8 @@
           "native-asan-ubsan",
           "pilot"
         ],
-        "passed": 60,
-        "sha256": "22cf5b486b8bdaf737c9bd0f1b381a6bd437952043dd0aeb007e1ba9909259b3",
+        "passed": 62,
+        "sha256": "0fb76c6076b8b828c8c30d7fa390ae30e056e743ac6209211f7b1ce1ca535dc3",
         "modules": [
           "shared/name_journal.lsrk",
           "shared/name_ops.lsrk",
@@ -767,6 +767,7 @@
           "shared/pending.lsrk",
           "shared/read_trace.lsrk",
           "shared/resolution.lsrk",
+          "shared/segment_image.lsrk",
           "shared/segment_map.lsrk",
           "shared/slot_map.lsrk",
           "shared/use_order.lsrk",
@@ -778,7 +779,7 @@
         "completed": "seams.lsrk"
       },
       "fixtures": {
-        "approved": 109,
+        "approved": 115,
         "residual": 96,
         "counterexamples": 44,
         "unsupported_cross_module_probes": [
@@ -925,6 +926,10 @@
           "approved": 0,
           "residual": 0
         },
+        "segment_image.lsrk": {
+          "approved": 2,
+          "residual": 3
+        },
         "segment_map.lsrk": {
           "approved": 12,
           "residual": 5
@@ -952,6 +957,7 @@
       },
       "reused_proofs": [
         "admission.lsrk",
+        "ancestors.lsrk",
         "descriptor_owner.lsrk",
         "directory_owner.lsrk",
         "disk_owner.lsrk",
@@ -1003,10 +1009,10 @@
         "if false:"
       ],
       "wasm32": {
-        "passed": 1576,
+        "passed": 1578,
         "node": "v24.20.0",
         "contracts": 34,
-        "sha256": "cd1806b759a985e024497e328b06562d0ba1232e7969c841a396b7d965594337",
+        "sha256": "a899d86238748d4d24d9bd85d88610b8c72f79611f44e3be0b76a4b9c55ebb51",
         "modules": [
           "types.lsrk",
           "shared/name_journal.lsrk",
@@ -1033,6 +1039,7 @@
           "shared/pending.lsrk",
           "shared/read_trace.lsrk",
           "shared/resolution.lsrk",
+          "shared/segment_image.lsrk",
           "shared/segment_map.lsrk",
           "shared/slot_map.lsrk",
           "shared/use_order.lsrk",

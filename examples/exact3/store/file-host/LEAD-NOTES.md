@@ -239,6 +239,7 @@ keep their coverage status until their adapters invoke the shared owners.
 |---|---|---|
 | `src/native/log.rs` | [`shared/log_owner.lsrk`](shared/log_owner.lsrk) | Use log_blank or log_loaded at construction. Transition from the scan through log_resume or log_pending and call log_barrier on completion. Keep web stream tokens alive throughout. |
 | `src/native/log.rs` | [`shared/segment_map.lsrk`](shared/segment_map.lsrk) | Use segment_find and segment_install for the segment map. Use segment_number for the current or frozen slot. Retire the file returned by segment_drop only when the last reference disappears. |
+| `src/native/log.rs` | [`shared/segment_image.lsrk`](shared/segment_image.lsrk) | Call image_resize for repair truncation or zero extension with one byte arena and record range table per segment. Keep published log bytes separate. |
 
 ### segments
 
@@ -253,6 +254,7 @@ keep their coverage status until their adapters invoke the shared owners.
 | `src/native/segments.rs` | [`shared/descriptor_owner.lsrk`](shared/descriptor_owner.lsrk) | Use descriptor_close to detach a file and retain its device and inode. Use descriptor_install to validate a reopened descriptor before transferring ownership. |
 | `src/native/segments.rs` | [`shared/slot_map.lsrk`](shared/slot_map.lsrk) | Initialize root and head arrays with slots_start. Publish a completed write with slot_record and use slot_latest for the newest image. The web codec owns the immutable images. |
 | `src/native/segments.rs` | [`shared/pending.lsrk`](shared/pending.lsrk) | Use pending_insert, pending_find and pending_remove for file numbers waiting for their first write. Keep the set ordered independently of the file table. |
+| `src/native/segments.rs` | [`shared/segment_image.lsrk`](shared/segment_image.lsrk) | Call image_resize for repair truncation or zero extension with one byte arena and record range table per segment. Keep published log bytes separate. |
 
 ### recovery
 
@@ -267,6 +269,7 @@ keep their coverage status until their adapters invoke the shared owners.
 | `src/native/open.rs` | [`shared/work_counts.lsrk`](shared/work_counts.lsrk) | Use work_start to initialize the eight Work.by rows. Save an fh_tally result with work_put and consume it with work_take. |
 | `src/native/heads.rs`, `src/native/open.rs` | [`shared/slot_map.lsrk`](shared/slot_map.lsrk) | Initialize root and head arrays with slots_start. Publish a completed write with slot_record and use slot_latest for the newest image. The web codec owns the immutable images. |
 | `src/native/heads.rs`, `src/native/open.rs` | [`shared/resolution.lsrk`](shared/resolution.lsrk) | Use resolve_class to capture the two indices and layout. Use resolve_take to borrow them during publication and resolve_complete to restore the class on failure. |
+| `src/native/open.rs` | [`shared/segment_image.lsrk`](shared/segment_image.lsrk) | Call image_resize for repair truncation or zero extension with one byte arena and record range table per segment. Keep published log bytes separate. |
 
 ### fill
 

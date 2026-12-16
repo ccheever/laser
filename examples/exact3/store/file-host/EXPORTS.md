@@ -202,3 +202,9 @@ Use medium_find and medium_change for each inode charge and release. Use medium_
 [`shared/ancestors.lsrk`](shared/ancestors.lsrk) exports `Ancestor`, `ancestor_seen`, `ancestor_queue`.
 
 Use ancestor_seen and ancestor_queue for collect_ancestors. Intern equivalent paths and pass depth and PathBuf order to the queue.
+
+### Seg.image and repair
+
+[`shared/segment_image.lsrk`](shared/segment_image.lsrk) exports `image_resize`.
+
+Call image_resize for repair truncation or zero extension with one byte arena and record range table per segment. Keep published log bytes separate.

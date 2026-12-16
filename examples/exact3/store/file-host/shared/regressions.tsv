@@ -11,3 +11,4 @@ shared/resolution.lsrk	15	4	3
 shared/resolution.lsrk	16	or	and
 shared/opening.lsrk	45	s.retry!=0	true
 shared/medium.lsrk	29	length>	length>=
+shared/segment_image.lsrk	21	or	and
