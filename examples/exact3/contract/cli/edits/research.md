@@ -196,3 +196,22 @@ own message and computes its own range.
 The next build reached the missing_docs lint. Both public to_json_value
 methods now carry documentation in the installed Rust tree. The entry
 probe is a source-integrity test and does not replace Cargo compilation.
+
+## Final run
+
+The final comparison found exactly the same 118 failed Contract test
+names in both configurations. Both passed 2,273 and ignored two.
+Both Cargo processes exited 101. The exact-agent-mcp suites both passed
+19 of 19. The assigned slice passed 30 of 31 on each side. The only
+assigned failure was the two styled buttons in the corpus. Neither
+configuration failed the growth assertion in this last run.
+
+All 1,249 K tests passed on native optimized, sanitizer, Pilot and Wasm.
+Each of the 15 modules has a 40-mutant sample with compiler and input
+hashes. The audit rejected 587 changes and the survivor ledger explains
+the 13 equivalent changes. There were no final timeouts. The final run
+reused these samples after matching the compiler, source, tests and
+oracle inputs. All 24 negative adapter integrity probes were refused.
+The generated comparison covered 1,000,000 nonempty CSS tokens and
+1,093,275 cases per operation listed in evidence, plus 546,587 invalid
+byte probes. This leaves the AST editor and driver integration partial.
