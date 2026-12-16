@@ -73,9 +73,10 @@ parent for Unix sockets.
 
 The six K implementation files total 515 lines. The 775-line Rust
 projection and 100-line binding probe are scaffolding. The Rust oracle
-and timing sources in oracle/ total 335 lines. Generated bindings,
-vendored base 007, Python orchestration and test vectors receive no
-port credit.
+and timing sources in oracle/ total 335 lines. The remaining harness has
+637 Python lines, 15 JavaScript lines, 11 shell lines and 204 lines
+of handwritten K replay. These, generated bindings, vendored base
+007 and vectors receive no port credit.
 
 The full check extracts the names of the 19 original Rust tests and
 requires them all to appear in each unfiltered session run. Filtered

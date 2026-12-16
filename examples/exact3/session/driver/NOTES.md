@@ -19,3 +19,9 @@ siblings in the scratch projection alongside types.lsrk. The driver
 uses oracle/combined.py for the archive and checks/oracle/adapter for
 the installed fault and body projections. The k-only check needs only
 types.lsrk and base snapshot 007 beside the group.
+
+Both full session runs passed 427 and failed the same 16. Both
+exact-session-verify runs passed 114 and failed the same six. The
+group comparison exits 1 and retains failure output in evidence.json.
+All 19 driver cases ran with the substitution. Only the Notes count
+failed. Rung 3 remains open.
