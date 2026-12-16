@@ -14,15 +14,15 @@ fn read(reg: &[Option<[Word; 2]>; 32], i: usize) -> Result<[Word; 2], String> {
     reg[i].ok_or_else(|| format!("reverse reads v{i} before definition"))
 }
 
-pub(super) fn step(spec: &ReverseLoop, terms: &mut Terms) -> Result<Step, String> {
+pub(super) fn step(spec: &ReverseLoop, terms: &mut Terms, take: bool) -> Result<Step, String> {
     let mut step = Step::initial(spec);
     let n = spec.edits().len();
     let [entry, body @ .., back, 0xd65f03c0] = spec.words() else {
         return Err("invalid reverse exit".into());
     };
-    // CBZ Xt skips to RET. The only other transfer goes back to word 1.
+    let counter = spec.count_reg();
     let delta = |w: u32| ((w << 8) as i32) >> 13;
-    if entry & 0xff00001f != 0xb4000000 | n as u32
+    if entry & 0xff00001f != 0xb4000000 | counter as u32
         || delta(*entry) != body.len() as i32 + 2
         || delta(*back) != -(body.len() as i32)
     {
@@ -30,7 +30,7 @@ pub(super) fn step(spec: &ReverseLoop, terms: &mut Terms) -> Result<Step, String
     }
     let flags = if back & 0xff00001f == 0x54000001 {
         true
-    } else if back & 0xff00001f == 0xb5000000 | n as u32 {
+    } else if back & 0xff00001f == 0xb5000000 | counter as u32 {
         false
     } else {
         return Err("invalid reverse branch condition".into());
@@ -42,7 +42,33 @@ pub(super) fn step(spec: &ReverseLoop, terms: &mut Terms) -> Result<Step, String
     let mut moved = vec![false; n];
     let mut written = vec![false; n];
     let mut count = 0;
-    for &w in body {
+    let branch = spec
+        .source()
+        .map(|_| super::indexed::decode(body, n))
+        .transpose()?;
+    for (pc, &w) in body.iter().enumerate() {
+        if let Some(b) = &branch {
+            step.field = Some(b.field);
+            if pc >= b.start && pc < b.common {
+                if !take || pc < b.start + 7 {
+                    continue;
+                }
+                if pc == b.start + 7 {
+                    let a = vector(w)?;
+                    let b = vector(w >> 10)?;
+                    if a == b {
+                        return Err("aliased indexed load".into());
+                    }
+                    let [p, q, r, s] = super::INDEXED;
+                    reg[a] = Some([p, q]);
+                    reg[b] = Some([r, s]);
+                    continue;
+                }
+                if !matches!(w >> 24, 0x4e | 0x6e) {
+                    return Err("expected pure indexed operation".into());
+                }
+            }
+        }
         let dst = (w & 31) as usize;
         let base = ((w >> 5) & 31) as usize;
         if matches!(w >> 24, 0xd1 | 0xf1) {
@@ -50,7 +76,7 @@ pub(super) fn step(spec: &ReverseLoop, terms: &mut Terms) -> Result<Step, String
             if dst != base || w & 0x00c00000 != 0 {
                 return Err("invalid reverse subtract".into());
             }
-            if dst == n && imm == 1 && (w >> 24 == 0xf1) == flags {
+            if dst == counter && imm == 1 && (w >> 24 == 0xf1) == flags {
                 count += 1;
             } else if dst < n && imm == 32 && w >> 24 == 0xd1 && !moved[dst] {
                 moved[dst] = true;

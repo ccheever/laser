@@ -86,7 +86,62 @@ int main(void) {
     print("partial overlap and adjacency on four exports")
 
 
-def replay(w):
+def indexed_mutants(data, words):
+    # The last mutation coordinates all three bridge slots. The typed
+    # DAG still identifies the original column in every extra read.
+    for name,i,mask in [
+        ("count-register",0,1), ("descriptor-stride",1,1<<15),
+        ("descriptor-lanes",1,1<<10), ("marker",2,1<<5),
+        ("flags",2,1<<29), ("first-skip",3,1<<5), ("marker-condition",3,1),
+        ("index-width",4,1<<31), ("shift",4,1<<16), ("capacity",5,1<<16),
+        ("unsigned",6,2^8), ("second-skip",6,1<<5), ("base",7,4<<5),
+        ("scale",7,6<<10), ("address",8,1<<5), ("indexed-pair",8,2<<10),
+        ("taken-only",9,1<<16), ("undefined-skip",13,16<<5),
+        ("back-flags",24,1<<29), ("counter",24,1), ("back-target",25,1<<5),
+    ]:
+        word=int(words[i],16)
+        yield name,changed(data,str(word),str(word^mask))
+    for name,end in [
+        ("source","3, 0, 4, 2, 2"),("field","2, 1, 4, 2, 2"),
+        ("descriptor","2, 0, 3, 2, 2"),("base-slot","2, 0, 4, 3, 2"),
+        ("capacity-slot","2, 0, 4, 2, 3"),("retarget","3, 0, 4, 3, 3"),
+    ]:
+        yield name,changed(data,", 2, 0, 4, 2, 2⟩",", "+end+"⟩")
+    yield "source-cell",changed(data,"(1, 1, 520)","(1, 1, 521)")
+    yield "taken-result",changed(data,"[31, 36, 41, 46", "[31, 36, 41, 45")
+    yield "skip-result",changed(data,"[27, 32, 37, 42", "[27, 32, 37, 41")
+
+
+def elf(w):
+    # Link the same generated bridge for ELF without a system runtime.
+    # No execution claim on the cross target.
+    for name in ("exact","replay"):
+        obj=w/(name+".o")
+        image=w/(name+".elf")
+        subprocess.run(["clang","--target=aarch64-none-elf","-mno-strict-align",
+                        "-ffreestanding","-DLASER_FREESTANDING","-O3","-std=c11",
+                        "-c",w/name/"walk.c","-o",obj],check=True)
+        subprocess.run(["ld.lld","-e",name+"_solve",obj,"-o",image],check=True)
+        data=image.read_bytes()
+        words=json.loads((w/name/"selection.json").read_text())["assembly"]["selections"][0]["words"]
+        sym="_"+name+"___k_reverse_sweep"
+        table=subprocess.check_output(["llvm-nm","-nS","-"],input=data).decode()
+        (addr,size),=re.findall(r"^([0-9a-f]+) ([0-9a-f]+) t "+sym+r"$",table,re.M)
+        require(int(size,16)==4*len(words),"ELF size")
+        for label in (sym,name+"_solve",name+"_try_rows"):
+            listing=subprocess.check_output(["llvm-objdump","--disassemble-zeroes",
+                "--disassemble-symbols="+label,"-"],input=data).decode()
+            code=[(int(pc,16),int(w,16)) for pc,w in re.findall(
+                r"^\s*([a-f0-9]+):\s+([0-9a-f]{8})\s",listing,re.M)]
+            if label==sym:
+                require(code==[(int(addr,16)+4*i,int(v,16)) for i,v in enumerate(words)],"ELF body")
+            else:
+                require(any(v>>26==0b100101 and pc+4*(((v&0x3ffffff)^0x2000000)-0x2000000)
+                            ==int(addr,16) for pc,v in code), "ELF direct call")
+        print(name, "ELF words and calls",len(words))
+
+
+def replay(w, indexed=False):
     # The retained script is self-contained apart from the pinned Lean toolchain.
     lean = ["lean", "-M", "2048", "-DwarningAsError=true"]
     base = HERE.parents[2] / "lean/LaserCheck"
@@ -106,7 +161,8 @@ def replay(w):
         proof = rest[:rest.index("#print axioms")]
         batch = head
         ranges = {}
-        for i, (name, bad) in enumerate(mutants(definition, words), 1):
+        changes=indexed_mutants if indexed else mutants
+        for i, (name, bad) in enumerate(changes(definition, words), 1):
             body = (bad + proof).replace("reverse0", f"reverse{i}")
             body = body.replace("result0_", f"result{i}_")
             first = batch.count("\n") + 1
@@ -126,9 +182,18 @@ def replay(w):
 
 
 if __name__ == "__main__":
+    import argparse
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--indexed",action="store_true")
+    parser.add_argument("--elf",action="store_true")
+    args=parser.parse_args()
+    indexed=args.indexed
     with tempfile.TemporaryDirectory() as directory:
         trial = Path(directory)
-        sweep.build(trial, proved=True)
-        sweep.witness(trial)
-        overlaps(trial)
-        replay(trial)
+        sweep.build(trial, proved=True, indexed=indexed)
+        if not indexed:
+            sweep.witness(trial)
+            overlaps(trial)
+        if args.elf:
+            elf(trial)
+        replay(trial,indexed)

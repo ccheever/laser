@@ -1,0 +1,80 @@
+// @ref LLP 0046.043#revision — the descriptor selects a current row
+// of the same edit. The ordinary K body defines both branch outcomes.
+record State:
+  p:u64
+  q:u64
+  r:u64
+  s:u64
+  v:u64
+  w:u64
+  x:u64
+  y:u64
+
+fn sweep(defs,uses:Slice[u64], edit incoming:Slice[u64], edit after:Slice[u64], graph:Slice[u32], lo,hi:u32, a,b,c,d,e,f,g,h:u64) -> State:
+  unsafe asm arm64 reverse indexed incoming "cbz x5, done" "row:" "ldp w9, w10, [x4, #-16]!" "cmn w10, #1" "b.eq common" "lsr w9, w9, #2" "cmp w9, w7" "b.hs common" "add x10, x6, x9, lsl #5" "ldp q16, q17, [x10]" "orr v0.16b, v0.16b, v16.16b" "orr v1.16b, v1.16b, v17.16b" "common:" "ldp q4, q5, [x0, #-32]!" "ldp q6, q7, [x1, #-32]!" "bic v4.16b, v0.16b, v4.16b" "bic v5.16b, v1.16b, v5.16b" "orr v0.16b, v4.16b, v6.16b" "orr v1.16b, v5.16b, v7.16b" "ldp q6, q7, [x3, #-32]!" "stp q0, q1, [x2, #-32]!" "eor v6.16b, v4.16b, v6.16b" "eor v7.16b, v5.16b, v7.16b" "stp q4, q5, [x3]" "orr v2.16b, v2.16b, v6.16b" "orr v3.16b, v3.16b, v7.16b" "subs x5, x5, #1" "b.ne row" "done:" "ret"
+  facets no_gc, fuel
+  if lo>hi: return State(p:a,q:b,r:c,s:d,v:e,w:f,x:g,y:h)
+  if hi>defs.len: return State(p:a,q:b,r:c,s:d,v:e,w:f,x:g,y:h)
+  if hi>uses.len: return State(p:a,q:b,r:c,s:d,v:e,w:f,x:g,y:h)
+  if hi>incoming.len: return State(p:a,q:b,r:c,s:d,v:e,w:f,x:g,y:h)
+  if hi>after.len: return State(p:a,q:b,r:c,s:d,v:e,w:f,x:g,y:h)
+  if hi>graph.len: return State(p:a,q:b,r:c,s:d,v:e,w:f,x:g,y:h)
+  if ((hi-lo)&3)!=0: return State(p:a,q:b,r:c,s:d,v:e,w:f,x:g,y:h)
+  var p=a
+  var q=b
+  var r=c
+  var s=d
+  var v=e
+  var w=f
+  var x=g
+  var y=h
+  var i=hi
+  while i>lo:
+    i=i-4
+    let offset=graph[i]
+    let marker=graph[i+1]
+    if marker!=0xffffffff:
+      let target=offset>>2
+      if target<(incoming.len>>2):
+        let j=target<<2
+        p=p|incoming[j]
+        q=q|incoming[j+1]
+        r=r|incoming[j+2]
+        s=s|incoming[j+3]
+    let m0=p&(defs[i]^0xffffffffffffffff)
+    p=m0|uses[i]
+    v=v|(after[i]^m0)
+    after[i]=m0
+    incoming[i]=p
+    let m1=q&(defs[i+1]^0xffffffffffffffff)
+    q=m1|uses[i+1]
+    w=w|(after[i+1]^m1)
+    after[i+1]=m1
+    incoming[i+1]=q
+    let m2=r&(defs[i+2]^0xffffffffffffffff)
+    r=m2|uses[i+2]
+    x=x|(after[i+2]^m2)
+    after[i+2]=m2
+    incoming[i+2]=r
+    let m3=s&(defs[i+3]^0xffffffffffffffff)
+    s=m3|uses[i+3]
+    y=y|(after[i+3]^m3)
+    after[i+3]=m3
+    incoming[i+3]=s
+  return State(p:,q:,r:,s:,v:,w:,x:,y:)
+
+@export_abi
+pub fn try_rows(defs,uses:Slice[u64], edit incoming:Slice[u64], edit after:Slice[u64], graph:Slice[u32], lo,hi:u32, edit state:Slice[u64]) -> u64:
+  facets no_gc, fuel
+  if state.len!=8: return 0
+  if lo>hi or hi>defs.len or hi>uses.len or hi>incoming.len or hi>after.len or hi>graph.len or ((hi-lo)&3)!=0: return 0
+  let next=sweep(defs:,uses:,edit incoming:,edit after:,graph:,lo:,hi:,a:state[0],b:state[1],c:state[2],d:state[3],e:state[4],f:state[5],g:state[6],h:state[7])
+  state[0]=next.p
+  state[1]=next.q
+  state[2]=next.r
+  state[3]=next.s
+  state[4]=next.v
+  state[5]=next.w
+  state[6]=next.x
+  state[7]=next.y
+  return 1

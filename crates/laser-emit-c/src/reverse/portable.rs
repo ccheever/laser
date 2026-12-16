@@ -3,7 +3,7 @@
 use super::{BinOp, ONES, ReverseLoop, Step, Terms, Word};
 use laser_ir::{IrFunction, IrStmt as S, LocalId, PureExpr as E, ScalarTy, Ty};
 
-fn local(e: &E, id: LocalId) -> bool {
+pub(super) fn local(e: &E, id: LocalId) -> bool {
     matches!(e,E::Local(x,..) if *x==id)
 }
 
@@ -48,7 +48,7 @@ fn guard(s: &S, j: usize, cols: &[LocalId], lo: LocalId, hi: LocalId, inputs: &[
     }
 }
 
-fn offset(index: &E, iv: LocalId) -> Option<usize> {
+pub(super) fn offset(index: &E, iv: LocalId) -> Option<usize> {
     match index {
         E::Local(x, ..) if *x == iv => Some(0),
         E::Binary {
@@ -67,7 +67,7 @@ fn offset(index: &E, iv: LocalId) -> Option<usize> {
     }
 }
 
-fn value(e: &E, env: &[Option<Word>], terms: &mut Terms) -> Result<Word, String> {
+pub(super) fn value(e: &E, env: &[Option<Word>], terms: &mut Terms) -> Result<Word, String> {
     match e {
         E::Local(x, Ty::Scalar(ScalarTy::U64), ..) => {
             env[x.0 as usize].ok_or("reverse step reads unbound state".into())
@@ -88,20 +88,26 @@ fn value(e: &E, env: &[Option<Word>], terms: &mut Terms) -> Result<Word, String>
     }
 }
 
-pub(super) fn step(f: &IrFunction, spec: &ReverseLoop, terms: &mut Terms) -> Result<Step, String> {
+pub(super) fn step(
+    f: &IrFunction,
+    spec: &ReverseLoop,
+    terms: &mut Terms,
+    take: bool,
+) -> Result<Step, String> {
     let n = spec.edits().len();
-    let (cols, args) = f.params.split_at(n);
+    let (views, args) = f.params.split_at(spec.count_reg());
+    let cols = &views[..n];
     let [lo, hi, inputs @ ..] = args else {
         unreachable!()
     };
     let mut step = Step::initial(spec);
     let mut env = vec![None; f.locals.len()];
     let mut state = vec![];
-    let Some((guards, tail)) = f.body.split_at_checked(n + 2) else {
+    let Some((guards, tail)) = f.body.split_at_checked(views.len() + 2) else {
         return Err("missing reverse guards".into());
     };
     for (j, s) in guards.iter().enumerate() {
-        if !guard(s, j, cols, *lo, *hi, inputs) {
+        if !guard(s, j, views, *lo, *hi, inputs) {
             return Err(format!(
                 "expected reverse range guard {} returning initial state",
                 j + 1
@@ -174,6 +180,15 @@ pub(super) fn step(f: &IrFunction, spec: &ReverseLoop, terms: &mut Terms) -> Res
     if dst != iv || !local(lhs, *iv) || !matches!(&**rhs, E::Int(4, ..)) {
         return Err("reverse must advance four words per iteration".into());
     }
+    let body = if let Some(c) = spec.source() {
+        let (field, rest) = super::indexed::prefix(
+            f, body, *iv, views[n], cols[c], &state, &mut env, terms, take,
+        )?;
+        step.field = Some(field);
+        rest
+    } else {
+        body
+    };
     let address = |base: &LocalId, index: &E| -> Result<(usize, usize), String> {
         let c = cols
             .iter()

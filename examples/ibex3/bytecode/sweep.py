@@ -49,15 +49,44 @@ def alternate(source):
     return re.sub(r'([qv])([4567])\b', lambda m:m[1]+str(int(m[2])+12),source)
 
 
-def build(w, proved=False):
+def gather():
+    # @ref LLP 0046.043#revision — no new graph representation.
+    src = grouped((HERE/"carry.lsrk").read_text(),(HERE/"join.lsrk").read_text())
+    return (src.replace("if a==i+4 and b==NONE and start==end:",
+                        "if start==end and ((a==i+4 and b==NONE) or (a!=NONE and b==i+4)):")
+               .replace("if graph[prev]==i and graph[prev+1]==NONE and graph[prev+2]==graph[prev+3]:",
+                        "if graph[prev+2]==graph[prev+3] and ((graph[prev]==i and graph[prev+1]==NONE) or (graph[prev]!=NONE and graph[prev+1]==i)):")
+               .replace("after:,lo:i,hi:", "after:,graph:,lo:i,hi:"))
+
+
+def early(src):
+    # Pull column loads above both skip branches. Vary the GP and
+    # SIMD scratch allocation and avoid the flags-based back edge.
+    loads='"ldp q4, q5, [x0, #-32]!" "ldp q6, q7, [x1, #-32]!"'
+    require(src.count(loads)==1, "indexed loads")
+    code=src.replace(loads+' ', '').replace('"row:"','"row:" '+loads)
+    code=code.replace('"subs x5, x5, #1" "b.ne row"', '"sub x5, x5, #1" "cbnz x5, row"')
+    return (code.replace("w9","w13").replace("x9","x13").replace("w10","w14")
+            .replace("x10","x14").replace("q16","q24").replace("q17","q25")
+            .replace("v16.","v24.").replace("v17.","v25."))
+
+
+def build(w, proved=False, indexed=False):
     carry=walk.carry_sources()
     src=grouped((HERE/"carry.lsrk").read_text(),(HERE/"sweep.lsrk").read_text())
+    old=src
+    if indexed:
+        require(proved,"indexed trial requires both proofs")
+        src=gather()
     if proved:
         # LLP 0046.042. All four functions now request no_alloc.
         src=src.replace("  facets no_gc, fuel\n","  facets no_gc, fuel\n  certify no_alloc\n")
         require(src.count("certify no_alloc")==4,"certification coverage")
     sources=dict(plain=carry["plain"],carry=carry["carry"],portable=src,
-                 exact=src,replay=alternate(src),prior=src if proved else walk.variants()["carry"])
+                 exact=src,replay=early(src) if indexed else alternate(src),
+                 prior=src if proved else walk.variants()["carry"])
+    if indexed:
+        sources["prior"]=old.replace("  facets no_gc, fuel\n","  facets no_gc, fuel\n  certify no_alloc\n")
     packets={}
     for name,text in sources.items():
         code=w/"walk.lsrk"
@@ -68,7 +97,7 @@ def build(w, proved=False):
               "--emit-abi",out,"--static-lib",out/lib,"--json"]
         if name in ("exact","replay") or (proved and name=="prior"):
             args+=["--prove-asm" if proved else "--asm"]
-            if name=="prior":
+            if name=="prior" and not indexed:
                 args+=["--force-all-checks"]
             p=json.loads(subprocess.check_output([LASER,"query","machine",code,"sweep","--json"]))
             require(p["evidence"]=="symbolic_step" and not p["proved"] and not p["linked"],"evidence")
@@ -79,29 +108,33 @@ def build(w, proved=False):
             args+=["--portable-blocks" if proved else "--force-all-checks"]
         report=json.loads(subprocess.check_output(args,text=True))
         if proved and name in packets:
+            join=indexed and name!="prior"
             sel,=report["assembly"]["selections"]
             require(report["verification_mode"]=="lean4+machine-model"
                     and sel["evidence"]=="reverse_call_model"
                     and sel["words"]==packets[name]
-                    and sel["displaced_sites"]==list(range(37))
-                    and report["force_all_checks"]==(name=="prior")
+                    and sel["displaced_sites"]==list(range(47 if join else 37))
+                    and report["force_all_checks"]==(name=="prior" and not indexed)
                     and not (report["linked_verified"] or report["caller_verified"]),"reverse evidence")
-            require(report["checks_elided"]== (0 if name=="prior" else 61),"caller mask")
+            if join:
+                require(sel["indexed_column"]==2 and sel["count"]=="x5","indexed interface")
+            else:
+                require(report["checks_elided"]== (0 if name=="prior" and not indexed else 61),"caller mask")
             for f in ("portable.lsrw","portable.json"):
-                if name!="replay":
+                if name!="replay" and not (indexed and name=="prior"):
                     require((out/f).read_bytes()==(w/"portable"/f).read_bytes(),f)
-            print("proved",name,report["proof_ms"],report["elapsed_ms"],flush=True)
+            print("proved",name,report["checks_elided"],report["proof_ms"],report["elapsed_ms"],flush=True)
         elif name in packets:
             require(report["assembly"]==dict(target="arm64",mode="trusted",functions=["sweep"]),"selection")
         print("built", name, report["checks_emitted"],(out/lib).stat().st_size,flush=True)
         (out/lib).rename(w/lib)
         (out/"walk.rs").rename(w/(name+".rs"))
     require(packets["exact"]!=packets["replay"], "distinct schedules")
-    if proved:
+    if proved and not indexed:
         require(packets["exact"]==packets["prior"],"mask control changed words")
         require((w/"prior/selection.lean").read_bytes()==(w/"exact/selection.lean").read_bytes(),
                 "mask control changed proof")
-    subprocess.run(["clang","-c",HERE/"sweep_reference.s","-o",w/"reference.o"],check=True)
+    subprocess.run(["clang","-c",HERE/("join_reference.s" if indexed else "sweep_reference.s"),"-o",w/"reference.o"],check=True)
     return packets
 
 
@@ -218,18 +251,20 @@ int main(void) {
     print("witness and failure writes passed")
 
 
-def linked(exe,packets):
+def linked(exe,packets,indexed=False):
     data=exe.read_bytes()
     # This assembly input is last in __text. The linker can leave
     # zero padding after it. Check the frozen 17 words and account
     # separately for every trailing word. K symbols have no allowance.
-    _,ref=linked_words(data,["_reference_sweep"])["_reference_sweep"]
-    require(len(packets["exact"])==17 and ref[:17]==packets["exact"],"hand reference")
-    require(all(x=="0x00000000" for x in ref[17:]),"unexpected reference trailer")
-    print("reference padding",4*(len(ref)-17))
+    hand="_reference_join" if indexed else "_reference_sweep"
+    n=27 if indexed else 17
+    _,ref=linked_words(data,[hand])[hand]
+    require(len(packets["exact"])==n and ref[:n]==packets["exact"],"hand reference")
+    require(all(x=="0x00000000" for x in ref[n:]),"unexpected reference trailer")
+    print("reference padding",4*(len(ref)-n))
     syms=subprocess.check_output(["llvm-nm","-n",exe],text=True)
     for line in syms.splitlines():
-        if "sweep_compare5solve" in line or line.endswith((" _apply_run"," _reference_sweep")):
+        if "sweep_compare5solve" in line or line.endswith((" _apply_run"," "+hand)):
             print(exe.name,"Rust comparison",line)
     result=[]
     for name,words in packets.items():
@@ -237,7 +272,12 @@ def linked(exe,packets):
         report=require_body(data,symbol,words)
         dest=int(report["address"],16)
         result.append(dest)
-        for caller in ("_"+name+"_solve","_"+name+"_try_rows"):
+        callers=["_"+name+"_solve"]
+        # The straight-only control has no descriptor argument, so
+        # indexed trials never call its standalone export.
+        if not (indexed and name=="prior"):
+            callers.append("_"+name+"_try_rows")
+        for caller in callers:
             addr,code=linked_words(data,[caller])[caller]
             calls=[]
             for i,raw in enumerate(code):
@@ -280,12 +320,16 @@ theorem image_{tag} : code {ops} {flags} = [{",".join(words)}] ∧
 
 
 
-def lengths(w,path,packet,root,tools,apps):
+def lengths(w,path,packet,root,tools,apps,indexed=False):
     from live import retain, summary
     from words import FLAGS
-    for name in ("forced","regular"):
+    # In the indexed trial use the already proved straight-only
+    # control in the same comparison slot as the forced-check solver.
+    for name in (("regular",) if indexed else ("forced","regular")):
         source=walk.carry_sources()["carry"] if name=="forced" else grouped(
             (HERE/"carry.lsrk").read_text(),(HERE/"sweep.lsrk").read_text())
+        if indexed and name=="regular":
+            source=gather()
         src=w/"walk.lsrk"
         src.write_text(source)
         out=w/name
@@ -303,9 +347,11 @@ def lengths(w,path,packet,root,tools,apps):
     (w/"succ.rs").write_text(text[a:text.index("\n}",a)+2])
     positions=set()
     for order in ("forward","backward"):
-        libs=["libcarry.a","libexact.a","forced/lib.a","regular/lib.a"]
+        libs=["libcarry.a","libexact.a","libprior.a" if indexed else "forced/lib.a","regular/lib.a"]
         args=FLAGS+["-C","lto=fat","--cfg",'feature="raw_batches"',"sweep_lengths.rs","-o",order]
         args+=["--cfg",'feature="broad"',"-L",f"dependency={tools['ibex_aot'].parent}"]
+        if indexed:
+            args+=["--cfg",'feature="indexed"']
         for lib in ("ibex_bc","ibex_aot"):
             args+=["--extern",f"{lib}={tools[lib]}"]
         for lib in (libs if order=="forward" else libs[::-1]):
@@ -335,16 +381,19 @@ def run(args,w):
         subprocess.run([libs["ibex3c"],root/f"bench/apps/{app}.tsx","-o",image],check=True)
         apps.append(image)
     walk.check_model()
-    packets=build(w,args.proved)
-    witness(w)
-    shapes(w)
-    subprocess.run(["clang","-O3","-std=c11","-c",HERE/"sweep_call.c","-o",w/"call.o"],check=True)
+    indexed=getattr(args,"indexed",False)
+    packets=build(w,args.proved,indexed)
+    if not indexed:
+        witness(w)
+        shapes(w)
+    adapter="join_call.c" if indexed else "sweep_call.c"
+    subprocess.run(["clang","-O3","-std=c11","-c",HERE/adapter,"-o",w/"call.o"],check=True)
     walk.compile_engines(root,w,libs,True)
     walk.check_fallback(root,w,libs,apps)
     layouts={}
     for order in ("memory","normal","reverse"):
-        exe=walk.link(w,libs,order,True,True,args.proved)
-        layouts[order]=walk.inspect(exe,None)+linked(exe,packets)
+        exe=walk.link(w,libs,order,True,True,args.proved,indexed)
+        layouts[order]=walk.inspect(exe,None)+linked(exe,packets,indexed)
         subprocess.run([exe,"check",*apps],check=True)
         if order=="memory":
             walk.memory(exe,apps,86)
@@ -353,17 +402,22 @@ def run(args,w):
     n=len(layouts["normal"])-int(args.proved)
     require(all(a!=b for a,b in zip(layouts["normal"][:n],layouts["reverse"][:n])),
             "stationary solver or leaf")
-    check_proof(w,packets)
+    if not indexed:
+        check_proof(w,packets)
     walk.measure(w,apps,86,args.csv)
     if args.lengths:
-        lengths(w,args.lengths,packets["exact"],root,libs,apps)
+        lengths(w,args.lengths,packets["exact"],root,libs,apps,indexed)
 
 
 if __name__ == "__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("ibex",type=Path)
     parser.add_argument("--proved",action="store_true")
+    parser.add_argument("--indexed",action="store_true")
     parser.add_argument("--csv",type=Path)
     parser.add_argument("--lengths",type=Path)
     with tempfile.TemporaryDirectory() as wd:
-        run(parser.parse_args(),Path(wd))
+        args=parser.parse_args()
+        if args.indexed:
+            args.proved=True
+        run(args,Path(wd))

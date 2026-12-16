@@ -3,9 +3,12 @@
 //! check the words against the typed portable loop before selection.
 use super::{Result, expressions::Parameter};
 
+mod indexed;
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ReverseLoop {
     edits: Vec<bool>,
+    source: Option<usize>,
     lanes: usize,
     words: Vec<u32>,
 }
@@ -73,6 +76,12 @@ impl ReverseLoop {
     pub fn edits(&self) -> &[bool] {
         &self.edits
     }
+    pub fn source(&self) -> Option<usize> {
+        self.source
+    }
+    pub fn count_reg(&self) -> usize {
+        self.edits.len() + usize::from(self.source.is_some())
+    }
     pub fn lanes(&self) -> usize {
         self.lanes
     }
@@ -85,21 +94,34 @@ impl ReverseLoop {
             .iter()
             .take_while(|p| p.ty == ["Slice", "[", "u64", "]"])
             .count();
+        let (source, tokens) = if let ["indexed", name, rest @ ..] = tokens {
+            let src = params[..n]
+                .iter()
+                .position(|p| p.name == *name)
+                .ok_or("expected indexed source column")?;
+            if !matches!(params.get(n),Some(p) if !p.edit && p.ty==["Slice","[","u32","]"]) {
+                return Err("expected immutable u32 descriptors after word columns".into());
+            }
+            (Some(src), rest)
+        } else {
+            (None, tokens)
+        };
+        let bounds = n + usize::from(source.is_some());
         if !(1..=4).contains(&n)
-            || !(n + 4..=n + 10).contains(&params.len())
-            || !(params.len() - n).is_multiple_of(2)
-            || params[n..]
+            || !(bounds + 4..=bounds + 10).contains(&params.len())
+            || !(params.len() - bounds).is_multiple_of(2)
+            || params[bounds..]
                 .iter()
                 .enumerate()
                 .any(|(j, p)| p.edit || p.ty != [if j < 2 { "u32" } else { "u64" }])
         {
             return Err(
-                "reverse needs 1–4 word views, two u32 bounds and 1–4 pairs of u64 state words"
+                "reverse needs 1–4 word views, optional indexed descriptors, two u32 bounds and 1–4 pairs of u64 state words"
                     .into(),
             );
         }
         let edits = params[..n].iter().map(|p| p.edit).collect();
-        if tokens.len() > 66 {
+        if tokens.len() > 66 + usize::from(source.is_some()) {
             return Err("reverse leaf exceeds 64 instructions".into());
         }
         let quoted = tokens
@@ -113,27 +135,48 @@ impl ReverseLoop {
         let [first, "row:", body @ .., branch, "done:", "ret"] = quoted.as_slice() else {
             return Err("expected zero exit, row:, body, back edge, done: and ret".into());
         };
-        if *first != format!("cbz x{n}, done") {
-            return Err(format!("expected cbz x{n}, done"));
+        let count = bounds as u32;
+        if *first != format!("cbz x{count}, done") {
+            return Err(format!("expected cbz x{count}, done"));
         }
-        let count = n as u32;
-        let back = (-(body.len() as i32) as u32 & 0x7ffff) << 5;
+        let common = if source.is_some() {
+            Some(
+                body.iter()
+                    .position(|s| *s == "common:")
+                    .ok_or("expected indexed common: label")?,
+            )
+        } else {
+            None
+        };
+        let len = body.len() - usize::from(common.is_some());
+        let back = (-(len as i32) as u32 & 0x7ffff) << 5;
         let (dec, edge, kind) = if *branch == "b.ne row" {
             ("subs", 0x54000001 | back, 0xf1000400)
-        } else if *branch == format!("cbnz x{n}, row") {
+        } else if *branch == format!("cbnz x{count}, row") {
             ("sub", 0xb5000000 | back | count, 0xd1000400)
         } else {
             return Err("expected b.ne row or cbnz count, row".into());
         };
-        let decrement = format!("{dec} x{n}, x{n}, #1");
-        let mut words = vec![0xb4000000 | ((body.len() as u32 + 2) << 5) | count];
+        let decrement = format!("{dec} x{count}, x{count}, #1");
+        let mut words = vec![0xb4000000 | ((len as u32 + 2) << 5) | count];
         let mut changes = 0;
-        for &s in body {
+        for (i, &s) in body.iter().enumerate() {
+            if let Some(label) = common {
+                if i == label {
+                    continue;
+                }
+                if i < label
+                    && let Some(w) = indexed::encode(s, (label - i) as u32)?
+                {
+                    words.push(w);
+                    continue;
+                }
+            }
             words.push(if s == decrement {
                 changes += 1;
                 kind | count << 5 | count
             } else {
-                encode(s, count)?
+                encode(s, n as u32)?
             });
         }
         if changes != 1 {
@@ -142,7 +185,8 @@ impl ReverseLoop {
         words.extend([edge, 0xd65f03c0]);
         Ok(Self {
             edits,
-            lanes: params.len() - n - 2,
+            source,
+            lanes: params.len() - bounds - 2,
             words,
         })
     }

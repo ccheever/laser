@@ -97,3 +97,64 @@ fn fold(ids:Slice[u64],lo,hi:u32,p,q:u64)->Fold:
         }
     }
 }
+
+const JOIN: &str = include_str!("../../../../examples/ibex3/bytecode/join.lsrk");
+#[test]
+fn indexed_loop() {
+    let s = generate(JOIN, false).unwrap();
+    assert!(s.contains(".inst 0xb4000345"));
+}
+
+#[test]
+fn indexed_loop_binds_both_paths() {
+    for (from, to) in [
+        ("indexed incoming", "indexed after"),
+        ("graph:Slice[u32]", "edit graph:Slice[u32]"),
+        ("if hi>graph.len", "if hi>defs.len"),
+        ("let marker=graph[i+1]", "let marker=graph[i+2]"),
+        ("if marker!=", "if offset!="),
+        ("marker!=0xffffffff", "marker!=0xfffffffe"),
+        ("offset>>2", "offset>>1"),
+        ("target<(incoming.len", "target<=(incoming.len"),
+        ("target<(incoming.len", "target<(after.len"),
+        ("let j=target<<2", "let j=target<<1"),
+        ("p=p|incoming[j]", "p=p|incoming[j+1]"),
+        ("p=p|incoming[j]", "p=p|after[j]"),
+        ("p=p|incoming[j]", "incoming[j]=p"),
+        ("p=p|incoming[j]", "i=lo"),
+        ("p=p|incoming[j]", "p=p^incoming[j]"),
+        ("w9, w10, [x4", "w9, w9, [x4"),
+        ("[x4, #-16]!", "[x3, #-16]!"),
+        ("cmn w10", "cmn w9"),
+        ("b.eq common", "b.ne common"),
+        ("lsr w9, w9, #2", "lsr w9, w10, #2"),
+        ("cmp w9, w7", "cmp w9, w6"),
+        ("b.hs common", "b.hi common"),
+        ("x10, x6, x9", "x10, x2, x9"),
+        ("lsl #5", "lsl #3"),
+        ("q17, [x10]", "q17, [x9]"),
+        ("q16, q17", "q16, q16"),
+        ("q16, q17", "q17, q16"),
+        ("orr v0.16b, v0.16b, v16", "orr v0.16b, v0.16b, v17"),
+        (
+            "common:\" \"ldp q4",
+            "ldp q4, q5, [x0, #-32]!\" \"common:\" \"ldp q4",
+        ),
+        ("bic v4.16b, v0.16b", "bic v4.16b, v16.16b"),
+        ("ldp w9", "stp q0, q1, [x2, #-32]!\" \"ldp w9"),
+    ] {
+        assert!(JOIN.contains(from));
+        let bad = JOIN.replacen(from, to, 1);
+        // A private helper's signature must also match the typed caller.
+        let src = bad.split_once("@export_abi").unwrap().0;
+        assert!(generate(src, false).is_err(), "{from} -> {to}");
+    }
+    let swapped = JOIN
+        .replace("let offset=graph[i]", "let marker=graph[i]")
+        .replace("let marker=graph[i+1]", "let offset=graph[i+1]")
+        .replace("ldp w9, w10", "ldp w10, w9");
+    for layout in [Layout::Compact, Layout::Readable, Layout::Spaces] {
+        let src = format(&swapped, layout).unwrap();
+        assert!(generate(&src, false).unwrap().contains(".inst 0x29fe248a"));
+    }
+}

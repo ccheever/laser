@@ -1627,3 +1627,10 @@ path can justify removing a safety check.
 compares the current mechanisms with an author-controlled
 native implementation from entry through exit. It links the
 reviewed proposals by capability and records their dependencies.
+
+[observed] [Indexed reads](0046.043-indexed-reverse.rfc.md)
+exposed the boundary left around a wider region. The next
+[programmable subset](0046.044-programmable-machine-regions.rfc.md)
+and [Alien research](0046.045-alien.research.md) address
+typed control flow, loan evidence and verification across
+that boundary.

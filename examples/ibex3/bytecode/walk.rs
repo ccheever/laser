@@ -2,6 +2,8 @@
 #![allow(dead_code, unused_imports, unexpected_cfgs)]
 mod carry;
 mod exact;
+#[cfg(feature = "indexed")]
+mod join_compare;
 mod pairs;
 mod plain;
 mod portable;
@@ -107,6 +109,11 @@ fn main() {
         if check {
             let (mut total, mut hits, mut fast, mut steps) = (0, 0, 0, 0);
             let mut histogram = std::collections::BTreeMap::new();
+            #[cfg(feature = "indexed")]
+            let mut stretches = [
+                std::collections::BTreeMap::new(),
+                std::collections::BTreeMap::new(),
+            ];
             for (id, (f, g)) in ids.clone().zip(base.iter().zip(&graphs)) {
                 let rust = ibex_aot::analyze::analyze_function(&m, id).unwrap();
                 let want = [rust.live_in, rust.live_after]
@@ -126,7 +133,32 @@ fn main() {
                         }
                     }
                 }
+                #[cfg(feature = "indexed")]
+                for (mode, hist) in stretches.iter_mut().enumerate() {
+                    let mut len = 0usize;
+                    for (i, &[a, b, s, e]) in g.rows.iter().enumerate() {
+                        let next = 4 * (i + 1);
+                        if s == e
+                            && ((a as usize == next && b == u32::MAX)
+                                || (mode == 1 && a != u32::MAX && b as usize == next))
+                        {
+                            len += 1;
+                        } else if len > 0 {
+                            *hist.entry(len).or_insert(0usize) += log.len();
+                            len = 0;
+                        }
+                    }
+                    assert_eq!(len, 0);
+                }
                 expected.push(want);
+            }
+            #[cfg(feature = "indexed")]
+            for hist in stretches {
+                println!(
+                    "runs {name} {} {} {hist:?}",
+                    hist.values().sum::<usize>(),
+                    hist.iter().map(|(k, v)| k * v).sum::<usize>()
+                );
             }
             let graph_bytes: usize = graphs
                 .iter()
@@ -191,7 +223,15 @@ fn main() {
             #[cfg(all(feature = "broad", not(feature = "proved_reverse")))]
             ("rows_broad", prior as Solver, carry as Solver),
             #[cfg(feature = "proved_reverse")]
-            ("rows_mask", prior as Solver, exact as Solver),
+            (
+                if cfg!(feature = "indexed") {
+                    "rows_join"
+                } else {
+                    "rows_mask"
+                },
+                prior as Solver,
+                exact as Solver,
+            ),
             #[cfg(feature = "broad")]
             ("rows_body", carry as Solver, portable as Solver),
             ("rows_noise", flat as Solver, flat as Solver),

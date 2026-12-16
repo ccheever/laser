@@ -776,3 +776,41 @@ as before. [Length trials](proved-lengths.csv) use the proved
 candidate and the same controls and batch sizes as the earlier
 length trial. Its `grouped` control is a regular release build,
 distinct from the guarded portable control in the graph pairs.
+
+## Indexed reverse calls
+
+[LLP 0046.043](../../../llp/0046.043-indexed-reverse.rfc.md)
+keeps carry and differences live across conditional rows.
+The [portable loop](join.lsrk) and the [assembly control](join_reference.s)
+share a subview origin for indexed reads and the mutable cursor.
+The two K schedules, safe Rust using four-word chunks, Rust
+calling the assembly and a separate Clang vector implementation
+use the same graph. The call adapters for the latter two use
+an explicitly trusted boundary. No new representation is built.
+
+```sh
+out=$(mktemp -d)
+python3 -B examples/ibex3/bytecode/sweep_replay.py --indexed --elf
+python3 -B examples/ibex3/bytecode/sweep.py "$IBEX" --indexed \
+  --csv "$out/join.csv" --lengths "$out/join-lengths.csv"
+```
+
+The optional `--elf` check needs Clang with the bare Arm64
+target, `ld.lld`, `llvm-nm` and `llvm-objdump`. It compares
+the cross-linked code and both direct calls without executing
+that image. The graph trial runs on Darwin Arm64. Use a clean
+output directory. The earlier `--proved` trial remains available.
+
+In [the graph pairs](join.csv), `rows_join` compares indexed
+K to the proved straight-only loop from LLP 0046.042.
+`rows_unsplit` uses ordinary release K. `rows_split_exact`,
+`rows_hand` and `rows_vector` use safe grouped Rust, Rust calling
+the hand loop and Rust calling Clang vectors respectively.
+`rows_words` compares selected to portable for the same grouping.
+`rows_second` compares early loads to the first schedule.
+The [length pairs](join-lengths.csv) add `straight` for the
+previous proved loop and use `grouped` for ordinary portable
+K with indexed grouping. All pairs record reference first
+and candidate second. The [memory run](join-memory.csv)
+captures Rust allocator calls and extra peak live bytes.
+See the preceding protocol for batch sizes and limitations.

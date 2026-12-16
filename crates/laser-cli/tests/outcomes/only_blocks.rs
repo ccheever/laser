@@ -507,3 +507,70 @@ fn reverse_batches_bind_every_alternative() {
         fail(&t, &["--prove-asm", "--asm-only", "again"]);
     }
 }
+
+#[test]
+fn reverse_indexed_reads_see_the_current_subview() {
+    let t = Trial::new("indexed-row");
+    let src = include_str!("../../../../examples/ibex3/bytecode/join.lsrk");
+    t.write("entry.lsrk", src);
+    t.write(
+        "driver.c",
+        r#"#include "entry.h"
+#include <assert.h>
+#include <string.h>
+int main(void) {
+    uint64_t d[10]={0}, u[10]={0,0,0,0,0,1,2,4,8,0};
+    uint64_t raw[12]={77,88,0,0,0,16,128,128,128,0,99,111};
+    uint64_t y[10]={0}, s[8]={0}, ok=9;
+    uint32_t g[10]={0,4,0,0,0,0,UINT32_MAX,0,0,0};
+    LaserSliceU64 defs={d,10}, uses={u,10};
+    LaserMutSliceU64 incoming={raw+1,10}, after={y,10}, state={s,8};
+    LaserSliceU32 graph={g,10}, aliased={(uint32_t *)(raw+2),10};
+    LaserSliceU64 overlap={raw+2,10};
+    assert(laser_try_rows(defs,uses,incoming,after,aliased,1,9,state,&ok)==LASER_TRAP_CONTRACT);
+    assert(laser_try_rows(overlap,uses,incoming,after,graph,1,9,state,&ok)==LASER_TRAP_CONTRACT);
+    assert(laser_try_rows(defs,uses,incoming,after,graph,1,9,state,raw+4)==LASER_TRAP_CONTRACT);
+    assert(ok==9 && raw[6]==128 && !y[2] && !s[0]);
+    graph.len=8;
+    assert(!laser_try_rows(defs,uses,incoming,after,graph,1,9,state,&ok));
+    assert(ok==0 && raw[6]==128 && !y[2] && !s[0]);
+    graph.len=10;
+    assert(!laser_try_rows(defs,uses,incoming,after,graph,1,9,state,&ok));
+    // At i=1, word 4 is old, words 5..7 are freshly stored.
+    uint64_t want[8]={17,3,6,12,17,3,6,12};
+    assert(ok==1 && !memcmp(want,s,sizeof s));
+    assert(!memcmp(raw+2,want,32) && !memcmp(raw+6,u+5,32));
+    assert(!memcmp(y+1,want,32) && !y[5] && !y[8]);
+    assert(raw[0]==77 && raw[1]==88 && raw[10]==99 && raw[11]==111);
+}
+"#,
+    );
+    for (dir, flags) in [
+        ("plain", &["--portable-blocks"][..]),
+        ("selected", &["--prove-asm"]),
+        ("forced", &["--prove-asm", "--force-all-checks"]),
+    ] {
+        let report = build(&t, dir, flags);
+        if dir != "plain" {
+            assert!(report.contains(r#""indexed_column":2,"indexed_base":"x6","capacity":"w7""#));
+            assert!(
+                fs::read_to_string(t.0.join(dir).join("selection.lean"))
+                    .unwrap()
+                    .contains("Laser.Reverse.Indexed.Claim reverse0")
+            );
+        }
+        t.run(
+            "clang",
+            &[
+                "-O3",
+                &format!("-I{dir}"),
+                "driver.c",
+                &format!("{dir}/lib.a"),
+                "-o",
+                "go",
+            ],
+            true,
+        );
+        t.run("./go", &[], true);
+    }
+}

@@ -32,10 +32,19 @@ fn report(file: &str, name: &str, json: bool, proof: bool) -> Result<String, Str
             return Err("for reverse, use build --prove-asm to retain selection.lean".into());
         }
         laser_emit_c::inspect_selection(&module, &variants)?;
-        let requested = module.functions.iter().filter(|f| f.certify.no_alloc)
-            .map(|f| f.name.as_str()).collect::<Vec<_>>();
+        let requested = module
+            .functions
+            .iter()
+            .filter(|f| f.certify.no_alloc)
+            .map(|f| f.name.as_str())
+            .collect::<Vec<_>>();
         let digest = laser_sunfish::blake3_hex(input.as_bytes());
-        let count = reverse.edits().len();
+        let count = reverse.count_reg();
+        let indexed=reverse.source().map(|c| if json {
+            format!(r#""descriptor":"x{}","indexed_column":{c},"indexed_base":"x{}","capacity":"w{}","#,count-1,count+1,count+2)
+        } else {
+            format!(", descriptor x{}, source column {c} at x{}, row capacity w{}",count-1,count+1,count+2)
+        }).unwrap_or_default();
         let words = reverse
             .words()
             .iter()
@@ -45,12 +54,12 @@ fn report(file: &str, name: &str, json: bool, proof: bool) -> Result<String, Str
         let lanes = reverse.lanes();
         return Ok(if json {
             format!(
-                r#"{{"function":"{name}","target":"arm64","kind":"reverse","source_blake3":"{digest}","unchecked_no_alloc":{requested:?},"count":"x{count}","edit":{edits:?},"state_words":{lanes},"words":{words:?},"evidence":"symbolic_step","linked":false,"proved":false}}"#
+                r#"{{"function":"{name}","target":"arm64","kind":"reverse","source_blake3":"{digest}","unchecked_no_alloc":{requested:?},"count":"x{count}","edit":{edits:?},{indexed}"state_words":{lanes},"words":{words:?},"evidence":"symbolic_step","linked":false,"proved":false}}"#
             )
         } else {
             format!(
-                "{name} arm64 reverse, end cursors x0..x{}, edit {edits:?}, u64 count x{count}, state v0..v{}\nsymbolic step checked, no proof or link check, unchecked no_alloc requests {requested:?}\n{}",
-                count - 1,
+                "{name} arm64 reverse, end cursors x0..x{}, edit {edits:?}{indexed}, u64 count x{count}, state v0..v{}\nsymbolic step checked, no proof or link check, unchecked no_alloc requests {requested:?}\n{}",
+                edits.len() - 1,
                 lanes / 2 - 1,
                 words.join(" ")
             )

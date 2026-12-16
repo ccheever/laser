@@ -358,3 +358,20 @@ parity is unresolved.
 [inferred] Keep production Rust and the unsplit release control.
 Test continuous register state across a join and compare the cost
 of validation at the internal and exported boundaries separately.
+
+## Carry across conditional rows
+
+[observed] [LLP 0046.043](0046.043-indexed-reverse.rfc.md#measurements)
+keeps the same inputs and includes conditional rows without
+handlers in the selected run. It matches the tested states
+and fixed point on all 113 functions. The selected solver
+still took 17–20% more time than Rust calling the hand listing
+and 13–15% more than unsplit K. With preparation and
+conversion, liveness took 16–17% less time than the original
+Rust rebuild but 13–14% more than compact Rust. Peak tracked
+liveness storage was 98,400 bytes. Emission parity is open.
+
+[inferred] Keep Rust. Compare retained checks against proved
+ones independently from keeping or eliminating the inner
+call. The [Alien study](0046.045-alien.research.md#first-experiment)
+describes the experiment and its negative controls.

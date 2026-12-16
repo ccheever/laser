@@ -3,6 +3,10 @@
 #![allow(dead_code, unexpected_cfgs, unused_imports)]
 mod carry;
 mod exact;
+#[cfg(not(feature = "indexed"))]
+mod forced;
+#[cfg(feature = "indexed")]
+#[path = "prior.rs"]
 mod forced;
 mod pairs;
 mod regular;
@@ -61,7 +65,15 @@ fn compare(mode: &str, name: &str, graphs: &[Graph]) {
     for (case, baseline, f) in [
         ("noise", carry as Run, carry as Run),
         ("usual", carry, exact),
-        ("checked", forced, exact),
+        (
+            if cfg!(feature = "indexed") {
+                "straight"
+            } else {
+                "checked"
+            },
+            forced,
+            exact,
+        ),
         ("grouped", regular, exact),
     ] {
         pairs::pair(mode, name, case, make(baseline), make(f));

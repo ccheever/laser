@@ -493,3 +493,37 @@ valid storage, extraction and target instruction semantics.
 `caller_verified` and `linked_verified` stay false. The native
 bridge and linked application still require inspection.
 See [LLP 0046.042](../../llp/0046.042-reverse-selection.rfc.md).
+
+### Read a selected row through the current edit
+
+[The indexed example](../ibex3/bytecode/join.lsrk) uses
+`unsafe asm arm64 reverse indexed incoming`. This is an
+experimental form for testing the limits of a closed loop.
+The ordinary K body is the specification.
+
+Add a read-only `Slice[u32]` after the word columns. Guard
+its length along with the others. Its cursor occupies the
+next X register and the count follows it. The next two
+registers hold the start of the named word view and its
+length divided by four. They derive from that view in the
+bridge. There is no second K borrow.
+
+At each step load descriptor words zero and one. One is a
+marker, the other a word offset. Test the marker against
+`0xffffffff`. When different, shift the offset right by two
+and check it against row capacity. Only then read the four
+words starting at the row number times four. The two skip
+edges go to `common:`. The portable and machine paths see
+all earlier stores to the source, even in overlapping rows.
+Unaligned offsets round down. Invalid descriptors skip the
+extra computation. Validate stronger application rules before
+entry if needed.
+
+Use w9–15 for the descriptor and index calculation, with
+the corresponding X register for the address. Use the
+example's exact operation widths and scales. Independent
+column loads may precede the descriptor. The conditional
+part after the extra pair load accepts pure vector operations.
+Stores and the decrement belong in the common part.
+The [trial](../../llp/0046.043-indexed-reverse.rfc.md)
+compares two schedules and a separate assembler input.

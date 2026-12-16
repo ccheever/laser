@@ -57,6 +57,7 @@ theorem result@INDEX@_@TAG@ : claim packet@INDEX@ := by
 "#;
 
 pub struct ReverseEvidence {
+    pub indexed: Option<usize>,
     pub edits: Vec<bool>,
     pub displaced: Vec<u32>,
 }
@@ -236,13 +237,17 @@ impl<'a> Proved<'a> {
         let mut loops = false;
         let mut maximum = false;
         let mut projection = false;
-        let (mut fixed, mut reverse) = (false, false);
+        let (mut fixed, mut reverse, mut indexed) = (false, false, false);
         for block in &all {
             if only.is_some() && !requested.contains(block.function.name.as_str()) {
                 continue;
             }
             let Kind::Fixed(leaf) = block.kind else {
                 reverse = true;
+                indexed |= block
+                    .variant
+                    .reverse()
+                    .is_some_and(|r| r.source().is_some());
                 continue;
             };
             fixed = true;
@@ -282,7 +287,15 @@ impl<'a> Proved<'a> {
             script.push_str(MODEL);
         }
         if reverse {
-            let model = crate::reverse::proof::MODEL;
+            let mut model = crate::reverse::proof::MODEL;
+            if !indexed {
+                model = model
+                    .split_once(
+                        "-- @ref LLP 0046.043#revision — descriptor-controlled indexed reads.",
+                    )
+                    .ok_or("missing indexed model")?
+                    .0;
+            }
             if fixed {
                 let (_, body) = model
                     .split_once("namespace Laser.Reverse")
@@ -468,6 +481,7 @@ impl<'a> Proved<'a> {
                 (None, Some(spec), Some(e)) => {
                     spec.words() == s.words
                         && spec.edits() == e.edits
+                        && spec.source() == e.indexed
                         && spec.lanes() == s.outputs.len()
                 }
                 _ => false,

@@ -168,13 +168,14 @@ pub(crate) fn build(
         let words = f.words.iter().map(|word| format!("\"0x{word:08x}\""))
             .collect::<Vec<_>>().join(",");
         if let Some(r) = &f.reverse {
-            let count = r.edits.len();
+            let count = r.edits.len()+usize::from(r.indexed.is_some());
+            let indexed = r.indexed.map(|c|format!(r#""descriptor":"x{}","indexed_column":{c},"indexed_base":"x{}","capacity":"w{}","#,count-1,count+1,count+2)).unwrap_or_default();
             let lanes = f.outputs.iter().map(ToString::to_string).collect::<Vec<_>>();
             return format!(concat!(
-                r#"{{"function":{},"kind":"reverse","words":[{}],"count":"x{}","edit":{:?},"row_bytes":32,"#,
+                r#"{{"function":{},"kind":"reverse","words":[{}],"count":"x{}","edit":{:?},"row_bytes":32,{}"#,
                 r#""state_lanes":{:?},"displaced_sites":{:?},"extent_guard":true,"#,
                 r#""evidence":"reverse_call_model","instrumented_fuel":false,"exclusive_edits":"caller_obligation"}}"#),
-                jstr(&f.function), words, count, r.edits, lanes, r.displaced);
+                jstr(&f.function), words, count, r.edits, indexed, lanes, r.displaced);
         }
         let unit = if f.bytes == 0 {
             String::new()

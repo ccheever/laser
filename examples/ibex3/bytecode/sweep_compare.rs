@@ -1,6 +1,10 @@
 //! @ref LLP 0046.041#trial — validated, identically split Rust solver.
 use super::{Graph, State, exact, portable, replay};
 
+#[cfg(feature = "indexed")]
+use super::join_compare::run;
+
+#[cfg(not(feature = "indexed"))]
 unsafe extern "C" {
     fn apply_run(
         defs: *const u64,
@@ -13,6 +17,7 @@ unsafe extern "C" {
     );
 }
 
+#[cfg(not(feature = "indexed"))]
 pub fn run<const MODE: u8>(
     defs: &[u64],
     uses: &[u64],
@@ -97,7 +102,10 @@ pub fn solve<const MODE: u8>(g: &Graph, out: &mut State, limit: u64) -> u64 {
             let [a, b, lo, hi] = g.rows[i];
             let adj = |k: usize| {
                 let [a, b, l, h] = g.rows[k];
-                a as usize == 4 * (k + 1) && b == u32::MAX && l == h
+                let next = 4 * (k + 1);
+                l == h
+                    && ((a as usize == next && b == u32::MAX)
+                        || (cfg!(feature = "indexed") && a != u32::MAX && b as usize == next))
             };
             if adj(i) {
                 while i > 0 && adj(i - 1) {
@@ -108,6 +116,8 @@ pub fn solve<const MODE: u8>(g: &Graph, out: &mut State, limit: u64) -> u64 {
                     g.uses.as_flattened(),
                     incoming.as_flattened_mut(),
                     after.as_flattened_mut(),
+                    #[cfg(feature = "indexed")]
+                    g.rows.as_flattened(),
                     4 * i as u32,
                     4 * end as u32,
                     &mut state,
@@ -174,6 +184,9 @@ pub fn cases() {
         t[0][2][j] = 1 << 63;
         super::walk_checks::check(&g, Some(&[s, t.clone(), t]));
     }
+    #[cfg(feature = "indexed")]
+    super::join_compare::cases();
+    #[cfg(not(feature = "indexed"))]
     for n in [
         0usize, 1, 2, 3, 4, 5, 7, 8, 15, 16, 19, 32, 67, 128, 511, 1025,
     ] {

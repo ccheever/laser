@@ -11,6 +11,7 @@ use laser_syntax::{
 use std::{collections::BTreeMap, fmt::Write};
 
 mod decode;
+mod indexed;
 mod portable;
 pub(crate) mod proof;
 #[cfg(test)]
@@ -20,10 +21,14 @@ type Word = usize;
 const ONES: Word = 0;
 const STATE: Word = 1;
 const MEMORY: Word = STATE + 8;
+// Reserve a separate range above the maximum portable proof DAG.
+// The symbolic interner allocates from 25 upwards independently.
+const INDEXED: Row = [usize::MAX - 3, usize::MAX - 2, usize::MAX - 1, usize::MAX];
 type Row = [Word; 4];
 
 #[derive(PartialEq)]
 struct Step {
+    field: Option<usize>,
     state: Vec<Word>,
     columns: Vec<Row>,
 }
@@ -31,6 +36,7 @@ struct Step {
 impl Step {
     fn initial(spec: &ReverseLoop) -> Self {
         Self {
+            field: None,
             state: (STATE..STATE + spec.lanes()).collect(),
             columns: (0..spec.edits().len())
                 .map(|c| std::array::from_fn(|i| MEMORY + 4 * c + i))
@@ -80,11 +86,13 @@ pub(crate) fn validate<'a>(
     if !(1..=4).contains(&n) || !matches!(spec.lanes(), 2 | 4 | 6 | 8) {
         return Err("invalid reverse column or vector count".into());
     }
-    if f.is_pub
+    let bounds = spec.count_reg();
+    if spec.source().is_some_and(|c| c >= n)
+        || f.is_pub
         || f.export_abi
         || !f.requires.is_empty()
         || !f.ensures.is_empty()
-        || f.params.len() != n + 2 + spec.lanes()
+        || f.params.len() != bounds + 2 + spec.lanes()
         || f.params.iter().enumerate().any(|(i, p)| {
             let local = &f.locals[p.0 as usize];
             let edit = spec.edits().get(i) == Some(&true);
@@ -93,7 +101,12 @@ pub(crate) fn validate<'a>(
                     elem: ScalarTy::U64,
                     writable: edit,
                 }
-            } else if i < n + 2 {
+            } else if i < bounds {
+                Ty::Slice {
+                    elem: ScalarTy::U32,
+                    writable: false,
+                }
+            } else if i < bounds + 2 {
                 Ty::Scalar(ScalarTy::U32)
             } else {
                 Ty::Scalar(ScalarTy::U64)
@@ -115,14 +128,22 @@ pub(crate) fn validate<'a>(
             v.line()
         ));
     }
-    let mut terms = Terms::default();
-    let expected = portable::step(f, spec, &mut terms)?;
-    let actual = decode::step(spec, &mut terms)?;
-    if expected.state != actual.state {
-        return Err("reverse state differs from portable K".into());
-    }
-    if expected.columns != actual.columns {
-        return Err("reverse stores differ from portable K".into());
+    for take in [false, true]
+        .into_iter()
+        .take(1 + usize::from(spec.source().is_some()))
+    {
+        let mut terms = Terms::default();
+        let expected = portable::step(f, spec, &mut terms, take)?;
+        let actual = decode::step(spec, &mut terms, take)?;
+        if expected.field != actual.field {
+            return Err("indexed descriptor roles differ from K".into());
+        }
+        if expected.state != actual.state {
+            return Err("reverse state differs from portable K".into());
+        }
+        if expected.columns != actual.columns {
+            return Err("reverse stores differ from portable K".into());
+        }
     }
     Ok(row)
 }
@@ -130,6 +151,8 @@ pub(crate) fn validate<'a>(
 // @ref LLP 0046.042#revision — render and prove from the same ordered
 // mapping. The proof checks every index against the canonical ABI.
 struct Bridge {
+    // Descriptor slot, source base slot and capacity source slot.
+    indexed: Option<[usize; 3]>,
     columns: Vec<usize>,
     lo: usize,
     hi: usize,
@@ -140,8 +163,9 @@ struct Bridge {
 
 impl Bridge {
     fn new(spec: &ReverseLoop) -> Self {
-        let n = spec.edits().len();
+        let n = spec.count_reg();
         Self {
+            indexed: spec.source().map(|c| [spec.edits().len(), c, c]),
             columns: (0..n).collect(),
             lo: n,
             hi: n + 1,
@@ -179,7 +203,13 @@ pub(crate) fn render(
             }
         })
         .collect::<Vec<_>>();
+    if bridge.indexed.is_some() {
+        types.push("const uint32_t *");
+    }
     types.push("uint64_t");
+    if bridge.indexed.is_some() {
+        types.extend(["const uint64_t *", "uint64_t"]);
+    }
     let args = types.join(", ");
     // The external C declaration fixes the full vector argument ABI.
     // Keep the definition local and opaque to Clang's call optimizer.
@@ -227,8 +257,18 @@ __asm__(
     let stride = bridge.stride;
     valid.push(format!("(({hi} - {lo}) & {}u) == 0", stride - 1));
     let valid = valid.join(" && ");
+    actual.push(format!("(uint64_t)(({hi} - {lo}) / {stride}u)"));
+    if let Some([_, base, capacity]) = bridge.indexed {
+        writeln!(body,r#"    _Static_assert(_Generic({}.len, uint32_t: 1, default: 0), "indexed capacity requires u32 length");"#,arg(capacity)).unwrap();
+        actual.push(format!("{}.ptr", arg(base)));
+        actual.push(format!("(uint64_t)({}.len / {stride}u)", arg(capacity)));
+    }
     let actual = actual.join(", ");
-    writeln!(body,"    if ({valid}) {{\n        result = {sym}({actual}, (uint64_t)(({hi} - {lo}) / {stride}u), result);\n    }}").unwrap();
+    writeln!(
+        body,
+        "    if ({valid}) {{\n        result = {sym}({actual}, result);\n    }}"
+    )
+    .unwrap();
     for (i, &lane) in bridge.outputs.iter().enumerate() {
         writeln!(
             body,
