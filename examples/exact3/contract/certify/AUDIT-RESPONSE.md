@@ -17,6 +17,10 @@ oracle/vectors.txt.
 | G1, the owner's encoding of empty and NUL names, untested | The new owner code writes a NUL in a name as byte 254 and an empty chain member as the lone byte 253, and analyze's Rust adapter decodes both. certify passes analyze's chains into its own frame document and reads analyze's answer in K, so the bytes leaked: K answered `via go -> \xfd -> write y` where Rust answers `via go ->  -> write y` (vector 414), and `\xfe` where Rust has NUL (vector 430), and the adapter panicked in from_utf8. Neither byte occurs in UTF-8; cc_unframe now decodes both, on chain members and the cycle reason going in, and on the message and written slots coming out. | Vectors 414 to 431, each built into the AST, since parsed source holds neither name: `""`, NUL, `a\0` and `help` as callee, caller and After target, written slot, allowed slot, and the action of a send cycle. Committed failing (90597eb67d, 5217be49a0), passing from 731b28596d. |
 | Later stages unobserved at HEAD | The whole check reran at HEAD on compiler 3214567e (update 7). | evidence.json; see "Checks on 3214567e" below. |
 
+coverage.csv now gives each file's physical line count (`wc -l`; every
+file ends with a newline). The audit noted that all seven counts were
+one too high.
+
 ### Checks on 3214567e
 
 The check exited 1 only at the dependent suite, where the adapter and

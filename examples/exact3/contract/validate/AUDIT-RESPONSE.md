@@ -16,6 +16,10 @@ oracle/vectors.txt.
 | A5 (`n>vl_len(...)` to `n>vl_len(...)+1` in vl_pop_n) survived the vectors | None needed in K. One item short, the loop's last pop raises the same `underflow`, so the answer text cannot tell them apart. The mutant allocates n+1 words before failing, though, and the pinned smallest workspace can tell. | Vectors 389 to 396: a List over a full stack and over one short, n=2 and n=1000, both sharing modes. Run through oracle/mutate.py, A5 fails test_vl_vm_guards. With that test set aside, it fails vector 391 (n=2, one short) at its pinned 601-word minimum. |
 | Later stages unobserved | The whole check reran on compiler 3214567e (update 7). | evidence.json; see below. |
 
+coverage.csv now gives each file's physical line count (`wc -l`; every
+file ends with a newline). The audit noted that all seven counts were
+one too high.
+
 ### Checks on 3214567e
 
 The check exited 1 only at the dependent suite. There the adapter and
