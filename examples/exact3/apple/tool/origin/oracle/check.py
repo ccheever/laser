@@ -120,14 +120,17 @@ def main():
         print(raw)
         Path('benchmark.csv').write_text(raw)
         return
-    rows=json.loads(Path("oracle/vectors.json").read_text()) if "quick" in sys.argv else harvest()
+    rows=json.loads(Path("oracle/vectors.json").read_text()) if {"quick","mutations"} & set(sys.argv) else harvest()
     from collections import Counter
-    from sweep import sweep
+    from survey import sweep
     from stress import stress
     state=Path('oracle/state.lsrk').read_text()
     cases=replay(rows,src)+state
     tests=src+cases
     (work/'cases.lsrk').write_text(tests)
+    if 'mutations' in sys.argv:
+        print(audit_mutations(sweep(root,work,src,cases,ev['compiler_pin'],env)))
+        return
     report=run([laser,'test','cases.lsrk','--json','--native-timeout-ms','3600000'],settings=native)
     result=json.loads(report)
     assert result['ok'] and not result['failed'] and not result['entry_errors']

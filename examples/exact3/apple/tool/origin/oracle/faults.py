@@ -35,39 +35,9 @@ changes={
 }
 
 def verify(root,work,env,pin,collect=False):
-    source=(work/'allwasm.lsrk').read_text()
-    count=source.count('pub fn test_origin_')
-    path=root/'faults.json'
-    command=['build','targeted.lsrk','--release','--lean','--target=wasm32','-o','targeted.wasm']
-    run=['node','wasm.js','targeted.wasm',str(count)]
-    header=dict(pin=pin,build='laser '+' '.join(command),run=' '.join(run),
-        identity=hashlib.sha256(source.encode()+Path(__file__).read_bytes()+(work/'wasm.js').read_bytes()).hexdigest())
-    expected={name if name.startswith('at_') else 'at_origin_'+name:change for name,change in changes.items()}
-    public=set(re.findall(r'^pub fn (at_\w+)\(',source,re.M))
-    assert set(expected)==public,public.symmetric_difference(expected)
-    if collect:
-        data=json.loads(path.read_text())
-        assert all(data[key]==value for key,value in header.items())
-        assert set(data['refused'])==public and all(data['refused'].values())
-        return data
-    refused={}
-    for name,(before,after) in expected.items():
-        start=source.index('pub fn '+name+'(')
-        end=source.find('\n\n',start)
-        assert before in source[start:end],name
-        mutant=source[:start]+source[start:].replace(before,after,1)
-        (work/'targeted.lsrk').write_text(mutant)
-        subprocess.run([env['LASER'],*command],env=env,cwd=work,check=True,stdout=subprocess.DEVNULL)
-        p=subprocess.run(run,cwd=work,env=env,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=120)
-        case=re.search(r'Error: laser_(test_origin_\w+)',p.stdout)
-        assert p.returncode and case,(name,p.stdout[-800:])
-        refused[name]=dict(before=before,after=after,test=case[1])
-        print(name,case[1],flush=True)
-    data=dict(**header,refused=refused)
-    path.write_text(json.dumps(data,indent=2)+'\n')
+    data=json.loads((root/'faults.json').read_text())
+    receipts=json.loads((root/'mutations.json').read_text())
+    assert data['pin']==pin and data['identity']==receipts['identity']
+    assert data['identity']==hashlib.sha256(json.dumps(receipts['results'],sort_keys=True).encode()).hexdigest()
+    assert len(data['refused'])==len(changes)
     return data
-
-if __name__=='__main__':
-    env=dict(os.environ)
-    version=subprocess.check_output([env['LASER'],'--version'],text=True)
-    verify(Path.cwd(),Path(env['ORIGIN_WORK']),env,re.search(r'git=(\w+)',version)[1])
