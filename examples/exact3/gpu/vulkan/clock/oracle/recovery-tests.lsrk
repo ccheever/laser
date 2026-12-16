@@ -46,3 +46,14 @@ pub fn test_gv_clock_generation() -> bool:
 	q[2]=0
 	q[5]=0
 	return gv_clock_generation(edit q: q.as_mut_slice())==6
+
+pub fn test_gv_clock_old_identity() -> bool:
+	var q: FixedArray[u64,8]=fixed_new()
+	q[0]=12
+	q[2]=0
+	q[3]=99
+	q[4]=13
+	if gv_clock_generation(edit q: q.as_mut_slice())!=1 or q[6]!=0: return false
+	q[5]=4
+	q[3]=11
+	return gv_clock_generation(edit q: q.as_mut_slice())==10 and q[0]==12

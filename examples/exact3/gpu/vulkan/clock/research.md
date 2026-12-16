@@ -56,3 +56,21 @@ not run. Keep the failed observations independent of later passes.
 The Android protocol was exercised with scripted library, looper, readiness,
 rate and attachment results. A poll error unpublishes the looper before
 unloading. No native Android symbol or pointer was available to check.
+
+## Mode ownership and costs
+
+The K chain table uses one count and 272 bytes per reserved surface.
+Insertion and removal move a suffix, lookup is binary search and next
+pending walks in key order. Insertion refusal preserves the published
+table. A caller can grow by copying the loan. A drain needs room for the
+whole batch before it removes the row. A clock loan has one writer and
+does not persist a borrowed native address. Unpublished trap work must
+be discarded. The device keeps its real BTreeMap and BTreeSet in the
+portable adapter. K drives the separate timing input replay.
+The conversion of a thread handle or mutex-protected fault to a token
+does not establish ownership of that host allocation.
+
+The two generation survivors showed that stale fields outside an option
+and an older end-generation call could overwrite the maximum. The new
+tests give absent old devices a nonzero stale payload and end a generation
+below the high-water mark. The second sweep rejected all 40 changes.

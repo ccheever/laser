@@ -1,0 +1,19 @@
+        let mut q = [
+            self.generation as u64,
+            match self.closing.as_ref() {
+                None=>0, Some(Closing::Native(_))=>1, Some(Closing::Released(_))=>2,
+            },
+            old.is_some() as u64,
+            old.as_ref().map_or(0,|d|d.generation() as u64),
+            generation as u64,0,0,0
+        ];
+        match crate::clock_bridge::gv_clock_generation(&mut q).unwrap() {
+            5=>return Err(refused("a generation is already closing; retry with no device")),
+            6=>return Err(refused("generation mismatch")),
+            7=>return Err(refused("the supplied device belongs to an older generation")),
+            1=>if let Some(old)=old {
+                self.generation=q[0] as u32;
+                self.closing=Some(Closing::Native(Box::new(old)));
+            },
+            _=>unreachable!()
+        }

@@ -87,3 +87,15 @@ pub fn test_gv_clock_window() -> bool:
 	if gv_clock_ndk_reply(edit q: q.as_mut_slice(), status: 0)!=0 or q[7]!=0: return false
 	q[5]=0
 	return gv_clock_android(edit q: q.as_mut_slice())==4
+
+pub fn test_gv_clock_ndk_stale() -> bool:
+	var q: FixedArray[u64,15]=fixed_new()
+	q[4]=9
+	if gv_clock_android(edit q: q.as_mut_slice())!=4 or q[3]!=0: return false
+	q[4]=0
+	q[5]=11
+	if gv_clock_android(edit q: q.as_mut_slice())!=4 or q[3]!=0: return false
+	q[2]=11
+	q[3]=2333
+	q[7]=1
+	return gv_clock_android(edit q: q.as_mut_slice())==4 and q[7]==1

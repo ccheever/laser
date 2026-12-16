@@ -5,8 +5,8 @@ import group as g
 from adapter import overlay
 
 def run():
-    folder=g.S/"dependent"
-    folder.mkdir(exist_ok=True)
+    folder=g.S.parent/"trial"/"dependent"
+    folder.mkdir(parents=True,exist_ok=True)
     for d in ("game","gpu","android/shell"):
         dst=folder/d
         if dst.exists():shutil.rmtree(dst)

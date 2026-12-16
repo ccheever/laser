@@ -6,3 +6,4 @@ worker.lsrk
 mode.lsrk
 recovery.lsrk
 android.lsrk
+registry.lsrk

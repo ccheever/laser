@@ -59,6 +59,7 @@ pub fn test_gv_clock_membership() -> bool:
 	var fifo: FixedArray[u64,32]=fixed_new()
 	var reply: FixedArray[u64,11]=fixed_new()
 	if gv_clock_timing(edit q: q.as_mut_slice().take_mut(5), edit fifo: fifo.as_mut_slice(), edit reply: reply.as_mut_slice())!=3: return false
+	q[1]=1
 	if gv_clock_timing(edit q: q.as_mut_slice(), edit fifo: fifo.as_mut_slice(), edit reply: reply.as_mut_slice())!=4: return false
 	q[0]=1
 	q[1]=4
@@ -66,6 +67,7 @@ pub fn test_gv_clock_membership() -> bool:
 	q[3]=55
 	if gv_clock_timing(edit q: q.as_mut_slice(), edit fifo: fifo.as_mut_slice(), edit reply: reply.as_mut_slice())!=0 or q[5]!=1: return false
 	q[1]=8
+	if gv_clock_timing(edit q: q.as_mut_slice(), edit fifo: fifo.as_mut_slice().take_mut(0), edit reply: reply.as_mut_slice())!=3 or q[5]!=1: return false
 	if gv_clock_timing(edit q: q.as_mut_slice(), edit fifo: fifo.as_mut_slice(), edit reply: reply.as_mut_slice().take_mut(10))!=3 or q[5]!=1: return false
 	q[4]=10
 	if gv_clock_timing(edit q: q.as_mut_slice(), edit fifo: fifo.as_mut_slice(), edit reply: reply.as_mut_slice())!=2 or q[5]!=0: return false

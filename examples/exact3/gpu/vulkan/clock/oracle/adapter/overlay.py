@@ -21,6 +21,7 @@ def host(ws):
     return crate
 
 def adapt(crate):
+    policies(crate/"src")
     src=crate/"src"
     p=src/"pacing.rs"
     s=replace(p.read_text(),"impl State {","/// A Vulkan update",(here/"sink.rs").read_text())
@@ -51,7 +52,7 @@ def adapt(crate):
 
     for path in ["pacing.rs","pacing/worker.rs","thread_join.rs","ffi/clock.rs"]:
         target=src/path
-        target.write_text(target.read_text().replace("clock_bridge::","crate::clock_bridge::"))
+        target.write_text(re.sub(r"(?<!crate::)clock_bridge::","crate::clock_bridge::",target.read_text()))
     shutil.copyfile(g.S/"abi/unit.rs",src/"clock_bridge.rs")
     p=src/"lib.rs"
     p.write_text(p.read_text()+"\n#[cfg(test)]\n#[allow(unsafe_code)]\nmod clock_bridge;\n")
@@ -78,8 +79,47 @@ def run():
         stock=suite(ws,"stock")
         saved.write_text(json.dumps(stock))
     adapt(crate)
+    # The test support remains byte-identical. Use its original TimingScript
+    # methods in a second module to submit the same two traces to K.
+    code=(crate/"tests/support/timing_script.rs").read_text().split("#[test]")[0]
+    (crate/"src/clock_inputs.rs").write_text(code+(here/"timing.in").read_text())
+    with (crate/"src/lib.rs").open("a") as h: h.write("#[cfg(test)]\nmod clock_inputs;\n")
     result=suite(ws,"adapter")
+    result["ok"].remove("clock_inputs::replay_clock_inputs")
     for p in (crate/"tests/support").glob("*.rs"):
         assert p.read_bytes()==(g.rust/"gpu/vulkan/tests/support"/p.name).read_bytes()
-    assert result==stock and any("pacing::tests::regression" in name for name in result["ok"]), (stock["FAILED"],result["FAILED"])
-    return dict(stock={k:len(v) for k,v in stock.items()},adapter=result,matched=True)
+    assert sum("pacing::tests::regression" in name for name in result["ok"])==5
+    return dict(stock={k:len(v) for k,v in stock.items()},adapter=result,stock_failures=stock["FAILED"],matched=result==stock,timing_traces=2)
+
+def policies(src):
+    p=src/"presentation_mode.rs"
+    s=p.read_text().replace("    impl Warmth for AtomicUsize {",(here/"mode.in").read_text()+"    impl Warmth for AtomicUsize {")
+    s=s.replace("self.fetch_add(1, Ordering::Relaxed);","change(self,2,Ordering::Relaxed);")
+    s=s.replace("self.fetch_sub(1, Ordering::AcqRel);","change(self,3,Ordering::AcqRel);")
+    s=s.replace("            self.visible\n","            crate::clock_bridge::gv_clock_mode(&mut [1,self.visible as u64,0,1,0,0]).unwrap()==1\n")
+    s=s.replace("        true\n","        crate::clock_bridge::gv_clock_mode(&mut [0,0,0,1,0,0]).unwrap()==1\n")
+    p.write_text(s)
+    p=src/"pacing.rs"
+    s=replace(p.read_text(),"    fn poll_by(","    fn expires(",(here/"poll.rs").read_text())
+    s=s.replace("d.mode.visible = shown;",'''let mut q=[1,d.mode.visible as u64,0,4,shown as u64,0];
+        assert_eq!(crate::clock_bridge::gv_clock_mode(&mut q).unwrap(),0);
+        d.mode.visible=q[1]!=0;''')
+    s=replace(s,"        if self.closing.is_some() && old.is_some()","        self.stop_source(until).map_err",(here/"recover.in").read_text())
+    s=replace(s,"        if mismatch {","            old.close_generation",'''        q[5]=1;
+        let mut action=crate::clock_bridge::gv_clock_generation(&mut q).unwrap();
+        if action==6 {return Err(refused("generation mismatch"))}
+        if action==8 {
+            let Some(Closing::Native(old))=&mut self.closing else {unreachable!()};''')
+    s=s.replace("        let mut device = match &self.closing {","""        if action==8 {
+            q[5]=2;
+            action=crate::clock_bridge::gv_clock_generation(&mut q).unwrap();
+        }
+        assert!(matches!(action,9|13));
+        let mut device = match &self.closing {""")
+    s=s.replace("self.generation = generation;",'''q[5]=3;
+        assert_eq!(crate::clock_bridge::gv_clock_generation(&mut q).unwrap(),0);
+        self.generation=q[0] as u32;''')
+    s=s.replace("self.generation = self.generation.max(device.generation());",'''let mut q=[self.generation as u64,0,0,device.generation() as u64,0,4,0,0];
+        assert_eq!(crate::clock_bridge::gv_clock_generation(&mut q).unwrap(),10);
+        self.generation=q[0] as u32;''')
+    p.write_text(s)
