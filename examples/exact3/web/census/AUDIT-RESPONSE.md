@@ -25,6 +25,19 @@ successful editor and opt-in checks, and the expected K bindings. Matching
 a known failing name is evidence about provenance, and leaves the original
 failure visible.
 
+The run saved at 7fdb0114d5 exited 1. The checker looked for five
+Cargo targets at paths inferred from their names. All five ran from
+tests/support, where the manifest places them. The checker now derives
+each source path from Cargo metadata, requires exact batch membership
+and also checks the dependent and documentation. Replaying the recorded
+batches detected [all 89 individual omissions](oracle/target-check.json).
+
+A [K-only run](oracle/k-only.json) used the archived group and its
+dependencies from 7fdb0114d5 with all .rs files excluded, empty caches
+and no RUST_TREE, LANE_ROOT or EXACT3_BASE. Both Lean targets, all 450
+tests and 38 seeded faults reproduced. The Rust harness separately
+regenerates the Unicode table and compares it with committed bytes.
+
 ## 2. macOS linker
 
 When SDKROOT is unset on Darwin, check.sh locates the active SDK through
@@ -79,6 +92,14 @@ the mutated file, selected K program with embedded vectors, compiler,
 vendor bytes and runner. Samples whose transitive tests, vectors and declarations remain identical
 are kept with their pin and input digests. [Equivalent changes](mutation-survivors.tsv)
 are recorded per location.
+
+The [trial rows](oracle/prior-mutations.tsv) cover 1,328 of the
+2,378 possible mutations in 15 local implementations. The check refused
+1,307 and individually accounts for 21 equivalent edits. Admission
+covers all 471 candidates, with 464 rejected. Census covers all 335
+with 328 rejected. The quoting and group boundaries have 110 out of
+110 rejected. The sampled files still have untried mutations. The driver
+checks the stored counts and allowed survivors against the raw rows.
 
 ## 5. Reverse-order growth
 

@@ -113,11 +113,11 @@ rechecks preserve those fixes. [Equivalent edits](mutation-survivors.tsv)
 are documented individually. A sampled sweep cannot rule out other
 misses.
 
-[Observed] The alternating [baseline](baseline.json) compares a million
+[Observed] The alternating benchmark compares a million
 one_handler calls per process, including construction of the owned error
 on both sides. The unchanged Rust method was compiled with rustc -O.
 The other arm used the generated binding and a release K archive.
-Median elapsed time was 6.39 ms for Rust and 11.13 ms for K. Median
+In the first audit pass, median elapsed time was 6.39 ms for Rust and 11.13 ms for K. Median
 process peaks were 2,532 and 2,340 KiB respectively. K samples ranged
 from 8.51 to 12.39 ms on the shared machine. These samples do not
 establish a speed advantage. Startup is excluded from elapsed
@@ -250,7 +250,7 @@ residual checks. All 450 tests passed on each of the three native arms
 and Wasm. The 38 explicit changes and 36 targeted repeats were refused.
 The release scale check compared every byte for one million ascending
 and descending keys and took 120 ms and 347 ms respectively on this
-shared host. The [baseline](baseline.json) has median elapsed times
+shared host. The first cache revision at fd30d28f07 had median elapsed times
 of 6.56 ms for Rust and 12.18 ms for K per million one_handler calls,
 with median peak RSS of 2,460 KiB and 2,444 KiB. The earlier experiments
 are not measurements of this version.
@@ -267,6 +267,24 @@ completed the library and three assigned targets. Its driver was stopped
 after the assigned batch and the failed mutation sweep. The revised full
 check uses its own scratch directory. The [joint build](oracle/joined-audit.json)
 with records, facts and modes resolves 88 sources in three modules.
+
+[Observed] The driver at 7fdb0114d5 recorded all 88 web targets and the
+dependent. It also marked five named targets missing because the checker
+guessed the source path from the Cargo name. Each has an explicit path
+under tests/support. The corrected checker compares each batch with the
+source paths from cargo metadata. In a scratch replay, removing one
+target at a time from the actual parsed target table detected all 89
+omissions. The earlier driver failure and its full output remain in
+7fdb0114d5. No test limit or expected target count changed.
+
+[Observed] An archived K-only build with no Rust files, no reference
+tree and fresh caches matched the production digest, 450 passes and 38
+seeded refusals. The [receipt](oracle/k-only.json) was produced by
+check.sh k. The main check compares the 386 saved answers with a fresh
+Rust harvest. The revised [baseline](baseline.json) measured 7.86 ms
+in Rust and 7.74 ms in K with median peak RSS of 2,448 KiB and 2,460
+KiB for one million calls. The change from the previous samples on the
+same sources illustrates the effect of shared machine load.
 
 ## Earlier integrated experiment on 335a4d45
 

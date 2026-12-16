@@ -46,33 +46,33 @@
   "samples": [
     {
       "arm": "rust",
-      "ns": 3843841,
+      "ns": 7776018,
+      "peak_kib": 2264
+    },
+    {
+      "arm": "k",
+      "ns": 7740481,
       "peak_kib": 2460
     },
     {
       "arm": "k",
-      "ns": 7615966,
-      "peak_kib": 2444
-    },
-    {
-      "arm": "k",
-      "ns": 14580939,
-      "peak_kib": 2460
+      "ns": 11669672,
+      "peak_kib": 2440
     },
     {
       "arm": "rust",
-      "ns": 8140343,
-      "peak_kib": 2332
+      "ns": 7863693,
+      "peak_kib": 2448
     },
     {
       "arm": "rust",
-      "ns": 6556083,
-      "peak_kib": 2476
+      "ns": 8068758,
+      "peak_kib": 2520
     },
     {
       "arm": "k",
-      "ns": 12182237,
-      "peak_kib": 2324
+      "ns": 7712017,
+      "peak_kib": 2536
     }
   ]
 }
