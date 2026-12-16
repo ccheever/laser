@@ -35,6 +35,11 @@ fn main() {
     };
     let empty = &exact_plan::Plan::default();
     pair!(
+        "padding_step",
+        probes::padding_test(6, &[2, 1, 0, 0, 0, 40], false),
+        k::padding_test(6, &[2, 1, 0, 0, 0, 40], false)
+    );
+    pair!(
         "fetch_link",
         probes::fetch_test(false, true, true, &[2, 10, 2]),
         k::fetch_test(false, true, true, &[2, 10, 2])

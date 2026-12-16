@@ -1,4 +1,35 @@
 fn main() {
+    let mut sequences: Vec<Vec<u8>> = vec![
+        vec![],
+        vec![40],
+        vec![2],
+        vec![2, 1, 0, 0, 0],
+        vec![2, 1, 0, 0, 0, 29],
+        vec![2, 1, 0, 0, 0, 40, 255],
+        vec![2, 1, 0, 0, 0, 3, 40],
+        vec![2, 1, 0, 0, 0, 2, 2, 0, 0, 0, 40],
+    ];
+    for j in [9, 10, 11] {
+        sequences.push(vec![2, 1, 0, 0, 0, 29, j, 0, 0, 0, 40]);
+    }
+    for i in 0..4 {
+        sequences.push(vec![2, i, 0, 0, 0, 40, 2, 1, 0, 0, 0, 40]);
+    }
+    for (i, code) in sequences.iter().enumerate() {
+        for &id in if i + 1 == sequences.len() {
+            &[5u16, 6, 7, 8, 9, 10][..]
+        } else {
+            &[6][..]
+        } {
+            for refuse in [false, true] {
+                let result = probes::padding_test(id, code, refuse);
+                println!(
+                    "{}",
+                    serde_json::json!(["padding", id, code, refuse, result])
+                );
+            }
+        }
+    }
     for ids in [
         &[][..],
         &[0],

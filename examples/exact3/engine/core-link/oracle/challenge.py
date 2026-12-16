@@ -4,6 +4,7 @@ import re
 # Every replacement must remain decodable by the adapter. An ignored reply
 # leaves the observed result unchanged, even if other K calls still run.
 changes = {
+    'padding_step':'out_ret=3;',
     'layout_link':'let other:&[u8]=if &dst[..out_ret as usize]==b"None" {b"Some(exact_core_layout::driver_block_without_inline)"}else{b"None"};dst[..other.len()].copy_from_slice(other);out_ret=other.len() as u32;',
     'fetch_link':'dst[0]=88; out_ret=1;',
     'target':'out_ret ^= 128;',

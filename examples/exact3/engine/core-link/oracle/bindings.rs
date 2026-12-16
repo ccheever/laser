@@ -18,6 +18,7 @@ impl Random {
     }
 }
 fn main() {
+    padding_checks(&mut Random(0x47113));
     fetch_checks(&mut Random(0x16826));
     let mut challenged = 0;
     let mut p = contract::compile("component App:\n  view:\n    text \"hi\"\n").unwrap();
@@ -231,4 +232,35 @@ fn fetch_checks(random: &mut Random) {
         runs += 1;
     }
     println!("fetch_links={runs}");
+}
+
+fn padding_checks(random: &mut Random) {
+    let mut runs = 0;
+    for i in 0..1_000_000 {
+        let mut code = Vec::new();
+        for _ in 0..random.n(9) {
+            match random.n(9) {
+                0..=3 => code.extend([2, random.n(4) as u8, 0, 0, 0]),
+                4 => code.extend([29, random.n(32) as u8, 0, 0, 0]),
+                5 => code.push(3),
+                6 => code.push(39),
+                _ => code.push(40),
+            }
+        }
+        if i % 11 == 0 {
+            code.push(255);
+        }
+        if i % 7 == 0 {
+            code.pop();
+        }
+        let id = 5 + random.n(6) as u16;
+        let refuse = i % 3 == 0;
+        assert_eq!(
+            probes::padding_test(id, &code, refuse),
+            k::padding_test(id, &code, refuse),
+            "{id} {code:?}"
+        );
+        runs += 1;
+    }
+    println!("padding_programs={runs}");
 }

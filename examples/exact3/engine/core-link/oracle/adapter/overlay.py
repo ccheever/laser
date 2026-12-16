@@ -110,6 +110,7 @@ def prepare(root,rust,work):
     let (e,b)=crate::bridge::line(&p.end);
     let r=crate::bridge::ffi::cl_grid_placement(s,a,e,b).unwrap();
     (r!=u64::MAX).then_some([r as u32,(r>>32) as u32])""")
+    style=body(style,'open_padding',(adapter/'padding.rs').read_text())
     style=body(style,'returns','crate::bridge::ffi::cl_returns(code,crate::bridge::size(at)).unwrap()')
     (src/'style.rs').write_text(style.replace('fn returns(code: &[u8], mut at:', 'fn returns(code: &[u8], at:'))
     grid=body((base/'grid.rs').read_text(),'tracks',"""
