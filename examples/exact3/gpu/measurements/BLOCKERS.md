@@ -33,7 +33,11 @@ random-access pass still consumes a single loan. A launch time with
 The device decoder, spread and command count now accept successive
 windows. See wire_pages.lsrk and chunks.lsrk.
 
-On the host, growth now saturates at u32::MAX. Arbitrary compiler and
+The host checks each retained page and the combined row prefix and
+body before appending. An over-limit append leaves the prior bytes
+intact. The arithmetic tests include exactly u32::MAX, the next byte
+and a usize overflow, with and without a row prefix. Buffer growth
+saturates at u32::MAX. Arbitrary compiler and
 library byte fields move intact into K-selected descriptor slots. Work
 labels and unread reasons stay borrowed for output assembly. Threshold
 batches use at most 4096 pairs at a time. No Rust parser fallback was
@@ -76,9 +80,9 @@ Rust admission.rs rows uses parse().unwrap(), bounds checks and assert!,
 and frame_blocks.rs and readback.rs panic on failed device invariants.
 K now writes the admission payload into the caller's byte loan, including
 standard-library diagnostics. The adapter raises it. The GPU sessions
-return actions. The check compares arithmetic unwind messages and state,
-and other device errors by outcome, submissions and polls. The exact
-Debug representation of every foreign device error remains host-specific.
+return actions and counts. The check compares unwind messages, state,
+submissions and polls, including competing faults. The binding formats
+foreign device values using their own Debug implementation.
 A typed panic bridge would simplify this boundary.
 
 ### Double-width cycle counts
@@ -135,23 +139,31 @@ A fresh verification of the unchanged baseline gave 622 approved sites
 of 972 for the fixture. With explicit checked and wrapping policies,
 619 of 971 were approved at the first checkpoint. The subsequent paging
 code brought the fixture to 732 of 1187. The judge went from 910 of 1414 to 1065 of
-1640. Both libraries certify. The following delta is in sessions.lsrk.
+1640. The audit changes brought the judge to 1066 of 1641 and the
+fixture to 735 of 1193. Both libraries certify. The following notes
+refer to sessions.lsrk.
 
 - gm_block and gm_drain now forward to the policy calls on lines 33 and
   44. Two call_requires sites remain.
-- gm_clock line 131 and gm_polled line 145 have two arithmetic residuals
+- gm_clock line 138 and gm_polled line 152 have two arithmetic residuals
   each on u64::MAX minus the accumulated CPU and wall values.
 - The old increment in gm_next, one subtraction guard and one wall
   addition in gm_polled, and the denominator multiply in gm_average
   no longer appear as residuals. Explicit wrapping operations removed
   checked arithmetic sites. All runtime checks remain enabled.
 
-## Repository check timeout
+## Resolved repository check timeout
 
-Four npm run check attempts, including the Update 7 rerun, exceeded the shared 60-second limit.
-The final run reported "caps tests: spawnSync … ETIMEDOUT",
-"issues: spawnSync … ETIMEDOUT", "LLP references and metadata: spawnSync
-python3 ETIMEDOUT", "Gate exceeded its 60-second budget." and
-"4 check(s) failed in 60.09s." Each of the four constituent commands
-passed independently, including 22 of 22 budget regression tests and
-2307 references with no errors or unchecked references.
+Earlier runs exceeded the 60-second limit during caps tests. Two
+pre-audit attempts reached reference checking. The second reported
+
+```text
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+2 check(s) failed in 60.01s.
+```
+
+All four commands passed separately on the merged branch, including
+22 of 22 caps tests and 2371 references with no errors or unchecked
+references. The final combined gate passed in 33.67 seconds with
+the original time limit.

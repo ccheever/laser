@@ -32,7 +32,7 @@ integer record imports alone cannot express those signatures.
 
 [observed] The threshold baseline in oracle/bench.csv alternates nine
 pairs of separate optimized processes. Both count 100550 misses in
-200000 calls. Median time was 359625 ns Rust and 939833 ns K, with
+200000 calls. Median time was 377542 ns Rust and 571583 ns K, with
 2096 KiB peak RSS each. K includes a library call. Rust can inline and
 remove temporary vectors. This shared-machine sample measures neither
 the full parser nor adoption parity.
@@ -40,10 +40,13 @@ the full parser nor adoption parity.
 [observed] An early adapter truncated manually constructed Work values to
 the record domain. The final ABI splits both u128 values into high and low
 words. Four base-2^32 limbs suffice for the scaled low product, and the
-carry selects checked overflow. The 41 wide vectors include checked and
+carry selects checked overflow. The 42 wide vectors include checked and
 wrapping modes, ties, a zero denominator and the top of the u128 range.
 The driver follows overflow-checks explicitly. It runs both choices with
-debug assertions set to the opposite value.
+debug assertions set to the opposite value. The compact formatter
+handles twice-medians below 2^65. All 84 half values are compared with
+Work::medians at the exact required size and with a byte missing. The
+boundary pair is 2^65 minus one and 2^65.
 A committed Unicode transition table represents the pinned standard
 library's string Debug escape set. The check regenerates this property for
 every scalar. The K formatter performs the escaping itself.
@@ -87,7 +90,12 @@ device resources, byte buffers, actual clocks and sleeping. The portable
 tests supply clock values directly. The native host compares panic versus
 success, poll and submit counts, encoded frame hashes and final bytes. It
 compares arithmetic panic strings and serial values after a caught unwind.
-It compares device errors by outcome and trace, and leaves wall times free. Sorting
+It compares full device panic strings and leaves wall times free.
+The original trace check did not distinguish a wrong submission from
+a fault on the same reply. Readback checks submission first. The first
+frame checks device errors first. Five paired cases now compare the
+message for colliding errors in both arithmetic modes. The pixel
+checker returns the actual count for the first failed assertion. Sorting
 uses a local heap over total-order bit keys on a single page. With multiple
 pages K counts successive bytes of the ordered keys to recover both middle
 ranks, including signed zeros. The native tests compare 4095, 4096, 4097,
@@ -127,7 +135,11 @@ six unread results, admissions and launches on the native ABI. They mix
 sixteen input families and do not replace the captured complete records.
 A second million mutated EGPU inputs included repaired checksums. Both
 decoders accepted 405270 and rejected 594730. Accepted inputs had equal
-read counts. No platform transcendental functions were needed.
+read counts. For refusals, the K status codes agree and the device
+schema supplies the same error string as Rust. A truncated four-byte
+header field now wins over a mismatching byte inside that field. A
+bad checksum still wins over both. No platform transcendental
+functions were needed.
 
 [observed] The 33 initial kmutate samples used seed 17 and three faults in
 each executable K file. Six survived. The targeted suite now refuses the
@@ -159,10 +171,21 @@ Seventeen of 18 final samples in those files were refused. The one
 survivor stores an unchanged minimum on equality. Archived samples
 are identified by pin and input hashes, separately from fixed controls.
 
-[observed] The 491 three-build cases comprise 74 threshold cases, 134
-frame results, 134 report groups, 41 wide-count cases, 10 boundary tests,
-27 fixture cases, eight session cases, 37 API and boundary cases and
-20 scripted traces and six device paging cases.
+[observed] The pre-audit review changed sessions, wire_pages and wide.
+The shared session tests also changed the mutation input for recordings,
+pipelines and manifests. The six new samples in oracle/kmutate-audit.tsv
+refused 17 of 18 faults. The redundant manifest validation survived again.
+The other nine executable files retain their recorded samples. The two
+constant-only files are types.lsrk and unicode.lsrk. Across the latest
+sample for each of 15 executable files there are 39 refusals, three
+equivalences and three historical misses. The load, capacity and verdict
+regressions remain in the fixed suite. A stale source digest now marks
+a sample stale without rejecting the program on that basis.
+
+[observed] The 495 three-build cases comprise 74 threshold cases, 134
+frame results, 134 report groups, 42 wide-count cases, 10 boundary tests,
+27 fixture cases, ten session cases, 37 API and boundary cases and
+20 scripted traces and seven device paging cases.
 In the host comparison, the original and replacement receive identical
 poll batches. The portable replay compares success, submissions and polls
 and checks publication tokens. The native replay additionally hashes
@@ -182,24 +205,42 @@ it limbs resolved "expected parameter name; found `out`".
 "stack frame size (262208) exceeds limit (65536) in 'laser_test_pixels'".
 The 256 by 256 RGBA oracle alone holds 262144 bytes. The runner supplies
 `--wasm-ld-arg=-zstack-size=4194304` for the auxiliary Wasm suites.
-All 223 selected Wasm cases passed in Node. The two large record suites
+All 227 selected Wasm cases passed in Node. The two large record suites
 run on the native and Pilot arms. The host harness is native only.
+
+## Clean archive verification
+
+[observed] A full `git archive HEAD` at `5826aa872cb7c918316ea56a626b5197f0e3a69d`
+was extracted to an empty scratch directory. A standalone build ran
+with RUST_TREE unset. The comparison then used the pinned reference,
+a new Cargo target and a new compiler cache on macOS arm64. Linux
+x86-64 was unavailable. Metal bars and no_translator are gated by
+macOS in the original source. Linux records both and the three dependent
+examples as skipped. The admission suites and portable Painter tests
+remain enabled.
+
+[observed] The archive contained 68741 regular files. Before and after
+the two commands, the SHA-256 over sorted relative paths, file modes,
+symlink targets and regular file digests was
+`fa21ad0e15cd88bba4c9ab7a00cc7600bf137df66070e9033060ed83e29284b0`.
+The driver wrote its result under the build directory. The reviewed
+snapshot was copied into this port separately. Both tool versions and
+the two Lean summaries come from that run.
 
 ## Repository gate
 
-[observed] Four runs of `npm run check`, including the Update 7 run, hit the shared 60-second wall
-clock limit on this host. The last run reported the following output
-with tool paths shortened.
+[observed] Four earlier runs exceeded the shared 60-second limit.
+Two pre-audit attempts passed budgets, caps tests and issue format, then
+timed out at reference checking. The second reported
 
 ```text
-caps tests: spawnSync node ETIMEDOUT
-issues: spawnSync node ETIMEDOUT
 LLP references and metadata: spawnSync python3 ETIMEDOUT
 Gate exceeded its 60-second budget.
-4 check(s) failed in 60.09s.
+2 check(s) failed in 60.01s.
 ```
 
 All four commands from scripts/check.mjs passed separately. The budget
 scan inspected seven categories, the caps suite passed 22/22, the issue
-format passed and ref-check reported 337 LLP documents, 2307 references,
-zero errors and zero unchecked. No timeout or gate was changed.
+format passed and ref-check reported 337 LLP documents, 2371 references,
+zero errors and zero unchecked. The final combined run passed all four
+checks in 33.67 seconds. No timeout or gate was changed.
