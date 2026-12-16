@@ -85,7 +85,7 @@ events with independent flags.
 
 In the 335a4d45 paired run the medians per thousand calls were
 309,013,625 ns for Rust and 2,817,226,667 ns for K, about 9 times
-as long. See baseline.txt. Each input is 4,557 bytes and the outputs
+as long. See oracle/baseline-335.txt. Each input is 4,557 bytes and the outputs
 match at 4,637 bytes. Rust retained 7,234 bytes of output capacity,
 K used a 4,685-byte destination, and the joint benchmark reached
 2,128 KiB RSS. Output capacity does not measure intermediate allocation,
@@ -183,3 +183,62 @@ directly. The GraphQL integer test runs the engine. The session-origin
 test expects compilation to fail before projection. The resource group
 has no K replacement for these inputs. Counting the containing file
 as a successful replay would hide these gaps.
+
+## All assigned fixture targets
+
+The four integration binaries ran with ignored tests enabled and
+reported 33 passes, four failures and no ignored cases. The adapter
+observed 28 of 37 test threads. Bar was 3/3. Reuse passed five of
+five, including both publication fixtures. The other three test engine
+ticket lifetimes directly. Source state passed 17 of 17 with 15 threads
+observed. The two unobserved cases match the item tests above.
+
+Feed passed eight of twelve. The three default failures are described
+in the controls above. The original fixture run took 1.621862917 s
+in the schedule test, also above its limit. The fourth failure is the
+ignored hourly product. The harness compiled 90 distinct source texts,
+then compared 42,034 schedules across 329 batches. It reported 4,608
+checkpoints and 40,738 failures, all with the same missing structuredClone
+error in Bun 1.3.12. That count excludes the separately seeded one-row
+test. Only the seeded error was independently reproduced with the
+original library. An HTML match on one fixture does not establish
+equivalence across this product.
+
+## Compiler refresh
+
+The 3214567e check stages the same webresources.lsrk as the 335a4d45
+run. The version 2 test report must contain one complete entry for the
+expected path and a status for every test, including each negative
+case in the mutation file. Both builds had 374 approvals and 142
+residual checks per target. On the new compiler 405 of 405 tests
+passed on all three arms, 529 Wasm calls passed and all twelve
+selected cases caught the seeded edits. The separately scheduled
+Cargo runs linked the earlier native archive. The pins distinguish
+the two runs. The mutation sample was retained for unchanged K,
+tests and vectors, following the compiler update guidance.
+
+
+For 3214567e the medians from baseline.txt were 279,662,958 ns in
+Rust and 2,630,961,709 ns in K per thousand calls, about 9.4 times
+as long. The byte lengths and capacities were unchanged. The two
+implementations together reached 2,080 KiB peak RSS. The variation
+among the five pairs on each pin limits comparisons across pins.
+
+## Resource slot queries
+
+The Rust resource module calls active indirectly for writable, reached
+and changing regions. The direct instruction walk belongs to pane_inputs.
+closure.lsrk imports the active owner, builds each resource's arguments,
+gate, each and matching page pair in a shared prefix and keeps cumulative
+ends. Query 2 uses the same prefix as unconditional roots. The active
+owner handles revisits, initializer closure, router removal and ordering.
+For changing regions the union of reads on baked paths suffices because
+the predicate depends only on the slot and the same immutable plan.
+
+Rust still gathers expression roots, timer and component seeds, baked
+paths and fixed-slot facts. The shared Code table omits those inputs.
+The slot cache can be populated elsewhere. The new isolated tests check
+ordered ranges, short scratch, high invalid offsets, seeded initializers,
+router exclusion and a resource never named by a root. The first combined
+run staged an earlier source before the changing test was added and
+rejected that test with LSR0102. The rerun uses a frozen copy.

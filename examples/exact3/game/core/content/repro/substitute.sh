@@ -2,6 +2,7 @@
 # Give a completed check directory. Exercise the real call and replace
 # only its successful result in a separate set of generated bindings.
 set -euo pipefail
+export GROUP="$(cd "$(dirname "$0")/.." && pwd -P)"
 cd "${1:?pass the work directory printed by check.sh}"
 work="$(pwd -P)"
 cmp integrated/game/core/tests/content.rs "$RUST_TREE/game/core/tests/content.rs"
@@ -13,7 +14,10 @@ python3 - <<'PY'
 from pathlib import Path
 import os
 src=Path('abi/content.rs').read_text()
-for method,change in [('argument_words','if out_ret { dst[..4].copy_from_slice(current); }'),
+for method,change in [('registered','if out_ret != 0 { settings[0] += 1; }'),
+                      ('ordinary','if out_ret == 1 { trace[3] ^= 1; }'),
+                      ('setup_word','if out_ret { dst[0] = 3; }'),
+                      ('argument_words','if out_ret { dst[..4].copy_from_slice(current); }'),
                       ('owned_digest','out_ret = 42;')]:
     start=src.index('pub fn gc_content_'+method+'(')
     end=src.index('\n}',start)
@@ -27,8 +31,11 @@ for method,change in [('argument_words','if out_ret { dst[..4].copy_from_slice(c
 Path(os.environ['CONTENT_ABI']).write_text(src)
 PY
 cd integrated/game
-for method in argument_words owned_digest; do
+for method in argument_words owned_digest setup_word; do
     case "$method" in
+        setup_word)
+            name=a_save_rebuilds_content_from_the_arguments_that_sealed_it
+            diagnostic='assertion `left == right` failed' ;;
         argument_words)
             name=a_save_rebuilds_content_from_the_arguments_that_sealed_it
             diagnostic='its own save loads' ;;
@@ -48,4 +55,20 @@ for method in argument_words owned_digest; do
     grep -Fq "test $name ... FAILED" "$fault"
     grep -Fq "replaced $method" "$fault"
     grep -F "$diagnostic" "$fault"
+done
+# The closed game has explicit bindings in the separate stock-fixture
+# replay. Keep the Cargo tests above unchanged.
+cargo build --offline --locked -p exact-game-core --message-format=json > "$TMPDIR/artifacts"
+libs=("-Lnative=$work")
+while IFS= read -r item; do libs+=("$item"); done < <(python3 -c 'import sys,json,os;print(*sorted({"-Ldependency="+os.path.dirname(f) for l in sys.stdin for f in json.loads(l).get("filenames",[])}),sep="\n")' < "$TMPDIR/artifacts")
+CONTENT_ADAPTER=1 . "$GROUP/oracle/harvest.sh"
+cd "$TMPDIR"
+CONTENT_SUBSTITUTE= ./reference > positive
+cmp "$work/vectors" positive
+for method in ordinary registered; do
+    CONTENT_SUBSTITUTE="$method" ./reference > "$method.rows" 2> "$method.log"
+    grep -Fq "replaced $method" "$method.log"
+    if cmp -s positive "$method.rows"; then exit 1; fi
+    cmp <(grep -v "^$method " positive) <(grep -v "^$method " "$method.rows")
+    echo "Detected replacement of $method"
 done

@@ -1,9 +1,9 @@
 {
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "base": {
-    "snapshot": "006",
+    "snapshot": "007",
     "verified": 36
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -18,9 +18,17 @@
     "cargo run --quiet --offline --locked -p exact-pkg-auth-session --example harvest",
     "cargo build --offline --locked --profile host-dev -p exact-pkg-auth-session --example compare --message-format=json-render-diagnostics",
     "$WORK/compare",
-    "laser test $WORK/replay.lsrk --lean",
+    "laser test $WORK/replay.lsrk --json --native-timeout-ms 3600000",
     "laser build $WORK/replay.lsrk --target=wasm32 --release --lean -o replay.wasm",
     "node ./oracle/wasm.cjs",
+    "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
+    "node ./oracle/wasm.cjs seed.wasm",
+    "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
+    "node ./oracle/wasm.cjs seed.wasm",
+    "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
+    "node ./oracle/wasm.cjs seed.wasm",
+    "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
+    "node ./oracle/wasm.cjs seed.wasm",
     "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
     "node ./oracle/wasm.cjs seed.wasm",
     "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
@@ -105,7 +113,7 @@
     "cargo test --offline --locked -p exact-pkg-auth-session",
     "cargo test --offline --locked -p exact-module-registry",
     "cargo test --offline --locked --lib -p exact-pkg-auth-session --no-run --message-format=json-render-diagnostics",
-    "$WORK/skip-test --test-threads=1 --skip loopback_",
+    "$WORK/skip-test --test-threads=1",
     "SKIP_ENTRY=au_grant $WORK/skip-test --test-threads=1 --skip loopback_",
     "SKIP_ENTRY=au_url $WORK/skip-test --test-threads=1 --skip loopback_",
     "SKIP_ENTRY=au_request $WORK/skip-test --test-threads=1 --skip loopback_",
@@ -125,15 +133,32 @@
     "SKIP_ENTRY=au_schema $WORK/skip-test --test-threads=1 --skip loopback_",
     "SKIP_ENTRY=au_text $WORK/skip-test --test-threads=1 --skip loopback_",
     "SKIP_ENTRY=au_reply $WORK/skip-test --test-threads=1 --skip loopback_",
-    "cd $WORK/mutation-inputs && kmutate lib.lsrk --root . --run ./check.sh replay --seed 1 --max 40 --timeout 120 --out $WORK/lib.tsv",
-    "cd $WORK/mutation-inputs && kmutate native.lsrk --root . --run ./check.sh replay --seed 1 --max 40 --timeout 120 --out $WORK/native.tsv",
-    "cd $WORK/mutation-inputs && kmutate schema.lsrk --root . --run ./check.sh replay --seed 1 --max 40 --timeout 120 --out $WORK/schema.tsv"
+    "$WORK/skip-test --test-threads=1",
+    "WRONG_ENTRY=au_grant $WORK/skip-test --test-threads=1 --skip loopback_",
+    "WRONG_ENTRY=au_url $WORK/skip-test --test-threads=1 --skip loopback_",
+    "WRONG_ENTRY=au_request $WORK/skip-test --test-threads=1 --skip loopback_",
+    "WRONG_ENTRY=au_redirect $WORK/skip-test --test-threads=1 --skip loopback_",
+    "WRONG_ENTRY=au_core $WORK/skip-test --test-threads=1 --skip loopback_",
+    "WRONG_ENTRY=au_retry $WORK/skip-test --test-threads=1",
+    "WRONG_ENTRY=au_http $WORK/skip-test --test-threads=1",
+    "WRONG_ENTRY=au_loopback $WORK/skip-test --test-threads=1 --skip loopback_",
+    "WRONG_ENTRY=au_reduce $WORK/skip-test --test-threads=1 --skip loopback_",
+    "WRONG_ENTRY=au_double $WORK/skip-test --test-threads=1 --skip loopback_",
+    "WRONG_ENTRY=au_edge $WORK/skip-test --test-threads=1 --skip loopback_",
+    "WRONG_ENTRY=au_native $WORK/skip-test --test-threads=1 --skip loopback_",
+    "WRONG_ENTRY=au_error $WORK/skip-test --test-threads=1 --skip loopback_",
+    "WRONG_ENTRY=au_scenario $WORK/skip-test --test-threads=1 --skip loopback_",
+    "WRONG_ENTRY=au_message $WORK/skip-test --test-threads=1 --skip loopback_",
+    "WRONG_ENTRY=au_publish $WORK/skip-test --test-threads=1 --skip loopback_",
+    "WRONG_ENTRY=au_schema $WORK/skip-test --test-threads=1 --skip loopback_",
+    "WRONG_ENTRY=au_text $WORK/skip-test --test-threads=1 --skip loopback_",
+    "WRONG_ENTRY=au_reply $WORK/skip-test --test-threads=1 --skip loopback_"
   ],
-  "binary_sha256": "883ad10007dbf06a2205c3e944dd2106abc980d97acee9a5217df9f855ca2cca",
-  "kernel_sha256": "4ac6c953cbb1bd84789ce68a85ac52fd874eede7ee6224917a047cfbe18ec636",
+  "binary_sha256": "d4fa391dc1bc7c57f716105df6ba000d13a7907238cd7c664e2e89dd0151e6ce",
+  "kernel_sha256": "e5183b621c34c2da84cd1c1492c331949b78f08b63df5b7cc600a9d90084418f",
   "rung1": {
-    "approved": 316,
-    "residual": 273
+    "approved": 318,
+    "residual": 275
   },
   "rung2": {
     "generated": {
@@ -149,9 +174,9 @@
       "reducer": 1000000,
       "reply": 1000000
     },
-    "vectors": 149,
-    "parity": "168/168 passed (Native -O3 == ASan/UBSan == Pilot)",
-    "wasm": 168,
+    "vectors": 166,
+    "parity": "189/189 passed (native-o3, native-asan-ubsan, pilot)",
+    "wasm": 189,
     "refused": [
       "port>65535 => port>=65535",
       "if delim<0: return 11 => if delim<0: return 12",
@@ -192,10 +217,35 @@
       "if n<0: return 0 => if n<0: return 1",
       "if tag==1: return au_copy(src: b\"Destroyed\" => if tag==2: return au_copy(src: b\"Destroyed\"",
       "if x==10: c=110 => if x==10: c=111",
-      "if has_code: ends[4]=1 => if has_code: ends[4]=0"
+      "if has_code: ends[4]=1 => if has_code: ends[4]=0",
+      "i+=next => i+=1",
+      "x>=127 and x<=159 => x>127 and x<=159",
+      "op!=6 and op!=3 and s[2]!=id => op!=6 and s[2]!=id",
+      "while pos<url.len and url[pos]!=35 and url[pos]!=38: => while pos<url.len and url[pos]!=35 and url[pos]!=38 and url[pos]!=61:"
     ],
-    "adapted_vectors": 149,
+    "adapted_vectors": 166,
     "skip_refused": [
+      "au_grant",
+      "au_url",
+      "au_request",
+      "au_redirect",
+      "au_core",
+      "au_retry",
+      "au_http",
+      "au_loopback",
+      "au_reduce",
+      "au_double",
+      "au_edge",
+      "au_native",
+      "au_error",
+      "au_scenario",
+      "au_message",
+      "au_publish",
+      "au_schema",
+      "au_text",
+      "au_reply"
+    ],
+    "wrong_result_refused": [
       "au_grant",
       "au_url",
       "au_request",
@@ -220,17 +270,32 @@
       "lib.lsrk": {
         "seeded": 40,
         "refused": 40,
-        "equivalent": 0
+        "equivalent": 0,
+        "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "349ff3859c9ed7854a4ae75537694c7c8d1f2427f8eddc340e87f2f5310b5775",
+        "replay_sha256": "2d86856002155ad416867409eac88677bfd5965a1b1fcd0891ff985b8abfafae",
+        "survivors": [],
+        "command": "cd $WORK/mutation-inputs && kmutate lib.lsrk --root . --run ./check.sh replay --seed 1 --max 40 --timeout 600 --out $WORK/lib.tsv"
       },
       "native.lsrk": {
         "seeded": 40,
         "refused": 40,
-        "equivalent": 0
+        "equivalent": 0,
+        "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "427eda6d4bd332ccf69786ddc43fc272335ea585be3e750a374e29c6a8e00870",
+        "replay_sha256": "2d86856002155ad416867409eac88677bfd5965a1b1fcd0891ff985b8abfafae",
+        "survivors": [],
+        "command": "cd $WORK/mutation-inputs && kmutate native.lsrk --root . --run ./check.sh replay --seed 1 --max 40 --timeout 600 --out $WORK/native.tsv"
       },
       "schema.lsrk": {
         "seeded": 40,
-        "refused": 39,
-        "equivalent": 1
+        "refused": 40,
+        "equivalent": 0,
+        "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "c592469fb138e2c6e6b1d2350aa6f99884f2b27e483e073901c38bfc84997b0b",
+        "replay_sha256": "2d86856002155ad416867409eac88677bfd5965a1b1fcd0891ff985b8abfafae",
+        "survivors": [],
+        "command": "cd $WORK/mutation-inputs && kmutate schema.lsrk --root . --run ./check.sh replay --seed 1 --max 40 --timeout 600 --out $WORK/schema.tsv"
       }
     }
   },

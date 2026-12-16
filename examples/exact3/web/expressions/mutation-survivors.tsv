@@ -5,3 +5,4 @@ dataset_format.lsrk	15	3	0	1	Only frac changes. num_float reads frac only for fi
 entry.lsrk	50	1	<	<=	The previous num_unsigned write always emits at least one decimal digit, even for zero. Its result is either positive or -1.
 finish.lsrk	26	1	<	<=	Only id 63 enters the additional test. plan_bytecode_stdlib_list_stepped returns false for 63.
 paint.lsrk	59	1	<	<=	The name starts with the five bytes data- and ends in a recognized paint key. A successful write cannot end at zero.
+number_rows.lsrk	27	manual	at+=anchor.len	at+=1	The two fixed hook strings have no nonempty proper prefix equal to a suffix. Matching again inside either match cannot add a hit.

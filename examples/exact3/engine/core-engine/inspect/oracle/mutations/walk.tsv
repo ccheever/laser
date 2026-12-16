@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+walk.lsrk	27	1	<=	<	refused	2	requires walk.count<=stack.len/2
+walk.lsrk	29	1	mode>3 or walk.phase>1	false	refused	2	if mode>3 or walk.phase>1: return invalid
+walk.lsrk	29	1	or	and	refused	2	if mode>3 or walk.phase>1: return invalid
+walk.lsrk	29	1	>	>=	refused	2	if mode>3 or walk.phase>1: return invalid
+walk.lsrk	29	1	>	>=	refused	3	if mode>3 or walk.phase>1: return invalid
+walk.lsrk	29	1	mode>3 or walk.phase>1	true	refused	3	if mode>3 or walk.phase>1: return invalid
+walk.lsrk	35	1	walk.phase==1	false	refused	2	if walk.phase==1:
+walk.lsrk	35	1	walk.phase==1	true	refused	2	if walk.phase==1:
+walk.lsrk	35	1	==	!=	refused	2	if walk.phase==1:
+walk.lsrk	36	1	or	and	refused	2	if row.key!=walk.key or row.readable>1 or row.site>1: return invalid
+walk.lsrk	36	1	or	and	refused	2	if row.key!=walk.key or row.readable>1 or row.site>1: return invalid
+walk.lsrk	36	1	>	>=	refused	2	if row.key!=walk.key or row.readable>1 or row.site>1: return invalid
+walk.lsrk	36	1	row.key!=walk.key or row.readable>1 or row.site>1	false	refused	2	if row.key!=walk.key or row.readable>1 or row.site>1: return invalid
+walk.lsrk	36	1	>	>=	refused	3	if row.key!=walk.key or row.readable>1 or row.site>1: return invalid
+walk.lsrk	36	1	!=	==	refused	4	if row.key!=walk.key or row.readable>1 or row.site>1: return invalid
+walk.lsrk	36	1	row.key!=walk.key or row.readable>1 or row.site>1	true	refused	3	if row.key!=walk.key or row.readable>1 or row.site>1: return invalid
+walk.lsrk	37	1	==	!=	refused	2	if row.readable==0 and children.len!=0: return invalid
+walk.lsrk	37	1	and	or	refused	3	if row.readable==0 and children.len!=0: return invalid
+walk.lsrk	37	1	row.readable==0 and children.len!=0	true	refused	3	if row.readable==0 and children.len!=0: return invalid
+walk.lsrk	37	1	row.readable==0 and children.len!=0	false	refused	3	if row.readable==0 and children.len!=0: return invalid
+walk.lsrk	37	1	!=	==	refused	3	if row.readable==0 and children.len!=0: return invalid
+walk.lsrk	39	1	==	!=	refused	2	let status=ce_scene(readable:row.readable!=0,site:row.site!=0,declaration:row.declaration,view:,held:row.held,number:row.number,parent:walk.parent,ancestry:mode==1,edit reply:reply.as_mut_slice())
+walk.lsrk	39	1	!=	==	refused	2	let status=ce_scene(readable:row.readable!=0,site:row.site!=0,declaration:row.declaration,view:,held:row.held,number:row.number,parent:walk.parent,ancestry:mode==1,edit reply:reply.as_mut_slice())
+walk.lsrk	40	1	status==2	false	refused	2	if status==2: return invalid
+walk.lsrk	40	1	==	!=	refused	2	if status==2: return invalid
+walk.lsrk	40	1	status==2	true	refused	2	if status==2: return invalid
+walk.lsrk	41	1	status==1 and (mode!=2 or ce_mounted(sites:,site:as_u64(row.declaration)))	true	refused	2	if status==1 and (mode!=2 or ce_mounted(sites:,site:as_u64(row.declaration))):
+walk.lsrk	41	1	!=	==	refused	2	if status==1 and (mode!=2 or ce_mounted(sites:,site:as_u64(row.declaration))):
+walk.lsrk	41	1	and	or	refused	2	if status==1 and (mode!=2 or ce_mounted(sites:,site:as_u64(row.declaration))):
+walk.lsrk	41	1	or	and	refused	2	if status==1 and (mode!=2 or ce_mounted(sites:,site:as_u64(row.declaration))):
+walk.lsrk	41	1	status==1 and (mode!=2 or ce_mounted(sites:,site:as_u64(row.declaration)))	false	refused	3	if status==1 and (mode!=2 or ce_mounted(sites:,site:as_u64(row.declaration))):
+walk.lsrk	41	1	==	!=	refused	3	if status==1 and (mode!=2 or ce_mounted(sites:,site:as_u64(row.declaration))):
+walk.lsrk	47	1	children.len>stack.len/2-walk.count	false	refused	2	if children.len>stack.len/2-walk.count:
+walk.lsrk	47	1	>	>=	refused	2	if children.len>stack.len/2-walk.count:
+walk.lsrk	49	1	not ce_inspect_push(children:,parent:next,edit stack:stack.tail_mut(2*walk.count))	false	refused	2	if not ce_inspect_push(children:,parent:next,edit stack:stack.tail_mut(2*walk.count)): return invalid
+walk.lsrk	49	1	not ce_inspect_push(children:,parent:next,edit stack:stack.tail_mut(2*walk.count))	true	refused	2	if not ce_inspect_push(children:,parent:next,edit stack:stack.tail_mut(2*walk.count)): return invalid
+walk.lsrk	49	1	not	(removed)	refused	2	if not ce_inspect_push(children:,parent:next,edit stack:stack.tail_mut(2*walk.count)): return invalid
+walk.lsrk	52	1	==	!=	refused	2	if walk.count==0:
+walk.lsrk	52	1	walk.count==0	true	refused	2	if walk.count==0:
+walk.lsrk	52	1	walk.count==0	false	refused	2	if walk.count==0:

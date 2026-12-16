@@ -1,0 +1,21 @@
+// The caller loads the other endpoint with Acquire, performs the
+// returned slot operation once and publishes with Release.
+pub fn ns_capacity(n:u32) -> u32:
+	if n==0: return 1
+	return n
+
+// 0 full, 1 write then publish, 2 publish then write, 3 discard.
+pub fn ns_send(sent,taken:u64,cap:u32,waits,frees,alone:bool) -> u32:
+	if sent-taken==as_u64(cap): return 0
+	if frees and alone: return 3
+	if waits: return 2
+	return 1
+
+pub fn ns_slot(cursor:u64,cap:u32) -> u32:
+	return as_u32(cursor%as_u64(cap))
+
+pub fn ns_recv(taken,sent:u64) -> bool:
+	return taken!=sent
+
+pub fn ns_spin(previous:u64) -> bool:
+	return previous<65536

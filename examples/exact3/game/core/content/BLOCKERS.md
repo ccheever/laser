@@ -43,6 +43,14 @@
   to gc_args_insert failed with LSR1003. I wanted to take the scalar
   before lending the record in that call. A local `let now` works.
 
+* The first wire import reported LSR0203 for a missing GDReader
+  return layout. Importing GDReader from data_codec.lsrk resolved it.
+  Combining the two generated Game Data dependencies then reported
+  a GDReader declaration conflict with data_shape.lsrk.
+  I wanted both consumers in one module. The portable check runs two
+  entry files together and requires both complete in the JSON report.
+  Production shares one reader through base/data.join.
+
 ## Partial files
 
 These are inclusive source ranges that still need the host or a provider
@@ -59,6 +67,13 @@ outside the production and test joins.
 a game's typed description through the open Listing interface. In
 `repro/authoring.lsrk` a trait declaration produces
 `K line 1: expected fn or pub fn`.
+
+For Ordinary, K now binds the core and game list IDs and counts,
+selects the registration settings and emits the wire Args shape.
+The tool description still needs record and field names, defaults,
+units and hints omitted from that encoding. The bridge restores the
+Ordinary spellings from the compiled metadata. For other games,
+registration and Args shape still require a game-specific binding.
 
 K handles projected node encoding, interning, tools, keys, eligibility,
 command checks and the export. Rust still calls Game, Authored, shape,
@@ -79,6 +94,13 @@ survives across histories and deferred publication. `repro/content.lsrk`
 gives `K line 3: expected one typed field per line`. Update 6 supports
 a private function parameter bound to a named operation during a call.
 The registration retains the maker and invokes it on a later load.
+
+The closed Ordinary game uses K setup and tick, with the current
+argument admitted before tick. The live four-byte paths use the
+shared codec during creation and load. A typed maker still needs
+the actual game's argument value. The closed calls provider lacks
+the computed Blob games, NoContentSetup, arbitrary Wire plans and
+the deferred operations required by the host.
 
 K asks for a source check, chooses each hook and start, consumes success
 or failure, then requests session preparation or a pending check. The

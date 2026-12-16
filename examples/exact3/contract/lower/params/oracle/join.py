@@ -4,7 +4,8 @@ import os, runpy, sys
 root = Path(__file__).resolve().parents[1]
 parts = (root/'sources.txt').read_text().splitlines()
 vendored = (root/'vendor.txt').read_text().splitlines()
-services = ['design','occurrences','expansion','classes']
+services = ['design','occurrences','expansion','classes','syntax_index','facts']
+contracts=['syntax/shared/document']+['types/shared/'+x for x in ['lexical','inferred','checked','checked_shapes','ternaries']]
 def body(standalone=False):
     files = vendored+parts if standalone else parts
     lead = runpy.run_path(str(root.parent/'oracle/join.py'))
@@ -15,6 +16,7 @@ def library(parent=None):
     parent = parent or root.parent
     lead = runpy.run_path(str(parent/'oracle/join.py'))
     files = [parent/'vendor/forma/types.lsrk']
+    files.extend(parent/'vendor/contract'/(key+'.lsrk') for key in contracts)
     files.extend(parent/'shared'/(name+'.lsrk') for name in services)
     files.extend(root/name for name in vendored+parts)
     return lead['library'](extra=['table'])+'\n'+'\n'.join(lead['joined'](p).expandtabs(2) for p in files)
@@ -38,12 +40,16 @@ def check_snapshots():
             raise RuntimeError(f'{name} differs from shared num')
     return result
 
+def test_source():
+    return '\n'.join((root/'oracle'/name).read_text() for name in ['replay.lsrk','document_tests.lsrk'])
+
 def stage_services(work):
     """Exercise the sibling imports as well as the lead's flattened production build."""
     import shutil
     parent=root.parent
     lead=runpy.run_path(str(parent/'oracle/join.py'))
     for source in [parent/'types.lsrk',parent/'vendor/base/table.lsrk',
+                   *(parent/'vendor/contract'/(key+'.lsrk') for key in contracts),
                    *(parent/'shared'/(name+'.lsrk') for name in services)]:
         shutil.copyfile(source,work/source.name)
     shutil.copyfile(parent/'vendor/forma/types.lsrk',work/'forma_types.lsrk')
@@ -52,8 +58,10 @@ def stage_services(work):
     tokens=(root/'tokens.lsrk').read_text()
     start=tokens.index('pub fn cl_motion_tokens_and_var_tokens(')
     (work/'params.lsrk').write_text(tokens[start:tokens.index('\n\n',start)]+'\n')
+    owners=(root/'owners.lsrk').read_text()
+    start=owners.index('pub fn cl_params_symbolic(')
     imports=set()
-    consumers=[]
+    consumers=[owners[start:owners.index('\n\n',start)]]
     for name in parts:
         path=root/name
         lines=path.read_text().splitlines()
@@ -63,9 +71,11 @@ def stage_services(work):
                 path_,symbols=line.split(' import ')
                 imports.update(path_+' import '+sym.strip() for sym in symbols.split(','))
         consumers.append(lead['joined'](path))
+    motion=(root/'motion.lsrk').read_text()
+    consumers.append(motion[motion.index('pub fn cl_motion_is_row('):motion.index('\n\n')])
     core=lead['import_records'](lead['library']()+'\n'+(root/'text.lsrk').read_text())
     imports.update(line for line in core.splitlines() if line.startswith('from '))
     body='\n'.join(line for line in core.splitlines() if not line.startswith('from '))
-    tests=(root/'oracle/replay.lsrk').read_text()
+    tests=test_source()
     tests=tests[tests.index('pub fn test_cl_params_probe_tables('):]
     (work/'consumer.lsrk').write_text('\n'.join([*sorted(imports),body,*consumers,tests]))

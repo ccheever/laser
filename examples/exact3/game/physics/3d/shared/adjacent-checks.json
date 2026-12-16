@@ -1,0 +1,66 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "commands": [
+    {
+      "command": "rustc -vV",
+      "exit": 0
+    },
+    {
+      "command": "rustc --print sysroot",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test check_adjacent.lsrk --native-timeout-ms 3600000 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify check_adjacent.lsrk --lean --target=native64 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify check_adjacent.lsrk --lean --target=wasm32 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build check_adjacent.lsrk --target=wasm32 --release --lean -o suite.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/wasm.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/guards.mjs adjacent",
+      "exit": 0
+    }
+  ],
+  "modules": {
+    "adjacent": {
+      "files": {
+        "shared/adjacent.lsrk": "53bba54a86520561d6f005ff865cf02d73f9fd301a01f5afb26dd10550685929",
+        "shared/check_adjacent.lsrk": "acf6790fff7c179d96cc0e35adc10ac0eb553777ea626e0d25129a3b41fa18d7"
+      },
+      "tests": 3,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native64": {
+        "approved": 12,
+        "residual": 0
+      },
+      "wasm32": {
+        "approved": 12,
+        "residual": 0
+      },
+      "refused_preconditions": [
+        "owner",
+        "order"
+      ]
+    }
+  }
+}

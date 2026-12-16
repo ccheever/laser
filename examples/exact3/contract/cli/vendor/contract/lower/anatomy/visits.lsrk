@@ -1,0 +1,98 @@
+from "occurrences.lsrk" import ClOccurrence, cl_occ_add, cl_occ_find, cl_occ_resolve
+from "expansion.lsrk" import ClExpansionOwner, cl_expansion_add, cl_expansion_find
+
+// Preorder scoped_operands rows carry parent, tag, name, incoming
+// binding start and count. Node handles select the caller's original
+// expression (including its span). A new visit gets its own row even
+// when another expression has identical text and coordinates.
+fn cl_anatomy_reference(edit visits: Arena[ClOccurrence], data, bindings: Slice[u32], generation: u64, id, name: u32) -> bool:
+  facets fuel
+  if name==CL_NONE: return false
+  let scope=visits.at(id).scope
+  var at=id
+  while at!=CL_NONE:
+    let p=5*at
+    let start=data[p+3]
+    for j in 0..<data[p+4]:
+      if bindings[start+j]==name:
+        return cl_occ_resolve(edit rows: visits,generation:,scope:,id:,kind: 1,target: at,type_id: CL_NONE)
+    at=visits.at(at).parent
+  return cl_occ_resolve(edit rows: visits,generation:,scope:,id:,kind: 0,target: name,type_id: CL_NONE)
+
+// Each operand belongs to a distinct site (parent visit, argument
+// ordinal). Keep that index separate from the map of lexical scopes.
+fn cl_anatomy_visits(data, bindings: Slice[u32], generation: u64, edit visits: Arena[ClOccurrence], edit owners: Arena[ClExpansionOwner], edit slots: Slice[u64], edit counts: Arena[u32]) -> bool:
+  facets fuel
+  if data.len==0 or data.len%5!=0: return false
+  let n=data.len/5
+  if slots.len/2<n-1: return false
+  for j in 0..<slots.len: slots[j]=0
+  for i in 0..<n:
+    let p=5*i
+    let parent=data[p]
+    let first=data[p+3]
+    let size=data[p+4]
+    if first>bindings.len or size>bindings.len-first: return false
+    var scope: u32=0
+    if i==0:
+      if parent!=CL_NONE: return false
+    else:
+      if parent>=i: return false
+      scope=visits.at(parent).scope
+      let ordinal=counts.at(parent)
+      let link=cl_expansion_add(edit rows: owners,edit slots:,generation:,context: parent,subject: ordinal,owner_id: parent,expression: i,original: i)
+      if link==CL_NONE: return false
+      counts[parent]=ordinal+1
+    if size!=0: scope=i+1
+    if cl_occ_add(edit rows: visits,generation:,node: i,parent:,scope:)!=i: return false
+    if not counts.push(0): return false
+    if data[p+1]==1:
+      if not cl_anatomy_reference(edit visits:,data:,bindings:,generation:,id: i,name: data[p+2]): return false
+  return true
+
+fn cl_anatomy_operand(owners: Arena[ClExpansionOwner], edit slots: Slice[u64], generation: u64, parent, ordinal: u32) -> u32:
+  facets fuel
+  let link=cl_expansion_find(rows: owners,edit slots:,generation:,context: parent,subject: ordinal)
+  if link==CL_NONE: return CL_NONE
+  return owners.at(link).original
+
+// Reverse visit IDs give the theme reader a postorder numbering.
+// Only the value arms of a choice are leaves. A match binder is not
+// a let substitution. Theme resolves each let in its definition scope.
+@export_abi
+pub fn cl_anatomy_leaves(data, bindings: Slice[u32], generation: u64, edit slots: Slice[u64], edit tree: Slice[u32], edit work: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets fuel
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var owners: Arena[ClExpansionOwner]=arena_new(0)
+  var counts: Arena[u32]=arena_new(0)
+  if not cl_anatomy_visits(data:,bindings:,generation:,edit visits:,edit owners:,edit slots:,edit counts:): return CL_NONE
+  let n=visits.len
+  if tree.len/4<n: return CL_NONE
+  for i in 0..<n:
+    let p=4*(n-1-i)
+    let tag=data[5*i+1]
+    tree[p]=0
+    tree[p+1]=data[5*i+2]
+    tree[p+2]=0
+    tree[p+3]=0
+    if tag==1:
+      tree[p]=3
+    else if tag==2 or tag==3 or tag==4:
+      var first: u32=1
+      tree[p]=1
+      if tag==4:
+        first=0
+        tree[p]=2
+      if counts.at(i)!=first+2: return CL_NONE
+      for j in 0..<2:
+        let child=cl_anatomy_operand(owners:,edit slots:,generation:,parent: i,ordinal: first+j)
+        if child>=n: return CL_NONE
+        tree[p+2+j]=n-1-child
+  let used=cl_theme_leaves(nodes: tree.take(4*n),root: n-1,edit work:,edit dst:)
+  if used==CL_NONE: return CL_NONE-1
+  for j in 0..<used:
+    let id=n-1-dst[j]
+    let row=visits.at(id)
+    if cl_occ_find(rows: visits,generation:,scope: row.scope,id:)==CL_NONE: return CL_NONE
+    dst[j]=row.node
+  return used

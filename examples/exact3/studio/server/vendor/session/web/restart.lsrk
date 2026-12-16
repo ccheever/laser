@@ -1,0 +1,28 @@
+// No recovery, first publish the accepted state, or resume a held slot.
+pub fn sw_resume(pending, publication: bool) -> u32:
+	if not pending: return 0
+	if publication: return 2
+	return 1
+
+// Restart once. Request 1 spawn, 2 switch pipes, 3 reap old child,
+// 4 read readiness, 5 claim listener, 6 swap lease, 7 forward error.
+pub fn sw_restart(last: u32, ok: bool) -> u32:
+	if last==0: return 1
+	if not ok: return 7
+	if last==6: return 0
+	if last<6: return last+1
+	return 7
+
+pub fn sw_resource(port: u64, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var w=HostWriter(at: 0,failed: false)
+	let prefix=host_write(edit w:,edit dst:,s: b"port:")
+	let value=host_dec(edit w:,edit dst:,x: port)
+	return host_result(w)
+
+// 0 keep current, 1 take held claim, 2 release obsolete claim and acquire.
+pub fn sw_listener(resource, live, held: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if host_equal(a: resource,b: live): return 0
+	if host_equal(a: resource,b: held): return 1
+	return 2

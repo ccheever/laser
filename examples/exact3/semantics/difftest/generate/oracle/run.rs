@@ -161,3 +161,25 @@ pub fn vectors(){
         println!();
     }
 }
+
+pub fn nav_samples() { nav::vectors(); }
+pub fn nav_comparison() -> usize {
+    let size=Size::default();
+    let size_k=crate::candidate::Size::default();
+    let env=Env::default();
+    let env_k=crate::candidate::Env::default();
+    let mut cases=0;
+    for seed in 0..1_000_000 {
+        let mut g=Gen::new(seed,&size);
+        let mut k=crate::candidate::Gen::new(seed,&size_k);
+        if seed%2==0 {g.wrote("nav");k.wrote("nav");}
+        let pad=[""," ", "    ","\t", "λ"][seed as usize%5];
+        let expected=g.nav_stmt(&env,pad);
+        let actual=k.nav_stmt(&env_k,pad);
+        assert_eq!((actual,*rng::state(&mut k.rng)),(expected,*rng::state(&mut g.rng)),"nav seed {seed}");
+        assert_eq!(strings(&k.snapshots),g.snapshots,"nav snapshots {seed}");
+        nav::clear_trace();
+        cases+=1;
+    }
+    cases
+}

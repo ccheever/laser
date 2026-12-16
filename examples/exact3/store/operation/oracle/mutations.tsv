@@ -63,3 +63,4 @@ n1_drift	if mode==4 and ev[10]==0:	if mode==4:
 n2_code	if data[pos+5]>=codes: return index|8\n\t\t\ttake=as_u32(data[pos+3])\n\t\t\tif take==0: return index|11	take=as_u32(data[pos+3])\n\t\t\tif take==0: return index|11\n\t\t\tif data[pos+5]>=codes: return index|8
 n3_unique	if fp[base+i]==as_u64(key): return	if false: return
 n4_reply	if old.ty!=0 and not op_valid(data:, v: old):	if false:
+strict_plus	if src[2*i]==43: return false	if false: return false
