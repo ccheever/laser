@@ -56,3 +56,11 @@ parse, valid through all layout, dispatch and policy calls. The upstream
 Rust signatures return &Timing with owned Strings. A generated safe
 Rust owner for an arena would let us retain the typed records across
 calls. See repro/reading.lsrk and the lane blocker log.
+
+### Layout dependencies
+
+Supply lo_artifacts_undeclared(unit: u32) -> bool for the representative
+ID in the active catalog, along with the optional key and workspace
+directory spans. The key query also needs the fallback check string for
+commands with no unit. The catalog loan has to be the same one used by
+lo_replay_members. Limits::for_all needs dispatch's matching command IDs.

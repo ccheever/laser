@@ -1,0 +1,5 @@
+// Needs artifact answers for the representative in the joined unit catalog.
+from "artifacts.lsrk" import lo_artifacts_undeclared
+
+pub fn lo_replay_needs_private(unit: u32) -> bool:
+	return lo_artifacts_undeclared(unit:)

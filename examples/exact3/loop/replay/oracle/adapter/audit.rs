@@ -1,4 +1,4 @@
-fn identities<'a>(ids:impl Iterator<Item=(&'a str,Option<&'a str>)>)->(Vec<u8>,Vec<u64>){
+pub(super) fn identities<'a>(ids:impl Iterator<Item=(&'a str,Option<&'a str>)>)->(Vec<u8>,Vec<u64>){
     let mut text=Vec::new();
     let mut rows=Vec::new();
     for (command,prepare) in ids{

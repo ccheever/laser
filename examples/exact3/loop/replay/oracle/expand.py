@@ -10,12 +10,15 @@ def apply(src,replace):
     layout=src/'layout.rs'
     replace(layout,'pub(super) fn jobs_with_timings(', 'pub(super) fn compilation_job(',
             (base/'jobs.rs').read_text()+(base/'layout.rs').read_text())
-    replace(layout,'                        shared_preparation(unit, early[*i])',
-            '                    })\n                    .flat_map',
-            '''                        let mut bits=flags(unit, &commands[*i].command, &jobs[*i]).0;
-                        if early[*i] { bits|=2048; }
-                        !early[*i] && super::abi::lo_replay_layout(bits).unwrap()&16!=0
-''')
+    replace(layout,'pub(super) fn compilation_job(', 'pub(super) struct Dispatch',
+            (base/'selection.rs').read_text())
+    replace(layout,'        let mut names = std::collections::HashSet::new();','        let targets =',
+            '        let mut names = Vec::new();')
+    replace(layout,'                        assert!(', '                        name\n',
+            '                        names.push(name.clone());')
+    replace(layout,'        Self { jobs, early, targets, limits, recorded, label: STORAGE_NAME.into() }',
+            '    }\n\n    /// The early target',
+            '        check_directories(&names);\n        Self { jobs, early, targets, limits, recorded, label: STORAGE_NAME.into() }')
     replace(layout,'                let declared =','                        let name = row_directory',
             '''                let f=flags(unit,check,job).0;
                 let choice=super::abi::lo_replay_layout(f).unwrap()>>5;

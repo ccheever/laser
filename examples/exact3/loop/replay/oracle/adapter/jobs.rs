@@ -5,18 +5,31 @@ pub(super) fn jobs_with_timings(
     let span = |i:usize,n:usize| (u64::from(u32::try_from(i).unwrap())<<32)|u64::from(u32::try_from(n).unwrap());
     let name=span(text.len(),15);
     text.extend_from_slice(b"build-directory");
-    let mut members = Vec::new();
-    let mut rows = Vec::new();
+    let mut ids=Vec::new();
+    let mut ranges=Vec::new();
     for c in commands {
-        let start = members.len();
-        for (i,u) in units.units.iter().enumerate() {
-            if c.units.contains(&u.id) { members.push(u32::try_from(i).unwrap()); }
+        ranges.push(span(ids.len(),c.units.len()));
+        for id in &c.units {
+            ids.push(span(text.len(),id.len()));
+            text.extend_from_slice(id.as_bytes());
         }
-        let u=unit_for(units,c);
+    }
+    let mut members=vec![0;ids.len()];
+    let mut rows=vec![0;commands.len()*4];
+    let grow=|size:usize|size.saturating_mul(2).min(u32::MAX as usize);
+    loop {
+        let status=super::abi::lo_replay_members(&catalog,&text,&ids,&ranges,&mut rows,&mut members).unwrap();
+        if status!=3 {assert_eq!(status,0);break;}
+        let next=grow(members.len());
+        assert!(next>members.len());
+        members.resize(next,0);
+    }
+    for (c,row) in commands.iter().zip(rows.chunks_exact_mut(4)) {
+        let u=units.units.get(row[1] as usize);
         let t=recorded.get(timings::identity(c.command.as_str(),u));
-        rows.extend([span(start,members.len()-start),
-            u.is_some_and(artifacts::undeclared) as u64,t.is_some() as u64,
-            t.map_or(0, |t|t.seconds.to_bits())]);
+        row[1]=u.is_some_and(artifacts::undeclared) as u64;
+        row[2]=t.is_some() as u64;
+        row[3]=t.map_or(0, |t|t.seconds.to_bits());
     }
     let pools=[units.pools.simulator as u64,units.pools.browser as u64,units.pools.early_target as u64];
     let n=commands.len();
@@ -30,8 +43,10 @@ pub(super) fn jobs_with_timings(
         match code {
             0=>break,
             3=>{
-                names.resize((names.len()*2).min(u32::MAX as usize),0);
-                edges.resize((edges.len()*2).min(u32::MAX as usize),0);
+                let (a,b)=(grow(names.len()),grow(edges.len()));
+                assert!(a>names.len() || b>edges.len());
+                names.resize(a,0);
+                edges.resize(b,0);
             }
             2=>panic!("no entry found for key"),
             _=>panic!("invalid K catalog"),
