@@ -1,7 +1,7 @@
 pub(super) fn collection_generation() -> u32 {
     use std::sync::atomic::{AtomicU32, Ordering};
     static NEXT: AtomicU32 = AtomicU32::new(1);
-    NEXT.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |g| g.checked_add(1))
+    NEXT.try_update(Ordering::Relaxed, Ordering::Relaxed, |g| g.checked_add(1))
         .expect("collection generation exhausted")
 }
 

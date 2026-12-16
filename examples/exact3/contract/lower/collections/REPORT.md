@@ -13,7 +13,103 @@ Rust work.
 | 1 | 0 | 0 | |
 | 0 | 3 | 1,617 | Other integration suites awaiting full replay |
 
-## Shared services and compiler update 7
+## Checked file, scope and lowering services
+
+**No row was raised.** Commit 4a78960da7 covers the 912-line
+collection row. Commit c3e3095c77 covers the 781-line origin row.
+Both remain partial at rung 3. Commit d258d80a6c records the samples
+and targeted checks. The group now uses the seven shared interfaces
+in the lead's request. See [For the lead](NOTES.md) for the loans
+still required from entry and the frontend.
+
+* **collection.rs** uses K to traverse a projected file or ordered
+  attributes, identify function bodies, read literal bits and authored
+  flags, resolve lexical names, read item keys and fields, filter
+  classes and admit checked bodies under one lowering generation.
+  Rust projects the syntax and frame contents. General inference,
+  folding, conditional class pairing, bound style evaluation and some
+  refusals still run in Rust.
+* **origin.rs** uses the checked lexical, field and type readers for
+  scoped loads, operands, optional carriers and entity spellings. K
+  selects the directional conversion on each compiled write argument.
+  The builder returns the code ID for a complete body before K admits
+  it. The bridge still reconstructs a private region per completion.
+  Rust owns composite expression assembly, the live Plan and sites,
+  account callbacks, diagnostics and final publication.
+* **origin_lowering.rs** needs file parsing and expansion for two
+  cases covering 33 lines. **origin_set.rs** needs a printer for one
+  four-line case. **served_lowering.rs** needs the printer and final
+  refresh and second-read errors for three cases covering 22 lines.
+  Earlier K calls in two of those cases do not prove the final error.
+  The probes in repro/ reproduced five missing producers and confirmed
+  that both account and paged writers require typed Plan inputs.
+
+### Checks
+
+* The original 51 cases produced 169 calls and 139 distinct inputs.
+  The 408 reference vectors were byte-identical to the committed file.
+  With 49 private cases the suite has 457 tests. The generated inputs
+  include one million each for lexical lookup, keys, fields and
+  conversions, in addition to the earlier 15,000,014 comparisons.
+* Lean certified 1,491 of 2,346 entry sites with 855 residual checks.
+  The 24-module native build certified 3,214 of 4,659 with 1,445
+  residual checks. Wasm certified 5,167 of 6,773 with 1,606 residual.
+  A second build with LANE, LANE_ROOT, RUST_TREE and EXACT3_BASE unset
+  produced the identical joined K source.
+* All 457 tests passed on native optimized, ASan/UBSan, Pilot and
+  Wasm. All 19,000,014 generated comparisons passed. All 68 explicit
+  mutations failed named tests.
+* The six changed production files received 240 sampled faults. The
+  initial probes rejected 225. Six more failed targeted tests. The
+  [equivalence table](mutation-survivors.tsv) explains the remaining
+  nine. No new sample timed out. The 400 unchanged samples retain their
+  original compiler pins and one historical timeout. The supplemental
+  gate checks all six newly caught faults and two earlier guards by
+  injecting one fault per run. It requires the corresponding test to
+  fail and the baseline to pass.
+* Hosted contract-lower passed 205 original cases and 13 additional
+  probes with three ignored. exact-engine-origin passed 177 including
+  its doctest with two ignored. They recorded 8,650 and 2,145 stage
+  events. The [per-case traces](oracle/reach.tsv) were unchanged.
+* All 80 binding skips failed their selected tests. The original lower
+  cases reached the syntax entry in 95 tests, key decoding in 52,
+  scope resolution in 18, checked field lookup in 46 and coercion in
+  23. The five new skips use original reveal and draft tests. The
+  parent installer staged the lexical projection and its lowering,
+  action, Work and Plan changes in a separate scratch check.
+* Repository checks passed 22 tests, issue formatting and 2,305
+  references across 337 LLP documents. The parent comparison for
+  color/common.lsrk now passes. All sixteen production files appear
+  in the 556-file parent manifest. The combined native library built
+  with 31,837 of 50,108 sites certified and 18,271 residual checks.
+
+### Failures during development
+
+* The standalone join hit duplicate ClTypedBody imports and duplicate
+  base_compare, base_scalar and base_validate native symbols. Imports
+  now merge by module. The inherited module exports only the partition
+  entry. The first focused checked-job probe lacked ClJob and ClTyping.
+  It now includes these implicit dependencies.
+* The first full run stopped at mutation 4 with LSR0202 for an unused
+  CtCheckedExpr. The second stopped at mutation 6 with LSR0203 for a
+  missing CtInferred. I stopped both remaining Cargo builds when their
+  mutation check failed. The focused join keeps the inferred return
+  type of ct_ty_find and includes CtCheckedExpr when the test names it.
+  The next run reused cached registry packages in a fresh hosted tree.
+* The first supplemental test used document.lsrk as its own file name.
+  This shadowed its import and produced LSR0102, LSR1005 and LSR0203.
+  The scratch tests now use a test_ prefix.
+* The first session and lexical probes left undetected changes to
+  empty inputs, capacities, metadata and list item decoding. Adding
+  those boundary cases brought the final samples for both files to
+  40 rejections each.
+* The full run reported a deprecation warning for AtomicU32::fetch_update
+  in the hosted generation allocator. After changing it to try_update,
+  I reran both hosted suites against the same K library and repeated
+  the per-case audit and 80 skips. All matched the recorded evidence.
+  This follow-up changed only the Rust adapter.
+
+## Earlier shared services and compiler update 7
 
 Neither partial row was raised. Commit aa63bb5e89 covers collection.rs
 first. Commit fabb3d5d29 then covers origin.rs. The group imports all

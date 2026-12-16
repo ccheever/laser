@@ -3,8 +3,8 @@
   "theme": 1000000,
   "alias": 1000000,
   "normalize": 1000014,
-  "source_sha256": "50194b3a1a5a327dc452f64e24f7da05aa9e82f69916ddae1e8bd84ea3b4c935",
-  "native_sha256": "50194b3a1a5a327dc452f64e24f7da05aa9e82f69916ddae1e8bd84ea3b4c935",
+  "source_sha256": "ae1fd4eccd6735ba79a44db40c8edacdbe90e8ac7f932b6786a96390ecaa2cd5",
+  "native_sha256": "ae1fd4eccd6735ba79a44db40c8edacdbe90e8ac7f932b6786a96390ecaa2cd5",
   "harness_sha256": "15a00445265df05831e3f82654b09ee8911bd6ebc32bf5fb945938e0e51043b4",
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "command": "python3 -B oracle/theme.py \"$BUILD\""

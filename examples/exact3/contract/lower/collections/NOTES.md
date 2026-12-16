@@ -155,3 +155,4 @@ in the production join.
 The earlier vendor comparison for color/common.lsrk passed at
 03cc742837. The parent assembler included all sixteen entries in
 its 556-file manifest.
+The combined native build certified 31,837 of 50,108 sites with Lean.
