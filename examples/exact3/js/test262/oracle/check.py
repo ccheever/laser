@@ -1,0 +1,82 @@
+import json, os, platform, re, shutil, subprocess, sys, tempfile
+from pathlib import Path
+
+env = os.environ
+laser = env['LASER']
+mode = sys.argv[1:] or ['check']
+base = Path(env['CARGO_TARGET_DIR']).resolve() / 'test262'
+base.mkdir(exist_ok=True)
+work = Path(tempfile.mkdtemp(dir=base))
+src = Path(env['RUST_TREE']).resolve() / 'js/test262' if 'RUST_TREE' in env else None
+
+def run(*args, cwd=work):
+    p = subprocess.run(args, cwd=cwd, stdout=subprocess.PIPE, text=True)
+    if p.returncode:
+        print(p.stdout[-3000:])
+        p.check_returncode()
+    return p.stdout
+
+def replay(code):
+    lines = Path('oracle/paths.tsv').read_text().splitlines()
+    for i in range(0,len(lines),24):
+        code += f'\npub fn test_paths_{i}() -> bool:\n'
+        for row in lines[i:i+24]:
+            answer,path=row.split('\t')
+            code += f'\tif t262_selected(b"{path}")!={answer}: return false\n'
+        code += '\treturn true\n'
+    (work/'tests.lsrk').write_text(code)
+    result=json.loads(run(laser,'test','tests.lsrk','--json'))
+    assert result['ok'] and len(result['entries'])==1 and result['entries'][0]['status']=='complete'
+    return dict(command='laser test tests.lsrk --json', tests=result['passed'], paths=len(lines))
+
+def overlay(name):
+    d=base/name
+    shutil.copytree(src,d,dirs_exist_ok=True)
+    manifest=(src/'Cargo.toml').read_text()
+    for rel in ['../../plan','../value']:
+        manifest=manifest.replace('"'+rel+'"','"'+str((src/rel).resolve())+'"')
+    (d/'Cargo.toml').write_text(manifest)
+    return d
+
+def main():
+    code=Path('suite.lsrk').read_text()
+    if mode==['replay']:
+        print(replay(code))
+        return
+    (work/'t262.lsrk').write_text(code)
+    build=run(laser,'build','t262.lsrk','--release','--lean','--emit-abi','.','--static-lib','libt262.a')
+    approved,total=map(int,re.search(r'(\d+)/(\d+) CheckIr sites approved',build).groups())
+    env['T262_BINDINGS']=str(work/'t262.rs')
+    d=overlay('oracle')
+    (d/'examples').mkdir(exist_ok=True)
+    shutil.copyfile('oracle/harvest.rs',d/'examples/harvest.rs')
+    run('cargo','rustc','--offline','--locked','--release','--example','harvest','--','-L',work,'-lstatic=t262',cwd=d)
+    exe=base.parent/'release/examples/harvest'
+    if mode==['bench']:
+        print(run(sys.executable,Path('oracle/measure.py').resolve(),exe,'bench'))
+        return
+    vectors=run(exe)
+    if mode==['generate']:
+        Path('oracle/paths.tsv').write_text(vectors)
+    assert vectors==Path('oracle/paths.tsv').read_text()
+    evidence=dict(rust_pin=env['EXACT3_PIN'],laser_pin=env['K_PIN'],host=platform.platform(),
+        rustc=run('rustc','--version').strip(),
+        rung1=dict(command='laser build t262.lsrk --release --lean --emit-abi . --static-lib libt262.a',
+                   approved=approved,residual=total-approved),
+        rung2=replay(code),rung3='no dependent')
+    bad=code.replace('b"_FIXTURE"','b"_FLXTURE"')
+    assert code!=bad
+    try:
+        replay(bad)
+    except subprocess.CalledProcessError as e:
+        assert json.loads(e.stdout)['failed']>0
+    else:
+        raise RuntimeError('accepted fixture mutation')
+    evidence['rung2']['mutations_refused']=1
+    print(evidence)
+    Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+
+try:
+    main()
+finally:
+    shutil.rmtree(work)

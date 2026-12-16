@@ -1,0 +1,9 @@
+@export_abi
+pub fn t262_selected(path: Slice[u8]) -> bool:
+	if path.len<8: return false
+	if not path.eq_at(0,b"test/"): return false
+	if not path.eq_at(path.len-3,b".js"): return false
+	if path.len>=13 and path.eq_at(0,b"test/staging/"): return false
+	for i in 0..<path.len-7:
+		if path.eq_at(i,b"_FIXTURE"): return false
+	return true
