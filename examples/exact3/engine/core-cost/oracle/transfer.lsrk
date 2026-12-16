@@ -1,0 +1,187 @@
+pub fn test_cc_arguments() -> bool:
+	facets fuel
+	var r: FixedArray[CCRequest, 64]=fixed_new()
+	var d: FixedArray[u8, 512]=fixed_new()
+	if cc_plan(family: 8, kind: 6, n: 10, index: 0, setup: false, iteration: 0, last: false, frames: false, pending: false, edit rows: r.as_mut_slice(), edit dst: d.as_mut_slice())!=13: return false
+	if not d.as_slice().eq_at(0,b"titleNote 1xsave" ): return false
+	if not d.as_slice().eq_at(r[4].start,b"sendPATCH/notes/1"): return false
+	if not d.as_slice().eq_at(r[6].start,b"mutation-replyGET/notes{\x22id\x22:1,\x22title\x22:\x22Note 1x\x22}"): return false
+	if r[8].cmd!=78 or r[11].cmd!=72: return false
+	if cc_plan(family: 1, kind: 0, n: 11, index: 0, setup: false, iteration: 0, last: false, frames: false, pending: false, edit rows: r.as_mut_slice(), edit dst: d.as_mut_slice())!=12: return false
+	if r[5].distance!=120.0 or r[9].distance!=24.0 or r[10].distance!=144.0 or r[8].cmd!=45: return false
+	if cc_plan(family: 0, kind: 1, n: 10, index: 4294967295, setup: false, iteration: 1, last: false, frames: true, pending: false, edit rows: r.as_mut_slice(), edit dst: d.as_mut_slice())!=10: return false
+	if not d.as_slice().eq_at(0,b"/GET/notesrow-4294967296press"): return false
+	if cc_plan(family: 9, kind: 0, n: 10, index: 0, setup: false, iteration: 1, last: false, frames: true, pending: false, edit rows: r.as_mut_slice(), edit dst: d.as_mut_slice())!=EC_SHORT: return false
+	if cc_plan(family: 0, kind: 9, n: 1, index: 0, setup: false, iteration: 0, last: false, frames: true, pending: false, edit rows: r.as_mut_slice(), edit dst: d.as_mut_slice())!=10: return false
+	if not d.as_slice().eq_at(r[4].path,b"relabel"): return false
+	var tiny: FixedArray[u8, 1]=fixed_new()
+	return cc_plan(family: 0, kind: 0, n: 10, index: 0, setup: false, iteration: 1, last: false, frames: true, pending: false, edit rows: r.as_mut_slice(), edit dst: tiny.as_mut_slice())==EC_SHORT
+
+pub fn test_cc_advance() -> bool:
+	facets fuel
+	var state: FixedArray[CCPresentation, 1]=fixed_new()
+	var totals: FixedArray[u64, 3]=fixed_new()
+	var name: FixedArray[u8, 19]=fixed_new()
+	for i in 0..<7:
+		let next=cc_advance(layout: false, blocked: true, frames: true, revision: i==1, checked: true, bytes: 42, changes: 0, edit state: state.as_mut_slice(), edit totals: totals.as_mut_slice(), edit name: name.as_mut_slice())
+		if i==0 or i==5:
+			if next!=2 or state[0].label!=4 or not name.as_slice().eq_at(0,b"take"): return false
+		if i==1:
+			if next!=3 or state[0].attempts!=1 or totals[0]!=42 or totals[2]!=1 or state[0].label!=5: return false
+		if i==2 and (next!=6 or state[0].label!=19 or not name.as_slice().eq_at(0,b"blocked-publication")): return false
+		if i==3 and (next!=4 or state[0].recorded!=1 or not name.as_slice().eq_at(0,b"acknowledge")): return false
+		if i==4 and next!=5: return false
+		if i==6 and (next!=0 or state[0].attempts!=2): return false
+	return totals[0]==42 and totals[2]==1
+
+pub fn test_cc_queue() -> bool:
+	facets fuel
+	var r: FixedArray[CCHeld, 3]=fixed_new()
+	var d: FixedArray[u8, 24]=fixed_new()
+	r[0].end=8
+	r[0].slot=0
+	r[1].start=8
+	r[1].end=16
+	r[1].slot=1
+	if ec_put(edit dst: d.as_mut_slice(),pos: 0,s: b"GET /abcGET /xyz")!=16: return false
+	if cc_enqueue(method: b"GET", url: b"/abc", edit rows: r.as_mut_slice(), edit labels: d.as_mut_slice())!=24: return false
+	if cc_oldest(rows: r.as_slice(), labels: d.as_slice(), suffix: b"/abc")!=0: return false
+	if cc_release(at: 0, again: true, edit rows: r.as_mut_slice(), edit labels: d.as_mut_slice())!=0xffffffffffffffff: return false
+	if cc_release(at: 0, again: false, edit rows: r.as_mut_slice(), edit labels: d.as_mut_slice())!=68719476736: return false
+	if not d.as_slice().eq_at(0,b"GET /xyzGET /abc"): return false
+	if r[0].slot!=1 or r[1].slot!=0 or r[1].start!=8 or r[1].end!=16: return false
+	if cc_oldest(rows: r.as_slice(), labels: d.as_slice(), suffix: b"GET /xyz")!=0: return false
+	return cc_oldest(rows: r.as_slice(), labels: d.as_slice(), suffix: b"x")!=0
+
+pub fn test_cc_note_lines() -> bool:
+	facets fuel
+	var d: FixedArray[u8, 128]=fixed_new()
+	if cc_note(tag: 17,a: b"",b: b"",c: b"",d: b"",number: 0,edit dst: d.as_mut_slice())!=16 or not d.as_slice().eq_at(0,b"schedule failure"): return false
+	if cc_note(tag: 14,a: b"GET /notes",b: b"",c: b"Accepted",d: b"",number: 12,edit dst: d.as_mut_slice())!=35: return false
+	if not d.as_slice().eq_at(0,b"reply GET /notes 12 bytes: Accepted"): return false
+	if cc_note(tag: 8,a: b"x",b: b"Queued",c: b"Accepted",d: b"Idle",number: 0,edit dst: d.as_mut_slice())!=29: return false
+	if not d.as_slice().eq_at(0,b"press x: Queued Accepted Idle"): return false
+	if cc_note(tag: 4,a: b"",b: b"",c: b"",d: b"",number: 0,edit dst: d.as_mut_slice())!=0: return false
+	return cc_note(tag: 4,a: b"",b: b"",c: b"",d: b"",number: 98,edit dst: d.as_mut_slice())==12 and d.as_slice().eq_at(0,b"cancelled 98")
+
+pub fn test_cc_capture_event() -> bool:
+	var state: FixedArray[CCCapture, 1]=fixed_new()
+	if cc_capture_event(event: 0,checked: true,charge: 0,edit state: state.as_mut_slice())!=0: return false
+	if cc_capture_event(event: 3,checked: true,charge: 0,edit state: state.as_mut_slice())!=1: return false
+	if cc_capture_event(event: 1,checked: true,charge: 70,edit state: state.as_mut_slice())!=70: return false
+	if cc_capture_event(event: 1,checked: true,charge: 2,edit state: state.as_mut_slice())!=72: return false
+	if cc_capture_event(event: 2,checked: true,charge: 0,edit state: state.as_mut_slice())!=72: return false
+	return cc_capture_event(event: 3,checked: true,charge: 0,edit state: state.as_mut_slice())==0
+
+pub fn test_cc_root() -> bool:
+	var state: FixedArray[CCRoot, 1]=fixed_new()
+	if cc_root(event: 0,dirty: true,active: false,known: true,checked: true,slot: 3,generation: 17,width: 1024,height: 768,edit state: state.as_mut_slice())!=1: return false
+	if cc_root(event: 1,dirty: false,active: true,known: true,checked: true,slot: 10,generation: 33,width: 7,height: 99,edit state: state.as_mut_slice())!=0: return false
+	if cc_root(event: 2,dirty: true,active: false,known: false,checked: true,slot: 0,generation: 0,width: 0,height: 0,edit state: state.as_mut_slice())!=0: return false
+	if cc_root(event: 2,dirty: true,active: true,known: false,checked: true,slot: 0,generation: 0,width: 0,height: 0,edit state: state.as_mut_slice())!=2: return false
+	return state[0].slot==3 and state[0].generation==17 and state[0].width==1024 and state[0].height==768 and state[0].widened==1088
+
+pub fn test_cc_probe_order() -> bool:
+	facets fuel
+	var r: FixedArray[CCProbe, 49]=fixed_new()
+	if cc_probes(x: 1.0,y: 2.0,width: 12.0,height: 14.0,edit rows: r.as_mut_slice())!=49: return false
+	if r[0].x!=0.984375 or r[8].y!=2.0 or r[24].x!=7.0 or r[24].y!=9.0 or r[48].y!=16.015625: return false
+	if cc_first_hit(rows: r.as_slice())!=EC_SHORT: return false
+	r[32].there=1
+	r[7].here=2
+	return cc_first_hit(rows: r.as_slice())==7
+
+pub fn test_cc_structure() -> bool:
+	facets fuel
+	var ids: FixedArray[u32, 2]=fixed_new()
+	var map: FixedArray[u64, 8]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	ids[0]=42
+	if base_map64(edit slots: map.as_mut_slice(),key: 42,op: 1,value: 9)!=0x200000000: return false
+	if cc_structure(roots: true,node: 3,generation: 0,kind: 0,flags: 0,ids: ids.as_slice(),edit map: map.as_mut_slice(),edit dst: dst.as_mut_slice())!=20: return false
+	if not dst.as_slice().eq_at(0,b"roots [9, 0] items 3"): return false
+	if cc_structure(roots: false,node: 4,generation: 6,kind: 1,flags: 8,ids: ids.as_slice(),edit map: map.as_mut_slice(),edit dst: dst.as_mut_slice())==EC_SHORT: return false
+	if not dst.as_slice().eq_at(0,b"4 generation 6 kind 1 flags 8 children [9, 0]"): return false
+	if cc_side(table: b"x",key: 100,row: b"row",text: b"text",edit dst: dst.as_mut_slice())!=14: return false
+	return dst.as_slice().eq_at(0,b"x 100 row text")
+
+pub fn test_cc_counts() -> bool:
+	facets fuel
+	var t: FixedArray[u64, 6]=fixed_new()
+	var r: FixedArray[CCCount, 2]=fixed_new()
+	var d: FixedArray[u8, 24]=fixed_new()
+	var tiny: FixedArray[u8, 6]=fixed_new()
+	if cc_counts(group: 0,text: b"a:1",edit triples: t.as_mut_slice(),edit rows: r.as_mut_slice(),edit names: tiny.as_mut_slice())!=EC_SHORT: return false
+	if cc_counts(group: 1,text: b"L {x: 9, skip: no, y: 7}",edit triples: t.as_mut_slice(),edit rows: r.as_mut_slice(),edit names: d.as_mut_slice())!=2: return false
+	if not d.as_slice().eq_at(0,b"layout.xlayout.y") or r[0].start!=0 or r[0].end!=8 or r[1].start!=8 or r[1].end!=16 or r[1].value!=7: return false
+	if cc_counts(group: 3,text: b"",edit triples: t.as_mut_slice(),edit rows: r.as_mut_slice(),edit names: d.as_mut_slice())!=EC_SHORT: return false
+	if cc_counts(group: 2,text: b"a:1",edit triples: t.as_mut_slice(),edit rows: r.as_mut_slice(),edit names: d.as_mut_slice())!=1 or not d.as_slice().eq_at(0,b"demand.a"): return false
+	return cc_counts(group: 0,text: b"b:0",edit triples: t.as_mut_slice(),edit rows: r.as_mut_slice(),edit names: d.as_mut_slice())==1 and d.as_slice().eq_at(0,b"scene.b")
+
+pub fn test_cc_missing() -> bool:
+	facets fuel
+	var counts: FixedArray[u64, 2]=fixed_new()
+	var dst: FixedArray[u64, 2]=fixed_new()
+	counts[0]=97
+	counts[1]=3
+	if cc_missing(error: true,counts: counts.as_slice(),edit dst: dst.as_mut_slice())!=1 or dst[0]!=1: return false
+	return cc_missing(error: false,counts: counts.as_slice(),edit dst: dst.as_mut_slice())==2 and dst[0]==97 and dst[1]==3
+
+pub fn test_cc_launch_core() -> bool:
+	facets fuel
+	var state: FixedArray[CCLaunch, 1]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	var short: FixedArray[u8, 1]=fixed_new()
+	if cc_launch_core(arg: b"",ok: true,instructions: 0,ns: 0,edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice())!=1: return false
+	if cc_launch_core(arg: b"baseline",ok: true,instructions: 0,ns: 0,edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	if state[0].entry!=0 or state[0].bytes!=0: return false
+	for i in 0..<4:
+		if i==2 and cc_launch_core(arg: b"",ok: true,instructions: 1,ns: 2,edit state: state.as_mut_slice(),edit dst: short.as_mut_slice())!=EC_SHORT: return false
+		if cc_launch_core(arg: b"",ok: true,instructions: 1,ns: 2,edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice())!=i+1: return false
+		if i==0 and state[0].entry!=0: return false
+		if i<2 and state[0].bytes!=0: return false
+		if i==1 and state[0].entry!=1: return false
+		if i==2 and state[0].bytes==0: return false
+	return cc_launch_core(arg: b"",ok: true,instructions: 1,ns: 2,edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice())==0
+
+pub fn test_cc_unrelated_number() -> bool:
+	facets fuel
+	var map: FixedArray[u64, 4]=fixed_new()
+	var dst: FixedArray[u8, 64]=fixed_new()
+	if base_map64(edit slots: map.as_mut_slice(),key: 17,op: 1,value: 2)!=0x200000000: return false
+	if cc_renumber(s: b"flags: 17, node: 17",edit map: map.as_mut_slice(),edit dst: dst.as_mut_slice())!=18: return false
+	return dst.as_slice().eq_at(0,b"flags: 17, node: 2")
+
+pub fn test_cc_origin_duplicate() -> bool:
+	facets fuel
+	var roots: FixedArray[u32, 1]=fixed_new()
+	var items: FixedArray[u32, 6]=fixed_new()
+	var xy: FixedArray[f32, 4]=fixed_new()
+	var index: FixedArray[u64, 8]=fixed_new()
+	var stack: FixedArray[u64, 2]=fixed_new()
+	var dst: FixedArray[f32, 4]=fixed_new()
+	return not cc_origins(roots: roots.as_slice(),items: items.as_slice(),children: roots.as_slice(),xy: xy.as_slice(),edit index: index.as_mut_slice(),edit stack: stack.as_mut_slice(),edit dst: dst.as_mut_slice())
+
+fn cc_check_route(family: u32, flags: bool, want: Slice[u8]) -> bool:
+	facets fuel
+	var r: FixedArray[CCRequest, 32]=fixed_new()
+	let code=b"pyd1uwfvz02345iXWSsKBITNR"
+	if want.len!=code.len: return false
+	if not cc_route(code:,family:,kind: 2,odd: flags,frames: flags,pending: flags,edit rows: r.as_mut_slice()): return false
+	for i in 0..<code.len:
+		if r[i].cmd!=want[i]: return false
+	return true
+
+pub fn test_cc_routes() -> bool:
+	facets fuel
+	if not cc_check_route(family: 2,flags: false,want: b"gggrrrrrrOOOOOxCUEs-BTTNZ"): return false
+	if not cc_check_route(family: 4,flags: true,want: b"gggrrrrrrOOOOOxCUEJKBIIYR"): return false
+	return cc_check_route(family: 8,flags: false,want: b"gggrrrrrrOOOOOxCUEs-VIINZ")
+
+pub fn test_cc_detail_payload() -> bool:
+	facets fuel
+	var d: FixedArray[u8, 25]=fixed_new()
+	if cc_request_payload(c: 70,index: 0,odd: false,pos: 0,edit dst: d.as_mut_slice())!=25: return false
+	if not d.as_slice().eq_at(0,b"{\x22id\x22:1,\x22title\x22:\x22Note 1\x22}"): return false
+	if cc_request_payload(c: 77,index: 0,odd: true,pos: 0,edit dst: d.as_mut_slice())!=25: return false
+	return cc_request_payload(c: 77,index: 0,odd: false,pos: 0,edit dst: d.as_mut_slice())==EC_SHORT

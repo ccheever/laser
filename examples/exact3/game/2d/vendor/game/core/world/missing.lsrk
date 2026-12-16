@@ -1,0 +1,18 @@
+// The store supplies the liveness of the exact handle and the type's
+// Rust display name. Both read and write requirements report the same
+// missing column. A short loan is rejected before writing any prefix.
+@export_abi
+pub fn gc_world_missing(index, generation: u32, alive: bool, name: Slice[u8], edit text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if text.len<64 or name.len>text.len-64: return 0
+	var p=gd_copy(edit dst: text, at: 0, src: b"entity ")
+	p+=gd_decimal(edit dst: text.tail_mut(p), n: as_u64(index))
+	text[p]=118
+	p+=1
+	p+=gd_decimal(edit dst: text.tail_mut(p), n: as_u64(generation))
+	if alive:
+		p=gd_copy(edit dst: text, at: p, src: b" has no `")
+	else:
+		p=gd_copy(edit dst: text, at: p, src: b" is not alive, so it has no `")
+	p=gd_copy(edit dst: text, at: p, src: name)
+	return gd_copy(edit dst: text, at: p, src: b"`")

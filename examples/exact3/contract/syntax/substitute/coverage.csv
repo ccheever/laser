@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/syntax/src/share.rs,245,src,partial,2,substitute/entry.lsrk substitute/store.lsrk substitute/scope.lsrk substitute/share.lsrk substitute/compare.lsrk,all inline cases plus nested lazy calls
-contract/syntax/src/inline/subst.rs,792,src,partial,2,substitute/entry.lsrk substitute/store.lsrk substitute/scope.lsrk substitute/subst.lsrk,public expression vectors and seeded trees. Statement adapter under test
-contract/syntax/src/inline/derives.rs,956,src,untouched,0,,Rust
-contract/syntax/src/inline/calls.rs,787,src,partial,2,substitute/names.lsrk,shown only
+contract/syntax/src/inline/calls.rs,787,src,complete,3,substitute/names.lsrk substitute/actions.lsrk substitute/refusals.lsrk substitute/calls.lsrk substitute/entry.lsrk,K expands local and lifted calls and owns hygiene and diagnostics
+contract/syntax/src/inline/derives.rs,956,src,complete,3,substitute/derive_reads.lsrk substitute/derives.lsrk substitute/subst.lsrk substitute/entry.lsrk,K owns dependency order and bounded placement for derives and props
+contract/syntax/src/inline/subst.rs,792,src,complete,3,substitute/scope.lsrk substitute/subst.lsrk substitute/store.lsrk substitute/entry.lsrk,K owns expression and statement substitutions and request scopes
+contract/syntax/src/share.rs,245,src,complete,3,substitute/share.lsrk substitute/compare.lsrk substitute/store.lsrk substitute/scope.lsrk substitute/entry.lsrk,K chooses strict calls and asks the caller predicate in order

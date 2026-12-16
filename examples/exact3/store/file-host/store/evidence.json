@@ -9,10 +9,10 @@
       "cd $CARGO_TARGET_DIR/fh && $LASER build $CARGO_TARGET_DIR/fh/host.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/fh --static-lib $CARGO_TARGET_DIR/fh/libfh.a"
     ],
     "verified_functions": 9,
-    "total_functions": 9,
+    "total_functions": 10,
     "counterexamples": 0,
-    "approved": 1,
-    "residual": 0
+    "approved": 5,
+    "residual": 7
   },
   "rung2": {
     "commands": [
@@ -28,6 +28,7 @@
       "$CARGO_TARGET_DIR/fh/compare fh_ordinary_freeze (expect missing call)",
       "$CARGO_TARGET_DIR/fh/compare fh_worker_flush (expect missing call)",
       "$CARGO_TARGET_DIR/fh/compare fh_reply_room (expect missing call)",
+      "$CARGO_TARGET_DIR/fh/compare fh_browser_charge (expect missing call)",
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/vectors.lsrk --json",
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_owed.lsrk --json",
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_fill.lsrk --json",
@@ -60,10 +61,19 @@
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_admission.lsrk --json",
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_light.lsrk --json",
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_room.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_direct.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_flush_units.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_partial.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_ceiling.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_calls.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_saturation.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_price.lsrk --json",
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/replay.lsrk --json"
     ],
-    "generated": {},
-    "vectors": 752,
+    "generated": {
+      "fh_browser_charge": 1000000
+    },
+    "vectors": 911,
     "omission_rejected": [
       "fh_debt_held",
       "fh_bulk_held",
@@ -73,9 +83,10 @@
       "fh_after_slice",
       "fh_ordinary_freeze",
       "fh_worker_flush",
-      "fh_reply_room"
+      "fh_reply_room",
+      "fh_browser_charge"
     ],
-    "tests": 120,
+    "tests": 147,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -112,9 +123,16 @@
       "flush": 2,
       "admission": 1,
       "light": 20,
-      "room": 25
+      "room": 25,
+      "direct": 20,
+      "flush_units": 20,
+      "partial": 19,
+      "ceiling": 20,
+      "calls": 20,
+      "saturation": 4,
+      "price": 20
     },
-    "observed_vectors": 202
+    "observed_vectors": 265
   },
   "rung3": {
     "commands": [
@@ -141,15 +159,18 @@
       "fh_after_slice": 154,
       "fh_ordinary_freeze": 168,
       "fh_worker_flush": 168,
-      "fh_reply_room": 285
+      "fh_reply_room": 285,
+      "fh_browser_charge": 308
     },
-    "tests_with_calls": 293,
-    "distinct_inputs": 202
+    "tests_with_calls": 301,
+    "distinct_inputs": 265
   },
   "group": "store",
   "sources": [
-    "store/store.lsrk"
+    "store/store.lsrk",
+    "store/held.lsrk",
+    "shared/wh_rate.lsrk"
   ],
-  "sha256": "43e8ad1421ad9f45de184d19de0ee625afd517997cedb1b5bdede5cf0c4a1d69",
+  "sha256": "0935b98cd19487ed38dce4d8310931b149e3ddeb3a644c3df935e3d32448d48e",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }

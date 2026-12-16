@@ -329,3 +329,10 @@ pub fn fx_last_tick(h: Slice[u32]) -> u64:
 @export_abi
 pub fn fx_deadline_valid(h: Slice[u32]) -> bool:
 	return h[14]==0 or fx_lifetime(h)!=0xffffffffffffffff
+
+// In a Rust build with overflow checks off, MAX + 1 wraps to zero.
+// The last sample can itself be tick zero, distinct from an empty trail.
+@export_abi
+pub fn fx_wrapped_tick(h: Slice[u32]) -> u64:
+	if h[14]==0: return 0
+	return fx_u64(h:, p: fx_point(h:, i: h[14]-1))

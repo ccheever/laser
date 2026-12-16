@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-android/hello/build.rs,43,build,untouched,0,,Android-only JNI exports come from the session macro.
-android/hello/src/lib.rs,2,src,untouched,0,,Android-only JNI exports come from the session macro.
+android/hello/build.rs,43,build,partial,2,port.lsrk,K controls watch SHA-256 stages and capability decisions. Plan decode and link emit remain external services.
+android/hello/src/lib.rs,2,src,adapter,0,,JNI exports from exact_android_session::android_jni remain Rust. Android-only platform adapter.

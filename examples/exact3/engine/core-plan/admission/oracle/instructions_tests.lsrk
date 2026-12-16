@@ -1,0 +1,57 @@
+fn cp_admission_send_cases(kind, expected:Slice[u8]) -> u32:
+  for i in 0..<4096:
+    let has=(i&1024)!=0
+    var argc:u64=0
+    if (i&8)!=0: argc=4294967296
+    let v=cp_admission_send(kind:,operand:16777215+as_u64((i>>2)&1),argc:,name:16777215+((i>>1)&1),select:(i&1)*2,params:0,signature:(i&128)!=0,typed:has and (i&2048)!=0,then_present:has and (i&512)!=0,queued:has and (i&256)!=0,sends:(i&16)!=0,calls:(i&32)!=0,schedule:(i&64)!=0)
+    if v!=as_u32(expected[i]): return i+1
+  return 0
+
+@export_abi
+pub fn test_cp_admission_instruction_pair() -> u32:
+  var ops:FixedArray[u64,2]=fixed_new()
+  var calls:FixedArray[u64,1]=fixed_new()
+  if cp_admission_instruction(op:1,call:0,edit ops:ops.as_mut_slice(),edit calls:calls.as_mut_slice())!=0: return 1
+  if cp_admission_instruction(op:1,call:4294967295,edit ops:ops.as_mut_slice(),edit calls:calls.as_mut_slice())!=0: return 2
+  if cp_admission_instruction(op:2,call:0,edit ops:ops.as_mut_slice(),edit calls:calls.as_mut_slice())!=10: return 3
+  if cp_admission_instruction(op:0,call:1,edit ops:ops.as_mut_slice(),edit calls:calls.as_mut_slice())!=10: return 4
+  if calls[0]!=1 or ops[1]!=2 or ops[0]!=0: return 5
+  ops[1]=18446744073709551615
+  if cp_admission_instruction(op:1,call:0,edit ops:ops.as_mut_slice(),edit calls:calls.as_mut_slice())!=16: return 6
+  if calls[0]!=1: return 7
+  calls[0]=18446744073709551615
+  if cp_admission_instruction(op:0,call:0,edit ops:ops.as_mut_slice(),edit calls:calls.as_mut_slice())!=16: return 8
+  if ops[0]!=0: return 9
+  return 0
+
+@export_abi
+pub fn test_cp_admission_commands() -> u32:
+  for i in 0..<64:
+    let a=(i&1)!=0
+    let b=(i&2)!=0
+    let c=(i&4)!=0
+    let d=(i&8)!=0
+    let e=(i&16)!=0
+    let f=(i&32)!=0
+    let key=cp_admission_binding_gap(select:i,product:a,paint:b,painter:c,binder:d,closed:f)
+    var want:u32=0
+    if a and e:
+      if f: want=3
+      if b and not c: want=1
+      if not b and not d: want=2
+    if key!=want: return 1
+    let select=(i&1)*4194304
+    let copy=cp_admission_command(name:b"x",select:,argc:1,copy:b,writer:c,controls:d,scene:e)
+    if d and copy!=0: return 2
+    if not d and not b and copy!=1: return 3
+    if not d and b and c and copy!=2: return 4
+    if b and not c and copy!=0: return 5
+    let url=cp_admission_command(name:b"openURL",select:,argc:2,copy:b,writer:c,controls:d,scene:e)
+    if d and url!=0: return 6
+    if not d and a and e and url!=3: return 7
+    if not d and (not a or not e) and url!=1: return 8
+  if cp_admission_command(name:b"setRootFontSize",select:0,argc:1,copy:false,writer:false,controls:true,scene:false)!=1: return 9
+  if cp_admission_command(name:b"setRootFontSize.",select:0,argc:1,copy:false,writer:false,controls:true,scene:false)!=0: return 10
+  if cp_admission_command(name:b"openURLx",select:4194304,argc:2,copy:false,writer:false,controls:false,scene:true)!=1: return 11
+  if cp_admission_command(name:b"openURL",select:4194304,argc:1,copy:false,writer:false,controls:false,scene:true)!=1: return 12
+  return 0

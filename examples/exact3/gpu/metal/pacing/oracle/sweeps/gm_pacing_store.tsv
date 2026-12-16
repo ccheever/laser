@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+gm_pacing_store.lsrk	14	1	op>2	true	refused	2	if op>2: return 3
+gm_pacing_store.lsrk	14	1	op>2	false	refused	1	if op>2: return 3
+gm_pacing_store.lsrk	14	1	>	>=	refused	3	if op>2: return 3
+gm_pacing_store.lsrk	14	3	3	4	refused	3	if op>2: return 3
+gm_pacing_store.lsrk	14	3	2	1	refused	3	if op>2: return 3
+gm_pacing_store.lsrk	14	3	2	3	refused	3	if op>2: return 3
+gm_pacing_store.lsrk	14	3	3	2	refused	3	if op>2: return 3
+gm_pacing_store.lsrk	16	3	0xffffffff	0x100000000	refused	0	var next=GmPending(update: 0xffffffff,drawable: 0,run: 0)
+gm_pacing_store.lsrk	16	3	0xffffffff	0xfffffffe	refused	3	var next=GmPending(update: 0xffffffff,drawable: 0,run: 0)
+gm_pacing_store.lsrk	16	3	0	1	refused	3	var next=GmPending(update: 0xffffffff,drawable: 0,run: 0)
+gm_pacing_store.lsrk	16	3	0	1	refused	3	var next=GmPending(update: 0xffffffff,drawable: 0,run: 0)
+gm_pacing_store.lsrk	17	1	op!=0	false	refused	1	if op!=0:
+gm_pacing_store.lsrk	17	1	op!=0	true	refused	1	if op!=0:
+gm_pacing_store.lsrk	17	1	!=	==	refused	4	if op!=0:
+gm_pacing_store.lsrk	17	3	0	1	refused	3	if op!=0:
+gm_pacing_store.lsrk	18	3	1	2	refused	3	next.run=1
+gm_pacing_store.lsrk	18	3	1	0	refused	4	next.run=1
+gm_pacing_store.lsrk	19	3	0	1	refused	5	next.update=0
+gm_pacing_store.lsrk	20	1	retained	false	refused	1	if retained: next.drawable=1
+gm_pacing_store.lsrk	20	1	retained	true	refused	2	if retained: next.drawable=1
+gm_pacing_store.lsrk	20	3	1	2	refused	3	if retained: next.drawable=1
+gm_pacing_store.lsrk	20	3	1	0	refused	2	if retained: next.drawable=1
+gm_pacing_store.lsrk	21	1	==	!=	refused	1	if op==2: loan.serial=serial
+gm_pacing_store.lsrk	21	1	op==2	true	refused	1	if op==2: loan.serial=serial
+gm_pacing_store.lsrk	21	1	op==2	false	refused	1	if op==2: loan.serial=serial
+gm_pacing_store.lsrk	21	3	2	1	refused	2	if op==2: loan.serial=serial
+gm_pacing_store.lsrk	21	3	2	3	refused	2	if op==2: loan.serial=serial
+gm_pacing_store.lsrk	26	1	old.run==0	false	refused	1	if old.run==0: return 0
+gm_pacing_store.lsrk	26	1	old.run==0	true	refused	3	if old.run==0: return 0
+gm_pacing_store.lsrk	26	1	==	!=	refused	3	if old.run==0: return 0
+gm_pacing_store.lsrk	26	3	0	1	refused	3	if old.run==0: return 0
+gm_pacing_store.lsrk	26	3	0	1	refused	3	if old.run==0: return 0
+gm_pacing_store.lsrk	27	1	old.drawable!=0	true	refused	1	if old.drawable!=0: return 2
+gm_pacing_store.lsrk	27	1	!=	==	refused	1	if old.drawable!=0: return 2
+gm_pacing_store.lsrk	27	1	old.drawable!=0	false	refused	3	if old.drawable!=0: return 2
+gm_pacing_store.lsrk	27	3	2	3	refused	3	if old.drawable!=0: return 2
+gm_pacing_store.lsrk	27	3	2	1	refused	2	if old.drawable!=0: return 2
+gm_pacing_store.lsrk	27	3	0	1	refused	3	if old.drawable!=0: return 2
+gm_pacing_store.lsrk	28	3	1	2	refused	2	return 1
+gm_pacing_store.lsrk	28	3	1	0	refused	3	return 1

@@ -1,0 +1,21 @@
+from "fields.lsrk" import AsStream
+
+// Preserve the failing operation's code across delete, close and
+// release completions. A second failure cannot replace the first one.
+pub fn as_drive(edit job:AsStream,rc:i32,present:bool) -> u32:
+	requires job.pending<=8
+	var a:FixedArray[u32,3]=fixed_new()
+	a[0]=job.pending
+	a[1]=job.failure
+	a[2]=job.rate
+	let op=as_step(edit job:a.as_mut_slice(),rc:,present:)
+	if job.failure==0 and a[1]!=0: job.code=rc
+	job.failure=a[1]
+	job.rate=a[2]
+	job.pending=op
+	return op
+
+// The atomic operation returns the previous disconnected flag.
+// A platform error always wakes. A pull mismatch wakes only once.
+pub fn as_notify(action:u32,previous:bool) -> bool:
+	return action==2 or (action==1 and not previous)

@@ -2,7 +2,6 @@ use exact_js_test262::totals as reference;
 mod report {
     use super::State;
     use std::collections::BTreeMap;
-    use std::fmt::Write;
     type Counts = [usize; 7];
     #[derive(Default)]
     pub struct Totals {

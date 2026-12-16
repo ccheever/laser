@@ -312,3 +312,16 @@ pub fn test_del_sweep_pages() -> bool:
   if del_sweep_page(missing: false,more: false)!=0: return false
   if del_sweep_page(missing: true,more: true)!=2: return false
   return del_sweep_page(missing: true,more: false)==1
+
+fn del_expect_second(first,second,ordered,name: Slice[u8],missing: bool) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,128]=fixed_new()
+  var state: FixedArray[u32,2]=fixed_new()
+  if del_union(edit dst: dst.as_mut_slice(),edit state: state.as_mut_slice(),src: first)!=1: return false
+  if state[0]!=1 or state[1]!=0: return false
+  if del_union(edit dst: dst.as_mut_slice(),edit state: state.as_mut_slice(),src: second)!=1: return false
+  if state[0]*32!=ordered.len or state[1]!=0: return false
+  if del_unreferenced(name:,edit hashes: dst.as_mut_slice(),count: state[0])!=missing: return false
+  for i in 0..<ordered.len:
+    if dst[i]!=ordered[i]: return false
+  return true

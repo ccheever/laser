@@ -1,0 +1,46 @@
+pub fn test_publication() -> bool:
+	var p=NsPublish(step:0,early:false,cursor:0,slot:0)
+	if ns_claim(edit p:,sent:7,taken:5,cap:2,waits:true,frees:true,alone:true)!=0: return false
+	if ns_publish(edit p:,written:false)!=0: return false
+	if ns_claim(edit p:,sent:1,taken:1,cap:1,waits:true,frees:true,alone:true)!=4: return false
+	if ns_publish(edit p:,written:false)!=5: return false
+	for i in 0..<2:
+		let early=i==1
+		for j in 0..<2:
+			var op=ns_claim(edit p:,sent:11,taken:10,cap:3,waits:early,frees:false,alone:true)
+			if p.slot!=2 or p.cursor!=11 or p.early!=early: return false
+			if early:
+				if op!=3: return false
+				if ns_publish(edit p:,written:false)!=2: return false
+				op=ns_publish(edit p:,written:false)
+			if op!=1: return false
+			op=ns_publish(edit p:,written:j==1)
+			if j==0:
+				if op!=0: return false
+				continue
+			if not early:
+				if op!=2: return false
+				if ns_publish(edit p:,written:true)!=3: return false
+				op=ns_publish(edit p:,written:true)
+			if op!=5 or ns_publish(edit p:,written:false)!=5: return false
+	return true
+
+pub fn test_receiving() -> bool:
+	var p=NsPublish(step:0,early:false,cursor:0,slot:0)
+	if ns_receive(edit p:,taken:1,sent:1,cap:1,waits:true,found:false,spins:0)!=4: return false
+	if ns_receive(edit p:,taken:1,sent:2,cap:1,waits:true,found:false,spins:0)!=4: return false
+	for i in 0..<3:
+		p.step=0
+		let waits=i!=0
+		if ns_receive(edit p:,taken:7,sent:9,cap:3,waits:,found:false,spins:0)!=1: return false
+		if p.slot!=1 or p.cursor!=7: return false
+		var op=ns_receive(edit p:,taken:7,sent:9,cap:3,waits:,found:false,spins:0)
+		if waits:
+			if op!=2: return false
+			if ns_receive(edit p:,taken:7,sent:9,cap:3,waits:,found:false,spins:65535)!=1: return false
+			op=ns_receive(edit p:,taken:7,sent:9,cap:3,waits:,found:i==1,spins:0)
+			if i==1 and op!=3: return false
+			if i==2 and op!=2: return false
+			op=ns_receive(edit p:,taken:7,sent:9,cap:3,waits:,found:false,spins:65536)
+		if op!=4: return false
+	return true

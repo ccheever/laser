@@ -1,0 +1,178 @@
+// Page identities are stable arena offsets. Each page owns a disjoint
+// extent of rows of a single registered kind. A released offset is never
+// rebound while a directory can still name it.
+pub record GsColumnPage:
+	column: u32
+	page: u32
+	kind: u64
+	version: u64
+	start: u32
+	rows: u32
+	refs: u32
+
+pub record GsColumnValue:
+	present: u32
+	generation: u32
+	low: u64
+	high: u64
+	start: u32
+	length: u32
+
+pub record GsCaptureState:
+	schema: u64
+	components: u32
+	first: u32
+	count: u32
+	len: u32
+	free: u32
+	retired: u32
+	revision: u64
+	copies: u64
+	held: u32
+
+pub record GsColumnRun:
+	first: u32
+	count: u32
+
+pub fn gs_capture_empty(schema: u64, components: u32) -> GsCaptureState:
+	return GsCaptureState(schema:, components:, first: 0, count: 0, len: 0, free: 0, retired: 0, revision: 0, copies: 0, held: 0)
+
+pub fn gs_column_zero() -> GsColumnValue:
+	return GsColumnValue(present: 0, generation: 0, low: 0, high: 0, start: 0, length: 0)
+
+pub fn gs_column_allocate(edit pages: Arena[GsColumnPage], edit values: Arena[GsColumnValue], column, page, rows: u32, kind, version: u64, limit: u32) -> u32:
+	let none: u32=4294967295
+	if rows!=64 and rows!=512: return none
+	let start=values.len
+	let slot=pages.len
+	if start>limit or rows>limit-start or slot==none: return none
+	let empty=gs_column_zero()
+	for i in 0..<rows:
+		if not values.push(empty):
+			for j in 0..<i:
+				values.pop()
+			return none
+	let entry=GsColumnPage(column:, page:, kind:, version:, start:, rows:, refs: 1)
+	if not pages.push(entry):
+		for i in 0..<rows:
+			values.pop()
+		return none
+	return slot
+
+pub fn gs_column_write(edit pages: Arena[GsColumnPage], edit values: Arena[GsColumnValue], id, row: u32, value: GsColumnValue) -> bool:
+	if id>=pages.len or value.present>1: return false
+	var page=pages.at(id)
+	if page.refs!=1 or page.version==18446744073709551615: return false
+	if row>=page.rows or page.start>values.len or page.rows>values.len-page.start: return false
+	values[page.start+row]=value
+	page.version+=1
+	pages[id]=page
+	return true
+
+pub fn gs_column_run(page: GsColumnPage, edit values: Arena[GsColumnValue], from_row: u32) -> GsColumnRun:
+	let end=GsColumnRun(first: page.rows, count: 0)
+	if page.refs==0 or from_row>=page.rows or page.start>values.len or page.rows>values.len-page.start: return end
+	var first=page.rows
+	for i in from_row..<page.rows:
+		let row=values.at(page.start+i)
+		if row.present==0:
+			if first!=page.rows: return GsColumnRun(first:, count: i-first)
+		else if first==page.rows: first=i
+	return GsColumnRun(first:, count: page.rows-first)
+
+fn gs_version_key(page: GsColumnPage) -> u64:
+	return (as_u64(page.column)<<32)|as_u64(page.page)
+
+fn gs_capture_valid(state: GsCaptureState, edit links: Arena[u32], edit pages: Arena[GsColumnPage]) -> bool:
+	if state.held!=1 or state.retired>state.free or state.free>state.len: return false
+	if state.first>links.len or state.count>links.len-state.first: return false
+	var previous: u64=0
+	for i in 0..<state.count:
+		let id=links.at(state.first+i)
+		if id>=pages.len: return false
+		let node=pages.at(id)
+		if node.refs==0 or as_u64(node.column)>as_u64(state.components)+1: return false
+		let k=gs_version_key(page: node)
+		if i!=0 and k<=previous: return false
+		previous=k
+	return true
+
+// The caller owns one reference per sorted link. Capture appends a second
+// immutable directory and takes each reference before publishing its range.
+pub fn gs_capture_pin(source: GsCaptureState, edit links: Arena[u32], edit pages: Arena[GsColumnPage], limit: u32) -> GsCaptureState:
+	let denied=gs_capture_empty(schema: source.schema, components: source.components)
+	if not gs_capture_valid(state: source, edit links:, edit pages:): return denied
+	let first=links.len
+	if first>limit or source.count>limit-first: return denied
+	for i in 0..<source.count:
+		let id=links.at(source.first+i)
+		var node=pages.at(id)
+		if node.refs==4294967295 or not links.push(id):
+			for j in 0..<i:
+				let k=links.at(first+j)
+				var prev=pages.at(k)
+				prev.refs-=1
+				pages[k]=prev
+			for j in 0..<i:
+				links.pop()
+			return denied
+		node.refs+=1
+		pages[id]=node
+	var pinned=source
+	pinned.first=first
+	return pinned
+
+pub fn gs_capture_release(edit state: GsCaptureState, edit links: Arena[u32], edit pages: Arena[GsColumnPage]) -> bool:
+	if not gs_capture_valid(state:, edit links:, edit pages:): return false
+	for i in 0..<state.count:
+		let id=links.at(state.first+i)
+		var node=pages.at(id)
+		node.refs-=1
+		pages[id]=node
+	state.held=0
+	return true
+
+pub fn gs_version_equal(a, b: GsColumnPage) -> bool:
+	return a.refs!=0 and b.refs!=0 and a.kind==b.kind and a.column==b.column and a.page==b.page and a.start==b.start and a.rows==b.rows and a.version==b.version
+
+// Validate both directories and count the union of changed component
+// pages. The two allocator columns move too but never increase the charge.
+// Move the old directory to candidate for release after all owners install.
+pub fn gs_capture_restore(edit live: GsCaptureState, edit candidate: GsCaptureState, edit links: Arena[u32], edit pages: Arena[GsColumnPage]) -> u64:
+	let denied: u64=18446744073709551615
+	if live.schema!=candidate.schema or live.components!=candidate.components or live.revision==denied: return denied
+	if not gs_capture_valid(state: live, edit links:, edit pages:): return denied
+	if not gs_capture_valid(state: candidate, edit links:, edit pages:): return denied
+	if live.count!=0 and candidate.count!=0 and live.first<candidate.first+candidate.count and candidate.first<live.first+live.count: return denied
+	var i: u32=0
+	var j: u32=0
+	var changed: u64=0
+	while i<live.count or j<candidate.count:
+		if i==live.count:
+			let added=pages.at(links.at(candidate.first+j))
+			if added.column<live.components: changed+=1
+			j+=1
+		else if j==candidate.count:
+			let removed=pages.at(links.at(live.first+i))
+			if removed.column<live.components: changed+=1
+			i+=1
+		else:
+			let a=pages.at(links.at(live.first+i))
+			let b=pages.at(links.at(candidate.first+j))
+			let x=gs_version_key(page: a)
+			let y=gs_version_key(page: b)
+			if x==y:
+				if a.kind!=b.kind or a.rows!=b.rows: return denied
+				if a.column<live.components and not gs_version_equal(a:, b:): changed+=1
+			else if x<y:
+				if a.column<live.components: changed+=1
+			else:
+				if b.column<live.components: changed+=1
+			if x<=y: i+=1
+			if y<=x: j+=1
+	let old=live
+	live=candidate
+	live.revision=old.revision+1
+	live.copies=old.copies
+	candidate=old
+	return changed

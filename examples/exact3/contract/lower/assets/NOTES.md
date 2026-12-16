@@ -18,6 +18,53 @@ in `cl_icons_kept`. Their callers lend only input and result arrays.
 
 ## For the lead
 
+**Plan at aa4e82d684, compiler 3214567e.** The flat lower join already
+includes Plan's row readers and records. `oracle/shared.py:builder_sources`
+currently selects roots only from `shared/admission.lsrk`. Please include
+the imports in `assets/builder.txt`'s files when computing that closure
+and join the files after `assets/sources.txt`. For fonts this adds
+`plan_builder_empty`, `plan_codec_empty_header`, `plan_builder_new`,
+`plan_strings_new`, `plan_builder_pair`, `plan_builder_font_family`,
+`plan_builder_font_stack` and the four typed `plan_*_of` table accessors.
+Keep the shared record, table and builder definitions unique. The group
+join selects these imports from the four unchanged published modules
+and checks common declarations.
+
+To reproduce the combined source in a scratch directory, start with the
+text from `groups.assemble()`. Pass the assets directory, that text and
+the whitespace-separated paths in `builder.txt` to `plan_sources` from
+`assets/oracle/plan.py`. Append the returned declarations and then
+`groups.joined` for each of those paths, separated by newlines.
+At aa4e82d684 that adds 258 Plan lines and 144 group lines to the
+592-input assembly. No changes to shared files are required for this
+check.
+
+Use `cl_assets_add_family` with the active job's mutable tables, cells,
+capacity, string pool, spans, text and index. It returns family and stack
+IDs in the high and low halves. Discard a refused builder. Look up each
+fallback through `cl_assets_plan_member` on those live tables. The host
+test instead admits a private transaction, publishes K's typed rows and
+maps its local family reference to the Rust owner's global ID. Neither
+Rust's private builder nor the synchronous Wasm boundary gives this
+group the retained K arenas or a host row attachment API. Do not replay
+a second family or stack after a live K append. The snapshot and width
+requests below still apply.
+
+For sounds add `plan_builder_sound` and `plan_sounds_of` to the
+same selection. Call `cl_assets_add_sound` once on a successful new
+source. It selects the declared path and 64 digest bytes and appends to
+the active job's string pool and sound table. A refusal returns CL_NONE.
+The host projects that row only once after K admission.
+
+Profiles need `plan_builder_color_profile` and `plan_profiles_of`.
+Pass the checked `cl_assets_profile_intent` selection to
+`cl_assets_add_profile` with the active job's stores. For large fields
+the host bridge instead attaches PlanProfilesRow to a private typed table
+over three borrowed string IDs. `cl_assets_wide_profile` consumes no
+string bytes. The surrounding owner keeps the strings and applies
+the row to its builder and kernel scope. The synchronous projection
+uses the wide path above a 64 KiB combined loan.
+
 **Sounds.** File field 4 and every path and authored source now
 come from cs_file_declaration, cs_ast_text and cs_ast_span. File reads
 and hash/parser windows already use u64 offsets. Please expose a paged

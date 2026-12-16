@@ -3,7 +3,7 @@
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "commit": "a13882479",
   "command": "python3 -u oracle/km.py",
-  "extra_equivalences": 6,
+  "extra_equivalences": 5,
   "inputs": {
     "tests.lsrk": "e5b27179d67d6243c64ba0e06639f4d669f0fd7e2c03488f817cc6df69dc1b43",
     "api_tests.lsrk": "e5c00a5e8e6ac2dc0d5f567ceb710d1a5dfefa33beafa8fc8eaa5eee5f6d3528",
@@ -20,7 +20,8 @@
     "terminal_tests.lsrk": "30da6cfab957fdba097c40ff50ee2f2c1d189d6f710b636c45233a4bb1a4da17",
     "completion_tests.lsrk": "1eb620338714b698b245bcae09476913068b4b815ea2fa86709e1a079af3793c",
     "oracle/shared.sh": "5fd19e9460fc839e820110453fac66528554e427103e4e7e162537138e5d7f9a",
-    "oracle/row_probe.lsrk": "2f3841b8449be27fa9a99fa975d80e389ad3cc758bd91dee666a83f41b44b775"
+    "oracle/row_probe.lsrk": "2f3841b8449be27fa9a99fa975d80e389ad3cc758bd91dee666a83f41b44b775",
+    "pin_tests.lsrk": "6b4fd554cac49af838b97408f297320f82a4d211837ba264c45e92e168078c7e"
   },
   "files": {
     "types.lsrk": {
@@ -58,13 +59,6 @@
       "timed_out": 0,
       "survived": 1
     },
-    "directory.lsrk": {
-      "sha256": "568bc0271ab3aa31008ede5038565e1e25ce3e5cb5391cdc928e6700d2203b53",
-      "seeded": 40,
-      "refused": 40,
-      "timed_out": 0,
-      "survived": 0
-    },
     "publish.lsrk": {
       "sha256": "47db170c1ca7fd0a679d9949a7e2c120110194aafd9e7584cbaf13ae96de32e7",
       "seeded": 40,
@@ -78,20 +72,6 @@
       "refused": 40,
       "timed_out": 0,
       "survived": 0
-    },
-    "inventory.lsrk": {
-      "sha256": "8813bd3e4cddbbb7fcf8a0fa84c0e9480c84053a095aa73717760be83eb86a70",
-      "seeded": 40,
-      "refused": 39,
-      "timed_out": 0,
-      "survived": 1
-    },
-    "visit.lsrk": {
-      "sha256": "8b946c84a23ea74cbd46686aa95da038b41f65836bc2f88d3f3d4a1d12e2a935",
-      "seeded": 40,
-      "refused": 39,
-      "timed_out": 0,
-      "survived": 1
     },
     "retain.lsrk": {
       "sha256": "4d1be81c66e62697368bd8ae99c6565112b181852762a36906c5985063de7f87",
@@ -137,6 +117,15 @@
       "timed_out": 0,
       "survived": 0,
       "commit": "da104568c7"
+    },
+    "shared/fs_pins.lsrk": {
+      "sha256": "64b24669913ef60be5b09fbc7e8f7b147f97d8ab727a3ef6b3dae4759c2f8e3e",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "commit": "6c405ff2b5",
+      "timed_out": 0,
+      "seeded": 40,
+      "refused": 39,
+      "survived": 1
     }
   }
 }

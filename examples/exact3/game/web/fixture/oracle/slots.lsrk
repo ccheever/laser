@@ -1,0 +1,29 @@
+from "registry.lsrk" import GwfIndex, GwfSlot, gwf_insert
+
+pub fn test_slot_loan() -> bool:
+	var slots: FixedArray[GwfSlot, 2]=fixed_new()
+	var bytes: FixedArray[u8, 3]=fixed_new()
+	var s=GwfIndex(count: 0,used: 0,found: 0,refused: 0)
+	s=gwf_insert(state: s,edit slots: slots.as_mut_slice(),edit pool: bytes.as_mut_slice(),key: b"aa")
+	if s.count!=1 or s.used!=2 or s.refused!=0: return false
+	s=gwf_insert(state: s,edit slots: slots.as_mut_slice(),edit pool: bytes.as_mut_slice(),key: b"a")
+	if s.count!=2 or s.used!=3 or slots[0].handle!=2 or slots[1].handle!=1: return false
+	s=gwf_insert(state: s,edit slots: slots.as_mut_slice(),edit pool: bytes.as_mut_slice(),key: b"aa")
+	if s.found!=1 or s.refused!=0: return false
+	s=gwf_insert(state: s,edit slots: slots.as_mut_slice(),edit pool: bytes.as_mut_slice(),key: b"x")
+	return s.refused==1 and s.count==2 and s.used==3 and bytes[2]==97
+
+pub fn test_unpublished_slot() -> bool:
+	var slots: FixedArray[GwfSlot, 1]=fixed_new()
+	var bytes: FixedArray[u8, 1]=fixed_new()
+	bytes[0]=42
+	var s=GwfIndex(count: 0,used: 0,found: 0,refused: 0)
+	s=gwf_insert(state: s,edit slots: slots.as_mut_slice(),edit pool: bytes.as_mut_slice(),key: b"ab")
+	if s.refused!=1 or s.count!=0 or bytes[0]!=42: return false
+	s.count=2
+	s=gwf_insert(state: s,edit slots: slots.as_mut_slice(),edit pool: bytes.as_mut_slice(),key: b"a")
+	if s.refused!=1 or s.count!=2 or bytes[0]!=42: return false
+	s.count=1
+	slots[0]=GwfSlot(start: 1,end: 0,handle: 1)
+	s=gwf_insert(state: s,edit slots: slots.as_mut_slice(),edit pool: bytes.as_mut_slice(),key: b"a")
+	return s.refused==1 and bytes[0]==42

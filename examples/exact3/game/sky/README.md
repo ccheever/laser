@@ -1,16 +1,31 @@
-# sky
+# Sky
 
-Interface plan. See coverage.csv for verified subsets. The host owns the lifetime of borrowed storage and commits successful requests.
+The renderer owns the handles and borrows K's command results. The adapter
+keeps an owner token and the low byte of the previous command word. K decides
+which payload, replacement, removal and draw operations follow.
 
-| Rust | K | State and publication |
+| Rust surface | K counterpart | Remaining owner |
 |---|---|---|
-| sky_list, vortex_list | sky_look | host registers look types |
-| StormSky (all fields in payload order), from_lighting, validate | sky_light, sky_validate, sky_encode | caller holds 37 floats including two reserved lanes, K writes checked payload |
-| VolumetricSky, Default, new | sky_initial | producer holds state between calls |
-| Producer.register, sync, until, report, draw | sky_register, sky_sync, sky_until, sky_report, sky_draw | K chooses effects, host holds opaque owner and render handles |
-| VolumetricVortex (origin_base_r, funnel_shape, sun_dir_density, sun_colour_silver, core_colour_dust_r, dust_colour_dust_h, wall_cloud, haze_colour_enable), Default | sky_vortex_default | eight caller-held vec4 values |
-| VolumetricVortex.validate, Effect.parameters | sky_vortex_validate, sky_parameters | K refuses before publication |
-| Effect.NAME, DEPTH, GLOBALS, TIME, STEPS, WGSL, FIELDS | sky_effect, shader assets | post consumes immutable descriptors |
-| Data and components derives | host type bridge | core owns registration and codecs |
+| lib.rs exports, sky_list, vortex_list | Fixed source order in order | Rust types and components macros |
+| StormSky, from_lighting, validate, encode | sky_light, sky_validate, sky_encode | Caller lends 37 floats in shader order including two reserved lanes. K emits the 256-byte payload |
+| VolumetricSky, Default, new | Zero initial state | Host holds owner, pipeline, triangle and payload handles |
+| Producer.register | sky_shader, sky_register | K assembles shader text, version and vertices. Registrar binds typed resources |
+| Producer.sync, until, report, draw | sky_sync, sky_until, sky_draw | Renderer executes commands, report has no body |
+| VolumetricVortex and Default | sky_vortex_default | Eight vec4 rows in field order from origin_base_r to haze_colour_enable |
+| VolumetricVortex.validate, Effect.parameters | sky_vortex_validate, sky_parameters | K refuses before publication. Post consumes the rows |
+| Effect.NAME, DEPTH, GLOBALS, TIME, STEPS, WGSL, FIELDS | Verbatim vortex.wgsl | Rust owns the associated constants, passes and field declarations |
+| Data and components derives | No K registry | Core owns type registration and codecs |
 
-Run ./check.sh with the pinned environment and RUST_TREE pointing to the Exact3 checkout. Use ./check.sh bench for paired samples.
+## Reproduction
+
+Source the lane environment and export RUST_TREE pointing to the pinned
+Exact3 checkout. Run ./check.sh to rebuild and write evidence.json.
+./check.sh test replays the library suite without Rust. ./check.sh bench
+prints seven paired samples. The build uses the environment's pinned
+compiler and offline locked Cargo. Intermediates stay in the target tree.
+
+Scaffolding counts are physical lines. The oracle and benchmark use 262
+Rust lines and 188 Python and JavaScript lines. The adapter uses 197
+Python lines including the staged Rust replacements, and 7 Rust lines
+in the bypass probe. The original tests, staged copies, generated bindings
+and vendored code are excluded. None of the scaffolding counts as K.

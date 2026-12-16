@@ -254,7 +254,16 @@ fn ss_new_node(t: Slice[u64],pool: Slice[u8],edit d: Slice[u64],ctx: Slice[u64],
 				data[n]=10
 				data[n+1]=sw_span(p: media_at+as_u32(media),n: sw_len(media))
 				size=2
-		if size==SS_NO_PARENT: return 11
+		if size==SS_NO_PARENT:
+			if j<2 or j==16:
+				var attr=ss_key(t:,pool:,at: 0,name: b"text")
+				if j==1: attr=ss_key(t:,pool:,at: 0,name: b"label")
+				if j==16: attr=ss_key(t:,pool:,at: 0,name: b"when")
+				if attr==0: return 11
+				var pos=n+2
+				if j==16: pos=n+1
+				return ss_rejected_expr(key: t[attr-1],source: t[attr+2],at: pos,edit data:)
+			return 11
 		if size!=0:
 			data[6+as_u32(data[4])]=sw_span(p: start+n,n: size)
 			data[4]+=1

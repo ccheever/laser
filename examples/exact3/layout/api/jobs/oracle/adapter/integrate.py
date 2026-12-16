@@ -22,9 +22,20 @@ def prepare():
     text+="\n"+(here/"providers.rs").read_text()
     import receipt
     text=receipt.install(src,text)
-    text=text.replace("writes: VecDeque<Write<T>>","writes: JobQueue<Write<T>>").replace("writes: VecDeque::new()","writes: JobQueue::new()")
+    text=text.replace("writes: VecDeque<Write<T>>","writes: JobWrites<T>").replace("writes: VecDeque::new()","writes: JobWrites::new(session,generation)")
     text=text.replace("use crate::no_std_collections::HashMap;","").replace("collections::{BTreeMap, LinkedList, VecDeque}","collections::LinkedList")
-    text=text.replace("BTreeMap<ShapeTicket, (usize, ShapeInput)>","Vec<(ShapeTicket, (usize, ShapeInput))>")
+    text=text.replace("BTreeMap<ShapeTicket, (usize, ShapeInput)>","Vec<usize>")
+    begin=text.index("if self.tree.mutations().is_none()",text.index("pub fn write("))
+    end=text.index("self.writes.push_back(Box::new(edit));",begin)+len("self.writes.push_back(Box::new(edit));")
+    text=text[:begin]+"""if !self.writes.enqueue(self.tree.mutations().is_some(),Box::new(edit)) {
+            return WriteDisposition::ReadOnly;
+        }"""+text[end:]
+    text=text.replace("generation,\n            ..Default::default()", "generation,\n            inline_cache: InlineCacheSlot::owned(session,generation),\n            ..Default::default()")
+    lines=src/"lines.rs"
+    body=lines.read_text()
+    begin=body.index("#[derive(Default)]\npub struct InlineCacheSlot")
+    end=body.index("#[cfg(test)]",begin)
+    lines.write_text(body[:begin]+(here/"cache_slot.rs").read_text()+body[end:])
     text=text.replace("stack: Vec<ActiveFrame>","stack: FrameStack")
     path.write_text(text+"\n"+(here/"writes.rs").read_text()+"\n"+(here/"stack.rs").read_text())
     import cold
@@ -40,18 +51,10 @@ def prepare():
             if ref.is_file():
                 assert ref.read_bytes()==(work/ref.relative_to(RUST)).read_bytes()
     # Mark a call only after the generated wrapper checked the K result.
-    # One file per export avoids interleaved lines from parallel tests.
+    # Keep the executable and real test name for isolated replay.
     source=(out/"jobs.rs").read_text()
-    def record(match):
-        return match[0]+"""
-    static FIRST: std::sync::Once = std::sync::Once::new();
-    FIRST.call_once(|| {
-        if let Some(dir)=std::env::var_os("LA_JOBS_HITS") {
-            std::fs::write(std::path::Path::new(&dir).join("EXPORT"),b"").unwrap();
-        }
-    });""".replace("EXPORT",match[1])
-    source,n=re.subn(r"(?ms)^pub fn (la_(?:jobs_\w+|accepted_read|accepted_change|counter_change|table_change))\((?:(?!^\}).)*?LaserError::from_status\(st\)\?;",record,source)
-    assert n==len(re.findall(r"^pub fn la_(?:jobs_\w+|accepted_read|accepted_change|counter_change|table_change)\(",source,re.M))>0
+    from witness import instrument, entries
+    source=instrument(source,entries(src))
     # Only fault runs set this selector. Each rerun must fail a named
     # behavioural assertion, not merely lose an export marker.
     def seed(name,where,mode,answer):
@@ -86,24 +89,33 @@ def prepare():
     flags=f"-Ldependency={out} --extern=jobs_k={lib}"
     return work,dict(RUSTFLAGS=flags,RUSTDOCFLAGS=flags)
 
+def witnesses(hits,label):
+    import json
+    found={p.name:sorted(set(p.read_text().splitlines())) for p in Path(hits).iterdir()}
+    (out/(label+".json")).write_text(json.dumps(found,indent=2))
+    return sorted(found)
+
 def integrated():
     work,env=prepare()
     reports=[]
     for package in ("exact-layout","exact-layout-columns"):
         with tempfile.TemporaryDirectory(dir=out) as hits:
             report=suite(work,package,"--","--include-ignored",env={**env,"LA_JOBS_HITS":hits})
-            report["runtime_calls"]=sorted(p.name for p in Path(hits).iterdir())
+            report["runtime_calls"]=witnesses(hits,package)
             assert {"la_jobs_open","la_jobs_enter","la_jobs_action","la_jobs_poll_release"}<=set(report["runtime_calls"])
             reports.append(report)
     reports.append(fixtures(work,env))
     extra=probes(work,env)
-    return reports, extra, fault_checks(work,env)
+    from challenges import verify
+    from witness import entries
+    faults=fault_checks(work,env)
+    return reports, extra, faults, verify(work,out,entries(work/"layout/api/src"))
 
 def fixtures(work,env):
     with tempfile.TemporaryDirectory(dir=out) as hits:
         report=suite(work,"exact-layout","--test","jobs","--test","frame_stack","--","--test-threads=1",
             env={**env,"LA_JOBS_HITS":hits,"LA_JOBS_FIXTURES":"1"},label="providers")
-        report["runtime_calls"]=sorted(p.name for p in Path(hits).iterdir())
+        report["runtime_calls"]=witnesses(hits,"fixtures")
         report["providers"]="K fixture solvers"
         assert report["passed"]==19 and {"la_jobs_text_frame","la_jobs_nested","la_jobs_diff","la_jobs_end_call"}<=set(report["runtime_calls"])
         return report
@@ -158,7 +170,7 @@ def probes(work,env):
             assert result["passed"]>0 and result["ignored"]==0
             if results: assert result["passed"]==results[0]["passed"]
             result["role"]=role
-            result["runtime_calls"]=sorted(p.name for p in Path(hits).iterdir())
+            result["runtime_calls"]=witnesses(hits,role)
             results.append(result)
     return results
 

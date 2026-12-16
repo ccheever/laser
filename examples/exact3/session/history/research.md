@@ -2,7 +2,7 @@
 
 [observed] The between-turn reader can share SesBetween and SesResult
 from the defining module on both targets. The enum's Rust payloads
-remain with the resident. The adapter projects a one-entry loan.
+remain with the resident. The accessor lends a single row. Record reads lend a full table.
 A resize may carry an arrival without being an edit. A presentation
 reset never contributes an op to checkpoint hashing.
 
@@ -42,13 +42,14 @@ writer position from the position a later lookup sees.
 
 ## Differential surface and limitations
 
-[observed] The control reader generated 189 JSON lines. There are 12
+[observed] The control reader generated 265 JSON lines. There are 12
 between-turn rows, 26 layout measurements and a failed Find, 22
 delivered verdicts, six reply attempts, 22 commits, 20 input/handler
 pairs, 20 checkpoint ranges, 26 subjects, 12 request histories and
-22 write histories. Eight private tests check malformed text, short
+22 write histories, plus 76 exact text observations. Fourteen private
+tests check malformed text, short
 loans, absent state, refusal actions, precision and boundary precedence.
-They use only the fixed-width readers. The Rust overlay is absent
+They also check callback state, short diagnostic loans, restore positions and layout commands. The Rust overlay is absent
 from these K builds.
 
 The harness appends a private test module to a scratch copy for access
@@ -74,6 +75,46 @@ branch and require a formerly passing test to fail. A separate module
 in a subsequent build reaches calls with no usable libtest thread name.
 Those probes do not add to the unmodified test totals.
 
+## Generated comparisons
+
+The seeded generator uses seed 13755541532827519489. Its one million
+iterations exercise twelve checks per iteration. These are shared
+inputs, including 70,300 invalid UTF-8 samples. Invalid strings enter
+byte readers directly. A legal fallback string drives APIs requiring
+Rust str. The generator includes all single-byte tags, long numeric
+subjects, arbitrary ticket and generation values, control characters
+and quote escapes. It checks both errors and values. The report prints
+counts and stores the seed under rung2.generated.
+
+* The unchanged private parsing expressions, request walk, state and
+  shown-node methods are extracted from the Rust pin. Additional
+  comparisons cover individual writes, restored ticket origins and
+  quoted text. The formatter compares a million f64 bit patterns with
+  Rust Display, including signed zero, subnormals, infinities and NaNs.
+* The original layout method and the actual linked adapter share a
+  deterministic scene fixture. The test compares Find and absorb order,
+  scene reads, empty and multi-rank batches, refusal text and values.
+  Each coordinate and baseline offset receives the special f32 inputs.
+  The direct measurement arm compared 2,086 NaNs by class and every
+  other result by bits.
+* The original replies.rs runs with a controllable engine. Tests
+  compare offer, outstanding work, absorption, delivery verdict, first
+  refusal and test-door results. The real between.rs and the adapter
+  run against the same generated calls, edits, arrivals and resets.
+* Private Rust methods still need an actual resident to supply an
+  engine and nested journal values. The generated checks cover the
+  projected reader contracts. The unfiltered Cargo suites below are
+  the independent live-engine comparison.
+
+The binding list in oracle/bindings.tsv is an independent expectation
+for each method. Deleting a call changes the manifest comparison.
+The second control builds selectors for the 18 original methods with
+direct calls. One selected body at a time returns the stock answer
+instead. The same Rust test must pass on both invocations and must
+lose a required binding on the stock arm. The two new adapter helpers
+capture and message have no same-name stock methods. Their generated
+bindings participate in the skipped-call checks.
+
 ## Mutation study
 
 The directed seeds live in oracle/seeds.tsv. Run kmutate on each K
@@ -93,22 +134,47 @@ group checks both the lower bound and decrement. Changing the
 decrement to zero removes progress in a loop over equal ranks.
 Keep that timeout separate from assertion failures.
 
+The [sweep index](oracle/sweeps.tsv) retains the six earlier results
+at their own source revisions and the five new samples. All used
+3214567e. The snapshot digest starts with the full compiler revision.
+For each K file, sources.order, renderer, Wasm runner and frozen vector
+file present at that revision, append NUL, the relative name, NUL and
+the binary SHA-256 digest in sorted path order. The imported types
+file is named types.lsrk. This identifies the committed snapshots for
+the samples. The full check reruns every directed fault.
+
+The first formatter sweep missed a short prefix write. The added
+four-byte destination checks the untouched first byte. The first
+admission sweep missed a changed initial verdict. Its initial state
+is now checked before the callback. New samples had 193 refusals,
+one timeout and two surviving changes out of 196. The timeout kept
+a binary search running when its interval became empty. Both survivors
+remove shortcuts from restore.lsrk. The general search handles empty
+and singleton omitted sets. See oracle/mutation-survivors.tsv.
+
 ## Performance scope
 
 [observed] A second bench run after adding the write reader is in
-bench.json. The median of nine samples was 980750 ns for Rust and
+the earlier commit 66e9b6a749. The median of nine samples was 980750 ns for Rust and
 1716250 ns for K. Both peak RSS medians were 2097152 bytes. All
 checksums were 750000. Variation on the shared machine was large.
 The descriptor footprint is unchanged. Neither run includes payload
 storage, actor dispatch, the complete state read or the CLI.
 
+[observed] The latest nine pairs on 3214567e are in bench.json.
+The one-million-call median was 569,625 ns in Rust and
+1,151,084 ns through K. Peak RSS medians in the same order were
+2,080,768 and 2,080,768 bytes. Every sample
+returned 750,000. The prebuilt inputs exclude row construction,
+as in the first trial.
+
 ## Joining the providers
 
 The eight-group check in joined.json includes checks, archive, sources,
-waits, carriers, jobs, editing and history. The 197 portable cases plus
+waits, carriers, jobs, editing and history. The 279 portable cases plus
 an archive hit/miss and mounted caller check passed on all four arms.
-Lean approved 3,449 sites with 2,310 residual checks per joined target.
-The history-only entry has 56 approved sites and 36 residual checks.
+Lean approved 3,624 sites with 2,341 residual checks per joined target.
+The history-only entry has 225 approved sites and 67 residual checks.
 The archive's RAM hit carries the row index, which can differ from the
 payload. My first assertion expected payload 9, while the correct
 result is row 1. The corrected probe checks the public RAM lookup.
@@ -142,10 +208,11 @@ both suites without these extra reads.
 targets gave 432 passes, 11 failures and 76 ignored cases. The nested
 filtered children (one pass and one failure) are counted separately.
 The dependent exact-session-host-engine passed all 14 tests in both
-runs, reaching 12 distinct bindings. The unmodified session binary
-and CLI together hit all 25 bindings. Seventeen bypass checks use
-passing libtest cases and eight use the private probe. All 25 failed
-when their selected call was suppressed. This demonstrates that a call
+runs. The linked dependent reached 14 distinct bindings. The unmodified
+session binary and CLI together hit all 24 bindings. Eighteen bypass
+checks use passing libtest cases and six use the private probe. All 24
+failed when their selected call was suppressed. All 18 stock body
+substitutions lost the required call while their Rust tests passed. This demonstrates that a call
 matters to a test. It does not establish full ownership of the body.
 
 The stock and linked abort and reader cases passed. All six clock
@@ -168,8 +235,12 @@ builds. An extra compatibility constructor in the scratch parent
 leaves the two test bodies intact and exposes missing journal and
 field publications at lines 24 and 124. Both test files stay at zero.
 
-All 39 directed faults failed the suite. Final kmutate samples had
-34 refusals in between, 40 each in layout, replies, record and why,
-and 39 refusals and one timeout in writes. There were no survivors.
-The first npm run check exceeded 60 seconds. Its individual checks
-passed and the standard command passed on retry.
+All 48 directed faults failed the suite. The 11 sampled files had
+426 refusals, two timeouts and two surviving shortcuts in 430 samples.
+The retained six files account for 233 refusals and the write timeout.
+The five new files account for the other 193 refusals, the restore
+timeout and both shortcuts. Generated Unicode data is compared to
+the pinned Rust escape policy, including all 1,831 transitions.
+No coverage row was raised. The four Rust projections remain partial
+and the strict reference failures persist. See NOTES.md for the
+interfaces that would remove the remaining Rust ownership.

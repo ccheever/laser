@@ -22,10 +22,10 @@ fn ce_input_gesture_event(kind:u32,appkit:bool) -> u32:
 	return 0
 
 @export_abi
-pub fn ce_parse_core_gesture_commit(kind:u32,appkit:bool,value:Slice[u8],edit dst:Slice[u64]) -> u32:
+pub fn ce_parse_core_gesture_commit(kind:u32,appkit:bool,total:u64,value:Slice[u8],edit dst:Slice[u64]) -> u32:
 	facets no_gc, fuel
 	let code=ce_input_gesture_event(kind:,appkit:)
-	if code==0 or value.len>256: return 0
+	if code==0 or total>256 or total!=as_u64(value.len): return 0
 	let count=code>>8
 	if count==0:
 		if value.len==0: return code
@@ -85,26 +85,55 @@ pub fn ce_parse_core_gesture_commit(kind:u32,appkit:bool,value:Slice[u8],edit ds
 		dst[i]=nums[i]
 	return code
 
-// Loan follows layout.parent from the handle to the root, three words
-// per row. Flags are present, layout, hidden, disabled, named, border-box.
-// Style tags 1 and 2 carry length units and raw point bits respectively.
+// The six words are the initial key, next reader key, owner presence,
+// owner key, name length and current byte offset. Results are refusal (0),
+// acceptance (1), read slot (2), read owner style (3), lend next part (4).
+// Kind is the original columns::Kind ordinal. Presence is independent.
 @export_abi
-pub fn ce_input_height_release_allowed(prop:u32,rows:Slice[u32]) -> bool:
+pub fn ce_input_height_release_allowed(mounted,carried:bool,kind:u32,length,key:u64,edit state:Slice[u64]) -> u32:
 	facets no_gc, fuel
-	if rows.len==0 or rows.len%3!=0 or (rows[0]&1)==0: return false
-	if prop==0: return true
-	if prop!=1: return false
-	var found:u32=0
-	let n=rows.len/3
-	for i in 0..<n:
-		let at=i*3
-		let flags=rows[at]
-		if (flags&15)!=3: return false
-		if i!=0 and (flags&16)!=0:
-			if found!=0: return false
-			found=at
-	if found==0 or (rows[found]&32)==0: return false
-	let raw=rows[found+2]
-	if rows[found+1]==1: return as_i32(raw)>=0
-	if rows[found+1]!=2: return false
+	if not mounted: return 0
+	if not carried: return 1
+	if kind!=0 or length==0 or state.len<6: return 0
+	state[0]=key
+	state[1]=key
+	state[2]=0
+	state[3]=0
+	state[4]=length
+	state[5]=0
+	return 2
+
+// Display::None is ordinal 2. Compare equal-length names incrementally,
+// including every byte after an embedded NUL. Slot zero is a valid owner.
+@export_abi
+pub fn ce_input_height_row(mounted,layout:bool,display:u32,disabled,parent:bool,key,id_length:u64,name,id:Slice[u8],edit state:Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if state.len<6 or not mounted or not layout or display==2 or disabled: return 0
+	if state[1]!=state[0] and id_length==state[4]:
+		if state[5]>=id_length or name.len==0 or id.len!=name.len or as_u64(name.len)>id_length-state[5]: return 0
+		var same=true
+		for i in 0..<name.len:
+			if id[i]!=name[i]:
+				same=false
+				break
+		if same:
+			state[5]+=as_u64(name.len)
+			if state[5]<id_length: return 4
+			if state[2]!=0: return 0
+			state[2]=1
+			state[3]=state[1]
+	state[5]=0
+	if parent:
+		state[1]=key
+		return 2
+	if state[2]==0: return 0
+	state[1]=state[3]
+	return 3
+
+@export_abi
+pub fn ce_input_height_style(border:bool,tag,raw:u32) -> bool:
+	facets no_gc, fuel
+	if not border: return false
+	if tag==1: return as_i32(raw)>=0
+	if tag!=2: return false
 	return (raw&2147483647)<2139095040 and f32_from_bits(raw)>=0.0

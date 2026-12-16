@@ -1,0 +1,5 @@
+pub record AppleTextBlock:
+	index: u32
+	y: u32
+	height: u32
+	lines: u32

@@ -1,0 +1,8 @@
+oracle0/gwn_take_0
+oracle0/gwn_admit_1
+oracle0/gwn_abi_len_2
+oracle0/gwn_count_3
+oracle0/gwn_ledger_4
+oracle0/gwn_hold_5
+oracle0/gwn_rewind_6
+oracle0/gwn_confirm_7

@@ -1,0 +1,17 @@
+file	line	class	was	became	result	seconds	source
+editing/naming.lsrk	11	1	>	>=	refused	19	if size>parts.len-i-5: return -1
+editing/naming.lsrk	13	1	and	or	refused	14	if tag==1 and (i==0 or end==parts.len):
+editing/naming.lsrk	13	1	==	!=	refused	14	if tag==1 and (i==0 or end==parts.len):
+editing/naming.lsrk	17	1	end==parts.len and not id.eq_at(id.len-size,text)	true	refused	13	if end==parts.len and not id.eq_at(id.len-size,text): return 0
+editing/naming.lsrk	17	1	==	!=	refused	16	if end==parts.len and not id.eq_at(id.len-size,text): return 0
+editing/naming.lsrk	17	1	and	or	refused	14	if end==parts.len and not id.eq_at(id.len-size,text): return 0
+editing/naming.lsrk	28	1	<	<=	refused	14	while i<expr.len:
+editing/naming.lsrk	28	1	i<expr.len	false	refused	14	while i<expr.len:
+editing/naming.lsrk	33	1	==	!=	refused	16	if tag==0: return 2
+editing/naming.lsrk	40	1	!=	==	refused	13	if candidate!=0: return candidate
+editing/naming.lsrk	40	1	candidate!=0	true	refused	14	if candidate!=0: return candidate
+editing/naming.lsrk	41	1	==	!=	refused	17	else if tag==3:
+editing/naming.lsrk	42	1	<	<=	refused	14	if size<15: return -1
+editing/naming.lsrk	42	1	size<15	false	refused	19	if size<15: return -1
+editing/naming.lsrk	44	1	>	>=	refused	13	if condition>size-15: return -1
+editing/naming.lsrk	44	1	condition>size-15	true	refused	14	if condition>size-15: return -1

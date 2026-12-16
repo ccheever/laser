@@ -72,6 +72,7 @@ def generated(work,run):
 def writers(work,rust,run):
     reference(work,rust,run)
     source=(work/'reference.rs').read_text().split('fn main()')[0]
+    source+=routine(Path('oracle/adapter/hooks.rs').read_text(),'grown')
     source+=routine(Path('oracle/adapter/hooks.rs').read_text(),'written')
     source+=Path('oracle/writers_bench.rs').read_text()
     src=work/'writers.rs'

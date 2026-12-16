@@ -37,10 +37,14 @@ The contract failure still blocks rung 3. The full check records
 The full run used compiler 3214567e49 and Rust 1.100.1 with the offline,
 locked reference fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f. The check
 preserves the full pins, host and command results in evidence.json.
+The full check from a clean local clone of d9e378a229 with a fresh
+scratch Rust copy and existing Cargo cache took 28 min 21 s. It
+finished above the reviewer's 15-minute target. See AUDIT-RESPONSE.md
+for the six findings and their checks.
 
-- 122 group tests and five provider tests passed under optimized
+- 130 group tests and six provider tests passed under optimized
   native, ASan/UBSan, Pilot and wasm32. The standalone run with
-  RUST_TREE unset passed. Lean approved 426 sites with 237 residual
+  RUST_TREE unset passed. Lean approved 431 sites with 236 residual
   checks on each architecture.
 - The reference reproduced 47,001 portable and 44,642 native
   observations, with 550 distinct pairs and 96 additional selector
@@ -53,12 +57,14 @@ preserves the full pins, host and command results in evidence.json.
   Rust. The latter included 71,443 refusals, 125,278 stale responses
   and 17,140 consumptions. Geometry, spelling, display, selector,
   key, command and movement comparisons also passed. See research.md.
-- All 17 targeted faults, eight shared-call bypasses and ten adapter
-  controls failed as expected, including skipped publication.
-  Five changed implementations rejected 191 of 200 seeded mutations.
-  Twelve unchanged files retain the 335a4d4504 results. Together the
-  sweeps rejected 661 of 673 faults with 12 equivalent changes explained
-  in mutation-survivors.tsv and no timeouts.
+- All 18 targeted faults including m6, eight shared-call bypasses and
+  twelve runtime adapter controls failed as expected. The build
+  guard rejected 119 source substitutions including F1. K matched
+  the pinned Rust methods for six root lists and 111 guard inputs.
+  Four audit sweeps rejected 159 of 160 mutations. Nine files have
+  sweeps on 3214567e49 and eight retain the 335a4d4504 results.
+  Together the sweeps rejected 661 of 673 faults with 12 equivalent
+  changes explained in mutation-survivors.tsv and no timeouts.
 - All 34 assigned Rust cases passed across the two configurations,
   comprising 23 routing, two heading and nine declarative scene cases.
   The filters include two extra input-group cases. The native dialog
@@ -67,12 +73,18 @@ preserves the full pins, host and command results in evidence.json.
   six ignored. The 89 library passes and four library ignores are
   included. The filtered runs overlap with those results.
 - The lead assembler joined routes, state and windows with 72 inputs,
-  9,651 lines and zero diagnostics. The merged inventory passes,
+  9,664 lines and zero diagnostics. The merged inventory passes,
   including local_drag.rs. Its fixed counts include one more line
   per file than the brief's newline totals.
-- The existing selector baseline measured 60% more requested storage,
-  13% slower median time on shuffled rows and 12% faster on sorted
-  rows. It excludes the new cache arena and read buffer.
+- The selector baseline measured 60% more requested storage,
+  0.6% slower median time on shuffled rows and 24% faster on sorted
+  rows. It excludes the cache arena and read buffer. Reverse inputs
+  expose quadratic cost. K took 281 ms for 20,000 selector entries
+  and 5.94 seconds for 100,000 mounts. AUDIT-RESPONSE.md has the Rust
+  comparisons, build guard scope and compiler history.
+- Text rendering now handles byte chunks and the workspace sizing
+  arithmetic reaches u32::MAX. Whole provider graphs still require
+  u32 offsets. Multi-gigabyte provider inputs remain unverified.
 
 ## Remaining failures and requests
 

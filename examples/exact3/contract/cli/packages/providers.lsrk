@@ -1,0 +1,71 @@
+from "workspace_policy.lsrk" import cli_policy_copy
+from "text.lsrk" import base_validate
+from "digest.lsrk" import base_sha256
+
+// A missing owner crosses the boundary as the empty key. A matched
+// root export is ".". Other matches must be subpaths beginning "./".
+@export_abi
+pub fn cli_exported_owner(name, key: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(key)!=as_u64(key.len) or base_validate(name)!=as_u64(name.len): return -2
+	if key.len==0:
+		let err=b"an implementation's exact.json is exported by its package"
+		if dst.len<=err.len: return -1
+		dst[0]=2
+		return as_i64(cli_policy_copy(s: err, pos: 1, edit dst:))
+	if key[0]!=46 or (key.len>1 and key[1]!=47): return -2
+	if key.len>dst.len or name.len>dst.len-key.len: return -1
+	dst[0]=1
+	let n=cli_policy_copy(s: name, pos: 1, edit dst:)
+	return as_i64(cli_policy_copy(s: key.tail(1), pos: n, edit dst:))
+
+fn cli_provider_inside(target: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not target.eq_at(0,b"./"): return false
+	var start: u32=2
+	for i in 2..<target.len:
+		if target[i]==47:
+			if i==start: return false
+			if i-start==1 and target[start]==46: return false
+			if i-start==2 and target.eq_at(start,b".."): return false
+			start=i+1
+	// The suffix check established a nonempty final "exact.json".
+	return true
+
+// The paths group selects the contract/default target. On a hit the
+// caller reads relative to the package root. Byte zero is the decision
+// (skip, read, refuse). On read, bytes 1.. are the relative file name.
+@export_abi
+pub fn cli_endorsed(key, target: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(key)!=as_u64(key.len) or base_validate(target)!=as_u64(target.len): return -2
+	if dst.len==0: return -1
+	if key.len<2 or not key.eq_at(0,b"./") or target.len<11 or not target.eq_at(target.len-11,b"/exact.json"):
+		dst[0]=0
+		return 1
+	if cli_provider_inside(target:):
+		if dst.len<target.len-1: return -1
+		dst[0]=1
+		return as_i64(cli_policy_copy(s: target.tail(2), pos: 1, edit dst:))
+	let head=b"export `"
+	let tail=b"` must name an exact.json inside its package"
+	if dst.len<=head.len+tail.len or dst.len-1-head.len-tail.len<key.len: return -1
+	dst[0]=2
+	let a=cli_policy_copy(s: head, pos: 1, edit dst:)
+	let b=cli_policy_copy(s: key, pos: a, edit dst:)
+	return as_i64(cli_policy_copy(s: tail, pos: b, edit dst:))
+
+// Hash the captured bytes before any serialization of the decoded value.
+@export_abi
+pub fn cli_provider_digest(kind, text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(kind)!=as_u64(kind.len) or base_validate(text)!=as_u64(text.len): return -2
+	if kind.len!=14 or not kind.eq_at(0,b"implementation"): return 0
+	if dst.len<64: return -1
+	var digest: FixedArray[u8,32]=fixed_new()
+	if base_sha256(s: text, edit dst: digest.as_mut_slice())!=32: return -2
+	let digits=b"0123456789abcdef"
+	for i in 0..<32:
+		dst[i*2]=digits[as_u32(digest[i]>>4)]
+		dst[i*2+1]=digits[as_u32(digest[i]&15)]
+	return 64

@@ -1763,3 +1763,189 @@ The default text fixture matches stock Debug. The callback preserves
 all 56 fields in declaration order. The scalar writer still requires
 additional K definitions for arbitrary floats, dynamic nested properties,
 grid and length records. Keep state.rs partial in the meantime.
+
+### Independent loader and tree adapter
+
+The combined module loader initially removed names(), which broke
+imports by graph, scene and jobs. oracle/groups.py now exposes the
+original flat manifest and checker to those clients. The module join
+explicitly selects the typed owners. Both paths use the same symbol
+scan. The 124-file module entry, field sibling and eleven dependencies
+match the previously built files byte for byte.
+
+Tree's pin has advanced to 3214567e. The rerun on 66a5dbf4f8 passed
+170 K tests and 71 adapter bypass checks. In the integrated Rust tests,
+style::tests::whole_tree_state_detects_a_missing_refusing_child_bit_and_local_refusal
+failed after 47 passes. At layout/api/src/style/tests.rs line 492 the
+stock test sets LayoutRefusal::UnsupportedSpace. The generated
+style/state.rs line 82 enters unreachable! in the tag 9 adapter.
+tree/oracle/adapter/state.rs and tree/state.lsrk should include that
+refusal in their existing nested formatting dispatch.
+
+### Graph peer installer on 7b685c7de8
+
+The flat loader rerun passed the 85 graph cases on three builds and
+approved 4,352 of 7,911 Lean sites on each target. The integrated
+exact-layout test build exited 101. graph/oracle/adapter/peers.py
+copies the lists child and lane adapters but omits crate::debug_sink
+from lists/oracle/adapter/private.rs. E0425 points to child_list.rs
+line 410 and lanes.rs line 165. It also installs text's lines adapter,
+which imports k::owned::host::Session. The graph binding needs the
+owned module installed by text/oracle/gate.py as well. Rust reported
+E0433 at lines.rs line 91 and E0599 at line 364. Please rerun the
+graph overlay with both peer dependencies installed.
+
+### Transaction audit and live jobs consumers on 3214567e
+
+txn/oracle/check.py line 73 adds jobs/oracle/adapter/exports.lsrk
+after loading jobs/SOURCES. The independent job adapter now calls 14
+functions outside that manifest. The archived full run stopped in
+txn/oracle/loans.py line 69 with the following missing calls.
+
+- driver.lsrk supplies la_live_begin, la_live_default, la_live_finish,
+  la_live_inline, la_live_return, la_live_select and la_live_unwind.
+- lifecycle.lsrk supplies la_live_diff.
+- view.lsrk supplies la_live_changed, la_live_overlay_put,
+  la_live_overlay_view and la_live_view.
+- nested.lsrk and text_frame.lsrk supply la_nested_invoke and
+  la_text_invoke.
+
+Include all six entries in jobs/CONSUMERS with loans.join, including
+storage.lsrk for the internal calls. Keep the existing staging step.
+A scratch lead join with all six and the actual jobs adapter exports
+passed the symbol check and native64 Lean (8,163/14,385). The lead
+module loader now coalesces the imports and includes these consumers.
+The flat manifest stays unchanged. This supersedes the earlier guidance
+to keep the consumers separate from the module build. The independent
+transaction check has its own source list and still needs that update.
+
+### Tree journal and transaction check after 06fc225606
+
+The transaction lane now includes jobs/CONSUMERS. The 14 unresolved
+jobs calls above are fixed. The merged tree also handles UnsupportedSpace
+and its updated evidence reports 112 layout and 67 flex passes.
+
+The transaction snapshot check now stops at txn/oracle/loans.py line
+69 with AssertionError for la_tree_bind_removed and la_tree_take_removed.
+The lead module build follows tree/oracle/run_tree.py. When loading
+tree/session.lsrk and tree/provider.lsrk include tree/journal.lsrk,
+exclude the two parent reference loops after the matching marker in
+tree/undo.lsrk and pass edit h: to la_simple_tree_restore_children in
+the generated transaction entry. Keep the two loops in the flat recipe.
+The published field module stays fields.lsrk. The lead generates the
+public exchange types as exchange.lsrk to avoid a name collision.
+
+The node journal now moves LaTxnNodeSave.fields with its complete
+epochs, options, membership and styles. Finish it through the field
+operation in txn/owners/nodes.lsrk. The job and transaction ticket
+layouts and the ordering of holds have not changed.
+
+## Build at integration aa4e82d684f
+
+A clean checkout failed before compilation with
+`ValueError: unresolved joined calls ['la_tree_bind_removed', 'la_tree_take_removed']`.
+Both definitions are already in tree/journal.lsrk. The lead recipe in
+PLAN.md now loads that file. A clean local fast-forward to 85440972af
+built native64 and wasm32 in 111 seconds with an empty compiler cache.
+Use `./check.sh build` for compilation and `./check.sh joined` for
+the consumer tests. The production record layouts are unchanged.
+
+### tree
+
+Accepted the journal recipe. The module join stages tree, styles,
+leaves and fields, adds the provider and journal to the session, and
+keeps the two reference loops for the independent comparison. The
+generated public record module is exchange.lsrk. The job can suspend
+the entire LaAncestorUndo through LaAncestorOwner and the save and
+resume operations in shared/ancestors.lsrk. Use shared/paged_tree.lsrk
+for high indices and shared/paged_text.lsrk for u64 byte offsets.
+Use shared/calculations.lsrk and shared/calc_values.lsrk for retained
+expressions. General nested grid and fractional Debug values still
+need their writer. The current formatter must decline unsupported fields.
+
+### txn
+
+Your separate symbol check at txn/oracle/loans.py line 69 needs the
+same tree/journal.lsrk definitions. Follow the tree section of PLAN.md
+and pass edit h: at txn/restore.lsrk line 116 in the module build.
+The heap is already writable there. Use shared/chunks.lsrk for the
+undo prefix, shared/node_journal.lsrk for LaFieldSave and LaLeafSave,
+and shared/ancestors.lsrk for the saved walk. Keep the existing turn,
+identity and transaction ticket. The paged directory does not yet
+provide a general paged heap for arbitrary removed rows.
+
+### jobs and observe
+
+Retain the flat SOURCES lists for the existing callers. The module
+loader coalesces the six jobs/CONSUMERS imports before declarations
+and includes observe/saved.lsrk. No peer needs to concatenate import
+headers into the flat entry. Both independent loader reruns passed.
+
+### graph and text
+
+The parent pin is 3214567e. The staged text validator now matches
+snapshot 007. The graph overlay still needs the two bindings identified
+in the graph peer installer note above. Keep the original text source
+and the paragraph slot across each outstanding shape request.
+
+### lengths, lists, scene, views and leaf
+
+No new shared record edits requested. Keep the frame child constructor
+and the private list constructor separate as in the module join.
+The lists pin and scene case 308 failures above remain open.
+
+## Journal integration follow-up at 736747af47
+
+### txn
+
+Your loader in txn/oracle/check.py line 88 adds the session and provider
+after reading the flat tree source list. That list keeps the two reference
+loops and omits the journal. This leaves `la_tree_bind_removed` and
+`la_tree_take_removed` unresolved in txn/oracle/loans.py line 69 even
+though the crate build passes. For this join only, replace line 88 with
+the following assembly before splitting off the test code.
+
+```python
+undo = (API / "tree/undo.lsrk").read_text()
+before, reference = undo.split("// Parent reference loops.")
+assert reference.count("\nfn ") == 2 and code.count(undo) == 1
+code = code.replace(undo, before)
+call = "la_simple_tree_restore_children(edit m:, h:,"
+assert code.count(call) == 1
+code = code.replace(call, "la_simple_tree_restore_children(edit m:, edit h:,")
+code = loans.join(code, [API / "tree/session.lsrk", API / "tree/provider.lsrk",
+                         API / "tree/journal.lsrk", *consumers])
+```
+
+This resolved all 2,927 production names and 3,096 replay names. Both
+targets then rejected txn/oracle/owners/nodes.lsrk line 17 with
+`LSR0106: call to la_tree_prepare_fields has 7 argument(s), expected 9`
+at line 26328 of the generated audit.lsrk. The tree now sets the
+epochs, limit, reason, member and unsupported count itself. Its first
+guard also rejects data shorter than 14 words.
+
+In la_txn_sample_row keep the first five initializers through m[25].
+Replace the remaining setup and call with the following. This supplies
+the original values to tree/session.lsrk lines 120–133 and keeps all
+discard and orphan assertions intact.
+
+```k
+	m[37]=7
+	m[38]=1
+	var data: FixedArray[u32, 14]=fixed_new()
+	data[10]=34
+	data[11]=2
+	data[12]=2
+	data[13]=4
+	return la_tree_prepare_fields(edit m:, edit h:, index: 0, generation: 3, data: data.as_slice(), text: b"x", version: 19, epoch: 11, style_epoch: 5)
+```
+
+I tested these changes in scratch on 3214567e. The corrected txn
+production build passed native64 and wasm32 with Lean approving
+8,147/14,413 sites on each and 6,266 residual. Both targets accepted
+the corrected 14-module replay with `laser check`. The two answer tests
+and all 160 other replay tests passed on native O3, ASan/UBSan and Pilot,
+including test_la_txn_orphan_batch and test_la_txn_discard_fields.
+The group checkout and its evidence are unchanged. After applying these
+changes, regenerate the group's snapshot from the corrected sources
+and rerun its independent check.
