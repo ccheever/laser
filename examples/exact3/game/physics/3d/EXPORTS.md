@@ -252,3 +252,18 @@ signed bucket's bits intact.
 | `p3_entry_find(rows, start, key)` | Start at or before the end with a valid tag. Find a joint by its entity key or a contact by both endpoints and both subshapes. A miss returns the length. |
 | `p3_entry_bucket(edit rows, slot, bits)` | Update a valid slot and return whether the bucket changed. |
 | `p3_entry_clear(edit rows)` | Clear the directory and return its previous count. |
+
+## Narrow dispatch
+
+Import `P3Narrow`, `p3_narrow_create(terrain)` and
+`p3_narrow_route(config, end, a, b)` from `shared/narrow.lsrk`.
+Retain the configuration for the attempt. The terrain owner supplies
+the surface end for each key. Pass a value above one for no surface.
+The two geometry tags must be in 0 through 4.
+
+| Result | Operation |
+|---|---|
+| 0 | Ordinary contact, including the unit implementation |
+| 1 | Source contact on the first mesh |
+| 2 | Source contact on the second mesh with the returned patch flipped |
+| 3 | Empty patch for two terrain meshes |

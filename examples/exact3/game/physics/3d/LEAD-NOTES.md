@@ -725,3 +725,29 @@ or a joint. Pass the position after the last match for duplicates.
 
 In `src/step.rs` (1,063), clear the directory together with the
 point columns only when the attempt has finished.
+
+## Narrow.narrow
+
+Import `P3Narrow` and the two operations from `shared/narrow.lsrk`.
+
+### terrain
+
+In `src/source_geometry.rs` (131), replace the route decision in
+`p3_source_route` with `p3_narrow_route`. Lend the surface end from
+Ground for terrain. Mode 2 must reverse the input normal and flip
+the result exactly once. Mode 3 skips both kernels.
+
+### step
+
+In `src/step.rs` (1,063), retain `p3_narrow_create` for the chosen
+implementation across the attempt.
+
+### drift
+
+For `src/ccd.rs` (740), carry that configuration to each discovery.
+Resolve the current surface end for each pair.
+
+### search
+
+In `src/ccd/search.rs` (738), call the route with the two selected
+part tags. Pass the same scratch to the selected contact operation.
