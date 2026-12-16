@@ -6,9 +6,14 @@ import re
 import subprocess
 import tempfile
 
-def joined():
-    return "".join(re.sub(r"(?m)^from .*\n","",Path(f).read_text())+"\n"
-                   for f in Path("order").read_text().splitlines())
+def joined(root=Path(".")):
+    def source(name):
+        text = (root/name).read_text()
+        # The published SHA file uses two spaces per level. Normalize
+        # only the temporary join, after checking the original bytes.
+        text = re.sub(r"(?m)^(?:  )+", lambda m: "\t"*(len(m[0])//2), text)
+        return re.sub(r"(?m)^from .*\n", "", text)+"\n"
+    return "".join(source(name) for name in (root/"order").read_text().splitlines())
 
 def checked_report(source, output, count, *, mutant=False):
     report=json.loads(output)

@@ -1,0 +1,103 @@
+// Emit Rust declarations only for the ABI adapter. The K catalogue
+// itself uses the validated table, independently of these source files.
+fn dg_constant(b: Slice[u8], id: u64, edit w: DgWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let size=dg_len(id)
+	for i in 0..<size:
+		var x=b[as_u32(id)+i]
+		if x==45 or x==46: x=95
+		if x>=97: x=x-32
+		if not dg_byte(edit w:, edit dst:, x:): return false
+	return true
+
+fn dg_variant(b: Slice[u8], word: u64, edit w: DgWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let start=as_u32(word)
+	if not dg_byte(edit w:, edit dst:, x: b[start]-32): return false
+	return dg_write(edit w:, edit dst:, b:, a: dg_span(lo: start+1, hi: start+dg_len(word)))
+
+fn dg_declarations(t: Slice[u64], b: Slice[u8], list: u32, edit w: DgWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var n=dg_first(t:, n: list)
+	while n!=0:
+		if not dg_put(edit w:, edit dst:, v: b"pub const "): return false
+		if not dg_constant(b:, id: t[n+7], edit w:, edit dst:): return false
+		if not dg_put(edit w:, edit dst:, v: b":Id=Id{name:"): return false
+		if not dg_quote(edit w:, edit dst:, b:, a: t[n+7]): return false
+		if not dg_put(edit w:, edit dst:, v: b",class:Class::"): return false
+		if not dg_variant(b:, word: t[n+8], edit w:, edit dst:): return false
+		if not dg_put(edit w:, edit dst:, v: b",severity:Severity::"): return false
+		if not dg_variant(b:, word: t[n+9], edit w:, edit dst:): return false
+		if not dg_put(edit w:, edit dst:, v: b",title:"): return false
+		if not dg_quote(edit w:, edit dst:, b:, a: t[n+10]): return false
+		if not dg_put(edit w:, edit dst:, v: b"};\n"): return false
+		n=dg_next(t:, n:)
+	if not dg_put(edit w:, edit dst:, v: b"pub const ALL:&[Id]=&["): return false
+	n=dg_first(t:, n: list)
+	while n!=0:
+		if not dg_constant(b:, id: t[n+7], edit w:, edit dst:): return false
+		if not dg_byte(edit w:, edit dst:, x: 44): return false
+		n=dg_next(t:, n:)
+	return dg_put(edit w:, edit dst:, v: b"];")
+
+fn dg_include(b: Slice[u8], id: u64, edit w: DgWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not dg_put(edit w:, edit dst:, v: b"concat!(env!(\"CARGO_MANIFEST_DIR\"),\"/fixtures/\","): return false
+	return dg_quote(edit w:, edit dst:, b:, a: id)
+
+fn dg_tree_source(b: Slice[u8], id: u64, dir, tree: Slice[u8], edit w: DgWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var r=dg_reader()
+	if not dg_put(edit w:, edit dst:, v: b"&["): return false
+	while r.i<tree.len:
+		let path=dg_part(s: tree, edit r:)
+		let bytes=dg_part(s: tree, edit r:)
+		if r.bad: return false
+		if not dg_put(edit w:, edit dst:, v: b"FixtureFile{path:"): return false
+		if not dg_quote(edit w:, edit dst:, b: tree, a: path): return false
+		if not dg_put(edit w:, edit dst:, v: b",bytes:include_bytes!("): return false
+		if not dg_include(b:, id:, edit w:, edit dst:): return false
+		if not dg_put(edit w:, edit dst:, v: dir): return false
+		if not dg_quote(edit w:, edit dst:, b: tree, a: path): return false
+		if not dg_put(edit w:, edit dst:, v: b"))},"): return false
+	return dg_byte(edit w:, edit dst:, x: 93)
+
+fn dg_entry_source(t: Slice[u64], b: Slice[u8], n: u32, input, repaired: Slice[u8], edit w: DgWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let id=t[n+7]
+	if not dg_put(edit w:, edit dst:, v: b"Entry{id:crate::ids::"): return false
+	if not dg_constant(b:, id:, edit w:, edit dst:): return false
+	if not dg_put(edit w:, edit dst:, v: b",layer:"): return false
+	if not dg_quote(edit w:, edit dst:, b:, a: t[n+11]): return false
+	if not dg_put(edit w:, edit dst:, v: b",rule:"): return false
+	if not dg_quote(edit w:, edit dst:, b:, a: t[n+12]): return false
+	if not dg_put(edit w:, edit dst:, v: b",input:"): return false
+	if not dg_tree_source(b:, id:, dir: b",\"/input/\",", tree: input, edit w:, edit dst:): return false
+	if not dg_put(edit w:, edit dst:, v: b",record:include_str!("): return false
+	if not dg_include(b:, id:, edit w:, edit dst:): return false
+	if not dg_put(edit w:, edit dst:, v: b",\"/record.json\")),repaired:"): return false
+	if not dg_tree_source(b:, id:, dir: b",\"/repaired/\",", tree: repaired, edit w:, edit dst:): return false
+	return dg_put(edit w:, edit dst:, v: b"},\n")
+
+fn dg_sources(t: Slice[u64], b: Slice[u8], list: u32, data: Slice[u8], edit w: DgWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not dg_put(edit w:, edit dst:, v: b"pub const ID_BUDGET:usize="): return false
+	if not dg_number(edit w:, edit dst:, high: 0, low: t[list+7]): return false
+	if not dg_put(edit w:, edit dst:, v: b";\npub static ENTRIES:&[Entry]=&[\n"): return false
+	var n=dg_first(t:, n: list)
+	var r=dg_reader()
+	while n!=0:
+		let id=dg_part(s: data, edit r:)
+		let files=dg_part(s: data, edit r:)
+		let record_=dg_part(s: data, edit r:)
+		let fixed=dg_part(s: data, edit r:)
+		if r.bad or dg_len(files)==0: return false
+		if not dg_equal(x: b, y: data, a: t[n+7], z: id): return false
+		let raw=data.tail(as_u32(record_))
+		if not dg_utf(raw.take(dg_len(record_))): return false
+		let a=data.tail(as_u32(files))
+		let z=data.tail(as_u32(fixed))
+		if not dg_entry_source(t:, b:, n:, input: a.take(dg_len(files)), repaired: z.take(dg_len(fixed)), edit w:, edit dst:): return false
+		n=dg_next(t:, n:)
+	if r.i!=data.len: return false
+	return dg_put(edit w:, edit dst:, v: b"];")
