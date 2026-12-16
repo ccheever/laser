@@ -1,6 +1,7 @@
 #[path="output.rs"] mod k;
 #[path="local_delivery.rs"] mod local_delivery;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap,BTreeSet};
+include!("map_cases.rs");
 include!("attach.rs");
 fn next(seed:&mut u64,n:usize)->usize{
     *seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1);
@@ -120,5 +121,6 @@ fn main(){
         for i in 0..n {assert_eq!(answer[i],map.get(&keys[i]).map_or(0,|&j|j as u64+11),"{case} {keys:?}");}
         trials+=1;
     }
-    println!("{attachments} {attachments} {} {inventories} {trials} {attachments}",bytes.len());
+    let published=publication_maps(&mut seed);
+    println!("{attachments} {attachments} {} {inventories} {trials} {attachments} {published}",bytes.len());
 }

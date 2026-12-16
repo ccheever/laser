@@ -2,7 +2,22 @@
 
 ## For the lead
 
-No record additions. The default lexical order works. Include sanitize to
+Use the shared file_map.lsrk module and shared/adapter/file_map.rs.
+web_output_publication takes flat(files) and the packed published paths
+in authored-key order. Each six-word row gives one-based file and
+fingerprint handles (zero for absence), then exclusive path and body
+spans in the stored map. Asset-only rows carry an empty body. Flags
+distinguish these from empty prepared files. The host writes those
+spans and passes the handles to the requested effects.
+
+For output.rs the map has no fingerprint cache, installed-path transition,
+receipt or staging lifetime. Please expose K operations for reuse and
+installation, receipt staging, cleanup and commit, with the opaque host
+file handles they need. All three consumers need a checked way to carry
+maps larger than a u32 flat slice and report pool exhaustion separately
+from malformed input. Replaced bodies stay in the append-only byte pool.
+
+The default lexical order works. Include sanitize to
 provide web_escape_inline_style. The five-group join of chunks, sanitize,
 images, records and output passes laser check. Use one copy each of the
 base 007 digest, JSON, number and text functions. The Contract agent and
@@ -29,7 +44,7 @@ oracle/adapter/vendor so their private imports cannot enter the web join.
   The host may retire the job after status 0, 4 or 5. Never reset the
   epoch for another job with the same resources.
 
-- Before web_output_write, pack in-memory names followed by published
+- For the independent inventory cross-check, pack in-memory names followed by published
   asset paths in authored-key order. web_output_inventory returns the
   number of distinct exact paths in byte order. Rows contain alternating
   one-based file and fingerprint handles, each relative to its own input.
