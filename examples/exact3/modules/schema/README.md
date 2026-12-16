@@ -98,6 +98,24 @@ per-file source, public replay and private test fingerprints. The constant
 Unicode table has no candidates. See AUDIT-RESPONSE.md for the new tests
 and mutation-survivors.tsv for equivalent edits. Sampling is finite.
 
+## Local Release for the CLI
+
+[The CLI interface](EXPORTS.md) joins oracle/order followed by
+oracle/cli-order. The optional library produces a tag 32 Release,
+compact JSON, a counted inspection display and structured app.json
+errors. It uses the same target and receipt fields as the Apple
+provider. The host supplies plan extensions, files and resolver
+completions. The CLI owns its command state and publication policy.
+
+Use ./check.sh cli in the complete repository to regenerate
+oracle/cli-fixtures.jsonl in scratch, run the CLI's K consumers on
+the returned buffers and check the six new bindings. The full check
+also runs these tests. Without the CLI tree the general check compares
+the provider bytes directly with pinned fixtures. The dedicated cli
+command requires the consumer tree. See cli-evidence.json for the
+linked run. The K-only command checks the extension without Rust.
+The optional joins leave the core ABI and the Apple API unchanged.
+
 ## Apple provider extension
 
 [EXPORTS.md](EXPORTS.md) lists the stable types and operations for
@@ -356,7 +374,7 @@ sample. See research.md for scope and earlier failures.
 
 The root predicate re-exports and the local Apple and release re-exports use the same entries. SchemaError and ClosureError Display map to ms_schema_error_display and ms_closure_error_display. Derived traits use the row representation above.
 
-The harness has 4,684 lines across check.sh and the top-level Rust,
+The harness has 5,024 lines across check.sh and the top-level Rust,
 include, Python, JavaScript and shell sources in oracle/. The adapter
 has 1,083 lines including its overlay installer. Neither figure includes
 data, K sources, generated bindings or the unmodified Rust test files.
