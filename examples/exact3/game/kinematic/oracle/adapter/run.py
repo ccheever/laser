@@ -38,7 +38,7 @@ pub use port::*;
     }
 }
 """
-faults={'kin_character_new': 'KinCharacter{radius:0.0,..v}', 'kin_walkable': '!v', 'kin_sentence': 'v-v'}
+faults={'kin_motion_rows':'!v', 'kin_hits':'v^1', 'kin_character_new': 'KinCharacter{radius:0.0,..v}', 'kin_walkable': '!v', 'kin_sentence': 'v-v'}
 for fn,args,ret in re.findall(r'^pub fn (\w+)\(([^)]*)\) -> (Result<[^\n]+>) \{', (ffi/'port.rs').read_text(),re.M):
     if not fn.startswith(('idp_','kin_','kinematic_','ply_','game_music_')): continue
     names=','.join(a.split(':')[0].strip() for a in args.split(',') if a)
@@ -127,6 +127,8 @@ def challenge(entry, binary, case):
                        env={**os.environ,'FAULT_'+entry:'1'})
     assert neg.returncode and f'K_FAULT[{entry}]' in neg.stdout and '1 failed' in neg.stdout,(entry,neg.stdout[-1200:])
     results.setdefault('result_controls',{})[entry]=dict(command=' '.join(cmd),exit=neg.returncode)
+challenge('kin_motion_rows','kinematic','bodies::a_rollback_before_any_trigger_update_still_meets_the_bodies')
+challenge('kin_hits','kinematic','limits::it_is_moved_out_together_or_says_what_it_is_inside')
 challenge('kin_walkable','kinematic','walking::walks_down_stairs_and_a_ramp_without_leaving_the_ground')
 challenge('kin_sentence','kinematic','triggers::a_sensor_touching_past_its_bound_is_refused_by_name')
 challenge('kin_character_new','kinematic','walking::walks_down_stairs_and_a_ramp_without_leaving_the_ground')

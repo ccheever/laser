@@ -26,4 +26,7 @@ vendor/num/writer.lsrk
 vendor/num/text.lsrk
 mover.lsrk
 contact.lsrk
+hit_row.lsrk
 hits.lsrk
+motion_row.lsrk
+motions.lsrk

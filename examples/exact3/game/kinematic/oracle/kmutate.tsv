@@ -201,46 +201,6 @@ example.lsrk	53	1	==	!=	refused	1	if r.op==3: r.action=5	9d7587d8ff26367b49c573e
 example.lsrk	53	3	5	4	refused	1	if r.op==3: r.action=5	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
 example.lsrk	58	3	30	29	refused	1	var order: FixedArray[u32, 30]=fixed_new()	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
 example.lsrk	60	3	15	14	refused	1	return f64_from_bits(samples.at(order.at(15)))	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-hits.lsrk	4	1	word>=0x80000000	true	refused	2	if word>=0x80000000: return ~word	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-hits.lsrk	4	1	>=	>	refused	2	if word>=0x80000000: return ~word	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-hits.lsrk	12	1	x!=y	true	refused	2	if x!=y:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-hits.lsrk	12	1	!=	==	refused	2	if x!=y:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-hits.lsrk	13	1	penetrating	false	refused	2	if penetrating: return x>y	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-hits.lsrk	13	1	>	>=	SURVIVED	2	if penetrating: return x>y	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-hits.lsrk	15	1	owners.at(i)!=owners.at(j)	false	refused	2	if owners.at(i)!=owners.at(j): return owners.at(i)<owners.at(j)	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-hits.lsrk	15	1	owners.at(i)!=owners.at(j)	true	refused	2	if owners.at(i)!=owners.at(j): return owners.at(i)<owners.at(j)	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-hits.lsrk	15	1	!=	==	refused	2	if owners.at(i)!=owners.at(j): return owners.at(i)<owners.at(j)	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-hits.lsrk	16	1	not penetrating	true	refused	2	if not penetrating:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-hits.lsrk	16	1	not	(removed)	refused	2	if not penetrating:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-hits.lsrk	17	1	<	<=	SURVIVED	2	if (a>>32)!=(b>>32): return (a>>32)<(b>>32)	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-hits.lsrk	17	1	!=	==	refused	1	if (a>>32)!=(b>>32): return (a>>32)<(b>>32)	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-hits.lsrk	17	1	(a>>32)!=(b>>32)	false	refused	2	if (a>>32)!=(b>>32): return (a>>32)<(b>>32)	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-hits.lsrk	17	1	(a>>32)!=(b>>32)	true	refused	2	if (a>>32)!=(b>>32): return (a>>32)<(b>>32)	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-hits.lsrk	18	1	parts.at(i)!=parts.at(j)	false	refused	2	if parts.at(i)!=parts.at(j): return parts.at(i)<parts.at(j)	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-hits.lsrk	18	1	<	<=	SURVIVED	2	if parts.at(i)!=parts.at(j): return parts.at(i)<parts.at(j)	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-hits.lsrk	18	1	!=	==	refused	2	if parts.at(i)!=parts.at(j): return parts.at(i)<parts.at(j)	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-hits.lsrk	18	1	parts.at(i)!=parts.at(j)	true	refused	2	if parts.at(i)!=parts.at(j): return parts.at(i)<parts.at(j)	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-hits.lsrk	20	1	<	<=	refused	2	return i<j	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-hits.lsrk	26	1	<	<=	refused	2	while i<n/2:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-hits.lsrk	26	1	i<n/2	false	refused	2	while i<n/2:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-hits.lsrk	28	1	and	or	refused	1	if child+1<n and kin_hit_less(rank:, owners:, parts:, i: order.at(child), j: order.at(child+1), penetrating:): child+=1	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-hits.lsrk	28	1	child+1<n and kin_hit_less(rank:, owners:, parts:, i: order.at(child), j: order.at(child+1), penetrating:)	false	refused	2	if child+1<n and kin_hit_less(rank:, owners:, parts:, i: order.at(child), j: order.at(child+1), penetrating:): child+=1	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-hits.lsrk	28	1	child+1<n and kin_hit_less(rank:, owners:, parts:, i: order.at(child), j: order.at(child+1), penetrating:)	true	refused	2	if child+1<n and kin_hit_less(rank:, owners:, parts:, i: order.at(child), j: order.at(child+1), penetrating:): child+=1	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-hits.lsrk	28	1	<	<=	refused	2	if child+1<n and kin_hit_less(rank:, owners:, parts:, i: order.at(child), j: order.at(child+1), penetrating:): child+=1	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-hits.lsrk	29	1	not kin_hit_less(rank:, owners:, parts:, i: value, j: order.at(child), penetrating:)	true	refused	3	if not kin_hit_less(rank:, owners:, parts:, i: value, j: order.at(child), penetrating:): break	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-hits.lsrk	29	1	not kin_hit_less(rank:, owners:, parts:, i: value, j: order.at(child), penetrating:)	false	refused	2	if not kin_hit_less(rank:, owners:, parts:, i: value, j: order.at(child), penetrating:): break	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-hits.lsrk	29	1	not	(removed)	refused	2	if not kin_hit_less(rank:, owners:, parts:, i: value, j: order.at(child), penetrating:): break	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-hits.lsrk	33	1	true	false	SURVIVED	3	return true	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-hits.lsrk	39	1	!=	==	refused	2	if owners.len!=n or parts.len!=n or order.len<n: return false	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-hits.lsrk	39	1	<	<=	refused	1	if owners.len!=n or parts.len!=n or order.len<n: return false	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-hits.lsrk	39	1	owners.len!=n or parts.len!=n or order.len<n	true	refused	1	if owners.len!=n or parts.len!=n or order.len<n: return false	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-hits.lsrk	39	1	false	true	refused	2	if owners.len!=n or parts.len!=n or order.len<n: return false	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-hits.lsrk	39	1	or	and	refused	1	if owners.len!=n or parts.len!=n or order.len<n: return false	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-hits.lsrk	39	1	or	and	refused	2	if owners.len!=n or parts.len!=n or order.len<n: return false	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-hits.lsrk	39	1	owners.len!=n or parts.len!=n or order.len<n	false	refused	2	if owners.len!=n or parts.len!=n or order.len<n: return false	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-hits.lsrk	40	1	<	<=	refused	1	for i in 0..<n:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-hits.lsrk	45	1	<	<=	refused	0	for j in 1..<n:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-hits.lsrk	51	1	true	false	refused	2	return true	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
 lib.lsrk	5	1	outside	true	refused	1	if outside: return 0	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
 lib.lsrk	5	1	outside	false	refused	1	if outside: return 0	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
 lib.lsrk	7	1	since or (walked and not keep_bodies) or fork	false	refused	1	if since or (walked and not keep_bodies) or fork: flags=flags|1	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
@@ -441,3 +401,61 @@ walk.lsrk	136	1	or	and	refused	1	if depth-skin>=least or i==4: return 2	9d7587d8
 walk.lsrk	163	1	travel==length	true	refused	1	if travel==length: return gm_v3_add(a: start, b: by)	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
 walk.lsrk	182	1	i%50<25	false	refused	1	if i%50<25: return GMV3(x: speed, y: fall, z: side)	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
 walk.lsrk	182	1	i%50<25	true	refused	1	if i%50<25: return GMV3(x: speed, y: fall, z: side)	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
+hits.lsrk	5	1	word>=0x80000000	true	refused	2	if word>=0x80000000: return ~word	3214567e49a7c269f30b969994aa3e2fde1541a2
+hits.lsrk	5	1	word>=0x80000000	false	refused	2	if word>=0x80000000: return ~word	3214567e49a7c269f30b969994aa3e2fde1541a2
+hits.lsrk	5	1	>=	>	refused	1	if word>=0x80000000: return ~word	3214567e49a7c269f30b969994aa3e2fde1541a2
+hits.lsrk	11	1	penetrating	false	refused	2	if penetrating:	3214567e49a7c269f30b969994aa3e2fde1541a2
+hits.lsrk	11	1	penetrating	true	refused	2	if penetrating:	3214567e49a7c269f30b969994aa3e2fde1541a2
+hits.lsrk	14	1	x!=y	false	refused	3	if x!=y:	3214567e49a7c269f30b969994aa3e2fde1541a2
+hits.lsrk	14	1	!=	==	refused	2	if x!=y:	3214567e49a7c269f30b969994aa3e2fde1541a2
+hits.lsrk	14	1	x!=y	true	refused	2	if x!=y:	3214567e49a7c269f30b969994aa3e2fde1541a2
+hits.lsrk	15	1	penetrating	false	refused	3	if penetrating: return x>y	3214567e49a7c269f30b969994aa3e2fde1541a2
+hits.lsrk	15	1	penetrating	true	refused	2	if penetrating: return x>y	3214567e49a7c269f30b969994aa3e2fde1541a2
+hits.lsrk	15	1	>	>=	SURVIVED	2	if penetrating: return x>y	3214567e49a7c269f30b969994aa3e2fde1541a2
+hits.lsrk	16	1	<	<=	SURVIVED	2	return x<y	3214567e49a7c269f30b969994aa3e2fde1541a2
+hits.lsrk	17	1	!=	==	refused	3	if a.owner!=b.owner: return a.owner<b.owner	3214567e49a7c269f30b969994aa3e2fde1541a2
+hits.lsrk	17	1	<	<=	SURVIVED	2	if a.owner!=b.owner: return a.owner<b.owner	3214567e49a7c269f30b969994aa3e2fde1541a2
+hits.lsrk	17	1	a.owner!=b.owner	false	refused	2	if a.owner!=b.owner: return a.owner<b.owner	3214567e49a7c269f30b969994aa3e2fde1541a2
+hits.lsrk	17	1	a.owner!=b.owner	true	refused	2	if a.owner!=b.owner: return a.owner<b.owner	3214567e49a7c269f30b969994aa3e2fde1541a2
+hits.lsrk	18	1	not	(removed)	refused	2	if not penetrating:	3214567e49a7c269f30b969994aa3e2fde1541a2
+hits.lsrk	18	1	not penetrating	true	refused	2	if not penetrating:	3214567e49a7c269f30b969994aa3e2fde1541a2
+hits.lsrk	18	1	not penetrating	false	refused	2	if not penetrating:	3214567e49a7c269f30b969994aa3e2fde1541a2
+hits.lsrk	19	1	a.present!=b.present	true	refused	3	if a.present!=b.present: return a.present<b.present	3214567e49a7c269f30b969994aa3e2fde1541a2
+hits.lsrk	19	1	!=	==	refused	2	if a.present!=b.present: return a.present<b.present	3214567e49a7c269f30b969994aa3e2fde1541a2
+hits.lsrk	19	1	a.present!=b.present	false	refused	2	if a.present!=b.present: return a.present<b.present	3214567e49a7c269f30b969994aa3e2fde1541a2
+hits.lsrk	19	1	<	<=	SURVIVED	1	if a.present!=b.present: return a.present<b.present	3214567e49a7c269f30b969994aa3e2fde1541a2
+hits.lsrk	20	1	a.part!=b.part	true	refused	2	if a.part!=b.part: return a.part<b.part	3214567e49a7c269f30b969994aa3e2fde1541a2
+hits.lsrk	20	1	a.part!=b.part	false	refused	2	if a.part!=b.part: return a.part<b.part	3214567e49a7c269f30b969994aa3e2fde1541a2
+hits.lsrk	20	1	!=	==	refused	3	if a.part!=b.part: return a.part<b.part	3214567e49a7c269f30b969994aa3e2fde1541a2
+hits.lsrk	21	1	<	<=	refused	2	return a.sequence<b.sequence	3214567e49a7c269f30b969994aa3e2fde1541a2
+hits.lsrk	27	1	<	<=	refused	2	while i<n/2:	3214567e49a7c269f30b969994aa3e2fde1541a2
+hits.lsrk	27	1	i<n/2	false	refused	1	while i<n/2:	3214567e49a7c269f30b969994aa3e2fde1541a2
+hits.lsrk	29	1	<	<=	refused	3	if child+1<n and kin_hit_less(a: rows[child], b: rows[child+1], penetrating:): child+=1	3214567e49a7c269f30b969994aa3e2fde1541a2
+hits.lsrk	29	1	child+1<n and kin_hit_less(a: rows[child], b: rows[child+1], penetrating:)	false	refused	3	if child+1<n and kin_hit_less(a: rows[child], b: rows[child+1], penetrating:): child+=1	3214567e49a7c269f30b969994aa3e2fde1541a2
+hits.lsrk	29	1	child+1<n and kin_hit_less(a: rows[child], b: rows[child+1], penetrating:)	true	refused	2	if child+1<n and kin_hit_less(a: rows[child], b: rows[child+1], penetrating:): child+=1	3214567e49a7c269f30b969994aa3e2fde1541a2
+hits.lsrk	29	1	and	or	refused	2	if child+1<n and kin_hit_less(a: rows[child], b: rows[child+1], penetrating:): child+=1	3214567e49a7c269f30b969994aa3e2fde1541a2
+hits.lsrk	30	1	not	(removed)	refused	2	if not kin_hit_less(a: value, b: rows[child], penetrating:): break	3214567e49a7c269f30b969994aa3e2fde1541a2
+hits.lsrk	30	1	not kin_hit_less(a: value, b: rows[child], penetrating:)	true	refused	2	if not kin_hit_less(a: value, b: rows[child], penetrating:): break	3214567e49a7c269f30b969994aa3e2fde1541a2
+hits.lsrk	30	1	not kin_hit_less(a: value, b: rows[child], penetrating:)	false	refused	2	if not kin_hit_less(a: value, b: rows[child], penetrating:): break	3214567e49a7c269f30b969994aa3e2fde1541a2
+hits.lsrk	34	1	true	false	SURVIVED	2	return true	3214567e49a7c269f30b969994aa3e2fde1541a2
+hits.lsrk	40	1	<	<=	refused	1	for i in 0..<n:	3214567e49a7c269f30b969994aa3e2fde1541a2
+hits.lsrk	45	1	<	<=	refused	1	for j in 0..<half:	3214567e49a7c269f30b969994aa3e2fde1541a2
+hits.lsrk	47	1	<	<=	refused	1	for j in 1..<n:	3214567e49a7c269f30b969994aa3e2fde1541a2
+motions.lsrk	6	1	>=	>	refused	1	requires order.len>=rows.len	3214567e49a7c269f30b969994aa3e2fde1541a2
+motions.lsrk	8	1	<	<=	refused	0	for i in 0..<rows.len:	3214567e49a7c269f30b969994aa3e2fde1541a2
+motions.lsrk	11	1	<	<=	refused	0	for step in 0..<rows.len:	3214567e49a7c269f30b969994aa3e2fde1541a2
+motions.lsrk	12	1	==	!=	refused	1	if order[at]==i: break	3214567e49a7c269f30b969994aa3e2fde1541a2
+motions.lsrk	12	1	order[at]==i	false	refused	2	if order[at]==i: break	3214567e49a7c269f30b969994aa3e2fde1541a2
+motions.lsrk	12	1	order[at]==i	true	refused	1	if order[at]==i: break	3214567e49a7c269f30b969994aa3e2fde1541a2
+motions.lsrk	19	1	true	false	refused	1	return true	3214567e49a7c269f30b969994aa3e2fde1541a2
+motions.lsrk	23	1	false	true	refused	2	if rows.len!=keys.len or order.len<rows.len: return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+motions.lsrk	23	1	<	<=	refused	1	if rows.len!=keys.len or order.len<rows.len: return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+motions.lsrk	23	1	rows.len!=keys.len or order.len<rows.len	false	refused	1	if rows.len!=keys.len or order.len<rows.len: return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+motions.lsrk	23	1	rows.len!=keys.len or order.len<rows.len	true	refused	1	if rows.len!=keys.len or order.len<rows.len: return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+motions.lsrk	23	1	or	and	refused	1	if rows.len!=keys.len or order.len<rows.len: return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+motions.lsrk	23	1	!=	==	refused	1	if rows.len!=keys.len or order.len<rows.len: return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+motions.lsrk	24	1	<	<=	refused	0	for i in 0..<rows.len:	3214567e49a7c269f30b969994aa3e2fde1541a2
+motions.lsrk	26	1	not kin_walk_each(keys:, edit order:, given:)	true	refused	1	if not kin_walk_each(keys:, edit order:, given:): return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+motions.lsrk	26	1	not kin_walk_each(keys:, edit order:, given:)	false	refused	1	if not kin_walk_each(keys:, edit order:, given:): return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+motions.lsrk	26	1	false	true	SURVIVED	1	if not kin_walk_each(keys:, edit order:, given:): return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+motions.lsrk	26	1	not	(removed)	refused	1	if not kin_walk_each(keys:, edit order:, given:): return false	3214567e49a7c269f30b969994aa3e2fde1541a2

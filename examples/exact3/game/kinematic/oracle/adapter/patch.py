@@ -160,16 +160,17 @@ lib=lib.replace('        sort: SortScratch::new(),','''        sort: character::
 lib=lib.replace('    sort: SortScratch,','''    sort: character::HitScratch,
     move_keys:Vec<u64>,
     move_order:Vec<u32>,
-    moves:Vec<(exact_game_core::Entity,exact_game_core::math::Vec3)>,''')
+    moves:Vec<laser_k::KinMotionRow>,''')
 (target/'src/lib.rs').write_text(lib)
 c=c[:c.index('    if !has(me.seeds(), Seed::EachAsGiven)')]+'''    let given=has(me.seeds(),Seed::EachAsGiven);
-    me.move_keys.clear();
-    me.move_keys.extend(moves.iter().map(|(e,_)|(u64::from(e.index)<<32)|u64::from(e.generation)));
+    me.move_keys.resize(moves.len(),0);
     me.move_order.resize(moves.len(),0);
-    assert!(k::kin_walk_each(&me.move_keys,&mut me.move_order,given).unwrap());
     me.moves.clear();
-    me.moves.extend_from_slice(moves);
-    for (dst,&i) in moves.iter_mut().zip(&me.move_order){*dst=me.moves[i as usize];}
+    me.moves.extend(moves.iter().map(|(e,v)|k::KinMotionRow{entity:entity_key(*e),x:v.x,y:v.y,z:v.z}));
+    assert!(k::kin_motion_rows(&mut me.moves,&mut me.move_keys,&mut me.move_order,given).unwrap());
+    for (dst,row) in moves.iter_mut().zip(&me.moves){
+        *dst=(Entity{index:(row.entity>>32) as u32,generation:row.entity as u32},Vec3::new(row.x,row.y,row.z));
+    }
 '''+c[c.index('    walked.clear();'):]
 (target/'src/character.rs').write_text(c)
 digest=Path('oracle/adapter/digest.rs').read_text()

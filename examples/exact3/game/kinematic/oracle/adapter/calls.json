@@ -149,7 +149,7 @@
     "kin_slide",
     "kin_slide_new",
     "kin_walk",
-    "kin_walk_each",
+    "kin_motion_rows",
     "kin_walk_new"
   ],
   "bodies::a_run_loaded_at_any_tick_of_the_bodies_script_continues_alike": [
@@ -447,7 +447,7 @@
     "kin_step_new",
     "kin_support",
     "kin_walk",
-    "kin_walk_each",
+    "kin_motion_rows",
     "kin_walk_new",
     "kin_walkable"
   ],
@@ -513,7 +513,7 @@
     "kin_step_new",
     "kin_support",
     "kin_walk",
-    "kin_walk_each",
+    "kin_motion_rows",
     "kin_walk_new",
     "kin_walkable"
   ],
