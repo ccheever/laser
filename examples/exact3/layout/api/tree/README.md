@@ -80,13 +80,13 @@ keys, lists, epochs, limits and optional leaf pointers. For lists pass
 first=true only for item zero, then present=false for the terminator.
 An empty list needs one call with first=true and present=false.
 la_tree_state_nested uses a 320-byte buffer for dependencies, keyword
-counts and local refusals. la_tree_state_string accepts whole UTF-8
+counts and refusals. The formatter accepts extra room for long names. la_tree_state_string accepts whole UTF-8
 pages. The Unicode escape property comes from oracle/escape_table.rs
 and is committed in state.lsrk. The limits gate regenerates it with the pinned Rust compiler and checks exact equality. Only the two style objects still need
 Rust Debug. The packed same-session comparator is a separate API.
 
-The adapter directory contains 1,996 lines including its K wire codecs
-and bypass probes. The other oracle files contain 2,736 lines of harness
+The adapter directory contains 2,012 lines including its K wire codecs
+and bypass probes. The other oracle files contain 2,782 lines of harness
 and test code, excluding vectors, pin and samples. Neither figure counts
 towards Rust lines ported.
 

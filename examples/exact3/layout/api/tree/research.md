@@ -715,3 +715,22 @@ The earlier audit passed all 27 limits tests and reached 382 of 382
 measured functions at 75231b7cae. Its build and full check left all
 60,632 source files unchanged. The new implementation has a different
 function count.
+
+## Whole-state refusal regression
+
+At 29a3e2aa4b the release library suite printed `47 passed; 1 failed`.
+The failure in
+`style::tests::whole_tree_state_detects_a_missing_refusing_child_bit_and_local_refusal`
+was `internal error: entered unreachable code` at style/state.rs:82.
+The new writer had accounted for values produced by normal admission.
+The test writes UnsupportedSpace directly to the private field. The
+adapter now matches LayoutRefusal exhaustively and the K formatter
+handles all alternatives. oracle/refusals.rs compares 17 cases,
+including every length diagnostic and leaf error. The linked standalone
+probe passed all 17 with the revised archive. The limits suite checks
+the injected value directly. The original Rust test remains unchanged.
+
+For the final gate the mutation runner uses two workers while the
+stock adapter checks run. They read the same generated input, keep
+separate test roots, and the stock suites use their own target and
+two Cargo jobs. The report is written only after both finish.

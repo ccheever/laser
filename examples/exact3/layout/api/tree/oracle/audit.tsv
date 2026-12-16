@@ -27,8 +27,8 @@ fields.lsrk	65	1	n!=0 and id==0	true	refused	3214567e49a7c269f30b969994aa3e2fde1
 fields.lsrk	315	1	or	and	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
 undo.lsrk	159	1	!=	==	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
 undo.lsrk	159	1	or	and	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
-state.lsrk	125	1	==	!=	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
-state.lsrk	269	1	values.len!=8	false	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
+state.lsrk	272	1	i==1 or i==3	false	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
+state.lsrk	308	1	values[0]==6	true	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
 portable.lsrk	16	1	<	<=	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
 portable.lsrk	43	1	true	false	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
 session.lsrk	190	1	!=	==	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
