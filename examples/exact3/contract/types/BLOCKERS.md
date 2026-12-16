@@ -568,3 +568,11 @@ works, but flattening put them in the same namespace. The assembler
 now qualifies the reader's row only when flattening. I would like
 module-qualified imports in a joined build, checked against each
 defining record so the two layouts cannot be confused.
+
+### Update 7 adoption result
+
+The [joined measurements](oracle/bench-joined-update7.txt) for
+actions and typed holes both regress relative to the optimized
+shipping checker. See [research.md](research.md) for paired
+intervals and memory costs. These gaps block adoption. They do
+not block further experiments on the driver.

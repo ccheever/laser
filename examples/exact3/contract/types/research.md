@@ -1355,3 +1355,28 @@ optimization pass, profile copies of the encoded type forest,
 allocation of short result buffers and first publication of borrowed
 views. Repeat the same workloads and the integrated checker after
 any change. Retain the mutated binding and cloned-frame checks.
+
+### Joined checker across all thirteen groups
+
+`./check.sh bench-joined holes` rebuilt the joined library from
+source, replayed 50,570 Wasm results and compared the same optimized
+Rust checker with all installed K groups. The refinement API
+accepted two programs and refused 16. The compiler hashes before
+and after [the run](oracle/bench-joined-update7.txt) match. The
+paired bootstrap and arm rotation are as above. The checker
+retains the Rust driver portions identified in driver/coverage.csv.
+
+| Workload | Rust ns per call | K ns per call | Paired change | 95% interval | Rust allocations / bytes | K allocations / bytes |
+|---|---:|---:|---:|---:|---:|---:|
+| 32 actions | 46,056.64 | 142,309.89 | +211.16% | +207.70% to +330.38% | 1,732 / 166,300 | 6,641 / 675,061 |
+| Hole checking | 20,641.92 | 58,784.52 | +193.68% | +189.54% to +199.77% | 3,108 / 189,864 per four calls | 9,860 / 842,860 per four calls |
+
+The duplicate Rust arm changed −0.84% (−2.62% to −0.28%) for
+actions and −0.13% (−1.28% to +0.99%) for holes. Both K intervals
+exclude parity. The magnitude is sensitive to interruptions.
+Keep Rust. The lead-only and joined checks ran at different times
+and include different sets of adapters. Subtracting their medians
+would not identify one group's contribution. A separate profile
+should attribute allocation volume to each publication and count
+the number of repeated full-file and type projections before
+changing either representation.

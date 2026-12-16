@@ -1830,3 +1830,17 @@ categories, then printed `caps tests: spawnSync node ETIMEDOUT`,
 `issues: spawnSync node ETIMEDOUT` and `LLP references and metadata:
 spawnSync python3 ETIMEDOUT`. The final output was `Gate exceeded
 its 60-second budget.` and `4 check(s) failed in 60.10s.`
+
+The individual commands in that repository gate subsequently
+passed. All seven budget categories were within cap, 22 of 22
+budget tests passed and the issue format was valid. Reference
+checking found no errors or unchecked references across 337 LLP
+documents, 2,288 references and 58,272 files.
+
+The [joined performance run](oracle/bench-joined-update7.txt)
+compared all installed groups at once. The 32-action checker was
+211.16% slower, with a paired 95% interval of +207.70% to +330.38%.
+The hole checker was 193.68% slower (+189.54% to +199.77%).
+The counts of requested allocation bytes for actions were 166,300
+in Rust and 675,061 through K. For four hole checks they were
+189,864 and 842,860. These comparisons do not support adoption.
