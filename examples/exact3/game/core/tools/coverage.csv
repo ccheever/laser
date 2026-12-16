@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/core/src/diff.rs,622,src,untouched,0,,tools
+game/core/src/order.rs,65,src,untouched,0,,tools
+game/core/src/warn.rs,143,src,untouched,0,,tools
+game/core/src/watch.rs,261,src,untouched,0,,tools
+game/core/src/why.rs,116,src,untouched,0,,tools
+game/core/tests/content_difference.rs,128,test,untouched,0,,tools
+game/core/tests/tools.rs,1339,test,untouched,0,,tools
