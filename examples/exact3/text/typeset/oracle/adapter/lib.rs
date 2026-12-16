@@ -1,14 +1,27 @@
 //! Exact3 object loans for the K request/response interface.
 #![forbid(unsafe_code)]
-use exact_layout::{
-    Budget, Direction, LayoutRefusal, LayoutUnit, LengthValue, Shaper, TextIndent, TextStyle,
-};
+use exact_layout::{Budget, Direction, LayoutRefusal, LayoutUnit, LengthValue, Shaper, TextStyle};
 use exact_text::{
     items::{Flow, Items},
     lines::{Exclusions, Line, LineJob, Prepared, Settings},
 };
 use laser_typeset as k;
-use std::{cell::RefCell, rc::Rc, task::Poll};
+use std::{
+    cell::RefCell,
+    ops::ControlFlow::{self, Break, Continue},
+    rc::Rc,
+    task::Poll,
+};
+
+// The only loop over foreign effects. The request and its continuation
+// belong to K. A host call may borrow a trait object for just this turn.
+fn service<T>(mut effect: impl FnMut() -> ControlFlow<T>) -> T {
+    loop {
+        if let Break(value) = effect() {
+            return value;
+        }
+    }
+}
 mod pack;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -102,29 +115,29 @@ impl<S> Drop for Loans<S> {
 impl<S: Shaper> ParagraphLines for Loans<S> {
     fn next_line(&mut self, e: Option<&Exclusions<'_>>) -> Result<Option<Line>, Refusal> {
         self.state = k::typeset_next_line(&self.state, e.is_some() as u32).unwrap();
-        if self.state.action == 6 {
-            return Err(refusal(self.state.reason, ""));
-        }
-        let mut shaper = self.shaper.borrow_mut();
         let mut value = None;
-        while self.state.action == 3 {
-            let mut budget = Budget::new(self.state.budget);
-            let answer =
-                self.job
-                    .as_mut()
-                    .unwrap()
-                    .next(&self.prepared, &mut *shaper, e, &mut budget);
-            let pending = answer.is_pending();
-            if let Poll::Ready(v) = answer {
-                value = v;
+        service(|| match self.state.action {
+            3 => {
+                let mut budget = Budget::new(self.state.budget);
+                let answer = self.job.as_mut().unwrap().next(
+                    &self.prepared,
+                    &mut *self.shaper.borrow_mut(),
+                    e,
+                    &mut budget,
+                );
+                let pending = answer.is_pending();
+                if let Poll::Ready(v) = answer {
+                    value = v;
+                }
+                self.state =
+                    k::typeset_reply(&self.state, pending, value.is_some() as u32).unwrap();
+                Continue(())
             }
-            self.state = k::typeset_reply(&self.state, pending, value.is_some() as u32).unwrap();
-        }
-        match self.state.action {
-            4 => Ok(Some(value.unwrap())),
-            5 => Ok(None),
+            4 => Break(Ok(Some(value.take().unwrap()))),
+            5 => Break(Ok(None)),
+            6 => Break(Err(refusal(self.state.reason, ""))),
             _ => panic!("invalid read"),
-        }
+        })
     }
     fn rewind(&mut self, s: &Settings) {
         self.prepared.settings = s.clone();
@@ -133,18 +146,24 @@ impl<S: Shaper> ParagraphLines for Loans<S> {
             .styles
             .first()
             .and_then(|t| t.properties.as_ref());
-        let (kind, bits) = match props.map(|p| p.indent) {
-            None => (0, 0),
-            Some(i) if i == TextIndent::default() => (0, 0),
-            Some(i) => match i.amount {
-                LengthValue::Px(x) => (1, x.to_bits()),
-                LengthValue::Percent(x) => (2, x.to_bits()),
-                LengthValue::AuthoredPercent(_) => (3, 0),
-                _ => (4, 0),
-            },
-        };
+        let style = props
+            .map(|p| {
+                let (kind, bits) = match p.indent.amount {
+                    LengthValue::Px(x) => (1, x.to_bits()),
+                    LengthValue::Percent(x) => (2, x.to_bits()),
+                    LengthValue::AuthoredPercent(_) => (3, 0),
+                    _ => (4, 0),
+                };
+                k::TypesetIndent {
+                    kind,
+                    bits,
+                    hanging: p.indent.hanging,
+                    each_line: p.indent.each_line,
+                }
+            })
+            .unwrap_or_default();
         self.state =
-            k::typeset_rewind(&self.state, 1, s.width.raw(), s.indent.raw(), kind, bits).unwrap();
+            k::typeset_offer(&self.state, 1, s.width.raw(), s.indent.raw(), style).unwrap();
         if self.state.action == 8 {
             let v = props.unwrap().resolve_indent(Some(s.width), None);
             self.state =
@@ -169,37 +188,35 @@ pub fn lines(
 }
 pub fn rest(p: &mut dyn ParagraphLines, e: Option<&Exclusions<'_>>) -> Result<Vec<Line>, Refusal> {
     let mut c = k::typeset_rest(0).unwrap();
-    let mut slots = Vec::new();
-    let mut bank: Vec<Option<Line>> = Vec::new();
+    let mut out = Vec::new();
+    let mut object = None;
     let mut name = "";
-    loop {
-        let (id, err) = match c.action {
-            2 => match p.next_line(e) {
-                Ok(Some(line)) => {
-                    bank.push(Some(line));
-                    (u32::try_from(bank.len()).unwrap(), 0)
-                }
-                Ok(None) => (0, 0),
-                Err(why) => {
-                    name = why.0;
-                    (0, 3)
-                }
-            },
-            3 => {
-                return Ok(slots[..c.count as usize]
-                    .iter()
-                    .map(|&i: &u32| bank[i as usize - 1].take().unwrap())
-                    .collect())
+    service(|| {
+        match c.action {
+            2 => {
+                let (id, err) = match p.next_line(e) {
+                    Ok(line) => {
+                        object = line;
+                        (object.is_some() as u32, 0)
+                    }
+                    Err(why) => {
+                        name = why.0;
+                        (0, 3)
+                    }
+                };
+                c = k::typeset_receive(c, id, err, u32::MAX).unwrap();
             }
-            4 => return Err(refusal(c.reason, name)),
-            5 => {
-                slots.resize((slots.len() * 2).max(4), 0);
-                (0, 0)
+            3 => return Break(Ok(std::mem::take(&mut out))),
+            4 => return Break(Err(refusal(c.reason, name))),
+            6 => {
+                assert_eq!((c.count as usize, c.pending), (out.len(), 1));
+                out.push(object.take().unwrap());
+                c = k::typeset_stored(c).unwrap();
             }
             _ => panic!("invalid collection request"),
-        };
-        c = k::typeset_collect(c, id, err, &mut slots).unwrap();
-    }
+        }
+        Continue(())
+    })
 }
 pub fn law(lines: &[Line], f: &Flow, t: &[TextStyle], direction: Direction) -> Result<(), String> {
     let v = pack::pack(lines, f, t, direction)?;

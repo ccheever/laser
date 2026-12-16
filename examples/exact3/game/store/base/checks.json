@@ -22,7 +22,9 @@
     "equalstats",
     "charges",
     "schema",
-    "registry"
+    "registry",
+    "lifecycle",
+    "statlabels"
   ],
   "owners": [
     "page",

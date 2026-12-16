@@ -1,0 +1,46 @@
+// Low byte names the role. Higher bits name the target, or 256 for
+// non-role payloads. Return source indices so retaining a wide color
+// never needs a speculative clone or a second intern.
+@export_abi
+fn ks_roles_table(entries: Slice[u32],initial: u32,edit indices: Slice[u32]) -> u32:
+	if initial>entries.len or indices.len<entries.len: return 0xffffffff
+	var first: FixedArray[u32,256]=fixed_new()
+	var n: u32=0
+	for i in 0..<entries.len:
+		let id=entries[i]&255
+		let at=first[id]
+		if i>=initial and at!=0:
+			indices[at-1]=i
+		else:
+			indices[n]=i
+			n+=1
+			if at==0: first[id]=n
+	let count=sc_len(sc_group(b"colors"))
+	var kept: u32=0
+	for j in 0..<n:
+		let index=indices[j]
+		let code=entries[index]
+		let key=code&255
+		if key<count and key!=(code>>8):
+			indices[kept]=index
+			kept+=1
+	return kept
+
+fn ks_roles_find(entries: Slice[u32],id: u32) -> u32:
+	for i in 0..<entries.len:
+		if (entries[i]&255)==id: return i
+	return entries.len
+
+@export_abi
+fn ks_roles_override(entries: Slice[u32],id: u32) -> u32:
+	let pos=ks_roles_find(entries:,id:)
+	if pos==entries.len: return pos
+	let next=entries[pos]>>8
+	if next<KS_ROLE_NONE:
+		let second=ks_roles_find(entries:,id: next)
+		if second!=entries.len: return second
+	return pos
+
+@export_abi
+fn ks_roles_generation(reports,session: u64) -> u64:
+	return reports+%(session<<20)

@@ -1,0 +1,134 @@
+from "api.lsrk" import KsThemeScope, KsThemeBinding, KsThemeTable, KsThemeColor, KsThemeContext, ks_theme_new, ks_theme_table, ks_theme_put, ks_theme_color, ks_theme_role_named, ks_theme_color_reason, ks_theme_bind, ks_theme_restore
+
+fn ks_tc_query(table: KsThemeTable,rows: Slice[u32],pool,key: Slice[u8]) -> KsThemeColor:
+	facets fuel
+	var c=ks_theme_new(1)
+	var buf: FixedArray[u8,96]=fixed_new()
+	return ks_theme_color(edit context: c,thread: 1,table:,rows:,pool:,query: key,profiles: b"",style: 75,edit scratch: buf.as_mut_slice())
+
+fn ks_tc_literal(key: Slice[u8]) -> KsThemeColor:
+	var rows: FixedArray[u32,1]=fixed_new()
+	return ks_tc_query(table: ks_theme_table(0),rows: rows.as_slice(),pool: b"",key:)
+
+@export_abi
+pub fn test_resolve_table() -> bool:
+	facets fuel
+	var a=ks_theme_table(18)
+	var r: FixedArray[u32,18]=fixed_new()
+	let pool=b"brandredblueAccentColor#0000"
+	if a.count!=0 or a.handle!=18: return false
+	if not ks_theme_put(edit table: a,edit rows: r.as_mut_slice(),pool:,at: 0,name: 0,size: 5,value: 5,length: 3,kind: 0,flags: 2): return false
+	if not ks_theme_put(edit table: a,edit rows: r.as_mut_slice(),pool:,at: 1,name: 0,size: 5,value: 8,length: 4,kind: 0,flags: 0): return false
+	if not ks_theme_put(edit table: a,edit rows: r.as_mut_slice(),pool:,at: 2,name: 12,size: 11,value: 23,length: 5,kind: 0,flags: 1): return false
+	let x=ks_tc_query(table: a,rows: r.as_slice(),pool:,key: b" brand ")
+	if x.entry!=0 or x.status!=0 or x.tag!=0 or x.bits!=0xff0000ff or x.first!=5 or x.count!=3 or x.named==0: return false
+	if ks_tc_query(table: a,rows: r.as_slice(),pool:,key: b"BRAND").status!=4: return false
+	let y=ks_tc_query(table: a,rows: r.as_slice(),pool:,key: b"aCcEnTcOlOr")
+	if y.entry!=2 or y.status!=0 or y.tag!=0 or y.bits!=0: return false
+	if not ks_theme_put(edit table: a,edit rows: r.as_mut_slice(),pool:,at: 0,name: 0,size: 5,value: 5,length: 3,kind: 1,flags: 3): return false
+	if a.count!=3 or r[4]!=1 or r[5]!=3: return false
+	let z=ks_tc_query(table: a,rows: r.as_slice(),pool:,key: b"brand")
+	return z.entry==1 and z.bits==65535 and z.first==8 and z.count==4
+
+@export_abi
+pub fn test_resolve_shadowing() -> bool:
+	facets fuel
+	var t=ks_theme_table(4)
+	var r: FixedArray[u32,12]=fixed_new()
+	let pool=b"inkbrandred"
+	if not ks_theme_put(edit table: t,edit rows: r.as_mut_slice(),pool:,at: 0,name: 0,size: 3,value: 3,length: 5,kind: 0,flags: 0): return false
+	if not ks_theme_put(edit table: t,edit rows: r.as_mut_slice(),pool:,at: 1,name: 3,size: 5,value: 8,length: 3,kind: 0,flags: 0): return false
+	let bad=ks_tc_query(table: t,rows: r.as_slice(),pool:,key: b"ink")
+	if bad.status!=4 or bad.entry!=0 or bad.first!=3 or bad.count!=5 or bad.named==0: return false
+	if not ks_theme_put(edit table: t,edit rows: r.as_mut_slice(),pool:,at: 0,name: 8,size: 3,value: 3,length: 5,kind: 0,flags: 0): return false
+	let plain=ks_tc_query(table: t,rows: r.as_slice(),pool:,key: b"red")
+	if plain.tag!=0 or plain.status!=0 or plain.entry!=0xffffffff or plain.bits!=0xff0000ff or plain.named==0: return false
+	let mix=b"mix(blue)red"
+	if not ks_theme_put(edit table: t,edit rows: r.as_mut_slice(),pool: mix,at: 0,name: 0,size: 9,value: 9,length: 3,kind: 0,flags: 1): return false
+	if ks_tc_query(table: t,rows: r.as_slice(),pool: mix,key: b"mix(blue)").entry!=0: return false
+	return ks_tc_query(table: t,rows: r.as_slice(),pool: mix,key: b"MIX(blue)").status==4
+
+@export_abi
+pub fn test_resolve_scope() -> bool:
+	facets fuel
+	var outer=ks_theme_new(55)
+	let b=ks_theme_bind(edit context: outer,thread: 55,table: 12)
+	var r: FixedArray[u32,6]=fixed_new()
+	let t=ks_theme_table(31)
+	var buf: FixedArray[u8,1]=fixed_new()
+	if ks_theme_color(edit context: outer,thread: 3,table: t,rows: r.as_slice(),pool: b"",query: b"red",profiles: b"",style: 75,edit scratch: buf.as_mut_slice()).status!=1: return false
+	if ks_theme_color(edit context: outer,thread: 55,table: t,rows: r.as_slice(),pool: b"",query: b"red",profiles: b"",style: 0,edit scratch: buf.as_mut_slice()).status!=6: return false
+	if ks_theme_color(edit context: outer,thread: 55,table: t,rows: r.as_slice(),pool: b"",query: b"bad!",profiles: b"",style: 0xffffffff,edit scratch: buf.as_mut_slice()).status!=4: return false
+	if outer.table!=12 or outer.top!=b.token or outer.last!=2: return false
+	let short=ks_theme_color(edit context: outer,thread: 55,table: t,rows: r.as_slice(),pool: b"",query: b"color(--dci-p3 1 2 3)",profiles: b"",style: 47,edit scratch: buf.as_mut_slice())
+	if short.status!=5 or short.bits!=21 or outer.top!=b.token: return false
+	return ks_theme_restore(edit context: outer,thread: 55,binding: b) and outer.table==0xffffffff
+
+@export_abi
+pub fn test_resolve_roles() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,48]=fixed_new()
+	let id=ks_theme_role_named(name: b"secondary-label",edit dst: dst.as_mut_slice())
+	if as_u32(id)!=22 or not dst.as_slice().eq_at(0,b"-exact-secondary-label"): return false
+	if ks_theme_role_named(name: b"-exact-secondary-label",edit dst: dst.as_mut_slice().take_mut(1))!=id: return false
+	let role=ks_tc_literal(b"-exact-secondary-label")
+	if role.status!=0 or role.tag!=2 or role.bits!=(id>>32): return false
+	if as_u32(ks_theme_role_named(name: b"canvastext",edit dst: dst.as_mut_slice()))!=10 or not dst.as_slice().eq_at(0,b"CanvasText"): return false
+	if ks_theme_role_named(name: b"-exact-CanvasText",edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	if ks_theme_role_named(name: b"\xff",edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	return ks_theme_role_named(name: b"",edit dst: dst.as_mut_slice())==0xffffffffffffffff
+
+@export_abi
+pub fn test_resolve_paint() -> bool:
+	facets fuel
+	let pair=ks_tc_literal(b" light-dark(red, blue) ")
+	if pair.status!=0 or pair.tag!=1 or pair.bits!=0x0000ffffff0000ff: return false
+	if ks_tc_literal(b"#0000").tag!=0: return false
+	if ks_tc_literal(b"-exact-platform-color(web test, red)").tag!=3: return false
+	if ks_tc_literal(b"color(display-p3 1 0 0)").tag!=4: return false
+	if ks_tc_literal(b"color(--dci-p3 1 2 3)").tag!=6: return false
+	if ks_tc_literal(b"color(--brand 1 2 3)").status!=4: return false
+	if ks_tc_literal(b"\xff").status!=3: return false
+	let bad=ks_tc_literal(b"")
+	return bad.status==4 and bad.count==0 and bad.named==0 and bad.entry==0xffffffff
+
+@export_abi
+pub fn test_resolve_bounds() -> bool:
+	facets fuel
+	var t=ks_theme_table(0)
+	var r: FixedArray[u32,12]=fixed_new()
+	let pool=b"abred"
+	if ks_theme_put(edit table: t,edit rows: r.as_mut_slice(),pool:,at: 1,name: 0,size: 2,value: 2,length: 3,kind: 0,flags: 0): return false
+	if ks_theme_put(edit table: t,edit rows: r.as_mut_slice(),pool:,at: 0,name: 6,size: 0,value: 2,length: 3,kind: 0,flags: 0): return false
+	if ks_theme_put(edit table: t,edit rows: r.as_mut_slice(),pool:,at: 0,name: 0,size: 2,value: 2,length: 4,kind: 0,flags: 0): return false
+	if ks_theme_put(edit table: t,edit rows: r.as_mut_slice(),pool:,at: 0,name: 0,size: 2,value: 2,length: 3,kind: 7,flags: 0): return false
+	if ks_theme_put(edit table: t,edit rows: r.as_mut_slice(),pool:,at: 0,name: 0,size: 2,value: 2,length: 3,kind: 6,flags: 4): return false
+	if ks_theme_put(edit table: t,edit rows: r.as_mut_slice(),pool: b"\xc2\xa0red",at: 0,name: 0,size: 1,value: 2,length: 3,kind: 6,flags: 3): return false
+	if t.count!=0 or r[2]!=0: return false
+	t.count=3
+	if ks_tc_query(table: t,rows: r.as_slice(),pool:,key: b"a").status!=2: return false
+	t.count=1
+	r[4]=7
+	let bad=ks_tc_query(table: t,rows: r.as_slice(),pool:,key: b"a")
+	return bad.status==2 and bad.entry==0
+
+@export_abi
+pub fn test_resolve_reasons() -> bool:
+	var message: FixedArray[u8,40]=fixed_new()
+	if ks_theme_color_reason(status: 0,edit dst: message.as_mut_slice())!=0: return false
+	if ks_theme_color_reason(status: 1,edit dst: message.as_mut_slice())!=19: return false
+	if ks_theme_color_reason(status: 2,edit dst: message.as_mut_slice())!=19: return false
+	if ks_theme_color_reason(status: 3,edit dst: message.as_mut_slice())!=13: return false
+	if ks_theme_color_reason(status: 4,edit dst: message.as_mut_slice())!=13: return false
+	if ks_theme_color_reason(status: 5,edit dst: message.as_mut_slice())!=20: return false
+	return ks_theme_color_reason(status: 6,edit dst: message.as_mut_slice())==31
+
+@export_abi
+pub fn test_resolve_hex_before_token() -> bool:
+	facets fuel
+	var table=ks_theme_table(0)
+	var rows: FixedArray[u32,6]=fixed_new()
+	let pool=b"#a(b)red"
+	if not ks_theme_put(edit table:,edit rows: rows.as_mut_slice(),pool:,at: 0,name: 0,size: 5,value: 5,length: 3,kind: 0,flags: 0): return false
+	let v=ks_tc_query(table:,rows: rows.as_slice(),pool:,key: b" #a(b)")
+	return v.status==4 and v.named==0 and v.entry==0xffffffff

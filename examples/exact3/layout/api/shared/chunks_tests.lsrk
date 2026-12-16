@@ -1,0 +1,87 @@
+pub fn test_la_chunk_codec() -> bool:
+	var words: FixedArray[u64, 32]=fixed_new()
+	var output: FixedArray[u64, 32]=fixed_new()
+	var row=la_undo_new(tag: 0, key: 0x400000003)
+	if row.tag!=0 or row.key!=0x400000003 or row.parent!=0xffffffffffffffff: return false
+	if row.epoch!=0 or row.saved!=0 or row.detail!=0 or row.progress!=0 or row.count!=0 or row.version!=0 or row.class!=0: return false
+	if row.limit!=0 or row.prior!=0 or row.style_epoch!=0 or row.member!=0 or row.source!=0 or row.final_height!=0: return false
+	if la_undo_store(edit log: output.as_mut_slice(), index: 0, row:) or la_undo_load(log: words.as_slice(), index: 1, edit row:): return false
+	for i in 1..<16: words[16+i]=0x900000000+as_u64(i)
+	for i in 0..<11:
+		words[16]=as_u64(i)+1
+		if not la_undo_load(log: words.as_slice(), index: 1, edit row:): return false
+		if row.tag!=words[16] or row.key!=words[17] or row.parent!=words[18] or row.epoch!=words[19]: return false
+		if row.saved!=words[20] or row.detail!=words[21] or row.progress!=words[22] or row.count!=words[23]: return false
+		if row.version!=words[24] or row.class!=words[25] or row.limit!=words[26] or row.prior!=words[27]: return false
+		if row.style_epoch!=words[28] or row.member!=words[29] or row.source!=words[30] or row.final_height!=words[31]: return false
+		if not la_undo_store(edit log: output.as_mut_slice(), index: 1, row:): return false
+		for j in 0..<32:
+			if output[j]!=words[j]: return false
+	if la_undo_store(edit log: output.as_mut_slice().take_mut(31), index: 1, row:): return false
+	if la_undo_load(log: words.as_slice().take(31), index: 1, edit row:): return false
+	if la_undo_store(edit log: output.as_mut_slice(), index: 2, row:): return false
+	if la_undo_load(log: words.as_slice(), index: 2, edit row:): return false
+	words[16]=12
+	row.tag=12
+	if la_undo_load(log: words.as_slice(), index: 1, edit row:): return false
+	if la_undo_store(edit log: output.as_mut_slice(), index: 1, row:): return false
+	return output[16]==11 and row.tag==12
+
+pub fn test_la_chunk_rollover() -> bool:
+	var stack=la_chunks_new(session: 101, undo: true)
+	var rows: Arena[LaTxnUndo]=arena_new(0)
+	var row=la_undo_new(tag: 0, key: 0)
+	if stack.full!=0 or stack.top!=0 or stack.capacity!=0 or not stack.undo or stack.session!=101: return false
+	if la_chunks_last(edit stack:, edit rows:, session: 101, pop: false, edit row:): return false
+	if la_chunks_push(edit stack:, edit rows:, session: 101, row:): return false
+	row.tag=12
+	if la_chunks_push(edit stack:, edit rows:, session: 101, row:): return false
+	row.tag=1
+	if la_chunks_push(edit stack:, edit rows:, session: 102, row:): return false
+	for i in 0..<129:
+		row=la_undo_new(tag: as_u64(i%11)+1, key: as_u64(i)+0x200000003)
+		if not la_chunks_push(edit stack:, edit rows:, session: 101, row:): return false
+		if stack.full!=i/64 or stack.top!=i%64+1 or stack.capacity!=stack.full: return false
+		if la_chunks_len(stack)!=as_u64(i+1) or rows.len!=(stack.full+1)*64: return false
+		if la_chunks_settle(edit stack:, session: 101)!=0: return false
+	if la_chunks_last(edit stack:, edit rows:, session: 90, pop: true, edit row:): return false
+	for i in 0..<129:
+		let at=128-i
+		if not la_chunks_last(edit stack:, edit rows:, session: 101, pop: false, edit row:): return false
+		if row.key!=0x200000003+as_u64(at) or row.tag!=as_u64(at%11)+1: return false
+		var incoming=la_undo_new(tag: 10, key: 71)
+		if not la_chunks_exchange(stack:, edit rows:, session: 101, index: at, edit row: incoming): return false
+		if row.key!=incoming.key or row.tag!=incoming.tag: return false
+		if not la_chunks_last(edit stack:, edit rows:, session: 101, pop: true, edit row:): return false
+		if row.key!=71 or row.tag!=10 or la_chunks_len(stack)!=as_u64(at): return false
+		if la_chunks_read(stack:, rows:, session: 101, index: at, edit row:): return false
+		if rows.at(at).key!=0 or rows.at(at).tag!=0: return false
+	if stack.capacity!=2 or stack.full!=0 or stack.top!=0: return false
+	if la_chunks_settle(edit stack:, session: 101)!=1 or la_chunks_settle(edit stack:, session: 102)!=0: return false
+	stack.capacity=64
+	if la_chunks_settle(edit stack:, session: 101)!=1 or stack.capacity!=64: return false
+	stack.capacity=65
+	return la_chunks_settle(edit stack:, session: 101)==4 and stack.capacity==0
+
+pub fn test_la_chunk_dirty() -> bool:
+	var stack=la_chunks_new(session: 0, undo: false)
+	var empty: Arena[LaTxnUndo]=arena_new(1)
+	var rows: Arena[LaTxnUndo]=arena_new(0)
+	var row=la_undo_new(tag: 0, key: 0x900000005)
+	if la_chunks_push(edit stack:, edit rows: empty, session: 0, row:) or la_chunks_len(stack)!=0: return false
+	if not la_chunks_push(edit stack:, edit rows:, session: 0, row:): return false
+	if la_chunks_exchange(stack:, edit rows:, session: 0, index: 1, edit row:): return false
+	if la_chunks_exchange(stack:, edit rows:, session: 99, index: 0, edit row:): return false
+	var malformed=stack
+	malformed.top=65
+	if not rows.push(row): return false
+	if la_chunks_last(edit stack: malformed, edit rows:, session: 0, pop: false, edit row:): return false
+	if la_chunks_push(edit stack: malformed, edit rows:, session: 0, row:): return false
+	if la_chunks_read(stack:, rows: empty, session: 0, index: 0, edit row:): return false
+	if la_chunks_last(edit stack:, edit rows: empty, session: 0, pop: true, edit row:): return false
+	if la_chunks_push(edit stack:, edit rows: empty, session: 0, row:): return false
+	row.tag=1
+	if la_chunks_push(edit stack:, edit rows:, session: 0, row:): return false
+	if la_chunks_exchange(stack:, edit rows:, session: 0, index: 0, edit row:): return false
+	if not la_chunks_last(edit stack:, edit rows:, session: 0, pop: true, edit row:): return false
+	return row.tag==0 and row.key==0x900000005 and la_chunks_len(stack)==0

@@ -36,7 +36,8 @@ fn cl_locales_number(data: Slice[u8], row: ClLocalesRow) -> f64:
   return f64_from_bits(lo|(hi<<32))
 
 fn cl_locales_is(s, word: Slice[u8]) -> bool:
-  return s.len==word.len and s.eq_at(0, word)
+  facets no_gc, fuel
+  return cl_same(a: s, b: word)
 
 // High word selects a source span. The low word counts ID, NUL and message.
 fn cl_locales_error(edit dst: Slice[u8], site: u32, id, a, b, c, d, e: Slice[u8]) -> u64:

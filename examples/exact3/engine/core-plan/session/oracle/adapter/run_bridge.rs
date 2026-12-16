@@ -77,8 +77,10 @@ pub(super) fn dispatch_action<const DATA: bool>(
     params: &[super::Value], scope: &mut super::Image<'_, DATA>,
 ) -> Result<(), super::ActionError> {
     use super::{ActionError, Trap};
-    let hook = state.action_hook.as_ref().filter(|h| h.borrow().markers(id).is_some());
-    let mut call = state.run.issue(if hook.is_some() {7} else {6});
+    let hook = state.action_hook.as_ref();
+    let marked = hook.is_some_and(|h| h.borrow().markers(id).is_some());
+    let mode = native::ffi::cp_session_hook_mode(u32::from(hook.is_some()), id.0, marked).unwrap();
+    let mut call = state.run.issue(mode);
     let mut extra_writes = Vec::new();
     let mut extra_journal = Vec::new();
     let mut trap = None;
@@ -117,5 +119,24 @@ pub(super) fn dispatch_action<const DATA: bool>(
             code => panic!("action request {code}"),
         };
         call = run_reply(call, status);
+    }
+}
+
+#[cfg(not(exact_core_no_std))]
+pub(super) fn conclude_hook(state: &super::State, refused: bool) {
+    let hook = state.action_hook.as_ref();
+    if std::env::var("CP_HOOK_FAULT").as_deref() == Ok("skip") {
+        return;
+    }
+    let notice = native::ffi::cp_session_hook_commit(u32::from(hook.is_some()), refused).unwrap();
+    let notice = if notice != 0 && std::env::var("CP_HOOK_FAULT").as_deref() == Ok("reply") {
+        notice ^ 3
+    } else {
+        notice
+    };
+    match notice {
+        0 => (),
+        0x100000001 | 0x100000002 => hook.unwrap().borrow_mut().commit_concluded(notice as u32 == 2),
+        _ => panic!("invalid hook conclusion {notice}"),
     }
 }

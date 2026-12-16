@@ -1,0 +1,88 @@
+pub fn test_ses_wait_candidate() -> bool:
+	var dst: FixedArray[u8,256]=fixed_new()
+	var names: FixedArray[u8,85]=fixed_new()
+	var stack: FixedArray[u32,16]=fixed_new()
+	var ops: FixedArray[u32,2]=fixed_new()
+	var draft: FixedArray[SesWaitDraft,1]=fixed_new()
+	var lines: FixedArray[u32,3]=fixed_new()
+	lines[0]=1
+	lines[1]=2
+	lines[2]=3
+	let x=b" ((a == b)) "
+	let app=b"one\ntwo\nthree"
+	ops[0]=5
+	if (ses_wait_prepare(expression: x, ops: ops.as_slice().take(0), states: 0, views: 1, edit stack: stack.as_mut_slice(), edit draft: draft.as_mut_slice(), edit dst: dst.as_mut_slice())>>32)!=5: return false
+	if (ses_wait_prepare(expression: x, ops: ops.as_slice(), states: 0, views: 1, edit stack: stack.as_mut_slice(), edit draft: draft.as_mut_slice(), edit dst: dst.as_mut_slice())>>32)!=5: return false
+	if ses_wait_prepare(expression: x, ops: ops.as_slice().take(1), states: 0, views: 1, edit stack: stack.as_mut_slice(), edit draft: draft.as_mut_slice(), edit dst: dst.as_mut_slice())!=85: return false
+	let d=draft[0]
+	if d.count!=3 or d.left.first!=3 or d.left.count!=1 or d.right.first!=8 or d.right.count!=1: return false
+	let expected=b"one\n\n  derive sessionWaitObservation0 =  ((a == b)) \n  derive sessionWaitObservation1 = a\n  derive sessionWaitObservation2 = b\ntwo\nthree"
+	let need=expected.len
+	if ses_wait_augment(app:, expression: x, lines: lines.as_slice(), draft: d, edit names: names.as_mut_slice().take_mut(84), edit dst: dst.as_mut_slice())!=SES_WAIT_BAD: return false
+	if ses_wait_augment(app:, expression: x, lines: lines.as_slice(), draft: d, edit names: names.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(need-1))!=0x100000000+as_u64(need): return false
+	if names[0]!=0: return false
+	if ses_wait_augment(app:, expression: x, lines: lines.as_slice(), draft: d, edit names: names.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(need))!=as_u64(need): return false
+	if not dst.as_slice().eq_at(0,expected): return false
+	let table=names.as_slice()
+	if ses_wait_table(table)!=3: return false
+	if table.read_u32_le(0)!=16 or table.read_u32_le(4)!=39 or table.read_u32_le(8)!=62 or table.read_u32_le(12)!=85: return false
+	return table.eq_at(16,b"sessionWaitObservation0sessionWaitObservation1sessionWaitObservation2")
+
+pub fn test_ses_wait_candidate_limits() -> bool:
+	var dst: FixedArray[u8,160]=fixed_new()
+	var names: FixedArray[u8,32]=fixed_new()
+	var stack: FixedArray[u32,1]=fixed_new()
+	var ops: FixedArray[u32,1]=fixed_new()
+	var draft: FixedArray[SesWaitDraft,1]=fixed_new()
+	var more: FixedArray[SesWaitDraft,2]=fixed_new()
+	var lines: FixedArray[u32,1]=fixed_new()
+	lines[0]=1
+	ops[0]=SES_WAIT_MISSING
+	if ses_wait_prepare(expression: b"true", ops: ops.as_slice(), states: 0, views: 1, edit stack: stack.as_mut_slice(), edit draft: more.as_mut_slice(), edit dst: dst.as_mut_slice())!=SES_WAIT_BAD: return false
+	if ses_wait_prepare(expression: b"true", ops: ops.as_slice(), states: 0, views: 1, edit stack: stack.as_mut_slice(), edit draft: draft.as_mut_slice(), edit dst: dst.as_mut_slice())!=31: return false
+	let d=draft[0]
+	if d.count!=1: return false
+	if ses_wait_augment(app: b"", expression: b"true", lines: lines.as_slice(), draft: more[0], edit names: names.as_mut_slice(), edit dst: dst.as_mut_slice())!=SES_WAIT_BAD: return false
+	if ses_wait_augment(app: b"", expression: b"true", lines: lines.as_slice(), draft: d, edit names: names.as_mut_slice(), edit dst: dst.as_mut_slice())!=SES_WAIT_BAD: return false
+	if (ses_wait_augment(app: b"sessionWaitObservation0", expression: b"true", lines: lines.as_slice(), draft: d, edit names: names.as_mut_slice().take_mut(31), edit dst: dst.as_mut_slice())>>32)!=5: return false
+	if names[0]!=0: return false
+	let expected=b"last\n  derive sessionWaitObservation0 = true\n"
+	if ses_wait_augment(app: b"last", expression: b"true", lines: lines.as_slice(), draft: d, edit names: names.as_mut_slice().take_mut(31), edit dst: dst.as_mut_slice())!=as_u64(expected.len): return false
+	if not dst.as_slice().eq_at(0,expected): return false
+	return names.as_slice().eq_at(0,b"\x08\x00\x00\x00\x1f\x00\x00\x00sessionWaitObservation0")
+
+pub fn test_ses_wait_resolve() -> bool:
+	var dst: FixedArray[u8,160]=fixed_new()
+	var kinds: FixedArray[u32,2]=fixed_new()
+	let names=b"\x08\x00\x00\x00\x09\x00\x00\x00a"
+	let all=b"\x10\x00\x00\x00\x11\x00\x00\x00\x12\x00\x00\x00\x13\x00\x00\x00abc"
+	let rows=b"\x0c\x00\x00\x00\x0d\x00\x00\x00\x0e\x00\x00\x00ba"
+	let none=b"\x04\x00\x00\x00"
+	kinds[1]=1
+	if ses_wait_resolve(expression: b"x", names:, derives: rows, kinds: kinds.as_slice(), boolean: true, edit dst: dst.as_mut_slice())!=0: return false
+	if ses_wait_resolve(expression: b"x", names: all, derives: rows, kinds: kinds.as_slice(), boolean: true, edit dst: dst.as_mut_slice())!=0: return false
+	if ses_wait_resolve(expression: b"x", names: rows, derives: rows, kinds: kinds.as_slice(), boolean: true, edit dst: dst.as_mut_slice())!=SES_WAIT_BAD: return false
+	if ses_wait_resolve(expression: b"x", names: none, derives: rows, kinds: kinds.as_slice(), boolean: true, edit dst: dst.as_mut_slice())!=SES_WAIT_BAD: return false
+	if ses_wait_resolve(expression: b"x", names:, derives: rows, kinds: kinds.as_slice().take(1), boolean: true, edit dst: dst.as_mut_slice())!=SES_WAIT_BAD: return false
+	if (ses_wait_resolve(expression: b"x", names:, derives: none, kinds: kinds.as_slice().take(0), boolean: true, edit dst: dst.as_mut_slice())>>32)!=5: return false
+	if not dst.as_slice().eq_at(0,b"compiler omitted the state expression"): return false
+	kinds[1]=0
+	if (ses_wait_resolve(expression: b"x", names:, derives: rows, kinds: kinds.as_slice(), boolean: true, edit dst: dst.as_mut_slice())>>32)!=5: return false
+	return ses_wait_resolve(expression: b"x", names:, derives: rows, kinds: kinds.as_slice(), boolean: false, edit dst: dst.as_mut_slice())==0
+
+pub fn test_ses_wait_operator_limits() -> bool:
+	if ses_wait_operator(b"&&") or ses_wait_operator(b"=>") or ses_wait_operator(b"+="): return false
+	if not ses_wait_operator(b"==") or not ses_wait_operator(b"!="): return false
+	if not ses_wait_operator(b"<") or not ses_wait_operator(b">"): return false
+	var dst: FixedArray[u8,80]=fixed_new()
+	let err=b"state expression `x` must be boolean; has string"
+	let r=ses_wait_admit(expression: b"x", kind: 2, boolean: true, edit dst: dst.as_mut_slice())
+	return r==0x500000000+as_u64(err.len) and dst.as_slice().eq_at(0,err)
+
+pub fn test_ses_wait_untrusted_count() -> bool:
+	var dst: FixedArray[u8,80]=fixed_new()
+	var names: FixedArray[u8,31]=fixed_new()
+	var lines: FixedArray[u32,1]=fixed_new()
+	let absent=SesSpan(first: 0, count: 0)
+	let draft=SesWaitDraft(left: absent, right: absent, count: 4294967295)
+	return ses_wait_augment(app: b"", expression: b"x", lines: lines.as_slice(), draft:, edit names: names.as_mut_slice(), edit dst: dst.as_mut_slice())==SES_WAIT_BAD

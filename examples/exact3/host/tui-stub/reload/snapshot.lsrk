@@ -1,0 +1,25 @@
+// The lock covers the whole cursor. A host completion advances exactly
+// one step through name, activity, generation, time, error and publication.
+// Four cursor words are the entry slot, last request and the name range.
+@export_abi
+pub fn tui_snapshot(ends: Slice[u32],size: u32,edit cursor: Slice[u32]) -> u32:
+	if cursor.len!=4: return 0xffffffff
+	let slot=cursor[0]
+	let last=cursor[1]
+	if slot>ends.len or last>6: return 0xffffffff
+	if slot==ends.len:
+		if last!=0: return 0xffffffff
+		return 0
+	if last==0:
+		var start: u32=0
+		if slot>0: start=ends[slot-1]
+		let end=ends[slot]
+		if start>end or end>size: return 0xffffffff
+		cursor[2]=start
+		cursor[3]=end
+	if last==6:
+		cursor[0]=slot+1
+		cursor[1]=0
+		return 7
+	cursor[1]=last+1
+	return cursor[1]

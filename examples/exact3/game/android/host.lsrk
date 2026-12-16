@@ -1,0 +1,14 @@
+const ga_outputs: u32=32
+const ga_format: u32=0
+
+@export_abi
+pub fn ga_sequence(seq: u64, opening: bool) -> u64:
+	if opening and seq==0xffffffffffffffff: return seq
+	return seq+1
+
+// Compare the returned counter with the old one before appending.
+// An increment requests release of exactly the oldest output.
+@export_abi
+pub fn ga_output(count: u32, dropped: u64) -> u64:
+	if count==ga_outputs: return dropped+1
+	return dropped

@@ -1,3 +1,5 @@
+from "occurrences.lsrk" import ClOccurrence, cl_occ_add, cl_occ_find
+
 // Text ranges in the immutable schema are valid for the program lifetime.
 // Flat vocabulary tables use a field ordinal within a NUL-delimited list.
 fn cl_vocab_field(table: Slice[u8], index: u32, edit dst: Slice[u8]) -> u32:
@@ -264,6 +266,27 @@ fn cl_vocab_hint_offset(message, prefix, name: Slice[u8]) -> u32:
   let pos=prefix.len+name.len
   if message[pos]!=96: return 0
   return pos+1
+
+// A refusal has one synthetic source expression. A fresh invocation
+// owns the visit. Return the target tag followed by the requested
+// attribute name, with explicit Boolean and written fields.
+@export_abi
+pub fn cl_vocab_hint_request(name: Slice[u8], edit payload: Slice[u8], edit fields: Slice[u32]) -> bool:
+  facets fuel
+  if fields.len<4 or payload.len<4 or name.len>payload.len-4 or not cl_text(name): return false
+  let generation=as_u64(name.len)
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  let id=cl_occ_add(edit rows: visits, generation:, node: 0, parent: CL_NONE, scope: 0)
+  let visit=cl_occ_find(rows: visits, generation:, scope: 0, id:)
+  if visit==CL_NONE: return false
+  let first=cl_put(edit dst: payload, pos: 0, part: b"view")
+  let end=cl_put(edit dst: payload, pos: first, part: name)
+  if end==CL_NONE: return false
+  fields[0]=first
+  fields[1]=end
+  fields[2]=1
+  fields[3]=1
+  return visits.at(visit).node==0
 
 // The diagnostics group supplies unknown_tag and unknown_attr("view", true).
 @export_abi

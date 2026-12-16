@@ -1,0 +1,78 @@
+// Expansion commands copy a row (1), request the sides service (2),
+// request a component (3), take a side (4), or finish the row (0).
+// The caller reports the side count, 0 for no split, CL_NONE before
+// the request. An outline must visit each component in order.
+@export_abi
+pub fn cl_styles_state_part(name: Slice[u8], slot, sides: u32, edit label: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not cl_text(name): return CL_TAGS_BAD
+  if cl_same(a: name, b: b"outline"):
+    if slot>=3: return 0
+    var n=cl_put(edit dst: label, pos: 0, part: b"outline-")
+    if slot==0:
+      n=cl_put(edit dst: label, pos: n, part: b"width")
+    else:
+      if slot==1:
+        n=cl_put(edit dst: label, pos: n, part: b"style")
+      else:
+        n=cl_put(edit dst: label, pos: n, part: b"color")
+    return cl_tags_failure(p: 3, size: n)
+  if cl_same(a: name, b: b"border-color"):
+    if sides==CL_NONE: return as_u64(2)<<32
+    if slot>=4 or (sides!=0 and slot>=sides): return 0
+    let size=cl_styles_row_name(id: 53+slot, edit dst: label)
+    if sides==0: return cl_tags_failure(p: 1, size:)
+    return cl_tags_failure(p: 4, size:)
+  if slot!=0: return 0
+  return cl_tags_failure(p: 1, size: cl_put(edit dst: label, pos: 0, part: name))
+
+fn cl_state_side(key: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var label: FixedArray[u8,32]=fixed_new()
+  for i in 0..<4:
+    let n=cl_styles_row_name(id: 53+i, edit dst: label.as_mut_slice())
+    if cl_same(a: key, b: label.as_slice().take(n)): return i
+  return CL_NONE
+
+fn cl_state_writer(name, key: Slice[u8], side: u32) -> u64:
+  facets no_gc, fuel
+  if cl_same(a: name, b: key): return as_u64(1)<<32
+  if side==CL_NONE: return 0
+  if cl_same(a: name, b: b"border-color"): return cl_tags_failure(p: 2, size: side)
+  if not cl_same(a: name, b: b"border") and not cl_same(a: name, b: key.take(key.len-6)): return 0
+  var rows: FixedArray[u8,16]=fixed_new()
+  let count=cl_styles_rows(name:, edit dst: rows.as_mut_slice())
+  if count==CL_NONE: return CL_TAGS_BAD
+  for i in 0..<count:
+    if as_u32(rows[i])==53+side: return cl_tags_failure(p: 3, size: i)
+  return 0
+
+// Each triple is a source ordinal, command and component index. Keep
+// overwritten requests because a failing shorthand stops the lookup.
+// The final successful writer supplies the base value and source span.
+@export_abi
+pub fn cl_styles_state_base(names, key: Slice[u8], edit plan: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(key): return CL_NONE
+  let side=cl_state_side(key)
+  var p: u32=0
+  var ordinal: u32=0
+  var steps: u32=0
+  while p<names.len:
+    if names.len-p<4: return CL_NONE
+    let n=names.read_u32_le(p)
+    p+=4
+    if n>names.len-p: return CL_NONE
+    let name=names.tail(p).take(n)
+    if not cl_text(name): return CL_NONE
+    let action=cl_state_writer(name:, key:, side:)
+    if action==CL_TAGS_BAD: return CL_NONE
+    if action!=0:
+      if plan.len-steps<3: return CL_NONE
+      plan[steps]=ordinal
+      plan[steps+1]=as_u32(action>>32)
+      plan[steps+2]=as_u32(action)
+      steps+=3
+    ordinal+=1
+    p+=n
+  return steps

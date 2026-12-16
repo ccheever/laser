@@ -1,3 +1,4 @@
+from "transport.lsrk" import PlyClock
 @export_abi
 pub fn ply_stretch(rate: u32) -> u64:
 	facets no_gc

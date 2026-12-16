@@ -1,0 +1,90 @@
+// Stable v1 offsets into one unchanged, caller-owned ms_materialize result.
+// shape 27 = ModuleSchema, 41 = parsed Node, 42 = resolved workspace.
+// end is exclusive. end == 0 is an invalid lease. Absent offsets are u32::MAX.
+// Only the producer knows whether a tuple contains uses or origins.
+pub record MsSchemaLease:
+	shape: u32
+	end: u32
+	schema: u32
+	schema_end: u32
+	uses: u32
+	origins: u32
+	defaults: u32
+
+fn schema_row_end(s: Slice[u8], p, limit: u32, tag: u8) -> u32:
+	if limit>s.len or p>limit or limit-p<5: return 0
+	let size=s.read_u32_le(p)
+	if size==0 or size>limit-p-4 or s[p+4]!=tag: return 0
+	return p+4+size
+
+// Check the framing and top-level field layout. The successful producer
+// already checked the nested types. This is not a general byte decoder.
+pub fn schema_lease(s: Slice[u8], shape: u32) -> MsSchemaLease:
+	facets no_gc, fuel
+	let none: u32=4294967295
+	let invalid=MsSchemaLease(shape: 0, end: 0, schema: none, schema_end: none, uses: none, origins: none, defaults: none)
+	var start: u32=0
+	if shape!=27:
+		if shape!=41 and shape!=42: return invalid
+		if s.len==0 or schema_row_end(s:, p: 0, limit: s.len, tag: 7)!=s.len: return invalid
+		start=5
+	let last=schema_row_end(s:, p: start, limit: s.len, tag: 27)
+	if last==0: return invalid
+	var p=start+5
+	let fields=b"\x01\x64\x01\x01\x06\x06\x06\x06\x06\x06\x06\x06\x06\x06\x06"
+	for i in 0..<fields.len:
+		p=schema_row_end(s:, p:, limit: last, tag: fields[i])
+		if p==0: return invalid
+	if p!=last: return invalid
+	var uses=none
+	var origins=none
+	var defaults=none
+	if shape==27:
+		if last!=s.len: return invalid
+	else:
+		defaults=schema_row_end(s:, p: last, limit: s.len, tag: 6)
+		if defaults==0 or schema_row_end(s:, p: defaults, limit: s.len, tag: 6)!=s.len: return invalid
+		if shape==41:
+			uses=last
+		else:
+			origins=last
+	return MsSchemaLease(shape:, end: s.len, schema: start, schema_end: last, uses:, origins:, defaults:)
+
+// Public records can also be constructed by a sibling. Recheck offsets
+// before following a handle supplied by another module.
+fn schema_lease_matches(s: Slice[u8], lease: MsSchemaLease) -> bool:
+	facets no_gc, fuel
+	if lease.end==0 or lease.end!=s.len: return false
+	let v=schema_lease(s:, shape: lease.shape)
+	return v.end==lease.end and v.schema==lease.schema and v.schema_end==lease.schema_end and v.uses==lease.uses and v.origins==lease.origins and v.defaults==lease.defaults
+
+// A field offset includes its four-byte length and tag.
+pub fn schema_lease_field(s: Slice[u8], lease: MsSchemaLease, index: u32) -> u32:
+	facets no_gc, fuel
+	if index>=15 or not schema_lease_matches(s:, lease:): return 4294967295
+	var p=lease.schema+5
+	for i in 0..<index:
+		p+=4+s.read_u32_le(p)
+	return p
+
+// Publish a replacement in disjoint storage, preserving both payloads
+// byte for byte. Existing borrowers can continue using the old buffer.
+pub fn schema_lease_replace(s: Slice[u8], lease: MsSchemaLease, replacement: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not schema_lease_matches(s:, lease:): return -2
+	let updated=schema_lease(s: replacement, shape: 27)
+	if updated.end==0: return -2
+	let suffix=s.len-lease.schema_end
+	if lease.schema>dst.len or replacement.len>dst.len-lease.schema: return -1
+	let start=lease.schema+replacement.len
+	if suffix>dst.len-start: return -1
+	let size=start+suffix
+	if lease.schema!=0:
+		for i in 0..<4:
+			dst[i]=as_u8((size-4)>>(8*i))
+		dst[4]=7
+	for i in 0..<replacement.len:
+		dst[lease.schema+i]=replacement[i]
+	for i in 0..<suffix:
+		dst[start+i]=s[lease.schema_end+i]
+	return as_i64(size)

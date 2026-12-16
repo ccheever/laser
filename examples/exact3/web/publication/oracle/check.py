@@ -1,5 +1,6 @@
 import json, os, platform, shlex, shutil, subprocess, sys
 from pathlib import Path
+from test_report import complete
 from stage import prepare
 import vectors, link, policy, identity, results, refusal
 
@@ -79,11 +80,11 @@ def replay(code, reject=False):
     src=work/'replay.lsrk'
     src.write_text(code)
     r=json.loads(run(laser,'test',src,'--json',reject=reject))
+    complete(r,src)
     if reject:
         assert not r['ok'] and r['failed']>0
     else:
         assert r['ok'] and r['passed']==code.count('pub fn test_web_')
-        assert r['arms']==['native-o3','native-asan-ubsan','pilot']
         stage.update(passed=r['passed'],arms=r['arms'])
         print(r['passed'],'passed',flush=True)
 
@@ -95,7 +96,8 @@ def replay_cases():
         identity.tests(stage),Path('oracle/identity_bad.lsrk').read_text(),
         Path('oracle/needle.lsrk').read_text(),Path('oracle/effects.lsrk').read_text(),
         refusal.tests(stage),Path('oracle/no_copy.lsrk').read_text(),
-        Path('oracle/diagnostics.lsrk').read_text(),
+        Path('oracle/files.lsrk').read_text(),
+        Path('oracle/diagnostics.lsrk').read_text(),Path('oracle/sheet.lsrk').read_text(),
     ])
 
 
@@ -178,6 +180,8 @@ def main():
         ('entry','job.wasm=0','job.wasm=1'),
         ('diagnostics','b"; "','b", "'),
         ('preparation','if launch: flags=flags|256','if launch: flags=flags|512'),
+        ('files','if has_table:', 'if not has_table:'),
+        ('sheet','covered and split.len==0','covered or split.len==0'),
         ('refusal','if order!=0: return order<0','if order!=0: return order>0'),
         ('effects','reply.count>=1000000000','reply.count>1000000000'),
         ('identity','exact-static-web-v1','exact-static-web-v2')]

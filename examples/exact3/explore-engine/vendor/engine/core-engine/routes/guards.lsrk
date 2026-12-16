@@ -1,0 +1,67 @@
+// A shown pair is authoritative. Otherwise use the first exact key
+// followed by its nearest nonempty navigationBack ancestor.
+fn ce_routes_guard_pair(rows: Slice[u32], entry, outlet: u32) -> u64:
+	let n=rows.len/8
+	if entry>0 and outlet>0 and entry<=n and outlet<=n:
+		return (as_u64(entry)<<32)|as_u64(outlet)
+	for i in 0..<n:
+		if rows[i*8+4]==0: continue
+		var pos=i+1
+		for j in 0..<n:
+			if pos==0 or pos>n: return 0
+			let at=(pos-1)*8
+			if rows[at+5]!=0: return (as_u64(i+1)<<32)|as_u64(pos)
+			pos=rows[at+2]
+		return 0
+	return 0
+
+fn ce_routes_guard_walk(rows, children: Slice[u32], root, skip, id: u32, edit stack: Slice[u32]) -> u32:
+	facets fuel
+	if root==0 or stack.len==0: return 0
+	stack[0]=root
+	var size: u32=1
+	var left=rows.len/8
+	while size!=0:
+		if size>stack.len or left==0: return 0
+		size-=1
+		let pos=stack[size]
+		if pos==0 or pos==skip or pos>rows.len/8: continue
+		left-=1
+		let at=(pos-1)*8
+		let flags=rows[at+6]
+		if (flags&2)!=0 or (pos!=root and (flags&1)!=0): continue
+		if id==rows[at+3] and (flags&4)!=0:
+			if (flags&8)!=0: return 4294967295
+			return pos
+		size=ce_routes_push(children:, first: rows[at], count: rows[at+1], size:, edit stack:)
+	return 0
+
+// Front pane, inspected detail, outlet. Disabled intercepts as a drop.
+@export_abi
+pub fn ce_routes_guard(rows, children: Slice[u32], entry, outlet, detail: u32, edit stack: Slice[u32]) -> u32:
+	if rows.len%8!=0: return 0
+	let pair=ce_routes_guard_pair(rows:, entry:, outlet:)
+	if pair==0: return 0
+	let front=as_u32(pair>>32)
+	let back=as_u32(pair)
+	let id=rows[(back-1)*8+5]
+	if id==0: return 0
+	let f=(front-1)*8
+	let parent=rows[f+2]
+	let modal=(rows[f+6]&32)!=0
+	if modal or parent==0 or parent>rows.len/8 or (rows[(parent-1)*8+6]&16)==0:
+		var skip: u32=0
+		if front==back: skip=front
+		let hit=ce_routes_guard_walk(rows:, children:, root: front, skip:, id:, edit stack:)
+		if hit!=0: return hit
+	if detail>0 and detail<=rows.len/8 and (rows[(detail-1)*8+6]&16)==0:
+		var skip: u32=0
+		if detail==back: skip=front
+		let hit=ce_routes_guard_walk(rows:, children:, root: detail, skip:, id:, edit stack:)
+		if hit!=0: return hit
+	if front==back or (rows[(back-1)*8+6]&16)!=0: return 0
+	return ce_routes_guard_walk(rows:, children:, root: back, skip: front, id:, edit stack:)
+
+@export_abi
+pub fn ce_back_top_is_guarded(selected: bool, guard: u32) -> bool:
+	return selected and guard!=0

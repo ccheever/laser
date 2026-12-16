@@ -1,0 +1,46 @@
+from "artifacts.lsrk" import CliArtifact, cli_artifact_flags
+from "publication_steps.lsrk" import cli_publish_plan, cli_publish_plan_output
+
+// The typed owner keeps the stage path and a lease on one private
+// cursor. Each request and reply uses the publication driver's nine
+// words, including the session, generation and sequence.
+pub record CliTransaction:
+	stage: u32
+	session: u32
+	generation: u32
+	outputs: u32
+	sequence: u32
+	op: u32
+	index: u32
+	committed: bool
+	recovery_failed: bool
+	done: bool
+
+pub fn cli_transaction_begin(stage,session,generation,outputs: u32, install_only: bool, edit cursor: Slice[u32]) -> CliTransaction:
+	facets no_gc, fuel
+	requires stage!=4294967295
+	requires cursor.len==12
+	let _=cli_publish_plan(edit cursor:,session:,generation:,extras: outputs,has_plan: false,install_only:)
+	return CliTransaction(stage: stage,session: session,generation: generation,outputs: outputs,sequence: 0,op: cursor[3],index: 0,committed: false,recovery_failed: false,done: false)
+
+pub fn cli_transaction_step(edit tx: CliTransaction, edit cursor: Slice[u32], journal: Arena[CliArtifact], edit flags: Slice[u32], locks: u32, completion: Slice[u64], edit request: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	requires cursor.len==12
+	if tx.done or cursor[0]!=tx.session or cursor[1]!=tx.generation or cursor[2]!=tx.sequence: return 6
+	if cursor[3]!=tx.op or cursor[4]!=tx.index or cursor[5]!=tx.outputs: return 6
+	if flags.len<tx.outputs or request.len<9 or journal.len>tx.outputs: return 2
+	// Metadata requests append an artifact on completion. All entries
+	// must be present for install. Error recovery can start earlier.
+	if tx.op==28 and journal.len!=tx.outputs: return 2
+	for i in 0..<tx.outputs:
+		flags[i]=0
+		if i<journal.len: flags[i]=cli_artifact_flags(journal.at(i))
+	let code=cli_publish_plan_output(edit cursor:,rows: flags,locks:,completion:,edit request:)
+	if code==6 or code==2: return code
+	tx.sequence=cursor[2]
+	tx.op=cursor[3]
+	tx.index=cursor[4]
+	tx.committed=cursor[10]!=0
+	tx.recovery_failed=cursor[11]!=0
+	tx.done=code!=4
+	return code

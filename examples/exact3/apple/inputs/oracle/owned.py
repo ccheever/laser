@@ -8,6 +8,9 @@ graphs={'leases': ([], ['EaCapabilityInfo','ai_live','ai_erase','ai_modules','ai
         'collections': (['rows','maps'], ['ai_edit'], 'rows'),
         'names': (['types'], ['ai_projection'], 'names')}
 
+def lease_cases():
+    return Path('oracle/lease_cases.lsrk').read_text()
+
 def members():
     return ['state/'+name+'.lsrk' for name,(files,_,_) in graphs.items() for name in [*files[1:],name]]
 
@@ -28,6 +31,7 @@ def stage(work,body=None,only=None):
             context=''.join(Path(n).read_text()+'\n' for n in Path('order').read_text().splitlines())
             for dep in deps:
                 declarations.append(re.search(r'^(?:@export_abi\n)?(?:pub )?(?:fn|const|record) '+dep+r'\b.*\n(?:\t.*\n)*',context,re.M)[0])
+    if only=='leases': declarations.append(lease_cases())
     return '\n'.join(imports+declarations+[body or ''])
 
 def replay(name,root,laser,run):
@@ -37,6 +41,8 @@ def replay(name,root,laser,run):
         path.write_text(stage(Path(d),only=key))
         module=path.with_suffix('.wasm')
         run(laser,'build',path,'--lean','--dev','--target=wasm32','-o',module)
+        if key=='leases':
+            assert int(run('node','oracle/wasm.js',module).split()[0])==lease_cases().count('pub fn test_')
         return vectors(key,module,run)
 
 def vectors(key,module,run):

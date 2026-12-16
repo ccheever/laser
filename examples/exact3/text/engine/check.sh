@@ -18,6 +18,8 @@ export RUST_TEST_THREADS=4 PYTHONDONTWRITEBYTECODE=1
 cd "$(dirname "$0")"
 if [[ $# == 0 ]]; then
     python3 oracle/run.py
+    python3 oracle/group_lean.py
+    python3 oracle/window_replay.py
     python3 oracle/generated.py
     exec python3 oracle/skip.py
 elif [[ $# == 1 && $1 == seams ]]; then

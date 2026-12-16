@@ -1,6 +1,6 @@
 from pathlib import Path
 import ast, hashlib, json, lzma, os, platform, re, shutil, subprocess, sys
-from bootstrap import prepare, tree, w
+from bootstrap import prepare, tree, w, workspace_env
 from bench import benchmark, prepare_benchmark
 from join import join
 from mutant import program
@@ -59,13 +59,13 @@ def reference():
         subprocess.run(['git','init','--quiet'],cwd=tree,check=True)
     tool=tree/'apple/tool'
     assert not (rust/'apple/tool/build.rs').exists()
-    for p in ['build.rs','src/build/wire.rs']:
+    for p in ['build.rs','src/build/wire.rs','src/build/names.rs','src/build/wide.rs']:
         (tool/p).unlink(missing_ok=True)
     shutil.copyfile(rust/'apple/tool/src/build/seed_patches.rs',tool/'src/build/seed_patches.rs')
     prepare()
     args=['cargo','run','--locked','--offline','-p','exact-apple-tool','--example','harvest']
     with (w/'vectors.jsonl').open('w') as f:
-        subprocess.run(args,cwd=tree,stdout=f,check=True)
+        subprocess.run(args,cwd=tree,env=workspace_env(),stdout=f,check=True)
     return verify_inputs()
 
 def verify_inputs():
@@ -106,13 +106,18 @@ def extended():
     save(w/'bypass.json',names)
     # Compile the checked-in original module on the same optimized path as the benchmark.
     benchmark_project=prepare_benchmark(rust)
+    shutil.copyfile('oracle/generated.rs',benchmark_project/'src/generated.rs')
     shutil.copyfile('oracle/fuzz.rs',benchmark_project/'src/main.rs')
     shutil.copyfile('oracle/adapter/wire.rs',benchmark_project/'src/wire.rs')
     args=['cargo','rustc','--locked','--offline','--release','--manifest-path','bench/Cargo.toml',
           '--bin','exact-apple-tool','--','-L',f'native={w}','-l','static=seeds']
     subprocess.run(args,cwd=w,env=dict(env,SEEDS_WORK=str(w),CARGO_TARGET_DIR=str(w/'quick')),check=True)
-    cases,errors=map(int,execute('quick/release/exact-apple-tool').split())
-    result=dict(command='cargo rustc --locked --offline --release (oracle/fuzz.rs)',cases=cases,refusals=errors)
+    simple,mixed=execute('quick/release/exact-apple-tool').splitlines()
+    cases,errors=map(int,simple.split())
+    generated=json.loads(mixed)
+    assert cases==generated['cases']==generated['paged_apply']==generated['phase_zero_paths_per_entry']==1_000_000
+    assert all(generated['opens']) and all(generated['patch_counts'])
+    result=dict(command='cargo rustc --locked --offline --release (oracle/fuzz.rs)',cases=cases,refusals=errors,mixed=generated)
     save(w/'generated.json',result)
     return result
 
@@ -128,10 +133,14 @@ def mutation_results():
 def main():
     proof=build()
     if sys.argv[1:]==['build']: return
+    if sys.argv[1:]==['large']:
+        import large
+        save(Path('large.json'),large.compare(rust,proof))
+        return
     if sys.argv[1:]==['bench']:
         save(Path('bench.json'),benchmark(rust))
         return
-    assert not sys.argv[1:]
+    if sys.argv[1:] not in ([],['replay']): raise SystemExit('usage: ./check.sh [build|bench|large|replay]')
     inputs=reference()
     differential()
     wave_vectors.check_waves(kenv)
@@ -140,11 +149,16 @@ def main():
     import local
     local.run()
     mutation_results()
+    data=results.replay(proof,inputs)
+    if sys.argv[1:]==['replay']: return
     save(w/'rust-ratchet.json',integration.reference_ratchet())
     integration.overlay()
     binaries=integration.binaries()
-    save(w/'libraries.json',integration.libraries())
-    save(w/'waves.json',integration.wave_runs(binaries))
-    results.record(proof,inputs)
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        waves=pool.submit(integration.wave_runs,binaries)
+        save(w/'libraries.json',integration.libraries())
+        save(w/'waves.json',waves.result())
+    results.record(data)
 
 if __name__=='__main__': main()

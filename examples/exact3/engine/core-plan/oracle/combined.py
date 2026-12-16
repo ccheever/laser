@@ -165,7 +165,7 @@ def joined(landed):
         fragments.extend(value_declarations())
         fragments.extend(frame_declarations())
         fragments.extend(location_declarations())
-        fragments.append(provider("base/order", "base_less32 base_sift32 base_sort32"))
+        fragments.append(provider("base/order", "base_less32 base_sift32 base_sort32 base_less64 base_sift64 base_sort64"))
     if "clocks" in landed:
         for rel in ("base/libm/integral", "base/libm/remainder",
                     "num/records", "num/writer", "num/date"):
@@ -394,6 +394,11 @@ def build(records, work, landed):
     shared = work / "shared"
     shutil.copytree("shared", shared)
     shutil.copyfile("types.lsrk", shared / "types.lsrk")
+    for name in ("records.lsrk", "rows.lsrk", "tables.lsrk", "values.lsrk"):
+        shutil.copyfile(Path("vendor/plan/shared", name), shared / name)
+    for name in ("eval_types.lsrk", "eval.lsrk"):
+        shutil.copyfile(Path("vendor/engine/core-eval/shared", name), shared / name)
+    shutil.copyfile("vendor/base/order.lsrk", shared / "order.lsrk")
     for path in sorted(shared.glob("*_tests.lsrk")):
         name = path.stem
         total = len(re.findall(r"^pub fn test_", path.read_text(), re.M))
@@ -470,7 +475,9 @@ def main():
             for group in landed:
                 if group == "index":
                     execute(checks, "index", [sys.executable, "-B", "oracle/check.py"], replica)
-                elif (replica / group / "check.sh").is_file():
+                    if not (replica / group / "check.sh").is_file():
+                        continue
+                if (replica / group / "check.sh").is_file():
                     execute(checks, group + "/check.sh", ["bash", "./check.sh"], replica / group)
                 elif list(sources(group)):
                     checks.append(dict(step=group + "/check.sh", exit=1, failure="missing group check.sh"))

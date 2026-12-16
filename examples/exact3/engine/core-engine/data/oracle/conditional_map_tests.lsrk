@@ -1,0 +1,50 @@
+pub fn test_ce_data_map() -> bool:
+	var a: FixedArray[CeConditional,2]=fixed_new()
+	var m=ce_data_conditional_new()
+	if m.store.image!=1 or m.store.conditional!=1 or m.count!=0: return false
+	var item=CeConditional(ticket:0,resource:0,a:0,b:0,c:0,d:11)
+	var old=CeConditional(ticket:3,resource:4,a:5,b:6,c:7,d:8)
+	if ce_cancelled_work(edit map:m,edit rows:a.as_mut_slice(),ticket:0,edit old:)!=0 or old.a!=5: return false
+	if ce_data_keep_bind(edit map:m,edit rows:a.as_mut_slice(),item:)!=1 or m.count!=1: return false
+	item.ticket=2
+	item.resource=8
+	item.b=7
+	if ce_data_keep_bind(edit map:m,edit rows:a.as_mut_slice(),item:)!=1 or m.count!=2: return false
+	item.ticket=3
+	if ce_data_keep_bind(edit map:m,edit rows:a.as_mut_slice(),item:)!=2 or m.count!=2: return false
+	if a[0].ticket!=0 or a[1].ticket!=2: return false
+	item.ticket=2
+	item.resource=9
+	if ce_data_keep_bind(edit map:m,edit rows:a.as_mut_slice(),item:)!=1 or m.count!=2: return false
+	if ce_cancelled_work(edit map:m,edit rows:a.as_mut_slice(),ticket:0,edit old:)!=1: return false
+	if old.resource!=0 or old.b!=0 or old.d!=11 or m.count!=1 or a[0].ticket!=2: return false
+	let tail=a[1]
+	if tail.ticket!=0 or tail.resource!=0 or tail.a!=0 or tail.b!=0 or tail.c!=0 or tail.d!=0: return false
+	if ce_cancelled_work(edit map:m,edit rows:a.as_mut_slice(),ticket:0,edit old:)!=0 or old.d!=11: return false
+	if ce_cancelled_work(edit map:m,edit rows:a.as_mut_slice(),ticket:2,edit old:)!=1: return false
+	if old.ticket!=2 or old.resource!=9 or old.b!=7 or old.d!=11 or a[0].ticket!=0 or m.count!=0: return false
+	m.count=3
+	if ce_data_keep_bind(edit map:m,edit rows:a.as_mut_slice(),item:)!=0: return false
+	if ce_cancelled_work(edit map:m,edit rows:a.as_mut_slice(),ticket:2,edit old:)!=2: return false
+	m.count=0
+	m.store=CeKeptStore(image:1,dirty:0,conditional:0)
+	if ce_data_keep_bind(edit map:m,edit rows:a.as_mut_slice(),item:)!=0: return false
+	return ce_cancelled_work(edit map:m,edit rows:a.as_mut_slice(),ticket:0,edit old:)==2
+
+pub fn test_ce_data_map_order() -> bool:
+	var a: FixedArray[CeConditional,2]=fixed_new()
+	var m=ce_data_conditional_new()
+	var item=CeConditional(ticket:18446744073709551615,resource:4294967296,a:1,b:2,c:3,d:4)
+	if ce_data_keep_bind(edit map:m,edit rows:a.as_mut_slice(),item:)!=1: return false
+	item.ticket=0
+	if ce_data_keep_bind(edit map:m,edit rows:a.as_mut_slice(),item:)!=1: return false
+	if a[0].ticket!=0 or a[1].ticket!=18446744073709551615: return false
+	if ce_cancelled_work(edit map:m,edit rows:a.as_mut_slice(),ticket:18446744073709551615,edit old:item)!=1: return false
+	return item.resource==4294967296 and item.a==1 and item.b==2 and item.c==3 and item.d==4 and a[0].ticket==0
+
+pub fn test_ce_data_map_budget() -> bool:
+	var a: FixedArray[CeConditional,1]=fixed_new()
+	var m=ce_data_conditional_new()
+	m.count=1
+	var work: Arena[CeConditional]=arena_new(1)
+	return not ce_data_load_map(map:m,edit rows:a.as_mut_slice(),edit work:)
