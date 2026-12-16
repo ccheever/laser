@@ -569,3 +569,21 @@ all 1,020 replay tests passed. All three guards passed in isolation.
 Each targeted fault failed its named guard, including the fallback name
 fault. See oracle/audit/source-guards.json. This run supersedes the
 two-guard result in the main comparison for this specific test group.
+
+[observed] The d4ca98c7f4 clean comparison exited 0 with no differential
+regressions. Native, sanitizer and Pilot agreed on 1,017 tests and
+Wasm on 1,095 comparisons. Bypassing all 36 entries failed 861 tests.
+Both Plan cases passed and both failed on bypass. Six fresh Rust
+captures matched. The adapted suite and control each returned 101,
+with 2,294 passes, 116 failures and two ignored cases. Both aborted
+on stack_depth::deep_whens_fit_a_small_stack. The inventories, named
+failures and ignored sets matched after recovery. Both passed the
+dependent suite 19/19. The 25 adapter controls passed and each failed
+under its selective bypass. The strict result is false. No full Rust
+source row meets the completion requirement.
+
+[observed] The repository gate passed budgets, 22/22 cap tests and
+issue format twice. Both combined runs timed out at 60.01 seconds
+during reference checking. Standalone ref-check passed with 337 LLP
+documents, 2,371 references in 66,344 files and no errors or unchecked
+references. The combined gate remains unresolved.
