@@ -9,10 +9,12 @@ the existing implementation and its coverage table. Follow the handoff
 under your group name below. Keep paths and dependencies fixed. Your
 `NOTES.md` section headed `## For the lead` is the request queue.
 
-The staffing merge at aa4e82d684 had no outstanding notes or new corpus
-directories. The 26 shared operations and their sibling tests are published.
+The 20:13 Pacific merge on December 15 was current at aa4e82d684. No
+group had posted a request or added a new directory. All 26 shared
+modules, their 81 public operations and sibling tests are published.
 The [external requests](NEEDS.md) identify the outstanding provider work.
-Frames has completed differential checks. The paired gate compares each failing test by name. Strict mode still
+Frames has completed differential checks. The paired gate compares each
+failing test by name. Strict mode still
 reports the pinned paragraph-edge failure and exits 3. The original and K-backed
 suites give identical eight-row diagnostics. Do not refresh the fixture.
 

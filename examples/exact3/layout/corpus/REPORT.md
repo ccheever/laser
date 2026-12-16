@@ -2,7 +2,7 @@
 
 [All sixteen groups](GROUPS.tsv) have implementations. Frames and generator
 have complete file coverage at rung 2. The lead is working on inline.
-Thirteen groups are available to the coordinator. All fourteen unfinished
+Thirteen groups remain available to the coordinator. All fourteen unfinished
 groups have existing ports, coverage and documented blockers.
 
 The pinned corpus fails the paragraph checks in stock Rust and with K.
@@ -72,7 +72,9 @@ registration and exact raw fragment positions remain open in engine.rs.
 
 ### Final crate check
 
-On December 15 the 19:29 Pacific run ended with exit 3 on 3214567e.
+On December 15 at 20:13 Pacific, `./check.sh` passed on 3214567e
+at commit 061e9739e5. The recorded suite status remains 3. The earlier
+19:29 run also recorded exit 3 for the paired paragraph failures.
 The paired gate compares the stock and K failure names, counts, exit codes
 and diagnostics. Strict mode preserves exit 3 for a matched stock failure.
 [All fifteen group scripts](combined.json) returned zero. The frames replay passed, including both native owner checks.
@@ -83,8 +85,9 @@ first full property run on 33fccc41a4. No fixture was changed.
 One development run built both libraries and then failed in its launcher.
 I edited the script while Bash was reading it. At 20:00 Pacific it reported
 `./check.sh: line 31: on3: command not found` and exited 1. The evidence
-audit passed separately. The complete command was restarted with the
-scripts held fixed.
+audit passed separately. I reran the complete command with the scripts
+held fixed from 20:01 to 20:13. It exited 0 and reproduced the committed
+evidence without a diff.
 
 | Suite | Stock passed / failed / ignored | K adapter passed / failed / ignored |
 |---|---:|---:|

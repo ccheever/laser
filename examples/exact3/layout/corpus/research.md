@@ -543,3 +543,11 @@ The paired gate compares named failures, totals, diagnostics and exits.
 An empty suite, missing test name, build error or different outcome is a
 failure. The stock paragraph discrepancy still blocks rung 3 even when
 the paired check passes. Strict mode additionally requires green suites.
+
+The full paired check on 061e9739e5 finished at 20:13 Pacific with exit
+zero. A separate replay of the ledger and controls group scripts confirmed
+that their offline transcripts do not grow on subsequent checks. The
+19:54 and 20:13 integration checks still found aa4e82d684 and no incoming
+corpus requests. The [report](REPORT.md) retains the earlier launcher
+failure, the exact test counts, the reference failures and the prerequisites
+for further coverage.
