@@ -79,3 +79,22 @@ are still missing for items.rs.
   operation on the public vectors.
 
 Keep the earlier source-endpoint relaxation for both source files.
+
+### Whitespace after adopting the published types
+
+The integrated call now passes one descriptor from TeItemsOwner to
+TeFlowOwner. It no longer reconstructs cell tags or retains a second
+list of item references through the suspension. te_schedule,
+te_charge_poll and te_resume_poll own the pending transition. Only the
+Rust executor can suspend the caller. The last hold on the concrete
+ShapeParagraph, the returned Rust Cow storage and the public vectors
+still have to survive beyond the native session. The lead needs an
+immutable, retainable paragraph handle with an owned UTF-8 transfer
+and a release callback from the layout arena. The returned Flow also
+needs the cell loan and invalidation behavior described above.
+
+The portable path and both owner bindings use checked u32 positions.
+A new wider window protocol would need to preserve open item IDs,
+UTF-16 offsets, the partial scalar and lookahead across windows,
+and carry u64 positions into the final public view. The current
+published item and column records only store u32 endpoints.

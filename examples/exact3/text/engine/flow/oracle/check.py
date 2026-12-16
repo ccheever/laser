@@ -37,7 +37,7 @@ def record():
     suite = (stock / "text/engine/tests/collapse_normal.rs").read_text()
     assert suite.count("#[test]") == 2
     code = (oracle / "record.rs").read_text() + suite[suite.index("#[test]"):].replace("#[test]", "")
-    shutil.copyfile(oracle / "adapter/meta.rs", scratch / "meta.rs")
+    shutil.copyfile(oracle / "meta.rs", scratch / "meta.rs")
     code += (oracle / "paragraph.rs").read_text() + (oracle / "items.rs").read_text() + (oracle / "index.rs").read_text() + (oracle / "views.rs").read_text()
     code = code.replace('fn main() {', 'fn main() { paragraph_cases(); item_cases(); index_cases(); publication(); view_cases();')
     (scratch / "record.rs").write_text(code)

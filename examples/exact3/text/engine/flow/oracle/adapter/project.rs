@@ -1,7 +1,7 @@
     // K chooses optional tables, packed cell words, shape indices and
     // payload IDs. The Rust projection retains the layout types by value.
     pub(crate) fn projected(
-        owner: &mut paragraph_k::host::Session, payloads: &[&Item],
+        owner: &mut paragraph_k::host::Session, items: &Items,
     ) -> Self {
         let n = usize::try_from(owner.count(0).unwrap()).unwrap();
         let flags = u32::try_from(owner.properties(0).unwrap()).unwrap();
@@ -27,7 +27,7 @@
                 if flags & 2 != 0 { flow.cell_styles.push(r[4]); }
                 if r[5] != u32::MAX {
                     let ItemKind::AtomicInline {node, width, height, baseline, vertical_align, out_of_flow}
-                        = payloads[r[5] as usize].kind else { panic!("bad K atomic payload") };
+                        = items.projected_item(r[5]).kind else { panic!("bad K atomic payload") };
                     flow.atomics.push((flow.cells.len() as u32, AtomicCell {
                         node, width, height, baseline, vertical_align, out_of_flow,
                     }));
@@ -41,7 +41,7 @@
             let rows = &mut page[..(n-start).min(128)*2];
             assert!(owner.read_edges(0, start as u32, rows).unwrap());
             for pair in rows.chunks_exact(2) {
-                let mut edge = payloads[pair[1] as usize].clone();
+                let mut edge = items.projected_item(pair[1]).clone();
                 edge.bytes = pair[0] as usize..pair[0] as usize;
                 flow.edges.push(edge);
             }

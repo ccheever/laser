@@ -10,13 +10,11 @@ pub(crate) async fn collapsed(
     owner.create(0).unwrap();
     let flags = places as u32 | ((boxes as u32) << 1);
     assert!(owner.begin(0, flags, work.steps, work.can_wait_for_shaping as u8).unwrap());
-    let mut payloads = Vec::new();
-    for item in items.iter() {
-        let text = &items.text().as_bytes()[item.bytes.clone()];
-        let meta = flow_meta(item, styles);
-        payloads.push(item);
+    for (i, item) in items.iter().enumerate() {
+        let row = items.descriptor(i, item, styles);
+        let text = &items.text().as_bytes()[row[8] as usize..row[9] as usize];
         loop {
-            let status = owner.ingest(0, text, &meta, u32::MAX).unwrap();
+            let status = owner.ingest(0, text, &row[..8], u32::MAX).unwrap();
             work.steps = owner.steps(0).unwrap();
             match status {
                 0 => break,
@@ -34,5 +32,5 @@ pub(crate) async fn collapsed(
             e => panic!("flow refused {e}"),
         }
     }
-    Flow::projected(&mut owner, &payloads)
+    Flow::projected(&mut owner, items)
 }
