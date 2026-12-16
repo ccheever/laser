@@ -16,7 +16,7 @@
         "files": 4
       },
       "tree": {
-        "files": 16
+        "files": 17
       },
       "graph": {
         "files": 7
@@ -31,13 +31,13 @@
         "files": 5
       },
       "observe": {
-        "files": 7
+        "files": 8
       },
       "jobs": {
         "files": 8
       },
       "txn": {
-        "files": 15
+        "files": 19
       }
     },
     "sources": [
@@ -96,7 +96,8 @@
       "tree/fields.lsrk",
       "tree/undo.lsrk",
       "tree/state.lsrk",
-      "tree/portable.lsrk",
+      "tree/session.lsrk",
+      "tree/provider.lsrk",
       "graph/lifetime.lsrk",
       "graph/values.lsrk",
       "graph/payload.lsrk",
@@ -127,6 +128,7 @@
       "observe/children.lsrk",
       "observe/compare.lsrk",
       "observe/state.lsrk",
+      "observe/saved.lsrk",
       "jobs/checkpoint.lsrk",
       "jobs/retirement.lsrk",
       "jobs/scheduler.lsrk",
@@ -150,6 +152,11 @@
       "txn/undo.lsrk",
       "txn/publication.lsrk",
       "txn/control.lsrk",
+      "txn/owners/capture.lsrk",
+      "txn/owners/unwind.lsrk",
+      "txn/owners/review.lsrk",
+      "txn/owners/answers.lsrk",
+      "oracle/storage/bookmarks.lsrk",
       "projection.lsrk",
       "boundary.lsrk",
       "observation.lsrk",
@@ -161,14 +168,14 @@
     ],
     "targets": {
       "native64": {
-        "approved": 7808,
-        "total": 13784,
-        "residual": 5976
+        "approved": 7976,
+        "total": 14027,
+        "residual": 6051
       },
       "wasm32": {
-        "approved": 7808,
-        "total": 13784,
-        "residual": 5976
+        "approved": 7976,
+        "total": 14027,
+        "residual": 6051
       }
     },
     "base": {
@@ -220,6 +227,10 @@
           "005",
           "006",
           "007"
+        ],
+        "vendor/gpu/manifest/vendor/base/001/text.lsrk": [
+          "001",
+          "002"
         ]
       }
     },
@@ -518,8 +529,21 @@
       }
     },
     "failed_groups": [],
-    "symbols": 2697,
-    "sha256": "c44ed3773d10eac5fd31a67c86f18253965083f7b3c404d56664a1ff51d6f6bd",
+    "symbols": 2817,
+    "siblings": {
+      "solvers.lsrk": "fcbd91fa9207722a25f847e5f70c181c6e12d273672860a3b6dea0e863682182",
+      "frames.lsrk": "f753d170926e7aed057e73840e04018333c7a3ddacb723481032357367c56569",
+      "receipts.lsrk": "dc49403432e54277728fddee3d043b004cadfa43a77b489e230a04c7dbc79357",
+      "cache.lsrk": "de9402907a75d863ea3c90c9585ec0f849222dac8db32635540f6894a0fe3da2",
+      "pages.lsrk": "4d673ad5593e8373c14eb7a127d20d5c3e1209061a024df13de22678af75de03",
+      "memos.lsrk": "20e0a7da7b06688344b295d87025dbc767137da57fd4158c9137748a97d62a31",
+      "patches.lsrk": "50ed9633d1865142f8a53bd236712d3dc5700119c6b3a48cc7e39d5ee9a33ebe",
+      "bookmarks.lsrk": "a155ab7d53bb1a4560863297cd68ae7863f0f2d97c0d6ed7b2aea473fb4f9d8a",
+      "leaves.lsrk": "3acac0542d3aa83793bf7ce474a2f9c10bb9d9800af24b9dca6e7870a6890073",
+      "styles.lsrk": "36fd80acd0bf2dc58d6fa6ceea5f48e3c505786c5292d18830c178e1e5784aa1",
+      "tree.lsrk": "f1b231243fb740fdf33b0069f771c1cd057047bb237a9406056b3ea9ea01348a"
+    },
+    "sha256": "c469289d2f1d4897e96942678f170400bb58c62daa433a74eb49f1aa875565f2",
     "record_module": {
       "path": "fields.lsrk",
       "records": 130,
@@ -544,6 +568,8 @@
     },
     "shared": {
       "files": {
+        "shared/ancestors.lsrk": "267de38982a6d248f63fcc79a490beec714200231f7ae39bbb45cb2155f7aa80",
+        "shared/ancestors_tests.lsrk": "63805551d6d378d2717d7298d235d8ad592245527ecf95909f9b45fbc917e7f9",
         "shared/bookmarks.lsrk": "a155ab7d53bb1a4560863297cd68ae7863f0f2d97c0d6ed7b2aea473fb4f9d8a",
         "shared/bookmarks_tests.lsrk": "52f8f6a10d41b1ee18b013f0711e18982c2878af9e1030a0fd7f68b178f1149d",
         "shared/cache.lsrk": "de9402907a75d863ea3c90c9585ec0f849222dac8db32635540f6894a0fe3da2",
@@ -552,6 +578,8 @@
         "shared/calc_values_tests.lsrk": "3a90e31914cb81b692f087f79872e3132ec9e79b0acdf074bb8f588b72a761ae",
         "shared/calculations.lsrk": "0e3557a669cebd0c2238ce1b5d50b211ac259a71a8bcc1d765f5db34a95de22a",
         "shared/calculations_tests.lsrk": "5f9440646356a414840b9f66baae65aba32fc8eb2922d65e519947222a078d51",
+        "shared/chunks.lsrk": "3e1b93bfc8d3aa549d091a4f20aa29a510595439f9f0eee42fad8b89343d5a48",
+        "shared/chunks_tests.lsrk": "934f7cf495d647fa8f99879bd54c920776bfb29d0e55f63ab474f0230d0c86a2",
         "shared/cold_context.lsrk": "105a85bcd95e96c8d3947cfdd8f300a6c2d929d13576528daea068defcf8c962",
         "shared/cold_context_tests.lsrk": "4bb9e40f059cc4bd15225dac8c39bee56189bde450d033b3bb2e6e01275427b0",
         "shared/constructors.lsrk": "6c2cb111a210a9a53509df1ea5279df16e8dbd8fb86f75bf33386b554cd9e85d",
@@ -564,6 +592,18 @@
         "shared/fields_tests.lsrk": "9c3aee80a23cec92b720d6a6860b08c7f12691b2b654a1808e2da86661a4667a",
         "shared/frames.lsrk": "f753d170926e7aed057e73840e04018333c7a3ddacb723481032357367c56569",
         "shared/frames_tests.lsrk": "0ea6a5faedcade5ceb0ccd5e9c38bd346e436475391338602c9ccfaba36cb6b3",
+        "shared/grid_checkpoint.lsrk": "524503076273ca8bfe4fc7f4d2b09d5a57a24bd64b535772279e8bc2badb85c6",
+        "shared/grid_checkpoint_tests.lsrk": "fc78649342f0426821991f6ec140112c751f6bc3729750a2cd4a3aa073c03a05",
+        "shared/grid_children.lsrk": "153a594fb9e31950f584a370ea741933e4db62c5b73c2940b780f2b8c5c003cf",
+        "shared/grid_children_tests.lsrk": "31fa790d7e2c15f4ece0f7bd92d9f50604fdd5b8c5ecbdefcb06ecd4dbbca492",
+        "shared/grid_flow.lsrk": "51bae55de61eb2d243ff52bef24b4d70accc629c721512366a33937bdfffbb2b",
+        "shared/grid_flow_tests.lsrk": "286b4cbad56e0a6e33233e202bd09035da50035fc29be159ebbfc8978b4297ae",
+        "shared/grid_fragments.lsrk": "cbcdcf824a39b5f68de24b559a2d91e5f1160c0adf638e43fdeb6159a1aaf784",
+        "shared/grid_fragments_tests.lsrk": "d5a734af47b2a7ad0ca4a4daa991259123784c5b58fe497191749a78713a7e23",
+        "shared/grid_questions.lsrk": "adeea38be33ac2c0e0da483dcebaf27c9474a78ef43188275eb2715b214f6873",
+        "shared/grid_questions_tests.lsrk": "488fd43f43c160fe7f928e8ebf481fe270735400e963f0c0dc7249936583e86b",
+        "shared/grid_tree.lsrk": "93c46c46bce399c4f885642eb27377bb03613a5c398f47c6f14446fe66a83fb9",
+        "shared/grid_tree_tests.lsrk": "4e5c86ef099ed9e76ad17705582adfefb9598187700a3a68f226cafea730385c",
         "shared/inline_cache.lsrk": "42a46f9ebc44b97408f804bd351172a844c2af4460a4f03684d9d323a053ecf4",
         "shared/inline_cache_tests.lsrk": "74a6c22a271e0ef3a8167d3f44c52d0e7a52165ffa5a5db3f4d4c3d2e8782ed5",
         "shared/layout_callbacks.lsrk": "951526d62ffacf1875c361e11f53037a5b6fd75dec57f413b809af0025b3ea31",
@@ -576,6 +616,10 @@
         "shared/leaves_tests.lsrk": "ab660cac71a71bad22e634c509d48a6df1fb51c7d22396892edfeed6c3b734a6",
         "shared/memos.lsrk": "20e0a7da7b06688344b295d87025dbc767137da57fd4158c9137748a97d62a31",
         "shared/memos_tests.lsrk": "979ac650cd1fde532e5432b768d48b93b657c9327fbb776e7523aa17ce69a376",
+        "shared/metal_device.lsrk": "2ac82545ba7e5a706bbd6e5b62b99258707216ab5c95db900a58d3abad691317",
+        "shared/metal_device_tests.lsrk": "1129ec1c67e5262f721345634965f9deba8e7471a9e0690e1a667564571f97ba",
+        "shared/metal_manifest.lsrk": "d2e68549ebc9d6e2dac90963c8450cbddfffc8abbcdb3f8865123534b6ad2221",
+        "shared/metal_manifest_tests.lsrk": "f5a93e94265b0dff5ff8ba3972917f7aa8864f347d7c9baae8fc9043ca8cd4a2",
         "shared/pages.lsrk": "4d673ad5593e8373c14eb7a127d20d5c3e1209061a024df13de22678af75de03",
         "shared/pages_tests.lsrk": "332ae89921676a4ab4c4fac2a3567f15d6838e38186fd995bee07f93c00e21d7",
         "shared/patches.lsrk": "50ed9633d1865142f8a53bd236712d3dc5700119c6b3a48cc7e39d5ee9a33ebe",
@@ -594,6 +638,7 @@
         "shared/writes_tests.lsrk": "75e9169bee2d7e4188fb28c839d0527cfb2a6f42bec0fabe3808da59f2178d34"
       },
       "tests": [
+        "test_la_ancestors_resume",
         "test_la_saved_bookmark",
         "test_la_saved_ordered_view",
         "test_la_cache_transfer",
@@ -602,6 +647,9 @@
         "test_la_calc_dimension_and_fold",
         "test_la_calcs_linear",
         "test_la_calcs_instructions",
+        "test_la_chunk_codec",
+        "test_la_chunk_rollover",
+        "test_la_chunk_dirty",
         "test_la_cold_binding",
         "test_la_cold_nested",
         "test_la_cold_reset",
@@ -620,6 +668,18 @@
         "test_la_frame_context_and_answer",
         "test_la_frame_foreign_or_retired",
         "test_la_frame_reply_boundaries",
+        "test_la_grid_checkpoint_replaced",
+        "test_la_grid_child_reuse",
+        "test_la_grid_child_guards",
+        "test_la_grid_child_cross_job",
+        "test_la_grid_child_end",
+        "test_la_grid_flow_options",
+        "test_la_grid_fragment_prefixes",
+        "test_la_grid_fragment_retry",
+        "test_la_grid_fragment_limits",
+        "test_la_grid_question_yield",
+        "test_la_grid_question_overflow",
+        "test_la_grid_tree_borrow",
         "test_la_inline_lifetime",
         "test_la_inline_wrong_owner",
         "test_la_layout_measure_requests",
@@ -634,6 +694,12 @@
         "test_la_source_rejections",
         "test_la_source_awaiting",
         "test_la_memo_roundtrip",
+        "test_la_metal_texture",
+        "test_la_metal_render",
+        "test_la_metal_resources",
+        "test_la_metal_compute_stage",
+        "test_la_metal_stage_order",
+        "test_la_metal_slot_spaces",
         "test_la_page_slots",
         "test_la_page_slot_transfers",
         "test_la_page_slot_refusal",
@@ -670,6 +736,7 @@
         "test_la_shared_receipt",
         "test_la_shared_leaf_save",
         "test_la_shared_removed",
+        "test_la_shared_chunk_resume",
         "test_la_shared_cold_sink",
         "test_la_write_consumer",
         "test_la_entry_mask_4294967295",
@@ -686,14 +753,14 @@
         "pilot"
       ],
       "native64": {
-        "approved": 3608,
-        "total": 5351,
-        "residual": 1743
+        "approved": 6201,
+        "total": 9764,
+        "residual": 3563
       },
       "wasm32": {
-        "approved": 3608,
-        "total": 5351,
-        "residual": 1743
+        "approved": 6201,
+        "total": 9764,
+        "residual": 3563
       },
       "stock_pages": 822,
       "stock_calculations": 39,
@@ -704,6 +771,15 @@
         "skip_exchange",
         "replace_read",
         "replace_equality",
+        "omit_grid_retire",
+        "replace_grid_checkpoint",
+        "replace_grid_flow",
+        "replace_grid_text",
+        "replace_device_generation",
+        "replace_metal_entry",
+        "omit_grid_cancel",
+        "omit_grid_replace",
+        "skip_chain_progress",
         "replace_inline_request",
         "keep_declined",
         "replace_write",
@@ -730,8 +806,8 @@
     "wasm": {
       "products": 66112,
       "imports": 0,
-      "exports": 305,
-      "bytes": 386552,
+      "exports": 364,
+      "bytes": 441554,
       "clang_flags": [
         "-mbulk-memory"
       ]
@@ -751,7 +827,7 @@
     }
   },
   "joined_passed": true,
-  "source_revision": "aa41a6cd9dada7187fd334246320ef7dff1b1c59",
+  "source_revision": "001c0bfd0b95156a5dddcf3cbd21045426045c03",
   "host": {
     "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
     "machine": "x86_64",
