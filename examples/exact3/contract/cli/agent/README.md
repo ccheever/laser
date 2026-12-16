@@ -6,6 +6,42 @@ to one synchronous operation. K owns all offsets, traversal frames and
 which entries are published. A -1 requests larger storage, with no
 partial result. A -2 indicates an invalid table or entry argument.
 
+## Public interface and ownership
+
+The input plan and existing values belong to the caller. The K manifest
+writer owns the output prefix and the decision to publish. All typed
+offsets expire with the borrowed tree. The adapter supplies initialized
+backing, copies the published result and drops the loans on every exit.
+The last column identifies the K owner. The modes below are the adapter
+dispatch numbers. For JSON entries the K kind is mode minus four.
+
+| Rust item | K counterpart | Owner |
+|---|---|---|
+| faces::type_text | cli_type_text | Type traversal |
+| faces::tool_signature | cli_tool_signature | Signature writer |
+| faces::face_digest | cli_face_digest | Canonical writer and SHA-256 |
+| AgentManifest | CliAgentManifest | Manifest writer |
+| RouteEntry | CliRouteEntry | Route writer |
+| ShapeEntry | CliShapeEntry | Schema writer |
+| ToolAnnotations | CliToolAnnotations | Tool writer |
+| ToolEntry | CliToolEntry | Tool batch |
+| agent_manifest | cli_manifest_start, cli_prepare_face, cli_append_tool, cli_manifest_finish, cli_manifest_hash | Manifest writer |
+| public_web_manifest | cli_public_web, cli_web_manifest, cli_manifest_hash | Web projection |
+| mcp_progressive_tools | cli_mcp_progressive (3) | MCP writer |
+| project_mcp_progressive | cli_mcp_progressive (4) | MCP writer |
+| project_webmcp | cli_project (0) | Platform writer |
+| project_apple_intents | cli_project (1) | Platform writer |
+| project_android_appfunctions | cli_project (2) | Platform writer |
+| AgentManifest::to_json | cli_to_json (5) | Value writer |
+| RouteEntry::to_json | cli_to_json (6) | Value writer |
+| ShapeEntry::to_json | cli_to_json (7) | Value writer |
+| ToolAnnotations::to_json | cli_to_json (8) | Value writer |
+| ToolEntry::to_json | cli_to_json (9) | Value writer |
+
+Target handoff for this lane is a staged five-word tool append and a
+complete web tuple. The inherited adapter still holds the checkpoint
+and copies selected fields until those changes pass comparison.
+
 ## Faces
 
 faces.lsrk takes borrowed exact-plan rows with their original ordinals.
@@ -14,7 +50,7 @@ actions, derives, tools and end. cli_type_text iterates over nested
 records, lists and options. cli_tool_signature selects the action,
 parameters, modifiers and return type and builds a typed tree.
 cli_face_digest sorts object keys, removes only the outer digest field
-and hashes the compact JSON pair with the base 006 SHA-256 routine.
+and hashes the compact JSON pair with the shared base SHA-256 routine.
 
 values.lsrk represents an existing JSON value as six-word nodes in
 preorder. The first word distinguishes null, false, true, unsigned,
