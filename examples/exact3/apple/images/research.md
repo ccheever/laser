@@ -766,3 +766,88 @@ and issue formatting, then timed out during reference validation after
 60 seconds. Running the reference check separately covered 337 LLP
 documents and 2,305 references in 60,877 files with zero errors and
 zero unchecked references.
+
+## Reproduction at the second audit revision
+
+The independent audit confirmed three complete rows on 31a620780c.
+It found no different answer and no surviving seed. Before the changes,
+a standalone K run failed on the Apple revision vendor, and the archive
+validator succeeded when given a deliberately unrelated compiler pin.
+The [audit response](AUDIT-RESPONSE.md) records the corresponding
+controls. The lead's revision file and engine API types are now direct
+copies from that revision. The base text matched the newest snapshot.
+The resulting standalone replay passed 130 cases on all four backends.
+Lean verified 102 functions in both runs. The total grew from 153 to 154. Lean approved 491/836 sites, up from 485/826.
+The four extra residual checks follow the change of provider code.
+
+### Captured text and parked events
+
+The adapter queried field hints after capture had already established
+that text was secure. Counting the query in both disposable fixture
+copies showed an extra call on the third of five inputs. K now decides
+whether capture settles the result. Only the uncaptured, valid text case
+asks the producer for a privacy hint. The five query counts match stock.
+
+During a captured dispatch the old adapter retained a Rust Vec of posted
+events. The new K queue takes ownership of that input before dispatch,
+appends the callback's events in FIFO order and lends the result for
+restoration to CoreEngine. An empty transfer skips the second owner.
+The engine and its callback still have their original Rust types. The
+engine boundary allocates a return vector and reconstructs owned strings.
+The second owner adds packing, allocation and decoding cost. An input
+with text, a press and a callback posting Back compares the restored
+order. Corrupting the first text byte on return from K initially left
+the parked value unchanged. This control now distinguishes both a
+regular queue read and the restored parked text.
+
+### Borrowed revision rows
+
+The lead's apple_revision_loan takes a catalogue of address and length
+pairs. The image consumer now lends this catalogue from the live typed
+Revision and lets K select the header and row request. A fixture checks
+pointer identity within each arm and compares the counts. The native
+build has 66 defined positions and two probes just beyond the array
+range and at u32::MAX. Changing one completed K loan initially had no
+effect. It now changes exactly the corresponding count. The additional
+borrowed view costs one stack catalogue and a pass over the table kinds
+per read. No isolated timing was taken for that path. This protocol
+does not return the producer's borrowed Snapshot or a scoped
+Session<CoreEngine>. Both Rust source rows remain partial.
+
+### Performance and adoption
+
+The [second audit measurements](oracle/audit2-paired.json) use the same
+eleven rotated triples, optimized measured crates and Rust repeat.
+Each ratio is the median of the paired elapsed-time ratios. The middle
+95% of 50,000 bootstrap resamples uses Python Random seed 3214567,
+workloads in table order and the K ratio before the repeat. RSS is
+process peak bytes, a single measurement per export arm and median of
+eleven integrated measurements. Times are medians in milliseconds.
+
+| Workload | Rust | Mixed | Mixed / Rust | Rust repeat / Rust | Rust RSS | Mixed RSS |
+|---|---:|---:|---|---|---:|---:|
+| 100 snapshot exports | 5.314 | 25.558 | 3.76 (3.24–6.35) | 1.11 (1.01–5.16) | 3,244,032 | 3,145,728 |
+| Queue at capacity | 181.700 | 199.396 | 1.01 (0.88–1.28) | 0.91 (0.82–1.20) | 42,598,400 | 42,401,792 |
+
+This was a loaded host, with mutation workers active. One Rust queue
+sample reached 1.57 seconds. The export measurements show substantial
+regression. Queue parity remains unresolved. Keep shipping Rust and
+profile the event conversions in the separate optimization pass.
+No language change is proposed for this reuse of the queue or loan
+interface. No panel was convened under the lane restriction.
+
+### Second audit checks
+
+A clean export from the Git index passed the full audit using the existing
+offline build cache. The [results](evidence.json) include 21 rejected
+archive changes and 438/440 refusals on the current pin. The two survivors
+are equivalent. All 55 discarding controls were rejected. The normal and
+small-loan paths each matched 125 observations. The separate shared
+descriptor test covered a short output, a zero address, boundary
+ordinals and a u64 count above u32::MAX on the three native and Pilot
+test arms. The identity fixtures now require the K header operation.
+
+The repository wrapper passed its budget scan but timed out after 60
+seconds during budget tests. Standalone runs passed 22 budget tests,
+issue formatting and 2,475 references in 337 LLP documents across 74,411
+files. Reference validation reported zero errors and zero unchecked.
