@@ -7,6 +7,7 @@ fn case(op: &str, input: &str, answer: &str) {
 }
 
 pub fn vectors() {
+    results();
     manifests();
     names_and_refusals();
     let head = ReleaseHead {
@@ -88,5 +89,39 @@ fn manifests() {
             Ok(m)=>case("manifest",&input,&serde_json::to_string(&m).unwrap()),
             Err(e)=>case("error",&input,&e.to_string()),
         }
+    }
+}
+
+fn results() {
+    use api::cohort::*;
+    let packed=Packed{hash:"h".into(),raw_bytes:u64::MAX,archive_bytes:5,
+        files:[("z".into(),(u64::MAX,2)),("a".into(),(7,3))].into()};
+    case("packed", "h", &serde_json::to_string(&packed).unwrap());
+    for bytes in [0,u64::MAX] {
+        let v=Installed{directory:"a/\"b".into(),fetched_bytes:bytes};
+        case("installed",&bytes.to_string(),&serde_json::to_string(&v).unwrap());
+    }
+    let mut row=CatalogReleasePin{sequence:u64::MAX,signed_at:17,commit:"a".into(),version:None,
+        status:CatalogReleaseStatus::Active,record_sha256:"record".into(),core_sha256:"core".into(),
+        core_bytes:4294967296,parts:Default::default()};
+    case("catalog","active",&serde_json::to_string(&row).unwrap());
+    row.status=CatalogReleaseStatus::Withdrawn;
+    row.version=Some("v".into());
+    for (name,n) in [("z",u64::MAX),("a",5)] {
+        row.parts.insert(name.into(),CatalogPartPin{sha256:name.into(),archive_bytes:n});
+    }
+    case("catalog","withdrawn",&serde_json::to_string(&row).unwrap());
+    for release in [true,false] {
+        let mode=HostBuildMode::LocalAndroidSdk;
+        let result=json!({"target":"android","release":release,"profile":"direct","build_mode":mode,
+            "bundle":"dir/app.apk","signing":"local-test","permits_native_code_ota":DistributionProfile::Direct.permits_native_code_ota(),
+            "privacy_manifest":null,"symbol_archive":null});
+        case("android",if release {"1"} else {"0"},&result.to_string());
+    }
+    for input in [r#"{"signed_at":18446744073709551615,"head_sha256":"a\"\\","sequence":0}"#,
+                  r#"[18446744073709551615,"🌍",7]"#,r#"{"sequence":1,"sequence":2,"signed_at":1,"head_sha256":"s"}"#,
+                  r#"[18446744073709551616,"x",5]"#, r#"[1,"",0,null]"#,r#"[1,"s",-1]"#, r#"[1,null,2]"#] {
+        let answer=serde_json::from_str::<ReleaseReceipt>(input).ok().map(|r| serde_json::to_string(&r).unwrap());
+        case("receipt",input,answer.as_deref().unwrap_or(""));
     }
 }

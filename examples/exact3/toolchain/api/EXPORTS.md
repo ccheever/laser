@@ -25,3 +25,29 @@ Readers copy their input. A read returns 2 on success, 1 for insufficient worksp
 [manifest.lsrk](shared/manifest.lsrk) reads the original JSON bytes with `tc_read_manifest`. Supply the text store, two separate mutable u64 slices for files and parts, and editable `tc_Manifest` and `tc_Problem` records. On status 0, pass the original bytes, failed store and problem to `tc_manifest_error` in [diagnostic.lsrk](shared/diagnostic.lsrk) before reusing them. It returns the reason for `toolchain.manifest-mismatch`. The reader checks the API schema. Archive contents, host policy and filesystem checks belong to the toolchain caller. `tc_write_manifest` uses the row fields and ordered maps, independent of the original input.
 
 [rows.lsrk](shared/rows.lsrk) stores a count followed by four u64 cells per entry. The fields are name handle, digest handle, size and executable flag. Part rows use the archive size and a zero flag. Use `tc_clear_rows` to initialize a new map, `tc_put_file` and `tc_put_part` to insert or replace, and `tc_row_count`, `tc_file_at` and `tc_part_at` to enumerate in UTF-8 byte order from zero. Insert returns false on shortage and leaves the map unchanged. `tc_find_file` takes the name bytes and `tc_find_part` takes a component. An absent row has name zero. Positions can change after insertion. Text handles remain valid.
+
+## Pack, Packed, Fetch and Installed
+
+[jobs.lsrk](shared/jobs.lsrk) exposes `tc_pack_job` and `tc_fetch_job` with text handles for the paths, target, origin and commit or hash. Replace all four fields with `tc_edit_pack` or `tc_edit_fetch`. A missing handle returns false and keeps the previous job. Construct `tc_Packed` with the hash and total sizes. Use `tc_clear_rows` and `tc_put_size` on a separate u64 map (a count and four cells per file) to store both sizes by name. `tc_write_packed` publishes that map in sorted order. `tc_write_installed` takes `tc_Installed` with a directory handle and fetched byte count. JSON paths require UTF-8.
+
+## CatalogReleasePin, CatalogReleaseStatus and CatalogPartPin
+
+[catalog.lsrk](shared/catalog.lsrk) provides `tc_catalog_status` on a text handle and `tc_status_name` on a `tc_CatalogReleaseStatusTag`. Active is 0, withdrawn is 1 and 2 means invalid. Build a `tc_CatalogReleasePin` with `tc_release_pin` (version zero means absent). Insert `tc_CatalogPartPin` rows with `tc_put_pin_part` into a temporary ordered map. Initialize three disjoint u64 buffers with `tc_clear_rows` or zeros.
+
+| Buffer | Cell count |
+|---|---|
+| Temporary parts | 1 + 4 per part in this release |
+| Page | 1 + 10 per release |
+| Retained parts | 1 + 1 per release + 4 per part across releases |
+
+`tc_catalog_add` appends the release and copies its map. On shortage it leaves both buffers intact. Clear the temporary map between releases. Keep the text store, page and retained parts together. Read `tc_row_count(page)` releases with `tc_catalog_at` in insertion order, then `pin.parts_count` parts with `tc_catalog_part_at` in name order. Both use zero-based indices. Past the end, status is 2 or the part name is 0. `tc_write_pin` encodes a release obtained from the page.
+
+## Android SDK and staging
+
+[android.lsrk](shared/android.lsrk) exposes the discovery protocol in [android_sdk.lsrk](shared/android_sdk.lsrk) as `tc_sdk_observe`. Send an observation object starting with `{}` for root discovery or with the SDK path and fallback policy for jar discovery. A leading question mark requests a host observation. Repeat with the answer, using null for a miss. The return is bytes plus one, zero for rejection or u64 maximum for workspace shortage. See [the adapter](oracle/adapter/android.rs) for the observation keys. Keep the chosen root and platform jar handles in `tc_android_installation` and check `tc_android_ready` before use.
+
+`tc_android_stage` records builder, temporary path, final bundle and release mode. Check `tc_android_packaged` on the APK prefix and total length before rename. The CLI owns file I/O, hashing, temporary cleanup and rename. Pass its revision handle and rename result to `tc_android_complete`. Only a successful completion publishes bytes and revision. `tc_write_android` then encodes the public Android result from CLI release.rs.
+
+## ReleaseReceipt
+
+[receipt.lsrk](shared/receipt.lsrk) exposes `tc_read_receipt` and `tc_write_receipt` for `tc_ReleaseReceipt`. Decode accepts the three named fields in any order or a three-element positional sequence. Encode emits sequence, head_sha256 and signed_at in that order. Both counters use the full unsigned 64-bit range.

@@ -1,0 +1,43 @@
+pub fn tc_pack_job(directory, commit, target, origin: u32) -> tc_Pack:
+	facets no_gc
+	return tc_Pack(directory:, commit:, target:, origin:)
+
+pub fn tc_fetch_job(hash, origin, cache, target: u32) -> tc_Fetch:
+	facets no_gc
+	return tc_Fetch(hash:, origin:, cache:, target:)
+
+pub fn tc_edit_pack(edit job: tc_Pack, directory, commit, target, origin: u32) -> bool:
+	facets no_gc
+	if directory<5 or commit<5 or target<5 or origin<5: return false
+	job=tc_pack_job(directory:, commit:, target:, origin:)
+	return true
+
+pub fn tc_edit_fetch(edit job: tc_Fetch, hash, origin, cache, target: u32) -> bool:
+	facets no_gc
+	if hash<5 or origin<5 or cache<5 or target<5: return false
+	job=tc_fetch_job(hash:, origin:, cache:, target:)
+	return true
+
+pub fn tc_put_size(s: Slice[u32], edit files: Slice[u64], name: u32, raw_bytes, archive_bytes: u64) -> bool:
+	facets no_gc, fuel
+	return tc_insert(s:, edit rows: files, name:, sha: 0, first: raw_bytes, second: archive_bytes)
+
+pub fn tc_write_packed(result: tc_Packed, s: Slice[u32], files: Slice[u64], edit d: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var w=tc_Writer(n: 0, escape: false)
+	let hash=tc_emit_field(edit d:, edit w:, key: b"{\"hash\":", s:, a: result.hash)
+	let raw=tc_emit_count(edit d:, edit w:, key: b",\"raw_bytes\":", value: result.raw_bytes)
+	let archive=tc_emit_count(edit d:, edit w:, key: b",\"archive_bytes\":", value: result.archive_bytes)
+	let label=tc_put(edit d:, edit w:, t: b",\"files\":")
+	let listed=tc_write_rows(s:, rows: files, kind: 2, edit d:, edit w:)
+	let end=tc_char(edit d:, edit w:, b: 125)
+	return w.n+1
+
+pub fn tc_write_installed(result: tc_Installed, s: Slice[u32], edit d: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if s.at(result.directory)!=5: return 0
+	var w=tc_Writer(n: 0, escape: false)
+	let dir=tc_emit_field(edit d:, edit w:, key: b"{\"directory\":", s:, a: result.directory)
+	let size=tc_emit_count(edit d:, edit w:, key: b",\"fetched_bytes\":", value: result.fetched_bytes)
+	let end=tc_char(edit d:, edit w:, b: 125)
+	return w.n+1
