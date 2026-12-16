@@ -85,3 +85,37 @@ scratch directories and RUST_TREE provided by the environment.
 The latest base snapshot is compared byte for byte. The default gate
 uses exit 2 for stock failures reproduced by the adapters, and exit 1
 for a discrepancy or an incomplete comparison.
+
+## Sweep and cache evidence
+
+The old ledger keyed only on the local implementation source. This one
+records SHA-256 digests for the production join, every shared and
+vendored input, the stage and replay scripts, the individual vectors
+and tests, and both rendered Wasm programs. Each file names compiler
+3214567e49a7c269f30b969994aa3e2fde1541a2, seed 6 and a sample of 40.
+The two extra focused commands have separate hash records in
+oracle/diff-progress.json and oracle/line_loan-progress.json.
+
+The first complete pass through the 25 files recorded 931 refusals,
+68 survivors and a timeout. A disabled final-LF branch left the
+suffix scan at the same offset. The new probe checks the helper's
+return before entering that loop. It caught the fault without a
+timeout. Another probe gives the trial's parameter-line arena one
+byte and checks the exact allocation failure status. Other added
+tests exercise malformed records, empty and partial history keys,
+style flags, UTF-8 boundaries, missing aliases and short writes.
+
+The final ledger has 981 refusals and 19 explained equivalences,
+with no timeouts or unexplained changes. Equivalence is scoped to
+the admitted replay inputs. In particular, the Wasm tests cannot
+construct a slice filling the entire 32-bit address space. A cache-only
+rerun verified the same result. The 31 directed changes have separate
+before-and-after digests. After adding guards, nine directed pairs
+changed and all nine were rerun successfully. The 22 other pairs
+retained their checked digests.
+
+The whole comparison first replayed 414 group cases. The subsequent
+standalone replay with the added tests passed 435 group cases and
+64 design cases in all four execution modes. The two CLI lowerer
+suites contributed eight more three-arm tests. All production sources
+were identical across these runs.

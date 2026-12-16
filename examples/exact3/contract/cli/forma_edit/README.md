@@ -111,7 +111,7 @@ are unchanged. All normal comparisons use committed answers.
 | ./check.sh | Run the standalone replay, group checks and sampled mutations, then the combined provider checks and integration suites. Both phases report failures. See evidence.json and oracle/trace.json. |
 | ./check.sh --group | Fresh capture, differential sweeps, Lean, three K builds, Node, targeted mutations and the 82 linked cases. |
 | ./check.sh --k-only | Build both libraries without Rust, replay all group cases and the selected provider vectors across four targets. Writes oracle/standalone.json. |
-| ./check.sh audit | Up to 40 seed-6 kmutate samples per changed production file, two jobs, with the affected vectors and misuse checks. Writes oracle/mutations.tsv. |
+| python3 -B oracle/diff_progress.py && ./check.sh audit | Up to 40 seed-6 kmutate samples per changed production file, two jobs, with the affected vectors and misuse checks. Writes oracle/mutations.tsv. |
 | ./check.sh audit --retry | Retest files with survivors in the last audit using the same seed, retain the initial evidence and record the new results. |
 | ./check.sh trace | Link the additional K design provider, compare generated designs, run bypass checks and record per-test K calls. Add --suites for the combined broad Forma and package runs. |
 | python3 -B repro/providers.py | Build the dependency manifest and reproduce missing imports. |
@@ -137,6 +137,15 @@ A focused Wasm replay runs first. Accepted changes receive the complete
 join with additional guards. The directed cache stores hashes of both
 the original and mutated joins. A directed refusal requires a failing
 vector after a successful baseline and two successful builds.
+
+The default whole check runs the two additional focused probes before
+the general ledger. The diff probe checks backward progress before
+entering the suffix loop. The line probe reruns the current helper with
+a one-byte arena, so a failed append must return the exact status.
+The two *-progress.json files record the extra commands and test hashes.
+For a manual sweep with a changed diff or line loan, run the paired
+command in the table. Running only the general stage on a new diff
+can time out before reaching the helper test.
 
 ## Source counts
 
