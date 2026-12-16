@@ -22,6 +22,29 @@ fn generated_floats(){
         let mut got=[0.;6];
         assert!(k::ct_glow(mood as u32,x,&mut got).unwrap());
         for (a,b) in reference_glow(mood,x).into_iter().zip(got){compare(a,b,x,z);}
+        let expected=reference_glow(mood,x);
+        for (cursor,color,op) in [
+            (14,[expected[3],expected[5],expected[2]],2),
+            (19,[expected[0],expected[1],expected[2]],2),
+            (20,[1.,0.64,0.26],3)
+        ] {
+            let mut row=k::CtDraw{cursor,..Default::default()};
+            assert_eq!(k::ct_draw(&mut row,&got,&mut [0.;8],&mut [0;16]).unwrap(),op);
+            for (a,b) in color.into_iter().zip([row.r,row.g,row.b]){compare(a,b,x,z)}
+            if op==3{compare(expected[4],row.gain,x,z)}
+        }
+        // The intermediate loan also accepts arbitrary channel bit patterns.
+        let mut arbitrary=[0.;6];
+        for (j,v) in arbitrary.iter_mut().enumerate(){
+            *v=special.get(i).copied().unwrap_or(f32::from_bits(seed.rotate_left(j as u32)));
+        }
+        for (shape,indices) in [(6,[3,5,2]),(15,[0,1,2])]{
+            let mut rgb=[0.;3];
+            assert!(k::ct_emission(shape,13,&arbitrary,&mut rgb).unwrap());
+            for (index,value) in indices.into_iter().zip(rgb){
+                assert_eq!(arbitrary[index].to_bits(),value.to_bits());
+            }
+        }
         count+=1;
     }
     std::fs::write(concat!(env!("PORT"),"/float-count"),count.to_string()).unwrap();

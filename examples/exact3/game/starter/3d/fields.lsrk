@@ -9,3 +9,14 @@ pub record CtTurn:
 	mood: u32
 	x: f32
 	z: f32
+
+pub record CtDraw:
+	cursor: u32
+	shape: u32
+	material: u32
+	length: u32
+	r: f32
+	g: f32
+	b: f32
+	gain: f32
+	radius: f32

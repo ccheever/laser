@@ -86,7 +86,7 @@ def integrated():
     candidate=cargo(*args,baseline=True)
     e["launchers"]=launchers()
     assert e["launchers"]==control
-    require_calls('ct_turn ct_scene ct_setup ct_shape ct_material ct_launch ct_registration ct_camera ct_view ct_height')
+    require_calls('ct_turn ct_draw ct_rover_draw ct_scene ct_emission ct_glow ct_setup ct_shape ct_material ct_launch ct_registration ct_camera ct_view ct_height')
     e['adapter']=dict(reference=stock['passed'],passed=candidate['passed'],dependent=dep or None,failed=candidate['failed'])
     assert candidate['passed'] and candidate['passed']==stock['passed'] and sorted(stock['failures'])==sorted(candidate['failures'])
     exec((oracle/'adapter/skip.py').read_text(),globals())

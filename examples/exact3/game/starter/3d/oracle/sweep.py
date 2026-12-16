@@ -29,7 +29,7 @@ with tempfile.TemporaryDirectory(dir=os.environ['CARGO_TARGET_DIR']) as work:
     path.write_text('\n'.join(imports)+'\n'+'\n'.join(v for k,v in functions.items() if k in used))
     subprocess.run([os.environ['LASER'],'test',path],check=True)
     if sys.argv[1] =='turn.lsrk':
-        probes=Path('oracle/contracts.lsrk').read_text()
+        probes=Path('oracle/draw_contracts.lsrk' if sys.argv[1]=='draw.lsrk' else 'oracle/contracts.lsrk').read_text()
         path.write_text(path.read_text()+'\n'+probes)
         for name in re.findall(r'pub fn (invalid_\w+)',probes):
             p=subprocess.run([os.environ['LASER'],'run',path,'--entry',name],capture_output=True,text=True)
