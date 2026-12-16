@@ -6,6 +6,7 @@ Every ordinary Rust harvest, K test arm, integration and ABI check still runs.
 import ast
 import hashlib
 import json
+from collections import Counter
 from pathlib import Path
 
 INDEX = Path('oracle/fixed-inputs.json')
@@ -109,9 +110,17 @@ def results(name, data):
     return out
 
 
+def quick_inputs():
+    return {p: sha(Path(p).read_bytes()) for p in
+            ('oracle/seed_probe.py', 'oracle/fixed.py', 'oracle/groups.py', 'oracle/check.py')}
+
+
 def record(name, data):
     rows = results(name, data)
-    return dict(inputs=inputs(name), outcomes=fingerprint(rows), faults=sum(map(len, rows.values())))
+    entry = dict(inputs=inputs(name), outcomes=fingerprint(rows), faults=sum(map(len, rows.values())))
+    if name in data.get('fixed_fast', []):
+        entry['fast'] = quick_inputs()
+    return entry
 
 
 def manifest(data):
@@ -128,6 +137,9 @@ def verify(data):
             raise ValueError('fixed fault pin changed: ' + key)
     if set(actual['groups']) != set(expected['groups']):
         raise ValueError('fixed fault inventory changed')
+    fast = data.get('fixed_fast', [])
+    if fast != sorted(name for name, entry in expected['groups'].items() if 'fast' in entry):
+        raise ValueError('fixed probe inventory changed')
     for name, count in data.get('fixed_reused', {}).items():
         if name not in expected['groups'] or count != expected['groups'][name]['faults']:
             raise ValueError(f'{name}: incorrect reused fault count')
@@ -150,7 +162,7 @@ def replace_section(script, start, stop, replacement):
     script.write_text(s)
 
 
-def stage(folder, name, rows):
+def stage(folder, name, rows, *, fast):
     """Select the recorded branch in a disposable provider runner only."""
     assert folder.is_absolute() and folder.resolve() != Path(name).resolve()
     oracle = folder / 'oracle'
@@ -160,6 +172,9 @@ def stage(folder, name, rows):
         s = script.read_text().replace('ThreadPoolExecutor(max_workers=3)', 'ThreadPoolExecutor(max_workers=1)')
         script.write_text(s)
     if rows is None:
+        if fast:
+            import seed_probe
+            seed_probe.install(script, name)
         return
     saved = repr(rows['fixed'])
     if name == 'place':
@@ -181,31 +196,76 @@ def stage(folder, name, rows):
     print('Verified fixed fault results', name, sum(map(len, rows.values())), flush=True)
 
 
-def limit(name, keys):
-    """Count seeds against the files actually joined, including shared math."""
-    from collections import Counter
+def witnesses(name, keys):
+    """Yield each fixed mutation's production file and its witness corpus."""
     base = Path('.') if name == 'names' else Path(name)
-    files = {p: Path(p).read_text() for p in keys if p.endswith('.lsrk')}
-    counts = Counter()
-    tables = [base/'oracle/mutations.tsv']
+    oracle = base/'oracle'
+    # Only production is edited. Private tests sometimes quote the exact
+    # line, and placement attaches the owner after editing the core.
+    files = {p: Path(p).read_text() for p in keys
+             if p.endswith('.lsrk') and 'oracle' not in Path(p).parts and p != 'place/owner.lsrk'}
+
+    def target(old):
+        old = old.replace(r'\t', '\t').replace(r'\n', '\n')
+        paths = [p for p, code in files.items() if old in code]
+        if len(paths) != 1:
+            raise ValueError(f'{name}: expected one fixed target for {old!r}, found {paths}')
+        return paths[0]
+
+    trace = {'lanes':'3', 'lane_updates':'4', 'simple':'7', 'patch':'7'}
+    for line in (oracle/'mutations.tsv').read_text().splitlines():
+        case, *_, old, new = line.split('\t')
+        assert old != new
+        corpus = 'vectors.tsv'
+        if name == 'place':
+            corpus = 'vectors.txt'
+        elif name == 'sizing':
+            if case.startswith('fraction_'):
+                corpus = 'fractional.tsv'
+            elif case.startswith('axis_'):
+                corpus = 'traces.tsv'
+            else:
+                corpus = 'private.lsrk'
+        elif name == 'geometry' and case == 'missing_root':
+            corpus = 'missing_root.lsrk'
+        elif case == trace.get(name):
+            corpus = 'phases.tsv' if name == 'lanes' else 'traces.tsv'
+        yield target(old), str(oracle/corpus)
     if name == 'geometry':
-        tables.append(base/'oracle/full/mutations.tsv')
-    for table in tables:
-        for row in table.read_text().splitlines():
-            pattern = row.split('\t')[-2].replace(r'\t', '\t').replace(r'\n', '\n')
-            matches = [p for p, text in files.items() if pattern in text]
-            if not matches:
-                raise ValueError(f'cannot locate fixed fault in {table}: {pattern}')
-            counts.update(matches)
+        for unit in ('entry', 'codec', 'guards'):
+            path = oracle/'full'/(unit+'.lsrk')
+            assert str(path) in keys
+            files[str(path)] = path.read_text()
+        for line in (oracle/'full/mutations.tsv').read_text().splitlines():
+            yield target(line.split('\t')[1]), str(oracle/'full/vectors.bin.gz')
     if name == 'place':
-        counts.update({'place/owner.lsrk': 5, 'place/lines.lsrk': 4, 'place/repeat.lsrk': 4})
+        stock = oracle/'stock'
+        owner = Path('place/owner.lsrk').read_text()
+        for line in (stock/'mutations.tsv').read_text().splitlines():
+            assert owner.count(line.split('\t')[0]) == 1
+            yield 'place/owner.lsrk', None
+        module = ast.parse((stock/'check_stock.py').read_text())
+        controls, = (n for n in module.body if isinstance(n,ast.FunctionDef) and n.name=='audit_controls')
+        loop, = (n for n in controls.body if isinstance(n,ast.For))
+        for _, old, _, _ in ast.literal_eval(loop.iter):
+            yield target(old), str(stock/'limits.lsrk')
+
+
+def limit(name, keys):
+    counts = Counter(path for path, _ in witnesses(name, keys))
     if any(n > 40 for n in counts.values()):
         raise ValueError(f'split the {name} fixed pass before running: {counts}')
     return counts
 
 
+def unchanged_targets(name, before, after):
+    changed = {p for p in before.keys() | after.keys() if before.get(p) != after.get(p)}
+    return sorted({path for path, corpus in witnesses(name, after)
+                   if path not in changed and corpus not in changed})
+
+
 class Cache:
-    def __init__(self, current):
+    def __init__(self, current, *, freeze=False):
         saved = json.loads(INDEX.read_text())
         prior = json.loads(Path('evidence.json').read_text())
         self.pins = {k: current[k] for k in ('compiler', 'rust', 'rustc', 'host')}
@@ -213,19 +273,47 @@ class Cache:
             raise ValueError('fixed fault inventory changed')
         self.hits = {}
         self.groups = {}
+        self.blocked = {}
+        self.fast = set()
+        self.probe = quick_inputs()
+        scheduled = Counter()
         for name, entry in saved['groups'].items():
             rows = results(name, prior)
             if fingerprint(rows) != entry['outcomes'] or sum(map(len, rows.values())) != entry['faults']:
                 raise ValueError(f'{name}: corrupt fixed results')
             fresh = inputs(name)
             self.groups[name] = fresh
-            limit(name, fresh)
-            if (fresh == entry['inputs'] and
-                all(saved[k] == prior[k] == v for k, v in self.pins.items())):
+            counts = limit(name, fresh)
+            if freeze:
+                scheduled.update(counts)
+                continue
+            if ('fast' in entry) != (name in prior.get('fixed_fast', [])):
+                raise ValueError(f'{name}: fixed probe provenance changed')
+            if (fresh == entry['inputs'] and entry.get('fast', self.probe) == self.probe and
+                    all(saved[k] == prior[k] == v for k, v in self.pins.items())):
                 self.hits[name] = rows
+                if 'fast' in entry:
+                    self.fast.add(name)
+                continue
+            self.fast.add(name)
+            unchanged = unchanged_targets(name, entry['inputs'], fresh)
+            if unchanged:
+                self.blocked[name] = unchanged
             else:
-                print('Changed fixed inputs, replaying', name, flush=True)
+                scheduled.update(counts)
+        excess = {path: n for path, n in scheduled.items() if n > 40}
+        if excess:
+            raise ValueError(f'fixed faults exceed the per-file limit across providers: {excess}')
         self.prior = prior
+
+    def require_runnable(self):
+        # An invalid proof is not authorization to run unrelated mutations.
+        # A provider emits one indivisible fixed result. Do not fabricate a
+        # partial pass by copying stale outcomes for the untouched files.
+        if self.blocked:
+            raise ValueError('Stale fixed results would sweep unchanged files. '
+                             'No fixed pass started. A matching capture or the coordinated '
+                             'freeze is required for: ' + json.dumps(self.blocked, sort_keys=True))
 
     def check_replay(self, name, report):
         # A freshly harvested corpus must still be the one that was swept.
@@ -240,6 +328,11 @@ class Cache:
             raise ValueError('geometry: changed full vectors')
 
     def finish(self, current):
+        self.require_runnable()
+        if self.fast:
+            if self.probe != quick_inputs():
+                raise ValueError('fixed probe changed during the check')
+            current['fixed_fast'] = sorted(self.fast)
         actual = manifest(current)
         if {n: v['inputs'] for n, v in actual['groups'].items()} != self.groups:
             raise ValueError('fixed inputs changed during the check')

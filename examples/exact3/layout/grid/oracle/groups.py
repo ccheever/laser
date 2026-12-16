@@ -322,7 +322,7 @@ def checks(groups,work,details,cache):
             # A successful process must produce its own fresh result.
             if group.name not in ('geometry','place'):
                 (directory/'evidence.json').unlink(missing_ok=True)
-        fixed.stage(directory, group.name, cache.hits.get(group.name))
+        fixed.stage(directory, group.name, cache.hits.get(group.name), fast=group.name in cache.fast)
         validate_staged_tests(directory)
         env=os.environ.copy()
         if adapted or group.name in ('geometry','place'):

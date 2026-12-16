@@ -4,11 +4,15 @@ import os
 import shutil
 import tempfile
 import unittest
+from collections import Counter
 from contextlib import contextmanager
 from pathlib import Path
 from unittest.mock import patch
+from types import SimpleNamespace
 
 import fixed
+import groups
+import seed_probe
 import sweep
 
 
@@ -51,6 +55,82 @@ class Tests(unittest.TestCase):
                 self.assertEqual(set(self.saved)-set(fixed.Cache(self.report).hits), affected)
         self.assertFalse(fixed.Cache(dict(self.report, compiler='old')).hits)
 
+    def test_stale_is_not_a_sweep_request(self):
+        fixed.Cache(self.report).require_runnable()
+        for pin in ('compiler','rust','rustc','host'):
+            with self.subTest(pin=pin):
+                cache = fixed.Cache(dict(self.report, **{pin:'other'}))
+                self.assertEqual(set(cache.blocked), set(self.saved))
+                with self.assertRaisesRegex(ValueError, 'No fixed pass started'):
+                    cache.require_runnable()
+        for path, group in [('frame/oracle/suite.py','frame'),
+                            ('shared.lsrk','frame'),
+                            ('vendor/base/007/text.lsrk','names')]:
+            with self.subTest(path=path), changed(path, b'\n'):
+                cache = fixed.Cache(self.report)
+                self.assertIn(group,cache.blocked)
+                with self.assertRaises(ValueError):
+                    cache.require_runnable()
+        with changed('names/resolve.lsrk', b'\n'):
+            cache = fixed.Cache(self.report)
+            self.assertNotIn('names/resolve.lsrk',cache.blocked['names'])
+            self.assertIn('names/area.lsrk',cache.blocked['names'])
+        with changed('frame/oracle/vectors.tsv', b'\n'):
+            cache = fixed.Cache(self.report)
+            self.assertEqual(set(self.saved)-set(cache.hits), {'frame'})
+            cache.require_runnable()
+        # Inspect the coordinator's plan only. Do not run any faults.
+        freeze = fixed.Cache(self.report,freeze=True)
+        self.assertEqual(freeze.hits,{})
+        freeze.require_runnable()
+
+    def test_partial_changed_corpora(self):
+        for name, path in [('sizing','sizing/oracle/traces.tsv'),
+                           ('geometry','geometry/oracle/full/vectors.bin.gz'),
+                           ('place','place/oracle/vectors.txt')]:
+            before = self.saved[name]['inputs']
+            after = dict(before, **{path:'changed'})
+            self.assertTrue(fixed.unchanged_targets(name, before, after))
+            for _, corpus in fixed.witnesses(name,before):
+                if corpus:
+                    after[corpus] = 'changed'
+            if name == 'place':
+                self.assertEqual(fixed.unchanged_targets(name, before, after),['place/owner.lsrk'])
+                after['place/owner.lsrk'] = 'changed'
+            self.assertFalse(fixed.unchanged_targets(name, before, after))
+
+    def test_staged_provider_probes(self):
+        with tempfile.TemporaryDirectory(dir=os.environ['CARGO_TARGET_DIR']) as directory:
+            work = Path(directory)
+            for name in self.saved.keys()-{'names'}:
+                with self.subTest(group=name):
+                    group = Path(name)
+                    folder = groups.group_directory(group,work)
+                    if folder == group:
+                        folder = Path(shutil.copytree(group,work/name))
+                    fixed.stage(folder, name, None, fast=True)
+                    groups.validate_staged_tests(folder)
+                    script = folder/'oracle'/('check.py' if name in ('place','tracks','sizing') else 'suite.py')
+                    source = script.read_text()
+                    self.assertEqual(source.count('if grid_first_mismatch('), 1)
+                    self.assertIn('reject=True', source.split('if grid_first_mismatch(')[1])
+                    compile(source, str(script), 'exec')
+
+    def test_probe_requires_passing_control(self):
+        def answer(value):
+            return SimpleNamespace(stdout=value,returncode=0)
+        path = Path('probe.lsrk')
+        path.write_text('pub fn test_gd_case() -> bool:\n\treturn true\n')
+        with patch('subprocess.run', side_effect=[answer('1')]) as invoke:
+            self.assertFalse(seed_probe.grid_first_mismatch('laser',path,'',''))
+            self.assertEqual(invoke.call_count,1)
+        with patch('subprocess.run', side_effect=[answer('0'),answer('1'),answer('0'),answer('?')]) as invoke:
+            self.assertTrue(seed_probe.grid_first_mismatch('laser',path,'',''))
+            self.assertFalse(seed_probe.grid_first_mismatch('laser',path,'',''))
+            self.assertFalse(seed_probe.grid_first_mismatch('laser',path,'',''))
+            self.assertEqual(invoke.call_count,4)
+            self.assertTrue(all(c.args[0][1] == 'run' for c in invoke.call_args_list))
+
     def test_outcomes(self):
         cache = fixed.Cache(self.report)
         frame = self.report['group_evidence']['frame']
@@ -65,7 +145,19 @@ class Tests(unittest.TestCase):
 
     def test_cap(self):
         counts = {n: fixed.limit(n, row['inputs']) for n, row in self.saved.items()}
-        self.assertLessEqual(max(max(c.values()) for c in counts.values()), 40)
+        combined = Counter()
+        for name, paths in counts.items():
+            self.assertEqual(sum(paths.values()), self.saved[name]['faults'])
+            combined.update(paths)
+            for _, corpus in fixed.witnesses(name, self.saved[name]['inputs']):
+                if corpus:
+                    self.assertIn(corpus, self.saved[name]['inputs'])
+        self.assertLessEqual(max(combined.values()), 40)
+        self.assertEqual(counts['place']['place/owner.lsrk'],5)
+        self.assertNotIn('sizing/oracle/private.lsrk',counts['sizing'])
+        with patch('fixed.limit', return_value=Counter({'joined.lsrk':4})), self.assertRaisesRegex(
+                ValueError, 'across providers'):
+            fixed.Cache(self.report, freeze=True)
         path = Path('frame/oracle/mutations.tsv')
         first = path.read_bytes().splitlines(keepends=True)[0]
         with changed(path, first*41), self.assertRaises(ValueError):

@@ -385,7 +385,8 @@ def main():
     os.environ["GRID_STAGE"]=str(abi)
     evidence["group_evidence"]={}
     import fixed
-    cache=fixed.Cache(evidence)
+    cache=fixed.Cache(evidence, freeze=os.environ.get("GRID_FREEZE_FIXED") == "1")
+    cache.require_runnable()
     evidence["groups"]=groups.checks(landed,work,evidence["group_evidence"],cache)
     assert (abi/"geo.rs").exists() and (abi/"place.rs").exists()
     evidence['shared']=seams.verify(run,laser,work,abi,rust,flags)
@@ -397,6 +398,9 @@ def main():
     if "names" in cache.hits:
         evidence["rung2"]["rejected"]=cache.hits["names"]["fixed"]
         cache.check_replay("names",evidence)
+    elif "names" in cache.fast:
+        import seed_probe
+        evidence["rung2"]["rejected"]=seed_probe.names(run,laser,work,source(),suite)
     else:
         evidence["rung2"]["rejected"]=mutations(suite)
     evidence["rung3"]=integration(abi)
