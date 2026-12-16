@@ -1,9 +1,9 @@
 file	line	class	was	became	result	seconds	source
-control_roles.lsrk	8	1	!=	==	refused	9	if attrs.len%5!=0 or expr.len%3!=0 or classes.len%4!=0: return false
-control_roles.lsrk	15	1	not	(removed)	refused	10	if expr[p]>5 or not cl_dr_range(text:,a: expr[p+1],b: expr[p+2]): return false
-control_roles.lsrk	69	1	not cl_dr_extend(text:,expr:,classes:,lo: attrs[p+2],hi: attrs[p+3],old:,edit ids:,edit branches:)	true	refused	10	if not cl_dr_extend(text:,expr:,classes:,lo: attrs[p+2],hi: attrs[p+3],old:,edit ids:,edit branches:): return CL_NONE
-control_roles.lsrk	125	1	clear	true	refused	11	if clear: return around
-control_roles.lsrk	138	1	expr[q]!=1 and expr[q]!=2	false	refused	10	if expr[q]!=1 and expr[q]!=2: continue
-control_roles.lsrk	141	1	not sc_ci(a: s,b: b"none")	true	refused	11	if not sc_ci(a: s,b: b"none"): return 0
-control_roles.lsrk	183	1	==	!=	refused	8	if start==CL_NONE: return 4294967296
-control_roles.lsrk	193	1	accent==CL_NONE	false	refused	11	if accent==CL_NONE: accent=here
+control_roles.lsrk	13	1	<	<=	refused	1	for i in 0..<expr.len/3:
+control_roles.lsrk	16	1	<	<=	refused	4	for i in 0..<classes.len/4:
+control_roles.lsrk	35	1	not cl_same(a: name,b: text.take(classes[p+1]).tail(classes[p]))	false	refused	28	if not cl_same(a: name,b: text.take(classes[p+1]).tail(classes[p])): continue
+control_roles.lsrk	63	1	not cl_dr_range(text:,a: attrs[p],b: attrs[p+1])	false	refused	29	if not cl_dr_range(text:,a: attrs[p],b: attrs[p+1]): return false
+control_roles.lsrk	112	1	true	false	refused	30	return true
+control_roles.lsrk	125	1	id==0	true	refused	41	if id==0: return around
+control_roles.lsrk	157	1	sc_ci(a: s,b: b"radio")	true	refused	27	if sc_ci(a: s,b: b"radio"): value=value|16
+control_roles.lsrk	158	1	sc_ci(a: s,b: b"range")	true	refused	29	if sc_ci(a: s,b: b"range"): value=value|64

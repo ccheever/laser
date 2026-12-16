@@ -90,32 +90,66 @@ fn matrix() {
 }
 
 #[test]
-fn slice_refusal() {
-    let bytes = vec![0u8; u32::MAX as usize + 1];
-    let s = std::str::from_utf8(&bytes).unwrap();
-    let r = port::Range::default();
-    // The exact upper bound is representable. The next byte is a refusal.
-    let admitted = &s[..u32::MAX as usize];
+fn huge_bold() {
+    let s = "a".repeat(u32::MAX as usize + 1);
     assert_eq!(
-        stock::reply_runs(admitted).is_none(),
-        port::reply_runs(admitted).is_none()
+        format!("{:?}", stock::wire::command("bold", &s)),
+        format!("{:?}", port::wire::command("bold", &s))
     );
-    assert_eq!(port::style(s, None), port::Styled::default());
-    assert_eq!(port::selection(s, r), port::Selection::default());
-    assert_eq!(port::edit(s, r, port::Command::Bold), port::Edit::default());
-    assert!(port::plain(s).is_empty());
-    assert!(port::pieces(s).is_empty());
-    assert!(port::segments(s, 0).is_empty());
-    assert!(port::embed(s).is_none());
-    assert!(port::reply_runs(s).is_none());
-    assert!(!port::video(s));
-    assert!(port::wire::style(s, None).is_empty());
-    assert!(port::wire::selection(s, r).is_empty());
-    assert!(port::wire::edit(s, r, "bold", "").is_empty());
-    assert!(port::wire::command("link", s).is_none());
-    let mut dst = String::from("same");
-    port::wire::json_string(&mut dst, s);
-    assert_eq!(dst, "same");
+    assert_eq!(
+        stock::wire::edit("a", stock::Range::caret(0), "bold", &s),
+        port::wire::edit("a", port::Range::caret(0), "bold", &s)
+    );
+    assert_eq!(
+        stock::wire::command(&s, "").is_none(),
+        port::wire::command(&s, "").is_none()
+    );
+    for n in [s.len() - 1, s.len()] {
+        assert_eq!(
+            stock::reply_runs(&s[..n]).is_none(),
+            port::reply_runs(&s[..n]).is_none()
+        );
+    }
+}
+#[test]
+fn huge_link() {
+    let s = "a".repeat(u32::MAX as usize + 1);
+    match (
+        stock::wire::command("link", &s),
+        port::wire::command("link", &s),
+    ) {
+        (Some(stock::Command::Link(a)), Some(port::Command::Link(b))) => assert!(a == b),
+        _ => panic!("link command lost its payload"),
+    }
+}
+#[test]
+fn huge_heading() {
+    let mut s = "0".repeat(u32::MAX as usize);
+    s.push('1');
+    assert_eq!(
+        format!("{:?}", stock::wire::command("heading", &s)),
+        format!("{:?}", port::wire::command("heading", &s))
+    );
+    s.push('0');
+    assert_eq!(
+        stock::wire::command("heading", &s).is_none(),
+        port::wire::command("heading", &s).is_none()
+    );
+}
+#[test]
+fn huge_json() {
+    let s = "a".repeat(u32::MAX as usize + 1);
+    let (mut a, mut b) = (String::from("same"), String::from("same"));
+    stock::wire::json_string(&mut a, &s);
+    port::wire::json_string(&mut b, &s);
+    assert_eq!(a.len(), b.len());
+    assert!(a == b);
+}
+#[test]
+fn huge_video() {
+    let mut s = "a".repeat(u32::MAX as usize - 1);
+    s.push_str(".WeBM?q=x");
+    assert_eq!(stock::video(&s), port::video(&s));
 }
 
 #[test]

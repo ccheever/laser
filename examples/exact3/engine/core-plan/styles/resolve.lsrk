@@ -1,0 +1,86 @@
+// Fields are unrelated, colour, font-family, other style, host style.
+// Results distinguish identity, string span and numeric stack index.
+// Session lends the flattened preorder stream of fields. The stream
+// omits child pointers and retains a slot for every absent value.
+const CP_FULL_THEME:u32=1
+
+fn cp_styles_resolve(pool:Slice[u8], rows,families,ends,members:Slice[u32], field:u32, name:Slice[u8], full:bool, edit dst:Slice[u64], i:u32) -> bool:
+	if field>4 or base_validate(name)!=as_u64(name.len): return false
+	dst[i]=0
+	dst[i+1]=0
+	if field==0: return true
+	var span=CP_STYLES_MISS
+	if full: span=cp_any_token(pool:,rows:,name:)
+	else if field==1: span=cp_colour(pool:,rows:,name:)
+	else if field==2:
+		span=cp_family(pool:,rows:,name:,families:,ends:,members:)
+		if span!=CP_STYLES_MISS:
+			let head=pool.take(as_u32(span>>32))
+			let idx=cp_styles_stack(text:head.tail(as_u32(span)),pool:,families:,ends:,members:)
+			dst[i]=2
+			dst[i+1]=as_u64(idx)
+		return true
+	else: span=cp_fixed_literal(pool:,rows:,name:)
+	if span!=CP_STYLES_MISS:
+		dst[i]=1
+		dst[i+1]=span
+	return true
+
+@export_abi
+pub fn cp_themed(pool:Slice[u8], rows,families,ends,members:Slice[u32], field:u32, name:Slice[u8], edit dst:Slice[u64]) -> bool:
+	return dst.len>=2 and cp_styles_resolve(pool:,rows:,families:,ends:,members:,field:,name:,full:false,edit dst:,i:0)
+
+@export_abi
+pub fn cp_themed_full(pool:Slice[u8], rows:Slice[u32], field:u32, name:Slice[u8], edit dst:Slice[u64]) -> bool:
+	return dst.len>=2 and cp_styles_resolve(pool:,rows:,families:rows,ends:rows,members:rows,field:,name:,full:true,edit dst:,i:0)
+
+@export_abi
+pub fn cp_rows(pool:Slice[u8], rows,families,ends,members,fields:Slice[u32], mode:u32, edit staged:Slice[u64]) -> u32:
+	if mode>CP_FULL_THEME or fields.len%3!=0: return 1
+	let n=fields.len/3
+	if staged.len<n*2: return 2
+	for j in 0..<n:
+		let k=j*3
+		let lo=fields[k+1]
+		let hi=fields[k+2]
+		if lo>hi or hi>pool.len: return 1
+		let head=pool.take(hi)
+		if not cp_styles_resolve(pool:,rows:,families:,ends:,members:,field:fields[k],name:head.tail(lo),full:mode==CP_FULL_THEME,edit dst:staged,i:j*2): return 1
+	return 0
+
+@export_abi
+pub fn cp_rows_full(pool:Slice[u8], rows,fields:Slice[u32], edit staged:Slice[u64]) -> u32:
+	return cp_rows(pool:,rows:,families:rows,ends:rows,members:rows,fields:,mode:CP_FULL_THEME,edit staged:)
+
+fn cp_styles_exact(s,word:Slice[u8]) -> bool:
+	return s.len==word.len and s.eq_at(0,word)
+
+@export_abi
+pub fn cp_styles_skips_table(s:Slice[u8], contextual:bool) -> bool:
+	if not contextual: return false
+	if cp_styles_exact(s:,word:b"table.faces") or cp_styles_exact(s:,word:b"table.families"): return true
+	if cp_styles_exact(s:,word:b"table.axes") or cp_styles_exact(s:,word:b"table.theme_slices"): return true
+	if cp_styles_exact(s:,word:b"table.sequences") or cp_styles_exact(s:,word:b"table.surfaces"): return true
+	return cp_styles_exact(s:,word:b"table.surface_args")
+
+@export_abi
+pub fn cp_styles_lookup_extra(s:Slice[u8], built,selected,linked,order,order_linked,contextual:bool) -> u32:
+	let images=built or (selected and linked)
+	if not images and not contextual: return 0
+	if cp_styles_exact(s:,word:b"node.Image"): return 1
+	if cp_styles_exact(s:,word:b"prop.imageSource"): return 2
+	if images and order and order_linked and cp_styles_exact(s:,word:b"layout.image-paint-order"): return 3
+	if not contextual: return 0
+	if cp_styles_exact(s:,word:b"node.Head"): return 4
+	if cp_styles_exact(s:,word:b"style.mode") or cp_styles_exact(s:,word:b"style.widows") or cp_styles_exact(s:,word:b"style.orphans"): return 3
+	return 0
+
+// Each attached text input contributes its bindings (kind, id, expression).
+@export_abi
+pub fn cp_styles_dynamic_control(prop,is_type,literal:bool, kind,id,expr:u32, attached:Slice[u32]) -> u32:
+	if literal: return 0
+	if not prop or not is_type or attached.len%3!=0: return 1
+	for i in 0..<attached.len/3:
+		let j=i*3
+		if attached[j]==kind and attached[j+1]==id and attached[j+2]==expr: return 2
+	return 1

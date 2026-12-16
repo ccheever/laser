@@ -1,6 +1,7 @@
 """Exercise imported provider K on Apple's own selection and settings inputs."""
 import hashlib,json,os,re,shutil,subprocess,sys
 from pathlib import Path
+from test_reports import checked
 root=Path(__file__).resolve().parents[1]
 fixtures=root/'session/oracle/providers'
 laser=os.environ['LASER']
@@ -74,7 +75,7 @@ def check(work,mode='check'):
         src.write_text(code+tests)
         env=dict(os.environ)
         if sys.platform=='darwin':env['CCC_OVERRIDE_OPTIONS']='x-fuse-ld=lld'
-        info=json.loads(subprocess.check_output([laser,'test',src,'--json'],cwd=work,env=env))
+        info=checked(subprocess.check_output([laser,'test',src,'--json','--native-timeout-ms','3600000'],cwd=work,env=env), [src])
         assert info['ok'] and info['passed']==tests.count('pub fn test_apple_'),info
         subprocess.run([laser,'build',src,'--target=wasm32','--release','--lean','-o',name+'.wasm'],cwd=work,check=True)
         wasm=int(subprocess.check_output(['node',root/'oracle/wasm.js',name+'.wasm'],cwd=work))

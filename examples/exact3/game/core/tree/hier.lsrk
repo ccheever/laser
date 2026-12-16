@@ -125,7 +125,7 @@ pub fn gc_tree_apply_breaks(serial: u32, pending: bool, faults: u64) -> GcTreeBr
 	if (faults&32)!=0: r.descend=0
 	return r
 
-// The owner lends the one slot of the index it grew to. Rust's epochs
+// The owner lends the one slot gc_tree_epoch_slot chose. Rust's epochs
 // reach index u32::MAX for a forged handle (2^32 entries), more than a
 // u32 slice can lend, so the slot crosses and never the whole vector.
 @export_abi
@@ -328,3 +328,42 @@ pub fn gc_tree_stored_source(has, parented, local: bool) -> u32:
 	if parented: return 2
 	if local: return 1
 	return 0
+
+// Links::encode, the derive's walk over its fields: parent, prev, next,
+// first and last in order, each an Option<Entity> written as a bool byte
+// and, when present, the index then the generation, u32 little endian.
+// Presence comes from the mask (bit i for field i), so a forged all-ones
+// handle is written as present. Returns the length, at most 45, or 0 when
+// dst is shorter.
+@export_abi
+pub fn gc_tree_encode(parent, prev, next, first, last: u64, some: u32, edit dst: Slice[u8]) -> u32:
+	var need: u32=5
+	for i in 0..<5:
+		if ((some>>i)&1)!=0: need+=8
+	if dst.len<need: return 0
+	var at: u32=0
+	for i in 0..<5:
+		var id=parent
+		if i==1: id=prev
+		if i==2: id=next
+		if i==3: id=first
+		if i==4: id=last
+		if ((some>>i)&1)==0:
+			dst[at]=0
+			at+=1
+		else:
+			dst[at]=1
+			for b in 0..<8:
+				dst[at+1+b]=as_u8((id>>(8*as_u64(b)))&0xff)
+			at+=9
+	return at
+
+// A write grows the table to cover the index, as Epochs::set does. The
+// owner resizes to len and lends slot at. Rust's epochs reach index
+// u32::MAX for a forged handle (2^32 entries), more than a u32 slice can
+// lend, so the slot crosses and never the whole vector.
+@export_abi
+pub fn gc_tree_epoch_slot(index: u32, len: u64) -> GcTreeSlot:
+	var r=GcTreeSlot(len:, at: index, some: 1)
+	if as_u64(index)>=len: r.len=as_u64(index)+1
+	return r

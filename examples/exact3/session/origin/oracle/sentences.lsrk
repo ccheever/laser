@@ -1,0 +1,48 @@
+// Test-only view of cli::not_saved for the numeric Ended inputs in
+// origin_tests/closed.rs. The commands group owns the full Diagnostic.
+record SesOriginWay:
+	count: u64
+	kind: u32
+
+fn ses_origin_ways(edit rows: Slice[SesOriginWay], unsaved, refused, unconfirmed: u64) -> bool:
+	requires rows.len>=3
+	if refused>unsaved or unconfirmed>unsaved-refused: return false
+	rows[0]=SesOriginWay(count: refused, kind: 0)
+	rows[1]=SesOriginWay(count: unconfirmed, kind: 1)
+	rows[2]=SesOriginWay(count: unsaved-refused-unconfirmed, kind: 2)
+	return true
+
+fn ses_origin_sentence(unsaved, refused, unconfirmed, wait: u64, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var rows: FixedArray[SesOriginWay,3]=fixed_new()
+	if not ses_origin_ways(edit rows: rows.as_mut_slice(), unsaved:, refused:, unconfirmed:): return -2
+	var n: u64=0
+	for i in 0..<3:
+		let way=rows[i]
+		let count=way.count
+		if count==0: continue
+		if n>0: n=ses_origin_part(edit dst:, n:, bytes: b"\n")
+		if n>as_u64(dst.len): return -1
+		let num=base_padded(x: count, hex: false, upper: false, width: 0, at: as_u32(n), edit dst:)
+		if num<0: return -1
+		n=as_u64(num)
+		if count==1: n=ses_origin_part(edit dst:, n:, bytes: b" edit the app took ")
+		else: n=ses_origin_part(edit dst:, n:, bytes: b" edits the app took ")
+		if way.kind==0:
+			if count==1: n=ses_origin_part(edit dst:, n:, bytes: b"was ")
+			else: n=ses_origin_part(edit dst:, n:, bytes: b"were ")
+			n=ses_origin_part(edit dst:, n:, bytes: b"refused by the collection's writer")
+		else if way.kind==1:
+			n=ses_origin_part(edit dst:, n:, bytes: b"may or may not be saved: the writer could not confirm")
+		else:
+			n=ses_origin_part(edit dst:, n:, bytes: b"had no answer from the collection's writer within ")
+			if n>as_u64(dst.len): return -1
+			var t=wait
+			if wait%1000==0: t=wait/1000
+			let digits=base_padded(x: t, hex: false, upper: false, width: 0, at: as_u32(n), edit dst:)
+			if digits<0: return -1
+			n=as_u64(digits)
+			if wait%1000==0: n=ses_origin_part(edit dst:, n:, bytes: b" s")
+			else: n=ses_origin_part(edit dst:, n:, bytes: b" ms")
+	if n>as_u64(dst.len): return -1
+	return as_i64(n)

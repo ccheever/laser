@@ -1,0 +1,2 @@
+file	line	was	became	reason
+transport/route.lsrk	55	or	and	The new XtcPathBuffer starts empty. xtc_path_push either copies all bytes exactly and returns their length or reports a short destination and leaves used at zero. The latter requires nonempty input, so equality fails exactly when size exceeds capacity. Both terms always agree.

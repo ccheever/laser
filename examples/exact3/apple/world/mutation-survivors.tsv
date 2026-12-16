@@ -14,3 +14,7 @@ fixture.lsrk	16	false	true	The value widened from u32 never has the sign bit set
 fixture.lsrk	45	>=	>	Subtracting equal counts gives exactly zero haptics.
 lib.lsrk	75	<	<=	At state three advancing one state and returning four are identical.
 ffi.lsrk	81	<=	<	At a three-byte cut the subtraction 3 - 3 yields the same zero start as the early return. Both implementations borrow from the first byte.
+history.lsrk	12	not changed	true	When lengths differ changed is already true. The extra comparison reads only initialized rows within old.len and can only set changed to true again.
+retry.lsrk	7	>=	>	At equality the fallthrough subtracts equal values and returns the same offset and zero length.
+retry.lsrk	9	>	>=	At equality the remaining length and the window limit are both 16777216.
+retry.lsrk	9	16777216	16777215	Only the threshold changed. The extra branch at 16777216 returns that same remaining length.

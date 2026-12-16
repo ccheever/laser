@@ -14,7 +14,16 @@ stale launch serial	request.serial==answer.serial	request.serial!=answer.serial
 readiness before arm	if op==17: return 18	if op==17: return 16
 wrong saved owner	h[root+3]=c.owner	h[root+3]=c.session
 truncated source	h[q+3]=as_u64(source.len)	h[q+3]=as_u64(source.len)-1
-lost build refusal	result:, ok:): return 0	result:, ok: true): return 0
+lost build refusal	ses_carry_done(edit c:, app:, result:, ok:)	ses_carry_done(edit c:, app:, result:, ok: true)
 launch without a factory	available: launch.factory!=0	available: true
 wrong command epoch	epoch: h[SES_C_EPOCH])	epoch: 2)
 unconsumed spawn refusal	if not ses_launch_finish(edit launch:, epoch:): return false	if ok and not ses_launch_finish(edit launch:, epoch:): return false
+missing verifier	ses_startup_choice(links:, selection:, verifier:)	ses_startup_choice(links:, selection:, verifier: 0)
+missing collection link	collection:, link:)	collection:, link: 0)
+inline gets plan	if registered: kind=1	if not registered: kind=1
+lost module refusal	ses_factory_finish(edit f:, notice:, result:, ok:)	ses_factory_finish(edit f:, notice:, result:, ok: true)
+post before save	h[saved+1]<=64	h[saved+1]<64
+wrong post ticket	ses_post_finish(edit post:, epoch:, ticket:)	ses_post_finish(edit post:, epoch:, ticket: 0)
+wrong answer ticket	ses_notice_bind(edit slot:, epoch:, ticket:, tag:, payload:)	ses_notice_bind(edit slot:, epoch:, ticket: 0, tag:, payload:)
+stale notice	ses_notice_take(edit slot:, epoch: h[SES_C_EPOCH]	ses_notice_take(edit slot:, epoch: 8
+count failed start	ses_counter_commit(edit c:, started:)	ses_counter_commit(edit c:, started: true)

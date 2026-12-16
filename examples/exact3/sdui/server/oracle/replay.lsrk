@@ -618,3 +618,24 @@ fn ss_check_syntax(input,message: Slice[u8]) -> bool:
 	if as_u32(r)!=1: return false
 	let n=ss_diagnostic(r:,t: t.as_slice(),p: t.as_slice(),a: t.as_slice(),pool: pool.as_slice(),edit dst: json.as_mut_slice(),edit spans: spans.as_mut_slice())
 	return n==message.len and sw_eq(b: json.as_slice(),p: 0,text: message)
+
+fn ss_check_rejection(line,field: Slice[u8],status: u64) -> bool:
+	var d: FixedArray[u64,1825]=fixed_new()
+	var pool: FixedArray[u8,1024]=fixed_new()
+	var a: FixedArray[u64,1024]=fixed_new()
+	var links: FixedArray[u32,128]=fixed_new()
+	var json: FixedArray[u8,1024]=fixed_new()
+	var t: FixedArray[u64,128]=fixed_new()
+	var tmp: FixedArray[u64,1024]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	var sizes: FixedArray[u32,2]=fixed_new()
+	var spans: FixedArray[u64,3]=fixed_new()
+	if not ss_jsonl_new(edit d: d.as_mut_slice()): return false
+	let r=ss_jsonl_feed_line_checked(line:,edit state: d.as_mut_slice(),edit pool: pool.as_mut_slice(),edit a: a.as_mut_slice(),edit links: links.as_mut_slice(),edit json: json.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice(),edit sizes: sizes.as_mut_slice())
+	if as_u32(r)!=11 or d[13]!=1 or d[6]!=0 or d[5]!=0: return false
+	spans[2]=11
+	let n=ss_diagnostic(r:,t: t.as_slice(),p: d.as_slice(),a: a.as_slice(),pool: pool.as_slice(),edit dst: dst.as_mut_slice(),edit spans: spans.as_mut_slice())
+	if spans[2]!=status: return false
+	if field.len==0: return n==0 and spans[1]==0
+	if sw_len(spans[1])!=field.len or not sw_eq(b: pool.as_slice(),p: as_u32(spans[1]),text: field): return false
+	return n>4 and n==dst.as_slice().read_u32_le(0) and dst.as_slice().eq_at(4,b"ParseError(")

@@ -1,0 +1,77 @@
+// The host supplies observations from the simulation. It commits intents
+// in slot order and discards the entire row on panic.
+@export_abi
+pub fn sounding_setup(rest:bool) -> u32:
+	if rest: return 0
+	return 2
+
+@export_abi
+pub fn sounding_identity() -> u64:
+	return 0x736f756e6401
+
+@export_abi
+pub fn sounding_panic(tick,panic_at:u64) -> bool:
+	return panic_at!=0 and tick+%1==panic_at
+
+@export_abi
+pub fn sounding_tick(tick:u64,gust,hum:bool,edit position:Slice[f32]) -> u32:
+	if position.len!=2: return 0xffffffff
+	let t=as_u32(tick%600)
+	let tau:f32=6.283185307179586
+	let angle=f64_to_f32(u32_to_f64(t))*tau/120.0
+	let turn=gm_sin_cos(angle)
+	position[0]=4.0*turn.cosine
+	position[1]=4.0*turn.sine
+	var mask:u32=0
+	if t%60==30: mask=mask|1
+	if t==300: mask=mask|2
+	if t==500: mask=mask|4
+	if t%120==0: mask=mask|8
+	if gust: mask=mask|16
+	if t==60 and not hum: mask=mask|32
+	if t==240 and hum: mask=mask|64
+	if t==420 and hum: mask=mask|128
+	return mask
+
+@export_abi
+pub fn sounding_voice(slot:u32) -> f32:
+	if slot==0 or slot==4: return 0.6
+	if slot==1: return 0.5
+	if slot==2: return 0.3
+	if slot==3: return 0.7
+	if slot==5: return 0.15
+	if slot==6: return 0.1
+	if slot==7: return 1.0
+	if slot==8: return 1.5
+	return 0.0
+
+@export_abi
+pub fn sounding_exports(kind:u32) -> u32:
+	// store, rollback, audio. The unhooked seed has none.
+	if kind==1: return 5
+	if kind==2: return 7
+	if kind==3: return 0
+	return 4
+
+@export_abi
+pub fn sounding_period(tick:u64) -> u64:
+	return tick%600
+
+@export_abi
+pub fn sounding_origin(i:u32,edit point:Slice[f32]) -> bool:
+	if point.len!=3 or i>4: return false
+	point[0]=0.0
+	point[1]=0.0
+	point[2]=0.0
+	if i<3: point[2]=-1.0
+	if i==0:
+		point[0]=-9.0
+		point[1]=-12.0
+	if i==1:
+		point[0]=6.0
+		point[1]=5.0
+	if i==2:
+		point[0]=-8.0
+		point[1]=9.0
+	if i==4: point[0]=4.0
+	return true

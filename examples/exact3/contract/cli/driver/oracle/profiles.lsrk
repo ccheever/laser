@@ -1,0 +1,63 @@
+pub fn test_cli_driver_text_profiles() -> bool:
+	facets no_gc, fuel
+	var log: FixedArray[u32,40]=fixed_new()
+	for mode in 0..<4:
+		let common=b"\x0c\x0d\x0e\x0f\x10\x12\x32\x00"
+		for i in 0..<9:
+			let start=i*5
+			var expected: u32=0
+			if i<8: expected=as_u32(common[i])
+			var op=cli_compile_at_tier(log.as_slice().take(start))
+			if mode==1:
+				op=cli_compile_inline(log.as_slice().take(start))
+				if i==6: expected=51
+			if mode==2:
+				op=cli_compile_warned(log.as_slice().take(start))
+				if i==3: expected=55
+				if i==6: expected=56
+			if mode==3:
+				op=cli_compile_terminal(log.as_slice().take(start))
+				if i>=5 and i<8: expected=47+i
+			if op!=expected: return false
+			if op==0: break
+			log[start]=1
+			log[start+1]=1
+			log[start+2]=i
+			log[start+3]=op
+	return true
+
+pub fn test_cli_driver_target_selection() -> bool:
+	facets no_gc, fuel
+	if cli_check_plan_target(target: b"web", admitted: false)!=1: return false
+	if cli_check_plan_target(target: b"web", admitted: true)!=2: return false
+	if cli_check_plan_target(target: b"we", admitted: true)!=0: return false
+	if cli_check_plan_target(target: b"webb", admitted: true)!=0: return false
+	if cli_check_plan_target(target: b"Web", admitted: false)!=0: return false
+	return cli_check_plan_target(target: b"\xff", admitted: false)==6
+
+pub fn test_cli_driver_fixes() -> bool:
+	facets no_gc, fuel
+	for i in 0..<8:
+		let action=cli_fix_uses(unresolved: (i&1)>0, has_lines: (i&2)>0, inside: (i&4)>0)
+		if i<6 and action!=1: return false
+		if i>=6 and action!=i-4: return false
+	for i in 0..<3:
+		if cli_driver_fix_pass(round: i, wrote: false)!=1: return false
+		let action=cli_driver_fix_pass(round: i, wrote: true)
+		if i==2 and action!=0: return false
+		if i<2 and action!=2: return false
+	return cli_driver_fix_pass(round: 3, wrote: true)==6
+
+pub fn test_cli_driver_consulted() -> bool:
+	facets no_gc, fuel
+	if cli_rerun_if_changed(ext: b"forma", managed: true)!=1: return false
+	if cli_rerun_if_changed(ext: b"forma", managed: false)!=2: return false
+	if cli_rerun_if_changed(ext: b"Forma", managed: true)!=0: return false
+	if cli_rerun_if_changed(ext: b"SVG", managed: false)!=2: return false
+	if cli_rerun_if_changed(ext: b"svg", managed: true)!=1: return false
+	if cli_rerun_if_changed(ext: b"sVg", managed: false)!=2: return false
+	if cli_rerun_if_changed(ext: b"svgz", managed: false)!=0: return false
+	if cli_rerun_if_changed(ext: b"sv", managed: false)!=0: return false
+	if cli_rerun_if_changed(ext: b"svf", managed: false)!=0: return false
+	if cli_rerun_if_changed(ext: b"swg", managed: false)!=0: return false
+	return cli_rerun_if_changed(ext: b"avg", managed: true)==0

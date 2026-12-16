@@ -1,0 +1,123 @@
+pub fn test_efs_private_copy_root() -> bool:
+	facets no_gc, fuel
+	if efs_dispatch(op: 9,path: b"doc:/dir/f.txt",to: b"app:/data/",has: true,context: 9,rights: 1,other: 2,limit: 100,direct: true)!=9: return false
+	if efs_dispatch(op: 9,path: b"app:/cache",to: b"app:/cache",has: true,context: 1,rights: 3,other: 3,limit: 100,direct: false)!=9: return false
+	if efs_dispatch(op: 9,path: b"app:/cache",to: b"app:/cache/",has: true,context: 1,rights: 3,other: 1,limit: 100,direct: false)!=10: return false
+	if efs_dispatch(op: 9,path: b"app:/cache",to: b"app:/cache/a",has: true,context: 1,rights: 3,other: 3,limit: 100,direct: false)!=0: return false
+	var buf: FixedArray[u8,80]=fixed_new()
+	let n=efs_dispatch_error(route: 2,status: 9,op: 9,context: 9,path: b"doc:/dir/f.txt",to: b"app:/data/",has: true,direct: true,edit dst: buf.as_mut_slice())
+	if not gr_eq(a: buf.as_slice().take(n),b: b"filesystem: operation needs a path below the app root"): return false
+	let m=efs_dispatch_error(route: 3,status: 9,op: 9,context: 1,path: b"app:/cache",to: b"app:/cache",has: true,direct: false,edit dst: buf.as_mut_slice())
+	return gr_eq(a: buf.as_slice().take(m),b: b"filesystem: operation needs a path below the app root")
+
+pub fn test_efs_private_unix_details() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,96]=fixed_new()
+	let n=efs_unix_detail(reason: 12,edit dst: buf.as_mut_slice())
+	if not gr_eq(a: buf.as_slice().take(n),b: b"storage result exceeds its byte limit"): return false
+	let m=efs_unix_detail(reason: 13,edit dst: buf.as_mut_slice())
+	if not gr_eq(a: buf.as_slice().take(m),b: b"filesystem: access needs a mode"): return false
+	let q=efs_unix_detail(reason: 14,edit dst: buf.as_mut_slice())
+	if not gr_eq(a: buf.as_slice().take(q),b: b"filesystem: chmod needs a mode"): return false
+	var tiny: FixedArray[u8,10]=fixed_new()
+	return efs_unix_detail(reason: 17,edit dst: tiny.as_mut_slice())==gr_NONE
+
+pub fn test_efs_private_stat_charge() -> bool:
+	facets no_gc, fuel
+	let n=efs_stat_size(size: 4,modified: 0,mode: 420,file: true,dir: false,link: false)
+	if n!=93: return false
+	return efs_finish(tag: 4,n:,limit: 92)==12 and efs_finish(tag: 4,n:,limit: 93)==0
+
+pub fn test_efs_private_decode_loan() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64,2]=fixed_new()
+	var buf: FixedArray[u8,8]=fixed_new()
+	if efs_decode_part(s: b" \xf0\x9f\x93\xb8 ",until: 2,trim: true,edit state: state.as_mut_slice(),edit dst: buf.as_mut_slice())!=((as_u64(5)<<32)|4): return false
+	if state[0]!=4 or state[1]!=4: return false
+	if efs_decode_part(s: b" \t",until: 2,trim: true,edit state: state.as_mut_slice(),edit dst: buf.as_mut_slice())!=((as_u64(2)<<32)|2): return false
+	if state[0]!=6 or state[1]!=4: return false
+	if efs_decode_part(s: b"\xff",until: 1,trim: false,edit state: state.as_mut_slice(),edit dst: buf.as_mut_slice())!=((as_u64(1)<<32)|3): return false
+	if state[0]!=9 or state[1]!=9 or not gr_eq(a: buf.as_slice().take(3),b: b"\xef\xbf\xbd"): return false
+	if efs_decode_part(s: b"ab",until: 3,trim: false,edit state: state.as_mut_slice(),edit dst: buf.as_mut_slice())!=efs_MAX: return false
+	state[0]=4294967295
+	let n=efs_decode_part(s: b" x ",until: 3,trim: true,edit state: state.as_mut_slice(),edit dst: buf.as_mut_slice())
+	return n!=efs_MAX and state[0]==4294967298 and state[1]==4294967297
+
+pub fn test_efs_private_unix_edges() -> bool:
+	facets no_gc, fuel
+	if efs_snapshot(absolute: true,missing_ok: false,err: 0)!=0: return false
+	var state: FixedArray[u64,4]=fixed_new()
+	state[0]=2
+	if efs_read(edit state: state.as_mut_slice(),cap: 17,event: 2,err: 0,kind: 0,count: 0)!=3 or state[2]!=18: return false
+	state[0]=2
+	if efs_read(edit state: state.as_mut_slice(),cap: 65536,event: 2,err: 0,kind: 0,count: 0)!=3 or state[2]!=65536: return false
+	var order: FixedArray[u32,1]=fixed_new()
+	var starts: FixedArray[u32,1]=fixed_new()
+	if efs_sort_names(edit order: order.as_mut_slice(),starts: starts.as_slice(),data: b""): return false
+	if efs_modified(ms: 1999,lstat: false)!=1999 or efs_modified(ms: 1999,lstat: true)!=1000: return false
+	if efs_stat_bytes(size: 42,doc: true,dir: true)!=0: return false
+	if efs_directory_step(event: 2,err: 0,create: false)!=0: return false
+	var msg: FixedArray[u8,80]=fixed_new()
+	let n=efs_unix_detail(reason: 19,edit dst: msg.as_mut_slice())
+	return gr_eq(a: msg.as_slice().take(n),b: b"filesystem: read needs a regular file")
+
+pub fn test_efs_private_host_messages() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,96]=fixed_new()
+	let n22=efs_unix_detail(reason: 22,edit dst: buf.as_mut_slice())
+	if not gr_eq(a: buf.as_slice().take(n22),b: b"read abandoned"): return false
+	let n23=efs_unix_detail(reason: 23,edit dst: buf.as_mut_slice())
+	if not gr_eq(a: buf.as_slice().take(n23),b: b"read needs a regular file"): return false
+	let n24=efs_unix_detail(reason: 24,edit dst: buf.as_mut_slice())
+	if not gr_eq(a: buf.as_slice().take(n24),b: b"filesystem: copy needs a regular file"): return false
+	let n25=efs_unix_detail(reason: 25,edit dst: buf.as_mut_slice())
+	if not gr_eq(a: buf.as_slice().take(n25),b: b"filesystem: staged file already published"): return false
+	let n26=efs_unix_detail(reason: 26,edit dst: buf.as_mut_slice())
+	if not gr_eq(a: buf.as_slice().take(n26),b: b"filesystem: write needs a regular file"): return false
+	let n27=efs_unix_detail(reason: 27,edit dst: buf.as_mut_slice())
+	if not gr_eq(a: buf.as_slice().take(n27),b: b"filesystem: app directories are not configured"): return false
+	let n28=efs_unix_detail(reason: 28,edit dst: buf.as_mut_slice())
+	if not gr_eq(a: buf.as_slice().take(n28),b: b"filesystem: app directory was replaced"): return false
+	let n29=efs_unix_detail(reason: 29,edit dst: buf.as_mut_slice())
+	if not gr_eq(a: buf.as_slice().take(n29),b: b"filesystem: database is not a regular file"): return false
+	let n30=efs_unix_detail(reason: 30,edit dst: buf.as_mut_slice())
+	if not gr_eq(a: buf.as_slice().take(n30),b: b"TypeError: path has a . or .. part or NUL"): return false
+	let n31=efs_unix_detail(reason: 31,edit dst: buf.as_mut_slice())
+	if not gr_eq(a: buf.as_slice().take(n31),b: b"NotSupportedError: well-known folders are unavailable on this host"): return false
+	let n32=efs_unix_detail(reason: 32,edit dst: buf.as_mut_slice())
+	if not gr_eq(a: buf.as_slice().take(n32),b: b"folder path is relative"): return false
+	return true
+
+pub fn test_efs_private_full_span() -> bool:
+	facets no_gc, fuel
+	if efs_walk(s: b"/aa/bbb/",cursor: 0)!=((as_u64(3)<<32)|1): return false
+	if efs_walk(s: b"/aa/bbb/",cursor: 3)!=((as_u64(4)<<32)|7): return false
+	if efs_walk(s: b"/",cursor: 0)!=0: return false
+	if efs_walk(s: b"/",cursor: 2)!=efs_MAX: return false
+	if efs_offset(b"app:/cache/")!=10: return false
+	return efs_offset(b"app:/cache/f")==10
+
+pub fn test_efs_private_non_files() -> bool:
+	facets no_gc, fuel
+	if efs_copy(kind: 4,other: 1,dev: 1,ino: 1,to_dev: 1,to_ino: 2)!=9: return false
+	if efs_copy(kind: 1,other: 4,dev: 1,ino: 1,to_dev: 1,to_ino: 2)!=9: return false
+	var state: FixedArray[u64,4]=fixed_new()
+	state[0]=1
+	if efs_read(edit state: state.as_mut_slice(),cap: 17,event: 1,err: 0,kind: 2,count: 0)!=5 or state[3]!=9: return false
+	var frame: FixedArray[u32,4]=fixed_new()
+	frame[0]=6
+	if efs_remove_step(edit frame: frame.as_mut_slice(),event: 6,err: 0,count: 0,changed: false,same: true)!=4: return false
+	frame[0]=6
+	return efs_remove_step(edit frame: frame.as_mut_slice(),event: 6,err: 0,count: 1,changed: false,same: true)==9
+
+pub fn test_efs_private_append_exact() -> bool:
+	facets no_gc, fuel
+	var starts: FixedArray[u32,2]=fixed_new()
+	var order: FixedArray[u32,1]=fixed_new()
+	var buf: FixedArray[u8,1]=fixed_new()
+	if not efs_sort_names(edit order: order.as_mut_slice(),starts: starts.as_slice(),data: b""): return false
+	if efs_append_name(edit starts: starts.as_mut_slice(),edit data: buf.as_mut_slice(),i: gr_NONE,used: 0,limit: 5,name: b"a")!=efs_MAX: return false
+	if efs_append_name(edit starts: starts.as_mut_slice(),edit data: buf.as_mut_slice(),i: 1,used: 0,limit: 5,name: b"a")!=efs_MAX: return false
+	if efs_append_name(edit starts: starts.as_mut_slice(),edit data: buf.as_mut_slice(),i: 0,used: 0,limit: 5,name: b"a")!=3: return false
+	if starts[1]!=1 or buf[0]!=97: return false
+	return not efs_sort_names(edit order: order.as_mut_slice(),starts: starts.as_slice(),data: b"\xff")

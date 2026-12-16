@@ -1,0 +1,137 @@
+// The four envelope digests select both a layout and the required reader.
+const PLAN_COLLECTION_DIGEST: u64=11779518794181598447
+const PLAN_COLLECTION_PROJECTED_DIGEST: u64=4841994569282658160
+const PLAN_COLLECTION_SERVED_DIGEST: u64=5597301231314212669
+const PLAN_COLLECTION_EXTENDED_DIGEST: u64=18383001454997834236
+const PLAN_COLLECTION_ORIGIN: u8=0
+const PLAN_COLLECTION_SERVED: u8=2
+const PLAN_COLLECTION_ASCENDING: u8=0
+const PLAN_COLLECTION_REPLY: u8=1
+const PLAN_COLLECTION_NO_ORDER: u64=18446744073709551615
+
+const PLAN_REFUSE_COUNT: u32=1
+const PLAN_REFUSE_NAME: u32=2
+const PLAN_REFUSE_AUTHORITY: u32=3
+const PLAN_REFUSE_ORDER: u32=4
+const PLAN_REFUSE_PITCH: u32=5
+const PLAN_REFUSE_SHAPE: u32=6
+const PLAN_REFUSE_KEY: u32=7
+const PLAN_REFUSE_REGION: u32=8
+const PLAN_REFUSE_ACTION: u32=9
+const PLAN_REFUSE_STATEMENT: u32=10
+const PLAN_REFUSE_ARGUMENT: u32=11
+const PLAN_REFUSE_RESULT: u32=12
+const PLAN_REFUSE_STATUS: u32=13
+const PLAN_REFUSE_BODY_GUARD: u32=14
+const PLAN_REFUSE_TOO_LARGE: u32=15
+const PLAN_REFUSE_NO_PORT: u32=16
+const PLAN_REFUSE_REPLACE_WHOLE: u32=17
+const PLAN_REFUSE_SET_FIELDS: u32=18
+const PLAN_REFUSE_ACCOUNT_POLICY: u32=19
+const PLAN_REFUSE_ACCOUNT_SOURCE: u32=20
+const PLAN_REFUSE_ACCOUNT_PROJECTION: u32=21
+const PLAN_REFUSE_ACCOUNT_FETCH: u32=22
+const PLAN_REFUSE_DECLARATION: u32=23
+const PLAN_REFUSE_SOURCE: u32=24
+
+fn plan_collection_empty_text() -> PlanText:
+	facets no_gc
+	return PlanText(offset: 0, len: 0, lent: true)
+
+fn plan_collection_empty() -> PlanDeclaration:
+	facets no_gc
+	let empty=PlanRange(start: 0, len: 0)
+	let sites=PlanWriteSites(rows: empty, work: PLAN_NONE)
+	return PlanDeclaration(name: plan_collection_empty_text(), shape: 0, key: 0, authority: 0, order: PlanBytes(offset: 0, len: 0), region: 0, pitch: 0, pending: 0, current: 0, failure: 0, sites:, entities: empty, served: PLAN_NONE)
+
+fn plan_collection_result(tag: u32, name: PlanText, reason: u32, error: PlanError) -> PlanCollectionError:
+	facets no_gc
+	let refusal=PlanRefusal(reason:, source: plan_collection_empty_text(), error:)
+	return PlanCollectionError(tag:, name:, refusal:)
+
+fn plan_collection_format(error: PlanError) -> PlanCollectionError:
+	facets no_gc
+	var tag: u32=1
+	if error.tag==PLAN_OK: tag=0
+	return plan_collection_result(tag:, name: plan_collection_empty_text(), reason: 0, error:)
+
+fn plan_collection_status(name: PlanText, reason: u32) -> PlanCollectionError:
+	facets no_gc
+	let ok=plan_error(tag: PLAN_OK, x: 0, y: 0)
+	if reason==0: return plan_collection_format(ok)
+	return plan_collection_result(tag: 2, name:, reason:, error: ok)
+
+fn plan_collection_encode_origin_order(key, field: u32, descending: bool, edit dst: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	if key==field and not descending: return dst.push(PLAN_COLLECTION_ASCENDING)
+	return plan_env_write_projected(edit dst:, field:, descending:)
+
+fn plan_declaration_default_order(d: PlanDeclaration, data: Slice[u8]) -> bool:
+	facets no_gc
+	return d.order.len==1 and d.order.offset<data.len and data[d.order.offset]==PLAN_COLLECTION_ASCENDING
+
+fn plan_declaration_is_in_served_order(d: PlanDeclaration, data: Slice[u8]) -> bool:
+	facets no_gc
+	return d.order.len==1 and d.order.offset<data.len and data[d.order.offset]==PLAN_COLLECTION_REPLY
+
+fn plan_declaration_has_projected_order(d: PlanDeclaration, data: Slice[u8]) -> bool:
+	facets no_gc
+	return d.authority==PLAN_COLLECTION_ORIGIN and not plan_declaration_default_order(d:, data:)
+
+// Field in the low word and descending in bit 32, as in the wire helper.
+fn plan_declaration_projected_order(d: PlanDeclaration, data: Slice[u8]) -> u64:
+	facets no_gc
+	if not plan_declaration_has_projected_order(d:, data:): return PLAN_COLLECTION_NO_ORDER
+	if not plan_bytes_fit(span: d.order, limit: data.len): return PLAN_COLLECTION_NO_ORDER
+	let bytes=data.tail(d.order.offset).take(d.order.len)
+	var r=plan_sticky_new(plan_reader_new())
+	let order=plan_env_read_order(edit r:, data: bytes)
+	if plan_sticky_failed(r) or not plan_reader_is_empty(r:, data: bytes): return PLAN_COLLECTION_NO_ORDER
+	if order==as_u64(d.key): return PLAN_COLLECTION_NO_ORDER
+	return order
+
+fn plan_declaration_has_mapped_fields(d: PlanDeclaration, parts: Arena[PlanServedPart]) -> bool:
+	facets no_gc
+	return d.served<parts.len and parts.at(d.served).field_pointers.len!=0
+
+fn plan_declaration_has_composite_key(d: PlanDeclaration, parts: Arena[PlanServedPart]) -> bool:
+	facets no_gc
+	return d.served<parts.len and parts.at(d.served).second_key!=PLAN_NONE
+
+fn plan_collection_extended(d: PlanDeclaration, parts: Arena[PlanServedPart], data: Slice[u8]) -> bool:
+	facets no_gc
+	return plan_declaration_has_composite_key(d:, parts:) or plan_declaration_has_mapped_fields(d:, parts:) or plan_declaration_is_in_served_order(d:, data:)
+
+fn plan_collection_digest(d: PlanDeclaration, parts: Arena[PlanServedPart], data: Slice[u8]) -> u64:
+	facets no_gc
+	if d.served!=PLAN_NONE:
+		if plan_collection_extended(d:, parts:, data:): return PLAN_COLLECTION_EXTENDED_DIGEST
+		return PLAN_COLLECTION_SERVED_DIGEST
+	if not plan_declaration_default_order(d:, data:): return PLAN_COLLECTION_PROJECTED_DIGEST
+	return PLAN_COLLECTION_DIGEST
+
+// The raw positive finite IEEE range excludes both zero signs, negative
+// values, infinities and all NaN payloads, and admits positive subnormals.
+fn plan_collection_validate_declaration(d: PlanDeclaration, parts: Arena[PlanServedPart], texts: Arena[PlanText], data: Slice[u8], projected: bool) -> u32:
+	facets no_gc, fuel
+	if d.name.len==0 or d.name.len>PLAN_MAX_COUNT: return PLAN_REFUSE_NAME
+	if d.authority==PLAN_COLLECTION_ORIGIN:
+		if d.served!=PLAN_NONE: return PLAN_REFUSE_AUTHORITY
+	else:
+		if d.authority!=PLAN_COLLECTION_SERVED or d.served>=parts.len or not plan_write_sites_is_empty(d.sites): return PLAN_REFUSE_AUTHORITY
+		let ptrs=parts.at(d.served).field_pointers
+		if ptrs.len>PLAN_ROW_FIELDS: return PLAN_REFUSE_TOO_LARGE
+		var named=false
+		for i in 0..<ptrs.len:
+			let size=texts.at(ptrs.start+i).len
+			if size>PLAN_MAX_COUNT: return PLAN_REFUSE_TOO_LARGE
+			if size!=0: named=true
+		if ptrs.len!=0 and not named: return PLAN_REFUSE_SOURCE
+	if not plan_declaration_default_order(d:, data:):
+		if d.authority!=PLAN_COLLECTION_SERVED or not plan_declaration_is_in_served_order(d:, data:):
+			if not projected or plan_declaration_projected_order(d:, data:)==PLAN_COLLECTION_NO_ORDER: return PLAN_REFUSE_ORDER
+	if d.pitch==0 or d.pitch>=9218868437227405312: return PLAN_REFUSE_PITCH
+	if d.sites.rows.len>PLAN_MAX_COUNT or d.entities.len>PLAN_ROW_FIELDS: return PLAN_REFUSE_TOO_LARGE
+	for i in 0..<d.entities.len:
+		if texts.at(d.entities.start+i).len>PLAN_MAX_COUNT: return PLAN_REFUSE_TOO_LARGE
+	return 0

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+publish.lsrk	20	1	or	and	refused	18	if not windows or not opened: return 0
+publish.lsrk	24	1	held[i]>=4294967296	true	refused	20	if held[i]>=4294967296: n+=1
+publish.lsrk	35	1	and	or	refused	24	return windows and configured and whole==0 and removals and parents
+publish.lsrk	47	1	not receipt_ok or not scene_ok	true	refused	25	if not receipt_ok or not scene_ok: return 13
+publish.lsrk	47	1	not receipt_ok or not scene_ok	false	refused	20	if not receipt_ok or not scene_ok: return 13
+publish.lsrk	47	1	not	(removed)	refused	20	if not receipt_ok or not scene_ok: return 13
+publish.lsrk	54	1	not receipt_ok	false	refused	38	if not receipt_ok: return 0
+publish.lsrk	56	1	native	false	refused	27	if native:
+publish.lsrk	59	1	and	or	refused	25	if hosted and commands and matches: effects+=8
+publish.lsrk	81	1	stacking	false	refused	26	if stacking: return 2
+publish.lsrk	108	1	(a&low)==(b&low)	false	refused	27	if (a&low)==(b&low): return a<b
+publish.lsrk	113	1	leaving.len<previous.len or entering.len<next.len or counts.len<2	false	refused	23	if leaving.len<previous.len or entering.len<next.len or counts.len<2: return false
+publish.lsrk	113	1	leaving.len<previous.len or entering.len<next.len or counts.len<2	true	refused	17	if leaving.len<previous.len or entering.len<next.len or counts.len<2: return false
+publish.lsrk	119	1	or	and	refused	30	if j==next.len or (i<previous.len and ce_publish_before(a:previous[i],b:next[j])):
+publish.lsrk	124	1	i==previous.len or previous[i]!=next[j]	false	refused	25	if i==previous.len or previous[i]!=next[j]:
+publish.lsrk	124	1	i==previous.len or previous[i]!=next[j]	true	refused	23	if i==previous.len or previous[i]!=next[j]:
+publish.lsrk	145	1	last	false	refused	20	if last: return 2
+publish.lsrk	169	1	present	false	refused	27	if present:
+publish.lsrk	171	1	!=	==	refused	22	if verdict!=0: return verdict
+publish.lsrk	220	1	false	true	refused	20	if counts.len<3: return false
+publish.lsrk	225	1	false	true	refused	22	if bytes>9223372036854775807: return false
+publish.lsrk	228	1	entries>18446744073709551615-base	true	refused	24	if entries>18446744073709551615-base: return false
+publish.lsrk	233	1	based and last	false	refused	23	else if based and last: counts[2]=1
+publish.lsrk	240	1	packet.len<6 or packet[5]!=as_u64(lengths.len)	true	refused	24	if packet.len<6 or packet[5]!=as_u64(lengths.len): return false
+publish.lsrk	245	1	not	(removed)	refused	25	if not urls.push(CeSpan(first:bytes,count:lengths[i])): return false
+publish.lsrk	247	1	not ce_routes_index(native:,packet:,inspectors:,edit groups:,edit rows:,edit state:)	true	refused	28	if not ce_routes_index(native:,packet:,inspectors:,edit groups:,edit rows:,edit state:): return false
+publish.lsrk	292	1	views.len==0	true	refused	26	if views.len==0: return 0
+publish.lsrk	298	1	!=	==	refused	23	if views.len==0 or candidate!=0 or loans.len==4294967295 or kind>2: return 0
+publish.lsrk	311	1	stacking	true	SURVIVED	26	if stacking: stack=id
+publish.lsrk	326	1	id==0 or id!=candidate	true	refused	23	if id==0 or id!=candidate: return 0
+publish.lsrk	334	1	views.len==0	false	SURVIVED	23	if views.len==0: return 0
+publish.lsrk	336	1	not	(removed)	refused	32	if not ce_projection_active(view:,edit loans:): return 0
+publish.lsrk	350	1	i>=refusals.len	true	refused	18	if i>=refusals.len: return 0
+publish.lsrk	362	1	==	!=	refused	31	if cache.count==0:
+publish.lsrk	362	1	cache.count==0	true	refused	20	if cache.count==0:
+publish.lsrk	402	1	commands.len==0	true	refused	23	if commands.len==0: return 0
+publish.lsrk	406	1	prior.count!=0	false	refused	20	if prior.count!=0:
+publish.lsrk	414	1	commands.len==0	true	refused	21	if commands.len==0: return false
+publish.lsrk	417	1	!=	==	refused	17	return ce_command_ack(edit flight:,session:,generation:,revision:)!=0
+publish.lsrk	420	1	commands.len==0	false	refused	26	if commands.len==0: return 0

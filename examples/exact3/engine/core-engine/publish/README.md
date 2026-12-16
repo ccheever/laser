@@ -67,9 +67,11 @@ Pass child counts first and UTF-8 byte lengths second. A successful
 layout produces root count, mask, child and text lengths followed by
 one offset per node or side row. The Rust bridge owns concrete
 exact_scene values and transfers bytes at the offsets K supplied.
-K validates the child and UTF-8 ranges during folding and copies
-them to output loans. Rust converts these buffers to the concrete
-Item and String representations. It rechecks UTF-8 on conversion. Rows remain unpublished on layout error.
+K checks child ranges and UTF-8 when choosing a storage format.
+A malformed named span keeps its original offsets and underlying
+bytes until an ordered read or fold. A structural error in the loan
+itself still fails at admission. Rows remain unpublished on layout
+error.
 
 For pending parts the native adapter owns a generated session. In K,
 CePublishQueue retains a copy of each accepted packet. CePublishPart
@@ -95,8 +97,10 @@ typed values only for the slot or span granted by K. Shared providers
 are read from the checkout. No generated projection data is committed.
 
 K selects the pair source and runs the engine's default collector.
-It sorts and deduplicates projected header ids, merges the ordered
-sets, computes work charges and returns the settlement effects with
+It reads monotone header ids in either direction. Mixed input uses
+base_sort64 and reuses the entering-index buffer to hold the permutation.
+K deduplicates adjacent ids, merges the sets, computes work charges
+and returns the settlement effects with
 the updated hold. Rust retains the optional application callback,
 typed sides and projection installation. These limits keep both
 production rows partial. See BLOCKERS.md for reproduction steps.
@@ -108,13 +112,22 @@ the cross-target and mutation checks without the Cargo suites.
 
 ## Reproduction and accounting
 
-Source the lane environment and supply RUST_TREE if it differs from
-the lane copy. All Cargo calls are offline and locked. The default
-command builds both targets, verifies the recorded answers, checks
-the mutations and runs the integrated suites. It records the failing
-stock contract build and the full adapted build. When the latter
-fails it runs the other targets separately. Exit status stays nonzero
-on the fixture error. See [blockers](BLOCKERS.md).
+Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
+EXACT3_PIN and RUST_TREE for the pinned builds. The runner accepts
+EXACT3_BASE as a fallback for RUST_TREE. Use a separate target directory
+per concurrent full check. Results and logs stay in
+`$CARGO_TARGET_DIR/ce-publish`. Reports here are reviewed snapshots.
+Only the small K replay uses a temporary subdirectory for every run.
+Cargo runs offline and locked.
+
+Run `./check.sh` to build both targets, harvest Rust answers, test
+the joined K, run the two million span comparisons and compare
+the staged engine with stock. The regression check requires exact
+agreement on a known contract compilation failure and runs each
+other target. An unexpected failure anywhere fails the command.
+The separate rung 3 result requires clean Rust suites. See
+[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for the controls and their
+limits.
 
 * `./check.sh k` uses the checked-in vectors without a Rust checkout.
 * `./check.sh unit` writes fresh evidence for the first two rungs only.
@@ -125,22 +138,52 @@ on the fixture error. See [blockers](BLOCKERS.md).
 * `./check.sh native` repeats the native and typography configuration
   on the bridge already staged by the default command.
 * `./check.sh bench` compares receipts and a whole plus four deltas
-  against optimized Rust. It replaces baseline.txt and publication.txt.
+  against optimized Rust. It writes the timing files in run-bench.
+* `./check.sh headers` follows bench. It measures set construction
+  and differences after slot resolution. The timing rows include
+  the Rust conversion and allocation overhead of the K adapter.
 * `./check.sh memory` follows bench on Darwin. It uses llvm-objcopy
   to meter malloc and realloc references in a separate scratch copy
   of the K archive. A large packet exercises the spill path.
 * `./check.sh projection` links the sibling projection provider into
   a separate scratch bridge. It runs 17 scoped cases, checks the
   publication traces and records the projection calls in projection.json.
+  The provider borrows visit rows and uses its own epoch and image
+  owners. The projection manifests extend the original call list
+  and pin the changed consumer bodies. Direct access to entries.rows
+  in engine fuzz tests requires a cfg(test) view of the same rows.
+* After the default build, `./check.sh commands` runs five delayed
+  command histories in another scratch tree. It compares ordered payloads
+  against stock and requires the K flight operations in the adapted run.
+  It also compares malformed private revisions before and during folding.
+* After the default build, `./check.sh edges` compares two million
+  geometry decisions and two million covered-header updates with Rust.
+* After commands, `./check.sh intmut` links the three K changes in
+  the audit separately. The positive controls must pass. Each changed
+  engine must fail the specified assertion.
 * After projection, `./check.sh answers` substitutes an incorrect
   queue settlement and projection result in the scratch binding.
   It requires the original Rust test to pass with the real result and
   fail with the substituted answer. The K call runs in both cases.
-* Run `kmutate publisher.lsrk --root . --run '/bin/bash check.sh k'`
-  and repeat for publish.lsrk. The recorded trials use the default
-  sample of 40 edits per file.
 
-Count local production code with `wc -l rows.lsrk publisher.lsrk
-publish.lsrk`. The sibling providers and unchanged vendor files are
-dependencies. All oracle files, private test methods in inspect.lsrk,
-generated bindings and reproductions are test or integration support.
+The mutation tool copies the group alone. From this directory, export
+the sibling provider location for the copy, then run each sample.
+
+```sh
+export CE_ENGINE_ROOT="$(cd .. && pwd)"
+for file in publish.lsrk publisher.lsrk rows.lsrk
+do
+    kmutate "$file" --root . --run './check.sh k' --out "$CARGO_TARGET_DIR/$file.tsv"
+done
+```
+
+`python3 -B oracle/sweep.py` prints the sample input hashes. The
+[mutation log](oracle/mutation/README.md) identifies each test version.
+
+The local implementation totals 1052 K lines in rows.lsrk,
+publisher.lsrk and publish.lsrk. Sibling providers and unchanged
+vendor files are dependencies. The adapter totals 717 Rust and
+249 Python lines. Other oracle support including check.sh totals
+697 Rust, 1452 Python, 924 K, 27 shell and 14 JavaScript lines.
+Reproductions add 21 K and eight shell lines. Counts exclude generated
+bindings, test inputs and stock Rust bodies.

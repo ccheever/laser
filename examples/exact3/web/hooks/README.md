@@ -89,45 +89,62 @@ and returns before the owner is allowed to retire them.
 
 ## Reproduction and scope
 
-Source the lane environment or supply LASER, LASER_LEAN_CHECK, K_PIN,
-EXACT3_PIN, LASER_CACHE_DIR, CARGO_TARGET_DIR, RUST_TREE and the pinned
-Rust toolchain. The check uses scratch below CARGO_TARGET_DIR.
+The check takes LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN,
+LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE from the environment.
+It uses the pinned Rust toolchain for the oracle and the Cargo lockfile
+offline. Scratch files live in `$CARGO_TARGET_DIR/hookcheck`.
+The current results use K commit 3214567e49a7c269f30b969994aa3e2fde1541a2
+and rustc 1.100.1.
 
-* `./check.sh k` builds isolated K with Lean and replays the module cases
-  without Rust source. `./check.sh observed` runs the captured cases.
-* `./check.sh differential` adds the isolated reference, captured cases,
-  generated comparisons, skipped-binding checks and combined build.
-* `./check.sh` also runs Cargo in a disposable copy, compares publications
-  and diagnostics, regenerates observed cases, runs kmutate and writes
-  evidence.json. It exits unsuccessfully if integration fails. See
-  [research](research.md) for the stock failures. `./check.sh bench`
-  prints paired samples. All Cargo tests run offline with the lockfile.
-* To reproduce the separate stock failure comparison, set TMPDIR to
-  `$CARGO_TARGET_DIR/hookcheck` and run `python3 -B oracle/stock.py`.
-  This restores the scratch crate and runs the exact cases listed in
-  oracle/stock-tests.json. A failed stock assertion gives a nonzero exit.
-* In addition to the original tests, oracle/form_inputs.rs includes
-  the pinned form helpers in a disposable Cargo target. It compares
-  16 publications and checks retained_source independently. The target
-  is removed before the full suite. Neither failing gate is waived.
-  oracle/exchange_inputs.mjs uses 160 generated input schedules to
-  exercise the runner and rebuild arms. The native Chromium schedules
-  remain outstanding. These checks are reported separately.
-* The sibling plan, projection, admission, expression and focus
-  providers supply frozen input facts. The Rust adapter converts
-  these and the caller's Page and Edit ranges. It invokes the sibling
-  writer capability and materializes legacy results. The browser owns
-  the event loop. K owns selection, reduction, output and failure.
-* The three updated files use source and test hashes in oracle/sweep.json.
-  The six unchanged files retain the original sweep and compiler pin.
-  The adapter trace requires all batch calls, and a separate trace checks
-  every component including the ones now called inside K. Each public
-  binding must fail its own skipped-call probe.
+* `./check.sh k` builds isolated K with Lean and runs the fixed and
+  private tests without a Rust tree. The Wasm replay includes the captures.
+  `./check.sh observed` runs those captures on the three K test arms.
+* `./check.sh differential` also regenerates Rust answers, compares
+  generated inputs, tests missing anchors and exact adoption, exercises
+  the 31 skipped bindings and 32 adapter returns, and builds the four
+  groups together. Every K test file must complete with all expected
+  names and statuses in the compiler's version 2 report.
+* `./check.sh` adds fresh Cargo suites on each side, stock captures,
+  publication comparisons and the active mutation campaign. It writes
+  `evidence.json`. A successful stock comparison requires equal failed
+  names and counts by target, an observed K path and equal outputs.
+  Any failed upstream suite still blocks rung 3. See
+  [the audit response](AUDIT-RESPONSE.md) for the remaining test inputs.
+* `./check.sh bench` runs optimized writer pairs. The full check also
+  times the original root-submit test in separate processes with tracing
+  disabled. That measurement includes startup and the Cargo test profile.
+  It cannot establish optimized end-to-end parity.
+* `oracle/mutate.py` tests a joined copy against the committed Wasm
+  vectors, private K tests and independently generated Rust guard answers.
+  The check reruns hooks.lsrk. The eight unchanged files keep their
+  earlier compiler pin in a separate historical section. The campaign
+  key includes source, test and input hashes, compiler pin and vendor hash.
+* The sibling plan, projection, admission, expression and focus providers
+  supply frozen facts. Rust transports them and the caller's Page and Edit
+  ranges. It invokes the sibling writer capability and materializes legacy
+  results. The browser owns its event loop. K owns selection, reduction,
+  output and failure. The adapter returns a borrowed Cow after checking
+  the K bytes in normal mode and an owned Cow in audit mode.
 
-The nine production files contain 1,869 K lines. Separately, the
-handwritten adapter in oracle/adapter has 623 lines, the test harness
-has 2,347 lines including the private K tests, and check.sh has 10.
-The two TSVs hold 3,201 data rows. Generated bindings and vendored
-base and plan code are excluded. The adapter returns a borrowed Cow in
-normal mode after checking the K bytes and an owned Cow for audit mode.
-It still allocates a temporary buffer to check the borrowed case.
+## Sizes and transport
+
+The nine production files contain 1,869 K lines. The adapter has 730
+lines of Rust and Python. The oracle has 3,084 other lines including
+private K tests. The shell driver has 10. The three TSV files hold
+3,345 rows. These counts exclude generated bindings and vendored code.
+
+The destination grows through the last representable u32 length using
+fallible reserve. At the limit a further retry returns a capacity error.
+The transport splits owned strings, textarea values, page and retirement
+text, payloads and verbatim writer fields on UTF-8 boundaries. For audit
+properties K sees 16 bytes or more of lookahead when available. The
+longest property spans 13 ASCII bytes plus the boundary check. K renders
+both the whole window and its overlap. The host removes the matching
+suffix. For verbatim fields K supplies the field order and repetition
+in a layout containing one-byte references. User input is never scanned
+for those references. Tests force these paths with 32-byte windows.
+
+The direct ABI still uses u32 slices and packed offsets. In particular
+the complete encoded plan pool, row-runtime substitutions and packed
+template pairs must fit that ABI. The tests do not allocate a 4 GiB
+destination or establish support for an arbitrary oversized aggregate.

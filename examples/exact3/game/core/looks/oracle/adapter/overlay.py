@@ -8,6 +8,14 @@ work=Path(sys.argv[1]).resolve()
 root=work/'overlay'
 shutil.copytree(reference,root,symlinks=True)
 src=root/'game/core/src'
+from operations import install
+install(root)
+from codec import install_data
+install_data(root)
+reg=src/'registry.rs'
+s=reg.read_text()
+i=s.index('        None',s.index('    fn until(&self)'))
+reg.write_text(s[:i]+'        crate::__look_until(true,0,&[])'+s[i+len('        None'):])
 path=src/'restarts.rs'
 s=path.read_text()
 path.write_text(s[:s.index('trait Observed')]+(here/'restarts.rs').read_text()+s[s.index('#[cfg(all(test, debug_assertions))]\nmod tests'):])
@@ -19,6 +27,9 @@ s=s.replace('rows.log.partition_point(|(serial, _)| *serial <= since)',
 s=s.replace('self.log.partition_point(|(at, _)| *at + 1 < serial)',
             'crate::looks::log_boundary(self.log.len(), serial, true, |i| self.log[i].0)')
 assert s.count('crate::looks::log_boundary(')==2
+assert s.count('let bytes = data::encode(value);')==1
+s=s.replace('let bytes = data::encode(value);','let bytes = encode_registered(value);')
+s+='\n'+(here/'codec.rs').read_text()
 s=s.replace('published != requested','!same_shape(&published,&requested)')
 s=s.replace('(self.shape)() == (other.shape)()', 'same_shape(&(self.shape)(),&(other.shape)())')
 assert s.count('same_shape(')==3
@@ -26,7 +37,7 @@ a=s.index('            return Err(format!(',s.index('pub fn read_publication'))
 b=s.index('\n    }',a)
 s=s[:a]+'''            return Err(Rows::diagnostic(name,&published,format!("{requested:?}"),false));
         }
-        data::decode(value.bytes()).map(Some).map_err(|why|
+        decode_registered(value.bytes()).map(Some).map_err(|why|
             Rows::diagnostic(name,&published,why.to_string(),true))'''+s[b:]
 a=s.index('#[derive(Clone)]\nenum Pending')
 s=s[:a]+s[s.index('/// Publication names to their places',a):]
@@ -46,6 +57,8 @@ p=src/'looks.rs'
 p.write_text(route(p.read_text()))
 with (src/'lib.rs').open('a') as f:
     f.write("""
+#[doc(hidden)]
+pub use looks::{__LookTrack,__look_until};
 #[allow(unsafe_code, unused_imports, dead_code)]
 mod gc {
     #[link(name = "looks", kind = "static")]
@@ -66,6 +79,8 @@ if not os.getenv('BUN') and os.getenv('HOME'):
     pinned=Path(os.environ['HOME'])/('.bun-'+version)/'bin'
     if os.access(pinned/'bun',os.X_OK):
         env['PATH']=str(pinned)+os.pathsep+env['PATH']
+bun_version=subprocess.check_output(['bun','--version'],cwd=root/'game',env=env,text=True).strip()
+print('Bun',bun_version,flush=True)
 result={}
 for package in ['exact-game-core','exact-game-session']:
     cmd=['cargo','test','--offline','--locked','--no-fail-fast','-p',package]
@@ -77,7 +92,7 @@ for package in ['exact-game-core','exact-game-session']:
         p.check_returncode()
     counts=re.findall(r'test result: ok. (\d+) passed; (\d+) failed; (\d+) ignored',log.read_text())
     assert counts and all(int(v[1])==0 for v in counts)
-    result[package]=dict(command=' '.join(cmd),passed=sum(int(v[0]) for v in counts),ignored=sum(int(v[2]) for v in counts))
+    result[package]=dict(command=' '.join(cmd),bun_version=bun_version,passed=sum(int(v[0]) for v in counts),ignored=sum(int(v[2]) for v in counts))
     print(result[package],flush=True)
     result[package]['bypass_refusals']=skip.check(package,root/'game',env,work)
 (work/'adapter.json').write_text(json.dumps(result))

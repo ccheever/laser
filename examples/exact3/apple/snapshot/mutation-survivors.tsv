@@ -1,2 +1,5 @@
 file	line	was	became	reason
 forest.lsrk	75	<	<=	A valid forest has at most n-1 children at any node. The rank probe always finds an absent child and breaks before count reaches n.
+held.lsrk	92	>	>=	The two active title IDs are distinct and have different positions in the complete structural order. On the empty first pass both positions are absent, but a tie returns -2 regardless of the provisional winner.
+response.lsrk	4	and	or	The private copier is called only after checking the entire length. Both preconditions hold for every call. Weakening their conjunction does not affect any return or write.
+response.lsrk	4	<=	<	The first inequality checks the starting offset. Each copy starts before the end because the final suffix is nonempty. Even an empty text field precedes the suffix.

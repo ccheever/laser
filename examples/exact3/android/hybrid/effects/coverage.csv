@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 android/hybrid/src/clipboard.rs,121,src,complete,2,clipboard.lsrk,Mount identity FIFO serial and one outstanding writer. Host lends storage.
-android/hybrid/src/local_calls.rs,268,src,partial,2,local_calls.lsrk,K owns carrier choice grants tickets frame bytes retirement and sequence. Rust still looks up plan mutations and drives opaque Ibex promises and engine delivery.
-android/hybrid/src/http.rs,230,src,partial,2,http.lsrk transport.lsrk,K owns header and request framing and errors plus exchange order abort choice and launch filtering. Rust retains payload loans and calls Plan and loader for resolved rows.
-android/hybrid/src/deadlines.rs,259,src,partial,2,deadlines.lsrk ../shared/error.lsrk ../shared/error_api.lsrk,K schedules arms and drives wake with engine completions. K writes diagnostics. Rust samples Instant and holds the arm.
+android/hybrid/src/local_calls.rs,268,src,partial,2,local_calls.lsrk carrier.lsrk turn.lsrk ../shared/pending_api.lsrk ../shared/active_api.lsrk ../shared/scripts_api.lsrk ../shared/continuations_api.lsrk ../shared/sequences_api.lsrk,K owns tickets and continuations and engine batch decisions and sample decode. Rust lends engine capabilities and VM handles. Wide queues remain outside the ABI.
+android/hybrid/src/http.rs,230,src,partial,2,http.lsrk transport.lsrk pending.lsrk ../shared/packets_api.lsrk ../shared/aborted_api.lsrk ../shared/active_api.lsrk ../shared/exchanges_api.lsrk,K stores pending payloads and aborts and drives framing and launch. Host lends opaque Exchange objects and contiguous buffers. Wide buffers and serial wrap remain open.
+android/hybrid/src/deadlines.rs,259,src,complete,2,deadlines.lsrk ../shared/error.lsrk ../shared/error_api.lsrk ../shared/arm_api.lsrk ../shared/clock_api.lsrk,K stores the arm and clock and drives wake and diagnostics. Host samples Instant and lends an opaque engine stamp.
 android/hybrid/tests/http_transport.rs,123,test,untouched,0,,Kotlin source contracts have no HTTP codec input.
-android/hybrid/tests/deadlines.rs,406,test,untouched,0,,Engine steps replayed. Kotlin scheduling source checks have no K deadline call.
-android/hybrid/tests/apps/capability_door.rs,132,test,untouched,0,,Transport steps replayed. Engine settlement and history are outside the ticket owner.
+android/hybrid/tests/deadlines.rs,406,test,partial,0,deadlines.lsrk,Three runtime cases replayed. One Kotlin and JNI source check has no K deadline call.
+android/hybrid/tests/apps/capability_door.rs,132,test,replayed,2,transport.lsrk pending.lsrk ../flight/state.lsrk ../flight/take.lsrk ../session/input.lsrk,All three cases use the joined session and flight and effects adapters. Transport replay runs independently.

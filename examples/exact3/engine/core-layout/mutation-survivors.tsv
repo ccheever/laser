@@ -23,3 +23,5 @@ terminal.lsrk	14	>	>=	Clamping an exact maximum yields that same integer.
 terminal.lsrk	18	>=	>	Infinity divided by either finite cell width still meets the ratio cap and returns the input bits.
 terminal.lsrk	21	>=	>	Exactly 2^52 round-trips through i64 and multiplication by the power-of-two cell size.
 text_edit.lsrk	27	*%	*	F11 is checked separately. mid <= 92681, so mid * (mid + 1) <= 8589860442 and the u64 product cannot wrap.
+leaf/reservation.lsrk	167	<	<=	N11 On insertion into a K-built tree the reached key agrees on every branch bit visited, so the highest differing bit cannot equal any of them.
+section.lsrk	10	and	or	cl_append_rows is private. cl_order bounds every start and end by the validated count and advances only by complete child runs. Both requirements hold at every call.

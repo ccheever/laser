@@ -1,0 +1,10 @@
+# Live source of each vendored copy outside vendor/base and vendor/toml.
+# copy prefix (under vendor/), source prefix (under examples/exact3/), and
+# for a deliberate difference: sha256 of the copy, sha256 of the source,
+# reason. The longest matching prefix applies. run.py requires every copy
+# to be byte-equal to its source, or to match both recorded hashes.
+kernel_style/	kernel/style/
+logic_abi/	logic/abi/
+num/	num/
+num/text.lsrk	num/text.lsrk	a6ea2349af5125ce047d64c5a4162767edc5374bac0b354dd61d7a6c4dd46348	7bf4f7191bc6653c1c9744fddb94b34690c4de9321bd162b94d956fe452f6225	audit F4: the two f32 thresholds of the mode 6 branch are written as f32_from_bits(0x38d1b717) and f32_from_bits(0x5a0e1bca) instead of f32 literals; the values are equal and the carrier never reaches mode 6
+style_api/json.lsrk	engine/style/api/json.lsrk

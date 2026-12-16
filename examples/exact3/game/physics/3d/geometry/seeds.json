@@ -1,16 +1,16 @@
 {
   "inputs": {
-    "replay": "8446ca786b10d83bd685f8ee184dc0d899e15146b053fc5b4a884c03a86039db",
+    "replay": "763cef000708d64736be66f89e411a8b389c9a4650638cc76a42e8543ecd0758",
     "files": {
-      "geometry/oracle/replay.lsrk": "6f8ac3ad71f7429f535af57f547c965c704aba138a5b4542c100607b0260bc7a",
-      "geometry/oracle/mutations.tsv": "3db9a037f3acda88930b475c4d0571fa6e80cdebf5e5f3f3c96fe59b56457192",
-      "geometry/oracle/vectors.txt": "2ec58ef73960f4c8e3dd7d2d09d86cbb4897b842986929f9c7283f6ab02c42aa",
-      "oracle/group.mjs": "9acbaa40eb0a72c7359208751c75eb903ea1e9e8c4a030e06113faea71b55d6f"
+      "geometry/oracle/replay.lsrk": "0bf85885c5f6d7433aa4bc62ba6b1792c220d5705dc0b1b5124c4107552f91a2",
+      "geometry/oracle/mutations.tsv": "529ec92b5fda3868678a560ddf88f07239764aca9ace8b0addef2bf41e6630b6",
+      "geometry/oracle/vectors.txt": "fda090b9dedc49e0cc5f8cf1dcbbc2240c5ee1cfdb44f851364ea301d11b1162",
+      "oracle/group.mjs": "53cc06ab486766a3e03250c6da04f18dcf76c8dd61565b47316d21cd05938c41"
     }
   },
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "production": "2282caaa92d02ed857890f24096bce8de73641e64acc82a86dc16ccd2a897e5c",
+  "production": "5d47b5fde582d8e769adc6b011e47ba2d46089dccd834d76c4a24b139e29da28",
   "rejected": [
     "empty",
     "mesh_tag",
@@ -203,6 +203,29 @@
     "audit_mesh_contact_89_17_0",
     "audit_mesh_contact_90_18_0",
     "audit_mesh_contact_97_19_0",
-    "audit_mesh_contact_98_20_0"
+    "audit_mesh_contact_98_20_0",
+    "part_end",
+    "part_left",
+    "part_right",
+    "part_skip",
+    "part_reject",
+    "part_flip",
+    "patch_keys",
+    "patch_normal",
+    "patch_point",
+    "patch_reverse",
+    "patch_feature",
+    "patch_missing",
+    "patch_gap",
+    "offset_zero",
+    "missing",
+    "owner_motion",
+    "profile_capsule",
+    "planar",
+    "cast_mesh",
+    "finite_vertex",
+    "visit_single",
+    "visit_next",
+    "visit_order"
   ]
 }

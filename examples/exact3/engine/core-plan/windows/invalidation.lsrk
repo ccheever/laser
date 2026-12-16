@@ -1,0 +1,40 @@
+@export_abi
+pub fn cp_windows_refreshes(change: u32) -> bool:
+	return change==2 or change==3
+
+// Each property describes equal concrete values (0), unequal values
+// or presence (1), absent lazy inputs (2) or literal lazy inputs (3).
+@export_abi
+pub fn cp_list_enclosing_change(moved, subject, rows, props: bool, arguments: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if moved and subject: return 3
+	for i in 0..<arguments.len:
+		let arg=arguments[i]
+		if arg>3: return 4
+		if arg==1 or (arg==2 and (moved or props)): return 3
+	if props or (moved and rows): return 2
+	if moved: return 1
+	return 0
+
+// Row input contains (index, dirty) pairs for actual mounted rows only.
+// Cell input contains (total measured, mounted measured) pairs.
+// Result zero requests invalidation of the whole geometry.
+@export_abi
+pub fn cp_list_invalidate(rows, cells: Slice[u32], edit dirty: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if rows.len%2!=0 or cells.len%2!=0: return 4294967295
+	var n: u32=0
+	for i in 0..<rows.len/2:
+		let flag=rows[2*i+1]
+		if flag>1: return 4294967295
+		if flag!=0: n+=1
+	if n==0 or n==rows.len/2: return 0
+	for i in 0..<cells.len/2:
+		if cells[2*i]>cells[2*i+1]: return 0
+	if n>dirty.len: return 4294967295
+	var j: u32=0
+	for i in 0..<rows.len/2:
+		if rows[2*i+1]!=0:
+			dirty[j]=rows[2*i]
+			j+=1
+	return j

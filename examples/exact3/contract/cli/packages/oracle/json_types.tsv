@@ -1,0 +1,69 @@
+`json<T>` holds a shape or DOM dictionary by name, `any`, `number`, `string`, `bool` or `enum<a|b>`, or `option<T>` or `T[]` of one
+null	0
+false	0
+1	0
+"PublicKeyCredentialCreationOptionsJSON"	2
+"CloudRecordWrite[]"	2
+"option<Record>[][]"	2
+"any"	2
+"number[]"	2
+"bool"	2
+"enum<a|b>"	2
+"bytes"	0
+"string|bytes"	0
+"json<X>"	1
+"handle<file>"	0
+"unit"	0
+"lower"	0
+"Map<A>"	0
+""	0
+"json<X>"	1
+"json<X[]>"	1
+"json<X>[]"	1
+"option<json<X>[]>"	1
+"option<json<X>>"	1
+"X"	2
+"option<X>"	2
+"X[]"	2
+"enum<>"	2
+"enum<<>"	0
+"enum<ä>"	2
+"enum<"	0
+"enum<a>>"	2
+"enum<T<X>>"	0
+"json<>"	1
+"json<"	0
+"json<>>"	1
+"json< >"	1
+"json<> []"	0
+"json<[][]>"	1
+"option<"	0
+"option<json<>"	0
+"option<json<>>"	1
+" option< json<X> > "	0
+"option<　any\t>[]"	2
+"  json<X> "	1
+"\r\n"	0
+"\u0000"	0
+"AA"	2
+"A"	2
+"Z"	2
+"@"	0
+"["	0
+"A0"	2
+"A9"	2
+"A:"	0
+"A/"	0
+"Aa"	2
+"Az"	2
+"A{"	0
+"A`"	0
+"A_"	2
+"AÉ"	0
+"Z_09"	2
+"string"	2
+"Bool"	2
+"any[]"	2
+"Bad-Name"	0
+"[]["	0
+"bool[ ]"	0

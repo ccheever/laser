@@ -1,0 +1,82 @@
+{
+  "audio": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "c8ca2251e2321a9361af401471c2f7546fe5a8540aad7923fa9f8562387e516d"
+  },
+  "bake": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "c1b757095553c229b2cd50cc20acdba160c74b0817fff17fba06fde54816d4b6"
+  },
+  "carrier": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "601a788f42cb40bf3b87a925fa3be8035a43303b92d384b410ee66e45b11f83f"
+  },
+  "contacts": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "83e9c1e45f0ed8d7449599305523d5fc2ae3d6962b59a960d3af6b8afdbef847"
+  },
+  "dispatch": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "5d7855f50933a205798a06612b9b83a752e1061ef545808a12a927d359c2c9e0"
+  },
+  "facts": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "42eab68794c818a0ff274bd5310fea2a140496fa8bb00a4dd711b44f549ee1eb"
+  },
+  "files": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "907739c31f1c1827e14704da8fbfdc84828cb52c6bf409e7a5eae65273cf45fd"
+  },
+  "host": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "841735cbd086b743bc9110b2bd6d10c6b09dd88ff40240efaa2b771012c89267"
+  },
+  "hosted": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "51edb1d62bea32cb1bcbc3d04dfbb6a74cf11301103645734522c73c94894598"
+  },
+  "input": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "e04f520f9ac567e8e1c2abfa98e42fdaefa8861c32d23586defd15324396e6c6"
+  },
+  "keys": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "5ad8cb7f76f95377a4a8e8e8e85364474d7cb70c2d6b5d47272aad2269ca6710"
+  },
+  "outputs": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "4547be459b813cbfcc753954138651dbbc859c29542d7d5ef936dfaffcae0a60"
+  },
+  "pressure": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "9e8a9e1b2241fa46dd2084fd6a8e90f35f03ec14fff5d55ace3888d1b268bb10"
+  },
+  "product": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "d9beee62a3fc0d846ee9dca41e4de5058061c7c9a8f51630ff2b3f2884eaf307"
+  },
+  "pump": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "22d793855c412ca793d08e137598d4ddd328f9485f209182701f1921cfacde57"
+  },
+  "readings": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "58e1bd3f5e898b931cacaf9ea3f3b24c8e8798ba79f4f9f66520011ab1db0027"
+  },
+  "ring": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "89c570839c7c9a608fa47b6f1f440037b7cf59b863ff0218dadb7666d096d064"
+  },
+  "save": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "eca077edb05d4044446ba320743a99f082e24a15108e1fb456cec75df73e4a1c"
+  },
+  "target": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "d9ba9edfc6380e8e4ebc82abf2a4d697862a14efa719640c10263904b3727c04"
+  },
+  "vulkan": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "d5f90036878472b7b270e37ff1f395e8550eafff6888e526298af1122f6bd236"
+  }
+}

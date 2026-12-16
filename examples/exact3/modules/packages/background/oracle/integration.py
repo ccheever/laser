@@ -1,13 +1,12 @@
+from bridge import bridge
 import os, re, shutil
 from pathlib import Path
 
 def integrated(rust, tree, pkg, tmp, run):
     # Replace implementation modules only in the disposable workspace.
     (pkg/'examples/bg_source.rs').unlink()
-    for module in ('lib.rs','native.rs','limits.rs'):
-        shutil.copyfile('oracle/adapter/'+module,pkg/'src'/module)
+    bridge(pkg/'src',tmp)
     shutil.copyfile('oracle/adapter/build.rs',pkg/'build.rs')
-    shutil.copyfile(tmp/'abi/background.rs',pkg/'src/background.rs')
     for name in ('tests.rs','swift_tests.rs'):
         assert (pkg/'src'/name).read_bytes()==(rust/'modules/packages/background/src'/name).read_bytes()
     os.environ['BACKGROUND_ABI']=str(tmp)

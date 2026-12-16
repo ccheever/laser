@@ -1,12 +1,5 @@
 // @ref LLP 0040.001#canonical-data-and-chance — little-endian streaming
 // state is a value. Finishing a copy leaves the original ready for more.
-record GDSip:
-	a: u64
-	b: u64
-	c: u64
-	d: u64
-	tail: u64
-	count: u64
 
 @export_abi
 pub fn gd_keyed(lo, hi: u64) -> GDSip:
@@ -139,6 +132,7 @@ pub fn gd_fnv(h: u64, data: Slice[u8]) -> u64:
 		x=(x^as_u64(data[i]))*%0x100000001b3
 	return x
 
+@export_abi
 pub fn gd_digest(data: Slice[u8]) -> u64:
 	facets no_gc
 	certify no_alloc, no_trap

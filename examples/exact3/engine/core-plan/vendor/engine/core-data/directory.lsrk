@@ -1,0 +1,334 @@
+from "index_types.lsrk" import CdBinding, CdIssuer, CdDestination, CdLive, CdMemberKey
+
+const CD_MISSING: u32=4294967295
+
+fn cd_after_link(a, b: CdBinding) -> bool:
+	if a.key!=b.key: return a.key>b.key
+	return a.ordinal>b.ordinal
+
+fn cd_sift_link(edit links: Arena[CdBinding], first, end: u32) -> unit:
+	var i=first
+	while i<end/2:
+		var child=i*2+1
+		if child+1<end and cd_after_link(a: links.at(child+1), b: links.at(child)): child+=1
+		let old=links.at(i)
+		let best=links.at(child)
+		if not cd_after_link(a: best, b: old): break
+		links[i]=best
+		links[child]=old
+		i=child
+
+fn cd_sort_links(edit links: Arena[CdBinding]) -> bool:
+	var i=links.len/2
+	while i>0:
+		i-=1
+		cd_sift_link(edit links:, first: i, end: links.len)
+	i=links.len
+	while i>1:
+		i-=1
+		let top=links.at(0)
+		links[0]=links.at(i)
+		links[i]=top
+		cd_sift_link(edit links:, first: 0, end: i)
+	return true
+
+// Source signature uses find (first). Collecting into a Rust map used
+// the final declaration for duplicate fetch names and mutation slots.
+fn cd_lookup_link(links: Arena[CdBinding], key: u64, last: bool) -> u32:
+	var lo: u32=0
+	var hi=links.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let row=links.at(mid)
+		if row.key<key or (last and row.key==key): lo=mid+1
+		else: hi=mid
+	if last:
+		if lo==0: return CD_MISSING
+		lo-=1
+	if lo==links.len: return CD_MISSING
+	let found=links.at(lo)
+	if found.key!=key: return CD_MISSING
+	return found.ordinal
+
+fn cd_bind_plan(edit links: Arena[CdBinding], names, fetches, slots: Slice[u32], sends: bool) -> bool:
+	for i in 0..<names.len:
+		if not links.push(CdBinding(key: as_u64(names[i]), ordinal: i)): return false
+	for i in 0..<fetches.len:
+		if fetches[i]>=names.len: return false
+		let key=4294967296+as_u64(names[fetches[i]])
+		if not links.push(CdBinding(key:, ordinal: i)): return false
+	if sends:
+		for i in 0..<slots.len:
+			if not links.push(CdBinding(key: 8589934592+as_u64(slots[i]), ordinal: i)): return false
+	return cd_sort_links(edit links:)
+
+fn cd_empty_live() -> CdLive:
+	let identity=CdIssuer(ticket: 0, session: 0, slot: 0, generation: 0, owner_kind: 0, scope_kind: 0, lineage: 0, operation: 0, category: 0, sequential: 0, sequence: 0)
+	return CdLive(identity:, target: CdDestination(kind: 0, index: 0, member_or_source: 0, has_fetch: 0, fetch: 0))
+
+fn cd_live_position(rows: Arena[CdLive], used: u32, ticket: u64) -> u32:
+	var lo: u32=0
+	var hi=used
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let row=rows.at(mid)
+		if row.identity.ticket<ticket: lo=mid+1
+		else: hi=mid
+	return lo
+
+fn cd_identity(words: Slice[u64]) -> CdIssuer:
+	requires words.len>=11
+	return CdIssuer(ticket: words[0], session: words[1], slot: as_u32(words[2]), generation: as_u32(words[3]), owner_kind: as_u32(words[4]), scope_kind: as_u32(words[5]), lineage: words[6], operation: words[7], category: as_u32(words[8]), sequential: as_u32(words[9]), sequence: words[10])
+
+fn cd_matches(row: CdIssuer, words: Slice[u64]) -> bool:
+	requires words.len>=11
+	return row.ticket==words[0] and row.session==words[1] and as_u64(row.slot)==words[2] and as_u64(row.generation)==words[3] and as_u64(row.owner_kind)==words[4] and as_u64(row.scope_kind)==words[5] and row.lineage==words[6] and row.operation==words[7] and as_u64(row.category)==words[8] and as_u64(row.sequential)==words[9] and row.sequence==words[10]
+
+fn cd_write_live(row: CdLive, edit dst: Slice[u64]) -> bool:
+	if dst.len<16: return false
+	dst[0]=row.identity.ticket
+	dst[1]=row.identity.session
+	dst[2]=as_u64(row.identity.slot)
+	dst[3]=as_u64(row.identity.generation)
+	dst[4]=as_u64(row.identity.owner_kind)
+	dst[5]=as_u64(row.identity.scope_kind)
+	dst[6]=row.identity.lineage
+	dst[7]=row.identity.operation
+	dst[8]=as_u64(row.identity.category)
+	dst[9]=as_u64(row.identity.sequential)
+	dst[10]=row.identity.sequence
+	dst[11]=as_u64(row.target.kind)
+	dst[12]=row.target.index
+	dst[13]=row.target.member_or_source
+	dst[14]=as_u64(row.target.has_fetch)
+	dst[15]=row.target.fetch
+	return true
+
+fn cd_compare_member(data: Arena[u8], row: CdMemberKey, key: Slice[u8]) -> u32:
+	for i in 0..<row.size:
+		if i>=key.len: return 2
+		let a=data.at(row.start+i)
+		if a<key[i]: return 0
+		if a>key[i]: return 2
+	if row.size<key.len: return 0
+	return 1
+
+fn cd_member_position(data: Arena[u8], rows: Arena[CdMemberKey], key: Slice[u8]) -> u32:
+	var lo: u32=0
+	var hi=rows.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if cd_compare_member(data:, row: rows.at(mid), key:)==0: lo=mid+1
+		else: hi=mid
+	return lo
+
+owner CdDirectory:
+	members: Arena[CdMemberKey]=arena_new(0)
+	spelling: Arena[u8]=arena_new(0)
+	links: Arena[CdBinding]=arena_new(0)
+	ready: bool=false
+	live: Arena[CdLive]=arena_new(0)
+	used: u32=0
+
+	fn bind_plan(names, fetches, slots: Slice[u32], sends: bool) -> bool:
+		if ready or links.len!=0: return false
+		if not cd_bind_plan(edit links:, names:, fetches:, slots:, sends:):
+			links.clear()
+			return false
+		ready=true
+		return true
+
+	fn signature(name: u32) -> u32:
+		return cd_lookup_link(links:, key: as_u64(name), last: false)
+
+	fn fetch_row(name: u32) -> u32:
+		return cd_lookup_link(links:, key: 4294967296+as_u64(name), last: true)
+
+	fn assignments(writes: Slice[u32], edit dst: Slice[u32]) -> u32:
+		if dst.len<writes.len: return CD_MISSING
+		var n: u32=0
+		for i in 0..<writes.len:
+			let id=cd_lookup_link(links:, key: 8589934592+as_u64(writes[i]), last: true)
+			if id==CD_MISSING: continue
+			var at=n
+			while at>0 and dst[at-1]>id: at-=1
+			if at>0 and dst[at-1]==id: continue
+			var j=n
+			while j>at:
+				dst[j]=dst[j-1]
+				j-=1
+			dst[at]=id
+			n+=1
+		return n
+
+	// Prepare reserves all space. Installation never allocates, even if
+	// a preceding preparation was abandoned. Only the used prefix is live.
+	fn reserve_live(extra: u64) -> bool:
+		if extra>2147483647-as_u64(used): return false
+		let n=used+as_u32(extra)
+		while live.len<n:
+			if not live.push(cd_empty_live()): return false
+		return true
+
+	fn put_live(words: Slice[u64]) -> bool:
+		if words.len!=16: return false
+		if words[2]>4294967295 or words[3]>4294967295 or words[4]>1 or words[5]>1 or words[8]>2 or words[9]>1: return false
+		if words[11]>2 or words[14]>1: return false
+		if words[11]==2 and words[13]>4294967295: return false
+		let at=cd_live_position(rows: live, used:, ticket: words[0])
+		var insert=at==used
+		if not insert:
+			let prior=live.at(at)
+			insert=prior.identity.ticket!=words[0]
+		if insert:
+			if used==live.len: return false
+			var i=used
+			while i>at:
+				live[i]=live.at(i-1)
+				i-=1
+			used+=1
+		let target=CdDestination(kind: as_u32(words[11]), index: words[12], member_or_source: words[13], has_fetch: as_u32(words[14]), fetch: words[15])
+		live[at]=CdLive(identity: cd_identity(words), target:)
+		return true
+
+	fn get_live(words: Slice[u64], edit dst: Slice[u64]) -> bool:
+		if words.len!=11: return false
+		let at=cd_live_position(rows: live, used:, ticket: words[0])
+		if at==used: return false
+		let row=live.at(at)
+		if not cd_matches(row: row.identity, words:): return false
+		return cd_write_live(row:, edit dst:)
+
+	fn take_live(ticket: u64, edit dst: Slice[u64]) -> bool:
+		let at=cd_live_position(rows: live, used:, ticket:)
+		if at==used: return false
+		let row=live.at(at)
+		if row.identity.ticket!=ticket or not cd_write_live(row:, edit dst:): return false
+		used-=1
+		var i=at
+		while i<used:
+			live[i]=live.at(i+1)
+			i+=1
+		live[used]=cd_empty_live()
+		return true
+
+	fn live_len() -> u32:
+		return used
+
+	fn live_ids(edit dst: Slice[u64]) -> bool:
+		if dst.len<used: return false
+		for i in 0..<used:
+			let row=live.at(i)
+			dst[i]=row.identity.ticket
+		return true
+
+	fn live_at(index: u32, edit dst: Slice[u64]) -> bool:
+		if index>=used: return false
+		return cd_write_live(row: live.at(index), edit dst:)
+
+	// A fresh directory numbers canonical tickets in encounter order.
+	// Export in key order for the public sorted map. Never reuse Plan rows.
+	fn number_ticket(ticket: u64) -> u32:
+		if ready: return CD_MISSING
+		var lo: u32=0
+		var hi=links.len
+		while lo<hi:
+			let mid=lo+(hi-lo)/2
+			let row=links.at(mid)
+			if row.key==ticket: return row.ordinal
+			if row.key<ticket: lo=mid+1
+			else: hi=mid
+		let n=links.len
+		if n>=2147483647: return CD_MISSING
+		let added=CdBinding(key: ticket, ordinal: n)
+		if not links.push(added): return CD_MISSING
+		var i=n
+		while i>lo:
+			links[i]=links.at(i-1)
+			i-=1
+		links[lo]=added
+		return n
+
+	fn numbering_len() -> u32:
+		if ready: return 0
+		return links.len
+
+	fn ticket_pairs(edit keys: Slice[u64], edit ids: Slice[u32]) -> bool:
+		if ready or keys.len<links.len or ids.len<links.len: return false
+		for i in 0..<links.len:
+			let row=links.at(i)
+			keys[i]=row.key
+			ids[i]=row.ordinal
+		return true
+
+	// A draft starts from the previous sorted rows. The copy transmits
+	// only surviving bytes, so deleted spellings die with the old turn.
+	fn member_count() -> u32:
+		return members.len
+
+	fn member_size(index: u32) -> u32:
+		if index>=members.len: return CD_MISSING
+		let row=members.at(index)
+		return row.size
+
+	fn copy_member(index: u32, edit dst: Slice[u8]) -> u32:
+		if index>=members.len: return CD_MISSING
+		let row=members.at(index)
+		if row.size!=dst.len: return CD_MISSING
+		for i in 0..<row.size:
+			dst[i]=spelling.at(row.start+i)
+		return row.id
+
+	fn visit_member(key: Slice[u8]) -> u32:
+		let i=cd_member_position(data: spelling, rows: members, key:)
+		if i==members.len: return CD_MISSING
+		var row=members.at(i)
+		if cd_compare_member(data: spelling, row:, key:)!=1: return CD_MISSING
+		row.seen=true
+		members[i]=row
+		return row.id
+
+	fn put_member(key: Slice[u8], id: u32, seen: bool) -> bool:
+		if id==CD_MISSING: return false
+		let at=cd_member_position(data: spelling, rows: members, key:)
+		if at<members.len and cd_compare_member(data: spelling, row: members.at(at), key:)==1: return false
+		let start=spelling.len
+		let row=CdMemberKey(start:, size: key.len, id:, seen:)
+		for i in 0..<key.len:
+			if not spelling.push(key[i]):
+				while spelling.len>start: spelling.pop()
+				return false
+		if not members.push(row):
+			while spelling.len>start: spelling.pop()
+			return false
+		var j=members.len-1
+		while j>at:
+			members[j]=members.at(j-1)
+			j-=1
+		members[at]=row
+		return true
+
+	fn sweep_members(edit gone: Slice[u32]) -> u32:
+		let n=members.len
+		if gone.len<n: return CD_MISSING
+		var keep: u32=0
+		for i in 0..<n:
+			var row=members.at(i)
+			if row.seen:
+				row.seen=false
+				members[keep]=row
+				keep+=1
+			else: gone[i-keep]=row.id
+		while members.len>keep: members.pop()
+		return n-keep
+
+	fn issue_order(keys: Slice[u64], edit ids: Slice[u32]) -> bool:
+		if keys.len!=ids.len: return false
+		var order: Arena[CdBinding]=arena_new(0)
+		for i in 0..<keys.len:
+			if not order.push(CdBinding(key: keys[i], ordinal: i)): return false
+		if not cd_sort_links(edit links: order): return false
+		for i in 0..<keys.len:
+			let row=order.at(i)
+			ids[i]=row.ordinal
+		return true

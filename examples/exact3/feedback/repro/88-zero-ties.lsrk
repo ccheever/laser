@@ -1,0 +1,30 @@
+// Strict comparisons keep the second zero on a tie.
+fn lo32(x,y: f32) -> f32:
+	if x<y: return x
+	return y
+fn hi32(x,y: f32) -> f32:
+	if x>y: return x
+	return y
+fn lo64(x,y: f64) -> f64:
+	if x<y: return x
+	return y
+fn hi64(x,y: f64) -> f64:
+	if x>y: return x
+	return y
+fn signs(a,b,min32,max32,min64,max64: u32) -> bool:
+	let x=f32_from_bits(a<<31)
+	let y=f32_from_bits(b<<31)
+	let u=f64_from_bits(as_u64(a)<<63)
+	let v=f64_from_bits(as_u64(b)<<63)
+	if (f32_to_bits(lo32(x:,y:))>>31)!=min32: return false
+	if (f32_to_bits(hi32(x:,y:))>>31)!=max32: return false
+	if (f64_to_bits(lo64(x: u,y: v))>>63)!=as_u64(min64): return false
+	return (f64_to_bits(hi64(x: u,y: v))>>63)==as_u64(max64)
+pub fn test_00() -> bool:
+	return signs(a: 0,b: 0,min32: 0,max32: 0,min64: 0,max64: 0)
+pub fn test_01() -> bool:
+	return signs(a: 0,b: 1,min32: 1,max32: 1,min64: 1,max64: 1)
+pub fn test_10() -> bool:
+	return signs(a: 1,b: 0,min32: 0,max32: 0,min64: 0,max64: 0)
+pub fn test_11() -> bool:
+	return signs(a: 1,b: 1,min32: 1,max32: 1,min64: 1,max64: 1)

@@ -40,3 +40,14 @@ pub fn rc_shader_origin(held,source,suffix: Slice[u8]) -> i64:
 	for i in 0..<at:
 		if source[i]==10: lines+=1
 	return lines
+
+// The Rust ABI receives a str. The joined renderer lends raw text bytes.
+pub fn rc_shader_assemble(text: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not gd_utf8(text): return RC_KEYS_FULL
+	return rc_assemble(text:,timed: false,edit dst:)
+
+pub fn rc_shader_assemble_with_time(text: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not gd_utf8(text): return RC_KEYS_FULL
+	return rc_assemble(text:,timed: true,edit dst:)

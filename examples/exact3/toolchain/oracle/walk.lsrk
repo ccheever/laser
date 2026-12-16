@@ -13,8 +13,10 @@ pub fn xtc_trial(input, script, arena: Slice[u8], edit dst: Slice[u8]) -> u64:
 	var action: u32=0
 	var pos: u32=0
 	var completed: u64=0
+	var file_at: u32=0
+	var file_len: u32=0
 	while true:
-		let op=xtc_payload_step(action:, input:, edit job: job.as_mut_slice().take_mut(cap), edit bytes: bytes.as_mut_slice().take_mut(length), reply: reply.as_slice())
+		let op=xtc_payload_step(action:, input:, edit job: job.as_mut_slice().take_mut(cap), edit bytes: bytes.as_mut_slice().take_mut(length), reply: reply.as_slice(), file: arena.tail(file_at).take(file_len))
 		if op==0: break
 		if op==255 or job[0]!=as_u64(op) or job[1]!=as_u64(pos/24+1): return 0xffffffffffffffff
 		if pos>=script.len: return 0xffffffffffffffff
@@ -30,6 +32,13 @@ pub fn xtc_trial(input, script, arena: Slice[u8], edit dst: Slice[u8]) -> u64:
 		reply[3]=as_u64(row.read_u32_le(12))
 		reply[7]=as_u64(row.read_u32_le(16))
 		length=row.read_u32_le(20)
+		file_at=0
+		file_len=0
+		if op==8:
+			let slot=row.read_u32_le(16)
+			file_len=arena.read_u32_le(slot)
+			file_at=slot+4
+			reply[7]=as_u64(file_len)
 		action=1
 		pos+=24
 	if (job[18]<5 or job[18]>8) and job[21]!=0: return 0xffffffffffffffff
@@ -39,7 +48,8 @@ pub fn xtc_trial(input, script, arena: Slice[u8], edit dst: Slice[u8]) -> u64:
 	if job[10]!=1 or job[12]!=0: return 0xffffffffffffffff
 	let tag=as_u32(job[15])
 	let name_id=as_u32(job[16])
-	let data_id=as_u32(job[17])
+	var data_id=as_u32(job[17])
+	if tag==80: data_id=file_at-4
 	let name=arena.tail(name_id+4).take(arena.read_u32_le(name_id))
 	let data=arena.tail(data_id+4).take(arena.read_u32_le(data_id))
 	var path: FixedArray[u8, 256]=fixed_new()
