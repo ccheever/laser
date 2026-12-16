@@ -1,7 +1,10 @@
 // Law-clause vectors from subjects that break one reply on purpose.
 //
 // Bent wraps a model and changes the response of its `at`-th step in one of
-// KINDS ways. The stock Rust explorer and the K explorer replay the same
+// KINDS ways, in every subject the explorer makes or in only some of them
+// (WHICH): only those pressing synchronously, every subject but the first
+// made, or the first alone. A bend in one subject alone is what the cross-subject laws
+// (press modes, record replay, restore) exist to see. The stock Rust explorer and the K explorer replay the same
 // schedule against fresh Bent subjects; their verdicts (law, detail and
 // failing schedule, or a panic message) must be equal. The smallest K
 // transcript for each distinct outcome is printed as a K vector, so the
@@ -10,12 +13,31 @@ use super::*;
 use std::collections::BTreeMap;
 
 const KINDS: u32 = 40;
+const WHICH: [u32; 4] = [0, 1, 2, 3];
 
 struct Bent {
     inner: Model<Fixture>,
     at: usize,
     kind: u32,
     steps: usize,
+    live: bool,
+}
+
+// which: 0 bends every subject, 1 only synchronous ones, 2 all but the
+// first made, 3 the first alone.
+fn bent(app: Fixture, at: usize, kind: u32, which: u32) -> impl Fn(PressMode) -> Bent {
+    let made = std::cell::Cell::new(0u32);
+    move |press| {
+        let n = made.get();
+        made.set(n + 1);
+        let live = match which {
+            0 => true,
+            1 => matches!(press, PressMode::Synchronous),
+            2 => n > 0,
+            _ => n == 0,
+        };
+        Bent { inner: Model::new(app, 100, press), at, kind, steps: 0, live }
+    }
 }
 
 fn bend_observation(o: &mut Observation, kind: u32) {
@@ -180,7 +202,7 @@ impl DoorSubject for Bent {
     }
     fn step(&mut self, c: Command) -> Response {
         let mut r = self.inner.step(c);
-        if self.steps == self.at {
+        if self.live && self.steps == self.at {
             bend(&mut r, self.kind);
         }
         self.steps += 1;
@@ -192,8 +214,8 @@ impl DoorSubject for Bent {
 // counts, issue code and failing commands, the transcript in the form
 // explore_transcript reads, and whether it fits the replay's fixed regions.
 type KOutcome = Result<(u64, u64, u64, u64, Vec<Command>), String>;
-fn k_run(app: Fixture, mode: u64, limit: usize, at: usize, kind: u32, commands: &[Command]) -> (KOutcome, Vec<u64>, bool) {
-    let factory = |press| Bent { inner: Model::new(app, 100, press), at, kind, steps: 0 };
+fn k_run(app: Fixture, mode: u64, limit: usize, at: usize, kind: u32, which: u32, commands: &[Command]) -> (KOutcome, Vec<u64>, bool) {
+    let factory = bent(app, at, kind, which);
     let mut images = vec![];
     let mut v = vec![mode, app as u64, 0, limit as u64, commands.len() as u64];
     for c in commands {
@@ -264,13 +286,13 @@ fn verdict(counts: (usize, usize, usize), failure: Option<exact_explore::Failure
 }
 
 // The workspace builds Rust with panic=abort, so each Rust run happens in a
-// child process of this oracle (`oracle rust APP MODE AT KIND`), and a panic
+// child process of this oracle (`oracle rust APP MODE AT KIND WHICH`), and a panic
 // is read back from its stderr.
 pub fn rust_child(args: &[String]) {
     let app = Fixture::ALL[args[0].parse::<usize>().unwrap()];
     let mode: u64 = args[1].parse().unwrap();
     let (at, kind) = (args[2].parse().unwrap(), args[3].parse().unwrap());
-    let factory = |press| Bent { inner: Model::new(app, 100, press), at, kind, steps: 0 };
+    let factory = bent(app, at, kind, args[4].parse().unwrap());
     if mode == 0 {
         let s = Schedule { scenario: app as u16, commands: schedule(app), seed: 0 };
         print!("{}", verdict((0, 0, 0), exact_explore::replay(&factory, &s)));
@@ -280,10 +302,10 @@ pub fn rust_child(args: &[String]) {
     }
 }
 
-fn rust_run(app: Fixture, mode: u64, at: usize, kind: u32) -> Result<String, String> {
+fn rust_run(app: Fixture, mode: u64, at: usize, kind: u32, which: u32) -> Result<String, String> {
     let index = Fixture::ALL.iter().position(|a| *a == app).unwrap();
     let out = std::process::Command::new(std::env::current_exe().unwrap())
-        .args(["rust", &index.to_string(), &mode.to_string(), &at.to_string(), &kind.to_string()])
+        .args(["rust", &index.to_string(), &mode.to_string(), &at.to_string(), &kind.to_string(), &which.to_string()])
         .output()
         .unwrap();
     if out.status.success() {
@@ -313,9 +335,10 @@ pub fn perturbed() {
             let steps = if mode == 0 { commands.len() } else { 8 };
             for at in 0..steps {
                 for kind in 0..KINDS {
+                for which in WHICH {
                     runs += 1;
-                    let rust = rust_run(app, mode, at, kind);
-                    let (k, v, fits) = k_run(app, mode, mode as usize, at, kind, &commands);
+                    let rust = rust_run(app, mode, at, kind, which);
+                    let (k, v, fits) = k_run(app, mode, mode as usize, at, kind, which, &commands);
                     let key = match (&rust, &k) {
                         (Err(a), Err(b)) if a == b => format!("panic {a}"),
                         (Ok(r), Ok((s, t, b, issue, failed))) => {
@@ -327,14 +350,17 @@ pub fn perturbed() {
                                 let rows: Vec<u64> = failed.iter().flat_map(|c| encode(c, &mut vec![])).collect();
                                 mine += &format!("fail {}\n{}\n{:?}\n", issue / 100 - 1, text, rows);
                             }
-                            assert_eq!(&mine, r, "{app:?} mode {mode} at {at} kind {kind}");
-                            if *issue != 0 { format!("issue {issue}") } else { format!("pass {mode} {}", app as u16) }
+                            assert_eq!(&mine, r, "{app:?} mode {mode} at {at} kind {kind} which {which}");
+                            // A bend in some subjects only reaches other clauses
+                            // under the same issue code; keep one of each.
+                            if *issue != 0 { format!("issue {issue} which {}", which.min(1)) } else { format!("pass {mode} {}", app as u16) }
                         }
-                        _ => panic!("{app:?} mode {mode} at {at} kind {kind}: Rust {rust:?}, K {k:?}"),
+                        _ => panic!("{app:?} mode {mode} at {at} kind {kind} which {which}: Rust {rust:?}, K {k:?}"),
                     };
                     if fits && best.get(&key).map_or(true, |b| v.len() < b.len()) {
                         best.insert(key, v);
                     }
+                }
                 }
             }
         }
