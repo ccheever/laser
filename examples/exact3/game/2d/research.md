@@ -885,3 +885,15 @@ preview removed the generation helper that the overlay appended
 after SOURCE. I narrowed the removal to that constant and rebuilt.
 The new path pays for compaction on registration instead of at Rust
 compile time. The renderer still owns the generation-bearing payload.
+
+### sync.rs
+
+Glyph cache payloads now use a single editable byte window in token
+order. K moves the suffix, writes the affected row or removes it and
+hashes the entire live prefix in a single call. Rust compares opaque
+PayloadId tokens, supplies backing capacity and lends individual rows
+to the renderer. The row and token vectors can grow independently.
+The debug count uses row capacity plus the injected index allocation.
+A nine-edit trace from the original methods uses u32 ranks for token
+order and verifies every intermediate digest. The first incremental
+Rust probe ran before the library existed. It passed on retry.

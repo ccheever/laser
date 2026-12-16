@@ -97,3 +97,29 @@ pub(super) fn particle_shaders(){
     }
 }
 """)
+
+    cache=(crate/'src/sync.rs').read_text().split('use super::*;',1)[1].split('#[derive(Clone, Copy)]',1)[0]
+    # Replace only the private key type. A u32 rank stands in for its Ord relation.
+    cache=cache.replace('PayloadId','u32').replace('id.index()', 'id')
+    add('sync',"""
+mod ranked {
+    use super::PAYLOAD;
+""" + cache + """
+    pub(super) fn cases(){
+        let mut cache=GlyphCache::default();
+        let mut trace=vec![];
+        for (id,byte) in [(8,2),(3,5),(5,6),(3,8),(8,0),(1,1),(3,0),(5,0),(1,0)] {
+            let pos=cache.slots.binary_search_by_key(&id,|s|s.0);
+            let action=match (byte==0,pos.is_ok(),cache.slots.len()){
+                (false,false,_)=>4,(false,true,_)=>5,(true,true,1)=>7,(true,true,_)=>6,_=>unreachable!()
+            };
+            let index=pos.unwrap_or_else(|i|i);
+            if byte==0{cache.remove(id);}else{cache.insert(id,std::array::from_fn(|j|byte+j as u8),false);}
+            let h=cache.slots.iter().flat_map(|s|s.1).fold(0u64,|h,b|(h^b as u64).wrapping_mul(0x100000001b3));
+            trace.extend([action,index as u32,byte.into(),cache.slots.len() as u32,h as u32,(h>>32) as u32]);
+        }
+        crate::row("cacheedit",&trace);
+    }
+}
+pub(super) fn cache_cases(){ranked::cases();}
+""")

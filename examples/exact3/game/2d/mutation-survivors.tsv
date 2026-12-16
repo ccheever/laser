@@ -25,3 +25,4 @@ hud.lsrk	110	at==begin	false	The unmodified outer condition requires at < text.l
 text.lsrk	212	<	<=	Equality assigns h to row when row already equals h. Both words are u32 and the assignment has no other effect.
 atlas.lsrk	153	checked and y>0xffffffff	false	When checks are enabled admission implies 0 < aw*ah < 2^30 because rgba.len fits u32. Even for cell = u32::MAX, y*aw+x stays below 2^62. If y exceeds u32::MAX the pixel exceeds 0x3fffffff, so the next check rejects it. Unchecked calls already skip both guards.
 lib.lsrk	41	quad.len!=48	false	The same immutable output length is checked by g2_encode_payload before any write. Both rejection paths return 0xffffffff.
+particles.lsrk	147	n>8192	false	The only compact input is a valid 5174-byte UTF-8 literal. Without shortening the minifier only deletes or reduces whitespace, so 8192 bytes always suffice.

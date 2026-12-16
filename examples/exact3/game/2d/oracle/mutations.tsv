@@ -294,3 +294,5 @@ specialize	number: sizes[2*j+1]	number: sizes[2*j]
 specialize	let own=full and (flags&12)==12	let own=full and (flags&12)==0
 fxshader	part: b"if in.meta_word!=14u"	part: b"if in.meta_word==14u"
 fxshader	shorten: false, edit dst: compact	shorten: true, edit dst: compact
+cacheedit	rows[i-48]=rows[i]	rows[i-48]=0
+cacheedit	rows[rows.len-1-i]=rows[rows.len-49-i]	rows[rows.len-1-i]=0
