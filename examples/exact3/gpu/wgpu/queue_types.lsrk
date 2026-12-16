@@ -1,0 +1,4 @@
+// Slot is one-based. Zero is a newly lent, uninitialized row.
+pub record WgQueued:
+	id: u64
+	slot: u32

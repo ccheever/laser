@@ -429,3 +429,124 @@ fn gdr_replay_gdsdecode(v: Slice[u8]) -> bool:
 	let n=v.read_u32_le(28)
 	if v.len!=32+n or f.text_len!=n: return false
 	return gd_match(src: bytes.as_slice().tail(f.text), pat: v.tail(32), at: 0)
+
+fn gdr_sort_keys(v: Slice[u8], edit keys: Slice[u64], n: u32) -> bool:
+	for i in 0..<n:
+		keys[i]=v.read_u64_le(6+8*i)
+	return true
+
+fn gdr_identity(edit labels: Slice[u32]) -> bool:
+	for i in 0..<labels.len:
+		labels[i]=i
+	return true
+
+// Answer the resumable sort's comparisons: descending key.
+fn gdr_order(keys: Slice[u64], edit order, edit work: Slice[u32], fault: u32) -> bool:
+	let n=keys.len
+	var s=gds_order_begin()
+	var answer: u32=0
+	for step in 0..<4096:
+		s=gds_order_step(state: s, edit order:, edit work:, n:, answer:, fault:)
+		if s.request!=1: return s.request==2
+		answer=1
+		if keys[s.left]>keys[s.right]: answer=0
+		if keys[s.left]<keys[s.right]: answer=2
+	return false
+
+fn gdr_replay_gdssort(v: Slice[u8]) -> bool:
+	if v.len<6: return false
+	let mode=v[0]
+	let fault=as_u32(v[1])
+	let n=v.read_u32_le(2)
+	if n>257 or v.len!=6+12*n: return false
+	var keys: FixedArray[u64, 257]=fixed_new()
+	var pairs: FixedArray[u64, 514]=fixed_new()
+	var merge: FixedArray[u64, 514]=fixed_new()
+	var destination: FixedArray[u32, 257]=fixed_new()
+	var order: FixedArray[u32, 257]=fixed_new()
+	var labels: FixedArray[u32, 257]=fixed_new()
+	if not gdr_sort_keys(v:, edit keys: keys.as_mut_slice(), n:): return false
+	if mode==0:
+		if gds_sort_by_key(keys: keys.as_slice().take(n), edit pairs: pairs.as_mut_slice(), edit merge: merge.as_mut_slice(), edit destination: destination.as_mut_slice(), fault:).code!=0: return false
+	else:
+		if mode!=1 or not gdr_order(keys: keys.as_slice().take(n), edit order: order.as_mut_slice(), edit work: destination.as_mut_slice(), fault:): return false
+	for i in 0..<n:
+		let old=v.read_u32_le(6+8*n+4*i)
+		if old>=n or destination[old]!=i: return false
+	// Applying the destination to the labels gives Rust's order.
+	if not gdr_identity(edit labels: labels.as_mut_slice().take_mut(n)): return false
+	if not gds_permute_u32(edit values: labels.as_mut_slice().take_mut(n), edit destination: destination.as_mut_slice().take_mut(n)): return false
+	for i in 0..<n:
+		if labels[i]!=v.read_u32_le(6+8*n+4*i): return false
+	return true
+
+fn gdr_row_keys(v: Slice[u8], edit keys: Slice[u64], n: u32) -> bool:
+	for i in 0..<n:
+		keys[i]=v.read_u64_le(5+12*i)
+	return true
+
+// The crate's sort family: rows of (key, letter) before and after.
+fn gdr_replay_sort(v: Slice[u8]) -> bool:
+	if v.len<5: return false
+	let n=v.read_u32_le(1)
+	if n>64 or v.len!=5+24*n: return false
+	var keys: FixedArray[u64, 64]=fixed_new()
+	var pairs: FixedArray[u64, 128]=fixed_new()
+	var merge: FixedArray[u64, 128]=fixed_new()
+	var destination: FixedArray[u32, 64]=fixed_new()
+	if not gdr_row_keys(v:, edit keys: keys.as_mut_slice(), n:): return false
+	if gds_sort_by_key(keys: keys.as_slice().take(n), edit pairs: pairs.as_mut_slice(), edit merge: merge.as_mut_slice(), edit destination: destination.as_mut_slice(), fault: as_u32(v[0])).code!=0: return false
+	for i in 0..<n:
+		let p=5+12*i
+		let q=5+12*(n+destination[i])
+		if v.read_u64_le(p)!=v.read_u64_le(q) or v.read_u32_le(p+8)!=v.read_u32_le(q+8): return false
+	return true
+
+// Layout rows check each field's tag, kind and name against Rust, and
+// each sample's field sizes against the widths and offsets K reports.
+// A field without a width must vary in size across the samples.
+fn gdr_layout(graph: GdsGraph, words: Slice[u64], bytes: Slice[u8], shape: u32, v: Slice[u8]) -> bool:
+	let n=v.read_u32_le(0)
+	if gds_field_count(graph:, words:, shape:)!=n: return false
+	var p: u32=4
+	for i in 0..<n:
+		let f=gds_field(graph:, words:, bytes:, shape:, i:)
+		let len=v.read_u32_le(p+5)
+		if f.index!=i or f.tag!=v.read_u32_le(p) or f.kind!=as_u32(v[p+4]) or f.name_len!=len: return false
+		if not gd_match(src: bytes.tail(f.name), pat: v.tail(p+9).take(len), at: 0): return false
+		p=p+9+len
+	let m=v.read_u32_le(p)
+	if v.len!=p+4+4*m*n: return false
+	for i in 0..<n:
+		let f=gds_field(graph:, words:, bytes:, shape:, i:)
+		var varies=false
+		for k in 0..<m:
+			let row=p+4+4*n*k
+			let size=v.read_u32_le(row+4*i)
+			if size!=v.read_u32_le(p+4+4*i): varies=true
+			if f.width!=GD_NONE and f.width!=size: return false
+			if f.offset!=GD_NONE:
+				var before: u32=0
+				for j in 0..<i:
+					before=before+v.read_u32_le(row+4*j)
+				if f.offset!=before: return false
+		if f.width==GD_NONE and not varies: return false
+	return true
+
+fn gdr_replay_gdsfields(v: Slice[u8]) -> bool:
+	var words: FixedArray[u64, 2048]=fixed_new()
+	var bytes: FixedArray[u8, 1024]=fixed_new()
+	var t: FixedArray[u32, 1]=fixed_new()
+	var graph=gds_graph()
+	if v.len<5: return false
+	let n=v.read_u32_le(1)
+	let s=gdr_declare(edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), d: v.tail(5).take(n), edit t: t.as_mut_slice())
+	if s.code!=0 or t[0]!=n: return false
+	let rest=v.tail(5+n)
+	if v[0]==0: return gdr_layout(graph:, words: words.as_slice(), bytes: bytes.as_slice(), shape: s.shape, v: rest)
+	if v[0]!=1: return false
+	let m=rest.read_u32_le(0)
+	let r=gds_fields_match(graph:, words: words.as_slice(), bytes: bytes.as_slice(), shape: s.shape, names: rest.tail(4).take(m))
+	let tail=rest.tail(4+m)
+	if tail.len!=13 or (r.code==0)!=(tail[0]==1): return false
+	return r.code==tail.read_u32_le(1) and r.index==tail.read_u32_le(5) and r.field==tail.read_u32_le(9)

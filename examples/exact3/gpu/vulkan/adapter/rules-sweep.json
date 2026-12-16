@@ -1,0 +1,42 @@
+{
+  "rules": {
+    "command": [
+      "kmutate",
+      "rules.lsrk",
+      "--root",
+      ".",
+      "--jobs",
+      "2",
+      "--max",
+      "40",
+      "--seed",
+      "1",
+      "--timeout",
+      "60",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat rules.lsrk tests > replay.lsrk && \"$LASER\" build replay.lsrk --target=wasm32 --dev --lean && node wasm.cjs replay.wasm",
+      "--out",
+      "../mutants.tsv"
+    ],
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "equivalent": [
+      [
+        "81",
+        "<",
+        "<=",
+        "SURVIVED",
+        "if q.len<2: return 0"
+      ],
+      [
+        "112",
+        ">",
+        ">=",
+        "SURVIVED",
+        "if q[2]>cap: q[2]=cap"
+      ]
+    ],
+    "inputs_sha256": "f454ad26ef214ecde680aa9f29ebc08cd2e952c279fdd87b6732d03848a065da",
+    "refused": 38,
+    "seeded": 40
+  }
+}

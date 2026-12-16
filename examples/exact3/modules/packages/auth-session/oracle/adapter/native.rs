@@ -79,11 +79,41 @@ pub(super) fn message(e: &AuthSessionError) -> String {
         },
         _ => (0, "", ""),
     };
-    let mut dst =
-        vec![0; super::abi_size(&[a.len(), b.len()], 6, 96).expect("message exceeds K capacity")];
-    let n = k::au_message(tag(e), kind, a.as_bytes(), b.as_bytes(), &mut dst).unwrap();
-    assert!(n > 0);
-    dst.truncate(n as usize);
+    let mut dst = Vec::new();
+    let (mut left, mut right) = (a, b);
+    let mut resume_second = false;
+    loop {
+        let (first, tail) = super::split_chunk(left);
+        let (second, rest) = if tail.is_empty() {
+            super::split_chunk(right)
+        } else {
+            ("", right)
+        };
+        let start = dst.len();
+        dst.resize(
+            start + super::abi_size(&[first.len(), second.len()], 6, 96).unwrap(),
+            0,
+        );
+        let n = k::au_message(
+            tag(e),
+            kind,
+            first.as_bytes(),
+            second.as_bytes(),
+            start == 0,
+            !tail.is_empty(),
+            !rest.is_empty(),
+            resume_second,
+            &mut dst[start..],
+        )
+        .unwrap();
+        assert!(n > 0);
+        dst.truncate(start + n as usize);
+        if tail.is_empty() && rest.is_empty() {
+            break;
+        }
+        resume_second = tail.is_empty();
+        (left, right) = (tail, rest);
+    }
     String::from_utf8(dst).unwrap()
 }
 

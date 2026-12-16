@@ -65,7 +65,10 @@ patch("        pop_vec(&mut self.journal.cells, w.cells, &mut budget);\n",
 patch("        self.journal.cells.truncate(w.cells);\n",
       "        self.journal.cells.truncate(w.cells);\n        self.journal.layout_k.truncate(w.layout_k);\n")
 patch("        trim(&mut j.cells);\n", "        trim(&mut j.cells);\n        trim(&mut j.layout_k);\n")
-text += """
+# The demand group's adapter adds the same conversions; add them once when
+# both adapters run on one tree.
+if "fn k_words(self)" not in text:
+    text += """
 impl TouchStamp {
     pub(crate) fn k_words(self) -> [u64; 2] {
         [self.turn.0, self.watermark as u64]

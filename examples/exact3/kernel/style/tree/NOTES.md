@@ -41,3 +41,45 @@ ks_tree_copy returns the required byte count, or 257 for bad masks.
 ks_tree_relative requires one output slot per input. The return is
 the number of parent-font reads, followed in the output by reads
 of the element font. A short buffer gives u32::MAX.
+
+For platform starts call ks_tree_start with metric column, node kind,
+appearance, control ordinal, semantic tag, accessibility role and
+presence of a parent navigation key. Supply all ones for a missing
+control. Feed every child to ks_tree_scan while the low mask has
+either bit in 6. A missing child has no control, role or target.
+A tab list needs one tab with controls. A radio group needs at least
+one child and all children must be radios. Iterate ks_tree_first_start
+from zero, using the last answer as the cursor. Zero terminates.
+Selectors 1 through 4 pick header, tab bar, segmented and named text.
+Selectors 5 through 7 pick web field, button and projected button.
+Selectors 8 through 10 pick their neutral equivalents.
+
+ks_tree_named supplies a one-based text ID for a matching shorthand
+mode. ks_tree_font_slot selects a one-based flat index in the four
+columns, or sets the top bit for a one-based per-tree iOS entry.
+Changing the root font size invalidates the per-tree entries.
+ks_tree_option returns presence, explicit value and disabled in bits
+0 to 2. ks_tree_insets takes four raw words per present inset group,
+chooses local, root or safe and writes all four or none.
+
+ks_tree_initial publishes one typed row at a time for a start selector.
+Begin at position zero and increment until tag zero. The payload holds
+a StyleId bit. Tags 1 through 8 mean mask only, role, points, f32,
+enum, font weight, normal line height and numeric line height. Bits
+are raw f32 words for points, scalar and numeric line height. All
+specified rows join the mask with written clear. Template 4 takes the
+schema weight and optional leading. Other templates use the pinned
+neutral metrics and platform role IDs. Header and segmented controls
+can supply overlapping rows. The cascade takes the first start with
+the requested bit.
+
+The KsChildCursor record is in shared/records.lsrk. Start at front
+zero and back equal to the child ID count. Keep the same snapshot
+for both directions. ks_tree_child returns zero at exhaustion or
+a high word of one over the ID. A high word of two rejects an invalid
+range or missing snapshot without advancing. The tree lookup happens
+after the cursor advances, preserving the lazy missing-child failure.
+ks_tree_font_basis returns raw font bits. For FontSize it selects the
+parent or root. For other rows it reads the element's resolved font
+when present and the computed font otherwise. ks_tree_scheme returns
+zero for normal, one for light, three for dark and all ones on refusal.

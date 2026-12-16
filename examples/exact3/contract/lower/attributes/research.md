@@ -62,7 +62,7 @@ compiler and diagnostic argument inference from the live Rust scope.
 
 ## Workload and measurements
 
-The current replay has 1,368 observations. The private observer visits a
+The current replay has 1,481 observations. The private observer visits a
 real checked scope established by the reorderdrop regression and also
 uses constructed inputs. The largest sets are 240 arity decisions,
 229 table content results, 96 tab trees, 88 scroll cases, 78 inherited style orders
@@ -82,7 +82,7 @@ and caller-owned edit loans for compact transactional results. Capacity
 failure abandons the current output. All calls are synchronous. There
 is no host cancellation protocol inside this group.
 
-The benchmark uses six alternating pairs with uninstrumented bindings.
+The earlier benchmark uses six alternating pairs with uninstrumented bindings.
 For 900,000 classifications the medians were 1,857,964 ns for Rust and
 9,166,766 ns for K. Each invocation selected exactly 300,000 names.
 Peak process RSS was 24,024 KiB in both arms. The launcher contributes
@@ -304,7 +304,7 @@ At e8e8008207 the combined check stops at
 `ValueError: unreviewed vendor difference` for the controls and root
 copies of vendor/color/common.lsrk. The group join needs neither.
 
-## Clean archive on Update 7
+## Earlier clean archive on Update 7
 
 The tests use one joined suite file per invocation. Both native runs,
 Pilot and Wasm passed all 217 tests with `RUST_TREE` unset on Linux
@@ -333,3 +333,72 @@ one million generated inputs. All 49 individual bypasses changed a
 result or failed a probe. No claim is made for live path compilation
 or the isolated guard helper from their local tests. The runtime
 guard schedule and row writer are separate functions.
+
+## Published lower services
+
+After merging 03cc742837 I worked down the four partial files by
+line count. The current parent alias list accepts the color sources.
+The standalone join selects reachable declarations from the same
+shared records, checked modules, expression helpers and Plan rows.
+The full group still has six files in the Rust ledger. A successful
+individual provider call does not close an unfinished visitor.
+
+* Routes now pass raw child lists to ClViewRow. K computes ancestry,
+  sealed subtree bounds and tab membership on the 96 existing trees.
+  The live path loop requests conversion, encoding and concatenation
+  from K for each expanded part. Twelve observations check these flags.
+  The caller still expands the arguments and owns the live assembler.
+* The let scan uses the shared walk's named locals and resolution
+  against a captured name. Its syntactic type is Unknown. Installing
+  actual arm derives as locals would change both the opcode and frame
+  width. The first match sample gave 5 refused and 3 survivors. New
+  enum extent cases cover the count index, overflow and short reply.
+* The 72 target cases use the valued attribute table. Ten observations
+  compare ordinary Plan rows and eight cover conversions. The initial
+  unchanged sample failed on the assumed aria-expanded result. The
+  tests now distinguish it from aria-pressed. Two redundant conditions
+  duplicated an earlier word count bound and the failed message lookup.
+  After their removal one mutation still survived on an invalid drag
+  tag. The new malformed input case detects that change.
+* The eleven handler cases compare the admitted bytes of numbers,
+  strings, booleans and none, including the exact payload bits of a
+  NaN literal. The initial join lacked the transitive cl_expr_constant
+  and cl_expr_zero helpers. The new join includes the expression
+  sources and base table. Lean reported `Lean cutpoint check failed`
+  on the admission loop. Moving that loop to cl_handlers_admitted
+  preserved the length, extent and byte checks. Cargo reported E0599
+  for attribute_body after reusing a stock Plan build. The integrated
+  build now has its own target directory. The first handler sweep gave
+  `7 refused, 0 timed out, 1 SURVIVED`. Its replacement accepted a
+  display range starting at a UTF-8 continuation byte inside a valid
+  pool. The regression uses that precise split. The rerun refused all
+  eight changes.
+
+At baa3b792b2 the parent joined 553 files with the reviewed aliases.
+The separate combined source passed `laser verify combined.lsrk --lean`
+with 31,833 of 50,111 sites certified and 18,278 runtime checks.
+This run did not exercise the other groups' Rust adapters. The
+standalone Rust-free JSON run reported test report version 2,
+one complete entry, 244 passed, zero entry errors and no fuel
+exhaustion. The repository checks passed, including 22 cap tests,
+issue formatting and LLP references.
+
+The read-only archive of baa3b792b2 passed the full group check
+on Linux x86-64. The K-only and integrated runs produced identical
+library, suite, fault and Wasm sources. Each passed 244 tests on
+optimized native, ASan/UBSan, Pilot and Wasm. Lean approved 2,264
+of 3,266 sites and retained 1,002 runtime checks. The combined
+fault run detected all 49 families. We sampled eight edits in each
+of the four changed files at seed 1153. All 32 were refused without
+timeout. The 24 entries for the three unchanged files are identical
+to ce8ffc978a.
+
+The stock lower suite passed 205 tests. All three ignored operand
+limit tests passed when requested separately. The exact-core-eval
+suite passed 25. The three runs reached 37, 19 and 12 distinct K entry
+points in that order. The extra integrated control matched all
+1,481 ordered observations and one million generated geometry cases.
+All 55 individual skips changed an answer or failed a probe.
+These results cover the implemented calls. The four files still
+require the live job operations in NOTES.md. No macOS host was
+available.

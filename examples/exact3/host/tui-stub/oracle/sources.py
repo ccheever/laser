@@ -32,6 +32,8 @@ def test_file(name):
 
 
 TERMINAL = [
+    "vendor/base/table.lsrk",
+    "vendor/host/terminal/shared.lsrk",
     "vendor/base/codec.lsrk",
     "vendor/base/radix.lsrk",
     "vendor/host/terminal/color.lsrk",
@@ -53,7 +55,12 @@ VENDORS = [*LABELS, *TERMINAL, *PLAN, *VALUES]
 
 
 def read(*files):
-    return "\n".join(Path(f).read_text() for f in files)
+    # Both owners import the same TermKey. Join its unchanged declaration
+    # once beside the private terminal functions in the scratch source.
+    text = "\n".join(Path(f).read_text() for f in files)
+    if "vendor/host/terminal/shared.lsrk" in files:
+        text = text.replace('from "shared.lsrk" import TermKey\n', '')
+    return text
 
 
 def production():

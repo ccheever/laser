@@ -34,59 +34,80 @@ fn display(p: &PathBuf) -> String {
     String::from_utf8(path_bytes(&[], p.as_os_str().as_bytes(), true)).unwrap()
 }
 impl Request {
-    fn lookup(&self, mode: u32, name: &str) -> Vec<u8> {
-        let (n, dst, _) = call(mode, false, &pack(self), name);
-        if n == u32::MAX - 2 {
-            let kind = if mode == 2 { "flag" } else { "argument" };
-            panic!(
-                "`{}` asked for {kind} `--{name}`, which its row does not declare",
-                self.verb
-            );
+    fn lookup(&self, mode: u32, name: &str) -> (ffi::OpSelection, Vec<u8>) {
+        let mut data = Vec::new();
+        let mut rows = Vec::new();
+        let mut append = |key: &str, tag: u32, raw: &[u8], number: i64| {
+            let lo = data.len() as u32;
+            data.extend_from_slice(key.as_bytes());
+            let start = data.len() as u32;
+            data.extend_from_slice(raw);
+            rows.push(ffi::OpBinding {
+                lo,
+                hi: start,
+                tag,
+                start,
+                end: data.len().try_into().unwrap(),
+                number,
+            });
+        };
+        if mode == 2 {
+            for (k, v) in &self.flags {
+                append(k, 4, &[], i64::from(*v));
+            }
+        } else {
+            for (k, v) in &self.args {
+                match v {
+                    None => append(k, 0, &[], 0),
+                    Some(Arg::String(x)) => append(k, 1, x.as_bytes(), 0),
+                    Some(Arg::Path(x)) => append(k, 2, x.as_os_str().as_bytes(), 0),
+                    Some(Arg::Integer(x)) => append(k, 3, &[], *x),
+                }
+            }
         }
-        if n == u32::MAX - 1 {
-            let other = self.args[name].as_ref().unwrap();
-            let ty = ["a string", "a path", "an integer"][mode as usize - 4];
-            panic!("`--{name}` is declared {other:?}, not {ty}");
+        let cwd = self.cwd.as_os_str().as_bytes();
+        let mut out = vec![0; 10 * data.len() + cwd.len() + name.len() + self.verb.len() + 128];
+        let sel = ffi::op_select(
+            mode,
+            self.verb.as_bytes(),
+            name.as_bytes(),
+            cwd,
+            &data,
+            &rows,
+            &mut out,
+        )
+        .unwrap();
+        out.truncate(sel.size as usize);
+        if sel.error == 1 {
+            std::panic::panic_any(String::from_utf8(out).unwrap());
         }
-        assert!(n > 0 && n as usize == dst.len());
-        dst
+        assert_eq!(sel.error, 0);
+        (sel, out)
     }
     pub fn flag(&self, name: &str) -> bool {
-        serde_json::from_slice(&self.lookup(2, name)).unwrap()
+        self.lookup(2, name).0.number != 0
     }
     pub fn arg(&self, name: &str) -> Option<&Arg> {
-        if self.lookup(3, name) == b"null" {
-            return None;
-        }
-        self.args[name].as_ref()
+        let r = self.lookup(3, name).0;
+        self.args.values().nth(r.index as usize).unwrap().as_ref()
     }
     pub fn string(&self, name: &str) -> Option<&str> {
-        if self.lookup(4, name) == b"null" {
+        let r = self.lookup(4, name).0;
+        if r.tag == 0 {
             return None;
         }
-        let Some(Arg::String(s)) = &self.args[name] else {
+        let Some(Arg::String(v)) = self.args.values().nth(r.index as usize).unwrap() else {
             unreachable!()
         };
-        Some(s)
+        Some(v)
     }
     pub fn path(&self, name: &str) -> Option<PathBuf> {
-        if self.lookup(5, name) == b"null" {
-            return None;
-        }
-        let Some(Arg::Path(p)) = &self.args[name] else {
-            unreachable!()
-        };
-        Some(
-            std::ffi::OsString::from_vec(path_bytes(
-                self.cwd.as_os_str().as_bytes(),
-                p.as_os_str().as_bytes(),
-                false,
-            ))
-            .into(),
-        )
+        let (r, out) = self.lookup(5, name);
+        (r.tag != 0).then(|| std::ffi::OsString::from_vec(out).into())
     }
     pub fn integer(&self, name: &str) -> Option<i64> {
-        serde_json::from_slice(&self.lookup(6, name)).unwrap()
+        let r = self.lookup(6, name).0;
+        (r.tag != 0).then_some(r.number)
     }
     pub fn input(&self) -> Value {
         serde_json::from_str(&run(1, false, &pack(self))).unwrap()
@@ -94,14 +115,14 @@ impl Request {
 }
 impl Outcome {
     fn receive(mode: u32, s: &str) -> Self {
-        let (result, text, findings, next, artifacts) =
+        let (result, text, findings, _, _): (Value, String, Vec<Diagnostic>, [(); 0], [(); 0]) =
             serde_json::from_str(&run(mode, false, s)).unwrap();
         Self {
             result,
             text,
             findings,
-            next,
-            artifacts,
+            next: Vec::new(),
+            artifacts: Vec::new(),
         }
     }
     pub fn new(result: Value, text: impl Into<String>) -> Self {
@@ -118,23 +139,34 @@ impl Default for Outcome {
 }
 impl Verdict {
     pub fn of(ds: &[Diagnostic], strict: bool) -> Self {
-        serde_json::from_str::<(Self, i32)>(&run(8, strict, &json_text(ds).unwrap()))
-            .unwrap()
-            .0
+        let (n, _, order) = call(8, strict, &json_text(ds).unwrap(), "");
+        assert!(n > 0);
+        Self::from_rank(order[0])
+    }
+    fn from_rank(rank: u32) -> Self {
+        [
+            Self::Pass,
+            Self::Findings,
+            Self::Usage,
+            Self::Environment,
+            Self::Internal,
+        ][rank as usize]
     }
     pub fn exit_code(self) -> i32 {
         ffi::op_exit(self as u32).unwrap()
     }
     pub fn word(self) -> &'static str {
-        static WORDS: std::sync::OnceLock<[String; 5]> = std::sync::OnceLock::new();
-        &WORDS.get_or_init(|| {
-            std::array::from_fn(|i| {
-                let mut dst = vec![0; 16];
-                let n = ffi::op_word(i as u32, &mut dst).unwrap();
-                dst.truncate(n as usize);
-                String::from_utf8(dst).unwrap()
-            })
-        })[self as usize]
+        let mut bytes = [0; 16];
+        let n = ffi::op_word(self as u32, &mut bytes).unwrap();
+        // Bind K's bytes to the borrowed static string required by the ABI.
+        match &bytes[..n as usize] {
+            b"pass" => "pass",
+            b"findings" => "findings",
+            b"usage" => "usage",
+            b"environment" => "environment",
+            b"internal" => "internal",
+            _ => unreachable!(),
+        }
     }
 }
 impl Serialize for Verdict {
@@ -154,10 +186,49 @@ pub fn every(d: &Diagnostic) -> Box<dyn Iterator<Item = &Diagnostic> + '_> {
 }
 impl Envelope {
     pub fn new(verb: Option<&str>, o: Outcome, r: Receipt, strict: bool) -> Self {
-        let s = json_text(&(verb, o.result, o.text, o.findings, o.next, o.artifacts, r)).unwrap();
-        let mut e: Self = serde_json::from_str(&run(0, strict, &s)).unwrap();
-        e.text = serde_json::from_str(&run(7, strict, &s)).unwrap();
-        e
+        let s = json_text(&(
+            verb,
+            &o.result,
+            &o.text,
+            &o.findings,
+            &o.next,
+            &o.artifacts,
+            &r,
+        ))
+        .unwrap();
+        let (n, bytes, plan) = call(17, strict, &s, "");
+        assert!(n > 0 && n as usize == bytes.len());
+        let verdict = Verdict::from_rank(plan[1]);
+        let mut next = o.next;
+        let fixes: Vec<_> = o
+            .findings
+            .iter()
+            .flat_map(every)
+            .flat_map(|d| &d.fixes)
+            .collect();
+        for i in next.len()..plan[0] as usize {
+            let f = fixes[plan[plan.len() - 1 - i] as usize];
+            let Action::Command { argv } = &f.action else {
+                unreachable!()
+            };
+            next.push(Next {
+                argv: argv.clone(),
+                why: f.title.clone(),
+                applicability: f.applicability,
+            });
+        }
+        Self {
+            envelope: plan[2],
+            verb: verb.map(str::to_owned),
+            verdict,
+            exit_code: verdict.exit_code(),
+            result: o.result,
+            findings: o.findings,
+            next,
+            artifacts: o.artifacts,
+            receipt: r,
+            text: o.text,
+        }
     }
 }
 macro_rules! projected{

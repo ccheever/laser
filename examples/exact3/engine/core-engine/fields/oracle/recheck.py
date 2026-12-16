@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
-import carried_tests, site_tests, publication_tests, join
+import test_report, carried_tests, site_tests, publication_tests, join
 
 
 def run(group,output):
@@ -23,13 +23,10 @@ def run(group,output):
     path=Path(os.environ['TMPDIR'])/(group+'_retest.lsrk')
     def test(code):
         path.write_text(code+tests)
-        result=subprocess.run([os.environ['LASER'],'test',path],capture_output=True,text=True)
-        log=result.stdout+result.stderr
-        if not result.returncode:
-            assert '3-arm parity' in log
-            return 'accepted'
-        if 'FAIL test_ce_' in log: return 'refused'
-        raise RuntimeError(log[-1200:])
+        result=subprocess.run([os.environ['LASER'],'test',path,'--json','--native-timeout-ms','3600000'],
+                              capture_output=True,text=True)
+        _,failed=test_report.read(result,path)
+        return 'refused' if failed else 'accepted'
     assert test(original)=='accepted'
     def denied(code):
         # Simulate the allocator refusing the first temporary row. The

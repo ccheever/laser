@@ -1,0 +1,68 @@
+fn ct_dt_zero(p: Slice[u32],b: Slice[u8],t,pos: u32,edit dst: Slice[u8]) -> u32:
+	let k=p[t]
+	if k==0 or k==6: return ct_dt_scalar(v: plan_value_number(bits: 0),pos:,edit dst:)
+	if k==1: return ct_dt_scalar(v: plan_value_bool(b: false),pos:,edit dst:)
+	if k==4 and p[t+5]>0:
+		let j=p[t+6]
+		return ct_dt_str(s: b.tail(p[j]).take(p[j+1]),pos:,edit dst:)
+	if k==2 or k==4 or k==5: return ct_dt_str(s: b"",pos:,edit dst:)
+	if k==7: return ct_dt_scalar(v: plan_value_none(),pos:,edit dst:)
+	if k==8 or k==9: return ct_dt_header(k: 6,n: 0,pos:,edit dst:)
+	return ct_dt_scalar(v: plan_value_unit(),pos:,edit dst:)
+
+fn ct_dt_literal(p: Slice[u32],a,b,c: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let f=h[2]
+	let i=h[f+1]
+	let t=h[f]
+	let k=p[t]
+	let tag=as_u32(a[i])
+	let pos=h[0]
+	if (k==0 or k==6) and tag==3:
+		let bits=ct_dt_bits(s: a,at: i+1)
+		if plan_values_finite(bits:):
+			h[0]=ct_dt_scalar(v: plan_value_number(bits:),pos:,edit dst:)
+			return 0
+		if k==0 and p[0]==1:
+			let start=ct_dt_prefix(p:,h:,b:,c:,extra: b"",child: false,site: i,edit dst:)
+			return ct_ag_result(code: 1,n: ct_ag_put(edit dst:,pos: start,s: b"number must be finite"))
+	if k==1 and (tag==1 or tag==2):
+		h[0]=ct_dt_scalar(v: plan_value_bool(b: tag==2),pos:,edit dst:)
+		return 0
+	if (k==2 or k==4 or k==5) and tag==4:
+		let s=a.tail(i+5).take(ct_data_read(src: a,pos: i+1))
+		if ct_dt_long_string(k:,size: s.len):
+			let start=ct_dt_prefix(p:,h:,b:,c:,extra: b"",child: false,site: i,edit dst:)
+			return ct_ag_result(code: 12,n: ct_ag_put(edit dst:,pos: start,s: b"string exceeds maximum length (16777216 bytes)"))
+		if k==4 and ct_dt_find(p:,b:,key: s,start: p[t+6],count: p[t+5],stride: 2)==0:
+			let start=ct_dt_prefix(p:,h:,b:,c:,extra: b"",child: false,site: i,edit dst:)
+			let end=ct_dt_finish(pos: start,code: 0,fmt: b"invalid enum value \"$a\"; expected one of ",x: s,y: b"",z: b"",w: b"",edit dst:)
+			return ct_dt_choices(p:,b:,start: p[t+6],count: p[t+5],stride: 2,pos: as_u32(end),code: 2,edit dst:)
+		h[0]=ct_dt_str(s:,pos:,edit dst:)
+		return 0
+	if k==3 and tag==0 and p[0]==0:
+		h[0]=ct_dt_scalar(v: plan_value_unit(),pos:,edit dst:)
+		return 0
+	return ct_dt_mismatch(p:,h:,b:,c:,tag:,edit dst:)
+
+fn ct_dt_array(p: Slice[u32],a,b,c: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let f=h[2]
+	let i=h[f+1]
+	let t=h[f]
+	if a[i]!=5: return ct_dt_mismatch(p:,h:,b:,c:,tag: as_u32(a[i]),edit dst:)
+	let n=ct_data_read(src: a,pos: i+5)
+	if p[t]==9 and n>p[t+6]:
+		var pos=ct_dt_prefix(p:,h:,b:,c:,extra: b"",child: false,site: i,edit dst:)
+		if p[0]==1: pos=ct_ag_put(edit dst:,pos:,s: b"list has ")
+		else: pos=ct_ag_put(edit dst:,pos:,s: b"array has ")
+		pos=ct_ag_decimal(n:,pos:,edit dst:)
+		pos=ct_ag_put(edit dst:,pos:,s: b" items, exceeding maximum `")
+		pos=ct_ag_decimal(n: p[t+6],pos:,edit dst:)
+		return ct_ag_result(code: 5,n: ct_ag_put(edit dst:,pos:,s: b"`"))
+	h[f+4]=1
+	h[f+6]=n
+	h[f+13]=i+9
+	h[0]=ct_dt_header(k: 6,n:,pos: h[0],edit dst:)
+	return 0
+
+fn ct_dt_long_string(k,size: u32) -> bool:
+	return k==2 and size>16777216

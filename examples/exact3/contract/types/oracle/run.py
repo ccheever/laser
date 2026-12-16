@@ -401,6 +401,9 @@ def integrated_bench(joined=False,only=None):
     if not joined:
         rec_check.bench(sys.modules[__name__],args)
         return
+    if only=="producer":
+        import publication
+        return publication.bench(ctx,lib,link)
     if only:
         shutil.copy(root/"oracle/meter.rs",work)
         return joined_probe(only,lib,args)
@@ -497,7 +500,7 @@ if __name__=="__main__":
     elif not os.environ.get("RUST_TREE"): raise SystemExit("set RUST_TREE for differential and integrated tests")
     elif sys.argv[1:]==["bench"]: bench()
     elif sys.argv[1:]==["bench-joined"]: integrated_bench(True)
-    elif sys.argv[1:] in (["bench-joined","facts"],["bench-joined","holes"]): integrated_bench(True,sys.argv[2])
+    elif sys.argv[1:] in (["bench-joined","facts"],["bench-joined","holes"],["bench-joined","producer"]): integrated_bench(True,sys.argv[2])
     elif sys.argv[1:]==["joined"]: check(joined_only=True)
     elif len(sys.argv)==1: check()
     else: raise SystemExit("usage: ./check.sh [joined|bench|bench-joined [facts|holes]|build]")

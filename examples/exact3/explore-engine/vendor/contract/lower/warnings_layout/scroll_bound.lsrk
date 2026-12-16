@@ -1,0 +1,261 @@
+// Tri-state responses use 0 unknown, 1 false, 2 true.
+record ClWlFlex:
+  grow: u32
+  shrink: bool
+  content: bool
+  auto_width: bool
+
+fn cl_wl_grow(d: Slice[u8], i: u32) -> u32:
+  facets no_gc, fuel
+  if i==0: return 0
+  if cl_wl_num(d:, i: i)>0.0: return 2
+  if cl_wl_num(d:, i: i)==0.0: return 1
+  return 0
+
+fn cl_wl_content(d: Slice[u8], i: u32) -> bool:
+  facets no_gc, fuel
+  if cl_wl_kind(d:, i: i)!=31: return false
+  if cl_wl_word_is(d:, i: i, s: b"auto|content", mode: 1): return true
+  let t=d.tail(cl_wl_start(d:, i: i))
+  let s=t.take(cl_wl_len(d:, i: i))
+  let range=cl_wl_trim(s)
+  return range.hi>range.lo and s[range.hi-1]==37
+
+fn cl_wl_flex(d: Slice[u8], r: Arena[u32], width: bool) -> ClWlFlex:
+  facets no_gc, fuel
+  var grow: u32=1
+  var shrink=true
+  var content=true
+  var auto_width=true
+  for j in 0..<r.len:
+    let a=r.at(j)
+    let v=cl_wl_val(d:, i: a)
+    if cl_wl_is(d:, i: a, s: b"flex"):
+      let f=cl_wl_sub(d:, i: a, kind: 50)
+      grow=0
+      shrink=false
+      content=false
+      auto_width=false
+      if f!=0:
+        let g=cl_wl_child(d:, i: f, k: 0)
+        let s=cl_wl_child(d:, i: f, k: 1)
+        let b=cl_wl_child(d:, i: f, k: 2)
+        grow=cl_wl_grow(d:, i: g)
+        shrink=s!=0 and cl_wl_num(d:, i: s)>0.0
+        content=cl_wl_content(d:, i: b)
+        auto_width=cl_wl_word_is(d:, i: b, s: b"auto", mode: 2)
+    if cl_wl_is(d:, i: a, s: b"flex-grow"):
+      let g=cl_wl_sub(d:, i: a, kind: 51)
+      grow=cl_wl_grow(d:, i: g)
+      if width and cl_wl_word_is(d:, i: v, s: b"initial|unset", mode: 2): grow=1
+    if cl_wl_is(d:, i: a, s: b"flex-shrink"):
+      let s=cl_wl_sub(d:, i: a, kind: 51)
+      shrink=s!=0 and cl_wl_num(d:, i: s)>0.0
+    if cl_wl_is(d:, i: a, s: b"flex-basis"):
+      content=cl_wl_content(d:, i: v)
+      auto_width=cl_wl_word_is(d:, i: v, s: b"auto|initial|unset", mode: 2)
+  return ClWlFlex(grow:, shrink:, content:, auto_width:)
+
+fn cl_wl_size_text(s: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let bounds=cl_wl_trim(s)
+  let t=s.tail(bounds.lo)
+  let v=t.take(bounds.hi-bounds.lo)
+  let value=num_parse_f64(v)
+  if value.status==0: return 1
+  for k in 1..<5:
+    if k>=v.len: break
+    let tail=v.tail(v.len-k)
+    if not cl_wl_one(s: tail, words: b"%|px|rem|em|vh|dvh|svh|lvh|vw|dvw|svw|lvw|vmin|vmax", fold: false): continue
+    let num=cl_wl_parse(v.take(v.len-k))
+    if num.status==0:
+      if k==1: return 2
+      return 1
+  return 0
+
+fn cl_wl_size(d: Slice[u8], i: u32) -> u32:
+  facets no_gc, fuel
+  if cl_wl_kind(d:, i: i)==30: return 1
+  if cl_wl_kind(d:, i: i)!=31: return 0
+  let t=d.tail(cl_wl_start(d:, i: i))
+  return cl_wl_size_text(t.take(cl_wl_len(d:, i: i)))
+
+fn cl_wl_vertical(d: Slice[u8], r: Arena[u32]) -> bool:
+  facets no_gc, fuel
+  var top=false
+  var bottom=false
+  for j in 0..<r.len:
+    let a=r.at(j)
+    let v=cl_wl_val(d:, i: a)
+    if cl_wl_in(d:, i: a, s: b"top|inset-block-start"): top=cl_wl_size(d:, i: v)!=0
+    if cl_wl_in(d:, i: a, s: b"bottom|inset-block-end"): bottom=cl_wl_size(d:, i: v)!=0
+    if cl_wl_is(d:, i: a, s: b"inset"):
+      top=cl_wl_kind(d:, i: v)==30
+      bottom=top
+      if cl_wl_kind(d:, i: v)==31:
+        let t=d.tail(cl_wl_start(d:, i: v))
+        let s=t.take(cl_wl_len(d:, i: v))
+        let first=cl_wl_token(s:, index: 0)
+        let third=cl_wl_token(s:, index: 2)
+        let extra=cl_wl_token(s:, index: 4)
+        if extra.lo<extra.hi: continue
+        let one=s.tail(first.lo)
+        top=cl_wl_size_text(one.take(first.hi-first.lo))!=0
+        bottom=top
+        if third.lo<third.hi:
+          let three=s.tail(third.lo)
+          bottom=cl_wl_size_text(three.take(third.hi-third.lo))!=0
+  return top and bottom
+
+fn cl_wl_dynamic(d: Slice[u8], i: u32) -> bool:
+  facets no_gc, fuel
+  return i!=0 and cl_wl_kind(d:, i: i)!=31
+
+fn cl_wl_scroll(d: Slice[u8], i: u32, r: Arena[u32]) -> u32:
+  facets no_gc, fuel
+  let y=cl_wl_get(d:, r:, s: b"overflow-y")
+  let both=cl_wl_get(d:, r:, s: b"overflow")
+  let x=cl_wl_get(d:, r:, s: b"overflow-x")
+  if cl_wl_dynamic(d:, i: y) or cl_wl_dynamic(d:, i: x) or cl_wl_dynamic(d:, i: both) or (y!=0 and both!=0): return 0
+  var absent=y==0
+  var visible=cl_wl_word_is(d:, i: y, s: b"visible", mode: 1)
+  if cl_wl_word_is(d:, i: y, s: b"auto|scroll", mode: 1): return 2
+  if cl_wl_word_is(d:, i: y, s: b"hidden|clip", mode: 1): return 1
+  if both!=0:
+    let t=d.tail(cl_wl_start(d:, i: both))
+    let s=t.take(cl_wl_len(d:, i: both))
+    let part=cl_wl_token(s:, index: CL_NONE)
+    absent=part.lo==part.hi
+    let v=s.tail(part.lo)
+    let last=v.take(part.hi-part.lo)
+    if cl_wl_one(s: last, words: b"auto|scroll", fold: false): return 2
+    if cl_wl_one(s: last, words: b"hidden|clip", fold: false): return 1
+    visible=cl_same(a: last, b: b"visible")
+  if cl_wl_is(d:, i: i, s: b"scroll"):
+    if absent: return 2
+    return 0
+  if (absent or visible) and (x==0 or cl_wl_word_is(d:, i: x, s: b"visible", mode: 1)): return 1
+  return 0
+
+fn cl_wl_column(d: Slice[u8], i: u32, r: Arena[u32]) -> bool:
+  facets no_gc, fuel
+  if not cl_wl_box(d:, i: i): return false
+  let disp=cl_wl_get(d:, r:, s: b"display")
+  let dir=cl_wl_get(d:, r:, s: b"flex-direction")
+  if not ((disp==0 and cl_wl_is(d:, i: i, s: b"column")) or cl_wl_word_is(d:, i: disp, s: b"flex|inline-flex", mode: 1)): return false
+  if dir==0: return cl_wl_is(d:, i: i, s: b"column")
+  return cl_wl_prefix(d:, i: dir, prefix: b"column", trim: true)
+
+fn cl_wl_passes(d: Slice[u8], r: Arena[u32], wrapper: bool) -> bool:
+  facets no_gc, fuel
+  for j in 0..<r.len:
+    let a=r.at(j)
+    let v=cl_wl_val(d:, i: a)
+    if cl_wl_is(d:, i: a, s: b"height") and not cl_wl_word_is(d:, i: v, s: b"auto", mode: 1): return false
+    if cl_wl_is(d:, i: a, s: b"max-height") and not cl_wl_word_is(d:, i: v, s: b"none", mode: 1): return false
+    if cl_wl_is(d:, i: a, s: b"position") and not cl_wl_word_is(d:, i: v, s: b"static|relative|sticky", mode: 1): return false
+    if wrapper and cl_wl_in(d:, i: a, s: b"aspect-ratio|navigationKey|popover|overflow|overflow-x|overflow-y"): return false
+  return true
+
+record ClWlParent:
+  column: bool
+  definite: bool
+  bounded: bool
+  positioned: bool
+  nav: u32
+  run: u32
+  named: bool
+
+fn cl_wl_parent(window: bool) -> ClWlParent:
+  facets no_gc, fuel
+  return ClWlParent(column: false, definite: window, bounded: window, positioned: window, nav: 0, run: 0, named: false)
+
+fn cl_wl_bound(d: Slice[u8], i: u32, r: Arena[u32], parent: ClWlParent, scroll: u32, flex: ClWlFlex) -> ClWlParent:
+  facets no_gc, fuel
+  let column=scroll==1 and cl_wl_column(d:, i:, r:)
+  let minrow=cl_wl_get(d:, r:, s: b"min-height")
+  let auto_min=minrow==0 or cl_wl_word_is(d:, i: minrow, s: b"auto", mode: 1)
+  let known=auto_min or cl_wl_kind(d:, i: minrow)==31 or cl_wl_kind(d:, i: minrow)==30
+  let explicit=known and not auto_min
+  let keyed=cl_warnings_width_last(d:, r:, s: b"navigationKey")!=0
+  let route=parent.nav!=0 and keyed
+  let presentation=cl_wl_get(d:, r:, s: b"navigationPresentation")
+  let filled=parent.nav==2 or cl_wl_word_is(d:, i: presentation, s: b"modal", mode: 1)
+  let pos=cl_wl_get(d:, r:, s: b"position")
+  let positioned=cl_wl_word_is(d:, i: pos, s: b"absolute|fixed", mode: 1)
+  let flow=pos==0 or cl_wl_word_is(d:, i: pos, s: b"static|relative|sticky", mode: 1)
+  let h=cl_wl_get(d:, r:, s: b"height")
+  let size=cl_wl_size(d:, i: h)
+  var percent=parent.definite
+  var block=percent and parent.positioned
+  if route:
+    percent=filled
+    block=filled
+  var definite=size==1 or (size==2 and percent)
+  if size==0:
+    definite=(positioned and block and cl_wl_vertical(d:, r:)) or (not route and parent.column and parent.bounded and flow and (explicit or scroll==2) and flex.shrink)
+  let maxrow=cl_wl_get(d:, r:, s: b"max-height")
+  let cap=cl_wl_size(d:, i: maxrow)
+  let bounded=definite or cap==1 or (cap==2 and parent.definite)
+  var nav=parent.nav
+  if nav==0 and keyed:
+    nav=1
+    if definite: nav=2
+  let caps=explicit and flex.grow!=2 and not flex.content
+  var run: u32=0
+  if column and cl_wl_passes(d:, r:, wrapper: true) and not caps and flex.shrink and known:
+    run=parent.run
+    if run==0 and parent.column and parent.bounded: run=i
+    // Keep an unbounded run distinct from a break.
+    if run==0: run=CL_NONE
+  return ClWlParent(column:, definite:, bounded:, positioned: route or cl_wl_word_is(d:, i: pos, s: b"relative|absolute|fixed|sticky", mode: 1), nav:, run:, named: parent.column and auto_min)
+
+fn cl_wl_flag(d: Slice[u8], i, target: u32, edit seen: Arena[ClWlKey], edit o: Slice[u8], start: u32) -> u32:
+  facets no_gc, fuel
+  let duplicate=cl_wl_mark(d:, i: i, name: 0, code: 4, edit seen:)
+  if duplicate==CL_NONE: return CL_NONE
+  if duplicate!=0: return start
+  var p=cl_wl_begin(d:, i:, code: 4, edit o:, p: start)
+  p=cl_wl_put(edit o:, p:, s: b"this `")
+  p=cl_wl_name(d:, i: i, edit o:, p:)
+  p=cl_wl_put(edit o:, p:, s: b"` is at least as tall as its content, so the `")
+  p=cl_wl_name(d:, i: target, edit o:, p:)
+  p=cl_wl_put(edit o:, p:, s: b"`")
+  if d.read_u32_le(i*48+32)==d.read_u32_le(target*48+32):
+    p=cl_wl_put(edit o:, p:, s: b" at line ")
+    if p==CL_NONE: return p
+    p=cl_decimal(edit dst: o, pos: p, value: d.read_u32_le(target*48+20))
+  p=cl_wl_put(edit o:, p:, s: b" inside it is too and never scrolls: a flex item's minimum height is its content's unless it scrolls itself (CSS `min-height: auto`). Write `min-height=0` on this `")
+  p=cl_wl_name(d:, i: i, edit o:, p:)
+  p=cl_wl_put(edit o:, p:, s: b"`")
+  return cl_wl_finish(edit o:, at: start, p:)
+
+fn cl_warnings_scroll_bound(d: Slice[u8], edit o: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var seen: Arena[ClWlKey]=arena_new(0)
+  var states: Arena[ClWlParent]=arena_new(0)
+  var r: Arena[u32]=arena_new(0)
+  if not states.push(cl_wl_parent(true)): return CL_NONE
+  var p: u32=0
+  let n=cl_wl_end(d:, i: 0)
+  for i in 1..<n:
+    let up=cl_wl_up(d:, i: i)
+    let parent=states.at(up)
+    var next=parent
+    if cl_wl_kind(d:, i: i)==2: next=cl_wl_parent(false)
+    if cl_wl_kind(d:, i: i)==1:
+      r.clear()
+      let known=cl_warnings_width_rows(d:, i:, edit r:)
+      if known==CL_NONE: return CL_NONE
+      next=cl_wl_parent(false)
+      if known==1:
+        let scroll=cl_wl_scroll(d:, i:, r:)
+        let flex=cl_wl_flex(d:, r:, width: false)
+        if scroll==2 and flex.grow==2 and flex.shrink and flex.content and parent.run!=0 and parent.run!=CL_NONE and cl_wl_passes(d:, r:, wrapper: false):
+          for j in parent.run..<i:
+            if cl_wl_kind(d:, i: j)==1 and cl_wl_end(d:, i: j)>i and states.at(j).named:
+              p=cl_wl_flag(d:, i: j, target: i, edit seen:, edit o:, start: p)
+              if p==CL_NONE: return p
+        next=cl_wl_bound(d:, i:, r:, parent:, scroll:, flex:)
+    if not states.push(next): return CL_NONE
+  return p

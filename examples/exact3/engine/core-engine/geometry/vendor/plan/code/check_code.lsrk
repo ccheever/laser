@@ -1,0 +1,70 @@
+record PlanCodeJump:
+	pc: u32
+	target: u32
+	callback: bool
+
+fn plan_code_boundary(ends: Arena[u32], target: u32) -> bool:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=ends.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if ends.at(mid)<target:
+			lo=mid+1
+		else:
+			hi=mid
+	return lo<ends.len and ends.at(lo)==target
+
+fn plan_code_bad_jump(j: PlanCodeJump) -> PlanCodeError:
+	facets no_gc
+	return plan_code_error(tag: PLAN_CODE_BAD_JUMP, pc: j.pc, name: 0, value: j.target)
+
+fn plan_check_code(data: Slice[u8], c: PlanCode, admitted: PlanMask, lengths, pages: Slice[u32]) -> PlanCodeError:
+	facets no_gc, fuel
+	if not plan_code_fit(span: c, limit: data.len):
+		return plan_code_error(tag: PLAN_CODE_TRUNCATED, pc: 0, name: 0, value: 0)
+	if c.len==0: return plan_code_error(tag: PLAN_CODE_EMPTY, pc: 0, name: 0, value: 0)
+	let tail=data.tail(c.offset)
+	let bytes=tail.take(c.len)
+	let allow=(admitted.low&(as_u64(1)<<PLAN_CODE_PAGES))!=0
+	var r=plan_reader_new()
+	var last: u8=0
+	var ends: Arena[u32]=arena_new(0)
+	var jumps: Arena[PlanCodeJump]=arena_new(0)
+	while r.pos<c.len:
+		let ins=plan_code_step(edit r:, data: bytes, validate: true, admitted: allow, lengths:, pages:)
+		if plan_sticky_failed(r):
+			let error=r.error
+			return error.code
+		last=ins.op
+		let callback=last==48 or last==49
+		if callback or (last>=29 and last<=31):
+			let jump=PlanCodeJump(pc: ins.pc, target: as_u32(ins.arg0), callback:)
+			if not jumps.push(jump): return plan_code_error(tag: PLAN_CAPACITY, pc: ins.pc, name: 0, value: 0)
+		if jumps.len!=0 and not ends.push(r.pos):
+			return plan_code_error(tag: PLAN_CAPACITY, pc: ins.pc, name: 0, value: 0)
+	if last!=40: return plan_code_error(tag: PLAN_CODE_NO_RETURN, pc: 0, name: 0, value: 0)
+	for i in 0..<jumps.len:
+		let jump=jumps.at(i)
+		if jump.target<=jump.pc or not plan_code_boundary(ends:, target: jump.target):
+			return plan_code_bad_jump(jump)
+	// Check crossings in callback order only after all targets are aligned.
+	for i in 0..<jumps.len:
+		let body=jumps.at(i)
+		if not body.callback: continue
+		for j in 0..<jumps.len:
+			let branch=jumps.at(j)
+			let inside=body.pc<branch.pc and branch.pc<body.target
+			if inside and branch.target>body.target: return plan_code_bad_jump(branch)
+			if not inside and body.pc<branch.target and branch.target<body.target: return plan_code_bad_jump(branch)
+	return plan_code_error(tag: 0, pc: 0, name: 0, value: 0)
+
+@export_abi
+pub fn plan_code_validate(data: Slice[u8], offset, len: u32, low, high: u64, lengths, pages: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if dst.len<3: return PLAN_INVALID
+	let e=plan_check_code(data:, c: PlanCode(offset:, len:), admitted: PlanMask(low:, high:), lengths:, pages:)
+	dst[0]=e.pc
+	dst[1]=e.name
+	dst[2]=e.value
+	return e.tag

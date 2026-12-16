@@ -1,0 +1,82 @@
+file	line	class	was	became	result	seconds	source
+shared/packets_api.lsrk	4	1	>=	>	refused	1	requires st.len>=2
+shared/packets_api.lsrk	4	3	2	3	refused	1	requires st.len>=2
+shared/packets_api.lsrk	4	3	2	1	SURVIVED	1	requires st.len>=2
+shared/packets_api.lsrk	5	3	0	1	refused	1	st[0]=s.words
+shared/packets_api.lsrk	6	3	1	0	refused	2	st[1]=s.bytes
+shared/packets_api.lsrk	6	3	1	2	refused	1	st[1]=s.bytes
+shared/packets_api.lsrk	10	1	false	true	refused	2	if st.len<2: return false
+shared/packets_api.lsrk	10	1	st.len<2	false	refused	1	if st.len<2: return false
+shared/packets_api.lsrk	10	1	<	<=	refused	1	if st.len<2: return false
+shared/packets_api.lsrk	10	1	st.len<2	true	refused	1	if st.len<2: return false
+shared/packets_api.lsrk	10	3	2	1	refused	2	if st.len<2: return false
+shared/packets_api.lsrk	10	3	2	3	refused	2	if st.len<2: return false
+shared/packets_api.lsrk	12	1	true	false	refused	2	return true
+shared/packets_api.lsrk	17	1	<	<=	refused	2	if st.len<2 or st[0]>meta.len or st[1]>data.len: return 0xffffffffffffffff
+shared/packets_api.lsrk	17	1	st.len<2 or st[0]>meta.len or st[1]>data.len	false	refused	2	if st.len<2 or st[0]>meta.len or st[1]>data.len: return 0xffffffffffffffff
+shared/packets_api.lsrk	17	1	or	and	refused	1	if st.len<2 or st[0]>meta.len or st[1]>data.len: return 0xffffffffffffffff
+shared/packets_api.lsrk	17	1	st.len<2 or st[0]>meta.len or st[1]>data.len	true	refused	1	if st.len<2 or st[0]>meta.len or st[1]>data.len: return 0xffffffffffffffff
+shared/packets_api.lsrk	17	1	>	>=	refused	2	if st.len<2 or st[0]>meta.len or st[1]>data.len: return 0xffffffffffffffff
+shared/packets_api.lsrk	17	1	or	and	refused	2	if st.len<2 or st[0]>meta.len or st[1]>data.len: return 0xffffffffffffffff
+shared/packets_api.lsrk	17	1	>	>=	refused	1	if st.len<2 or st[0]>meta.len or st[1]>data.len: return 0xffffffffffffffff
+shared/packets_api.lsrk	17	3	1	0	refused	2	if st.len<2 or st[0]>meta.len or st[1]>data.len: return 0xffffffffffffffff
+shared/packets_api.lsrk	17	3	0xffffffffffffffff	0x10000000000000000	refused	0	if st.len<2 or st[0]>meta.len or st[1]>data.len: return 0xffffffffffffffff
+shared/packets_api.lsrk	17	3	2	1	refused	2	if st.len<2 or st[0]>meta.len or st[1]>data.len: return 0xffffffffffffffff
+shared/packets_api.lsrk	17	3	2	3	refused	2	if st.len<2 or st[0]>meta.len or st[1]>data.len: return 0xffffffffffffffff
+shared/packets_api.lsrk	17	3	0xffffffffffffffff	0xfffffffffffffffe	refused	2	if st.len<2 or st[0]>meta.len or st[1]>data.len: return 0xffffffffffffffff
+shared/packets_api.lsrk	17	3	1	2	refused	2	if st.len<2 or st[0]>meta.len or st[1]>data.len: return 0xffffffffffffffff
+shared/packets_api.lsrk	17	3	0	1	refused	2	if st.len<2 or st[0]>meta.len or st[1]>data.len: return 0xffffffffffffffff
+shared/packets_api.lsrk	18	3	1	2	refused	2	var s=AhPacketBank(words:st[0],bytes:st[1])
+shared/packets_api.lsrk	18	3	1	0	refused	2	var s=AhPacketBank(words:st[0],bytes:st[1])
+shared/packets_api.lsrk	18	3	0	1	refused	2	var s=AhPacketBank(words:st[0],bytes:st[1])
+shared/packets_api.lsrk	26	1	st.len<2 or st[0]>meta.len or st[1]>size or dst.len<4	true	refused	1	if st.len<2 or st[0]>meta.len or st[1]>size or dst.len<4: return false
+shared/packets_api.lsrk	26	1	false	true	refused	2	if st.len<2 or st[0]>meta.len or st[1]>size or dst.len<4: return false
+shared/packets_api.lsrk	26	1	>	>=	refused	2	if st.len<2 or st[0]>meta.len or st[1]>size or dst.len<4: return false
+shared/packets_api.lsrk	26	1	<	<=	refused	1	if st.len<2 or st[0]>meta.len or st[1]>size or dst.len<4: return false
+shared/packets_api.lsrk	26	1	or	and	refused	1	if st.len<2 or st[0]>meta.len or st[1]>size or dst.len<4: return false
+shared/packets_api.lsrk	26	1	or	and	refused	1	if st.len<2 or st[0]>meta.len or st[1]>size or dst.len<4: return false
+shared/packets_api.lsrk	26	1	st.len<2 or st[0]>meta.len or st[1]>size or dst.len<4	false	refused	2	if st.len<2 or st[0]>meta.len or st[1]>size or dst.len<4: return false
+shared/packets_api.lsrk	26	1	or	and	refused	2	if st.len<2 or st[0]>meta.len or st[1]>size or dst.len<4: return false
+shared/packets_api.lsrk	26	1	<	<=	refused	2	if st.len<2 or st[0]>meta.len or st[1]>size or dst.len<4: return false
+shared/packets_api.lsrk	26	1	>	>=	refused	2	if st.len<2 or st[0]>meta.len or st[1]>size or dst.len<4: return false
+shared/packets_api.lsrk	26	3	1	0	refused	1	if st.len<2 or st[0]>meta.len or st[1]>size or dst.len<4: return false
+shared/packets_api.lsrk	26	3	0	1	refused	2	if st.len<2 or st[0]>meta.len or st[1]>size or dst.len<4: return false
+shared/packets_api.lsrk	26	3	4	3	refused	2	if st.len<2 or st[0]>meta.len or st[1]>size or dst.len<4: return false
+shared/packets_api.lsrk	26	3	1	2	refused	1	if st.len<2 or st[0]>meta.len or st[1]>size or dst.len<4: return false
+shared/packets_api.lsrk	26	3	2	3	refused	2	if st.len<2 or st[0]>meta.len or st[1]>size or dst.len<4: return false
+shared/packets_api.lsrk	26	3	2	1	refused	1	if st.len<2 or st[0]>meta.len or st[1]>size or dst.len<4: return false
+shared/packets_api.lsrk	26	3	4	5	refused	1	if st.len<2 or st[0]>meta.len or st[1]>size or dst.len<4: return false
+shared/packets_api.lsrk	27	3	0	1	refused	2	let s=AhPacketBank(words:st[0],bytes:st[1])
+shared/packets_api.lsrk	27	3	1	2	refused	1	let s=AhPacketBank(words:st[0],bytes:st[1])
+shared/packets_api.lsrk	27	3	1	0	refused	3	let s=AhPacketBank(words:st[0],bytes:st[1])
+shared/packets_api.lsrk	29	1	not	(removed)	refused	2	if not r.found: return false
+shared/packets_api.lsrk	29	1	not r.found	false	refused	1	if not r.found: return false
+shared/packets_api.lsrk	29	1	not r.found	true	refused	1	if not r.found: return false
+shared/packets_api.lsrk	29	1	false	true	refused	2	if not r.found: return false
+shared/packets_api.lsrk	30	2	+	-	refused	2	dst[0]=r.first+3
+shared/packets_api.lsrk	30	3	0	1	refused	2	dst[0]=r.first+3
+shared/packets_api.lsrk	30	3	3	2	refused	1	dst[0]=r.first+3
+shared/packets_api.lsrk	30	3	3	4	refused	2	dst[0]=r.first+3
+shared/packets_api.lsrk	31	3	1	2	refused	2	dst[1]=r.after
+shared/packets_api.lsrk	31	3	1	0	refused	2	dst[1]=r.after
+shared/packets_api.lsrk	32	3	2	3	refused	2	dst[2]=r.start
+shared/packets_api.lsrk	32	3	2	1	refused	1	dst[2]=r.start
+shared/packets_api.lsrk	33	3	3	4	refused	1	dst[3]=r.end
+shared/packets_api.lsrk	33	3	3	2	refused	2	dst[3]=r.end
+shared/packets_api.lsrk	34	1	true	false	refused	1	return true
+shared/packets_api.lsrk	39	1	st.len<2 or st[0]>meta.len or st[1]>data.len	true	refused	1	if st.len<2 or st[0]>meta.len or st[1]>data.len: return false
+shared/packets_api.lsrk	39	1	or	and	refused	1	if st.len<2 or st[0]>meta.len or st[1]>data.len: return false
+shared/packets_api.lsrk	39	1	>	>=	refused	2	if st.len<2 or st[0]>meta.len or st[1]>data.len: return false
+shared/packets_api.lsrk	39	1	>	>=	refused	1	if st.len<2 or st[0]>meta.len or st[1]>data.len: return false
+shared/packets_api.lsrk	39	1	or	and	refused	1	if st.len<2 or st[0]>meta.len or st[1]>data.len: return false
+shared/packets_api.lsrk	39	1	<	<=	refused	1	if st.len<2 or st[0]>meta.len or st[1]>data.len: return false
+shared/packets_api.lsrk	39	1	st.len<2 or st[0]>meta.len or st[1]>data.len	false	refused	2	if st.len<2 or st[0]>meta.len or st[1]>data.len: return false
+shared/packets_api.lsrk	39	1	false	true	refused	2	if st.len<2 or st[0]>meta.len or st[1]>data.len: return false
+shared/packets_api.lsrk	39	3	1	2	refused	2	if st.len<2 or st[0]>meta.len or st[1]>data.len: return false
+shared/packets_api.lsrk	39	3	2	1	refused	2	if st.len<2 or st[0]>meta.len or st[1]>data.len: return false
+shared/packets_api.lsrk	39	3	1	0	refused	2	if st.len<2 or st[0]>meta.len or st[1]>data.len: return false
+shared/packets_api.lsrk	39	3	2	3	refused	2	if st.len<2 or st[0]>meta.len or st[1]>data.len: return false
+shared/packets_api.lsrk	39	3	0	1	refused	1	if st.len<2 or st[0]>meta.len or st[1]>data.len: return false
+shared/packets_api.lsrk	40	3	1	0	refused	2	var s=AhPacketBank(words:st[0],bytes:st[1])
+shared/packets_api.lsrk	40	3	0	1	refused	1	var s=AhPacketBank(words:st[0],bytes:st[1])
+shared/packets_api.lsrk	40	3	1	2	refused	2	var s=AhPacketBank(words:st[0],bytes:st[1])
