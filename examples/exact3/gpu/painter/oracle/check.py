@@ -128,7 +128,9 @@ e["wasm"] = len(vectors.splitlines())
 data=run(s/"oracle","geometry").replace(" \n"," []\n")
 Path("oracle/geometry.txt").write_text(data)
 lines=data.splitlines()
-lines.sort(key=lambda x:4 if int(x.split()[0])>=19 else 3 if x.startswith("2 99 ") else 0 if int(x.split()[0])<3 else 1 if int(x.split()[0])<8 else 2)
+# Keep the original numbered fault fixtures stable as we add edge cases.
+special_sigma=("8 0 0 7fc00000 ","8 0 0 7f800000 ","8 0 0 ff800000 ")
+lines.sort(key=lambda x:5 if x.startswith(special_sigma) else 4 if int(x.split()[0])>=19 else 3 if x.startswith("2 99 ") else 0 if int(x.split()[0])<3 else 1 if int(x.split()[0])<8 else 2)
 cases=list(replay.generate("\n".join(lines)))
 body=src+"\n"+Path("oracle/replay.lsrk").read_text()
 test(body+"\n".join(cases),"geometry")
@@ -182,6 +184,7 @@ for j,(old,new,idx) in enumerate([
     ("width>0 and height>0 and height-1>(gp_unavailable-width)/width","false and height>0 and height-1>(gp_unavailable-width)/width",388),
     ("gp_norm(m)<=limit*limit","gp_norm(m)<limit*limit",391),
     ("v.tag>=2 and v.tag<=4","v.tag>=3 and v.tag<=4",393),
+    ("if sigma!=sigma: return 0","if sigma!=sigma: return 1",next(i for i,row in enumerate(lines) if row.startswith(special_sigma[0]))),
     ("let w=f64_from_bits(base_exp(f64_to_bits(-kd*kd*inv)))","let w=gp_z",394),
 ]):
     assert body.count(old)==1,old
