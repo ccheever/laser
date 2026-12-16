@@ -1,0 +1,13 @@
+from "component_lookup.lsrk" import ct_component_begin, ct_infer_occurrence
+
+pub fn test_ct_short_component_begin() -> bool:
+	var d: FixedArray[u32,1]=fixed_new()
+	var s: FixedArray[u32,7]=fixed_new()
+	return ct_component_begin(edit directory: d.as_mut_slice(),edit scopes: s.as_mut_slice(),generation: 1)==0
+
+pub fn test_ct_short_component_infer() -> bool:
+	var f: FixedArray[u32,6]=fixed_new()
+	var b: FixedArray[u32,4]=fixed_new()
+	var s: FixedArray[u32,7]=fixed_new()
+	var t: FixedArray[u32,3]=fixed_new()
+	return ct_infer_occurrence(file: f.as_slice(),entries: b.as_slice(),scopes: s.as_slice(),bindings: b.as_slice(),types: t.as_slice(),generation: 1,occurrence: 2,scope: 0,name: 0)==4294967293

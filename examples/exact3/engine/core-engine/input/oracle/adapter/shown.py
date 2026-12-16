@@ -70,15 +70,16 @@ def patch(text,body,span,part):
 
 def storage(text,body,span,part):
     text=text.replace('Opcode, Operand, ','')
-    text=span(text,'    held_text: bool,','\n}', '    composing: core::cell::RefCell<input_k::holds::host::Session>,')
-    text=span(text,'            held_text: false,','        }','''
-            composing: {
-                let mut holds=input_k::holds::host::Session::new(1).unwrap();
-                holds.create(0).unwrap();
-                core::cell::RefCell::new(holds)
-            },''')
+    text=span(text,'    pub captured: bool,','\n}', '''    pub refused: Refusals,
+    #[cfg(all(test, debug_assertions, exact_native))]
+    pub held_visits: usize,''')
+    text=span(text,'            captured: false,','        }','''
+            refused: Default::default(),
+            #[cfg(all(test, debug_assertions, exact_native))]
+            held_visits: 0,''')
+    text+='\n'+part('receiver')
     text=span(text,'        for (&node, (generation','        retired\n','''
-        let holds=self.composing.get_mut();
+        let holds=self.refused.0.get_mut();
         for index in 0..holds.count(0).unwrap(){
             #[cfg(all(test,debug_assertions))]
             {self.held_visits+=1;}
@@ -96,7 +97,7 @@ def storage(text,body,span,part):
                 _=>{tables.sides.texts.remove(&u64::from(node));}
             }
         }''')
-    text=body(text,'retire','        assert!(self.composing.get_mut().release(0,&retired,true).unwrap());')
+    text=body(text,'retire','        assert!(self.refused.0.get_mut().release(0,&retired,true).unwrap());')
     text=body(text,'is_literal','''
     let mut derives=Vec::with_capacity(plan.derives.len()*3);
     for row in plan.derives.iter(){
@@ -122,5 +123,5 @@ def storage(text,body,span,part):
         if n==0 {return self.deliver_key(id,EventKind::Key,event,writes)}
         for &idx in &path[..n as usize] {
             let slot=slots[idx as usize];''','fn dispatch_captured_key(')
-    text=span(text,'                && self\n                    .receiver\n                    .refused','                && scene.item(t.node)','                && !input_k::ce_input_refused(&self.receiver.refused,target.revision).unwrap()')
+    text=span(text,'                && self\n                    .receiver\n                    .refused','                && scene.item(t.node)','                && !self.receiver.refused.contains(target.revision)')
     return text

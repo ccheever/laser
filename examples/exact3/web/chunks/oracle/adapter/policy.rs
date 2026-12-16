@@ -2,10 +2,13 @@ use chunks::*;
 use std::collections::BTreeMap;
 
 fn render(capacity: usize, mut f: impl FnMut(&mut [u8]) -> i64) -> Result<String, CspError> {
-    let mut buf = vec![0; capacity];
+    let mut buf = vec![0; capacity.min(u32::MAX as usize)];
     loop {
         match f(&mut buf) {
-            -1 => buf.resize(buf.len() * 2, 0),
+            -1 => buf.resize(
+                next_capacity(buf.len()).expect("CSP exceeds the u32 ABI"),
+                0,
+            ),
             -4 => return Err(CspError::InvalidDigest),
             -5 => return Err(CspError::InvalidFrameOrigin),
             n => {
@@ -194,7 +197,10 @@ fn publish(
         )
         .unwrap();
         if n == -1 {
-            dst.resize(dst.len() * 2, 0);
+            dst.resize(
+                next_capacity(dst.len()).ok_or("policy page exceeds the u32 ABI")?,
+                0,
+            );
             continue;
         }
         if n == -13 {

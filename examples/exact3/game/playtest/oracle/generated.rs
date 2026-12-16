@@ -22,21 +22,107 @@ fn zero_bounds() -> usize {
     let mut snap: LookSnapshot = include!(concat!(env!("WORK"), "/snapshot.rs"));
     snap.seen.truncate(2);
     snap.view_size_px = [100, 100];
-    let owner = Owner::Entity(Entity { index: 1, generation: 1 });
+    let owner = Owner::Entity(Entity {
+        index: 1,
+        generation: 1,
+    });
     let mut checked = 0;
     for signs in 0u32..256 {
         for (i, row) in snap.seen.iter_mut().enumerate() {
             row.owner = owner.clone();
             for (j, coord) in row.rect_px.iter_mut().enumerate() {
-                *coord = f32::from_bits(((signs >> (4*i+j)) & 1) << 31);
+                *coord = f32::from_bits(((signs >> (4 * i + j)) & 1) << 31);
             }
         }
         let a = original_bounds::resolve_owner_actionability(&snap, &owner).unwrap();
         let b = mixed_bounds::resolve_owner_actionability(&snap, &owner).unwrap();
-        assert_eq!(a.rect_px.map(f32::to_bits), b.rect_px.map(f32::to_bits), "signs={signs}");
+        assert_eq!(
+            a.rect_px.map(f32::to_bits),
+            b.rect_px.map(f32::to_bits),
+            "signs={signs}"
+        );
         checked += 1;
     }
     checked
+}
+
+mod pixel_edges {
+    include!(concat!(env!("WORK"), "/pixel.rs"));
+
+    #[derive(Clone)]
+    struct Geometry(usize, f32);
+
+    impl Geometry {
+        fn scene(&self, read: &Read<'_>, view: ViewId) -> Option<(IdScene, ProducerIdTable)> {
+            let (mut scene, table) = CounterAdapter.build_id_scene(read, view)?;
+            let item = &mut scene.items[0];
+            if self.0 < 16 {
+                item.mvp[self.0 / 4][self.0 % 4] = self.1;
+            } else {
+                let v = &mut item.vertices[(self.0 - 16) / 5];
+                let j = (self.0 - 16) % 5;
+                if j < 3 {
+                    v.position[j] = self.1;
+                } else {
+                    v.uv[j - 3] = self.1;
+                }
+            }
+            Some((scene, table))
+        }
+    }
+
+    macro_rules! adapter {
+        ($lib:ident) => {
+            impl $lib::PlaytestAdapter<CounterGame> for Geometry {
+                fn build_id_scene(
+                    &self,
+                    read: &Read<'_>,
+                    view: ViewId,
+                ) -> Option<(IdScene, ProducerIdTable)> {
+                    self.scene(read, view)
+                }
+            }
+        };
+    }
+    adapter!(exact_game_playtest);
+    adapter!(ported);
+
+    pub(super) fn check() -> usize {
+        let mut count = 0;
+        for i in 0..36 {
+            for bits in [
+                0, 0x80000000, 1, 0x80000001, 0x7f800000, 0xff800000, 0x7fc01234, 0xffc00001,
+                0x3f800000,
+            ] {
+                let g = Geometry(i, f32::from_bits(bits));
+                let a = PlaytestSession::<CounterGame, _>::new(
+                    CounterArgs::default(),
+                    42,
+                    id_v1(),
+                    g.clone(),
+                )
+                .unwrap();
+                let b = ported::PlaytestSession::<CounterGame, _>::new(
+                    CounterArgs::default(),
+                    42,
+                    id_v1(),
+                    g,
+                )
+                .unwrap();
+                for (x, y) in [(0, 0), (8, 8), (15, 15), (16, 8)] {
+                    let original = a.pick_pixel(x, y, ViewId(0));
+                    let mixed = b.pick_pixel(x, y, ViewId(0));
+                    assert_eq!(
+                        format!("{original:?}"),
+                        format!("{mixed:?}"),
+                        "component {i} {bits:x} pixel {x},{y}"
+                    );
+                    count += 1;
+                }
+            }
+        }
+        count
+    }
 }
 
 mod fixture {
@@ -263,12 +349,24 @@ mod fixture {
         b.set_max_step_budget(u64::MAX).unwrap();
         macro_rules! flick {
             ($session:ident, $x:expr) => {
-                $session.flick_leased(Player(0), ViewId(0), [$x, 0.], [1., 1.],
-                                      u64::MAX, true, [2, 2], 1., None)
+                $session.flick_leased(
+                    Player(0),
+                    ViewId(0),
+                    [$x, 0.],
+                    [1., 1.],
+                    u64::MAX,
+                    true,
+                    [2, 2],
+                    1.,
+                    None,
+                )
             };
         }
         let invalid = flick!(a, f32::NAN).unwrap_err();
-        assert_eq!(format!("{invalid:?}"), format!("{:?}", flick!(b, f32::NAN).unwrap_err()));
+        assert_eq!(
+            format!("{invalid:?}"),
+            format!("{:?}", flick!(b, f32::NAN).unwrap_err())
+        );
         let hook = std::panic::take_hook();
         std::panic::set_hook(Box::new(|_| {}));
         let stock = catch_unwind(AssertUnwindSafe(|| flick!(a, 0.)));
@@ -276,7 +374,9 @@ mod fixture {
         std::panic::set_hook(hook);
         let mut checked = 0;
         for payload in [stock.unwrap_err(), mixed.unwrap_err()] {
-            let text = payload.downcast_ref::<&str>().copied()
+            let text = payload
+                .downcast_ref::<&str>()
+                .copied()
                 .or_else(|| payload.downcast_ref::<String>().map(String::as_str));
             assert_eq!(text, Some("capacity overflow"));
             checked += 1;
@@ -323,7 +423,140 @@ mod fixture {
         n
     }
 
+    include!(concat!(env!("WORK"), "/flick.rs"));
+
+    // Exercise values JSON cannot spell through the typed Rust API. Drive
+    // equality includes exact f32 bytes for accepted axis events.
+    fn float_edges() -> usize {
+        let mut count = 0;
+        let mut snap: LookSnapshot = include!(concat!(env!("WORK"), "/snapshot.rs"));
+        snap.seen.truncate(1);
+        let owner = snap.seen[0].owner.clone();
+        let mut r = Rng(0xdac0_21ff);
+        let bits = [
+            0, 0x80000000, 1, 0x80000001, 0x7f800000, 0xff800000, 0x7fc01234, 0xffc00001,
+            0x7f7fffff, 0x3f800000, 0xbf800000,
+        ];
+        for word in bits
+            .into_iter()
+            .chain((0..256).map(|_| r.n(1usize << 32) as u32))
+        {
+            let f = f32::from_bits(word);
+            let mut out = [0; 48];
+            let n = pt::pt_fixed(word, &mut out).unwrap() as usize;
+            assert_eq!(format!("{f:.3}").as_bytes(), &out[..n], "fixed {word:x}");
+            count += 1;
+            for j in 0..6 {
+                let mut coords = [1., 2., 12., 20., 3., 5.];
+                coords[j] = f;
+                let row = &mut snap.seen[0];
+                row.rect_px = coords[..4].try_into().unwrap();
+                row.visible_point_px = Some([coords[4], coords[5]]);
+                row.visible_pixels = Some(1);
+                let a = super::original_bounds::resolve_owner_actionability(&snap, &owner).unwrap();
+                let b = super::mixed_bounds::resolve_owner_actionability(&snap, &owner).unwrap();
+                assert_eq!(a.rect_px.map(f32::to_bits), b.rect_px.map(f32::to_bits));
+                assert_eq!(
+                    a.action_point_px.map(|v| v.map(f32::to_bits)),
+                    b.action_point_px.map(|v| v.map(f32::to_bits))
+                );
+                count += 1;
+            }
+            for j in 0..5 {
+                let mut v = [3., 5., 7., 8., 1.];
+                v[j] = f;
+                let [x, y, u, w, z] = v;
+                let p = Player(0);
+                let view = ViewId(42);
+                let size = [320, 240];
+                let (mut a, mut b) = pair();
+                macro_rules! same {
+                    ($op:ident($($arg:expr),*)) => {{
+                        let left = a.$op($($arg),*);
+                        let right = b.$op($($arg),*);
+                        assert_eq!(format!("{left:?}"),format!("{right:?}"),"{} {word:x} {j}",stringify!($op));
+                        count += 1;
+                    }};
+                }
+                if j < 2 {
+                    same!(axis(p, "analog", [x, y]));
+                }
+                if j < 2 || j == 4 {
+                    same!(pointer(p, view, PointerPhase::Down, x, y, size, z));
+                    same!(reset_input(p));
+                }
+                same!(drag(p, view, [x, y], [u, w], 3, size, z));
+                assert_eq!(
+                    a.export_drive_bytes().unwrap(),
+                    b.export_drive_bytes().unwrap()
+                );
+                if j < 4 {
+                    for mode in [1, 2] {
+                        compare_flick(mode, [x, y], [u, w], 50., 60.);
+                        count += 1;
+                    }
+                }
+            }
+        }
+        for f in [
+            0.,
+            -0.,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+            f64::NAN,
+            f64::from_bits(1),
+            f64::MAX,
+            1.,
+        ] {
+            for mode in [1, 2] {
+                compare_flick(mode, [0., -0.], [1., 2.], f, 60.);
+                compare_flick(mode, [0., -0.], [1., 2.], 50., f);
+                count += 2;
+            }
+        }
+        count
+    }
+
+    fn compare_flick(mode: u32, from: [f32; 2], target: [f32; 2], ms: f64, hz: f64) {
+        let stock = resolve_flick_params(
+            from,
+            (mode == 1).then_some(target),
+            (mode == 2).then_some(target),
+            None,
+            Some(ms),
+            hz,
+        );
+        let mut d = [0; 3];
+        let result = pt::pt_flick(
+            mode | 8,
+            from[0].to_bits(),
+            from[1].to_bits(),
+            target[0].to_bits(),
+            target[1].to_bits(),
+            0,
+            ms.to_bits(),
+            hz.to_bits(),
+            &mut d,
+        )
+        .unwrap();
+        match stock {
+            Ok(([x, y], n)) => {
+                assert_eq!(result, 0);
+                assert_eq!(d, [n, x.to_bits().into(), y.to_bits().into()]);
+            }
+            Err(PlaytestError::NonFiniteInput(field)) => {
+                assert_eq!(result, if field == "flick.to" { 7 } else { 6 })
+            }
+            Err(PlaytestError::InvalidScale(msg)) => {
+                assert_eq!(result, if msg.starts_with("tick_hz") { 1 } else { 3 })
+            }
+            Err(err) => panic!("{err:?}"),
+        }
+    }
+
     pub(super) fn compare() {
+        let float_edges = float_edges();
+        let geometry_edges = super::pixel_edges::check();
         let zero_pairs = super::zero_bounds();
         let long_strings = parser_edges();
         let panics = capacity();
@@ -491,7 +724,9 @@ mod fixture {
                 std::process::exit(1)
             }
         }
-        println!(r#"{{"seed":{SEED},"zero_pairs":{zero_pairs},"long_strings":{long_strings},"capacity_panics":{panics},"chunk_checks":{chunks},"calls":{calls:?},"refusals":{refusals:?}}}"#);
+        println!(
+            r#"{{"geometry_edges":{geometry_edges},"float_edges":{float_edges},"seed":{SEED},"zero_pairs":{zero_pairs},"long_strings":{long_strings},"capacity_panics":{panics},"chunk_checks":{chunks},"calls":{calls:?},"refusals":{refusals:?}}}"#
+        );
     }
 }
 fn main() {

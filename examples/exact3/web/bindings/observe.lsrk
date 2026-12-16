@@ -1,0 +1,76 @@
+from "walk.lsrk" import web_active_resource_inputs, web_active_handler_codes, web_active_walk
+
+// One contiguous range table and a cumulative end per resource. Callers
+// lend the shared Code columns and storage, never pre-expanded resources.
+fn web_bindings_resources(rows: Slice[u32], args, pages: Slice[u64], edit ranges: Slice[u64], edit ends: Slice[u32]) -> i64:
+	facets fuel
+	if rows.len%7!=0 or pages.len%3!=0: return -3
+	if ends.len<rows.len/7: return -1
+	var n: u32=0
+	for i in 0..<rows.len/7:
+		let count=web_active_resource_inputs(row: rows.tail(i*7).take(7), args:, pages:, edit dst: ranges.tail_mut(n))
+		if count<0: return count
+		n+=as_u32(count)
+		ends[i]=n
+	return as_i64(n)
+
+fn web_bindings_local(data, owners: Slice[u8], roots, derives, ranges: Slice[u64], ends: Slice[u32], edit stack, edit dst: Slice[u64]) -> i64:
+	facets fuel
+	let n=web_active_walk(mode: 1, wanted: 6, router: 0, data:, roots:, derives:, resources: ranges, ends:, init: roots.take(0), seeds: ends.take(0), edit stack:, edit dst:)
+	if n<0: return n
+	for i in 0..<as_u32(n):
+		let slot=dst[i]
+		if slot>=as_u64(owners.len): return -3
+		if owners[as_u32(slot)]!=0: return 1
+	return 0
+
+// Result bit zero is the whole-view reader, bit one partitions by arm.
+// Common code precedes the guarded runs. Only walk it separately when a
+// partition can actually be used.
+@export_abi
+pub fn web_bindings_member_policy(flags, common, arms: u32, data, owners: Slice[u8], roots, derives, args, pages: Slice[u64], resources: Slice[u32], edit ranges: Slice[u64], edit ends: Slice[u32], edit stack, edit dst: Slice[u64]) -> i64:
+	facets fuel
+	if common>roots.len: return -3
+	if (flags&1)==0: return 0
+	let n=web_bindings_resources(rows: resources, args:, pages:, edit ranges:, edit ends:)
+	if n<0: return n
+	let wide=web_bindings_local(data:, owners:, roots:, derives:, ranges: ranges.take(as_u32(n)), ends: ends.take(resources.len/7), edit stack:, edit dst:)
+	if wide<0: return wide
+	if (flags&2)!=0 or arms==0 or (arms==1 and wide==0): return wide
+	let local=web_bindings_local(data:, owners:, roots: roots.take(common), derives:, ranges: ranges.take(as_u32(n)), ends: ends.take(resources.len/7), edit stack:, edit dst:)
+	if local<0: return local
+	if local!=0: return wide
+	return wide+2
+
+fn web_bindings_roots(roots, handlers, args: Slice[u64], edit ranges: Slice[u64]) -> i64:
+	facets fuel
+	if handlers.len%2!=0: return -3
+	if roots.len>ranges.len: return -1
+	for i in 0..<roots.len: ranges[i]=roots[i]
+	var used=roots.len
+	for i in 0..<handlers.len/2:
+		let packed=handlers[i*2+1]
+		let start=as_u32(packed>>32)
+		let count=as_u32(packed)
+		if start>args.len or count>args.len-start: return -3
+		let n=web_active_handler_codes(body: handlers[i*2], args: args.tail(start).take(count), edit dst: ranges.tail_mut(used))
+		if n<0: return n
+		used+=as_u32(n)
+	return as_i64(used)
+
+// The caller supplies visible roots, writable action spans and initial
+// mutation/frame ids. K closes writes and follows initializers, removing
+// the router only after the shared walk has visited all dependencies.
+@export_abi
+pub fn web_bindings_reached(router, initial: u32, data: Slice[u8], roots, handlers, actions, derives, args, pages: Slice[u64], resources: Slice[u32], init: Slice[u64], edit seeds: Slice[u32], edit ranges: Slice[u64], edit ends: Slice[u32], edit stack, edit dst: Slice[u64]) -> i64:
+	facets fuel
+	if initial>seeds.len: return -1
+	let n=web_bindings_resources(rows: resources, args:, pages:, edit ranges:, edit ends:)
+	if n<0: return n
+	let count=web_bindings_roots(roots:, handlers:, args:, edit ranges: ranges.tail_mut(as_u32(n)))
+	if count<0: return count
+	let k=web_active_walk(mode: 1, wanted: 34, router:, data:, roots: actions, derives:, resources: ranges.take(as_u32(n)), ends: ends.take(resources.len/7), init:, seeds: seeds.take(0), edit stack:, edit dst:)
+	if k<0: return k
+	if as_u32(k)>seeds.len-initial: return -1
+	for i in 0..<as_u32(k): seeds[initial+i]=as_u32(dst[i])
+	return web_active_walk(mode: 2, wanted: 6, router:, data:, roots: ranges.take(as_u32(n)+as_u32(count)), derives:, resources: ranges.take(as_u32(n)), ends: ends.take(resources.len/7), init:, seeds: seeds.take(initial+as_u32(k)), edit stack:, edit dst:)

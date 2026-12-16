@@ -1,0 +1,41 @@
+from "records.lsrk" import PlanBytes, PlanTable, PlanText, PlanEventKind, PlanRange, PlanHandlersRow, PlanNodesRow, PlanArmsRow, PlanRegionKind, PlanCode, PlanRegionsRow, PlanStrId, PlanLocalesRow
+from "tables.lsrk" import plan_nodes_of, plan_arms_of, plan_regions_of, plan_handlers_of, plan_locales_of
+from "tables.lsrk" import plan_nodes_read, plan_arms_read, plan_regions_read, plan_handlers_read, plan_locales_read
+from "admission_plan_types.lsrk" import CpAdmissionPlan
+
+// Keep tables, cells, spans and backing bytes fixed until the last read.
+pub fn cp_admission_plan(tables: Arena[PlanTable]) -> CpAdmissionPlan:
+	facets no_gc
+	return CpAdmissionPlan(nodes: plan_nodes_of(tables), arms: plan_arms_of(tables), regions: plan_regions_of(tables), handlers: plan_handlers_of(tables), locales: plan_locales_of(tables))
+
+// First three words of the CLI extra columns for one node. No arm and
+// an arm in a root region both contribute an absent region parent.
+pub fn cp_admission_node(plan: CpAdmissionPlan, cells: Arena[u64], data: Slice[u8], id: u32, edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if id>=plan.nodes.rows or dst.len<3: return false
+	let node=plan_nodes_read(t: plan.nodes, cells:, data:, id:)
+	var parent: u32=~0
+	if node.arm!=~0:
+		if node.arm>=plan.arms.rows: return false
+		let arm=plan_arms_read(t: plan.arms, cells:, data:, id: node.arm)
+		if arm.region>=plan.regions.rows: return false
+		let region=plan_regions_read(t: plan.regions, cells:, data:, id: arm.region)
+		parent=region.parent
+	dst[0]=as_u32(node.node_type)
+	dst[1]=node.parent
+	dst[2]=parent
+	return true
+
+// Pass a Handler site's secondary id. Event identity is the schema
+// wire, independent of Debug spelling or the handler's action id.
+pub fn cp_admission_handler(plan: CpAdmissionPlan, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanHandlersRow:
+	facets no_gc, fuel
+	requires id<plan.handlers.rows
+	return plan_handlers_read(t: plan.handlers, cells:, data:, id:)
+
+// A lent PlanText indexes data, an owned one the caller's string arena.
+pub fn cp_admission_locale(plan: CpAdmissionPlan, cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], id: u32) -> PlanText:
+	facets no_gc, fuel
+	requires id<plan.locales.rows
+	let locale=plan_locales_read(t: plan.locales, cells:, data:, id:)
+	return spans.at(locale.name.index)

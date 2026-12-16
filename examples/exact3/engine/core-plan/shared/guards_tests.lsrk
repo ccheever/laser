@@ -1,0 +1,96 @@
+from "types.lsrk" import CpRouteGuardSpec, CpSpan
+from "image_types.lsrk" import CpImageReads
+from "guard_types.lsrk" import CpGuardSet, CpGuardWalk
+from "guards.lsrk" import cp_guard_add, cp_guard_hold, cp_guard_union, cp_guard_empty, cp_guard_begin, cp_guard_settle, cp_guard_finish, cp_guard_walk, cp_guard_next, cp_guard_answer
+
+pub fn test_cp_guard_install() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[CpRouteGuardSpec]=arena_new(0)
+	var spans: Arena[CpSpan]=arena_new(0)
+	var ids: Arena[u32]=arena_new(0)
+	var tiny: Arena[u32]=arena_new(4)
+	var short: FixedArray[u64,1]=fixed_new()
+	var keys: FixedArray[u64,2]=fixed_new()
+	var r: FixedArray[u32,3]=fixed_new()
+	r[0]=22
+	r[1]=0
+	r[2]=22
+	if cp_guard_hold(rows)!=~0: return false
+	if cp_guard_add(edit rows:, edit spans:, edit ids: tiny, route: 9, steps: 23, redirect: 8, hold: 0, resources: r.as_slice()): return false
+	if tiny.len!=0 or rows.len!=0 or spans.len!=0: return false
+	if cp_guard_add(edit rows:, edit spans:, edit ids:, route: 0, steps: 0, redirect: 0, hold: 0, resources: r.as_slice()): return false
+	for i in 0..<3:
+		var hold: u32=~0
+		if i!=0: hold=i-1
+		if not cp_guard_add(edit rows:, edit spans:, edit ids:, route: 9, steps: i+1, redirect: 8, hold:, resources: r.as_slice()): return false
+		if rows.at(i).resources!=i+1 or spans.at(i).first!=3*i or spans.at(i).count!=3: return false
+	if cp_guard_hold(rows)!=0 or ids.len!=9: return false
+	if cp_guard_union(ids:, edit keys: short.as_mut_slice())!=~0: return false
+	if cp_guard_union(ids:, edit keys: keys.as_mut_slice())!=2: return false
+	return keys[0]==0 and keys[1]==22
+
+pub fn test_cp_guard_banks() -> bool:
+	facets no_gc, fuel
+	var short: FixedArray[u64,1]=fixed_new()
+	var left: FixedArray[u64,2]=fixed_new()
+	var right: FixedArray[u64,2]=fixed_new()
+	var state=cp_guard_empty()
+	if cp_guard_settle(edit state:, edit work: right.as_mut_slice(), resource: 1): return false
+	if cp_guard_finish(edit state:, accepted: true, redirect_reset: false): return false
+	if not cp_guard_begin(edit state:, live: left.as_slice(), edit work: right.as_mut_slice(), reset: false, guarded: true): return false
+	if cp_guard_begin(edit state:, live: left.as_slice(), edit work: right.as_mut_slice(), reset: false, guarded: true): return false
+	if not cp_guard_settle(edit state:, edit work: right.as_mut_slice(), resource: 0x100000003): return false
+	for i in 0..<2:
+		if not cp_guard_settle(edit state:, edit work: right.as_mut_slice(), resource: 3): return false
+	if cp_guard_settle(edit state:, edit work: right.as_mut_slice(), resource: 4): return false
+	if right[0]!=3 or right[1]!=0x100000003 or state.current.size!=0 or state.next.size!=2: return false
+	if not cp_guard_finish(edit state:, accepted: true, redirect_reset: false): return false
+	if not state.right or state.staging or state.current.size!=2 or state.next.size!=0: return false
+	if cp_guard_begin(edit state:, live: right.as_slice(), edit work: short.as_mut_slice(), reset: false, guarded: true): return false
+	for i in 0..<3:
+		if not cp_guard_begin(edit state:, live: right.as_slice(), edit work: left.as_mut_slice(), reset: true, guarded: i==1): return false
+		if i==1:
+			if state.next.size!=0: return false
+		else:
+			if state.next.size!=2 or left[0]!=3 or left[1]!=0x100000003: return false
+		if not cp_guard_finish(edit state:, accepted: i==2, redirect_reset: true): return false
+		if i!=2 and (not state.right or state.current.size!=2): return false
+	return not state.right and state.current.size==0 and not state.staging
+
+pub fn test_cp_guard_scan() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[CpRouteGuardSpec]=arena_new(0)
+	var spans: Arena[CpSpan]=arena_new(0)
+	var ids: Arena[u32]=arena_new(0)
+	var r: FixedArray[u32,2]=fixed_new()
+	r[0]=2
+	r[1]=9
+	for i in 0..<3:
+		if not cp_guard_add(edit rows:, edit spans:, edit ids:, route: i%2, steps: i+5, redirect: i+8, hold: 4, resources: r.as_slice().take(i)): return false
+	var keys: FixedArray[u64,2]=fixed_new()
+	keys[0]=2
+	keys[1]=9
+	for i in 0..<5:
+		var walk=cp_guard_walk(route: 0, linked: i!=0)
+		var settled=CpImageReads(size: 2)
+		if i==1: settled.size=1
+		let first=cp_guard_next(edit walk:, rows:, spans:, ids:, settled:, keys: keys.as_slice())
+		if i==0:
+			if first!=0 or walk.verdict!=1 or walk.cursor!=0: return false
+			continue
+		if first!=5 or walk.verdict!=0 or walk.waiting!=5 or walk.cursor!=1: return false
+		if cp_guard_next(edit walk:, rows:, spans:, ids:, settled:, keys: keys.as_slice())!=0: return false
+		if cp_guard_answer(edit walk:, steps: 7, allowed: true): return false
+		if not cp_guard_answer(edit walk:, steps: 5, allowed: i!=2): return false
+		let second=cp_guard_next(edit walk:, rows:, spans:, ids:, settled:, keys: keys.as_slice())
+		if i==1:
+			if second!=0 or walk.verdict!=2 or walk.waiting!=0: return false
+		else if i==2:
+			if second!=0 or walk.verdict!=3 or walk.redirect!=8 or walk.cursor!=1: return false
+		else:
+			if second!=7 or walk.cursor!=3: return false
+			if not cp_guard_answer(edit walk:, steps: 7, allowed: i==4): return false
+			if cp_guard_next(edit walk:, rows:, spans:, ids:, settled:, keys: keys.as_slice())!=0: return false
+			if i==3 and (walk.verdict!=3 or walk.redirect!=10): return false
+			if i==4 and (walk.verdict!=1 or walk.redirect!=0): return false
+	return true

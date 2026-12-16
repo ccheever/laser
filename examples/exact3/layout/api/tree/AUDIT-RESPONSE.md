@@ -1,8 +1,9 @@
 # Layout API tree audit response
 
-This response covers both independent reports. The numbered references
-below use AUDIT.md for the Darwin review and AUDIT-2.md for the Linux
-review. The reference is Exact3 fa6a2bcc with Rust 1.100.1.
+The current findings and their reproduction steps appear under
+[Third audit](#third-audit). Earlier sections cover the preceding
+Darwin and Linux reviews using their original report numbers.
+The reference is Exact3 fa6a2bcc with Rust 1.100.1.
 
 ## Bitmap edits and rollback timing
 
@@ -175,3 +176,24 @@ K inputs and Wasm build are unchanged. On Linux, Clang's -### dry run
 changed from ld.lld to ld under the override. The Apple SDK remains
 unverified. The test gate now also checks report version 2, the exact
 entry path, complete status, no entry errors and every test status.
+
+The additional sweep has 42 sampled changes across 21 files. Each
+line in oracle/audit.tsv carries the compiler that ran it. The two
+survivors in mutation-survivors.tsv are equal-value assignments or an
+unreachable free-list equality. The three newly exposed behavioral
+changes were refused after adding the float, orphan-walk and formatter
+length tests. The last of these includes both short and excess inputs.
+
+### Third audit verification
+
+The Linux archive at acdaf7b59b supersedes the earlier reproduction
+counts. Compiler 3214567e certified both native64 and wasm32 with
+2,918 of 4,802 sites approved per target. The build ran with the Rust
+tree unset. The full check reproduced the committed answers, passed
+170 main and 29 limits tests on all three arms, entered 403 of 403
+tracked functions and refused all 32 directed mutants. The integrated
+release suites passed 112 layout and 67 flex tests. The adapter checks
+refused 34 method omissions and 71 binding bypasses. The new contents
+and counter traces are under contents and turn_boundaries in
+evidence.json. REPORT.md gives the remaining typed storage, journal
+and formatting work. The three implementation rows stay partial.

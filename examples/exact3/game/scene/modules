@@ -17,3 +17,6 @@ digest.lsrk
 vendor/base/006/fields.lsrk
 vendor/base/006/number.lsrk
 sentences.lsrk
+
+layout_rows.lsrk
+layout.lsrk

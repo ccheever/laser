@@ -1,0 +1,41 @@
+file	line	class	was	became	result
+retain.lsrk	10	1	keys.len==0	false	refused
+retain.lsrk	11	1	!=	==	refused
+retain.lsrk	11	1	role!=5 and role!=6 and role!=13 and role!=17 and role!=18	false	refused
+retain.lsrk	11	1	!=	==	refused
+retain.lsrk	13	1	role==18	true	refused
+retain.lsrk	14	1	<	<=	refused
+retain.lsrk	17	1	role==13	false	refused
+retain.lsrk	22	1	==	!=	refused
+retain.lsrk	35	1	mask>16 or fields.len!=7	true	refused
+retain.lsrk	36	1	false	true	refused
+retain.lsrk	36	1	==	!=	refused
+retain.lsrk	36	1	and	or	refused
+retain.lsrk	36	1	(mask&1)==0 and file.len!=0	true	refused
+retain.lsrk	36	1	!=	==	refused
+retain.lsrk	37	1	(mask&8)==0 and fix.len!=0	false	refused
+retain.lsrk	37	1	==	!=	refused
+retain.lsrk	39	1	>	>=	refused
+retain.lsrk	39	1	size>as_u64(dst.len)	false	refused
+retain.lsrk	40	1	false	true	refused
+retain.lsrk	40	1	not	(removed)	refused
+retain.lsrk	41	1	not	(removed)	refused
+retain.lsrk	41	1	not	(removed)	refused
+retain.lsrk	49	1	false	true	refused
+retain.lsrk	52	1	slot==0xffffffff	true	refused
+retain.lsrk	52	1	==	!=	refused
+retain.lsrk	57	1	!=	==	refused
+retain.lsrk	57	1	(d.mask&2)!=0	false	refused
+retain.lsrk	57	1	(d.mask&2)!=0	true	refused
+retain.lsrk	58	1	!=	==	refused
+retain.lsrk	58	1	(d.mask&4)!=0	true	refused
+retain.lsrk	70	1	not ok	true	refused
+retain.lsrk	70	1	not	(removed)	refused
+retain.lsrk	71	1	last==0	true	refused
+retain.lsrk	71	1	last==0	false	refused
+retain.lsrk	72	1	last==2	false	refused
+retain.lsrk	72	1	==	!=	refused
+retain.lsrk	72	1	last==2	true	refused
+retain.lsrk	73	1	completed<count	false	refused
+retain.lsrk	73	1	<	<=	refused
+retain.lsrk	73	1	completed<count	true	refused

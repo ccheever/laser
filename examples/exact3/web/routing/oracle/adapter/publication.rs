@@ -84,5 +84,5 @@ pub(crate) fn documents(plan:&Plan,exact_paths:bool)->DocumentResult {
             rows.push(manifest(true,rd.status as u32,plan.str(rd.from_pattern),plan.str(target.pattern),plan.str(rd.param_map)));
         }
     }
-    Ok((docs,format!("[{}]",rows.join(",")).into_bytes(),shells))
+    Ok((docs,manifest_json(&rows),shells))
 }

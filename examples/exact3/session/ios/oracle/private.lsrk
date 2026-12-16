@@ -518,6 +518,7 @@ pub fn test_ios_lease_failures() -> bool:
 	let message=b"use exact-session-ios leases <output-root>"
 	if ios_usage(edit dst: output.as_mut_slice())!=as_i64(message.len): return false
 	if not output.as_slice().eq_at(0, message): return false
+	if ios_main(edit job: state.as_mut_slice().take_mut(17), prev: 0, verb: b"leases", argc: 2, ok: true, present: false)!=8: return false
 	if ios_main(edit job: state.as_mut_slice().take_mut(17), prev: 1, verb: b"", argc: 0, ok: true, present: false)!=8: return false
 	if ios_main(edit job: state.as_mut_slice(), prev: 6, verb: b"", argc: 0, ok: false, present: false)!=8: return false
 	if ios_main(edit job: state.as_mut_slice(), prev: 1, verb: b"", argc: 0, ok: true, present: false)!=2: return false

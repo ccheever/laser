@@ -44,3 +44,28 @@ No previously passing case was removed.
 On 3214567e kmutate also checked the declaration-only file. Its
 unchanged run passed in 16 seconds and it found zero possible
 edits. The output rows.tsv contains only the column names.
+
+## Shared publication providers on 3214567e
+
+Only publisher.lsrk and publish.lsrk changed. All samples below used
+the same command and seed as above. The rows.tsv declarations and
+the external providers were unchanged by this group. For each survivor
+we reran the exact edit from the TSV with the additional probes.
+
+* shown.tsv recorded 37 refusals, three survivors and zero timeouts.
+  The edits at lines 187 and 305 accepted failure to append an event
+  or a removal. The test generator now injects the failed allocation
+  into a private copy of each actual function, keeping the failure
+  branch intact. Injecting the failure into the header loop alone
+  missed the second site. The probe now targets the removal loop.
+  Both edits failed test_ce_publish_allocations. The weaker length
+  guard on line 489 failed test_ce_publish_parts. Each run reported
+  228/229 passing on all three native arms.
+* view.tsv recorded 36 refusals, four survivors and zero timeouts.
+  The added test_ce_publish_internals rejected all four on replay,
+  including the changed comparison for generations of one slot,
+  forced navigation on a projection, acceptance of an unlinked
+  receiver and allocating a new queue on every append. Lines 108,
+  310, 340 and 383 each failed with 230/231 passing. inspect.lsrk
+  supplies private methods only in the test build. Replays used
+  the later command displacement fix, below those four lines.

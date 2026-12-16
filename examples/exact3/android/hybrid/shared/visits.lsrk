@@ -1,0 +1,19 @@
+// The engine's popped visit list is ordered. Preserve duplicates and
+// every bit of a visit, including the placeholder bit.
+pub record AhPoppedVisits:
+	count: u32
+
+pub fn ah_visits_create() -> AhPoppedVisits:
+	return AhPoppedVisits(count:0)
+
+pub fn ah_visits_find(s: AhPoppedVisits,start: u32) -> u64:
+	if start>s.count: return 0xffffffffffffffff
+	return as_u64(s.count-start)
+
+pub fn ah_visits_replace(edit s: AhPoppedVisits,edit dst: Slice[u64],src: Slice[u64]) -> u32:
+	facets fuel
+	requires s.count<=dst.len
+	if src.len>dst.len: return src.len
+	for i in 0..<src.len: dst[i]=src[i]
+	s.count=src.len
+	return 0
