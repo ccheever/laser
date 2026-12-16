@@ -231,6 +231,10 @@ def generated():
     counts=json.loads(run(work.parent/'debug/examples/door_generate'))
     assert len(counts)==13 and min(counts)>=1000000
     evidence['generated']=dict(zip(['fill','account_value','outcome_value','header_scan','grant_reader','kept_path','source_lookup','source_tag','moving','refused','stable_filter','fence_holding','viewport_bits'],counts))
+    # Cargo test builds every example in the overlay. Retire only the
+    # temporary differential after all its checks have run. It links the
+    # test-only packet decoder that the production ABI deliberately omits.
+    (door/'examples/door_generate.rs').unlink()
     save()
 if mode==['generate']:
     generated()
