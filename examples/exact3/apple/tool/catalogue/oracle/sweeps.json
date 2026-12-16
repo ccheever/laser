@@ -837,5 +837,31 @@
     "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
     "tests_sha256": "951b2fff694b08e3b10679735c18b363ab84a33938aea7d4037d940e0a208d2d",
     "comparisons": 25
+  },
+  "metadata.lsrk": {
+    "seeded": 40,
+    "refused": 36,
+    "equivalent": 4,
+    "source_sha256": "25871c69d4505e215fbe96a302ba3f08ac4f4fa195b6359c6e938851c5368254",
+    "providers": {
+      "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "../vendor/web-bake/json_error.lsrk": "3297d8274670e947b4f53a21ae199f595844a0a4d4b97db7d6f05f012b371dce",
+      "../vendor/web-bake/bytes.lsrk": "539bb766383ca9a0f90eb85c0a4345150add658a402b4d71da273ece8ec127b7",
+      "../vendor/web-bake/errors.lsrk": "6b41a37c216976051968e83fc68e126177eaa5e906692dc3e4428c9b619cc577",
+      "../shared/cargo_messages.lsrk": "26a116ccad9c905550e7c48d7f2479423fc2515e4f869a3ab4753b8d06394a4b",
+      "oracle/metadata_tests.py": "d5392ff8a90545d7baacc3da93b5fd6a442cd68c90c465744ffb411bd44d2341",
+      "oracle/metadata_vectors.jsonl": "52547aa2f43d9fb1bb19d7d3648e9e52ef3b28eb74554503f2f1d3251a39e36e",
+      "oracle/metadata_once.py": "c21110a3925186b3ea9b8c0bcb92316d31f55c96dbb0adc775190b2ac1228f4c"
+    },
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "tests_sha256": "d0d32ce2112138c8b5891d263af5d8ad06356783005dc888cf655190301bcd6a",
+    "comparisons": 50
   }
 }

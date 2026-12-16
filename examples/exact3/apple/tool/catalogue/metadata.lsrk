@@ -1,0 +1,23 @@
+// One metadata value. Return 1 for a missing or non-string target,
+// 2 for a decoded target, 3 for the original parser diagnostic and
+// 4 for a short scratch loan. Only 2 and 3 publish data.
+@export_abi
+pub fn at_host_metadata(data: Slice[u8], edit tape: Slice[u32], edit canonical: Slice[u8], edit dst: Slice[u8], edit length: Slice[u32]) -> u32:
+	facets fuel
+	if length.len==0: return 0
+	let n=base_json(s: data, edit tape:, edit dst: canonical)
+	if n == -1: return 4
+	if n<0:
+		let written=wb_json_error(s: data, edit dst:)
+		if written==4294967295: return 4
+		if written==0: return 0
+		length[0]=written
+		return 3
+	let value=canonical.take(as_u32(n))
+	let field=at_cargo_field(value:, quoted: b"\"target_directory\"")
+	if field>=value.len or value[field]!=34: return 1
+	var next: FixedArray[u32,1]=fixed_new()
+	let size=base_unquote(s: value, start: field, edit next: next.as_mut_slice(), edit dst:)
+	if size<0: return 4
+	length[0]=as_u32(size)
+	return 2

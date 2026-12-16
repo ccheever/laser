@@ -55,7 +55,7 @@ Run ./check.sh for the Rust reference, linked comparison and mutations.
 The original functions are compiled by path on macOS. This exercises
 the non-Unix implementation without changing the target of the crate.
 
-The catalogue harness has 1,764 Rust reference and probe lines, 2,398 Rust adapter lines and 5,463 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
+The catalogue harness has 1,764 Rust reference and probe lines, 2,424 Rust adapter lines and 5,633 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
 
 ## Cargo arguments
 
@@ -288,3 +288,7 @@ The additional interruption test takes about 42 seconds here. In an isolated lin
 ## Host build requests
 
 at_host_build_word supplies each metadata or build argument separately. at_host_build_next requests metadata, snapshot creation, wrapper lookup, command construction, execution and host artifact collection. A missing metadata target has its own error. at_host_build_path uses the original target spelling for the wrapper directory. The reference preserves the original functions with deterministic command results. The linked test asks Cargo for the real workspace target and inspects all three commands.
+
+## Cargo metadata
+
+at_host_metadata canonicalizes one value and selects target_directory from its outermost object. A missing or non-string target goes through the host request error. The parser publishes a separate status for a short loan. A syntax failure replays the same base_pull stream for the error text and byte column. The three files in vendor/web-bake match the published toolchain/web-bake implementation. The joined graph selects only the decimal writer from errors.lsrk.

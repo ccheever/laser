@@ -89,3 +89,7 @@ catalogue/home.lsrk	33	0	1	The directory watch slot is unused by the home mode.
 catalogue/home.lsrk	33	0	1	The configuration slot is unused by the home mode.
 catalogue/home.lsrk	34	0	1	Both ancestor tokens mark the presence of a pinned path. The actual path is supplied separately.
 catalogue/select.lsrk	43	32	33	The SHA-256 primitive writes exactly 32 bytes and the hex encoder reads just those 32. The unused extra scratch byte never escapes.
+catalogue/metadata.lsrk	10	<	<=	A successful canonical value has at least one byte. Errors and short loans are negative, so zero is unreachable.
+catalogue/metadata.lsrk	13	written==0	false	Parsing already failed in base_json. Replaying the same base_pull stream returns a nonempty diagnostic or the short buffer marker, never success.
+catalogue/metadata.lsrk	13	0	1	The error formatter cannot report a zero or one byte diagnostic. Each syntax error contains a message and its line and column. A short loan yields the u32 sentinel.
+catalogue/metadata.lsrk	18	>=	>	The field lookup returns an offset inside a complete canonical object or the u32 sentinel. A matching key always has a value and closing delimiter, so the offset cannot equal the length of that object.

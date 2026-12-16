@@ -659,3 +659,7 @@ The restart uses committed entries from an incomplete publication even though th
 ### Host build order
 
 An error preparing the third command prevents execution of the first two. The harness records all configurations before the first execution and checks every failure point. The target is one string even when it contains whitespace. A target equal to a double dash affects the insertion point of Cargo's JSON option. The wrapper request uses the previously selected target throughout.
+
+### Metadata diagnostics
+
+The target lookup runs after canonicalization. Escaped object names and the final occurrence of a repeated key therefore agree with the pinned serde_json reader. The malformed inputs compare the whole diagnostic, including byte columns after multibyte input and the recursion limit. The implementation reuses the unmodified web-bake JSON formatter with the same base scanner that rejects the input.

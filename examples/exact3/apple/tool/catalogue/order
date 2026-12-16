@@ -133,3 +133,7 @@ select.lsrk
 destinations.lsrk
 publisher.lsrk
 host_build.lsrk
+../vendor/web-bake/bytes.lsrk
+../vendor/web-bake/errors.lsrk
+../vendor/web-bake/json_error.lsrk
+metadata.lsrk
