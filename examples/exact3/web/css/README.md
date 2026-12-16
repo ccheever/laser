@@ -11,8 +11,8 @@ their style snapshots and event state.
 |---|---|---|
 | fmt_css_num | web_css_number | K selects precision and renders into a borrowed buffer |
 | fold_js_style_parts | web_css_fold | K accumulates adjacent JSON strings and quotes each run |
-| can_share_class | web_css_share | Census supplies sheet and region facts |
-| can_hoist_site, can_hoist_prefix, dynamic_style_ids | web_css_site | K reduces borrowed binding facts to eligibility and exclusions |
+| can_share_class | web_css_view_share | K follows parents and checks arm membership through the shared plan view |
+| can_hoist_site, can_hoist_prefix, dynamic_style_ids | web_css_requests, web_css_view_site, web_css_site | K reduces plan rows and provider replies to eligibility and exclusions |
 | normalize_css | web_css_normalize | K owns declaration spans, group selection, order and rendering |
 | Sheet, Sheet.enabled, Default | web_css_init, web_css_enabled | One private sheet per census. K sets the initial and retry sizes with web_css_capacity and exposes counts with web_css_count |
 | Sheet.MARK, SHEET_SLOT | WEB_CSS_MARK, WEB_CSS_SLOT | Immutable protocol bytes |
@@ -24,7 +24,7 @@ their style snapshots and event state.
 | snapshot_uses, diff_uses, replay_uses | web_css_snapshot, web_css_diff, web_css_replay | Sheet counts uses, activation cache retains copied deltas |
 | resolve | web_css_resolve | K parses markers, emits substitutions and records used IDs and breakpoints |
 | rules_css, rules_pairs | web_css_rules | K orders selected rules by class rank |
-| finalize_files | web_css_sheet_emit | K selects document classes, installs rules and remaps activation ranges. Publication owns files |
+| finalize_files | web_css_publish, web_css_sheet_emit | K loads and edits the shared file map, selects document classes, installs rules and remaps activation ranges. Publication owns files |
 
 | Rust in motion.rs | K interface | Owner |
 |---|---|---|
@@ -59,8 +59,11 @@ plus one. Zero in the last word means inline. Publication keeps the
 exported files and adopts remapped offsets only after the whole write.
 
 Binding words carry the raw u16 ID in the low half. Bits 16 through 20
-mean Style, kept, pointer-owned, link color and literal. The plan reader
-supplies these facts. K reduces them to a 256-byte exclusion vector and
+mean Style, kept, pointer-owned, link color and literal. K packs these words after selecting bindings from shared plan rows.
+The viewport supplies pointer membership. Lowering supplies expression
+kinds when K requests them. The nodes and resource providers decide
+retention and link color. The vendored plan reader follows unsettled
+derives to decide literal status. K reduces them to a 256-byte exclusion vector and
 a disposition of 0 (inline), 1 (whole) or 2 (prefix). JS arguments are
 concatenated UTF-8 with exclusive end offsets. Separate counts locate
 the end of the authored prefix and the beginning of live parts.
@@ -92,8 +95,8 @@ The parent owns the asset maps, diagnostic context and plan facts.
 * `./check.sh bench` records raw samples in baseline.json.
 
 On a compiler-only refresh, CSS_PREVIOUS_SWEEP can name a previous
-scratch webcss/audit directory. The runner requires identical generated
-cases and mutation test driver. Only files with identical source and
+scratch webcss/audit directory. The runner compares the mutation driver and the exact generated
+case closure of each file. Only files with identical source and
 closed test programs can reuse earlier results. The compiler used for
 each file is recorded. An ordinary clean run executes the full audit.
 

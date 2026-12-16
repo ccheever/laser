@@ -326,3 +326,30 @@ A direct single-thread retry ran the linked delivery executable with
 JavaScript copy again failed before the Rust test reached its seed loop.
 Several Bun cases exceeded their deadlines and other assertions also
 failed. See [the retry output](oracle/delivery-retry-failure.txt).
+
+## Shared plan view and sheet publication
+
+The plan view is a table of words. The shared K functions count nodes
+and step to a parent. The sheet requests only non-pin style bindings
+on the selected node. It queries nodes and resources for retention and
+link disposition, and reads literal expressions with the unchanged
+plan bytecode walker. The isolated check selects that walker's closure.
+Joining all six vendor files without the lead's text join produced
+“plan_utf8 failed certify no_alloc, plan_reader_str failed certify no_alloc”.
+Neither function is reachable here. The integration order keeps the
+whole files so the lead can coalesce identical declarations.
+
+K owns both file arenas and metadata matching. The caller lends the
+output as temporary rendering room before K stores all files in order.
+An insufficient buffer discards the private map. The adapter still
+projects the plan afresh per call, which can cost quadratic work across
+many sites. It also lends the retained sheet buffers and obtains pointer,
+lowering, tuple and mode facts from Rust. No parity or complete row claim.
+
+The focused three-arm run passed five tests. Three deliberate changes
+and four kmutate faults were refused, including the exact output size
+boundary. The first integrated build failed at the new adapter's direct
+index of Rows<BindingsRow> (E0608). It now calls Plan::binding with
+BindingsId. The original module and scoped Rust results in reference.json
+are earlier controls with the same Rust pin. The fresh differential adds
+one million comparisons of file bytes and remapped metadata.

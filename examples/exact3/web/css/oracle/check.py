@@ -34,7 +34,7 @@ def source():
         shutil.copyfile(f, work/f.name)
     import providers
     providers.stage(work)
-    imports, body = {}, []
+    imports, body = {}, [providers.plan()]
     for path in sorted(P(".").glob("*.lsrk")):
         for line in path.read_text().splitlines():
             if line.startswith("from "):
@@ -92,6 +92,7 @@ def replay():
         lines.append(f'pub fn test_web_css_num_{i}() -> bool:\n\tfacets fuel\n\treturn web_css_test_number(bits: {bits}, want: b"{want}")')
     lines.append(P("oracle/motion.lsrk").read_text())
     lines.append(P("oracle/traces.lsrk").read_text())
+    lines.append(P("oracle/seams.lsrk").read_text())
     traces.tests(lines)
     site_cases.tests(lines)
     exports.tests(lines)
