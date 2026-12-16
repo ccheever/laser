@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+style.lsrk	11	1	not	(removed)	refused	0	if not identity: return 2
+style.lsrk	18	1	answer==0	true	refused	0	if answer==0: return 0
+style.lsrk	19	1	inspect	false	refused	0	if inspect:
+style.lsrk	33	1	selected	false	refused	0	if selected:
+style.lsrk	34	1	at_site	false	refused	0	if at_site: return 3
+style.lsrk	36	1	staged	true	refused	0	if staged: return 5
+style.lsrk	41	1	and	or	refused	0	return prior!=now and identity and changed
+style.lsrk	66	1	mode==7 or mode==8	true	refused	0	if mode==7 or mode==8: op=4
+style.lsrk	66	1	mode==7 or mode==8	false	refused	0	if mode==7 or mode==8: op=4
+style.lsrk	69	1	>=	>	refused	0	if mode>=2 and mode<=4: journal=1
+style.lsrk	69	1	mode>=2 and mode<=4	true	refused	0	if mode>=2 and mode<=4: journal=1
+style.lsrk	77	1	answer==0	true	refused	0	if answer==0: return 0
+style.lsrk	77	1	==	!=	refused	0	if answer==0: return 0
+style.lsrk	79	1	==	!=	refused	1	if answer==3: return 3
+style.lsrk	80	1	==	!=	refused	0	if answer==2: return 2
+style.lsrk	80	1	answer==2	false	refused	0	if answer==2: return 2
+style.lsrk	92	1	==	!=	refused	0	if op==8 or op==9:
+style.lsrk	93	1	status!=0	false	refused	0	if status!=0: return 10
+style.lsrk	94	1	==	!=	refused	0	if op==8: return 9
+style.lsrk	96	1	op==7	true	refused	0	if op==7:
+style.lsrk	97	1	or	and	refused	0	if status==2 and (mode==7 or mode==8): return 25
+style.lsrk	100	1	status==3	false	refused	0	if status==3: return 28
+style.lsrk	101	1	op==2	true	refused	0	if op==2:
+style.lsrk	110	1	op==1	true	refused	0	if op==1:
+style.lsrk	111	1	status==2 and (mode==7 or mode==8)	false	refused	0	if status==2 and (mode==7 or mode==8): return 25
+style.lsrk	111	1	or	and	refused	1	if status==2 and (mode==7 or mode==8): return 25
+style.lsrk	111	1	==	!=	refused	0	if status==2 and (mode==7 or mode==8): return 25
+style.lsrk	112	1	status!=0	true	refused	1	if status!=0:
+style.lsrk	116	1	==	!=	refused	0	if op==5:
+style.lsrk	118	1	==	!=	refused	0	let reply=ses_host_reply(token: mode==8,answer: as_u32(answer))
+style.lsrk	119	1	==	!=	refused	0	if reply==0: return 21
+style.lsrk	120	1	reply==1	true	refused	0	if reply==1: return 22
+style.lsrk	120	1	==	!=	refused	0	if reply==1: return 22
+style.lsrk	121	1	mode==6	true	refused	0	if mode==6: return 8
+style.lsrk	122	1	==	!=	refused	0	if reply==3: return 6
+style.lsrk	124	1	op==6	true	refused	0	if op==6:
+style.lsrk	124	1	op==6	false	refused	0	if op==6:
+style.lsrk	133	1	==	!=	refused	0	if request.serial==18446744073709551615: return 0
+style.lsrk	134	1	or	and	refused	0	if request.session!=done.session or request.epoch!=done.epoch or request.serial!=done.serial: return 0
+style.lsrk	135	1	!=	==	refused	0	if request.resource!=done.resource or request.payload!=done.payload: return 0

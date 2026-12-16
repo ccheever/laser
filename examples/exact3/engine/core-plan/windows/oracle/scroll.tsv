@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+scroll.lsrk	35	1	false	true	refused	6	var finish=false
+scroll.lsrk	38	1	forward==1	false	refused	6	if forward==1: remaining=total-end
+scroll.lsrk	57	1	not finish and first<stop	false	refused	7	if not finish and first<stop:
+scroll.lsrk	69	1	bottom>total and top>0.0	false	refused	7	else if bottom>total and top>0.0:
+scroll.lsrk	84	1	dense and back-distance>height	false	refused	7	if dense and back-distance>height:
+scroll.lsrk	87	1	<=	<	refused	7	if back-distance<=height and back<=height*transfer and back+height*(1.0+transfer)<=span:

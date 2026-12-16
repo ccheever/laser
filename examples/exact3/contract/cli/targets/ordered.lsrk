@@ -1,0 +1,71 @@
+// Rust Path ordering compares components, including leading CurDir.
+// A component is the kind followed by an order-preserving OS byte loan.
+fn cli_pf_path_order(s: Slice[u8],a,b: u32) -> i32:
+	var x=cli_pf_first(s,a)
+	var y=cli_pf_first(s,b)
+	while x!=MS_NONE and y!=MS_NONE:
+		let cmp=ms_cmp(s:,a: x,b: y)
+		if cmp!=0: return cmp
+		x=cli_pf_next(s:,list: a,item: x)
+		y=cli_pf_next(s:,list: b,item: y)
+	if x!=MS_NONE: return 1
+	if y!=MS_NONE: return -1
+	return 0
+
+fn cli_pf_diagnostic_order(s: Slice[u8],a,b: u32) -> i32:
+	for i in 0..<5:
+		let x=cli_pf_field(s:,p: a,i:)
+		let y=cli_pf_field(s:,p: b,i:)
+		var cmp: i32=0
+		if i==1:
+			cmp=cli_pf_path_order(s:,a: x,b: y)
+		else:
+			cmp=ms_cmp(s:,a: x,b: y)
+		if cmp!=0: return cmp
+	return 0
+
+record CliPfPosition:
+	row: u32
+	index: u32
+
+// Keep the first representative for equal tuples. Returning a permutation
+// lets the caller move the original diagnostics with their path spellings.
+@export_abi
+pub fn cli_preflight_order(s: Slice[u8],edit dst: Slice[u8]) -> i64:
+	if not cli_pf_valid(s): return -2
+	var order: Arena[CliPfPosition]=arena_new(0)
+	var p=cli_pf_first(s,0)
+	var index: u32=0
+	while p!=MS_NONE:
+		for i in 0..<5:
+			let tag=cli_pf_tag(s,cli_pf_field(s:,p:,i:))
+			if i==1:
+				if tag!=6: return -2
+			else if tag!=1 and (tag!=0 or i!=4): return -2
+		var lo: u32=0
+		var hi=order.len
+		var duplicate=false
+		while lo<hi:
+			let mid=lo+(hi-lo)/2
+			let cmp=cli_pf_diagnostic_order(s:,a: order.at(mid).row,b: p)
+			if cmp==0:
+				duplicate=true
+				break
+			if cmp>0:
+				hi=mid
+			else:
+				lo=mid+1
+		if not duplicate:
+			let value=CliPfPosition(row: p,index: index)
+			var j=order.len
+			if not order.push(value): return -1
+			while j>lo:
+				order[j]=order.at(j-1)
+				j-=1
+			order[lo]=value
+		index+=1
+		p=cli_pf_next(s:,list: 0,item: p)
+	var n: u32=0
+	for i in 0..<order.len:
+		if not cli_targets_word(edit dst:,edit n:,value: order.at(i).index): return -1
+	return as_i64(n)

@@ -1,6 +1,6 @@
 # Transaction port findings
 
-The [ownership pass](#ownership-pass-on-335a4d45) supersedes the earlier implementation inventory. Prior observations retain their original measurements.
+The [audit pass](#audit-pass-on-3214567e) supersedes the earlier implementation inventory. Prior observations retain their original measurements.
 
 The first slice compares offsets and exact refusal categories on the original private Rust bodies. Snapshot 006 supplies base_find and base_validate. All strings cross as validated bytes. A word packs two u32 offsets with zero high word reserved for absence and failures. The wrapped navigation shape follows from the first selected byte. None of the five scans needs a heap allocation. Time eight alternating pairs of 2,000 calls on one hundred adjacent scripts, measuring the whole call including validation and FFI. Keep raw samples and make no shipping performance claim.
 
@@ -424,8 +424,8 @@ would make that diagnosis faster.
 
 ### Final section and integrated measurements
 
-[observed] The transaction source assembled for the [section samples](baseline.txt),
-[publication samples](publication.txt) and correctness run had the same
+[observed] The transaction source assembled for the [section samples](baseline-before-files.txt),
+[publication samples](publication-before-files.txt) and correctness run had the same
 SHA-256 digest. The eight-pair method and bootstrap above are unchanged.
 The previous comparison remains available to show run-to-run variability.
 Both measurements use the shipping Rust publication path as control.
@@ -461,7 +461,7 @@ build separately and repeat all affected comparisons after optimization.
 
 ### Final integration outcome
 
-[observed] The [full run](evidence.json) and the [pre-change control](oracle/before-ownership.json)
+[observed] The [full run](oracle/before-files.json) and the [pre-change control](oracle/before-ownership.json)
 have the same totals, failing names and panic locations. All 23 focused
 library cases, both adoption cases and all seven exact-web-bake cases
 passed. The default command exited 1. Both failing Cargo commands
@@ -490,3 +490,105 @@ Wasm verification.
 [decision] Keep the two completed files and four partial files at
 rung 2, and the two replayed test files at rung 1. No new row meets
 the complete ownership requirement. No rung 3 or shipping claim.
+
+## Audit pass on 3214567e
+
+[observed] The [response](AUDIT-RESPONSE.md) records the failing probes
+and the improved gate. The section tests use the original private Rust
+functions. The adapted build retains host providers, so its timing
+measures the change to the whole publication when those providers are
+still Rust. No outside review was convened in this lane. The lane brief
+excludes reviewers. The supplied independent report predates this pass.
+
+### Ownership and ergonomics
+
+[observed] The document lookup, boot module and final replacement in
+region_tx now use the lead's shared file map. The lazy writer loads the
+map once, gathers the requested source bodies, computes the ordered batch
+and publishes HTML and optional JS through the same index. No borrowed
+body survives a pool edit. A failed batch never publishes its draft.
+A one-byte arena exposed a missed insertion failure in the mutation
+tests. tx_opt now calls K on every apply_write, including when the Rust
+caller already holds a static copy. It interns the result in one of eight
+slots for the original static lifetime. Rust still supplies the plan,
+settlement and provider objects listed in [coverage](coverage.csv).
+
+[observed] The region comparison executes four operations on each of
+250,000 cases. Of one million lazy publication maps, only 405 changed.
+Eighty-two inserted JS and 84 replaced it. Many generated maps exercise
+missing entries or refusal. Counts alone overstate coverage of successful
+publication. The unchanged adoption cases exercise the real map and
+the return path. Direct comparison of the emitted files is essential
+because a test can pass with a skipped entry. The wake comparison checks
+both the final page and the exact generated module, URL and SRI.
+
+[inferred] Rebuilding a sorted index for every read and flattening after
+each publish can dominate the writer itself. The Rust reference keeps
+one map live. The next integrated profile should separate flat conversion,
+arena construction, digest work and output copies. Keeping the map alive
+inside a K root that also owns the providers would remove those round
+trips. A generation-checked retained owner would be another option.
+Sub-RFCs A and B above still apply. The three borrowed provider examples
+and the retained arena still fail at the same export boundaries on this
+pin. Local nested row arrays cannot outlive the call. No new syntax is
+needed for the one-call batch.
+
+### Timings for the shared map and audit vectors
+
+[observed] The [section](baseline.txt) and [publication](publication.txt)
+samples, no-Rust build and correctness check used identical transaction
+source bytes. See [evidence](evidence.json) for the compiler and production
+digest. The old patch result had ten successful inputs per iteration.
+The new corpus has 22, so the elapsed totals measure different work.
+Each series uses eight alternating pairs and a second Rust control.
+The intervals are percentile bootstrap estimates for the median paired
+ratio, sampling eight pairs with replacement 20,000 times with seed
+261215. The ranges include every observation.
+
+| Elapsed time | Median K / optimized Rust | 95% interval | Range | Repeated Rust median |
+|---|---:|---:|---:|---:|
+| 2,000 longest-script searches | 1.312 | 1.018–1.886 | 0.521–2.018 | 1.046 |
+| 2,200 owned cold patches | 1.504 | 0.387–3.414 | 0.352–6.404 | 1.011 |
+| Storefront and browser publication | 1.123 | 1.066–1.573 | 0.724–1.693 | 0.883 |
+
+[observed] Searching against shipping Rust, which receives a valid str,
+gave 0.864 (0.290–1.289). No heap workspace was required. Patch uses the
+shipping implementation as the matched Rust reference. Reusing K scratch
+and omitting the owned result conversion gave 1.000 (0.732–2.643). K
+reserved up to 15,246 bytes across its three drafts. The largest returned
+Rust capacity was 4,674 bytes. Capacity of the final Rust result excludes
+intermediate allocations.
+
+[observed] The first publication link lost a dependency while a second
+release build shared the target. That attempt produced no samples. The
+separate retry used uninstrumented bindings. The two warmups and 24 timed
+runs matched all 39 file hashes. Median process peak RSS was 59,097,088
+bytes with K and 56,639,488 bytes for stock Rust. The median paired RSS
+ratio was 1.021 (1.009–1.072). Largest peaks were 60,669,952 and
+58,982,400 bytes respectively. The repeated Rust elapsed time varied
+from 0.690 to 1.906 times the first measurement.
+
+[decision] Retain Rust. The publication comparison favors Rust in this
+run. Section measurements are noisy and do not establish parity. The
+host load, eight-pair sample and partial provider boundary limit the
+inference. An optimization pass needs a profile of the integrated
+publication and a repeat of every affected comparison.
+
+### Control comparison
+
+[observed] The [first run](audit-first.json) failed the equality gate
+because unmodified Rust had one extra failure, at mechanism_matrix.rs
+line 208. Running its stock binary again failed there on a different
+mechanism pair. The [unchanged repeat](evidence.json) passed the gate.
+Both builds passed that matrix case on the repeat. Their 43 whole-suite
+failures and five routes failures matched by name, panic location and,
+after normalizing random temporary paths, first message. The original
+Cargo failures remain visible in the evidence. The [audit response](AUDIT-RESPONSE.md)
+gives the totals, negative controls and reproduction steps. The two full
+runs produced identical rung 2 records. Both include a fresh sweep.
+
+[decision] Two source rows remain complete and four partial at rung 2.
+Both test rows remain replayed at rung 1. A comparison with the same
+observed Rust failures does not qualify as an integrated pass under
+the porting ladder. The stock-only failure on the first run also shows
+why a single observation cannot establish that the suite is stable.

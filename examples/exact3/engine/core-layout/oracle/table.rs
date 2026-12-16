@@ -89,3 +89,17 @@ pub fn section_order(input: &[u32]) -> Vec<u32> {
     while driver.rollback().is_none() {}
     result
 }
+
+pub fn context_sample() -> Vec<u32> {
+    use exact_core::layout_seam::LayoutDriver;
+    let mut d=crate::inspectable_driver();
+    d.begin();
+    let id=SlotId::initial(42);
+    assert!(d.mount(id,None,LayoutKind::Table,&ComputedStyle::default(),"",None).unwrap());
+    let mut v=vec![u32::from(d.table_context(id)==Some(Context::Table))];
+    for kind in LayoutKind::ALL {
+        v.push(Part::of(kind).map_or(0,|p|1+p as u32));
+    }
+    while d.rollback().is_none() {}
+    v
+}

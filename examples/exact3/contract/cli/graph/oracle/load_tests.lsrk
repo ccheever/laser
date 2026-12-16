@@ -1,0 +1,75 @@
+from "source_table.lsrk" import CliSourceUnit, CliSourceTable, cli_source_table
+from "load.lsrk" import CliGraphEdge, cli_graph_load_resolved, cli_graph_enter, cli_graph_unwind, cli_graph_package_path, cli_graph_digest, cli_graph_resolved_kind, cli_graph_entry_name, cli_graph_take_components
+
+pub fn test_cli_graph_dfs() -> bool:
+	facets no_gc, fuel
+	var units: Arena[CliSourceUnit]=arena_new(0)
+	var table=cli_source_table(units)
+	var edges: Arena[CliGraphEdge]=arena_new(0)
+	var active: Arena[u32]=arena_new(0)
+	var found: u32=99
+	let source=CliSourceUnit(path: 8, origin: 3, home: 1, digest: 7, text: 4)
+	if not cli_graph_enter(edit units:, edit table:, edit edges:, edit active:, source:,key: 10,parent: 4294967295,step: 0,local: 0): return false
+	if cli_graph_load_resolved(units:,table:,edges:,key: 10,origin: 3,local: false,builtin: false,declaration: false,held: false,edit found:)!=1: return false
+	if cli_graph_load_resolved(units:,table:,edges:,key: 20,origin: 3,local: false,builtin: false,declaration: false,held: false,edit found:)!=0: return false
+	if cli_graph_enter(edit units:, edit table:, edit edges:, edit active:, source:,key: 20,parent: 1,step: 5,local: 1): return false
+	if not cli_graph_enter(edit units:, edit table:, edit edges:, edit active:, source:,key: 20,parent: 0,step: 5,local: 1): return false
+	if not cli_graph_enter(edit units:, edit table:, edit edges:, edit active:, source:,key: 30,parent: 1,step: 6,local: 0): return false
+	if cli_graph_unwind(edit edges:,edit active:,depth: 1,linked: true): return false
+	if cli_graph_unwind(edit edges:,edit active:,depth: 3,linked: false): return false
+	var path: FixedArray[u32,2]=fixed_new()
+	if cli_graph_package_path(edges:,unit: 3,edit steps: path.as_mut_slice())!=0: return false
+	if cli_graph_package_path(edges:,unit: 2,edit steps: path.as_mut_slice())!=2: return false
+	if path[0]!=5 or path[1]!=6: return false
+	var short: FixedArray[u32,1]=fixed_new()
+	if cli_graph_package_path(edges:,unit: 2,edit steps: short.as_mut_slice())!= -1: return false
+	if not cli_graph_unwind(edit edges:,edit active:,depth: 2,linked: false): return false
+	if cli_graph_load_resolved(units:,table:,edges:,key: 30,origin: 3,local: false,builtin: false,declaration: false,held: true,edit found:)!=6: return false
+	if not cli_graph_unwind(edit edges:,edit active:,depth: 1,linked: true): return false
+	if cli_graph_load_resolved(units:,table:,edges:,key: 20,origin: 4,local: false,builtin: false,declaration: false,held: false,edit found:)!=2: return false
+	if found!=99: return false
+	if cli_graph_load_resolved(units:,table:,edges:,key: 20,origin: 3,local: false,builtin: false,declaration: false,held: false,edit found:)!=3: return false
+	if found!=1 or active.len!=1 or active.at(0)!=0 or edges.at(1).state!=2: return false
+	if cli_graph_load_resolved(units:,table:,edges:,key: 40,origin: 3,local: false,builtin: true,declaration: true,held: true,edit found:)!=5: return false
+	if cli_graph_load_resolved(units:,table:,edges:,key: 40,origin: 3,local: false,builtin: false,declaration: true,held: true,edit found:)!=4: return false
+	if cli_graph_resolved_kind(active: true,cached: true,same: false,local: false,builtin: true,declaration: false,held: false)!=1: return false
+	if cli_graph_resolved_kind(active: false,cached: true,same: false,local: false,builtin: true,declaration: false,held: false)!=3: return false
+	if not edges.push(CliGraphEdge(key: 11,parent: 3,step: 4,local: 0,state: 1)): return false
+	if cli_graph_enter(edit units:, edit table:, edit edges:, edit active:, source:,key: 40,parent: 0,step: 5,local: 1): return false
+	return cli_graph_package_path(edges:,unit: 3,edit steps: path.as_mut_slice())== -2
+
+fn cli_graph_limit(x,y,z: u32) -> bool:
+	facets no_gc, fuel
+	var units: Arena[CliSourceUnit]=arena_new(x)
+	var table=cli_source_table(units)
+	var edges: Arena[CliGraphEdge]=arena_new(y)
+	var active: Arena[u32]=arena_new(z)
+	let source=CliSourceUnit(path: 8, origin: 3, home: 1, digest: 7, text: 4)
+	if cli_graph_enter(edit units:, edit table:, edit edges:, edit active:, source:,key: 10,parent: 4294967295,step: 0,local: 0): return false
+	return active.len==0 and edges.len==0 and table.count==0 and units.len==0
+
+pub fn test_cli_graph_load_short() -> bool:
+	var dst: FixedArray[u8,63]=fixed_new()
+	if cli_graph_digest(text: b"x",edit dst: dst.as_mut_slice())!= -1: return false
+	if not cli_graph_limit(x: 1,y: 0,z: 0): return false
+	if not cli_graph_limit(x: 0,y: 1,z: 0): return false
+	return cli_graph_limit(x: 0,y: 0,z: 1)
+
+pub fn test_cli_graph_alias() -> bool:
+	var pairs: FixedArray[u32,6]=fixed_new()
+	pairs[0]=1
+	pairs[1]=4
+	pairs[2]=7
+	pairs[3]=2
+	pairs[4]=4
+	pairs[5]=9
+	if cli_graph_entry_name(pairs: pairs.as_slice(),kind: 2,name: 4)!=9: return false
+	if cli_graph_entry_name(pairs: pairs.as_slice(),kind: 2,name: 5)!=5: return false
+	if cli_graph_take_components(first: 0,counts: pairs.as_slice())!=0: return false
+	if cli_graph_take_components(first: 6,counts: pairs.as_slice())!=27: return false
+	return cli_graph_take_components(first: 2,counts: pairs.as_slice())==5
+
+fn cli_graph_hash_test(text, expected: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	if cli_graph_digest(text:,edit dst: dst.as_mut_slice())!=64: return false
+	return dst.as_slice().eq_at(0,expected)

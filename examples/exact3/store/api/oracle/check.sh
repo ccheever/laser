@@ -5,7 +5,7 @@ common="$X/store/api/oracle"
 mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
 export CARGO_TARGET_DIR=$(cd "$CARGO_TARGET_DIR" && pwd)
 export LASER_CACHE_DIR=$(cd "$LASER_CACHE_DIR" && pwd)
-export RUST_TEST_THREADS=3
+export RUST_TEST_THREADS=3 PYTHONDONTWRITEBYTECODE=1
 if [ "$mode" != k ]; then
     : "${RUST_TREE:?set RUST_TREE to the Exact3 checkout}"
     : "${K_PIN:?}" "${EXACT3_PIN:?}"

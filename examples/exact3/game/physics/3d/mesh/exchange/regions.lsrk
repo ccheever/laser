@@ -1,0 +1,26 @@
+from "regions.lsrk" import P3RegionRank, P3RegionBound, p3_region_begin, p3_region_offer, p3_region_clear, p3_region_visit
+
+// Preserve the winner until clipping succeeds. Capacity retries never
+// call the search owner's grant callback again.
+@export_abi
+fn p3_mesh_pick(frame: P3ConvexFrame, s: Slice[u32], shape: P3ConvexFrame, points: Slice[u32], scan: P3GeoScan, request: P3GeoSweep, axes: Slice[u32], winner: P3RegionRank, edit poly: Slice[u32], edit buffer: Slice[u32], edit hits: Slice[u32]) -> P3GeoBest:
+	facets fuel
+	var best=P3GeoBest(n: scan.n, gap: winner.gap, time: winner.time, share: 1.0, count: 0)
+	if winner.index!=0xffffffff:
+		let at=4*winner.index
+		best.n=p3_convex_vec(s: axes, at:)
+		if request.reverse: best.n=gm_v3_neg(best.n)
+		best.share=f32_from_bits(axes[at+3])
+	best.count=p3_scan_hits(frame:, s:, shape:, points:, scan:, request:, best:, edit poly:, edit buffer:, edit hits:)
+	if request.reverse: best.n=gm_v3_neg(best.n)
+	return best
+
+// The initial normal can be nonzero even for a still clear sweep.
+@export_abi
+fn p3_mesh_bound(n: GMV3, blocked: bool) -> P3RegionBound:
+	var b=p3_region_clear()
+	b.x=n.x
+	b.y=n.y
+	b.z=n.z
+	if blocked: b.state=1
+	return b

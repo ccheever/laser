@@ -1,3 +1,10 @@
+fn cs_source_view_error(edit x: CsEx, tokens: Slice[u32], r: CsResult, n: u32) -> u32:
+  if r.status<8: return cs_ex_full(edit x:)
+  if r.status==CS_VIEW_BRACE: return cs_ex_fail(edit x:, code: 123, at: cs_ex_token_span(tokens:, i: r.value), n:)
+  if r.status>=CS_VIEW_NAME and r.status<=CS_VIEW_LINE:
+    return cs_ex_fail(edit x:, code: r.status, at: cs_ex_token_span(tokens:, i: r.value), n:)
+  return CS_NONE
+
 // The active stack holds completed siblings below each pending node.
 // Save the source extent slot before descending so the map stays in
 // token order, then fill its endpoint after the closing dedent.
@@ -10,16 +17,16 @@ record CsSourceNode:
   start: u32
   extent: u32
   paren: bool
+  indented: bool
+  binder: u32
+  index: u32
+  alternate: bool
 
 fn cs_source_value(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8]) -> u32:
   let before=x.logs
   let value=cs_p_expr(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk: stack, edit side:, edit events:, edit msg:)
   if value.status!=0: return CS_NONE
-  let after=x.logs
-  for i in before..<after:
-    if side[4*i]!=0:
-      // A call or rewrite needs the file-level resolution pass.
-      return CS_NONE
+  if not cs_source_expression_logs(edit side:, start: before, end: x.logs): return CS_NONE
   return value.value
 
 fn cs_source_args(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8], edit node: CsSourceNode, empty: u32) -> bool:
@@ -35,30 +42,74 @@ fn cs_source_args(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x:
   var first=true
   while p.pos<p.tokens:
     let k=cs_p_peek_kind(p:, tokens:)
+    if k==CS_T_NEWLINE and not node.paren and not is_use:
+      var after=p
+      after.pos=after.pos+1
+      if not node.indented and cs_p_peek_kind(p: after, tokens:)==CS_T_INDENT:
+        after.pos=after.pos+1
+      if (node.indented or after.pos==p.pos+2) and cs_p_at_continuation(p: after, tokens:, text:):
+        node.indented=true
+        p.pos=after.pos
+        continue
     if node.paren:
       if cs_p_at_punct(p:, tokens:, text:, word: b")"): break
     else if k==CS_T_NEWLINE or k==CS_T_EOF or cs_p_at_punct(p:, tokens:, text:, word: b":"):
       break
     let at=p.pos
-    if k==CS_T_IDENT and (is_use or cs_ex_is(tokens:, text:, i: at+1, word: b"=")):
-      let start=cs_p_next(edit p:, tokens:)
+    let platform=not is_use and not node.paren and cs_p_platform_attr_ahead(p:, tokens:, text:)
+    let bare=not is_use and not node.paren and cs_p_at_ident(p:, tokens:, text:, word: b"autofocus") and not cs_ex_is(tokens:, text:, i: at+1, word: b"=")
+    if k==CS_T_IDENT and (is_use or platform or bare or cs_ex_is(tokens:, text:, i: at+1, word: b"=")):
+      let start=cs_token_at(tokens:, idx: at)
       let name=text.tail(start.text.start).take(start.text.end-start.text.start)
-      if not is_use and cs_table_index(table: b"margin\x00margin-top\x00margin-bottom\x00part\x00", word: name)!=CS_NONE: return false
-      var label=cs_ex_text(edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, value: name)
-      let span=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: start.span)
+      if not is_use and cs_token_word(t: start, text:, word: b"part"): return false
+      var label=CS_NONE
+      if platform:
+        let key=cs_p_platform_attr_name(edit p:, tokens:, text:, edit dst: msg)
+        if key.status!=0:
+          let full=cs_ex_full(edit x:)
+          return false
+        label=cs_ex_text(edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, value: msg.take(key.value))
+      else:
+        p.pos=p.pos+1
+        label=cs_ex_text(edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, value: name)
+      var site=start.span
+      var suffix: u32=0
+      if platform:
+        suffix=at+2
+        site.end_col=cs_ex_token_span(tokens:, i: suffix).end_col
+      let span=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: site)
+      if span==CS_NONE: return false
       var expr=CS_NONE
-      if cs_p_eat_punct(edit p:, tokens:, text:, word: b"="):
-        if not is_use and cs_p_at_punct(p:, tokens:, text:, word: b"-"): return false
-        let value=cs_source_value(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:)
+      if bare:
+        expr=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 3, a: 1, b: 0, c: 0, d: 0, at: start.span)
+      else if platform or cs_p_eat_punct(edit p:, tokens:, text:, word: b"="):
+        let first_token=p.pos
+        var value=cs_source_value(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:)
         if value==CS_NONE: return false
+        if not is_use:
+          value=cs_attr_number(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit side:, start: first_token, id: value)
+          if value==CS_NONE: return false
         let unit=cs_p_apply_physical_unit(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, id: value)
         if unit.status!=0 or x.status!=0: return false
         expr=unit.value
         if not is_use:
           let variant=cs_ex_tag(rows:, id: expr)
+          if not node.paren and not platform and cs_table_index(table: b"margin\x00margin-top\x00margin-bottom\x00", word: name)!=CS_NONE:
+            if not cs_ex_log(edit x:, edit side:, kind: 8, a: at, b: first_token, c: p.pos-1): return false
+          if variant==0 and not node.paren:
+            let at_value=cs_ex_span(rows:, cells:, id: cs_ex_cell(rows:, cells:, id: expr, field: 1))
+            var error=at_value
+            let key=cs_tree_range(id: label, ranges:)
+            let check=cs_p_unquoted_unit(attr: buf.tail(key.start).take(key.end-key.start), bits: cells[rows[4*expr+2]], at: at_value, next: cs_p_peek(p:, tokens:), text:, edit error:, edit dst: msg)
+            if check.status!=0:
+              let full=cs_ex_full(edit x:)
+              return false
+            if check.value!=0:
+              let bad=cs_ex_fail(edit x:, code: 413, at: error, n: check.value)
+              return false
           if cs_token_word(t: start, text:, word: b"style") and variant!=1 and variant!=2:
             label=cs_ex_text(edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, value: b"@style-list")
-          if not cs_ex_log(edit x:, edit side:, kind: 1, a: at, b: p.pos-1, c: 0): return false
+          if not cs_ex_log(edit x:, edit side:, kind: 1, a: at, b: p.pos-1, c: suffix): return false
       else if is_use:
         expr=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 7, a: label, b: 0, c: 0, d: 0, at: start.span)
       else:
@@ -73,11 +124,19 @@ fn cs_source_args(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x:
       let attr=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 55, tag: 0, n: 4, a: label, b: expr, c: span, d: 1, e: 0, g: 0)
       if not cs_ex_push(edit x:, edit stk: stack, id: attr): return false
     else:
-      if is_use or attrs!=CS_NONE: return false
+      if is_use or node.indented or (node.paren and attrs!=CS_NONE): return false
       if node.paren and (not first or cs_table_index(table: CS_EX_POSITIONAL, word:)==CS_NONE): return false
       if cs_p_at_ident(p:, tokens:, text:, word: b"autofocus"): return false
       let value=cs_source_value(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:)
       if value==CS_NONE or not cs_ex_push(edit x:, edit stk: stack, id: value): return false
+      // The tree stores positional values before the ordered attributes.
+      if attrs!=CS_NONE:
+        var tail=x.top-1
+        while tail>attrs:
+          stack[tail]=stack[tail-1]
+          tail-=1
+        stack[attrs]=value
+        attrs+=1
     first=false
     if node.paren and not cs_p_eat_punct(edit p:, tokens:, text:, word: b","): break
   if node.paren and not cs_p_eat_punct(edit p:, tokens:, text:, word: b")"): return false
@@ -103,11 +162,11 @@ fn cs_source_view(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x:
   let base=x.top
   var frames: Arena[CsSourceNode]=arena_new(0)
   var depth: u32=0
-  var current=CsSourceNode(head: 0, span: 0, kind: 0, args: 0, attrs: 0, start: 0, extent: 0, paren: false)
+  var current=CsSourceNode(head: 0, span: 0, kind: 0, args: 0, attrs: 0, start: 0, extent: 0, paren: false, indented: false, binder: CS_NONE, index: CS_NONE, alternate: false)
   while true:
     if cs_p_block_more(edit p:, tokens:):
       let kind=cs_p_node_kind(p:, tokens:, text:)
-      if kind!=CS_NODE_ELEMENT and kind!=CS_NODE_USE and kind!=CS_NODE_EMPTY and kind!=CS_NODE_CHILDREN: return CS_NONE
+      if kind!=CS_NODE_ELEMENT and kind!=CS_NODE_USE and kind!=CS_NODE_EMPTY and kind!=CS_NODE_CHILDREN and kind!=CS_NODE_IF and kind!=CS_NODE_FOR: return CS_NONE
       let at=p.pos
       let head=cs_p_next(edit p:, tokens:)
       let span=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: head.span)
@@ -121,12 +180,15 @@ fn cs_source_view(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x:
         let leaf=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 54, tag:, n: 1, a: span, b: 0, c: 0, d: 0, e: 0, g: 0)
         if not cs_ex_push(edit x:, edit stk: stack, id: leaf): return CS_NONE
         continue
-      current=CsSourceNode(head: at, span:, kind:, args: empty, attrs: empty, start: x.top, extent: x.logs, paren: false)
+      current=CsSourceNode(head: at, span:, kind:, args: empty, attrs: empty, start: x.top, extent: x.logs, paren: false, indented: false, binder: CS_NONE, index: CS_NONE, alternate: false)
       if not cs_ex_log(edit x:, edit side:, kind: 1, a: at, b: at, c: 0): return CS_NONE
       p.view_depth=depth+1
-      if not cs_source_args(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit node: current, empty:): return CS_NONE
-      if cs_p_peek_kind(p:, tokens:)==CS_T_INDENT:
-        p.pos=p.pos+1
+      if kind==CS_NODE_IF or kind==CS_NODE_FOR:
+        if not cs_source_region(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit node: current): return CS_NONE
+      else:
+        if not cs_source_args(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit node: current, empty:): return CS_NONE
+      if current.indented or cs_p_peek_kind(p:, tokens:)==CS_T_INDENT:
+        if not current.indented: p.pos=p.pos+1
         if depth==frames.len:
           if not frames.push(current): return cs_ex_full(edit x:)
         else:
@@ -141,7 +203,33 @@ fn cs_source_view(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x:
     let children=cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk: stack, mark: current.start)
     if x.status!=0: return CS_NONE
     var child=CS_NONE
-    if current.kind==CS_NODE_USE:
+    if current.kind==CS_NODE_IF:
+      if not current.alternate and cs_p_at_ident(p:, tokens:, text:, word: b"else"):
+        p.pos=p.pos+1
+        if cs_p_at_ident(p:, tokens:, text:, word: b"if"):
+          var frame: FixedArray[u32,4]=fixed_new()
+          let prefix=cs_bytes(edit dst: msg, pos: 0, src: b"syntax-legacy-else-if|")
+          if prefix==CS_NONE: return cs_ex_full(edit x:)
+          let result=cs_view_else_if(edit f: frame.as_mut_slice(), id: p.pos, edit dst: msg.tail_mut(prefix))
+          if result.status==CS_TEXT_FULL: return cs_ex_full(edit x:)
+          return cs_ex_fail(edit x:, code: 400, at: cs_ex_token_span(tokens:, i: result.value), n: prefix+frame[3])
+        let line=cs_p_eat_block_colon_newline(edit p:, tokens:, text:)
+        if line.status!=0 or cs_p_peek_kind(p:, tokens:)!=CS_T_INDENT: return CS_NONE
+        p.pos=p.pos+1
+        current.alternate=true
+        current.attrs=children
+        frames[depth]=current
+        depth+=1
+        continue
+      var yes=children
+      var no=empty
+      if current.alternate:
+        yes=current.attrs
+        no=children
+      child=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 54, tag: 3, n: 5, a: 0, b: current.args, c: yes, d: no, e: current.span, g: 0)
+    else if current.kind==CS_NODE_FOR:
+      child=cs_source_each(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, node: current, children:)
+    else if current.kind==CS_NODE_USE:
       let name=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: current.head)
       child=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 54, tag: 1, n: 4, a: name, b: current.attrs, c: children, d: current.span, e: 0, g: 0)
     else:
@@ -160,15 +248,16 @@ fn cs_source_view(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x:
     p.view_depth=depth
   return CS_NONE
 
-fn cs_source_component(edit decl: Slice[u32], edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8]) -> u32:
+fn cs_source_component(edit decl, edit q: Slice[u32], edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8]) -> u32:
   let at=p.pos
   let head=cs_p_next(edit p:, tokens:)
   let ident=cs_p_ident(edit p:, tokens:, text:)
   if ident.status!=0: return CS_NONE
   let name=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: ident.value)
   if not cs_ex_log(edit x:, edit side:, kind: 2, a: at, b: ident.value, c: 0): return CS_NONE
+  var bindings: Arena[CsSourceItem]=arena_new(0)
   if cs_p_eat_punct(edit p:, tokens:, text:, word: b"("):
-    if not cs_p_eat_punct(edit p:, tokens:, text:, word: b")"): return CS_NONE
+    if not cs_source_inputs(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit decl:, edit bindings:, field: 1, inline: true, discard: false): return CS_NONE
   let line=cs_p_eat_block_colon_newline(edit p:, tokens:, text:)
   if line.status!=0 or cs_p_peek_kind(p:, tokens:)!=CS_T_INDENT: return CS_NONE
   p.pos=p.pos+1
@@ -176,21 +265,61 @@ fn cs_source_component(edit decl: Slice[u32], edit p: CsParser, tokens: Slice[u3
   var view=empty
   var seen=false
   var slot=false
-  var bindings: Arena[CsSourceItem]=arena_new(0)
+  var sections: FixedArray[u32,4]=fixed_new()
   while cs_p_block_more(edit p:, tokens:):
     if cs_p_eat_punct(edit p:, tokens:, text:, word: b";"): continue
+    let saved=p
+    let before=x
+    while cs_p_eat_punct(edit p:, tokens:, text:, word: b"/-"):
+      let ignored=cs_p_skip_newlines(edit p:, tokens:)
+    let discard=saved.pos!=p.pos
+    // Unlike a disabled File declaration, a disabled view, slot or
+    // provide section is skipped without reading its expressions.
+    if discard and (cs_p_at_ident(p:, tokens:, text:, word: b"view") or cs_p_at_ident(p:, tokens:, text:, word: b"slot") or cs_p_at_ident(p:, tokens:, text:, word: b"provide")):
+      let start=p.pos
+      let skipped=cs_p_skip_member(edit p:, tokens:, start:)
+      continue
     var field: u32=0
+    if cs_p_at_ident(p:, tokens:, text:, word: b"props"): field=1
+    if cs_p_at_ident(p:, tokens:, text:, word: b"inject"): field=2
+    if cs_p_at_ident(p:, tokens:, text:, word: b"provide"): field=3
+    if field!=0:
+      if not discard and sections[field]!=0: return CS_NONE
+      if not cs_source_inputs(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit decl:, edit bindings:, field:, inline: false, discard:): return CS_NONE
+      if discard:
+        let pos=p.pos
+        p=saved
+        p.pos=pos
+        x=before
+      else:
+        sections[field]=1
+      continue
     if cs_p_at_ident(p:, tokens:, text:, word: b"state"): field=5
     if cs_p_at_ident(p:, tokens:, text:, word: b"derive"): field=7
+    if cs_p_at_ident(p:, tokens:, text:, word: b"resource"): field=8
+    if cs_p_at_ident(p:, tokens:, text:, word: b"mutation"): field=9
     if cs_p_at_ident(p:, tokens:, text:, word: b"action"): field=10
+    if cs_p_at_ident(p:, tokens:, text:, word: b"task"): field=11
     if field!=0:
       var id=CS_NONE
-      if field==10:
+      if field==8:
+        id=cs_source_resource(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit a: decl, edit q:)
+      else if field==11:
+        id=cs_source_task(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit a: decl, edit q:)
+      else if field==9:
+        id=cs_source_mutation(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit decl:)
+      else if field==10:
         id=cs_source_action(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit decl:, empty:)
       else:
         id=cs_source_binding(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit decl:, typed: field==5)
       if id==CS_NONE: return CS_NONE
-      if not bindings.push(CsSourceItem(field:, row: id)): return cs_ex_full(edit x:)
+      if discard:
+        let end=p.pos
+        p=saved
+        p.pos=end
+        x=before
+        continue
+      if not bindings.push(CsSourceItem(field:, row: id, head: saved.pos)): return cs_ex_full(edit x:)
       continue
     if cs_p_at_ident(p:, tokens:, text:, word: b"slot"):
       if slot: return CS_NONE
@@ -200,12 +329,12 @@ fn cs_source_component(edit decl: Slice[u32], edit p: CsParser, tokens: Slice[u3
       if close.status!=0: return CS_NONE
       continue
     if seen or not cs_p_at_ident(p:, tokens:, text:, word: b"view"): return CS_NONE
-    seen=true
     p.pos=p.pos+1
     let end=cs_p_eat_block_colon_newline(edit p:, tokens:, text:)
     if end.status!=0: return CS_NONE
     view=cs_source_view(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, empty:)
     if view==CS_NONE: return CS_NONE
+    seen=true
   let span=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: head.span)
   let params=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 141, tag: 0, n: 4, a: CS_NONE, b: CS_NONE, c: CS_NONE, d: empty, e: 0, g: 0)
   let anatomy=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 13, tag: 0, n: 2, a: empty, b: empty, c: 0, d: 0, e: 0, g: 0)
@@ -217,8 +346,8 @@ fn cs_source_component(edit decl: Slice[u32], edit p: CsParser, tokens: Slice[u3
   fields[4]=0
   if slot: fields[4]=1
   let total=bindings.len
-  for field in 5..<11:
-    if field!=5 and field!=7 and field!=10: continue
+  for field in 1..<12:
+    if field>3 and field!=5 and field!=7 and field!=8 and field!=9 and field!=10 and field!=11: continue
     for i in 0..<total:
       let item=bindings.at(i)
       if item.field!=field: continue
@@ -232,6 +361,50 @@ fn cs_source_component(edit decl: Slice[u32], edit p: CsParser, tokens: Slice[u3
   fields[20]=as_u64(span)
   var t=x.tree
   let result=cs_tree_put(edit t:, edit rows:, edit cells:, ranges:, edges:, kinds:, kind: 39, tag: 0, payload: fields.as_slice())
+  if result==CS_NONE: return cs_ex_full(edit x:)
+  x.tree=t
+  return result
+
+// Each keyed iteration contributes the same two name links as the
+// source parser when an optional index accompanies the row variable.
+fn cs_source_region(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8], edit node: CsSourceNode) -> bool:
+  if node.kind==CS_NODE_FOR:
+    let item=cs_p_ident(edit p:, tokens:, text:)
+    if item.status!=0: return false
+    node.binder=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: item.value)
+    var key=item.value
+    if cs_p_eat_punct(edit p:, tokens:, text:, word: b","):
+      let index=cs_p_ident(edit p:, tokens:, text:)
+      if index.status!=0: return false
+      node.index=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: index.value)
+      key=index.value
+    if not cs_ex_log(edit x:, edit side:, kind: 2, a: node.head, b: key, c: 0): return false
+    if key!=item.value:
+      if not cs_ex_log(edit x:, edit side:, kind: 2, a: key, b: item.value, c: 0): return false
+    if not cs_p_at_ident(p:, tokens:, text:, word: b"in"): return false
+    p.pos=p.pos+1
+  node.args=cs_source_value(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:)
+  if node.args==CS_NONE: return false
+  if node.kind==CS_NODE_FOR:
+    if not cs_p_at_ident(p:, tokens:, text:, word: b"key"): return false
+    p.pos=p.pos+1
+    if not cs_p_eat_punct(edit p:, tokens:, text:, word: b"="): return false
+    node.attrs=cs_source_value(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:)
+    if node.attrs==CS_NONE: return false
+  let end=cs_p_eat_block_colon_newline(edit p:, tokens:, text:)
+  return end.status==0 and cs_p_peek_kind(p:, tokens:)==CS_T_INDENT
+
+fn cs_source_each(edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], node: CsSourceNode, children: u32) -> u32:
+  var fields: FixedArray[u64,7]=fixed_new()
+  fields[0]=0
+  fields[1]=as_u64(node.binder)
+  fields[2]=as_u64(node.index)
+  fields[3]=as_u64(node.args)
+  fields[4]=as_u64(node.attrs)
+  fields[5]=as_u64(children)
+  fields[6]=as_u64(node.span)
+  var t=x.tree
+  let result=cs_tree_put(edit t:, edit rows:, edit cells:, ranges:, edges:, kinds:, kind: 54, tag: 4, payload: fields.as_slice())
   if result==CS_NONE: return cs_ex_full(edit x:)
   x.tree=t
   return result

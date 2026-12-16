@@ -39,7 +39,7 @@ pub fn test_cl_expressions_function_capacity() -> bool:
   ends[1]=1
   return cl_expr_function_index(generation: 1, names: b"x", ends: ends.as_slice(), paired: 2, edit slots: slots.as_mut_slice(), edit entries: saved.as_mut_slice())==3
 
-fn cl_expressions_typed_try(scope, node, type_id, locals, kind, target, code_id: u32, fragment: bool, admitted: Slice[u8], edit scratch: Slice[u8]) -> u64:
+fn cl_expressions_typed_try(scope, node, type_id, locals, kind, target, builder: u32, fragment: bool, pool: Slice[u8], spans: Slice[u64], edit scratch: Slice[u8]) -> u64:
   facets fuel
   var rows: FixedArray[u32,5]=fixed_new()
   rows[0]=7
@@ -47,31 +47,39 @@ fn cl_expressions_typed_try(scope, node, type_id, locals, kind, target, code_id:
   rows[4]=10
   var types: FixedArray[u32,31]=fixed_new()
   if not cl_expressions_types(g: 42, edit types: types.as_mut_slice(), count: 7): return 0
-  return cl_expr_typed(generation: 42, scope:, node:, type_id:, locals:, kind:, target:, code_id:, fragment:, types: types.as_slice(), rows: rows.as_slice(), edges: rows.as_slice().take(0), edit scratch:, admitted:)
+  return cl_expr_typed(generation: 42, scope:, node:, type_id:, locals:, kind:, target:, builder:, fragment:, types: types.as_slice(), rows: rows.as_slice(), edges: rows.as_slice().take(0), edit scratch:, pool:, spans:)
 
 pub fn test_cl_expressions_typed_admission() -> bool:
   facets fuel
+  var empty: FixedArray[u64,1]=fixed_new()
   var code: FixedArray[u8,4]=fixed_new()
-  if cl_expressions_typed_try(scope: 2, node: 0, type_id: 6, locals: 4, kind: 10, target: 3, code_id: 4294967295, fragment: false, admitted: b"", edit scratch: code.as_mut_slice())!=0x600000004: return false
+  if cl_expressions_typed_try(scope: 2, node: 0, type_id: 6, locals: 4, kind: 10, target: 3, builder: 0, fragment: false, pool: b"", spans: empty.as_slice().take(0), edit scratch: code.as_mut_slice())!=4: return false
   if code[0]!=38 or code[1]!=3 or code[2]!=0 or code[3]!=40: return false
-  if cl_expressions_typed_try(scope: 2, node: 0, type_id: 6, locals: 4, kind: 10, target: 3, code_id: 8, fragment: false, admitted: b"\x26\x03\x00\x28", edit scratch: code.as_mut_slice())!=0x800000004: return false
-  if cl_expressions_typed_try(scope: 2, node: 0, type_id: 6, locals: 4, kind: 10, target: 3, code_id: 8, fragment: false, admitted: b"\x26\x03\x00\x27", edit scratch: code.as_mut_slice())!=0: return false
-  if cl_expressions_typed_try(scope: 2, node: 0, type_id: 6, locals: 4, kind: 10, target: 3, code_id: 8, fragment: false, admitted: b"", edit scratch: code.as_mut_slice())!=0: return false
-  if cl_expressions_typed_try(scope: 2, node: 0, type_id: 6, locals: 4, kind: 10, target: 3, code_id: 8, fragment: true, admitted: b"\x26\x03\x00", edit scratch: code.as_mut_slice())!=0: return false
-  if cl_expressions_typed_try(scope: 2, node: 0, type_id: 6, locals: 4, kind: 10, target: 3, code_id: 4294967295, fragment: false, admitted: b"", edit scratch: code.as_mut_slice().take_mut(3))!=0: return false
-  return cl_expressions_typed_try(scope: 9, node: 0, type_id: 0, locals: 65535, kind: 10, target: 3, code_id: 4294967295, fragment: true, admitted: b"", edit scratch: code.as_mut_slice().take_mut(3))==3
+  let pool=b"abcdefgh\x26\x03\x00\x28"
+  empty[0]=0x800000004
+  if cl_expressions_typed_try(scope: 2, node: 0, type_id: 6, locals: 4, kind: 10, target: 3, builder: 8, fragment: false, pool:, spans: empty.as_slice(), edit scratch: code.as_mut_slice())!=0x800000004: return false
+  if cl_expressions_typed_try(scope: 2, node: 0, type_id: 6, locals: 4, kind: 10, target: 3, builder: 8, fragment: false, pool:, spans: empty.as_slice().take(0), edit scratch: code.as_mut_slice())!=0xc00000004: return false
+  if cl_expressions_typed_try(scope: 2, node: 0, type_id: 6, locals: 4, kind: 10, target: 3, builder: 8, fragment: false, pool: b"abcdefgh\x26\x03\x00\x27", spans: empty.as_slice(), edit scratch: code.as_mut_slice())!=0: return false
+  if cl_expressions_typed_try(scope: 2, node: 0, type_id: 6, locals: 4, kind: 10, target: 3, builder: 8, fragment: false, pool: b"", spans: empty.as_slice(), edit scratch: code.as_mut_slice())!=0: return false
+  if cl_expressions_typed_try(scope: 2, node: 0, type_id: 6, locals: 4, kind: 10, target: 3, builder: 4294967295, fragment: false, pool:, spans: empty.as_slice(), edit scratch: code.as_mut_slice())!=0: return false
+  if cl_expressions_typed_try(scope: 2, node: 0, type_id: 6, locals: 4, kind: 10, target: 3, builder: 8, fragment: true, pool: b"", spans: empty.as_slice().take(0), edit scratch: code.as_mut_slice())!=0: return false
+  if cl_expressions_typed_try(scope: 2, node: 0, type_id: 6, locals: 4, kind: 10, target: 3, builder: 4294967295, fragment: true, pool:, spans: empty.as_slice().take(0), edit scratch: code.as_mut_slice())!=0: return false
+  if cl_expressions_typed_try(scope: 2, node: 0, type_id: 6, locals: 4, kind: 10, target: 3, builder: 4294967295, fragment: true, pool: b"", spans: empty.as_slice(), edit scratch: code.as_mut_slice())!=0: return false
+  if cl_expressions_typed_try(scope: 2, node: 0, type_id: 6, locals: 4, kind: 10, target: 3, builder: 0, fragment: false, pool: b"", spans: empty.as_slice().take(0), edit scratch: code.as_mut_slice().take_mut(3))!=0: return false
+  return cl_expressions_typed_try(scope: 9, node: 0, type_id: 0, locals: 65535, kind: 10, target: 3, builder: 4294967295, fragment: true, pool: b"", spans: empty.as_slice().take(0), edit scratch: code.as_mut_slice().take_mut(3))==3
 
 pub fn test_cl_expressions_typed_guards() -> bool:
   facets fuel
+  var empty: FixedArray[u64,1]=fixed_new()
   var code: FixedArray[u8,4]=fixed_new()
-  if cl_expressions_typed_try(scope: 4294967295, node: 0, type_id: 6, locals: 4, kind: 10, target: 3, code_id: 4294967295, fragment: false, admitted: b"", edit scratch: code.as_mut_slice())!=0: return false
-  if cl_expressions_typed_try(scope: 2, node: 1, type_id: 6, locals: 4, kind: 10, target: 3, code_id: 4294967295, fragment: false, admitted: b"", edit scratch: code.as_mut_slice())!=0: return false
-  if cl_expressions_typed_try(scope: 2, node: 0, type_id: 4294967295, locals: 4, kind: 10, target: 3, code_id: 4294967295, fragment: false, admitted: b"", edit scratch: code.as_mut_slice())!=0: return false
-  if cl_expressions_typed_try(scope: 2, node: 0, type_id: 6, locals: 65536, kind: 10, target: 3, code_id: 4294967295, fragment: false, admitted: b"", edit scratch: code.as_mut_slice())!=0: return false
-  if cl_expressions_typed_try(scope: 2, node: 0, type_id: 6, locals: 4, kind: 4294967295, target: 3, code_id: 4294967295, fragment: false, admitted: b"", edit scratch: code.as_mut_slice())!=0: return false
-  if cl_expressions_typed_try(scope: 2, node: 0, type_id: 6, locals: 4, kind: 10, target: 4294967295, code_id: 4294967295, fragment: false, admitted: b"", edit scratch: code.as_mut_slice())!=0: return false
-  if cl_expressions_typed_try(scope: 2, node: 0, type_id: 6, locals: 4, kind: 10, target: 2, code_id: 4294967295, fragment: false, admitted: b"", edit scratch: code.as_mut_slice())!=0: return false
-  return cl_expressions_typed_try(scope: 2, node: 0, type_id: 6, locals: 4, kind: 9, target: 3, code_id: 4294967295, fragment: false, admitted: b"", edit scratch: code.as_mut_slice())==0
+  if cl_expressions_typed_try(scope: 4294967295, node: 0, type_id: 6, locals: 4, kind: 10, target: 3, builder: 0, fragment: false, pool: b"", spans: empty.as_slice().take(0), edit scratch: code.as_mut_slice())!=0: return false
+  if cl_expressions_typed_try(scope: 2, node: 1, type_id: 6, locals: 4, kind: 10, target: 3, builder: 0, fragment: false, pool: b"", spans: empty.as_slice().take(0), edit scratch: code.as_mut_slice())!=0: return false
+  if cl_expressions_typed_try(scope: 2, node: 0, type_id: 4294967295, locals: 4, kind: 10, target: 3, builder: 0, fragment: false, pool: b"", spans: empty.as_slice().take(0), edit scratch: code.as_mut_slice())!=0: return false
+  if cl_expressions_typed_try(scope: 2, node: 0, type_id: 6, locals: 65536, kind: 10, target: 3, builder: 0, fragment: false, pool: b"", spans: empty.as_slice().take(0), edit scratch: code.as_mut_slice())!=0: return false
+  if cl_expressions_typed_try(scope: 2, node: 0, type_id: 6, locals: 4, kind: 4294967295, target: 3, builder: 0, fragment: false, pool: b"", spans: empty.as_slice().take(0), edit scratch: code.as_mut_slice())!=0: return false
+  if cl_expressions_typed_try(scope: 2, node: 0, type_id: 6, locals: 4, kind: 10, target: 4294967295, builder: 0, fragment: false, pool: b"", spans: empty.as_slice().take(0), edit scratch: code.as_mut_slice())!=0: return false
+  if cl_expressions_typed_try(scope: 2, node: 0, type_id: 6, locals: 4, kind: 10, target: 2, builder: 0, fragment: false, pool: b"", spans: empty.as_slice().take(0), edit scratch: code.as_mut_slice())!=0: return false
+  return cl_expressions_typed_try(scope: 2, node: 0, type_id: 6, locals: 4, kind: 9, target: 3, builder: 0, fragment: false, pool: b"", spans: empty.as_slice().take(0), edit scratch: code.as_mut_slice())==0
 
 pub fn test_cl_expressions_memo() -> bool:
   facets fuel
@@ -319,6 +327,7 @@ pub fn test_cl_expressions_document() -> bool:
   cells[2]=2
   cells[3]=7
   cells[5]=4616752568008179712
+  cells[7]=1
   cells[8]=1
   cells[10]=1
   cells[12]=1
@@ -383,6 +392,8 @@ pub fn test_cl_expressions_document() -> bool:
   if functions[0]!=0 or functions[1]!=6: return false
   if cl_expr_document(rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds:, edges: edges.as_slice(), text: b"fhi", edit functions: functions.as_mut_slice().take_mut(0)): return false
   if cl_expr_document(rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds:, edges: edges.as_slice(), text: b"fh", edit functions: functions.as_mut_slice()): return false
+  // A well-formed expression alone is not a File root.
+  if cl_expr_document(rows: rows.as_slice().take(28), cells: cells.as_slice().take(22), ranges: ranges.as_slice(), kinds:, edges: edges.as_slice(), text: b"fhi", edit functions: functions.as_mut_slice()): return false
   for i in 0..<5:
     var cap: u32=30
     var space: u32=6
@@ -397,7 +408,7 @@ pub fn test_cl_expressions_document() -> bool:
       expected=1
     if cl_expr_project(rows: rows.as_slice().take(28), cells: cells.as_slice().take(22), ranges: ranges.as_slice(), kinds:, edges: edges.as_slice(), text: b"fhi", edit children: children.as_mut_slice().take_mut(width), edit code: code.as_mut_slice().take_mut(cap), edit operands: operands.as_mut_slice().take_mut(space))!=expected: return false
     if i==0:
-      if code[4]!=0x40120000 or code[5]!=12 or code[13]!=1 or code[18]!=1: return false
+      if code[4]!=0x40120000 or code[5]!=12 or code[8]!=1 or code[13]!=1 or code[18]!=1: return false
       if code[20]!=13 or code[24]!=1 or code[25]!=14 or code[27]!=3: return false
       let args=b"\x00\x03\x03\x02\x04\x03"
       for j in 0..<6:
@@ -423,5 +434,74 @@ pub fn test_cl_expressions_empty_loans() -> bool:
   if cl_expr_intern(generation: 1, tag: 5, first: 0, aux: 0, items: zero, edit types: types.as_mut_slice(), edit edges: slots.as_mut_slice())!=1: return false
   rows[0]=3
   rows[3]=1
-  let result=cl_expr_typed(generation: 1, scope: 0, node: 0, type_id: 0, locals: 0, kind: none, target: none, code_id: none, fragment: false, types: types.as_slice(), rows: rows.as_slice(), edges: zero, edit scratch: bytes.as_mut_slice(), admitted: b"")
+  var spans: FixedArray[u64,1]=fixed_new()
+  let result=cl_expr_typed(generation: 1, scope: 0, node: 0, type_id: 0, locals: 0, kind: none, target: none, builder: 0, fragment: false, types: types.as_slice(), rows: rows.as_slice(), edges: zero, edit scratch: bytes.as_mut_slice(), pool: b"", spans: spans.as_slice().take(0))
   return result>0 and result<=16 and bytes[as_u32(result)-1]==40
+
+pub fn test_cl_expressions_finish() -> bool:
+  facets fuel
+  var dst: FixedArray[u8,11]=fixed_new()
+  var labels: FixedArray[u64,2]=fixed_new()
+  var patches: FixedArray[u64,2]=fixed_new()
+  var spans: FixedArray[u64,2]=fixed_new()
+  let pool=b"z\x28\x1e\x0a\x00\x00\x00\x1f\x05\x00\x00\x00\x28"
+  spans[0]=0x20000000b
+  spans[1]=2
+  dst[0]=30
+  dst[5]=31
+  labels[0]=6
+  labels[1]=11
+  patches[0]=0x100000001
+  patches[1]=0x600000000
+  if cl_expr_finish(edit scratch: dst.as_mut_slice(), targets: labels.as_slice(), jumps: patches.as_slice(), pool:, spans: spans.as_slice())!=0x20000000b: return false
+  for i in 0..<11:
+    if dst[i]!=pool[i+2]: return false
+  dst[0]=31
+  if cl_expr_finish(edit scratch: dst.as_mut_slice(), targets: labels.as_slice(), jumps: patches.as_slice(), pool:, spans: spans.as_slice())!=0xd0000000b: return false
+  if dst[0]!=31 or dst[10]!=40: return false
+  labels[0]=0
+  if cl_expr_finish(edit scratch: dst.as_mut_slice(), targets: labels.as_slice(), jumps: patches.as_slice(), pool:, spans: spans.as_slice())!=0: return false
+  labels[0]=12
+  if cl_expr_finish(edit scratch: dst.as_mut_slice(), targets: labels.as_slice(), jumps: patches.as_slice(), pool:, spans: spans.as_slice())!=0: return false
+  labels[0]=6
+  patches[1]=0x700000000
+  if cl_expr_finish(edit scratch: dst.as_mut_slice(), targets: labels.as_slice(), jumps: patches.as_slice(), pool:, spans: spans.as_slice())!=0: return false
+  patches[1]=0x600000002
+  return cl_expr_finish(edit scratch: dst.as_mut_slice(), targets: labels.as_slice(), jumps: patches.as_slice(), pool:, spans: spans.as_slice())==0
+
+pub fn test_cl_expressions_pool_ranges() -> bool:
+  facets fuel
+  var dst: FixedArray[u8,1]=fixed_new()
+  var spans: FixedArray[u64,1]=fixed_new()
+  var blank: FixedArray[u64,1]=fixed_new()
+  let zero=blank.as_slice().take(0)
+  let pool=b"\x28"
+  if cl_expr_finish(edit scratch: dst.as_mut_slice().take_mut(0), targets: zero, jumps: zero, pool:, spans: zero)!=0: return false
+  if cl_expr_finish(edit scratch: dst.as_mut_slice(), targets: zero, jumps: zero, pool:, spans: spans.as_slice())!=0: return false
+  spans[0]=0x100000001
+  if cl_expr_finish(edit scratch: dst.as_mut_slice(), targets: zero, jumps: zero, pool:, spans: spans.as_slice())!=0: return false
+  spans[0]=2
+  if cl_expr_finish(edit scratch: dst.as_mut_slice(), targets: zero, jumps: zero, pool:, spans: spans.as_slice())!=0: return false
+  spans[0]=1
+  if cl_expr_finish(edit scratch: dst.as_mut_slice(), targets: zero, jumps: zero, pool:, spans: spans.as_slice())!=1: return false
+  return dst[0]==40
+
+// A plain empty frame above an each binding must preserve its depth.
+// A three-word type header has no entry for the resolved declaration.
+pub fn test_cl_expressions_empty_frame() -> bool:
+  facets fuel
+  var desc: FixedArray[u32,4]=fixed_new()
+  var rows: FixedArray[u32,4]=fixed_new()
+  var types: FixedArray[u32,7]=fixed_new()
+  var scopes: FixedArray[u32,15]=fixed_new()
+  var bindings: FixedArray[u32,4]=fixed_new()
+  var reply: FixedArray[u32,3]=fixed_new()
+  if not cl_expressions_types(g: 7, edit types: types.as_mut_slice(), count: 1): return false
+  desc[0]=1
+  desc[1]=1
+  desc[2]=1
+  rows[0]=3
+  rows[1]=7
+  if cl_expr_lookup(generation: 7, name: 3, descriptors: desc.as_slice(), declarations: rows.as_slice(), types: types.as_slice(), edit scopes: scopes.as_mut_slice(), edit bindings: bindings.as_mut_slice(), edit reply: reply.as_mut_slice())!=2: return false
+  if reply[0]!=7 or reply[1]!=0 or reply[2]!=0: return false
+  return cl_expr_lookup(generation: 7, name: 3, descriptors: desc.as_slice(), declarations: rows.as_slice(), types: types.as_slice().take(3), edit scopes: scopes.as_mut_slice(), edit bindings: bindings.as_mut_slice(), edit reply: reply.as_mut_slice())==0

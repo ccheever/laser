@@ -15,7 +15,7 @@ def probe(s,r,run,e):
             key='Ok(()) => Ok(pass.list),'
             value='Ok(()) => {println!("CP left {} {}",pass.left.0,pass.blur_left);Ok(pass.list)},'
         else:
-            key='Ok(commands::publish(&self.h, &self.images))'
+            key='Ok(commands::publish(&mut self.h, &self.images))'
             value='println!("CP left {} {}",self.h[11],self.h[12]);'+key
         assert text.count(key)==1
         try:

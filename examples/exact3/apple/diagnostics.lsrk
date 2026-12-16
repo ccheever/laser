@@ -1,0 +1,64 @@
+// Plan's codec lends numeric error words. Resolve labels in that same
+// schema and lend them to the provider's Debug renderer before returning.
+fn apple_table_label(id: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if id==PLAN_NONE:
+		let s=b"header"
+		for i in 0..<s.len:
+			dst[i]=s[i]
+		return 6
+	if id==PLAN_CODEC_DIRECTORY:
+		let s=b"directory"
+		for i in 0..<s.len:
+			dst[i]=s[i]
+		return 9
+	return plan_table_name(id:, edit dst:)
+
+fn apple_field_label(id, field: u32) -> PlanBytes:
+	var table=id
+	if id==PLAN_NONE: table=PLAN_TABLE_COUNT
+	if id==PLAN_CODEC_DIRECTORY: table=PLAN_TABLE_COUNT+1
+	if table>PLAN_TABLE_COUNT+1: return PlanBytes(offset: 0, len: 0)
+	let first=APPLE_TABLE_STARTS.read_u16_le(table*2)
+	let end=APPLE_TABLE_STARTS.read_u16_le(table*2+2)
+	if field>=end-first: return PlanBytes(offset: 0, len: 0)
+	let at=(first+field)*2
+	let offset=APPLE_FIELD_STARTS.read_u16_le(at)
+	return PlanBytes(offset:, len: APPLE_FIELD_STARTS.read_u16_le(at+2)-offset)
+
+@export_abi
+pub fn apple_rejection(tag: u32, fault: Slice[u64], edit output: Slice[u8]) -> u32:
+	facets fuel
+	if fault.len<9: return PLAN_NONE
+	var args: FixedArray[u64, 8]=fixed_new()
+	args[0]=as_u64(tag)
+	args[1]=fault[1]
+	args[2]=fault[3]
+	args[3]=fault[4]
+	args[4]=fault[2]
+	args[5]=fault[5]
+	args[6]=fault[6]
+	args[7]=fault[8]
+	// The Apple reader always asks for GUI. Only a terminal plan mismatches.
+	if tag==PLAN_WRONG_SURFACE:
+		return plan_semantics_display(words: args.as_slice(), a: b"terminal", b: b"gui", c: b"", edit output:)
+	let id=as_u32(fault[0])
+	var table: FixedArray[u8, 64]=fixed_new()
+	let n=apple_table_label(id:, edit dst: table.as_mut_slice())
+	let field=apple_field_label(id:, field: as_u32(fault[2]))
+	var label: FixedArray[u8, 64]=fixed_new()
+	var m: u32=0
+	if fault[5]==as_u64(PLAN_CODE_BAD_ENUM):
+		let s=b"Stdlib"
+		for i in 0..<s.len:
+			label[i]=s[i]
+		m=6
+	else if fault[5]==as_u64(PLAN_CODE_BAD_INDEX):
+		if fault[7]==as_u64(PLAN_CODE_STRINGS):
+			let s=b"strings"
+			for i in 0..<s.len:
+				label[i]=s[i]
+			m=7
+		else:
+			m=plan_table_name(id: as_u32(fault[7]), edit dst: label.as_mut_slice())
+	return plan_semantics_display(words: args.as_slice(), a: table.as_slice().take(n), b: APPLE_FIELD_TEXT.tail(field.offset).take(field.len), c: label.as_slice().take(m), edit output:)

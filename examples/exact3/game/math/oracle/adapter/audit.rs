@@ -60,3 +60,51 @@ fn pose_defaults_and_children() {
         }
     }
 }
+
+#[test]
+fn cross_window_tokens_and_text() {
+    for n in 4086..4100 {
+        let prefix = " ".repeat(n);
+        for (literal, wgsl) in [
+            ("1.2e-3f32", "1.2e-3f"),
+            ("0Xefeu32", "0Xefeu"),
+            ("é🦀", "é🦀"),
+        ] {
+            let s = prefix.clone() + literal;
+            let want = prefix.clone() + wgsl;
+            assert_eq!(sh::typed_length(&s), want.len());
+            let typed = sh::typed::<4112>(&s);
+            assert_eq!(&typed[..want.len()], want.as_bytes());
+            assert!(typed[want.len()..].iter().all(|&b| b == 0));
+            let parts = ["", "α", &s, "", "z"];
+            let joined = parts.concat();
+            assert_eq!(sh::length(&parts), joined.len());
+            assert_eq!(
+                &sh::joined::<4112>(&parts)[..joined.len()],
+                joined.as_bytes()
+            );
+        }
+    }
+    let long = " ".to_owned() + &"1".repeat(16384) + "u32";
+    assert_eq!(sh::typed_length(&long), long.len() - 2);
+    assert!(std::panic::catch_unwind(|| sh::typed::<1>(&long)).is_err());
+    let bad = " ".repeat(4095) + "0xfe_1u32";
+    assert!(std::panic::catch_unwind(|| sh::typed_length(&bad)).is_err());
+    assert!(std::panic::catch_unwind(|| sh::typed::<4108>(&bad)).is_err());
+}
+
+#[test]
+fn repeated_part_total_exceeds_u32() {
+    // Over four GiB logically, with only a few MiB of backing storage.
+    let part = "x".repeat(65536);
+    let input = vec![part.as_str(); 65537];
+    assert_eq!(sh::length(&input), 65537usize * 65536);
+}
+
+#[test]
+fn checked_in_both_cargo_profiles() {
+    let w = std::hint::black_box(257);
+    assert!(
+        std::panic::catch_unwind(|| exact_game_math::mix::exact_colour_channel(0, 0, w)).is_err()
+    );
+}

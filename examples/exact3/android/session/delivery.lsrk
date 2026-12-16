@@ -52,4 +52,18 @@ pub fn and_release(staged:bool,seq:u64,digest:Slice[u8],edit dst:Slice[u8]) -> u
 	facets no_gc, fuel
 	var hash:FixedArray[u8,64]=fixed_new()
 	if staged and del_hex(s:digest,edit dst:hash.as_mut_slice())!=64: return 0xffffffff
-	return del_release_json(status:false,staged:,boot:false,pixel:false,healthy:false,id:0,first:0,seq:,digest:hash.as_slice(),edit dst:)
+	// All optional status fields are absent in this release-only record.
+	let status=false
+	return del_release_json(status:,staged:,boot:status,pixel:status,healthy:status,id:0,first:0,seq:,digest:hash.as_slice(),edit dst:)
+
+// The sync channel must carry the marker before any command is received.
+// A failed initialization publishes one refusal and never calls serve.
+@export_abi
+pub fn and_worker(done:u32,ok:bool) -> u32:
+	if done==0:
+		if ok: return 1
+		return 2
+	if done==1: return 3
+	if done==3 and ok: return 4
+	if done==4 and ok: return 3
+	return 0

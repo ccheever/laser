@@ -1,5 +1,7 @@
 /* One instance supplies the three loans. No heap pointers escape the module. */
 static uint8_t input_bytes[16384], output_bytes[131072];
+/* 16 MiB per instance. md_flatten needs additional piece and text
+ * storage beyond the initial md_init layout, even on blank lines. */
 static uint32_t scratch_words[4194304], input_len;
 static int64_t parsed;
 __attribute__((export_name("prepare")))

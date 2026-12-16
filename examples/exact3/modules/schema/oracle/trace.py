@@ -50,7 +50,9 @@ for i, line in enumerate(Path(sys.argv[1]).read_bytes().splitlines()):
         assert fn(*args, c.byref(out)) == 0, (i, job)
         if out.value != -1:
             break
-        size *= 2
+        greater=min(size*2,0xffffffff)
+        assert greater>size
+        size=greater
     value = bytes.fromhex(answer) if job=='materialize' or (job=='add_sources' and ok and data[9]==7) else answer.encode()
     assert out.value == (-2 if ok is None else len(value) if ok else -3-len(value)), (i, job)
     assert buffers[-1].raw[:len(value)] == value, (i, job)

@@ -1,0 +1,11 @@
+#[cfg(test)]
+pub(super) fn reference_meter(schedule: &[usize]) -> Vec<(usize, usize, u64, bool)> {
+    let calls = Calls::default();
+    let starts: Vec<_> = (0..schedule.len()).map(|_| calls.begin()).collect();
+    for &i in schedule {
+        calls.end(starts[i], (1u64 << 33) + 37 * i as u64, i % 3 == 0);
+    }
+    assert_eq!(calls.flying.load(Ordering::Acquire), 0);
+    calls.made.into_inner().unwrap().into_iter()
+        .map(|r| (r.beside, r.cpus.is_some() as usize, r.nanos, r.warm)).collect()
+}

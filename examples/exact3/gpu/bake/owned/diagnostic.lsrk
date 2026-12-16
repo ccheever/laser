@@ -1,0 +1,20 @@
+// Preserve the validator protocol's completion precedence. The child
+// stderr may contain invalid UTF-8. Other detail comes from io::Error.
+@export_abi
+pub fn gb_validator_error(op: u32, detail: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	if op==1:
+		n=gm_add(edit dst:, at: n, text: b"cannot run spirv-val: ")
+		n=gm_add(edit dst:, at: n, text: detail)
+		return gm_add(edit dst:, at: n, text: b"; fix: install the pinned SPIRV-Tools 2025.1")
+	if op==2: return gm_add(edit dst:, at: n, text: b"SPIR-V validator version mismatch; fix: use SPIRV-Tools 2025.1")
+	if op==3: return gm_add(edit dst:, at: n, text: b"Vulkan bake requires vertex, fragment, or compute entries; fix: supply valid shader entry points")
+	if op==5: n=gm_add(edit dst:, at: n, text: b"cannot run spirv-val: ")
+	else if op==6: n=gm_add(edit dst:, at: n, text: b"spirv-val: ")
+	else if op==7:
+		n=gm_add(edit dst:, at: n, text: b"spirv-val rejected the shader: ")
+		return gb_lossy(data: detail, edit dst:, at: n)
+	else if op==8: n=gm_add(edit dst:, at: n, text: b"cannot send SPIR-V to spirv-val: ")
+	else: return GM_NONE
+	return gm_add(edit dst:, at: n, text: detail)

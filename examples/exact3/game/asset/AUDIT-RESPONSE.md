@@ -197,6 +197,10 @@ For each skip it rebuilds the overlay and requires the dispatch check to
 fail. It then restores the source, rebuilds, and requires the clean log
 again.
 
+A hit counter cannot catch an entry that enters K and then answers from
+Rust. The per-entry check for that is described under Round 4 (R9 per
+entry).
+
 ## G3. No generated-input differential stage
 
 `oracle/fuzz.rs` links the stock crates and the overlay crates into one
@@ -214,7 +218,8 @@ is compared by class, and bounds panics compare as one class. The run
 stops at the first difference and prints the input. `evidence.json` records
 the per-entry totals and outcome classes.
 
-The fuzzer found three differences, and each is fixed with a vector:
+The fuzzer and the probe diff found five differences between K and Rust.
+Each is fixed, and each fix has a check:
 
 1. **Facts probe order.** `ga_fact` used a textbook binary search. Rust's
    `binary_search_by` probes in a different order, so on unsorted decoded
@@ -225,9 +230,33 @@ The fuzzer found three differences, and each is fixed with a vector:
    `bound()` left K's staging whole. Rust sizes it to the bound again and
    then panics in the next step. `ga_bound` now takes the staging rule as
    an argument. Check: `probe.rs staging_after_bound()`.
-3. **Grid name scan.** This was the fuzzer's own cost, not a K
-   difference. The stock `named` scans every frame of a caller-built grid,
-   so the fuzzer only asks it on entries with at most 2^16 frames.
+3. **Whole-picture slicing.** See A5: `ga_pixels` prior 2 follows Rust's
+   `pixels_into`. Checks: `probe.rs public_fields()` and the `resized`
+   group.
+4. **FrameUnchecked through the shelf.** In Rust only a shelf's `find`
+   honours the seeded `FrameUnchecked`. K applied it to every seeded
+   catalogue lookup. Under the seed, `Shelf::find` takes a grid frame past
+   the last row, and Rust's arithmetic can then panic on multiply or add
+   overflow. `ga_find` now passes the catalogue seed 0, and `ga_rect` has a
+   mode (3), used only by the shelf, that computes that frame. It returns 3 or 4 where Rust's
+   multiply or add would overflow, and the adapter raises the same panic.
+   Checks: the `shelfframe` group, and `probe.rs frame_unchecked()` and
+   `frame_unchecked_grid()`.
+5. **RectsUnchecked panic text.** A lookup past a picture's rectangles
+   panics in Rust with the slice's range message. The adapter now raises
+   that message with the same numbers. Check: the `rectpast` group.
+
+Two of the fuzzer's own artifacts needed care:
+- Rust code that the stock crate inlines into the fuzzer, such as
+  `pixel_bytes`, takes the fuzzer's overflow setting. `run.sh` therefore
+  builds the fuzzer with `-C overflow-checks=on`, as both crates are built.
+- The stock `named` scans every frame of a caller-built grid, so the fuzzer
+  asks it only on entries with at most 2^16 frames.
+
+Two entries remain weak, and `evidence.json` shows both. Most generated
+Facts cases panic as "not declared" (about one in a million succeeds). Most
+generated arrivals end in the keepers panic. Both outcomes are compared, but
+they exercise little beyond the first check.
 
 ## Every implementation file under kmutate
 
@@ -246,3 +275,71 @@ fields with Rust's. New groups:
   sound-header cases in `wire`;
 - rows of a picture without a palette.
 The results of the full rerun are in the next section.
+
+# Round 4
+
+## R9 per entry
+
+WORKAROUNDS (17:20) asks for R9 controls generated from the adapter's own
+entry list, one per entry. A hit counter is not enough: an entry can enter
+K and then return the Rust answer.
+
+- `oracle/hits.py` wraps every exported K function in the instrumented
+  library. While `ga_poison_set` names a function, its wrapper changes all
+  that function answers: it XORs each word of every slice the function may
+  write (or negates and offsets each float) and changes the return value.
+  Calls run normally otherwise.
+- `oracle/adapter/dispatch.rs` gives each of its 161 calls an index. With
+  `GA_TRACE` it prints the hash of each call's result. With
+  `GA_POISON=n` it runs call n with that call's own K symbol poisoned,
+  prints the hash of the result (or "panic"), and exits.
+- `oracle/poison.py` runs one poisoned dispatch per call, 161 in all. Each
+  result must differ from the unchanged run's.
+
+Entries that returned unit, or reduced their result to `is_ok()`, now
+return the state they change: `Shelf::seed`, `Arrival::seed`,
+`Arrival::bound` and `animation_write::write`.
+
+Result: 160 of 161 entries change. The remaining one,
+`OwnedAnimatedModel::drop`, is recorded with its reason: its K answer
+decides only whether `drop()` frees the bytes itself or leaves them to drop
+glue a moment later, and no caller can see the difference.
+`evidence.py` requires every unchanged entry to have a reason.
+
+Controls: `skip_check.py` now also plants two bypasses that enter K and
+then answer from Rust:
+- P1: `SoundRecord::is_empty` calls `ga_sound_empty`, then returns
+  `len == 16`;
+- P2: `SoundRecord::frames` calls `ga_samples`, then divides the length
+  itself.
+
+The dispatch check accepts both, because each enters its symbol.
+`poison.py` refuses both. With S1 to S7, 9 of 9 seeded faults are refused.
+
+## Exhaustive record.lsrk survivors
+
+Rerunning the 84 survivors of the full record.lsrk sweep against the
+round-3 vectors left 51. This round adds vectors for the reachable ones:
+- `inside`: catalogue rectangles in a placed entry whose origin is not
+  zero (line 20; `ga_inside` is shared with the catalogue reader);
+- `visits`: the data visits an arrival counts for pictures with and
+  without a palette (line 56);
+- `emptysound`: sounds shorter than their header, read normally and under
+  LengthUnchecked (line 325);
+- `seededwire`: palette headers that end at their count word, unseeded and
+  under eight seeds (line 46);
+- `resized`: a width whose row is past u32 with zero rows (line 111), and a
+  palette larger than the picture's area (line 118);
+- `writerects`: seven and nine rectangles (line 280).
+
+41 faults survive. `oracle/exhaustive-survivors.tsv` records each, with
+the compiler pin and the file hash it was computed on:
+- 21 equivalent (no input distinguishes them);
+- 13 at the adapter boundary (the adapter never passes the distinguishing
+  value);
+- 7 untested.
+
+Of the untested seven, six need an input of 4 GiB or more. One needs a
+picture read under IndexUnchecked, then given width 0, then
+`pixels_into`.
+

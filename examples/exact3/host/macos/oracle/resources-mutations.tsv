@@ -1,9 +1,9 @@
 file	line	class	was	became	result	seconds	source
-resources.lsrk	15	1	true	false	refused	4	return true
-resources.lsrk	26	1	base_compare(a:key,b:b".git")==0	true	refused	2	if base_compare(a:key,b:b".git")==0: return true
-resources.lsrk	39	1	base_compare(a:key,b:b"app.json")==0	true	refused	2	if base_compare(a:key,b:b"app.json")==0: return true
-resources.lsrk	45	1	mac_suffix(s:key,tail:b".pfx")	false	refused	2	if mac_suffix(s:key,tail:b".pfx"): return true
-resources.lsrk	51	1	base_validate(key)!=as_u64(key.len)	true	refused	2	if base_validate(key)!=as_u64(key.len): return true
-resources.lsrk	64	1	==	!=	refused	3	if base_compare(a:key,b:b"_codesignature")==0: return true
+resources.lsrk	38	1	base_compare(a:key,b:b"credentials.json")==0	false	refused	3	if base_compare(a:key,b:b"credentials.json")==0: return true
+resources.lsrk	57	1	==	!=	refused	2	if base_compare(a:key,b:b"assets")==0: return true
+resources.lsrk	58	1	base_compare(a:key,b:b"webviews")==0	false	refused	3	if base_compare(a:key,b:b"webviews")==0: return true
+resources.lsrk	81	1	>	>=	refused	2	if a>used-at or b>used-at-a: return -2
 resources.lsrk	82	1	and	or	refused	3	if a==key.len and records.eq_at(at,key):
-resources.lsrk	102	1	==	!=	refused	2	if to[i]==47: return as_i64(i)
+resources.lsrk	83	1	leaf or file or b!=path.len or not records.eq_at(at+a,path)	true	refused	2	if leaf or file or b!=path.len or not records.eq_at(at+a,path): return -1
+resources.lsrk	100	1	or	and	refused	3	if to.len<10 or not to.eq_at(0,b"Resources/"): return -1
+resources.lsrk	111	1	not	(removed)	refused	3	if not mac_component(tail.tail(start).take(i-start)): return false

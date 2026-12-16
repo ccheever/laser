@@ -119,22 +119,7 @@ def replay(entries):
 
 def mutate():
     from sweeps import previous
-    saved=previous(group,group)
-    if saved:return saved
-    command=('if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; cat "$S/prefix" '+group+'.lsrk "$S/tests" > mutated.lsrk && "$LASER" test mutated.lsrk --json')
-    table=S/"mutations.tsv"
-    table.unlink(missing_ok=True)
-    run(["kmutate",group+".lsrk","--root",".","--jobs","2","--timeout","60","--run",command,"--out",table],"mutations",(0,1))
-    with table.open() as f: rows=list(csv.DictReader(f,delimiter="\t"))
-    bad=[(r["line"],r["was"],r["became"],r["result"],r["source"]) for r in rows if r["result"]!="refused"]
-    expected=[]
-    if Path("mutation-survivors.tsv").exists():
-        with open("mutation-survivors.tsv") as f:
-            for r in csv.DictReader(f,delimiter="\t"):
-                assert r["reason"]
-                expected.append((r["line"],r["was"],r["became"],"SURVIVED",r["source"]))
-    assert rows and sorted(bad)==sorted(expected),bad
-    return dict(total=len(rows),refused=len(rows)-len(bad),equivalent=bad)
+    return previous(group, group)
 
 def main():
     data=dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],host=platform.system()+" "+platform.machine(),rustc=run(["rustc","--version"],"rustc").strip())

@@ -1,0 +1,3 @@
+file	line	column	was	became	failing_test
+local.lsrk	4	28	<	<=	laser_test_ibx_local_boundaries
+local.lsrk	18	45	<	<=	laser_test_ibx_local_boundaries

@@ -51,8 +51,9 @@ fn rtLookup(t, parts: u32, edit h: Slice[u32]) -> u32:
   facets no_gc, fuel
   let todo=rtPair(a: rtNew(kind: RT_LIST, edit h: h), k: rtAt(a: t, i: 8, h: h), v: 0, edit h: h)
   var best=RT_NONE
-  while rtLen(a: todo, h: h)>=2 and h[5]==0:
+  while true:
     invariant best>=0
+    if h[5]!=0 or rtLen(a: todo, h: h)<2: break
     let p=rtLen(a: todo, h: h)-2
     let node=rtAt(a: todo, i: p, h: h)
     let depth=rtAt(a: todo, i: p+1, h: h)
@@ -73,6 +74,20 @@ fn rtLookup(t, parts: u32, edit h: Slice[u32]) -> u32:
         let ignored64=rtPair(a: todo, k: child, v: depth+1, edit h: h)
   return best
 
+// Only linear matching applies Rust's raw first-component filter before
+// canonicalization. Escapes and non-ASCII bytes bypass it.
+fn rtFirst(raw, parts: u32, h: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if rtLen(a: parts, h: h)==0 or rtAt(a: raw, i: 0, h: h)!=47: return true
+  let first=rtAt(a: parts, i: 0, h: h)
+  let end=rtFind(a: raw, pos: 1, c: 47, h: h)
+  var same=end-1==rtLen(a: first, h: h)
+  for j in 1..<end:
+    let c=rtAt(a: raw, i: j, h: h)
+    if not loc_alpha(c) and (c<48 or c>57) and c!=45 and c!=95: return true
+    if c!=rtAt(a: first, i: j-1, h: h): same=false
+  return same
+
 fn rtResolve(t, url: u32, fallback: bool, edit h: Slice[u32]) -> u32:
   facets no_gc, fuel
   let end=rtFind(a: url, pos: 0, c: 63, h: h)
@@ -87,6 +102,8 @@ fn rtResolve(t, url: u32, fallback: bool, edit h: Slice[u32]) -> u32:
       for i in 0..<limit76:
         let ignored77=rtTick(t: t, slot: 10, edit h: h)
         if rtFlag(a: rtRow(t: t, i: i, h: h), key: b"notfound", h: h): continue
+        let raw=rtGet(a: rtRow(t: t, i: i, h: h), key: b"pattern", h: h)
+        if not rtFirst(raw: raw, parts: parts, h: h): continue
         if rtAccept(t: t, row: i, parts: parts, symbolic: false, h: h): return i
   if not fallback: return RT_NONE
   if not indexed:
@@ -99,6 +116,7 @@ fn rtResolve(t, url: u32, fallback: bool, edit h: Slice[u32]) -> u32:
 fn rtBind(t, row, url: u32, edit h: Slice[u32]) -> u32:
   facets no_gc, fuel
   let params=rtCopy(a: rtAt(a: t, i: 3, h: h), edit h: h)
+  if rtFlag(a: rtRow(t: t, i: row, h: h), key: b"notfound", h: h): return params
   let pat=rtPat(t: t, i: row, h: h)
   let parts=rtParts(path: url, query: true, edit h: h)
   let limit91=rtLen(a: pat, h: h)

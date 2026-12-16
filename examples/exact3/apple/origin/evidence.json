@@ -1,6 +1,6 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "commands": [
     {
@@ -99,11 +99,6 @@
       "exit": 23
     },
     {
-      "command": "$TMPDIR/negative ao_registry",
-      "rung": 0,
-      "exit": 23
-    },
-    {
       "command": "$TMPDIR/negative ao_start",
       "rung": 0,
       "exit": 23
@@ -120,6 +115,16 @@
     },
     {
       "command": "$TMPDIR/negative ao_style",
+      "rung": 0,
+      "exit": 23
+    },
+    {
+      "command": "$TMPDIR/negative ao_register",
+      "rung": 0,
+      "exit": 23
+    },
+    {
+      "command": "$TMPDIR/negative ao_check_links",
       "rung": 0,
       "exit": 23
     },
@@ -359,12 +364,27 @@
       "exit": 101
     },
     {
+      "command": "$TMPDIR/negative checkpoint",
+      "rung": 0,
+      "exit": 101
+    },
+    {
       "command": "$TMPDIR/negative count",
       "rung": 0,
       "exit": 101
     },
     {
+      "command": "$TMPDIR/negative error_size",
+      "rung": 0,
+      "exit": 101
+    },
+    {
       "command": "$TMPDIR/negative held",
+      "rung": 0,
+      "exit": 101
+    },
+    {
+      "command": "$TMPDIR/negative note",
       "rung": 0,
       "exit": 101
     },
@@ -375,6 +395,11 @@
     },
     {
       "command": "$TMPDIR/negative push",
+      "rung": 0,
+      "exit": 101
+    },
+    {
+      "command": "$TMPDIR/negative read_error",
       "rung": 0,
       "exit": 101
     },
@@ -562,52 +587,47 @@
       "command": "$TMPDIR/suite --test-threads=2 --exact directory::tests::checked_open_forwards_admission_before_claiming_the_epoch directory::tests::refusing_a_missing_nested_path_creates_no_directories directory::the_carrier_leaves_ancestor_publication_to_the_store presentation::identifier_tests::the_certified_session_reads_identifiers_at_the_viewport_it_opens_with presentation::timer_tests::a_launch_clock_past_the_clock_range_refuses_the_open presentation::timer_tests::a_press_arriving_after_a_due_timer_runs_after_it presentation::timer_tests::a_refused_press_keeps_the_text_posted_behind_it presentation::timer_tests::a_refused_timer_does_not_stop_a_later_due_timer_before_a_press presentation::timer_tests::a_supplied_launch_clock_converts_deadlines_and_wakes_by_one_zero presentation::timer_tests::a_timer_armed_by_the_boot_is_due_from_where_the_boot_starts presentation::timer_tests::a_timer_origin_session_arms_its_deadline_and_fires_its_wake_on_the_host_clock presentation::timer_tests::a_timer_without_an_elapsed_read_arms_and_fires presentation::timer_tests::a_wake_behind_a_waiting_press_moves_the_clock_to_its_cutoff presentation::timer_tests::delayed_drain_does_not_fire_a_later_timer_ahead_of_its_cancellation startup_tests::a_numeric_updated_at_order_with_remove_opens_without_stamps startup_tests::a_product_whose_wake_differs_from_its_archive_refuses_before_the_lease startup_tests::a_product_without_the_wake_refuses_a_timer_plan_before_the_lease startup_tests::a_selection_that_disagrees_with_the_plan_is_refused_by_name_before_linking startup_tests::a_stale_registry_refuses_before_leasing_the_notebook_partition startup_tests::a_string_updated_at_order_and_a_wall_resource_open_without_stamps startup_tests::an_unclassifying_request_link_refuses_a_credentialed_plan_before_leasing startup_tests::apple_admits_account_envelopes_with_the_generated_reader_and_order_links startup_tests::bracketed_wall_sample_retries_a_stall_between_wall_and_elapsed startup_tests::clocked_origin_open_uses_the_first_supplied_exact_time_answer startup_tests::each_selection_starts_its_own_order_and_refuses_the_other_before_the_lease startup_tests::elapsed_only_origin_open_samples_the_live_clock_on_each_action startup_tests::fallback_wall_sample_excludes_the_pause_since_elapsed_start startup_tests::wall_only_origin_open_reads_the_local_offset_and_keeps_the_seek_clock",
       "rung": 0,
       "exit": 0
-    },
-    {
-      "command": "$PORT/oracle/mutate.sh $TMPDIR/sweep.tsv",
-      "rung": 2,
-      "exit": 0
     }
   ],
   "joined": {
     "owner": {
-      "declarations": 6,
+      "declarations": 8,
       "max_numeric_locals_bytes": 0,
       "signed_slices": 0,
       "dynamic_eq_at": 0
     },
     "lib": {
-      "declarations": 164,
+      "declarations": 176,
       "max_numeric_locals_bytes": 1920,
       "signed_slices": 0,
       "dynamic_eq_at": 0
     },
     "startup": {
-      "declarations": 120,
-      "max_numeric_locals_bytes": 20,
+      "declarations": 131,
+      "max_numeric_locals_bytes": 160,
       "signed_slices": 0,
       "dynamic_eq_at": 0
     },
     "suite": {
-      "declarations": 413,
+      "declarations": 430,
       "max_numeric_locals_bytes": 4224,
       "signed_slices": 0,
-      "dynamic_eq_at": 0
+      "dynamic_eq_at": 1
     }
   },
   "queue_lean": {
-    "approved": 10,
-    "residual": 20
+    "approved": 20,
+    "residual": 24
   },
   "lean": {
-    "approved": 486,
-    "residual": 293
+    "approved": 570,
+    "residual": 311
   },
   "provider_lean": {
-    "approved": 202,
-    "residual": 83
+    "approved": 211,
+    "residual": 86
   },
-  "snapshot": "006",
+  "snapshot": "007",
   "native_owner_rows": 1000,
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "vectors": 219,
@@ -635,27 +655,32 @@
     "scheme": 16,
     "scroll": 3
   },
-  "tests": 249,
+  "test_report_version": 2,
+  "tests": 254,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "wasm": 249,
+  "wasm": 254,
   "generated": {
     "per_entry": 1000000,
     "rewritten": 472406,
-    "invalid_utf8": 520270
+    "invalid_utf8": 520270,
+    "float_triples": 6840,
+    "debug_scalars": 1112064,
+    "registry_updates": 512
   },
   "skipped_entries_refused": {
     "ao": [
       "ao_product",
       "ao_account",
-      "ao_registry",
       "ao_start",
       "ao_draw",
       "ao_bind",
       "ao_style",
+      "ao_register",
+      "ao_check_links",
       "ao_partition",
       "ao_collection",
       "ao_entry",
@@ -703,16 +728,20 @@
       "base",
       "calibrate",
       "cancel",
+      "checkpoint",
       "count",
+      "error_size",
       "held",
+      "note",
       "pop",
       "push",
+      "read_error",
       "size"
     ]
   },
   "seeds": {
-    "refused": 55,
-    "failures": 152
+    "refused": 59,
+    "failures": 157
   },
   "integration": {
     "default": {
@@ -759,6 +788,7 @@
     "ao_bind",
     "ao_boot",
     "ao_bracket",
+    "ao_check_links",
     "ao_collection",
     "ao_deadline",
     "ao_diagnostic",
@@ -776,7 +806,7 @@
     "ao_path",
     "ao_product",
     "ao_read",
-    "ao_registry",
+    "ao_register",
     "ao_remaining",
     "ao_retry",
     "ao_route",
@@ -789,9 +819,6 @@
     "ao_view",
     "ao_wall",
     "ao_zone",
-    "apple_links_install",
-    "apple_links_origin",
-    "apple_links_scan",
     "ea_location_of",
     "ea_scroll",
     "queue_base",
@@ -933,10 +960,15 @@
       "result": "consumer rejected",
       "exit": 86
     },
-    "ao_registry": {
+    "ao_register": {
       "case": "ao_samples_product",
       "result": "observation changed",
       "exit": 0
+    },
+    "ao_check_links": {
+      "case": "startup_tests::a_stale_registry_refuses_before_leasing_the_notebook_partition",
+      "result": "consumer rejected",
+      "exit": 86
     },
     "ao_start": {
       "case": "ao_samples_product",
@@ -1028,23 +1060,28 @@
       "result": "observation changed",
       "exit": 0
     },
-    "apple_links_install": {
-      "case": "ao_samples_product",
-      "result": "observation changed",
-      "exit": 0
-    },
-    "apple_links_origin": {
-      "case": "startup_tests::a_stale_registry_refuses_before_leasing_the_notebook_partition",
-      "result": "consumer rejected",
-      "exit": 86
-    },
-    "apple_links_scan": {
-      "case": "startup_tests::a_stale_registry_refuses_before_leasing_the_notebook_partition",
-      "result": "consumer rejected",
-      "exit": 86
-    },
     "apple_links_diagnostic": {
       "case": "startup_tests::a_stale_registry_refuses_before_leasing_the_notebook_partition",
+      "result": "consumer rejected",
+      "exit": 86
+    },
+    "queue_note": {
+      "case": "presentation::timer_tests::a_launch_clock_past_the_clock_range_refuses_the_open",
+      "result": "consumer rejected",
+      "exit": 86
+    },
+    "queue_checkpoint": {
+      "case": "presentation::timer_tests::a_refused_press_keeps_the_text_posted_behind_it",
+      "result": "consumer rejected",
+      "exit": 86
+    },
+    "queue_error_size": {
+      "case": "presentation::timer_tests::a_launch_clock_past_the_clock_range_refuses_the_open",
+      "result": "consumer rejected",
+      "exit": 86
+    },
+    "queue_read_error": {
+      "case": "presentation::timer_tests::a_launch_clock_past_the_clock_range_refuses_the_open",
       "result": "consumer rejected",
       "exit": 86
     },
@@ -1132,6 +1169,7 @@
       "ao_base",
       "ao_boot",
       "ao_bracket",
+      "ao_check_links",
       "ao_collection",
       "ao_deadline",
       "ao_diagnostic",
@@ -1159,13 +1197,14 @@
       "ao_view",
       "ao_wall",
       "ao_zone",
-      "apple_links_origin",
-      "apple_links_scan",
       "ea_scroll",
       "queue_base",
       "queue_calibrate",
       "queue_count",
-      "queue_push"
+      "queue_error_size",
+      "queue_note",
+      "queue_push",
+      "queue_read_error"
     ]
   },
   "original_test_bindings": [
@@ -1176,6 +1215,7 @@
     "ao_bind",
     "ao_boot",
     "ao_bracket",
+    "ao_check_links",
     "ao_collection",
     "ao_deadline",
     "ao_diagnostic",
@@ -1194,7 +1234,7 @@
     "ao_partition",
     "ao_product",
     "ao_read",
-    "ao_registry",
+    "ao_register",
     "ao_route",
     "ao_scheme",
     "ao_session",
@@ -1205,17 +1245,18 @@
     "ao_wall",
     "ao_zone",
     "apple_links_diagnostic",
-    "apple_links_install",
-    "apple_links_origin",
-    "apple_links_scan",
     "ea_location_of",
     "queue_base",
     "queue_calibrate",
     "queue_cancel",
+    "queue_checkpoint",
     "queue_count",
+    "queue_error_size",
     "queue_held",
+    "queue_note",
     "queue_pop",
     "queue_push",
+    "queue_read_error",
     "queue_size"
   ],
   "coverage": {
@@ -1226,9 +1267,9 @@
     "4": 0
   },
   "kmutate": {
-    "seeded": 403,
-    "refused": 401,
-    "equivalent": 2,
+    "seeded": 432,
+    "refused": 431,
+    "equivalent": 1,
     "files": [
       "attempt.lsrk",
       "begin.lsrk",
@@ -1242,6 +1283,20 @@
       "presentation.lsrk",
       "queue.lsrk"
     ],
-    "command": "oracle/mutate.sh"
+    "command": "oracle/mutate.sh",
+    "pins": {
+      "attempt.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "begin.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "clock.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "collection.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "diagnostic.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "directory.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "lib.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "location.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "owner.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "presentation.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "queue.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+    },
+    "reswept": []
   }
 }

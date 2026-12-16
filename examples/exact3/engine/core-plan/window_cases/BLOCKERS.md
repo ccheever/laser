@@ -55,3 +55,17 @@ the timing subdirectory sent the linker to the wrong place. The
 runner now resolves it at the call. Rust inferred signed elements
 for the generated segment arrays and rejected a slice cast with
 E0605. An explicit tuple type now supplies the unsigned slice context.
+
+## Archive rerun
+
+The full command reached the comparisons and exited 1 with the message
+
+```text
+Integration failed. See evidence.json and the complete logs in $CARGO_TARGET_DIR/window_cases.
+```
+
+All default and AppKit comparisons matched. The Linux host cannot
+establish native macOS behavior. The five survivors of the supplemental
+test-driver sweep are described individually in mutation-survivors.tsv.
+The sweep exited 1 with 35 refused and five surviving edits. The
+previously surviving skipped rebuild now fails the overflow check.

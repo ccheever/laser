@@ -1,0 +1,43 @@
+Joined source 5cd16aabf7eb66e7a7525dfd6e5d041116cab9a0167262040c955c0930ede763
+checker allocations bytes
+call_requests 620 159744
+component_requests 424 109568
+checker 724 81221
+directory 1050 59910
+frame 348 58756
+algebra 776 45643
+components 486 44861
+component_scope 750 42720
+actions 574 37760
+type_encoding 1700 32560
+scope 166 8200
+check_requests 14 3584
+holes 21 2844
+checks 5 120
+diagnostics 4 68
+other 0 0
+expressions 0 0
+checker arm 0 allocations 1732 bytes 166300 per check
+checker arm 1 allocations 1732 bytes 166300 per check
+checker arm 2 allocations 7662 bytes 687559 per check
+producer_bench allocations bytes
+checker 525 50610
+call_requests 140 35840
+algebra 396 25247
+component_requests 90 23040
+expressions 130 14502
+directory 265 10474
+type_encoding 256 8625
+frame 149 7667
+other 128 7513
+components 107 5219
+check_requests 20 5120
+component_scope 132 4433
+holes 22 3084
+scope 72 2948
+checks 66 2299
+actions 50 1432
+diagnostics 4 68
+producer arm 0 allocations 709 bytes 44230 per check with 13 sites
+producer arm 1 allocations 709 bytes 44230 per check with 13 sites
+producer arm 2 allocations 2552 bytes 208121 per check with 13 sites

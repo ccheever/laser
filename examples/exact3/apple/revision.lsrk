@@ -14,3 +14,20 @@ pub fn apple_revision_rows(array, last: u32) -> u32:
 pub fn apple_revision_release(live: bool) -> u32:
 	if live: return 2
 	return 0
+
+// Scene publishes pairs of exposed addresses and element counts, including
+// zero pairs for reserved slots. An empty vector still has its own address.
+@export_abi
+pub fn apple_revision_loan(request: u32, catalogue: Slice[u64], edit loan: Slice[u64]) -> bool:
+	if loan.len<2: return false
+	loan[0]=0
+	loan[1]=0
+	if request<3: return false
+	let ordinal=request-3
+	if ordinal>=catalogue.len/2: return false
+	let at=ordinal*2
+	let address=catalogue[at]
+	if address==0: return false
+	loan[0]=address
+	loan[1]=catalogue[at+1]
+	return true

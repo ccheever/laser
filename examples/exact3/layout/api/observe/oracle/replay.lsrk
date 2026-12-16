@@ -47,5 +47,43 @@ fn la_obs_vectors(data: Slice[u8]) -> u32:
 			if not la_obs_comparison_case(v.as_slice()): return ordinal
 		else if v[0]==6:
 			if not la_obs_cold_case(v.as_slice()): return ordinal
+		else if v[0]==7:
+			if not la_obs_epoch_case(v.as_slice()): return ordinal
+		else if v[0]==8:
+			if not la_obs_budget_case(v.as_slice()): return ordinal
 		else: return ordinal
 	return 0
+
+fn la_obs_epoch_case(v: Slice[u64]) -> bool:
+	facets fuel
+	var child: FixedArray[u64, 74]=fixed_new()
+	child[0]=1
+	child[2]=v[1]
+	child[3]=v[2]
+	let step=la_layout_job_asked_by_accepted_layout(row: child.as_slice(), isolating: false, root: false, live: true, epoch: v[3], above_run: v[2], above_id: v[4], above_epoch: v[3])
+	if as_u64(step)!=v[6]: return false
+	if step!=2: return v[7]==0
+	child[0]=0
+	let result=la_layout_job_asked_by_accepted_layout(row: child.as_slice(), isolating: false, root: v[5]!=0, live: false, epoch: 0, above_run: 0, above_id: 0, above_epoch: 0)
+	return as_u64(result)==v[7]
+
+fn la_obs_budget_case(v: Slice[u64]) -> bool:
+	facets fuel
+	var t: FixedArray[u64, 1600]=fixed_new()
+	var c: FixedArray[u64, 9]=fixed_new()
+	let n=as_u32(v[3])
+	for i in 0..<n:
+		if la_obs_put(edit t: t.as_mut_slice(), key: as_u64(i)*v[4], value: 1)!=1: return false
+	if not la_obs_begin(edit c: c.as_mut_slice(), accepted: LA_OBS_SOME, run: 4, fragment: 0, serial: 4, space: 1, asked: 1, first: v[2], end: v[2], len: v[1], old: v[1]): return false
+	var yields: u32=0
+	var visits: u32=0
+	for i in 0..<n+6:
+		let op=la_obs_poll(edit c: c.as_mut_slice(), t: t.as_slice())
+		if op==0: return visits==n and as_u64(yields)==v[5]
+		if op==1:
+			if as_u64(yields)>=v[5] or c[5]!=v[6+yields]: return false
+			yields=yields+1
+		else:
+			if op!=2 or c[5]!=as_u64(visits)*v[4]+1: return false
+			visits=visits+1
+	return false

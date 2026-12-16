@@ -1,5 +1,10 @@
 file	line	was	became
-declarations.lsrk	25	>	>=
-declarations.lsrk	31	false	true
-declarations.lsrk	45	<	<=
-declarations.lsrk	67	and	or
+declarations.lsrk	26	>	>=
+declarations.lsrk	32	false	true
+declarations.lsrk	46	<	<=
+declarations.lsrk	68	and	or
+declarations.lsrk	88	1	0
+declarations.lsrk	93	version: epoch	version: 0
+declarations.lsrk	82	state.held>bank.len/3	false
+declarations.lsrk	82	false	true
+declarations.lsrk	94	false	true

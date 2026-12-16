@@ -15,7 +15,7 @@ src = c.work / "neighbors.lsrk"
 
 def run(units):
     src.write_text(shared + "".join(units.values()) + tests)
-    result = json.loads(c.run(c.laser, "test", src, "--json"))
+    result = c.test_file(src)
     assert result["ok"] and result["passed"] == tests.count("pub fn test_gd_")
     assert result["arms"] == ["native-o3", "native-asan-ubsan", "pilot"]
     return result["passed"]

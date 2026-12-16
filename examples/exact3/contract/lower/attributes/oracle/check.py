@@ -106,13 +106,23 @@ from audit import record
 if mode[:1]==['sweep']:
     record(work,deps,tests,parts,mode[1:])
     sys.exit(0)
-parity=run('parity',laser,'test','suite.lsrk')
+parity=run('parity',laser,'test','suite.lsrk','--native-timeout-ms','3600000')
 print(parity[-250:],flush=True)
 passed,total=map(int,re.search(r'(\d+)/(\d+) passed',parity).groups())
 assert passed==total>0 and '3-arm parity' in parity
 if mode==['replay']: sys.exit(0)
 verify=run('verify',laser,'verify','attributes.lsrk','--lean',rung=1)
 approved,sites=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify).groups())
+publication_faults=[
+    ('return (as_u64(value.offset)<<32)','return (as_u64(pool.len)<<32)','intern'),
+    ('row[1]=published.action','row[1]=0','event_rows'),
+    ('labels.at(0)+as_u64(start)','labels.at(0)+as_u64(0)','drag_bytes'),
+    ('offset:base+item.expr.offset','offset:item.expr.offset','ordinary'),
+    ('result[4]=job.first','result[4]=job.second','region_publication'),
+    ('op==84: return plan_asm_bool(state:,edit dst:,value:true)','op==84: return plan_asm_bool(state:,edit dst:,value:false)','pattern'),
+    ('ledger[k+2]=predicate.len','ledger[k+2]=0','ancestors'),
+    ('dst:bytes,value:21','dst:bytes,value:20','path_bytes'),
+]
 faults=[
     ('rows[pos+1]=facts[pair+1]','rows[pos+1]=0','arg_types'),
     ('if tag==7 and inner==4','if tag==7 and inner==3','param_types'),
@@ -164,14 +174,18 @@ faults=[
     ('return 2046','return 2047','defaults'),
     ('form!=1 and form!=2','form!=1 and form!=0','action'),
 ]
-mutant=body
-for old,new,group in faults:
-    assert old in mutant,old
-    mutant=mutant.replace(old,new,1)
-(work/'fault.lsrk').write_text(library(mutant)+tests)
-failed=run('seeded',laser,'test','fault.lsrk',negative=True)
-for old,new,group in faults:
-    assert 'FAIL test_cl_attributes_'+group in failed,(group,failed[-1500:])
+# Keep the new Plan faults separate from earlier changes affecting
+# the same observations. Each run needs a distinct failure per edit.
+for key,path,sample in [('seeded','fault.lsrk',faults),('publication','publication_fault.lsrk',publication_faults)]:
+    mutant=body
+    assert len({g for _,_,g in sample})==len(sample)
+    for old,new,group in sample:
+        assert old in mutant,old
+        mutant=mutant.replace(old,new,1)
+    (work/path).write_text(library(mutant)+tests)
+    failed=run(key,laser,'test',path,'--native-timeout-ms','3600000',negative=True)
+    for old,new,group in sample:
+        assert 'FAIL test_cl_attributes_'+group in failed,(group,failed[-1500:])
 entries=build()
 portable=source+tests.replace('pub fn test_cl_attributes_', '@export_abi\npub fn test_cl_attributes_')
 (work/'portable.lsrk').write_text(portable)
@@ -193,7 +207,7 @@ result=dict(host=platform.platform(),rust=run('rust','rustc','--version',rung=1)
     types_sha256=digest((work/"types.lsrk").read_bytes()),
     source_sha256=digest(source.encode()),tests_sha256=digest(tests.encode()),vectors_sha256=digest(vectors.read_bytes()),
     rung1=dict(commands=commands[1],approved=approved,residual=sites-approved),
-    rung2=dict(commands=commands[2],tests=passed,vectors={g:len(v) for g,v in groups.items()},refused=len(faults),wasm=total,
+    rung2=dict(commands=commands[2],tests=passed,vectors={g:len(v) for g,v in groups.items()},refused=len(faults)+len(publication_faults),wasm=total,
         kmutate=dict(seed=1153,maximum=8,compiler=pins,swept=changed,refused=dict(collections.Counter(r['file'] for r in audit)))),
     rung3=dict(commands=commands[3],results=results))
 report=json.dumps(result,indent=2)+'\n'

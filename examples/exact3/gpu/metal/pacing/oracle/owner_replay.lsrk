@@ -1,0 +1,42 @@
+from "rows.lsrk" import GmPacingSlot
+from "gm_pacing_owner.lsrk" import gm_link_slot, gm_link_take, gm_link_retire, gm_pacing_wait, gm_pacing_start, gm_pacing_state, gm_pacing_alive, gm_pacing_capacity
+
+fn gm_test_empty() -> GmPacingSlot:
+	return GmPacingSlot(pending: 0,awaiting_resize: 0,idle: 0,paused: 0,delivered: 0,fault: 0,last_update_ns: 0,last_resumed_ns: 0,frame_thread: 0,begun: 0,generation: 0,stopping: 0,detached: 0,orphan: 0)
+
+fn gm_test_detach(report: u32, ok: bool, transfer: u64, released, orphan: bool) -> bool:
+	var slot=gm_test_empty()
+	slot.detached=report
+	if gm_link_slot(edit slot:,op: 8,arg: 0,now: 0,flag: false)!=transfer: return false
+	if (gm_link_slot(edit slot:,op: 7,arg: 0,now: 0,flag: ok)!=0)!=released: return false
+	if (slot.detached==1)!=ok or (slot.orphan!=0)!=orphan: return false
+	let token=slot.orphan
+	if gm_link_slot(edit slot:,op: 7,arg: 0,now: 0,flag: true)!=token: return false
+	return slot.orphan==0
+
+fn gm_test_take(held, paused, fault, resize, resumed: bool, result: u32, pending: bool, last: u64) -> bool:
+	var slot=gm_test_empty()
+	if gm_link_slot(edit slot:,op: 10,arg: 0,now: 17,flag: paused)!=0: return false
+	if held: slot.pending=1
+	if resize: slot.awaiting_resize=1
+	slot.idle=3
+	if fault:
+		if gm_link_slot(edit slot:,op: 6,arg: 0,now: 0,flag: false)!=1: return false
+		if gm_link_slot(edit slot:,op: 6,arg: 0,now: 0,flag: false)!=0: return false
+	var a=gm_link_take(edit slot:,begin: true,expired: true,now: 97)
+	if (a==4)!=resumed: return false
+	if a==4: a=gm_link_take(edit slot:,begin: false,expired: true,now: 99)
+	if a!=result or (slot.pending!=0)!=pending or slot.last_resumed_ns!=last: return false
+	if slot.idle!=0 or slot.paused!=0: return false
+	if gm_link_slot(edit slot:,op: 9,arg: 0,now: 0,flag: false)!=5: return false
+	return slot.stopping==1 and slot.pending==0
+
+pub fn test_gm_pacing_spurious_wake() -> bool:
+	var slot=gm_test_empty()
+	slot.idle=2
+	slot.paused=1
+	if gm_link_take(edit slot:,begin: false,expired: false,now: 17)!=1: return false
+	if slot.idle!=2 or slot.paused!=1 or slot.last_resumed_ns!=0: return false
+	if gm_pacing_wait(0)!=0 or gm_pacing_wait(4999999)!=4999999: return false
+	if gm_pacing_wait(5000000)!=5000000 or gm_pacing_wait(5000001)!=5000000: return false
+	return gm_pacing_wait(0xffffffffffffffff)==5000000

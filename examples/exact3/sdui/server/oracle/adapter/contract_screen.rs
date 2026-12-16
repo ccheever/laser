@@ -8,18 +8,18 @@ pub fn compile_plan_to_screen(
     let digest = manifest.envelope_digest();
     let (s, p) = pack_plan(plan);
     let size = 1 + plan.nodes.len() + plan.component_uses.len();
-    let mut links = vec![0; size * 3];
-    let mut rows = vec![0; size * 12];
+    let mut links = vec![0; ss_bindings::extent(size * 3)];
+    let mut rows = vec![0; ss_bindings::extent(size * 12)];
     let mut names = vec![0; size];
-    let mut aux = vec![0; s.len() + 64];
-    let mut pool = vec![0; s.len() * 2 + size * 128];
+    let mut aux = vec![0; ss_bindings::extent(s.len() + 64)];
+    let mut pool = vec![0; ss_bindings::extent(s.len() * 2 + size * 128)];
     let result = loop {
         let r = ss_bindings::ffi::ss_compile_plan_to_screen(
             &s, &p, &mut links, &mut names, &mut aux, &mut rows, &mut pool,
         )
         .unwrap();
         if r == 8 {
-            pool.resize(pool.len() * 2, 0);
+            pool.resize(ss_bindings::grow(pool.len()), 0);
             continue;
         }
         break r;

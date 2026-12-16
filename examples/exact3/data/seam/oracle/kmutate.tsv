@@ -1,44 +1,44 @@
 file	line	class	was	became	result	seconds	source
 auth.lsrk	15	1	rest.len==0 or rest[0]!=47	false	refused	2	if rest.len==0 or rest[0]!=47: return invalid
-auth.lsrk	53	1	end!=SEAM_NONE	false	refused	3	if end!=SEAM_NONE:
-auth.lsrk	53	1	!=	==	refused	3	if end!=SEAM_NONE:
+auth.lsrk	53	1	end!=SEAM_NONE	false	refused	2	if end!=SEAM_NONE:
+auth.lsrk	53	1	!=	==	refused	2	if end!=SEAM_NONE:
 auth.lsrk	54	1	<	<=	refused	0	for i in 0..<end: dst[i]=gr_lower(dst[i])
 auth.lsrk	60	1	false	true	refused	2	if a.len!=b.len: return false
 auth.lsrk	69	1	or	and	refused	2	if tmp.len<s.len or not gr_utf8(s): return SEAM_NONE
 auth.lsrk	69	1	<	<=	refused	2	if tmp.len<s.len or not gr_utf8(s): return SEAM_NONE
-auth.lsrk	79	1	and	or	refused	3	if a<16 and z<16:
+auth.lsrk	79	1	and	or	refused	2	if a<16 and z<16:
 auth.lsrk	105	1	cursor<s.len	false	refused	2	if cursor<s.len: cursor+=1
 auth.lsrk	111	1	m==SEAM_NONE or n==SEAM_NONE	true	refused	2	if m==SEAM_NONE or n==SEAM_NONE: return 18446744073709551614
-auth.lsrk	120	1	not code	false	refused	4	if not code:
+auth.lsrk	120	1	not code	false	refused	2	if not code:
 auth.lsrk	131	1	i<u.fragment	false	refused	2	while i<u.fragment:
-auth.lsrk	137	1	"gr_eq(a: name,b: b""code"") or gr_eq(a: name,b: b""error"")"	false	refused	2	"if gr_eq(a: name,b: b""code"") or gr_eq(a: name,b: b""error""):"
-auth.lsrk	145	1	code	true	refused	2	"if code: return gr_put(edit dst:,p: 0,s: b""the callback does not carry exactly one code or error"")"
-auth.lsrk	146	1	count==0	false	refused	2	"if count==0: return gr_put(edit dst:,p: 0,s: b""the callback carries no state"")"
-auth.lsrk	147	1	count==1	true	refused	2	"if count==1: return gr_put(edit dst:,p: 0,s: b""the callback's state is not the request's"")"
-auth.lsrk	165	1	or	and	refused	2	"if agent and (ip4 or ip6 or gr_eq(a: h,b: b""localhost"")): return 1"
+auth.lsrk	137	1	gr_eq(a: name,b: b"code") or gr_eq(a: name,b: b"error")	false	refused	2	if gr_eq(a: name,b: b"code") or gr_eq(a: name,b: b"error"):
+auth.lsrk	145	1	code	true	refused	2	if code: return gr_put(edit dst:,p: 0,s: b"the callback does not carry exactly one code or error")
+auth.lsrk	146	1	count==0	false	refused	2	if count==0: return gr_put(edit dst:,p: 0,s: b"the callback carries no state")
+auth.lsrk	147	1	count==1	true	refused	1	if count==1: return gr_put(edit dst:,p: 0,s: b"the callback's state is not the request's")
+auth.lsrk	165	1	or	and	refused	2	if agent and (ip4 or ip6 or gr_eq(a: h,b: b"localhost")): return 1
 auth.lsrk	167	1	and	or	refused	2	if not ip4 and not ip6: return 0
-auth.lsrk	168	1	or	and	refused	2	"if not gr_ci(a: s.take(u.colon),b: b""http"") or u.query!=s.len or s.len-u.path<=1 or end>=host.len: return 0"
-auth.lsrk	179	1	or	and	refused	4	if s[i]==92 or s[i]==9 or s[i]==10 or s[i]==13: return true
-auth.lsrk	192	1	==	!=	refused	2	"if a==0 or a==SEAM_NONE or b==0 or b==SEAM_NONE or c==0 or c==SEAM_NONE: return gr_put(edit dst:,p: 0,s: b""an auth session needs url, callback and a non-empty state"")"
-auth.lsrk	201	1	seam_auth_user(s: raw,u:)	true	refused	3	"if seam_auth_user(s: raw,u:): return gr_put(edit dst:,p: 0,s: b""the authorization URL carries userinfo"")"
+auth.lsrk	168	1	or	and	refused	2	if not gr_ci(a: s.take(u.colon),b: b"http") or u.query!=s.len or s.len-u.path<=1 or end>=host.len: return 0
+auth.lsrk	179	1	or	and	refused	2	if s[i]==92 or s[i]==9 or s[i]==10 or s[i]==13: return true
+auth.lsrk	192	1	==	!=	refused	2	if a==0 or a==SEAM_NONE or b==0 or b==SEAM_NONE or c==0 or c==SEAM_NONE: return gr_put(edit dst:,p: 0,s: b"an auth session needs url, callback and a non-empty state")
+auth.lsrk	201	1	seam_auth_user(s: raw,u:)	true	refused	2	if seam_auth_user(s: raw,u:): return gr_put(edit dst:,p: 0,s: b"the authorization URL carries userinfo")
 auth.lsrk	203	1	!=	==	refused	2	if v.query!=b or (seam_auth_http(s: back,u: v) and v.path==v.host): return gr_put(edit dst:,p: 0,s: bad)
 auth.lsrk	206	1	==	!=	refused	2	if m!=SEAM_NONE and (m==0 or seam_chars(message.take(m))>500 or gr_control(message.take(m))):
 auth.lsrk	206	1	m!=SEAM_NONE and (m==0 or seam_chars(message.take(m))>500 or gr_control(message.take(m)))	false	refused	2	if m!=SEAM_NONE and (m==0 or seam_chars(message.take(m))>500 or gr_control(message.take(m))):
 auth.lsrk	206	1	m!=SEAM_NONE and (m==0 or seam_chars(message.take(m))>500 or gr_control(message.take(m)))	true	refused	2	if m!=SEAM_NONE and (m==0 or seam_chars(message.take(m))>500 or gr_control(message.take(m))):
 auth.lsrk	242	1	==	!=	refused	2	if a==SEAM_NONE:
-auth.lsrk	260	1	"pass==1 and not gr_eq(a: k,b: b""client_id"") and not gr_eq(a: k,b: b""request_uri"")"	true	refused	2	"if pass==1 and not gr_eq(a: k,b: b""client_id"") and not gr_eq(a: k,b: b""request_uri""): continue"
+auth.lsrk	260	1	pass==1 and not gr_eq(a: k,b: b"client_id") and not gr_eq(a: k,b: b"request_uri")	true	refused	2	if pass==1 and not gr_eq(a: k,b: b"client_id") and not gr_eq(a: k,b: b"request_uri"): continue
 auth.lsrk	281	1	==	!=	refused	2	while end>0 and web[end-1]==47: end-=1
 auth.lsrk	286	1	i<spec.len	false	refused	2	while i<spec.len:
-auth.lsrk	307	1	v.colon==0	true	refused	2	"if v.colon==0: return gr_put(edit dst:,p: 0,s: b""the callback is not an absolute URL"")"
-auth.lsrk	323	1	seam_grants_admitting(spec: spec.take(length),scope: spec.take(length),url: origin.take(n),scoped: false,sun_path: 0,edit host:,edit t:,edit tmp:,edit error:)!=0	false	refused	3	if seam_grants_admitting(spec: spec.take(length),scope: spec.take(length),url: origin.take(n),scoped: false,sun_path: 0,edit host:,edit t:,edit tmp:,edit error:)!=0: auth=true
+auth.lsrk	307	1	v.colon==0	true	refused	2	if v.colon==0: return gr_put(edit dst:,p: 0,s: b"the callback is not an absolute URL")
+auth.lsrk	323	1	seam_grants_admitting(spec: spec.take(length),scope: spec.take(length),url: origin.take(n),scoped: false,sun_path: 0,edit host:,edit t:,edit tmp:,edit error:)!=0	false	refused	2	if seam_grants_admitting(spec: spec.take(length),scope: spec.take(length),url: origin.take(n),scoped: false,sun_path: 0,edit host:,edit t:,edit tmp:,edit error:)!=0: auth=true
 auth.lsrk	327	1	!=	==	refused	2	if looped!=0:
-auth.lsrk	329	1	"x.query==g.len and gr_ci(a: g.take(x.colon),b: b""http"") and gr_eq(a: g.take(x.path).tail(x.host),b: callback.tail(v.host).take(as_u32(looped>>16)&65535)) and gr_eq(a: g.tail(x.path),b: callback.tail(v.path))"	false	refused	3	"if x.query==g.len and gr_ci(a: g.take(x.colon),b: b""http"") and gr_eq(a: g.take(x.path).tail(x.host),b: callback.tail(v.host).take(as_u32(looped>>16)&65535)) and gr_eq(a: g.tail(x.path),b: callback.tail(v.path)): back=true"
-auth.lsrk	334	1	true	false	refused	3	if browser and seam_auth_loopback(s: web,fixture: true,agent: true)!=0:
+auth.lsrk	329	1	x.query==g.len and gr_ci(a: g.take(x.colon),b: b"http") and gr_eq(a: g.take(x.path).tail(x.host),b: callback.tail(v.host).take(as_u32(looped>>16)&65535)) and gr_eq(a: g.tail(x.path),b: callback.tail(v.path))	false	refused	2	if x.query==g.len and gr_ci(a: g.take(x.colon),b: b"http") and gr_eq(a: g.take(x.path).tail(x.host),b: callback.tail(v.host).take(as_u32(looped>>16)&65535)) and gr_eq(a: g.tail(x.path),b: callback.tail(v.path)): back=true
+auth.lsrk	334	1	true	false	refused	2	if browser and seam_auth_loopback(s: web,fixture: true,agent: true)!=0:
 auth.lsrk	334	1	browser and seam_auth_loopback(s: web,fixture: true,agent: true)!=0	true	refused	2	if browser and seam_auth_loopback(s: web,fixture: true,agent: true)!=0:
 auth.lsrk	348	1	i==12 and line.len!=12	false	refused	2	if i==12 and line.len!=12: continue
 auth.lsrk	348	1	!=	==	refused	2	if i==12 and line.len!=12: continue
-auth.lsrk	357	1	==	!=	refused	2	if length==SEAM_NONE: return SEAM_NONE
-auth.lsrk	399	1	==	!=	refused	3	if authority[i]==64: start=i+1
+auth.lsrk	357	1	==	!=	refused	3	if length==SEAM_NONE: return SEAM_NONE
+auth.lsrk	399	1	==	!=	refused	2	if authority[i]==64: start=i+1
 canvas.lsrk	3	1	false	true	refused	1	if fields.len<3: return false
 canvas.lsrk	3	1	<	<=	refused	1	if fields.len<3: return false
 canvas.lsrk	7	1	not web	true	refused	1	if not web:
@@ -119,46 +119,46 @@ canvas_capture.lsrk	160	1	or	and	refused	2	if fields.len<5 or tmp.len<s.len or p
 canvas_capture.lsrk	162	1	!=	==	refused	1	if status!=200:
 canvas_capture.lsrk	167	1	name==SEAM_NONE	false	refused	2	"if name==SEAM_NONE: p=gr_put(edit dst: error,p:,s: b""EncodingError"")"
 canvas_capture.lsrk	178	1	and	or	refused	1	if a!=SEAM_NONE and b!=SEAM_NONE and w<=4294967295 and h<=4294967295 and at<s.len and seam_numeric(s: s.tail(at),edit bits: fields.tail_mut(4)):
-encoding.lsrk	7	1	or	and	refused	5	if s.len%4==1 or gr_find(s:,c: 61)<s.len: return -2
+encoding.lsrk	7	1	or	and	refused	3	if s.len%4==1 or gr_find(s:,c: 61)<s.len: return -2
 encoding.lsrk	7	1	s.len%4==1 or gr_find(s:,c: 61)<s.len	true	refused	3	if s.len%4==1 or gr_find(s:,c: 61)<s.len: return -2
-encoding.lsrk	10	1	n<0	false	refused	3	if n<0: return n
+encoding.lsrk	10	1	n<0	false	refused	4	if n<0: return n
 encoding.lsrk	18	1	<	<=	SURVIVED	3	if m<0: return m
-encoding.lsrk	31	1	js and c==226 and s.len-i>=2 and s[i]==128 and (s[i+1]==168 or s[i+1]==169)	true	refused	4	if js and c==226 and s.len-i>=2 and s[i]==128 and (s[i+1]==168 or s[i+1]==169):
-encoding.lsrk	31	1	==	!=	refused	4	if js and c==226 and s.len-i>=2 and s[i]==128 and (s[i+1]==168 or s[i+1]==169):
-encoding.lsrk	31	1	>=	>	refused	4	if js and c==226 and s.len-i>=2 and s[i]==128 and (s[i+1]==168 or s[i+1]==169):
-encoding.lsrk	31	1	or	and	refused	4	if js and c==226 and s.len-i>=2 and s[i]==128 and (s[i+1]==168 or s[i+1]==169):
-encoding.lsrk	42	1	dst.len-n<2	false	refused	4	if dst.len-n<2: return SEAM_NONE
+encoding.lsrk	31	1	js and c==226 and s.len-i>=2 and s[i]==128 and (s[i+1]==168 or s[i+1]==169)	true	refused	3	if js and c==226 and s.len-i>=2 and s[i]==128 and (s[i+1]==168 or s[i+1]==169):
+encoding.lsrk	31	1	==	!=	refused	3	if js and c==226 and s.len-i>=2 and s[i]==128 and (s[i+1]==168 or s[i+1]==169):
+encoding.lsrk	31	1	>=	>	refused	3	if js and c==226 and s.len-i>=2 and s[i]==128 and (s[i+1]==168 or s[i+1]==169):
+encoding.lsrk	31	1	or	and	refused	3	if js and c==226 and s.len-i>=2 and s[i]==128 and (s[i+1]==168 or s[i+1]==169):
+encoding.lsrk	42	1	dst.len-n<2	false	refused	3	if dst.len-n<2: return SEAM_NONE
 encoding.lsrk	50	1	js and c==12	false	refused	3	if js and c==12: escaped=102
 encoding.lsrk	50	1	and	or	refused	3	if js and c==12: escaped=102
-encoding.lsrk	53	1	n>dst.len or dst.len-n<2	false	refused	3	if n>dst.len or dst.len-n<2: return SEAM_NONE
-encoding.lsrk	53	1	or	and	refused	3	if n>dst.len or dst.len-n<2: return SEAM_NONE
+encoding.lsrk	53	1	n>dst.len or dst.len-n<2	false	refused	5	if n>dst.len or dst.len-n<2: return SEAM_NONE
+encoding.lsrk	53	1	or	and	refused	4	if n>dst.len or dst.len-n<2: return SEAM_NONE
 encoding.lsrk	69	1	i<s.len	false	refused	3	while i<s.len:
 encoding.lsrk	70	1	==	!=	refused	3	if s[i]==34: return i
 encoding.lsrk	73	1	i==s.len	false	SURVIVED	4	if i==s.len: break
-encoding.lsrk	84	1	false	true	refused	3	if not nodes.push(0): return false
-encoding.lsrk	86	1	<	<=	refused	1	for i in 0..<key.len:
-encoding.lsrk	92	1	child==0	true	refused	3	if child==0:
-encoding.lsrk	100	1	nodes[id+3]!=0	false	refused	4	if nodes[id+3]!=0: return false
+encoding.lsrk	84	1	false	true	refused	4	if not nodes.push(0): return false
+encoding.lsrk	86	1	<	<=	refused	0	for i in 0..<key.len:
+encoding.lsrk	92	1	child==0	true	refused	4	if child==0:
+encoding.lsrk	100	1	nodes[id+3]!=0	false	refused	3	if nodes[id+3]!=0: return false
 encoding.lsrk	108	1	not gr_utf8(s)	true	refused	4	if not gr_utf8(s): return SEAM_NONE
 encoding.lsrk	113	1	<	<=	refused	3	while i<s.len:
-encoding.lsrk	116	1	==	!=	refused	4	if c==123 or c==91: depth+=1
-encoding.lsrk	117	1	or	and	refused	3	if c==125 or c==93: depth-=1
-encoding.lsrk	118	1	c!=34	false	refused	4	if c!=34: continue
-encoding.lsrk	125	1	colon==s.len or s[colon]!=58	false	refused	4	if colon==s.len or s[colon]!=58: continue
-encoding.lsrk	128	1	found!=SEAM_NONE	false	refused	3	if found!=SEAM_NONE: return SEAM_NONE
+encoding.lsrk	116	1	==	!=	refused	3	if c==123 or c==91: depth+=1
+encoding.lsrk	117	1	or	and	refused	4	if c==125 or c==93: depth-=1
+encoding.lsrk	118	1	c!=34	false	refused	3	if c!=34: continue
+encoding.lsrk	125	1	colon==s.len or s[colon]!=58	false	refused	3	if colon==s.len or s[colon]!=58: continue
+encoding.lsrk	128	1	found!=SEAM_NONE	false	refused	5	if found!=SEAM_NONE: return SEAM_NONE
 encoding.lsrk	133	1	mode==2	false	refused	3	if mode==2:
-encoding.lsrk	157	1	and	or	refused	3	"return pos<s.len and gr_starts(s: s.tail(pos),p: b""true"")"
-encoding.lsrk	162	1	<	<=	refused	3	while end<s.len:
-encoding.lsrk	162	1	end<s.len	false	refused	3	while end<s.len:
+encoding.lsrk	157	1	and	or	refused	6	return pos<s.len and gr_starts(s: s.tail(pos),p: b"true")
+encoding.lsrk	162	1	<	<=	refused	4	while end<s.len:
+encoding.lsrk	162	1	end<s.len	false	refused	4	while end<s.len:
 encoding.lsrk	164	1	not gr_digit(c) and c!=43 and c!=45 and c!=46 and c!=69 and c!=101	false	refused	3	if not gr_digit(c) and c!=43 and c!=45 and c!=46 and c!=69 and c!=101: break
-encoding.lsrk	187	1	==	!=	refused	4	if i==s.len: return SEAM_NONE
-encoding.lsrk	190	1	c==117	true	refused	3	if c==117:
-encoding.lsrk	198	1	<	<=	refused	5	if hi<16 and mid<16 and lo<16: cp=hi*256+mid*16+lo
-encoding.lsrk	203	1	"not gr_starts(s: s.tail(i),p: b""\\u"")"	false	refused	2	"if not gr_starts(s: s.tail(i),p: b""\\u""): return SEAM_NONE"
-encoding.lsrk	205	1	low<56320 or low>=57344	true	refused	3	if low<56320 or low>=57344: return SEAM_NONE
-encoding.lsrk	209	1	n==SEAM_NONE	false	SURVIVED	5	if n==SEAM_NONE: return SEAM_NONE
-encoding.lsrk	215	1	==	!=	refused	3	if c==102: c=12
-encoding.lsrk	215	1	c==102	false	refused	3	if c==102: c=12
+encoding.lsrk	187	1	==	!=	refused	3	if i==s.len: return SEAM_NONE
+encoding.lsrk	190	1	c==117	true	refused	4	if c==117:
+encoding.lsrk	198	1	<	<=	refused	3	if hi<16 and mid<16 and lo<16: cp=hi*256+mid*16+lo
+encoding.lsrk	203	1	not gr_starts(s: s.tail(i),p: b"\\u")	false	refused	3	if not gr_starts(s: s.tail(i),p: b"\\u"): return SEAM_NONE
+encoding.lsrk	205	1	low<56320 or low>=57344	true	refused	4	if low<56320 or low>=57344: return SEAM_NONE
+encoding.lsrk	209	1	n==SEAM_NONE	false	SURVIVED	3	if n==SEAM_NONE: return SEAM_NONE
+encoding.lsrk	215	1	==	!=	refused	4	if c==102: c=12
+encoding.lsrk	215	1	c==102	false	refused	4	if c==102: c=12
 failure.lsrk	5	1	"gr_eq(a: s,b: b""offline"")"	false	refused	1	"if gr_eq(a: s,b: b""offline""): return 1"
 failure.lsrk	5	1	"gr_eq(a: s,b: b""offline"")"	true	refused	2	"if gr_eq(a: s,b: b""offline""): return 1"
 failure.lsrk	6	1	"gr_eq(a: s,b: b""timeout"")"	false	refused	2	"if gr_eq(a: s,b: b""timeout""): return 2"
@@ -1214,3 +1214,43 @@ shared/data.lsrk	206	1	kind!=4	false	refused	5	if kind!=4: row.flags=row.flags|4
 shared/data.lsrk	217	1	!=	==	refused	4	if store.op!=0 or id>=answers.len: return false
 shared/data.lsrk	225	1	<	<=	refused	0	for i in 0..<value.len: pool[row.value.start+i]=value[i]
 shared/data.lsrk	231	1	true	false	refused	3	return true
+shared/native.lsrk	18	1	false	true	refused	1	return SeamNative(own: 0,host: 0,call: 0,announce: 0,synced: false,count: 0)
+shared/native.lsrk	22	1	slot==0	true	refused	2	if slot==0:
+shared/native.lsrk	34	1	slot==3	false	refused	1	if slot==3:
+shared/native.lsrk	41	1	state.own!=0	false	refused	2	if state.own!=0: return state.own
+shared/native.lsrk	47	1	==	!=	refused	1	if i==b.len: return false
+shared/native.lsrk	47	1	i==b.len	false	refused	1	if i==b.len: return false
+shared/native.lsrk	48	1	a[i]!=b[i]	true	refused	1	if a[i]!=b[i]: return a[i]<b[i]
+shared/native.lsrk	49	1	<	<=	refused	1	return a.len<b.len
+shared/native.lsrk	56	1	index.len%3!=0	true	refused	1	if index.len%3!=0: return false
+shared/native.lsrk	56	1	false	true	refused	1	if index.len%3!=0: return false
+shared/native.lsrk	56	1	index.len%3!=0	false	refused	1	if index.len%3!=0: return false
+shared/native.lsrk	65	1	or	and	refused	1	if k<start or end<k or end>data.len or tag>1: return false
+shared/native.lsrk	65	1	>	>=	refused	1	if k<start or end<k or end>data.len or tag>1: return false
+shared/native.lsrk	65	1	<	<=	refused	1	if k<start or end<k or end>data.len or tag>1: return false
+shared/native.lsrk	65	1	<	<=	refused	1	if k<start or end<k or end>data.len or tag>1: return false
+shared/native.lsrk	66	1	tag==0 and k!=end	false	refused	1	if tag==0 and k!=end: return false
+shared/native.lsrk	66	1	==	!=	refused	1	if tag==0 and k!=end: return false
+shared/native.lsrk	66	1	!=	==	refused	1	if tag==0 and k!=end: return false
+shared/native.lsrk	66	1	and	or	refused	2	if tag==0 and k!=end: return false
+shared/native.lsrk	70	1	!=	==	refused	1	if start!=data.len: return false
+shared/native.lsrk	72	1	<	<=	refused	0	for slot in rows.len..<count:
+shared/native.lsrk	73	1	not rows.push(empty)	false	refused	2	if not rows.push(empty): return false
+shared/native.lsrk	74	1	<	<=	refused	0	for offset in pool.len..<data.len:
+shared/native.lsrk	90	1	i==key.len	false	refused	2	if i==key.len: return 2
+shared/native.lsrk	90	1	i==key.len	true	refused	1	if i==key.len: return 2
+shared/native.lsrk	92	1	b<key[i]	true	refused	1	if b<key[i]: return 0
+shared/native.lsrk	92	1	b<key[i]	false	refused	2	if b<key[i]: return 0
+shared/native.lsrk	93	1	b>key[i]	false	refused	2	if b>key[i]: return 2
+shared/native.lsrk	93	1	>	>=	refused	1	if b>key[i]: return 2
+shared/native.lsrk	93	1	b>key[i]	true	refused	1	if b>key[i]: return 2
+shared/native.lsrk	94	1	n<key.len	false	refused	1	if n<key.len: return 0
+shared/native.lsrk	94	1	<	<=	refused	2	if n<key.len: return 0
+shared/native.lsrk	107	1	<	<=	refused	0	for step in 0..<32:
+shared/native.lsrk	108	1	lo>=hi	true	refused	2	if lo>=hi: break
+shared/native.lsrk	114	1	==	!=	refused	1	else if side==2:
+shared/native.lsrk	114	1	side==2	true	refused	1	else if side==2:
+shared/native.lsrk	117	1	==	!=	refused	2	if row.cached==0: return 1
+shared/native.lsrk	117	1	row.cached==0	true	refused	2	if row.cached==0: return 1
+shared/native.lsrk	120	1	<	<=	refused	0	for i in 0..<n: dst[i]=pool[row.key_end+i]
+shared/native.lsrk	123	1	dst.len<error.len	false	refused	2	if dst.len<error.len: return (as_u64(error.len)<<32)|4

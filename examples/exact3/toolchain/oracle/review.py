@@ -13,6 +13,7 @@ from case_reports import SUITES
 from preflight import validate
 from scope import check_receipt, scope, seam_table
 from source import assemble, plan, groups
+from seed_cache import fingerprint, proof
 
 
 def sha(path):
@@ -23,13 +24,26 @@ def read(path):
     return json.loads(path.read_bytes())
 
 
-def verify_graph(root, report, selected=None):
+def verify_graph(root, report, selected=None, rotation=False):
     with tempfile.TemporaryDirectory() as temp:
         work = Path(temp)
-        assemble(root, work, selected)
+        source = assemble(root, work, selected)
         assert report['source_sha256'] == sha(work/'xtc.lsrk'), selected
         for name, digest in report.get('modules', {}).items():
             assert sha(work/name) == digest, (selected, name)
+        two = report['rungs']['2']
+        if rotation:
+            return
+        group = next(iter(selected)) if selected else 'joined'
+        if group == 'signing':
+            # The role replay alone also exposes the private threshold helper.
+            with (work/'trust_role.lsrk').open('a') as f:
+                f.write('\n'+(root/'signing/oracle/role_test.lsrk').read_text())
+            source = source.replace('import xtc_apply_role', 'import xtc_apply_role, xtc_role_probe')
+        n = two.get('mutations_refused', two.get('refused'))
+        assert two.get('cached_mutations', n) == n, group
+        assert two['mutation_inputs_sha256'] == fingerprint(root, group, work, source), group
+        assert two['mutation_commands_sha256'] == proof(report['rungs'], n), group
 
 
 def review(root):
@@ -48,6 +62,11 @@ def review(root):
     assert linked['compiler_sha256'] == combined['tools_sha256']['LASER']
     assert linked['rungs']['2']['passed']
     assert combined['seams'] == seam_table(root)
+    from sweep_inputs import verify
+    assert combined['pinned_samples'] == verify(root)
+    records = combined['records']
+    assert records['records'] == records['local_row_copies'] == records['wasm_local_row_copies'] == 26
+    assert records['native_row_copies'] == 26 and records['empty_row_refusals'] == 52
     shared = read(root/'shared/evidence.json')
     assert not combined['shared']['exit'] and shared['passed']
     assert combined['shared']['evidence_sha256'] == sha(root/'shared/evidence.json')
@@ -86,13 +105,18 @@ def review(root):
         assert sha(group/'coverage.csv') == item['coverage_sha256'] == linked[name]['coverage_sha256'], name
         data = read(receipt)
         assert linked[name]['passed'] and data['rustc'] == linked['rustc'], name
-        verify_graph(root, data, None if name == 'rotation' else {name})
+        verify_graph(root, data, None if name == 'rotation' else {name}, name=='rotation')
         oracle = (root if name == 'payload' else group)/'oracle'
         two = data['rungs']['2']
         assert two['sha256'] == sha(oracle/'vectors.jsonl'), name
         if name == 'payload':
             assert two['directories_sha256'] == sha(oracle/'directories.jsonl')
             assert data['coverage_sha256'] == sha(group/'coverage.csv')
+            loan = two['file_loan']
+            assert loan['driver_sha256'] == sha(root/'oracle/loan.rs')
+            assert loan == linked['rungs']['2']['file_loan']
+            if os.name=='posix' and sys.maxsize>2**32:
+                assert loan['comparisons']==5 and loan['largest']==2**32-1
             for field in ('unicode_debug', 'vectors', 'directories_sha256', 'sha256', 'generated', 'mutations_refused'):
                 assert two[field] == linked['rungs']['2'][field], field
         for field, path in [('mutations_sha256', 'seeds.json'), ('seeds_sha256', 'seeds.json'),
@@ -109,18 +133,21 @@ def review(root):
     assert all(n > 0 for n in crate['symbols'].values())
     assert set(crate['unreached']) == CONTRACT - crate['symbols'].keys()
     assert set(crate['symbols']) <= CONTRACT
-    cases = crate['archive_cases']
-    assert sum(row['passed'] for row in cases.values()) == crate['passed']
-    for suite, row in cases.items():
-        assert len(row['calls']) == row['passed'] and all(row['calls'].values()), suite
-        assert not row['unreached_cases'], suite
-    for group, suites in SUITES.items():
-        observed = read(root/'oracle/rechecks'/group/'case-replay.json')
-        for field in ('compiler', 'rust', 'host', 'source_sha256', 'modules'):
-            assert observed[field] == linked[field], (group, field)
-        for field in ('symbols', 'unreached', 'failed', 'artifact_sha256'):
-            assert observed[field] == crate[field], (group, field)
-        assert observed['separate_cases'] == {s: cases[s] for s in suites}, group
+    if 'archive_cases' not in crate:
+        print('No isolated cases', crate.get('archive_case_error', 'toolchain suite failed'))
+    else:
+        cases = crate['archive_cases']
+        assert sum(row['passed'] for row in cases.values()) == crate['passed']
+        for suite, row in cases.items():
+            assert len(row['calls']) == row['passed'] and all(row['calls'].values()), suite
+            assert not row['unreached_cases'], suite
+        for group, suites in SUITES.items():
+            observed = read(root/'oracle/rechecks'/group/'case-replay.json')
+            for field in ('compiler', 'rust', 'host', 'source_sha256', 'modules'):
+                assert observed[field] == linked[field], (group, field)
+            for field in ('symbols', 'unreached', 'failed', 'artifact_sha256'):
+                assert observed[field] == crate[field], (group, field)
+            assert observed['separate_cases'] == {s: cases[s] for s in suites}, group
     for result in (crate, dependent):
         print(result['command'], result['passed'], 'passed,', result['failed'], 'failed,',
               sum(result['symbols'].values()), 'completed K calls')
@@ -134,7 +161,7 @@ def review(root):
         print(owners[symbol], 'unreached', symbol)
     print('Combined failures', combined['failures'])
     return (combined['passed'] and not combined['failures'] and linked['passed']
-            and not crate['unreached'] and crate['matches_stock'] and dependent['matches_stock'])
+            and 'archive_cases' in crate and not crate['unreached'] and crate['matches_stock'] and dependent['matches_stock'])
 
 
 if __name__ == '__main__':

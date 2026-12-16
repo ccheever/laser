@@ -1,18 +1,18 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-products/build.rs,93,build,partial,2,port.lsrk,K constructs without variants. Contract compilation plan edits and link generation still in Rust.
-engine/core-products/examples/adapter_block_option.rs,16,example,untouched,0,,There are no public library items. The library is a crate description. Tests consume build artifacts directly.
-engine/core-products/examples/adapter_bound_scroll.rs,16,example,untouched,0,,There are no public library items. The library is a crate description. Tests consume build artifacts directly.
-engine/core-products/examples/adapter_colour.rs,15,example,untouched,0,,There are no public library items. The library is a crate description. Tests consume build artifacts directly.
-engine/core-products/examples/adapter_hello.rs,15,example,untouched,0,,There are no public library items. The library is a crate description. Tests consume build artifacts directly.
-engine/core-products/examples/adapter_list.rs,15,example,untouched,0,,There are no public library items. The library is a crate description. Tests consume build artifacts directly.
-engine/core-products/examples/adapter_named.rs,15,example,untouched,0,,There are no public library items. The library is a crate description. Tests consume build artifacts directly.
-engine/core-products/examples/adapter_opacity.rs,16,example,untouched,0,,There are no public library items. The library is a crate description. Tests consume build artifacts directly.
-engine/core-products/examples/adapter_route.rs,15,example,untouched,0,,There are no public library items. The library is a crate description. Tests consume build artifacts directly.
-engine/core-products/examples/bare_hello.rs,22,example,untouched,0,,There are no public library items. The library is a crate description. Tests consume build artifacts directly.
-engine/core-products/examples/product/mod.rs,73,example,untouched,0,,There are no public library items. The library is a crate description. Tests consume build artifacts directly.
-engine/core-products/examples/seed_adapter_hello_data.rs,15,example,untouched,0,,There are no public library items. The library is a crate description. Tests consume build artifacts directly.
-engine/core-products/examples/seed_adapter_hello_list.rs,19,example,untouched,0,,There are no public library items. The library is a crate description. Tests consume build artifacts directly.
-engine/core-products/examples/seed_adapter_hello_styles.rs,32,example,untouched,0,,There are no public library items. The library is a crate description. Tests consume build artifacts directly.
+engine/core-products/build.rs,93,build,partial,2,port.lsrk,K source paths variant generation and edit policy. Rust Contract PlanBuilder and link emit remain.
+engine/core-products/examples/adapter_block_option.rs,16,example,partial,1,port.lsrk,Select block-option fixture and flags. Rust holds linked constants and engine state.
+engine/core-products/examples/adapter_bound_scroll.rs,16,example,partial,1,port.lsrk,Select bound-overflow fixture and flags. Rust holds linked constants and engine state.
+engine/core-products/examples/adapter_colour.rs,15,example,partial,1,port.lsrk,Select colour fixture and flags. Rust holds linked constants and engine state.
+engine/core-products/examples/adapter_hello.rs,15,example,partial,1,port.lsrk,Select hello fixture and flags. Rust holds linked constants and engine state.
+engine/core-products/examples/adapter_list.rs,15,example,partial,1,port.lsrk,Select list fixture and flags. Rust holds linked constants and engine state.
+engine/core-products/examples/adapter_named.rs,15,example,partial,1,port.lsrk,Select named fixture and flags. Rust holds linked constants and engine state.
+engine/core-products/examples/adapter_opacity.rs,16,example,partial,1,port.lsrk,Select opacity-only fixture and flags. Rust holds linked constants and engine state.
+engine/core-products/examples/adapter_route.rs,15,example,partial,1,port.lsrk,Select route fixture and flags. Rust holds linked constants and engine state.
+engine/core-products/examples/bare_hello.rs,22,example,partial,1,port.lsrk,Hello boot constraints and acknowledgement. Rust holds linked constants and engine state.
+engine/core-products/examples/product/mod.rs,73,example,partial,1,port.lsrk,Fixed metric and frame protocol. Rust holds linked constants and engine state.
+engine/core-products/examples/seed_adapter_hello_data.rs,15,example,partial,1,port.lsrk,Force state and data. Rust holds linked constants and engine state.
+engine/core-products/examples/seed_adapter_hello_list.rs,19,example,partial,1,port.lsrk,Force list and window bits. Rust holds linked constants and engine state.
+engine/core-products/examples/seed_adapter_hello_styles.rs,32,example,partial,1,port.lsrk,Override styled selection bits. Rust holds linked constants and engine state.
 engine/core-products/src/lib.rs,1,src,complete,1,port.lsrk,Crate description only. No items or state.
-engine/core-products/tests/selection.rs,1393,test,untouched,0,,There are no public library items. The library is a crate description. Tests consume build artifacts directly.
+engine/core-products/tests/selection.rs,1393,test,replayed,2,port.lsrk oracle/adapter/build.rs,Unmodified selection suite uses K-generated fixture variants and edits. Assertions exercise Rust engines.
 engine/core-products/tests/support/selection_cases.rs,469,test,replayed,2,oracle/vectors.lsrk,Every CASES replacement compared byte for byte.

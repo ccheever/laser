@@ -166,3 +166,60 @@ pub fn test_web_viewport_column_lengths() -> bool:
 	marks[0]=1
 	offsets[1]=2
 	return not web_viewport_choice(id: 0,sample: 3,used: 6,ends: offsets.as_slice(),ready: marks.as_slice(),edit span: span.as_mut_slice())
+
+// A single-region query must leave every other region's row unchanged.
+// Reject each undersized borrowed column before scanning any ancestor.
+pub fn test_web_viewport_region_bounds() -> bool:
+	facets fuel
+	var nodes: FixedArray[u32,8]=fixed_new()
+	var regions: FixedArray[u32,20]=fixed_new()
+	var arms: FixedArray[u32,1]=fixed_new()
+	var tags: FixedArray[u32,4]=fixed_new()
+	var ancestors: FixedArray[u32,1]=fixed_new()
+	var flags: FixedArray[u8,2]=fixed_new()
+	let pitch=b"\x00"
+	let none=web_view_none()
+	regions[1]=none
+	regions[2]=none
+	regions[11]=none
+	regions[12]=none
+	tags[3]=1
+	for i in 0..<6:
+		flags[0]=1
+		flags[1]=1
+		var nf: u32=0
+		var np: u32=1
+		var nt: u32=4
+		var mode=none
+		if i==0: nf=1
+		if i==1: np=0
+		if i==2: nt=3
+		if i==3: mode=0
+		if i==4: mode=1
+		let rc=web_viewport_lists(nodes: nodes.as_slice(),regions: regions.as_slice(),arms: arms.as_slice(),tags: tags.as_slice().take(nt),pitch: pitch.take(np),platforms: true,mode:,edit ancestors: ancestors.as_mut_slice(),edit flags: flags.as_mut_slice().tail_mut(nf))
+		if i<3:
+			if rc!=-3 or flags[0]!=1 or flags[1]!=1: return false
+		else:
+			if rc!=0: return false
+			if i==3 and (flags[0]!=0 or flags[1]!=1): return false
+			if i==4 and (flags[0]!=1 or flags[1]!=0): return false
+			if i==5 and (flags[0]!=0 or flags[1]!=0): return false
+	return true
+
+// With no branches, later work cannot independently reject a surplus
+// owner word. The visibility input check must do so before clearing it.
+pub fn test_web_viewport_owner_shape() -> bool:
+	facets fuel
+	var tags: FixedArray[u32,4]=fixed_new()
+	var stack: FixedArray[u64,1]=fixed_new()
+	var ins: FixedArray[u64,1]=fixed_new()
+	var bodies: FixedArray[u64,1]=fixed_new()
+	var sites: FixedArray[u32,1]=fixed_new()
+	var branches: FixedArray[u32,1]=fixed_new()
+	var owners: FixedArray[u32,1]=fixed_new()
+	var hidden: FixedArray[u32,1]=fixed_new()
+	var mount: FixedArray[u32,1]=fixed_new()
+	owners[0]=7
+	let empty=tags.as_slice().take(0)
+	let rc=web_viewport_visibility(nodes: empty,regions: empty,arms: empty,bindings: empty,baked: empty,tags: tags.as_slice(),local: empty,surfaces: b"",marked: b"",component: b"",choices: b"",data: b"",derives: bodies.as_slice().take(0),unsettled: b"",edit stack: stack.as_mut_slice(),edit ins: ins.as_mut_slice(),edit sites: sites.as_mut_slice().tail_mut(1),edit branches: branches.as_mut_slice().tail_mut(1),edit owners: owners.as_mut_slice(),edit hidden: hidden.as_mut_slice().tail_mut(1),edit mount: mount.as_mut_slice().tail_mut(1))
+	return rc==-3 and owners[0]==7

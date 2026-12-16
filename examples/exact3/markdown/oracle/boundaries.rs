@@ -1,5 +1,15 @@
 // Exercise individual delimiters around the thresholds used by the scanner.
 fn boundaries() {
+    for s in ["###### six","####### seven","######","#######","######\tseven","> ####### quoted"] {
+        style(s,None);
+        plain(s);
+    }
+    for s in [
+        "alpha\n---|---\nb|c",
+        "alpha|beta\n---|---\nb|c",
+    ] {
+        style(s, None);
+    }
     for s in [
         "x[]()",
         "a[](x)",

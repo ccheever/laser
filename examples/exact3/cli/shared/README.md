@@ -82,3 +82,23 @@ fix_asked_tests.lsrk checks the pending request, exact capacity,
 unchanged state on short buffers, malformed ordinals and a closed
 list. fix/oracle/asked_sample.py also runs the Wasm client over
 the 20 scheduling examples.
+
+fix_item_tests.lsrk checks order, short completions, empty
+lists and reasons, group bounds and exact-capacity publication.
+The client sweep uses fix/oracle/item_sample.py.
+
+fix_outcome_tests.lsrk covers storage and recovery after short loans,
+all legal tag and reason pairs and empty skip details. The client
+sweep uses fix/oracle/outcome_sample.py.
+
+For reason storage, name both fix_reason.lsrk and fix_reason_tests.lsrk
+in the test command. The first contains the private length prefix check.
+For written storage use fix_written_tests.lsrk. The focused client
+checks are fix/oracle/reason_sample.py and fix/oracle/written_sample.py.
+
+fix_rows_tests.lsrk checks the four counters and nonempty row framing.
+Use fix/oracle/projection_sample.py for the projection client sweep.
+
+Use fix_controller_tests.lsrk for overlapping and missing ranges, empty
+groups, stale completions and truncated packets. The client sweep uses
+./fix/check.sh sample. There are no mutable operators in the wrappers.

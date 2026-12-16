@@ -20,7 +20,9 @@ Seen, 3 for a skipped line and 4 for a terminal error.
 No shared record change requested. The native candidate endpoints are
 at_available_rows and at_rank_rows. A row is five little-endian u32
 lengths, each immediately followed by its UTF-8 bytes. Keep the existing
-JSON endpoints for group callers. Only production sources listed in
+JSON endpoints for group callers. For at_available_rows only, a high
+word of 3 carries the exact output size in the low word. Retry once with
+that size. An all-ones response is terminal. Only production sources listed in
 order belong in the join. The separate repro directory includes an
 intentionally rejected public callback probe.
 
