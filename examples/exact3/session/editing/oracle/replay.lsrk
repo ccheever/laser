@@ -1086,3 +1086,53 @@ pub fn test_ses_edit_site_short() -> bool:
 	if ses_edit_site_text(code: -5,row: words.as_slice(),text: b"",edit dst: text.as_mut_slice())!= -1: return false
 	if ses_edit_site_text(code: 0,row: words.as_slice(),text: b"",edit dst: text.as_mut_slice())!= -2: return false
 	return ses_edit_site_text(code: 6,row: words.as_slice().take(0),text: b"",edit dst: text.as_mut_slice())== -2
+
+// Exercise loans the normal compiler never returns. The borrowed
+// three-use plan still has all of its original instructions.
+fn ses_edit_test_loans(plan, bytes, sites, authored, expr: Slice[u8]) -> bool:
+	var words: FixedArray[u32,256]=fixed_new()
+	var nodes: FixedArray[u32,16]=fixed_new()
+	var ids: FixedArray[u32,5]=fixed_new()
+	var views: FixedArray[u32,64]=fixed_new()
+	var hits: FixedArray[u32,18]=fixed_new()
+	if not ses_edit_unpack(src: plan,edit dst: words.as_mut_slice()): return false
+	if not ses_edit_unpack(src: sites,edit dst: nodes.as_mut_slice()): return false
+	if not ses_edit_unpack(src: authored,edit dst: ids.as_mut_slice()): return false
+	let map=nodes.as_slice().take(sites.len/4)
+	let id=b"badge-0"
+	if ses_edit_candidates(p: words.as_slice().take(plan.len/4),nodes: map,authored: ids.as_slice(),bytes:,expr:,id:,edit views: views.as_mut_slice().take_mut(0),edit dst: hits.as_mut_slice())!= -2: return false
+	if ses_edit_candidates(p: words.as_slice().take(plan.len/4),nodes: map,authored: ids.as_slice(),bytes:,expr:,id:,edit views: views.as_mut_slice(),edit dst: hits.as_mut_slice().take_mut(17))!= -3: return false
+	if ses_edit_candidates(p: words.as_slice().take(plan.len/4),nodes: map,authored: ids.as_slice(),bytes:,expr:,id:,edit views: views.as_mut_slice(),edit dst: hits.as_mut_slice())!=18: return false
+	let name=words[9]+2*words[words[7]]
+	words[name]=4294967295
+	if ses_edit_candidates(p: words.as_slice().take(plan.len/4),nodes: map,authored: ids.as_slice(),bytes:,expr:,id:,edit views: views.as_mut_slice(),edit dst: hits.as_mut_slice())!= -1: return false
+	ids[4]=6
+	return ses_edit_candidates(p: words.as_slice().take(plan.len/4),nodes: map,authored: ids.as_slice(),bytes:,expr: b"\x01\x01\x00\x00\x00x",id:,edit views: views.as_mut_slice(),edit dst: hits.as_mut_slice())==0
+
+pub fn test_ses_edit_candidates_arguments() -> bool:
+	var plan: FixedArray[u32,12]=fixed_new()
+	for i in 0..<12: plan[i]=12
+	var arg: FixedArray[u32,4]=fixed_new()
+	var call: FixedArray[u32,6]=fixed_new()
+	let p=plan.as_slice()
+	let empty=p.take(0)
+	let data=b"a\x01\x01\x00\x00\x00x"
+	call[3]=1
+	arg[1]=1
+	arg[2]=1
+	arg[3]=6
+	if ses_edit_component_target(p:,derives: empty,slots: empty,request: call.as_slice().take(5),args: arg.as_slice(),bytes: b"a",text: b"",data:,id: b"x",value: b"x",known: true)!= -1: return false
+	if ses_edit_component_target(p:,derives: empty,slots: empty,request: call.as_slice(),args: arg.as_slice().take(3),bytes: b"a",text: b"",data:,id: b"x",value: b"x",known: true)!= -1: return false
+	if ses_edit_component_target(p:,derives: empty,slots: empty,request: call.as_slice(),args: arg.as_slice(),bytes: b"a",text: b"",data:,id: b"x",value: b"x",known: true)!=4294967297: return false
+	if ses_edit_component_target(p:,derives: empty,slots: empty,request: call.as_slice(),args: arg.as_slice(),bytes: b"b",text: b"",data:,id: b"x",value: b"x",known: true)!=1: return false
+	arg[1]=2
+	if ses_edit_component_target(p:,derives: empty,slots: empty,request: call.as_slice(),args: arg.as_slice(),bytes: b"a",text: b"",data:,id: b"x",value: b"x",known: true)!=1: return false
+	arg[1]=1
+	arg[0]=7
+	if ses_edit_component_target(p:,derives: empty,slots: empty,request: call.as_slice(),args: arg.as_slice(),bytes: b"a",text: b"",data:,id: b"x",value: b"x",known: true)!= -1: return false
+	arg[0]=8
+	if ses_edit_component_target(p:,derives: empty,slots: empty,request: call.as_slice(),args: arg.as_slice(),bytes: b"a",text: b"",data:,id: b"x",value: b"x",known: true)!= -1: return false
+	arg[0]=0
+	arg[2]=7
+	arg[3]=0
+	return ses_edit_component_target(p:,derives: empty,slots: empty,request: call.as_slice(),args: arg.as_slice(),bytes: b"a",text: b"",data:,id: b"x",value: b"x",known: true)== -1

@@ -397,3 +397,20 @@ missing labels and maximum node number. They compare the diagnostic
 ID and message or the label and selected row. The Rust comparison also
 checks the complete place, revision and selected caller. Resolving a
 source revision still calls the authored graph.
+
+## Original Rust tests
+
+The release run filters exact-session to edit:: on the original
+source and the linked scratch tree. The 743-vector run passed all 30
+edit_tests.rs cases and the component test on both. The test names and
+generated entries are in [the trace](oracle/history/743-tests.json).
+The recorder logs successful returns once per test thread and binding.
+The runner also checks the names against the original file and fails
+if a test never returned from K. The trace measures reachability.
+Source rows remain partial where Rust still owns decisions.
+
+The 692-vector component sample left six survivors. The focused run
+covers short view and result buffers, alias failures, disjoint IDs,
+truncated requests, malformed names and exact end offsets. Its 38
+unchanged tests passed. Five survivors were detected and the remaining
+strict start check is documented in mutation-survivors.tsv.

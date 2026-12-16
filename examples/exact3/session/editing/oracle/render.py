@@ -133,6 +133,11 @@ pub fn test_ses_edit_bound_{i}() -> bool:
             _,p,raw,derives,nodes,authored,expr,replies,cases=row
             def words(items):
                 return b"".join(int(x).to_bytes(4,"little") for x in items)
+            if cases[0][0]=="badge-0":
+                s+=f"""
+pub fn test_ses_edit_candidates_loans_{i}() -> bool:
+	return ses_edit_test_loans(plan: {lit(words(p))},bytes: {lit(raw)},sites: {lit(words(nodes))},authored: {lit(words(authored))},expr: {lit(expr)})
+"""
             answers=bytearray()
             for node,call,static,keys,data in replies:
                 name=(static or "").encode()

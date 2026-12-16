@@ -11,3 +11,4 @@ choice.lsrk	43	end>as_u64(dst.len) to >=	Every valid verdict appends a nonempty 
 failure.lsrk	41	while i<root.len to <=	The extra iteration begins at root.len. The component reader returns an empty span there and the immediately following check breaks before any separator or parent component can be written.
 place.lsrk	10	while i<entry.len to <=	At end of entry the path component reader returns identical start and end. The next line breaks before changing the recorded parent or advancing the cursor.
 place.lsrk	30	while hi<path.len to <=	The extra iteration reads an empty terminal component and stops before assigning a new endpoint. Empty and full relative paths retain their original bounds.
+component.lsrk	80	start>data.len to >=	At start equal to the byte count a positive size cannot fit and a zero size is below the five-byte minimum. Both expressions return -1. The endpoint test rejects changing the separate size bound.

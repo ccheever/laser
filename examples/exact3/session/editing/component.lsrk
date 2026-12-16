@@ -73,6 +73,7 @@ pub fn ses_edit_component_target(p, derives, slots, request, args: Slice[u32], b
 		if name>bytes.len or n>bytes.len-name: return -1
 		for i in 0..<args.len/4:
 			let at=i*4
+			if args[at]>data.len or args[at+1]>data.len-args[at]: return -1
 			if args[at+1]!=n or not data.eq_at(args[at],bytes.tail(name).take(n)): continue
 			let start=args[at+2]
 			let len=args[at+3]

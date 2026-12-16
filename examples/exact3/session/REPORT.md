@@ -9,9 +9,9 @@ The adjacent api, host, ios, verify and web crates are separate assignments.
 
 | Rung | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| 0 | 65 | 30,370 | Six awaiting publication, 58 untouched and one partial test |
+| 0 | 64 | 29,351 | Six awaiting publication, 57 untouched and one partial test |
 | 1 | 9 | 5,544 | Eight partial sources and one partial test |
-| 2 | 35 | 10,662 | Seventeen partial sources, three complete sources and fifteen replayed tests |
+| 2 | 36 | 11,681 | Seventeen partial sources, three complete sources and sixteen replayed tests |
 | 3 or 4 | 0 | 0 | Full integration is blocked |
 
 These counts summarize the published coverage.csv files and charge absent rows at rung zero. Independent reruns of newly merged groups are still pending. GROUPS.tsv is the writer inventory.
@@ -218,8 +218,17 @@ comparison completed. No file reached rung 3.
   mounted, absent or stale answers. The original edit-only Rust run
   passed 31 cases. Its first instrumented build failed with E0425 on
   note_edit_call. The generated bindings are nested inside ffi, so the
-  recorder now uses a crate-qualified path. The current targeted seed
+  recorder now uses a crate-qualified path. On the rerun all 31
+  passed on both builds. Every case returned from at least one of
+  42 distinct generated K bindings. This covers all 30 cases in
+  edit_tests.rs and the component indexing case. See the [per-test
+  records](editing/oracle/history/743-tests.json). The targeted seed
   sweep is in progress.
+* Six of 20 sampled component faults survived the earlier 692-vector
+  suite. The expanded 38-test subset rejected five. The remaining
+  endpoint check is equivalent for every possible length. See
+  editing/mutation-survivors.tsv. The extra checks also cover bad
+  argument name spans before calling eq_at.
 * Editing matched 692 stock cases through generated bindings.
   All 745 K tests passed under native O3, ASan/UBSan, Pilot and wasm32.
   The two additional syntax consumers passed three cases apiece and

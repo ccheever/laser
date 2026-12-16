@@ -859,3 +859,17 @@ The selection protocol separately verifies the held declaration,
 revision, keys, use and caller. A held identity can legitimately have
 no caller even when the mapped instance has one. K preserves that
 distinction. The range loan on a refusal belongs to Diag.
+
+### Original edit replay
+
+The binding recorder lives at the generated crate root. A first
+instrumented Cargo build failed with E0425 because the public entries
+live inside ffi. Qualifying the recorder at the crate root allowed
+the same tests to run unchanged. The logged returns cover 30 original
+edit cases and one component case across 42 entries. This catches a
+case that never reached K even when Cargo reports success. A missed
+call within a case still needs the individual ABI fault checks.
+
+The new candidate tests also distinguish the end of a valid expression
+from a truncated alias. Checking the name span before eq_at lets the
+entry reject a bad byte loan before comparing a single byte.

@@ -67,6 +67,10 @@ def exercise(run,tree,dest):
         assert rows and len(set(rows))==len(rows)
         return rows
     stock=tests()
+    original=tree/"session/src/edit_tests.rs"
+    cases=re.findall(r"^#\[test\]\s+fn (\w+)\(",original.read_text(),re.M)
+    assert len(cases)==original.read_text().count("#[test]")>0
+    assert sorted("edit::tests::"+name for name in cases)==[name for name in stock if name.startswith("edit::tests::")]
     linked(tree,dest)
     assert tests()==stock
     hits=defaultdict(list)
@@ -76,4 +80,5 @@ def exercise(run,tree,dest):
     assert hits
     missing=sorted(set(stock)-hits.keys())
     print(len(stock),"original edit tests passed on both builds, missing calls",missing,flush=True)
-    return dict(passed=len(stock),hits=dict(sorted(hits.items())),without_calls=missing)
+    assert not missing,missing
+    return dict(passed=len(stock),edit_tests=len(cases),hits=dict(sorted(hits.items())),without_calls=missing)
