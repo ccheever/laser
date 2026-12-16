@@ -177,6 +177,21 @@ and all 147 ce_native cases passed on the three arms and Wasm.
 The lead did not edit the native group or credit that diagnostic
 as an aggregate pass.
 
+Snapshot repeated 206 K passes, seven dependent passes, 94 engine
+library passes and 160 other passes. Viewport passed 144 K tests,
+79 layout tests, 41 worker tests and 248 other tests. Both reported
+the unchanged stock E0063. The aggregate rejected viewport's false
+rung 3 result despite exit 0. Data passed 92 K tests but still has
+no rungs object. Both native development suites reported 100 passes
+and two failures.
+
+Routes stopped on the changed core-route declaration prefix. A
+scratch refresh passed all 44 provider comparisons and laser check.
+Input first stopped on the lead's premature deletion of its receiver
+evidence. The new runner retains the original file and requires a
+fresh report. With the original file present, input rejected its
+stale source digest. No standalone pass is claimed for either group.
+
 The preceding full group run on aa4e82d684 reached snapshot before
 the merge superseded it. Snapshot passed 206 K tests, seven tests
 of exact-style, 94 engine library tests and 160 other engine tests.

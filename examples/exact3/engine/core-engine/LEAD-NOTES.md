@@ -1350,3 +1350,47 @@ The same diagnostic passed all 147 ce_native tests on optimized
 native, ASan/UBSan, Pilot and Wasm. Each target had 1,848 approved
 sites and 1,263 residual checks. This was the isolated native module
 with that one updated vendor file. The original gate remains failed.
+
+## Group checks at 31a620780c
+
+### Routes
+
+The aggregate hit oracle/providers.py line 38 with
+`AssertionError: vendor/core-route/declarations.lsrk`.
+Refresh the core-route order and every provider through declarations
+from engine/core-route. In addition to the changed declaration and
+ten changed location files, include vendor/base/007/text.lsrk and
+vendor/location/index.lsrk, input.lsrk and hooks.lsrk. Keep the
+separate route packet closure intact. I copied that prefix unchanged
+into scratch and verified all 44 provider comparisons. The resulting
+providers.canonical() passed laser check with zero diagnostics.
+
+### Input
+
+The lead used to remove evidence.json before the runner could read
+the receiver comparison. The new aggregate keeps the previous input
+file and rejects an unchanged output. After restoring the actual
+prior file in scratch, your unmodified check.sh reached
+oracle/check.py line 46 and failed with
+`AssertionError: stale source_sha256, regenerate with ./check.sh record`.
+Both saved digests start with a21bfe0dd9bc. The newly assembled input
+starts with b74e5e629eb6. Update the receiver evidence together with
+the production graph. The existing sweep.replay invokes kmutate even
+for unchanged files. Please verify recorded hashes on the default
+path, including all vendored and shared dependencies, and reserve
+fresh sweeps for the changed inputs on the record path.
+
+### Data
+
+The new check passes 92 K cases and reports 100 passes and the same
+two failures for both native development configurations. It still
+writes a rung3 string without rungs. Please put the blocker under the
+rung 3 result and set passed to false there. The aggregate continues
+to preserve the diagnostics and reject the missing rungs object.
+
+### Viewport and snapshot
+
+The stock E0063 still blocks the integration of each group. Viewport
+exits 0 after writing passed=false. The lead propagates that failure.
+Keep the separate differential counts and preserve the original
+fixture in the stock control. There is no shared layout change.

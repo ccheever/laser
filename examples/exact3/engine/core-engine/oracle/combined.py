@@ -221,11 +221,28 @@ def stage_references(root):
     return root / "base/snapshot"
 
 
-def group_result(name, code, evidence):
+def report_stamp(evidence):
+    # Reading the prior hash can update atime without producing output.
+    info = evidence.stat()
+    return info.st_ino, info.st_mtime_ns, info.st_size
+
+
+def prepare_report(name, evidence):
+    # Input verifies its previous receiver's source and compiler before
+    # compiling. Require the runner to write a new report afterwards.
+    if name == 'input' and evidence.is_file():
+        return report_stamp(evidence)
+    evidence.unlink(missing_ok=True)
+    return None
+
+
+def group_result(name, code, evidence, prior=None):
     # A successful replay can exit zero while stock compilation blocks
     # rung 3. Preserve the exit code and the group's own report separately.
     info = dict(command=f'cd {name} && bash check.sh', exit=code, passed=False)
     try:
+        if prior is not None and prior == report_stamp(evidence):
+            raise ValueError(f'{name} left its previous evidence unchanged')
         report = json.loads(evidence.read_text())
         if not isinstance(report, dict):
             raise ValueError(f'{name} evidence is not an object')
@@ -270,7 +287,7 @@ def group_checks(c, groups, result):
         # Preserve relative includes of frozen declarations and lead helpers.
         shutil.copytree(Path.cwd(), path, ignore=shutil.ignore_patterns('.git', '__pycache__'))
         evidence = path / name / 'evidence.json'
-        evidence.unlink(missing_ok=True)
+        prior = prepare_report(name, evidence)
         log = c.scratch / (name + '-check.log')
         cmd = ['bash', 'check.sh']
         if name == 'windows':
@@ -295,7 +312,7 @@ def group_checks(c, groups, result):
             print('Checking', name, flush=True)
             run = subprocess.run(cmd, cwd=path / name, stdout=stream, stderr=subprocess.STDOUT,
                                  env=env, pass_fds=(lock.fileno(),))
-        info = group_result(name, run.returncode, evidence)
+        info = group_result(name, run.returncode, evidence, prior)
         if name == 'native':
             info['command'] = 'cd native && python3 -B ../oracle/group_sweeps.py native'
         if not info['passed']:
