@@ -46,7 +46,8 @@ the sorted Value codec after checking string values. Publication, steps,
 file ranges and mounts are typed records. K packs the rows used by
 host_mount and host_build_text. The K projection owns Cited::of and
 the text paths include Change and Stated::lines. The display caller
-loans a canonical record and copies the completed text to Formatter.
+loans serialized bytes. K creates the canonical record in an arena
+and the caller copies the completed text to Formatter.
 The Rust adapter retains public type declarations and generated trait
 implementations for Rust callers. It has no original formatter bodies.
 
@@ -68,7 +69,7 @@ on every possible noncanonical input, error string or allocation failure.
 
 The runner reharvests 254 answers from the pinned Rust implementation.
 The generated source must match oracle/vectors.lsrk before replay.
-Thirty-two private K checks exercise behavior invisible at the Rust interface.
+Thirty-eight private K checks exercise behavior invisible at the Rust interface.
 The installed adapter reproduced all 254 answers and passed the original
 reply-limit test and the 14 engine tests. The engine is an actual
 consumer through the exact-session re-export. The K build has no Rust
@@ -76,10 +77,11 @@ source dependency. See evidence.json for the commands and counts.
 
 ## Typed conversions and audit checks
 
-All three source rows are partial. Rust runs Serde derives for
-WorkHandle and OpenVerdict, the 13 public types in lib.rs and the 18
-in record.rs. Their names are in coverage.csv. In particular a public
-consumer can deserialize those types without calling the K library.
+All three source rows are partial. WorkHandle and OpenVerdict plus
+seven structs in lib.rs and eight in record.rs now call a K visitor.
+The six remaining Serde derives in lib.rs and ten in record.rs are
+listed in coverage.csv. Those 16 types can still use Rust's own
+serialization and deserialization without entering the K library.
 The K checks and canonical result are exercised through the installed
 send and receive functions. Rust retains generic visitor dispatch,
 error details and decoding outside the K schema. For objects rejected
@@ -111,8 +113,8 @@ is no arbitrary-input equivalence claim for those two internal functions.
 The generator compares each result and reports the first divergence.
 These paths do no platform transcendental math.
 
-The installed suites and probes must enter all 12 session bindings in
-oracle/required.txt. The thirteenth export, sa_next, is a differential
+The installed suites and probes must enter all 15 session bindings in
+oracle/required.txt. Another export, sa_next, is a differential
 helper used by the frame oracle and generated comparison. The actual
 stream path calls sa_fill. The runner disables each required call in
 a separate process and checks the negative result. An otherwise
@@ -274,7 +276,7 @@ recovery. Foreign deserialization errors still come from the original
 bytes when the normalized bytes fail. This preserves the public error
 position. The Rust path remains possible for inputs outside the corpus.
 
-The refreshed join has 1,880 Lean approvals and 771 residual checks.
+The fourth audit join had 1,880 Lean approvals and 771 residual checks.
 Seed 701 sampled three changes per file in checkpoint, frame, record
 and wire on 3214567e49a7c269f30b969994aa3e2fde1541a2. All twelve
 were refused with no timeouts. See oracle/review701.tsv. The unedited
@@ -282,3 +284,33 @@ build, handles, json, nested and schema files retain the seed 593
 sample from 91ed8193ec878057442a32463ff2c33e4a7b57be. The committed
 Rust vectors did not change. The new private tests concern only
 the four resampled modules.
+
+## Ownership pass on compiler update 7
+
+SaPlan holds the schema ID, output capacity and scratch capacity.
+sa_plan accepts a Rust type name and the previous operation status.
+Rust passes its type name and changes the size of its temporary loans.
+K selects among 33 local types, sets the output flag and checks growth.
+sa_format normalizes a typed value into a K arena and immediately
+renders it, so Rust no longer selects a mode or handles the temporary
+record. The standalone rendering and canonicalization tests still run.
+
+The two handle rows and 15 other ordinary struct rows each have one
+field table in K. sa_visit and sa_struct use sa_select to implement
+the public field cursor. The same row defines the wire visitor. Rust
+passes serializer and deserializer callbacks to the foreign Serde API.
+It supplies typed storage and matches a K ordinal to a Rust field.
+The direct visitor receives decoded keys, including byte and integer
+identifiers. The wire reader still owns validation of raw tokens.
+The K mask selects the next field, finds duplicates and reports missing
+required fields. Positional sequences require a slot for nullable
+members. Only maps can omit those members.
+
+The generator compares a million combinations of reordered, missing,
+duplicate and unknown handle members with the unmodified derives.
+It also compares Revisions order and EditRefused acceptance, the
+schema plan for each positional value and the combined turn formatter.
+Four direct probes change individual field decisions after successful
+K calls. Other probes change the selected schema, framing statuses,
+omission flag, display bytes and citation. The report records the
+separate skip counts and observed return changes.

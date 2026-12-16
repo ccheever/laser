@@ -12,7 +12,8 @@ cover both field policies, a second client, a bad journal injection,
 commit and reply refusals, cancellation, retry and reminting.
 The C ABI borrows five words per host. K controls append, reset, presentation
 and candidate validation. Rust executes requests and retains foreign
-Reply objects, scene, descriptors, app snapshots and diagnostic payloads.
+scene, descriptors, app snapshots and diagnostic payloads. Reply
+objects are converted to and from K rows at the boundary.
 The exact-session port has no client, edit or embed implementation here.
 The adapter calls the foreign crates for these operations. The journal now calls the session host’s host_admits for delivery verdicts.
 The checkpoint comparison stays in se_journal.
@@ -20,13 +21,14 @@ The checkpoint comparison stays in se_journal.
 ## State and transfer
 
 The K journal stores text and verdicts in caller-provided arrays and
-retains foreign payloads by number. An owner built with --owner
+refers to typed K completion rows by number. An owner built with --owner
 produces a host::Session whose NonNull pointer fails Rust's Send bound.
 The slice version needs a separate allocation request, but it can cross
 that boundary safely. Temporary slice loans used for comparisons needed
 explicit lexical blocks before reusing a test buffer. The lane blockers
 file has both reproducers. All persistent K state uses fixed-width words.
-There are no shared plain record declarations to import. Joined private
+The journal imports SesCapability and SesSpan from the unchanged
+session lead declarations in vendor/session/types.lsrk. Joined private
 helpers reuse the engine API verdict table, host revision hash, diagnostic
 SHA implementation and base 007 UTF-8 code unchanged. The hash used by
 se_preimage is host_revision. Its source file also declares host_apply,
@@ -47,13 +49,13 @@ That was also a possible f64 payload. The presence span is now separate
 from the bits. A private test replays the all-ones value and a missing
 clock event consecutively, checking both the scalar and span length.
 
-The 189 tests comprise 44 verdict checks, 16 seeded source hashes, 92
-observations and 37 private checks. The public cases are committed as
+The 193 tests comprise 44 verdict checks, 16 seeded source hashes, 92
+observations and 41 private checks. The public cases are committed as
 oracle/vectors.lsrk and checked against fresh answers before each run.
 Both integrated suites passed, with 14 and 36 cases. See evidence.json
 for verification, replay commands and mutation failures. Each of the
-61 directed mutations must fail at least one test. Wasm executes the same suite.
-Lean approved 1,191 sites and retained 617 runtime checks.
+73 directed mutations must fail at least one test. Wasm executes the same suite.
+Lean approved 1,209 sites and retained 636 runtime checks.
 
 The observer compares journal length, first secure index, applied and
 presented watermarks after successful actions. It supplies outcome facts,
@@ -74,7 +76,7 @@ typed response matching and path resolution. This keeps lib.rs partial.
 
 ## Clean installation and generated comparisons
 
-The ABI observation covers 34 engine host entry points. se_journal,
+The ABI observation covers 36 engine host entry points. se_journal,
 se_replay and se_collect are called from K inside other entries. The
 runner compares a separate probe against Rust for replay_copy, an
 invalid staged record, a stale source digest, a missing design file
@@ -130,7 +132,7 @@ file records the failed tests and their output.
 
 ## Independent fault seeding tool
 
-The external kmutate tool rejected 50 changes across all six local
+The first kmutate run rejected 50 changes across the original six local
 implementation files. The first journal sample accepted a narrowed
 clock tag range and a weakened state-length guard. The private checks
 now exercise tags 8 and 9, a short loan, a bad disposition and an
@@ -223,3 +225,30 @@ with no timeouts. See oracle/review701.tsv. The unedited actions,
 capture, diagnostic and effects files retain the seed 593 sample
 from 91ed8193ec878057442a32463ff2c33e4a7b57be. The Rust vectors
 did not change. The two new private tests target storage and journal.
+
+## Ownership pass on compiler update 7
+
+K stores completions as SeStored rows with SeCompletion metadata,
+binary spans and a range of SeHeader rows. The adapter translates
+the six Reply outcomes into ABI arguments and supplies capacity.
+se_payload and se_header compute the required space before writing.
+The journal publishes a slot only after the last header succeeds.
+Empty and repeated headers retain their order and arbitrary bytes.
+se_remint selects the first matching live capability, ignoring the
+generation. se_changed compares the checkpoints from the client.
+
+The installed probe converts all six completion cases for each of
+four capability kinds. The generator also checks one million journal
+cases, including raw clock and scroll bits for both zeros, infinities,
+NaNs and subnormals. The host still executes I/O and owns live
+resources, captured commit callbacks and typed replies in transit.
+Persistent backing storage crosses Host's Send boundary.
+
+Seed 827 sampled six edits in replies.lsrk on compiler
+3214567e49a7c269f30b969994aa3e2fde1541a2. Changing the header
+width comparison from > to >= survived the initial sample. A new
+test reaches the last representable offset independently for each
+header span. The replay refused all six edits without a timeout.
+See oracle/review827.tsv. Journal and storage retain seed 701 on
+that compiler. The four remaining files retain seed 593 on
+91ed8193ec878057442a32463ff2c33e4a7b57be.
