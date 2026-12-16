@@ -198,18 +198,9 @@ def focused(joined=None, extra=""):
 
 
 def sweep_inputs(source):
-    from groups import IMPORT
-    # The focused entry omits unused production declarations. Include exactly
-    # the module files still read by the compiler, including nested imports.
-    pending = [name for name, _ in IMPORT.findall(source)]
-    modules = set()
-    while pending:
-        path = OUT / pending.pop()
-        if path not in modules:
-            modules.add(path)
-            pending.extend(name for name, _ in IMPORT.findall(path.read_text()))
+    from groups import imported_modules
     return ["oracle/session.py", "oracle/groups.py", "oracle/imports.py",
-            "oracle/session.mjs", *sorted(modules)]
+            "oracle/session.mjs", *imported_modules(source, OUT)]
 
 
 def check():

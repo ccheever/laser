@@ -106,6 +106,18 @@ def shared_services():
 IMPORT=re.compile(r'^from "(\w+\.lsrk)" import (.+)$',re.M)
 
 
+def imported_modules(source, folder):
+    """List the staged siblings read by a test, including indirect imports."""
+    pending = [name for name, _ in IMPORT.findall(source)]
+    modules = set()
+    while pending:
+        path = folder / pending.pop()
+        if path not in modules:
+            modules.add(path)
+            pending.extend(name for name, _ in IMPORT.findall(path.read_text()))
+    return sorted(modules)
+
+
 def _collect_names(path,text,declarations,calls):
     src=re.sub(r"//[^\n]*","",text)
     for symbol in re.findall(r"^(?:pub )?(?:fn|const|record|slab|sum|owner) +(\w+)",src,re.M):

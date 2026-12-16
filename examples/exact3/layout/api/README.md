@@ -1561,11 +1561,14 @@ counters. The Flex Wasm fixture links a freestanding object built from
 the compiler-generated C. Standalone K Wasm runs separately under Node.
 
 The full gate runs the unmodified controls on every invocation. It keeps
-successful core, typed storage, host and session fault results in
+successful core, typed storage, host, shared and session fault results in
 `$CARGO_TARGET_DIR/layout-api/sweeps/`. Each record names the compiler
 and Exact3 pins, host platform, source and fault hashes, and the inputs
 read by that check. The session inputs include the focused entry and
-every imported module, including transitive imports. Only the map
+every imported module, including transitive imports. The joined and
+full checks reuse the shared fault results only for an identical
+substitution program, witness names, imported modules and stock inputs.
+The original shared consumer still runs on all targets. Only the map
 reader uses maps.bin. The private K tests use no reader streams.
 
 The gate checks the input hashes, fault names and result checksum

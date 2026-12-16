@@ -2614,3 +2614,20 @@ of native O3, ASan/UBSan and Pilot. These include the six tree cases,
 projection batches. The earlier joined run in evidence.json exercised
 one tree case. The additional replay records the expanded stage
 separately. No production K, group ledger or mutation inputs changed.
+
+### Shared negative controls
+
+The joined replay previously rebuilt the 39 intentional failures after
+every successful consumer run. They now use the same validated results
+as the other fixed sweeps. The cache key includes the program with all
+substitutions, witness names, stock inputs, scripts, compiler pin and
+transitive K modules. A trap or a different failing test cannot count
+as a rejection. The regular shared consumer and the native and Wasm
+stock replays still run before the lookup.
+
+Eleven tests exercised input changes, failed runs, checksums and
+unexpected failures. A separate three-arm K trial used one control,
+one failing witness and a dependency imported through another module.
+Four controls ran. The rejection ran on the first attempt and after
+changing the indirect dependency. Both repeated attempts reused it.
+No historical production counts were imported.

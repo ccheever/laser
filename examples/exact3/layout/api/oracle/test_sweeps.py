@@ -10,6 +10,7 @@ import mutate
 import roots
 from storage import typed
 import session
+import seams
 import sweeps
 
 
@@ -155,6 +156,38 @@ class SweepTests(unittest.TestCase):
             self.assertTrue(second["sweeps"]["roots"]["reused"])
             self.assertEqual(test.call_count, 4)
             self.assertEqual(wasm.call_count, 2)
+
+    def test_shared_faults_track_the_exact_program_and_siblings(self):
+        source = 'from "a.lsrk" import a\nfn test_one() -> bool:\n\treturn false\n'
+        (self.out/"a.lsrk").write_text('from "b.lsrk" import b\n')
+        leaf = self.out/"b.lsrk"
+        leaf.write_text("first")
+        witness = {"one": "test_one"}
+        failure = dict(test="test_one", pilot="Ok(0)", o3_success=True, checked_success=True)
+        report = dict(passed=1, failed=1, fuel_exhausted=0, failures=[failure])
+
+        def check(program):
+            return seams.check_substitutions(self.out, program, ["control"], witness, self.evidence)
+
+        with patch.object(seams, "laser_test", return_value=report) as test:
+            self.assertEqual(check(source), ["one"])
+            self.assertFalse(self.evidence["shared"]["reused"])
+            self.assertEqual(check(source), ["one"])
+            self.assertTrue(self.evidence["shared"]["reused"])
+            leaf.write_text("second")
+            check(source)
+            check(source + "// another generated case")
+            self.assertEqual(test.call_count, 3)
+            test.assert_called_with(self.out/"substitutions.lsrk", expect_failure=True)
+
+    def test_shared_faults_reject_wrong_failure_and_traps(self):
+        failure = dict(test="test_one", pilot="Ok(0)", o3_success=True, checked_success=True)
+        for change in (dict(test="other"), dict(pilot="trap"), dict(o3_success=False),
+                       dict(checked_success=False)):
+            report = dict(passed=1, failed=1, fuel_exhausted=0, failures=[{**failure, **change}])
+            with patch.object(seams, "laser_test", return_value=report), self.assertRaises(AssertionError):
+                seams.check_substitutions(self.out, "source", ["control"], {"one": "test_one"}, self.evidence)
+            self.assertFalse((self.out/"sweeps/shared.json").exists())
 
     def test_session_keeps_controls_and_tracks_nested_imports(self):
         (self.out/"a.lsrk").write_text('from "b.lsrk" import b\n')

@@ -470,15 +470,39 @@ def check():
                 body=re.sub(r"\b"+old+r"\b",new,body)
             mutated.append(body)
         witnesses[label]=copies[witness]
-    path=folder/"substitutions.lsrk"
-    path.write_text(text+"\n"+"\n".join(mutated))
-    checked=laser_test(path, expect_failure=True)
-    assert checked["failed"]==len(witnesses) and checked["passed"]==len(names),checked
-    assert checked["fuel_exhausted"]==0 and {f["test"] for f in checked["failures"]}==set(witnesses.values()),checked
-    assert all(f["pilot"]=="Ok(0)" and f["o3_success"] and f["checked_success"] for f in checked["failures"]),checked
-    result["bypasses_rejected"]=list(witnesses)
+    substitutions=text+"\n"+"\n".join(mutated)
+    result["bypasses_rejected"]=check_substitutions(
+        folder, substitutions, names, witnesses, result.setdefault("sweeps", {}))
     print("shared modules",len(names),"tests and",count,"stock page operations",flush=True)
     return result
+
+
+def check_substitutions(folder, source, controls, witnesses, evidence):
+    # The unmodified consumer and its native and Wasm replays run before
+    # this step. Only reuse the separate intentional failure checks.
+    from groups import imported_modules
+    from sweeps import sweep
+    path=folder/"substitutions.lsrk"
+    path.write_text(source)
+    files=["oracle/seams.py", "oracle/groups.py", "oracle/imports.py",
+           "oracle/storage/typed.py", "oracle/storage/typed.xz", "oracle/storage/maps.xz",
+           "oracle/storage/tree.txt", "oracle/storage/layout_cli.txt",
+           "oracle/storage/calculations.txt", path, *imported_modules(source, folder)]
+    # The source contains the exact changed declarations and all witnesses.
+    # Retain the expected result for each named fault as part of the key.
+    cases=[(label, name, "Ok(0)") for label,name in witnesses.items()]
+
+    def reject():
+        checked=laser_test(path, expect_failure=True)
+        assert checked["failed"]==len(witnesses) and checked["passed"]==len(controls),checked
+        failures=checked["failures"]
+        assert checked["fuel_exhausted"]==0 and {f["test"] for f in failures}==set(witnesses.values()),checked
+        assert all(f["pilot"]=="Ok(0)" and f["o3_success"] and f["checked_success"] for f in failures),checked
+        return dict(witnesses)
+
+    verified=sweep("shared", cases, source, files, reject, evidence)
+    assert verified==witnesses
+    return list(verified)
 
 
 if __name__=="__main__":
