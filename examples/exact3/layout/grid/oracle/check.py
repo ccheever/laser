@@ -334,6 +334,9 @@ def main():
         return
     if sys.argv[1:] not in ([],["bench"],["joined-bench"],["profile"],["matrix"],["handoffs"],["build"],["stress"],["seams"]):
         raise SystemExit("Usage: ./check.sh [build|bench|sizing-bench|joined-bench|profile|matrix|handoffs|stress|providers|job-loans|name-controls|arithmetic|seams|audit]")
+    if not sys.argv[1:]:
+        import sweep
+        sweep.verify()
     import seams
     abi=build()
     if sys.argv[1:] in ([],["build"],["seams"]):
@@ -381,7 +384,9 @@ def main():
         return
     os.environ["GRID_STAGE"]=str(abi)
     evidence["group_evidence"]={}
-    evidence["groups"]=groups.checks(landed,work,evidence["group_evidence"])
+    import fixed
+    cache=fixed.Cache(evidence)
+    evidence["groups"]=groups.checks(landed,work,evidence["group_evidence"],cache)
     assert (abi/"geo.rs").exists() and (abi/"place.rs").exists()
     evidence['shared']=seams.verify(run,laser,work,abi,rust,flags)
     evidence["provider_checks"]=provider_checks()
@@ -389,9 +394,14 @@ def main():
     evidence["targets"]=targets(rows)
     evidence["native"]=native_checks(abi,flags)
     evidence["rung2"]=differentials(rows,suite)
-    evidence["rung2"]["rejected"]=mutations(suite)
+    if "names" in cache.hits:
+        evidence["rung2"]["rejected"]=cache.hits["names"]["fixed"]
+        cache.check_replay("names",evidence)
+    else:
+        evidence["rung2"]["rejected"]=mutations(suite)
     evidence["rung3"]=integration(abi)
     assert not any(evidence["groups"].values()),evidence["groups"]
+    cache.finish(evidence)
     # The standalone geometry report belongs to its provider.
     shutil.copyfile(work/'cargo-geometry/geometry-results/evidence.json', 'oracle/geometry-run.json')
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")

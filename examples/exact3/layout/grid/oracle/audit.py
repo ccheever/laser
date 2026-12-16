@@ -383,6 +383,9 @@ def validate(rust, names, base):
     landed = groups.inventory(rust)
     data = json.loads(Path('evidence.json').read_text())
     validate_pins(data)
+    import fixed, sweep
+    fixed.verify(data)
+    sweep.verify()
     assert data['base'] == base
     assert data['schema']['sha256'] == hashlib.sha256(groups.schema.read_bytes()).hexdigest()
     assert data['groups'] == {p.name: 0 for p in landed}
@@ -406,6 +409,12 @@ def validate(rust, names, base):
             assert supplier['fixtures'] == json.loads((group/'oracle/stock/evidence.json').read_text())
             current = placement_reports(group, run)[0]
             recorded = groups.summary(group, current, False)
+            if 'place' in data.get('fixed_reused', {}):
+                # The recorded run made a positive audit call and four
+                # negative calls. The cached run makes only the positive one.
+                commands = recorded['fixtures']['commands']
+                assert len(set(commands[-5:])) == 1 and '$WORK/audit.lsrk' in commands[-1]
+                del commands[-4:]
             assert placement_snapshot(run) == placement_snapshot(recorded)
             # Check both hosts, counting the cases just once.
             for path in (group/'evidence.json', Path('oracle/placement-macos/evidence.json')):
@@ -536,5 +545,5 @@ def validate(rust, names, base):
     print('Group paths, source manifests, compiler pins and coverage agree')
     print('Rung 3 modules',len(complete),'of',sum(r['kind']=='src' for r in coverage))
     print('Replay tests per native, sanitized and Pilot build',tests)
-    print('Fixed mutations rejected',total)
-    print('Sampled K files and outcomes', *sample(['names', *landed]))
+    print('Fixed mutations rejected',total,'reused',sum(data.get('fixed_reused', {}).values()))
+    print('Historical sampled K files and outcomes', *sample(['names', *landed]))
