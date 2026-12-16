@@ -20,3 +20,14 @@ by replay_source. Their sole imported types are SesHit and SesSpan.
 The adapter patches only call forwarding in the temporary lib.rs and
 test_driver.rs in addition to the two replaced modules. Run the same
 unfiltered tests of exact-session-host-engine as a second dependent.
+
+### Integration at aa4e82d684
+
+The [two join results](oracle/joins.json) use the lead's combined
+builder. The first eight writers pass both targets. The full list
+fails in origin/policy.lsrk line 44. That caller expects
+`ses_under_root(root:, dir: path)` returning bool. Transport now
+requires an editable SesTransportRoot, root_end, dir_end and available,
+and returns a u32 decision. Coordinate the new call with those writers.
+Checks requests no shared layout changes. The group stage handles the
+custom Wasm stack locally. No change to the lead renderer is necessary.

@@ -146,7 +146,52 @@ fn compare() {
     assert_eq!(r.unmet(), k.unmet());
 }
 
+// Compare the typed public projections independently of the packet oracle.
+fn projections() {
+    for line in include_str!("ses_vectors.jsonl").lines() {
+        let row: serde_json::Value = serde_json::from_str(line).unwrap();
+        match row[0].as_str() {
+            Some("parse") => {
+                let input = row[1].as_str().unwrap();
+                assert_eq!(
+                    format!("{:?}", stock::Body::parse(input)),
+                    format!("{:?}", request_json::Body::parse(input)),
+                    "{input:?}"
+                );
+                assert_eq!(
+                    format!("{:?}", stock::parse_expected(Some(input))),
+                    format!("{:?}", request_json::parse_expected(Some(input))),
+                    "{input:?}"
+                );
+            }
+            Some("match") => {
+                let method = row[1].as_str().unwrap();
+                let url = row[2].as_str().unwrap();
+                let text = row[3].as_str();
+                let a = stock::parse_expected(text).unwrap();
+                let b = request_json::parse_expected(text).unwrap();
+                let payload: Vec<u8> = serde_json::from_value(row[8].clone()).unwrap();
+                let issued = vec![
+                    (
+                        row[6].as_str().unwrap().to_owned(),
+                        row[7].as_str().unwrap().to_owned(),
+                        payload
+                    );
+                    row[5].as_u64().unwrap() as usize
+                ];
+                assert_eq!(
+                    stock::matches_request(method, url, a.as_ref(), &issued),
+                    request_json::matches_request(method, url, b.as_ref(), &issued),
+                    "{line}"
+                );
+            }
+            _ => {}
+        }
+    }
+}
+
 fn main() {
+    projections();
     compare();
     let hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(|_| {}));

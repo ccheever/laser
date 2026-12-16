@@ -14,6 +14,8 @@ def probe(cargo,run,tree,target,dest):
         s=s.replace("#[cfg(test)]\n    pub(crate) fn probe", "pub(crate) fn probe")
         (examples/name).write_text(s)
     used=set(re.findall(r"k::(ses_\w+)","\n".join(files.values())))
+    required=set(Path("oracle/entries.txt").read_text().split())
+    assert used==required,sorted(used^required)
     entries=[]
     def inject(match):
         if match[1] not in used:
@@ -27,10 +29,11 @@ def probe(cargo,run,tree,target,dest):
     lib+=f"\npub const ENTRIES:&[&str]=&{json.dumps(entries)};\n"
     (examples/"ses_bindings.rs").write_text(lib)
     shutil.copyfile("oracle/skip.rs",examples/"ses_skip.rs")
+    shutil.copyfile("oracle/vectors.jsonl",examples/"ses_vectors.jsonl")
     cargo("rustc","-p","exact-session","--example","ses_skip","--",f"-Lnative={dest}","-lstatic=session")
     out=run(target/"debug/examples/ses_skip").stdout.splitlines()
     assert out==entries
-    for name in [*files,"ses_skip.rs","ses_bindings.rs"]:
+    for name in [*files,"ses_skip.rs","ses_bindings.rs","ses_vectors.jsonl"]:
         (examples/name).unlink()
     print(len(out),"skipped adapter entries refused",flush=True)
     return out

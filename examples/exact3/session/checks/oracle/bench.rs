@@ -5,6 +5,8 @@ mod faults;
 mod request_json;
 #[path = "../session/src/request_json.rs"]
 mod stock;
+#[allow(dead_code)]
+mod test_faults;
 use faults::Failure::{self, Call, Fetch};
 use std::hint::black_box;
 use std::time::Instant;
@@ -63,6 +65,55 @@ fn request(k_mode: bool, rounds: usize) -> (u128, usize) {
     (start.elapsed().as_nanos(), total)
 }
 
+fn delivery(k_mode: bool, rounds: usize) -> (u128, usize) {
+    use exact_engine_api::{CapabilityInfo, Work};
+    let work = Work {
+        capability: CapabilityInfo {
+            session: 1,
+            ticket: 1,
+            generation: 1,
+            owner: 0,
+            kind: serde_json::from_str(r#""OneShot""#).unwrap(),
+        },
+        target: "item".into(),
+        method: "GET".into(),
+        url: "/a".into(),
+        headers: vec![],
+        body: vec![],
+        forced: false,
+        cacheable: false,
+    };
+    let failure = Fetch(F::Timeout);
+    let step = failure.step("/".into());
+    let expected = failure.reply("/a");
+    let msg = format!("{}: stale", step.failure_line().unwrap());
+    let start = Instant::now();
+    let mut total = 0;
+    for _ in 0..rounds {
+        let (actual, reply, errors) = if black_box(k_mode) {
+            let mut table = test_faults::Table::default();
+            assert!(table.arm(black_box(&step)));
+            assert!(table.deliver("/a", Some("GET"), |_| Err("stale".into())));
+            assert!(table.deliver("/a", Some("GET"), |_| Ok(work.clone())));
+            let hit = table.hits.take().pop().unwrap();
+            (hit.work, hit.reply, table.messages())
+        } else {
+            let mut table = faults::Table::default();
+            assert!(table.arm(black_box(&step)));
+            assert!(table.deliver("/a", Some("GET"), |_| Err("stale".into())));
+            assert!(table.deliver("/a", Some("GET"), |_| Ok(work.clone())));
+            let hit = table.hits.pop().unwrap();
+            (hit.work, hit.reply, table.errors)
+        };
+        assert_eq!(actual.url, work.url);
+        assert_eq!(actual.capability.ticket, work.capability.ticket);
+        assert_eq!(reply, expected);
+        assert_eq!(errors.as_slice(), std::slice::from_ref(&msg));
+        total += black_box(errors).len();
+    }
+    (start.elapsed().as_nanos(), total)
+}
+
 fn main() {
     let kinds = [
         Fetch(F::Network),
@@ -80,9 +131,11 @@ fn main() {
         .map(|(i, f)| (f, format!("source/{i}/")))
         .collect();
     let side = std::env::args().nth(1).unwrap();
-    let parse = std::env::args().nth(2).unwrap() == "request";
+    let mode = std::env::args().nth(2).unwrap();
     let measure = |k, n| {
-        if parse {
+        if mode == "delivery" {
+            delivery(k, n)
+        } else if mode == "request" {
             request(k, n)
         } else {
             sample(k, &cases, n)

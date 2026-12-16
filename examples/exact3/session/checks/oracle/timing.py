@@ -35,12 +35,13 @@ version = "0.1.0"
 dependencies = ["contract-syntax", "exact-engine-api", "serde_json"]
 """)
     shutil.copyfile("oracle/bench.rs",folder/"main.rs")
-    (folder/"request_json.rs").write_text(overlays(tree)["request_json.rs"].replace(
-        "use ses_bindings as k;", "use crate::ses_bindings as k;"))
+    for name,source in overlays(tree).items():
+        (folder/name).write_text(source.replace("use ses_bindings as k;", "use crate::ses_bindings as k;"))
     cargo("rustc","--release","-p","ses_bench","--",f"-Lnative={dest}",f"-lstatic={lib}")
     exe=target/"release/ses_bench"
     result=measure(run,exe,"reply",workload)
     result["integrated_request"]=measure(run,exe,"request","parse and match reordered nested JSON")
+    result["integrated_delivery"]=measure(run,exe,"delivery","refuse then accept a counted fetch and take outputs")
     return result
 
 
@@ -58,6 +59,7 @@ def measure(run,exe,mode,workload):
     print(raw)
     rows=[list(map(int,l.split(","))) for l in raw.splitlines()]
     result["columns"]=["rust_ns","k_ns","control_rust_ns","bytes" if mode=="reply" else "matches"]
+    assert len(rows)==11 and len({row[3] for row in rows})==1
     result["samples"]=rows
     result["median_ns"]=[statistics.median(c) for c in list(zip(*rows))[:3]]
     result["paired_percent_quartiles"]=statistics.quantiles(

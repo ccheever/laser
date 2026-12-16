@@ -20,7 +20,7 @@ laser = os.environ["LASER"]
 target = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
 target.mkdir(parents=True, exist_ok=True)
 dest = Path(tempfile.mkdtemp(prefix="session_", dir=target))
-tree = target / ("session_measure" if sys.argv[1:]==["bench"] else "session_checks")
+tree = dest/"workspace" if sys.argv[1:]==["bench"] else target/"session_checks"
 os.environ.update(TMPDIR=str(dest), CARGO_PROFILE_DEV_DEBUG="0", CARGO_PROFILE_TEST_DEBUG="0",
                   CARGO_NET_OFFLINE="true")
 os.environ.pop("RUST_TEST_THREADS",None)
@@ -85,6 +85,23 @@ def main():
     phase="rung2"
     if mode not in ("k-only","replay"):
         ref=Path(os.environ["RUST_TREE"]).resolve()
+        if mode=="bench":
+            # Build only the two reference modules. Cargo writes a new
+            # workspace manifest and lock in scratch. All members are read-only.
+            tree.mkdir()
+            for f in ref.iterdir():
+                if f.name in (".git","target","ses_bench"):
+                    continue
+                if f.name in ("Cargo.toml","Cargo.lock"):
+                    shutil.copyfile(f,tree/f.name)
+                else:
+                    (tree/f.name).symlink_to(f,target_is_directory=f.is_dir())
+            from timing import baseline
+            phase="bench"
+            result=baseline(run,cargo,tree,target,dest)
+            report[phase].update(result)
+            Path("bench.json").write_text(json.dumps(report,indent=2)+"\n")
+            return
         if tree.exists():
             shutil.rmtree(tree)
         if sys.platform=="darwin" and not (ref/".git").exists() and not (ref/"target").exists():
@@ -93,13 +110,6 @@ def main():
             shutil.copytree(ref,tree,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
         examples=tree/"session/examples"
         examples.mkdir(exist_ok=True)
-        if mode=="bench":
-            from timing import baseline
-            phase="bench"
-            result=baseline(run,cargo,tree,target,dest)
-            report[phase].update(result)
-            Path("bench.json").write_text(json.dumps(report,indent=2)+"\n")
-            return
         shutil.copyfile("oracle/reference.rs",examples/"ses_reference.rs")
         for name in ("traces.rs","pack.rs","requests.rs"):
             shutil.copyfile(Path("oracle")/name,examples/name)

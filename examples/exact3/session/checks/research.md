@@ -1,4 +1,13 @@
-# Session assertions
+# Session assertions and fault admission
+
+**Type:** Research
+**Status:** Draft
+**Systems:** Exact3, Interop, Verification
+**Author:** Codex
+**Date:** 2026-12-15
+
+This lane extends the [session port study](../research.md) under the
+[parallel port protocol](../../../../llp/0042-parallel-exact3-port.research.md).
 
 ## Measurement rule
 
@@ -17,8 +26,8 @@ The linked Rust example used the test fixture names and generated
 other names with a fixed seed. All eight categories and both destination
 lengths per vector agreed. Partial bytes after a refusal are scratch.
 The interface uses u32 indices and an i64 result so capacity and an
-unknown category have separate negative statuses. Rust still builds
-the typed reply and owns the table at this checkpoint.
+unknown category have separate negative statuses. Rust builds
+the public Reply. The K table owns selection, credit and retirement.
 
 ## Request projection
 
@@ -61,3 +70,43 @@ page. The error writer needs just the previous span. The driver retains
 typed engine values, not rule selection or credit. Both the extra
 copies and short-lived arena allocations have a cost. The benchmark
 does not establish performance for long fault logs.
+
+[observed] The first [two workload run](oracle/initial-bench.json)
+used the projection build before adding the output logs. The median
+paired K cost was 35.32% higher for failure text and 101.93% higher
+for a request. Keep Rust. For the log build add a fault-table cycle
+to the same protocol. Arm a fetch, refuse once, accept once, collect
+the diagnostic and consume the hit. Assert the same work, reply and
+diagnostic on both paths. This includes projection and cleanup.
+
+## Comparison on the expanded build
+
+[observed] [Raw paired samples](bench.json) on arm64 macOS used
+the pinned original Rust source files as modules, optimized Cargo
+with LTO off and release K with Lean. Each time is a median over 11
+samples after two warmups. Changes are quartiles of paired K/Rust
+ratios minus one. Each RSS is a separate full process measurement.
+
+| Work per round | Rust ms | K ms | Rust repeat ms | Paired change (Q1, median, Q3) | Rust / K peak RSS bytes |
+|---|---:|---:|---:|---|---|
+| Eight owned failure messages | 5.184 | 6.901 | 5.056 | +19%, +32%, +43% | 2,686,976 / 2,654,208 |
+| Parse and match one reordered request | 11.885 | 21.644 | 11.893 | +63%, +72%, +90% | 2,883,584 / 3,112,960 |
+| Arm, refuse, retry and take one hit | 12.397 | 15.403 | 12.537 | +9%, +25%, +28% | 3,080,192 / 3,112,960 |
+
+[observed] The Rust repeat median changes were −4.8%, −3.6% and
++1.1%. The last workload checked the URL, ticket, typed reply and
+error. The body workload reconstructed a public enum before matching.
+The samples include adapter and allocation costs. Process RSS cannot
+isolate the storage for one log. The harness uses the shipping source
+but does not time a whole running CLI, a tuned Rust implementation or
+sustained session traffic. These results do not establish parity.
+
+[inferred] Retain the Rust path. In a separate profiling pass, measure
+loan growth, projection and repeated crossings separately. Try lending
+the completed assertion tape directly to the K driver and reusing the
+log page through a batch. Challenge both improvements against Rust with
+the same reuse. The strongest regression here is the public body round
+trip. Neither new syntax nor a compiler optimization follows from the
+sample. Keep current K, with no proposed language changes or sub-RFCs.
+The assignment excluded reviewers, leaving Astra 6.3, Fable and Neon
+open. These are the author's findings only.
