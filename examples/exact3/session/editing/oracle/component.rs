@@ -10,6 +10,12 @@ include!("resolution.rs");
 use contract::resolved_use::UseViews;
 use exact_plan::NodesId;
 include!("views.rs");
+include!("theme.rs");
+include!("style.rs");
+#[cfg(not(adapted))]
+include!("derives.rs");
+include!("literal_input.rs");
+include!("literal.rs");
 include!("domains.rs");
 #[cfg(not(adapted))]
 include!("stock_calls.rs");
@@ -99,6 +105,8 @@ fn numbers() {
 pub fn cases() {
     mapped();
     domain_cases();
+    style_cases();
+    literal_cases();
     instructions();
     numbers();
     for count in [1, 3, 50, 400] {

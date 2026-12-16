@@ -53,8 +53,16 @@ def stage(dest,mode,report):
     # The Debug writer relies on three private helpers. As in session/verify,
     # use their original definitions without pulling in the CSS parser.
     helpers={"writer":["num_byte","num_char"],"position_try":["ks_append"]}
+    import runpy
+    style=runpy.run_path("oracle/style_support.py")
     pieces=[p.read_text() for p in support]
+    # The joined waits module carries a different private num_utf8.
+    # Scope the style copy of that private helper to this reader.
+    pieces.extend(re.sub(r"\bnum_utf8\b","ses_edit_num_utf8",part) for part in style["load"](dest,mode,files))
+    source=re.sub(r"\bnum_utf8\b","ses_edit_num_utf8",source)
     for name in files:
+        if name.removeprefix("vendor/").removesuffix(".lsrk") in style["definitions"] or name=="vendor/kernel/style/types.lsrk":
+            continue
         if not name.startswith(("vendor/kernel/style/","vendor/num/")):
             continue
         path=Path(name)

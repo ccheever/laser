@@ -157,7 +157,7 @@ excluded.
 | checks | 766 | 996 | 522 | 633 | 261 | 15 |
 | sources | 453 | 858 | 498 | 431 | 222 | 0 |
 | jobs | 289 | 441 | 406 | 320 | 111 | 0 |
-| editing | 891 | 1113 | 723 | 680 | 642 | 0 |
+| editing | 1193 | 2030 | 1118 | 902 | 851 | 0 |
 
 See [research](research.md) for the ownership limits and failed tests.
 

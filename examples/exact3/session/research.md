@@ -809,3 +809,28 @@ avoid retaining Rust pointers. Byte comparisons on raw Unix components
 collapse repeated separators. The path result still borrows a contiguous
 range of the original path. The before and after loans are distinct
 even when their contents compare equal.
+
+## Literal admission in a compiled view
+
+The Contract CLI projection now supplies the component view resolver
+and binding queries. Each lookup borrows the same Plan used for the
+source map. A separate static-ID request still uses the original
+evaluator. The query fixture preserves the late and persistent variants
+and the case where a file is absent. Rust still owns the parsed source
+and the live map. The adapter copies the CLI projection fields without
+creating a second K schema.
+
+Style uses the owner's scale and role readers and schema vocabulary.
+The check compares each source against its owner before selecting the
+required private functions. The current num UTF-8 reader and the older
+waits copy have different implementations. The style reader's private
+symbol is scoped to editing during staging. The owner file is unchanged.
+The Contract CLI forma_params row for forma_uses.rs is still untouched.
+ses_edit_mention is a local implementation of its names predicate.
+It considers nonoverlapping exact matches, rejects word continuations
+and excludes identifiers after a hash. Replace it when that port lands.
+
+The compiler refused two negative replay fixtures with LSR1003. A
+zero-length loan kept the original array shared while the test changed
+the next input. Separate empty storage permits the mutation without
+changing the production code.

@@ -19,6 +19,8 @@ prefixes={
     "place": ("place","relative"),
     "proof": ("proof",),
     "exclusion": ("exclusion",),
+    "style": ("style",),
+    "literal": ("bound",),
     "domain": ("domain",),
     "resolved": ("mapped","value"),
     "choice": ("choice",),
@@ -39,7 +41,11 @@ with tempfile.TemporaryDirectory(dir=os.environ["CARGO_TARGET_DIR"]) as d:
     (dest/entry).write_text(src+"\n"+tests)
     result=subprocess.run([os.environ["LASER"],"test",entry,"--json"],cwd=d,
                           text=True,capture_output=True,env={**os.environ,"TMPDIR":d})
-    stats=complete(json.loads(result.stdout),entry)
+    try:
+        stats=complete(json.loads(result.stdout),entry)
+    except (ValueError, KeyError):
+        print(result.stdout[:1450],result.stderr[:480])
+        raise
     if not stats["ok"]:
         print(str(stats["failures"])[:800])
     assert stats["passed"]==tests.count("pub fn test_") and not stats["fuel_exhausted"]

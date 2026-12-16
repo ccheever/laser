@@ -20,9 +20,8 @@ def install(tree):
     path=tree/"session/src/edit_component.rs"
     src=path.read_text()
     src=(src[:src.index("    fn nodes_at<")]+Path("oracle/adapter/nodes.rs").read_text()
-         +Path("oracle/adapter/code.rs").read_text()+src[src.index("    fn id_excludes("):])
-    src=src[:src.index("    fn id_excludes(")]+src[src.index("    pub(super) fn literal("):]
-    projection="".join(Path("oracle/adapter",name+".rs").read_text() for name in ("plan","domains_input","domains","calls","views","exclusion"))
+         +Path("oracle/adapter/code.rs").read_text()+"}\n"+src[src.index("/// The compiler identifies which state"):])
+    projection="".join(Path("oracle/adapter",name+".rs").read_text() for name in ("plan","domains_input","domains","calls","views","exclusion","theme","style","literal_input","literal"))
     path.write_text(src[:src.index("/// The compiler identifies which state")]+projection+src[src.index("#[cfg(test)]"):])
 
 
@@ -79,6 +78,22 @@ def prepare_calls(tree):
     body=tests[start:tests.index("    let mut failures =",start)]
     (examples/"slot_sources.rs").write_text("fn slot_sources() -> [(&'static str, String,Option<i32>);9] {\n"+body+"    cases\n}\n")
     (examples/"domain_inputs.rs").write_text(Path("oracle/adapter/domains_input.rs").read_text())
+    reference="impl Compiled<'_> {\n"+source[source.index("    fn reads_style_name("):source.index("/// The compiler identifies which state")]
+    (examples/"stock_style.rs").write_text(reference)
+    original+=reference
+    original+="impl Compiled<'_> {\n"+source[source.index("    pub(super) fn literal("):source.index("    fn reads_style_name(")]+"}\n"
+    section=tests[tests.index("fn seeded_compiler_readers_cannot_be_replaced_as_literals()"):]
+    design=section[section.index("    fs::write("):section.index("    let mut failures =")]
+    rows=section[section.index("    for (property, authored, next, bound)"):section.index("        if let Err(error)")]
+    literal=Path("oracle/literal.rs").read_text()
+    literal+="fn literal_cases(){use std::fs;let dir=tempfile::tempdir().unwrap();let app=dir.path();\n"
+    literal+=design+rows+"        let _=(next,bound);literal_case(&entry,&source,property);\n    }\n}\n"
+    (examples/"literal.rs").write_text(literal)
+    (examples/"literal_input.rs").write_text(Path("oracle/adapter/literal_input.rs").read_text())
+    (examples/"derives.rs").write_text(Path("oracle/adapter/plan.rs").read_text().split("fn edit_nodes")[0])
+
+    (examples/"style.rs").write_text(Path("oracle/style.rs").read_text())
+    (examples/"theme.rs").write_text(Path("oracle/adapter/theme.rs").read_text())
     (examples/"views.rs").write_text(Path("oracle/adapter/views.rs").read_text())
     (examples/"domains.rs").write_text(Path("oracle/domains.rs").read_text())
     (examples/"stock_calls.rs").write_text(original)

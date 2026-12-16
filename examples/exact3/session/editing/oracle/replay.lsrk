@@ -438,7 +438,8 @@ pub fn test_ses_edit_domain_unused() -> bool:
 	var a: FixedArray[u32,8]=fixed_new()
 	var b: FixedArray[u32,6]=fixed_new()
 	var d: FixedArray[u32,8]=fixed_new()
-	let none=a.as_slice().take(0)
+	var empty: FixedArray[u32,1]=fixed_new()
+	let none=empty.as_slice().take(0)
 	if ses_edit_domains(slots: b.as_slice(),writes: none,states: none,strings: none,derives: none,text: b"",pool: b"",edit dst: d.as_mut_slice())!= -1: return false
 	if ses_edit_domains(slots: none,writes: none,states: a.as_slice(),strings: none,derives: none,text: b"",pool: b"",edit dst: d.as_mut_slice())!= -1: return false
 	if ses_edit_domains(slots: none,writes: none,states: none,strings: none,derives: a.as_slice(),text: b"",pool: b"",edit dst: d.as_mut_slice())!= -1: return false
@@ -613,7 +614,8 @@ pub fn test_ses_edit_exclusion_bounds() -> bool:
 	p[0]=12
 	p[12]=4294967295
 	p[13]=4294967295
-	let empty=sites.as_slice().take(0)
+	var blank: FixedArray[u32,1]=fixed_new()
+	let empty=blank.as_slice().take(0)
 	if ses_edit_excludes(p: empty,derives: empty,sites: empty,bytes: b"",id: b"",text: b"",rows: empty,cursor: 0,known: false,value: b"",edit view: view.as_mut_slice())!= -1: return false
 	if ses_edit_excludes(p: p.as_slice(),derives: empty,sites: sites.as_slice(),bytes: b"",id: b"",text: b"",rows: empty,cursor: 0,known: false,value: b"",edit view: view.as_mut_slice().take_mut(2))!= -2: return false
 	if ses_edit_excludes(p: p.as_slice(),derives: empty,sites: sites.as_slice(),bytes: b"",id: b"",text: b"",rows: empty,cursor: 1,known: false,value: b"",edit view: view.as_mut_slice())!= -1: return false
@@ -621,3 +623,52 @@ pub fn test_ses_edit_exclusion_bounds() -> bool:
 	if ses_edit_excludes(p: p.as_slice(),derives: empty,sites: sites.as_slice(),bytes: b"",id: b"",text: b"",rows: empty,cursor: 0,known: false,value: b"",edit view: view.as_mut_slice())!=1: return false
 	sites[1]=2
 	return ses_edit_excludes(p: p.as_slice(),derives: empty,sites: sites.as_slice(),bytes: b"",id: b"",text: b"",rows: empty,cursor: 0,known: false,value: b"",edit view: view.as_mut_slice())== -1
+
+fn ses_edit_style_case(theme, cases: Slice[u8]) -> bool:
+	var pos: u32=0
+	while pos<cases.len:
+		let bit=cases.read_u32_le(pos)
+		let n=cases.read_u32_le(pos+4)
+		let expected=cases[pos+8]!=0
+		pos+=9
+		if ses_edit_reads_style(text: cases.tail(pos).take(n),theme:,bit:)!=expected: return false
+		pos+=n
+	return true
+
+pub fn test_ses_edit_style_invalid() -> bool:
+	if ses_edit_reads_style(text: b"\xff",theme: b"",bit: 0): return false
+	if ses_edit_reads_style(text: b"CanvasText",theme: b"bad",bit: 0): return false
+	if ses_edit_reads_style(text: b"CanvasText",theme: b"",bit: 4294967295): return false
+	if ses_edit_reads_style(text: b"CanvasText",theme: b"\x00\xff\xff\xff\xff\x00\x00\x00\x00",bit: 0): return false
+	return not ses_edit_reads_style(text: b"CanvasText",theme: b"\x00\x00\x00\x00\x00\xff\xff\xff\xff",bit: 0)
+
+fn ses_edit_bound_case(plan, bytes, aliases, theme, selected, attrs, spans, names, property, written: Slice[u8], accepted, moved, absent: bool) -> bool:
+	var p: FixedArray[u32,1024]=fixed_new()
+	var raw: FixedArray[u32,256]=fixed_new()
+	var nodes: FixedArray[u32,16]=fixed_new()
+	var data: FixedArray[u32,32]=fixed_new()
+	var origin: FixedArray[u32,128]=fixed_new()
+	var views: FixedArray[u32,128]=fixed_new()
+	if not ses_edit_unpack(src: plan,edit dst: p.as_mut_slice()): return false
+	if not ses_edit_unpack(src: aliases,edit dst: raw.as_mut_slice()): return false
+	if not ses_edit_unpack(src: selected,edit dst: nodes.as_mut_slice()): return false
+	if not ses_edit_unpack(src: attrs,edit dst: data.as_mut_slice()): return false
+	if not ses_edit_unpack(src: spans,edit dst: origin.as_mut_slice()): return false
+	for i in 0..<4:
+		var expected=accepted
+		var n=selected.len/4
+		var m=spans.len/4
+		var cap: u32=128
+		if i==1:
+			expected=moved
+			data[1]+=1
+		if i==2:
+			data[1]-=1
+			expected=absent
+			n=0
+			m=0
+		if i==3: cap=0
+		let status=ses_edit_literal(p: p.as_slice().take(plan.len/4),derives: raw.as_slice().take(aliases.len/4),sites: nodes.as_slice().take(n),fields: data.as_slice().take(attrs.len/4),origins: origin.as_slice().take(m),bytes:,theme:,names:,property:,written:,edit views: views.as_mut_slice().take_mut(cap))
+		if i==3: return status== -2
+		if status<0 or (status==1)!=expected: return false
+	return false

@@ -21,6 +21,8 @@ def compare(run,tree,target,dest):
     calls+="impl Compiled<'_> {\n"+Path("oracle/adapter/nodes.rs").read_text()+Path("oracle/adapter/code.rs").read_text()+"}\n"
     calls+=Path("oracle/adapter/domains.rs").read_text()
     calls+=Path("oracle/adapter/exclusion.rs").read_text()
+    calls+=Path("oracle/adapter/style.rs").read_text()
+    calls+=Path("oracle/adapter/literal.rs").read_text()
     (examples/"call_projection.rs").write_text(calls)
     failure=Path("oracle/adapter/failure.rs").read_text()
     (examples/"failure_projection.rs").write_text(failure)
@@ -72,6 +74,6 @@ fn skip()->&'static str {
     generated=json.loads(run(exe,"generate",env={**os.environ,"SKIP":""}))
     assert generated["iterations"]>=1_000_000 and generated["invalid_utf8"]>0
     assert generated["headers"]>=1_000_000 and generated["instructions"]>=1_000_000 and generated["invalid_instructions"]>0
-    assert all(generated[name]>=1_000_000 for name in ("compiler_diagnostics","input_diagnostics","names"))
+    assert all(generated[name]>=1_000_000 for name in ("compiler_diagnostics","input_diagnostics","names","publication","style_reads"))
     print(generated,flush=True)
     return dict(**generated,adapter_vectors=len(actual.rstrip("\n").split("\n")),adapter_skips_rejected=entries,adapter_replacements_rejected=entries)

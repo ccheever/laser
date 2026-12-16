@@ -83,6 +83,26 @@ pub fn test_ses_edit_exclusion_{i}() -> bool:
 	return ses_edit_exclusion_case(plan: {lit(words(p))},bytes: {lit(raw)},aliases: {lit(words(derives))},slots: {lit(words(slots))},text: {lit(text)},cases: {lit(tape)})
 """
             continue
+        if row[0]=="styles":
+            _,theme,cases=row
+            tape=bytearray()
+            for bit,text,result in cases:
+                raw=text.encode()
+                tape+=bit.to_bytes(4,"little")+len(raw).to_bytes(4,"little")+bytes([result])+raw
+            s+=f"""
+pub fn test_ses_edit_style_{i}() -> bool:
+	return ses_edit_style_case(theme: {lit(theme)},cases: {lit(tape)})
+"""
+            continue
+        if row[0]=="bound":
+            _,p,raw,derives,theme,sites,fields,origins,names,key,written,got,moved,absent=row
+            def words(items):
+                return b"".join(int(x).to_bytes(4,"little") for x in items)
+            s+=f"""
+pub fn test_ses_edit_bound_{i}() -> bool:
+	return ses_edit_bound_case(plan: {lit(words(p))},bytes: {lit(raw)},aliases: {lit(words(derives))},theme: {lit(theme)},selected: {lit(words(sites))},attrs: {lit(words(fields))},spans: {lit(words(origins))},names: {lit(names)},property: {lit(key)},written: {lit(written)},accepted: {b(got)},moved: {b(moved)},absent: {b(absent)})
+"""
+            continue
         if row[0]=="domain":
             _,label,variant,slots,writes,states,strings,derives,text,pool,domain,answers=row
             def words(items):

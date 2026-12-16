@@ -243,3 +243,29 @@ driver accepts exclusion. Shared declarations from Contract are
 copied unchanged under vendor/contract/cli. The staging script
 uses cli_shared.lsrk for that import to keep the separate Contract
 syntax definitions unambiguous.
+
+## Literal bindings and theme reads
+
+The same CLI resolver enumerates every instantiated view of a selected
+node. K requires a written style binding for each one. The column and
+line must match the selected attribute and the map must report its
+exact name. The Plan value reader accepts a single number or a string
+without a theme, role or scale read. The authored expression must also
+be a string, a number or a number under one unary minus. The adapter
+projects the binding flags and written origins for each site and
+requested style, then lends the original Plan and source bytes.
+
+The style reader uses the schema ROM, the style owner's theme and
+scale scanners, its role matcher, and the original KsSpan. The
+staging script selects the named definitions from unchanged provider
+files. The private UTF-8 helper has a local name in the joined module
+because waits still has a previous version. The standalone style cases
+include the original length keyword, colors, comma delimiters,
+embedded scale names and Unicode whitespace. The sixteen source
+fixtures come directly from the compiler-reader regression in
+edit_tests.rs. The oracle compares every fixture at its recorded
+position, one column later and with the selected node absent.
+
+The additional mutation subjects are style and literal. The seeded
+generator compares Unix path prefixes, lossily displayed file names,
+entry restrictions, overlay order and style names on generated inputs.

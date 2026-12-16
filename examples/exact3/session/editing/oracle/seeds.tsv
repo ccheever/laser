@@ -87,3 +87,11 @@ if count==0: return 0	if count==0: return 1
 if not known or base_compare(a: value,b: id)==0	if known or base_compare(a: value,b: id)!=0
 if sites[2*i+1]==0:	if sites[2*i+1]!=0:
 if binding==CLI_USE_NONE: return false	if binding==CLI_USE_NONE: return true
+if ks_role(text)!=KS_ROLE_NONE: return true	if ks_role(text)!=KS_ROLE_NONE: return false
+if kind!=SC_NONE and ks_len_admits(kind:,id: bit):	if kind==SC_NONE and ks_len_admits(kind:,id: bit):
+if not before and (end==text.len	if before and (end==text.len
+if origins[at]!=line or origins[at+1]!=col: return false	if origins[at]!=line or origins[at+1]==col: return false
+if op[1]==0: return true	if op[1]==0: return false
+if p[at]!=1 or written[index]==0: continue	if p[at]==1 or written[index]==0: continue
+if styles[j]!=bit: continue	if styles[j]==bit: continue
+if found and (fields[2]==4	if not found and (fields[2]==4

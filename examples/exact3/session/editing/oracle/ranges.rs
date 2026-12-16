@@ -231,9 +231,11 @@ pub fn generated() {
         }
         count += 1;
     }
+    let style_reads=crate::component::generated_styles();
+    let publication=crate::publication::generated();
     let (headers,rejected)=crate::generate::compare();
     println!(
         "{}",
-        serde_json::json!({"iterations":count,"invalid_utf8":bad,"headers":headers,"instructions":headers,"compiler_diagnostics":headers,"input_diagnostics":headers,"names":headers,"invalid_instructions":rejected})
+        serde_json::json!({"publication":publication,"style_reads":style_reads,"iterations":count,"invalid_utf8":bad,"headers":headers,"instructions":headers,"compiler_diagnostics":headers,"input_diagnostics":headers,"names":headers,"invalid_instructions":rejected})
     );
 }

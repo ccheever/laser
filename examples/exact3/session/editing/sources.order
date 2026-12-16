@@ -39,3 +39,17 @@ publication.lsrk
 vendor/contract/cli/shared.lsrk
 vendor/contract/cli/projection/resolved_use.lsrk
 exclusion.lsrk
+vendor/kernel/schema/rom.lsrk
+vendor/kernel/schema/common.lsrk
+vendor/kernel/schema/build/rows.lsrk
+vendor/kernel/schema/vocabulary.lsrk
+vendor/color/named.lsrk
+vendor/num/utf8.lsrk
+vendor/kernel/style/words.lsrk
+vendor/kernel/style/shapes/corner.lsrk
+vendor/kernel/style/lengths/scale.lsrk
+vendor/kernel/style/lengths/theme.lsrk
+vendor/kernel/style/roles/role.lsrk
+vendor/kernel/style/types.lsrk
+style.lsrk
+literal.lsrk
