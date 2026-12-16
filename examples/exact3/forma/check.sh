@@ -12,6 +12,5 @@ export TMPDIR="${CARGO_TARGET_DIR}/forma-tmp" PYTHONDONTWRITEBYTECODE=1
 mkdir -p "$TMPDIR"
 python3 ../base/refresh.py vendor/base
 python3 ../base/refresh.py exchange/vendor/base
-python3 ../base/refresh.py shared/vendor/base
 if [[ "${1:-}" == audit ]]; then exec python3 oracle/audit.py; fi
 exec python3 oracle/snapshot.py "$@"

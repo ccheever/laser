@@ -52,7 +52,7 @@ def assembly(files):
     pieces = [library()]
     if any(p.name=="generation.lsrk" and p.parent.name=="shared" for p in files):
         # Join the two-space vendor in the same indentation dialect.
-        digest=Path("shared/vendor/base/digest.lsrk").read_text()
+        digest=Path("vendor/base/digest.lsrk").read_text()
         pieces.append(re.sub(r"(?m)^(?:  )+",lambda m: "\t"*(len(m[0])//2),digest))
     if providers:
         pieces.append(select(providers, {"base_scalar", "base_validate", "base_whitespace", "base_flags", "base_digits"}))

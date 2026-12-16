@@ -320,7 +320,7 @@ for the exact byte comparison.
 
 For `contract/cli` vendor [shared/generation.lsrk](shared/generation.lsrk)
 with [shared/folding.lsrk](shared/folding.lsrk), `forma_types.lsrk` and
-[digest.lsrk](shared/vendor/base/digest.lsrk). The vendor command above also
+[digest.lsrk](vendor/base/digest.lsrk). The vendor command above also
 stages Design and materialization. The cache payload is a u32 index in
 one session's `Arena[FormaGeneration]`. Keep that arena and the design,
 table, folding and result loans alive together. The generation is the
