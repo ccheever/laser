@@ -129,7 +129,7 @@ case through the mixed library cannot by itself earn a replay row.
 
 The Rust vector harness and diagnostic comparisons have 621 and 121
 lines. The editor probe and benchmark have 27 and 30 lines. Rust adapter
-fragments total 643 lines. The K transport has 5 lines. The Python installer
+fragments total 645 lines. The K transport has 5 lines. The Python installer
 and integration driver have 114 and 198 lines. The assigned runner has
 115, editor and controls 56 each and diagnostic fault injection 28.
 All are scaffolding.

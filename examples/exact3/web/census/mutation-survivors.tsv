@@ -9,3 +9,4 @@ census.lsrk	163	1	<	<=	The first error already appended a nonempty prefix or ret
 census.lsrk	163	1	pos<0	false	All later appends propagate a negative length unchanged. A negative result discards all scratch marks.
 census.lsrk	163	3	0	1	The first error already appended a nonempty prefix or returned a negative length. Zero cannot reach this check.
 entries.lsrk	24	1	<	<=	The preceding equality case already returned. Less than and less than or equal therefore take the same branch.
+issue.lsrk	66	1	<	<=	Zero never reaches this check. An absent range or label returns early. A present range has positive length, a quoted label has at least two bytes and the two remaining payloads are nonempty constants. Errors are negative.

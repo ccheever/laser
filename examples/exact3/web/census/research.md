@@ -4,7 +4,7 @@
 
 [Observed] Rust 1.100.1 at the Exact3 pin compiled the unmodified method
 bodies in a scratch tree. A child test of census reads the private
-expected set. The scratch build adds that test and the link search path.
+expected set. The scratch build adds that test, a diagnostic adapter module and the link search path.
 Source in RUST_TREE and the crate's existing tests stay unchanged.
 A second tree replaces selected bodies for the integration run. See
 [evidence](evidence.json) for pins, commands, counts and results.
@@ -19,7 +19,7 @@ one destination, empty and non-ASCII keys and repeated classes. The
 fixture includes class sets larger than the two-class mixed exception.
 Index outputs retain the first occurrence in bytewise key and class order.
 
-[Observed] With 35 boundary cases and one facts fixture, the initial 273 passed
+[Observed] On 335a4d45, with 35 boundary cases and one facts fixture, the initial 273 passed
 on native-o3, ASan/UBSan, Pilot and Wasm. The linked Rust harness ran
 one million inputs per entry for dataset names, record destinations,
 site kind and index, line offset, source index, account compiler fix and
@@ -30,10 +30,10 @@ choices from the Rust code and standard library on every run. It tests
 malformed UTF-8 for the first two every 256th iteration. This generator
 does not cover full publication, arbitrary malformed event streams or all OS paths.
 
-[Observed] Under the environment pin recorded by the check, both targets
-received 322 approvals out of 475. The 153 residual sites keep runtime
+[Observed] On 3214567e both native64 and wasm32
+received 349 Lean approvals out of 502. The 153 residual sites keep runtime
 checks on row extents, caller slices and arithmetic in the private
-tables. The session graph before the new live reader had 317 of 461.
+tables. The earlier graph on 335a4d45 had 322 of 475.
 On this host clang needed the toolchain's rust-lld exposed as wasm-ld
 in scratch. The compiler itself stayed unchanged.
 
@@ -49,12 +49,12 @@ no f32 arithmetic, Slice[i64] or NaN comparison in these sources.
 
 ## State and dependencies
 
-[Observed] Snapshot 006 of base supplies byte comparison, UTF-8 validation,
+[Observed] Snapshot 007 of base supplies byte comparison, UTF-8 validation,
 search and decimal parsing and rendering. WebSpan imports directly
 from the lead's types.lsrk. Private records and helpers share a unit in
-the order file. The standalone build stages records/names.lsrk with its
-private dg_utf helper from the same group's vendored diagnostic text.
-The path API supplies relative path offsets. After the integration merge at 85595e109, facts supplies
+the order file. The standalone build stages the reachable records functions and their
+private helpers in names.lsrk. Its path API supplies relative path offsets.
+The lead's web join resolves the records declarations in place. After the integration merge at 85595e109, facts supplies
 web_plan_baked_path. The standalone harness stages the sibling's own
 two path functions and their PLAN_NONE definition. The combined web
 module already contains those declarations. Census consumes the immutable
@@ -95,7 +95,7 @@ attempt context before Census can be independently K-owned.
 
 [Observed] In the new adapter, expected keys are appended in input
 order. K deduplicates during settlement. Diagnostic inserts use the K
-refusal index, then retain the Rust payloads at the returned ordinals.
+refusal index, then retain serialized K answers at the returned ordinals.
 This rebuilds the table on each insert, which may be costly in a
 refusal-heavy publication. Editor state uses the lead's WebRequest,
 WebCompletion and WebProgress. The state machine accepts synchronous replies for the current session handle. A failed root
@@ -121,9 +121,9 @@ misses.
 one_handler calls per process, including construction of the owned error
 on both sides. The unchanged Rust method was compiled with rustc -O.
 The other arm used the generated binding and a release K archive.
-Median elapsed time was 5.43 ms for Rust and 15.12 ms for K. Median
-process peaks were 2,300 and 2,312 KiB respectively. K samples ranged
-from 15.11 to 24.76 ms on the shared machine. These samples do not
+Median elapsed time was 23.94 ms for Rust and 62.24 ms for K. Median
+process peaks were 2,408 and 2,400 KiB respectively. K samples ranged
+from 13.39 to 89.04 ms on the shared machine. These samples do not
 establish a speed advantage. Startup is excluded from elapsed
 time and included in RSS. The ABI, allocation and shared host load
 matter at this scale. This result measures only one small method.
@@ -138,8 +138,8 @@ private arena rejected an insertion. The
 16-byte arena and a duplicate that must fit at capacity. All 274
 cases passed on all four targets. The unchanged set of 16 entries
 mutations went from 14 refusals to 15. The resulting 471 rejected
-changes and ten documented equivalents cover this sample. The full
-driver's original mutation failure remains in the evidence.
+changes and ten documented equivalents cover this sample. Commit
+bad96f2a83 retains the earlier driver output and its mutation failure.
 
 [Observed] Twenty targeted rechecks cover old misses and alternate
 operator positions. The generated ABI control ran all 42 entries and
@@ -154,7 +154,44 @@ The new graph uses the records module after its path-end addition,
 the same facts path query and the new K live reader. All fresh runs
 started with the compiler and Lean checker named by the environment.
 
-## Integrated experiment
+## Diagnostic ownership on 3214567e
+
+[Observed] The published diagnostic interface points to the Exact3 diag
+owner. Its record and builder helpers are private. Census imports the
+lead's WebDiagnostic and the records owner's diagnostic, range and path
+functions. The standalone transport imports dg_run from the runtime
+assembled by the diag owner's join. The staging code selects its reachable
+declarations and makes duplicate base exports private. This avoids a
+second TOML build entry and a second public base_Decimal. No definition
+of DgRange or WebDiagnostic is maintained in this group.
+
+[Observed] The light web record lacks expected, ordered fixes, host facts,
+related records and consequences. K emits a field operation and argument.
+The diag runtime updates the complete record, preserving other fields.
+The adapter provides scratch buffers, carries serialized payloads through
+the refusal index and converts at the typed Rust API. A mutable message
+callback in the publisher, Debug quoting of hatch words, source
+provenance and the session and publication graph still involve Rust.
+[Notes for the lead](NOTES.md) specify the missing handle and callbacks.
+
+[Observed] The first replay passed 281 tests on the three native arms
+and Wasm. All 38 explicit faults were rejected and all 50 generated
+entry omissions detected. The changed implementation files have 201
+possible kmutate edits. The first sweep rejected 46 of 52 attempts.
+Two edits to common and one to issue are equivalent. The other three
+revealed two uncovered Unix path rules. Rust Path::strip_prefix with an
+empty app still shortens a/. to a. A literal backslash stays intact in a
+file name with or without the app prefix. These checks are now in
+oracle/issue_tests.lsrk. The [identical sample](oracle/location-recheck.json)
+then rejected all 16 changes in admit_issue. The three updated files
+therefore account for 49 refusals and three equivalent edits.
+The ten unedited files retain their hash-checked
+335a4d45 results in [prior mutations](oracle/prior-mutations.json).
+
+## Earlier integrated experiment on 335a4d45
+
+The original evidence and failure logs for this section are in commit
+bad96f2a83. The current package logs are replaced on each full run.
 
 [Observed] With the 335a4d45 archive, the scratch overlay ran the original
 library, all 86 Cargo integration targets and documentation. The library
@@ -217,7 +254,7 @@ that override for the Duo Lab processes restored the evaluator's own
 fat LTO setting. All three cases then passed with the original fuel and
 byte limits. Preparation and live publication each reached 18 bindings
 including settlement. The saved census comparison reads the resulting
-JSON in Rust. The [reruns](evidence.json) preserve both attempts. Across
+JSON in Rust. The earlier evidence preserves both attempts. Across
 the assigned ordinary and opt-in cases the final count is 32 passes
 and one failure. Full K ownership of the providers is still missing.
 Both source rows remain partial at rung 2 and all test rows at rung 0.

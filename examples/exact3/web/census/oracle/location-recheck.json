@@ -1,0 +1,341 @@
+{
+  "before": {
+    "refused": 13,
+    "SURVIVED": 3,
+    "sha256": "10c42cc60002b101207750e85f1283d3a2674aff1de0fb8f0ab836038f46bee1",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "possible": 33,
+    "command": "kmutate $WORK/audit/inputs/admit_issue.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 16 --jobs 1 --seed 41 --timeout 600 --out $WORK/audit/admit_issue.lsrk.tsv",
+    "sample": [
+      {
+        "file": "admit_issue.lsrk",
+        "line": "13",
+        "class": "1",
+        "was": "not read_ok or base_validate(text)!=as_u64(text.len)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "23",
+        "source": "if not read_ok or base_validate(text)!=as_u64(text.len): return -4"
+      },
+      {
+        "file": "admit_issue.lsrk",
+        "line": "13",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "14",
+        "source": "if not read_ok or base_validate(text)!=as_u64(text.len): return -4"
+      },
+      {
+        "file": "admit_issue.lsrk",
+        "line": "13",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "26",
+        "source": "if not read_ok or base_validate(text)!=as_u64(text.len): return -4"
+      },
+      {
+        "file": "admit_issue.lsrk",
+        "line": "13",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "31",
+        "source": "if not read_ok or base_validate(text)!=as_u64(text.len): return -4"
+      },
+      {
+        "file": "admit_issue.lsrk",
+        "line": "14",
+        "class": "1",
+        "was": "not web_records_location(text:,line:,col:,last: line,stop:,edit dst: row)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "15",
+        "source": "if not web_records_location(text:,line:,col:,last: line,stop:,edit dst: row): return -1"
+      },
+      {
+        "file": "admit_issue.lsrk",
+        "line": "14",
+        "class": "1",
+        "was": "not web_records_location(text:,line:,col:,last: line,stop:,edit dst: row)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "19",
+        "source": "if not web_records_location(text:,line:,col:,last: line,stop:,edit dst: row): return -1"
+      },
+      {
+        "file": "admit_issue.lsrk",
+        "line": "15",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "seconds": "6",
+        "source": "let first=web_records_path(app:,path: file,display: false)"
+      },
+      {
+        "file": "admit_issue.lsrk",
+        "line": "16",
+        "class": "1",
+        "was": "first<0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "11",
+        "source": "if first<0: return web_records_key(path: file,windows: false,edit dst: name)"
+      },
+      {
+        "file": "admit_issue.lsrk",
+        "line": "16",
+        "class": "1",
+        "was": "first<0",
+        "became": "true",
+        "result": "refused",
+        "seconds": "18",
+        "source": "if first<0: return web_records_key(path: file,windows: false,edit dst: name)"
+      },
+      {
+        "file": "admit_issue.lsrk",
+        "line": "16",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "SURVIVED",
+        "seconds": "10",
+        "source": "if first<0: return web_records_key(path: file,windows: false,edit dst: name)"
+      },
+      {
+        "file": "admit_issue.lsrk",
+        "line": "16",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "SURVIVED",
+        "seconds": "17",
+        "source": "if first<0: return web_records_key(path: file,windows: false,edit dst: name)"
+      },
+      {
+        "file": "admit_issue.lsrk",
+        "line": "19",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "SURVIVED",
+        "seconds": "20",
+        "source": "return web_records_key(path: file.tail(begin).take(end-begin),windows: false,edit dst: name)"
+      },
+      {
+        "file": "admit_issue.lsrk",
+        "line": "31",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "17",
+        "source": "if base_validate(quoted)!=as_u64(quoted.len) or base_validate(hosts)!=as_u64(hosts.len): return -2"
+      },
+      {
+        "file": "admit_issue.lsrk",
+        "line": "31",
+        "class": "1",
+        "was": "base_validate(quoted)!=as_u64(quoted.len) or base_validate(hosts)!=as_u64(hosts.len)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "24",
+        "source": "if base_validate(quoted)!=as_u64(quoted.len) or base_validate(hosts)!=as_u64(hosts.len): return -2"
+      },
+      {
+        "file": "admit_issue.lsrk",
+        "line": "31",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "14",
+        "source": "if base_validate(quoted)!=as_u64(quoted.len) or base_validate(hosts)!=as_u64(hosts.len): return -2"
+      },
+      {
+        "file": "admit_issue.lsrk",
+        "line": "31",
+        "class": "1",
+        "was": "base_validate(quoted)!=as_u64(quoted.len) or base_validate(hosts)!=as_u64(hosts.len)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "6",
+        "source": "if base_validate(quoted)!=as_u64(quoted.len) or base_validate(hosts)!=as_u64(hosts.len): return -2"
+      }
+    ]
+  },
+  "after": {
+    "refused": 16,
+    "sha256": "10c42cc60002b101207750e85f1283d3a2674aff1de0fb8f0ab836038f46bee1",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "possible": 33,
+    "command": "kmutate $WORK/audit/inputs/admit_issue.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 16 --jobs 1 --seed 41 --timeout 600 --out $WORK/audit/admit_issue.lsrk.tsv",
+    "sample": [
+      {
+        "file": "admit_issue.lsrk",
+        "line": "13",
+        "class": "1",
+        "was": "not read_ok or base_validate(text)!=as_u64(text.len)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "28",
+        "source": "if not read_ok or base_validate(text)!=as_u64(text.len): return -4"
+      },
+      {
+        "file": "admit_issue.lsrk",
+        "line": "13",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "17",
+        "source": "if not read_ok or base_validate(text)!=as_u64(text.len): return -4"
+      },
+      {
+        "file": "admit_issue.lsrk",
+        "line": "13",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "18",
+        "source": "if not read_ok or base_validate(text)!=as_u64(text.len): return -4"
+      },
+      {
+        "file": "admit_issue.lsrk",
+        "line": "13",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "19",
+        "source": "if not read_ok or base_validate(text)!=as_u64(text.len): return -4"
+      },
+      {
+        "file": "admit_issue.lsrk",
+        "line": "14",
+        "class": "1",
+        "was": "not web_records_location(text:,line:,col:,last: line,stop:,edit dst: row)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "26",
+        "source": "if not web_records_location(text:,line:,col:,last: line,stop:,edit dst: row): return -1"
+      },
+      {
+        "file": "admit_issue.lsrk",
+        "line": "14",
+        "class": "1",
+        "was": "not web_records_location(text:,line:,col:,last: line,stop:,edit dst: row)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "17",
+        "source": "if not web_records_location(text:,line:,col:,last: line,stop:,edit dst: row): return -1"
+      },
+      {
+        "file": "admit_issue.lsrk",
+        "line": "15",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "seconds": "34",
+        "source": "let first=web_records_path(app:,path: file,display: false)"
+      },
+      {
+        "file": "admit_issue.lsrk",
+        "line": "16",
+        "class": "1",
+        "was": "first<0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "15",
+        "source": "if first<0: return web_records_key(path: file,windows: false,edit dst: name)"
+      },
+      {
+        "file": "admit_issue.lsrk",
+        "line": "16",
+        "class": "1",
+        "was": "first<0",
+        "became": "true",
+        "result": "refused",
+        "seconds": "32",
+        "source": "if first<0: return web_records_key(path: file,windows: false,edit dst: name)"
+      },
+      {
+        "file": "admit_issue.lsrk",
+        "line": "16",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "15",
+        "source": "if first<0: return web_records_key(path: file,windows: false,edit dst: name)"
+      },
+      {
+        "file": "admit_issue.lsrk",
+        "line": "16",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "seconds": "49",
+        "source": "if first<0: return web_records_key(path: file,windows: false,edit dst: name)"
+      },
+      {
+        "file": "admit_issue.lsrk",
+        "line": "19",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "seconds": "22",
+        "source": "return web_records_key(path: file.tail(begin).take(end-begin),windows: false,edit dst: name)"
+      },
+      {
+        "file": "admit_issue.lsrk",
+        "line": "31",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "19",
+        "source": "if base_validate(quoted)!=as_u64(quoted.len) or base_validate(hosts)!=as_u64(hosts.len): return -2"
+      },
+      {
+        "file": "admit_issue.lsrk",
+        "line": "31",
+        "class": "1",
+        "was": "base_validate(quoted)!=as_u64(quoted.len) or base_validate(hosts)!=as_u64(hosts.len)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "17",
+        "source": "if base_validate(quoted)!=as_u64(quoted.len) or base_validate(hosts)!=as_u64(hosts.len): return -2"
+      },
+      {
+        "file": "admit_issue.lsrk",
+        "line": "31",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "18",
+        "source": "if base_validate(quoted)!=as_u64(quoted.len) or base_validate(hosts)!=as_u64(hosts.len): return -2"
+      },
+      {
+        "file": "admit_issue.lsrk",
+        "line": "31",
+        "class": "1",
+        "was": "base_validate(quoted)!=as_u64(quoted.len) or base_validate(hosts)!=as_u64(hosts.len)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "48",
+        "source": "if base_validate(quoted)!=as_u64(quoted.len) or base_validate(hosts)!=as_u64(hosts.len): return -2"
+      }
+    ]
+  }
+}
