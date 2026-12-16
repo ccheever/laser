@@ -56,6 +56,9 @@ always travel with its byte loan and index.
   match or zero. `ses_index_same(left, right)` compares Unix components.
   An initial relative dot matters, a noninitial dot does not. Parent
   components are literal. A comparison does no filesystem I/O.
+* `ses_component(path, cursor)` yields the next component as byte offsets
+  packed start high and end low. Start at zero and pass each end as the
+  next cursor. An empty span marks exhaustion.
 
 ## Parsed source bindings
 

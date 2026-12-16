@@ -30,7 +30,7 @@
     "shift_capture.lsrk": "803e7550e9466d81f457b4331e947787fe1544dfa8eda7f1dd15c9989e6a285f",
     "slots.lsrk": "5bb933f33fde09bf8ca4aebc92c0aa58f4315bfbc196693add482b29bd0cbb6d",
     "source_files.lsrk": "6a435d1a99fe5fd351bebca125ed3ee7bd0c326d78d74e8dd7c4745f0c201fbd",
-    "source_index.lsrk": "761858deb7e23c18044544f718488cee572baa15672406501e06e7b92ee14179",
+    "source_index.lsrk": "f844050e1685485305713fcc1d196264d9cd5419dcedac2c2ba81891a47da671",
     "source_path.lsrk": "2efd233454c781d3ef17a4df1ce39c853d55f346823522c48225c61ed75b1e28",
     "spill_handle.lsrk": "6a816dd75399d77eaf0c14f2b69625e8e52b2daaede5f1aaab5e2835fda25c77",
     "staged.lsrk": "6ad226ef94b83018602c919137815ebc020cfd1315ab3431559356cb589aa023",
@@ -117,7 +117,7 @@
     "native-asan-ubsan",
     "pilot"
   ],
-  "consumer": "27f88df4058fb2406cc04f68faafc1ab710c8dfc50ce934bde4f0cea27dbe726",
+  "consumer": "8b35c19d5bb18a6f1cff365f0e00386aae503f5c4c2d1fc8c088c71f3d99ee05",
   "native64": {
     "approved": 245,
     "residual": 44
