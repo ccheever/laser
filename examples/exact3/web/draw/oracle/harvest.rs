@@ -59,6 +59,7 @@ fn main() {
     drawing_layout::differences();
     module_cases::vectors();
     drawing::vectors();
+    drawing::manifests();
     let layout = exact_static_web::drawing_layout::Layout::from_contract(&entry, "map").unwrap();
     assert!(layout.rust().contains("Arg0Row"));
 }
