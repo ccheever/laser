@@ -81,7 +81,7 @@ def tests(only=None,rows=None):
             continue
         if kind in ('emit','runtime','children','request'):
             call={'emit':f'web_drawing_emit(s: {literal(a)},transport: {m},',
-                  'request':f'web_draw_request(name: {literal(a)},detail: {literal(b)},step: {m},flags: {code},pages: 1,',
+                  'request':f'web_draw_request(name: {literal(a)},detail: {literal(b)},step: {m},flags: {code},pages: {meta[0] if meta else 1},',
                   'runtime':f'web_draw_runtime(url: {literal(a)},',
                   'children':f'web_draw_children(site: {m},index: {code},args: {literal(a)},children: {literal(b)},'}[kind]
             lines.append(f'''pub fn test_web_draw_{kind}_{i}() -> bool:

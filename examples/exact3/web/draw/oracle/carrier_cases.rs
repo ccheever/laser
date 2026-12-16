@@ -95,6 +95,24 @@ pub fn vectors() {
         .unwrap();
         println!("request\t1\t64\t\t{flags}\t{}", hex(err.as_bytes()));
     }
+    // Step 0: a manifest that is not an object is refused before any row;
+    // an object passes (sweep survivor projection.lsrk:75).
+    for (manifest, object) in [(serde_json::json!([1]), 0), (serde_json::json!(null), 0), (serde_json::json!({}), 1)] {
+        let err = Drawings::read(Some(&manifest), &plan, &map, &app, &mut BTreeMap::new(), &mut BTreeMap::new(),
+            Transport::Worker, &mut |_| panic!("unexpected resolution")).err().unwrap_or_default();
+        println!("request\t0\t\t\t{object}\t{}", hex(err.as_bytes()));
+    }
+    // Step 3: memory_pages is read after the file (sweep survivor
+    // projection.lsrk:91). The fourth column is the page count K receives,
+    // 0 when the field is absent or not an unsigned integer.
+    for (pages, value) in [(0u64, serde_json::json!(0)), (65537, serde_json::json!(65537)), (0, serde_json::json!("1")),
+                           (1, serde_json::json!(1)), (65536, serde_json::json!(65536))] {
+        let manifest = serde_json::json!({"d":{"wasm":"paint.wasm","memory_pages":value}});
+        let err = Drawings::read(Some(&manifest), &plan, &map, &app, &mut BTreeMap::new(), &mut BTreeMap::new(),
+            Transport::Worker, &mut |path| path.canonicalize()).err().unwrap_or_default();
+        let step = if err.starts_with("Drawer d: declare") { err } else { String::new() };
+        println!("request\t3\t64\t\t0\t{}\t{pages}", hex(step.as_bytes()));
+    }
     for (app, file) in [
         ("/app", "/app/draw/a.wasm"),
         ("/app", "/app"),
