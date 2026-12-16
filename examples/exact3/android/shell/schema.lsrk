@@ -34,3 +34,10 @@ pub record AshSurface:
 	width: u32
 	height: u32
 	observed: bool
+
+pub record AshInbox:
+	refused_losses: u64
+	closed: bool
+	thermal_revision: u64
+	has_reading: bool
+	reading: u64

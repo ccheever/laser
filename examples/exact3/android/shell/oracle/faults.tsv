@@ -175,3 +175,5 @@ surfaces	start<2 and live	start<1 and live
 history	accepted or result[0]	accepted and result[0]
 shutdown	if retain: return 5	if retain: return 0
 retries	return tried+1	return tried+0
+inbox	if s.closed: q[4]=1	if s.closed: q[4]=0
+inbox	s.reading=cell[2]	s.reading=cell[0]

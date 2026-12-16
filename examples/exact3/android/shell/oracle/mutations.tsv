@@ -1149,3 +1149,43 @@ retries.lsrk	5	3	0	1	refused	1	if not ash_attempt(tried:, budget:): return 0
 retries.lsrk	6	2	+	-	refused	1	return tried+1
 retries.lsrk	6	3	1	0	refused	1	return tried+1
 retries.lsrk	6	3	1	2	refused	1	return tried+1
+inbox.lsrk	7	1	==	!=	refused	2	requires q.len==270
+inbox.lsrk	8	3	2	3	refused	2	q[2]=s.refused_losses
+inbox.lsrk	8	3	2	1	refused	2	q[2]=s.refused_losses
+inbox.lsrk	9	3	4	3	refused	2	q[4]=0
+inbox.lsrk	9	3	4	5	refused	2	q[4]=0
+inbox.lsrk	10	1	s.closed	false	refused	2	if s.closed: q[4]=1
+inbox.lsrk	10	1	s.closed	true	refused	2	if s.closed: q[4]=1
+inbox.lsrk	10	3	4	3	refused	2	if s.closed: q[4]=1
+inbox.lsrk	10	3	1	2	refused	2	if s.closed: q[4]=1
+inbox.lsrk	10	3	1	0	refused	2	if s.closed: q[4]=1
+inbox.lsrk	10	3	4	5	refused	2	if s.closed: q[4]=1
+inbox.lsrk	12	1	!=	==	refused	2	s.closed=q[4]!=0
+inbox.lsrk	12	3	4	5	refused	2	s.closed=q[4]!=0
+inbox.lsrk	12	3	0	1	refused	2	s.closed=q[4]!=0
+inbox.lsrk	12	3	4	3	refused	1	s.closed=q[4]!=0
+inbox.lsrk	13	3	2	1	refused	2	s.refused_losses=q[2]
+inbox.lsrk	18	1	==	!=	refused	2	requires q.len==270
+inbox.lsrk	18	3	270	271	refused	2	requires q.len==270
+inbox.lsrk	19	1	==	!=	refused	2	requires batch.len==265
+inbox.lsrk	19	3	265	266	refused	2	requires batch.len==265
+inbox.lsrk	19	3	265	264	refused	2	requires batch.len==265
+inbox.lsrk	27	1	==	!=	refused	2	let action=ash_background(posted:, initial:, thermal: tag==8, accepted:)
+inbox.lsrk	27	3	8	7	refused	2	let action=ash_background(posted:, initial:, thermal: tag==8, accepted:)
+inbox.lsrk	27	3	8	9	refused	2	let action=ash_background(posted:, initial:, thermal: tag==8, accepted:)
+inbox.lsrk	28	3	3	4	SURVIVED	2	var cell: FixedArray[u64,3]=fixed_new()
+inbox.lsrk	29	3	0	1	refused	2	cell[0]=s.thermal_revision
+inbox.lsrk	30	1	s.has_reading	false	refused	2	if s.has_reading: cell[1]=1
+inbox.lsrk	30	1	s.has_reading	true	refused	2	if s.has_reading: cell[1]=1
+inbox.lsrk	30	3	1	2	refused	2	if s.has_reading: cell[1]=1
+inbox.lsrk	32	1	not ash_thermal_store(edit cell: cell.as_mut_slice(), action:, payload:)	false	refused	2	if not ash_thermal_store(edit cell: cell.as_mut_slice(), action:, payload:): return 2
+inbox.lsrk	32	1	not ash_thermal_store(edit cell: cell.as_mut_slice(), action:, payload:)	true	refused	2	if not ash_thermal_store(edit cell: cell.as_mut_slice(), action:, payload:): return 2
+inbox.lsrk	32	1	not	(removed)	refused	2	if not ash_thermal_store(edit cell: cell.as_mut_slice(), action:, payload:): return 2
+inbox.lsrk	32	3	2	1	refused	2	if not ash_thermal_store(edit cell: cell.as_mut_slice(), action:, payload:): return 2
+inbox.lsrk	33	3	0	1	refused	2	s.thermal_revision=cell[0]
+inbox.lsrk	34	1	==	!=	refused	2	s.has_reading=cell[1]==1
+inbox.lsrk	34	3	1	0	refused	2	s.has_reading=cell[1]==1
+inbox.lsrk	35	3	2	3	refused	2	s.reading=cell[2]
+inbox.lsrk	35	3	2	1	refused	2	s.reading=cell[2]
+inbox.lsrk	36	2	&	|	refused	2	return action&1
+inbox.lsrk	36	3	1	0	refused	3	return action&1

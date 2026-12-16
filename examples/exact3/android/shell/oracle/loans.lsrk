@@ -225,3 +225,31 @@ pub fn test_ash_retries() -> bool:
 	if ash_retry(tried: 2, budget: 2)!=0: return false
 	if ash_retry(tried: 0xfffffffffffffffe, budget: 0xffffffffffffffff)!=0xffffffffffffffff: return false
 	return ash_retry(tried: 0xffffffffffffffff, budget: 0xffffffffffffffff)==0
+
+pub fn test_ash_inbox() -> bool:
+	var s=AshInbox(refused_losses: 1, closed: false, thermal_revision: 0, has_reading: false, reading: 0)
+	var q: FixedArray[u64,270]=fixed_new()
+	var batch: FixedArray[u64,265]=fixed_new()
+	q[4]=1
+	q[0]=63
+	if ash_enqueue(edit s:, edit q: q.as_mut_slice(), tag: 5, payload: 9, wall: 42, input_ns: 3)!=1: return false
+	if s.closed or s.refused_losses!=3 or q[5]!=1 or q[2]!=3: return false
+	if ash_drain_edges(edit s:, edit q: q.as_mut_slice(), edit batch: batch.as_mut_slice())!=1: return false
+	if s.refused_losses!=0 or batch[0]!=1 or batch[1]!=5 or batch[2]!=9 or batch[3]!=42 or batch[4]!=3: return false
+	if ash_enqueue(edit s:, edit q: q.as_mut_slice(), tag: 4, payload: 0, wall: 1, input_ns: 2)!=2 or not s.closed: return false
+	q[4]=0
+	if ash_enqueue(edit s:, edit q: q.as_mut_slice(), tag: 3, payload: 2, wall: 0, input_ns: 0)!=0: return false
+	if q[4]!=1: return false
+	if ash_reading(edit s:, posted: false, initial: false, accepted: false, tag: 7, payload: 0)!=0 or s.has_reading: return false
+	if ash_reading(edit s:, posted: true, initial: false, accepted: true, tag: 8, payload: 42)!=1: return false
+	if s.thermal_revision!=1 or not s.has_reading or s.reading!=42: return false
+	if ash_reading(edit s:, posted: false, initial: false, accepted: true, tag: 8, payload: 3)!=0: return false
+	if ash_reading(edit s:, posted: true, initial: true, accepted: true, tag: 8, payload: 3)!=1: return false
+	if ash_reading(edit s:, posted: true, initial: false, accepted: true, tag: 7, payload: 3)!=1: return false
+	if s.thermal_revision!=1 or not s.has_reading or s.reading!=42: return false
+	if ash_reading(edit s:, posted: true, initial: false, accepted: false, tag: 8, payload: 3)!=1: return false
+	if s.thermal_revision!=2 or s.has_reading: return false
+	if ash_reading(edit s:, posted: true, initial: false, accepted: true, tag: 8, payload: 0)!=1 or not s.has_reading: return false
+	if ash_reading(edit s:, posted: true, initial: false, accepted: false, tag: 8, payload: 0)!=1 or s.has_reading: return false
+	s.thermal_revision=0xffffffffffffffff
+	return ash_reading(edit s:, posted: true, initial: false, accepted: true, tag: 8, payload: 1)==2 and not s.has_reading

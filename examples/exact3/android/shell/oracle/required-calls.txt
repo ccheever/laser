@@ -2,7 +2,6 @@ ash_admit
 ash_append
 ash_axis
 ash_axis_reply
-ash_background
 ash_begin_help
 ash_button
 ash_can_drain
@@ -25,8 +24,10 @@ ash_derive
 ash_destroy
 ash_dispatch
 ash_drain
+ash_drain_edges
 ash_drop
 ash_end_all
+ash_enqueue
 ash_entry
 ash_event_key
 ash_exchange
@@ -57,7 +58,6 @@ ash_invalidate
 ash_joystick
 ash_latch
 ash_launch
-ash_lifecycle
 ash_lookup
 ash_moment
 ash_motion
@@ -94,6 +94,7 @@ ash_primary
 ash_projectable
 ash_publication
 ash_publish
+ash_reading
 ash_reason
 ash_reclaim
 ash_record
@@ -115,11 +116,9 @@ ash_staged_slot
 ash_stamp
 ash_status
 ash_surface
-ash_take_lifecycle
 ash_teardown
 ash_text_store
 ash_thermal_revision
-ash_thermal_store
 ash_transition
 ash_union
 ash_update
