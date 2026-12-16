@@ -144,3 +144,23 @@ pub fn sw_word(b: Slice[u8], pos: u64, edit dst: Slice[u8]) -> bool:
 	let tail=b.tail(as_u32(pos))
 	if dst.len>tail.len: return false
 	return sa_copy(edit dst:, pos: 0, src: tail.take(dst.len))==dst.len
+
+// A zero result is valid data. Check both the offset and the loan before
+// publishing, and keep the high bits until after the range check.
+@export_abi
+pub fn sw_a_u32_at(b: Slice[u8], pos: u64, edit value: Slice[u32]) -> bool:
+	if value.len!=1 or pos>as_u64(b.len) or as_u64(b.len)-pos<4: return false
+	value[0]=b.read_u32_le(as_u32(pos))
+	return true
+
+@export_abi
+pub fn sw_a_u64_at(b: Slice[u8], pos: u64, edit value: Slice[u64]) -> bool:
+	if value.len!=1 or pos>as_u64(b.len) or as_u64(b.len)-pos<8: return false
+	value[0]=sw_u64_at(b:, pos: as_u32(pos))
+	return true
+
+@export_abi
+pub fn sw_a_entry_size(key, value: u32, deleted: bool) -> u64:
+	let n=SA_ENTRY_HEADER_BYTES+as_u64(key)
+	if deleted: return n
+	return n+as_u64(value)

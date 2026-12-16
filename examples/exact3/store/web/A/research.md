@@ -25,3 +25,22 @@ CRC slices and two 1 MiB slices. The large inputs use the same generator
 in 1 KiB windows. K has no persistent loan between windows. The replay
 also includes the first difference from the seeded CRC-32C substitution.
 The fixed input tests alone leave many private capacity guards untested.
+
+## Host operations
+
+[observed] The lead's shared codec adapter supplied the field projections.
+Its ordinary CRC-32C loop used portable bytes, its observed one invoked
+a Rust function over a whole slice, and IEEE used a host fold. The A
+adapter drives a K cursor for both polynomials. K selects each byte or
+word request. Only the instruction consumes the CPU feature token.
+A 16 KiB wide update uses the K-selected table loan, then the scalar
+suffix. The host still allocates that loan, converts result ownership
+to Rust Vec, provides clock spans and keeps per-thread cells. Native
+hardware is outside the compiler surface. See the lane blockers.
+
+[observed] The initial seeded comparison matched one million trials
+(seed 12757605542406254605). Ordinary integration passed 347 crate tests,
+three allocation tests and 106 dependent tests. The test-only scalar
+IEEE table remains the unmodified independent comparator. This evidence
+covers x86-64. Simulated IEEE hardware replies check the request protocol
+on this host without exercising an ARM processor.

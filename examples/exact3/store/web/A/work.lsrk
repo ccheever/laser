@@ -77,3 +77,78 @@ pub fn sw_crc_next(edit state: Slice[u32], count: u32, available: bool, bytes: S
 	state[0]=1
 	if available: state[0]=2
 	return state[0]
+
+const SW_A_WIDE_BYTES: u32=16384
+
+// 0 explicit Wide::new, 1 read owner, 2 extend, 3 no Wide supplied,
+// 4 multipart checksum. Result is the observer's form, 0 scalar,
+// 1 tables, 2 processor. Only a test may force a scalar point read.
+@export_abi
+pub fn sw_a_form(op: u32, available, testing: bool, size: u64) -> u32:
+	if op==0: return 1
+	if op==1 and not available: return 1
+	if op==2 and size<128: return 0
+	if op==3 and testing: return 0
+	if available: return 2
+	return 0
+
+@export_abi
+pub fn sw_a_table_bytes(form: u32) -> u32:
+	if form==1: return SW_A_WIDE_BYTES
+	return 0
+
+// The host supplies a single CRC instruction. K chooses its polynomial,
+// operand and width. A caller advances only as far as the returned cursor.
+// 1/2 Castagnoli byte/word, 3/4 IEEE byte/word. Zero ends this part.
+@export_abi
+pub fn sw_a_instruction(ieee: bool, bytes: Slice[u8], edit request: Slice[u64]) -> u32:
+	if request.len!=2 or request[0]>as_u64(bytes.len): return SW_NONE
+	let pos=as_u32(request[0])
+	if pos==bytes.len: return 0
+	var op: u32=1
+	if ieee: op=3
+	if bytes.len-pos>=8:
+		request[1]=sw_u64_at(b: bytes, pos:)
+		request[0]+=8
+		return op+1
+	request[1]=as_u64(bytes[pos])
+	request[0]+=1
+	return op
+
+@export_abi
+pub fn sw_a_copy(bytes: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if dst.len<bytes.len: return false
+	return sa_copy(edit dst:, pos: 0, src: bytes)==bytes.len
+
+// Cursor words are request, part index, finalized prefix and total bytes.
+// Operation 1 borrows a part for the eight-table path. Operation 2 also
+// consumes the raw processor reply. Operation 3 uses the portable form,
+// which does not charge the native meter.
+@export_abi
+pub fn sw_a_ieee_next(edit state: Slice[u64], count: u64, native, instructions: bool, bytes: Slice[u8], reply: u32) -> u32:
+	facets no_gc, fuel
+	if state.len!=4 or state[0]>3: return SW_NONE
+	if state[0]==0:
+		state[1]=0
+		state[2]=0
+	else:
+		if state[1]>=count: return SW_NONE
+		let prior=as_u32(state[2])
+		if state[0]==3:
+			state[2]=as_u64(sw_crc32(prior:, bytes:))
+		else:
+			if state[0]==2:
+				state[2]=as_u64(~reply)
+			else:
+				state[2]=as_u64(sw_crc_eight(prior:, bytes:))
+			state[3]+=as_u64(bytes.len)
+		state[1]+=1
+	if state[1]==count:
+		state[0]=4
+		return 0
+	state[0]=3
+	if native:
+		state[0]=1
+		if instructions: state[0]=2
+	return as_u32(state[0])
