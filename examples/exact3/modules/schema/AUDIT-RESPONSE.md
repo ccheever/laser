@@ -266,3 +266,25 @@ schema and six receipts tests passed through K. The Rust-only control
 was rejected. The K-only build passed with Rust sources unset. See
 evidence.json for the measured counts and research.md for prior
 failures, the dependency revisions and the remaining proof obligations.
+
+### Verified core run at b15441c639
+
+The clean archive used compiler 3214567e and Exact3 fa6a2bcc. The
+2,102 freshly harvested vectors were byte-identical to the fixed
+corpus. They and all 21 boundary tests passed on O3, ASan/UBSan,
+Pilot and Wasm. The run detected all 232 named changes. Of the 38
+new independent edits across 12 files, 33 failed tests, three were
+equivalent and two produced invalid range syntax. The two syntax
+rejections account for the extra trials. The 42 historical refusals
+are separate, 38 from 91ed8193 and four from 3214567e.
+
+The 15 million grammar cases, three million review comparisons and
+1,112,064 Unicode scalars passed. All 448 schema functions ran. The
+75 linked entries handled 2,102 calls. All 65 surface outputs, 34
+schema tests and six receipts tests matched. All 75 entries showed
+observable result changes and rejected their Rust substitutions.
+The gate also rejected the aliased TOML fallback, the partial export
+fallback, the Rust-only control and each individual marker removal
+(49 surface, 44 schema and four receipts). The three previously
+downgraded source rows return to complete at rung 3. Filesystem work
+in local.rs, local/apple.rs and local/release.rs remains partial.

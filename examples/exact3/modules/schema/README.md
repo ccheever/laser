@@ -55,6 +55,10 @@ inputs each. The driver in oracle/grammar.inc uses a recorded seed
 and prints the first mismatch, including the input. JSON reference
 functions in the scratch driver take in-memory bytes in place of file
 reads. The fixed vectors also exercise real filesystem behavior.
+The grammar ledger calls status -2 “panic” because transfer maps
+it to an adapter panic. All 121,577 such cases in this run are
+intentional unsupported publication tags passed to ms_materialize.
+The driver checks that status directly. No K trap is expected.
 
 The independent review populations add three million comparisons.
 oracle/review.inc generates the original Contract and TOML inputs.

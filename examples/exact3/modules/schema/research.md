@@ -1231,3 +1231,42 @@ out after 60.01 seconds at ref-check. A separate ref-check and then
 the unchanged npm run check passed. The latter took 28.85 seconds
 with seven budget categories, 22 cap checks, issue format and 2,371
 references across 337 documents, zero errors and zero unchecked.
+
+### Clean verification at b15441c639
+
+The core linked library SHA-256 is
+56dc3de332b7af271738c1db3a81011ee8661617f93e76161c1ea15ece6b3aa3.
+All 10 base files matched snapshot 007. The freshly harvested corpus
+matched the 2,102 fixed vectors byte for byte. All vectors and 21
+boundaries passed on O3, ASan/UBSan, Pilot and Wasm. Lean approved
+6,454 sites and retained 3,184 checks on each target. The complete
+trace reached 448 schema functions. The 232 named faults all failed
+their own test. Of 38 fresh independent edits across 12 files, 33
+were caught, three equivalent and two invalid K. In addition 42
+earlier samples remain, 38 from 91ed8193 and four from 3214567e.
+The constant Unicode table has no candidate. No sample is exhaustive.
+
+All 15 million seeded grammar comparisons and 1,112,064 Unicode
+scalars passed. The 121,577 “panic” entries in the grammar ledger
+are expected -2 statuses on unsupported publication tags. The
+adapter maps that status to a panic. These are deliberate invalid
+frames. All three million independent review comparisons matched
+including the original 283,941 differences. All 2,102 linked calls,
+65 surface outputs, 34 schema tests, six receipts tests, 75 changed
+answer checks and 75 substitution controls passed. See the audit
+response for details of each negative control.
+
+In a separate clean bench run with the same production sources the
+500,000 Pascal slugs had median elapsed time of 95,856,084 ns and
+peak process RSS of 2,179,072 bytes for Rust and 71,235,166 ns and
+2,162,688 bytes for K. Seven alternating pairs after warmup are in
+oracle/baseline.json. This covers one naming loop on a shared host.
+
+The same unmodified ./check.sh finished with exit zero after checking
+the Apple extension. All 108 tests passed on O3, ASan/UBSan, Pilot
+and Wasm. The original Rust fixtures agreed. All 14 named and two
+sampled faults failed tests. Lean approved 6,801 sites and retained
+3,281 checks per target. All 37 schema bindings were present. All
+149 archived input hashes matched before and after. The repository
+check then passed in 23.83 seconds. No Apple application, platform
+build or simulator execution is claimed.
