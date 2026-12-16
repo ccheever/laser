@@ -3,12 +3,8 @@ use crate::capture_bridge as k;
 use std::path::PathBuf;
 
 fn commands(plan: &exact_plan::Plan) -> u32 {
-    let mut seen = 0;
-    exact_core_plan::any_command(plan, |name, n| {
-        seen = k::at_capture_command(seen, name.as_bytes(), n).unwrap();
-        false
-    });
-    seen
+    let t = k::tables::Tables::new(plan);
+    k::at_capture_scan(&t.p, &t.text, &plan.code).unwrap()
 }
 
 pub(super) fn uses_share(plan: &exact_plan::Plan) -> bool {

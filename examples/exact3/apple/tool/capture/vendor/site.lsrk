@@ -1,0 +1,3 @@
+pub record CpClipboardSite:
+	tag: u8
+	row_or_name: u32

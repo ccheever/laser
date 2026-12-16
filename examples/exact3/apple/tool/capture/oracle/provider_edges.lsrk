@@ -1,0 +1,53 @@
+// Imported alias "put" points to the one-text-parameter writer. The
+// command has two arguments, so recognition of the package matters.
+pub fn test_at_writer_alias() -> bool:
+	facets fuel
+	let names=b"putclipboard@exact/clipboardwriteTextschema:core:text"
+	var p: FixedArray[u32, 110]=fixed_new()
+	p[0]=64
+	p[65]=3
+	p[66]=3
+	p[67]=9
+	p[68]=12
+	p[69]=16
+	p[70]=28
+	p[71]=9
+	p[72]=37
+	p[73]=12
+	p[74]=49
+	p[75]=4
+	for i in 1..<4: p[i]=76
+	p[76]=3
+	p[80]=6
+	p[83]=1
+	p[84]=2
+	p[4]=88
+	p[88]=5
+	p[89]=2
+	p[5]=90
+	p[6]=90
+	p[91]=8
+	for i in 7..<14: p[i]=94
+	for i in 14..<20: p[i]=96
+	p[98]=1
+	p[20]=100
+	p[100]=1
+	p[21]=101
+	p[102]=1
+	p[103]=2
+	p[104]=3
+	p[105]=1
+	p[107]=4
+	for i in 22..<27: p[i]=108
+	p[27]=110
+	p[109]=8
+	var seen: FixedArray[u32, 1]=fixed_new()
+	var actions: FixedArray[u64, 2]=fixed_new()
+	let body=b"\x23\x00\x00\x00\x00\x02\x00\x28"
+	if at_capture_writer(p: p.as_slice(), text: names, pool: body, granted: true, edit seen: seen.as_mut_slice(), edit actions: actions.as_mut_slice())!=2: return false
+	p[106]=1
+	if at_capture_writer(p: p.as_slice(), text: names, pool: body, granted: true, edit seen: seen.as_mut_slice(), edit actions: actions.as_mut_slice())!=0: return false
+	// The first action span resembles a NavigationBack property. An
+	// empty binding range must not inspect the adjacent action table.
+	p[91]=52
+	return not at_capture_guards(p: p.as_slice(), pool: body)

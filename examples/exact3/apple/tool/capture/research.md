@@ -62,3 +62,32 @@ It cannot establish that a particular SDK will accept the commands.
 [observed] The first selection sweep found that a removed Switch call
 survived when vectors started from flags. Add a case starting at a real
 node and role binding. Keep the original sweep and replay its survivors.
+
+## Moving provider logic across the interface
+
+[observed] The earlier adapter called Rust to enumerate commands and
+supply refresh and dialog facts. The executable plan now crosses the
+interface as code spans, plan columns, strings and original bytecode.
+The lead projection supplies the scanner, alias resolver, command
+predicate and text validation. Base snapshot 007 has the same text
+source as the lead's 006. The verbatim clipboard module from
+engine/core-plan/bytecode uses a record that the joined projection
+omitted. The local projection in vendor/site.lsrk restores exactly
+that declaration. The requested projection change is in NOTES.md.
+
+[observed] Local implementations in providers.lsrk walk direct
+NavigationBack literals, refresh owners and native nodes because the
+lead projects those individual functions out. The manifest reaches
+the API already decoded. The K predicate matches the two exact strings
+on a direct array element of a top-level property. This avoids another
+parser and its depth limit. The source order in order builds without
+the Rust tree. write.lsrk implements the measuring append and
+render.lsrk supplies the two-pass buffer contract.
+
+[inferred] Repeating plan projection for each independent query can
+dominate a small emitter. A future integration should lend one projection
+for the whole job, compare the full product with shipping Rust and charge
+the projection and lifetime on both sides. The current scratch seen
+and action buffers are bounded by the action count. K refuses short
+storage before writing. The adapter owns the allocation. The current
+experiment cannot establish an end-to-end speedup.

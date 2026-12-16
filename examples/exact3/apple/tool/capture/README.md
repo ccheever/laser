@@ -9,7 +9,7 @@ production paths in `order` after controls and selection in the lead join.
 
 | Rust item | K counterpart | Ownership |
 | --- | --- | --- |
-| CapturedInputs {clock, shown}, for_plan | AtCapturedInputs, at_captured_inputs_for_plan | The job lends validated plan facts and ordered events. Capture publishes no row or one row, retained through the last writer. |
+| CapturedInputs {clock, shown}, for_plan | AtCapturedInputs, at_captured_inputs_for_plan | The job lends validated plan columns and ordered events. Capture publishes no row or one row, retained through the last writer. |
 | LinkSelection {native, reports, development, inspect, companion, accessible, navigation, core_in_app, styled, worker}, CapturedInputs::emit | AtLinkSelection, at_captured_inputs_emit | Build lends flags. K chooses and orders symbols, overrides, declarations and aliases. |
 | CapturedInputs::emit_worlds, emit_identifiers | at_capture_worlds, at_capture_identifiers | The link job owns both output strings. |
 | DialogEntries {commands, guards}, for_plan, emit | AtDialogEntries, at_capture_dialogs, at_capture_dialog_emit | K chooses the optional descriptor, constructor suffix and acknowledgement together. Build retains the prefix. |
@@ -17,9 +17,9 @@ production paths in `order` after controls and selection in the lead join.
 | add_event_sources, add_editor_sources | at_capture_events, at_capture_editors | Selection lends handler facts. K appends each selected path in order. |
 | SwiftHooks::select_header_search, no_header_search | at_capture_search, at_capture_no_search | K selects the replacement header_search bit and source suffix. SwiftHooks owns the updated state. |
 | emit_installers, check_clock | at_capture_installers, at_capture_clock | K orders installer calls and checks adjacent defines, capture and archive. Build owns flags and any returned diagnostic. |
-| sharing::uses_share, uses_open_url, command_refusal | at_capture_command, at_capture_refusal | The core plan traversal lends names and arities. K classifies each, combines hits and selects the first refusal and its text. |
+| sharing::uses_share, uses_open_url, command_refusal | at_capture_command, at_capture_refusal | at_capture_scan resolves bytecode aliases and decodes the command names and arities in K. K combines hits and selects the first refusal and its text. |
 | sharing::Commands {field_drain, share, reveal, scheme, open_url}, emit, emit_drain | AtCommands, at_sharing_emit, at_capture_drain | K suppresses duplicate drains and selects source and Swift fragments. |
-| clipboard::clipboard_writer (re-export), select | Apple stamp provider, at_clipboard_select | The stamp provider owns grant and arity checking. K enforces standalone selection after provider success. |
+| clipboard::clipboard_writer (re-export), select | at_capture_writer, at_capture_grant, at_clipboard_select | K owns action reachability, alias lookup, grants, arity and standalone selection. The adapter lends typed JSON property names and direct array strings. |
 | clipboard::register, link | at_clipboard_register | K owns declarations, aliases and relative path. The build supplies root and prefix. |
 | clipboard::attach | at_clipboard_attach | K orders generation, file write, optional cache and SDK work, compiler requests and final argument publication. Providers own schema, filesystem and Swift subprocesses. |
 
@@ -27,3 +27,42 @@ Shared records stay in the lead's frozen types.lsrk. The adapter lends byte
 windows and consumes only successful results. A short window yields the
 negative required length. The build owns and releases destination storage.
 The Swift link owner supplies the two fixed session prefix spellings.
+
+## Reproduction
+
+From this directory use the pinned environment with LASER, LASER_LEAN_CHECK,
+K_PIN, EXACT3_PIN, RUST_TREE, RUSTUP_TOOLCHAIN, CARGO_TARGET_DIR and
+LASER_CACHE_DIR. The default check harvests the original Rust answers in a
+private copy, compares them to the committed vectors, runs the four K
+executions, checks mutations, builds the lead join and runs both Cargo
+configurations. It records failure output even for a matching baseline
+failure. The broad comparison excludes the process signal described in
+REPORT.md. Ignored simulator cases remain ignored. Rung 3 is open.
+
+* `./check.sh build` builds the static library and ABI with no Exact3
+  Rust checkout. `./check.sh replay` also runs the frozen corpus.
+* `./check.sh bench` prints paired timings and refreshes baseline.json.
+* Delete only the local copy of oracle/mutations.json to force a fresh
+  sweep. The normal run checks its graph digest and replays every
+  survivor. The mutation table includes unchanged and changed tokens.
+
+## What crosses the boundary
+
+The contract compiler, plan storage, decoded manifest, link job,
+filesystem and Swift compiler remain with their owners. Capture reads
+the validated plan through selection's byte columns and the core-plan
+table projection. It resolves aliases before scanning code. K reports
+the exact length and chooses both the byte stream and the failure point.
+The Rust bridge reserves caller storage, decodes status into the existing
+Rust return or panic, appends paths and supplies the requested arguments.
+It still formats host path errors and queries external schema, SDK and
+cache providers. Schema generation for the clipboard package remains a
+Rust dependency. There is no simulator or native report implementation in
+this group.
+
+The nine local production K files have 713 lines. The additional 99
+lines in vendor are the unchanged core-plan clipboard module and its
+record declaration. The lead provides the remaining dependencies in
+selection order. The adapter uses the unmodified core-plan Tables encoder
+and selection's view encoder. All harness, bridge and generated ABI code
+is excluded from port coverage.

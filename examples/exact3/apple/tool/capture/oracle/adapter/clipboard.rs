@@ -1,6 +1,6 @@
 use super::*;
 use crate::capture_bridge as k;
-pub use exact_apple_stamp::clipboard_writer;
+pub use crate::capture_bridge::clipboard_writer;
 
 pub(crate) fn select(
     plan: &exact_plan::Plan,

@@ -11,5 +11,8 @@ if [[ -n ${LANE_ROOT:-} ]]; then
 fi
 export CAP="${CARGO_TARGET_DIR:?}/capture"
 mkdir -p "$CAP"
+# Cargo dependencies can embed their build-time CARGO_MANIFEST_DIR.
+# Never share them with another copy of the Exact3 workspace.
+export CARGO_TARGET_DIR="$CAP/cargo"
 export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_NET_OFFLINE=true
 exec python3 -B oracle/check.py "$@"

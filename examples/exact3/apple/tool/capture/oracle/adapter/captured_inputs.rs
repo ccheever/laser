@@ -15,10 +15,7 @@ impl CapturedInputs {
             companion,
             dialogs,
             super::sharing::uses_share(p),
-        ]) | (k::bits(&[
-            exact_core_link::plan_uses_native_views(p),
-            exact_core_link::plan_uses_refresh(p),
-        ]) << 12);
+        ]) | k::at_capture_host(&v.nodes, &v.bindings, &v.events, &p.code).unwrap();
         let row = k::at_capture_plan_inputs(
             flags,
             &v.nodes,
@@ -67,12 +64,13 @@ impl DialogEntries {
         resident: bool,
         companion: bool,
     ) -> Option<Self> {
+        let t = k::tables::Tables::new(p);
         let row = k::at_capture_dialogs(
             canvas,
             resident,
             companion,
-            exact_core_plan::dialog_commands_required(p),
-            exact_core_plan::back_guards_required(p),
+            k::at_capture_scan(&t.p, &t.text, &p.code).unwrap() & 8 != 0,
+            k::at_capture_guards(&t.p, &p.code).unwrap(),
         )
         .unwrap();
         (row & 1 != 0).then_some(Self {

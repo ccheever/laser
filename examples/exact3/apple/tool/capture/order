@@ -6,3 +6,6 @@ fields.lsrk
 extras.lsrk
 clipboard.lsrk
 render.lsrk
+vendor/site.lsrk
+vendor/clipboard.lsrk
+providers.lsrk

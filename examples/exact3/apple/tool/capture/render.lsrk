@@ -24,6 +24,9 @@ fn at_capture_pass(op, flags, part: u32, text: Slice[u8], edit dst: Slice[u8]) -
 	if op==14: at_clipboard_register(prefix: text, part:, edit dst:, edit pos:)
 	if op==15: at_capture_put(edit dst:, edit pos:, s: b"copyText requires a standalone UIKit product with the clipboard writer linked")
 	if op==16: at_capture_clipboard_recipe(step: flags, reuse: part!=0, edit dst:, edit pos:)
+	if op==17:
+		if flags==2: at_capture_put(edit dst:, edit pos:, s: b"copyText takes one text argument")
+		if flags==3: at_capture_put(edit dst:, edit pos:, s: b"copyText(text) requires the clipboard.write grant in app.json")
 	return pos
 
 @export_abi

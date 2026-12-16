@@ -14,10 +14,11 @@ def dependencies(code):
         data=path.read_text()
         for m in re.finditer(r'^(?:pub )?(?:record|const|fn) (\w+)\b[^\n]*(?:\n+[ \t][^\n]*)*',data,re.M):
             blocks[m[1]]=m[0]
+    supplied=set(re.findall(r'^(?:pub )?(?:record|const|fn) (\w+)\b',code,re.M))
     need=set()
     def visit(body):
         for name in re.findall(r'\b\w+\b',re.sub(r'//[^\n]*|b"(?:\\.|[^"\\])*"','',body)):
-            if name in blocks and name not in need:
+            if name in blocks and name not in supplied and name not in need:
                 need.add(name)
                 visit(blocks[name])
     visit(code)

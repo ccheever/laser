@@ -17,6 +17,7 @@ fn main() {
 ''')
     shutil.copyfile(base/'bridge.rs',src/'capture_bridge.rs')
     (src/'capture_bridge').mkdir(exist_ok=True)
+    shutil.copyfile(base/'tables.rs',src/'capture_bridge/tables.rs')
     views=(base.parents[2]/'selection/oracle/adapter/views.rs').read_text()
     (src/'capture_bridge/views.rs').write_text(views[:views.index('// cp_ancestor_nodes')])
     (src/'lib.rs').write_bytes((orig/'lib.rs').read_bytes()+b'\nmod capture_bridge;\n')

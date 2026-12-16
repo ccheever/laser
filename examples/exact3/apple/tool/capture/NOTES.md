@@ -31,5 +31,28 @@ zero. Bits 0–2 mean share, open and reply. at_capture_refusal returns
 
 ## For the lead
 
-No shared declaration changes requested. The view projection in the
-selection group and its existing dependencies suffice.
+The shared At records remain unchanged. See the projection request below.
+
+## Provider loans
+
+Pass validated core-plan tables from the bytecode provider to
+`at_capture_scan`, `at_capture_guards` and `at_capture_writer`.
+Scan returns share, open, reply, dialog and invalid clipboard arity
+in bits 0–4. The writer needs one u32 mark per action and one u64
+slot per action plus one for the count. Status 0 means no writer,
+1 selected, 2 arity mismatch, 3 missing grant and 4 short storage.
+Render refusal text with op 17 using status 2 or 3. OR the answers
+from `at_capture_grant` for each top-level array member that is a
+string. Do not recurse into nested arrays or objects.
+
+Use `at_capture_host` for flags 12 and 13 of the plan input call.
+Its 33-byte nodes, 12-byte bindings, event bytes and original code
+pool are the same loans as selection uses.
+
+### Projection request
+
+The lead's current core-plan projection omits CpClipboardSite. Add
+CpClipboardSite alongside CpInstruction in the core_plan/types.lsrk
+projection when admitting the complete clipboard dependency. At the
+same time drop capture/vendor/site.lsrk from the capture order. That
+file is the verbatim three-line declaration from the lead vendor.
