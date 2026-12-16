@@ -119,3 +119,55 @@ ancestor walk can persist after the insertion is undone. In a live
 job the provider must evict the cache and measured leaf before undo,
 and supply saved removal payloads until release. This still requires
 the shared job service above.
+
+## For the lead
+
+The group check on 3214567e imports shared/tree.lsrk and uses the
+published LaTreeSlot on both the packed and integrated paths. The
+group's session.lsrk replaces portable.lsrk for that build. The current
+parent oracle/groups.py names() resolves calls only against declarations
+in SOURCES and disallows paths outside each group's directory. It does
+not stage the published modules next to combined.lsrk. The single-body
+join keeps the existing private slot operations in portable.lsrk for now.
+
+For the combined build please add tree/provider.lsrk and use tree/session.lsrk in place of
+tree/portable.lsrk, stage shared/tree.lsrk, shared/styles.lsrk and
+shared/leaves.lsrk as siblings, resolve their public declarations in
+names(), and collect the import directives before the body, once per
+sibling. Keep the 24-word header and 56-word row layout. The integrated
+slot owner needs a paged form of la_slot_insert, la_slot_take and
+la_slot_restore for the full u32 index range. One u32-length word loan
+holds only floor((2^32-1-24)/56) rows.
+
+For style.rs the missing CalcTable and CalcValue service must preserve
+the comparison program and referenced expression and grid spans through
+shared style insertion, replacement and rollback. The current Rust
+views still supply nested BoxStyle, TextStyle and their dependencies.
+The opaque measurement callback and borrowed NodeInfo require the same
+job-owned provider when these values cross a suspension.
+
+The tree library now links shared/styles.lsrk. The old 16-word transaction
+codec carries six payload words but no tree identity or original turn.
+It needs both, or a retained LaStyleHold, in the journal entry for
+independent validation. The integrated adapter carries the complete
+ticket. It moves displaced typed views on demand. A u32 LaStyleHold
+length cannot represent more than 4 GiB minus one byte. Please publish
+a paged StoredText handle with a u64 length for that case. The stock
+adapter keeps the full typed view and lends the first page for its ID.
+
+For the integrated job the provider imports shared/leaves.lsrk. Its
+K stack owns member depth and returns the transfer or retire action to
+the typed provider. The provider lends each saved source a slot at its
+undo ordinal. Dynamic MeasureLeaf objects still require a Rust view.
+The stock journal exposes only the membership bit for absence. A
+persistent LaLeafSave on the txn side is needed to validate the original
+depth of an absent ticket independently of that journal's exclusivity.
+
+State writing now needs full typed BoxStyle and TextStyle debug fields,
+including optional nested grid, column, calc, flex and typography values
+with Rust-compatible floating point output. The other nested fields have
+K formatters. See la_tree_state_nested and la_tree_state_string.
+
+On the current merge the parent oracle/compiler-pin still reads
+335a4d45. Please move the parent check to 3214567e. The group already
+validates that compiler directly.

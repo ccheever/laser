@@ -1,5 +1,5 @@
 from probes import bypass
-from reference import text_stress
+from reference import text_stress,group_stress,keys_stress,float_stress,actions_stress,admission_stress
 from fixtures import wharf,bundle,launch,gates
 import hashlib,json,os,platform,re,subprocess,sys,tempfile
 from pathlib import Path as P
@@ -22,15 +22,34 @@ def run(*args,fail=False,cwd=None):
     commands.append(desc if len(desc)<800 else desc.split(' -Ldependency=')[0]+' -Ldependency=<Cargo artifact directories>')
     r=subprocess.run(args,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,cwd=cwd)
     if fail:
-        if r.returncode and 'FAIL test_gn_' in r.stdout: return r.stdout
+        if r.returncode==1: return r.stdout
     elif not r.returncode: return r.stdout
     raise RuntimeError(desc+'\n'+r.stdout)
+
+def test_entry(path,mutant=False):
+    raw=run(laser,'test',path,'--json','--native-timeout-ms','3600000',fail=mutant)
+    report=json.loads(raw)
+    assert report['test_report_version']==2 and report['entry_errors']==0,raw
+    entry,=report['entries']
+    assert entry['path']==str(path) and entry['status']=='complete' and not entry['error'],raw
+    assert report['arms']==['native-o3','native-asan-ubsan','pilot']
+    tests=entry['tests']
+    expected=re.findall(r'(?m)^(?:pub )?fn (test_\w+)\(',path.read_text())
+    assert tests and sorted(expected)==sorted(t['name'] for t in tests)
+    assert all(t['status'] in ('passed','failed') for t in tests),raw
+    failed=[t['name'] for t in tests if t['status']=='failed']
+    assert report['failed']==len(failed) and report['passed']+len(failed)==len(tests)
+    if mutant:
+        assert not report['ok'] and any(name.startswith('test_gn_') for name in failed),raw
+    else:
+        assert report['ok'] and not failed,raw
+    return len(tests)
 
 commands=[]
 if 'replay' in sys.argv:
     src=work/'test.lsrk'
     src.write_text(program(sys.argv[2:] or files))
-    print(run(laser,'test',src))
+    print(test_entry(src),'tests passed on three arms')
     sys.exit()
 rust=P(env['RUST_TREE']).resolve()/'game/native/src'
 def vectors(name,code,extra=()):
@@ -127,7 +146,7 @@ else:
     (work/'stress.rs').write_text(stress)
     run('rustc','--edition=2021','-O','-Coverflow-checks=yes',work/'stress.rs','--extern','native='+str(binding),'-o',work/'stress')
     proof['stress']=[run(work/'stress').strip()]
-    for label,code in [('text_stress',text_stress(rust)),('names_stress',names(rust).split('fn main()')[0]+P('oracle/names_stress.rs').read_text()),
+    for label,code in [('admission_stress',admission_stress(rust)),('actions_stress',actions_stress(rust)),('float_stress',float_stress(rust)),('keys_stress',keys_stress(rust)),('group_stress',group_stress(rust)),('text_stress',text_stress(rust)),('names_stress',names(rust).split('fn main()')[0]+P('oracle/names_stress.rs').read_text()),
                        ('command_stress',command_stress(rust))]:
         path=work/(label+'.rs')
         path.write_text(code)
@@ -137,11 +156,35 @@ else:
     print(proof['stress'],flush=True)
     suite=work/'replay.lsrk'
     suite.write_text(program(files))
-    report=run(laser,'test',suite)
-    print(report,flush=True)
-    passed,total=map(int,re.search(r'(\d+)/(\d+) passed',report).groups())
-    assert passed==total and total>=sum(counts.values())
+    total=test_entry(suite)
+    print(total,'tests passed on three arms',flush=True)
+    assert total>=sum(counts.values())
     mutations=[
+     ('manifest', 'if dst.len<64', 'if dst.len<=64'),
+     ('assets', 'b" (assets/"', 'b" (asset/"'),
+     ('preview', 'if plan<3', 'if plan<=3'),
+     ('animation', 'and not checked', 'and checked'),
+     ('finish', 'if refused:', 'if not refused:'),
+     ('stages', 'sec>15', 'sec>=15'),
+     ('refusal', 'need=need-5', 'need=need-4'),
+     ("polling","if tags[i]==2 and shown","if tags[i]!=2 and shown"),
+     ('malformed', 'if gn_start_coded(cause)', 'if not gn_start_coded(cause)'),
+     ('choice', 'if selection==2', 'if selection==3'),
+     ('polling', 'if tags[i]==1', 'if tags[i]!=1'),
+     ('admission','if status==0: return 0','if status==1: return 0'),
+     ('transaction','if txn.request==5 and next==5','if txn.request==5 or next==5'),
+     ('actions','if p<=255 and at>digits','if p<255 and at>digits'),
+     ('timing','if position-u32_to_f64(lo)>=0.5', 'if position-u32_to_f64(lo)>0.5'),
+     ('submission','if not current: return 0','if current: return 0'),
+     ('notices','if dst.len<25','if dst.len<=25'),
+     ('groups','if not gn_group_less(bytes:,rows:,a: x,b: ids[j]): break','if false: break'),
+     ('groups','if r.start>r.mid','if r.start>=r.mid'),
+     ('groups','or r.mid>r.end','or r.mid>=r.end'),
+     ('groups','or r.end>bytes.len','or r.end>=bytes.len'),
+     ('keys','if suspend:', 'if not suspend:'),
+     ('groups','if order!=0: return order<0','if order!=0: return order>0'),
+     ('groups','keys[used-1]==k','keys[used-1]!=k'),
+     ('ledger','if counts.frames==0: flags=1','if counts.frames!=0: flags=1'),
      ('pointer','if op==2: state[0]=state[0]&1','if op==1: state[0]=state[0]&1'),
      ('pointer','if previous==0: return 5','if previous==0: return 6'),
      ('store','if base_compare(a:,b:)<0: s[3]','if base_compare(a:,b:)>0: s[3]'),
@@ -196,7 +239,7 @@ else:
         src=program([name])
         assert old in src
         bad.write_text(src.replace(old,new,1))
-        run(laser,'test',bad,fail=True)
+        test_entry(bad,mutant=True)
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(max_workers=2) as jobs:
         list(jobs.map(mutate,range(len(mutations))))

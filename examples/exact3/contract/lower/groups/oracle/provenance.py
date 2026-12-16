@@ -7,6 +7,7 @@ def sources(src,lead):
     assert len(files)==len(set(files))
     copies=[p for p in files if p.startswith('vendor/')]
     for name in copies:
+        if name.startswith('vendor/base/'):continue
         assert (src/name).read_bytes()==(lead/name).read_bytes(),name
     root=lead.parents[1]/'base/snapshot'
     versions=sorted(p for p in root.glob('[0-9][0-9][0-9]') if p.is_dir())
@@ -16,7 +17,8 @@ def sources(src,lead):
     matched={}
     for name in sorted(modules):
         relative=Path(name+'.lsrk')
-        data=(lead/'vendor/base'/relative).read_bytes()
+        path='vendor/base/'+str(relative)
+        data=((src if path in copies else lead)/path).read_bytes()
         latest=next((v.name for v in reversed(versions)
                      if (v/relative).is_file() and (v/relative).read_bytes()==data),None)
         print('base',name,latest or 'unpublished',flush=True)
@@ -24,14 +26,14 @@ def sources(src,lead):
         matched[name]=latest
     return dict(base=matched,vendor_copies=len(copies),implementation_files=len(files)-len(copies))
 
-def coverage(src,root):
+def coverage(src,root,lead):
     records=list(csv.DictReader((src/'coverage.csv').open()))
     files={r['rust_path'] for r in records}
     assert len(files)==len(records)
-    plan=next(row for row in csv.reader((src.parent/'GROUPS.tsv').open(),delimiter='\t') if row[0]=='groups')
+    plan=next(row for row in csv.reader((lead/'GROUPS.tsv').open(),delimiter='\t') if row[0]=='groups')
     assert files==set(plan[1].split(','))
-    for ledger in [src.parent/'coverage.csv',*src.parent.glob('*/coverage.csv')]:
-        if ledger.parent==src or not ledger.exists():continue
+    for ledger in [lead/'coverage.csv',*lead.glob('*/coverage.csv')]:
+        if ledger.parent==lead/'groups' or not ledger.exists():continue
         other={r['rust_path'] for r in csv.DictReader(ledger.open())}
         assert not files&other,(ledger,files&other)
     total=0

@@ -20,11 +20,32 @@ fn design_lits(e: &Expr, templates: bool) -> (u32, Vec<&Expr>) {
 }
 
 fn design_unique(literals: Vec<(String, Span, bool)>) -> Vec<(String, Span, bool)> {
-    let (_, first) =
-        super::design_packet::keys(literals.iter().map(|e| (e.0.as_str(), 2 + u8::from(e.2))));
-    let mut source: Vec<_> = literals.into_iter().map(Some).collect();
-    first
+    let mut pool = Vec::new();
+    let mut ends = Vec::new();
+    let mut strict = Vec::new();
+    for (text, _, priority) in &literals {
+        pool.extend_from_slice(text.as_bytes());
+        ends.push(u32::try_from(pool.len()).unwrap());
+        strict.push(u8::from(*priority));
+    }
+    let n = literals.len();
+    let mut keep = vec![0; n];
+    let count = crate::ffi::cl_theme_literal_owners(
+        0,
+        &pool,
+        &ends,
+        &strict,
+        &mut vec![0; 8 * n],
+        &mut vec![0; 4 * n],
+        &mut keep,
+    )
+    .unwrap();
+    assert_ne!(count, u32::MAX);
+    let result: Vec<_> = literals
         .into_iter()
-        .map(|i| source[i].take().unwrap())
-        .collect()
+        .zip(keep)
+        .filter_map(|(row, k)| (k == 1).then_some(row))
+        .collect();
+    assert_eq!(result.len(), count as usize);
+    result
 }

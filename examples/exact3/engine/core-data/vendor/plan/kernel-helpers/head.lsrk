@@ -46,13 +46,55 @@ fn kh_push_kids(p: Slice[u8], at: u32, edit w: KhWalk, edit q: Slice[u32], start
 		if col==0: q[width+start+i]=depth
 	return start+n
 
-fn kh_tab_panels(p: Slice[u8], at: u32, edit w: KhWalk, edit q: Slice[u32]) -> u32:
+// A host resubmits the transcript with one more reply each time. The
+// walk saves its outer state at the start of each step in dst[16..32]
+// and a resubmission resumes there, so each reply is read once by the
+// outer loop instead of from the start. A new walk passes a zeroed dst.
+// Nothing resumes when dst is shorter than 32 or the scratch width
+// changed, and the walk clears the mark when it completes.
+const KH_CHECK: u32=1802001152
+
+fn kh_resume(p: Slice[u8], ck: Slice[u32], mode, width, pos: u32) -> bool:
+	facets no_gc, fuel
+	if ck.len<32 or ck[16]!=KH_CHECK+mode or ck[17]!=width: return false
+	return ck[18]>=pos and ck[18]<=p.len
+
+fn kh_mark(edit ck: Slice[u32], mode, width, pos: u32) -> u32:
+	facets no_gc, fuel
+	ck[16]=KH_CHECK+mode
+	ck[17]=width
+	ck[18]=pos
+	return 19
+
+// Tab panels resume in the tree walk (phase 1) or at a tab (phase 2).
+fn kh_tab_panels(p: Slice[u8], at: u32, edit w: KhWalk, edit q: Slice[u32], edit ck: Slice[u32], save: bool) -> u32:
 	facets no_gc, fuel
 	let m=w.width
-	var top=kh_push_kids(p:,at:,edit w:,edit q:,start:0,col:3,depth:0)
+	var top: u32=0
 	var lists: u32=0
 	var panels: u32=0
-	while top>0 and w.need==0:
+	var phase: u32=1
+	var first: u32=0
+	var tab0: u32=0
+	var used0: u32=0
+	if save and kh_resume(p:,ck:,mode:2,width:m,pos:w.pos):
+		w.pos=ck[18]
+		phase=ck[19]
+		top=ck[20]
+		lists=ck[21]
+		panels=ck[22]
+		first=ck[23]
+		tab0=ck[24]
+		used0=ck[25]
+	else:
+		top=kh_push_kids(p:,at:,edit w:,edit q:,start:0,col:3,depth:0)
+	while phase==1 and top>0 and w.need==0:
+		if save:
+			let k=kh_mark(edit ck:,mode:2,width:m,pos:w.pos)
+			ck[k]=1
+			ck[k+1]=top
+			ck[k+2]=lists
+			ck[k+3]=panels
 		top-=1
 		let id=q[3*m+top]
 		let a=kh_ask(p:,edit w:,kind:1,id:)
@@ -72,12 +114,27 @@ fn kh_tab_panels(p: Slice[u8], at: u32, edit w: KhWalk, edit q: Slice[u32]) -> u
 			lists+=1
 		if p.read_u32_le(a+56)==0: top=kh_push_kids(p:,at:a+76,edit w:,edit q:,start:top,col:3,depth:0)
 	let total=lists
-	for i in 0..<total:
+	var i=first
+	while i<total:
 		let kids=q[4*m+i]
 		let n=p.read_u32_le(kids)
 		var used: u32=0
-		for j in 0..<n:
+		var j: u32=0
+		if i==first:
+			used=used0
+			j=tab0
+		while j<n:
+			if save and w.need==0:
+				let k=kh_mark(edit ck:,mode:2,width:m,pos:w.pos)
+				ck[k]=2
+				ck[k+1]=0
+				ck[k+2]=lists
+				ck[k+3]=panels
+				ck[k+4]=i
+				ck[k+5]=j
+				ck[k+6]=used
 			let tab=kh_ask(p:,edit w:,kind:1,id:p.read_u32_le(kids+4+j*4))
+			j+=1
 			if w.need!=0: return 0
 			if not kh_role_is(p:,a:tab,text:b"tab"): continue
 			let name=p.read_u32_le(tab+72)
@@ -91,6 +148,7 @@ fn kh_tab_panels(p: Slice[u8], at: u32, edit w: KhWalk, edit q: Slice[u32]) -> u
 					used+=1
 					break
 		if used>0: return used
+		i+=1
 	return 0
 
 fn kh_sheet(p: Slice[u8], edit w: KhWalk, id: u32) -> bool:
@@ -103,7 +161,8 @@ fn kh_off(sheet: bool, p: Slice[u8], a: u32, edit w: KhWalk, edit q: Slice[u32],
 	let key=p.read_u32_le(a+56)
 	if key==0 or p.read_u32_le(a+60)==0: return start
 	let m=w.width
-	let panels=kh_tab_panels(p:,at:a+76,edit w:,edit q:)
+	var none: FixedArray[u32,1]=fixed_new()
+	let panels=kh_tab_panels(p:,at:a+76,edit w:,edit q:,edit ck:none.as_mut_slice(),save:false)
 	if w.need!=0: return start
 	var count=panels
 	if panels==0: count=1
@@ -199,12 +258,23 @@ fn kh_beside(p: Slice[u8], edit w: KhWalk, a, route: u32) -> bool:
 				return block!=0 and p.read_u32_le(block+16)!=0
 	return false
 
-fn kh_inactive_of(covered: bool, p: Slice[u8], edit w: KhWalk, edit q: Slice[u32]) -> bool:
+fn kh_inactive_of(covered: bool, p: Slice[u8], edit w: KhWalk, edit q: Slice[u32], edit ck: Slice[u32]) -> bool:
 	facets no_gc, fuel
 	var id=p.read_u32_le(4)
 	var path: u32=0
 	let width=w.width
+	var mode: u32=1
+	if covered: mode=3
+	if kh_resume(p:,ck:,mode:,width:,pos:w.pos):
+		w.pos=ck[18]
+		id=ck[19]
+		path=ck[20]
+	let saving=ck.len>=32
 	while w.need==0:
+		if saving:
+			let k=kh_mark(edit ck:,mode:,width:,pos:w.pos)
+			ck[k]=id
+			ck[k+1]=path
 		if path==width:
 			w.need=5
 			return false
@@ -239,12 +309,27 @@ fn kh_head_of(p: Slice[u8], edit w: KhWalk, edit q: Slice[u32], edit dst: Slice[
 	facets no_gc, fuel
 	let width=w.width
 	var depths: FixedArray[u32,7]=fixed_new()
-	for i in 0..<7:
-		dst[i]=0
-	dst[5]=KH_NO
-	var top=kh_push_kids(p:,at:0,edit w:,edit q:,start:0,col:0,depth:0)
+	var top: u32=0
 	var hidden: u32=0
+	if kh_resume(p:,ck:dst,mode:0,width:,pos:w.pos):
+		w.pos=dst[18]
+		top=dst[19]
+		hidden=dst[20]
+		for i in 0..<7:
+			depths[i]=dst[21+i]
+	else:
+		for i in 0..<7:
+			dst[i]=0
+		dst[5]=KH_NO
+		top=kh_push_kids(p:,at:0,edit w:,edit q:,start:0,col:0,depth:0)
+	let saving=dst.len>=32
 	while top!=0 and w.need==0:
+		if saving:
+			let k=kh_mark(edit ck:dst,mode:0,width:,pos:w.pos)
+			dst[k]=top
+			dst[k+1]=hidden
+			for i in 0..<7:
+				dst[k+2+i]=depths[i]
 		top-=1
 		let id=q[top]
 		let depth=q[width+top]
@@ -287,14 +372,18 @@ pub fn kh_walk(mode: u32, p: Slice[u8], edit q: Slice[u32], edit dst: Slice[u32]
 	var n: u32=0
 	if mode==0: n=kh_head_of(p:,edit w:,edit q:,edit dst:)
 	if mode==1 or mode==3:
-		if kh_inactive_of(covered:mode==3,p:,edit w:,edit q:): n=1
+		if kh_inactive_of(covered:mode==3,p:,edit w:,edit q:,edit ck:dst): n=1
 	if 2==mode:
-		n=kh_tab_panels(p:,at:0,edit w:,edit q:)
-		if n>dst.len: return 0x500000000
-		let count=n
-		for i in 0..<count:
-			dst[i]=q[m*6+i]
+		// A pending request wins over the size of a partial result.
+		n=kh_tab_panels(p:,at:0,edit w:,edit q:,edit ck:dst,save:dst.len>=32)
+		if w.need==0:
+			if dst.len>=32: dst[16]=0
+			if n>dst.len: return 0x500000000
+			let count=n
+			for i in 0..<count:
+				dst[i]=q[m*6+i]
 	if w.need!=0: return (as_u64(w.need)<<32)|as_u64(w.id)
+	if mode!=2 and dst.len>=32: dst[16]=0
 	if w.pos!=p.len: return 0x400000000
 	return as_u64(n)
 

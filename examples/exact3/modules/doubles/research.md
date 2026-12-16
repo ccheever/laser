@@ -6,7 +6,7 @@ Rust still supplies arbitrary L1Reducer implementations and the mutable host col
 
 ## Verification
 
-The runner verifies base snapshot 006, records the current compiler hash and Rust version and reruns all three native and Pilot arms plus Wasm. Compiler 335a4d45 and Rust 1.100.1 were used for this pass. The full measurements and vector counts live in evidence.json and oracle/baseline.json. The benchmark measures only the workload named there. The reported memory is peak process RSS.
+The runner verifies base snapshot 007, records the current compiler hash and Rust version and reruns all three native and Pilot arms plus Wasm. Compiler 3214567e and Rust 1.100.1 were used for this pass. The full measurements and vector counts live in evidence.json and oracle/baseline.json. The benchmark measures only the workload named there. The reported memory is peak process RSS.
 
 ## Boundary checks
 
@@ -15,3 +15,7 @@ The adapter calls db_values for runtime defaults. The compact JSON rendering thr
 ## Update 6
 
 Each db_due call takes a frozen view of the live timer map and builds a typed heap in K. The private db_sift takes db_before as a named function parameter. This closes the timer-ordering cost identified in the audit. An open Rust L1Reducer and its mutable caller-owned state still require the original host interface.
+
+## Second audit
+
+The reviewer verified both rows and rejected Dd1–Dd3 in the timer heap. This pass moved L0 outcome tags, error code and message bytes, and sample timestamps into K table images. db_table replaces and orders records. db_slot identifies the opaque payload loan. Rust retains arbitrary JSON, the caller-visible mutable L1SessionHost maps, live reducer dispatch and typed projections. ordered_loan_replacement checks replacement in reverse insertion order, embedded NUL, Unicode, an exact u64 payload and the maximum timestamp. The original tests and the seeded Rust comparison run against this adapter. The implementation stays partial.

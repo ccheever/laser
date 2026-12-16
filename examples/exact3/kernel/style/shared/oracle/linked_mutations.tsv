@@ -1,0 +1,7 @@
+value	keyword_length	if kind<=1: return ks_link_ok(id:,tag: 33+kind	if kind<1: return ks_link_ok(id:,tag: 33+kind
+tree	staged_roots	if before.roots>oldRoots.len	if before.roots>=oldRoots.len
+scale	column_count	if results.len<5: return ks_scale_failure	if results.len<=5: return ks_scale_failure
+mono	width_offer	meta[9]=widthBits	meta[10]=widthBits
+theme	binding_owner	if thread!=context.thread or binding.scope.thread!=thread	if thread!=context.thread and binding.scope.thread!=thread
+shadows	paint_color	if color.tag==7: return KsShadowList	if color.tag==8: return KsShadowList
+dimension	segment_axis	d.x<16 and d.y<16	d.x<15 and d.y<16

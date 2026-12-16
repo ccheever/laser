@@ -1,43 +1,48 @@
 use super::obs_wire::{key,row};
 use observe_k as k;
 
-#[derive(Default)]
-struct Index(Vec<u64>);
-impl Index {
-    fn len(&self)->usize {self.0.get(3).copied().unwrap_or(0) as usize}
-    fn put(&mut self,key:u64,value:u64)->bool {
-        let need=(self.len()+1)*8;
-        if self.0.len()<need {self.0.resize(need,0);}
-        match k::la_obs_put(&mut self.0,key,value).unwrap() {
-            1=>true,2=>false,_=>unreachable!("reserved two radix nodes"),
-        }
-    }
-    fn slot(&self,key:u64)->Option<usize> {
-        k::la_obs_find(&self.0,key).unwrap().checked_sub(1).map(|n|n as usize)
+struct Saved {children:ChildList, cursor:[u64;9]}
+
+// A borrowed return value. Only K reads or writes the persistent page image.
+#[derive(Clone,Copy)]
+pub(crate) struct Bookmark<'a> {
+    pub fragment:FragmentId,
+    pub serial:u64,
+    first:usize,
+    end:usize,
+    pub overlays:&'a Overlays,
+}
+impl Bookmark<'_> {
+    pub fn dirty_range(&self)->(usize,usize) {(self.first,self.end)}
+}
+pub(crate) struct Dirty<'a>(&'a mut Bookmarks,u64);
+impl Dirty<'_> {
+    pub fn changed(self,first:usize,end:usize) {
+        assert_eq!(self.0.change(2,self.1,first as u64,end as u64).0,1);
     }
 }
 
+// Token-indexed backing loans. Token zero lends the immutable empty view.
 #[derive(Default)]
 pub(crate) struct Overlays {
-    index:Index,
-    cold:std::cell::OnceCell<BTreeSet<usize>>,
+    index:Vec<u64>,
+    cold:std::cell::OnceCell<Vec<usize>>,
 }
-// Only ColdContext's borrowed public API requires this concrete Rust type.
-// The active set, placements, and retirement do not read the projection.
 impl std::ops::Deref for Overlays {
-    type Target=BTreeSet<usize>;
+    type Target=[usize];
     fn deref(&self)->&Self::Target {
         self.cold.get_or_init(|| {
-            let mut keys=vec![0;self.index.len()];
-            assert!(k::la_obs_overlay_view(&self.index.0,&mut keys).unwrap());
-            keys.into_iter().map(|key|usize::try_from(key).unwrap()).collect()
+            let mut view=vec![0u64;self.len_keys()];
+            assert!(k::la_saved_view(&self.index,&mut view).unwrap());
+            view.into_iter().map(|n|usize::try_from(n).unwrap()).collect()
         })
     }
 }
 impl Overlays {
+    fn len_keys(&self)->usize {self.index.get(3).copied().unwrap_or(0) as usize}
     fn retirement(self)->impl Iterator<Item=()> {
-        // FragmentArena uses the upper size hint for immediate disposal.
-        let n=self.index.len();
+        // Preserve the arena's upper size hint for immediate disposal.
+        let n=self.len_keys();
         let mut cursor=[0,u32::try_from(n).unwrap()];
         std::iter::from_fn(move || {
             let _=&self;
@@ -50,51 +55,56 @@ impl Overlays {
 
 #[derive(Default)]
 pub(crate) struct Bookmarks {
-    index:Index,
-    values:Vec<(u64,Bookmark)>,
-}
-struct Saved {children:ChildList, cursor:[u64;9]}
-impl Bookmark {
-    pub fn new(fragment:FragmentId,serial:u64)->Self {
-        Self{fragment,serial,first:usize::MAX,end:0,overlays:Overlays::default()}
-    }
-    pub fn changed(&mut self,first:usize,end:usize) {
-        let mut r=[self.first as u64,self.end as u64];
-        assert!(k::la_obs_range(&mut r,first as u64,end as u64).unwrap());
-        self.first=usize::try_from(r[0]).unwrap();
-        self.end=usize::try_from(r[1]).unwrap();
-    }
-    pub fn dirty_range(&self)->(usize,usize) {(self.first,self.end)}
+    directory:Vec<u64>,
+    image:Vec<u64>,
+    loans:Vec<Overlays>,
 }
 impl Bookmarks {
-    pub fn get(&self,node:&NodeKey)->Option<&Bookmark> {
-        Some(&self.values[self.index.slot(key(*node))?].1)
-    }
-    pub fn get_mut(&mut self,node:&NodeKey)->Option<&mut Bookmark> {
-        Some(&mut self.values[self.index.slot(key(*node))?].1)
-    }
-    pub(crate) fn keep(&mut self,arena:&FragmentArena,node:NodeKey,fragment:FragmentId,serial:u64) {
-        let mark=Bookmark::new(fragment,serial);
-        if let Some(old)=self.get_mut(&node) {
-            arena.retire_values(std::mem::replace(old,mark).overlays.retirement());
-        } else {
-            assert!(self.index.put(key(node),self.values.len() as u64+1));
-            self.values.push((key(node),mark));
+    fn change(&mut self,op:u32,node:u64,a:u64,b:u64)->(u32,usize) {
+        let mut reply=[0;5];
+        loop {
+            let code=k::la_obs_saved_change(&mut self.directory,&mut self.image,op,node,a,b,&mut reply).unwrap();
+            match code {
+                0..=2=>return (code,reply[4] as usize),
+                3=>{
+                    let n=self.loans.len().max(4)*2;
+                    self.directory.resize(n*8,0);
+                    self.image.resize(2+n*7,0);
+                    self.loans.resize_with(n+1,Default::default);
+                }
+                _=>unreachable!("invalid bookmark loan"),
+            }
         }
     }
+    pub fn get(&self,node:&NodeKey)->Option<Bookmark<'_>> {
+        let mut r=[0;5];
+        k::la_obs_saved_read(&self.directory,&self.image,key(*node),&mut r).unwrap().then(||Bookmark{
+            fragment:FragmentId(r[0] as u32),serial:r[1],first:r[2] as usize,end:r[3] as usize,
+            overlays:&self.loans[r[4] as usize],
+        })
+    }
+    pub fn get_mut(&mut self,node:&NodeKey)->Option<Dirty<'_>> {
+        self.get(node)?;
+        Some(Dirty(self,key(*node)))
+    }
+    pub(crate) fn keep(&mut self,arena:&FragmentArena,node:NodeKey,fragment:FragmentId,serial:u64) {
+        let (code,token)=self.change(1,key(node),fragment.0 as u64,serial);
+        if code==2 {arena.retire_values(std::mem::take(&mut self.loans[token]).retirement());}
+        else {assert_eq!(code,1);}
+    }
     pub fn overlay(&mut self,node:&NodeKey,child:usize) {
-        if let Some(m)=self.get_mut(node) {
-            if m.overlays.index.put(child as u64,1) {m.overlays.cold.take();}
+        let (code,token)=self.change(4,key(*node),0,0);
+        if code==0 {return;}
+        let loan=&mut self.loans[token];
+        let need=(loan.len_keys()+1)*8;
+        if loan.index.len()<need {loan.index.resize(need,0);}
+        match k::la_obs_put(&mut loan.index,child as u64,1).unwrap() {
+            1=>{loan.cold.take();}, 2=>(), _=>unreachable!("reserved two radix nodes"),
         }
     }
     pub fn remove(&mut self,arena:&FragmentArena,node:&NodeKey) {
-        let p=k::la_obs_erase(&mut self.index.0,key(*node)).unwrap();
-        if p!=0 {
-            let at=(p-1) as usize;
-            let old=self.values.swap_remove(at).1;
-            if at<self.values.len() {assert!(!self.index.put(self.values[at].0,p));}
-            arena.retire_values(old.overlays.retirement());
-        }
+        let (code,token)=self.change(3,key(*node),0,0);
+        if code==2 {arena.retire_values(std::mem::take(&mut self.loans[token]).retirement());}
     }
     pub fn clear(&mut self,arena:&FragmentArena) {
         if self.is_empty() {return;}
@@ -102,14 +112,20 @@ impl Bookmarks {
         let mut cursor=[0;2];
         let mut held=None;
         arena.retire_steps(std::iter::from_fn(move || {
-            let count=table.values.last().map(|(_,m)|u32::try_from(m.overlays.index.len()).unwrap());
-            cursor[0]=0;
-            match k::la_bookmarks_clear(&mut cursor,count.as_slice()).unwrap() {
-                1=>{held=table.values.pop();Some(())}
-                2=>Some(()),
-                _=>{held.take();None},
+            if cursor[1]==0 {
+                let (code,token)=table.change(5,0,0,0);
+                if code==0 {held.take();return None;}
+                let loan=std::mem::take(&mut table.loans[token]);
+                cursor[0]=0;
+                assert_eq!(k::la_bookmarks_clear(&mut cursor,&[loan.len_keys() as u32]).unwrap(),1);
+                held=Some(loan);
+            } else {
+                assert_eq!(k::la_bookmarks_clear(&mut cursor,&[]).unwrap(),2);
             }
+            Some(())
         }));
     }
-    pub fn is_empty(&self)->bool { k::la_bookmarks_is_empty(u32::try_from(self.index.len()).unwrap()).unwrap() }
+    pub fn is_empty(&self)->bool {
+        k::la_bookmarks_is_empty(self.directory.get(3).copied().unwrap_or(0) as u32).unwrap()
+    }
 }

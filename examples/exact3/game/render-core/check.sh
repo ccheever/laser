@@ -21,6 +21,7 @@ case "$mode" in
         python3 oracle/schedule/check.py "$work" "$mode"
         if [[ "$mode" == bench ]]; then
             python3 oracle/uniform_bench.py "$work"
+            python3 oracle/sections.py "$work" hook_section
             (cd storage && ./check.sh bench)
         fi
         exit 0 ;;

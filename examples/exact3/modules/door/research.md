@@ -578,3 +578,132 @@ bytes, 461 symbol bytes and 1,311 binary bytes. Required history keeps
 growing. The five-million-query benchmark medians were 6.246 ms Rust and
 13.378 ms K with 1,536 KiB peak RSS in both arms. These single-machine
 measurements do not cover other hosts or the native owner size limit.
+
+## Independent audit after update 6
+
+The reviewer found two holes in the evidence and confirmed the claimed
+runtime answers. The shorter duplicate scan initially passed the same
+focused replay as the original. The new Rust vectors use a four-byte
+limit, with a single four or five-byte buffer and pairs of lengths
+[4,1], [5,1] and [1,5]. The single five-byte case reports length.
+All pairs report duplication. The truncated scan now fails with
+`duplicate_over trap=0 mismatch=15`. The two distinct errors also agree
+after 300 successful admissions and completions in the native comparison.
+
+In a disposable copy I stored Rust predicates by their loan ID and called
+exact_module_schema::evaluate_response_predicate in place of the K
+evaluator. The new public comparison by itself still agreed. Observing
+the successful schema wrapper return rejected this copy with
+`('ms_evaluate_response_predicate returns', [], ['1', '0'])`. With K,
+the new probe observes a pass below the threshold and a refusal at the
+threshold. Flipping only the zero answer yields two successes. Flipping
+only the one yields two refusals. A redundant K evaluation whose answer
+is discarded would fail these checks too.
+
+An expanded bytes mutation pass initially accepted four edits. One
+adds an unread scratch slot. The others drop foreground or redirect a
+diagnostic switch. A private case now tests both sides of each flag,
+including stale sync, parent and presentation words.
+
+### Validation paths from the owner
+
+The review noted that Store::invalid walked K rows in Rust. The owner
+now measures the dotted field and writes it backward into a single
+loan. There is no host traversal or repeated allocation of partial
+prefixes. The private K probe covers a missing field, a wrong shape,
+object and array ancestry, a literal dot, an empty key, an explicit
+result root and an unnamed root, plus exact and one-byte-short outputs.
+The native probe reads a temporary non-ASCII field name. Rust still
+converts the supplied bytes to String and projects the public error.
+
+### Reply state and test outcomes
+
+The full 119-edit reply pass found 18 additional survivors. A direct
+test now seeds a stale wake, queries absent IDs zero and u64::MAX,
+retires a cancelled row and repeats cancellation without a pending row.
+It validates the result field before retrying and checks the exact
+predicate request, refusal, completion and trace fields. The method
+probe checks that the evaluator itself returns and that its returned
+value controls the public answer.
+
+The compiler pin changed to 3214567e during the initial merge, before
+the builds and sweeps. The new test report has per-file and per-test
+statuses. Both the positive replay and directed mutation check now
+require a complete file, no exhausted Pilot fuel and the expected set
+of test names and individual outcomes. This prevents a failed batch
+from counting as a refused edit. The driver also replaces the source
+path before the working path in command records, so an archive named
+door-checkout-* cannot accidentally become $WORKout-*.
+
+The first clean integration build at 3a48984a56 stopped after replay
+and the 41 directed controls. Rust reported
+`error[E0609]: no field 'session' on type '&store::Borrowed<T>'`.
+I had inserted the new validation_path wrapper twice, once in the
+unrelated borrow container. I removed that duplicate. The skipped
+dispatch control then rejected the bypass in 15 original tests.
+
+Two reply mutations initially caught by the old test then survived when
+I set the diagnostic field for every value. Both changed x[2] to x[3],
+substituting the result name for the reply value. The probe now sets
+the name with no value for an error completion and clears the name
+after the validation check for a value delivery. Both directions are
+required to disambiguate these slots and test the epoch update.
+
+### Compiler and dependency cross-check
+
+I read the Update 7 notes after publication. The replay, positive
+control and changed control each select one file. The version 2 check
+rejects an incomplete entry and requires the expected tests to be
+complete. Pilot exhaustion is checked separately. Nested fixed arrays
+and private unsigned cases do not supply a Rust trait parameter or a
+borrow that can escape an owner. The serde, generic, callback, const and
+borrow probes still fail on 3214567e as recorded in BLOCKERS.md.
+
+The eight base files match 007. The vendored grant files and shared
+engine types match the merged tree. I retained the audited schema
+snapshot from 549c1a092f. Twenty of its 21 K files still match the
+merged schema tree. validate.lsrk has blob 3b2d428c16 at the audited
+revision. Upstream now accepts another layout in the separate
+ms_module_schema_validate entry and removes redundant nonempty checks
+on package suffixes. Door calls ms_host_support_table_generate, which
+uses ms_validate directly. The shared ms_slug_valid already refuses
+empty suffixes. This lane does not call the changed entry or require
+the new schema lease format. There is no local edit of the schema port.
+
+### Mutation results after the independent audit
+
+The final reply pass refused all 119 edits. Bytes refused 61 of 62.
+Storage and owner each refused 40 of 40. These four files account for
+260 of 261 under 3214567e. The extra bytes scratch word at line 28
+remains unread. The 16 unaffected files retain their original per-file
+records, 239 of 240 under 335a4d45 and 322 of 323 under 9d7587d8.
+Together the samples refused 821 of 824 with zero timeouts. The three
+remaining edits have individual explanations in mutation-survivors.tsv.
+The samples count compilation and execution failures. The 41 directed
+edits have a separate requirement that every changed test completes and
+fails, and its original counterpart completes and passes.
+
+### Final audit comparison
+
+The clean archives of a974a0d403 and 31ef3b48d2 produced identical
+evidence.json on Linux x86-64 with compiler 3214567e and rustc 1.100.1.
+The second archive contains the additional value-versus-name checks.
+The measured counts include 151 cases, 62 traces, 1,843 command steps,
+2,073 vector lines, 2,593 public observations, 15 original door tests,
+4 dependent tests and all 91 individual bypasses. The two predicate
+answers were observed in order on all three runs. The seven benchmark
+pairs and release scaling observations are stored separately. Performance
+on this loaded shared machine varied across runs.
+
+Lean approved 1,323 owner sites and 1,833 schema sites. The previous
+counts were 1,316 and 1,831. The owner now includes the validation
+path writer. It retains 753 runtime checks across the unit. The schema
+retains 879. The origin unit has no sites. The standalone formatter still
+reports eight LEAN_CHECKER_MISMATCH diagnostics with its checks retained.
+
+Both K-only runs passed all 151 replays with RUST_TREE unset. I compared
+the final owner, imported declaration, dependency, portable, stateful
+and replay sources byte for byte with the full run. All matched, and
+all 129 archived inputs retained their hashes and timestamps. The
+offline repository gate passed 22 budget tests, issue formatting and
+2,288 references across 337 LLP documents.

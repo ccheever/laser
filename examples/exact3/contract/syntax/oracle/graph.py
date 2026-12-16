@@ -25,16 +25,19 @@ assert header.startswith(prefix)
 paths=["graph.lsrk", *re.findall(r'^from "([^"]+)" import ',Path("graph.lsrk").read_text(),re.M)]
 assert "syntax_fields.lsrk" in paths and "session.lsrk" in paths
 # verify reports the entry alone. build checks every sibling as well.
-# A local call to a function with a precondition adds a call_requires
-# site in the standalone file. The linked checker omits that site.
+# Local calls check explicit preconditions and implicit length limits
+# on constrained containers. A call has one site even when it needs
+# both checks. Imported calls have no local callee metadata.
 proofs={"graph.lsrk":counts("graph.verify.log",verify)}
 root=Path("graph.lsrk").read_text()
 calls=0
 for name in paths[2:]:
     proofs[name]=counts(name+".verify.log",verify)
     module=Path(name).read_text()
-    for fn in re.findall(r"^pub fn (\w+)\(.*\n  requires ",module,re.M):
-        calls+=len(re.findall(r"\b"+fn+r"\(",root))
+    for fn,params,requires in re.findall(
+            r"^pub fn (\w+)\((.*)\) -> .*\n(  requires )?",module,re.M):
+        if requires or re.search(r"\b(?:Arena|Pool|FixedArray|FixedRows)\[",params):
+            calls+=len(re.findall(r"\b"+fn+r"\(",root))
 assert (approved,sites)==tuple(map(sum,zip(*proofs.values()))),proofs
 assert total==sites+calls,(total,sites,calls)
 def remaining(log):
@@ -53,5 +56,5 @@ result=dict(modules=proofs,standalone_calls=calls,standalone_residual=uncertifie
             sha256={p:sha256(Path(p).read_bytes()).hexdigest() for p in paths},
             commands=[*(f"laser verify {p} --lean --target=native64" for p in proofs),
                       "laser build graph.lsrk --release --lean --target=native64 --emit-abi graph_abi --static-lib libgraph.a",
-                      "laser build graph.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_p_span_map --wasm-export laser_cs_p_store_extent --wasm-export laser_cs_p_extent_close --wasm-export laser_cs_p_file_request --wasm-export laser_cs_p_session_open --wasm-export laser_cs_p_session_finish --wasm-export laser_cs_p_boot --wasm-export laser_cs_p_retired_id --wasm-export laser_cs_p_apply_optional --wasm-export laser_cs_p_margin_map --wasm-export laser_cs_known_unit_static --wasm-export laser_cs_scan_raw --wasm-export laser_cs_lex --wasm-export laser_cs_p_action_line --wasm-export laser_cs_p_action"])
+                      "laser build graph.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_p_tree_view --wasm-export laser_cs_p_span_map --wasm-export laser_cs_p_store_extent --wasm-export laser_cs_p_extent_close --wasm-export laser_cs_p_file_request --wasm-export laser_cs_p_session_open --wasm-export laser_cs_p_session_finish --wasm-export laser_cs_p_boot --wasm-export laser_cs_p_retired_id --wasm-export laser_cs_p_apply_optional --wasm-export laser_cs_p_margin_map --wasm-export laser_cs_known_unit_static --wasm-export laser_cs_scan_raw --wasm-export laser_cs_lex --wasm-export laser_cs_p_action_line --wasm-export laser_cs_p_action"])
 Path("graph.json").write_text(json.dumps(result,indent=2)+"\n")

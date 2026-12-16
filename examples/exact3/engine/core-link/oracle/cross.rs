@@ -23,6 +23,9 @@ fn main() {
         return;
     }
     let discard = std::env::args().any(|a| a == "--discard");
+    let discard_svg = std::env::args().any(|a| a == "--discard-svg");
+    let mut tier_checks = 0;
+    let mut branches = [[0; 2]; 2];
     let layout_ok = if skip {
         false
     } else {
@@ -73,6 +76,17 @@ fn main() {
         probes::probe_lower(1, StyleId::Width, &patch, "12.5%"),
         k::probe_lower(1, StyleId::Width, &patch, "12.5%")
     );
+    for v in [f32::MAX, f32::INFINITY, f32::MIN, f32::NEG_INFINITY] {
+        patch.relative.put(
+            StyleId::Width,
+            Some((exact_kernel_style::style::relative::Unit::Em, v)),
+        );
+        pair!(
+            "box_lower",
+            probes::probe_lower(1, StyleId::Width, &patch, ""),
+            k::probe_lower(1, StyleId::Width, &patch, "")
+        );
+    }
     for id in [1, 64, u16::MAX] {
         pair!(
             "box_supports",
@@ -158,8 +172,6 @@ fn main() {
             plan_uses_android_typography,
             plan_uses_select,
             serialize_custom_font_stacks,
-            plan_needs_tier2_text,
-            plan_tier2_text_promotions,
             plan_uses_press_feedback,
             plan_uses_animations,
             plan_uses_translate,
@@ -191,12 +203,65 @@ fn main() {
             r::emit_module_development(p, false, true),
             k::emit_module_development(p, false, true)
         );
-        let skip_nodes = std::collections::BTreeSet::from([0, 1]);
-        pair!(
-            "promotions_skipping",
-            r::tier2::promotions_skipping(p, Some(&skip_nodes)),
-            k::tier2::promotions_skipping(p, Some(&skip_nodes))
+        use std::collections::BTreeSet;
+        let svg = p
+            .nodes
+            .iter()
+            .any(|node| node.node_type == exact_kernel_style::generated::NodeType::Svg as u8);
+        // A single ignored reply fails its entry permanently, even after an
+        // earlier success or when later plans take a different branch.
+        macro_rules! tier_pair {
+            ($name:literal, $stock:expr, $mixed:expr) => {{
+                let want = $stock;
+                let got = if skip { $stock } else { $mixed };
+                assert_eq!(want, got, "{} {s}", $name);
+                let hit = hits.entry($name).or_insert(true);
+                if skip {
+                    *hit = false;
+                } else {
+                    cl_abi::arm($name);
+                    let changed = $mixed;
+                    let matched = cl_abi::finish();
+                    let drop_reply =
+                        discard || (discard_svg && svg && $name == "plan_tier2_text_promotions");
+                    let observed = if drop_reply { $stock } else { changed };
+                    *hit &= matched && observed != want;
+                    tier_checks += 1;
+                }
+                checks += 1;
+                want
+            }};
+        }
+        tier_pair!(
+            "plan_needs_tier2_text",
+            r::plan_needs_tier2_text(p),
+            k::plan_needs_tier2_text(p)
         );
+        let sites = tier_pair!(
+            "plan_tier2_text_promotions",
+            r::plan_tier2_text_promotions(p),
+            k::plan_tier2_text_promotions(p)
+        );
+        branches[svg as usize][usize::from(!sites.is_empty())] += 1;
+        let all = (0..p.nodes.len() as u32).collect::<BTreeSet<_>>();
+        for excluded in [
+            None,
+            Some(&BTreeSet::new()),
+            Some(&BTreeSet::from([0, 1])),
+            Some(&all),
+        ] {
+            let answered = tier_pair!(
+                "promotions_skipping",
+                r::tier2::promotions_skipping(p, excluded),
+                k::tier2::promotions_skipping(p, excluded)
+            );
+            if excluded.is_none() {
+                assert_eq!(answered, sites);
+            }
+            if excluded == Some(&all) {
+                assert!(answered.is_empty());
+            }
+        }
         pair!(
             "animation_bindings",
             r::animation_bindings(p).collect::<Vec<_>>(),
@@ -276,6 +341,13 @@ fn main() {
         );
     }
     assert!(collections > 0);
+    assert!(branches[0][0] > 0 && branches[1][1] > 0);
+    assert_eq!(tier_checks, if skip { 0 } else { 6 * n });
+    println!(
+        "tier_challenges={tier_checks} svg_plans={} plain_plans={}",
+        branches[1].iter().sum::<i32>(),
+        branches[0].iter().sum::<i32>()
+    );
     let missing: Vec<_> = hits.iter().filter(|(_, v)| !**v).map(|(k, _)| *k).collect();
     println!(
         "checks={checks} apps={n} collections={collections} entries={} missing={}",

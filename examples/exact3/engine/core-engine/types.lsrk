@@ -303,6 +303,25 @@ pub record CePublisher:
 	behind: u32
 	base: u32
 
+// Rows address the occupied visit prefix. Inspector addresses the seven
+// control words from ce_routes_index. Origin zero means a split placeholder.
+// Other origins are one-based indices into the tab-order URL loan.
+pub record CeRoutesVisit:
+	id: u64
+	origin: u32
+	route: u32
+	order: u32
+	column: u32
+	group: u32
+	presentation: u32
+	stack: u32
+	pushed: u32
+
+pub record CeRouteFence:
+	sequence: u64
+	present: u64
+	visit: u64
+
 pub record CeEntries:
 	rows: u32
 	inspector: u32

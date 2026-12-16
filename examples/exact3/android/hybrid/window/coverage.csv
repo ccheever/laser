@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-android/hybrid/src/window.rs,914,src,partial,2,geometry.lsrk naming.lsrk,Resize and fold placement and window action flags and refusal naming. Rust owns app registry and plan boot and engine snapshots and final error formatting.
+android/hybrid/src/window.rs,914,src,partial,2,geometry.lsrk naming.lsrk ../shared/error.lsrk ../shared/error_api.lsrk,Resize and fold placement and window action flags and refusal naming. Rust owns app registry and plan boot and engine snapshots and final error formatting. K owns the joined session diagnostic.
 android/hybrid/src/window_url_tests.rs,126,test,replayed,2,naming.lsrk geometry.lsrk,Both cases share the refused URL list. K replay includes the four MiB scheme. Rust retains the three seeded controls.
 android/hybrid/tests/defect_spurious_history_entries.rs,882,test,partial,0,,Hostless helper passed. The paired Android journeys need APKs and a device.

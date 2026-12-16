@@ -148,12 +148,7 @@ impl Session {
             let failure = clock.state.get()[13];
             if failure != state[13] {
                 let v = verdict.unwrap();
-                self.error = match failure {
-                    1 => format!("pre-wake turn refused: {v:?}"),
-                    2 => format!("deadline post refused: {v:?}"),
-                    3 => format!("deadline wake refused: {v:?}"),
-                    _ => unreachable!(),
-                };
+                self.error.set(failure as u32, v as u32, "", "");
             }
         }
     }

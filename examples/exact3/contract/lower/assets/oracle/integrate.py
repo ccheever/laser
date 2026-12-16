@@ -15,6 +15,13 @@ def workspace(tree,work):
     shutil.copytree(tree/'host/svg-file',svg)
     return copy
 
+# A successful FFI call with a different valid result must also be
+# observable. This catches an adapter that only unwraps the status.
+corruptions={
+    'cl_font_axes_read': ('out_ret>0 && out_ret<4','out_ret=0'),
+    'cl_icons_read_confined': ('out_ret==0 && job[7]==0 && job[6]>0','job[6]=0'),
+}
+
 def stage(tree,work,oracle):
     copy=workspace(tree,work)
     package=copy/'contract/lower'
@@ -24,7 +31,15 @@ def stage(tree,work,oracle):
     # Observe entry in the generated wrappers only. Cargo still runs the
     # original inline and external tests without any fixture injection.
     def observed(m):
-        return m[0]+"""
+        fault=''
+        if m[1] in corruptions:
+            cond,change=corruptions[m[1]]
+            fault="""
+        if std::env::var("ASSET_CORRUPT").as_deref()==Ok("%s") && %s {
+            eprintln!("CORRUPT %s");
+            %s;
+        }""" % (m[1],cond,m[1],change)
+        return m[0]+fault+"""
         static SEEN: std::sync::Once = std::sync::Once::new();
         SEEN.call_once(|| {
             if let Some(d) = std::env::var_os("ASSET_TRACE") {
@@ -144,6 +159,7 @@ def skip(trace,names,run,cwd,arguments):
 def integrate(tree,work,oracle,run):
     from harvest import runtime
     expected,calls=guard(oracle)
+    os.environ.pop('ASSET_CORRUPT',None)
     os.environ.pop('ASSET_SKIP',None)
     os.environ.pop('ASSET_TRACE',None)
     original=private(workspace(tree,work),oracle,run,'private_stock')
@@ -163,6 +179,14 @@ def integrate(tree,work,oracle,run):
     remaining=calls-set(expected['private'])-set(expected['supplement'])
     require(remaining,results['contract-lower']['entries'],'unit')
     skip(work/'trace/contract-lower',remaining,run,copy/'contract/lower',['--test-threads=1'])
+    for name in corruptions:
+        exe=(work/'trace/contract-lower'/name).read_text()
+        os.environ['ASSET_CORRUPT']=name
+        try:
+            out=run(exe,'--test-threads=1',cwd=copy/'contract/lower',log='corrupt_'+name,fail=True)
+            assert 'CORRUPT '+name in out and 'test result: FAILED' in out,name
+        finally:
+            del os.environ['ASSET_CORRUPT']
     trace=tracing(work,'supplement')
     adapted=runtime(copy,work,oracle,run,'adapted')
     assert stock==adapted, 'compare stock.log with adapted.log'
@@ -179,6 +203,7 @@ def integrate(tree,work,oracle,run):
     skip(trace,expected['private'],run,copy/'contract/lower',['asset_private','--test-threads=1'])
     skip(work/'trace/supplement',set(expected['supplement'])-set(expected['private']),run,work,[])
     results['refused_bypasses']=sorted(calls)
+    results['refused_corruptions']=sorted(corruptions)
     print(len(stock.splitlines())+len(actual),'matching runtime observations,',len(seen),'distinct adapter calls',flush=True)
     return results
 

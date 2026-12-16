@@ -111,6 +111,21 @@ as evidence of test failures. The detailed reports are under
 building the reference and K libraries. See research.md for the single
 recorded run. Use a separate target directory for concurrent jobs.
 
+## Shared modules
+
+EXPORTS.md lists what other crates vendor from this crate. The `Step and
+Trap` export (schema v1) consists of three files:
+
+- `shared/eval_types.lsrk`, which holds the `CeOutcome` and
+  `CeTrapInfo` records.
+- `shared/eval.lsrk`, the evaluator with the operations from
+  `shared_api.lsrk`.
+- `shared/redirect.lsrk`, the request 167 resolver.
+
+`python3 oracle/share.py` regenerates the two generated files after any
+source change. `check.sh` refuses stale copies and runs the two
+`shared/*_example_test.lsrk` consumer tests on three arms.
+
 ## Wire and lifetimes
 
 - Wire lowering produces one dispatch word and one operand per instruction.

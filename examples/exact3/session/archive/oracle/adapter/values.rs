@@ -13,7 +13,7 @@ struct Cursor<'a> {
     words: &'a [u64],
     text: &'a [u8],
 }
-trait Sink {
+pub(super) trait Sink {
     fn word(&mut self, value: u64);
     fn bytes(&mut self, value: &[u8]);
 }
@@ -170,11 +170,14 @@ impl Tape {
     }
     pub fn from_entry(e: &Abandoned, seq: u64) -> Self {
         let mut t = Self::default();
-        e.capability.put(&mut t);
-        1u64.put(&mut t);
-        e.why.put(&mut t);
-        seq.put(&mut t);
+        Self::write_entry(e, seq, &mut t);
         t
+    }
+    pub fn write_entry(e: &Abandoned, seq: u64, t: &mut impl Sink) {
+        e.capability.put(t);
+        1u64.put(t);
+        e.why.put(t);
+        seq.put(t);
     }
     pub fn unpack(&self) -> (CapabilityInfo, Option<api::Requested>, u64) {
         let mut c = Cursor {

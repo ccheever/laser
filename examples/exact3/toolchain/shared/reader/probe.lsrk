@@ -1,0 +1,37 @@
+from "xtc_reader.lsrk" import XtcRecordReader, xtc_reader_new, xtc_reader_bind, xtc_reader_take
+
+pub fn test_record_source() -> bool:
+	facets no_gc, fuel
+	var row=xtc_reader_new()
+	if row.source!=0 or xtc_reader_take(edit row:)!=0: return false
+	var want: FixedArray[u8,65]=fixed_new()
+	var current: FixedArray[u8,64]=fixed_new()
+	for n in 0..<66:
+		xtc_reader_bind(edit row:,want: want.as_slice().take(n),current: current.as_slice())
+		var expected: u32=2
+		if n==64: expected=1
+		if row.source!=expected or xtc_reader_take(edit row:)!=expected: return false
+		if row.source!=0 or xtc_reader_take(edit row:)!=0: return false
+	for i in 0..<64:
+		want[i]=1
+		xtc_reader_bind(edit row:,want: want.as_slice().take(64),current: current.as_slice())
+		if xtc_reader_take(edit row:)!=2: return false
+		current[i]=1
+		xtc_reader_bind(edit row:,want: want.as_slice().take(64),current: current.as_slice())
+		if xtc_reader_take(edit row:)!=1: return false
+	return true
+
+@export_abi
+pub fn xtc_shared_probe() -> u32:
+	facets no_gc, fuel
+	if not test_record_source(): return 1
+	return 0
+
+@export_abi
+pub fn xtc_reader_contract(source,n: u32) -> u32:
+	facets no_gc, fuel
+	var data: FixedArray[u8,65]=fixed_new()
+	var row=xtc_reader_new()
+	row.source=source
+	if source<3: xtc_reader_bind(edit row:,want: b"",current: data.as_slice().take(n))
+	return xtc_reader_take(edit row:)

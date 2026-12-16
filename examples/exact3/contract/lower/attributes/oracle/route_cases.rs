@@ -2,7 +2,7 @@ fn words(v: &[u32]) -> String {
     lit(v.iter().flat_map(|x| x.to_le_bytes()).collect::<Vec<_>>())
 }
 
-fn registered(l: &mut Lowerer<'_>) {
+fn registered(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
     use contract_syntax::{
         RouteDecl, RouteParamKindAst, RouteQueryParamDecl, RouteRedirectDecl, RoutesDecl,
     };
@@ -173,14 +173,14 @@ fn registered(l: &mut Lowerer<'_>) {
             P::FullScreen => 2,
             P::ModalOnCompact => 3,
         };
-        let inspect = plan.route_inspectors.iter().any(|v| v.route.0 == i as u32);
+        let inspect = plan.route_inspectors.iter().any(|v| v.route.0 == u32::try_from(i).unwrap());
         let window = plan
             .route_windows
             .iter()
-            .find(|v| v.route.0 == i as u32)
+            .find(|v| v.route.0 == u32::try_from(i).unwrap())
             .map_or(0, |v| v.policy);
         let mut s = [mode, u32::from(inspect), u32::MAX, 0, 0, 0, 0, 0, window];
-        if let Some(b) = plan.route_splits.iter().find(|v| v.route.0 == i as u32) {
+        if let Some(b) = plan.route_splits.iter().find(|v| v.route.0 == u32::try_from(i).unwrap()) {
             s[3..8].copy_from_slice(&[1, b.width, b.min_width, b.min_pane, b.max_pane]);
         }
         if !plan.str(route.detents).is_empty() {
@@ -199,6 +199,51 @@ fn registered(l: &mut Lowerer<'_>) {
             ),
         );
     }
+    let r = file.routes.as_mut().unwrap();
+    let mut keys = Stream::new();
+    let mut parents = Vec::new();
+    let mut excluded = Vec::new();
+    let mut conditions = Vec::new();
+    for (i, row) in r.rows.iter_mut().enumerate() {
+        row.parent = (i != 0).then(|| (i - 1) / 2);
+        parents.push(row.parent.map_or(u32::MAX, |p| u32::try_from(p).unwrap()));
+        row.notfound = i == 5;
+        excluded.push(row.notfound as u8);
+        let target = ["r1", "r1", "r2", "r5", "none", "r3"][i % 6];
+        let value = if i % 7 == 6 {
+            Expr::Ident(String::new(), span)
+        } else {
+            row.guard = Some(contract_syntax::RouteGuardDecl {
+                condition: Expr::Bool(i % 3 != 2, span),
+                redirect_to: target.into(),
+                span,
+            });
+            Expr::Str(target.into(), span)
+        };
+        keys.push(&row.name, &value);
+        conditions.push(u8::from(i % 3 != 2));
+    }
+    l.b.slot("@route_hold", exact_plan::TypesId(0), exact_plan::Code::default());
+    let yes = l.expr_code(&Expr::Bool(true, span), scope, 0).unwrap();
+    let no = l.expr_code(&Expr::Bool(false, span), scope, 0).unwrap();
+    assert_ne!(yes, no);
+    l.compile_route_guards(&file, scope).unwrap();
+    let plan = l.b.plan();
+    for i in 0..parents.len() {
+        let mut published = Vec::new();
+        for guard in plan.route_guards.iter().filter(|g| g.route.0 == u32::try_from(i).unwrap()) {
+            assert!(guard.predicate == yes || guard.predicate == no);
+            assert!(plan.str(guard.slot_name).is_empty());
+            assert!(plan.str(guard.pending_component).is_empty());
+            assert!(plan.str(guard.resources).is_empty());
+            assert!(guard.hold_slot.is_none());
+            published.extend([u8::try_from(guard.redirect_to.0).unwrap(), u8::from(guard.predicate == yes)]);
+        }
+        answer("ancestors", format!(
+            "cl_attributes_ancestors(names:{},parents:{},excluded:{},conditions:{},row:{i},expected:{})",
+            lit(&keys.data), words(&parents), lit(&excluded), lit(&conditions), lit(published)
+        ));
+    }
     l.b = old;
     l.slots = old_slots;
 }
@@ -208,7 +253,7 @@ fn possible_tabs() {
     fn node(s: &str, children: Vec<Node>, n: u32) -> Node {
         let mut a = attrs(s);
         for (i, attr) in a.iter_mut().enumerate() {
-            let at = Span::at(n, i as u32, 1, 1);
+            let at = Span::at(n, u32::try_from(i).unwrap(), 1, 1);
             match &mut attr.value {
                 Expr::Str(_, p) | Expr::Ident(_, p) => *p = at,
                 _ => {}
