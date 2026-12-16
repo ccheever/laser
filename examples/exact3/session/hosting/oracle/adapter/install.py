@@ -122,11 +122,9 @@ path = "lib.rs"
     change('                previous: self.edits.last().and_then(|edit| edit.head),\n            });','''                previous: self.edits.last().and_then(|edit| edit.head),
             });
             let edit=self.edits.last().unwrap();
-            let saved=matches!(edit.source,Some(UndoEdit::Splice(_)));
-            // The sibling module exposes its private argument flag only
-            // through this accessor. It receives exactly one payload.
-            let argument=undo::argument_splice(std::slice::from_ref(edit),edit.point-1).is_some();
-            self.k_points.edits.push(k::ses_hosting_edit_row(edit.point as u64,saved,argument).unwrap());''')
+            self.k_points.edits.push(k::ses_hosting_edit_row(edit.point as u64,false,false).unwrap());''')
+    change('        let journal = &self.journal[..n];','''        self.k_points.refresh_visits(&self.edits);
+        let journal = &self.journal[..n];''')
     between('        self.edits.retain(|edit| edit.point <= n);','    fn note_answers(','''
         self.edits.truncate(self.k_points.rewind(n));
         self.journal.truncate(n);

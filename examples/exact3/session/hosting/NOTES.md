@@ -22,7 +22,7 @@ suite's renderers if it is still absent.
 We need a shared payload format for Record, Answered, Completion, Place
 and Identity. The Debug form omits enclosing callers, so equality needs
 the full Identity. For our splice projection the Rust undo owner reads
-the private SavedSplice.argument using a one-edit lookup on publication.
+the private SavedSplice.argument using a one-edit lookup before replay.
 K stores presence and the argument flag. The inverse field is unused by
 this projection and is set to zero. Undo links and the physical source
 edit still live with the Rust owner.

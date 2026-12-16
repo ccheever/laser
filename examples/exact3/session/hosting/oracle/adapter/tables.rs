@@ -146,6 +146,17 @@ impl Points {
         keep
     }
 
+    // Undo owns the payload and may replace a splice with a barrier
+    // after publication. Project its current state before replay.
+    fn refresh_visits(&mut self,edits:&[AcceptedEdit]) {
+        assert_eq!(self.edits.len(),edits.len());
+        for (row,edit) in self.edits.iter_mut().zip(edits) {
+            let saved=matches!(edit.source,Some(UndoEdit::Splice(_)));
+            let argument=undo::argument_splice(std::slice::from_ref(edit),edit.point-1).is_some();
+            *row=k::ses_hosting_edit_row(row.point,saved,argument).unwrap();
+        }
+    }
+
     fn splice(&self,point:usize)->Option<usize> {
         for (i,page) in self.edits.chunks(PAGE).enumerate() {
             match k::ses_hosting_splice(page,point as u64).unwrap() {

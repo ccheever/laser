@@ -71,7 +71,7 @@ storage and truncates it to K's selected lengths. K writes the disposition
 and verdict errors, joins candidate paths as Unix bytes and decides the
 launch, cleanup and staged offer sequence. The adapter borrows the
 host_edits lookup for a saved splice. Its Rust provider exposes the
-private argument flag through a single-edit lookup at publication.
+private argument flag through a single-edit lookup before replay.
 
 K handles checkpoint positions as u64. The bridge lends one event at a
 time and splits long digest inputs into pages. Each later page extends
@@ -80,6 +80,6 @@ carrier readiness, validates replacement candidates, classifies Answered
 and serializes Identity for comparison. See research.md for limits.
 
 The oracle and benchmark Rust files total 634 lines. The Rust fragments
-under oracle/adapter total 630 lines. The 310-line Python installer also
+under oracle/adapter total 641 lines. The 308-line Python installer also
 contains Rust snippets. These totals omit generated bindings, upstream
 tests and copied dependencies. They contribute no coverage credit.
