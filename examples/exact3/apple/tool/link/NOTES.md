@@ -55,3 +55,12 @@ selection provider's decimal code. The local vendor copies of num
 writer, digits and text are byte-identical to Canvas. Their repeated
 paths are deduplicated by the lead join. The private SDK decoder also
 uses num records and decimal without pulling in the selection graph.
+
+## product_paths.rs
+
+The second checkout requires a cloneable Git revision. The source
+archive's HEAD is absent, so the two ignored tests stop at git rev-parse
+before the alternate checkout can call K. The hourly capture has a
+separate destination contract. Leaving it unset skips work. A new
+commit of a copy would not have the oracle identity. The probe models
+the absent revision. The actual failure comes from git, not K.
