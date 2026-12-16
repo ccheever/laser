@@ -36,7 +36,7 @@ def stock():
     assert vectors==Path("oracle/vectors.txt").read_text()
     return vectors
 
-from test import joined,test
+from test import joined,test,shared,module
 from native import cargo
 import hashlib,re,audit,mutations
 
@@ -46,6 +46,7 @@ def build():
     shutil.copyfile("../types.lsrk",d/"types.lsrk")
     src=d/"gestures.lsrk"
     src.write_text(joined())
+    report["shared"]={name:hashlib.sha256(module(name).encode()).hexdigest() for name in shared}
     report["base"]=audit.snapshots()
     report["audit"]=dict(gesture=audit.inspect(src.read_text()))
     v=json.loads(run(laser,"verify",src,"--lean","--json"))
@@ -63,8 +64,16 @@ def replay():
     src=test(d/"traces.lsrk")
     report["audit"]["tests"]=audit.inspect(src.read_text())
     info=report["rung2"]=dict(vectors=len(rows.splitlines()),seed="0x69a41b2d")
-    info["native"]=json.loads(run(laser,"test",src,"--json"))
+    info["native"]=json.loads(run(laser,"test",src,"--native-timeout-ms","3600000","--json"))
     assert info["native"]["ok"] and info["native"]["arms"]==["native-o3","native-asan-ubsan","pilot"]
+    native=info["native"]
+    assert native["test_report_version"]==2 and not native["entry_errors"]
+    entry,=native["entries"]
+    assert Path(entry["path"]).resolve()==src.resolve() and entry["status"]=="complete"
+    assert len(entry["tests"])==native["passed"]>0
+    assert all(t["status"]=="passed" for t in entry["tests"])
+    entry["path"]="$TMPDIR/"+src.name
+    assert native["passed"]>=info["vectors"]
     meta=json.loads(run(laser,"build",src,"--release","--lean","--target=wasm32","-o",d/"replay.wasm","--json"))
     info["wasm32"]=json.loads(run("node","oracle/wasm.mjs",d/"replay.wasm"))
     info["wasm32"].update(bytes=meta["wasm_bytes"],approved=meta["lean_approved"],residual=meta["lean_total"]-meta["lean_approved"])

@@ -65,7 +65,14 @@ fn at_seeds_finish(edit job: Slice[u64], published: bool) -> i64:
 
 fn at_seeds_read(edit job: Slice[u64], capacity: u32) -> i64:
 	let n=job[17]
-	if n>=as_u64(capacity): return at_seeds_need(edit job:, phase: 2, arg: 1, size: n+32768)
+	if n==4294967295:
+		// The last byte may be the end of the file. Probe once in a separate
+		// byte before deciding that the portable source window is too short.
+		return at_seeds_request(edit job:, phase: 3, op: 8, handle: 1, arg: 4, offset: 0, count: 1, flags: 0)
+	if n>=as_u64(capacity):
+		var size=n+32768
+		if size>4294967295: size=4294967295
+		return at_seeds_need(edit job:, phase: 2, arg: 1, size:)
 	return at_seeds_request(edit job:, phase: 3, op: 8, handle: 1, arg: 1, offset: n, count: as_u64(capacity)-n, flags: 0)
 
 fn at_seeds_write(edit job: Slice[u64]) -> i64:
@@ -172,6 +179,9 @@ fn at_seeds_step(mode: u32, path, dir, clean, seed: Slice[u8], only: bool, done:
 			return at_seeds_close(edit job:, phase: 11)
 		if phase==3:
 			if err==0 and n==0: return at_seeds_close(edit job:, phase: 4)
+			if err==0 and job[13]==4:
+				job[4]=5
+				return at_seeds_close(edit job:, phase: 11)
 			if err==0: job[17]+=n
 			return at_seeds_read(edit job:, capacity: clean.len)
 		if err==0 and n==0:

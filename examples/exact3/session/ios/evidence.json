@@ -4,7 +4,7 @@
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "plan_sha256": "333b36dbb2d910ac4d29d10f4125b71c50188af7e5fb32a9b9a7ea1b2b525a90",
-  "sha256": "8b38db56f8e5cff3e42e4f04c3527b4219b444897509b586f4fb294ddf0fa627",
+  "sha256": "f3b8527a8876fb02654d8ea8b10433c8f982aabd7d8462e3bca962763e0f58e7",
   "rung1": {
     "commands": [
       "$LASER verify $WORK/ios.lsrk --lean --target=native64 --json",
@@ -17,12 +17,12 @@
       "$LASER build $WORK/ios.lsrk --lean --release --target=wasm32 -o $WORK/ios.wasm"
     ],
     "native64": {
-      "approved": 602,
-      "residual": 370
+      "approved": 625,
+      "residual": 413
     },
     "wasm32": {
-      "approved": 602,
-      "residual": 370
+      "approved": 625,
+      "residual": 413
     },
     "plan_native64": {
       "approved": 381,
@@ -58,7 +58,7 @@
       "container": 1000000
     },
     "vectors": 197,
-    "private": 33,
+    "private": 34,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -259,8 +259,8 @@
       ],
       [
         "main",
-        "argc!=2",
-        "argc!=3",
+        "job[3]==4",
+        "job[3]==5",
         "lease_scanner"
       ],
       [
@@ -276,7 +276,7 @@
         "plan_0"
       ]
     ],
-    "wasm": 230,
+    "wasm": 231,
     "plan_vectors": 2,
     "plan_wasm": 2
   }

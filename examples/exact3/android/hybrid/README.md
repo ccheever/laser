@@ -431,6 +431,7 @@ are tracked in [LEAD-NOTES.md](LEAD-NOTES.md).
 | Command | Work |
 |---|---|
 | `./check.sh` | Assignment audit, Rust harvest and reference tests, Lean on two targets, three-arm replay, wasm32 execution, native stress comparison, Rust adapter, bypass seeds, directed K mutations and review of recorded mechanical trials. |
+| `./check.sh incremental` | Same joined build, stock and integrated Rust suites, lead checks and shared tests. Uses saved standalone group evidence only for identical inputs. The first run tests every group. |
 | `./check.sh audit` | All standard checks with fresh mechanical edits on the field files and each landed group. Each group records sample counts per file. |
 | `./check.sh jvm` | Build the joined replacement package in a separate target directory. Explicitly select the four ignored host JVM suites for Kotlin full and stub hosts, native views, canvas hit testing and predictive Back. |
 | `./check.sh build` | Native static library, bindings and wasm32 without a Rust tree. |

@@ -43,4 +43,15 @@ pub fn replay() {
         };
         println!("del_expect_cursor(start: {start},mode: {mode},distance: {d},negative: {neg},ok: {ok},end: {end},expected: {})",literal(&buf[..count]));
     }
+
+    for keys in [["a","ab","b"],["app.js","app.js.map","index.html"],["a","aa","aaa"]] {
+        let map:std::collections::BTreeMap<_,_>=keys.into_iter().map(|k|(k,())).collect();
+        let names=keys.concat();
+        let a=keys[0].len();
+        let b=a+keys[1].len();
+        for key in keys.into_iter().chain(["","a.","app.js.m","app.js.map!","aaaa"]) {
+            let at=map.keys().position(|k|*k==key).unwrap_or(map.len());
+            println!("del_expect_prefix(names: {},a: {a},b: {b},key: {},index: {at})",literal(names.as_bytes()),literal(key.as_bytes()));
+        }
+    }
 }

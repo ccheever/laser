@@ -1,0 +1,41 @@
+// Each token names one open file description. A duplicate can still
+// exist in a child. Unlock explicitly before closing the owner's copy.
+pub record LeaseState:
+	file: u64
+	wait: u32
+	phase: u32
+
+pub fn lease_start(file: u64, wait: bool) -> LeaseState:
+	var mode: u32=0
+	if wait: mode=1
+	return LeaseState(file:,wait: mode,phase: 0)
+
+// 1 probe selector, 2 probe symlink, 3 wait for lock, 4 try lock,
+// 5 lease held, 6 unlock, 7 release fd, 8 done. Probe failure is
+// negative evidence. Lock failure still owns the fd until close.
+pub fn lease_advance(edit s: LeaseState, positive: bool, release: bool) -> u32:
+	requires s.phase<=8
+	let prior=s.phase
+	if prior==0:
+		s.phase=4
+		if s.wait==1: s.phase=1
+	if prior==1:
+		s.phase=2
+		if positive: s.phase=4
+	if prior==2:
+		s.phase=3
+		if positive: s.phase=4
+	if prior==3 or prior==4:
+		s.phase=7
+		if positive: s.phase=5
+	if prior==5 and release: s.phase=6
+	if prior==6: s.phase=7
+	if prior==7: s.phase=8
+	return s.phase
+
+pub fn lease_find(rows: Arena[LeaseState], file: u64) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let s=rows.at(i)
+		if s.file==file and s.phase==5: return i
+	return 4294967295

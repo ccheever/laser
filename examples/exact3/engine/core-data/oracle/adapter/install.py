@@ -30,7 +30,15 @@ def install(src):
         f.write(Path("oracle/adapter/shapes.rs").read_text())
     p=src/"terminal_surface.rs"
     s=p.read_text()
-    p.write_text(s[:s.index("impl Default")]+s[s.index("pub type Project"):s.index("pub fn project")]+Path("oracle/adapter/terminal.rs").read_text())
+    p.write_text(s[:s.index("impl Default")]+s[s.index("pub type Project"):s.index("pub(super) struct Samples")]+Path("oracle/adapter/terminal.rs").read_text()+Path("oracle/adapter/terminal_store.rs").read_text())
+    section("lib.rs","            term_samples\n","        } else if sampled_host {",
+            """            term_samples.get_or_insert_with(||
+                Box::new(terminal_surface::Samples::new(initial, project))).link(resources.len());
+""")
+    replace("book.rs",".map_or(&[], |surf| &surf.rows)",".map_or(&[], |surf| surf.rows())")
+    replace("book.rs","(surf.sample != sample).then(|| core::mem::replace(&mut surf.sample, sample))","surf.replace(sample)")
+    replace("book.rs","s.rows.binary_search(&index).is_ok()","s.contains(index)")
+    replace("book.rs","&s.sample))","&s.sample()))")
     p=src/"viewport.rs"
     s=p.read_text()
     p.write_text(s[:s.index("pub fn with_host_body")]+s[s.index("pub const fn from_points"):s.index("fn project_segment")]+Path("oracle/adapter/viewport.rs").read_text())

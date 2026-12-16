@@ -1,0 +1,43 @@
+// A lookup borrows the pending bytes (slot 1) and the signer store
+// (slot 2). Resolve the source only after the sequence check.
+pub record XtcRecordReader:
+	source: u32
+
+sum XtcRecordChoice:
+	Pending
+	Stored
+	Empty
+
+pub fn xtc_reader_new() -> XtcRecordReader:
+	return XtcRecordReader(source: 0)
+
+fn xtc_reader_equal(want, current: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return want.len==current.len and current.eq_at(0,want)
+
+fn xtc_reader_select(edit row: XtcRecordReader, want, current: Slice[u8], accept: fn(want: Slice[u8], current: Slice[u8]) -> bool) -> unit:
+	facets no_gc, fuel
+	if accept(want:,current:): row.source=1
+	else: row.source=2
+
+pub fn xtc_reader_bind(edit row: XtcRecordReader, want, current: Slice[u8]) -> unit:
+	requires row.source==0 and current.len==64
+	facets no_gc, fuel
+	xtc_reader_select(edit row:,want:,current:,accept: xtc_reader_equal)
+
+fn xtc_reader_choice(source: u32) -> XtcRecordChoice:
+	if source==1: return XtcRecordChoice.Pending
+	if source==2: return XtcRecordChoice.Stored
+	return XtcRecordChoice.Empty
+
+// Consume the selected source before invoking it. A failed read must
+// never fall back to another source or fire the same callback twice.
+pub fn xtc_reader_take(edit row: XtcRecordReader) -> u32:
+	requires row.source<=2
+	facets no_gc, fuel
+	let op=xtc_reader_choice(row.source)
+	row.source=0
+	match op:
+		XtcRecordChoice.Pending: return 1
+		XtcRecordChoice.Stored: return 2
+		XtcRecordChoice.Empty: return 0

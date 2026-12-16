@@ -1,7 +1,7 @@
 {
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rungs": {
     "1": {
       "commands": [
@@ -15,27 +15,41 @@
         "laser build location.lsrk --lean --release --target=wasm32 -o location.wasm"
       ],
       "native64": {
-        "approved": 216,
-        "residual": 136
+        "approved": 395,
+        "residual": 230
       },
       "wasm32": {
-        "approved": 216,
-        "residual": 136
-      }
+        "approved": 395,
+        "residual": 230
+      },
+      "provider_sha256": "0326feb25ac76c546a82332bdc06e9d617e7885096f9f8f1c8d5cb6a09f3f800"
     },
     "2": {
       "commands": [
         "laser test suite.lsrk --json",
         "laser build suite.lsrk --lean --release --target=wasm32 -o suite.wasm",
         "node ./oracle/wasm.js suite.wasm",
+        "laser test packet_tests.lsrk --json",
+        "laser build packet_tests.lsrk --lean --release --target=wasm32 -o packet_tests.wasm",
+        "node ./oracle/wasm.js packet_tests.wasm",
+        "rustc --edition=2021 -O --cfg test live.rs -L abi -lstatic=routes",
+        "./live",
+        "rustc --edition=2021 -O lifecycle.rs -L abi -lstatic=routes",
+        "./lifecycle",
         "rustc --edition=2021 -O keys.rs -L abi -lstatic=routes",
         "./keys",
         "rustc --edition=2021 -O selector.rs",
-        "./selector"
+        "./selector",
+        "rustc --edition=2021 packet_probe.rs -L abi -lstatic=provider",
+        "./packet_probe",
+        "rustc --edition=2021 -O reader.rs -L abi -lstatic=routes",
+        "./reader",
+        "rustc --edition=2021 -O book.rs -L abi -lstatic=routes",
+        "./book"
       ],
       "tests": {
         "ok": true,
-        "passed": 104,
+        "passed": 119,
         "failed": 0,
         "pilot_fuel": 5000000,
         "fuel_exhausted": 0,
@@ -45,54 +59,698 @@
           "pilot"
         ],
         "failures": [],
-        "elapsed_ms": 3613.95
+        "elapsed_ms": 7754.813,
+        "test_report_version": 2,
+        "entry_errors": 0,
+        "entries": [
+          {
+            "path": "$WORK/suite.lsrk",
+            "status": "complete",
+            "tests": [
+              {
+                "name": "test_ce_routes_short_coverage",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_short_loans",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_cache_lifetime",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_change",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_reader_requests",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_cache_bounds",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_empty_hold",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_intents",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_fence_storage",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_lazy_scan",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_ancestor_key",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_refusal",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_flight",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_dialog_lookup",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_dialog_batch",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_lookup_missing",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_flight_ids",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_flight_commands",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_flight_revision",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_flight_clear_only",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_guard_order",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_guard_edges",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_last_guard",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_live_set",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_cached_path",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_fallback_path",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_names",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_intent",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_turn",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_fences",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_top_key",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_inspector",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_orders",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_outlet",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_group_boundary",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_stack_selection",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_number_priority",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_inspector_tail",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_0",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_8",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_16",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_24",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_32",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_40",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_48",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_56",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_64",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_72",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_80",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_88",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_96",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_104",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_112",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_120",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_128",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_136",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_144",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_152",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_160",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_168",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_176",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_184",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_192",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_200",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_208",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_216",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_224",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_232",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_240",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_248",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_256",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_264",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_272",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_280",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_288",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_296",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_304",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_312",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_320",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_328",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_336",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_344",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_352",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_360",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_368",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_376",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_384",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_392",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_400",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_408",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_416",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_424",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_432",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_440",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_448",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_456",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_464",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_472",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_480",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_488",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_496",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_504",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_512",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_520",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_528",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_536",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_544",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_552",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_560",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_568",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_576",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_584",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_592",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_600",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_608",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_616",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_624",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_632",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_rows_640",
+                "status": "passed"
+              }
+            ],
+            "imported_tests": [],
+            "fuel_exhausted": 0,
+            "error": null
+          }
+        ]
       },
       "coverage_vectors": 96,
-      "wasm_passed": 104,
+      "wasm_passed": 119,
+      "provider_tests": {
+        "ok": true,
+        "passed": 5,
+        "failed": 0,
+        "pilot_fuel": 5000000,
+        "fuel_exhausted": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "failures": [],
+        "elapsed_ms": 8537.587,
+        "test_report_version": 2,
+        "entry_errors": 0,
+        "entries": [
+          {
+            "path": "$WORK/packet_tests.lsrk",
+            "status": "complete",
+            "tests": [
+              {
+                "name": "test_route_crease",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_direct",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_verbs",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_parent",
+                "status": "passed"
+              },
+              {
+                "name": "test_ce_routes_render",
+                "status": "passed"
+              }
+            ],
+            "imported_tests": [],
+            "fuel_exhausted": 0,
+            "error": null
+          }
+        ],
+        "wasm_passed": 5
+      },
       "sweeps": {
         "covered.lsrk": {
+          "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
           "seeded": 40,
           "refused": 40,
-          "sha256": "2c96609f40e83641d7010188cb7a5f575fa843b42da78aaaa3eb75e7635b598c"
+          "sha256": "2c96609f40e83641d7010188cb7a5f575fa843b42da78aaaa3eb75e7635b598c",
+          "sweep_sha256": "30945113b2f0c9a51e7b250d46528365245289033c63a7a1bc6d836de85f091e"
         },
         "cache.lsrk": {
+          "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
           "seeded": 40,
           "refused": 38,
-          "sha256": "26d9126b5a2624f3c2540d5457806fecfb2cbd7f3f1472513f856653ca23ab37"
+          "sha256": "26d9126b5a2624f3c2540d5457806fecfb2cbd7f3f1472513f856653ca23ab37",
+          "sweep_sha256": "ba2077438d404edc7e39982147b23ad6cb8bbfc0a584803743a358e1bf45b418"
         },
         "routing.lsrk": {
+          "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
           "seeded": 40,
           "refused": 40,
-          "sha256": "300675723a661851685290baf736b52339a018fbfa19f22665a06ed749bd5e65"
+          "sha256": "300675723a661851685290baf736b52339a018fbfa19f22665a06ed749bd5e65",
+          "sweep_sha256": "ce3feff88ed246da423037f2cc9bf81bbcc0e5fed7b591f72a5b5600cf4a505b"
         },
         "navigation.lsrk": {
+          "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
           "seeded": 40,
           "refused": 40,
-          "sha256": "7bf585839653cc955cd915c51943577b85def0ddec22ef41e7642b1f7777a4c9"
+          "sha256": "7bf585839653cc955cd915c51943577b85def0ddec22ef41e7642b1f7777a4c9",
+          "sweep_sha256": "fb73b6cae80a4ece50c54de7d841221b461f1062414fd2cedbdb36012f17b1a6"
         },
         "dialogs.lsrk": {
+          "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
           "seeded": 40,
           "refused": 40,
-          "sha256": "5664be3734f58149aca347b698690809ea4a7bea12787e921d159689443397c4"
+          "sha256": "5664be3734f58149aca347b698690809ea4a7bea12787e921d159689443397c4",
+          "sweep_sha256": "12bdef6badabe3f75305dd7156b325ce3c10fb2bc7b887e9ed3de82b26cfb3a9"
         },
         "guards.lsrk": {
+          "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
           "seeded": 40,
           "refused": 40,
-          "sha256": "9f31c6552e02fb130067310a9d4e5e0cd71e164fdd2993fe5f037e51a4774001"
+          "sha256": "9f31c6552e02fb130067310a9d4e5e0cd71e164fdd2993fe5f037e51a4774001",
+          "sweep_sha256": "3ac23fc12bbdd16f9179770204231d97f7a8616c6cfac4fff49260c4effafef0"
         },
         "diagnostic.lsrk": {
+          "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
           "seeded": 40,
           "refused": 40,
-          "sha256": "e05eacaae7f809ae66358c223f063a882793fd334f5f2fe68254795e1fccdb4d"
+          "sha256": "e05eacaae7f809ae66358c223f063a882793fd334f5f2fe68254795e1fccdb4d",
+          "sweep_sha256": "cf7559015675e2758b2f439714e087751cc2d7d5d9f62a89e857cb1896d409ae"
         },
         "names.lsrk": {
+          "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
           "seeded": 33,
           "refused": 33,
-          "sha256": "12c7cdc41b6cddcb783122336e303d0e3085029a4ffbf8483fb0f00809d0709c"
+          "sha256": "12c7cdc41b6cddcb783122336e303d0e3085029a4ffbf8483fb0f00809d0709c",
+          "sweep_sha256": "8bd8d874731c9d2a0afdf3db33ef2aaf0c8d6f82de332c1bed93d940674a9fde"
+        },
+        "visits.lsrk": {
+          "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "seeded": 40,
+          "refused": 38,
+          "sha256": "86188cf1112ae2711ad1c89f352dd79690f9059373d83b61ad06cb16012663a2",
+          "sweep_sha256": "37cbd99dcf6479de86566ac51c9168127bce8b6a8f7d10149471721560a712b9"
+        },
+        "actions.lsrk": {
+          "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "seeded": 40,
+          "refused": 38,
+          "sha256": "21b1610e7bebbd369f053d790a2fa9bb644109ce7f47813b05064f72f97b67cd",
+          "sweep_sha256": "2ebaaa964eae2f1214d99d7c82b9005641ef5765544f985033871c739c3cedab"
+        },
+        "mounts.lsrk": {
+          "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "seeded": 40,
+          "refused": 38,
+          "sha256": "3bbea3fee924402cee6f17ea32c822ececb0514bf6d6922784edd8c64b483b63",
+          "sweep_sha256": "488ffb08a209d1ebc1189e7ab44dd28cbe9cd3396e757c96691ffbf865f04d8b"
+        },
+        "cursor.lsrk": {
+          "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "seeded": 40,
+          "refused": 40,
+          "sha256": "15a74ca214868faa43c2a30fb13b601906170270f08ac1b0f2c07d42426656b7",
+          "sweep_sha256": "2add3b481f06e2d276c2b5e234c255d553370814c2fa3126d7f760ec48489fd8"
+        },
+        "flight.lsrk": {
+          "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "seeded": 40,
+          "refused": 38,
+          "sha256": "910f97c4a377b49d51d350221c22e976515b0dec1c097fc5cda25b22e13ff5a7",
+          "sweep_sha256": "7c73ca9b246082faf6bcbd2125157ae60569327eb24c77dc8b15e1bbd2ae1bf3"
+        },
+        "reader.lsrk": {
+          "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "seeded": 40,
+          "refused": 40,
+          "sha256": "00b804c3b451b5851f1dda210ec131f3728091645a5cbcbb1aa5d7f238c15225",
+          "sweep_sha256": "1f5dc8d0935742278046d5c142b1b1de471b363814eedaae2c671e3f7dfd4de3"
+        },
+        "selection.lsrk": {
+          "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "seeded": 40,
+          "refused": 40,
+          "sha256": "01da73e6dcc9c4012916cfc7ea1785816110520c225f6c6f368687dc34285f18",
+          "sweep_sha256": "8a656a4aef875b04ee4eb697014ecf0eb847088efa6c3aa892b2a5ce49007597"
+        },
+        "packet.lsrk": {
+          "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "seeded": 40,
+          "refused": 38,
+          "sha256": "b482b80df21e50fd80917d88a556182cf716cc7b502ebd244480123aea22eeb4",
+          "sweep_sha256": "7455848cb0d39ab756f1a4c80f6efcecc7fa4ef0ba46faa3a66e52bbe9d65113"
+        },
+        "spelling.lsrk": {
+          "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "seeded": 40,
+          "refused": 39,
+          "sha256": "8ec03377d62c014d9407c78fe7c5e0b3c4e0229f7cb0e479e61d03cfd26d0ec1",
+          "sweep_sha256": "ae7cb52f52fe6f6badf6d9e0060340a5af48f7ddd25affe986278bf08eee2af3"
         }
       },
-      "sweep_command": "./oracle/mutations.sh covered cache routing navigation dialogs guards diagnostic names",
+      "sweep_command": "./oracle/mutations.sh covered cache routing navigation dialogs guards diagnostic names visits actions mounts cursor flight reader selection packet spelling",
       "refused": {
+        "selection.lsrk": {
+          "command": "laser test fault_selection.lsrk --json",
+          "failed": 1
+        },
+        "flight.lsrk": {
+          "command": "laser test fault_flight.lsrk --json",
+          "failed": 1
+        },
+        "reader.lsrk": {
+          "command": "laser test fault_reader.lsrk --json",
+          "failed": 1
+        },
+        "cursor.lsrk": {
+          "command": "laser test fault_cursor.lsrk --json",
+          "failed": 1
+        },
+        "mounts.lsrk": {
+          "command": "laser test fault_mounts.lsrk --json",
+          "failed": 1
+        },
+        "visits.lsrk": {
+          "command": "laser test fault_visits.lsrk --json",
+          "failed": 1
+        },
+        "actions.lsrk": {
+          "command": "laser test fault_actions.lsrk --json",
+          "failed": 1
+        },
         "names.lsrk": {
           "command": "laser test fault_names.lsrk --json",
           "failed": 1
@@ -115,7 +773,7 @@
         },
         "dialogs.lsrk": {
           "command": "laser test fault_dialogs.lsrk --json",
-          "failed": 1
+          "failed": 3
         },
         "guards.lsrk": {
           "command": "laser test fault_guards.lsrk --json",
@@ -124,7 +782,36 @@
         "diagnostic.lsrk": {
           "command": "laser test fault_diagnostic.lsrk --json",
           "failed": 1
+        },
+        "packet.lsrk": {
+          "command": "laser test fault_packet.lsrk --json",
+          "failed": 1
+        },
+        "spelling.lsrk": {
+          "command": "laser test fault_spelling.lsrk --json",
+          "failed": 1
         }
+      },
+      "selectors": {
+        "seed": 1209,
+        "count": 1000000,
+        "covered_nodes": 8740284
+      },
+      "live_cache": {
+        "seed": 1209,
+        "count": 1000000,
+        "clear": 83207,
+        "forget": 83284,
+        "unavailable": 63686,
+        "refresh": 383290,
+        "hit": 553024
+      },
+      "lifecycle": {
+        "seed": 1209,
+        "count": 1000000,
+        "refused": 71443,
+        "stale": 125278,
+        "consumed": 17140
       },
       "navigation_keys": {
         "count": 1000000,
@@ -197,6 +884,24 @@
           "total": 9,
           "product_probes": 0
         }
+      },
+      "campaign": {
+        "commands": [
+          "cargo build --offline --locked -p exact-route -p exact-core -p exact-location --message-format=json",
+          "rustc --edition=2021 --cfg feature=\"development\" -O campaign.rs -L abi -lstatic=routes -lstatic=provider with Cargo artifacts",
+          "./campaign"
+        ],
+        "seed": 1209,
+        "geometry": 1000000,
+        "turns": 1000000,
+        "refusals": 305063,
+        "projections": 2000000,
+        "locations": 1000000,
+        "displays": 1000000
+      },
+      "reader": {
+        "keys": 1000000,
+        "positions": 2295
       },
       "extended_native": {
         "commands": [
@@ -309,7 +1014,7 @@
         "ignored": 6
       },
       "negative_controls": {
-        "skip_ce_routes_entry": {
+        "skip_ce_routes_index": {
           "command": "cargo test --offline --locked -p exact-core-engine --lib a_hundred_refused_repeats_are_a_hundred_turns_each_with_its_diagnostic",
           "flags": "",
           "exit": 101,
@@ -317,6 +1022,24 @@
           "failed": 1,
           "ignored": 0,
           "expected_failure": "a_hundred_refused_repeats_are_a_hundred_turns_each_with_its_diagnostic"
+        },
+        "skip_ce_routes_apply": {
+          "command": "cargo test --offline --locked -p exact-core-engine --lib a_hundred_refused_repeats_are_a_hundred_turns_each_with_its_diagnostic",
+          "flags": "",
+          "exit": 101,
+          "passed": 0,
+          "failed": 1,
+          "ignored": 0,
+          "expected_failure": "a_hundred_refused_repeats_are_a_hundred_turns_each_with_its_diagnostic"
+        },
+        "skip_ce_routes_cover": {
+          "command": "cargo test --offline --locked -p exact-core-engine --lib a_scrolls_answer_is_the_whole_rule_over_the_live_scene",
+          "flags": "",
+          "exit": 101,
+          "passed": 0,
+          "failed": 1,
+          "ignored": 0,
+          "expected_failure": "a_scrolls_answer_is_the_whole_rule_over_the_live_scene"
         },
         "skip_ce_routes_judge": {
           "command": "cargo test --offline --locked -p exact-core-engine --lib a_scroll_is_judged_by_the_route_and_not_by_the_presented_scene",
@@ -327,7 +1050,34 @@
           "ignored": 0,
           "expected_failure": "a_scroll_is_judged_by_the_route_and_not_by_the_presented_scene"
         },
-        "skip_ce_routes_resolve": {
+        "skip_ce_routes_scan": {
+          "command": "cargo test --offline --locked -p exact-core-engine --lib a_clean_scroll_reads_the_same_entries_whatever_was_visited",
+          "flags": "",
+          "exit": 101,
+          "passed": 0,
+          "failed": 1,
+          "ignored": 0,
+          "expected_failure": "a_clean_scroll_reads_the_same_entries_whatever_was_visited"
+        },
+        "skip_ce_routes_receive": {
+          "command": "cargo test --offline --locked -p exact-core-engine --lib dialog_commands_follow_action_order",
+          "flags": "--cfg exact_native --cfg exact_typography --cfg exact_scene_admission --cfg exact_dialogs",
+          "exit": 101,
+          "passed": 0,
+          "failed": 1,
+          "ignored": 0,
+          "expected_failure": "dialog_commands_follow_action_order"
+        },
+        "skip_ce_routes_slot": {
+          "command": "cargo test --offline --locked -p exact-core-engine --lib dialog_commands_follow_action_order",
+          "flags": "--cfg exact_native --cfg exact_typography --cfg exact_scene_admission --cfg exact_dialogs",
+          "exit": 101,
+          "passed": 0,
+          "failed": 1,
+          "ignored": 0,
+          "expected_failure": "dialog_commands_follow_action_order"
+        },
+        "skip_ce_routes_dispatch": {
           "command": "cargo test --offline --locked -p exact-core-engine --lib dialog_commands_follow_action_order",
           "flags": "--cfg exact_native --cfg exact_typography --cfg exact_scene_admission --cfg exact_dialogs",
           "exit": 101,
@@ -350,8 +1100,8 @@
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "laser": "laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94",
-  "source_sha256": "0926c63789854ff3baed4a3bf0903b3bc889be8bf507d465aab80e2492d3d869",
+  "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "source_sha256": "6f31556874a38b141427911d7c6b1ac5216e6b9fcca0cacd56015cd6a756f232",
   "verified_rung": 2,
   "passed": false
 }

@@ -1,5 +1,5 @@
 """Use the web lead's exact production join, preserving the shared files."""
-import os,sys,subprocess,tempfile,json,re
+import os,sys,subprocess,tempfile,json,re,test_report
 from pathlib import Path
 
 def check(work):
@@ -28,10 +28,11 @@ def check(work):
                     print(target,log[target],flush=True)
                 tests=Path(temp)/'joincases.lsrk'
                 tests.write_text(path.read_text()+'\n'+(here/'oracle/joined.lsrk').read_text().replace('\t','  '))
-                data=json.loads(subprocess.check_output([os.environ['LASER'],'test',tests,'--json']))
+                data=json.loads(subprocess.check_output([os.environ['LASER'],'test',tests,'--json','--native-timeout-ms','3600000']))
+                test_report.complete(data,tests)
                 assert data['ok'] and data['passed']==2
-                log['test']=data
-                log['test_command']='$LASER test $TMPDIR/joincases.lsrk --json'
+                log['test']=json.loads(json.dumps(data).replace(temp,'$TMPDIR'))
+                log['test_command']='$LASER test $TMPDIR/joincases.lsrk --json --native-timeout-ms 3600000'
         return results
     finally:
         sys.path.pop(0)

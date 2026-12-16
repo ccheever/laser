@@ -10,6 +10,13 @@ K call that commits a Height value or produces the kernel's typed
 WrongKind diagnostic. A private handle allocator here would not
 publish colors visible to the kernel and its other consumers.
 
+Rechecked after merging port/exact3 at compiler 335a4d45 (update 6):
+kernel/style/coverage.csv still marks src/generated.rs partial with
+"Rust holds typed payloads and relative rows". Update 6's shared
+records and borrowed arenas would let that lane move the patch into K;
+this crate would then vendor it unchanged. Declaring the patch here
+would fork the shared types file.
+
 Both reduced K files in repro/ run as part of the main suite. They
 use the real helper implementations with the same three-byte Height
 value. Each reaches the point where the typed setter must decide.
@@ -17,8 +24,8 @@ These are reproducible requests for a missing dependency. Both compile.
 
 | File | Reproducer | Rust function spans that depend on this runtime |
 | --- | --- | --- |
-| decorations.rs | repro/decorations.lsrk | 18–49 and 202–210, 41/328 lines (12.5%) |
-| bridge.rs | repro/bridge.lsrk | 176–217, 349–407, 565–567, 575–662, 777–783, 787–808, 811–815, 820–844, 847–856, 858–867, 870–949 and 988–1001, 365/1,038 lines (35.2%) |
+| decorations.rs | repro/decorations.lsrk | 18–49 and 202–210, 41/327 lines (12.5%) |
+| bridge.rs | repro/bridge.lsrk | 176–217, 349–407, 565–567, 575–662, 777–783, 787–808, 811–815, 820–844, 847–856, 858–867, 870–949 and 988–1001, 365/1,037 lines (35.2%) |
 
 These are inclusive function spans, an upper bound on the affected
 lines. K already chooses the write, sorts names, advances the request
@@ -191,7 +198,7 @@ wide and color-mix keyframes were refused alike by Rust and K. The
 switch to base/libm belongs to the colour and Motion lanes. When their
 copy changes, this crate takes it unchanged.
 
-## Friction on compiler 91ed8193
+## Friction on compilers 91ed8193 and 335a4d45
 
 * A helper that returns a slice of its argument is refused:
 
@@ -201,4 +208,5 @@ copy changes, this crate takes it unchanged.
   gives LSR1002 (a function cannot return a slice view without a
   `project` root). The JSON key merge sort needed two keys at once, so
   kh_key_cmp takes both node indices and compares inside one function.
-  I would prefer a returned view tied to its argument's loan.
+  I would prefer a returned view tied to its argument's loan. The same
+  reproducer still gives LSR1002 on 335a4d45.

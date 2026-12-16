@@ -1,0 +1,54 @@
+// Persistent world accounting. The consumer keeps the generated record
+// between turns. Stage 2 precedes ready(), which may fail. A suspended
+// turn skips ready and is charged when it returns. 15 is already closed.
+pub record GnCounts:
+	turns: u64
+	idle: u64
+	frames: u64
+	resting: u64
+	samples: u64
+
+@export_abi
+pub fn gn_account(edit counts: GnCounts, request: u32, s: Slice[u32], timing: bool) -> u32:
+	requires s.len>=12
+	if request==15: return 0
+	if request==2 or s[1]!=0: counts.turns=counts.turns+as_u64(s[8])
+	if request==2: return 0
+	counts.idle=counts.idle+as_u64(s[9])
+	counts.resting=counts.resting+as_u64(s[11])
+	if s[10]==0: return 0
+	var flags: u32=0
+	if counts.frames==0: flags=1
+	counts.frames=counts.frames+as_u64(s[10])
+	if timing:
+		counts.samples=counts.samples+1
+		flags=flags|2
+	return flags
+
+pub record GnDemand:
+	active: u32
+	epoch: u32
+
+@export_abi
+pub fn gn_publish_demand(edit last: GnDemand, active: bool, epoch: u32) -> bool:
+	var flag: u32=0
+	if active: flag=1
+	if flag==last.active and epoch==last.epoch: return false
+	last.active=flag
+	last.epoch=epoch
+	return true
+
+// Drain a batch. Previous 0 is entry, 1 a wait and 2 delivery.
+// The host reads the clock after every delivery even on a poll.
+// 1 wait, 2 deliver and publish, 3 or 4 return, 5 poll, 6 wait out deadline.
+@export_abi
+pub fn gn_batch(previous, result: u32, closed, keep: bool) -> u32:
+	if previous==1:
+		if result==2: return 4
+		if result==1: return 3
+		return 2
+	if previous==2:
+		if keep: return 6
+		return 5
+	if closed: return 3
+	return 1

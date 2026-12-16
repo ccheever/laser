@@ -1,12 +1,3 @@
-    let mut names=vec![];
-    let mut rows=vec![];
-    for node in &rig{
-        let p=node.rest;
-        rows.extend([node.parent,node.source,node.name.len()as u32]);
-        rows.extend([p.translation.x,p.translation.y,p.translation.z,p.rotation.x,p.rotation.y,p.rotation.z,p.rotation.w,
-            p.scale.x,p.scale.y,p.scale.z].map(f32::to_bits));
-        names.extend(node.name.as_bytes());
-    }
     let (mut clips,mut curves,mut keys)=(vec![],vec![],vec![]);
     for a in &animations{
         clips.extend([a.name.len()as u32,a.length,a.curves.len()as u32]);

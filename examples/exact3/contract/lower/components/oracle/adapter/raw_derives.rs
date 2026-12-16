@@ -14,29 +14,12 @@ fn derive_rows<'a>(
     for p in &c.props {
         lend(&p.name);
     }
-    let (mut defs, mut refs, mut binds) = (vec![], vec![], vec![]);
+    let (mut defs, mut events, mut binds) = (vec![], vec![], vec![]);
+    let mut end = 0;
     for d in &c.derives {
         let name = lend(&d.name);
-        let mut pending = vec![(&d.expr, Vec::<&str>::new())];
-        while let Some((e, scope)) = pending.pop() {
-            match e {
-                Expr::Ident(s, _) => {
-                    let start = binds.len() as u32;
-                    for key in &scope {
-                        binds.push(lend(key));
-                    }
-                    refs.extend([lend(s), start, binds.len() as u32]);
-                }
-                Expr::Call(s, _, _) => refs.extend([lend(s), u32::MAX, 0]),
-                _ => {}
-            }
-            for (child, bound) in e.scoped_operands() {
-                let mut inner = scope.clone();
-                inner.extend(bound.iter());
-                pending.push((child, inner));
-            }
-        }
-        defs.extend([name, refs.len() as u32 / 3]);
+        end += project_visit(&d.expr, &[], &mut lend, &mut events, &mut binds);
+        defs.extend([name, end]);
     }
     let (ids, reps) = book.resolve(true);
     let mut flags = vec![0; reps.len()];
@@ -46,19 +29,16 @@ fn derive_rows<'a>(
     for &i in &ids[reads.len()..reads.len() + c.props.len()] {
         flags[i as usize] |= 2;
     }
-    for word in defs
-        .iter_mut()
-        .step_by(2)
-        .chain(refs.iter_mut().step_by(3))
-        .chain(&mut binds)
-    {
+    for word in defs.iter_mut().step_by(2) {
         *word = ids[*word as usize];
     }
+    let refs = resolve_visits(events, binds, &ids, true);
+    assert_eq!(refs.len() / 3, end as usize);
     (
         reps.into_iter().map(|i| names[i as usize]).collect(),
         flags,
         defs,
         refs,
-        binds,
+        Vec::new(),
     )
 }

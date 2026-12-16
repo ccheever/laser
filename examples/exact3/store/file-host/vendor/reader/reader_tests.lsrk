@@ -32,3 +32,50 @@ pub fn test_sr_wire_order() -> bool:
 	if sr_read(input: b"x",directory: d.as_slice().take(3),edit dst: dst.as_mut_slice())!=SR_INVALID: return false
 	if sr_read(input: b"xy",directory: d.as_slice().take(2),edit dst: dst.as_mut_slice())!=SR_INVALID: return false
 	return sr_read(input: b"x",directory: d.as_slice().take(2),edit dst: dst.as_mut_slice())==2 and dst[0]==97
+
+// sr_read with a byte budget on the arena that holds the input and every
+// probe copy, so each capacity branch (status 21) is reached by a small store.
+fn sr_budget_read(input: Slice[u8], directory: Slice[u32], budget: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var b: Arena[u8]=arena_new(budget)
+	var files: Arena[srFile]=arena_new(0)
+	var rows: Arena[srRow]=arena_new(0)
+	var ids: Arena[u32]=arena_new(0)
+	var state=sr_initial()
+	if directory.len%2!=0: return SR_INVALID
+	var p: u32=0
+	let count=directory.len/2
+	for i in 0..<count:
+		let n=directory[i*2+1]
+		if n>input.len-p: return SR_INVALID
+		if not files.push(srFile(id: directory[i*2],base: p,size: n,kind: 0)): return SR_SPACE
+		p+=n
+	if p!=input.len: return SR_INVALID
+	if not sr_load(edit b: b, input: input): return SR_SPACE
+	let status=sr_recover(edit b: b, files: files, edit state: state, edit ids: ids, edit rows: rows)
+	if status!=SR_STORE: return status
+	return sr_publish(b: b, state: state, ids: ids, rows: rows, edit dst: dst)
+
+// Every budget from the input's size to span bytes more: each answer is 21 or
+// the unbudgeted answer `want`, 21 comes first, and the full answer is reached.
+// A capacity failure that a branch ignores shows as a third answer.
+fn sr_budget_sweep(input: Slice[u8], directory: Slice[u32], want, span: u32, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if sr_read(input: input, directory: directory, edit dst: dst)!=want: return false
+	var spaces: u32=0
+	var answered=false
+	for k in 0..<span+1:
+		let s=sr_budget_read(input: input, directory: directory, budget: input.len+k, edit dst: dst)
+		if s==SR_SPACE:
+			if answered: return false
+			spaces+=1
+		else:
+			if s!=want: return false
+			answered=true
+	return spaces>0 and answered
+
+fn sr_budget_put(edit input: Slice[u8], at: u32, bytes: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<bytes.len:
+		input[at+i]=bytes[i]
+	return true

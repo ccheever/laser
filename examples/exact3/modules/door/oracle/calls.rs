@@ -5,14 +5,18 @@ use std::collections::BTreeMap;
 include!("fixture.inc");
 
 fn fixture() -> (ModuleDoor, HostCoordinatorRegistry) {
+    byte_fixture("png", 16)
+}
+
+fn byte_fixture(name: &str, limit: u32) -> (ModuleDoor, HostCoordinatorRegistry) {
     let mut schema = door_test_schema();
     let mut op = schema.operations[1].clone();
     op.name = "takeBytes".into();
     op.resources.clear();
     op.args = vec![FieldDecl {
-        name: "png".into(),
+        name: name.into(),
         ty: TypeRef::Bytes {
-            max_bytes: Some(16),
+            max_bytes: Some(limit),
         },
         optional: false,
         doc: "".into(),
@@ -58,7 +62,83 @@ fn base(result_ty: u64, operation: u64, flags: u64) {
     step(88, &[6, 4], 8);
     step(82, &[1, operation, 3, flags, 0, result_ty], 9);
 }
+// An oversized first buffer must still see later copies of its name.
+// Reuse the public entry after collection as well as on a fresh door.
+fn precedence() {
+    let bytes = [7; 5];
+    for (name, lengths) in [
+        ("at_limit", vec![4]),
+        ("over_limit", vec![5]),
+        ("duplicate_at", vec![4, 1]),
+        ("duplicate_over", vec![5, 1]),
+        ("duplicate_later", vec![1, 5]),
+    ] {
+        start(name);
+        let (mut d, mut reg) = byte_fixture("a", 4);
+        base(10, 5, 0);
+        step(71, &[5, 4], 10);
+        step(72, &[9, 6, 10], 11);
+        step(73, &[0, 0, 7], 12);
+        let parts: Vec<_> = lengths.iter().map(|&len| ("a", &bytes[..len])).collect();
+        for (i, (_, part)) in parts.iter().enumerate() {
+            step(74, &[12, 6, part.len() as u64], 13 + i as u64);
+        }
+        let result = d.admit_call_with_bytes(
+            &mut reg,
+            "@exact/demo",
+            "takeBytes",
+            &BTreeMap::new(),
+            &parts,
+            1,
+            CallOrigin::App,
+            false,
+            true,
+        );
+        observe(&result);
+        step(
+            119,
+            &[1, 5, 12, 1, 0, 0, 1],
+            result.map_or_else(invalid, |_| 1),
+        );
+        step(1, &[92], d.pending_call_count() as u64);
+    }
+    let (mut d, mut reg) = byte_fixture("a", 4);
+    for _ in 0..300 {
+        let (ctx, _) = d
+            .admit_call_with_bytes(
+                &mut reg,
+                "@exact/demo",
+                "takeBytes",
+                &BTreeMap::new(),
+                &[("a", &bytes[..4])],
+                1,
+                CallOrigin::App,
+                false,
+                true,
+            )
+            .unwrap();
+        d.complete_call(&mut reg, ctx.request_id, false).unwrap();
+    }
+    for parts in [
+        vec![("a", &bytes[..])],
+        vec![("a", &bytes[..]), ("a", &bytes[..1])],
+    ] {
+        observe(d.admit_call_with_bytes(
+            &mut reg,
+            "@exact/demo",
+            "takeBytes",
+            &BTreeMap::new(),
+            &parts,
+            1,
+            CallOrigin::App,
+            false,
+            true,
+        ));
+    }
+}
+
 fn buffers() {
+    precedence();
     let (mut door, mut reg) = fixture();
     start("nonbytes");
     base(10, 5, 8);
