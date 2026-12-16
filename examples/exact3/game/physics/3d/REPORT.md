@@ -8,10 +8,11 @@ The files are under laser/examples/exact3/game/physics/3d.
 |---|---:|---:|
 | 2, complete source | 11 | 3,489 |
 | 2, replayed tests | 3 | 555 |
-| 1, partial source | 18 | 9,344 |
+| 2, partial source | 1 | 1,155 |
+| 1, partial source | 17 | 8,189 |
 | 3 or 4 | 0 | 0 |
-| 1, replayed test files | 35 | 8,853 |
-| 0, no replay or port | 44 | 13,245 |
+| 1, replayed test files | 44 | 11,956 |
+| 0, no replay or port | 35 | 10,142 |
 | Total | 111 | 35,486 |
 
 The 14 groups in GROUPS.tsv are in dependency order. The partition check
@@ -1498,3 +1499,40 @@ lacked the rotation source link. No aggregate pass from that run.
 The initial prediction sweep rejected 66 of 86, with no timeouts.
 It missed edits in the point reduction, endpoint comparisons, finite
 guards and angular trace. This remains a partial source file.
+
+## Sync with 9103dc16d5
+
+These totals include the Geometry and Mesh lane tables merged on
+December 16. Mesh now has partial rung 2 evidence. Nine more test
+files have rung 1 replays. Inventory from before this merge is
+historical until the provider closures are checked again. The
+compiler remains 3214567e. The 517 vendored files include 83 changes.
+The upstream blank line at the end of core/shared/fields.lsrk was
+preserved. The updated min and max refer to GM_RIGHT_TIE. The
+first joined verification and Broad audit both failed with LSR0102
+`unknown identifier GM_RIGHT_TIE`. Including the provider constant
+from math/shared/lerp.lsrk fixed the omission.
+
+With the pre-merge dependencies the 64-bit cache passed 1,511
+vectors on all three arms, native and Wasm. It rejected 461
+targeted edits. The native checks detected all 46 bypasses. Both
+Lean targets approved 3,499 sites with 1,359 residual. The tree,
+refresh and topology suites passed 11, 10 and 10 respectively.
+Hulls passed four with one ignored. These are staging results.
+
+The first persistent owner failed with `unsupported persistent
+local __ko14_P3ResidentTree_state_walk`. I separated the cursor
+fields. The first replay used the reserved name out and got
+LSR0002. After renaming it the native owner matched all 1,511
+rows and the portable replay passed all arms and Wasm. I stopped
+the superseded sweep after 168 targeted refusals. Terrain, Search
+and Drift had each reported `LSR0102 unknown K function
+p3_tree_store`. Terrain's path writer needs this exported helper.
+Restoring it allowed all three to pass on the earlier closure.
+
+The new scratch join includes the three Mesh exchange modules,
+the Geometry and Mesh groups and the staged persistent tree. It
+passed Lean for native64 and wasm32, with 4,791 approved and 1,950
+residual on each. Native C and release Wasm built. The first
+rotation recheck failed at the scratch partition assertion
+`rotation/friction.lsrk` because that group was a symlink.

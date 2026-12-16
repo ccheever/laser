@@ -24,8 +24,9 @@ def write():
 
 def joined(groups):
     sources=[p for g in groups for p in paths(g)]
-    evidence["sources"]=[str(p) for p in sources]
-    body=library(groups=groups)
+    sources.extend(sorted(Path("mesh/exchange").glob("*.lsrk")))
+    evidence["sources"]=list(dict.fromkeys(str(p) for p in sources))
+    body=library(groups=groups,exchange=True)
     evidence["sha256"]=hashlib.sha256(body.encode()).hexdigest()
     (build/"combined.lsrk").write_text(body)
     for arch in ("native64","wasm32"):
