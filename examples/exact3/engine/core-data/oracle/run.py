@@ -101,7 +101,7 @@ def coverage(calls):
       "lib.rs":"index_bind_plan index_signature index_fetch_row index_assignments index_reserve_live index_put_live index_get_live index_take_live index_live_len index_live_ids index_live_at",
       "mutations.rs":"owner_staged cd_sort_cancelled cd_conclude cd_work_kind",
       "mutations/due.rs":"owner_open owner_set owner_first_at owner_first_kind owner_first_id",
-      "members/sweeps.rs":"cd_order cd_need_roots",
+      "members/sweeps.rs":"cd_order cd_need_roots cd_sweep_swaps index_bind_plan index_signature",
       "polls.rs":"cd_beat_after cd_poll_event cd_poll_next cd_poll_find",
       "terminal_reload.rs":"cd_reload_flags cd_reload_snapshot cd_extract_settled_resources cd_drain_live_tickets cd_set_initial_terminal_surface cd_queued_work_count",
       "terminal_surface.rs":"cd_terminal_dispatch cd_terminal_default owner_link_terminal owner_terminal_count owner_terminal_rows_copy owner_terminal_contains owner_sample_len owner_read_terminal owner_replace_terminal",

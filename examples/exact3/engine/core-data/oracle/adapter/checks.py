@@ -124,6 +124,7 @@ ALTER = {
     'cd_valid_validator': 'out_ret = 0;',
     'cd_page_transition': 'result[0] ^= 1;',
     'cd_release_view': 'out_ret = 0;',
+    'cd_sweep_swaps': 'order[0] = 0;',
     'cd_sort_cancelled': 'out_ret = false;',
     'cd_schema_names': 'out_ret = u32::MAX;',
     **{name: 'out_ret = !out_ret;' for name in (
@@ -175,12 +176,14 @@ OWNER_ALTER = {
 }
 
 def paths(run,work,src):
+    with (src/"members/sweeps.rs").open("a") as f:
+        f.write(Path("oracle/order.rs").read_text().replace("cd_trace_order", "cd_path_sweep"))
     for file,probe in [('lib.rs','path_book'),('lib.rs','path_kept'),('lib.rs','path_sample'),('members.rs','path_members'),('lib.rs','path_directory'),('lib.rs','path_terminal'),('mutations.rs','path_mutations'),
                        ('pages/projection.rs','path_projection')]:
         append(src,file,probe)
     log=run('cargo','test','--offline','--locked','-p','exact-core-data','--lib',
             'cd_path_','--','--nocapture','--test-threads=1',cwd=work)
-    for name in ("book", "kept", "sample", "members", "projection", "mutations", "terminal", "directory"):
+    for name in ("book", "sweep", "kept", "sample", "members", "projection", "mutations", "terminal", "directory"):
         assert "cd_path_"+name in log,log[-500:]
     return sorted(set(re.findall(r'CD_ENTER (\w+)',log)))
 
