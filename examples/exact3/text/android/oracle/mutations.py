@@ -75,7 +75,7 @@ def semantic(out,laser):
         ('single-cache eviction','limit: u32=2048','limit: u32=2049'),
         ('word-cache eviction','limit=4096','limit=4097'),
         ('window consumption','if window: cache[hit+8]=0','if window: cache[hit+8]=1'),
-        ('reset words','words.clear()','singles.clear()'),
+        ('reset words','words.clear()\n\twindows.clear()', 'singles.clear()\n\twindows.clear()'),
         ('custom weight','if weight!=400 and','if weight!=401 and'),
         ('grapheme links','if linker and indic==','if not linker and indic=='),
         ('word boundaries','(text[index]&192)!=128','(text[index]&192)==128'),
