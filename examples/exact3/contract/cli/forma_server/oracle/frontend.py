@@ -39,7 +39,7 @@ def generate(seen):
         for flags,present,apart in itertools.product(range(16),[True,False],[True,False]):
             if apart and (not present or flags!=0):continue
             rows.append((verb,flags,present,apart,verb=='ir',0,0))
-    for op,n in [(3,-1),(4,1),(4,2),(5,-1),(6,-1),(7,-1),(8,-1),(12,1),(12,-1),(15,2),(17,-1)]:
+    for op,n in [(3,-1),(5,-2),(6,-2),(7,-2),(8,-2),(4,1),(4,2),(5,-1),(6,-1),(7,-1),(8,-1),(12,1),(12,-1),(15,2),(17,-1)]:
         for verb in verbs:
             for flags in (0,1,2):
                 rows.append((verb,flags,True,False,True,op,n))
@@ -51,7 +51,7 @@ def generate(seen):
     known=set()
     for (verb,_,_,apart,output,_,_),line in zip(rows,lines,strict=True):
         trace,code,temp,fallback=json.loads(line)
-        encoded=bytes(v for op,r in trace for v in [op,r+1])
+        encoded=bytes(v for op,r in trace for v in [op,r+2])
         args=f'verb: {verbs.index(verb)+1},apart: {apart},output: {output},trace: {literal(encoded)},code: {code},temp: {temp},fallback: {fallback}'.replace('True','true').replace('False','false')
         if args in known:continue
         known.add(args)

@@ -13,7 +13,7 @@ thread_local!{static IO:RefCell<Probe>=RefCell::default();}
 fn stage(op:u8,value:i32)->i32{
     IO.with(|x|{
         let mut p=x.borrow_mut();
-        let n=if p.fault==op{p.code}else{value};
+        let n=if p.fault==op{p.code}else if op==9 && p.code==-2{1}else{value};
         p.trace.push((op,n));
         n
     })

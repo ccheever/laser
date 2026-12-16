@@ -157,7 +157,7 @@ The table counts harness source lines separately from ported code.
 | Component cases | 265 | 0 |
 | Preflight cases | 307 | 0 |
 | Command | 2,203 | 0 |
-| Forma server | 2,747 | 0 |
+| Forma server | 2,945 | 0 |
 
 These counts exclude launch scripts, vectors, vendored sources and
 generated bindings. The unchanged schema dependency adapter adds 908 lines of scaffolding. See
@@ -313,7 +313,7 @@ generators and adapters are excluded from coverage.
 | `forma_params` | `components` | `cli_components` | Param index |
 | `forma_serve` | `PROTOCOL` | `CLI_PROTOCOL` | Read-only |
 | `forma_serve` | `run` | `cli_forma_serve_run` | Design server |
-| `forma_serve` | `digest` | `cli_digest` | Design server |
+| `forma_serve` | `digest` | `cli_forma_digest` | Design server |
 | `forma_uses` | `names` | `cli_names` | Param index |
 | `forma_uses` | `sites` | `cli_sites` | Param index |
 | `forma_uses` | `aliases` | `cli_aliases` | Param index |

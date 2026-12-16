@@ -75,3 +75,9 @@ One crash test has no response. The reply Wasm build joins the same
 imports in scratch to request a 512 KiB stack for the large export.
 Admission uses fresh compile sessions or a temporary app, controls
 which SVGs are copied, and partitions compiler failures by file.
+
+The frontend sequences design lookup, fallback text, parameterized
+and package folds, profile-only failures, ancestor selection and the
+last output operation. Messages formats diagnostic fragments, usage,
+counts, temporary names and session timestamps. Publication writes
+the canonical journal and chooses parent directory sync order.

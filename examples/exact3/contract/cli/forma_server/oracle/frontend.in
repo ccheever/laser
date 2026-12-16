@@ -13,7 +13,7 @@ fn cli_frontend_check(verb: u32,apart,output: bool,trace: Slice[u8],code: u32,te
 		if op==12:
 			if ((req.flags&16)==0)!=temp: return false
 			if ((req.flags&32)!=0)!=fallback: return false
-		let status=as_i64(trace[2*i+1])-1
+		let status=as_i64(trace[2*i+1])-2
 		let done=CliCompletion(session: 71,generation: 5,sequence: i+1,result: status,errno: 0,mode: 0,size: 0,device: 0,inode: 0)
 		if not cli_forma_frontend_complete(edit job:,done:): return false
 	return job.op==0 and job.exit==code

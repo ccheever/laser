@@ -1,0 +1,79 @@
+from "cursor.lsrk" import base_append
+from "json.lsrk" import base_quote
+from "root.lsrk" import cli_parent
+
+// Each validated rename has four UTF-8 loan ranges in tmp, file,
+// digest and before order. Preserve rename order while emitting the
+// canonical JSON object keys used by the durable record.
+fn cli_record_field(key: Slice[u8],i: u32,data: Slice[u8],row: Slice[u32],edit dst: Slice[u8],edit pos: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if not base_append(s: key,edit dst:,edit state: pos): return false
+	let at=row[i]
+	let end=row[i+1]
+	if at>end or end>data.len: return false
+	let n=base_quote(s: data.tail(at).take(end-at),edit dst: dst.tail_mut(pos[0]))
+	if n<0: return false
+	pos[0]+=as_u32(n)
+	return true
+
+pub fn cli_forma_record(data: Slice[u8],rows: Slice[u32],edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if rows.len%5!=0: return -2
+	var pos: FixedArray[u32,2]=fixed_new()
+	if not base_append(s: b"{\"renames\":[",edit dst:,edit state: pos.as_mut_slice()): return -1
+	for i in 0..<(rows.len/5):
+		let row=rows.tail(i*5)
+		if i>0 and not base_append(s: b",",edit dst:,edit state: pos.as_mut_slice()): return -1
+		if not cli_record_field(key: b"{\"before\":",i: 3,data:,row:,edit dst:,edit pos: pos.as_mut_slice()): return -1
+		if not cli_record_field(key: b",\"digest\":",i: 2,data:,row:,edit dst:,edit pos: pos.as_mut_slice()): return -1
+		if not cli_record_field(key: b",\"file\":",i: 1,data:,row:,edit dst:,edit pos: pos.as_mut_slice()): return -1
+		if not cli_record_field(key: b",\"tmp\":",i: 0,data:,row:,edit dst:,edit pos: pos.as_mut_slice()): return -1
+		if not base_append(s: b"}",edit dst:,edit state: pos.as_mut_slice()): return -1
+	if not base_append(s: b"]}",edit dst:,edit state: pos.as_mut_slice()): return -1
+	return as_i64(pos[0])
+
+// Parent names are relative to the same canonical application.
+// For normal components, an end-of-component sorts before every
+// other byte, even bytes that precede '/' in raw byte order.
+fn cli_parent_order(a,b: Slice[u8]) -> i32:
+	facets no_gc, fuel
+	for i in 0..<a.len:
+		if i==b.len: return 1
+		if a[i]==b[i]: continue
+		if a[i]==47: return -1
+		if b[i]==47: return 1
+		if a[i]<b[i]: return -1
+		return 1
+	if a.len<b.len: return -1
+	return 0
+
+pub fn cli_forma_sync_parents(data: Slice[u8],rows: Slice[u32],edit dirs: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if rows.len%5!=0: return -2
+	var n: u32=0
+	for i in 0..<(rows.len/5):
+		let start=rows[5*i+1]
+		let end=rows[5*i+2]
+		if start>=end or end>data.len: return -2
+		let file=data.tail(start).take(end-start)
+		let p=cli_parent(path: file)
+		if p>file.len: return -2
+		let dir=file.take(p)
+		var at=n
+		for j in 0..<(n/2):
+			let left=dirs[j*2]
+			let size=dirs[j*2+1]
+			let c=cli_parent_order(a: dir,b: data.tail(left).take(size))
+			if c==0:
+				at=4294967295
+				break
+			if c<0:
+				at=j*2
+				break
+		if at==4294967295: continue
+		if dirs.len-n<2: return -1
+		for k in 0..<(n-at): dirs[n+1-k]=dirs[n-1-k]
+		dirs[at]=start
+		dirs[at+1]=p
+		n+=2
+	return as_i64(n)
