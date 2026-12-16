@@ -257,7 +257,7 @@ pub fn test_db_bindings() -> bool:
   if result[0]!=2 or result[1]!=0 or result[2]!=1: return false
   if next[0].start!=0 or next[0].split!=1 or next[0].end!=3 or next[0].slot!=1: return false
   if next[1].start!=3 or next[1].split!=5 or next[1].end!=8 or next[1].slot!=0: return false
-  if db_bind(rows: rows.as_slice(), data:, key: b"dd", value: b"", remove: true, edit next: next.as_mut_slice(), edit dst: dst.as_mut_slice(), edit receipt: result.as_mut_slice())!=3: return false
+  if db_bind(rows: rows.as_slice(), data:, key: b"dd", value: b"", remove: true, edit next: next.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(6), edit receipt: result.as_mut_slice())!=3: return false
   if not dst.as_slice().eq_at(0, b"a12"): return false
   if result[0]!=1 or result[1]!=0 or result[2]!=1: return false
   if next[0].start!=0 or next[0].split!=1 or next[0].end!=3 or next[0].slot!=0: return false
@@ -271,3 +271,9 @@ pub fn test_db_bindings() -> bool:
   if next[0].start!=0 or next[0].split!=1 or next[0].end!=3 or next[0].slot!=1: return false
   if next[1].start!=3 or next[1].split!=5 or next[1].end!=6 or next[1].slot!=0: return false
   return true
+
+pub fn test_db_last_binding() -> bool:
+  var rows: FixedArray[DbBinding, 3]=fixed_new()
+  for i in 0..<3:
+    rows[i]=DbBinding(start: i, split: i+1, end: i+1, slot: i)
+  return db_lookup(rows: rows.as_slice(), data: b"abc", key: b"c")==3
