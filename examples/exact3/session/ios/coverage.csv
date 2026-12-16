@@ -1,35 +1,35 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-session/ios/src/app_calls_tests.rs,1328,test,untouched,0,,Rust reference
-session/ios/src/caltrain_tests.rs,976,test,untouched,0,,Rust reference
+session/ios/src/app_calls_tests.rs,1328,test,untouched,0,,All directly declared cases ignored. Device or live host required.
+session/ios/src/caltrain_tests.rs,976,test,untouched,0,,Rust census checks only. Device tests ignored.
 session/ios/src/carrier.rs,531,src,partial,2,carrier.lsrk,K tickets and exchange policy and response spans. Rust channel and nested payload decoding.
-session/ios/src/control_session_tests.rs,1150,test,untouched,0,,Rust reference
-session/ios/src/control_session_tests/outer_journal_tests.rs,273,test,untouched,0,,Rust reference
-session/ios/src/control_session_tests/secure_fields_tests.rs,460,test,untouched,0,,Rust reference
+session/ios/src/control_session_tests.rs,1150,test,untouched,0,,Rust controller checks only. Device tests ignored.
+session/ios/src/control_session_tests/outer_journal_tests.rs,273,test,untouched,0,,All directly declared cases ignored. Device or live host required.
+session/ios/src/control_session_tests/secure_fields_tests.rs,460,test,untouched,0,,All directly declared cases ignored. Device or live host required.
 session/ios/src/design.rs,157,src,partial,2,design.lsrk design/plan.lsrk,K extent and fold and plan publication. Rust compiler and typed Forma values.
 session/ios/src/edit.rs,567,src,partial,2,edit.lsrk registry/registry.lsrk,K input set and checks and preimage and candidate transitions. Rust source graph and typed payloads.
 session/ios/src/lib.rs,727,src,partial,2,lib.lsrk registry/launch.lsrk,K launch and reinstall and dispatch and socket and close decisions. Rust Ios and platform operations.
-session/ios/src/list_tests.rs,320,test,untouched,0,,Rust reference
+session/ios/src/list_tests.rs,320,test,untouched,0,,All directly declared cases ignored. Device or live host required.
 session/ios/src/main.rs,3,src,partial,2,main.lsrk vendor/apple/tool/devices/leases.lsrk vendor/apple/tool/devices/lease_json.lsrk,Apple K command and JSON. iOS K stages output and diagnostics. Host paths and buffers and output.
 session/ios/src/pool.rs,954,src,partial,2,pool.lsrk registry/registry.lsrk,K ranking and boot and release and PID updates and row codec. Rust inventory and leases and fallback errors.
-session/ios/src/pool/tests.rs,839,test,untouched,0,,Rust reference
+session/ios/src/pool/tests.rs,839,test,untouched,0,,Only 23 of 25 cases reach K. Missing pin and shard census stay Rust.
 session/ios/src/replay.rs,625,src,partial,2,replay.lsrk,K event admission and prefixes and request matching. Rust payloads and callbacks.
-session/ios/src/resident_tests.rs,1461,test,untouched,0,,Rust reference
+session/ios/src/resident_tests.rs,1461,test,untouched,0,,Partial calls only. Device cases ignored. One fixed-path exclusion and replacement diagnostic failure.
 session/ios/src/resident_tests/borrowed_simulator.rs,76,src,untouched,0,,Device-only test needs a borrowed CoreSimulator and installed foreign apps.
-session/ios/src/typed_tests.rs,771,test,untouched,0,,Rust reference
-session/ios/tests/awaited_build_why.rs,9,test,untouched,0,,Rust reference
-session/ios/tests/build_why.rs,257,test,untouched,0,,Rust reference
-session/ios/tests/cli.rs,734,test,untouched,0,,Rust reference
-session/ios/tests/navigation_forms.rs,322,test,untouched,0,,Rust reference
-session/ios/tests/nested_paging.rs,186,test,untouched,0,,Rust reference
-session/ios/tests/notes.rs,43,test,untouched,0,,Rust reference
-session/ios/tests/pool.rs,142,test,untouched,0,,Rust reference
-session/ios/tests/prebuilt.rs,171,test,untouched,0,,Rust reference
-session/ios/tests/support/design.rs,47,test,untouched,0,,Rust reference
-session/ios/tests/support/load.rs,56,test,untouched,0,,Rust reference
-session/ios/tests/support/navigation_forms.rs,183,test,untouched,0,,Rust reference
-session/ios/tests/support/publication.rs,35,test,untouched,0,,Rust reference
-session/ios/tests/support/seeds.rs,203,test,untouched,0,,Rust reference
-session/ios/tests/support/shard_list.rs,76,test,untouched,0,,Rust reference
-session/ios/tests/support/tokens.rs,205,test,untouched,0,,Rust reference
-session/ios/tests/support/witness.rs,23,test,untouched,0,,Rust reference
-session/ios/tests/typed.rs,658,test,untouched,0,,Rust reference
+session/ios/src/typed_tests.rs,771,test,untouched,0,,Rust counter checks only. Device tests ignored.
+session/ios/tests/awaited_build_why.rs,9,test,untouched,0,,All directly declared cases ignored. Device or live host required.
+session/ios/tests/build_why.rs,257,test,untouched,0,,All directly declared cases ignored. Device or live host required.
+session/ios/tests/cli.rs,734,test,untouched,0,,All directly declared cases ignored. Device or live host required.
+session/ios/tests/navigation_forms.rs,322,test,untouched,0,,Unmodified and mixed runs fail on a missing action seed. Device cases ignored.
+session/ios/tests/nested_paging.rs,186,test,untouched,0,,Fixture compilation alone does not exercise the ignored simulator placement.
+session/ios/tests/notes.rs,43,test,untouched,0,,All directly declared cases ignored. Device or live host required.
+session/ios/tests/pool.rs,142,test,untouched,0,,All directly declared cases ignored. Device or live host required.
+session/ios/tests/prebuilt.rs,171,test,untouched,0,,All directly declared cases ignored. Device or live host required.
+session/ios/tests/support/design.rs,47,test,replayed,2,design.lsrk design/plan.lsrk,One case including forward and inverse edits. 34 completed calls in the design test thread.
+session/ios/tests/support/load.rs,56,test,untouched,0,,The load bound is a Rust harness check.
+session/ios/tests/support/navigation_forms.rs,183,test,untouched,0,,Helper for ignored navigation journeys.
+session/ios/tests/support/publication.rs,35,test,untouched,0,,Helper for device publication observations.
+session/ios/tests/support/seeds.rs,203,test,untouched,0,,All directly declared cases ignored. Device or live host required.
+session/ios/tests/support/shard_list.rs,76,test,untouched,0,,Rust harness enumerates ignored shards.
+session/ios/tests/support/tokens.rs,205,test,untouched,0,,All directly declared cases ignored. Device or live host required.
+session/ios/tests/support/witness.rs,23,test,untouched,0,,Rust harness counters for device observations.
+session/ios/tests/typed.rs,658,test,untouched,0,,All directly declared cases ignored. Device or live host required.

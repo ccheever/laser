@@ -65,6 +65,15 @@ def trace():
     (work/'trace.rs').write_text(text)
     return log
 
+def failures(text):
+    # Cargo can append thousands of bytes of warnings after the assertions.
+    # Keep each complete failure block, falling back to the build tail.
+    blocks=re.findall(r"(?ms)^failures:\n\n---- .*?^test result: FAILED\.[^\n]*",text)
+    message="\n\n".join(blocks) if blocks else text[-4000:]
+    message=message.replace(str(work),"$WORK").replace(str(target),"$CARGO_TARGET_DIR")
+    tmp=os.environ.get("TMPDIR","").rstrip("/")
+    return message.replace(tmp+"/","$TMPDIR/") if tmp else message
+
 def cargo_tests(run,report,pkg,log):
     log.write_text('')
     targets=[]
@@ -87,7 +96,7 @@ def cargo_tests(run,report,pkg,log):
     result["by_test"]={name:dict(sorted(Counter(fn for thread,fn in calls if name==thread).items()))
                        for name in result["threads"]}
     if p.returncode or not totals:
-        result['failure']=text.replace(str(work),'$WORK')[-4000:]
+        result['failure']=failures(text)
     report[pkg]=result
     print(pkg,result,flush=True)
     return p.returncode==0 and bool(totals)

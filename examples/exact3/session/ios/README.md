@@ -100,13 +100,17 @@ Run sequentially. Each invocation shares the ios-check target directory.
   See [evidence](evidence.json) for commands, counts and integration limits.
   The registry module and combined library are checked at the start of the
   integration phase. No rung 3 claim follows from a partial overlay.
+* `./check.sh stock-resident` runs the unmodified resident test alone,
+  restoring the scratch Rust workspace. It writes [stock-resident.json](stock-resident.json).
+  The default check and this control both exit nonzero at the pin.
+  See [the report](REPORT.md) for the two Rust failures and test exclusions.
 * `./check.sh k-only` builds from the Laser tree without Rust source.
 * `./check.sh bench` measures one million idle expiry decisions per sample,
   alternates optimized K and Rust, compares checksums and records elapsed
   nanoseconds and peak RSS in [bench.json](bench.json).
 
 The local implementation has 1,020 K lines. Excluded scaffolding comprises
-1,226 adapter lines, 1,157 Python, JavaScript and Rust driver and harness
+1,226 adapter lines, 1,196 Python, JavaScript and Rust driver and harness
 lines directly under oracle, 601 K test lines and 5 shell lines. Vectors,
 generated bindings and vendored code are separate. See [research](research.md)
 for the oracle boundary, sampled faults, failures and pending dependencies.

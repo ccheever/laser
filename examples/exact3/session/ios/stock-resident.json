@@ -1,0 +1,15 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "stock_resident": {
+    "commands": [
+      "(cd $WORK/workspace && cargo test --offline --locked --config 'profile.dev.package.\"*\".opt-level=0' --config profile.dev.debug=0 -p exact-session-ios --lib -- --exact resident_tests::replacement_compile_refusal_leaves_no_output)"
+    ],
+    "exit": 101,
+    "stdout": "\nrunning 1 test\ntest resident_tests::replacement_compile_refusal_leaves_no_output ... FAILED\n\nfailures:\n\n---- resident_tests::replacement_compile_refusal_leaves_no_output stdout ----\n\nthread 'resident_tests::replacement_compile_refusal_leaves_no_output' (13427352) panicked at session/ios/src/resident_tests.rs:723:5:\n$WORK/ex-ios-compile-replace-216/started/source/design/ink.forma:0:0 [forma-unreadable] the app's design `$WORK/ex-ios-compile-replace-216/started/source/design/ink.forma`: No such file or directory (os error 2)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    resident_tests::replacement_compile_refusal_leaves_no_output\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 82 filtered out; finished in 50.20s\n\n"
+  },
+  "ok": false,
+  "error": "Unmodified resident test failed, see stock-resident.json"
+}
