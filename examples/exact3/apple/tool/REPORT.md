@@ -1437,3 +1437,13 @@ Joined 448 sources on native and wasm32. Both recorded 14,599 approvals and 8,28
 Four shared suites cover eight interfaces. The same immutable map storage serves AtGraph.packages, AtGraph.frameworks and AtGraph.bundles. Both Swift discovery and SDK directory enumeration produce framed paths with the same completion contract. The argument assembler retains host and cache command bytes through the driver call. Every new suite ran fresh. Earlier native logs were revalidated against unchanged inputs and Wasm ran for all suites. No Swift compiler or signing process was launched by these tests.
 
 No new coverage rung. Consumer adoption and full integration still need verification.
+
+## Consumer recheck of the host and schema graph
+
+The 432-source snapshot at e3596947b0 passed all twelve local group
+build checks. Its native and Wasm graph hashes match joined-host-and-schema.json.
+The same archive passed 169 selected linked Rust cases across seven
+commands and refused all 111 selection bypasses. The commands and
+counts are in joined-432-consumers.json. The checks used one Cargo job
+for linked runs. This result covers the historical snapshot only.
+Full group suites, live qualification and dependent checks remain separate.
