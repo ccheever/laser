@@ -492,3 +492,74 @@ no integrated timing or evidence of parity. Keep shipping Rust.
 Profile the integrated job once the owners can provide the same
 generation throughout. Measure text copying and repeated document
 indexing separately before considering a cross-call index.
+
+## Independent audit follow-up on Laser 3214567e
+
+[observed] The audit tested design at 20a8bbf59e and the integration
+tree at 03cc742837. It found no wrong answers on its generated sample.
+It identified an integration failure, untested limits and control
+runs that proved less than the previous summary claimed. The
+[audit response](AUDIT-RESPONSE.md) and current evidence supersede
+the older mutation and bypass counts above.
+
+[observed] A compiler error is distinguishable from a failing K
+test in the version 2 report, even when the two processes both
+return 1. The mutation tool writes results in source order. Its
+child processes can run in another order. Matching them by position
+assigned a range syntax error to the wrong expression during driver
+development. Matching the hash of the actual modified input fixes
+this, including multiple occurrences of an operator on one line.
+The revised driver separates compiler rejections, complete failing
+tests and infrastructure errors. It also recompiles the mutated
+function, its callers and a failed witness for every compiled
+sample on every full check. Replay of a witness avoids resampling
+identical inputs. It cannot establish that an unsampled branch is
+covered.
+
+[observed] The common boundary suite changed for all 17 files.
+New sweeps produced 66 test refusals and two invalid range edits
+among 68 mutations. The new scheme sample was also forced in a
+separate checkout without the lane variables. It produced three
+test refusals and one compiler rejection. The independent audit's
+opacity threshold, omitted folded role and changed integer operators
+all survived the previous parity suite. With the new cases the
+three edits failed the initial run, including an overflow trap.
+The additional saturation edit has the same observable output
+for all decimal runs, as explained in mutation-survivors.tsv.
+
+[observed] The Rust package helper can panic while multiplying or
+adding. Results 2^32 and 2^32 + 1 distinguish those errors from
+every legitimate u32 value, including all ones. The K function
+checks the two operations in order when checks are enabled.
+Otherwise it uses wrapping arithmetic. The Rust adapter translates
+the two statuses to the original panic messages. A comparison with
+the original Rust body under all four combinations of overflow
+checks and debug assertions matched 224 outcomes. Each checked
+configuration panicked on 40 of the 56 inputs. Changing debug
+assertions alone did not alter a single result. No state survives
+a call to this pure function. The three new verification sites
+keep runtime checks. No earlier Lean approval was lost.
+
+[observed] During a negative control an empty selection produced
+the expected empty output even though the literal owner function
+was skipped. A new view fixture uses the same ink twice and expects
+the first span in both strict and loose collections. The Plan
+fixture compares the emitted length kind. A replacement of zero
+for a successful scan binding also preserved the real answer
+because the adapter uses slot zero. The live control now replaces
+it with slot one. This is why execution markers alone were weak
+evidence. The Rust suite and private fixtures cover different
+answers.
+
+[observed] No serializer, network operation or thread in the adapter
+implements a claimed operation. Trace files record the executable
+and the fault site. The Rust projection still owns JSON default
+comparisons and packs borrowed names, expressions, axes and rows.
+The generator tests the text paths listed in oracle/generated.rs,
+including order, full public refusal messages and a designated
+sentinel for the Rust string slicing panic. The one-axis pin grammar
+and 256 distinct malformed inputs leave broader grammars open.
+The four File fields and checked jobs are not complete parsers.
+This evidence says nothing about a logical field exceeding the
+u32 ABI. The adapter uses exact or conservative buffer sizes. It
+does not implement chunked multi-gigabyte documents.

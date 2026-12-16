@@ -43,8 +43,8 @@ the implemented subset. The shipping compiler still uses Rust.
 | Scan | View order, raw named-class filtering, word ranges, dotted names, nested color expressions, string and numeric branches, strict upgrade, original literal owners, declared name cache, sorted unique words, role lookup and expression binding | Scoped expansion, conditional classes, statement and attribute walks, template expansion, typed reads and diagnostics |
 | Scheme | File source selection, spelling and role interning, alias closure, scope of judgment, tagged alpha selection, tuple lookup by mode, name and CSS IDs and all-tuple flag | Parse, merge and check orchestration, CSS rendering |
 
-The production manifest has 1,713 K lines. The adapter directory has 1,217
-lines. The driver and oracle code outside the adapter have 3,568 lines
+The production manifest has 1,718 K lines. The adapter directory has 1,253
+lines. The driver and oracle code outside the adapter have 3,981 lines
 including private K tests. Neither scaffolding count includes data files,
 generated bindings or the negative examples in repro/. See [NOTES.md](NOTES.md)
 for the scratch sizes, return codes and ownership rules.
@@ -61,11 +61,25 @@ expression bodies outside the supported literal and identifier forms
 use an opaque nonstring marker. Never use these projected IDs as
 checked identities. Cross-call retention still needs the entry owner.
 
-A fresh target builds all tests. Each successful mutation sample
-is tied to the implementation file, its selected vectors and generated
-test source. The receipt retains the original command and compiler pin.
-The full driver reuses unchanged receipts across compiler updates.
-Specify a file after mutate to force a fresh sample for just that file.
+A fresh target builds all tests. The sampling key covers the K file,
+the selected vectors and test source, the compiler pin, the mutation
+runner and the joined source and imported modules. Each recorded
+refusal names the failed tests and the exact altered source hash.
+Parser and type rejections count separately. Each default run
+recompiles and runs a witness for every executable sampled fault and
+for audit cases m1, m2 and m9. This negative suite must produce exactly
+the requested test failures with a complete version 2 JSON report.
+A new sample can be forced by naming a file after mutate.
+
+cl_package_band_line takes the Rust overflow setting and returns a
+u64. The low 32 bits are a valid line for a result below 2^32. Codes
+2^32 and 2^32 + 1 request Rust's multiplication and addition panics.
+The caller sets the flag from rustc's overflow-checks option, falling
+back to the compiler's effective default when absent. The package
+merge already bounds band and line before using the wrapping form.
+For scheme opacity, IEEE alpha bits travel unchanged. All NaNs fail
+the comparison. The result is a selected index, with no floating
+point result whose NaN payload could vary by architecture.
 
 | Command | Result |
 |---|---|
@@ -74,9 +88,10 @@ Specify a file after mutate to force a fresh sample for just that file.
 | `./check.sh k-only` | Verify and build the static library and ABI without reading Rust source |
 | `./check.sh replay` | Compare committed vectors in native release, sanitizer, Pilot and Wasm |
 | `./check.sh faults` | For each exported function invert a return bit in a private copy. Require a caller to reject it. Writes oracle/faults.json |
-| `./check.sh mutate` | Sample four faults per production file with kmutate and report each failure |
+| `./check.sh mutate` | Validate samples or rerun changed inputs. Use mutate scheme.lsrk to force a fresh sample |
 | `./check.sh generated` | Run the seeded native comparison with original Rust bodies and invalid UTF-8 checks |
-| `./check.sh integrate` | Test the patched scratch crate and dependent, compare adapted vectors and force a bypass of each export |
+| `./check.sh integrate` | Test the patched scratch crate and dependent, compare adapted vectors and require a caller failure for each skipped or replaced result |
+| `./check.sh overflow` | Compare the adapter with pinned Rust in all four overflow and debug assertion configurations |
 | `./check.sh bench` | Print optimized paired samples, Rust control and peak RSS for message rewriting |
 
 Use separate Cargo targets for concurrent drivers. Each invocation owns

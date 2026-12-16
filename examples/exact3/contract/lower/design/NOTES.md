@@ -274,3 +274,15 @@ Keep the five-word offer or empty slice unchanged for cl_theme_commit_scan.
 Pass the action, bound result handle and three writable capture words.
 On success the result is the bound handle. Keep the original read and
 grouped payloads live across both calls. CL_NONE invalidates all output.
+
+## Package overflow mode
+
+The audit added a checked mode to cl_package_band_line. Its third
+argument is the Rust overflow setting. Values through u32::MAX remain
+valid lines, including u32::MAX itself. The u64 results 2^32 and
+2^32 + 1 report multiplication and addition overflow respectively.
+The adapter maps them to the corresponding Rust panic. Unchecked
+calls retain the wrapping operators. The package row writer passes
+false only after its own bounds establish a valid band and line.
+The combined 555-source library builds with this change. No shared
+record or lead import changed.
