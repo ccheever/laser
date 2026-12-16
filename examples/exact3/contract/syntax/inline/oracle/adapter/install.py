@@ -357,3 +357,13 @@ p.write_text(s[:spot]+'crate::inline_loan::trace(100+self.p[5]);'+s[spot:])
 p=src/'inline.rs'
 s=p.read_text()
 p.write_text(s[:s.index('    /// A fresh region tag.')]+s[s.index('    fn refuse(&mut self,'):])
+
+# Route fallback generation uses the scope group's K implementation.
+# Only the sibling screen parse remains a callback.
+scope=here.parents[2]/'scope/oracle/adapter'
+wire=runpy.run_path(str(scope/'install.py'))['wire']
+(src/'sc_bridge.rs').write_text(wire()+'\nuse inline_ffi as scope_ffi;\n'+(scope/'notfound_bridge.rs').read_text())
+with (src/'lib.rs').open('a') as f:f.write('\nmod sc_bridge;\n')
+text=(orig/'notfound.rs').read_text()
+tests=text[text.index('#[cfg(test)]'):] if '#[cfg(test)]' in text else ''
+(src/'notfound.rs').write_text((scope/'notfound.rs').read_text()+'\n'+tests)

@@ -21,7 +21,7 @@ the normalizer workspace and the other groups' document loans.
 
 ## Integration boundary
 
-The production join needs lex, tree, members, walk, normalize and
+The production join needs lex, tree, members, walk, scope, normalize and
 substitute. The smaller replay join uses the same extended shape
 tables. Keep cs_norm_splits as the single split normalizer. The
 normalizer no longer exports its seven-field shortcut. Inline uses
@@ -31,3 +31,13 @@ Only the result and the tables that feed it have moved as part of the
 schema handoff. Rust still drives the entry modes, nested substitutions,
 caller and provider frames and the generated screen parser. The test
 dispatcher and lease probe in oracle/ stay outside the production join.
+
+
+## Route integration
+
+The routes.rs adapter has no remaining expansion payload. Its outlet
+and visit builders supply the shared component view. The joined
+adapter calls scope's K implicit-notfound query and screen builder
+after the outlet pass. The generated source still goes to the
+sibling Rust parser. The route refusal test fails if the K outlet
+reply is skipped. No route K files changed in this integration.

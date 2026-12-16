@@ -13,7 +13,7 @@ if [[ ${1:-} != build ]]; then
   export RUST_TREE=$(cd "$RUST_TREE" && pwd)
 fi
 cd "$here"
-python3 "$group/../oracle/join.py" . lex tree members walk normalize substitute inline
+python3 "$group/../oracle/join.py" . lex tree members walk scope normalize substitute inline
 "$LASER" verify graph.lsrk --lean >graph.log
 grep 'LEAN CHECKED' graph.log
 source "$group/oracle/join.sh"
