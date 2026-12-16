@@ -27,13 +27,16 @@ def compare(work,src,run):
     flags=re.findall(r'\b(\w+): bool',names)
     raw+='impl Hooks {fn bits(&self)->u64{['+','.join('self.'+k for k in flags)+'].iter().rev().fold(0,|a,b|a<<1|u64::from(*b))}}\n'
     (work/'owner_reference.rs').write_text(raw)
+    exe=work/'owner_driver'
+    run('rustc','--edition=2024','-O','oracle/owner.rs',*dependencies(work,src,run),'-o',exe)
+    return run(exe).splitlines()
+
+def dependencies(work,src,run):
     root=work/'tree' if (work/'tree/.hooks-pin').is_file() else src.parents[1]
     data=run('env','CARGO_PROFILE_DEV_DEBUG=0','cargo','build','--manifest-path',root/'Cargo.toml',
              '--offline','--locked','-p','exact-plan','--lib','--message-format=json')
     paths={Path(f).parent for line in data.splitlines() for f in json.loads(line).get("filenames",[]) if f.endswith((".rlib",".rmeta"))}
     lib=next(Path(f) for line in data.splitlines() for f in json.loads(line).get('filenames',[])
              if re.fullmatch(r'libexact_plan(-[0-9a-f]+)?[.]rlib',Path(f).name))
-    exe=work/'owner_driver'
-    run('rustc','--edition=2024','-O','oracle/owner.rs','--extern','plan_oracle='+str(lib),
-        *['-Ldependency='+str(p) for p in sorted(paths)],'-L',work,'-lstatic=hooks','-o',exe)
-    return run(exe).splitlines()
+    return ['--extern','plan_oracle='+str(lib),
+        *['-Ldependency='+str(p) for p in sorted(paths)],'-L',work,'-lstatic=hooks']

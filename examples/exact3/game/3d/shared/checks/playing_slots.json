@@ -1,0 +1,265 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "revision": "909cbbf41b",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "command": "./check.sh",
+  "exit": 0,
+  "providers_sha256": "e728ddf6bba5fe8d173304b89a64e4ee37dd1030c042039fbe0390d6837cd830",
+  "base_snapshots": {
+    "vendor/base/007/checksum.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006",
+      "007"
+    ],
+    "vendor/base/007/number.lsrk": [
+      "006",
+      "007"
+    ],
+    "vendor/base/007/text.lsrk": [
+      "005",
+      "006",
+      "007"
+    ]
+  },
+  "receipt_sha256": "8905804101961bac6fa9897744969b85e7d43de3735d4dfc9db018325d8ea3c2",
+  "archive_sha256": "38b461cf991dcdcd3d742329ad7934cf13b57970ea122d8b1983f4b18c3942a0",
+  "shared": {
+    "model_work": {
+      "ok": true,
+      "passed": 2,
+      "failed": 0,
+      "pilot_fuel": 5000000,
+      "fuel_exhausted": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "failures": [],
+      "test_report_version": 2,
+      "entry_errors": 0,
+      "entries": [
+        {
+          "path": "model_work_tests.lsrk",
+          "status": "complete",
+          "tests": [
+            {
+              "name": "test_g3_model_work_pass",
+              "status": "passed"
+            },
+            {
+              "name": "test_g3_model_work_width",
+              "status": "passed"
+            }
+          ],
+          "imported_tests": [],
+          "fuel_exhausted": 0,
+          "error": null
+        }
+      ],
+      "wasm": 2,
+      "sha256": "34c65df47fe19d5502174a4d3adbf0b74bbb3a77fd0c73a9d187cf5e829da831",
+      "abi_checks": "model_work.mjs"
+    },
+    "animation_work": {
+      "ok": true,
+      "passed": 2,
+      "failed": 0,
+      "pilot_fuel": 5000000,
+      "fuel_exhausted": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "failures": [],
+      "test_report_version": 2,
+      "entry_errors": 0,
+      "entries": [
+        {
+          "path": "animation_work_tests.lsrk",
+          "status": "complete",
+          "tests": [
+            {
+              "name": "test_g3_motion_counts",
+              "status": "passed"
+            },
+            {
+              "name": "test_g3_motion_retention",
+              "status": "passed"
+            }
+          ],
+          "imported_tests": [],
+          "fuel_exhausted": 0,
+          "error": null
+        }
+      ],
+      "wasm": 2,
+      "sha256": "28bb6a353af9ec1133f212420e35d84dad160c8caa89863d01aeb8c448f1866b",
+      "abi_checks": "animation_work.mjs"
+    },
+    "playing_slots": {
+      "ok": true,
+      "passed": 3,
+      "failed": 0,
+      "pilot_fuel": 5000000,
+      "fuel_exhausted": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "failures": [],
+      "test_report_version": 2,
+      "entry_errors": 0,
+      "entries": [
+        {
+          "path": "playing_slots_tests.lsrk",
+          "status": "complete",
+          "tests": [
+            {
+              "name": "test_g3_playing_prefix",
+              "status": "passed"
+            },
+            {
+              "name": "test_g3_playing_refusal",
+              "status": "passed"
+            },
+            {
+              "name": "test_g3_playing_stride",
+              "status": "passed"
+            }
+          ],
+          "imported_tests": [],
+          "fuel_exhausted": 0,
+          "error": null
+        }
+      ],
+      "wasm": 3,
+      "sha256": "20b1def66f37c2bbafba2a95909f065c02f6c262f0e832e49c551fe738bcd525",
+      "abi_checks": "playing_slots.mjs"
+    }
+  },
+  "lean": {
+    "native64": {
+      "approved": 4852,
+      "residual": 3766
+    },
+    "wasm32": {
+      "approved": 4852,
+      "residual": 3766
+    }
+  },
+  "groups": 13,
+  "replay_batches": 374,
+  "directed_edits": 1544,
+  "early_returns": 449,
+  "measurements": {
+    "g3_playing_find": {
+      "test": "socket_work::one_host_discovers_each_child_once_while_playing_and_moving",
+      "comparison": "children="
+    },
+    "g3_playing_publish": {
+      "test": "socket_work::one_host_discovers_each_child_once_while_playing_and_moving",
+      "comparison": "children="
+    },
+    "g3_playing_new": {
+      "test": "socket_work::one_host_discovers_each_child_once_while_playing_and_moving",
+      "comparison": "active slot prefix"
+    },
+    "g3_motion_clear": {
+      "test": "socket_work::a_small_unrelated_population_adds_no_socket_work",
+      "comparison": "assertion `left == right` failed"
+    },
+    "g3_motion_note": {
+      "test": "socket_work::a_small_unrelated_population_adds_no_socket_work",
+      "comparison": "assertion `left == right` failed"
+    },
+    "g3_motion_retained": {
+      "test": "socket_work::only_named_hosts_are_retained",
+      "comparison": "assertion `left == right` failed"
+    },
+    "g3_model_work_new": {
+      "test": "stand_ins::a_steady_frame_gives_a_batch_only_where_an_owner_draws",
+      "comparison": "batches of"
+    },
+    "g3_model_work_note": {
+      "test": "stand_ins::a_steady_frame_gives_a_batch_only_where_an_owner_draws",
+      "comparison": "batches of"
+    },
+    "g3_model_work_publish": {
+      "test": "stand_ins::a_steady_frame_gives_a_batch_only_where_an_owner_draws",
+      "comparison": "batches of"
+    }
+  },
+  "release": {
+    "exact-game-3d": {
+      "passed": 232,
+      "ignored": 31,
+      "programs": 5
+    },
+    "exact-game-sky": {
+      "passed": 5,
+      "ignored": 0,
+      "programs": 3
+    }
+  },
+  "passed": 237,
+  "ignored": 31,
+  "seed_commands": [
+    {
+      "command": "env G3_SEAM_SKIP=g3_playing_find cargo test --offline --locked -p exact-game-3d --test suite -- socket_work::one_host_discovers_each_child_once_while_playing_and_moving --exact --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "env G3_SEAM_SKIP=g3_playing_publish cargo test --offline --locked -p exact-game-3d --test suite -- socket_work::one_host_discovers_each_child_once_while_playing_and_moving --exact --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "env G3_SEAM_SKIP=g3_playing_new cargo test --offline --locked -p exact-game-3d --test suite -- socket_work::one_host_discovers_each_child_once_while_playing_and_moving --exact --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "env G3_SEAM_SKIP=g3_motion_clear cargo test --offline --locked -p exact-game-3d --test suite -- socket_work::a_small_unrelated_population_adds_no_socket_work --exact --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "env G3_SEAM_SKIP=g3_motion_note cargo test --offline --locked -p exact-game-3d --test suite -- socket_work::a_small_unrelated_population_adds_no_socket_work --exact --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "env G3_SEAM_SKIP=g3_motion_retained cargo test --offline --locked -p exact-game-3d --test suite -- socket_work::only_named_hosts_are_retained --exact --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "env G3_SEAM_SKIP=g3_model_work_new cargo test --offline --locked -p exact-game-3d --test suite -- stand_ins::a_steady_frame_gives_a_batch_only_where_an_owner_draws --exact --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "env G3_SEAM_SKIP=g3_model_work_note cargo test --offline --locked -p exact-game-3d --test suite -- stand_ins::a_steady_frame_gives_a_batch_only_where_an_owner_draws --exact --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "env G3_SEAM_SKIP=g3_model_work_publish cargo test --offline --locked -p exact-game-3d --test suite -- stand_ins::a_steady_frame_gives_a_batch_only_where_an_owner_draws --exact --test-threads=1",
+      "exit": 101
+    }
+  ],
+  "complete_test_entries": 179,
+  "checked_bindings": [
+    "g3_animation_lower",
+    "g3_model_work_new",
+    "g3_model_work_note",
+    "g3_model_work_publish",
+    "g3_motion_clear",
+    "g3_motion_new",
+    "g3_motion_note",
+    "g3_motion_retained",
+    "g3_playing_find",
+    "g3_playing_new",
+    "g3_playing_publish"
+  ]
+}

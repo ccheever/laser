@@ -1,0 +1,80 @@
+{
+  "inputs": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "scripts_and_vectors": {
+      "check.sh": "a024ded288ef16e33794f5cbf95dd9b3bee3821b04558a0656e9dd63860c4d64",
+      "lead/state_path.lsrk": "ad8cd9d1be9f9c9cae33f05f42d4817aa6f5cca2dd0256bad8327b2669ea5811",
+      "oracle/assemble.py": "09f6bdb2197562c9163d30aa759374e32e9dd9faf57f19f738d3ed4b21d5b18c",
+      "oracle/check.py": "eb6bef5f735a4652ec2520e6f0246a11eff378da928ae6e42d6f0a61e8d54123",
+      "oracle/replay.py": "3640ebfb7e4e1e55a5f34b5686d07766f964d9298eedc4bfc0c2ca79d47fb2ff",
+      "oracle/state_edges.lsrk": "9190f334ae19180dd39e6900bc49f2f73c5d181beb01c0c7eb8357292b89e83d",
+      "oracle/state_path.json": "34d0c5ffa579dcfe28a5fa76a3e1b2fa5f34f7d0438b0e59359d6d02e749df97",
+      "oracle/sweeps.py": "8c0e8d8478648c975a4dfcf2838aeda5c5c3070c12daea94fe1044c41d2ce657",
+      "oracle/test_report.py": "a79ad11c562c3a5078d3fcba5f871116dc7962154c487bdaa5bd15d48ccf6671",
+      "oracle/wasm.js": "28e02b14fba82963de54b4d90dbbd3ea211481b1666f725e12325b524830a87a"
+    },
+    "staged": {
+      "state_path_test.lsrk": "94ef18d3c304d2a73533da2cb2267eeae07995f120b18bcdbdf78ce05fa1f3e3",
+      "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "shared.lsrk": "39321ca65f332809e260b9490e25610f7914e8adb316e49e75c6449ccec360c5",
+      "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a"
+    },
+    "faults": [
+      [
+        "s[p]==34",
+        "s[p]==35"
+      ],
+      [
+        "s[p]==110 and s.len-p>=17",
+        "s[p]==110 or s.len-p>=17"
+      ],
+      [
+        "while ty<types.len/7:",
+        "while ty<=types.len/7:"
+      ],
+      [
+        "s[j]==92",
+        "s[j]==93"
+      ],
+      [
+        "if depth>=PLAN_MAX_VALUE_DEPTH: return 0\n\t\t\t\tstack",
+        "if depth>=63: return 0\n\t\t\t\tstack"
+      ],
+      [
+        "part[0]==48",
+        "part[0]==49"
+      ],
+      [
+        "if kind==4:",
+        "if kind==3:"
+      ],
+      [
+        "if kind==6:",
+        "if kind==7:"
+      ],
+      [
+        "dot<line.len-n",
+        "dot>line.len-n"
+      ]
+    ]
+  },
+  "failures": [
+    "laser_test_dt_items_0 status=0 result=3",
+    "laser_test_dt_items_48 status=0 result=51",
+    "laser_test_dt_path_projection status=1 result=4294967295",
+    "laser_test_dt_items_0 status=0 result=3",
+    "laser_test_dt_items_0 status=0 result=8",
+    "laser_test_dt_values status=0 result=11",
+    "laser_test_dt_values status=0 result=2",
+    "laser_test_dt_values status=0 result=1",
+    "laser_test_dt_values status=0 result=1"
+  ],
+  "sha256": "dba1c996e1f5a5d28d1e2db10b30a41e623af2ea59f63932ad24eee5dc7a1e17",
+  "launcher_update": {
+    "revision": "3fa04f96f6",
+    "previous_check_sha256": "1c5422ede2a2c74c83afabc94426c6d0a7d7c6ef0c7f36a23f78e654680450aa",
+    "previous_receipt_sha256": "324cdf17827665cc44e74a969c56c611650fbe59127040515c470bb0a5c24833",
+    "reason": "Only the separate build branch was added. The replay and fault commands are unchanged."
+  }
+}

@@ -160,10 +160,38 @@ The full core join includes the rest of delivery and the other groups.
 * `engine.lsrk` admits writes, filters changed entities, selects live
   activity samples, builds half-open page ranges, formats refusal text
   and decides derived cache invalidation and cost.
-  The cold resource digest runs in differential tests. Rust still owns
-  caching, paged dispatch, delivery of effective mark streams,
+  The integrated scratch Resources store calls K on a cold ordinary
+  digest. Typed encoding supplies the presence byte. The first call
+  writes the full u64 length once into the hash, and later calls
+  continue with raw bytes. Six u64 words retain the stream across
+  64 KiB windows. A single window takes the same path as the original
+  byte digest test. A cache hit needs no new hash. Rust still owns
+  caching, paged dispatch, transport of mark side tables,
   publication, tree changes, entity resolution, typed writes, loans,
   component names for panic messages and capability instances.
+* `makers.lsrk` keeps separate live and candidate capability arenas.
+  Six closed factories, loads, saves, Probe and Dropper use the lead's
+  bodies. The adapter compares against the original implementations in
+  the test games. A failed section discards all candidate writes.
+  Registration order decides type lookup. Only save order uses names.
+* `declared.lsrk` validates the Kind passed to the live run planner.
+  The alternate data entry also uses the declared graph reader and
+  writer to stage canonical spans on private 64-row pages. Only a
+  successful install returns a length. Rust supplies static shape
+  metadata and constructs the aggregate value from those bytes.
+* `windows.lsrk` probes the two mark windows, applies floors and
+  merges changed bits with presence on both sides. The live adapter
+  uses the result for marked, changed, changed_pages and activity.
+  The byte fetch entry opens and closes one read scope over an
+  initialized dense range. That closed projection does not hand a
+  mutable reference back to the caller.
+* `retained.lsrk` pins an old page and installs its replacement.
+  It compares graph events from both versions and names the first
+  differing path. Inputs are canonical spans in a borrowed pool.
+  The separate About entry follows hints and field capacities.
+  [The projection checks](oracle/adapter/retained.rs) include actual
+  checkpoint, paged and save comparisons. This path-only interface
+  cannot distinguish equal rows from reader failures.
 * `builder.lsrk` owns standalone list, maker and boundary slot allocation,
   pause and fault selection, game term admission and the generation and
   reference count of a sealed schema. These are private K state tests.
@@ -226,7 +254,9 @@ immutable loans together until final release. No slice escapes a K call.
 The [private dependency manifest](oracle/vendor/README.md) pairs the
 replay with Delivery's reader layout. It uses no live sources from
 Game Data or Content. The runner verifies the fixture hashes and
-reads Base helpers from published snapshot 007.
+selects the newest published Base snapshot by number. The check
+compares the three core Base files byte for byte with that snapshot
+and reports all byte matches between the private inputs and Base.
 
 ## Reproduction
 
@@ -244,33 +274,55 @@ The runner also checks for that version in the user's versioned Bun directory.
 * `./check.sh build` verifies and builds native64 and wasm32 without Rust.
 * `./check.sh` also harvests Rust answers, requires an exact vector match,
   runs three-arm tests and standalone Wasm, overlays a scratch copy of
-  registry and engine with simulation and hierarchy call sites, runs
+  registry, engine, resource, simulation and hierarchy call sites, runs
   core and Drift tests, checks individual
   K mutations, compares Camp row runs on the native ABI, replays the
   [Camp trace](oracle/trace.txt) and links the unmodified data and
   derive_names tests to the alternate row entry. The final gate writes
   [evidence.json](evidence.json). The run checks stock and integrated
   depth and allocation limits, observes successful ABI calls, requires
-  rejection of skipped calls and discarded answers, and runs 17
-  seeded million-case comparisons. Each of the six argument families
-  checks both decode and encode. These include the public registration
+  rejection of skipped calls and discarded answers, and runs 25
+  seeded million-case comparisons plus 140,013 standalone decodes
+  per type for ten types. The digest case has no refusal branch.
+  The supplied-ID selector includes an exact starting-index hit.
+  Each of the six argument families checks decode and encode.
+  Other comparisons include the public registration
   entry on custom and PagedMap rows, a roster comparison by ordinal
   and a comparison with downcasts of byte-backed AnyResource values.
-  The payload, closed and scalar entries also build through actual K
-  sibling imports on both targets. Their tests run again in the join.
+  The capability session comparison permutes bounded sections. The
+  retained comparison uses generated pairs of vectors of enums with
+  array, option and bounded text fields. Equal and invalid inputs
+  both expect no path. Seven entries build through actual K sibling
+  imports on both targets. Their tests run again in the join. The
+  separate Gauge projection imports records and shapes, decodes the
+  old wire header, declares the current defaults and checks mapping,
+  conversion and both refusal cases on native and Wasm.
   [The observation program](oracle/effects.rs) checks which caller
   outputs change after each K binding returns an altered result.
+  A second scratch build installs the [Rust fallbacks](oracle/adapter/fallback.py).
+  One process per binding calls K, corrupts its answer and returns
+  the original Rust result. The ordinary output now agrees with Rust
+  while the required change disappears. The check must catch this
+  for every entry. The catalog and alternate data entry use separate
+  skip, change and discard controls.
   The check removes the private observation helpers before running the
   full suites so the original public API inventory still applies.
-  The scratch store exposes one additional getter for the payload offset.
+  The scratch store exposes the real Kind layout and constructor
+  flags, mark windows and a cursor for transporting returned masks.
   The overlay checks the original test files byte for byte. The differential harvest
   instruments separate copies. All logs stay in the printed build directory.
 * `python3 oracle/check_mutations.py` reproduces the separate kmutate
-  sample of 40 faults for each of the original six files and
-  `closed.lsrk`, plus all 62 candidate changes in `resource.lsrk`
+  sample of 40 faults for each file except the historical exhaustive
+  sweeps of 62 candidate changes in `resource.lsrk`
   and 26 in `scalar.lsrk`. It runs the transitively
   affected tests from the committed vectors and private checks. Review
   the equivalent cases in [mutation-survivors.tsv](mutation-survivors.tsv).
+  [Sample provenance](mutation-inputs.tsv) identifies the matching
+  evidence revisions. The input hash is SHA-256 of the first six
+  fields in order, each followed by LF. The Exact3 Git tree includes
+  the implementation, tests, scripts, private inputs and shared sources.
+  These are historical observations. The command always runs the
+  requested sample, with no reuse of prior verdicts.
 * `../check.sh build` verifies the combined group join.
 * `./check.sh bench` measures alternating runs of registered name lookups
   for Drift. See [the paired samples](oracle/bench.csv).
@@ -282,10 +334,10 @@ including both signs of zero.
 ### Scaffolding
 
 Physical line counts exclude generated artifacts and data vectors.
-The production group has 1,121 K lines. The oracle has 2,479 Rust lines
-(including the benchmark), 1,137 Python lines, 741 K lines of private
-checks and 16 JavaScript lines. The adapter adds 797 Rust lines and
-575 Python lines. The shell entry has 16 lines. The three direct imports
-use five header lines. The private dependency snapshot adds 1,141 K
+The production group has 1,489 K lines. The oracle has 2,858 Rust lines
+(including the benchmark), 1,339 Python lines, 1,103 K lines of private
+checks and 16 JavaScript lines. The adapter adds 1,361 Rust lines and
+795 Python lines. The shell entry has 16 lines. The seven direct imports
+use 23 header lines. The private dependency snapshot adds 1,141 K
 lines and 124 Rust lines. Shared source files in the adapter count once.
 No scaffolding earns source coverage.

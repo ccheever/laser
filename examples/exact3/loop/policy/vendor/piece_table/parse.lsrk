@@ -1,0 +1,42 @@
+fn pt_decoded(edit p: PtState, edit b: Slice[u8], raw: Slice[u8], pos, size: u32) -> u64:
+	facets no_gc, fuel
+	let tail=raw.tail(pos)
+	let v=tail.take(size)
+	return pt_copy(edit p:, edit b:, v:)
+
+// Events have a fixed stride of 16 and precede their children. Rebase
+// their parent links into the persistent 16-word arena before reusing
+// the decoder for the other side of a transition.
+fn pt_table(edit p: PtState, edit t: Slice[u64], edit b: Slice[u8], edit events: Slice[u32], edit raw: Slice[u8], s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let count=base_toml(s:, edit events:, edit text: raw)
+	if count<0:
+		p.err=2
+		if count==-4294967297: p.err=1
+		else if count==-4294967298: p.at=0
+		else: p.at=as_u32(-1-count)
+		return 0
+	let root=p.free
+	var i: u32=0
+	while i<as_u32(count):
+		var parent: u32=0
+		if i!=0: parent=root+events[i+1]
+		let key=pt_decoded(edit p:, edit b:, raw:, pos: events[i+2], size: events[i+4])
+		let tag=events[i]
+		var kind: u64=4
+		var val: u64=0
+		if tag==14:
+			kind=1
+			val=pt_decoded(edit p:, edit b:, raw:, pos: events[i+5], size: events[i+7])
+		else if tag>=7:
+			val=as_u64(events[i+8]) | (as_u64(events[i+9])<<32)
+			kind=as_u64(tag)
+			if tag==7: kind=2
+			if tag==8 and (val<<1)==0: val=0
+		else if tag>=5: kind=3
+		if p.err!=0: return 0
+		let n=pt_add(edit p:, edit t:, parent:, key:, kind:, val:)
+		if n==0: return 0
+		if tag>=10 and tag<=13: t[n+14]=as_u64(events[i+7])
+		i+=16
+	return root

@@ -46,3 +46,16 @@ pub fn test_ibx_bad_invocation() -> bool:
 	var count: FixedArray[u64, 1]=fixed_new()
 	if ibx_invoke(edit counter: bad.as_mut_slice(), done: 0, success: true, replaced: false)!=0: return false
 	return ibx_invoke(edit counter: count.as_mut_slice(), done: 5, success: true, replaced: false)==0
+
+@export_abi
+pub fn test_ibx_resume_replacement() -> bool:
+	facets no_gc, fuel
+	var n: FixedArray[u64,1]=fixed_new()
+	n[0]=18446744073709551614
+	if ibx_invoke(edit counter: n.as_mut_slice(),done: 8,success: true,replaced: true)!=0: return false
+	n[0]=18446744073709551615
+	if ibx_invoke(edit counter: n.as_mut_slice(),done: 8,success: true,replaced: false)!=0: return false
+	if ibx_invoke(edit counter: n.as_mut_slice(),done: 3,success: true,replaced: true)!=8: return false
+	if n[0]!=18446744073709551615: return false
+	if ibx_invoke(edit counter: n.as_mut_slice(),done: 8,success: true,replaced: true)!=4: return false
+	return n[0]==0

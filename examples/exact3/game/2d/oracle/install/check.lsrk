@@ -14,7 +14,8 @@ fn g2_check_predicate(s: Slice[u8]) -> bool:
 	facets fuel
 	var dst: FixedArray[u8, 256]=fixed_new()
 	let n=g2_w(s:, i: 1)
-	let k=g2_layer_shader(src: s.tail(12).take(n), hook: g2_w(s:, i: 0)!=0, edit dst: dst.as_mut_slice())
+	var no_layers: FixedArray[u32, 1]=fixed_new()
+	let k=g2_layer_shader(src: s.tail(12).take(n), hook: g2_w(s:, i: 0)!=0, flags: 0, aw: 0, ah: 0, sizes: no_layers.as_slice().take(0), edit dst: dst.as_mut_slice())
 	if k!=g2_w(s:, i: 2): return false
 	for i in 0..<k:
 		if dst[i]!=s[12+n+i]: return false
@@ -28,3 +29,13 @@ fn g2_check_install(s: Slice[u8]) -> bool:
 	for i in 0..<192:
 		if bytes[i]!=s[16+i]: return false
 	return true
+
+fn g2_check_fxshader(s: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 16384]=fixed_new()
+	let a=g2_w(s:, i: 4)
+	let b=g2_w(s:, i: 5)
+	let c=g2_w(s:, i: 6)
+	let n=g2_particle_shader(base: b"", local: s.tail(28).take(a), vertex: s.tail(28+a).take(b), picture: s.tail(28+a+b).take(c), regions: g2_w(s:, i: 0)!=0, edit dst: dst.as_mut_slice())
+	if n!=g2_w(s:, i: 1): return false
+	return g2_cache_hash(previous: 0, bytes: dst.as_slice().take(n))==g2_wide(s:, i: 2)

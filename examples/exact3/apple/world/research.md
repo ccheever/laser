@@ -489,3 +489,97 @@ conversions the median elapsed times were 5,053,709 ns for Rust and
 from the earlier timing series on the same shared host. These samples
 cannot establish a stable speed or memory advantage. See
 [the latest samples](oracle/bench.txt).
+
+## Update 7 baseline before changes
+
+The merge to 03cc742837 left the crate unchanged. I ran the full
+check in a scratch export of this tree, substituting only the recorded
+mutation results at their original 9d7587d8 pin as directed. The six
+vendored base files also match snapshot 007. At 3214567e the 584
+answers matched, 61 tests passed on the three arms and Wasm (100,212
+bytes), and Lean approved 274/362 sites, up one with 88 residual.
+The generated and rounding comparisons passed. Stock passed 74/74.
+Integrated Apple passed 73/74, failing M4 at line 259 with pics=3 and
+hidden=3. The isolated M4 counts were 2/3 stock and 1/3 integrated.
+Chronobounce passed 7/7, the conditional build passed 66/66 and all
+60 anchor trials passed. The combined command exited 1.
+
+Each retained mutation group now carries its own compiler pin and
+SHA-256 over the file, the transitively selected replay, the raw
+answers, the fault runner and that file's equivalence explanations.
+Any changed group is sampled again.
+
+## Update 7 implementation and controls
+
+The new K modules import public records from types.lsrk. The four
+test entries import those modules directly. Their six tests also run
+in the aggregate suite, so their counts overlap. The aggregate still
+selects private dependency declarations from the immutable snapshots.
+
+* **ffi.rs** now passes callback presence, the exact context and the
+  closing flag to aw_wake. Its reference calls the original fire and
+  Drop, recording the callback and context independently. The resize
+  state machine checks dimensions, layer presence, thread and completion
+  before forwarding. K named operations work for a closed choice.
+  The caller's C targets and cross-thread lifetime are still external.
+* **hosted.rs** now stores the previous anchors in nested numeric rows.
+  K compares and replaces the list and controls position retention,
+  focus and cancellation. A second pass removed the native held-key
+  list. A key cursor selects two-row windows and moves later entries
+  into the gap after a removal. Repeated presses move to the end.
+  The host lends byte buffers and passes the requested input to Sim.
+  A zero-length name occupies a real row. The test compares each state
+  against the original apply_batch and held list, then checks the full
+  cancellation sequence. Names include a NUL and a 65,538-byte value.
+* **lib.rs** no longer stores a retry Option<String>. The mutex protects
+  the K inbox and the backing bytes. The window operation works on u64
+  lengths. A short bounded take may be followed by an unbounded take.
+  Copying a rejected record costs an extra allocation or resize compared
+  with moving the original String. A changed-answer probe deliberately
+  splits a multibyte character across 16 MiB windows.
+
+The generated float inputs include both zero signs, infinities, NaN,
+signed subnormals and random bits. The checks compare NaNs by class and
+other results by bits. The tests also check original Rust equality for
+anchor decisions, which treats signed zeroes as equal and NaNs as
+unequal. A single generated case can exercise many inputs. Generated
+byte-copy comparisons use the original source bytes as their oracle.
+
+The generated binding control now varies a scalar of each result after
+a native return. It tests detection of a stale answer at the binding
+boundary. It cannot prove that arbitrary handwritten caller code uses
+every result. Eleven separate probes drive the actual adapters with
+ordinary and altered K archives. The four new paths check signal
+context, retained pointer Y, pressed key bytes and retry payload bytes.
+The strict combined gate and a separate named failure-set comparison
+preserve failures even when matching stock.
+
+The [before](oracle/bench-before.txt) and [after](oracle/bench.txt)
+event conversion pairs have the same checksum. The before medians
+were 13,090,250 ns Rust and 21,572,917 ns K. The after medians were
+4,282,209 ns and 3,810,000 ns. Median process peaks were 6,111,232
+and 6,094,848 bytes before and 6,111,232 bytes for each arm after.
+The clock algorithm did not change. The host was shared and the
+ordering reversed, so these timings do not establish a speedup or
+measure the cost of holding records or keys.
+
+On the final Update 7 code Lean approved 285 of 380 sites. The 95
+runtime checks comprise 61 arithmetic, 18 bounds, six call requirements,
+nine slice operations and one divisor. Of those, 75 are local, 14
+belong to base and six to game/host. The seven additional residuals
+since the unchanged baseline are six counter operations in aw_keys and
+the call from aw_stash to the capacity-checked copy. The total number
+of approvals rose by eleven. The linked suite also passed independently
+with both Rust tree variables unset. Wasm used 105,712 bytes with the
+default stack.
+
+The initial integrated attempt stopped before the suites when the
+negative-control generator passed integer zeros to a typed row slice.
+The follow-up with the key table caught a test helper compiled without
+its test-only import. Both builds stopped with a nonzero status. The
+corrected full run passed all 11 adapter probes in both builds. On the
+named Apple test threads, 17 cases used aw_history, 11 used aw_keys,
+seven used aw_touch, six used aw_wake, four used aw_stash and two used
+aw_resize_request. Those are overlapping observations. Stock and
+integrated each passed 73/74 in the default run, with the same M4
+failure. See REPORT.md and oracle/resume.json for the isolated results.

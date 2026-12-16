@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+guards.lsrk	8	1	loc_escape_byte(c:, mode: 1)	false	refused	15	if loc_escape_byte(c:, mode: 1):
+guards.lsrk	42	1	==	!=	refused	15	if orig[i]==35: return end
+guards.lsrk	59	1	!=	==	refused	14	if rules[at]!=route: continue
+guards.lsrk	62	1	or	and	refused	13	if lo>resources.len or count>resources.len-lo: return 4
+guards.lsrk	95	1	verdict==0	true	refused	19	if verdict==0: return 0
+guards.lsrk	98	1	held and not redirected and depth>1 and same_tab and not replacement_failed	true	refused	12	if held and not redirected and depth>1 and same_tab and not replacement_failed: return 2
+guards.lsrk	98	1	and	or	refused	15	if held and not redirected and depth>1 and same_tab and not replacement_failed: return 2
+guards.lsrk	126	1	verdict>2	false	refused	17	if verdict>2: return 4

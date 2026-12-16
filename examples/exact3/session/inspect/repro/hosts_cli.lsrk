@@ -1,0 +1,7 @@
+// The fixture copies a binary, replaces the source, then checks the held
+// bytes directly. No inspection request is sent on this path.
+pub fn held_snapshot(held: Slice[u8]) -> bool:
+	return held.len==8 and held.eq_at(0,b"prepared")
+
+pub fn test_held_snapshot() -> bool:
+	return held_snapshot(b"prepared") and not held_snapshot(b"replacement")

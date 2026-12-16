@@ -3,7 +3,12 @@
 Use the K files in order. The standalone join uses the complete
 fields, number, text, digest and TOML reader sources from base 007. Each SDK has recipes numbered 0 through 49.
 Call at_catalogue_recipe(simulator, index, edit dst) until zero. Successful
-rows contain one NUL between arguments. Negative lengths require a larger
+rows contain a source byte and a little-endian u32 length before
+each argument. Read the specified byte count even when a byte is zero.
+The SDK rows are entirely inline (source zero). For caller archive
+rows, source 1, 2 or 3 selects the target, directory or package
+continuation after the first 64 KiB. at_catalogue_part validates
+windows against the total u64 length. Negative lengths require a larger
 window and leave it unchanged. at_catalogue_target uses the same convention.
 at_catalogue_snapshot compares the two observed file-state word vectors,
 including symlink and optional digest. at_catalogue_key takes the bypass bit,
@@ -12,12 +17,26 @@ u32 ends. It emits the 64 lowercase hex bytes.
 
 ## For the lead
 
+Please refresh aggregate.csv from this coverage.csv. The resolver
+uses cargo_config.lsrk. The current aggregate names config.lsrk.
+The archive interfaces now preserve embedded NUL. at_catalogue_recipe
+keeps its call signature. Consumers must decode length-prefixed frames.
+at_catalogue_flags accepts two additional fields (offset and prior,
+both zero on the first window). at_catalogue_token returns the bytes
+for each ID. at_catalogue_rustflags accepts first, separate and last
+markers. Pass true, false and true for a full list. Its invalid-cut
+result is -9223372036854775807. The empty list returns zero.
+
 No change to types.lsrk. AtCiWatchRow, AtCiGraphRow and AtCiReceipt
 are private to this group's adapter interface. Each is declared once in
 its owning K module. Use at_catalogue_walk for the borrowed Cargo graph
 and at_catalogue_scope for the primary and optional parent source owner.
 
-The 386-source build on 03cc742837 passes with all 12 groups. Both
+At aa4e82d684 the 424-source join fails with LSR0102 for NumDecimal,
+NumWidth and num_exact. The failure persists without catalogue_inputs.
+Please reconcile vendor/engine/core_plan/native/vendor/native0.lsrk
+and its num/records.lsrk with canvas/vendor/num/{records,decimal}.lsrk
+in the root join. The 409-source join excluding canvas passes. Both
 consumers now use the 16-word snapshot 007 reader. This group imports
 007/toml/reader.lsrk in cargo_config.lsrk so the join does not apply
 the old 13-word prefix. Please retire that exception when the old
@@ -89,15 +108,35 @@ one candidate for capture. Snapshot capture publishes the state in a
 temporary arena and stores its serialized words in the stable watch
 loan. A direct indexed state tape would avoid the temporary arena.
 
-Remaining stores need ordered insertion, lookup and release for
-manifests, common files, source roots, owners, shared watches, exempt
-and loader paths, listing payloads and lock hashes. Cargo resolution
-and filesystem observations still need request and failure handling.
-JSON decoding needs an ordered Cargo projection with optional fields.
-The lockfile needs canonical TOML output after removing package and
-unused-patch tables and projecting each record without dependencies.
-The settings and dispatcher handles still need path storage and byte
-loans through library lookup. No shared layout was changed.
+### Discovery storage and callbacks
+
+All thirteen published interfaces for catalogue_inputs.rs at aa4e82d684
+are used. watch.lsrk borrows the stable snapshot slice. storage.lsrk
+uses the lead's manifest, listing, common-file, root, owner, lock,
+watch-list, exemption, loader, callback and byte-loan modules. The
+K source map feeds the existing scope function. The sorted watch
+union includes absent paths. Fixtures retain caller order. Recipe,
+loader and generation are checked at completion. The two digest maps
+are independent. Wrapped bytes, host text and the digest sequence
+have separate generations and release paths.
+
+Please supply the still-open locked_packages(projected_record) provider.
+at_lock_identity_new accepts an existing record ID. Neither it nor
+at_locked_digest removes dependencies or generates the bytes for that
+ID. We need canonical toml::to_string bytes for each package with
+dependencies removed and for the remaining table after removing
+package and patch.unused, dropping patch only if empty. Preserve
+other fields, table ordering, escaping, missing versus invalid fields
+and first-error order. A missing source matches the empty identity
+but must remain missing in the serialized record. The serialized
+bytes are hashed, so equivalent parsed values alone are insufficient.
+
+The metadata callback returns a slot, with no raw Cargo JSON decoder
+for the nested objects or serializer for lock fields. Rust still
+chooses field and edge framing order, drives discovery and retains
+I/O, path conversion and backing storage. These responsibilities keep
+the 1,487-line row partial. The host and manifest test rows still need
+the providers described below. No shared declaration was changed.
 
 stream.lsrk follows keys.lsrk in the join and uses the digest functions
 from the same source unit. at_catalogue_feed accepts raw or framed

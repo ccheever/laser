@@ -53,7 +53,7 @@ pub fn agent_manifest(p: &Plan) -> Result<AgentManifest, String> {
         )
         .unwrap();
         if n == -1 {
-            cap *= 2;
+            cap = crate::agent_transport::grow(cap);
             continue;
         }
         break u32::try_from(n).unwrap();
@@ -98,7 +98,7 @@ pub fn agent_manifest(p: &Plan) -> Result<AgentManifest, String> {
             )
             .unwrap();
             if n == -1 {
-                loan *= 2;
+                loan = crate::agent_transport::grow(loan);
                 continue;
             }
             if n <= -10 {
@@ -109,7 +109,7 @@ pub fn agent_manifest(p: &Plan) -> Result<AgentManifest, String> {
             break usize::try_from(n).unwrap();
         };
         loop {
-            let size = cli_k::cli_commit_tool(
+            let size = cli_k::cli_append_tool(
                 &plan,
                 &text,
                 &maxima,
@@ -129,16 +129,14 @@ pub fn agent_manifest(p: &Plan) -> Result<AgentManifest, String> {
                 }
                 break;
             }
-            cap *= 2;
+            cap = crate::agent_transport::grow(cap);
             rows.resize(cap, 0);
             buf.resize(cap, 0);
         }
     }
     let n = cli_k::cli_manifest_finish(&plan, &used, &mut rows).unwrap();
-    let mut result = unpack_manifest(decode_tree(
+    Ok(seal_manifest(decode_tree(
         &rows[..usize::try_from(n).unwrap()],
         &buf[..used[1] as usize],
-    ));
-    result.manifest_digest = compute_manifest_digest(&result);
-    Ok(result)
+    )))
 }

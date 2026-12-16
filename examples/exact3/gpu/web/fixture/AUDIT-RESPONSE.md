@@ -2,8 +2,10 @@
 
 ## Round 3 (AUDIT.md)
 
-All numbers below come from the check run on compiler 91ed8193
-(Update 5) on 2026-12-15 and are copied from evidence.json.
+All numbers below come from the check run on compiler 3214567e
+(Update 7) on 2026-12-15 and are copied from evidence.json. The
+same check had passed on 91ed8193 (Update 5) with one Lean site fewer
+approved.
 
 ### G-new1: the one-byte-short refusal
 
@@ -44,11 +46,11 @@ mutation-survivors.tsv. Two survivors at replies.lsrk lines 27 and 28
 looked like changed comparisons. Rerunning them by hand showed they
 mutate the failure return value. The comparison mutants are refused.
 
-### Results on 91ed8193
+### Results on 3214567e
 
 25 K tests (20 Rust vectors, 5 private) pass in native-o3,
-native-asan-ubsan and pilot. 25 pass in wasm32. Lean: 433 approved
-and 293 residual obligations. 16 seeded mutations are refused. 11
+native-asan-ubsan and pilot. 25 pass in wasm32. Lean: 434 approved
+and 292 residual obligations. 16 seeded mutations are refused. 11
 debug and 11 release profile cases match Rust, 2 files are byte
 identical and 12 client cases pass. Through the adapter
 exact-gpu-web-fixture passes 2 tests, and exact-gpu-wgpu passes 104

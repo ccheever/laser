@@ -25,3 +25,240 @@ fn test_jic_prelude_edges() -> bool:
   if jic_check(s:b"self",edit tokens:t.as_mut_slice(),edit buf:buf.as_mut_slice(),edit report:report.as_mut_slice(),edit dst:dst.as_mut_slice())!=4: return false
   if jic_check(s:b"\xff",edit tokens:t.as_mut_slice(),edit buf:buf.as_mut_slice(),edit report:report.as_mut_slice(),edit dst:dst.as_mut_slice())!=2: return false
   return jic_check(s:b"123456",edit tokens:t.as_mut_slice(),edit buf:buf.as_mut_slice(),edit report:report.as_mut_slice(),edit dst:dst.as_mut_slice())==3
+
+fn jic_matches(r: u64, dst: Slice[u8], tag:u32, expected:Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return as_u32(r>>32)==tag and as_u32(r)==expected.len and dst.eq_at(0,expected)
+
+fn jic_admit_case(s: Slice[u8], a,b:u64, locals:Slice[u8], tag:u32, expected:Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var t:FixedArray[u32,4096]=fixed_new()
+  var buf:FixedArray[u8,256]=fixed_new()
+  var report:FixedArray[u8,2048]=fixed_new()
+  var dst:FixedArray[u8,256]=fixed_new()
+  let r=jic_admit(s:,start:a,end:b,locals:,edit tokens:t.as_mut_slice(),edit buf:buf.as_mut_slice(),edit report:report.as_mut_slice(),edit dst:dst.as_mut_slice())
+  if tag==2: return r==0 and dst.as_slice().eq_at(0,expected)
+  return jic_matches(r:,dst:dst.as_slice(),tag:,expected:)
+
+fn jic_opts(opts:Slice[u32], ts, graph:u32, budget:u32) -> bool:
+  return opts[0]==ts and opts[1]==1 and opts[2]==graph and opts[3]==budget
+
+fn jic_bundle_case(present:bool, a,b:u64, tag:u32, expected:Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var opts:FixedArray[u32,4]=fixed_new()
+  var dst:FixedArray[u8,256]=fixed_new()
+  let r=jic_compile_bundle(name:b"a.ts",lo:0,hi:10,present:,start:a,end:b,edit dst:dst.as_mut_slice(),edit opts:opts.as_mut_slice())
+  if tag==2:
+    if r!=6 or not jic_opts(opts:opts.as_slice(),ts:0,graph:0,budget:8192): return false
+    var bytes:FixedArray[u8,2048]=fixed_new()
+    let data=jic_lower(name:b"a.ts",s:b"export {};",ts:false,edit dst:bytes.as_mut_slice())
+    return jic_matches(r:data,dst:bytes.as_slice(),tag:,expected:)
+  return jic_matches(r:,dst:dst.as_slice(),tag:,expected:)
+
+fn jic_graph_case(spec, names: Slice[u8], index:u32, expected:Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var opts:FixedArray[u32,4]=fixed_new()
+  var msg:FixedArray[u8,256]=fixed_new()
+  var tmp:FixedArray[u8,256]=fixed_new()
+  var dst:FixedArray[u8,256]=fixed_new()
+  let step=jic_compile_module_graph(entry:spec,edit opts:opts.as_mut_slice())
+  if step!=6 or not jic_opts(opts:opts.as_slice(),ts:0,graph:1,budget:65536): return false
+  let r=jic_resolve(spec:,names:,edit dst:msg.as_mut_slice())
+  if index!=JA_BAD:
+    return as_u32(r>>32)==1 and as_u32(r)==index and msg.as_slice().eq_at(0,b"\x00\x01\x00app")
+  if as_u32(r>>32)!=7: return false
+  let err=jic_missing_entry(entry:spec,reason:msg.as_slice().take(as_u32(r)),edit tmp:tmp.as_mut_slice(),edit dst:dst.as_mut_slice())
+  return jic_matches(r:err,dst:dst.as_slice(),tag:7,expected:)
+
+fn jic_module_case(name,s:Slice[u8], ts,tag:u32, backend,expected:Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var opts:FixedArray[u32,4]=fixed_new()
+  var t:FixedArray[u32,4096]=fixed_new()
+  var buf:FixedArray[u8,256]=fixed_new()
+  var report:FixedArray[u8,2048]=fixed_new()
+  var dst:FixedArray[u8,2048]=fixed_new()
+  let r=jic_compile_module(name:,s:,edit tokens:t.as_mut_slice(),edit buf:buf.as_mut_slice(),edit report:report.as_mut_slice(),edit dst:dst.as_mut_slice(),edit opts:opts.as_mut_slice())
+  if r!=6 or not jic_opts(opts:opts.as_slice(),ts:,graph:0,budget:8192): return false
+  var compiled:FixedArray[u8,2048]=fixed_new()
+  let lower=jic_lower(name:,s:,ts:opts[0]!=0,edit dst:compiled.as_mut_slice())
+  if tag==2:
+    if not jic_matches(r:lower,dst:compiled.as_slice(),tag:,expected:): return false
+  else if lower!=6: return false
+  let result=jic_finish(name:,ok:tag==2,data:backend,edit dst:dst.as_mut_slice())
+  if tag==2:
+    if not dst.as_slice().eq_at(0,name): return false
+    return jic_matches(r:result,dst:dst.as_slice().tail(name.len),tag:,expected:)
+  return jic_matches(r:result,dst:dst.as_slice(),tag:,expected:)
+
+fn test_jic_boundaries() -> bool:
+  facets no_gc, fuel
+  var d:FixedArray[u8,64]=fixed_new()
+  var opts:FixedArray[u32,4]=fixed_new()
+  if jic_compile_module_graph(entry:b"",edit opts:opts.as_mut_slice().take_mut(3))!=1: return false
+  if jic_compile_module_graph(entry:b"\xff",edit opts:opts.as_mut_slice())!=2: return false
+  if jic_resolve(spec:b"\xff",names:b"",edit dst:d.as_mut_slice())!=2: return false
+  if jic_resolve(spec:b"",names:b"\x00",edit dst:d.as_mut_slice())!=1: return false
+  if jic_resolve(spec:b"",names:b"\x01\x00\x00\x00",edit dst:d.as_mut_slice())!=1: return false
+  if jic_resolve(spec:b"",names:b"\x00\x00\x00\x00",edit dst:d.as_mut_slice().take_mut(5))!=5: return false
+  if jic_resolve(spec:b"",names:b"\x00\x00\x00\x00",edit dst:d.as_mut_slice().take_mut(6))!=4294967296: return false
+  if jic_resolve(spec:b"",names:b"",edit dst:d.as_mut_slice().take_mut(11))!=5: return false
+  if jic_resolve(spec:b"",names:b"",edit dst:d.as_mut_slice().take_mut(12))!=30064771084: return false
+  if jic_finish(name:b"\xff",ok:true,data:b"",edit dst:d.as_mut_slice())!=2: return false
+  if jic_finish(name:b"",ok:false,data:b"\xff",edit dst:d.as_mut_slice())!=2: return false
+  if jic_finish(name:b"a",ok:true,data:b"",edit dst:d.as_mut_slice().take_mut(0))!=5: return false
+  if jic_finish(name:b"a",ok:true,data:b"b",edit dst:d.as_mut_slice().take_mut(1))!=5: return false
+  if jic_finish(name:b"a",ok:true,data:b"b",edit dst:d.as_mut_slice().take_mut(2))!=8589934593: return false
+  if not d.as_slice().eq_at(0,b"ab"): return false
+  if jic_finish(name:b"",ok:false,data:b"",edit dst:d.as_mut_slice().take_mut(25))!=5: return false
+  if jic_finish(name:b"",ok:false,data:b"",edit dst:d.as_mut_slice().take_mut(26))!=30064771098: return false
+  if jic_typescript(b".TS") or jic_typescript(b".js") or jic_typescript(b"ts"): return false
+  return jic_typescript(b".ts") and jic_typescript(b".tsx") and jic_typescript(b".mts")
+
+fn test_jic_admit_capacity() -> bool:
+  facets no_gc, fuel
+  var t:FixedArray[u32,216]=fixed_new()
+  var buf:FixedArray[u8,10]=fixed_new()
+  var report:FixedArray[u8,28]=fixed_new()
+  var d:FixedArray[u8,8]=fixed_new()
+  if jic_admit(s:b"export {};",start:0,end:10,locals:b"\x01",edit tokens:t.as_mut_slice(),edit buf:buf.as_mut_slice(),edit report:report.as_mut_slice(),edit dst:d.as_mut_slice())!=1: return false
+  if jic_admit(s:b"export {};",start:0,end:10,locals:b"\x01\x00\x00\x00",edit tokens:t.as_mut_slice(),edit buf:buf.as_mut_slice(),edit report:report.as_mut_slice(),edit dst:d.as_mut_slice())!=1: return false
+  if jic_admit(s:b"export {};",start:0,end:10,locals:b"",edit tokens:t.as_mut_slice(),edit buf:buf.as_mut_slice(),edit report:report.as_mut_slice(),edit dst:d.as_mut_slice().take_mut(7))!=5: return false
+  return jic_admit(s:b"export {};",start:0,end:10,locals:b"\x00\x00\x00\x00",edit tokens:t.as_mut_slice(),edit buf:buf.as_mut_slice(),edit report:report.as_mut_slice(),edit dst:d.as_mut_slice())==0
+
+fn jic_deferred(s:Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var d:FixedArray[u8,2048]=fixed_new()
+  return jic_lower(name:b"a.js",s:,ts:false,edit dst:d.as_mut_slice())==6
+
+fn test_jic_unsupported() -> bool:
+  facets no_gc, fuel
+  if not jic_deferred(b"export const x = ;"): return false
+  if not jic_deferred(b"export const x ! 1;"): return false
+  if not jic_deferred(b"export const x = 2147483648;"): return false
+  if not jic_deferred(b"export const x = 12345678901;"): return false
+  if not jic_deferred(b"export const x = 01;"): return false
+  if not jic_deferred(b"export const x = 1"): return false
+  if not jic_deferred(b"export const x = 1;!"): return false
+  if not jic_deferred(b"export const x: number = 1;"): return false
+  if not jic_deferred(b"export const 1 = 2;"): return false
+  if not jic_deferred(b"export const for = 0;"): return false
+  if not jic_deferred(b"export const Promise = 2;"): return false
+  if not jic_deferred(b"export const module = 1.0;"): return false
+  if not jic_deferred(b"const x = 1; export {y};"): return false
+  if not jic_deferred(b"const x = 1; export {x}"): return false
+  if not jic_deferred(b"export {};//\xc2\x80"): return false
+  if not jic_deferred(b"  export {};"): return false
+  if not jic_deferred(b"const "): return false
+  if not jic_deferred(b"export default 1;"): return false
+  return jic_deferred(b"export const x")
+
+fn test_jic_emit_limits() -> bool:
+  facets no_gc, fuel
+  var d:FixedArray[u8,2048]=fixed_new()
+  var a:FixedArray[u8,255]=fixed_new()
+  if jic_lower(name:b"a",s:b"\xff",ts:false,edit dst:d.as_mut_slice())!=2: return false
+  if jic_lower(name:b"\xff",s:b"",ts:false,edit dst:d.as_mut_slice())!=2: return false
+  if jic_lower(name:b"\xc2\x80",s:b"",ts:false,edit dst:d.as_mut_slice())!=6: return false
+  if jic_lower(name:b"",s:b"",ts:false,edit dst:d.as_mut_slice())!=6: return false
+  if jic_lower(name:b"a",s:b"",ts:false,edit dst:d.as_mut_slice().take_mut(2047))!=5: return false
+  if jic_emit(name:a.as_slice(),key:b"",value:0,edit dst:d.as_mut_slice())!=6: return false
+  if jic_emit(name:b"a",key:a.as_slice().take(211),value:0,edit dst:d.as_mut_slice())!=6: return false
+  if jic_emit(name:b"a",key:a.as_slice().take(210),value:0,edit dst:d.as_mut_slice())==6: return false
+  return jic_emit(name:a.as_slice().take(254),key:b"",value:0,edit dst:d.as_mut_slice())!=6
+
+fn test_jic_miss_capacity() -> bool:
+  facets no_gc, fuel
+  var temp:FixedArray[u8,4]=fixed_new()
+  var dst:FixedArray[u8,128]=fixed_new()
+  let short=jic_missing_entry(entry:b"a",reason:b"b",edit tmp:temp.as_mut_slice().take_mut(3),edit dst:dst.as_mut_slice())
+  if short!=5: return false
+  let exact=jic_missing_entry(entry:b"a",reason:b"b",edit tmp:temp.as_mut_slice(),edit dst:dst.as_mut_slice())
+  return jic_matches(r:exact,dst:dst.as_slice(),tag:7,expected:b"ibex-compile failed for a: a: b")
+
+fn test_jic_function_limits() -> bool:
+  facets no_gc, fuel
+  var lines:FixedArray[u8,12]=fixed_new()
+  var loc=JicLocation(at:0,line:1,col:1,used:0)
+  if not jic_loc(s:b"\n",stop:1,pc:3,edit loc:,edit lines:lines.as_mut_slice()): return false
+  if lines[0]!=131 or loc.used!=1: return false
+  var spaces:FixedArray[u8,65]=fixed_new()
+  var at=JicLocation(at:0,line:1,col:1,used:0)
+  if not jic_loc(s:spaces.as_slice(),stop:63,pc:1,edit loc:at,edit lines:lines.as_mut_slice()): return false
+  if lines[0]!=1 or lines[1]!=126: return false
+  var wide=JicLocation(at:0,line:1,col:1,used:0)
+  if jic_loc(s:spaces.as_slice(),stop:64,pc:1,edit loc:wide,edit lines:lines.as_mut_slice()): return false
+  var down=JicLocation(at:0,line:1,col:65,used:0)
+  if not jic_loc(s:b"\n",stop:1,pc:3,edit loc:down,edit lines:lines.as_mut_slice()): return false
+  if lines[1]!=127: return false
+  var left=JicLocation(at:0,line:1,col:66,used:0)
+  if jic_loc(s:b"\n",stop:1,pc:3,edit loc:left,edit lines:lines.as_mut_slice()): return false
+  for i in 0..<65: spaces[i]=10
+  var many=JicLocation(at:0,line:1,col:1,used:0)
+  if not jic_loc(s:spaces.as_slice(),stop:63,pc:3,edit loc:many,edit lines:lines.as_mut_slice()): return false
+  if lines[0]!=195 or lines[1]!=126: return false
+  var full=JicLocation(at:0,line:1,col:1,used:0)
+  return not jic_loc(s:spaces.as_slice(),stop:64,pc:3,edit loc:full,edit lines:lines.as_mut_slice())
+
+// A cycle of two overlapping strings must have exactly one head.
+fn test_jic_overlap_cycle() -> bool:
+  facets no_gc, fuel
+  var ends:FixedArray[u32,3]=fixed_new()
+  ends[1]=3
+  ends[2]=6
+  var dst:FixedArray[u8,104]=fixed_new()
+  let n=jic_pack(w:b"abcbca",ends:ends.as_slice(),count:2,edit dst:dst.as_mut_slice())
+  return n==88 and dst.as_slice().eq_at(84,b"abca")
+
+fn test_jic_equal_atom() -> bool:
+  facets no_gc, fuel
+  return jic_atom(key:b"Symbol")==5
+
+// The three template families require every non-space token outside
+// string content. Corrupt each in isolation, including both bindings.
+fn jic_template_damage(s:Slice[u8],literal:Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var buf:FixedArray[u8,256]=fixed_new()
+  var d:FixedArray[u8,2048]=fixed_new()
+  let n=ja_put(edit dst:buf.as_mut_slice(),pos:0,text:s)
+  var start:u32=0
+  if literal.len!=0: start=as_u32(base_find(s:,needle:literal,start:0))
+  for i in 0..<n:
+    if s[i]==32 or s[i]==10 or (i>=start and i<start+literal.len): continue
+    buf[i]=33
+    let r=jic_lower(name:b"a.ts",s:buf.as_slice().take(n),ts:true,edit dst:d.as_mut_slice())
+    if r!=6: return false
+    buf[i]=s[i]
+  return true
+
+fn test_jic_damage_object() -> bool:
+  facets no_gc, fuel
+  return jic_template_damage(s:b"export function show(x: number): { z: string } {\n return { z: \x60key=${x}\x60 }; }",literal:b"key=")
+
+fn test_jic_damage_capture() -> bool:
+  facets no_gc, fuel
+  return jic_template_damage(s:b"let c = 0;\nexport function f(x: string): string { c += 1; return \x60${c}|${x.toUpperCase()}\x60; }",literal:b"|")
+
+fn test_jic_damage_sum() -> bool:
+  facets no_gc, fuel
+  return jic_template_damage(s:b"let c = 0;\nexport function f(x: string): number { c += 1; return x.length * 2 + c; }",literal:b"")
+
+fn test_jic_literal_limits() -> bool:
+  facets no_gc, fuel
+  if jic_literal(s:b" \x1f",start:0)!=0: return false
+  if jic_literal(s:b" \x60",start:0)!=0: return false
+  if jic_literal(s:b" \\",start:0)!=0: return false
+  if jic_literal(s:b" $",start:0)!=1: return false
+  var a:FixedArray[u8,101]=fixed_new()
+  for i in 0..<101: a[i]=32
+  if jic_literal(s:a.as_slice(),start:1)!=101: return false
+  if jic_literal(s:a.as_slice(),start:0)!=0: return false
+  if jic_ascii(b"\x80") or jic_ascii(b"\r"): return false
+  return jic_ascii(b"\x7f")
+
+fn test_jic_template_refusals() -> bool:
+  facets no_gc, fuel
+  var dst:FixedArray[u8,2048]=fixed_new()
+  if jic_template(name:b"a.ts",s:b"export function f(x: number): { __proto__: string } {\n return { __proto__: \x60x${x}\x60 }; }",edit dst:dst.as_mut_slice())!=6: return false
+  if jic_template(name:b"a.ts",s:b"export function f(x: number): { l: string } {\n return { l: \x60${x}\x60 }; }",edit dst:dst.as_mut_slice())!=6: return false
+  if jic_template(name:b"a.ts",s:b"let z = 0;\nexport function f(x: string): string { z += 1; return \x60${z}${x.toUpperCase()}\x60; }",edit dst:dst.as_mut_slice())!=6: return false
+  return jic_lower(name:b"a.ts",s:b"let ",ts:true,edit dst:dst.as_mut_slice())==6

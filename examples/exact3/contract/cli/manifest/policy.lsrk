@@ -1,0 +1,172 @@
+const CLI_MF_PLATFORMS: Slice[u8]=b"web ios macos linux android windows"
+const CLI_MF_MODES: Slice[u8]=b"auto native tiered wasm off"
+
+fn cli_mf_mode(t: Arena[CliMfNode], b: Slice[u8], id, fallback: u32) -> u32:
+	facets no_gc, fuel
+	if t.at(id).tag==8: return 1
+	if t.at(id).tag==12: return 5
+	var i=id
+	if t.at(i).tag==3: i=cli_mf_get(t:, b:, obj: id, key: b"mode")
+	let s=b.tail(t.at(i).v).take(t.at(i).size)
+	if cli_mf_eq(a: s, z: b"auto"): return 1
+	if cli_mf_eq(a: s, z: b"native"): return 2
+	if cli_mf_eq(a: s, z: b"tiered"): return 3
+	if cli_mf_eq(a: s, z: b"wasm"): return 4
+	if cli_mf_eq(a: s, z: b"off"): return 5
+	return fallback
+
+fn cli_mf_placement_name(t: Arena[CliMfNode], b: Slice[u8], id: u32) -> bool:
+	facets no_gc, fuel
+	let s=b.tail(t.at(id).v).take(t.at(id).size)
+	return cli_mf_eq(a: s, z: b"main") or cli_mf_eq(a: s, z: b"worker")
+
+// Walk the bounded policy tree in map order, checking even unselected
+// platforms. State 0 is an environment, 1 a platform, 2 global, 3 a map.
+fn cli_mf_policy(t: Arena[CliMfNode], b: Slice[u8], root: u32, ts: bool, edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var nodes: FixedArray[u32,5]=fixed_new()
+	var kinds: FixedArray[u32,5]=fixed_new()
+	nodes[0]=root
+	kinds[0]=2
+	var depth: u32=0
+	var n: u32=0
+	while true:
+		let id=nodes[depth]
+		let layer=kinds[depth]
+		if id==0:
+			if depth==0: break
+			depth-=1
+			continue
+		nodes[depth]=t.at(id).next
+		if depth==0: nodes[depth]=0
+		var next=layer
+		let key=b.tail(t.at(id).k).take(t.at(id).v-t.at(id).k)
+		let tag=t.at(id).tag
+		if depth!=0:
+			if layer==3:
+				if not cli_mf_one(s: key, names: CLI_MF_PLATFORMS):
+					if ts:
+						n=cli_mf_put(s: b"!unknown placement platform: ", p: n, edit d:)
+						n=cli_mf_put(s: key, p: n, edit d:)
+					else:
+						n=cli_mf_put(s: b"!unknown Rust replacement platform: ", p: n, edit d:)
+						n=cli_mf_put(s: key, p: n, edit d:)
+					return n
+				next=1
+			else:
+				if cli_mf_eq(a: key, z: b"placement") and layer>=1:
+					if cli_mf_placement_name(t:, b:, id:): continue
+					if not ts: return cli_mf_put(s: b"!rust.placement must be \"main\" or \"worker\"", p: 0, edit d:)
+					var at=cli_mf_path(t:, b:, id:, edit d:)
+					return cli_mf_put(s: b" must be \"main\" or \"worker\"", p: at, edit d:)
+				if cli_mf_eq(a: key, z: b"platforms") and layer==2:
+					if tag!=3:
+						if ts: return cli_mf_put(s: b"!typescript.platforms must be an object", p: 0, edit d:)
+						return cli_mf_put(s: b"!rust.platforms must be an object", p: 0, edit d:)
+					next=3
+				else:
+					if ts:
+						if layer==2 and cli_mf_eq(a: key, z: b"sources"):
+							if tag!=3: return cli_mf_put(s: b"!typescript.sources must be an object of name to directory", p: 0, edit d:)
+							continue
+						n=cli_mf_put(s: b"!invalid typescript policy key: ", p: n, edit d:)
+						n=cli_mf_put(s: key, p: n, edit d:)
+						return n
+					if cli_mf_eq(a: key, z: b"mode") and cli_mf_one(s: b.tail(t.at(id).v).take(t.at(id).size), names: CLI_MF_MODES): continue
+					if layer==2 and cli_mf_eq(a: key, z: b"module"):
+						if tag!=3: return cli_mf_put(s: b"!rust.module must be an object", p: 0, edit d:)
+						let package=cli_mf_get(t:, b:, obj: id, key: b"package")
+						if t.at(id).count!=1 or not cli_mf_stem(b.tail(t.at(package).v).take(t.at(package).size)):
+							return cli_mf_put(s: b"!rust.module requires a Cargo package name in `package`", p: 0, edit d:)
+						continue
+					if (cli_mf_eq(a: key, z: b"dev") or cli_mf_eq(a: key, z: b"prod")) and layer>0:
+						next=0
+					else:
+						n=cli_mf_put(s: b"!invalid rust policy key or value: ", p: n, edit d:)
+						n=cli_mf_put(s: key, p: n, edit d:)
+						return n
+		if tag==3:
+			depth+=1
+			nodes[depth]=t.at(id).first
+			kinds[depth]=next
+			continue
+		if ts:
+			let at=cli_mf_path(t:, b:, id:, edit d:)
+			return cli_mf_put(s: b" must be an object", p: at, edit d:)
+		if tag!=8 and tag!=12 and not cli_mf_one(s: b.tail(t.at(id).v).take(t.at(id).size), names: CLI_MF_MODES):
+			return cli_mf_put(s: b"!rust policy must be boolean, auto/native/tiered/wasm/off, or an override object", p: 0, edit d:)
+	return 0
+
+fn cli_manifest_rust_mode(t: Arena[CliMfNode], b: Slice[u8], platform: Slice[u8], dev: bool, edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	if not cli_mf_one(s: platform, names: CLI_MF_PLATFORMS):
+		n=cli_mf_put(s: b"!unknown Rust replacement platform: ", p: n, edit d:)
+		n=cli_mf_put(s: platform, p: n, edit d:)
+		return n
+	let root=cli_mf_get(t:, b:, obj: 1, key: b"rust")
+	let bad=cli_mf_policy(t:, b:, root:, ts: false, edit d:)
+	if bad!=0: return bad
+	let platforms=cli_mf_get(t:, b:, obj: root, key: b"platforms")
+	let surface=cli_mf_get(t:, b:, obj: platforms, key: platform)
+	var mode: u32=1
+	for i in 0..<2:
+		var id=root
+		if i==1: id=surface
+		mode=cli_mf_mode(t:, b:, id:, fallback: mode)
+		var env=cli_mf_get(t:, b:, obj: id, key: b"prod")
+		if dev: env=cli_mf_get(t:, b:, obj: id, key: b"dev")
+		mode=cli_mf_mode(t:, b:, id: env, fallback: mode)
+	if mode==5: return cli_mf_quote(s: b"off", p: 0, edit d:)
+	if (mode==2 or mode==3) and (cli_mf_eq(a: platform, z: b"web") or cli_mf_eq(a: platform, z: b"ios")):
+		n=cli_mf_put(s: b"!rust: ", p: n, edit d:)
+		if mode==2:
+			n=cli_mf_put(s: b"native", p: n, edit d:)
+		else:
+			n=cli_mf_put(s: b"tiered", p: n, edit d:)
+		n=cli_mf_put(s: b" replacement is unavailable on ", p: n, edit d:)
+		n=cli_mf_put(s: platform, p: n, edit d:)
+		n=cli_mf_put(s: b"; use wasm or off", p: n, edit d:)
+		return n
+	if cli_mf_eq(a: platform, z: b"web"): return cli_mf_quote(s: b"browser", p: 0, edit d:)
+	if mode==3: return cli_mf_quote(s: b"tiered", p: 0, edit d:)
+	if mode==4 or (mode==1 and (cli_mf_eq(a: platform, z: b"ios") or (cli_mf_eq(a: platform, z: b"android") and not dev))):
+		return cli_mf_quote(s: b"wasm", p: 0, edit d:)
+	return cli_mf_quote(s: b"native", p: 0, edit d:)
+
+fn cli_manifest_placement(t: Arena[CliMfNode], b: Slice[u8], platform, lang, env: Slice[u8], present: bool, edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	let ts=cli_mf_eq(a: lang, z: b"typescript")
+	if not ts and not cli_mf_eq(a: lang, z: b"rust"):
+		n=cli_mf_put(s: b"!unknown placement language: ", p: n, edit d:)
+		n=cli_mf_put(s: lang, p: n, edit d:)
+		return n
+	let root=cli_mf_get(t:, b:, obj: 1, key: lang)
+	if ts:
+		let bad=cli_mf_policy(t:, b:, root:, ts: true, edit d:)
+		if bad!=0: return bad
+	let platforms=cli_mf_get(t:, b:, obj: root, key: b"platforms")
+	let surface=cli_mf_get(t:, b:, obj: platforms, key: platform)
+	var choice: u32=0
+	for i in 0..<2:
+		var id=cli_mf_get(t:, b:, obj: root, key: b"placement")
+		if i==1: id=cli_mf_get(t:, b:, obj: surface, key: b"placement")
+		if id==0: continue
+		if not cli_mf_placement_name(t:, b:, id:):
+			let at=cli_mf_path(t:, b:, id:, edit d:)
+			return cli_mf_put(s: b" must be \"main\" or \"worker\"", p: at, edit d:)
+		choice=id
+	if present:
+		if cli_mf_eq(a: env, z: b"main") or cli_mf_eq(a: env, z: b"worker"): return cli_mf_quote(s: env, p: 0, edit d:)
+		if ts:
+			n=cli_mf_put(s: b"!EXACT_TYPESCRIPT_PLACEMENT", p: n, edit d:)
+		else:
+			n=cli_mf_put(s: b"!EXACT_RUST_PLACEMENT", p: n, edit d:)
+		if base_validate(env)!=as_u64(env.len):
+			n=cli_mf_put(s: b" is not UTF-8", p: n, edit d:)
+		else:
+			n=cli_mf_put(s: b" must be \"main\" or \"worker\"", p: n, edit d:)
+		return n
+	if choice==0: return cli_mf_quote(s: b"main", p: 0, edit d:)
+	return cli_mf_value(t:, b:, id: choice, p: 0, edit d:)

@@ -1,0 +1,104 @@
+{
+  "inputs": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "scripts_and_vectors": {
+      "oracle/group.py": "538a9070f407c5d70a238d9e12f228c99e31c6aef2362eb65280c07a54c60cc0",
+      "oracle/interface.py": "a1bd37f178a4b88174839d8314fae5ffb15bbb78ce23a57a57a44ba0e8ae4694",
+      "oracle/replies.py": "0b33eea26eb283aa449a9292374f7425584254aea63f4582b6d1079592c67243",
+      "oracle/rustlib.py": "444020431a905fa9fddd6da7a87d17278190aa6bf12d1d37ff893436f470740b",
+      "oracle/seams.py": "4e96fccecf6c896af777fe1dd5d95e8a73d6c303ae8a6b1f33de0ccd71815160",
+      "oracle/sweeps.py": "8c0e8d8478648c975a4dfcf2838aeda5c5c3070c12daea94fe1044c41d2ce657",
+      "oracle/test_report.py": "a79ad11c562c3a5078d3fcba5f871116dc7962154c487bdaa5bd15d48ccf6671",
+      "oracle/wasm.js": "28e02b14fba82963de54b4d90dbbd3ea211481b1666f725e12325b524830a87a",
+      "verification/check.sh": "210be1d15b18f34e211bb1947e39f33cee99ed1cb828f2df5ff5a5ce41c4d080",
+      "verification/checks.lsrk": "95f0674ad7c965051cfb93acb9f79fdc5ea4ffeeef752218f3486d40d39fe705",
+      "verification/oracle/replay.lsrk": "2e4e485d0aaf16701733051ea868f70f15e19f378eb164afc6bc763c84f2192d",
+      "verification/oracle/spec.py": "7c790e032899335b1648f276a2b12f8a772e65f165421534d94dda5bc626a8a8",
+      "verification/oracle/vectors.txt": "4f117b37d89bba111e64e0d16d8b16029d9b8803041889fc7fa2a8ce03620c1e",
+      "verification/order": "3f8893127ba905ad0f667b017bfcffb98523fb26830bc99f2490788286a7062c"
+    },
+    "staged": {
+      "test.lsrk": "62b3c6142d6039e4704b7238b5388d1bc82714ee8ec8005465d540c6c6722a03",
+      "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
+      "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a"
+    },
+    "faults": [
+      [
+        "remaining>=2 and presses",
+        "remaining>2 and presses"
+      ],
+      [
+        "n=fresh",
+        "n=presses"
+      ],
+      [
+        "r>=a+b",
+        "r>a+b"
+      ],
+      [
+        "index<literals",
+        "index<=literals"
+      ],
+      [
+        "visit<authored",
+        "visit<=authored"
+      ],
+      [
+        "name.len==12",
+        "name.len==11"
+      ],
+      [
+        "path.len<14",
+        "path.len<=14"
+      ],
+      [
+        "base_validate(path)!=",
+        "base_validate(path)=="
+      ],
+      [
+        "line.len-p>=17",
+        "line.len-p>17"
+      ],
+      [
+        "p==first or not dt_verify_alnum",
+        "p==first or dt_verify_alnum"
+      ],
+      [
+        "if s[i]==39",
+        "if s[i]==38"
+      ],
+      [
+        "b\" --runner-only\"",
+        "b\" --runner-off\""
+      ],
+      [
+        "b\" --prove \"",
+        "b\" --Prove \""
+      ],
+      [
+        "if ends.len==0: return num_bytes",
+        "if ends.len==1: return num_bytes"
+      ]
+    ]
+  },
+  "failures": [
+    "laser_test_dt_check_66 status=0 result=70",
+    "laser_test_dt_check_48 status=0 result=50",
+    "laser_test_dt_check_0 status=0 result=5",
+    "laser_test_dt_check_12 status=0 result=15",
+    "laser_test_dt_check_54 status=0 result=55",
+    "laser_test_dt_check_0 status=0 result=4",
+    "laser_test_dt_check_12 status=0 result=14",
+    "laser_test_dt_check_0 status=0 result=4",
+    "laser_test_dt_check_6 status=0 result=11",
+    "laser_test_dt_check_54 status=0 result=56",
+    "laser_test_dt_check_36 status=0 result=37",
+    "laser_test_dt_check_0 status=0 result=2",
+    "laser_test_dt_check_6 status=0 result=7",
+    "laser_test_dt_check_0 status=0 result=3"
+  ],
+  "sha256": "e61057fdd73a956e16296cd3f5b1c6558a6ce055be357a1c10d5508069f2fe8a"
+}

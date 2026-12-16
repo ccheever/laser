@@ -1,0 +1,70 @@
+from "fix_asked.lsrk" import XcliFixAsks
+from "fix_item.lsrk" import XcliFixItems, XcliFixItem, XcliFixProjection, xcli_items_index, xcli_items_get, xcli_items_append, xcli_items_commit
+
+pub fn test_items_order() -> bool:
+	facets fuel
+	var slots: FixedArray[u32,3]=fixed_new()
+	let s=XcliFixAsks(count: 3,bound: 3,used: 4)
+	let tail=b"\x03\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x03\x00\x00\x00abc\x01\x00\x00\x00!"
+	for n in 0..<25:
+		let items=xcli_items_index(s:,groups: 1,tail: tail.take(n),edit slots: slots.as_mut_slice())
+		if n!=23:
+			if items.used!=0: return false
+		else:
+			if items.used!=23 or items.count!=3: return false
+			if slots[0]!=4 or slots[1]!=8 or slots[2]!=19: return false
+			for j in 0..<4:
+				let a=xcli_items_get(s: items,tail: tail.take(23),slots: slots.as_slice(),index: j)
+				if j==3:
+					if a.ask!=4294967295: return false
+				else if a.ask!=j: return false
+				else if j==1:
+					if a.group!=0 or a.detail!=12: return false
+				else if a.group!=1 or a.detail!=0: return false
+	let missing=xcli_items_index(s:,groups: 0,tail: tail.take(23),edit slots: slots.as_mut_slice())
+	let small=xcli_items_index(s:,groups: 1,tail: tail.take(23),edit slots: slots.as_mut_slice().take_mut(2))
+	let no_link=xcli_items_index(s: XcliFixAsks(count: 3,bound: 2,used: 4),groups: 1,tail: tail.take(23),edit slots: slots.as_mut_slice())
+	let no_state=xcli_items_index(s: XcliFixAsks(count: 3,bound: 3,used: 0),groups: 1,tail: tail.take(23),edit slots: slots.as_mut_slice())
+	let empty=xcli_items_index(s: XcliFixAsks(count: 0,bound: 0,used: 4),groups: 0,tail: b"\x00\x00\x00\x00",edit slots: slots.as_mut_slice())
+	if missing.used!=0 or small.used!=0 or no_link.used!=0 or no_state.used!=0 or empty.used!=4: return false
+	for j in 19..<26:
+		slots[2]=j
+		let a=xcli_items_get(s: XcliFixItems(count: 3,used: 23),tail:,slots: slots.as_slice(),index: 2)
+		if (a.ask==2)!=(j==19): return false
+	return true
+
+pub fn test_items_rows() -> bool:
+	facets fuel
+	let row=XcliFixProjection(identity: 305419896,written: 2,tag: 3,id: 4,detail: 5,low: 6,high: 7,category: 8,severity: 9,title: 10,record_id: 11,fix_id: 12,revision: 13,step: 14)
+	var dst: FixedArray[u8,77]=fixed_new()
+	var offsets: FixedArray[u32,1]=fixed_new()
+	offsets[0]=12
+	for n in 12..<69:
+		if xcli_items_append(row:,at: 12,edit dst: dst.as_mut_slice().take_mut(n))!=(n==68): return false
+		if n<68 and dst[12]!=0: return false
+	if dst.as_slice().read_u32_le(12)!=305419896: return false
+	for i in 1..<14:
+		if dst.as_slice().read_u32_le(12+4*i)!=i+1: return false
+	for n in 0..<12:
+		if xcli_items_commit(offsets: offsets.as_slice(),at: n,edit dst: dst.as_mut_slice()): return false
+	for n in 68..<77:
+		if xcli_items_commit(offsets: offsets.as_slice(),at: 68,edit dst: dst.as_mut_slice().take_mut(n))!=(n==76): return false
+		if n<76 and dst[0]!=0: return false
+	return dst.as_slice().read_u32_le(0)==68 and dst.as_slice().read_u32_le(68)==1 and dst.as_slice().read_u32_le(72)==12 and dst[76]==0
+
+pub fn test_items_empty() -> bool:
+	facets fuel
+	var slots: FixedArray[u32,1]=fixed_new()
+	let s=XcliFixAsks(count: 1,bound: 1,used: 4)
+	let tail=b"\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	let last=xcli_items_index(s:,groups: 0,tail:,edit slots: slots.as_mut_slice())
+	if last.count!=1 or last.used!=12 or slots[0]!=4: return false
+	let item=xcli_items_get(s: last,tail:,slots: slots.as_slice(),index: 0)
+	if item.ask!=0 or item.group!=0 or item.detail!=8: return false
+	var dst: FixedArray[u8,16]=fixed_new()
+	if not xcli_items_commit(offsets: slots.as_slice().take(0),at: 12,edit dst: dst.as_mut_slice()): return false
+	return dst.as_slice().read_u32_le(0)==12 and dst.as_slice().read_u32_le(12)==0
+
+@export_abi
+pub fn xcli_test_item() -> bool:
+	return test_items_order() and test_items_rows() and test_items_empty()

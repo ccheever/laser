@@ -24,7 +24,8 @@ def sampled(modules, work, run, refresh, program, selected):
         if name.startswith('vendor/'):
             continue
         path = Path(name+'.lsrk')
-        sample = {'clock':37}.get(name,40)
+        sample = sum(r['file']==path.name for r in saved)
+        assert 0<sample<=40, name
         if name in prior['files']:
             bodies=re.findall(r'(?m)^(?:@export_abi\n)?(?:pub )?fn \w+\(.*\n(?:\t.*\n|\n)*',selected(program,name))
             fingerprints={'source':digest(path.read_text()),'tests':digest('\n'.join(b.rstrip() for b in bodies))}
@@ -35,7 +36,7 @@ def sampled(modules, work, run, refresh, program, selected):
             rerun.append(name)
             output = work/(name+'.tsv')
             try:
-                run('kmutate',path,'--root','.','--max',sample,'--timeout',120,'--jobs',3,
+                run('kmutate',path,'--root','.','--max',37 if name=='clock' else 40,'--timeout',120,'--jobs',3,
                     '--run','./check.sh replay '+name,'--out',output)
             except subprocess.CalledProcessError as error:
                 # kmutate exits 1 for survivors. Only accept a complete
@@ -62,7 +63,7 @@ def sampled(modules, work, run, refresh, program, selected):
         def stable(batch):
             return sorted(tuple(r[f] for f in fields if f!='seconds') for r in batch)
         assert stable(rows)==stable(read(table)), 'sampled mutations or results changed'
-    assert len(rows)==sum(37 if name=='clock' else 40 for name in counts)
+    assert len(rows)==len(saved)
     if refresh:
         with (work/table.name).open('w') as stream:
             # kmutate emits raw K source, including byte-string quotes.

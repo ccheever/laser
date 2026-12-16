@@ -32,6 +32,11 @@ def inputs(src):
         dom=pre+loop+mount+'hook();}'+attrs+update+'}'+text+children+literals[31]*2+placement+'done();'+tail
         yield dom,head,routed,mount,placement,remove,after
         if case in (0,1):
+            # Keep both anchors in sync so the Rust answer reaches the tail.
+            prefix='for(const node of old.values())'
+            for m,d in [('x',''),('','x'),('',prefix[:-1]),('',prefix),('',prefix+';'),('',prefix+'{{}}')]:
+                changed=dom[:-len(tail)].replace(loop+'hook();',loop+m+'hook();')+'}'+d+after+'}'
+                yield changed,head,routed,m,placement,d,after
             for hook in (pre,loop,attrs,children,update,tail):
                 yield dom.replace(hook,'!'),head,routed,mount,placement,remove,after
             for hook in (pre,loop,attrs,update,text):

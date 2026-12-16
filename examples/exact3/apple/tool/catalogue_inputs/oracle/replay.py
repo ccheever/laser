@@ -14,9 +14,18 @@ def spans(parts):
         setup.append(f'ends[{i}]={n}')
     return setup,f'data: {literal(raw)},ends: ends.as_slice().take({len(parts)})'
 
+def frames(args,sources=None):
+    out=bytearray()
+    for i,arg in enumerate(args):
+        raw=arg.encode()
+        out.append((sources or {}).get(i,0))
+        out.extend(len(raw).to_bytes(4,'little'))
+        out.extend(raw)
+    return bytes(out)
+
 def check_write(call,expected):
     if isinstance(expected,list): expected='\0'.join(expected)
-    n=len(expected.encode())
+    n=len(expected if isinstance(expected,bytes) else expected.encode())
     rows=[f'var dst: FixedArray[u8,{max(1,n)}]=fixed_new()']
     if n:
         rows.extend(['dst[0]=123',f'if {call},edit dst: dst.as_mut_slice().take_mut({n-1}))!=-{n}: return false','if dst[0]!=123: return false'])
@@ -31,19 +40,25 @@ def case(kind,*row):
     call='at_catalogue_'+kind+'('
     if kind=='recipe':
         sim,i,args=row
-        return check_write(call+f'simulator: {flag(sim)},index: {i}',args)
+        return check_write(call+f'simulator: {flag(sim)},index: {i}',frames(args))
     if kind=='target': return check_write(call+'simulator: '+flag(row[0]),row[1])
     if kind=='archive':
         i,t,d,p,args=row
-        return check_write(call+f'i: {i},simulator: false,triple: {literal(t)},directory: {literal(d)},package: {literal(p)}',args)
+        return check_write(call+f'i: {i},simulator: false,triple: {literal(t)},directory: {literal(d)},package: {literal(p)}',frames(args,{3:3,7:1,11:2}))
     if kind=='flags':
         name,images,flags,args=row
         bits=sum(1<<cfg.index(f) for f in flags[1::2])
         setup,parts=spans(flags)
         tokens=[(['--cfg']+cfg).index(s)+1 for s in flags]+[0]
+        setup.append('var text: FixedArray[u8,32]=fixed_new()')
         for i,token in enumerate(tokens):
             setup.append(f'if at_catalogue_cfg(bits: {bits},index: {i})!={token}: return false')
-        return [f'if {call}name: {literal(name)},images: {flag(images)})!={bits}: return false']+setup+check_write('at_catalogue_rustflags('+parts,args)
+            if token:
+                word=flags[i]
+                setup.append(f'if at_catalogue_token(id: {token},edit dst: text.as_mut_slice().take_mut({len(word)-1}))!=-{len(word)}: return false')
+                setup.append(f'if at_catalogue_token(id: {token},edit dst: text.as_mut_slice().take_mut({len(word)}))!={len(word)}: return false')
+                setup.append(f'if not text.as_slice().eq_at(0,{literal(word)}): return false')
+        return [f'if {call}name: {literal(name)},images: {flag(images)},offset: 0,prior: 0)!={bits}: return false']+setup+check_write('at_catalogue_rustflags('+parts+',first: true,separate: false,last: true',frames(args))
     if kind=='env':
         n,v,decl,build,reason=row
         return [f'if at_catalogue_declared({literal(n)})!={flag(decl)}: return false',
@@ -94,8 +109,10 @@ def case(kind,*row):
     raise ValueError(kind)
 
 def cases():
-    for i,line in enumerate((Path('oracle/vectors.jsonl').read_text()+Path('oracle/more.jsonl').read_text()+Path('oracle/scope.jsonl').read_text()+Path('oracle/config.jsonl').read_text()).splitlines()):
-        row=json.loads(line)
+    vectors=[json.loads(line) for name in ('vectors','more','scope','config') for line in Path('oracle/'+name+'.jsonl').read_text().splitlines()]
+    # Append additional archive regressions without renumbering other suites.
+    def extra(row): return row[0]=='archive' and any(chr(0) in x for x in row[2:5])
+    for i,row in enumerate(sorted(vectors,key=extra)):
         yield f'pub fn test_ci_{row[0]}_{i}() -> bool:\n\tfacets fuel\n\t'+'\n\t'.join(case(*row))+'\n'
 
 def streams():

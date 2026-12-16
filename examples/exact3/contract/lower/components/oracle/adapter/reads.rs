@@ -79,7 +79,7 @@ fn reads<'a>(c: &'a Component, ct: Option<&ComponentTypes>, names: &mut BTreeSet
     for d in &c.derives {
         emit(5, &d.expr);
     }
-    for n in Node::walk(&c.view) {
+    for n in crate::components::view_projection(c, false).0 {
         match n {
             Node::Element {
                 attrs, positional, ..
@@ -119,8 +119,12 @@ fn reads<'a>(c: &'a Component, ct: Option<&ComponentTypes>, names: &mut BTreeSet
     }
     let mut props = Vec::new();
     if let Some(ct) = ct {
-        for (p, t) in c.props.iter().zip(&ct.props) {
-            props.push(if matches!(t, Ty::Action(_)) {
+        for (p, [_, flags]) in c
+            .props
+            .iter()
+            .zip(crate::components::checked_values(&ct.props).0)
+        {
+            props.push(if flags & 6 != 0 {
                 u32::MAX
             } else {
                 lend(&p.name)

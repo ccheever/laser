@@ -49,7 +49,8 @@ def fixture(name, game):
         allocate=s[s.index('#[derive(Debug, Default)]'):s.index('fn cleanup_retry<')]
         return src.replace('// COMPARE',compare).replace('// ALLOCATE',allocate)
     if name=='readers':
-        return (game/'core/tests/gather.rs').read_text()+'\n'+src
+        outside=(game/'core/tests/present_fixes.rs').read_text()
+        return (game/'core/tests/gather.rs').read_text()+'\n'+src.replace('// OUTSIDE',outside)
     if name=='declarations':
         scope=(game/'core/src/present/scopes.rs').read_text()
         start=scope.index('pub(super) fn declare(')
@@ -94,6 +95,14 @@ def instance_cases(lines):
 
 def reader_cases(lines):
     for line in lines:
+        if line.startswith('discovery '):
+            _,n,excess,hits,pages,rows=line.split()
+            yield f'gc_frames_discovery(n: {n}, excess: {excess}, hits: {hits}, pages: {pages}, rows: {rows})'
+            continue
+        if line.startswith('members '):
+            _,n,mode,count,bounded=line.split()
+            yield f'gc_frames_movers(n: {n}, mode: {mode}, expected: {count}, bounded: {bounded})'
+            continue
         n,scan,expected,high=line.split()
         yield f'gc_frames_range_law(n: {n}, scan: {scan}, expected: {expected}, high: {high})'
 
@@ -186,13 +195,23 @@ def replay(name):
             instance,full,seed,remove,answer=line.split()
             calls.append(f'gc_frames_competition({owner}, instance: {instance}, full: {full}, seed: {seed}, remove: {remove}, refused: {answer})')
     elif name=='copies':
+        # The private Looks helpers are joined verbatim, as in the Core build.
+        core=Path(os.environ.get('FRAMES_CORE',home.parent))
+        types=(core/'types.lsrk').read_text()
+        tests.append(types[types.index('record GcSpan:'):types.index('record GcHandle:')])
+        tests.append((core/'looks/rows.lsrk').read_text().split('fn gc_looks_serial(')[0])
+        tests.append((core/'looks/proof.lsrk').read_text().split('fn gc_looks_unlike_row(')[0])
         calls=copy_cases(list(map(json.loads,lines)))
     elif name=='declarations':
         calls=declaration_cases(lines)
     elif name=='instances':
         calls=instance_cases(lines)
     elif name=='readers':
-        calls=reader_cases(lines)
+        tests.append((here/'table.lsrk').read_text())
+        calls=list(reader_cases(lines))
+        for line in (here/'table.txt').read_text().splitlines():
+            n,retained,pages,live,peak,full=line.split()
+            calls.append(f'gc_frames_shrinking(n: {n}, retained: {retained}, pages: {pages}, live: {live}, peak: {peak}, full: {full})')
     elif name=='machine':
         calls=machine_cases(lines)
     elif name=='cleanup':
@@ -213,6 +232,9 @@ def replay(name):
 
 
 def providers(name):
+    if name=='readers':
+        core=Path(os.environ.get('FRAMES_CORE',home.parent))
+        return [core/'shared'/(part+'.lsrk') for part in ('meter','versions','fetch','loan','effective')]
     if name=='pair':
         core=Path(os.environ.get('FRAMES_CORE',home.parent))
         return [core/'shared'/(part+'.lsrk') for part in ('payload','instance')]
@@ -222,6 +244,8 @@ def providers(name):
     if name in ('staging','instances','field'):
         sources.extend(core/'shared'/(part+'.lsrk') for part in
                        ('typed','arguments','calls','presentation','payload','instance'))
+    if name=='declarations': sources.append(core/'shared/banks.lsrk')
+    if name=='copies': sources.extend(core/'shared'/(part+'.lsrk') for part in ('banks','until','proof','typed','meter','owner','payload','instance'))
     if name in ('instances','field'): sources.append(home/'staging.lsrk')
     return sources
 
