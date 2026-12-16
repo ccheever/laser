@@ -1,0 +1,48 @@
+from "model_protocol.lsrk" import ModelCapabilityInfo, ModelTurn, model_info_set, model_verdict_reply_refused
+
+// Borrow only a live loan maintained by model_session. The seal identifies
+// the layout and lifetime. It cannot authenticate a supplied byte string.
+fn model_view_length(live: Slice[u64]) -> u32:
+	if live.len<64: return 0
+	if live[51]!=0x4558414354330001: return 0
+	if live[0]<64 or live[0]>as_u64(live.len): return 0
+	return as_u32(live[0])
+
+pub fn model_current_turn(live: Slice[u64], edit turn: ModelTurn) -> bool:
+	let used=model_view_length(live:)
+	if used==0: return false
+	var verdict: u32=0xffffffff
+	let row=live[52]
+	if row!=0:
+		if row<64 or row>as_u64(used-6): return false
+		let tag=live[as_u32(row)+5]
+		if tag>as_u64(model_verdict_reply_refused()): return false
+		verdict=as_u32(tag)
+	turn=ModelTurn(session: live[18], generation: live[19], verdict:)
+	return true
+
+// Like Model::capability(ticket).map(|cap| cap.info()). Preserve the
+// issuing session, generation and owner even across reload or recovery.
+pub fn model_issued_info(live: Slice[u64], ticket: u64, edit info: ModelCapabilityInfo) -> bool:
+	facets fuel
+	let used=model_view_length(live:)
+	if used==0: return false
+	var link=live[26]
+	// Each linked work row occupies nine words. Bound even a cyclic walk.
+	for i in 0..<used/9:
+		if link<64 or link>as_u64(used-9): return false
+		let p=as_u32(link)
+		if live[p+1]==ticket:
+			let intent=live[p+8]
+			if intent<64 or intent>as_u64(used-2): return false
+			let e=as_u32(intent)
+			let code=live[e+1]
+			if code>3: return false
+			var kind=as_u32(code)
+			var recovery: u32=0
+			if code==3:
+				kind=2
+				recovery=1
+			return model_info_set(edit info:, ticket:, session: live[p+2], generation: live[p+3], owner: live[e], kind:, recovery:)
+		link=live[p]
+	return false

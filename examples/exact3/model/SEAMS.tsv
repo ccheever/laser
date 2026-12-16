@@ -1,0 +1,4 @@
+seam	kind	rows waiting	lines waiting	state
+CapabilityInfo	object	apple/src/app_modules.rs,apple/src/drive.rs,apple/src/lib.rs,apple/src/mac_calls.rs,apple/src/mac_calls/modules.rs,apple/tests/ibex_carrier.rs	2796	published
+Ticket	value	apple/src/app_modules.rs,apple/src/drive.rs,apple/src/lib.rs,apple/src/mac_calls.rs,apple/src/mac_calls/modules.rs,apple/tests/ibex_carrier.rs	2796	published
+Verdict	value	apple/src/app_modules.rs,apple/src/drive.rs,apple/src/lib.rs,apple/src/mac_calls.rs,apple/src/mac_calls/modules.rs,apple/tests/ibex_carrier.rs	2796	published
