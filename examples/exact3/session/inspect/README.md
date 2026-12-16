@@ -91,7 +91,8 @@ requires a string, a binding error becomes diagnostic text. No failed
 page is published. A single row's structural metadata, the lookup
 node list without text, the binary XST and the individual parser inputs
 still need to fit their ABI slices. The page tests use small limits
-and multi-page strings. They do not allocate a four-gigabyte result.
+and multi-page strings. The separate limits probe in research.md also
+streams one JSON string beyond four GiB with bounded storage.
 
 The schema sources are unchanged under vendor. The two production prefixes
 in schema/ are compared to those originals on every replay. Their two test
@@ -151,15 +152,22 @@ The helper and two additional fixtures have hardcoded temporary roots
 redirected to scratch. Keep the full package results separate from
 individual targets and ignored reruns. Each command records its own log.
 
-For a cross-group check, `./check.sh joined` calls the lead's assembler
-and runs only the inspection cases against that full production module
-on all targets. The result goes in joined.json. This uses a default Wasm
-stack. The root driver separately owns the all-group suite.
+### Cross-group checks
 
-The separate `./check.sh joined providers` runs the ten-group module
-with Selection, Transport and their prerequisites, excluding Origin
-and downstream consumers. Its results are in providers.json.
+`./check.sh joined` calls the lead assembler with all available groups.
+`./check.sh joined providers` limits the assembly to the ten groups
+through Selection plus inspection. Both stop on a stale Checks dependency
+at revision 31a620780c. The standalone command does not need that copy.
+
+`./check.sh joined providers refreshed` stages current Contract and Forma
+files in scratch, uses one copy of identical declarations and qualifies
+inspection's private schema names. Only the 212 inspection cases run.
+The report in providers.json identifies these substitutions. The separate
+`./check.sh joined refreshed` also qualifies Hosting's duplicate offer and
+link names. Its report in joined.json preserves the remaining cross-group
+errors. See NOTES.md for the exact integration requests. No sibling source
+is edited by either command.
 
 The scaffolding includes 929 source lines under oracle/adapter and
-2,839 lines in the other Rust, Python, JavaScript and K harness files,
+2,934 lines in the other Rust, Python, JavaScript and K harness files,
 excluding vectors and build products. None contributes to ported lines.
