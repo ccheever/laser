@@ -149,9 +149,9 @@ That game-selected reader and schema migration remain Rust calls.
 The full check used Laser 3214567e and rustc 1.100.1 (20ddd0171 2026-11-25).
 It passed 12 groups on optimized native, ASan/UBSan, Pilot and Wasm,
 with 4,640 comparison units including fields, records and calls.
-All 29 targeted parity edits caused replay failures.
-Lean reported 762 approved and 520 residual sites on native64,
-and 762 approved and 520 residual sites on wasm32.
+All 29 targeted edits caused replay failures.
+Lean reported 763 approved and 522 residual sites on native64,
+and 763 approved and 522 residual sites on wasm32.
 Runtime checks remain at residual sites.
 
 The early-return experiment refused 21 skipped runtime calls.
@@ -159,8 +159,8 @@ The [audit response](AUDIT-RESPONSE.md) covers the other probes.
 
 | Implementation | Median ns per million calls | Median maximum RSS in bytes |
 |---|---:|---:|
-| Rust | 2,295,416.5 | 1,966,080 |
-| K | 10,093,666.5 | 1,966,080 |
+| Rust | 4,259,062.5 | 1,982,464 |
+| K | 15,521,770.5 | 1,982,464 |
 
 These measurements include K ABI overhead and whole-process RSS.
 They do not predict the cost of a game tick. Both implementations
@@ -170,8 +170,8 @@ produced matching checksums in all six pairs.
 
 | Run | Passed | Failed | Ignored |
 |---|---:|---:|---:|
-| Stock scene | 122 | 1 | 2 |
-| exact-game-scene with adapter | 122 | 1 | 2 |
+| Stock scene | 126 | 1 | 2 |
+| exact-game-scene with adapter | 126 | 1 | 2 |
 | exact-game-scene-text with adapter | 211 | 0 | 2 |
 
 Both scene runs failed only every_test_file_is_registered. The host runs
