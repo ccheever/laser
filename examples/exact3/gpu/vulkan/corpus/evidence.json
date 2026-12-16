@@ -3,32 +3,213 @@
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Darwin arm64",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "owner": "commands",
   "lean": {
-    "approved": 20,
-    "total": 26,
-    "residual": 6,
-    "sha256": "c0d2d622b57dae3144e7475ef28d1e5f3cd2803e6383dae78be0e54cc9c10b0b"
+    "approved": 873,
+    "total": 2022,
+    "residual": 1149,
+    "sha256": "444888ac45d65e5c979004944024139e197a66cc8c88929abdee8d1bc8c75480"
+  },
+  "native": {
+    "gallery_scenes": 38,
+    "combined_kinds": 31,
+    "campaigns": {
+      "bake": {
+        "sequences": 104,
+        "frames": 104,
+        "commands": 1461,
+        "arena_bytes": 66073,
+        "refusals": 27,
+        "texture_reads": 64,
+        "kinds": 28,
+        "max_loan_bytes": 16384
+      },
+      "boundary": {
+        "sequences": 1,
+        "frames": 2,
+        "commands": 1,
+        "arena_bytes": 0,
+        "refusals": 1,
+        "texture_reads": 0,
+        "kinds": 1,
+        "max_loan_bytes": 16384
+      },
+      "compute": {
+        "sequences": 8,
+        "frames": 8,
+        "commands": 272,
+        "arena_bytes": 9752,
+        "refusals": 0,
+        "texture_reads": 0,
+        "kinds": 22,
+        "max_loan_bytes": 16384
+      },
+      "draw_states": {
+        "sequences": 83,
+        "frames": 83,
+        "commands": 3108,
+        "arena_bytes": 122093,
+        "refusals": 0,
+        "texture_reads": 83,
+        "kinds": 20,
+        "max_loan_bytes": 16384
+      },
+      "fixtures": {
+        "sequences": 37,
+        "frames": 42,
+        "commands": 96600,
+        "arena_bytes": 6436508,
+        "refusals": 0,
+        "texture_reads": 39,
+        "kinds": 29,
+        "max_loan_bytes": 16777216
+      },
+      "variants": {
+        "sequences": 6,
+        "frames": 6,
+        "commands": 129,
+        "arena_bytes": 8701,
+        "refusals": 0,
+        "texture_reads": 9,
+        "kinds": 24,
+        "max_loan_bytes": 32768
+      },
+      "keyed_fixtures": {
+        "sequences": 37,
+        "frames": 42,
+        "commands": 96600,
+        "arena_bytes": 6436508,
+        "refusals": 0,
+        "texture_reads": 39,
+        "kinds": 29,
+        "max_loan_bytes": 16777216
+      },
+      "gallery": {
+        "sequences": 1,
+        "frames": 114,
+        "commands": 793,
+        "arena_bytes": 313105,
+        "refusals": 0,
+        "texture_reads": 76,
+        "kinds": 20,
+        "max_loan_bytes": 1048576
+      },
+      "generated": {
+        "sequences": 4097,
+        "frames": 14391,
+        "commands": 419064,
+        "arena_bytes": 688296697,
+        "refusals": 0,
+        "texture_reads": 19522,
+        "kinds": 19,
+        "max_loan_bytes": 67108864
+      },
+      "restricted": {
+        "sequences": 3,
+        "frames": 3,
+        "commands": 67,
+        "arena_bytes": 11315,
+        "refusals": 0,
+        "texture_reads": 2,
+        "kinds": 18,
+        "max_loan_bytes": 32768
+      },
+      "steady": {
+        "sequences": 1,
+        "frames": 4,
+        "commands": 141,
+        "arena_bytes": 3761,
+        "refusals": 0,
+        "texture_reads": 0,
+        "kinds": 15,
+        "max_loan_bytes": 32768
+      }
+    },
+    "bypasses_refused": [
+      "gv_commands_classify",
+      "gv_queue_reap",
+      "gv_queue_faults",
+      "gd_init",
+      "gd_validate",
+      "gd_reason",
+      "gd_commit"
+    ],
+    "fixture_expected_bytes": 6697686,
+    "tests": 9
+  },
+  "shader_bake": {
+    "blocked": "provide the pinned validator with EXACT_SPIRV_VAL",
+    "location": "tests/support/bake_corpus.rs:37:32"
   },
   "replay": {
-    "tests": 4,
+    "calls": {
+      "gv_commands_classify": 14799,
+      "gv_queue_reap": 21890,
+      "gv_queue_faults": 21890
+    },
+    "sha256": "5c6e916a85a6ce91e9426b3b59be855c1da40d1c115205166a4eeb7555a8b5f7",
+    "tests": 73,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "vectors": 447,
-    "sha256": "58b7dd5c2d8a1db88db6482bab30e43b423f4f9aafb730fdedbc263917e0a6e0"
-  },
-  "native": {
-    "sequences": 128,
-    "frames": 447,
-    "commands": 13432
-  },
-  "shader_bake": {
-    "blocked": "provide the pinned validator with EXACT_SPIRV_VAL"
+    "distinct": {
+      "replay": 6124,
+      "queue": 781
+    },
+    "wasm": {
+      "tests": 73,
+      "lean": [
+        148,
+        198
+      ]
+    },
+    "mutations": {
+      "sha256": "9fc358646ec347615422a470b8d0e2b9e27afdb425fd357b7b139f6f6a18f6bf",
+      "refused": {
+        "commands_classify": {
+          "failed": 1,
+          "exit": 1,
+          "stage": "wasm32"
+        },
+        "queue_reap": {
+          "failed": 1,
+          "exit": 1,
+          "stage": "wasm32"
+        },
+        "queue_faults": {
+          "failed": 1,
+          "exit": 1,
+          "stage": "wasm32"
+        }
+      },
+      "edits": {
+        "commands_classify": [
+          "q[2]=records",
+          "q[2]=0"
+        ],
+        "queue_reap": [
+          "if code!=1:",
+          "if code==1:"
+        ],
+        "queue_faults": [
+          "if q[i]>q[0]:",
+          "if q[i]>=q[0]:"
+        ]
+      },
+      "files": {
+        "prefix": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "source": "93a26a2dc23a4d29e8ee3411ae98a1f75d01ddb725f9cadb2fec7e1440749466",
+        "tests": "82482483129ab3c33d6387d9dce6520ec31d4d3c5fd518cf93f26488c1ec38b0",
+        "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
+      }
+    }
   },
   "commands": [
+    {
+      "command": "$LASER --version",
+      "exit": 0
+    },
     {
       "command": "rustc --version",
       "exit": 0
@@ -38,28 +219,64 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2024 --crate-type=rlib --crate-name bridge $S/bridge.rs -L native=$S -lstatic=unit -o $S/libbridge.rlib",
+      "command": "rustc --edition=2024 -O --crate-type=rlib --crate-name bridge $S/bridge.rs -L native=$S -lstatic=unit -o $S/libbridge.rlib",
       "exit": 0
     },
     {
-      "command": "cargo rustc --offline --locked --release --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test gv_corpus --message-format=json -- --extern bridge=$S/libbridge.rlib",
+      "command": "cargo build --offline --locked --manifest-path $S/gpu/Cargo.toml --release -p exact-gpu-web-fixture -p exact-gpu-ring-fixture -p exact-gpu-painter -p exact-gpu-manifest --message-format=json",
       "exit": 0
     },
     {
-      "command": "GV_CAPTURE=$S/capture GV_CALLED=$S/called $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/402557f6f5a63b8b/out/gv_corpus-402557f6f5a63b8b --test-threads=1 --nocapture",
+      "command": "cargo rustc --offline --locked --manifest-path $S/gpu/Cargo.toml --release -p exact-gpu-vulkan --test gv_corpus --message-format=json -- --extern bridge=$S/libbridge.rlib --extern exact_gpu_web_fixture=$CARGO_TARGET_DIR/release/libexact_gpu_web_fixture.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_gpu_ring_fixture=$CARGO_TARGET_DIR/release/libexact_gpu_ring_fixture.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_gpu_painter=$CARGO_TARGET_DIR/release/libexact_gpu_painter.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_gpu_manifest=$CARGO_TARGET_DIR/release/libexact_gpu_manifest.rlib -L dependency=$CARGO_TARGET_DIR/release",
       "exit": 0
+    },
+    {
+      "command": "GV_BYPASS=gv_commands_classify $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/d18e7b758a87520c/out/gv_corpus-d18e7b758a87520c --test-threads=1 --nocapture --exact work::boundary",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_queue_reap $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/d18e7b758a87520c/out/gv_corpus-d18e7b758a87520c --test-threads=1 --nocapture --exact work::boundary",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_queue_faults $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/d18e7b758a87520c/out/gv_corpus-d18e7b758a87520c --test-threads=1 --nocapture --exact work::boundary",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gd_init $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/d18e7b758a87520c/out/gv_corpus-d18e7b758a87520c --test-threads=1 --nocapture --exact work::boundary",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gd_validate $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/d18e7b758a87520c/out/gv_corpus-d18e7b758a87520c --test-threads=1 --nocapture --exact work::boundary",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gd_reason $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/d18e7b758a87520c/out/gv_corpus-d18e7b758a87520c --test-threads=1 --nocapture --exact work::boundary",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gd_commit $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/d18e7b758a87520c/out/gv_corpus-d18e7b758a87520c --test-threads=1 --nocapture --exact work::boundary",
+      "exit": 101
+    },
+    {
+      "command": "GV_CAPTURE=$S/capture GV_CALLED=$S/called $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/d18e7b758a87520c/out/gv_corpus-d18e7b758a87520c --test-threads=1 --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "cargo check --offline --locked --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --features corpus",
+      "exit": 101
     },
     {
       "command": "$LASER test $S/replay.lsrk --json --pilot-fuel 200000000",
       "exit": 0
     },
     {
-      "command": "GV_BYPASS=gv_commands_classify $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/402557f6f5a63b8b/out/gv_corpus-402557f6f5a63b8b --test-threads=1 --nocapture",
-      "exit": 101
+      "command": "$LASER build $S/portable.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=4194304 -o $S/portable.wasm",
+      "exit": 0
     },
     {
-      "command": "cargo check --offline --locked --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --features corpus",
-      "exit": 101
+      "command": "node ../oracle/wasm.cjs $S/portable.wasm",
+      "exit": 0
     }
   ]
 }

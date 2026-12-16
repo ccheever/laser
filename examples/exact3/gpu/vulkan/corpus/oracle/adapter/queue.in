@@ -1,0 +1,60 @@
+// Append a sequence's accepted submissions before observing any completions,
+// as in generated::collect. Only the driver observations are synthetic.
+pub fn exercise(frames: &[u64], legacy: bool) {
+    let mut s = Queue::default();
+    if legacy {
+        s.cx.profile.rendering = Path::Legacy;
+    }
+    for (i, &destroyed) in frames.iter().enumerate() {
+        let serial = i as u64 + 1;
+        s.flight.push_back(Flight { serial });
+        s.cx.status.insert(serial, 1);
+        for _ in 0..destroyed {
+            s.retired.push_back((serial, Object::Other));
+        }
+        s.faults.push_back((serial, serial, 0));
+    }
+    // Pending, held, inspection error, then retry. Compare even empty polls.
+    for status in [0, 2, 0xffff_fffc, 1, 1] {
+        if let Some(first) = s.flight.front() {
+            let at = if status == 2 && s.flight.len() > 1 {
+                1
+            } else {
+                0
+            };
+            s.cx.status.insert(first.serial, 1);
+            s.cx.status.insert(s.flight[at].serial, status);
+        }
+        let n = s.flight.len();
+        let mut q = vec![s.completed, legacy as u64, n as u64, 99, 99, 99, 99, 99];
+        for f in &s.flight {
+            q.extend([f.serial, s.cx.status[&f.serial]]);
+        }
+        for (serial, _) in &s.retired {
+            q.extend([*serial, 0]);
+        }
+        let calls = s.cx.calls.get();
+        let retired = s.counters.0;
+        let result = s.reap();
+        let mut expected = q.clone();
+        expected[0] = s.completed;
+        expected[3..8].copy_from_slice(&[
+            s.cx.calls.get() - calls,
+            (n - s.flight.len()) as u64,
+            s.counters.0 - retired,
+            s.passes.0,
+            result.err().unwrap_or_default().as_raw() as u32 as u64,
+        ]);
+        compare!(gv_queue_reap, q, expected, result.is_err() as u32);
+        let mut faults = vec![s.completed, 99];
+        faults.extend(s.faults.iter().map(|x| x.0));
+        let published = s.replies.len();
+        s.publish_faults(s.completed);
+        let mut expected = faults.clone();
+        expected[1] = (s.replies.len() - published) as u64;
+        let (_, got) = compare!(gv_queue_faults, faults, expected, 0);
+        assert_eq!(&s.replies[published..], &got[2..2 + got[1] as usize]);
+    }
+    assert!(s.flight.is_empty() && s.faults.is_empty() && s.retired.is_empty());
+    assert_eq!(s.replies, (1..=frames.len() as u64).collect::<Vec<_>>());
+}

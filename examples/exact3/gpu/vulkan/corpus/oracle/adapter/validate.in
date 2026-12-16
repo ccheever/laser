@@ -1,0 +1,42 @@
+// The two tables live for the whole sequence. No Vulkan-specific preflight
+// is supplied here. That is a separate step after each shared device check.
+fn check_frame(frame: &Frame, table: &mut ResourceTable, w: &mut Vec<u32>) -> bool {
+    let bytes = encode(frame);
+    let mark = w[0];
+    let code = loop {
+        let status = bridge::gd_validate(w, &bytes, true, true, false).unwrap();
+        if !matches!(status, 112 | 1010) {
+            break status;
+        }
+        assert_eq!(w[0], mark);
+        let size = (w.len() * 2).min(u32::MAX as usize);
+        assert!(size > w.len(), "fixture exceeds the device word arena");
+        w.resize(size, 0);
+    };
+    match validate_native(frame, table, |_, _| Ok(())) {
+        Ok(changes) => {
+            assert_eq!(
+                (code, w[45], w[16]),
+                (0, 2, frame.commands.len() as u32),
+                "differential gd_validate"
+            );
+            assert!(bridge::gd_commit(w).unwrap(), "differential gd_commit");
+            assert_eq!(w[45], 0);
+            table.commit(changes);
+            true
+        }
+        Err(refusal) => {
+            assert_ne!(code, 0, "differential gd_validate");
+            assert_eq!(
+                (w[0], w[45], w[16]),
+                (mark, 0, refusal.command_index),
+                "differential gd_validate"
+            );
+            let mut text = vec![0; refusal.reason.len()];
+            let size = bridge::gd_reason(w, &mut text, code).unwrap();
+            assert_eq!(size as usize, text.len(), "differential gd_reason");
+            assert_eq!(text, refusal.reason.as_bytes(), "differential gd_reason");
+            false
+        }
+    }
+}

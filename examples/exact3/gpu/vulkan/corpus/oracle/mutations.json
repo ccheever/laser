@@ -1,0 +1,40 @@
+{
+  "sha256": "9fc358646ec347615422a470b8d0e2b9e27afdb425fd357b7b139f6f6a18f6bf",
+  "refused": {
+    "commands_classify": {
+      "failed": 1,
+      "exit": 1,
+      "stage": "wasm32"
+    },
+    "queue_reap": {
+      "failed": 1,
+      "exit": 1,
+      "stage": "wasm32"
+    },
+    "queue_faults": {
+      "failed": 1,
+      "exit": 1,
+      "stage": "wasm32"
+    }
+  },
+  "edits": {
+    "commands_classify": [
+      "q[2]=records",
+      "q[2]=0"
+    ],
+    "queue_reap": [
+      "if code!=1:",
+      "if code==1:"
+    ],
+    "queue_faults": [
+      "if q[i]>q[0]:",
+      "if q[i]>=q[0]:"
+    ]
+  },
+  "files": {
+    "prefix": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "93a26a2dc23a4d29e8ee3411ae98a1f75d01ddb725f9cadb2fec7e1440749466",
+    "tests": "82482483129ab3c33d6387d9dce6520ec31d4d3c5fd518cf93f26488c1ec38b0",
+    "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
+  }
+}

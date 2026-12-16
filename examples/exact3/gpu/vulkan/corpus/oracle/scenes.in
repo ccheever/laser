@@ -1,0 +1,157 @@
+use exact_gpu_manifest::shader_text_key;
+
+// Resolve the same keys Shader::parse puts in reflection, before any SPIR-V
+// exists. This tests the rewritten commands only, never artifact validity.
+fn keyed(frames: &mut [Frame]) {
+    for frame in frames {
+        for cmd in &mut frame.commands {
+            if let Command::CreateShaderModule(h, range, caps) = *cmd {
+                let start = range.offset as usize;
+                let shader = &frame.bytes[start..start + range.length as usize];
+                let key = shader_text_key(std::str::from_utf8(shader).unwrap());
+                *cmd = Command::CreateBakedShaderModule(h, key, caps);
+            }
+        }
+    }
+}
+
+#[test]
+fn compute() {
+    let mut c = Campaign::default();
+    for transient_attachments in [false, true] {
+        for timestamps in [false, true] {
+            let mut caps = Capabilities::default();
+            if transient_attachments {
+                caps = caps | Capabilities::TRANSIENT_ATTACHMENTS;
+            }
+            if timestamps {
+                caps = caps | Capabilities::TIMESTAMP_QUERIES;
+            }
+            let mut frames = [compute_frame(transient_attachments)];
+            c.run(&frames, caps);
+            keyed(&mut frames);
+            c.run(&frames, caps);
+        }
+    }
+    assert_eq!(c.refused, 0);
+    c.report("compute");
+}
+
+#[test]
+fn steady() {
+    use exact_gpu_ring_fixture::case;
+    let mut c = Campaign::default();
+    let mut frames = vec![case(1, 15, 0), case(1, 16, 1)];
+    for draws in [4, 32] {
+        frames.push(steady_frame(draws));
+    }
+    keyed(&mut frames);
+    c.run(&frames, Capabilities::default());
+    c.report("steady");
+}
+
+#[test]
+fn restricted() {
+    let mut c = Campaign::default();
+    let mut cases = fixtures::cases();
+    let mut mixed = cases[0].frames.remove(0);
+    let i = mixed
+        .commands
+        .iter()
+        .position(|cmd| matches!(cmd, Command::CreateRenderPipeline(..)))
+        .unwrap();
+    mixed.commands.truncate(i + 1);
+    let Command::CreateRenderPipeline(_, desc) = &mut mixed.commands[i] else {
+        unreachable!()
+    };
+    let mut second = desc.targets[0].clone();
+    second.write_mask ^= 1;
+    desc.targets.push(second);
+    c.run(&[mixed], Capabilities::default());
+
+    let case = cases
+        .into_iter()
+        .find(|case| matches!(case.direct, Some(Command::Draw(..))))
+        .unwrap();
+    let mut frames = case.frames;
+    let vertex = frames[0]
+        .commands
+        .iter()
+        .find_map(|cmd| match cmd {
+            Command::SetVertexBuffer(_, h, ..) => Some(*h),
+            _ => None,
+        })
+        .unwrap();
+    for cmd in &mut frames[0].commands {
+        if let Command::CreateBuffer(h, desc) = cmd
+            && *h == vertex
+        {
+            desc.size += 4;
+        }
+    }
+    let caps = Capabilities::INDIRECT_FIRST_INSTANCE | Capabilities::BASE_INSTANCE;
+    c.run(&frames, caps);
+    let cmd = frames[0]
+        .commands
+        .iter_mut()
+        .find(|c| matches!(c, Command::DrawIndirect(..)))
+        .unwrap();
+    *cmd = case.direct.unwrap();
+    c.run(&frames, caps);
+    c.report("restricted");
+}
+
+#[test]
+fn gallery() {
+    use exact_gpu_painter::{DESTINATION_WGSL, PAINTER_WGSL, Painter, Progress, Replay};
+    let mut painter = Painter::new(shader_text_key(PAINTER_WGSL), 100, SubmissionId(100))
+        .with_destination(shader_text_key(DESTINATION_WGSL));
+    let mut frames = Vec::new();
+    let scenes = crate::scenes::scenes();
+    println!("gallery_scenes {}", scenes.len());
+    for (i, (_, list)) in scenes.iter().enumerate() {
+        let i = i as u32;
+        frames.push(crate::canvas::canvas(i, 64, 64));
+        let mut replay = Replay::new(Handle::new(i, 1), Handle::new(i, 1), 64, 64, list);
+        loop {
+            let mut f = Frame {
+                commands: vec![],
+                bytes: vec![],
+            };
+            let (progress, id) = painter.encode_step(1, &mut replay, &mut f).unwrap();
+            if progress == Progress::Complete {
+                break;
+            }
+            let submission = id.expect("synchronous painter input");
+            // Only drive the painter's submission slots. These acknowledgements
+            // carry no device observations and are never used as pixel answers.
+            let mut replies = vec![Reply {
+                generation: 1,
+                submission,
+                body: ReplyBody::Committed,
+            }];
+            for cmd in &f.commands {
+                if let Command::ReadTexture { into, .. } = cmd {
+                    replies.push(Reply {
+                        generation: 1,
+                        submission,
+                        body: ReplyBody::Readback {
+                            id: *into,
+                            width: 1,
+                            height: 1,
+                            format: Format::Bgra8Unorm,
+                            bytes: vec![],
+                        },
+                    });
+                }
+            }
+            painter.observe_replies(replies).unwrap();
+            frames.push(f);
+        }
+        frames.push(crate::canvas::read(i));
+    }
+    let mut c = Campaign::default();
+    c.run(&frames, Capabilities::default());
+    assert_eq!(c.refused, 0);
+    c.report("gallery");
+}

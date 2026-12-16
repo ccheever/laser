@@ -1,46 +1,70 @@
 use exact_gpu_device::*;
-fn pack(c:&Command)->[u64;3]{
+fn pack(c: &Command) -> [u64; 3] {
     use Command::*;
-    let (tag,value)=match c{
-        CreateBuffer(..)=>(0,0),CreateTexture(_,d)=>(1,d.usage.0),CreateTextureView(..)=>(2,0),
-        CreateSampler(..)=>(3,0),CreateShaderModule(..)=>(4,0),CreateBindGroupLayout(..)=>(5,0),
-        CreateBindGroup(..)=>(6,0),CreatePipelineLayout(..)=>(7,0),CreateRenderPipeline(..)=>(8,0),Destroy(..)=>(9,0),
-        WriteBuffer{bytes,..}=>(10,bytes.length),WriteTexture(..)=>(11,0),BeginRenderPass(..)=>(12,0),SetPipeline(..)=>(13,0),
-        SetBindGroup(..)=>(14,0),SetVertexBuffer(..)=>(15,0),SetIndexBuffer(..)=>(16,0),SetViewport(..)=>(17,0),
-        SetScissor(..)=>(18,0),Draw(..)=>(19,0),DrawIndexed(..)=>(20,0),DrawIndirect(..)=>(21,0),DrawIndexedIndirect(..)=>(22,0),
-        EndRenderPass=>(23,0),ReadTexture{..}=>(24,0),Present{target}=>(25,match target{
-            PresentTarget::Surface{..}=>0,PresentTarget::SharedTexture(_)=>1,PresentTarget::CompletedImage(_)=>2}),
-        CreateMipTexture(_,d,_)=>(26,d.usage.0),WriteTextureMip(..)=>(27,0),CreateBakedShaderModule(..)=>(28,0),
-        SetBlendConstant(..)=>(29,0),CopyTexture{..}=>(30,0),CreateComputePipeline(..)=>(31,0),BeginComputePass(..)=>(32,0),
-        SetComputePipeline(..)=>(33,0),SetComputeBindGroup(..)=>(34,0),DispatchWorkgroups(..)=>(35,0),
-        DispatchWorkgroupsIndirect(..)=>(36,0),EndComputePass=>(37,0),ReadBuffer{..}=>(38,0),CreateTextureViewMip{..}=>(39,0),
-        CreateAnisotropicSampler(..)=>(40,0)
+    let (tag, value) = match c {
+        CreateBuffer(..) => (0, 0),
+        CreateTexture(_, d) => (1, d.usage.0),
+        CreateTextureView(..) => (2, 0),
+        CreateSampler(..) => (3, 0),
+        CreateShaderModule(..) => (4, 0),
+        CreateBindGroupLayout(..) => (5, 0),
+        CreateBindGroup(..) => (6, 0),
+        CreatePipelineLayout(..) => (7, 0),
+        CreateRenderPipeline(..) => (8, 0),
+        Destroy(..) => (9, 0),
+        WriteBuffer { bytes, .. } => (10, bytes.length),
+        WriteTexture(..) => (11, 0),
+        BeginRenderPass(..) => (12, 0),
+        SetPipeline(..) => (13, 0),
+        SetBindGroup(..) => (14, 0),
+        SetVertexBuffer(..) => (15, 0),
+        SetIndexBuffer(..) => (16, 0),
+        SetViewport(..) => (17, 0),
+        SetScissor(..) => (18, 0),
+        Draw(..) => (19, 0),
+        DrawIndexed(..) => (20, 0),
+        DrawIndirect(..) => (21, 0),
+        DrawIndexedIndirect(..) => (22, 0),
+        EndRenderPass => (23, 0),
+        ReadTexture { .. } => (24, 0),
+        Present { target } => (
+            25,
+            match target {
+                PresentTarget::Surface { .. } => 0,
+                PresentTarget::SharedTexture(_) => 1,
+                PresentTarget::CompletedImage(_) => 2,
+            },
+        ),
+        CreateMipTexture(_, d, _) => (26, d.usage.0),
+        WriteTextureMip(..) => (27, 0),
+        CreateBakedShaderModule(..) => (28, 0),
+        SetBlendConstant(..) => (29, 0),
+        CopyTexture { .. } => (30, 0),
+        CreateComputePipeline(..) => (31, 0),
+        BeginComputePass(..) => (32, 0),
+        SetComputePipeline(..) => (33, 0),
+        SetComputeBindGroup(..) => (34, 0),
+        DispatchWorkgroups(..) => (35, 0),
+        DispatchWorkgroupsIndirect(..) => (36, 0),
+        EndComputePass => (37, 0),
+        ReadBuffer { .. } => (38, 0),
+        CreateTextureViewMip { .. } => (39, 0),
+        CreateAnisotropicSampler(..) => (40, 0),
     };
-    [tag,value as u64,0]
+    [tag, value as u64, 0]
 }
-#[test]
-fn generated_work(){
-    let mut sequences=0;let mut frames=0;let mut commands=0;
-    for seed in 0..128{
-        let sequence=crate::generated_frames::sequence(seed);
-        sequences+=1;
-        for frame in sequence{
-            frames+=1;
-            let mut input=vec![99;4];
-            for command in &frame.commands{
-                commands+=1;
-                input.extend(pack(command));
-            }
-            let mut out=input.clone();
-            out[..4].copy_from_slice(&rust_answer(&frame));
-            compare!(gv_commands_classify,input,out,0);
-        }
-    }
-    println!("generated {sequences} {frames} {commands}");
-}
-
-fn rust_answer(frame: &Frame) -> [u64;4] {
-            let w=classify(frame.commands.iter(),|_|false);
-            let (kind,tail)=match w{Work::None=>(0,0),Work::Surfaces=>(1,0),Work::NativePresent{tail}=>(2,tail),Work::Commands=>(3,0)};
-            [kind,tail as u64,w.records_after_skipped_acquires(&frame) as u64,check_presentation(&frame).is_err() as u64]
+fn rust_answer(frame: &Frame) -> [u64; 4] {
+    let w = classify(frame.commands.iter(), |_| false);
+    let (kind, tail) = match w {
+        Work::None => (0, 0),
+        Work::Surfaces => (1, 0),
+        Work::NativePresent { tail } => (2, tail),
+        Work::Commands => (3, 0),
+    };
+    [
+        kind,
+        tail as u64,
+        w.records_after_skipped_acquires(&frame) as u64,
+        check_presentation(&frame).is_err() as u64,
+    ]
 }

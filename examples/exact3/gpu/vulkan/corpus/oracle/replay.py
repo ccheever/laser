@@ -1,40 +1,104 @@
-"""Record the exact classifier loans. Keep large PackedUpload frames intact."""
+"""Preserve ordered Rust vectors, replay each distinct synchronous loan once."""
 import hashlib
 import json
 import lzma
-from pathlib import Path
+import os
+import re
 import struct
+from collections import Counter
+from itertools import groupby
 
 
-def replay(g, here, capture):
-    saved = here / "oracle/frames.xz"
-    blocks = []
-    for row in capture.read_text().splitlines():
-        name, before, after, status = json.loads(row)
-        assert name == "gv_commands_classify" and status == 0
-        assert before[:4] == [99]*4 and before[4:] == after[4:]
-        assert len(before) % 3 == 1 and not any(before[6::3])
-        n = (len(before)-4)//3
-        block = bytearray(struct.pack("<I4B", n, *after[:4]))
-        for tag, value in zip(before[4::3], before[5::3]):
-            block.extend(struct.pack("<BI", tag, value))
-        blocks.append((n, block))
-    raw = b"".join(data for _, data in blocks)
+def encode(line):
+    name, before, after, status = json.loads(line)
+    if name != "gv_commands_classify":
+        op = ["gv_queue_reap", "gv_queue_faults"].index(name)
+        n = len(before)
+        assert n == len(after)
+        return name, n, struct.pack(f"<BBI{n*2}I", op, status, n, *before, *after)
+    assert status == 0 and before[:4] == [99]*4 and before[4:] == after[4:]
+    assert len(before) % 3 == 1 and not any(before[6::3])
+    n = (len(before)-4)//3
+    block = bytearray(struct.pack("<I4B", n, *after[:4]))
+    # The packed upload frame repeats one write 64,000 times. Expand
+    # every command before classification, including the zero length case.
+    for (tag, value), run in groupby(zip(before[4::3], before[5::3])):
+        block.extend(struct.pack("<BII", tag, value, sum(1 for _ in run)))
+    return name, len(before), bytes(block)
+
+
+def batch(kind, rows, start):
+    size = max(n for n, _ in rows)
+    literal = "".join("\\x%02x" % b for _, data in rows for b in data)
+    return f'''pub fn test_gv_corpus_{kind}_{start}() -> bool:
+	var q: FixedArray[u64, {size}]=fixed_new()
+	return gv_corpus_{kind}(data:b"{literal}", edit q:q.as_mut_slice())
+'''
+
+
+def vectors(g, here, capture):
+    saved = here/"oracle/frames.xz"
+    blocks = {"replay":{}, "queue":{}}
+    counts = Counter()
+    raw = bytearray()
+    with capture.open("rb") as f:
+        for line in f:
+            name, size, row = encode(line)
+            counts[name] += 1
+            kind = "replay" if name == "gv_commands_classify" else "queue"
+            raw.extend(struct.pack("<BI", int(kind=="queue"), len(row)))
+            raw.extend(row)
+            blocks[kind][size, row] = None
     if g.mode == "record":
         saved.write_bytes(lzma.compress(raw))
     assert raw and raw == lzma.decompress(saved.read_bytes())
-    code = [(g.S/"unit.lsrk").read_text(), (here/"oracle/replay.lsrk").read_text()]
-    for start in range(0, len(blocks), 128):
-        batch = blocks[start:start+128]
-        size = 4 + 3 * max(n for n, _ in batch)
-        literal = "".join("\\x%02x" % b for _, data in batch for b in data)
-        code.append(f'''pub fn test_gv_corpus_frames_{start}() -> bool:
-	var q: FixedArray[u64, {size}]=fixed_new()
-	return gv_corpus_replay(data:b"{literal}", edit q:q.as_mut_slice())
-''')
+    return blocks, dict(calls=counts, sha256=hashlib.sha256(raw).hexdigest())
+
+
+def replay(g, here, capture):
+    blocks, info = vectors(g, here, capture)
+    source = (g.S/"owners.lsrk").read_text()
+    helper = (here/"oracle/replay.lsrk").read_text()
+    tests = []
+    for kind, items in blocks.items():
+        # Isolate exceptionally large arrays to keep stack loans small on other cases.
+        rows = sorted(items, key=lambda row: row[0])
+        for start in range(0, len(rows), 96):
+            tests.append(batch(kind, rows[start:start+96], start))
     path = g.S/"replay.lsrk"
-    path.write_text("\n".join(code))
+    path.write_text("\n".join([source, helper, *tests]))
     result = json.loads(g.run([g.laser, "test", path, "--json", "--pilot-fuel", "200000000"], "arms"))
-    assert result["passed"] == len(code)-2
-    return dict(tests=result["passed"], arms=result["arms"], vectors=len(blocks),
-                sha256=hashlib.sha256(raw).hexdigest())
+    assert result["passed"] == len(tests)
+    info.update(tests=result["passed"], arms=result["arms"],
+                distinct={k:len(v) for k,v in blocks.items()})
+    wasm = g.S/"portable.lsrk"
+    wasm.write_text(path.read_text().replace("pub fn test_", "@export_abi\npub fn test_"))
+    out = g.run([g.laser, "build", wasm, "--target=wasm32", "--release", "--lean",
+                 "--wasm-ld-arg", "-zstack-size=4194304", "-o", g.S/"portable.wasm"], "wasm")
+    passed = int(g.run(["node", "../oracle/wasm.cjs", g.S/"portable.wasm"], "node"))
+    assert passed == len(tests)
+    info["wasm"] = dict(tests=passed, lean=list(map(int, re.search(r"LEAN (\d+)/(\d+)", out).groups())))
+    info["mutations"] = mutations(g, here, blocks, source, helper)
+    return info
+
+
+def mutations(g, here, blocks, source, helper):
+    import fault_run as faults
+    files = {"prefix":b"", "source":source.encode(), "wasm.cjs":(here.parent/"oracle/wasm.cjs").read_bytes()}
+    cases = [batch(kind, list(rows)[:64], 0) for kind,rows in blocks.items()]
+    files["tests"] = "\n".join([helper, *cases]).encode()
+    edits = {
+        "commands_classify": ("q[2]=records", "q[2]=0"),
+        "queue_reap": ("if code!=1:", "if code==1:"),
+        "queue_faults": ("if q[i]>q[0]:", "if q[i]>=q[0]:"),
+    }
+    key = faults.record(os.environ["K_PIN"], files, edits)
+    saved = here/"oracle/mutations.json"
+    if saved.exists():
+        previous = json.loads(saved.read_text())
+        if previous["sha256"] == key and set(previous["refused"]) == set(edits):
+            return previous
+    refused = faults.targeted("corpus", files, edits)
+    record = dict(sha256=key, refused=refused, edits=edits, files=faults.inputs(files))
+    saved.write_text(json.dumps(record, indent=2)+"\n")
+    return record

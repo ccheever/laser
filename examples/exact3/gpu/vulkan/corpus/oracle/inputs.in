@@ -1,0 +1,190 @@
+use crate::{device_frames, draw_states, fixtures, generated_frames};
+use std::collections::BTreeSet;
+
+#[derive(Default)]
+struct Campaign {
+    words: Vec<u32>,
+    kinds: BTreeSet<&'static str>,
+    sequences: usize,
+    frames: usize,
+    commands: usize,
+    bytes: usize,
+    refused: usize,
+    readbacks: usize,
+}
+
+impl Campaign {
+    fn run(&mut self, frames: &[Frame], caps: Capabilities) {
+        self.sequences += 1;
+        let mut table = ResourceTable::new(1, caps);
+        if self.words.is_empty() {
+            self.words.resize(4096, 0);
+        }
+        assert!(
+            bridge::gd_init(&mut self.words, 1, caps.0).unwrap(),
+            "differential gd_init"
+        );
+        let mut retirements = Vec::new();
+        for frame in frames {
+            self.frames += 1;
+            self.commands += frame.commands.len();
+            self.bytes += frame.bytes.len();
+            self.kinds
+                .extend(frame.commands.iter().map(generated_frames::command_kind));
+            let mut input = vec![99; 4];
+            input.extend(frame.commands.iter().flat_map(pack));
+            let mut out = input.clone();
+            out[..4].copy_from_slice(&rust_answer(frame));
+            compare!(gv_commands_classify, input, out, 0);
+            if check_frame(frame, &mut table, &mut self.words) {
+                let mut destroyed = 0;
+                for c in &frame.commands {
+                    match c {
+                        Command::Destroy(..) => destroyed += 1,
+                        Command::ReadTexture { .. } => self.readbacks += 1,
+                        _ => {}
+                    }
+                }
+                retirements.push(destroyed);
+            } else {
+                self.refused += 1;
+            }
+        }
+        crate::queue::exercise(&retirements, self.sequences % 2 == 0);
+    }
+
+    fn report(&self, name: &str) {
+        println!(
+            "counts {name} {} {} {} {} {} {} {} {}",
+            self.sequences,
+            self.frames,
+            self.commands,
+            self.bytes,
+            self.refused,
+            self.readbacks,
+            self.kinds.len(),
+            self.words.len() * 4
+        );
+    }
+}
+
+#[test]
+fn boundary() {
+    let mut c = Campaign::default();
+    let invalid = Frame {
+        commands: vec![Command::EndRenderPass],
+        bytes: vec![],
+    };
+    let empty = Frame {
+        commands: vec![],
+        bytes: vec![],
+    };
+    c.run(&[invalid, empty], Capabilities::default());
+    assert_eq!(c.refused, 1);
+    c.report("boundary");
+}
+
+#[test]
+fn generated_work() {
+    let mut c = Campaign::default();
+    // Union of the fence, timeline and seeded failure campaigns, plus the
+    // largest seed whose 16-handle namespace fits in u32.
+    for seed in (0..4096).chain([u32::MAX / 16]) {
+        let mut sequence = generated_frames::sequence(seed);
+        assert!(sequence.len() >= 2);
+        keyed(&mut sequence);
+        c.run(&sequence, Capabilities::default());
+    }
+    assert_eq!(c.refused, 0);
+    let fixture_kinds: BTreeSet<_> = fixtures::cases()
+        .iter()
+        .flat_map(|case| &case.frames)
+        .flat_map(|f| &f.commands)
+        .map(generated_frames::command_kind)
+        .collect();
+    let kinds = fixture_kinds.union(&c.kinds).count();
+    assert_eq!(kinds, 31);
+    println!("combined_kinds {kinds}");
+    c.report("generated");
+}
+
+#[test]
+fn fixture_matrix() {
+    let mut c = Campaign::default();
+    let mut variants = Campaign::default();
+    let mut rewritten = Campaign::default();
+    let mut names = BTreeSet::new();
+    let mut expected_bytes = 0;
+    for mut case in fixtures::cases() {
+        assert!(names.insert(case.name));
+        c.run(&case.frames, case.capabilities);
+        keyed(&mut case.frames);
+        rewritten.run(&case.frames, case.capabilities);
+        expected_bytes += case.bytes;
+        if let Some(direct) = case.direct {
+            let mut frames = case.frames;
+            let slot = frames[0]
+                .commands
+                .iter_mut()
+                .find(|cmd| {
+                    matches!(
+                        cmd,
+                        Command::DrawIndirect(..) | Command::DrawIndexedIndirect(..)
+                    )
+                })
+                .unwrap();
+            *slot = direct;
+            variants.run(&frames, Capabilities::BASE_INSTANCE);
+        } else if case.name == "instanced quads" {
+            let mut frames = case.frames;
+            frames[0]
+                .commands
+                .retain(|cmd| !matches!(cmd, Command::Draw(..)));
+            variants.run(&frames, case.capabilities);
+        }
+    }
+    for f in [
+        fixtures::blend_constant::ignoring_constants(),
+        fixtures::copy_texture::misplaced(),
+        fixtures::copy_texture::discarded(),
+    ] {
+        variants.run(&[f], Capabilities::default());
+    }
+    assert_eq!((names.len(), c.frames), (37, 42));
+    assert_eq!(c.refused + variants.refused + rewritten.refused, 0);
+    println!("expected_bytes {expected_bytes}");
+    c.report("fixtures");
+    variants.report("variants");
+    rewritten.report("keyed_fixtures");
+}
+
+#[test]
+fn bake_inputs() {
+    let mut c = Campaign::default();
+    for input in device_frames::frames() {
+        c.run(&[input.frame], Capabilities::default());
+    }
+    c.run(&[draw_states::changes(true)], Capabilities::default());
+    c.report("bake");
+}
+
+#[test]
+fn draw_state_matrix() {
+    let mut c = Campaign::default();
+    c.run(&[draw_states::changes(false)], Capabilities::default());
+    for strict in [false, true] {
+        for wide in [false, true] {
+            for indirect in [false, true] {
+                for case in draw_states::invalid(strict, wide, indirect) {
+                    let caps = if indirect {
+                        Capabilities::INDIRECT_FIRST_INSTANCE
+                    } else {
+                        Capabilities::default()
+                    };
+                    c.run(&[draw_states::frame(case.pass)], caps);
+                }
+            }
+        }
+    }
+    c.report("draw_states");
+}

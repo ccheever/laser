@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 gpu/vulkan/tests/support/bake_corpus.rs,218,test,untouched,0,,The fixture shader bake requires the pinned SPIR-V validator.
 gpu/vulkan/tests/support/corpus.rs,1406,test,untouched,0,,Physical renderer parity and validation require the baked index and a live device.
-gpu/vulkan/tests/support/fixtures.rs,616,test,untouched,0,,The full fixture matrix requires shader baking and parity execution.
+gpu/vulkan/tests/support/fixtures.rs,616,test,replayed,2,oracle/replay.lsrk,All cases including fallback inputs. Three-arm Vulkan work and queue prefix replay. Full device validation native only. Pixels belong to corpus.rs.
 gpu/vulkan/tests/support/generated.rs,336,test,untouched,0,,Generated rendering comparisons require both executors on one adapter.
-gpu/vulkan/tests/support/generated_frames.rs,513,test,untouched,0,,"Rust generates inputs to the native K classifier. Pixel, barrier and reply parity remain blocked."
+gpu/vulkan/tests/support/generated_frames.rs,513,test,replayed,2,oracle/replay.lsrk,All fence and timeline seed inputs including cleanup. Three-arm Vulkan work and queue prefix replay. Full device validation native only. Rendering belongs to generated.rs.
 gpu/vulkan/build.rs,11,build,untouched,0,,Cargo build hook delegates to the blocked Rust shader fixture bake.

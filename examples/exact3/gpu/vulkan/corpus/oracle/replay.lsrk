@@ -10,13 +10,43 @@ fn gv_corpus_replay(data: Slice[u8], edit q: Slice[u64]) -> bool:
 		p+=4
 		for i in 0..<4:
 			q[i]=99
-		for i in 0..<n:
-			let at=4+i*3
-			q[at]=as_u64(data[p])
-			q[at+1]=as_u64(data.read_u32_le(p+1))
-			q[at+2]=0
-			p+=5
+		var at: u32=4
+		while at<4+3*n:
+			let tag=as_u64(data[p])
+			let value=as_u64(data.read_u32_le(p+1))
+			let count=data.read_u32_le(p+5)
+			p+=9
+			for i in 0..<count:
+				q[at]=tag
+				q[at+1]=value
+				q[at+2]=0
+				at+=3
+		if at!=4+3*n: return false
 		if gv_commands_classify(edit q:q.take_mut(4+3*n))!=0: return false
 		for i in 0..<4:
 			if q[i]!=as_u64(data[expected+i]): return false
+	return p==data.len
+
+// Queue rows preserve the whole loan, including all pending serials.
+// Every captured word is checked to fit u32 before compression.
+fn gv_corpus_queue(data: Slice[u8], edit q: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var p: u32=0
+	while p<data.len:
+		let op=data[p]
+		let expected=as_u32(data[p+1])
+		let n=data.read_u32_le(p+2)
+		p+=6
+		for i in 0..<n:
+			q[i]=as_u64(data.read_u32_le(p))
+			p+=4
+		var status: u32=0
+		if op==0:
+			status=gv_queue_reap(edit q:q.take_mut(n))
+		else:
+			status=gv_queue_faults(edit q:q.take_mut(n))
+		if status!=expected: return false
+		for i in 0..<n:
+			if q[i]!=as_u64(data.read_u32_le(p)): return false
+			p+=4
 	return p==data.len
