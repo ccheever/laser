@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/manifest.rs,929,src,untouched,0,,manifest
 contract/cli/src/manifest/activities.rs,69,src,untouched,0,,manifest
-contract/cli/src/manifest/auth.rs,386,src,untouched,0,,manifest
+contract/cli/src/manifest/auth.rs,386,src,partial,1,grant_text.lsrk,Grant formatting and auth-required suffix. Initial mutation audit found three overflow survivors.
 contract/cli/src/manifest/schema.rs,643,src,untouched,0,,manifest
 contract/cli/src/manifest/watch.rs,127,src,untouched,0,,manifest
 contract/cli/src/manifest/widgets.rs,343,src,untouched,0,,manifest

@@ -65,3 +65,9 @@ The shared layouts are kinds 57 through 66 in [shared.lsrk](../shared.lsrk).
 The declared-source cases call the compiler, linker and formatter. The
 manifest group owns their replay harness. Driver and syntax own those
 producers. A Rust-only run gives a baseline and earns no replay credit.
+
+Run `./check.sh` after sourcing the lane environment or providing the
+variables in PORTING.md. Use `./check.sh bench` for raw optimized timings.
+The group check stages the lead's vendor tree in CARGO_TARGET_DIR and
+uses its common group_runner. Oracle Rust currently spans 114 lines
+including the benchmark. Generated FFI stays in scratch.
