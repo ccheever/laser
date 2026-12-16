@@ -1,0 +1,54 @@
+{
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "checks": [
+    {
+      "step": "access",
+      "command": "laser build access.lsrk --release --lean --static-lib libaccess.a --emit-abi abi",
+      "rung": 1,
+      "exit": 0,
+      "approved": 91,
+      "residual": 70,
+      "sha256": "6532c2b439c7dd51c3a62bd540ae86b7707e6088a19d345e64dd0837850d5ccb"
+    },
+    {
+      "step": "socket_oracle",
+      "command": "cargo run --offline --locked -q -p exact-apple-tool --example access_socket",
+      "rung": 2,
+      "exit": 0,
+      "vectors": 30
+    },
+    {
+      "step": "replay",
+      "command": "laser test replay.lsrk --json --native-timeout-ms 3600000",
+      "rung": 2,
+      "exit": 0,
+      "passed": 31,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "step": "replay_wasm",
+      "command": "laser build replay.lsrk --release --lean --target=wasm32 -o replay.wasm",
+      "rung": 2,
+      "exit": 0,
+      "approved": 302,
+      "residual": 70
+    },
+    {
+      "step": "replay_node",
+      "command": "node $TOOL/admission/oracle/wasm.js replay.wasm 31",
+      "rung": 2,
+      "exit": 0,
+      "passed": 31
+    }
+  ],
+  "rung3": false,
+  "base": "007"
+}

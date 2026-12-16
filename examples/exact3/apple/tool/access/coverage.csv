@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/tests/accessibility.rs,1038,test,untouched,0,,access pending
+apple/tool/tests/accessibility.rs,1038,test,partial,1,socket.lsrk,Socket name only. No live publication.
 apple/tool/tests/accessibility/duplicate.rs,1154,test,untouched,0,,access pending
 apple/tool/tests/accessibility/status.rs,1111,test,untouched,0,,access pending
 apple/tool/tests/alerts.rs,754,test,untouched,0,,access pending

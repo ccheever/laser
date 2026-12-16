@@ -1,0 +1,19 @@
+// A negative size requests that much space. Zero rejects invalid text.
+@export_abi
+pub fn at_access_socket(fixture: Slice[u8], pid: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(fixture)!=as_u64(fixture.len): return 0
+	var digits: FixedArray[u8,10]=fixed_new()
+	let size=base_padded(x: as_u64(pid), hex: false, upper: false, width: 0, at: 0, edit dst: digits.as_mut_slice())
+	let prefix=b"accessibility-"
+	let suffix=b".sock"
+	let need=as_i64(fixture.len)+as_i64(prefix.len)+1+size+as_i64(suffix.len)
+	if need>as_i64(dst.len): return -need
+	for i in 0..<prefix.len: dst[i]=prefix[i]
+	for i in 0..<fixture.len: dst[prefix.len+i]=fixture[i]
+	let split=prefix.len+fixture.len
+	dst[split]=45
+	let count=as_u32(size)
+	for i in 0..<count: dst[split+1+i]=digits[i]
+	for i in 0..<suffix.len: dst[split+1+count+i]=suffix[i]
+	return need
