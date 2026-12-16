@@ -98,3 +98,7 @@ repro uses a concrete public wrapper. There is no capture across the ABI.
   repro/prepare.lsrk. K decides whether to request the prepared host
   or core device product, but Rust still supplies their paths and
   copies the bundle. The invalid commit diagnostic now uses K.
+* tests/resident.rs (33) needs both products from one K build path
+  to compare the size deltas against stock Rust. See
+  repro/specimen.lsrk. A linked K key during preparation supports
+  rung 1 only.
