@@ -479,3 +479,20 @@ rescan older providers per claim. Command and binding bytes also
 cross the boundary again. This trades extra memory traffic for a
 single K owner without a persistent foreign pointer. The pump
 benchmark says nothing about the cost of this operation.
+
+## Native view scenarios
+
+[observed] The first instrumented run found 33 successful ABI
+returns by name and no calls to at_packages_local_views or
+at_packages_pump. Even 146 passing linked tests missed this.
+See provider-audit-failure.txt. The checker retained both obligations.
+
+[observed] The new plan recorder ran first with the pinned Rust
+bodies, then with the K adapter. It used the original panel, map,
+plain-map, clipping and sizing setup expressions, Shop, and three
+fixture apps on each platform. For all twelve plans the flags,
+purposes, schemes, legacy paths, registration, route text and
+pump bytes matched. Both signed document probes also passed.
+See fixture-inputs.json. The original integration test file remains
+unchanged. A plan comparison does not exercise a simulator or prove
+that an app rendered correctly.

@@ -242,7 +242,8 @@ def main():
 
     if any(x['exit'] for x in evidence.get('integration',[])): raise SystemExit(1)
     if not mode:
-        import tracking
+        import tracking, fixture_plans
+        evidence["fixture_plans"]=fixture_plans.verify(integration)
         evidence['adapter']=tracking.verify(integration)
         Path("evidence.json").write_text(json.dumps(evidence,indent=2)+'\n')
 

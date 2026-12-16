@@ -22,6 +22,8 @@ def prepare():
     shutil.copyfile(adapter/'frames.rs',src/'frames.rs')
     shutil.copyfile(adapter/'schema.rs',src/'schema.rs')
     append(src.with_suffix('.rs'),'mod bridge; mod schema;\n')
+    import fixture_plans
+    fixture_plans.install(sys.modules[__name__])
 
 def append(path,code):
     with path.open('a') as f: f.write('\n'+code+'\n')
@@ -82,9 +84,12 @@ def collect():
     append(f,Path('oracle/manifest.rs').read_text().replace('DEPENDENCY_BODY',txt[a:b]).replace('MANIFEST_BODY',body))
     v=work/'vectors.tsv'
     v.unlink(missing_ok=True)
-    command=cargo+['exact-apple-tool','--lib','--','native_views::probe::harvest_packages']
+    import fixture_plans
+    fixture_plans.begin(sys.modules[__name__])
+    command=cargo+['exact-apple-tool','--lib','--','native_views::probe::harvest_packages','native_views::fixture_plans::compare_fixture_plans','--test-threads=1']
     result=launch(command,'harvest')
-    if result['passed']!=1 or result['exit']: raise RuntimeError('oracle failed')
+    os.environ.pop('AT_PLAN_REFERENCE')
+    if result['passed']!=2 or result['exit']: raise RuntimeError('oracle failed')
     return result
 
 def launch(command,name):
@@ -106,7 +111,7 @@ def launch(command,name):
     if '--lib' in command or '--test' in command: counts=counts[-1:]
     totals=dict(command=' '.join(command),exit=r.returncode,
                 **dict(zip(['passed','failed','ignored'],[sum(map(int,col)) for col in zip(*counts)] if counts else [0]*3)))
-    minimum={'library':10,'native_swift':5,'views':2,'links':1,'dependent':1}.get(name,1)
+    minimum={'library':11,'native_swift':5,'views':2,'links':1,'dependent':1}.get(name,1)
     if r.returncode or not counts or totals['passed']<minimum:
         totals['output']=text.replace(str(work),'$WORK').replace(str(work.parent),'$TARGET')[-3000:]
         totals['exit']=r.returncode or 1
