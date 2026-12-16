@@ -1355,4 +1355,16 @@ fn bounds14() {
     v.root.timestamp = RoleKeys { threshold: 0, keys: vec![] };
     let r = record_release(&v, Some(101), None, &tg, &RingEd25519Verifier, p);
     eprintln!("bounds14 empty roles: {:?}", r.as_ref().map(|x| x.next_state.targets_seq_floor).err());
+    // A cap of zero checks, and a caller-built timestamp key with an empty
+    // ID, the last 36 bytes of the stage-two body.
+    let mut zero = VerifierPolicy::default();
+    zero.max_sig_checks_per_role = 0;
+    let r = record_update(&state, Some(101), &[], None, &tg, &RingEd25519Verifier, zero);
+    eprintln!("bounds14 cap 0: {:?}", r.as_ref().err().map(|e| &e.error));
+    let mut v = record_chain(&state, Some(101), &[], &RingEd25519Verifier, p).unwrap();
+    let mut key = [0u8; 32];
+    key.copy_from_slice(s0.public_key().as_ref());
+    v.root.timestamp = RoleKeys { threshold: 1, keys: vec![PublicKeyEntry { key_id: String::new(), public_key: key }] };
+    let r = record_release(&v, Some(101), None, &tg, &RingEd25519Verifier, p);
+    eprintln!("bounds14 empty id: {:?}", r.as_ref().map(|x| x.next_state.targets_seq_floor).err());
 }

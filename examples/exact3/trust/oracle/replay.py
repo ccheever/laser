@@ -40,21 +40,33 @@ def packets(raw):
         out['chainlen']=put(raw,128,len(raw)-end+1)
     if mode==2:
         body=raw[at[2]:at[3]]
+        # Each malformed body ends the request (no stamp, targets or epoch
+        # list), so a reader that runs past it traps instead of refusing.
         def supplied(b):
-            return put(raw,64,len(b))[:at[2]]+b+raw[at[3]:]
+            return put(put(put(put(raw,64,len(b)),72,0),80,0),40,(1<<64)-1)[:at[2]]+b
+        # The body with every 32-byte key replaced by ASCII, so a UTF-8
+        # check that reads past a label still passes.
+        def ascii(b):
+            out=bytearray(b); q=40
+            for _ in range(2):
+                n=int.from_bytes(b[q+1:q+5],'little'); q+=5
+                for _ in range(n):
+                    m=int.from_bytes(b[q:q+4],'little'); out[q+4+m:q+36+m]=b'A'*32; q+=36+m
+            assert q==len(b)
+            return bytes(out)
         keys=int.from_bytes(body[41:45],'little')
         role2=45
         for _ in range(keys):
             role2+=36+int.from_bytes(body[role2:role2+4],'little')
-        assert keys and body[49:50] and role2<len(body)
+        assert int.from_bytes(body[45:49],'little')==64 and keys and body[49:50] and role2<len(body)
         out.update({'body49':supplied(body[:49]),'body10':supplied(body[:10]),'fresh0':supplied(put(body,16,0)),'fresh3':supplied(put(body,16,3)),
             'rolecut':supplied(body[:role2+4]),'keycut':supplied(body[:45+35]),
-            'labellen':supplied(body[:45]+(len(body)-45-36+1).to_bytes(4,'little')+body[49:]),
+            'labellen':supplied(ascii(body)[:45]+(len(body)-45-36+1).to_bytes(4,'little')+ascii(body)[49:]),
+            'labellast':supplied(body[:49+63]+b'\xff'+body[49+64:]),
             'labelutf8':supplied(body[:49]+b'\xff'+body[50:]),'bodytrailing':supplied(body+b'\x00'),
             # stage two with a root step, which verify_release cannot take
             'steps':put(raw,88,1),
-            # a 10-byte body that ends the request: no stamp, targets or list
-            'bodyend':put(put(put(put(raw,64,10),72,0),80,0),40,(1<<64)-1)[:at[2]]+body[:10]})
+            'bodyend':supplied(body[:10])})
     for tag,req in out.items():
         assert req!=raw, tag
     return out
@@ -143,7 +155,7 @@ for i,line in enumerate(Path(sys.argv[1]).read_text().splitlines()):
         # once the request passes the clock, time floor and step count checks
         # (statuses 45, 46 and 48 are returned before the transcript is read).
         status=int.from_bytes(bytes.fromhex(expect[:16]),'little')
-        if not items and status not in (45,46,48) and i%3==0 and os.environ.get('KREPLAY_TRANSCRIPTS')!='0':
+        if not items and status not in (45,46,48) and os.environ.get('KREPLAY_TRANSCRIPTS')!='0':
             cases.append(test(f'leftover_{i}',f'trust_replay_refused(data: {blob(data)},answers: b"\\x01\\x00")'))
         if len(expect)//2-136>16480:
             cases.append(test(f'fit_{i}',f'trust_replay_fit(data: {blob(data)},answers: {blob("01"+trace.replace(",",""))},expected: {blob(expect)})'))

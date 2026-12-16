@@ -98,3 +98,23 @@ verify_4866|  if tg[7]==r[8] and (r[8]>0 or not zero):|  if tg[7]==r[7] and (r[8
 verify_4867|  if tg[7]==r[8] and (r[8]>0 or not zero):|  if tg[7]==r[8] and (r[7]>0 or not zero):
 verify_4876|  if not automated and root[11]<max_span: max_span=root[11]|  if not automated and root[10]<max_span: max_span=root[11]
 verify_4883|  let key_count=as_u32(root[18])|  let key_count=as_u32(root[17])
+pkt_480_short|  if data.len<352: return 99|  if data.len<351: return 99
+verify_4974|  if data.len<352: return 99|  if data.len<=352: return 99
+pkt_20_mode|  if mode>3: return 99|  if mode>4: return 99
+pkt_20_pinflag|  if r[10]>1: return 99|  if r[10]>2: return 99
+noclock_479|  if trust_word(data:,offset: 96)==0: return 45|  if trust_word(data:,offset: 95)==0: return 45
+pkt_93_chainlen|    if len>as_u64(data.len-p): return 99|    if len>as_u64(data.len-p): return 98
+pkt_20_channelutf8|    if i<2 and not validate_utf8_range|    if i<1 and not validate_utf8_range
+pkt_20_epochs|  if begin==0: return 99|  if begin==1: return 99
+pkt_94_steps|    if steps!=0: return 99|    if steps>1: return 99
+pkt_94_fresh3|  if current[10]!=1 and current[10]!=2: return false|  if current[10]!=1 and current[10]!=3: return false
+pkt_94_bodyend|  if end-at<50: return false|  if end+at<50: return false
+pkt_94_rolecut|    if end-p<5: return false|    if end-p<4: return false
+pkt_94_keycut|      if end-p<36: return false|      if end-p<35: return false
+small_20|  if reply.len<17 or dst.len<16480: return 99|  if reply.len<17 or dst.len<16479: return 99
+small_20|  if reply.len<17 or dst.len<16480: return 99|  if reply.len<16 or dst.len<16480: return 99
+pkt_20_short|  if status==99: return 99|  if false: return 99
+counts_480|  if status==98 or trust_word(data:,offset: 280)==0|  if status==98 or trust_word(data:,offset: 279)==0
+leftover_4974|  if answers.len>0 and r[19]>0 and|  if answers.len>0 and r[19]>1 and
+verify_4995|  if r[18]>16: r[18]=16|  if r[18]>16: r[18]=15
+verify_4990|  if mismatch!=0: return mismatch<NL>  if current[7]!=r[6]|  if false: return mismatch<NL>  if current[7]!=r[6]
