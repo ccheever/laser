@@ -88,4 +88,10 @@ pub fn test_cs_su_lifted_dispatch() -> bool:
   h[1]=1
   e[0]=1
   if cs_su_run(edit p: p.as_mut_slice(), edit r: r.as_mut_slice(), edit c: c.as_mut_slice(), edit g: g.as_mut_slice(), edit h: h.as_mut_slice(), edit e: e.as_mut_slice(), edit b: b.as_mut_slice(), edit w: w.as_mut_slice())!=1: return false
-  return p[2]==5 and p[21]==0 and p[22]==3 and p[23]==4
+  if p[2]!=5 or p[21]!=0 or p[22]!=3 or p[23]!=4: return false
+  // The file query needs one more range even for an empty answer.
+  // On refusal it must leave the previous control results unpublished.
+  p[5]=11
+  p[16]=123
+  if cs_su_run(edit p: p.as_mut_slice(), edit r: r.as_mut_slice(), edit c: c.as_mut_slice(), edit g: g.as_mut_slice(), edit h: h.as_mut_slice(), edit e: e.as_mut_slice(), edit b: b.as_mut_slice(), edit w: w.as_mut_slice())!=0: return false
+  return p[2]==5 and p[16]==123

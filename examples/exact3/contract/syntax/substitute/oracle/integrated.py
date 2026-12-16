@@ -42,8 +42,8 @@ for op,case in [(1,"a_renamed_expression_let"),(2,"a_statement_let"),(3,"paginat
     skip[op]=name
 data=json.loads(P("evidence.json").read_text())
 data["rungs"]["3"]=dict(syntax=sum(tests(syntax).values()),validate=sum(tests(dep).values()),
-    trace=keys,trace_sha256=digest.hexdigest(),skips_refused=skip,commands=[
-    "python3 -B oracle/adapter/install.py","python3 -B oracle/trace.py stock or integrated",
+    private=json.loads(P("private.json").read_text()),trace=keys,trace_sha256=digest.hexdigest(),skips_refused=skip,commands=[
+    "python3 oracle/private.py","python3 -B oracle/adapter/install.py","python3 -B oracle/trace.py stock or integrated",
     "cargo test --offline --locked -p contract-syntax -p contract-validate",
     "cmp stock.trace integrated.trace","SU_SKIP=<op> <test binary> --exact <test>"])
 P("evidence.json").write_text(json.dumps(data,indent=2)+"\n")

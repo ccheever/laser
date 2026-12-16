@@ -11,7 +11,13 @@ pub fn cs_su_run(edit p: Slice[u32], edit r: Slice[u32], edit c: Slice[u64], edi
   let root=p[6]
   var s=cs_su_env(map: p[7], calls: p[8]!=0)
   s.records=p[9]
-  s.resources=p[10]
+  // Each with_resources borrows a table. An empty table preserves
+  // the most recent nonempty one, even across repeated attachments.
+  if op>=1 and op<=4:
+    let tables=p[10]
+    for i in 0..<cs_walk_len(id: tables, ranges: g):
+      let table=e[g[tables*2]+i]
+      if cs_walk_len(id: table, ranges: g)!=0: s.resources=table
   s.value_only=p[11]
   s.callee=p[12]
   var ok=false

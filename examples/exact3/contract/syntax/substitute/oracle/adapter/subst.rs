@@ -25,7 +25,7 @@ pub(super) struct Subst<'a, T> {
     calls: bool,
     pub(super) value_only: &'a BTreeSet<String>,
     callee: Option<&'a BTreeMap<String, T>>,
-    resources: Option<&'a BTreeMap<String, String>>,
+    resources: Vec<&'a BTreeMap<String, String>>,
 }
 impl<'a, T: SubstitutionValue> Subst<'a, T> {
     pub(super) fn new(map: &'a BTreeMap<String, T>, records: &'a BTreeSet<String>) -> Self {
@@ -36,7 +36,7 @@ impl<'a, T: SubstitutionValue> Subst<'a, T> {
             calls: true,
             value_only: &EMPTY,
             callee: None,
-            resources: None,
+            resources: Vec::new(),
         }
     }
     pub(super) fn values(map: &'a BTreeMap<String, T>, records: &'a BTreeSet<String>) -> Self {
@@ -46,7 +46,7 @@ impl<'a, T: SubstitutionValue> Subst<'a, T> {
         }
     }
     pub(super) fn with_resources(mut self, r: &'a BTreeMap<String, String>) -> Self {
-        self.resources = Some(r);
+        self.resources.push(r);
         self
     }
     pub(super) fn with_value_only(mut self, n: &'a BTreeSet<String>) -> Self {
@@ -65,9 +65,8 @@ impl<'a, T: SubstitutionValue> Subst<'a, T> {
         w.p[7] = w.map(self.map, T::KIND);
         w.p[8] = self.calls as u32;
         w.p[9] = w.set(self.records);
-        if let Some(m) = self.resources {
-            w.p[10] = w.map(m, 197);
-        }
+        let resources = self.resources.iter().map(|m| w.map(m, 197)).collect();
+        w.p[10] = w.list(resources);
         w.p[11] = w.set(self.value_only);
         if let Some(m) = self.callee {
             w.p[12] = w.map(m, T::KIND);

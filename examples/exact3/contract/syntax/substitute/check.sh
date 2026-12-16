@@ -23,6 +23,7 @@ if [[ ${1:-} == build ]]; then exit 0; fi
 rustc --edition 2024 -O --crate-name su --crate-type rlib abi/su.rs -L "$work" -l static=sub -o libsu.rlib
 python3 "$group/oracle/run.py" "${1:-check}"
 if [[ ${1:-} != bench ]]; then
+  python3 "$group/oracle/private.py"
   source "$group/oracle/adapter/run.sh"
   python3 "$group/oracle/integrated.py"
 fi

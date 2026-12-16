@@ -25,9 +25,9 @@ the used row, cell, range, edge and byte counts. Word 5 selects the
 operation and word 6 holds its root. For substitutions word 7 is a
 list of pairs, each with a text key and expression (184) or text (197)
 value. Set 8 to 0 for values or 1 to include calls. Words 9 through 13
-hold the record name set, resource map, value-only set, callee map
+hold the record name set, list of resource maps in attachment order, value-only set, callee map
 and statement target map. Sets are lists of text handles. All maps
-are unique by key. Keep a missing callee map distinct from an empty one.
+are unique by key. K uses the last nonempty resource map. Keep a missing callee map distinct from an empty one.
 
 | Operation | Root and additional arguments | Result |
 |---|---|---|

@@ -35,7 +35,7 @@ bridge.write_text(code[:at]+"""
             d.p[21]=0;
             d.p[22]=d.list(vec![]);
             d.p[23]=d.p[22];
-            if self.p[5]==8{d.p[16]=d.p[22];}
+            if matches!(self.p[5],5|8){d.p[16]=d.p[22];}
             return d;
         }
 """ +code[at:])

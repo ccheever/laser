@@ -59,3 +59,77 @@ matched byte for byte. With calls to write during debug formatting the
 stock unit tests took 174 seconds and the adapter unit tests took 117
 seconds on this machine. The harness now formats a record in memory
 before writing. These times measure tracing overhead and shared load.
+
+## What the final checks cover
+
+The [four rows](coverage.csv) use the existing grammar table, numbered
+syntax types, tree field descriptors and walk cursors. No motion calls
+occur here. store.lsrk implements the local document allocator, clone
+queue and spelling builder. compare.lsrk compares the structure Rust
+canonicalizes by removing spans and formatting the expression. It
+collapses NaN payloads for that comparison only. The document carries
+floating values as bits. There is no platform math call or external
+Rust helper to replace. The runtime check uses the lead's two-module
+build as a separate compilation gate. The adapter links the group
+library. No other syntax group's Rust implementation is claimed here.
+
+The [vectors](oracle/vectors.txt) cover 30 substitutions, 17 shared
+calls, 12 derive cases and 21 action or diagnostic cases. One
+additional K test runs all 35 [names](oracle/names.txt). Four
+private K controls exercise storage, binder lookup, stack failure
+and dispatch. The Node run covers the 115 vectors. The native oracle
+also checks exactly 1024 and 1025 statements, derive depths 100 and
+101, and lists with 4095 and 4096 elements plus their parent. For
+every shared call case it compares the next requested spelling and
+reply offset before supplying each answer. This catches two different
+predicate arguments with equal answers.
+
+The external Rust harness has no access to the private expression
+occurrence in Span. It uses zero there and preserves all four public
+coordinates. The in-crate adapter carries all five fields. The
+[trace comparison](oracle/trace.py) records the selected inputs and
+replies with Rust Debug, which omits the private occurrence. All
+cases run in the integrated check. The full trace stays in scratch
+and the [evidence](evidence.json) stores its hash and counts. This
+does not turn every recorded call into a separate Pilot case.
+
+The original suite called the resource builder just once per
+environment. A [separate probe](oracle/private.rs) found that an
+empty resource map attached after a nonempty one replaced the
+earlier loan in the first adapter. The expected outcome name was
+`resource#2` and the observed one was `value`. K now selects the
+last nonempty table in attachment order. The same seven-case
+comparison exercises marked calls with authored, curried and captured
+arguments, an absent target, a cycle and both free-name projections.
+The initial private probe build reported E0463 for exact_motion.
+Passing the dependency search directories from Cargo fixed the link.
+
+## Faults and remaining risks
+
+The [seeded sweep](oracle/sweep.tsv) uses one fault per production
+file, seed 1. It runs the unmodified copy first, then checks the
+mutant with forced checks against the same vectors. Sampling leaves
+many branches untested. Five directed source changes run separately
+in check.sh. Bypasses at the adapter entry leave a selected operation
+undone. The original test or private probe must detect the missing
+work. These bypasses are confined to scratch builds.
+
+The first sweep accepted four changes. They suppressed a failed row
+allocation, skipped an argument count comparison, ignored a partial
+statement count, and treated lifted actions as a file before dispatch.
+The new controls use a full row loan, unequal argument counts, a
+three-word stack for a four-word frame, and a file and an action list
+with the same numeric ID. A forced positive free-name lookup ran
+indefinitely in freshening. I stopped that trial and added a direct
+negative lookup before traversal plus a timeout for the vector child.
+The subsequent trial failed normally. After the resource change the
+same seed in entry.lsrk suppressed the final failure guard. The new
+test exhausts the range loan and requires the previous result to stay
+untouched. All sampled changes were refused on rerun.
+
+The adapter grows all backing buffers together and starts each retry
+from the original tree. The derive matrix and the repeated predicate
+walks can make large or sparse inputs expensive. A document exceeding
+the portable handle or memory limits cannot be staged. Peak memory
+and latency for complete expansions remain unmeasured. The prefix
+benchmark above is the only paired timing result.

@@ -41,7 +41,8 @@ lead's two-module join with lex, tree, members and walk. Both builds target
 native64 and wasm32. The second command also recaptures the committed
 vectors, runs Pilot and the two native arms, checks Wasm in Node, rejects
 five directed mutations, and runs the original syntax and validate tests
-in two scratch trees in succession. The first line of output names the
+in the same scratch tree before and after installing the adapter.
+A separate executable compares seven crate-private cases. The first line of output names the
 scratch directory under `CARGO_TARGET_DIR/substitute`. Compare its
 `evidence.json` with the [recorded results](evidence.json). No source
 from the Rust checkout is required to generate production K.
@@ -63,6 +64,6 @@ schema and grammar table belong to the syntax groups that provide them.
 No external library or additional Exact3 port was required.
 
 Scaffolding counts exclude generated bindings, data and reports. The
-adapter has 715 lines including its generator and runner. The other
-oracle sources and check.sh have 899 lines. The 115 committed vector
+adapter has 714 lines including its generator and runner. The other
+oracle sources and check.sh have 995 lines. The 115 committed vector
 rows are separate. None of these counts contributes to ported lines.
