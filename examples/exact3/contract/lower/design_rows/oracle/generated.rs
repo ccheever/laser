@@ -48,6 +48,8 @@ fn generation(
         &[0, 1],
         key.as_bytes(),
         u32::MAX,
+        &[0, 1],
+        &[],
         &mut [0; 9],
         &mut vec![0; names.len() + 8],
         &mut dst,
@@ -463,8 +465,57 @@ fn wire(seed: u32, ordinal: u32) -> bool {
     let raw = &bytes[..(ordinal % 5) as usize];
     let valid = std::str::from_utf8(raw).is_ok();
     let end = count(raw.len());
-    let lookup =
-        k::cl_rows_class(b"", &[], &[], raw, u32::MAX, &mut [0; 3], &mut [], &mut []).unwrap();
+    let mut payload = vec![b'x'];
+    payload.extend_from_slice(raw);
+    let mut dst = [0; 5];
+    let mut detail = [0; 9];
+    let mut origin = [u32::MAX];
+    let receipt = k::cl_rows_messages(
+        &[0, 0],
+        &[0; 7],
+        &[seed, 1, 2, 3],
+        &[0, 1, 1 + end],
+        &payload,
+        &mut origin,
+        &mut detail,
+        &mut dst,
+    )
+    .unwrap();
+    assert_eq!(receipt, if valid { 1 } else { u32::MAX });
+    if valid {
+        assert_eq!(detail, [0, 1, 1, 1 + end, seed, 1, 2, 3, 0]);
+        assert_eq!(&dst[..payload.len()], payload);
+        assert_eq!(origin, [0]);
+    }
+    let v = seed % 9;
+    let mut values = [0; 4];
+    let key = seed % 5;
+    let mut expected = vec![u32::from(key == 0)];
+    if key == 0 {
+        for x in [v, 0, v] {
+            if !expected[1..].contains(&x) {
+                expected.push(x);
+            }
+        }
+    }
+    let n = k::cl_rows_measure(&[0, 8, 3], &[v, 0, v], key, &mut values).unwrap();
+    assert_eq!(&values[..n as usize], expected);
+    let declared =
+        k::cl_rows_declared(&[0, 1, 2, 2, 1, 4], &[seed % 65536, seed % 2, 600, 0], key).unwrap();
+    assert_eq!(declared, if key == 1 { 2 } else { 1 });
+    let lookup = k::cl_rows_class(
+        b"",
+        &[],
+        &[],
+        raw,
+        u32::MAX,
+        &[],
+        &[],
+        &mut [0; 3],
+        &mut [],
+        &mut [],
+    )
+    .unwrap();
     assert_eq!(lookup, if valid { 0 } else { u32::MAX });
     let folded = k::cl_rows_folded(
         u64::from(seed),

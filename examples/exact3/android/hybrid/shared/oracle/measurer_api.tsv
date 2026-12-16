@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+shared/measurer_api.lsrk	15	1	and	or	refused	0	return status==0 and vm and measurer
+shared/measurer_api.lsrk	15	1	and	or	refused	0	return status==0 and vm and measurer
+shared/measurer_api.lsrk	15	1	==	!=	refused	0	return status==0 and vm and measurer
+shared/measurer_api.lsrk	15	3	0	1	refused	1	return status==0 and vm and measurer

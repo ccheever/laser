@@ -1,0 +1,252 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "tree": "2797f61fb5555dbf2dfe9eb8a1ebd9fdd34725ad",
+  "samples_sha256": "16209f32f1e130af81871fe120bb16e8cff3ff705da3e0e8e8fcb0e0c8e06a9e",
+  "results": {
+    "joined-solve": {
+      "workload": "joined-solve",
+      "pairs": 15,
+      "k_change_percent": [
+        255.69,
+        265.54,
+        284.77
+      ],
+      "rust_control_change_percent": [
+        -20.91,
+        -0.51,
+        0.31
+      ],
+      "rust_rss_bytes": [
+        3866624,
+        3866624,
+        3833856
+      ],
+      "k_rss_bytes": [
+        4276224,
+        4243456,
+        4292608
+      ]
+    },
+    "lane-resume": {
+      "workload": "lane-resume",
+      "pairs": 15,
+      "k_change_percent": [
+        153.73,
+        235.77,
+        357.27
+      ],
+      "rust_control_change_percent": [
+        -44.61,
+        -1.79,
+        1.37
+      ],
+      "rust_rss_bytes": [
+        4161536,
+        4194304,
+        4177920
+      ],
+      "k_rss_bytes": [
+        4440064,
+        4423680,
+        4374528
+      ]
+    },
+    "lane-cold": {
+      "workload": "lane-cold",
+      "pairs": 15,
+      "k_change_percent": [
+        161.37,
+        165.0,
+        193.12
+      ],
+      "rust_control_change_percent": [
+        -2.79,
+        -0.34,
+        0.74
+      ],
+      "rust_rss_bytes": [
+        4046848,
+        4161536,
+        3981312
+      ],
+      "k_rss_bytes": [
+        4325376,
+        4358144,
+        4292608
+      ]
+    },
+    "joined-append": {
+      "workload": "joined-append",
+      "pairs": 15,
+      "k_change_percent": [
+        245.04,
+        256.49,
+        945.1
+      ],
+      "rust_control_change_percent": [
+        -25.39,
+        -2.05,
+        3.68
+      ],
+      "rust_rss_bytes": [
+        5914624,
+        6258688,
+        6094848
+      ],
+      "k_rss_bytes": [
+        6127616,
+        5914624,
+        6406144
+      ]
+    },
+    "joined-resize": {
+      "workload": "joined-resize",
+      "pairs": 15,
+      "k_change_percent": [
+        195.3,
+        198.42,
+        203.68
+      ],
+      "rust_control_change_percent": [
+        -2.3,
+        -1.52,
+        1.0
+      ],
+      "rust_rss_bytes": [
+        6209536,
+        6012928,
+        6193152
+      ],
+      "k_rss_bytes": [
+        6504448,
+        6225920,
+        5963776
+      ]
+    },
+    "joined-sparse": {
+      "workload": "joined-sparse",
+      "pairs": 15,
+      "k_change_percent": [
+        232.65,
+        237.04,
+        576.28
+      ],
+      "rust_control_change_percent": [
+        -2.21,
+        -0.9,
+        1.71
+      ],
+      "rust_rss_bytes": [
+        5275648,
+        5079040,
+        5062656
+      ],
+      "k_rss_bytes": [
+        5750784,
+        5832704,
+        5685248
+      ]
+    },
+    "joined-dense": {
+      "workload": "joined-dense",
+      "pairs": 15,
+      "k_change_percent": [
+        101.74,
+        211.23,
+        380.08
+      ],
+      "rust_control_change_percent": [
+        -14.86,
+        8.09,
+        74.41
+      ],
+      "rust_rss_bytes": [
+        5390336,
+        5505024,
+        5521408
+      ],
+      "k_rss_bytes": [
+        5767168,
+        5799936,
+        6045696
+      ]
+    },
+    "joined-position": {
+      "workload": "joined-position",
+      "pairs": 15,
+      "k_change_percent": [
+        199.0,
+        212.48,
+        1859.08
+      ],
+      "rust_control_change_percent": [
+        -5.5,
+        -1.79,
+        1.14
+      ],
+      "rust_rss_bytes": [
+        3833856,
+        3784704,
+        3850240
+      ],
+      "k_rss_bytes": [
+        4128768,
+        4096000,
+        4161536
+      ]
+    },
+    "joined-fixed": {
+      "workload": "joined-fixed",
+      "pairs": 15,
+      "k_change_percent": [
+        951.09,
+        1172.76,
+        1893.9
+      ],
+      "rust_control_change_percent": [
+        -5.14,
+        0.38,
+        82.0
+      ],
+      "rust_rss_bytes": [
+        4947968,
+        5013504,
+        4947968
+      ],
+      "k_rss_bytes": [
+        5718016,
+        5242880,
+        5947392
+      ]
+    },
+    "joined-flex": {
+      "workload": "joined-flex",
+      "pairs": 15,
+      "k_change_percent": [
+        853.26,
+        1217.0,
+        1671.06
+      ],
+      "rust_control_change_percent": [
+        -3.19,
+        0.52,
+        9.37
+      ],
+      "rust_rss_bytes": [
+        5308416,
+        4980736,
+        5079040
+      ],
+      "k_rss_bytes": [
+        5505024,
+        5799936,
+        5701632
+      ]
+    }
+  }
+}

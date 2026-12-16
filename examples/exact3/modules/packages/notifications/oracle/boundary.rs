@@ -84,3 +84,16 @@ fn packed_action_batches() {
         assert!(core.drain_actions().is_empty());
     }
 }
+
+#[test]
+fn closed_action_stream_preserves_pending_and_refuses_new() {
+    let mut queue = crate::store::Stream::default();
+    let send = |q: &mut crate::store::Stream| {
+        q.push(false, "one", "tap", false, None, b"null")
+    };
+    assert_eq!(send(&mut queue), 1);
+    queue.close();
+    assert_eq!(send(&mut queue), 0);
+    assert_eq!(queue.drain_actions().len(), 1);
+    assert!(queue.drain_actions().is_empty());
+}

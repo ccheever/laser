@@ -7,6 +7,7 @@ def words(xs):
     return blob(struct.pack('<%dI'%len(xs),*map(int,xs)))
 def tests():
     yield (here/'replay.lsrk').read_text()
+    yield (here/'boundaries.lsrk').read_text()
     for i,line in enumerate((here/'vectors.txt').read_text().splitlines()):
         yield f'pub fn test_cs_doc_{i}() -> bool:\n  return cs_test_document({words(line.split())})\n'
     for i,line in enumerate((here/'roles.txt').read_text().splitlines()):

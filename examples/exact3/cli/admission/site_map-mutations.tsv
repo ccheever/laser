@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+admission/site_map.lsrk	9	1	<=	<	refused	6	requires s.bytes<=names.len
+admission/site_map.lsrk	10	1	<=	<	refused	6	requires s.rows<=rows.len
+admission/site_map.lsrk	16	1	<=	<	refused	7	requires s.rows<=rows.len

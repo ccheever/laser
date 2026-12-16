@@ -91,7 +91,7 @@ pub(crate) fn decoded(bytes: &[u8]) -> Result<Vec<Record>, DecodeError> {
         for _ in 0..r.frames {
             let f = span(data, pos, 2)?;
             let crate::capsule::FrameData(ordinal, events) =
-                exact_game_data::decode(payload(data, &f))?;
+                crate::codec::decoded_frame(payload(data, &f))?;
             pos = f.pos;
             frames.push(match k::gr_archive_tag(f.ty).unwrap() {
                 1 => Frame::Arguments {

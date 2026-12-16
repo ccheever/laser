@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-tables.lsrk	8	1	or	and	refused	3	if p>=d.len or d.len-p<4: return 0x100000000
-tables.lsrk	23	1	<	<=	refused	0	for i in 0..<as_u32(count):
-tables.lsrk	27	1	version==1	false	refused	2	if version==1:
-tables.lsrk	29	1	(cov&255)!=0	false	refused	3	if (cov&255)!=0: return false
-tables.lsrk	46	1	!=	==	refused	3	if fmt!=1 and fmt!=2: return false
-tables.lsrk	57	1	fmt==2	true	refused	2	if fmt==2:
-tables.lsrk	70	1	cls>65535	true	refused	3	if cls>65535: return false
-tables.lsrk	71	1	!=	==	refused	3	if cls!=0:
-tables.lsrk	75	1	true	false	refused	2	return true
-tables.lsrk	85	1	fmt==1	false	refused	2	if fmt==1:
-tables.lsrk	87	1	<	<=	refused	2	if target>=n and target-n<count: return ct_be(d:, p: p+6+(target-n)*2)
-tables.lsrk	103	1	<	<=	refused	0	for i in 0..<size:
-tables.lsrk	114	1	(fmt!=1 and fmt!=2) or n>65535 or sets>65535	false	refused	2	if (fmt!=1 and fmt!=2) or n>65535 or sets>65535: return false
-tables.lsrk	125	1	and	or	refused	3	while used<sets and left<=last:
-tables.lsrk	128	1	p>65535 or pairs>65535 or p+2+pairs*(size+2)>d.len	true	refused	3	if p>65535 or pairs>65535 or p+2+pairs*(size+2)>d.len: return false
-tables.lsrk	134	1	left==sp or right==sp or left==hy	true	refused	2	if left==sp or right==sp or left==hy:
-tables.lsrk	146	1	not ct_coverage(d:, p: cov, mask: 69, edit a:)	true	refused	2	if not ct_coverage(d:, p: cov, mask: 69, edit a:): return false
-tables.lsrk	152	1	not ct_group(d:, p: cd1, mask: 5, classes: true, active: b"", edit a:)	false	refused	2	if not ct_group(d:, p: cd1, mask: 5, classes: true, active: b"", edit a:): return false
-tables.lsrk	159	1	row<rows	false	refused	3	if row<rows:
-tables.lsrk	163	1	ct_nonzero(d:, off:, size:)	false	refused	3	if ct_nonzero(d:, off:, size:): active[c>>3]=active[c>>3]|as_u8(1<<(c&7))
-tables.lsrk	184	1	false	true	refused	2	if sets>65535: return false
-tables.lsrk	184	1	sets>65535	true	refused	2	if sets>65535: return false
-tables.lsrk	191	1	rules>65535	false	SURVIVED	2	if rules>65535: return false
-tables.lsrk	207	1	gid==0	false	refused	2	if gid==0: return false
-tables.lsrk	219	1	>	>=	refused	2	if cov>65535 or not ct_coverage(d:, p: cov, mask: 7, edit a:): return false
-tables.lsrk	219	1	cov>65535 or not ct_coverage(d:, p: cov, mask: 7, edit a:)	true	refused	3	if cov>65535 or not ct_coverage(d:, p: cov, mask: 7, edit a:): return false
-tables.lsrk	226	1	not chain and not rev	true	refused	3	if not chain and not rev: q=q+2
-tables.lsrk	227	1	<	<=	refused	0	for j in 0..<n:
-tables.lsrk	243	1	==	!=	refused	2	if fmt==1: return ct_explicit(d:, cov:, size:, edit a:)
-tables.lsrk	253	1	<=	<	refused	2	return c2<=65535 and ct_coverage(d:, p: c2, mask:, edit a:)
-tables.lsrk	254	1	==	!=	refused	3	if not pos and kind==4: return ct_rules(d:, chain: false, lig: true, edit a:)
-tables.lsrk	255	1	false	true	refused	3	if not pos and kind==8: return fmt==1 and ct_sequences(d:, chain: false, rev: true, edit a:)
-tables.lsrk	256	1	==	!=	refused	2	let chain=(pos and kind==8) or (not pos and kind==6)
-tables.lsrk	256	1	not	(removed)	refused	3	let chain=(pos and kind==8) or (not pos and kind==6)
-tables.lsrk	257	1	not	(removed)	refused	3	if chain or (pos and kind==7) or (not pos and kind==5):
-tables.lsrk	264	1	false	true	refused	3	if ct_be(d:, p: 0)!=1: return false
-tables.lsrk	275	1	rel>65535 or subs>65535	true	refused	3	if rel>65535 or subs>65535: return false
-tables.lsrk	281	1	(pos and lt==9) or (not pos and lt==7)	true	refused	2	if (pos and lt==9) or (not pos and lt==7):
-tables.lsrk	286	1	>	>=	refused	2	if delta>0xffffffff: return false
-tables.lsrk	289	1	!=	==	refused	3	if (flags&2)!=0: a[6144]=a[6144]&2
+tables.lsrk	8	1	or	and	refused	7	if p>=d.len or d.len-p<4: return 0x100000000
+tables.lsrk	23	1	<	<=	refused	2	for i in 0..<as_u32(count):
+tables.lsrk	27	1	version==1	false	refused	4	if version==1:
+tables.lsrk	29	1	(cov&255)!=0	false	refused	1	if (cov&255)!=0: return false
+tables.lsrk	46	1	!=	==	refused	1	if fmt!=1 and fmt!=2: return false
+tables.lsrk	57	1	fmt==2	true	refused	1	if fmt==2:
+tables.lsrk	70	1	cls>65535	true	refused	4	if cls>65535: return false
+tables.lsrk	71	1	!=	==	refused	5	if cls!=0:
+tables.lsrk	75	1	true	false	refused	4	return true
+tables.lsrk	85	1	fmt==1	false	refused	1	if fmt==1:
+tables.lsrk	87	1	<	<=	refused	4	if target>=n and target-n<count: return ct_be(d:, p: p+6+(target-n)*2)
+tables.lsrk	103	1	<	<=	refused	2	for i in 0..<size:
+tables.lsrk	114	1	(fmt!=1 and fmt!=2) or n>65535 or sets>65535	false	refused	1	if (fmt!=1 and fmt!=2) or n>65535 or sets>65535: return false
+tables.lsrk	125	1	and	or	refused	5	while used<sets and left<=last:
+tables.lsrk	128	1	p>65535 or pairs>65535 or p+2+pairs*(size+2)>d.len	true	refused	7	if p>65535 or pairs>65535 or p+2+pairs*(size+2)>d.len: return false
+tables.lsrk	134	1	left==sp or right==sp or left==hy	true	refused	1	if left==sp or right==sp or left==hy:
+tables.lsrk	146	1	not ct_coverage(d:, p: cov, mask: 69, edit a:)	true	refused	6	if not ct_coverage(d:, p: cov, mask: 69, edit a:): return false
+tables.lsrk	152	1	not ct_group(d:, p: cd1, mask: 5, classes: true, active: b"", edit a:)	false	refused	4	if not ct_group(d:, p: cd1, mask: 5, classes: true, active: b"", edit a:): return false
+tables.lsrk	159	1	row<rows	false	refused	9	if row<rows:
+tables.lsrk	163	1	ct_nonzero(d:, off:, size:)	false	refused	1	if ct_nonzero(d:, off:, size:): active[c>>3]=active[c>>3]|as_u8(1<<(c&7))
+tables.lsrk	184	1	false	true	refused	5	if sets>65535: return false
+tables.lsrk	184	1	sets>65535	true	refused	5	if sets>65535: return false
+tables.lsrk	191	1	rules>65535	false	SURVIVED	5	if rules>65535: return false
+tables.lsrk	207	1	gid==0	false	refused	1	if gid==0: return false
+tables.lsrk	219	1	>	>=	refused	5	if cov>65535 or not ct_coverage(d:, p: cov, mask: 7, edit a:): return false
+tables.lsrk	219	1	cov>65535 or not ct_coverage(d:, p: cov, mask: 7, edit a:)	true	refused	1	if cov>65535 or not ct_coverage(d:, p: cov, mask: 7, edit a:): return false
+tables.lsrk	226	1	not chain and not rev	true	refused	6	if not chain and not rev: q=q+2
+tables.lsrk	227	1	<	<=	refused	1	for j in 0..<n:
+tables.lsrk	243	1	==	!=	refused	5	if fmt==1: return ct_explicit(d:, cov:, size:, edit a:)
+tables.lsrk	253	1	<=	<	refused	5	return c2<=65535 and ct_coverage(d:, p: c2, mask:, edit a:)
+tables.lsrk	254	1	==	!=	refused	1	if not pos and kind==4: return ct_rules(d:, chain: false, lig: true, edit a:)
+tables.lsrk	255	1	false	true	refused	5	if not pos and kind==8: return fmt==1 and ct_sequences(d:, chain: false, rev: true, edit a:)
+tables.lsrk	256	1	==	!=	refused	4	let chain=(pos and kind==8) or (not pos and kind==6)
+tables.lsrk	256	1	not	(removed)	refused	1	let chain=(pos and kind==8) or (not pos and kind==6)
+tables.lsrk	257	1	not	(removed)	refused	5	if chain or (pos and kind==7) or (not pos and kind==5):
+tables.lsrk	264	1	false	true	refused	1	if ct_be(d:, p: 0)!=1: return false
+tables.lsrk	275	1	rel>65535 or subs>65535	true	refused	2	if rel>65535 or subs>65535: return false
+tables.lsrk	281	1	(pos and lt==9) or (not pos and lt==7)	true	refused	4	if (pos and lt==9) or (not pos and lt==7):
+tables.lsrk	286	1	>	>=	refused	1	if delta>0xffffffff: return false
+tables.lsrk	289	1	!=	==	refused	5	if (flags&2)!=0: a[6144]=a[6144]&2

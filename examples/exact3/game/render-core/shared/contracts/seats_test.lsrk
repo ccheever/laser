@@ -1,0 +1,33 @@
+from "types.lsrk" import RcSeat
+from "seats.lsrk" import RcSeatSlot, rc_seat_vacant, rc_seat_take, rc_seat_visible, rc_seat_publish, rc_seat_forget
+
+pub fn test_rc_seat_rollback() -> bool:
+	var row=rc_seat_vacant()
+	if row.phase!=0 or row.synced!=0 or row.serial!=0 or row.seat.view!=0 or row.seat.epoch!=0 or row.seat.generation!=0: return false
+	if rc_seat_take(edit row:,view: 5,generation: 1): return false
+	if rc_seat_publish(edit row:,generation: 0,action: 1,serial: 0,epoch: 0): return false
+	if not rc_seat_take(edit row:,view: 5,generation: 0): return false
+	if row.phase!=1 or row.seat.generation!=1 or row.seat.epoch!=0 or row.seat.view!=5: return false
+	if rc_seat_take(edit row:,view: 5,generation: 1): return false
+	if rc_seat_forget(edit row:,view: 5,generation: 1): return false
+	if rc_seat_publish(edit row:,generation: 0,action: 0,serial: 0,epoch: 0): return false
+	if not rc_seat_publish(edit row:,generation: 1,action: 0,serial: 0,epoch: 0): return false
+	if row.phase!=0 or not rc_seat_take(edit row:,view: 6,generation: 1): return false
+	if rc_seat_publish(edit row:,generation: 2,action: 3,serial: 0,epoch: 0): return false
+	if not rc_seat_publish(edit row:,generation: 2,action: 1,serial: 9,epoch: 8): return false
+	if row.seat.epoch!=8 or not rc_seat_visible(row:,view: 6,generation: 2,serial: 9): return false
+	if rc_seat_visible(row:,view: 7,generation: 2,serial: 9): return false
+	if rc_seat_visible(row:,view: 6,generation: 1,serial: 9): return false
+	if rc_seat_visible(row:,view: 6,generation: 2,serial: 10): return false
+	if rc_seat_take(edit row:,view: 7,generation: 2): return false
+	if not rc_seat_take(edit row:,view: 6,generation: 2): return false
+	if row.phase!=3 or rc_seat_visible(row:,view: 6,generation: 2,serial: 9): return false
+	if rc_seat_publish(edit row:,generation: 2,action: 0,serial: 7,epoch: 6): return false
+	if not rc_seat_publish(edit row:,generation: 2,action: 2,serial: 7,epoch: 6): return false
+	if row.synced!=0 or row.seat.epoch!=8 or rc_seat_visible(row:,view: 6,generation: 2,serial: 9): return false
+	if rc_seat_forget(edit row:,view: 7,generation: 2): return false
+	if rc_seat_forget(edit row:,view: 6,generation: 3): return false
+	if not rc_seat_forget(edit row:,view: 6,generation: 2): return false
+	if row.phase!=0 or row.seat.generation!=2 or rc_seat_take(edit row:,view: 6,generation: 0): return false
+	row.seat.generation=0xffffffff
+	return not rc_seat_take(edit row:,view: 6,generation: 0xffffffff)

@@ -84,7 +84,7 @@ toolchain's wasm-ld permitted the build. No installation was needed.
 ## Integration boundary
 
 The syntax, plan-analysis, style, number, route and location dependencies
-are frozen as K modules. The base dependency is snapshot 006. A scratch
+are frozen as K modules. The base dependency is snapshot 007. A scratch
 join selects whole declarations and normalizes indentation. It shares
 the lead schema once. The native record importer does not remove the
 join of private helpers and Wasm exports. For watch paths the same

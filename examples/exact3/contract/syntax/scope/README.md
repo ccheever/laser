@@ -46,10 +46,14 @@ motion sources. The build checks that selection without Rust.
 * `./check.sh` also needs Rust 1.100.1, the offline Cargo cache, Node,
   a C compiler and kmutate. It regenerates and checks the stock
   vectors, replays them, compares the full harvested corpus, runs the
-  bypass controls and both Rust suites, then tests two mutations per
-  source. It writes evidence.json here and in the printed work directory.
+  bypass controls and both Rust suites, then tests five mutations per
+  source. Only the printed scratch directory receives evidence.json.
+  Copy that file here separately when publishing a verified result.
+  The source checkout can stay read-only. The runner obtains its pins
+  from the environment and checks the actual compiler and rustc versions.
 * `./check.sh bench` runs the paired optimized timeline workload.
-  On Linux use GNU time. The work directory holds bench.json. The checked-in sample is one run.
+  Linux uses GNU time from PATH. macOS uses the child resource usage
+  from wait4. The scratch directory holds bench.json.
 * `SC_SAMPLE=10 bash oracle/mutate.sh names.lsrk` widens the sample
   for one implementation. Omit the file argument for all ten.
 
@@ -70,7 +74,10 @@ text ID and unit. Use namespaces 0 through 6 in Kind order for visible
 names and 7 through 13 for unseen names with declared spelling as target.
 Foreign shapes use 14 with file as target, in owner order. Builtins,
 shapes, modules and data bindings use 15 through 18 with key as target.
-The two lookup exports return table indices or CS_NONE for absence.
+The adapter interns Rust unit indices into per-call handles. Distinct
+indices keep distinct handles even across the u32 boundary. K compares
+those handles. The two lookup exports return table indices or CS_NONE
+for absence.
 Clock resolution with own=true reads the File's timelines instead.
 
 The clock and rescope statuses are 0 for success, 1 for a quoted clock,
@@ -106,8 +113,8 @@ UTF-8 here.
 ## Accounting
 
 The ten production sources total 2,092 K lines, including 521 selected
-motion lines. The test harness has 894 source lines under oracle/ plus
-8 in check.sh. The separate adapter has 387 lines under oracle/adapter/,
+motion lines. The test harness has 1,250 source lines under oracle/ plus
+8 in check.sh. The separate adapter has 399 lines under oracle/adapter/,
 including its schema-driven generator. This excludes vectors, generated
 bindings and generated projections. Only the five Rust paths in the
 ledger count for this group.
@@ -120,3 +127,25 @@ public types. The integration copy retains the original test modules
 and removes the five production implementations. STATUS_CALLS is a
 constant checked against the Rust spelling list. Kind::what calls K
 each time and interns its result for the static Rust return lifetime.
+
+## Audit cases
+
+The role generator compares the private Rust animation module directly
+with K. A second seeded pass compares untrimmed byte offsets and malformed
+UTF-8, intrinsic membership, and clock decisions derived from a stock
+timeline rewrite. The clock oracle obtains a fresh Rust decision on each
+input. The generated File comparison drives rescope and clock resolution
+on identical sequences of text and template attributes. Its output lines
+carry the seed, input, result, rewritten value and missing-name stream.
+The comparison fails at the first differing line. The pass reads typed
+trees. Its only text decoding entry point is the literal role helper.
+No assigned API returns floating-point numbers. Motion's internal
+numeric classification is observed through token roles.
+
+Input rows must be valid occurrence trees from the syntax builder.
+A refused attempt publishes no newly allocated suffix. A caller with
+a Rust length outside the ABI gets an explicit conversion failure at
+the loan boundary. The harness checks endpoints at u32::MAX and one
+past it without allocating those buffers. Tests also cover a full
+work queue, empty and exact output space, and the quoted-clock error
+that takes precedence over an earlier unknown name in the same style.

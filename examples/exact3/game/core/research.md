@@ -2275,3 +2275,346 @@ corresponding native count. The join passed all 46 shared tests.
 The joined build in core.JqxcjymQ passed on both targets with
 7,290/13,111 checks approved and 5,821 residual checks per target.
 The production Wasm module occupies 572,062 bytes.
+
+## Registered capabilities and checkpoint restore on 3214567e
+
+[observed] The waiting files are src/registry.rs, src/world.rs,
+src/checkpoints.rs, src/save.rs and tests/poison.rs, 3,315 lines
+in all. The new arena holds the closed capability bodies and their
+state. It rejects duplicate names, preserves type lookup order across
+two Counter factories and leaves the Tally word intact on an interrupted
+restore. It does not own arbitrary user effects or the Probe tick log.
+
+[observed] The first constructor matched 120 Rust observations, but
+two of 124 mutations survived. One changed an overwritten initial
+value. One changed the answer after a refused allocation. Returning
+the same failure from the duplicate and allocation paths and using
+one constructor removed both sites. The version with Double rejected
+all 130 seeded edits with no timeout. The two three-arm tests and
+Wasm tests passed. Each build approved 37/88 checks with 51 residual.
+The Rust fixture imports the original poison Tally and both Counter
+registration orders. All 120 observations matched on native and Wasm,
+including the interrupted restore and retry. Both the skipped call
+and replacement answer failed the comparison.
+
+The same implementation supplies the separate checkpoint and restore
+callback request for three of those paths, 1,879 overlapping lines.
+Those calls are covered by the same comparisons and mutation sweep.
+The game-defined Door, Follow and Stranger use Pages accounting and
+require a distinct binding. No row changes status on publication.
+The joined build in core.2Y2vdDF3 passed on both targets with
+7,304/13,125 checks approved and 5,821 residual checks per target.
+The production Wasm module occupies 572,062 bytes.
+
+## Math interpolation and Store page providers on 3214567e
+
+[observed] The merged e8e8008207 contains Math's interpolation graph
+and Store's loans and initialized slots. oracle/providers.py compares
+all three copies with their owners before every build. The join
+includes the bodies once each. The two Store consumers are unchanged.
+The Math consumer adds a Core trace using motion/sampling.lsrk,
+including all five curves and both precision modes at the u32 carry.
+The test crosses a track start, distinguishes exact endpoints from
+normalized interiors and compares two colour channels and four
+quaternion words for each of 60 samples.
+
+[observed] All 360 observations from the original Track::at and
+Track::at_fraction matched on native and Wasm. The missing call
+and changed answer both failed. Four interpolation tests passed
+with 155/198 approvals. Three loan tests passed with 22/37 and
+four slot tests with 16/47. Each ran on all three native arms
+and Wasm. Their underlying implementation files remain unchanged.
+The new Core test links the owner's exact implementation. No
+mutation result is claimed here for the upstream files.
+
+This publishes the Lerp request for src/looks.rs with 1,222 lines.
+Open typed Store operations remain listed in NEEDS.md. Byte slots
+do not represent destructors or native references. No additional
+files are complete based on these checks.
+
+[observed] All 18 native reports matched the discovered source test
+names. Four same-count substitutions of a different name in the
+interpolation, loan, slot and instance reports were rejected. The
+first Rust trial used a missing Quat constructor. The K test passed
+an immutable slice for an output. Explicit Rust fields and a mutable
+K slice corrected the consumer. No provider changed.
+The joined build in core.F4fxNk9Z passed on both targets with
+7,379/13,254 checks approved and 5,875 residual checks per target.
+The production Wasm module occupies 572,062 bytes.
+
+## Retained look deadlines on 3214567e
+
+[observed] The callback covers four partial paths with 3,315 lines.
+It owns the maximum over a retained prefix of tracks, checked end
+arithmetic and the Fragile countdown. The boxed look must still be
+live. Empty boxes bypass dispatch and a successful tick zero differs
+from no deadline. The caller retains the clock fields with the claim
+and the callback state with its registration.
+
+[observed] The first sweep rejected 85 of 87 edits. A descending
+pair exposed the unconditional assignment to latest. With this test
+the second full sweep rejected 86 of 87, with no timeouts. The sole
+remaining equality case writes the same tick and is documented in
+shared/mutation-survivors.tsv. The original Still, Timed and Fragile
+bodies supplied 148 words, including 64 ordered pairs and nine calls
+that cover failure and retry. The Rust fixture uses the Core reexport
+of the original Store trait.
+The joined build in core.OOmC7B5a passed on both targets with
+7,384/13,262 checks approved and 5,878 residual checks per target.
+The production Wasm module occupies 572,062 bytes.
+
+### Separate the private Schema reader from the production reader
+
+On 3214567e the b60fa6fb0a combined run passed Delivery but Schema's
+private replay rejected duplicate base_digits. It imports both
+base_digits and base_scalar. Generate the same shared text implementation
+with only those identifiers scoped, and compare the generated source to
+the vendor files on every build. The next replay reached GDReader.absolute
+in the current game/data/slots.lsrk. The production Delivery reader predates
+that field. Supply the record and codec from the same Game Data revision
+to Schema's private checks through base/schema.join. Capture Schema's fresh
+evidence from that private tree. No assertions, answers or compiler flags
+change. The first 12 focused native text checks passed on all three arms.
+The joined build in core.BiBJg31u passed on both targets with
+7,384/13,262 checks approved and 5,878 residual checks per target.
+The production Wasm module occupies 572,078 bytes.
+
+### Render owner across jobs
+
+The comparison probe clones the original Rust owners, drops the initial
+vector and compares all 256 pairs. The K client independently constructs
+entities, repeated keys and reversed prefix order, retains the job claims
+and releases the sources. The resulting order and equality matched on
+native and Wasm. Empty claims, saturation, stale slots and world versus
+view zero have direct tests. Both bypass controls were refused.
+The joined build in core.kxX8taLz passed on both targets with
+7,400/13,280 checks approved and 5,880 residual checks per target.
+The production Wasm module occupies 572,078 bytes.
+
+### Follow the Schema fixture owner after integration
+
+The isolated check at d4b296be60 passed 199 native replay tests, the
+generated suites, the original Core suite (887 passed, 19 ignored) and
+16 Drift tests. The coordinator's next Schema update pins the fixture
+revision and checks prelude names itself. Retire the temporary staging
+tree and scoped prelude. Keep both new scalar tests and the ten upstream
+text tests in the base harness. Delivery keeps the original reader.
+
+### Sim publication and read lifetime
+
+Use the original Field game in present_reads.rs with six Transforms.
+Two edits each change indices 2 and 4. Collect clocks, pose bits, the
+changed page, marks and first/last interval on four presents, including
+an unchanged frame. K consumes the corresponding publication records,
+retains and filters marks, and retries each read with a fresh ticket.
+The 64 observations matched on native and Wasm. Both controls failed
+as intended. Direct tests include an absent marked pose, width 64,
+the highest 512-row page, sparse runs and a replaced lifetime.
+The joined build in core.rlD5bni5 passed on both targets with
+7,553/13,545 checks approved and 5,992 residual checks per target.
+The production Wasm module occupies 592,820 bytes.
+
+### Camera publication and rig history
+
+Compare 16 observations of the original rig/rig.rs Scene, both with and
+without a rig, including a repeated tick, a manual shot, a cut and a
+return to the hidden rig. The 96 words matched on both targets and the
+two bypass controls were refused. K also checks the lens boundaries,
+each component's effect on predecessor visibility, NaNs, signed zeros,
+invalid update atomicity and loan invalidation.
+
+### Registered boundary hook
+
+The World hook captures ticks before an error, preserves the read-only
+boundary and retires the Dropper at teardown. Three K tests and 112
+Rust observations matched both targets, with skip and replacement
+refused. Two additional allocation refusal checks closed the first
+mutation gaps. All 48 faults failed in the second sweep.
+
+### Detached presentation proof
+
+The root captures a physical slot prefix, dependencies and pending
+breaks with independent retains and unwind. Five tests and 120 Rust
+observations matched on both targets. Both bypasses failed. After
+strengthening the failure and cleanup cases, the second mutation run
+rejected all 143 edits, including the 14 missed in the first run.
+
+### Scoped look changes
+
+The Rust oracle runs the Hinted game in tests/hints.rs. It first
+retains a cursor across two presents and reads an added row after
+its removal. A third present reuses the physical slot. The next
+read starts over, then an entity changes with a visible predecessor.
+The K comparison uses the retained owner and value pools with real
+Sim loan expiry. All 54 observations matched both targets. Both
+bypass controls failed. The direct path checks a slot and birth.
+The independent search takes no slot or event.
+
+### Renderer mutation controls
+
+The owner sweep rejected 126 of 135 seeded changes. Four empty-key
+and stale-order mutations failed the strengthened tests. The remaining
+five are equivalent for live claims. Camera rejected 197 of 202.
+Testing maximum finite horizontal shift, the cut flag and a post-clear
+loan rejected three more mutations. Two low mantissa masks leave the
+infinity comparison unchanged. Both updated drivers passed on all
+three native arms, executed on Wasm and matched the original vectors.
+See shared/mutation-survivors.tsv for the individual equivalences.
+
+### Store shared dependencies
+
+The new Store publication supplies all six operation families previously
+requested in NEEDS.md. Vendor the seven defining modules, including the
+Kind prerequisite, and the original import tests. Store retains the
+type contracts. The lead makes the files available in the common join
+without modifying another group's code. Cross-file availability alone
+does not promote a Rust path. The live game-specific bindings still
+belong to the groups listed in LEAD-NOTES.md.
+
+[observed] All 23 Store import tests passed on three native arms
+and Wasm in core.QMwaNBIB, bringing the shared total to 104.
+The Store meter and World's Store snapshot both define GsPresentWork.
+The two assemblers compare all 15 fields before omitting the World
+copy from the combined source. Standalone World clients still keep
+their own definition. The 3,030 Core and 1,088 World declarations
+were unique. Changing gathered to u32 in one source and adding a
+second GsWorkBank in a private fixture each stopped assembly.
+The Core source after factoring out this check matched the build's
+joined.lsrk byte for byte.
+
+### Renderer read bounds
+
+The initial Sim mutation run refused 271 of 307 edits. Changing the
+range increment to zero timed out on a present run. Of the 35 surviving
+edits, two preserve both integer quotients for the accepted widths.
+See shared/mutation-survivors.tsv. Two additional tests cover reused
+page and pose storage, exact mask lengths, one-byte arenas, clipping
+at adjacent pages, and independent generation and view changes.
+A directed replay over every matching operator and literal position
+rejected all 41 non-equivalent edits tried, covering the other 33
+survivors. The five tests passed on all native arms and Wasm, with
+93 of 143 checks approved and 50 residual per target. The original
+64 observations and both negative controls still match.
+
+The renderer join at 344c7c34ea in core.gucLuRbL produced a native
+archive and a 592,820 byte Wasm module exporting all 881 ABI functions.
+Lean approved 7,640 of 13,658 checks with 6,018 residual per target.
+The earlier camera, boundary and proof joins passed both targets
+with respectively 7,585/13,579, 7,589/13,585 and 7,613/13,627
+approved checks per target.
+
+The LookChange sweep rejected 147 of 154 edits. The added test
+exhausts the log arena, checks the empty before token on a matching
+serial and expires an instance claim under a live ticket. Six more
+edits failed in the directed replay. The remaining threshold edit
+leaves invalid restart 3 unchanged. Four tests passed on each native
+arm and Wasm with 117 of 211 checks approved per target. Both controls
+were rejected and all 54 Rust observations still matched.
+
+### Store join with all four renderer providers
+
+The joined build in core.QMwaNBIB passed on both targets with
+7,773/13,989 checks approved and 6,216 residual checks per target.
+The production Wasm module occupies 592,820 bytes.
+
+### Game Data shared providers
+
+Core copies the four Game Data files and three client tests unchanged.
+The modules bring private copies of Data helpers. The single-file
+projection prefixes their private declarations and references in code
+to retain module scope. It leaves byte literals, public Gds identifiers
+and fields intact. This keeps Delivery's earlier GDReader and its
+users independent of the newer private layout. The provider check
+compares every copy with the owner before assembly.
+
+The data.sh check rebuilds the Rust vectors offline, checks the golden
+answers and uses Game Data's replay generator. The driver calls Core's
+projected bodies beside Game Data's own public declarations. The nine
+families cover 2,048 inputs and 14 altered answers. Separate import
+drivers check the original sibling modules. The interfaces expose
+events and references. Per-game construction, migration callbacks,
+claim retention and destruction stay with the consuming groups.
+
+[observed] All 36 replay tests passed on three native arms and Wasm
+with the 2,048 original inputs and 14 altered answers. The Wasm replay
+build approved 2,252 of 5,112 checks with 2,860 residual.
+
+### Registered capability codecs
+
+The two Counter registrations, Double and Tally each save a little-endian
+u64. Probe and Dropper save nothing. The registration selects the load
+callback and a separate finish step checks the remaining bytes. The
+staged slot changes on a complete u64 even when the end check then
+fails. A short read leaves the previous word unchanged. The caller
+owns detached-world rollback and section name validation.
+
+The Rust observer compiles the original six bodies and varies the
+section length from 0 to 9, then saves the result even after refusal.
+Both K import tests passed on the three native arms and Wasm. All 300
+observations of error, cursor, error position, length and bits matched
+on both targets. Both negative controls failed comparison. Lean
+approved 199 of 271 checks per target with 72 residual.
+
+[observed] The capability codec mutation run refused 54 of 55 edits
+without timeouts. Its finish operation ignores the size argument,
+as recorded in shared/mutation-survivors.tsv.
+
+### Renderer client across a failed publication
+
+The combined client imports the nine sibling modules and uses all four
+interfaces in a single transaction. It reads a view event using a direct
+loan and a key search, compares the signed-zero camera and pose bits,
+abandons the first attempt, retries and retains an instance key past
+the commit. Prior cursors, expiry and release are checked together.
+The new test passed all three native arms and Wasm. Lean approved 116
+of 191 checks per target with 75 residual. The focused suites remain
+the Rust comparisons. The joint client tests the K ownership protocol.
+
+### Renderer compatibility and joined evidence
+
+The first published declarations from c3e350bf3b, 320d25c5e1,
+5852af0a40 and 344c7c34ea supply the compatibility list in
+oracle/renderer.tsv. The build checks 55 declarations in the four
+renderer modules and nine dependent record layouts. In a private
+checkout, swapping camera fields, changing a change argument label,
+widening a payload field and removing a read edit mode each failed.
+An additional function passed. No implementation bytes are frozen by
+this comparison.
+
+The separate World production join built with the new shared modules
+on native64 and wasm32. Lean approved 2,467 of 4,806 checks per target
+with 2,339 residual. Its Wasm size was 87,574 bytes. The 37 shared
+test drivers passed 121 tests on three native arms and Wasm, including
+the combined renderer client tested after the production snapshot.
+The four focused renderer suites account for 15 of those tests and 470
+Rust observations. The independent clients refused all eight skipped
+calls or replaced answers. The K-only joint client adds one more test.
+
+### Roll baseline on Update 7
+
+[observed] The [raw pairs](oracle/base/bench-3214567e.csv) from
+check.sh bench record a warmup and 15 shuffled rounds of one million
+growth rolls each. Rust, K and the repeated Rust measurement returned
+checksum 3377166750727705179 in every round. Their median times were
+44.873, 24.905 and 40.219 ms. Process peak RSS medians were 2,304 KiB
+for all three. Relative to the first Rust measurement the paired K
+quartiles were −64.12%, −56.00% and −34.78%. The repeated Rust
+quartiles were −55.21%, −1.64% and +49.11%. This heavily shared
+machine showed considerable timing variation. These samples cover
+only the roll operation.
+
+### Production join on Update 7
+
+The 266-source join at f3d57a307e matched the verified production
+source byte for byte. The build produced a native archive and a
+Wasm module with all 881 public ABI functions. The renderer clients
+use sibling imports so arena loans stay within K.
+The joined build in core.khUxgROA passed on both targets with
+8,526/15,610 checks approved and 7,084 residual checks per target.
+The production Wasm module occupies 592,820 bytes.
+
+The separate run of all group checks at 344c7c34ea still needs
+a combined receipt. The per-group ledger remains at 26 complete,
+45 partial, 83 replayed and 12 untouched paths. Publishing providers
+does not measure adoption in another crate or complete the remaining
+per-game bindings.

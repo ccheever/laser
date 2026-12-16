@@ -3,6 +3,11 @@ fn dt_harvest() {
     dt_bypass::check();
     let mut random = crate::rng::Rng::new(0x651e);
     let mut strings = 0usize;
+    for sample in ["", "a\u{0}\nβ😀\"💙\t", "abcdefghi", "😀🧪😀"] {
+        for limit in 4..=12 {
+            assert_eq!(crate::dt_lean_string::quote_in_chunks(sample,limit),contract::lean::string(sample));
+        }
+    }
     for _ in 0..1_000_000 {
         let mut s = String::new();
         for _ in 0..random.below(24) {

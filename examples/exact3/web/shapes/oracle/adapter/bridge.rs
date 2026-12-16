@@ -27,7 +27,12 @@ fn flat(op: u32, args: &[u32], fields: &[&str]) -> String {
     }
     let mut dst = vec![0; store.len().saturating_add(64).min(u32::MAX as usize)];
     loop {
-        let n = k::web_shapes_emit(op, args, &ends, store.as_bytes(), &mut dst).unwrap();
+        let n = if op == 67 && store.len() > 4096 && args.is_empty() && fields.len() == 1 {
+            let mut tape = vec![0; store.len()];
+            k::web_shapes_json(store.as_bytes(), &mut tape, &mut dst).unwrap()
+        } else {
+            k::web_shapes_emit(op, args, &ends, store.as_bytes(), &mut dst).unwrap()
+        };
         if n == -1 {
             let capacity = dst.len().saturating_mul(2).min(u32::MAX as usize);
             assert!(capacity > dst.len(), "K draft exceeds u32");

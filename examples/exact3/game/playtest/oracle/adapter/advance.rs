@@ -1,7 +1,11 @@
 pub fn step(&mut self, ticks: u64) -> Result<AdvanceOutcome, PlaytestError> {
     self.advance(None, ticks)
 }
-pub fn run_until(&mut self, stop: &StopOn, max_ticks: u64) -> Result<AdvanceOutcome, PlaytestError> {
+pub fn run_until(
+    &mut self,
+    stop: &StopOn,
+    max_ticks: u64,
+) -> Result<AdvanceOutcome, PlaytestError> {
     self.advance(Some(stop), max_ticks)
 }
 fn advance(&mut self, stop: Option<&StopOn>, limit: u64) -> Result<AdvanceOutcome, PlaytestError> {
@@ -25,16 +29,14 @@ fn advance(&mut self, stop: Option<&StopOn>, limit: u64) -> Result<AdvanceOutcom
         self.adapter.observe_facts(&self.sim.world(), &mut baseline);
     }
     let initial = clock::facts(&baseline);
-    let mut now = OrderedMap::new();
-    for (k, v) in baseline.iter() {
-        now.insert(k.clone(), v.clone());
-    }
+    let mut current = None;
+    let mut encoded: Option<Vec<u8>> = None;
     let mut events = Vec::new();
     let stopped_by = loop {
         match pt::pt_advance(
             &nodes,
             &initial,
-            &clock::facts(&now),
+            encoded.as_deref().unwrap_or(&initial),
             &events,
             stepped,
             limit,
@@ -49,8 +51,10 @@ fn advance(&mut self, stop: Option<&StopOn>, limit: u64) -> Result<AdvanceOutcom
                     clock::field(&mut events, &[]);
                 }
                 if needs {
-                    now = OrderedMap::new();
+                    let mut now = OrderedMap::new();
                     self.adapter.observe_facts(&self.sim.world(), &mut now);
+                    encoded = Some(clock::facts(&now));
+                    current = Some(now);
                 }
                 stepped += 1;
             }
@@ -58,6 +62,7 @@ fn advance(&mut self, stop: Option<&StopOn>, limit: u64) -> Result<AdvanceOutcom
             2 => break StopReason::Paused,
             3 => break StopReason::BudgetReached { max_ticks: limit },
             i => {
+                let now = current.as_ref().unwrap_or(&baseline);
                 break match rows[i as usize - 4] {
                     StopOn::Ticks(_) => StopReason::CompletedSteps,
                     StopOn::PausedIs(v) => StopReason::PausedBecame(*v),
@@ -75,7 +80,7 @@ fn advance(&mut self, stop: Option<&StopOn>, limit: u64) -> Result<AdvanceOutcom
                         value: now.get(key).unwrap().clone(),
                     },
                     StopOn::Any(_) => unreachable!(),
-                }
+                };
             }
         }
     };
@@ -102,10 +107,19 @@ fn step_one_tick(&mut self) -> Vec<String> {
     self.adapter
         .tick_events(&self.sim.world(), tick, &outbound, &mut events);
     for name in &events {
-        let i = pt::pt_session(&mut self.clock, 2, 0).unwrap() as usize;
-        let bytes = &mut self.events_ring[i];
-        bytes.resize(8 + name.len(), 0);
-        assert!(pt::pt_retain(tick.0, name.as_bytes(), bytes).unwrap());
+        let used = self.events_ring.len();
+        self.events_ring.resize(used + name.len() + 16, 0);
+        let n = pt::pt_enqueue(
+            tick.0,
+            name.as_bytes(),
+            u32::try_from(used).unwrap(),
+            &mut self.clock,
+            &mut self.events_ring,
+        )
+        .unwrap();
+        let n = usize::try_from(n).unwrap();
+        assert!(n <= self.events_ring.len());
+        self.events_ring.truncate(n);
     }
     events
 }
@@ -147,9 +161,14 @@ pub(crate) fn admit_events(&mut self, events: Vec<InputEvent>) -> Result<(), Pla
                 return Err(PlaytestError::InputRefused(failure.unwrap()));
             }
             4 | 5 => {
-                let inputs = events.into_iter().map(|event| RecordedInput { enqueue, event });
+                let inputs = events
+                    .into_iter()
+                    .map(|event| RecordedInput { enqueue, event });
                 if req == 4 {
-                    Rc::get_mut(&mut self.input_log).unwrap().inputs.extend(inputs);
+                    Rc::get_mut(&mut self.input_log)
+                        .unwrap()
+                        .inputs
+                        .extend(inputs);
                 } else {
                     self.input_log = Rc::new(InputLog {
                         previous: Some(self.input_log.clone()),

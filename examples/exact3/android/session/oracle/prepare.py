@@ -1,0 +1,42 @@
+import shutil
+from pathlib import Path
+def prepare(crate,rust):
+    import worker
+    worker.restore(crate.parents[1],rust)
+    if (crate/'build.rs').is_file(): (crate/'build.rs').unlink()
+    shutil.copytree(rust/'android/session',crate,dirs_exist_ok=True)
+    examples=crate/'examples'
+    examples.mkdir(exist_ok=True)
+    text=(crate/'tests/runtime_vector.rs').read_text()
+    chart=text[text.index('    let valid'):text.index('    assert_eq!(scene.ops')]
+    chart+='    targets(targets);\n'.replace('targets(targets)','crate::targets(targets)')
+    chart+='    println!("wire\\t{}\\t0",hex(&wire));\n'
+    (examples/'chart.inc').write_text('{\n'+chart+'    scene\n}\n')
+    bomb=text[text.index('    let dash_bomb'):text.index('    assert!(Hwui')]
+    bomb+='''    for w in [&wire, &vec![0; 70_000]] {
+        let error=HwuiVectorScene::decode(w,0,0,"",false).unwrap_err();
+        println!("wire\\t{}\\t{}",if w.len()>65536 {"huge".to_string()} else {hex(w)},ERRORS.iter().position(|s| *s==error).unwrap());
+    }
+'''
+    (examples/'bomb.inc').write_text('{\n'+bomb+'}\n')
+    errors=Path('oracle/adapter/tape.rs').read_text().split('const ERRORS:')[1]
+    (examples/'harvest.rs').write_text(Path('oracle/harvest.rs').read_text()+Path('oracle/state.rs').read_text()+'\nconst ERRORS:'+errors)
+
+def generated(run,work,crate):
+    import os,json
+    examples=crate/'examples'
+    src=examples/'generate.rs'
+    shutil.copyfile('oracle/generate.rs',src)
+    errors=Path('oracle/adapter/tape.rs').read_text().split('const ERRORS:')[1]
+    (examples/'errors.inc').write_text('const ERRORS:'+errors)
+    data=next(line.split('\t')[1] for line in Path('oracle/vectors.tsv').read_text().splitlines() if line.startswith('wire\t') and line.endswith('\t0'))
+    (examples/'chart.bin').write_bytes(bytes.fromhex(data))
+    os.environ['ANDROID_BINDINGS']=str(work/'abi/android_session.rs')
+    try:
+        output=run('cargo','rustc','--offline','--locked','-p','exact-android-session','--all-features','--example','generate','--message-format=json','--','-C','opt-level=3','-L',work,'-l','static=android_session',cwd=work/'workspace')
+        exe=next(r['executable'] for r in map(json.loads,output.splitlines()) if r.get('executable') and r['target']['name']=='generate')
+        counts=json.loads(run(exe,cwd=work/'workspace'))
+        assert min(counts)>=1000000
+        return dict(zip(['targets','vector','digest','input'],counts))
+    finally:
+        src.unlink(missing_ok=True)

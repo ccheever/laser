@@ -1,0 +1,2 @@
+file	line	was	became	source	reason
+ffi.lsrk	11-12	null record before range	range before null record	audit K5	The C host and port are u8 and u16 so both are in range. JNI supplies a non-null record. Both refusals cannot apply to one public call.

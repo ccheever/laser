@@ -1,0 +1,14 @@
+
+	// Test-only observations on the private CePublishView stores.
+	fn navigation_at(i: u32) -> u32:
+		if i>=loans.len: return 0
+		let loan=loans.at(i)
+		let projection=loan.projection
+		return projection.navigation
+
+	fn unlink_receiver() -> bool:
+		receiver.refused=0
+		return true
+
+	fn queue_count() -> u32:
+		return commands.len
