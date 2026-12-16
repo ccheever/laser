@@ -366,3 +366,20 @@ HOST_COMMANDS follows engine/core-plan/src/links.rs bit 22. Tests cover a
 missing window and view, an unopened engine, a live engine and a detached
 session. The bridge still converts the selected window and session
 payloads. It also still needs the provider's paint and scene rows.
+
+For terminal_reload.rs the only DataPath operation on the open path
+is indirect. Recording Cause::Open collects work_events. The K caller
+uses the shared CeEngineServices selector at operation 11 to choose
+the real callback or an empty work set. Only this call needs the
+selection, so the service descriptor borrows the current generation
+and shell grants for the duration of the request. The terminal launch
+transition itself now updates the shared shell. It publishes only
+after projection and initial writes. A separate path exchanges the
+pending retirement grant after projection failure. The Rust bridge
+retains the actual layout queue and the typed candidate engines.
+
+An additional unmodified Rust fixture instantiates CoreEngine<false>,
+checks failed URL admission, opens and reloads a terminal plan and
+inspects the empty work sets on both Open turns. Retiring the original
+must leave the sibling open. The existing fixtures exercise data-enabled
+reload, route fallback and the closed-engine path.

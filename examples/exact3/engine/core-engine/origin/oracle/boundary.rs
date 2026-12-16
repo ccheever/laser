@@ -131,3 +131,30 @@ fn turn_loans() {
         assert_eq!(e.latest_turn().unwrap().index, index);
     }
 }
+
+#[test]
+fn terminal_without_data() {
+    let mut engine = CoreEngine::<false>::open_terminal(
+        compile(GRID), 85, Box::new(Cell),
+        Viewport { width: 640., height: 384., font: 16. },
+        exact_core_link::terminal(),
+    ).unwrap();
+    assert!(!engine.is_open());
+    assert!(engine.open_terminal_with_surface("/gone", Default::default()).is_err());
+    assert!(!engine.is_open());
+    let inits = engine.open_terminal_with_surface("/", Default::default()).unwrap();
+    let (fresh, _, report) = engine.reload_terminal_plan(
+        compile(GRID), 86, &inits, Default::default(),
+    ).unwrap();
+    assert!(!report.route_reset);
+    for (e, id) in [(&engine, 85), (&fresh, 86)] {
+        assert!(e.is_open());
+        assert_eq!(e.session(), id);
+        let turn = e.latest_turn().unwrap();
+        assert_eq!(turn.index, 0);
+        assert!(turn.released.is_empty() && turn.cancelled.is_empty());
+    }
+    engine.retire_step();
+    assert!(!engine.is_open());
+    assert!(fresh.is_open());
+}

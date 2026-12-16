@@ -49,3 +49,19 @@ def shell(src):
     code=one(code,"self.retired = true;","ce_bindings::ce_shell_retire(&mut self.shell).unwrap();")
     code=one(code,"if self.retired {","if self.shell.retired != 0 {")
     path.write_text(code)
+
+def events(src):
+    # Both the lead and stock journal routes go through this one site.
+    # An empty work set requires no DataPath callback.
+    path=src/"lib.rs"
+    code=path.read_text()
+    start=code.index('    fn record_with_arrival(')
+    end=code.index('\n    }',start)
+    body=one(code[start:end],"self.work_events()",'''match ce_bindings::ce_origin_record_events(
+                &self.shell, self.view.generation, DATA, SELECT,
+            ).unwrap() {
+                1 => self.work_events(),
+                6 => exact_core_plan::WorkEvents::default(),
+                _ => unreachable!(),
+            }''')
+    path.write_text(code[:start]+body+code[end:])

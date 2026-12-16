@@ -103,3 +103,20 @@ a typed core-plan paint reader, a Tables epoch with numbered TextNode
 rows and the retained Snapshot columns. The API map returned to the
 host owns strings beyond the lifetime of those rows. The shell's view
 handle alone cannot grant that lifetime.
+
+### Reload after service selection
+
+The standalone and combined transforms both route the work_events
+request from record_with_arrival through ce_origin_record_events.
+The shared operation is number 11, counting both optional operations.
+This is the indirect DataPath call made by the final Open record.
+ce_origin_launch now updates the live CeEngine itself for both successful
+publication and retirement after a failed projection. Do not insert a
+second ce_shell_open in open_with_terminal_carry.
+
+CeEngineServices dispatches the work collection. It has no operation for
+Session::extract_terminal_carry or Admitted::boot_terminal_with_carry.
+Please provide the caller's typed carry and initial Value rows, the
+sibling's admitted plan, host and window, and the projected Entries
+loan, including disposal on a failed boot. Those still prevent closing
+terminal_reload.rs.

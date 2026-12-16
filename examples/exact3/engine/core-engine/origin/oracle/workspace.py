@@ -47,7 +47,7 @@ def harvest(run):
     from adapter.proof import native
     cmd=["cargo","test","--offline","--locked","-p","exact-core-engine","--features","development","--test","origin_capture","--","--test-threads=1"]
     results=run(*cmd,cwd=tree)
-    assert "test turn_loans ... ok" in results and "test harvest ... ok" in results
+    assert all("test "+name+" ... ok" in results for name in ("turn_loans","terminal_without_data","harvest"))
     result=run("env",native,*cmd,"native_observation",cwd=tree)
     assert "test native_observation ... ok" in result
     return capture.read_text()
@@ -70,8 +70,9 @@ def integrated(run,stage,abi):
     os.environ["ORIGIN_CAPTURE"]=str(capture)
     capture.unlink(missing_ok=True)
     results=run(*command,"--test","origin_capture","--","--test-threads=1",cwd=tree)
-    assert "test turn_loans ... ok" in results and "test harvest ... ok" in results
+    assert all("test "+name+" ... ok" in results for name in ("turn_loans","terminal_without_data","harvest"))
     stage["turn_loans"]=True
+    stage["terminal_without_data"]=True
     assert capture.read_text()==P("oracle/capture.tsv").read_text()
     assert stock==boundary.read_bytes()==P("oracle/boundary.txt").read_bytes()
     stage["boundary_lines"]=len(stock.splitlines())
