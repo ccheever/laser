@@ -20,7 +20,7 @@ measure only the selector under this machine's varying load.
 
 ## Surface maps and Plan loans
 
-Base 006 supplies UTF-8, JSON event reading, key sorting, number rendering,
+Base 007 supplies UTF-8, JSON event reading, key sorting, number rendering,
 quoting and SHA-256. The check verifies the snapshot before staging it.
 The argument reader needs Value semantics, including duplicate replacement.
 The keys reader needs typed validation before normalization. A malformed
@@ -112,6 +112,41 @@ successful native calls per adapter function. Substitution controls
 use the original arguments and keys bodies in turn. Returning the right
 map passes the value test and fails the invocation check. See [audit response](AUDIT-RESPONSE.md).
 
+## Shared records and runtime controls
+
+The eight vendored base files match snapshot 007 byte for byte. The
+new K translation unit imports the lead's diagnostic, source table,
+map and declaration modules directly. The native binding and the Wasm
+tests use these same imports. Each invocation creates local arenas and
+returns dictionary IDs while all backing values are still borrowed.
+
+In publication the transaction cursor keeps the first failure's opcode
+and index through recovery. The host returns an effect tag or OS text.
+K selects the original path, formats the refusal and appends recovery
+context if needed. Manifest errors use the active cursor operation and
+face status to select the app diagnostic. The temporary auth provider
+changes only the type of its borrowed Sources parameter. Its logic
+still runs in Rust. K resolves the primary path and all related files
+before returning a result. An explicit related path is preserved even
+if its span belongs to another graph.
+
+For game declaration failures K publishes the reader's exact message
+and a file ID. For a malformed Plan it selects a lint ID and no file.
+The other declaration type belongs to src/map.rs. In the supplementary
+scratch test the provider lends a live map to the K declaration turns.
+K selects admission, omission, export or failure, retrieves committed
+text, replay and widget IDs and returns them to the observing test.
+The test compares omission and local text with stock, then validates
+Plan shape before the map is released. The K cases also exercise widget
+selection, producer refusal and invalid leases. No map adapter is
+installed in the unmodified suites.
+
+Each of the six generated entry points has two independent controls.
+One returns before invoking K. One changes the selected ID or replay
+bit after K completes. The supplementary Rust test must fail its value
+assertion in every case. The existing reader substitutions independently
+check whether a correct value came from a skipped K invocation.
+
 ## Differential results on compiler 335a4d45
 
 The silent-result audit found no conflicting declarations, unresolved
@@ -178,13 +213,21 @@ The mutation counts cover only the seeded sample and the replay command.
 The cursor run includes the selector, all timestamp vectors and the
 scan protocol traces. Other runs use the entire replay.
 
-The final run rejected 40 of 40 changes each in json_view, publication,
+The original five-file run rejected 40 of 40 changes each in json_view, publication,
 reach and scan. Surface rejected 35 of 40. Its five remaining changes
 affect two positions inside validated objects, two comparisons where
 zero is unreachable and the literal flag in a source-only predicate.
 No job timed out. The surface mutation tool exited 1 and its five changes
 matched the documented reasons. All nine new cases of changed behavior
 were detected on the rerun.
+
+The new campaign retains the five unchanged campaigns from 9c76b6f606
+with source hashes and the compiler pin. The first shared-module sweep
+refused 38 of 40 changes. The survivors disabled the field-count guard
+and conflated a failed arena insertion with a provider refusal. Added
+short and long field vectors and a direct test of both uncommitted
+stages. The allocation case tests the returned state, without forcing
+a real out-of-memory condition.
 
 ## Timing and memory
 

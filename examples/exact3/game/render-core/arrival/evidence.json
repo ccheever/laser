@@ -1,6 +1,6 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "source_sha256": "ce6e14dced796e1b4e5748073fc81124d46ca44c7c2ab2a7af740d264912c245",
@@ -197,7 +197,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "a4064727c3ec23980330bc48a705c0cd25339e7abafd341458b23fef3a712ad6",
+      "archive_sha256": "71aac320059566a6d7b85c43b17492d0ba9397bf61ffe940307a4aeba1acb535",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -212,8 +212,8 @@
       "exact_game_post_selected": 1,
       "cases": {
         "arrival::tests": [
-          "cancellation_keeps_the_other_shelf",
           "registration_and_cancellation_visit_only_the_named_scope",
+          "cancellation_keeps_the_other_shelf",
           "seeded_scope_scan_is_refused"
         ],
         "shelf_waits": [
@@ -246,11 +246,11 @@
           "constructors::kept_sprites_require_a_ready_shelf",
           "constructors::sprites_require_a_ready_shelf",
           "constructors::tiles_require_a_ready_shelf",
-          "late_sprite_pixels_keep_the_middle_order_and_nonidentity_pose",
           "pending_draws_keep_their_pose_order_and_payload_slot_before_arrival",
           "readiness_visits_only_eight_and_sixty_four_pending_payloads",
           "seeded_readiness_scan_is_refused_by_the_pending_work_bound",
           "sprite_and_kept_tile_resolve_when_another_picture_completes_the_shelf",
+          "late_sprite_pixels_keep_the_middle_order_and_nonidentity_pose",
           "sprite_and_tile_arrival_law_through_two_events"
         ],
         "shelf_ready::pictures::constructors": [

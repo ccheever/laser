@@ -79,7 +79,8 @@ return (clip_edge(edit edge: edge.as_mut_slice(), event: 2)==2)=={boolean(ok)} a
         return '\n'.join(steps)
     if op in ("tracker","path"):
         steps=['var rows: FixedArray[u32, 96]=fixed_new()', 'var keys: FixedArray[u8, 512]=fixed_new()']
-        events=args[0] if op=="tracker" else [(1,0,key,None,state,None) for key,state in zip(*args,strict=True)]
+        if op=="path": assert len(args)==2 and len(args[0])==len(args[1])
+        events=args[0] if op=="tracker" else [(1,0,key,None,state,None) for key,state in zip(*args)]
         for action,time,key,before,after,removed in events:
             snapshot=b''.join(bytes([len(k.encode())])+k.encode() for k in after)
             assert len(key.encode())<32 and len(after)<16
@@ -140,3 +141,18 @@ def replay(rows):
         code=case(op,args)
         if 'buf.' in code: code='var buf: FixedArray[u8, 8192]=fixed_new()\n'+code
         yield f'pub fn test_clip_{op}_{i}() -> bool:\n  facets fuel\n  '+code.replace('\n','\n  ')+'\n'
+
+
+def check_entry(report, path, source):
+    """One complete Update 7 entry must account for every test in the file."""
+    import re
+    assert report["test_report_version"] == 2 and report["entry_errors"] == 0, path
+    entry, = report["entries"]
+    assert entry["path"] == path and entry["status"] == "complete", (path, entry["error"])
+    expected = re.findall(r"^(?:pub )?fn (test_\w+)\(", source, re.M)
+    tests = entry["tests"]
+    assert expected and sorted(expected) == sorted(t["name"] for t in tests), path
+    for status in ("passed", "failed"):
+        assert report[status] == sum(t["status"] == status for t in tests), path
+    assert report["passed"] + report["failed"] == len(expected), path
+    assert report["ok"] == (report["failed"] == 0), path

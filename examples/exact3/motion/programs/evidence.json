@@ -7,7 +7,7 @@
   "group": "programs",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "combined": "../evidence.json",
-  "command": "../check.sh",
+  "command": "../check.sh resume",
   "paths": [
     "motion/src/gesture/commit.rs",
     "motion/src/gesture/dsl.rs",
@@ -33,18 +33,18 @@
       "programs/gesture_program.lsrk": "ade0b1ae204ec095be8aff74a29d378ab7e7c66a75a7a2025ef68a27a9a383ad",
       "programs/gesture_types.lsrk": "120023825ee06e379bca96ccfddbc726e55f2093a736ff07d1a84ff2ad4145e5"
     },
-    "joined": "44c47f56bccfa57f13399739882730dcf134c303d49b0eb2426468e026daa47d",
+    "joined": "19c9c023f1670ef1696065dfb57a7528386a81de968a320272e8aafbe91e99ff",
     "native64": {
-      "approved": 5723,
+      "approved": 5715,
       "residual": 4016,
-      "functions": 1151,
-      "fully_verified": 738
+      "functions": 1153,
+      "fully_verified": 741
     },
     "wasm32": {
-      "approved": 5723,
+      "approved": 5715,
       "residual": 4016,
-      "functions": 1151,
-      "fully_verified": 738
+      "functions": 1153,
+      "fully_verified": 741
     }
   },
   "rung2": {
@@ -171,8 +171,8 @@
       "gesture_dsl/staging",
       "gesture_program/narrow_clamp"
     ],
-    "joined_passed": 53,
-    "wasm_passed": 53
+    "joined_passed": 55,
+    "wasm_passed": 55
   },
   "rung3": {
     "bypassed": [

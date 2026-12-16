@@ -121,3 +121,46 @@ at the median of 15 pairs. Ranks 4 and 12 were +63.13% and +91.03%.
 Median peak RSS was 3,063,808 bytes for Rust and 3,031,040 for K.
 [Line placement](oracle/bench.csv) took 144.06% longer over ten pairs.
 The [stress run](oracle/stress.json) matched all 478,914 calls.
+
+## Placement coverage through sizing
+
+The Linux rerun uses K 3214567e and Exact3 fa6a2bcc. The standalone
+adapter used to enumerate the cursor table, rebuilding two ordered maps
+at publication. It now takes the repeat flags and lends the placement
+session to sizing. The owner calls gd_coverage_mask, writes endpoints
+with gd_place_cover and calls gd_coverage_find for a signed line.
+The [published functions](../shared/coverage.lsrk) distinguish a miss
+from a stored zero. Only a completed placement accepts a lookup.
+Retirement closes the loan, keeps both counts and lets the frame drain
+groups 3 and 4. The carrier still projects ordered items and positioned
+keys into the host collections.
+
+The first build with a direct import reported
+`owner dependencies must contain only public records and imports`.
+The [owner build](oracle/check.py) checks the imported names and resolves
+that line by joining the defining file and the private lookup in scratch.
+The source contains no second declaration. The group tests exercise
+invalid axes, a short loan, signed extrema, unpublished and retired
+lookups, cancelling endpoints and exhaustion of both key lists.
+
+The first sample let two of 40 owner edits through. A release for an
+unknown group could take a live block key without the test noticing.
+The new guard test tries group 5 before draining group 4. A repeat
+of that specific fault failed at the group 5 assertion. A changed
+connective in the lookup guard also survived. The owner now derives
+readiness directly from completion and clears it on retirement.
+This gives one lifetime condition for the read. The vector test also
+checks both release counts against every completed trace. The final
+owner sample rejected 40 of 40 edits. The six other K files retain
+their earlier sample, with the original compiler pin recorded in
+[the Linux study](oracle/stock/research.md).
+
+The [Linux measurements](oracle/stock/research.md) include all line
+queries from the first line through the end boundary, including missing
+keys. Both implementations receive the same requests. This change to
+the benchmark prevents a direct speedup claim against the old traversal.
+The last 15 pairs took 91.71% longer at the median, with sorted ranks
+4 and 12 at +69.33% and +117.05%. Median peak RSS across three launches
+per arm was 1,572,864 bytes for both. The first run before simplifying
+the guard measured +89.00%. Shared-host noise and changed requests
+limit comparisons. The shipping solver remains Rust.

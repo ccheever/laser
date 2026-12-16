@@ -1,0 +1,73 @@
+from "xtc_complete.lsrk" import XtcComplete, xtc_complete_new, xtc_complete_bind, xtc_complete_find
+
+pub fn test_complete() -> bool:
+	facets no_gc, fuel
+	var row=xtc_complete_new()
+	var m: FixedArray[u64,8]=fixed_new()
+	var ord: FixedArray[u32,3]=fixed_new()
+	var v: FixedArray[u64,30]=fixed_new()
+	let buf=b"_hzzabm"
+	if not xtc_complete_bind(edit row:,meta: m.as_slice(),buf:,stamps: v.as_slice(),order: ord.as_slice()): return false
+	if row.present or row.count!=0 or row.used!=0: return false
+	m[0]=1
+	m[1]=1
+	m[2]=0xffffffffffffffff
+	m[3]=6
+	m[4]=1
+	m[5]=1
+	m[6]=7
+	m[7]=3
+	v[0]=2
+	v[1]=2
+	v[10]=4
+	v[11]=1
+	v[20]=5
+	v[21]=1
+	ord[0]=1
+	ord[1]=2
+	if not xtc_complete_bind(edit row:,meta: m.as_slice(),buf:,stamps: v.as_slice(),order: ord.as_slice()): return false
+	if not row.present or row.count!=3 or row.used!=7 or row.archive_bytes!=m[2]: return false
+	if row.hash_at!=1 or row.hash_len!=1 or row.manifest_at!=6 or row.manifest_len!=1: return false
+	if xtc_complete_find(row:,buf:,stamps: v.as_slice(),order: ord.as_slice(),name: b"")!=0: return false
+	if xtc_complete_find(row:,buf:,stamps: v.as_slice(),order: ord.as_slice(),name: b"a")!=2: return false
+	if xtc_complete_find(row:,buf:,stamps: v.as_slice(),order: ord.as_slice(),name: b"b")!=3: return false
+	if xtc_complete_find(row:,buf:,stamps: v.as_slice(),order: ord.as_slice(),name: b"zz")!=1: return false
+	if xtc_complete_find(row:,buf:,stamps: v.as_slice(),order: ord.as_slice(),name: b"zzz")!=0: return false
+	for i in 0..<8:
+		if i==2: continue
+		let old=m[i]
+		m[i]=0xffffffffffffffff
+		if xtc_complete_bind(edit row:,meta: m.as_slice(),buf:,stamps: v.as_slice(),order: ord.as_slice()): return false
+		m[i]=old
+	for i in 0..<3:
+		let old=ord[i]
+		ord[i]=3
+		if xtc_complete_bind(edit row:,meta: m.as_slice(),buf:,stamps: v.as_slice(),order: ord.as_slice()): return false
+		if xtc_complete_find(row:,buf:,stamps: v.as_slice(),order: ord.as_slice(),name: b"b")!=0 and i==1: return false
+		ord[i]=old
+	ord[1]=1
+	if xtc_complete_bind(edit row:,meta: m.as_slice(),buf:,stamps: v.as_slice(),order: ord.as_slice()): return false
+	ord[1]=2
+	v[21]=3
+	if xtc_complete_bind(edit row:,meta: m.as_slice(),buf:,stamps: v.as_slice(),order: ord.as_slice()): return false
+	if xtc_complete_find(row:,buf:,stamps: v.as_slice(),order: ord.as_slice(),name: b"b")!=0: return false
+	return row.count==3 and row.used==7
+
+@export_abi
+pub fn xtc_shared_probe() -> u32:
+	facets no_gc, fuel
+	if not test_complete(): return 1
+	return 0
+
+@export_abi
+pub fn xtc_complete_contract(op,n: u32) -> u32:
+	facets no_gc, fuel
+	var m: FixedArray[u64,9]=fixed_new()
+	var v: FixedArray[u32,1]=fixed_new()
+	var row=xtc_complete_new()
+	if op==0:
+		if xtc_complete_bind(edit row:,meta: m.as_slice().take(n),buf: b"",stamps: m.as_slice(),order: v.as_slice()): return 1
+		return 0
+	if op==1: row.count=n
+	else: row.used=n
+	return xtc_complete_find(row:,buf: b"",stamps: m.as_slice(),order: v.as_slice(),name: b"")

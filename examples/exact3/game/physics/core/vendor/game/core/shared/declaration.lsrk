@@ -1,0 +1,160 @@
+from "look_buffer.lsrk" import GcLookPool, GcLookBuffer, gc_buffer_find
+from "boxes.lsrk" import GcLookBox, GcLookLife, gc_box_empty, gc_box_fill, gc_box_clone, gc_box_clear
+from "equality.lsrk" import GcLookRule, gc_look_same
+
+// owner is a stable entity or interned instance ID. The key includes
+// the concrete look. A zero birth is never a published row.
+pub record GcLookSlot:
+	owner: u64
+	born: u64
+	changed: u64
+	busy: bool
+	current: GcLookBox
+	before: GcLookBox
+
+pub record GcResolved:
+	slot: u32
+	born: u64
+	added: bool
+	changed: bool
+	same: u32
+	spare: GcLookBox
+
+pub record GcDeclaration:
+	owner: u64
+	value: GcLookBox
+	hint: GcResolved
+	prepared: bool
+
+pub fn gc_decl_new(owner, look: u64) -> GcDeclaration:
+	let empty=gc_box_empty(look)
+	let hint=GcResolved(slot: 0, born: 0, added: false, changed: false, same: 0, spare: empty)
+	return GcDeclaration(owner:, value: empty, hint:, prepared: false)
+
+pub record GcDeclProbe:
+	slot: u32
+	reads: u64
+	retained: bool
+
+// Count actual probes, including a rejected hint before the key scan.
+// A pending insertion owns its key until cancellation or publication.
+pub fn gc_decl_probe(edit slots: Arena[GcLookSlot], decl: GcDeclaration) -> GcDeclProbe:
+	facets no_gc, fuel
+	var result=GcDeclProbe(slot: slots.len, reads: 0, retained: false)
+	if decl.hint.born!=0 and decl.hint.slot<slots.len:
+		let row=slots.at(decl.hint.slot)
+		result.reads+=1
+		if row.born==decl.hint.born and row.owner==decl.owner and row.current.look==decl.value.look:
+			result.retained=true
+			result.slot=decl.hint.slot
+			return result
+	for i in 0..<slots.len:
+		let row=slots.at(i)
+		result.reads+=1
+		if (row.born!=0 or row.busy) and row.owner==decl.owner and row.current.look==decl.value.look:
+			result.slot=i
+			break
+	return result
+
+pub fn gc_decl_find(edit slots: Arena[GcLookSlot], decl: GcDeclaration) -> u32:
+	return gc_decl_probe(edit slots:, decl:).slot
+
+fn gc_decl_reserve(edit slots: Arena[GcLookSlot], owner, look: u64) -> u32:
+	facets no_gc, fuel
+	let empty=gc_box_empty(look)
+	let row=GcLookSlot(owner:, born: 0, changed: 0, busy: true, current: empty, before: empty)
+	for i in 0..<slots.len:
+		let old=slots.at(i)
+		if old.born==0 and not old.busy:
+			slots[i]=row
+			return i
+	let index=slots.len
+	if not slots.push(row): return 4294967295
+	return index
+
+// Complete all fallible work before publication. On failure clear the
+// candidate, including any value stored before a clone failed.
+pub fn gc_decl_prepare(edit pool: GcLookPool, edit rows: Arena[GcLookBuffer], edit slots: Arena[GcLookSlot], edit rule: GcLookRule, edit life: GcLookLife, edit decl: GcDeclaration, epoch, value: u64) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=pool.limit
+	if epoch==0 or decl.prepared or decl.value.token!=0 or decl.hint.spare.token!=0: return 3
+	let look=decl.value.look
+	let at=gc_decl_find(edit slots:, decl:)
+	var hint=GcResolved(slot: at, born: epoch, added: at==slots.len, changed: false, same: 0, spare: gc_box_empty(look))
+	if not hint.added:
+		let old=slots.at(at)
+		if old.busy: return 3
+		let before=gc_buffer_find(edit rows:, token: old.current.token)
+		let after=GcLookBuffer(look:, value:, claims: 1, generation: 0, next: 0)
+		let same=gc_look_same(edit rule:, before:, after:)
+		if same>=2: return same
+		hint.born=old.born
+		hint.changed=same==0
+		hint.same=2-same
+	if hint.same!=1:
+		var candidate=decl.value
+		if not gc_box_fill(edit pool:, edit rows:, edit box: candidate, value:): return 4
+		decl.value=candidate
+	if hint.added:
+		var spare=hint.spare
+		let status=gc_box_clone(edit life:, edit rows:, source: decl.value, edit dst: spare)
+		hint.spare=spare
+		decl.hint=hint
+		if status!=1: return status
+		hint.slot=gc_decl_reserve(edit slots:, owner: decl.owner, look:)
+		if hint.slot==4294967295: return 4
+	else:
+		var old=slots.at(at)
+		old.busy=true
+		slots[at]=old
+	decl.hint=hint
+	decl.prepared=true
+	return 1
+
+// Move claims only. No allocation, callback or release during commit.
+pub fn gc_decl_publish(edit slots: Arena[GcLookSlot], edit decl: GcDeclaration, serial: u64) -> bool:
+	if serial==0: return false
+	if not decl.prepared or decl.hint.slot>=slots.len: return false
+	var row=slots.at(decl.hint.slot)
+	if not row.busy or row.owner!=decl.owner or row.current.look!=decl.value.look: return false
+	if decl.hint.added:
+		if row.born!=0: return false
+		row.born=decl.hint.born
+		row.current=decl.hint.spare
+		decl.hint.spare=gc_box_empty(row.current.look)
+		row.changed=serial
+	else:
+		if row.born!=decl.hint.born: return false
+		if decl.hint.changed:
+			let displaced=row.before
+			row.before=row.current
+			row.current=decl.value
+			decl.value=displaced
+			row.changed=serial
+	row.busy=false
+	slots[decl.hint.slot]=row
+	decl.prepared=false
+	return true
+
+// Cancel a pending reservation, or retire the displaced value after
+// commit. A failing destructor has already taken its own value.
+pub fn gc_decl_clear(edit pool: GcLookPool, edit rows: Arena[GcLookBuffer], edit slots: Arena[GcLookSlot], edit life: GcLookLife, edit decl: GcDeclaration, edit trace: Arena[u64]) -> u32:
+	requires rows.len<=pool.limit
+	if decl.prepared:
+		if decl.hint.slot>=slots.len: return 3
+		var row=slots.at(decl.hint.slot)
+		if not row.busy or row.owner!=decl.owner or row.current.look!=decl.value.look: return 3
+		if decl.hint.added:
+			if row.born!=0: return 3
+		else if row.born!=decl.hint.born: return 3
+		row.busy=false
+		slots[decl.hint.slot]=row
+		decl.prepared=false
+	var candidate=decl.value
+	let status=gc_box_clear(edit life:, edit pool:, edit rows:, edit box: candidate, edit trace:)
+	decl.value=candidate
+	if status!=1: return status
+	var spare=decl.hint.spare
+	let result=gc_box_clear(edit life:, edit pool:, edit rows:, edit box: spare, edit trace:)
+	decl.hint.spare=spare
+	return result

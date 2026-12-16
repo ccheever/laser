@@ -1,0 +1,7 @@
+from "permit.lsrk" import SesPermit, ses_permit_new, ses_permit_claim
+pub fn test_preparing_transition() -> bool:
+	var a=ses_permit_new(generation: 1)
+	return ses_permit_claim(edit p: a,generation: 1,next: 0)
+pub fn test_unknown_transition() -> bool:
+	var a=ses_permit_new(generation: 1)
+	return ses_permit_claim(edit p: a,generation: 1,next: 3)

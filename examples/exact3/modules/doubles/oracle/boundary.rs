@@ -160,3 +160,32 @@ fn signed_zero_purity() {
     let schedule = [(env, ReducerInput::Timer { wake_id: 1 })];
     assert!(verify_reducer_purity(&Zero(std::cell::Cell::new(false)), &schedule, 0).is_ok());
 }
+
+#[test]
+fn ordered_loan_replacement() {
+    let mut m = L0Interpreter::new(sample_schema());
+    m.set_override("z", L0Outcome::Value(json!({"precise": u64::MAX})));
+    m.set_override("a", L0Outcome::Timeout);
+    m.set_override("b", L0Outcome::Cancel);
+    assert!(matches!(m.evaluate_operation("b"), Ok(L0Outcome::Cancel)));
+    m.set_override(
+        "b",
+        L0Outcome::Error {
+            code: "λ".into(),
+            message: "a\0b".into(),
+        },
+    );
+    assert!(
+        matches!(m.evaluate_operation("b"), Ok(L0Outcome::Error {code,message}) if code=="λ" && message=="a\0b")
+    );
+    assert!(matches!(m.evaluate_operation("a"), Ok(L0Outcome::Timeout)));
+    assert!(matches!(m.evaluate_operation("z"), Ok(L0Outcome::Value(v)) if v["precise"]==u64::MAX));
+    m.set_stream_series("z", vec![(u64::MAX, json!("last"))]);
+    m.set_stream_series("a", vec![(3, json!(1))]);
+    m.set_stream_series("a", vec![(4, json!(2))]);
+    assert_eq!(
+        m.drain_stream_samples("z", 0, u64::MAX),
+        vec![json!("last")]
+    );
+    assert_eq!(m.drain_stream_samples("a", 3, 4), vec![json!(2)]);
+}

@@ -295,3 +295,93 @@ Swift ceiling failure on the control. The earlier linked attempt was
 interrupted to replace the graph and then restarted from the group
 test. The full effect of the restart is recorded separately from
 the final run. The group has no rung 3 or 4 rows.
+
+## Shared discovery handoffs
+
+[observed] Laser 3214567e compiles the lead's six handoffs as imports.
+The producer now lends relative cuts, counts and bytes. K appends each
+recipe and finds its first matching flag pairs. The two member sets use
+byte order and retain the first missing-package error before looking for
+a missing target. The explicit-set resolver fixture exercises a separate
+contract. For example, a manifest-only command is valid there.
+
+[observed] One AtInputs descriptor is published per job. AtSettings
+selects digest zero. Resolution switches to digest one and publishes
+a host directory even after a late refusal. The first refusal persists.
+The ABI returns at_inputs_get by value before the arena ends. Rust
+borrows the selected snapshot, loader and wrapper by their handles.
+K validates the generation, sequence, operation and path of every
+read reply. The first successful observation survives a later read
+failure. Only the optional tracked-source read accepts NotFound.
+
+[observed] The path order can change at insertion. Using the sorted
+position as identity would misidentify a file when a smaller path
+arrives. AtCiWatchRow now stores an append-only AtWatchedInput index.
+The state ID is the offset in the append-only word loan or the missing
+sentinel. Full-width state comparison precedes the shared change test.
+Checking a single candidate at a time preserves the package's order
+and prevents a later I/O error from obscuring an earlier change.
+The first watch sweep missed a failed push and an invalid slot check.
+A one-byte arena and a malformed slot now exercise those paths.
+
+[observed] Update 7 lifts the previous restriction on imported rows
+in local arrays. The temporary flattened Wasm build rejected exported
+arena helpers. Ordinary imports avoid that export entirely. All 473
+cases use the production declarations, including the Wasm replay.
+The first full join applied the 13-word prefix to a 16-word reader
+shared with world and lost base_toml_get. Moving the unchanged reader
+under 007 and renaming the consumer let the lead include it once.
+The 355-source join passed across all twelve groups.
+
+### Paired timings after the handoff
+
+[observed] Each row uses nine pairs. K/Rust is the median within-pair
+ratio. The range gives its minimum and maximum. The time and peak RSS
+columns are separate medians. A second Rust process estimates noise.
+
+| Workload | K/Rust | Range | K ns | Rust ns | K RSS bytes | Rust RSS bytes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| jobs_for 20000 cycles | 0.892 | 0.267–1.075 | 7,395,292 | 8,704,791 | 2,605,056 | 2,637,824 |
+| jobs_result 20000 cycles | 1.485 | 0.764–10.368 | 22,560,583 | 13,348,458 | 2,719,744 | 2,736,128 |
+| one_directory 10000 cycles | 3.911 | 1.397–7.954 | 40,309,500 | 9,965,916 | 3,080,192 | 2,916,352 |
+| recipe_batch 10000 cycles | 14.814 | 11.059–32.587 | 1,106,119,959 | 68,432,666 | 3,588,096 | 2,981,888 |
+
+[observed] The first 1,000-cycle batch sample had an 18.038 median
+ratio. The harness now runs 10,000 cycles with a second Rust collector
+as control. Both SDKs contribute 50 commands. An empty row at index 50
+terminates each SDK and is excluded. The benchmark extracts the original
+flag helpers and BTreeSet collectors and the linked Batch conversion.
+It checks the sums for both SDKs before timing. Both arms consume the
+ordered sets, command rows and three first-pair fields. Rust borrows its
+existing commands. K pays to pack and copy bytes, allocate temporary
+arenas, return owned windows and reconstruct Vec<String> at the boundary.
+This is the cost to replace this section at the current interface. It
+excludes metadata, path construction, hashing, Cargo execution and I/O.
+The Rust control varied from 0.274 to 3.230 times the Rust arm. Every
+paired batch ratio exceeded 11. The raw job parser also charges only
+Rust for error creation. None of these numbers establishes parity.
+
+[inferred] Profile the integrated resolver before changing semantics.
+Measure packing, arena growth, sorted insertion and command rebuilding
+separately. A resolver that borrows the command spans directly could
+avoid reconstructing strings at every use. Measure the same two SDKs
+and the complete discovery path after that change. The extra 606,208
+bytes of median peak RSS are a process difference, not a live heap
+measurement. Keep shipping Rust.
+
+[proposed] A slice-taking version of the shared snapshot operations
+would avoid rebuilding one-row arenas. This is a provider request in
+NOTES.md. The existing language can express the interface. The syntax
+and ownership friction is recorded in BLOCKERS.md. No new language
+change is proposed. Review seats remain open under the lane brief.
+
+[observed] The first bypass experiment missed six calls. Adding 2,048
+seeded batch comparisons, provider failures and early and late job
+publication checks caught all 45 disabled calls in the final overlay.
+The direct-import mutation harness refused four of four changes in
+each of the three handoff modules. The renamed configuration module
+also refused all four. Across the group the two documented equivalent
+changes remain. The 22 group tests, 12 SDK cases and 13 dependent tests
+passed. The one failure among 425 enabled library tests was the same
+Swift ceiling as in the unmodified control. No new row qualifies for
+complete or replayed status. See REPORT.md for the staged restart.

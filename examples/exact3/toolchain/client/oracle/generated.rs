@@ -8,7 +8,8 @@ pub fn run() {
         x ^= x << 17;
         x
     };
-    let mut hit = [0; 9];
+    app::boundaries();
+    let mut hit = [0; 10];
     for i in 0..1_000_000 {
         let seq = next();
         let date = next();
@@ -21,6 +22,7 @@ pub fn run() {
         k[(next() % 32) as usize] ^= 1;
         let a = signature_hex(&h);
         let b = signature_hex(&k);
+        hit[9] += app::random(i as u64, &a, seq) as usize;
         let old = if i % 25 == 0 {
             0
         } else if i % 3 == 0 {
@@ -81,7 +83,7 @@ pub fn run() {
         ) as usize;
     }
     for (kind, ok) in [
-        "receipt", "age", "text", "head", "cache", "encode", "decode", "exchange", "load",
+        "receipt", "age", "text", "head", "cache", "encode", "decode", "exchange", "load", "app",
     ]
     .into_iter()
     .zip(hit)

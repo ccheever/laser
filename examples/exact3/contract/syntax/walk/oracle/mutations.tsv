@@ -791,305 +791,305 @@ walk.lsrk	319	3	5	4	refused	1	if item.edge: dst[n+5]=1
 walk.lsrk	319	3	1	0	refused	1	if item.edge: dst[n+5]=1
 walk.lsrk	320	3	6	5	refused	1	n+=6
 walk.lsrk	320	3	6	7	refused	1	n+=6
-spans.lsrk	4	1	kind==39	true	refused	2	if kind==39:
-spans.lsrk	4	1	kind==39	false	refused	2	if kind==39:
+spans.lsrk	4	1	kind==39	true	refused	1	if kind==39:
+spans.lsrk	4	1	kind==39	false	refused	1	if kind==39:
 spans.lsrk	4	1	==	!=	refused	1	if kind==39:
 spans.lsrk	4	3	39	40	refused	1	if kind==39:
 spans.lsrk	4	3	39	38	refused	1	if kind==39:
-spans.lsrk	5	1	>=	>	refused	2	if i>=11 and i<=13: return i+2
+spans.lsrk	5	1	>=	>	refused	3	if i>=11 and i<=13: return i+2
 spans.lsrk	5	1	and	or	refused	1	if i>=11 and i<=13: return i+2
-spans.lsrk	5	1	<=	<	refused	2	if i>=11 and i<=13: return i+2
-spans.lsrk	5	1	i>=11 and i<=13	true	refused	2	if i>=11 and i<=13: return i+2
+spans.lsrk	5	1	<=	<	refused	3	if i>=11 and i<=13: return i+2
+spans.lsrk	5	1	i>=11 and i<=13	true	refused	3	if i>=11 and i<=13: return i+2
 spans.lsrk	5	1	i>=11 and i<=13	false	refused	2	if i>=11 and i<=13: return i+2
 spans.lsrk	5	2	+	-	refused	1	if i>=11 and i<=13: return i+2
 spans.lsrk	5	3	2	1	refused	1	if i>=11 and i<=13: return i+2
 spans.lsrk	5	3	13	14	refused	1	if i>=11 and i<=13: return i+2
-spans.lsrk	5	3	13	12	refused	1	if i>=11 and i<=13: return i+2
-spans.lsrk	5	3	11	12	refused	1	if i>=11 and i<=13: return i+2
-spans.lsrk	5	3	2	3	refused	1	if i>=11 and i<=13: return i+2
-spans.lsrk	5	3	11	10	refused	1	if i>=11 and i<=13: return i+2
-spans.lsrk	6	1	or	and	refused	4	if i==14 or i==15: return i-3
-spans.lsrk	6	1	i==14 or i==15	false	refused	3	if i==14 or i==15: return i-3
-spans.lsrk	6	1	==	!=	refused	2	if i==14 or i==15: return i-3
-spans.lsrk	6	1	==	!=	refused	2	if i==14 or i==15: return i-3
+spans.lsrk	5	3	13	12	refused	2	if i>=11 and i<=13: return i+2
+spans.lsrk	5	3	11	12	refused	3	if i>=11 and i<=13: return i+2
+spans.lsrk	5	3	2	3	refused	2	if i>=11 and i<=13: return i+2
+spans.lsrk	5	3	11	10	refused	2	if i>=11 and i<=13: return i+2
+spans.lsrk	6	1	or	and	refused	1	if i==14 or i==15: return i-3
+spans.lsrk	6	1	i==14 or i==15	false	refused	2	if i==14 or i==15: return i-3
+spans.lsrk	6	1	==	!=	refused	3	if i==14 or i==15: return i-3
+spans.lsrk	6	1	==	!=	refused	1	if i==14 or i==15: return i-3
 spans.lsrk	6	1	i==14 or i==15	true	refused	2	if i==14 or i==15: return i-3
-spans.lsrk	6	2	-	+	refused	2	if i==14 or i==15: return i-3
+spans.lsrk	6	2	-	+	refused	1	if i==14 or i==15: return i-3
 spans.lsrk	6	3	14	15	refused	1	if i==14 or i==15: return i-3
-spans.lsrk	6	3	3	2	refused	1	if i==14 or i==15: return i-3
+spans.lsrk	6	3	3	2	refused	3	if i==14 or i==15: return i-3
 spans.lsrk	6	3	14	13	refused	1	if i==14 or i==15: return i-3
 spans.lsrk	6	3	3	4	refused	1	if i==14 or i==15: return i-3
-spans.lsrk	6	3	15	14	refused	1	if i==14 or i==15: return i-3
-spans.lsrk	6	3	15	16	refused	1	if i==14 or i==15: return i-3
-spans.lsrk	7	1	==	!=	refused	2	if kind==98:
-spans.lsrk	7	1	kind==98	false	refused	3	if kind==98:
+spans.lsrk	6	3	15	14	refused	2	if i==14 or i==15: return i-3
+spans.lsrk	6	3	15	16	refused	2	if i==14 or i==15: return i-3
+spans.lsrk	7	1	==	!=	refused	1	if kind==98:
+spans.lsrk	7	1	kind==98	false	refused	1	if kind==98:
 spans.lsrk	7	1	kind==98	true	refused	1	if kind==98:
 spans.lsrk	7	3	98	99	refused	1	if kind==98:
-spans.lsrk	7	3	98	97	refused	1	if kind==98:
-spans.lsrk	8	1	==	!=	refused	3	if i==1: return 2
-spans.lsrk	8	1	i==1	true	refused	2	if i==1: return 2
+spans.lsrk	7	3	98	97	refused	2	if kind==98:
+spans.lsrk	8	1	==	!=	refused	1	if i==1: return 2
+spans.lsrk	8	1	i==1	true	refused	1	if i==1: return 2
 spans.lsrk	8	1	i==1	false	refused	2	if i==1: return 2
 spans.lsrk	8	3	1	0	refused	1	if i==1: return 2
 spans.lsrk	8	3	2	1	refused	1	if i==1: return 2
-spans.lsrk	8	3	2	3	refused	1	if i==1: return 2
-spans.lsrk	8	3	1	2	refused	1	if i==1: return 2
-spans.lsrk	9	1	i==2	true	refused	3	if i==2: return 1
-spans.lsrk	9	1	i==2	false	refused	1	if i==2: return 1
-spans.lsrk	9	1	==	!=	refused	2	if i==2: return 1
-spans.lsrk	9	3	1	2	refused	1	if i==2: return 1
-spans.lsrk	9	3	1	0	refused	1	if i==2: return 1
+spans.lsrk	8	3	2	3	refused	2	if i==1: return 2
+spans.lsrk	8	3	1	2	refused	3	if i==1: return 2
+spans.lsrk	9	1	i==2	true	refused	2	if i==2: return 1
+spans.lsrk	9	1	i==2	false	refused	4	if i==2: return 1
+spans.lsrk	9	1	==	!=	refused	1	if i==2: return 1
+spans.lsrk	9	3	1	2	refused	2	if i==2: return 1
+spans.lsrk	9	3	1	0	refused	2	if i==2: return 1
 spans.lsrk	9	3	2	3	refused	1	if i==2: return 1
-spans.lsrk	9	3	2	1	refused	1	if i==2: return 1
-spans.lsrk	14	2	+	-	refused	2	let end=rows[root*4+3]
+spans.lsrk	9	3	2	1	refused	2	if i==2: return 1
+spans.lsrk	14	2	+	-	refused	1	let end=rows[root*4+3]
 spans.lsrk	14	3	4	5	refused	1	let end=rows[root*4+3]
-spans.lsrk	14	3	4	3	refused	1	let end=rows[root*4+3]
+spans.lsrk	14	3	4	3	refused	2	let end=rows[root*4+3]
 spans.lsrk	14	3	3	2	refused	1	let end=rows[root*4+3]
-spans.lsrk	14	3	3	4	refused	1	let end=rows[root*4+3]
+spans.lsrk	14	3	3	4	refused	2	let end=rows[root*4+3]
 spans.lsrk	15	2	-	+	refused	1	return as_u32(cells[end-1])
-spans.lsrk	15	3	1	2	refused	1	return as_u32(cells[end-1])
-spans.lsrk	15	3	1	0	refused	1	return as_u32(cells[end-1])
-spans.lsrk	23	1	or	and	refused	2	if stack.len==0 or maps.len==0: return CS_NONE
+spans.lsrk	15	3	1	2	refused	2	return as_u32(cells[end-1])
+spans.lsrk	15	3	1	0	refused	2	return as_u32(cells[end-1])
+spans.lsrk	23	1	or	and	refused	1	if stack.len==0 or maps.len==0: return CS_NONE
 spans.lsrk	23	1	stack.len==0 or maps.len==0	true	refused	1	if stack.len==0 or maps.len==0: return CS_NONE
-spans.lsrk	23	1	==	!=	refused	2	if stack.len==0 or maps.len==0: return CS_NONE
-spans.lsrk	23	1	==	!=	refused	2	if stack.len==0 or maps.len==0: return CS_NONE
-spans.lsrk	23	1	stack.len==0 or maps.len==0	false	refused	2	if stack.len==0 or maps.len==0: return CS_NONE
+spans.lsrk	23	1	==	!=	refused	1	if stack.len==0 or maps.len==0: return CS_NONE
+spans.lsrk	23	1	==	!=	refused	1	if stack.len==0 or maps.len==0: return CS_NONE
+spans.lsrk	23	1	stack.len==0 or maps.len==0	false	refused	1	if stack.len==0 or maps.len==0: return CS_NONE
 spans.lsrk	23	3	0	1	refused	1	if stack.len==0 or maps.len==0: return CS_NONE
-spans.lsrk	23	3	0	1	refused	1	if stack.len==0 or maps.len==0: return CS_NONE
+spans.lsrk	23	3	0	1	refused	3	if stack.len==0 or maps.len==0: return CS_NONE
 spans.lsrk	24	3	0	1	refused	1	stack[0]=root
 spans.lsrk	25	3	1	2	refused	1	var top: u32=1
-spans.lsrk	25	3	1	0	refused	1	var top: u32=1
-spans.lsrk	26	3	0	1	refused	1	var n: u32=0
+spans.lsrk	25	3	1	0	refused	2	var top: u32=1
+spans.lsrk	26	3	0	1	refused	2	var n: u32=0
 spans.lsrk	27	3	0	1	refused	1	var m: u32=0
 spans.lsrk	29	1	!=	==	refused	2	while top!=0:
 spans.lsrk	29	1	top!=0	false	refused	2	while top!=0:
-spans.lsrk	29	3	0	1	refused	1	while top!=0:
+spans.lsrk	29	3	0	1	refused	2	while top!=0:
 spans.lsrk	30	2	-	+	refused	1	top=top-1
-spans.lsrk	30	3	1	2	refused	1	top=top-1
-spans.lsrk	30	3	1	0	refused	1	top=top-1
+spans.lsrk	30	3	1	2	refused	2	top=top-1
+spans.lsrk	30	3	1	0	refused	2	top=top-1
 spans.lsrk	32	3	4	5	refused	1	let kind=rows[id*4]
 spans.lsrk	32	3	4	3	refused	1	let kind=rows[id*4]
 spans.lsrk	34	1	and	or	refused	2	if kind==2 or (kind==175 and cs_walk_len(id: as_u32(cells[s+1]), ranges:)==0):
-spans.lsrk	34	1	==	!=	refused	3	if kind==2 or (kind==175 and cs_walk_len(id: as_u32(cells[s+1]), ranges:)==0):
 spans.lsrk	34	1	==	!=	refused	2	if kind==2 or (kind==175 and cs_walk_len(id: as_u32(cells[s+1]), ranges:)==0):
-spans.lsrk	34	1	or	and	refused	2	if kind==2 or (kind==175 and cs_walk_len(id: as_u32(cells[s+1]), ranges:)==0):
 spans.lsrk	34	1	==	!=	refused	1	if kind==2 or (kind==175 and cs_walk_len(id: as_u32(cells[s+1]), ranges:)==0):
-spans.lsrk	34	1	kind==2 or (kind==175 and cs_walk_len(id: as_u32(cells[s+1]), ranges:)==0)	false	refused	2	if kind==2 or (kind==175 and cs_walk_len(id: as_u32(cells[s+1]), ranges:)==0):
-spans.lsrk	34	1	kind==2 or (kind==175 and cs_walk_len(id: as_u32(cells[s+1]), ranges:)==0)	true	refused	3	if kind==2 or (kind==175 and cs_walk_len(id: as_u32(cells[s+1]), ranges:)==0):
-spans.lsrk	34	2	+	-	refused	1	if kind==2 or (kind==175 and cs_walk_len(id: as_u32(cells[s+1]), ranges:)==0):
-spans.lsrk	34	3	175	176	refused	1	if kind==2 or (kind==175 and cs_walk_len(id: as_u32(cells[s+1]), ranges:)==0):
-spans.lsrk	34	3	1	0	refused	1	if kind==2 or (kind==175 and cs_walk_len(id: as_u32(cells[s+1]), ranges:)==0):
+spans.lsrk	34	1	or	and	refused	3	if kind==2 or (kind==175 and cs_walk_len(id: as_u32(cells[s+1]), ranges:)==0):
+spans.lsrk	34	1	==	!=	refused	3	if kind==2 or (kind==175 and cs_walk_len(id: as_u32(cells[s+1]), ranges:)==0):
+spans.lsrk	34	1	kind==2 or (kind==175 and cs_walk_len(id: as_u32(cells[s+1]), ranges:)==0)	false	refused	5	if kind==2 or (kind==175 and cs_walk_len(id: as_u32(cells[s+1]), ranges:)==0):
+spans.lsrk	34	1	kind==2 or (kind==175 and cs_walk_len(id: as_u32(cells[s+1]), ranges:)==0)	true	refused	1	if kind==2 or (kind==175 and cs_walk_len(id: as_u32(cells[s+1]), ranges:)==0):
+spans.lsrk	34	2	+	-	refused	3	if kind==2 or (kind==175 and cs_walk_len(id: as_u32(cells[s+1]), ranges:)==0):
+spans.lsrk	34	3	175	176	refused	3	if kind==2 or (kind==175 and cs_walk_len(id: as_u32(cells[s+1]), ranges:)==0):
+spans.lsrk	34	3	1	0	refused	2	if kind==2 or (kind==175 and cs_walk_len(id: as_u32(cells[s+1]), ranges:)==0):
 spans.lsrk	34	3	175	174	refused	1	if kind==2 or (kind==175 and cs_walk_len(id: as_u32(cells[s+1]), ranges:)==0):
-spans.lsrk	34	3	1	2	refused	1	if kind==2 or (kind==175 and cs_walk_len(id: as_u32(cells[s+1]), ranges:)==0):
+spans.lsrk	34	3	1	2	refused	3	if kind==2 or (kind==175 and cs_walk_len(id: as_u32(cells[s+1]), ranges:)==0):
 spans.lsrk	34	3	0	1	refused	1	if kind==2 or (kind==175 and cs_walk_len(id: as_u32(cells[s+1]), ranges:)==0):
-spans.lsrk	34	3	2	3	refused	2	if kind==2 or (kind==175 and cs_walk_len(id: as_u32(cells[s+1]), ranges:)==0):
-spans.lsrk	34	3	2	1	refused	1	if kind==2 or (kind==175 and cs_walk_len(id: as_u32(cells[s+1]), ranges:)==0):
+spans.lsrk	34	3	2	3	refused	3	if kind==2 or (kind==175 and cs_walk_len(id: as_u32(cells[s+1]), ranges:)==0):
+spans.lsrk	34	3	2	1	refused	2	if kind==2 or (kind==175 and cs_walk_len(id: as_u32(cells[s+1]), ranges:)==0):
 spans.lsrk	35	1	>=	>	refused	2	if n>=requests.len: return CS_NONE
-spans.lsrk	35	1	n>=requests.len	false	refused	2	if n>=requests.len: return CS_NONE
-spans.lsrk	35	1	n>=requests.len	true	refused	2	if n>=requests.len: return CS_NONE
+spans.lsrk	35	1	n>=requests.len	false	refused	1	if n>=requests.len: return CS_NONE
+spans.lsrk	35	1	n>=requests.len	true	refused	1	if n>=requests.len: return CS_NONE
 spans.lsrk	37	3	1	0	refused	1	n+=1
 spans.lsrk	37	3	1	2	refused	1	n+=1
-spans.lsrk	40	2	-	+	refused	1	let count=shape.end-shape.start
+spans.lsrk	40	2	-	+	refused	2	let count=shape.end-shape.start
 spans.lsrk	41	1	<	<=	refused	0	for j in 0..<count:
-spans.lsrk	42	2	-	+	refused	3	let i=cs_walk_field(kind:, i: count-1-j)
 spans.lsrk	42	2	-	+	refused	1	let i=cs_walk_field(kind:, i: count-1-j)
-spans.lsrk	42	3	1	0	refused	1	let i=cs_walk_field(kind:, i: count-1-j)
+spans.lsrk	42	2	-	+	refused	1	let i=cs_walk_field(kind:, i: count-1-j)
+spans.lsrk	42	3	1	0	refused	2	let i=cs_walk_field(kind:, i: count-1-j)
 spans.lsrk	42	3	1	2	refused	1	let i=cs_walk_field(kind:, i: count-1-j)
 spans.lsrk	43	2	+	-	refused	1	let pos=(shape.start+i)*2
-spans.lsrk	43	3	2	3	refused	1	let pos=(shape.start+i)*2
-spans.lsrk	43	3	2	1	refused	1	let pos=(shape.start+i)*2
+spans.lsrk	43	3	2	3	refused	3	let pos=(shape.start+i)*2
+spans.lsrk	43	3	2	1	refused	2	let pos=(shape.start+i)*2
 spans.lsrk	45	1	<	<=	refused	2	if ty!=2 and (ty<13 or ty>201): continue
-spans.lsrk	45	1	ty!=2 and (ty<13 or ty>201)	false	refused	1	if ty!=2 and (ty<13 or ty>201): continue
+spans.lsrk	45	1	ty!=2 and (ty<13 or ty>201)	false	refused	2	if ty!=2 and (ty<13 or ty>201): continue
 spans.lsrk	45	1	>	>=	refused	2	if ty!=2 and (ty<13 or ty>201): continue
-spans.lsrk	45	1	or	and	refused	1	if ty!=2 and (ty<13 or ty>201): continue
-spans.lsrk	45	1	ty!=2 and (ty<13 or ty>201)	true	refused	2	if ty!=2 and (ty<13 or ty>201): continue
-spans.lsrk	45	1	and	or	refused	2	if ty!=2 and (ty<13 or ty>201): continue
-spans.lsrk	45	1	!=	==	refused	2	if ty!=2 and (ty<13 or ty>201): continue
+spans.lsrk	45	1	or	and	refused	2	if ty!=2 and (ty<13 or ty>201): continue
+spans.lsrk	45	1	ty!=2 and (ty<13 or ty>201)	true	refused	4	if ty!=2 and (ty<13 or ty>201): continue
+spans.lsrk	45	1	and	or	refused	1	if ty!=2 and (ty<13 or ty>201): continue
+spans.lsrk	45	1	!=	==	refused	1	if ty!=2 and (ty<13 or ty>201): continue
 spans.lsrk	45	3	2	1	refused	1	if ty!=2 and (ty<13 or ty>201): continue
-spans.lsrk	45	3	201	202	SURVIVED	1	if ty!=2 and (ty<13 or ty>201): continue
-spans.lsrk	45	3	13	12	SURVIVED	1	if ty!=2 and (ty<13 or ty>201): continue
-spans.lsrk	45	3	2	3	refused	1	if ty!=2 and (ty<13 or ty>201): continue
+spans.lsrk	45	3	201	202	SURVIVED	3	if ty!=2 and (ty<13 or ty>201): continue
+spans.lsrk	45	3	13	12	SURVIVED	2	if ty!=2 and (ty<13 or ty>201): continue
+spans.lsrk	45	3	2	3	refused	3	if ty!=2 and (ty<13 or ty>201): continue
 spans.lsrk	45	3	13	14	refused	1	if ty!=2 and (ty<13 or ty>201): continue
-spans.lsrk	45	3	201	200	refused	1	if ty!=2 and (ty<13 or ty>201): continue
+spans.lsrk	45	3	201	200	refused	3	if ty!=2 and (ty<13 or ty>201): continue
 spans.lsrk	46	2	+	-	refused	1	let child=as_u32(cells[s+i])
 spans.lsrk	47	1	child==CS_NONE	true	refused	2	if child==CS_NONE: continue
-spans.lsrk	47	1	==	!=	refused	1	if child==CS_NONE: continue
+spans.lsrk	47	1	==	!=	refused	2	if child==CS_NONE: continue
 spans.lsrk	47	1	child==CS_NONE	false	refused	2	if child==CS_NONE: continue
 spans.lsrk	48	1	fields[pos+1]<2	true	refused	2	if fields[pos+1]<2:
-spans.lsrk	48	1	fields[pos+1]<2	false	refused	7	if fields[pos+1]<2:
-spans.lsrk	48	1	<	<=	refused	3	if fields[pos+1]<2:
+spans.lsrk	48	1	fields[pos+1]<2	false	refused	6	if fields[pos+1]<2:
+spans.lsrk	48	1	<	<=	refused	2	if fields[pos+1]<2:
 spans.lsrk	48	2	+	-	refused	1	if fields[pos+1]<2:
 spans.lsrk	48	3	1	0	refused	6	if fields[pos+1]<2:
 spans.lsrk	48	3	2	3	refused	1	if fields[pos+1]<2:
-spans.lsrk	48	3	2	1	refused	1	if fields[pos+1]<2:
-spans.lsrk	48	3	1	2	refused	1	if fields[pos+1]<2:
-spans.lsrk	49	1	top>=stack.len	false	refused	2	if top>=stack.len: return CS_NONE
-spans.lsrk	49	1	top>=stack.len	true	refused	2	if top>=stack.len: return CS_NONE
-spans.lsrk	49	1	>=	>	refused	3	if top>=stack.len: return CS_NONE
-spans.lsrk	51	3	1	0	refused	1	top+=1
-spans.lsrk	51	3	1	2	refused	1	top+=1
-spans.lsrk	53	1	==	!=	refused	1	if ty==173 or ty==174 or ty==175 or ty==186:
+spans.lsrk	48	3	2	1	refused	5	if fields[pos+1]<2:
+spans.lsrk	48	3	1	2	refused	2	if fields[pos+1]<2:
+spans.lsrk	49	1	top>=stack.len	false	refused	1	if top>=stack.len: return CS_NONE
+spans.lsrk	49	1	top>=stack.len	true	refused	1	if top>=stack.len: return CS_NONE
+spans.lsrk	49	1	>=	>	refused	1	if top>=stack.len: return CS_NONE
+spans.lsrk	51	3	1	0	refused	3	top+=1
+spans.lsrk	51	3	1	2	refused	2	top+=1
 spans.lsrk	53	1	==	!=	refused	3	if ty==173 or ty==174 or ty==175 or ty==186:
 spans.lsrk	53	1	==	!=	refused	2	if ty==173 or ty==174 or ty==175 or ty==186:
+spans.lsrk	53	1	==	!=	refused	1	if ty==173 or ty==174 or ty==175 or ty==186:
+spans.lsrk	53	1	or	and	refused	1	if ty==173 or ty==174 or ty==175 or ty==186:
+spans.lsrk	53	1	==	!=	refused	1	if ty==173 or ty==174 or ty==175 or ty==186:
+spans.lsrk	53	1	ty==173 or ty==174 or ty==175 or ty==186	false	refused	1	if ty==173 or ty==174 or ty==175 or ty==186:
 spans.lsrk	53	1	or	and	refused	2	if ty==173 or ty==174 or ty==175 or ty==186:
-spans.lsrk	53	1	==	!=	refused	2	if ty==173 or ty==174 or ty==175 or ty==186:
-spans.lsrk	53	1	ty==173 or ty==174 or ty==175 or ty==186	false	refused	2	if ty==173 or ty==174 or ty==175 or ty==186:
-spans.lsrk	53	1	or	and	refused	2	if ty==173 or ty==174 or ty==175 or ty==186:
-spans.lsrk	53	1	ty==173 or ty==174 or ty==175 or ty==186	true	refused	2	if ty==173 or ty==174 or ty==175 or ty==186:
-spans.lsrk	53	1	or	and	refused	2	if ty==173 or ty==174 or ty==175 or ty==186:
+spans.lsrk	53	1	ty==173 or ty==174 or ty==175 or ty==186	true	refused	1	if ty==173 or ty==174 or ty==175 or ty==186:
+spans.lsrk	53	1	or	and	refused	3	if ty==173 or ty==174 or ty==175 or ty==186:
 spans.lsrk	53	3	173	174	refused	1	if ty==173 or ty==174 or ty==175 or ty==186:
-spans.lsrk	53	3	175	174	refused	1	if ty==173 or ty==174 or ty==175 or ty==186:
+spans.lsrk	53	3	175	174	refused	2	if ty==173 or ty==174 or ty==175 or ty==186:
 spans.lsrk	53	3	175	176	refused	1	if ty==173 or ty==174 or ty==175 or ty==186:
 spans.lsrk	53	3	174	175	refused	1	if ty==173 or ty==174 or ty==175 or ty==186:
-spans.lsrk	53	3	186	187	refused	1	if ty==173 or ty==174 or ty==175 or ty==186:
-spans.lsrk	53	3	174	173	refused	1	if ty==173 or ty==174 or ty==175 or ty==186:
+spans.lsrk	53	3	186	187	refused	2	if ty==173 or ty==174 or ty==175 or ty==186:
+spans.lsrk	53	3	174	173	refused	2	if ty==173 or ty==174 or ty==175 or ty==186:
 spans.lsrk	53	3	186	185	refused	1	if ty==173 or ty==174 or ty==175 or ty==186:
-spans.lsrk	53	3	173	172	refused	1	if ty==173 or ty==174 or ty==175 or ty==186:
+spans.lsrk	53	3	173	172	refused	2	if ty==173 or ty==174 or ty==175 or ty==186:
 spans.lsrk	56	1	!=	==	refused	3	if ty!=173 or kind==16:
-spans.lsrk	56	1	or	and	refused	2	if ty!=173 or kind==16:
-spans.lsrk	56	1	ty!=173 or kind==16	true	refused	3	if ty!=173 or kind==16:
-spans.lsrk	56	1	ty!=173 or kind==16	false	refused	2	if ty!=173 or kind==16:
-spans.lsrk	56	1	==	!=	refused	3	if ty!=173 or kind==16:
+spans.lsrk	56	1	or	and	refused	4	if ty!=173 or kind==16:
+spans.lsrk	56	1	ty!=173 or kind==16	true	refused	2	if ty!=173 or kind==16:
+spans.lsrk	56	1	ty!=173 or kind==16	false	refused	1	if ty!=173 or kind==16:
+spans.lsrk	56	1	==	!=	refused	1	if ty!=173 or kind==16:
 spans.lsrk	56	3	16	17	refused	1	if ty!=173 or kind==16:
 spans.lsrk	56	3	173	172	refused	1	if ty!=173 or kind==16:
-spans.lsrk	56	3	16	15	refused	1	if ty!=173 or kind==16:
-spans.lsrk	56	3	173	174	refused	1	if ty!=173 or kind==16:
+spans.lsrk	56	3	16	15	refused	3	if ty!=173 or kind==16:
+spans.lsrk	56	3	173	174	refused	2	if ty!=173 or kind==16:
 spans.lsrk	57	1	>=	>	refused	1	if m+1>=maps.len: return CS_NONE
-spans.lsrk	57	1	m+1>=maps.len	false	refused	2	if m+1>=maps.len: return CS_NONE
-spans.lsrk	57	1	m+1>=maps.len	true	refused	2	if m+1>=maps.len: return CS_NONE
+spans.lsrk	57	1	m+1>=maps.len	false	refused	1	if m+1>=maps.len: return CS_NONE
+spans.lsrk	57	1	m+1>=maps.len	true	refused	3	if m+1>=maps.len: return CS_NONE
 spans.lsrk	57	2	+	-	refused	1	if m+1>=maps.len: return CS_NONE
 spans.lsrk	57	3	1	2	refused	1	if m+1>=maps.len: return CS_NONE
-spans.lsrk	57	3	1	0	refused	1	if m+1>=maps.len: return CS_NONE
-spans.lsrk	58	3	1	2	refused	1	m+=1
+spans.lsrk	57	3	1	0	refused	2	if m+1>=maps.len: return CS_NONE
+spans.lsrk	58	3	1	2	refused	3	m+=1
 spans.lsrk	58	3	1	0	refused	1	m+=1
 spans.lsrk	61	1	>	>=	refused	2	if len>stack.len-top: return CS_NONE
-spans.lsrk	61	1	len>stack.len-top	true	refused	2	if len>stack.len-top: return CS_NONE
-spans.lsrk	61	1	len>stack.len-top	false	refused	2	if len>stack.len-top: return CS_NONE
+spans.lsrk	61	1	len>stack.len-top	true	refused	1	if len>stack.len-top: return CS_NONE
+spans.lsrk	61	1	len>stack.len-top	false	refused	1	if len>stack.len-top: return CS_NONE
 spans.lsrk	61	2	-	+	refused	1	if len>stack.len-top: return CS_NONE
 spans.lsrk	62	1	<	<=	refused	0	for k in 0..<len:
-spans.lsrk	63	2	+	-	refused	2	stack[top]=edges[ranges[child*2+1]-1-k]
+spans.lsrk	63	2	+	-	refused	1	stack[top]=edges[ranges[child*2+1]-1-k]
 spans.lsrk	63	2	-	+	refused	1	stack[top]=edges[ranges[child*2+1]-1-k]
 spans.lsrk	63	2	-	+	refused	1	stack[top]=edges[ranges[child*2+1]-1-k]
-spans.lsrk	63	3	2	1	refused	1	stack[top]=edges[ranges[child*2+1]-1-k]
-spans.lsrk	63	3	2	3	refused	1	stack[top]=edges[ranges[child*2+1]-1-k]
-spans.lsrk	63	3	1	2	refused	1	stack[top]=edges[ranges[child*2+1]-1-k]
+spans.lsrk	63	3	2	1	refused	2	stack[top]=edges[ranges[child*2+1]-1-k]
+spans.lsrk	63	3	2	3	refused	2	stack[top]=edges[ranges[child*2+1]-1-k]
+spans.lsrk	63	3	1	2	refused	2	stack[top]=edges[ranges[child*2+1]-1-k]
 spans.lsrk	63	3	1	0	refused	1	stack[top]=edges[ranges[child*2+1]-1-k]
-spans.lsrk	63	3	1	2	refused	1	stack[top]=edges[ranges[child*2+1]-1-k]
-spans.lsrk	63	3	1	0	refused	1	stack[top]=edges[ranges[child*2+1]-1-k]
-spans.lsrk	64	3	1	0	refused	1	top+=1
+spans.lsrk	63	3	1	2	refused	3	stack[top]=edges[ranges[child*2+1]-1-k]
+spans.lsrk	63	3	1	0	refused	2	stack[top]=edges[ranges[child*2+1]-1-k]
+spans.lsrk	64	3	1	0	refused	3	top+=1
 spans.lsrk	64	3	1	2	refused	1	top+=1
-spans.lsrk	65	3	0	1	refused	1	maps[0]=m
-spans.lsrk	71	1	rows[id*4]==175	true	refused	2	if rows[id*4]==175:
-spans.lsrk	71	1	==	!=	refused	2	if rows[id*4]==175:
-spans.lsrk	71	1	rows[id*4]==175	false	refused	1	if rows[id*4]==175:
-spans.lsrk	71	3	175	174	refused	1	if rows[id*4]==175:
+spans.lsrk	65	3	0	1	refused	2	maps[0]=m
+spans.lsrk	71	1	rows[id*4]==175	true	refused	1	if rows[id*4]==175:
+spans.lsrk	71	1	==	!=	refused	1	if rows[id*4]==175:
+spans.lsrk	71	1	rows[id*4]==175	false	refused	2	if rows[id*4]==175:
+spans.lsrk	71	3	175	174	refused	2	if rows[id*4]==175:
 spans.lsrk	71	3	4	5	refused	1	if rows[id*4]==175:
-spans.lsrk	71	3	4	3	refused	1	if rows[id*4]==175:
-spans.lsrk	71	3	175	176	refused	1	if rows[id*4]==175:
+spans.lsrk	71	3	4	3	refused	2	if rows[id*4]==175:
+spans.lsrk	71	3	175	176	refused	2	if rows[id*4]==175:
 spans.lsrk	72	3	1	2	refused	1	return CsSpan(line: 1, col: 1, end_col: 1, source_id: as_u32(cells[s]), expression: 0)
-spans.lsrk	72	3	1	0	refused	1	return CsSpan(line: 1, col: 1, end_col: 1, source_id: as_u32(cells[s]), expression: 0)
-spans.lsrk	72	3	1	0	refused	1	return CsSpan(line: 1, col: 1, end_col: 1, source_id: as_u32(cells[s]), expression: 0)
-spans.lsrk	72	3	0	1	refused	1	return CsSpan(line: 1, col: 1, end_col: 1, source_id: as_u32(cells[s]), expression: 0)
+spans.lsrk	72	3	1	0	refused	2	return CsSpan(line: 1, col: 1, end_col: 1, source_id: as_u32(cells[s]), expression: 0)
+spans.lsrk	72	3	1	0	refused	2	return CsSpan(line: 1, col: 1, end_col: 1, source_id: as_u32(cells[s]), expression: 0)
+spans.lsrk	72	3	0	1	refused	3	return CsSpan(line: 1, col: 1, end_col: 1, source_id: as_u32(cells[s]), expression: 0)
+spans.lsrk	72	3	1	2	refused	5	return CsSpan(line: 1, col: 1, end_col: 1, source_id: as_u32(cells[s]), expression: 0)
 spans.lsrk	72	3	1	2	refused	1	return CsSpan(line: 1, col: 1, end_col: 1, source_id: as_u32(cells[s]), expression: 0)
-spans.lsrk	72	3	1	2	refused	1	return CsSpan(line: 1, col: 1, end_col: 1, source_id: as_u32(cells[s]), expression: 0)
-spans.lsrk	72	3	1	0	refused	1	return CsSpan(line: 1, col: 1, end_col: 1, source_id: as_u32(cells[s]), expression: 0)
+spans.lsrk	72	3	1	0	refused	2	return CsSpan(line: 1, col: 1, end_col: 1, source_id: as_u32(cells[s]), expression: 0)
 spans.lsrk	73	2	+	-	refused	1	return CsSpan(line: as_u32(cells[s]), col: as_u32(cells[s+1]), end_col: as_u32(cells[s+2]), source_id: as_u32(cells[s+3]), expression: as_u32(cells[s+4]))
 spans.lsrk	73	2	+	-	refused	1	return CsSpan(line: as_u32(cells[s]), col: as_u32(cells[s+1]), end_col: as_u32(cells[s+2]), source_id: as_u32(cells[s+3]), expression: as_u32(cells[s+4]))
 spans.lsrk	73	2	+	-	refused	1	return CsSpan(line: as_u32(cells[s]), col: as_u32(cells[s+1]), end_col: as_u32(cells[s+2]), source_id: as_u32(cells[s+3]), expression: as_u32(cells[s+4]))
 spans.lsrk	73	2	+	-	refused	1	return CsSpan(line: as_u32(cells[s]), col: as_u32(cells[s+1]), end_col: as_u32(cells[s+2]), source_id: as_u32(cells[s+3]), expression: as_u32(cells[s+4]))
 spans.lsrk	73	3	4	5	refused	1	return CsSpan(line: as_u32(cells[s]), col: as_u32(cells[s+1]), end_col: as_u32(cells[s+2]), source_id: as_u32(cells[s+3]), expression: as_u32(cells[s+4]))
 spans.lsrk	73	3	1	2	refused	1	return CsSpan(line: as_u32(cells[s]), col: as_u32(cells[s+1]), end_col: as_u32(cells[s+2]), source_id: as_u32(cells[s+3]), expression: as_u32(cells[s+4]))
-spans.lsrk	73	3	4	3	refused	1	return CsSpan(line: as_u32(cells[s]), col: as_u32(cells[s+1]), end_col: as_u32(cells[s+2]), source_id: as_u32(cells[s+3]), expression: as_u32(cells[s+4]))
+spans.lsrk	73	3	4	3	refused	2	return CsSpan(line: as_u32(cells[s]), col: as_u32(cells[s+1]), end_col: as_u32(cells[s+2]), source_id: as_u32(cells[s+3]), expression: as_u32(cells[s+4]))
 spans.lsrk	73	3	2	1	refused	1	return CsSpan(line: as_u32(cells[s]), col: as_u32(cells[s+1]), end_col: as_u32(cells[s+2]), source_id: as_u32(cells[s+3]), expression: as_u32(cells[s+4]))
 spans.lsrk	73	3	3	2	refused	1	return CsSpan(line: as_u32(cells[s]), col: as_u32(cells[s+1]), end_col: as_u32(cells[s+2]), source_id: as_u32(cells[s+3]), expression: as_u32(cells[s+4]))
 spans.lsrk	73	3	3	4	refused	1	return CsSpan(line: as_u32(cells[s]), col: as_u32(cells[s+1]), end_col: as_u32(cells[s+2]), source_id: as_u32(cells[s+3]), expression: as_u32(cells[s+4]))
-spans.lsrk	73	3	2	3	refused	1	return CsSpan(line: as_u32(cells[s]), col: as_u32(cells[s+1]), end_col: as_u32(cells[s+2]), source_id: as_u32(cells[s+3]), expression: as_u32(cells[s+4]))
+spans.lsrk	73	3	2	3	refused	2	return CsSpan(line: as_u32(cells[s]), col: as_u32(cells[s+1]), end_col: as_u32(cells[s+2]), source_id: as_u32(cells[s+3]), expression: as_u32(cells[s+4]))
 spans.lsrk	73	3	1	0	refused	1	return CsSpan(line: as_u32(cells[s]), col: as_u32(cells[s+1]), end_col: as_u32(cells[s+2]), source_id: as_u32(cells[s+3]), expression: as_u32(cells[s+4]))
-spans.lsrk	79	1	rows[a*4]==175	false	refused	2	if rows[a*4]==175:
+spans.lsrk	79	1	rows[a*4]==175	false	refused	1	if rows[a*4]==175:
 spans.lsrk	79	1	==	!=	refused	1	if rows[a*4]==175:
-spans.lsrk	79	1	rows[a*4]==175	true	refused	2	if rows[a*4]==175:
+spans.lsrk	79	1	rows[a*4]==175	true	refused	4	if rows[a*4]==175:
 spans.lsrk	79	3	175	174	refused	1	if rows[a*4]==175:
 spans.lsrk	79	3	4	3	refused	1	if rows[a*4]==175:
-spans.lsrk	79	3	175	176	refused	1	if rows[a*4]==175:
-spans.lsrk	79	3	4	5	refused	1	if rows[a*4]==175:
-spans.lsrk	80	1	cells[x]<cells[y]	true	refused	1	if cells[x]<cells[y]: return -1
-spans.lsrk	80	1	<	<=	refused	2	if cells[x]<cells[y]: return -1
-spans.lsrk	80	1	cells[x]<cells[y]	false	refused	2	if cells[x]<cells[y]: return -1
+spans.lsrk	79	3	175	176	refused	2	if rows[a*4]==175:
+spans.lsrk	79	3	4	5	refused	2	if rows[a*4]==175:
+spans.lsrk	80	1	cells[x]<cells[y]	true	refused	2	if cells[x]<cells[y]: return -1
+spans.lsrk	80	1	<	<=	refused	1	if cells[x]<cells[y]: return -1
+spans.lsrk	80	1	cells[x]<cells[y]	false	refused	1	if cells[x]<cells[y]: return -1
 spans.lsrk	80	2	-	+	refused	0	if cells[x]<cells[y]: return -1
-spans.lsrk	80	3	1	0	refused	1	if cells[x]<cells[y]: return -1
-spans.lsrk	80	3	1	2	refused	1	if cells[x]<cells[y]: return -1
+spans.lsrk	80	3	1	0	refused	2	if cells[x]<cells[y]: return -1
+spans.lsrk	80	3	1	2	refused	2	if cells[x]<cells[y]: return -1
 spans.lsrk	81	1	>	>=	refused	2	if cells[x]>cells[y]: return 1
-spans.lsrk	81	1	cells[x]>cells[y]	false	refused	2	if cells[x]>cells[y]: return 1
-spans.lsrk	81	1	cells[x]>cells[y]	true	refused	2	if cells[x]>cells[y]: return 1
-spans.lsrk	81	3	1	0	refused	1	if cells[x]>cells[y]: return 1
+spans.lsrk	81	1	cells[x]>cells[y]	false	refused	1	if cells[x]>cells[y]: return 1
+spans.lsrk	81	1	cells[x]>cells[y]	true	refused	1	if cells[x]>cells[y]: return 1
+spans.lsrk	81	3	1	0	refused	2	if cells[x]>cells[y]: return 1
 spans.lsrk	81	3	1	2	refused	1	if cells[x]>cells[y]: return 1
 spans.lsrk	82	3	0	1	refused	1	return 0
 spans.lsrk	85	1	<	<=	refused	0	for i in 0..<4:
-spans.lsrk	85	3	4	3	refused	1	for i in 0..<4:
-spans.lsrk	85	3	4	5	refused	1	for i in 0..<4:
+spans.lsrk	85	3	4	3	refused	2	for i in 0..<4:
+spans.lsrk	85	3	4	5	refused	3	for i in 0..<4:
 spans.lsrk	86	1	<	<=	refused	2	if cells[u+i]<cells[v+i]: return -1
 spans.lsrk	86	1	cells[u+i]<cells[v+i]	true	refused	2	if cells[u+i]<cells[v+i]: return -1
 spans.lsrk	86	1	cells[u+i]<cells[v+i]	false	refused	2	if cells[u+i]<cells[v+i]: return -1
 spans.lsrk	86	2	+	-	refused	1	if cells[u+i]<cells[v+i]: return -1
 spans.lsrk	86	2	-	+	refused	0	if cells[u+i]<cells[v+i]: return -1
 spans.lsrk	86	2	+	-	refused	1	if cells[u+i]<cells[v+i]: return -1
-spans.lsrk	86	3	1	0	refused	1	if cells[u+i]<cells[v+i]: return -1
-spans.lsrk	86	3	1	2	refused	1	if cells[u+i]<cells[v+i]: return -1
-spans.lsrk	87	1	cells[u+i]>cells[v+i]	false	refused	3	if cells[u+i]>cells[v+i]: return 1
-spans.lsrk	87	1	cells[u+i]>cells[v+i]	true	refused	2	if cells[u+i]>cells[v+i]: return 1
-spans.lsrk	87	1	>	>=	refused	2	if cells[u+i]>cells[v+i]: return 1
+spans.lsrk	86	3	1	0	refused	3	if cells[u+i]<cells[v+i]: return -1
+spans.lsrk	86	3	1	2	refused	3	if cells[u+i]<cells[v+i]: return -1
+spans.lsrk	87	1	cells[u+i]>cells[v+i]	false	refused	1	if cells[u+i]>cells[v+i]: return 1
+spans.lsrk	87	1	cells[u+i]>cells[v+i]	true	refused	1	if cells[u+i]>cells[v+i]: return 1
+spans.lsrk	87	1	>	>=	refused	1	if cells[u+i]>cells[v+i]: return 1
 spans.lsrk	87	2	+	-	refused	1	if cells[u+i]>cells[v+i]: return 1
 spans.lsrk	87	2	+	-	refused	1	if cells[u+i]>cells[v+i]: return 1
-spans.lsrk	87	3	1	0	refused	1	if cells[u+i]>cells[v+i]: return 1
-spans.lsrk	87	3	1	2	refused	1	if cells[u+i]>cells[v+i]: return 1
+spans.lsrk	87	3	1	0	refused	4	if cells[u+i]>cells[v+i]: return 1
+spans.lsrk	87	3	1	2	refused	2	if cells[u+i]>cells[v+i]: return 1
 spans.lsrk	88	3	0	1	refused	1	return 0
 spans.lsrk	92	1	add>=n-at	false	refused	1	if add>=n-at: return n
-spans.lsrk	92	1	>=	>	SURVIVED	2	if add>=n-at: return n
-spans.lsrk	92	1	add>=n-at	true	refused	2	if add>=n-at: return n
+spans.lsrk	92	1	>=	>	SURVIVED	3	if add>=n-at: return n
+spans.lsrk	92	1	add>=n-at	true	refused	5	if add>=n-at: return n
 spans.lsrk	92	2	-	+	refused	1	if add>=n-at: return n
 spans.lsrk	93	2	+	-	refused	1	return at+add
 spans.lsrk	99	3	0	1	refused	1	var start: u32=0
-spans.lsrk	100	1	start<n	false	refused	2	while start<n:
-spans.lsrk	100	1	<	<=	refused	7	while start<n:
+spans.lsrk	100	1	start<n	false	refused	3	while start<n:
+spans.lsrk	100	1	<	<=	refused	6	while start<n:
 spans.lsrk	105	1	<	<=	refused	0	for k in start..<end:
-spans.lsrk	106	1	>=	>	refused	2	var right=i>=mid
+spans.lsrk	106	1	>=	>	refused	1	var right=i>=mid
 spans.lsrk	107	1	not	(removed)	refused	3	if not right and j<end:
-spans.lsrk	107	1	not right and j<end	false	refused	2	if not right and j<end:
-spans.lsrk	107	1	and	or	refused	3	if not right and j<end:
-spans.lsrk	107	1	<	<=	refused	2	if not right and j<end:
+spans.lsrk	107	1	not right and j<end	false	refused	1	if not right and j<end:
+spans.lsrk	107	1	and	or	refused	1	if not right and j<end:
+spans.lsrk	107	1	<	<=	refused	1	if not right and j<end:
 spans.lsrk	107	1	not right and j<end	true	refused	2	if not right and j<end:
 spans.lsrk	108	1	>	>=	refused	2	right=cs_walk_compare(a: src[from+i], b: src[from+j], rows:, cells:)>0
 spans.lsrk	108	2	+	-	refused	1	right=cs_walk_compare(a: src[from+i], b: src[from+j], rows:, cells:)>0
 spans.lsrk	108	2	+	-	refused	1	right=cs_walk_compare(a: src[from+i], b: src[from+j], rows:, cells:)>0
 spans.lsrk	108	3	0	1	refused	1	right=cs_walk_compare(a: src[from+i], b: src[from+j], rows:, cells:)>0
-spans.lsrk	109	1	right	true	refused	2	if right:
+spans.lsrk	109	1	right	true	refused	1	if right:
 spans.lsrk	109	1	right	false	refused	2	if right:
 spans.lsrk	110	2	+	-	refused	1	dst[to+k]=src[from+j]
 spans.lsrk	110	2	+	-	refused	1	dst[to+k]=src[from+j]
-spans.lsrk	111	3	1	0	refused	1	j+=1
-spans.lsrk	111	3	1	2	refused	1	j+=1
+spans.lsrk	111	3	1	0	refused	2	j+=1
+spans.lsrk	111	3	1	2	refused	3	j+=1
 spans.lsrk	113	2	+	-	refused	1	dst[to+k]=src[from+i]
 spans.lsrk	113	2	+	-	refused	1	dst[to+k]=src[from+i]
 spans.lsrk	114	3	1	2	refused	1	i+=1
-spans.lsrk	114	3	1	0	refused	1	i+=1
+spans.lsrk	114	3	1	0	refused	2	i+=1
 spans.lsrk	122	3	1	2	refused	1	var width: u32=1
-spans.lsrk	122	3	1	0	refused	6	var width: u32=1
-spans.lsrk	123	1	false	true	refused	2	var in_scratch=false
-spans.lsrk	124	1	true	false	refused	2	while true:
+spans.lsrk	122	3	1	0	refused	7	var width: u32=1
+spans.lsrk	123	1	false	true	refused	3	var in_scratch=false
 spans.lsrk	124	1	true	false	refused	1	while true:
+spans.lsrk	124	1	true	false	refused	2	while true:
 spans.lsrk	125	1	in_scratch	false	refused	2	if in_scratch:
-spans.lsrk	125	1	in_scratch	true	refused	1	if in_scratch:
+spans.lsrk	125	1	in_scratch	true	refused	2	if in_scratch:
 spans.lsrk	126	3	0	1	refused	1	cs_walk_merge_pass(src: scratch, from: 0, edit dst: edges, to: lo, n:, width:, rows:, cells:)
 spans.lsrk	128	3	0	1	refused	1	cs_walk_merge_pass(src: edges, from: lo, edit dst: scratch, to: 0, n:, width:, rows:, cells:)
-spans.lsrk	129	1	not	(removed)	refused	2	in_scratch=not in_scratch
-spans.lsrk	130	1	width>=n-width	true	refused	3	if width>=n-width: break
+spans.lsrk	129	1	not	(removed)	refused	3	in_scratch=not in_scratch
+spans.lsrk	130	1	width>=n-width	true	refused	1	if width>=n-width: break
 spans.lsrk	130	1	>=	>	SURVIVED	1	if width>=n-width: break
 spans.lsrk	130	1	width>=n-width	false	refused	2	if width>=n-width: break
 spans.lsrk	130	2	-	+	refused	1	if width>=n-width: break
-spans.lsrk	131	3	2	1	refused	6	width=width*2
-spans.lsrk	131	3	2	3	refused	1	width=width*2
-spans.lsrk	140	3	2	3	refused	1	let lo=ranges[list*2]
+spans.lsrk	131	3	2	1	refused	8	width=width*2
+spans.lsrk	131	3	2	3	refused	2	width=width*2
+spans.lsrk	140	3	2	3	refused	2	let lo=ranges[list*2]
 spans.lsrk	140	3	2	1	refused	1	let lo=ranges[list*2]
 spans.lsrk	141	2	+	-	refused	1	let hi=ranges[list*2+1]
-spans.lsrk	141	3	1	2	refused	1	let hi=ranges[list*2+1]
+spans.lsrk	141	3	1	2	refused	3	let hi=ranges[list*2+1]
 spans.lsrk	141	3	2	1	refused	1	let hi=ranges[list*2+1]
 spans.lsrk	141	3	1	0	refused	1	let hi=ranges[list*2+1]
 spans.lsrk	141	3	2	3	refused	1	let hi=ranges[list*2+1]
@@ -1100,238 +1100,238 @@ spans.lsrk	145	1	==	!=	refused	2	if rows[entry*4]==175:
 spans.lsrk	145	1	rows[entry*4]==175	false	refused	2	if rows[entry*4]==175:
 spans.lsrk	145	3	175	176	refused	1	if rows[entry*4]==175:
 spans.lsrk	145	3	4	5	refused	1	if rows[entry*4]==175:
-spans.lsrk	145	3	4	3	refused	1	if rows[entry*4]==175:
+spans.lsrk	145	3	4	3	refused	2	if rows[entry*4]==175:
 spans.lsrk	145	3	175	174	refused	1	if rows[entry*4]==175:
 spans.lsrk	147	2	+	-	refused	1	let pairs=as_u32(cells[slot+1])
-spans.lsrk	147	3	1	2	refused	1	let pairs=as_u32(cells[slot+1])
+spans.lsrk	147	3	1	2	refused	2	let pairs=as_u32(cells[slot+1])
 spans.lsrk	147	3	1	0	refused	1	let pairs=as_u32(cells[slot+1])
-spans.lsrk	148	1	ranges[pairs*2]<ranges[pairs*2+1]	true	refused	2	if ranges[pairs*2]<ranges[pairs*2+1]:
-spans.lsrk	148	1	<	<=	refused	2	if ranges[pairs*2]<ranges[pairs*2+1]:
-spans.lsrk	148	1	ranges[pairs*2]<ranges[pairs*2+1]	false	refused	2	if ranges[pairs*2]<ranges[pairs*2+1]:
+spans.lsrk	148	1	ranges[pairs*2]<ranges[pairs*2+1]	true	refused	3	if ranges[pairs*2]<ranges[pairs*2+1]:
+spans.lsrk	148	1	<	<=	refused	3	if ranges[pairs*2]<ranges[pairs*2+1]:
+spans.lsrk	148	1	ranges[pairs*2]<ranges[pairs*2+1]	false	refused	1	if ranges[pairs*2]<ranges[pairs*2+1]:
 spans.lsrk	148	2	+	-	refused	1	if ranges[pairs*2]<ranges[pairs*2+1]:
 spans.lsrk	148	3	1	2	refused	1	if ranges[pairs*2]<ranges[pairs*2+1]:
-spans.lsrk	148	3	2	3	refused	1	if ranges[pairs*2]<ranges[pairs*2+1]:
+spans.lsrk	148	3	2	3	refused	2	if ranges[pairs*2]<ranges[pairs*2+1]:
+spans.lsrk	148	3	2	1	refused	2	if ranges[pairs*2]<ranges[pairs*2+1]:
+spans.lsrk	148	3	1	0	refused	3	if ranges[pairs*2]<ranges[pairs*2+1]:
 spans.lsrk	148	3	2	1	refused	1	if ranges[pairs*2]<ranges[pairs*2+1]:
-spans.lsrk	148	3	1	0	refused	1	if ranges[pairs*2]<ranges[pairs*2+1]:
-spans.lsrk	148	3	2	1	refused	1	if ranges[pairs*2]<ranges[pairs*2+1]:
-spans.lsrk	148	3	2	3	refused	1	if ranges[pairs*2]<ranges[pairs*2+1]:
-spans.lsrk	149	3	2	1	refused	1	let first=edges[ranges[pairs*2]]
+spans.lsrk	148	3	2	3	refused	3	if ranges[pairs*2]<ranges[pairs*2+1]:
+spans.lsrk	149	3	2	1	refused	2	let first=edges[ranges[pairs*2]]
 spans.lsrk	149	3	2	3	refused	1	let first=edges[ranges[pairs*2]]
 spans.lsrk	151	2	+	-	refused	1	cells[slot]=cells[cs_walk_start(id: key, rows:)+3]
 spans.lsrk	151	3	3	2	refused	1	cells[slot]=cells[cs_walk_start(id: key, rows:)+3]
-spans.lsrk	151	3	3	4	refused	1	cells[slot]=cells[cs_walk_start(id: key, rows:)+3]
-spans.lsrk	152	1	false	true	refused	2	var in_scratch=false
+spans.lsrk	151	3	3	4	refused	2	cells[slot]=cells[cs_walk_start(id: key, rows:)+3]
+spans.lsrk	152	1	false	true	refused	1	var in_scratch=false
 spans.lsrk	153	1	>	>=	SURVIVED	2	if n>1: in_scratch=cs_walk_sort(lo:, n:, rows:, cells:, edit edges:, edit scratch:)
-spans.lsrk	153	1	n>1	true	refused	1	if n>1: in_scratch=cs_walk_sort(lo:, n:, rows:, cells:, edit edges:, edit scratch:)
+spans.lsrk	153	1	n>1	true	refused	2	if n>1: in_scratch=cs_walk_sort(lo:, n:, rows:, cells:, edit edges:, edit scratch:)
 spans.lsrk	153	1	n>1	false	refused	1	if n>1: in_scratch=cs_walk_sort(lo:, n:, rows:, cells:, edit edges:, edit scratch:)
-spans.lsrk	153	3	1	0	SURVIVED	1	if n>1: in_scratch=cs_walk_sort(lo:, n:, rows:, cells:, edit edges:, edit scratch:)
+spans.lsrk	153	3	1	0	SURVIVED	2	if n>1: in_scratch=cs_walk_sort(lo:, n:, rows:, cells:, edit edges:, edit scratch:)
 spans.lsrk	153	3	1	2	refused	1	if n>1: in_scratch=cs_walk_sort(lo:, n:, rows:, cells:, edit edges:, edit scratch:)
-spans.lsrk	154	1	in_scratch	true	refused	2	if in_scratch:
-spans.lsrk	154	1	in_scratch	false	refused	2	if in_scratch:
+spans.lsrk	154	1	in_scratch	true	refused	1	if in_scratch:
+spans.lsrk	154	1	in_scratch	false	refused	1	if in_scratch:
 spans.lsrk	155	1	<	<=	refused	0	for i in 0..<n:
 spans.lsrk	156	2	+	-	refused	1	edges[lo+i]=scratch[i]
-spans.lsrk	157	3	0	1	refused	1	var live: u32=0
+spans.lsrk	157	3	0	1	refused	2	var live: u32=0
 spans.lsrk	158	1	<	<=	refused	0	for i in 0..<n:
 spans.lsrk	159	2	+	-	refused	1	let entry=edges[lo+i]
 spans.lsrk	160	1	i+1<n	false	refused	2	if i+1<n:
 spans.lsrk	160	1	i+1<n	true	refused	1	if i+1<n:
-spans.lsrk	160	1	<	<=	refused	2	if i+1<n:
-spans.lsrk	160	2	+	-	refused	1	if i+1<n:
+spans.lsrk	160	1	<	<=	refused	1	if i+1<n:
+spans.lsrk	160	2	+	-	refused	3	if i+1<n:
 spans.lsrk	160	3	1	0	refused	1	if i+1<n:
-spans.lsrk	160	3	1	2	refused	1	if i+1<n:
-spans.lsrk	161	1	==	!=	refused	2	if cs_walk_compare(a: entry, b: edges[lo+i+1], rows:, cells:)==0: continue
+spans.lsrk	160	3	1	2	refused	3	if i+1<n:
+spans.lsrk	161	1	==	!=	refused	1	if cs_walk_compare(a: entry, b: edges[lo+i+1], rows:, cells:)==0: continue
 spans.lsrk	161	1	cs_walk_compare(a: entry, b: edges[lo+i+1], rows:, cells:)==0	true	refused	2	if cs_walk_compare(a: entry, b: edges[lo+i+1], rows:, cells:)==0: continue
-spans.lsrk	161	1	cs_walk_compare(a: entry, b: edges[lo+i+1], rows:, cells:)==0	false	refused	2	if cs_walk_compare(a: entry, b: edges[lo+i+1], rows:, cells:)==0: continue
-spans.lsrk	161	2	+	-	refused	3	if cs_walk_compare(a: entry, b: edges[lo+i+1], rows:, cells:)==0: continue
+spans.lsrk	161	1	cs_walk_compare(a: entry, b: edges[lo+i+1], rows:, cells:)==0	false	refused	1	if cs_walk_compare(a: entry, b: edges[lo+i+1], rows:, cells:)==0: continue
+spans.lsrk	161	2	+	-	refused	1	if cs_walk_compare(a: entry, b: edges[lo+i+1], rows:, cells:)==0: continue
 spans.lsrk	161	2	+	-	refused	1	if cs_walk_compare(a: entry, b: edges[lo+i+1], rows:, cells:)==0: continue
 spans.lsrk	161	3	1	0	refused	1	if cs_walk_compare(a: entry, b: edges[lo+i+1], rows:, cells:)==0: continue
 spans.lsrk	161	3	1	2	refused	1	if cs_walk_compare(a: entry, b: edges[lo+i+1], rows:, cells:)==0: continue
-spans.lsrk	161	3	0	1	refused	1	if cs_walk_compare(a: entry, b: edges[lo+i+1], rows:, cells:)==0: continue
-spans.lsrk	162	2	+	-	refused	1	edges[lo+live]=entry
+spans.lsrk	161	3	0	1	refused	3	if cs_walk_compare(a: entry, b: edges[lo+i+1], rows:, cells:)==0: continue
+spans.lsrk	162	2	+	-	refused	2	edges[lo+live]=entry
 spans.lsrk	163	3	1	0	refused	1	live+=1
-spans.lsrk	163	3	1	2	refused	1	live+=1
-spans.lsrk	164	2	+	-	refused	2	ranges[list*2+1]=lo+live
+spans.lsrk	163	3	1	2	refused	2	live+=1
+spans.lsrk	164	2	+	-	refused	1	ranges[list*2+1]=lo+live
 spans.lsrk	164	2	+	-	refused	1	ranges[list*2+1]=lo+live
 spans.lsrk	164	3	1	2	refused	1	ranges[list*2+1]=lo+live
-spans.lsrk	164	3	1	0	refused	1	ranges[list*2+1]=lo+live
-spans.lsrk	164	3	2	1	refused	1	ranges[list*2+1]=lo+live
-spans.lsrk	164	3	2	3	refused	1	ranges[list*2+1]=lo+live
+spans.lsrk	164	3	1	0	refused	2	ranges[list*2+1]=lo+live
+spans.lsrk	164	3	2	1	refused	2	ranges[list*2+1]=lo+live
+spans.lsrk	164	3	2	3	refused	4	ranges[list*2+1]=lo+live
 spans.lsrk	171	1	maps.len==0 or maps[0]>=maps.len	true	refused	2	if maps.len==0 or maps[0]>=maps.len: return false
 spans.lsrk	171	1	==	!=	refused	2	if maps.len==0 or maps[0]>=maps.len: return false
-spans.lsrk	171	1	maps.len==0 or maps[0]>=maps.len	false	refused	1	if maps.len==0 or maps[0]>=maps.len: return false
-spans.lsrk	171	1	>=	>	refused	2	if maps.len==0 or maps[0]>=maps.len: return false
+spans.lsrk	171	1	maps.len==0 or maps[0]>=maps.len	false	refused	2	if maps.len==0 or maps[0]>=maps.len: return false
+spans.lsrk	171	1	>=	>	refused	4	if maps.len==0 or maps[0]>=maps.len: return false
 spans.lsrk	171	1	false	true	refused	1	if maps.len==0 or maps[0]>=maps.len: return false
-spans.lsrk	171	1	or	and	refused	2	if maps.len==0 or maps[0]>=maps.len: return false
-spans.lsrk	171	3	0	1	refused	1	if maps.len==0 or maps[0]>=maps.len: return false
-spans.lsrk	171	3	0	1	refused	1	if maps.len==0 or maps[0]>=maps.len: return false
-spans.lsrk	172	1	!=	==	refused	1	if replies.len%5!=0 or replies.len/5!=requests.len: return false
-spans.lsrk	172	1	replies.len%5!=0 or replies.len/5!=requests.len	false	refused	2	if replies.len%5!=0 or replies.len/5!=requests.len: return false
+spans.lsrk	171	1	or	and	refused	1	if maps.len==0 or maps[0]>=maps.len: return false
+spans.lsrk	171	3	0	1	refused	3	if maps.len==0 or maps[0]>=maps.len: return false
+spans.lsrk	171	3	0	1	refused	2	if maps.len==0 or maps[0]>=maps.len: return false
 spans.lsrk	172	1	!=	==	refused	2	if replies.len%5!=0 or replies.len/5!=requests.len: return false
-spans.lsrk	172	1	false	true	refused	3	if replies.len%5!=0 or replies.len/5!=requests.len: return false
-spans.lsrk	172	1	or	and	refused	1	if replies.len%5!=0 or replies.len/5!=requests.len: return false
-spans.lsrk	172	1	replies.len%5!=0 or replies.len/5!=requests.len	true	refused	2	if replies.len%5!=0 or replies.len/5!=requests.len: return false
-spans.lsrk	172	3	5	4	refused	1	if replies.len%5!=0 or replies.len/5!=requests.len: return false
-spans.lsrk	172	3	5	6	refused	1	if replies.len%5!=0 or replies.len/5!=requests.len: return false
-spans.lsrk	172	3	5	6	refused	1	if replies.len%5!=0 or replies.len/5!=requests.len: return false
-spans.lsrk	172	3	0	1	refused	1	if replies.len%5!=0 or replies.len/5!=requests.len: return false
+spans.lsrk	172	1	replies.len%5!=0 or replies.len/5!=requests.len	false	refused	3	if replies.len%5!=0 or replies.len/5!=requests.len: return false
+spans.lsrk	172	1	!=	==	refused	2	if replies.len%5!=0 or replies.len/5!=requests.len: return false
+spans.lsrk	172	1	false	true	refused	1	if replies.len%5!=0 or replies.len/5!=requests.len: return false
+spans.lsrk	172	1	or	and	refused	4	if replies.len%5!=0 or replies.len/5!=requests.len: return false
+spans.lsrk	172	1	replies.len%5!=0 or replies.len/5!=requests.len	true	refused	1	if replies.len%5!=0 or replies.len/5!=requests.len: return false
+spans.lsrk	172	3	5	4	refused	3	if replies.len%5!=0 or replies.len/5!=requests.len: return false
+spans.lsrk	172	3	5	6	refused	2	if replies.len%5!=0 or replies.len/5!=requests.len: return false
+spans.lsrk	172	3	5	6	refused	3	if replies.len%5!=0 or replies.len/5!=requests.len: return false
+spans.lsrk	172	3	0	1	refused	4	if replies.len%5!=0 or replies.len/5!=requests.len: return false
 spans.lsrk	172	3	5	4	refused	1	if replies.len%5!=0 or replies.len/5!=requests.len: return false
 spans.lsrk	173	3	0	1	refused	1	let n=maps[0]
 spans.lsrk	174	1	<	<=	refused	0	for i in 0..<n:
-spans.lsrk	175	2	+	-	refused	1	let list=maps[i+1]
-spans.lsrk	175	3	1	0	refused	1	let list=maps[i+1]
+spans.lsrk	175	2	+	-	refused	2	let list=maps[i+1]
+spans.lsrk	175	3	1	0	refused	2	let list=maps[i+1]
 spans.lsrk	175	3	1	2	refused	1	let list=maps[i+1]
-spans.lsrk	176	1	ranges[list*2+1]-ranges[list*2]>scratch.len	true	refused	2	if ranges[list*2+1]-ranges[list*2]>scratch.len: return false
+spans.lsrk	176	1	ranges[list*2+1]-ranges[list*2]>scratch.len	true	refused	3	if ranges[list*2+1]-ranges[list*2]>scratch.len: return false
 spans.lsrk	176	1	ranges[list*2+1]-ranges[list*2]>scratch.len	false	refused	2	if ranges[list*2+1]-ranges[list*2]>scratch.len: return false
-spans.lsrk	176	1	>	>=	refused	1	if ranges[list*2+1]-ranges[list*2]>scratch.len: return false
+spans.lsrk	176	1	>	>=	refused	4	if ranges[list*2+1]-ranges[list*2]>scratch.len: return false
 spans.lsrk	176	1	false	true	refused	2	if ranges[list*2+1]-ranges[list*2]>scratch.len: return false
 spans.lsrk	176	2	+	-	refused	1	if ranges[list*2+1]-ranges[list*2]>scratch.len: return false
 spans.lsrk	176	2	-	+	refused	1	if ranges[list*2+1]-ranges[list*2]>scratch.len: return false
 spans.lsrk	176	3	2	3	refused	1	if ranges[list*2+1]-ranges[list*2]>scratch.len: return false
 spans.lsrk	176	3	1	0	refused	1	if ranges[list*2+1]-ranges[list*2]>scratch.len: return false
-spans.lsrk	176	3	2	1	refused	1	if ranges[list*2+1]-ranges[list*2]>scratch.len: return false
-spans.lsrk	176	3	2	1	refused	1	if ranges[list*2+1]-ranges[list*2]>scratch.len: return false
-spans.lsrk	176	3	1	2	refused	1	if ranges[list*2+1]-ranges[list*2]>scratch.len: return false
-spans.lsrk	176	3	2	3	refused	1	if ranges[list*2+1]-ranges[list*2]>scratch.len: return false
+spans.lsrk	176	3	2	1	refused	3	if ranges[list*2+1]-ranges[list*2]>scratch.len: return false
+spans.lsrk	176	3	2	1	refused	2	if ranges[list*2+1]-ranges[list*2]>scratch.len: return false
+spans.lsrk	176	3	1	2	refused	2	if ranges[list*2+1]-ranges[list*2]>scratch.len: return false
+spans.lsrk	176	3	2	3	refused	3	if ranges[list*2+1]-ranges[list*2]>scratch.len: return false
 spans.lsrk	177	1	<	<=	refused	0	for i in 0..<requests.len:
-spans.lsrk	180	1	rows[id*4]==175	false	refused	1	if rows[id*4]==175:
-spans.lsrk	180	1	rows[id*4]==175	true	refused	3	if rows[id*4]==175:
-spans.lsrk	180	1	==	!=	refused	2	if rows[id*4]==175:
-spans.lsrk	180	3	4	3	refused	1	if rows[id*4]==175:
-spans.lsrk	180	3	175	176	refused	1	if rows[id*4]==175:
+spans.lsrk	180	1	rows[id*4]==175	false	refused	3	if rows[id*4]==175:
+spans.lsrk	180	1	rows[id*4]==175	true	refused	1	if rows[id*4]==175:
+spans.lsrk	180	1	==	!=	refused	5	if rows[id*4]==175:
+spans.lsrk	180	3	4	3	refused	3	if rows[id*4]==175:
+spans.lsrk	180	3	175	176	refused	3	if rows[id*4]==175:
 spans.lsrk	180	3	4	5	refused	1	if rows[id*4]==175:
-spans.lsrk	180	3	175	174	refused	1	if rows[id*4]==175:
-spans.lsrk	181	2	+	-	refused	1	cells[start]=as_u64(replies[i*5+3])
+spans.lsrk	180	3	175	174	refused	2	if rows[id*4]==175:
+spans.lsrk	181	2	+	-	refused	4	cells[start]=as_u64(replies[i*5+3])
 spans.lsrk	181	3	5	6	refused	1	cells[start]=as_u64(replies[i*5+3])
-spans.lsrk	181	3	3	2	refused	1	cells[start]=as_u64(replies[i*5+3])
+spans.lsrk	181	3	3	2	refused	3	cells[start]=as_u64(replies[i*5+3])
 spans.lsrk	181	3	3	4	refused	1	cells[start]=as_u64(replies[i*5+3])
 spans.lsrk	181	3	5	4	refused	2	cells[start]=as_u64(replies[i*5+3])
 spans.lsrk	183	1	<	<=	refused	0	for j in 0..<5:
 spans.lsrk	183	3	5	4	refused	1	for j in 0..<5:
 spans.lsrk	183	3	5	6	refused	1	for j in 0..<5:
-spans.lsrk	184	2	+	-	refused	3	cells[start+j]=as_u64(replies[i*5+j])
 spans.lsrk	184	2	+	-	refused	1	cells[start+j]=as_u64(replies[i*5+j])
+spans.lsrk	184	2	+	-	refused	2	cells[start+j]=as_u64(replies[i*5+j])
 spans.lsrk	184	3	5	4	refused	1	cells[start+j]=as_u64(replies[i*5+j])
-spans.lsrk	184	3	5	6	refused	1	cells[start+j]=as_u64(replies[i*5+j])
+spans.lsrk	184	3	5	6	refused	2	cells[start+j]=as_u64(replies[i*5+j])
 spans.lsrk	185	1	<	<=	refused	0	for i in 0..<n:
 spans.lsrk	186	2	+	-	refused	1	cs_walk_rekey(list: maps[i+1], rows:, edit cells:, edit ranges:, edit edges:, edit scratch:)
 spans.lsrk	186	3	1	2	refused	1	cs_walk_rekey(list: maps[i+1], rows:, edit cells:, edit ranges:, edit edges:, edit scratch:)
 spans.lsrk	186	3	1	0	refused	1	cs_walk_rekey(list: maps[i+1], rows:, edit cells:, edit ranges:, edit edges:, edit scratch:)
-spans.lsrk	187	1	true	false	refused	2	return true
+spans.lsrk	187	1	true	false	refused	1	return true
 spans.lsrk	193	1	at>=count	false	refused	2	if at>=count: return CS_NONE
-spans.lsrk	193	1	at>=count	true	refused	2	if at>=count: return CS_NONE
-spans.lsrk	193	1	>=	>	refused	2	if at>=count: return CS_NONE
-spans.lsrk	219	1	right	true	refused	2	if right: from=cursor.j
-spans.lsrk	219	1	right	false	refused	3	if right: from=cursor.j
-spans.lsrk	220	1	==	!=	refused	3	if cursor.flip==0:
-spans.lsrk	220	1	cursor.flip==0	true	refused	3	if cursor.flip==0:
-spans.lsrk	220	1	cursor.flip==0	false	refused	2	if cursor.flip==0:
+spans.lsrk	193	1	at>=count	true	refused	4	if at>=count: return CS_NONE
+spans.lsrk	193	1	>=	>	refused	1	if at>=count: return CS_NONE
+spans.lsrk	219	1	right	true	refused	3	if right: from=cursor.j
+spans.lsrk	219	1	right	false	refused	1	if right: from=cursor.j
+spans.lsrk	220	1	==	!=	refused	1	if cursor.flip==0:
+spans.lsrk	220	1	cursor.flip==0	true	refused	1	if cursor.flip==0:
+spans.lsrk	220	1	cursor.flip==0	false	refused	1	if cursor.flip==0:
 spans.lsrk	220	3	0	1	refused	1	if cursor.flip==0:
-spans.lsrk	224	1	right	false	refused	2	if right:
+spans.lsrk	224	1	right	false	refused	1	if right:
 spans.lsrk	224	1	right	true	refused	1	if right:
-spans.lsrk	225	3	1	2	refused	1	cursor.j+=1
-spans.lsrk	225	3	1	0	refused	1	cursor.j+=1
-spans.lsrk	227	3	1	2	refused	1	cursor.i+=1
+spans.lsrk	225	3	1	2	refused	2	cursor.j+=1
+spans.lsrk	225	3	1	0	refused	2	cursor.j+=1
+spans.lsrk	227	3	1	2	refused	3	cursor.i+=1
 spans.lsrk	227	3	1	0	refused	1	cursor.i+=1
-spans.lsrk	228	3	1	0	refused	2	cursor.k+=1
-spans.lsrk	228	3	1	2	refused	1	cursor.k+=1
+spans.lsrk	228	3	1	0	refused	1	cursor.k+=1
+spans.lsrk	228	3	1	2	refused	2	cursor.k+=1
 spans.lsrk	239	2	-	+	refused	1	cursor.flip=1-cursor.flip
 spans.lsrk	239	3	1	0	refused	1	cursor.flip=1-cursor.flip
-spans.lsrk	239	3	1	2	refused	1	cursor.flip=1-cursor.flip
-spans.lsrk	240	1	cursor.width>=n-cursor.width	false	refused	2	if cursor.width>=n-cursor.width:
+spans.lsrk	239	3	1	2	refused	3	cursor.flip=1-cursor.flip
+spans.lsrk	240	1	cursor.width>=n-cursor.width	false	refused	1	if cursor.width>=n-cursor.width:
 spans.lsrk	240	1	>=	>	SURVIVED	2	if cursor.width>=n-cursor.width:
-spans.lsrk	240	1	cursor.width>=n-cursor.width	true	refused	2	if cursor.width>=n-cursor.width:
+spans.lsrk	240	1	cursor.width>=n-cursor.width	true	refused	1	if cursor.width>=n-cursor.width:
 spans.lsrk	240	2	-	+	refused	1	if cursor.width>=n-cursor.width:
-spans.lsrk	241	1	cursor.flip==1	true	refused	2	if cursor.flip==1:
-spans.lsrk	241	1	==	!=	refused	2	if cursor.flip==1:
+spans.lsrk	241	1	cursor.flip==1	true	refused	1	if cursor.flip==1:
+spans.lsrk	241	1	==	!=	refused	1	if cursor.flip==1:
 spans.lsrk	241	1	cursor.flip==1	false	refused	2	if cursor.flip==1:
-spans.lsrk	241	3	1	0	refused	1	if cursor.flip==1:
+spans.lsrk	241	3	1	0	refused	4	if cursor.flip==1:
 spans.lsrk	241	3	1	2	refused	1	if cursor.flip==1:
 spans.lsrk	242	1	<	<=	refused	0	for x in 0..<n:
-spans.lsrk	244	3	2	1	refused	6	cursor.phase=2
-spans.lsrk	244	3	2	3	refused	1	cursor.phase=2
+spans.lsrk	244	3	2	1	refused	7	cursor.phase=2
+spans.lsrk	244	3	2	3	refused	2	cursor.phase=2
 spans.lsrk	245	3	0	1	refused	1	cursor.i=0
-spans.lsrk	247	3	2	3	refused	1	cursor.width=cursor.width*2
-spans.lsrk	247	3	2	1	refused	6	cursor.width=cursor.width*2
-spans.lsrk	248	3	0	1	refused	1	cs_walk_map_run(edit cursor:, start: 0, n:)
-spans.lsrk	254	1	or	and	refused	2	if n==CS_NONE or scratch.len<n: return CsResult(status: CS_NONE, value: CS_NONE)
-spans.lsrk	254	1	<	<=	refused	2	if n==CS_NONE or scratch.len<n: return CsResult(status: CS_NONE, value: CS_NONE)
-spans.lsrk	254	1	n==CS_NONE or scratch.len<n	true	refused	1	if n==CS_NONE or scratch.len<n: return CsResult(status: CS_NONE, value: CS_NONE)
+spans.lsrk	247	3	2	3	refused	2	cursor.width=cursor.width*2
+spans.lsrk	247	3	2	1	refused	7	cursor.width=cursor.width*2
+spans.lsrk	248	3	0	1	refused	2	cs_walk_map_run(edit cursor:, start: 0, n:)
+spans.lsrk	254	1	or	and	refused	1	if n==CS_NONE or scratch.len<n: return CsResult(status: CS_NONE, value: CS_NONE)
+spans.lsrk	254	1	<	<=	refused	1	if n==CS_NONE or scratch.len<n: return CsResult(status: CS_NONE, value: CS_NONE)
+spans.lsrk	254	1	n==CS_NONE or scratch.len<n	true	refused	2	if n==CS_NONE or scratch.len<n: return CsResult(status: CS_NONE, value: CS_NONE)
 spans.lsrk	254	1	n==CS_NONE or scratch.len<n	false	refused	2	if n==CS_NONE or scratch.len<n: return CsResult(status: CS_NONE, value: CS_NONE)
-spans.lsrk	254	1	==	!=	refused	2	if n==CS_NONE or scratch.len<n: return CsResult(status: CS_NONE, value: CS_NONE)
+spans.lsrk	254	1	==	!=	refused	3	if n==CS_NONE or scratch.len<n: return CsResult(status: CS_NONE, value: CS_NONE)
 spans.lsrk	255	1	cursor.phase==0	true	refused	6	if cursor.phase==0:
-spans.lsrk	255	1	==	!=	refused	2	if cursor.phase==0:
-spans.lsrk	255	1	cursor.phase==0	false	refused	2	if cursor.phase==0:
+spans.lsrk	255	1	==	!=	refused	1	if cursor.phase==0:
+spans.lsrk	255	1	cursor.phase==0	false	refused	1	if cursor.phase==0:
 spans.lsrk	255	3	0	1	refused	1	if cursor.phase==0:
-spans.lsrk	256	1	n==0	false	refused	2	if n==0:
-spans.lsrk	256	1	n==0	true	refused	2	if n==0:
+spans.lsrk	256	1	n==0	false	refused	1	if n==0:
+spans.lsrk	256	1	n==0	true	refused	3	if n==0:
 spans.lsrk	256	1	==	!=	refused	2	if n==0:
 spans.lsrk	256	3	0	1	refused	1	if n==0:
 spans.lsrk	257	3	3	4	SURVIVED	1	cursor.phase=3
 spans.lsrk	257	3	3	2	refused	1	cursor.phase=3
-spans.lsrk	258	3	0	1	refused	1	return CsResult(status: CS_NONE, value: 0)
+spans.lsrk	258	3	0	1	refused	2	return CsResult(status: CS_NONE, value: 0)
 spans.lsrk	259	1	<	<=	refused	0	for x in 0..<n:
 spans.lsrk	261	3	1	0	refused	1	cursor.phase=1
-spans.lsrk	261	3	1	2	refused	1	cursor.phase=1
+spans.lsrk	261	3	1	2	refused	2	cursor.phase=1
 spans.lsrk	262	3	1	2	refused	1	cursor.width=1
-spans.lsrk	262	3	1	0	refused	6	cursor.width=1
+spans.lsrk	262	3	1	0	refused	7	cursor.width=1
 spans.lsrk	263	3	0	1	refused	1	cursor.flip=0
 spans.lsrk	264	3	0	1	refused	1	cursor.live=0
-spans.lsrk	265	3	0	1	refused	2	cs_walk_map_run(edit cursor:, start: 0, n:)
-spans.lsrk	267	1	==	!=	refused	7	if cursor.phase==1:
+spans.lsrk	265	3	0	1	refused	3	cs_walk_map_run(edit cursor:, start: 0, n:)
+spans.lsrk	267	1	==	!=	refused	8	if cursor.phase==1:
 spans.lsrk	267	1	cursor.phase==1	false	refused	7	if cursor.phase==1:
 spans.lsrk	267	1	cursor.phase==1	true	refused	1	if cursor.phase==1:
-spans.lsrk	267	3	1	0	refused	6	if cursor.phase==1:
+spans.lsrk	267	3	1	0	refused	7	if cursor.phase==1:
 spans.lsrk	267	3	1	2	refused	6	if cursor.phase==1:
-spans.lsrk	268	1	>	>=	refused	2	cs_walk_map_take(edit cursor:, edit order:, edit scratch:, right: reply>0)
-spans.lsrk	268	3	0	1	refused	1	cs_walk_map_take(edit cursor:, edit order:, edit scratch:, right: reply>0)
-spans.lsrk	270	1	cursor.phase==2	true	refused	2	if cursor.phase==2:
-spans.lsrk	270	1	cursor.phase==2	false	refused	8	if cursor.phase==2:
-spans.lsrk	270	1	==	!=	refused	7	if cursor.phase==2:
-spans.lsrk	270	3	2	3	refused	7	if cursor.phase==2:
-spans.lsrk	270	3	2	1	refused	6	if cursor.phase==2:
-spans.lsrk	271	1	reply!=0	true	refused	2	if reply!=0:
+spans.lsrk	268	1	>	>=	refused	1	cs_walk_map_take(edit cursor:, edit order:, edit scratch:, right: reply>0)
+spans.lsrk	268	3	0	1	refused	4	cs_walk_map_take(edit cursor:, edit order:, edit scratch:, right: reply>0)
+spans.lsrk	270	1	cursor.phase==2	true	refused	1	if cursor.phase==2:
+spans.lsrk	270	1	cursor.phase==2	false	refused	6	if cursor.phase==2:
+spans.lsrk	270	1	==	!=	refused	8	if cursor.phase==2:
+spans.lsrk	270	3	2	3	refused	6	if cursor.phase==2:
+spans.lsrk	270	3	2	1	refused	7	if cursor.phase==2:
+spans.lsrk	271	1	reply!=0	true	refused	1	if reply!=0:
 spans.lsrk	271	1	!=	==	refused	1	if reply!=0:
 spans.lsrk	271	1	reply!=0	false	refused	2	if reply!=0:
-spans.lsrk	271	3	0	1	refused	1	if reply!=0:
-spans.lsrk	273	3	1	2	refused	1	cursor.live+=1
+spans.lsrk	271	3	0	1	refused	2	if reply!=0:
+spans.lsrk	273	3	1	2	refused	2	cursor.live+=1
 spans.lsrk	273	3	1	0	refused	1	cursor.live+=1
-spans.lsrk	274	3	1	0	refused	6	cursor.i+=1
+spans.lsrk	274	3	1	0	refused	7	cursor.i+=1
 spans.lsrk	274	3	1	2	refused	1	cursor.i+=1
 spans.lsrk	275	1	cursor.phase==1	false	refused	1	while cursor.phase==1:
-spans.lsrk	275	1	==	!=	refused	3	while cursor.phase==1:
-spans.lsrk	275	3	1	2	refused	1	while cursor.phase==1:
+spans.lsrk	275	1	==	!=	refused	1	while cursor.phase==1:
+spans.lsrk	275	3	1	2	refused	2	while cursor.phase==1:
 spans.lsrk	275	3	1	0	refused	1	while cursor.phase==1:
-spans.lsrk	278	1	and	or	refused	2	if cursor.i<mid and cursor.j<end:
+spans.lsrk	278	1	and	or	refused	3	if cursor.i<mid and cursor.j<end:
 spans.lsrk	278	1	<	<=	refused	1	if cursor.i<mid and cursor.j<end:
-spans.lsrk	278	1	cursor.i<mid and cursor.j<end	true	refused	2	if cursor.i<mid and cursor.j<end:
-spans.lsrk	278	1	<	<=	refused	1	if cursor.i<mid and cursor.j<end:
-spans.lsrk	278	1	cursor.i<mid and cursor.j<end	false	refused	2	if cursor.i<mid and cursor.j<end:
-spans.lsrk	279	1	cursor.flip==0	true	refused	2	if cursor.flip==0: return CsResult(status: order[cursor.i], value: order[cursor.j])
-spans.lsrk	279	1	==	!=	refused	2	if cursor.flip==0: return CsResult(status: order[cursor.i], value: order[cursor.j])
+spans.lsrk	278	1	cursor.i<mid and cursor.j<end	true	refused	3	if cursor.i<mid and cursor.j<end:
+spans.lsrk	278	1	<	<=	refused	2	if cursor.i<mid and cursor.j<end:
+spans.lsrk	278	1	cursor.i<mid and cursor.j<end	false	refused	1	if cursor.i<mid and cursor.j<end:
+spans.lsrk	279	1	cursor.flip==0	true	refused	3	if cursor.flip==0: return CsResult(status: order[cursor.i], value: order[cursor.j])
+spans.lsrk	279	1	==	!=	refused	1	if cursor.flip==0: return CsResult(status: order[cursor.i], value: order[cursor.j])
 spans.lsrk	279	1	cursor.flip==0	false	refused	1	if cursor.flip==0: return CsResult(status: order[cursor.i], value: order[cursor.j])
 spans.lsrk	279	3	0	1	refused	1	if cursor.flip==0: return CsResult(status: order[cursor.i], value: order[cursor.j])
-spans.lsrk	281	1	cursor.k<end	false	refused	2	if cursor.k<end:
-spans.lsrk	281	1	cursor.k<end	true	refused	2	if cursor.k<end:
-spans.lsrk	281	1	<	<=	refused	2	if cursor.k<end:
-spans.lsrk	282	1	>=	>	refused	2	cs_walk_map_take(edit cursor:, edit order:, edit scratch:, right: cursor.i>=mid)
+spans.lsrk	281	1	cursor.k<end	false	refused	1	if cursor.k<end:
+spans.lsrk	281	1	cursor.k<end	true	refused	1	if cursor.k<end:
+spans.lsrk	281	1	<	<=	refused	3	if cursor.k<end:
+spans.lsrk	282	1	>=	>	refused	1	cs_walk_map_take(edit cursor:, edit order:, edit scratch:, right: cursor.i>=mid)
 spans.lsrk	284	1	<	<=	refused	7	if end<n:
 spans.lsrk	284	1	end<n	true	refused	7	if end<n:
 spans.lsrk	284	1	end<n	false	refused	1	if end<n:
-spans.lsrk	288	1	==	!=	refused	2	if cursor.phase==2:
+spans.lsrk	288	1	==	!=	refused	1	if cursor.phase==2:
 spans.lsrk	288	1	cursor.phase==2	true	refused	2	if cursor.phase==2:
-spans.lsrk	288	1	cursor.phase==2	false	refused	1	if cursor.phase==2:
+spans.lsrk	288	1	cursor.phase==2	false	refused	3	if cursor.phase==2:
 spans.lsrk	288	3	2	1	refused	1	if cursor.phase==2:
-spans.lsrk	288	3	2	3	refused	1	if cursor.phase==2:
+spans.lsrk	288	3	2	3	refused	2	if cursor.phase==2:
 spans.lsrk	289	1	cursor.i<n-1	true	refused	2	if cursor.i<n-1: return CsResult(status: order[cursor.i], value: order[cursor.i+1])
 spans.lsrk	289	1	cursor.i<n-1	false	refused	2	if cursor.i<n-1: return CsResult(status: order[cursor.i], value: order[cursor.i+1])
-spans.lsrk	289	1	<	<=	refused	2	if cursor.i<n-1: return CsResult(status: order[cursor.i], value: order[cursor.i+1])
-spans.lsrk	289	2	+	-	refused	2	if cursor.i<n-1: return CsResult(status: order[cursor.i], value: order[cursor.i+1])
+spans.lsrk	289	1	<	<=	refused	1	if cursor.i<n-1: return CsResult(status: order[cursor.i], value: order[cursor.i+1])
+spans.lsrk	289	2	+	-	refused	1	if cursor.i<n-1: return CsResult(status: order[cursor.i], value: order[cursor.i+1])
 spans.lsrk	289	2	-	+	refused	1	if cursor.i<n-1: return CsResult(status: order[cursor.i], value: order[cursor.i+1])
-spans.lsrk	289	3	1	0	refused	1	if cursor.i<n-1: return CsResult(status: order[cursor.i], value: order[cursor.i+1])
+spans.lsrk	289	3	1	0	refused	3	if cursor.i<n-1: return CsResult(status: order[cursor.i], value: order[cursor.i+1])
+spans.lsrk	289	3	1	2	refused	2	if cursor.i<n-1: return CsResult(status: order[cursor.i], value: order[cursor.i+1])
 spans.lsrk	289	3	1	2	refused	1	if cursor.i<n-1: return CsResult(status: order[cursor.i], value: order[cursor.i+1])
-spans.lsrk	289	3	1	2	refused	1	if cursor.i<n-1: return CsResult(status: order[cursor.i], value: order[cursor.i+1])
-spans.lsrk	289	3	1	0	refused	1	if cursor.i<n-1: return CsResult(status: order[cursor.i], value: order[cursor.i+1])
-spans.lsrk	291	3	1	2	refused	1	cursor.live+=1
+spans.lsrk	289	3	1	0	refused	2	if cursor.i<n-1: return CsResult(status: order[cursor.i], value: order[cursor.i+1])
+spans.lsrk	291	3	1	2	refused	2	cursor.live+=1
 spans.lsrk	291	3	1	0	refused	1	cursor.live+=1
-spans.lsrk	292	3	3	4	SURVIVED	1	cursor.phase=3
-spans.lsrk	292	3	3	2	refused	1	cursor.phase=3
+spans.lsrk	292	3	3	4	SURVIVED	2	cursor.phase=3
+spans.lsrk	292	3	3	2	refused	2	cursor.phase=3
