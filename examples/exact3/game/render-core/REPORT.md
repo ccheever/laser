@@ -17,16 +17,16 @@ The 12 complete sources cover 2,366 lines and the 41 partial
 sources cover 15,884. Rung 3 includes all 53 sources and 74
 test files, totaling 41,397 lines. The 19-line Cargo and Bun registration
 test remains at rung zero. No files are at rungs 1, 2 or 4.
-[SEAMS.tsv](SEAMS.tsv) has 21 published interfaces, 6 in use
-throughout their consumers and 81 still open. Those counts include
+[SEAMS.tsv](SEAMS.tsv) has 26 published interfaces, 6 in use
+throughout their consumers and 76 still open. Those counts include
 external dependencies and overlap in source lines.
 
 The [joined run](evidence.json) verified 371 functions on each target.
 Lean approved 1,838 of 2,350 sites with 512 runtime checks.
 The 98 import probes covered 484 fields. All 246 differential tests
 (14,094 rows) and 11 shared tests passed on native O3, native ASan
-and UBSan, Pilot and Wasm. Standalone handoffs passed 14 tests per
-target and rejected 359 sampled edits. All 480 directed faults were
+and UBSan, Pilot and Wasm. Standalone handoffs passed 19 tests per
+target and rejected 439 sampled edits. All 480 directed faults were
 refused. The cumulative sample rejected 2,702 of 2,800 changes.
 See the [survivors](mutation-survivors.tsv) for the 98 exceptions.
 
@@ -801,3 +801,12 @@ Explicit grouping fixed it. The first independent sample refused 36
 of 40 faults. Tests for the last aligned page and for excess padding
 caught all 40 on repeat. The first stock benchmark stopped with
 `the view has no camera`. Both arms now supply the same camera.
+
+## Instance and row handoffs
+
+The shared slot, range, look, record and cursor contracts independently
+rejected 80 sampled edits. The first slot test failed with LSR0109
+because the range constructor fields were out of declaration order.
+The first row Wasm probe returned `no replay exports` because it lacked
+the runner's test_rc_ prefix. The corrected entry points passed on all
+four arms. No consumer earned source credit from publication alone.

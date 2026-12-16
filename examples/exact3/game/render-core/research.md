@@ -1042,3 +1042,21 @@ controls. Preserve stale-token checks and first-use order. The
 [split loan proposal](device/research.md#rfc-candidate-for-disjoint-subranges)
 also applies to in-place span compaction. Review seats for Astra 6.3,
 Fable and Neon remain open under the lane restriction.
+
+## Instance and row interfaces
+
+[observed] The instance store treats one call as one use. A fresh slot
+must survive a second acquire, and releasing the last use has to report
+the untagged index before any reuse. The range tests vary each identity
+field independently. The cursor accepts a zero serial and a maximum
+serial, preserving the output on a lifetime miss. A pending view move
+and a world move do not consume one another. The five new tests in
+[shared/contracts](shared/contracts/) exercised each rule on native
+and Wasm. Both modules rejected their 40 sampled edits.
+
+[inferred] Counted map rows and explicit transfer of the previous
+cursor make lifetime boundaries visible. The constructor rejection
+shows the cost of writing named fields in declaration order. A
+language change allowing arbitrary field order would need to specify
+evaluation order for edits. No new production timing follows from a
+declaration or a standalone test. The ledger remains experimental.

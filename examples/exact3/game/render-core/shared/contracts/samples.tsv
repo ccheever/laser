@@ -358,3 +358,83 @@ pixel_hook.lsrk	38	==	!=	refused
 pixel_hook.lsrk	38	and	or	refused
 pixel_hook.lsrk	38	==	!=	refused
 pixel_hook.lsrk	38	==	!=	refused
+instance_slots.lsrk	11	row.uses==0xffffffff	true	refused
+instance_slots.lsrk	11	row.uses==0xffffffff	false	refused
+instance_slots.lsrk	11	==	!=	refused
+instance_slots.lsrk	12	row.uses!=0	true	refused
+instance_slots.lsrk	12	row.uses!=0	false	refused
+instance_slots.lsrk	12	!=	==	refused
+instance_slots.lsrk	15	index>=0x80000000	true	refused
+instance_slots.lsrk	15	>=	>	refused
+instance_slots.lsrk	15	index>=0x80000000	false	refused
+instance_slots.lsrk	17	not collide	false	refused
+instance_slots.lsrk	17	not	(removed)	refused
+instance_slots.lsrk	17	not collide	true	refused
+instance_slots.lsrk	17	|	&	refused
+instance_slots.lsrk	24	==	!=	refused
+instance_slots.lsrk	24	row.uses==0	true	refused
+instance_slots.lsrk	24	row.uses==0	false	refused
+instance_slots.lsrk	26	!=	==	refused
+instance_slots.lsrk	26	row.uses!=0	false	refused
+instance_slots.lsrk	26	row.uses!=0	true	refused
+instance_slots.lsrk	35	clock.next==0xffffffff or index>=0x80000000	true	refused
+instance_slots.lsrk	35	clock.next==0xffffffff or index>=0x80000000	false	refused
+instance_slots.lsrk	35	==	!=	refused
+instance_slots.lsrk	35	or	and	refused
+instance_slots.lsrk	35	>=	>	refused
+instance_slots.lsrk	35	false	true	refused
+instance_slots.lsrk	36	false	true	refused
+instance_slots.lsrk	36	len>0x80000000-index	false	refused
+instance_slots.lsrk	36	>	>=	refused
+instance_slots.lsrk	36	len>0x80000000-index	true	refused
+instance_slots.lsrk	36	-	+	refused
+instance_slots.lsrk	39	true	false	refused
+instance_slots.lsrk	42	==	!=	refused
+instance_slots.lsrk	42	and	or	refused
+instance_slots.lsrk	42	and	or	refused
+instance_slots.lsrk	42	==	!=	refused
+instance_slots.lsrk	42	==	!=	refused
+instance_slots.lsrk	42	and	or	refused
+instance_slots.lsrk	42	==	!=	refused
+instance_slots.lsrk	42	and	or	refused
+instance_slots.lsrk	42	==	!=	refused
+row_sessions.lsrk	6	owners!=2	true	refused
+row_sessions.lsrk	6	!=	==	refused
+row_sessions.lsrk	7	left.look<right.look	false	refused
+row_sessions.lsrk	7	<	<=	refused
+row_sessions.lsrk	7	left.look<right.look	true	refused
+row_sessions.lsrk	8	>	>=	refused
+row_sessions.lsrk	8	left.look>right.look	true	refused
+row_sessions.lsrk	9	left.known<right.known	true	refused
+row_sessions.lsrk	10	left.known>right.known	false	refused
+row_sessions.lsrk	10	>	>=	refused
+row_sessions.lsrk	15	row.known!=0	false	refused
+row_sessions.lsrk	15	row.known!=0	true	refused
+row_sessions.lsrk	15	!=	==	refused
+row_sessions.lsrk	16	search	true	refused
+row_sessions.lsrk	34	not	(removed)	refused
+row_sessions.lsrk	34	false	true	refused
+row_sessions.lsrk	34	not row.ordered	false	refused
+row_sessions.lsrk	34	not row.ordered	true	refused
+row_sessions.lsrk	35	true	false	refused
+row_sessions.lsrk	36	true	false	refused
+row_sessions.lsrk	39	row.pending	true	refused
+row_sessions.lsrk	39	false	true	refused
+row_sessions.lsrk	39	row.pending	false	refused
+row_sessions.lsrk	40	true	false	refused
+row_sessions.lsrk	45	view	false	refused
+row_sessions.lsrk	46	not	(removed)	refused
+row_sessions.lsrk	46	not row.pending	true	refused
+row_sessions.lsrk	46	not row.pending	false	refused
+row_sessions.lsrk	47	false	true	refused
+row_sessions.lsrk	49	row.watched	false	refused
+row_sessions.lsrk	49	row.watched	true	refused
+row_sessions.lsrk	50	!=	==	refused
+row_sessions.lsrk	50	row.born!=serial and row.ordered	true	refused
+row_sessions.lsrk	61	not cursor.valid or not equal	true	refused
+row_sessions.lsrk	61	not	(removed)	refused
+row_sessions.lsrk	61	not cursor.valid or not equal	false	refused
+row_sessions.lsrk	61	not	(removed)	refused
+row_sessions.lsrk	61	false	true	refused
+row_sessions.lsrk	63	true	false	refused
+row_sessions.lsrk	67	true	false	refused

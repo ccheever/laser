@@ -394,3 +394,12 @@ The frame adapter and emitter now use the device fallback directly.
 Pass producer and half-open instance bounds to rc_zero_lookup before
 issuing a nonzero draw. Discard the temporary binding after the draw.
 The frame exposes no retained loan of mapped order bytes.
+
+## Poses, change readers and record rows
+
+Storage supplies the lowest free index to instance_slots.lsrk. Records
+and producer can check a pose loan with the same module. Sync and
+producer share the order and lifetime rules in row_sessions.lsrk.
+Records, storage and spatial can forward the movement bits without
+re-reading the store. The slot table retains keys while occupied.
+Readers borrow the change payload only during the callback.

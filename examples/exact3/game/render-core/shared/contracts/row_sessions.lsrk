@@ -1,0 +1,68 @@
+from "types.lsrk" import RcLookRow, RcRecord
+
+// Supply the result of provider owner comparison. Interned ids identify
+// equal owners in this read but have no ordering of their own.
+pub fn rc_change_order(left,right: RcLookRow, owners: u32) -> u32:
+	if owners!=2: return owners
+	if left.look<right.look: return 1
+	if left.look>right.look: return 3
+	if left.known<right.known: return 1
+	if left.known>right.known: return 3
+	return 2
+
+// 0 absent, 1 direct change payload, 2 seeded search by owner.
+pub fn rc_change_read(row: RcLookRow, search: bool) -> u32:
+	if row.known!=0: return 0
+	if search: return 2
+	return 1
+
+// Record storage rows are distinct from the shader text row RcRow.
+// Scope and owner name retained keys in the allocating store.
+pub record RcStoreRow:
+	scope: u32
+	owner: u32
+	part: u32
+	value: RcRecord
+	ordered: bool
+	told: bool
+	pending: bool
+	watched: bool
+	born: u64
+	next: u32
+
+pub fn rc_watch(edit row: RcStoreRow) -> bool:
+	if not row.ordered: return false
+	row.watched=true
+	return true
+
+pub fn rc_enqueue_view(edit row: RcStoreRow) -> bool:
+	if row.pending: return false
+	row.pending=true
+	return true
+
+// Bit zero increments the revision. Bit one requests a pose rekey.
+pub fn rc_row_moved(edit row: RcStoreRow, serial: u64, view: bool) -> u32:
+	if view:
+		if not row.pending: return 0
+		row.pending=false
+	var work: u32=0
+	if row.watched: work=1
+	if row.born!=serial and row.ordered: work+=2
+	return work
+
+// The current scope retains the lifetime claim. Ask its provider for
+// equality before reading the serial. Zero is a valid recorded serial.
+pub record RcRestartCursor:
+	valid: bool
+	lifetime: u64
+	serial: u64
+
+pub fn rc_restart_since(cursor: RcRestartCursor, equal: bool, edit serial: u64) -> bool:
+	if not cursor.valid or not equal: return false
+	serial=cursor.serial
+	return true
+
+pub fn rc_restart_record(edit cursor: RcRestartCursor, lifetime,serial: u64) -> RcRestartCursor:
+	let old=cursor
+	cursor=RcRestartCursor(valid: true,lifetime:,serial:)
+	return old

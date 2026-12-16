@@ -248,3 +248,36 @@ before reusing those slots. Pack distinct nonempty spans in first-use
 order. The storage decision precedes installation and publication.
 Use rc_zero_lookup only in the current frame. Carry the enabled bit
 across a rebuild and leave the old device to retire its resources.
+
+### shared/contracts/instance_slots.lsrk
+
+Store an RcInstanceSlot at each occupied scope and owner key. On a
+miss reserve the lowest free index. rc_instance_take returns 0 for
+refusal, 1 for an added reference and 2 for a new slot. Only 2 marks
+the slot fresh and publishes the retained key. rc_instance_give
+returns the freed index or u32::MAX when there is none. Retire the
+generation at the tagged slot before recycling the index.
+
+RcRunClock belongs to the same instance store. rc_pose_issue writes
+the frozen RcPoseRange for a reserved run. Exhaustion or an extent
+outside the instance half leaves the loan and clock unchanged. Cancel
+the reservation on failure. Use rc_pose_matches after a lookup by
+first slot to reject a stale generation, length or owner.
+
+### shared/contracts/row_sessions.lsrk
+
+Supply the provider's owner order to rc_change_order. Equal owners
+compare by look id and then by kind, with a change before a known key.
+rc_change_read returns 0 for no value, 1 for direct access to the change
+and 2 for a seeded search. The change owns its value until sync returns.
+
+The record store owns RcStoreRow. Its owner and scope are retained
+indices. RcRow in types.lsrk is the shader table row. rc_watch refuses
+to watch unordered draws. rc_enqueue_view suppresses duplicates.
+On movement, rc_row_moved consumes the pending flag for a view update
+and returns a revision increment in bit 0 and a rekey request in bit 1.
+
+Keep one RcRestartCursor per reader. rc_restart_since accepts provider
+lifetime equality and writes the serial only on a hit. A serial of zero
+is valid. Retain the incoming lifetime before rc_restart_record. Release
+the returned lifetime exactly once when its valid bit is set.
