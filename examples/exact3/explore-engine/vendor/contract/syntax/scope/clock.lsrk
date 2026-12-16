@@ -1,0 +1,150 @@
+fn cs_scope_same(a,b: Slice[u8]) -> bool:
+  return a.len==b.len and a.eq_at(0,b)
+
+fn cs_clock_keyword(name: Slice[u8]) -> bool:
+  facets fuel
+  var lower: FixedArray[u8,12]=fixed_new()
+  if name.len>lower.len: return false
+  for i in 0..<name.len:
+    var c=name[i]
+    if c>=65 and c<=90: c+=32
+    lower[i]=c
+  let s=lower.as_slice().take(name.len)
+  return cs_scope_same(a:s,b:b"auto") or cs_scope_same(a:s,b:b"none") or cs_scope_same(a:s,b:b"inherit") or cs_scope_same(a:s,b:b"initial") or cs_scope_same(a:s,b:b"unset") or cs_scope_same(a:s,b:b"revert") or cs_scope_same(a:s,b:b"revert-layer")
+
+// A quoted keyword is CSS even when a timeline has that name.
+@export_abi
+fn cs_clock_decide(name: Slice[u8], quoted,visible,shadowed: bool) -> u32:
+  if not visible or shadowed: return 0
+  if not quoted: return 1
+  if cs_clock_keyword(name): return 0
+  return 2
+
+fn cs_clock_target(key,file: u32, own: bool, table,rows: Slice[u32], cells: Slice[u64], ranges,edges: Slice[u32], buf: Slice[u8]) -> u32:
+  if not own: return cs_sc_lookup(ns:6,key:,table:,ranges:,buf:)
+  let list=cs_sc_get(id:file,n:13,rows:,cells:)
+  for i in 0..<cs_walk_len(id:list,ranges:):
+    let decl=cs_sc_item(list:,n:i,ranges:,edges:)
+    let name=cs_sc_get(id:decl,n:0,rows:,cells:)
+    if cs_sc_eq(a:name,b:key,ranges:,buf:): return name
+  return CS_NONE
+
+fn cs_clock_attr(edit unknown: u32, a,file: u32, own: bool, table: Slice[u32], bound: Arena[u64], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edges: Slice[u32], edit buf: Slice[u8], edit p: CsScopePass, edit log: Slice[u32]) -> bool:
+  let prop=cs_sc_get(id:a,n:0,rows:,cells:)
+  let e=cs_sc_get(id:a,n:1,rows:,cells:)
+  let tag=cs_walk_tag(id:e,rows:)
+  if tag!=1 and tag!=7: return true
+  let at=cs_walk_start(id:e,rows:)
+  if cs_sc_word(id:prop,ranges:,buf:,word:b"animation-timeline") or cs_sc_word(id:prop,ranges:,buf:,word:b"animationTimeline"):
+    var key=as_u32(cells[at])
+    if tag==1:
+      let start=ranges[key*2]
+      let t=cs_sc_trim(buf.tail(start).take(cs_walk_len(id:key,ranges:)))
+      key=cs_sc_range(edit p:,edit ranges:,start:start+t.start,end:start+t.end)
+      if key==CS_NONE: return false
+    let to=cs_clock_target(key:,file:,own:,table:,rows:,cells:,ranges:,edges:,buf:)
+    let shadow=cs_sc_local(key:,bound:,ranges:,buf:)!=CS_NONE
+    let action=cs_clock_decide(name:buf.tail(ranges[2*key]).take(cs_walk_len(id:key,ranges:)),quoted:tag==1,visible:to!=CS_NONE,shadowed:shadow)
+    if action==1:
+      let text=cs_sc_format(edit p:,edit ranges:,edit buf:,fmt:b"-exact-clock(@)",a:to,b:0)
+      if text==CS_NONE: return false
+      cells[at]=as_u64(text)
+      rows[e*4+1]=1
+      return true
+    if action==2:
+      let msg=cs_sc_format(edit p:,edit ranges:,edit buf:,fmt:b"`@=\"#\"` is a string, not the declared `timeline #`: write it unquoted, `@=#`",a:prop,b:key)
+      if msg==CS_NONE: return false
+      p.status=1
+      return cs_sc_event(edit p:,edit log:,op:10,a:msg,b:as_u32(cells[at+1]),c:0)
+  if tag==7 and unknown==CS_NONE: unknown=a
+  return true
+
+fn cs_clock_attrs(list,style,file: u32, own: bool, table: Slice[u32], bound: Arena[u64], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edges: Slice[u32], edit buf: Slice[u8], edit p: CsScopePass, edit log: Slice[u32]) -> bool:
+  var unknown=CS_NONE
+  for i in 0..<cs_walk_len(id:list,ranges:):
+    let a=cs_sc_item(list:,n:i,ranges:,edges:)
+    if not cs_clock_attr(edit unknown:,a:,file:,own:,table:,bound:,edit rows:,edit cells:,edit ranges:,edges:,edit buf:,edit p:,edit log:): return false
+    if p.status!=0: return true
+  // The original examines every Ident, after checking the whole style
+  // for quoted declarations. A later quoted error takes precedence.
+  if style!=CS_NONE and unknown!=CS_NONE:
+    let prop=cs_sc_get(id:unknown,n:0,rows:,cells:)
+    let e=cs_sc_get(id:unknown,n:1,rows:,cells:)
+    let key=cs_sc_get(id:e,n:0,rows:,cells:)
+    let head=cs_sc_format(edit p:,edit ranges:,edit buf:,fmt:b"`@=#` in `style ",a:prop,b:key)
+    if head==CS_NONE: return false
+    let tail=cs_sc_format(edit p:,edit ranges:,edit buf:,fmt:b"@`: no `timeline #` is declared or used",a:style,b:key)
+    if tail==CS_NONE: return false
+    ranges[head*2+1]=p.bytes
+    p.status=2
+    return cs_sc_event(edit p:,edit log:,op:11,a:head,b:cs_sc_get(id:unknown,n:2,rows:,cells:),c:0)
+  return true
+
+record CsClockFrame:
+  list: u32
+  next: u32
+  mark: u32
+  child: u32
+
+fn cs_clock_locals(c: u32, rows: Slice[u32], cells: Slice[u64], ranges,edges: Slice[u32], edit bound: Arena[u64]) -> bool:
+  let fields=b"\x01\x02\x05\x07\x08\x09\x0a\x13"
+  for j in 0..<fields.len:
+    let n=as_u32(fields[j])
+    var list=cs_sc_get(id:c,n:,rows:,cells:)
+    if n==19: list=cs_sc_get(id:list,n:2,rows:,cells:)
+    for i in 0..<cs_walk_len(id:list,ranges:):
+      let item=cs_sc_item(list:,n:i,ranges:,edges:)
+      if not bound.push(as_u64(cs_sc_get(id:item,n:0,rows:,cells:))): return false
+  return true
+
+@export_abi
+pub fn cs_resolve_clock_timelines(file: u32, own: bool, table: Slice[u32], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edges: Slice[u32], edit buf: Slice[u8], edit meta: Slice[u32], edit log: Slice[u32]) -> u32:
+  facets fuel
+  var p=cs_sc_begin(meta:,mode:0)
+  var bound: Arena[u64]=arena_new(0)
+  var stack: Arena[CsClockFrame]=arena_new(0)
+  let styles=cs_sc_get(id:file,n:7,rows:,cells:)
+  for i in 0..<cs_walk_len(id:styles,ranges:):
+    let s=cs_sc_item(list:styles,n:i,ranges:,edges:)
+    let name=cs_sc_get(id:s,n:0,rows:,cells:)
+    let attrs=cs_sc_get(id:s,n:3,rows:,cells:)
+    if not cs_clock_attrs(list:attrs,style:name,file:,own:,table:,bound:,edit rows:,edit cells:,edit ranges:,edges:,edit buf:,edit p:,edit log:): return CS_NONE
+    if p.status!=0: return cs_sc_finish(p:,edit meta:)
+  if own and cs_walk_len(id:cs_sc_get(id:file,n:13,rows:,cells:),ranges:)==0: return cs_sc_finish(p:,edit meta:)
+  if not own and table.len==0: return cs_sc_finish(p:,edit meta:)
+  let comps=cs_sc_get(id:file,n:26,rows:,cells:)
+  for i in 0..<cs_walk_len(id:comps,ranges:):
+    let c=cs_sc_item(list:comps,n:i,ranges:,edges:)
+    if not cs_clock_locals(c:,rows:,cells:,ranges:,edges:,edit bound:): return CS_NONE
+    let view=cs_sc_get(id:c,n:16,rows:,cells:)
+    if not stack.push(CsClockFrame(list:view,next:0,mark:0,child:0)): return CS_NONE
+    while stack.len>0:
+      let top=stack.len-1
+      var frame=stack[top]
+      let node=cs_sc_item(list:frame.list,n:frame.next,ranges:,edges:)
+      if node==CS_NONE:
+        cs_sc_pop(edit bound:,mark:frame.mark)
+        stack.pop()
+        continue
+      if frame.child==0 and cs_walk_tag(id:node,rows:)==0:
+        let attrs=cs_sc_get(id:node,n:2,rows:,cells:)
+        if not cs_clock_attrs(list:attrs,style:CS_NONE,file:,own:,table:,bound:,edit rows:,edit cells:,edit ranges:,edges:,edit buf:,edit p:,edit log:): return CS_NONE
+        if p.status!=0: return cs_sc_finish(p:,edit meta:)
+      var cur=cs_scoped_child_lists(root:node,mutable:true,rows:,cells:,ranges:)
+      cur.front=frame.child
+      let item=cs_walk_next(edit cur:,reverse:false,rows:,cells:,ranges:,edges:)
+      if not item.present:
+        frame.next+=1
+        frame.child=0
+        stack[top]=frame
+        continue
+      frame.child+=1
+      stack[top]=frame
+      if not stack.push(CsClockFrame(list:item.value,next:0,mark:bound.len,child:0)): return CS_NONE
+      var j=0
+      while true:
+        let key=cs_binds_at(names:item.binds.names,single:item.single,index:item.binds.index,at:j,ranges:,edges:)
+        if key==CS_NONE: break
+        if not bound.push(as_u64(key)): return CS_NONE
+        j+=1
+  return cs_sc_finish(p:,edit meta:)

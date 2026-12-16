@@ -1,0 +1,22 @@
+fn plan_builder_timer_row(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], edit code: Arena[u8], edit bodies: Arena[PlanText], edit links: Arena[u32], interval_ms, action: u32, once, frame, change: bool) -> u32:
+	facets no_gc, fuel
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var values: Arena[PlanValue]=arena_new(0)
+	let always=plan_builder_constant(edit pool:, edit spans:, edit text:, edit index:, edit code:, edit bodies:, edit links:, slots:, values:, v: plan_value_bool(true))
+	if always.offset==PLAN_NONE: return PLAN_NONE
+	let name_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: b"")
+	if name_id==PLAN_NONE: return PLAN_NONE
+	let row=plan_schema_timers_pack(PlanTimersRow(change:, wait: 0, max_ms: 0, tolerance_ms: 0, interval_ms:, action:, once:, frame:, name: PlanStrId(index: name_id), gated: false, gate: always, keyed: false, key: always))
+	return plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_TIMERS, row: row.as_slice())
+
+fn plan_builder_timer(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], edit code: Arena[u8], edit bodies: Arena[PlanText], edit links: Arena[u32], interval_ms, action: u32, once: bool) -> u32:
+	facets no_gc, fuel
+	return plan_builder_timer_row(edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, edit code:, edit bodies:, edit links:, interval_ms:, action:, once:, frame: false, change: false)
+
+fn plan_builder_frame_timer(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], edit code: Arena[u8], edit bodies: Arena[PlanText], edit links: Arena[u32], action: u32) -> u32:
+	facets no_gc, fuel
+	return plan_builder_timer_row(edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, edit code:, edit bodies:, edit links:, interval_ms: 0, action:, once: false, frame: true, change: false)
+
+fn plan_builder_change_task(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], edit code: Arena[u8], edit bodies: Arena[PlanText], edit links: Arena[u32], action: u32) -> u32:
+	facets no_gc, fuel
+	return plan_builder_timer_row(edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, edit code:, edit bodies:, edit links:, interval_ms: 0, action:, once: true, frame: false, change: true)

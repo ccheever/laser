@@ -2,6 +2,7 @@ import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
 from replay import cases
 import results
+from outcome import outcome
 
 env=os.environ
 work=Path(env["TMPDIR"]).resolve()
@@ -24,8 +25,12 @@ def run(*args, reject=False, **kwargs):
     stage['commands'].append(command)
     print(command[:155],flush=True)
     p=subprocess.run(args,capture_output=True,text=True,**kwargs)
-    if bool(p.returncode)!=reject:
-        raise RuntimeError(command+'\n'+clean(p.stdout[:1400]+p.stdout[-500:]+p.stderr[-3000:]))
+    if p.returncode!=int(reject):
+        log=clean(p.stderr+'\n'+p.stdout)
+        path=work/('failed-command-'+str(len(stage['commands']))+'.log')
+        path.write_text(log)
+        print(log,file=sys.stderr,flush=True)
+        raise RuntimeError(command+'\n'+clean(str(path))+'\n'+log)
     return p.stdout
 
 
@@ -85,14 +90,19 @@ def replay():
     path=src.parent/'replay.lsrk'
     code=src.read_text()
     path.write_text(code+'\n'+tests)
-    result=json.loads(run(laser,'test',path,'--json'))
+    raw=run(laser,'test',path,'--json','--native-timeout-ms','3600000')
+    assert outcome(0,raw,path.read_text(),path)['result']=='SURVIVED'
+    result=json.loads(raw)
+    stage['test_report_version']=result['test_report_version']
     assert result['ok'] and result['arms']==['native-o3','native-asan-ubsan','pilot']
     assert result['passed']==tests.count('pub fn test_web_')
     stage.update(passed=result['passed'],arms=result['arms'])
-    print(result)
+    print(result["passed"],result["arms"],flush=True)
     wasm=work/'replay.wasm'
     run(laser,'build',path,'--release','--lean','--target=wasm32','-o',wasm)
     stage['wasm32']=json.loads(run('node','oracle/wasm.mjs',wasm,str(result['passed'])))
+    from check_runner import controls
+    stage['runner_controls']=controls(work)
     if mode=='k': return
     from mutate import subset
     env['WEB_SHARED']=str(Path('..').resolve())
@@ -100,13 +110,27 @@ def replay():
     path=work/'fault.lsrk'
     faults=[('canonical','src[at]==48','src[at]==49'),('max unit','unit>65535: return -1','unit>=65535: return -1'),
             ('unit visits','visits+=1\n\t\t\tlet pair','visits+=0\n\t\t\tlet pair'),
-            ('query limit','length>16777216','length>=16777216')]
+            ('query limit','length>16777216','length>=16777216'),
+            ('m1','stop-at>1','stop-at>2'),
+            ('m2','end-at<=suffix.len','end-at<suffix.len'),
+            ('m3','pair&1023','pair&1022'),
+            ('m4','bytes>16777216','bytes>=16777216'),
+            ('m5','if pos!=sources.len: return 1','')]
+    path.write_text(code)
+    flags=['--json','--native-timeout-ms','3600000']
+    control=outcome(0,run(laser,'test',path,*flags),code,path)
+    assert control['result']=='SURVIVED'
+    stage['control_passed']=control['passed']
     stage['refused']=[]
+    stage['fault_tests']={}
     for label,a,b in faults:
         assert code.count(a)==1,a
         path.write_text(code.replace(a,b))
-        r=json.loads(run(laser,'test',path,'--json',reject=True))
-        assert r['failed'] and not r['ok']
+        raw=run(laser,'test',path,*flags,reject=True)
+        r=outcome(1,raw,path.read_text(),path)
+        if r['result']!='refused':
+            raise RuntimeError(label+' did not yield a completed failing test: '+raw)
+        stage['fault_tests'][label]=r['failed_tests']
         stage['refused'].append(label)
 
 
@@ -116,11 +140,6 @@ def harvest():
     run('python3','-B','oracle/limits.py')
     run('python3','-B','oracle/bypass.py')
     results.native(work,stage)
-
-
-def audit():
-    run('python3','-B','oracle/audit.py')
-    results.audit(work,report)
 
 
 def main():
@@ -135,11 +154,17 @@ def main():
     if mode in ['harvest','check']: harvest()
     if mode!='bench': replay()
     if mode=='check':
-        audit()
         import suite
+        audit_cmd=['python3','-B','oracle/audit.py']
+        stage['commands'].append(shlex.join(audit_cmd))
         stage=report['rung3']=dict(commands=[])
-        if not suite.suite(work,rust,run,clean,stage):
-            report['failures'].append('Integrated suite failed. See rung3 for the affected commands.')
+        # A serial mutation worker can run alongside the linked Cargo tests.
+        with subprocess.Popen(audit_cmd) as audit:
+            if not suite.suite(work,rust,run,clean,stage):
+                report['failures'].append('Integrated suite failed. See rung3 for the affected commands.')
+            if audit.wait()!=0:
+                raise RuntimeError('mutation worker failed')
+        results.audit(work,report)
         if any(stage.get(k,{}).get('failed') for k in ('authored-data','app-data')):
             from reference import run_reference
             report['reference']=run_reference(work,rust)

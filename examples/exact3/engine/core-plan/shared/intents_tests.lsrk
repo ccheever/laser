@@ -1,0 +1,82 @@
+from "types.lsrk" import CpActionIntents
+from "intent_types.lsrk" import CpIntentRow
+from "intent_types.lsrk" import CpIntentBatch
+from "intents.lsrk" import cp_intent_begin
+from "intents.lsrk" import cp_intent_push
+from "intents.lsrk" import cp_intent_publish
+from "intents.lsrk" import cp_intent_first
+from "intents.lsrk" import cp_intent_row
+from "intents.lsrk" import cp_intent_discard
+
+pub fn test_cp_intent_order() -> bool:
+	facets no_gc, fuel
+	var batch=cp_intent_begin()
+	var rows: Arena[CpIntentRow]=arena_new(0)
+	for i in 0..<4:
+		for kind in 0..<5:
+			var key: u64=0
+			if kind==0: key=0xffffffff
+			if kind==2 or kind==3: key=0xffffffffffffffff-as_u64(i)
+			if not cp_intent_push(edit batch:, edit rows:, kind:, key:, payload: i+1): return false
+			if cp_intent_first(batch:, kind:)!=0: return false
+	if not cp_intent_push(edit batch:, edit rows:, kind: 5, key: 0xffffffffffffffff, payload: 0): return false
+	if cp_intent_push(edit batch:, edit rows:, kind: 5, key: 0, payload: 0): return false
+	if not cp_intent_publish(edit batch:, edit rows:, reset: true): return false
+	if cp_intent_publish(edit batch:, edit rows:, reset: false): return false
+	if cp_intent_push(edit batch:, edit rows:, kind: 1, key: 0, payload: 10): return false
+	if batch.lists.did_reset!=1 or rows.len!=21: return false
+	if batch.lists.writes!=1 or batch.lists.journal!=2 or batch.lists.demands!=3: return false
+	if batch.lists.sends!=4 or batch.lists.commands!=5 or batch.lists.head!=21: return false
+	for kind in 0..<5:
+		var id=cp_intent_first(batch:, kind:)
+		for i in 0..<4:
+			if id!=kind+1+5*i: return false
+			let row=cp_intent_row(batch:, rows:, id:)
+			if row.kind!=kind or row.payload!=i+1: return false
+			if kind==0 and row.key!=0xffffffff: return false
+			if (kind==2 or kind==3) and row.key!=0xffffffffffffffff-as_u64(i): return false
+			if (kind==1 or kind==4) and row.key!=0: return false
+			id=row.next
+		if id!=0: return false
+	let head=cp_intent_row(batch:, rows:, id: cp_intent_first(batch:, kind: 5))
+	if head.next!=0 or head.kind!=5 or head.payload!=0 or head.key!=0xffffffffffffffff: return false
+	cp_intent_discard(edit batch:, edit rows:)
+	if not cp_intent_publish(edit batch:, edit rows:, reset: false): return false
+	for kind in 0..<6:
+		if cp_intent_first(batch:, kind:)!=0: return false
+	return rows.len==0 and batch.lists.did_reset==0
+
+pub fn test_cp_intent_refusal() -> bool:
+	facets no_gc, fuel
+	var batch=cp_intent_begin()
+	var rows: Arena[CpIntentRow]=arena_new(24)
+	if cp_intent_push(edit batch:, edit rows:, kind: 2, key: 10, payload: 5): return false
+	if cp_intent_push(edit batch:, edit rows:, kind: 5, key: 0, payload: 1): return false
+	if cp_intent_push(edit batch:, edit rows:, kind: 0, key: 0x100000000, payload: 1): return false
+	for i in 0..<5:
+		if i==2: continue
+		if cp_intent_push(edit batch:, edit rows:, kind: i, key: 0, payload: 0): return false
+		if i==1 or i==4:
+			if cp_intent_push(edit batch:, edit rows:, kind: i, key: 1, payload: 1): return false
+	if rows.len!=0: return false
+	if not cp_intent_push(edit batch:, edit rows:, kind: 2, key: 0, payload: 0): return false
+	if cp_intent_push(edit batch:, edit rows:, kind: 2, key: 5, payload: 4): return false
+	if rows.len!=1 or batch.lists.demands!=1: return false
+	cp_intent_discard(edit batch:, edit rows:)
+	if not cp_intent_push(edit batch:, edit rows:, kind: 5, key: 0, payload: 0): return false
+	if not cp_intent_publish(edit batch:, edit rows:, reset: false): return false
+	if batch.lists.demands!=0 or batch.lists.head!=1 or batch.lists.did_reset!=0: return false
+	return cp_intent_row(batch:, rows:, id: 1).key==0
+
+pub fn cp_intent_contract(op, n: u32) -> u32:
+	facets no_gc, fuel
+	var batch=cp_intent_begin()
+	var rows: Arena[CpIntentRow]=arena_new(0)
+	if op==0:
+		if cp_intent_push(edit batch:, edit rows:, kind: n, key: 0, payload: 0): return 1
+		return 0
+	if not cp_intent_push(edit batch:, edit rows:, kind: 4, key: 0, payload: 17): return 0
+	if op!=2:
+		if not cp_intent_publish(edit batch:, edit rows:, reset: false): return 0
+	if op==1: return cp_intent_first(batch:, kind: n)
+	return cp_intent_row(batch:, rows:, id: n).payload

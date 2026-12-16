@@ -1,0 +1,68 @@
+from pathlib import Path
+import re,shutil,subprocess,os,json,sys
+root=Path(__file__).resolve().parents[2]
+rust=Path(os.environ['RUST_TREE']).resolve()
+tmp=Path(os.environ['TMPDIR']).resolve()
+tree=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'ts-build'/'overlay'
+src=tree/'js/ts-build/src'
+
+def overlay():
+    # Isolate the crate and workspace manifests. Other packages use the
+    # original read-only files, with their relative workspace layout.
+    tree.mkdir(parents=True,exist_ok=True)
+    (tree/'js').mkdir(exist_ok=True)
+    for directory in [rust,rust/'js']:
+        for p in directory.iterdir():
+            dst=tree/p.relative_to(rust)
+            if p.name in ['.git','target','js','ts-build','Cargo.lock']: continue
+            if not dst.is_symlink() and not dst.exists(): dst.symlink_to(p)
+    if src.parent.exists(): shutil.rmtree(src.parent)
+    shutil.copytree(rust/'js/ts-build',src.parent)
+    manifest=src.parent/'Cargo.toml'
+    manifest.write_text(manifest.read_text().replace('[dependencies]','[dependencies]\nts-k-ffi = { path = "ffi" }'))
+    lock=(rust/'Cargo.lock').read_text()
+    a=lock.index('dependencies = [',lock.index('name = "exact-js-ts-build"'))
+    b=lock.index(']',a)
+    (tree/'Cargo.lock').write_text(lock[:b]+' "ts-k-ffi",\n'+lock[b:]+'\n[[package]]\nname = "ts-k-ffi"\nversion = "0.0.0"\n')
+    ffi=src.parent/'ffi'
+    ffi.mkdir()
+    (ffi/'Cargo.toml').write_text('[package]\nname="ts-k-ffi"\nversion="0.0.0"\nedition="2021"\n[lib]\npath="lib.rs"\n')
+    abi=tmp/'abi'
+    objects=[]
+    for c in sorted(abi.glob('*.c')):
+        subprocess.run(['clang','-std=c11','-O3','-ffp-contract=off','-c',c,'-o',c.with_suffix('.o')],check=True)
+        objects.append(c.with_suffix('.o'))
+    subprocess.run(['ar','rcs',tmp/'libtsbuild.a',*objects],check=True)
+    (ffi/'build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native='+str(tmp)+'");println!("cargo:rustc-link-lib=static=tsbuild");}\n')
+    library=''
+    for file in sorted(abi.glob('*.rs')):
+        code=file.read_text()
+        if 'pub fn ts_' not in code: continue
+        # Record completed calls at the generated safe boundary for the audit.
+        code=re.sub(r'(pub fn (ts_\w+)\([^\n]+\{\n)',r'\1    eprintln!("TS_K_CALL \2");\n',code)
+        library+='pub mod '+file.stem+' {\n'+code+'}\n'
+    (ffi/'lib.rs').write_text(library)
+    shutil.copy(root/'oracle/adapter/define.rs',src/'define.rs')
+    for path in ['src/tests.rs','src/admit_tests.rs','tests/seeded.rs','tests/graph.rs','tests/corpus.rs']:
+        assert (src.parent/path).read_bytes()==(rust/'js/ts-build'/path).read_bytes()
+
+def run(package):
+    cmd=['cargo','test','--offline','--locked','-p',package,'--','--nocapture']
+    log=tmp/(package+'.log')
+    with log.open('w') as stream:
+        r=subprocess.run(cmd,cwd=tree,stdout=stream,stderr=subprocess.STDOUT)
+    out=log.read_text()
+    summary=re.findall(r'test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',out)
+    calls=re.findall(r'TS_K_CALL (ts_\w+)',out)
+    report=dict(command=' '.join(cmd),exit=r.returncode,passed=sum(int(a) for a,b,c in summary),failed=sum(int(b) for a,b,c in summary),ignored=sum(int(c) for a,b,c in summary),skip_messages=out.count('SKIP'),calls={name:calls.count(name) for name in sorted(set(calls))})
+    print(report,flush=True)
+    if r.returncode: print(out[-2000:],flush=True)
+    return report
+
+if __name__=='__main__':
+    overlay()
+    results={}
+    for pkg in sys.argv[1:] or ['exact-js-ts-build','exact-engine-js-carrier']:
+        results[pkg]=run(pkg)
+        (tmp/'integration.json').write_text(json.dumps(results,indent=2))
+        if results[pkg]['exit']: sys.exit(1)

@@ -1,5 +1,5 @@
 include!("frames.rs");
-include!("packages.rs");
+include!(concat!(env!("AT_WORK"),"/traced.rs"));
 pub(super) fn write(mut f: impl FnMut(&mut [u8])->Result<i64,ffi::LaserError>) -> Vec<u8> {
     let mut bytes=Vec::new();
     let required=f(&mut bytes).unwrap();

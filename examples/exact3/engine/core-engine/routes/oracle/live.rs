@@ -87,7 +87,8 @@ fn main() {
         assert_eq!(a.is_held(), b.is_held());
         let left = a.0.take();
         let right = b.0.take();
-        assert_eq!(left, right);
+        assert_eq!(left.len(),right.0.count as usize);
+        assert_eq!(left, right.1);
         a.0.set(left);
         b.0.set(right);
     }

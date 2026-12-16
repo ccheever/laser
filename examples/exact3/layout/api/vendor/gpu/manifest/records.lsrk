@@ -1,0 +1,102 @@
+const GM_MANIFEST_VERSION: u32=5
+const GM_SIZES_BUFFER_SLOT: u32=30
+const GM_BUFFER_LIMIT: u32=31
+const GM_TEXTURE_LIMIT: u32=31
+const GM_SAMPLER_LIMIT: u32=16
+const GM_METAL: u32=0
+const GM_VK: u32=1
+const GM_DX: u32=2
+
+fn gm_slot(s: Slice[u8], edit r: GMReader) -> GMSlot:
+	facets no_gc
+	let base=gm_take(s:, edit r:, n: 8)
+	let stage=gm_tagged(s:, edit r:, max: 3, error: 7)
+	let buffer=gm_option(s:, edit r:, size: 1)
+	let texture=gm_option(s:, edit r:, size: 1)
+	let sampler=gm_option(s:, edit r:, size: 1)
+	let array=gm_option(s:, edit r:, size: 4)!=256
+	return GMSlot(base:, stage:, buffer:, texture:, sampler:, array:)
+
+fn gm_slots(s: Slice[u8], edit r: GMReader) -> GMStage:
+	facets no_gc, fuel
+	let name=gm_blob(s:, edit r:, text: true)
+	let msl=gm_blob(s:, edit r:, text: true)
+	let stage=gm_tagged(s:, edit r:, max: 3, error: 7)
+	let bindings=r.p
+	let n=gm_count(s:, edit r:, min: 13)
+	for i in 0..<n:
+		if not gm_room(s:, edit r:, left: n-i, min: 13): break
+		let _=gm_slot(s:, edit r:)
+	let vertices=r.p
+	let v=gm_fixed_list(s:, edit r:, width: 1)
+	let sizes=gm_option(s:, edit r:, size: 1)
+	let fields=r.p
+	let count=gm_count(s:, edit r:, min: 1)
+	for i in 0..<count:
+		if not gm_room(s:, edit r:, left: count-i, min: 1): break
+		let _=gm_option(s:, edit r:, size: 1)
+	let flags=r.p
+	let needs=gm_tagged(s:, edit r:, max: 1, error: 4)
+	let pulling=gm_tagged(s:, edit r:, max: 1, error: 4)
+	let rest=gm_take(s:, edit r:, n: 15)
+	return GMStage(name:, msl:, stage:, bindings:, vertices:, sizes:, fields:, flags:)
+
+fn gm_varyings(s: Slice[u8], edit r: GMReader) -> u32:
+	facets no_gc, fuel
+	let p=r.p
+	let n=gm_count(s:, edit r:, min: 9)
+	for i in 0..<n:
+		let location=gm_take(s:, edit r:, n: 4)
+		let kind=gm_tagged(s:, edit r:, max: 2, error: 11)
+		let components=gm_take(s:, edit r:, n: 4)
+		if r.err!=0: break
+	return p
+
+fn gm_abi(s: Slice[u8], edit r: GMReader) -> u32:
+	facets no_gc, fuel
+	let abi=gm_take(s:, edit r:, n: 4)
+	let target=gm_tagged(s:, edit r:, max: 6, error: 6)
+	let os=gm_blob(s:, edit r:, text: true)
+	let msl=gm_take(s:, edit r:, n: 2)
+	let math=gm_tagged(s:, edit r:, max: 1, error: 5)
+	let preserve=gm_tagged(s:, edit r:, max: 1, error: 4)
+	let policy=gm_blob(s:, edit r:, text: true)
+	let translator=gm_blob(s:, edit r:, text: true)
+	let compiler=gm_blob(s:, edit r:, text: true)
+	return abi
+
+fn gm_record(s: Slice[u8], edit r: GMReader, kind: u32) -> GMRecord:
+	facets no_gc, fuel
+	let base=gm_take(s:, edit r:, n: 32)
+	var layouts: u32=0
+	var abi: u32=0
+	if kind==GM_METAL:
+		let keys=gm_take(s:, edit r:, n: 64)
+		layouts=gm_layouts(s:, edit r:)
+		abi=gm_abi(s:, edit r:)
+	let reflection=gm_reflection(s:, edit r:)
+	if kind!=GM_METAL:
+		layouts=r.p
+		let _=gm_fixed_list(s:, edit r:, width: 32)
+	let stages=r.p
+	var min: u32=16
+	if kind==GM_METAL: min=59
+	let count=gm_count(s:, edit r:, min:)
+	for i in 0..<count:
+		if not gm_room(s:, edit r:, left: count-i, min:): break
+		if kind==GM_METAL:
+			let _=gm_slots(s:, edit r:)
+		else:
+			let inputs=gm_varyings(s:, edit r:)
+			let outputs=gm_varyings(s:, edit r:)
+	let payload=r.p
+	let n=gm_count(s:, edit r:, min: 8)
+	for i in 0..<n:
+		if not gm_room(s:, edit r:, left: n-i, min: 8): break
+		if kind==GM_METAL:
+			let _=gm_blob(s:, edit r:, text: false)
+		else if kind==GM_DX:
+			let _=gm_fixed_list(s:, edit r:, width: 1)
+		else:
+			let _=gm_fixed_list(s:, edit r:, width: 4)
+	return GMRecord(base:, layouts:, abi:, reflection:, stages:, payload:, end: r.p)

@@ -1,0 +1,50 @@
+from "types.lsrk" import CeEntries, CeRouteFence, CeRoutesVisit, CeSpan
+
+// Keep the occupied prefix and control loan from ce_routes_index.
+// One URL per input visit, in tab order even when IDs were replaced.
+pub record CeVisitLoan:
+	entries: CeEntries
+	count: u32
+	urls: u32
+	bytes: u32
+
+pub fn ce_visit_bind(edit loans: Arena[CeVisitLoan], entries: CeEntries, capacity, urls, bytes: u32, state: Slice[u64]) -> u32:
+	if entries.rows==0 or entries.inspector==0 or state.len<7: return 0
+	if state[0]>as_u64(capacity): return 0
+	let loan=CeVisitLoan(entries:,count:as_u32(state[0]),urls:,bytes:)
+	if not loans.push(loan): return 0
+	return loans.len
+
+// 0 malformed, 1 placeholder, 2 ordinary, 3 pushed. Preserve the
+// caller's previous span on failure, including when a URL was truncated.
+pub fn ce_visit_read(loan: CeVisitLoan, position: u32, row: CeRoutesVisit, edit urls: Arena[CeSpan], edit text: CeSpan) -> u32:
+	if position>=loan.count: return 0
+	if row.origin==0:
+		text.first=0
+		text.count=0
+		return 1
+	if row.origin>loan.urls or row.origin>urls.len: return 0
+	let span=urls.at(row.origin-1)
+	if span.first>loan.bytes or span.count>loan.bytes-span.first: return 0
+	text.first=span.first
+	text.count=span.count
+	if row.pushed!=0: return 3
+	return 2
+
+// Each queue element is exactly one triple in ce_routes_fences. No
+// visit and visit zero must survive a round trip as different values.
+pub fn ce_fence_store(edit words: Slice[u64], index: u32, row: CeRouteFence) -> bool:
+	if index>=words.len/3: return false
+	let at=3*index
+	words[at]=row.sequence
+	words[at+1]=row.present
+	words[at+2]=row.visit
+	return true
+
+pub fn ce_fence_read(words: Slice[u64], index: u32, edit row: CeRouteFence) -> bool:
+	if index>=words.len/3: return false
+	let at=3*index
+	row.sequence=words[at]
+	row.present=words[at+1]
+	row.visit=words[at+2]
+	return true

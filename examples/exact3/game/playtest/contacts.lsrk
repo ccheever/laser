@@ -1,0 +1,68 @@
+// The same numeric row crosses the ABI in both directions. Coordinates
+// and scale are raw f32 bits, including the sign of zero.
+pub record PtContact:
+	player: u32
+	view: u32
+	x: u32
+	y: u32
+	width: u32
+	height: u32
+	scale: u32
+
+@export_abi
+pub fn pt_pointer_commit(s,id: Slice[u8], phase: u32, row: PtContact, edit dst: Slice[u8]) -> i64:
+	if phase>3: return -2
+	if row.player>255: return -2
+	var bytes: FixedArray[u8,25]=fixed_new()
+	let _=pt_put(edit dst: bytes.as_mut_slice(),p: 0,x: row.view)
+	let _=pt_put(edit dst: bytes.as_mut_slice(),p: 4,x: row.x)
+	let _=pt_put(edit dst: bytes.as_mut_slice(),p: 8,x: row.y)
+	let _=pt_put(edit dst: bytes.as_mut_slice(),p: 12,x: row.width)
+	let _=pt_put(edit dst: bytes.as_mut_slice(),p: 16,x: row.height)
+	let _=pt_put(edit dst: bytes.as_mut_slice(),p: 20,x: row.scale)
+	let op=pt_pointer_operation(phase)
+	return pt_input(s:,op:,player: as_u8(row.player),id:,data: bytes.as_slice(),edit dst:)
+
+// Only lease and pointer tags have a public projection.
+@export_abi
+pub fn pt_contacts(s: Slice[u8], tag: u8, player: u32, edit order: Slice[u32], edit dst: Slice[PtContact]) -> u32:
+	requires order.len<=dst.len
+	let n=pt_active(s:,tag:,player:,edit dst: order)
+	if n>order.len: return n
+	for i in 0..<n:
+		let p=order[i]
+		let who=as_u32(s[p+1])
+		if tag==3:
+			dst[i]=PtContact(player: who,view: s.read_u32_le(p+6),x: s.read_u32_le(p+10),y: s.read_u32_le(p+14),width: s.read_u32_le(p+18),height: s.read_u32_le(p+22),scale: s.read_u32_le(p+26))
+		else:
+			dst[i]=PtContact(player: who,view: 0,x: 0,y: 0,width: 0,height: 0,scale: 0)
+	return n
+
+// A negative three preserves the original state on refusal and on
+// argument delivery. Only press and release borrow the first name.
+@export_abi
+pub fn pt_submit(s: Slice[u8], operation: u32, admitted: bool, player: u8, id,name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	let op=pt_commit(operation:,admitted:)
+	if op==8 or op==9: return -3
+	if (op&16)!=0: return pt_input(s:,op: op&15,player:,id:,data: name,edit dst:)
+	return pt_input(s:,op:,player:,id:,data: b"",edit dst:)
+
+@export_abi
+pub fn pt_id_detail(size: u64, edit dst: Slice[u8]) -> i64:
+	if size==0: return pt_template(pattern: b"must be non-empty",msg: b"",a: 0,b: 0,edit dst:)
+	return pt_template(pattern: b"length $ exceeds % bytes",msg: b"",a: size,b: PT_MAX_GESTURE_ID_BYTES,edit dst:)
+
+// Use the same shortest decimal conversion for both components. The
+// longest pair of expanded f32 decimals fits the 192-byte host loan.
+@export_abi
+pub fn pt_point_detail(code,x,y: u32, edit dst: Slice[u8]) -> u32:
+	requires dst.len>=192
+	if code==5: return as_u32(pt_template(pattern: b"view_size [$, %] exceeds u32 1/64-pt range",msg: b"",a: as_u64(x),b: as_u64(y),edit dst:))
+	var n: u32=0
+	if code==3: n=pt_append(edit dst:,at: n,data: b"scale ")
+	else: n=pt_append(edit dst:,at: n,data: b"pointer (")
+	n+=as_u32(base_display(bits: as_u64(x),single: true,json: false,edit dst: dst.tail_mut(n)))
+	if code==3: return pt_append(edit dst:,at: n,data: b" must be finite and > 0")
+	n=pt_append(edit dst:,at: n,data: b", ")
+	n+=as_u32(base_display(bits: as_u64(y),single: true,json: false,edit dst: dst.tail_mut(n)))
+	return pt_append(edit dst:,at: n,data: b") exceeds i32 1/64-pt range")

@@ -23,6 +23,7 @@ vendor/layout/block/geometry/geometry.lsrk
 vendor/layout/block/geometry/resolution.lsrk
 vendor/layout/block/geometry/metrics.lsrk
 vendor/layout/block/geometry/style_input.lsrk
+vendor/layout/block/shared/alignment.lsrk
 vendor/layout/block/flow/align.lsrk
 layout/resume.lsrk
 layout/start.lsrk

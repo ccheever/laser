@@ -1,0 +1,48 @@
+// Compact, newline-delimited helper commands. A short buffer or invalid
+// text returns -1. The caller publishes only the returned prefix.
+fn sw_boolean(edit w: HostWriter, edit dst: Slice[u8], value: bool) -> bool:
+	facets no_gc, fuel
+	if value: return host_write(edit w:,edit dst:,s: b"true")
+	return host_write(edit w:,edit dst:,s: b"false")
+
+pub fn sw_command(kind: u32, flag: bool, id: u64, name, revision, url: Slice[u8], has_url: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if kind<1 or kind>7: return -2
+	var w=HostWriter(at: 0, failed: false)
+	if kind==1:
+		if flag: return host_copy(s: b"{\"position\":\"selection\"}\n",edit dst:)
+		return host_copy(s: b"{\"position\":true}\n",edit dst:)
+	if kind==2:
+		let a=host_write(edit w:,edit dst:,s: b"{\"edit_decision\":{\"accept\":")
+		let b=sw_boolean(edit w:,edit dst:,value: flag)
+		let c=host_write(edit w:,edit dst:,s: b",\"id\":")
+		let d=host_dec(edit w:,edit dst:,x: id)
+		let e=host_write(edit w:,edit dst:,s: b"}")
+	if kind==3:
+		let a=host_write(edit w:,edit dst:,s: b"{\"begin_replay\":")
+		let b=host_quote(edit w:,edit dst:,s: name)
+		let c=host_write(edit w:,edit dst:,s: b",\"source_revision\":")
+		let d=host_quote(edit w:,edit dst:,s: revision)
+	if kind==4:
+		let a=host_write(edit w:,edit dst:,s: b"{\"finish_replay\":")
+		let b=sw_boolean(edit w:,edit dst:,value: flag)
+	if kind==5:
+		let a=host_write(edit w:,edit dst:,s: b"{\"recover_edit\":")
+		let b=host_quote(edit w:,edit dst:,s: name)
+	if kind==6:
+		let a=host_write(edit w:,edit dst:,s: b"{\"error\":")
+		let b=host_quote(edit w:,edit dst:,s: name)
+	if kind==7:
+		let a=host_write(edit w:,edit dst:,s: b"{\"reload_edit\":{\"baseline\":")
+		let b=sw_boolean(edit w:,edit dst:,value: flag)
+		let c=host_write(edit w:,edit dst:,s: b",\"slot\":")
+		let d=host_quote(edit w:,edit dst:,s: name)
+		if flag:
+			let e=host_write(edit w:,edit dst:,s: b",\"source_revision\":")
+			let f=host_quote(edit w:,edit dst:,s: revision)
+		if has_url:
+			let g=host_write(edit w:,edit dst:,s: b",\"url\":")
+			let h=host_quote(edit w:,edit dst:,s: url)
+		let i=host_write(edit w:,edit dst:,s: b"}")
+	let end=host_write(edit w:,edit dst:,s: b"}\n")
+	return host_result(w)
