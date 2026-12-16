@@ -215,6 +215,14 @@ input. The emitter still needs checked terms and its record cache.
 
 ## forma_edit
 
+For src/forma_history.rs import `shared/history_edits.lsrk`.
+Replace the Rust state_edits Vec and the compare-to-revert JSON
+round trip with `cli_state_edits` over the two CliHistoryRead ranges.
+Keep cli_fe_order for common-border sequences. Pass their literal IDs
+to `cli_state_order` with the synthetic border-*-color order key.
+Use `cli_state_find` for current-state requests. Resolve before and
+after only at JSON serialization or cli_revert_plan.
+
 For src/forma_history.rs import `shared/history_read.lsrk`. In
 read begin each file with `cli_history_read`. Call
 `cli_history_note` for literals from the syntax owner and each
@@ -885,4 +893,7 @@ The `builder_ops.lsrk` join on 3214567e passed 94 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.
 
 The `history_read.lsrk` join on 3214567e passed 95 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
+
+The `history_edits.lsrk` join on 3214567e passed 97 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.

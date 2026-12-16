@@ -614,3 +614,15 @@ numeric ID for equal positive and negative zero.
 | --- | --- |
 | `cli_history_read`, `cli_history_note` | Begin a file at the arena tail and append in source order. Rest names the non-row text. |
 | `cli_history_same`, `cli_history_find` | Compare complete keys and return the first literal or first spread position independently. |
+
+## State edits
+
+[history_edits.lsrk](shared/history_edits.lsrk) uses `CliStateEdit`
+(history key, u32 before and after, bool order). Before and after are
+typed literal IDs. The absent sentinel marks insertion or deletion.
+
+| Operation | Contract |
+| --- | --- |
+| `cli_state_edits` | Compare first occurrences in before-then-after order. Restore the prior arena length on refusal. |
+| `cli_state_order` | Append one changed common-border sequence per state block. Refuse duplicates. |
+| `cli_state_find` | Look up a key and order bit in the current edit suffix. |
