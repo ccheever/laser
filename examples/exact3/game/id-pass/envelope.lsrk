@@ -1,3 +1,4 @@
+from "types.lsrk" import IdpTargetSpec
 // Opaque caller commands and payload bytes stay in their original host
 // allocations. Only the five new commands cross the Device wire boundary.
 pub record IdpEnvelope:

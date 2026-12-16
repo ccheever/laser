@@ -1,3 +1,4 @@
+from "types.lsrk" import IdpInsertion, IdpTable
 // A 24-bit ID needs at most three fresh 256-word radix pages.
 // The table never exceeds 1 + 256 + 65536 such pages.
 @export_abi

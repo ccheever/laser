@@ -41,7 +41,7 @@ pub record IdpDraw:
 	ibytes: u32
 
 // Handles use the device wire order, index then generation.
-record IdpTargetSpec:
+pub record IdpTargetSpec:
 	width: u32
 	height: u32
 	texture: u64

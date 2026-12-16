@@ -1,3 +1,4 @@
+from "types.lsrk" import IdpAudit, IdpImage, IdpRegion, IdpSize
 @export_abi
 pub fn idp_size(width, height: u32, stride, actual, limit: u64, padded: bool) -> IdpSize:
 	var r=IdpSize(status: 1, expected: 0, packed: 0)

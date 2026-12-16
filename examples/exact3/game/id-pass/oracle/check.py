@@ -78,11 +78,20 @@ def rust(source,link=False):
         cmd.extend(['--extern',f'{key}={libraries[key]}'])
     if link: cmd.extend(['-Clink-arg='+str(s/'port.o')])
     run(*cmd,cwd=game)
+shared_records=set(re.findall(r'^pub record (\w+):',Path('types.lsrk').read_text(),re.M))
+assert shared_records
+run(laser,'check','types.lsrk')
 def module(path):
     text=Path(path).read_text()
-    if path=='layout.lsrk':
-        assert text.startswith('from "types.lsrk" import IdpDraw, IdpFrame, IdpMesh\n')
-        return text.split('\n',1)[1]
+    # The ABI driver links the source fragments in module order. Verify
+    # each shared record import before folding its one definition into it.
+    if '/' not in path and path!='types.lsrk':
+        body=text.split('\n',1)[1] if text.startswith('from "types.lsrk" import ') else text
+        used=sorted(set(re.findall(r'\b\w+\b',body)) & shared_records)
+        if path=='layout.lsrk': used=sorted([*used,'IdpDraw'])  # inferred mesh.draw type
+        if used:
+            assert text=='from "types.lsrk" import '+', '.join(used)+'\n'+body,path
+            return body
     if path=='vendor/device/wire.lsrk':
         return text[text.index('fn gd_put('):text.index('// UTF-8 lead bytes')]
     return text
