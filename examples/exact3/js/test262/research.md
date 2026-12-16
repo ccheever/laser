@@ -247,3 +247,15 @@ The native oracle also checks 0, 1, 39, 40, 41 and 91 groups with
 ties, duplicates and non-ASCII labels. The focus run passed 21 K tests,
 4,096 generated cases per operation and 14 rules tests. An initial
 binding called fail was reserved. The column now uses misses.
+
+## Suite file
+
+[Observed] K interprets the fixed manifest fields, normalizes the path
+separator, sorts the listing by path, size and hash, sorts neighboring
+fixtures, and owns a LIFO stack with retained name bytes and exclusive
+ends. Successful reads append exactly once. The adapter supplies storage
+and retains the source strings returned by the filesystem until requested.
+The K tests cover exhaustion and both row and byte capacity refusals.
+The focus run passed 80 K tests, both pin tests, 14 rules tests and
+4,096 generated cases per operation. The Rust filesystem driver still
+walks OsString paths and executes the Git fallback reads.

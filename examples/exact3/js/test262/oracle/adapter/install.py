@@ -128,9 +128,20 @@ pub(crate) fn defaults(runner:bool,images:bool)->Limits {
     for name,es in [('test262-ibex3','false'),('test262-ibex3-es2024','true')]:
         (src/'bin'/(name+'.rs')).write_text(f'fn main() {{ exact_js_test262::cli::launch({es}) }}\n')
     replace('suite','fn git_dir(', 'pub fn verify(',adapter('git'))
-    replace('suite','name.contains("_FIXTURE") && text.contains(name.as_str())','\n            .map(|name|',
-            'crate::ffi::t262_neighbor(name.as_bytes(),text.as_bytes()).unwrap())')
-    replace('suite','        named.extend(', '            if let Ok(text) = std::fs::read_to_string(root.join(&next))',adapter('fixtures'))
+    replace('suite','pub fn fixtures(', 'pub fn flagged(',adapter('fixtures'))
+    replace('suite','pub fn manifest()', '/// The checkout', """pub fn manifest()->Manifest{
+        let field=|n|crate::ffi::t262_manifest(MANIFEST.as_bytes(),n).unwrap();
+        let text=|n|{let r=field(n);MANIFEST[(r>>32) as usize..r as u32 as usize].to_owned()};
+        Manifest{commit:text(0),digest:text(1),files:field(2) as usize}
+    }""")
+    replace('suite','    out.sort();','    Ok(out)','    let out=ordered(out,1,|v|(&v.0,v.1,&v.2));')
+    replace('suite','                    .to_string_lossy()', '                let bytes = std::fs::read',"""
+                    .to_string_lossy().into_owned().into_bytes();
+                let mut rel=rel;
+                assert!(crate::ffi::t262_relative(&mut rel).unwrap());
+                let rel=String::from_utf8(rel).unwrap();""")
+    with (src/'suite.rs').open('a') as f:
+        f.write(adapter('order'))
     replace('suite','if id != m.commit', ' {\n            return Err(format!("checkout',
             'if !crate::ffi::t262_verify(id.as_bytes(),m.commit.as_bytes(),0,0).unwrap()')
     replace('ibex3','    if program.kind == (Kind::Script { strict: false })',

@@ -390,3 +390,30 @@ pub fn test_wire_order() -> bool:
 	if ids[0]!=3 or ids[1]!=2 or ids[2]!=0 or ids[3]!=1: return false
 	if not t262_order(data:,rows:rows.as_slice(),values:amounts.as_slice(),mode:2,edit ids:ids.as_mut_slice()): return false
 	return ids[2]==3 and ids[3]==1
+
+pub fn test_sample_manifest() -> bool:
+	let s=b"commit = \x22id\x22\x0adigest=\x22ff\x22\x0afiles = 0x\x0afiles = 33"
+	if t262_manifest(s:,field:0)!=t262_span(lo:10,hi:12): return false
+	if t262_manifest(s:,field:1)!=t262_span(lo:22,hi:24): return false
+	if t262_manifest(s:,field:2)!=33: return false
+	if t262_manifest(s:b"files = +000",field:2)!=0: return false
+	if t262_manifest(s:b"commit=x",field:0)!=0xffffffffffffffff: return false
+	if t262_manifest(s:b"files = +",field:2)!=0xffffffffffffffff: return false
+	var dst: FixedArray[u8,5]=fixed_new()
+	if t262_neighbor_path(dir:b"a",name:b"b\x5cc",edit dst:dst.as_mut_slice())!=5: return false
+	return t262_relative(edit path:dst.as_mut_slice()) and dst.as_slice().eq_at(0,b"a/b/c")
+
+pub fn test_sample_queue() -> bool:
+	var data: FixedArray[u8,3]=fixed_new()
+	var ends: FixedArray[u32,2]=fixed_new()
+	var stack: FixedArray[u32,2]=fixed_new()
+	var state=T262Row(key:T262Span(lo:0,hi:0),tag:0)
+	if t262_pop(edit state:,stack:stack.as_slice())!=0xffffffff: return false
+	if t262_enqueue(name:b"long",edit state:,edit data:data.as_mut_slice(),edit ends:ends.as_mut_slice(),edit stack:stack.as_mut_slice())!=2: return false
+	if state.key.hi!=0 or state.tag!=0: return false
+	if t262_enqueue(name:b"a",edit state:,edit data:data.as_mut_slice(),edit ends:ends.as_mut_slice(),edit stack:stack.as_mut_slice())!=0: return false
+	if t262_enqueue(name:b"bc",edit state:,edit data:data.as_mut_slice(),edit ends:ends.as_mut_slice(),edit stack:stack.as_mut_slice())!=0: return false
+	if t262_enqueue(name:b"",edit state:,edit data:data.as_mut_slice(),edit ends:ends.as_mut_slice(),edit stack:stack.as_mut_slice())!=1: return false
+	if state.key.lo!=2 or state.key.hi!=3 or not data.as_slice().eq_at(0,b"abc"): return false
+	if t262_pop(edit state:,stack:stack.as_slice())!=1 or t262_pop(edit state:,stack:stack.as_slice())!=0: return false
+	return t262_pop(edit state:,stack:stack.as_slice())==0xffffffff and ends[0]==1 and ends[1]==3

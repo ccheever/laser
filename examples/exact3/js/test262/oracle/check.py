@@ -94,7 +94,8 @@ def main():
         a=overlay('focus')
         install(a,work)
         target={'ibex3':'ibex3_realm','suite':'pin','vm_api':'ibex3_realm'}.get(focus_module,'rules')
-        print(run('cargo','test','--release','--offline','--locked','--test',target,'--','--test-threads=2',cwd=a)[-150:])
+        for test in ([target,'rules'] if focus_module=='suite' else [target]):
+            print(run('cargo','test','--release','--offline','--locked','--test',test,'--','--test-threads=2',cwd=a)[-150:])
         return
     if mode==['bench']:
         print(run(sys.executable,Path('oracle/measure.py').resolve(),exe,'bench'))
