@@ -11,6 +11,18 @@ admission.lsrk	28	1	==	!=	refused	8	if role: return value==17 or value==69 or (a
 admission.lsrk	28	1	or	and	refused	8	if role: return value==17 or value==69 or (admission and value==59)
 admission.lsrk	37	1	!=	==	refused	6	if (rects.len%5)!=0 or (roles.len%2)!=0: return 1
 admission.lsrk	44	1	not apple_snapshot_profile(role: true, raw: roles[2*i+1], canvas_kind:, desktop:, canvas:, native:, admission:)	false	refused	7	if not apple_snapshot_profile(role: true, raw: roles[2*i+1], canvas_kind:, desktop:, canvas:, native:, admission:):
+branches.lsrk	22	1	!=	==	refused	2	if row.node!=id: return 0
+branches.lsrk	31	1	old.node==row.node	true	refused	2	if old.node==row.node: return false
+branches.lsrk	38	1	true	false	refused	2	return true
+branches.lsrk	44	1	index.len!=0 or n>(rows.len-8)/8 or n>geom.len/5	true	refused	2	if index.len!=0 or n>(rows.len-8)/8 or n>geom.len/5: return false
+branches.lsrk	44	1	>	>=	refused	2	if index.len!=0 or n>(rows.len-8)/8 or n>geom.len/5: return false
+branches.lsrk	45	1	false	true	refused	2	if ids.len<n or coords.len/2<n or links.len<1+2*n or rows[7]>n: return false
+branches.lsrk	48	1	<	<=	refused	1	for i in 0..<n:
+branches.lsrk	55	1	<	<=	refused	1	for j in 0..<n:
+branches.lsrk	61	1	false	true	refused	3	if not apple_branch_add(edit index:, row: AppleBranch(node:, children: span)): return false
+branches.lsrk	74	1	false	true	refused	2	if row.node!=parent: return false
+branches.lsrk	76	1	rank>=span.len	false	refused	2	if rank>=span.len: return false
+branches.lsrk	85	1	rows.len<8	false	refused	2	if rows.len<8: return false
 document.lsrk	33	1	not	(removed)	refused	6	if not data.push(tmp[j]): return false
 document.lsrk	52	1	not	(removed)	refused	5	if not apple_snapshot_bytes(edit data:, value: b",\"revision\":"): return false
 document.lsrk	79	1	not apple_snapshot_number(edit data:, n: as_u64(info[j]))	true	refused	4	if not apple_snapshot_number(edit data:, n: as_u64(info[j])): return false
@@ -23,18 +35,18 @@ document.lsrk	192	1	or	and	refused	7	if n!=order.len or n!=paint.len or n>inputs
 document.lsrk	209	1	id_at < -1	false	refused	6	if id_at < -1: return false
 document.lsrk	227	1	or	and	refused	5	if header.len!=8 or order.len>info.len/11 or order.len!=rows[5] or order.len>visible.len or order.len>geom.len/5: return -1
 document.lsrk	231	1	not	(removed)	refused	5	if not apple_snapshot_bytes(edit data:, value: b"],\"header\":"): return -1
-forest.lsrk	11	1	<	<=	refused	7	if wire.len<56 or wire.read_u32_le(40)!=rects.len/5 or (rects.len%5)!=0: return 7
-forest.lsrk	12	1	>	>=	refused	7	if held.len<8 or held[5]>prior.len/5: return 25
-forest.lsrk	17	1	n>geom.len/5	false	refused	6	if n>geom.len/5: return 25
-forest.lsrk	30	1	old==0	true	refused	8	if old==0: return 17
-forest.lsrk	38	1	==	!=	refused	7	if (table==0 or table==3) and removed[2*i+1]==id: modal=0
-forest.lsrk	54	1	p==0 or rows[p+5]==0	false	refused	7	if p==0 or rows[p+5]==0: return -1
-forest.lsrk	73	1	p==0	true	refused	6	if p==0: return 0
-forest.lsrk	75	1	<	<=	SURVIVED	4	while count<rows[5]:
-forest.lsrk	78	1	count<dst.len	true	refused	7	if count<dst.len: dst[count]=rows[next]
-forest.lsrk	84	1	==	!=	refused	5	if rows[p+5]==0: return 0
-forest.lsrk	98	1	seen>=n	true	refused	8	if seen>=n: return 4294967295
-forest.lsrk	134	1	==	!=	refused	7	if mode==1: return actual
+forest.lsrk	11	1	<	<=	refused	12	if wire.len<56 or wire.read_u32_le(40)!=rects.len/5 or (rects.len%5)!=0: return 7
+forest.lsrk	12	1	>	>=	refused	15	if held.len<8 or held[5]>prior.len/5: return 25
+forest.lsrk	17	1	n>geom.len/5	false	refused	8	if n>geom.len/5: return 25
+forest.lsrk	30	1	old==0	true	refused	11	if old==0: return 17
+forest.lsrk	38	1	==	!=	refused	15	if (table==0 or table==3) and removed[2*i+1]==id: modal=0
+forest.lsrk	54	1	p==0 or rows[p+5]==0	false	refused	15	if p==0 or rows[p+5]==0: return -1
+forest.lsrk	73	1	p==0	true	refused	28	if p==0: return 0
+forest.lsrk	75	1	<	<=	SURVIVED	8	while count<rows[5]:
+forest.lsrk	78	1	count<dst.len	true	refused	15	if count<dst.len: dst[count]=rows[next]
+forest.lsrk	84	1	==	!=	refused	11	if rows[p+5]==0: return 0
+forest.lsrk	98	1	seen>=n	true	refused	19	if seen>=n: return 4294967295
+forest.lsrk	134	1	==	!=	refused	20	if mode==1: return actual
 geometry.lsrk	24	1	!=	==	refused	7	if at!=p and (rows[at+2]&8)!=0: break
 geometry.lsrk	24	1	and	or	refused	8	if at!=p and (rows[at+2]&8)!=0: break
 geometry.lsrk	37	1	scene_finite(f32_to_bits(x)) and scene_finite(geom[g+2])	false	refused	7	if scene_finite(f32_to_bits(x)) and scene_finite(geom[g+2]):
@@ -119,6 +131,30 @@ paint.lsrk	17	1	ranks[j]<ranks[i] or (ranks[j]==ranks[i] and rows[q+4]<rows[p+4]
 paint.lsrk	17	1	and	or	refused	5	if ranks[j]<ranks[i] or (ranks[j]==ranks[i] and rows[q+4]<rows[p+4]): rank+=1
 paint.lsrk	17	1	<	<=	refused	4	if ranks[j]<ranks[i] or (ranks[j]==ranks[i] and rows[q+4]<rows[p+4]): rank+=1
 paint.lsrk	17	1	or	and	refused	4	if ranks[j]<ranks[i] or (ranks[j]==ranks[i] and rows[q+4]<rows[p+4]): rank+=1
+pixel.lsrk	10	1	rect.len!=4 or dst.len<4	false	refused	6	if rect.len!=4 or dst.len<4: return false
+pixel.lsrk	10	1	false	true	refused	3	if rect.len!=4 or dst.len<4: return false
+pixel.lsrk	10	1	or	and	refused	2	if rect.len!=4 or dst.len<4: return false
+pixel.lsrk	13	1	<	<=	refused	1	for i in 0..<4: local[i]=f64_from_bits(rect[i])
+pixel.lsrk	14	1	false	true	refused	3	if not scene_sparse_frame(keys:, grid:, present:, parent:, rect: local.as_slice(), edit dst: rounded.as_mut_slice()): return false
+pixel.lsrk	16	1	present	false	refused	3	if present: slot=scene_grid_slot(keys:, grid:, id: parent)
+pixel.lsrk	17	1	<	<=	refused	1	for i in 0..<4:
+pixel.lsrk	19	1	==	!=	refused	3	if grid[0]==0.0:
+pixel.lsrk	25	1	i>=2	true	refused	3	if i>=2: edge+=local[i]
+pixel.lsrk	25	1	i>=2	false	refused	4	if i>=2: edge+=local[i]
+pixel.lsrk	27	1	(bits&0x7fffffffffffffff)>=0x7ff0000000000000	false	refused	4	if (bits&0x7fffffffffffffff)>=0x7ff0000000000000: dst[i]=apple_pixel_word(bits)
+pixel.lsrk	28	1	true	false	refused	1	return true
+response.lsrk	4	1	and	or	SURVIVED	19	requires at<=dst.len and src.len<=dst.len-at
+response.lsrk	4	1	<=	<	SURVIVED	17	requires at<=dst.len and src.len<=dst.len-at
+response.lsrk	12	1	scene	false	refused	3	if scene:
+response.lsrk	15	1	size>as_u64(dst.len)	true	refused	4	if size>as_u64(dst.len): return size
+response.lsrk	15	1	>	>=	refused	2	if size>as_u64(dst.len): return size
+response.lsrk	15	1	size>as_u64(dst.len)	false	refused	4	if size>as_u64(dst.len): return size
+response.lsrk	18	1	not	(removed)	refused	3	if not known: return apple_response_host(desktop:, node:, name: b"a value outside the scene's table", edit dst:)
+response.lsrk	18	1	not known	false	refused	5	if not known: return apple_response_host(desktop:, node:, name: b"a value outside the scene's table", edit dst:)
+response.lsrk	23	1	desktop	false	refused	3	if desktop: return apple_response_label(host: b"appkit does not present ", node:, name:, edit dst:)
+response.lsrk	23	1	desktop	true	refused	3	if desktop: return apple_response_label(host: b"appkit does not present ", node:, name:, edit dst:)
+response.lsrk	34	1	needed>as_u64(dst.len)	true	refused	5	if needed>as_u64(dst.len): return needed
+response.lsrk	34	1	needed>as_u64(dst.len)	false	refused	5	if needed>as_u64(dst.len): return needed
 row.lsrk	6	1	external	false	refused	6	if external: return row
 row.lsrk	6	1	external	true	refused	6	if external: return row
 row.lsrk	7	2	>>	<<	refused	5	return AppleReorderRow(node: row.node, role: row.role, parent_list: row.parent_list, row_node: row.row_node, flags: row.flags, index: row.index, id_len: row.id_len, row_y: as_u32(mounted), row_height: as_u32(mounted>>32))

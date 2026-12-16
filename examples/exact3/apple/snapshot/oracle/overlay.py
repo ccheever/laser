@@ -23,11 +23,12 @@ def install(root,tree,work):
     cut('    fn update_modals(', '    fn ensure_order(', '')
     sub('    grid: exact_scene::PixelGrid,','    grid: Pixels,\n    pub(super) shot: Forest,')
     sub('    modal_nodes: BTreeSet<u32>,','    pub(super) state: Cell<k::AppleHeld>,\n    pub(super) visible: Vec<u32>,')
-    sub('.update(&h.scene, r.header.whole', '.update(&h.shot, &h.roots, r.header.whole')
+    sub('.update(&h.scene, r.header.whole', '.update(&h.shot, r.header.whole')
     cut('    fn ensure_order(', '\n}', '''    fn ensure_order(&self) -> &[u32] { self.list(true,&self.order) }
     fn ensure_all(&self) -> &[u32] { self.list(false,&self.all) }''')
     cut('            h.roots.clear();','            true\n','            h.install(r,candidate.expect("accepted scene must stage in K"));\n')
     sub('    match h.scene.apply(r) {','    let candidate=h.shot.stage(r);\n    match h.scene.apply(r) {')
+    sub('format!("{e}; request a whole snapshot with Engine::refuse")','message(true,0,Some(&e.to_string()))')
     body('exact_snapshot_apply_measured',"""if !exact_snapshot_apply(raw,revision) {return false;}
     let h=&*raw.cast::<Held>();
     h.ensure_order();
@@ -50,32 +51,33 @@ def install(root,tree,work):
     body('exact_snapshot_has_modal','k::apple_snapshot_has_modal(&(*raw.cast::<Held>()).state.get()).unwrap()')
     body('exact_snapshot_place','k::apple_snapshot_place((*raw.cast::<Held>()).ensure_all(),node).unwrap()')
     body('exact_snapshot_children','''let shot=&(*raw.cast::<Held>()).shot;
-    let index=k::apple_snapshot_index(&shot.rows,node).unwrap() as usize;
-    let children=shot.children.get(index).map_or(&[][..],|v| v.as_slice());
+    let span=shot.index.borrow_mut().0.span(0,node).unwrap();
+    let start=(span as u32) as usize;
+    let children=&shot.links[start..start+(span>>32) as usize];
     *count=children.len();
     children.as_ptr()''')
     body('exact_snapshot_scroll_extent','''let h=&*raw.cast::<Held>();
     let (w,y)=h.scene.row::<exact_scene::ScrollExtent>(scroll)
         .map_or((0.,0.),|(e,_)| (e.width,e.height));
     let extent=k::apple_snapshot_extent(&h.shot.rows,&h.shot.geom,scroll,
-        w.to_bits(),y.to_bits(),&mut vec![0;h.shot.children.len()]).unwrap();
+        w.to_bits(),y.to_bits(),&mut vec![0;h.shot.ids.len()]).unwrap();
     *width=f32::from_bits(extent as u32);
     *height=f32::from_bits((extent>>32) as u32);''')
     sub('r.header.base = (*raw.cast::<Held>()).scene.header.revision;',
         'r.header.base=k::apple_snapshot_base((*raw.cast::<Held>()).scene.header.revision,r.header.base,1).unwrap();')
-    sub('r.header.base += 1;', 'r.header.base=k::apple_snapshot_base(0,r.header.base,2).unwrap();')
+    sub('r.header.base += 1;', include('adapter/wrong'))
     sub('mask: u64,','tables: Vec<u32>,')
     cut('            // \x60RowTemplate\x60','            if R::BY_NODE','')
     sub('self.mask |= exact_scene::Header::table_bit(bit);','self.tables.push(bit);')
     sub('        mask: 0,','        tables: vec![],')
     sub('    m.mask\n','    k::apple_snapshot_mask(&m.tables,m.row_template.map_or(u32::MAX,|t| t as u32)).unwrap()\n')
     cut('    for (row, text) in scene.rows::<exact_scene::Reorder>()', '\n}', include('adapter/visit'))
-    path.write_text(s+f'\n#[path="{work}/abi/shot.rs"] mod shot;\n'+include('projection')+include('adapter')+include('adapter/held'))
+    path.write_text(s+f'\n#[path="{work}/abi/shot.rs"] mod shot;\n#[path="{work}/branchesabi/branches.rs"] mod branches;\n'+include('projection')+include('adapter')+include('adapter/held'))
     path=tree/'apple/src/observation.rs'
     s=path.read_text()
     cut('    let offsets: Value', '\n}',include('observe_inputs')+include('adapter/document'))
     path.write_text(s)
     build=tree/'apple/build.rs'
-    extra=f'    println!("cargo:rustc-link-search=native={work}");\n    println!("cargo:rustc-link-lib=static=shot");\n'
+    extra=f'    println!("cargo:rustc-link-search=native={work}");\n    println!("cargo:rustc-link-lib=static=shot");\n    println!("cargo:rustc-link-lib=static=branches");\n'
     base=build.read_text() if build.exists() else 'fn main() {\n}\n'
     build.write_text(base.rsplit('}',1)[0]+extra+'}\n')

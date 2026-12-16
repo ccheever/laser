@@ -26,3 +26,13 @@ table with its serialized field names and value layouts. The current
 held handle lets K check identity and compute both orders. It has no
 path to enumerate these generated tables or to encode their contents
 independently of the original scene. No shared declarations were copied.
+
+## Local storage
+
+The separate AppleBranches native owner exports stage and span. The build
+writes libbranches.a alongside libshot.a, lists both in APPLE_LIBRARIES
+and links both in the scratch overlay. Keep both archives for the image
+consumer. AppleBranch is a private index entry using the public AppleSpan.
+The scene pixel helper canonicalizes the NaN sign for a negative infinite
+edge on arm64 Darwin. Our local pixel wrapper preserves the observed sign
+as integer bits while leaving the upstream grid source intact.

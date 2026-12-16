@@ -5,62 +5,67 @@
   "commands": [
     {
       "command": "rustc --version",
-      "seconds": 0.069,
+      "seconds": 0.058,
       "exit": 0
     },
     {
       "command": "$LASER --version",
-      "seconds": 0.015,
+      "seconds": 0.011,
       "exit": 0
     },
     {
       "command": "$LASER build shot.lsrk --release --lean --static-lib ./libshot.a --emit-abi ./abi --symbol-prefix appleshot_ --json",
-      "seconds": 1.273,
+      "seconds": 2.099,
+      "exit": 0
+    },
+    {
+      "command": "$LASER build branches.lsrk --owner AppleBranches --release --lean --emit-abi branchesabi --static-lib ./libbranches.a --json",
+      "seconds": 2.395,
       "exit": 0
     },
     {
       "command": "rustc --version",
-      "seconds": 0.128,
+      "seconds": 0.606,
       "exit": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-apple-session --features gestures --lib snapshot",
-      "seconds": 16.75,
+      "seconds": 36.83,
       "exit": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-apple-images --features gestures --test gesture_reorder_abi",
-      "seconds": 18.827,
+      "seconds": 38.515,
       "exit": 0
     },
     {
       "command": "cargo build --offline --locked -p exact-apple-session --features gestures --example shot_native",
-      "seconds": 12.001,
+      "seconds": 20.297,
       "exit": 0
     },
     {
       "command": "$CARGO_TARGET_DIR/apple-native/debug/examples/shot_native",
-      "seconds": 0.306,
+      "seconds": 0.321,
       "exit": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-apple-session --features gestures --lib snapshot",
-      "seconds": 17.361,
+      "seconds": 32.747,
       "exit": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-apple-images --features gestures --test gesture_reorder_abi",
-      "seconds": 29.308,
+      "seconds": 39.69,
       "exit": 0
     },
     {
       "command": "cargo build --offline --locked -p exact-apple-session --features gestures --example shot_native",
-      "seconds": 14.315,
+      "seconds": 28.507,
       "exit": 0
     },
     {
       "command": "$CARGO_TARGET_DIR/apple-native/debug/examples/shot_native",
-      "seconds": 0.398,
+      "seconds": 0.36,
       "exit": 0
     }
   ],
@@ -69,11 +74,15 @@
   "build": {
     "opt": "-O3",
     "verification_mode": "lean4",
-    "lean_approved": 1056
+    "lean_approved": 1068
   },
   "lean": {
-    "approved": 1056,
-    "residual": 1059
+    "approved": 1068,
+    "residual": 1084
+  },
+  "branches": {
+    "approved": 31,
+    "residual": 41
   },
   "rustflags": "--cfg exact_native --cfg exact_typography --cfg exact_scene_admission",
   "stock": [
@@ -129,10 +138,10 @@
     "apple_snapshot_finish": 1,
     "apple_snapshot_measure": 1,
     "apple_snapshot_next": 2,
+    "apple_snapshot_pixels": 1,
     "apple_snapshot_title": 1,
     "apple_snapshot_visit": 1,
     "apple_snapshot_visit_reorders": 1,
-    "scene_sparse_frame": 1,
     "scene_sparse_update": 1
   },
   "bypass": {
@@ -140,10 +149,10 @@
     "apple_snapshot_finish": "exit",
     "apple_snapshot_measure": "vectors",
     "apple_snapshot_next": "exit",
+    "apple_snapshot_pixels": "exit",
     "apple_snapshot_title": "exit",
     "apple_snapshot_visit": "exit",
     "apple_snapshot_visit_reorders": "exit",
-    "scene_sparse_frame": "exit",
     "scene_sparse_update": "vectors"
   },
   "replace": {
@@ -151,15 +160,27 @@
     "apple_snapshot_finish": "exit",
     "apple_snapshot_measure": "vectors",
     "apple_snapshot_next": "exit",
+    "apple_snapshot_pixels": "exit",
     "apple_snapshot_title": "exit",
     "apple_snapshot_visit": "exit",
     "apple_snapshot_visit_reorders": "exit",
-    "scene_sparse_frame": "exit",
     "scene_sparse_update": "vectors"
+  },
+  "fallback": {
+    "apple_snapshot_base": "no observed dependence",
+    "apple_snapshot_finish": "no observed dependence",
+    "apple_snapshot_measure": "no observed dependence",
+    "apple_snapshot_next": "no observed dependence",
+    "apple_snapshot_pixels": "no observed dependence",
+    "apple_snapshot_title": "no observed dependence",
+    "apple_snapshot_visit": "no observed dependence",
+    "apple_snapshot_visit_reorders": "no observed dependence",
+    "scene_sparse_update": "no observed dependence"
   },
   "controls": {
     "adapter_calls": 9,
     "bypass": 9,
-    "replace": 9
+    "replace": 9,
+    "fallback": 9
   }
 }

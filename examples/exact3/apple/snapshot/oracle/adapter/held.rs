@@ -19,7 +19,7 @@ impl Held {
         let covers:Vec<u32>=vec![];
         let n=entries.len();
         let mut order=vec![0;n];
-        let mut visible=vec![0;shot.children.len()];
+        let mut visible=vec![0;shot.ids.len()];
         assert!(k::apple_snapshot_entries(&shot.rows,&packed,cfg!(exact_native),&covers,&mut order,
             &mut vec![0;n],&mut vec![0;n],&mut visible).unwrap());
         let mut state=self.state.get();
@@ -42,7 +42,7 @@ impl Held {
             k::apple_snapshot_list(state,live,&self.shot.rows,&self.visible,out).unwrap();
         let mut count=read(&mut state,&mut []);
         if count == -1 {
-            let mut storage=vec![0;self.shot.children.len()];
+            let mut storage=vec![0;self.shot.ids.len()];
             count=read(&mut state,&mut storage);
             // K requested storage on a cache miss. No previous loan is live.
             unsafe { *slot.get()=storage; }

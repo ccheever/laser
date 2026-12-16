@@ -7,17 +7,24 @@ stage=Path(copies.name)
 for dest in [*Path('.').glob('*.lsrk'),Path('oracle'),Path('vendor')]:
     if dest.is_dir(): shutil.copytree(dest,stage/dest)
     else: shutil.copyfile(dest,stage/dest)
-import program
+import program, sweeps
 program.stage(stage)
 shutil.copyfile('../oracle/wasm.js',stage/'wasm.js')
 def key(r): return tuple(r[k] for k in ['file','line','was','became'])
 with open('mutation-survivors.tsv') as f:
     equivalent={key(r) for r in csv.DictReader(f,delimiter='\t')}
 failed=[]
-for name in sys.argv[1:] or ['admission','forest','geometry','observation','row','visitor','held','visibility','handoff','offsets','hit','document','paint']:
+names=sys.argv[1:] or ['admission','forest','geometry','observation','row','visitor','held','visibility','handoff','offsets','hit','document','paint',*sorted(sweeps.extras)]
+for name in names:
     out=work/(name+'.tsv')
     out.unlink(missing_ok=True)
-    cmd=['kmutate',name+'.lsrk','--root','.', '--run','python3 -B oracle/mutant.py '+name,
+    replay='python3 -B oracle/mutant.py '+name
+    fast=[]
+    if name in sweeps.extras:
+        replay='python3 -B oracle/quick.py '+name
+        fast=['--fast',replay]
+        replay+=' full'
+    cmd=['kmutate',name+'.lsrk','--root','.', '--run',replay,*fast,
         '--max','12','--seed','1','--timeout','300','--jobs','1','--out',str(out)]
     result=subprocess.run(cmd,cwd=stage)
     if result.returncode not in (0,1) or not out.exists(): raise RuntimeError(name)
@@ -31,8 +38,9 @@ for name in sys.argv[1:] or ['admission','forest','geometry','observation','row'
     for row in rows:
         if row['result']!='refused': print(row,flush=True)
 if failed: raise RuntimeError(failed)
-if len(sys.argv)==1:
-    tables=sorted(work/(f.stem+'.tsv') for f in Path('.').glob('*.lsrk'))
-    lines=[tables[0].read_text().splitlines()[0]]
-    for t in tables: lines.extend(t.read_text().splitlines()[1:])
-    Path('oracle/mutations.tsv').write_text('\n'.join(lines)+'\n')
+old=sweeps.table.read_text().splitlines()
+lines=[line for line in old[1:] if line.split('.lsrk')[0] not in names]
+for name in names: lines.extend((work/(name+'.tsv')).read_text().splitlines()[1:])
+lines.sort(key=lambda line:line.split('\t')[0])
+sweeps.table.write_text('\n'.join([old[0],*lines])+'\n')
+sweeps.update(names)

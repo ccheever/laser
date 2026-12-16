@@ -12,13 +12,13 @@ The table gives the interface plan. The ledger records the tested subset.
 | Rust item | K counterpart | Owner |
 |---|---|---|
 | Held, create, free | AppleHeld, install, release | Consumer retains one accepted scene and drops its slabs together |
-| ExactPixelRect, grid_update, pixel_rect | ApplePixelRect, scene_sparse_update, scene_sparse_frame | Grid owns slots and update loan, rectangle returned by value |
+| ExactPixelRect, grid_update, pixel_rect | ApplePixelRect, scene_sparse_update, pixels | Grid owns slots and update loan, rectangle returned by value |
 | apply, apply_measured | presentation, apply, install, measure | Candidate publishes after validation, invalidating both cached orders |
-| header, node, parent, children | AppleRevision, index, parent, children | Held scene lends rows until next apply |
+| header, node, parent, children | AppleRevision, AppleBranches, parent, span | Held scene lends rows until next apply |
 | font, text, row, side_text | side, side_text | Scene catalogue owns typed row and UTF-8 storage |
 | name, role, inert, accepts_target | name, role, scene_inert, scene_resolve_entries | Consumer owns the name until next request, other results are values |
 | all, place, order, has_modal | list, place, list, has_modal | Consumer owns two lazy lists and modal membership |
-| entries, error | entries, error | Ordered entries and last failure bytes belong to consumer |
+| entries, error | entries, message | Ordered entries and last failure bytes belong to consumer |
 | seed_base, exact_revision_wrong_base, whole | base, base, whole | Caller releases each independent revision loan |
 | exact_revision_fixture | fixture | Decoder owns staging and transfers a valid revision |
 | node_table_mask, title, admits_canvas | mask, title, admits_canvas | Catalogue supplies eligibility, title borrows scene bytes |
@@ -62,7 +62,7 @@ also returns a status on malformed input. Neither source row is complete.
 
 ## Reproduce
 
-Run `./check.sh all` to run the default, native, benchmark and mutation
+Run `./check.sh all` to run the default, native, benchmark and recorded mutation
 checks in sequence. For the default gate alone run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
 CARGO_TARGET_DIR, K_PIN, EXACT3_PIN and RUST_TREE from the lane
 environment. In a lane RUST_TREE defaults to the local Rust copy.
@@ -78,7 +78,10 @@ exact_native, exact_typography and exact_scene_admission. The Apple root
 check separately pairs the snapshot and gesture K adapters. The group
 check alone uses the original gesture consumer. Run `./check.sh build`
 for the release archive alone, `./check.sh bench` for paired place lookup
-samples and `./check.sh mutate` for the per-file seed-1 sample. All staging
+samples and `./check.sh mutate branches` to refresh one seed-1 sample.
+The default gate verifies per-file digests and compiler pins in oracle/sweeps.json.
+Historical entries also record the original source revision and input digest.
+Use `./check.sh adapter` for reduced 4,096-input iterations. All staging
 is under the caller's target directory. The lead receives the archive
 path through APPLE_LIBRARIES when set.
 
@@ -96,10 +99,10 @@ None of these lines count toward Rust coverage.
 
 | Files under oracle | Lines | Purpose |
 |---|---:|---|
-| adapter.rs, adapter/held.rs, adapter/document.rs, adapter/visit.rs, observe_inputs.rs, projection.rs | 239 | ABI, staging, projection and typed side loans |
-| vectors.rs, document.rs, native.rs, offsets.rs, bench.rs | 377 | Harvest, native probe, offset differential and timing |
-| overlay.py | 81 | Install the adapter in scratch only |
-| Other Python scripts | 701 | Stage sources, derive cases, run suites and seed faults |
+| adapter.rs, adapter/document.rs, adapter/held.rs, adapter/visit.rs, adapter/wrong.rs, observe_inputs.rs, projection.rs | 256 | ABI, staging, projection and typed side loans |
+| vectors.rs, document.rs, native.rs, offsets.rs, bench.rs, floats.rs, overflow.rs, fallback.rs | 507 | Harvest, comparison, negative controls and timing |
+| overlay.py | 83 | Install the adapter in scratch only |
+| Other Python scripts | 979 | Stage sources, derive cases, run suites and seed faults |
 | private.lsrk | 280 | Check private state, invalid loans and resource limits |
 
 [Default evidence](evidence.json) includes both pin identities, the Lean

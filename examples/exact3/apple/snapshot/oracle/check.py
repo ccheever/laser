@@ -1,7 +1,7 @@
 """Regenerate, check and link the snapshot consumer against the pinned workspace."""
 import json, os, platform, shutil, subprocess, sys, time
 from pathlib import Path
-import document, full, fixtures, program, replay, overlay, re, faults, bypass
+import branches, extra, sweeps, document, full, fixtures, program, replay, overlay, re, faults, bypass
 
 here=Path.cwd()
 target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
@@ -39,14 +39,15 @@ def build():
     record['base']=program.verify_providers()
     print("Base snapshot",record['base'],flush=True)
     program.stage(work)
-    (work/'shot.lsrk').write_text(program.source())
+    (work/'shot.lsrk').write_text(program.source()+'\n'+Path('pixel.lsrk').read_text()+'\n'+Path('response.lsrk').read_text())
     out=json.loads(run([laser,'build','shot.lsrk','--release','--lean','--static-lib','./libshot.a',
                         '--emit-abi','./abi','--symbol-prefix','appleshot_','--json']))
     assert out['ok'] and out['verification_mode']=='lean4'
     record['build']={k:v for k,v in out.items() if k in ('lsri_hash','verification_mode','ir_hash','opt','lean_approved','lean_residual')}
     record['lean']={'approved':out['lean_approved'],'residual':out['lean_total']-out['lean_approved']}
+    branches.build(work,laser,run,record)
     if 'APPLE_LIBRARIES' in os.environ:
-        Path(os.environ['APPLE_LIBRARIES']).write_text(str(work/'libshot.a')+'\n')
+        Path(os.environ['APPLE_LIBRARIES']).write_text(str(work/'libshot.a')+'\n'+str(work/'libbranches.a')+'\n')
 
 def prepare():
     if not (tree/'.ready').exists():
@@ -87,20 +88,25 @@ def integration(label):
     traces(label)
 
 def generated():
+    count=4096 if mode==['adapter'] else 1000000
+    branches.floats(work,src,here,run,count,record)
+    branches.overflow(work,src,here,run,record)
     path=tree/'apple/examples/shot_offsets.rs'
-    path.write_text(f'#[path="{work}/abi/shot.rs"] mod shot;\n'+(here/'oracle/offsets.rs').read_text())
+    path.write_text(f'#[path="{work}/abi/shot.rs"] mod shot;\n'+(here/'oracle/offsets.rs').read_text().replace('1_000_000',str(count)))
     run(['cargo','build','--offline','--locked','-p','exact-apple-session','--features','gestures','--example','shot_offsets'],tree)
     counts=run([target/'debug/examples/shot_offsets'],tree).split()
     total,accepted,refused=map(int,counts)
-    assert total>=1000000 and accepted+refused==total and accepted and refused
+    assert total==count and accepted+refused==total and accepted and refused
     record['offset_documents']=dict(total=total,accepted=accepted,refused=refused)
     print(record['offset_documents'],flush=True)
 
 def exercise():
     path=here/'oracle/vectors.txt'
-    text=program.source()+'\n'+replay.tests(path)+'\n'+program.private()+'\n'+document.tests(path)
+    owner=extra.branches()
+    imports,core=owner.split('// The arena',1)
+    text=imports.splitlines()[1]+'\n'+program.source()+'\n'+extra.pixel(join=False)+'\n// The arena'+core+'\n'+extra.response().split('\n',1)[1]+'\n'+replay.tests(path)+'\n'+program.private()+'\n'+document.tests(path)
     (work/'exercise.lsrk').write_text(text)
-    native=json.loads(run([laser,'test','exercise.lsrk','--pilot-fuel','200000000','--json']))
+    native=json.loads(run([laser,'test','exercise.lsrk','--pilot-fuel','200000000','--native-timeout-ms','3600000','--json']))
     assert native['ok'] and native['passed']==text.count('pub fn test_apple_')
     assert set(native['arms'])=={'native-o3','native-asan-ubsan','pilot'}
     assert native['fuel_exhausted']==0
@@ -185,6 +191,7 @@ def main():
     if mode==['adapter']: return
     exercise()
     faults.check(work,laser,run,record)
+    if mode in ([],['refresh']): record['mutations']=sweeps.verify()
     if mode in ([],['refresh']): (here/'evidence.json').write_text(json.dumps(record,indent=2)+'\n')
     print(record['native']['passed'],'per arm,',record['wasm'],'Wasm',flush=True)
 

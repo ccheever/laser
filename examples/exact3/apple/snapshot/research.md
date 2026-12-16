@@ -187,3 +187,66 @@ bytes. The read also checks that the revision registry is empty after
 release. The final document sweep rejected all 12 changes. Only the four
 edited K files were resampled. The other nine retain their previous
 per-file results.
+
+## Ranked child loans and grid inputs
+
+A successful stage now keeps one AppleBranches owner for that candidate.
+Its arena contains sorted AppleBranch records with the lead's AppleSpan
+for each counted child list. Zero and the largest u32 are both keys. K
+fills a single contiguous grid loan in physical slot order and indexes
+siblings by rank, including the virtual root. K also supplies IDs and
+widened coordinate pairs. A failed stage drops the proposed owner and
+its buffers. The accepted owner stays alive with the held revision.
+Rust keeps the contiguous ABI allocation so the address returned from
+exact_snapshot_children remains valid until the next apply.
+
+The first branch sweep exposed an untested missing-parent check and a
+short-header guard that was outside the portable test. The replay now
+lifts the owner method including that guard. The missing-parent case
+balances the declared roots so that total size alone cannot reject it.
+The formatter now checks both exact and short destinations. Two changes
+to a private precondition are equivalent for its valid callers. See
+mutation-survivors.tsv for each reason.
+
+The float driver builds the original extent function, PixelGrid::frame,
+nearest and scale expression against a two-item scene and a grid with
+the virtual parent. This permits nonfinite words without a producer
+normalizing them. On arm64 Darwin a negative infinite width yielded
+0xfff8000000000000 from Rust and 0x7ff8000000000000 from the scene grid.
+Preserving the sign only inside nearest did not survive the following
+arithmetic. The local pixel operation now keeps the final nonfinite
+word in a u64 result. The vendored grid is unchanged. The private replay
+also exercises a nonfinite parent and a finite coordinate whose doubled
+value would overflow the intermediate pixel conversion. The extent
+driver checks all four signed-zero combinations through the public span.
+
+The wrong-base variant uses wrapping increment in K. Only a zero result
+requires the host to exercise its overflow policy before publication.
+The same expression is tested without the outer non-unwinding C ABI, with
+overflow checks and debug assertions set independently. The comparison
+includes the unchanged base after a caught overflow.
+
+The per-binding dependence test now checks a third fault. After that
+binding executes K, the injected driver substitutes the complete stock
+Rust transcript and exits. The dependence check must reject the run
+because poisoning that result no longer changes any observable output.
+This checks the driver's observation boundary. It does not implement a
+second Rust version of each internal helper.
+
+Per-file hashes cover the source, tests, vectors, shared declarations,
+vendored K and compiler identity. Archived samples retain the generating
+commit and its reconstructed digest. An additional digest records the
+current replay inputs to detect subsequent changes. Archived samples
+are historical evidence only. The main gate verifies the ledger without
+launching mutations. Files with changed code or vectors get a new sample.
+
+The snapshot gate on 3214567e passed 274 cases per backend, 253 stock
+traces, seven default cases, eleven native cases and one image ABI case
+per build. All 17 focused faults were rejected. The three controls ran
+for 19 default and nine native bindings. The full Rust comparison matched
+77 session and 29 origin passes and both stock Swift failures. One million
+cases each matched for extents, pixels and offsets, with 729,752 accepted
+and 270,248 refused offset inputs. Lean approved 1,068 sites with 1,084
+residual in the main library and 31 with 41 residual in the owner.
+The 16-file ledger contains 181 refusals and four equivalent edits in
+185 trials. Twelve unchanged files retain historical records.
