@@ -2098,3 +2098,18 @@ provider calls Turn::retain. The production overlay removes
 the old Vec. Two pinned tests require field access, so test
 builds project the K rows into that field. Existing graph
 construction, lowering and typed candidate values remain Rust.
+
+## Binding refusals
+
+The mounted session uses core_field_unsets_on_refusal from the
+core fields port and ce_refused from the evaluator. A wrapped
+PathParameter or StringTooLong differs from its bare cause. The
+adapter therefore lends only the outer tag, including Reader and
+Question, and keeps the original trap available for attribution.
+An existing Reader and a SlotValue retain the original fault.
+The stock probe extracts the matching and attribution branches
+from settlement.rs and supplies a scalar theme callback and field
+fixtures. Its outcome includes whether the callback ran. It tests
+all 27 outer trap tags, skips impossible successful evaluation of
+a resource question and leaves actual style and graph work to
+the mounted comparison. Rust still supplies both providers.

@@ -45,6 +45,27 @@ def fixtures(rust, work):
     def span(start, end):
         a = original.index(start)
         return original[a:original.index(end, a)]
+    # Bindings use the original match, trap tagging, theme and error
+    # filter. A scalar marks the theme callback without a scene loan.
+    shutil.copy(Path(__file__).with_name("bindings.rs"), work)
+    shutil.copy(Path(__file__).parent / "adapter/binding_wire.rs", work)
+    ask = span("                if let (true, Destination::Resource(resource))", "                    let resource = *resource;")
+    scope = span("                if state.order_members {\n                    if let Destination::Derive",
+                 "                let outcome = eval(state.run, &binding.body,")
+    (work / "binding_scope.rs").write_text("{\n" + ask + "return 0x100000000; }\n" + scope + "scope.deriving.into() }")
+    left = original.index("                let value = match outcome {\n                    Err(e)")
+    body = original[left:original.index("                journal.append", left)]
+    delivery = span("                match binding.target {\n                    Destination::Resource(_) => unreachable!",
+                    "                        if let Err(err) = crate::field::publish::<SELECT>(")
+    (work / "binding_outcome.rs").write_text("{\n" + body + delivery.replace("&self.plan", "&()") + """
+                        Ok(value.unwrap_or(2).into())
+                    }
+                    Destination::Style(..) => Ok(4),
+                    Destination::Derive(..) => Ok(5),
+                }
+    }""")
+    reject = span("                            if !(SELECT & crate::CONTROLS", "\n                        }")
+    (work / "binding_error.rs").write_text("{\n" + reject.replace("crate::CONTROLS", "exact_core_plan::CONTROLS") + "\nOk(()) }")
     state = span("        if SELECT & crate::STATEFUL == 0", "        let mut next_size")
     state = state.replace("self.state.parts_mut()", "self.state.as_mut().map(|s| (s, ()))")
     state = state.replace("let (state, font)", "self.plan.trace.note(1); let (state, _font)")

@@ -48,6 +48,7 @@ window.lsrk
 url.lsrk
 effects.lsrk
 agenda.lsrk
+binding.lsrk
 region_work.lsrk
 dispatch.lsrk
 live_store.lsrk

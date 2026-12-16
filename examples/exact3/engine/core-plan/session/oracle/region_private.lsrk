@@ -136,3 +136,10 @@ pub fn test_cp_derived_messages() -> bool:
 	msg[4]=1
 	if cp_session_derived(edit derived: tiny, op: 167, edit msg: msg.as_mut_slice())!=8: return false
 	return tiny.at(0).kind==0 and tiny.at(0).slot==0
+
+pub fn test_cp_binding_invalid_target() -> bool:
+	facets no_gc
+	if cp_session_binding(target: 4, tag: 2, kind: 0, status: 10, themed: true)!=0: return false
+	if cp_session_binding(target: 4, tag: 0, kind: 0, status: 0, themed: false)!=0: return false
+	// A resource question cannot return an evaluator value.
+	return cp_session_binding(target: 3, tag: 0, kind: 0, status: 0, themed: true)==0

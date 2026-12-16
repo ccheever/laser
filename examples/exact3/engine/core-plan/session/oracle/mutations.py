@@ -992,3 +992,13 @@ EDITS.update({
     'table_derive_next': ('row.kind==1 or row.kind==2:', 'row.kind==1:'),
     'table_derive_cursor': ('msg[0]=as_u64(cursor)\n\t\tmsg[1]=as_u64(found)', 'msg[0]=0\n\t\tmsg[1]=as_u64(found)'),
 })
+
+EDITS.update({
+    "binding_scope": ("if target==3 and data: return 0x100000000", "if target==3 or data: return 0x100000000"),
+    "binding_order": ("if target==2 and ordered: return as_u64(id)", "if target==2: return as_u64(id)"),
+    "binding_field": ("and core_field_unsets_on_refusal(tag:, kind:)", "or core_field_unsets_on_refusal(tag:, kind:)"),
+    "binding_site": ("if target==2: return 7", "if target==2: return 8"),
+    "binding_reader": ("if status==26 or status==23: return 9", "if status==23: return 9"),
+    "binding_theme": ("if themed: return 3", "if themed: return 1"),
+    "binding_error": ("(mask&CP_LINKS_CONTROLS)==0 or not malformed_style", "(mask&CP_LINKS_CONTROLS)==0 and not malformed_style"),
+})

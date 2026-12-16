@@ -1261,3 +1261,16 @@ plan derive. Root declarations can install in dependency order.
 The alias traversal still follows declaration order. The unit
 test adapter projects successful rows for state_work_tests.rs
 and state/data_work_tests.rs, which inspect the private field.
+
+## Binding results
+
+Use cp_session_binding_scope before lending the body. The resource
+request is 2^32. Otherwise the result is the deriving id, with
+u32::MAX for absent. Give cp_session_binding the target, field
+tag, string property, outer trap number and theme presence.
+The evaluator supplies a value or a trap. K selects the property,
+unset, theme, style, derive or error operation. The adapter exposes
+the journal and reads on acceptance and supplies the typed payload
+to the requested provider. On publication error, pass the Links
+property mask during boot or the product mask during settlement to
+cp_session_property_error. True propagates the error.

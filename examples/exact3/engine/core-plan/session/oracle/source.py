@@ -21,7 +21,7 @@ def evaluator():
         "bounds": "ce_container ce_add ce_size ce_add_value",
         "wire": "CE_WIDTH CE_ARITY CE_OP_NAMES ce_name ce_named ce_roster ce_jump_op ce_instruction ce_failure ce_lower",
         "handles": "ce_alias",
-        "lib": "CE_WORDS CE_TRAPS ce_debug_trap ce_frame ce_init ce_merge",
+        "lib": "CE_WORDS CE_TRAPS ce_refused ce_debug_trap ce_frame ce_init ce_merge",
         "expressions": "ce_rem ce_push ce_push_bool ce_push_number ce_dup ce_collection_size "
                        "ce_collect ce_nth ce_compare ce_equal ce_wire ce_cursor ce_callback_end ce_branch ce_expression",
         "callback": "CE_CALLBACK_WORDS ce_begin ce_callback",
@@ -82,13 +82,15 @@ def region_declarations():
     import re
     vendor = Path(__file__).resolve().parents[2] / "vendor"
     for path, name in [
+        *(("engine/core/fields/display.lsrk", name) for name in
+          ("CORE_STRING_TEST_ID", "CORE_FIELD_STRING", "CORE_FIELD_TEXT", "core_field_unsets_on_refusal")),
         ("engine/core-regions/mounted.lsrk", "cr_handler"),
         ("engine/core/geometry/points.lsrk", "core_point_value"),
         ("engine/core-regions/template.lsrk", "cr_next"),
         ("plan/reader.lsrk", "plan_utf8"),
     ]:
         source = (vendor / path).read_text()
-        block, = re.findall(r"^pub fn " + name + r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", source, re.M)
+        block, = re.findall(r"^(?:pub fn|const) " + name + r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", source, re.M)
         yield str(Path("vendor") / path), block
 
 
@@ -246,7 +248,7 @@ def implementation():
     chunks.append(order[:order.index("@export_abi\npub fn base_lower32")])
     chunks.append(order[order.index("fn base_less64("):order.index("@export_abi\npub fn base_lower64")])
     links = (root.parent / "links/links.lsrk").read_text().splitlines()
-    for flag in ["CP_LINKS_STATEFUL", "CP_LINKS_ROOT_FONT", "CP_LINKS_BOUND_STYLE", "CP_LINKS_PAGINATED", "CP_LINKS_SCHEDULED", "CP_LINKS_WINDOWS", "CP_LINKS_TIMERS"]:
+    for flag in ["CP_LINKS_STATEFUL", "CP_LINKS_ROOT_FONT", "CP_LINKS_BOUND_STYLE", "CP_LINKS_PAGINATED", "CP_LINKS_SCHEDULED", "CP_LINKS_WINDOWS", "CP_LINKS_TIMERS", "CP_LINKS_CONTROLS"]:
         line, = [v for v in links if v.startswith("const " + flag + ":")]
         chunks.append(line)
     # The full join already contains the lists helpers. The session

@@ -374,6 +374,8 @@ impl Session {
     install_bank(state, directory, replace)
     from .derived_overlay import install_derives
     install_derives(state, directory, replace)
+    from .binding_overlay import install_bindings
+    install_bindings(directory, replace)
     # include! resolves from the declaring file, even for modules
     # whose other sources live one directory below it.
     for source in (root / "src").rglob("*.rs"):

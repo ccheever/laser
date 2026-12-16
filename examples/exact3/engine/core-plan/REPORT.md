@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 4,295 production K lines. The index handoff preserves 1,770
+with 4,328 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,578 production lines.
 Eighteen collaborator directories have landed through aa4e82d684. The
@@ -1912,3 +1912,21 @@ one row and 81,683,068 for ten thousand, 8,153 per added row.
 The mounted adapter matched 22,482/22,482 operations byte for byte
 and refused all 38 injected faults. This run predates the new live
 pages, argument ordering, guard sets and derived rows.
+
+## Binding publication
+
+K now selects the deriving scope, resource question, evaluator
+refusal, read site and property or style operation. The three
+original paths still loan typed fields, values and providers.
+The first adapter build reported "unexpected closing delimiter"
+in the generated mount. Matching a complete line fixed the edit.
+The first stock probe failed E0507 on its non-Copy theme loan.
+Deriving Copy on the fixture matches the original callback.
+The corrected owner and metadata build passed with 15 warnings.
+Stock supplied 25,963 ordinary observations and 90 AppKit rows,
+including 670 binding observations. Native three-arm and wasm32
+each passed 494/494 tests. LEAN certified 8,353/11,384 on wasm32.
+A subsequent private protocol test and all three binding traces
+passed 4/4 in the focused native run. All seven seeded faults
+were caught. No row promoted. The 03:38 UTC local merge check
+found no changes to the integration branch or compiler notes.
