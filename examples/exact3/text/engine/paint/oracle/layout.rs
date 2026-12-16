@@ -39,7 +39,7 @@ fn main() {
     .unwrap();
     let reference = p.layout(&mut shape, None);
     let start = Instant::now();
-    for _ in 0..64 {
+    for _ in 0..2048 {
         assert_eq!(black_box(&p).layout(&mut shape, None), reference);
     }
     println!(

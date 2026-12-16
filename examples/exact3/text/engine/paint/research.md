@@ -86,3 +86,48 @@ order for nine pairs after warmup. Count process high-water RSS
 including allocator slack, the executable and format buffer. Record
 raw nanoseconds and the median and full range of ratios. Shared-host
 noise and any observed regressions rule out adoption.
+
+## Buffer reuse experiment
+
+[observed] The first integrated profile separates packing from a
+prepacked kernel. The adapter also packed each cached slice twice,
+once to measure and once to emit. The [original samples](before-reuse.json)
+are the 64-layout control. Retain a single scratch buffer across spans
+and reuse the final measured projection for the first emitted span
+when the indices agree. Reuse the output buffer too. Decline the fast
+path if the two-word projection would exceed the K slice limit.
+
+[observed] The [same short run](after-reuse.json) matched both line
+digests. The cached time ratio moved from 1.56 to 1.46 and the mixed
+ratio from 1.38 to 1.03. One stock control ratio was 0.084. The noise
+precludes attributing either change to reuse. Increase the timed batch
+from 64 to 2048 layouts with the same checks, pair order, nine samples
+and decision rule. Keep the short series as well.
+
+[observed] The [longer rerun](bench.json) used a 24-line cached
+paragraph and a 16-line mixed paragraph. Each layout matched in both
+builds. Ratios below are elapsed K or adapter time divided by Rust.
+Controls compare two stock runs. Ranges are paired observations.
+They describe uncertainty on this shared host without assuming that
+samples are independent or normally distributed.
+
+| Workload | Pairs | Median | Range | Stock control range |
+|---|---:|---:|---:|---:|
+| LTR pen against packed Rust | 11 | 1.43 | 1.06–1.45 | 0.98–1.31 |
+| LTR with copy against original loop | 11 | 2.21 | 1.87–3.46 | 0.98–1.31 |
+| RTL pen against packed Rust | 11 | 1.09 | 0.99–1.12 | 0.39–1.04 |
+| RTL with copy against original loop | 11 | 1.37 | 0.40–1.53 | 0.39–1.04 |
+| Cached layout | 9 | 1.68 | 1.16–2.99 | 0.86–1.25 |
+| Mixed layout | 9 | 1.47 | 0.65–2.60 | 0.46–1.33 |
+
+The integrated reference is the unmodified release package. The
+section extracts its cluster loop and also runs it on packed rows.
+The repeated control uses the original representation. The K kernel
+includes its binding cost. Median peak process memory in bytes was
+3,129,344 stock and 3,342,336 adapted for cached layout, 3,391,488 and
+3,440,640 for mixed. All three integrated series have identical
+reference digests for each workload. The longer samples still do
+not establish parity. Keep shipping Rust. An owner that keeps the
+projection next to the prepared glyphs could avoid both repacking and
+per-span allocations. Measure its retained bytes across edit epochs
+before treating that as a win.

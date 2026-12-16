@@ -53,5 +53,5 @@ def measure(root, work):
             pairs=[r[j]/r[0] for r in rows]
             ratios[key]=[min(pairs),statistics.median(pairs),max(pairs)]
         samples[name]=dict(columns=['stock','adapted','stock_control'],ns=rows,rss_bytes=memory,
-            lines=int(count),reference=hashlib.sha256(reference).hexdigest(),min_median_max=ratios)
+            iterations=2048,lines=int(count),reference=hashlib.sha256(reference).hexdigest(),min_median_max=ratios)
     return samples

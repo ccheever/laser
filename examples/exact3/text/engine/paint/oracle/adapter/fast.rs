@@ -134,6 +134,10 @@ pub(in crate::lines) fn check_simple_ltr(
         ) else {
             return None;
         };
+        // Two words per glyph travel through a u32-length K slice.
+        if idx.len() > u32::MAX as usize / 2 || idx.end > u32::MAX as usize {
+            return None;
+        }
         let e = extents(p.run_metrics(i), style);
         runs.push(Default::default());
         if !k::te_simple_accept(
@@ -164,11 +168,9 @@ fn project<'a>(p: PreparedRef<'a>, span: &k::TePaintSpan) -> (FontId, &'a [Glyph
     let r = &p.core.runs[span.run as usize];
     (r.font, &r.glyphs[span.first as usize..span.end as usize])
 }
-fn words(glyphs: &[Glyph]) -> Vec<[u32; 2]> {
-    glyphs
-        .iter()
-        .map(|g| [g.cluster, g.advance.to_bits()])
-        .collect()
+fn words(dst: &mut Vec<[u32; 2]>, glyphs: &[Glyph]) {
+    dst.clear();
+    dst.extend(glyphs.iter().map(|g| [g.cluster, g.advance.to_bits()]));
 }
 impl SimpleLtrSlice {
     fn metrics(
@@ -176,12 +178,14 @@ impl SimpleLtrSlice {
         p: PreparedRef<'_>,
         origin: f64,
         available: f64,
+        packed: &mut Vec<[u32; 2]>,
     ) -> k::TePaintLineMetrics {
         self.cache.pen = origin;
         for span in &self.runs {
             let (_, g) = project(p, span);
+            words(packed, g);
             self.cache.pen =
-                k::te_logical_pen(words(g).as_flattened(), self.cache.pen, self.meta.base == 1)
+                k::te_logical_pen(packed.as_flattened(), self.cache.pen, self.meta.base == 1)
                     .unwrap();
         }
         k::te_simple_range(
@@ -206,7 +210,7 @@ pub(in crate::lines) fn simple_ltr_line_range(
     let first = p.trim_start_at(start).min(end);
     let fit = p.trim_end_at(end).max(first);
     let mut slice = check_simple_ltr(p, start, end, first, fit, b, caps, true)?;
-    let m = slice.metrics(p, origin, available);
+    let m = slice.metrics(p, origin, available, &mut Vec::new());
     Some((
         LineRange {
             cells: (start, end),
@@ -250,7 +254,11 @@ impl PaintJob {
         {
             self.steps += (self.end - self.start).min(STEPS_PER_CHARGE).max(1);
         }
-        let m = slice.metrics(p, self.origin, self.available);
+        let mut packed = Vec::new();
+        let m = slice.metrics(p, self.origin, self.available, &mut packed);
+        // The final measured span is also the first emitted in RTL and
+        // single-run lines. Keep its buffer through placement.
+        let mut dst = Vec::new();
         let baseline = LayoutUnit::from_raw(m.baseline);
         let rtl = slice.meta.base == 1;
         let mut pen = k::TePaintPen {
@@ -266,17 +274,20 @@ impl PaintJob {
             let order = k::te_simple_order(i, slice.meta.runs, slice.meta.base.into()).unwrap();
             let span = &slice.runs[order as usize];
             let (font, g) = project(p, span);
-            let mut dst = vec![k::TePaintGlyph::default(); g.len()];
+            if i != 0 || order + 1 != slice.meta.runs {
+                words(&mut packed, g);
+            }
+            dst.resize(g.len(), k::TePaintGlyph::default());
             assert!(k::te_simple_emit(
                 &mut pen,
                 &slice.cells,
-                words(g).as_flattened(),
+                packed.as_flattened(),
                 span,
                 rtl,
                 &mut dst
             )
             .unwrap());
-            for (glyph, row) in g.iter().zip(dst) {
+            for (glyph, row) in g.iter().zip(&dst) {
                 glyphs.push(PlacedGlyph {
                     glyph: glyph.clone(),
                     font,

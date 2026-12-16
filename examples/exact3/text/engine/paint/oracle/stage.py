@@ -154,3 +154,4 @@ mutations.extend([
     ("soft_level", "else if kind==0: soft=3", "else if kind!=0: soft=3"),
     ("continuation", "and not forced and applies", "and forced and applies"),
 ])
+mutations.append(("excess_kind", "or kind==2) and cp==32 and te_phase_two", "or kind!=2) and cp==32 and te_phase_two"))
