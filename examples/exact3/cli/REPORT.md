@@ -172,6 +172,15 @@ On 3214567e the combined check passed 6,693 tests per arm,
 50,190 Wasm calls, 13 layout cases and 20 shared tests.
 Native approved 6,813 checks and retained 3,889.
 Wasm approved 6,813 and retained 3,889.
+The sign callback matched 32 command and completion cases.
+Each request control changed 32 traces and each response control
+changed 28 results. The two earlier sweeps missed a packet limit.
+A read-only mapping now exercises that limit through the real ABI.
+See release/research.md. The timing is unresolved.
+On 3214567e the combined check passed 6,706 tests per arm,
+50,245 Wasm calls, 13 layout cases and 22 shared tests.
+Native approved 6,838 checks and retained 3,890.
+Wasm approved 6,838 and retained 3,890.
 See k-only.json. The full Rust comparison runs separately.
 
 The module study uses 335a4d45. Earlier figures below use Update 5. This section uses the last completed

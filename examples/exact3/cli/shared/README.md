@@ -45,3 +45,8 @@ For step_output.lsrk use step_output_tests.lsrk. Of 38 changes,
 30 were rejected normally, one loop failed to progress and seven
 were equivalent under the contract. The automatic log labels the
 manually stopped loop as refused. See ../release/research.md.
+
+For sign_bundle.lsrk use sign_bundle_tests.lsrk. The release/sign.lsrk
+sweep runs python3 -B release/oracle/sign_sample.py. Its C probe lends
+a read-only virtual region and supplies request zero. The operation
+inspects its length without accessing the region's contents.

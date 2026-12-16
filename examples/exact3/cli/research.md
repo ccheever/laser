@@ -662,3 +662,20 @@ comparison, the failed exact-size test, the manually stopped zero
 increment and the time and memory regression. The named predicate
 keeps optional field selection within K. The host retains the stream.
 Only the CLI cursor is published.
+
+## Signing callback and compiler Update 7
+
+See [the release study](release/research.md) for the four controls,
+the real packet length probe and the timing interval. The cargo tests
+use the generated library. Only the focused differential uses a process
+recorder. Update 7 lifted the imported numeric scratch row restriction
+seen during the session experiments. The existing loans remain valid.
+
+The 15:40 Pacific merge brought in 3214567e. At 15:50 no new group
+or request for shared changes was present. The shared, layout and
+replay drivers each pass one file per invocation. Each now requires a
+complete version 2 entry for that path, no entry errors, matching test
+counts and a successful verdict on positive runs. The replay driver
+allows one hour per native suite. Every replay entry in the completed
+Update 7 combined logs was complete. No Lean approval count fell when
+the same session tree was rebuilt.

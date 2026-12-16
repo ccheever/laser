@@ -78,5 +78,21 @@
       "approved": 15,
       "residual": 4
     }
+  },
+  "sign_bundle_tests": {
+    "tests": 2,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "native": {
+      "approved": 8,
+      "residual": 1
+    },
+    "wasm32": {
+      "approved": 8,
+      "residual": 1
+    }
   }
 }

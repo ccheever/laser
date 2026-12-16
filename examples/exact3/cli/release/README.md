@@ -182,3 +182,12 @@ adapted functions are compared on a recording writer with successful
 and failing operations. Run python3 -B release/oracle/step_sample.py
 from the CLI root for a focused three-arm replay. This includes the
 same K functions and the provider declarations they call.
+
+## Signing callback
+
+The Apple stamp owner supplies the signer interface and ast_step.
+sign.lsrk selects the signer, the executable, arguments and two OS
+path slots and maps completion to a stamp result. The comparison
+replaces only the actual process launch with a recorder. It never
+executes codesign. Run the focused sweep with
+python3 -B release/oracle/sign_sample.py from the CLI root.

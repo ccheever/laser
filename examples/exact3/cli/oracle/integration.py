@@ -122,6 +122,8 @@ def install(oracle, work, dest):
     try:
         from setups import install as install_setup
         install_setup(release,src/'ops/release.rs')
+        from signing import install as install_sign
+        install_sign(release,src/'ops/release.rs')
         from steps import install as install_step
         install_step(release,src/'ops/release.rs')
         from host_packs import install as install_host

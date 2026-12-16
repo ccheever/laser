@@ -19,9 +19,12 @@ def check_shared(root, work):
         assert out['ok']
         return out
     report={}
-    for client,entry in [('admission_tests','xcli_test_context'),('receipt_tests','xcli_test_receipt'),('host_pack_tests','xcli_test_host'),('build_options_tests','xcli_test_build_options'),('step_output_tests','xcli_test_step_output')]:
+    for client,entry in [('admission_tests','xcli_test_context'),('receipt_tests','xcli_test_receipt'),('host_pack_tests','xcli_test_host'),('build_options_tests','xcli_test_build_options'),('step_output_tests','xcli_test_step_output'),('sign_bundle_tests','xcli_test_sign')]:
         source=client+'.lsrk'
         tests=laser('test', source)
+        assert tests['test_report_version']==2 and not tests['entry_errors']
+        assert [(e['path'],e['status']) for e in tests['entries']]==[(source,'complete')]
+        assert len(tests['entries'][0]['tests'])==tests['passed']+tests['failed']
         assert tests['passed'] and not tests['failed'] and not tests['fuel_exhausted']
         targets={}
         for target,flags in [('native',['--static-lib',client+'.a']),

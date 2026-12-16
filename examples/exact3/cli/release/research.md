@@ -507,3 +507,45 @@ changed +0.16% (−66.24% to +304.01%). Maximum RSS was 2,703,360
 and 2,752,512 bytes. The machine was heavily loaded. Recheck buffer
 reuse, serialization and the three transitions across the ABI in the
 integrated profile. Keep shipping Rust.
+
+## Sign bundle
+
+[observed] On 3214567e, [32 comparisons](sign-comparison.json)
+of the original closure and K agreed on the command, ordered path
+arguments and reply. These include non-UTF-8 path components, spaces,
+arguments starting with a dash, signals, failed exits and launch
+errors. The recorder only constructs a Command. Skipping or replacing
+the request changed all 32 traces. Skipping or replacing the reply
+changed 28 errors each. The four original successes stayed successful.
+The shared sweep rejected 40 of 40 changes.
+
+[correctness] The first client sweep missed the packet length guard,
+its equality and an early update to a length field in private storage.
+A scalar check now covers both sides of the maximum. A short buffer
+check compares the unfilled length field. One early version read that
+field in a destination one byte too short to contain it. The unchanged
+copy failed. Guarding the test read fixed that case. The second sweep
+caught 39 of 40. The remaining change disabled the length check at
+the actual call. A native probe now supplies valid read-only anonymous
+loans of lengths 4,294,967,199, 4,294,967,200, 4,294,967,201 and
+4,294,967,295. Request zero does not read the loan. The four results
+distinguish the boundary without copying four GiB.
+
+[ergonomics] The caller keeps two path loans in native representation.
+Only their indices cross the boundary. The private status predicates
+dispatch typed completions. Inspect the two buffer conversions during
+the integrated performance pass.
+
+[performance] The [rerun](oracle/sign-timing.json) covers 18 balanced
+triples of 4,096 recorded callbacks each. Median Rust and adapter
+batches took 6.994 and 4.159 ms. The median of paired differences
+was +29.10% (95% bootstrap interval −54.02% to +56.73%). These
+statistics can have different signs on a loaded machine. The Rust
+control moved −2.60% (−59.51% to +47.84%). Peak RSS was 2,916,352
+and 3,014,656 bytes. This excludes process and signing time.
+The result cannot establish parity. Keep Rust.
+
+With the native boundary probe in the check, the final client sweep
+rejected 40 of 40 mutations. The shared sweep also rejected 40 of 40.
+The first joined check preceded the new length helper. The retained
+run covers the revised implementation and the Update 7 entry checks.

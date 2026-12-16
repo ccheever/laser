@@ -106,3 +106,14 @@ elapsed milliseconds. The last two fields can be absent independently.
 Six requests a complete line, seven requests a flush even after write
 failure and eight completes the operation. The caller owns the stream.
 The Apple stamp crate owns StepEvent.
+
+## shared/sign_bundle.lsrk
+
+XcliSignBundle holds choice and state as u32. xcli_sign_bundle
+chooses 0 for unsigned, 1 for an attached signer and 2 for refusal.
+xcli_sign_request(edit s:) opens one request on a signed build.
+Supply xcli_sign_complete(edit s:,reply:) with 1 for success, 2
+for an I/O error or 3 for a failed child. States are idle (0),
+pending (1), success (2), I/O error (3) and unsuccessful exit (4).
+A repeated request fails. The stamp owner retains its SignBundle
+interface. The CLI owns the command, arguments and error policy.

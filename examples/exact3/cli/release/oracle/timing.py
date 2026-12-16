@@ -8,7 +8,7 @@ def measure(w,oracle,report,tasks=('argv','claims'),output='verify-timing.json')
     median=statistics.median
     results={k:report[k] for k in ('compiler','exact3','rustc','host')}
     for task in tasks:
-        repeat={'step':13056,'argv':11648,'claims':1680,'flags':4096,'provider':9216,'revision':4352,'route':10752,'answer':4352,'setup':4096,'profile':1472,'receipts':1664,'signing':256,'resolve':2880,'symbolicate':576,'inventory':2304,'walk':48,'host':4096,'webplan':448,'build':3808}[task]
+        repeat={'sign':4096,'step':13056,'argv':11648,'claims':1680,'flags':4096,'provider':9216,'revision':4352,'route':10752,'answer':4352,'setup':4096,'profile':1472,'receipts':1664,'signing':256,'resolve':2880,'symbolicate':576,'inventory':2304,'walk':48,'host':4096,'webplan':448,'build':3808}[task]
         samples=[]
         positions=list(itertools.permutations(('rust','adapter','control')))
         for i in range(18):
@@ -24,6 +24,9 @@ def measure(w,oracle,report,tasks=('argv','claims'),output='verify-timing.json')
                 if task in ('webplan','build'):
                     program=str(w/'build_cases')
                     args=[program,task,variant]
+                if task=='sign':
+                    program=str(w/'sign_cases')
+                    args=[program,variant]
                 if task=='step':
                     program=str(w/'step_cases')
                     args=[program,variant]

@@ -301,4 +301,12 @@ for (const [event,step,status,done,time,line] of JSON.parse(fs.readFileSync('ste
         }
     }
 }
+for(const [req,detail,answer] of JSON.parse(fs.readFileSync('sign.json')))
+    verify(d=>k.laser_xcli_sign_action(req,loan(0,detail),d,base+128),answer)
+for(const [unsigned,mac,expected] of [[1,1,0],[1,0,0],[0,1,1],[0,0,2]]) {
+    call(k.laser_xcli_sign_choice(unsigned,mac,base+128))
+    assert.equal(mem.readUInt32LE(base+128),expected)
+}
+for (const reply of [4,5,0xffffffff])
+    assert.equal(call(k.laser_xcli_sign_action(reply,loan(0,''),slice(9,128),base+128)),-2)
 console.log(calls)

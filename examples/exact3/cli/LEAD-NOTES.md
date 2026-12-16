@@ -154,3 +154,10 @@ emit_step_event callback in release.rs (1,156). Pass the original
 optional fields to xcli_step_line. The adapter executes the write
 and flush operations selected by xcli_step_finish. Use this callback
 for both host resolution and stamp events.
+
+The release/sign.lsrk client imports shared/sign_bundle.lsrk.
+Use xcli_sign_choice in place of the iOS signer predicate and
+xcli_sign_action for the stamp closure in release.rs (1,156).
+It uses ast_step from the unchanged apple/stamp source. Keep the
+bundle and entitlement paths borrowed as OS strings and feed the
+process status or launch error back before returning to stamp.
