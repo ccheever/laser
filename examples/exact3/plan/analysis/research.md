@@ -11,8 +11,8 @@ claim. The paired checksums matched. After switching to the merged plan/page
 implementation I repeated it (oracle/bench-previous.csv). Median
 Rust took 1,342,544 ns, K took 3,345,559 ns, a 2.49 ratio. Each returned
 500,000 true answers per million inputs. On the compiler recorded in evidence.json the eleven-pair
-rerun (oracle/bench.csv) gave medians of 1,166,281 ns for Rust and
-3,033,795 ns for K (2.60×) with the same checksums. The host was
+rerun (oracle/bench.csv) gave medians of 1,238,239 ns for Rust and
+2,730,780 ns for K (2.21×) with the same checksums. The host was
 running concurrent builds. There is substantial timing variance.
 This is the scalar workload only.
 Allocation accounting covers no dynamic storage, the four-byte word,
@@ -41,7 +41,13 @@ keeps one declaration and lets helpers accept records within a module.
 
 Viewport uses base_display for Rust-style lengths, checks grid capacity
 before publication and treats validation of a fold separately from a
-viewport. The two profiles now differ on unchecked product overflow.
+viewport. The adapter selects checked or wrapping multiplication
+from the overflow setting used to compile Rust. Crossed settings in
+oracle/overflow.rs vary debug assertions independently. The 65,537 by
+4,294,901,761 case wraps to one cell or panics before allocation.
+The output and scratch loans now cap their last doubling at u32::MAX,
+tested by arithmetic on lengths. The request representation still
+requires the packed plan and input together to fit a portable slice.
 The caller assembles pages with a u64 cell cursor. A short loan for
 one page never publishes a partial grid. A late trap drops the Vec.
 See AUDIT-RESPONSE.md for the tested sizes and NaN convention.
@@ -163,7 +169,9 @@ the archive and Lean counts. The production join and build also ran
 in a separate directory containing only K files, vendor, order and
 join.py with RUST_TREE unset. Neither the device table nor the plan
 layout requires Rust to generate it. All tests ran on Linux x86-64.
-The Python scripts use 3.9-compatible syntax. A macOS run is unverified.
+The Python scripts use 3.9-compatible syntax. The independent round 3 review
+reproduced the preceding Update 7 receipt on macOS arm64, including Wasm.
+The additional probes and vectors here ran locally on Linux.
 
 The Rust panic oracle runs in debug mode to allow unwinding. It checks
 invalid public row indices, missing handlers and derives, bad code spans,
@@ -183,15 +191,23 @@ byte-identical and the refreshed marker now agrees. Baseline Lean
 approvals increased from 8,142 to 8,163 across twelve builds. No build
 lost an approval.
 
-The Pilot sample retains unchanged results for 25 files. The new survey
-of authority.lsrk and linked.lsrk rejected all four changes. The combined
+The round 3 Pilot sample for reader.lsrk and row_deps.lsrk rejected
+76 of 80 changes. The remaining four passed Wasm and have the same
+equivalence reasons as before. The other 25 samples are historical.
+The preceding run on authority.lsrk and linked.lsrk rejected all four changes. The combined
 table covers 27 files, including layout.lsrk and types.lsrk with no
 applicable seeds. It rejected 840 of 861 changes, with no timeouts.
 oracle/kmutate-counts.tsv records the actual compiler pin per file.
 mutation-survivors.tsv explains the 21 survivors and two further reviewer
 cases. The new entry probes reached all 146 local K functions. Entry
-alone cannot show branch coverage. Each of the 86 permanent faults in
+alone cannot show branch coverage. Each of the 93 permanent faults in
 the full check must fail its own test.
+
+In an exploratory incremental run the Python driver was loaded before
+the overflow flag change and compiled the later adapter without its
+checked flag. The panic replay failed at adapted_panics. Reloading the
+driver paired the rustc and K settings and restored the expected panics.
+The clean check uses one archived version of all sources.
 
 ## Const evaluation through Wasm
 
