@@ -201,6 +201,8 @@ pub fn test_ah_window_stale() -> bool:
 	var s: FixedArray[u64,8]=fixed_new()
 	var x: FixedArray[u64,4]=fixed_new()
 	var small: FixedArray[u64,7]=fixed_new()
+	var tiny: FixedArray[u64,1]=fixed_new()
+	if ah_window_resume(edit s:tiny.as_mut_slice(),id:91,generation:2,ticket:1,op:4,status:0)!=0: return false
 	if ah_window_progress(s:small.as_slice()).needed_bytes!=64: return false
 	if ah_window_new_in_app(edit s:small.as_mut_slice(),id:91,generation:2,tag:1,primary:true,rooted:false,x:x.as_slice())!=0: return false
 	if ah_window_new_in_app(edit s:s.as_mut_slice(),id:91,generation:2,tag:0,primary:true,rooted:false,x:x.as_slice())!=0: return false
@@ -278,3 +280,22 @@ pub fn test_ah_window_refusal_order() -> bool:
 	if n!=53 or not d.as_slice().eq_at(0,b"failed to initialize Android Tier-2 JNI shaper bridge"): return false
 	let k=ah_window_error(edit dst:d.as_mut_slice(),stage:9,code:1,text:b"x:",fix:b"y")
 	return k==40 and d.as_slice().eq_at(0,b"the window refused to open x:: Table (y)")
+
+@export_abi
+pub fn test_ah_window_zero_keyboard() -> bool:
+	var x: FixedArray[u32,10]=fixed_new()
+	var y: FixedArray[u32,9]=fixed_new()
+	x[0]=f32_to_bits(10.0)
+	x[1]=x[0]
+	x[5]=0x80000000
+	x[9]=2
+	for policy in 0..<4:
+		x[8]=policy
+		let action=ah_window_resize_window(x:x.as_slice(),edit dst:y.as_mut_slice())
+		if policy==0:
+			if action!=1 or y[5]!=0 or y[7]!=0: return false
+		else:
+			if action!=2 or y[5]!=0x80000000: return false
+			if policy==1 and y[7]!=0: return false
+			if policy>=2 and y[7]!=0x80000000: return false
+	return true

@@ -229,10 +229,11 @@ def hooks(s, oracle, capture):
 
 
 def provider_evidence(work):
-    import json
-    return dict(registry=json.loads((work/"app-provider/provider.json").read_text()),
-                inputs=json.loads((work/"joined.json").read_text()),
-                command="python3 shared/oracle/app_provider.py $WORK/app-provider $TREE")
+    import runpy
+    from pathlib import Path
+    provider=Path(__file__).parent/"adapter/providers.py"
+    return runpy.run_path(str(provider))["evidence"](work)
+
 
 CHANGES += [
     ("x[5]&x[7]", "x[5]|x[7]"),
@@ -242,6 +243,6 @@ CHANGES += [
     ("if (r.flags&8)!=0", "if (r.flags&8)==0"),
     ("if c.status==5: return AH_WN_RELEASE", "if c.status==0: return AH_WN_RELEASE"),
     ("if op==AH_WN_RELEASE: return AH_WN_FAILED", "if op==AH_WN_RELEASE: return AH_WN_READY"),
-    ("the window refused to open ", "the window refused to reopen "),
+    ('src:b"the window refused to open "', 'src:b"the window refused to reopen "'),
     ("if n>as_u64(dst.len): return n\n\treturn ah_wn_format", "if n>=as_u64(dst.len): return n\n\treturn ah_wn_format"),
 ]

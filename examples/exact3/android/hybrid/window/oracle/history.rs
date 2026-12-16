@@ -25,7 +25,14 @@ fn ah_history_sequences() {
             assert_eq!(entries.len(), depth);
             assert_eq!(predictive_back_enabled(&entries), depth == 2);
             if turn == 3 {
-                assert!(!session.back(40));
+                // The host would dispatch this press to Android. When
+                // forced directly, stock accepts it but stays at root.
+                assert!(session.back(40));
+                let _ = session.take_and_acknowledge_delta();
+                assert_eq!(session.engine().url(), "/");
+                let after = extract_entries_with(session.snapshot(), &[], None, session.back_top_visit());
+                assert_eq!(after.len(), 1);
+                assert!(!predictive_back_enabled(&after));
                 break;
             }
             if turn == 2 {
