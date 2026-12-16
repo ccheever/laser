@@ -49,3 +49,10 @@ request protocol. The most expensive duplication is projecting a decoded
 word tree back into a typed frame before the live executor sees it.
 Keeping the borrowed window, operation and backing storage separate
 makes the ownership visible but complicates a pair of simple getters.
+
+[Observed] The [evidence](evidence.json) records 159 tests on each of
+three Laser builds and Wasm, 360 approved sites and 242 residual checks.
+The native test, 73 browser probes and two linked Wasm fixture exports
+passed. The 13 fixed mutations were rejected. Browser policy and the
+replayed test stay at rung 2. The unchanged Rust target gate has only
+build evidence.
