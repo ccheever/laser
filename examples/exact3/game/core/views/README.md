@@ -125,8 +125,8 @@ a candidate vectors file in scratch. Review any changes before copying
 data into the checkout. The default check compares the recording with
 oracle/vectors and never rewrites it.
 
-The harness outside oracle/adapter has 6,561 physical lines in
-oracle/ (2,789 driver and recorder lines, 2,099 K test lines and
+The harness outside oracle/adapter has 6,562 physical lines in
+oracle/ (2,790 driver and recorder lines, 2,099 K test lines and
 1,673 data lines). The adapter directory adds 2,386 lines including
 the probes and site contract. The top-level check.sh adds 42 lines.
 These counts use wc -l on tracked files. All are excluded from port

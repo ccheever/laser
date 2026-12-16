@@ -91,6 +91,18 @@
         "wasm32": 3,
         "archive_sha256": "45eacfef3e60345469d7db61e22c1adb9f47c75ce465282b568cceb7bc1f8681",
         "source_sha256": "0c15e71d33e13bf23642b014c2463e42b4c00bdfc961d0f6e3447ade1d7908d8"
+      },
+      "directory": {
+        "native_sanitized_pilot": 3,
+        "wasm32": 3,
+        "archive_sha256": "c615087a40a734d1c183db14daf679c7f9a3156ff509d150568b7b2df1e9d328",
+        "source_sha256": "eea80a81b2c265506f10eb03b159e38612d39391632ae312e17d813c73acb907"
+      },
+      "pending": {
+        "native_sanitized_pilot": 7,
+        "wasm32": 7,
+        "archive_sha256": "d1e3729f4be333cc3722d273ba3c508bcafa0b0f2aa09a5d09d29c3fade1b5ee",
+        "source_sha256": "8ebe6fda48a5da5655d6429e83f2fff17516f11478a5d7dff02020be95f502b0"
       }
     },
     "lens_wasm": [
@@ -98,7 +110,7 @@
       "debug 2 6"
     ],
     "generated_frames": 1024,
-    "frames_sha256": "4c7a6f5302d6061daa4f59dc3c40fc61a9310c30e92b35f2bffb5098d317d207",
+    "frames_sha256": "95990328e75af0afa9ddfd6f7b4d854bf214e50e5d80bec08bcd0eaba3511da9",
     "core": {
       "command": "cargo test --offline --locked -p exact-game-core",
       "suites": 10,
@@ -126,12 +138,12 @@
       "view_resize": 2
     },
     "command": "laser build combined.lsrk --lean --release --target=native64 --emit-abi combined --static-lib libcombined.a",
-    "archive_sha256": "18780cfedd8eac606b3627e7fa1329716b90d62e894410c922be1e82c98732bd",
-    "joined_sha256": "85ac401b5d6b24de2dfc8c5b53d0c6f1932fdd234e9e82e636458bd56edbb6f3",
-    "approved": 3743,
-    "residual": 3183,
-    "entries": 39,
-    "stock_preflight_refused": 39,
+    "archive_sha256": "d550a65dc18c50044c1750e2d077bd3e060fe11ee4a035eb98f25066c6820e7a",
+    "joined_sha256": "cfa6114de16ac21b3d3c19a9809980ea67d23d702d9625eae42db765c99a3338",
+    "approved": 3898,
+    "residual": 3359,
+    "entries": 44,
+    "stock_preflight_refused": 44,
     "discard_refused": [
       "refused discard gc_views_pixels"
     ],
@@ -174,9 +186,14 @@
       "scene_present",
       "snapshot_capture",
       "snapshot_resume",
-      "gc_views_difference"
+      "gc_views_difference",
+      "directory_put",
+      "directory_read",
+      "pending_push",
+      "pending_count",
+      "pending_transfer"
     ],
-    "skip_count": 39,
+    "skip_count": 44,
     "observed_sites": [
       "around.rs:29 gc_sim_advance_around",
       "sim/presentation.rs:55 gc_views_present_next",
@@ -206,8 +223,8 @@
       "sim/presentation.rs:120 gc_views_visit_next",
       "sim/presentation.rs:134 gc_views_visit_next",
       "sim/presentation.rs:142 gc_views_visit_next",
-      "hier.rs:639 gc_tree_tick",
-      "hier.rs:703 gc_tree_report",
+      "hier.rs:676 gc_tree_tick",
+      "hier.rs:740 gc_tree_report",
       "looks.rs:1268 layer_put",
       "looks.rs:1312 layer_finish",
       "looks.rs:1490 snapshot_acquire",
@@ -219,7 +236,12 @@
       "sim/presentation.rs:112 scene_present",
       "looks.rs:1530 snapshot_capture",
       "looks.rs:1552 snapshot_resume",
-      "looks.rs:1328 gc_views_difference"
+      "looks.rs:1328 gc_views_difference",
+      "look_rows.rs:345 directory_put",
+      "look_rows.rs:365 directory_read",
+      "present.rs:50 pending_push",
+      "present.rs:58 pending_count",
+      "present.rs:61 pending_transfer"
     ],
     "individual_site_bypasses_refused": [
       "view.rs:635 gc_views_extent",
@@ -267,41 +289,63 @@
       "scene_present",
       "snapshot_capture",
       "snapshot_resume",
-      "gc_views_difference"
+      "gc_views_difference",
+      "directory_put",
+      "directory_read",
+      "pending_push",
+      "pending_count",
+      "pending_transfer"
     ],
     "render_calls": {
       "a_reader_called_after_each_present_sees_a_break_once_at_the_tick_it_happened": [
         "gc_views_present_next",
         "gc_tree_tick",
-        "gc_tree_report"
+        "gc_tree_report",
+        "pending_push",
+        "pending_count",
+        "pending_transfer"
       ],
       "seeded_a_reader_called_after_the_last_present_alone_is_refused": [
         "gc_views_present_next",
         "gc_tree_tick",
-        "gc_tree_report"
+        "gc_tree_report",
+        "pending_push",
+        "pending_count",
+        "pending_transfer"
       ],
       "a_consumer_reads_the_looks_a_present_changed_at_two_sizes": [
         "gc_views_present_next",
         "gc_tree_tick",
-        "gc_tree_report"
+        "gc_tree_report",
+        "pending_push",
+        "pending_count",
+        "pending_transfer"
       ],
       "seeded_a_present_that_logs_the_looks_it_kept_is_refused": [
         "gc_views_present_next",
         "gc_tree_tick",
-        "gc_tree_report"
+        "gc_tree_report",
+        "pending_push",
+        "pending_count",
+        "pending_transfer"
       ],
       "a_row_is_read_with_its_value_before_for_an_entity_and_for_an_instance": [
         "gc_views_present_next",
         "gc_tree_tick",
-        "gc_tree_report"
+        "gc_tree_report",
+        "pending_push",
+        "pending_count",
+        "pending_transfer"
       ],
       "a_world_pose_follows_its_transform_and_costs_the_rows_a_tick_wrote": [
         "gc_tree_tick",
-        "gc_tree_report"
+        "gc_tree_report",
+        "pending_push"
       ],
       "seeded_a_step_that_propagates_every_pose_is_refused": [
         "gc_tree_tick",
-        "gc_tree_report"
+        "gc_tree_report",
+        "pending_push"
       ],
       "a_view_reads_its_camera_with_the_value_before_and_saves_none_of_it": [
         "gc_views_attachment",
@@ -315,7 +359,8 @@
         "gc_tree_report",
         "layer_put",
         "layer_finish",
-        "layer_instance"
+        "layer_instance",
+        "pending_push"
       ],
       "seeded_a_camera_that_keeps_no_value_before_is_refused": [
         "gc_views_attachment",
@@ -327,17 +372,24 @@
         "gc_views_visit_next",
         "gc_tree_tick",
         "gc_tree_report",
-        "layer_finish"
+        "layer_finish",
+        "pending_push"
       ],
       "a_scope_over_a_derived_component_reruns_when_that_alone_changed_at_two_sizes": [
         "gc_views_present_next",
         "gc_tree_tick",
-        "gc_tree_report"
+        "gc_tree_report",
+        "pending_push",
+        "pending_count",
+        "pending_transfer"
       ],
       "seeded_a_present_that_skips_derived_marks_or_reruns_every_scope_is_refused": [
         "gc_views_present_next",
         "gc_tree_tick",
-        "gc_tree_report"
+        "gc_tree_report",
+        "pending_push",
+        "pending_count",
+        "pending_transfer"
       ],
       "a_reader_runs_a_view_after_each_present_and_its_camera_follows_a_moving_entity": [
         "gc_views_present_next",
@@ -350,7 +402,10 @@
         "gc_views_visit_next",
         "gc_tree_tick",
         "gc_tree_report",
-        "layer_finish"
+        "layer_finish",
+        "pending_push",
+        "pending_count",
+        "pending_transfer"
       ],
       "a_view_keeps_the_id_its_host_gave_it": [
         "gc_views_attachment",
@@ -363,14 +418,16 @@
         "gc_views_visit_next",
         "gc_tree_tick",
         "gc_tree_report",
-        "layer_finish"
+        "layer_finish",
+        "pending_push"
       ],
       "a_view_states_its_size_in_pixels_rounded_to_the_nearest": [
         "gc_views_pixels"
       ],
       "the_marked_rows_of_a_component_are_the_written_and_the_removed_at_two_sizes": [
         "gc_tree_tick",
-        "gc_tree_report"
+        "gc_tree_report",
+        "pending_push"
       ]
     },
     "bun": "1.4.5",
