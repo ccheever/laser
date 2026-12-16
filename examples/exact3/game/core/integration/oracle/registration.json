@@ -1,0 +1,37 @@
+[
+  [],
+  [
+    "before.rs"
+  ],
+  [
+    "before.rs",
+    "cues.rs"
+  ],
+  [
+    "before.rs"
+  ],
+  [
+    "dense.rs"
+  ],
+  [
+    "lending.rs"
+  ],
+  [
+    "cues.rs",
+    "lending.rs"
+  ],
+  [],
+  [
+    "nested/lost.rs"
+  ],
+  [
+    "registered.rs",
+    "undeclared.rs"
+  ],
+  [
+    "dense.rs"
+  ],
+  [
+    "dense.rs"
+  ]
+]
