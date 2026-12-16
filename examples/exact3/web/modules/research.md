@@ -371,3 +371,26 @@ follow-up is to batch a walk's insertions in one K call while preserving
 the read prefix on failure. The present adapter reconstructs the whole
 map for each file. Retaining it across host requests would require a
 defined owner for handles and a release protocol.
+
+### Timing the replacement operation
+
+On 3214567e, oracle/publication_bench.rs times an overwrite of file-07
+among 16 files of 128 bytes each with a new body of 256 bytes. The
+packed comparison starts and ends with the shared flat representation.
+Rust unpacks, overwrites and repacks. K uses the generated binding.
+The integrated comparison starts with an identical cloned map and
+returns a map. The reference uses the shipping BTreeMap insertion.
+The other side includes all adapter conversions. Both pairs check
+the returned values first. The input construction cost in the second
+pair includes cloning on both paths. This measures one insertion,
+not a complete web build.
+
+The medians of the seven paired ratios were 4.40 and 15.07 respectively.
+The repeated Rust controls spanned 0.17–7.59 and 0.05–1.80. Large host
+variation makes the size of the gap uncertain. No pair showed parity.
+The Rust allocator observed fewer requests in bytes on the packed
+K path, but the counter excludes K's native arena allocations. The
+integrated K path requested 29,888,000 bytes per 2,000 calls through
+Rust alone, versus 8,302,000 for the reference. No memory advantage
+is established. The new pagehide and send samples are in REPORT.md.
+The older ratios in this study describe the earlier pin.
