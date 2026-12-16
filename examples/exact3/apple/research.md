@@ -526,3 +526,48 @@ other variants. Only BadIndex and BadEnum read the third argument in
 the provider templates. BadEnum already fills that argument in the
 preceding branch. The lookup bounds the ID and has an unknown fallback.
 The result and writes are identical. See mutation-survivors.tsv.
+
+### Update 7 integration audit
+
+The checked-in gesture evidence described 12 edits per file at seed 19.
+The merged driver instead selects 24 at seed 43. The first joined run
+refused that evidence before linking gestures and linked only 11 archives.
+I ran the group's current driver in a fresh copy. It matched all 191
+Rust observations but accepted seven of 144 changes. The other 137
+were rejected. The [additional tests](oracle/gesture_boundaries.lsrk)
+run only in the disposable client. They preserve the implementation,
+original replay cases and producer vectors. The cache lookup checks the
+compiler pin as well as the runner's fingerprint, seed and limit.
+
+Two survivors rejected an exactly full queue. A third consumed a
+successful reply without publishing its length. Two accepted malformed
+viewport input. One accepted an incomplete nine-field row. The last
+claimed success when an arena push failed. Ordinary inputs with a small
+byte limit exercise a different refusal that precedes the push.
+
+The [allocation test](oracle/gesture_memory.mjs) lends 65,537 bytes
+from two host pages. First the ordinary module must accept this payload.
+Then a second instance has a maximum of one allocator page beyond the
+host loan. The test changes only the memory section in a buffer copy,
+preserving all code and data sections. It requires a failed append
+followed by one successful byte on the same node and checks that byte
+and its node. The runtime can reuse the space allocated by the failed
+request. Applying the limit with a linker argument was refused for
+cross-module arena loans.
+
+The adapted example now observes host releases and row-pair installation
+as well as the 351 output rows. Each of 26 entries is exercised normally,
+skipped, changed after completion, and changed with its original answer
+restored. The last run must restore the stock observations, host effects
+and call sequence. Each changed answer has to alter a visible outcome or
+the exit code. This tests whether the adapter consumes the result even
+if a call is present. It uses runtime switches in one instrumented binary
+and restores the original K answer verified at the public boundary. It
+does not compile a separate Rust implementation of each internal K step.
+
+The outer comparison checks the default failing test names, diagnostics
+and per-target totals. In the native profile it checks compiler error
+codes, text and source positions. In the gesture profile it also checks
+the independent input suite and stock source contracts. Both Cargo
+exit codes and failures remain visible when they agree. A stock failure
+blocks rung 3.
