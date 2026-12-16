@@ -374,6 +374,41 @@
         "timeout": 0,
         "timeouts": []
       }
+    },
+    "steps": {
+      "native": {
+        "command": "laser test shell_steps_test.lsrk --json",
+        "passed": 4,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      "wasm32": {
+        "command": "laser build shell_steps_test.lsrk --{dev,release} --lean --target=wasm32 && node oracle/steps.js steps.wasm 20000",
+        "rounds": 20000,
+        "dev": {
+          "calls": 40000,
+          "refused_loads": 0,
+          "stopped_calls": 0,
+          "refusals": 3602,
+          "short_answers": 6144,
+          "nested_lines": 1730,
+          "rust_lines": 20000
+        },
+        "reference": "python3 oracle/steps_ref.py ref && node oracle/steps.js corpus 20000 | ref/steps_ref > answers.jsonl; the replay holds its model to answers.jsonl line for line",
+        "release": {
+          "calls": 40000,
+          "refused_loads": 0,
+          "stopped_calls": 0,
+          "refusals": 3602,
+          "short_answers": 6144,
+          "nested_lines": 1730,
+          "rust_lines": 20000
+        }
+      },
+      "sweep": "not run"
     }
   },
   "sources": {
@@ -381,6 +416,8 @@
     "hourly_workers_test.lsrk": "b210cf466ae7a348e9ba84a8912e4c7454ec5e02e533b1afb04d0fc1682d21b3",
     "process_output.lsrk": "debc789b27bc86f84ea1e235bdec05f5affff9ad3f9245b2023d8e2f4be1b8af",
     "process_output_test.lsrk": "ef82afbf7a6cf9d6261efadc2ec986864346a102724bdca11d0b61e05581e7bf",
+    "shell_steps.lsrk": "373d35ce96e79d242a36a66f2fcd97b4e723191767aca55b5db3d14e46cb414f",
+    "shell_steps_test.lsrk": "30d8a59b4e9bfa21e992180011479a41cc29281bce4d062ae87c0405207d2ec8",
     "tree_digest.lsrk": "473b2c2320bbf42b57d85ca3149ba1960ca22fd8a38b31fd181f0c7fb3da173b",
     "tree_digest_test.lsrk": "d85cf7843ad77c4e2b7918404ea361c6ef62f53798d4921b86e5147202b81779",
     "unit_catalog.lsrk": "d0fbad600511a962ba051feab1745c429a73e47bbed78c5db9b95b0673be3ddd",
