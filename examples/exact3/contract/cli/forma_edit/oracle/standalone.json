@@ -9,21 +9,21 @@
       "command": "$LASER build forma_edit.lsrk --lean --release --static-lib libforma_edit.a",
       "exit": 0,
       "rung": 1,
-      "approved": 1620,
-      "residual": 895
+      "approved": 1655,
+      "residual": 948
     },
     {
       "command": "$LASER test replay.lsrk",
       "exit": 0,
       "rung": 2,
-      "passed": 393
+      "passed": 401
     },
     {
       "command": "$LASER build wasm_tests.lsrk --target=wasm32 --lean --release --wasm-export laser_cli_fe_wasm -o tests.wasm",
       "exit": 0,
       "rung": 1,
-      "approved": 5353,
-      "residual": 1029
+      "approved": 5455,
+      "residual": 1092
     },
     {
       "command": "node wasm.js",
@@ -56,8 +56,8 @@
       "rung": 2
     }
   ],
-  "tests": 393,
-  "wasm_cases": 393,
-  "source_sha256": "6abfa5b495e0cef2050104d153ff30e7441343ae0a1ca9af91a954d78b4f82da",
-  "replay_sha256": "d9f6876865bcf0ffaf3a0cae2ca5573a6760199e45a916909ebca90745c94328"
+  "tests": 401,
+  "wasm_cases": 401,
+  "source_sha256": "f293c0c0ba69e15723a8c0c60addee461be4da915767135011015567af76a7a7",
+  "replay_sha256": "94efe151b8db9e1f50dd0aa0fbdb46fb4c7a531fe9c66ea5264e04a202d2e302"
 }
