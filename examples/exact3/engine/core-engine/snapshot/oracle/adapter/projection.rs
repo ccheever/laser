@@ -21,6 +21,18 @@ fn handle(result: Result<u32, StorageError>) -> Build<u32> {
         Ok(h)
     }
 }
+// The ABI admits u32 lengths. A geometric request can exceed the
+// binding before the actual output does. Try the final partial growth.
+pub(super) fn loan_capacity(n: usize, extra: usize) -> usize {
+    n.saturating_mul(2).saturating_add(extra).min(u32::MAX as usize)
+}
+
+pub(super) fn grow_loan(n: usize, extra: usize) -> usize {
+    let next = loan_capacity(n, extra).max(8);
+    assert!(next > n, "snapshot output exceeds the K slice domain");
+    next
+}
+
 fn word(n: usize) -> Build<u32> {
     n.try_into().map_err(|_| "snapshot handle overflow".into())
 }
