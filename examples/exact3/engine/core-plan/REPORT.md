@@ -1716,5 +1716,23 @@ only lead group and six of its seven rows are partial.
 Native three-arm and wasm32 passed 430/430 cases on the 13,806-vector
 suite. The 781 new cases use the pinned ActionIntents initializer.
 Wasm32 LEAN certified 7,848/10,722 sites. The updated adapter passed
-the separate metadata check. The original package and mutation
-checks for this change are still pending. No new rung claim.
+the separate metadata check. All seven writer mutations failed their
+native tests. The original package check for this change is pending.
+
+## Integration at 12d59dd924 and join at 176a9e0db2
+
+The invocation overlay matched 12,881 vectors byte for byte and
+rejected all 30 fault variants, including skipping installation.
+Both configurations passed 457 plan tests and failed only the
+pinned census with the same hash and diagnostic reported above.
+The cost suite passed 25 and ignored six on each side. The one-row
+and 10,000-row measurements were 149,038 and 81,677,684 bytes on
+stock Rust, 154,984 and 81,683,068 bytes with the adapter. The
+integration command still reports
+`RuntimeError: 2 integration runs failed or diverged. See rung 3.`
+
+The twelve-group check passed 123/123 commands including all 86
+shared cases per target. The five owners, regions and joined
+library linked. LEAN certified 10,025/17,316 sites.
+See joined-evidence.json. This includes the action output writer
+and precedes the separate marked output loans.

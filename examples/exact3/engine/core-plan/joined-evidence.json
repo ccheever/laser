@@ -828,6 +828,28 @@
       "tests": 2
     },
     {
+      "step": "presentation_tests",
+      "command": "$LASER test presentation_tests.lsrk --json --native-timeout-ms 3600000",
+      "exit": 0,
+      "passed": 3,
+      "tests": 3,
+      "test_report_version": 2
+    },
+    {
+      "step": "presentation_tests_wasm",
+      "command": "$LASER build presentation_tests.lsrk --release --lean --target=wasm32 -o presentation_tests.wasm",
+      "exit": 0,
+      "lean_approved": 48,
+      "lean_residual": 0
+    },
+    {
+      "step": "presentation_tests_node",
+      "command": "node $BUILD/schema/wasm.js presentation_tests.wasm --suite presentation_tests.lsrk 3",
+      "exit": 0,
+      "passed": 3,
+      "tests": 3
+    },
+    {
       "step": "refusals_tests",
       "command": "$LASER test refusals_tests.lsrk --json --native-timeout-ms 3600000",
       "exit": 0,
@@ -853,6 +875,28 @@
       "step": "refusals_tests_contract",
       "command": "node refusals_contract.js refusals_tests.wasm",
       "exit": 0
+    },
+    {
+      "step": "region_dispatch_tests",
+      "command": "$LASER test region_dispatch_tests.lsrk --json --native-timeout-ms 3600000",
+      "exit": 0,
+      "passed": 3,
+      "tests": 3,
+      "test_report_version": 2
+    },
+    {
+      "step": "region_dispatch_tests_wasm",
+      "command": "$LASER build region_dispatch_tests.lsrk --release --lean --target=wasm32 -o region_dispatch_tests.wasm",
+      "exit": 0,
+      "lean_approved": 131,
+      "lean_residual": 60
+    },
+    {
+      "step": "region_dispatch_tests_node",
+      "command": "node $BUILD/schema/wasm.js region_dispatch_tests.wasm --suite region_dispatch_tests.lsrk 3",
+      "exit": 0,
+      "passed": 3,
+      "tests": 3
     },
     {
       "step": "run_tests",
@@ -1068,16 +1112,16 @@
         "rows",
         "session"
       ],
-      "sha256": "532814e37263c2524a724deab894d418c4dda632f4405f5a094252a8edd0c2a3",
-      "lean_approved": 9823,
-      "lean_residual": 7232
+      "sha256": "01871afea4428087c15b38f8f4008e35b57450d2109168034c8c2bfa5bcedf9f",
+      "lean_approved": 10025,
+      "lean_residual": 7291
     },
     {
       "step": "library",
       "command": "$LASER build joined.lsrk --release --lean --emit-abi lib --static-lib lib/libplan.a",
       "exit": 0,
-      "lean_approved": 9823,
-      "lean_residual": 7232
+      "lean_approved": 10025,
+      "lean_residual": 7291
     },
     {
       "step": "regions",
