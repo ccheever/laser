@@ -1,5 +1,86 @@
 # Web data audit response
 
+## Second review
+
+The five source files remain partial and the two unclaimed test files
+stay at rung 0. The publication and Caltrain home test files require
+the original Rust assertions with K calls. No row claims rung 2 or 3.
+
+### F1. Ignored fields in evaluator refusals
+
+The original K reader called base_pull on each unknown value. The
+reviewer found valid skipped values on which the reader returned status
+2. The adapter then decoded the line in Rust. I reproduced that class
+with failing K tests before editing protocol.lsrk. The compact table
+oracle/ignored.tsv includes the reported array depths 127 through 134,
+200, 1,000 and 100,000, six object depths from 127, the raw FF byte,
+a lone high surrogate and 1e99999. The review lists the array depths
+but gives only a lower bound for the object depths. I used 127 through
+130, 200 and 1,000. Controls include depth 126, malformed syntax,
+invalid escapes, raw controls, short numbers and nested object keys.
+
+The new web_data_ignore borrows the key buffer to store one closing
+delimiter per open array or object. Depth is bounded by the input
+length. It validates JSON grammar and escapes without converting ignored
+numbers or imposing Unicode validity on ignored string contents.
+Top-level keys, id, detail and source still require valid Unicode.
+The adapter uses serde_json only to render an error after a K refusal.
+An unexpected successful Rust parse now fails the check.
+
+oracle/replay.py replays the compact cases through depth 1,000 on the
+three K arms and Node wasm. oracle/generated.rs runs the entire table,
+including depth 100,000, through the native binding and the pinned
+Refusal derive. It compares status and decoded fields. A second million
+generated refusal lines include nested objects and arrays, escaped
+surrogates, malformed bytes, large exponents, truncations and
+insertions. The existing million lines still run separately.
+
+### F2. Mutations and bypass controls
+
+| Fault | Check |
+| --- | --- |
+| m2, missing detail accepted | test_web_data_missing_detail also checks missing id |
+| m4, CR omitted from JSON whitespace | test_web_data_digest_whitespace verifies the decoded bytes and suffix offset after space, tab and CR |
+| m5, raw U+2029 | test_web_data_quoted_separators checks both occurrences of U+2028 and U+2029 in a complete resource row |
+| m9, wrapping invalid span | test_web_data_provider_span checks a zero-length span at the end and one byte past it |
+| K always reports status 2 | oracle/review.py checks failure on valid object, sequence and ignored-value cases |
+
+The native comparison includes the original resource quote function,
+inline script sanitizer and row format from the pinned web source.
+It now checks a million quoted resource names including both line
+separators, adjacent code points, markup and escape characters.
+
+oracle/bypass.py discovers the bindings referenced by the adapter.
+For each binding oracle/bypass.rs tests an early return, replacing the
+native result, and both faults with the same expected scalar. The latter
+checks use test-only markers on ABI exit and forwarding of the return
+slot. The probes check the binding boundary. Rust tests exercise the
+installed adapter separately. A successful Rust fallback in the
+Refusal adapter would have hidden the fault, so that path was removed.
+
+The mutation fast stage runs the transitive K subset. The second stage
+rebuilds the mutated join and invokes oracle/limits.py, including every
+generated comparison. Only a failed named replay or an assertion in the
+running comparison can reject a fault. Invalid builds remain errors.
+The original five malformed exclusive ranges are recorded in
+oracle/failures/mutation-build-errors.txt. Executable changes omit the
+first iteration at each of those sites. The mutation-index change
+initially survived. test_web_data_first_write_index now rejects it.
+The other four changed loops also fail named cases.
+
+### F3. Clean checkout and integrated controls
+
+The audit machine filled its disk during harvest. Linux completed all
+three harvest tests and regenerated the 11 entry, 92 ESM and 27 argument
+vectors byte for byte. The stock and linked suites run in separate
+scratch copies with offline Cargo. The harness builds the optional bake
+binary explicitly. It compares target sets, total and ignored counts,
+and failed names scoped to each target, including the original filters
+and dependent. A build error, missing summary, absent publication trace
+or new failure fails the comparison. Stock failures remain visible in
+the raw counts and keep full rung 3 unavailable. The reviewer ran the
+earlier vectors on Darwin. I could verify this revision only on Linux.
+
 ## First review
 
 The audit found two gaps in the check. Its 46 edge inputs and 1,500,034
