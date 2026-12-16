@@ -7,5 +7,9 @@
         }
         assert_eq!(ffi::laser::gv_access_retire(&mut q).unwrap(),0);
         assert_eq!((q[1],q[9]),(1,1));
+        let front=self.flight.front_mut().unwrap();
+        if !front.transfers.complete_flight(q[2],front._encoder.access_identity()) {
+            return Err(vk::Result::ERROR_DEVICE_LOST);
+        }
         let f=self.flight.pop_front().unwrap();
         self.completed=q[2];

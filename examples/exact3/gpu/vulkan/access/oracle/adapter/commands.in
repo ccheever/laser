@@ -1,0 +1,9 @@
+
+// Expose the identity already held by the native owner without changing
+// its representation, recycling or destructor.
+impl<M: Mode> OwnedEncoder<M> {
+    pub(crate) fn access_identity(&self) -> [u64; 3] {
+        let pool = M::PoolCache::access_pool(&self.pool, &self.commands.cx.commands);
+        [self.commands.cmd.as_raw(), pool.as_raw(), M::PACED as u64]
+    }
+}

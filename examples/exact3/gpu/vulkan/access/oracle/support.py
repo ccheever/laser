@@ -82,6 +82,8 @@ def support(S, rust, run, samples):
     assert summary["indirect"]["windows"] >= 2 * summary["indirect"]["pairs"]
     for entry, test in [("gv_access_legacy", "recorded_barriers"),
                         ("gv_transfer_push", "indirect_windows"),
+                        ("gv_transfer_bind", "indirect_windows"),
+                        ("gv_transfer_publish", "indirect_windows"),
                         ("gv_transfer_replies", "indirect_windows"),
                         ("gv_access_window", "indirect_windows")]:
         failure = run([binary, "--exact", test], "support-skip-" + entry, (101,),

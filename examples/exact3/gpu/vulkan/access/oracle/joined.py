@@ -4,7 +4,8 @@ import os
 from pathlib import Path
 import subprocess
 
-import shutil
+import shutil, re
+import owners
 
 target = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
 dest = target / "access_plus"
@@ -13,9 +14,9 @@ os.environ["TMPDIR"] = str(dest)
 group = target / "vulkan_access"
 archive = target / "vulkan_join"
 source = (archive / "vulkan.lsrk").read_text()
-assert all("// access/" + f + "\n" in source for f in Path("join.txt").read_text().splitlines())
+assert all("// access/" + f + "\n" in source for f in Path("join.txt").read_text().splitlines()+["owner/"+f for f in owners.names()])
 assert source.count("pub fn gv_access_retire(") == 1
-for sibling in ("shared.lsrk", "interfaces.lsrk"):
+for sibling in re.findall(r'^from "(.+?\.lsrk)" import',source,re.M):
     shutil.copyfile(archive / sibling, dest / sibling)
 laser = os.environ["LASER"]
 tests = (group / "tests").read_text().replace("pub fn test_", "@export_abi\npub fn test_")

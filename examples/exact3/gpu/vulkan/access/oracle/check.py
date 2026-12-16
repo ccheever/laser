@@ -154,9 +154,7 @@ def integration():
     elif not data["passed"]:print("access rung 3 FAILED. See the command results in evidence.json.",flush=True)
     return data
 
-manifest=Path("join.txt").read_text().splitlines()
-files=[f for f in manifest if not f.startswith("owner/")]
-assert manifest==files+["owner/"+name for name in owners.names()]
+files=Path("join.txt").read_text().splitlines()
 if mode=="bench":
     build()
     bench()

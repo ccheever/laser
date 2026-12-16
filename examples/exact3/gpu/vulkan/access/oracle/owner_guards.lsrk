@@ -195,3 +195,62 @@ pub fn test_gv_access_legacy_empty() -> bool:
 	q[1]=7
 	q[2]=124
 	return gv_access_legacy(edit q:q.as_mut_slice())==0 and q[1]==0 and q[4]==124
+pub fn test_gv_transfer_loan_limits() -> bool:
+	facets fuel
+	var short:FixedArray[u64,14]=fixed_new()
+	if gv_transfer_bind(edit q:short.as_mut_slice())!=3: return false
+	if gv_transfer_publish(edit q:short.as_mut_slice())!=3: return false
+	var q:FixedArray[u64,25]=fixed_new()
+	q[0]=1
+	q[4]=1
+	q[8]=1
+	q[12]=1
+	q[14]=1
+	q[15]=1
+	q[16]=18446744073709551615
+	for i in 0..<2:
+		let p=12+2*i
+		q[p]=2
+		if gv_transfer_bind(edit q:q.as_mut_slice())!=3: return false
+		if gv_transfer_publish(edit q:q.as_mut_slice())!=3: return false
+		q[p]=1
+	q[0]=0
+	if gv_transfer_bind(edit q:q.as_mut_slice())!=4: return false
+	q[0]=1
+	for i in 3..<8:
+		q[i]=2
+		let status=gv_transfer_bind(edit q:q.as_mut_slice())
+		if i==6:
+			if status!=3: return false
+		else:
+			if status!=4: return false
+		q[i]=0
+	q[4]=1
+	q[6]=1
+	if gv_transfer_bind(edit q:q.as_mut_slice())!=3: return false
+	q[6]=0
+	q[15]=2
+	if gv_transfer_bind(edit q:q.as_mut_slice())!=4: return false
+	q[15]=1
+	if gv_transfer_bind(edit q:q.as_mut_slice())!=0: return false
+	if q[16]!=0 or q[23]!=1 or q[24]!=18446744073709551615: return false
+	if gv_transfer_publish(edit q:q.as_mut_slice())!=0: return false
+	return q[16]==18446744073709551615 and q[5]==1
+pub fn test_gv_transfer_no_slots() -> bool:
+	facets fuel
+	var q:FixedArray[u64,15]=fixed_new()
+	q[0]=1
+	q[4]=1
+	q[8]=1
+	if gv_transfer_bind(edit q:q.as_mut_slice())!=0: return false
+	for i in 0..<12:
+		if i==2 or i==6 or i==7 or i==8 or i==9 or i==10: continue
+		let old=q[i]
+		q[i]=old+4294967296
+		if i==0:
+			q[0]=0
+			q[8]=0
+		if gv_transfer_publish(edit q:q.as_mut_slice())!=4: return false
+		q[i]=old
+		q[8]=1
+	return gv_transfer_publish(edit q:q.as_mut_slice())==0 and q[5]==1

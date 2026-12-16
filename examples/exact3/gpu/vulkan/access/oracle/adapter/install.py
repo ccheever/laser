@@ -64,11 +64,36 @@ fn main(){
     context=context.replace("result == vk::Result::ERROR_DEVICE_LOST && !self.native_loss.replace(true)", "self.access_observation(result)")
     context=context.replace("if self.idle_wait.get_mut().is_some() {", "if !self.access_can_release() {")
     path.write_text(context+adapter("effect"))
+    path=src/"ffi/commands.rs"
+    commands=path.read_text()
+    commands=commands.replace("    type InFlight;","""    type InFlight;
+    fn access_pool(_: &Self::InFlight, shared: &RefCell<SharedPool>) -> vk::CommandPool {
+        shared.borrow().handle()
+    }""")
+    commands=commands.replace("        type InFlight = (Self, vk::CommandPool);","""        type InFlight = (Self, vk::CommandPool);
+        fn access_pool(owner: &Self::InFlight, _: &RefCell<SharedPool>) -> vk::CommandPool {
+            owner.1
+        }""")
+    assert commands.count("fn access_pool(")==2
+    path.write_text(commands+adapter("commands"))
+    path=src/"generation.rs"
+    # presentation.rs includes generation.rs directly with a unit-returning
+    # mock. Only the device module has the fallible completion adapter.
+    (src/"access_generation.rs").write_text(path.read_text().replace("self.complete_front();","self.complete_front()?;"))
     path=src/"lib.rs"
-    s=path.read_text()
+    s=path.read_text().replace("mod generation;", '#[path="access_generation.rs"]\nmod generation;')
     a=s.index("        let f = self.flight.pop_front().unwrap();",s.index("    fn complete_front"))
     b=s.index("        #[cfg",a)
-    path.write_text(s[:a]+adapter("front")+s[b:])
+    s=s[:a]+adapter("front")+s[b:]
+    s=s.replace("fn complete_front(&mut self) {","fn complete_front(&mut self) -> Result<(),vk::Result> {")
+    s=s.replace("self.complete_front();","if let Err(e)=self.complete_front(){break Err(e);}")
+    s=s.replace("self.publish_faults(self.completed);","self.publish_faults(self.completed);Ok(())",1)
+    for accepted in (False,True):
+        indent=" "*(8 if accepted else 16)
+        start=indent+"self.flight.push_back(Flight {"
+        pos=s.index(start, s.index("self.belt.accepted(&transfers);") if accepted else 0)
+        s=s[:pos]+indent+"let transfers=transfers.bind_flight(serial,encoder.access_identity(),"+str(accepted).lower()+");\n"+s[pos:]
+    path.write_text(s)
     return work
 
 if __name__=="__main__":install(Path(os.environ["RUST_TREE"]),Path(os.environ["CARGO_TARGET_DIR"])/"vulkan_access")

@@ -32,7 +32,7 @@ missing components. All eight commands and statuses are in evidence.json.
 
 ## Ownership boundaries
 
-The group adapter imports all eight published modules. K now records
+The group adapter imports all nine published modules. K now records
 read descriptors, makes publication and retirement decisions and returns
 native dispatch plans. The queue still owns the native flight container,
 its generic compiler-selected command pool and the real driver allocation.
@@ -40,13 +40,15 @@ The host copies payload bytes into the requested Rust representation.
 Those device lifetimes have no driver evidence here. The mix of ordered and scattered lookups in a real
 queue remains unmeasured. Dense table measurements are in research.md.
 
-The parent joined check stops before K compilation at 31a620780c.
+At 2eb275736a the parent `./check.sh build` stops before compilation.
 
-    workers/join.txt omits ['workers/compiler.lsrk', 'workers/compiler_owner.lsrk', 'workers/handoff.lsrk', 'workers/warm_queue.lsrk']
+    workers/join.txt omits ['workers/owner/compiler.lsrk', 'workers/owner/compiler_owner.lsrk', 'workers/owner/handoff.lsrk', 'workers/owner/warm_queue.lsrk']
 
-Admission has five unlisted files too. NOTES.md records which files
-were excluded in a separate scratch build. No parent check credit
-is claimed. This issue is outside the access group.
+After qualifying the four worker paths with owner/ in memory, the next
+diagnostic is `unknown import surface_entry.lsrk in windows/live.lsrk`.
+An in-memory trial also resolved that name to shared/surface.lsrk.
+The native and wasm32 builds then passed without any source exclusion.
+The unmodified parent check remains blocked outside this group.
 
 The audit ran on macOS. This lane can inspect Cargo's dependency
 selection and exercise the macOS routing on Linux. It has no macOS

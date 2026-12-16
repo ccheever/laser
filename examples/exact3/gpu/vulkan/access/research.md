@@ -551,3 +551,38 @@ idle 0 VmHWM:	    2204 kB
 rust 4664883232730283245 VmHWM:	    2268 kB
 k 4664883232730283245 VmHWM:	    2264 kB
 ~~~
+
+## Transfer retirement with shared flight loans
+
+At 2eb275736a the command pool may be shared or owned by the submitted
+encoder. Reading only the command buffer loses that distinction.
+The scratch adapter obtains both native identities from the retained
+owner and supplies them at submission and completion. A queue-local
+position would change when a previous flight was popped. A flight-local
+encoder index stays stable. K selects the index from the held command
+buffer and checks the pool and dedicated bit with gv_loan_retire.
+
+The transfer owner retains slot pairs until reply materialization.
+The new comparisons include full-width IDs with matching low bits,
+nonzero slot bases, adjacent serials and invalid last slots. A refusal
+leaves earlier descriptors unchanged. The shim also exercises uncertain
+submission, stale completion and duplicate delivery. The 40 mutations
+targeted owner/loans.lsrk only. Replacing >= by > on the local index
+leaves the equality case to the published gv_loan_slot bounds check.
+
+The first adapted suite failed to compile presentation.rs with E0277.
+That test includes generation.rs directly and supplies a unit-returning
+complete_front mock. The scratch device includes a separate copy of the
+module to propagate the fallible completion without changing that test.
+
+With the two parent path aliases described in BLOCKERS.md, 105 sources
+from 15 manifests built with 32 shared modules. Lean approved 5,045 of
+7,807 sites. The joined trial ran 27 native cases, 1,458 rows and 171
+wasm32 tests. This was a diagnostic build. The parent still fails its
+unmodified inventory check.
+
+The latest ten alternating 500,000-pair conversion samples took
+7.87–8.29 ms for Rust and 6.93–7.45 ms for K. All checksums were
+4664883232730283245. Peak RSS was 2,184 kB idle, 2,244 kB for Rust
+and 2,264 kB for K. The 24,576-row ordered revisit took 1,451,810 ns.
+These samples do not measure native GPU completion.

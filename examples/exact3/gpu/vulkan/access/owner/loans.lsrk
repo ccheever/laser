@@ -1,0 +1,61 @@
+from "flight_loans.lsrk" import GvFlightLoan, GvReadbackSlot, gv_loan_slot, gv_loan_retire
+from "encoder.lsrk" import GvEncoderLease, gv_encoder_find
+from "shared.lsrk" import GvRead
+
+// Each submission owns its encoder and a contiguous range in a slot table.
+// Header: serial, encoder index, pool, dedicated, accepted, retired, first,
+// count, completed serial/buffer/pool/dedicated, table length, held buffer,
+// descriptor count. Eight-word descriptors precede (serial, id) slot pairs.
+fn gv_access_slot_room(q:Slice[u64]) -> bool:
+	if q.len<15 or q[14]>as_u64((q.len-15)/8): return false
+	return q[12]<=as_u64((q.len-15-as_u32(q[14])*8)/2)
+
+@export_abi
+pub fn gv_transfer_bind(edit q:Slice[u64]) -> u32:
+	facets fuel
+	if not gv_access_slot_room(q): return 3
+	if q[0]==0 or q[3]>1 or q[4]>1 or q[5]!=0 or q[7]!=0: return 4
+	if q[6]>q[12] or q[14]>q[12]-q[6]: return 3
+	let n=as_u32(q[14])
+	let base=15+n*8+as_u32(q[6])*2
+	for i in 0..<n:
+		if q[15+8*i]>1: return 4
+	// A flight-local encoder table has one held record at index zero.
+	q[1]=0
+	q[7]=q[14]
+	for i in 0..<n:
+		let p=16+i*8
+		q[base+2*i]=q[0]
+		q[base+2*i+1]=q[p]
+		q[p]=as_u64(i)
+	return 0
+
+// Only the confirmed front is eligible. Keep the table unchanged until
+// every serial and descriptor has checked, including the last slot.
+@export_abi
+pub fn gv_transfer_publish(edit q:Slice[u64]) -> u32:
+	facets fuel
+	if not gv_access_slot_room(q): return 3
+	if q[0]==0 or q[1]!=0 or q[3]>1 or q[4]!=1 or q[5]!=0 or q[11]>1: return 4
+	if q[7]!=q[14] or q[6]>q[12] or q[7]>q[12]-q[6]: return 4
+	var loan=GvFlightLoan(serial:q[0],encoder:as_u32(q[1]),pool:q[2],dedicated:as_u32(q[3]),readbacks:as_u32(q[6]),readback_count:as_u32(q[7]),accepted:as_u32(q[4]),retired:as_u32(q[5]))
+	var held:Arena[GvEncoderLease]=arena_new(0)
+	if not held.push(GvEncoderLease(buffer:q[13],device:0,pool:loan.pool,serial:loan.serial,dedicated:loan.dedicated,held:1)): return 3
+	let index=gv_encoder_find(rows:held,buffer:q[9])
+	if not gv_loan_retire(edit loan:,serial:q[8],encoder:index,pool:q[10],dedicated:as_u32(q[11])): return 4
+	var rows:Arena[GvReadbackSlot]=arena_new(0)
+	let base=15+8*loan.readback_count
+	for i in 0..<as_u32(q[12]):
+		if not rows.push(GvReadbackSlot(serial:q[base+i*2],id:q[base+i*2+1])): return 3
+	var ids:Arena[u64]=arena_new(0)
+	for i in 0..<loan.readback_count:
+		let p=15+i*8
+		if q[p]>1 or q[p+1]>=q[7]: return 4
+		let read=GvRead(kind:as_u32(q[p]),transfer:i,readback:as_u32(q[p+1]),width:as_u32(q[p+2]),height:as_u32(q[p+3]),format:as_u32(q[p+4]))
+		let slot=gv_loan_slot(rows:,loan:,slot:read.readback)
+		if slot==rows.len: return 4
+		if not ids.push(rows.at(slot).id): return 3
+	for i in 0..<ids.len:
+		q[16+8*i]=ids.at(i)
+	q[5]=as_u64(loan.retired)
+	return 0

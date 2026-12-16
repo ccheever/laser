@@ -13,3 +13,4 @@ dispatch.lsrk	27	>	>=	if length>4294967295: length=4294967295	At the largest sli
 staging.lsrk	59	<	<=	if q.len<9 or q[8]>=as_u64((q.len-9)/8): return 3	A header of exactly nine words has zero slots and fails the following unsigned count check before a write.
 pools.lsrk	19	>	>=	if n>2048: n=2048	The extra assignment at the 2048 pass ceiling preserves the exact count.
 transfer.lsrk	113	false	true	var discard=false	Both branches assign discard before its first read, so its initial value is never observed.
+loans.lsrk	53	>=	>	if q[p]>1 or q[p+1]>=q[7]: return 4	At equality the index fits u32 but gv_loan_slot rejects slot == readback_count and returns rows.len before any write.
