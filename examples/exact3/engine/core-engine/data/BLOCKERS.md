@@ -114,3 +114,14 @@ loan even on a native machine with room for separate Rust strings.
 The adapter can fail its conversion or capacity assertion in that case.
 No claim of R12 parity for such inputs is made. Larger loans would need
 segmented storage or a wider slice ABI.
+
+## Lean count change in the isolated header client
+
+The native row-import client went from 46 approved and 49 residual to
+36 approved and 30 residual. Its support code includes kept.lsrk. The
+old ce_data_keep_bind and ce_cancelled_work bodies at lines 23–58 of
+the previous file moved to conditional_map.lsrk and the shared map.
+The client no longer compiles those bodies. Restoring just the previous
+kept.lsrk in scratch with compiler 3214567e produced 46 approvals out of
+95 again. The decrease reflects the smaller input. The main library
+includes the new map and grew from 220 to 275 approvals per target.
