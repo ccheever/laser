@@ -165,3 +165,18 @@ support code (0 through 3). The attempt owns this ordered arena.
 | `p3_sweep_find(rows, low, high, low_part, high_part)` | Return the first full match or the length. |
 | `p3_sweep_update(edit rows, slot, support)` | Require a live slot and valid support. Update only its code and return whether it changed. |
 | `p3_sweep_clear(edit rows)` | Clear all entries and return the previous count. |
+
+## Tree nodes
+
+Import `P3TreeNodeRow` and its operations from
+`shared/tree_nodes.lsrk`. Each row contains six bound components,
+parent, left, right, height and first leaf. The tree owner retains
+the free list and root. A stale row in a free slot is unreachable.
+
+| Operation | Contract |
+|---|---|
+| `p3_node_create(words, at)` | Decode eleven consecutive words. The whole window must be readable. |
+| `p3_node_store(edit nodes, slot, row)` | Replace a row or append exactly at the end. An append can fail. |
+| `p3_node_find(nodes, slot, parent)` | Require parent equality to match. Return the length for a miss. |
+| `p3_node_parent(edit nodes, slot, old, parent)` | Require a live index. Reparent only when the old parent matches. |
+| `p3_node_load(edit nodes, words, count)` | Require an empty arena. Import the packed storage in index order, two nodes per 25 words. Leave the arena empty on refusal. |

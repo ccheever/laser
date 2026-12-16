@@ -531,3 +531,43 @@ settled. Use `p3_sweep_clear` when starting a fresh attempt.
 `solver/sweeps.lsrk`. Pass the gathered body count and the number
 of words already written for contacts. K validates every sweep
 before it writes the first new endpoint.
+
+## Tree.nodes
+
+Import `P3TreeNodeRow` and its operations from
+`shared/tree_nodes.lsrk`. A copied snapshot is valid for one tree
+revision. Resolve children from the root. Free slots may contain
+old bounds.
+
+### broad
+
+In `src/tree.rs` (359), replace word reads with `p3_node_load`
+and indexed loans. Use `p3_node_find` to check the expected parent
+and `p3_node_parent` on rotation. Use `p3_node_store` to install a
+leaf. In `src/broadphase.rs` (1,092), retain the root and cursor
+between hit batches.
+
+### drift
+
+In `src/ccd.rs` (740), use the path bound for descent. A returned
+first leaf identifies an index in the same proxy revision.
+
+### geometry
+
+For `src/geometry/query_shapes.rs` (109), enumerate overlapping
+leaves in left-first order before lending the corresponding shapes.
+
+### terrain
+
+For `src/source_geometry.rs` (131), apply the same query to the
+source bound and retain the caller's ordering of the hits.
+
+### commit
+
+For `src/commit.rs` (353), keep the prior tree root until all node
+updates succeed. Rebuild the snapshot on rollback.
+
+### step
+
+For `src/step.rs` (1,063), keep the snapshot live until the final
+visitor batch and its visit charge have been consumed.

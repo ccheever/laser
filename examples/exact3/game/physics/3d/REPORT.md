@@ -658,3 +658,10 @@ cases. Both targets approved 740 sites and retained
 4,305 sites and retained 1,738 per target.
 Rust still holds the enclosing transaction between calls. No additional
 file was marked complete.
+
+## Tree.nodes publication
+
+`shared/tree_nodes.lsrk` serves 7 paths (3,847 overlapping lines).
+The direct module passed 3 tests on all three arms. Both
+release targets approved 14 sites and retained 13.
+Wasm refused 4 invalid inputs. Coverage stays unchanged.
