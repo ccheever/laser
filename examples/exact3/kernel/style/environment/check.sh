@@ -1,6 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+if [[ $# == 0 ]]; then python3 -B environment/oracle/sweep_state.py; fi
 if [[ ${KS_JOINED_CHECK:-} == 1 ]]; then
     exec python3 -B environment/oracle/run.py --joined
 fi

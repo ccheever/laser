@@ -22,6 +22,7 @@ to 1 or 2. Run the following in this directory.
   skipped. Each seeded fault must fail an actual test after a matching
   positive control. See [evidence](evidence.json).
 - The same command finishes with the [Forma check](dependent.json).
+  Both suites and the negative control use one test thread.
   `./check.sh dependent` repeats that stage after a full check. It uses
   the instrumented build and the pinned Rust lockfile for additional
   dependencies. A skipped constructor must break the dependent.
@@ -33,17 +34,23 @@ to 1 or 2. Run the following in this directory.
 - In the parent's disposable build, KS_JOINED_CHECK=1 runs focused K
   controls and faults. The lead runs the shared Cargo and Wasm checks.
 
-For separate sampling run this at the parent, with a scratch TMPDIR.
+The [sweep manifest](oracle/sweep-state.json) pins the current replay,
+vendor files, tests, scripts, compiler and sample ledgers. The full
+check verifies this manifest. Refresh a changed module's sample
+before updating the manifest with
+`python3 -B environment/oracle/sweep_state.py --record` at the
+parent. For separate sampling run the following there with a scratch
+TMPDIR, selecting the changed units.
 
 ```bash
-for unit in cells comparison units env names snapshot session browser readers resolve typed
+for unit in "$@"
 do
     run='python3 -B environment/oracle/run.py'
     case "$unit" in
         cells|comparison|units|env) ;;
         *) run="$run $unit" ;;
     esac
-    kmutate "environment/$unit.lsrk" --root . --out "$TMPDIR/$unit.tsv" --run "$run"
+    kmutate "environment/$unit.lsrk" --max 40 --root . --out "$TMPDIR/$unit.tsv" --run "$run"
 done
 ```
 
@@ -75,9 +82,9 @@ Only the two assigned source modules are replaced. Results apply
 to the group and the crate-wide flag stays false.
 
 The local scaffolding comprises 660 Rust adapter lines, 1,270 Rust
-example, accessor, grammar and benchmark lines, 474 Python lines
+example, accessor, grammar and benchmark lines, 534 Python lines
 including the 70-line overlay generator, 856 K replay lines and
-16 shell lines. These exclude generated bindings and the parent
+17 shell lines. These exclude generated bindings and the parent
 drivers, grammar runner, Wasm runner and calc projection reused
 from their owners. No scaffolding is counted as ported Rust.
 

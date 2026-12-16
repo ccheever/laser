@@ -302,3 +302,17 @@ shared-machine variation. Each call now carries the typed snapshot
 across the boundary and the adapter allocates scratch to project it.
 These measurements include that transport. They cannot establish
 the cost of each K operation in isolation.
+
+The fleet's updated sweep guidance arrived after the samples were
+taken. The manifest binds the assembled ledger to the current
+replay and dependencies. It covers the actual focused K source,
+compiler pin, vectors, tests, drivers and vendor bytes. The older
+samples on six untouched files remain historical observations on
+those files. No claim is made that the earlier sweeps used a later
+driver. The full run always executes the named negative tests.
+
+`./check.sh build` on a separate target with a nonexistent Rust
+tree also produced the joined native archive and Wasm module.
+The source SHA-256 was
+`8540933c7e64eb86dfdb1af97c0688cb3f56549ca1889d4811db7bda701f3d1d`,
+identical to the release benchmark and integrated check.
