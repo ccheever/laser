@@ -120,3 +120,37 @@ pub fn plan_save(header: PlanHeader, tables: Arena[PlanTable], cells: Arena[u64]
 	var flat: Arena[PlanText]=arena_new(0)
 	if not plan_shared_gather(spans:, owned:, data:, edit text:, edit flat:): return false
 	return plan_encode(header:, tables:, cells:, data:, spans: flat, text: text.as_slice(), bytes:, code:, edit dst:)
+
+// CollectionPlan::from_plan of an opened or edited plan and one
+// declaration: append CollectionPlan::encode's envelope to dst and set
+// opened. The declaration lends from source: its name, order and every
+// pointer text are spans of it. d.sites.rows selects rows of sites,
+// d.entities and each served part's field_pointers select rows of texts,
+// and d.served indexes parts (PLAN_NONE for none). d.sites.work indexes
+// the sites' visit and encode counters in work (PLAN_NONE charges none).
+// The answer is PlanCollectionError: tag 0 accepts, 1 is a plan error
+// (refusal.error), 2 names a Refusal (refusal.reason, one-based in
+// declaration order). A refusal leaves dst and opened unchanged.
+// body, scratch and map are workspace: tag 1 with PLAN_CAPACITY and
+// table 0 (body bytes), 1 (scratch words) or 2 (map words) asks for x of
+// them where y were supplied; retry with that many.
+pub fn plan_collection_save(header: PlanHeader, tables: Arena[PlanTable], cells: Arena[u64], spans: Arena[PlanText], owned: Arena[u8], data, bytes, code, source: Slice[u8], d: PlanDeclaration, sites: Arena[PlanWriteSite], edit work: Arena[u64], parts: Arena[PlanServedPart], texts: Arena[PlanText], edit body: Slice[u8], edit scratch: Slice[u32], edit map: Slice[u64], edit dst: Arena[u8], edit opened: PlanCollectionPlan) -> PlanCollectionError:
+	facets no_gc, fuel
+	var text: Arena[u8]=arena_new(0)
+	var flat: Arena[PlanText]=arena_new(0)
+	if not plan_shared_gather(spans:, owned:, data:, edit text:, edit flat:): return plan_collection_format(plan_error(tag: PLAN_CAPACITY, x: 0, y: 0))
+	return plan_collection_plan_from_plan(header:, tables:, cells:, data:, spans: flat, text: text.as_slice(), bytes:, code:, source:, d:, sites:, edit work:, parts:, texts:, edit body:, edit scratch:, edit map:, edit dst:, edit opened:)
+
+// encode_origin_order: an origin collection's order bytes (key, then the
+// order field and its direction), appended to dst.
+pub fn plan_collection_origin_order(key, field: u32, descending: bool, edit dst: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	return plan_collection_encode_origin_order(key:, field:, descending:, edit dst:)
+
+// Error's Display, appended to dst. source is the declaration's text.
+// A plan error (tag 1) names its table, field and code index labels in
+// a, b and c, as plan_admit's caller resolves them. resource is the plan
+// text an account refusal quotes. A false answer leaves dst unchanged.
+pub fn plan_collection_display(e: PlanCollectionError, source, resource, a, b, c: Slice[u8], edit dst: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	return plan_collection_error_display(e:, source:, resource:, a:, b:, c:, edit dst:)

@@ -8,4 +8,5 @@ Asm and Code for contract/lower	operation	contract/lower	5790	published
 Value for contract/cli	storage	contract/cli	4870	published
 BindingsRow for contract/lower	operation	contract/lower	2850	published
 Plan admit and encode for contract/lower	operation	contract/lower	781	published
-CollectionPlan for contract/lower	operation	contract/lower	781	open
+CollectionPlan::from_plan for contract/lower	operation	contract/lower	781	published
+CollectionPlan from_plan_paged and from_plan_account for contract/lower	operation	contract/lower	781	open

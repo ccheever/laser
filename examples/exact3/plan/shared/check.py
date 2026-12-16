@@ -93,7 +93,7 @@ def suite(work):
 
 
 # Each generated module and the number of tests its oracle prints.
-API_TESTS = (('plan', 3), ('builder', 5), ('values', 15))
+API_TESTS = (('plan', 36), ('builder', 5), ('values', 15))
 
 
 def oracle(work, name, release, deps, source):
@@ -116,7 +116,8 @@ def fixtures(work):
     def write(name, text, modules):
         mods = {m: (here/m).read_text() for m in modules}
         (work/name).write_text(publish.importing(text, mods) + text)
-    write('plan_test.lsrk', body('plan_fixture'), ('records.lsrk', 'tables.lsrk', 'plan.lsrk'))
+    collection = body('collection_fixture') + '\n' + (here/'oracle'/'collection.lsrk').read_text()
+    write('plan_test.lsrk', body('plan_fixture') + '\n' + collection, ('records.lsrk', 'tables.lsrk', 'plan.lsrk'))
     scenario = here.parent/'builder/oracle'
     subprocess.run([str(oracle(work, 'scenario', release, deps, scenario/'scenario.rs'))], cwd=work, check=True)
     data = 'b"' + ''.join(f'\\x{b:02x}' for b in (work/'scenario.bin').read_bytes()) + '"'

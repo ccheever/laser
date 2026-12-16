@@ -11,10 +11,11 @@ consumer imports from these files instead of joining the lead's sources.
 | tables.lsrk | for each of the 60 tables: plan_<t>_new, _lent, _read, _append, _replace | generated/typed.lsrk, plus new and lent |
 | rows_test.lsrk | five tests in a separate, importing module | written here |
 | tables_test.lsrk | a round trip of every table in a separate, importing module | publish.py |
-| plan.lsrk | one plan opened, edited, validated and encoded (the functions of plan_api.lsrk.in) | plan_api.lsrk.in plus every production function, constant and group record it reaches (codec, semantics, schema, values, code, texts) |
+| plan.lsrk | one plan opened, edited, validated and encoded, and its collection envelope (the functions of plan_api.lsrk.in) | plan_api.lsrk.in plus every production function, constant and group record it reaches (codec, semantics, schema, values, code, texts, collection) |
 | builder.lsrk | PlanBuilder and Asm: 92 builder and 41 Asm functions, value constructors and plan_builder_save (147 public) | builder_api.lsrk.in plus the builder, code, values, codec, semantics and schema functions it reaches |
 | values.lsrk | Value, Str and Items in a caller-owned value store (53 public) | values_api.lsrk.in plus the values functions it reaches |
-| oracle/plan_fixture.rs | Rust oracle printing plan_test.lsrk's tests | written here |
+| oracle/plan_fixture.rs | Rust oracle printing plan_test.lsrk's plan tests | written here |
+| oracle/collection_fixture.rs, oracle/collection.lsrk | Rust oracle printing plan_test.lsrk's collection tests, and the K comparators they call | written here |
 | oracle/builder_fixture.rs | Rust oracle printing builder_test.lsrk's tests | written here |
 | oracle/value_fixture.rs | Rust oracle printing values_test.lsrk's tests | written here |
 
@@ -112,6 +113,39 @@ bytes, read the tool, module and hatch rows and strings, make the same
 edits, and must match Rust's validation answer and encoded bytes byte
 for byte; refused edits and a truncated plan must refuse as Rust does.
 
+## Collection plans
+
+contract/lower wraps a finished plan and its collection declaration as
+`CollectionPlan::from_plan(plan, declaration)`. plan.lsrk publishes that
+path over an opened plan:
+
+| Rust | K |
+|---|---|
+| `Declaration { name, shape, key, authority, order, region, pitch, pending, current, failure, sites, entities, served }` | `PlanDeclaration`: name, order, entity and pointer texts are spans of the caller's source; sites, entities and served select rows of the caller's sites, texts and parts arenas |
+| `encode_origin_order(key, field, descending)` | `plan_collection_origin_order(key, field, descending, edit dst)` |
+| `CollectionPlan::from_plan(plan, declaration)` | `plan_collection_save(view.header, tables, cells, spans, owned, data, bytes, code, source, d, sites, edit work, parts, texts, edit body, edit scratch, edit map, edit dst, edit opened) -> PlanCollectionError` |
+| `error.to_string()` | `plan_collection_display(e, source, resource, a, b, c, edit dst)` |
+
+body, scratch and map are caller workspace (Arena[u64] and Arena[u32]
+lend no mutable slice, BLOCKERS.md). A short one answers tag 1 with
+PLAN_CAPACITY, table 0, 1 or 2, x needed and y supplied; retry with x.
+from_plan_paged and from_plan_account are not published yet.
+
+oracle/collection_fixture.rs builds tests/collection.rs's Notes plans
+(origin, served, list maximum) and declaration, then applies 31 cases:
+eight accepted (the origin, two projected orders, served, reply order,
+list maximum, an added hatch, a Set site), two plan errors (terminal
+surface, snapshot entry) and 21 named refusals reaching 13 reasons
+(name, authority, order, pitch, shape, key, region, action, statement,
+argument, result slot, status slot, source). Each K test opens Rust's
+bytes, builds the same declaration and must give from_plan's envelope
+byte for byte, its projected order and the declaration in opened, or
+its tag, reason, nested error and Display text with dst and opened
+unchanged. Two more tests check the workspace answers (each short
+buffer's selector and exact size, not one less) and
+encode_origin_order. A hatch added after opening and a snapshot entry
+set in the header are made in K, as Rust makes them in memory.
+
 ## Building a plan
 
 contract/lower assembles code and builds plans. builder.lsrk publishes
@@ -191,7 +225,7 @@ combined check skips every tenth table (SHARED_SKIPS=sample). Run
 
 The check then verifies plan.lsrk and builder.lsrk with Lean on both
 targets, builds the Rust oracles against the release exact-plan, and
-runs plan_test.lsrk (3 tests), builder_test.lsrk (5) and
+runs plan_test.lsrk (36 tests), builder_test.lsrk (5) and
 values_test.lsrk (15) on the three native arms and on wasm32. It skips
 each public function of plan.lsrk (9 functions, 14 skips), builder.lsrk
 (147, 273) and values.lsrk (53, 76) by every constant answer;

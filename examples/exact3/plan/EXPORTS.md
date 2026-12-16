@@ -17,7 +17,7 @@ From STEER (other leads' NEEDS.md), largest first.
 | contract/cli | Value: compound values across evaluation, cache and frame writes; aliases and equality | 4870 | shared/records.lsrk, shared/values.lsrk | A value store (slots and cells) the caller owns holds every compound value. `plan_value_retain` and `plan_value_release` are Rust's clone and drop of a holder, with strong counts, identity and pointer equality for aliases; `plan_value_eq` is Rust's equality; `plan_value_to_bytes` and `plan_value_from_bytes` give a cache form; Debug and JSON text match Rust. The evaluator that writes frames stays the caller's | published |
 | contract/lower | BindingsRow: append ordered bindings and return the admitted range | 2850 | shared/records.lsrk, shared/rows.lsrk, shared/tables.lsrk, shared/builder.lsrk | `plan_builder_bindings(edit tables, edit cells, edit capacity, items, part) -> PlanRange` appends `items[part]` in order (kind, id, code, written) and returns the rows it admitted, or start PLAN_NONE; `plan_builder_node` and `plan_builder_set_looks` do the same for a node or look | published |
 | contract/lower | Plan: admit and encode a finalized plan; the refusal and the encoded byte range | 781 | shared/builder.lsrk, or shared/plan.lsrk for an opened plan | `plan_builder_save` finishes the builder (Plan::validate) and appends the canonical bytes to dst: PLAN_OK or the first refusal, dst unchanged on refusal, so the range is dst.len before and after. `plan_admit` and `plan_save` do the same for an opened or edited plan | published |
-| contract/lower | CollectionPlan: check a declaration and return the first refusal or encoded table | 781 | | Not yet published. The K is collection's `plan_collection_plan_encode`, `_from_plan` and `_from_plan_account` (PlanCollectionError, encoded table appended to dst) over an opened plan's storage, as plan.lsrk holds it | open |
+| contract/lower | CollectionPlan: check a declaration and return the first refusal or encoded table | 781 | shared/records.lsrk, shared/plan.lsrk | `plan_collection_save` is CollectionPlan::from_plan over an opened or edited plan (plan_open's stores) and one declaration that lends from the caller's text: PlanCollectionError (tag 0 accepted, 1 plan error, 2 named Refusal), the envelope appended to dst and the opened PlanCollectionPlan; dst and opened unchanged on refusal. `plan_collection_origin_order` is encode_origin_order and `plan_collection_display` the error's Display. from_plan_paged and from_plan_account (the K is account's `plan_collection_plan_from_plan_paged` and `_account`) are not yet published | published (from_plan); paged and account open |
 
 ## shared/records.lsrk
 
@@ -106,15 +106,22 @@ From STEER (other leads' NEEDS.md), largest first.
 | PlanArg | kind: u8, bits: u64 |
 | PlanAsm | labels: u32, patches: u32, finished: bool |
 | PlanCodeError | tag: u32, pc: u32, name: u32, value: u32 |
-| PlanError | tag: u32, table: u32, row: u32, field: u32, x: u64, y: u64, code: PlanCodeError |
 | PlanText | offset: u32, len: u32, lent: bool |
+| PlanError | tag: u32, table: u32, row: u32, field: u32, x: u64, y: u64, code: PlanCodeError |
+| PlanRefusal | reason: u32, source: PlanText, error: PlanError |
+| PlanCollectionError | tag: u32, name: PlanText, refusal: PlanRefusal |
+| PlanWriteSites | rows: PlanRange, work: u32 |
+| PlanDeclaration | name: PlanText, shape: u32, key: u32, authority: u8, order: PlanBytes, region: u32, pitch: u64, pending: u32, current: u32, failure: u32, sites: PlanWriteSites, entities: PlanRange, served: u32 |
+| PlanCollectionPlan | declaration: PlanDeclaration, account: u32, projected: u32, descending: bool, paging: u32, classification: u32 |
 | PlanHeader | kernel_schema_digest: u64, compiler_identity: u64, app_id: PlanText, router: u32, locale: u32, format: u32, snapshot_entry: PlanText, surface: PlanText, snapshot_refresh: u32 |
 | PlanInstruction | pc: u32, op: u8, arg0: u64, arg1: u64, arg2: u64, number: u64 |
 | PlanMask | low: u64, high: u64 |
 | PlanReader | pos: u32, sticky: bool, error: PlanError |
+| PlanServedPart | source: u32, second_key: u32, field_pointers: PlanRange |
 | PlanSession | last: u32 |
 | PlanStrings | id: u32, epoch: u32, pooled: u32, count: u32 |
 | PlanValue | payload: u64, meta: u64 |
+| PlanWriteSite | action: u32, statement_offset: u32, operation: u8, argument: PlanCode, result: u32, pending: u32 |
 | PlanBuilder | types_indexed: u32, delayed: u32, finished: bool |
 | PlanFace | source: PlanText, weight: u32, weight_max: u32, stretch_min: u32, stretch_max: u32, italic: bool |
 | PlanLabel | index: u32 |
@@ -164,7 +171,7 @@ row record Plan<T>Row:
 
 One plan held in K: opened from encoded bytes, read and edited through
 tables.lsrk, validated and encoded again. It imports records.lsrk.
-Production K (codec, semantics, schema) generated into one file by
+Production K (codec, semantics, schema, collection) generated into one file by
 publish.py; only the functions below are public.
 
 | Function | Result |
@@ -178,6 +185,17 @@ publish.py; only the functions below are public.
 | plan_edit_tool_face(…, i: u64, json: Slice[u8]) -> bool | Plan::set_tool_face; refuses an absent row (Rust panics) |
 | plan_admit(header: PlanHeader, tables, cells, spans, owned, data, bytes, code: Slice[u8], edit scratch: Slice[u32]) -> PlanError | Plan::validate of the opened or edited plan |
 | plan_save(header: PlanHeader, tables, cells, spans, owned, data, bytes, code: Slice[u8], edit dst: Arena[u8]) -> bool | Plan::encode appended to dst; a refusal leaves dst unchanged |
+| plan_collection_save(header: PlanHeader, tables, cells, spans, owned, data, bytes, code, source: Slice[u8], d: PlanDeclaration, sites: Arena[PlanWriteSite], edit work: Arena[u64], parts: Arena[PlanServedPart], texts: Arena[PlanText], edit body: Slice[u8], edit scratch: Slice[u32], edit map: Slice[u64], edit dst: Arena[u8], edit opened: PlanCollectionPlan) -> PlanCollectionError | CollectionPlan::from_plan: the envelope appended to dst and opened set, or tag 1 (refusal.error, a plan error) or 2 (refusal.reason, one-based Refusal order: 1 Count … 24 Source); dst and opened unchanged on refusal. body, scratch and map are workspace: tag 1 with PLAN_CAPACITY and table 0, 1 or 2 asks for x body bytes, scratch words or map words (y supplied) |
+| plan_collection_origin_order(key, field: u32, descending: bool, edit dst: Arena[u8]) -> bool | encode_origin_order appended to dst |
+| plan_collection_display(e: PlanCollectionError, source, resource, a, b, c: Slice[u8], edit dst: Arena[u8]) -> bool | Error's Display appended to dst; a plan error's table, field and code labels are a, b and c; false (dst unchanged) for tag 0 |
+
+A declaration lends from the caller's `source` text: its name, order
+bytes and every entity and field-pointer text are spans of it.
+`d.sites.rows` selects rows of `sites`, `d.entities` and a served
+part's `field_pointers` select rows of `texts`, `d.served` indexes
+`parts` (PLAN_NONE for an origin collection), and `d.sites.work` is
+PLAN_NONE unless the caller counts site work in `work`. Copy the
+PLAN_REFUSE_* reason numbers from collection/declaration.lsrk.
 
 An edit interns its strings before it appends or replaces a row, so a
 refused edit may still have added a string (as Rust's would). bytes and

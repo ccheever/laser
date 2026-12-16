@@ -250,10 +250,14 @@ def importing(text, modules):
                   for m in re.finditer(r'(?m)^pub fn (\w+)\(.*$', module)}
     records = {m[1]: m[2] for module in modules.values()
                for m in re.finditer(r'(?m)^pub record (\w+):\n((?:\t.*\n)+)', module)}
+    # Records the text names nest records too.
     queue = [w for n in used & set(signatures) for w in re.findall(r'\b(Plan\w+)\b', signatures[n])]
+    queue += sorted(used & set(records))
+    seen = set()
     while queue:
         name = queue.pop()
-        if name in records and name not in used:
+        if name in records and name not in seen:
+            seen.add(name)
             used.add(name)
             queue += re.findall(r'\b(Plan\w+)\b', records[name])
     for name, module in modules.items():
