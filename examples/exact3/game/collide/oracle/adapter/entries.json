@@ -56,11 +56,10 @@
   },
   "src/refusal.rs": {
     "calls": [
-      "co_diagnostic",
-      "co_debug_mask",
+      "co_resolve",
       "co_message"
     ],
-    "sha256": "bb3af06d8ebb056951b1b0eb56f6ea55e0b3aa55afadf3635ffd721f160856b4"
+    "sha256": "14c133188eb1cd36de4cb6891d753462eef1ec425adb3d88968a0def30b9e28c"
   },
   "src/source.rs": {
     "calls": [

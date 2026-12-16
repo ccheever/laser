@@ -1,4 +1,4 @@
-from "rows.lsrk" import CoOwner, CoHitRow, CoAuditRow, CoGridRow, CoSearch
+from "rows.lsrk" import CoOwner, CoHitRow, CoAuditRow, CoGridRow, CoSearch, CoDiagnostic
 
 // An empty slot must differ from every generation, including UINT32_MAX.
 @export_abi
@@ -116,3 +116,31 @@ pub fn co_debug_value(kind: u32,args: Slice[u8],ends: Slice[u32],edit dst: Slice
 	if kind==3: return co_fill(pattern: b"Vec3 { x: \x10, y: \x11, z: \x12 }",args:,ends:,edit dst:)
 	if kind==4: return co_fill(pattern: b"Pose { translation: Vec3 { x: \x10, y: \x11, z: \x12 }, rotation: Quat { x: \x13, y: \x14, z: \x15, w: \x16 }, scale: Vec3 { x: \x17, y: \x18, z: \x19 } }",args:,ends:,edit dst:)
 	return GD_NONE
+
+// Names are the macro identifiers supplied by the delivery boundary.
+fn co_slot_by_name(name: Slice[u8]) -> u32:
+	if name.len==14 and name.eq_at(0,b"batch_mismatch"): return 0
+	if name.len==23 and name.eq_at(0,b"collider_unplaced_inner"): return 1
+	if name.len==14 and name.eq_at(0,b"contact_repeat"): return 2
+	if name.len==12 and name.eq_at(0,b"contact_self"): return 3
+	if name.len==21 and name.eq_at(0,b"heights_changed_inner"): return 4
+	if name.len==20 and name.eq_at(0,b"query_unplaced_inner"): return 5
+	if name.len==13 and name.eq_at(0,b"ray_direction"): return 6
+	if name.len==7 and name.eq_at(0,b"ray_max"): return 7
+	if name.len==10 and name.eq_at(0,b"ray_origin"): return 8
+	if name.len==9 and name.eq_at(0,b"shape_box"): return 9
+	if name.len==13 and name.eq_at(0,b"shape_capsule"): return 10
+	if name.len==12 and name.eq_at(0,b"shape_sphere"): return 11
+	if name.len==11 and name.eq_at(0,b"shear_inner"): return 12
+	if name.len==12 and name.eq_at(0,b"sweep_motion"): return 13
+	if name.len==15 and name.eq_at(0,b"unplaced_offset"): return 14
+	if name.len==13 and name.eq_at(0,b"unplaced_pose"): return 15
+	if name.len==13 and name.eq_at(0,b"unplaced_size"): return 16
+	if name.len==18 and name.eq_at(0,b"unplaced_stretched"): return 17
+	return 0xffffffff
+
+@export_abi
+pub fn co_resolve(name: Slice[u8],arity: u32) -> CoDiagnostic:
+	let slot=co_slot_by_name(name)
+	let code=co_diagnostic(slot:,arity:)
+	return CoDiagnostic(code:,debug: co_debug_mask(code))

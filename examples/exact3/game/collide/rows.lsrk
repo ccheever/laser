@@ -37,3 +37,7 @@ pub record CoSearch:
 	hi: u64
 	at: u64
 	code: u32
+
+pub record CoDiagnostic:
+	code: u32
+	debug: u32

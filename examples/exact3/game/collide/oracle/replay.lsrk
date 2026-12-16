@@ -793,3 +793,31 @@ pub fn test_debug_tokens() -> bool:
 	let pose=co_debug_value(kind: 4,args: b"1234567890",ends: ends.as_slice(),edit dst: dst.as_mut_slice())
 	if pose==GD_NONE or not dst.eq_at(0,b"Pose { translation: Vec3 { x: 1, y: 2, z: 3 }, rotation: Quat { x: 4, y: 5, z: 6, w: 7 }, scale: Vec3 { x: 8, y: 9, z: 0 } }"): return false
 	return co_debug_value(kind: 5,args: b"",ends: ends.as_slice(),edit dst: dst.as_mut_slice())==GD_NONE
+
+fn co_check_name(name: Slice[u8],arity,code: u32) -> bool:
+	let found=co_resolve(name:,arity:)
+	let wrong=co_resolve(name:,arity: arity+1)
+	return found.code==code and found.debug==co_debug_mask(code) and wrong.code==0
+
+pub fn test_co_delivery_names() -> bool:
+	if not co_check_name(name: b"batch_mismatch",arity: 2,code: 307): return false
+	if not co_check_name(name: b"collider_unplaced_inner",arity: 3,code: 301): return false
+	if not co_check_name(name: b"contact_repeat",arity: 5,code: 312): return false
+	if not co_check_name(name: b"contact_self",arity: 2,code: 311): return false
+	if not co_check_name(name: b"heights_changed_inner",arity: 3,code: 319): return false
+	if not co_check_name(name: b"query_unplaced_inner",arity: 1,code: 305): return false
+	if not co_check_name(name: b"ray_direction",arity: 3,code: 310): return false
+	if not co_check_name(name: b"ray_max",arity: 1,code: 309): return false
+	if not co_check_name(name: b"ray_origin",arity: 3,code: 308): return false
+	if not co_check_name(name: b"shape_box",arity: 3,code: 304): return false
+	if not co_check_name(name: b"shape_capsule",arity: 2,code: 303): return false
+	if not co_check_name(name: b"shape_sphere",arity: 1,code: 302): return false
+	if not co_check_name(name: b"shear_inner",arity: 9,code: 300): return false
+	if not co_check_name(name: b"sweep_motion",arity: 3,code: 306): return false
+	if not co_check_name(name: b"unplaced_offset",arity: 3,code: 316): return false
+	if not co_check_name(name: b"unplaced_pose",arity: 10,code: 314): return false
+	if not co_check_name(name: b"unplaced_size",arity: 1,code: 313): return false
+	if not co_check_name(name: b"unplaced_stretched",arity: 4,code: 315): return false
+	let bad=co_resolve(name: b"batch_mismatch!",arity: 2)
+	let empty=co_resolve(name: b"",arity: 0)
+	return bad.code==0 and empty.code==0
