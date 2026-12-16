@@ -8,187 +8,187 @@
     "cargo test --manifest-path $TMPDIR/provider-timing/Cargo.toml --offline --locked --release --lib -p exact-static-web --no-run --message-format=json",
     "EDGE_READS=0 CONSTANT_SAMPLE={rust,k} CONSTANT_REPEATS=4096 $test_bin --exact bindings::timing::compare_provider_batch --nocapture"
   ],
-  "sha256": "ea3e7810f6a6b143f410f7aa84a8b53202ce9dd188b826e11e11b2b1914a251a",
+  "sha256": "c0a832f4265e795d63031cd7c60581bd2a4a7054adbad80dd9c9c82ce6bf5415",
   "samples": [
     {
       "k": {
-        "elapsed_ns": 4374583,
+        "elapsed_ns": 4740791,
         "checksum": 17668672677321549665,
         "calls": 4096,
-        "peak_rss_bytes": 11436032
+        "peak_rss_bytes": 11567104
       },
       "rust": {
-        "elapsed_ns": 4399875,
+        "elapsed_ns": 8236959,
         "checksum": 17668672677321549665,
         "calls": 4096,
-        "peak_rss_bytes": 11550720
+        "peak_rss_bytes": 11599872
       }
     },
     {
       "rust": {
-        "elapsed_ns": 2585916,
+        "elapsed_ns": 4609625,
         "checksum": 17668672677321549665,
         "calls": 4096,
-        "peak_rss_bytes": 11501568
+        "peak_rss_bytes": 11632640
       },
       "k": {
-        "elapsed_ns": 13183417,
+        "elapsed_ns": 3514834,
         "checksum": 17668672677321549665,
         "calls": 4096,
-        "peak_rss_bytes": 11452416
-      }
-    },
-    {
-      "k": {
-        "elapsed_ns": 13635042,
-        "checksum": 17668672677321549665,
-        "calls": 4096,
-        "peak_rss_bytes": 11468800
-      },
-      "rust": {
-        "elapsed_ns": 3357083,
-        "checksum": 17668672677321549665,
-        "calls": 4096,
-        "peak_rss_bytes": 11534336
-      }
-    },
-    {
-      "rust": {
-        "elapsed_ns": 3883666,
-        "checksum": 17668672677321549665,
-        "calls": 4096,
-        "peak_rss_bytes": 11550720
-      },
-      "k": {
-        "elapsed_ns": 6071375,
-        "checksum": 17668672677321549665,
-        "calls": 4096,
-        "peak_rss_bytes": 11419648
+        "peak_rss_bytes": 11567104
       }
     },
     {
       "k": {
-        "elapsed_ns": 3156791,
-        "checksum": 17668672677321549665,
-        "calls": 4096,
-        "peak_rss_bytes": 11419648
-      },
-      "rust": {
-        "elapsed_ns": 6747291,
-        "checksum": 17668672677321549665,
-        "calls": 4096,
-        "peak_rss_bytes": 11534336
-      }
-    },
-    {
-      "rust": {
-        "elapsed_ns": 3265792,
+        "elapsed_ns": 3401125,
         "checksum": 17668672677321549665,
         "calls": 4096,
         "peak_rss_bytes": 11534336
       },
-      "k": {
-        "elapsed_ns": 10797584,
-        "checksum": 17668672677321549665,
-        "calls": 4096,
-        "peak_rss_bytes": 11436032
-      }
-    },
-    {
-      "k": {
-        "elapsed_ns": 7165083,
-        "checksum": 17668672677321549665,
-        "calls": 4096,
-        "peak_rss_bytes": 11419648
-      },
       "rust": {
-        "elapsed_ns": 6285125,
+        "elapsed_ns": 2756667,
         "checksum": 17668672677321549665,
         "calls": 4096,
-        "peak_rss_bytes": 11501568
+        "peak_rss_bytes": 11632640
       }
     },
     {
       "rust": {
-        "elapsed_ns": 7672709,
+        "elapsed_ns": 3569500,
         "checksum": 17668672677321549665,
         "calls": 4096,
-        "peak_rss_bytes": 11517952
+        "peak_rss_bytes": 11649024
       },
       "k": {
-        "elapsed_ns": 13958500,
+        "elapsed_ns": 3283833,
         "checksum": 17668672677321549665,
         "calls": 4096,
-        "peak_rss_bytes": 11419648
+        "peak_rss_bytes": 11567104
       }
     },
     {
       "k": {
-        "elapsed_ns": 9098291,
+        "elapsed_ns": 4001042,
         "checksum": 17668672677321549665,
         "calls": 4096,
-        "peak_rss_bytes": 11419648
+        "peak_rss_bytes": 11583488
       },
       "rust": {
-        "elapsed_ns": 8491709,
+        "elapsed_ns": 3532417,
+        "checksum": 17668672677321549665,
+        "calls": 4096,
+        "peak_rss_bytes": 11632640
+      }
+    },
+    {
+      "rust": {
+        "elapsed_ns": 3888750,
+        "checksum": 17668672677321549665,
+        "calls": 4096,
+        "peak_rss_bytes": 11616256
+      },
+      "k": {
+        "elapsed_ns": 3906125,
+        "checksum": 17668672677321549665,
+        "calls": 4096,
+        "peak_rss_bytes": 11616256
+      }
+    },
+    {
+      "k": {
+        "elapsed_ns": 4172708,
         "checksum": 17668672677321549665,
         "calls": 4096,
         "peak_rss_bytes": 11550720
+      },
+      "rust": {
+        "elapsed_ns": 3744083,
+        "checksum": 17668672677321549665,
+        "calls": 4096,
+        "peak_rss_bytes": 11649024
+      }
+    },
+    {
+      "rust": {
+        "elapsed_ns": 3276583,
+        "checksum": 17668672677321549665,
+        "calls": 4096,
+        "peak_rss_bytes": 11599872
+      },
+      "k": {
+        "elapsed_ns": 3675000,
+        "checksum": 17668672677321549665,
+        "calls": 4096,
+        "peak_rss_bytes": 11567104
+      }
+    },
+    {
+      "k": {
+        "elapsed_ns": 2967459,
+        "checksum": 17668672677321549665,
+        "calls": 4096,
+        "peak_rss_bytes": 11485184
+      },
+      "rust": {
+        "elapsed_ns": 3924750,
+        "checksum": 17668672677321549665,
+        "calls": 4096,
+        "peak_rss_bytes": 11632640
       }
     }
   ],
   "workload": "Reached slot ids including projection of the virtualized list plan",
   "paired_ratio": {
-    "low": 0.994251654876559,
-    "median": 1.563310284664026,
-    "high": 4.06157428934584
+    "low": 0.7560886680680298,
+    "median": 1.0044680167148827,
+    "high": 1.132664122044481
   },
   "medians": {
     "elapsed_ns": {
-      "rust": 4399875,
-      "k": 9098291
+      "rust": 3744083,
+      "k": 3675000
     },
     "peak_rss_bytes": {
-      "rust": 11534336,
-      "k": 11419648
+      "rust": 11632640,
+      "k": 11567104
     }
   },
   "rust_rust_elapsed_ns": [
     [
-      6448291,
-      4658542
+      3938792,
+      4377833
     ],
     [
-      3135458,
-      16947167
+      4115500,
+      3337917
     ],
     [
-      3103291,
-      3554000
+      4078958,
+      3304916
     ],
     [
-      16023666,
-      3152083
+      3881666,
+      3243125
     ],
     [
-      3050875,
-      2594625
+      3794542,
+      3913125
     ],
     [
-      22462417,
-      2592625
+      4240041,
+      3394666
     ],
     [
-      3863584,
-      6106042
+      3870791,
+      3253875
     ],
     [
-      3121333,
-      13085416
+      3457375,
+      3366750
     ],
     [
-      22302791,
-      2667000
+      3564125,
+      3887000
     ]
   ]
 }
