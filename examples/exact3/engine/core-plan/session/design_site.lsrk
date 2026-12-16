@@ -1,0 +1,12 @@
+// One-based node ids. The synthetic list viewport is filtered only
+// when it came from the fallback declaration. A repeated occurrence
+// also carries its context into the replacement plan.
+pub fn cp_session_design_site(repeated, fixed, declared: u64) -> u64:
+	facets no_gc
+	var site: FixedArray[u64,4]=fixed_new()
+	site[1]=repeated
+	site[2]=fixed
+	if declared!=0x100000000: site[3]=declared
+	if cp_session_site(edit msg: site.as_mut_slice())!=0: return 0xffffffffffffffff
+	if repeated!=0: return site[0]|0x200000000
+	return site[0]

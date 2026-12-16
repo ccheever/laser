@@ -23,6 +23,8 @@ CASES = {
     190: ("candidate_stage", ("candidate_stage_invalid",)),
     191: ("precommit", ("precommit_invalid",)),
     192: ("guard_view", ("guard_view_invalid",)),
+    193: ("design_site", ("design_site_invalid",)),
+    194: ("design_turn", ("design_turn_invalid",)),
 }
 
 

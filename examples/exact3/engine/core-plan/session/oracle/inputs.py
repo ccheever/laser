@@ -388,6 +388,30 @@ impl Session {
 }
 """)
     shutil.copy(Path(__file__).with_name("guard_view.rs"),work/"guard_view.rs")
+    design=(Path(os.environ["RUST_TREE"])/"engine/core-plan/src/state/hooks.rs").read_text()
+    first=design.index("                if let Some((id, ctx)) = self.occurrence(slot)", design.index("    pub fn replace_design_plan("))
+    last=design.index("                let order = reader.child_order(slot);",first)
+    (work/"original_design.rs").write_text("""
+impl Design {
+    fn resolve(&self,slot:u32)->Vec<(u32,NodesId,Option<u64>)>{
+        let mut mounted_slots=Vec::new();
+""" + design[first:last] + """
+        mounted_slots
+    }
+}
+""")
+    shutil.copy(Path(__file__).with_name("design_site.rs"),work/"design_site.rs")
+    first=design.index("        let baked = next_styles",last)
+    last=design.index("\n    }",first)
+    (work/"original_design_turn.rs").write_text("""
+impl Session {
+    fn apply<const SELECT:u32>(&mut self,next_styles:Option<Option<Styles>>,plan:u64,links:Links,
+                updates:Vec<Update>,dynamic:Vec<Update>)->Result<(),String>{
+""" + design[first:last] + """
+    }
+}
+""")
+    shutil.copy(Path(__file__).with_name("design_turn.rs"),work/"design_turn.rs")
     begin = settlement.index("        let reply_outcome =")
     end = settlement.index("        #[cfg", begin)
     consume = settlement.index("            if matches!(result, Ok(_) | Err(CoreVerdict::Refused(_)))")

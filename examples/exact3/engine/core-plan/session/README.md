@@ -1538,3 +1538,19 @@ reply 1 for a miss, 2 for a present value other than true or 3
 for Boolean true. Keep the requested router loan until the
 guard provider returns. Result 3 skips guard evaluation, 4
 evaluates without a previous hold and 5 evaluates with a hold.
+
+## Design replacement
+
+cp_session_design_site accepts three one-based node ids. A repeated
+occurrence wins over a fixed node, then a declaration. Only a
+declaration discards the synthetic list viewport. Bit 33 asks the
+host to keep the occurrence context. Zero means no site and all
+bits set reports an invalid id.
+
+cp_session_design_table selects the table visible during a turn.
+Next values 0, 1 and 2 mean keep, remove and replace. A removal
+still uses the old table while staging. cp_session_design_step
+requests one style operand (1), one dynamic field (2), completion
+(3) or refusal (4). After the core verdict cp_session_design_publish
+returns a bit mask for the plan (1), table (2) and theme (4).
+Zero leaves every handle in place.

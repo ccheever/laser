@@ -31,6 +31,8 @@ mutation_step.lsrk
 candidate_stage.lsrk
 precommit.lsrk
 guard_view.lsrk
+design_site.lsrk
+design_turn.lsrk
 answers.lsrk
 image.lsrk
 run.lsrk

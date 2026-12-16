@@ -215,6 +215,9 @@ def install(root):
     install_observer(hooks)
     install_walk(hooks)
     install_order(hooks)
+    replace(hooks, "                if let Some((id, ctx)) = self.occurrence(slot) {",
+            "\n            }\n        }\n        let p = &*plan;",
+            Path(__file__).with_name("design_site.rs").read_text().rstrip())
     install_canvas(hooks)
     install_window(directory)
     install_value_checks(directory / "settlement.rs")

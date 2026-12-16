@@ -1193,3 +1193,20 @@ EDITS.update({
     "guard_view_true": ("else if reply==3: return 5", "else if reply==2: return 5"),
     "guard_view_source": ("msg[0]+=1\n\t\treturn 2\n\tmsg[0]=5", "msg[0]+=1\n\t\treturn 1\n\tmsg[0]=5"),
 })
+
+EDITS.update({
+    "design_site_view": ("if declared!=0x100000000: site[3]=declared", "site[3]=declared"),
+    "design_site_context": ("if repeated!=0: return site[0]|0x200000000", "if repeated==0: return site[0]|0x200000000"),
+    "design_site_mount": ("site[2]=fixed\n\tif declared", "site[2]=0\n\tif declared"),
+    "design_site_repeated": ("site[1]=repeated\n\tsite[2]=fixed", "site[1]=fixed\n\tsite[2]=fixed"),
+})
+
+EDITS.update({
+    "design_turn_priority": ("if next==2: return 2\n\tif previous", "if next==1: return 2\n\tif previous"),
+    "design_turn_old": ("if previous: return 1\n\treturn 0", "if previous: return 0\n\treturn 0"),
+    "design_turn_order": ("if styles!=0: return 1\n\tif fields!=0: return 2", "if fields!=0: return 2\n\tif styles!=0: return 1"),
+    "design_turn_abort": ("if failed: return 4\n\tif styles", "if failed: return 3\n\tif styles"),
+    "design_turn_reject": ("if not accepted: return 0\n\tvar mask: u32=1", "if not accepted: return 1\n\tvar mask: u32=1"),
+    "design_turn_removal": ("if next!=0: mask+=2", "if next==2: mask+=2"),
+    "design_turn_theme": ("if mounted: mask+=4", "if not mounted: mask+=4"),
+})

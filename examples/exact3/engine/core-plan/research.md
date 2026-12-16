@@ -2370,3 +2370,15 @@ lookup sequence. Each slot can be absent, false, true or unit.
 The router and hold index may also alias or either can be absent.
 When a candidate contains false or unit it hides a committed true.
 A missing router suppresses the hold lookup entirely.
+
+## Design replacement and refusal
+
+The stock probe extracts the two loops from state/hooks.rs at the
+pin. The first compares overlapping occurrence, fixed and fallback
+ids including the list viewport. The second uses a recording Turn
+and typed stand-ins for styles and fields. It compares each call,
+the table visible during the turn, the exact fault string in Rust,
+and the plan, styles and theme visible afterwards. Cases include
+first and second style or field refusal, final core rejection and
+successful removal. K chooses the edit order and publication mask.
+The host still materializes typed edits and formats errors.

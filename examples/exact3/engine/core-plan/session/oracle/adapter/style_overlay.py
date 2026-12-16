@@ -44,3 +44,5 @@ def install_styles(state, directory, replace):
                     let eval = run.unwrap();
                     let state = self.state.as_ref().unwrap();
 """)
+    replace(hooks, "        let baked = next_styles", "\n    }",
+            Path(__file__).with_name("design_turn.rs").read_text().rstrip())

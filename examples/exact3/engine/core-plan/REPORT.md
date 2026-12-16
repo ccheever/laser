@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 5,047 production K lines. The index handoff preserves 1,770
+with 5,088 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,585 production lines.
 Eighteen collaborator directories have landed through 9103dc16d5. The
@@ -2365,3 +2365,18 @@ passed 788/788 on both targets with 39,431 default and 90 AppKit
 observations. The wasm32 compiler approved 9,892/13,710 sites.
 Core-plan metadata compiled with 15 warnings. These results used
 the pre-merge provider projections.
+
+## Design replacement
+
+The eight-owner build before the provider refresh passed 126/126
+commands including 86 shared tests on both targets and the native
+link. LEAN approved 11,386/19,573 sites in that joined source.
+
+The new session probe covers 80 site combinations and 648 edit
+sequences. The focused native tests passed 2/2 and 13/13 and caught
+4/4 and 7/7 mutations. The full trace passed 803/803 on native and
+wasm32 against 40,159 default and 90 AppKit observations. LEAN
+approved 9,964/13,817 wasm32 sites. The first metadata build
+reported E0599, no method named is_some on MountedState. The
+adapter now reuses the mounted flag read before the turn. The
+metadata build then succeeded with 15 warnings.
