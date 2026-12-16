@@ -61,7 +61,7 @@ fn one(f:u32)->Result<(),()> {
             options.development,census.session_selection,!options.app.is_empty(),census.agent_manifest,
             options.fragment.is_some(),&mut out).unwrap();
         assert_eq!(n,96,"case {f} {inputs:?}");
-        assert_eq!(&out[..32],&router_key,"case {f} {inputs:?}");
+        assert_eq!(&out[..32],&router_key[..],"case {f} {inputs:?}");
         assert_eq!(&out[32..],hash.as_bytes(),"case {f} {inputs:?}");
     }
     #[cfg(not(compare))] {

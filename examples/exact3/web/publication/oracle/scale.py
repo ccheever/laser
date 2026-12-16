@@ -42,7 +42,10 @@ result['generated_file_pipelines']=file_compare.run(work,src)
 assert result['generated_file_pipelines']==1000000
 skips=subprocess.check_output(['python3','-B','oracle/bypass.py'],text=True)
 result['bypasses_refused']=[row.split()[-1] for row in skips.splitlines() if row.startswith('skip refused ')]
-assert len(result['bypasses_refused'])==23
+result['rust_replacements_refused']=[row.split()[-1] for row in skips.splitlines() if row.startswith('replacement refused ')]
+assert len(result['bypasses_refused'])==24 and result['bypasses_refused']==result['rust_replacements_refused']
+result['seal_mib']=700
+result['reverse_pages']=65536
 result['generated_warning_pairs_and_roots']=int(skips.splitlines()[-1].split()[-1])
 assert result['generated_warning_pairs_and_roots']==1000000
 print(result)
