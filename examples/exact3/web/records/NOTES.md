@@ -6,7 +6,7 @@ need one u32 status slot (0 success, 5 refusal). A negative length takes
 precedence. Bytes from a rejected write are scratch.
 
 The group check currently joins the reachable vendor declarations from
-base 006, cli/op, session/host and diag. Coalesce them once in the
+base 007, cli/op, session/host and diag. Coalesce them once in the
 combined scratch unit as in oracle/join.py. Use a single copy of WebSpan
 from types.lsrk. No change to a shared declaration is needed.
 

@@ -6,7 +6,7 @@ The first oracle covers the three nested and literal path cases in
 provenance_tests.rs. It adds empty, Unicode, incomplete and malformed
 names and 24 deterministic byte sequences. The adapter can pass an OS
 path as bytes. K chooses the replacement character, consumes malformed
-runs according to base_scalar from base 006, and maps separators only for
+runs according to base_scalar from base 007, and maps separators only for
 Windows. No pointer outlives the writer. On a short buffer the caller
 discards all scratch bytes. The Windows flag has a K test only.
 
@@ -32,7 +32,7 @@ both an available and a missing source. File contents cross the boundary
 as bytes so an invalid string behaves like an unreadable source.
 
 Vendor sources come from diag (clamp and range), session/host (writer
-and splice), cli/op (version and exit code) and base 006 (UTF-8, numeric,
+and splice), cli/op (version and exit code) and base 007 (UTF-8, numeric,
 digest and JSON primitives). The scratch join selects reachable vendor
 declarations before the frozen types and group functions. No Rust body
 is needed for that build. The Rust adapter converts a completed diagnostic
@@ -41,7 +41,7 @@ integration filter passed 12 tests including ignored declarations.
 
 ## Provenance and receipts
 
-The typed readers use base 006 pull events, storing offsets into the
+The typed readers use base 007 pull events, storing offsets into the
 original document in an arena discarded at return. UTF-8 keys compare
 after unescaping. An ordinary query checks the entire element table
 before answering, even if an earlier key matched. Private Rust harness
@@ -73,11 +73,29 @@ unchanged original bytes, successful read-back, reuse of earlier inputs
 and removal on guard drop. The test verifies the real stamp, app, path
 and timer type before normalizing those volatile fields.
 
-The codec comparison covers both object and array representations of
-provenance and object representations of receipts. It misses typed
-rejection order, duplicate optional fields, ignored arbitrary-depth
-values and the positional receipt visitor. The separate [reproductions](repro/)
-remain red. There is no claim of general serde equivalence.
+Before the second repair the null provenance and seven-field positional
+receipt [reproductions](repro/) both failed. Both now pass and are in the
+regular replay. K reads receipt sequences with four through eight fields,
+rejects repeated optional fields before projecting them and accepts the
+named form. Provenance checks null and boolean types, short and long
+sequences and duplicate fields with byte positions from Rust. The
+provenance sweep also exposed untested messages for a truncated list,
+a malformed literal and a missing range filename. All three are in
+[the corpus](oracle/vectors.json). A typed visitor can stop at an invalid
+field before parsing a later syntax error. The K reader tokenizes first.
+General serde error order and nested schema validation remain partial.
+
+## Contributor fixture operations
+
+The Rust harvest includes the pinned records helper, which in turn includes
+record-index and ratchets. It calls the original private filename function,
+inline script extractor and byte ceiling checks. K encodes a key in one
+pass, copies script content up to each close and reports a malformed
+script separately from an empty one. The Rust probe checks the panic
+payload for missing closes. The byte comparison exercises a missing key,
+a value below, equal to or above its limit, and the maximum u64. The
+caller still matches rows, compares key sets and orders results. This
+covers a subset of each helper, independent of the consuming suites.
 
 ## Site projection and boundaries
 

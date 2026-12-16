@@ -420,3 +420,13 @@ pub fn test_web_records_fixture_guards() -> bool:
 	if web_records_filename(key: b"/", edit dst: buf.as_mut_slice().take_mut(8))!=8: return false
 	if web_records_inline(html: b"<script>a</script>",edit dst: buf.as_mut_slice().take_mut(0))!=-1: return false
 	return web_records_ceiling(file: b"x",brotli: true,found: false,value: 0,limit: 0,edit dst: buf.as_mut_slice())==-1
+
+@export_abi
+pub fn test_web_records_reader_guards_duplicate() -> bool:
+	facets no_gc, fuel
+	let s=b"{\"name\":1,\"other\":2,\"na\\u006de\":3}"
+	var cursor: u32=0
+	var rows: Arena[WebRecordsToken]=arena_new(0)
+	if web_records_parse(s:,edit rows:,edit cursor:)!=0: return false
+	if web_records_get(s:,t: rows,obj: 1,key: b"name")!=0: return false
+	return web_records_get(s:,t: rows,obj: 1,key: b"other")==5

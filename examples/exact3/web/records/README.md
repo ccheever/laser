@@ -22,9 +22,14 @@ the length or -1 for no space, -2 for malformed text and -3 for invalid tags.
 | build_record refusal, why | web_records_build_refusal, web_build_record_why | K checks toolchain, app, directory, target and step in order |
 | Receipt new and stage | web_records_build_fields, web_records_inputs, web_records_stage, web_records_step | K builds ordered changes and sidecar, host executes clock and file requests, output owns persisted guard |
 
-The Rust test support functions root, ratchets, inline_scripts, write_at,
-read, read_counted, key_failures, json, write and byte_failures remain
-fixture tools. They define no public production interface.
+The contributor tools stay in Rust for the package runs. The separate
+fixture comparison exercises these K operations on the original inputs.
+
+| Test helper | K counterpart | Boundary |
+|---|---|---|
+| inline_scripts | web_records_inline | K concatenates the script bodies and reports -3 for the Rust missing-close panic |
+| filename | web_records_filename | K escapes percent and slash and appends the extension |
+| byte_failures | web_records_ceiling | K compares and renders one column for a matched or absent row |
 
 ## Running and interpreting the checks
 
@@ -49,8 +54,11 @@ controls separately from the whole-package tests. This writes
 alone. Both commands require each diagnostic test to reach its own
 K implementation. They also substitute the original Rust return for
 each of the three calls in turn and require the trace check to reject
-the substitution even when the value is correct. The substitution
-is confined to scratch tests. See [the audit response](AUDIT-RESPONSE.md).
+the substitution even when the value is correct. They then change a
+field in each K response and check that the caller receives it. A dummy
+K call followed by a Rust answer must fail each assertion. The large
+refusal test allocates a final u32::MAX-byte buffer. Allow several GiB
+of available memory for that test. The changes are confined to scratch. See [the audit response](AUDIT-RESPONSE.md).
 
 Run `./check.sh bench` for repeated paired optimized samples on identical
 nested paths, recording elapsed nanoseconds and peak RSS. After a run,
@@ -58,7 +66,7 @@ nested paths, recording elapsed nanoseconds and peak RSS. After a run,
 changes `./check.sh replay` checks the same K source and native hash,
 replays the previously harvested vectors and refreshes the K counts.
 It retains the existing integration results. Use `./check.sh seeds` to
-repeat the independent Wasm mutations and the five native and Pilot
+repeat the independent Wasm mutations and the six native and Pilot
 regressions in oracle/faults.py. Run `python3 -B oracle/sweep.py`
 with TMPDIR set for the independent kmutate sweeps. A list of K filenames
 restricts the sweep. The output TSVs are under TMPDIR. A full sweep
@@ -103,11 +111,11 @@ delivery is outside this synchronous boundary.
   sequence of reads, stamp checks, clock samples and writes. Rust
   assembles the publication context and passes the old and new URL
   lists to the pages owner. K decodes the previous inputs and desktop
-  publication fields. Positional receipt visitors and duplicate
-  optional fields remain incomplete.
-* The three test-support files contain no standalone cases. They stay
-  Rust. Their consumers include failures and ignored cases, so the
-  coverage table leaves the helpers at rung zero.
+  publication fields. K reads positional and named receipts and rejects
+  duplicate optional fields. Nested typed validation remains partial.
+* Root discovery, directory reads and writes, TOML and JSON loading,
+  key comparisons, row lookup and failure ordering remain in the Rust
+  fixtures. None of the three support files has standalone tests.
 
 Keep the shipping Rust build. See [research](research.md),
 [coverage](coverage.csv), [evidence](evidence.json) and
@@ -124,7 +132,6 @@ The K test helpers have 400 lines and the two JavaScript helpers have 31.
 The generated Rust ABI, test-only source, dependency copies and
 scaffolding are excluded from coverage.
 
-The two [reduced cases](repro/) document differences outside the passing
-replay set. Run `python3 -B repro/run.py --rust` from this directory
-with the same environment and scratch TMPDIR. It checks the Rust
-expectations first, then exits nonzero while K disagrees.
+The two [reduced cases](repro/) for null provenance and positional
+receipts now run in the full replay. Run `python3 -B repro/run.py --rust`
+with the same environment and a scratch TMPDIR to run them separately.
