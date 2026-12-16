@@ -481,3 +481,35 @@ two spaces, path and LF for all vendor files, K files, Python and MJS
 files, order and check.sh in that commit. The other eight files retain
 their previous sample with its original pin. Additional tests replay
 survivors individually. No interrupted run contributes a refusal.
+
+### Clean Update 7 rerun
+
+The archive at 4546d4e054 ran on macOS-27.0.1-arm64-arm-64bit.
+The 69,956 manifest entries matched after all four modes. The
+stock recorder matched 15 fixtures, 152 frames and 425 observations.
+All 50 K cases passed in native O3, sanitizer and Pilot runs and all
+50 passed on release Wasm. All 45 named faults failed their
+intended tests. Lean approved sites and residual checks were
+native 2,188 / 1,868, Wasm suite 3,727 / 2,006, Wasm boundaries 2,448 / 1,883. The Wasm units overlap.
+
+Stock and integrated case lists matched for 17 host and 40 server tests.
+The suites reached 75 bindings and the additional caller covered
+5 more. For each of the 80 bindings, a caller failed when the harness
+skipped the call and when it replaced a successful K result with an error. The stock programs
+produce the expected answers without any K trace. That fails the call
+coverage gate for all 80 entries. These controls check calls and
+error propagation. They cannot rule out a hypothetical adapter that
+unwraps the result and then recomputes the answer in Rust.
+
+The four new samples refused 150 of 160 faults on the first pass.
+The additional stream, ledger, chart traversal and asymmetric buffer
+tests refused eight more. The last two only assign a value to itself
+at equality. Across the mixed-pin inventory, 465 of 480 are rejected
+and 15 have equivalence arguments. The eight unchanged files retain
+their previous records and compiler pins.
+
+Seven pairs of 1,000,000 role calls gave median times of 612,292 ns in Rust
+and 1,485,042 ns in K with binding overhead. Both checksums were
+4,200,000. The role lookup allocates no heap memory. This measures
+the small scalar path. It gives no timing or memory conclusion about
+the whole host.
