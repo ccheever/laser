@@ -17,9 +17,8 @@ site per type as listed in [EXPORTS.md](EXPORTS.md). Stage it unchanged beside a
 it by value through another module and verifies all 261 fields on return.
 It passed with 2f0700f0 on all three builds. Direct imports are the normal
 build. No record here needs to be redeclared or textually joined. Use
-contract-free functions with read-only arguments for record exchange.
-A checked owner can validate before or after such a call. Keep the host
-ABI on scalars and call-local slices.
+explicit edit arguments for mutations and requires for loan bounds.
+Keep the host ABI on fixed-width values and call-local loans.
 
 List production paths in each group's join.txt in dependency order.
 Stage unique module names, shared.lsrk once, and the necessary unchanged
@@ -34,13 +33,11 @@ entry imports these checks in GROUPS.tsv order. Build that graph with
 the Rust test overlay. Check the list of reachable modules against the
 manifest. Each landed group also runs its independent check in order.
 
-Mutable record parameters, contracts on record-taking functions, private
-types, arena parameters and native owner builds still require local code
-or a join. For these cases concatenate just the affected units in scratch
-in manifest order. For an owner include the unchanged shared declarations
-once and omit their import. Omit other imports satisfied by the join.
-A private floating record stays local. Exchange its bits using the frozen
-integer fields. Keep the two vendor graphs separate if they would define
+The current compiler supports mutable records and arenas across sibling
+calls. Lend a mutable numeric row array directly as an edit argument.
+Local arrays of nested rows have a combined 4,096-byte limit per function.
+Keep larger loans caller-provided. Private sums and captured state stay
+inside their owner. Keep the two vendor graphs separate if they would define
 the same provider. Use Gm, gm_, GM_ and test_gm_ prefixes and put the group
 name in private symbols. Use tabs and keep each source under 1,501 lines.
 

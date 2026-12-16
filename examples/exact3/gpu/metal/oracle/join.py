@@ -159,6 +159,8 @@ def joined(work, run, test):
         spec.loader.exec_module(suite)
         result["shared"] = suite.verify(path,run)
         result["wasm32"].update(json.loads(run(["node", "oracle/portable.mjs", wasm], "joined-wasm.log")))
+        result["wasm32"]["counter_requests"] = json.loads(
+            run(["node", "oracle/requests.mjs", wasm], "requests-wasm.log"))
         result.update(three_arm(laser, entry, run, "joined-test"))
         assert result["tests"] > 0
     print(f"Joined {len(expected)} modules from {order} with {info['records']} shared records", flush=True)
