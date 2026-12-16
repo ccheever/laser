@@ -13,3 +13,30 @@ For an infinite timestamp period a nonzero delta can hide a missing
 finiteness check behind the overflow check. A zero delta distinguishes
 the two. Scaling uses round-to-nearest conversion of u64 with a sticky
 low bit above the signed range. Refused periods return no duration.
+
+## Linux baseline
+
+Workload chosen before collecting the samples below is 500,000 convert_ticks
+calls per arm with wrapping starts, 32/36/64 valid bits and four periods.
+Measure elapsed nanoseconds including input formation, the generated ABI on
+the K side, and a checked rolling digest. Alternate which arm goes first.
+Rust uses rustc -O and the exact conversion function from the pin. K uses
+the release build with Lean. Each uses one 40-byte input/output array on
+the stack, constant scalar scratch and zero heap allocations in the kernel.
+This is a storage bound for the loan. No process RSS measurement was made.
+Shared-host noise is substantial and this gives no shipping parity result.
+
+~~~
+convert_ticks 500000 pairs, 40-byte loan, rust_ns k_ns checksum
+14114720 11958613 4664883232730283245
+17194044 8881043 4664883232730283245
+15905450 14877295 4664883232730283245
+16156886 13342912 4664883232730283245
+9420844 8785910 4664883232730283245
+11201067 8000581 4664883232730283245
+15372159 17519162 4664883232730283245
+16359420 13779157 4664883232730283245
+13952947 17033693 4664883232730283245
+15743216 15579069 4664883232730283245
+
+~~~
