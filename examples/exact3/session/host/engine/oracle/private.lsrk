@@ -476,4 +476,9 @@ pub fn test_reply_widths() -> bool:
 	if se_payload(edit slots: slots.as_mut_slice(), index: 1, edit bytes: bytes.as_mut_slice(), item:, body: b"a")!=SE_NONE: return false
 	if se_header(edit slots: slots.as_mut_slice(), index: 0, edit fields: fields.as_mut_slice(), edit bytes: bytes.as_mut_slice(), name: b"a", value: b"")!=SE_NONE: return false
 	if se_header(edit slots: slots.as_mut_slice(), index: 0, edit fields: fields.as_mut_slice(), edit bytes: bytes.as_mut_slice(), name: b"", value: b"x")!=SE_NONE: return false
+	// Both lengths exactly reach u32::MAX. This requests a larger loan
+	// without attempting any store into the small test array.
+	slots[0]=SeStored(item:, body: short, headers: short, end: SE_INVALID-1)
+	if se_header(edit slots: slots.as_mut_slice(), index: 0, edit fields: fields.as_mut_slice(), edit bytes: bytes.as_mut_slice(), name: b"n", value: b"")!=8589934591: return false
+	if se_header(edit slots: slots.as_mut_slice(), index: 0, edit fields: fields.as_mut_slice(), edit bytes: bytes.as_mut_slice(), name: b"", value: b"v")!=8589934591: return false
 	return se_payload(edit slots: slots.as_mut_slice(), index: SE_INVALID, edit bytes: bytes.as_mut_slice(), item:, body: b"")==SE_NONE

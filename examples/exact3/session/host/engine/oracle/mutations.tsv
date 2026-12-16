@@ -69,3 +69,5 @@ count: row.headers.count+1	count: row.headers.count
 same_kind: want.kind==live.kind	same_kind: true
 if step==0: return next-1	if step==0: return next
 base_compare(a: before, b: after)!=0	base_compare(a: before, b: after)==0
+if name.len>SE_INVALID-row.end or value.len>SE_INVALID-row.end-name.len:	if name.len>=SE_INVALID-row.end or value.len>SE_INVALID-row.end-name.len:
+if name.len>SE_INVALID-row.end or value.len>SE_INVALID-row.end-name.len:	if name.len>SE_INVALID-row.end or value.len>=SE_INVALID-row.end-name.len:
