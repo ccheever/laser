@@ -6,23 +6,60 @@ record GcEngineWindow:
 	present: u64
 	pages: u64
 	probes: u64
+	count: u32
 
-fn gc_engine_probe(meta, stamps: Slice[u64], since: u64, excess, every: bool, edit visits: GsMarkVisits) -> u64:
-	facets no_gc, fuel
-	if meta.len!=8 or stamps.len!=64: return 0
-	if not gs_marks_page(edit visits:, column_newest: meta[0], page_newest: meta[1], since:, excess:): return 0
-	let window=GsMarkWindow(now: meta[5], before: meta[6], start: meta[3], prior: meta[4], floor: meta[2], presence: meta[7])
-	return gs_marks_probe(edit visits:, window:, stamps:, since:, every:)
+fn gc_engine_source(meta: Slice[u64], since: u64, excess, every: bool, edit visits: GsMarkVisits) -> GsMarkWindow:
+	if not gs_marks_page(edit visits:, column_newest: meta[0], page_newest: meta[1], since:, excess:):
+		var quiet=gs_window_empty()
+		quiet.presence=meta[7]
+		return quiet
+	var now=meta[5]
+	if every: now=18446744073709551615
+	return GsMarkWindow(now:, before: meta[6], start: meta[3], prior: meta[4], floor: meta[2], presence: meta[7])
 
+// One borrowed word per call. The cache and both cursors are local to
+// this immutable read. No ticket can survive a Store mutation.
 @export_abi
-pub fn gc_engine_window(a, b, left, right: Slice[u64], since: u64, first, excess, every: bool) -> GcEngineWindow:
+pub fn gc_engine_window(a, b, left, right: Slice[u64], since: u64, first, excess, every: bool, edit order: Slice[u8]) -> GcEngineWindow:
 	facets no_gc, fuel
+	let bad=GcEngineWindow(changed: 0, present: 0, pages: 0, probes: 0, count: 0)
+	if a.len!=8 or b.len!=8 or left.len!=64 or right.len!=64 or order.len<64: return bad
 	var visits=gs_visits_new()
-	let primary=gc_engine_probe(meta: a, stamps: left, since:, excess:, every:, edit visits:)
-	let fallback=gc_engine_probe(meta: b, stamps: right, since:, excess:, every:, edit visits:)
+	let primary=gc_engine_source(meta: a, since:, excess:, every:, edit visits:)
+	let fallback=gc_engine_source(meta: b, since:, excess:, every:, edit visits:)
+	var revision=a[0]
+	if b[0]>revision: revision=b[0]
+	let read=GcMarkRead(epoch: 1, column: 0, since:, revision:)
+	var cache=gc_marks_new(read)
+	var words: Arena[GcMarkWord]=arena_new(0)
+	if not gc_marks_append(edit cache:, edit words:, edit visits:, base: 0, primary:, fallback:, a: left, b: right): return bad
+	if not gc_marks_seal(edit cache:): return bad
 	if not first: visits.pages=0
-	let word=gs_marks_merge(primary:, fallback:, primary_live: a[7], fallback_live: b[7], members: 18446744073709551615)
-	return GcEngineWindow(changed: word.changed, present: word.present, pages: visits.pages, probes: visits.rows)
+	var result=GcEngineWindow(changed: 0, present: 0, pages: visits.pages, probes: visits.rows, count: 0)
+	var cursor=gc_marks_begin()
+	for i in 0..<64:
+		let hit=gc_marks_next(cache:, read:, edit words:, edit cursor:, present_only: false)
+		if hit.code==0: break
+		if hit.code==3: return bad
+		order[i]=as_u8(hit.index)
+		result.count+=1
+		result.changed=result.changed|(as_u64(1)<<hit.index)
+		if hit.code==2: result.present=result.present|(as_u64(1)<<hit.index)
+	return result
+
+fn gc_engine_fill(loan: GsRowLoan, width: u32, src: Slice[u8], edit bytes: Arena[u8], slot: GsByteSlot, reg: Slice[GcGameBinding], terms: Slice[GcGameTerm], edit pages: Arena[GsColumnPage], edit values: Arena[GsColumnValue], edit stack: Arena[GsFetchTerm], start: u32) -> bool:
+	facets no_gc, fuel
+	var items: FixedArray[GsColumnValue, 1]=fixed_new()
+	var prior: FixedArray[GsColumnValue, 1]=fixed_new()
+	for i in 0..<loan.count:
+		let row=loan.first+i
+		if not gs_slot_write(edit bytes:, slot:, row:, value: src.tail(i*width).take(width)): return false
+		var value=gs_column_zero()
+		value.present=1
+		value.start=row
+		items[0]=value
+		if not gc_game_bundle(reg:, terms:, count: 1, items: items.as_slice(), edit prior: prior.as_mut_slice(), edit pages:, edit values:, edit stack:, index: start+i): return false
+	return true
 
 // Detached dense reads for registered byte payloads only. Neither typed
 // references nor uninitialized page padding cross this boundary.
@@ -39,21 +76,24 @@ pub fn gc_engine_fetch(start, len, rows, width: u32, kind: u64, mask: Slice[u64]
 	var pages: Arena[GsColumnPage]=arena_new(0)
 	var values: Arena[GsColumnValue]=arena_new(0)
 	if gs_column_allocate(edit pages:, edit values:, column: 0, page: start/rows, rows:, kind:, version: 0, limit: rows)!=0: return 4294967295
-	for i in 0..<loan.count:
-		let row=loan.first+i
-		if not gs_slot_write(edit bytes:, slot:, row:, value: src.tail(i*width).take(width)): return 4294967295
-		var value=gs_column_zero()
-		value.present=1
-		value.start=row
-		if not gs_column_write(edit pages:, edit values:, id: 0, row:, value:): return 4294967295
-	var terms: Arena[GsFetchTerm]=arena_new(0)
+	// The detached Sample binding is a game-written saved column.
+	var reg: FixedArray[GcGameBinding, 1]=fixed_new()
+	reg[0]=GcGameBinding(kind:, column: 0, engine: 0)
+	var terms: FixedArray[GcGameTerm, 1]=fixed_new()
+	terms[0]=GcGameTerm(slot: 0, page: 0, mode: 0)
 	var stack: Arena[GsFetchTerm]=arena_new(0)
+	if not gc_engine_fill(loan:, width:, src:, edit bytes:, slot:, reg: reg.as_slice(), terms: terms.as_slice(), edit pages:, edit values:, edit stack:, start:): return 4294967295
+	var members: FixedArray[u64, 8]=fixed_new()
 	var observed: FixedArray[u64, 1]=fixed_new()
-	if not terms.push(gs_fetch_term(page: pages.at(0), id: 0, write: 0, filter: 0)): return 4294967295
-	var scope=gs_fetch_open(edit pages:, edit stack:, edit terms:, readonly: true, observe: true, edit observed: observed.as_mut_slice())
+	terms[0]=GcGameTerm(slot: 0, page: 0, mode: 1)
+	var scope=gc_game_query(reg: reg.as_slice(), terms: terms.as_slice(), count: 1, edit pages:, edit values:, edit stack:, live: mask, edit members: members.as_mut_slice(), edit observed: observed.as_mut_slice(), readonly: true)
 	if scope.open!=1: return 4294967295
 	var ok=observed[0]==kind
 	for i in 0..<loan.count:
+		let row=loan.first+i
+		if (members[row/64]&(as_u64(1)<<(row%64)))==0:
+			ok=false
+			break
 		let at=gs_fetch_find(scope:, edit stack:, edit pages:, edit values:, term: 0, row: loan.first+i, write: false)
 		if at>=values.len or not gs_slot_read(edit bytes:, slot:, row: values.at(at).start, edit dst: dst.tail_mut(i*width).take_mut(width)):
 			ok=false

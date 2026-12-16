@@ -62,7 +62,8 @@ evidence['closed_import'] = imports(root,'closed',['registration.lsrk','rebuild.
 evidence['scalar_import'] = imports(root,'scalar',['argwire.lsrk'],'wire_provider.py')
 evidence['makers_import'] = imports(root,'makers',['capability.lsrk','boundary.lsrk','capwire.lsrk','factory.lsrk'],'wire_provider.py')
 evidence['declared_import'] = imports(root,'declared',['kind.lsrk','versions.lsrk','detached.lsrk','page_layout.lsrk','columnkind.lsrk','rowread.lsrk','gdr_fields.lsrk','gdr_codec.lsrk','gdr_construct.lsrk','gdr_core.lsrk','records.lsrk','shapes.lsrk','values.lsrk'],None)
-evidence['windows_import'] = imports(root,'windows',['versions.lsrk','fetch.lsrk','effective.lsrk','loan.lsrk','slot.lsrk'],None)
+evidence['windows_import'] = imports(root,'windows',['versions.lsrk','fetch.lsrk','effective.lsrk','markcache.lsrk','gameterms.lsrk','loan.lsrk','slot.lsrk'],None)
+evidence['paged_import'] = imports(root,'paged',['pagehash.lsrk'],'pagehash_provider.py')
 evidence['retained_import'] = imports(root,'retained',['versions.lsrk','records.lsrk','shapes.lsrk','values.lsrk'],None)
 evidence['catalog_import'] = imports(root,'catalog',['kind.lsrk','page_layout.lsrk','columnkind.lsrk','payload.lsrk','resourcewire.lsrk','records.lsrk','shapes.lsrk','resourceinfo.lsrk'],'wire_provider.py')
 evidence['observations_import'] = imports(root,'observations',['recording.lsrk'],'recording_provider.py')
@@ -92,6 +93,8 @@ evidence['closed_registration'] = compare_games(root, rust, game)
 evidence["sessions"] = sessions(root, rust, game)
 evidence["declarations"] = declarations(root, rust, game)
 from providers import catalog
+from providers import paged
+evidence['paged_hashes'] = paged(root, rust, game)
 evidence['catalog'] = catalog(root, rust, game)
 for name in ['stock','compare']:
     flags=['--cfg','schema_compare','-Lnative='+str(work),'-lstatic=schema'] if name=='compare' else []

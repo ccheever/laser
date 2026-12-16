@@ -36,6 +36,23 @@ The production group needs no additional frozen declarations.
 
 ## For the lead
 
+**Engine at 2eb275736a.** The Store probe returns K cursor order
+from each sealed primary and fallback word. To retain it across
+calls, supply a cache owner for each Store column, the actual
+world epoch and revision, invalidation on restore and write, and
+a source borrowed across repeated traversals. The detached Sample
+binding uses a game-written single-column bundle and query. Supply
+the live allocator mask, registered writer tag, exclusive page,
+shared query stack, spawn break and typed release operations on
+the actual World to connect other game bundles. The shared hash
+plan selects live memo hits, sealed content, paged requests and
+ordinary encoding. Map, Values, Value and ResourceNested have
+closed K operations. Publish the binding tag on PagedHash at
+registration with the map roots, value view or canonical nested
+loan, memo and metering on that slot. An opaque function pointer
+does not identify the body. Preserve custom callbacks separately.
+
+
 **Registry at 2eb275736a.** The current projection and the original
 gd_describe wrapper now pass the fixture check. The earlier stale
 Math and Data copies were refreshed by the lead. The closed session

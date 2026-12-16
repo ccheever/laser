@@ -1,0 +1,18 @@
+// The registration owns the slot. Its four words hold id, callback,
+// known and digest. A map borrows its Pages pool and both retained roots.
+@export_abi
+pub fn gc_engine_paged(id: u64, body: u32, cached, present, changed: bool, index, rows: u64, values: Slice[u32], value: u32, nested: Slice[u8], edit pages, edit memo: Slice[u64]) -> GcResourceHash:
+	facets fuel
+	let bad=gc_resource_hash_finish(source: 0, digest: 0, bytes: 0)
+	if memo.len!=4 or memo[1]>4294967295 or memo[2]>1: return bad
+	var slot=gc_pagehash_new(id: memo[0], kind: as_u32(memo[1]))
+	slot.known=memo[2]!=0
+	slot.memo=memo[3]
+	if changed:
+		let _=gc_pagehash_clear(edit slot:)
+	let m=GcPagedMap(index:, rows:)
+	let r=gc_pagehash_call(edit slot:, id:, kind: body, cached:, present:, edit p: pages, m:, values:, value:, nested:)
+	if r.valid:
+		memo[2]=as_u64(slot.known)
+		memo[3]=slot.memo
+	return r

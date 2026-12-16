@@ -142,3 +142,20 @@ def catalog(root, rust, game):
         else:
             assert run.returncode and 'assertion' in run.stdout,run.stdout
     return dict(table=counts[0],blob=counts[1],seen=counts[2],altered_refused=2)
+
+
+def paged(root, rust, game):
+    work = Path.cwd()
+    subprocess.run([sys.executable, root.parent/'oracle/base/pagehash_fixture.py'], check=True)
+    (work/'paged.rs').write_bytes((root/'oracle/adapter/paged.rs').read_bytes())
+    env = dict(os.environ, CARGO_PKG_NAME='exact-game-core', SCHEMA_ABI=str(work/'abi/schema.rs'))
+    command = work/'paged'
+    subprocess.run([*rust, '-O', '-Lnative='+str(work), '-lstatic=schema',
+                    work/'paged.rs', '-o', command], cwd=game, env=env, check=True)
+    counts = json.loads(subprocess.check_output([command],text=True))
+    assert len(counts)==4 and min(counts)>0
+    for mode in ('skip','alter'):
+        trial = subprocess.run([command,mode],capture_output=True,text=True)
+        Path('paged-'+mode+'.log').write_text(trial.stderr)
+        assert trial.returncode and 'body 1 pass 0' in trial.stderr
+    return dict(zip(('map','vector','scalar','nested'), counts), skip_refused=True, alteration_refused=True)
