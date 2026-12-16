@@ -129,7 +129,8 @@ def integrated():
         summary[package]=dict(passed=sum(int(p) for p,_ in totals),ignored=sum(int(i) for _,i in totals),suites=len(totals))
     print(run(sys.executable,'-B',oracle/'adapter/integration.py'),flush=True)
     control=json.loads(Path('controls.json').read_text())
-    summary.update(controls=control['omissions'],omissions=len(control['omissions']),stock_substitutions=len(control['omissions']),
+    assert control['live']>=256
+    summary.update(live=control['live'],controls=control['omissions'],omissions=len(control['omissions']),stock_substitutions=len(control['omissions']),
                    assigned=len(control['hits']),focused=len(control['inputs']))
     return summary
 

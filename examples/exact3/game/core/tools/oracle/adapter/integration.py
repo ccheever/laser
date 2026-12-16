@@ -103,7 +103,18 @@ def bypass():
 if __name__=='__main__':
     stock=probe(False)
     assert stock==probe(True)
+    samples=int(os.environ.get("TOOLS_SAMPLES",256))
+    def reports(binary):
+        lines=invoke([binary,'--test-threads=1','--nocapture','--exact','live_reports'],os.environ).splitlines()
+        rows=[s[s.index('LIVE '):] for s in lines if 'LIVE ' in s]
+        assert len(rows)==samples and samples>0
+        return rows
+    baseline=reports('./stock_probe')
+    adapted=reports('./adapter_probe')
+    for x,y in zip(baseline,adapted):
+        assert x==y,(x,y)
+    print(samples,'generated live reports matched',flush=True)
     refused=bypass()
     hits=exercised(stock)
-    Path('controls.json').write_text(json.dumps(dict(inputs=stock,omissions=refused,hits=hits)))
+    Path('controls.json').write_text(json.dumps(dict(live=len(baseline),inputs=stock,omissions=refused,hits=hits)))
     print('Omission and stock replacement controls refused',len(refused))

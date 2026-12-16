@@ -1,4 +1,10 @@
 {
+  "activity": {
+    "inputs": "8160f66a0f2cbf15d9599e3d12ed15d1d47b5a64c5582431c7ef117465b27c5a",
+    "refused": 16,
+    "results": "ae81a12490507d90fb7bf8f12734cbc6eb072b55cbd73b9ccfedb6c31bb8a285",
+    "tried": 16
+  },
   "detail": {
     "inputs": "83b36e12686db59ca44fb7cb17fd938971f72ae25112c24540428af49f243cc3",
     "refused": 10,
