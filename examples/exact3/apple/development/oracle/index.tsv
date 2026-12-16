@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+index.lsrk	12	3	0	1	refused	2	var lo: u32=0
+index.lsrk	14	1	lo<hi	false	refused	1	while lo<hi:
+index.lsrk	14	1	<	<=	refused	3	while lo<hi:
+index.lsrk	15	2	-	+	refused	2	let mid=lo+((hi-lo)>>1)
+index.lsrk	15	2	+	-	refused	6	let mid=lo+((hi-lo)>>1)
+index.lsrk	15	2	>>	<<	refused	2	let mid=lo+((hi-lo)>>1)
+index.lsrk	15	3	1	2	SURVIVED	2	let mid=lo+((hi-lo)>>1)
+index.lsrk	17	1	==	!=	refused	3	if item.ticket==key: return item.handle
+index.lsrk	17	1	item.ticket==key	true	refused	4	if item.ticket==key: return item.handle
+index.lsrk	17	1	item.ticket==key	false	refused	3	if item.ticket==key: return item.handle
+index.lsrk	18	1	item.ticket<key	true	refused	2	if item.ticket<key: lo=mid+1
+index.lsrk	18	1	item.ticket<key	false	refused	3	if item.ticket<key: lo=mid+1
+index.lsrk	18	1	<	<=	SURVIVED	3	if item.ticket<key: lo=mid+1
+index.lsrk	18	2	+	-	refused	4	if item.ticket<key: lo=mid+1
+index.lsrk	18	3	1	2	refused	4	if item.ticket<key: lo=mid+1
+index.lsrk	18	3	1	0	refused	13	if item.ticket<key: lo=mid+1
+index.lsrk	20	1	not insert	false	refused	6	if not insert: return 0
+index.lsrk	20	1	not	(removed)	refused	3	if not insert: return 0
+index.lsrk	20	1	not insert	true	refused	3	if not insert: return 0
+index.lsrk	20	3	0	1	refused	6	if not insert: return 0
+index.lsrk	25	1	dst.len!=rows.len	true	refused	4	if dst.len!=rows.len: return false
+index.lsrk	25	1	dst.len!=rows.len	false	refused	2	if dst.len!=rows.len: return false
+index.lsrk	25	1	!=	==	refused	3	if dst.len!=rows.len: return false
+index.lsrk	25	1	false	true	refused	4	if dst.len!=rows.len: return false
+index.lsrk	26	1	<	<=	refused	1	for i in 0..<rows.len:
+index.lsrk	28	1	true	false	refused	2	return true
+index.lsrk	33	1	<	<=	refused	2	return n<0xffffffff
+index.lsrk	38	2	+%	-%	refused	3	let entry=DevTicket(ticket: key,handle: i+%1)
+index.lsrk	38	3	1	2	refused	4	let entry=DevTicket(ticket: key,handle: i+%1)
+index.lsrk	39	1	not	(removed)	refused	4	if not space(i) or not rows.push(entry): return 0
+index.lsrk	39	1	not space(i) or not rows.push(entry)	false	refused	1	if not space(i) or not rows.push(entry): return 0
+index.lsrk	39	1	not space(i) or not rows.push(entry)	true	refused	1	if not space(i) or not rows.push(entry): return 0
+index.lsrk	39	1	not	(removed)	refused	2	if not space(i) or not rows.push(entry): return 0
+index.lsrk	39	1	or	and	refused	3	if not space(i) or not rows.push(entry): return 0
+index.lsrk	40	1	i>lo	false	refused	5	while i>lo:
+index.lsrk	40	1	>	>=	refused	4	while i>lo:
+index.lsrk	41	2	-	+	refused	2	let previous=rows.at(i-1)
+index.lsrk	41	3	1	2	refused	3	let previous=rows.at(i-1)
+index.lsrk	43	3	1	0	refused	10	i-=1
+index.lsrk	43	3	1	2	refused	2	i-=1

@@ -68,6 +68,10 @@ def build(s,tests):
     # same portable source and record the native owner build separately.
     msg=run(laser,'build','port.lsrk','--release','--lean','--static-lib','libportable.a')
     report['owner_build']=run(laser,'build','port.lsrk','--owner','TicketHistory','--release','--lean','--emit-abi','.', '--static-lib','libport.a')
+    shutil.copyfile(root/'index.lsrk',work/'index.lsrk')
+    report['index_build']=run(laser,'build','index.lsrk','--owner','CallIndex','--release','--lean','--emit-abi','.', '--static-lib','libindex.a')
+    with (work/'port.rs').open('a') as binding:
+        print('pub mod call_index {',(work/'index.rs').read_text(),'}',sep='\n',file=binding)
     report['lean']=re.search(r'\d+/\d+ CheckIr sites approved by Lean, \d+ residual',msg)[0]
     report['wasm']=wasm(s+tests)
     result=json.loads(run(laser,'test','replay.lsrk','--json','--pilot-fuel','200000000'))
@@ -115,11 +119,11 @@ def artifacts(pkg,features=()):
     report["stock"]=[case for b in binaries for case in tests(b)]
     assert report["stock"],pkg
 def compile_rs(src,dst,deps,*flags):
-    args=['rustc','--edition=2021','-O',src,'-o',dst,'-L',work,'-lstatic=port',*flags]
+    args=['rustc','--edition=2021','-O',src,'-o',dst,'-L',work,'-lstatic=port','-lstatic=index',*flags]
     for d in sorted(dirs): args+=['-L','dependency='+str(d)]
     for dep in deps.split(): args+=['--extern',dep+'='+libs[dep]]
     run(*args)
-    report['commands'][-1]['command']='rustc --edition=2021 -O '+Path(src).name+' '+' '.join(flags)+' --extern ['+deps+'] -lstatic=port'
+    report['commands'][-1]['command']='rustc --edition=2021 -O '+Path(src).name+' '+' '.join(flags)+' --extern ['+deps+'] -lstatic=port -lstatic=index'
 def tests(binary,*args):
     data=run(binary,*args,'--test-threads=1')
     report['test_processes'][-1]['ignored']=int(re.search(r'(\d+) ignored;',data)[1])
@@ -196,6 +200,9 @@ artifacts('exact-apple-development',('--features','app-calls'))
 compile_rs(root/'oracle/history.rs','history','')
 report['history_comparisons']=int(run('./history'))
 assert report['history_comparisons']>0
+compile_rs(root/'oracle/index.rs','index_test','')
+report['index_comparisons']=int(run('./index_test'))
+assert report['index_comparisons']>=1_000_000
 probe('sha2')
 controls('dev_bind dev_window dev_write dev_stream dev_wide dev_bind_error dev_slot dev_rebuild dev_order dev_flags dev_plan_status dev_candidate dev_missing dev_role dev_disposition dev_submit dev_design dev_binding dev_sequence dev_held dev_settle dev_seed dev_batch'.split(),'sha2')
 integration.install(work)
@@ -227,7 +234,9 @@ report['calls_flags']=env['RUSTFLAGS']
 report['calls_stock']=report.pop('stock')
 report['stock']=default
 compile_rs(src/'lib.rs','calls_test',deps+' serde','--test','--cfg','exact_app_calls')
-report['calls_integrated']=observe(work,report,'app_calls','dev_slot dev_order dev_held dev_sequence dev_settle',lambda:tests('./calls_test'))
+report['calls_integrated']=observe(work,report,'app_calls','index_slot index_ordered dev_held dev_sequence dev_settle',lambda:tests('./calls_test'))
+for entry in ['index_slot','index_ordered']:
+    omit(report,run,entry,'./calls_test','a_mistyped_call_reply_keeps_its_cause_in_inspection')
 omit(report,run,'dev_settle','./calls_test','a_mistyped_call_reply_keeps_its_cause_in_inspection')
 assert sorted(report['calls_integrated'])==sorted(report['calls_stock'])
 assert any('mistyped' in t for t in report['calls_stock'])

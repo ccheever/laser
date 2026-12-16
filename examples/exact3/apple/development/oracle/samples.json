@@ -27,6 +27,16 @@
       "oracle/vectors": "fe71698fd234e02a4e4f9aaa2c25fe54b94c43e5a883b01ddc86e9da5abb53ac"
     }
   },
+  "index.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": {
+      "index.lsrk": "fda991f6e11a9d028ca285b3e17fdde4b28eb30436734fc73a2c22722db48826",
+      "oracle/index.tsv": "71132d26467024b161e074dcf660dd3e29cbcd1c5ed80cf9664d4c29a8a54574",
+      "oracle/index_tests.lsrk": "ecafd9037cdcdf3b4dd61235b2e3090778f8d7ecbbaef3a8f6364f0c727bfdc2",
+      "oracle/tests.lsrk": "22721b60ea235ea5b89d81efcb0d8a5bd3d53ce6f73cd49969ea8a5e08fe3a4d",
+      "oracle/vectors": "fe71698fd234e02a4e4f9aaa2c25fe54b94c43e5a883b01ddc86e9da5abb53ac"
+    }
+  },
   "ledger.lsrk": {
     "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
     "sha256": {
