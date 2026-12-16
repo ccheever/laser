@@ -151,3 +151,12 @@ pub fn test_sw_edges_work_11() -> bool:
 	var req: FixedArray[u64,2]=fixed_new()
 	let op=sw_a_instruction(ieee: false, bytes: b"12345678", edit request: req.as_mut_slice())
 	return op==2 and req[0]==8 and req[1]==0x3837363534333231
+
+@export_abi
+pub fn test_sw_edges_format_2() -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8,16]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	if not sw_header(kind: 2, edit dst: b.as_mut_slice()): return false
+	if sw_kind(b.as_slice())!=2: return false
+	return sw_word(b: b.as_slice(), pos: 16, edit dst: dst.as_mut_slice().take_mut(0))

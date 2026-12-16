@@ -17,7 +17,15 @@ def seeds(shared, raw, vectors):
             tests=cases(vectors,[suite])
             body=subset(raw,tests)
             assert old in body.split("@export_abi")[0], name
-            yield name, suite, body.replace(old,new,1)
+            # CRC-32C and IEEE have identical cursor transitions. Restrict
+            # the two shared expressions to the requested IEEE function.
+            if name in ("ieee_index","ieee_complete"):
+                head, sep, tail = body.partition("pub fn sw_a_ieee_next(")
+                assert sep and old in tail.split("@export_abi")[0]
+                body = head + sep + tail.replace(old,new,1)
+            else:
+                body = body.replace(old,new,1)
+            yield name, suite, body
 
 
 def check(run,shared,program,vectors,d,laser,info):
