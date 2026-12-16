@@ -1,0 +1,65 @@
+from "types.lsrk" import KsTextRows, KsParagraphRows
+
+// The order is TextStyle::ROWS followed by PARAGRAPH_ROWS. These are
+// StyleId bits, independent of the order of the fields in StyleProps.
+const KS_PT_IDS: Slice[u8]=b"\x40\x41\x42\xd8\xd9\xda\x43\x45\x46\x48\xe0\xe9\x2a\x44\x49\x4a\x57\x4d\xcc\xb1\xb2\xc9\xca"
+
+fn ks_pt_row_count(paragraph: bool) -> u32:
+	let t=KsTextRows(first: 0,count: 12)
+	let p=KsParagraphRows(first: t.count,count: 11)
+	if paragraph: return p.first+p.count
+	return t.count
+
+@export_abi
+pub fn ks_from_style_rows_request(paragraph: bool,edit mask: Slice[u64]) -> bool:
+	if mask.len!=4: return false
+	for i in 0..<4: mask[i]=0
+	let n=ks_pt_row_count(paragraph)
+	for i in 0..<n:
+		let id=as_u32(KS_PT_IDS[i])
+		let word=id>>6
+		mask[word]=mask[word]|(as_u64(1)<<(id&63))
+	return true
+
+// An empty mask takes the receiver's own values. Take complete font
+// lists by value so an inherited list never borrows a callback frame.
+@export_abi
+pub fn ks_from_style_rows_take(paragraph: bool,mask,src: Slice[u64],edit dst: Slice[u64]) -> bool:
+	if mask.len!=0 and mask.len!=4: return false
+	if src.len<47 or dst.len<47: return false
+	if src[4]>8 or src[11]>16 or (src[7]>>32)>2: return false
+	if src[12]>1 or src[13]>5: return false
+	let n=ks_pt_row_count(paragraph)
+	for i in 0..<n:
+		let id=as_u32(KS_PT_IDS[i])
+		if mask.len!=0 and ((mask[id>>6]>>(id&63))&1)==0: continue
+		dst[i]=src[i]
+		if i==4:
+			for j in 23..<31: dst[j]=src[j]
+		if i==11:
+			for j in 31..<47: dst[j]=src[j]
+	return true
+
+// Only resolve against the final font size and base direction. The
+// high word of line height distinguishes natural from explicit zero.
+@export_abi
+pub fn ks_from_style_rows_finish(paragraph: bool,edit rows: Slice[u64]) -> bool:
+	if rows.len<47 or (rows[7]>>32)>2: return false
+	if paragraph:
+		if rows[12]>1 or rows[13]>5: return false
+		rows[13]=as_u64(sc_physical(align: as_u32(rows[13]),dir: as_u32(rows[12])))
+	let tag=rows[7]>>32
+	var h=f32_from_bits(as_u32(rows[7]))
+	if tag==1: h=h*f32_from_bits(as_u32(rows[0]))
+	if tag==0: rows[7]=0
+	else: rows[7]=0x100000000|as_u64(f32_to_bits(h))
+	return true
+
+@export_abi
+fn ks_pt_default_font(edit dst: Slice[u32]) -> bool:
+	if dst.len<3: return false
+	let font=ks_monospace_new()
+	dst[0]=font.advanceEmBits
+	dst[1]=font.lineHeightEmBits
+	dst[2]=font.baselineFracBits
+	return true

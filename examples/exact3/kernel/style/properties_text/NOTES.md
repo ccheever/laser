@@ -65,3 +65,13 @@ The root check fails at oracle/shared.py:70 with
 Please reconcile SEAMS.tsv with current partial rows, including the
 corrected line counts in this directory. The group runner uses
 the source manifest and focused closure without consuming SEAMS.tsv.
+
+## Text projection
+
+ks_from_style_rows_request supplies the four StyleMask words. Use
+ks_from_style_rows_take with an empty mask to start an independent
+snapshot and four words for each successive parent. The 47 words in
+oracle/fields.inc are twelve text values, eleven paragraph values,
+eight axes and sixteen features. Each pair has the tag in the low word.
+ks_from_style_rows_finish consumes the unresolved height tag and uses
+the final font size and direction. Finish once before publishing.

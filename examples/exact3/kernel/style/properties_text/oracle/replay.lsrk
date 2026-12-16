@@ -126,6 +126,13 @@ fn ks_replay_properties_text(data: Slice[u8]) -> bool:
 			if not ks_pt_test_numbers(s:,t:,w:,positiveTie: m==15): return false
 		else if m<11:
 			if not ks_pt_test_props(kind: m,s:,t:,r: body.tail(a+b).take(c),w:): return false
+		else if m==16:
+			var font: FixedArray[u32,3]=fixed_new()
+			if not ks_pt_default_font(edit dst: font.as_mut_slice()): return false
+			for j in 0..<3:
+				if font[j]!=w.read_u32_le(j*4): return false
+		else if m==17:
+			if not ks_pt_test_projection(w:): return false
 		else if m==14:
 			let span=ks_pt_name(mode: w.read_u32_le(0),id: w.read_u32_le(4))
 			if span!=w.read_u64_le(8) or as_u32(span>>32)-as_u32(span)!=s.len: return false
@@ -250,3 +257,54 @@ fn test_ks_pt_metric_limits() -> bool:
 	if ks_control_default_control_size(kind: 12,column: 0,em: 1.0)!= ~as_u64(0): return false
 	if ks_control_default_control_size(kind: 1,column: 6,em: 1.0)!= ~as_u64(0): return false
 	return ks_control_text_maxlength(tag: b"",kind: b"",hasType: false,limit: 0,maxIndex: 0)==0
+
+fn ks_pt_test_projection(w: Slice[u8]) -> bool:
+	let paragraph=w.read_u32_le(0)!=0
+	var mask: FixedArray[u64,4]=fixed_new()
+	var src: FixedArray[u64,47]=fixed_new()
+	var dst: FixedArray[u64,47]=fixed_new()
+	if not ks_from_style_rows_request(paragraph:,edit mask: mask.as_mut_slice()): return false
+	for i in 0..<4:
+		if mask[i]!=w.read_u64_le(4+8*i): return false
+	for j in 0..<3:
+		for i in 0..<4: mask[i]=w.read_u64_le(4+32*j+8*i)
+		for i in 0..<47: src[i]=w.read_u64_le(100+376*j+8*i)
+		var count: u32=4
+		if j==0: count=0
+		if not ks_from_style_rows_take(paragraph:,mask: mask.as_slice().take(count),src: src.as_slice(),edit dst: dst.as_mut_slice()): return false
+	if not ks_from_style_rows_finish(paragraph:,edit rows: dst.as_mut_slice()): return false
+	for i in 0..<47:
+		if dst[i]!=w.read_u64_le(1228+8*i): return false
+	return true
+
+@export_abi
+fn test_ks_pt_projection_refusal() -> bool:
+	var mask: FixedArray[u64,5]=fixed_new()
+	var src: FixedArray[u64,47]=fixed_new()
+	var dst: FixedArray[u64,47]=fixed_new()
+	var font: FixedArray[u32,2]=fixed_new()
+	if ks_pt_default_font(edit dst: font.as_mut_slice()): return false
+	if ks_from_style_rows_request(paragraph: true,edit mask: mask.as_mut_slice()): return false
+	if ks_from_style_rows_request(paragraph: false,edit mask: mask.as_mut_slice().take_mut(3)): return false
+	if ks_from_style_rows_finish(paragraph: true,edit rows: dst.as_mut_slice().take_mut(46)): return false
+	if ks_from_style_rows_take(paragraph: true,mask: mask.as_slice(),src: src.as_slice(),edit dst: dst.as_mut_slice()): return false
+	let empty=mask.as_slice().take(0)
+	if ks_from_style_rows_take(paragraph: true,mask: empty,src: src.as_slice().take(46),edit dst: dst.as_mut_slice()): return false
+	if ks_from_style_rows_take(paragraph: true,mask: empty,src: src.as_slice(),edit dst: dst.as_mut_slice().take_mut(46)): return false
+	src[4]=8
+	src[11]=16
+	src[7]=0x200000000
+	src[12]=1
+	src[13]=5
+	if not ks_from_style_rows_take(paragraph: true,mask: empty,src: src.as_slice(),edit dst: dst.as_mut_slice()): return false
+	for i in 0..<14:
+		if i!=4 and i!=7 and i!=11 and i!=12 and i!=13: continue
+		let old=src[i]
+		if i==7: src[i]=0x300000000
+		else: src[i]+=1
+		if ks_from_style_rows_take(paragraph: true,mask: empty,src: src.as_slice(),edit dst: dst.as_mut_slice()): return false
+		if dst[i]!=old: return false
+		if i==7 or i>=12:
+			if ks_from_style_rows_finish(paragraph: true,edit rows: src.as_mut_slice()): return false
+		src[i]=old
+	return true

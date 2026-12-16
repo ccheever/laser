@@ -526,6 +526,153 @@ fn changes() {
         emit(13, "", "", &[], &w);
     }
 }
+include!("pt_fields.inc");
+
+fn text_rows() {
+    use exact_kernel_style::mono_text::{FromStyleRows, Markup};
+    let font = Monospace::default();
+    emit(
+        16,
+        "",
+        "",
+        &[],
+        &[
+            font.advance_em.to_bits(),
+            font.line_height_em.to_bits(),
+            font.baseline_frac.to_bits(),
+        ],
+    );
+    let mut parent = StyleProps::default();
+    parent.font_size = 22.;
+    parent.font_weight = 670;
+    parent.font_style = FontStyle::Italic;
+    parent.font_stretch = 83.5;
+    parent.font_variation_settings = FontVariations::parse("'wght' 870,'wdth' 70").unwrap();
+    parent.font_optical_sizing = FontOpticalSizing::None;
+    parent.font_family = 123;
+    parent.line_height = LineHeight::Number(1.75);
+    parent.letter_spacing = -1.25;
+    parent.font_variant_numeric = 3;
+    parent.font_variant_ligatures = 5;
+    parent.font_feature_settings = FontFeatures::parse("'liga' off,'tnum'").unwrap();
+    parent.direction = Direction::Rtl;
+    parent.text_align = TextAlign::End;
+    parent.line_clamp = 5;
+    parent.text_overflow = TextOverflow::Ellipsis;
+    parent.overflow_wrap = OverflowWrap::Anywhere;
+    parent.white_space = WhiteSpace::PreLine;
+    parent.text_wrap_style = TextWrapStyle::Balance;
+    parent.text_indent = 2.5;
+    parent.hyphens = Hyphens::Auto;
+    parent.text_box_trim = TextBoxTrim::TrimBoth;
+    parent.text_box_edge = TextBoxEdge::CapAlphabetic;
+    let mut last = StyleProps::default();
+    last.font_size = 9.;
+    last.line_height = LineHeight::Length(0.);
+    let mut own = StyleProps::default();
+    for i in 0..36 {
+        own.text_align = TextAlign::ALL[i % 6];
+        own.direction = Direction::ALL[(i / 6) % 2];
+        own.line_height = [
+            LineHeight::Normal,
+            LineHeight::Number(0.75),
+            LineHeight::Length(17.5),
+        ][i % 3];
+        let mut mask = StyleMask::EMPTY;
+        let mut second = StyleMask::EMPTY;
+        if i >= 12 {
+            mask = StyleMask::ALL;
+            if i >= 13 && i < 25 {
+                mask = StyleMask::EMPTY;
+                mask.set(TextStyle::ROWS[i - 13]);
+            }
+            if i >= 25 {
+                second.set(
+                    [
+                        StyleId::FontSize,
+                        StyleId::LineHeight,
+                        StyleId::Direction,
+                        StyleId::TextAlign,
+                        StyleId::FontVariationSettings,
+                        StyleId::FontFeatureSettings,
+                        StyleId::LineClamp,
+                        StyleId::WhiteSpace,
+                        StyleId::TextBoxTrim,
+                        StyleId::TextIndent,
+                        StyleId::TextBoxEdge,
+                    ][i - 25],
+                );
+            }
+        }
+        for para in [false, true] {
+            let mut request = None;
+            let inherit = |m, apply: &mut dyn FnMut(&StyleProps, StyleMask)| {
+                assert!(request.replace(m).is_none());
+                apply(&parent, mask);
+                apply(&last, second);
+            };
+            let mut output = StyleProps::default();
+            let t = if para {
+                let p = Paragraph::from_rows(&own, inherit);
+                if i < 12 {
+                    assert_eq!(p, Paragraph::from_style(&own));
+                }
+                assert_eq!(p.markup, Markup::None);
+                output.direction = p.direction;
+                output.text_align = p.text_align;
+                output.line_clamp = p.line_clamp;
+                output.text_overflow = p.text_overflow;
+                output.overflow_wrap = p.overflow_wrap;
+                output.white_space = p.white_space;
+                output.text_wrap_style = p.text_wrap_style;
+                output.text_indent = p.text_indent;
+                output.hyphens = p.hyphens;
+                output.text_box_trim = p.text_box_trim;
+                output.text_box_edge = p.text_box_edge;
+                p.strut
+            } else {
+                let t = TextStyle::from_rows(&own, inherit);
+                if i < 12 {
+                    assert_eq!(t, TextStyle::from_style(&own));
+                }
+                t
+            };
+            assert!(!t.bold_text);
+            output.font_size = t.font_size;
+            output.font_weight = t.font_weight;
+            output.font_style = t.font_style;
+            output.font_stretch = t.font_stretch;
+            output.font_variation_settings = t.font_variations;
+            output.font_optical_sizing = t.font_optical_sizing;
+            output.font_family = t.font_family;
+            output.line_height = t.line_height.map_or(LineHeight::Normal, LineHeight::Number);
+            output.letter_spacing = t.letter_spacing;
+            output.font_variant_numeric = t.font_variant_numeric;
+            output.font_variant_ligatures = t.font_variant_ligatures;
+            output.font_feature_settings = t.font_features;
+            let mut result = fields(&output);
+            if !para {
+                result[12..23].fill(0);
+            }
+            let mut words = vec![para as u32];
+            for v in request
+                .unwrap()
+                .words
+                .into_iter()
+                .chain(mask.words)
+                .chain(second.words)
+                .chain(fields(&own))
+                .chain(fields(&parent))
+                .chain(fields(&last))
+                .chain(result)
+            {
+                pair(&mut words, v);
+            }
+            emit(17, "", "", &[], &words);
+        }
+    }
+}
+
 fn main() {
     changes();
     invalid_bounds();
@@ -536,4 +683,5 @@ fn main() {
     controls();
     keys();
     mono();
+    text_rows();
 }

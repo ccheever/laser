@@ -80,3 +80,10 @@ spelling	first+=sc_len(sc_child(p: rows,i:))	first+=1
 nameCount	id>=sc_len(rows): return 0	id>sc_len(rows): return 0
 metricWidth	bits==0xffc00002: id=128	bits==0xffc00002: id=129
 noType	if not hasType: return	if hasType: return
+requestRows	if paragraph: return p.first+p.count	if paragraph: return p.first
+maskShift	(mask[id>>6]>>(id&63))	(mask[id>>6]>>(id&31))
+variationsCopy	for j in 23..<31:	for j in 24..<31:
+featuresCopy	for j in 31..<47:	for j in 32..<47:
+lineMultiple	if tag==1: h=h*	if tag==2: h=h*
+logicalDirection	dir: as_u32(rows[12])	dir: 0
+defaultFont	dst[2]=font.baselineFracBits	dst[2]=font.advanceEmBits

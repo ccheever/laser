@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 kernel/style/src/control.rs,179,src,partial,3,properties_text/controls.lsrk,K selects kind and size and label and number and limits. K resolves the metric column and missing input type. Rust supplies typed fields and borrowed text and raises the requested Range panic.
 kernel/style/src/decorations.rs,259,src,partial,3,properties_text/edits.lsrk,K owns UTF16 common edges and boundary mapping and span validity and clamping. Rust stores strings and clones names on publication.
-kernel/style/src/mono_text.rs,536,src,partial,3,properties_text/mono.lsrk,K collapses and measures runs and wraps lines and trims. Rust constructs TextStyle and Paragraph and projects inherited StyleProps and packs caller buffers.
+kernel/style/src/mono_text.rs,536,src,partial,3,properties_text/mono.lsrk properties_text/projection.lsrk,K measures runs and projects inherited text and paragraph fields including font lists. Rust invokes the closure and packs runs and scratch.
 kernel/style/src/props.rs,260,src,partial,3,properties_text/props.lsrk,K owns heading and link policy and ordered key and handle insertion replacement and removal. Rust owns PropValue and SmolStr storage and typed access and clear.
 kernel/style/src/style/decoration.rs,5,src,untouched,0,,Only loads the Rust test module. No executable grammar here. Its cases are counted once in decoration_tests.rs.
 kernel/style/src/style/decoration_tests.rs,38,test,replayed,3,properties_text/schema.lsrk,All cases and rejected spellings reach K via the schema adapter. K locates the name in the shared packed spellings.

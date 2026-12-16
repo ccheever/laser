@@ -122,3 +122,11 @@ fallback benchmarks checked output and checksum before timing.
 The label median changed by +1.03% and peak RSS was 1,572,864 bytes
 at the system's measurement resolution. Variation between stock
 controls rules out a speed conclusion. See baseline.json.
+
+[observed] The receiver and two successive masked updates now replay
+against both FromStyleRows implementations. Each record includes the
+four-word request observed in the Rust callback, the masks and the
+47-word before and after images. Copying fixed feature and variation
+lists into the snapshot avoids a borrow from the callback. The first
+K spelling of the line-height guard failed LSR0010. Parenthesizing
+the shift admitted it. All 151 focused tests passed on three arms.

@@ -54,7 +54,12 @@ def apply(dest):
         ('','text_maxlength(','crate::pt::maxlength(props)'),
         ('','limit_text<','crate::pt::limit(props,text)')
     ])
-    forward('mono_text',[('Monospace','measure(','crate::pt::measure(self,runs,paragraph,width)')])
+    mono=style/'mono_text.rs'
+    original=mono.read_text()
+    mono.write_text(original[:original.index('#[derive(Clone, Copy)]')]+
+                    original[original.index('/// Deterministic monospace'):original.index('impl Default for Monospace')]+
+                    (here/'fields.inc').read_text().replace('exact_kernel_style::','crate::')+
+                    (here/'projection.inc').read_text())
     forward('schema/enums',[
         (name,'from_css(',f'Self::ALL.get(laser_style::ks_pt_enum({i},text.as_bytes()).unwrap() as usize).copied()')
         for i,name in enumerate(('TextDecorationLine','ScrollSnapType','ScrollSnapAlign'))]+[
@@ -132,3 +137,19 @@ def apply(dest):
         })}
         '''+load+'Ok(result)'))
         forward(unit,entries)
+        path=schema/'src'/(unit.split('/')[-1]+'.rs')
+        payload='f32::from_bits((v>>32) as u32)' if axes else '(v>>32) as u32'
+        with path.open('a') as f:
+            f.write(f"""
+impl {owner} {{
+    #[doc(hidden)]
+    pub fn pt_rows(words: &[u64]) -> Self {{
+        let mut result=Self::DEFAULT;
+        result.len=words.len() as u8;
+        for (i,&v) in words.iter().enumerate() {{
+            result.{field}[i]=(v as u32,{payload});
+        }}
+        result
+    }}
+}}
+""")
