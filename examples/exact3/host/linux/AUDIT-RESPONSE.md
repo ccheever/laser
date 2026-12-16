@@ -397,10 +397,10 @@ platform files, 1,040 lines). No file is at rungs 1, 2 or 4.
 
 ## Check run
 
-Plain `./check.sh` from `git archive` of commit e655eba78f (crate and
+Plain `./check.sh` from `git archive` of commit 155d385b2c (crate and
 base snapshot only), compiler 3214567e (laser binary sha256
 d4fa391d…), rustc 1.100.1, Exact3 fa6a2bcc, Linux x86-64, exit 0,
-9 minutes. Raw log: lane `scratch/full9.log`;
+10 minutes. Raw log: lane `scratch/full10.log`;
 evidence: [evidence.json](evidence.json).
 
 | Stage | Result |
@@ -408,11 +408,11 @@ evidence: [evidence.json](evidence.json).
 | Vendored base | 17 files match snapshot 007 |
 | Lean build of the joined library | 1,113 approved sites, 757 residual run-time checks |
 | Stock tests (unmodified crate) | 72 passed |
-| Harvest equals committed vectors | 2,060 rows |
+| Harvest equals committed vectors | 2,061 rows |
 | Font vectors regenerated from the stock body | 390 rows (156 fonts, 234 limit rows) |
-| K replay, native-o3, ASan/UBSan, Pilot | 2,501 passed, 0 failed, 0 entry errors (2,060 vectors, 390 font rows, 50 private tests, 1 literal test) |
-| Wasm replay | 2,501 passed |
-| Negative suite | 186 of 186 seeded faults refused |
+| K replay, native-o3, ASan/UBSan, Pilot | 2,503 passed, 0 failed, 0 entry errors (2,061 vectors, 390 font rows, 51 private tests, 1 literal test) |
+| Wasm replay | 2,503 passed |
+| Negative suite | 191 of 191 seeded faults refused |
 | Generated text inputs | 1,000,000 per entry, 1,112,064 scalars, 499,968 malformed UTF-8, 3 metric refusals |
 | Generated BDF fragments | 1,000,000 (416,286 malformed), atlas 95 glyphs and 1,710 rows |
 | Generated fonts (stock build.rs body) | 1,000,000: 193,774 outputs and 806,226 refusals identical; 2,387,548 limit comparisons; 2 gigabyte rows; 2 fonts past 4 GiB refused with no larger loan |
@@ -425,5 +425,5 @@ evidence: [evidence.json](evidence.json).
 
 `./check.sh standalone` (Lean 1,113 / 757) and `./check.sh replay`
 also passed from a crate-only archive of commit 8b5bf8d176 (same K
-source) with `RUST_TREE` and `EXACT3_BASE` unset (lane
+library as the final commit) with `RUST_TREE` and `EXACT3_BASE` unset (lane
 `scratch/sa9/standalone.log`, `replay.log`).

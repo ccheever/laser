@@ -168,8 +168,11 @@ refused. The intentionally rejected inputs under repro/ are separate
 from the library and tests.
 
 Scaffolding is excluded from the port count. The eight handwritten
-adapter modules contain 783 lines. The installer adds 355 and the
-Cargo file driver adds 55. The rest of the harness, including check.sh,
-the generated-input drivers, mutation probes and K checks, contains 4,479
-lines. These are wc -l counts excluding vectors, results, raw timings,
-vendored sources, reproducers and generated bindings.
+adapter modules (oracle/adapter) contain 783 lines. The installer
+(oracle/install.py) has 372 and the Cargo file driver (oracle/forge.rs)
+55. The rest of the harness contains 4,510 lines. That is check.sh and
+the other Python, Rust, K and JavaScript files under oracle/: the
+harvest, the generated-input drivers, the mutation probes and the K
+checks. These are wc -l counts that leave out vectors, results, raw
+timings, fault diffs, vendored sources, reproducers and generated
+bindings.
