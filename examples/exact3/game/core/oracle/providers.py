@@ -50,3 +50,14 @@ for owner, names in [('math', ['lerp']), ('store', ['loan', 'slot'])]:
         filename = name + '.lsrk'
         check(g/'shared'/filename, (g.parent/owner/'shared'/filename).read_bytes())
         print('shared/' + filename, 'matches game/' + owner)
+
+# These providers belong to Store. Keep its original import tests beside
+# the implementation so every joined build checks the consumer revision.
+for name in ['kind', 'banks', 'versions', 'detached', 'fetch', 'effective', 'meter']:
+    owner = g.parent / 'store/shared'
+    if name != 'kind':
+        owner = owner/'core'
+    for suffix in ['.lsrk', '_test.lsrk']:
+        filename = name + suffix
+        check(g/'shared'/filename, (owner/filename).read_bytes())
+        print('shared/' + filename, 'matches', owner.relative_to(g.parent))

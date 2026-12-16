@@ -2628,3 +2628,29 @@ In renderer/world.rs and renderer/sync.rs pin the two ordered logs
 through the producer jobs. In producer/sync.rs forward batch.restart
 and tick, with the world's restart taking precedence for the overlay.
 Keep an owner clone for any key retained past gc_simread_finish.
+
+## Store providers
+
+### Frames, Looks and Views
+
+Use shared/banks.lsrk for PreparedMap. Reserve the inactive directory
+before writing. Keep the old bank and the immutable canonical key arena
+live until settlement. Use shared/meter.lsrk to charge actual operations.
+Keep the same allocation and comparison controls through failure.
+
+### World, History, Saves and Schema
+
+shared/versions.lsrk supplies pin, release, run comparison and detached
+restore. Use shared/kind.lsrk with shared/detached.lsrk for the typed
+journal. Keep ID, layout witness and generation through commit. The
+journal holds words and byte ranges. Retain the game's claims until
+the corresponding retired version is released.
+
+### World, Reads and Frames
+
+shared/fetch.lsrk uses versions.lsrk for the observer and column
+holds. Keep release on the unwind path at foreign boundaries.
+shared/effective.lsrk supplies page probes, sparse membership and the
+merged primary and fallback words. The mark for a removal is observed
+even when the row is absent. Use the same rule to populate the renderer's
+resolved pose samples before sealing a read.

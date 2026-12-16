@@ -2460,3 +2460,24 @@ loan rejected three more mutations. Two low mantissa masks leave the
 infinity comparison unchanged. Both updated drivers passed on all
 three native arms, executed on Wasm and matched the original vectors.
 See shared/mutation-survivors.tsv for the individual equivalences.
+
+### Store shared dependencies
+
+The new Store publication supplies all six operation families previously
+requested in NEEDS.md. Vendor the seven defining modules, including the
+Kind prerequisite, and the original import tests. Store retains the
+type contracts. The lead makes the files available in the common join
+without modifying another group's code. Cross-file availability alone
+does not promote a Rust path. The live game-specific bindings still
+belong to the groups listed in LEAD-NOTES.md.
+
+[observed] All 23 Store import tests passed on three native arms
+and Wasm in core.QMwaNBIB, bringing the shared total to 104.
+The Store meter and World's Store snapshot both define GsPresentWork.
+The two assemblers compare all 15 fields before omitting the World
+copy from the combined source. Standalone World clients still keep
+their own definition. The 3,030 Core and 1,088 World declarations
+were unique. Changing gathered to u32 in one source and adding a
+second GsWorkBank in a private fixture each stopped assembly.
+The Core source after factoring out this check matched the build's
+joined.lsrk byte for byte.

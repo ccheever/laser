@@ -535,3 +535,20 @@ visible only for the current serial. Use a lossless closed payload or a
 retained game-specific typed handle as the value word. The caller must
 keep its actual typed storage alive. Finishing the Sim loan expires all
 events, including events of a failed attempt.
+
+## Store dependencies available to Core consumers
+
+The original contracts and field layouts are published in
+[Store's exports](../store/EXPORTS.md). Core vendors these unchanged.
+The following files are siblings under shared/. The implementation
+and corresponding import driver are compared byte for byte with Store
+by oracle/providers.py during every joined build.
+
+| Interface | Vendor files |
+|---|---|
+| PreparedMap | banks.lsrk |
+| Capture and Column | versions.lsrk |
+| Staged and Kind | detached.lsrk, versions.lsrk, kind.lsrk |
+| Fetch, Query and Holds | fetch.lsrk, versions.lsrk |
+| Marks and ChangedPages | effective.lsrk |
+| Work and PresentWork | meter.lsrk |

@@ -8,7 +8,8 @@ The paths below are relative to the Exact3 root.
 
 ## game/store · `PreparedMap<K,V>`
 
-Expose typed key and value banks with reservation, batch edit, abort and spare settlement behind index/prepared.lsrk. Keep both banks alive until settlement.
+Store published [banks.lsrk](shared/banks.lsrk). Use both reservation banks through commit or abort, then settle the spare bank. Pin key tails and game-specific typed values through settlement.
+No additional Store operation is requested for this interface.
 
 4,197 lines across the following rows.
 
@@ -21,9 +22,8 @@ Expose typed key and value banks with reservation, batch edit, abort and spare s
 
 ## game/store · `Staged / Kind`
 
-[GsByteSlot](shared/slot.lsrk) now owns pages of initialized bytes.
-It cannot retain a value with references, padding or destructors.
-Extend save/staged.lsrk and save/column_codec.lsrk with detached typed row decode, single-value validation, rollback and installation. World already consumes the upcoming entity plan.
+Store published [detached.lsrk](shared/detached.lsrk). Use with kind.lsrk and versions.lsrk for detached decode, validation and install. Open codecs and type-specific destruction stay with the game.
+No additional Store operation is requested for this interface.
 
 3,359 lines across the following rows.
 
@@ -36,8 +36,8 @@ Extend save/staged.lsrk and save/column_codec.lsrk with detached typed row decod
 
 ## game/store · `Fetch / Query / Holds`
 
-[GsRowLoan](shared/loan.lsrk) now supplies page bounds, presence checks,
-writer preparation and publication for dense spans. Bind the query plan to live typed page loans with read-only scope, observer hooks and unwind-safe release. Preserve the dense visit order.
+Store published [fetch.lsrk](shared/fetch.lsrk). Use with versions.lsrk for read holds, fetched rows and the observer loan. Foreign reference projection and unwinding still require a game binding.
+No additional Store operation is requested for this interface.
 
 2,799 lines across the following rows.
 
@@ -51,7 +51,8 @@ writer preparation and publication for dense spans. Bind the query plan to live 
 
 ## game/store · `Marks / ChangedPages`
 
-Expose effective marks including fallback and restored pages, sparse member intersection and the actual visit counters behind marks/words.lsrk.
+Store published [effective.lsrk](shared/effective.lsrk). Pass both primary and fallback stamps, presence and membership to the scan. Count the visited words before filtering.
+No additional Store operation is requested for this interface.
 
 2,222 lines across the following rows.
 
@@ -63,7 +64,8 @@ Expose effective marks including fallback and restored pages, sparse member inte
 
 ## game/store · `Capture / Column`
 
-Retain typed pages, stream runs, compare live versions and restore a detached candidate. Preserve generation and copy accounting behind save/capture.lsrk.
+Store published [versions.lsrk](shared/versions.lsrk). Pin column directories, versions and allocator before comparing runs or restoring a detached candidate. Core must retain referenced payloads.
+No additional Store operation is requested for this interface.
 
 3,489 lines across the following rows.
 
@@ -77,7 +79,8 @@ Retain typed pages, stream runs, compare live versions and restore a detached ca
 
 ## game/store · `Work / PresentWork`
 
-Connect base/present_work.lsrk to per-store allocation, lookup, mark visit and copy counters. Retain all fault controls.
+Store published [meter.lsrk](shared/meter.lsrk). Charge each operation at the site doing the work and snapshot the same meter on entry and return.
+No additional Store operation is requested for this interface.
 
 2,034 lines across the following rows.
 

@@ -7,7 +7,7 @@ import sys
 
 sys.dont_write_bytecode = True
 from paths import inventory
-from shared import internal
+from shared import internal, with_meter
 
 g = Path(__file__).resolve().parents[1]
 out = Path(sys.argv[1])
@@ -77,6 +77,9 @@ with (out / 'joined.lsrk').open('w') as stream, (out / 'locations').open('w') as
     references = {}
     for path in sources:
         s = internal(path).rstrip('\n') + '\n'
+        if path == g/'world/vendor/game/store/types.lsrk':
+            assert declared.get('GsPresentWork') == Path('shared/meter.lsrk')
+            s = with_meter(s)
         for name in re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)', s, re.M):
             if name in declared:
                 raise ValueError(f'duplicate {name} in {path.relative_to(g)} and {declared[name]}')
