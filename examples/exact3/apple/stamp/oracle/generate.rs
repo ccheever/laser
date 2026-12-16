@@ -195,6 +195,7 @@ fn main() {
         let mut ids = vec![0; expected.len()];
         assert!(ast::ast_sort(&raw_names, &ends, &mut ids, &mut vec![0; expected.len()]).unwrap());
         compare!("sort", (&raw_names, &ends), expected, ids);
+        ids.fill(u32::MAX);
         assert!(
             ast::ast_sort_paths(&raw_names, &ends, &mut ids, &mut vec![0; expected.len()]).unwrap()
         );
