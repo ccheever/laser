@@ -68,3 +68,24 @@ fn target(mode:u32, shader:&Input)->u32{
         code+=f'{tag}=>format!({fmt}'+(',e' if tag==7 else '')+'),'
     code+='_=>unreachable!()}}'
     (directory/'validator_original.rs').write_text(code)
+    text=(src/'metal.rs').read_text()
+    take=stmt('fn take_slot(', 'fn stage_slots(')
+    stage=stmt('let selected = match stage.stage', 'let (msl, info)')
+    refusal=['runtime storage binding arrays','combined Metal entry','Metal vertex stride','empty vertex layout','Metal vertex attribute offset','Metal bake requires','vertex buffer slot overflow']
+    arms=''.join(f'{i}=>{message(x)}.into(),\n' for i,x in enumerate(refusal,4))
+    (directory/'pipeline_original.rs').write_text(take+'''
+fn message(code:u32,limit:u8)->String {
+    match code {
+        1..=3=>take_slot(&mut limit.clone(),limit,["buffer","texture","sampler"][code as usize-1]).unwrap_err(),
+        '''+arms+'''
+        _=>unreachable!()
+    }
+}
+fn original(s:Stages,count:u32)->Result<u32,String>{
+    struct Info { stage:Stages, entry_wgsl:String }
+    let stage=Info{stage:s,entry_wgsl:String::new()};
+    let mappings=vec![msl::VertexBufferMapping{id:0,stride:4,step_mode:msl::VertexBufferStepMode::ByVertex,attributes:vec![]};count as usize];
+    '''+stage+'''
+    assert_eq!(pipeline.vertex_pulling_transform,!pipeline.vertex_buffer_mappings.is_empty());
+    Ok(selected as u32+256*pipeline.vertex_pulling_transform as u32)
+}''')

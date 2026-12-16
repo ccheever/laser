@@ -14,7 +14,11 @@ def suite(name):
     yield base.with_suffix('.lsrk').read_text()
     for i,line in enumerate(base.with_suffix('.vectors').read_text().splitlines()):
         kind,*a=line.split()
-        if kind=='diagnostic':
+        if kind=='slottext':
+            expr=f'gb_slot_test(code: {a[0]}, limit: {a[1]}, expected: {raw(a[2])})'
+        elif kind=='pipeline':
+            expr=f'gb_pipeline(stage: {a[0]}, mappings: {a[1]})=={a[2]}'
+        elif kind=='diagnostic':
             expr=f'gb_validator_test(op: {a[0]}, detail: {raw(a[1])}, expected: {raw(a[2])})'
         elif kind=='dxc':
             expr=f'gb_dxc_open(ok: {a[0]}, version: {raw(a[1])})=={a[2]} and gb_dxc_space(group: {a[3]})=={a[4]}'
@@ -37,6 +41,8 @@ def isolated(name):
     shutil.copyfile('owned/fields.lsrk',directory/'fields.lsrk')
     with (directory/'unit.lsrk').open('w') as out:
         print(Path('owned',name+'.lsrk').read_text(),file=out)
+        if name=='pipeline':
+            print(Path('vendor/manifest/bytes.lsrk').read_text().split('fn gm_err')[0],file=out)
         if name=='diagnostic':
             print(Path('vendor/manifest/bytes.lsrk').read_text().split('fn gm_put')[0],file=out)
             print(Path('output.lsrk').read_text().split('@export_abi')[0],file=out)

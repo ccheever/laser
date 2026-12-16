@@ -8,7 +8,7 @@ gpu/bake/src/dxil.rs,453,src,partial,2,dxil.lsrk owned/dxc.lsrk owned/fields.lsr
 gpu/bake/src/game.rs,107,src,partial,2,types.lsrk game.lsrk,Ledger plan in K. Lookup and final platform dispatch and manifest remain Rust
 gpu/bake/src/game_tests.rs,111,test,replayed,1,game.lsrk reflect.lsrk,All three original tests call K via overlay
 gpu/bake/src/lib.rs,38,src,untouched,0,,Rust exports and result projection remain. The compiler callee runs K
-gpu/bake/src/metal.rs,283,src,partial,2,metal.lsrk entries.lsrk,Entry selection and slots and mapping limits. Rust Naga translation and packaging
+gpu/bake/src/metal.rs,283,src,partial,2,metal.lsrk entries.lsrk owned/pipeline.lsrk,K selects entries and stage options and slots and formats layout failures. Naga options and manifest packaging remain Rust
 gpu/bake/src/reflect.rs,504,src,partial,2,reflect.lsrk sampling.lsrk entries.lsrk owned/fields.lsrk owned/reflect_table.lsrk,K orders bindings and interfaces and inputs and checks workgroups and vertex conflicts. Rust still traverses Naga and assembles entries and errors
 gpu/bake/src/rewrite.rs,204,src,partial,2,rewrite.lsrk variants.lsrk,Range union and atomic writer and variant plan. Rust owns frame traversal and final stage checks
 gpu/bake/src/rewrite_tests.rs,37,test,replayed,1,rewrite.lsrk,Live write failure and retry in overlay

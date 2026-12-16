@@ -2,6 +2,7 @@
 #[path="owned/reflect_table.rs"] mod reflect_table;
 #[path="owned/dxc.rs"] mod dxc;
 #[path="owned/diagnostic.rs"] mod diagnostic;
+#[path="owned/pipeline.rs"] mod pipeline;
 mod reflection;
 use exact_gpu_bake::bake_metal;
 mod metal;
@@ -133,6 +134,8 @@ fn main() {
         }
         Some("diagnostic") => diagnostic::run(std::env::args().nth(2).unwrap().parse().unwrap(),false),
         Some("diagnostic_vectors") => diagnostic::run(42,true),
+        Some("pipeline") => pipeline::run(std::env::args().nth(2).unwrap().parse().unwrap(),false),
+        Some("pipeline_vectors") => pipeline::run(50,true),
         Some("dxc") => dxc::run(std::env::args().nth(2).unwrap().parse().unwrap(),false),
         Some("dxc_vectors") => dxc::run(24,true),
         Some("reflect_table") => {let n=std::env::args().nth(2).unwrap().parse().unwrap();reflect_table::run(n,false)},

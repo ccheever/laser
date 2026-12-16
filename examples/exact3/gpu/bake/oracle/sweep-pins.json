@@ -35,6 +35,10 @@
     "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "sha256": "070c85c4477b7c0d1b8d994da1d02a134df5df5f179b57836c827a2fef62d75f"
   },
+  "owned/pipeline.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "947bbd06eb3660778a583a4943accde71ce6d0e8b929a08d218a73893efb119b"
+  },
   "owned/reflect_table.lsrk": {
     "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "sha256": "72b1b58462f1e48eb4534940e8da35503315e0e98f63bc8f2e7e747297c16948"

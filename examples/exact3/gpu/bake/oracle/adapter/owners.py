@@ -71,6 +71,9 @@ def replace(file,name,live,stock):
     elif name=='ordered':
         # This helper replaced all three sorts. Restore their original callers.
         return stock
+    elif name=='slot_text':
+        text=(s/'pipeline_original.rs').read_text()
+        other=text[:text.index('fn original(')]+'fn slot_text(code:u32,n:u32)->String{message(code,n as u8)}'
     elif name=='validator_error':
         other=(s/'validator_original.rs').read_text().replace('fn original(', 'fn validator_error(')
     elif name=='validator_args':
@@ -89,8 +92,12 @@ def replace(file,name,live,stock):
         prefix='use exact_gpu_device::VertexFormat;use naga::ScalarKind;use std::collections::BTreeMap;\n'
     if name=='binding_kind':
         prefix='use naga::{ImageClass,ImageDimension,ScalarKind,StorageAccess,StorageFormat};\n'
+    if name=='bake_vulkan':
+        prefix='use exact_gpu_manifest::vertex_layouts_digest;use std::collections::BTreeSet;\n'
+    if name=='translate':
+        prefix='use exact_gpu_device::Stages;\n'
     if name=='stage_slots':
-        prefix='use exact_gpu_device::BindingKind;\n'+body(stock,'take_slot')+'\n'
+        prefix='use exact_gpu_device::{BindingKind,Stages};\n'+body(stock,'take_slot')+'\n'
     return prefix+live.replace(body(live,name),other)
 
 def build(test=None):

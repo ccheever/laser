@@ -66,24 +66,31 @@
     },
     "sha256": "c5053beea3d6a3b8c248ad7c9cfe524d4065957db9c24cc099166e6bc8070086"
   },
+  "metal.slot_text": {
+    "calls": {
+      "gb_slot_text": 1
+    },
+    "sha256": "847ca4a969b0c51053b6a019ffbbf83fa301d37395448c24ef0e6e2c0c6be2ad"
+  },
   "metal.stage_slots": {
     "calls": {
       "gb_slots": 1
     },
-    "sha256": "8d1abdc027f2c11944130a5194222c7a8975c790dc6d88258a9fd78e679bf13b"
+    "sha256": "8945ae2cd0d75a2e8a5973b9e8631223119d183f95345b2969e9c3a339dbafb6"
   },
   "metal.translate": {
     "calls": {
       "gb_admit": 1,
-      "gb_hold": 1
+      "gb_hold": 1,
+      "gb_pipeline": 1
     },
-    "sha256": "2fcdfd86b54e3c37103989112555dc87c87568f75f58fe32d1e20c054cae3790"
+    "sha256": "3247c2b4d77b1bb0df9e9f4635b00a1d32ae9efd8aed2f62aeffef47b1a00efc"
   },
   "metal.vertex_mappings": {
     "calls": {
       "gb_mapping": 2
     },
-    "sha256": "d0a07eda290de2502ff2c154538fd1e767f819591f35bdaee899d1b672d9db97"
+    "sha256": "b70f2f1090a4c95635a049f529ea900d95e9066fc7d37feed400c25e0f406821"
   },
   "reflect.binding_kind": {
     "calls": {

@@ -313,3 +313,15 @@ child, bakes vertex and compute modules with duplicate layouts and
 compares both encoded manifests and the empty-module error. This does
 not establish acceptance by the pinned validator. The ordinary ignored
 tests still require SPIRV-Tools 2025.1.
+
+## Metal translation
+
+The pipeline stage, pulling flag and mapping inclusion come from K for
+each entry. K also formats the admission, mapping and slot errors. Rust
+still converts device formats and builds the Naga options and typed slot
+structures. The host Metal compiler tests ran against the overlay. For
+the generated comparisons the oracle runs the original Rust stage and
+pipeline statements, take_slot, serves and vertex_layouts_digest. Each
+ran on a million inputs. The 592 K tests include 100 additional vectors
+and one private test. All 40 mutations of the new file were refused.
+Lean approved 668 of 1,029 production sites.

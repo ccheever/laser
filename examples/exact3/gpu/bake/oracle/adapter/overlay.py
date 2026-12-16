@@ -58,13 +58,13 @@ patch('reflect.rs','    let check = format!(', '    let module = naga::front::wg
 patch('metal.rs','fn take_slot(', 'fn stage_slots(', '')
 patch('metal.rs','    let is_vertex =', '    Ok((stage, resources))',(here/'slots.rs').read_text())
 patch('metal.rs','        let stride = u32::try_from', '        let mut attributes', '''        let id=match crate::ffi::gb_mapping(i as u32,layout.stride,0).unwrap() {
-            30=>return Err("Metal vertex stride exceeds u32".into()),
-            31=>return Err("empty vertex layout has zero stride".into()),
+            30=>return Err(slot_text(6,0)),
+            31=>return Err(slot_text(7,0)),
             n=>n,
         };
         let stride=layout.stride as u32;''')
 patch('metal.rs','            let offset = u32::try_from', '            let format = match', '''            if crate::ffi::gb_mapping(i as u32,layout.stride,attr.offset).unwrap()==32 {
-                return Err("Metal vertex attribute offset exceeds u32".into());
+                return Err(slot_text(8,0));
             }
             let offset=attr.offset as u32;''')
 p=src/'metal.rs'
@@ -136,8 +136,8 @@ patch('reflect.rs','        if let Some((_, constant))', '        let info = Val
         }''')
 patch('metal.rs','    if shader.reflection.entries.is_empty()', '    crate::reflect::vertex_types', '''    match crate::ffi::gb_admit(shader.reflection.entries.len() as u32,shader.module.entry_points.len() as u32,layouts.len() as u32).unwrap() {
         0=>(),
-        1=>return Err("Metal bake requires vertex, fragment, or compute entry points".into()),
-        _=>return Err("vertex buffer slot overflow: reserve buffer 30 for sizes".into()),
+        1=>return Err(slot_text(9,0)),
+        _=>return Err(slot_text(10,0)),
     }''')
 patch('metal.rs','    for (i, entry) in entries','        let (stage, resources)', '''    let mut held=vec![0;entries.len()];
     let count=crate::ffi::gb_hold(&entry_packet(entries,layouts),&mut held).unwrap();
@@ -182,3 +182,28 @@ patch('vulkan.rs','            .map_err(|err| {', '        Ok(Self(path.into()))
         if !crate::ffi::gb_spirv_open(result.status.success(),&result.stdout).unwrap() {
             return Err(validator_error(2,&[]));
         }''')
+patch('metal.rs','        let selected = match stage.stage', '            ..Default::default()', '''        let flags=crate::ffi::gb_pipeline(stage.stage as u32,mappings.len() as u32).unwrap();
+        let selected=match flags&255 {
+            0=>naga::ShaderStage::Vertex,
+            3=>naga::ShaderStage::Fragment,
+            4=>naga::ShaderStage::Compute,
+            _=>return Err(slot_text(5,0)),
+        };
+        let pulling=flags&256!=0;
+        let pipeline=msl::PipelineOptions{
+            entry_point:Some((selected,stage.entry_wgsl.clone())),
+            vertex_pulling_transform:pulling,
+            vertex_buffer_mappings:if pulling {mappings.clone()} else {Vec::new()},''')
+with (src/'metal.rs').open('a') as f:
+    print('''
+fn slot_text(code:u32,n:u32)->String {
+    let mut dst=[0;128];
+    let end=crate::ffi::gb_slot_text(code,n,&mut dst).unwrap();
+    String::from_utf8(dst[..end as usize].to_vec()).unwrap()
+}''',file=f)
+p=src/'metal.rs'
+p.write_text(p.read_text().replace('ShaderReflection, Stages, VertexFormat','ShaderReflection, VertexFormat'))
+p=src/'vulkan.rs'
+p.write_text(p.read_text().replace('    collections::BTreeSet,\n','').replace(
+    'use exact_gpu_manifest::{vertex_layouts_digest, vulkan::BakedVulkanShader};',
+    '#[cfg(test)]\nuse exact_gpu_manifest::vertex_layouts_digest;\nuse exact_gpu_manifest::vulkan::BakedVulkanShader;'))
