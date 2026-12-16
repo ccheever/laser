@@ -156,4 +156,49 @@ for(let op=0;op<=5;op++){
         }
     }
 }
+for(const t of [0n,951782400n,253402300799n]){
+    const iso=new Date(Number(t)*1000).toISOString().replace('.000','')
+    for(let cap=0;cap<=iso.length;cap++){
+        m[start(0)+cap]=174
+        assert.equal(k.laser_xcli_utc(t,view(0,cap),base),0)
+        assert.equal(Number(m.readBigInt64LE(base)),cap<iso.length?-1:iso.length)
+        if(cap===iso.length)assert.equal(m.toString('utf8',start(0),start(0)+cap),iso)
+        assert.equal(m[start(0)+cap],174)
+        calls++
+    }
+}
+for(const [n,op] of [[1,1],[2,2],[3,3],[4,4],[5,5]]){
+    for(const [size,shift] of [[3,0],[2,0],[3,1]]){
+        for(const [s,value] of [[' x ',1],['x',1],['..',0],['',0],[Buffer.from([255]),0]]){
+            for(const gap of [14399,14400,14401]){
+                for(const cap of [0,64]){
+                    const accepted=value&&(op===2||s==='x')
+                    let expect=op===3?(gap>14400?5:4):op===4?6:accepted?cap?3:0:op===1?2:5
+                    if(size<3||shift||op>4)expect=0
+                    m[start(4)+cap]=246
+                    check32(expect,k.laser_xcli_resume,op,1,0,BigInt(1+gap),1n,put(0,s),state(op,2,size,shift),view(4,cap))
+                    assert.equal(m[start(4)+cap],246)
+                }
+            }
+        }
+    }
+}
+for(const note of [0,1]){
+    for(const [n,count,room] of [[0,0,1],[1,2,1],[0,2,2],[1,2,2]]){
+        for(let cap=0;cap<=6;cap++){
+            for(const seq of [0,1,2]){
+                m.writeBigUInt64LE(8n,start(0))
+                const expect=!note&&(count!==n+1||room<count)?-2:cap<5||(!note&&seq===0)?-1:note?5:261
+                assert.equal(k.laser_xcli_ledger(note,0n,view(0,n),view(1,count),view(2,room),view(3,seq),view(4,cap),base),0)
+                assert.equal(Number(m.readBigInt64LE(base)),expect)
+                calls++
+            }
+        }
+    }
+}
+for(const [s,mode] of [['n-73',3],['r-2',4],['+',0],['n-+',2],['1x',0],[Buffer.from([255]),0]]){
+    assert.equal(k.laser_xcli_seq(put(0,s),mode,base),0)
+    assert.equal(m.readBigUInt64LE(base),0n)
+    calls++
+}
 console.log(calls)

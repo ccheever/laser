@@ -806,3 +806,7 @@ time regressed. Both isolated measurements include the adapter.
 
 The [workspace study](feedback/research.md) shows a digest regression
 against sha2. The configuration codec and map are still Rust.
+
+[Session measurements](feedback/research.md) show faster UTC
+formatting. The complete rolling log update is inconclusive and
+does not establish parity.

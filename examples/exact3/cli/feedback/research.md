@@ -88,3 +88,36 @@ The Rust control was -1.3% [-6.3%, +7.5%]. Peak bytes were
 2,867,200 Rust, 2,883,584 K and 2,883,584 control. Keep the unchanged
 base digest and profile alongside the shipping sha2 provider during
 tuning. No language change is proposed.
+
+## Session activity and retention
+
+K consumes environment, pointer, load and save completions. A
+pointer with a zero last-activity time is reusable without saving.
+An explicit session bypasses the gap. K computes UTC, record and
+note identifiers, the next counter and which rows survive. The two
+linear passes remove successes first and then failures. They avoid
+moving the remainder of the log for each eviction. The locked
+filesystem operations and serde still live in the Rust adapter.
+
+The private fixtures compare all bytes of the rewritten log and
+counter, including an incoming success that is itself dropped. The
+release oracle wraps the next counter after u64::MAX. Debug Rust
+would panic on that overflow. The initial mutation sweep missed
+the invalid sequence mode. Unsupported modes in the Wasm guard
+test refused the remaining change.
+
+Both measurements use 15 alternating fresh-process triples with
+10,000 paired bootstrap draws. RSS is the highest byte count.
+[UTC formatting](oracle/ledger-cost.json) measured 20,000 public
+calls per process including the returned String. Rust took 163 ns
+and K 75 ns. The paired change was -53.8% [-55.1%, -46.0%] and
+the control +1.6% [-5.2%, +16.4%]. Peak RSS was 2,818,048 Rust,
+2,801,664 K and 2,850,816 control.
+
+[Appends](oracle/append-cost.json) started with 500 successes and
+measured 12 locked read, append and atomic replace operations per
+process. The ending counter was 512 and checksums agreed. Medians
+were 44.38 ms Rust and 46.79 ms K. Paired change was -7.9%
+[-26.9%, +18.1%] and the Rust control -9.4% [-25.5%, +44.4%].
+Peak RSS was 4,538,368 Rust, 4,587,520 K and 4,538,368 control.
+The integrated comparison is unresolved. No language change is needed.

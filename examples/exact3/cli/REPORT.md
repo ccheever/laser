@@ -6,7 +6,7 @@ explanation, part of the table generator, fix and formatter controllers and part
 remains in place. No other CLI group implementation was available to
 join at the last local integration check.
 
-## December 15, 19:41 Pacific
+## December 15, 19:47 Pacific
 
 Manual, parse, fix and process have completed their source work at rung 2. The remaining groups
 have published shared types and can start independently. Catalog,
@@ -101,13 +101,18 @@ The joined redaction and surface build matched the 200 stock
 outcomes. It had 8,366 approved sites and 4,578 residual sites.
 The same three failures remain on both sides.
 
+The ledger matched 66 cases and 100,000 generated UTC timestamps.
+The 297 cases per backend, 2,899 Wasm calls and 37 directed changes
+passed. The extended probe passed 3,586 calls and refused the
+remaining automatic change. Full appends remain inconclusive.
+
 ## File accounting
 
 | Rung | Rust files | Rust lines | Evidence |
 |---|---:|---:|---|
-| 0 | 15 | 8,736 | 6 source files and 9 Rust test files |
+| 0 | 14 | 8,072 | 5 source files and 9 Rust test files |
 | 1 | 1 | 343 | Partial build script |
-| 2 | 48 | 9,980 | Twenty-three complete sources, ten partial sources and fifteen replayed test files |
+| 2 | 49 | 10,644 | Twenty-three complete sources, eleven partial sources and fifteen replayed test files |
 | 3 | 0 | 0 | Three existing integration failures |
 | 4 | 0 | 0 | No independent review |
 | Total | 64 | 19,059 | Each original file appears in one group |

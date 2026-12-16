@@ -19,3 +19,9 @@ keeps the two paths until K chooses one. Salt and environment each
 borrow two words, with no global cache. All random bytes stay in the
 host call or its caller. Config load and save remain in Rust. The
 digest source is the base snapshot already in catalog/vendor/base.
+
+The session controller borrows three words and a 64-byte session
+name. The ledger borrows one removal byte per command including
+the candidate. The lock remains held for both writes. K returns
+both decimal outputs. The low byte is the ID length and the high
+bytes are the persisted counter length.

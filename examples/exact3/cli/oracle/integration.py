@@ -146,6 +146,9 @@ pub fn build_signing_unavailable(host: &str) -> exact_diag::Diagnostic {
         from identity import stage as install_identity
         target=src/"ops/feedback/identity.rs"
         install_identity(feedback,target,target)
+        from ledger import stage as install_ledger
+        target=src/"ops/feedback/session.rs"
+        install_ledger(feedback,target,target)
     finally:
         sys.path.pop(0)
     surface=src/"ops/feedback/surface.rs"
@@ -291,7 +294,8 @@ def compare_suites(oracle, work, tree):
                                'cli/src/ops/check.rs', 'cli/src/ops/check_admit.rs',
                                'cli/src/ops/check_overlays.rs',
                                'cli/src/ops/explain.rs', 'cli/src/ops/feedback/identity.rs',
-                               'cli/src/ops/feedback/redact.rs', 'cli/src/ops/feedback/surface.rs',
+                               'cli/src/ops/feedback/redact.rs', 'cli/src/ops/feedback/session.rs',
+                               'cli/src/ops/feedback/surface.rs',
                                'cli/src/ops/fix.rs', 'cli/src/ops/fix/file.rs',
                                'cli/src/ops/fix/model.rs', 'cli/src/ops/fix/replace.rs', 'cli/src/ops/fmt.rs',
                                'cli/src/ops/help.rs', 'cli/src/ops/mod.rs', 'cli/src/ops/module.rs',

@@ -9,6 +9,8 @@ def measure(w,oracle,report,binary="cases"):
     before=os.getcwd()
     try:
         os.chdir(w)
+        executable='ledger_cases' if binary=='append_cases' else binary
+        extra=['append'] if binary=='append_cases' else []
         for i in range(15):
             row={}
             order=['rust','k','control']
@@ -16,7 +18,7 @@ def measure(w,oracle,report,binary="cases"):
             for variant in order:
                 with open('time.log','w') as out:
                     jobs=[(os.POSIX_SPAWN_DUP2,out.fileno(),1)]
-                    pid=os.posix_spawn(w/binary,[binary,variant],os.environ,file_actions=jobs)
+                    pid=os.posix_spawn(w/executable,[executable,variant,*extra],os.environ,file_actions=jobs)
                     _,rc,usage=os.wait4(pid,0)
                     assert not rc
                 with open('time.log') as log:
@@ -27,7 +29,7 @@ def measure(w,oracle,report,binary="cases"):
             rows.append(row)
     finally:
         os.chdir(before)
-    data['pairs_per_process']=100*(report['comparisons']-20000) if binary=='cases' else 1000 if binary=='surface_cases' else 7500
+    data['pairs_per_process']=100*(report['comparisons']-20000) if binary=='cases' else 1000 if binary=='surface_cases' else 7500 if binary=='identity_cases' else 12 if binary=='append_cases' else 20000
     med=statistics.median
     for variant in order:
         ratios=[100*(sample[variant]['ns']/sample['rust']['ns']-1) for sample in rows]
