@@ -73933,7 +73933,69 @@
       "native nonzero",
       "wasm nonzero",
       "native output absent"
-    ]
+    ],
+    "failure_checks_684": {
+      "scope": "Injected failure paths only. No successful build counted.",
+      "cases": [
+        {
+          "target": "native",
+          "fault": "failure",
+          "trace": [
+            "native"
+          ],
+          "exit": 1,
+          "manifest": false
+        },
+        {
+          "target": "native",
+          "fault": "absent",
+          "trace": [
+            "native"
+          ],
+          "exit": 1,
+          "manifest": false
+        },
+        {
+          "target": "native",
+          "fault": "empty",
+          "trace": [
+            "native"
+          ],
+          "exit": 1,
+          "manifest": false
+        },
+        {
+          "target": "wasm",
+          "fault": "failure",
+          "trace": [
+            "native",
+            "wasm"
+          ],
+          "exit": 1,
+          "manifest": false
+        },
+        {
+          "target": "wasm",
+          "fault": "absent",
+          "trace": [
+            "native",
+            "wasm"
+          ],
+          "exit": 1,
+          "manifest": false
+        },
+        {
+          "target": "wasm",
+          "fault": "empty",
+          "trace": [
+            "native",
+            "wasm"
+          ],
+          "exit": 1,
+          "manifest": false
+        }
+      ]
+    }
   },
   "join_614_checked": {
     "pins": {

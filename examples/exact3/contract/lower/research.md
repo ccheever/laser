@@ -2538,3 +2538,25 @@ and 2,689 Wasm tests respectively, with overlap. The original full
 stages also passed 20 operand tests on three arms and 90 atom-store
 family and boundary tests on Wasm. No K or vector changed for these
 scripts, so no random sweep was repeated.
+
+## Cold build with guard resources
+
+The 673-input shared run verified 41,768 of 67,870 sites in the
+main module and passed 199 cases per arm, 142 contract refusals
+and 57 capacity probes. All five staged and output hashes matched
+the independent production build.
+
+The clean clone for aba0403a40 started at integration 31a620780c
+and fast-forwarded to the lead revision. Its manifest covered 502
+production files outside vendor trees, including all 26 landed group
+directories, plus 182 vendored files. The remaining 36 non-test
+files outside vendor and oracle trees are reproducers. The cold
+production run took 355.87 s with 1,908,784 KiB peak memory. Native
+and Wasm certified 44,251 of 72,086 sites each, with checks retained
+at the other 27,835 sites. That interval excludes tests and Rust.
+Node and Rust tools were disabled. Three Wasm calls passed separately.
+
+Six independent failure probes injected a nonzero compiler exit, a
+missing output or an empty output at each target. Each returned 1
+with no build.json. Only the three Wasm cases reached the second
+compiler call. The probes did not count toward build successes.
