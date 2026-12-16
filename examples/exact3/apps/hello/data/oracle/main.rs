@@ -45,6 +45,12 @@ fn main() {
             assert_eq!(query(false, &s, a), r9_answer(actual, || query(false,&s,a)), "{i} {s:?}");
             n += 1;
         }
+        for pos in [(1 << 20) - 1, 1 << 20] {
+            let name = "a".repeat(pos) + "🚆\0b";
+            let actual = query(true, &name, &[]);
+            assert_eq!(r9_answer(actual, || query(false,&name,&[])),query(false,&name,&[]));
+            n += 1;
+        }
         println!("matched {n} queries");
     } else {
         bench(100000, |k, i| {

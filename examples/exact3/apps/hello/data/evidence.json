@@ -38,7 +38,7 @@
         "command": "./compare compare",
         "exit": 0,
         "results": [
-          "matched 1000000 queries"
+          "matched 1000002 queries"
         ]
       },
       {
@@ -84,7 +84,7 @@
     ]
   },
   "vectors": 7,
-  "comparison": "matched 1000000 queries",
+  "comparison": "matched 1000002 queries",
   "entries": [
     [
       "tests.lsrk",

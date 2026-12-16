@@ -16,10 +16,15 @@ reuse and ABI overhead limit what these results establish. Keep shipping Rust.
 
 ## Verification
 
-The [run](evidence.json) matched 1,000,000 native comparisons. All 8
+The [run](evidence.json) matched 1,000,002 native comparisons. All 8
 tests passed on optimized native, forced-check sanitizer, Pilot and Wasm
 builds. Lean approved 66 sites and kept 41 runtime checks.
 The [sweep](sweep.json) rejected 3 sampled faults and the [targeted
 pairs](mutations.json) rejected 3 changes. Each of the 1
 native result challenges changed the observed outcome. These counts
 include linked K dependencies and exclude the foreign host.
+
+The adapter now lends successive UTF-8 chunks to K, including one loan
+for an empty string. Two additional comparisons put a four-byte scalar
+directly on and across the one MiB chunk boundary. A single Rust source
+can exceed the u32 K slice range without truncation.
