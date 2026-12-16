@@ -2775,8 +2775,39 @@ replay exercised 822 page operations, 12 line-reader rows, 39
 calculations, 532 table entries, nine CLI frames and 23 tree cases.
 The changed program rejected 39 substitutions. The 37 input hashes
 and result checksum matched, and a repeated lookup reused the result.
-The production Wasm matched 66,112 products, 1,914 stock rows and
-294 owner rows. The three arms each passed 84 peer cases, including
+The production Wasm matched 66,112 products and 1,914 stock rows,
+including 294 owner rows. The three arms each passed 84 peer cases, including
 the six journal fixtures. Independent suites are excluded from this
 result. The group claims and the open integration requests for tree,
 graph and txn are unchanged.
+
+### Scene bytes on the complete Wasm module
+
+The earlier 1,024-word pool failed on receipt 308. Scene now asks K
+for the page bound. Reuse its Wasm driver on the joined artifact to
+exercise the same sizing decision, export names and byte writers with
+all groups present. This step runs during the joined and full replays.
+It leaves the integration build independent of Node, Rust and tests.
+
+I decoded the stock archive with long integers preserved as decimal
+strings for BigInt. The result matched the producer's JSON input byte
+for byte. The driver checked 123 canonical snapshots, 154 receipt
+diffs and 31 line encodings. Each class independently rejected a
+one-byte change to its expected output. Other scene tags stay with
+the producer's separate suite.
+
+A clean merge of 0ce9207be1 into 31a620780c with no compiler cache
+finished ./check.sh build in 166 seconds. All 21 artifacts matched
+the prior reader build, including the report, record exchange,
+16 siblings, generated K, native archive and Wasm module. I checked
+the 25 previously missing names, the two removed-node operations
+and the additional reader against the source list and entry again.
+Each occurs once.
+
+The separate clean archive passed ./check.sh joined in 457 seconds.
+It ran all 308 eligible scene cases on Wasm and 131 shared tests.
+Each of the three peer arms passed 84 tests. The generated peer entry and
+37 inputs to the shared fault sweep matched the earlier run exactly.
+The runner reused all 39 rejections. Every other reported count
+matched the previous replay. The recorded result still excludes
+the independent group suites.

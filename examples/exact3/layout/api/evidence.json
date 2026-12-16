@@ -597,6 +597,7 @@
       "node oracle/product.mjs combined.wasm",
       "node oracle/accepted.mjs combined.wasm typed.bin",
       "python3 -B oracle/seams.py",
+      "node scene/oracle/wasm.mjs combined.wasm scene-input.json",
       "laser test peers.lsrk --target=native64 --native-timeout-ms 3600000 --json"
     ],
     "unit_product": "core/product.lsrk",
@@ -913,7 +914,7 @@
               "tree.lsrk": "f1b231243fb740fdf33b0069f771c1cd057047bb237a9406056b3ea9ea01348a"
             }
           },
-          "reused": false,
+          "reused": true,
           "sha256": "a04dc397019e1ed14b6ed9d72994c5b03666ebd5c0e2adeb97f587f359339390"
         }
       },
@@ -959,6 +960,13 @@
         "replace_overlay"
       ]
     },
+    "scene": {
+      "canonical": 123,
+      "receipts": 154,
+      "lines": 31,
+      "checked": 308,
+      "sha256": "9ebc9c2e2a9d9ddb20c24bc91f0644b9f32325faecd5f3df2cb7d96df605da9d"
+    },
     "calls": {
       "host": 1024,
       "forward": 480,
@@ -975,7 +983,7 @@
     }
   },
   "joined_passed": true,
-  "source_revision": "8d36b023d61e9252363c5a9549d7d93f5960716f",
+  "source_revision": "0ce9207be1127b53a1886193539df69f97b3aee2",
   "host": {
     "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
     "machine": "x86_64",
