@@ -156,3 +156,11 @@ rung 3 for the integrated paths only. The three support test files
 are replayed at rung 3. Five cross-cutting test files stay at rung 0
 until the missing producers in [NOTES.md](NOTES.md) can supply all
 their inputs and outputs through K. No complete source row is claimed.
+
+The separate [join probe](oracle/join_probe.py) reproduced the
+three-module scratch assembly exactly. Lean verified the portable
+claims and postconditions, certifying 36,711 of 58,388 sites. The
+[probe report](oracle/join_probe.json) records 21,677 residual sites,
+the three hashes and both pins. This experiment checks the corrected
+assembly. The lead's existing driver still lacks that assembly step.
+A fresh `./check.sh` reproduced both evidence files byte for byte.

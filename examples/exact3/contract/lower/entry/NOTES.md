@@ -78,3 +78,14 @@ params/vendor/kernel_flat.lsrk and params/kernel.lsrk, replace
 boundaries. There are six affected sites. Leave collections/metrics.lsrk
 and the rest of the join untouched. The test uses a three-module scratch
 build with the original types.lsrk and the generated api.lsrk sibling.
+
+Reproduce the candidate fix from entry with
+`python3 -B oracle/join_probe.py` in the same environment as check.sh.
+The files are assembled under CARGO_TARGET_DIR. On 31a620780c the
+three modules matched the scratch check byte for byte and that check
+reported zero diagnostics. The script runs the additional Lean check.
+The changes are for the lead's assembly step only.
+
+The [verified scratch assembly](oracle/join_probe.json) certified
+36,711 of 58,388 sites on 3214567e. The extra three sites in each
+params fragment listed in that report count qualified names.
