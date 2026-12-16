@@ -214,14 +214,20 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
             && !args.iter().any(|a| a.starts_with("--paged") || matches!(a.as_str(),
                 "--asm" | "--check-asm" | "--guard-loops" | "--guard-sums" | "--guard-ranges" |
                 "--inline-records" | "--prefix-output"));
-        if target_wasm32 || out_file.is_some() || emit_inline_hdr.is_some() || std_dir_arg(args).is_some()
+        let wasm_owner = target_wasm32 && record_owner;
+        if (!wasm_owner && (target_wasm32 || out_file.is_some()))
+            || emit_inline_hdr.is_some() || std_dir_arg(args).is_some()
             || (!record_owner && file_has_imports(Path::new(path))) {
             eprintln!("experimental native options require a standalone native K module with --emit-abi");
             return 2;
         }
-        return match crate::owner_cmd::build(args, path, symbol_prefix, lean_bin.as_deref(), opt_flag, json) {
+        return match crate::owner_cmd::build(args, path, symbol_prefix, lean_bin.as_deref(), opt_flag, json, target) {
             Ok(()) => 0,
-            Err(e) => { eprintln!("native K build: {e}"); 1 }
+            Err(e) => {
+                let kind = if wasm_owner { "Wasm owner" } else { "native K" };
+                eprintln!("{kind} build: {e}");
+                1
+            }
         };
     }
 

@@ -197,7 +197,8 @@ fn print_help() {
            laser build <file.lsrk> --release --inline-records --emit-abi <dir> [--static-lib <lib.a>] [--json] (experimental private loop hints, Lean required)\n\
            laser build <file.lsrk> --release --thin-lto --emit-abi <new-dir> --static-lib <new-dir/libNAME.a> [--symbol-prefix <pfx>] [--json] (experimental, requires llvm-ar and an LTO linker)\n\
            laser build <file.lsrk> --asm|--check-asm --emit-abi <dir> [--static-lib <lib.a>] [--release] [--json]\n\
-           laser build <file.lsrk> [--owner <Name> [--paged]] --emit-abi <dir> [--guard-loops] [--guard-sums] [--static-lib <lib.a>] [--release] [--lean|--tier1-only] [--json]\n\
+           laser build <file.lsrk> --owner <Name> --target=wasm32 -o <file.wasm> [--release] [--lean|--tier1-only] [--json]\n\
+           laser build <file.lsrk> [--owner <Name> [--paged] [--target=native32|native64]] --emit-abi <dir> [--guard-loops] [--guard-sums] [--static-lib <lib.a>] [--release] [--lean|--tier1-only] [--json]\n\
            laser build <file.lsr|file.lsrk|dir> [--k-modules] [--std-dir <dir>] [--dev|--release] [--lean|--tier1-only] [--batch-lean[=N]] [--force-all-checks] [--symbol-prefix <pfx>] [--emit-abi <dir>] [--emit-inline-header <file.h>] [--static-lib <lib.a>] [--target=wasm32 --wasm-export <fn> --wasm-ld-arg <arg> --wasm-opt-size --wasm-shim <c> --wasm-custom-section <name=path>] [--json]\n\
            laser test <file.lsr|file.lsrk>... [--std-dir <dir>] [--pilot-fuel <steps>] [--native-timeout-ms <ms>] [--json]\n\
            laser fmt <file.lsr> [--check] [--stdout]\n\

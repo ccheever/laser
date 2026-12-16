@@ -1,7 +1,9 @@
-//! Standalone experimental native K builds. Owner selection, assembly and loop guards
+//! Standalone experimental K builds. Owner selection, assembly and loop guards
 //! are absent from the ordinary Sunfish key. Never read or populate its objects.
 use laser_emit_c::{EmitOptions, compile_c_to_object, emit_owner, is_valid_symbol_prefix};
 use laser_ir::elaborate_k;
+use crate::Target;
+pub(crate) mod targets;
 use laser_sunfish::{SunfishCache, blake3_hex};
 use laser_verify::{CheckedModule, verify_module};
 use std::fs;
@@ -66,6 +68,7 @@ pub(crate) fn build(
     lean: Option<&Path>,
     opt: &str,
     json: bool,
+    target: Target,
 ) -> Result<(), String> {
     let value = |flag: &str| -> Result<Option<&str>, String> {
         let mut hits = args.iter().enumerate().filter(|(_, a)| a.as_str() == flag);
@@ -99,6 +102,7 @@ pub(crate) fn build(
                 && !matches!(
                     a.as_str(),
                     "--paged"
+                        | "--target"
                         | "--owner"
                         | "--emit-abi"
                         | "--static-lib"
@@ -111,11 +115,20 @@ pub(crate) fn build(
                         | "--tier1-only"
                 )
                 && !a.starts_with("--symbol-prefix=")
+                && !a.starts_with("--target=")
         })
     {
         return Err("unsupported option for standalone paged owner".into());
     }
-    let dir = Path::new(value("--emit-abi")?.ok_or("missing --emit-abi directory")?);
+    let wasm = if target == Target::Wasm32 {
+        Some(Path::new(value("-o")?.or(value("--out")?).ok_or("missing Wasm output")?))
+    } else {
+        None
+    };
+    let dir = match wasm {
+        Some(out) => out.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new(".")),
+        None => Path::new(value("--emit-abi")?.ok_or("missing --emit-abi directory")?),
+    };
     let archive = value("--static-lib")?.map(Path::new);
     let module = Path::new(path)
         .file_stem()
@@ -123,7 +136,7 @@ pub(crate) fn build(
         .ok_or("missing module name")?;
     if module == "laser_rt"
         || !path.ends_with(".lsrk")
-        || !is_valid_symbol_prefix(module)
+        || !(is_valid_symbol_prefix(module) || (owner.is_some() && targets::owner_stem(module)))
         || owner.is_some_and(|name| !is_valid_symbol_prefix(name))
     {
         return Err("expected a named .lsrk module and valid identifiers".into());
@@ -208,7 +221,7 @@ pub(crate) fn build(
             "K: building portable bodies only. Select --asm or --check-asm for native alternatives."
         );
     }
-    let mut m = selected.unwrap_or_else(|| elaborate_k(module, &beam, &[], None).0);
+    let mut m = selected.unwrap_or_else(|| elaborate_k(module, &beam, &[], target.width()).0);
     if m.has_errors() {
         return Err(m
             .diagnostics
@@ -230,8 +243,13 @@ pub(crate) fn build(
             "null".to_string()
         } else if let Some(bin) = lean {
             let hash = SunfishCache::compute_normalized_ir_hash(&m, &[]);
+            let spec = if m.pointer_width.is_some() {
+                blake3_hex(&SunfishCache::compute_lsri_bytes(&m))
+            } else {
+                blake3_hex(beam.as_bytes())
+            };
             let proof = CheckedModule::check(
-                &mut m, bin, &scratch.join("owner.lsrw"), &hash, &blake3_hex(beam.as_bytes()),
+                &mut m, bin, &scratch.join("owner.lsrw"), &hash, &spec,
             )?;
             if !proof.failures().is_empty() {
                 let report = crate::feedback::explain(proof.module(), map.as_ref(), proof.failures());
@@ -275,6 +293,33 @@ pub(crate) fn build(
             force_all_checks: args.iter().any(|a| a == "--force-all-checks"),
             ..Default::default()
         };
+        if let Some(out) = wasm {
+            let name = owner.ok_or("missing Wasm owner")?;
+            let host = schema.as_ref().ok_or("missing checked owner schema")?;
+            let unit = laser_emit_c::emit_wasm_owner(&m, host, name, opts.force_all_checks)?;
+            let build = laser_emit_c::WasmBuildOptions {
+                exports: unit.exports,
+                ld_args: vec!["--export-memory".into()],
+                strip: opt == "-O3",
+                custom_sections: vec![("laser.owner".into(), unit.schema.into_bytes())],
+            };
+            let staged = scratch.join("owner.wasm");
+            let bytes = laser_emit_c::wasm::compile_storage_graph_to_wasm32(
+                &unit.source, &[], &staged, opt, &build,
+            )?;
+            fs::rename(staged, out).map_err(io)?;
+            if json {
+                let width = crate::target::label(&m, true);
+                let mode = if lean.is_some() { "lean4" } else { "tier1-only" };
+                println!(
+                    r#"{{"ok":true,"target":"wasm32","module":"{module}","owner":"{name}","wasm_bytes":{bytes},"out":{},"verification_mode":"{mode}","lean_ir":{info},"checks_emitted":{},"checks_elided":{}{width}}}"#,
+                    crate::jstr(&out.display().to_string()), unit.checks_emitted, unit.checks_elided
+                );
+            } else {
+                println!("built {module} owner {name} (wasm32, {bytes} bytes) in {}", out.display());
+            }
+            return Ok(());
+        }
         let mut record_hints = None;
         let mut clauses = Vec::new();
         let bundle = if let Some(name) = output {
@@ -401,6 +446,7 @@ pub(crate) fn build(
                     ",\"trusted_output\":{{\"function\":\"{name}\",\"guard\":\"checked-prefix-v1\",\"symbol_prefix\":\"{prefix}\",\"guard_ranges\":{ranges},\"proved_ensures\":{clauses:?},\"range_sites\":{:?}}}", bundle.range_sites
                 ));
             }
+            format.push_str(&crate::target::label(&m, true));
             let owner = owner.map_or_else(|| "null".into(), |name| format!("\"{name}\""));
             println!(
                 "{{\"module\":\"{module}\"{format},\"owner\":{owner},\"paged\":{paged},\"verification_mode\":\"{mode}\",\"assembly\":{asm_json},\"lean_ir\":{info},\"checks_emitted\":{},\"checks_elided\":{},\"backend_guarded_loops\":{},\"backend_guarded_checks\":{},\"backend_bounded_remainders\":{},\"backend_guarded_sums\":{},\"trusted_opt\":{{\"validated_pair_sites\":{:?},\"new_alias_assumptions\":0}}}}",

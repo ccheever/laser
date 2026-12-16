@@ -28,6 +28,8 @@ mod emit_expr;
 mod emit_stmt;
 mod names;
 mod owner;
+mod wasm_owner;
+pub use wasm_owner::{WasmOwner, emit_wasm_owner};
 mod paged;
 pub use paged::emit_checked_pages;
 pub use owner::{emit_owner, emit_paged_owner};

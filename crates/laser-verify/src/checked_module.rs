@@ -27,8 +27,15 @@ impl<'a> CheckedModule<'a> {
     ) -> Result<Self, String> {
         let (witness, total, table) = build_module_lsrw_with_diags(module, ir_hash, spec_hash);
         std::fs::write(file, witness).map_err(|e| e.to_string())?;
-        let mask = run_lean_check(bin, file, total, None)?;
-        apply_lean_mask_counted(module, &mask)?;
+        // @ref LLP 0041.004#artifact-identity — a target-sized owner
+        // needs the exact echoed witness, even with zero approved sites.
+        let mask = if module.pointer_width.is_some() {
+            crate::lean_mask::replay_sized(module, bin, file, ir_hash, spec_hash)?
+        } else {
+            let mask = run_lean_check(bin, file, total, None)?;
+            apply_lean_mask_counted(module, &mask)?;
+            mask
+        };
         let failures = strict_failures(module, &mask);
         Ok(Self {
             module,

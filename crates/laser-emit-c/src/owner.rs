@@ -498,7 +498,7 @@ fn constructor(
     })
 }
 
-fn function<'a>(m: &'a IrModule, name: &str) -> Result<&'a IrFunction> {
+pub(crate) fn function<'a>(m: &'a IrModule, name: &str) -> Result<&'a IrFunction> {
     m.functions
         .iter()
         .find(|f| f.name == name && !f.is_pub && !f.export_abi && f.requires.is_empty())
@@ -508,7 +508,7 @@ fn function<'a>(m: &'a IrModule, name: &str) -> Result<&'a IrFunction> {
 /// Build both halves together. A host binding cannot safely mix with an
 /// independently cached ordinary module or a differently shaped owner.
 pub fn emit_owner(m: &IrModule, owner: &HostOwner, opts: EmitOptions) -> Result<EmittedBundle> {
-    emit_storage(m, owner, opts, false)
+    emit_storage(m, owner, opts, false).map(|(bundle, _)| bundle)
 }
 
 /// Closed native provider for Copy records. Ordinary arena bindings and the
@@ -523,15 +523,27 @@ pub fn emit_paged_owner(
         return Err("paged owners require the standalone checked emitter".into());
     }
     opts.force_all_checks = true;
-    emit_storage(m, owner, opts, true)
+    emit_storage(m, owner, opts, true).map(|(bundle, _)| bundle)
 }
 
-fn emit_storage(
+// @ref LLP 0035.002#small-results-from-exclusive-owner-calls — keep
+// both hosts in lockstep with the private status and value transport.
+pub(crate) fn packed_result(ty: Ty, exclusive: bool) -> Option<&'static str> {
+    match ty {
+        Ty::Scalar(ScalarTy::U32) => Some("Ok(pair as u32)"),
+        Ty::Scalar(ScalarTy::Bool) if exclusive => {
+            Some("match pair as u32 { 0 => Ok(false), 1 => Ok(true), _ => Err(Error::Trap) }")
+        }
+        _ => None,
+    }
+}
+
+pub(crate) fn emit_storage(
     m: &IrModule,
     owner: &HostOwner,
     opts: EmitOptions,
     paged: bool,
-) -> Result<EmittedBundle> {
+) -> Result<(EmittedBundle, String)> {
     let tag = &owner.tag;
     if m.has_errors()
         || !m.externs.is_empty()
@@ -776,16 +788,7 @@ const _: () = assert!(core::mem::size_of::<{raw}>() == {} && core::mem::align_of
         let ct = c_ty(f.ret_ty, m);
         let target = format!("{}{}", opts.symbol_prefix, f.name);
         let list = call.join(", ");
-        // @ref LLP 0035.002#small-results-from-exclusive-owner-calls — the
-        // status and the value have disjoint bits. Preserve the receiver.
-        let packed = match f.ret_ty {
-            Ty::Scalar(ScalarTy::U32) => Some("Ok(pair as u32)"),
-            Ty::Scalar(ScalarTy::Bool) if receiver == "&mut self" => {
-                Some("match pair as u32 { 0 => Ok(false), 1 => Ok(true), _ => Err(Error::Trap) }")
-            }
-            _ => None,
-        };
-        if let Some(decode) = packed {
+        if let Some(decode) = packed_result(f.ret_ty, receiver == "&mut self") {
             let hint = if receiver == "&self" {
                 "    #[inline]\n"
             } else {
@@ -939,5 +942,5 @@ const _: () = assert!(core::mem::size_of::<{raw}>() == {} && core::mem::align_of
     let prefix = format!("{}host{tag}{hash:016x}_", opts.symbol_prefix);
     bundle.c_source.push_str(&native.replace('@', &prefix));
     bundle.rust_ffi.push_str(&wrapper.replace('@', &prefix));
-    Ok(bundle)
+    Ok((bundle, prefix))
 }

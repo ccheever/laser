@@ -46,6 +46,10 @@ impl Target {
         if target == Self::Portable {
             return Ok(target);
         }
+        if command == "build" && args.iter().any(|a| a == "--owner") {
+            crate::owner_cmd::targets::validate(args, target)?;
+            return Ok(target);
+        }
         if target == Self::Wasm32 && crate::thin_lto::requested(args) {
             return Err("--target=wasm32 cannot be combined with native --thin-lto");
         }
