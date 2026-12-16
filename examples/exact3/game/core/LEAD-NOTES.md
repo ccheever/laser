@@ -3326,3 +3326,20 @@ These are closed callbacks. Add a concrete producer and its state
 for each new game, including failure behavior. A tag for an unknown
 producer is refused. Generic typed state and arbitrary host callbacks
 still need their own implementations.
+
+The 390cfb8a83 Views adapter stopped after the million-case replay
+with LSR0102, duplicate GsPresentWork and unknown gd_describe. I
+reconstructed the adapter at e0ddac5ce8 using views/oracle/prelude.sh
+and views/oracle/adapter/join.py. The 1,877 declarations include
+one of each. No Core or Data calls were unresolved. Keep the current
+joined() and wire(core, False) calls together. To add the shared
+rig implementation to the adapter, use joined(views=True) with
+Views' own policy source. No further edit for the old failure.
+
+### Pages
+
+The next combined run at 9ef23ce215 ended at the same integration
+marker after the mutation checks. The sole failing release test was
+again cow_paging_020::column_copy_stats_and_audit, with 0 against 16
+at line 101 and 324 passed, 1 failed, 14 ignored. The stock comparison
+request above still applies.
