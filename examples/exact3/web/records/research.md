@@ -10,9 +10,9 @@ runs according to base_scalar from base 007, and maps separators only for
 Windows. No pointer outlives the writer. On a short buffer the caller
 discards all scratch bytes. The Windows flag has a K test only.
 
-The [paired samples](bench.json) give median times of 21.2 ms in Rust
-and 110.9 ms in K for 500,000 calls after one warmup, with median
-process high-water marks of 2,276 KiB and 2,268 KiB from Linux VmHWM. The first
+The [paired samples](bench.json) give median times of 15.6 ms in Rust
+and 57.8 ms in K for 500,000 calls after one warmup, with median
+process high-water marks of 2,276 KiB and 2,280 KiB from Linux VmHWM. The first
 trial on the shared machine gave 10.5 and 47.6 ms and used wait4,
 which included the launcher. Timing varied substantially with load.
 Rust borrows valid UTF-8. K validates and copies to a reused 128-byte
@@ -167,8 +167,8 @@ These distributions do not exhaust serde's grammar. Counts are by
 generated case and include repeated malformed prefixes.
 
 Nine unmodified provenance cases passed including the hourly example.
-The generated test binding logged 14,289 completed calls under their
-test thread names. The log checks that every case reached K. Separate
+The generated test binding logged 14,304 completed calls under their
+test thread names, including 15 calls to the new table writer. The log checks that every case reached K. Separate
 native negative controls replace one generated entry at a time with an
 immediate default result. Each of the 37 controls is required to fail its
 own output assertion. The full package suites use the installed adapter
@@ -193,8 +193,8 @@ After merging 74a884c05 the lead supplies op, diag and host declarations.
 Only the private SHA-256 helpers and shared type imports remain in
 linked/private.lsrk. The lead join of embed, chunks, sanitize, facts,
 images, styles, draw and records checks with zero diagnostics across
-three modules. The 42-group graph and its 41-group control both stop
-at NumWidth shared by edits and modes. See [the note for the lead](NOTES.md).
+three modules. The 42-group graph now checks with zero diagnostics
+across three modules as well. The NumWidth conflict is resolved. See [the note for the lead](NOTES.md).
 
 Discarding host_write's boolean directly triggered LSR0105. The local
 unit writers bind it and rely on the sticky failure flag. Mutable slice
@@ -214,11 +214,18 @@ completed dependent gate. The designated dependent is exact-sdui-server.
 
 ## Mutation checks
 
-The grouped per-file [kmutate reports](mutations.json) use a fresh copy
-for each change. The latest run of each of the 16 implementation files
-accounts for 592 seeds. The runner refused 579. Thirteen survive with the
-same result on the checked domain, explained in the
-[survivor ledger](mutation-survivors.tsv). These include the duplicate
+The [per-file kmutate reports](mutations.json) cover 18 implementation
+files. The combined total is 672 seeded changes, 658 refused and 14
+equivalent on the input domain. The [ledger](mutation-survivors.tsv)
+explains each survivor. The report retains the compiler and source
+digest for each file. Eight sweeps use Update 7 including the new
+fixture and table files. Ten unchanged files retain the previous
+compiler. New guards check a duplicate key expressed with two
+spellings and the refusal status after a short receipt write. The
+new table, reader, receipt and provenance sweeps each refused all 40
+changes. The script searches cannot find a second tag at offset zero
+because they start after an eight-byte opening tag. Other equivalent
+changes include the duplicate
 sticky failure check and comparisons that differ only for an impossible
 empty successful result. The writer bridge itself offered zero sites.
 Three additional hand mutations replace its forwarded bytes, quoted
@@ -238,10 +245,10 @@ test generates a second copy of the active reader with a one-byte
 arena. This changes only the test build. The production reader uses a
 growing arena. The script rechecks the
 unmodified Wasm replay before each sweep. The [seed list](seeds.json) records
-31 independent Wasm failures and five audit regressions applied separately
+31 independent Wasm failures and six audit regressions applied separately
 on both native builds and Pilot. The first 28 mutations together failed
-161 tests on the three-arm replay. A Wasm timeout on M9 motivated running
-these five seeds via Laser, which reports the precise trap and test.
+168 tests on the three-arm replay. A Wasm timeout on M9 motivated running
+these six seeds via Laser, which reports the precise trap and test.
 
 ## Whole-package comparison
 

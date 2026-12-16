@@ -24,11 +24,16 @@ helpers from oracle/owners.py. Listing them here too caused a duplicate
 dg_boundary after merging 74a884c05. Run python3 -B oracle/join.py in
 this group to regenerate the list and the private declarations.
 
-The eight-group join through records checked on 91ed8193 with zero
-diagnostics across three modules. The 42-group assembly after merging
-513a16a27 stops with
-`edits/vendor/num/records.lsrk: duplicate NumWidth also defined in modes/vendor/modes_join.lsrk`.
-It reproduces with records omitted. The earlier num_byte conflict is gone.
+After merging 03cc742837, both the eight-group join through records and
+the 42-group join of available directories check with zero diagnostics on
+3214567e. Both use the lead's oracle/join.py. The earlier NumWidth
+conflict did not recur. This verifies assembly only.
+
+The scratch publisher now calls web_records_table. Each borrowed
+map row carries two end offsets, then start, end, line and column as
+u64 words. The byte stream interleaves each key with its filename.
+The existing ordered map supplies iteration order. K writes both
+structs and checks the offsets and text.
 
 The diagnostic and provenance filename projections now use
 web_records_path_end alongside web_records_path. The former trims
