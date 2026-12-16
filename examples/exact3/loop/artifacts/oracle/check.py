@@ -241,11 +241,35 @@ if mode=='bench':
     benchmark()
     sys.exit()
 import guard, mutations, plans
-from quick import fingerprint
+def counterexamples():
+    passed=[]
+    for kind in ['stock','adapted']:
+        root=overlay()
+        if kind=='adapted':
+            from adapter.install import install
+            install(root,work)
+        src=root/'loop/src/hourly/artifacts.rs'
+        with src.open('a') as f:
+            f.write('\n'+Path('oracle/regression.rs').read_text())
+        result=run(cargo+['artifact_counterexamples'],root)
+        assert '1 passed' in result,result[-600:]
+        passed.append(kind)
+    return passed
+if mode=='counterexamples':
+    print(counterexamples())
+    sys.exit()
+
+def audit(e):
+    import counterexamples
+    folder=Path('oracle/sweep')
+    e['sweep']=verify.cached_sweep(folder)
+    e['sweep']['followup']=counterexamples.check(folder,work)
+    assert sum(len(r['survivors']) for r in e['sweep']['files'].values())==sum(len(e['sweep']['followup'][k]) for k in ['refused','equivalent'])
+
 if mode=='summarize':
     e=json.loads((work/'core.json').read_text())
     assert e['signature']==verify.signature(tree)
-    e['sweep']=verify.cached_sweep(Path('oracle/sweep'))
+    audit(e)
     verify.compare(work,tree,e,overlay)
     print(e['rung3'])
     sys.exit()
@@ -283,11 +307,13 @@ if mode in ('replay','record'):
     sys.exit()
 e['rung3']['bypass_command']='ART_SKIP=$ENTRY exact_loop_tests artifact_binding_contract'
 e['rung3']['bypasses_rejected']=controls()
+e['rung2']['counterexamples']=counterexamples()
+e['rung2']['counterexample_command']=' '.join(cargo+['artifact_counterexamples'])
 (work/'core.json').write_text(json.dumps(e,indent=2)+'\n')
 print('Bypasses refused',len(e['rung3']['bypasses_rejected']),flush=True)
 if mode=='core': sys.exit()
 import suite,integrated
-e['sweep']=verify.cached_sweep(Path('oracle/sweep'))
+audit(e)
 suite.prepare(tree,work/'indexed')
 suite.suite(work/'indexed',work,'stock')
 integrated.integrated(tree,work)

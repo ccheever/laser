@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+evidence.lsrk	10	1	i<log.len	false	refused	18	if i<log.len: i+=1
+evidence.lsrk	19	1	!=	==	refused	2	if targets.len!=0:
+evidence.lsrk	28	1	n!=LO_ARTIFACTS_NONE	false	SURVIVED	3	if n!=LO_ARTIFACTS_NONE: root=lo_artifacts_workspace(path: buf.as_slice().take(n),text:,targets:)
+evidence.lsrk	63	1	or	and	refused	4	if pair==words.len or not lo_artifacts_is(data:,span: words[pair],word: b"cargo"): continue
+evidence.lsrk	72	1	not	(removed)	refused	4	if not lo_artifacts_is(data:,span: words[pair+1],word: b"test"): continue
+evidence.lsrk	75	1	==	!=	refused	3	if rule.manifest==LO_ARTIFACTS_GROW: return 5
+evidence.lsrk	104	1	dst.len>=msg.len	false	refused	3	if dst.len>=msg.len:
+evidence.lsrk	105	1	<	<=	refused	0	for i in 0..<msg.len: dst[i]=msg[i]

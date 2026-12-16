@@ -76,3 +76,127 @@ manifest slot. The deferred append avoids any alias and needs only
 one index. Keep the existing lifetime rule until measurements justify
 a language change. The sorted insertion loop can cost quadratic time
 in assignment count. No integrated speed claim.
+
+## Workspace discovery and effects
+
+[observed] The caller can lend a Git listing and two literal paths to
+the resolver. K rejects escapes, requests canonical paths, emits Cargo
+locate-project, decodes a root with base_pull and base_unquote and checks
+the resulting tracked path a second time. A failed initial stat is saved
+until Cargo has a chance to give a more specific diagnostic. Duplicate
+root keys and escaped field names are covered. The 20-word state costs
+160 bytes and a completion 48 bytes. The Rust effect driver currently
+loans four times the input length plus 4 KiB, with a u32 ceiling. K
+allocates one extra byte per byte of the locate reply for unquoting.
+The driver refuses oversized replies. Invalid JSON uses a generic
+diagnostic. Rust still joins candidates, projects optional fields,
+formats OS errors and runs Git. These limitations preclude full credit.
+
+[observed] A borrowed list of target rows trades allocation for repeated
+linear scans. On the initial vector corpus removing the manifest lookup
+did not change the answer. The follow-up regression uses an unconventional
+binary source path, both the workspace manifest and a member manifest,
+and an unrelated path. Rust and the adapter agree on all three. A
+separate boundary reproduces shlex's fallback for an embedded NUL.
+
+[inferred] A shared immutable workspace table would remove repeated
+copies of tracked bytes, especially for many distinct manifests.
+The lead can call the published key, option and normalization functions
+now. The table and full error projection still require a joint contract.
+
+## Guard and execution
+
+[observed] The wrapper program is a byte artifact in the shipping
+implementation. The K code emits it with shell quoting and separate
+private, shared, simulated and debug paths. The comparison compiles the
+original Rust formatting expressions in both assertion modes. All four
+outputs agree byte for byte, including apostrophes in paths. Running
+the wrapper still needs sh and the invoked host utilities. K does not
+interpret the shell. The guard is partial while Rust owns environment,
+file modes, path setup and the temporary directory. The adapter begins
+with 16 KiB per wrapper and doubles on capacity refusal.
+
+[observed] K requests a drain after shell failure or cancellation and
+stores the first error. During a simultaneous launch and cleanup error,
+the original Guard::shell propagates the cleanup error via the question
+mark operator. The first-error protocol in PLAN.md therefore needs an
+explicit mapping to the public error at integration. One 40-byte row
+holds accumulated success, timeout, code and two charges. A timed-out
+run ends the fold. Control flags select wrapping or checked arithmetic.
+The adapter retains the process result, application of the deadline and
+the one-shot Drop latch. It does not yet replace the process driver.
+
+## Cargo selection, private targets and ownership
+
+[observed] The 29 additional cases use the pinned argument and selector
+expressions inside a private child of artifacts. K emits length-framed
+arguments including the doc separator, handles the clippy format and
+turns run into build. A package pattern consumes UTF-8 scalars, permits
+star backtracking and still compares an exact package ID. Exclusion wins
+over a name match. The match uses fixed cursor storage. A retry of a
+long suffix after a star may revisit many characters. Rust resolves the
+metadata arrays, package environments, dynamic library search paths,
+snapshot handles and doctest eligibility. No integrated parity result.
+
+[observed] For private targets K expands the early pool when requested
+and inserts each name and unit into a sorted set in a caller loan.
+Each unique target and each distinct member pair take 16 bytes.
+Insertion is quadratic for reverse-sorted input. The adapter still
+builds the tier layouts. A real dispatch measurement should include
+construction, repeated pool rows and reconstruction of the Rust map.
+
+## Build integration and mutation findings
+
+[observed] The stock lead check stops at duplicate ledger entries. An
+isolated graph using its source assembly initially failed with a duplicate
+base_Decimal. Routing BaseJsonStep to the joined base and reusing the
+process JSON exports fixed this. The scratch graph linked four groups
+and checked all 503 fields of 89 records on the three test arms and
+Wasm. The approved and residual totals were 4,905 and 4,395 per target.
+The lead files are unchanged. The group alone has 1,245 approved and
+908 residual sites per target.
+
+[observed] During a scan-loop rewrite an edit removed two cursor updates.
+The native contract stalled in lo_artifacts_count. A process sample
+located the loop and the interrupted run was discarded. Restoring the
+updates passed the Wasm comparison and all 21 binding controls. The
+helper was also caught appending a literal backslash-n to a disposable
+Rust test. Replacing it with a newline restored the independent stock
+and adapted regression. The early sweep ran while sources were being
+edited and had invalid controls. Only the frozen source sweep counts.
+
+[observed] The bounded sweep sampled eight sites from each of fourteen
+files. Its quick stage reported 95 rejections and 17 survivors. The
+15-second Node watchdog is inside the comparison command, so a timeout
+also appears as a nonzero exit. Three rows taking 18 seconds (count 71,
+workspaces 13, evidence 10) remove loop progress or termination. Count
+them separately from value checks. The follow-up command tests every
+occurrence of an ambiguous token on a surviving line. Two no-op early
+returns are explained in mutation-survivors.tsv. No exhaustive claim.
+
+## Timing update
+
+[observed] The final paired sample in oracle/finalbench.json has median
+K/Rust 9.35, range 6.83 to 10.29. Median absolute drift between the
+two Rust controls was 5.78%. The log allocation stays at 11,136 bytes
+and neither implementation allocates in the counted loop. The earlier
+measurement is preserved for comparison. Only this named scan has
+paired timings. Neither integrated latency nor peak live memory has
+been established. No subsystem is ready for adoption.
+
+[inferred] First measure eliminating repeated UTF-8 validation using
+a validated input boundary. Then measure a fused summary and newline
+scan against the same optimized Rust iterator with equivalent checks.
+Keep the host control, input length, overflow setting and release mode
+paired. No change to the K language is proposed from these data.
+
+[observed] The expanded comparison refused 15 of the 17 survivors.
+Since kmutate reports the line and token without a column, the follow-up
+tested 20 substitutions in all, including both or tokens on the final
+stat check and the five or tokens in the result-shape check. The added
+checks cover member selection, NUL quoting, a full separator buffer,
+canonicalization, a non-file stat, audit CR handling, malformed rows,
+checked overflow, reply capacity, and the boundary of a pooled job.
+The original 112 samples stay in oracle/sweep. The recorded signature
+covers the compiler version, joined code, vendor tree and fast-stage
+inputs. The follow-up reruns from source with its own comparison script.

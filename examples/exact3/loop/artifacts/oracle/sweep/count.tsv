@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+count.lsrk	35	1	==	!=	refused	3	if s.len>0 and s[0]==43: i=1
+count.lsrk	36	1	i==s.len	true	refused	3	if i==s.len: return bad
+count.lsrk	38	1	<	<=	refused	0	for j in i..<s.len:
+count.lsrk	39	1	s[j]<48 or s[j]>57	true	refused	2	if s[j]<48 or s[j]>57: return bad
+count.lsrk	41	1	>	>=	refused	2	if n>1844674407370955161 or (n==1844674407370955161 and d>5): return bad
+count.lsrk	50	1	==	!=	refused	2	if i==rest.len: return bad
+count.lsrk	66	1	checked	true	refused	4	if checked:
+count.lsrk	71	1	start<log.len	false	refused	18	if start<log.len: start+=1

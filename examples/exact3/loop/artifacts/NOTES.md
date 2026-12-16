@@ -22,3 +22,30 @@ is is_file with canonical bytes. Spawn returns locate output or an opaque
 process result. Callback 20 drains nested groups. The process stand-in
 stages the two actual process functions lo_process_put and lo_process_shell
 from unchanged copies of commands and effects.
+
+## Interfaces for units and dispatch
+
+Import lo_artifacts_key, lo_artifacts_relative, lo_artifacts_directory,
+lo_artifacts_steps, lo_artifacts_option, lo_artifacts_policy and
+lo_artifacts_identify from artifacts.lsrk. Their span layout, result
+codes and allocation model are in README.md. Apply mismatch before
+calling key. Caller-owned plan fields must retain the key bytes.
+The private_targets input is one partitioned list per job in tier
+order. The projected pool names come from Dispatch::early_targets.
+Its emptiness is meaningful. The caller keeps both input buffers alive
+until copying out the name/ID pairs.
+
+## Combined staging probe
+
+The process order already contains byte-identical radix, pull and json
+sources. In the joined module, route the imports of base_pull,
+base_quote and base_unquote to process.lsrk. Stage the unchanged
+digest.lsrk as a sibling as above. The script oracle/graph.py tests
+this approach using the lead's actual group_source and probe functions
+in scratch. It makes no changes to the lead files.
+
+The process fragment also imports BaseJsonStep from fields.lsrk. Route
+that symbol to base.lsrk along with base_* names. Otherwise both modules
+declare base_Decimal. With that change in the temporary assembly, the
+native and Wasm graph compiled under Lean and the record probe passed.
+The exact driver and result are oracle/graph.py and oracle/graph.json.
