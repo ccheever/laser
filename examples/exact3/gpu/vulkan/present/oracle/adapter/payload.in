@@ -29,3 +29,19 @@ impl PackedFaults {
         String::from_utf8(bytes).unwrap()
     }
 }
+
+// Read-only registry projection. Native owners remain in the queue.
+// Membership and loss queries borrow only each view key and status.
+fn policy_views<M:Mode>(d:&GraphicsQueue<M>,op:u64,id:SurfaceId)->Vec<u64>{
+    let mut q=vec![0;15+9*d.surfaces.len()];
+    q[0]=op;
+    q[1]=d.generation() as u64;
+    q[2]=q[1];
+    q[3]=d.surfaces.len() as u64;
+    q[5]=id.0 as u64;
+    for (i,(&view,s)) in d.surfaces.iter().enumerate(){
+        q[15+9*i]=view as u64;
+        q[23+9*i]=s.status as u64;
+    }
+    q
+}

@@ -1,26 +1,53 @@
 ## For the lead
 
-No schema changes requested. Keep present.lsrk first in join.txt. The
-portable sample can test replacement and presentation without the physical
-queue. The window and clock groups own configuration and native timing
-effects. The combined overlay and gpu-census qualification remain with
-the lead per PLAN.md.
+`gpu/vulkan/src/present.rs` remains partial at rung 2. The portable
+adapter uses the published native result, context, surface, swapchain,
+presentation and queued fault modules. It borrows the loss flag and
+surface rows for one operation at a time. The queue still owns the
+Rust maps, context, native resources and outstanding replies.
 
-The root `./check.sh build` stopped before present with this diagnostic.
+Please connect the following storage to the generation owner.
 
-    workers/join.txt omits ['workers/compiler.lsrk', 'workers/compiler_owner.lsrk', 'workers/handoff.lsrk', 'workers/warm_queue.lsrk']
+- Keep the conversion flag from `GvSurface.convert` with each
+  `GvSurfaceEntry`. The published entry lacks it. Window recovery and
+  configuration must preserve this flag even if creation fails.
+  Give `chain` and `retired` stable indices into the generation's chain
+  table. Resolve these to full u64 handles, per-image fence state and
+  three acquisition slots. A retired index must survive a failed
+  replacement and stay valid through the release acknowledgement.
+- Provide a generation-owned readback table for the u32 indices in
+  `GvSurfaceEntry` and `GvPictureEntry`. The Rust identity can be
+  UINT64_MAX. The frame currently keeps it in a separate K arena.
+  Keep a generation byte bank for `GvQueuedFault.reason_start` and
+  `reason_count` until publication. The current frame uses word tokens
+  and hands the bytes to Rust when the generation must retain a reply.
+- Bind `GvContextLease` to the live idle ticket, device and loss event
+  sink. Keep the native wait alive until the matching generation and
+  ticket complete. Connect the per-view `GvTiming` and `GvPending`
+  queues to clock polling and teardown. The display callback slot
+  cannot identify a presentation receipt by view, tag and submission.
 
-workers/NOTES.md places those files in a separate owner. Please exempt
-the standalone owner manifest from the production source scan in
-oracle/combined.py. No change to the workers or root files in this lane.
+The only direct flight access in present.rs is the test seed WrongFault
+at lines 1031–1032. K selects the redirected submission from the supplied
+front flight. `src/lib.rs` owns completed-prefix advancement, and
+`src/transfer.rs` owns belt recycling. Callback posting and display
+updates belong to `src/pacing.rs`. Keep those four production owners
+with queue, access and clock per PLAN.md. The two tests in
+`oracle/handoffs.lsrk` exercise those interfaces together with this
+group. They confer no completion credit for the other owners.
 
-The same scan would next reach admission's five extra files listed
-in its owner.txt. The independent manifest build links all 55 declared
-sources on both targets. It leaves both sets of extra owner files out.
+The frame ABI now uses 30 words. Call `gv_present_step` before dispatch
+and resume after status 1 or 2. The latter requests a timing tag.
+See README.md for fault trace inputs and surface queries.
 
-The adapter now substitutes a K-owned frame map for Presentation.pictures
-and order in the portable target. The combined path still needs a
-generation-scoped GraphicsQueue owner that retains surface and timing
-storage and routes ticketed native calls. The release acknowledgement
-boundary is exercised by repro/queue.lsrk. The existing record fields
-suffice for this lane.
+The unmodified root `./check.sh build` stopped with
+
+    workers/join.txt omits ['workers/owner/compiler.lsrk', 'workers/owner/compiler_owner.lsrk', 'workers/owner/handoff.lsrk', 'workers/owner/warm_queue.lsrk']
+
+In `oracle/combined.py`, resolve the four WORKER_OWNER files under
+`workers/owner/`. Access lists all owner files in `access/join.txt`
+and has no additional `access/owner/order.txt`. Resolve the
+`surface_entry.lsrk` alias used by windows/live.lsrk to shared/surface.lsrk
+as windows/oracle/run.py does. With these paths resolved only in scratch,
+`./check.sh manifest` builds all 116 sources on native64 and Wasm32.
+The root and sibling files are unchanged.

@@ -23,7 +23,7 @@ pub fn test_gv_present_registry_capacity() -> bool:
 	q[5]=8
 	q[6]=0
 	if gv_present_registry(edit q: q.as_mut_slice())!=4: return false
-	q[0]=4
+	q[0]=5
 	if gv_present_registry(edit q: q.as_mut_slice())!=4: return false
 	return q[3]==1 and q[16]==18446744073709551615
 

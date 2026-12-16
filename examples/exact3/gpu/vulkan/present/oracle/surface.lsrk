@@ -7,3 +7,19 @@ pub fn test_gv_surface_invalid() -> bool:
 	if gv_surface_step(edit q: q.as_mut_slice())!=6: return false
 	q[0]=8
 	return gv_surface_step(edit q: q.as_mut_slice())==4
+
+pub fn test_gv_surface_pending_retirement() -> bool:
+	var q: FixedArray[u64,26]=fixed_new()
+	q[0]=2
+	q[3]=1
+	q[5]=7
+	q[6]=12
+	q[12]=18446744073709551615
+	q[13]=9
+	q[15]=1
+	q[21]=4294967296
+	if gv_surface_step(edit q: q.as_mut_slice())!=0: return false
+	if q[12]!=4294967296 or q[13]!=18446744073709551615 or q[15]!=0: return false
+	q[21]=42
+	if gv_surface_step(edit q: q.as_mut_slice())!=0: return false
+	return q[12]==42 and q[13]==0

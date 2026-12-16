@@ -1,5 +1,10 @@
+from "device_fault.lsrk" import GvQueuedFault, gv_device_fault_publish, gv_device_fault_store
+
 // One queue loan. Serial, completed, submission, loss, skip count,
 // fault count, old queued count, retained, reply count, loss notification.
+// On input words 7..9 carry the WrongFault test switch, presence and
+// submission of the oldest live flight. Only fresh faults can be
+// redirected. Already queued faults and skips retain their original IDs.
 // Then skipped views, new (command,reason token) pairs, queued rows
 // (serial,submission,command,reason) and ordered (kind,submission,payload,
 // reason) replies. A reason token indexes generation-owned bytes.
@@ -16,6 +21,8 @@ pub fn gv_present_answers(edit q: Slice[u64]) -> u32:
 	let first=10+skips
 	let queue=first+2*fresh
 	let start=queue+4*(prior+fresh)
+	var owner=q[2]
+	if q[7]!=0 and q[8]!=0: owner=q[9]
 	q[7]=0
 	q[8]=as_u64(skips)
 	q[9]=q[3]
@@ -28,15 +35,19 @@ pub fn gv_present_answers(edit q: Slice[u64]) -> u32:
 	for i in 0..<fresh:
 		let p=queue+4*(prior+i)
 		q[p]=q[0]
-		q[p+1]=q[2]
+		q[p+1]=owner
 		q[p+2]=q[first+2*i]
 		q[p+3]=q[first+2*i+1]
 	let n=prior+fresh
 	var through=q[1]
 	if q[3]!=0: through=18446744073709551615
+	var rows: Arena[GvQueuedFault]=arena_new(0)
 	for i in 0..<n:
 		let p=queue+4*i
-		var row=GvQueuedFault(ordinal: as_u64(i), serial: q[p], submission: q[p+1], command: as_u32(q[p+2]), reason_start: as_u32(q[p+3]), reason_count: 0, published: 0)
+		let record_row=GvQueuedFault(ordinal: as_u64(i), serial: q[p], submission: q[p+1], command: as_u32(q[p+2]), reason_start: as_u32(q[p+3]), reason_count: 0, published: 0)
+		if not gv_device_fault_store(edit rows:, item: record_row): return 3
+	for i in 0..<rows.len:
+		var row=rows.at(i)
 		if q[7]==0 and gv_device_fault_publish(edit row:, through:):
 			let dst=start+4*as_u32(q[8])
 			q[dst]=2
@@ -46,8 +57,10 @@ pub fn gv_present_answers(edit q: Slice[u64]) -> u32:
 			q[8]+=1
 		else:
 			let dst=queue+4*as_u32(q[7])
-			for j in 0..<4:
-				q[dst+j]=q[p+j]
+			q[dst]=row.serial
+			q[dst+1]=row.submission
+			q[dst+2]=as_u64(row.command)
+			q[dst+3]=as_u64(row.reason_start)
 			q[7]+=1
 	for i in as_u32(q[7])..<n:
 		for j in 0..<4:

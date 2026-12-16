@@ -44,6 +44,11 @@ fn ordered_views() {
         }
         let (_,next)=compare!(gv_present_registry,state,expected,status);
         state=next;
+        let mut membership=state;
+        membership[0]=4;
+        let mut answer=membership;
+        answer[14]=d.surfaces.contains_key(&id) as u64;
+        compare!(gv_present_registry,membership,answer,0);
         if op==3 {
             state[0]=1;state[4]=1;
             d.cx.ledger.borrow_mut().armed=Some((ffi::Point::Idle,R::ERROR_OUT_OF_HOST_MEMORY));

@@ -1,3 +1,8 @@
+from "shared.lsrk" import GvError
+from "native_result.lsrk" import GvNativeOutcome, gv_native_error, gv_native_lost, gv_native_outcome
+from "context.lsrk" import GvContextLease, gv_context_observe
+from "swapchain.lsrk" import GvChainAcquisition, gv_swapchain_submitted, gv_swapchain_hold
+
 // Frame header: shown, commands, order count, skipped count, faults,
 // stopped command. Each command has view (u64::MAX for another command),
 // offscreen, error kind (4 for success), raw VkResult, old status,
@@ -35,7 +40,9 @@ pub fn gv_acquire(edit q: Slice[u64]) -> u32:
 				continue
 			if kind==0 or kind==1 or (kind==2 and raw==-1000001004): q[p+4]=1
 			if kind==2 and raw==-1000000000: q[p+4]=2
-			if kind==2 and (raw==-4 or raw==2):
+			if kind>3: return 4
+			let error=gv_native_error(kind: as_u32(kind), native: raw, a: 0, b: 0)
+			if gv_native_lost(e: error):
 				q[5]=as_u64(i)
 				// A stopped frame publishes no batch.
 				q[2]=0
@@ -54,17 +61,42 @@ pub fn gv_acquire(edit q: Slice[u64]) -> u32:
 // existing loss flag and code, command, slot and image semaphore, last slot
 // and chain serials, pending, fence pending, status, skips, fault count,
 // last fault command, tag exhausted. Unknown results supersede old faults.
+// The tail carries native loss, phase, chain handle, pending slot and
+// image, image count, pacing and timing flags, reason action, generation.
+// Only the context loss field is borrowed here. The device handles remain
+// with the queue. Point 30 is Present in the shared injection table.
+fn gv_present_observe(edit q: Slice[u64], failure: GvNativeOutcome) -> i32:
+	var cx=GvContextLease(generation: as_u32(q[29]), instance: 0, physical: 0, device: 0, queue: 0, family: 0, profile: 0, properties: 0, compiler: 0, memory: 0, idle: 0, lost: as_u32(q[20]))
+	let changed=gv_context_observe(edit row: cx, result: failure.error.native)
+	if changed: q[20]=as_u64(cx.lost)
+	return failure.error.native
+
+// Phase 0 consumes the submission once. Return 1 to present or 2 to
+// allocate a timing tag and present. Resume phase 1 with the native
+// result. Phase 2 is terminal even for an unqueued present with a retry.
 @export_abi
 pub fn gv_present_step(edit q: Slice[u64]) -> u32:
-	if q.len<20: return 3
-	if q[13]==0: return 4
-	q[12]=q[0]
-	if q[1]!=0: return 0
-	q[11]=q[0]
-	q[13]=0
-	if q[6]!=0:
-		q[16]+=1
-		return 0
+	if q.len<30: return 3
+	if q[21]>1: return 4
+	var chain=GvChainAcquisition(chain: q[22], images: as_u32(q[25]), slots: 3, slot: as_u32(q[23]), image: as_u32(q[24]), last: q[12], pending: as_u32(q[13]))
+	if q[21]==0:
+		if q[1]!=0:
+			q[12]=q[0]
+			return 0
+		if not gv_swapchain_submitted(edit row: chain, serial: q[0]): return 4
+		q[12]=chain.last
+		q[11]=chain.last
+		q[13]=as_u64(chain.pending)
+		q[28]=0
+		if q[6]!=0:
+			q[16]+=1
+			q[21]=2
+			return 0
+		q[21]=1
+		if q[26]!=0 and q[27]!=0: return 2
+		return 1
+	if chain.pending!=0 or chain.last!=q[0]: return 4
+	q[21]=2
 	if q[19]!=0: q[15]=1
 	var disposition: FixedArray[u64,5]=fixed_new()
 	disposition[0]=q[2]
@@ -73,20 +105,26 @@ pub fn gv_present_step(edit q: Slice[u64]) -> u32:
 	let queued=gv_present_queued(edit q: disposition.as_mut_slice())
 	q[14]=disposition[3]
 	if disposition[4]!=0:
+		if not gv_swapchain_hold(edit row: chain, slot: as_u32(q[23]), image: as_u32(q[24])): return 4
 		let wait=q[9]
 		q[9]=q[10]
 		q[10]=wait
-		q[13]=1
+		q[13]=as_u64(chain.pending)
 	if q[2]==0:
 		if q[4]!=0: q[15]=1
 		return 0
 	q[16]+=1
-	let raw=as_i32(as_u32(q[3]))
+	let error=gv_native_error(kind: 2, native: as_i32(as_u32(q[3])), a: 0, b: 0)
+	let failure=gv_native_outcome(point: 30, e: error, n: 0)
+	let raw=gv_present_observe(edit q:, failure:)
 	if raw==-1000001004:
 		q[15]=1
 		return 0
 	if raw==-1000000000: q[15]=2
+	q[28]=1
 	if queued==2:
+		q[28]=2
+		if raw!=-4: q[28]=3
 		q[6]=1
 		q[7]=q[3]
 		q[17]=0

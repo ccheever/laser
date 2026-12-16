@@ -116,7 +116,7 @@ shared device_fault helper checks publication against the confirmed
 serial. On loss the generation observes the terminal notice after the
 queue drains. The differential uses real ReplyBody values and matches
 reason identities. Generation-specific rewriting of earlier text remains
-in the generation owner. The 30 distinct loans include no pending debt,
+in the generation owner. The original 30 distinct loans include no pending debt,
 partial completion and both known and unknown loss.
 
 ## Raw Vulkan diagnostics
@@ -131,14 +131,19 @@ and transform detail still cross the native error boundary.
 ## Production manifests
 
 The stock root checker stopped at the workers source inventory. The
-independent `./check.sh manifest` stages exactly the declared production
-sources and invokes that same builder in scratch. With 55 sources and
-30 shared modules it approved 3,147 of 4,811 sites on both native64 and
-wasm32. This tests symbol compatibility of the listed files only.
+independent `./check.sh manifest` uses the same builder in scratch.
+It stages the worker owner sources at the expected paths and includes
+the admission owner manifest. Its first run after the merge failed on
+the missing access/owner/order.txt. All six owner files are already
+in access/join.txt, so the check verifies them byte for byte and supplies
+an empty additional listing. The next run rejected the windows import
+alias surface_entry.lsrk. The harness checks the windows staging rule
+and resolves the alias to shared/surface.lsrk in scratch. The resulting
+116 sources and 32 shared modules built on both targets with 5,686 of
+8,855 sites approved. This proves link compatibility for that staging.
 
-The wider sample overlay now sends construction, release, replacement,
-fault formatting and answer publication through K too. Thirteen replaced
-methods use ten distinct K entry points. A control restores all methods
+The portable overlay uses nineteen methods and sixteen K entries.
+A control restores all methods
 of one entry at once. Synchronous requests use call-local tickets because
 the fixture never suspends across a Rust call. A live asynchronous host
 must keep the ticket and generation with its retained loan.
@@ -349,3 +354,41 @@ read_surface. The supplemental driver exercises refusal precedence and
 a maximum readback ID retained after the next request is refused. The
 remaining physical surface tests still require the native queue and
 synchronization validation described in the lane blockers.
+
+
+## Shared record integration
+
+The adapter now asks K whether to present, whether a timing tag is
+needed and which diagnostic to publish. The native error union
+identifies loss during acquisition. During present, point 30 feeds
+the context loss transition. An unknown queue disposition can stop
+the frame without recording native device loss. The host applies
+the first loss through its observer to preserve trace events.
+Submission consumes the shared credit before native dispatch.
+An unqueued result reacquires the same slot and image and exchanges
+semaphores. A separate uncertain submission only advances the serial.
+
+The registry uses the published surface lookup and store. Successful
+installation uses loan positions to refer to full-width handles.
+A first mutation exposed a redundant assignment of the retired handle.
+The installation now selects the predecessor directly from the old
+chain before overwriting it. A pending credit alone retains the chain.
+The frame sweep also exposed missing coverage of a malformed error
+kind. A refusal test and stale response checks now cover that boundary.
+All five edited K sources rejected every seeded mutation.
+
+The shared picture store replaces existing rows. The frame detects an
+unchanged length and rejects the duplicate before exposing that table.
+The fault store assigns an ordinal per row so two equal command indices
+remain distinct. The ordered prefix stops at the first unpublished
+serial. A new fixture checks WrongFault with zero, one and two flights.
+The two-view portable test checks the second image fence after both
+device loss and an unknown result. The Rust and K runs also check loss
+queries after detach and uncertain submission with a pending credit.
+
+Membership and loss marshal the queue's view keys and statuses on each
+query. The shared stores scan for duplicates, so assembling a large
+batch or fault queue may take quadratic time. These paths are outside
+the acquisition benchmark. Shared callback, display, flight and belt
+tests check interactions with the K entries separately. The sample
+cannot replace the live generation storage described in NOTES.md.

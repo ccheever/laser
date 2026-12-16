@@ -47,37 +47,41 @@ def formatters():
 
 
 def providers(filename):
-    if filename=="batch.lsrk":
-        return b'from "presentation.lsrk" import GvPictureEntry\n'
-
-    if filename=="registry.lsrk":
-        return b'from "surface.lsrk" import GvSurfaceEntry\n'
     if filename=="picture.lsrk":
         return (b'from "presentation.lsrk" import GvPictureEntry\n'
                 b'from "swapchain.lsrk" import GvChainAcquisition, gv_swapchain_hold\n')
     if filename=="reason.lsrk":
         return b'from "shared.lsrk" import GvError\n'+formatters()
-    if filename=="faults.lsrk":
-        return b'from "device_fault.lsrk" import GvQueuedFault, gv_device_fault_publish\n'
     if filename=="timing.lsrk":
         return b'from "shared.lsrk" import GvTiming\n'+Path("../core/timing.lsrk").read_bytes()+b"\n"
     if filename=="ownership.lsrk":
         return b'from "shared.lsrk" import GvAcquireSlot\n'
     if filename=="effects.lsrk":
         return b'from "shared.lsrk" import GvRequest, GvCompletion\n'
-    if filename=="frame.lsrk":
-        return Path("present.lsrk").read_bytes()+b"\n"
     return b""
+
+
+def join_imports(src):
+    imports={}
+    body=[]
+    for line in src.splitlines(keepends=True):
+        if line.startswith('from "'):
+            module,names=line.strip().split(" import ")
+            imports.setdefault(module,set()).update(names.split(", "))
+        else:
+            body.append(line)
+    return "".join(m+" import "+", ".join(sorted(v))+"\n" for m,v in imports.items())+"".join(body)
 
 
 def build():
     src = "\n".join(Path(n).read_text() for n in ["present.lsrk", *modules])
     shutil.copyfile("../shared.lsrk",extra/"shared.lsrk")
     shutil.copyfile("../shared/device_fault.lsrk",extra/"device_fault.lsrk")
-    for file in ("presentation.lsrk","swapchain.lsrk","surface.lsrk"):
+    for file in ("presentation.lsrk","swapchain.lsrk","surface.lsrk","native_result.lsrk","context.lsrk"):
         shutil.copyfile(Path("../shared",file),extra/file)
-    src=providers("registry.lsrk").decode()+providers("picture.lsrk").decode()+providers("faults.lsrk").decode()+('from "shared.lsrk" import GvRequest, GvCompletion, GvAcquireSlot, GvTiming, GvError\n'
+    src=providers("picture.lsrk").decode()+('from "shared.lsrk" import GvRequest, GvCompletion, GvAcquireSlot, GvTiming, GvError\n'
          +formatters().decode()+Path("../core/timing.lsrk").read_text()+"\n"+src)
+    src=join_imports(src)
     (extra / "unit.lsrk").write_text(src)
     result = g.run([g.laser, "build", extra/"unit.lsrk", "--release", "--lean",
                     "--emit-abi", extra/"abi", "--static-lib", extra/"libpolicy.a"], "policy")
@@ -156,6 +160,7 @@ def native(focus=None):
     total.unlink(missing_ok=True)
     filters = {
         "payload.lsrk":["fault_payloads"],
+        "faults.lsrk":["fault_delivery"],
         "frame.lsrk":["acquisition_order","frame_transitions","receipts","notice_lookups"],
         "effects.lsrk":["constructor_effects","closure_effects","paired_fence_closure","release_order"],
         "registry.lsrk":["ordered_views","lifetime_surface_projection"],
@@ -203,11 +208,12 @@ def replay(filename, prior):
     (work/"oracle").mkdir(exist_ok=True, parents=True)
     source = Path(filename).read_bytes()
     prefix = providers(filename)
+    suffix=b"\n"+Path("present.lsrk").read_bytes() if filename=="frame.lsrk" else b""
     shutil.copyfile("../shared.lsrk",work/"shared.lsrk")
     shutil.copyfile("../shared/device_fault.lsrk",work/"device_fault.lsrk")
-    for file in ("presentation.lsrk","swapchain.lsrk","surface.lsrk"):
+    for file in ("presentation.lsrk","swapchain.lsrk","surface.lsrk","native_result.lsrk","context.lsrk"):
         shutil.copyfile(Path("../shared",file),work/file)
-    (work/"unit.lsrk").write_bytes(prefix+source)
+    (work/"unit.lsrk").write_bytes(prefix+source+suffix)
     shutil.copyfile(Path("oracle",stem+"-vectors"),work/"oracle/vectors")
     shutil.copyfile(Path("oracle",stem+".lsrk"),work/"oracle/guards.lsrk")
     g.S = work
@@ -216,8 +222,12 @@ def replay(filename, prior):
     os.chdir(root)
     g.S = base
     tests = faults.test_exports((work/"tests").read_bytes())
+    tests=suffix+tests
     files = {"prefix":prefix, filename:source, "tests":tests,
              "wasm.cjs":Path("../oracle/wasm.cjs").read_bytes()}
+    if filename=="frame.lsrk":
+        for file in ("native_result.lsrk","shared.lsrk","context.lsrk","swapchain.lsrk"):
+            files[file]=(work/file).read_bytes()
     if filename=="registry.lsrk":
         files["surface.lsrk"]=(work/"surface.lsrk").read_bytes()
     if filename=="batch.lsrk":
@@ -238,6 +248,12 @@ def replay(filename, prior):
     if g.mode=="test":
         return result
     cmds = faults.commands(f"cat prefix {filename} tests > mutated.lsrk && ")
+    if filename=="surface.lsrk":
+        # The candidate and the shared module have the same basename.
+        # Keep the candidate byte-identical for kmutate. Rename only
+        # the sibling in the staged compiler input.
+        files["views.lsrk"]=(work/"surface.lsrk").read_bytes()
+        cmds=faults.commands("""sed 's/^from "surface.lsrk"/from "views.lsrk"/' surface.lsrk > mutated.lsrk && cat tests >> mutated.lsrk && """)
     key = "present/"+stem
     cache = work/"sweep.json"
     saved = prior.get("mutations")
@@ -255,6 +271,25 @@ def replay(filename, prior):
     assert sorted(result["mutations"]["equivalent"])==sorted(accepted), result["mutations"]["equivalent"]
     cache.write_text(json.dumps(result["mutations"]))
     return result
+
+
+def handoffs():
+    import laser_report
+    checks=Path("oracle/handoffs.lsrk").read_bytes()
+    files={}
+    for name in re.findall(rb'^from "(\w+\.lsrk)"',checks,re.M):
+        file=name.decode()
+        shutil.copyfile(Path("../shared",file),extra/file)
+        files[file]=faults.digest((extra/file).read_bytes())
+    unit=extra/"handoffs.lsrk"
+    unit.write_text(join_imports(checks.decode()+"\n"+(extra/"unit.lsrk").read_text()))
+    result=json.loads(g.run([g.laser,"test",unit,"--json"],"handoffs"))
+    laser_report.check(result,unit)
+    wasm=extra/"handoffs.wasm"
+    g.run([g.laser,"build",unit,"--target=wasm32","--release","--lean","-o",wasm],"handoffs-wasm")
+    count=int(g.run(["node","../oracle/wasm.cjs",wasm],"handoffs-wasm-tests"))
+    assert count==result["passed"]==checks.count(b"pub fn test_")
+    return dict(tests=count,arms=result["arms"],wasm=count,modules=files,source=faults.digest(checks))
 
 
 def repros():
@@ -302,6 +337,7 @@ def main():
     print("radix matches base",snapshot,flush=True)
     policy = dict(radix=dict(snapshot=snapshot,sha256=faults.digest(radix)),lean=build(), native=native())
     policy["repro"]=repros()
+    policy["handoffs"]=handoffs()
     import integrate
     policy["portable"]=integrate.check(g,extra)
     policy["crate"]=integrate.suite(g,extra,policy["portable"]["entries"])

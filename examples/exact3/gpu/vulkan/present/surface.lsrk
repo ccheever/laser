@@ -1,3 +1,5 @@
+from "surface.lsrk" import GvSurfaceEntry, gv_surface_install
+
 // Surface loan: operation, generation stopped, platform, attached, offscreen,
 // requested w/h, device format, attachment, stored w/h, status, current,
 // retired, last, pending, readable, read tag, error kind, raw VkResult,
@@ -27,8 +29,19 @@ fn gv_present_made(edit q: Slice[u64]) -> u32:
 	q[10]=q[6]
 	q[11]=1
 	if q[20]==0:
-		q[11]=0
-		q[12]=q[21]
+		// Loan indices refer to full-width handles, never their low bits.
+		// Closure has released the previous retired chain. Only a touched
+		// predecessor needs retention across this installation.
+		var previous: u32=4294967295
+		if q[14]!=0 or q[15]!=0: previous=12
+		var view=GvSurfaceEntry(view: 0, native: 0, width: as_u32(q[9]), height: as_u32(q[10]), format: as_u32(q[7]), chain: previous, retired: 4294967295, readback: 4294967295, status: 1)
+		if not gv_surface_install(edit row: view, chain: 21): return 4
+		q[11]=as_u64(view.status)
+		q[13]=0
+		if view.retired!=4294967295: q[13]=q[view.retired]
+		q[12]=q[view.chain]
+		q[14]=0
+		q[15]=0
 		q[16]=q[25]
 	return 0
 
@@ -97,11 +110,11 @@ pub fn gv_surface_step(edit q: Slice[u64]) -> u32:
 	if q[20]==0 or q[20]==3:
 		// Creation consumes oldSwapchain even on failure. A previously
 		// retired chain has already completed closure at this point.
+		if q[20]==0: return gv_present_made(edit q:)
 		q[13]=0
 		if touched: q[13]=q[12]
 		let cleared=gv_present_clear_chain(edit q:)
-		let installed=gv_present_made(edit q:)
-		if q[20]==0: return 0
+		let failed=gv_present_made(edit q:)
 	if follow and race:
 		q[9]=q[5]
 		q[10]=q[6]

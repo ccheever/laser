@@ -37,7 +37,14 @@ fn frame_transitions() {
                  c.images[index].fence_pending as u64,s.status as u64,b.skipped.len() as u64,
                  b.faults.len() as u64,b.faults.last().map_or(0,|f|f.0 as u64)]
             };
-            let mut q=[0u64;20];
+            let mut q=[0u64;30];
+            let chain=d.surfaces[&7].chain.as_ref().unwrap();
+            q[20]=d.cx.native_loss.get() as u64;
+            q[22]=chain.chain.handle().as_raw();
+            q[23]=chain.pending.unwrap().0 as u64;
+            q[24]=chain.pending.unwrap().1 as u64;
+            q[25]=chain.images.len() as u64;
+            q[29]=d.generation() as u64;
             d.serial=(1u64<<33)+j as u64;
             q[0]=d.serial;
             q[6..19].copy_from_slice(&capture(&d,&batch));
@@ -50,12 +57,30 @@ fn frame_transitions() {
             q=expected;
             q[1]=0;
             q[5]=1;
+            let before=q;
+            if prior!=2 {
+                q[11]=d.serial;
+                q[13]=0;
+                q[21]=1;
+                compare!(gv_present_step,before,q,1);
+            }
             if r!=R::SUCCESS {
                 d.cx.ledger.borrow_mut().armed=Some((Point::Present,r));
-                if r==R::SUBOPTIMAL_KHR {q[4]=1;} else {q[2]=1;q[3]=wire(r);}
+                if prior!=2 {
+                    if r==R::SUBOPTIMAL_KHR {q[4]=1;} else {q[2]=1;q[3]=wire(r);}
+                }
             }
             d.present(&mut batch);
             expected=q;
+            expected[20]=d.cx.native_loss.get() as u64;
+            expected[21]=2;
+            if let Some((23,reason))=batch.faults.last() {
+                expected[28]=if reason.contains("says nothing") {3} else if batch.loss.is_some(){2} else {1};
+            }
+            if let Some((slot,image))=d.surfaces[&7].chain.as_ref().unwrap().pending {
+                expected[23]=slot as u64;
+                expected[24]=image as u64;
+            }
             expected[6..19].copy_from_slice(&capture(&d,&batch));
             compare!(gv_present_step,q,expected,0);
             d.answer_presents(SubmissionId(9),batch);

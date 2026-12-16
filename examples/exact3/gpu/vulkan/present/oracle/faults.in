@@ -50,3 +50,29 @@ fn fault_delivery() {
         }
     }
 }
+
+#[test]
+fn fault_delivery_with_flights() {
+    for inject in [false,true] {
+        for count in 0..=2 {
+            let mut d=VulkanDevice::new();
+            d.serial=3;
+            if inject {d.cx.trace.borrow_mut().seed=crate::trace::Seed::WrongFault;}
+            for n in 0..count {d.flight.push_back(Flight{id:SubmissionId(u64::MAX-n)});}
+            let mut b=Presentation::default();
+            b.skipped.push(42);
+            b.faults.push((9,"pending".into()));
+            let mut q=[0u64;25];
+            q[..13].copy_from_slice(&[3,0,70,0,1,1,0,inject as u64,
+                d.flight.front().is_some() as u64,d.flight.front().map_or(0,|f|f.id.0),42,9,13]);
+            d.answer_presents(SubmissionId(70),b);
+            let mut a=q;
+            let (serial,sub,ReplyBody::Fault{command_index:Some(cmd),..})=d.faults.front().unwrap() else{panic!()};
+            a[7..10].copy_from_slice(&[d.faults.len() as u64,d.replies.len() as u64,0]);
+            a[13..17].copy_from_slice(&[*serial,sub.0,*cmd as u64,13]);
+            a[17..21].copy_from_slice(&[1,d.replies.first().unwrap().submission.0,42,0]);
+            d.flight.clear();
+            compare!(gv_present_answers,q,a,0);
+        }
+    }
+}

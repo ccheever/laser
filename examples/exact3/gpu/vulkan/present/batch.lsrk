@@ -1,31 +1,23 @@
+from "presentation.lsrk" import GvPictureEntry, gv_presentation_store
+
 // A successful acquisition produces a unique view. Sort by view for
 // lookups and retain its acquisition ordinal for presentation. Readback
 // IDs are full u64 values and live in a side arena indexed by ordinal.
-fn gv_batch_lower(rows: Arena[GvPictureEntry], view: u32) -> u32:
-	facets fuel
-	var lo: u32=0
-	var hi=rows.len
-	while lo<hi:
-		let mid=lo+(hi-lo)/2
-		let row=rows.at(mid)
-		if row.view<view: lo=mid+1
-		else: hi=mid
-	return lo
-
 fn gv_batch_insert(edit rows: Arena[GvPictureEntry], item: GvPictureEntry) -> u32:
 	facets fuel
 	requires item.ordinal==rows.len
-	let at=gv_batch_lower(rows:, view: item.view)
-	if at<rows.len:
-		let next=rows.at(at)
-		if next.view==item.view: return 4
-	if not rows.push(item): return 3
+	requires item.consumed==0
+	// Store replaces a duplicate. Reject that private table before any
+	// output reaches the loan. Otherwise sort the appended row in place.
+	if not gv_presentation_store(edit rows:, item:): return 3
+	if rows.len==item.ordinal: return 4
 	var j=item.ordinal
-	while j>at:
+	while j>0:
 		let prev=rows.at(j-1)
+		if prev.view<item.view: break
 		rows[j]=prev
 		j-=1
-	rows[at]=item
+	rows[j]=item
 	return 0
 
 // Header: 0 assemble, 1 lookup, then query id and output position.

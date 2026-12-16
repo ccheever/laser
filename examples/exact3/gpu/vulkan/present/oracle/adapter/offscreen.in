@@ -48,5 +48,64 @@ fn admission_and_pending_readback() {
     d.surfaces.get_mut(&id.0).unwrap().chain.as_mut().unwrap().readable=false;
     assert!(d.read_surface(id,0).unwrap_err().starts_with("the window does not support"));
     assert_eq!(d.surfaces[&id.0].read,Some(u64::MAX));
+    assert!(!d.surface_lost(id));
+    d.surfaces.get_mut(&id.0).unwrap().status=SurfaceStatus::Lost;
+    assert!(d.surface_lost(id));
     d.detach_surface(id).unwrap();
+    assert!(!d.surface_lost(id));
+}
+
+#[test]
+fn uncertain_keeps_pending_credit() {
+    let mut d=VulkanDevice::new();
+    let surface=SurfaceId(5);
+    d.attach_headless_surface(surface,SIZE,Format::Bgra8Unorm).unwrap();
+    let target=PresentTarget::Surface{surface,texture:Handle::new(0,1)};
+    let batch=d.acquire_surfaces(&Frame{commands:vec![Command::Present{target}],bytes:vec![]}).unwrap();
+    let before=d.surfaces[&5].chain.as_ref().unwrap().pending.unwrap();
+    d.uncertain_surfaces(&batch,1<<34);
+    let c=d.surfaces[&5].chain.as_ref().unwrap();
+    assert_eq!((c.last,c.pending,c.slots[before.0].last),(1<<34,Some(before),0));
+}
+
+#[test]
+fn terminal_present_skips_the_second_native_call() {
+    for result in [R::ERROR_DEVICE_LOST,R::ERROR_UNKNOWN] {
+        let mut d=VulkanDevice::new();
+        let mut commands=vec![];
+        for id in [8,2] {
+            let surface=SurfaceId(id);
+            d.attach_headless_surface(surface,SIZE,Format::Bgra8Unorm).unwrap();
+            let target=PresentTarget::Surface{surface,texture:Handle::new(0,1)};
+            commands.push(Command::Present{target});
+        }
+        let mut batch=d.acquire_surfaces(&Frame{commands,bytes:vec![]}).unwrap();
+        d.cx.ledger.borrow_mut().armed=Some((ffi::Point::Present,result));
+        d.serial=1;
+        d.present(&mut batch);
+        assert_eq!(d.cx.native_loss.get(),result==R::ERROR_DEVICE_LOST);
+        assert_eq!(batch.loss,Some(result));
+        assert_eq!(batch.faults.len(),1);
+        assert_eq!(batch.skipped.iter().map(|&s|s as u64).collect::<Vec<_>>(),[8,2]);
+        let second=d.surfaces[&2].chain.as_ref().unwrap();
+        assert_eq!((second.pending,second.last),(None,1));
+        assert!(!second.images.iter().any(|i|i.fence_pending));
+        d.completed=1;
+        d.answer_presents(SubmissionId(8),batch);
+        assert!(d.loss.is_some());
+    }
+}
+
+#[test]
+fn flight_trace_redirects_the_fault_only() {
+    let mut d=VulkanDevice::new();
+    d.attach_headless_surface(SurfaceId(1),SIZE,Format::Bgra8Unorm).unwrap();
+    d.cx.trace.borrow_mut().seed=crate::trace::Seed::WrongFault;
+    d.flight.push_back(Flight{id:SubmissionId(u64::MAX)});
+    d.cx.ledger.borrow_mut().armed=Some((ffi::Point::Present,R::ERROR_OUT_OF_HOST_MEMORY));
+    d.show(1).unwrap();
+    d.flight.clear();
+    assert_eq!(d.replies.len(),2);
+    assert_eq!(d.replies[0].submission,SubmissionId(1));
+    assert_eq!(d.replies[1].submission,SubmissionId(u64::MAX));
 }

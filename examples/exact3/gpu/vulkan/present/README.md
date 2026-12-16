@@ -15,7 +15,7 @@ plan. A planned operation earns no credit until exercised.
 | Picture (image, view, index, wait, signal, command, format, extent, rotation, readback), Presentation (pictures, skipped), has_fault | GvPictureEntry, gv_present_batch, gv_present_ready, gv_present_picture, gv_acquire, gv_present_step | One frame owns command order, readback transfers, skipped IDs and faults until publication. |
 | GraphicsQueue::surface_live, check_attach, check_extent, attach_headless_surface, attach, attach_created, own_surface | gv_present_extent, gv_surface_step, gv_present_registry | Validate before dispatch. The queue publishes the resource table entry only on acceptance. |
 | surface_error, fault, queued, Queued | gv_present_step, gv_present_queued, gv_present_reason | K classifies raw results. The generation retains fault text through the serial barrier. |
-| rebuild_surface, resize_surface, resize_window, resize, read_surface, surface_lost, detach_surface | gv_surface_step | A view retains its requested size through a window race. Failed closure keeps ownership. |
+| rebuild_surface, resize_surface, resize_window, resize, read_surface, surface_lost, detach_surface | gv_surface_step, gv_present_registry | A view retains its requested size through a window race. Failed closure keeps ownership. |
 | picture, acquire_surface, acquire_surfaces, uncertain_surfaces, present | gv_present_picture, gv_acquire, gv_present_step | Visit each view once in first-command order. Uncertain submission records the serial. Only accepted submission consumes acquisition. |
 | picture_receipt, unreported, flush_timing, flush_all_timings, poll_timings, PacedVulkanDevice::timing_expiry, earliest_timing_expiry, pending_timings | gv_present_notice, gv_present_receipt, gv_present_timing, core gv_timing_step | Per-view queues retain submissions until report, expiry, eviction or drain. |
 | answer_presents | gv_present_payload, gv_present_answers, gv_device_fault_publish | Publish skips before faults. Loss supersedes earlier faults. The queue owns delivery. |
@@ -24,7 +24,8 @@ plan. A planned operation earns no credit until exercised.
 ## Calling the group
 
 Read [join.txt](join.txt) in order. The joined root imports the schema
-and the shared surface, swapchain, presentation and device fault modules.
+and the shared native result, context, surface, swapchain, presentation
+and device fault modules.
 The standalone check stages those modules unchanged. It uses the same
 core timing implementation, worker VkResult formatter, base radix and
 adapter error text as the root. The window provider supplies configuration
@@ -47,7 +48,8 @@ UINT32_MAX. Keep the loan private through each transaction.
   permutation. Operation one returns a view's position or the count.
   `gv_present_ready` decides whether to rebuild before acquisition.
 * `gv_present_registry` owns sorted view rows, duplicate rejection,
-  generation checks and release on closure acknowledgement. Grow the
+  generation checks and release on closure acknowledgement. Operation 2
+  queries loss and operation 4 queries membership in word 14. Grow the
   caller-provided table on status 3 before replaying an unpublished edit.
 * `gv_surface_step` takes operations 0 through 7 for check, attach,
   resize, follow window, recover, read, detach and touched. A failure
@@ -76,6 +78,22 @@ uses `gv_acquire` for ordered view selection and refusal, then
 `gv_present_step` for each submission result. Consume only published
 prefixes. An error from recording preserves the credit.
 
+Start the 30-word submission loan in phase 0 at word 21. Word 20
+carries native loss, distinct from batch loss in word 6. Supply the
+chain handle, pending slot, pending image, image count, paced flag
+and timing capability at 22 through 27, and generation at 29.
+Status 0 needs no more work. For status 1 present directly. For
+status 2 get a tag and set exhaustion at 19 before presenting.
+Resume the same loan with the error flag, result bits and suboptimal
+flag at 2 through 4. Word 28 selects no reason, ordinary reason,
+device loss or uncertain queue loss (0 through 3). A second completion
+is invalid. The uncertain submission path only updates the chain serial.
+
+In `gv_present_answers` zero words 7 through 9 on entry except for the
+test trace. Those inputs select WrongFault, front-flight presence and
+its submission ID. Output replaces them with retained count, reply
+count and loss notification. The fault trace never redirects a skip.
+
 ## Qualification
 
 `./check.sh` compares fixed vectors, requires native, sanitized and Pilot
@@ -83,19 +101,22 @@ agreement, runs the Wasm tests and validates the mutation records.
 It also stages each file in [repro](repro) after its K provider, with
 the same shared imports as the vector tests. These five tests isolate
 host dependencies and are reported separately in policy.repro.
-`./check.sh manifest` links the explicitly listed sources in scratch.
+Two additional tests in oracle/handoffs.lsrk check cross-group records
+on all four targets. Their counts appear separately in policy.handoffs.
+`./check.sh manifest` links all production sources in scratch with the
+path adjustments documented in NOTES.md.
 `./check.sh bench` prints paired times for 500,000 three-slot acquisition
 scans and retries. It includes ABI cost. See [research](research.md).
 
-The adapter is for the portable test driver. It replaces 17 methods
-through 15 direct entries. Rust still owns live queue integration,
+The adapter is for the portable test driver. It replaces 19 methods
+through 16 direct entries. Rust still owns live queue integration,
 native object storage, the generation fault queue, dispatch, host refusal
 bytes, closure deadlines and generation-wide teardown. The remaining
 methods have differential or partial coverage only. Native WSI and the
 Linux-only Vulkan path in gpu-census require a supported machine.
 
-The differential Rust fragments have 1,601 lines. The benchmark adds
-52 Rust lines. The adapter has 583 Rust lines and 42 Python lines.
-The other 550 Python lines cover staging, observation, benchmarks,
+The differential Rust fragments have 1,716 lines. The benchmark adds
+52 Rust lines. The adapter has 634 Rust lines and 42 Python lines.
+The other 613 Python lines cover staging, observation, benchmarks,
 manifests and integration. Generated bindings, vectors and pinned
 sources are excluded from these counts.

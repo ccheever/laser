@@ -1,3 +1,5 @@
+from "surface.lsrk" import GvSurfaceEntry, gv_surface_find, gv_surface_store
+
 // Keep the BTreeMap iteration order in a generation-owned row loan.
 // Row indices are ephemeral. Every edit searches by the public view id.
 fn gv_present_load_view(q: Slice[u64], p: u32) -> GvSurfaceEntry:
@@ -18,7 +20,7 @@ fn gv_present_write_view(edit q: Slice[u64], p: u32, row: GvSurfaceEntry) -> u32
 // Operation, owner and incoming generation, live count, effect failure,
 // input GvSurfaceEntry, output lost flag, then sorted GvSurfaceEntry rows.
 // 0 attach after build, 1 detach after closure, 2 surface_lost, 3 commit
-// an edited view. Keep failed effects and stale completions unpublished.
+// an edited view, 4 membership. Keep failed effects and stale completions unpublished.
 @export_abi
 pub fn gv_present_registry(edit q: Slice[u64]) -> u32:
 	facets fuel
@@ -26,20 +28,26 @@ pub fn gv_present_registry(edit q: Slice[u64]) -> u32:
 	let capacity=(q.len-15)/9
 	if q[3]>as_u64(capacity): return 3
 	let op=q[0]
-	if op>3 or q[1]!=q[2] or q[5]>4294967295: return 4
+	if op>4 or q[1]!=q[2] or q[5]>4294967295: return 4
 	if q[4]!=0: return 2
 	let n=as_u32(q[3])
 	let key=q[5]
+	if op==2 or op==4:
+		var views: Arena[GvSurfaceEntry]=arena_new(0)
+		for i in 0..<n:
+			if not views.push(gv_present_load_view(q:, p: 15+9*i)): return 3
+		let at=gv_surface_find(rows: views, view: as_u32(key))
+		q[14]=0
+		if at<views.len:
+			let row=views.at(at)
+			if op==4 or row.status==2: q[14]=1
+		return 0
 	var pos: u32=0
 	for i in 0..<n:
 		if q[15+9*i]>=key: break
 		pos+=1
 	let base=15+9*pos
 	let found=pos<n and q[base]==key
-	if op==2:
-		q[14]=0
-		if found and q[base+8]==2: q[14]=1
-		return 0
 	if op==0:
 		if found: return 2
 		if n==capacity: return 3
@@ -56,11 +64,15 @@ pub fn gv_present_registry(edit q: Slice[u64]) -> u32:
 		return 0
 	if q[13]>2: return 4
 	let item=gv_present_load_view(q:, p: 5)
+	if found and q[base+1]!=item.native: return 4
+	var rows: Arena[GvSurfaceEntry]=arena_new(0)
+	for i in 0..<n:
+		if not rows.push(gv_present_load_view(q:, p: 15+9*i)): return 3
+	if not gv_surface_store(edit rows:, item:): return 3
 	if op==0:
 		for j in pos..<n:
-			let from_row=n-1-(j-pos)
-			let row=gv_present_load_view(q:, p: 15+9*from_row)
-			let copied=gv_present_write_view(edit q:, p: 24+9*from_row, row:)
-		q[3]+=1
-	else if q[base+1]!=item.native: return 4
-	return gv_present_write_view(edit q:, p: base, row: item)
+			let copied=gv_present_write_view(edit q:, p: 24+9*j, row: rows.at(j))
+	q[3]=as_u64(rows.len)
+	var source=pos
+	if not found: source=n
+	return gv_present_write_view(edit q:, p: base, row: rows.at(source))

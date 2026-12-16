@@ -13,7 +13,7 @@ All five ran against K. No production file is complete.
 
 The 4,034 partial lines include the 1,057-line production file and four
 test files. The replayed helper file accounts for 63 lines. These counts
-describe the scope of the files, not the number of translated lines.
+measure the scope of each file. A partial file includes untranslated code.
 
 ## Results
 
@@ -22,10 +22,10 @@ and the replay commands in README.md. The host was Darwin arm64 with
 rustc 1.100.1. Exact3 was fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
 The lane compiler reported 3214567e49a7c269f30b969994aa3e2fde1541a2.
 
-- `./check.sh` passed 1,123 vectors in 147 K tests on each of optimized
+- `./check.sh` passed 1,161 vectors in 154 K tests on each of optimized
   native, ASan/UBSan, Pilot and Wasm32. The joined group build including
-  providers had 881 of 1,432 sites approved by Lean and 551 residual.
-- The extended fixture passed 43 cases with 1,815 comparisons. The 40,440
+  providers had 907 of 1,474 sites approved by Lean and 567 residual.
+- The extended fixture passed 44 cases with 1,858 comparisons. The 40,440
   lifetime schedules checked 323,640 surface table transitions. The full
   resource lifetime assertions still need a device. The portable driver
   also exercised 64 resizes and paired fence closure after timeouts
@@ -37,19 +37,22 @@ The lane compiler reported 3214567e49a7c269f30b969994aa3e2fde1541a2.
 - With surface-tests enabled, Cargo passed 59 cases on stock and the same
   59 on the overlay. They include 46 admission, one confinement and 12
   portable presentation cases. The separate portable runs added two original
-  Android tests, an offscreen projection and a readback case. Both builds
-  passed 16 cases. The adapter substitutes 17 methods through 15 K
-  entries. The crate suite hit 14 of them. The supplemental Android
-  cases exercised the loader callback. All 15 Rust restorations and
-  all 15 corrupted K responses were detected. The loader comparison
+  Android tests and five supplemental cases. Both builds
+  passed 19 cases. The adapter substitutes 19 methods through
+  16 K entries. The crate suite hit 15 of them. All 16 Rust restorations and
+  all 16 corrupted K responses were detected. The loader comparison
   passed 1,000,000 generated lists and the formatter matched
   1,000,000 generated diagnostics. A further 1,000,000 generated
   fault payloads matched the original reply bytes and command indices.
   Controls earn no port credit.
-- `./check.sh manifest` built 57 listed sources in 15 groups with 30
-  shared modules on native64 and Wasm32. Lean approved 3,293 of 5,054
-  sites on each. This check excludes unlisted sources.
-- `npm run check` passed, including 22 budget tests and 2,475
+- Two cross-group tests passed on all four targets. One checks flight
+  completion, staging return and ordered fault publication. The other
+  checks stale callbacks, display updates, draw consumption and dispatch.
+- `./check.sh manifest` built 116 sources in 15 groups with 32 shared
+  modules on native64 and Wasm32. Lean approved 5,686 of 8,855 sites
+  on each. The scratch checkout resolved the worker and access paths
+  and the windows import alias as documented in NOTES.md.
+- `npm run check` passed, including 22 budget tests and 2,549
   references in 337 LLP documents.
 - `./check.sh bench` ran nine pairs of 500,000 acquisitions. Median
   time was 1,797,917 ns in Rust and 1,947,833 ns in K including the ABI.
@@ -57,23 +60,27 @@ The lane compiler reported 3214567e49a7c269f30b969994aa3e2fde1541a2.
   allocation in the loop. The Rust fixture added a 96-byte inline chain.
   See oracle/bench.txt for raw results. This excludes GPU and frame costs.
 
-## What changed on Update 7
+## Shared types in present.rs
 
-The initial rerun matched the stored evidence. K now sequences loader
-callbacks, checks readiness before acquisition, orders typed picture
-rows and preserves readback IDs. It formats extent, transform, native
-result and refusal diagnostics. It owns the ordered skipped views,
-receipt lookups and frame fault bytes. The adapter also calls K for
-attachment validation and readback requests. The repros cover each of
-the five unfinished files. None changed rung or status.
+No row changed status or rung. The portable adapter calls K to decide
+whether to dispatch a present, request timing, consume or restore
+pending credit, observe device loss and publish a fault. K uses the
+shared surface table for lookup and installation, the picture store
+for sorted frame rows and the queued fault store for ordered delivery.
+The five edited K files rejected 200 of 200 seeded changes. The other
+eight campaigns reused matching evidence. The unchanged survivors
+are documented above.
 
 ## Blockers and next steps
 
 1. The unmodified root `./check.sh build` exited 1 before reaching
-   present. The lead needs to reconcile the standalone worker and
-   admission owners with the root inventory, then rerun it.
+   present. Its worker paths still refer to the group root. The scratch
+   build also exposed a missing access manifest and an import alias
+   that the root builder does not recognize.
 
-       workers/join.txt omits ['workers/compiler.lsrk', 'workers/compiler_owner.lsrk', 'workers/handoff.lsrk', 'workers/warm_queue.lsrk']
+       workers/join.txt omits ['workers/owner/compiler.lsrk', 'workers/owner/compiler_owner.lsrk', 'workers/owner/handoff.lsrk', 'workers/owner/warm_queue.lsrk']
+       FileNotFoundError: [Errno 2] No such file or directory: 'access/owner/order.txt'
+       unknown import surface_entry.lsrk in windows/live.lsrk
 
 2. K handles surface transitions and sorted rows, image and fence credit,
    effect ordering, the sorted picture map, fault text and timing.
@@ -81,6 +88,11 @@ the five unfinished files. None changed rung or status.
    dispatch, queued ReplyBody values and generation teardown.
    The live host path needs the windows, clock and queue providers to
    connect those decisions to retained resources and callbacks.
+   NOTES.md specifies conversion state, full-width readback identities,
+   native release acknowledgements, reason bytes and receipt queues.
+   The flight, staging, update source and display records are exercised
+   at their boundaries. Production ownership belongs to the queue,
+   access and clock groups.
 3. The shipping library excludes macOS. The Android target check exited
    101. The installed targets are macOS arm64 and Wasm32. The Android
    double needs a Vulkan loader, headless surface and synchronization
