@@ -28,4 +28,9 @@ fn history_short_turns() {
             assert!(s.record(&range).unwrap().is_empty(), "{range:?}");
         }
     }
+    let rank = s.journal.len();
+    s.between
+        .extend((0..513).map(|_| (rank, super::Between::ResetPresentation)));
+    assert_eq!(s.record(&Range::Since(None)).unwrap(), before);
+    assert!(s.record(&Range::Last).unwrap().is_empty());
 }

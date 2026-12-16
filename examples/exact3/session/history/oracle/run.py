@@ -139,6 +139,9 @@ def main():
             if mode=="sweep":
                 path=build/"mutant.lsrk"
                 cases=replay()
+                if len(sys.argv)>2:
+                    assert sys.argv[2]=="pages"
+                    cases=cases[cases.index("fn ses_history_scan_at("):]
                 path.write_text(code+cases)
                 run(laser,"build",path,"--target=wasm32","--release","--lean","-o",build/"mutant.wasm")
                 assert int(run("node","oracle/wasm.js",build/"mutant.wasm").stdout)==cases.count("pub fn test_")>0
@@ -156,6 +159,8 @@ def main():
         workspace()
         gates.focused(work,ws,run,report[phase],sys.argv[2])
         return
+    import sweeps
+    report[phase]['sweeps']=sweeps.verify(report['compiler_pin'])
     verify(code)
     phase = "rung2"
     if mode!="k-only":

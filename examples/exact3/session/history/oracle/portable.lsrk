@@ -286,3 +286,116 @@ pub fn test_ses_history_capture() -> bool:
 	if ses_history_capture(edit entries: rows.as_mut_slice(),rank: 0,turn: 0,tag: 0,operation: 4,source: 0,arrival: false,change: false): return false
 	if ses_history_capture(edit entries: rows.as_mut_slice(),rank: 0,turn: 0,tag: 0,operation: 0,source: 3,arrival: false,change: false): return false
 	return rows[0].turn==5 and rows[1].turn==1
+
+fn ses_history_scan_at(tag: u32, rank,cursor,limit,seen: u64) -> SesHistoryScan:
+	return SesHistoryScan(tag:,rank:,cursor:,limit:,seen:,first: 0,winner: 0,kind: 0,local: 0)
+
+pub fn test_ses_history_window_resume() -> bool:
+	let m: u64=4294967295
+	var entries: FixedArray[SesBetween,4]=fixed_new()
+	entries[0]=ses_between_new(turn: m-1,tag: 0,op: 1,arrival: 0,change: 0,source: 0)
+	entries[1]=ses_between_new(turn: m,tag: 0,op: 2,arrival: 0,change: 0,source: 0)
+	entries[2]=ses_between_new(turn: m+1,tag: 0,op: 3,arrival: 0,change: 0,source: 0)
+	entries[3]=ses_between_new(turn: m+1,tag: 2,op: 1,arrival: 0,change: 0,source: 0)
+	var rows: FixedArray[SesHistoryWideRow,2]=fixed_new()
+	var s=ses_history_scan_at(tag: 2,rank: m,cursor: m-1,limit: m+2,seen: m-1)
+	if ses_history_window(edit scan: s,entries: entries.as_slice(),final: true,edit rows: rows.as_mut_slice())!=2: return false
+	if s.rank!=m+1 or s.local!=2 or s.first!=m or s.seen!=m+1: return false
+	if rows[0].rank!=m or rows[0].cursor!=m+1 or rows[0].kind!=8: return false
+	if rows[1].rank!=m or rows[1].cursor!=m+1 or rows[1].kind!=11: return false
+	if ses_history_window(edit scan: s,entries: entries.as_slice(),final: true,edit rows: rows.as_mut_slice())!=2: return false
+	if rows[0].rank!=m+1 or rows[0].cursor!=m+2 or rows[0].kind!=9: return false
+	if rows[1].rank!=m+1 or rows[1].cursor!=m+3 or rows[1].kind!=11: return false
+	if s.local!=4 or s.rank!=m+2: return false
+	s=ses_history_scan_at(tag: 2,rank: m,cursor: m+1,limit: m,seen: m-1)
+	if ses_history_window(edit scan: s,entries: entries.as_slice(),final: true,edit rows: rows.as_mut_slice())!=1: return false
+	if rows[0].kind!=9 or rows[0].cursor!=m+2 or rows[0].rank!=m+1: return false
+	s=ses_history_scan_at(tag: 1,rank: m,cursor: m+1,limit: m,seen: m-1)
+	if ses_history_window(edit scan: s,entries: entries.as_slice(),final: true,edit rows: rows.as_mut_slice())!=1: return false
+	if rows[0].kind!=8 or rows[0].cursor!=m+1 or rows[0].rank!=m: return false
+	s=ses_history_scan_at(tag: 1,rank: m,cursor: m+3,limit: m,seen: m-1)
+	if ses_history_window(edit scan: s,entries: entries.as_slice(),final: true,edit rows: rows.as_mut_slice())!=1: return false
+	if rows[0].kind!=11 or rows[0].cursor!=m or rows[0].rank!=m-1: return false
+	s=ses_history_scan_at(tag: 0,rank: m+1,cursor: m+3,limit: m,seen: m-1)
+	if ses_history_window(edit scan: s,entries: entries.as_slice(),final: false,edit rows: rows.as_mut_slice())!=0: return false
+	if s.winner!=m+2 or s.kind!=9 or s.local!=0 or s.seen!=m+3: return false
+	s=ses_history_scan_at(tag: 0,rank: 0,cursor: 0,limit: 0,seen: 0)
+	return ses_history_window(edit scan: s,entries: entries.as_slice(),final: true,edit rows: rows.as_mut_slice())==0
+
+pub fn test_ses_history_full_window() -> bool:
+	var entries: FixedArray[SesBetween,2]=fixed_new()
+	var rows: FixedArray[SesHistoryWideRow,2]=fixed_new()
+	entries[0]=ses_between_new(turn: 0,tag: 0,op: 1,arrival: 0,change: 0,source: 0)
+	entries[1]=ses_between_new(turn: 0,tag: 0,op: 2,arrival: 0,change: 0,source: 0)
+	var s=ses_history_scan_at(tag: 2,rank: 0,cursor: 0,limit: 3,seen: 0)
+	if ses_history_window(edit scan: s,entries: entries.as_slice(),final: true,edit rows: rows.as_mut_slice())!=2: return false
+	if s.local!=2 or rows[0].kind!=0 or rows[1].kind!=8: return false
+	if ses_history_window(edit scan: s,entries: entries.as_slice(),final: true,edit rows: rows.as_mut_slice())!=2: return false
+	if s.rank!=2 or rows[0].rank!=0 or rows[1].rank!=1: return false
+	if ses_history_window(edit scan: s,entries: entries.as_slice(),final: true,edit rows: rows.as_mut_slice())!=1: return false
+	if s.seen!=2 or rows[0].cursor!=2 or rows[0].rank!=2: return false
+	return true
+
+pub fn test_ses_history_release_pages() -> bool:
+	var single: FixedArray[SesHistoryDropped,1]=fixed_new()
+	if ses_history_release(edit rows: single.as_mut_slice(),ticket: 0,origin: 1,cursor: 2)!=0: return false
+	if single[0].origin!=1 or single[0].cursor!=2: return false
+	var rows: FixedArray[SesHistoryDropped,3]=fixed_new()
+	rows[0]=SesHistoryDropped(ticket: 1,origin: 0,cursor: 0)
+	rows[1]=SesHistoryDropped(ticket: 3,origin: 0,cursor: 0)
+	rows[2]=SesHistoryDropped(ticket: 5,origin: 0,cursor: 0)
+	if ses_history_release(edit rows: rows.as_mut_slice(),ticket: 0,origin: 1,cursor: 2)!=-1: return false
+	if ses_history_release(edit rows: rows.as_mut_slice(),ticket: 6,origin: 1,cursor: 2)!=1: return false
+	if ses_history_release(edit rows: rows.as_mut_slice(),ticket: 2,origin: 1,cursor: 2)!=0: return false
+	if rows[1].origin!=0: return false
+	if ses_history_release(edit rows: rows.as_mut_slice(),ticket: 3,origin: 4294967296,cursor: 4294967297)!=0: return false
+	if ses_history_release(edit rows: rows.as_mut_slice(),ticket: 3,origin: 4294967297,cursor: 1)!=0: return false
+	if rows[1].ticket!=3 or rows[1].origin!=4294967296 or rows[1].cursor!=4294967297: return false
+	if ses_history_release(edit rows: rows.as_mut_slice(),ticket: 1,origin: 4294967295,cursor: 0)!=0: return false
+	if ses_history_release(edit rows: rows.as_mut_slice(),ticket: 5,origin: 4294967297,cursor: 1)!=0: return false
+	return rows[0].origin==4294967295 and rows[2].origin==4294967297
+
+fn ses_history_empty_query() -> SesHistoryQuery:
+	return SesHistoryQuery(issue: 0,item: 0,settled: 0,reason: 0,next: 0,replace: 0,cancel: 0,deliver: 0)
+
+pub fn test_ses_history_fact_pages() -> bool:
+	var q=ses_history_empty_query()
+	let n: u64=4294967296
+	if ses_history_event(edit q:,ticket: 0,rank: n,item: 1,tag: 1,id: 2,same: false): return false
+	if ses_history_event(edit q:,ticket: 0,rank: n,item: 1,tag: 2,id: 0,same: true): return false
+	if q.issue!=0 or q.cancel!=0: return false
+	if ses_history_event(edit q:,ticket: 0,rank: n,item: n+1,tag: 1,id: 0,same: false): return false
+	if q.issue!=n or q.item!=n+1: return false
+	if ses_history_event(edit q:,ticket: 0,rank: n,item: 0,tag: 2,id: 0,same: false): return false
+	if ses_history_event(edit q:,ticket: 0,rank: n+1,item: 0,tag: 2,id: 1,same: false): return false
+	if ses_history_event(edit q:,ticket: 0,rank: n+1,item: 0,tag: 3,id: 1,same: false): return false
+	if q.cancel!=0 or q.deliver!=0: return false
+	if ses_history_event(edit q:,ticket: 0,rank: n+1,item: 0,tag: 3,id: 0,same: false): return false
+	if ses_history_event(edit q:,ticket: 0,rank: n+1,item: 0,tag: 0,id: 3,same: false): return false
+	if q.settled!=n+1 or q.reason!=5 or q.deliver!=0: return false
+	var door=q
+	if ses_history_event(edit q:,ticket: 0,rank: n+2,item: 0,tag: 3,id: 0,same: false): return false
+	if not ses_history_event(edit q:,ticket: 0,rank: n+2,item: 0,tag: 0,id: 2,same: false): return false
+	if q.settled!=n+2 or q.reason!=6: return false
+	q=door
+	if ses_history_event(edit q:,ticket: 0,rank: n+2,item: 1,tag: 1,id: 8,same: true): return false
+	if ses_history_event(edit q:,ticket: 0,rank: n+2,item: 0,tag: 0,id: 3,same: true): return false
+	if q.replace!=0 or q.next!=0 or q.reason!=5 or q.settled!=n+1: return false
+	if ses_history_event(edit q:,ticket: 0,rank: n+3,item: 0,tag: 2,id: 0,same: false): return false
+	if ses_history_event(edit q:,ticket: 0,rank: n+3,item: 0,tag: 3,id: 0,same: false): return false
+	if ses_history_event(edit q:,ticket: 0,rank: n+3,item: 1,tag: 1,id: 3,same: false): return false
+	if q.cancel!=1 or q.deliver!=1 or q.replace!=0: return false
+	var other=q
+	if not ses_history_event(edit q: other,ticket: 0,rank: n+3,item: 0,tag: 0,id: 0,same: true): return false
+	if other.reason!=4: return false
+	other=q
+	if not ses_history_event(edit q: other,ticket: 0,rank: n+3,item: 0,tag: 0,id: 2,same: false): return false
+	if other.reason!=3: return false
+	if ses_history_event(edit q:,ticket: 0,rank: n+3,item: 2,tag: 1,id: 4,same: true): return false
+	if ses_history_event(edit q:,ticket: 0,rank: n+3,item: 3,tag: 1,id: 5,same: true): return false
+	if q.replace!=1 or q.next!=4: return false
+	other=q
+	if not ses_history_event(edit q: other,ticket: 0,rank: n+3,item: 0,tag: 0,id: 1,same: false): return false
+	if other.reason!=1: return false
+	if not ses_history_event(edit q:,ticket: 0,rank: n+3,item: 0,tag: 0,id: 0,same: false): return false
+	return q.reason==2 and q.settled==n+3 and q.next==4

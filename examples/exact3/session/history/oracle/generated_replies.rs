@@ -89,6 +89,7 @@ trait Carries {
     fn next_turn_index(&self) -> u64;
 }
 struct Engine {
+    padding: usize,
     rows: [k::SesHistoryTurn; 4],
     next: u64,
     admit: bool,
@@ -120,17 +121,19 @@ impl Carries for Engine {
     }
     fn turns(&self, start: u64) -> Vec<Turn> {
         assert_eq!(start, 9);
-        self.rows
-            .iter()
-            .enumerate()
-            .map(|(i, row)| Turn {
+        (0..self.padding)
+            .map(|_| Turn {
+                index: 0,
+                cause: Cause::Other,
+            })
+            .chain(self.rows.iter().enumerate().map(|(i, row)| Turn {
                 index: i as u64 + 1,
                 cause: if row.delivery == 1 {
                     Cause::Deliver(row.ticket)
                 } else {
                     Cause::Other
                 },
-            })
+            }))
             .collect()
     }
 }
@@ -164,6 +167,12 @@ pub fn trace(
     });
     let engine = Engine {
         rows,
+        padding: match i % 31 {
+            0 => 255,
+            1 => 256,
+            2 => 513,
+            _ => 0,
+        },
         next: advance,
         admit,
         verdict,

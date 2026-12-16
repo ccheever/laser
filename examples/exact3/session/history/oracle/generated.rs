@@ -14,6 +14,7 @@ mod original {
 #[path = "../src/state/layout.rs"]
 mod layout;
 mod linked_layout;
+mod linked_queries;
 mod record_linked;
 mod record_stock;
 mod replies_linked;
@@ -300,6 +301,17 @@ fn record_case(i: u32, s: &mut u64, raw: &[u8]) {
         },
     }
     .slot(&all, path);
+    let reader = linked_queries::Reader {
+        engine: Frame {
+            named,
+            ..Default::default()
+        },
+    };
+    assert_eq!(
+        reader.state(&all, path),
+        result,
+        "linked writes {i} {raw:?}"
+    );
     let mut positions = [0; 9];
     let got = k::ses_history_state(path.as_bytes(), named, &writes, &pool, &mut positions).unwrap();
     let lookup = |id: u32| {
@@ -407,6 +419,47 @@ fn record_case(i: u32, s: &mut u64, raw: &[u8]) {
                 verdict: path.into(),
             },
         };
+    }
+    assert_eq!(
+        reader.request(&all, ticket),
+        original::ask(&all, ticket).ok(),
+        "linked query {i} {raw:?}"
+    );
+    if i < 512 {
+        let mut wide = vec![entry(0); 257];
+        wide.extend_from_slice(&all);
+        if i == 0 {
+            let long = "界".repeat(24000);
+            wide[255].writes.push(Written {
+                path: long.clone(),
+                new: "value".into(),
+                old: Some("".into()),
+                at: None,
+            });
+            wide[255].issued.push(issue(ticket, &long));
+            wide[256].issued.push(issue(other, &long));
+            wide[256].cancelled.push(ticket);
+            assert_eq!(
+                reader.state(&wide, &long),
+                State {
+                    engine: reader.engine
+                }
+                .slot(&wide, &long)
+            );
+        }
+        assert_eq!(
+            reader.request(&wide, ticket),
+            original::ask(&wide, ticket).ok(),
+            "wide request {i}"
+        );
+        assert_eq!(
+            reader.state(&wide, path),
+            State {
+                engine: reader.engine
+            }
+            .slot(&wide, path),
+            "wide state {i}"
+        );
     }
     let mut facts = vec![];
     pool.clear();
@@ -694,6 +747,7 @@ fn main() {
             "ses_history_message",
             "display_f64",
             "record_traces",
+            "query_traces",
             "ses_history_restore",
         ] {
             counts.insert(name, iterations);

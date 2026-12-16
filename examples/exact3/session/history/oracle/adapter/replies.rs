@@ -13,24 +13,27 @@ impl<E: Carries + crate::Resolved + crate::Provenance> State<E> {
         let mut refusal = None;
         if k::ses_history_report(verdict as u32).unwrap() {
             let turns = self.engine.turns(start);
-            let view: Vec<_> = turns
-                .iter()
-                .map(|t| match t.cause {
-                    Cause::Deliver(ticket) => k::SesHistoryTurn {
-                        ticket,
-                        delivery: 1,
-                    },
-                    _ => k::SesHistoryTurn::default(),
-                })
-                .collect();
-            if let Some(i) = k::ses_history_refusal(ticket, &view)
-                .unwrap()
-                .checked_sub(1)
-            {
-                refusal = self
-                    .engine
-                    .detail(turns[i as usize].index)
-                    .and_then(|d| d.refusal);
+            for page in turns.chunks(256) {
+                let view: Vec<_> = page
+                    .iter()
+                    .map(|t| match t.cause {
+                        Cause::Deliver(ticket) => k::SesHistoryTurn {
+                            ticket,
+                            delivery: 1,
+                        },
+                        _ => k::SesHistoryTurn::default(),
+                    })
+                    .collect();
+                if let Some(i) = k::ses_history_refusal(ticket, &view)
+                    .unwrap()
+                    .checked_sub(1)
+                {
+                    refusal = self
+                        .engine
+                        .detail(page[i as usize].index)
+                        .and_then(|d| d.refusal);
+                    break;
+                }
             }
         }
         api::DeliveryReport { verdict, refusal }

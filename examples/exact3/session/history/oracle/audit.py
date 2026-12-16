@@ -46,6 +46,9 @@ def audit(data=None):
     if data is None:
         data=json.loads(Path("evidence.json").read_text())
     compare_suites(data)
+    import sweeps
+    assert data["rung1"]["sweeps"]==sweeps.verify(data["compiler_pin"])
+    assert data["publication_controls"]==["failure_name","binding","case"]
     portable=data["rung2"]
     import generated
     generated.verify(portable["generated"],1_000_000)

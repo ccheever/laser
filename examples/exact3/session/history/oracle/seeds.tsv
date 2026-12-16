@@ -46,3 +46,6 @@ if found.payload==nodes.len:	if found.payload!=nodes.len:
 if phase==4 and reply.response==0	if phase==4 and reply.response!=0
 place=selected.tag+1	place=selected.tag
 if arrival: time=slot	if not arrival: time=slot
+if scan.seen<=scan.cursor: continue	if scan.seen<scan.cursor: continue
+if chosen.ticket==ticket and chosen.origin==0:	if chosen.ticket==ticket:
+if same and q.replace==0:	if same:

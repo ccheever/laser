@@ -5,7 +5,7 @@ import json, os, shutil
 
 ENTRIES={"ses_why","ses_history_state","ses_history_write","ses_history_shown",
          "ses_history_request","ses_history_message","ses_history_restore",
-         "ses_history_layout","display_f64","record_traces","layout_traces","reply_traces","between_traces"}
+         "ses_history_layout","display_f64","record_traces","query_traces","layout_traces","reply_traces","between_traces"}
 
 
 def verify(observed,count):
@@ -52,6 +52,16 @@ def fixtures(ws):
     impl="\nimpl State {\n"
     yield "record_stock",rec+"\nuse super::between::Between;"+impl+ref[ref.index("    pub(super) fn record("):ref.index("    fn recorded(")]+"}\n"
     yield "record_linked",rec+"\nuse super::{k,linked_between::Between};\n"+adapter[adapter.index("// RECORD LOANS"):adapter.index("impl<E:")]+impl+adapter[adapter.index("    fn between_rows("):adapter.index("    fn recorded(")]+"}\n"
+    yield "linked_queries",("""
+use super::*;
+use super::text as message;
+pub struct Reader { pub engine:Frame }
+impl Reader {
+    fn declared_target(&self,_:&str)->Option<String>{None}
+""" + adapter[adapter.index("    fn state("):adapter.index("pub(super) fn shown_node")]
+          .replace("    fn state(","    pub fn state(").replace("    fn request(","    pub fn request(")
+        +adapter[adapter.index("fn commit_tag("):]
+        +adapter[adapter.index("fn label_text("):adapter.index("impl<E:")])
     yield "replies_stock",replies+'\n#[path="../src/state/replies.rs"] mod reference;\n'
     yield "replies_linked",replies+"""
 mod record { pub(super) use crate::text as message; }
