@@ -1214,3 +1214,36 @@ pub fn paths() {
         }
     }
 }
+
+/// kmutate on copied.lsrk: empty documents, a map too big for the first
+/// event loan, datetimes on day 01 and on 30 February of a leap year, and
+/// copy fields holding numbers that do not convert.
+pub fn copied_edges() {
+    for text in ["", "# only a comment\n"] {
+        let f = Fixture::new(&[("owners.toml", text), ("copied/a.toml", text)]);
+        f.owner("x");
+        f.copies();
+    }
+    {
+        let mut text = String::from("path='x'\n");
+        for i in 0..6000 {
+            text.push_str(&format!("k{i}={i}\n"));
+        }
+        let f = Fixture::new(&[("owners.toml", &text)]);
+        f.owner("x/y");
+    }
+    for value in ["1979-05-01", "2000-01-01T00:00:00Z", "2000-02-30", "2000-02-29T23:59:59.999999999-23:59"] {
+        let f = Fixture::new(&[("owners.toml", &format!("path='x'\nw={{ '$__toml_private_datetime'='{value}' }}\n"))]);
+        f.owner("x");
+    }
+    for fields in [
+        "path=0xFFFF_FFFF_FFFF_FFFF\nfrom='f'\noracle='o'\ncheck='c'\ngate=true\n",
+        "path='p'\nfrom=99999999999999999999\noracle='o'\ncheck='c'\ngate=true\n",
+        "path='p'\nfrom='f'\noracle='o'\ncheck='c'\ngate=99999999999999999999\n",
+        "path='p'\nfrom='f'\noracle='o'\ncheck=-9223372036854775809\ngate=true\n",
+        "path='p'\nfrom='f'\noracle='o'\ncheck='c'\ngate=true\nextra=99999999999999999999\n",
+    ] {
+        let f = Fixture::new(&[("copied/a.toml", &format!("[[copy]]\n{fields}"))]);
+        f.copies();
+    }
+}
