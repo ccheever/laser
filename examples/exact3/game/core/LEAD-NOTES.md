@@ -4009,3 +4009,21 @@ sweep failure at delivery/oracle/evidence.py line 129 and the
 wire assertion at schema/oracle/audit.py line 101. The fixes
 under Registered Delivery sweep and Schema fixture above still
 apply. Both failures precede their final group receipts.
+
+## Dependency lower bounds
+
+### Frames and Reads
+
+Use shared/depusers.lsrk with gs_banks_batch for Group.users.
+Replace the resource-only search in gc_frames_users with
+gc_dep_lower and gc_dep_next. Use the Reads tag, a and b
+unchanged. This covers all 11 variants. Keep the scope as the
+last ordering component. The lower-bound cursor resumes when
+the requested key is absent. Only the Before path charges an
+extra step for a final out-of-range entry.
+
+The probe count matches the dense OrderedMap construction.
+An incrementally rotated Rust AVL tree may take another search
+path. Use the actual K counters for the sorted bank. Keep the
+sparse and contraction work tests until their costs have been
+checked against the entire game.

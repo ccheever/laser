@@ -3789,3 +3789,22 @@ Three K tests passed on native and Wasm. Both targets matched
 1,153 observations. Lean approved 43 of 96 sites on each. The
 fixed-vector sweep rejected 37 of 40 faults. The three remaining
 changes assign the existing length at equality.
+
+## Positioning in a committed reader bank
+
+The sorted bank uses the upper middle of each remaining range
+and continues left on equality, like the ordered_subtree and
+lower_slots operations in game/data. Rust constructs a real
+OrderedMap with merge_sorted. An Ord wrapper counts each
+positioning comparison. The input supplies 104 readers in
+unsorted scope order. The 66 queries compare probes, charged
+work, yield count and an ordered fold of scope indices. Cases
+include keys between stored entries, both halves of a Look,
+a tick crossing 2^32, the maximum tick and an expired loan
+control. Sparse AVL rotations may yield different comparison
+counts for the same ordered set.
+
+Three K tests and 264 Rust observations matched on native and
+Wasm. Lean approved 37 of 132 checks per target. The first
+sweep missed a comparison at the global scope boundary. With
+that case included all 40 seeded faults were rejected.

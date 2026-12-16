@@ -1644,3 +1644,22 @@ Give a nonempty loan when progress is required. Retain the
 input for every outstanding body. Materialize compact bodies
 with gc_parsed_section on their own contiguous loan. After
 the final field require gc_section_finished.
+
+## Reader ranges
+
+Import shared/depusers.lsrk and shared/banks.lsrk. Use gc_dep_key
+with the tag and both words from Reads and a scope index. Reject
+tag 11. Use those keys for every operation on this reader bank.
+They have no byte tail. Keep both u64s of Look and the full tick
+of Before. Start gc_dep_lower against the committed bank. For
+exact readers pass the first scope to include, usually zero.
+For crossed deadlines set before to true, use a Before key with
+the prior tick and scope zero, and supply now. The lower bound
+is the prior tick plus one with saturation.
+
+Call gc_dep_next until it returns zero. One yields c.scope.
+Two refuses a stale or invalid loan. Do not edit the bank or
+reuse an epoch during the walk. c.probes counts positioning
+comparisons. c.steps includes them and counts the matches,
+plus the first entry past the deadline for a Before scan.
+Charge the difference across calls, or the final total once.

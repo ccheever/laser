@@ -1125,3 +1125,21 @@ if (name === 'sections') {
   assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16384, 1153)], values)
   console.log('Wasm matched', values.length, 'Rust sections observations')
 }
+
+if (name === 'depusers') {
+  const input = readFileSync(new URL('../oracle/base/depusers-input.txt', import.meta.url), 'utf8').trim().split(/\s+/).map(BigInt)
+  const values = readFileSync(new URL('../oracle/base/depusers.txt', import.meta.url), 'utf8').trim().split(/\s+/).map(BigInt)
+  assert.equal(input.length, 812)
+  assert.equal(values.length, 264)
+  const view = new DataView(k.memory.buffer)
+  view.setUint32(ret + 8, ret + 32, true)
+  view.setUint32(ret + 12, 812, true)
+  view.setUint32(ret + 16, ret + 16384, true)
+  view.setUint32(ret + 20, 264, true)
+  new BigUint64Array(k.memory.buffer, ret + 32, 812).set(input)
+  new Uint8Array(k.memory.buffer, ret + 16384, 264 * 8).fill(0xff)
+  assert.equal(k.laser_gc_depusers_trace(ret + 8, ret + 16, ret), 0)
+  assert.equal(new DataView(k.memory.buffer).getUint8(ret), 1)
+  assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16384, 264)], values)
+  console.log('Wasm matched', values.length, 'Rust depusers observations')
+}
