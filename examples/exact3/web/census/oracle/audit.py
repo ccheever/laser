@@ -4,6 +4,7 @@ from pathlib import Path
 import csv
 import json
 import hashlib
+import fcntl
 import os
 import re
 import shlex
@@ -12,6 +13,11 @@ import subprocess
 import sys
 
 work = Path(os.environ['TMPDIR']).parent/'audit'
+work.mkdir(parents=True,exist_ok=True)
+# Two runs sharing a target may reuse trials but must never overwrite
+# one another's active kmutate input directory.
+lock=(work/'audit.lock').open('a')
+fcntl.flock(lock,fcntl.LOCK_EX)
 root = work/'inputs'
 root.mkdir(parents=True,exist_ok=True)
 sources = Path('order').read_text().split()

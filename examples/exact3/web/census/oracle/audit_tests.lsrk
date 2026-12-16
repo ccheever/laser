@@ -97,3 +97,48 @@ pub fn test_web_census_leading_colon() -> bool:
 	var index: FixedArray[u64,1]=fixed_new()
 	if web_census_site(site: b":5",edit index: index.as_mut_slice())!=0 or index[0]!=5: return false
 	return web_census_site(site: b"node:5",edit index: index.as_mut_slice())==1 and index[0]==5
+
+pub fn test_web_census_admit_bits() -> bool:
+	for i in 0..<12:
+		let mask=web_census_admit(snapshot: false,fragment: true,embed: false,live: i!=9,style_candidate: false,root_font: i==0,scheme: i==1,unsupported_resource: i==2,clock: i==3,sequences: i==4,module_events: i==5,modules: false,surface: i==6,faces: i==7,keyframes: i==8,routes: i==10)
+		if i<11:
+			if mask!=(1<<i): return false
+		else if mask!=0: return false
+	return true
+
+pub fn test_web_census_suffix_stride() -> bool:
+	let id=b"app-auth-required"
+	if web_census_compile_refusal(id:,message: b"x for y",fix: b"",paths: b"")!=0x300000006: return false
+	if web_census_compile_refusal(id:,message: b"x for yy",fix: b"",paths: b"")!=0x300000006: return false
+	return web_census_compile_refusal(id:,message: b"x for a for z",fix: b"",paths: b"")==0x30000000c
+
+pub fn test_web_census_ancestor_edges() -> bool:
+	var table: FixedArray[u8,72]=fixed_new()
+	table[63]=1
+	table[8]=1
+	if web_census_repeated(edges: table.as_slice(),parent: 8,arm: 0)!=1: return false
+	if web_census_repeated(edges: table.as_slice(),parent: 9,arm: 0)!= -3: return false
+	table[63]=0
+	table[67]=1
+	if web_census_repeated(edges: table.as_slice(),parent: 8,arm: 0)!=1: return false
+	table[67]=0
+	return web_census_repeated(edges: table.as_slice(),parent: 8,arm: 0)==0
+
+pub fn test_web_census_walk_budget() -> bool:
+	var seen: Arena[u8]=arena_new(1)
+	var todo: Arena[u32]=arena_new(0)
+	var table: FixedArray[u8,18]=fixed_new()
+	if web_census_walk(edges: table.as_slice(),parent: 1,arm: 0,edit seen:,edit todo:)!= -1: return false
+	var visits1: Arena[u8]=arena_new(0)
+	var stack1: Arena[u32]=arena_new(1)
+	if web_census_walk(edges: table.as_slice(),parent: 1,arm: 0,edit seen: visits1,edit todo: stack1)!= -1: return false
+	var visits4: Arena[u8]=arena_new(0)
+	var stack4: Arena[u32]=arena_new(4)
+	if web_census_walk(edges: table.as_slice(),parent: 1,arm: 0,edit seen: visits4,edit todo: stack4)!= -1: return false
+	var visits8: Arena[u8]=arena_new(0)
+	var stack8: Arena[u32]=arena_new(8)
+	if web_census_walk(edges: table.as_slice(),parent: 1,arm: 0,edit seen: visits8,edit todo: stack8)!= -1: return false
+	var visits12: Arena[u8]=arena_new(0)
+	var stack12: Arena[u32]=arena_new(12)
+	if web_census_walk(edges: table.as_slice(),parent: 1,arm: 0,edit seen: visits12,edit todo: stack12)!= 0: return false
+	return true
