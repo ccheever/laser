@@ -2507,3 +2507,74 @@ on three arms and the Wasm comparison.
 No K or vectors changed. This check measured no new fault rejections.
 The new cache starts empty and imports no historical counts. The
 first full gate records its own results after checking the controls.
+
+### Clean integration build at 9103dc16d5
+
+The earlier two removed-node calls now resolve in tree/provider.lsrk.
+The clean integration branch then failed before compilation on 25
+names. Four constructors and 21 operations needed the jobs services
+and tree page operations. Adding those exposed two more dependencies.
+The text generic operations need concrete batch and hash writers,
+and the node hold moved out of the transaction's saved field record.
+
+The loader now uses the K text adapter operations, private shared
+implementations and producer files listed in PLAN.md. It stages the
+public siblings unchanged and validates nested imports of the generated
+exchange module. The portable jobs entry imports the overlay cursor
+and both operations even when neither live client is present. The
+session entry keeps the original fields.lsrk name for the field journal.
+
+The node journal moves one style hold alongside the live field save and
+the provider ticket. A take refuses a destination with a live leaf,
+live field record or an occupied style in either position. A successful
+rollback or commit passes the style back to the field finisher once.
+The existing tree journal test now runs in the joined replay. It
+exercises the wire with three source states, duplicate pushes, stale
+ordinals, wrong depth, repeated takes and final release.
+
+On compiler 3214567e a clean local merge of ff7bff8d7f built in 130
+seconds. A second clean merge of f594a2c1e6 took 160 seconds with a
+fresh compiler cache and RUST_TREE pointing at a missing path. Each
+ran `./check.sh build` without executing tests or building Rust. The
+164 source files yielded 3,145 symbols, 130 generated public records
+and 16 imported siblings. Lean approved 9,458 of 16,258 sites per
+target with 6,800 residual. Both builds and the separate replay agreed
+byte for byte on the generated entry, all its siblings, the 701,062-byte
+archive and the 603,352-byte Wasm module. The module has 451 exports
+and zero imports.
+
+The joined replay took 486 seconds. It checked 66,112 products, 1,914
+stock rows and 294 additional root rows. The shared consumer passed
+127 tests, 822 page operations, 39 calculations, 532 table entries,
+nine CLI frames, 23 tree operations and 39 negative controls. Lean
+approved 7,592 of 12,089 sites per target with 4,497 residual. Native
+O3, ASan/UBSan and Pilot ran 1,024 host inputs and 480 forwarded calls
+in 24 batches, 41 private session tests, one tree journal test and
+205 projection pairs in 13 batches.
+
+Only shared/node_journal.lsrk changed among the lead's production K
+files. The first 40 seeded faults left one survivor. Replacing the
+job or transaction mismatch with a conjunction could admit a row from
+another owner when the caller supplied a matching ticket for that
+owner. Two new cases vary these fields separately while the stored
+row stays unchanged. All 40 faults then failed the focused Pilot stage.
+The unchanged control passed all three arms. No timeout or survivor.
+The sweep used seed 1 and two jobs. The historical ledger across 43
+shared implementations still accounts for 1,669 rejections and 22
+documented survivors. Only the journal was swept again.
+
+The jobs build passed 354 standalone tests and 11 portable join tests
+on the three arms and Wasm. The earlier bookmark slice experiment
+changed the public ColdContext return type. The lead now preserves
+the pinned borrowed set on the generated Rust adapter. Its projection
+checks strict order before collecting the K keys. All 15 stock and
+15 adapted jobs probes passed, with recorded calls to insertion, view
+and lookup. This is a compatibility view on the K index. It does not
+remove the host allocation.
+
+The aggregate coverage is 35 complete files, 15 partial and 11
+replayed. The joined result excludes independent suites. In particular,
+tree needs the updated capture constructor and import, txn needs
+generated exchange imports and its service dependencies, and graph
+still lacks the peer bindings described in LEAD-NOTES.md. No group
+claim was increased by the lead's scratch repairs.

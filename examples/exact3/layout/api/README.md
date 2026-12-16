@@ -8,7 +8,7 @@ Shipping and all unported behavior stay in Rust.
 
 ## Landed group coverage
 
-At 06fc225606 all 12 groups report coverage. Each writer records only
+At 9103dc16d5 all 12 groups report coverage. Each writer records only
 its own paths. The joined build checks the assignments, rejects duplicate
 claims and reports all 61 paths in combined.reported_coverage. The
 inventory counts the final empty segment in each file. Some group ledgers
@@ -16,15 +16,17 @@ use newline counts. The report uses the inventory totals throughout.
 
 | Highest rung | Complete | Partial | Replayed | Untouched |
 |---|---:|---:|---:|---:|
-| 3 | 32 | 9 | 9 | 0 |
-| 2 | 0 | 7 | 2 | 0 |
+| 3 | 35 | 9 | 9 | 0 |
+| 2 | 0 | 4 | 2 | 0 |
 | 1 | 0 | 0 | 0 | 0 |
 | 0 | 0 | 2 | 0 | 0 |
 
+Of 26,366 lines, 11,939 are complete, 11,457 partial and 2,970 replayed.
 Core, [text](text/coverage.csv), [lists](lists/coverage.csv),
-[tree](tree/coverage.csv), [scene](scene/coverage.csv),
+[tree](tree/coverage.csv),
 [jobs](jobs/coverage.csv) and [txn](txn/coverage.csv) retain partial
 rows. [Lengths](lengths/coverage.csv), [graph](graph/coverage.csv),
+[scene](scene/coverage.csv),
 [views](views/coverage.csv), [leaf](leaf/coverage.csv) and
 [observe](observe/coverage.csv) report complete sources and any
 assigned tests as replayed. See LEAD-NOTES.md
@@ -1414,7 +1416,11 @@ consumer imports the records it uses, including nested fields. See
 adapter and independent group checks can still use their own single
 source harnesses.
 
-The tree session uses the removed-node operations from tree/journal.lsrk.
+The tree provider binds and takes removed nodes. The journal in
+tree/journal.lsrk moves child links and restores them on rewind.
+The tree node wire transports the split transaction style once.
+The joined replay calls the tree group's test_la_tree_node_journal
+through both production operations for three leaf states.
 Only the independent consumer tests use the reference loops from
 tree/undo.lsrk. The shared field journal keeps its published name
 `fields.lsrk` in the same folder as the generated record module.
@@ -1423,7 +1429,19 @@ The module build includes [the live jobs consumers](jobs/CONSUMERS)
 alongside [the jobs entry](jobs/SOURCES). The loader combines their
 imports before emitting function bodies and stages the transitive
 dependencies from shared/. Single-file callers of production("jobs")
-continue to receive the original SOURCES manifest.
+continue to receive the original SOURCES manifest. The live join also
+loads the text writers, the page and calculation clients, transaction
+owners and [live transaction operations](txn/live/SOURCES). The 130
+public records in exchange.lsrk serve both the entry and postings.
+
+The full check runs the jobs suite unchanged, then tests
+[the borrowed bookmark view](oracle/adapter/bookmark.py) on the generated
+native binding. K owns the ordered index. The Rust return type stays
+`Option<&BTreeSet<usize>>`. The conversion checks strict order before
+building the borrowed view and discards it on insertion. To run these
+probes separately, use `./jobs/check.sh build` then
+`python3 -B oracle/adapter/bookmark.py` with the same CARGO_TARGET_DIR
+and RUST_TREE pointing to the pinned workspace.
 
 Use `./check.sh build` to verify and compile the joined K with Lean
 for native64 and wasm32. It writes libcombined.a and combined.wasm
