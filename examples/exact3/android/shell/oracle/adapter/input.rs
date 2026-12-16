@@ -57,7 +57,11 @@ impl PadReservations {
                 0 => return false,
                 1 => break,
                 2 => page.resize(page.len() + 2, 0),
-                3 => panic!("attempt to add with overflow"),
+                3 => {
+                    // A wrapped spare + freed leaves zero credits.
+                    let _ = std::hint::black_box(usize::MAX) + 1;
+                    return false;
+                }
                 _ => unreachable!(),
             }
         }

@@ -55,7 +55,16 @@ fn stock_time(tv_sec:i64, tv_nsec:i64)->u64 {
     counts=list(map(int,sizes))
     assert counts
     controls=public_substitutions(work,run,args,root)
-    return dict(stock_substitutions=controls,view_cases_per_entry=int(view.split()[1]),bindings=sorted({fn for _,fn in rows}),descending_devices=counts,
+    profiles=[]
+    for overflow in ('yes','no'):
+        for debug in ('yes','no'):
+            run('rustc','--edition=2021','-O','-Coverflow-checks='+overflow,
+                '-Cdebug-assertions='+debug,'oracle/profiles.rs','-L',work,
+                '-lstatic=ash','-o',work/'profiles')
+            observed=run(work/'profiles').strip()
+            assert observed==f"checked={overflow=='yes'} debug={debug=='yes'}".lower(),observed
+            profiles.append(observed)
+    return dict(profiles=profiles,stock_substitutions=controls,view_cases_per_entry=int(view.split()[1]),bindings=sorted({fn for _,fn in rows}),descending_devices=counts,
                 stock_union_bypass='refused',changed_union_result='propagated',
                 changed_bindings=sorted({fn for _,fn in changed}),
                 clock_debug='compared',clock_overflow='values and panic texts compared',pad_overflow='compared')

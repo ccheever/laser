@@ -49,6 +49,22 @@ the ledger. Explicit renewal runs only the invalidated modules with
 two jobs and a 40-fault ceiling. The fast stage checks actual vector
 results in WebAssembly before native replay of possible survivors.
 
+### R12. Overflow settings outside the pinned workspace
+
+The reference checks overflow in both workspace profiles. With checks
+explicitly disabled, the old adapter still panicked at (18446744073,
+709551616) where the reference returned zero. Releasing a held gamepad
+button with usize::MAX spare likewise panicked where Rust returned false.
+Both mismatches reproduced in the new profile fixture before the fix.
+
+K now writes an optional second timestamp word with the wrapped answer
+and retains the checked word on failure. The gamepad overflow reply
+leaves state unchanged and refuses the event after a wrapping addition.
+The adapter invokes the host overflow operation selected by K to honor
+the caller's compilation settings. `oracle/profiles.rs` compares values,
+panic payloads, device lists, count and subsequent operations in all
+four combinations of overflow checks and debug assertions.
+
 ## Update 7 on 3214567e49
 
 Five sources are complete. Twelve have partial K implementations and

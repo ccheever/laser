@@ -22,8 +22,8 @@
       "source": "8404c960d0302ebd1add9245b875df1def30177d9a79b413854a5f47fff2a27c"
     },
     "clock": {
-      "replay": "7e5d740fa12c8b0acdce85c38a58767a5977d803956c2b4c3c5b864123709da3",
-      "source": "a51cd2e83967924745809ecb54b22e8e1e4c1e56bb3a99dbf86ba607af1938fe"
+      "replay": "c86c0030cfe2f1bc24ec684c16657189813910741214ca02e61c6912c864b565",
+      "source": "663d75a813dcd04ad0f589e5c42c87e2ac68372fab7ffe0dbc3b43cbfaf4aec2"
     },
     "contacts": {
       "replay": "e13f837a2834314a1c30f6665070299e6e8fbbe17c5a75764af1f309dfd032cd",
@@ -154,5 +154,5 @@
       "source": "b494795ec2c73e3f181ce94691804352481f4eebc49b2fa6b6e54405950907a8"
     }
   },
-  "ledger": "909ed3975763c1ec4560ec0a16cca56a6d2cedb32c4ae39b4c2ae17525361d75"
+  "ledger": "c7e807ee25c316ebbcf995828dcc67f2ae76e0600d8de6a9bd3f94d6137b8d74"
 }

@@ -41,41 +41,44 @@ platform.lsrk	83	1	thermal	false	refused	1	if thermal:
 platform.lsrk	84	1	true	false	refused	1	return ash_line(prefix: b"Unregister the Android thermal listener: ", bits: bits, signed: true, edit dest: dest)
 clock.lsrk	5	2	-%	+%	refused	1	return real-%boot
 clock.lsrk	9	1	<	<=	refused	1	return real<boot
-clock.lsrk	13	2	+%	-%	refused	0	return offset+%boot
-clock.lsrk	18	1	seconds>18446744073	false	refused	1	if seconds>18446744073: return 1
-clock.lsrk	18	1	seconds>18446744073	true	refused	1	if seconds>18446744073: return 1
-clock.lsrk	18	1	>	>=	refused	1	if seconds>18446744073: return 1
-clock.lsrk	18	3	1	2	refused	0	if seconds>18446744073: return 1
-clock.lsrk	18	3	18446744073	18446744072	refused	1	if seconds>18446744073: return 1
-clock.lsrk	18	3	18446744073	18446744074	refused	0	if seconds>18446744073: return 1
-clock.lsrk	18	3	1	0	refused	1	if seconds>18446744073: return 1
-clock.lsrk	19	3	1000000000	1000000001	refused	1	let base=seconds*1000000000
-clock.lsrk	19	3	1000000000	999999999	refused	1	let base=seconds*1000000000
-clock.lsrk	20	1	nanos>0xffffffffffffffff-base	false	refused	0	if nanos>0xffffffffffffffff-base: return 2
-clock.lsrk	20	1	nanos>0xffffffffffffffff-base	true	refused	1	if nanos>0xffffffffffffffff-base: return 2
-clock.lsrk	20	1	>	>=	refused	0	if nanos>0xffffffffffffffff-base: return 2
-clock.lsrk	20	2	-	+	refused	0	if nanos>0xffffffffffffffff-base: return 2
-clock.lsrk	20	3	2	1	refused	0	if nanos>0xffffffffffffffff-base: return 2
-clock.lsrk	20	3	0xffffffffffffffff	0x10000000000000000	refused	0	if nanos>0xffffffffffffffff-base: return 2
-clock.lsrk	20	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if nanos>0xffffffffffffffff-base: return 2
-clock.lsrk	20	3	2	3	refused	1	if nanos>0xffffffffffffffff-base: return 2
-clock.lsrk	21	2	+	-	refused	1	stamp[0]=base+nanos
-clock.lsrk	21	3	0	1	refused	1	stamp[0]=base+nanos
-clock.lsrk	22	3	0	1	refused	1	return 0
-clock.lsrk	28	1	>=	>	refused	1	if step>=2: return 0
-clock.lsrk	28	1	step>=2	true	refused	1	if step>=2: return 0
-clock.lsrk	28	1	step>=2	false	refused	1	if step>=2: return 0
-clock.lsrk	28	3	2	1	refused	1	if step>=2: return 0
-clock.lsrk	28	3	2	3	refused	1	if step>=2: return 0
-clock.lsrk	28	3	0	1	refused	0	if step>=2: return 0
-clock.lsrk	29	1	launch	false	refused	1	if launch: return step+1
-clock.lsrk	29	1	launch	true	refused	0	if launch: return step+1
-clock.lsrk	29	2	+	-	refused	1	if launch: return step+1
-clock.lsrk	29	3	1	0	refused	0	if launch: return step+1
-clock.lsrk	29	3	1	2	refused	1	if launch: return step+1
-clock.lsrk	30	2	+	-	refused	1	return step+2
-clock.lsrk	30	3	2	3	refused	1	return step+2
-clock.lsrk	30	3	2	1	refused	1	return step+2
+clock.lsrk	13	2	+%	-%	refused	1	return offset+%boot
+clock.lsrk	19	1	stamp.len>1	false	refused	1	if stamp.len>1: stamp[1]=seconds*%1000000000+%nanos
+clock.lsrk	19	1	stamp.len>1	true	refused	1	if stamp.len>1: stamp[1]=seconds*%1000000000+%nanos
+clock.lsrk	19	1	>	>=	refused	2	if stamp.len>1: stamp[1]=seconds*%1000000000+%nanos
+clock.lsrk	19	2	+%	-%	refused	1	if stamp.len>1: stamp[1]=seconds*%1000000000+%nanos
+clock.lsrk	19	3	1	2	refused	1	if stamp.len>1: stamp[1]=seconds*%1000000000+%nanos
+clock.lsrk	19	3	1000000000	1000000001	refused	1	if stamp.len>1: stamp[1]=seconds*%1000000000+%nanos
+clock.lsrk	19	3	1	0	refused	1	if stamp.len>1: stamp[1]=seconds*%1000000000+%nanos
+clock.lsrk	19	3	1000000000	999999999	refused	1	if stamp.len>1: stamp[1]=seconds*%1000000000+%nanos
+clock.lsrk	20	1	>	>=	refused	1	if seconds>18446744073: return 1
+clock.lsrk	20	1	seconds>18446744073	false	refused	1	if seconds>18446744073: return 1
+clock.lsrk	20	1	seconds>18446744073	true	refused	1	if seconds>18446744073: return 1
+clock.lsrk	20	3	1	0	refused	1	if seconds>18446744073: return 1
+clock.lsrk	20	3	18446744073	18446744074	refused	1	if seconds>18446744073: return 1
+clock.lsrk	21	3	1000000000	999999999	refused	1	let base=seconds*1000000000
+clock.lsrk	22	1	nanos>0xffffffffffffffff-base	false	refused	1	if nanos>0xffffffffffffffff-base: return 2
+clock.lsrk	22	1	>	>=	refused	1	if nanos>0xffffffffffffffff-base: return 2
+clock.lsrk	22	1	nanos>0xffffffffffffffff-base	true	refused	1	if nanos>0xffffffffffffffff-base: return 2
+clock.lsrk	22	2	-	+	refused	1	if nanos>0xffffffffffffffff-base: return 2
+clock.lsrk	22	3	0xffffffffffffffff	0x10000000000000000	refused	1	if nanos>0xffffffffffffffff-base: return 2
+clock.lsrk	22	3	2	1	refused	1	if nanos>0xffffffffffffffff-base: return 2
+clock.lsrk	22	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if nanos>0xffffffffffffffff-base: return 2
+clock.lsrk	22	3	2	3	refused	1	if nanos>0xffffffffffffffff-base: return 2
+clock.lsrk	23	2	+	-	refused	1	stamp[0]=base+nanos
+clock.lsrk	23	3	0	1	refused	1	stamp[0]=base+nanos
+clock.lsrk	24	3	0	1	refused	1	return 0
+clock.lsrk	30	1	>=	>	refused	1	if step>=2: return 0
+clock.lsrk	30	1	step>=2	true	refused	1	if step>=2: return 0
+clock.lsrk	30	1	step>=2	false	refused	1	if step>=2: return 0
+clock.lsrk	30	3	0	1	refused	1	if step>=2: return 0
+clock.lsrk	30	3	2	1	refused	1	if step>=2: return 0
+clock.lsrk	31	1	launch	false	refused	1	if launch: return step+1
+clock.lsrk	31	1	launch	true	refused	1	if launch: return step+1
+clock.lsrk	31	2	+	-	refused	1	if launch: return step+1
+clock.lsrk	31	3	1	0	refused	1	if launch: return step+1
+clock.lsrk	31	3	1	2	refused	1	if launch: return step+1
+clock.lsrk	32	2	+	-	refused	1	return step+2
+clock.lsrk	32	3	2	1	refused	1	return step+2
 view.lsrk	4	1	b>a	false	refused	1	if b>a: return b
 view.lsrk	4	1	b>a	true	refused	1	if b>a: return b
 view.lsrk	4	1	>	>=	SURVIVED	2	if b>a: return b
