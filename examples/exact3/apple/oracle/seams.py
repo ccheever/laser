@@ -74,7 +74,7 @@ def inventory():
         seen.add(path)
         assert row['seams'].split(',') == sorted(waiting[path]), path
     assert seen==set(waiting)
-    external = {'apple/tests/source_contract.rs','apple/src/no_std_rt.rs','apple/tests/ascii_measure.rs',
+    external = {'apple/tests/source_contract.rs','apple/src/no_std_rt.rs',
                 'apple/src/mac_markdown.rs','apple/src/settings/tests.rs'}
     assert set(paths)-seen == external
     names = list(dict.fromkeys(owners[s['seam']] for s in seams))

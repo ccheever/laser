@@ -1,9 +1,8 @@
 # Apple integration notes
 
 The frozen record file and the 47 path assignments are unchanged.
-Commit ba7a3ec489 opened every group except lead. The lead resumed
-snapshot in 3be651feae. Each existing group
-directory has its own ledger and check. Use that work when taking a group.
+Commit ba7a3ec489 opened every group except lead. The lead yielded
+snapshot to its landed writer at 9103dc16d5. Each group directory has its own ledger and check. Use that work when taking a group.
 The lead runs the combined tests in scratch. Only a group writer updates
 that group's implementation or report.
 
@@ -21,13 +20,13 @@ Snapshot, canvas and session have copies from aa4e82d684. The merged
 scene/pixel_grid.lsrk, canvas/list.lsrk, location/url.lsrk and
 plan/observe/vendor/num/{records,utf8}.lsrk changed upstream. The
 unfiltered provider comparison first stopped on the records file.
-The combined runner will verify these copies against their published
+The combined runner verifies these copies against their published
 revision in scratch. Each affected group should refresh its own vendor
 copies and associated evidence when adopting the new interfaces.
 
 ## Imports by group
 
-Use [EXPORTS.md](EXPORTS.md) for signatures and [NEEDS.md](NEEDS.md) for provider work. Each row below gives the Rust responsibility to replace, its shared K module and the affected file lengths. Paths are relative to the Exact3 root. A file may need several replacements. Only the controller has moved to complete in this pass. Adopted means one checked consumer uses the interface. Waiting counts exclude a path once its entire obligation is met.
+Use [EXPORTS.md](EXPORTS.md) for signatures and [NEEDS.md](NEEDS.md) for provider work. Each row below gives the Rust responsibility to replace, its shared K module and the affected file lengths. Paths are relative to the Exact3 root. A file may need several replacements. The new ledgers close four Canvas paths and two text tests. Adopted means one checked consumer uses the interface. Waiting counts exclude a path once its entire obligation is met.
 
 ## Lead
 
@@ -170,7 +169,6 @@ Import from [shared/hooks.lsrk](shared/hooks.lsrk). The operation constants sele
 
 - `apple/src/mac_text.rs` (213) — `StyledMeasure`
 - `apple/src/text.rs` (253) — `StyledMeasure`
-- `apple/tests/styled.rs` (125) — `StyledMeasure`
 
 ### labels
 
@@ -180,7 +178,6 @@ Import from [shared/labels.lsrk](shared/labels.lsrk). Store validated run bytes 
 
 - `apple/src/mac_text.rs` (213) — `Labels.entries`
 - `apple/src/text.rs` (253) — `PlatformStyledMeasure.runs`
-- `apple/tests/styled.rs` (125) — `PlatformStyledMeasure.runs`
 
 ### revisions
 
@@ -198,7 +195,6 @@ Import from [shared/sessions.lsrk](shared/sessions.lsrk). One session arena owns
 
 - `apple/src/text.rs` (253) — `SessionState`
 - `apple/src/tier2_text.rs` (864) — `SessionState`
-- `apple/tests/styled.rs` (125) — `SessionState`
 
 ## Canvas
 
@@ -214,9 +210,7 @@ Import from [shared/frames.lsrk](shared/frames.lsrk). Frame rows point into the 
 
 `AppleFrameRow`, `apple_shared_frame_begin`, `apple_shared_frame_append`, `apple_shared_frame_find`, `apple_shared_frame_settle`.
 
-- `apple/canvas/commands.rs` (91) — `Frame.rows`
 - `apple/canvas/session.rs` (751) — `Frame.rows`, `SessionDrawing.acknowledgement`
-- `apple/canvas/session_inputs_tests.rs` (221) — `Frame.rows`, `SessionDrawing.acknowledgement`
 
 ### hooks
 
@@ -224,8 +218,6 @@ Import from [shared/hooks.lsrk](shared/hooks.lsrk). The operation constants sele
 
 `apple_shared_hook_styled_measure`, `apple_shared_hook_begin`, `apple_shared_hook_finish`.
 
-- `apple/canvas/min_content.rs` (158) — `StyledMeasure`
-- `apple/canvas/min_content_tests.rs` (53) — `StyledMeasure`
 - `apple/canvas/session.rs` (751) — `StyledMeasure`
 
 ### labels
@@ -234,8 +226,6 @@ Import from [shared/labels.lsrk](shared/labels.lsrk). Store validated run bytes 
 
 `apple_shared_measure_append`.
 
-- `apple/canvas/min_content.rs` (158) — `PlatformStyledMeasure.runs`
-- `apple/canvas/min_content_tests.rs` (53) — `PlatformStyledMeasure.runs`
 - `apple/canvas/session.rs` (751) — `PlatformStyledMeasure.runs`
 
 ### retirements
@@ -245,7 +235,6 @@ Import from [shared/retirements.lsrk](shared/retirements.lsrk). Keep recorder ID
 `AppleRetirement`, `apple_shared_retire_extend`, `apple_shared_retire_front`, `apple_shared_retire_post`.
 
 - `apple/canvas/session.rs` (751) — `SessionDrawing.retirements`
-- `apple/canvas/session_inputs_tests.rs` (221) — `SessionDrawing.retirements`
 
 ### revisions
 
@@ -254,7 +243,6 @@ Import from [shared/revisions.lsrk](shared/revisions.lsrk). Find by identity and
 `apple_shared_revision_find`, `apple_shared_revision_lend`, `apple_shared_revision_live`, `apple_shared_revision_drop`.
 
 - `apple/canvas/session.rs` (751) — `RevisionLoan`
-- `apple/canvas/session_inputs_tests.rs` (221) — `RevisionLoan`
 
 ### sessions
 
@@ -263,7 +251,6 @@ Import from [shared/sessions.lsrk](shared/sessions.lsrk). One session arena owns
 `apple_shared_session_find`, `apple_shared_session_open`, `apple_shared_session_turn`, `apple_shared_session_take`.
 
 - `apple/canvas/session.rs` (751) — `SessionState`
-- `apple/canvas/session_inputs_tests.rs` (221) — `SessionState`
 
 ### wakes
 

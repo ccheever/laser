@@ -3,8 +3,8 @@
 Experimental work at the pinned Exact3 revision. [PLAN.md](PLAN.md) describes
 the lifetime of every shared store. [GROUPS.tsv](GROUPS.tsv) assigns the
 47 files. Root [coverage.csv](coverage.csv) covers the seven lead files.
-The lead also owns [snapshot](snapshot/README.md). The seven other groups
-are ready and open. Each has landed work and its own ledger. The
+The eight other groups, including the staffed [snapshot](snapshot/README.md)
+group, are ready and open. Each has landed work and its own ledger. The
 combined check stages a copy of each landed group regardless of staffing
 state. Group evidence from this run stays in the scratch workspace and
 [combined-evidence.json](combined-evidence.json). Shipping Rust stays in
@@ -12,9 +12,9 @@ place. The interface below includes planned work.
 
 ## Shared Apple state
 
-[SEAMS.tsv](SEAMS.tsv) ranks 34 named Rust responsibilities. Ten have a
-checked consumer and 24 are published for adoption. The [path map](shared/waiting.tsv)
-has 31 distinct waiting paths and 12,622 Rust lines. A file can need several
+[SEAMS.tsv](SEAMS.tsv) ranks 34 named Rust responsibilities. Eighteen have a
+checked consumer and 16 are published for adoption. The [path map](shared/waiting.tsv)
+has 26 distinct waiting paths and 11,974 Rust lines. A file can need several
 interfaces. These numbers include work outside the shared modules.
 
 [EXPORTS.md](EXPORTS.md) lists 33 frozen records, 12 additional records and
@@ -94,7 +94,7 @@ the same entries. The Rust tests retain their original symbols.
 | `src/snapshot` — `exact_snapshot_all`, `exact_snapshot_place`, `exact_snapshot_children`, `exact_snapshot_row` | `apple_snapshot_all`, `apple_snapshot_place`, `apple_snapshot_children`, `apple_snapshot_row` | Held scene |
 | `src/snapshot` — `exact_snapshot_node_table_mask`, `exact_snapshot_side_text`, `exact_snapshot_visit_reorders`, `exact_snapshot_title` | `apple_snapshot_node_table_mask`, `apple_snapshot_side_text`, `apple_snapshot_visit_reorders`, `apple_snapshot_title` | Held scene |
 | `src/snapshot` — `exact_snapshot_apply_measured` | `apple_snapshot_apply_measured` | Held scene |
-| `src/observation` — `exact_snapshot_observe` | `apple_snapshot_observe`, `apple_snapshot_accessible`, `apple_snapshot_copy_bytes` | Held lends live order and resolved roles. K selects nodes and the complete copy count. |
+| `src/observation` — `exact_snapshot_observe` | `apple_snapshot_render`, `apple_snapshot_observe`, `apple_snapshot_publish` | Held lends its scene. K derives the probe order and writes a complete document if it fits. |
 | `src/gestures` — `new`, `observe`, `register_dsl`, `sample_transform` | `apple_gestures_new`, `apple_gestures_observe`, `apple_gestures_register_dsl`, `apple_gestures_sample_transform` | Gesture session |
 | `src/gestures` — `handoff_bounds`, `primary_gesture_id`, `remove`, `scroll_arbitration` | `apple_gestures_handoff_bounds`, `apple_gestures_primary_gesture_id`, `apple_gestures_remove`, `apple_gestures_scroll_arbitration` | Gesture session |
 | `src/gestures` — `step_pointer`, `advance`, `next_deadline`, `detach_node` | `apple_gestures_step_pointer`, `apple_gestures_advance`, `apple_gestures_next_deadline`, `apple_gestures_detach_node` | Gesture session |
@@ -205,12 +205,15 @@ Rust toolchain, offline Cargo cache and Node. Keep all outputs outside
 the reference checkout.
 
 * `./check.sh build` compiles all nine groups in dependency order. It
-  force-loads 13 native archives and builds the joined K for native64
+  force-loads 20 native archives and builds the joined K for native64
   and wasm32 with release optimization and Lean. Look under
   `$CARGO_TARGET_DIR/apple-joined/fleet` for `libjoined.a` and
   `joined.wasm`. The command runs no tests or Rust builds. Source or
   link errors and either failed target return nonzero. See the
-  [clean build results](build-evidence.json).
+  [clean build results](build-evidence.json). Five copied dependencies
+  from aa4e82d684 differ from the current upstream tree. The runner
+  [checks their release hashes](oracle/provider-pins.json) and stages
+  matching snapshots for the affected groups in scratch.
 * `./check.sh differential` regenerates and compares the Rust answers,
   runs three-arm replay, exercises the persistent native owner, runs
   all 372 lead Wasm tests in Node, seeds source faults, compares a
@@ -259,7 +262,7 @@ the reference checkout.
   to the walk selection. See [research.md](research.md) for raw results,
   accuracy limits, ownership and compiler issues.
 
-The root harness comprises 2,351 Python lines, 331 Rust vector lines,
+The root harness comprises 2,456 Python lines, 331 Rust vector lines,
 58 Rust catalogue comparison lines, 67 Rust storage comparison lines,
 58 Rust generator lines, seven shared vector helper lines, 47 benchmark
 lines, 271 Rust adapter and projection lines, 142 private K test lines,
@@ -277,18 +280,20 @@ interpreter arms and the separate Wasm run use the same fixed inputs.
 
 | Group | K operations | Fixed comparisons | Seeded faults | Bypasses |
 | --- | --- | ---: | ---: | ---: |
-| [Snapshot](snapshot/README.md) | Forest, publication, cache state, geometry, accessible nodes and probes | 249 | 18 | 17 |
-| [Text](text/README.md) | Offers, spans, cache guards, limits, viewport | 245 | 6 | 6 |
+| [Snapshot](snapshot/README.md) | Forest, publication, cache state, geometry, accessible nodes and probes | 275 | 17 | 15 |
+| [Text](text/README.md) | Offers, spans, cache guards, limits, viewport | 509 | 8 | 8 |
 | [Calls](calls/README.md) | Stream admission, provider routing, worker decisions | 155 | 7 | 7 |
 | [Contracts](contracts/README.md) | Ordered Swift filename exclusions | 126 | 3 | 1 |
-| [Canvas](canvas/README.md) | Command validity, backing policy, segment boundaries, input | 332 | 7 | 5 |
+| [Canvas](canvas/README.md) | Command validity, backing policy, segment boundaries, input | 551 | 8 | 6 |
 | [Window](window/README.md) | Share word stream, UTF-8 admission, resize outcomes | 217 | 8 | 6 |
 | [Session](session/README.md) | URLs, keys, dispatch, verdicts and allocator requests | 621 | 15 | 14 |
 
-The snapshot replay groups 250 recorded observations into sequences and
-adds private tests. The result controls check changed and restored answers
-for all 17 entries. Its mutation command is `./check.sh mutate held` in
-the snapshot directory when that input changes.
+Snapshot runs 253 vectors plus private cases. Its result controls check
+changed and restored answers for 15 entries. The text total includes
+359 scalar, 65 portable, one bucket, 26 wire and 58 ASCII cases. Canvas
+adds 211 extended cases to 340 scalar cases. The last two columns count
+the primary seeded faults and bypasses. See the group reports for
+separate owner and substitution controls.
 
 The Window row above counts the original wire suite. Its separate
 controller client adds 65 tests per backend, 128 Rust traces and four
