@@ -15,12 +15,22 @@ The group directory is laser/examples/exact3/gpu/vulkan/windows.
 
 ## What moved
 
-The one status change is tests/support/surface_boundary.rs, 1,247 lines,
-from partial to replayed. The ten unchanged test bodies now supply the
-underlying event histories and state changes. K tracks pending presents,
-render completion, retirement, fence ownership, loss and the displayed
-image. Rust remains the independent judge. The checker verifies a K
-route for every test name in the pin. No production file is complete.
+No row was raised in the shared-type pass. All nine requested modules
+are now used. Four commits extend the largest assigned rows in order.
+The portions verified below remain at rung 2.
+
+| Row | Added behavior | Added vectors |
+|---|---|---:|
+| present_draw.rs | Typed errors, loss and idle state, ordered pictures, pending acquisition, encoder and view leases | 39 |
+| swapchain.rs | Per-view chain lookup, retry, submission and retirement through acknowledgement | 50 |
+| swapchain/surface.rs | Feature and image queries by format and usage, gated installation and acquisition | 48 |
+| swapchain/chain.rs | Acquisition and presentation receipts, run and target filtering, phase and rearm | 284 |
+
+The earlier replay of tests/support/surface_boundary.rs covers 1,247
+lines. Ten unchanged test bodies supply event histories. K tracks
+pending presents, render completion, retirement, fence ownership,
+loss and the displayed image. Rust remains the independent judge.
+The checker verifies a K route for every test name in the pin.
 
 The other eight files cover 2,839 lines. K now stores the drawer's
 encoder and view leases, WSI loss and typed injection state, format
@@ -33,31 +43,33 @@ contains eight isolated host-import probes.
 
 ## Checks
 
-* The pre-change check on the same compiler passed 1,082 vectors in
-  122 tests per arm. File checkpoints are recorded in oracle/checkpoints.csv.
-* ./check.sh passed 36 Rust harness cases including two isolated pin
-  tests over the adapter. The other 34 generated 1,621 vectors including
-  the original 178. All 200 K tests passed on native O3, ASan with UBSan,
-  Pilot and Node wasm32. Native Lean approved 858 of 1,234 sites with
-  376 residual. Wasm replay approved 2,280 of 2,752 with 472 residual.
-* All 24 skipped exports failed as required. The additional adapter
-  challenge ran explicitly and refused all four substitutions of Rust's
-  correct answer after K dispatch. It is excluded from normal capture.
-* Seventeen files on 3214567e had 680 seeded edits. The checks refused
-  666. The other 14 have individual equivalence explanations in
+* The previous check passed 1,621 vectors in 200 tests per arm.
+  File checkpoints are recorded in oracle/checkpoints.csv.
+* ./check.sh passed 43 Rust cases including two isolated pin tests
+  over the adapter. The other 41 generated 2,042 vectors including
+  the original 178. All 252 K tests passed on native O3, ASan with
+  UBSan, Pilot and Node wasm32. Native Lean approved 1,121 of 1,663
+  sites with 542 residual. Wasm replay approved 2,884 of 3,534
+  with 650 residual.
+* Skipping each of 30 exports failed as required. All 30 independent
+  answer substitutions were detected. The isolated adapter refused
+  four further substitutions of Rust's answer after K dispatch.
+* Twenty-one files on 3214567e had 840 seeded edits. Checks refused
+  825. The other 15 have individual equivalence explanations in
   mutation-survivors.tsv. The original windows.lsrk retains 40 of 40
   refusals separately on 2f0700f0. Unchanged sweep inputs reused their
   records. Changed inputs used fixed replay, at most 40 faults and two jobs.
-* ./check.sh link passed for 62 explicitly listed sources in 15 manifests
-  and 30 shared modules plus the original schema. Both targets approved
-  3,446 of 5,103 sites with 1,657 residual. The native archive matched
+* ./check.sh link passed for 104 sources from 15 portable manifests
+  and 32 shared modules plus the original schema. Both targets approved
+  5,227 of 8,042 sites with 2,815 residual. The native archive matched
   the standalone capture digest, case list and controls. See
-  link-evidence.json. This diagnostic cannot validate missing entries.
-* ./check.sh bench repeated seven alternating pairs of 500,000 rotation
-  calls. All checksums were 23,527,663. Rust took 3.31–5.29 ms with a
-  2,293,760-byte process peak. K took 1.29–2.48 ms with a 2,277,376-byte
-  peak. See oracle/rotation-steer.csv and the initial oracle/rotation.csv.
-  Copying costs differ and neither run includes GPU work.
+  link-evidence.json and the staging details in NOTES.md. This
+  diagnostic excludes the workers session archive.
+* ./check.sh bench ran seven alternating pairs of 500,000 rotation
+  calls. Checksums were 23,527,663. Rust took 3.47–3.74 ms and K took
+  1.30–1.51 ms. Both peaked at 2,244,608 bytes including the runner.
+  See oracle/rotation-seams.csv and the earlier rotation CSV files.
+  Copying costs differ. The measurement excludes GPU work.
 * Repository npm run check passed budgets, 22 of 22 tests, issue format
   and LLP references. git diff --check passed.
 
@@ -65,14 +77,16 @@ contains eight isolated host-import probes.
 
 The root inventory command ../check.sh build stopped with
 
-    workers/join.txt omits ['workers/compiler.lsrk', 'workers/compiler_owner.lsrk', 'workers/handoff.lsrk', 'workers/warm_queue.lsrk']
+    workers/join.txt omits ['workers/owner/compiler.lsrk', 'workers/owner/compiler_owner.lsrk', 'workers/owner/handoff.lsrk', 'workers/owner/warm_queue.lsrk']
 
 An initial join limited to core, adapter and windows also failed with
 
     vulkan.lsrk: K line 1561: [LSR0102] unknown K function `gv_workers_number`
     vulkan.lsrk: K line 1562: [LSR0102] unknown K function `gv_workers_append`
 
-The full explicit manifests supply those helpers. The workers directory
+The portable manifests supply those helpers. The root runner also
+expects access/owner/order.txt while access/join.txt already lists its
+six owner files. The workers directory
 and official build are outside this group's write scope. NOTES.md records
 the lead request.
 
@@ -142,6 +156,18 @@ First mutation runs reported the following survivors.
 The second boundary run still reported one survivor on line 76. A
 corrected same-chain case caught it. Additional tests cover empty
 descriptor keys, preserved input fields, a stale release flag and
-maximum-width fixture indices. The 14 equivalents above remain recorded.
+maximum-width fixture indices. The 14 earlier equivalents remain recorded.
 Each direct host-import probe exited 2 with K line 1: expected fn or pub fn.
 The full diagnostic list and rationale are in BLOCKERS.md.
+
+## Shared-type mutation findings
+
+The first runs exposed gaps in the new checks. The owner tests now
+isolate duplicate views and chains from invalid image counts. The
+format tests exercise the largest valid unsigned values. Delivery
+tests cover equal and expired targets, a stale phase, an invalid
+receipt and the upper bound on phase rounding. The drawer tests
+distinguish width from height and check a repeated view with different
+input handles. One new mutation remains equivalent. The paired leases
+are either both released or both retained because they start held and
+have the same serial. The calls mutate only the two temporary records.
