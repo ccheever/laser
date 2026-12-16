@@ -81,3 +81,13 @@ The replacement now locates the end after the parameters method.
 The frame probe initially imported PresentTarget from render-core
 ("unresolved import") and then omitted the import ("cannot find type
 `PresentTarget`"). It now uses the device type.
+
+## Mutation sampling
+
+The expansion-plan fault changed `plan.len<3` to `plan.len<=3`.
+An oversized scratch array hid this change. The suite now lends both
+two and three words. The stage fault changed a test argument from depth
+to colour while checking only the common name prefix. The test now also
+checks the full depth stage length. The channel names and texture names
+in catalog.lsrk reproduce the same adapter source as the first projection
+(diff -qr returned 0).

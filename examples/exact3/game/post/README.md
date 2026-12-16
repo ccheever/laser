@@ -52,3 +52,14 @@ indices. Its binding drops all arenas. Typed renderer tokens and Rust
 view and effect callbacks remain in the integration tree. See research.md
 and coverage.csv for the limits of each row. No whole-crate replacement
 claim follows from the kernel tests.
+
+## Scaffolding
+
+The oracle Rust programs total 349 lines. The adapter generator and its
+scripts and constants bridge total 442 lines plus a 245-line schema.
+These counts exclude generated bindings and the copied Rust workspace.
+No scaffolding is ported source. The portable library joins the modules
+named by `modules`. Catalog literals supply static ABI names. The stage
+library imports vendored snapshot 006 number and fields. The native
+owner joins types, scale and owner after dropping the scale ABI markers.
+The device example is covered only for length framing.

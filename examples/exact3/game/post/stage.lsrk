@@ -62,4 +62,4 @@ pub fn test_gp_stage_name() -> bool:
 	let n=gp_numbered(kind: 1,number: 4294967295,edit dst: dst.as_mut_slice())
 	if n!=22 or not dst.as_slice().eq_at(0,b"post_4294967295_effect"): return false
 	let p=gp_stage(number: 42,function: b"post_1_effect",copied: false,depth: true,edit dst: dst.as_mut_slice())
-	return p>32 and dst.as_slice().eq_at(0,b"\n@fragment fn post_fragment_42")
+	return p==1588 and dst.as_slice().eq_at(0,b"\n@fragment fn post_fragment_42")

@@ -79,7 +79,8 @@ pub fn test_gp_encoding() -> bool:
 	if gp_draw(source: 0,target_linear: false,scene_linear: false,producer_depth: true,separate: false)!=0: return false
 	if not gp_register(multi: true,lit: true,timed: true,seed: false,copied: true,edit r: slots.as_mut_slice()): return false
 	if slots[0]!=3 or slots[1]!=1 or slots[2]!=272 or slots[3]!=12 or slots[4]!=2: return false
-	if gp_expand(source: 1,width: 13,height: 16,level: 2,shift: 1,linear: true,scratch: true,edit plan: slots.as_mut_slice())!=2: return false
+	if gp_expand(source: 1,width: 13,height: 16,level: 2,shift: 1,linear: true,scratch: true,edit plan: slots.as_mut_slice().take_mut(3))!=2: return false
+	if gp_expand(source: 1,width: 13,height: 16,level: 2,shift: 1,linear: true,scratch: true,edit plan: slots.as_mut_slice().take_mut(2))!=3: return false
 	return slots[0]==3 and slots[1]==6 and slots[2]==8
 
 pub fn test_gp_frames() -> bool:

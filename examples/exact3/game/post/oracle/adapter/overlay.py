@@ -1,5 +1,5 @@
 """Stage a disposable workspace. Patch production bodies only."""
-import os, json, shutil, sys
+import os, json, shutil
 from pathlib import Path
 rust=Path(os.environ['RUST_TREE'])
 work=Path(os.environ['W'])
@@ -270,11 +270,11 @@ for line in (work/'constants.txt').read_text().splitlines():
     else:
         rows[i][v[0]].append(v[2:])
 literals={}
-for line in Path('shaders.lsrk').read_text().splitlines():
+for line in (Path('shaders.lsrk').read_text()+Path('catalog.lsrk').read_text()).splitlines():
     if line.startswith('const '):
         literals[line.split(':')[0].split()[1]]=line.split('=b',1)[1]
-textures='post.scene post.a post.b post.depth bloom.1 bloom.2 bloom.3 bloom.4 bloom.5 bloom.6 ao.raw ao.blur cs.raw'.split()
-fragments='bloom_extract bloom_reduce bloom_expand bloom_compose ao_trace ao_blur_h ao_composite cs_trace cs_composite'.split()
+textures=json.loads(literals['GP_TEXTURES']).split()
+fragments=json.loads(literals['GP_FRAGMENTS']).split()
 for file,marker in [('bloom','const CHAIN:'),('ao','const AO_STEPS:'),('contact_shadows','const CS_STEPS:'),('agx','const AGX_WGSL:')]:
     replace(file,marker,'impl Effect for ','')
 for i,(name,file,_,fields) in enumerate(schema):
@@ -291,7 +291,7 @@ for i,(name,file,_,fields) in enumerate(schema):
         parts.append('SnippetField{name:'+literals[f'GP_{i}_F{j}']+',blend:ParameterKind::'+blend+'},')
     parts.append('];')
     if code&64:
-        prefix={6:'ao',7:'bloom',8:'cs'}[i]
+        prefix=json.loads(literals['GP_STEP_NAMES']).split()[i-6]
         parts.append("const STEPS: Option<&'static EffectSteps>=Some(&EffectSteps{"+f'vertex:"{prefix}_vertex",single:"{prefix}_single",steps:&[')
         for variants in rows[i].values():
             level,target,shift,filt,blend,*_=variants[0]
@@ -373,10 +373,15 @@ fn numbered(before:&str,number:usize,after:&str)->String{
 
 ''')
 # Pipeline names are also used by the baked configuration. Its separate
-# name archive only needs a decimal conversion, no shader strings.
+# fallback still uses the renderer data helpers.
 patch('lib','    name_output(kind,number as u32)','''    #[cfg(not(exact_baked_shaders))]
     { output(|dst|stage::gp_numbered(kind,number as u32,dst)) }
     #[cfg(exact_baked_shaders)]
     { let _=kind; data::text(&[before,&data::decimal(number as u64),after]) }''')
 replace('lib','        let mut source = String::from(', '        let seed = self.seeded_with', '''        let mut source=output(|dst|stage::gp_prefix(MULTI,dst));
 ''')
+
+# Project static channel strings and the scale include into Rust constants.
+patch('lib','self.ordered_instance("exact.post")','self.ordered_instance('+literals['GP_CHANNEL']+')')
+patch('scale','view.instance("exact.scene_scale")','view.instance('+literals['GP_SCALE_CHANNEL']+')')
+(src/'scale.wgsl').write_text(json.loads(literals['GP_SCALE_SOURCE']))
