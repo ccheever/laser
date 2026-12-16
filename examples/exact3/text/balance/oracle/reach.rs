@@ -1,3 +1,5 @@
+#[path = "../answers.rs"]
+mod answers;
 #[path = "../adapter/lib.rs"]
 mod port;
 use exact_layout::{Budget, LayoutUnit};
@@ -18,7 +20,8 @@ fn main() {
     assert_eq!(expected, actual);
     let trace = take_calls();
     assert!(
-        trace.starts_with(&["balance_search", "balance_search", "balance_step"]),
+        trace.len() == 12
+            && trace.starts_with(&["balance_search", "balance_search", "balance_step"]),
         "adapter skipped K"
     );
     assert!(trace[2..].iter().all(|&name| name == "balance_step"));
@@ -37,4 +40,5 @@ fn main() {
         "{} calls each for select and callback search, 1 wide skip",
         trace.len()
     );
+    answers::check();
 }

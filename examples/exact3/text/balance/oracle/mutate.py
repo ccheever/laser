@@ -35,11 +35,28 @@ edits=[
     ("ends[i]=greedy[i]","ends[i]=0"),
     ("greedy.len>BALANCE_MAX/(columns+1)","greedy.len>BALANCE_MAX"),
     ("greedy[i]<=greedy[i-1]","greedy[i]<greedy[i-1]"),
+    ("i>0 and greedy[i]<=last","i>1 and greedy[i]<=last"),
+    ("last!=count-1","last>count-1"),
+    ("columns>BALANCE_MAX/2","columns>BALANCE_MAX"),
+    ("stride==0 or not balance_finite(x: costs[base+stride-1])","stride==0"),
+    ("greedy.len<count","greedy.len<=count"),
 ]
 print("planned",len(edits),flush=True)
-for i,(before,after) in enumerate(edits):
+assert len(edits)<=40
+for i,(before,after) in enumerate(edits,1):
     assert source.count(before)==1, before
     p=d/"changed.lsrk"
+    p.write_text(replay.replace(before,after,1))
+    trace=d/f"replay-mutant-{i}.log"
+    with trace.open("w") as log:
+        subprocess.run([os.environ["LASER"], "build", p, "--target=wasm32", "--dev", "--lean", "-o", "changed.wasm"], stdout=log, stderr=log, check=True)
+        r=subprocess.run(["node",runner,"changed.wasm"],stdout=log,stderr=log,timeout=10)
+    if r.returncode:
+        assert "Error: laser_test_balance_" in trace.read_text(), before
+        print("rejected",i,"replay",flush=True)
+        continue
+    # These guards must fail in K even without the native comparator.
+    assert not (19<=i<=26 or i>=30), before
     p.write_text(source.replace(before,after))
     with (d/f"mutant-{i}.log").open("w") as log:
         subprocess.run([os.environ["LASER"],"build",p,"--release","--lean","--target=native64","--emit-abi",d/"mut","--static-lib",d/"mut/libchanged.a"],stdout=log,stderr=log,check=True)
@@ -47,13 +64,4 @@ for i,(before,after) in enumerate(edits):
         subprocess.run(["cargo","rustc","--offline","--locked","--release","--bin","balance-oracle","--","-Lnative="+str(d/"mut"),"-lstatic=changed"],stdout=log,stderr=log,check=True)
         run=subprocess.run([os.environ["CARGO_TARGET_DIR"]+"/release/balance-oracle"],stdout=log,stderr=log,timeout=10)
     assert run.returncode!=0 and "panicked" in (d/f"mutant-{i}.log").read_text(),before
-    # Require a separate failure in the K replay itself for B1 and NB6.
-    if 19 <= i+1 <= 26 or before == "greedy[i]<=greedy[i-1]":
-        assert replay.count(before) == 1
-        p.write_text(replay.replace(before, after))
-        with (d/f"replay-mutant-{i+1}.log").open("w") as log:
-            subprocess.run([os.environ["LASER"], "build", p, "--target=wasm32", "--dev", "--lean", "-o", "changed.wasm"], stdout=log, stderr=log, check=True)
-            r = subprocess.run(["node", runner, "changed.wasm"], stdout=log, stderr=log, timeout=10)
-        assert r.returncode and "Error: laser_test_balance_" in (d/f"replay-mutant-{i+1}.log").read_text(), before
-        print("K replay refused",i+1,flush=True)
-    print("rejected",i+1,repr(before),flush=True)
+    print("rejected",i,"native",flush=True)

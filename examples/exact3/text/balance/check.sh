@@ -42,7 +42,7 @@ if [ "${1:-}" = bench ]; then
     "$CARGO_TARGET_DIR/release/balance-oracle" bench
     exit
 fi
-python3 "$src/oracle/reach.py" balance | tee reach.log
-python3 "$src/oracle/mutate.py" | tee mutations.log
+python3 "$src/oracle/sweep.py" | tee mutations.log
 bash "$src/oracle/integrate.sh" | tee integration.log
+python3 "$src/oracle/reach.py" balance | tee reach.log
 python3 "$src/oracle/evidence.py" "$src"

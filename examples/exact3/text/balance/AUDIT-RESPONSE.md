@@ -53,3 +53,37 @@ cover the largest finite f64, empty and skipped jobs, the first missing
 parent slot, successful prefix measurements and the exact u32 boundary
 of the wide interface. All seven failed when reapplied to K replay.
 No equivalent mutations remain in balance.
+
+## Round 3 on aa4e82d684
+
+**R1, using the public result.** A call trace alone let a poll invoke
+balance_step and return the stock implementation's answer. The revised
+reach.py tests the adapter sources used by the integrated suites. In a
+test copy of the bindings it changes the first published endpoint from
+2 to 1 after a successful balance_step. The public result must become
+[1, 4] instead of the stock [2, 4]. Separate probes change the successful
+constructor to a skipped job and change the wide result by one.
+
+The harness enumerates the public paths, including both poll signatures.
+It builds six control binaries. Each still calls K and substitutes the
+matching stock observation for just one path. All six must fail for
+that path. A separate whole skip must fail the trace. evidence.py checks
+the 12 measured calls per selection and callback search, the wide skip,
+the changed response for each public path and the exact list of refused
+controls. I also tested a scratch adapter that called K and returned the
+Rust selection. Its normal results matched and its changed result failed.
+
+The audit confirmed the coverage row. The callback path stays at rung 3.
+balance_poll and balance_select remain at rung 2. Supplemental tests of
+those helpers are listed separately from the unmodified suites.
+
+The extra constructor tests reject M1, M2, M3, M6 and M8 in the K replay.
+M3 can be checked without allocating giant rows. With one endpoint,
+2^31 − 1 columns need more supplied costs, while 2^31 columns exceed
+the ABI. The constructor distinguishes those statuses before any write.
+The other new cases cover equal first endpoints, a short last endpoint,
+an infeasible final row, and every opportunity being an endpoint.
+The fit tests exercise both zero signs, signed subnormals, infinities
+and NaN. The 35 retained edits failed at runtime, 34 in K replay and
+one in the native comparison. All 48 kmutate edits were refused,
+including 28 by the vectors-only stage. There were no survivors.
