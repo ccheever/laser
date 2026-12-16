@@ -82,3 +82,41 @@ pub fn gr_block(edit dst: Slice[u8], tagged: bool, tag: u32, data: Slice[u8]) ->
 	var at: u32=0
 	if tagged: at=gd_put(edit dst:, at:, kind: 2, bits: as_u64(tag))
 	return gd_bytes(edit dst:, at:, src: data, text: false)
+
+// Only a required tick line establishes a tick. An optional payload
+// with tag 20 is opaque. Shape metadata follows the decoded tag.
+@export_abi
+pub fn gr_text_update(state: GrTextCursor, plan: GrLine) -> GrTextCursor:
+	var q=state
+	q.shape=0
+	if plan.tag==3: q.shape=1
+	if plan.format==4 and plan.tag==20:
+		q.tick=plan.value
+		q.active=1
+	return q
+
+@export_abi
+pub fn gr_finish_line(edit dst: Slice[u8], size: u32) -> u32:
+	if size>=dst.len: return GD_NONE
+	dst[size]=10
+	return size+1
+
+@export_abi
+pub fn gr_event_offset(used, written: u32) -> u64:
+	return as_u64(used)+19+as_u64(written)
+
+@export_abi
+pub fn gr_part_size(used, payload: u32) -> u64:
+	return as_u64(used)+7+as_u64(payload)
+
+@export_abi
+pub fn gr_hex_size(chars: u32) -> u32:
+	return chars/2
+
+@export_abi
+pub fn gr_text_frame_size(written: u32) -> u64:
+	return as_u64(written)+12
+
+@export_abi
+pub fn gr_after_event(end: u32) -> u64:
+	return as_u64(end)+3

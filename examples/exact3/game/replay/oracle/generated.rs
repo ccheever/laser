@@ -189,10 +189,22 @@ macro_rules! compare {
     ($i:expr, $input:expr, $method:ident) => {{
         let value = $input;
         let reference = Capsule::$method(&value)
-            .map(|c| (c.encode(), format!("{c:?}")))
+            .map(|c| {
+                (
+                    c.encode(),
+                    format!("{c:?}"),
+                    c.to_text().map_err(|e| (e.to_string(), e.into_fragment())),
+                )
+            })
             .map_err(|e| (e.to_string(), e.into_fragment()));
         let result = Port::$method(&value)
-            .map(|c| (c.encode(), format!("{c:?}")))
+            .map(|c| {
+                (
+                    c.encode(),
+                    format!("{c:?}"),
+                    c.to_text().map_err(|e| (e.to_string(), e.into_fragment())),
+                )
+            })
             .map_err(|e| (e.to_string(), e.into_fragment()));
         assert_eq!(
             reference,
@@ -208,6 +220,20 @@ macro_rules! compare {
 
 fn main() {
     if let Some(which) = std::env::args().nth(1) {
+        if which == "text-result" {
+            let hex: String = include_str!("legacy-input.capsule.hex")
+                .split_whitespace()
+                .collect();
+            let good: Vec<_> = (0..hex.len())
+                .step_by(2)
+                .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap())
+                .collect();
+            let lines = Capsule::decode(&good).unwrap().to_text().unwrap();
+            let actual = Port::decode(&good).unwrap().to_text().unwrap();
+            assert_eq!(lines, actual, "text output comparison");
+            compare!(0, lines, from_text);
+            return;
+        }
         compare_token(&which, "41", true);
         return;
     }

@@ -20,6 +20,15 @@ def generated(s, r, src, run, deps, evidence):
         run(*args, *cfg, '--crate-name', name, '--crate-type=rlib', probe/'lib.rs', '-o', lib, cwd=r)
         libraries.extend(['--extern',f'{name}={lib}'])
     run(*args, *libraries, s/'generated.rs', '-o', s/'generated', cwd=r)
+    run(s/'generated','text-result')
+    evidence['text_answer_controls']=[]
+    for entry in ('gr_text_update','gr_finish_line','gr_scalar_write'):
+        env=dict(os.environ, GR_FORCE_TEXT=entry)
+        env.pop('GR_REPLAY_TRACE',None)
+        p=subprocess.run([s/'generated','text-result'],cwd=r,env=env,text=True,
+                         stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+        assert p.returncode and f'forced {entry}' in p.stdout and 'assertion' in p.stdout, p.stdout[-1000:]
+        evidence['text_answer_controls'].append(entry)
     evidence['rust_bypasses'] = []
     for caller in ('hex','name','unhex','unname'):
         output=run(s/'generated',caller,negative=True)

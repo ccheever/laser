@@ -1,3 +1,4 @@
+gr_after_event
 gr_archive_bytes
 gr_archive_end
 gr_archive_open
@@ -37,6 +38,7 @@ gr_enum_next
 gr_escape
 gr_event_alias
 gr_event_end
+gr_event_offset
 gr_event_option
 gr_event_space
 gr_event_stamp
@@ -48,6 +50,7 @@ gr_fault
 gr_feed
 gr_find
 gr_fingerprint
+gr_finish_line
 gr_first_key
 gr_folded
 gr_frame_bytes
@@ -60,6 +63,7 @@ gr_frames_equal
 gr_frames_next
 gr_grow
 gr_header_at
+gr_hex_size
 gr_history_after
 gr_history_at
 gr_history_completed
@@ -95,6 +99,7 @@ gr_open_mode
 gr_ordered
 gr_pack_event
 gr_part
+gr_part_size
 gr_parts
 gr_payload
 gr_pending_gate
@@ -155,10 +160,12 @@ gr_supply_new
 gr_take
 gr_taken
 gr_text_frame
+gr_text_frame_size
 gr_text_gate
 gr_text_header
 gr_text_room
 gr_text_span
+gr_text_update
 gr_timeline_change
 gr_timeline_find
 gr_total

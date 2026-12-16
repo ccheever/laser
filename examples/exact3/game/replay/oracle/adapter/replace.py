@@ -675,3 +675,7 @@ def apply(src):
     swap('history','w.bytes(&encoded(r))','w.raw(&crate::codec::block(None,&encoded(r)))')
     swap('capsule','            w.u16(frame.tag());\n            w.bytes(&frame.bytes());',
          '            w.raw(&crate::codec::block(Some(frame.tag()),&frame.bytes()));')
+
+    region('text','fn utf8(', '#[track_caller]', '')
+    swap('text','let len = w.as_bytes().len() + 7 + payload;', 'let len = grbindings::ffi::gr_part_size(grbindings::width(w.as_bytes().len()),grbindings::width(payload)).unwrap() as usize;')
+    swap('text','room(w, hex.len() / 2)?;', 'room(w, grbindings::ffi::gr_hex_size(grbindings::width(hex.len())).unwrap() as usize)?;')

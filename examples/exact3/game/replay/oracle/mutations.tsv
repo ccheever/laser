@@ -163,3 +163,11 @@ pack	if e.kind>7: return GD_NONE	if e.kind>=7: return GD_NONE
 inspection	p.args+=4	p.args+=3
 inspection	p.detail=as_u64(nodes.len)*2	p.detail=as_u64(nodes.len)+2
 block	if tagged: at=gd_put	if not tagged: at=gd_put
+line_state	if plan.format==4 and plan.tag==20:	if plan.tag==20:
+line_state	if plan.tag==3: q.shape=1	if plan.tag==2: q.shape=1
+line_state	dst[size]=10	dst[size]=13
+line_state	as_u64(used)+19+as_u64(written)	as_u64(used)+18+as_u64(written)
+line_state	as_u64(used)+7+as_u64(payload)	as_u64(used)+6+as_u64(payload)
+line_state	return chars/2	return chars/3
+line_state	as_u64(written)+12	as_u64(written)+11
+line_state	as_u64(end)+3	as_u64(end)+2

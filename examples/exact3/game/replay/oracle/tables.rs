@@ -233,3 +233,18 @@ fn block_vectors() {
         }
     }
 }
+
+fn line_state_vectors() {
+    for (tag, format) in [(3u8, 2u8), (20, 2), (20, 4), (23, 4)] {
+        for active in [0, 1] {
+            let mut row = vec![tag, format, active];
+            let tick = tag == 20 && format == 4;
+            row.extend([
+                if tick { 7 } else { 9 },
+                if tick { 1 } else { active },
+                (tag == 3) as u8,
+            ]);
+            vector("line_state", &row);
+        }
+    }
+}

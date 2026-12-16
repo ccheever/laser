@@ -1461,3 +1461,19 @@ fn gr_check_block(row: Slice[u8]) -> bool:
 	let n=gr_block(edit dst: outbuf.as_mut_slice(), tagged:, tag:, data:)
 	if n!=expected.len or base_compare(a: outbuf.as_slice().take(n), b: expected)!=0: return false
 	return gr_block(edit dst: outbuf.as_mut_slice().take_mut(n-1), tagged:, tag:, data:)==GD_NONE
+
+fn gr_check_line_state(row: Slice[u8]) -> bool:
+	let plan=GrLine(code: 0, tag: as_u32(row[0]), required: 1, format: as_u32(row[1]), body: 0, value: 7)
+	let state=GrTextCursor(tick: 9, active: as_u32(row[2]), shape: 1)
+	let r=gr_text_update(state:, plan:)
+	if r.tick!=as_u64(row[3]) or r.active!=as_u32(row[4]) or r.shape!=as_u32(row[5]): return false
+	var dst: FixedArray[u8, 2]=fixed_new()
+	dst[0]=9
+	if gr_finish_line(edit dst: dst.as_mut_slice(), size: 1)!=2 or dst[0]!=9 or dst[1]!=10: return false
+	if gr_finish_line(edit dst: dst.as_mut_slice(), size: 2)!=GD_NONE: return false
+	let expected: u64=4294967316
+	if gr_part_size(used: 4294967295, payload: 14)!=expected: return false
+	if gr_hex_size(chars: 0)!=0 or gr_hex_size(chars: 3)!=1 or gr_hex_size(chars: 4)!=2: return false
+	if gr_text_frame_size(written: 4294967295)!=expected-9: return false
+	if gr_after_event(end: 4294967295)!=expected-18: return false
+	return gr_event_offset(used: 4294967295, written: 2)==expected
