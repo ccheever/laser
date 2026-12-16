@@ -1,5 +1,6 @@
 import os,sys,platform,shutil,subprocess,tempfile,json,resource,hashlib
 from pathlib import Path as P
+from refusals import refusals
 env=os.environ
 laser=env["LASER"]
 work=P(env["CARGO_TARGET_DIR"]).resolve()/"forma_view"
@@ -18,6 +19,12 @@ def replay(lines):
         args=json.loads(row)
         if args[0]!='temp':
             op,arg,data,value=args
+            if isinstance(value,int):
+                yield f"""pub fn test_cli_fv_{i}() -> bool:
+\tvar dst: FixedArray[u8,512]=fixed_new()
+\treturn cli_fv_write(op: {op},arg: {arg},s: {literal(data)},edit dst: dst.as_mut_slice())== {value}
+"""
+                continue
             n=len(value.encode())
             yield f"""pub fn test_cli_fv_{i}() -> bool:
 \tlet packet={literal(data)}
@@ -38,6 +45,7 @@ def stage(d):
     (d/'view.lsrk').write_text(code)
     return code
 def test(d,code,lines):
+    lines=lines+refusals()
     (d/'cases.lsrk').write_text(code+'\n'+'\n'.join(replay(lines)))
     args=[laser,'test','cases.lsrk','--json']
     r=json.loads(run(args,d))
@@ -67,6 +75,7 @@ paths=set()
 for line in run(cargo,rust).splitlines():
     obj=json.loads(line)
     if obj['reason']!='compiler-artifact':continue
+    if obj.get('executable') and obj['target']['name']=='contract':env['FV_CONTRACT']=obj['executable']
     for path in obj['filenames']:
         if path.endswith(('.rlib','.so','.dylib')):
             paths.add(P(path).parent)
@@ -126,9 +135,13 @@ report=dict(host=platform.platform(),compiler=version,exact3_pin=env['EXACT3_PIN
             source_sha256=hashlib.sha256(code.encode()).hexdigest(),rung1=[native,wasm],
             rung2=dict(cargo=' '.join(cargo),oracle='rustc -O main.rs -l static=view',replay=result,
                        generated_temp_names=int(run([oracle,'stress']))),rung3=None)
+(work/'rows.jsonl').write_text(raw+'\n'.join(refusals())+'\n')
+wasm_count=int(run(['node',P('oracle/wasm.mjs').resolve()]))
+assert wasm_count==result['passed']
+report['rung2'].update(wasm_replays=wasm_count,refusals=len(refusals()),reference_vectors=len(raw.splitlines()))
 bad=code.replace('if c==45: continue','if c==46: continue')
 assert bad!=code
-try:test(work,bad,raw.splitlines())
+try:test(work,bad,[v for v in raw.splitlines() if json.loads(v)[0]=='temp'])
 except subprocess.CalledProcessError:report['rung2']['dash_mutation_refused']=True
 else:raise AssertionError("accepted wrong temp stem")
 P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')

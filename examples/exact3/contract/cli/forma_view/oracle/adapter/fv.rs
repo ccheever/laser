@@ -182,3 +182,39 @@ pub(crate) fn base_reads(f:&exact_forma::Folding,name:&str,tuple:Option<usize>)-
     }
     loan
 }
+
+impl Loan {
+    pub fn meta(&mut self,name:&str,rows:&[(String,String)]){
+        self.text(name);self.num(rows.len().try_into().unwrap());
+        for (k,v) in rows{self.text(k);self.text(v)}
+    }
+    pub fn strings(&mut self,items:&[String]){
+        self.num(items.len().try_into().unwrap());
+        for v in items{self.text(v)}
+    }
+    pub fn fragment(&mut self,v:Option<Value>){
+        self.opt(v.map(|v|v.to_string()).as_deref())
+    }
+}
+pub(crate) fn meta_loan(f:&exact_forma::Folding)->Loan{
+    let mut l=Loan::default();
+    l.num(f.design.dials.len().try_into().unwrap());
+    for d in &f.design.dials{l.meta(&d.name.value,&d.meta)}
+    for (t,d) in f.tokens.iter().zip(&f.design.tokens){l.meta(&t.name,&d.meta)}
+    l
+}
+pub(crate) fn explain_loan(name:&str,t:&exact_forma::Checked,d:&exact_forma::Token,files:Value,
+    columns:impl Fn(Option<usize>)->Option<Value>)->Loan{
+    let mut l=Loan::default();
+    l.text(name);l.text(&d.value.value);l.fragment(Some(files));l.fragment(columns(None));
+    l.strings(&t.dials);l.strings(&t.names);l.whens(d);
+    for i in 0..d.whens.len(){l.fragment(columns(Some(i)))}
+    l
+}
+pub(crate) fn admission(both:bool,asked:&Value)->Loan{
+    let mut l=Loan::default();
+    l.num(both as u32);
+    l.num(asked.as_array().is_some_and(|a|a.iter().all(Value::is_string)) as u32);
+    l.num(asked.as_array().map_or(0,|a|a.len().try_into().unwrap()));
+    l
+}

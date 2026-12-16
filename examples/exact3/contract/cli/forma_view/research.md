@@ -51,3 +51,11 @@ unique bases in traversal order. Rust lends the fold and selects the
 trace row of each token for a requested tuple. The walk uses names
 to join those rows. This costs linear lookups per edge. A separate
 K selector handles the first matching line of maximum specificity.
+
+The stock release server supplies reference metadata, branch explanations
+and admission results. K owns mode and branch selection, the textual wire
+projection, and the count and byte refusal decisions. The server still
+owns the snapshot, typed request, lookup, folded tuple CSS and shadow
+columns, role fallback, components, and presentation of private names.
+The explanation writer borrows serialized files and column maps from
+trusted producers. Their serde_json transport is still Rust.

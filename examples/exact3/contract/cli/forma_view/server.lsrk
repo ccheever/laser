@@ -1,0 +1,147 @@
+// Admission runs before a design load. Charge runs once per presented
+// answer, without its files. Return null for admission or a wire error.
+pub fn cli_fv_resolve(s: Slice[u8], total: u64, edit dst: Slice[u8]) -> i64:
+	let n=cli_fv_size(s)
+	var p: i64=0
+	if n==0:
+		if total>16777216:
+			cli_fv_put(edit dst:,edit p:,v: b"{\"id\":\"forma-resolve-batch\",\"message\":\"forma-resolve-batch: one resolve answers at most 16 MiB; ask for fewer tokens at once\"}")
+		else:
+			cli_fv_put(edit dst:,edit p:,v: b"null")
+		return p
+	if n!=3: return -2
+	let names=cli_fv_word(s:,i: 2)
+	if cli_fv_word(s:,i: 0)!=0:
+		cli_fv_put(edit dst:,edit p:,v: b"{\"message\":\"a resolve names `token` or `tokens`, not both\"}")
+	else if cli_fv_word(s:,i: 1)==0:
+		cli_fv_put(edit dst:,edit p:,v: b"{\"message\":\"`tokens` is a list of names\"}")
+	else if names>4096:
+		cli_fv_put(edit dst:,edit p:,v: b"{\"id\":\"forma-resolve-batch\",\"message\":\"forma-resolve-batch: one resolve names at most 4096 tokens, not ")
+		cli_fv_num(edit dst:,edit p:,x: names)
+		cli_fv_put(edit dst:,edit p:,v: b"\"}")
+	else:
+		cli_fv_put(edit dst:,edit p:,v: b"null")
+	return p
+
+// The files and column maps are completed subqueries on this snapshot.
+// Only the adapter of a Value supplies raw serialized JSON fragments.
+fn cli_fv_raw(edit dst: Slice[u8], edit p: i64, s: Slice[u8], i: u32) -> unit:
+	let a=cli_fv_start(s:,i:)
+	if a<2:
+		p=-2
+		return
+	cli_fv_put(edit dst:,edit p:,v: s.tail(a).take(cli_fv_word(s:,i: i)))
+	return
+
+fn cli_fv_array(s: Slice[u8], i: u32, edit dst: Slice[u8], edit p: i64) -> unit:
+	let n=cli_fv_word(s:,i:)
+	cli_fv_put(edit dst:,edit p:,v: b"[")
+	for j in 0..<n:
+		if j!=0: cli_fv_put(edit dst:,edit p:,v: b",")
+		cli_fv_field(edit dst:,edit p:,s:,i: i+1+j)
+	cli_fv_put(edit dst:,edit p:,v: b"]")
+	return
+
+// Name, default value, snapshot, default columns, dial and name lists,
+// then ordered conditions and one optional column map per branch.
+pub fn cli_explain(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	let n=cli_fv_size(s)
+	if n<7: return -2
+	let dials=cli_fv_word(s:,i: 4)
+	if dials>n-7: return -2
+	let names=cli_fv_word(s:,i: 5+dials)
+	if names>n-7-dials: return -2
+	let first=6+dials+names
+	let whens=cli_fv_word(s:,i: first)
+	let maps=cli_fv_when_end(s:,first:)
+	if maps==0 or n-maps!=whens: return -2
+	var p: i64=0
+	cli_fv_put(edit dst:,edit p:,v: b"{")
+	if cli_fv_start(s:,i: 3)!=1:
+		cli_fv_put(edit dst:,edit p:,v: b"\"columns\":")
+		cli_fv_raw(edit dst:,edit p:,s:,i: 3)
+		cli_fv_put(edit dst:,edit p:,v: b",")
+	cli_fv_put(edit dst:,edit p:,v: b"\"dials\":")
+	cli_fv_array(s:,i: 4,edit dst:,edit p:)
+	cli_fv_put(edit dst:,edit p:,v: b",\"files\":")
+	cli_fv_raw(edit dst:,edit p:,s:,i: 2)
+	cli_fv_put(edit dst:,edit p:,v: b",\"names\":")
+	cli_fv_array(s:,i: 5+dials,edit dst:,edit p:)
+	cli_fv_put(edit dst:,edit p:,v: b",\"token\":")
+	cli_fv_field(edit dst:,edit p:,s:,i: 0)
+	cli_fv_put(edit dst:,edit p:,v: b",\"value\":")
+	cli_fv_field(edit dst:,edit p:,s:,i: 1)
+	cli_fv_put(edit dst:,edit p:,v: b",\"whens\":[")
+	var k=first+1
+	for j in 0..<whens:
+		if j>0: cli_fv_put(edit dst:,edit p:,v: b",")
+		cli_fv_put(edit dst:,edit p:,v: b"{")
+		if cli_fv_start(s:,i: maps+j)!=1:
+			cli_fv_put(edit dst:,edit p:,v: b"\"columns\":")
+			cli_fv_raw(edit dst:,edit p:,s:,i: maps+j)
+			cli_fv_put(edit dst:,edit p:,v: b",")
+		cli_fv_put(edit dst:,edit p:,v: b"\"value\":")
+		cli_fv_field(edit dst:,edit p:,s:,i: k)
+		cli_fv_put(edit dst:,edit p:,v: b",\"when\":")
+		cli_fv_conditions(s:,k:,edit dst:,edit p:)
+		cli_fv_put(edit dst:,edit p:,v: b"}")
+		k+=2+cli_fv_word(s:,i: k+1)*2
+	cli_fv_put(edit dst:,edit p:,v: b"]}")
+	return p
+
+// A role's metadata key uses its folded row spelling. Suppress generated
+// param tokens even if the source declaration carries visible metadata.
+fn cli_fv_meta(s: Slice[u8], rows: Arena[u32], tokens: bool, edit dst: Slice[u8], edit p: i64) -> unit:
+	facets fuel
+	let n=cli_fv_size(s)
+	var prior=n
+	cli_fv_put(edit dst:,edit p:,v: b"{")
+	while true:
+		var best=n
+		for j in 0..<rows.len:
+			let i=rows.at(j)
+			if tokens and cli_fv_word(s:,i:)>=6 and s.eq_at(cli_fv_start(s:,i:),b"param."): continue
+			if prior!=n and cli_fv_cmp(s:,i:,j: prior)<=0: continue
+			if best==n or cli_fv_cmp(s:,i:,j: best)<=0: best=i
+		if best==n: break
+		if prior!=n: cli_fv_put(edit dst:,edit p:,v: b",")
+		cli_fv_field(edit dst:,edit p:,s:,i: best)
+		cli_fv_put(edit dst:,edit p:,v: b":[")
+		let terms=cli_fv_word(s:,i: best+1)
+		for b in 0..<terms:
+			let k=best+2+b*2
+			if b>0: cli_fv_put(edit dst:,edit p:,v: b",")
+			cli_fv_put(edit dst:,edit p:,v: b"[")
+			cli_fv_field(edit dst:,edit p:,s:,i: k)
+			cli_fv_put(edit dst:,edit p:,v: b",")
+			cli_fv_field(edit dst:,edit p:,s:,i: k+1)
+			cli_fv_put(edit dst:,edit p:,v: b"]")
+		cli_fv_put(edit dst:,edit p:,v: b"]")
+		prior=best
+	cli_fv_put(edit dst:,edit p:,v: b"}")
+	return
+
+pub fn cli_describe(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let n=cli_fv_size(s)
+	if n==0: return -2
+	let split=cli_fv_word(s:,i: 0)
+	var k: u32=1
+	var dials: Arena[u32]=arena_new(0)
+	var tokens: Arena[u32]=arena_new(0)
+	while k<n:
+		if n-k<2 or cli_fv_start(s:,i: k)<2: return -2
+		let terms=cli_fv_word(s:,i: k+1)
+		if terms>(n-k-2)/2: return -2
+		if dials.len<split:
+			if not dials.push(k): return -3
+		else if not tokens.push(k): return -3
+		k+=2+terms*2
+	if dials.len!=split: return -2
+	var p: i64=0
+	cli_fv_put(edit dst:,edit p:,v: b"{\"dials\":")
+	cli_fv_meta(s:,rows: dials,tokens: false,edit dst:,edit p:)
+	cli_fv_put(edit dst:,edit p:,v: b",\"tokens\":")
+	cli_fv_meta(s:,rows: tokens,tokens: true,edit dst:,edit p:)
+	cli_fv_put(edit dst:,edit p:,v: b"}")
+	return p

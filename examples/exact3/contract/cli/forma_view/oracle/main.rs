@@ -45,6 +45,7 @@ fn main(){
             explain_vectors();
             base_vectors();
             reach_vectors();
+            server_vectors();
             for s in &names {
                 println!("{}",json!(["temp",s,answers::temp_name(s)]));
             }
@@ -101,7 +102,7 @@ fn package_vectors(){
     let mut app=AppParams::default();
     let input=include_str!(concat!(env!("RUST_TREE"),"/contract/cli/tests/it/forma_serve_packages.rs"));
     let fixture=input.split('"').find(|s|s.starts_with("forma reading\\n") && s.contains("#112233")).unwrap().replace("\\n","\n");
-    for body in ["",fixture.as_str(),"forma reading\n\naxes\n  size = sm | lg\n\ntheme\n  reading.card = #111111\n    when size=lg: #777777\n\nicons\n  icon.a = icon(sf \"a\")\n"]{
+    for body in ["",fixture.as_str(),"forma reading\n\naxes\n  size = sm | lg | md\n\ntheme\n  reading.card = #111111\n    when size=lg: #777777\n    when size=md: #333333\n\nicons\n  icon.a = icon(sf \"a\")\n"]{
         app.packages.clear();
         if !body.is_empty(){
             for (name,text) in [(Some("@acme/reading"),body),(None,"forma x\n\ntheme\n  reading.card = #000000\n")]{
@@ -114,7 +115,7 @@ fn package_vectors(){
             packages::packaged(&app,&mut out,paths);
             vector(6,paths as u64,fv::listings(&app),out["packages"].clone());
         }
-        for (design,name) in [("bad","other"),("forma t\n","reading.card"),(body,"reading.card"),(body,"icon.a")]{
+        for (design,name) in [("forma t\n\ntheme\n  other = 2px\n","reading.card"),("bad","other"),("forma t\n","reading.card"),(body,"reading.card"),(body,"icon.a")]{
             let file="app.forma";
             let loan=||fv::owners(&app,design,file,name);
             vector(7,0,loan(),json!(packages::about(&app,design,file,name)));
@@ -143,12 +144,14 @@ fn explain_vectors(){
     std::fs::create_dir_all(dir).unwrap();
     let src=include_str!(concat!(env!("RUST_TREE"),"/contract/cli/tests/it/forma_serve_explain.rs"));
     let input=src.split('"').find(|v|v.contains("Card.fill = #123456")).unwrap().replace("\\n","\n");
-    for (line,a,b) in [(0,1,1),(1,0,1),(1,2,1),(1,1,2),(2,1,3),(2,2,3),(2,1,2),(2,3,3),(2,4,4),(3,1,2),(4,1,1),(5,1,1)]{
+    for (line,a,b) in [(0,1,1),(1,0,1),(1,2,1),(1,1,2),(2,1,3),(2,2,3),(2,1,2),(2,3,3),(2,4,4),(3,1,2),(4,1,1),(5,1,1),(6,1,1),(7,1,1),(8,1,1),(9,1,1),(9,3,3)]{
         let param=ComponentParam{name:"fill".into(),kind:"color".into(),default:"fallback".into(),
             default_span:Span::at(line,a,b,0),attrs:vec![],span:Span::at(4,6,10,0)};
         let p=ParamToken{token:"param.a.Card.fill".into(),full:"app.contract#Card.fill".into(),
             identity:"app.contract#Card".into(),param,package:None,root:None};
-        let snap=vec![("app.contract".into(),"z\r\né\r\nx\r\n".to_owned(),String::new()),
+        let input=match line{6=>input.replace("Card.fill","Card.other"),7=>input.replace("Card.fill","Cost.fill"),8=>input.replace("Card.fill","Card.fill2"),_=>input.clone()};
+        let source=if line==9{"\n\n\n\n\n\n\n\né"}else{"z\r\né\r\nx\r\n"};
+        let snap=vec![("app.contract".into(),source.to_owned(),String::new()),
             ("app.forma".into(),input.clone(),String::new())];
         let file=if a==0 {"other"} else {"app.forma"};
         vector(11,0,fv::param_loan(dir,file,&p,&app,&snap),explain::param(dir,file,&p,&app,&snap));
@@ -192,4 +195,47 @@ fn reach_vectors(){
             }
         }
     }
+}
+
+fn server_vectors(){
+    use std::{io::{Write,BufRead,BufReader},process::{Command,Stdio},fs};
+    let dir=env::current_dir().unwrap().join("server");
+    fs::create_dir_all(&dir).unwrap();
+    let design="forma example\n\naxes\n  size = small | large\n\ntheme\n  gap = space.md\n    when size=large: space.lg\n  pad = gap\n  ink = #000000  scheme=fixed\n";
+    fs::write(dir.join("app.contract"),"component App\n  view\n    text \"a\"\n").unwrap();
+    fs::write(dir.join("app.forma"),design).unwrap();
+    let mut child=Command::new(env::var("FV_CONTRACT").unwrap()).env("EXACT_ROOT",env!("RUST_TREE"))
+        .args(["forma","serve","--stdio"]).arg(&dir)
+        .stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
+    let mut input=child.stdin.take().unwrap();
+    let mut output=BufReader::new(child.stdout.take().unwrap()).lines();
+    let mut n=0;
+    let mut ask=|mut q:Value|{
+        n+=1;q["id"]=json!(n);
+        writeln!(input,"{q}").unwrap();
+        let reply:Value=serde_json::from_str(&output.next().unwrap().unwrap()).unwrap();
+        assert_eq!(reply["id"],n);
+        reply
+    };
+    let f=exact_forma::check(design,&contract_lower::forma_vocab()).unwrap();
+    let describe=ask(json!({"method":"describe"}));
+    vector(19,0,fv::meta_loan(&f),describe["ok"]["meta"].clone());
+    for (t,d) in f.tokens.iter().zip(&f.design.tokens){
+        let reply=ask(json!({"method":"explain","token":t.name}));
+        let mut expected=reply["ok"].clone();
+        for k in ["bases","bases_by_tuple"]{expected.as_object_mut().unwrap().remove(k);}
+        let columns=|line| (0..f.tuples).find(|&i|branch_of(d,&f.design.axes,i)==line)
+            .and_then(|i|columns_of(&t.values[i].css()));
+        vector(18,0,fv::explain_loan(&t.name,t,d,describe["ok"]["files"].clone(),columns),expected);
+    }
+    for (both,asked) in [(true,json!([])),(true,json!(2)),(false,json!([1])),(false,json!(null)),(false,json!([])),
+        (false,json!(vec!["pad";4096])),(false,json!(vec!["pad";4097]))]{
+        let mut q=json!({"method":"resolve","tokens":asked});
+        if both{q["token"]=json!("gap")}
+        let reply=ask(q);
+        assert!(reply["error"].is_object() || reply["ok"].is_object());
+        vector(17,0,fv::admission(both,&asked),reply["error"].clone());
+    }
+    drop(input);
+    assert!(child.wait().unwrap().success());
 }

@@ -55,3 +55,25 @@ def install(src,work):
         json!({"light":names,"dark":names,"modes":modes_of(&folding.design.axes,i)})
     }).collect()''')
     path.write_text(s)
+    a=s.index('        let meta =')
+    b=s.index('        // What each token',a)
+    s=s[:a]+'        let meta=crate::fv::meta_loan(&folding).write(19,0);\n'+s[b:]
+    key='"meta": {"dials": dials, "tokens": tokens}'
+    assert key in s
+    s=s.replace(key,'"meta": meta')
+    a=s.index('        // Refused whole, before any fold.')
+    b=s.index('        let app = self.app_params();',a)
+    s=s[:a]+'''        let error=crate::fv::admission(request.get("token").is_some(),asked).write(17,0);
+        if !error.is_null(){return Err(error)}
+        let names=asked.as_array().unwrap().iter().map(|v|v.as_str().unwrap()).collect::<Vec<_>>();
+'''+s[b:]
+    a=s.index('            if bytes > RESOLVE_BYTES')
+    b=s.index('            answers.push(answer);',a)
+    s=s[:a]+'''            let error=crate::fv::Loan::default().write(17,bytes as u64);
+            if !error.is_null(){return Err(error)}
+'''+s[b:]
+    a=s.index('        let whens: Vec<Value> = declared')
+    b=s.index('        // A param (D15)',a)
+    s=s[:a]+'''        let mut out=crate::fv::explain_loan(&name,token,declared,files_json(&snap),columns).write(18,0);
+'''+s[b:]
+    path.write_text(s)

@@ -24,15 +24,24 @@ for (const line of fs.readFileSync('rows.jsonl','utf8').trim().split('\n')){
     assert.equal(mem.getUint8(ret),Number(s));
   }else{
     const output=name+input.length+8;
+    if(typeof want==='number'){
+      const dst=loan(base+8,output,512);
+      assert.equal(k.laser_cli_fv_write(op,BigInt(arg),src,dst,ret),0);
+      assert.equal(mem.getBigInt64(ret,true),BigInt(want),line);
+      count++;
+      continue;
+    }
     const expected=Buffer.from(want);
     const dst=loan(base+8,output,expected.length);
     const param=BigInt(line.split(',')[1]);
     assert.equal(k.laser_cli_fv_write(op,param,src,dst,ret),0);
     assert.equal(mem.getBigInt64(ret,true),BigInt(expected.length));
     assert.deepEqual(bytes.slice(output,output+expected.length),new Uint8Array(expected));
-    loan(base+8,output,expected.length-1);
+    for(const cap of new Set([0,1,Math.min(32,expected.length-1),expected.length-1])){
+    if(cap>=expected.length)continue;
+    loan(base+8,output,cap);
     assert.equal(k.laser_cli_fv_write(op,param,src,dst,ret),0);
-    assert.equal(mem.getBigInt64(ret,true),-1n);
+    assert.equal(mem.getBigInt64(ret,true),-1n,line); }
   }
   count++;
 }
