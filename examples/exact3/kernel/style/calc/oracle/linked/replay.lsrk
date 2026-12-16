@@ -1,0 +1,21 @@
+fn ks_author_case(s: Slice[u8],tag,a,b,kind,edge,x,y: u32) -> bool:
+	facets fuel
+	var raw: FixedArray[u64,64]=fixed_new()
+	var work: FixedArray[u64,260]=fixed_new()
+	var tree: FixedArray[u64,64]=fixed_new()
+	var d=ks_dimension_new()
+	let r=ks_calc_author(text: s,linked: true,edit raw: raw.as_mut_slice(),edit work: work.as_mut_slice(),edit tree: tree.as_mut_slice(),edit value: d)
+	if (r>>32)==0: return r==as_u64(tag) and d.tag==0
+	return d.tag==tag and d.aBits==a and d.bBits==b and d.kind==kind and d.edge==edge and d.x==x and d.y==y and (d.comparison==1)==(tag==9)
+
+@export_abi
+fn test_ks_author() -> bool:
+	facets fuel
+	if not ks_author_case(s: b"calc(2px)",tag: 2,a: 0x40000000,b: 0,kind: 0,edge: 0,x: 0,y: 0): return false
+	if not ks_author_case(s: b"calc(1% + 2px)",tag: 4,a: 0x3f800000,b: 0x40000000,kind: 0,edge: 0,x: 0,y: 0): return false
+	if not ks_author_case(s: b"calc(2vh)",tag: 8,a: 0x40000000,b: 0,kind: 1,edge: 0,x: 0,y: 0): return false
+	if not ks_author_case(s: b"calc(env(safe-area-inset-left))",tag: 5,a: 0,b: 0,kind: 0,edge: 3,x: 0,y: 0): return false
+	if not ks_author_case(s: b"calc(env(viewport-segment-right 2 3))",tag: 7,a: 0,b: 0,kind: 5,edge: 0,x: 2,y: 3): return false
+	if not ks_author_case(s: b"min(2px, 3%)",tag: 9,a: 0,b: 0,kind: 0,edge: 0,x: 0,y: 0): return false
+	if not ks_author_case(s: b"calc(1px +2px)",tag: 10,a: 0,b: 0,kind: 0,edge: 0,x: 0,y: 0): return false
+	return ks_author_case(s: b"auto",tag: 64,a: 0,b: 0,kind: 0,edge: 0,x: 0,y: 0)

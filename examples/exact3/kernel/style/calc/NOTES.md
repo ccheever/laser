@@ -1,5 +1,21 @@
 ## For the lead
 
+The calculation module now supplies ks_calc_parse_dimension and
+ks_calc_parsed_dimension directly to the author entry. The reduced
+preorder pairs cross the ABI only when the carrier is Compare.
+The module still takes one Slice[u8]. For parse.rs and owner.rs we
+need a window reader with a u64 position, the token's absolute origin,
+a continuation for split CSS escapes, numbers and identifiers, and an
+end-of-input flag. A missing chunk must be distinguishable from EOF.
+Overflow of the ABI length currently refuses before the scan.
+
+At 2eb275736a storage/coverage.csv has only a header. The lead vendor
+command fails its assignment check with AssertionError: storage.
+For a local generation check I supplied the 12 matching root aggregate
+rows in a disposable copy. Please restore the storage ledger and refresh
+the aggregate in the lead checkout. The focused run imports the selected
+published declarations from shared/linked in the same flat order.
+
 Use SOURCES.txt in order with the parent's shared/types.lsrk,
 shared/records.lsrk, shared/comparison.lsrk, shared/props.lsrk,
 shared/environment.lsrk and linked dimension and value exports.

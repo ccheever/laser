@@ -229,6 +229,35 @@ fn expressions(n: usize, totals: &mut [usize]) {
             q::decision(&s),
             "built decision {i}: {s}"
         );
+        let mut d = k::KsDimension::default();
+        let mut authored = [0; 512];
+        let parsed = k::ks_calc_author(
+            s.as_bytes(),
+            true,
+            &mut raw,
+            &mut work,
+            &mut authored,
+            &mut d,
+        )
+        .unwrap();
+        assert_eq!(parsed, decision, "linked decision {i}: {s}");
+        if parsed >> 32 != 0 {
+            let count = 2 * (parsed >> 32) as usize;
+            assert_eq!(authored[..count], built[..count], "author tree {i}: {s}");
+            let part = match d.tag {
+                4 => d.bBits,
+                5 => d.edge,
+                6 => 16 + 4 * d.kind + d.edge,
+                7 => 8 + d.kind + (d.x << 8) + (d.y << 16),
+                8 => d.kind,
+                _ => 0,
+            };
+            assert_eq!(
+                [u64::from(d.tag), u64::from(d.aBits), u64::from(part)],
+                q::compact(q::parsed(&s).unwrap()),
+                "carrier {i}: {s}"
+            );
+        }
         let comparison = k::ks_calc_build(
             s.as_bytes(),
             8,

@@ -1,3 +1,4 @@
+from "api.lsrk" import ks_calc_parse_dimension, ks_calc_parsed_dimension
 from "types.lsrk" import KsDimension, KsCalcState
 
 // A canonical grid or from_css checks author limits on the reduced
@@ -256,3 +257,21 @@ fn ks_calc_owner_decision(s: Slice[u8],linked: bool,edit raw: Slice[u64]) -> u32
 	if read==0xffffffff: return 0xffffffff
 	if (read>>32)!=0: return 64
 	return 0
+
+// Retain the reduced tree only for a comparison. The shared parser
+// returns a prefix in pairs and leaves its tail as caller scratch.
+@export_abi
+fn ks_calc_author(text: Slice[u8],linked: bool,edit raw: Slice[u64],edit work: Slice[u64],edit tree: Slice[u64],edit value: KsDimension) -> u64:
+	facets fuel
+	let result=ks_calc_parse_dimension(text:,linked:,edit raw:,edit work:,edit tree:)
+	if (result>>32)==0: return result
+	let d=ks_calc_parsed_dimension(tree.take(as_u32(result>>32)*2))
+	value.tag=d.tag
+	value.kind=d.kind
+	value.edge=d.edge
+	value.x=d.x
+	value.y=d.y
+	value.aBits=d.aBits
+	value.bBits=d.bBits
+	value.comparison=d.comparison
+	return result
