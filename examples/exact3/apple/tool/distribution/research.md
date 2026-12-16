@@ -30,3 +30,16 @@ A whole-string comparison caught by construction covers the surrounding
 Swift, including cancellation and close hooks, without running a sheet.
 179 three-arm and Wasm cases passed at this checkpoint. Simulated
 callbacks and signed launch journeys are still unobserved.
+
+## Cargo output
+
+The compiler's line stream needs a full JSON end event before a filename
+can be adopted. The last duplicate target and filenames fields supersede
+earlier candidates. I used the base pull reader, its unquote operation and
+a separate scratch loan sized to the stream. The bounded-depth reader
+discards malformed rows. The path check strips trailing separators and
+current components for the extension test but returns the unmodified
+decoded string. This preserves the Rust answer even for file.a/. .
+The 359-case run includes 36 recorded Cargo responses across the three
+units. The device wrapper, environment queries and process are outside
+the parser measurement.

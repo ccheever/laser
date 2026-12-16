@@ -48,3 +48,13 @@ pub fn test_invalid_text() -> bool:
 	if at_auth_prepare(present: true, part: 0, callback: b"\\xff", edit dst: dst.as_mut_slice())!=-1: return false
 	return at_delivery_record(enabled: true, carrier: false, launch: false, name: b"\\xff", plan: b"", ibc: b"", exls: b"", edit dst: dst.as_mut_slice())==-1
 """
+
+def archives(data):
+    for i,(unit,stream,answer) in enumerate(data['archives']):
+        lib='exact_apple_'+unit.replace('-','_')
+        test=output(f"archive_{i}",f"at_distribution_artifact(stream: {literal(stream)}, library: {literal(lib)}, edit scratch: scratch.as_mut_slice()",answer or "")
+        yield test.replace('var dst:',f'var scratch: FixedArray[u8,{max(len(stream.encode()),1)}]=fixed_new()\n\tvar dst:')
+    for i,(unit,target,base,mode,directory,argv,lib) in enumerate(data["recipes"]):
+        yield output(f"dir_{i}",f"at_distribution_directory(mode: {mode}, base: {literal(base)}, unit: {literal(unit)}",directory)
+        for j,arg in enumerate(argv+[lib,""]):
+            yield output(f"arg_{i}_{j}",f"at_delivery_build_archive(slot: {j}, target: {literal(target)}, directory: {literal(directory)}, unit: {literal(unit)}",arg)

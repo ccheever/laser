@@ -1,0 +1,146 @@
+// Rust Path::file_name skips trailing separators and current-directory
+// components. Parent components never have an extension.
+fn at_distribution_last(s: Slice[u8]) -> u32:
+	var end=s.len
+	while end>0:
+		if s[end-1]==47:
+			end-=1
+		else if s[end-1]==46 and (end==1 or s[end-2]==47):
+			end-=1
+		else:
+			break
+	return end
+
+fn at_distribution_archive_file(s: Slice[u8]) -> bool:
+	let end=at_distribution_last(s)
+	return end>=3 and s[end-1]==97 and s[end-2]==46 and s[end-3]!=47
+
+fn at_distribution_parent(s: Slice[u8]) -> u32:
+	var i=at_distribution_last(s)
+	if i==0 or (i>=2 and s[i-1]==46 and s[i-2]==46 and (i==2 or s[i-3]==47)): return s.len
+	while i>0 and s[i-1]!=47:
+		i-=1
+	while i>1 and s[i-1]==47:
+		i-=1
+	return i
+
+// mode 0 uses the root. Private target wins over products even if empty.
+@export_abi
+pub fn at_distribution_directory(mode: u32, base, unit: Slice[u8], edit dst: Slice[u8]) -> i64:
+	var end=base.len
+	if mode==2: end=at_distribution_parent(base)
+	let path=base.take(end)
+	if base_validate(path)!=as_u64(end): return -1
+	for pass in 0..<2:
+		var w=AtDistributionWriter(n: 0, emit: as_u8(pass))
+		let prefix=at_distribution_bytes(edit w:, edit dst:, s: path)
+		if end!=0 and base[end-1]!=47:
+			let sep=at_distribution_put(edit w:, edit dst:, b: 47)
+		if mode==0:
+			let local=at_distribution_bytes(edit w:, edit dst:, s: b"target/skelios/")
+		let rust=at_distribution_bytes(edit w:, edit dst:, s: b"rust-")
+		let product=at_distribution_bytes(edit w:, edit dst:, s: unit)
+		if w.n>as_u64(dst.len): return -as_i64(w.n)
+		if pass==1: return as_i64(w.n)
+	return -1
+
+// Return one argument per slot. The last selector yields the expected
+// library name. The wrapper owner may add its own flags after slot 14.
+@export_abi
+pub fn at_delivery_build_archive(slot: u32, target, directory, unit: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if slot==0: return at_distribution_copy(s: b"rustc", edit dst:)
+	if slot==1: return at_distribution_copy(s: b"--locked", edit dst:)
+	if slot==2: return at_distribution_copy(s: b"-p", edit dst:)
+	if slot==4: return at_distribution_copy(s: b"--release", edit dst:)
+	if slot==5: return at_distribution_copy(s: b"--lib", edit dst:)
+	if slot==6: return at_distribution_copy(s: b"--target", edit dst:)
+	if slot==7: return at_distribution_copy(s: target, edit dst:)
+	if slot==8: return at_distribution_copy(s: b"--crate-type", edit dst:)
+	if slot==9: return at_distribution_copy(s: b"staticlib", edit dst:)
+	if slot==10: return at_distribution_copy(s: b"--target-dir", edit dst:)
+	if slot==11: return at_distribution_copy(s: directory, edit dst:)
+	if slot==12: return at_distribution_copy(s: b"--config", edit dst:)
+	if slot==13: return at_distribution_copy(s: b"toolchain/device/release.toml", edit dst:)
+	if slot==14: return at_distribution_copy(s: b"--message-format=json", edit dst:)
+	if slot!=3 and slot!=15: return 0
+	let n=as_i64(unit.len)+12
+	if n>as_i64(dst.len): return -n
+	if slot==3:
+		let package=at_distribution_copy(s: b"exact-apple-", edit dst:)
+	else:
+		let library=at_distribution_copy(s: b"exact_apple_", edit dst:)
+	for i in 0..<unit.len:
+		var c=unit[i]
+		if slot==15 and c==45: c=95
+		dst[12+i]=c
+	return n
+
+// Use only direct object keys. Replacing a target or filenames field
+// clears the previous candidate even if the new value has the wrong type.
+fn at_distribution_row(s, library: Slice[u8], edit scratch: Slice[u8]) -> u32:
+	var st: FixedArray[u32,135]=fixed_new()
+	var next: FixedArray[u32,1]=fixed_new()
+	var reason=false
+	var matches=false
+	var target=false
+	var files=false
+	var key: u32=0
+	var chosen: u32=0
+	while true:
+		let event=base_pull(s:, edit state: st.as_mut_slice())
+		if event>=16: return 0
+		if event==0: break
+		let depth=st[1]
+		if event==5:
+			key=0
+			if depth==1 or (depth==2 and target):
+				let k=base_unquote(s:, start: st[3], edit next: next.as_mut_slice(), edit dst: scratch)
+				if depth==1:
+					if k==6 and scratch.eq_at(0,b"reason"):
+						key=1
+						reason=false
+					if k==6 and scratch.eq_at(0,b"target"):
+						key=2
+						matches=false
+					if k==9 and scratch.eq_at(0,b"filenames"):
+						key=3
+						chosen=0
+				else if k==4 and scratch.eq_at(0,b"name"):
+					key=4
+					matches=false
+			continue
+		if depth==2 and (event==1 or event==3):
+			target=event==3 and key==2
+			files=event==1 and key==3
+		if event==6:
+			let n=base_unquote(s:, start: st[3], edit next: next.as_mut_slice(), edit dst: scratch)
+			if n<0: return 0
+			if key==1 and depth==1:
+				reason=n==17 and scratch.eq_at(0,b"compiler-artifact")
+			if key==4 and depth==2 and target:
+				matches=n==as_i64(library.len) and scratch.eq_at(0,library)
+			if files and depth==2 and chosen==0:
+				if at_distribution_archive_file(scratch.take(as_u32(n))): chosen=st[3]
+		key=0
+	if reason and matches: return chosen
+	return 0
+
+// A malformed line is ignored in full. Keep the first matching path
+// only after base_pull has validated trailing whitespace and end of input.
+@export_abi
+pub fn at_distribution_artifact(stream, library: Slice[u8], edit scratch, edit dst: Slice[u8]) -> i64:
+	if scratch.len<stream.len: return -as_i64(stream.len)
+	var start: u32=0
+	while start<stream.len:
+		var end=start
+		while end<stream.len and stream[end]!=10:
+			end+=1
+		let line=stream.tail(start).take(end-start)
+		let pos=at_distribution_row(s: line, library:, edit scratch:)
+		if pos!=0:
+			var next: FixedArray[u32,1]=fixed_new()
+			let n=base_unquote(s: line, start: pos, edit next: next.as_mut_slice(), edit dst: scratch)
+			return at_distribution_copy(s: scratch.take(as_u32(n)), edit dst:)
+		if end==stream.len: break
+		start=end+1
+	return 0

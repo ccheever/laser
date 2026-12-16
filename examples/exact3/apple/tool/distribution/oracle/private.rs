@@ -56,5 +56,15 @@ fn main() {
             }
         }
     }
-    println!("{}",json!({"choices":choices,"hooks":hooks,"tags":tags,"links":links,"archives":archives,"header":delivery::C_HEADER}));
+    let mut recipes=vec![];
+    for (unit,base,mode) in [("auth","/root",0),("delivery","/products/row",2),("account-origin","/cache/",1),("delivery","",1),("auth","products",2),("auth","/",2),("auth","dir/../",2),("delivery","/work/a/.",2)] {
+        let name=format!("rust-{unit}");
+        let path=Path::new(base);
+        let dir=match mode {0=>path.join("target/skelios").join(name),1=>path.join(name),_=>path.with_file_name(name)};
+        let target="aarch64-apple-ios-sim";
+        let mut args=rust_archive_in(target,dir.to_str().unwrap(),&format!("exact-apple-{unit}"));
+        args.push("--message-format=json".into());
+        recipes.push(json!([unit,target,base,mode,dir,args,format!("exact_apple_{}",unit.replace('-',"_"))]));
+    }
+    println!("{}",json!({"recipes":recipes,"choices":choices,"hooks":hooks,"tags":tags,"links":links,"archives":archives,"header":delivery::C_HEADER}));
 }

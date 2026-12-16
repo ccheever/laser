@@ -33,7 +33,7 @@ def copy():
     (tool/"examples").mkdir(exist_ok=True)
     shutil.copyfile("oracle/vectors.rs", tool/"examples/distribution_vectors.rs")
 
-from cases import literal, flag, private
+from cases import literal, flag, private, archives
 
 def replay(rows):
     for i,(enabled,name,plan,ibc,exls,answer) in enumerate(rows):
@@ -85,7 +85,7 @@ def verify():
     match=re.search(r"(?:LEAN (\d+)/(\d+)|(\d+)/(\d+) CheckIr sites approved by Lean)",log.stdout)
     a,n=[int(x) for x in match.groups() if x]
     evidence["rung1"]=dict(command="laser "+" ".join(build[1:]),approved=a,residual=n-a)
-    tests=list(replay(rows))+list(private(extra))
+    tests=list(replay(rows))+list(private(extra))+list(archives(extra))
     (work/"replay.lsrk").write_text(source+"".join(tests))
     report=json.loads(run([laser,"test","replay.lsrk","--json","--pilot-fuel=100000000"],env=native))
     assert report["ok"] and report["passed"]==len(tests) and [x["status"] for x in report["entries"]]==["complete"]
