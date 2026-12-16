@@ -162,7 +162,7 @@
     "observed": {
       "fh_database": 5,
       "fh_staged_database": 2,
-      "fh_native_version": 5,
+      "fh_native_version": 4,
       "fh_numbered_reserved": 46,
       "fh_marker": 25,
       "fh_foreign_entries": 3,
@@ -222,7 +222,7 @@
       "fh_witness_deadline": 65,
       "fh_witness_before": 43,
       "fh_witness_charge": 43,
-      "fh_own_name": 208,
+      "fh_own_name": 207,
       "fh_volume_has": 354,
       "fh_volume_known": 349,
       "fh_needed_extent": 285,
