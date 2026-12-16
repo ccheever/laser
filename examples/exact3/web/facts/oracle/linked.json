@@ -29,6 +29,11 @@
     "FACTS_BYPASS=mark /usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --lib",
     "FACTS_BYPASS=guard /usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --lib",
     "FACTS_BYPASS=branch /usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --lib",
+    "FACTS_BYPASS=runtime /usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --lib",
+    "FACTS_BYPASS=helpers /usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --lib",
+    "FACTS_BYPASS=maximum /usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --lib",
+    "FACTS_BYPASS=contains /usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --lib",
+    "FACTS_BYPASS=visit /usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --lib",
     "FACTS_BYPASS=mark /usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --test baked_arrangement -- --ignored",
     "FACTS_BYPASS=guard /usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --test baked_arrangement -- --ignored",
     "FACTS_BYPASS=branch /usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $CARGO_TARGET_DIR/facts-linked/linked/Cargo.toml -p exact-static-web --test baked_arrangement -- --ignored"
@@ -50,8 +55,8 @@
     ]
   },
   "exact-static-web": {
-    "passed": 1035,
-    "failed": 50,
+    "passed": 1034,
+    "failed": 51,
     "ignored": 250,
     "exit": 101,
     "output": "oracle/failures/linked-exact-static-web.txt",
@@ -69,6 +74,7 @@
       "covered_members_fixture_publishes",
       "draft_is_emitted_before_publication",
       "events_unchanged_pages_keep_all_main_artifacts",
+      "every_browser_fixture_script_parses_without_a_browser",
       "feed_closure_and_handwritten_bytes",
       "inherited_rows_awaiting_live_pin_projection_are_named",
       "long_list_fixture_writes_both_declarations_and_zero_extra_script_logic",
@@ -107,7 +113,10 @@
       "viewport_bytes_and_seeded_growth",
       "window::window_mode_script_bytes",
       "words_beside_live_fixture_reports_resource_reason_and_keeps_bytes"
-    ]
+    ],
+    "outside_stock": {
+      "every_browser_fixture_script_parses_without_a_browser": "host: bun cannot find rolldown native binding (~/.bun/install/cache changed at 01:40 and 02:37 by another process). The unmodified tree fails the same way (cargo test -p exact-static-web --test authored_data, private CARGO_TARGET_DIR). It passed in the run an hour earlier."
+    }
   },
   "baked_arrangement": {
     "passed": 1,
@@ -312,6 +321,43 @@
         "regions::continuation_tests::sparse_route_selection_keeps_continuation_slots_beside_a_baked_guard"
       ]
     },
+    "runtime": {
+      "passed": 452,
+      "failed": 4,
+      "ignored": 117,
+      "exit": 101,
+      "newly_failed": []
+    },
+    "helpers": {
+      "passed": 452,
+      "failed": 4,
+      "ignored": 117,
+      "exit": 101,
+      "newly_failed": []
+    },
+    "maximum": {
+      "passed": 451,
+      "failed": 5,
+      "ignored": 117,
+      "exit": 101,
+      "newly_failed": [
+        "regions::scalar::tests::publish_a_cold_scalar_bounded_list"
+      ]
+    },
+    "contains": {
+      "passed": 452,
+      "failed": 4,
+      "ignored": 117,
+      "exit": 101,
+      "newly_failed": []
+    },
+    "visit": {
+      "passed": 452,
+      "failed": 4,
+      "ignored": 117,
+      "exit": 101,
+      "newly_failed": []
+    },
     "mark-arrangement": {
       "passed": 1,
       "failed": 1,
@@ -351,6 +397,10 @@
     "web_baked_branch": 60095,
     "web_baked_guard": 20,
     "web_baked_mark": 38,
+    "web_list_contains": 664,
+    "web_list_maximum": 67769,
+    "web_list_route_helpers": 24,
+    "web_list_runtime": 10542,
     "web_snapshot_navigation": 3518,
     "web_url_arguments": 178
   },

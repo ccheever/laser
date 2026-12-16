@@ -2,10 +2,10 @@
 
 running 573 tests
 test app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases ... FAILED
+concat size=32 visits=64 elapsed_ms=0.7130700000000019
 test modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session ... FAILED
-concat size=32 visits=64 elapsed_ms=9.450626
-concat size=256 visits=512 elapsed_ms=6.433276999999997
-concat size=256 visits=1024 elapsed_ms=0.39905899999999406
+concat size=256 visits=512 elapsed_ms=12.263138999999995
+concat size=256 visits=1024 elapsed_ms=6.981169999999992
 seed refused: concat work 1024 exceeds 512
 test modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies ... FAILED
 test regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact ... FAILED
@@ -14,27 +14,27 @@ failures:
 
 ---- app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases stdout ----
 
-thread 'app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases' (1441178) panicked at web/src/app_data_esm.rs:1271:6:
+thread 'app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases' (3298266) panicked at web/src/app_data_esm.rs:1271:6:
 called `Result::unwrap()` on an `Err` value: "missing bin/esbuild under $HOME/.cache/exact/ts-tools/esbuild-0.28.2-tsc-7.0.2; set `EXACT_TS_TOOLS_DIR` to the TypeScript tools directory"
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session stdout ----
 
-thread 'modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session' (1441443) panicked at web/src/modules/local_tests.rs:191:5:
+thread 'modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session' (3298645) panicked at web/src/modules/local_tests.rs:191:5:
 assertion `left == right` failed: [Diagnostic { id: "web.input-invalid", class: Finding, severity: Error, message: "local/meter: missing bin/esbuild under $HOME/.cache/exact/ts-tools/esbuild-0.28.2-tsc-7.0.2; set `EXACT_TS_TOOLS_DIR` to the TypeScript tools directory", range: None, lost: Some("No site is published."), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Declare the package in app.json \"packages\" (or custom tag in \"modules\") and provide its web module under modules/web/index.js or modules/packages/", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
   left: Findings
  right: Pass
 
 ---- modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies stdout ----
 
-thread 'modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies' (1441442) panicked at web/src/modules/local_tests.rs:101:5:
+thread 'modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies' (3298642) panicked at web/src/modules/local_tests.rs:101:5:
 assertion `left == right` failed: [Diagnostic { id: "web.input-invalid", class: Finding, severity: Error, message: "local/one: missing bin/esbuild under $HOME/.cache/exact/ts-tools/esbuild-0.28.2-tsc-7.0.2; set `EXACT_TS_TOOLS_DIR` to the TypeScript tools directory", range: None, lost: Some("No site is published."), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Declare the package in app.json \"packages\" (or custom tag in \"modules\") and provide its web module under modules/web/index.js or modules/packages/", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
   left: Findings
  right: Pass
 
 ---- regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact stdout ----
 
-thread 'regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact' (1442244) panicked at web/src/regions/data_split_tests.rs:891:5:
+thread 'regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact' (3299551) panicked at web/src/regions/data_split_tests.rs:891:5:
 assertion `left == right` failed: [Diagnostic { id: "web.input-invalid", class: Finding, severity: Error, message: "local/item-code: missing bin/esbuild under $HOME/.cache/exact/ts-tools/esbuild-0.28.2-tsc-7.0.2; set `EXACT_TS_TOOLS_DIR` to the TypeScript tools directory", range: None, lost: Some("No site is published."), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Declare the package in app.json \"packages\" (or custom tag in \"modules\") and provide its web module under modules/web/index.js or modules/packages/", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
   left: 1
  right: 0
@@ -46,7 +46,7 @@ failures:
     modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session
     regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact
 
-test result: FAILED. 452 passed; 4 failed; 117 ignored; 0 measured; 0 filtered out; finished in 5.35s
+test result: FAILED. 452 passed; 4 failed; 117 ignored; 0 measured; 0 filtered out; finished in 6.92s
 
 error: test failed, to rerun pass `-p exact-static-web --lib`
 error: 1 target failed:
@@ -66,28 +66,292 @@ warning: unused imports: `BindingKind`, `Stdlib`, and `asm::Asm`
 9 | use exact_plan::{asm::Asm, BindingKind, NodesId, Stdlib};
   |                  ^^^^^^^^  ^^^^^^^^^^^           ^^^^^^
 
-warning: `exact-static-web` (lib) generated 2 warnings (run `cargo fix --lib -p exact-static-web` to apply 2 suggestions)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 44.41s
+warning: variant `Route` is never constructed
+  --> web/src/list_maximum.rs:16:5
+   |
+13 | pub(crate) enum Carrier {
+   |                 ------- variant in this enum
+...
+16 |     Route,
+   |     ^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `exact-static-web` (lib) generated 3 warnings (run `cargo fix --lib -p exact-static-web` to apply 2 suggestions)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 51.67s
      Running tests/authored_data.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/a5134fa8a198d497/out/authored_data-a5134fa8a198d497)
 
 running 15 tests
 test snapshot_constant_data_preserves_delivery ... FAILED
+test every_browser_fixture_script_parses_without_a_browser ... FAILED
 
 failures:
 
 ---- snapshot_constant_data_preserves_delivery stdout ----
 
-thread 'snapshot_constant_data_preserves_delivery' (1478976) panicked at web/tests/authored_data.rs:1145:5:
+thread 'snapshot_constant_data_preserves_delivery' (3367256) panicked at web/tests/authored_data.rs:1145:5:
 assertion `left == right` failed
   left: [["404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad", "routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a"], ["404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad", "provenance.json e9c94f4f4ad0730956cbcc2b422453f4ad328785659dfa41a6a7f7bcb1babcea", "routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a"]]
  right: [["404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad", "routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a"], ["404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad", "provenance.json 2cdb808ee9d8604e31b9e1bfadb4a0dc54a00671467503fda8584e135dec592c", "routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a"]]
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
+---- every_browser_fixture_script_parses_without_a_browser stdout ----
+
+thread 'every_browser_fixture_script_parses_without_a_browser' (3367250) panicked at web/tests/authored_data.rs:663:5:
+633 | 	} catch (err) {
+634 | 		loadErrors.push(err);
+635 | 	}
+636 | 	if (!nativeBinding) {
+637 | 		if (loadErrors.length > 0) {
+638 | 			const error = /* @__PURE__ */ new Error("Cannot find native binding. npm has a bug related to optional dependencies (https://github.com/npm/cli/issues/4828). Please try `npm i` again after removing both package-lock.json and node_modules directory.");
+                                           ^
+error: Cannot find native binding. npm has a bug related to optional dependencies (https://github.com/npm/cli/issues/4828). Please try `npm i` again after removing both package-lock.json and node_modules directory.
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:638:38)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:9:49)
+      at $HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/parse-DzJs1zPG.mjs:3:46
+
+521 | 			try {
+522 | 				message = current && typeof current.message === "string" ? current.message : String(current);
+523 | 			} catch {
+524 | 				message = "Unknown error";
+525 | 			}
+526 | 			const error = new Error(message);
+                           ^
+error: ENOENT while resolving package '@rolldown/binding-wasm32-wasi' from '$HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs'
+ cause: 521 | 			try {
+522 | 				message = current && typeof current.message === "string" ? current.message : String(current);
+523 | 			} catch {
+524 | 				message = "Unknown error";
+525 | 			}
+526 | 			const error = new Error(message);
+                           ^
+error: Cannot find module './rolldown-binding.wasi.cjs' from '$HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs'
+ cause: 521 | 			try {
+522 | 				message = current && typeof current.message === "string" ? current.message : String(current);
+523 | 			} catch {
+524 | 				message = "Unknown error";
+525 | 			}
+526 | 			const error = new Error(message);
+                           ^
+error: ENOENT while resolving package '@rolldown/binding-linux-x64-gnu' from '$HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs'
+ cause: 521 | 			try {
+522 | 				message = current && typeof current.message === "string" ? current.message : String(current);
+523 | 			} catch {
+524 | 				message = "Unknown error";
+525 | 			}
+526 | 			const error = new Error(message);
+                           ^
+error: Cannot find module '../rolldown-binding.linux-x64-gnu.node' from '$HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs'
+ cause: null,
+
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:526:22)
+      at reduce (1:11)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:639:18)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:9:49)
+      at $HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/parse-DzJs1zPG.mjs:3:46
+,
+
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:526:22)
+      at reduce (1:11)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:639:18)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:9:49)
+      at $HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/parse-DzJs1zPG.mjs:3:46
+
+521 | 			try {
+522 | 				message = current && typeof current.message === "string" ? current.message : String(current);
+523 | 			} catch {
+524 | 				message = "Unknown error";
+525 | 			}
+526 | 			const error = new Error(message);
+                           ^
+error: Cannot find module '../rolldown-binding.linux-x64-gnu.node' from '$HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs'
+ cause: null,
+
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:526:22)
+      at reduce (1:11)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:639:18)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:9:49)
+      at $HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/parse-DzJs1zPG.mjs:3:46
+,
+
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:526:22)
+      at reduce (1:11)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:639:18)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:9:49)
+      at $HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/parse-DzJs1zPG.mjs:3:46
+
+521 | 			try {
+522 | 				message = current && typeof current.message === "string" ? current.message : String(current);
+523 | 			} catch {
+524 | 				message = "Unknown error";
+525 | 			}
+526 | 			const error = new Error(message);
+                           ^
+error: ENOENT while resolving package '@rolldown/binding-linux-x64-gnu' from '$HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs'
+ cause: 521 | 			try {
+522 | 				message = current && typeof current.message === "string" ? current.message : String(current);
+523 | 			} catch {
+524 | 				message = "Unknown error";
+525 | 			}
+526 | 			const error = new Error(message);
+                           ^
+error: Cannot find module '../rolldown-binding.linux-x64-gnu.node' from '$HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs'
+ cause: null,
+
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:526:22)
+      at reduce (1:11)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:639:18)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:9:49)
+      at $HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/parse-DzJs1zPG.mjs:3:46
+,
+
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:526:22)
+      at reduce (1:11)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:639:18)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:9:49)
+      at $HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/parse-DzJs1zPG.mjs:3:46
+
+521 | 			try {
+522 | 				message = current && typeof current.message === "string" ? current.message : String(current);
+523 | 			} catch {
+524 | 				message = "Unknown error";
+525 | 			}
+526 | 			const error = new Error(message);
+                           ^
+error: Cannot find module '../rolldown-binding.linux-x64-gnu.node' from '$HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs'
+ cause: null,
+
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:526:22)
+      at reduce (1:11)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:639:18)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:9:49)
+      at $HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/parse-DzJs1zPG.mjs:3:46
+,
+
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:526:22)
+      at reduce (1:11)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:639:18)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:9:49)
+      at $HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/parse-DzJs1zPG.mjs:3:46
+
+521 | 			try {
+522 | 				message = current && typeof current.message === "string" ? current.message : String(current);
+523 | 			} catch {
+524 | 				message = "Unknown error";
+525 | 			}
+526 | 			const error = new Error(message);
+                           ^
+error: Cannot find module './rolldown-binding.wasi.cjs' from '$HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs'
+ cause: 521 | 			try {
+522 | 				message = current && typeof current.message === "string" ? current.message : String(current);
+523 | 			} catch {
+524 | 				message = "Unknown error";
+525 | 			}
+526 | 			const error = new Error(message);
+                           ^
+error: ENOENT while resolving package '@rolldown/binding-linux-x64-gnu' from '$HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs'
+ cause: 521 | 			try {
+522 | 				message = current && typeof current.message === "string" ? current.message : String(current);
+523 | 			} catch {
+524 | 				message = "Unknown error";
+525 | 			}
+526 | 			const error = new Error(message);
+                           ^
+error: Cannot find module '../rolldown-binding.linux-x64-gnu.node' from '$HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs'
+ cause: null,
+
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:526:22)
+      at reduce (1:11)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:639:18)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:9:49)
+      at $HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/parse-DzJs1zPG.mjs:3:46
+,
+
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:526:22)
+      at reduce (1:11)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:639:18)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:9:49)
+      at $HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/parse-DzJs1zPG.mjs:3:46
+
+521 | 			try {
+522 | 				message = current && typeof current.message === "string" ? current.message : String(current);
+523 | 			} catch {
+524 | 				message = "Unknown error";
+525 | 			}
+526 | 			const error = new Error(message);
+                           ^
+error: Cannot find module '../rolldown-binding.linux-x64-gnu.node' from '$HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs'
+ cause: null,
+
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:526:22)
+      at reduce (1:11)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:639:18)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:9:49)
+      at $HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/parse-DzJs1zPG.mjs:3:46
+,
+
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:526:22)
+      at reduce (1:11)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:639:18)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:9:49)
+      at $HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/parse-DzJs1zPG.mjs:3:46
+
+521 | 			try {
+522 | 				message = current && typeof current.message === "string" ? current.message : String(current);
+523 | 			} catch {
+524 | 				message = "Unknown error";
+525 | 			}
+526 | 			const error = new Error(message);
+                           ^
+error: ENOENT while resolving package '@rolldown/binding-linux-x64-gnu' from '$HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs'
+ cause: 521 | 			try {
+522 | 				message = current && typeof current.message === "string" ? current.message : String(current);
+523 | 			} catch {
+524 | 				message = "Unknown error";
+525 | 			}
+526 | 			const error = new Error(message);
+                           ^
+error: Cannot find module '../rolldown-binding.linux-x64-gnu.node' from '$HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs'
+ cause: null,
+
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:526:22)
+      at reduce (1:11)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:639:18)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:9:49)
+      at $HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/parse-DzJs1zPG.mjs:3:46
+,
+
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:526:22)
+      at reduce (1:11)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:639:18)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:9:49)
+      at $HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/parse-DzJs1zPG.mjs:3:46
+
+521 | 			try {
+522 | 				message = current && typeof current.message === "string" ? current.message : String(current);
+523 | 			} catch {
+524 | 				message = "Unknown error";
+525 | 			}
+526 | 			const error = new Error(message);
+                           ^
+error: Cannot find module '../rolldown-binding.linux-x64-gnu.node' from '$HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs'
+ cause: null,
+
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:526:22)
+      at reduce (1:11)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:639:18)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:9:49)
+      at $HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/parse-DzJs1zPG.mjs:3:46
+
+Bun v1.3.14 (Linux x64)
+
+
 
 failures:
+    every_browser_fixture_script_parses_without_a_browser
     snapshot_constant_data_preserves_delivery
 
-test result: FAILED. 13 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 4.76s
+test result: FAILED. 12 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 8.28s
 
 error: test failed, to rerun pass `-p exact-static-web --test authored_data`
      Running tests/browser_fixture.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/40eaee6fc2697c43/out/browser_fixture-40eaee6fc2697c43)
@@ -104,24 +368,24 @@ failures:
 
 ---- seeded_idle_client_does_not_block_server_shutdown stdout ----
 
-thread 'seeded_idle_client_does_not_block_server_shutdown' (1483359) panicked at web/tests/browser_fixture.rs:545:56:
+thread 'seeded_idle_client_does_not_block_server_shutdown' (3385511) panicked at web/tests/browser_fixture.rs:545:56:
 called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- counter_closure_ratchet stdout ----
 counter document: 1262 raw, 495 Brotli
 
-thread 'counter_closure_ratchet' (1483353) panicked at web/tests/browser_fixture.rs:827:9:
+thread 'counter_closure_ratchet' (3385505) panicked at web/tests/browser_fixture.rs:827:9:
 counter.brotli = 495
 
 ---- seeded_client_hangup_keeps_the_next_request_alive stdout ----
 
-thread 'seeded_client_hangup_keeps_the_next_request_alive' (1483356) panicked at web/tests/browser_fixture.rs:593:56:
+thread 'seeded_client_hangup_keeps_the_next_request_alive' (3385508) panicked at web/tests/browser_fixture.rs:593:56:
 called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
 
 ---- seeded_active_browser_steps stdout ----
 
-thread 'seeded_active_browser_steps' (1483355) panicked at web/tests/browser_fixture.rs:873:5:
+thread 'seeded_active_browser_steps' (3385507) panicked at web/tests/browser_fixture.rs:873:5:
 bun test v1.3.14 (0d9b296a)
 
 running 1 test
@@ -132,10 +396,10 @@ failures:
 failures:
     std_site
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 1.40s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 1.86s
 
 
-thread 'std_site' (1483469) panicked at web/tests/browser_fixture.rs:288:56:
+thread 'std_site' (3385768) panicked at web/tests/browser_fixture.rs:288:56:
 called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
@@ -151,7 +415,7 @@ error: browser_fixture exited before readiness: 101
       at <anonymous> ($CARGO_TARGET_DIR/facts-linked/linked/web/tests/browser.test.mjs:41:38)
       at async fixtureAddress ($CARGO_TARGET_DIR/facts-linked/linked/web/tests/browser.test.mjs:45:28)
       at async <anonymous> ($CARGO_TARGET_DIR/facts-linked/linked/web/tests/browser.test.mjs:89:16)
-(fail) (unnamed) [1434.02ms]
+(fail) (unnamed) [1901.34ms]
 103 |       let timer;
 104 |       try {
 105 |         const code=await Promise.race([serverExit,new Promise((_,reject)=>{
@@ -165,17 +429,17 @@ Expected: 0
 Received: 101
 
       at <anonymous> ($CARGO_TARGET_DIR/facts-linked/linked/web/tests/browser.test.mjs:108:22)
-(fail) (unnamed) [2.00ms]
+(fail) (unnamed) [0.96ms]
 
  0 pass
  2 fail
  1 expect() calls
-Ran 2 tests across 1 file. [1.62s]
+Ran 2 tests across 1 file. [1.98s]
 
 
 ---- seeded_text_geometry stdout ----
 
-thread 'seeded_text_geometry' (1483361) panicked at web/tests/browser_fixture.rs:790:9:
+thread 'seeded_text_geometry' (3385513) panicked at web/tests/browser_fixture.rs:790:9:
 assertion `left == right` failed: bun test v1.3.14 (0d9b296a)
    Compiling ring v0.17.14
    Compiling exact-trust v0.1.0 ($CARGO_TARGET_DIR/facts-linked/linked/trust)
@@ -184,12 +448,12 @@ assertion `left == right` failed: bun test v1.3.14 (0d9b296a)
 killed 1 dangling process
 
 web/tests/browser.test.mjs:
-(fail) (unnamed) [60000.71ms]
+(fail) (unnamed) [60004.83ms]
   ^ a beforeEach/afterEach hook timed out for this test.
 
  0 pass
  1 fail
-Ran 1 test across 1 file. [60.25s]
+Ran 1 test across 1 file. [60.17s]
 
   left: false
  right: true
@@ -202,13 +466,12 @@ failures:
     seeded_idle_client_does_not_block_server_shutdown
     seeded_text_geometry
 
-test result: FAILED. 5 passed; 5 failed; 1 ignored; 0 measured; 0 filtered out; finished in 60.28s
+test result: FAILED. 5 passed; 5 failed; 1 ignored; 0 measured; 0 filtered out; finished in 60.20s
 
 error: test failed, to rerun pass `-p exact-static-web --test browser_fixture`
 error: 2 targets failed:
     `-p exact-static-web --test authored_data`
     `-p exact-static-web --test browser_fixture`
-    Blocking waiting for file lock on package cache
    Compiling ring v0.17.14
    Compiling exact-trust v0.1.0 ($CARGO_TARGET_DIR/facts-linked/linked/trust)
    Compiling exact-delivery v0.1.0 ($CARGO_TARGET_DIR/facts-linked/linked/delivery)
@@ -227,8 +490,19 @@ warning: unused imports: `BindingKind`, `Stdlib`, and `asm::Asm`
 9 | use exact_plan::{asm::Asm, BindingKind, NodesId, Stdlib};
   |                  ^^^^^^^^  ^^^^^^^^^^^           ^^^^^^
 
-warning: `exact-static-web` (lib) generated 2 warnings (run `cargo fix --lib -p exact-static-web` to apply 2 suggestions)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 02s
+warning: variant `Route` is never constructed
+  --> web/src/list_maximum.rs:16:5
+   |
+13 | pub(crate) enum Carrier {
+   |                 ------- variant in this enum
+...
+16 |     Route,
+   |     ^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `exact-static-web` (lib) generated 3 warnings (run `cargo fix --lib -p exact-static-web` to apply 2 suggestions)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 13s
      Running tests/cold-entries.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/2451f96646a4e25a/out/cold_entries-2451f96646a4e25a)
 
 running 3 tests
@@ -271,13 +545,13 @@ failures:
 
 ---- cold_entry_browser_subset stdout ----
 
-thread 'cold_entry_browser_subset' (1568490) panicked at web/tests/cold-entries.rs:89:10:
+thread 'cold_entry_browser_subset' (3543534) panicked at web/tests/cold-entries.rs:89:10:
 The comparison must start its resource server before building
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- cold_entries_match_full_publications_in_chromium stdout ----
 
-thread 'cold_entries_match_full_publications_in_chromium' (1568489) panicked at web/tests/cold-entries.rs:89:10:
+thread 'cold_entries_match_full_publications_in_chromium' (3543533) panicked at web/tests/cold-entries.rs:89:10:
 The comparison must start its resource server before building
 
 
@@ -285,7 +559,7 @@ failures:
     cold_entries_match_full_publications_in_chromium
     cold_entry_browser_subset
 
-test result: FAILED. 0 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.13s
+test result: FAILED. 0 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.18s
 
 error: test failed, to rerun pass `-p exact-static-web --test cold-entries`
      Running tests/delivery.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/56d626b9d84eafba/out/delivery-56d626b9d84eafba)
@@ -297,14 +571,14 @@ failures:
 
 ---- opt_in_web_delivery_integrates_into_prepare_and_passes_webcrypto_rollback_suite stdout ----
 
-thread 'opt_in_web_delivery_integrates_into_prepare_and_passes_webcrypto_rollback_suite' (1582658) panicked at web/tests/delivery.rs:360:53:
+thread 'opt_in_web_delivery_integrates_into_prepare_and_passes_webcrypto_rollback_suite' (3567848) panicked at web/tests/delivery.rs:360:53:
 called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
 
 
 failures:
     opt_in_web_delivery_integrates_into_prepare_and_passes_webcrypto_rollback_suite
 
-test result: FAILED. 3 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 30.49s
+test result: FAILED. 3 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 13.06s
 
 error: test failed, to rerun pass `-p exact-static-web --test delivery`
      Running tests/delivery-cold-scroll.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/4f5d1fed48152781/out/delivery_cold_scroll-4f5d1fed48152781)
@@ -316,7 +590,7 @@ failures:
 
 ---- cold_scroll_publications stdout ----
 
-thread 'cold_scroll_publications' (1608877) panicked at web/tests/delivery-cold-scroll.rs:28:5:
+thread 'cold_scroll_publications' (3582709) panicked at web/tests/delivery-cold-scroll.rs:28:5:
 assertion `left == right` failed
   left: 0
  right: 1
@@ -349,14 +623,14 @@ DIMENSION_OMITTED local_inset_left: custom properties use the separate inherited
 DIMENSION_OMITTED contain_intrinsic_height: authored grammar requires `none` or `auto <n>px`, not bare lengths
 DIMENSION_MATRIX development rows=53 accepted=1098 refused=278 omitted=320
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 8.43s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 12.29s
 
 
 failures:
 
 ---- plain_lengths_match_the_complete_prior_publications stdout ----
 
-thread 'plain_lengths_match_the_complete_prior_publications' (1608933) panicked at web/tests/dimensions.rs:907:5:
+thread 'plain_lengths_match_the_complete_prior_publications' (3582933) panicked at web/tests/dimensions.rs:907:5:
 assertion `left == right` failed: plain-length publication paths and SHA-256 digests
   left: {"development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "development/index.html": "76d8ee3415fcbf8f99db4e7bbd4946310afe52e2e34ec887e90fa89a4796ca2d", "development/provenance.json": "5159704c8ca2825c405863a6f068535d529f1952198fcf173ad3f0daa9b23a37", "release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "release/index.html": "bcbbf6f6c8de2913e4b05b847443c7c3e38d0d32828969056472467dbd644362"}
  right: {"development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "development/index.html": "7cd84a35458e5ea5bc01175ffac22e9da6a370dfa7e73202b543e7a04c277565", "development/provenance.json": "5159704c8ca2825c405863a6f068535d529f1952198fcf173ad3f0daa9b23a37", "release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "release/index.html": "bcbbf6f6c8de2913e4b05b847443c7c3e38d0d32828969056472467dbd644362"}
@@ -364,7 +638,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- regressions::unwritten_child_lengths_keep_their_publications stdout ----
 
-thread 'regressions::unwritten_child_lengths_keep_their_publications' (1609001) panicked at web/tests/dimensions/regressions.rs:27:5:
+thread 'regressions::unwritten_child_lengths_keep_their_publications' (3583017) panicked at web/tests/dimensions/regressions.rs:27:5:
 assertion `left == right` failed: complete child-length publications
   left: {"child-choice/development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-choice/development/index.html": "4a28ff06db3ee23c958b4eaa9441535ed86300762787e90f9e761daa063a0ac8", "child-choice/development/provenance.json": "74a6b46abf741678f9d0124a4dda306caf8874f65c23f0e755bdc0fa9b790adf", "child-choice/release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-choice/release/index.html": "94275ea75848d4aa1d9a3f3676ee67a64998e3db9e8e35ac54eb67d72348bfd8", "child-number/development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-number/development/index.html": "da8d66cbbcbb1281c9b2665c431b6433d42f4cc36e33b184bc43cb1c6e7b467a", "child-number/development/provenance.json": "b21e74f3034d32a51aa1f5d47378319d69cfc90e76f1b163506242c5026b682c", "child-number/release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-number/release/index.html": "3a53198e5257f667693bc7c05e974db3a3e3e1235b767b59213f90a32f7ee0fa", "loop-choice/development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "loop-choice/development/index.html": "d30822cda8d778ad919f174250d38bdad949904734e1b15c63fb11d0cc26797f", "loop-choice/development/provenance.json": "9724518f1dec46f18df3dd56f7ef56b9ee74cf840ba0dfda20737a34646fe266", "loop-choice/release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "loop-choice/release/index.html": "aecf24ba3cdd48eee54d08c4d851128052b8cce60269d72b8a7bbd4d1125a77a"}
  right: {"child-choice/development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-choice/development/index.html": "5bec3404f67783314287c5c316bb805e6f28f5016b2cfb8e45b36c9076850db6", "child-choice/development/provenance.json": "74a6b46abf741678f9d0124a4dda306caf8874f65c23f0e755bdc0fa9b790adf", "child-choice/release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-choice/release/index.html": "94275ea75848d4aa1d9a3f3676ee67a64998e3db9e8e35ac54eb67d72348bfd8", "child-number/development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-number/development/index.html": "2fce1e832eb748d3eee6f4da301fcc5316ae39ec58fe8cd5bbd9a055277dd329", "child-number/development/provenance.json": "b21e74f3034d32a51aa1f5d47378319d69cfc90e76f1b163506242c5026b682c", "child-number/release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-number/release/index.html": "3a53198e5257f667693bc7c05e974db3a3e3e1235b767b59213f90a32f7ee0fa", "loop-choice/development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "loop-choice/development/index.html": "9a4f31413aef9ec60bee46b179cf136eb3e19159a20b289380ad079f2578c208", "loop-choice/development/provenance.json": "9724518f1dec46f18df3dd56f7ef56b9ee74cf840ba0dfda20737a34646fe266", "loop-choice/release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "loop-choice/release/index.html": "aecf24ba3cdd48eee54d08c4d851128052b8cce60269d72b8a7bbd4d1125a77a"}
@@ -374,7 +648,7 @@ failures:
     plain_lengths_match_the_complete_prior_publications
     regressions::unwritten_child_lengths_keep_their_publications
 
-test result: FAILED. 18 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 34.02s
+test result: FAILED. 18 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 54.58s
 
 error: test failed, to rerun pass `-p exact-static-web --test dimensions`
 error: 3 targets failed:
@@ -395,9 +669,20 @@ warning: unused imports: `BindingKind`, `Stdlib`, and `asm::Asm`
 9 | use exact_plan::{asm::Asm, BindingKind, NodesId, Stdlib};
   |                  ^^^^^^^^  ^^^^^^^^^^^           ^^^^^^
 
-warning: `exact-static-web` (lib) generated 2 warnings (run `cargo fix --lib -p exact-static-web` to apply 2 suggestions)
+warning: variant `Route` is never constructed
+  --> web/src/list_maximum.rs:16:5
+   |
+13 | pub(crate) enum Carrier {
+   |                 ------- variant in this enum
+...
+16 |     Route,
+   |     ^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `exact-static-web` (lib) generated 3 warnings (run `cargo fix --lib -p exact-static-web` to apply 2 suggestions)
    Compiling exact-static-web v0.1.0 ($CARGO_TARGET_DIR/facts-linked/linked/web)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 15.28s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 20.39s
      Running tests/draft.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/872f76a98b66677f/out/draft-872f76a98b66677f)
 
 running 3 tests
@@ -407,14 +692,14 @@ failures:
 
 ---- draft_is_emitted_before_publication stdout ----
 
-thread 'draft_is_emitted_before_publication' (1647573) panicked at web/tests/draft.rs:42:13:
+thread 'draft_is_emitted_before_publication' (3658952) panicked at web/tests/draft.rs:42:13:
 draft.raw = 7138: growth needs a recorded exception
 
 
 failures:
     draft_is_emitted_before_publication
 
-test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
 
 error: test failed, to rerun pass `-p exact-static-web --test draft`
      Running tests/duo_lab_publication.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/3d86bdb6fb4da599/out/duo_lab_publication-3d86bdb6fb4da599)
@@ -426,7 +711,7 @@ failures:
 
 ---- a_literal_popover_fits_its_byte_ceiling stdout ----
 
-thread 'a_literal_popover_fits_its_byte_ceiling' (1647654) panicked at web/tests/duo_lab_publication.rs:329:9:
+thread 'a_literal_popover_fits_its_byte_ceiling' (3659144) panicked at web/tests/duo_lab_publication.rs:329:9:
 development: 36009 raw and 10228 Brotli bytes exceed the ceiling of 35717 and 10086
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
@@ -434,7 +719,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     a_literal_popover_fits_its_byte_ceiling
 
-test result: FAILED. 5 passed; 1 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.10s
+test result: FAILED. 5 passed; 1 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.28s
 
 error: test failed, to rerun pass `-p exact-static-web --test duo_lab_publication`
      Running tests/events.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/f52ff1954dce5985/out/events-f52ff1954dce5985)
@@ -447,7 +732,7 @@ failures:
 
 ---- events_unchanged_pages_keep_all_main_artifacts stdout ----
 
-thread 'events_unchanged_pages_keep_all_main_artifacts' (1647802) panicked at web/tests/events.rs:317:5:
+thread 'events_unchanged_pages_keep_all_main_artifacts' (3659521) panicked at web/tests/events.rs:317:5:
 apps/notes/404.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
 apps/notes/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
 apps/notes/regions/8MdiLojMMlY77Rp1tz19ri3df77LVlg_CTb0L0O0Jho.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
@@ -543,7 +828,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     events_unchanged_pages_keep_all_main_artifacts
 
-test result: FAILED. 26 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 7.86s
+test result: FAILED. 26 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 12.50s
 
 error: test failed, to rerun pass `-p exact-static-web --test events`
      Running tests/feed.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/26dddba890e77f4b/out/feed-26dddba890e77f4b)
@@ -559,7 +844,7 @@ failures:
 
 
 
-thread 'seeded_feed_hostless_forced_refresh' (1654048) panicked at web/tests/feed.rs:313:5:
+thread 'seeded_feed_hostless_forced_refresh' (3671012) panicked at web/tests/feed.rs:313:5:
 feed hostless batches: [1]
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
@@ -569,7 +854,7 @@ feed.brotli = 5052
 feed.script = 16812
 feed.script_brotli = 4777
 
-thread 'feed_closure_and_handwritten_bytes' (1654041) panicked at web/tests/feed.rs:69:5:
+thread 'feed_closure_and_handwritten_bytes' (3671005) panicked at web/tests/feed.rs:69:5:
 feed.raw = 17901: growth needs a recorded exception
 feed.brotli = 5052: growth needs a recorded exception
 feed.script = 16812: growth needs a recorded exception
@@ -580,7 +865,7 @@ failures:
     feed_closure_and_handwritten_bytes
     seeded_feed_hostless_forced_refresh
 
-test result: FAILED. 9 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.59s
+test result: FAILED. 9 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.10s
 
 error: test failed, to rerun pass `-p exact-static-web --test feed`
      Running tests/form.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/300cb5ac5a706dcd/out/form-300cb5ac5a706dcd)
@@ -592,7 +877,7 @@ failures:
 
 ---- standalone_form_and_static_items_keep_their_script_bounds stdout ----
 
-thread 'standalone_form_and_static_items_keep_their_script_bounds' (1666576) panicked at web/tests/form.rs:364:5:
+thread 'standalone_form_and_static_items_keep_their_script_bounds' (3682423) panicked at web/tests/form.rs:364:5:
 standalone form ships 9664 bytes, above 8,909
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
@@ -600,7 +885,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     standalone_form_and_static_items_keep_their_script_bounds
 
-test result: FAILED. 3 passed; 1 failed; 4 ignored; 0 measured; 0 filtered out; finished in 1.64s
+test result: FAILED. 3 passed; 1 failed; 4 ignored; 0 measured; 0 filtered out; finished in 1.70s
 
 error: test failed, to rerun pass `-p exact-static-web --test form`
      Running tests/list_decl.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/8716287f1fe0115d/out/list_decl-8716287f1fe0115d)
@@ -614,7 +899,7 @@ failures:
 
 ---- control_publication_matches_main_bytes stdout ----
 
-thread 'control_publication_matches_main_bytes' (1693014) panicked at web/tests/list_decl.rs:521:5:
+thread 'control_publication_matches_main_bytes' (3704160) panicked at web/tests/list_decl.rs:521:5:
 assertion `left == right` failed: control variant release publication differs from main's recorded SHA-256 digests
   left: "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265  286  404.html\n16c230f61c42b6422fa01e58d6b7c398bdaeb58eba15c4c18b0e486e57ecaa0b  27184  index.html\n"
  right: "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265  286  404.html\n0cac56ac1788c8846e6a4fef8dd573558a9c5d518ba46776a4c4b5dd740e8933  29720  index.html\n"
@@ -622,14 +907,14 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- static_long_list_emits_declarations_and_zero_script stdout ----
 
-thread 'static_long_list_emits_declarations_and_zero_script' (1693021) panicked at web/tests/list_decl.rs:159:5:
+thread 'static_long_list_emits_declarations_and_zero_script' (3704166) panicked at web/tests/list_decl.rs:159:5:
 assertion `left == right` failed
   left: 1
  right: 250
 
 ---- long_list_fixture_writes_both_declarations_and_zero_extra_script_logic stdout ----
 
-thread 'long_list_fixture_writes_both_declarations_and_zero_extra_script_logic' (1693016) panicked at web/tests/list_decl.rs:112:73:
+thread 'long_list_fixture_writes_both_declarations_and_zero_extra_script_logic' (3704162) panicked at web/tests/list_decl.rs:112:73:
 called `Result::unwrap()` on an `Err` value: "expected 1 occurrence of style:\"color:unset;\"+\"height:36px;\", got 0"
 
 
@@ -638,7 +923,7 @@ failures:
     long_list_fixture_writes_both_declarations_and_zero_extra_script_logic
     static_long_list_emits_declarations_and_zero_script
 
-test result: FAILED. 7 passed; 3 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.61s
+test result: FAILED. 7 passed; 3 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.62s
 
 error: test failed, to rerun pass `-p exact-static-web --test list_decl`
      Running tests/llp1184_regressions.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/402f4efec39f3122/out/llp1184_regressions-402f4efec39f3122)
@@ -650,7 +935,7 @@ failures:
 
 ---- r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors stdout ----
 
-thread 'r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors' (1693624) panicked at web/tests/llp1184_regressions.rs:25:5:
+thread 'r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors' (3705029) panicked at web/tests/llp1184_regressions.rs:25:5:
 110 |     return /*mounted-caller{*/hostMountedSite(entry,this.mounted([+node.dataset.site],[node])[0].use_id)/*}else{*/{file:entry.file,site:entry.site}/*}mounted-caller*/;
                                                                                                                         ^
 error: Expected ";" but found "{"
@@ -697,18 +982,18 @@ failures:
 
 ---- inherited_rows_awaiting_live_pin_projection_are_named stdout ----
 
-thread 'inherited_rows_awaiting_live_pin_projection_are_named' (1829197) panicked at web/tests/mode_pins.rs:1190:69:
+thread 'inherited_rows_awaiting_live_pin_projection_are_named' (3893130) panicked at web/tests/mode_pins.rs:1190:69:
 called `Result::unwrap()` on an `Err` value: "implement missing format-7 constructs: {\"style.caret_color\": 1}"
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check stdout ----
 
-thread 'seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check' (1829202) panicked at web/tests/mode_pins.rs:111:40:
+thread 'seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check' (3893134) panicked at web/tests/mode_pins.rs:111:40:
 called `Result::unwrap()` on an `Err` value: "reader needs row-gap:4px; in  class=\"e0\""
 
 ---- changing_modes_refuse_incompatible_binding_shapes_by_name stdout ----
 
-thread 'changing_modes_refuse_incompatible_binding_shapes_by_name' (1829196) panicked at web/tests/mode_pins.rs:749:5:
+thread 'changing_modes_refuse_incompatible_binding_shapes_by_name' (3893129) panicked at web/tests/mode_pins.rs:749:5:
 0/false: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`", "`color=\"ink\"` is not a valid `color`: a color is a CSS colour: hex, `rgb()`, `hsl()`, `hwb()`, a named colour, `transparent`, or one in its own space: `color(display-p3 1 0 0)`, `oklch()`, `oklab()`, `lab()`, `lch()` (LLP 1100) — `light-dark(a, b)` of two, a role (`\"-exact-secondary-label\"`, `\"CanvasText\"`: LLP 1095, LLP 1081), or `-exact-platform-color(ios <name>Color, …, <fallback>)` written whole as a string literal"]
 0/true: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`", "`color=\"ink\"` is not a valid `color`: a color is a CSS colour: hex, `rgb()`, `hsl()`, `hwb()`, a named colour, `transparent`, or one in its own space: `color(display-p3 1 0 0)`, `oklch()`, `oklab()`, `lab()`, `lch()` (LLP 1100) — `light-dark(a, b)` of two, a role (`\"-exact-secondary-label\"`, `\"CanvasText\"`: LLP 1095, LLP 1081), or `-exact-platform-color(ios <name>Color, …, <fallback>)` written whole as a string literal"]
 1/false: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`"]
@@ -722,12 +1007,12 @@ thread 'changing_modes_refuse_incompatible_binding_shapes_by_name' (1829196) pan
 
 ---- static_mode_pins_fold_to_the_engines_css_without_release_script stdout ----
 
-thread 'static_mode_pins_fold_to_the_engines_css_without_release_script' (1829203) panicked at web/tests/mode_pins.rs:90:40:
+thread 'static_mode_pins_fold_to_the_engines_css_without_release_script' (3893135) panicked at web/tests/mode_pins.rs:90:40:
 called `Result::unwrap()` on an `Err` value: "reader needs row-gap:8px; in  style=\"flex-direction:column;gap:8px;display:flex;\""
 
 ---- repairs::total_pin_publications stdout ----
 
-thread 'repairs::total_pin_publications' (1829200) panicked at web/tests/mode-pins/repairs.rs:108:5:
+thread 'repairs::total_pin_publications' (3893133) panicked at web/tests/mode-pins/repairs.rs:108:5:
 total-equal-false: 6269 bytes, digest a83a65d39486cb3e97192b98fe5cf58929fe2a8b6b2b253001a604b6f9131695, expected bd5829b3dac129f8d3f6e1c12ca2f989542e94bffe47d0e64a888287513ca510
 total-equal-true: 46788 bytes, digest 847a43836663c19225ef9b409b2ad478fb80c6ccc9d802c3aa8de045f08e8f73, expected d119158814942ad2d021a5e0b06329c0ea932f79b6a17ba3b47303063b2f3b0f
 total-greater-false: 6267 bytes, digest c2b3d99054d6905f067f7971839f0b079dd7d1042ac16ce208f485794423e011, expected fbb8ced1574a6257e5eb069b3459e756a18c034358890919ca5e7a00b0cb602e
@@ -735,7 +1020,7 @@ total-greater-true: 46785 bytes, digest 8b16211084c62a2673c21d2a574f915b364971d1
 
 ---- mode_delivery_is_selected_by_computed_pins_across_region_arms stdout ----
 
-thread 'mode_delivery_is_selected_by_computed_pins_across_region_arms' (1829198) panicked at web/tests/mode_pins.rs:1000:5:
+thread 'mode_delivery_is_selected_by_computed_pins_across_region_arms' (3893131) panicked at web/tests/mode_pins.rs:1000:5:
 selection-axes-false: 1182 bytes, digest c0a822c3c07feb0e397d335e85c90c2c17836401eba2e83760cad131bb47fcbf, expected ffbf6947eac93cee7969eee5f33a232f5068f36abcd691559b57f79a63ead46b
 selection-axes-true: 38032 bytes, digest 2f50e3ada40bad3a868c7e9a8ee82630e86ac1dc4290b733d0e629d42c0c5354, expected f2ebd2767858cbaa9d2351dbefce870a41891c6309e302b16717656abed101f4
 selection-literal-false: 1199 bytes, digest 6ae763d61cf36f681fc759009e0c0d854fccca03db0d3bf6b40bc2efa7b5ecea, expected 5fb76fa4426f50f76f39f7a5da3f1180bf193225ea07cf9ba8eaca7e3a330fa7
@@ -757,7 +1042,7 @@ window document fixture=changing-pin development=false brotli=[2426, 2939] delta
 window script fixture=changing-pin development=true literal=(43901, 11884) dynamic=(38861, 10493) brotli_delta=-1391
 window document fixture=changing-pin development=true brotli=[12102, 10714] delta=-1388
 
-thread 'window::window_mode_script_bytes' (1829205) panicked at web/tests/mode-pins/window.rs:120:5:
+thread 'window::window_mode_script_bytes' (3893137) panicked at web/tests/mode-pins/window.rs:120:5:
 window-mode script exceeds its Brotli allowance: [("static", false, "document", 279, 271), ("controls", false, "script", 526, 524), ("changing-pin", false, "document", 513, 505)]
 
 
@@ -770,7 +1055,7 @@ failures:
     static_mode_pins_fold_to_the_engines_css_without_release_script
     window::window_mode_script_bytes
 
-test result: FAILED. 2 passed; 7 failed; 32 ignored; 0 measured; 0 filtered out; finished in 2.43s
+test result: FAILED. 2 passed; 7 failed; 32 ignored; 0 measured; 0 filtered out; finished in 3.28s
 
 error: test failed, to rerun pass `-p exact-static-web --test mode_pins`
      Running tests/omitted.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/41575338a4fb88eb/out/omitted-41575338a4fb88eb)
@@ -783,13 +1068,13 @@ failures:
 
 ---- release_recorder_changes_only_selected_rows stdout ----
 
-thread 'release_recorder_changes_only_selected_rows' (1851727) panicked at web/tests/omitted.rs:228:5:
+thread 'release_recorder_changes_only_selected_rows' (3924602) panicked at web/tests/omitted.rs:228:5:
 list tracked inputs for apps/web-fixture
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- release_publications_keep_every_byte stdout ----
 
-thread 'release_publications_keep_every_byte' (1851726) panicked at web/tests/omitted.rs:228:5:
+thread 'release_publications_keep_every_byte' (3924600) panicked at web/tests/omitted.rs:228:5:
 list tracked inputs for apps/apple-gestures
 
 
@@ -797,7 +1082,7 @@ failures:
     release_publications_keep_every_byte
     release_recorder_changes_only_selected_rows
 
-test result: FAILED. 19 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.37s
+test result: FAILED. 19 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.58s
 
 error: test failed, to rerun pass `-p exact-static-web --test omitted`
      Running tests/paint_edits.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/63e335a6ba7b2516/out/paint_edits-63e335a6ba7b2516)
@@ -809,7 +1094,7 @@ failures:
 
 ---- accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation stdout ----
 
-thread 'accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation' (1858519) panicked at web/tests/paint_edits/accepted.rs:207:5:
+thread 'accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation' (3932466) panicked at web/tests/paint_edits/accepted.rs:207:5:
 assertion `left == right` failed
   left: String("opacity:0;")
  right: "opacity:-0;"
@@ -819,26 +1104,26 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation
 
-test result: FAILED. 13 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.93s
+test result: FAILED. 13 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.53s
 
 error: test failed, to rerun pass `-p exact-static-web --test paint_edits`
      Running tests/products.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/385a49d0c3f6929a/out/products-385a49d0c3f6929a)
 
 running 10 tests
-test seeded_products_zero_ceiling ... FAILED
 test products_documents_are_snapshots_without_script ... FAILED
+test seeded_products_zero_ceiling ... FAILED
 
 failures:
 
----- seeded_products_zero_ceiling stdout ----
+---- products_documents_are_snapshots_without_script stdout ----
 
-thread 'seeded_products_zero_ceiling' (1863080) panicked at web/tests/products.rs:152:9:
+thread 'products_documents_are_snapshots_without_script' (3939013) panicked at web/tests/products.rs:152:9:
 products.brotli = 300
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
----- products_documents_are_snapshots_without_script stdout ----
+---- seeded_products_zero_ceiling stdout ----
 
-thread 'products_documents_are_snapshots_without_script' (1863072) panicked at web/tests/products.rs:152:9:
+thread 'seeded_products_zero_ceiling' (3939019) panicked at web/tests/products.rs:152:9:
 products.brotli = 300
 
 
@@ -846,13 +1131,17 @@ failures:
     products_documents_are_snapshots_without_script
     seeded_products_zero_ceiling
 
-test result: FAILED. 8 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+test result: FAILED. 8 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.73s
 
 error: test failed, to rerun pass `-p exact-static-web --test products`
 error: 3 targets failed:
     `-p exact-static-web --test omitted`
     `-p exact-static-web --test paint_edits`
     `-p exact-static-web --test products`
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
 warning: unused import: `traced`
  --> web/src/address_check.rs:4:36
   |
@@ -867,9 +1156,20 @@ warning: unused imports: `BindingKind`, `Stdlib`, and `asm::Asm`
 9 | use exact_plan::{asm::Asm, BindingKind, NodesId, Stdlib};
   |                  ^^^^^^^^  ^^^^^^^^^^^           ^^^^^^
 
-warning: `exact-static-web` (lib) generated 2 warnings (run `cargo fix --lib -p exact-static-web` to apply 2 suggestions)
+warning: variant `Route` is never constructed
+  --> web/src/list_maximum.rs:16:5
+   |
+13 | pub(crate) enum Carrier {
+   |                 ------- variant in this enum
+...
+16 |     Route,
+   |     ^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `exact-static-web` (lib) generated 3 warnings (run `cargo fix --lib -p exact-static-web` to apply 2 suggestions)
    Compiling exact-static-web v0.1.0 ($CARGO_TARGET_DIR/facts-linked/linked/web)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 10.66s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 16.25s
      Running tests/refusals.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/23107c5e6f38aeeb/out/refusals-23107c5e6f38aeeb)
 
 running 14 tests
@@ -898,29 +1198,29 @@ failures:
 
 ---- refused_reply_and_failure_settle_their_work stdout ----
 
-thread 'refused_reply_and_failure_settle_their_work' (1873247) panicked at web/tests/support/refusals.rs:799:85:
-resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$CARGO_TARGET_DIR/facts-linked/tmp/.tmpEXCip7/resource-both-refused/app.contract"), related: [] }
+thread 'refused_reply_and_failure_settle_their_work' (3956799) panicked at web/tests/support/refusals.rs:799:85:
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$CARGO_TARGET_DIR/facts-linked/tmp/.tmpScqz1m/resource-both-refused/app.contract"), related: [] }
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- seeded_short_resource_recovery_leaves_the_reply_pending stdout ----
 
-thread 'seeded_short_resource_recovery_leaves_the_reply_pending' (1873256) panicked at web/tests/support/refusals.rs:799:85:
-resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$CARGO_TARGET_DIR/facts-linked/tmp/.tmpaM9e6J/resource-both-refused/app.contract"), related: [] }
+thread 'seeded_short_resource_recovery_leaves_the_reply_pending' (3956813) panicked at web/tests/support/refusals.rs:799:85:
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$CARGO_TARGET_DIR/facts-linked/tmp/.tmpAwcJUB/resource-both-refused/app.contract"), related: [] }
 
 ---- release_refuses_navigation_with_a_windowed_row_without_a_site stdout ----
 
-thread 'release_refuses_navigation_with_a_windowed_row_without_a_site' (1873253) panicked at web/tests/refusals.rs:189:28:
+thread 'release_refuses_navigation_with_a_windowed_row_without_a_site' (3956810) panicked at web/tests/refusals.rs:189:28:
 missing windowed list refusal: [Diagnostic { id: "web.static-required", class: Finding, severity: Error, message: "property navigationKey needs its structural projection", range: Some(Range { file: "app/app.contract", start: 118, end: 131, line: 8, column: 10 }), lost: Some("No site is published."), expected: None, actual: Some("prop `navigationKey` (binding:1)"), related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Remove the named requirement or add its web lowering", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
 
 ---- seeded_carrier_without_the_startup_script_refuses_the_routed_case stdout ----
 
-thread 'seeded_carrier_without_the_startup_script_refuses_the_routed_case' (1873255) panicked at web/tests/refusals.rs:71:5:
+thread 'seeded_carrier_without_the_startup_script_refuses_the_routed_case' (3956812) panicked at web/tests/refusals.rs:71:5:
 assertion failed: differences(&refusals::hostless(&payloads)).is_empty()
 
 ---- refused_turns_hostless_product stdout ----
 
-thread 'refused_turns_hostless_product' (1873252) panicked at web/tests/support/refusals.rs:799:85:
-resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$CARGO_TARGET_DIR/facts-linked/tmp/.tmpryzhKK/resource-both-refused/app.contract"), related: [] }
+thread 'refused_turns_hostless_product' (3956809) panicked at web/tests/support/refusals.rs:799:85:
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$CARGO_TARGET_DIR/facts-linked/tmp/.tmpY34uDq/resource-both-refused/app.contract"), related: [] }
 
 
 failures:
@@ -930,7 +1230,7 @@ failures:
     seeded_carrier_without_the_startup_script_refuses_the_routed_case
     seeded_short_resource_recovery_leaves_the_reply_pending
 
-test result: FAILED. 7 passed; 5 failed; 2 ignored; 0 measured; 0 filtered out; finished in 3.88s
+test result: FAILED. 7 passed; 5 failed; 2 ignored; 0 measured; 0 filtered out; finished in 5.43s
 
 error: test failed, to rerun pass `-p exact-static-web --test refusals`
      Running tests/root-static.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/ae0fbae904ed7909/out/root_static-ae0fbae904ed7909)
@@ -942,7 +1242,7 @@ failures:
 
 ---- words_beside_live_fixture_reports_resource_reason_and_keeps_bytes stdout ----
 
-thread 'words_beside_live_fixture_reports_resource_reason_and_keeps_bytes' (1900853) panicked at web/tests/root-static.rs:251:13:
+thread 'words_beside_live_fixture_reports_resource_reason_and_keeps_bytes' (3992626) panicked at web/tests/root-static.rs:251:13:
 index.html.brotli=3055/3054
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
@@ -950,7 +1250,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     words_beside_live_fixture_reports_resource_reason_and_keeps_bytes
 
-test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.75s
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.05s
 
 error: test failed, to rerun pass `-p exact-static-web --test root-static`
 error: 1 target failed:
@@ -969,9 +1269,20 @@ warning: unused imports: `BindingKind`, `Stdlib`, and `asm::Asm`
 9 | use exact_plan::{asm::Asm, BindingKind, NodesId, Stdlib};
   |                  ^^^^^^^^  ^^^^^^^^^^^           ^^^^^^
 
-warning: `exact-static-web` (lib) generated 2 warnings (run `cargo fix --lib -p exact-static-web` to apply 2 suggestions)
+warning: variant `Route` is never constructed
+  --> web/src/list_maximum.rs:16:5
+   |
+13 | pub(crate) enum Carrier {
+   |                 ------- variant in this enum
+...
+16 |     Route,
+   |     ^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `exact-static-web` (lib) generated 3 warnings (run `cargo fix --lib -p exact-static-web` to apply 2 suggestions)
    Compiling exact-static-web v0.1.0 ($CARGO_TARGET_DIR/facts-linked/linked/web)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 13.53s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 20.84s
      Running tests/route_requests.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/9f67fa19696ae1a8/out/route_requests-9f67fa19696ae1a8)
 
 running 5 tests
@@ -981,45 +1292,45 @@ failures:
 
 ---- publish_route_requests stdout ----
 
-thread 'publish_route_requests' (1914836) panicked at web/tests/route_requests.rs:292:5:
-$CARGO_TARGET_DIR/facts-linked/tmp/.tmpDAl9z0/site/control/development index.html raw: 52523 exceeds 51231
-$CARGO_TARGET_DIR/facts-linked/tmp/.tmpDAl9z0/site/control/development index.html brotli: 15065 exceeds 14659
-$CARGO_TARGET_DIR/facts-linked/tmp/.tmpDAl9z0/site/control/development protected/index.html raw: 52238 exceeds 50946
-$CARGO_TARGET_DIR/facts-linked/tmp/.tmpDAl9z0/site/control/development protected/index.html brotli: 15003 exceeds 14627
-$CARGO_TARGET_DIR/facts-linked/tmp/.tmpDAl9z0/site/control/development routes/1.html raw: 52456 exceeds 51164
-$CARGO_TARGET_DIR/facts-linked/tmp/.tmpDAl9z0/site/control/development routes/1.html brotli: 15073 exceeds 14661
-$CARGO_TARGET_DIR/facts-linked/tmp/.tmpDAl9z0/site/shared16/development index.html raw: 64060 exceeds 63509
-$CARGO_TARGET_DIR/facts-linked/tmp/.tmpDAl9z0/site/shared16/development routes/1.html raw: 64641 exceeds 64090
-$CARGO_TARGET_DIR/facts-linked/tmp/.tmpDAl9z0/site/controls/development routes/1.html raw: 70980 exceeds 70920
-$CARGO_TARGET_DIR/facts-linked/tmp/.tmpDAl9z0/site/controls/development routes/1.html brotli: 19011 exceeds 18969
+thread 'publish_route_requests' (4024352) panicked at web/tests/route_requests.rs:292:5:
+$CARGO_TARGET_DIR/facts-linked/tmp/.tmpURgSYX/site/control/development index.html raw: 52523 exceeds 51231
+$CARGO_TARGET_DIR/facts-linked/tmp/.tmpURgSYX/site/control/development index.html brotli: 15065 exceeds 14659
+$CARGO_TARGET_DIR/facts-linked/tmp/.tmpURgSYX/site/control/development protected/index.html raw: 52238 exceeds 50946
+$CARGO_TARGET_DIR/facts-linked/tmp/.tmpURgSYX/site/control/development protected/index.html brotli: 15003 exceeds 14627
+$CARGO_TARGET_DIR/facts-linked/tmp/.tmpURgSYX/site/control/development routes/1.html raw: 52456 exceeds 51164
+$CARGO_TARGET_DIR/facts-linked/tmp/.tmpURgSYX/site/control/development routes/1.html brotli: 15073 exceeds 14661
+$CARGO_TARGET_DIR/facts-linked/tmp/.tmpURgSYX/site/shared16/development index.html raw: 64060 exceeds 63509
+$CARGO_TARGET_DIR/facts-linked/tmp/.tmpURgSYX/site/shared16/development routes/1.html raw: 64641 exceeds 64090
+$CARGO_TARGET_DIR/facts-linked/tmp/.tmpURgSYX/site/controls/development routes/1.html raw: 70980 exceeds 70920
+$CARGO_TARGET_DIR/facts-linked/tmp/.tmpURgSYX/site/controls/development routes/1.html brotli: 19011 exceeds 18969
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 
 failures:
     publish_route_requests
 
-test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 23.88s
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 45.41s
 
 error: test failed, to rerun pass `-p exact-static-web --test route_requests`
      Running tests/scope_publications.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/68f737509e0ffcc2/out/scope_publications-68f737509e0ffcc2)
 
 running 20 tests
-test scalar_cold_counter_selects_its_fixed_helper ... FAILED
 test cold_and_prunes_only_route_invariant_guards ... FAILED
+test scalar_cold_counter_selects_its_fixed_helper ... FAILED
 
 failures:
 
----- scalar_cold_counter_selects_its_fixed_helper stdout ----
+---- cold_and_prunes_only_route_invariant_guards stdout ----
 
-thread 'scalar_cold_counter_selects_its_fixed_helper' (1946940) panicked at web/tests/scope_publications.rs:103:5:
+thread 'cold_and_prunes_only_route_invariant_guards' (4118239) panicked at web/tests/scope_publications.rs:103:5:
 assertion `left == right` failed: [Diagnostic { id: "web.input-invalid", class: Finding, severity: Error, message: "`and` was retired in Contract Slate v1 (LLP 1248): write `&&`", range: Some(Range { file: "app.contract", start: 577, end: 580, line: 21, column: 36 }), lost: Some("No site is published."), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Repair the Contract source at the compiler's range", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
   left: 1
  right: 0
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
----- cold_and_prunes_only_route_invariant_guards stdout ----
+---- scalar_cold_counter_selects_its_fixed_helper stdout ----
 
-thread 'cold_and_prunes_only_route_invariant_guards' (1946930) panicked at web/tests/scope_publications.rs:103:5:
+thread 'scalar_cold_counter_selects_its_fixed_helper' (4118254) panicked at web/tests/scope_publications.rs:103:5:
 assertion `left == right` failed: [Diagnostic { id: "web.input-invalid", class: Finding, severity: Error, message: "`and` was retired in Contract Slate v1 (LLP 1248): write `&&`", range: Some(Range { file: "app.contract", start: 577, end: 580, line: 21, column: 36 }), lost: Some("No site is published."), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Repair the Contract source at the compiler's range", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
   left: 1
  right: 0
@@ -1029,19 +1340,20 @@ failures:
     cold_and_prunes_only_route_invariant_guards
     scalar_cold_counter_selects_its_fixed_helper
 
-test result: FAILED. 12 passed; 2 failed; 6 ignored; 0 measured; 0 filtered out; finished in 1.25s
+test result: FAILED. 12 passed; 2 failed; 6 ignored; 0 measured; 0 filtered out; finished in 1.78s
 
 error: test failed, to rerun pass `-p exact-static-web --test scope_publications`
      Running tests/token_edits.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/b89d53476fa06137/out/token_edits-b89d53476fa06137)
 
 running 2 tests
 test resident_publications_select_optional_paint_helpers ... FAILED
+test token_edit_publications has been running for over 60 seconds
 
 failures:
 
 ---- resident_publications_select_optional_paint_helpers stdout ----
 
-thread 'resident_publications_select_optional_paint_helpers' (1961143) panicked at web/tests/token_edits.rs:463:9:
+thread 'resident_publications_select_optional_paint_helpers' (4159355) panicked at web/tests/token_edits.rs:463:9:
 assertion `left == right` failed: text: resident edit helper
   left: 0
  right: 1
@@ -1051,19 +1363,20 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     resident_publications_select_optional_paint_helpers
 
-test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 33.48s
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 74.37s
 
 error: test failed, to rerun pass `-p exact-static-web --test token_edits`
      Running tests/turn-correctness.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/47ee26da58ea280d/out/turn_correctness-47ee26da58ea280d)
 
 running 20 tests
+test covered_members_fixture_publishes has been running for over 60 seconds
 test covered_members_fixture_publishes ... FAILED
 
 failures:
 
 ---- covered_members_fixture_publishes stdout ----
 
-thread 'covered_members_fixture_publishes' (2003510) panicked at web/tests/turn-correctness.rs:674:5:
+thread 'covered_members_fixture_publishes' (65621) panicked at web/tests/turn-correctness.rs:674:5:
 member-deep-tab-release: script 1 uses 13022 B Brotli, limit 12998 B
 member-deep-tab-release: digest fbe4ad95354df3d04483193a84fb0064108695bd724dca0971a41ead1609dd57 differs from the recorded membership publication ac9da621b75a57d4a89df8f84f8ae256808482576fb672729de7b73f0122c745
 member-deep-stack-release: digest 77166f82fa0abf91be37cdb920c5ba40726bb880e04cd3190fbd226f73b1fea5 differs from the recorded membership publication 685074a6b781f875081915a89c5fc3da23345723cad8ebbd106350ee4f2e366a
@@ -1146,13 +1459,14 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     covered_members_fixture_publishes
 
-test result: FAILED. 18 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 36.08s
+test result: FAILED. 18 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 75.55s
 
 error: test failed, to rerun pass `-p exact-static-web --test turn-correctness`
      Running tests/viewport.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/8ac589a03ce939fd/out/viewport-8ac589a03ce939fd)
 
 running 13 tests
 test viewport_bytes_and_seeded_growth ... FAILED
+test viewport_topology_comparisons has been running for over 60 seconds
 
 failures:
 
@@ -1171,7 +1485,7 @@ VIEWPORT_BYTES pointer_style: raw=1132 brotli=287
 VIEWPORT_BYTES pointer_eight: raw=16978 brotli=4577
 VIEWPORT_BYTE_SEEDS pointer_eight: raw-only=20577 Brotli-only=17076; deleting either comparison refuses
 
-thread 'viewport_bytes_and_seeded_growth' (2118537) panicked at web/tests/viewport.rs:223:5:
+thread 'viewport_bytes_and_seeded_growth' (406720) panicked at web/tests/viewport.rs:223:5:
 pointer_style: measured bytes exceed their row
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
@@ -1179,15 +1493,12 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     viewport_bytes_and_seeded_growth
 
-test result: FAILED. 11 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 38.50s
+test result: FAILED. 11 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 97.72s
 
 error: test failed, to rerun pass `-p exact-static-web --test viewport`
 error: 2 targets failed:
     `-p exact-static-web --test turn-correctness`
     `-p exact-static-web --test viewport`
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
 warning: unused import: `traced`
  --> web/src/address_check.rs:4:36
   |
@@ -1202,6 +1513,17 @@ warning: unused imports: `BindingKind`, `Stdlib`, and `asm::Asm`
 9 | use exact_plan::{asm::Asm, BindingKind, NodesId, Stdlib};
   |                  ^^^^^^^^  ^^^^^^^^^^^           ^^^^^^
 
-warning: `exact-static-web` (lib) generated 2 warnings (run `cargo fix --lib -p exact-static-web` to apply 2 suggestions)
+warning: variant `Route` is never constructed
+  --> web/src/list_maximum.rs:16:5
+   |
+13 | pub(crate) enum Carrier {
+   |                 ------- variant in this enum
+...
+16 |     Route,
+   |     ^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `exact-static-web` (lib) generated 3 warnings (run `cargo fix --lib -p exact-static-web` to apply 2 suggestions)
    Compiling exact-static-web v0.1.0 ($CARGO_TARGET_DIR/facts-linked/linked/web)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.20s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 11.36s

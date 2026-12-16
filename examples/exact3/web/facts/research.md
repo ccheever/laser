@@ -308,3 +308,35 @@ R9 holds for each entry:
 each O(derives). The adapter could build the table once per plan;
 that cost is unmeasured. Rust stays in place for shipping until parity
 is measured.
+
+## List maxima in the linked tree (not claimed at rung 3)
+
+[observed] oracle/adapter/list_maximum.rs now serves web/src/list_maximum.rs
+in the linked tree as well. Rust lays out the type, field and slot
+rows, passes the resource owner's `extended` flag and the expression
+owner's finite helper, and records K's demand flag. The second linked
+run (oracle/linked.json) carries both adapters. It gives:
+- exact-static-web: 1,034 passed, 51 failed and 250 ignored;
+- routes-check: 85 passed, 6 failed and 21 ignored.
+
+One failure is outside the stock lists:
+`every_browser_fixture_script_parses_without_a_browser`. bun could not
+find rolldown's native binding, because another process changed the
+shared `~/.bun/install/cache` at 01:40 and 02:37. The unmodified tree
+fails the same way, and the test passed in the run an hour earlier.
+
+K was called 10,542 times for the runtime helper, 24 for the route
+helpers, 664 for contains and 67,769 for maximum.
+
+R9 does not hold for most entries:
+- Skipping K at `maximum` fails `regions::scalar::tests::publish_a_cold_scalar_bounded_list`.
+- Skipping `runtime`, `helpers`, `contains` or `visit` fails nothing.
+- No suite calls `visit` at all.
+
+The one test that reads the runtime helper
+(`module_pages_check_declared_bounds_before_allocating_the_copy`) builds
+a plan that never asks for it, so the helper is empty with or without K.
+list_maximum.rs therefore stays complete at rung 2 only, proved by the
+differential vectors and `compare 2100000`. Rung 3 needs a dependent
+test that runs the generated `$max` helper and visit checks, and the
+web suite has none.
