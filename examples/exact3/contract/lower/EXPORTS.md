@@ -1278,3 +1278,39 @@ scratch. For cl_fold_select lend the chosen branches, their candidate
 and input lists and the false branch expression to the sites selection
 walk. The new condition precedes both input lists. [The tests](shared/fold_sources_test.lsrk)
 cover source suppression, class overrides, repeated rows and rebasing.
+
+## Folded parameter probes
+
+Vendor [shared/param_folded.lsrk](shared/param_folded.lsrk), the frozen
+[types.lsrk](types.lsrk), [folding.lsrk](vendor/forma/shared/folding.lsrk),
+[checksum.lsrk](vendor/base/checksum.lsrk) and
+[table.lsrk](vendor/base/table.lsrk) together. The params group owns
+the following buffers for one checked design generation.
+
+* Pass the intact `FormaFoldings` book and its byte loan to
+  `cl_folded_index`. Select the exact design and override probe IDs.
+  Provide two u32 buckets per value or icon in the selected fold.
+  A zero header means absent, refused or short. Only finished probes
+  are eligible. A short bucket loan is unchanged. For a refused probe
+  read the diagnostics with the Forma error accessor.
+* Keep the returned `ClParamFolded`, the buckets and the book together.
+  `ClFolded.tokens` and `ClFolded.icons` are starts in that loan.
+  `cl_folded_find` selects the first matching value by name and tuple.
+  Use tuple u32 max for icon membership. A miss returns zero. A hit
+  returns the exact Forma row offset, including the original numeric
+  bits, kind and CSS. No text conversion precedes the range comparison.
+  Release the index with its generation.
+* For each `folded_in` call, use one immutable UTF-8 pool for parameter
+  and override names. Pass (byte start, byte count, span ID) triples
+  to `cl_folded_overrides`, with two u64 words per distinct override
+  or more. Give it private storage, discard that table on false and
+  retry with enough slots. A duplicate keeps the first span.
+  `cl_folded_site` takes the same pool, table, a parameter name range,
+  the default span and a written span or u32 max. Its low word is the
+  chosen span. Its high word is one when the parameter needs range
+  checking and zero when the separate written-value pass checks it.
+  All ones indicates an invalid lookup. The written span takes priority.
+
+The [probe cases](shared/param_folded_test.lsrk) include an interleaved
+icon, shared names, collisions, negative zero and duplicate overrides.
+The upstream Forma producer still has to check the materialized design.

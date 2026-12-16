@@ -1,0 +1,82 @@
+from "types.lsrk" import ClFolded
+from "folding.lsrk" import FormaFoldings, forma_folds_create, forma_folds_begin, forma_folds_value, forma_folds_icon, forma_folds_finish, forma_folds_refuse, forma_folds_find
+from "param_folded.lsrk" import ClParamFolded, cl_folded_index, cl_folded_find, cl_folded_overrides, cl_folded_site
+
+pub fn test_cl_folded_values() -> bool:
+  facets fuel
+  var book=forma_folds_create()
+  var dst: FixedArray[u8,512]=fixed_new()
+  var slots: FixedArray[u32,11]=fixed_new()
+  let h=forma_folds_begin(edit book:, design: 2, probe: 3, tuples: 2, edit dst: dst.as_mut_slice())
+  if h==0: return false
+  let first=book.end
+  if not forma_folds_value(edit book:, name: b"xx", css: b"-0", kind: 2, tuple: 0, variant: 1, bits: 0x8000000000000000, edit dst: dst.as_mut_slice()): return false
+  if not forma_folds_icon(edit book:, name: b"xx", sf: b"f", material: b"", svg: b"", present: 1, edit dst: dst.as_mut_slice()): return false
+  if not forma_folds_value(edit book:, name: b"xx", css: b"1", kind: 2, tuple: 1, variant: 1, bits: 3, edit dst: dst.as_mut_slice()): return false
+  if not forma_folds_value(edit book:, name: b"xx", css: b"2", kind: 2, tuple: 0, variant: 1, bits: 4, edit dst: dst.as_mut_slice()): return false
+  if not forma_folds_value(edit book:, name: b"xp", css: b"p", kind: 1, tuple: 0, variant: 1, bits: 5, edit dst: dst.as_mut_slice()): return false
+  if forma_folds_finish(edit book:, edit dst: dst.as_mut_slice())!=h: return false
+  let data=dst.as_slice().take(book.end)
+  for i in 0..<11: slots[i]=88
+  let index=cl_folded_index(book:, data:, generation: 1, design: 2, probe: 3, edit slots: slots.as_mut_slice().take_mut(10))
+  if index.header!=h or index.end!=book.end or index.maps.tokens!=0 or index.maps.icons!=8 or index.limit!=10 or slots[10]!=88: return false
+  for i in 0..<6:
+    var tuple=i
+    if i==3: tuple=4294967295
+    let row=cl_folded_find(index:, generation: 1, data:, slots: slots.as_slice(), name: b"xx", tuple:)
+    if row!=forma_folds_find(data:, h:, name: b"xx", tuple:, icon: i==3): return false
+    if i==0 and (row!=first or data.read_u32_le(row+20)!=2147483648): return false
+  let found=cl_folded_find(index:, generation: 1, data:, slots: slots.as_slice(), name: b"xp", tuple: 0)
+  if found==0 or data.read_u32_le(found+16)!=5: return false
+  if cl_folded_find(index:, generation: 1, data:, slots: slots.as_slice(), name: b"xp", tuple: 4294967295)!=0: return false
+  if cl_folded_find(index:, generation: 1, data:, slots: slots.as_slice(), name: b"xh", tuple: 0)!=0: return false
+  if cl_folded_find(index:, generation: 2, data:, slots: slots.as_slice(), name: b"xx", tuple: 0)!=0: return false
+  if cl_folded_find(index:, generation: 1, data: data.take(book.end-1), slots: slots.as_slice(), name: b"xx", tuple: 0)!=0: return false
+  if cl_folded_find(index:, generation: 1, data:, slots: slots.as_slice().take(9), name: b"xx", tuple: 0)!=0: return false
+  return true
+
+pub fn test_cl_folded_probe() -> bool:
+  facets fuel
+  var book=forma_folds_create()
+  var dst: FixedArray[u8,128]=fixed_new()
+  var slots: FixedArray[u32,2]=fixed_new()
+  if forma_folds_begin(edit book:, design: 3, probe: 5, tuples: 1, edit dst: dst.as_mut_slice())==0: return false
+  if not forma_folds_refuse(edit book:, line: 2, col: 3, id: b"id", message: b"m", edit dst: dst.as_mut_slice()): return false
+  if forma_folds_finish(edit book:, edit dst: dst.as_mut_slice())==0: return false
+  let h=forma_folds_begin(edit book:, design: 3, probe: 6, tuples: 0, edit dst: dst.as_mut_slice())
+  if h==0: return false
+  for i in 0..<2:
+    let index=cl_folded_index(book:, data: dst.as_slice(), generation: 9, design: 3, probe: 5+i, edit slots: slots.as_mut_slice())
+    if index.header!=0 or cl_folded_find(index:, generation: 9, data: dst.as_slice(), slots: slots.as_slice(), name: b"x", tuple: 0)!=0: return false
+  if forma_folds_finish(edit book:, edit dst: dst.as_mut_slice())!=h: return false
+  let empty=cl_folded_index(book:, data: dst.as_slice(), generation: 9, design: 3, probe: 6, edit slots: slots.as_mut_slice())
+  if empty.header!=h or empty.limit!=0: return false
+  return cl_folded_find(index: empty, generation: 9, data: dst.as_slice(), slots: slots.as_slice(), name: b"x", tuple: 0)==0
+
+pub fn test_cl_folded_override() -> bool:
+  facets fuel
+  let none: u32=4294967295
+  let names=b"aabbccaa"
+  var spans: FixedArray[u64,4]=fixed_new()
+  var rows: FixedArray[u32,9]=fixed_new()
+  for i in 0..<3:
+    rows[3*i]=i*2
+    rows[3*i+1]=2
+    rows[3*i+2]=i+7
+  if cl_folded_overrides(names:, rows: rows.as_slice(), edit spans: spans.as_mut_slice()): return false
+  rows[6]=6
+  if not cl_folded_overrides(names:, rows: rows.as_slice(), edit spans: spans.as_mut_slice()): return false
+  if cl_folded_site(names:, edit spans: spans.as_mut_slice(), at: 6, length: 2, fallback: 2, written: none)!=7: return false
+  if cl_folded_site(names:, edit spans: spans.as_mut_slice(), at: 2, length: 2, fallback: 2, written: none)!=8: return false
+  if cl_folded_site(names:, edit spans: spans.as_mut_slice(), at: 0, length: 2, fallback: 2, written: 3)!=0x100000003: return false
+  if cl_folded_site(names:, edit spans: spans.as_mut_slice(), at: 4, length: 2, fallback: 2, written: none)!=0x100000002: return false
+  if cl_folded_site(names:, edit spans: spans.as_mut_slice(), at: 7, length: 2, fallback: 2, written: none)!=0xffffffffffffffff: return false
+  if not cl_folded_overrides(names:, rows: rows.as_slice().take(0), edit spans: spans.as_mut_slice()): return false
+  if cl_folded_site(names:, edit spans: spans.as_mut_slice(), at: 0, length: 2, fallback: 0, written: none)!=0x100000000: return false
+  if cl_folded_overrides(names:, rows: rows.as_slice().take(8), edit spans: spans.as_mut_slice()): return false
+  if cl_folded_overrides(names:, rows: rows.as_slice(), edit spans: spans.as_mut_slice().take_mut(3)): return false
+  rows[8]=none
+  if cl_folded_overrides(names:, rows: rows.as_slice(), edit spans: spans.as_mut_slice()): return false
+  rows[8]=0
+  rows[6]=7
+  return not cl_folded_overrides(names:, rows: rows.as_slice(), edit spans: spans.as_mut_slice())

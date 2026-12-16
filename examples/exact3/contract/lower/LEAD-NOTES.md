@@ -2271,3 +2271,19 @@ a one-sided assertion, two distinct body ranges or an empty pages list.
 Keep the Plan constructor's schema digest and compiler identity from the
 same deployment. The test only reads the expected bytes after the outer
 job has finished.
+
+## Folded parameter probes
+
+### params
+
+Use [shared/param_folded.lsrk](shared/param_folded.lsrk) after a checked
+Forma probe has finished. The [import recipe](EXPORTS.md#folded-parameter-probes)
+uses the original Forma loan, base checksum and table modules, and
+the frozen ClFolded. The two bucket ranges replace the token map and
+icon set of Folded::new. Lookup returns the first value for that tuple
+or the first matching icon. The override table replaces set_by and
+cl_folded_site selects the written, first override or default span
+and the range flag. Keep the table local to the folded_in call. Feed
+the original bits to range comparison. An empty successful fold has
+a nonzero header, unlike a pending or refused probe. The checker
+still needs to populate actual fold values for materialized designs.

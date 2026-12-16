@@ -35,6 +35,7 @@ vendor_deps = {
               'forma/core/grammar','forma/values/measure']+[
         'kernel/style/vendor/kernel/schema/'+name for name in ('types','rom','common','build/rows','numbers','vocabulary','node','metrics')],
     'term':['plan/types','plan/reader','plan/code/layout','plan/code/decode'],
+    'params':['forma/shared/folding'],
     'assets':['plan/semantics/paths'],
     'sources':['contract/types/shared','contract/types/lead/url'],
 }

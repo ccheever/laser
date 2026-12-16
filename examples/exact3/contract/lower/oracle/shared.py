@@ -237,6 +237,8 @@ def shared_checks(run, src, work, laser):
     stage_source_map(src,work)
     stage_publish(src,work)
     shutil.copyfile(src/'vendor/base/table.lsrk',work/'table.lsrk')
+    shutil.copyfile(src/'vendor/base/checksum.lsrk',work/'checksum.lsrk')
+    shutil.copyfile(src/'vendor/forma/shared/folding.lsrk',work/'folding.lsrk')
     shutil.copyfile(src/'vendor/base/text.lsrk',work/'text.lsrk')
     shutil.copyfile(src/'vendor/forma/types.lsrk',work/'forma_types.lsrk')
     folder=src/'shared'
