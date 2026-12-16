@@ -51,6 +51,7 @@ fn gcx_replay_frames(data: Slice[u8]) -> bool:
 fn gcx_replay_markers(data: Slice[u8]) -> bool:
 	facets fuel
 	if not gcx_travel_limits(): return false
+	if not gcx_walk_limits(): return false
 	var ticks: FixedArray[u32, 4]=fixed_new()
 	ticks[1]=1
 	ticks[2]=1
@@ -60,6 +61,7 @@ fn gcx_replay_markers(data: Slice[u8]) -> bool:
 	while i<data.len:
 		let d=data.tail(i)
 		let rate=as_i32(d.read_u32_le(4))
+		if not gcx_walk_vector(ticks: ticks.as_slice(), d:): return false
 		let r=gcx_travel(ticks: ticks.as_slice(), edit events: events.as_mut_slice(), pos: as_u64(d.read_u32_le(8)), end: 196608, distance: gcx_speed(rate), mode: d.read_u32_le(0), ahead: rate>=0, back: d[12]!=0, crossed: d[16]!=0)
 		if r.status!=0 or r.pos!=as_u64(d.read_u32_le(20)): return false
 		if r.back!=(d[24]!=0) or r.crossed!=(d[28]!=0): return false
@@ -968,3 +970,50 @@ fn gcx_reader_extents() -> bool:
 	c[0]=GcxChannel(start: 0, size: 0, kind: 0, first: 1, count: 0)
 	let past=gcx_named_sample(length: 1, start: 0, now: 0, phase: 0.0, rate: 1, mode: 0, channels: c.as_slice(), names: b"", name: b"", keys: keys.as_slice())
 	return not past.ok
+
+// Replay the callback protocol separately from the packed event writer.
+fn gcx_walk_vector(ticks: Slice[u32], d: Slice[u8]) -> bool:
+	facets fuel
+	let rate=as_i32(d.read_u32_le(4))
+	let mode=d.read_u32_le(0)
+	var w=gcx_walk(pos: as_u64(d.read_u32_le(8)), low: gcx_speed(rate), high: 0, back: d[12]!=0, crossed: d[16]!=0, recross: false)
+	var n: u32=0
+	while w.active:
+		w=gcx_stretch(walk: w, end: 196608, mode:, ahead: rate>=0, seam_twice: false)
+		var e=gcx_emit_begin(ticks.len)
+		while e.action!=3:
+			var tick: u32=0
+			if e.action==2:
+				if n>=d.read_u32_le(32): return false
+				if e.index!=d.read_u32_le(36+n*4): return false
+				n+=1
+			else:
+				tick=ticks[e.index]
+			e=gcx_emit_next(e:, w:, n: ticks.len, tick:)
+	if w.pos!=as_u64(d.read_u32_le(20)) or w.back!=(d[24]!=0): return false
+	return w.crossed==(d[28]!=0) and n==d.read_u32_le(32)
+
+fn gcx_walk_limits() -> bool:
+	facets fuel
+	let idle=gcx_walk(pos: 1, low: 0, high: 0, back: false, crossed: true, recross: false)
+	if idle.active or gcx_stretch(walk: idle, end: 1, mode: 0, ahead: true, seam_twice: false).active: return false
+	let zero=gcx_emit_begin(0)
+	if zero.action!=3 or gcx_emit_next(e: zero, w: idle, n: 0, tick: 0).action!=3: return false
+	let carry=gcx_walk(pos: 1, low: 1, high: 1, back: false, crossed: true, recross: true)
+	let w=gcx_stretch(walk: carry, end: 4, mode: 1, ahead: true, seam_twice: true)
+	if w.high!=0 or w.low!=0xfffffffffffffffe or not w.seam or not w.include_start: return false
+	let extra=gcx_stretch(walk: w, end: 4, mode: 1, ahead: true, seam_twice: true)
+	if extra.seam or extra.start!=0 or extra.finish!=0 or not extra.include_end: return false
+	if extra.low!=w.low or not extra.active: return false
+	let equal=gcx_walk(pos: 0, low: 4, high: 1, back: true, crossed: false, recross: false)
+	let full=gcx_stretch(walk: equal, end: 4, mode: 2, ahead: false, seam_twice: false)
+	if full.low!=0 or full.high!=1 or full.back or full.fresh: return false
+	let high=gcx_walk(pos: 0, low: 0, high: 1, back: false, crossed: false, recross: false)
+	if not high.active: return false
+	let a=GcxDelta(x: 1.0, y: 2.0, z: 3.0)
+	let b=GcxDelta(x: 4.0, y: 6.0, z: 8.0)
+	let ordinary=gcx_root_delta(sum: a, a:, b:, skip_wrap: false)
+	if ordinary.x!=b.x or ordinary.y!=b.y or ordinary.z!=b.z: return false
+	let skip=gcx_root_delta(sum: a, a:, b:, skip_wrap: true)
+	if f32_to_bits(skip.x)!=0x40400000 or f32_to_bits(skip.y)!=0x40800000 or f32_to_bits(skip.z)!=0x40a00000: return false
+	return true

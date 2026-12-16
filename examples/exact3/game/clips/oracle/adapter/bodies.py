@@ -130,3 +130,10 @@ k::gcx_named(&d.rows,&d.pool,id.0,name.as_bytes(),seeded!(self.seed(),IdAlone)).
 let d=&self.ids.{i};
 let i=k::gcx_search(&d.rows,id.0).unwrap() as usize;
 self.contents.{method}s.get(i).unwrap_or_else(||crate::refusal::no_{method}(id.0,d.rows.len()))""")
+
+# K requests a tick, an event delivery or a root sample at each boundary.
+p=src/"play.rs"
+s=p.read_text()
+a=s.index("/// Passes on the markers")
+b=s.index("impl Playing {",a)
+p.write_text(s[:a]+(here/"oracle/adapter/walk.rs").read_text()+"\n"+s[b:])

@@ -47,6 +47,7 @@ dirs = {Path(f).parent for line in build.stdout.splitlines() if line.startswith(
         for f in json.loads(line).get("filenames",[])}
 libs = ["-Ldependency="+str(d) for d in sorted(dirs)]
 run(laser,"check",here/"directory.lsrk")
+run(laser,"check",here/"walk.lsrk")
 source=joined(here, "modules")
 names=re.findall(r"^(?:pub )?(?:fn|const|record|sum|owner) +([A-Za-z_][A-Za-z_0-9]*)",source,re.M)
 assert len(names)==len(set(names)), "duplicate name in joined K"
