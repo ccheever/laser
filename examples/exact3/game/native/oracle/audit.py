@@ -1,4 +1,5 @@
 """Check inventory integrity, source identity and runtime hit claims."""
+from results import evidence, cases as cases_file, output
 import csv
 import hashlib
 import json
@@ -17,7 +18,7 @@ assert len(rows)==len({row['rust_path'] for row in rows})==69
 assert sum(int(r['rust_lines']) for r in rows)==21873
 for row in rows:
     path=root/row['rust_path']
-    assert int(row['rust_lines'])==len(path.read_bytes().splitlines()),path
+    assert int(row['rust_lines'])==path.read_bytes().count(b'\n'),path
     for file in row['k_paths'].split():
         assert Path(file).is_file(), file
     assert row['kind']!='test' or row['status'] in ('replayed','untouched')
@@ -33,7 +34,9 @@ for path in Path('vendor').rglob('*.lsrk'):
     assert path.read_bytes()==parent.read_bytes(),path
 for path in Path('.').rglob('*.lsrk'):
     assert len(path.read_bytes().splitlines())<=1500,path
-e=json.loads(Path('evidence.json').read_text())
+e=json.loads(evidence.read_text())
+assert e['compiler']==os.environ['K_PIN']
+assert e['binary']==hashlib.sha256(Path(os.environ['LASER']).read_bytes()).hexdigest()
 assert e['rung1']['source']==hashlib.sha256(joined(files).encode()).hexdigest()
 assert e['rung2']['arms']==3
 assert e['rung2']['tests']==sum(len(p.read_text().splitlines()) for p in Path('oracle').glob('*.txt'))+sum(
@@ -45,7 +48,7 @@ if 'isolated' not in sys.argv and any(int(r['rung'])>=3 for r in rows):
     # package exit code. The shell also fails on any additional failed test.
     assert all(packages[name]['exit']==0 and packages[name]['passed'] and packages[name]['entries']
                for name in ('exact-game-native','exact-game-guide'))
-    traces=list(csv.DictReader(Path('oracle/cases.tsv').open(),delimiter='\t'))
+    traces=list(csv.DictReader(cases_file.open(),delimiter='\t'))
     assert len(traces)==e['trace_rows']
     assert any(t['package']=='exact-game-guide' and t['thread'].endswith('guide_game_runs_end_to_end')
                and 'gn_capture' in t['entered'].split() for t in traces)

@@ -1,4 +1,5 @@
 """Collect actual Cargo output and per-thread native entries, including failures."""
+from results import evidence, cases as cases_file, output
 import json
 import os
 import re
@@ -39,5 +40,5 @@ def record(proof,root,work,target,observed):
     proof['trace_rows']=save(paths)
     proof['rung3']=dict(commands=['RUST_TEST_THREADS=1 '+' '.join(command(p)) for p in packages],
         packages=results,scope='Only the installed bodies in oracle/scope.tsv, with native and guide as the required pair')
-    Path('evidence.json').write_text(json.dumps(proof,indent=2)+'\n')
+    evidence.write_text(json.dumps(proof,indent=2)+'\n')
     return all(not s['exit'] and s.get('passed') and s['entries'] for s in results.values())

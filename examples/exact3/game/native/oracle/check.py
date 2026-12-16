@@ -1,3 +1,4 @@
+from results import evidence, cases as cases_file, output
 from probes import bypass
 from reference import text_stress,group_stress,keys_stress,float_stress,actions_stress,admission_stress
 from fixtures import wharf,bundle,launch,gates
@@ -17,7 +18,7 @@ files=P('modules').read_text().split()
 def run(*args,fail=False,cwd=None):
     args=list(map(str,args))
     desc=' '.join(args).replace(laser,'$LASER').replace(str(work),'$WORK')
-    if env.get('RUST_TREE'): desc=desc.replace(env['RUST_TREE'],'$RUST_TREE')
+    if env.get('RUST_TREE'): desc=desc.replace(str(P(env['RUST_TREE']).resolve()),'$RUST_TREE')
     desc=desc.replace(str(target),'$CARGO_TARGET_DIR')
     commands.append(desc if len(desc)<800 else desc.split(' -Ldependency=')[0]+' -Ldependency=<Cargo artifact directories>')
     r=subprocess.run(args,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,cwd=cwd)
@@ -51,7 +52,8 @@ if 'replay' in sys.argv:
     src.write_text(program(sys.argv[2:] or files))
     print(test_entry(src),'tests passed on three arms')
     sys.exit()
-rust=P(env['RUST_TREE']).resolve()/'game/native/src'
+if 'build' not in sys.argv:
+    rust=P(env['RUST_TREE']).resolve()/'game/native/src'
 def vectors(name,code,extra=()):
     path=work/(name+'.rs')
     path.write_text(code)
@@ -65,11 +67,11 @@ def vectors(name,code,extra=()):
         for f in ('png','envelope'):
             p=P('oracle',f+'.txt')
             subset=''.join(line for line in data.splitlines(True) if line.startswith('png ')==(f=='png'))
-            if 'record' in sys.argv: p.write_text(subset)
+            if 'record' in sys.argv: (output/p.name).write_text(subset)
             assert p.read_text()==subset,f
         return len(data.splitlines())
     p=P('oracle',name+'.txt')
-    if 'record' in sys.argv: p.write_text(data)
+    if 'record' in sys.argv: (output/p.name).write_text(data)
     assert p.read_text()==data,name
     return len(data.splitlines())
 if 'record' in sys.argv:
@@ -108,15 +110,16 @@ run(laser,'verify',k,'--lean','--json')
 b=json.loads(run(laser,'build',k,'--release','--lean','--emit-abi',work/'abi','--static-lib',work/'libgn.a','--json'))
 assert b['verification_mode']=='lean4'
 run(laser,'build',k,'--release','--lean','--target=wasm32','-o',work/'native.wasm')
-proof=dict(compiler=env['K_PIN'],exact3=env.get('EXACT3_PIN') or (P(env['KPORT'])/'exact3-pin').read_text().strip(),
+if 'build' in sys.argv:
+    print(env['K_PIN'],b['ir_hash'],b['lean_approved'],'approved',b['lean_total']-b['lean_approved'],'residual',flush=True)
+    sys.exit()
+proof=dict(compiler=env['K_PIN'],exact3=env['EXACT3_PIN'],
            rustc=run('rustc','--version').strip(),host=platform.platform(),
            binary=hashlib.sha256(P(laser).read_bytes()).hexdigest(),
            rung1=dict(commands=commands.copy(),approved=b['lean_approved'],residual=b['lean_total']-b['lean_approved'],
            functions=len(b['portable_k']['functions']),ir=b['ir_hash'],source=hashlib.sha256(source.encode()).hexdigest()))
 print(proof['rung1'],flush=True)
 commands.clear()
-if 'build' in sys.argv:
-    sys.exit()
 if 'metadata' in sys.argv:
     from adapter.overlay import overlay
     stage=overlay(rust.parents[2],work)
@@ -135,7 +138,7 @@ if 'bench' in sys.argv:
     print(run(work/'bench'),end='')
     sys.exit()
 if 'integrate' in sys.argv:
-    saved=json.loads(P('evidence.json').read_text())
+    saved=json.loads(evidence.read_text())
     for key in ('compiler','exact3','binary','rung1','rustc'):
         assert proof[key]==saved[key],key
     proof=saved
@@ -248,7 +251,7 @@ else:
     proof['rung2']=dict(commands=commands.copy(),vectors=counts,tests=total,arms=3,
                         mutations_refused=len(mutations),mutations=mutations,reference='Original pinned function bodies in isolation')
     proof['rung3']=None
-    P('evidence.json').write_text(json.dumps(proof,indent=2)+'\n')
+    evidence.write_text(json.dumps(proof,indent=2)+'\n')
 if 'isolated' not in sys.argv:
     from adapter.overlay import overlay
     commands.clear()
@@ -262,19 +265,13 @@ if 'isolated' not in sys.argv:
     options+=['--extern','exact_game_session='+str(session),'--extern','exact_game_durable='+str(durable)]
     linked={name:vectors(name,func(rust,linked=True),options) for name,func in [('metrics',metrics),('codecs',codecs),('command',command),('script',script),('store',store)]}
     proof['linked']=dict(vectors=linked,commands=commands.copy())
-    P('evidence.json').write_text(json.dumps(proof,indent=2)+'\n')
+    evidence.write_text(json.dumps(proof,indent=2)+'\n')
     commands.clear()
     game=overlay(rust.parents[2],work)
     proof['platform']={'host':sys.platform,'not_run':(['Linux Vulkan executor'] if sys.platform=='darwin' else ['Metal executor','live editor on macOS'])}
     proof['bypass']=bypass(work,run)
     proof['bypass']['commands']=commands.copy()
     commands.clear()
-    if env.get('GN_STAGE'):
-        # Optional stable Cargo workspace path for repeat local test builds.
-        stage=P(env['GN_STAGE']).resolve()
-        if stage.exists(): raise FileExistsError(stage)
-        game.parent.rename(stage)
-        game=stage/'game'
     from integration import packages, record, test
     observed={}
     for package in packages:
@@ -287,9 +284,8 @@ if 'isolated' not in sys.argv:
     # old integration evidence after an earlier compiler or Cargo error.
     if not proof['rung3']['packages']['exact-game-native']['exit']:
         subprocess.run([sys.executable,'-B','oracle/children.py'],check=True)
-    if env.get('GN_STAGE'): stage.rename(work/'overlay')
     if not ok:
         subprocess.run([sys.executable,'-B','oracle/audit.py'],check=True)
         sys.exit(1)
 else:
-    P('evidence.json').write_text(json.dumps(proof,indent=2)+'\n')
+    evidence.write_text(json.dumps(proof,indent=2)+'\n')
