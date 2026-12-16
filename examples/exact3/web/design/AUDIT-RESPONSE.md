@@ -98,7 +98,8 @@ style tags, dump dimensions, partially paired sheets, verdict loans
 and overlapping diagnostic codes. The focused tests now cover those
 branches.
 
-During development the replay rejected an incorrect one-byte arena
+[Development failures and rerun output](oracle/failures/audit-repairs.txt)
+are retained separately. During development the replay rejected an incorrect one-byte arena
 budget for a 12-byte style row. No faults were counted against that
 baseline. The corrected test permits the first row and denies a second.
 The clean Rust vector harness also exposed a missing script page include.

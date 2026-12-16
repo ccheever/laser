@@ -88,6 +88,13 @@ remains recorded. The earlier [isolated runs](oracle/matrix.json)
 passed without a design call. Both current full suites passed that
 case. The source of the variation remains unknown.
 
+The strict comparison in ./check.sh report passed on this run. The
+source-decision bypass failed the intended token_shape assertion. The
+Forma source check initially stopped at a changed roles.lsrk. The
+extended link now selects four updated modules and wide.lsrk from
+[the current Forma edit snapshot](oracle/forma-edit). It compares
+each selected module and JOIN.txt against the sibling group.
+
 ## Remaining blockers
 
 - The owner ABI rejects [returned borrowed slices](repro/source_borrow.lsrk).
@@ -107,3 +114,11 @@ case. The source of the variation remains unknown.
   of 1,480% for the native route owner, 458% for imports and 1,052% for
   public edit Values. Installed style timing remains inconclusive.
   The lane disallowed outside reviews. No panel was convened.
+
+
+## Next work
+
+Connect the complete publication result and host session interfaces,
+then move the borrowed storage and typed event boundary into K. After
+those checks, profile integrated page publication and repeat the paired
+workloads before any deployment decision.
