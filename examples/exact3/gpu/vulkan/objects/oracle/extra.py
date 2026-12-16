@@ -76,6 +76,8 @@ def unit(name):
     body = assembled(source)
     fixture = root/"oracle"/(name+".in")
     template=fixture.read_text()
+    if name=="minimums":
+        template=template.replace("// minimums inputs",(root/"oracle/controls/minimums.in").read_text())
     if "// allocation fixture" in template:
         setup=(root/"oracle/memory.in").read_text().split("#[test]\nfn allocation_traces")[0]
         template=template.replace("// allocation fixture",setup)

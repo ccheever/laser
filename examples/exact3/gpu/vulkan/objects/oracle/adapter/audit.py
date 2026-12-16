@@ -65,6 +65,11 @@ def extract(src):
     def before(s,a,b):
         at=s.index(a)
         return s[at:s.index(b,at)]
+    if "gv_objects_minimums" in res:
+        sizes=res[res.index("fn minimums("):]
+    else:
+        limits=(src/"preflight/limits.rs").read_text()
+        sizes="type Minimums=BTreeMap<(u32,u32),u64>;\n"+before(limits,"pub(crate) fn minimums(","\n}")+"\n}\n"
     mem=(src/"ffi/resources.rs").read_text()
     layout=before(mem,"    pub fn set_layout(","    pub fn descriptor_set(")
     return "".join([
@@ -78,7 +83,7 @@ def extract(src):
         before(tr,"pub(crate) fn select_lazily","\n}")+"\n}\n",
         before(legacy,"pub(super) const BOUND","/// A cached object"),
         before(legacy,"fn evict<","impl Cache {"),
-        (control/"helpers.in").read_text(),
+        sizes,(control/"minimums.in").read_text(),(control/"helpers.in").read_text(),
     ])
 
 
@@ -88,6 +93,7 @@ def audit(work,rust,overlay,run,entries,quick=False):
     checks=re.findall(r'check!\("([^"]+)"',program)
     assert {x.split(".")[0] for x in checks}=={x[2] for x in entries}
     changes={
+        "minimums":"if q[0]>0 {q[3]^=1;}",
         "hash":"q[0]^=1;",
         "trim":"q[0]=0;",
         "feedback":"q[1]^=1;",
@@ -132,7 +138,7 @@ def audit(work,rust,overlay,run,entries,quick=False):
     assert totals==[count]*3
     generated=dict(zip(["bytes","u32","u64"],totals))
     native=re.findall(r"native (\w+) (\d+)",log)
-    assert {name for name,_ in native}=={"render","transient","lazy","feedback","mip","evict","layout"}
+    assert {name for name,_ in native}=={"render","transient","lazy","feedback","mip","evict","layout","minimums"}
     for name,n in native:
         assert int(n)==count
         generated[name]=int(n)

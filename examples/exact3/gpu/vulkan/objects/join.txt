@@ -13,3 +13,5 @@ pipeline.lsrk
 reflection.lsrk
 trim.lsrk
 refusal.lsrk
+minimums.lsrk
+ownership.lsrk
