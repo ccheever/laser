@@ -158,3 +158,8 @@ if job[9]!=0 or rows.len==1: return 0	if job[9]!=0 or rows.len!=1: return 0
 if found==3: return 3	if found==3: return 0
 job[7]=job[3]	job[7]=job[4]
 if next>as_u64(capacity): return 4294967295	if next>=as_u64(capacity): return 4294967295
+if not forma_edit_is_dial(kind: rows[at+3]) and data.read_u32_le(kind)!=FORMA_SHORT:	if false:
+if index>=as_u64(size): return 0	if index>=as_u64(size): return 1
+if code==0 or code==18446744073709551615: return code	if code==0 or code==18446744073709551615: return 0
+if ses_index_same(left: file,right: path):	if false:
+position[3]=range.column	position[3]=range.line

@@ -212,7 +212,15 @@ comparison completed. No file reached rung 3.
   simulator test remains untouched. Median time for one million host
   name validations was 19.30 ms in Rust and 7.46 ms in K. Both had
   median peak RSS of 1.5 MiB. See jobs/bench.json.
-* The latest editing adapter matched 846 stock answers through 63
+* The editing adapter matched 1,042 stock answers through 67
+  generated entries. All 1,116 standalone tests passed under native
+  O3, ASan/UBSan, Pilot and wasm32. The 30 Forma cases include
+  explicit token and dial selectors, aliases and malformed designs.
+  The 48 compiler range cases use both edited and captured files.
+* The 964-vector CSS build rejected 65 omissions and 65 substituted
+  answers and matched a million inputs in each generated family.
+  All 31 original tests reached K and passed on both builds.
+* The earlier editing adapter matched 846 stock answers through 63
   generated entries. All 913 standalone tests passed under native
   O3, ASan/UBSan, Pilot and wasm32. These include recorded edits,
   proof removals, ordinary and mounted source lookup, and changes to

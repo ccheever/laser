@@ -28,6 +28,66 @@ pub fn cases() {
     )
     .unwrap();
     let sources = Sources::read(dir.path()).unwrap();
+    let entry = dir.path().canonicalize().unwrap().join("app.contract");
+    let other = entry.with_file_name("other.contract");
+    for candidate in [&entry, &other] {
+        let edit = Edit {
+            path: candidate.clone(),
+            before: String::new(),
+            after: "αβ\r\nÉditions\nfin".to_owned(),
+            diff: vec![],
+            at: Span::point(1, 1),
+            cut: 0..0,
+            argument_replacement: None,
+            declaration: None,
+            entry: entry.clone(),
+            overlays: vec![],
+            sources: sources.clone(),
+        };
+        for file in [Some(&entry), Some(&other), None] {
+            for (line, col, end_col) in [
+                (0, 1, 1),
+                (1, 0, 1),
+                (1, 1, 0),
+                (1, 1, 5),
+                (2, 1, 6),
+                (2, 3, 7),
+                (3, 2, 12),
+                (90, 1, 2),
+            ] {
+                let mut span = Span::point(line, col);
+                span.end_col = end_col;
+                let error = contract::CompileError {
+                    pass: "parse",
+                    id: "syntax".into(),
+                    message: "message".into(),
+                    span,
+                    file: file.map(|p| p.clone().into_boxed_path()),
+                    related: Box::default(),
+                };
+                let result = edit
+                    .compile_range(&error)
+                    .map(|r| (r.file, r.start, r.end, r.line, r.column));
+                let key = |path: &PathBuf| path.file_name().unwrap().to_str().unwrap().to_owned();
+                let public = file.and_then(|path| sources.name_at(path));
+                let original = public.and_then(|name| sources.text(name));
+                println!(
+                    "{}",
+                    json!([
+                        "compile_range",
+                        key(candidate),
+                        file.map(key),
+                        edit.after,
+                        original,
+                        line,
+                        col,
+                        end_col,
+                        result
+                    ])
+                );
+            }
+        }
+    }
     for (entry, path) in [
         ("/a/app.contract", &b"/a/app.contract"[..]),
         ("/a/app.contract", b"/a/./app.contract"),

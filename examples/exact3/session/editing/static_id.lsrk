@@ -10,6 +10,9 @@ pub fn ses_edit_static_id(p: Slice[u32], bytes: Slice[u8], node, call: u32, edit
 	if size== -1: return 18446744073709551615
 	if size<=0: return 0
 	let code=cli_resolved_node_test_id(p:,bytes:,view: view.take(as_u32(size)),edit steps:,edit mem: words,edit h: heap)
+	return ses_edit_static_loan(code:,heap:)
+
+fn ses_edit_static_loan(code: u64, heap: Slice[u8]) -> u64:
 	if code==0 or code==18446744073709551615: return code
 	let start=as_u32(code)
 	let n=as_u32(code>>32)

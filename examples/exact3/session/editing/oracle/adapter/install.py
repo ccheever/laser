@@ -21,6 +21,7 @@ def install(tree):
     edited=edited[:edited.index("/// Replay an already admitted edit")]+Path("oracle/adapter/recorded.rs").read_text()+edited[edited.index("fn nodes("):]
     target=Path("oracle/adapter/expression.rs").read_text()+Path("oracle/adapter/target.rs").read_text()
     edited=edited[:edited.index("impl Targets {")]+target+edited[edited.index("type SourceFiles"):]
+    edited=edited[:edited.index("pub fn restored_token_value(")]+Path("oracle/adapter/restore.rs").read_text()+edited[edited.index("/// Keep the compiler's repair."):]
     edited=(edited[:edited.index("/// Keep the compiler's repair.")]+Path("oracle/adapter/failure.rs").read_text()
             +edited[edited.index('#[path = "edit_stage.rs"]'):])
     removal=Path("oracle/adapter/removal_input.rs").read_text()+Path("oracle/adapter/removal.rs").read_text()
@@ -193,6 +194,9 @@ def prepare_calls(tree):
     (examples/"locate_cases.rs").write_text(locate+"}\n")
     (examples/"arg_cases.rs").write_text(arg+"}\n")
     (examples/"arg_input.rs").write_text(Path("oracle/adapter/arg_input.rs").read_text())
+    (examples/"restore_adapter.rs").write_text(Path("oracle/adapter/restore.rs").read_text())
+    (examples/"restore_cases.rs").write_text(Path("oracle/restore_cases.rs").read_text())
+    (examples/"dials-influence.forma").write_bytes((tree/"forma/tests/corpus/dials-influence.forma").read_bytes())
     (examples/"css_driver.rs").write_text(Path("oracle/adapter/css.rs").read_text())
     (examples/"css_cases.rs").write_text(Path("oracle/css_cases.rs").read_text())
     (examples/"edit_value.rs").write_text(Path("oracle/adapter/value.rs").read_text())
@@ -253,16 +257,15 @@ def prepare_proof(tree):
 
 def publication(source,live):
     start=source.index("impl Edit {")
-    other=source.index("    pub(crate) fn compile_range(",start)
-    place=source.index("    pub(crate) fn place(",other)
+    place=source.index("    pub(crate) fn place(",start)
     compile=source.index("fn compile<T>(",place)
     end=source.index("/// Compile the candidate at the app's original entry",compile)
     plan=(source[compile:source.index("    let mut texts = edit.overlays.clone()",compile)]
           +Path("oracle/adapter/overlay.rs").read_text()
           +source[source.index("    let compiled = compiler(&edit.entry, texts);",compile):end])
-    body=Path("oracle/adapter/place.rs").read_text()+plan
+    body=Path("oracle/adapter/compile_range.rs").read_text()+Path("oracle/adapter/place.rs").read_text()+plan
     if live:
-        return source[:start]+"impl Edit {\n"+source[other:place]+"}\n"+body+source[end:]
+        return source[:start]+body+source[end:]
     helper=Path("oracle/adapter/failure.rs").read_text().split("fn edit_failure(")[0]
     return helper+body
 
@@ -272,8 +275,7 @@ def prepare_publication(tree):
     source=(tree/"session/src/edit.rs").read_text()
     item=source[source.index("pub struct Edit {"):source.index("pub(crate) struct StyleTarget")]
     start=source.index("impl Edit {")
-    relative=source[start:source.index("    pub(crate) fn compile_range(",start)]
-    methods=source[source.index("    pub(crate) fn place(",start):source.index("/// Compile the candidate at the app's original entry",start)]
+    methods=source[start:source.index("/// Compile the candidate at the app's original entry",start)]
     (examples/"edit_item.rs").write_text(item)
-    (examples/"stock_publication.rs").write_text(relative+methods)
+    (examples/"stock_publication.rs").write_text(methods)
     (examples/"publication.rs").write_text(Path("oracle/publication.rs").read_text())

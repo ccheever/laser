@@ -96,8 +96,8 @@ slot domains, test-ID disambiguation, compiler input repair, proof
 requests, public candidate coordinates, overlay ordering, mapped
 site exclusions, compiled literal admission, static test IDs, style
 lookup and ordinary property cuts now run in K. The adapter still
-relies on the parser, executing a selected removal, structural equality, CSS
-validation, compilation and live source graph operations. All 30 cases in
+relies on the Contract parser, executing a selected removal, structural
+equality, metric lookup and dynamic style writes, compilation and live source graph operations. All 30 cases in
 edit_tests.rs reached K in the linked replay. The full crate and
 dependent still need integration. The borrowed ABI limits a single image or
 projection to u32::MAX elements. The host cannot split a larger image

@@ -18,7 +18,7 @@ def inputs(source,tests):
     paths.update(Path("vendor").rglob("*.lsrk"))
     paths.update(Path("../shared").glob("*.lsrk"))
     paths.update(Path(name) for name in ("sources.order","../types.lsrk","../oracle/replay_result.py",
-        "oracle/seeds.tsv","oracle/vectors.jsonl","oracle/replay.lsrk"))
+        "oracle/seeds.tsv","oracle/vectors.jsonl","oracle/replay.lsrk","oracle/restore.lsrk"))
     paths.update(Path("oracle").glob("*.py"))
     return dict(compiler_pin=os.environ["K_PIN"],source=digest(source.encode()),tests=digest(tests.encode()),
                 files={str(p):digest(p.read_bytes()) for p in sorted(paths)})

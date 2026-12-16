@@ -94,3 +94,13 @@ vendor/kernel/style/rows/style.lsrk
 vendor/kernel/style/lengths/relative.lsrk
 vendor/kernel/style/environment/cells.lsrk
 css.lsrk
+vendor/forma/types.lsrk
+vendor/forma/core/name.lsrk
+vendor/forma/core/lex.lsrk
+vendor/forma/core/grammar.lsrk
+vendor/forma/core/conditions.lsrk
+vendor/forma/edit/roles.lsrk
+vendor/forma/edit/declarations.lsrk
+vendor/forma/edit/packet.lsrk
+restore.lsrk
+compile_range.lsrk

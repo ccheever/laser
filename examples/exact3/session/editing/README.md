@@ -14,7 +14,7 @@ resource or borrowed slice crosses that boundary.
 | locate, locate_in, locate_in_capture, locate_in_capture_with_design, locate_in_with_design, locate_at, locate_at_with_design, replay_at | ses_edit_locate with the same suffixes, ses_edit_replay_at | Borrow source graph and component indexes per lookup. Reject a second possible match. |
 | Edit::relative, compile_range, place, entry_only | ses_edit_relative, ses_edit_compile_range, ses_edit_place, ses_edit_entry_only | Borrow overlay, map local span and refuse an external declaration on a single-file host. |
 | mapped, mapped_with_design, mapped_source, mapped_source_with_design, mapped_source_in | ses_edit_mapped with the same suffixes | Borrow edit or supplied bytes for compilation. Caller owns the validated plan. |
-| restored_token_value, compile_refusal, input_refusal | ses_edit_restored_token_value, ses_edit_compile_refusal, ses_edit_input_refusal | Return owned value or diagnostic with public path and repair. |
+| restored_token_value, compile_refusal, input_refusal | ses_edit_restore, ses_edit_compile_refusal, ses_edit_input_refusal | Return owned value or diagnostic with public path and repair. |
 | Compiled, component_targets, argument_edit, excludes_id, literal, IdSlots::new, Calls::new | ses_edit_component_targets, ses_edit_argument_edit, ses_edit_excludes_id, ses_edit_literal, ses_edit_id_slots, ses_edit_calls | One source graph owns authored calls, literal indexes and use projections until proof. |
 | stage, stage_text, stage_text_for, Staged, commit, WriteError, From, Drop | ses_edit_stage and ses_edit_commit, continuation and cleanup | One writer holds the claim until rename or release. Check the original bytes at staging and again at commit. Drop an unpublished temporary before releasing its claim. |
 
@@ -496,3 +496,22 @@ older 692-vector sample left six ordinary-edit survivors. All six
 fail the new boundary tests. Of eight value survivors, three were
 in the replaced local F32 table, four now fail and the remaining
 non-style guard is equivalent for this pinned vocabulary.
+
+## Undo and diagnostic locations
+
+The spelling returned by ses_edit_restore is a byte loan into the
+Forma packet. The caller copies it before releasing the parser
+storage. K parses the restored design once, builds the vocabulary
+from schema colors and the CSS role table and resolves a declaration
+using Forma's name index. K returns zero on invalid, ambiguous or
+absent input. Codes 1 through 5 request more parser scratch, packet
+bytes, vocabulary bytes, name storage or diagnostic bytes respectively.
+
+The captured source owner lends a public name and a text when present.
+K compares path components and chooses the edited image or captured
+text. It converts the byte columns using the same inclusive newline
+rule as Shift, then asks diag to clamp to a scalar boundary and
+compute the public line and column. Unknown files and zero coordinates
+have no range. The 1,042-answer comparison adds 30 restored spelling
+cases and 48 diagnostic locations. All 1,116 K tests passed under the
+three native arms and wasm32.

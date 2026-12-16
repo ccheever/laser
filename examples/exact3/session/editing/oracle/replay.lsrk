@@ -1014,6 +1014,8 @@ fn ses_edit_static_matches(p: Slice[u32], bytes: Slice[u8], node, call: u32, kno
 	var steps: FixedArray[u64,512]=fixed_new()
 	var words: FixedArray[u32,512]=fixed_new()
 	var heap: FixedArray[u8,2048]=fixed_new()
+	if ses_edit_static_id(p:,bytes:,node:,call:,edit view: view.as_mut_slice().take_mut(0),edit steps: steps.as_mut_slice(),edit words: words.as_mut_slice(),edit heap: heap.as_mut_slice())!=18446744073709551615: return false
+	if ses_edit_static_id(p: p.take(0),bytes:,node:,call:,edit view: view.as_mut_slice(),edit steps: steps.as_mut_slice(),edit words: words.as_mut_slice(),edit heap: heap.as_mut_slice())!=0: return false
 	let code=ses_edit_static_id(p:,bytes:,node:,call:,edit view: view.as_mut_slice(),edit steps: steps.as_mut_slice(),edit words: words.as_mut_slice(),edit heap: heap.as_mut_slice())
 	if code==0: return not known
 	return known and as_u32(code>>32)==value.len+1 and heap.as_slice().eq_at(as_u32(code),value)
@@ -1446,3 +1448,21 @@ pub fn test_ses_edit_format_raw_full() -> bool:
 	var stack: FixedArray[u32,16]=fixed_new()
 	var dst: FixedArray[u8,128]=fixed_new()
 	return ses_edit_format(property: b"opacity",value: b"0.500",rows: rows.as_slice(),css: 0,edit raw: raw.as_mut_slice().take_mut(0),edit tokens: tokens.as_mut_slice(),edit errors: errors.as_mut_slice(),edit text: text.as_mut_slice(),edit stack: stack.as_mut_slice(),edit dst: dst.as_mut_slice())== -2
+
+pub fn test_ses_edit_candidates_heap() -> bool:
+	let heap=b"\x01\x00\x00\x00\x00"
+	if ses_edit_static_loan(code: 0,heap:)!=0: return false
+	if ses_edit_static_loan(code: 18446744073709551615,heap:)!=18446744073709551615: return false
+	if ses_edit_static_loan(code: 21474836480,heap:)!=4294967301: return false
+	if ses_edit_static_loan(code: 21474836481,heap:)!=0: return false
+	if ses_edit_static_loan(code: 21474836486,heap:)!=0: return false
+	if ses_edit_static_loan(code: 17179869184,heap:)!=0: return false
+	return ses_edit_static_loan(code: 21474836480,heap: b"\x01\x01\x00\x00\x00")==0
+
+pub fn test_ses_edit_range_bad() -> bool:
+	var short: FixedArray[u64,3]=fixed_new()
+	var position: FixedArray[u64,4]=fixed_new()
+	if ses_edit_compile_range(path: b"a",file: b"a",after: b"abc",source: b"",known: true,present: false,line: 1,col: 1,end_col: 2,edit position: short.as_mut_slice()): return false
+	if ses_edit_compile_range(path: b"a",file: b"b",after: b"abc",source: b"",known: true,present: false,line: 1,col: 1,end_col: 2,edit position: position.as_mut_slice()): return false
+	if ses_edit_compile_range(path: b"a",file: b"a",after: b"\xff",source: b"",known: true,present: false,line: 1,col: 1,end_col: 2,edit position: position.as_mut_slice()): return false
+	return ses_edit_compile_range(path: b"a",file: b"./a",after: b"abc",source: b"",known: false,present: false,line: 1,col: 1,end_col: 2,edit position: position.as_mut_slice())==false

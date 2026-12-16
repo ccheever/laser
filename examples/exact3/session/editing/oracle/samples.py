@@ -15,7 +15,7 @@ def digest(path):
 def inputs(base):
     files=set(x for x in (base/"sources.order").read_text().splitlines() if x)
     files.update(("sources.order","../types.lsrk","../oracle/replay_result.py"))
-    for name in ("sample.py","stage.py","style_support.py","subset.py","render.py","replay.lsrk","vectors.jsonl"):
+    for name in ("sample.py","stage.py","style_support.py","subset.py","render.py","replay.lsrk","restore.lsrk","vectors.jsonl"):
         files.add("oracle/"+name)
     for name in ("vendor","../shared"):
         files.update(str(p.relative_to(base)) for p in (base/name).rglob("*.lsrk"))

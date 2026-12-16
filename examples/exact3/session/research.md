@@ -895,3 +895,16 @@ the returned byte cursor across writes. The runtime style object,
 platform metric lookup and individual set_dynamic operations still
 come from kernel/style. The role and shorthand control decisions
 are tested against the Rust style_text body and its write outcomes.
+
+### Restored spelling and compiler ranges
+
+The original undo reader parses the design once for name resolution
+and again to recover the authored text. The K implementation reuses
+the declaration offset in the same packet. The eight vendored Forma
+files are byte copies of the provider. The scratch build selects the
+grammar and name index declarations alongside the existing schema,
+number and style providers. Duplicate names, an explicit dial and an
+explicit token with the same spelling exercise different outcomes.
+Contract source positions use byte columns. The returned diagnostic
+reports a character column. A two-byte initial letter on the second
+line reveals an accidental conversion in either direction.

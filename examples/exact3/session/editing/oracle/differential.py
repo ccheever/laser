@@ -44,6 +44,7 @@ def compare(run,tree,target,dest):
     body+=Path("oracle/adapter/site.rs").read_text()
     body+=Path("oracle/adapter/recorded.rs").read_text()
     body+=Path("oracle/adapter/locate.rs").read_text()
+    body+=Path("oracle/adapter/restore.rs").read_text()
     used=set(re.findall(r"k::(ses_\w+)",body))
     entries=[]
     def inject(match):

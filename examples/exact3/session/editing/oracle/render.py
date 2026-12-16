@@ -14,9 +14,29 @@ def b(value):
 
 
 def replay():
-    s=Path("oracle/replay.lsrk").read_text()
+    s=Path("oracle/replay.lsrk").read_text()+"\n"+Path("oracle/restore.lsrk").read_text()
     for i,raw in enumerate(Path("oracle/vectors.jsonl").read_text().rstrip("\n").split("\n")):
         row=json.loads(raw)
+        if row[0]=="compile_range":
+            _,path,file,after,original,line,col,end_col,result=row
+            if result is not None:
+                assert result[0]==file
+            check="not found" if result is None else "found and "+" and ".join(
+                f"position[{slot}]=={val}" for slot,val in enumerate(result[1:]))
+            s+=f"""
+pub fn test_ses_edit_range_{i}() -> bool:
+	var position: FixedArray[u64,4]=fixed_new()
+	let found=ses_edit_compile_range(path: {lit(path)},file: {lit(file)},after: {lit(after)},source: {lit(original)},known: {b(original is not None)},present: {b(original is not None)},line: {line},col: {col},end_col: {end_col},edit position: position.as_mut_slice())
+	return {check}
+"""
+            continue
+        if row[0]=="restore":
+            _,design,name,value=row
+            s+=f"""
+pub fn test_ses_edit_restore_{i}() -> bool:
+	return ses_edit_test_restore(design: {lit(design)},name: {lit(name)},wanted: {lit(value)},found: {b(value is not None)})
+"""
+            continue
         if row[0]=="css":
             _,name,value,bits,operations,expected=row
             pack=lambda seq: b"".join(int(x).to_bytes(4,"little") for x in seq)

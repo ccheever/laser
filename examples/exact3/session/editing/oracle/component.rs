@@ -20,6 +20,7 @@ include!("target_cases.rs");
 include!("arg_cases.rs");
 include!("value_cases.rs");
 include!("css_cases.rs");
+include!("restore_cases.rs");
 include!("apply_cases.rs");
 include!("recorded_cases.rs");
 include!("locate_cases.rs");
@@ -122,6 +123,7 @@ pub fn cases() {
     argument_cases();
     value_cases();
     css_cases();
+    restore_cases();
     apply_cases();
     location_cases();
     instructions();

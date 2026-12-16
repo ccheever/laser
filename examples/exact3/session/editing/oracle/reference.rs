@@ -1,6 +1,6 @@
 #![allow(unexpected_cfgs)]
 #![allow(dead_code)]
-use exact_session::{api,edit::Edit};
+use exact_session::{api,authored,edit::Edit};
 use exact_session_host::lease::{Holder, Registry};
 use serde_json::json;
 use std::{fs, os::unix::fs::PermissionsExt};
