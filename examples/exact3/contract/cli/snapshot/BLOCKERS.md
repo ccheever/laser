@@ -92,3 +92,19 @@ The strict check rejected this difference. The failed case reported
 `clock advice grew 7.6x for 4x the declarations`. Direct repeats with
 the saved test executables passed at 4.6x stock and 4.8x adapted.
 The full check still requires identical outcomes by test name.
+
+The fresh stock repeat passed the previous clock case but failed
+`four_times_the_uses_compile_in_about_four_times_as_long` in growth.rs.
+The original output was `250 uses took 80.09675ms and 1000 took 370.485833ms: 4.6x for 4x the uses`.
+The test displays one decimal place and compares the unrounded ratio
+against 4.6. The same saved stock binary reran all of growth.rs with
+`test result: ok. 9 passed; 0 failed; 0 ignored`. No test thresholds changed.
+
+The final adapted full run failed the same growth case as stock with
+`250 uses took 81.2635ms and 1000 took 384.1805ms: 4.7x for 4x the uses`.
+Both Cargo invocations exited 101. Each had 117 failures across the
+same seven targets. The check's comparison passed. On a separate rerun
+of all nine adapted growth tests, the result was `8 passed; 1 failed`
+with `250 uses took 80.85475ms and 1000 took 381.308416ms: 4.7x for 4x the uses`.
+See oracle/growth-repeats.txt for additional paired observations with
+the exact executables from the final run.

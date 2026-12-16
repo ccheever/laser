@@ -178,3 +178,22 @@ The completed mutation sweeps seeded 414 faults. The replays refused
 mutation-survivors.tsv. The raw outcome of a sweep with equivalent
 survivors is nonzero. The gate requires an exact ledger match, all
 sampled rows and zero timeouts.
+
+## Final clean comparison
+
+The final run includes the declaration replay and all 14 integrated
+operations. The check exited 0 with an empty difference in evidence.json.
+Both Cargo runs exited 101 with 2,275 CLI passes, two ignored and 117
+failures. The 116 persistent failures are joined by the same growth
+test on both sides. All 19 dependent cases passed on each side.
+The CLI control measured 80.09675 ms for 250 uses and 370.485833 ms
+for 1,000 uses. The adapted build measured 81.2635 ms and 384.1805 ms.
+Both exceeded the unrounded 4.6 growth threshold. The clock test that
+failed in the previous control passed on both sides.
+
+Replaying growth.rs alone first passed on stock and failed on adapted.
+Four subsequent alternating pairs with those same executables passed
+all nine tests on both sides each time. See oracle/growth-repeats.txt.
+These are diagnostic repeats. The full comparison retains the original
+failures, and the variability prevents any integrated performance claim.
+See BLOCKERS.md for output excerpts and NOTES.md for file-level gaps.
