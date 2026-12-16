@@ -23,7 +23,7 @@ vendored base file byte for byte with the latest snapshot.
   requires the solid and full Wasm modules to build and runs both in Node.
   Each Laser test invocation checks the version 2 report against the names
   in its file. CP_TEST_JOBS defaults to one and controls concurrency only
-  for the independent fixed engine mutations.
+  for the independent fixed engine mutations, capped at two jobs.
 - `./check.sh bench` prints nine raw paired batches for solid source-over
   after one warmup. It writes bench.csv in scratch.
 
@@ -65,24 +65,33 @@ for valid color inputs. The [revision comparison](oracle/revisions.rs)
 checks K against the original Rust definition for one million paints,
 including cache reuse, refusals, duplicate stops and removals.
 
-A separate observation build counts completed K calls to size,
-publication, gradient sampling and compaction. It also checks the live allocation cursor, empty command chain
-and stable storage after warmup. Bypass tests include returning the right
-size from the raw header, returning the correct single-command head,
-returning transparent black for an empty gradient and skipping collection. The check requires
-every bypass to fail and the same probe without the bypass to pass.
+The observation build discovers nine public functions and trait methods,
+two Shade implementations and the internal publication and collection
+steps. For each it compares the ordinary result to stock Rust, counts
+completed K calls, then changes one result at the binding boundary and
+checks that the observation changes. Each of the 13 probes must reject
+both an early bypass and a wrapper that calls K but returns the correct
+answer for the fixed input. These substitutions exist only in a scratch
+copy. The collection probe also checks live storage, the empty command
+chain and stable capacity after warmup on successful and failed callbacks.
 
 ## Independent fault checks
 
-Run this from the crate directory with kmutate on PATH. The command
-uses each temporary copy as its working directory. It needs the K tools
-and writable scratch directories. The Rust tree is unnecessary.
+The last change added two gradient recordings. `./check.sh` checks the
+[recorded inputs](oracle/gradient-sweep.json) and [40 results](oracle/gradient-sweep.tsv)
+without seeding new faults. After changing the gradient or its vectors,
+run the following from this directory with kmutate on PATH and the same
+K and scratch environment. The fast stage runs ten gradient tests and
+35 sessions with gradient or stop records. Both stages read recorded
+Rust answers. Only the faults that survive the fast stage require the
+full native driver. Resolve survivors before recording a new result.
 
 ```sh
-for file in *.lsrk; do
-    kmutate "$file" --root . --run 'python3 oracle/mutate.py' \
-        --out "$CARGO_TARGET_DIR/${file%.lsrk}.tsv"
-done
+kmutate gradient.lsrk --root . --seed 7 --max 40 --jobs 2 --timeout 600 \
+    --fast 'python3 oracle/mutate.py --gradient' \
+    --run 'python3 oracle/mutate.py' --out "$CARGO_TARGET_DIR/gradient.tsv"
+cp "$CARGO_TARGET_DIR/gradient.tsv" oracle/gradient-sweep.tsv
+python3 oracle/sweep.py
 ```
 
 This native check joins the implementation, loads the committed vectors
@@ -153,7 +162,7 @@ sample evaluation, refusal and rollback run in K. The private dash test
 double uses a host mutex for synchronization around its K counter.
 
 There are 2,192 lines of local engine K. Scaffolding consists of 746 lines
-under oracle/adapter and 4,507 lines in check.sh, oracle/math/main.rs and the
+under oracle/adapter and 4,637 lines in check.sh, oracle/math/main.rs and the
 top-level oracle Rust, Python, JS and K sources, including the two compiler
 reproducers. The generated K table in tables/debug.lsrk is separate.
 Counts exclude vectors, mutation data, generated bindings, vendored code
