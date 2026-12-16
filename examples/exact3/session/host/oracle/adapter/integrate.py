@@ -26,14 +26,9 @@ def build(s):
         }
     }
     """
-    s=replace(s,"splice_range","""
-        let v=crate::k::host_splice(before.as_bytes(),after.as_bytes()).unwrap();
-        (v>>32) as usize..(v as u32) as usize""")
-    s=replace(s,"changed","""
-        let mut range=[0;4];
-        match crate::k::host_changed(before.as_bytes(),after.as_bytes(),&mut range).unwrap(){
-            0=>None,1=>Some(Self{file:file.into(),range:Some(range)}),_=>panic!("bad text")
-        }""")
+    s+='\nmod loans {use crate::k; include!(concat!(env!("EXACT_ORACLE"), "/adapter/splice.rs"));}\n'
+    s=replace(s,"splice_range","loans::range(before, after)")
+    s=replace(s,"changed","loans::changed(before, after).map(|range|Self{file:file.into(),range:Some(range)})")
     s=replace(s,"without_timings(","""
         let mut result=self.clone();
         #[cfg(not(target_os="ios"))] {
