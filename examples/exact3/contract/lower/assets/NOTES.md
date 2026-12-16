@@ -41,6 +41,12 @@ group the retained K arenas or a host row attachment API. Do not replay
 a second family or stack after a live K append. The snapshot and width
 requests below still apply.
 
+For sounds add `plan_builder_sound` and `plan_sounds_of` to the
+same selection. Call `cl_assets_add_sound` once on a successful new
+source. It selects the declared path and 64 digest bytes and appends to
+the active job's string pool and sound table. A refusal returns CL_NONE.
+The host projects that row only once after K admission.
+
 **Sounds.** File field 4 and every path and authored source now
 come from cs_file_declaration, cs_ast_text and cs_ast_span. File reads
 and hash/parser windows already use u64 offsets. Please expose a paged

@@ -125,3 +125,15 @@ plan_font_builder.lsrk	49	1	or	and	refused	3	if ends.len<2 or ends.len>64 or end
 plan_font_builder.lsrk	56	1	<	<=	refused	0	for i in 0..<ends.len:	3214567e49a7c269f30b969994aa3e2fde1541a2
 plan_font_builder.lsrk	64	1	first!=members.len	true	refused	4	if first!=members.len: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
 plan_font_builder.lsrk	64	1	!=	==	refused	4	if first!=members.len: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_sounds.lsrk	8	1	result.len<7 or id>=sounds.rows	false	refused	3	if result.len<7 or id>=sounds.rows: return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_sounds.lsrk	10	1	row.src.index>=spans.len or row.digest.index>=spans.len	true	refused	3	if row.src.index>=spans.len or row.digest.index>=spans.len: return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_sounds.lsrk	10	1	row.src.index>=spans.len or row.digest.index>=spans.len	false	refused	3	if row.src.index>=spans.len or row.digest.index>=spans.len: return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_sounds.lsrk	10	1	or	and	refused	3	if row.src.index>=spans.len or row.digest.index>=spans.len: return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_sounds.lsrk	13	1	!=	==	refused	3	if digest.len!=64: return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_sounds.lsrk	21	1	true	false	refused	3	return true	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_sound_builder.lsrk	10	1	<	<=	refused	3	if ordinal>=ends.len or wav.len<3 or hash.len<64: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_sound_builder.lsrk	10	1	ordinal>=ends.len or wav.len<3 or hash.len<64	false	refused	3	if ordinal>=ends.len or wav.len<3 or hash.len<64: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_sound_builder.lsrk	14	1	start>end or end>paths.len or wav[2]<1 or wav[2]>2	false	refused	3	if start>end or end>paths.len or wav[2]<1 or wav[2]>2: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_sound_builder.lsrk	29	1	false	true	refused	3	if not cl_assets_plan_begin(edit tables:,edit cells:,edit capacity:): return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_sound_builder.lsrk	29	1	not	(removed)	refused	3	if not cl_assets_plan_begin(edit tables:,edit cells:,edit capacity:): return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_sound_builder.lsrk	36	1	==	!=	refused	3	if id==CL_NONE or not cl_assets_plan_text(text:,edit dst:): return false	3214567e49a7c269f30b969994aa3e2fde1541a2

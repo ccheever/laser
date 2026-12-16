@@ -30,3 +30,4 @@ roles.lsrk
 icons.lsrk
 publication.lsrk
 plan_fonts.lsrk
+plan_sounds.lsrk
