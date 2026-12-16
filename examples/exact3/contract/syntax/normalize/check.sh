@@ -34,6 +34,7 @@ if [[ $(ulimit -s) != unlimited && $(ulimit -s) -lt 32768 ]]; then ulimit -s 327
 python3 -B "$group/oracle/parity.py"
 (bash "$group/oracle/mutate.sh") |& tee mutation-run.log
 python3 -B "$group/oracle/audit.py"
+python3 -B "$group/oracle/boundaries.py"
 source "$group/oracle/adapter/run.sh"
 python3 -B "$group/oracle/evidence.py"
 cp evidence.json "$group/evidence.json"

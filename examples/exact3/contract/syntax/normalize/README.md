@@ -48,3 +48,33 @@ sides because the public Rust constructor cannot restore them.
 The tree codec and walk schema reader provide test-only wire types.
 The production build uses the lead's shared schema and tree builder.
 See [research.md](research.md) for what the checks cover.
+
+## Reproduction and sizes
+
+Run the following in this directory with the environment from PORTING.md
+and the pinned checkout in RUST_TREE. The script prints a scratch path
+and writes the final results to evidence.json. It requires the pinned
+Laser and Lean binaries, Python 3, Node, a C compiler, kmutate and the
+Rust toolchain and offline dependencies for the reference.
+
+```sh
+./check.sh build
+./check.sh
+./check.sh bench
+```
+
+The full check rebuilds and compares the committed vectors before
+running the three Laser modes, Wasm, native mutations, both Cargo
+suites and the adapter probe. The generated test files stay in the
+printed scratch directory. The oracle binding uses the production
+sources from sources.txt plus just the required tree and walk routines
+in a single module. The native and Wasm graph builds use the lead's
+module join order.
+
+The 14 production K files total 1,704 lines. The separate adapter
+directory contains 331 lines including its test and installer. The
+remaining oracle programs and check.sh total 1,629 lines, excluding
+data and reports. The scratch adapter module expands to 1,104 lines
+including schema-derived codecs and shared wire support. These figures
+exclude compiler-generated bindings. Only the three Rust source rows
+are counted as coverage.

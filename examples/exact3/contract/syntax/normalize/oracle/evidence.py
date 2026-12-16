@@ -2,6 +2,7 @@
 import hashlib,os,json,re,platform,subprocess
 from pathlib import Path
 from audit import audit
+from boundaries import faults
 from parity import inputs,checked
 def counts(file,pattern):
     return list(map(int,re.search(pattern,Path(file).read_text()).groups()))
@@ -27,6 +28,10 @@ batches=inputs()
 tests=sum(checked(p,p.with_suffix('.json')) for p in batches)
 assert tests==vectors+1
 mutations=audit()
+extra=json.loads(Path('boundaries.json').read_text())
+assert set(extra)=={name for name,_,_ in faults}
+assert all(1<=n<=vectors for key,n in extra.items() if key!="grid zero sentinel")
+assert extra["grid zero sentinel"] is None
 rust=suites('integrated.log')
 assert rust['contract-syntax']==suites('harvest.log')['contract-syntax']>0
 assert rust['contract-validate']>0
@@ -43,12 +48,13 @@ report=dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],host=pl
  joined=dict(approved=approved,residual=sites-approved),focused=dict(approved=focused,residual=checks-focused)),
  rung2=dict(commands=["cargo test --offline --locked -p contract-syntax (capture)",
  "cargo build --offline --locked --release -p contract-syntax", "./driver", "node oracle/wasm.js",
- "laser test <replay> --pilot-fuel 500000000 --json", "bash oracle/mutate.sh (kmutate per file, seed 41)"],
+ "laser test <replay> --pilot-fuel 500000000 --json", "bash oracle/mutate.sh (kmutate per file, seed 41)",
+ "python3 -B oracle/boundaries.py"],
  normalization_calls=calls,distinct_projected_inputs=distinct,added= vectors-distinct,
  vectors=vectors,changed=changed,errors=errors,mismatches=diff,wasm=vectors,
  vector_sha256=hashlib.sha256(Path('loans.bin').read_bytes()).hexdigest(),
  batches=len(batches),passed_per_arm=tests,arms=['native-o3','native-asan-ubsan','pilot'],
- seeded=len(mutations),refused=sum(m['result']=='refused' for m in mutations),
+ additional_fault_first_mismatch=extra,seeded=len(mutations),refused=sum(m['result']=='refused' for m in mutations),
  equivalent_survivors=sum(m['result']=='SURVIVED' for m in mutations),mutations=mutations),
  rung3=dict(commands=["cargo test --offline --locked -p contract-syntax -p contract-validate",
  "cargo test --offline --locked -p contract-syntax --test norm_probe (also with NORM_SKIP=1)"],
