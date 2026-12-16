@@ -1,3 +1,33 @@
 record GdrDeadline:
 	tick: u64
 	present: u32
+
+record GdrField:
+	parent: u32
+	kind: u32
+	tag: u32
+	flags: u32
+	param: u32
+	id: u64
+
+record GdrLayout:
+	code: u32
+	at: u32
+	tag: u32
+	size: u32
+	inline_value: u32
+
+record GdrValue:
+	op: u32
+	at: u32
+	n: u32
+	bits: u64
+
+record GdrResult:
+	code: u32
+	at: u32
+	why: u32
+	tag: u32
+	ty: u64
+	pos: u32
+	count: u32

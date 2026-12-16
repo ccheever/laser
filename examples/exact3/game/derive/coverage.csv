@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/derive/src/assets.rs,96,src,untouched,0,,Rust
-game/derive/src/data.rs,519,src,untouched,0,,Rust
+game/derive/src/data.rs,519,src,partial,1,data.lsrk codec.lsrk types.lsrk,Layout and event codec. Metadata validation and differential pending
 game/derive/src/development.rs,29,src,untouched,0,,Rust
 game/derive/src/lib.rs,143,src,untouched,0,,Rust
 game/derive/src/list.rs,280,src,partial,2,list.lsrk types.lsrk,Deadline reduction only

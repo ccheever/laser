@@ -4,38 +4,30 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "rung1": {
-    "command": "laser verify derive.lsrk --lean --json",
+    "command": "laser build derive.lsrk --lean --release --emit-abi abi --static-lib libgdr.a --json",
     "lean": {
-      "scope": "portable-k",
-      "assembly_verified": false,
       "ok": true,
-      "certify_ok": true,
+      "language": "k",
+      "roots": [
+        "derive.lsrk"
+      ],
+      "omitted": [],
+      "modules": 4,
+      "cache_hits": 4,
+      "opt": "-O3",
       "verification_mode": "lean4",
-      "postconditions_ok": true,
-      "postconditions": [],
-      "certification_details": [],
-      "certification_errors": [],
-      "allocation_traces": [],
-      "elapsed_ms": 6.98,
-      "progress_basis": "tier1",
-      "verified_fns": 1,
-      "total_fns": 1,
-      "errors": 0,
-      "warnings": 0,
-      "progress_score": 1.0,
-      "repair_queue": [],
-      "counterexamples": 0,
-      "lean_ms": 5.974,
-      "lean_approved_sites": 3,
-      "lean_total_sites": 3,
-      "lean_certify_ok": true,
-      "lean_residuals": [],
-      "entry_diagnostics": []
+      "elapsed_ms": 432.677,
+      "checks_elided": 372,
+      "checks_emitted": 847,
+      "cache_bytes": 1644859,
+      "lean_approved": 733,
+      "lean_total": 1614,
+      "residual": 881
     }
   },
   "rung2": {
     "command": "python3 oracle/stock.py && tracks && laser test suite.lsrk --json",
-    "tests": 1,
+    "tests": 2,
     "vectors": 7,
     "mutants_refused": 1
   }

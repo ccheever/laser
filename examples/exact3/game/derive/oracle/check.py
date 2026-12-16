@@ -1,5 +1,6 @@
 import json, os, platform, re, subprocess as sp, sys
 from pathlib import Path
+from native import build, join
 env=os.environ
 work=Path(env["TMPDIR"])
 game=Path(env["RUST_TREE"])/"game"
@@ -41,21 +42,20 @@ def main():
         vec=tracks()
         if "record" in sys.argv: vecpath.write_text(vec)
         assert vec==vecpath.read_text()
-    src=joined()
-    suite=src+replay(vecpath.read_text())
+    src=join(work)
+    suite=src+Path("identity.lsrk").read_text()+replay(vecpath.read_text())
     result=test(suite)
     assert result["ok"],result
     if "replay" in sys.argv: return
-    file=work/"derive.lsrk"
-    file.write_text(src)
-    verify=json.loads(run(laser,"verify",file,"--lean","--json"))
+    verify=build()
+    verify["residual"]=verify["lean_total"]-verify["lean_approved"]
     print(str(verify)[:600])
-    bad=test(suite.replace("ends[i]>latest","ends[i]<latest"))
+    bad=test((joined()+replay(vecpath.read_text())).replace("ends[i]>latest","ends[i]<latest"))
     assert bad["failed"]>0
     version=run(laser,"--version").strip()
     assert env["K_PIN"] in version
     evidence=dict(compiler=version,exact3=env["EXACT3_PIN"],rustc=run("rustc","--version").strip(),host=platform.platform(),
-        rung1={"command":"laser verify derive.lsrk --lean --json","lean":verify},
+        rung1={"command":"laser build derive.lsrk --lean --release --emit-abi abi --static-lib libgdr.a --json","lean":verify},
         rung2={"command":"python3 oracle/stock.py && tracks && laser test suite.lsrk --json","tests":result["passed"],"vectors":len(vec.splitlines()),"mutants_refused":bad["failed"]})
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 if __name__=="__main__": main()

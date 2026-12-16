@@ -1,0 +1,70 @@
+# Replacing derive(Data) in game/core
+
+Run `python3 assemble.py "$TMPDIR/gdr"` from this directory. Append the
+client's K functions to the resulting derive.lsrk. Keep records.lsrk,
+shapes.lsrk and values.lsrk next to it. These are the published game/data
+modules, so reuse the same graph for other game/data readers. No Rust
+source or token generator is needed. The complete [Identity client](identity.lsrk)
+runs with `laser test` after appending it. It exercises both directions.
+
+## One declaration per type
+
+Use a preorder Slice[GdrField]. The row is defined in [types.lsrk](types.lsrk).
+For game/core/src/sim/types.rs, Identity has two u64 fields, logic and
+content. This is its whole type table.
+
+```k
+var rows: FixedArray[GdrField, 3]=fixed_new()
+rows[0]=GdrField(parent: 0, kind: 15, tag: 0, flags: 0, param: 0, id: gdr_id(b"Identity"))
+for i in 1..<3:
+    rows[i]=GdrField(parent: 0, kind: 4, tag: 0, flags: 0, param: 0, id: 0)
+```
+
+* parent is the enclosing row index, zero for the root. Root kind is
+  record (15) or enum (16). Each enum child is a variant (17).
+  Other kinds in order from 0 are bool, u8, u16, u32, u64, i8, i16, i32,
+  i64, f32, f64, string, sequence, array and option. Sequence, array
+  and option take one child. Unit records have no fields.
+* id is gdr_id of the UTF-8 declared name, including an override.
+  gdr_variant computes the cursor id from enum id and tag. gdr_print
+  takes declared enum name and variant spelling. Keep the short type
+  spelling separately for About.
+* flags are bit 1 for explicit tag, 2 for a default, 4 for owned,
+  8 for non-inline SavedField (including Shared). An implicit tag
+  starts at zero or follows the preceding sibling. param is array length
+  or string/sequence capacity, u32::MAX for String or Vec.
+* gdr_layout takes rows, retired (row index, tag pairs), copyable,
+  edit tags, edit marks and edit wire. Give one u32 per row to each
+  scratch array and at most 17 bytes per row to wire. Success gives
+  size, inline_value, tags and marks (capacity or variant planning).
+  Codes 1–10 mean invalid tree, misplaced retirement, repeated retirement,
+  tag overflow, duplicate tag, reused tag, missing owned, short workspace,
+  invalid owned and missing Copy. Discard scratch on refusal.
+* Start a graph with gdr_graph. Pass the exact wire prefix and marks,
+  the same retired pairs and three byte streams to gdr_declare. Names
+  and types contain one length-prefixed UTF-8 string per node. Defaults
+  contain one length-prefixed canonical value per node, u32::MAX for
+  absent. Lengths are u32 little endian. An empty stream omits a category.
+  Use the returned shape handle. Budget 12 + 8 × wire length + retired
+  length more u64 words, plus the three streams' bytes. Code 8 asks for
+  room, code 9 refuses metadata. See [game/data](../data/EXPORTS.md).
+
+## Values
+
+gdr_encode consumes Slice[GdrValue] with op 3 to open (n is field or
+item count, option presence or enum tag), 1 for scalar bits, 2 for a
+UTF-8 range at offset at of length n in text, 4 to close. Identity
+opens with n=2, sends logic then content, then closes. For 257 and 42
+the sixteen bytes are `0101000000000000 2a00000000000000`.
+gdr_decode produces the same events, borrowing text from src. Use
+whole=false inside a reader and true for a complete value. Copy retained
+text before releasing src. gdr_skip checks one prefix without retaining
+events. gdr_evolve takes old and current graph handles, one scratch
+offset per old node, and writes current bytes with the declared defaults.
+
+The caller owns disjoint initialized buffers. On code 0 publish pos bytes
+or count events. Codes 1–7 mirror game/data DecodeError with at, why,
+ty and tag. Code 8 asks for more room and 9 means an invalid request.
+Discard the unpublished prefix on failure and retry from the start.
+A shape can describe a custom value's representation. Its type-specific
+constructor and checks still belong to its defining game crate.
