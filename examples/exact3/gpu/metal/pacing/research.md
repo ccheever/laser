@@ -42,3 +42,64 @@ the matching source method from the Rust tree at each entry made the
 perturbation invisible, which the liveness gate rejected. The mutation
 sweep tried 40 faults in each of the slot, owner and job modules. One
 comparison on the wait cap was equivalent at equality.
+
+The device slice preserves the generated GmPacingSlot row across calls.
+Two fixed native retain slots replace the callback's transient Vec. The
+first stores the displaced drawable and the second holds a fresh update
+retired on idle. The host releases them in array order after unlocking.
+K controls visibility and update handoff, lookup refusals and whether a
+failed start quarantines the layer. The error loan comes from Rust String.
+A seeded generator compares a million diagnostic strings through the
+original pace_metal_layer method and the K binding, including exact and
+almost complete markers, repetition, Unicode prefixes and embedded NULs.
+The exception text sent by the SDK and the formatting of Rust public
+errors still belong to the host. This is a substring check, with no file
+or wire decoder. No external library was reimplemented. No private copy
+of the device or manifest crate was needed. The native provider remains
+in the joined graph.
+
+The directory example's separation of identity and payload and the
+layout graph's reserve-before-publish rule apply here. No source from
+either example is copied. The fixed one-pending and two-release bounds
+avoid an arena crossing threads. There is no new language proposal.
+See NOTES.md for the remaining shared-owner changes.
+
+## Live and differential results
+
+The fourth module brings the suite to 503 observations in 51 batches
+plus three private checks. All 54 passed native O3, ASan with UBSan,
+Pilot and Node Wasm. Lean approved 48 of 91 sites for the independent
+library and 331 of 375 for the Wasm replay. Residual checks stay active.
+Changing the result of each of the 17 binding entries independently broke
+agreement. All 17 stock substitutions were detected. This is per binding,
+not a claim that each individual call site has an independent check.
+All 30 explicit faults failed replay. In oracle/sweeps, kmutate sampled
+40 more edits per implementation file. It refused 159 of 160. The wait
+cap equality in mutation-survivors.tsv is equivalent. The sweeps used
+the corresponding slice's vectors at the time of its introduction.
+The replay command now includes all slices.
+
+The lead's archive joined 36 production modules and 50 shared records.
+With hooks and providers, the compiler built 54 modules and approved 601
+of 1,082 sites. Node ran
+the graph and checked 17 thread products. The Rust overlay matched stock
+suite counts with 247 Metal and 60 painter passes. Five and seven tests
+respectively were ignored by the original suites. The harness compares
+the four assigned test files byte for byte and requires the 15 pacing,
+8 fault and 3 compatibility cases by name. Three-arm comparison uses the
+extracted Rust methods with controlled loans. Only the Cargo run exercises
+the actual crate, native classes and dependent. A passed test of a native
+observation alone cannot show K ownership.
+
+## Display timing
+
+Running the unmodified extra instrument with cargo test --offline --locked
+-p exact-gpu-metal --test pacing -- --ignored on the 120 Hz display
+first exited 1 on both the joined overlay and stock. The only failing
+case name in each run was events / rate change. See oracle/window-initial.txt
+and oracle/window-stock.txt for full instrument output. The overlay missed
+cycles 119 and 153. Stock missed 147, 149 and 151. Neither the cycles nor
+the measured rates were identical. The common failure name leaves the
+cause unresolved. No assertion, deadline, rate tolerance or seed was
+changed. The separate real-window result is reported even though the
+ordinary Cargo suites skip this part.

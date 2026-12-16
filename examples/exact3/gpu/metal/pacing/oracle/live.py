@@ -1,5 +1,6 @@
 """Build the exact graph consumed by the Metal lead, in scratch."""
 import os
+import json
 from pathlib import Path
 import re
 import shutil
@@ -21,6 +22,8 @@ def integrate(work,root,run):
             shutil.rmtree(tree)
         shutil.copytree(root.parent,tree,ignore=shutil.ignore_patterns(".git","target"))
         graph=join.joined(work,run,False)
+        graph["wasm32"]["execution"]=json.loads(run(["node","oracle/portable.mjs",
+                work/"metal_joined.wasm"],"portable.log"))
         integration.overlay(tree,["joined"])
         for p in ["src/pacing_tests.rs","src/pacing_fault_tests.rs","src/oldest_tests.rs","tests/pacing.rs"]:
             assert (root/p).read_bytes()==(tree/"metal"/p).read_bytes()
@@ -42,12 +45,19 @@ def integrate(work,root,run):
                 assert "real_metal_memory_with_glyphs_blur_and_two_active_slots_stays_within_12_mib ... ok" in out
             print(name,result[name],flush=True)
         print("Running the window suite",flush=True)
-        out=run(cargo(tree,"--test","pacing","--","--ignored"),"window.log",allow_unseen=True)
-        if "NOT RUN here:" in out:
-            result["window"]=out.split("NOT RUN here:")[1].splitlines()[0]
-        else:
-            assert "pacing: 0 failures" in out
-            result["window"]=[s for s in out.splitlines() if s.startswith(("pacing ","pacing:","power:","host layer"))]
+        code,out=run(cargo(tree,"--test","pacing","--","--ignored"),"window.log",window=True)
+        result["window"]=window_result(code,out)
+        print("Window",result["window"]["status"],flush=True)
         return result
     finally:
         os.chdir(own)
+
+def window_result(code,out):
+    start=out.find("host layer lifecycle:")
+    lines=out[start if start>=0 else 0:].split("error: test failed")[0].splitlines()
+    status="failed"
+    if "NOT RUN here:" in out and "exit status: 77" in out:
+        status="unavailable"
+    elif code==0 and "pacing: 0 failures" in lines and not any(s.startswith("FAIL ") for s in lines):
+        status="passed"
+    return dict(status=status,output=lines)

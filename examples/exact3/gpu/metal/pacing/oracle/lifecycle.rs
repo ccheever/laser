@@ -139,16 +139,7 @@ fn lifecycle() {
                 2 => Paced::Stopping(pacer(), "end"),
                 _ => Paced::Undetached("failure".into()),
             };
-            let layer = Surface {
-                pacing,
-                presentations: None,
-                layer: (),
-                source: surface::NextDrawable::NextFromLayer,
-            };
-            let mut d = MetalDevice {
-                layers: [(5, layer)].into(),
-                pacing_seed: Default::default(),
-            };
+            let mut d = device(pacing, true);
             d.record_presentations(5).unwrap();
             let cap = d.layers[&5]
                 .presentations

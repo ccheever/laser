@@ -118,6 +118,40 @@ gm_test_job(kind: 4, updated: false, reject: false, present: true, op: 4, value:
 gm_test_job(kind: 4, updated: true, reject: false, present: true, op: 4, value: 0, action: 0, grace: 0, outcome: 5)
 gm_test_job(kind: 4, updated: false, reject: true, present: true, op: 4, value: 0, action: 0, grace: 250000000, outcome: 6)
 gm_test_job(kind: 4, updated: true, reject: true, present: true, op: 4, value: 0, action: 0, grace: 0, outcome: 6)
+gm_pacing_access(attached: true, kind: 0, probe: false)==2
+gm_pacing_access(attached: false, kind: 0, probe: false)==1
+gm_pacing_access(attached: true, kind: 0, probe: true)==2
+gm_pacing_access(attached: false, kind: 0, probe: true)==1
+gm_pacing_access(attached: true, kind: 1, probe: false)==0
+gm_pacing_access(attached: false, kind: 1, probe: false)==1
+gm_pacing_access(attached: true, kind: 1, probe: true)==0
+gm_pacing_access(attached: false, kind: 1, probe: true)==1
+gm_pacing_access(attached: true, kind: 2, probe: false)==2
+gm_pacing_access(attached: false, kind: 2, probe: false)==1
+gm_pacing_access(attached: true, kind: 2, probe: true)==0
+gm_pacing_access(attached: false, kind: 2, probe: true)==1
+gm_pacing_access(attached: true, kind: 3, probe: false)==2
+gm_pacing_access(attached: false, kind: 3, probe: false)==1
+gm_pacing_access(attached: true, kind: 3, probe: true)==2
+gm_pacing_access(attached: false, kind: 3, probe: true)==1
+gm_pacing_quarantine(reason: b"")==false
+gm_pacing_quarantine(reason: b"replace the laye")==false
+gm_pacing_quarantine(reason: b"replace the layer")==true
+gm_pacing_quarantine(reason: b"replace the layers")==true
+gm_pacing_quarantine(reason: b"fix: replace the layer")==true
+gm_pacing_quarantine(reason: b"replace the  layer")==false
+gm_pacing_quarantine(reason: b"Replace the layer")==false
+gm_pacing_quarantine(reason: b"xreplace the layery")==true
+gm_pacing_quarantine(reason: b"rreplace the layer")==true
+gm_pacing_quarantine(reason: b"failed; replace the layer; retry")==true
+gm_test_handoff(visible: false, pending: false, fault: false, action: 0)
+gm_test_handoff(visible: true, pending: false, fault: false, action: 3)
+gm_test_handoff(visible: false, pending: true, fault: false, action: 0)
+gm_test_handoff(visible: true, pending: true, fault: false, action: 2)
+gm_test_handoff(visible: false, pending: false, fault: true, action: 0)
+gm_test_handoff(visible: true, pending: false, fault: true, action: 4)
+gm_test_handoff(visible: false, pending: true, fault: true, action: 0)
+gm_test_handoff(visible: true, pending: true, fault: true, action: 4)
 gm_pacing_latency(bits: 1120982980)==false
 gm_pacing_latency(bits: 3911581779)==false
 gm_pacing_latency(bits: 1066994070)==true

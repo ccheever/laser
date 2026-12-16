@@ -16,7 +16,8 @@ def source(root):
         part("/// How a layer's presentation", "pub(super) use ffi::Claim"),
         part("#[derive(Default)]\npub(super) struct Slot", "    #[cfg(debug_assertions)]\n    fn probe"),
         "}",part("pub(super) enum Paced", "    pub fn metal_pacing"),"}",
-        "impl MetalDevice {",part("    pub fn record_presentations(", "    pub fn presentations("),"}",
+        "impl MetalDevice {",part("    pub(super) fn pacer(&self, surface:", "    pub fn presentations("),
+        part("    pub fn pacing_probe(", "/// Weak references"),
         "" if "fn wait_slice(" in s else ("fn wait_slice(left: Duration)->Duration {"+
             part("left.min(Duration::from_millis(", "\n", s).split(")))")[0]+"))}"),
         part("fn frame_rate(", "#[cfg(any(target_os",link),
@@ -24,6 +25,9 @@ def source(root):
     ])
 
 faults = [
+    ("reason.len<marker.len", "reason.len<=marker.len"),
+    ("kind==2 and probe","kind==2 or probe"),
+    ("if fault: return 4","if fault: return 3"),
     ("job.kind>5","job.kind>=5"), ("request.ticket+1","request.ticket+2"),
     ("if updated or left_ns==0","if updated and left_ns==0"),
     ("op==1282 or op==1283","op==1282 or op==1284"),

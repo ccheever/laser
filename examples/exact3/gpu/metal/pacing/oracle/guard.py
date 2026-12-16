@@ -18,6 +18,9 @@ import spec
 # checked against the list of calls in both production files.
 methods = {
     "gm_pacing_rate":["frame_rate"],
+    "gm_pacing_quarantine":["pace_metal_layer_inner"],
+    "gm_pacing_access":["pacer(&self, surface:", "pacing_probe"],
+    "gm_pacing_handoff":["next_display_update"],
     "gm_pacing_latency":["validate_latency"],
     "gm_pacing_matches":["matches"],
     "gm_link_slot":["begin_update","deliver","fault","put_back","pause","resume","retire",
@@ -33,7 +36,7 @@ methods = {
     "gm_link_done":["pacing_thread"],
     "gm_pacing_control":["pause","resume","retarget","set_latency","stop"],
 }
-calls = re.compile(r"\b(?:gm_pacing(?:_owner|_jobs)?|owner)::(gm_\w+)\(")
+calls = re.compile(r"\b(?:gm_pacing(?:_owner|_jobs|_device)?|owner)::(gm_\w+)\(")
 
 def body(text,method):
     anchor="fn "+method+("" if "(" in method else "(")
@@ -55,7 +58,7 @@ def perturb(text):
             end+=1
         # Keep the real call. Change only the returned word or output.
         value={"gm_pacing_rate":"{fields[2]^=1; v}",
-               "gm_pacing_matches":"!v","gm_pacing_latency":"!v",
+               "gm_pacing_quarantine":"!v","gm_pacing_matches":"!v","gm_pacing_latency":"!v",
                "gm_pacing_control":"1","gm_link_done":"4","gm_link_take":"5"}.get(name,"v^1")
         text=text[:end]+f'.map(|v| if crate::fault("{name}") {{ {value} }} else {{v}})'+text[end:]
     return text

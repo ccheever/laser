@@ -3,6 +3,9 @@ mod oracle {
     include!("original.rs");
     include!("host.rs");
     include!("dispatch.rs");
+    include!("device.rs");
+    #[cfg(generated)]
+    include!("generated.rs");
     include!("lifecycle.rs");
     type Claim = ();
     #[derive(Clone, Copy)]
@@ -43,8 +46,13 @@ mod oracle {
         }
     }
     pub fn run() {
+        #[cfg(generated)]
+        if std::env::args().nth(1).as_deref() == Some("generated") {
+            return generated();
+        }
         lifecycle();
         dispatch::run();
+        device_paths();
         let mut seed = 0x9e3779b9u32;
         for _ in 0..64 {
             seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);

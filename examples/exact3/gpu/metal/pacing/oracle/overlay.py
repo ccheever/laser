@@ -6,7 +6,12 @@ def overlay(tree):
     p=tree/"metal/src/pacing.rs"
     def read(name):
         return Path(f"pacing/oracle/adapter/{name}.rs").read_text()
-    replace(p,"impl Shared {",binding("pacing")+binding("pacing_owner")+read("slot")+"\nimpl Shared {")
+    replace(p,"impl Shared {",binding("pacing")+binding("pacing_owner")+binding("pacing_device")+read("slot")+"\nimpl Shared {")
+    replace(p,"    pub idle: u32,", "    state: owner::GmPacingSlot,")
+    replace(p,"    pub delivered: u64,", "")
+    section(p,"    /// Monotonic host timestamp (ns) of the latest", "    /// Frame thread parked", "")
+    section(p,"    /// Callbacks begun,", "    stopping: bool,", "")
+    replace(p,"let mut released = Vec::with_capacity(2);","let released;")
     replace(p,"if latency.is_finite() && (1.0..=2.0).contains(&latency)", "if gm_pacing::gm_pacing_latency(latency.to_bits()).unwrap()")
     replace(p,"slot.begun += 1;\n        slot.generation", "slot.step(0,0,0,false)")
     replace(p,"        let mut pause = false;\n        let mut stored = false;\n","")
@@ -62,6 +67,16 @@ def overlay(tree):
     replace(p,"VecDeque::with_capacity(INSTRUMENT_FRAMES)","VecDeque::with_capacity(owner::gm_pacing_capacity().unwrap() as usize)")
     replace(p,"usize::from(shared.is_some()) + usize::from(pending) + usize::from(link_alive)",
             "owner::gm_pacing_alive(shared.is_some(), pending, link_alive).unwrap() as usize")
+    replace(p,'reason.contains("replace the layer")',
+            "gm_pacing_device::gm_pacing_quarantine(reason.as_bytes()).unwrap()")
+    section(p,"    pub(super) fn pacer(&self, surface:", "    /// Waits on the GPU thread",read("access"))
+    section(p,"        if !s.visible() {","    /// Updates the paced link",read("handoff"))
+    section(p,"    pub fn pacing_probe(&self, surface:", "/// Weak references", """
+    pub fn pacing_probe(&self, surface: SurfaceId) -> Result<PacingProbe, String> {
+        self.lookup_pacer(surface,true).map(Pacer::probe)
+    }
+}
+""")
     p=p.parent/"ffi/link.rs"
     section(p, "    'run: loop {", "    drop(link);", read("jobs"))
     replace(p, "impl LinkControl {", binding("pacing_jobs")+"""impl LinkControl {

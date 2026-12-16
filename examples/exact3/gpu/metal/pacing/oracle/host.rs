@@ -9,12 +9,21 @@ struct MetalDevice {
 }
 struct Surface {
     pacing: Paced,
+    visible: bool,
+    stopped: Option<&'static str>,
     presentations: Option<Arc<Mutex<VecDeque<Presented>>>>,
     layer: ffi::Layer,
     source: surface::NextDrawable,
 }
 impl Surface {
-    fn stop_link(&mut self, _: &str) -> Result<(), String> {
+    fn visible(&self) -> bool {
+        self.visible
+    }
+    fn check_size(&self) -> Result<(), String> {
+        Ok(())
+    }
+    fn stop_link(&mut self, reason: &'static str) -> Result<(), String> {
+        self.stopped = Some(reason);
         Ok(())
     }
     fn fall_back(&mut self, reason: &'static str) -> Result<(), String> {
@@ -25,6 +34,7 @@ impl Surface {
 mod surface {
     pub enum NextDrawable {
         NextFromLayer,
+        Paced(super::Pending),
         DisplayLink(Option<()>),
     }
 }

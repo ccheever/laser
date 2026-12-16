@@ -1,6 +1,7 @@
+from "gm_pacing_device.lsrk" import gm_pacing_access
 from "gm_pacing_jobs.lsrk" import gm_pacing_control
 from "gm_pacing.lsrk" import gm_pacing_latency
 from "gm_pacing_owner.lsrk" import gm_pacing_state
 
 pub fn gm_pacing_link() -> bool:
-	return gm_pacing_control(kind: 2,sent: true)==1000000000 and gm_pacing_latency(bits: 0x40000000) and gm_pacing_state(kind: 2,report: 2)==3
+	return gm_pacing_access(attached: true,kind: 2,probe: false)==2 and gm_pacing_control(kind: 2,sent: true)==1000000000 and gm_pacing_latency(bits: 0x40000000) and gm_pacing_state(kind: 2,report: 2)==3

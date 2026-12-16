@@ -7,6 +7,7 @@ pub fn display_link_class_available() -> bool {
 pub fn ca_display_link_class_available() -> bool {
     CLASSES.get().1
 }
+thread_local! {pub static FAILURE:Cell<Option<String>>=const {Cell::new(None)};}
 pub type Layer = ();
 pub type LinkControl = ();
 pub struct LinkConfig {
@@ -25,6 +26,9 @@ pub struct LinkThread {
 }
 impl LinkThread {
     pub fn start(_: Layer, _: Arc<Shared>, config: LinkConfig) -> Result<Self, String> {
+        if let Some(e) = FAILURE.take() {
+            return Err(e);
+        }
         Ok(Self {
             ca: config.use_ca_link,
             ..Self::default()

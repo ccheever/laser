@@ -1,19 +1,26 @@
 use gm_pacing_owner as owner;
 
+// The generated K row persists for the run. Executor and surface code
+// borrow its clocks and counters through the original field names.
+impl std::ops::Deref for Slot {
+    type Target = owner::GmPacingSlot;
+    fn deref(&self) -> &Self::Target {
+        &self.state
+    }
+}
+impl std::ops::DerefMut for Slot {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.state
+    }
+}
 impl Slot {
     fn row(&self) -> owner::GmPacingSlot {
         owner::GmPacingSlot {
             pending: self.pending.is_some().into(),
             awaiting_resize: self.awaiting_resize.into(),
-            idle: self.idle,
             paused: self.paused.into(),
-            delivered: self.delivered,
             fault: self.fault.is_some().into(),
-            last_update_ns: self.last_update_ns,
-            last_resumed_ns: self.last_resumed_ns,
             frame_thread: self.frame_thread.is_some().into(),
-            begun: self.begun,
-            generation: self.generation,
             stopping: self.stopping.into(),
             detached: match &self.detached {
                 None => 0,
@@ -21,19 +28,15 @@ impl Slot {
                 Some(Err(_)) => 2,
             },
             orphan: self.orphan.is_some().into(),
+            ..self.state
         }
     }
 
     fn apply(&mut self, row: owner::GmPacingSlot) {
         self.awaiting_resize = row.awaiting_resize != 0;
-        self.idle = row.idle;
         self.paused = row.paused != 0;
-        self.delivered = row.delivered;
-        self.last_update_ns = row.last_update_ns;
-        self.last_resumed_ns = row.last_resumed_ns;
-        self.begun = row.begun;
-        self.generation = row.generation;
         self.stopping = row.stopping != 0;
+        self.state = row;
     }
 
     fn step(&mut self, op: u32, arg: u64, now: u64, flag: bool) -> u64 {
@@ -45,5 +48,7 @@ impl Slot {
 }
 
 fn wait_slice(left: Duration) -> Duration {
-    Duration::from_nanos(owner::gm_pacing_wait(left.as_nanos().try_into().unwrap_or(u64::MAX)).unwrap())
+    Duration::from_nanos(
+        owner::gm_pacing_wait(left.as_nanos().try_into().unwrap_or(u64::MAX)).unwrap(),
+    )
 }
