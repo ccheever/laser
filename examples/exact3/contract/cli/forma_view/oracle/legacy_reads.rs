@@ -53,4 +53,3 @@ pub(crate) fn shadow_loan(rows: &[exact_forma::Shadow]) -> Loan {
     }
     l
 }
-

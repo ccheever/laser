@@ -41,3 +41,10 @@ the root, lift the two imports of tuples.lsrk and append its body
 after the sources.txt join. The group owns CliFvTrace. No other
 group needs this private index. The two loans to cli_fv_tuples are
 the original by_tuple arrays and axes. An edge is a token ordinal.
+
+Stage assets/rows.lsrk as asset_rows.lsrk and lift its import from
+assets/plan.lsrk. Append the body from that file. The
+cli_fv_asset_plan entry accepts the listing size, three counts and
+the borrowed path rows. Each result gives a root ordinal, optional
+watch metadata and ordered file ordinals. Serve those reads with
+read_confined and pass the results to operation 26.

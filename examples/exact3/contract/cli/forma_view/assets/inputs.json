@@ -1,0 +1,10 @@
+{
+  "assets/adapter.rs": "8fa6d2029242da85cb84baed04ecd9f0ebaac90c86cef06288c998df811368ff",
+  "assets/asset_check.py": "fd14dea779166b335e53324961a7f0203753d19c8d457ec1d42a82b0afd171fb",
+  "assets/plan.lsrk": "ffa3240f5aaca8bc4441aa80e356bbd91c4a32051741a1f22e9303180ab8841e",
+  "assets/plan.tsv": "24e209659225d2320440300e62e4bd5e031d115d059b61cbdcd314db866e62e6",
+  "assets/rows.jsonl": "a3c9a3c644ed7e7c67791fc34e6c431137b9dcb2bcbbf437a42f1bd48dfd2d13",
+  "assets/rows.lsrk": "3465c1084acf0e0ad90b7b296e9e5fc897466a98f32790edc42cffa262bafaaa",
+  "assets/vectors.rs": "5293c951389d40ba99e3a8fa5e158f912c5558a84837836adccf2cdc46cdff16",
+  "assets/wasm.mjs": "ba1e8c9b406e1118a7ac3a059ba8d1a5d249603bac8c73b6571dc22db4eb52c4"
+}

@@ -57,6 +57,8 @@ fn main() {
         }
         Some("replay") => replay_designs(false),
         Some("replay-scale") => replay_designs(true),
+        Some("asset") => asset_vectors(),
+        Some("assets") => generate_assets(env::args().nth(2).unwrap().parse().unwrap()),
         Some("floats") => float_vectors(),
         Some("tuple-vectors") => tuple_vectors(),
         Some("tuples") => generate_tuples(env::args().nth(2).unwrap().parse().unwrap()),

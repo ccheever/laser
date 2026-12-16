@@ -21,7 +21,7 @@ binary. No exported library item is added to Contract.
 | | icon_uses | cli_fv_icon_uses | K owns alias closure. Driver supplies compilation and use sites |
 | forma_packages | listed | cli_fv_listed | View hashes design bytes and lists packages |
 | | packaged | cli_fv_packaged | View selects optional paths |
-| | assets | cli_fv_assets | K sorts completed reads and computes the digest. Rust owns graph selection and reads |
+| | assets | cli_fv_assets | K selects paths, orders owners and computes the digest. The host calls read_confined |
 | | watched | cli_fv_watched | K sorts and deduplicates candidates. Rust selects directories |
 | | read_only | cli_fv_read_only (pending) | Rust still performs the traversal and judgement |
 | | about | cli_fv_about | View selects first owner and defining file |
@@ -107,8 +107,8 @@ The two full logs and their follow-up logs live in
   saved samples test Wasm against the assigned packet subset. See
   [the ledger](mutation-survivors.tsv) for follow-up tests and gaps.
 
-The 1,660 local K lines exclude vendor code. The differential and
-integration harness has 2,165 lines including the mutation runner,
-probes and Node driver. The adapter has 817 lines including its
+The 1,767 local K lines exclude vendor code. The differential and
+integration harness has 2,446 lines including the mutation runner,
+probes and Node driver. The adapter has 932 lines including its
 scratch installer. These counts exclude generated bindings, test
 data and check.sh. No harness lines count toward coverage.

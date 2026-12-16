@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+assets/plan.lsrk	6	1	<	<=	refused	0	for j in 0..<a.length:
+assets/plan.lsrk	7	1	>=	>	refused	1	if j>=b.length: return 1
+assets/plan.lsrk	17	1	order!=0	true	refused	1	if order!=0: return order<0
+assets/plan.lsrk	17	1	<	<=	SURVIVED	4	if order!=0: return order<0
+assets/plan.lsrk	21	1	path.length<root.length+8	false	refused	1	if path.length<root.length+8: return false
+assets/plan.lsrk	21	1	<	<=	refused	1	if path.length<root.length+8: return false
+assets/plan.lsrk	23	1	cli_fv_word(s:,i: root.first+i)!=cli_fv_word(s:,i: path.first+i)	false	refused	1	if cli_fv_word(s:,i: root.first+i)!=cli_fv_word(s:,i: path.first+i): return false
+assets/plan.lsrk	25	1	!=	==	refused	1	if cli_fv_word(s:,i: at)!=4 or cli_fv_word(s:,i: at+7)!=0: return false
+assets/plan.lsrk	25	1	or	and	refused	1	if cli_fv_word(s:,i: at)!=4 or cli_fv_word(s:,i: at+7)!=0: return false
+assets/plan.lsrk	25	1	cli_fv_word(s:,i: at)!=4 or cli_fv_word(s:,i: at+7)!=0	true	refused	1	if cli_fv_word(s:,i: at)!=4 or cli_fv_word(s:,i: at+7)!=0: return false
+assets/plan.lsrk	28	1	!=	==	refused	1	if cli_fv_word(s:,i: at+j+1)!=as_u32(folder[j])+1: return false
+assets/plan.lsrk	36	1	not cli_fv_valid(s)	false	refused	1	if not cli_fv_valid(s): return -2
+assets/plan.lsrk	36	1	not cli_fv_valid(s)	true	refused	1	if not cli_fv_valid(s): return -2
+assets/plan.lsrk	38	1	n<4	false	refused	1	if n<4: return -2
+assets/plan.lsrk	43	1	or	and	refused	1	if designs>n or owners>n or paths>n: return -2
+assets/plan.lsrk	43	1	designs>n or owners>n or paths>n	true	refused	1	if designs>n or owners>n or paths>n: return -2
+assets/plan.lsrk	43	1	>	>=	SURVIVED	4	if designs>n or owners>n or paths>n: return -2
+assets/plan.lsrk	48	1	<	<=	refused	0	for i in 0..<roots+paths:
+assets/plan.lsrk	49	1	n-k<2	true	refused	1	if n-k<2: return -2
+assets/plan.lsrk	54	1	!=	==	refused	1	let present=cli_fv_start(s:,i: k+1)!=1
+assets/plan.lsrk	56	1	i>=roots	true	refused	1	if i>=roots: continue
+assets/plan.lsrk	56	1	>=	>	refused	1	if i>=roots: continue
+assets/plan.lsrk	57	1	<	<=	refused	1	if i<designs:
+assets/plan.lsrk	57	1	i<designs	false	refused	1	if i<designs:
+assets/plan.lsrk	58	1	present and i<listed	false	refused	1	if present and i<listed:
+assets/plan.lsrk	58	1	present and i<listed	true	refused	1	if present and i<listed:
+assets/plan.lsrk	59	1	not order.push(i)	true	refused	1	if not order.push(i): return -3
+assets/plan.lsrk	61	1	not present or cli_fv_start(s:,i: row.name)<2	false	refused	1	if not present or cli_fv_start(s:,i: row.name)<2: return -2
+assets/plan.lsrk	61	1	<	<=	SURVIVED	4	if not present or cli_fv_start(s:,i: row.name)<2: return -2
+assets/plan.lsrk	65	1	and	or	refused	1	if cli_fv_start(s:,i: d.name+1)!=1 and cli_fv_path_order(s:,a: d,b: row)==0:
+assets/plan.lsrk	65	1	cli_fv_start(s:,i: d.name+1)!=1 and cli_fv_path_order(s:,a: d,b: row)==0	false	refused	1	if cli_fv_start(s:,i: d.name+1)!=1 and cli_fv_path_order(s:,a: d,b: row)==0:
+assets/plan.lsrk	66	1	true	false	refused	1	covered=true
+assets/plan.lsrk	68	1	covered	false	refused	1	if covered: continue
+assets/plan.lsrk	71	1	>	>=	refused	1	while pos>0:
+assets/plan.lsrk	73	1	or	and	refused	1	if prev<designs or not cli_fv_owner_before(s:,a: row,b: rows.at(prev)): break
+assets/plan.lsrk	82	1	>	>=	refused	1	if i>0: cli_fv_put(edit dst:,edit p:,v: b",")
+assets/plan.lsrk	82	1	i>0	true	refused	1	if i>0: cli_fv_put(edit dst:,edit p:,v: b",")
+assets/plan.lsrk	85	1	root.id<designs	true	refused	1	if root.id<designs:
+assets/plan.lsrk	95	1	not	(removed)	refused	1	if not cli_fv_under_assets(s:,root:,path: rows.at(roots+j)): continue
+assets/plan.lsrk	96	1	any	false	refused	1	if any: cli_fv_put(edit dst:,edit p:,v: b",")

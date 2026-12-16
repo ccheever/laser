@@ -42,3 +42,6 @@ tuples.lsrk	20	>=	>	Start and every edge are checked before push. No valid stack
 tuples.lsrk	63	<	<=	A text slot begins after the directory and cannot start at offset two. The two fixtures ending with an empty token also check exactly three slots remaining.
 tuples.lsrk	92	<	<=	A successful walk always publishes at least the two brackets.
 tuples.lsrk	95	>	>=	If the light array exactly fits, the following modes key cannot fit. Both paths return short and publish nothing.
+assets/plan.lsrk	17	<	<=	Order is already known to be nonzero. Changing a strict sign check to inclusive gives the same answer.
+assets/plan.lsrk	43	>	>=	Every row requires two slots beyond the four headers. A count equal to the full directory size is always refused.
+assets/plan.lsrk	61	<	<=	A validated text offset cannot be two. Every string follows the whole slot directory.

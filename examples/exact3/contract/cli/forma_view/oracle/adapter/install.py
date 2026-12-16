@@ -10,6 +10,7 @@ def instrument(work,probe=False):
     text=(work/'abi/view.rs').read_text()
     hooks={
         'cli_fv_temp_name': ('0','out_ret=!out_ret;'),
+        'cli_fv_asset_plan': ('28',"dst[0]=b'0';out_ret=1;"),
         'cli_fv_tuples': ('27',"let val=if out_ret==2{b\"[0]\".as_slice()}else{b\"[]\".as_slice()};dst[..val.len()].copy_from_slice(val);out_ret=val.len() as i64;"),
         'cli_fv_write': ('op',"dst[0]=if out_ret==1 && dst[0]==b'0'{b'1'}else{b'0'};out_ret=1;"),
         'cli_fv_scale_index': ('u32::MAX-1','out_ret^=1;'),
@@ -20,7 +21,7 @@ def instrument(work,probe=False):
         a=text.index('pub fn '+entry+'(')
         line=text.index('    Ok(out_ret)',a)
         obs='if crate::probe::returned('+op+'){'+fault+'}' if probe else 'crate::fv::observe('+op+');'
-        if entry in ('cli_fv_write','cli_fv_tuples'):obs='if out_ret>0{'+obs+'}'
+        if entry in ('cli_fv_write','cli_fv_tuples','cli_fv_asset_plan'):obs='if out_ret>0{'+obs+'}'
         if entry=='forma_parse':obs='if out_ret>>32<2{'+obs+'}'
         text=text[:line]+'    '+obs+'\n'+text[line:]
     return text
@@ -28,12 +29,13 @@ def instrument(work,probe=False):
 def install(src,work):
     import design
     design.install(src.parents[2],work)
+    shutil.copyfile('assets/adapter.rs',src/'asset_adapter.rs')
     shutil.copyfile(here/'tuple_adapter.rs',src/'tuple_adapter.rs')
     shutil.copyfile(here/'answers.rs',src/'forma_answers.rs')
     shutil.copyfile(here/'fv.rs',src/'fv.rs')
     (src/'fv_bindings.rs').write_text(instrument(work))
     main=src/'main.rs'
-    main.write_text(main.read_text()+'\nmod tuple_adapter;\nmod fv;\nmod fv_bindings;\n')
+    main.write_text(main.read_text()+'\nmod asset_adapter;\nmod tuple_adapter;\nmod fv;\nmod fv_bindings;\n')
     (src.parent/'build.rs').write_text('''fn main(){
     println!("cargo:rustc-link-search=native={}",std::env::var("FV_LIB").unwrap());
     println!("cargo:rustc-link-lib=static=view");
@@ -134,9 +136,10 @@ def install(src,work):
     path.write_text(s[:a]+'        let pairs=crate::fv::pair_loan(&folding,&self.vocab).write(24,0);\n'+s[b:])
     path=src/'forma_packages.rs'
     s=path.read_text()
-    a=s.index('    read.sort();')
-    b=s.index('\n}',a)
-    s=s[:a]+'    crate::fv::asset_loan(&read).write(26,0).as_str().unwrap().to_owned()'+s[b:]
+    s=body(s,'fn assets(', 'crate::asset_adapter::assets(app,out,graph)')
+    a=s.index('fn assets_under(')
+    b=s.index('\n}',a)+2
+    s=s[:a]+s[b:]
     a=s.index('    for list in [&mut roots')
     b=s.index('    // Each install path',a)
     s=s[:a]+s[b:]

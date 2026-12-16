@@ -20,9 +20,9 @@ are file weights, not a count of behavior replaced.
 
 ## Checks
 
-* Native and wasm32 Lean builds each reported 2,309 approved and 1,426
+* Native and wasm32 Lean builds each reported 2,361 approved and 1,455
   residual sites. All eight base files matched snapshot 007.
-* All 514 reference vectors and 122 refusals passed on optimized native,
+* All 528 reference vectors and 137 refusals passed on optimized native,
   checked native, Pilot and Node Wasm. The run also passed 23 private
   boundary tests and three injected arena allocation failures.
 * One million generated filenames matched. Of one million generated
@@ -31,11 +31,12 @@ are file weights, not a count of behavior replaced.
   scale lookups included 200,797 hits. One million diagnostic packets
   matched with a million refusals each for corrupt and short inputs.
   One million generated tuple graphs matched, along with 11 shadow
-  bit cases and 12 fixed graph queries.
-  All 516 bypass and 516 substitution controls covering 30 binding
+  bit cases and 12 fixed graph queries. One million package asset
+  graphs matched, with 14 recorded read plans.
+  All 530 bypass and 530 substitution controls covering 31 binding
   entries were rejected. The seeded dash
-  change failed 13 filename checks. On 16 local implementation files,
-  kmutate rejected 573 of 616 faults with zero tool timeouts. All 43
+  change failed 13 filename checks. On 17 local implementation files,
+  kmutate rejected 610 of 656 faults with zero tool timeouts. All 46
   survivors have entries in [the ledger](mutation-survivors.tsv).
 * The earlier repository gate passed seven budget categories, 22 caps tests,
   issue format and 2,375 references across 337 LLP documents.
@@ -81,7 +82,7 @@ and explains that the fallback is unused, without the requested hint.
 The adapter trace recorded K calls in all 3 library cases, all 9 explain
 cases and 22 of 26 package cases. All 34 passed. K parsed designs in 80 cases, including all four remaining package
 cases. It resolved scale names in all 85. The trace compared 3,593
-parses and 14,135 scale lookups with unmodified Rust. These are
+parses and 14,136 scale lookups with unmodified Rust. These are
 native replays. There is no source credit here for the provider
 implementations or for the compiler and export paths around them.
 

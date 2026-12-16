@@ -225,3 +225,17 @@ for the two whole-root samples. The current shadow, tuple index and
 traversal samples use Wasm first and stop at the first failure.
 The original samples remain on disk. Only the new shadow sample
 contributes to the current shadow total.
+
+## Package assets
+
+Rust used to build the designed root set, sort the other owners,
+format watch keys and filter source and consulted paths under each
+root. K now handles these steps with a CliFvAsset arena and a stable
+order of row indices. Rust lends native path components as a kind,
+byte values plus one and a zero terminator. The host keeps the paths
+for read_confined. It projects the selected entries back into Value.
+The comparison runs unmodified packages::assets, with consulted paths
+for the synthetic graphs, and compares its entire response. The
+server tests supply actual files. The second asset sample added
+equal-prefix owners, short paths and overflowing counts and rejected
+37 of 40 mutations. See assets/inputs.json and the survivor ledger.
