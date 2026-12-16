@@ -8,7 +8,7 @@ parsing. It allocates one local word for conversion. No host calls.
 
 The rule for the first timing baseline is the median wall time for
 360,000 calls, with six alternating process pairs, identical ordered
-input and a checked sum. See oracle/baseline.json. Rust took 14.05 ms
+input and a checked sum. Rust took 14.05 ms
 and K 40.12 ms. Peak process RSS was 1,982,464 and 1,998,848 bytes
 respectively. The native Rust benchmark compiles the exact original
 function at -O. K includes the ABI call and text validation. The
@@ -202,3 +202,10 @@ merge sort needs to preserve that distinction from ranking an existing
 candidate list. K still relies on the host to perform effects. Update 7
 does not provide native process handles, directory traversal, an isolated
 CoreSimulator or a Notes loopback endpoint.
+
+The refreshed PID benchmark in oracle/baseline.json includes all 49
+parser inputs. Six process pairs ran 490,000 calls each. Median elapsed
+time was 13.42 ms for optimized Rust and 41.00 ms for the K binding.
+Peak RSS was 1,982,464 and 1,998,848 bytes respectively. Both sides
+produced checksum 441208041170000. This small parser measurement does
+not predict the cost of a device launch.

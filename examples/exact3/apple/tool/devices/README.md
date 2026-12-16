@@ -181,7 +181,7 @@ This leaves rung 3 unclaimed independently of the two stock failures.
 The scripted commands run only against the local xcrun fixture.
 
 The 18 production K sources total 1,836 lines excluding vendor. Under
-oracle there are 1,274 Rust adapter lines, 1,200 other Rust lines, 1,223
-Python lines, 11 JavaScript lines and 1,091 K test lines. Ten minimal
+oracle there are 1,274 Rust adapter lines, 1,207 other Rust lines, 1,224
+Python lines, 11 JavaScript lines and 1,100 K test lines. Ten minimal
 probes under repro add 49 K lines. The launcher, generated bindings,
 vectors and vendor copies are excluded. Scaffolding earns no credit.
