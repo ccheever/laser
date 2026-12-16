@@ -1164,3 +1164,18 @@ one executable per group with debug symbols stripped and dispatches
 by original module path and test name. Each case still runs in a
 separate process. The routing replay reproduced the original ordered
 case table and digests byte for byte with this observer.
+
+### Media reader inputs
+
+The three shared modules from kernel/schema are vendored verbatim.
+The media oracle uses ScSpan, the whitespace and delimiter helpers
+and both icon parsing functions with the base text owner. The
+file reader comparison projects the test-local decisions into K.
+The expected Rust observations stay in scratch. The reader join
+keeps every call, sorting frames only for repeatable comparison.
+
+The first reader check hit BoundsTrap on a one-character closing
+line in input 1202. Matching a prefix with eq_at requires enough
+remaining bytes. Explicit width tests fixed it. Both ABI drivers
+then matched all 4,951 inputs. A changed JavaScript source marker
+caused the reader comparison to reject input 2265.

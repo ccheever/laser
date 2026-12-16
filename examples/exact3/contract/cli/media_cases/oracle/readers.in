@@ -1,0 +1,81 @@
+from "text.lsrk" import base_find, base_compare
+
+fn cli_ir_has(s, needle: Slice[u8]) -> bool:
+	return base_find(s:,needle:,start: 0)>=0
+
+fn cli_ir_eq(a,b: Slice[u8]) -> bool:
+	return base_compare(a:,b:)==0
+
+fn cli_ir_end(path, ext: Slice[u8]) -> bool:
+	return path.len>=ext.len and path.eq_at(path.len-ext.len,ext)
+
+fn cli_ir_name(path: Slice[u8]) -> bool:
+	if cli_ir_end(path:,ext: b".d.ts"): return false
+	return cli_ir_end(path:,ext: b".rs") or cli_ir_end(path:,ext: b".js") or cli_ir_end(path:,ext: b".mjs") or cli_ir_end(path:,ext: b".ts")
+
+fn cli_ir_source(s: Slice[u8]) -> bool:
+	if cli_ir_has(s:,needle: b"data-symbol") or cli_ir_has(s:,needle: b"symbolSource"): return true
+	if cli_ir_has(s:,needle: b"symbolPath") or cli_ir_has(s:,needle: b"symbol-source"): return true
+	return cli_ir_has(s:,needle: b"\"symbol:") or cli_ir_has(s:,needle: b"'symbol:") or cli_ir_has(s:,needle: b"icon|")
+
+fn cli_ir_hit(s: Slice[u8]) -> bool:
+	if cli_ir_has(s:,needle: b"\"|\"") or cli_ir_has(s:,needle: b"'|'") or cli_ir_has(s:,needle: b"`|`"): return true
+	if cli_ir_has(s:,needle: b"\":\"") or cli_ir_has(s:,needle: b"':'") or cli_ir_has(s:,needle: b"`:`"): return true
+	return cli_ir_has(s:,needle: b"\\|") or cli_ir_has(s:,needle: b"/:/") or cli_ir_has(s:,needle: b"evenodd:")
+
+// 0 no declaration, 1 another function, 2 the shared icon reader.
+fn cli_ir_fn(line: Slice[u8]) -> u32:
+	var a=sc_trim(s: line).a
+	if line.len-a>=11 and line.eq_at(a,b"pub(crate) "): a+=11
+	if line.len-a>=11 and line.eq_at(a,b"pub(super) "): a+=11
+	if line.len-a>=4 and line.eq_at(a,b"pub "): a+=4
+	if line.len-a<3 or not line.eq_at(a,b"fn "): return 0
+	a+=3
+	var b=line.len
+	for i in a..<line.len:
+		if line[i]==40 or line[i]==60:
+			b=i
+			break
+	let t=line.tail(a).take(b-a)
+	let span=sc_trim(s: t)
+	if cli_ir_eq(a: t.tail(span.a).take(span.b-span.a),b: b"icon_of"): return 2
+	return 1
+
+@export_abi
+pub fn cli_icon_guard(path, data: Slice[u8], op: u32, edit counts: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if counts.len<3 or op>2: return 1
+	for i in 0..<3: counts[i]=0
+	if op==2:
+		if cli_ir_name(path:): counts[2]=1
+		return 0
+	let rust=op==0 or cli_ir_end(path:,ext: b".rs")
+	let bridge=cli_ir_eq(a: path,b: b"plan/kernel-helpers/src/bridge.rs")
+	let definition=cli_ir_eq(a: path,b: b"plan/src/lib.rs")
+	if rust and not bridge and not cli_ir_has(s: data,needle: b"raw_for_icon"): return 0
+	if not rust and not cli_ir_source(s: data): return 0
+	var start: u32=0
+	var enclosing: u32=0
+	var declared: u32=0
+	for k in 0..<data.len:
+		if start>=data.len: break
+		let end=sc_delim(s: data,pos: start,c: 10)
+		var width=end-start
+		if end<data.len and width>0 and data[end-1]==13: width-=1
+		let line=data.tail(start).take(width)
+		start=end+1
+		if not rust:
+			if cli_ir_hit(s: line): counts[2]+=1
+			continue
+		if cli_ir_has(s: line,needle: b"raw_for_icon"):
+			if definition and cli_ir_eq(a: line,b: b"    pub fn raw_for_icon(self) -> StrId {"):
+				if op==0: counts[0]+=1
+			else if bridge and enclosing==2 and cli_ir_eq(a: line,b: b"        s(row.path.raw_for_icon()),"):
+				if op==0: counts[1]+=1
+			else: counts[2]+=1
+		if bridge:
+			let here=cli_ir_fn(line:)
+			if here!=0: enclosing=here
+			if here==2: declared+=1
+	if rust and bridge and declared!=1: counts[2]+=1
+	return 0
