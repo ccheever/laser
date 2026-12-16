@@ -1143,3 +1143,31 @@ receipt generation. The clean group check provides both pins before
 compilation. The final replay includes the two additional look tests.
 The first edit of the standalone fast driver had a stray quote after the
 seeds branch. It was corrected before the sweep began.
+
+[Observed] Seed 37 first left three recorder edits undetected. A two-word
+loan failed both the size and divisibility conditions. The new cases
+also pass lengths zero, one, four and five. In particular four words
+expose the change from or to and. I included the same fault in the main
+replay. Repeating the five production files gave 38 refusals, 36 in the
+fast stage. Both remaining edits are equivalent for op 16 as documented
+in mutation-survivors.tsv. Both sweeps exited 1, with no timeouts.
+
+[Observed] The initial fresh clone of d93f22ea6c ran before the sweep
+receipts were committed. After its Rust and K tests the final hash
+verification stopped with FileNotFoundError for oracle/sample-11-inputs.tsv.
+I repeated the whole check with new caches in a clean sparse clone of
+9de89d5fd3 after integrating 31a620780c. The new check passed, including
+the receipt verification and 243 targeted mutations. The compiler and
+checker hashes and the index hash were unchanged across the run. The two
+runs produced identical production K, Rust ABI, Wasm and stock vectors.
+The extra ten answer corruption controls used the first build. They
+all failed the designated observations. The wider provider check still
+stops on the lead's lerp copy. All nine ledger rows and 3,711 newlines
+matched the assigned paths.
+
+[Observed] The closed owner is a separate build. The lifecycle metadata
+and Style constructor and reader execute in the harvested game. Only
+the new Look recorder and Fragment entries have independent Cargo test
+hits. No evidence supports moving a partial row to complete. Nine timed
+pairs for 20,000 content hashes had medians of 6,200,607 ns in Rust and
+7,778,295 ns in K with identical checksums. Peak RSS was 10,752 KiB.

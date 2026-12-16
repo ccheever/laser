@@ -253,3 +253,15 @@ The new binding uses the existing GcContentQueued layout. It returns
 the live prefix length and leaves root indices relative to the original
 loan. The host can retire this metadata after pending edits are
 resolved. No new shared declaration is required.
+
+## Content at 31a620780c
+
+The production join adds resource.lsrk, style.lsrk, look_error.lsrk
+and tracking.lsrk. The group projection includes Reads via the lead's
+recording_provider generator with the existing GcEntity from types.
+In the aggregate use Reads directly, as for the other recording clients.
+GcLiveSeal is built separately. At 9de89d5fd3 the clean group check
+passed all 591 main K cases, ten direct import tests, 243 targeted
+faults and both controls on each of 68 adapter entries. Cargo reached
+62 entries. No partial source changed status. The remaining interfaces
+are listed at the top of this file.
