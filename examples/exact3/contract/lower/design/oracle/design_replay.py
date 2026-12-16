@@ -79,6 +79,20 @@ def array(name,values):
 
 def private(case):
     tag,*data=case
+    if tag=='role_rows':
+        mode,words,expected=data
+        pool=''.join(words)
+        ends=[len(''.join(words[:i+1]).encode()) for i in range(len(words))]
+        body=array('ends',ends)+['var selected: FixedArray[u32,32]=fixed_new()', 'var dst: FixedArray[u8,512]=fixed_new()']
+        call=f'cl_theme_role_rows(mode: {mode},pool: {literal(pool)},ends: ends.as_slice(),edit selected: selected.as_mut_slice(),edit dst: dst.as_mut_slice())'
+        for bad in (call.replace('dst.as_mut_slice()', 'dst.as_mut_slice().take_mut(0)'),call.replace('selected.as_mut_slice()', 'selected.as_mut_slice().take_mut(1)'),call.replace('ends.as_slice()', 'ends.as_slice().take(1)'),call.replace(f'mode: {mode}','mode: 3')):
+            body.append(f'if {bad}!=CL_NONE: return false')
+        body.append(f'if {call}!={len(expected)}: return false')
+        text=''
+        for i,(span,name) in enumerate(expected):
+            text+=name
+            body.append(f'if selected[{2*i}]!={span} or selected[{2*i+1}]!={len(text.encode())}: return false')
+        return body+[f'return dst.as_slice().eq_at(0,{literal(text)})']
     if tag=='document':
         rows,cells,ranges,kinds,edges,text,app,theme,packages,tokens=data
         body=array('rows',rows)+array('ranges',ranges)+array('edges',edges)

@@ -236,3 +236,22 @@ pub(super) fn profile_error(
     msg.truncate(status as u32 as usize);
     (status != 0).then(|| ((status >> 32) as usize, String::from_utf8(msg).unwrap()))
 }
+
+pub(super) fn role_rows(mode: u32, words: &[&str]) -> Vec<(usize, String)> {
+    let mut pool = Vec::new();
+    let ends: Vec<u32> = words.iter().map(|w| {
+        pool.extend_from_slice(w.as_bytes());
+        pool.len().try_into().unwrap()
+    }).collect();
+    let mut pairs = vec![0; 2 * words.len()];
+    let mut dst = vec![0; pool.len() + 256 * words.len()];
+    let count = crate::ffi::cl_theme_role_rows(mode, &pool, &ends, &mut pairs, &mut dst).unwrap();
+    assert_ne!(count, u32::MAX);
+    let mut start = 0;
+    pairs.chunks_exact(2).take(count as usize).map(|pair| {
+        let end = pair[1] as usize;
+        let name = std::str::from_utf8(&dst[start..end]).unwrap().to_owned();
+        start = end;
+        (pair[0] as usize, name)
+    }).collect()
+}

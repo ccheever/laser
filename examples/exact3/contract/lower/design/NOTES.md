@@ -8,6 +8,19 @@ unrelated groups. No ABI pointer may escape the call.
 
 ## For the lead
 
+### scan.rs on aa4e82d684
+
+cl_theme_role_rows uses the schema resolver without adding declarations
+for judged aliases and canonical Left.roles. The standalone sibling
+qualifies its private copy of the same resolver and cursor. cl_theme_scan_read
+already binds the merged names in a ClDesignState. Scan collects authored
+literal spans and emits no package-line diagnostic. Conversion belongs at
+the sink in theme.rs. To replace the remaining walk we need the checked
+component expansion with per-occurrence locals, conditional class and SVG
+judgments, constant keyframe templates and statement effects in source
+order. ClRoleOverride supplies no judged rows or full vocabulary reference
+classifier. Neither a Design handle nor an override row supplies them.
+
 ### Scan visits on 03cc742837
 
 The three Node::walk consumers use cl_view_next with lists off.

@@ -52,6 +52,16 @@ def install(lower,work):
         'Node::walk(&root.view)','design_walk(&root.view,false)').replace(
         'Node::walk(std::slice::from_ref(node))','design_walk(std::slice::from_ref(node),false)')
     original=original.replace('crate::class::rows(', 'design_class(')
+    a=original.index('                let aliases = words(&text)')
+    b=original.index('                uses_left.words.extend(aliases)',a)
+    original=original[:a]+"""                let aliases=super::design_packet::role_rows(0,&words(&text).collect::<Vec<_>>())
+                    .into_iter().map(|(_,name)|name);
+"""+original[b:]
+    a=original.index('                roles: uses_left')
+    b=original.index('                ..uses_left',a)
+    original=original[:a]+"""                roles: super::design_packet::role_rows(1,&uses_left.words.iter().map(String::as_str).collect::<Vec<_>>())
+                    .into_iter().map(|(_,name)|name).collect(),
+"""+original[b:]
     scan.write_text(original+'\n'+(here.parent/'forest.rs').read_text()+(here/'forest.inc').read_text())
     patch(src/'theme/retained.rs','retained.rs')
     (src/'theme/design_doc.rs').write_text((here.parent/'document.rs').read_text()+(here/'document.inc').read_text())
