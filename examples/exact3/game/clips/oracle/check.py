@@ -118,8 +118,11 @@ macro=(game/crate/"src/interpolation.rs").read_text()
 os.environ["INTERPOLATION"]=str(out/"interpolation.rs")
 exec((here/"oracle/measure.py").read_text())
 rustc("generated.rs","generated","-C","link-arg="+str(out/"native.o"))
-total,springs,comparisons,drafts,valid,dirs,spaces=map(int,run(out/"generated").stdout.split())
+total,springs,comparisons,drafts,valid,dirs,spaces,packed=map(int,run(out/"generated").stdout.split())
 assert total>=1_000_000 and comparisons>0
+tag,n,cases=run("node",here/"oracle/packed.mjs",out/"library.wasm").stdout.split()
+assert tag=="packed_large" and int(cases)==packed and packed>0
+evidence["packed_abi"]=dict(keys=int(n),native=packed,wasm=int(cases))
 evidence["resident"]=dict(seed="faced123",drafts=drafts,accepted=valid,directories=dirs,spaces=spaces)
 evidence["float_edges"]=dict(seed="f17e5eed",comparisons=comparisons)
 evidence["spring_wire"]=dict(seed="6d2b79f5",inputs=total,accepted=springs)
@@ -179,17 +182,19 @@ with ThreadPoolExecutor(max_workers=3) as pool:
 evidence["rungs"][2]=dict(vectors=counts,sha256=digest(vectors.encode()),three_arm=len(counts),wasm=len(counts),mutations_rejected=mutants)
 exec((here/"oracle/indexed.py").read_text())
 evidence["rungs"][3]=dict(claimed=False, reason="The adapter still links unported bodies.")
-stock=run("cargo","test","--locked","--offline","-p",package,cwd=game,allow=True)
-evidence["stock"]=results(stock.stdout)
-if stock.returncode: evidence["stock"]["output"]=re.sub(r"\(\d{6,}\) panicked","(thread) panicked",stock.stdout[-1800:])
+from controls import suite_record, compare_suites, verify_comparator
+def cargo_suite(name,tree):
+    trial=run("cargo","test","--no-fail-fast","--locked","--offline","-p",name,cwd=tree,allow=True)
+    record=suite_record(trial)
+    print(name,trial.returncode,record["passed"],"passed",record["failures"],flush=True)
+    return record
 if (here/"oracle/adapter/run.py").exists():
     exec((here/"oracle/adapter/run.py").read_text())
-# The gate is per Rust file. Keep every additional dependency failure
-# in the log and the exit status even when the required pair passes.
+# The required pair must pass outright. Supplemental suites must match stock.
 guide="exact-game-guide"
 integration=evidence["adapter"]
 pair=(evidence["stock"],integration[package],integration[guide])
-passed=all(r.get("passed",0)>0 and r.get("failed")==0 and "output" not in r for r in pair)
+passed=evidence["comparison"]["passed"] and all(r.get("passed",0)>0 and r.get("failed")==0 and "output" not in r for r in pair)
 owners={
     "game/clips/src/interpolation.rs":"Both named and callback readers call gcx_interpolate. The Rust macro is removed.",
     "game/clips/src/curves.rs":"The complete Rust module is replaced. K owns search requests, endpoint selection, weight checks and blending.",
@@ -208,4 +213,5 @@ for row in rows:
     assert int(row["rust_lines"])==(root/row["rust_path"]).read_bytes().count(b"\n"),row["rust_path"]
     assert row["kind"]!="test" or row["status"] in ("untouched","replayed")
     for file in row["k_paths"].split(): assert (here/file).is_file()
-sys.exit(stock.returncode or evidence.get("adapter_code",0))
+if not evidence["comparison"]["passed"]:
+    sys.exit("adapter differs from stock: "+repr(evidence["comparison"]["changed"]))

@@ -17,3 +17,4 @@ layout.lsrk	29	<=	<	The caller sorts only nonempty runs, so base is strictly bel
 layout.lsrk	29	and	or	The caller computes the run from validated indices. The weaker precondition changes no call.
 layout.lsrk	38	true	false	Layout consumes the sorted paths and ignores the private helper return value.
 layout.lsrk	78	next>base	true	For an empty run both loops have zero iterations. Calling the sort leaves every path unchanged.
+bundle.lsrk	85	data.len<20	data.len<19	The eight-byte header must be followed by three four-byte counts. With 19 bytes the last count fails the checked read even when both preceding lists are empty.

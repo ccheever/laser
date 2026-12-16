@@ -174,9 +174,12 @@ with ThreadPoolExecutor(max_workers=3) as pool:
         mutants.append(name)
 evidence["rungs"][2]=dict(vectors=counts,sha256=digest(vectors.encode()),three_arm=len(counts),wasm=len(counts),mutations_rejected=mutants)
 evidence["rungs"][3]=dict(claimed=False, reason="The adapter still links unported bodies.")
-stock=run("cargo","test","--locked","--offline","-p",package,cwd=game,allow=True)
-evidence["stock"]=results(stock.stdout)
-if stock.returncode: evidence["stock"]["output"]=re.sub(r"\(\d{6,}\) panicked","(thread) panicked",stock.stdout[-1800:])
+from controls import suite_record, compare_suites, verify_comparator
+def cargo_suite(name,tree):
+    trial=run("cargo","test","--no-fail-fast","--locked","--offline","-p",name,cwd=tree,allow=True)
+    record=suite_record(trial)
+    print(name,trial.returncode,record["passed"],"passed",record["failures"],flush=True)
+    return record
 if (here/"oracle/adapter/run.py").exists():
     exec((here/"oracle/adapter/run.py").read_text())
 print(evidence["stock"], lean, counts, mutants)
@@ -189,4 +192,5 @@ for row in rows:
     assert int(row["rust_lines"])==(root/row["rust_path"]).read_bytes().count(b"\n"),row["rust_path"]
     assert row["kind"]!="test" or row["status"] in ("untouched","replayed")
     for file in row["k_paths"].split(): assert (here/file).is_file()
-sys.exit(stock.returncode or evidence.get("adapter_code",0))
+if not evidence["comparison"]["passed"]:
+    sys.exit("adapter differs from stock: "+repr(evidence["comparison"]["changed"]))
