@@ -4,7 +4,7 @@ axis_11	cycle accumulation	if input.cyclic: a.cyclic_percentages=1	if input.cycl
 axis_0	skip fixed	if p.intrinsic==0: s.phase	if p.intrinsic==1: s.phase
 axis_29	need minimum	return GD_SZ_MIN_ONLY	return GD_SZ_FULL
 axis_11	prefix intrinsic	a.intrinsic!=b.intrinsic or a.flex!=b.flex	false
-axis_11	collect order	payload: as_u32(i&4294967295)	payload: as_u32((i+1)&4294967295)
+axis_11	collect order	s.collected=s.collected+1	s.collected=s.collected+2
 axis_12	baseline adjustment	shared, b: c.baseline_min	c.baseline_min, b: c.baseline_min
 axis_12	baseline max	shared, b: c.baseline_max	c.baseline_max, b: c.baseline_max
 axis_52	automatic cap	c.minimum, b: c.fixed_max	c.minimum, b: LU_MAX
