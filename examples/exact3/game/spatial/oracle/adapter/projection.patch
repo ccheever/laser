@@ -62,7 +62,7 @@
 +        if checked && (entry.error == 13 || (padded && !aabb.finite())) { box_refused(e, pose, half); }
 +        self.box_entry(Entity { index: entry.id, generation: entry.generation }, aabb, entry.mask)
      }
- 
+
      pub(crate) fn box_entry(&self, e: Entity, aabb: Aabb, layers: u32) -> Entry {
 --- a/spatial/src/query.rs
 +++ b/spatial/src/query.rs

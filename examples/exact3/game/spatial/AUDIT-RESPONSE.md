@@ -1,5 +1,42 @@
 # Independent audit response for spatial
 
+## Round 3 on compiler update 7
+
+The reviewer confirmed the existing rows and four independent graph
+mutations. The Linux review stopped at the Wasm link. These are the
+changes and checks for the missing evidence.
+
+| Finding | Change and permanent check |
+|---|---|
+| R3-1 | `oracle/turn.sh` requires the linked rlib in `release.args` and a unique locked version of libm 0.2.16. This avoids resolving unrelated offline packages. |
+| R3-2 and R13 | The complete `vendor/data/types.lsrk` now equals game/data, including `GDReader.absolute`. The join reads it indirectly through `oracle/base.py`, which extracts only `GDSip`. Both shared base files are compared to the latest published snapshot before either build. |
+| R3-3 | If no standalone wasm-ld exists, the launcher adds the pinned Rust toolchain's linker driver directory. Both Wasm checks stay mandatory. `oracle/disabled_live.sh` replaces the contact-order call with the comparator extracted from the stock query source in a temporary tree. The original brute-scan case then passes with this entry disabled, so the required failure is absent. The script restores the source. Evidence requires both the normal failed control and the substituted positive run. |
+| S1–S4 | `oracle/graph_store.sh` keeps the corner-order, least-common-cell, coarse-chain and result-credit witnesses. The trace includes face contacts, generation changes and removals. |
+| R9 | The roster is generated from the adapter calls and checked against the committed list. Positive test traces drive one disabled binding at a time. Private grid functions run in copies of the stock and integrated crates. The printed digest is checked against the stock binary. These controls are separate from the original test counts. |
+| R12 | Status 5 now requests migration to `pages.lsrk`. The host supplies page storage and individual contiguous neighbor loans. K selects the page and slot, copies active records, tests retention and intersections, edits both edge lists and produces ordered hits per page. There is no global result or adjacency slice in this path. |
+
+The migration check forces a packed resize after two slots. It compares
+the complete public graph trace to Rust, repeats diagnostics, exercises
+sparse keys through u32::MAX and disables the page scanner. This tests
+the transition without allocating 306,783,378 rows. A page holds up to
+65,536 entries. Each entity can have at most 2³²−1 other neighbors.
+After migration queries scan allocated rows, so performance at the
+physical memory limit is unmeasured. Cloning the paged storage is a
+host copy of K's numeric buffers.
+
+The first page sweep exposed missing single-axis margin, same-generation
+refit and one-sided overflow cases. Both page tests now pass in all
+three modes. The [repeat sweep](oracle/sweeps/pages.tsv) refused all
+40 mutations at the fast stage. The [manifest](oracle/sweeps/inputs.json)
+pins the join, script, vectors, vendor files and compiler.
+
+The live index now calls `game_space_project` for typed rows, including
+extent checks, missing layers and offset selection. A sixth default-return
+control disables this call. The in-box ordering check uses K's box
+intersection predicate. Engine revision enumeration, job dispatch and
+typed callbacks remain partial.
+
+
 ## Closed audit round on compiler update 5
 
 **R2-1. Runtime evidence.** The new music and spatial checks use fresh

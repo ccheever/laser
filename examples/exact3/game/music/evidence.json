@@ -69,7 +69,10 @@
         "cargo test --release --offline --locked -p exact-game-music -p exact-game-audio-player --features music",
         "cargo test --release --locked --offline -p exact-game-music --test port_refusals",
         "PORT_SKIP_K=1 clock_fault_order (expected failure)",
-        "PORT_SKIP_K=1 PORT_STOP_AT_ENTRY=1 cargo test --no-fail-fast (expected failures)"
+        "PORT_SKIP_K=1 PORT_STOP_AT_ENTRY=1 cargo test --no-fail-fast (expected failures)",
+        "python3 oracle/entries.py",
+        "PORT_SMALL_LOANS=1 cargo test --release --offline --locked -p exact-game-music",
+        "PORT_SKIP_ENTRY=game_music_mix mix_float_classes with K and stock mixer"
       ],
       "supplementary_refusals": 18,
       "adapter": "oracle/adapter/lib.rs",
@@ -92,6 +95,7 @@
         "refused": 28,
         "unobserved": []
       },
+      "rust_answer_rejected": "game_music_mix",
       "small_loan_tests": 22
     }
   }

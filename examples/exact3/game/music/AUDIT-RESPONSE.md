@@ -1,5 +1,37 @@
 # Independent audit response for music
 
+## Round 3 on compiler update 7
+
+The review found two gaps in the K tests and one offline build failure.
+It reported no different audio sample or public result.
+
+| Finding | Change and permanent check |
+|---|---|
+| R3-1 | `oracle/turn.sh` checks the actual `libm` rlib in Cargo's response file and reads the unique version from the locked package. It never runs a workspace dependency query. The comparison still requires 1,000,014 exact results for each trig function. |
+| A1 | `test_music_pcm_negative_limit` checks −1, its adjacent f32 values, −2 and three values for which multiplication precision affects rounding. Changing the negative clamp to −32768 now fails all three arms. |
+| A5 and X25 | `test_music_partial_credit` feeds two credits, consumes one block, refills one and tries again with a full ring. The fourth block is absent. It checks the 2, 1, 0 changes, two retained slots, next block 3 and cursor 1024. Changing the guard to `>` fails at step 3. Both faults are permanent entries in `oracle/audit_mutations.tsv`. |
+| A6 | At equality both branches assign the maximum u64. The proof is in `mutation-survivors.tsv`. |
+| A2, A3, A4, A7 and the earlier M4, M5, M8 | The metadata, exact-stride, bar, block-count, end seek, credit and eviction tests remain in the replay and boundary joins. |
+| R12 | `game_music_plan` takes the full sample length. Each block carries the preceding IMA state. `game_music_fetch` returns a 64-bit offset. The adapter lends only observable header and block bytes and bounded stereo windows. K advances a scheduler fade once per original span. |
+| R9 | `oracle/entries.py` requires an observed passing test and an individual disabled call for every listed adapter target. A second build substitutes the stock mixer. Its float-class test passes even when the binding is disabled, which violates the required failure in `disabled-mix.log`. The response distinguishes these two kinds of control. |
+
+`oversized_loans` uses zero-filled virtual allocations on a 64-bit host.
+It reads a final stereo block beginning at byte 4,324,327,464, checks
+an overlong decode, rejects a 2³²-sample track with an invalid rate and
+mixes a short prefix. It does not encode 16 GiB of PCM. The complete
+music suite and the 137-record comparison also run with a 254-sample
+loan ceiling. The K planning test covers the exact last byte and one
+byte short. `test_music_partial_plan` distinguishes the largest u32
+fetch from increment overflow and hits an exact IMA step.
+
+The [sweep manifests](oracle/sweeps/inputs.json) bind the edited tests,
+implementation, dependency sources, compiler and replay bytes to 80
+seeded edits. Seventy were refused. The remaining ten are equivalent
+as explained in the [ledger](mutation-survivors.tsv). Earlier samples
+below remain historical evidence for unchanged files. The two million
+generated decoder calls and the normal Rust suites run independently.
+
+
 ## Closed audit round, compiler update 5
 
 R2-1 asked for a complete run on this host and the missing K side of
