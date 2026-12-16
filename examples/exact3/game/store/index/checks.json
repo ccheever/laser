@@ -5,7 +5,8 @@
     "idxdense",
     "idxslot",
     "idxmap",
-    "idxcontract"
+    "idxcontract",
+    "idxedits"
   ],
   "owners": []
 }

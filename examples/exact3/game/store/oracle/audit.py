@@ -59,6 +59,12 @@ def audit(files):
                           fast='python3 -B oracle/callback_checks.py --fast',
                           command='python3 -B oracle/callback_checks.py', edits=edits)
             Path('shared/groups/callbacks-audit.json').write_text(json.dumps(record,indent=2)+'\n')
+        if file == 'index/edits.lsrk' and not unknown:
+            from isolate import environment
+            edits = [{k:v for k,v in r.items() if k not in ('file','seconds')} for r in rows]
+            record = dict(environment=environment(), seed=1, jobs=2,
+                          fast=fast[len(prefix):], command=cmd[len(prefix):], edits=edits)
+            Path('index/oracle/edits-audit.json').write_text(json.dumps(record,indent=2)+'\n')
         summaries.append(dict(file=file, seeded=len(rows), refused=refused, status=result.returncode))
         (scratch/'summary.json').write_text(json.dumps(summaries, indent=2)+'\n')
     if unknown:

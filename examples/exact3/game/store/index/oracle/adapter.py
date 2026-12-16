@@ -47,6 +47,38 @@ fn sparse_path(index: u32) -> (usize, usize, usize, usize) {
             2 => at[0] as usize,
             _ => panic!("attempt to add with overflow"),
         }''')
+    # The batch phase is owned by K. Keep callback-local additions private
+    # until the last arrival has succeeded, just as in Indexed.
+    s = replace(s, '    epoch: u64,', '    #[cfg(debug_assertions)]', '    edits: [u64; 4],\n')
+    s = replace(s, '            epoch: 0,', '            #[cfg(debug_assertions)]', '            edits: [0; 4],\n')
+    s = replace(s, '            epoch: self.epoch,', '            #[cfg(debug_assertions)]', '            edits: self.edits,\n')
+    s = body(s, 'prepare', '''
+        let start = crate::k::gs_index_edits(&mut self.edits, 1, 0, 0, usize::MAX as u64).unwrap();
+        assert!(start.present == 1, "attempt to add with overflow");''')
+    s = s.replace('self.added == 0 && self.removed == 0,',
+                  'crate::k::gs_index_edits(&mut self.edits, 4, 0, 0, usize::MAX as u64).unwrap().present == 1,')
+    s = replace(s, '        self.added = added;', '    fn insertion_slot(', '''
+        let growth = crate::k::gs_index_edits(&mut self.edits, 5, free.len() as u64,
+                                             added as u64, usize::MAX as u64).unwrap();
+        assert_eq!(growth.present, 1);
+        self.values.reserve(growth.value as usize);
+    }
+''')
+    s = body(s, 'reserve_slot', '''
+        let slot = Self::insertion_slot(self.values.len(), &self.free, self.edits[1] as usize);
+        let growth = crate::k::gs_index_edits(&mut self.edits, 2, self.free.len() as u64,
+                                             0, usize::MAX as u64).unwrap();
+        assert!(growth.present == 1, "attempt to add with overflow");
+        self.values.reserve(growth.value as usize);
+        slot''')
+    s = s.replace('        self.removed += 1;\n        self.free.reserve(self.removed);', '''
+        let growth = crate::k::gs_index_edits(&mut self.edits, 3, 0, 0, usize::MAX as u64).unwrap();
+        assert!(growth.present == 1, "attempt to add with overflow");
+        self.free.reserve(growth.value as usize);''')
+    s = s.replace('if !self.preparing {', 'if crate::k::gs_index_edits(&mut self.edits, 6, 0, 0, usize::MAX as u64).unwrap().present == 1 {')
+    s = s.replace('self.preparing = false;', 'assert_eq!(crate::k::gs_index_edits(&mut self.edits, 7, 0, 0, usize::MAX as u64).unwrap().present, 1);')
+    s = s.replace('self.epoch', 'self.edits[0]')
+    assert all('self.'+field not in s for field in ('added', 'removed', 'preparing', 'epoch'))
     (src/'indexed.rs').write_text(s)
     s = (stock/'indexed/bands.rs').read_text()
     s = s.replace('self.len = self.len - before + rows.len();', '''

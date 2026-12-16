@@ -35,3 +35,6 @@ shared/slot.lsrk	30	>	>=	At first equal to limit no bytes are left and required 
 shared/core/versions.lsrk	74	>=	>	An exhausted run returns first equal to the page width and count zero. At equality a zero-trip scan computes the identical pair.
 shared/core/fetch.lsrk	137	not ok	false	A failed row latches ok false. Extra iterations can append temporary values from the remainder of the run. All such rows are rolled back to the original length, holds are closed and no observer is called in the loop. The clients check the result and released holds, not temporary capacity or redundant visits.
 shared/core/effective.lsrk	69	>=	>	At id equal to base the difference is zero. The first comparison can skip checking that zero is below 64. The id still sets bit zero. The inclusive stop at the next word is tested separately.
+index/edits.lsrk	22	<=	<	Equality gives zero additional slots. Both the early success and the difference return value 0 with present 1 after the same increment.
+index/edits.lsrk	35	>	>=	An equal arrival and free count assigns their difference of zero to a local already initialized to zero.
+index/edits.lsrk	36	<	<=	At exactly 32 slots of headroom the sum is representable and equals limit. Both returns have present 1.

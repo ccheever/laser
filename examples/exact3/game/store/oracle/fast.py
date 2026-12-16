@@ -10,6 +10,11 @@ from mutation import CASES, native, portable
 
 
 def vectors(path, folder):
+    if path == Path('index/edits.lsrk'):
+        from isolate import edit_fixture
+        unit = folder/'edit.lsrk'
+        unit.write_text(edit_fixture())
+        return unit
     group = path.parts[0]
     if group == 'shared':
         client = path.with_name(path.stem+'_test.lsrk')
