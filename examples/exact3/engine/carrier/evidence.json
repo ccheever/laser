@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rungs": {
     "1": {
@@ -9,12 +9,12 @@
         "laser build --release --lean --target=wasm32"
       ],
       "native64": {
-        "approved": 3096,
-        "residual": 1516
+        "approved": 3417,
+        "residual": 1640
       },
       "wasm32": {
-        "approved": 3096,
-        "residual": 1516
+        "approved": 3417,
+        "residual": 1640
       }
     },
     "2": {
@@ -26,15 +26,15 @@
         "laser build mutant_<index>.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576",
         "node oracle/wasm.js mutant_<index>.wasm --mutant <tests>"
       ],
-      "tests": 184,
+      "tests": 218,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "wasm": 184,
-      "mutations": 146,
-      "wasm_refused": 146
+      "wasm": 218,
+      "mutations": 166,
+      "wasm_refused": 166
     },
     "3": {
       "suites": {
@@ -58,9 +58,14 @@
           "passed": 3,
           "ignored": 0
         },
+        "edges": {
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-engine-carrier --config build.rustflags=['--cfg','exact_canvas_draw'] --test port_edges",
+          "passed": 5,
+          "ignored": 0
+        },
         "linked_vectors": {
           "command": "cargo run --offline --locked -p exact-engine-carrier --example k_carrier_vectors",
-          "matched": 120
+          "matched": 152
         }
       },
       "completed_native_calls": {
@@ -73,6 +78,7 @@
           "ec_ask_line",
           "ec_cache",
           "ec_cargo",
+          "ec_cargo_error",
           "ec_config",
           "ec_env",
           "ec_failure",
@@ -146,12 +152,44 @@
           "labi_decode",
           "labi_encode"
         ],
+        "edges": [
+          "base_extent",
+          "ec_args",
+          "ec_ask_line",
+          "ec_cargo",
+          "ec_config",
+          "ec_draw",
+          "ec_env",
+          "ec_file",
+          "ec_frame",
+          "ec_frame_path",
+          "ec_hash",
+          "ec_hear",
+          "ec_index",
+          "ec_io_error",
+          "ec_module",
+          "ec_path",
+          "ec_post",
+          "ec_process",
+          "ec_queue",
+          "ec_recorder",
+          "ec_room",
+          "ec_roster",
+          "ec_source",
+          "ec_stream",
+          "ec_surface",
+          "ec_walk",
+          "ec_worker",
+          "labi_decode",
+          "labi_encode"
+        ],
         "linked_vectors": [
           "base_extent",
           "ec_answer",
           "ec_answer_line",
           "ec_args",
           "ec_cargo",
+          "ec_cargo_error",
           "ec_failure",
           "ec_listing",
           "ec_module",
@@ -170,6 +208,7 @@
         "ec_ask_line",
         "ec_cache",
         "ec_cargo",
+        "ec_cargo_error",
         "ec_command",
         "ec_config",
         "ec_draw",
@@ -206,6 +245,70 @@
         "labi_encode",
         "labi_message"
       ],
+      "adapter_site_probes": {
+        "sites": 52,
+        "reached": 52,
+        "refused": 52,
+        "zeroed": 52,
+        "perturbed": 0,
+        "by_output": 9,
+        "hung": 1,
+        "by_site": {
+          "base_extent@lib.rs:7": "zero linked_vectors timeout",
+          "base_hex@build.rs:679": "zero suite 101",
+          "ec_answer@lib.rs:56": "zero linked_vectors 101",
+          "ec_answer@lib.rs:84": "zero linked_vectors output",
+          "ec_answer_line@lib.rs:177": "zero linked_vectors output",
+          "ec_args@lib.rs:50": "zero linked_vectors 101",
+          "ec_artifact@build.rs:100": "zero cold 101",
+          "ec_ask_line@process.rs:71": "zero edges 101",
+          "ec_cache@build.rs:249": "zero suite 101",
+          "ec_cargo@build.rs:141": "zero linked_vectors 101",
+          "ec_cargo_error@build.rs:139": "zero linked_vectors output",
+          "ec_command@build.rs:380": "zero cold 101",
+          "ec_config@build.rs:505": "zero edges 101",
+          "ec_draw@drawing.rs:196": "zero drawing 101",
+          "ec_draw_message@drawing.rs:30": "zero drawing 101",
+          "ec_env@build.rs:460": "zero suite 101",
+          "ec_failure@lib.rs:95": "zero linked_vectors output",
+          "ec_file@build.rs:372": "zero edges 101",
+          "ec_frame@drawing.rs:239": "zero edges 101",
+          "ec_frame_path@build.rs:649": "zero edges 101",
+          "ec_hash@build.rs:671": "zero edges 101",
+          "ec_hear@process.rs:86": "zero suite 101",
+          "ec_index@drawing.rs:325": "zero edges 101",
+          "ec_io_error@process.rs:23": "zero edges 101",
+          "ec_listing@lib.rs:110": "zero linked_vectors output",
+          "ec_main@build.rs:84": "zero cold 101",
+          "ec_module@build.rs:322": "zero linked_vectors 101",
+          "ec_path@build.rs:528": "zero edges 101",
+          "ec_post@drawing.rs:167": "zero edges 101",
+          "ec_post@drawing.rs:174": "zero edges 101",
+          "ec_process@process.rs:19": "zero edges 101",
+          "ec_queue@drawing.rs:145": "zero edges 101",
+          "ec_queue@drawing.rs:57": "zero edges 101",
+          "ec_queue@drawing.rs:78": "zero edges 101",
+          "ec_recorder@drawing.rs:348": "zero edges 101",
+          "ec_room@drawing.rs:132": "zero edges 101",
+          "ec_roster@drawing.rs:336": "zero draw_adapter 101",
+          "ec_runner@build.rs:218": "zero suite 101",
+          "ec_serve@lib.rs:185": "zero linked_vectors output",
+          "ec_serve@lib.rs:221": "zero linked_vectors output",
+          "ec_source@build.rs:406": "zero linked_vectors output",
+          "ec_stderr@build.rs:113": "zero suite 101",
+          "ec_stream@process.rs:73": "zero edges 101",
+          "ec_stream@process.rs:99": "zero suite 101",
+          "ec_surface@lib.rs:230": "zero edges 101",
+          "ec_unpack@lib.rs:134": "zero linked_vectors output",
+          "ec_walk@build.rs:601": "zero edges 101",
+          "ec_worker@drawing.rs:35": "zero edges 101",
+          "labi_decode@drawing.rs:272": "zero edges 101",
+          "labi_encode@drawing.rs:256": "zero edges 101",
+          "labi_encode@drawing.rs:262": "zero edges 101",
+          "labi_message@drawing.rs:302": "zero draw_adapter 101"
+        }
+      },
+      "adapter_functions_answering_in_rust": 3,
       "scope": "Only paths exercised through K. See coverage.csv."
     }
   },
@@ -213,27 +316,62 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "vendored_base": {
-    "base/codec.lsrk": "006",
-    "base/digest.lsrk": "006",
-    "base/fields.lsrk": "006",
-    "base/json.lsrk": "006",
-    "base/narrow.lsrk": "006",
-    "base/number.lsrk": "006",
-    "base/pull.lsrk": "006",
-    "base/radix.lsrk": "006",
-    "base/table.lsrk": "006",
-    "base/text.lsrk": "006",
-    "toml/position.lsrk": "006",
-    "toml/reader.lsrk": "006"
+    "base/codec.lsrk": "007",
+    "base/digest.lsrk": "007",
+    "base/fields.lsrk": "007",
+    "base/json.lsrk": "007",
+    "base/narrow.lsrk": "007",
+    "base/number.lsrk": "007",
+    "base/pull.lsrk": "007",
+    "base/radix.lsrk": "007",
+    "base/table.lsrk": "007",
+    "base/text.lsrk": "007",
+    "toml/diagnostic.lsrk": "base/toml",
+    "toml/position.lsrk": "007",
+    "toml/reader.lsrk": "007"
+  },
+  "vendored_sources": {
+    "kernel_style/words.lsrk": "equals kernel/style/words.lsrk",
+    "logic_abi/decode.lsrk": "equals logic/abi/decode.lsrk",
+    "logic_abi/dispatch.lsrk": "equals logic/abi/dispatch.lsrk",
+    "logic_abi/draw.lsrk": "equals logic/abi/draw.lsrk",
+    "logic_abi/encode.lsrk": "equals logic/abi/encode.lsrk",
+    "logic_abi/header.lsrk": "equals logic/abi/header.lsrk",
+    "logic_abi/read.lsrk": "equals logic/abi/read.lsrk",
+    "logic_abi/seam.lsrk": "equals logic/abi/seam.lsrk",
+    "logic_abi/snapshot.lsrk": "equals logic/abi/snapshot.lsrk",
+    "logic_abi/types.lsrk": "equals logic/abi/types.lsrk",
+    "logic_abi/vendor/plan/reader.lsrk": "equals logic/abi/vendor/plan/reader.lsrk",
+    "logic_abi/vendor/plan/types.lsrk": "equals logic/abi/vendor/plan/types.lsrk",
+    "logic_abi/vendor/plan/writer.lsrk": "equals logic/abi/vendor/plan/writer.lsrk",
+    "logic_abi/vendor/seam/request.lsrk": "equals logic/abi/vendor/seam/request.lsrk",
+    "logic_abi/vendor/seam/request_http.lsrk": "equals logic/abi/vendor/seam/request_http.lsrk",
+    "logic_abi/vendor/seam/request_socket.lsrk": "equals logic/abi/vendor/seam/request_socket.lsrk",
+    "logic_abi/vendor/seam/text.lsrk": "equals logic/abi/vendor/seam/text.lsrk",
+    "logic_abi/vendor/seam/types.lsrk": "equals logic/abi/vendor/seam/types.lsrk",
+    "logic_abi/vendor/seam/vendor/grants/codec.lsrk": "equals logic/abi/vendor/seam/vendor/grants/codec.lsrk",
+    "logic_abi/vendor/seam/vendor/grants/sha256.lsrk": "equals logic/abi/vendor/seam/vendor/grants/sha256.lsrk",
+    "logic_abi/vendor/seam/vendor/grants/text.lsrk": "equals logic/abi/vendor/seam/vendor/grants/text.lsrk",
+    "logic_abi/vendor/seam/vendor/grants/types.lsrk": "equals logic/abi/vendor/seam/vendor/grants/types.lsrk",
+    "logic_abi/write.lsrk": "equals logic/abi/write.lsrk",
+    "num/decimal.lsrk": "equals num/decimal.lsrk",
+    "num/digits.lsrk": "equals num/digits.lsrk",
+    "num/lib.lsrk": "equals num/lib.lsrk",
+    "num/records.lsrk": "equals num/records.lsrk",
+    "num/text.lsrk": "differs: audit F4: the two f32 thresholds of the mode 6 branch are written as f32_from_bits(0x38d1b717) and f32_from_bits(0x5a0e1bca) instead of f32 literals; the values are equal and the carrier never reaches mode 6",
+    "num/writer.lsrk": "equals num/writer.lsrk",
+    "style_api/json.lsrk": "equals engine/style/api/json.lsrk"
   },
   "generated": {
     "command": "cargo rustc --offline --locked --release -p exact-engine-carrier --example k_carrier_generated, then run the linked example",
     "compared": {
       "answer": 1000000,
       "call": 1000000,
+      "edited_documents": 1000000,
+      "edited_documents_written": 165260,
       "listing": 1000000,
       "manifest_name": 1000000,
-      "patch_documents": 1020402,
+      "patch_documents": 1063922,
       "patch_documents_written": 1000000,
       "patches": 1000000,
       "paths": 1000000
