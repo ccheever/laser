@@ -6,7 +6,7 @@ game/scene/src/bundle.rs,117,src,partial,2,bundle.lsrk,"K validates all structur
 game/scene/src/keys.rs,220,src,partial,2,keys.lsrk,"K owns both AVL directories, remove-before-insert, counters and lookup. Rust supplies mark and query streams, revision and backing buffers."
 game/scene/src/lib.rs,351,src,partial,2,lib.lsrk bundle.lsrk,"K owns the reader length gate, binary search and byte assembly. Rust owns resources, publication, Data field decoding and callback invocation."
 game/scene/src/refusal.rs,36,src,partial,2,refusal.lsrk sentences.lsrk,"18 delivery signatures, wire output and development sentences. Rust allocates typed Fragments and raises errors."
-game/scene/src/resolve.rs,787,src,partial,2,resolve.lsrk,"Header, order, node rows and table permutation. Rust owns schema resolution, typed probes and evolution."
+game/scene/src/resolve.rs,787,src,partial,2,resolve.lsrk layout_rows.lsrk layout.lsrk,"K validates nodes, plans every row and orders its hole paths plus header, id and permutation checks. Rust invokes registered shape readers and migration callbacks."
 game/scene/src/spawn.rs,293,src,partial,2,spawn.lsrk keys.lsrk,"Path grammar, key conflict order and node ordinals. Rust owns staging, parameter encoding, parent links and commit."
 game/scene/src/tables.rs,172,src,partial,2,tables.lsrk,"K parses sidecar labels, checks digest and admission, computes distance and selects the nearest candidate. Rust encodes the sidecar, retains strings, hashes the bundle and decodes typed rows."
 game/scene/tests/bundle.rs,62,test,replayed,2,bundle.lsrk,Field and byte equality plus seeded rate change and every truncated or corrupt input.
