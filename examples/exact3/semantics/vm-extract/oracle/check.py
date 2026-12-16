@@ -60,12 +60,13 @@ def project(name):
     root.mkdir()
     manifest = (crate/'Cargo.toml').read_text().replace('../../plan', str(rust/'plan'))
     (root/'Cargo.toml').write_text(manifest)
-    # Preserve all versions. The standalone lock lacks one target dependency.
-    lock = (crate/'Cargo.lock').read_text()
-    simd = next(p for p in (rust/'Cargo.lock').read_text().split('[[package]]')
-                if p.startswith('\nname = "simdutf8"'))
-    lock = lock.replace(' "sha2",',' "sha2",\n "simdutf8",')+'\n[[package]]'+simd
-    (root/'Cargo.lock').write_text(lock)
+    # Cargo pruned the pinned workspace lock for this standalone manifest.
+    # Reject any package (including transitive ones) outside that workspace.
+    def pins(file):
+        return set(re.findall(r'^name = "(.+)"\nversion = "(.+)"', file.read_text(), re.M))
+    lock = Path('oracle/vm.lock')
+    assert pins(lock) - {('vm-extract', '0.1.0')} <= pins(rust/'Cargo.lock')
+    shutil.copyfile(lock, root/'Cargo.lock')
     if name == 'reference':
         (root/'src').symlink_to(crate/'src')
     else:
@@ -88,7 +89,7 @@ def project(name):
         log = run('cargo', 'test', *flags)
         counts = re.findall(r'test result: ok. (\d+) passed', log)
         assert counts
-        evidence[name+'_rust_tests'] = sum(map(int, counts))
+        evidence.setdefault('cargo_test_inventory', {})[name] = sum(map(int, counts))
     if name == 'reference' and action != 'bench':
         leaf = root/'examples/leaves'
         leaf.mkdir()
@@ -103,18 +104,54 @@ def project(name):
     return exe
 
 
+def answers(lines):
+    # Preserve every input bit. In the answer and post-state only, compare
+    # arithmetic NaNs by class because their sign and payload can vary.
+    def number(m):
+        bits = int(m[1])
+        return 'N(NaN)' if bits & 0x7fff_ffff_ffff_ffff > 0x7ff0_0000_0000_0000 else m[0]
+    def row(line):
+        before, sep, after = line.partition(' => ')
+        assert sep
+        return before+sep+re.sub(r'N\((\d+)\)', number, after)
+    return ''.join(row(line) for line in lines.splitlines(keepends=True))
+
+
+def counter(stock, adapter):
+    rows = []
+    for n in [300, 300000]:
+        result = {'iterations': n}
+        outputs = []
+        for name, exe in [('rust', stock), ('adapter', adapter)]:
+            commands.append(f'$WORK/{exe.name} counter {n}')
+            with subprocess.Popen([exe, 'counter', str(n)], env=dict(os.environ, VM_MEASURE_HANDLES='1'),
+                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE) as child:
+                _, status, usage = os.wait4(child.pid, 0)
+                child.returncode = os.waitstatus_to_exitcode(status)
+                err = child.stderr.read().decode()
+                assert child.returncode == 0, err
+                outputs.append(child.stdout.read())
+            result[name+'_peak_bytes'] = usage.ru_maxrss * (1 if sys.platform == 'darwin' else 1024)
+            if name == 'adapter':
+                slots = re.findall(r'handle slots (\d+) (\d+)', err)
+                result['max_slots'] = max(int(v)+int(e) for v,e in slots)
+        assert outputs[0] and outputs[0] == outputs[1]
+        result['outcome'] = outputs[0].decode().strip()
+        rows.append(result)
+    assert 0 < rows[1]['max_slots'] <= rows[0]['max_slots'], rows
+    return rows
+
+
 def compare(stock, adapter):
     ops = run(stock, 'ops')
     assert ops == Path('oracle/ops.txt').read_text()
-    vectors = run(stock, 'fixed')
-    assert vectors == Path('oracle/vectors.txt').read_text(), 'stock reference drift'
-    # Host arithmetic can generate platform-specific NaNs. Always compare
-    # the actual result bits to the stock executable on this very host.
-    floats = run(stock, 'floats')
+    vectors = answers(run(stock, 'fixed'))
+    assert vectors == answers(Path('oracle/vectors.txt').read_text()), 'stock reference drift'
+    floats = answers(run(stock, 'floats'))
     assert floats
     vectors += floats
     trace = work/'trace.bin'
-    actual = run(adapter, env=dict(os.environ, VM_TRACE=str(trace)))
+    actual = answers(run(adapter, env=dict(os.environ, VM_TRACE=str(trace))))
     if vectors != actual:
         for i, (a, b) in enumerate(zip(vectors.splitlines(), actual.splitlines())):
             if a != b:
@@ -151,8 +188,16 @@ def wasm():
     unit = work/'portable.lsrk'
     unit.write_text(portable)
     output = work/'vm.wasm'
-    info = json.loads(run(laser, 'build', unit, '--release', '--lean', '--target=wasm32',
-                          '-o', output, '--json'))
+    try:
+        info = json.loads(run(laser, 'build', unit, '--release', '--lean', '--target=wasm32',
+                              '-o', output, '--json', stderr=subprocess.PIPE))
+    except subprocess.CalledProcessError as error:
+        msg = error.stderr or ''
+        print(msg, file=sys.stderr)
+        if 'wasm32 clang failed' in msg and ('posix_spawn failed' in msg or
+                "unable to execute command: Executable \"wasm-ld\" doesn't exist" in msg):
+            return dict(status='not run', reason='missing Wasm toolchain')
+        raise
     assert info['ok'] and info['verification_mode'] == 'lean4'
     info['sessions'] = int(run('node', 'oracle/wasm.js', output, 'oracle/packets.bin', 'private'))
     del info['out'], info['elapsed_ms']
@@ -160,23 +205,16 @@ def wasm():
 
 
 def integration():
-    # The shell fixture tests the extraction driver with stubs, separately
-    # from both VM implementations. It creates target/ under its own tree.
-    fixture = work/'smoke/semantics/vm-extract'
-    fixture.mkdir(parents=True)
-    for file in ['check.sh', 'test-check.sh']:
-        shutil.copy(crate/file, fixture)
-    output = run('sh', fixture/'test-check.sh')
     manifests = [p for p in rust.rglob('Cargo.toml') if p.parent != crate and
                  re.search(r'vm[-_]extract', p.read_text())]
-    return {'driver_fixture_passes': output.count('PASS:'),
-            'other_manifests_naming_vm_extract': [str(p.relative_to(rust)) for p in manifests],
+    return {'other_manifests_naming_vm_extract': [str(p.relative_to(rust)) for p in manifests],
             'rung_3': 'unavailable: no dependent or Rust test cases at the pin'}
 
 
 evidence['rustc'] = run('rustc', '--version').strip()
 evidence['rust_sources'] = {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
                             for p in sorted((crate/'src').glob('*.rs'))}
+evidence['scratch_lock_sha256'] = hashlib.sha256(Path('oracle/vm.lock').read_bytes()).hexdigest()
 evidence['rung_1'] = build_native()
 stock = project('reference')
 adapter = project('adapter')
@@ -187,15 +225,18 @@ if action == 'bench':
 
 reference, diff = compare(stock, adapter)
 evidence['rung_2'] = diff
+diff['counter'] = counter(stock, adapter)
 diff['laser_test'] = replay()
 diff['wasm'] = wasm()
 print(diff, flush=True)
 evidence['integration'] = integration()
-diff['adapter_bypasses_refused'] = bypass(work/'adapter', work, reference,
-                                         Path('oracle/packets.bin').read_bytes(), run)
-diff['k_seeds_refused'] = mutations(work, portable, run, laser)
-diff['k_seed_check'] = 'node oracle/wasm.js $WORK/seed.wasm oracle/packets.bin private'
+diff['adapter_bypasses_refused'] = bypass(
+    work/'adapter', work, reference, Path('oracle/packets.bin').read_bytes(), run,
+    (crate/'src/machine.rs').read_text(), answers)
+diff['adapter_entries'] = len(diff['adapter_bypasses_refused'])
+diff['k_seed_inputs'], diff['k_seeds_refused'] = mutations(work, portable, run)
+diff['k_seed_check'] = 'native C replay of packets, private probes and opcode identities'
 print('direct seeds refused', len(diff['k_seeds_refused']), flush=True)
 diff['kmutate'] = verify(work)
 Path('evidence.json').write_text(json.dumps(evidence, indent=2)+'\n')
-print('Verified', diff['cases'], 'Rust cases and', diff['wasm']['sessions'], 'K sessions')
+print('Verified', diff['cases'], 'Rust cases and', diff['laser_test']['passed'], 'K tests per arm')

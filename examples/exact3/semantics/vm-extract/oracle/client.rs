@@ -441,6 +441,123 @@ fn float_edges() {
     }
 }
 
+fn wide_pc() {
+    let mut i = ins(Pop, 0);
+    i.pc = 1usize << 32;
+    direct(i, vec![], "");
+}
+fn wide_pos() {
+    let mut m = M::new();
+    m.pos = 1usize << 32;
+    observe("step", &mut H::new(vec![], ""), &mut m, None);
+}
+
+fn wide_edges() {
+    let base = 1usize << 32;
+    for n in [base - 1, base, base + 1, usize::MAX] {
+        for op in [Pop, LoadSlot, Str, Call, Record] {
+            let mut i = ins(op, n as u64);
+            i.pc = n;
+            direct(i, vec![], "");
+        }
+        let mut m = M::new();
+        m.pos = n;
+        observe("step", &mut H::new(vec![], ""), &mut m, None);
+        for op in [Map, Jump] {
+            for target in [base - 1, base, base + 2, base + 3] {
+                let mut h = H::new(code(&[(Unit, 0), (Return, 0)]), "wide");
+                let mut m = M::new();
+                m.pos = base;
+                m.stack = vec![list()];
+                let mut i = ins(op, target as u64);
+                i.pc = n;
+                observe("exec", &mut h, &mut m, Some(i));
+            }
+        }
+        let mut m = M::new();
+        m.pos = base;
+        let mut h = H::new(code(&[(LoadSlot, 1), (Return, 0)]), "wide");
+        h.code[0].pc = n;
+        observe("run", &mut h, &mut m, None);
+        for locals in [0, n] {
+            let mut m = M::new();
+            m.pos = n;
+            m.stack = vec![V::B(true)];
+            m.locals = vec![V::Unit; 2];
+            m.callbacks.push(Callback {
+                pc: n,
+                start: base,
+                end: n,
+                list: list(),
+                len: n,
+                next: n,
+                filter: false,
+                caller: vec![V::None],
+                extent: 1,
+                locals,
+                out: vec![],
+            });
+            observe("step", &mut H::new(vec![], ""), &mut m, None);
+        }
+    }
+}
+
+fn collection_edges() {
+    // A borrowed root, nested value, then a late difference across collections.
+    let xs = vec![V::List(vec![V::Unit, V::B(true)]); 40];
+    let mut ys = xs.clone();
+    for last in [xs[0].clone(), V::None] {
+        ys[39] = last;
+        println!("items {xs:?} {ys:?} => {:?}", equal_items(&xs, &ys));
+    }
+    // Live aliases to locals, two frames, saved callers, extents and kept items.
+    let many = V::List(vec![list(); 18]);
+    program(
+        &[
+            (Map, 4),
+            (LoadLocal, 0),
+            (Filter, 4),
+            (Bool, 1),
+            (Return, 0),
+        ],
+        vec![V::None, many],
+        "",
+        54,
+    );
+    // Unary requests may contain arbitrary instruction args, even while
+    // collection is due. The just-popped list must survive until its reply.
+    let mut ops = vec![ins(Unit, 0); 31];
+    let mut i = ins(Unwrap, 0);
+    i.args[1] = 1;
+    ops.extend([ins(Opcode::Some, 0), i, ins(Return, 0)]);
+    observe("run", &mut H::new(ops, ""), &mut M::new(), None);
+}
+
+fn counter() {
+    let iterations: usize = std::env::args().nth(2).unwrap().parse().unwrap();
+    let mut body = code(&[
+        (LoadSlot, 1),
+        (Number, 0),
+        (Add, 0),
+        (StoreSlot, 1),
+        (LoadSlot, 1),
+        (Number, 0),
+        (Ge, 0),
+        (JumpIfFalse, 0),
+        (LoadSlot, 1),
+        (Return, 0),
+    ]);
+    body[1].number = 1.0;
+    body[5].number = iterations as f64;
+    let mut h = H::new(body, "");
+    h.quiet = true;
+    h.slot = V::number(0.0);
+    let mut m = M::new();
+    let result = run(&mut h, &mut m).unwrap();
+    assert!(matches!(result, V::N(bits) if bits == (iterations as f64).to_bits()));
+    println!("{result:?} {} {:?}", state(&m), h.slot);
+}
+
 fn fixed() {
     equality();
     dispatch();
@@ -448,6 +565,10 @@ fn fixed() {
     boundaries();
     misc();
     image_edges();
+    wide_pc();
+    wide_pos();
+    wide_edges();
+    collection_edges();
 }
 
 fn bench() {
@@ -472,6 +593,9 @@ fn bench() {
 }
 fn main() {
     match std::env::args().nth(1).as_deref() {
+        Some("counter") => counter(),
+        Some("wide_pc") => wide_pc(),
+        Some("wide_pos") => wide_pos(),
         Some("bench") => bench(),
         Some("ops") => {
             for op in Opcode::ALL {

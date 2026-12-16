@@ -10,7 +10,7 @@ environment, set RUST_TREE to the pinned Exact3 checkout and run
 |---|---|---|
 | lib.rs • pub mod machine | machine.lsrk and VmMachine native owner | K module and one independent session per evaluation |
 | exact_plan::Opcode | PlanInstruction.op, VM opcode constants checked against Opcode::ALL | Plan wire byte, decoded by the supplied host |
-| Instruction { pc, op, args, number } | vendored PlanInstruction { pc, op, arg0, arg1, arg2, number } | K copies all operands including raw binary64 bits |
+| Instruction { pc, op, args, number } | vendored PlanInstruction plus the upper PC word from the request | K copies all operands including raw binary64 bits |
 | Trap { MissingCapability, StackUnderflow, TypeMismatch, RangeCount, PathParameter, UnwrapNone, BadField, BadScope, BadParam, Arity, WriteNotDeclared, BadJump, Malformed, NoResult, StringTooLong, Pending, ValueTooLarge, ValueTooDeep, IterationLimit, CallLimit, CallDepth } | VM trap response carrying PC and payload or propagated host error | K decides local failures and their order. Host retains its own exact failure until K publishes it |
 | Kind { Number, Bool, Str, Unit, None, Some, List, Record } | VM kind tags with scalar bits or child count and indexed child requests | Host lends immutable views. K checks kinds and selects children |
 | Num { Add, Sub, Mul, Div, Rem, Lt, Le, Gt, Ge } | VM numeric operation tags | K selects the operation |
@@ -26,11 +26,19 @@ environment, set RUST_TREE to the pinned Exact3 checkout and run
 | Machine { pos, stack, locals, callbacks }, new, Default::default | VmMachine, VmState, empty K arenas | K owns live state. A Rust caller transfers its public machine image on entry and receives it back on success or trap |
 | exec, step, run | vm_exec, vm_step and run mode of vm_exchange | K dispatches, resumes, repeats and publishes. Host only answers requests |
 
-Lengths and positions use portable u32. Widened operands stay u64 until
-the corresponding check or explicit Rust truncation. The adapter owns
-the concrete Val and Extent handle table for a call. Session teardown
-drops private K storage. Semantic traps publish the same partial state
-as Rust. Unexpected implementation failures discard the session.
+The 64-bit Rust host passes positions, PCs, lengths, callback indices,
+value and extent handles as u64. The plan record stores the low PC
+word. K combines it with the upper word from the exchange packet.
+Only the original typed trap details narrow to u16 or u32. Internal
+offsets into K arenas are u32. The tests cover large public metadata
+without requiring a resident stack of billions of elements.
+
+The adapter stores opaque caller objects in reusable slots. At fetch
+and equality boundaries K can enumerate all live handles. Collection
+starts at 32 occupied slots, then waits for twice the live count with
+a floor of 32. Session teardown releases remaining objects and private
+K storage. Semantic traps publish the same partial state as Rust.
+Unexpected implementation failures discard the session.
 
 ## Measurement plan
 
@@ -48,9 +56,16 @@ The new differential client cannot establish rung 3.
 
 ## Build and replay
 
-Use the port environment's LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
-CARGO_TARGET_DIR, K_PIN, EXACT3_PIN and Rust toolchain. The check also
-uses Python 3.9+, Node, kmutate and the configured Wasm toolchain.
+Use the port environment's LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN
+and pinned Rust toolchain. LASER_CACHE_DIR and CARGO_TARGET_DIR may
+select existing caches. The check otherwise uses temporary directories.
+It needs Python 3.9+, a C11 compiler, kmutate and Node for Wasm replay.
+A missing Wasm linker is recorded separately. Native mutation replay
+runs independently. The scratch manifests use [vm.lock](oracle/vm.lock),
+pruned by Cargo from the workspace lock at the pin. The check verifies
+the dependency versions and builds offline with the lock enforced.
+The Cargo test inventory is informational and the extraction driver
+fixture is excluded from the VM check.
 Build just the persistent library without the Rust tree as follows.
 
 ```sh
@@ -79,6 +94,11 @@ and 10. Each word contains a u32 start in its low half and an exclusive
 end in its high half. K computes both ends from the next frame or the
 active machine. The adapter can read frames in caller order.
 
+Command 15 reads a row of live handles at a fetch or comparison boundary.
+Word 0 counts the value handles in words 1 through 8. Word 9 indicates
+an extent in word 10. A zero count ends the enumeration. This preserves
+shared handles and excludes borrowed root side numbers.
+
 Each session starts from the outermost caller, then its frame and output,
 and ends with the active stack and locals. Only the adapter makes these
 trusted calls. The packet is not an external bytecode format.
@@ -99,10 +119,10 @@ checks [fixed results](oracle/vectors.txt) against both and generates a
 second group of binary64 cases on each run. Both signs of zero, infinity
 and the smallest subnormal, plus a NaN with a payload, enter Number
 through exec, step and run. They also enter negation and both sides of
-numeric operations and equality. V::N stores the raw u64, so comparison
-includes all result bits. The check obtains the floating-point answers
-from the local Rust executable each time because invalid arithmetic can
-produce different NaN bits across hosts. For both groups it checks
+numeric operations and equality. V::N stores the raw u64. The check compares
+NaN results by class because arithmetic can produce different NaN
+payloads across hosts. It compares every other result by bits, including
+the sign of zero. Input bits are preserved. For both groups it checks
 the adapter's [session packets](oracle/packets.bin) byte for byte.
 Each packet file entry has a little-endian u32 byte size followed by
 requests. Each request stores the two nonzero prefix lengths and returned
@@ -111,8 +131,17 @@ Trailing words must be zero. [The K replay](oracle/replay.lsrk) checks
 all eleven words. Wire identities and leaf answers come directly from
 Rust. The portable suite includes private storage tests.
 
-Scaffolding comprises 788 Rust lines for the differential programs and
-host, 34 for the native mutation replay and 425 for the adapter. The K
+The counter regression runs 300 and 300,000 iterations with tracing
+off, checks the result and final image against Rust and rejects growth
+in allocated handle slots. Peak RSS is measured separately. Negative
+builds replace each adapter entry in turn with the stock answer. They
+must match Rust output and fail the packet comparison. Directed and
+sampled K faults use the native replay. The check reuses recorded
+results only when the input hashes and compiler pin match.
+
+Scaffolding comprises 916 Rust lines for the differential programs and
+host, 34 for the native owner replay and 490 for the adapter. The
+portable mutation driver has 24 lines of C. The K
 test helpers, scripts, generated bindings and vendored records do not
 count as ported Rust. See [evidence](evidence.json), [coverage](coverage.csv)
 and [limitations](research.md).

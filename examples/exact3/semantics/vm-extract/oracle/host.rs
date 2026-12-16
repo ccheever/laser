@@ -49,11 +49,15 @@ impl Host<V> for H {
         if self.fail == "fetch" {
             return Err(Trap::Malformed { pc: pos });
         }
+        if self.fail == "wide" {
+            let offset = pos.wrapping_sub(1usize << 32);
+            return Ok(self.code.get(offset).copied().map(|i| (i, pos + 1)));
+        }
         Ok(self.code.get(pos).copied().map(|i| (i, pos + 1)))
     }
     fn code_len(&self) -> usize {
         self.note("len");
-        self.code.len()
+        self.code.len() + if self.fail == "wide" { 1usize << 32 } else { 0 }
     }
     fn string(&self, i: u64, pc: usize) -> Result<V, Trap> {
         self.read("str", i, pc)?;

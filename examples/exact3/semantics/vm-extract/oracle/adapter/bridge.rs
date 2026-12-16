@@ -1,13 +1,52 @@
 // Included after the unchanged public type and trait declarations.
-#[allow(dead_code,unused_imports)]
+#[allow(dead_code, unused_imports)]
 mod generated {
     include!(env!("VM_BINDINGS"));
 }
 type Packet = [u64; 11];
+// Only the caller can hold a concrete V or E. K enumerates the live
+// handles at safe points. Reuse vacated slots without moving live ones.
+struct Handles<T> {
+    slots: Vec<Option<T>>,
+    free: Vec<usize>,
+}
+impl<T> Handles<T> {
+    fn new() -> Self {
+        Self {
+            slots: Vec::new(),
+            free: Vec::new(),
+        }
+    }
+    fn save(&mut self, value: T) -> u64 {
+        if let Some(i) = self.free.pop() {
+            self.slots[i] = Some(value);
+            i as u64
+        } else {
+            self.slots.push(Some(value));
+            (self.slots.len() - 1) as u64
+        }
+    }
+    fn get(&self, i: u64) -> &T {
+        self.slots[i as usize].as_ref().expect("live VM handle")
+    }
+    fn sweep(&mut self, live: &[bool]) -> usize {
+        for (i, slot) in self.slots.iter_mut().enumerate() {
+            if !live[i] && slot.take().is_some() {
+                self.free.push(i);
+            }
+        }
+        self.slots.len() - self.free.len()
+    }
+    fn count(&self) -> usize {
+        self.slots.len() - self.free.len()
+    }
+}
+
 struct Bridge<V, E> {
     session: generated::host::Session,
-    values: Vec<V>,
-    extents: Vec<E>,
+    values: Handles<V>,
+    extents: Handles<E>,
+    collect_at: usize,
     trace: Option<Vec<u8>>,
 }
 fn prefix(bytes: &mut Vec<u8>, p: &Packet) {
@@ -23,13 +62,10 @@ fn packet(words: &[u64]) -> Packet {
     p
 }
 fn instruction(i: Instruction, p: &mut Packet) {
-    p[2] = width(i.pc);
+    p[2] = i.pc as u64;
     p[3] = i.op as u64;
     p[4..7].copy_from_slice(&i.args);
     p[7] = i.number.to_bits();
-}
-fn width(n: usize) -> u64 {
-    u32::try_from(n).expect("portable VM index") as u64
 }
 impl<V, E> Bridge<V, E> {
     fn new() -> Self {
@@ -37,8 +73,9 @@ impl<V, E> Bridge<V, E> {
         session.create(0).unwrap();
         Self {
             session,
-            values: vec![],
-            extents: vec![],
+            values: Handles::new(),
+            extents: Handles::new(),
+            collect_at: 32,
             trace: std::env::var_os("VM_TRACE").map(|_| vec![]),
         }
     }
@@ -54,7 +91,30 @@ impl<V, E> Bridge<V, E> {
             let n = bytes.remove(mid);
             bytes.splice(start + 1..start + 1, [n, tag as u8]);
         }
+        if (tag == 30 || (tag == 10 && p[5] == 1))
+            && self.values.count() + self.extents.count() >= self.collect_at
+        {
+            self.collect();
+        }
         (tag, p)
+    }
+    fn collect(&mut self) {
+        let mut values = vec![false; self.values.slots.len()];
+        let mut extents = vec![false; self.extents.slots.len()];
+        for i in 0.. {
+            let row = self.image(&[15, i]);
+            if row[0] == 0 {
+                break;
+            }
+            for &id in &row[1..=row[0] as usize] {
+                values[id as usize] = true;
+            }
+            if row[9] != 0 {
+                extents[row[10] as usize] = true;
+            }
+        }
+        let live = self.values.sweep(&values) + self.extents.sweep(&extents);
+        self.collect_at = 32.max(live.saturating_mul(2));
     }
     fn image(&mut self, words: &[u64]) -> Packet {
         let (tag, p) = self.exchange(packet(words));
@@ -62,19 +122,22 @@ impl<V, E> Bridge<V, E> {
         p
     }
     fn save(&mut self, v: V) -> u64 {
-        let i = width(self.values.len());
-        self.values.push(v);
-        i
+        self.values.save(v)
     }
     fn extent(&mut self, e: E) -> u64 {
-        let i = width(self.extents.len());
-        self.extents.push(e);
-        i
+        self.extents.save(e)
     }
     fn load(&self, i: u64) -> &V {
-        &self.values[i as usize]
+        self.values.get(i)
     }
     fn finish(self) {
+        if std::env::var_os("VM_MEASURE_HANDLES").is_some() {
+            eprintln!(
+                "handle slots {} {}",
+                self.values.slots.len(),
+                self.extents.slots.len()
+            );
+        }
         if let Some(bytes) = self.trace {
             use std::io::Write;
             let mut file = std::fs::OpenOptions::new()
@@ -119,8 +182,8 @@ fn kind<V: Val>(v: &V) -> (u64, u64) {
         Kind::Unit => (3, 0),
         Kind::None => (4, 0),
         Kind::Some(_) => (5, 1),
-        Kind::List(xs) => (6, width(xs.len())),
-        Kind::Record(xs) => (7, width(xs.len())),
+        Kind::List(xs) => (6, xs.len() as u64),
+        Kind::Record(xs) => (7, xs.len() as u64),
     }
 }
 impl<V: Val, E: Copy> Bridge<V, E> {
@@ -137,15 +200,15 @@ impl<V: Val, E: Copy> Bridge<V, E> {
             let e = self.extent(f.extent);
             self.image(&[
                 4,
-                width(f.pc),
+                f.pc as u64,
                 f.filter as u64,
-                width(f.start),
-                width(f.end),
+                f.start as u64,
+                f.end as u64,
                 list,
-                width(f.len),
-                width(f.next),
+                f.len as u64,
+                f.next as u64,
                 e,
-                width(f.locals),
+                f.locals as u64,
             ]);
             self.put_all(3, f.out);
         }
@@ -175,7 +238,7 @@ impl<V: Val, E: Copy> Bridge<V, E> {
                 list: self.load(f[4]).clone(),
                 len: f[5] as usize,
                 next: f[6] as usize,
-                extent: self.extents[f[7] as usize],
+                extent: *self.extents.get(f[7]),
                 locals: f[8] as usize,
                 caller: self.read(11, f[9] & 0xffff_ffff, f[9] >> 32),
                 out: self.read(13, f[10] & 0xffff_ffff, f[10] >> 32),
@@ -234,11 +297,11 @@ impl<V: Val, E: Copy> Bridge<V, E> {
                 None => 0,
                 Some((i, n)) => {
                     instruction(i, &mut q);
-                    q[8] = width(n);
+                    q[8] = n as u64;
                     1
                 }
             },
-            31 => width(h.code_len()),
+            31 => h.code_len() as u64,
             32 => self.save(h.string(a, pc)?),
             33 => self.save(h.load_slot(a, pc)?),
             34 => self.save(h.load_derive(a, pc)?),
@@ -292,10 +355,10 @@ impl<V: Val, E: Copy> Bridge<V, E> {
                 0
             }
             57 => self.extent(h.extent()),
-            58 => self.extent(h.kept(self.extents[a as usize], self.load(b), pc)?),
+            58 => self.extent(h.kept(*self.extents.get(a), self.load(b), pc)?),
             59 => {
                 let vs = self.read(13, b, b + c);
-                self.save(h.collected(vs, self.extents[a as usize]))
+                self.save(h.collected(vs, *self.extents.get(a)))
             }
             _ => panic!("unknown Host request {tag}"),
         };
@@ -350,7 +413,7 @@ fn drive<V: Val, H: Host<V>>(
 ) -> Result<Option<V>, Trap> {
     let mut b = Bridge::new();
     b.import(m);
-    msg[1] = width(m.pos);
+    msg[1] = m.pos as u64;
     let mut error = None;
     let result = loop {
         let (tag, p) = b.exchange(msg);
@@ -393,9 +456,11 @@ pub fn run<V: Val, H: Host<V>>(host: &mut H, m: &mut Machine<V, H::Extent>) -> R
 }
 fn compare<V: Val>(values: Vec<V>, slices: Option<[&[V]; 2]>) -> Option<bool> {
     let mut b = Bridge::<V, ()>::new();
-    b.values = values;
+    for v in values {
+        b.save(v);
+    }
     let mut msg = match slices {
-        Some([xs, ys]) => packet(&[8, width(xs.len()), width(ys.len()), 1]),
+        Some([xs, ys]) => packet(&[8, xs.len() as u64, ys.len() as u64, 1]),
         None => packet(&[8, 0, 1]),
     };
     loop {

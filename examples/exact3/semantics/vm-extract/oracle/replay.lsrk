@@ -3,10 +3,10 @@
 fn vm_replay(data: Slice[u8]) -> bool:
 	facets fuel
 	var s=VmState(pos: 0, mode: 0, phase: 0, base: 0, pc: 0, op: 0, a: 0, b: 0, c: 0, left: 0, right: 0, kind: 0, x: 0, mark: 0, slot: 0)
-	var stack: Arena[u32]=arena_new(0)
-	var locals: Arena[u32]=arena_new(0)
+	var stack: Arena[u64]=arena_new(0)
+	var locals: Arena[u64]=arena_new(0)
 	var frames: Arena[VmCallback]=arena_new(0)
-	var kept: Arena[u32]=arena_new(0)
+	var kept: Arena[u64]=arena_new(0)
 	var pairs: Arena[VmPair]=arena_new(0)
 	var io: FixedArray[u64,11]=fixed_new()
 	var at: u32=0
