@@ -38,6 +38,24 @@ closed contracts in [SEAMS.tsv](../SEAMS.tsv).
   from any consumer and must be retained for later calls. See
   [the slot probe](repro/view.lsrk).
 
+### ViewTick held directory through 9103dc16d5
+
+Views imports GcHeldRow and GcHeldDirectory with gc_held_empty,
+gc_held_set and gc_held_get from shared/held.lsrk. The active
+LookRows loan lasts through the view call. Style has a registered
+u32 conversion. K returns an index into a typed loan for other
+rows. Concrete type tokens belong to the directory and zero means
+the type was absent. The failed lookup sentinel is checked in K.
+
+For view.rs please supply a producer-specific bridge from an open
+LookRow to owned fields and back with its real Clone behavior.
+The directory cannot reconstruct arbitrary T from an index. The
+read-only LookBake supplies sorted hashed IDs and encoded bytes,
+without spellings or typed values. The general fallback still
+needs the listing, decoder and canonical row schema. Frames still
+uses the input Held projection to compute invalidations. Share its
+completed loan with Views once the native group session is joined.
+
 ### Published look providers on 3dfd1fda9d
 
 Views now imports the lead's buffer, box, equality and declaration

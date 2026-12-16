@@ -14,6 +14,10 @@ def build(name, owner):
     deps = [root.parent / "shared" / line.split('"')[1] for line in text if line.startswith("from ")]
     if name == "scene": deps[:0] = [root.parent / "shared" / f for f in ("arguments.lsrk",)]
     body = "".join(internal(p) for p in deps) + "".join(line for line in text if not line.startswith("from "))
+    if name == "directory":
+        subprocess.run([sys.executable, root.parent/"oracle/base/shape.py", root.parent], check=True)
+        data = Path("data_shape.lsrk").read_text().replace("@export_abi\n","")
+        body = data.replace("pub fn ","fn ").replace("pub record ","record ") + body
     Path(path.name).write_text(body)
     subprocess.run([os.environ["LASER"],"build",path.name,"--owner",owner,"--lean","--release",
                     "--emit-abi",name+"-abi","--static-lib","lib"+name+".a"], check=True)
@@ -21,3 +25,4 @@ def build(name, owner):
 build("layer","GcViewsLayer")
 build("snapshot","GcViewsSnapshot")
 build("scene","GcViewsScene")
+build("directory","GcViewsDirectory")

@@ -1,0 +1,26 @@
+pub fn test_gc_views_held() -> bool:
+	var a: GcViewsDirectory=GcViewsDirectory()
+	var r: FixedArray[u64, 2]=fixed_new()
+	r[0]=17
+	r[1]=19
+	if a.read(row: 1, token: 2, spelling: b"a", declared: true, debug: true, edit result: r.as_mut_slice())!=2 or r[0]!=17 or r[1]!=0: return false
+	if a.put(row: 1, token: 2, spelling: b"a", word: 4294967295)!=1: return false
+	if a.put(row: 1, token: 2, spelling: b"\xff", word: 7)!=0: return false
+	if a.read(row: 1, token: 2, spelling: b"a", declared: true, debug: true, edit result: r.as_mut_slice())!=1 or r[0]!=4294967295 or r[1]!=1: return false
+	if a.read(row: 1, token: 3, spelling: b"a", declared: true, debug: true, edit result: r.as_mut_slice())!=2 or r[0]!=4294967295 or r[1]!=1: return false
+	if a.read(row: 1, token: 2, spelling: b"a", declared: false, debug: true, edit result: r.as_mut_slice())!=2 or r[1]!=0: return false
+	if a.read(row: 1, token: 2, spelling: b"b", declared: true, debug: false, edit result: r.as_mut_slice())!=2 or r[1]!=0: return false
+	var short: FixedArray[u64, 1]=fixed_new()
+	return a.read(row: 1, token: 2, spelling: b"a", declared: true, debug: true, edit result: short.as_mut_slice())==0
+
+pub fn test_gc_views_held_loans() -> bool:
+	var a: GcViewsDirectory=GcViewsDirectory()
+	var b: GcViewsDirectory=GcViewsDirectory()
+	var r: FixedArray[u64, 2]=fixed_new()
+	if a.put(row: 7, token: 11, spelling: b"clear", word: 17)!=1: return false
+	if b.put(row: 7, token: 11, spelling: b"clear", word: 29)!=1: return false
+	if b.put(row: 2, token: 5, spelling: b"clear", word: 7)!=1: return false
+	if b.put(row: 7, token: 11, spelling: b"clear", word: 0)!=1: return false
+	if b.read(row: 7, token: 11, spelling: b"clear", declared: true, debug: true, edit result: r.as_mut_slice())!=1 or r[0]!=0 or r[1]!=2: return false
+	if b.read(row: 2, token: 5, spelling: b"clear", declared: true, debug: false, edit result: r.as_mut_slice())!=1 or r[0]!=7 or r[1]!=0: return false
+	return a.read(row: 7, token: 11, spelling: b"clear", declared: true, debug: true, edit result: r.as_mut_slice())==1 and r[0]==17 and r[1]==1

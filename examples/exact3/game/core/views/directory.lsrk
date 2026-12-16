@@ -1,0 +1,30 @@
+from "held.lsrk" import GcHeldDirectory, GcHeldRow, gc_held_empty, gc_held_set, gc_held_get
+
+// One immutable loan per installed LookRows. A registered Style carries
+// its value. An open game supplies an index into its typed projection.
+owner GcViewsDirectory:
+	roots: Arena[GcHeldDirectory]=arena_new(0)
+	rows: Arena[GcHeldRow]=arena_new(0)
+	names: Arena[u8]=arena_new(0)
+
+	fn put(row, token: u64, spelling: Slice[u8], word: u32) -> u32:
+		if roots.len==0 and not roots.push(gc_held_empty()): return 0
+		var dir=roots.at(0)
+		if not gc_held_set(edit dir:, edit rows:, edit bytes: names, row:, token:, spelling:, value: word): return 0
+		roots[0]=dir
+		return 1
+
+	// Report the work of this loan even on a failed type or key check.
+	// 0 rejects a short destination, 1 returns a value, 2 means missing.
+	fn read(row, token: u64, spelling: Slice[u8], declared, debug: bool, edit result: Slice[u64]) -> u32:
+		if result.len<2: return 0
+		result[1]=0
+		if roots.len==0: return 2
+		var dir=roots.at(0)
+		let prior=dir.searches
+		let value=gc_held_get(edit dir:, edit rows:, row:, token:, spelling:, declared:, debug:)
+		roots[0]=dir
+		result[1]=dir.searches-prior
+		if value==18446744073709551615: return 2
+		result[0]=value
+		return 1

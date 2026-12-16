@@ -20,7 +20,7 @@ for row in contract:
 def locate(sources, required=expected):
     found = {name: [] for name in expected}
     for path, text in sources.items():
-        for kind in ("layer","snapshot","scene"):
+        for kind in ("layer","snapshot","scene","directory"):
             for m in re.finditer(rf"\b{kind}\s*\.(\w+)\(", text):
                 name = kind + "_" + m[1]
                 if name in expected:
@@ -77,7 +77,7 @@ for dim, first, last in [("height", "top", "bottom"), ("width", "left", "right")
         raise RuntimeError(f"accepted Rust fallback for {dim}")
 
 binding = Path("combined/combined.rs").read_text()
-owners = {name: Path(f"{name}-abi/{name}.rs").read_text() for name in ("layer","snapshot","scene")}
+owners = {name: Path(f"{name}-abi/{name}.rs").read_text() for name in ("layer","snapshot","scene","directory")}
 # A zero skip matches valid no-op paths in these four entries. Use a
 # refusal, a forced reset or an impossible Tree request for those.
 early = {
@@ -110,6 +110,8 @@ substitutions = {
     "gc_owner_ordered_ordinal": "out_ret ^= 1;",
     "scene_resize": "arg_result[2] ^= 1;",
     "scene_present": "return Ok(3);",
+    "directory_read": "arg_result[0] ^= 1;",
+    "directory_put": "return Ok(2);",
 }
 labels = []
 repeated = 0
