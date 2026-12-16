@@ -140,7 +140,7 @@ compiler captures in oracle/context.rs are stand-ins for upstream
 results. The projection preserves line and file role, without claiming
 that the K compiler resolved an actual source path.
 
-The hand-written comparison scaffold includes 1,679 lines of Rust
-and 526 lines of Python under oracle, excluding the adapter.
+The hand-written comparison scaffold includes 1,687 lines of Rust
+and 528 lines of Python under oracle, excluding the adapter.
 The adapter and its controls add 734 lines. Vectors, generated
 bindings and vendored plan files are separate from these counts.

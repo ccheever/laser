@@ -108,6 +108,10 @@ fn main() {
 
 fn table_requests() {
     for (input, expected) in [
+        (
+            r#"{"files":{"en.json":{"error":"denied"},"fr.json":"{}"},"base":"fr"}"#,
+            r#"![["strings-table","en.json","denied"]]"#,
+        ),
         ("{}", r#""strings""#),
         (
             r#"{"files":{"bad_1.json":null,"fr.json":null,"en.json":null}}"#,

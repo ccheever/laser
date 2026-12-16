@@ -3,13 +3,14 @@ import csv
 import shutil
 from group_runner import run,work,evidence,failures
 
-def sweep():
-    folder=work/'negative'
+def sweep(only=None):
+    folder=work/('focused' if only else 'negative')
     folder.mkdir(exist_ok=True)
     for path in [*work.glob('*.lsrk'),work/'order',work/'frames',work/'native.py',work/'compare.rs']:
         shutil.copyfile(path,folder/path.name)
     cmd='if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; exec python3 native.py'
     for name in (folder/'order').read_text().split():
+        if only and name not in only: continue
         # The schema table is compared byte for byte. Plan messages are vendored.
         if name in ("schema_data","messages"): continue
         dest=work/(name+'-sample.tsv')
@@ -23,6 +24,7 @@ def sweep():
         evidence['rungs']['2'][-1].update(seeded=len(rows),refused=refused,survivors=survived)
         if not rows or len(rows)!=refused:
             failures.append('sample_'+name)
+    if only: return
     # Removing a shared-batch publication or changing its ID must change
     # the observed Rust answer even when the adapter still invokes K.
     for module in ['strings','context']:

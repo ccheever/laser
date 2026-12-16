@@ -152,3 +152,21 @@ against the captured publication diagnostics. There are one million
 spellings across a smaller set of distinct documents. This
 sweep does not generate a million filesystem histories or a million
 independent compiler states.
+
+## Final comparisons
+
+A nested comparison mutant ignored two unequal numbers inside
+otherwise equal arrays and objects. A strings mutant dropped an I/O
+error because the first probe stopped at a later pending read. The new
+probes descend to unequal leaves and finish that later read. The
+protocol probes also include malformed platform and language bytes
+and an invalid operation. Separate directed faults omit or change a
+published diagnostic in each of the strings and account checks.
+
+The 28-method run observed the binding response at all 28 call sites.
+The publication test failed when creating its inotify handle in the
+adapter suite and passed in isolation. An action inference test failed
+in the stock suite and in an isolated adapter run. The two suites
+had the same failure counts with one different name on each side.
+Both complete runs are failures. See [the report](REPORT.md) and
+[the diagnostics](suite-failures.txt) for counts and output.

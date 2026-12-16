@@ -91,10 +91,10 @@ def summarize_failures():
         for section in re.split(r'^---- ',text,flags=re.M)[1:]:
             title,_,body=section.partition(' stdout ----')
             if not body:continue
-            summary=body.strip().splitlines()[:2]
+            summary=[line for line in body.splitlines() if line.strip()][:2]
             lines.append(title)
             for raw in summary:
                 raw=re.sub(r'\(\d{4,}\) panicked','panicked',clean(raw))
                 lines.append('  '+(raw if len(raw)<400 else raw[:397]+'...').rstrip())
-        lines.extend([*re.findall(r'^error: .*targets? failed.*$',text,re.M),''])
+        lines.extend([*re.findall(r'^error: .*targets? failed.*(?:\n    .*)*',text,re.M),''])
     (repo/'suite-failures.txt').write_text('\n'.join(lines))

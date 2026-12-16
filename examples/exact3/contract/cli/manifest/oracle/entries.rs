@@ -669,6 +669,10 @@ fn main() {
     case(16, json!({}));
 
     schema_cases();
+    case(
+        21,
+        json!({"grants":[{"nested":[{"k":1}]},{"nested":[{"k":2}]}]}),
+    );
     for doc in [
         json!({"app":{"id":"a.b.c","name":"A"},"name":"A"}),
         json!(null),
