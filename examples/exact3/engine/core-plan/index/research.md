@@ -136,9 +136,9 @@ at the point of failure observes its own cleanup. See
 [the remaining equivalent comparison](mutation-survivors.tsv).
 This sample does not exhaust all edits or allocation points.
 
-## Paired cost
+## Paired cost before the shared handoff
 
-[observed] The [paired measurements](baseline.json) use opt-level 3
+[observed] The paired measurements at 02ee66b681 use opt-level 3
 on the pinned Rust implementation and release K in the same executable.
 Each arm runs in a separate process. There are 11 measured pairs per
 workload, 16,384 rows and 200,000 queries per process. The two arms
@@ -170,7 +170,7 @@ of unchanged Rc strong counts during pushes does not prove identity.
 These observations constrain the coverage claim independently of
 the test census.
 
-## Integration and handoff
+## Integration before the shared handoff
 
 [observed] The native [bridge](oracle/adapter/overlay.py) edits a
 disposable directory in the Cargo target. It compiles the emitted
@@ -277,3 +277,22 @@ entries(). K receives only a completed charge and retains u64::MAX - 1.
 Charging one unit at a time would break a single slice charge. A
 synchronous observer loan at each read or copy is required. See
 NOTES.md. No completed-file claim is made for this row.
+
+## Shared interface retest
+
+[observed] On the same workload and measurement protocol the
+[replacement baseline](baseline.json) has the same checksum. The
+median paired ratios differ from the ratios of medians in the table.
+The repeated Rust arm varied substantially. There is no basis to
+attribute the change in timings to a specific interface.
+
+| Workload | Rust ms | K ms | K/Rust, 95% interval | Repeat/Rust, 95% interval | Rust / K peak RSS bytes |
+|---|---:|---:|---|---|---:|
+| Prefix | 4.108 | 39.967 | 5.97 [3.63, 13.93] | 1.09 [1.05, 1.23] | 7,307,264 / 8,224,768 |
+| Construct through drop | 10.125 | 46.002 | 2.96 [1.98, 9.16] | 1.02 [0.81, 1.66] | 7,323,648 / 8,257,536 |
+
+[inferred] Retain the optimized Rust source. The extra ownership and
+overflow logic has no measured speed advantage. The lead's records
+are sufficient for ordinary byte and debug views. The missing
+identity, segmented storage and charge-boundary loans described in
+NOTES.md are interface changes. No language syntax change is proposed.

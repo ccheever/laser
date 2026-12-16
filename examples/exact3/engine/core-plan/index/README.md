@@ -10,7 +10,8 @@ counts and K sources against the parent inventory.
 
 * `./check.sh replay` rebuilds the pinned oracle, verifies both joins
   with Lean, runs the three native test arms and Wasm, then checks
-  one million calls and the adapter controls. It writes a separate
+  one million calls, one million loan inputs per reader and the adapter
+  controls. It writes a separate
   replay-evidence.json and excludes mutations and Cargo integration.
 * The full check adds the per-file sweep, targeted faults, the
   exact-core-plan suite and the direct dependent exact-core-cost.
@@ -18,7 +19,9 @@ counts and K sources against the parent inventory.
   [the results](oracle/faults.json) by the compiler executable, its
   version, all joined sources, tests, generators and fixed vectors.
   It reruns when those bytes change. Additional regression tests
-  exercise the surviving edits on every full check.
+  exercise the surviving edits on every full check. The three
+  [host fragments](host) each have a separate [fault cache](oracle/host_faults.py)
+  keyed by the exact program that exercises that fragment.
 * `./check.sh bench` records prefix and lifecycle comparisons in
   [baseline.json](baseline.json). The second includes construction,
   replacement, measurement and destruction. Both include the native
@@ -27,7 +30,10 @@ counts and K sources against the parent inventory.
 The [parent join](../oracle/trace.py) fixes fragment order. For the
 group build [sources.py](oracle/sources.py) replaces the local
 capacity helper with the shared reservation, work, anchor and view
-definitions and [loans.lsrk](loans.lsrk). A second build checks the
+definitions and [loans.lsrk](loans.lsrk). The [published join](oracle/published.py)
+selects the shared reservation for allocation and the persistent
+observer for op 52, then adds the anchor and duplicate projections.
+A second build checks the
 unchanged lead join. The adapter holds a borrowable snapshot of
 the current keys, copies result strings into Rc values and spells the
 Debug text. Caller Rc identity is lost. The generated native binding
@@ -36,9 +42,9 @@ u32. Rust can represent larger inputs. See [NOTES.md](NOTES.md).
 
 The lead supplies 1,305 lines of Rust vectors, 679 lines of probes,
 a 624-line adapter and a 58-line benchmark. The group adds 59 lines
-of Rust vector collection, 25 lines of native probe cases, 247 lines
-of K tests and 715 lines of Python including the overlay generator.
-It derives a 627-line Rust adapter under the build directory. The
+of Rust vector collection, 146 lines of native probe cases, 319 lines
+of K tests and 825 lines of Python including the overlay generator.
+It derives a 633-line Rust adapter under the build directory. The
 overlay removes both private Rust modules, replaces geometry and
 preserves its inline test verbatim. No harness lines count as coverage.
 
@@ -69,7 +75,7 @@ Rust string borrows, invokes supplied closures and formats Rust Debug.
 | Anchor, END_SLACK, follows_end, capture_anchor, retarget_anchor, restore_anchor | CpAnchor, cp_size_index_capture_anchor, word 3, 30–32 | Caller holds anchor. K selects resolver calls |
 | Window, offset, visible, overscan, segments, window, window_led | CpWindow, window, 33–34 | Caller copies ranges before next window. For window both leads equal viewport |
 | SumTree, preview_heights, HeightPreview, set_height, total_height | CpIndexNode, CpPreviewPool, CpIndexPreview, 43–46 | Owner grants read loans. Release frees sparse paths |
-| work, count, entries | cp_index_charge, word 9, lead op 52 | K adds deltas to a thread-bound one-word loan. The original lead join uses a separate K owner |
+| work, count, entries | cp_index_receive, cp_index_observe, word 9 and op 52 | A dedicated K owner stores the total. Rust binds the handle to the calling thread |
 | Entries, get, Index, IndexMut, Deref, DerefMut, From, Clone, Positions | cp_index_read, cp_index_leaf, cp_index_copy_cost, cp_index_lookup and typed arena edits | Owner charges reads, slice lengths and clones at use sites. Mutable projections do not charge |
 
 ## Calling CpSizeIndex
@@ -323,6 +329,12 @@ Leave this handle without a tree. Word 0 supplies the charge from
 a completed index call and receives the new u64 total. Supply zero
 to sample without incrementing. Attempting to charge an initialized
 tree returns 8. The observer never reports work of its own.
+In the published join word 1 selects unchecked (0) or checked (1)
+addition. A checked overflow returns 6 and leaves the old total intact.
+The bridge propagates that refusal as a panic. Direct charges match
+both Rust overflow profiles. A panic inside a multi-read call may
+leave a different successful prefix in Rust because the current
+protocol sends a single delta. See [research.md](research.md).
 
 ## Test fingerprint
 
