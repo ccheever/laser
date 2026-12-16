@@ -472,6 +472,58 @@ fn rows(i: u32, r: u32) {
     } else {
         assert_eq!(n, 0);
     }
+    let named = cl_components_named(
+        i.into(),
+        handle,
+        &[1, r % 4, split, last, i % 4, 7],
+        &ids,
+        &ids[..1],
+        &mut attrs,
+    )
+    .unwrap();
+    if let Some((source, values)) = expected {
+        let start = if source == 0 { 0 } else { split };
+        let filtered: Vec<_> = values
+            .iter()
+            .enumerate()
+            .filter_map(|(j, &v)| (v != ids[0]).then_some(j as u32 + start))
+            .collect();
+        assert_eq!(named as usize, filtered.len());
+        assert_eq!(&attrs[..filtered.len()], filtered);
+    } else {
+        assert_eq!(named, NONE);
+    }
+    let m = cl_components_measures(i.into(), handle, &[1, split, 2, 7], &ids, &mut attrs).unwrap();
+    let mut stacks = vec![];
+    let css = match handle {
+        1 => &ids[..split as usize],
+        2 => &ids[split as usize..],
+        _ => &ids[..0],
+    };
+    for &v in css {
+        if !stacks.contains(&v) {
+            stacks.push(v);
+        }
+    }
+    assert_eq!(m as usize, stacks.len() + usize::from(handle <= 2));
+    assert_eq!(&attrs[..stacks.len()], stacks);
+    let found = cl_components_fonts(
+        i.into(),
+        handle,
+        &[ids[0], 1, 0, ids[1], last, 2],
+        &[r % 65536, i % 2],
+    )
+    .unwrap();
+    assert_eq!(
+        found,
+        if handle == 1 {
+            1
+        } else if handle == last {
+            2
+        } else {
+            0
+        }
+    );
     let events: Vec<_> = (0..7).flat_map(|j| [ids[(j + 1) % 7], j as u32]).collect();
     let mut observed = [NONE; 14];
     let n = cl_components_frame_visits(i.into(), &events, &ids, &ids, &mut [0; 28], &mut observed)

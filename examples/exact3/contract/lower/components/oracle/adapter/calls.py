@@ -77,4 +77,4 @@ def install_policy(code,replace):
     literal_facts(c,types,file,family_tokens,style_rows,|mode,flags,family|
         cl_ffi::ffi::cl_components_literal(mode,flags,family).unwrap())''')
     code=replace(code,'        let all_retained = contexts.iter()', '            let types = crate::components_frames::project_types', (here/'converge.rs').read_text())
-    return code+'\n'+(here.parent/'literal.rs').read_text()
+    return code+'\n'+(here.parent/'literal.rs').read_text().replace('Node::walk(&c.view)','crate::components::view_projection(c,false).0')

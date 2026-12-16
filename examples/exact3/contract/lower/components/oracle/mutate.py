@@ -3,6 +3,9 @@ import re
 
 # Function, old source, replacement, test, optional replay helper.
 seeds=[
+    ('named','own:,edit dst:', 'own: own.take(0),edit dst:', 'named_styles',''),
+    ('measures','return row.count+1','return row.count','family_tokens',''),
+    ('fonts','return font.stack+1','return font.stack','family_members',''),
     ('sharing_scope','dst[q]=hit.kind+1','dst[q]=hit.kind','scope_arms',''),
     ('document','flags=4','flags=1','fragment',''),
     ('type_table','flags=flags&6','flags=flags|6','checked_values',''),

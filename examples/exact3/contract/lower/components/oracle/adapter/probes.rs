@@ -5,6 +5,12 @@ include!("../typed.rs");
 use cl_ffi::ffi::*;
 fn main(){
     check_publication();
+    let mut families=[9;3];
+    assert_eq!(cl_components_named(1,1,&[1,0,3],&[4,5,4],&[5],&mut families).unwrap(),2);
+    assert_eq!(families[..2],[0,2]);
+    assert_eq!(cl_components_measures(1,3,&[3,3],&[4,5,4],&mut families).unwrap(),3);
+    assert_eq!(families[..2],[4,5]);
+    assert_eq!(cl_components_fonts(1,4,&[1,4,2],&[600,1]).unwrap(),1);
     let mut reads=[9;6];
     for owner in [false,true]{
         assert_eq!(cl_sharing_scope(1,1,owner,&[8,1,0],&[0,0,0],&mut [0;15],&mut [0;4],&mut reads).unwrap(),1);

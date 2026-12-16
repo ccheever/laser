@@ -191,9 +191,9 @@ replacing any. Use a separate CARGO_TARGET_DIR for concurrent runs.
 | Area | Implemented in K | Still supplied by the Rust overlay |
 |---|---|---|
 | Admission | Reachability, pruning, specialization, ancestor context, literal policy, span refusal, convergence, depth, read masks | Checked tree and style facts, expansion, template and retained-site maps |
-| Frame helpers | Graph construction, closed view rules, prop and style reads, type equality and reindexing, family requests and projection refusal | Traversal of syntax and statements, type constructors, effect facts, class expansion, font usage and generation storage |
-| Component emission | Definition rows and ranges, captures, action write sets, body jobs, binding order, slot rows, errors | Live name tables, argument and code providers, builder, sites and declaration restoration |
-| Shared expressions | Bucket construction, lookup order, cache and depth state, scope comparison, node and region jobs, fold and key choices | Syntax and scope equality services, live scope values, code and type handles, Plan, SVG child selection and branch hoisting |
+| Frame helpers | Graph construction, closed view rules, prop and style reads, type interning and reindexing, named class filtering, family lookup and projection refusal | Traversal of syntax and statements, type constructors, effect facts, conditional classes, family parsing and generation storage |
+| Component emission | Definition rows and ranges, captures, action write sets, body jobs, binding order, slot rows, coercion checks, message and span storage | Live name tables, argument and code providers, builder, sites and declaration restoration |
+| Shared expressions | Bucket construction, lookup order, cache and depth state, reader and owner lexical resolution, node and region jobs, fold and key choices | Syntax equality and visible scope loans, code and type handles, Plan, SVG child selection and branch hoisting |
 
 The interface names for mapping and SVG describe entry integration.
 There is no K implementation of the live declaration swap or graphics
@@ -207,7 +207,7 @@ cl_components_vertices consumes component name keys, keep flags,
 eleven counts and a stream of uses and children. K selects the last
 declared ordinal on a duplicate and makes one vertex per missing
 target. It returns spelling origins for the caller's borrowed names.
-cl_components_type_ids groups full preorder type runs, including
+cl_components_type_ids groups runs of canonical postorder type IDs, including
 nominal names, action signatures, nested lists and ordered enums.
 The byte catalog groups identifiers from props, styles and effects.
 Component instance spans use an empty key for absence and four
@@ -240,6 +240,23 @@ the same Plan, Num and foundation definitions as the style folds.
 | cl_sharing_subject | Checked expression rows, locals, type handle and optional builder range | Complete body bytes on emit and the committed Code offset on verified publication |
 | cl_components_class_rows | Name handle, declaration triples and ordered attribute IDs | Current source and its kept ordinals, including repeats |
 | cl_components_frame_visits | Read origins, name occurrence IDs, name and span tables | Unique reads by origin, span and name |
+| cl_components_forest | Preorder nodes and list widths with exclusive binder and read ends | Ordered node IDs and free-name mask after entering and leaving list scopes |
+| cl_components_diagnostic | Failure code, origin, five coordinates and UTF-8 message | Generation-local diagnostic fields, bytes and original span handle |
+| cl_components_document | Syntax buffers and either file use ordinal or leaf node | Attribute handles, occurrence, original spans, literal flags and raw bits |
+| cl_components_type_table | Postorder constructors and ordered enum and action edges | Interned type IDs, completeness and action signature flags |
+| cl_components_checked | One checked visit, producer handles and two canonical types | Shared coercion code from a sealed checked lease |
+| cl_sharing_scope | Reader or owner region depth, visible bindings and operand binder events | Corresponding half of each free reference pair for cl_sharing_reads |
+| cl_components_named | Raw declarations and attribute names, explicit names and class handle | Inherited ordinals in authored order after explicit overrides |
+| cl_components_measures | Family name handles, CSS runs and a trimmed query | Zero on miss or one plus the count of distinct CSS values in first-seen order |
+| cl_components_fonts | Original and folded member handles with upper weight and italic pairs | First declared stack plus one or zero on miss |
+
+The syntax, check and builder loans have call-local lifetimes. A full
+file indexes original uses. A leaf loan uses its own occurrence and
+preserves the opaque original Span on the host. Family reads happen
+before design binding. The measure store receives Forma kind 8, and
+the declaration store has no installed faces or cached CSS lists.
+A named class uses raw file rows. A conditional class still uses the
+styles merge. A missing class retains the conservative family answer.
 
 The typed subject adapter uses literal and resolved reference roots
 outside inline function expansion. It asks the existing shared-expression
@@ -270,8 +287,8 @@ substituted for the count observed from the run.
 
 ## Source accounting
 
-sources.txt lists 21 production fragments with 1,787 lines. The
-independent oracle files contain 3,532 lines of Rust, Python, JS
-and K. The adapter adds 2,282 lines of Rust and Python. The driver
+sources.txt lists 26 production fragments with 2,213 lines. The
+independent oracle files contain 4,292 lines of Rust, Python, JS
+and K. The adapter adds 2,771 lines of Rust and Python. The driver
 has 36 shell lines. Raw tables, traces, diagnostic reproductions and
 sibling projections are excluded from the production count.

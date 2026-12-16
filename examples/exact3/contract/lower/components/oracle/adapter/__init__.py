@@ -24,6 +24,8 @@ def install(lower):
     from .preparation import admission
     from .directory import install_directory
     code=install_directory(code,replace)
+    code=code.replace('Node::walk(&root.view)','view_projection(root,false).0')
+    code=code.replace('Node::walk(&c.view).any','view_projection(c,false).0.into_iter().any')
     view=(here.parent/'view.rs').read_text().replace('Node::walk(&c.view)','crate::components::view_projection(c,false).0')
     view=replace(view,'                    let ident=', '                    rows.extend([6,',"""
                     let flags=crate::components::document_value(&a.value,Some(a)).map_or_else(

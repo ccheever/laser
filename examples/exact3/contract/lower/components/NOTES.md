@@ -7,6 +7,28 @@ directory. It uses cl_ffi::ffi for the generated bindings.
 
 ## For the lead
 
+### Frame provider handoff
+
+For components_frames.rs, families.lsrk applies cl_filter_class to
+raw file attributes, cl_measures_find to family tokens and
+cl_font_store_find to folded declaration keys. File face ordinals
+are local to this pre-bind query. There is no Plan stack yet.
+The named arm suppresses every attribute with an explicit name.
+When the node has font-family the class is never queried.
+
+The styles group still needs to supply a conditional class merge
+that constructs Attr and Expr results for both arms. The fonts and
+theme producers must return literal family leaves after constant
+folding, CSS list parsing and generic-member classification. A lookup
+table cannot derive those leaves. Please expose checked action
+signatures and visits for each handler and scoped attribute, including
+attribute_values, is_handler and action effects. The live adapter can
+query inferred values for prop arguments and curried parameters with
+a signature, but has no complete producer lease associating all such
+visits with the original file, expansion, scope and site table.
+The type projection keeps full constructor loans until K returns the
+ordered equality classes. No object address supplies identity.
+
 ### Sharing scope and builder loans
 
 For sharing.rs, scope_reads.lsrk now resolves each occurrence in the
@@ -75,8 +97,8 @@ described below to persist the specialized body across builder calls.
 For sharing.rs, thunks.lsrk uses ClOccurrence and ClExpansionOwner
 twice, first requesting syntax equality within an instance, span and
 owner, then selecting insertions from those equality classes. subjects.lsrk
-uses cl_typed_emit for checked literal and reference region subjects
-under the supplied locals and cl_typed_commit against the actual Code
+uses cl_checked_emit for checked literal and reference region subjects
+under the supplied locals and cl_checked_admit against the actual Code
 offset and bytes. The missing service is a checked expression visitor
 that emits postorder nodes with resolved handles, shared-expression
 substitution and inline fn budget for arbitrary subjects and lazy
@@ -92,13 +114,12 @@ so it keeps every ordinal. The frame read set uses ClOccurrence plus
 ClExpansionOwner to coalesce identical name reads at a span within
 each origin. The missing providers are the checked attribute_values
 walk and handler classification, class::rows conditional expansion
-and inheritance filtering, and fonts::font_uses with resolved tokens
-and declared family stacks. A source and attribute index alone cannot
+and fonts::font_uses for literal folding and family list parsing. A source and attribute index alone cannot
 produce the conditional Attr values or interpret font stacks.
 
 No frozen record change requested. Entry must keep the checked type and
 syntax generations alive for each request. Supply selective expansion,
-resolved class rows and family stacks, scope and expression equality,
+conditional class rows and parsed family members, scope and expression equality,
 and the Plan and site builder for the same generation. Keep declaration
 and body publication private until the builder succeeds. The expression
 group's general checked visitor is still partial. Its postorder code

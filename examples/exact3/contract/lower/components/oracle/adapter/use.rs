@@ -48,7 +48,16 @@
             };
             let target=self.actions[i];
             let mut bound=Vec::new();
-            for expr in curried {bound.push(self.expr_code(expr,scope,locals)?);}
+            for (position,expr) in curried.iter().enumerate() {
+                let (body,actual)=self.typed_code(expr,scope,locals)?;
+                if let Some(expected)=self.types.components[0].actions.get(i).and_then(|args|args.get(position)){
+                    let (facts,types)=checked_values([&actual,expected]);
+                    let result=cl_ffi::ffi::cl_components_checked(1,ci as u32,self.components.active_instance.unwrap_or(0),
+                        job[1],position as u32,job[2],facts[0][0],facts[1][0],&types).unwrap();
+                    assert!(result<=1);
+                }
+                bound.push(body);
+            }
             action_bindings.push((target,bound));
         }
         let use_id=handle.expect("component binding schedule");
