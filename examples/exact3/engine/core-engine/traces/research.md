@@ -1,0 +1,25 @@
+# Turn campaign observations
+
+The launch point is gated by test and not exact_native. Library
+tests also include internal seeded defects, so they run in debug
+mode and keep their original assertions and counters. The four
+ignored probes are selected with --include-ignored. The driver
+requires a nonempty dispatch stream from each case.
+
+Each turns.jsonl line contains a Rust test name, a table of packed
+observations and a base64 sequence of byte indices into that table.
+Equal calls share a table entry. Every occurrence is replayed in
+order. The low bit selects post or revision. For post the next bits
+encode capture, shown input, native submit mode, submit, nested
+submit, raw clock refusal and general refusal. For revisions they
+encode reveal support, held, open, ready, dialog eligibility, blocked
+walk injection, routes and native dispatch. The high bits record the
+requested steps as decimal digits. A provider failure can end a
+revision after delta or freeze. The K harness compares the sequence
+up to that response. It has no role in producing that response.
+
+The native adapter must satisfy the original assertions, including
+the refusal snapshots, cost bounds and fresh-session comparisons.
+The differential result covers the two dispatch protocols. It does
+not establish full K ownership of resource handling, layout, styling,
+projection or the full engine.

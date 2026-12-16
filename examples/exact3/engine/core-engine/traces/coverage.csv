@@ -1,0 +1,13 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core-engine/src/fuzz_tests.rs,1484,test,untouched,0,,Awaiting complete case roster and differential dispatch
+engine/core-engine/src/fuzz_tests/actions.rs,315,src,untouched,0,,Awaiting complete case roster and differential dispatch
+engine/core-engine/src/fuzz_tests/actions/queues.rs,395,src,untouched,0,,Awaiting complete case roster and differential dispatch
+engine/core-engine/src/fuzz_tests/calls.rs,93,src,untouched,0,,Awaiting complete case roster and differential dispatch
+engine/core-engine/src/fuzz_tests/carried.rs,99,src,untouched,0,,Awaiting complete case roster and differential dispatch
+engine/core-engine/src/fuzz_tests/checks.rs,555,src,untouched,0,,Awaiting complete case roster and differential dispatch
+engine/core-engine/src/fuzz_tests/defects.rs,46,src,untouched,0,,Awaiting complete case roster and differential dispatch
+engine/core-engine/src/fuzz_tests/image.rs,60,src,untouched,0,,Awaiting complete case roster and differential dispatch
+engine/core-engine/src/fuzz_tests/notes.rs,1039,src,untouched,0,,Awaiting complete case roster and differential dispatch
+engine/core-engine/src/fuzz_tests/routes.rs,251,src,untouched,0,,Awaiting complete case roster and differential dispatch
+engine/core-engine/src/fuzz_tests/styled.rs,46,src,untouched,0,,Awaiting complete case roster and differential dispatch
+engine/core-engine/tests/support/action_queue.rs,91,test,untouched,0,,Awaiting complete case roster and differential dispatch

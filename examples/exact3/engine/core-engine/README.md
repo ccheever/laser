@@ -387,12 +387,14 @@ or rung explicitly reports failure or the fresh evidence is missing.
 The bridge uses the joined library. The differential
 mode runs the paint and URL comparisons and joined build. Use `engine/check.sh`
 for the engine replay alone and `oracle/mutations.sh` for the additional
-sampled mutation audit.
+sampled mutation audit. Use `oracle/web/check.sh` for the products fixture
+and `traces/check.sh` for the generated turn campaigns.
 
-The lead oracle contains 4,771 lines of scaffolding, excluding the
-3,295 lines in oracle/adapter. The engine oracle has 4,990 lines.
-Shared drivers, tests and mutation tooling account for another 2,177
-lines. Geometry adds 788 lines under geometry/oracle. These totals count Rust, K, Python, JavaScript and shell code.
+The lead oracle contains 5,349 lines of scaffolding, excluding the
+3,346 lines in oracle/adapter. The engine oracle has 4,990 lines.
+Shared drivers, tests and mutation tooling account for another 2,384
+lines. Geometry adds 1,320 lines under geometry/oracle. The traces
+runner adds 78 lines under traces/oracle. These totals count Rust, K, Python, JavaScript and shell code.
 They exclude generated bindings and data files. The lead and engine
 check.sh scripts add 14 and 10 lines respectively.
 
