@@ -16,4 +16,4 @@ origin	session/src/origin.rs,session/src/origin/observed.rs,session/src/origin_t
 launch	session/src/lib.rs,session/src/startup.rs,session/src/close_tests.rs,session/tests/origin_module.rs,session/tests/origin_plain.rs,session/tests/origin_session.rs,session/tests/served_session.rs,session/tests/notebook.rs	origin,resident,hosting,jobs,checks	yes	open
 driver	session/src/test_driver.rs,session/src/test_driver_tests.rs	launch,checks	yes	open
 inspect	session/src/cli/selection.rs,session/src/lookup.rs,session/src/studio_cli.rs,session/src/style.rs,session/tests/interfaces_cli.rs,session/tests/hosts_cli.rs,session/tests/build_why.rs,session/tests/build_why_standalone.rs	selection,transport	yes	open
-commands	session/src/cli.rs,session/tests/notes_cli.rs,session/tests/support/interfaces.rs,session/tests/support/mod.rs,session/tests/support/walk-fixtures.rs,session/tests/support/walk.rs	inspect,driver,waits	yes	lead
+commands	session/src/cli.rs,session/tests/notes_cli.rs,session/tests/support/interfaces.rs,session/tests/support/mod.rs,session/tests/support/walk-fixtures.rs,session/tests/support/walk.rs	inspect,driver,waits	yes	open
