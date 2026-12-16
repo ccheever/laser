@@ -4087,3 +4087,13 @@ reader has already advanced past a successfully opened child.
 No shape or encoder is called. Retain the Rust bindings for other
 callers until each has its concrete K operation and constructor.
 Keep outbox.rs partial. Game Data field evolution is still separate.
+
+### World and Integration
+
+Use gc_scratch_run in shared/scratchrun.lsrk for the Example
+and Delay proof bodies. Supply fresh scratch to each reference
+and retain the caller across successive runs. Delay restores the
+derived row on open and rebuilds it on load. The diagnostic
+lists every scratch type used in that tick. For arbitrary games
+keep the World proof actions, real save, checkpoint, rebuild and
+hash operations until each has its own game body.

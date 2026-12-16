@@ -1233,3 +1233,21 @@ if (name === 'payloadread') {
   assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16384, 1368)], values)
   console.log('Wasm matched', values.length, 'Rust payloadread observations')
 }
+
+if (name === 'scratchrun') {
+  const input = readFileSync(new URL('../oracle/base/scratchrun-input.txt', import.meta.url), 'utf8').trim().split(/\s+/).map(BigInt)
+  const values = readFileSync(new URL('../oracle/base/scratchrun.txt', import.meta.url), 'utf8').trim().split(/\s+/).map(BigInt)
+  assert.equal(input.length, 72)
+  assert.equal(values.length, 384)
+  const view = new DataView(k.memory.buffer)
+  view.setUint32(ret + 8, ret + 32, true)
+  view.setUint32(ret + 12, 72, true)
+  view.setUint32(ret + 16, ret + 16384, true)
+  view.setUint32(ret + 20, 384, true)
+  new BigUint64Array(k.memory.buffer, ret + 32, 72).set(input)
+  new Uint8Array(k.memory.buffer, ret + 16384, 384 * 8).fill(0xff)
+  assert.equal(k.laser_gc_scratchrun_trace(ret + 8, ret + 16, ret), 0)
+  assert.equal(new DataView(k.memory.buffer).getUint8(ret), 1)
+  assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16384, 384)], values)
+  console.log('Wasm matched', values.length, 'Rust scratchrun observations')
+}

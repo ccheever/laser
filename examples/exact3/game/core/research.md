@@ -3914,3 +3914,24 @@ Three tests passed on three native arms and Wasm. They matched
 214 of 294 sites per target. The last sweep refused 39 of 40 after
 adding an empty span at the exact end. The preceding length check
 makes the remaining take failure unreachable.
+
+## Executing the proof with owned scratch values
+
+The Rust driver links a debug Core for prove_scratch, extracts both
+games from tests/scratch.rs and runs 48 calls on eight simulations.
+The K bodies use the scratchslot owners. The loaded reference resets
+the derived row. The open reference keeps it. The caller retains
+both its live scratch values and the derived row. Both histories
+use the saved Total. The digest calculation comes from the earlier
+World proof and includes the default Transform for Delay. This is
+a closed representation of each game's state. It does not exercise
+the general save loader. The separate World adapter checks those
+actions and all 111 hash words in its original trace.
+
+Three tests passed on three native arms and Wasm, matching 384
+Rust observations and refusing both bypasses. Lean approved 196
+of 342 sites per target. The last sweep refused 38 of 40 after
+including exhausted tickets, a full word bank, an oversized
+directory and preallocated storage. The remaining two equivalent
+edits concern a second read in the same epoch and a live scalar
+loan. See the survivor ledger.

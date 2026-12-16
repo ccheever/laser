@@ -85,5 +85,5 @@ checkpoints::Checkpoint roots	storage	game/core/src/checkpoints.rs,game/core/src
 scratch::Slot.value	payload	game/core/src/scratch.rs,game/core/src/world.rs	561	published
 look_rows::Decode	callback	game/core/src/look_read.rs,game/core/src/look_rows.rs	426	published
 outbox::typed decode	callback	game/core/src/outbox.rs	289	published
-scratch::Scratch proof body	callback	game/core/src/scratch.rs	173	open
+scratch::Scratch proof body	callback	game/core/src/scratch.rs	173	published
 save::adopt candidate and report	payload	game/core/src/save/adopt.rs	138	open

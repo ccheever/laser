@@ -1786,3 +1786,19 @@ name bytes in an arena up to the supplied total limit. Error 8
 requires more storage, 9 rejects an invalid span or operation.
 All other failures use Data's code, at and why. Release the arena
 with the last returned value.
+
+## Scratch proof bodies
+
+Use shared/scratchrun.lsrk and scratchslot.lsrk. Generate
+scratchrun_ops and scratchslot_ops with their provider scripts.
+For Example and Delay, start gc_scratch_game with the delay
+selector and game argument. Supply an initialized scratch
+directory of 16 words and empty value and word arenas. Keep
+them with the game through consecutive gc_scratch_run calls.
+
+A budget of zero performs no work. Code 0 completes the budget.
+Code 1 returns the first unequal pre-step tick and the number of
+active keys written to the two-word diagnostic. Key 1 is Buffer
+and key 2 is Leaking. Code 2 refuses invalid storage, a failed
+step or exhausted clock. Discard that proof state on failure.
+A divergence keeps the caller at the next tick.
