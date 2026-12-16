@@ -27,8 +27,13 @@ cases = ['defects_census'] if census else Path('oracle/retry-cases').read_text()
 direct = os.environ.get('POLICY_DIRECT') == '1'
 if direct:
     cases = Path('oracle/direct-cases').read_text().splitlines()
+extra = os.environ.get('POLICY_EXTRA') == '1'
+if extra:
+    cases = Path('oracle/extra-cases').read_text().splitlines()
 target = ['--test','defects_census'] if census else ['--lib']
 label = 'census' if census else ('direct' if direct else 'retry')
+if extra:
+    label = 'extra'
 args = ['cargo','test','--offline','--locked','-p','exact-loop',*target,'--',
         '--exact',*cases,'--test-threads=1']
 env = dict(os.environ,CARGO_PROFILE_TEST_DEBUG='0',CARGO_TARGET_DIR=str(base/'tests'))

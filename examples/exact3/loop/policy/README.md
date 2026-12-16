@@ -64,7 +64,7 @@ The corresponding K strings have independent checks. The host still
 owns the queue, Git, receipt and timing services. No dependent exists
 in the pinned workspace. The evidence covers this group only.
 
-Scaffolding has 418 lines in the two Rust adapter files and 1,636
+Scaffolding has 418 lines in the two Rust adapter files and 1,642
 lines across the other Rust and Python sources in oracle, private.lsrk,
 wasm.js and sweep.sh. Generated bindings, vectors and saved results are
 excluded. These counts do not contribute to any coverage total.
@@ -87,3 +87,7 @@ renderer as a proxy for the Rust Debug key. The inventory driver
 still owns prefetch and lending results. Every buffer and each source
 loan must fit in u32 even on a 64-bit machine. The tests do not
 establish parity outside these boundaries.
+
+Use `bash check.sh extra` to run the hourly timeout and daily
+publication cases on both builds without the rest of the suite.
+See oracle/extra.json for their separate results.

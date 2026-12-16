@@ -171,3 +171,11 @@ in the samples. The test arms reported complete entries and zero
 entry errors. The evidence records the compiler and Rust toolchain.
 Cargo metadata found 203 workspace packages and zero direct
 dependents of exact-loop. No integrated rung is claimed.
+
+The hourly sleeper timeout and daily cache publication tests also
+failed in the unfiltered adapter library run. An isolated paired
+run of both original tests using the unmodified timeouts and the
+normal toolchain selection passed in both configurations. The
+first isolated run of just the hourly timeout also passed in both.
+These retries do not prove that the original failures were caused
+by load. The full comparison retains the difference.
