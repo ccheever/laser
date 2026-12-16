@@ -508,14 +508,14 @@ Unchanged vectors and the full fault list passed after that correction.
 
 ## Contact capacity guard checks
 
-Run `./check.sh contact-limits` to reproduce the additional 48 Wasm
-calls. They seal a unit triangle in K and probe a rounded contact, a mesh
-contact and a source contact with zero budget and on both sides of the
-maximum. Three independent variants of each kernel narrow or widen the
-precondition. Eight changes have distinct observable outcomes. The wider
-ordinary limit is also checked inside p3_scratch_create. On an invalid
-call the output must retain its sentinel. The two mesh paths must accept
-the precise maximum without materializing a maximum-size buffer.
+Run `./check.sh contact-limits` to reproduce 84 Wasm calls on a
+sealed unit triangle. Four entries test zero, the exact scratch limit
+and both neighbors. Two more modes change just one frame kind. A
+nonexistent ordinal on the second frame must return status 7 and the
+unchanged positive-zero normal. An unconditional reversal would expose
+negative zero. Fourteen of sixteen changes are detected. Widening the
+ordinary or part limit is equivalent because the next call checks the
+original bound again. Rejected calls leave the sentinel unchanged.
 
 ## Compiler update 7
 

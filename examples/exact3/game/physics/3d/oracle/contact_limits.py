@@ -17,20 +17,31 @@ def limits():
                                 ("lower","<=536870910"),("higher","<=536870912")):
         entry=probe.replace("p3_budget_probe","p3_budget_"+variant)
         if replacement:
-            for name in ("p3_owned_contact","p3_owned_mesh_contact","p3_owned_source_contact"):
+            for name in ("p3_owned_contact","p3_owned_mesh_contact","p3_owned_source_contact","p3_part_contact"):
                 source=base[name]
                 assert source.count("<=536870911")==1
                 alternate=name+"_"+variant
                 chunks.append(source.replace(name,alternate).replace("<=536870911",replacement))
                 entry=entry.replace(name,alternate)
         chunks.append(entry)
+    name="p3_part_contact"
+    source=base[name]
+    for variant,old,new in (("either","a.tag<=4 and b.tag<=4","a.tag<=4 or b.tag<=4"),
+                            ("left","a.tag<=4","a.tag<=5"),
+                            ("right","b.tag<=4","b.tag<=5"),
+                            ("finish","if mesh.status==0:","if true:")):
+        assert source.count(old)==1
+        alternate=name+"_"+variant
+        chunks.append(source.replace(name,alternate).replace(old,new))
+        chunks.append(probe.replace("p3_budget_probe","p3_budget_"+variant).replace(name,alternate))
     text="\n".join(chunks)
     (build/"limits.lsrk").write_text(text)
     wasm_linker()
     run(laser,"build","limits.lsrk","--lean","--target=wasm32","--dev","-o","limits.wasm")
     run("node",root/"oracle/contact_limits.mjs")
-    return dict(sha256=hashlib.sha256(text.encode()).hexdigest(),calls=48,mutations=9,
-                rejected=8,equivalent="ordinary contact also checks p3_scratch_create")
+    return dict(sha256=hashlib.sha256(text.encode()).hexdigest(),calls=84,mutations=16,
+                rejected=14,equivalent=["ordinary contact also checks p3_scratch_create",
+                                        "part contact also checks p3_owned_contact"])
 
 
 if __name__=="__main__":

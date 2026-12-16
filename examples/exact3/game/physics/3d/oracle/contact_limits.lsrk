@@ -15,7 +15,7 @@ fn p3_budget_probe(mode, limit: u32) -> u32:
 	src[13]=2
 	if p3_mesh_seal(src: src.as_slice(), edit s: table.as_mut_slice(), edit tmp: tmp.as_mut_slice())!=0: return 127
 	let blank=gm_v3_zero()
-	let mesh=P3ConvexFrame(tag: 4, radius: 0.0, half: blank, centre: blank, x: gm_v3_x(), y: gm_v3_y(), z: gm_v3_z())
+	var mesh=P3ConvexFrame(tag: 4, radius: 0.0, half: blank, centre: blank, x: gm_v3_x(), y: gm_v3_y(), z: gm_v3_z())
 	var ball=mesh
 	ball.tag=1
 	ball.radius=0.25
@@ -29,4 +29,17 @@ fn p3_budget_probe(mode, limit: u32) -> u32:
 		return p3_owned_contact(a: ball, sa: points, b: ball, sb: points, last: blank, cap: 32, handicap: false, single: false, limit:).status
 	if mode==1:
 		return p3_owned_mesh_contact(frame: mesh, s:, shape: ball, points:, request:, edit scratch:).status
+	if mode==3:
+		return p3_part_contact(a: ball, sa: points, ai: 0, b: mesh, sb: s, bi: 0, request:, cap: 32, handicap: false, single: false, edit scratch:).status
+	if mode==4 or mode==5:
+		mesh.tag=0
+		ball.tag=0
+		if mode==4: ball.tag=limit
+		if mode==5: mesh.tag=limit
+		return p3_part_contact(a: ball, sa: points, ai: 0, b: mesh, sb: s, bi: 0, request:, cap: 32, handicap: false, single: false, edit scratch:).status
+	if mode==6:
+		let result=p3_part_contact(a: ball, sa: points, ai: 0, b: mesh, sb: s, bi: 1, request:, cap: 32, handicap: false, single: false, edit scratch:)
+		if result.status!=7: return 128
+		if f32_to_bits(result.patch.n.x)!=0: return 129
+		return 0
 	return p3_owned_source_contact(reverse: false, frame: mesh, s:, shape: ball, points:, request:, edit scratch:).status

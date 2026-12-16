@@ -585,3 +585,26 @@ The broadphase Proxy projection rejected 11 of 17 mutations. The
 remaining six weaken entry guards that both mask constructors enforce
 again before any side effect. No run timed out. The exact sites are
 in `broad/mutation-survivors.tsv`.
+
+## Terrain rerun and Part checks
+
+The rebuilt Terrain projection on 3214567e used matching bindings and
+adapter source. All 837 vectors matched. The six source, 46 terrain
+and four hull tests passed. One dependent test remained ignored.
+This repairs the earlier E0425 failure in the standalone projection.
+The combined run keeps its original verdict.
+
+In the same combined run the Rows unit suites each passed 60 tests
+and failed `support_tests::resting_stacks::drawn_resting_stacks`.
+The pinned law output at seed 16 was identical. Both failure reports
+contain the same lines in different orders, so the strict transcript
+comparison returned false. The additional 12 integration tests and
+four hull tests passed and one hull test was ignored.
+
+The shared Part sweep rejected 56 of 58 changes. The two weaker kind
+guards are duplicated by the called functions. The geometry Part sweep
+rejected 33 of 45. Boundary, invalid-tag and signed-zero checks caught
+six more, leaving six equivalent changes. The extended limits suite
+ran 84 calls and exposed 14 of 16 mutations. Both equivalent limit
+changes are documented. The shared Patch sweep rejected all 85 edits.
+No sweep in this paragraph timed out.

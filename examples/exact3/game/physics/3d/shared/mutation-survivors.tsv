@@ -6,3 +6,5 @@ shared/scratch.lsrk	50	8	9	next<8	Only equality at eight changes the branch. Ass
 shared/scratch.lsrk	51	>	>=	next>row.limit	Reassigning the same value at equality preserves all three lengths.
 shared/proxy.lsrk	38	1	2	loan.present<=1	The store immediately calls p3_proxy_create. It requires the original range before editing any slot. Both versions refuse code 2.
 shared/proxy.lsrk	60	0x7f800000	0x7f800001	mask in p3_proxy_finite	A finite exponent cannot match 255. Both infinities have a zero low bit. LLP 0040.000 defines f32_to_bits on every NaN as 0x7fc00000, also even. Adding bit zero to the mask therefore changes no result.
+shared/part.lsrk	30	4	5	store kind	p3_part_index requires kind at most four before the first edit.
+shared/part.lsrk	38	4	5	select kind	p3_part_create checks the original kind bound before any ordinal edit.
