@@ -218,6 +218,9 @@ fn intl_convert(kind: u32, seconds: i64, edit fields: Slice[u32]) -> bool:
 		else:
 			if m>7: fields[3]=m-2
 		if m>=7: m-=1
+	// ICU's LeapStatus::Base: the ordinal month before a leap month.
+	fields[11]=0
+	if leap!=0 and m+1==leap: fields[11]=1
 	if leap!=0 and m>=leap:
 		m-=1
 		fields[3]=m-1

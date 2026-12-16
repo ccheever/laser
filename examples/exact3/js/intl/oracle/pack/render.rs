@@ -151,6 +151,7 @@ fn calendars() {
     std::fs::write("calendars.bin", &blob).unwrap();
     let mut cat = IntlCatalogue::from_postcard(&blob).unwrap();
     let utc = std::fs::read("utc.bin").unwrap();
+    let mut hebrew_wire = Vec::new();
     for (i, (tag, d, m, y)) in [
         (
             "en-u-ca-buddhist",
@@ -331,7 +332,17 @@ fn calendars() {
                 );
             }
         }
+        // A locale with its own numeric month names (ja's leap pattern)
+        // loads those before the root's.
+        let w = Wire::parse(&blob);
+        let k = w.markers.iter().position(|x| x.0 == m.id.hashed().to_bytes()).unwrap();
+        if let Some((_, _, at)) = w.markers[k].3.iter().find(|(l, a, _)| l == language.as_bytes() && a == b"1") {
+            packed.insert_entry(m, w.markers[k].1, language, "1", w.payloads[*at].clone());
+        }
         let input = packed.finish().unwrap();
+        if tag == "he-u-ca-hebrew" {
+            hebrew_wire = input.clone();
+        }
         start(&format!("calendar_{i}"));
         println!("\tlet wire: Slice[u8]={}", lit(&input));
         println!("\tlet db: Slice[u8]={}", lit(&utc));
@@ -360,15 +371,128 @@ fn calendars() {
             1708300800000,
             1710892800000,
         ] {
-            let want = cat.format_datetime(tag, &opts, epoch).unwrap();
-            println!("\tif intl_datetime(src: wire, index: index.as_slice(), tag: {}, date: 2, time: 0, zoned: false, zone: b\"\", db:, epoch: {epoch}, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: work.as_mut_slice(), edit aux: aux.as_mut_slice(), edit extra: extra.as_mut_slice(), edit dst: dst.as_mut_slice())!={}: return false",lit(tag.as_bytes()),want.len());
-            println!(
-                "\tif true:\n\t\tif not dst.as_slice().eq_at(0, {}): return false",
-                lit(want.as_bytes())
-            );
+            // Long dates write month names; short ones numeric months,
+            // which a Hebrew leap year writes from the root's leap rows.
+            for (style, code) in [(opts.clone(), 2), (DateTimeOptions { date_style: Some(StyleLength::Short), ..Default::default() }, 4)] {
+                let want = cat.format_datetime(tag, &style, epoch).unwrap();
+                println!("\tif intl_datetime(src: wire, index: index.as_slice(), tag: {}, date: {code}, time: 0, zoned: false, zone: b\"\", db:, epoch: {epoch}, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: work.as_mut_slice(), edit aux: aux.as_mut_slice(), edit extra: extra.as_mut_slice(), edit dst: dst.as_mut_slice())!={}: return false",lit(tag.as_bytes()),want.len());
+                println!(
+                    "\tif true:\n\t\tif not dst.as_slice().eq_at(0, {}): return false",
+                    lit(want.as_bytes())
+                );
+            }
         }
         println!("\treturn true");
     }
+    // MonthNames variant 5 (LeapPattern) still deserializes, though data
+    // no longer uses it. Retag he's Hebrew LeapLinear names as it: the
+    // names' offsets pass 127, so the table is not UTF-8 text.
+    let retag = |b: &[u8], store: &[u8]| {
+        let mut w = Wire::parse(b);
+        let m = DatetimeNamesMonthHebrewV1::INFO;
+        let k = w.markers.iter().position(|x| x.0 == m.id.hashed().to_bytes()).unwrap();
+        let mut n = 0;
+        for e in 0..w.markers[k].3.len() {
+            let (l, _, at) = w.markers[k].3[e].clone();
+            if l == b"he" && w.payloads[at][0] == 1 {
+                let mut p = w.payloads[at].clone();
+                p[0] = 5;
+                if !store.is_empty() {
+                    // The names, then the leap and base pattern stores.
+                    let mut c = 1;
+                    let mut items = vzv_split(&wire_bytes(&p, &mut c));
+                    items.push(store.to_vec());
+                    items.push(store.to_vec());
+                    let body = vzv_join(&items);
+                    p = vec![5];
+                    wire_put(&mut p, body.len() as u64);
+                    p.extend(body);
+                }
+                w.payloads.push(p);
+                w.markers[k].3[e].2 = w.payloads.len() - 1;
+                n += 1;
+            }
+        }
+        assert!(n > 0);
+        w.encode()
+    };
+    // ja's Chinese LeapNumeric pattern store, 閏{0}.
+    let w = Wire::parse(&blob);
+    let m = DatetimeNamesMonthChineseV1::INFO;
+    let k = w.markers.iter().position(|x| x.0 == m.id.hashed().to_bytes()).unwrap();
+    let (_, _, at) = w.markers[k].3.iter().find(|(l, a, _)| l == b"ja" && a == b"1").unwrap().clone();
+    let mut c = 1;
+    assert_eq!(w.payloads[at][0], 2);
+    let leap_store = wire_bytes(&w.payloads[at], &mut c);
+    for (name, store) in [("calendar_leap_pattern", &[][..]), ("calendar_leap_pattern_store", &leap_store[..])] {
+    let (input, mut leap) = (retag(&hebrew_wire, store), IntlCatalogue::from_postcard(&retag(&blob, store)).unwrap());
+    start(name);
+    println!("\tlet wire: Slice[u8]={}", lit(&input));
+    println!("\tlet db: Slice[u8]={}", lit(&utc));
+    println!("\tvar index: FixedArray[u32, 32]=fixed_new()\n\tvar scratch: FixedArray[u8, 1024]=fixed_new()\n\tvar state: FixedArray[u64, 5128]=fixed_new()\n\tvar keys: FixedArray[u8, 512]=fixed_new()\n\tvar work: FixedArray[u8, 1024]=fixed_new()\n\tvar aux: FixedArray[u8, 1024]=fixed_new()\n\tvar extra: FixedArray[u8, 1024]=fixed_new()\n\tvar dst: FixedArray[u8, 512]=fixed_new()");
+    println!("\tif intl_decode(src: wire, edit index: index.as_mut_slice())<0: return false");
+    let long = DateTimeOptions { date_style: Some(StyleLength::Long), ..Default::default() };
+    let mut shown = 0;
+    for epoch in [0_i64, 1556668800000, 1707523200000, 1694044800000, 1679616000000, 1708300800000, 1710892800000] {
+        match leap.format_datetime("he-u-ca-hebrew", &long, epoch) {
+            Ok(want) => {
+                shown += 1;
+                println!("\tif intl_datetime(src: wire, index: index.as_slice(), tag: b\"he-u-ca-hebrew\", date: 2, time: 0, zoned: false, zone: b\"\", db:, epoch: {epoch}, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: work.as_mut_slice(), edit aux: aux.as_mut_slice(), edit extra: extra.as_mut_slice(), edit dst: dst.as_mut_slice())!={}: return false", want.len());
+                println!("\tif true:\n\t\tif not dst.as_slice().eq_at(0, {}): return false", lit(want.as_bytes()));
+            }
+            Err(e) => eprintln!("leap pattern {epoch}: {e}"),
+        }
+    }
+    assert!(shown > 0);
+    println!("\treturn true");
+    }
+    // JapaneseEras after Reiwa: ICU keeps one later era with a start
+    // date it can pack and an ASCII code, NUL-padded with nothing after
+    // the padding. Each variant is judged by Rust formatting a Showa date.
+    let w0 = Wire::parse(&blob);
+    let eras = w0.get(CalendarJapaneseModernV1::INFO, "und", "");
+    let mut at = 0;
+    let rows = wire_bytes(&eras, &mut at);
+    assert!(at == eras.len() && rows.len() % 22 == 0);
+    let era = |year: i32, month: u8, day: u8, code: &[u8]| {
+        let mut r = rows.clone();
+        r.extend_from_slice(&year.to_le_bytes());
+        r.extend_from_slice(&[month, day]);
+        let mut c = [0u8; 16];
+        c[..code.len()].copy_from_slice(code);
+        r.extend_from_slice(&c);
+        let mut p = Vec::new();
+        wire_put(&mut p, r.len() as u64);
+        p.extend(r);
+        p
+    };
+    start("calendar_eras");
+    let long = DateTimeOptions { date_style: Some(StyleLength::Long), ..Default::default() };
+    for (i, p) in [
+        era(2030, 5, 1, b"newera"),
+        era(2030, 5, 1, b"ab\0c"),
+        era(2030, 16, 1, b"newera"),
+        era(2030, 15, 31, b"newera"),
+        era(2089, 1, 0, b"newera"),
+        era(2090, 1, 1, b"newera"),
+        era(2030, 5, 1, b"NewEra"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut w = Wire::parse(&blob);
+        w.set(CalendarJapaneseModernV1::INFO, "und", "", p.clone());
+        let ok = match IntlCatalogue::from_postcard(&w.encode()).unwrap().format_datetime("ja-u-ca-japanese", &long, 0) {
+            Ok(_) => true,
+            Err(e) => {
+                assert!(e.contains("Deserialize"), "{e}");
+                false
+            }
+        };
+        assert!(i > 1 || ok == (i == 0));
+        println!("\tif intl_payload_ok(data: {}, slot: 16)!={ok}: return false", lit(&p));
+    }
+    println!("\treturn true");
 }
 
 // ICU's PluralOperands keep 18 fraction digits: f, t and w come from
@@ -1326,6 +1450,25 @@ impl Wire {
     }
 }
 
+// A VarZeroVec16 body: items out, items in.
+fn vzv_split(t: &[u8]) -> Vec<Vec<u8>> {
+    let n = usize::from(u16::from_le_bytes([t[0], t[1]]));
+    let at = |i: usize| if i == 0 { 2 * n } else { 2 * n + usize::from(u16::from_le_bytes([t[2 * i], t[2 * i + 1]])) };
+    (0..n).map(|i| t[at(i)..if i + 1 < n { at(i + 1) } else { t.len() }].to_vec()).collect()
+}
+fn vzv_join(items: &[Vec<u8>]) -> Vec<u8> {
+    let mut t = u16::try_from(items.len()).unwrap().to_le_bytes().to_vec();
+    let mut end = 0;
+    for item in &items[..items.len() - 1] {
+        end += item.len();
+        t.extend_from_slice(&u16::try_from(end).unwrap().to_le_bytes());
+    }
+    for item in items {
+        t.extend_from_slice(item);
+    }
+    t
+}
+
 // A VarZeroVec16 of strings in Postcard: length, count, offsets, bytes.
 fn vzv(names: &[&str]) -> Vec<u8> {
     let mut body = (names.len() as u16).to_le_bytes().to_vec();
@@ -1668,6 +1811,85 @@ fn mutated(blob: &[u8]) {
     refuse(&w, &|c| c.select_plural("en", PluralKind::Cardinal, 1.0).map(String::from));
     println!("\tif intl_category(data: {}, digits: b\"0\")==6: return false", lit(&rules));
     println!("\tif intl_category(data: {}, digits: b\"0\")!=6: return false", lit(&p));
+    // Essentials cut after the fourth pair's Some tag: its index is
+    // missing.
+    let mut w = Wire::parse(blob);
+    w.set(essentials, "en", "", real[..real.len() - 1].to_vec());
+    refuse(&w, &|c| c.format_number("en", &currency, 1.0));
+    println!("\tif intl_payload_ok(data: {}, slot: 8): return false", lit(&real[..real.len() - 1]));
+    // PackedPatterns: a u32 header, then a VarZeroVec of plural
+    // elements over pattern items.
+    let pattern = DatetimePatternsDateGregorianV1::INFO;
+    let medium = DateTimeOptions { date_style: Some(StyleLength::Medium), ..Default::default() };
+    let packed = base.get(pattern, "en", "ym0d");
+    let mut at = 0;
+    let header = wire_var(&packed, &mut at);
+    let body = wire_bytes(&packed, &mut at);
+    assert_eq!(at, packed.len());
+    let with_body = |body: &[u8]| {
+        let mut p = Vec::new();
+        wire_put(&mut p, header);
+        wire_put(&mut p, body.len() as u64);
+        p.extend_from_slice(body);
+        p
+    };
+    assert_eq!(with_body(&body), packed);
+    println!("\tif not intl_payload_ok(data: {}, slot: 11): return false", lit(&packed));
+    // A header past u32 in a fifth varint byte.
+    let wide = header + (1 << 32);
+    let mut p: Vec<u8> = (0..4).map(|i| ((wide >> (7 * i)) & 127) as u8 | 128).collect();
+    p.push((wide >> 28) as u8);
+    wire_put(&mut p, body.len() as u64);
+    p.extend_from_slice(&body);
+    let mut w = Wire::parse(blob);
+    w.set(pattern, "en", "ym0d", p.clone());
+    refuse(&w, &|c| c.format_datetime("en", &medium, 0));
+    println!("\tif intl_payload_ok(data: {}, slot: 11): return false", lit(&p));
+    // Each element with a special: lead 0x80, the default items' length,
+    // then a VarZeroSlice of (category, items). ICU reads it; a category
+    // above 6 does not deserialize.
+    let items = vzv_split(&body);
+    assert!(items.iter().any(|e| e[0] == 0) && items.iter().all(|e| e[0] < 16 && e.len() < 256));
+    for (category, ok) in [(0x10u8, true), (0x70, false)] {
+        let special: Vec<Vec<u8>> = items
+            .iter()
+            .map(|e| {
+                let mut v = vec![0x80 | e[0], (e.len() - 1) as u8];
+                v.extend_from_slice(&e[1..]);
+                let mut row = vec![category];
+                row.extend_from_slice(&e[1..]);
+                v.extend(vzv_join(&[row]));
+                v
+            })
+            .collect();
+        let p = with_body(&vzv_join(&special));
+        let mut w = Wire::parse(blob);
+        w.set(pattern, "en", "ym0d", p.clone());
+        if ok {
+            assert_eq!(open(&w).format_datetime("en", &medium, 0), open(&base).format_datetime("en", &medium, 0));
+        } else {
+            refuse(&w, &|c| c.format_datetime("en", &medium, 0));
+        }
+        println!("\tif intl_payload_ok(data: {}, slot: 11)!={ok}: return false", lit(&p));
+    }
+    // TimezonePeriods: a period row is two bytes and five-byte entries.
+    let periods = base.get(TimezonePeriodsV1::INFO, "und", "");
+    let mut at = 1;
+    let trie = wire_bytes(&periods, &mut at);
+    let list = wire_bytes(&periods, &mut at);
+    let mut p = vec![periods[0]];
+    wire_put(&mut p, trie.len() as u64);
+    p.extend_from_slice(&trie);
+    wire_put(&mut p, list.len() as u64 + 1);
+    p.extend_from_slice(&list);
+    p.push(0);
+    p.extend_from_slice(&periods[at..]);
+    let mut w = Wire::parse(blob);
+    w.set(TimezonePeriodsV1::INFO, "und", "", p.clone());
+    let zoned = DateTimeOptions { date_style: None, time_style: Some(StyleLength::Full), time_zone: Some("America/Los_Angeles".into()) };
+    refuse(&w, &|c| c.format_datetime("en", &zoned, 0));
+    println!("\tif not intl_payload_ok(data: {}, slot: 14): return false", lit(&periods));
+    println!("\tif intl_payload_ok(data: {}, slot: 14): return false", lit(&p));
     // CalendarPreference is one byte; an empty payload fails to load.
     let pref = CalendarPreferredV1::INFO;
     let k = base.markers.iter().position(|x| x.0 == pref.id.hashed().to_bytes()).unwrap();
