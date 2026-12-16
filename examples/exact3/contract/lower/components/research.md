@@ -510,3 +510,26 @@ The aggregate build on aa4e82d684 passed with 595 paths and 33,131
 Lean approvals in 52,585 sites. This aggregate includes the Plan
 unsettled module through base.txt. See NOTES.md for the builder and
 checked producer contracts that still prevent complete replacement.
+
+### Verification of the five edited K sources
+
+The final sweeps of design_cache, plan_rows, svg_calls, subjects and
+publication_calls refused 38, 36, 40, 37 and 38 mutations respectively.
+The eleven survivors are explained by slot identity, capacity or
+preceding validation in mutation-survivors.tsv. No fault timed out.
+The 25 other files retain their existing sweeps. The ledger totals
+1,180 trials with 1,136 refusals and 44 equivalents.
+
+The full check regenerated 633 answers and 14 auxiliary records.
+All 155 cases passed on native, ASan/UBSan, Pilot and Wasm. Native
+Lean reported 4,046 approved and 2,645 residual. Wasm reported
+7,043 approved and 2,876 residual. The driver rejected all 78 seeded
+implementations and all 78 skipped bindings. The generated run
+covered one million inputs per entry with seed cb391deb.
+
+The 205 default lower tests exercised 58 exports including all seven
+new ones. The three explicit width tests reached 8 exports and the
+25 dependent tests reached 6, including SVG. The parsed family
+comparison passed separately. The first repository check hit its
+60-second metadata limit. Its unchanged retry passed all 22 tests
+and checked 2,371 references in 66,356 files.

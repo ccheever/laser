@@ -22,6 +22,7 @@
         "cl_components_derives",
         "cl_components_document",
         "cl_components_family",
+        "cl_components_fold",
         "cl_components_forest",
         "cl_components_frame_visits",
         "cl_components_frames",
@@ -36,6 +37,8 @@
         "cl_components_numeric",
         "cl_components_ordered",
         "cl_components_places",
+        "cl_components_plan_def",
+        "cl_components_plan_use",
         "cl_components_prepare_with_expanded_tier",
         "cl_components_prune",
         "cl_components_publish",
@@ -43,6 +46,7 @@
         "cl_components_results",
         "cl_components_select",
         "cl_components_style_reads",
+        "cl_components_svg",
         "cl_components_targets",
         "cl_components_type_table",
         "cl_components_use",
@@ -50,13 +54,14 @@
         "cl_components_view_reads",
         "cl_components_visits",
         "cl_sharing",
+        "cl_sharing_dispatch",
         "cl_sharing_key",
         "cl_sharing_new",
         "cl_sharing_nodes",
         "cl_sharing_owner",
+        "cl_sharing_publish",
+        "cl_sharing_reach",
         "cl_sharing_reads",
-        "cl_sharing_receipt",
-        "cl_sharing_region",
         "cl_sharing_registry",
         "cl_sharing_route",
         "cl_sharing_scope",
@@ -70,6 +75,7 @@
       "ignored": 0,
       "reached": [
         "cl_components_catalog",
+        "cl_components_svg",
         "cl_sharing_nodes",
         "cl_sharing_owner",
         "cl_sharing_registry",
@@ -81,9 +87,10 @@
       "passed": 3,
       "reached": [
         "cl_components_catalog",
+        "cl_components_svg",
+        "cl_sharing_dispatch",
         "cl_sharing_nodes",
         "cl_sharing_owner",
-        "cl_sharing_region",
         "cl_sharing_registry",
         "cl_sharing_route",
         "cl_sharing_thunks"
@@ -107,6 +114,7 @@
       "cl_components_document",
       "cl_components_failure",
       "cl_components_family",
+      "cl_components_fold",
       "cl_components_fonts",
       "cl_components_forest",
       "cl_components_frame_visits",
@@ -126,6 +134,8 @@
       "cl_components_ordered",
       "cl_components_parameter",
       "cl_components_places",
+      "cl_components_plan_def",
+      "cl_components_plan_use",
       "cl_components_prepare_with_expanded_tier",
       "cl_components_project",
       "cl_components_prune",
@@ -137,6 +147,7 @@
       "cl_components_slot",
       "cl_components_split_action",
       "cl_components_style_reads",
+      "cl_components_svg",
       "cl_components_symbol",
       "cl_components_targets",
       "cl_components_type_ids",
@@ -149,10 +160,13 @@
       "cl_sharing",
       "cl_sharing_alias",
       "cl_sharing_body",
+      "cl_sharing_dispatch",
       "cl_sharing_key",
       "cl_sharing_new",
       "cl_sharing_nodes",
       "cl_sharing_owner",
+      "cl_sharing_publish",
+      "cl_sharing_reach",
       "cl_sharing_reads",
       "cl_sharing_receipt",
       "cl_sharing_region",
@@ -183,7 +197,7 @@
   "compiler_sha256": "d4fa391dc1bc7c57f716105df6ba000d13a7907238cd7c664e2e89dd0151e6ce",
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "joined_sha256": "aec63d87a6a0931ceaee7e4ccdeaaf3b5ae545922a4aa9984b5e81e2db6e0164",
+  "joined_sha256": "ab9c9e45bc3591397013f4f4955696c294d31df3b0439fb6f4a4eaf0f1805b0a",
   "modules": {
     "occurrences.lsrk": "6c1586c4306fbfbee81af9b59f18e5e106c1e59940c9e6b1edc9dcf4efa371fc",
     "classes.lsrk": "7fc74bdbc5794655725ef9582351536f13fa903f223fcb4230c8c04374b1203d",
@@ -198,23 +212,23 @@
       "laser build wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cl_components_*"
     ],
     "native": {
-      "approved": 3740,
-      "residual": 2438
+      "approved": 4046,
+      "residual": 2645
     },
     "wasm": {
-      "approved": 6324,
-      "residual": 2640
+      "approved": 7043,
+      "residual": 2876
     }
   },
   "rung2": {
     "commands": [
       "cargo test --offline --locked -p contract-lower --lib components_oracle",
       "laser test suite.lsrk",
-      "node oracle/wasm.js 147",
+      "node oracle/wasm.js 155",
       "laser test mutant.lsrk"
     ],
-    "passed": 147,
-    "wasm": 147,
+    "passed": 155,
+    "wasm": 155,
     "cases": {
       "derive": 54,
       "context": 66,
@@ -232,8 +246,15 @@
       "instances": 18,
       "base": 14
     },
-    "mutations_refused": 71,
+    "mutations_refused": 78,
     "refused": [
+      "sharing_reach",
+      "sharing_publish",
+      "sharing_dispatch",
+      "svg",
+      "fold",
+      "plan_def",
+      "plan_use",
       "named",
       "measures",
       "fonts",
@@ -467,8 +488,8 @@
       },
       "subjects.lsrk": {
         "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "source_sha256": "c23c43fa5e49f4fa97ee0ece3a7f95bcc02756c709b3042814e80d31a423a345",
-        "table_sha256": "5c18668ab21717bd2262fae4f50f2c2064ee656ce6fb8a175084d0704adb4780",
+        "source_sha256": "c95b54c8e7be765365be562a2671fa5c7be516559bbf108b26ee7faec19b238b",
+        "table_sha256": "89a8fca50e4423600979a15b2a5a0058f97c9dc0e3e32c444e8c36311e6f9ec7",
         "tried": 40,
         "refused": 37,
         "equivalent": 3
@@ -520,6 +541,38 @@
         "tried": 40,
         "refused": 40,
         "equivalent": 0
+      },
+      "design_cache.lsrk": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "3ff86e19e712aac1590d00725180b56ec6525163af8e0bffc86c6f6cbc2574bd",
+        "table_sha256": "5384ef5f6e6c0344bf0c392fb3a1de414002a3fc0959d6d34f2a2fdb859bfb9f",
+        "tried": 40,
+        "refused": 38,
+        "equivalent": 2
+      },
+      "plan_rows.lsrk": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "c4c381f959e96766dacd046753e69d4a6abba19a7f49ce2ff507082873942517",
+        "table_sha256": "c33cfd3208904c22eb926aad9e44580dac2540666cd357d9bcc8eb9049764a33",
+        "tried": 40,
+        "refused": 36,
+        "equivalent": 4
+      },
+      "svg_calls.lsrk": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "4bde4eeec3ce0b18a3aaaeef6e341466063455ad5db60139fadb12a1f0fc50f3",
+        "table_sha256": "4f32c9dbdc56342adc0cfe94bb71c1e4e9acd0835f6297e0a6c5c21d3c4f80d5",
+        "tried": 40,
+        "refused": 40,
+        "equivalent": 0
+      },
+      "publication_calls.lsrk": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "dcd903998f9833569d03a532e648c8c88294523decb4fb4ead4432e42b80dbff",
+        "table_sha256": "b820b581318bf85474cb87ad4728219da684765481a82c9ac3b6ec24aacc0da9",
+        "tried": 40,
+        "refused": 38,
+        "equivalent": 2
       }
     }
   }
