@@ -2,6 +2,28 @@
 
 The independent audit confirmed all seven coverage rows. The shipped implementation agreed with Rust on the exercised inputs. The two complete rows are shaping and retirement. The live solver, transaction and receipt paths still limit the main and cold job rows and their two test rows. [Coverage](coverage.csv) records those boundaries.
 
+## Round 3 at 31a620780c
+
+### F1. The integrated check stopped at the overlay calls
+
+I reproduced the unresolved `la_overlay_begin` and `la_overlay_next` calls on the integrated revision. Both entry points now use [one linker](oracle/linked.py). It asks for the lead's owner manifests, includes tree pages and paged text, and lets the lead resolve the journal and generate `exchange.lsrk`. The posting client imports that generated module. Its three clients join after generation with the published write, inline-cache, cold-context and shape-dispatch code. Mutation builds read the jobs bodies from their disposable copy.
+
+`./check.sh linked` passed 19 cases, including eight solver names. The production gate runs those names in the focused suite. Its separate joined suite runs 11 cases, including captured frame writes. Both target builds use 2,987 symbols, 130 exchange records and 217 jobs functions reachable from tests. The old portable-tree splice and journal rename are gone.
+
+### F2. Checked multiplication escaped the K replay
+
+[The new cases](oracle/buckets.lsrk) drive both the pending cursor and the actual `la_jobs_rehash` export. For run 0xfffffffe and capacity 37 the independent bucket answers are 21 at serial 1 and 32 at serial 2. The second multiplication wraps. The tests also cover a capacity above u32 and rehash at the maximum serial. The unchanged focused stage passed 51 cases. In a separate copy M7 failed both new cases with arithmetic overflow.
+
+[The fixed seeds](oracle/check.py) now require the two named failures for M7, the wide release test for M10 and the wide ticket test for M11. The older u32 free-list checks remain. The large capacities are arithmetic and row-loan tests. I did not allocate a multi-gigabyte directory. The audit reported no differing Rust answer to repair.
+
+### Callers, sweeps and partial rows
+
+[The witness](oracle/adapter/witness.rs) records the Rust source location at each successful binding. [The challenges](oracle/adapter/challenges.py) require each skip, discarded result and masked reply to hit the same location as its control. [Twenty-two more routes](oracle/adapter/other-sites.tsv) exercise distinct callers, including publication and lookup, synchronous and asynchronous completion, all three pool checks and the pooled probe. The four additional write cases still require test failures. A source site recorded as observed has run successfully. Only a location with a challenge result has demonstrated sensitivity.
+
+I refreshed checkpoint, cold, native, handoff and dispatch on compiler 3214567e. Their respective refusal counts were 38, 40, 39, 40 and 39 of 40. All 196 refusals occurred in the fast stage. The [four survivors](mutation-survivors.tsv) also passed the unpruned stage. No seed timed out. [The gate](oracle/audit.py) verifies the five current input keys and raw reports, checks all 17 source digests and keeps the other 12 historical samples under their original pins. In disposable copies, changes to a vector, a TSV report, the posting module and the check script each invalidated a key. Both staged base files match snapshot 007.
+
+The native cold driver now calls K for live versus accepted fragment selection, previous-run serial validity and mark/take of a transient decline. The paired `cold_selection` test covers missing generations, absent stores, live precedence, zero and maximum serials, a repeated mark and two takes. These changes leave the [four partial rows](coverage.csv) in place. [The lead notes](NOTES.md) describe the shared loans still needed for callback state, rollback, publication and fixture replay.
+
 ## Audit of 03cc742837
 
 ### G1 and mutation D
@@ -53,6 +75,6 @@ The stock suites passed 112 API tests and 22 columns tests with ignored cases en
 
 The accepted-root check exercises the shared page owner through the lead’s native bridge. Other probes cover the nested and text providers, receipt diff, ordered overlays, saved marks, inline replies, frame entry and exit, comparison and release. One million additional text frame inputs agreed with Rust, including 100,116 refused conversions. The [six-file sample](oracle/seam-mutations.json) rejected 234 changes and left six reviewed equivalents. The three refreshed samples rejected 119 of 120 mutations. The surviving window edit returns the identical endpoint at equality. The other eleven ledgers retain their original results. Their historical input hashes and pins were reconstructed from the paired checkouts named in the reports. They are excluded from the current run count.
 
-## Reproduction
+## Earlier reproduction
 
 Run `./check.sh` for the full gate, `./check.sh build` for the independent Rust-free build and `./oracle/mutate.sh native.lsrk shaping.lsrk text_frame.lsrk` for the three refreshed files. [README.md](README.md) lists the environment. The [mutation report](oracle/mutations.json) records the implementation digests. Each equivalent change has a source location and reason in [mutation-survivors.tsv](mutation-survivors.tsv). The [run evidence](evidence.json) lists the actual test arms, generated comparisons, Rust suites, export calls, fixed mutations and fault runs.
