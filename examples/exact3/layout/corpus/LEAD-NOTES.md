@@ -73,6 +73,15 @@ completion, including wait. Do not infer success from a combined call.
 The callable solver and retained frame owner belong to the engine and
 layout/api. Apply seed shifts once at frame publication. See NEEDS.md.
 
+The full group check reaches a separate problem first. The replay
+returns one rejected entry and zero executed tests. Both errors are
+LSR0102, unknown identifiers LC_CAPTURES_SAMPLE and LC_CAPTURES_ROTATIONS.
+In ledger/oracle/inputs.py insert `captures/paths.lsrk` immediately
+before `captures/captures.lsrk` in imports. I added that source to the
+rejected scratch unit and all 504 cases passed on each K arm and Wasm.
+Keep the constants with captures. The connected build already reads
+its complete manifest and needs only the messages change below.
+
 On the merged tree ledger/oracle/provenance.py fails with
 `stale mutation sample: ledger_batch`. The same mismatch affects
 representative_rows and witness_context. The recorded compiler binary

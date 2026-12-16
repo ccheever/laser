@@ -687,3 +687,11 @@ separately from the two-change samples in its original index.
   8,210 sites approved. The shared source hash was
   `e0fc6a787b3a84fa6b55dce87a26378cf1ac2a76a0f66ae06b038880bf19e112`.
   The group retains ownership of its launcher and source list.
+* The isolated ledger replay rejected its sole entry with two LSR0102
+  diagnostics, unknown identifiers LC_CAPTURES_SAMPLE and
+  LC_CAPTURES_ROTATIONS. No tests executed. I repeated the rejected
+  translation unit with captures/paths.lsrk inserted immediately before
+  captures/captures.lsrk using the ordinary join function. All 504 tests
+  passed on all three K arms. The Wasm replay approved 3,991 of 5,356
+  sites and passed all 504 tests. This isolated result does not clear
+  the group's other failures.
