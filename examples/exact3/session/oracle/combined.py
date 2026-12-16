@@ -237,6 +237,35 @@ def assemble(groups,dest,report):
     (dest/"session.lsrk").write_text(src)
 
 
+def link_transport_owner(dest,run,laser,report):
+    """Match transport/oracle/run.py's native owner and Send projection."""
+    client=Path("transport/client.lsrk").read_text()
+    if "owner SesTransportLine:" not in client:
+        return
+    directories=Path("transport/directories.lsrk").read_text()
+    delivered=directories[directories.index("fn ses_transport_delivered("):].split("\n\n",1)[0]
+    owner=client[client.index("fn ses_client_attach("):client.index("@export_abi\npub fn ses_client_info")]
+    text=Path("transport/vendor/base/text.lsrk").read_text().replace("@export_abi\n","").replace("pub fn ","fn ")
+    source="\n".join(['from "types.lsrk" import SesRequest, SesCompletion, SesClient',text,delivered,owner])
+    native=dest/"native"
+    native.mkdir()
+    shutil.copyfile("types.lsrk",native/"types.lsrk")
+    (native/"line.lsrk").write_text(source)
+    run(laser,"build","native/line.lsrk","--owner","SesTransportLine","--lean","--release",
+        "--emit-abi","native","--static-lib","libline.a")
+    generated=(native/"line.rs").read_text()
+    send=Path("transport/oracle/adapter/send.rs").read_text()
+    with (dest/"session.rs").open("a") as out:
+        out.write("\n"+generated[generated.index("pub mod host {"):]+send)
+    # The checks installer hashes and links one archive. Keep the two
+    # compiler products as distinct object files within that archive.
+    recipe="create libjoined.a\naddlib libsession.a\naddlib libline.a\nsave\nend\n"
+    subprocess.run(["ar","-M"],input=recipe,cwd=dest,text=True,check=True)
+    (dest/"libjoined.a").replace(dest/"libsession.a")
+    report["line_owner"]={"source":hashlib.sha256(source.encode()).hexdigest(),
+                          "send":hashlib.sha256(send.encode()).hexdigest(),"archive":recipe.splitlines()}
+
+
 def joined(groups,publish=None):
     laser=os.environ["LASER"]
     target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
@@ -260,6 +289,8 @@ def joined(groups,publish=None):
                 report[arch]=dict(approved=v["lean_approved_sites"],residual=v["lean_total_sites"]-v["lean_approved_sites"])
             run(laser,"build","session.lsrk","--lean","--release","--emit-abi",".","--static-lib","libsession.a")
             run(laser,"build","session.lsrk","--lean","--release","--target=wasm32","-o","session.wasm")
+            if "transport" in groups:
+                link_transport_owner(dest,run,laser,report)
             report["artifacts"]={name:(dest/name).stat().st_size for name in ("libsession.a","session.wasm")}
             if publish is not None:
                 for name in ("session.rs","libsession.a"):

@@ -28,6 +28,7 @@ def main():
         replaced=runpy.run_path(str(adapter))["install"](root/"tree")
         source=installed.read_text()
         assert "use exact_session::api" not in source
+        assert source.count("pub(crate) fn not_saved(")==1 and "k_close::not_saved(left)" in source
         assert len(set(replaced))==len(replaced)==13
         for binding in ("refused","not_saved","clock","clock_time","settled_at","released","settle","turn_refusal"):
             assert "ses_bindings::ses_cli_"+binding+"(" in source

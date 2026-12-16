@@ -40,7 +40,7 @@ def install(tree):
         start=source.index("{",begin)+1
         end=source.index("\n}",start)
         source=source[:start]+"\n    "+body+source[end:]
-    start=source.index("/// The edits the app took that its origin collection did not save")
+    start=source.index("/// The edits the app took that its origin collection did not save, one finding a way.")
     end=source.index("/// The session's name:",start)
     source=source[:start]+source[end:]
     start=source.index("    let by_ms = match target(request)")
@@ -64,6 +64,7 @@ def install(tree):
         _ => Err(k_close::refused(12,0,test_id,None)),
     }'''+source[end:]
     source=source.replace("Answer, Code, Op, Range","Answer, Op, Range")
+    assert source.count("pub(crate) fn not_saved(")==1
     assert "fn edits_not_saved(" not in source and "Code::" not in source
     cli.write_text(source+"\n"+"\n".join(modules)+"\n")
     return sorted([*bodies,"edits_not_saved"])

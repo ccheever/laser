@@ -90,6 +90,13 @@ comparison completed. No file reached rung 3.
 
 ## Results
 
+* The first seven-adapter CLI build failed with four E0433 errors for
+  `k::host::Session` and two E0425 errors for `not_saved`. The output
+  is in [commands-link.json](oracle/history/commands-link.json). The
+  joined build now includes the native transport owner and its generated
+  host module, with the same Send implementation as the transport group.
+  The command installer preserves the callable close function when
+  removing its former helper. The CLI built with these changes.
 * Commands including engine settlement matched 261 Rust answers and
   passed 269 tests on native O3, ASan/UBSan, Pilot and wasm32. Each
   width had 268 Lean approvals and 74 residual checks. The replay
