@@ -6,3 +6,6 @@ audit.lsrk
 actions.lsrk
 notes.lsrk
 policy.lsrk
+config.lsrk
+changed.lsrk
+lifecycle.lsrk

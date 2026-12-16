@@ -317,4 +317,49 @@ for(const id of [0,1,2,3,4,5,6,7,8,9]){
     assert.equal(m.readBigInt64LE(base),-1n)
     calls++
 }
+for(const [op,input,key,label,tmp,rows,room,info,want] of [
+    [0,'{}','','',2,7,1,2,-1],[0,'{}','','',1,7,100,2,-2],
+    [0,'{}','','',2,6,100,2,-2],[0,'{}','','',2,7,100,1,-2],
+    [8,'{}','','',2,7,100,2,-2],[4,'{}',Buffer.from([255]),'',4,7,100,2,-2],
+    [3,'{}','a',Buffer.from([255]),4,7,200,2,-2],
+    [1,'{"projects":{"a":["local",true,"x"]}}','a','',60,64,0,2,-1]
+]){
+    assert.equal(k.laser_xcli_config(op,put(0,input),put(1,key),put(2,label),0,
+        view(3,tmp),view(4,rows),view(5,room),view(6,info),base),0)
+    assert.equal(Number(m.readBigInt64LE(base)),want)
+    calls++
+}
+for(const [op,success,pending,room,want] of [
+    [0,0,0,32,1],[1,1,1,32,2],[2,1,2,32,3],[3,0,3,32,4],
+    [1,0,1,32,-28],[2,0,2,32,-23],[2,0,2,1,0],[1,1,0,32,0]
+]){
+    m.writeUInt32LE(pending,start(0))
+    assert.equal(k.laser_xcli_cfg_write(op,success,view(0,1),view(1,room),base),0)
+    assert.equal(Number(m.readBigInt64LE(base)),want)
+    if(want<0)assert.equal(m.subarray(start(1),start(1)-want).toString(),
+        op===1?'create feedback config dir: ':'write feedback config: ')
+    calls++
+}
+for(const [status,diff,slots,room,want] of [
+    ['','',0,0,0],[' M a','',1,5,-1],[' M a','b',2,5,-1],
+    [' M a','a',2,2,1],[' M a','',2,0,-1],['',Buffer.from([255]),2,2,-1]
+]){
+    assert.equal(k.laser_xcli_changed(put(0,status),put(1,diff),view(2,slots),view(3,room),base),0)
+    assert.equal(Number(m.readBigInt64LE(base)),want)
+    calls++
+}
+for(const [op,root,head,want] of [[0,0,0,1],[1,0,0,5],[1,1,0,2],[2,1,0,4],[2,1,1,3],[3,1,1,4],[4,0,1,0]]){
+    assert.equal(k.laser_xcli_git_query(op,root,head,base),0)
+    assert.equal(m.readUInt32LE(base),want)
+    calls++
+}
+for(const [has,name,expected] of [[1,'x','.x.tmp.1234'],[0,'','.file.tmp.1234'],[1,'β','.β.tmp.1234']]){
+    const size=Buffer.byteLength(expected)
+    for(let cap=0;cap<=size;cap++){
+        assert.equal(k.laser_xcli_temp_name(has,put(0,name),put(1,'1234'),view(2,cap),base),0)
+        assert.equal(Number(m.readBigInt64LE(base)),cap===size?size:-1)
+        if(cap===size)assert.equal(m.subarray(start(2),start(2)+size).toString(),expected)
+        calls++
+    }
+}
 console.log(calls)

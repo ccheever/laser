@@ -4,7 +4,8 @@ from replay import lit
 def stage(oracle,original,output):
     s=original.read_text()
     header=s[:s.index('pub fn sha256_hex')].replace('use sha2::{Digest, Sha256};','')
-    config=s[s.index('pub fn load_config()'):s.index('pub fn effective_consent(')]
+    header=header[:header.rindex('#[derive')].replace('use std::collections::BTreeMap;','')
+    config=(oracle/'adapter/config.rs').read_text()
     output.write_text(header+(oracle/'adapter/identity.rs').read_text()+'\n'+config)
 
 def compare(run,w,oracle,capture=False):

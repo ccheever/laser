@@ -4,12 +4,12 @@ from replay import lit
 def stage(oracle,original,output):
     s=original.read_text()
     for a,b in [('pub fn format_utc_rfc3339','pub fn now_epoch_secs'),
-                ('pub fn is_safe_session_id','fn current_git_head'),
-                ('pub fn resolve_or_create_active_session','pub fn seal_session'),
+                ('pub fn is_safe_session_id','pub fn load_session_meta'),
+                ('pub fn resolve_or_create_active_session','pub fn read_jsonl'),
                 ('fn parse_seq_id','pub fn append_ack')]:
         s=s[:s.index(a)]+s[s.index(b):]
-    s=s[:s.index('pub fn evaluate_session_audit(')]
-    output.write_text(s+'\n'+(oracle/'adapter/ledger.rs').read_text()+'\n'+(oracle/'adapter/audit.rs').read_text())
+    s=s[:s.index('fn parse_git_status_porcelain_z(')]
+    output.write_text(s+'\n'+(oracle/'adapter/ledger.rs').read_text()+'\n'+(oracle/'adapter/audit.rs').read_text()+'\n'+(oracle/'adapter/changed.rs').read_text()+'\n'+(oracle/'adapter/lifecycle.rs').read_text()+'\n'+(oracle/'adapter/atomic.rs').read_text())
 
 def compare(run,w,oracle,capture=False):
     original=run.tree/'cli/src/ops/feedback/session.rs'

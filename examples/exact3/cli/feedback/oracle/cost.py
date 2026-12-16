@@ -31,7 +31,8 @@ def measure(w,oracle,report,binary="cases"):
         os.chdir(before)
     counts={'cases':100*(report['comparisons']-20000),'surface_cases':1000,
             'identity_cases':7500,'append_cases':12,'audit_cases':6,
-            'ledger_cases':20000,'action_cases':50000,'note_cases':5300,'policy_cases':5120}
+            'ledger_cases':20000,'action_cases':50000,'note_cases':5300,'policy_cases':5120,
+            'config_cases':15000,'changed_cases':100,'lifecycle_cases':20}
     data['pairs_per_process']=counts[binary]
     med=statistics.median
     for variant in order:

@@ -192,32 +192,3 @@ pub fn compute_workspace_id(project_dir: &Path) -> String {
         12,
     )
 }
-pub fn effective_consent(project_dir: &Path) -> ProjectConsent {
-    let disabled = is_globally_disabled();
-    let mut direct = None;
-    let mut wild = 0;
-    if !disabled {
-        let mut cfg = load_config();
-        direct = cfg.projects.remove(&canonical_project_key(project_dir));
-        wild = cfg
-            .projects
-            .get(&name(29))
-            .map_or(0, |item| match item.mode {
-                ConsentMode::Ask => 0,
-                ConsentMode::Local => 1,
-                ConsentMode::Always => 2,
-                ConsentMode::Never => 3,
-            });
-    }
-    let mode = match k::xcli_consent(disabled, direct.is_some(), wild).unwrap() {
-        0 => ConsentMode::Ask,
-        1 => ConsentMode::Local,
-        3 => ConsentMode::Never,
-        4 => return direct.unwrap(),
-        _ => panic!("invalid consent reply"),
-    };
-    ProjectConsent {
-        mode,
-        ..Default::default()
-    }
-}

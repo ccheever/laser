@@ -6,7 +6,7 @@ explanation, part of the table generator, fix and formatter controllers and part
 remains in place. No other CLI group implementation was available to
 join at the last local integration check.
 
-## December 15, 20:22 Pacific
+## December 15, 20:23 Pacific
 
 Manual, parse, fix and process have completed their source work at rung 2. The remaining groups
 have published shared types and can start independently. Catalog,
@@ -141,13 +141,22 @@ refused all 81 directed changes. Several native jobs stalled from
 remain on both builds. The identity count above corrects an
 earlier count using the 52 lines in identity.jsonl.
 
+The project consent map matched 87 Rust cases, including invalid
+and duplicate fields. Session publication matched 84 real-directory
+cases using a fixed clock and ID source in both builds. Git change
+counts and the full file sets matched on 10,015 inputs. The larger
+suite passed 671 cases on each backend and 4,444 Wasm calls. The
+integrated and mutation runs are pending. The consent row advances
+to complete at rung 2. Session codecs and the remaining feedback
+actions are still partial. See feedback/research.md for timings.
+
 ## File accounting
 
 | Rung | Rust files | Rust lines | Evidence |
 |---|---:|---:|---|
 | 0 | 12 | 6,008 | 4 source files and 8 Rust test files |
 | 1 | 1 | 343 | Partial build script |
-| 2 | 51 | 12,708 | Twenty-three complete sources, twelve partial sources and sixteen replayed test files |
+| 2 | 51 | 12,708 | Twenty-four complete sources, eleven partial sources and sixteen replayed test files |
 | 3 | 0 | 0 | Three existing integration failures |
 | 4 | 0 | 0 | No independent review |
 | Total | 64 | 19,059 | Each original file appears in one group |

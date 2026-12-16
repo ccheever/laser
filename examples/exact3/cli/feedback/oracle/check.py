@@ -2,7 +2,7 @@
 from pathlib import Path
 import json,os,re,shutil,sys
 sys.path[:0]=['feedback/oracle','oracle','fix/oracle']
-import inputs,run,batch,surface,identity,ledger,audit,actions,notes,policy
+import inputs,run,batch,surface,identity,ledger,audit,actions,notes,policy,config,changed,lifecycle
 from replay import lit
 
 group=Path('feedback').resolve()
@@ -75,7 +75,10 @@ def main():
     dispatch=actions.replay(oracle)
     author=notes.replay(oracle)
     decisions=policy.replay(oracle)
-    tests=redaction+summary+identifiers+log+receipts+dispatch+author+decisions
+    preferences=config.replay(oracle)
+    paths=changed.replay(oracle)
+    sessions=lifecycle.replay(oracle)
+    tests=redaction+summary+identifiers+log+receipts+dispatch+author+decisions+preferences+paths+sessions
     print(w,flush=True)
     if mode!='sample':
         run.build(body)
@@ -99,6 +102,9 @@ def main():
         report['dispatch']=actions.compare(run,w,oracle)
         report['author']=notes.compare(run,w,oracle)
         report['policy']=policy.compare(run,w,oracle)
+        report['config']=config.compare(run,w,oracle)
+        report['changed']=changed.compare(run,w,oracle)
+        report['lifecycle']=lifecycle.compare(run,w,oracle)
         report['summaries']=surface.compare(run,w,oracle)
         print(report['comparisons'],report['summaries'],flush=True)
     if mode=='bench':
@@ -112,8 +118,21 @@ def main():
         cost.measure(w,oracle,report,"action_cases")
         cost.measure(w,oracle,report,"note_cases")
         cost.measure(w,oracle,report,"policy_cases")
+        cost.measure(w,oracle,report,"config_cases")
+        cost.measure(w,oracle,report,"changed_cases")
+        cost.measure(w,oracle,report,"lifecycle_cases")
     if mode=='all':
-        report['mutations']=mutations(body,redaction)+surface.mutations(run,batch,body,summary)+identity.mutations(run,batch,body,identifiers)+ledger.mutations(run,batch,body,log)+audit.mutations(run,batch,body,receipts)+actions.mutations(run,batch,body,dispatch)+notes.mutations(run,batch,body,author)+policy.mutations(run,batch,body,decisions)
+        report['mutations']=(mutations(body,redaction)
+            +surface.mutations(run,batch,body,summary)
+            +identity.mutations(run,batch,body,identifiers)
+            +ledger.mutations(run,batch,body,log)
+            +audit.mutations(run,batch,body,receipts)
+            +actions.mutations(run,batch,body,dispatch)
+            +notes.mutations(run,batch,body,author)
+            +policy.mutations(run,batch,body,decisions)
+            +config.mutations(run,batch,body,preferences)
+            +changed.mutations(run,batch,body,paths)
+            +lifecycle.mutations(run,batch,body,sessions))
         (group/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
     shutil.rmtree(w)
 

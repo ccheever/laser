@@ -222,3 +222,68 @@ gave 109.6 ns Rust and 132.5 ns K. The median paired change was
 Maximum RSS in bytes was 4,177,920 Rust, 4,128,768 K and 4,161,536
 control. The short samples and control variation warrant a longer
 integrated benchmark. The current result misses parity.
+
+## Standing consent
+
+A sorted vector keeps references into one arena. Repeated projects
+replace the entire value. Repeated fields invalidate the record.
+K supplies missing defaults, recognizes Serde's map and positional
+forms, implements wildcard restrictions and writes the file in the
+original field and key order. An extra test compares filesystem
+errors and Unix modes on an isolated root. The real integration still
+uses the original CLI tests.
+
+The first adapter accepted uppercase NEVER. Exact comparison replaced
+the redaction helper's ASCII folding for field names, modes and the
+session pointer. A second probe showed that unknown values with an
+oversized exponent, lone surrogate, deeply nested list or surrogate
+in a nested key were valid for Rust. The typed JSON reader had
+rejected those values. K now skips ignored values with a separate
+lexical scan over borrowed space. Twelve more vectors guard both
+sides of that boundary. A 2,000-input synthetic check also compared
+valid configurations with independently produced expected bytes.
+
+[First pass](oracle/config-first.json) and [final
+comparison](oracle/config-cost.json) use 15 triples of 15,000 calls,
+including allocation and a mix of canonicalization, lookup, disclosure,
+label and mode changes. These timings exclude disk access. Rust uses
+the same derived record and map updates as the CLI. The final medians
+were 742 ns Rust and 1,848 ns K, +146.2% [+136.5%, +175.5%]. Control
+was -2.4% [-16.6%, +3.4%]. Peak RSS was 2,965,504 bytes Rust, 2,768,896
+K and 2,965,504 control. The high per-call cost and repeated parsing
+remain performance work.
+
+## Changed paths
+
+Git status and diff contribute to a single open-addressed set. It
+owns decoded UTF-8 in an arena, dropping the temporary copy on a
+duplicate. K consumes the previous name of a rename or copy even if
+the new name was filtered. The oracle compares sets as well as
+cardinality on 15 focused pairs and 10,000 generated ones. The first
+separator mutation preserved the count by selecting the wrong path.
+The K replay now checks every path too.
+
+[The isolated comparison](oracle/changed-cost.json) used 100 unions
+of 500 paths per side with 250 overlapping. It excludes Git process
+time. The original ordered set took 91.77 µs and K took 48.74 µs.
+Across 15 triples the paired change was -42.5% [-61.3%, -37.0%].
+Control was -3.0% [-9.4%, +20.3%]. Peak RSS in bytes was 2,899,968
+Rust, 2,768,896 K and 2,899,968 control.
+
+## Session publication and atomic writes
+
+A deterministic clock and ID source let the additional Rust harness
+compare 84 combinations of overrides, run names, failures, and active
+pointer contents. It compares the actual metadata bytes before and
+after sealing as well as the in-memory result, errors and pointer.
+The joined tests retain real clocks and randomness. Independent path
+checks cover failing locks, callback errors, directory collisions,
+replacements and cleanup. Twelve directed request traces also cover
+short writes and failed syncs.
+
+[Twenty lock and write cycles per process](oracle/lifecycle-cost.json)
+replace a 4 KiB file, sync it and read back its length. Median Rust
+time was 31.63 ms and K 31.67 ms. Across 15 triples the paired change
+was +7.9% [-5.8%, +24.8%]. Control was +0.4% [-7.7%, +31.2%].
+Peak RSS was 2,703,360 bytes Rust, 2,719,744 K and 2,703,360 control.
+The interval leaves parity unresolved. The original Rust still ships.
