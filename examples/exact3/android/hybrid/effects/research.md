@@ -31,14 +31,20 @@ counts, duplicate headers, GET case changes and requests with bodies.
 direction after one warm-up. The two columns after the round give Rust
 and K ns. Both materialize an owned Rust vector. The K adapter additionally
 lends 4,096 stack bytes for offsets and 128 for the error. This deliberately
-measures the cost of the boundary. K took longer in all nine pairs. The median
-of K/Rust paired ratios was 2.36. The separate median times were 29,989,167 ns
-in Rust and 124,948,319 ns with K. Both owned results reserved 210
+measures the cost of the boundary. K took longer in all nine pairs. The paired
+K/Rust ratios ran from 1.85 to 5.02 with a median of 2.36.
+The separate medians were 29,989,167 ns in Rust and 124,948,319 ns
+with K. The run order flips each round to reduce order effects.
+The spread on a shared machine limits any prediction for Android.
+Both owned results reserved 210
 bytes each, measured by vector and string capacities. Extra stack
 space was 4,224 bytes in K's adapter. These figures exclude allocator
-overhead and are not process RSS. Timings came from a shared machine.
-The K decoder rechecks offsets after validation, crosses an ABI and
-then constructs Rust Strings from the returned spans.
+overhead and are not process RSS. The K decoder rechecks
+offsets after validation, crosses an ABI and constructs Rust
+Strings from the returned spans. These measurements include all
+three costs. A follow-up could measure validation and projection
+separately before considering changes to either. Keep the Rust
+implementation in production.
 
 ## Deadline ownership
 
@@ -169,6 +175,22 @@ were refused. All three equivalents are in mutation-survivors.tsv.
 The first combined packet replay failed the Lean cutpoint
 check. Splitting length and span comparisons into separate K
 functions kept both comparisons and passed certification.
+
+## Joined verification
+
+The [recorded run](evidence.json) matched all 539 captured records
+on optimized native, forced ASan/UBSan, Pilot and wasm32. All 26
+three-arm tests passed and the suite rejected each of 22 directed
+edits. Lean approved 890 of 1,530 sites in the joined release on
+both targets. The other 640 retain runtime checks.
+
+The Rust adapter run passed 178 upstream tests and five additional
+probes with 12 ignored. Replacing K answers produced failing tests
+for all 52 directly named effects entries, the plan value decoder,
+two shared diagnostic entries and four flight or session entries.
+The separately compiled launch providers have build evidence and
+exercise through the public launch calls. The bypass count does
+not measure each of their internal operations.
 
 ## Coverage limits
 
