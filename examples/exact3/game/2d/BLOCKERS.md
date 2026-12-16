@@ -208,17 +208,15 @@ disposal and epoch operations before eliminating these tokens.
 
 ## Rust-only tests
 
-The 17 rows at rung 0 have no complete per-file input replay.
+The 15 rows at rung 0 have no complete per-file input replay.
 Ten shared modules and the particle_arrival/wasm.rs helper have no
 independent test invocation. The page harness uses the helper’s loop
 as an oracle up to the allocation handoff. The Placed size, clip lifecycle and arc
 diagnostic cases have no observed K call in particle_content.rs,
-screen_hud.rs and sprites.rs. The glyph declaration test in glyph_text.rs
-still relies on Rust's shader expansion. particle_readback.rs includes
-GPU and particle shader cases. particles.rs rejects invalid FX data
-before K installation. The remaining calls into K in these files do
+screen_hud.rs and sprites.rs. The particles.rs case rejects invalid FX
+data before K installation. The remaining calls into K in these files do
 not justify whole-file credit. The original tests and fixtures stay
-unchanged, including these 17 files.
+unchanged, including these 15 files.
 
 ### ABI probe for the proposed borrowed view
 
