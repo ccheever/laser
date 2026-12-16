@@ -6,6 +6,10 @@ keep all eleven elapsed pairs in ns. Exclude parsing and projection. Count
 the backing bytes of the projected path column. This measures a read-only
 call including the generated boundary. It cannot establish shipping parity.
 
+The lookup medians across the eleven samples were 22542638 ns
+for Rust and 10882954 ns for K per 33000 requests. Shared-machine
+timing is a baseline for this workload only. This is a storage
+accounting estimate, excluding allocator metadata and process RSS.
 The first lookup run (oracle/bench.csv) used 1,438 bytes plus 133 u64
 spans, 2,502 bytes total excluding spare capacity. Neither scan allocates
 on a hit. Rust also constructs a String for each miss. K returned a sentinel,
@@ -179,3 +183,26 @@ normal toolchain selection passed in both configurations. The
 first isolated run of just the hourly timeout also passed in both.
 These retries do not prove that the original failures were caused
 by load. The full comparison retains the difference.
+
+## Full suite result
+
+The unfiltered command exited 101 in both configurations. All 12
+Cargo targets reported results. Their final summaries count 642
+tests in each configuration.
+
+| Build | Passed | Failed | Ignored |
+|---|---:|---:|---:|
+| Stock | 621 | 9 | 12 |
+| Adapter | 618 | 12 | 12 |
+
+All nine stock failures recurred through the adapter. The three
+additional failures are described above. No failing test is in
+the six-file policy group. See oracle/full.json for every name and
+oracle/full-failures.log for the Cargo failure blocks with scratch
+prefixes normalized. Neither the separate paired retries nor the
+record graph check replace these results.
+
+The first summary script counted individual lines beginning with
+the word test. Nested runner output interrupted three lines in each
+configuration. The committed summary code reads the final result
+of each target instead. Both methods agree on every failure name.
