@@ -7,6 +7,7 @@ from focus import focus
 names = {
     'origin_value': ([18], 'axis_tags'),
     'filter_text': ([19], 'filter_rows'),
+    'paint_value': ([20,21,22,23], 'color_payload'),
 }
 name = sys.argv[1]
 kinds,probe = names[name]
@@ -24,6 +25,7 @@ for i in range(0,len(vectors),12):
         s,t,r,w=['b"'+''.join('\\x%02x'%x for x in field)+'"' for field in values]
         if m==18: call=f'ks_svg_check_origin({w})'
         elif m==19: call=f"ks_svg_check_filter_text(s: {s},t: {t},w: {w})"
+        elif m<=23: call=f"ks_svg_check_paint_value(m: {m},s: {s},w: {w})"
         else: raise ValueError(m)
         batch.append(f'\tif not {call}: return false')
     checks+=f'\nfn test_fast_{i}() -> bool:\n\tfacets fuel\n'+'\n'.join(batch)+'\n\treturn true\n'

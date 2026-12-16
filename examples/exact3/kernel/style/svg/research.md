@@ -124,3 +124,14 @@ tests passed in the three native and interpreter arms. The first
 benchmark used wait4 from Python and inherited a 40,550,400-byte
 high-water mark. Discarded that memory measurement. The replacement
 uses the system time tool in a separate process.
+
+## Paint and fallback
+
+[observed] Stock Rust produced 2,023 records. All 97 tests passed on
+the three builds. For paint and drop shadows the authored color service
+supplies a ColorValue or a miss. K falls through to the colors group's
+plain parser and uses the shared packed table. An absent marker and a
+present empty marker differ. The appearance service is invoked only
+after K selects the receiver. The filter writer sweep found a malformed
+tail accepted when the six-word stride guard was removed. A new probe
+checks one complete row plus a dangling word.

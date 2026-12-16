@@ -24,13 +24,20 @@ def apply(dest):
     trans=root/'transform.rs'
     adapter=(here/'adapter/origin.inc').read_text()
     trans.write_text(trans.read_text().split('impl Default')[0]+adapter.replace('SVG_ZERO_BITS',constant('origin_value','KS_TRANSFORM_ORIGIN_SVG')))
+    (root/'paint_value.rs').write_text((here/'adapter/paint.inc').read_text())
+    module=root/'mod.rs'
+    code=module.read_text().replace('0x0000_00ff',constant('paint_value','KS_PAINT_BLACK')).replace('0xffff_ffff',constant('paint_value','KS_PAINT_WHITE'))
+    code=code.replace('MAX: usize = 64;', 'MAX: usize = '+constant('paint_value','KS_DASH_ARRAY_MAX')+';')
+    module.write_text(code+'\nmod paint_value;\n')
     forward('mod',[
         ('impl Paint {','parse','bridge::paint(css)'),
-        ('impl Paint {','text','''let (kind,id,color)=match self{
-            Paint::None=>(1,"",None),Paint::CurrentColor=>(2,"",None),Paint::Color(c)=>(3,"",Some(*c)),
-            Paint::Url(id,f)=>match f{
-                PaintFallback::Default=>(4,&**id,None),PaintFallback::None=>(5,&**id,None),
-                PaintFallback::CurrentColor=>(6,&**id,None),PaintFallback::Color(c)=>(7,&**id,Some(*c))}};
+        ('impl Paint {','fallback','paint_value::fallback(self)'),
+        ('impl Paint {','resolve','paint_value::resolve(self,color,dark)'),
+        ('impl Default for PaintOrder','default','let [a,b,c,_]=laser_style::ks_paint_order_default().unwrap().to_le_bytes(); Self([a,b,c])'),
+        ('impl MarkerRef','url','''let s=self.0.as_deref().unwrap_or("");
+        let span=laser_style::ks_marker_ref_url(self.0.is_some(),s.len() as u32).unwrap();
+        (span>>32==1).then(|| &s[..span as u32 as usize])'''),
+        ('impl Paint {','text','''let (kind,id,color)=paint_value::project(self);
         let mut text=String::new();
         if let Some(c)=color{crate::gradient::color_text(&mut text,c,mode);}
         bridge::render(|dst|laser_style::ks_svg_paint_css(kind,id.as_bytes(),text.as_bytes(),dst).unwrap())'''),

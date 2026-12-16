@@ -277,6 +277,7 @@ fn main() {
     viewport_cases();
     origin_values();
     filter_values();
+    paint_values();
 }
 
 fn viewport_cases() {
@@ -516,4 +517,104 @@ fn filter_values() {
             );
         }
     }
+}
+fn paint_values() {
+    use exact_kernel_style::{Color, ColorValue};
+    let current = ColorValue::LightDark(Color(9), Color(10));
+    for (i, p) in [
+        Paint::default(),
+        Paint::CurrentColor,
+        Paint::BLACK,
+        Paint::Url("p".into(), PaintFallback::default()),
+        Paint::Url("p".into(), PaintFallback::None),
+        Paint::Url("p".into(), PaintFallback::CurrentColor),
+        Paint::Url(
+            "p".into(),
+            PaintFallback::Color(ColorValue::Fixed(Color(1))),
+        ),
+        Paint::WHITE,
+        Paint::Color(ColorValue::Fixed(Color(0))),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let kind = if i < 7 { i as u32 + 1 } else { 3 };
+        let f = p.fallback();
+        let fallback = match f {
+            None => 0,
+            Some(Paint::None) => 1,
+            Some(Paint::CurrentColor) => 2,
+            Some(Paint::Color(_)) => 3,
+            _ => unreachable!(),
+        };
+        let color = p.resolve(current, false);
+        let dark = p.resolve(current, true);
+        let receiver = if color.is_none() {
+            0
+        } else if color != dark {
+            1
+        } else {
+            2
+        };
+        emit(
+            20,
+            "",
+            &f.map(|v| v.css()).unwrap_or_default(),
+            &[],
+            &[
+                kind,
+                fallback,
+                receiver,
+                color.map_or(0, |x| x.0),
+                dark.map_or(0, |x| x.0),
+            ],
+        );
+    }
+    for id in [None, Some(""), Some("abc"), Some("深")] {
+        let m = MarkerRef(id.map(Into::into));
+        let got = m.url();
+        emit(
+            21,
+            id.unwrap_or(""),
+            got.unwrap_or(""),
+            &[],
+            &[
+                id.is_some() as u32,
+                got.is_some() as u32,
+                got.unwrap_or("").len() as u32,
+            ],
+        );
+    }
+    for text in [
+        "#0000",
+        "#ff0000",
+        "#00112233",
+        "transparent",
+        "junk",
+        "light-dark(#123,#456)",
+        "url(#a) #ff0000",
+        "url(#a) none",
+        "url(#a) currentcolor",
+    ] {
+        let value = Paint::parse(text);
+        if text.starts_with("url") {
+            paint(text);
+            continue;
+        }
+        let (tag, a, b) = match value {
+            Some(Paint::Color(ColorValue::Fixed(c))) => (0, c.0, 0),
+            Some(Paint::Color(ColorValue::LightDark(c, d))) => (1, c.0, d.0),
+            None => (7, 0, 0),
+            _ => unreachable!(),
+        };
+        emit(22, text, "", &[], &[tag, a, b]);
+    }
+    let [a, b, c] = PaintOrder::default().0;
+    emit(
+        23,
+        "",
+        "",
+        &[],
+        &[DashArray::MAX as u32, u32::from_le_bytes([a, b, c, 0])],
+    );
 }

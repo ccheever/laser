@@ -96,7 +96,39 @@ pub fn marker(s: &str) -> Option<MarkerRef> {
     }
 }
 fn color(s: &str) -> Option<ColorValue> {
-    ColorValue::parse_light_dark(s).or_else(|| Color::parse(s).map(Into::into))
+    use ColorValue::*;
+    let (tag, a, b, c, d) = match ColorValue::parse_light_dark(s) {
+        None => (7, 0, 0, 0, 0),
+        Some(Fixed(x)) => (0, x.0, 0, 0, 0),
+        Some(LightDark(x, y)) => (1, x.0, y.0, 0, 0),
+        Some(Role(id)) => (2, id as u32, 0, 0, 0),
+        Some(Platform(id)) => (3, id as u32, 0, 0, 0),
+        Some(Wide(id)) => (4, id as u32, 0, 0, 0),
+        Some(Moving(rgb, alpha)) => (
+            5,
+            rgb[0] as u16 as u32,
+            rgb[1] as u16 as u32,
+            rgb[2] as u16 as u32,
+            alpha as u32,
+        ),
+        Some(Profiled(id)) => (6, id as u32, 0, 0, 0),
+    };
+    let v = k::ks_svg_color(s.as_bytes(), &k::KsColorValue { tag, a, b, c, d }).unwrap();
+    let x = v.bits;
+    Some(match v.tag {
+        0 => Fixed(Color(x as u32)),
+        1 => LightDark(Color(x as u32), Color((x >> 32) as u32)),
+        2 => Role(x as u8),
+        3 => Platform(x as u16),
+        4 => Wide(x as u16),
+        5 => Moving(
+            [x as i16, (x >> 16) as i16, (x >> 32) as i16],
+            (x >> 48) as u8,
+        ),
+        6 => Profiled(x as u16),
+        7 => return None,
+        _ => unreachable!(),
+    })
 }
 pub fn paint(s: &str) -> Option<Paint> {
     let mut spans = [0; 4];

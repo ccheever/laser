@@ -31,13 +31,13 @@ quoted	c==39 or c==34	c==39 and c==34
 fragment	b-a<2 or s[a]!=35	b-a<1 or s[a]!=35
 url	tag=4	tag=1
 colorRest	spans[2]=a	spans[2]=a+1
-paintCss	b"url(#"	b"url(-"
+paintCss	pos: p,s: b"url(#"	pos: p,s: b"url(-"
 current	if (kind&3)==2	if (kind&3)==3
 blur	if f32_from_bits(bits)<0.0	if f32_from_bits(bits)<=0.0
 percent	scale=0.01	scale=0.02
 radians	scale=57.29577951308232	scale=57.0
-grad	word: b"grad")	word: b"grod")
-turn	word: b"turn")	word: b"tarn")
+grad	s.tail(n-4),word: b"grad")	s.tail(n-4),word: b"grod")
+turn	s.tail(n-4),word: b"turn")	s.tail(n-4),word: b"tarn")
 unitless	if v==0.0: return 0	if v!=0.0: return 0
 clamp	op==6 or op==8 or op==9 or op==11	op==6 or op==8 or op==10 or op==11
 opacity	b"opacity"): return 9	b"opacity"): return 10
@@ -86,3 +86,9 @@ url_wire	if wire: p=num_bytes	if not wire: p=num_bytes
 blur_units	if k==2 or k==5: p=	if k==5: p=
 shadow_count	for arg in 2..<4	for arg in 2..<3
 filter_empty	return count==0	return count!=0
+fallback_url	if kind==6 or kind==7: return kind-4	if kind==6 and kind==7: return kind-4
+current_receiver	if kind==2: return 1	if kind==2: return 2
+marker_absent	return 0x100000000|as_u64(size)	return as_u64(size)
+plain_color	if authored.tag==7:	if authored.tag==6:
+filter_tail	if rows.len%6!=0: return 0	if false: return 0
+axis_tag	if d.tag>9 or not svg_valid	if d.tag>10 or not svg_valid

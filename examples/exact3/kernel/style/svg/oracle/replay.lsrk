@@ -163,6 +163,7 @@ fn ks_sv_replay(m: u32,s,t,w: Slice[u8]) -> bool:
 	let a=w.read_u32_le(0)
 	if m==18: return ks_svg_check_origin(w)
 	if m==19: return ks_svg_check_filter_text(s:,t:,w:)
+	if m>=20 and m<=23: return ks_svg_check_paint_value(m:,s:,w:)
 	if m==14:
 		let code=ks_svg_attribute_kind(a)
 		if code!=w.read_u32_le(4): return false
@@ -395,6 +396,10 @@ fn ks_svg_check_filter_text(s,t,w: Slice[u8]) -> bool:
 
 @export_abi
 fn test_ks_svg_filter_rows() -> bool:
+	var odd: FixedArray[u32,7]=fixed_new()
+	odd[0]=1
+	var scratch: FixedArray[u8,16]=fixed_new()
+	if ks_filter_list_css(rows: odd.as_slice(),text: b"",edit dst: scratch.as_mut_slice())!=0: return false
 	var a: FixedArray[u32,6]=fixed_new()
 	var dst: FixedArray[u8,32]=fixed_new()
 	if ks_filter_list_css(rows: a.as_slice().take(5),text: b"",edit dst: dst.as_mut_slice())!=0: return false
@@ -410,3 +415,38 @@ fn test_ks_svg_filter_rows() -> bool:
 	if ks_filter_list_css(rows: a.as_slice(),text: b"\x80",edit dst: dst.as_mut_slice())!=0: return false
 	if ks_filter_list_parse(s: b"blur()",edit rows: a.as_mut_slice())!=1: return false
 	return a[0]==2 and not ks_filter_list_is_none(1)
+fn ks_svg_check_paint_value(m: u32,s,w: Slice[u8]) -> bool:
+	facets fuel
+	let a=w.read_u32_le(0)
+	let b=w.read_u32_le(4)
+	if m==23: return a==KS_DASH_ARRAY_MAX and b==ks_paint_order_default()
+	let c=w.read_u32_le(8)
+	if m==21: return ks_marker_ref_url(present: a!=0,size: s.len)==((as_u64(b)<<32)|as_u64(c))
+	if m==22:
+		var v=KsColorValue(tag: 7,a: 0,b: 0,c: 0,d: 0)
+		if a==1:
+			v.tag=1
+			v.a=b
+			v.b=c
+		let color=ks_svg_color(s:,authored: v)
+		return color.tag==a and color.bits==(as_u64(b)|(as_u64(c)<<32))
+	if a==3:
+		let bits=w.read_u32_le(12)
+		if bits!=0 and bits!=KS_PAINT_BLACK and bits!=KS_PAINT_WHITE: return false
+	return ks_paint_fallback(a)==b and ks_paint_resolve(a)==c
+
+@export_abi
+fn test_ks_svg_color_payload() -> bool:
+	var v=KsColorValue(tag: 2,a: 256,b: 0,c: 0,d: 0)
+	let bad=ks_svg_color(s: b"x",authored: v)
+	if bad.tag!=7: return false
+	v.a=255
+	let invalid=ks_svg_color(s: b"\x80",authored: v)
+	if invalid.tag!=7: return false
+	for i in 0..<7:
+		v.tag=i
+		let got=ks_svg_color(s: b"x",authored: v)
+		if got.tag!=i or got.bits!=255: return false
+	if ks_paint_resolve(0)!=0 or ks_paint_fallback(0)!=0: return false
+	if ks_paint_resolve(8)!=0 or ks_paint_fallback(8)!=0: return false
+	return ks_marker_ref_url(present: false,size: 11)==0
