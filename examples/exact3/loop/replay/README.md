@@ -1,36 +1,92 @@
 # Hourly replay
 
-This experimental interface follows [PLAN](../PLAN.md). Each name in
-the K column has the prefix `lo_replay_` unless it begins with Lo or
-LO_REPLAY_. The table is the intended interface. [Coverage](coverage.csv)
-tracks delivery. Rust remains the reference. The caller lends validated
-UTF-8, catalog rows and initialized storage. Replay owns the contents
-until it publishes a result. The caller keeps the backing storage alive
-until the last reader releases it. Missing IDs use 0xffffffff.
+This group follows [the Loop plan](../PLAN.md). It covers five files,
+2,594 pinned Rust lines. The [ledger](coverage.csv) records evidence
+per file. All changes are experimental. The shipping crate stays Rust.
 
-| Rust | K | Owner and lifetime |
+## Interface and ownership
+
+Read K names below with the prefix `lo_replay_`, except constants
+(`LO_REPLAY_`) and records in [types.lsrk](../types.lsrk). A projection
+is a table of words, not a reference to a Rust object.
+
+| Pinned Rust item | K entry or representation | Ownership and remaining boundary |
 |---|---|---|
-| layout::row_directory, early_target | directory, early_target | Replay frames the digest parts and publishes the hex bytes. |
-| jobs_for, jobs_with_timings | jobs | Replay assembles LoJob rows and names from the catalog, commands and readings. Schedule resolves publisher edges. |
-| product_phase, artifact_key, early_row, early_rows | product, artifact, early, layout | Replay filters the artifacts group's keys, then assigns early pool resources. |
-| compilation_job | compilation | Replay gathers shared writers in job order. |
-| Dispatch, new, with_timings | LoDispatch, layout | Layout keeps jobs, early flags, private targets, limits, recorded index and label until dispatch releases it. Dispatch supplies limits. |
-| Dispatch::early_targets, first_target, live_targets | targets | Replay publishes target indices in retention order. |
-| replay::Run, WORKERS | LoRun, LO_REPLAY_WORKERS | Caller receives ordered start events. |
-| estimate, simulate | estimate, simulate | Replay owns fallbacks, pending, active, completions, charges and committed runs. Schedule selects the next eligible job. |
-| Projection, from_record, durations, shared_writers, overrun | LoProjection, project_rows, durations, writers, overrun | Replay retains separate full and measured jobs, run times and compilation totals through both temperatures. |
-| timings::FILE, RECORD_PATHS, AUDIT_SOURCE, MAX_PHASE_SECONDS, DATA, HOSTS | LO_REPLAY_FILE, paths, LO_REPLAY_AUDIT, LO_REPLAY_PHASE, data, host | Immutable paths and host order belong to replay. |
-| Locations, read, in_revision, checkout | LoLocations, step, resolve | Replay chooses the location. Host performs stat, read and process requests. |
-| Evidence, Timing, Timings, load, checkout, parse, parse_at, get, values | LoEvidence, LoTiming, index, parse, lookup, values | Replay keeps the last row per identity and evidence kind and publishes effective readings in key order. |
-| identity, collisions, unit_file, is_data | identity, collisions, unit_file, data | Replay selects identities and audit triggers over borrowed declarations. |
-| Refusal, refusals | LoRefusal, audit | Replay orders diagnostics, suggested appends and per-host ceiling checks. Policy supplies bounds. |
-| appended, concurrent_conflicts | appended, conflicts | Replay checks the base prefix and the evidence keys in each suffix. |
-| replay_tests::acceptance | Rust test oracle | Test fixtures and assertions remain in Rust. |
+| layout::row_directory, early_target | directory, early_target | K frames each field for the shared digest and returns the hex name. |
+| jobs_for, jobs_with_timings | jobs, priority | K validates catalog memberships, selects the representative, assembles job rows and calls schedule for publisher edges. Rust lends catalog and artifact observations. |
+| product_phase, artifact_key, early_row, early_rows | layout, product, artifact, early | K filters the supplied key and decides pool use. Rust obtains Plan keys and materializes names. |
+| compilation_job | layout bit 4 | K selects contributors. Rust concatenates their resource lists. |
+| Dispatch, new, with_timings | layout decisions and job tables | Rust holds limits, recorded index, target strings, duplicate check and label until dispatch releases them. |
+| early_targets, first_target, live_targets | targets, early_target | K publishes retained indices in order and the first pool size. Rust projects resource membership and returns strings. |
+| replay::Run, WORKERS | LoRun, WORKERS | The caller lends three words per start. The execution default is 18. |
+| simulate, estimate | simulate, project_rows, durations | K owns fallback seconds, readiness, accounting, admission and completion. The host publishes the recorded prefix to the Rust callback on return. |
+| Projection, from_record, durations, shared_writers, overrun | project_rows, durations, ceiling, overrun, report | K splits measured and full times, selects writer rows and the winning temperature, computes growth and formats the replay reason. Rust materializes both job lists. |
+| timings::FILE, RECORD_PATHS, AUDIT_SOURCE, MAX_PHASE_SECONDS, DATA, HOSTS | FILE, paths, AUDIT, PHASE, data, host | K recognizes path families and orders hosts. Rust retains public constants. |
+| Locations, read, in_revision, checkout | step, resolve | K sequences file probes, builds both git requests and decides errors. Host owns the OS calls and returned string. |
+| Evidence, Timing, Timings, load, checkout, parse, parse_at, get, values | decode, parse, lookup, ordered slots | K validates UTF-8, decodes JSON, charges lines, checks totals and retains the last of each kind. Rust lends storage and projects borrowed Timing references. |
+| identity, collisions, unit_file, is_data | identity, first, paths | K chooses preparation and the first repeated identity. Rust renders declarations. |
+| Refusal, refusals | audit, host, first, provisional, ceiling, report | K decides whether to audit, orders identities and writes provisional JSON. Rust invokes command selection, groups refusals, formats host prefixes and decides writer overrun. The policy comparison uses lo_policy_bounds. |
+| appended, concurrent_conflicts | prefix, conflicts | K compares LF-terminated lines and branch evidence sets. The adapter formats line and command diagnostics. |
+| replay_tests::acceptance and both test modules | unmodified reference files | The two modules stay Rust. The acceptance helper is called from other crate code. |
 
-Run `bash check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
-CARGO_TARGET_DIR and RUST_TREE set. Use `bash check.sh bench` to compare
-optimized implementations. Tests, adapters and generated bindings earn
-no port credit.
+## Wire contract
 
-The first slice uses 34 Rust lines in the location oracle and 32 in
-the timing harness. No adapter is installed in this slice.
+The caller keeps each loan alive until the last consumer returns. Only
+the K operation writes scratch while it holds the loan. Drop all scratch
+on a trap. Size refusals publish no table. Reissue pure calls with more
+room. Table IDs and counts fit u32. A span packs start above count in
+one u64. Optional spans use all ones for absence. Real empty strings
+have count zero. Scalars use binary64 bits. Catalog text and job names
+come from UTF-8 Rust strings. Raw JSON entries check UTF-8 in K.
+
+* Jobs use the nine scheduler words in the plan. Each input row to
+  jobs carries membership span, undeclared flag, presence and reading.
+  The publisher edge slice follows the concatenated read lists. The
+  simulation uses one more offset than rows and the final row is the
+  compilation. The four result words are visits, limit, run count and
+  finish bits. Codes 1 and 2 retain the committed run prefix, 3 asks
+  for storage, 4 rejects shape and 5 signals checked slot overflow.
+* Timing rows store command span, optional preparation, run and build
+  bits and evidence. Each sorted slot stores effective, last measured
+  and last apportioned row. Keep the table, rows and bytes together.
+  Lookup expects the unmodified output of a successful parse. Parsing
+  reports lines charged, key count, bytes written and error column.
+* Operation 1 of step starts with a 32-byte header followed by path
+  bytes. The words are flags (revision and required), old path, new
+  path and revision. State words 0–15 follow the plan. Words 16–17
+  keep the choice and first probe. Request 1 grows the loan, 6 is
+  stat and 20 invokes read, ls-tree or show (flags 3–5). Completion
+  words carry sequence, result length or presence, error, handle,
+  generation and listing length. No handle remains live at a callback
+  boundary. Terminal cancellation discards pending output. The caller
+  must preserve the input and state across resumptions.
+
+## Reproduction
+
+Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and
+RUST_TREE. An unpacked reference also needs EXACT3_PIN. Run
+`bash check.sh` from this directory. Use a private build tree. Cargo
+uses the reference toolchain offline with the lockfile. The script
+stages K without Rust, builds both targets, replays both example sets,
+checks seeded mutations, captures stock answers, runs generated inputs
+and compares the original tests with the native overlay. Two separate
+reference copies have a local git index because tests ask git for
+tracked paths. Neither test file is rewritten. `bash check.sh bench`
+prints paired raw nanoseconds and requested heap bytes.
+
+The Rust harness in oracle/*.rs has 433 lines including the 107-line
+benchmark and 53-line shared packet encoder. The adapter in
+oracle/adapter has 537 lines. It also reuses the 125-line units report
+encoder and extracts the policy loan and bounds adapters for the
+separate policy comparison. Python stages the overlays, including
+short inline replacements in expand.py. JS feeds the Wasm ABI.
+Harnesses, generated bindings and vendor copies earn no port credit.
+See [research](research.md) for limitations and the evidence boundary.
+
+A separate three-group check stages schedule, policy and replay with
+the lead's join helpers and shared declarations. It checks record
+transport only. The full crate join is still blocked by the parent
+ledger. The generated comparison checks one million inputs for each
+of six interfaces. The check uses saved mutation results only when
+the input digests match. To regenerate them from scratch, remove the
+saved mutation stamps and JSON results in a disposable checkout.

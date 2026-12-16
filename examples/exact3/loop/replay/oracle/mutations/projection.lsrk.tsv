@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+projection.lsrk	27	1	not early and not lo_replay_product(flags) and (flags&128)==0 and lo_replay_artifact(flags)	false	SURVIVED	10	if not early and not lo_replay_product(flags) and (flags&128)==0 and lo_replay_artifact(flags):
+projection.lsrk	27	1	and	or	refused	9	if not early and not lo_replay_product(flags) and (flags&128)==0 and lo_replay_artifact(flags):
+projection.lsrk	39	1	==	!=	refused	9	if kind==0:
+projection.lsrk	51	1	false	true	SURVIVED	9	if dst.len<=seconds.len: return false
+projection.lsrk	68	1	limit>=0x8000000000000000 or peak<=i64_to_f64(as_i64(limit))	true	SURVIVED	10	if limit>=0x8000000000000000 or peak<=i64_to_f64(as_i64(limit)): return 0

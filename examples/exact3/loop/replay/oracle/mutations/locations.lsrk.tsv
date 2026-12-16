@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+locations.lsrk	74	1	!=	==	refused	7	if action!=1 or reply.len<6 or reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]: return as_u32(state[0])
+locations.lsrk	84	1	==	!=	refused	7	if phase==0:
+locations.lsrk	85	1	==	!=	refused	7	if (flags&1)==0:
+locations.lsrk	108	1	>	>=	refused	8	if choice>2: return lo_replay_finish(edit state:,status: 1,code: choice)
+locations.lsrk	108	1	choice>2	false	SURVIVED	7	if choice>2: return lo_replay_finish(edit state:,status: 1,code: choice)

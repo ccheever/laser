@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+suffix.lsrk	11	1	not	(removed)	refused	9	if not present: opt=0
+suffix.lsrk	30	1	<	<=	refused	48	while at<input.len:
+suffix.lsrk	41	1	!=	==	refused	10	if status!=0: continue
+suffix.lsrk	59	1	n>=failures.len/3	false	SURVIVED	10	if n>=failures.len/3: return false
+suffix.lsrk	81	1	not	(removed)	refused	9	if not lo_replay_tail(input: output,skip:,branch: 0,concurrent:,edit bytes:,edit rows:,edit slots:,edit failures:,edit cursor: cursor.as_mut_slice()): return LO_REPLAY_NONE

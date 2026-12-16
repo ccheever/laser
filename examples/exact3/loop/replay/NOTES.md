@@ -19,3 +19,22 @@ The combined check after 9103dc16d5 fails at
 groups (oracle/combined.log). The lead should also remove placeholders
 for the other groups that now have ledgers. Replay adopted
 shared/tree_digest.lsrk. Its vendored digest is the same as process.
+
+At 31a620780c the join still stops at the same inventory assertion.
+No shared file in Loop changed at that merge. The replay check now
+links policy's native lo_policy_bounds and its existing loan adapter
+for a separate five-test comparison. The main reference overlay
+continues to isolate the replay entry points from that substitution.
+
+The simulated active list is private to one invocation. A run lends
+state, active, eligible, ends, trace and result arrays and publishes
+the trace prefix, including on a denied probe. See the wire contract
+in README.md for Locations operation 1 and the index tables. Only
+caller-validated catalog text and IDs from the corresponding table
+may be lent. Do not pass indexes from another parse to lookup.
+
+oracle/join.py stages the lead's base_module, then uses group_source
+for the three files radix, pull and json in replay/vendor/base.
+This recipe passed the 89-record, 503-field probe across schedule,
+policy and replay on the three K arms. It can be adopted in the
+combined driver without a change to types.lsrk.

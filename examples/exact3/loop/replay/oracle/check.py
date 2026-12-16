@@ -107,17 +107,19 @@ if __name__=='__main__':
         build()
         bench.measure(stage,tree,run)
         sys.exit()
-    import evidence,examples,faults,integration,policy,regressions
+    import evidence,generated,examples,cache,join,integration,policy,regressions
     c=sys.modules[__name__]
     result=evidence.metadata(c)
     try:
         result['rung1']=build()
+        result['joined_subset']=join.compare(c)
         result['rung2']=test()
         result['rung2']['supplemental']=test(supplemental=True)
-        result['rung2']['mutations']=faults.named(run,laser,stage,vectors)
+        result['rung2']['mutations']=cache.named(c)
         result['rung2']['sweep']=regressions.check(c)
         result['capture']=harvest()
         result['capture']['examples']=examples.harvest(c)
+        result['generated']=generated.compare(c)
         folder=overlay('stock')
         stock,log=integration.run_cases(folder,work,'stock',cargo+cases+['--test-threads=2'])
         result['stock']=stock

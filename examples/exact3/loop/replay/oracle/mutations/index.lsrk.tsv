@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+index.lsrk	7	1	>	>=	refused	7	if i==needle.len or item[i]>needle[i]: return 2
+index.lsrk	9	1	item.len<needle.len	false	refused	7	if item.len<needle.len: return 0
+index.lsrk	28	1	low<high	false	refused	8	while low<high:
+index.lsrk	57	1	!=	==	refused	7	if (found&0x80000000)!=0:
+index.lsrk	69	1	==	!=	refused	6	if apportioned!=LO_REPLAY_ABSENT and (measured==LO_REPLAY_ABSENT or f64_from_bits(rows[as_u32(measured)*5+2])<=0.0):

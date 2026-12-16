@@ -5,51 +5,146 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "group": "replay",
   "passed": false,
+  "types": "0b609fc363afd21f38b5adfaefd706a6aaa7314d6a95223b3d9673d91ee7fa90",
+  "base": "007",
+  "modules": {
+    "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+    "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+    "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+    "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+  },
+  "workspace": {
+    "command": "cargo metadata --offline --locked --format-version 1 --no-deps",
+    "packages": 203,
+    "dependents": []
+  },
   "rung1": {
     "native": {
       "command": "laser build replay.lsrk --release --lean --json --emit-abi abi --static-lib libreplay.a",
-      "approved": 1176,
-      "residual": 798
+      "approved": 1384,
+      "residual": 995
     },
     "wasm": {
       "command": "laser build replay.lsrk --release --lean --json --target=wasm32 -o replay.wasm",
-      "approved": 1176,
-      "residual": 798
+      "approved": 1384,
+      "residual": 995
     }
   },
-  "capture": {
-    "command": "cargo test --offline --locked -p exact-loop --lib -- hourly::schedule::checks::replay:: checks::tests::hourly_timings:: oracle_presence oracle_schedules --test-threads=2",
-    "exit": 0,
-    "vectors": 175,
-    "passed": 41
-  },
-  "rung3": {
-    "claimed": false,
-    "reason": "No dependent"
-  },
-  "initial_location_check": {
-    "command": "laser test cases.lsrk --json",
-    "passed": 8,
-    "arms": [
-      "native-o3",
-      "native-asan-ubsan",
-      "pilot"
-    ],
-    "mutations": 1
-  },
-  "stock": {
-    "passed": 39,
-    "command": "cargo test --offline --locked -p exact-loop --lib -- hourly::schedule::checks::replay:: checks::tests::hourly_timings:: --test-threads=2"
-  },
   "rung2": {
-    "scope": "simulate and resolve only before expanding the graph",
+    "command": "laser test cases.lsrk --json --pilot-fuel=3000000000 --native-timeout-ms 3600000",
     "passed": 88,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "command": "laser test cases.lsrk --json --pilot-fuel=3000000000",
-    "wasm": 175
+    "supplemental": {
+      "command": "laser test examples.lsrk --json --pilot-fuel=3000000000 --native-timeout-ms 3600000",
+      "passed": 97,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    "mutations": [
+      "required",
+      "both",
+      "deadline",
+      "build",
+      "prerequisite",
+      "edge_probe",
+      "completion",
+      "start",
+      "compilation",
+      "cancel",
+      "stalled",
+      "record"
+    ]
+  },
+  "capture": {
+    "command": "cargo test --offline --locked -p exact-loop --lib -- hourly::schedule::checks::replay:: checks::tests::hourly_timings:: oracle_presence oracle_schedules --test-threads=2",
+    "exit": 0,
+    "vectors": 175,
+    "passed": 41,
+    "examples": 97
+  },
+  "generated": {
+    "command": "cargo test --offline --locked -p exact-loop --lib -- lo_replay_generated --nocapture",
+    "per_entry": 1000000,
+    "entries": [
+      "decode",
+      "parse",
+      "paths",
+      "conflicts",
+      "prefix",
+      "provisional"
+    ],
+    "totals": {
+      "decoded": 649434,
+      "parsed": 492930,
+      "conflicts": 313428,
+      "prefix_errors": 125000,
+      "written": 1000000,
+      "invalid_utf8": 38779
+    }
+  },
+  "stock": {
+    "command": "cargo test --offline --locked -p exact-loop --lib -- hourly::schedule::checks::replay:: checks::tests::hourly_timings:: --test-threads=2",
+    "exit": 0,
+    "passed": 39,
+    "failures": []
+  },
+  "rung3": {
+    "claimed": false,
+    "reason": "no real dependent at the pin",
+    "adapter": {
+      "command": "cargo test --offline --locked -p exact-loop --lib -- hourly::schedule::checks::replay:: checks::tests::hourly_timings:: --test-threads=2",
+      "exit": 0,
+      "passed": 39,
+      "failures": []
+    },
+    "contract": 1,
+    "disabled": {
+      "simulate": "replay_admission_bounds_candidate_visits",
+      "resolve": "lo_replay_boundary_contract",
+      "paths": "a_linux_assignment_needs_its_own_timing",
+      "identity": "changed_hourly_commands_need_readings",
+      "prefix": "a_candidate_cannot_edit_a_measured_line",
+      "layout": "a_model_only_edit_replays_with_the_changed_worker_cap",
+      "priority": "lo_replay_boundary_contract",
+      "targets": "lo_replay_boundary_contract",
+      "jobs": "a_model_only_edit_replays_with_the_changed_worker_cap",
+      "project_rows": "a_model_only_edit_replays_with_the_changed_worker_cap",
+      "durations": "replay_holds_early_rows_to_the_target_pool",
+      "overrun": "lo_replay_boundary_contract",
+      "decode": "lo_replay_boundary_contract",
+      "lookup": "replay_timing_index_bounds_work",
+      "parse": "replay_timing_index_bounds_work",
+      "directory": "lo_replay_boundary_contract",
+      "early_target": "lo_replay_boundary_contract",
+      "conflicts": "an_appended_line_reads_an_identity_again_once",
+      "step": "timing_paths_replay_names_the_relocated_input_on_parse_errors",
+      "report": "a_model_only_edit_replays_with_the_changed_worker_cap",
+      "ceiling": "a_model_only_edit_replays_with_the_changed_worker_cap",
+      "host": "a_model_only_edit_replays_with_the_changed_worker_cap",
+      "audit": "a_model_only_edit_replays_with_the_changed_worker_cap",
+      "first": "a_model_only_edit_replays_with_the_changed_worker_cap",
+      "provisional": "changed_hourly_commands_need_readings"
+    }
+  },
+  "policy": {
+    "command": "laser build policy.lsrk --release --lean --json --emit-abi abi --static-lib libpolicy.a",
+    "approved": 2139,
+    "residual": 1780,
+    "overlay": {
+      "command": "cargo test --offline --locked -p exact-loop --lib -- a_ceiling_parser_only_edit replay_counts_only_real_shared_writers replay_charges_the_larger_temperature the_gate_refuses_excess_visits a_model_only_edit_replays_with_the_changed_worker_cap --test-threads=1",
+      "exit": 0,
+      "passed": 5,
+      "failures": []
+    }
   }
 }

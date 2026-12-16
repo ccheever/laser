@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+jobs.lsrk	15	1	or	and	refused	10	if index>=units.len or (j>0 and members[j-1]>=index): return LO_REPLAY_NONE
+jobs.lsrk	17	1	gate or not blocking	false	refused	9	if gate or not blocking: best=index
+jobs.lsrk	38	1	!=	==	refused	7	if rows.len%4!=0 or pools.len!=3: return 1
+jobs.lsrk	40	1	as_u32(build_name)!=15 or not text.eq_at(as_u32(build_name>>32),b"build-directory")	true	refused	8	if as_u32(build_name)!=15 or not text.eq_at(as_u32(build_name>>32),b"build-directory"): return 1
+jobs.lsrk	66	1	!=	==	refused	8	if rows[at+1]!=0:

@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+targets.lsrk	12	1	build==LO_REPLAY_ABSENT	true	SURVIVED	7	if build==LO_REPLAY_ABSENT: parts[1]=0
+targets.lsrk	18	1	size>as_u64(framed.len)	false	refused	7	if size>as_u64(framed.len): return 3
+targets.lsrk	24	1	false	true	SURVIVED	7	if dst.len<64: return false
+targets.lsrk	32	1	true	false	refused	6	while true:
+targets.lsrk	32	1	true	false	refused	7	while true:

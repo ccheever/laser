@@ -11,7 +11,7 @@ def metadata(c):
     packages=json.loads(c.run(cmd,cwd=c.tree))['packages']
     deps=[p['name'] for p in packages if any(d['name']=='exact-loop' for d in p['dependencies'])]
     assert not deps and any(p['name']=='exact-loop' for p in packages)
-    snapshot=Path('vendor/base/SNAPSHOT').read_text().strip()
+    snapshot=max(p.name for p in Path('../../base/snapshot').iterdir() if p.name.isdigit())
     vendored={}
     for p in sorted(Path('vendor/base').glob('*.lsrk')):
         assert p.read_bytes()==(Path('../../base/snapshot')/snapshot/p.name).read_bytes(),p
@@ -22,11 +22,11 @@ def metadata(c):
                 rustc=rustc,group='replay',passed=False,types=common,base=snapshot,modules=vendored,
                 workspace=dict(command=' '.join(cmd),packages=len(packages),dependents=deps))
 
-def witness(c,log):
+def witness(c,log,trace='witness.txt'):
     tests=set(re.findall(r'^test (\S+)(?: - should panic)? \.\.\. ok$',log,re.M))
     assert len(tests)==39
     calls={t:set() for t in tests}
-    for line in (c.work/'witness.txt').read_text().splitlines():
+    for line in (c.work/trace).read_text().splitlines():
         test,api=line.rsplit(' ',1)
         if test in calls:
             calls[test].add(api)
@@ -63,6 +63,8 @@ def finish(c,report):
     assert report['stock']['exit']==0 and report['stock']['passed']==39
     assert report['rung3']['adapter']['passed']==39 and not report['rung3']['adapter']['exit']
     assert len(report['rung3']['disabled'])==25
+    assert report['generated']['per_entry']>=1000000
+    assert report['joined_subset']['passed']==1
     assert report['policy']['overlay']['passed']==5
     assert report['rung2']['passed']+report['rung2']['supplemental']['passed']==185
     assert report['rung2']['sweep']['sampled']==95
