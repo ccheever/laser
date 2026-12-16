@@ -17,5 +17,15 @@ A nonzero slot now checks that the declaration overrides the default.
 [Raw samples](bench.json) are [Rust, K] in nanoseconds per batch. A zero in
 a single-arm run denotes an unmeasured column. Median paired times were
 104,375 ns and 715,375 ns. Separate high-water marks were 1,900,544
-and 1,900,544 bytes for the whole process. Shared-machine contention,
-allocator reuse and the ABI limit interpretation. Keep shipping Rust.
+and 1,900,544 bytes for the whole process. The shared host, allocator
+reuse and ABI overhead limit what these results establish. Keep shipping Rust.
+
+## Verification
+
+The [run](evidence.json) matched 1,033 native comparisons. Its 11
+K tests passed on optimized native, forced-check sanitizer and Pilot
+builds and on Wasm. Lean approved 471 sites and left 201
+runtime checks. The sample rejected 3 kmutate faults. Separately,
+[paired witnesses](mutations.json) rejected 3 targeted changes.
+These counts include the linked K dependencies. They give no exhaustive
+mutation guarantee.

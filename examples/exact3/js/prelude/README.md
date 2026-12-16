@@ -15,7 +15,7 @@ Run ./check.sh for evidence, ./check.sh k for K alone and ./check.sh bench for p
 
 Local harness and private checks use 174 lines, generated replay
 vectors use 68 and adapter sources use 34. The seven packages
-share 227 more lines in engine/core-products/oracle. These counts
+share 271 more lines in engine/core-products/oracle. These counts
 exclude compiler bindings and vendored dependencies. None counts as ported
 Rust. The runner takes LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN,
 LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE from the environment.

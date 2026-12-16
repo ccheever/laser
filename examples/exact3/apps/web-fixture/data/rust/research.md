@@ -15,5 +15,15 @@ chosen interface. The foreign module shell is outside the measured query.
 [Raw samples](bench.json) are [Rust, K] in nanoseconds per batch. A zero in
 a single-arm run denotes an unmeasured column. Median paired times were
 205,239,833 ns and 822,251,708 ns. Separate high-water marks were 1,966,080
-and 1,998,848 bytes for the whole process. Shared-machine contention,
-allocator reuse and the ABI limit interpretation. Keep shipping Rust.
+and 1,998,848 bytes for the whole process. The shared host, allocator
+reuse and ABI overhead limit what these results establish. Keep shipping Rust.
+
+## Verification
+
+The [run](evidence.json) matched 1,000,000 native comparisons. Its 49
+K tests passed on optimized native, forced-check sanitizer and Pilot
+builds and on Wasm. Lean approved 82 sites and left 51
+runtime checks. The sample rejected 3 kmutate faults. Separately,
+[paired witnesses](mutations.json) rejected 6 targeted changes.
+These counts include the linked K dependencies. They give no exhaustive
+mutation guarantee.

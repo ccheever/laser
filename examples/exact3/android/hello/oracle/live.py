@@ -1,19 +1,6 @@
 # Cargo builds the linked Core fixtures and supplies the same plan and
 # link dependencies to the original build script and the adapter.
-records=run(2,'cargo','test','--offline','--locked','-p','exact-core-products',
-            '--test','selection','--no-run','--message-format=json',cwd=rust)
-deps=work/'deps'
-if deps.exists(): shutil.rmtree(deps)
-deps.mkdir()
-libs={}
-for row in map(json.loads,records.splitlines()):
-    if row['reason']=='build-script-executed' and 'core-products' in row['package_id']:
-        fixtures=P(row['out_dir'])
-    for f in row.get('filenames',[]):
-        if f.endswith(('.rlib','.dylib','.so')):
-            if f.endswith('.rlib'): libs[row['target']['name']]=f
-            link=deps/P(f).name
-            if not link.exists(): link.symlink_to(f)
+fixtures,_,_,libs=product_graph(run,work,rust,2)
 original=['exact_core_link','exact_plan','exact_core_plan','sha2']
 compile_rs(rust/'android/hello/build.rs',libs,original,'build_reference',extra=['-Copt-level=0'])
 adapter=(root/'oracle/adapter/build.rs').read_text()

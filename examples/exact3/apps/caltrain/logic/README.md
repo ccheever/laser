@@ -5,7 +5,7 @@ The entire crate declares exports with two macros.
 | Rust item | K interface | Ownership |
 |---|---|---|
 | export!(Caltrain, Caltrain) | logic/abi labi_export and apps/caltrain/data ct_query | K owns version, state policy, dispatch and schedule. Foreign caller owns live session handles. |
-| export_draw!(Caltrain) | logic/abi labi_draw and apps/caltrain/data ct_draw | K emits ordered draw operations. Caller holds canvas. |
+| export_draw!(Caltrain), exact_logic_draw | logic/abi labi_draw and apps/caltrain/data ct_draw | K emits ordered draw operations. Caller holds canvas. |
 
 This is the target interface. See coverage.csv for the implemented scope.
 Set RUST_TREE to the pinned Exact3 workspace and source the toolchain environment.
@@ -23,7 +23,7 @@ does not build a standalone replacement cdylib.
 
 Local harness and private checks use 78 lines, generated replay
 vectors use 18 and adapter sources use 4. The seven packages
-share 227 more lines in engine/core-products/oracle. These counts
+share 271 more lines in engine/core-products/oracle. These counts
 exclude compiler bindings and vendored dependencies. None counts as ported
 Rust. The runner takes LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN,
 LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE from the environment.

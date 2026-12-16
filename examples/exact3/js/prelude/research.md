@@ -22,5 +22,17 @@ Rust input or expected answer changed.
 [Raw samples](bench.json) are [Rust, K] in nanoseconds per batch. A zero in
 a single-arm run denotes an unmeasured column. Median paired times were
 131,809,041 ns and 264,701,959 ns. Separate high-water marks were 2,342,912
-and 2,539,520 bytes for the whole process. Shared-machine contention,
-allocator reuse and the ABI limit interpretation. Keep shipping Rust.
+and 2,539,520 bytes for the whole process. The shared host, allocator
+reuse and ABI overhead limit what these results establish. Keep shipping Rust.
+
+## Verification
+
+The [run](evidence.json) matched 1,000,041 native comparisons. Its 36
+K tests passed on optimized native, forced-check sanitizer and Pilot
+builds and on Wasm. Lean approved 700 sites and left 346
+runtime checks. The sample rejected 3 kmutate faults. Separately,
+[paired witnesses](mutations.json) rejected 9 targeted changes.
+These counts include the linked K dependencies. They give no exhaustive
+mutation guarantee.
+
+All 17 calls from the two original tests run through K. The unmodified Ibex compiler dependent also passed its original test.
