@@ -229,7 +229,14 @@
         "ses_checks_hit",
         "ses_checks_next",
         "ses_checks_log",
-        "ses_checks_read"
+        "ses_checks_read",
+        "ses_checks_retire",
+        "ses_checks_unmet",
+        "ses_checks_begin",
+        "ses_checks_end",
+        "ses_checks_save",
+        "ses_checks_field",
+        "ses_checks_chunk"
       ],
       "archive": [
         "st_declared",
@@ -476,18 +483,18 @@
       "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
       "types.lsrk": "e12aff96f27d3abc1c80ae6b9c87a86b95a9b7ffde2e69e8572a34a5b38fd9e2"
     },
-    "sha256": "da283c9f6f627013bf9b20fc4f427e450ca65dca9220f4bbbeae9a1862626671",
+    "sha256": "b119bbd938e069e0e0a53378c8ce687901c419722169aaf4e48d932cb626b0b3",
     "native64": {
-      "approved": 3469,
-      "residual": 2333
+      "approved": 3537,
+      "residual": 2365
     },
     "wasm32": {
-      "approved": 3469,
-      "residual": 2333
+      "approved": 3537,
+      "residual": 2365
     },
     "artifacts": {
-      "libsession.a": 480272,
-      "session.wasm": 415178
+      "libsession.a": 485704,
+      "session.wasm": 420603
     }
   }
 }

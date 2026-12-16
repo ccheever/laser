@@ -29,6 +29,17 @@ distinct from parsed request numbers and containers. These can enter
 through Rust's public Body constructor. ses_float_key unifies signed
 floating zero only for this projection.
 
+The public enum visitor borrows each field as a SesBody. For
+ses_checks_field, first is the output cursor, count the container
+length and scale the decimal exponent. Tag 12 denotes a key with no
+tag byte of its own. K checks capacity before writing any bytes and
+returns the next cursor. The adapter uses the same function for
+externally constructed Scalar values. The independent oracle retains
+the Rust packet writer. For Display, lend ses_checks_chunk up to one
+byte beyond the destination length, always starting at a scalar
+boundary. K exposes only whole scalars and the Rust formatter writes
+the returned prefix. This supports a message longer than one loan.
+
 ses_matches_request receives the expected packet, actual count and
 the first request's fields. No second request can affect the decision
 except by its presence. A result of 1 matches and 0 misses. Unsupported
@@ -85,8 +96,8 @@ ends. No row index is a reusable cross-session ticket.
 |---|---|---|
 | request_json::Body, Scalar, Number, Array, Object | SesBody, ses_body_view, ses_body_member, ses_checks_node | One assertion owns the tape, decoded bytes and canonical packet. Borrow children until that assertion retires. |
 | Body::parse | ses_body_parse | The parser publishes one complete document or an error. Discard scratch on refusal. |
-| Body::eq | ses_body_equal, ses_float_key | The caller retains both packet loans for this comparison only. |
-| request_json::Error, Invalid, Unsupported, Display | SesJsonError, SesBodyError, ses_body_error_store, ses_body_error_display | One error owns the published UTF-8 prefix. Rust presents the public variants and formatter. |
+| Body::eq | ses_body_equal, ses_checks_field, ses_float_key | The caller retains both packet loans for this comparison only. |
+| request_json::Error, Invalid, Unsupported, Display | SesJsonError, SesBodyError, ses_body_error_store, ses_body_error_display, ses_checks_chunk | One error owns the published UTF-8 prefix. Rust presents the public variants and formatter. |
 | parse_expected | ses_parse_expected | The assertion owns presence and any diagnostic prefix. |
 | matches_request | ses_matches_request | Issued work is borrowed. The checker owns matching and failure precedence. |
 | test_faults::Failure, Fetch, Call, reply, step | tags 0–7, ses_failure_reply, ses_failure_step | Copy the tag. The receiver owns the typed projection and its bytes. |
@@ -166,19 +177,19 @@ scripts, vectors and compiler. The check reconstructs their isolated
 input graph, verifies the hashes and checks the recorded survivors.
 Additional operations call that graph in one direction. Each has its
 own file, tests and manifest. Run `python3 -B oracle/extensions.py handoff`
-after changing that file or its tests. This runs kmutate with a single
+or substitute `encoding` after changing the corresponding file or tests. This runs kmutate with a single
 worker, a dev Wasm replay first and the file's full replay for survivors.
 The runner checks for an unchanged manifest before scheduling work.
 Run `python3 -B oracle/join.py` for a separate combined library check.
-The four [equivalent edits](mutation-survivors.tsv) have no observable
+The five [equivalent edits](mutation-survivors.tsv) have no observable
 effect on a valid table, tape or cursor. The separate regression covers
 the two missed guards in the original delivery sample.
 
 | Handwritten scaffolding | Physical lines |
 |---|---:|
-| Oracle, tests, benchmarks and scripts in oracle/ | 3,002 |
-| Adapter in oracle/adapter/ | 917 |
-| Shared packet projection in oracle/pack.rs | 46 |
+| Oracle, tests, benchmarks and scripts in oracle/ | 3,162 |
+| Adapter in oracle/adapter/ | 960 |
+| Oracle packet projection in oracle/pack.rs | 46 |
 | check.sh and environment.sh | 36 |
 
 These counts include blank lines in Python, Rust, JavaScript, K test

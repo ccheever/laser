@@ -79,6 +79,21 @@ fn compare() {
             );
         }
     }
+    for s in [
+        "null",
+        "false",
+        "true",
+        "0",
+        "-1.23",
+        "4e-3",
+        r#"{"a":[true,4]}"#,
+        r#""hello""#,
+    ] {
+        let mut expected = vec![];
+        pack::pack(&stock::Body::parse(s).unwrap(), &mut expected);
+        let body = request_json::Body::parse(s).unwrap();
+        assert_eq!(expected, request_json::packet::pack(&body));
+    }
     let mut r = reference::Table::default();
     let mut k = test_faults::Table::default();
     let a = reference::Failure::Fetch(FailureKind::Status);
@@ -194,7 +209,9 @@ fn projections() {
 }
 
 fn main() {
-    generated(std::env::args().nth(1).unwrap().parse().unwrap());
+    let n = std::env::args().nth(1).unwrap().parse().unwrap();
+    generated(n);
+    binary64(n);
     ses_bindings::challenge();
     projections();
     compare();
@@ -434,4 +451,71 @@ fn generated(count: usize) {
         "{count} {} {} {} {}",
         totals[0], totals[1], totals[2], totals[3]
     );
+}
+mod pack;
+
+fn binary64(n: usize) {
+    // Nonfinite numbers are outside serde_json::Number. Exercise the
+    // full bit domain at the numeric boundary and compare every valid
+    // public Number against the unmodified Body::Scalar equality.
+    let special = [
+        0,
+        (-0.0f64).to_bits(),
+        f64::INFINITY.to_bits(),
+        f64::NEG_INFINITY.to_bits(),
+        f64::NAN.to_bits(),
+        1,
+        0x8000000000000001,
+        0x7ff0000000000001,
+        0xfff8000000000001,
+        f64::MAX.to_bits(),
+    ];
+    let mut state = 0x6789abcd1234fedcu64;
+    let mut finite = 0;
+    let mut other = 0;
+    for i in 0..n {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        let bits = special.get(i).copied().unwrap_or(state);
+        let x = f64::from_bits(bits);
+        let key = if x == 0.0 { 0 } else { x.to_bits() };
+        assert_eq!(
+            ses_bindings::ses_float_key(bits).unwrap(),
+            key,
+            "{i} {bits:x}"
+        );
+        let row = ses_bindings::SesBody {
+            tag: 9,
+            ..Default::default()
+        };
+        let mut dst = [0; 9];
+        assert_eq!(
+            ses_bindings::ses_checks_field(&row, &[], bits, &mut dst).unwrap(),
+            9
+        );
+        assert_eq!(
+            (dst[0], &dst[1..]),
+            (9, &key.to_le_bytes()[..]),
+            "{i} {bits:x}"
+        );
+        if let Some(a) = serde_json::Number::from_f64(x) {
+            let y = if i % 2 == 0 { -x } else { x };
+            let b = serde_json::Number::from_f64(y).unwrap();
+            let (a, b) = (serde_json::Value::Number(a), serde_json::Value::Number(b));
+            let lhs = request_json::Body::Scalar(a.clone());
+            let rhs = request_json::Body::Scalar(b.clone());
+            assert_eq!(request_json::packet::pack(&lhs), dst, "{i} {bits:x}");
+            assert_eq!(
+                stock::Body::Scalar(a) == stock::Body::Scalar(b),
+                lhs == rhs,
+                "{i} {bits:x}"
+            );
+            finite += 1;
+        } else {
+            assert!(!x.is_finite());
+            other += 1;
+        }
+    }
+    println!("{} {finite} {other}", finite + other);
 }

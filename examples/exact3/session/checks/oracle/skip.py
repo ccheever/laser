@@ -12,6 +12,8 @@ def probe(cargo,run,tree,target,dest,count=1_000_000):
     for name,s in files.items():
         s=s.replace("use ses_bindings as k;", "use crate::ses_bindings as k;")
         s=s.replace("#[cfg(test)]\n    pub(crate) fn probe", "pub(crate) fn probe")
+        if name=="request_json.rs":
+            s=s.replace("mod packet {","pub(crate) mod packet {").replace("pub(super) fn pack(","pub(crate) fn pack(")
         (examples/name).write_text(s)
     used=set(re.findall(r"k::(ses_\w+)","\n".join(files.values())))
     required=set(Path("oracle/entries.txt").read_text().split())
@@ -42,9 +44,13 @@ def probe(cargo,run,tree,target,dest,count=1_000_000):
     assert n==count and miss+refused+admitted==2*n and min(miss,refused,admitted,reused)>0
     faults=dict(tables=n,miss=miss,refused=refused,admitted=admitted,reused=reused)
     print("generated faults",faults,flush=True)
+    raw,finite,nonfinite=map(int,out.pop(0).split())
+    assert raw==n and finite+nonfinite==raw and nonfinite>0
+    floats=dict(raw=raw,finite=finite,nonfinite=nonfinite)
+    print("binary64 bits and public numbers",floats,flush=True)
     assert out==entries*3
     for name in [*files,"ses_skip.rs","ses_bindings.rs","ses_vectors.jsonl"]:
         (examples/name).unlink()
     print(len(entries),"skips and",len(entries),"replaced answers refused",flush=True)
     print(len(entries),"stock substitutions refused",flush=True)
-    return out[:len(entries)],out[len(entries):2*len(entries)],out[2*len(entries):],faults
+    return out[:len(entries)],out[len(entries):2*len(entries)],out[2*len(entries):],faults,floats

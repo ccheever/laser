@@ -31,7 +31,7 @@ For request_json.rs the published SesBody views and SesBodyError
 storage are in use, including nested SesJsonError. The adapter receives
 the generated records directly. Please provide a paged body owner with
 a cursor spanning multiple tape, decoded byte and packet loans, and
-a reader for externally constructed Scalar(Value) trees. The current
+a native typed owner for externally constructed Scalar(Value) trees. The current
 child, key, error and message offsets all address one u32 loan. A
 large Rust str also needs a tokenizer that resumes inside an escape,
 number or key. The public Body enum and static Unsupported text still
@@ -71,3 +71,13 @@ ses_checks_begin, ses_checks_end and ses_checks_unmet. The earlier
 operations remain callable by existing K consumers. On a short loan
 the host resubmits the same completion. It must never call the door
 again. No new shared declaration is needed for these operations.
+
+## Request encoding on Update 7
+
+The final module in sources.order is encoding.lsrk. It uses the
+existing SesBody import in projection.lsrk. K now encodes all fields
+presented by the host, including numeric bits and object keys. The
+Rust public projection still traverses externally constructed enums.
+A K consumer of the completed tape can skip that round trip. Display
+loans carry one byte of lookahead. The original request parser, decoded
+storage and canonical comparison still require one addressable loan each.

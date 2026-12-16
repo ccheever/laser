@@ -16,21 +16,27 @@ totals header lengths, stores the rendered word, retires payloads,
 orders unmet diagnostics and manages both halves of the delivery.
 The host retains the mutex, Work and Reply and calls state.test_delivery
 once. See the retained-arena reproducer in BLOCKERS.md. The earlier
-six shared interfaces remain in use. Request projection and single
-u32 storage limits remain.
+six shared interfaces remain in use. In request_json.rs K now
+encodes public fields, including binary64 keys, and chooses UTF-8
+display windows. Rust still projects and visits the public enums.
+Single u32 storage limits remain for the parser, tape and packet.
+Both rows have minimal K files under repro/.
 
-Lean approved 396 sites with 373 residual on both targets. K passed
-297 cases on each of native O3, ASan plus UBSan, Pilot and Wasm.
+Lean approved 408 sites with 379 residual on both targets. K passed
+300 cases on each of native O3, ASan plus UBSan, Pilot and Wasm.
 Rust reproduced 276 vectors. The differential matched one million
 inputs at each of three request entry points, all 1,112,064 Unicode
-scalars in two positions and a million fault tables. Each of 27
+scalars in two positions, a million fault tables and a million
+binary64 patterns. There were 999,510 finite public numbers. Each of 27
 bindings had a skip, overwritten return and stock-answer control.
-All were refused. Twelve handoff mutations were refused after three
-initial survivors gained tests. The 56 earlier samples and 44 targeted
-mutations retain their original results, with four equivalent samples.
+All were refused. The current 80 sampled mutations include 75
+refusals and five documented equivalents. This includes the 56
+earlier samples. The 44 targeted results retain their original
+graph and compiler pin. The separate selection regression also
+refused both mutations.
 
-The earlier seven-group build through jobs passed both targets with 3,469
-approved and 2,333 residual sites. All 49 shared records passed
+The seven-group build through jobs passed both targets with 3,537
+approved and 2,365 residual sites. All 49 shared records passed
 portable and Rust binding tests. The 17-group join stopped at
 editing's stale copy of forma/edit/packet.lsrk. The earlier join
 at aa4e82d684 stopped in origin. One early scratch symlink directed
@@ -41,8 +47,8 @@ merge was recovered from Git's merge tree and checked against the
 working files before proceeding. A subsequent fetch and merge at
 31a620780c brought no further session changes.
 
-Median paired K costs rose 38% for messages, 87% for parse and match
-and 34% for delivery over optimized Rust. See bench.json and research.md
+Median paired K costs rose 31% for messages, 77% for parse and match
+and 32% for delivery over optimized Rust. See bench.json and research.md
 for dispersion and peak memory. No panel or independent review ran
 under the lane restrictions.
 
@@ -67,8 +73,9 @@ Notes and record fixture expectations and the static inventory are
 among the stock failures. Neither the tests nor upstream dependencies
 were changed to make them pass.
 
-The prior repository check exceeded 60 seconds. Seven budget categories
-passed. The other components passed individually, including 22 cap
-tests, issue formatting and 2,475 references across 337 LLP documents.
+The repository check exceeded 60 seconds during reference validation.
+The seven budgets, 22 cap tests and issue formatting passed. The separate
+reference command checked 2,475 references across 337 LLP documents
+and 74,465 files with zero errors or unchecked references.
 The remaining work is with the owners named in NOTES.md and the stock
 test and dependency owners. No change to shipping code is proposed.

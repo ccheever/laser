@@ -302,3 +302,61 @@ no whole-session latency measurement.
 message growth and repeated rendering on retry deserve a separate
 profile. This comparison does not isolate their individual costs.
 Keep the Rust implementation in place.
+
+## Field encoding on Update 7
+
+[observed] The Rust packet writer now belongs solely to the oracle.
+The adapter traverses the public Body and serde_json::Value variants
+and lends each field through SesBody. K determines packet widths,
+checks room for the entire field, writes the tag, length, bytes,
+decimal scale or binary64 key, and returns the next offset. It also
+selects a whole-scalar UTF-8 prefix for Display. The Rust formatter is
+the sink. The K parser and its completed tape have not changed.
+
+[observed] For each of 349,018 successful generated parses the K field
+writer reproduced the independent Rust packet. The remaining 650,982
+inputs exercised diagnostic display and chunking. The generated parser,
+expected-body and request comparisons each had one million inputs.
+For binary64 the bit-level checks covered one million patterns, with
+both zeroes, both infinities, NaNs and positive and negative subnormals.
+The equality key unifies signed zero and preserves all other bits.
+Of these, 999,510 finite values also went through the public Scalar
+constructor. The other 490 have no serde_json Number representation.
+
+[observed] All 300 replay cases passed on native O3, sanitizer, Pilot
+and Wasm. Lean approved 408 sites with 379 residual on each target.
+The 27 current bindings passed all three control sets. The
+[first encoding sample](oracle/sweeps/encoding-first.tsv) missed a
+partial write on a short unsigned integer destination. Checking the
+sentinel byte caught it in the [repeat](oracle/sweeps/encoding.tsv).
+Eleven edits were refused. The remaining edit is equivalent for a
+window beginning at a UTF-8 scalar boundary. The two current manifests
+are [handoff](oracle/sweeps/handoff.json) and
+[encoding](oracle/sweeps/encoding.json).
+
+[inference] A single u32 loan can still fill before the native public
+input limit. Windows suffice for Display, where no earlier state is
+needed. Parsing requires either a retained paged cursor or a resumable
+tokenizer plus segmented tape and packet access. Keep the row partial
+and leave the shipping Rust representation unchanged.
+
+### Cost after moving the packet writer
+
+[observed] [Final paired samples](bench.json) and the
+[handoff measurements](oracle/handoff-bench.json) use the same three
+workloads. The final run again paired eleven batches apiece with
+optimized Rust. Columns give median batch milliseconds, quartiles of
+the paired time differences and separate peak RSS in bytes.
+
+| Batch | Rust | K | Rust control | Paired quartiles | Rust / K peak RSS |
+|---|---:|---:|---:|---|---|
+| Eight owned messages | 4.631 | 6.122 | 4.557 | +29%, +31%, +32% | 2,719,744 / 2,686,976 |
+| Parse and match | 11.607 | 25.429 | 10.537 | +46%, +77%, +115% | 2,818,048 / 2,998,272 |
+| Refuse then admit | 12.278 | 18.786 | 12.277 | +19%, +32%, +70% | 3,096,576 / 3,047,424 |
+
+[inference] None establishes parity. The wide intervals and outlying
+control runs make comparisons between the two builds inconclusive.
+The standalone parse and match workload pays to construct Rust enums
+and enter K again for each field. Profile that boundary separately
+from tokenization when a K caller can keep the tape across operations.
+The experiment does not justify adoption.

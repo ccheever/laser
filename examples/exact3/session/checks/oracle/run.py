@@ -138,6 +138,7 @@ def main():
         assert actual==frozen.read_text(),"reference vectors changed"
         print(len(actual.splitlines()),"vectors matched Rust",flush=True)
         os.environ["SES_BINDINGS"]=str(dest/"session.rs")
+        shutil.copyfile("oracle/adapter/scalars.rs",examples/"encoded.rs")
         shutil.copyfile("oracle/compare.rs",examples/"ses_compare.rs")
         cargo("rustc","-p","exact-session","--example","ses_compare","--",
               "-Copt-level=3",f"-Lnative={dest}","-lstatic=session")
@@ -149,10 +150,10 @@ def main():
             parse_valid_invalid_unsupported=totals[:3],mismatch_match_error=totals[3:])
         print("Unicode, generated and results",output,flush=True)
         from skip import probe
-        skipped,replaced,substituted,faults=probe(cargo,run,tree,target,dest)
+        skipped,replaced,substituted,faults,floats=probe(cargo,run,tree,target,dest)
         report[phase].update(adapter_skips_rejected=skipped,adapter_answers_rejected=replaced,
-                            adapter_stock_rejected=substituted,generated_faults=faults)
-        for name in ("ses_reference.rs","traces.rs","requests.rs","pack.rs","ses_compare.rs"):
+                            adapter_stock_rejected=substituted,generated_faults=faults,binary64=floats)
+        for name in ("ses_reference.rs","traces.rs","requests.rs","pack.rs","encoded.rs","ses_compare.rs"):
             (examples/name).unlink()
     from extensions import additions, case
     tests=replay()

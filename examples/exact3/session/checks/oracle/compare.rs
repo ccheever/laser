@@ -1,6 +1,8 @@
 // Differential generator for the three byte-consuming entry points.
 use exact_session::request_json::{matches_request, parse_expected, Body, Error};
 mod pack;
+use serde_json::Value;
+mod encoded;
 mod k {
     include!(env!("SES_BINDINGS"));
 }
@@ -133,7 +135,12 @@ fn view(input: &str, t: &[u64], data: &[u8], pos: u64, key: &str, expected: &Bod
         "{input:?}"
     );
     let [span, next] = links;
-    let k::SesBody { tag, first, count, scale } = row;
+    let k::SesBody {
+        tag,
+        first,
+        count,
+        scale,
+    } = row;
     let (first, count) = (u64::from(first), u64::from(count));
     let bytes = |a: u64, n: u64| &data[a as usize..(a + n) as usize];
     assert_eq!(
@@ -227,6 +234,11 @@ fn main() {
             "parse {i}: {v:?}"
         );
         if let Some(b) = &value {
+            assert_eq!(
+                encoded::pack(b),
+                want,
+                "numeric and structural packet {i}: {v:?}"
+            );
             assert_eq!(view(&v, &t, &data, 7, "", b), 0, "{i}: {v:?}");
         } else {
             let mut message = [0; 4096];
@@ -236,6 +248,13 @@ fn main() {
             assert_eq!(stored.size as usize, want.len(), "{i}: {v:?}");
             let kind = stored.error.tag;
             assert_eq!(kind as usize, tag, "error {i}: {v:?}");
+            dst[..want.len()].fill(0);
+            let chunk = k::ses_checks_chunk(kind, &message[..want.len()], &mut dst).unwrap();
+            assert_eq!(
+                (chunk, &dst[..want.len()]),
+                (want.len() as i64, want.as_slice()),
+                "chunk {i}: {v:?}"
+            );
             dst[..want.len()].fill(0);
             let n = k::ses_checks_display(kind, &message[..want.len()], &mut dst).unwrap();
             assert_eq!(

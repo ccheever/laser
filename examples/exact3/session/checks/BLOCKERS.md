@@ -265,3 +265,57 @@ treated ids as a read-only input.
 
 I now write `edit ends: Slice[u32], edit ids: Slice[u32]`. A diagnostic
 at the parameter list would make the scope of edit clearer.
+
+**session/src/request_json.rs, 274 lines held at partial.** The missing
+capability is a segmented byte and row owner with a cursor that survives
+window changes in the shared parser and canonical packet. I reran
+`laser check` on [repro/narrow.lsrk](repro/narrow.lsrk) on 3214567e.
+
+```text
+[LSR0105] Error line 2:2 (45..57): storage index or extent: expected `u32`, found `u64`
+```
+
+A public diagnostic can now span many loans. Parsing still has to
+preserve a partially read escape, decimal or object key and retain the
+full document's sibling links. A long native str or a smaller document
+with too many seven-word nodes can exceed a loan. The reproducer shows
+the single-loan limit. A paged cursor is an open implementation and
+shared-interface request. This is not a claim that K cannot implement
+paging.
+
+### SesBody argument passing
+
+In the first isolated native probe the Rust visitor passed a row by
+value. The generated field writer borrows the 24-byte record.
+
+```text
+error[E0308]: mismatched types
+expected `&SesBody`, found `SesBody`
+```
+
+The probe and production visitor now pass &row. Naming the borrow
+in the K declaration would make it easier to predict the generated
+Rust signature.
+
+### Final joined and repository checks on 3214567e
+
+The full 17-group [joined check](oracle/steer-join.json) at 31a620780c
+again stopped with `Join failed vendor/forma/edit/packet.lsrk` in
+editing. The seven-group subset through jobs passed on both targets,
+with 3,537 approved and 2,365 residual sites per target. All 49 record
+round trips passed. The extra files did not change the shared layouts.
+
+`npm run check` passed the budgets, 22 of 22 cap tests and issue
+formatting. The aggregate command exited 1 with the following output.
+
+```text
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+2 check(s) failed in 60.01s.
+```
+
+Running the same reference checker separately gave the following.
+
+```text
+ref-check: ok — 337 LLP docs, 2475 refs in 74465 files, 0 errors, 0 unchecked
+```

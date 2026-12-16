@@ -78,7 +78,12 @@ impl Loan {
         let mut links = [0; 2];
         assert!(k::ses_checks_node(&self.t, &self.data, pos, &mut row, &mut links).unwrap());
         let [key, next] = links;
-        let k::SesBody { tag, first, count, scale } = row;
+        let k::SesBody {
+            tag,
+            first,
+            count,
+            scale,
+        } = row;
         let (first, count) = (u64::from(first), u64::from(count));
         let mut child = first;
         let members = (0..count).map(|_| {
@@ -110,20 +115,19 @@ impl fmt::Display for Error {
             Self::Invalid(s) => (1, s.as_bytes()),
             Self::Unsupported(s) => (2, s.as_bytes()),
         };
-        // Public constructors can supply an arbitrary message. Lend UTF-8
-        // windows without splitting a scalar at the ABI length boundary.
-        let mut tail = std::str::from_utf8(text).unwrap();
+        // Pass one extra byte so K can choose the last whole scalar.
+        let mut tail = text;
+        let mut dst = vec![0; text.len().min(65536)];
         loop {
-            let n = tail.floor_char_boundary(65536);
-            let (part, rest) = tail.split_at(n);
-            let mut dst = vec![0; n];
-            let wrote = k::ses_checks_display(tag, part.as_bytes(), &mut dst).unwrap();
-            assert_eq!(wrote, n as i64);
-            f.write_str(std::str::from_utf8(&dst).unwrap())?;
-            if rest.is_empty() {
+            let window = &tail[..tail.len().min(dst.len() + 1)];
+            let wrote = k::ses_checks_chunk(tag, window, &mut dst).unwrap();
+            let n = usize::try_from(wrote).unwrap();
+            assert!(n > 0 || tail.is_empty());
+            f.write_str(std::str::from_utf8(&dst[..n]).unwrap())?;
+            tail = &tail[n..];
+            if tail.is_empty() {
                 return Ok(());
             }
-            tail = rest;
         }
     }
 }
@@ -139,10 +143,7 @@ impl Body {
 
 impl PartialEq for Body {
     fn eq(&self, other: &Self) -> bool {
-        let (mut a, mut b) = (vec![], vec![]);
-        packet::pack(self, &mut a);
-        packet::pack(other, &mut b);
-        k::ses_body_equal(&a, &b).unwrap()
+        k::ses_body_equal(&packet::pack(self), &packet::pack(other)).unwrap()
     }
 }
 
@@ -166,10 +167,7 @@ pub fn matches_request(
     expected_body: Option<&Body>,
     issued: &[(String, String, Vec<u8>)],
 ) -> Result<bool, String> {
-    let mut packet = vec![];
-    if let Some(value) = expected_body {
-        packet::pack(value, &mut packet);
-    }
+    let packet = expected_body.map(packet::pack).unwrap_or_default();
     let (method, url, body) = issued
         .first()
         .map(|(m, u, b)| (m.as_bytes(), u.as_bytes(), b.as_slice()))
