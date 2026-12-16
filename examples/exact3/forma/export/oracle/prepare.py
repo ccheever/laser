@@ -14,6 +14,11 @@ def projection():
 
 
 def instrument(c, dst, example):
+    import importlib.util
+    spec=importlib.util.spec_from_file_location("batch_trace",local/"trace.py")
+    tracer=importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(tracer)
+    example=tracer.instrument(c,dst,example)
     # Keep the private oracle bodies intact in a separate example crate.
     root = dst.parents[1]
     inputs = set()
@@ -31,6 +36,9 @@ def instrument(c, dst, example):
     path=dst/"export_dials.rs"
     c.write(path,path.read_text().replace("fn sides(","pub(crate) fn sides(").replace("fn label(","pub(crate) fn label("))
     c.write(path,path.read_text().replace("fn names(","pub(crate) fn names(").replace("fn same(","pub(crate) fn same("))
+    c.write(path,path.read_text().replace("fn modes_of(","pub(crate) fn modes_of(")+(local/"group_probe.rs").read_text())
+    design=(root/"tests/it/export_dials.rs").read_text().split("const DESIGN: &str = ",1)[1].split('";',1)[0]+'"'
+    c.write(dst/"dial_design.rs",design)
     path=dst/"export_kinds.rs"
     c.write(path,re.sub(r"(?m)^fn (keyword_curve|bezier|members)\(", r"pub(crate) fn \1(",path.read_text()))
     example=example.replace("// colour codec",Path("color/oracle/colorpack.rs").read_text().split("fn chalf")[0])
@@ -48,7 +56,7 @@ def bypass(c,src,group):
     p=src/"export.rs"
     s=p.read_text()
     s=s[:s.index("pub fn is_own(")]+(a/"metadata.rs").read_text()+s[s.index("/// A colour object as Forma writes it"):]
-    s=s[:s.index("pub(crate) fn contexts(")]+projection()+s[s.index("fn side("):s.index("pub(crate) fn branch(")]
+    s=s[:s.index("pub(crate) fn contexts(")]+projection()+s[s.index("fn side("):s.index("/// The line of token")]
     c.write(p,s.replace("mod refs;","pub(crate) mod refs;"))
     p=src/"export_dials.rs"
     s=p.read_text()
@@ -60,6 +68,13 @@ def bypass(c,src,group):
     code=(a/"dials.rs").read_text().replace("// wide codec",pack+read)
     s=s[:s.index("fn same(")]+code+s[s.index("pub(crate) fn candidate("):]
     c.write(p,s[:s.index("fn names(text: &str")]+s[s.index("fn modes_of("):])
+    s=p.read_text()
+    codec=Path("check/oracle/design.rs").read_text().split("pub(crate) fn design(")[0]+(a/"dial_packet.rs").read_text()
+    offer=(a/"offers.rs").read_text().replace("// codec",codec)
+    text=s[:s.index("pub(crate) fn candidate(")]+offer+s[s.index("pub(crate) struct Dialed"):s.index("pub(crate) fn dials(")]
+    text+=(a/"group.rs").read_text()+(a/"marks.rs").read_text()
+    text+="fn impacts(cur:&Folding,current:&str,changes:&mut [DialChange],vocab:&Vocab){\n"+s[s.index("    let fold = |ops:"):s.index("    pins\n}",s.index("    let fold = |ops:"))]+"}\n"
+    c.write(p,text+s[s.index("use crate::export::label;"):])
     p=src/"export_kinds.rs"
     s=p.read_text()
     s=s[:s.index("fn keyword_curve(")]+(a/"kinds.rs").read_text()+s[s.index("fn family_json("):]
@@ -70,4 +85,10 @@ def bypass(c,src,group):
     s=p.read_text().replace('header(incoming).and_then','header(incoming).as_ref().and_then').replace('let axes = header(&base)','let axes = header(&base).as_ref()')
     s=s[:s.index("fn baseline_for(")]+(a/"baseline.rs").read_text()+s[s.index("/// Re-import a Forma export"):]
     c.write(p,s)
-    return ["export/refs.rs","export.rs (metadata, contexts, branch, sides)", "export_dials.rs (names, sides, label and CSS comparison)", "export_kinds.rs (curves, members and JSON comparison)", "export/reimport.rs (baseline_for)"]
+    p=src/"export_batch.rs"
+    s=p.read_text()
+    body=s[:s.index("fn judged_on(")]+(a/"batch.rs").read_text()
+    body+=s[s.index("pub(crate) enum Planned"):s.index("/// The proposal judged whole")]
+    body+=(a/"rounds.rs").read_text()+s[s.index("fn block<"):s.index("/// The digest of the design")]
+    c.write(p,body+(a/"own.rs").read_text()+s[s.index("#[cfg(test)]"):])
+    return ["export_batch.rs (judgement, selection, settlement actions and own_digest)", "export/refs.rs","export.rs (metadata, contexts, branch, sides)", "export_dials.rs (names, sides, label, CSS comparison, candidates, groups, movement and pins)", "export_kinds.rs (curves, members and JSON comparison)", "export/reimport.rs (baseline_for)"]

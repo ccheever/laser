@@ -17,3 +17,13 @@ dials	folded	same=true	same=false
 kinds	curve	a: 0.25	a: 0.26
 kinds	list_quote	c==39	c==38
 kinds	numeric	if tag==11:	if tag==10:
+batch	alone	(bits&16)!=0	(bits&16)==0
+batch	pins	answer==6	answer==5
+batch	past	>=12 and	>12 and
+batch	trial	if p>start:	if p<start:
+batch	owner	if table[slot+2]==0:	if table[slot+2]!=0:
+marks	filter	not holds: continue	holds: continue
+marks	omission	if lost!=0:	if lost==0:
+offers	agreement	if not forma_export_same_css(a: s.tail	if forma_export_same_css(a: s.tail
+offers	movement	if not joint and unchanged	if joint and unchanged
+offers	grouping	status=3	status=2

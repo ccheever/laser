@@ -3,7 +3,11 @@
 @export_abi
 pub fn forma_export_branch(s: Slice[u8],dark: bool) -> u32:
 	facets no_gc, fuel
-	let field=s.read_u32_le(0)+28
+	return forma_ex_branch(s:,token: s.read_u32_le(0),under: 4,modes: 8,dark:)
+
+fn forma_ex_branch(s: Slice[u8],token,under,modes: u32,dark: bool) -> u32:
+	facets no_gc, fuel
+	let field=token+28
 	var best: u32=0
 	var result: u32=0
 	for i in 0..<forma_count(s:,field:):
@@ -14,12 +18,12 @@ pub fn forma_export_branch(s: Slice[u8],dark: bool) -> u32:
 		var holds=true
 		for j in 0..<n:
 			let pair=forma_entry(s:,field: terms,i: j)
-			if not dark and forma_xmember(s:,key: s.tail(forma_string_pos(data: s,field: pair)).take(forma_count(s:,field: pair)),field: 4):
+			if not dark and forma_xmember(s:,key: s.tail(forma_string_pos(data: s,field: pair)).take(forma_count(s:,field: pair)),field: under):
 				holds=false
 				break
 			var found=false
-			for k in 0..<forma_count(s:,field: 8):
-				let mode=forma_entry(s:,field: 8,i: k)
+			for k in 0..<forma_count(s:,field: modes):
+				let mode=forma_entry(s:,field: modes,i: k)
 				if forma_xeq(s:,a: pair,b: mode) and forma_xeq(s:,a: pair+4,b: mode+4):
 					found=true
 					break

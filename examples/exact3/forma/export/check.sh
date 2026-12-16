@@ -10,6 +10,6 @@ export PYTHONPATH="oracle${PYTHONPATH:+:$PYTHONPATH}"
 mkdir -p "$TMPDIR"
 case "${1:-}" in
   harvest) exec python3 oracle/group.py export harvest ;;
-  audit) shift; exec python3 oracle/group_audit.py export "$@" ;;
+  audit) shift; exec python3 export/oracle/sweep.py export "$@" ;;
   *) exec python3 export/oracle/run.py "$@" ;;
 esac

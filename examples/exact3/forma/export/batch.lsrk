@@ -1,0 +1,143 @@
+// Match a diagnostic to its token span, falling back to a dial on that
+// line. The design packet preserves declaration order within each table.
+fn forma_ex_line(s: Slice[u8],line,field: u32) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=forma_count(s:,field:)
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let row=forma_entry(s:,field:,i: mid)
+		if s.read_u32_le(row+4)<=line: lo=mid+1
+		else: hi=mid
+	if lo==0: return 0
+	let row=forma_entry(s:,field:,i: lo-1)
+	var last=s.read_u32_le(row+4)
+	if field==12:
+		let n=forma_count(s:,field: row+28)
+		if n!=0: last=s.read_u32_le(forma_entry(s:,field: row+28,i: n-1)+12)
+	if line>last: return 0
+	return row
+
+// Unattributed diagnostics invalidate the entire assignment. The table
+// maps each operation name to its first member. IDs are one based.
+@export_abi
+pub fn forma_export_blame(s,ops: Slice[u8],lines: Slice[u32],edit table: Slice[u32],edit ids: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let count=table.len/3
+	if count==0 or ids.len<lines.len: return FORMA_SHORT
+	for i in 0..<count: table[3*i+2]=0
+	var p: u32=0
+	while p<ops.len:
+		let member=ops.read_u32_le(p)
+		let n=ops.read_u32_le(p+4)
+		p+=8
+		let slot=forma_bucket(data: ops,key: ops.tail(p).take(n),table:,start: 0,count:)
+		if slot==FORMA_SHORT: return slot
+		if table[slot+2]==0:
+			let used=forma_bucket_set(edit table:,p: slot,off: p,size: n,value: member)
+		p+=n
+	for i in 0..<lines.len:
+		var row=forma_ex_line(s:,line: lines[i],field: 12)
+		if row==0: row=forma_ex_line(s:,line: lines[i],field: 8)
+		if row==0: return 0
+		let key=s.tail(forma_string_pos(data: s,field: row)).take(forma_count(s:,field: row))
+		let slot=forma_bucket(data: ops,key:,table:,start: 0,count:)
+		if slot==FORMA_SHORT or table[slot+2]==0: return 0
+		ids[i]=table[slot+2]
+	return lines.len
+
+// head[0..3] holds the active interval and the stack height. A split
+// leaves its right half on the stack until the left half has published.
+// The next command is the width of the active interval. A zero ends work.
+@export_abi
+pub fn forma_export_judge(reply: u32,bytes: u64,blame: Slice[u32],edit work: Slice[u64],edit head: Slice[u32],edit order: Slice[u32],edit rejected: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=order.len
+	if head.len<67 or rejected.len<n or work.len!=4: return FORMA_SHORT
+	if reply==0:
+		head[0]=0
+		head[1]=n
+		head[2]=3
+		for i in 0..<n:
+			order[i]=i
+			rejected[i]=0
+		if forma_spent(work): return 0
+		return n
+	let start=head[0]
+	let stop=head[1]
+	if start>=stop or stop>n: return FORMA_SHORT
+	if reply==2 and blame.len>0:
+		for i in 0..<blame.len:
+			if blame[i]==0 or blame[i]>n: return FORMA_SHORT
+			rejected[blame[i]-1]=1
+		var p=start
+		for i in start..<stop:
+			if rejected[order[i]]==0:
+				order[p]=order[i]
+				p+=1
+		head[1]=p
+		if p>start:
+			if forma_spend(edit state: work,amount: bytes)!=0 or forma_spent(work): return 0
+			return p-start
+	else if reply!=1:
+		if stop-start==1: rejected[order[start]]=1
+		else:
+			if forma_spend(edit state: work,amount: bytes)!=0 or forma_spent(work): return 0
+			let mid=start+(stop-start)/2
+			let top=head[2]
+			head[top]=mid
+			head[top+1]=stop
+			head[2]=top+2
+			head[1]=mid
+			return mid-start
+	if head[2]==3 or forma_spent(work): return 0
+	let top=head[2]-2
+	head[2]=top
+	head[0]=head[top]
+	head[1]=head[top+1]
+	return head[1]-head[0]
+
+// Kind and Colour have live lines. Keep a possible dial out of the joint
+// trial until the dial has declined it. A refused member never runs again.
+@export_abi
+pub fn forma_export_rounds(plans: Slice[u32],alone: bool,edit ids: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	for i in 0..<plans.len:
+		let bits=plans[i]
+		if (bits&3)==0 or (bits&12)!=0: continue
+		if ((bits&16)!=0)!=alone: continue
+		if n==ids.len: return FORMA_SHORT
+		ids[n]=i
+		n+=1
+	return n
+
+// A callback reply is consumed once. The returned action says which
+// projection of it to transfer into the held plan.
+@export_abi
+pub fn forma_export_settle(old,answer: u32,equal: bool,edit state: Slice[u32]) -> u32:
+	if state.len<3: return FORMA_SHORT
+	if answer==5: return 0
+	if answer==2 and old==2:
+		if not equal: state[2]=1
+		return 1
+	state[2]=1
+	if old==3:
+		if answer==4: return 2
+		if answer==6:
+			state[0]+=1
+			return 3
+		if answer==0:
+			state[1]=1
+			return 4
+	state[1]=1
+	return 1
+
+@export_abi
+pub fn forma_export_own_digest(checked,exported: bool,errors: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not checked: return 0
+	if exported: return 1
+	for i in 0..<errors.len:
+		if errors.len-i>=12 and errors.eq_at(i,b"expands past"): return 2
+	return 0

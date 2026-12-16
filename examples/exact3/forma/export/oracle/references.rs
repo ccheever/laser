@@ -56,6 +56,7 @@ fn references(){
     docs.push(malformed.clone());
     malformed["modifiers"]["mode"]["contexts"]=json!([]);
     docs.push(malformed);
+    docs.push(json!({"sets":{"exact":{"sources":[{"$extensions":{"exact":{"export":"forma-dtcg/1","contexts":[]}}}]}},"modifiers":{"mode":{"contexts":{}}}}));
     for doc in docs{
         let s=doc.to_string();
         let mut out=vec![];
@@ -63,10 +64,10 @@ fn references(){
         record(1,s.as_bytes(),&[],&out);
         record(2,s.as_bytes(),&[],&contexts(&doc));
     }
-    for r in ["#", "#/sets/a~1b~0/0", "#/sets/a~1b~0/00", "#/sets/set", "#/sets/cycle", "#/sets/set ", " #", "", "other", "#x", "#/sets/empty"]{
+    for r in ["#", "#/sets/a~1b~0/0", "#/sets/a~1b~0/00", "#/sets/set", "#/sets/cycle", "#/sets/set ", " #", "", "other", "#x", "#xsets/set", "#/sets/empty"]{
         let tree=json!({"$root":{"$value":false},"": {"x":{"$value":1}},"$description":{},"a":{"$root":{"$value":null},"b":{"$value":"β"},"$skip":{"$value":1}}});
         let d=json!({"sets":{"a/b~":[tree],"set":{"sources":[tree,{"x":{"$value":2}}]},"cycle":{"sources":[{"$ref":"#/sets/cycle"}]},"empty":{"sources":[]}},
-            "modifiers":{"mode":{"contexts":{"a":null,"b":[{"$ref":r}],"c":[tree,42,{"$ref":1}]}}}});
+            "modifiers":{"mode":{"contexts":{"a":null,"b":[{"$ref":r},{"$value":1}],"c":[tree,42,{"$ref":1}]}}}});
         record(3,d.to_string().as_bytes(),&50000u32.to_le_bytes(),&tokens(&d,50000))
     }
     let d=json!({"modifiers":{"mode":{"contexts":{"x":[{"a":{"$value":1}}]}}}});

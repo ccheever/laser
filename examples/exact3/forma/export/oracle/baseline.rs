@@ -9,9 +9,13 @@ fn baselines(){
     let b=two.to_string();
     let p=plain.to_string();
     let q=other.to_string();
+    let empty=json!({"modifiers":{"mode":{"contexts":{}}}});
+    let first=json!({"modifiers":{"mode":{"contexts":{"x":[],"y":[]}}}});
+    let e=empty.to_string();
+    let g=first.to_string();
     let bad="{".to_owned();
-    for doc in [&plain,&one,&other,&json!({})]{
-        for list in [vec![&a],vec![&b],vec![&q],vec![&a,&a],vec![&b,&a],vec![&q,&b,&b],vec![&p,&a],vec![&bad,&a],vec![&a,&b,&bad],vec![&p,&p]] {
+    for doc in [&plain,&one,&other,&empty,&first,&json!({})]{
+        for list in [vec![&a],vec![&e],vec![&g],vec![&b],vec![&q],vec![&a,&a],vec![&b,&a],vec![&q,&b,&b],vec![&p,&a],vec![&bad,&a],vec![&a,&b,&bad],vec![&p,&p]] {
             let mut input=vec![0;4];json_wire(doc,&mut input);
             let mut x=vec![];
             let mut out=vec![];

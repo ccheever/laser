@@ -58,6 +58,10 @@ c.stage.update(approved=b["lean_approved"],residual=b["lean_total"]-b["lean_appr
 assert c.report["compiler_pin"]==c.compiler_pin() and c.report["tool_sha256"]==c.tools()
 for p in list(group.glob("*.lsrk")) + list(local.glob("*.rs")) + list(local.glob("*.lsrk")) + [vectors]:
     assert p.read_bytes()==(mirror/p).read_bytes(),p
-c.report["scope"]="Export differential only"
-c.write(group/"evidence.json",json.dumps(c.report,indent=2)+"\n")
+c.report["scope"]="Export subgroup, substitutions in rung3.bypassed"
+if sys.argv[1:]!=["differential"]:
+    import integrate
+    integrate.run()
+
+c.write((c.work if sys.argv[1:]==["differential"] else group)/"evidence.json",json.dumps(c.report,indent=2)+"\n")
 print("Export",c.report["rung2"]["vectors"],"vectors",r["passed"],"tests",len(c.report["rung2"]["refused"]),"faults")

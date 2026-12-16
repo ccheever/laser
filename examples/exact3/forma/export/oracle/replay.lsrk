@@ -1,4 +1,6 @@
 fn forma_export_probe(op: u32,s,x: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if op>=16 and op<=18: return forma_ex_mark_probe(op:,s:,edit dst:)
+	if op==14 or op==15: return forma_ex_batch_probe(op:,s:,x:,edit dst:)
 	if op==9: return forma_export_read_css(s:,edit dst:)
 	if op==11: return forma_export_curve(s:,edit dst:)
 	if op==12: return forma_export_members(s:,edit dst:)

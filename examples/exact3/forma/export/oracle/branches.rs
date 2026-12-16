@@ -8,7 +8,7 @@ fn branches(){
             record(4,s.as_bytes(),&[dial as u8],&out)
         }
     }
-    for src in ["forma t\n\ntheme\n  x = #fff\n","forma t\n\naxes\n  x = a | b\n  y = c | d\n\ntheme\n  token = #fff\n    when x=b: #aaa\n    when x=b y=d: #333\n"]{
+    for src in ["forma t\n\ntheme\n  x = #fff\n","forma t\n\naxes\n  x = a | b\n  y = c | d\n\ntheme\n  token = #fff\n    when x=b y=d: #333\n    when x=b: #aaa\n"]{
         let f=crate::check(src,&crate::Vocab::default()).unwrap();
         let packet=crate::export::projection::axis_packet(&f);
         for c in crate::export::contexts(&f){
