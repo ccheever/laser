@@ -53,5 +53,6 @@ if __name__=='__main__' and sys.argv[1:]==['--joined']:
     print(result['tests'],len(result['refused']))
 elif __name__=='__main__':
     path=Path(os.environ['KMUTATE_ROOT'])/'tree_replay.lsrk'
-    path.write_text(code()+'\n'+tests())
+    part=sys.argv[1] if len(sys.argv)>1 else None
+    path.write_text(code(part)+'\n'+tests(part))
     os.execv(os.environ['LASER'],[os.environ['LASER'],'test',str(path),'--json'])

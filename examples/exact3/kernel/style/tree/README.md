@@ -60,3 +60,10 @@ The tree benchmark builds a chain, resolves inherited rows, clones the
 graph and drops both copies. Compare the same outputs on stock and
 integrated release builds before timing. Report the paired median over
 nine alternating rounds with a stock control and peak process RSS.
+
+## Computed snapshot interface
+
+For StyleNodeRef::computed_style, ks_tree_compose owns the inherited
+source plan in a KsPropertySnapshot. ks_tree_plan_next enumerates the
+committed transfers in StyleId order. Source carriers stay live through
+the final typed copy.

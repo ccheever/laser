@@ -151,3 +151,24 @@ environment adapters. calc/oracle/bridge.rs now declares
 `flattened(n: &Node)`. Drop the second argument at both calls
 in env.rs and cells.rs. The group runner adapts these signatures
 in its disposable Cargo overlay only.
+
+## Retained cascade
+
+Keep one KsTreeRow, one tag and one u64 color payload per occupied
+node slot in graph order, plus a KsColorTable with count initially
+zero. Call ks_tree_project after every accepted create, reset,
+property, style or relative write. It updates the same slot or appends
+at count after checking capacity, masks, UTF-8 and the packed color.
+Pass all ones for a missing named text ID. The navigation and controls
+bits mean property presence on this node. Links are read at query time.
+The published prefix must stay together with the payload registry and
+graph. Clone or retire them together.
+
+ks_tree_resolve takes a zero-based origin and the current metric column.
+Pass modes 0 through 3 for source, computed, says and starts. Its high
+word selects the result. Zero is absent or false. One selects the node
+at the zero-based low word. Two selects a platform template. Three
+selects a zero-based named text ID. Four selects document style. Five
+means true. Six rejects a bad origin, mode, row or ancestor chain.
+For TextColor use the computed result as the source for ks_tree_ink
+with the same color table. Tag seven refuses a missing or invalid read.
