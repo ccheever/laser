@@ -2,6 +2,31 @@
   "seed": 1,
   "vectors_sha256": "57bab5309f4a309cb4c9c07f259dbfd6d12ee034e3e614fafe418c06c9b614f1",
   "files": {
+    "codec.lsrk": {
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "source_sha256": "c8be744bd9b7c9d352f54fe73ba3306d209527f298df379e976740afd625a7cd",
+      "tests_sha256": "69d22bfa59c2ec2c8872510c45894a97f4826ff4a549fc18ef8a51996eb357a6",
+      "sample_sha256": "a06d94116e5fcddbc348333fec8768bc9b54e3e804d863b3cfa3ac8b948073a4",
+      "seeded": 40,
+      "refused": 37,
+      "survived": [
+        [
+          "26",
+          "false",
+          "true"
+        ],
+        [
+          "29",
+          "array",
+          "false"
+        ],
+        [
+          "30",
+          "not gds_write_close(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice())",
+          "false"
+        ]
+      ]
+    },
     "decisions.lsrk": {
       "source_sha256": "54b5defeb732886485040628f2ea89dc0816856d1623a8d50767a7bc0d490d2e",
       "tests_sha256": "dad106e5a2481b597cf7b586441c397228759ea1b01374dd7276104ea3f448d1",
@@ -46,6 +71,26 @@
         ]
       ],
       "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64"
+    },
+    "dispatch.lsrk": {
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "source_sha256": "a1ea4b225b1faf6f8e767af7d15e94d6314f0c96f2709d1b73145e55a6cf92dd",
+      "tests_sha256": "d695c889a907dd08f193300e5f0c9670dd15523cc666c4f2c7de689d554a4c0c",
+      "sample_sha256": "e7a28c80c735922bc538ba8f7ab539b0760c60c21763be292f0005526bfd534d",
+      "seeded": 40,
+      "refused": 38,
+      "survived": [
+        [
+          "21",
+          "0",
+          "1"
+        ],
+        [
+          "22",
+          "1",
+          "2"
+        ]
+      ]
     },
     "lifecycle.lsrk": {
       "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
@@ -160,56 +205,51 @@
     },
     "scalar.lsrk": {
       "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "source_sha256": "ed65d261eb2a4816f34bcdbb6215946f14735bb5db4df51f9fd61ca171aff804",
-      "tests_sha256": "67bebf29e24f5c32873d8e1c19d660ee015f3149240019e2095d45a41f408ed3",
-      "sample_sha256": "e77742d1d2825a42238636d9052092b5d16013f212f3818eb516251d5c6761d1",
+      "source_sha256": "a03767018ae6e4edcaf006123c01a1baf1190eae00e83959b198b5c2db427e9e",
+      "tests_sha256": "19d3a7ebf38d45e1a5527d8001266c00dbe3caa6d9e2a6c690995551551fcdad",
+      "sample_sha256": "47336e44dd3605b3a2daaf1d63b245da39effc40d4ecd05002c2fb9facc1fba5",
       "seeded": 40,
-      "refused": 31,
+      "refused": 32,
       "survived": [
         [
-          "16",
+          "15",
           "false",
           "true"
         ],
         [
-          "42",
+          "102",
           "false",
           "true"
         ],
         [
-          "57",
-          "false",
-          "true"
-        ],
-        [
-          "67",
-          "read.status!=1",
-          "false"
-        ],
-        [
-          "77",
-          "false",
-          "true"
-        ],
-        [
-          "80",
-          "false",
-          "true"
-        ],
-        [
-          "80",
+          "111",
           "old.status!=1",
           "false"
         ],
         [
-          "95",
+          "111",
           "false",
           "true"
         ],
         [
-          "98",
+          "122",
+          "false",
+          "true"
+        ],
+        [
+          "126",
+          "false",
+          "true"
+        ],
+        [
+          "129",
           "rows.at(i).claims!=0",
           "false"
+        ],
+        [
+          "137",
+          "false",
+          "true"
         ]
       ]
     },

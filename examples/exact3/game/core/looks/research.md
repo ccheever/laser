@@ -952,3 +952,35 @@ implementations require game code. The directory lacks the live
 Indexed neighbor and failure operations. Shape equality does not imply
 the same custom Data decoder. See [the requests](NOTES.md#for-the-lead)
 for these two remaining partial rows.
+
+### Verification and attempted faults
+
+The clean run used 6b87f7257b. The Rust-free build and benchmark used
+the same library. All three builds produced byte-identical artifacts.
+
+| Artifact | Bytes | SHA-256 |
+| --- | ---: | --- |
+| looks.lsrk | 601879 | 24d4f2c74f6c6a8cf5237102cef340953da18ccf22368ea2da2d59ebcd891b8f |
+| liblooks.a | 362290 | a4648720a31cf6d3c95dc6538105307d62f2d273f3a9922a1a83abd60959789c |
+| looks.wasm | 327990 | edc170c8662ddc0c3b392561acc7b7501928dccae291a3ca420590b6be91f657 |
+
+Both target checks approved 4,418 of 8,451 sites. The benchmark ran
+eight pairs of 50,000 restores. Median totals were 3,364,566 ns Rust
+and 2,523,272.5 ns K. The median paired K minus Rust delta was
++164,842.5 ns on this shared machine. Both states occupied 128 bytes
+including the Rust observer. The timing is too variable to rank them.
+
+Only the three changed implementation files were swept. Seed 1 refused
+38/40 dispatch, 32/40 scalar and 37/40 codec edits, with no timeouts.
+An invalid scalar tag initially survived because the array open event
+caught a bad graph independently. A scalar test now detects that fault.
+The retained equivalent changes are explained per site in
+[the survivor table](mutation-survivors.tsv). Including unchanged
+receipts, the report covers 652 refusals and 28 equivalents in 680
+attempts. The driver checks source, test and vector digests before reuse.
+
+The aggregate provider check failed before compilation because Core
+and Data have different records and test snapshots. Running the lead's
+oracle/build.sh independently checked the current sources on both
+targets, with 8,870 of 16,124 sites approved and all 903 public
+functions exported on Wasm. That result leaves the provider check open.
