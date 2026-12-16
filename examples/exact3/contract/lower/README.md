@@ -539,20 +539,22 @@ The command checks each path against the pinned tree and [partition](GROUPS.tsv)
 It counts unpublished groups as untouched and follows the brief's newline
 split when a group uses physical lines. Each checked-in row has one writer.
 
-Excluded scaffolding at 513a16a27 plus the lead changes below is
-counted by physical lines in directly held source and driver files.
-Data, generated bindings and constant projections are excluded.
+Run `python3 -B oracle/scaffolding.py` from the checkout to reproduce
+the physical line counts below. The harness rows include tracked
+sources in oracle directories and the check.sh drivers. Adapter
+subdirectories have separate rows. Rust includes .inc fragments.
+Shared K tests are the lead's direct sibling tests. The table excludes
+vendored sources, data files and generated build output. None of these
+lines contributes to the Rust coverage totals.
 
-| Directory | Rust | Python | K | JavaScript | Shell including check.sh |
-|---|---:|---:|---:|---:|---:|
-| oracle | 824 | 927 | 220 | 36 | 26 |
-| oracle/adapter | 267 | 772 | 0 | 0 | 0 |
-| tags/oracle | 1,384 | 356 | 267 | 13 | 28 |
-| tags/oracle/adapter | 584 | 80 | 0 | 0 | 0 |
-| styles/oracle | 9,071 | 1,926 | 2,637 | 13 | 27 |
-| styles/oracle/adapter | 4,015 | 432 | 0 | 0 | 0 |
-| values/oracle | 1,758 | 335 | 350 | 13 | 8 |
-| values/oracle/adapter | 2,077 | 240 | 0 | 0 | 0 |
+| Scope | Rust | Python | K | JavaScript | Shell | C |
+|---|---:|---:|---:|---:|---:|---:|
+| Lead harness | 987 | 2,405 | 3,295 | 109 | 32 | 0 |
+| Lead adapter | 267 | 692 | 0 | 0 | 0 | 0 |
+| Group harnesses | 49,094 | 18,175 | 21,543 | 501 | 455 | 8 |
+| Group adapters | 37,168 | 5,574 | 0 | 0 | 0 | 0 |
+| Shared K tests | 0 | 0 | 6,097 | 0 | 0 | 0 |
+| Total | 87,516 | 26,846 | 30,935 | 610 | 487 | 8 |
 
 For mixed Rust modules, exercising a subset of the behavior through K
 does not establish replay of the entire test file. The inventory
