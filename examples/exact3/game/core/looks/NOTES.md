@@ -1,6 +1,6 @@
 # Looks integration
 
-Append join after base, motion, content and their dependencies.
+Append join after base, shared, motion, content and their dependencies.
 The frozen GcOwner has a
 key range into canonical bytes. The view and frame owners must keep that
 range alive while the row or log entry is visible. GcPhase is constructed
@@ -26,13 +26,10 @@ row root. Call gc_looks_restart_step on begin, clear and restore.
 
 ## For the lead
 
-Update 6 at b6a8643bd. The root build stops before compilation in
-oracle/imports.py on GcProgress. Its isolated declaration has no
-GcStatus and the new diagnostic says "public record GcProgress needs
-a nonempty Copy layout". Please include dependencies in that probe
-and distinguish unsupported sums from missing imports. A direct build
-of the 200-source production join passed both targets. The existing
-vendor pair is intentional per your 15:18 note.
+The transitive record probe now accepts the GcStatus dependency.
+The production and replay joins use the new Game Data prelude.
+Looks uses the lead's shared providers in manifest order. No change
+to the shared declarations is requested for this specialization.
 
 Frames needs an operation provider per game look type for live equality,
 clone, release, until and Lerp. Please supply the generated provider
@@ -126,3 +123,24 @@ name bytes. The field begins at first and the type follows it. A variant
 stores its name as the type and its discriminant in the node argument.
 The record or enum ID and the field tag remain distinct. The declaration
 lives through comparison and refusal formatting only.
+
+
+## Closed scalar history on Update 7
+
+Pass gc_looks_scalar_history a canonical instance key and a sequence
+of u32 values widened to u64. MAX omits the key. Each presentation
+declares one instance and projects its value under the same name.
+Reserve six u64 output words per edit. A capacity of three payload
+slots covers any sequence. One slot covers an insertion and identical
+repeats. On false discard the output, including any prefix already
+written. No arena survives the call.
+
+The first four result words hold current, visible predecessor, typed
+publication and publication birth. Missing values use MAX and missing
+birth uses zero. The last two words hold changes in presentation order
+within the two-frame window, padded with MAX. MAX minus one means
+withdrawal. The pending log owns a separate claim on an immutable
+payload. The instance key is released after final retirement.
+The provider scope and type are fixed for the duration of a call.
+This is one game specialization. A live open game still needs the
+type-specific providers requested above.

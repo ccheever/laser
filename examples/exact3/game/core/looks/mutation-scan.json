@@ -77,13 +77,13 @@
       "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64"
     },
     "log_window.lsrk": {
-      "source_sha256": "53792b5c53d7ed5baebb438cc5078f5d9712427c3f5b7e86fe4d5c70e3818c3a",
-      "tests_sha256": "179a5df920035b06488779fb28d2d2d021d8e418fb60c7d41e59ef7ffcda3463",
-      "sample_sha256": "9bf460187c5f7911c2f95858d956b66f527a61c5d9f1957f06e796a72fa67cb6",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "source_sha256": "39f3d4ca639a58c410ebc3c6f4828e5de88f2684c5b8bd7dd54efa1327e53b34",
+      "tests_sha256": "0e99fb870d5ad8e5bc3fa64e36fb36496faeea47fb57007a0d77b52e9f0ec147",
+      "sample_sha256": "6ec478292bfff245d184886ae37aa91581453d355b8859c899680329757329db",
       "seeded": 40,
       "refused": 40,
-      "survived": [],
-      "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64"
+      "survived": []
     },
     "name_work.lsrk": {
       "source_sha256": "a0b467cc5ef095b1597281f0f9ff0fe2c711936939ca3ebfc039c82e689a9bdd",
@@ -119,8 +119,9 @@
       ]
     },
     "restarts.lsrk": {
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "source_sha256": "aa238e03154f2dca3e8f5a21c2d079f55c3bbd52a96d5ebb6ecddc0ccaa45bd8",
-      "tests_sha256": "e07ab7738cf93425799d168a0ffc4309de323b60132fd37d6f7c95d3c60f1220",
+      "tests_sha256": "8ca9b37bb7c64115df747d0c9d16904a703da4e1a7b0db0fbb584216c0f87912",
       "sample_sha256": "50ebcbc552aaec9c8e5bb383f0cc5474655a5298b16202a880e7fb9f8a4ac0d5",
       "seeded": 40,
       "refused": 38,
@@ -135,8 +136,7 @@
           "false",
           "true"
         ]
-      ],
-      "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64"
+      ]
     },
     "rows.lsrk": {
       "source_sha256": "a22ef1a0c0bbe758d875c2441e573d121cb7809ba4ed6ad425e9b611de8a164e",
@@ -157,6 +157,61 @@
         ]
       ],
       "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64"
+    },
+    "scalar.lsrk": {
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "source_sha256": "ed65d261eb2a4816f34bcdbb6215946f14735bb5db4df51f9fd61ca171aff804",
+      "tests_sha256": "67bebf29e24f5c32873d8e1c19d660ee015f3149240019e2095d45a41f408ed3",
+      "sample_sha256": "e77742d1d2825a42238636d9052092b5d16013f212f3818eb516251d5c6761d1",
+      "seeded": 40,
+      "refused": 31,
+      "survived": [
+        [
+          "16",
+          "false",
+          "true"
+        ],
+        [
+          "42",
+          "false",
+          "true"
+        ],
+        [
+          "57",
+          "false",
+          "true"
+        ],
+        [
+          "67",
+          "read.status!=1",
+          "false"
+        ],
+        [
+          "77",
+          "false",
+          "true"
+        ],
+        [
+          "80",
+          "false",
+          "true"
+        ],
+        [
+          "80",
+          "old.status!=1",
+          "false"
+        ],
+        [
+          "95",
+          "false",
+          "true"
+        ],
+        [
+          "98",
+          "rows.at(i).claims!=0",
+          "false"
+        ]
+      ]
     },
     "spare_index.lsrk": {
       "source_sha256": "bac19833eef242301157f23000ee547ab802dc0112838d2b1ae09dcc52f3231c",
