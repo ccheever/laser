@@ -18,20 +18,895 @@
   ],
   "rung2": {
     "cargo": "cargo build --release --offline --locked -p contract --message-format=json",
-    "oracle": "rustc -O main.rs -l static=view",
+    "oracle": "rustc --edition=2021 -O -Cpanic=abort main.rs -o oracle -L . -l static=view -Awarnings plus Cargo artifact paths, then ./oracle and ./oracle stress",
     "replay": {
       "command": "laser test cases.lsrk --json",
       "passed": 591,
       "failed": 0
     },
     "generated_temp_names": 1000000,
+    "edges": {
+      "command": "laser test edges.lsrk --json",
+      "passed": 22
+    },
+    "wasm_command": "node oracle/wasm.mjs",
     "wasm_replays": 591,
     "refusals": 100,
     "reference_vectors": 491,
     "dash_mutation_failures": 13,
     "bypass_controls": 491,
     "replacement_controls": 491,
-    "operations": 27
+    "operations": 27,
+    "mutations": {
+      "command": "kmutate NAME.lsrk --root . --max 40 --jobs 2 --run 'python3 -B oracle/sweep.py run NAME' --out oracle/mutations/NAME.tsv",
+      "modules": {
+        "writer": {
+          "seeded": 40,
+          "refused": 31,
+          "survived": 9
+        },
+        "temporary": {
+          "seeded": 40,
+          "refused": 40,
+          "survived": 0
+        },
+        "answers": {
+          "seeded": 40,
+          "refused": 39,
+          "survived": 1
+        },
+        "packages": {
+          "seeded": 40,
+          "refused": 34,
+          "survived": 6
+        },
+        "explain": {
+          "seeded": 40,
+          "refused": 39,
+          "survived": 1
+        },
+        "base": {
+          "seeded": 40,
+          "refused": 37,
+          "survived": 3
+        },
+        "reach": {
+          "seeded": 40,
+          "refused": 39,
+          "survived": 1
+        },
+        "server": {
+          "seeded": 40,
+          "refused": 39,
+          "survived": 1
+        },
+        "overrides": {
+          "seeded": 40,
+          "refused": 37,
+          "survived": 3
+        },
+        "icons": {
+          "seeded": 40,
+          "refused": 37,
+          "survived": 3
+        },
+        "shadow": {
+          "seeded": 40,
+          "refused": 36,
+          "survived": 4
+        },
+        "pairs": {
+          "seeded": 40,
+          "refused": 37,
+          "survived": 3
+        },
+        "watch": {
+          "seeded": 40,
+          "refused": 36,
+          "survived": 4
+        },
+        "dispatch": {
+          "seeded": 40,
+          "refused": 40,
+          "survived": 0
+        }
+      },
+      "seeded": 560,
+      "refused": 521,
+      "survivors": 39,
+      "review": "mutation-survivors.tsv"
+    }
   },
-  "rung3": null
+  "rung3": {
+    "stock": {
+      "command": "cargo test --locked --offline --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
+      "exit": 101,
+      "counts": {
+        "ok": 1811,
+        "FAILED": 84,
+        "ignored": 1,
+        "aborted": 0
+      },
+      "output": [
+        "thread 'compile_cost' panicked at contract/cli/tests/compile_cost.rs:87:23: called `Result::unwrap()` on an `Err` value: \"apps/notes/app.contract: 33844307 instructions exceed 33762858; reduce compile work\" note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+        "thread 'llp1248_wave1_bit_identical_plans_across_flagship_apps' panicked at contract/cli/tests/llp1248_wave1.rs:29:37: format_slate failed on $TREE/contract/cli/../../apps/shop/modules/item-entry/module.contract: 1:1 [syntax-expected-declaration] expected `routes`, `font`, `sound`, `type`, `enum`, `data`, `style`, `decoration`, `atom`, `keyframes`, `timeline",
+        "thread 'plain_plans_keep_their_wire_image' panicked at contract/cli/tests/pages.rs:317:5: assertion `left == right` failed   left: \"5e1cbc29f87ab0cefd8283880693dd19e3799f82d0cadb65c254878f30d8933a\"",
+        "thread 'a_ported_entry_that_keeps_no_omissions_is_refused' panicked at contract/cli/tests/ported.rs:159:5: [     \"$TREE/contract/cli/../../apps/forma-starter/app.contract: the omission records differ\",",
+        "thread 'every_app_compiles_to_the_same_plan_through_the_ported_entry' panicked at contract/cli/tests/ported.rs:125:76: called `Result::unwrap()` on an `Err` value: [\"$TREE/contract/cli/../../apps/frame/app.contract: the plan bytes differ\"] ",
+        "thread 'legacy_config_and_pinned_roster_build_and_match_the_web_packagers_schema' panicked at contract/cli/tests/preflight.rs:592:10: called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: \"No such file or directory\" } note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+        "thread 'schema_reports_nested_typos_and_platform_shapes' panicked at contract/cli/tests/preflight.rs:592:10: called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: \"No such file or directory\" } ",
+        "thread 'llp1223_001::llp1223_first_class_typed_ast' panicked at contract/cli/tests/vnext/llp1223_001.rs:31:6: runner boot: \"Refusal { reason: Table, detail: \\\"unrepresented style alternative for style.transition\\\", fix: \\\"repair the plan or launch URL, or regenerate its evaluator links\\\" }\" note: run with `RUST_BACKTRACE=1` environment variable to display a ",
+        "thread 'llp1223_001::llp1223_zero_silent_drop_styles_and_media' panicked at contract/cli/tests/vnext/llp1223_001.rs:31:6: runner boot: \"Refusal { reason: Table, detail: \\\"unrepresented style alternative for style.transition\\\", fix: \\\"repair the plan or launch URL, or regenerate its evaluator links\\\" }\" ",
+        "thread 'llp1223_003::llp1223_real_app_vnext_dogfooding' panicked at contract/cli/tests/vnext/llp1223_003.rs:765:9: assertion `left == right` failed: apps/shop/app.contract drifted from `contract fmt --canonical`   left: \"use normalize as normalizeItemCode from \\\"local/item-code\\\"\\nuse item-entry from \\\"local/item-entry\\\"\\nuse { Icon, BackIcon, ProductCard, M",
+        "thread 'style_chrome_a11y_api_query' panicked at contract/cli/tests/vnext/main.rs:38:6: runner boot: \"implement missing format-7 constructs: {\\\"regions.style-binding.computed\\\": 1}\" "
+      ],
+      "failures": [
+        "a_ported_entry_that_keeps_no_omissions_is_refused",
+        "alert_parts::a_shape_the_source_does_not_prove_stays_as_written",
+        "alert_parts::rows_in_a_part_keep_their_keys_bindings_and_actions",
+        "baked_release::an_adopted_value_replaced_on_screen_is_released_and_reads_the_same",
+        "borders::a_bound_zero_is_a_length_and_a_bound_list_is_refused_by_every_row",
+        "borders::a_longhand_list_is_not_split_and_keywords_ignore_case",
+        "borders::an_empty_font_family_keeps_its_written_bit",
+        "borders::two_value_shorthands_split_into_their_rows",
+        "branch::a_key_action_may_take_the_keyboard_event_with_its_modifiers",
+        "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete",
+        "child_state_lifetime::a_child_state_initializes_from_a_resource_a_derive_and_a_binding_everywhere",
+        "child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state",
+        "child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder",
+        "child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row",
+        "color_scheme::a_bound_normal_follows_the_surrounding_scheme",
+        "compile_cost",
+        "compose::a_view_when_and_a_state_as_name_the_contract_form",
+        "current::a_failure_for_new_arguments_is_not_current_and_a_failed_refresh_is",
+        "current::a_refresh_and_a_with_value_leave_it_current",
+        "current::new_arguments_are_not_current_until_their_answer_lands",
+        "current::the_placeholder_is_not_current_and_the_answer_is",
+        "diagnostics::authored::authored_refusals_name_the_fix",
+        "diagnostics::path_guidance_keeps_missing_table_literal_name_and_segment_errors_distinct",
+        "diagnostics::the_plans_allowlist_is_every_slot_the_body_writes_or_sends_in_slot_order",
+        "diagnostics::type_choices_follow_the_resolver_without_duplicate_or_unavailable_names",
+        "diagnostics::unknown_types_list_named_choices_at_the_original_import",
+        "document::heads_take_no_space_and_the_agent_reports_the_active_one",
+        "document::routes_declare_their_render_and_activation_policies",
+        "document::scroll_document_marks_the_page_scroller_and_nothing_else",
+        "document::the_innermost_active_head_wins_field_by_field",
+        "every_app_compiles_to_the_same_plan_through_the_ported_entry",
+        "forma_icons::a_grouped_row_carries_an_svg_only_icon",
+        "forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind",
+        "headings::font_inherit_clears_every_font_longhand",
+        "insets::dismiss_reaches_the_host_as_a_blur_command",
+        "keyframes::a_keyframe_takes_light_dark_through_a_palette_function",
+        "keyframes::each_names_the_position_and_a_moved_row_reads_its_new_one",
+        "legacy_config_and_pinned_roster_build_and_match_the_web_packagers_schema",
+        "link_runs::a_terminal_entrys_block_link_keeps_inheriting",
+        "lint::a_platform_colour_is_a_plan_literal_never_data",
+        "lint::a_refused_member_does_not_hide_the_other_passes_refusals",
+        "lint::the_element_lint_finds_nothing_in_any_app",
+        "lists::callback_runs_are_bounded_per_evaluation_and_the_trap_is_named",
+        "lists::concat_slice_and_includes_take_list_steps_and_build_bounded_lists",
+        "lists::index_of_and_split_take_list_steps",
+        "live_time::a_formatted_live_time_is_as_wide_without_its_fallback",
+        "live_time::a_runtime_inverted_interval_has_no_range_and_can_recover",
+        "live_time::duration_reservations_keep_the_initial_fields_and_grow_at_hour_digits",
+        "live_time::live_time_advances_without_evaluating_the_app",
+        "live_time::relative_zero_is_now_at_the_instant_and_thirty_seconds_afterward",
+        "llp1223_001::llp1223_first_class_typed_ast",
+        "llp1223_001::llp1223_zero_silent_drop_styles_and_media",
+        "llp1223_003::llp1223_real_app_vnext_dogfooding",
+        "llp1248_wave1_bit_identical_plans_across_flagship_apps",
+        "miswiring::a_template_location_names_its_path",
+        "motion_feel::a_preference_is_a_bool_and_the_boot_fact_is_the_first_answer",
+        "motion_feel::reduced_motion_is_read_by_the_app_and_reanswered_in_one_commit",
+        "named_windows::a_rooted_router_survives_a_reload",
+        "named_windows::a_window_opened_at_a_route_is_rooted_there",
+        "named_windows::the_pages_name_is_the_windows_from_the_first_settle",
+        "packages::exact_content_draws_a_hero_bars_an_empty_state_and_rows",
+        "packages::exact_content_draws_round_buttons_and_answer_tiles",
+        "packages::row_text_puts_its_value_under_its_title_when_both_do_not_fit",
+        "packages::row_text_straight_in_a_section_is_the_row_with_its_value_trailing",
+        "page_transition::a_return_from_being_put_away_runs_its_task_once_and_a_minimize_none",
+        "page_transition::frozen_bakes_false_and_unknown_page_fields_refuse",
+        "plain_plans_keep_their_wire_image",
+        "popover_surface::a_class_choices_active_arm_decides_whether_the_surface_is_authored",
+        "refreshes::a_forced_re_ask_or_a_different_request_is_never_kept",
+        "refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit",
+        "refreshes::a_network_resource_is_asked_the_host_only_when_the_reply_lands",
+        "refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered",
+        "refreshes::an_argument_change_keeps_the_identical_request_in_flight",
+        "rem::a_root_font_size_rescales_rem_and_em_in_one_commit",
+        "rem::the_apps_percentage_follows_the_hosts_size",
+        "rem::the_apps_root_font_size_lands_in_its_commit_over_the_hosts",
+        "schema_reports_nested_typos_and_platform_shapes",
+        "scroll_grows::a_wrapper_that_grows_with_its_scroller_is_named_and_one_that_scrolls_is_not",
+        "segments::two_segments_put_the_panes_on_the_duos_division_and_one_again_stacks_them",
+        "shared_derives::equivalent_sibling_derives_render_without_spending_call_depth",
+        "shared_derives::executable_call_limit_names_the_load_instruction",
+        "sheet_page::a_modal_route_is_on_the_pages_background",
+        "spelling::review_cases_values_in_keyframes_composites_and_author_names",
+        "style_chrome_a11y_api_query"
+      ],
+      "it": {
+        "total": 1928,
+        "retried": {
+          "ok": 481,
+          "FAILED": 34,
+          "ignored": 1,
+          "aborted": 1
+        },
+        "counts": {
+          "ok": 1819,
+          "FAILED": 107,
+          "ignored": 1,
+          "aborted": 1
+        },
+        "aborted": [
+          "stack_depth::deep_whens_fit_a_small_stack"
+        ],
+        "failures": [
+          "alert_parts::a_shape_the_source_does_not_prove_stays_as_written",
+          "alert_parts::rows_in_a_part_keep_their_keys_bindings_and_actions",
+          "baked_release::an_adopted_value_replaced_on_screen_is_released_and_reads_the_same",
+          "borders::a_bound_zero_is_a_length_and_a_bound_list_is_refused_by_every_row",
+          "borders::a_longhand_list_is_not_split_and_keywords_ignore_case",
+          "borders::an_empty_font_family_keeps_its_written_bit",
+          "borders::two_value_shorthands_split_into_their_rows",
+          "branch::a_key_action_may_take_the_keyboard_event_with_its_modifiers",
+          "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete",
+          "child_state_lifetime::a_child_state_initializes_from_a_resource_a_derive_and_a_binding_everywhere",
+          "child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state",
+          "child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder",
+          "child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row",
+          "color_scheme::a_bound_normal_follows_the_surrounding_scheme",
+          "compose::a_view_when_and_a_state_as_name_the_contract_form",
+          "current::a_failure_for_new_arguments_is_not_current_and_a_failed_refresh_is",
+          "current::a_refresh_and_a_with_value_leave_it_current",
+          "current::new_arguments_are_not_current_until_their_answer_lands",
+          "current::the_placeholder_is_not_current_and_the_answer_is",
+          "diagnostics::authored::authored_refusals_name_the_fix",
+          "diagnostics::path_guidance_keeps_missing_table_literal_name_and_segment_errors_distinct",
+          "diagnostics::the_plans_allowlist_is_every_slot_the_body_writes_or_sends_in_slot_order",
+          "diagnostics::type_choices_follow_the_resolver_without_duplicate_or_unavailable_names",
+          "diagnostics::unknown_types_list_named_choices_at_the_original_import",
+          "document::heads_take_no_space_and_the_agent_reports_the_active_one",
+          "document::routes_declare_their_render_and_activation_policies",
+          "document::scroll_document_marks_the_page_scroller_and_nothing_else",
+          "document::the_innermost_active_head_wins_field_by_field",
+          "forma_icons::a_grouped_row_carries_an_svg_only_icon",
+          "forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind",
+          "headings::font_inherit_clears_every_font_longhand",
+          "insets::dismiss_reaches_the_host_as_a_blur_command",
+          "keyframes::a_keyframe_takes_light_dark_through_a_palette_function",
+          "keyframes::each_names_the_position_and_a_moved_row_reads_its_new_one",
+          "link_runs::a_terminal_entrys_block_link_keeps_inheriting",
+          "lint::a_platform_colour_is_a_plan_literal_never_data",
+          "lint::a_refused_member_does_not_hide_the_other_passes_refusals",
+          "lint::the_element_lint_finds_nothing_in_any_app",
+          "lists::callback_runs_are_bounded_per_evaluation_and_the_trap_is_named",
+          "lists::concat_slice_and_includes_take_list_steps_and_build_bounded_lists",
+          "lists::index_of_and_split_take_list_steps",
+          "live_time::a_formatted_live_time_is_as_wide_without_its_fallback",
+          "live_time::a_runtime_inverted_interval_has_no_range_and_can_recover",
+          "live_time::duration_reservations_keep_the_initial_fields_and_grow_at_hour_digits",
+          "live_time::live_time_advances_without_evaluating_the_app",
+          "live_time::relative_zero_is_now_at_the_instant_and_thirty_seconds_afterward",
+          "miswiring::a_template_location_names_its_path",
+          "motion_feel::a_preference_is_a_bool_and_the_boot_fact_is_the_first_answer",
+          "motion_feel::reduced_motion_is_read_by_the_app_and_reanswered_in_one_commit",
+          "named_windows::a_rooted_router_survives_a_reload",
+          "named_windows::a_window_opened_at_a_route_is_rooted_there",
+          "named_windows::the_pages_name_is_the_windows_from_the_first_settle",
+          "packages::exact_content_draws_a_hero_bars_an_empty_state_and_rows",
+          "packages::exact_content_draws_round_buttons_and_answer_tiles",
+          "packages::row_text_puts_its_value_under_its_title_when_both_do_not_fit",
+          "packages::row_text_straight_in_a_section_is_the_row_with_its_value_trailing",
+          "page_transition::a_return_from_being_put_away_runs_its_task_once_and_a_minimize_none",
+          "page_transition::frozen_bakes_false_and_unknown_page_fields_refuse",
+          "popover_surface::a_class_choices_active_arm_decides_whether_the_surface_is_authored",
+          "refreshes::a_forced_re_ask_or_a_different_request_is_never_kept",
+          "refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit",
+          "refreshes::a_network_resource_is_asked_the_host_only_when_the_reply_lands",
+          "refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered",
+          "refreshes::an_argument_change_keeps_the_identical_request_in_flight",
+          "rem::a_root_font_size_rescales_rem_and_em_in_one_commit",
+          "rem::the_apps_percentage_follows_the_hosts_size",
+          "rem::the_apps_root_font_size_lands_in_its_commit_over_the_hosts",
+          "scroll_grows::a_wrapper_that_grows_with_its_scroller_is_named_and_one_that_scrolls_is_not",
+          "segments::two_segments_put_the_panes_on_the_duos_division_and_one_again_stacks_them",
+          "shared_derives::equivalent_sibling_derives_render_without_spending_call_depth",
+          "shared_derives::executable_call_limit_names_the_load_instruction",
+          "sheet_page::a_modal_route_is_on_the_pages_background",
+          "spelling::review_cases_values_in_keyframes_composites_and_author_names",
+          "styles::background_image_takes_one_gradient_and_refuses_the_rest_by_name",
+          "styles_rows::a_class_choice_is_the_class_it_chooses",
+          "styles_rows::explicit_clear_intent_differs_from_a_missing_class_row",
+          "styles_rows::logical_insets_follow_the_positioned_nodes_inherited_direction_after_mount",
+          "styles_rows::non_web_hosts_accept_and_ignore_containment_properties",
+          "styles_rows::order_moves_a_flex_item_and_a_bound_order_moves_it_again",
+          "tables::a_rows_cells_may_come_from_a_for",
+          "theme::a_plan_without_overrides_leaves_another_sessions_its_own",
+          "theme::a_refused_boot_keeps_the_threads_overrides",
+          "theme::a_refused_candidate_and_a_nested_boot_leave_the_live_sessions_roles",
+          "theme::a_reload_with_other_overrides_re_presents",
+          "theme::a_role_replaced_by_a_tint_role_paints_the_tint",
+          "theme::an_overridden_role_is_replaced_where_the_kernel_resolves_it",
+          "theme::an_unbound_resolve_beside_another_session_asserts",
+          "theme::two_plans_each_read_their_own_names",
+          "theme::white_on_an_accent_fill_is_not_one_scheme",
+          "timelines::a_row_outside_its_grammar_is_refused_by_name",
+          "top_layer_inheritance::a_modal_dialog_escapes_an_inert_ancestor_but_not_its_own_inert",
+          "top_layer_inheritance::an_open_popover_inherits_inert_visibility_and_pointer_events",
+          "transform_binding::dynamic_transform_values_are_not_rejected_from_their_initial_values",
+          "typography::text_box_trims_a_paragraph_to_its_edges",
+          "visible_fields::a_placeholder_part_colours_a_text_field_and_nothing_else",
+          "visible_fields::rows_on_any_arm_make_the_field_bare_even_when_cleared",
+          "vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note",
+          "vocab::contextual_attributes_are_refused_elsewhere",
+          "vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling",
+          "vocab::every_concepts_code_compiles_and_its_names_are_its_own",
+          "vocab::no_name_prints_the_card_and_all_prints_every_table",
+          "vocab::the_grammars_words_each_answer_in_under_a_kilobyte",
+          "when::a_refresh_while_idle_asks_nothing",
+          "when::a_store_write_settles_while_a_store_reader_sleeps",
+          "when::closing_lets_go_of_the_request_and_keeps_the_value",
+          "when::opening_asks_and_its_answer_is_current",
+          "when::waking_asks_again_and_is_not_current_until_it_answers"
+        ]
+      },
+      "dependent": {
+        "ok": 19,
+        "FAILED": 0,
+        "ignored": 0,
+        "aborted": 0
+      },
+      "rerun": "it --list then it --exact <unreported name> --test-threads=1",
+      "targets": [
+        "compile_cost",
+        "it",
+        "llp1248_wave1",
+        "pages",
+        "ported",
+        "preflight",
+        "vnext"
+      ],
+      "stack_overflow": true
+    },
+    "adapter": {
+      "command": "cargo test --locked --offline --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
+      "exit": 101,
+      "counts": {
+        "ok": 1811,
+        "FAILED": 84,
+        "ignored": 1,
+        "aborted": 0
+      },
+      "output": [
+        "thread 'compile_cost' panicked at contract/cli/tests/compile_cost.rs:87:23: called `Result::unwrap()` on an `Err` value: \"apps/notes/app.contract: 33832789 instructions exceed 33762858; reduce compile work\" note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+        "thread 'llp1248_wave1_bit_identical_plans_across_flagship_apps' panicked at contract/cli/tests/llp1248_wave1.rs:29:37: format_slate failed on $TREE/contract/cli/../../apps/shop/modules/item-entry/module.contract: 1:1 [syntax-expected-declaration] expected `routes`, `font`, `sound`, `type`, `enum`, `data`, `style`, `decoration`, `atom`, `keyframes`, `timeline",
+        "thread 'plain_plans_keep_their_wire_image' panicked at contract/cli/tests/pages.rs:317:5: assertion `left == right` failed   left: \"5e1cbc29f87ab0cefd8283880693dd19e3799f82d0cadb65c254878f30d8933a\"",
+        "thread 'a_ported_entry_that_keeps_no_omissions_is_refused' panicked at contract/cli/tests/ported.rs:159:5: [     \"$TREE/contract/cli/../../apps/forma-starter/app.contract: the omission records differ\",",
+        "thread 'every_app_compiles_to_the_same_plan_through_the_ported_entry' panicked at contract/cli/tests/ported.rs:125:76: called `Result::unwrap()` on an `Err` value: [\"$TREE/contract/cli/../../apps/frame/app.contract: the plan bytes differ\"] ",
+        "thread 'legacy_config_and_pinned_roster_build_and_match_the_web_packagers_schema' panicked at contract/cli/tests/preflight.rs:592:10: called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: \"No such file or directory\" } note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+        "thread 'schema_reports_nested_typos_and_platform_shapes' panicked at contract/cli/tests/preflight.rs:592:10: called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: \"No such file or directory\" } ",
+        "thread 'llp1223_001::llp1223_first_class_typed_ast' panicked at contract/cli/tests/vnext/llp1223_001.rs:31:6: runner boot: \"Refusal { reason: Table, detail: \\\"unrepresented style alternative for style.transition\\\", fix: \\\"repair the plan or launch URL, or regenerate its evaluator links\\\" }\" note: run with `RUST_BACKTRACE=1` environment variable to display a ",
+        "thread 'llp1223_001::llp1223_zero_silent_drop_styles_and_media' panicked at contract/cli/tests/vnext/llp1223_001.rs:31:6: runner boot: \"Refusal { reason: Table, detail: \\\"unrepresented style alternative for style.transition\\\", fix: \\\"repair the plan or launch URL, or regenerate its evaluator links\\\" }\" ",
+        "thread 'llp1223_003::llp1223_real_app_vnext_dogfooding' panicked at contract/cli/tests/vnext/llp1223_003.rs:765:9: assertion `left == right` failed: apps/shop/app.contract drifted from `contract fmt --canonical`   left: \"use normalize as normalizeItemCode from \\\"local/item-code\\\"\\nuse item-entry from \\\"local/item-entry\\\"\\nuse { Icon, BackIcon, ProductCard, M",
+        "thread 'style_chrome_a11y_api_query' panicked at contract/cli/tests/vnext/main.rs:38:6: runner boot: \"implement missing format-7 constructs: {\\\"regions.style-binding.computed\\\": 1}\" "
+      ],
+      "failures": [
+        "a_ported_entry_that_keeps_no_omissions_is_refused",
+        "alert_parts::a_shape_the_source_does_not_prove_stays_as_written",
+        "alert_parts::rows_in_a_part_keep_their_keys_bindings_and_actions",
+        "baked_release::an_adopted_value_replaced_on_screen_is_released_and_reads_the_same",
+        "borders::a_bound_zero_is_a_length_and_a_bound_list_is_refused_by_every_row",
+        "borders::a_longhand_list_is_not_split_and_keywords_ignore_case",
+        "borders::an_empty_font_family_keeps_its_written_bit",
+        "borders::two_value_shorthands_split_into_their_rows",
+        "branch::a_key_action_may_take_the_keyboard_event_with_its_modifiers",
+        "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete",
+        "child_state_lifetime::a_child_state_initializes_from_a_resource_a_derive_and_a_binding_everywhere",
+        "child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state",
+        "child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder",
+        "child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row",
+        "color_scheme::a_bound_normal_follows_the_surrounding_scheme",
+        "compile_cost",
+        "compose::a_view_when_and_a_state_as_name_the_contract_form",
+        "current::a_failure_for_new_arguments_is_not_current_and_a_failed_refresh_is",
+        "current::a_refresh_and_a_with_value_leave_it_current",
+        "current::new_arguments_are_not_current_until_their_answer_lands",
+        "current::the_placeholder_is_not_current_and_the_answer_is",
+        "diagnostics::authored::authored_refusals_name_the_fix",
+        "diagnostics::path_guidance_keeps_missing_table_literal_name_and_segment_errors_distinct",
+        "diagnostics::the_plans_allowlist_is_every_slot_the_body_writes_or_sends_in_slot_order",
+        "diagnostics::type_choices_follow_the_resolver_without_duplicate_or_unavailable_names",
+        "diagnostics::unknown_types_list_named_choices_at_the_original_import",
+        "document::heads_take_no_space_and_the_agent_reports_the_active_one",
+        "document::routes_declare_their_render_and_activation_policies",
+        "document::scroll_document_marks_the_page_scroller_and_nothing_else",
+        "document::the_innermost_active_head_wins_field_by_field",
+        "every_app_compiles_to_the_same_plan_through_the_ported_entry",
+        "forma_icons::a_grouped_row_carries_an_svg_only_icon",
+        "forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind",
+        "headings::font_inherit_clears_every_font_longhand",
+        "insets::dismiss_reaches_the_host_as_a_blur_command",
+        "keyframes::a_keyframe_takes_light_dark_through_a_palette_function",
+        "keyframes::each_names_the_position_and_a_moved_row_reads_its_new_one",
+        "legacy_config_and_pinned_roster_build_and_match_the_web_packagers_schema",
+        "link_runs::a_terminal_entrys_block_link_keeps_inheriting",
+        "lint::a_platform_colour_is_a_plan_literal_never_data",
+        "lint::a_refused_member_does_not_hide_the_other_passes_refusals",
+        "lint::the_element_lint_finds_nothing_in_any_app",
+        "lists::callback_runs_are_bounded_per_evaluation_and_the_trap_is_named",
+        "lists::concat_slice_and_includes_take_list_steps_and_build_bounded_lists",
+        "lists::index_of_and_split_take_list_steps",
+        "live_time::a_formatted_live_time_is_as_wide_without_its_fallback",
+        "live_time::a_runtime_inverted_interval_has_no_range_and_can_recover",
+        "live_time::duration_reservations_keep_the_initial_fields_and_grow_at_hour_digits",
+        "live_time::live_time_advances_without_evaluating_the_app",
+        "live_time::relative_zero_is_now_at_the_instant_and_thirty_seconds_afterward",
+        "llp1223_001::llp1223_first_class_typed_ast",
+        "llp1223_001::llp1223_zero_silent_drop_styles_and_media",
+        "llp1223_003::llp1223_real_app_vnext_dogfooding",
+        "llp1248_wave1_bit_identical_plans_across_flagship_apps",
+        "miswiring::a_template_location_names_its_path",
+        "motion_feel::a_preference_is_a_bool_and_the_boot_fact_is_the_first_answer",
+        "motion_feel::reduced_motion_is_read_by_the_app_and_reanswered_in_one_commit",
+        "named_windows::a_rooted_router_survives_a_reload",
+        "named_windows::a_window_opened_at_a_route_is_rooted_there",
+        "named_windows::the_pages_name_is_the_windows_from_the_first_settle",
+        "packages::exact_content_draws_a_hero_bars_an_empty_state_and_rows",
+        "packages::exact_content_draws_round_buttons_and_answer_tiles",
+        "packages::row_text_puts_its_value_under_its_title_when_both_do_not_fit",
+        "packages::row_text_straight_in_a_section_is_the_row_with_its_value_trailing",
+        "page_transition::a_return_from_being_put_away_runs_its_task_once_and_a_minimize_none",
+        "page_transition::frozen_bakes_false_and_unknown_page_fields_refuse",
+        "plain_plans_keep_their_wire_image",
+        "popover_surface::a_class_choices_active_arm_decides_whether_the_surface_is_authored",
+        "refreshes::a_forced_re_ask_or_a_different_request_is_never_kept",
+        "refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit",
+        "refreshes::a_network_resource_is_asked_the_host_only_when_the_reply_lands",
+        "refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered",
+        "refreshes::an_argument_change_keeps_the_identical_request_in_flight",
+        "rem::a_root_font_size_rescales_rem_and_em_in_one_commit",
+        "rem::the_apps_percentage_follows_the_hosts_size",
+        "rem::the_apps_root_font_size_lands_in_its_commit_over_the_hosts",
+        "schema_reports_nested_typos_and_platform_shapes",
+        "scroll_grows::a_wrapper_that_grows_with_its_scroller_is_named_and_one_that_scrolls_is_not",
+        "segments::two_segments_put_the_panes_on_the_duos_division_and_one_again_stacks_them",
+        "shared_derives::equivalent_sibling_derives_render_without_spending_call_depth",
+        "shared_derives::executable_call_limit_names_the_load_instruction",
+        "sheet_page::a_modal_route_is_on_the_pages_background",
+        "spelling::review_cases_values_in_keyframes_composites_and_author_names",
+        "style_chrome_a11y_api_query"
+      ],
+      "it": {
+        "total": 1928,
+        "retried": {
+          "ok": 481,
+          "FAILED": 34,
+          "ignored": 1,
+          "aborted": 1
+        },
+        "counts": {
+          "ok": 1819,
+          "FAILED": 107,
+          "ignored": 1,
+          "aborted": 1
+        },
+        "aborted": [
+          "stack_depth::deep_whens_fit_a_small_stack"
+        ],
+        "failures": [
+          "alert_parts::a_shape_the_source_does_not_prove_stays_as_written",
+          "alert_parts::rows_in_a_part_keep_their_keys_bindings_and_actions",
+          "baked_release::an_adopted_value_replaced_on_screen_is_released_and_reads_the_same",
+          "borders::a_bound_zero_is_a_length_and_a_bound_list_is_refused_by_every_row",
+          "borders::a_longhand_list_is_not_split_and_keywords_ignore_case",
+          "borders::an_empty_font_family_keeps_its_written_bit",
+          "borders::two_value_shorthands_split_into_their_rows",
+          "branch::a_key_action_may_take_the_keyboard_event_with_its_modifiers",
+          "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete",
+          "child_state_lifetime::a_child_state_initializes_from_a_resource_a_derive_and_a_binding_everywhere",
+          "child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state",
+          "child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder",
+          "child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row",
+          "color_scheme::a_bound_normal_follows_the_surrounding_scheme",
+          "compose::a_view_when_and_a_state_as_name_the_contract_form",
+          "current::a_failure_for_new_arguments_is_not_current_and_a_failed_refresh_is",
+          "current::a_refresh_and_a_with_value_leave_it_current",
+          "current::new_arguments_are_not_current_until_their_answer_lands",
+          "current::the_placeholder_is_not_current_and_the_answer_is",
+          "diagnostics::authored::authored_refusals_name_the_fix",
+          "diagnostics::path_guidance_keeps_missing_table_literal_name_and_segment_errors_distinct",
+          "diagnostics::the_plans_allowlist_is_every_slot_the_body_writes_or_sends_in_slot_order",
+          "diagnostics::type_choices_follow_the_resolver_without_duplicate_or_unavailable_names",
+          "diagnostics::unknown_types_list_named_choices_at_the_original_import",
+          "document::heads_take_no_space_and_the_agent_reports_the_active_one",
+          "document::routes_declare_their_render_and_activation_policies",
+          "document::scroll_document_marks_the_page_scroller_and_nothing_else",
+          "document::the_innermost_active_head_wins_field_by_field",
+          "forma_icons::a_grouped_row_carries_an_svg_only_icon",
+          "forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind",
+          "headings::font_inherit_clears_every_font_longhand",
+          "insets::dismiss_reaches_the_host_as_a_blur_command",
+          "keyframes::a_keyframe_takes_light_dark_through_a_palette_function",
+          "keyframes::each_names_the_position_and_a_moved_row_reads_its_new_one",
+          "link_runs::a_terminal_entrys_block_link_keeps_inheriting",
+          "lint::a_platform_colour_is_a_plan_literal_never_data",
+          "lint::a_refused_member_does_not_hide_the_other_passes_refusals",
+          "lint::the_element_lint_finds_nothing_in_any_app",
+          "lists::callback_runs_are_bounded_per_evaluation_and_the_trap_is_named",
+          "lists::concat_slice_and_includes_take_list_steps_and_build_bounded_lists",
+          "lists::index_of_and_split_take_list_steps",
+          "live_time::a_formatted_live_time_is_as_wide_without_its_fallback",
+          "live_time::a_runtime_inverted_interval_has_no_range_and_can_recover",
+          "live_time::duration_reservations_keep_the_initial_fields_and_grow_at_hour_digits",
+          "live_time::live_time_advances_without_evaluating_the_app",
+          "live_time::relative_zero_is_now_at_the_instant_and_thirty_seconds_afterward",
+          "miswiring::a_template_location_names_its_path",
+          "motion_feel::a_preference_is_a_bool_and_the_boot_fact_is_the_first_answer",
+          "motion_feel::reduced_motion_is_read_by_the_app_and_reanswered_in_one_commit",
+          "named_windows::a_rooted_router_survives_a_reload",
+          "named_windows::a_window_opened_at_a_route_is_rooted_there",
+          "named_windows::the_pages_name_is_the_windows_from_the_first_settle",
+          "packages::exact_content_draws_a_hero_bars_an_empty_state_and_rows",
+          "packages::exact_content_draws_round_buttons_and_answer_tiles",
+          "packages::row_text_puts_its_value_under_its_title_when_both_do_not_fit",
+          "packages::row_text_straight_in_a_section_is_the_row_with_its_value_trailing",
+          "page_transition::a_return_from_being_put_away_runs_its_task_once_and_a_minimize_none",
+          "page_transition::frozen_bakes_false_and_unknown_page_fields_refuse",
+          "popover_surface::a_class_choices_active_arm_decides_whether_the_surface_is_authored",
+          "refreshes::a_forced_re_ask_or_a_different_request_is_never_kept",
+          "refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit",
+          "refreshes::a_network_resource_is_asked_the_host_only_when_the_reply_lands",
+          "refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered",
+          "refreshes::an_argument_change_keeps_the_identical_request_in_flight",
+          "rem::a_root_font_size_rescales_rem_and_em_in_one_commit",
+          "rem::the_apps_percentage_follows_the_hosts_size",
+          "rem::the_apps_root_font_size_lands_in_its_commit_over_the_hosts",
+          "scroll_grows::a_wrapper_that_grows_with_its_scroller_is_named_and_one_that_scrolls_is_not",
+          "segments::two_segments_put_the_panes_on_the_duos_division_and_one_again_stacks_them",
+          "shared_derives::equivalent_sibling_derives_render_without_spending_call_depth",
+          "shared_derives::executable_call_limit_names_the_load_instruction",
+          "sheet_page::a_modal_route_is_on_the_pages_background",
+          "spelling::review_cases_values_in_keyframes_composites_and_author_names",
+          "styles::background_image_takes_one_gradient_and_refuses_the_rest_by_name",
+          "styles_rows::a_class_choice_is_the_class_it_chooses",
+          "styles_rows::explicit_clear_intent_differs_from_a_missing_class_row",
+          "styles_rows::logical_insets_follow_the_positioned_nodes_inherited_direction_after_mount",
+          "styles_rows::non_web_hosts_accept_and_ignore_containment_properties",
+          "styles_rows::order_moves_a_flex_item_and_a_bound_order_moves_it_again",
+          "tables::a_rows_cells_may_come_from_a_for",
+          "theme::a_plan_without_overrides_leaves_another_sessions_its_own",
+          "theme::a_refused_boot_keeps_the_threads_overrides",
+          "theme::a_refused_candidate_and_a_nested_boot_leave_the_live_sessions_roles",
+          "theme::a_reload_with_other_overrides_re_presents",
+          "theme::a_role_replaced_by_a_tint_role_paints_the_tint",
+          "theme::an_overridden_role_is_replaced_where_the_kernel_resolves_it",
+          "theme::an_unbound_resolve_beside_another_session_asserts",
+          "theme::two_plans_each_read_their_own_names",
+          "theme::white_on_an_accent_fill_is_not_one_scheme",
+          "timelines::a_row_outside_its_grammar_is_refused_by_name",
+          "top_layer_inheritance::a_modal_dialog_escapes_an_inert_ancestor_but_not_its_own_inert",
+          "top_layer_inheritance::an_open_popover_inherits_inert_visibility_and_pointer_events",
+          "transform_binding::dynamic_transform_values_are_not_rejected_from_their_initial_values",
+          "typography::text_box_trims_a_paragraph_to_its_edges",
+          "visible_fields::a_placeholder_part_colours_a_text_field_and_nothing_else",
+          "visible_fields::rows_on_any_arm_make_the_field_bare_even_when_cleared",
+          "vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note",
+          "vocab::contextual_attributes_are_refused_elsewhere",
+          "vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling",
+          "vocab::every_concepts_code_compiles_and_its_names_are_its_own",
+          "vocab::no_name_prints_the_card_and_all_prints_every_table",
+          "vocab::the_grammars_words_each_answer_in_under_a_kilobyte",
+          "when::a_refresh_while_idle_asks_nothing",
+          "when::a_store_write_settles_while_a_store_reader_sleeps",
+          "when::closing_lets_go_of_the_request_and_keeps_the_value",
+          "when::opening_asks_and_its_answer_is_current",
+          "when::waking_asks_again_and_is_not_current_until_it_answers"
+        ]
+      },
+      "dependent": {
+        "ok": 19,
+        "FAILED": 0,
+        "ignored": 0,
+        "aborted": 0
+      },
+      "rerun": "it --list then it --exact <unreported name> --test-threads=1",
+      "targets": [
+        "compile_cost",
+        "it",
+        "llp1248_wave1",
+        "pages",
+        "ported",
+        "preflight",
+        "vnext"
+      ],
+      "stack_overflow": true
+    },
+    "differences": [],
+    "assigned": {
+      "forma_base_expression": {
+        "total": 11,
+        "passed": 11,
+        "called": 0
+      },
+      "forma_base_scale": {
+        "total": 7,
+        "passed": 7,
+        "called": 0
+      },
+      "forma_base_shadow": {
+        "total": 10,
+        "passed": 10,
+        "called": 0
+      },
+      "forma_describe_library": {
+        "total": 3,
+        "passed": 3,
+        "called": 3
+      },
+      "forma_scheme": {
+        "total": 11,
+        "passed": 11,
+        "called": 0
+      },
+      "forma_serve_explain": {
+        "total": 9,
+        "passed": 9,
+        "called": 9
+      },
+      "forma_serve_packages": {
+        "total": 26,
+        "passed": 26,
+        "called": 22
+      },
+      "forma_var": {
+        "total": 8,
+        "passed": 7,
+        "called": 0
+      }
+    },
+    "command": "cargo test --locked --offline -p contract --test it --no-run --message-format=json, then it --list MODULE and it --exact NAME --test-threads=1",
+    "calls": {
+      "forma_describe_library::a_local_component_or_a_public_packages_with_parts_is_no_library_one": {
+        "0": 1,
+        "19": 1,
+        "24": 1,
+        "14": 9,
+        "9": 1,
+        "6": 1
+      },
+      "forma_describe_library::an_app_whose_only_library_component_has_no_params_lists_it_by_its_own_name": {
+        "0": 1,
+        "19": 1,
+        "24": 1,
+        "14": 9,
+        "9": 2,
+        "6": 1
+      },
+      "forma_describe_library::describe_lists_a_library_components_parts_and_variants_and_resolve_each_params_level": {
+        "0": 1,
+        "19": 1,
+        "24": 1,
+        "14": 9,
+        "9": 2,
+        "6": 1,
+        "4": 5,
+        "13": 4,
+        "10": 5
+      },
+      "forma_serve_explain::a_params_set_line_is_the_asked_designs": {
+        "0": 1,
+        "16": 2,
+        "15": 2,
+        "18": 2,
+        "11": 2,
+        "10": 2
+      },
+      "forma_serve_explain::an_icon_alias_reads_in_an_app_without_params": {
+        "0": 1,
+        "12": 1,
+        "21": 1,
+        "10": 1
+      },
+      "forma_serve_explain::explain_answers_a_param_its_declaration_and_the_apps_value": {
+        "0": 1,
+        "16": 2,
+        "15": 2,
+        "18": 2,
+        "11": 2,
+        "10": 2,
+        "20": 1
+      },
+      "forma_serve_explain::explain_answers_an_icon_and_describe_says_what_each_target_draws": {
+        "0": 1,
+        "12": 6,
+        "21": 3,
+        "10": 3,
+        "19": 1,
+        "24": 1,
+        "14": 9,
+        "9": 4,
+        "6": 1
+      },
+      "forma_serve_explain::explain_reads_icons_as_written_and_svgs_as_the_build_does": {
+        "0": 1,
+        "12": 4,
+        "21": 4,
+        "10": 4,
+        "11": 1
+      },
+      "forma_serve_explain::uses_follows_expressions_styles_and_icon_aliases": {
+        "0": 1,
+        "22": 1
+      },
+      "forma_serve_explain::uses_keeps_to_the_nodes_that_read": {
+        "0": 1,
+        "22": 1
+      },
+      "forma_serve_explain::uses_lists_an_icons_images_and_a_motion_tokens_instances": {
+        "0": 1,
+        "22": 1
+      },
+      "forma_serve_explain::uses_reads_sources_not_text": {
+        "0": 1,
+        "22": 2
+      },
+      "forma_serve_packages::a_contract_only_write_is_refused_when_the_servers_state_is_a_packages": {
+        "0": 2,
+        "6": 1,
+        "20": 1
+      },
+      "forma_serve_packages::a_hoisted_package_link_keeps_its_file_read_only_without_its_manifest": {
+        "0": 1,
+        "6": 1,
+        "20": 1
+      },
+      "forma_serve_packages::a_linked_package_file_stays_read_only_without_its_manifest": {
+        "0": 1,
+        "6": 1,
+        "20": 1
+      },
+      "forma_serve_packages::a_package_file_stays_read_only_when_the_apps_sources_dont_load": {
+        "0": 1,
+        "6": 1,
+        "20": 1
+      },
+      "forma_serve_packages::a_package_linked_from_a_nested_node_modules_keeps_its_file_read_only": {
+        "0": 1,
+        "6": 1,
+        "20": 1
+      },
+      "forma_serve_packages::a_package_linked_from_inside_another_packages_node_modules_keeps_its_file_read_only": {
+        "0": 1,
+        "6": 1,
+        "20": 1
+      },
+      "forma_serve_packages::a_package_linked_from_outside_keeps_its_motion_sites_and_its_defaults": {
+        "0": 1,
+        "16": 1,
+        "15": 1,
+        "13": 1,
+        "18": 1,
+        "11": 1,
+        "10": 1
+      },
+      "forma_serve_packages::a_resolved_package_root_and_an_unreadable_manifest_keep_their_files_read_only": {
+        "0": 5,
+        "6": 5,
+        "20": 5
+      },
+      "forma_serve_packages::a_transaction_on_an_app_token_folds_beside_the_packages_tokens": {
+        "0": 1,
+        "6": 2,
+        "20": 2
+      },
+      "forma_serve_packages::a_typed_package_tokens_override_keeps_its_kind": {
+        "0": 1,
+        "20": 1
+      },
+      "forma_serve_packages::a_write_judges_package_files_on_a_fresh_load_not_a_cached_one": {
+        "0": 1,
+        "6": 1,
+        "20": 1
+      },
+      "forma_serve_packages::an_edit_that_leaves_a_package_token_naming_the_apps_is_refused": {
+        "0": 1,
+        "6": 1,
+        "20": 1,
+        "2": 1
+      },
+      "forma_serve_packages::an_override_round_trip_and_an_app_design_that_is_a_packages_file": {
+        "0": 2,
+        "20": 4,
+        "14": 3,
+        "16": 2,
+        "15": 4,
+        "18": 2,
+        "10": 3,
+        "4": 2,
+        "6": 1
+      },
+      "forma_serve_packages::an_undo_of_a_file_that_has_become_a_packages_is_refused": {
+        "0": 1,
+        "6": 1,
+        "20": 1
+      },
+      "forma_serve_packages::authored_text_holding_the_apps_path_is_kept": {
+        "0": 1,
+        "20": 2,
+        "19": 1,
+        "24": 1,
+        "14": 9,
+        "9": 1,
+        "6": 1
+      },
+      "forma_serve_packages::no_answer_names_the_machines_directories": {
+        "0": 1,
+        "6": 2,
+        "19": 1,
+        "24": 1,
+        "14": 10,
+        "9": 2,
+        "16": 2,
+        "15": 2,
+        "13": 2,
+        "18": 2,
+        "11": 1,
+        "10": 3,
+        "4": 1,
+        "20": 2
+      },
+      "forma_serve_packages::nothing_is_written_when_the_servers_own_state_is_a_resolved_packages_root": {
+        "0": 3,
+        "6": 1,
+        "20": 1
+      },
+      "forma_serve_packages::nothing_is_written_when_the_servers_own_state_is_in_a_packages_directory": {
+        "0": 2,
+        "6": 1,
+        "20": 1
+      },
+      "forma_serve_packages::package_rows_name_their_package_and_file_and_the_package_files_are_read_only": {
+        "0": 1,
+        "6": 2,
+        "19": 1,
+        "24": 1,
+        "14": 11,
+        "9": 3,
+        "4": 2,
+        "10": 2,
+        "16": 1,
+        "15": 1,
+        "18": 1,
+        "20": 6
+      },
+      "forma_serve_packages::the_override_transform_follows_the_ops_before_it_and_a_scrub_takes_it_too": {
+        "0": 1,
+        "20": 5,
+        "6": 1,
+        "25": 1,
+        "26": 1
+      },
+      "forma_serve_packages::the_server_reads_an_app_token_that_names_a_package_token": {
+        "0": 1,
+        "14": 10,
+        "4": 1,
+        "10": 1,
+        "19": 1,
+        "24": 1,
+        "9": 2,
+        "6": 1
+      },
+      "forma_serve_packages::the_server_refuses_what_the_build_refuses_of_a_package_design": {
+        "0": 1,
+        "2": 1
+      }
+    },
+    "assigned_failures": {
+      "forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind": "\nrunning 1 test\ntest forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind ... FAILED\n\nfailures:\n\n---- forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind stdout ----\n\nthread 'forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind' panicked at contract/cli/tests/it/forma_var.rs:149:5:\n`color=\"var(--ink, #111)\"`: `--ink` is no token of this app's design; this app has no design: a `var(--name)` names a token its `app.forma` declares; the fallback is not used for a name the design lacks, so a misspelt name never ships it\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1927 filtered out; finished in 0.00s\n\n"
+    },
+    "passed": false
+  }
 }

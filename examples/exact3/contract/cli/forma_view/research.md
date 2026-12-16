@@ -169,3 +169,9 @@ An intermediate run included the fault observer in the K binding
 and measured 9.456 ms versus 3.887 ms. That comparison included
 extra K-side bookkeeping. Bench now selects the emitted file unchanged
 and a byte comparison confirmed the two files were identical.
+
+The [final integration comparison](REPORT.md) found no difference in
+failure names or counts. Both runs exited 101. The generation trace
+covers 34 of the 85 assigned cases. The remaining 51 made no calls
+to these writers. That limits the evidence even if the stock failures
+are fixed. There is no integrated replacement or independent review.
