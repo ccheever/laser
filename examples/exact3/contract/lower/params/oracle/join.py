@@ -41,7 +41,7 @@ def check_snapshots():
     return result
 
 def test_source():
-    return '\n'.join((root/'oracle'/name).read_text() for name in ['replay.lsrk','document_tests.lsrk'])
+    return '\n'.join((root/'oracle'/name).read_text() for name in ['replay.lsrk','document_tests.lsrk','document_bounds.lsrk'])
 
 def stage_services(work):
     """Exercise the sibling imports as well as the lead's flattened production build."""

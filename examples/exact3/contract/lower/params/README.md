@@ -38,14 +38,14 @@ The lead also provides the foundation, Forma records and shared
 design, occurrences, expansion, classes, syntax_index and facts modules.
 The syntax and types modules come from the lead’s contract vendor tree. The production
 join strips imports and includes each dependency once. A second
-build stages the sibling imports and runs 20 consumer tests.
+build stages the sibling imports and runs 21 consumer tests.
 
 Scaffolding is excluded from implementation counts. The four Rust
 drivers have 2,745 lines and the adapter Rust files 1,947. The two
-adapter Python scripts have 451 lines, the other Python scripts 746.
-The K replay has 1,720 lines, the extra mutation fixture 37, five
+adapter Python scripts have 451 lines, the other Python scripts 745.
+The K replay has 1,757 lines including 37 for document bounds, five
 reproducers 44, the shell scripts 26
-and the Wasm runner 13. There are 780 fixed vector records. The build
+and the Wasm runner 15. There are 780 fixed vector records. The build
 writes generated checks, joined sources and ABI files to CARGO_TARGET_DIR.
 
 ## Reproduction
