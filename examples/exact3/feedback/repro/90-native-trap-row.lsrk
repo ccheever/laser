@@ -1,0 +1,8 @@
+// A wrapping guard lets n exceed the bytes after at. take(n) must then trap on every arm.
+fn count(data: Slice[u8], at, n: u32) -> u32:
+	if at>data.len: return 1
+	if at+%n>data.len: return 1
+	let text=data.tail(at).take(n)
+	return text.len
+pub fn test_take_past_end() -> u32:
+	return count(data: b"abcdefghi", at: 5, n: 4294967295)
