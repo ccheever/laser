@@ -4,6 +4,7 @@ lock.lsrk
 project.lsrk
 lockfiles.lsrk
 hash.lsrk
+prefetch.lsrk
 work.lsrk
 tree.lsrk
 cache.lsrk

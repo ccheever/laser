@@ -45,6 +45,7 @@ fn main() {
     path=src/'tree.rs'
     path.write_text(path.read_text().split("pub(crate) fn digest<'a>")[0]+P('oracle/adapter/hash.rs').read_text())
     body=path.read_text()
+    body=body[:body.index("    let mut seen = BTreeSet::new();")]+P('oracle/adapter/prefetch.rs').read_text()+body[body.index("    let bytes = fs::read(output)"):]
     body=body[:body.index("        let end = rest.iter")] + P('oracle/adapter/batch.rs').read_text() + body[body.index("        input\n            .bytes"): ]
     body=body[:body.index("pub(crate) fn stat_changes")] + P('oracle/adapter/tree.rs').read_text() + body[body.index("// Keep unchanged"):]
     body=body[:body.index("    let files = work.listing")] + P('oracle/adapter/walk.rs').read_text() + body[body.index("\n}",body.index("    let files = work.listing")):]
@@ -71,6 +72,7 @@ fn main() {
 
 def exercise(run,tree,overlay,work,stage,cargo):
     results={}
+    inventory_counts=[]
     shutil.copy('oracle/adapter/build.rs',stage)
     run(['rustc','--edition=2021','-O','build.rs','-L','.','-lstatic=inventory','-o','inventory_build'],stage)
     builder=stage/'inventory_build'
@@ -86,7 +88,7 @@ def exercise(run,tree,overlay,work,stage,cargo):
             assert names and len(names)==int(re.search(r'test result: ok\. (\d+) passed',log)[1]), log
             if '--lib' in tests:
                 binary=base/re.search(r'Running unittests src/lib.rs \((.+)\)',log)[1]
-                indexed(run,tree,base,binary)
+                inventory_counts.append(indexed(run,tree,base,binary))
             if kind=='adapted' and '--lib' in tests:
                 args=[binary,'--exact','inventory_contract']
                 assert '1 passed' in run(args,base)
@@ -101,6 +103,8 @@ def exercise(run,tree,overlay,work,stage,cargo):
     directives=run([original],tree/'loop')
     assert directives==run([builder],tree/'loop')
     results['implementation_key']=directives.split('EXACT_LOOP_IMPLEMENTATION=')[1].strip()
+    assert inventory_counts[0]==inventory_counts[1]
+    results['inventory_counts']=inventory_counts[0]
     results['ignored']='tests::work_law::real_repository_inventory_counts'
     results['contract']='inventory_contract'
     results['bypasses']=entries
@@ -119,7 +123,9 @@ def indexed(run,tree,base,binary):
         case='tests::work_law::real_repository_inventory_counts'
         log=run([saved/rel,'--ignored','--exact',case,'--nocapture'],base)
         assert f'test {case} ... ok' in log and '1 passed' in log, log
-        print(log.split('main real inventory: ')[-1].splitlines()[0],flush=True)
+        counts=log.split('main real inventory: ')[1].splitlines()[0]
+        print(counts,flush=True)
+        return counts
     finally:
         if base.exists(): shutil.rmtree(base)
         saved.rename(base)

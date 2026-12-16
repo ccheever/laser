@@ -102,3 +102,26 @@ a failed byte write. lo_inventory_format_error returns the required
 capacity or zero for an invalid loan. Tags 0..3 select path validation,
 TOML schema, IO and JSON corruption. Supply the visitor's raw message
 and its rendered text separately for TOML.
+
+## Batch reads
+
+lo_inventory_pending takes a data loan and triples of fingerprint span,
+object ID span and ready bit. Spans pack offset high and length low.
+Supply more hash slots than rows and one index per row. K clears the
+slots, resolves collisions and emits first-occurrence indices and a
+newline-terminated object list. Return is count high and list size low,
+or all ones on refusal. lo_inventory_batch_argv emits the NUL-separated
+prefix. Append the two temporary paths. Keep input order and use
+lo_inventory_blob on the remaining output for each selected index.
+
+## Joined build probe
+
+With aa4e82d684 the top ledger still lists all ten inventory rows.
+In scratch the lead's group_source and base_module, plus a copy of
+inventory/vendor/base/digest.lsrk beside the staged inventory module,
+passed laser check inventory.lsrk with four modules and no diagnostics.
+Keep the digest separate. Its indentation differs from the generated
+LoSpan hook. The full graph also reported a base_Decimal conflict
+between base.lsrk and fields.lsrk. A probe of schedule, process and
+units alone reproduced it. The process import of BaseJsonStep still
+references fields.lsrk in that graph.

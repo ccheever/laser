@@ -3,6 +3,10 @@ import re
 import json
 
 faults=[
+    ('pending','if slots[slot]!=0: continue','if false: continue','pending'),
+    ('pending','pos+as_u64(id.len)+1>','pos+as_u64(id.len)+1>=','pending'),
+    ('pending','items[3*i+2]!=0','items[3*i+2]==0','pending'),
+    ('batch_argv','--batch','--match','batch_command'),
     ('format_error','unknown variant ','unknown_variant ',169),
     ('format_error','unknown field ','unknown_field ',168),
     ('format_error','tag==3','tag==2',178),
@@ -105,7 +109,7 @@ def check(source,suite,stage,laser,run):
     code,expected=program(source,suite)
     (stage/'mutants.lsrk').write_text(code)
     result=json.loads(run([laser,'test','mutants.lsrk','--json'],stage,True))
-    assert result['entries'][0]['status']=='complete' and result['entry_errors']==0
+    assert len(result['entries'])==1 and result['entries'][0]['status']=='complete' and result['entry_errors']==0
     failed={r['test'] for r in result['failures']}
     assert expected==failed,(expected-failed,failed-expected)
     return dict(command='laser test mutants.lsrk --json',refused=len(failed),faults=faults)

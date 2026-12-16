@@ -139,3 +139,11 @@ diagnostic.lsrk	16	1	or	and	refused	2	let extra=tag==1 and ((message.len>=14 and
 diagnostic.lsrk	17	1	extra	true	refused	2	if extra:
 diagnostic.lsrk	23	1	not base_whitespace(as_u32(scalar))	true	refused	0	if not base_whitespace(as_u32(scalar)): end=i
 diagnostic.lsrk	28	1	tag==3	true	refused	2	if tag==3: pos=lo_inventory_put(edit dst:,pos:,s:b"; remove the corrupt cache entry and retry")
+prefetch.lsrk	9	1	!=	==	refused	2	if items.len%3!=0 or slots.len<=n or indices.len<n: return invalid
+prefetch.lsrk	9	1	items.len%3!=0 or slots.len<=n or indices.len<n	true	refused	2	if items.len%3!=0 or slots.len<=n or indices.len<n: return invalid
+prefetch.lsrk	10	1	<	<=	refused	0	for i in 0..<slots.len:
+prefetch.lsrk	17	1	not lo_inventory_fits(span:key,size:data.len) or not lo_inventory_fits(span:oid,size:data.len)	false	refused	2	if not lo_inventory_fits(span:key,size:data.len) or not lo_inventory_fits(span:oid,size:data.len): return invalid
+prefetch.lsrk	18	1	items[3*i+2]>1	false	refused	2	if items[3*i+2]>1: return invalid
+prefetch.lsrk	19	1	!=	==	refused	2	if items[3*i+2]!=0: continue
+prefetch.lsrk	31	1	slots[slot]!=0	true	refused	2	if slots[slot]!=0: continue
+prefetch.lsrk	31	1	slots[slot]!=0	false	refused	2	if slots[slot]!=0: continue

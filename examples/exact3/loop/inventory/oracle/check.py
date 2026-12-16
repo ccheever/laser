@@ -158,7 +158,7 @@ imports=re.findall('^from "(?:text|reader).lsrk" import (.*)$',source,re.M)
 source='from "base.lsrk" import '+', '.join(imports)+'\n'+re.sub('^from "(?:text|reader).lsrk" import .*$','',source,flags=re.M)
 source='\n'.join(sorted(source.splitlines(),key=lambda x:not x.startswith('from "')))+'\n'
 (stage/'inventory.lsrk').write_text(source)
-suite=P('oracle/diagnostic.lsrk').read_text()+P('oracle/snapshot.lsrk').read_text()+P('oracle/walk.lsrk').read_text()+P('oracle/build.lsrk').read_text()+P('oracle/cache.lsrk').read_text()+P('oracle/tree.lsrk').read_text()+P('oracle/hash.lsrk').read_text()+P('oracle/work.lsrk').read_text()+P('oracle/graph.lsrk').read_text()+P('oracle/locks.lsrk').read_text()+'\n'.join(tests(rows))+'\n'
+suite=P('oracle/prefetch.lsrk').read_text()+P('oracle/diagnostic.lsrk').read_text()+P('oracle/snapshot.lsrk').read_text()+P('oracle/walk.lsrk').read_text()+P('oracle/build.lsrk').read_text()+P('oracle/cache.lsrk').read_text()+P('oracle/tree.lsrk').read_text()+P('oracle/hash.lsrk').read_text()+P('oracle/work.lsrk').read_text()+P('oracle/graph.lsrk').read_text()+P('oracle/locks.lsrk').read_text()+'\n'.join(tests(rows))+'\n'
 if mode=='fault':
     import fault
     rows,source,custom=fault.select(rows,source)
@@ -166,7 +166,7 @@ if mode=='fault':
 def exercise(body,reject=False):
     (stage/'replay.lsrk').write_text(body+'\n'+suite)
     result=json.loads(run([laser,'test','replay.lsrk','--json'],stage,reject))
-    assert result['entries'][0]['status']=='complete' and len(result['arms'])==3
+    assert len(result['entries'])==1 and result['entry_errors']==0 and result['entries'][0]['status']=='complete' and len(result['arms'])==3
     assert (result['failed']>0 if reject else result['ok'] and result['passed']>=len(rows))
     return result['passed']
 if mode=="mutate":
