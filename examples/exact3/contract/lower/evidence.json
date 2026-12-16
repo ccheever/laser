@@ -56233,5 +56233,205 @@
       "residual": 18263
     },
     "scope": "Shared sibling tests and joined native and Wasm builds. No Rust suites."
+  },
+  "join_559_sites": {
+    "command": "./check.sh adapter",
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "laser_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+    "checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
+    "files": 559,
+    "sha256": {
+      "combined.lsrk": "7adffaea77ec46691d2b8c45aba9058dbf4f231e4fc19f3ce6d5d98c28be2926",
+      "libcombined.a": "e58e4b0f34d78b1841e44cf4a090c46e176c5b54d28bd4d0fc3115506d5f41de",
+      "combined_abi/combined.rs": "a40abf8a01db6e5d6604cf9f650f9000f1e910dca338808ec246fd070153494e",
+      "types.lsrk": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638",
+      "combined.wasm": "9c67b2996efb791675bc647a377b9a29bb5d923a67c4c3de74eece64446e3505"
+    },
+    "approved": 31865,
+    "residual": 18342,
+    "wasm_approved": 31865,
+    "wasm_residual": 18342,
+    "wasm_calls": 3,
+    "services": {
+      "anatomy_store": {
+        "parity": 3,
+        "wasm": 3,
+        "guards": 3,
+        "capacity": 1
+      },
+      "bindings": {
+        "parity": 3,
+        "wasm": 3,
+        "guards": 3,
+        "capacity": 1
+      },
+      "checked_job": {
+        "parity": 2,
+        "wasm": 2,
+        "guards": 7,
+        "capacity": 1
+      },
+      "classes": {
+        "parity": 2,
+        "wasm": 2,
+        "guards": 3,
+        "capacity": 1
+      },
+      "cli_app": {
+        "parity": 5,
+        "wasm": 5,
+        "guards": 2,
+        "capacity": 1
+      },
+      "cli_params": {
+        "parity": 4,
+        "wasm": 4,
+        "guards": 2,
+        "capacity": 1
+      },
+      "cli_plan": {
+        "parity": 7,
+        "wasm": 7,
+        "guards": 2,
+        "capacity": 1
+      },
+      "cli_rows": {
+        "parity": 4,
+        "wasm": 4,
+        "guards": 3,
+        "capacity": 1
+      },
+      "cli_sites": {
+        "parity": 3,
+        "wasm": 3,
+        "guards": 2,
+        "capacity": 1
+      },
+      "design": {
+        "parity": 2,
+        "wasm": 2,
+        "guards": 3,
+        "capacity": 1
+      },
+      "expansion": {
+        "parity": 3,
+        "wasm": 3,
+        "guards": 3,
+        "capacity": 1
+      },
+      "facts": {
+        "parity": 3,
+        "wasm": 3,
+        "guards": 10,
+        "capacity": 1
+      },
+      "filters": {
+        "parity": 2,
+        "wasm": 2,
+        "guards": 2,
+        "capacity": 1
+      },
+      "font_store": {
+        "parity": 3,
+        "wasm": 3,
+        "guards": 7,
+        "capacity": 1
+      },
+      "functions": {
+        "parity": 3,
+        "wasm": 3,
+        "guards": 2,
+        "capacity": 1
+      },
+      "locals": {
+        "parity": 2,
+        "wasm": 2,
+        "guards": 3,
+        "capacity": 1
+      },
+      "messages": {
+        "parity": 2,
+        "wasm": 2,
+        "guards": 1,
+        "capacity": 1
+      },
+      "occurrences": {
+        "parity": 4,
+        "wasm": 4,
+        "guards": 7,
+        "capacity": 1
+      },
+      "publication": {
+        "parity": 3,
+        "wasm": 3,
+        "guards": 3,
+        "capacity": 1
+      },
+      "role_store": {
+        "parity": 3,
+        "wasm": 3,
+        "guards": 2,
+        "capacity": 1
+      },
+      "scans": {
+        "parity": 4,
+        "wasm": 4,
+        "guards": 3,
+        "capacity": 1
+      },
+      "scope_walk": {
+        "parity": 3,
+        "wasm": 3,
+        "guards": 3,
+        "capacity": 1
+      },
+      "source_map": {
+        "parity": 3,
+        "wasm": 3,
+        "guards": 2,
+        "capacity": 1
+      },
+      "style_check": {
+        "parity": 3,
+        "wasm": 3,
+        "guards": 3,
+        "capacity": 1
+      },
+      "syntax_index": {
+        "parity": 3,
+        "wasm": 3,
+        "guards": 3,
+        "capacity": 1
+      },
+      "theme": {
+        "parity": 2,
+        "wasm": 2,
+        "guards": 3,
+        "capacity": 1
+      },
+      "typed": {
+        "parity": 4,
+        "wasm": 4,
+        "guards": 6,
+        "capacity": 1
+      },
+      "views": {
+        "parity": 3,
+        "wasm": 3,
+        "guards": 3,
+        "capacity": 1
+      }
+    },
+    "cli": {
+      "parity": 71,
+      "wasm": 71,
+      "rust": 690
+    },
+    "records": {
+      "parity": 143,
+      "wasm": 143,
+      "fields": 647
+    },
+    "failure": "ModuleNotFoundError: No module named 'adapter' in expressions/oracle/adapter/run.py widen"
   }
 }

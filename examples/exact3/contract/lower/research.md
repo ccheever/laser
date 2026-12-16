@@ -1622,3 +1622,54 @@ consumers passed 85 tests per target, 94 contract refusals and
 647 fields. Three joined Wasm calls and all 66 CLI consumer cases
 passed. This snapshot precedes the additional sites and expression
 visitor modules. No Rust suites ran in shared mode.
+
+## 559 production inputs with the mapped CLI lease
+
+Run `./check.sh adapter` on the 559-file snapshot before the
+installer fix 7afde93724. Verification and both release builds
+reported 31,865 of 50,207 sites certified and 18,342 residual.
+On the three parity arms and on Wasm, the 28 service consumers
+passed 88 tests, plus 96 contract refusals and 28 capacity probes.
+The CLI passed 71 tests including the 690 Rust comparisons. The
+import probes covered all 143 records and 647 fields. Three calls
+through the joined Wasm passed. See join_559_sites in evidence.
+
+The Python installer then failed with `ModuleNotFoundError: No module
+named 'adapter'` in expressions. Exposing its import path uncovered
+overlapping edits to code interning and to the function lookup used
+by collections. The lead installer now keeps the expression projection
+and uses the shared lookup and already installed interner. The stock
+test manifest covers 105 inline tests and 282 external source files.
+The retry uses the same combined K source, static library and Rust
+ABI, with only the two lead installer files replaced in a fresh tree.
+
+## Plan code and binding admission
+
+[Admission](shared/admission.lsrk) uses the Plan owner's builder
+for interning complete bodies and committing ordered bindings. It
+keeps one index per live code pool. For sibling builds we compare
+all 97 overlapping assembler declarations and 94 binding declarations
+to the Plan records before importing them once. For the aggregate
+we select the two builder operations and their dependencies and check
+the common declarations against the existing library.
+
+All five direct admission tests passed on three arms and on Wasm.
+The fault driver checked the reserved handle and short storage. The
+direct suite refused 38 of 40 mutations. The new guard checks the
+code pool even when the fragment response is a refusal. One change
+at the end of the code pool is equivalent because a binding needs a
+nonempty body fitting in the remaining bytes. See mutation-survivors.tsv.
+Across the 17 modules in shared_mutations_by_file the 680 seeds yielded
+581 direct refusals, 88 more from the guards and 11 equivalent cases.
+This count excludes earlier independent campaigns.
+
+## Forma input publication
+
+The four files in vendor/forma/shared were produced by Forma's
+`python3 -B oracle/vendor.py DEST` at 03cc742837. Its types file
+matches the existing vendored copy. The sibling design test uses
+actual parsed sources, app priority, line bands and aliases, then
+materializes the chosen probe and tests short storage. The final
+duration response is a fixture. The checker still has to produce
+real fold results in the lowering job. All three design cases passed
+on the three parity arms and on Wasm.
