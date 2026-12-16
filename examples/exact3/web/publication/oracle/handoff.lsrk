@@ -1,0 +1,23 @@
+fn web_publication_sample_page(data: Slice[u8], fields: Slice[u32], fragment, embedded: bool, shape: Slice[u8], edit dst: Slice[u8]) -> i64:
+	var scratch: FixedArray[u32,15]=fixed_new()
+	var route: FixedArray[u32,3]=fixed_new()
+	return web_publication_page(data:, offsets: fields, override_title: true, description: true, editable: true, shape:, activation: b"", fragment:, root: b"app", scheme: b"", has_scheme: false, modes: b"", layout: b"", embedded:, routes: route.as_slice(), names: b"", tag: b"", history: 0, router: false, press: false, edit fields: scratch.as_mut_slice(), edit dst:)
+
+pub fn test_web_publication_page() -> bool:
+	var dst: FixedArray[u8,1024]=fixed_new()
+	var ends: FixedArray[u32,15]=fixed_new()
+	ends[11]=1
+	ends[12]=3
+	ends[13]=4
+	ends[14]=5
+	let data=b"VBSLP"
+	let expected=b"<!doctype html><html lang=\"\"><head><meta charset=\"utf-8\"><title></title><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><link rel=\"icon\" href=\"data:,\"><link rel=\"preload\" as=\"image\" href=\"P\" fetchpriority=\"high\"><style data-exact-edit-sheet>body{margin:0;font:1rem system-ui,sans-serif}</style><meta name=\"description\" content=\"\"></head><body>VBLS"
+	if web_publication_sample_page(data:, fields: ends.as_slice(), fragment: false, embedded: false, shape: b"S", edit dst: dst.as_mut_slice().take_mut(expected.len))!=as_i64(expected.len) or not dst.as_slice().eq_at(0,expected): return false
+	if web_publication_sample_page(data:, fields: ends.as_slice(), fragment: false, embedded: false, shape: b"S", edit dst: dst.as_mut_slice().take_mut(expected.len-1))!= -1: return false
+	let part=b"<style>@scope (#app){:scope{font:1rem system-ui,sans-serif}}</style>VBS"
+	if web_publication_sample_page(data:, fields: ends.as_slice(), fragment: true, embedded: false, shape: b"S", edit dst: dst.as_mut_slice())!=as_i64(part.len) or not dst.as_slice().eq_at(0,part): return false
+	if web_publication_sample_page(data:, fields: ends.as_slice(), fragment: false, embedded: false, shape: b"long", edit dst: dst.as_mut_slice())!= -3: return false
+	if web_publication_sample_page(data: b"\xffBSLP", fields: ends.as_slice(), fragment: false, embedded: false, shape: b"S", edit dst: dst.as_mut_slice())!= -2: return false
+	if web_publication_sample_page(data:, fields: ends.as_slice().take(13), fragment: false, embedded: false, shape: b"S", edit dst: dst.as_mut_slice())!= -3: return false
+	ends[11]=4
+	return web_publication_sample_page(data:, fields: ends.as_slice(), fragment: false, embedded: false, shape: b"S", edit dst: dst.as_mut_slice())== -3

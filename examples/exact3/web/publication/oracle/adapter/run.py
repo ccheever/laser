@@ -88,6 +88,12 @@ s=s[:a]+"""    let baked_stack=flags&128!=0;
 a=s.index('        let route_css = if page.covered')
 b=s.index('        let editable_sheet =',a)
 s=s[:a]+(here/'sheet.rs').read_text()+s[b:]
+a=s.index('        if !viewport.is_empty() {\n            page.html.insert_str')
+b=s.index('        if !options.development && options.fragment.is_none() && snapshot.is_none() {',a)
+s=s[:a]+"""        let html=embed_build::page_bytes(&plan,&page,title,lang,census.ink_order,
+            &root_css,viewport_meta,&viewport,editable_sheet,options.fragment.as_deref(),
+            scheme,&mode_css,&layout_css,census.embed.as_ref(),census.app_id.as_deref());
+"""+s[b:]
 install('lib.rs',file_bridge.install(s))
 _,s=dispatch.split((src/'web/src/build_entry.rs').read_text())
 a=s.index('    if outcome\n')

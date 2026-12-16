@@ -1,0 +1,34 @@
+from "document.lsrk" import web_open_document
+from "text.lsrk" import base_validate
+
+// The first ten fields match output/document. Keep viewport and markup
+// separate until publication chooses the document, fragment or module.
+// The launch bytes and an arbitrary number of hero URLs follow them.
+@export_abi
+pub fn web_publication_page(data: Slice[u8], offsets: Slice[u32], override_title, description, editable: bool, shape, activation: Slice[u8], fragment: bool, root, scheme: Slice[u8], has_scheme: bool, modes, layout: Slice[u8], embedded: bool, routes: Slice[u32], names, tag: Slice[u8], history: u32, router, press: bool, edit fields: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	requires fields.len>=offsets.len
+	if offsets.len<14 or offsets[0]!=0 or offsets[offsets.len-1]!=data.len: return -3
+	for i in 1..<offsets.len:
+		if offsets[i]<offsets[i-1]: return -3
+	let viewport=data.tail(offsets[10]).take(offsets[11]-offsets[10])
+	if base_validate(viewport)!=as_u64(viewport.len): return -2
+	let html=data.tail(offsets[10]).take(offsets[12]-offsets[10])
+	if embedded:
+		let css=data.tail(offsets[5]).take(offsets[6]-offsets[5])
+		return web_publication_module(routes:, names:, html:, shape:, activation:, css:, tag:, mode: history, router:, press:, edit dst:)
+	if fragment:
+		return web_fragment_document(root:, scheme:, has_scheme:, mode_css: modes, layout:, html:, edit dst:)
+	var flags: u32=0
+	if override_title: flags=1
+	if description: flags=flags|2
+	if editable: flags=flags|4
+	for i in 0..<11:
+		fields[i]=offsets[i]
+	for i in 12..<offsets.len:
+		fields[i-1]=offsets[i]
+	var scripts: u32=0
+	if offsets[13]!=offsets[12]:
+		if as_u64(shape.len)+as_u64(activation.len)>as_u64(html.len): return -3
+		scripts=shape.len+activation.len
+	return web_open_document(data:, offsets: fields.take(offsets.len-1), flags:, scripts:, edit dst:)

@@ -96,7 +96,7 @@ def replay_cases():
         identity.tests(stage),Path('oracle/identity_bad.lsrk').read_text(),
         Path('oracle/needle.lsrk').read_text(),Path('oracle/effects.lsrk').read_text(),
         refusal.tests(stage),Path('oracle/no_copy.lsrk').read_text(),
-        Path('oracle/files.lsrk').read_text(),
+        Path('oracle/files.lsrk').read_text(),Path('oracle/handoff.lsrk').read_text(),
         Path('oracle/diagnostics.lsrk').read_text(),Path('oracle/sheet.lsrk').read_text(),
     ])
 

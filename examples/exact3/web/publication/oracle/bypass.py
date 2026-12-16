@@ -30,6 +30,7 @@ env['BINDINGS']=str(out)
 units={
     'bypass':['cover','fallback','admit','warning','layout_warning'],
     'scale':['route_css','regions','embed_start','embed_usage','module','summary','web_bundle_module'],
+    'handoff':['page'],
     'file_compare':['collect','seal','missing','provenance'],
     'effect_compare':['effects','request','accept'],
     'strings':['script','web_fragment_document'],
@@ -48,6 +49,7 @@ for name in sorted(names):
     a=code.index('{',code.index('pub fn '+name+'('))+1
     b=code.index('    Ok(out_ret)',a)
     change={
+        'web_publication_page':'dst[0] ^= 1',
         'web_publication_embed_start':'out_ret.phase ^= 1',
         'web_publication_request':'out_ret.operation ^= 1',
         'web_publication_effects':'out_ret.epoch ^= 1',
@@ -72,7 +74,7 @@ if std::env::var("SKIP_PUBLICATION").as_deref()==Ok("{name}") {{
 '''+code[a:]
 out.write_text(code)
 for unit,entries in units.items():
-    source=(work if unit in ('scale','file_compare') else Path('oracle'))/(unit+'.rs')
+    source=(work if unit in ('scale','file_compare','handoff') else Path('oracle'))/(unit+'.rs')
     path=work/('skip_'+unit+'.rs')
     text=re.sub(r'\b1_000_000\b','256',source.read_text())
     text=text.replace('"adapter/effects.rs"', '"'+str(Path('oracle/adapter/effects.rs').resolve())+'"')
@@ -95,7 +97,7 @@ for unit,entries in units.items():
         text=text.replace('    large(700);','')
     path.write_text(prefix+text)
     exe=path.with_suffix('')
-    flags=['@'+str(work/'rust.args')] if unit in ('scale','identity','file_compare') else []
+    flags=['@'+str(work/'rust.args')] if unit in ('scale','identity','file_compare','handoff') else []
     if unit=='file_compare': flags=['@'+str(work/'file.args')]
     if unit in ('refusal','identity'): flags+=['--cfg','compare']
     subprocess.run(['rustc','--edition=2021','-Awarnings',path,*flags,'-L',work,
