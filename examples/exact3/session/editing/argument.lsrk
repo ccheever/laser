@@ -1,0 +1,136 @@
+// Look up the one prop used by every relevant binding in a mounted
+// component. The returned pair borrows its name from the Plan strings.
+fn ses_edit_arg_alias(p: Slice[u32], bytes: Slice[u8], view: Slice[u32], binding: u32) -> u64:
+	facets fuel
+	let pos=p[6]+4*binding
+	var result: FixedArray[u32,4]=fixed_new()
+	let n=cli_resolved_node_argument_alias(p:,bytes:,view:,offset: p[pos+2],length: p[pos+3],edit dst: result.as_mut_slice())
+	if n!=4: return 18446744073709551615
+	return (as_u64(result[0])<<32)|as_u64(result[1])
+
+fn ses_edit_arg_agree(bytes: Slice[u8], prior, next: u64) -> bool:
+	facets fuel
+	if next==18446744073709551615: return false
+	if prior==18446744073709551615: return true
+	let n=as_u32(next)
+	return n==as_u32(prior) and bytes.eq_at(as_u32(prior>>32),bytes.tail(as_u32(next>>32)).take(n))
+
+// Resolve before looking for a declaration. A missing use refuses the
+// edit even when no attribute of the requested name was written.
+@export_abi
+pub fn ses_edit_argument_view(p: Slice[u32], node, call: u32, edit view: Slice[u32]) -> i64:
+	facets fuel
+	return cli_use_views_resolve(p:,node:,call:,edit dst: view)
+
+// A missing view is -1, a computed binding is zero and a single
+// authored alias is one. The view borrows the same pinned plan.
+@export_abi
+pub fn ses_edit_argument_origin(p, fields, origins: Slice[u32], bytes, written, names, property: Slice[u8], view: Slice[u32], edit dst: Slice[u32]) -> i64:
+	facets fuel
+	if fields.len<4 or cli_use_views_new(p:)==0 or dst.len<2: return -1
+	let styles=fields.tail(4)
+	if origins.len%4!=0 or origins.len/4!=styles.len: return -1
+	if written.len!=cli_use_table(p:,k: 6): return -1
+	if view.len<3 or view.len-3!=2*view[2]: return -1
+	let node=view[0]
+	let range=cli_resolved_node_bindings(p:,node:)
+	let test_id=base_compare(a: property,b: b"testId")==0
+	var prior: u64=18446744073709551615
+	for i in 0..<as_u32(range>>32):
+		let index=as_u32(range)+i
+		let at=p[6]+index*4
+		var matched=false
+		if p[at]==0:
+			matched=test_id and p[at+1]==11
+		else:
+			for j in 0..<styles.len:
+				if styles[j]!=p[at+1]: continue
+				if not ses_edit_origin_matches(origins:,names:,property:,line: fields[0],col: fields[1],site: 0,count: styles.len,ordinal: j): return 0
+				matched=true
+				break
+		if not matched: continue
+		if written[index]==0: return 0
+		let next=ses_edit_arg_alias(p:,bytes:,view:,binding: index)
+		if not ses_edit_arg_agree(bytes:,prior:,next:): return 0
+		prior=next
+	if prior==18446744073709551615: return 0
+	dst[0]=as_u32(prior>>32)
+	dst[1]=as_u32(prior)
+	return 1
+
+// One four-word row per argument. The name borrows the first two
+// words, and the next two describe the expression and its first child.
+@export_abi
+pub fn ses_edit_argument_pick(prop, names: Slice[u8], args: Slice[u32]) -> i64:
+	facets fuel
+	if args.len%4!=0: return -1
+	for i in 0..<args.len/4:
+		if args[i*4+1]==prop.len and names.eq_at(args[i*4],prop): return as_i64(i)+1
+	return 0
+
+// -1 requests more output, -2 refuses a computed argument. A value
+// supplied for testId is raw text. Style replacements are typed first.
+@export_abi
+pub fn ses_edit_argument_value(property, value, previous, theme: Slice[u8], styles: Slice[u32], tag, child: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let quote=base_compare(a: property,b: b"testId")==0
+	if tag==4:
+		for i in 0..<styles.len:
+			if ses_edit_reads_style(text: previous,theme:,bit: styles[i]): return -2
+		if value.len==0 or value[0]!=34: return base_quote(s: value,edit dst:)
+	else if not ses_edit_numeric(tag:,child:): return -2
+	if quote: return base_quote(s: value,edit dst:)
+	if dst.len<value.len: return -1
+	for i in 0..<value.len: dst[i]=value[i]
+	return as_i64(value.len)
+
+// Attribute rows belong to one file walk. Each records element line,
+// column, written flag, name span and the two expression tags. A
+// literal at the declaration defers to the ordinary property writer.
+@export_abi
+pub fn ses_edit_argument_attribute(attrs: Slice[u32], names, property, root, path: Slice[u8], line, col: u32) -> i64:
+	facets fuel
+	if attrs.len%7!=0: return -1
+	let shared=ses_edit_common(root:,path:)
+	if as_u32(shared>>32)<root.len:
+		let next=ses_component(path: root,cursor: as_u32(shared>>32))
+		if as_u32(next)!=as_u32(next>>32): return -2
+	for i in 0..<attrs.len/7:
+		let a=i*7
+		if attrs[a]!=line or attrs[a+1]!=col or attrs[a+2]==0: continue
+		if attrs[a+4]!=property.len or not names.eq_at(attrs[a+3],property): continue
+		if attrs[a+5]==4 or ses_edit_numeric(tag: attrs[a+5],child: attrs[a+6]): return 0
+		return as_i64(i)+1
+	return 0
+
+@export_abi
+pub fn ses_edit_argument_error(reason: u32, property, prop: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var n: u32=0
+	if reason==1:
+		n=ses_edit_copy(s: b"The component use has no authored source. Reopen the app before editing.",at: 0,edit dst:)
+	else if reason==2:
+		n=ses_edit_copy(s: b"The component use is outside this app. Edit it in its owning app.",at: 0,edit dst:)
+	else if reason==3 or reason==4 or reason==5:
+		n=ses_edit_copy(s: b"`",at: 0,edit dst:)
+		n=ses_edit_copy(s: property,at: n,edit dst:)
+		if reason==3:
+			n=ses_edit_copy(s: b"` is no style property an element authors; set one such as `gap`",at: n,edit dst:)
+		if reason==4:
+			n=ses_edit_copy(s: b"` does not read one component argument as its value. Edit its source expression in Contract.",at: n,edit dst:)
+		if reason==5:
+			n=ses_edit_copy(s: b"` is supplied by a component argument. Edit the component binding in Contract to remove it.",at: n,edit dst:)
+	else if reason==6:
+		n=ses_edit_copy(s: b"Component argument `",at: 0,edit dst:)
+		n=ses_edit_copy(s: prop,at: n,edit dst:)
+		n=ses_edit_copy(s: b"` for `",at: n,edit dst:)
+		n=ses_edit_copy(s: property,at: n,edit dst:)
+		n=ses_edit_copy(s: b"` is computed. Edit its source expression in Contract.",at: n,edit dst:)
+	else if reason==7:
+		n=ses_edit_copy(s: b"Cannot prove the edit changes only component argument `",at: 0,edit dst:)
+		n=ses_edit_copy(s: prop,at: n,edit dst:)
+		n=ses_edit_copy(s: b"`. Edit it in Contract.",at: n,edit dst:)
+	else:
+		return -2
+	if n==4294967295: return -1
+	return as_i64(n)

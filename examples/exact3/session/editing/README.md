@@ -232,8 +232,8 @@ Contract's CLI resolver reads its eleven tables from the same Plan as
 the mapped nodes and derives. Each site is a node ordinal with the
 presence bit of its component mapping. K resolves non-component sites,
 asks for the static test ID only for a valid view and checks the
-binding against the requested ID and slot domain. Rust supplies
-Contract's evaluator for the static ID. Only a nonempty collection
+binding against the requested ID and slot domain. Contract's K evaluator handles
+the static ID from the same resolver view. Only a nonempty collection
 with every node excluded returns true. The cursor identifies which
 node needs a reply, so a failed match stops the walk.
 
@@ -316,3 +316,38 @@ Run python3 oracle/test_seeded.py for a small refusal and invalidation
 check. The same definition selection is available to kmutate with
 `--fast 'python3 oracle/sample.py SUBJECT --fast'`, alongside the
 ordinary full replay for the file.
+
+## Static component IDs and argument edits
+
+The evaluator uses the projection from Contract and the engine's K
+value stack. ses_edit_static_id resolves the requested node and call.
+Its result packs the heap offset below the UTF-8 byte count plus one.
+An empty string differs from a missing ID. The host can retry on
+scratch shortage before borrowing the answer. No Rust ID evaluator
+runs in the component or exclusion adapter.
+
+The 22 argument captures include addressed uses, signed literals,
+alias chains, computed arguments, removals and changed preimages.
+K checks the declaration, reconciles authored style origins with
+binding names, selects one call argument, quotes its replacement and
+produces the refusal text. The adapter still sequences reads from the
+source map, syntax extents and proof operations. A caller compares the
+cut, resulting bytes, ordered diff or refusal and diagnostic range.
+
+## Literal spelling and ordinary edits
+
+K reads the lowerer's style index and codec tables. A finite numeric
+value keeps its submitted spelling only when the Contract lexer consumes
+one complete unsigned number after an optional minus. Otherwise the
+base decimal writer spells the number. K requests CSS validation for
+eligible strings. The adapter still calls the Rust style parser for that
+request. The 129 typed cases check both acceptance and exact output.
+
+On a parsed file K selects the element and written property, or the
+last header line on insertion. It asks for compiler proof if needed,
+checks the expected spelling, chooses the byte cut and writes the
+replacement or refusal. On a stale spelling the diagnostic carries the
+file, byte extent and character location from Diag. The 31 ordinary
+edit cases compare the resulting edit, location and signed diff or the
+complete refusal. The Rust adapter still lends syntax data and performs
+the requested parsing, structural equality and expression removal.

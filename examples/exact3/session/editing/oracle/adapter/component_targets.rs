@@ -35,7 +35,7 @@ impl Compiled<'_> {
             assert!(short.len() < u32::MAX as usize);
             short.resize(short.len().saturating_mul(2).min(u32::MAX as usize), 0);
         }
-        let resolver = UseViews::new(self.plan);
+        let mut heap = vec![0; 128];
         for request in dst.chunks_exact(6) {
             let call = ComponentUsesId(request[1]);
             let Some((path, (head, end))) = self.map.component_use(call) else {
@@ -46,10 +46,7 @@ impl Compiled<'_> {
                 .map(|(_, args)| args)
                 .unwrap_or_default();
             let (keys, data) = edit_arguments(args);
-            let value = resolver
-                .resolve(NodesId(request[0]), Some(call))
-                .unwrap()
-                .test_id();
+            let value = edit_static_id(&words, &bytes, request[0], call.0, &mut heap);
             let result = k::ses_edit_component_target(
                 &words,
                 &derives,
@@ -60,7 +57,7 @@ impl Compiled<'_> {
                 &slots.text,
                 &data,
                 id.as_bytes(),
-                value.as_deref().unwrap_or_default().as_bytes(),
+                value.unwrap_or_default(),
                 value.is_some(),
             )
             .unwrap();

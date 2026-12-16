@@ -3,10 +3,10 @@ impl Compiled<'_> {
         let (words, bytes) = edit_views(self.plan);
         let sites = edit_sites(self, path, head);
         let derives = edit_derives(self.plan);
-        let views = UseViews::new(self.plan);
+        let mut heap = vec![0; 128];
         let mut view = vec![0; 32];
         let mut cursor = 0;
-        let mut value: Option<String> = None;
+        let mut value: Option<&[u8]> = None;
         loop {
             let code = k::ses_edit_excludes(
                 &words,
@@ -18,7 +18,7 @@ impl Compiled<'_> {
                 &slots.rows,
                 cursor,
                 value.is_some(),
-                value.as_deref().unwrap_or_default().as_bytes(),
+                value.unwrap_or_default(),
                 &mut view,
             )
             .unwrap();
@@ -32,7 +32,7 @@ impl Compiled<'_> {
                 2.. => {
                     cursor = code.try_into().unwrap();
                     let node = sites[(cursor as usize - 2) * 2];
-                    value = views.resolve(NodesId(node), None).unwrap().test_id();
+                    value = edit_static_id(&words, &bytes, node, u32::MAX, &mut heap);
                 }
                 _ => unreachable!(),
             }

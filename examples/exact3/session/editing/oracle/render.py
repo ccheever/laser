@@ -122,6 +122,72 @@ pub fn test_ses_edit_candidates_{i}_{j}() -> bool:
 	return ses_edit_test_candidates(plan: {lit(words(p))},bytes: {lit(raw)},aliases: {lit(words(derives))},sites: {lit(words(nodes))},authored: {lit(words(authored))},expr: {lit(expr)},replies: {lit(answers)},id: {lit(key)},expected: {lit(want)})
 """
             continue
+        if row[0]=="arg":
+            (_,source,property,change,expect,p,raw,node,call,line,col,attrs,keys,which,fields,
+             origins,names,written,args,labels,texts,theme,value,cuts,outcome)=row
+            def words(items):
+                return b"".join(int(x).to_bytes(4,"little") for x in items)
+            start=end=0
+            status=outcome[0]
+            after=diff=reason=""
+            if status==1:
+                _,after,changes,_,_,start,end=outcome
+                diff="".join(s+chr(10) for s in changes)
+            if status==2:
+                _,reason,kind,span=outcome
+                if reason.startswith("The present spelling"):
+                    start,end=span
+                    status=3
+                elif "does not read one" in reason:
+                    status=4
+                elif "supplied by" in reason:
+                    status=5
+                else:
+                    assert "computed" in reason,reason
+                    status=6
+            info=words([len(args)*4,len(labels)])+words(args)+bytes(labels)
+            start_text=len(info)+len(texts)*16
+            data=bytearray()
+            for item,cut in zip(texts,cuts,strict=True):
+                x,y=cut or (0,0)
+                data_item=item.encode()
+                info+=words([x,y,start_text+len(data),len(data_item)])
+                data+=data_item
+            info+=data
+            s+=f"""
+pub fn test_ses_edit_arg_{i}() -> bool:
+	return ses_edit_arg_case(source: {lit(source)},property: {lit(property)},plan: {lit(words(p))},bytes: {lit(raw)},node: {node},call: {call},line: {line},col: {col},ordinal: {which or 0},attrs: {lit(words(attrs))},attr_names: {lit(keys)},fields: {lit(words(fields))},origins: {lit(words(origins))},names: {lit(names)},written: {lit(written)},info: {lit(info)},theme: {lit(theme)},value: {lit(value)},after: {lit(after)},diff: {lit(diff)},reason: {lit(reason)},status: {status},start: {start},end: {end},setting: {b(change is not None)})
+"""
+            continue
+        if row[0]=="format":
+            _,prop,value,bits,css,typed,token=row
+            words=b"".join(int(x).to_bytes(4,"little") for x in bits)
+            s+=f"""
+pub fn test_ses_edit_format_{i}() -> bool:
+	return ses_edit_value_token(property: {lit(prop)},value: {lit(value)},bits: {lit(words)},token: {lit(token)},css: {b(css)},typed: {b(typed)})
+"""
+            continue
+        if row[0]=="apply":
+            _,text,prop,token,expect,head,nodes,index,rows,names,selected,tag,spans,outcome=row
+            def pack(items):
+                return lit(b"".join(int(x).to_bytes(4,"little") for x in items))
+            start=end=0
+            status=outcome[0]
+            after=diff=reason=""
+            point=[]
+            if status==1:
+                _,after,changes,point,start,end=outcome
+                diff="".join(line+chr(10) for line in changes)
+            else:
+                _,reason,kind,span=outcome
+                if reason.startswith("The present spelling"):
+                    start,end=span
+                    status=8
+            s+=f"""
+pub fn test_ses_edit_apply_{i}() -> bool:
+	return ses_edit_apply_case(text: {lit(text)},property: {lit(prop)},token: {lit(token)},expect: {lit(expect)},position: {pack(head)},all: {pack(nodes)},rows: {pack(rows)},names: {lit(names)},spans: {pack(spans)},at: {pack(point)},after: {lit(after)},diff: {lit(diff)},reason: {lit(reason)},index: {index},selected: {selected or 0},tag: {tag},status: {status},first: {start},end: {end},setting: {b(token is not None)},required: {b(expect is not None)})
+"""
+            continue
         if row[0]=="domain":
             _,label,variant,slots,writes,states,strings,derives,text,pool,domain,answers=row
             def words(items):

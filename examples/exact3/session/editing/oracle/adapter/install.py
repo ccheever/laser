@@ -11,6 +11,9 @@ def install(tree):
     path.write_text(writer(path.read_text()))
     path=tree/"session/src/edit.rs"
     edited=publication(ranges(path.read_text()),True)
+    edited=edited[:edited.index("fn apply_to(")]+Path("oracle/adapter/apply.rs").read_text()+edited[edited.index("fn expectation_refusal("):]
+    edited=edited[:edited.index("fn expectation_refusal(")]+Path("oracle/adapter/spelling.rs").read_text()+edited[edited.index("use ses_bindings as k;"):]
+    edited=edited[:edited.index("fn literal(")]+Path("oracle/adapter/value.rs").read_text()+edited[edited.index("fn style_text("):]
     target=Path("oracle/adapter/expression.rs").read_text()+Path("oracle/adapter/target.rs").read_text()
     edited=edited[:edited.index("impl Targets {")]+target+edited[edited.index("type SourceFiles"):]
     edited=(edited[:edited.index("/// Keep the compiler's repair.")]+Path("oracle/adapter/failure.rs").read_text()
@@ -19,10 +22,10 @@ def install(tree):
     path.write_text(edited[:edited.index("fn header_end(")]+Path("oracle/adapter/header.rs").read_text()+edited[edited.index("fn element_attrs("):])
     path=tree/"session/src/edit_component.rs"
     src=path.read_text()
-    src=src[:src.index("    pub(super) fn component_targets(")]+src[src.index("    pub(super) fn argument_edit("):]
+    src=src[:src.index("impl Compiled")] +src[src.index("pub(super) struct Compiled"):]
     src=(src[:src.index("    fn nodes_at<")]+Path("oracle/adapter/nodes.rs").read_text()
          +Path("oracle/adapter/code.rs").read_text()+"}\n"+src[src.index("/// The compiler identifies which state"):])
-    projection="".join(Path("oracle/adapter",name+".rs").read_text() for name in ("plan","domains_input","domains","calls","views","exclusion","theme","style","literal_input","literal","candidate_input","component_targets"))
+    projection="".join(Path("oracle/adapter",name+".rs").read_text() for name in ("plan","domains_input","domains","calls","views","static_id","exclusion","theme","style","literal_input","literal","candidate_input","component_targets","arg_input","argument"))
     path.write_text(src[:src.index("/// The compiler identifies which state")]+projection+src[src.index("#[cfg(test)]"):])
 
 
@@ -102,6 +105,62 @@ def prepare_calls(tree):
     literal+="fn literal_cases(){use std::fs;let dir=tempfile::tempdir().unwrap();let app=dir.path();\n"
     literal+=design+rows+"        let _=(next,bound);literal_case(&entry,&source,property);\n    }\n}\n"
     (examples/"literal.rs").write_text(literal)
+    arg=Path("oracle/arg_cases.rs").read_text()
+    arg+="fn argument_cases(){\n"+body
+    arg+='        argument_case(&src,"opacity",Some("0.75"),Some("0.5"));\n'
+    arg+='        argument_case(&src,"testId",Some("c"),None);\n'
+    arg+='        argument_case(&src,"testId",Some("c"),Some("old"));\n'
+    arg+='        argument_case(&src,"width",Some("2"),None);\n    }\n'
+    section=tests[tests.index("fn signed_component_argument_is_replaced_and_proved_whole()"):]
+    arg+=section[section.index("    for (old, new)"):section.index("        std::fs::write(&path, &source)")]
+    arg+='        argument_case(&source,"margin-top",Some(new),Some(old));\n    }\n'
+    for test,suffix in [
+        ("removing_a_computed_style_names_that_it_reads_no_single_argument",'argument_case(src,"opacity",None,None);argument_case(src,"margin-top",None,None);'),
+        ("computed_component_arguments_refuse_at_their_use",'argument_case(src,"opacity",Some("0.75"),None);'),
+    ]:
+        section=tests[tests.index("fn "+test+"()"):]
+        arg+=section[section.index("    let src ="):section.index("    std::fs::write(")]+suffix+"\n"
+    typed=tests[tests.index("fn typed_values_refuse_wrong_kinds()"):]
+    cases=Path("oracle/value_cases.rs").read_text()
+    cases+="fn value_cases(){\n"+typed[typed.index("    for (property, value)"):typed.index("        let refused =")]
+    cases+='        value_case(property,value);\n    }\n'
+    cases+='    for property in ["opacity","gap","margin-top","color","text-shadow","line-height","font-size","unknown","testId"] {\n'
+    cases+='        for value in ["unset"," UniT ","-12.5","3e2","1.00","+.5","-0","0px","2px 6px","red","CanvasText","", "NaN", "1.5em"] {value_case(property,value);}\n    }\n}\n'
+    (examples/"value_cases.rs").write_text(cases)
+    (examples/"stock_apply.rs").write_text(parent[parent.index("fn apply_to("):parent.index("fn expectation_refusal(")])
+    code=Path("oracle/adapter/apply.rs").read_text()
+    (examples/"apply_inputs.rs").write_text(code[:code.index("fn edit_apply_text(")]+code[code.index("fn edit_node_words("):code.index("fn apply_to(")])
+    (examples/"apply_adapter.rs").write_text(code[code.index("fn edit_apply_text("):code.index("fn edit_node_words(")]+code[code.index("fn apply_to("):])
+    cases=Path("oracle/apply_cases.rs").read_text()
+    cases+="fn apply_cases(){\n"
+    section=tests[tests.index("fn seeded_two_literal_inverses_restore_each_saved_preimage()"):]
+    cases+=section[section.index("    let original ="):section.index("    let set =")]
+    cases+='    for v in [Some("16.00"),Some("+.5"),None]{for e in [Some("8.0"),Some("8"),None]{apply_case(original,"gap",v,e);}}\n'
+    section=tests[tests.index("fn insertion_and_replacement_preserve_the_authored_header()"):]
+    cases+=section[section.index("    let before ="):section.index("    let expected =")]
+    cases+='    for v in [Some("20px"),None]{for e in [Some(""),Some("8"),None]{apply_case(before,"font-size",v,e);}}\n'
+    section=tests[tests.index("fn seeded_insertions_stay_on_the_authored_element()"):]
+    cases+=section[section.index("    let cases ="):section.index("        let after = apply(&before")].replace("    let mut failures = Vec::new();","")
+    cases+='        let _=label;apply_case(&before,"opacity",Some("0.5"),None);\n    }\n'
+    cases+='    for attr in ["opacity=(0.5)","opacity=alpha","opacity=0.5","opacity=alpha+1"]{let text=format!(r#"component App\n  state alpha = 1\n  view\n    text "A" testId="target" {attr}\n"#);apply_case(&text,"opacity",Some("0.75"),None);apply_case(&text,"opacity",None,None);}\n}\n'
+    (examples/"apply_cases.rs").write_text(cases)
+    (examples/"arg_cases.rs").write_text(arg+"}\n")
+    (examples/"arg_input.rs").write_text(Path("oracle/adapter/arg_input.rs").read_text())
+    (examples/"edit_value.rs").write_text(Path("oracle/adapter/value.rs").read_text())
+    (examples/"stock_value.rs").write_text(parent[parent.index("fn literal("):parent.index("fn style_text(")])
+    helpers='#[cfg(not(adapted))]\ninclude!("stock_value.rs");\n#[cfg(adapted)]\ninclude!("edit_value.rs");\n'
+    helpers+=parent[parent.index("fn style_text("):parent.index("/// Replay an already admitted edit")]
+    expectation=parent[parent.index("fn expectation_refusal("):parent.index("fn offset(")]
+    (examples/"stock_spelling.rs").write_text(expectation)
+    (examples/"new_spelling.rs").write_text(Path("oracle/adapter/spelling.rs").read_text())
+    helpers+='#[cfg(not(adapted))]\ninclude!("stock_spelling.rs");\n#[cfg(adapted)]\ninclude!("new_spelling.rs");\n'
+
+    helpers+=parent[parent.index("fn element_attrs("):parent.index("fn proves_edit(")]
+    (examples/"arg_helpers.rs").write_text(helpers)
+    stock="use exact_plan::BindingKind;\nimpl Compiled<'_> {\n"+source[source.index("    pub(super) fn argument_edit("):source.index("pub(super) struct Compiled")]
+    (examples/"stock_arg.rs").write_text(stock+'include!("edit_private.rs");\ninclude!("stock_proof.rs");\n')
+    (examples/"arg_remove.rs").write_text(remove(parent))
+
     (examples/"literal_input.rs").write_text(Path("oracle/adapter/literal_input.rs").read_text())
     (examples/"derives.rs").write_text(Path("oracle/adapter/plan.rs").read_text().split("fn edit_nodes")[0])
 

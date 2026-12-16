@@ -168,7 +168,7 @@ def assemble(groups,dest,report):
         # same K module. Preserve every certification and share private
         # decoder helpers by placing each matched base file here once.
         base=[]
-        for name in ("fields","text","radix","number","pull","json","ignore","digest"):
+        for name in ("fields","cursor","text","radix","number","pull","json","ignore","digest"):
             provider=dest/(name+".lsrk")
             if provider.exists():
                 imports.pop(provider.name,None)
