@@ -57,7 +57,10 @@ def stage():
             else:
                 body.append(line)
     head = [f"{file} import {', '.join(names)}" for file, names in imports.items()]
-    return "\n".join(head + body) + "\n"
+    # Only the standalone Rust bridge consumes raw checkpoint identifiers.
+    api = Path("vendor/api/checkpoint.lsrk").read_bytes()
+    assert api == (shared / "api/checkpoint.lsrk").read_bytes()
+    return "\n".join(head + body) + "\n" + api.decode()
 
 
 def build(source):
@@ -128,7 +131,7 @@ def main():
     from adapter.probe import probe
     import re
     mapped = overlay((tree/"session/src/state.rs").read_text())
-    entries = sorted(set(re.findall(r"resident_k::(ses_\w+)", mapped)))
+    entries = sorted(set(re.findall(r"resident_k::((?:ses_|sa_)\w+)", mapped)))
     report[phase]["skips_rejected"] = probe(dest, entries, run)
     (dest/"proof.json").write_text(json.dumps(report, indent=2)+"\n")
     if mode == "proof":

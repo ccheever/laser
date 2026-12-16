@@ -125,3 +125,7 @@
 ["advance",[1,2941462965925964929],false,false,false,"Deliver(1, Some(Failed { kind: Decode, message: \"fixture failure\" }))",[2,126752037134618760]]
 ["advance",[1,4046385784997510105],true,false,true,"Event(Press { node: 28 })",[1,4046385784997510105]]
 ["advance",[1,4046385784997510105],true,false,false,"Event(Press { node: 25 })",[2,3686257622536874382]]
+["settled",0,false,false,false,"no request 0 was released"]
+["settled",18446744073709551615,false,false,false,"no request 18446744073709551615 was released"]
+["settled",1,true,true,false,"request 1 outstanding"]
+["settled",1,false,true,true,"request 1 settled"]

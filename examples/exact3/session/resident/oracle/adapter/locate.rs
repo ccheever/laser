@@ -1,5 +1,7 @@
     fn located_selection(&self, id: &str) -> Option<(usize, usize, usize)> {
-        let (count, _) = api::parse_checkpoint(id)?;
+        let mut pair = [0; 2];
+        if !resident_k::sa_parse(id.as_bytes(), &mut pair).unwrap() { return None; }
+        let count = pair[0];
         let extra = self.boards(self.between.len()) + self.selection.len() as u64;
         let points = self.digests.iter().map(|&(turns,digest)| resident_k::SesCheckpoint {turns,digest}).collect::<Vec<_>>();
         let (calls, data) = self.resident_calls(self.between.len());

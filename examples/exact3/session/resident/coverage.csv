@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-session/src/state.rs,1492,src,partial,1,journal.lsrk scene.lsrk auth.lsrk presentation.lsrk books.lsrk state.lsrk rebuild.lsrk,K owns projected journal checkpoints and replay decisions plus mount delta and release queues. Rust retains typed storage engine calls and file effects.
+session/src/state.rs,1492,src,partial,1,journal.lsrk scene.lsrk auth.lsrk presentation.lsrk books.lsrk state.lsrk rebuild.lsrk queries.lsrk,K owns projected journal checkpoints and replay decisions plus mount delta and release queues. Rust retains typed storage engine calls and file effects.
 session/src/state_tests.rs,1436,test,untouched,0,,Rust oracle
 session/src/state_tests/audit_regressions.rs,250,test,untouched,0,,Rust oracle
 session/tests/fixtures.rs,446,test,untouched,0,,Rust CLI and carrier

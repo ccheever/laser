@@ -41,6 +41,15 @@ fn resident_vectors() {
     rows.push(json!(["digest", 0, "", crate::digest(0, b"")]));
     more(&mut rows);
     checkpoints(&mut rows);
+    let mut actor = State::new(make().unwrap(), Box::new(make), None, String::new());
+    let (_, work) = reissue(&mut actor);
+    let cap = &work[0].capability;
+    for (ticket, spend) in [(0,false),(u64::MAX,false),(cap.ticket,false),(cap.ticket,true)] {
+        if spend { answer(&mut actor, cap); }
+        let result = actor.holds(&Until::Settled(ticket));
+        rows.push(json!(["settled",ticket,actor.books.outstanding.contains(&ticket),
+            actor.books.held.contains_key(&ticket),result.is_ok(),result.unwrap_or_else(|v|v)]));
+    }
     std::fs::write(std::env::var_os("RESIDENT_VECTORS").unwrap(),
         rows.iter().map(|r| format!("{r}\n")).collect::<String>()).unwrap();
 }

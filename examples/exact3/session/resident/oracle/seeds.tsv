@@ -34,3 +34,7 @@ if command==3:	if command==2:
 fresh[k].saved=saved	fresh[k].saved=0
 if not turns_ok or not url_ok	if turns_ok or not url_ok
 state.generation=epoch+1	state.generation=epoch
+if outstanding:	if not outstanding:
+if n>as_u64(dst.len): return 4294967296+n	if n>=as_u64(dst.len): return 4294967296+n
+if node[0]>4294967295	if node[0]>=4294967295
+property.len==7	property.len==8

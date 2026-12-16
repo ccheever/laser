@@ -33,6 +33,12 @@ def replay():
                     f"if ses_resident_may_drain(engine: {e}, presented: {p})!={str(count==2).lower()}: return false",
                     f"let result=ses_holds(engine: {engine}, presented: {shown}, explicit: {str(wanted is not None).lower()}, wanted: {wanted or 0}, edit dst: dst.as_mut_slice())",
                     f'return result=={expected} and dst.as_slice().eq_at(0,b"{text}")']
+        elif tag == "settled":
+            ticket, live, held, met, text = args
+            expected = len(text) + (0 if met else 5 << 32)
+            body = ["var dst: FixedArray[u8,64]=fixed_new()",
+                    f"let result=ses_resident_settled(ticket: {ticket}, outstanding: {str(live).lower()}, held: {str(held).lower()}, edit dst: dst.as_mut_slice())",
+                    f'return result=={expected} and dst.as_slice().eq_at(0,b"{text}")']
         elif tag == "delta":
             before, now, added, removed, ended = args
             body = ["var a: FixedArray[u32,4]=fixed_new()", "var b: FixedArray[u32,4]=fixed_new()"]
@@ -66,4 +72,5 @@ def replay():
     tests.append(Path("oracle/private.lsrk").read_text())
     tests.append(Path("oracle/state_tests.lsrk").read_text())
     tests.append(Path("oracle/rebuild_tests.lsrk").read_text())
+    tests.append(Path("oracle/query_tests.lsrk").read_text())
     return "\n\n".join(tests) + "\n"

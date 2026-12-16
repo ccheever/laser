@@ -118,6 +118,19 @@ def overlay(s):
                     let admitted_observation = resident_k::ses_resident_replay_action(
                         1, verdict, matches!(event, Event::Observed { .. }), false, false).unwrap() == 2;
 """ + s[end:]
+    start = s.index("                return match (", s.index("            Until::Settled(ticket) =>"))
+    end = s.index("            }\n            Until::Shows",start)
+    s = s[:start] + """                let mut text = [0;64];
+                let result = resident_k::ses_resident_settled(*ticket, self.books.outstanding.contains(ticket),
+                    self.books.held.contains_key(ticket), &mut text).unwrap();
+                let message = String::from_utf8(text[..result as u32 as usize].to_vec()).unwrap();
+                return match result >> 32 { 0 => Ok(message), 5 => Err(message), _ => unreachable!() };
+""" + s[end:]
+    s = replace(s, 'if property == "row_gap" {', 'if resident_k::ses_resident_needs_layout(property.as_bytes()).unwrap() {')
+    start = s.index("        let node = target", s.index("    fn style_trace("))
+    end = s.index("            .or_else(|| record::shown_node", start)
+    s = s[:start] + """        let node = u32::try_from(resident_k::ses_resident_selector(target.as_bytes()).unwrap()).ok()
+""" + s[end:]
     return s
 
 
@@ -126,4 +139,4 @@ def install(tree, dest):
     module = tree/"session/src/state.rs"
     src = overlay(module.read_text())
     module.write_text(src)
-    return sorted(set(re.findall(r"resident_k::(ses_\w+)", src)))
+    return sorted(set(re.findall(r"resident_k::((?:ses_|sa_)\w+)", src)))
