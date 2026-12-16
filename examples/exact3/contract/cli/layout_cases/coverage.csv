@@ -1,15 +1,15 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/tests/it/fixed_beside.rs,101,test,untouched,0,,layout_cases
-contract/cli/tests/it/flex_on_block.rs,269,test,untouched,0,,layout_cases
-contract/cli/tests/it/glass_tint.rs,300,test,untouched,0,,layout_cases
-contract/cli/tests/it/grouped_page.rs,191,test,untouched,0,,layout_cases
-contract/cli/tests/it/grouped_section_layout.rs,60,test,untouched,0,,layout_cases
-contract/cli/tests/it/height_binding.rs,114,test,untouched,0,,layout_cases
-contract/cli/tests/it/insets.rs,187,test,untouched,0,,layout_cases
-contract/cli/tests/it/multicol_width.rs,41,test,untouched,0,,layout_cases
-contract/cli/tests/it/negative_margin.rs,60,test,untouched,0,,layout_cases
-contract/cli/tests/it/rem.rs,227,test,untouched,0,,layout_cases
-contract/cli/tests/it/scroll_grows.rs,259,test,untouched,0,,layout_cases
-contract/cli/tests/it/text_px_width.rs,720,test,untouched,0,,layout_cases
-contract/cli/tests/it/top_layer_inheritance.rs,141,test,untouched,0,,layout_cases
-contract/cli/tests/it/transform_binding.rs,1251,test,untouched,0,,layout_cases
+contract/cli/tests/it/fixed_beside.rs,101,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk,"4 original cases, 19 source calls. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
+contract/cli/tests/it/flex_on_block.rs,269,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk,"4 original cases, 101 source calls. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
+contract/cli/tests/it/glass_tint.rs,300,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk,"7 original cases, 75 source calls. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
+contract/cli/tests/it/grouped_page.rs,191,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk,"6 original cases, 16 source calls. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
+contract/cli/tests/it/grouped_section_layout.rs,60,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk,"1 original cases, 11 source calls. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
+contract/cli/tests/it/height_binding.rs,114,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk,"3 original cases, 10 source calls. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
+contract/cli/tests/it/insets.rs,187,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk,"5 original cases, 9 source calls. 1 stock failures retained. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
+contract/cli/tests/it/multicol_width.rs,41,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk,"1 original cases, 1 source calls. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
+contract/cli/tests/it/negative_margin.rs,60,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk,"2 original cases, 6 source calls. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
+contract/cli/tests/it/rem.rs,227,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk,"5 original cases, 16 source calls. 3 stock failures retained. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
+contract/cli/tests/it/scroll_grows.rs,259,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk,"8 original cases, 54 source calls. 1 separate probes cover 32 calls. 1 stock failures retained. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
+contract/cli/tests/it/text_px_width.rs,720,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk,"29 original cases, 269 source calls. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
+contract/cli/tests/it/top_layer_inheritance.rs,141,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk,"2 original cases, 2 source calls. 2 separate probes cover 12 calls. 2 stock failures retained. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
+contract/cli/tests/it/transform_binding.rs,1251,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk,"37 original cases, 230 source calls. 1 separate probes cover 6 calls. 1 stock failures retained. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
