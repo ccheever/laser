@@ -80,6 +80,9 @@ try:
     out["dependent"]=overlay.test("exact-macos",[],"joined/dependent.log")
     compiler_guard.verify(pin)
     receipt="linked-libraries.json" if broad else "linked-navigation.json"
+    if broad:
+        from library_report import enrich
+        enrich(work,out)
     (work/receipt).write_text(json.dumps(out,indent=2)+"\n")
     counts=[(r["passed"],r["failed"],r["ignored"]) for r in [*out["navigation"],out["dependent"]]]
     if counts!=[(7,0,14),(6,0,36),(0,0,1),(13,0,1)]:

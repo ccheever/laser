@@ -45,14 +45,15 @@ integration command replaces that disposable workspace.
 * `./check.sh libraries` uses the same graph and also installs the catalogue
   store adapter. It runs the stock and linked Apple tool libraries with the
   signal test excluded. That test targets PID 1 and a second unowned PID.
-  It saves the results even when a test fails.
+  It saves the results, selection audit and tool diagnostics in
+  AT_WORK/linked-libraries.json even when a test fails.
 * `./check.sh bench` runs the paired extraction measurement below.
 
 The harness uses Rust test slices to construct inputs, project plan
 columns and record file operations. Rust still compiles Contract, supplies
 the hostless engine and decodes test PNGs. Python assembles the tests,
 maps cases to input slots and compares bytes and counts. Navigation adds
-539 lines of Rust scaffolding and 1,441 lines of Python. It uses the
+539 lines of Rust scaffolding and 1,476 lines of Python. It uses the
 existing joined adapter and generated ABI bindings. None of those lines
 count as ported Rust.
 

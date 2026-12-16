@@ -1,27 +1,115 @@
 # Apple tool lead handoff
 
-Catalogue and dialogs are done at rung 2. Forms is the lead group.
-The other 31 groups are marked open and ready in GROUPS.tsv. The 97 shared records and 646 fields still match
-the frozen interface. Aggregate coverage includes landed writer results.
-The 34 groups account for all 274 assigned files and 117,666 Rust lines.
+The crate remains **below rung 3**. The 34 groups partition all 274 Rust
+files. Catalogue, dialogs and forms are done at rung 2. The lead retains
+navigation with two partial rows. The other 30 groups are open and ready
+under the single-writer manifest. See [GROUPS.tsv](GROUPS.tsv) and
+[aggregate.csv](aggregate.csv) in examples/exact3/apple/tool.
 
-| Highest rung | Catalogue files | Catalogue lines | All files | All lines |
-| --- | ---: | ---: | ---: | ---: |
-| 0 | 0 | 0 | 195 | 87,222 |
-| 1 | 0 | 0 | 4 | 1,523 |
-| 2 | 8 | 3,901 | 75 | 28,921 |
-| 3 | 0 | 0 | 0 | 0 |
-| 4 | 0 | 0 | 0 | 0 |
+| Highest rung | Files | Rust lines |
+| --- | ---: | ---: |
+| 0 | 169 | 76,749 |
+| 1 | 4 | 1,523 |
+| 2 | 101 | 39,394 |
+| 3 | 0 | 0 |
+| 4 | 0 | 0 |
+| Total | 274 | 117,666 |
 
-All four catalogue source files are complete at rung 2. All four test files
-have replayed inputs. All requested shared interfaces are published or adopted.
-Across the crate 29 files are complete (10,936 lines), 10 partial (5,700 lines)
-and 40 replayed (13,808 lines). The remaining 195 files are untouched.
-The supplemental device publication and post-recovery audit finished.
-The full crate check and a fresh Swift rebuild are in progress.
-Rung 3 remains open. The stock Swift
-size ratchet and iOS diagnostic mismatch still fail. Simulator qualification
-needs an isolated service. The process test targeting PID 1 stays excluded.
+By status there are 29 complete files with 10,936 lines, 64 replayed
+test paths with 23,224 lines, 12 partial paths with 6,757 lines and
+169 untouched paths with 76,749 lines. Each path belongs to one writer.
+The aggregate is a generated view. No path receives extra credit for
+appearing in a combined build.
+
+## Current checks
+
+The Exact3 archive is fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
+The compiler pin is 3214567e49a7c269f30b969994aa3e2fde1541a2.
+The restored binary and checker hashes are recorded in the new receipts.
+The frozen types digest matches PLAN.md. Inventory verified every path,
+line count, group dependency and landed coverage assignment.
+
+* Navigation has 18 files and 5,223 lines at rung 2. Sixteen test paths
+  have replayed inputs. Two helpers or cases still require live results.
+  The fresh Rust comparison and isolated build with an absent Rust tree
+  each passed 2,206 per arm on optimized native, ASan/UBSan, Pilot and
+  Wasm32. The helper, scroll, phase, plan, sheet, controller, fixture and
+  paint suites passed 118, 74, 1,358, 3, 93, 96, 66 and 398 respectively.
+  See navigation/evidence.json and navigation/oracle/recorded-build.json.
+* Ten bounded mutation sweeps rejected 385 of 392 changes. Seven equivalent
+  changes are explained in navigation/mutation-survivors.tsv. No timeout
+  counted. The first paint sweep missed a dimension fault. Exact-size
+  malformed shapes now catch it. Earlier helper misses and their controls
+  are recorded in research.md.
+* The native and Wasm graphs include 537 sources from 17 groups. Lean
+  approved 17,658 sites and retained 9,727 checks per target. Five Wasm
+  smoke calls passed with 985 exports. The records check edited 97 records
+  with 646 fields. All 201 interface checks in 98 suites passed on both
+  targets. The second graph reused matching native reports from the first
+  run. It rebuilt the Wasm suites. The recipe, entry and lock suites passed
+  40, 65 and 36 each. See joined-navigation.json.
+* Stock and linked navigation targets each passed 13 tests and ignored
+  51. The linked exact-macos library passed 13 and ignored one. The
+  unmodified size check failed in both builds at ratchets_tests.rs line
+  119. Both Cargo calls exited 101. The integration driver exited 1.
+  See navigation/oracle/linked-navigation.json for full output.
+
+      Swift has 23066 lines, ceiling 23000; reduce its source
+
+* The broader stock Apple tool library passed 419 tests, failed five,
+  ignored 43 and filtered one. The linked run is in progress. The native
+  framework fixture could not find the simulator SDK and three world
+  builds could not find Metal. The fifth failure is the Swift ceiling.
+
+      xcrun: error: SDK "iphonesimulator" cannot be located
+      ld: library 'System' not found
+      xcrun: error: unable to find utility "metal", not a developer tool or in PATH
+
+* The repository check passed 22 budget tests, issue formatting and
+  2,475 references across 337 LLP documents. I left the npm update
+  notifier enabled on its first run. It issued an unauthorized GET for
+  npm version metadata at registry.npmjs.org outside the Cargo exception.
+  No package was installed. The log entry is in the lane's BLOCKERS.md.
+
+The final 21 paired extraction samples measured medians of 344,541 ns in
+Rust and 27,087,916 ns in K per 300 calls. The paired median increase
+was 7,568 percent. The repeated Rust control fell 4.35 percent. Rust
+requested 1,590,100 bytes in 900 allocations and the K adapter requested
+522,500 in 300 with exact preflight sizes. This measures the extraction
+path alone. Keep shipping Rust. See navigation/oracle/pairs-final.csv.
+
+## Remaining work and blockers
+
+* Seventeen groups have no landed coverage at this revision. They own
+  148 files and 64,755 lines. They are sources, capture, windows, swift,
+  distribution, prebuilt, origin, core, link, publication, products,
+  measure, access, appearance, typography, fields and lists. Another
+  21 untouched files belong to selection, catalogue_inputs, devices,
+  canvas and admission. Their writers retain those paths. The remaining
+  partial production paths need host handling and provider integration
+  in canvas, catalogue_inputs, packages and devices. The packages tests
+  also need simulator and native framework coverage. Full substitution
+  depends on those implementations and adapters landing.
+* Navigation needs an actual UIKit reference height and live label and
+  screenshot completions. The restored Command Line Tools lack the
+  iphonesimulator SDK. The installed Xcode refused to run before license
+  acceptance. The pinned compiler lacks the aarch64-apple-ios device
+  libraries. A live lease or resident service would cross the workspace
+  boundary. No device or license action was taken. The signal test
+  attempts to terminate PID 1 and a second PID the lane did not start.
+  It remains excluded.
+* Earlier checks also recorded an iOS resident diagnostic mismatch,
+  Canvas type and session archive build failures, and a Linux linker
+  requirement. Ignored suspension, clockless runner and compiler
+  environment assertions failed. Four forms anchors were absent in the
+  original fixtures and K matched the original refusals. See BLOCKERS.md
+  at the lane root and the historical evidence below for individual
+  diagnostics and host context. These were not counted as new passes.
+
+The next integration step is to join newly landed writer groups and
+repeat the original tests once the required SDK, isolated services and
+upstream fixes are available. The earlier running-check notes below are
+historical and do not describe additional current verification.
 
 ## Historical checks and handoffs
 
