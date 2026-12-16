@@ -17,3 +17,9 @@ if sys.version_info < (3, 10):
     group.zip = paired
 
 group.main()
+import judge
+saved = Path("evidence.json")
+data = json.loads(saved.read_text())
+data["admission"] = judge.check()
+data["commands"] = group.commands
+saved.write_text(json.dumps(data,indent=2)+"\n")

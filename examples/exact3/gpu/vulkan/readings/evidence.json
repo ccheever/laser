@@ -77,6 +77,149 @@
     {
       "command": "$LASER test $S/replay.lsrk --json",
       "exit": 0
+    },
+    {
+      "command": "$LASER build $S/measure.lsrk --release --lean --emit-abi $S/judge --static-lib $S/libmeasure.a",
+      "exit": 0
+    },
+    {
+      "command": "GM_ABI=$S/judge/measure.rs cargo rustc --offline --locked --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test admission --message-format=json",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/b496c6f974f73de3/out/admission-b496c6f974f73de3 --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "GM_ABI=$S/judge/measure.rs cargo rustc --offline --locked --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test admission --message-format=json -- -Coverflow-checks=yes --cfg gm_checked -Lnative=$S -lstatic=measure",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/8f5cf4c80c9d18df/out/admission-8f5cf4c80c9d18df --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "rustc -Awarnings --edition=2024 $S/frames/emit.rs -o $S/frames/emit",
+      "exit": 0
+    },
+    {
+      "command": "rustc -Awarnings --edition=2024 $S/frames/records.rs -o $S/frames/records",
+      "exit": 0
+    },
+    {
+      "command": "$S/frames/emit | $S/frames/records",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $S/frame_records.lsrk --pilot-fuel 200000000 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $S/frame_records_fault.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "MEDIANS=$S/micros CARGO_MANIFEST_DIR=$S/gpu/vulkan rustc --edition=2024 --test $S/gpu/vulkan/tests/capture.rs -o $S/tables",
+      "exit": 0
+    },
+    {
+      "command": "$S/tables launch_table_tests:: --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $S/medians.lsrk --pilot-fuel 200000000 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $S/medians_fault.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
     }
-  ]
+  ],
+  "admission": {
+    "lean": "1066/1641 CheckIr",
+    "stock": {
+      "passed": 46,
+      "ignored": 0
+    },
+    "k": {
+      "passed": 46,
+      "ignored": 0,
+      "tests": {
+        "a_fresh_bake_removes_no_saved_cache_and_its_warm_launch_follows_its_cold_launch": "ok",
+        "a_phone_is_given_no_test_that_injects_a_fault": "ok",
+        "a_phone_that_discards_every_launch_ends_the_reading_by_name": "ok",
+        "a_phone_that_stays_hot_ends_the_reading_by_name": "ok",
+        "a_variant_baked_afresh_leaves_the_record_one_row_for_each_launch": "ok",
+        "an_unread_warm_launch_keeps_its_variant_s_other_rows": "ok",
+        "frame_bar_tests::neither_sitting_of_the_phone_carries_the_evidence_the_frame_bar_is_read_from": "ok",
+        "judge::frame_bar::tests::seeded_core_the_cores_row_does_not_establish_as_the_most_capable_is_unread": "ok",
+        "judge::frame_bar::tests::seeded_frame_bar_reads_the_held_set_s_cycles_and_no_other_reading": "ok",
+        "judge::frame_bar::tests::seeded_frame_whose_evidence_the_record_does_not_carry_is_unread": "ok",
+        "judge::frame_bar::tests::seeded_one_cycle_over_in_a_block_is_missed_by_whole_numbers": "ok",
+        "judge::frame_bar::tests::seeded_process_that_did_not_finish_is_unread": "ok",
+        "judge::frame_bar::tests::seeded_record_with_one_process_unread_is_not_met_by_the_other_two": "ok",
+        "judge::frame_bar::tests::seeded_rows_that_contradict_each_other_are_unread": "ok",
+        "judge::seeded_changes_to_a_complete_record_are_each_one_finding": "ok",
+        "judge::seeded_launch_whose_parts_exceed_its_whole_is_refused - should panic": "ok",
+        "judge::seeded_malformed_row_of_the_frame_bar_s_kinds_is_unread_and_never_a_panic": "ok",
+        "judge::seeded_readings_over_each_admission_threshold_are_refused": "ok",
+        "judge::seeded_record_with_no_count_is_unread_through_every_entry_that_judges_a_vulkan_frame": "ok",
+        "judge::seeded_vulkan_cold_launch_is_judged_on_the_whole_and_its_submission_is_a_reading": "ok",
+        "judge::seeded_vulkan_readings_over_each_of_its_thresholds_are_refused": "ok",
+        "judge::seeded_vulkan_record_without_the_whole_is_unread_on_its_cold_bar": "ok",
+        "launch_table_tests::seeded_changed_later_sitting_is_refused_as_the_sittings_table - should panic": "ok",
+        "launch_table_tests::seeded_changed_reading_is_refused_as_the_rows_table - should panic": "ok",
+        "launch_table_tests::seeded_changed_spans_of_a_phone_are_refused_as_its_spans_table": "ok",
+        "launch_table_tests::seeded_changed_whole_row_is_refused_as_the_spans_table - should panic": "ok",
+        "launch_table_tests::the_launch_tables_are_the_phones_rows": "ok",
+        "processor_tests::a_core_s_identity_is_read_from_its_part_of_cpuinfo": "ok",
+        "processor_tests::seeded_changes_to_the_processor_s_rows_are_each_refused": "ok",
+        "processor_tests::seeded_cores_rows_carry_the_evidence_the_judge_reads": "ok",
+        "processor_tests::seeded_count_is_judged_by_its_whole_numbers_from_the_writer_to_the_judge": "ok",
+        "processor_tests::seeded_cycles_counter_opens_and_counts_where_the_instructions_are_refused": "ok",
+        "processor_tests::seeded_discarded_attempt_s_rows_are_not_the_record_s_and_the_retake_is_judged": "ok",
+        "processor_tests::seeded_instructions_refused_or_counted_in_part_leave_the_cycles_judged": "ok",
+        "processor_tests::the_processor_s_rows_are_read_back_beside_the_rows_the_judge_reads": "ok",
+        "processor_tests::the_sampling_row_is_the_difference_of_its_blocks_medians": "ok",
+        "seeded_changed_cold_submission_is_refused_as_the_bar_table": "ok",
+        "seeded_parts_of_the_adreno_620_record_are_unread_and_not_met": "ok",
+        "seeded_parts_of_the_adreno_722_record_are_unread_and_not_met": "ok",
+        "seeded_warm_launches_not_held_to_the_cache_are_refused": "ok",
+        "seeded_wholes_are_judged_in_the_bar_table_with_the_submissions_beside_them": "ok",
+        "the_adreno_620_record_meets_every_bar_in_every_process": "ok",
+        "the_adreno_722_record_meets_every_bar_in_every_process": "ok",
+        "the_bar_table_is_the_judge_s_findings": "ok",
+        "the_frame_reading_s_processes_are_walked_dry_and_run_a_test_that_is_dealt_nothing": "ok",
+        "the_two_clocks_table_is_the_software_drivers_reading": "ok"
+      }
+    },
+    "frames": {
+      "passed": 6,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "mutation": [
+        "if state.held==0: return gm_issue(12)",
+        "if state.held==0: return gm_issue(14)"
+      ],
+      "failed": 5
+    },
+    "tables": {
+      "cases": 5,
+      "calls": 942,
+      "passed": 498,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "mutation": [
+        "let median=(a+b)/2.0",
+        "let median=(a+b)/3.0"
+      ],
+      "failed": 498
+    }
+  }
 }

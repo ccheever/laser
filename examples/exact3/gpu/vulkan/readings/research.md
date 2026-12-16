@@ -26,3 +26,20 @@ allocates per triple in its calculation. This is a baseline only.
 The inherited checker stopped at Python 3.9 with
 `TypeError: zip() takes no keyword arguments`. The group-local wrapper
 checks the two concrete lengths before pairing, preserving strictness.
+
+## Saved records
+
+Vendored the judge sources and required adapter and replay files unchanged
+from gpu/measurements at 2ec26b4330. Its symbols stay in a separate
+archive. The admission binary passed the same 46 tests on both builds.
+Some test functions only read files, compare text or invoke android-reading
+dry and list. They do not become K evidence by being linked.
+
+The two historical frame samples produce six distinct records. Replaying
+each of the six ordered work answers detects a changed missing-held reason
+on five records. The launch tests supplied 942 calls across five named
+cases. The 498 distinct integer batches fit below 2^52 microseconds, so
+their half-microsecond medians are exact in the processor provider.
+Dividing the middle sum by three failed every replay. The capture names
+omit the test runner's appended " - should panic" label. The initial
+name-set check failed until that display suffix was removed.
