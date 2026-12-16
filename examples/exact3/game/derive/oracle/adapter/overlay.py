@@ -190,6 +190,9 @@ def overlay():
     for f,fn in [("lib",library),("list",listing),("data",data),("assets",assets),("development",development)]:
         (src/f"{f}.rs").write_text(fn((root/f"game/derive/src/{f}.rs").read_text()))
     for p in (src/"tests").iterdir(): assert p.read_bytes()==(root/"game/derive/src/tests"/p.name).read_bytes()
+    return environment()
+
+def environment():
     # classified and deadline invoke standalone rustc, outside Cargo. Supply
     # exactly the same linked bridge as Cargo supplies to dependent tests.
     tools=work/"bin"

@@ -10,3 +10,4 @@ if [[ $(uname -s) == Darwin ]]; then export CCC_OVERRIDE_OPTIONS="#x-fuse-ld=lld
 if [[ ${1:-} == own ]]; then exec python3 oracle/ownership.py; fi
 if [[ ${1:-} == sweep ]]; then exec python3 oracle/sweep.py "$@"; fi
 python3 oracle/check.py "$@"
+if [[ ${1:-} != replay ]]; then python3 oracle/consumers.py; fi

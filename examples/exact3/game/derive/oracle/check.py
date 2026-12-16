@@ -116,5 +116,5 @@ def main():
         rung1={"command":"laser build derive.lsrk --lean --release --emit-abi abi --static-lib libgdr.a --json","lean":verify},
         rung2={"commands":["cargo build --release --locked --offline -p exact-game-asset","python3 oracle/check.py","laser test suite.lsrk --json --pilot-fuel 200000000","laser build arm.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o arm.wasm","node oracle/wasm.mjs arm.wasm laser_test_"],"arms":result["arms"],"tests":result["passed"],"vectors":{k:len(v.splitlines()) for k,v in vec.items()},"record_vectors":{k:sum(line.startswith(k+" ") for line in records) for k in "SVPE"},"stress":stress,"identity_migrations":stress,"overflow_cases":overflow_cases,"generated_per_package_digest_bake":build_inputs,"wasm":wasm_count,"mutants_refused":refused},
         rung3={"commands":["cargo test --offline --locked -p exact-game-"+p for p in ("derive","asset")],"adapter":"oracle/adapter/overlay.py","counts":counts})
-    Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+    (work/"main-evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 if __name__=="__main__": main()
