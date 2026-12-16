@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+alternative_fields.lsrk	17	1	not	(removed)	refused	32	if not pending.push(root): return -1
+alternative_fields.lsrk	18	1	>	>=	refused	14	while pending.len>0:
+alternative_fields.lsrk	22	1	rows[i]!=0	true	refused	27	if rows[i]!=0:
+alternative_fields.lsrk	36	1	>	>=	refused	31	if at>text.len or n>text.len-at: return -3
+alternative_fields.lsrk	46	1	(evidence&255)>64	true	refused	18	if (evidence&255)>64:
+alternative_fields.lsrk	47	1	!=	==	refused	23	if (evidence&256)!=0: return 1
+alternative_fields.lsrk	47	1	(evidence&256)!=0	false	refused	14	if (evidence&256)!=0: return 1
+alternative_fields.lsrk	49	1	==	!=	refused	16	if prop==0: return web_lower_any_field(rows:, root:, spans:, text:, accept: web_lower_password)
