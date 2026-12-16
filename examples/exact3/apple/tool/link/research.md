@@ -145,3 +145,37 @@ controls. The relative cost of scanning, validation and the ABI is
 unknown. These pairs do not establish parity for any workload. Keep
 shipping Rust. The later read protocol and diagnostic fixes touch
 none of the four measured functions.
+
+## SDK reads and error display
+
+[observed] The overlay's fixture loop used to choose how many paths to
+read and when to stop. The three-word K job now issues the next path
+and accepts exactly one completion per read. Tests cover a short path
+destination, a repeated issue, a stale completion, aborts at every
+position and an attempted retry after failure. Caller-owned file data
+lives through the last decode only. WORKAROUNDS 17 and 37 describe the
+host and slice constraints. Plain record imports do not address the
+private writer and visitor dependencies in this join.
+
+[observed] The first focused SDK run passed 13 of 16 probes. The visitor
+reported a map and a sequence one byte too late. Use the opener's start
+offset for both, including a truncated map. Reread only malformed
+ignored fields through the typed visitor for their original diagnostic.
+The additional floating-point cases use num's integer digit generator,
+nearest-even rounding, signed zero and the JSON exponent cutoffs. K
+refused the local name out with LSR0002. Renaming it printed allowed
+the combined check. All 33 focused cases passed on three arms. The
+vendored decimal, digits, records, text and writer files are unchanged
+from examples/exact3/num. The combined join reuses selection's decimal
+implementation and Canvas's remaining declarations. No Rust formatter
+or generated lookup table participates.
+
+[observed] The first read-protocol sweep accepted fixture prefix append
+failure, an incomplete completion-state check and a removed malformed
+Version error. The next one found a forced success during float error
+publication. Added bounded arenas, stale and malformed job cases, a
+missing value, and a value truncated at EOF. The final check uses a
+31-byte arena, which fits the prefix and just one digit. Check partial
+internal work and reject publication. A separate explicit mutation
+reverses BACK_GUARDS for all three captured plans. It checks the define
+emitter only. Rust still supplies the plan flags.

@@ -9,14 +9,14 @@ AtSwiftLinkInputs unchanged.
 
 Use order, including the three ordering files and catalogue_inputs/recipe
 exactly once. The shared graph already deduplicates these by content.
-At 23:13 the 511-source graph contained no duplicate top-level names.
+The 511-source graph contained no duplicate top-level names.
 Swift and core were absent at this checkpoint. The Rust adapter calls
 their providers and lends their results. Packages owns host reuse,
 attachment and caching. Ordering owns staging and verification.
 
 The adapter projects Boolean fields of AtSwiftLinkInputs in declaration
 order to bytes 0 through 78 of the link facts, then the provider and
-option flags in link.lsrk. The compiler enforces the fixed loan length
+option flags in link.lsrk. K checks the fixed loan length
 and K rejects values above one. This vector is private to the job.
 An owner retains root, app, output, manifest, probe, command, archive,
 source, symbol and child handles through the terminal request. The
@@ -32,3 +32,10 @@ job[2] and the child result to at_link_complete. Stop on 0 (misuse),
 release it and issue the next stage. Discard private outputs on failure.
 The Rust compatibility driver still materializes strings and paths,
 holds child objects and unwinds the order-file lease.
+
+The updated graph has 17,250 approved sites and 9,720 residual sites.
+Use the existing Canvas num_rows declaration once, together with the
+selection provider's decimal code. The local vendor copies of num
+writer, digits and text are byte-identical to Canvas. Their repeated
+paths are deduplicated by the lead join. The private SDK decoder also
+uses num records and decimal without pulling in the selection graph.

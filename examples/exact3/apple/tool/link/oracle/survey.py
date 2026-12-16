@@ -25,11 +25,17 @@ def sweep(work, pin, units):
         if old.get(name,{}).get("sha256")==key and old[name]["pin"]==pin:
             results[name]=old[name]
             continue
+        # A broken slice would make every mutant look refused.
+        subprocess.run([sys.executable,"-B","survey.py",name],cwd=folder,check=True)
+        (folder/"trial.lsrk").unlink()
+        report=work/(name+".tsv")
+        report.unlink(missing_ok=True)
         cmd=["kmutate",name,"--root",".","--jobs","1","--max","4","--seed","1","--out",str(work/(name+".tsv")),"--run","python3 -B survey.py "+name]
         p=subprocess.run(cmd,cwd=folder,text=True,capture_output=True)
         print(name,p.stdout[-800:],p.stderr[-400:],flush=True)
         if p.returncode not in (0,1): raise RuntimeError(p.stderr)
-        rows=(work/(name+".tsv")).read_text().splitlines()
+        rows=report.read_text().splitlines()
+        assert len(rows)>1 and all(x.startswith(name+"\t") for x in rows[1:]), rows
         results[name]=dict(sha256=key,pin=pin,rows=rows)
         cache.write_text(json.dumps({**old,**results},indent=2)+"\n")
     cache.write_text(json.dumps(results,indent=2)+"\n")

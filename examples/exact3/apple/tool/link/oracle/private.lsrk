@@ -23,6 +23,18 @@ pub fn test_link_sdk_storage() -> bool:
 	if at_fold_sdk_source(s: b"{}", edit scratch: tmp.as_mut_slice(), edit status: st.as_mut_slice(), edit dst: dst.as_mut_slice())!=-42: return false
 	return st[0]==99
 
+pub fn test_link_short_float_message() -> bool:
+	facets fuel
+	var scratch: FixedArray[u8,16]=fixed_new()
+	var st: FixedArray[u32,135]=fixed_new()
+	let data: Slice[u8]=b"1.5"
+	let code=at_link_settings(s: data, edit st: st.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+	if code!=51: return false
+	// The prefix fits, but the printed value does not.
+	var b: Arena[u8]=arena_new(31)
+	if at_link_sdk_error(code:, s: data, st: st.as_slice(), edit scratch: scratch.as_mut_slice(), edit b:): return false
+	return b.len==31
+
 pub fn test_link_unpublished_mapping() -> bool:
 	facets fuel
 	var b: Arena[u8]=arena_new(18)
@@ -38,6 +50,54 @@ pub fn test_link_requests() -> bool:
 	if at_link_fixture_path(step: 4, edit dst: dst.as_mut_slice())!=16 or not dst.as_slice().eq_at(0,b"data/search.json"): return false
 	if at_link_fixture_path(step: 5, edit dst: dst.as_mut_slice())!=16 or not dst.as_slice().eq_at(0,b"SDKSettings.json"): return false
 	return at_link_fixture_path(step: 6, edit dst: dst.as_mut_slice())==0
+
+pub fn test_link_fixture_refusal() -> bool:
+	facets fuel
+	var b: Arena[u8]=arena_new(16)
+	var scratch: FixedArray[u8,16]=fixed_new()
+	return not at_link_fixture(edit b:, body: b"1", index: 0, edit scratch: scratch.as_mut_slice())
+
+pub fn test_link_read_protocol() -> bool:
+	facets fuel
+	var job: FixedArray[u32,3]=fixed_new()
+	var path: FixedArray[u8,32]=fixed_new()
+	if at_link_read(edit job: job.as_mut_slice().take_mut(2), edit dst: path.as_mut_slice())!=0: return false
+	job[1]=1
+	if at_link_read_done(edit job: job.as_mut_slice().take_mut(2), request: 1, success: true)!=0: return false
+	job[2]=3
+	if at_link_read_done(edit job: job.as_mut_slice(), request: 1, success: true)!=0: return false
+	job[1]=0
+	job[2]=0
+	for i in 0..<5:
+		if job[0]!=i or job[1]!=0 or job[2]!=0: return false
+		if at_link_read_done(edit job: job.as_mut_slice(), request: i+1, success: true)!=0: return false
+		if at_link_read(edit job: job.as_mut_slice(), edit dst: path.as_mut_slice().take_mut(15))!=-16: return false
+		if job[1]!=0 or at_link_read(edit job: job.as_mut_slice(), edit dst: path.as_mut_slice())!=16: return false
+		if job[1]!=i+1 or at_link_read(edit job: job.as_mut_slice(), edit dst: path.as_mut_slice())!=0: return false
+		if at_link_read_done(edit job: job.as_mut_slice(), request: i, success: false)!=0: return false
+		let r=at_link_read_done(edit job: job.as_mut_slice(), request: i+1, success: true)
+		if i==4 and r!=2: return false
+		if i<4 and r!=1: return false
+	if job[0]!=5 or job[1]!=0 or job[2]!=2: return false
+	if at_link_read(edit job: job.as_mut_slice(), edit dst: path.as_mut_slice())!=0: return false
+	job[2]=0
+	if at_link_read(edit job: job.as_mut_slice(), edit dst: path.as_mut_slice())!=16 or not path.as_slice().eq_at(0,b"SDKSettings.json"): return false
+	if at_link_read_done(edit job: job.as_mut_slice(), request: 6, success: true)!=2: return false
+	job[2]=0
+	return at_link_read(edit job: job.as_mut_slice(), edit dst: path.as_mut_slice())==0
+
+pub fn test_link_read_abort() -> bool:
+	facets fuel
+	var path: FixedArray[u8,32]=fixed_new()
+	for i in 0..<6:
+		var job: FixedArray[u32,3]=fixed_new()
+		job[0]=i
+		if at_link_read(edit job: job.as_mut_slice(), edit dst: path.as_mut_slice())!=16: return false
+		if at_link_read_done(edit job: job.as_mut_slice(), request: i+1, success: false)!=3: return false
+		if job[0]!=i or job[1]!=0 or job[2]!=3: return false
+		if at_link_read(edit job: job.as_mut_slice(), edit dst: path.as_mut_slice())!=0: return false
+		if at_link_read_done(edit job: job.as_mut_slice(), request: i+1, success: true)!=0: return false
+	return true
 
 // The effect and motion providers lend a source list between stages 2 and 3.
 fn at_link_video_fixture(canvas, resident, controls: bool, external: Slice[u8], edit dst: Slice[u8]) -> i64:

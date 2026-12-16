@@ -34,6 +34,7 @@ fn at_link_settings(s: Slice[u8], edit st: Slice[u32], edit scratch: Slice[u8]) 
 	facets fuel
 	let first=base_pull(s:, edit state: st)
 	if first>=16: return first
+	if first==11: return 51
 	if first!=1 and first!=3: return 48
 	var answer: u32=0
 	while true:
@@ -52,7 +53,13 @@ fn at_link_settings(s: Slice[u8], edit st: Slice[u32], edit scratch: Slice[u8]) 
 				for k in 0..<7:
 					if scratch[k]!=expected[k]: same=false
 			if not same:
-				if base_skip_field(s:, edit state: st, edit stack: scratch)<0: return 24
+				if base_skip_field(s:, edit state: st, edit stack: scratch)<0:
+					// Only rewalk invalid ignored values, preserving the
+					// offset and error category of the bad token.
+					while true:
+						let event=base_pull(s:, edit state: st)
+						if event>=16: return event
+						if event==0 or st[1]<=1: return 24
 				continue
 			if answer!=0: return 45
 			val=base_pull(s:, edit state: st)
@@ -61,10 +68,14 @@ fn at_link_settings(s: Slice[u8], edit st: Slice[u32], edit scratch: Slice[u8]) 
 				st[0]=st[3]+1
 				return 33
 		if val>=16: return val
+		// Serde peeks at a container before rejecting its type.
+		if val==1 or val==3: st[0]=st[3]
+		if val==11: return 50
 		if val!=6: return 46
 		let v=s.tail(st[3]+1).take(st[4]-st[3]-2)
 		if base_find(s: v, needle: b"\\", start: 0)>=0: return 47
 		answer=at_link_version(v)
+	if answer==0 and first==1: return 49
 	if answer==0: return 44
 	let done=base_pull(s:, edit state: st)
 	if done!=0: return done
@@ -90,19 +101,45 @@ fn at_link_sdk_reason(code: u32, edit b: Arena[u8]) -> bool:
 	if code==33: return at_link_add(edit b:, s: b"trailing characters")
 	if code==34: return at_link_add(edit b:, s: b"unexpected end of hex escape")
 	if code==35: return at_link_add(edit b:, s: b"recursion limit exceeded")
+	if code==49: return at_link_add(edit b:, s: b"invalid length 0, expected struct Settings with 1 element")
 	if code==44: return at_link_add(edit b:, s: b"missing field \x60Version\x60")
 	if code==45: return at_link_add(edit b:, s: b"duplicate field \x60Version\x60")
 	return at_link_add(edit b:, s: b"expected value")
+
+// Match the JSON visitor's shortest round-tripping spelling. The
+// caller has already excluded infinities. Preserve signed zero.
+fn at_link_float(bits: u64, edit b: Arena[u8]) -> bool:
+	facets fuel
+	let mag=bits&0x7fffffffffffffff
+	if bits!=mag and not b.push(45): return false
+	if mag==0: return at_link_add(edit b:, s: b"0.0")
+	let f=num_format_width(single: false)
+	let digits=num_shortest(d: num_decode(mag:, f:), f:, js: true)
+	var buf: FixedArray[u8,20]=fixed_new()
+	let start=num_ascii(edit buf:, v: digits.value)
+	let s=buf.as_slice().tail(start)
+	var printed: FixedArray[u8,32]=fixed_new()
+	var n: u64=0
+	if digits.point<= -5 or digits.point>16:
+		n=num_exponential(edit dst: printed.as_mut_slice(), pos: 0, s:, point: digits.point, js: true)
+	else:
+		n=num_decimal_text(edit dst: printed.as_mut_slice(), pos: 0, s:, point: digits.point, force_dot: true)
+	if n>32: return false
+	return at_link_add(edit b:, s: printed.as_slice().take(as_u32(n)))
 
 fn at_link_sdk_error(code: u32, s: Slice[u8], st: Slice[u32], edit scratch: Slice[u8], edit b: Arena[u8]) -> bool:
 	facets fuel
 	if code==41: return at_link_add(edit b:, s: b"cannot parse integer from empty string")
 	if code==42: return at_link_add(edit b:, s: b"invalid digit found in string")
 	if code==43: return at_link_add(edit b:, s: b"number too large to fit in target type")
-	if code==46 or code==47 or code==48:
+	if code==46 or code==47 or code==48 or code==50 or code==51:
 		let raw=s.tail(st[3]).take(st[4]-st[3])
 		if not at_link_add(edit b:, s: b"invalid type: "): return false
-		if raw[0]==34:
+		if code==50 or code==51:
+			let bits=as_u64(st[5])|(as_u64(st[6])<<32)
+			if not at_link_add(edit b:, s: b"floating point \x60"): return false
+			if not at_link_float(bits:, edit b:) or not b.push(96): return false
+		else if raw[0]==34:
 			var end: FixedArray[u32,1]=fixed_new()
 			let n=base_unquote(s:, start: st[3], edit next: end.as_mut_slice(), edit dst: scratch)
 			if n<0 or not at_link_add(edit b:, s: b"string \""): return false
@@ -121,7 +158,7 @@ fn at_link_sdk_error(code: u32, s: Slice[u8], st: Slice[u32], edit scratch: Slic
 			else:
 				if not at_link_add(edit b:, s: b"integer \x60"): return false
 			if not at_link_add(edit b:, s: raw) or not b.push(96): return false
-		if code==48:
+		if code==48 or code==51:
 			if not at_link_add(edit b:, s: b", expected struct Settings"): return false
 		else:
 			if not at_link_add(edit b:, s: b", expected a borrowed string"): return false

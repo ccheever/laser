@@ -71,6 +71,7 @@ def integrated(collect):
         tests["paths"]=suite("products",pkg,["--test","product_paths"],[])
         tests["guard"]=suite("guard",pkg,["--lib"],["--ignored","guard_selection::"])
         tests["alternate_checkout"]=suite("alternate",pkg,["--test","product_paths"],["--ignored","device_products_"])
+        tests["device_core"]=suite("core",pkg,["--test","product_paths"],["--ignored","on_the_core_"])
         tests["library"]=suite("library",pkg,["--lib"],["--skip",skip])
         if sys.platform=="darwin": tests["dependent"]=suite("mac","exact-macos",["--no-fail-fast"],[])
         else: tests["dependent"]=suite("ios","exact-session-ios",["--lib"],[])

@@ -3,10 +3,19 @@ import re
 from replay import test_cases
 import sections
 
+def standalone():
+    for name in Path("order").read_text().splitlines():
+        if name=="../canvas/num_rows.lsrk":
+            assert Path("vendor/num/records.lsrk").read_text().split("// Append template")[0].rstrip().endswith(Path(name).read_text().split("\n",1)[1].rstrip())
+            yield "vendor/num/records.lsrk"
+            yield "vendor/num/decimal.lsrk"
+        else:
+            yield name
+
 def units():
     core=["vendor/base/text.lsrk","vendor/base/radix.lsrk","../ordering/parse.lsrk","../ordering/escape.lsrk","../ordering/format.lsrk"]
     common=core+["../catalogue_inputs/recipe.lsrk"]
-    base=[x for x in Path("order").read_text().splitlines() if x.startswith(("vendor/base/","../"))]
+    base=[x for x in standalone() if x.startswith(("vendor/","../"))]
     def text(p):
         return re.sub(r"^from .*","",Path(p).read_text(),flags=re.M)
     def join(paths):
@@ -27,5 +36,5 @@ def units():
         "hosts.lsrk":(join(core)+prelude+helper,"\n"+private[extra:]+"\n"+fixed("video")+text("oracle/host_refusal.lsrk")),
         "verify.lsrk":(join(core)+prelude,"\n"+probes("test_link_verify_")),
         "progress.lsrk":(join(core)+prelude+text("link.lsrk"),"\n"+text("oracle/progress.lsrk")),
-        "link.lsrk":(join(core)+prelude,"\n"+probes("test_link_piece_")+"\n"+probes("test_link_flags_")+text("oracle/job.lsrk"))
+        "link.lsrk":(join(core)+prelude,"\n"+fixed("guard")+"\n"+probes("test_link_piece_")+"\n"+probes("test_link_flags_")+text("oracle/job.lsrk"))
     }

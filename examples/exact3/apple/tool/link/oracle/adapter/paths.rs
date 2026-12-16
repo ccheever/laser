@@ -60,16 +60,29 @@ pub(super) fn link_paths(args: &mut Vec<String>) {
     );
 }
 
-fn request(base: &Path, step: u32) -> PathBuf {
+fn request(base: &Path, job: &mut [u32; 3]) -> PathBuf {
     base.join(std::ffi::OsString::from_vec(bytes(|d| {
-        k::at_link_fixture_path(step, d)
+        k::at_link_read(job, d)
     })))
 }
 
 pub fn fold_sdk_source(sdk: &str) -> Result<PathBuf> {
-    let path = request(Path::new(sdk), 5);
-    let data =
-        fs::read(&path).map_err(|e| Failure::Environment(format!("{}: {e}", path.display())))?;
+    let mut job = [5, 0, 0];
+    let path = request(Path::new(sdk), &mut job);
+    let token = job[1];
+    let read = fs::read(&path);
+    match k::at_link_read_done(&mut job, token, read.is_ok()).unwrap() {
+        2 => (),
+        3 => {
+            return Err(Failure::Environment(format!(
+                "{}: {}",
+                path.display(),
+                read.unwrap_err()
+            )))
+        }
+        _ => unreachable!(),
+    }
+    let data = read.unwrap();
     let mut scratch = vec![0; data.len()];
     let mut status = [0];
     let answer = String::from_utf8(bytes(|d| {
@@ -87,12 +100,19 @@ pub fn fold_sdk_source(sdk: &str) -> Result<PathBuf> {
 
 pub(super) fn list_fixtures(app_dir: &Path) -> Result<String> {
     let mut rows = vec![];
-    for i in 0..5 {
-        rows.push(
-            fs::read_to_string(request(app_dir, i))
-                .map_err(|e| e.to_string())?
-                .into_bytes(),
-        );
+    let mut job = [0; 3];
+    loop {
+        let read = fs::read_to_string(request(app_dir, &mut job));
+        let token = job[1];
+        let next = k::at_link_read_done(&mut job, token, read.is_ok()).unwrap();
+        match next {
+            1 | 2 => rows.push(read.unwrap().into_bytes()),
+            3 => return Err(read.unwrap_err().to_string().into()),
+            _ => unreachable!(),
+        }
+        if next == 2 {
+            break;
+        }
     }
     let mut scratch = vec![0; 2 + 6 * rows.iter().map(Vec::len).max().unwrap()];
     Ok(String::from_utf8(bytes(|d| {

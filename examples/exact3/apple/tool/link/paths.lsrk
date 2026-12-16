@@ -100,3 +100,25 @@ pub fn at_link_scroll_seed(edit args: Slice[u32]) -> bool:
 	args[4]=0
 	args[5]=9
 	return true
+
+// Step, pending request (step + 1), terminal status. Start at zero for
+// fixtures or five for settings. A refused read cannot be retried in place.
+@export_abi
+pub fn at_link_read(edit job: Slice[u32], edit dst: Slice[u8]) -> i64:
+	if job.len!=3 or job[1]!=0 or job[2]!=0 or job[0]>5: return 0
+	let n=at_link_fixture_path(step: job[0], edit dst:)
+	if n>0: job[1]=job[0]+1
+	return n
+
+@export_abi
+pub fn at_link_read_done(edit job: Slice[u32], request: u32, success: bool) -> u32:
+	if job.len!=3 or job[2]!=0 or job[0]>5: return 0
+	if job[1]!=request or request!=job[0]+1: return 0
+	job[1]=0
+	if not success:
+		job[2]=3
+		return 3
+	job[0]=request
+	if request<5: return 1
+	job[2]=2
+	return 2

@@ -12,6 +12,10 @@ vendor/base/json.lsrk
 ../catalogue_inputs/recipe.lsrk
 entitle.lsrk
 paths.lsrk
+../canvas/num_rows.lsrk
+vendor/num/writer.lsrk
+vendor/num/digits.lsrk
+vendor/num/text.lsrk
 sdk.lsrk
 minimum.lsrk
 hooks.lsrk

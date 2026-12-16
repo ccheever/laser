@@ -25,3 +25,61 @@ Use the frozen records from ../types.lsrk. Borrow display text as UTF-8
 and native paths as bytes. A caller discards an unpublished temporary
 on failure. Output writers report negative required capacity, with zero
 reserved for invalid input or allocation refusal unless specified.
+
+## Evidence boundary
+
+The table gives the intended interface. See coverage.csv for the
+subset actually supported. Four partial rows cover specific decisions.
+A row's line count is the whole Rust file, including remaining work.
+The 937 lines of local production K exclude dependencies. Scaffolding
+has 878 lines of Rust adapters and 1,422 lines of check scripts, test K
+and Rust harnesses (including benchmarks, excluding vector data).
+Generated ABI files remain in scratch.
+
+The three-word path job owns step, pending token and terminal status.
+Start at [0,0,0] for fixtures or [5,0,0] for settings. at_link_read
+publishes a path only after a capacity check. Return job[1] and read
+success to at_link_read_done. A 1 requests more, 2 authorizes decoding,
+3 preserves the I/O error and 0 rejects misuse. The caller keeps the
+byte loans live until decoding completes, then releases every loan.
+The host still owns error display and path conversion. The seed's
+product, catalogue reads and OS access remain with the host.
+
+K owns hook text, selection from supplied facts, link directives,
+staging order, refusal and symbol checks. The adapter keeps command
+vectors, source partitioning, provider objects, marker and plist
+construction, filesystem and child effects, and the order lease.
+No thin adapter or end-to-end parity claim. The original Swift and
+core providers still run in the overlay. A failed check leaves the
+shipping implementation unchanged.
+
+## Reproduction
+
+Source the supplied lane environment. Outside the lane also supply
+K_PIN, the pinned Rust toolchain, offline Cargo inputs, kmutate and
+the other environment variables above. Run from this folder.
+
+- ./check.sh build builds the standalone K library with Lean and
+  replays the committed vectors on three arms and Wasm without Rust.
+- ./check.sh differential adds fresh Rust vectors, projected blocks,
+  the native version generator and mutation checks, writing differential.json. ./check.sh sweep
+  repeats the sampled fault check. Remove mutations.json in a disposable
+  copy to force a cold sweep. The cache key covers the full tested slice,
+  harness and compiler pin.
+- ./check.sh runs those checks and the linked suites. It copies the
+  reference under CARGO_TARGET_DIR/link-job, adds a private test caller
+  to capture answers, removes it before suite execution, checks test
+  file identity and restores the two production files afterward. It
+  writes evidence.json and exits nonzero for the failures listed there.
+  The lead excludes the PID 1 termination test. Explicit ignored tests
+  are separate from the ordinary suite totals.
+- ./check.sh probe builds a second K library with eight changed output
+  spellings and reruns the real Rust adapter. It compares every response
+  with the exact changes expected from those markers while keeping the
+  ABI and generated constants unchanged. See probe.json.
+- ./check.sh bench records raw paired samples and a process RSS peak.
+  joined.json records the separate combined.build(groups) check from
+  the parent oracle, using the groups with production sources in
+  GROUPS.tsv order. The private join uses the num records and decimal
+  implementation directly. The shared join reuses the equivalent
+  selection and Canvas declarations once.

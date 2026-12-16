@@ -92,6 +92,166 @@
   ],
   [
     "fold",
+    "[]",
+    "invalid length 0, expected struct Settings with 1 element at line 1 column 2"
+  ],
+  [
+    "fold",
+    "[ ]",
+    "invalid length 0, expected struct Settings with 1 element at line 1 column 3"
+  ],
+  [
+    "fold",
+    "3.125",
+    "invalid type: floating point `3.125`, expected struct Settings at line 1 column 5"
+  ],
+  [
+    "fold",
+    "1e15",
+    "invalid type: floating point `1000000000000000.0`, expected struct Settings at line 1 column 4"
+  ],
+  [
+    "fold",
+    "1e16",
+    "invalid type: floating point `1e+16`, expected struct Settings at line 1 column 4"
+  ],
+  [
+    "fold",
+    "1e17",
+    "invalid type: floating point `1e+17`, expected struct Settings at line 1 column 4"
+  ],
+  [
+    "fold",
+    "{\"Version\":3.1}",
+    "invalid type: floating point `3.1`, expected a borrowed string at line 1 column 14"
+  ],
+  [
+    "fold",
+    "{\"Version\":1e5}",
+    "invalid type: floating point `100000.0`, expected a borrowed string at line 1 column 14"
+  ],
+  [
+    "fold",
+    "{\"Version\":1e20}",
+    "invalid type: floating point `1e+20`, expected a borrowed string at line 1 column 15"
+  ],
+  [
+    "fold",
+    "{\"Version\":1e-30}",
+    "invalid type: floating point `9.999999999999999e-31`, expected a borrowed string at line 1 column 16"
+  ],
+  [
+    "fold",
+    "{\"Version\":-0}",
+    "invalid type: floating point `-0.0`, expected a borrowed string at line 1 column 13"
+  ],
+  [
+    "fold",
+    "{\"Version\":-0.0}",
+    "invalid type: floating point `-0.0`, expected a borrowed string at line 1 column 15"
+  ],
+  [
+    "fold",
+    "{\"Version\":-1.75}",
+    "invalid type: floating point `-1.75`, expected a borrowed string at line 1 column 16"
+  ],
+  [
+    "fold",
+    "{\"Version\":1e-5}",
+    "invalid type: floating point `0.00001`, expected a borrowed string at line 1 column 15"
+  ],
+  [
+    "fold",
+    "{\"Version\":1e-6}",
+    "invalid type: floating point `1e-6`, expected a borrowed string at line 1 column 15"
+  ],
+  [
+    "fold",
+    "{\"Version\":1e-7}",
+    "invalid type: floating point `1e-7`, expected a borrowed string at line 1 column 15"
+  ],
+  [
+    "fold",
+    "{\"Version\":18446744073709551616}",
+    "invalid type: floating point `1.8446744073709552e+19`, expected a borrowed string at line 1 column 31"
+  ],
+  [
+    "fold",
+    "{\"Version\":}",
+    "expected value at line 1 column 12"
+  ],
+  [
+    "fold",
+    "{\"Version\":",
+    "EOF while parsing a value at line 1 column 11"
+  ],
+  [
+    "fold",
+    "[null]",
+    "invalid type: null, expected a borrowed string at line 1 column 5"
+  ],
+  [
+    "fold",
+    "false",
+    "invalid type: boolean `false`, expected struct Settings at line 1 column 5"
+  ],
+  [
+    "fold",
+    "42",
+    "invalid type: integer `42`, expected struct Settings at line 1 column 2"
+  ],
+  [
+    "fold",
+    "{\"Version\":{}}",
+    "invalid type: map, expected a borrowed string at line 1 column 11"
+  ],
+  [
+    "fold",
+    "{\"Version\":[]}",
+    "invalid type: sequence, expected a borrowed string at line 1 column 11"
+  ],
+  [
+    "fold",
+    "{\"Version\":null}",
+    "invalid type: null, expected a borrowed string at line 1 column 15"
+  ],
+  [
+    "fold",
+    "{\"Version\":true}",
+    "invalid type: boolean `true`, expected a borrowed string at line 1 column 15"
+  ],
+  [
+    "fold",
+    "{\"Version\":-1}",
+    "invalid type: integer `-1`, expected a borrowed string at line 1 column 13"
+  ],
+  [
+    "fold",
+    "{\"b\":[,]}",
+    "expected value at line 1 column 7"
+  ],
+  [
+    "fold",
+    "{\"a\":}",
+    "expected value at line 1 column 6"
+  ],
+  [
+    "fold",
+    "{\"a\" 7}",
+    "expected `:` at line 1 column 6"
+  ],
+  [
+    "fold",
+    "{\"Version\":{",
+    "invalid type: map, expected a borrowed string at line 1 column 11"
+  ],
+  [
+    "fold",
+    "{\"other\":{\"nested\":}}",
+    "expected value at line 1 column 20"
+  ],
+  [
+    "fold",
     "{",
     "EOF while parsing an object at line 1 column 1"
   ],

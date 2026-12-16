@@ -42,7 +42,7 @@ def harvest():
     (work/"rust.pin").write_text(os.environ["EXACT3_PIN"])
     collect()
 
-def collect(overlay=False):
+def collect(overlay=False, changed=None):
     source=tree/"apple/tool/src/build/swift_link.rs"
     before=source.read_bytes()
     try:
@@ -50,8 +50,9 @@ def collect(overlay=False):
             f.write("\n#[cfg(test)] mod link_oracle {\n"+Path("oracle/harvest.rs").read_text()+"\n}\n")
         output=work/"actual.json"
         output.unlink(missing_ok=True)
-        log=run("cargo","test","--offline","--locked","-p","exact-apple-tool","--lib","link_oracle::harvest_link",cwd=tree,env={"LINK_VECTORS":str(output),"EXACT_HOURLY_PREBUILT":"cache:apple-device cache:apple-simulator","EXACT_HOURLY_PRODUCTS":str(work/"fixtures/run/products")})
+        log=run("cargo","test","--offline","--locked","-p","exact-apple-tool","--lib","link_oracle::harvest_link",cwd=tree,env={"LINK_LIB":str(changed or work),"LINK_VECTORS":str(output),"EXACT_HOURLY_PREBUILT":"cache:apple-device cache:apple-simulator","EXACT_HOURLY_PRODUCTS":str(work/"fixtures/run/products")})
         assert "1 passed; 0 failed" in log
+        if changed is not None: return json.loads(output.read_text())
         if mode==["capture"] and not overlay: shutil.copyfile(output,"oracle/vectors.json")
         assert output.read_bytes()==Path("oracle/vectors.json").read_bytes(), "Rust answers changed"
     finally:
@@ -81,13 +82,14 @@ def identity(body):
 
 def main():
     if mode==["capture"]: return harvest()
-    assert mode[0] in ("all","bench","build","adapter","syntax","replay","differential","sweep")
+    assert mode[0] in ("all","probe","bench","build","adapter","syntax","replay","differential","sweep")
     stamp=Path("vendor/stamp/plist.lsrk").read_text()
     projected=Path("minimum.lsrk").read_text().split("\n",1)[1].replace("at_link_stamp_","ast_")
     assert projected in stamp
     for path in Path("vendor/base").glob("*.lsrk"):
         assert path.read_bytes()==(Path("../../../base/snapshot/007")/path.name).read_bytes()
-    body="\n".join(re.sub(r'^from .*$',"",Path(p).read_text(),flags=re.M) for p in Path("order").read_text().splitlines())+"\n"
+    import units
+    body="\n".join(re.sub(r'^from .*$',"",Path(p).read_text(),flags=re.M) for p in units.standalone())+"\n"
     body=re.sub(r"^(?:  )+",lambda m:"\t"*(len(m[0])//2),body,flags=re.M)
     (work/"link.lsrk").write_text(body)
     if mode==["sweep"]:
@@ -104,6 +106,10 @@ def main():
     build=run(laser,"build","link.lsrk","--release","--lean","--static-lib","liblink.a","--emit-abi","abi")
     print(build[:280])
     ok,total=(0,0) if "Lean CheckIr (no sites)" in build else map(int,re.search(r"(\d+)/(\d+) (?:CheckIr|sites)",build).groups())
+    if mode==["probe"]:
+        import probe
+        harvest()
+        return probe.probe(work,body,run,collect,identity)
     if mode==["bench"]:
         from timing import measure
         return measure(work,run)
@@ -125,6 +131,15 @@ def main():
     run("rustc","--edition=2021","-O","generated.rs","-L",".","-lstatic=link","-o","generated")
     generated=int(run("./generated"))
     assert generated==1_000_000
+    # The three authored plans exercise flags. No product is needed to
+    # distinguish a reversed BACK_GUARDS decision in the K emitter.
+    needle="f[at_link_back_guards_bit]!=0"
+    assert body.count(needle)==1
+    guard_tests=list(test_cases(["guard"]))
+    assert len(guard_tests)==3
+    flipped=body.replace(needle, "f[at_link_back_guards_bit]==0")
+    rejected=replay(flipped+"\n".join(guard_tests),"back_guard_flip",True)
+    assert rejected==len(guard_tests)
     evidence=identity(body)
     import units,survey
     results=survey.sweep(work,evidence["compiler_pin"],units.units())
@@ -134,14 +149,17 @@ def main():
         sweep[key]={"refused":sum(row[5]=="refused" for row in rows),"sampled":len(rows)}
     evidence.update(rung1=dict(approved=ok,residual=total-ok),
         rung2=dict(passed_per_arm=count,wasm=count,native_version_comparisons=generated,crate_vectors=len(list(test_cases())),projected_vectors=reduced,
-                   private=count-len(list(test_cases()))-reduced,sweep=sweep,arms=["native-o3","native-asan-ubsan","pilot"],
+                   private=count-len(list(test_cases()))-reduced,guard_flip_rejected=rejected,sweep=sweep,arms=["native-o3","native-asan-ubsan","pilot"],
                    mutation_command="kmutate FILE --root . --jobs 1 --max 4 --seed 1 --out $WORK/FILE.tsv --run 'python3 -B survey.py FILE'"),
         rung3=dict(claimed=False,excluded="PID 1 termination case",tests={}))
     if mode==["all"]:
         import integrate
         evidence["rung3"]["tests"]=integrate.integrated(collect)
     else:
+        del evidence["rung3"]
+        Path("differential.json").write_text(json.dumps(evidence,indent=2)+"\n")
         print(json.dumps(evidence["rung2"]))
+        if any(row["refused"]!=row["sampled"] for row in sweep.values()): sys.exit(1)
         return
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
     if any(row["status"] or not row["suites"] for row in evidence["rung3"]["tests"].values()): sys.exit(1)
