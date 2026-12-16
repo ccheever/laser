@@ -1,0 +1,209 @@
+from "fs_nt.lsrk" import FsNtJob, FsNtReply, FsNtInfo, fs_nt_begin, fs_nt_validate, fs_nt_reply, fs_nt_complete, fs_nt_take, fs_nt_toolchain
+
+fn nt_feed(edit j: FsNtJob, path: Slice[u8], op, flags, error: u32, cancel: bool) -> bool:
+	facets no_gc, fuel
+	if j.op!=op: return false
+	let before=j.ticket
+	var r=fs_nt_reply(j)
+	r.attributes=flags
+	r.error=error
+	r.volume=0xffffffff
+	r.index_high=0xfedcba98
+	r.index_low=0x76543210
+	r.size_high=1
+	r.size_low=2
+	r.written=-1
+	r.changed=123
+	if not fs_nt_complete(edit j:, path:, r:, cancel:): return false
+	return j.op==0 or j.ticket==before+1
+
+pub fn test_fs_nt_names() -> bool:
+	if fs_nt_validate(b"")!=1 or fs_nt_validate(b"x")!=3: return false
+	if fs_nt_validate(b".\x00")!=1 or fs_nt_validate(b"x\x00.\x00")!=1 or fs_nt_validate(b"x\x00 \x00")!=1: return false
+	if fs_nt_validate(b"x\x00/\x00")!=1 or fs_nt_validate(b"/\x00x\x00")!=1: return false
+	if fs_nt_validate(b"x\x00/\x00\\\x00a\x00")!=1: return false
+	if fs_nt_validate(b"c\x00O\x00n\x00.\x00y\x00")!=1 or fs_nt_validate(b"c\x00O\x00n\x00a\x00")!=0: return false
+	if fs_nt_validate(b"L\x00p\x00T\x00\xb2\x00")!=1 or fs_nt_validate(b"L\x00p\x00T\x000\x00")!=0: return false
+	if fs_nt_validate(b"\x00\xd8")!=3 or fs_nt_validate(b"\x00\xdc")!=3 or fs_nt_validate(b"\x00\xd8x\x00")!=3: return false
+	if fs_nt_validate(b"\x00\xd8\x00\xe0")!=3 or fs_nt_validate(b"\xff\xdb\xff\xdf")!=0: return false
+	var buf: FixedArray[u8, 512]=fixed_new()
+	for i in 0..<256: buf[2*i]=97
+	let b=buf.as_slice()
+	return fs_nt_validate(b.take(510))==0 and fs_nt_validate(b)==2
+
+pub fn test_fs_nt_walk() -> bool:
+	facets no_gc, fuel
+	let path=b"a\x00/\x00b\x00\\\x00c\x00"
+	var j=fs_nt_begin(slot: 4, generation: 7, kind: 2, ticket: 19, path:)
+	var wire: FixedArray[u64, 6]=fixed_new()
+	if j.ticket!=19 or j.slot!=4 or j.generation!=7 or j.kind!=2: return false
+	if fs_nt_toolchain(j:, ticket: 5, handle: 17, edit words: wire.as_mut_slice()): return false
+	if not nt_feed(edit j:, path:, op: 1, flags: 16, error: 0, cancel: false): return false
+	let held=j.held
+	if held.volume!=4294967295 or held.number!=0xfedcba9876543210 or held.size!=4294967298 or held.attributes!=16: return false
+	if j.parent!=0 or j.child!=1 or j.start!=0 or j.end!=2 or j.options!=0x200021 or j.access!=0x1000a1: return false
+	if not nt_feed(edit j:, path:, op: 2, flags: 0, error: 0, cancel: false): return false
+	if not nt_feed(edit j:, path:, op: 3, flags: 16, error: 0, cancel: false): return false
+	if j.parent!=1 or j.child!=2 or j.start!=4 or j.end!=6 or j.options!=0x200021: return false
+	if not nt_feed(edit j:, path:, op: 2, flags: 0, error: 0, cancel: false): return false
+	if not nt_feed(edit j:, path:, op: 3, flags: 16, error: 0, cancel: false): return false
+	if j.parent!=1 or j.child!=2 or fs_nt_take(edit j:)!=0: return false
+	if not nt_feed(edit j:, path:, op: 4, flags: 0, error: 0, cancel: false): return false
+	if j.parent!=2 or j.child!=1 or j.start!=8 or j.end!=10 or j.options!=0x200020 or j.access!=0x100081: return false
+	if not nt_feed(edit j:, path:, op: 2, flags: 0, error: 0, cancel: false): return false
+	if not nt_feed(edit j:, path:, op: 3, flags: 128, error: 0, cancel: false): return false
+	if not nt_feed(edit j:, path:, op: 4, flags: 0, error: 0, cancel: false): return false
+	let info=j.info
+	if j.op!=0 or j.status!=0 or j.error!=0 or j.parent!=0 or j.child!=0 or info.attributes!=128: return false
+	if fs_nt_toolchain(j:, ticket: 5, handle: 17, edit words: wire.as_mut_slice()): return false
+	if fs_nt_take(edit j:)!=1 or fs_nt_take(edit j:)!=0: return false
+	if not fs_nt_toolchain(j:, ticket: 5, handle: 17, edit words: wire.as_mut_slice()): return false
+	return wire[0]==5 and wire[1]==17 and wire[2]==0 and wire[3]==0 and wire[4]==0 and wire[5]==0
+
+pub fn test_fs_nt_identity() -> bool:
+	facets no_gc, fuel
+	let path=b"x\x00"
+	var j=fs_nt_begin(slot: 1, generation: 2, kind: 0, ticket: 1, path: b"")
+	var r=fs_nt_reply(j)
+	r.attributes=16
+	r.slot=2
+	if fs_nt_complete(edit j:, path: b"", r:, cancel: false): return false
+	r.slot=1
+	r.generation=3
+	if fs_nt_complete(edit j:, path: b"", r:, cancel: false): return false
+	r.generation=2
+	r.ticket=2
+	if fs_nt_complete(edit j:, path: b"", r:, cancel: false): return false
+	r.ticket=1
+	r.op=2
+	if fs_nt_complete(edit j:, path: b"", r:, cancel: false): return false
+	r.op=1
+	if fs_nt_complete(edit j:, path:, r:, cancel: false): return false
+	if not fs_nt_complete(edit j:, path: b"", r:, cancel: false): return false
+	if j.op!=0 or j.status!=0 or fs_nt_complete(edit j:, path: b"", r:, cancel: false): return false
+	j=fs_nt_begin(slot: 1, generation: 2, kind: 3, ticket: 3, path:)
+	if not nt_feed(edit j:, path:, op: 1, flags: 16, error: 0, cancel: false): return false
+	if j.access!=0x100080 or j.options!=0x200020: return false
+	if not nt_feed(edit j:, path:, op: 2, flags: 0, error: 0, cancel: false): return false
+	if not nt_feed(edit j:, path:, op: 3, flags: 16, error: 0, cancel: false): return false
+	if not nt_feed(edit j:, path:, op: 7, flags: 0, error: 0, cancel: false): return false
+	let info=j.info
+	return info.written==-1 and info.changed==123 and j.op==0 and fs_nt_take(edit j:)==1
+
+pub fn test_fs_nt_cleanup() -> bool:
+	facets no_gc, fuel
+	let path=b"a\x00/\x00b\x00"
+	for i in 0..<6:
+		var j=fs_nt_begin(slot: 1, generation: 2, kind: 2, ticket: 1, path:)
+		if not nt_feed(edit j:, path:, op: 1, flags: 16, error: 0, cancel: false): return false
+		if not nt_feed(edit j:, path:, op: 2, flags: 0, error: 0, cancel: false): return false
+		if not nt_feed(edit j:, path:, op: 3, flags: 16, error: 0, cancel: false): return false
+		if not nt_feed(edit j:, path:, op: 2, flags: 0, error: 0, cancel: i==1): return false
+		if i!=1:
+			var flags: u32=1040
+			if i==2: flags=16
+			if i>=3: flags=128
+			if not nt_feed(edit j:, path:, op: 3, flags:, error: 5*as_u32(i==3), cancel: false): return false
+		if i>=4:
+			if not nt_feed(edit j:, path:, op: 4, flags: 0, error: 6*as_u32(i==4), cancel: i==5): return false
+		if j.child!=2 or not nt_feed(edit j:, path:, op: 5, flags: 0, error: 123, cancel: false): return false
+		if i<4:
+			if j.parent!=1 or not nt_feed(edit j:, path:, op: 6, flags: 0, error: 222, cancel: false): return false
+		if j.child!=0 or j.parent!=0 or j.op!=0 or fs_nt_take(edit j:)!=0: return false
+		if i==0 and j.status!=4: return false
+		if (i==1 or i==5) and j.status!=8: return false
+		if i==2 and j.status!=6: return false
+		if i==3 and (j.status!=7 or j.error!=5): return false
+		if i==4 and (j.status!=7 or j.error!=6): return false
+	return true
+
+pub fn test_fs_nt_refusal() -> bool:
+	facets no_gc, fuel
+	let path=b"x\x00"
+	var wire: FixedArray[u64, 6]=fixed_new()
+	var j=fs_nt_begin(slot: 1, generation: 2, kind: 1, ticket: 1, path:)
+	if not nt_feed(edit j:, path:, op: 1, flags: 1040, error: 0, cancel: false): return false
+	if j.status!=4 or j.op!=0: return false
+	j=fs_nt_begin(slot: 1, generation: 2, kind: 1, ticket: 1, path:)
+	if not nt_feed(edit j:, path:, op: 1, flags: 0, error: 0, cancel: false): return false
+	if j.status!=5 or j.op!=0: return false
+	j=fs_nt_begin(slot: 1, generation: 2, kind: 1, ticket: 1, path:)
+	if not nt_feed(edit j:, path:, op: 1, flags: 16, error: 0, cancel: false): return false
+	if j.options!=0x200021 or j.access!=0x1000a1: return false
+	if not nt_feed(edit j:, path:, op: 2, flags: 0, error: 3, cancel: false): return false
+	if j.status!=7 or j.op!=0 or j.error!=3: return false
+	if not fs_nt_toolchain(j:, ticket: 17, handle: 0, edit words: wire.as_mut_slice()): return false
+	if wire[0]!=17 or wire[1]!=0 or wire[2]!=1 or wire[3]!=1 or wire[4]!=1 or wire[5]!=0: return false
+	j=fs_nt_begin(slot: 1, generation: 2, kind: 1, ticket: 1, path:)
+	if not nt_feed(edit j:, path:, op: 1, flags: 16, error: 0, cancel: false): return false
+	if not nt_feed(edit j:, path:, op: 2, flags: 0, error: 267, cancel: false): return false
+	if not fs_nt_toolchain(j:, ticket: 18, handle: 0, edit words: wire.as_mut_slice()): return false
+	return wire[3]==0 and wire[4]==1 and wire[5]==1
+
+pub fn test_fs_nt_devices() -> bool:
+	if fs_nt_validate(b"p\x00r\x00n\x00")!=1 or fs_nt_validate(b"a\x00U\x00x\x00")!=1: return false
+	if fs_nt_validate(b"N\x00u\x00L\x00")!=1 or fs_nt_validate(b"z\x00z\x00z\x00")!=0: return false
+	if fs_nt_validate(b"c\x00l\x00O\x00c\x00k\x00$\x00")!=1: return false
+	if fs_nt_validate(b"c\x00l\x00O\x00c\x00k\x00Z\x00")!=0: return false
+	if fs_nt_validate(b"C\x00O\x01N\x00")!=0 or fs_nt_validate(b"C\x00O\x00N\x01")!=0: return false
+	if fs_nt_validate(b"\xff\xdf")!=3 or fs_nt_validate(b"\x00\xdc\x00\xdc")!=3: return false
+	return fs_nt_validate(b"\xff\xd7\x00\xe0")==0
+
+pub fn test_fs_nt_reserve() -> bool:
+	facets no_gc, fuel
+	let path=b"x\x00"
+	var words: FixedArray[u64, 6]=fixed_new()
+	let w=words.as_mut_slice()
+	var j=fs_nt_begin(slot: 0, generation: 1, kind: 1, ticket: 1, path:)
+	if j.op!=0 or j.status!=9 or fs_nt_toolchain(j:, ticket: 1, handle: 0, edit words: w): return false
+	j=fs_nt_begin(slot: 1, generation: 0, kind: 1, ticket: 1, path:)
+	if j.op!=0 or j.status!=9: return false
+	j=fs_nt_begin(slot: 1, generation: 1, kind: 4, ticket: 1, path:)
+	if j.op!=0 or j.status!=9: return false
+	j=fs_nt_begin(slot: 1, generation: 1, kind: 1, ticket: 0, path:)
+	if j.op!=0 or j.status!=9: return false
+	j=fs_nt_begin(slot: 1, generation: 1, kind: 1, ticket: 0xfffffffffffffff0, path:)
+	if j.op!=0 or j.status!=9: return false
+	j=fs_nt_begin(slot: 1, generation: 1, kind: 1, ticket: 0xffffffffffffffef, path:)
+	if not nt_feed(edit j:, path:, op: 1, flags: 16, error: 0, cancel: true): return false
+	if j.status!=8 or j.op!=0 or fs_nt_toolchain(j:, ticket: 1, handle: 0, edit words: w): return false
+	j=fs_nt_begin(slot: 1, generation: 1, kind: 1, ticket: 2, path:)
+	if not nt_feed(edit j:, path:, op: 1, flags: 16, error: 2, cancel: false): return false
+	if fs_nt_toolchain(j:, ticket: 1, handle: 0, edit words: w.take_mut(5)): return false
+	if fs_nt_toolchain(j:, ticket: 1, handle: 3, edit words: w): return false
+	if not fs_nt_toolchain(j:, ticket: 1, handle: 0, edit words: w): return false
+	return w[3]==1 and w[4]==1 and w[5]==0
+
+pub fn test_fs_nt_leaf() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64, 6]=fixed_new()
+	let w=words.as_mut_slice()
+	for i in 0..<4:
+		let paths=b"a\x00/\x00b\x00a\x00\\\x00b\x00"
+		let path=paths.tail((i/2)*6).take(6)
+		let kind=1+2*(i%2)
+		var j=fs_nt_begin(slot: 4, generation: 1, kind:, ticket: 1, path:)
+		if not nt_feed(edit j:, path:, op: 1, flags: 16, error: 0, cancel: false): return false
+		if j.status!=1 or j.op!=0: return false
+		if fs_nt_toolchain(j:, ticket: 7, handle: 0, edit words: w)!=(kind==1): return false
+		if fs_nt_toolchain(j:, ticket: 0, handle: 0, edit words: w): return false
+	let path=b"x\x00"
+	var j=fs_nt_begin(slot: 4, generation: 1, kind: 1, ticket: 1, path:)
+	if not nt_feed(edit j:, path:, op: 1, flags: 16, error: 0, cancel: false): return false
+	if not nt_feed(edit j:, path:, op: 2, flags: 0, error: 0, cancel: false): return false
+	if not nt_feed(edit j:, path:, op: 3, flags: 0, error: 0, cancel: false): return false
+	if not nt_feed(edit j:, path:, op: 5, flags: 0, error: 0, cancel: false): return false
+	if j.status!=5 or not fs_nt_toolchain(j:, ticket: 7, handle: 0, edit words: w): return false
+	return w[0]==7 and w[1]==0 and w[2]==1 and w[3]==0 and w[4]==0 and w[5]==1
+
+pub fn test_fs_nt_forbidden() -> bool:
+	if fs_nt_validate(b"C\x00o\x00m\x009\x00")!=1 or fs_nt_validate(b"c\x00o\x00M\x001\x00")!=1: return false
+	if fs_nt_validate(b"L\x00p\x00t\x00\xb9\x00")!=1 or fs_nt_validate(b"C\x00o\x00M\x00\xb3\x00")!=1: return false
+	var name: FixedArray[u8, 6]=fixed_new()
+	name[0]=97
+	name[4]=122
+	for i in 0..<128:
+		name[2]=as_u8(i)
+		let bad=i<32 or i==34 or i==42 or i==58 or i==60 or i==62 or i==63 or i==124
+		if fs_nt_validate(name.as_slice())!=as_u32(bad): return false
+	return true
