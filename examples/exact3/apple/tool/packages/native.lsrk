@@ -1,0 +1,26 @@
+// Mode 0 computes the raw Swift root. Mode 1 starts iOS resolution.
+// Mode 2 resumes with the resolver's failure, mode 3 with its projection.
+// Reply 0 accepts the live loan, 1 refuses it and 2 requests iOS.
+@export_abi
+pub fn at_packages_native(mode: u8, s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if mode==0: return at_packages_join_leaf(s:, leaf: b"modules/apple", edit dst:)
+	if mode==1:
+		if s.len!=0: return AT_PACKAGES_INVALID
+		return at_packages_parts(a: b"\x02", b: b"", c: b"", edit dst:)
+	if mode==2:
+		if base_validate(s)!=as_u64(s.len): return AT_PACKAGES_INVALID
+		return at_packages_parts(a: b"\x01", b: s, c: b"", edit dst:)
+	if mode!=3 or s.len!=3: return AT_PACKAGES_INVALID
+	if s[0]>1 or s[1]>1 or s[2]>1: return AT_PACKAGES_INVALID
+	let selected=s[0]==1
+	let canvas=s[1]==1
+	let resident=s[2]==1
+	let need=at_packages_select(selected:, canvas:, resident:, edit dst: dst.take_mut(0))
+	if as_i64(dst.len)<1-need: return need-1
+	if need==0:
+		dst[0]=0
+		return 1
+	dst[0]=1
+	let wrote=at_packages_select(selected:, canvas:, resident:, edit dst: dst.tail_mut(1))
+	return wrote+1

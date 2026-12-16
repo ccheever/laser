@@ -3,6 +3,7 @@ import csv
 import json
 import os
 from pathlib import Path
+from laser_test import report as test_report
 import platform
 import re
 import runpy
@@ -36,7 +37,8 @@ def run(*args, expected=False, cwd=None, extra=None):
     record["exit"] = job.returncode
     data["commands"].append(record)
     if expected:
-        assert job.returncode and "FAIL test_" in job.stdout + job.stderr, job.stdout + job.stderr
+        assert job.returncode == 1, job.stderr
+        test_report(job.stdout, args[2], negative=True)
     elif job.returncode:
         print(job.stdout[-500:] + job.stderr[-1600:])
         raise RuntimeError(line)
@@ -128,7 +130,7 @@ assert build["ok"] and build["verification_mode"]=="lean4"
 data["rung1"]=dict(approved=build["lean_approved"],residual=build["lean_total"]-build["lean_approved"])
 entry=scratch/"cases.lsrk"
 entry.write_text(src.read_text()+after)
-r=json.loads(run(laser,"test",entry,"--json"))
+r=test_report(run(laser,"test",entry,"--json"), entry)
 assert r["ok"] and r["passed"]>0 and r["fuel_exhausted"]==0 and set(r["arms"])=={"pilot","native-o3","native-asan-ubsan"}
 wasm=scratch/"cases.wasm"
 run(laser,"build",entry,"--release","--lean","--target=wasm32","-o",wasm)
@@ -138,7 +140,7 @@ for old,new in config["faults"]:
     assert code.count(old)==1,old
     mutant=scratch/"changed.lsrk"
     mutant.write_text(before+code.replace(old,new)+after)
-    run(laser,"test",mutant,expected=True)
+    run(laser,"test",mutant,"--json",expected=True)
     data["commands"][-1].update(before=old,after=new)
 required=audit.instrument(scratch)
 run("rustc","--edition=2024","-O","--cfg","linked",ref,"-L",scratch,"-lstatic=tui","-o",scratch/"linked")

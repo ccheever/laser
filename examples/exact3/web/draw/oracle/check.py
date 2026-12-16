@@ -92,18 +92,31 @@ def tests(only=None,rows=None):
             continue
         if kind=='module':
             lines.append(f'''pub fn test_web_draw_module_{i}() -> bool:
+	let s={literal(a)}
+	let layout={literal(b)}
+	let full={literal(answer)}
 	var dst: FixedArray[u8,{max(1,len(answer)//2)}]=fixed_new()
 	var info: FixedArray[u32,2]=fixed_new()
-	let n=web_draw_module(s: {literal(a)},layout: {literal(b)},pages: {m},edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())
-	return n=={len(answer)//2} and info[0]=={code} and info[1]=={meta[0]} and dst.as_slice().eq_at(0,{literal(answer)})
+	let n=web_draw_module(s:,layout:,pages: {m},edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return n=={len(answer)//2} and info[0]=={code} and info[1]=={meta[0]} and dst.as_slice().eq_at(0,full) and web_draw_cap_module(s:,layout:,pages: {m},status: {code},full:)
 ''')
             continue
-        if kind in ('diff','pack'):
-            call=f'web_draw_pack(mask: {m},' if kind=='pack' else f'web_draw_selected(s: {literal(a)},other: {literal(b)},mode: {m},id: {code},'
-            lines.append(f'''pub fn test_web_draw_{kind}_{i}() -> bool:
+        if kind=='pack':
+            lines.append(f'''pub fn test_web_draw_pack_{i}() -> bool:
+	let full={literal(answer)}
 	var dst: FixedArray[u8,{max(1,len(answer)//2)}]=fixed_new()
-	let n={call}edit dst: dst.as_mut_slice())
-	return n=={len(answer)//2} and dst.as_slice().eq_at(0,{literal(answer)})
+	let n=web_draw_pack(mask: {m},edit dst: dst.as_mut_slice())
+	return n=={len(answer)//2} and dst.as_slice().eq_at(0,full) and web_draw_cap_pack(mask: {m},full:)
+''')
+            continue
+        if kind=='diff':
+            lines.append(f'''pub fn test_web_draw_diff_{i}() -> bool:
+	let s={literal(a)}
+	let other={literal(b)}
+	let full={literal(answer)}
+	var dst: FixedArray[u8,{max(1,len(answer)//2)}]=fixed_new()
+	let n=web_draw_selected(s:,other:,mode: {m},id: {code},edit dst: dst.as_mut_slice())
+	return n=={len(answer)//2} and dst.as_slice().eq_at(0,full) and web_draw_cap_diff(s:,other:,mode: {m},id: {code},full:)
 ''')
             continue
         if kind=='layout':
@@ -112,8 +125,10 @@ def tests(only=None,rows=None):
             lines.append(f'''pub fn test_web_draw_layout_{i}() -> bool:
 	var dst: FixedArray[u8,{len(answer)//2}]=fixed_new()
 	var info: FixedArray[u32,3]=fixed_new()
-	let n=web_layout_from_contract(s: {literal(a)},op: {m},mask: {b},edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())
-	return n=={len(answer)//2} and info[0]=={code}{check} and dst.as_slice().eq_at(0,{literal(answer)})
+	let s={literal(a)}
+	let full={literal(answer)}
+	let n=web_layout_from_contract(s:,op: {m},mask: {b},edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return n=={len(answer)//2} and info[0]=={code}{check} and dst.as_slice().eq_at(0,full) and web_draw_cap_layout(s:,op: {m},mask: {b},code: {code},full:)
 ''')
             continue
         n=len(answer)//2

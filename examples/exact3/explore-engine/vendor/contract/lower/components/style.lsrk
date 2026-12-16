@@ -1,0 +1,128 @@
+// Expression preorder triples (kind, subtree end, name). 1 identifies
+// ternary/match, 2 let, 3 identifier, 4 literal string/template, 5
+// member. Skip the condition, subject or initializer as appropriate.
+// A result expression contributes all its operands, including nested
+// conditions below an ordinary operator.
+fn cl_components_next_result(tree: Slice[u32], start,end: u32) -> u32:
+  facets no_gc, fuel
+  var at=start
+  while at<end:
+    let p=at*3
+    let kind=tree[p]
+    if kind!=1 and kind!=2: return at
+    if at+1>=end: return CL_NONE
+    let next=tree[p+4]
+    if next<=at+1 or next>=end: return CL_NONE
+    at=next
+  return CL_NONE
+
+@export_abi
+pub fn cl_components_results(tree: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if tree.len%3!=0 or tree.len==0: return CL_NONE
+  let end=tree[1]
+  if end==0 or end>tree.len/3: return CL_NONE
+  var n: u32=0
+  var at: u32=0
+  while at<end:
+    let id=cl_components_next_result(tree:, start: at,end:)
+    if id==CL_NONE or n==dst.len: return CL_NONE
+    dst[n]=id
+    n+=1
+    at=tree[id*3+1]
+    if at<=id or at>end: return CL_NONE
+  return n
+
+// Name IDs index derives and the output set. Mark before enqueue
+// so mutually recursive derives have at most one outstanding visit.
+@export_abi
+pub fn cl_components_style_reads(tree, derives: Slice[u32], edit names: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if tree.len%3!=0 or tree.len==0: return 5
+  if names.len<derives.len: return 2
+  for i in 0..<derives.len: names[i]=0
+  var queue: Arena[u32]=arena_new(0)
+  if not queue.push(0): return 2
+  var head: u32=0
+  while head<queue.len:
+    var at=queue.at(head)
+    head+=1
+    if at>=tree.len/3: return 5
+    let end=tree[3*at+1]
+    if end>tree.len/3 or end<=at: return 5
+    while at<end:
+      let id=cl_components_next_result(tree:, start: at,end:)
+      if id==CL_NONE: return 5
+      at=tree[id*3+1]
+      if at<=id or at>end: return 5
+      for j in id..<at:
+        if tree[3*j]!=3: continue
+        let name=tree[3*j+2]
+        if name>=derives.len: return 5
+        if names[name]!=0: continue
+        if derives[name]==CL_NONE:
+          names[name]=1
+        else:
+          names[name]=2
+          if queue.len>derives.len: return 5
+          if not queue.push(derives[name]): return 2
+  for i in 0..<derives.len:
+    if names[i]==2: names[i]=0
+  return 0
+
+@export_abi
+pub fn cl_components_symbol(member, identifier, prop, derived: bool) -> bool:
+  return member and identifier and prop and not derived
+
+@export_abi
+pub fn cl_components_numeric(tree, types: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if types.len==0 or tree.len%3!=0: return false
+  for i in 0..<tree.len/3:
+    if tree[i*3]==4: return false
+  for i in 0..<types.len:
+    if types[i]!=1: return false
+  return true
+
+// Explicit family outranks the class. Ask class::rows only if needed.
+// Missing class data and failed resolution are different responses.
+// Replies 0/1 are final, 2 requests class, 3 requests font usage.
+@export_abi
+pub fn cl_components_family(explicit, resolved, usage: u32) -> u32:
+  if explicit==0:
+    if resolved==0: return 2
+    if resolved>=3: return 1
+  else if explicit==2:
+    return 1
+  if usage==0: return 3
+  if usage==1: return 0
+  return 1
+
+// Event pair is origin and interned name. Origins 0..4 cover state,
+// action, attribute_values, handler and nested arguments. Origin 5 is a
+// derive, 6 positional or non-element expression, 7 ignored statement.
+// The extra pass and the unread-prop test intentionally differ.
+@export_abi
+pub fn cl_components_reads(events, props: Slice[u32], all: bool, edit names: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if events.len%2!=0: return 5
+  for i in 0..<names.len: names[i]=0
+  for i in 0..<events.len/2:
+    let source=events[2*i]
+    let id=events[2*i+1]
+    if id>=names.len: return 5
+    if source<=4 or (all and source<=6): names[id]=1
+  if all:
+    for i in 0..<props.len:
+      let id=props[i]
+      if id==CL_NONE: continue
+      if id>=names.len: return 5
+      if names[id]==0: return 1
+  return 0
+
+@export_abi
+pub fn cl_components_pure(stmts: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  for i in 0..<stmts.len:
+    if stmts[i]>4: return false
+  return true

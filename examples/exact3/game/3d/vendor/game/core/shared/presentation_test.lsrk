@@ -1,0 +1,97 @@
+from "arguments.lsrk" import GcQueuedArgs
+from "calls.lsrk" import GcGameCalls, gc_calls_new, gc_calls_setup, gc_calls_tick
+from "presentation.lsrk" import GcFieldSeen, GcFieldFrame, GcResizeView, gc_field_empty, gc_calls_present, gc_resize_empty, gc_calls_view
+
+@export_abi
+pub fn gc_present_field_trace(n: u32, edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if n==0 or n>64000 or dst.len!=36: return false
+	var game=gc_calls_new(game: 1, limit: 64000)
+	let args=GcQueuedArgs(tick: 0, value: as_u64(n), paused: false)
+	var rows: Arena[u64]=arena_new(0)
+	var seen: Arena[GcFieldSeen]=arena_new(0)
+	var frame=gc_field_empty()
+	if gc_calls_setup(edit state: game, edit rows:, args:)!=1: return false
+	for i in 0..<9:
+		var ticks: u32=1
+		if i==4: ticks=2
+		if i==6: ticks=3
+		if i==3 or i==5 or i==8: ticks=0
+		for j in 0..<ticks:
+			if gc_calls_tick(edit state: game, edit rows:, args:)!=1: return false
+		if gc_calls_present(state: game, edit rows:, edit frame:, edit seen:)!=1: return false
+		if seen.len!=n or frame.count!=n: return false
+		if i==0:
+			if frame.reads!=0: return false
+		else if frame.reads!=n: return false
+		let first=seen.at(0)
+		let last=seen.at(n-1)
+		if last.value!=first.value or last.before!=first.before or last.changed!=first.changed: return false
+		if first.changed!=(frame.changed!=0): return false
+		dst[i*4]=as_u64(frame.added)
+		dst[i*4+1]=as_u64(frame.changed)
+		dst[i*4+2]=first.value
+		dst[i*4+3]=first.before
+	return true
+
+@export_abi
+pub fn gc_present_resize_trace(edit dst: Slice[u64]) -> bool:
+	if dst.len!=12: return false
+	var view=gc_resize_empty()
+	if view.ready or view.kept or view.overlay!=0 or view.height!=0.0: return false
+	for i in 0..<3:
+		if gc_calls_view(game: 4, anchor: true, edge: 3.0, top: 4.0, edit view:)!=1: return false
+		if not view.ready or view.height!=12.0: return false
+		dst[4*i]=1
+		dst[4*i+1]=0
+		if view.kept:
+			dst[4*i]=0
+			dst[4*i+1]=1
+		dst[4*i+2]=as_u64(view.overlay)
+		dst[4*i+3]=as_u64(f32_to_bits(view.height))
+	return true
+
+pub fn test_gc_present_fields() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u64, 36]=fixed_new()
+	if not gc_present_field_trace(n: 7, edit dst: dst.as_mut_slice()): return false
+	return dst[0]==7 and dst[1]==0 and dst[2]==1 and dst[3]==0 and dst[4]==0 and dst[5]==7 and dst[6]==2 and dst[7]==1 and dst[13]==0 and dst[14]==3 and dst[15]==0 and dst[35]==0
+
+pub fn test_gc_view_resize() -> bool:
+	var dst: FixedArray[u64, 12]=fixed_new()
+	if not gc_present_resize_trace(edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=1 or dst[1]!=0 or dst[2]!=7 or dst[3]!=1094713344 or dst[5]!=1 or dst[9]!=1: return false
+	var view=gc_resize_empty()
+	for i in 0..<4:
+		if gc_calls_view(game: i, anchor: false, edge: 0.0, top: 0.0, edit view:)!=1 or view.ready: return false
+	if gc_calls_view(game: 5, anchor: true, edge: 3.0, top: 4.0, edit view:)!=3: return false
+	if gc_calls_view(game: 4, anchor: false, edge: 3.0, top: 4.0, edit view:)!=2: return false
+	if gc_calls_view(game: 4, anchor: true, edge: 2.0, top: 4.0, edit view:)!=2: return false
+	if gc_calls_view(game: 4, anchor: true, edge: 3.0, top: 3.0, edit view:)!=2: return false
+	return not view.ready
+
+pub fn test_gc_present_capacity() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[u64]=arena_new(0)
+	var seen: Arena[GcFieldSeen]=arena_new(24)
+	var frame=gc_field_empty()
+	if frame.count!=0 or frame.added!=0 or frame.changed!=0 or frame.reads!=0: return false
+	var game=gc_calls_new(game: 1, limit: 2)
+	if gc_calls_present(state: game, edit rows:, edit frame:, edit seen:)!=3: return false
+	game.ready=true
+	for i in 0..<5:
+		if i==1: continue
+		game.game=i
+		if gc_calls_present(state: game, edit rows:, edit frame:, edit seen:)!=1: return false
+	game.game=5
+	if gc_calls_present(state: game, edit rows:, edit frame:, edit seen:)!=3: return false
+	game.game=1
+	if not rows.push(11) or not rows.push(12): return false
+	game.count=2
+	if gc_calls_present(state: game, edit rows:, edit frame:, edit seen:)!=4: return false
+	if frame.count!=0 or seen.len!=1: return false
+	game.count=1
+	if gc_calls_present(state: game, edit rows:, edit frame:, edit seen:)!=1: return false
+	if seen.at(0).value!=11 or frame.added!=1: return false
+	game.count=2
+	return gc_calls_present(state: game, edit rows:, edit frame:, edit seen:)==3 and frame.count==1

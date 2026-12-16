@@ -21,7 +21,7 @@ fn case(r:&[String],l:&[String],emit:bool) {
         (Verdict::Unsupported(a),Verdict::Unsupported(b))=>assert_eq!(a,b),
         (Verdict::Diverge{at:a,rust:b,lean:c,lean_raw:d},
          Verdict::Diverge{at:e,rust:f,lean:g,lean_raw:h})=>assert_eq!((a,b,c,d),(e,f,g,h)),
-        _=>panic!("{r:?} {l:?} {want:?} {got:?}"),
+        _=>panic!("verdict mismatch {r:?} {l:?} {want:?} {got:?}"),
     }
     let chunks=original::chunks(r);
     assert_eq!(chunks,adapted::chunks(r));

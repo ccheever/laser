@@ -74,7 +74,7 @@ app>=10 or policy>1:	app>10 or policy>1:	audit_config
 base_validate(transition)!=as_u64(transition.len)	false	audit_utf8
 base_validate(lacks)!=as_u64(lacks.len)	false	audit_utf8
 value>65535: return false	value>65536: return false	names
-if base_validate(text)!=as_u64(text.len): return -1.0	if false: return -1.0	names
+if base_validate(text)!=as_u64(text.len): return false\n\tvar count: u32=0	if false: return false\n\tvar count: u32=0	names
 (text[i]&192)!=128	(text[i]&192)!=64	audit_scalars
 app>=10 or dst.len<32	app>10 or dst.len<32	frontier
 clock[2]!=due	clock[2]!=serial	arm
@@ -101,3 +101,20 @@ if run>1:\n\t\tlet offset	if run>2:\n\t\tlet offset	directory_runs
 obs.len-at<7	obs.len-at<=7	frontier_loans
 obs.len-at<17	obs.len-at<=17	frontier_loans
 if i+1<preview.len or op==1:	if i+1<=preview.len or op==1:	report_preview
+if write: i=ee_rank	if not write: i=ee_rank	report_effect
+if result>=3: verdict=result-3	if result>=3: verdict=result-2	report_channels
+if not same: pos=ee_append	if same: pos=ee_append	report_order
+if code>=16: pos=ee_append	if code>21: pos=ee_append	report_channels
+senders[n+1]=newest	senders[n+1]=0	dispatch_senders
+m[w+5]=waited[i]	m[w+5]=0	publication_history
+m[link]=m[t]	m[link]=0	publication_history
+m[r+5]=cursor[2*count+2]	m[r+5]=cursor[2*count+1]	publication_history
+pairs[0]+=1	pairs[0]+=0	slots_turn
+turns: 0, old:, fresh: fresh.take(n)	turns: 2, old:, fresh: fresh.take(n)	slots_turn
+fields[2]=name+a	fields[2]=name	audit_spans
+if a>dst.len-name: return 1	if a<dst.len-name: return 1	audit_spans
+let end=start+6*as_u32(histories[p])	let end=start+5*as_u32(histories[p])	audit_cursor
+if metrics.seen==0:	if metrics.seen!=0:	measure_runs
+metrics.baseline=size	metrics.baseline=0.0	measure_runs
+if failed:\n\t\tp=ee_append	if not failed:\n\t\tp=ee_append	arm_names
+if app==2 and (occupied&64)!=0	if app==2 and (occupied&64)==0	report_targets

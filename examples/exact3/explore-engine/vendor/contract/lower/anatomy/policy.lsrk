@@ -1,0 +1,73 @@
+// Attributes arrive in style occurrence order, then element order.
+// Same four-word descriptor as cl_anatomy_surviving. Appearance bytes
+// are 0 for another row, 1 for auto, 2 for any other appearance value.
+// K discards covered rows before the last appearance is selected.
+fn cl_anatomy_visible(attrs: Slice[u32],ids,appearance: Slice[u8],own: u32,edit kept: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var result: u32=0
+  for i in 0..<appearance.len:
+    let p=4*i
+    let first=attrs[p+2]
+    let count=attrs[p+3]
+    if first>ids.len or count>ids.len-first or appearance[i]>2: return 5
+    kept[i]=1
+    if i<own:
+      let visible=cl_anatomy_surviving(own: attrs.tail(4*own),rows: ids,ids: ids.tail(first).take(count),name: attrs[p],layer: attrs[p+1])
+      if visible==5: return 5
+      if visible==0:
+        kept[i]=0
+        continue
+    if appearance[i]!=0: result=as_u32(appearance[i])
+  return result
+
+fn cl_anatomy_native(tag: Slice[u8],control,auto: bool) -> bool:
+  facets no_gc, fuel
+  if cl_anatomy_is(value: tag,list: b"input textarea select progress",fold: false): return true
+  return (control or auto) and cl_same(a: tag,b: b"button")
+
+// Groups have their usual five bits plus bit 5 for any unknown group.
+// Reasons 1 mixed native groups, 2 unsupported native row, 3 corner
+// without explicit auto, 4 non-native control group, 5 class outside
+// the groups. Output is (reason, attribute or CL_NONE for declaration).
+@export_abi
+pub fn cl_anatomy_review(tag: Slice[u8],groups,own: u32,attrs: Slice[u32],ids,appearance,native_rows: Slice[u8],edit kept: Slice[u8],edit errors: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if attrs.len%4!=0 or attrs.len/4!=appearance.len or own>appearance.len: return CL_NONE
+  if kept.len<appearance.len or native_rows.len!=ids.len: return CL_NONE
+  let app=cl_anatomy_visible(attrs:,ids:,appearance:,own:,edit kept:)
+  if app==5: return CL_NONE
+  let control=(groups&16)!=0
+  let native=cl_anatomy_native(tag:,control:,auto: app==1)
+  if (native and (groups&0xffffffef)!=0) or (not native and control):
+    if errors.len<2: return CL_NONE
+    errors[0]=4
+    if native: errors[0]=1
+    errors[1]=CL_NONE
+    return 1
+  let button=cl_same(a: tag,b: b"button")
+  var corner=CL_NONE
+  var used: u32=0
+  for i in 0..<appearance.len:
+    if kept[i]==0: continue
+    if not native and i>=own: break
+    var code: u32=0
+    let first=attrs[4*i+2]
+    for j in 0..<attrs[4*i+3]:
+      let at=first+j
+      let id=as_u32(ids[at])
+      if native:
+        if id>=49 and id<=52 and corner==CL_NONE: corner=i
+        if not cl_anatomy_control_rows(button:,id:,native_row: native_rows[at]!=0): code=2
+      else if (cl_anatomy_groups_for(id)&groups)==0:
+        code=5
+    if code!=0:
+      if used>=errors.len/2: return CL_NONE
+      errors[2*used]=code
+      errors[2*used+1]=i
+      used+=1
+  if native and button and corner!=CL_NONE and app!=1:
+    if used>=errors.len/2: return CL_NONE
+    errors[2*used]=3
+    errors[2*used+1]=corner
+    used+=1
+  return used

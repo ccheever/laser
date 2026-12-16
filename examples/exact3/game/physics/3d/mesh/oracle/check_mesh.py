@@ -2,6 +2,7 @@
 from pathlib import Path
 import hashlib,json,shutil,sys
 sys.path.insert(0,"oracle")
+from laser_tests import complete
 from check import build,crate,root,laser,rust,evidence,run,wasm_linker
 from harvest import harvest,codec_vectors
 from join import library
@@ -35,7 +36,7 @@ def cases(body):
         text="".join(f"\\x{x:02x}" for x in bytes.fromhex(line))
         code.append(f'pub fn test_p3_codec_{i}() -> bool:\n\tfacets fuel\n\treturn p3_check_codec(data: b"{text}", header: {int(i==0)})==0')
     (build/"cases.lsrk").write_text("\n".join(code))
-    result=json.loads(run(laser,"test","cases.lsrk","--json"))
+    result=complete(json.loads(run(laser,"test","cases.lsrk","--native-timeout-ms","3600000","--json")),"cases.lsrk")
     assert result["passed"]==n+1+len(records) and result["failed"]==0
     print("three arms",n,"tables and one capacity test, codec",len(records),flush=True)
     evidence["three_arm_tests"]=result["passed"]

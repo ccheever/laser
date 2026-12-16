@@ -1,0 +1,26 @@
+// Convert Plan string IDs to offsets into the compact spelling pool.
+// First use wins, including shared names across the two tables.
+@export_abi
+pub fn cd_schema_names(edit types: Slice[u32], edit fields: Slice[u32], offsets: Slice[u32], pool: Slice[u8], edit names: Slice[u8]) -> u32:
+	if types.len%6!=0 or fields.len%2!=0: return CD_NONE
+	var mapped: Arena[u32]=arena_new(0)
+	if not mapped.fill(offsets.len, CD_NONE): return CD_NONE
+	let n=types.len/6
+	var used: u32=0
+	for i in 0..<n+fields.len/2:
+		var id: u32=0
+		if i<n: id=types[i*6+1]
+		else: id=fields[(i-n)*2]
+		if id>=offsets.len: return CD_NONE
+		if mapped.at(id)==CD_NONE:
+			let p=offsets[id]
+			if p>pool.len or pool.len-p<4: return CD_NONE
+			let size=pool.read_u32_le(p)
+			if size>pool.len-p-4 or size+4>names.len-used: return CD_NONE
+			mapped[id]=used
+			for j in 0..<size+4:
+				names[used+j]=pool[p+j]
+			used+=size+4
+		if i<n: types[i*6+1]=mapped.at(id)
+		else: fields[(i-n)*2]=mapped.at(id)
+	return used

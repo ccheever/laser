@@ -45,6 +45,7 @@ def recheck(root,paths):
     return report
 
 if __name__=='__main__':
+    os.environ['WEB_BINDINGS_TYPES']=str(Path('../types.lsrk').resolve())
     with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as tmp:
         root=Path(tmp)/'bindings'
         shutil.copytree('.',root)

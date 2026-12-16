@@ -1,12 +1,20 @@
 file	line	was	became	reason
-digest_wasm.lsrk	5	2	3	kin_script handles phases 0 and 1 specially. Every other phase returns request 3 and the same full digest. This local final call never exposes the phase.
-mover.lsrk	144	<	<=	The only added case assigns travel its current equal distance. Equal signed zeros both return the unchanged position on the next line. NaNs satisfy neither comparison.
 definitions.lsrk	73	ticks==as_u32(0)	false	For zero ticks, the next unsigned elapsed >= ticks test always returns 1 before division. The previous guard already rejects a negative offset, so the intermediate subtraction is valid for a 16-bit start phase.
 definitions.lsrk	89	<=	<	At either signed zero every ease returns zero. gm_exact_lerp selects the original value at zero, preserving its bits.
 definitions.lsrk	95	<=	<	At either signed zero all ease curves give weight zero. Each channel returns (value * 256 + 128) >> 8, the same byte.
+digest_wasm.lsrk	5	2	3	kin_script handles phases 0 and 1 specially. Every other phase returns request 3 and the same full digest. This local final call never exposes the phase.
+mover.lsrk	144	<	<=	The only added case assigns travel its current equal distance. Equal signed zeros both return the unchanged position on the next line. NaNs satisfy neither comparison.
 mover.lsrk	169	>=	>	At equality travel is strictly positive after the prior zero guard, so returning travel or length gives identical bits.
 touching.lsrk	5	<	<=	Equal u64 entity keys give the same pair minimum whichever operand is returned.
-hits.lsrk	13	>	>=	The enclosing x!=y guard excludes equality between the two unsigned total-order keys.
-hits.lsrk	17	<	<=	The enclosing inequality already rules out equal part-presence bits.
-hits.lsrk	18	<	<=	This branch executes only for unequal part keys.
-hits.lsrk	33	true	false	Both callers consume the edits to order. Neither reads the private sift function’s constant boolean result.
+hits.lsrk	15	>	>=	The enclosing x!=y excludes equal depth keys before the descending comparison.
+hits.lsrk	16	<	<=	The enclosing x!=y excludes equal distance keys before the ascending comparison.
+hits.lsrk	17	<	<=	The owner comparison is reached only for unequal entity keys.
+hits.lsrk	19	<	<=	The part-presence comparison is reached only for unequal flags.
+hits.lsrk	34	true	false	The sift communicates through row edits. Both callers ignore its constant return value.
+motions.lsrk	26	false	true	kin_walk_each can only fail when order is shorter than keys. The preceding guard guarantees sufficient room for exactly that many keys.
+members.lsrk	5	and	or	Weakens the precondition. Every valid call lends both buffers at key length. The mutant only changes which invalid loans qualify and is untested outside that domain.
+timing.lsrk	5	320	319	A finite f64 with sign, decimal point and two fractional digits needs at most 313 bytes. Both alternate capacities exceed this bound.
+timing.lsrk	5	320	321	A finite f64 with sign, decimal point and two fractional digits needs at most 313 bytes. Both alternate capacities exceed this bound.
+timing.lsrk	7	0	1	Every branch overwrites the initial position with the number of bytes in the label.
+timing.lsrk	11	<	<=	For an eight-byte number the alternate guard runs num_repeat with count zero, leaving both bytes and position identical.
+timing.lsrk	11	8	9	For an eight-byte number the alternate guard runs num_repeat with count zero, leaving both bytes and position identical.

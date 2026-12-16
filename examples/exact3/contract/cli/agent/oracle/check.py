@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'oracle'))
 from group_runner import (audit, evidence, failures, finish, laser, oracle, repo,
-                          run, rust, rustc, target, work)
+                          run, rust, rustc, target, work, wasm_replay)
 
 
 def check_faces():
@@ -37,14 +37,22 @@ def check_faces():
 def check_projects():
     for path in ('projections.rs','projections.tsv','projection_replay.py'):
         shutil.copyfile(oracle/path,work/path)
-    rustc('projections','projections','-L','native=.','-l','static=web','-l','static=mcp',
+    rustc('projections','projections','-L','native=.','-l','static=web','-l','static=web_rows','-l','static=mcp',
           deps=('serde_json','sha2','exact_plan'))
     rows=run(2,'projection_answers',['./projections'])
+    selected=''.join(v for v in rows.splitlines(True) if v.startswith('selected\t'))
+    rows=''.join(v for v in rows.splitlines(True) if not v.startswith('selected\t'))
+    assert selected==(oracle/'web_rows/tuples.tsv').read_text() and selected, 'changed public web tuples'
+    (work/'web_rows.tsv').write_text(selected)
+    evidence['rungs']['2'][-1]['public_tuples']=len(selected.splitlines())
     assert rows==(oracle/'projections.tsv').read_text() and rows, 'changed Rust projections'
     evidence['rungs']['2'][-1].update(cases=len(rows.splitlines()))
     run(2,'generate_projects',['python3','projection_replay.py'])
     for module in ('manifest_value','projection','web','mcp'):
         replay(module)
+    run(2,'generate_web_rows',['python3',oracle/'web_replay.py'])
+    replay('web_rows')
+    wasm_replay('web_rows_wasm',('web_rows',))
     run(2,'control_projects',['./projections','control'])
     for name in (work/'project_entries.txt').read_text().splitlines():
         response=run(2,'bypass_'+name,['./projections',name],exits=(7,))
@@ -96,8 +104,8 @@ def check_effects():
 def check_manifest():
     for path in ('manifest_cases.rs','manifest.tsv','manifest_replay.py','manifest_test.in'):
         shutil.copyfile(oracle/path,work/path)
-    rustc('manifest_cases','manifest_cases','-L','native=.','-l','static=agent_manifest',
-          '-l','static=routes','-l','static=web','-l','static=mcp',
+    rustc('manifest_cases','manifest_cases','-L','native=.','-l','static=agent_manifest','-l','static=commit',
+          '-l','static=routes','-l','static=web','-l','static=web_rows','-l','static=mcp',
           deps=('serde_json','sha2','exact_plan'))
     rows=run(2,'manifest_answers',['./manifest_cases'])
     assert rows==(oracle/'manifest.tsv').read_text() and rows, 'changed Rust manifest vectors'
@@ -106,12 +114,18 @@ def check_manifest():
     evidence['rungs']['2'][-1].update(cases=len(rows.splitlines()),refusals=refused)
     run(2,'generate_manifests',['python3','manifest_replay.py'])
     replay('agent_manifest')
+    replay('commit')
+    wasm_replay('commit_wasm',('commit',))
     run(2,'control_manifest',['./manifest_cases','control'])
     response=run(2,'bypass_manifest',['./manifest_cases','agent_manifest'],exits=(7,))
     assert response.strip()=='mismatch agent_manifest'
     evidence['rungs']['2'][-1]['refused']=True
 
 
+    for probe in ('skip_commit','replace_commit','replace_tool'):
+        refusal=run(2,probe,['./manifest_cases',probe],exits=(7,))
+        assert refusal.strip()=='mismatch '+probe
+        evidence['rungs']['2'][-1]['refused']=True
     text=run(2,"generated_manifests",["./manifest_cases","sweep"])
     match=re.search(r"seed (\w+) manifests (\d+) errors (\d+) sends (\d+)",text)
     assert match and int(match[2])>=1_000_000 and 0<int(match[3])<int(match[2])
@@ -125,11 +139,14 @@ def main():
     for path in [repo.parent/'shared.lsrk', repo.parent/'paths'/'workspace_policy.lsrk',
                  repo.parent/'paths'/'exports.lsrk', *repo.glob('*.lsrk'), *(repo.parent/'vendor/base').glob('*.lsrk')]:
         shutil.copyfile(path, work/path.name)
+    for module in ('manifest_tools','tool_entry'):
+        path=repo.parent/'shared'/(module+'.lsrk')
+        shutil.copyfile(path,work/path.name)
     run(1,'join_analysis',['python3',oracle/'scans.py'])
     run(2,'cargo',['cargo','build','--offline','--locked','--release','-p','contract','--lib',
                    '--message-format=json'],cwd=rust)
     modules=('values','faces','manifest_value','projection','mcp','web',
-             'face_read','effects','schema','tool_schema','routes','agent_manifest')
+             'face_read','effects','schema','tool_schema','routes','agent_manifest','commit','web_rows')
     for module in modules:
         run(1,'verify_'+module,[laser,'verify',module+'.lsrk','--lean'])
         run(1,'build_'+module,[laser,'build',module+'.lsrk','--symbol-prefix','cli_agent_','--release','--lean','--emit-abi','abi',

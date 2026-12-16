@@ -13,12 +13,19 @@ def compare(run,tree,target,dest):
     examples=tree/"session/examples"
     body=writer((tree/"session/src/edit_stage.rs").read_text())
     (examples/"overlay.rs").write_text(body.replace("use ses_bindings as k;","use crate::ses_bindings as k;"))
-    lines=Path('oracle/adapter/lines.rs').read_text()
+    lines=Path('oracle/adapter/lines.rs').read_text()+Path('oracle/adapter/header.rs').read_text()
     (examples/'edit_projection.rs').write_text(lines)
     body+=lines
     calls=Path("oracle/adapter/calls.rs").read_text()
+    calls+=Path("oracle/adapter/plan.rs").read_text()
+    calls+="impl Compiled<'_> {\n"+Path("oracle/adapter/nodes.rs").read_text()+Path("oracle/adapter/code.rs").read_text()+"}\n"
+    calls+=Path("oracle/adapter/domains.rs").read_text()
     (examples/"call_projection.rs").write_text(calls)
-    body+=calls
+    failure=Path("oracle/adapter/failure.rs").read_text()
+    (examples/"failure_projection.rs").write_text(failure)
+    choice=Path("oracle/adapter/target.rs").read_text()
+    (examples/"choice_projection.rs").write_text(choice)
+    body+=calls+failure+choice
     used=set(re.findall(r"k::(ses_\w+)",body))
     entries=[]
     def inject(match):

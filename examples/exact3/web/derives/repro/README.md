@@ -13,11 +13,18 @@ do
 done
 ```
 
-At 91ed8193 and 335a4d45, derive_scope at 6:2, leaf_slots at 7:2 and visit_scope at
+At 91ed8193, 335a4d45 and 3214567e, derive_scope at 6:2, leaf_slots at 7:2 and visit_scope at
 7:2 each give LSR0107, unknown method `at` for this receiver. Each
 field is a u32 handle. Indexing it directly is invalid. The parent must
 lend a generation's records, or run the corresponding resolver and return
 its facts and first diagnostic. See [the proposed contract](../NOTES.md).
+
+The combined link now uses active/walk.lsrk for active access, depends
+and writable walks. It uses facts/payloads.lsrk for address seeds and
+requests. These functions take projected rows. They cannot dereference
+a generation's plan and scope handles, resolve a lexical capture or
+execute the expression owner's finite callback. The linked adapter
+still reads the plan to supply those inputs.
 
 The line shares below estimate the scope of the dependency. Count
 inclusive regions of the pinned Rust that acquire or use the missing

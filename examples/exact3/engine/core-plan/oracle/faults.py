@@ -170,3 +170,73 @@ def live_faults(work, env, records):
         print(entry, flush=True)
         if not ok:
             raise RuntimeError(f"deadline probe {variant} failed\n{result.stderr[-700:]}")
+
+
+def write_faults(work, dest, env, records):
+    exercise(work, dest, env, records,
+             "state::settings_tests::root_settings_arrive_before_initializers_and_follow_accepted_changes",
+             "CP_WRITE_FAULT", dict(skip="assertion failed: s.write_slots", reply="assertion failed: s.write_slots"))
+
+
+def check_write_calls(log, item):
+    """Compare every slot, line and refresh loan used by the adapter."""
+    import json
+    roots = lines = refresh = 0
+    for line in log.splitlines():
+        if not line.startswith("K local writer "):
+            continue
+        match = re.fullmatch(r"K local writer (\d+) (\d+) (\[.*?\]) (\[.*\])", line)
+        if not match:
+            raise RuntimeError(f"unreadable writer {line}")
+        producer, count = map(int, match.groups()[:2])
+        keys, output = map(json.loads, match.groups()[2:])
+        if producer == 2:
+            pairs = [(r, 4) for r in sorted(set(keys))]
+            refresh += len(pairs)
+        elif producer == 3:
+            pairs = [(k, i+1) for i,k in enumerate(keys)]
+            pairs.extend((0, i+1) for i in range(count))
+            roots += len(keys)
+            lines += count
+        else:
+            raise RuntimeError(f"unexpected writer {line}")
+        if output != [len(pairs), *(n for pair in pairs for n in pair)]:
+            raise RuntimeError(f"wrong write callback {line}")
+    if not roots or not lines:
+        raise RuntimeError(f"missing write callback, saw {roots} slots and {lines} journal lines")
+    item.update(local_slots=roots, local_journal=lines, local_refresh=refresh)
+
+
+def state_faults(work, dest, env, records):
+    exercise(work, dest, env, records,
+             "state::settings_tests::root_settings_arrive_before_initializers_and_follow_accepted_changes",
+             "CP_STATE_FAULT", dict(skip="skipped state layout", reply="invalid mounted state layout"))
+
+
+def hook_faults(work, env, records):
+    """The original Capture observes a trap and two successful turns."""
+    for variant, reason in [("control", None), ("skip", "missing hook conclusion"),
+                            ("reply", "wrong hook conclusion")]:
+        result = subprocess.run(["./harvest", "--hook-check"], cwd=work / "adapted_session",
+                                env=dict(env, CP_HOOK_FAULT=variant), text=True, capture_output=True)
+        (work / f"CP_HOOK_FAULT-{variant}.log").write_text(result.stderr)
+        if reason is None:
+            ok = result.returncode == 0 and result.stdout.count("hook_commit\t145\t") == 3
+        else:
+            ok = result.returncode != 0 and reason in result.stderr
+        entry = dict(command="./harvest --hook-check", fault_variable="CP_HOOK_FAULT", variant=variant,
+                     status=result.returncode, exit=int(not ok))
+        if reason is not None:
+            entry["mutation_refused"] = ok
+        records.append(entry)
+        print(entry, flush=True)
+        if not ok:
+            raise RuntimeError(f"hook probe {variant} failed\n{result.stderr[-700:]}")
+
+
+def before_faults(work, dest, env, records):
+    reason = "assertion failed: matches!(failed, Err(ActionError::Core(_)))"
+    exercise(work, dest, env, records,
+             "state::work_tests::abort_before_settlement_keeps_the_staged_scene_and_slot_private",
+             "CP_BEFORE_FAULT", dict(skip=reason, reply=reason),
+             location="state_work_tests.rs")

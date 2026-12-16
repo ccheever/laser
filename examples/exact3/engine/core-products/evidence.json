@@ -1,0 +1,88 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rungs": {
+    "1": [
+      {
+        "command": "laser verify port.lsrk --lean --json",
+        "exit": 0
+      },
+      {
+        "command": "laser build port.lsrk --target=native64 --lean --release --emit-abi abi --static-lib libport.a",
+        "exit": 0
+      },
+      {
+        "command": "laser build port.lsrk --target=wasm32 --lean --release --wasm-export laser_cp_variant -o port.wasm",
+        "exit": 0
+      }
+    ],
+    "2": [
+      {
+        "command": "rustc --version",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 -O ./oracle/main.rs -L dependency=deps -L native=. -lstatic=port -o compare",
+        "exit": 0
+      },
+      {
+        "command": "./compare",
+        "exit": 0
+      },
+      {
+        "command": "./compare compare",
+        "exit": 0,
+        "results": [
+          "matched 1000070 replacements"
+        ]
+      },
+      {
+        "command": "./compare compare",
+        "exit": 101,
+        "expected": "negative control"
+      },
+      {
+        "command": "laser test tests.lsrk --json",
+        "exit": 0
+      },
+      {
+        "command": "laser build tests.lsrk --target=wasm32 --lean --release --wasm-export laser_test_cp_capacity --wasm-export laser_test_cp_0 --wasm-export laser_test_cp_1 --wasm-export laser_test_cp_2 --wasm-export laser_test_cp_3 --wasm-export laser_test_cp_4 --wasm-export laser_test_cp_5 --wasm-export laser_test_cp_6 --wasm-export laser_test_cp_7 --wasm-export laser_test_cp_8 --wasm-export laser_test_cp_9 --wasm-export laser_test_cp_10 --wasm-export laser_test_cp_11 --wasm-export laser_test_cp_12 --wasm-export laser_test_cp_13 --wasm-export laser_test_cp_14 --wasm-export laser_test_cp_15 --wasm-export laser_test_cp_16 --wasm-export laser_test_cp_17 --wasm-export laser_test_cp_18 --wasm-export laser_test_cp_19 --wasm-export laser_test_cp_20 --wasm-export laser_test_cp_21 --wasm-export laser_test_cp_22 --wasm-export laser_test_cp_23 --wasm-export laser_test_cp_24 --wasm-export laser_test_cp_25 --wasm-export laser_test_cp_26 --wasm-export laser_test_cp_27 --wasm-export laser_test_cp_28 --wasm-export laser_test_cp_29 --wasm-export laser_test_cp_30 --wasm-export laser_test_cp_31 --wasm-export laser_test_cp_32 --wasm-export laser_test_cp_33 --wasm-export laser_test_cp_34 --wasm-export laser_test_cp_35 --wasm-export laser_test_cp_36 --wasm-export laser_test_cp_37 --wasm-export laser_test_cp_38 --wasm-export laser_test_cp_39 --wasm-export laser_test_cp_40 --wasm-export laser_test_cp_41 --wasm-export laser_test_cp_42 --wasm-export laser_test_cp_43 --wasm-export laser_test_cp_44 --wasm-export laser_test_cp_45 --wasm-export laser_test_cp_46 --wasm-export laser_test_cp_47 --wasm-export laser_test_cp_48 --wasm-export laser_test_cp_49 --wasm-export laser_test_cp_50 --wasm-export laser_test_cp_51 --wasm-export laser_test_cp_52 --wasm-export laser_test_cp_53 --wasm-export laser_test_cp_54 --wasm-export laser_test_cp_55 --wasm-export laser_test_cp_56 --wasm-export laser_test_cp_57 --wasm-export laser_test_cp_58 --wasm-export laser_test_cp_59 --wasm-export laser_test_cp_60 --wasm-export laser_test_cp_61 --wasm-export laser_test_cp_62 --wasm-export laser_test_cp_63 --wasm-export laser_test_cp_64 --wasm-export laser_test_cp_65 --wasm-export laser_test_cp_66 --wasm-export laser_test_cp_67 --wasm-export laser_test_cp_68 --wasm-export laser_test_cp_69 -o tests.wasm",
+        "exit": 0
+      },
+      {
+        "command": "node ./oracle/wasm.cjs test_cp_capacity test_cp_0 test_cp_1 test_cp_2 test_cp_3 test_cp_4 test_cp_5 test_cp_6 test_cp_7 test_cp_8 test_cp_9 test_cp_10 test_cp_11 test_cp_12 test_cp_13 test_cp_14 test_cp_15 test_cp_16 test_cp_17 test_cp_18 test_cp_19 test_cp_20 test_cp_21 test_cp_22 test_cp_23 test_cp_24 test_cp_25 test_cp_26 test_cp_27 test_cp_28 test_cp_29 test_cp_30 test_cp_31 test_cp_32 test_cp_33 test_cp_34 test_cp_35 test_cp_36 test_cp_37 test_cp_38 test_cp_39 test_cp_40 test_cp_41 test_cp_42 test_cp_43 test_cp_44 test_cp_45 test_cp_46 test_cp_47 test_cp_48 test_cp_49 test_cp_50 test_cp_51 test_cp_52 test_cp_53 test_cp_54 test_cp_55 test_cp_56 test_cp_57 test_cp_58 test_cp_59 test_cp_60 test_cp_61 test_cp_62 test_cp_63 test_cp_64 test_cp_65 test_cp_66 test_cp_67 test_cp_68 test_cp_69",
+        "exit": 0,
+        "results": [
+          "replayed 71"
+        ]
+      },
+      {
+        "command": "kmutate $WORK/mutations/port.lsrk --root $WORK/mutations --max 2 --out survivors.tsv --run cat \"$PROBE/pre\" port.lsrk \"$PROBE/checks\" > replay.lsrk && \"$LASER\" test replay.lsrk --json",
+        "exit": 0
+      }
+    ],
+    "3": []
+  },
+  "base": {
+    "text.lsrk": "007"
+  },
+  "lean": {
+    "approved": 76,
+    "residual": 49
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "vectors": 70,
+  "comparison": "matched 1000070 replacements",
+  "tests": {
+    "passed": 71,
+    "failed": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ]
+  },
+  "wasm": "replayed 71",
+  "mutations": "kmutate: port.lsrk: 44 possible faults, trying 2; unchanged copy passed in 95 s\nkmutate: port.lsrk: 2 seeded, 2 refused, 0 timed out, 0 SURVIVED\n"
+}
