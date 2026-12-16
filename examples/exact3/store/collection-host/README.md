@@ -26,9 +26,9 @@ Use `./check.sh bench` for paired price measurements.
 | OPEN_VIEW, MOVE_VIEW, CLOSE_VIEW, RETURN_CREDIT, CANCEL_VIEW, OPEN_PROJECTED_VIEW, Answer, ViewPort::{default,lease,read,take} | two u64 port words, ch_view, ch_take, ch_packet, ch_view_finish, ch_lease | K owns correlated identity and lease, engine issues receipts |
 | Combined, collection_new, collection_drop, collection_raw, collection_open | ch_session, ch_reset_queue, ch_store, ch_store_done, ch_raw, ch_open | K queue and control state, host owns raw session and address lifetime |
 | collection_input, collection_push, collection_refusal | ch_prepare_input, ch_push_input, ch_reserve, ch_header, ch_send, ch_submit, ch_refusal | K framing, admission and templates, host lends linear memory |
-| collection_control, collection_step, collection_ticket, collection_receipt, collection_result, collection_preparation | ch_control_session, ch_grant, ch_refresh, ch_turn, ch_step, ch_ticket, ch_receipt, ch_result, ch_report, ch_preparation | K controls publication, host holds opaque replies and reports fields |
+| collection_control, collection_step, collection_ticket, collection_receipt, collection_result, collection_preparation | ch_control_session, ch_grant, ch_refresh, ch_turn, ch_step, ch_ticket, ch_receipt, ch_payload_result, ch_result, ch_report, ch_preparation | K retains and publishes reply bytes and fields in the linked roots |
 | included web-host session_new, input, details, options, pool, served, open, maintain, debt, rate, close, destroy | external raw session commands | separate web-host session owns store, pool, debt and host resources |
-| internal Carrier, Backend, Reply and Payload | ch_store, ch_commit, ch_take_commit, ch_service, ch_finish, ch_stage, ch_delta | K selects effects, raw store and host own I/O and backing allocations |
+| internal Carrier, Backend, Reply and Payload | ch_store, ch_commit, ch_take_commit, ch_service, ch_complete_view, ch_payload_finish, ch_finish, ch_stage, ch_delta | K selects effects and packs the three live replies into a caller loan. The raw store supplies file and engine effects |
 
 Byte loans end at return. A store operation is synchronous. The adapter may
 only complete the current command before resuming the owner. Refusals are
@@ -65,8 +65,21 @@ unsupported reads on each public reader. It compares both published
 Wasm workers with their Rust counterparts and tests for bypasses by
 injecting early returns and linking defective K libraries. A separate
 test build records successful K returns for each adapter method.
-It clears the record before the next method. See
+It repeats a diagnostic lookup to catch a cached result. Every lookup
+calls ch_reason. The adapter borrows the exact returned UTF-8 bytes
+from the immutable K source literals to meet Rust’s static lifetime.
+The trace resets before each method. See
 [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for the regression cases.
+
+Each linked root also receives a million opened view requests.
+The stock Rust worker uses an in-memory implementation of the file
+imports. The K side receives bare engine fixtures for an empty window.
+The comparison covers publication, projected leases, status, reply and
+diagnostic bytes, preparation and receipt state. The calls return wire
+bytes or integer statuses. Raw floating-point inputs include both
+zeros, infinities, a subnormal and a NaN. Compare bytes exactly.
+The Rust wire reader rejects negative zero and nonfinite numbers.
+There is no floating-point return to normalize.
 
 Use ch_read for Source::read. The broader ch_source dispatch includes
 apply, coverage and page operations. Use ch_take to poll a receipt.
@@ -118,13 +131,22 @@ prior queue indices.
    is a worker step. For requests 20 through 26, ch_host selects the
    provider and arguments. Copy an active frame with ch_request and
    route it through ch_route for source, view or strict barrier work.
-3. For an engine answer, ch_finish selects the queue completion. Bit 8
-   requests a view poll first. Complete debt and service requests with
-   their respective results. Resume ch_turn until a step is published.
-4. ch_store and ch_store_done handle the raw store lifecycle separately.
-   A request from 32 to 44 selects an external operation. Complete it
-   once before issuing the next request. The host retains buffers for
-   all addresses still named by a pending or published reply.
+3. For a linked worker, lend one additional byte buffer for the
+   session. Use ch_complete_view with the route command, scratch
+   words and the bare engine completion. The port changes only after
+   the reply fits. For ordinary encoded answers call ch_payload_finish.
+   Use opcode 15 for a receipt poll. K keeps the current reply, pending
+   receipt and held answer in this buffer. On 63 enlarge the short
+   loans, preserving their bytes, and retry the same completion.
+   Bit 8 requests a view poll before resuming ch_turn. Supply debt
+   and service results until ch_turn returns a worker step.
+4. For a published payload, pass the buffer and its current address to
+   ch_payload_result. Consume the byte window before the next edit.
+   For a closed session or rejected request use ch_report. The lower
+   level ch_finish and ch_stage interface uses caller-held addresses
+   with ch_result. Keep the two address conventions in separate sessions.
+   ch_store and ch_store_done handle the raw store lifecycle. A request
+   from 32 to 44 selects an external operation. Complete it once.
 5. For an attached provider, call ch_session with handle zero after
    the last operation completes. K resets the tables and returns
    the detached handle for release. A zero return rejects the
@@ -137,14 +159,14 @@ previous grant. This is the source lifetime command CH_END. The separate
 turn protocol uses 26 for reclaim. Only ch_turn effects go through the
 queue check in ch_host.
 
-For a rejected submission call ch_report with rejected set. For an
-ordinary published result leave rejected clear. Lend the text buffer
+When using ch_report, set rejected only for a rejected submission. Lend the text buffer
 and its address together. K returns the code and writes the three
 fields for a local diagnostic or a successful result. A provider error
 keeps the provider's original details. Error 14 indicates bad loans.
 
-See oracle/linked.mjs for the two complete link examples, and
-oracle/packed.mjs for queue replay with full request bytes.
+See oracle/opened.mjs for the retained payload interface,
+oracle/linked.mjs for the address interface and oracle/packed.mjs
+for queue replay with full request bytes.
 
 ## Evidence boundary
 
@@ -158,8 +180,8 @@ case tests a valid catalog and the original bad binding through K and
 compares its diagnostic. These are native replays. The original seed
 harness still invokes rustc and Cargo on Rust text.
 
-The Rust harness has 1,564 lines outside the adapter. The Rust adapter
-directory contains 695 lines including a 155-line schedule driver. Other
-test and build scaffolding in oracle/ comprises 1,259 Python lines, 306
-JavaScript lines and 684 K test lines. All are excluded from port totals.
+The Rust harness has 1,608 lines outside the adapter. The Rust adapter
+directory contains 698 lines including a 155-line schedule driver. Other
+test and build scaffolding in oracle/ comprises 1,304 Python lines, 457
+JavaScript lines and 760 K test lines. All are excluded from port totals.
 The generated Rust bindings and original Rust tests are excluded too.

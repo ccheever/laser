@@ -1,0 +1,70 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung1": {
+    "commands": [
+      "$LASER build tickets.lsrk --owner SesResidentIndex --lean --release --emit-abi . --static-lib libtickets.a",
+      "$LASER verify resident.lsrk --lean --target=native64 --json",
+      "$LASER verify resident.lsrk --lean --target=wasm32 --json",
+      "$LASER build resident.lsrk --lean --release --emit-abi . --static-lib libresident.a",
+      "$LASER build resident.lsrk --lean --release --target=wasm32 -o resident.wasm"
+    ],
+    "native64": {
+      "approved": 136,
+      "residual": 151
+    },
+    "wasm32": {
+      "approved": 136,
+      "residual": 151
+    }
+  },
+  "bench": {
+    "commands": [
+      "rustc --edition=2021 -Copt-level=3 bench.rs -Lnative=. -lstatic=resident",
+      "./bench"
+    ],
+    "name": "continued FNV-1a over 4096 journal bytes",
+    "input_bytes": 4096,
+    "iterations": 10000,
+    "heap_bytes_per_digest": 0,
+    "samples_ns": [
+      {
+        "rust": 154293666,
+        "k": 59728000,
+        "digest": 6498737743360762661
+      },
+      {
+        "rust": 56397291,
+        "k": 41974583,
+        "digest": 6498737743360762661
+      },
+      {
+        "rust": 41434417,
+        "k": 41350583,
+        "digest": 6498737743360762661
+      },
+      {
+        "rust": 41194042,
+        "k": 41453916,
+        "digest": 6498737743360762661
+      },
+      {
+        "rust": 41516958,
+        "k": 41761542,
+        "digest": 6498737743360762661
+      },
+      {
+        "rust": 41093042,
+        "k": 40935208,
+        "digest": 6498737743360762661
+      },
+      {
+        "rust": 41060750,
+        "k": 40872542,
+        "digest": 6498737743360762661
+      }
+    ]
+  }
+}

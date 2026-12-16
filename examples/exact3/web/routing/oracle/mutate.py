@@ -7,6 +7,8 @@ w=Path.cwd()/'sample' if 'KMUTATE_ROOT' in os.environ else Path(os.environ['TMPD
 w.mkdir(exist_ok=True)
 for f in Path('vendor/base').rglob('*.lsrk'):shutil.copy(f,w)
 shutil.copy(home.parent/'types.lsrk',w)
+shutil.copy(home.parent/'shared/plan_view.lsrk',w)
+shutil.copy('vendor/route/routing_route.lsrk',w)
 imports={}
 lines=[(home.parent/'history/route_moves.lsrk').read_text()]
 for f in sorted(Path('.').glob('*.lsrk')):

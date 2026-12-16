@@ -1,0 +1,198 @@
+fn plan_semantics_issue(tag, row: u32, x, y: u64) -> PlanError:
+	var e=plan_error(tag:, x:, y:)
+	e.row=row
+	return e
+
+fn plan_semantics_site_error(site, first: u32) -> PlanError:
+	var e=plan_semantics_issue(tag: PLAN_SITE_TOO_DEEP, row: site, x: 0, y: 0)
+	e.table=PLAN_TABLE_NODES
+	if site>=first:
+		e.table=PLAN_TABLE_REGIONS
+		e.row=site-first
+	return e
+
+fn plan_semantics_depth(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8]) -> PlanError:
+	facets no_gc, fuel
+	let first=tables.at(PLAN_TABLE_NODES).rows
+	let count=tables.at(PLAN_TABLE_REGIONS).rows
+	if count>PLAN_NONE-first: return plan_semantics_full()
+	let total=first+count
+	var up: Arena[u32]=arena_new(0)
+	var depth: Arena[u32]=arena_new(0)
+	for site in 0..<total:
+		var parent=PLAN_NONE
+		var arm=PLAN_NONE
+		if site<first:
+			let n=plan_nodes_read(t: tables.at(PLAN_TABLE_NODES), cells:, data:, id: site)
+			parent=n.parent
+			arm=n.arm
+		else:
+			let r=plan_regions_read(t: tables.at(PLAN_TABLE_REGIONS), cells:, data:, id: site-first)
+			parent=r.parent
+			arm=r.arm
+		if parent!=PLAN_NONE:
+			let n=plan_nodes_read(t: tables.at(PLAN_TABLE_NODES), cells:, data:, id: parent)
+			if n.arm!=arm:
+				if site<first: return plan_semantics_bad(table: PLAN_TABLE_NODES, row: site, field: 2)
+				return plan_semantics_bad(table: PLAN_TABLE_REGIONS, row: site-first, field: 2)
+		else if arm!=PLAN_NONE:
+			let a=plan_arms_read(t: tables.at(PLAN_TABLE_ARMS), cells:, data:, id: arm)
+			parent=first+a.region
+		if not up.push(parent) or not depth.push(0): return plan_semantics_full()
+	var path: FixedArray[u32,256]=fixed_new()
+	for start in 0..<total:
+		var site=start
+		var top: u32=0
+		while site!=PLAN_NONE and depth.at(site)==0:
+			if top>=PLAN_MAX_SITE_DEPTH: return plan_semantics_site_error(site: start, first:)
+			depth[site]=PLAN_NONE
+			path[top]=site
+			top+=1
+			site=up.at(site)
+		var below: u32=0
+		if site!=PLAN_NONE:
+			below=depth.at(site)
+			if below==PLAN_NONE: return plan_semantics_site_error(site:, first:)
+		while top!=0:
+			top-=1
+			let current=path[top]
+			below+=1
+			if below>PLAN_MAX_SITE_DEPTH: return plan_semantics_site_error(site: current, first:)
+			depth[current]=below
+	return plan_semantics_ok()
+
+record PlanSemanticsTypeStep:
+	id: u32
+	edge: u32
+
+fn plan_semantics_acyclic(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8]) -> PlanError:
+	facets no_gc, fuel
+	let count=tables.at(PLAN_TABLE_TYPES).rows
+	var colors: Arena[u8]=arena_new(0)
+	var stack: Arena[PlanSemanticsTypeStep]=arena_new(0)
+	for i in 0..<count:
+		if not colors.push(0): return plan_semantics_full()
+	for start in 0..<count:
+		if colors.at(start)!=0: continue
+		if not stack.push(PlanSemanticsTypeStep(id: start, edge: 0)): return plan_semantics_full()
+		colors[start]=1
+		while stack.len>0:
+			let top=stack.len-1
+			var step=stack.at(top)
+			let id=step.id
+			let row=plan_types_read(t: tables.at(PLAN_TABLE_TYPES), cells:, data:, id: id)
+			let fields=row.fields
+			var next=row.elem
+			if next==PLAN_NONE or step.edge!=0:
+				var k=step.edge
+				if next!=PLAN_NONE: k-=1
+				if k==fields.len:
+					colors[id]=2
+					stack.pop()
+					continue
+				let f=plan_fields_read(t: tables.at(PLAN_TABLE_FIELDS), cells:, data:, id: fields.start+k)
+				next=f.ty
+			step.edge+=1
+			stack[top]=step
+			let color=colors.at(next)
+			if color==1: return plan_semantics_issue(tag: PLAN_TYPE_CYCLE, row: next, x: 0, y: 0)
+			if color==0:
+				colors[next]=1
+				if not stack.push(PlanSemanticsTypeStep(id: next, edge: 0)): return plan_semantics_full()
+	return plan_semantics_ok()
+
+fn plan_list_maximum(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], ty: u32) -> u32:
+	if ty>=tables.at(PLAN_TABLE_LIST_MAXIMA).rows: return 0
+	let r=plan_list_maxima_read(t: tables.at(PLAN_TABLE_LIST_MAXIMA), cells:, data:, id: ty)
+	return r.maximum
+
+fn plan_list_length_violation(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], ty: u32, length: u64) -> u32:
+	let limit=plan_list_maximum(tables:, cells:, data:, ty:)
+	if length>as_u64(limit): return limit
+	return 0
+
+fn plan_pagination(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], resource: u32) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=tables.at(PLAN_TABLE_RESOURCE_PAGES).rows
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let p=plan_resource_pages_read(t: tables.at(PLAN_TABLE_RESOURCE_PAGES), cells:, data:, id: mid)
+		if p.resource<=resource: lo=mid+1
+		else: hi=mid
+	if lo==0: return PLAN_NONE
+	let row=plan_resource_pages_read(t: tables.at(PLAN_TABLE_RESOURCE_PAGES), cells:, data:, id: lo-1)
+	if row.resource!=resource: return PLAN_NONE
+	return lo-1
+
+fn plan_persistable(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], ty: u32) -> bool:
+	let t=plan_types_read(t: tables.at(PLAN_TABLE_TYPES), cells:, data:, id: ty)
+	if t.kind.wire<=2: return true
+	if t.elem==PLAN_NONE or (t.kind.wire!=4 and t.kind.wire!=5): return false
+	let item=plan_types_read(t: tables.at(PLAN_TABLE_TYPES), cells:, data:, id: t.elem)
+	return item.kind.wire<=2
+
+// Public queries may precede admission. Retain every u32 payload.
+@export_abi
+pub fn plan_owner_region(regions: Slice[u32], present: bool, owner: u32) -> u64:
+	if not present: return 4294967296
+	if owner>=regions.len: return 8589934592
+	return as_u64(regions[owner])
+
+fn plan_validate_mutation_slot(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], mutation: u32) -> PlanError:
+	if mutation>=tables.at(PLAN_TABLE_MUTATIONS).rows: return plan_semantics_issue(tag: PLAN_INVALID, row: mutation, x: 0, y: 0)
+	let m=plan_mutations_read(t: tables.at(PLAN_TABLE_MUTATIONS), cells:, data:, id: mutation)
+	if m.slot>=tables.at(PLAN_TABLE_SLOTS).rows: return plan_semantics_issue(tag: PLAN_INVALID, row: mutation, x: 0, y: 0)
+	let slot=plan_slots_read(t: tables.at(PLAN_TABLE_SLOTS), cells:, data:, id: m.slot)
+	if slot.owner!=PLAN_NONE: return plan_semantics_issue(tag: PLAN_MUTATION_SLOT_OWNED, row: mutation, x: as_u64(m.slot), y: 0)
+	if slot.ty>=tables.at(PLAN_TABLE_TYPES).rows: return plan_semantics_issue(tag: PLAN_INVALID, row: mutation, x: 0, y: 0)
+	let t=plan_types_read(t: tables.at(PLAN_TABLE_TYPES), cells:, data:, id: slot.ty)
+	if t.kind.wire!=4 or t.elem!=m.ty: return plan_semantics_issue(tag: PLAN_MUTATION_SLOT_TYPE, row: mutation, x: as_u64(m.slot), y: 0)
+	return plan_semantics_ok()
+
+fn plan_semantics_maxima(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8]) -> PlanError:
+	facets no_gc, fuel
+	let n=tables.at(PLAN_TABLE_LIST_MAXIMA).rows
+	if n==0: return plan_semantics_ok()
+	// Synthetic count is the first ordinal past the real fields.
+	if n!=tables.at(PLAN_TABLE_TYPES).rows: return plan_semantics_bad(table: PLAN_TABLE_LIST_MAXIMA, row: 0, field: 1)
+	var any=false
+	for i in 0..<n:
+		if plan_list_maximum(tables:, cells:, data:, ty: i)==0: continue
+		any=true
+		let t=plan_types_read(t: tables.at(PLAN_TABLE_TYPES), cells:, data:, id: i)
+		if t.kind.wire!=5 or t.elem==PLAN_NONE: return plan_semantics_bad(table: PLAN_TABLE_LIST_MAXIMA, row: i, field: 0)
+	if not any: return plan_semantics_bad(table: PLAN_TABLE_LIST_MAXIMA, row: 0, field: 1)
+	return plan_semantics_ok()
+
+fn plan_semantics_timer(t: PlanTimersRow) -> u32:
+	if t.change and (not t.keyed or not t.once or t.frame or t.interval_ms!=0 or t.wait!=0 or t.max_ms!=0 or t.tolerance_ms!=0): return PLAN_TIMER_WAIT
+	if t.tolerance_ms!=0 and (t.wait!=0 or t.frame): return PLAN_TIMER_WAIT
+	if t.wait>4 or (t.wait!=0 and t.frame) or (t.max_ms!=0 and t.wait<3): return PLAN_TIMER_WAIT
+	if t.frame and (t.interval_ms!=0 or t.once): return PLAN_FRAME_TIMER
+	if not t.frame and not t.change and t.interval_ms==0: return PLAN_ZERO_INTERVAL
+	return PLAN_OK
+
+fn plan_semantics_regions(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8]) -> PlanError:
+	facets no_gc, fuel
+	let n=tables.at(PLAN_TABLE_REGIONS).rows
+	for i in 0..<n:
+		let r=plan_regions_read(t: tables.at(PLAN_TABLE_REGIONS), cells:, data:, id: i)
+		var want: u32=2
+		if r.kind.wire==2: want=1
+		if r.arms.len!=want: return plan_semantics_issue(tag: PLAN_REGION_ARMS, row: i, x: as_u64(r.kind.wire), y: as_u64(r.arms.len))
+		let count=r.arms.len
+		for j in 0..<count:
+			let id=r.arms.start+j
+			let a=plan_arms_read(t: tables.at(PLAN_TABLE_ARMS), cells:, data:, id: id)
+			if a.region!=i: return plan_semantics_issue(tag: PLAN_ARM_OWNER, row: id, x: 0, y: 0)
+	let timers=tables.at(PLAN_TABLE_TIMERS).rows
+	for i in 0..<timers:
+		let t=plan_timers_read(t: tables.at(PLAN_TABLE_TIMERS), cells:, data:, id: i)
+		let tag=plan_semantics_timer(t)
+		if tag!=0: return plan_semantics_issue(tag:, row: i, x: 0, y: 0)
+	let mutations=tables.at(PLAN_TABLE_MUTATIONS).rows
+	for i in 0..<mutations:
+		let e=plan_validate_mutation_slot(tables:, cells:, data:, mutation: i)
+		if e.tag!=0: return e
+	return plan_semantics_ok()

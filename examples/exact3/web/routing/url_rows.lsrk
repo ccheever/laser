@@ -1,0 +1,115 @@
+from "routing_route.lsrk" import route_run
+from "json.lsrk" import base_unquote, base_accept
+
+fn web_routing_boolean(v: bool, p: i64, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if v: return web_routing_put(edit dst:, p:, s: b"true")
+	return web_routing_put(edit dst:, p:, s: b"false")
+
+fn web_routing_parent(present: bool, parent: u32, p: i64, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if present: return web_routing_num(edit dst:, p:, x: parent)
+	return web_routing_put(edit dst:, p:, s: b"null")
+
+// The route owner takes a JSON request and returns a quoted absolute path.
+// Reuse the request loan to decode its answer before stripping the first slash.
+fn web_routing_canonical(part: Slice[u8], edit request: Slice[u8], edit answer: Slice[u8], edit heap: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	let start=web_routing_put(edit dst: request, p: 0, s: b"{\"op\":\"canonical\",\"arg\":\"")
+	if start<0: return start
+	let end=web_routing_json_string(p: start, s: part, edit dst: request)
+	if end<0: return end
+	request[as_u32(start)]=47
+	let size=web_routing_put(edit dst: request, p: end, s: b"}")
+	if size<0: return size
+	let n=route_run(src: request.take(as_u32(size)), edit dst: answer, edit h: heap)
+	if n==0: return -1
+	var next: FixedArray[u32,1]=fixed_new()
+	let result=base_unquote(s: answer.take(n), start: 0, edit next: next.as_mut_slice(), edit dst: request)
+	if result<0: return result
+	if result==0 or request[0]!=47 or next[0]!=n: return -3
+	return result
+
+// Web's URL row has ordered JSON keys. Keep a parallel spelling list only
+// if the location algorithm changes a literal. Parameters bypass it.
+@export_abi
+pub fn web_routing_url(name, pattern: Slice[u8], parent, flags: u32, edit spans: Slice[u32], edit heap: Slice[u32], edit request: Slice[u8], edit answer: Slice[u8], edit spell: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if flags>3: return -3
+	if not web_routing_valid(name): return -2
+	let missing=(flags&1)!=0
+	let count=web_routing_fields(mode: 2+(flags&1), s: pattern, edit spans:)
+	if count<0: return count
+	var p=web_routing_put(edit dst:, p: 0, s: b"{\"name\":")
+	p=web_routing_json_string(p:, s: name, edit dst:)
+	p=web_routing_put(edit dst:, p:, s: b",\"notfound\":")
+	p=web_routing_boolean(v: missing, p:, edit dst:)
+	p=web_routing_put(edit dst:, p:, s: b",\"parent\":")
+	p=web_routing_parent(present: (flags&2)!=0, parent:, p:, edit dst:)
+	p=web_routing_put(edit dst:, p:, s: b",\"parts\":[")
+	var q: i64=0
+	var different=false
+	for i in 0..<as_u32(count):
+		let j=i*3
+		let part=pattern.tail(spans[j]).take(spans[j+1]-spans[j])
+		if i!=0:
+			p=web_routing_put(edit dst:, p:, s: b",")
+			q=web_routing_put(edit dst: spell, p: q, s: b",")
+		p=web_routing_json_string(p:, s: part, edit dst:)
+		if spans[j+2]==0:
+			q=web_routing_json_string(p: q, s: part, edit dst: spell)
+		else:
+			let n=web_routing_canonical(part:, edit request:, edit answer:, edit heap:)
+			if n<0: return n
+			let canonical=request.tail(1).take(as_u32(n)-1)
+			if canonical.len!=part.len or not canonical.eq_at(0,part): different=true
+			q=web_routing_json_string(p: q, s: canonical, edit dst: spell)
+		if q<0: return q
+	if different:
+		p=web_routing_put(edit dst:, p:, s: b"],\"spell\":[")
+		p=web_routing_put(edit dst:, p:, s: spell.take(as_u32(q)))
+	return web_routing_put(edit dst:, p:, s: b"]}")
+
+// Two words per route (parent and tab/notfound/has-parent bits). The
+// string loan contains name/pattern pairs, followed by query names.
+@export_abi
+pub fn web_routing_record(text: Slice[u8], ends, rows: Slice[u32], flags: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if flags>3 or rows.len%2!=0 or ends.len<=rows.len: return -3
+	if not web_routing_offsets(text:, offsets: ends): return -2
+	var p=web_routing_put(edit dst:, p: 0, s: b"[[")
+	for i in 0..<rows.len/2:
+		let j=i*2
+		let f=rows[j+1]
+		if f>7: return -3
+		if i!=0: p=web_routing_put(edit dst:, p:, s: b",")
+		p=web_routing_put(edit dst:, p:, s: b"[")
+		for k in j..<j+2:
+			p=web_routing_json_string(p:, s: text.tail(ends[k]).take(ends[k+1]-ends[k]), edit dst:)
+			p=web_routing_put(edit dst:, p:, s: b",")
+		p=web_routing_parent(present: (f&4)!=0, parent: rows[j], p:, edit dst:)
+		p=web_routing_put(edit dst:, p:, s: b",")
+		p=web_routing_boolean(v: (f&1)!=0, p:, edit dst:)
+		p=web_routing_put(edit dst:, p:, s: b",")
+		p=web_routing_boolean(v: (f&2)!=0, p:, edit dst:)
+		p=web_routing_put(edit dst:, p:, s: b"]")
+	p=web_routing_put(edit dst:, p:, s: b"],[")
+	for i in rows.len..<ends.len-1:
+		if i!=rows.len: p=web_routing_put(edit dst:, p:, s: b",")
+		p=web_routing_json_string(p:, s: text.tail(ends[i]).take(ends[i+1]-ends[i]), edit dst:)
+	p=web_routing_put(edit dst:, p:, s: b"],")
+	p=web_routing_boolean(v: (flags&1)!=0, p:, edit dst:)
+	if (flags&2)!=0: return web_routing_put(edit dst:, p:, s: b",1]")
+	return web_routing_put(edit dst:, p:, s: b",null]")
+
+@export_abi
+pub fn web_routing_list(text: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not web_routing_offsets(text:, offsets: ends): return -2
+	var p=web_routing_put(edit dst:, p: 0, s: b"[")
+	for i in 1..<ends.len:
+		let row=text.tail(ends[i-1]).take(ends[i]-ends[i-1])
+		if not base_accept(row): return -3
+		if i!=1: p=web_routing_put(edit dst:, p:, s: b",")
+		p=web_routing_put(edit dst:, p:, s: row)
+	return web_routing_put(edit dst:, p:, s: b"]")

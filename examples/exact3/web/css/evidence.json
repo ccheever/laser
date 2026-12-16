@@ -1,6 +1,6 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rung1": {
     "commands": [
@@ -12,12 +12,12 @@
       "$LASER build $TMPDIR/webcss.lsrk --lean --release --target=wasm32 -o $TMPDIR/webcss.wasm"
     ],
     "native64": {
-      "approved": 399,
-      "residual": 371
+      "approved": 400,
+      "residual": 370
     },
     "wasm32": {
-      "approved": 399,
-      "residual": 371
+      "approved": 400,
+      "residual": 370
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -38,7 +38,7 @@
       "$TMPDIR/normalize",
       "rustc -O --edition=2021 numbers.rs -o numbers",
       "$TMPDIR/numbers",
-      "$LASER test $TMPDIR/replay.lsrk --json --pilot-fuel 200000000",
+      "$LASER test $TMPDIR/replay.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
       "node oracle/wasm.mjs $TMPDIR/webcss.wasm",
       "$LASER build <focused-tests.lsrk> --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o <focused-tests.wasm>",
       "node oracle/audit.mjs <focused-tests.wasm>",
@@ -65,6 +65,10 @@
     "normalize": 66,
     "generated_normalizations": 1000000,
     "numbers": 41,
+    "test_report_version": 2,
+    "complete_entries": [
+      "replay.lsrk"
+    ],
     "passed": 332,
     "arms": [
       "native-o3",
@@ -73,7 +77,7 @@
     ],
     "wasm": {
       "calls": 1884,
-      "bytes": 230897
+      "bytes": 231367
     },
     "audit_replay": "python3 -B oracle/check.py audit",
     "refused": [
@@ -197,7 +201,7 @@
       "normalize": [
         {
           "file": "normalize.lsrk",
-          "line": "87",
+          "line": "84",
           "class": "1",
           "was": "==",
           "became": "!=",
@@ -206,7 +210,7 @@
         },
         {
           "file": "normalize.lsrk",
-          "line": "122",
+          "line": "119",
           "class": "1",
           "was": "group==2",
           "became": "true",
@@ -365,7 +369,19 @@
           "source": "if s[0]==0 or s[1]!=0: return 0"
         }
       ]
+    },
+    "mutation_compilers": {
+      "numeric": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "normalize": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "properties": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "motion": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "runtime": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "exports": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "javascript": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "attributes": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "resolve": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "state": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
     }
   },
-  "source_sha256": "f16e320d9e5870fb3a8605a5ac19055099a60706a0695219dc13a445ef879fe8"
+  "source_sha256": "2a6a1441f5bb68a5dfdb9b2cb66c4ebb08536e32cd7408716dd228dc5937a243"
 }

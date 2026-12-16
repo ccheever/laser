@@ -1,0 +1,9 @@
+// Each binary chooses the engine for its entire process, including workers.
+// Low byte is the requested operation. Bit 8 selects the ES2024 profile.
+@export_abi
+pub fn t262_ibex3_main(first,second: Slice[u8],present: bool) -> u32:
+	return t262_command(first:,second:,present:)
+
+@export_abi
+pub fn t262_es2024_main(first,second: Slice[u8],present: bool) -> u32:
+	return 256+t262_command(first:,second:,present:)

@@ -1,0 +1,45 @@
+from "plan_view.lsrk" import web_view_binding, web_view_handlers, web_view_literal, web_view_none
+
+// The high word identifies the first property binding. The low word
+// identifies a literal string, or NONE for a dynamic expression.
+@export_abi
+pub fn web_derives_property(nodes, bindings: Slice[u32], code: Slice[u8], site, prop: u32) -> i64:
+	facets fuel
+	let id=web_view_binding(nodes:, bindings:, site:, kind: 0, id: prop)
+	if id==web_view_none(): return -1
+	let literal=web_view_literal(bindings:, code:, b: id)
+	return as_i64((as_u64(id)<<32)|as_u64(literal))
+
+// The action, argument start and count share one row in the published view.
+@export_abi
+pub fn web_derives_handler(handlers: Slice[u32], h: u32, edit dst: Slice[u32]) -> i64:
+	facets fuel
+	if h>=web_view_handlers(handlers): return -3
+	if dst.len<3: return -1
+	for i in 0..<3: dst[i]=handlers[h*4+1+i]
+	return 3
+
+// Assign the parameter and frame vertices after the clean vertex.
+@export_abi
+pub fn web_derives_frames(actions: Slice[u32], clean: u32, edit frames: Slice[u32]) -> i64:
+	facets fuel
+	if actions.len%5!=0: return -3
+	if frames.len/2<actions.len/5: return -1
+	var next=as_u64(clean)+1
+	for i in 0..<actions.len/5:
+		let frame=next+as_u64(actions[i*5+2])
+		if frame>=4294967295: return -3
+		frames[2*i]=as_u32(next)
+		frames[2*i+1]=as_u32(frame)
+		next=frame+1
+	return as_i64(next)
+
+// These are raw Result error strings. No diagnostic object or source span
+// is constructed by visit_writes.
+@export_abi
+pub fn web_derives_failure(tag: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if tag==0: return web_derives_put(edit dst:, pos: 0, text: b"field can be sensitive")
+	if tag==1: return web_derives_put(edit dst:, pos: 0, text: b"visit writes need a structured expression stack")
+	if tag==2: return web_derives_put(edit dst:, pos: 0, text: b"a windowed scroll record needs its keyed list")
+	return -3

@@ -6,7 +6,17 @@ interpret its result and when to release an owned handle. Windows system
 calls require a separate host. See the lane BLOCKERS.md for the compiler
 probes. Shipping Rust remains in place.
 
-## Shared Directory
+## Shared operations for contract/cli
+
+The [ordered walk](shared/fs_pins.lsrk) converts metadata, reads,
+writes and directory completions into rows in caller storage. K owns
+the sequence, publication of path and byte ranges, parent stack and
+selection of the retained row on request. The caller chooses requests,
+executes the OS effects and retains the backing stores. The
+[import test](oracle/pins.sh) runs the K caller on all three engines,
+then compares live paths and payloads against std::fs. See
+[EXPORTS.md](EXPORTS.md) for the import, operations and retry rules.
+The five CLI files belong to the consumer and add no filesystem rows.
 
 [EXPORTS.md](EXPORTS.md) documents the standalone
 [Directory module](shared/fs_directory.lsrk) for contract/cli.
@@ -87,8 +97,8 @@ generated Rust comparison. It is included in the audited build.
 ## Calling convention
 
 The source order is in [order](order). Internal records live in
-[types.lsrk](types.lsrk). The public walk records live together in
-[shared/fs_directory.lsrk](shared/fs_directory.lsrk). `fs_step` accepts a JSON line, process id,
+[types.lsrk](types.lsrk). The two standalone modules under [shared](shared/) each define
+their records alongside the exported operations. `fs_step` accepts a JSON line, process id,
 session record, read-only flag, EOF flag, Darwin flag, mutable byte loan and a
 read-only completion log. `fs_api` exposes the directory operations
 over the same convention. Start with a zeroed session and empty log.
@@ -222,8 +232,8 @@ and destination writes in copy can still replay earlier work. The
 read boundaries and a sparse file larger than 4 GiB. See
 [the response](AUDIT-RESPONSE.md) for measurements and limits.
 
-Local K sources contain 3,521 lines including 1,330 lines of tests.
+Local K sources contain 3,884 lines including 1,525 lines of tests.
 Excluded scaffolding comprises 634 Rust lines under oracle/adapter
-(286 library, 235 host, 96 private test bridge and 17 CLI), 1,996 lines
+(286 library, 235 host, 96 private test bridge and 17 CLI), 2,229 lines
 of harness code directly under oracle/ and 25 lines of check.sh.
 Vendor files, fixtures, compiler probes and bindings are separate.

@@ -1,7 +1,11 @@
 {
-  "compiler_sha256": "875913d4e1366abb6081411e90899aa56ac4d7d786279352ea72195ebf4592d4",
+  "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
+    {
+      "command": "$LASER check types.lsrk",
+      "exit": 0
+    },
     {
       "command": "rustc --version",
       "exit": 0
@@ -193,31 +197,35 @@
   ],
   "base_snapshots": {
     "vendor/base/checksum.lsrk": [
-      "006"
+      "003",
+      "004",
+      "005",
+      "006",
+      "007"
     ]
   },
   "audit": {
-    "declarations": 110,
+    "declarations": 119,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 96,
     "wasm_stack_bytes": 1048576
   },
-  "source_sha256": "b8d53082ef12630e79d099019c630b892cf553e3cc13b04e2bd54f4fa8a648b7",
-  "laser": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "source_sha256": "a0e8d596109abeb40b78dae7dd2a33dabe6de08122a826ae91d3b4574f7e02ca",
+  "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "native64": {
-    "lean_approved_sites": 445,
-    "lean_total_sites": 910,
+    "lean_approved_sites": 461,
+    "lean_total_sites": 923,
     "lean_certify_ok": true,
-    "residual": 465
+    "residual": 462
   },
   "wasm32": {
-    "lean_approved_sites": 445,
-    "lean_total_sites": 910,
+    "lean_approved_sites": 461,
+    "lean_total_sites": 923,
     "lean_certify_ok": true,
-    "residual": 465
+    "residual": 462
   },
   "cargo_artifacts": {
     "exact_gpu_device": "release/libexact_gpu_device.rlib",
@@ -234,6 +242,9 @@
     "idp_build_id_readback_frame": {
       "inputs": 1000000
     },
+    "idp_envelope": {
+      "inputs": 1000000
+    },
     "idp_validate": {
       "inputs": 1000000
     }
@@ -242,38 +253,38 @@
     {
       "ids": 1,
       "owners": 1,
-      "rust_ns": 19118083,
-      "k_ns": 315875
+      "rust_ns": 4739166,
+      "k_ns": 276167
     },
     {
       "ids": 16,
       "owners": 16,
-      "rust_ns": 2034208,
-      "k_ns": 256375
+      "rust_ns": 2183334,
+      "k_ns": 269542
     },
     {
       "ids": 256,
       "owners": 256,
-      "rust_ns": 3652250,
-      "k_ns": 325833
+      "rust_ns": 3840958,
+      "k_ns": 324833
     },
     {
       "ids": 1000,
       "owners": 1000,
-      "rust_ns": 10831667,
-      "k_ns": 1544542
+      "rust_ns": 5348042,
+      "k_ns": 545417
     },
     {
       "ids": 4096,
       "owners": 4096,
-      "rust_ns": 11640792,
-      "k_ns": 1914792
+      "rust_ns": 18244833,
+      "k_ns": 15564083
     },
     {
       "ids": 1000,
       "owners": 37,
-      "rust_ns": 7760959,
-      "k_ns": 511667
+      "rust_ns": 10375458,
+      "k_ns": 503833
     }
   ],
   "reference_passed": 8,
@@ -307,22 +318,30 @@
     "audit_last_range_and_prefix",
     "audit_row_limit",
     "audit_texel_clamp",
-    "audit_windows"
+    "audit_windows",
+    "audit_layout",
+    "audit_image",
+    "audit_insert",
+    "audit_envelope"
   ],
   "replay_audit": {
-    "declarations": 316,
+    "declarations": 333,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 33248,
     "wasm_stack_bytes": 1048576
   },
+  "test_report_version": 2,
+  "completed_suites": [
+    "suite.lsrk"
+  ],
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "three_arm_passed": 163,
-  "wasm_passed": 163,
+  "three_arm_passed": 167,
+  "wasm_passed": 167,
   "mutations": [
     [
       "id>idp_max_object_id",
@@ -357,7 +376,7 @@
     [
       "dst[at+4]=24",
       "dst[at+4]=23",
-      4
+      5
     ],
     [
       "dst[40]=11",
@@ -372,7 +391,7 @@
     [
       "s.offset=15",
       "s.offset=16",
-      12
+      13
     ],
     [
       "if stride<row",
@@ -422,7 +441,7 @@
     [
       "if not accepted: return t",
       "if accepted: return t",
-      6
+      7
     ],
     [
       "if r.total==0: r.tag=1",
@@ -485,25 +504,23 @@
       "k_bodies": [
         "idp_audit",
         "idp_bin_words",
-        "idp_build_id_readback_frame",
         "idp_decode_id",
-        "idp_draw",
         "idp_encode_id",
-        "idp_finish",
+        "idp_envelope",
         "idp_frame_begin",
         "idp_geometry_id_selection",
         "idp_geometry_id_vertex_layouts",
         "idp_header",
-        "idp_index",
-        "idp_index_credit",
+        "idp_image",
+        "idp_index_room",
+        "idp_insert",
+        "idp_layout",
         "idp_matches",
         "idp_order",
         "idp_pick",
         "idp_pixels",
-        "idp_prepare",
         "idp_rasterize_geometry_id",
         "idp_readback",
-        "idp_readback_size",
         "idp_rect",
         "idp_reply_error",
         "idp_resolve",
@@ -516,7 +533,6 @@
         "idp_size",
         "idp_size_error",
         "idp_stage",
-        "idp_table_add",
         "idp_table_credit",
         "idp_table_new",
         "idp_table_reserve",
@@ -547,8 +563,9 @@
         "idp_bin_words",
         "idp_encode_id",
         "idp_get",
-        "idp_index",
-        "idp_index_credit",
+        "idp_image",
+        "idp_index_room",
+        "idp_insert",
         "idp_matches",
         "idp_pick",
         "idp_pixels",
@@ -561,7 +578,6 @@
         "idp_scene_error",
         "idp_size",
         "idp_size_error",
-        "idp_table_add",
         "idp_table_credit",
         "idp_table_new",
         "idp_table_reserve",
@@ -590,12 +606,28 @@
       }
     },
     "result_controls": {
+      "idp_layout": {
+        "command": "cargo test --offline --locked -p exact-game-id-pass --test geometry -- seeded_invalid_geometry_refused_and_gpu_frame_validates_cleanly --exact --nocapture",
+        "exit": 101
+      },
+      "idp_insert": {
+        "command": "cargo test --offline --locked -p exact-game-id-pass --test id_pass -- id_encoding_picking_and_coverage --exact --nocapture",
+        "exit": 101
+      },
+      "idp_image": {
+        "command": "cargo test --offline --locked -p exact-game-id-pass --test id_pass -- id_encoding_picking_and_coverage --exact --nocapture",
+        "exit": 101
+      },
       "idp_encode_id": {
         "command": "cargo test --offline --locked -p exact-game-id-pass --test id_pass -- id_encoding_picking_and_coverage --exact --nocapture",
         "exit": 101
       },
       "idp_build_id_readback_frame": {
-        "command": "cargo test --offline --locked -p exact-game-id-pass --test audit_controls -- cpu_frame --exact --nocapture",
+        "command": "cargo test --offline --locked -p exact-game-id-pass --test audit_controls -- wire_frame --exact --nocapture",
+        "exit": 101
+      },
+      "idp_envelope": {
+        "command": "cargo test --offline --locked -p exact-game-id-pass --test audit_controls -- typed_frame --exact --nocapture",
         "exit": 101
       },
       "idp_decode_id": {
@@ -609,15 +641,23 @@
         "idp_bin_words",
         "idp_build_id_readback_frame",
         "idp_bytes",
+        "idp_draw",
         "idp_encode_id",
+        "idp_envelope",
+        "idp_finish",
+        "idp_frame_begin",
         "idp_geometry_message",
         "idp_get",
+        "idp_image",
         "idp_index",
         "idp_index_credit",
+        "idp_index_room",
+        "idp_insert",
         "idp_order",
         "idp_pick",
         "idp_pixels",
         "idp_predicate",
+        "idp_prepare",
         "idp_readback_size",
         "idp_record",
         "idp_register",
@@ -625,7 +665,6 @@
         "idp_reserve",
         "idp_result",
         "idp_scan_at",
-        "idp_size",
         "idp_size_error",
         "idp_table_add",
         "idp_table_credit",
@@ -638,24 +677,22 @@
         "idp_visibility",
         "idp_window"
       ],
-      "passed": 3
+      "passed": 5
     },
     "cpu_replays": {
       "wgpu_end_to_end_rgba8_id_readback_roundtrip": {
         "command": "cargo test --offline --locked -p exact-game-id-pass --test portable_id_pass -- wgpu_end_to_end_rgba8_id_readback_roundtrip --exact --nocapture",
         "k_bodies": [
-          "idp_build_id_readback_frame",
           "idp_encode_id",
-          "idp_index",
-          "idp_index_credit",
+          "idp_envelope",
+          "idp_image",
+          "idp_index_room",
+          "idp_insert",
           "idp_pick",
           "idp_readback",
-          "idp_readback_size",
           "idp_reply_error",
           "idp_result",
-          "idp_size",
           "idp_size_error",
-          "idp_table_add",
           "idp_table_credit",
           "idp_table_new",
           "idp_table_reserve"
@@ -665,18 +702,17 @@
       "seeded_invalid_geometry_refused_and_gpu_frame_validates_cleanly": {
         "command": "cargo test --offline --locked -p exact-game-id-pass --test portable_geometry -- seeded_invalid_geometry_refused_and_gpu_frame_validates_cleanly --exact --nocapture",
         "k_bodies": [
-          "idp_draw",
           "idp_encode_id",
-          "idp_finish",
           "idp_frame_begin",
           "idp_geometry_id_selection",
           "idp_geometry_id_vertex_layouts",
           "idp_header",
-          "idp_index",
-          "idp_index_credit",
+          "idp_image",
+          "idp_index_room",
+          "idp_insert",
+          "idp_layout",
           "idp_pick",
           "idp_pixels",
-          "idp_prepare",
           "idp_rasterize_geometry_id",
           "idp_readback",
           "idp_reply_error",
@@ -688,7 +724,6 @@
           "idp_size",
           "idp_size_error",
           "idp_stage",
-          "idp_table_add",
           "idp_table_credit",
           "idp_table_new",
           "idp_table_reserve",
@@ -699,20 +734,28 @@
         "wire_and_readback_sha256": "a24921075d222057771a2e4d3433cddd586c665e6d80af4d8843a0b39e20d810"
       }
     },
-    "required_calls": 138,
+    "required_calls": 130,
     "exports": {
-      "total": 57,
-      "original": 42,
+      "total": 62,
+      "original": 39,
       "supplemental_only": [
+        "idp_build_id_readback_frame",
         "idp_bytes",
+        "idp_draw",
+        "idp_finish",
         "idp_geometry_message",
         "idp_get",
+        "idp_index",
+        "idp_index_credit",
         "idp_predicate",
+        "idp_prepare",
+        "idp_readback_size",
         "idp_record",
         "idp_register",
         "idp_registration",
         "idp_reserve",
         "idp_scan_at",
+        "idp_table_add",
         "idp_translucent",
         "idp_uniform",
         "idp_unpack",

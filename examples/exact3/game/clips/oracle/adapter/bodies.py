@@ -35,43 +35,22 @@ replace_body("clip","pub(crate) fn value_at(", "crate::curves::read(c.kind,c.key
 replace_body("clip","pub(crate) fn value_from(", "crate::curves::read(kind,len,key,pos,seeded).unwrap()")
 replace_body("clip","pub(crate) fn blend(", "crate::curves::weighted(kind,values,seeded).unwrap()")
 replace_body("clip","fn frame(","crate::laser_lane::gcx_frame(f).unwrap()")
-replace_body("clip","fn check_cubic(","""
-let mut lanes=[0.;16];
-for (i,v) in [a.value,b.value,tangents.0,tangents.1].iter().enumerate(){
-    lanes[4*i..4*i+4].copy_from_slice(v);
-}
-let r=crate::laser_lane::gcx_cubic_bound(kind as u32,b.tick-a.tick,&lanes).unwrap();
-match r.status {
-    0=>Ok(()),
-    812=>Err(no::cubic_bound(no::Scientific(r.value))),
-    813=>Err(no::cubic_rotation(no::Fixed3(r.value),no::Fixed3(r.mid),SHORTEST)),
-    _=>unreachable!()
-}""")
 p=src/"clip.rs"
-s=p.read_text()
-a=s.index("            if key.tick >")
-b=s.index("            // A next key",a)
-p.write_text(s[:a]+"""
-            let mut lanes=[0.;12];
-            lanes[..4].copy_from_slice(&key.value);
-            let tag=match key.interp {
-                Interp::Step=>0, Interp::Linear=>1,
-                Interp::Cubic{out,into}=>{
-                    lanes[4..8].copy_from_slice(&out);
-                    lanes[8..].copy_from_slice(&into);
-                    2
-                }
-            };
-            let prev=if k==0 {0}else{c.keys[k-1].tick};
-            match crate::laser_lane::gcx_check_key(c.kind as u32,key.tick,p.length,prev,k==0,tag,&lanes).unwrap(){
-                0=>{},
-                806=>return refuse(no::key_tick(key.tick)),
-                807=>return refuse(no::finite(c.kind.name())),
-                808=>return refuse(no::rotation()),
-                809=>return refuse(no::frame()),
-                _=>unreachable!()
-            }
-"""+s[b:])
+s=p.read_text().replace("shared_sort_by, DecodeError","DecodeError")
+a=s.index("/// Whether a clip's parts")
+b=s.index("impl Data for Clip",a)
+s=s[:a]+(here/"oracle/adapter/draft.rs").read_text()+"\n"+s[b:]
+a=s.index("/// Whether the cubic")
+b=s.index("const SHORTEST",a)
+s=s[:a]+s[b:]
+s=s.replace("parts.markers.windows(2).all(|m| m[0].tick <= m[1].tick)","marker_order(&parts).0")
+p.write_text(s)
+replace_body("clip","pub fn finish(mut self)", """
+let (_, order)=marker_order(&self.0);
+let mut markers: Vec<_>=self.0.markers.drain(..).map(Some).collect();
+self.0.markers.extend(order.iter().map(|r|markers[r.ordinal as usize].take().unwrap()));
+check(&self.0)?;
+Ok(Clip::of(self.0))""")
 replace_body("library","pub(crate) fn weights(","""
 let mut local=[0.;64];
 let mut spill;
@@ -123,3 +102,41 @@ p.write_text(s[:a]+"""
             e.position=crate::laser_lane::gcx_snapshot(e.length,u32::try_from(c.run.pos).expect("invalid frame clock"),c.mode as u32,c.run.back,
                 c.run.crossed,c.rate,phase,start as u64,(start>>64) as u64,step as u64,(step>>64) as u64,den).unwrap();
 """+s[b:])
+
+
+# Replace both id vectors, sort closures, distinct and all five searches.
+p=src/"library.rs"
+s=p.read_text().replace("self, shared_sort_by, DecodeError","self, DecodeError")
+s=s.replace("ids: Rc<(Vec<ClipId>, Vec<SpaceId>)>","ids: Rc<(Directory, Directory)>")
+a=s.index("    fn check(&self, has:")
+b=s.index("/// What a library holds",a)
+s=s[:a]+(here/"oracle/adapter/space.rs").read_text()+"}\n\n"+s[b:]
+a=s.index("/// Names refused:")
+b=s.index("impl Library {",a)
+s=s[:a]+(here/"oracle/adapter/directory.rs").read_text()+"\n"+s[b:]
+a=s.index("        shared_sort_by(&mut contents.clips")
+b=s.index("        let mut hash",a)
+s=s[:a]+"""        let clips=directory("clips","ClipId",&mut contents.clips,|c|c.name())?;
+        let spaces=directory("blend spaces","SpaceId",&mut contents.spaces,|s|&s.name)?;
+        for space in &contents.spaces {
+            space.check(&clips.rows)?;
+        }
+"""+s[b:]
+p.write_text(s)
+for i,method,ty in [(0,"clip","ClipId"),(1,"space","SpaceId")]:
+    lookup="id" if i==0 else "space_id"
+    replace_body("library",f"pub fn {lookup}(&self,",f"""
+let d=&self.ids.{i};
+let id={ty}::of(name);
+k::gcx_named(&d.rows,&d.pool,id.0,name.as_bytes(),seeded!(self.seed(),IdAlone)).unwrap().then_some(id)""")
+    replace_body("library",f"pub fn {method}(&self,",f"""
+let d=&self.ids.{i};
+let i=k::gcx_search(&d.rows,id.0).unwrap() as usize;
+self.contents.{method}s.get(i).unwrap_or_else(||crate::refusal::no_{method}(id.0,d.rows.len()))""")
+
+# K requests a tick, an event delivery or a root sample at each boundary.
+p=src/"play.rs"
+s=p.read_text()
+a=s.index("/// Passes on the markers")
+b=s.index("impl Playing {",a)
+p.write_text(s[:a]+(here/"oracle/adapter/walk.rs").read_text()+"\n"+s[b:])

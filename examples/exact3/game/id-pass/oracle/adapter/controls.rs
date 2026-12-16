@@ -14,6 +14,19 @@ fn cpu_frame() {
 #[test]
 fn abi_helpers() {
     use laser_k::*;
+    let mut index=[0;768];
+    assert_eq!(idp_index_credit(&[],19).unwrap(),768);
+    assert_eq!(idp_index(&mut index,0,19,3).unwrap(),768);
+    assert_eq!(idp_get(&index,19).unwrap(),3);
+    let mut rs=[0;5];
+    assert_eq!(idp_reserve(&mut rs,19,1,0,1).unwrap(),0);
+    let entry=idp_table_add(&mut rs,b"A",b"A",&mut [0;4],&mut [0;9],0,0,1,2,b"",true).unwrap();
+    assert_eq!((entry.tag,entry.a),(0,19));
+    let mut ops=[0;32];
+    let initial=idp_frame_begin(3,false,true,&mut ops,&mut [0;11]).unwrap();
+    let draw=idp_draw(initial.next,3,3,false).unwrap();
+    let prepared=idp_prepare(&initial,&draw,0,&mut ops).unwrap();
+    assert_eq!(idp_finish(&prepared,&mut ops).unwrap().commands,29);
     assert_eq!(idp_registration(0,1).unwrap().tag,9);
     let mut text=[0;64];
     let n=idp_geometry_message(9,&mut text).unwrap();
@@ -66,4 +79,28 @@ fn windowed_readback() {
     let end=laser_k::idp_window(u32::MAX,4,laser_k::IdpRegion{x:1,y:1,w:u32::MAX,h:3},
         u64::from(u32::MAX)-1,u32::MAX).unwrap();
     assert_eq!((end.offset,end.count),(8589934591,1073741823));
+}
+
+#[test]
+fn wire_frame(){
+    use laser_k::*;
+    let spec=IdpTargetSpec{width:4001,height:197,texture:23|(83<<32),view:1050|(42<<32),readback:u64::MAX-42};
+    let src=encode(&exact_gpu_device::Frame{commands:vec![],bytes:vec![42,0,255,13,8]});
+    let mut dst=vec![0;idp_readback_size(src.len() as u64).unwrap() as usize];
+    let n=idp_build_id_readback_frame(&spec,&src,5,&mut dst).unwrap();
+    assert_eq!(&dst[..n as usize],EXPECTED_FRAME);
+}
+
+#[test]
+fn typed_frame(){
+    use exact_gpu_device::Command;
+    let spec=IdTargetSpec{width:0,height:u32::MAX,texture:Handle::new(2,3),
+        view:Handle::new(4,5),readback_id:6};
+    let payload=vec![8,0,11,255];
+    let ptr=payload.as_ptr();
+    let frame=build_id_readback_frame(spec,vec![Command::ReadTexture{texture:spec.texture,into:42}],payload);
+    assert_eq!(frame.bytes.as_ptr(),ptr);
+    assert_eq!(frame.commands.len(),6);
+    assert!(matches!(frame.commands[3],Command::ReadTexture{into:42,..}));
+    assert!(matches!(frame.commands[5],Command::ReadTexture{into:6,..}));
 }
