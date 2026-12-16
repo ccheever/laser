@@ -21,6 +21,12 @@ def report():
     assert joined['mode'] == ['full'] and not joined['failures']
     assert joined['checks'] == {g: 0 for g in joined['groups'] if g != 'frames'}
     assert joined['shared']['shared_sha256'] == hashlib.sha256(Path('shared.lsrk').read_bytes()).hexdigest()
+    records = joined['shared']
+    assert len(records['records']) == len(records['owners']) == 34
+    assert records['fields'] == 195
+    assert sum(path == 'shared.lsrk' for path in records['owners'].values()) == 28
+    assert all(('pub record ' + name + ':') in Path(path).read_text()
+               for name, path in records['owners'].items())
     root = json.loads(Path('evidence.json').read_text())
     assert root['rung3']['matched']
     assert joined['lead_suite_exit'] == (0 if root['rung3']['passed'] else 3)

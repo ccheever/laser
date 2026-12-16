@@ -1,7 +1,8 @@
 # Layout corpus ownership and handoff
 
 The lead maintains the frozen [shared.lsrk](shared.lsrk), the group manifest,
-the crate index, the root checks, frames and inline. Each other writer owns
+the crate index, the root checks, frames, generator and the active inline port.
+Each assigned group writer owns
 only its named directory. [GROUPS.tsv](GROUPS.tsv) assigns each source and
 test once. [scope.tsv](scope.tsv) records physical lines and kinds, including
 tests embedded in source files in the source total. The root coverage table
@@ -27,7 +28,7 @@ for K work.
 |---|---:|---|
 | frames | 793 | lc_ranges_containing, lc_ranges_selected and lc_ranges_seeds expose immutable corpus metadata. lc_geometry_compare_all and lc_geometry_unpublished_in borrow two frame tapes. The caller takes the returned prefix. lc_scroll_hosts_activate publishes bars and freezes together. A fresh measurement store per layout round owns indexed posts, lookups and counters until the last observer drops. lc_box_page_page and lc_box_page_read produce HTML bytes and six-word rows. |
 | styles | 1,648 | lc_property_declaration, lc_property_apply and lc_property_simpler own CSS, style writes and alternatives. lc_document_set maintains property order. lc_document_computed, lc_document_html and lc_document_browser_html_as read a tree. Document storage owns node, child, property, value and UTF-8 arenas, and releases them together. |
-| generator | 2,418 | lc_generate_generate(seed) starts one SplitMix stream, chooses the family and stratum and transfers a finished tree to the requester. lc_generate_stratum and lc_generate_variety expose labels and counts. Failed generations drop the draft. |
+| generator | 2,418 | lc_generate_generate(seed) starts one SplitMix stream, chooses the family and stratum and transfers a finished tree to the requester. lc_generate_stratum and lc_generate_population expose labels and counts. Failed generations drop the draft. |
 | engine | 2,077 | lc_engine_read_for and lc_engine_read_seeded_for own the viewport, registry, shaping replies, solver jobs, slice credit, projection and retries. lc_lines_paragraphs, lc_lines_owners and lc_lines_attribute keep segment, control and line spans until projection. Release solver handles on every exit. Transfer one reading or a harness error. |
 | captures | 1,120 | lc_browser_start_for and lc_browser_capture_candidates own child-session requests and response validation. lc_captures_parse_both, lc_captures_render_frames, lc_captures_record and lc_captures_sample own framing, digests, paired reads and rotation. Publish only valid pairs. Close pipes, wait for the child and discard temporary files on cancellation. |
 | computed | 1,258 | lc_computed_names, lc_computed_engine, lc_computed_browser and lc_computed_agree own ordered property projections and normalization. Compare browser observations and release per-document diagnostics after aggregation. |
@@ -64,10 +65,14 @@ Keep checked constructors with private state. The lead joins the private
 layout/api constants with the selected overflow helpers, builds the owner
 separately, and joins its tests with the implementation for private access
 in Pilot and the Wasm replay. The public module probe in oracle/records.py
-stages shared.lsrk unchanged and passes every record to a second module
-and back. All 28 records and 159 fields were read correctly in native and
-Wasm executions in the initial record probe. A sibling-import test also passed
-on all three test arms. Prefer this form for group interfaces. Parent
+stages shared.lsrk unchanged and imports each named record directly from
+its declaring sibling. In addition to the 28 frozen records and 159 fields,
+the probe passes LcCluster, LcFeatures, LcHtmlReader, LcDraw, LcRewrite
+and LcCounts through a second module and back. All 34 records and 195
+fields round-trip on native and Wasm. Use these imports for group interfaces.
+[EXPORTS.md](EXPORTS.md) names the defining file for each additional record.
+The schema probe imports each source once alongside the unchanged dependencies
+from engine and the base table. No record name or layout changes. Parent
 paths are rejected, so copy the declarations into the scratch build
 directory as a sibling. Plain record imports do not require joining.
 For a joined build use vendor definitions, shared.lsrk, selected

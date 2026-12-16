@@ -488,3 +488,18 @@ It matched 42 with 2,046 edges and found exactly the 12 stale source
 anchors from the preflight scan. The original control target and both
 removal commands still fail. The corpus oracle and fixture files
 were left unchanged.
+
+## Staffing and shared records at aa4e82d684
+
+The coordinator can assign thirteen published groups. The lead retains
+inline, the most requested unfinished group with six direct clients.
+Frames and generator are done at the file level. All paths and dependency
+columns remain unchanged. The latest merge brought no new group source or
+type request.
+
+The import test now discovers public records in the 26 published shared
+modules alongside the 28 frozen records. It names the defining sibling
+directly in both the caller and round-trip helper. All 34 records and
+195 fields arrived unchanged on native and Wasm. An import avoids a join
+for these types. The owner, private constant and path reproducers in
+BLOCKERS.md still describe the remaining build boundaries.

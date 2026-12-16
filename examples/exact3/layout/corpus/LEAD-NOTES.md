@@ -1,6 +1,17 @@
 # Layout corpus integration
 
-The first steering merge found no group notes or additional directories.
+## Current assignments on December 15
+
+Frames and generator have complete file coverage at rung 2. Inline remains
+with the lead because six groups consume it directly. The coordinator can
+assign all thirteen other groups in [GROUPS.tsv](GROUPS.tsv). Start from
+the existing implementation and its coverage table. Follow the handoff
+under your group name below. Keep paths and dependencies fixed. Your
+`NOTES.md` section headed `## For the lead` is the request queue.
+
+The staffing merge at aa4e82d684 had no outstanding notes or new corpus
+directories. The 26 shared operations and their sibling tests are published.
+The [external requests](NEEDS.md) identify the outstanding provider work.
 Frames has completed differential checks. The root test still reports
 the pinned paragraph-edge failure and exits 3. The original and K-backed
 suites give identical eight-row diagnostics. Do not refresh the fixture.
@@ -8,8 +19,8 @@ suites give identical eight-row diagnostics. Do not refresh the fixture.
 ## All groups
 
 Import public records from a byte-for-byte scratch sibling of shared.lsrk.
-The lead's native and Wasm probes exchange all 28 records and check all
-159 fields. For the portable joined build put a join.txt in your directory
+The lead's native and Wasm probes round-trip all 34 records and check
+195 fields, including the 28 frozen records and their 159 fields. For the portable joined build put a join.txt in your directory
 listing the production K files, including needed vendors, in order relative
 to your directory. Exclude standalone owners. The group check must still
 build and exercise each owner. Without a manifest the lead discovers
@@ -88,7 +99,7 @@ length. A repository check at 06:43 passed caps, all 22 caps tests and
 issue validation but exceeded its overall 60-second limit while checking
 LLP references. Run it again after the merged gate load falls.
 
-## December 15, final group assignments
+## December 15, earlier lead-only assignments
 
 The 07:39 merge was current with 49a000de2. No group lane or schema
 request appeared. The lead took all remaining groups. The frozen shared

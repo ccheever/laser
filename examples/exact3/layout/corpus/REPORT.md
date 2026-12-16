@@ -1,8 +1,9 @@
 # Layout corpus lead report
 
 [All sixteen groups](GROUPS.tsv) have implementations. Frames and generator
-have complete file coverage at rung 2. Fourteen groups remain with the
-lead because they have open blockers. No group awaits staffing.
+have complete file coverage at rung 2. The lead is working on inline.
+Thirteen groups are available to the coordinator. All fourteen unfinished
+groups have existing ports, coverage and documented blockers.
 
 The pinned corpus fails the paragraph checks in stock Rust and with K.
 That failure prevents rung 3. The tables below track the highest passing
@@ -83,8 +84,8 @@ first full property run on 33fccc41a4. No fixture was changed.
 
 On compiler 3214567e the joined library includes 152 distinct portable
 sources. Both targets verified 8,770 of 11,663 sites with Lean and kept
-2,893 runtime checks. The frozen import probe checks all 159 fields of
-28 records on both targets. All 24 vendored base files match snapshot
+2,893 runtime checks. The expanded import probe checks all 195 fields of
+34 records on both targets. All 24 vendored base files match snapshot
 007. The Exact3 oracle is fa6a2bcc.
 
 The failing tests and diagnostics agree across both columns. The K page

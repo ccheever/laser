@@ -54,7 +54,7 @@ selects the system linker for native tests.
   with the corpus job controller. Both the full and joined commands include
   the two protocol tests. [The evidence](providers.json) records all source
   digests and the native and Wasm builds.
-* `./check.sh joined` stages the sibling tests, probes all 28 frozen records and builds
+* `./check.sh joined` stages the sibling tests, probes the 28 frozen records and six shared operation records, then builds
   the portable library in manifest order. The full command runs every
   landed group script and stores the aggregate in [combined.json](combined.json).
 * [Inline](inline/README.md) has a separate [coverage table](inline/coverage.csv)
