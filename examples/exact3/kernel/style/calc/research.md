@@ -126,3 +126,63 @@ check the reader position after early errors. The shared comparison
 pool stages one resolved tree for a wide comparison. Repeated queries
 still create new projections in the Rust ABI. A caller that retains a
 snapshot must retire it when its environment changes.
+
+## Shared types handoff
+
+[observed] The merged shared records include KsCalcState with an
+explicit mode, a count of open comparisons and a value counter. Font
+checks now read the raw tree through KsCalcNode before reduction.
+In particular, line height refuses a percentage even where a later
+reduction might remove it. With 0x51379 the new grid, font and line
+height comparisons accepted 63,157, 174,207 and 123,721 of a million
+each. The existing length comparison accepted 409,661. The public
+candidate scan also checks the first refusal on the same strings.
+Both builds produced identical wire bytes on every accepted tree.
+
+[observed] The integrated projection uses the published dimension,
+term, node and environment layouts. The segment sample adds 1 to
+16,777,216 without first narrowing the result to binary32. The
+host forwards local-inset reads to preserve the strict diagnostic.
+K selects a missing title bar or segment and carries absence in the
+resolved leaf. A disposable style build with this projection matched
+1,679 vectors, distinguished 36 skipped calls, and passed 153 style
+and 30 SVG tests. One more skip was added for owner mode selection.
+
+[observed] The first short-buffer probe reused printer scratch as
+though the printer would leave it zeroed. All three builds reported
+the same failure, 301 passed and one failed. Explicitly clearing the
+scratch before checking that a short comparison insert is atomic fixed
+the probe. The corresponding fold and codec discovery jobs had stopped
+with “the command does not pass on the unchanged copy”. Both then
+completed six trials. The other admission survivor was equivalent
+because an unsuccessful first insert leaves no entry to find.
+
+[observed] CSS URLs can contain text that would otherwise read as
+relative units. Eleven new substitution inputs exercise quoted,
+unquoted, escaped and malformed URLs and the two HTML comment
+delimiters. The substitution walker now grows its frame slice apart
+from the output bytes. A test at depth 80 forces both retries. A
+failed attempt to convert an integer into f32 in a projection test
+reported LSR0102 on u32_to_f32. Explicit binary32 input words worked.
+The first cursor and frame edits also produced LSR0102 on nodereader
+and frames. The scope errors were corrected before rerunning controls.
+
+[observed] A growth operation can reorder the hash chain while an old
+weak reference is awaiting its final notification. Rebuilding in slot
+order is insufficient. K walks candidates in descending identity
+order even when a new entry reused a lower slot. It validates both
+predecessors before unlinking, and requests slab retirement only at
+zero occupancy. The Rust key and its weak registration stay in the
+same slot until the corresponding last drop. A registration represents
+one live Arc allocation. The host tracks the number of Arc clones.
+
+[observed] A change to the integration branch added shared records
+and version-2 report validation. The focused K join changed a comment
+at a provider boundary. The earlier jobs with 265 and 300 tests were
+stopped before the mutation stage finished. A later run was interrupted
+after the first ten faults. These runs give no full-pass mutation count.
+The current harness checks every complete test entry and stores the
+individual report for each refused mutation under CARGO_TARGET_DIR.
+Optional resumption checks the same compiler binary and every byte of
+the mutated replay before reusing a complete negative result. A normal
+clean invocation executes every trial.
