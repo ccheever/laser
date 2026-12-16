@@ -136,12 +136,12 @@ Rust in its adapter subdirectory, including probes.
 | Directory | Harness lines | Adapter lines |
 |---|---:|---:|
 | Root | 1,640 | 319 |
-| parse | 1,495 | 350 |
+| parse | 1,495 | 352 |
 | catalog | 1,193 | 276 |
 | fix | 4,244 | 1,256 |
 | admission | 5,051 | 1,412 |
 | release | 5,125 | 1,426 |
-| process | 1,000 | 336 |
+| process | 1,263 | 376 |
 | Shared tests and driver | 1,190 | 0 |
 
 The module

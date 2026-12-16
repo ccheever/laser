@@ -50,3 +50,8 @@ request JSON and terminal output. Results 3 and 4 request writes,
 5 and 6 flushes, and 7 and 8 report failed output on stderr.
 Result 9 publishes the exit code. Zero rejects a completion.
 xcli_emit_detail provides the zero-progress write message.
+
+| Rust entry | K entry | Boundary |
+|---|---|---|
+| operation | xcli_operation | One-based row in the frozen grammar or zero. |
+| decode, run_os, main flags | xcli_os_args | Borrow counted Unix byte strings. Return flags, guessed row, lossy argv and all encoding diagnostics. |

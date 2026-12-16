@@ -96,3 +96,19 @@ JSON regressed. It still uses separate compact and indented buffers.
 Profile these passes and the copied result before changing the writer.
 Retain Rust. The controller uses only the existing loan and effect
 protocol. Each mutable parameter needs an explicit edit marker.
+
+## OS arguments
+
+The original private decode function and K agreed on 100,008 lists.
+The comparison checks the full diagnostic including the token's range.
+All 19 replay lists matched on three backends. Seven directed mutations
+were refused. The initial sweep refused 38/40. The empty command line
+with 13 bytes of scratch and the one-word header whose body is missing
+caught both remaining changes on rerun. Expanded Wasm passed 1,713 calls.
+
+We keep the raw list separate from the lossy line. The latter makes
+repeated token lookups cheap and maps each broken subsequence to the
+same replacement character Rust would print. Operation matching uses
+the generated constant grammar. The host holds the actual function
+pointers. There is one extra raw copy on Unix. Benchmark that cost with
+the lifecycle before considering adoption.

@@ -257,4 +257,44 @@ for(const zero of [0,1]){
 assert.equal(k.laser_xp_private_checks(base+64),0)
 assert.equal(mem[base+64],1)
 calls++
+const argumentsData=fs.readFileSync(new URL('arguments.bin',import.meta.url))
+let cursor=0
+function loan(){
+    const n=argumentsData.readUInt32LE(cursor)
+    cursor+=4+n
+    return argumentsData.subarray(cursor-n,cursor)
+}
+while(cursor<argumentsData.length){
+    const raw=loan(),want=loan()
+    const n=raw.readUInt32LE(0)
+    raw.copy(mem,addrs[0])
+    function read(cap,bytes=512,count=n,end=raw.length){
+        mem[addrs[5]+cap]=243
+        assert.equal(k.laser_xcli_os_args(view(0,end),view(1,bytes),view(3,count),view(5,cap),base+64),0)
+        calls++
+        assert.equal(mem[addrs[5]+cap],243)
+        return Number(mem.readBigInt64LE(base+64))
+    }
+    assert.equal(read(want.length),want.length)
+    assert.deepEqual(mem.subarray(addrs[5],addrs[5]+want.length),want)
+    for(const cap of [0,1,4,8,want.length-1])assert.equal(read(cap),want.length)
+    assert.equal(read(want.length,12+4*n),-1)
+    if(n)assert.equal(read(want.length,512,n-1),-1)
+    if(!n)assert.equal(read(want.length,13),want.length)
+    if(n===1){
+        mem.writeUInt32LE(1,addrs[0]+4)
+        assert.equal(read(want.length,512,n,8),-2)
+        raw.copy(mem,addrs[0])
+    }
+    assert.equal(read(want.length,512,n,raw.length-1),-2)
+    assert.equal(read(want.length,512,n,raw.length+1),-2)
+    let left=0,right=512
+    while(right-left>1){
+        const mid=(left+right)>>1
+        if(read(want.length,mid)===-1)left=mid
+        else right=mid
+    }
+    assert.equal(read(want.length,right),want.length)
+    assert.deepEqual(mem.subarray(addrs[5],addrs[5]+want.length),want)
+}
 console.log(calls)
