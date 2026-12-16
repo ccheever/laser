@@ -1,0 +1,304 @@
+{
+  "digest": "bde52b10c0908b6ccf380bbeae06bb56186821bb4c60e55d6c1b24531f51d75c",
+  "command": [
+    "kmutate",
+    "body.lsrk",
+    "--root",
+    ".",
+    "--fast",
+    "python3 fault.py",
+    "--run",
+    "python3 fault.py full",
+    "--max",
+    "40",
+    "--jobs",
+    "2",
+    "--seed",
+    "1",
+    "--out",
+    "../driver.tsv"
+  ],
+  "rows": [
+    {
+      "file": "body.lsrk",
+      "line": "8",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "SURVIVED",
+      "seconds": "2",
+      "source": "var call=cli_compile_begin(kind: 0,path: 4294967295,source: 0,mapped: false)"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "8",
+      "class": "3",
+      "was": "4294967295",
+      "became": "4294967294",
+      "result": "SURVIVED",
+      "seconds": "2",
+      "source": "var call=cli_compile_begin(kind: 0,path: 4294967295,source: 0,mapped: false)"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "8",
+      "class": "3",
+      "was": "4294967295",
+      "became": "4294967296",
+      "result": "refused",
+      "seconds": "0",
+      "source": "var call=cli_compile_begin(kind: 0,path: 4294967295,source: 0,mapped: false)"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "8",
+      "class": "3",
+      "was": "0",
+      "became": "1",
+      "result": "refused",
+      "seconds": "0",
+      "source": "var call=cli_compile_begin(kind: 0,path: 4294967295,source: 0,mapped: false)"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "8",
+      "class": "3",
+      "was": "0",
+      "became": "1",
+      "result": "SURVIVED",
+      "seconds": "2",
+      "source": "var call=cli_compile_begin(kind: 0,path: 4294967295,source: 0,mapped: false)"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "9",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "for i in 0..<progress:"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "11",
+      "class": "1",
+      "was": "not cli_compile_resume(edit turn: call,stage: pending,value: 0,map: 4294967295,errors: 0)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not cli_compile_resume(edit turn: call,stage: pending,value: 0,map: 4294967295,errors: 0): return 2"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "11",
+      "class": "1",
+      "was": "not cli_compile_resume(edit turn: call,stage: pending,value: 0,map: 4294967295,errors: 0)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not cli_compile_resume(edit turn: call,stage: pending,value: 0,map: 4294967295,errors: 0): return 2"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "11",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not cli_compile_resume(edit turn: call,stage: pending,value: 0,map: 4294967295,errors: 0): return 2"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "11",
+      "class": "3",
+      "was": "2",
+      "became": "3",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not cli_compile_resume(edit turn: call,stage: pending,value: 0,map: 4294967295,errors: 0): return 2"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "11",
+      "class": "3",
+      "was": "4294967295",
+      "became": "4294967296",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not cli_compile_resume(edit turn: call,stage: pending,value: 0,map: 4294967295,errors: 0): return 2"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "11",
+      "class": "3",
+      "was": "0",
+      "became": "1",
+      "result": "SURVIVED",
+      "seconds": "4",
+      "source": "if not cli_compile_resume(edit turn: call,stage: pending,value: 0,map: 4294967295,errors: 0): return 2"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "11",
+      "class": "3",
+      "was": "2",
+      "became": "1",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not cli_compile_resume(edit turn: call,stage: pending,value: 0,map: 4294967295,errors: 0): return 2"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "11",
+      "class": "3",
+      "was": "0",
+      "became": "1",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not cli_compile_resume(edit turn: call,stage: pending,value: 0,map: 4294967295,errors: 0): return 2"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "11",
+      "class": "3",
+      "was": "4294967295",
+      "became": "4294967294",
+      "result": "SURVIVED",
+      "seconds": "2",
+      "source": "if not cli_compile_resume(edit turn: call,stage: pending,value: 0,map: 4294967295,errors: 0): return 2"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "12",
+      "class": "1",
+      "was": "errors!=0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if errors!=0:"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "12",
+      "class": "1",
+      "was": "errors!=0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if errors!=0:"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "12",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if errors!=0:"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "12",
+      "class": "3",
+      "was": "0",
+      "became": "1",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if errors!=0:"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "14",
+      "class": "1",
+      "was": "not cli_compile_resume(edit turn: call,stage: failed,value: 4294967295,map: 4294967295,errors:)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not cli_compile_resume(edit turn: call,stage: failed,value: 4294967295,map: 4294967295,errors:): return 2"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "14",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not cli_compile_resume(edit turn: call,stage: failed,value: 4294967295,map: 4294967295,errors:): return 2"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "14",
+      "class": "1",
+      "was": "not cli_compile_resume(edit turn: call,stage: failed,value: 4294967295,map: 4294967295,errors:)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not cli_compile_resume(edit turn: call,stage: failed,value: 4294967295,map: 4294967295,errors:): return 2"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "14",
+      "class": "3",
+      "was": "2",
+      "became": "3",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not cli_compile_resume(edit turn: call,stage: failed,value: 4294967295,map: 4294967295,errors:): return 2"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "14",
+      "class": "3",
+      "was": "4294967295",
+      "became": "4294967296",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not cli_compile_resume(edit turn: call,stage: failed,value: 4294967295,map: 4294967295,errors:): return 2"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "14",
+      "class": "3",
+      "was": "4294967295",
+      "became": "4294967294",
+      "result": "SURVIVED",
+      "seconds": "2",
+      "source": "if not cli_compile_resume(edit turn: call,stage: failed,value: 4294967295,map: 4294967295,errors:): return 2"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "14",
+      "class": "3",
+      "was": "4294967295",
+      "became": "4294967296",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not cli_compile_resume(edit turn: call,stage: failed,value: 4294967295,map: 4294967295,errors:): return 2"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "14",
+      "class": "3",
+      "was": "4294967295",
+      "became": "4294967294",
+      "result": "SURVIVED",
+      "seconds": "2",
+      "source": "if not cli_compile_resume(edit turn: call,stage: failed,value: 4294967295,map: 4294967295,errors:): return 2"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "14",
+      "class": "3",
+      "was": "2",
+      "became": "1",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not cli_compile_resume(edit turn: call,stage: failed,value: 4294967295,map: 4294967295,errors:): return 2"
+    }
+  ],
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+}

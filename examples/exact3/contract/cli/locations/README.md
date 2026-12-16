@@ -37,7 +37,7 @@ locations for borrowed references. Several public query projections
 are tested only as K kernels. The public names below include reserved
 driver-dependent entries. Do not substitute the entire map module.
 
-The implementing K sources total 2,687 lines. Base snapshot 007 supplies
+The implementing K sources total 2,801 lines. Base snapshot 007 supplies
 1,748 lines. Five unmodified Forma source files from the lead vendor
 tree supply 1,590 lines. Neither vendored dependency counts as new CLI
 code. The Rust and Python adapter includes instrumentation and joins,
@@ -47,20 +47,22 @@ and does not count toward covered lines.
 
 In the port environment set RUST_TREE to the pinned Exact3 tree and
 provide LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
-K_PIN and EXACT3_PIN. The lane environment supplies the defaults.
-Use ./check.sh to regenerate evidence.json. It propagates the failing
-whole-suite status after the independent checks. Allow scratch room
+K_PIN and EXACT3_PIN. Include kmutate on PATH for the mutation stage.
+Use ./check.sh to regenerate evidence.json. It compares stock and
+adapted failures by test name and abort status. The assigned and
+dependent tests must pass. Matching unrelated stock failures still
+prevent a rung 3 claim. Allow scratch room
 for a copy of the Rust tree and its isolated test target.
 
 | Command | Scope |
 |---|---|
 | ./check.sh build | Build the native K library and bindings without Rust inputs. |
 | ./check.sh replay | Test committed vectors and private cases on three K arms. |
-| ./check.sh differential | Link stock Rust, compare captured vectors, build native and Wasm with Lean, run Wasm and the three arms, then inject directed faults. |
+| ./check.sh differential | Link stock Rust, compare captured vectors, build native and Wasm with Lean, run Wasm and the three arms, then check costs, isolated panics and peak RSS. |
 | ./check.sh integration | Use the built library and run both Rust suites on stock and adapted trees. |
 | ./check.sh corpus | Compare the two built libraries on every portable map input. Run after integration. |
-| ./check.sh reach | Run original cases in isolation, require post-native witnesses and repeat with each binding skipped. Run after corpus. |
-| ./check.sh audit | Sample 40 digest faults and four per remaining implementation file with seed 1. |
+| ./check.sh reach | Run original cases in isolation, require post-native witnesses and repeat with each binding skipped and with a stock result substituted after K runs. Run after corpus. |
+| ./check.sh audit | Check sweep inputs, result hashes and equivalences. The cost and definition bundles each have a two-job sample of 40. Changes to a bundle invalidate its result. |
 | ./check.sh bench | Record paired plan digest samples and Rust allocator byte requests. |
 
 The generated differential checks one million cases with seed
@@ -72,7 +74,28 @@ both graph views, publication with and without a local reader, path
 relocation on a clone, and supplied and disk capture modes. The
 diagnostic test rejects a dropped row or changed ID after native
 success independently of binding bypasses.
-No boundary in the group takes a floating-point value.
+A second seed, 629abc912fa7d115, drives a million synthetic Plans
+and a million acyclic node maps through the real Rust cost methods.
+Both receive the same Sites columns and Plan types. The Rust methods
+come from the pinned source at test time. K has no generator or Rust
+dependency. The scale workload times each public cost call, including
+result construction and destruction, with 17 alternating pairs on
+1,000, 4,000 and 16,000 distinct names or spans. Keep the individual
+samples and compare paired ratios. Memory samples use five fresh
+processes per side and workload. No boundary in this group takes a
+floating-point value.
+
+Another million generated Forma inputs compare the exact printed
+diagnostics and the accepted design columns with exact_forma. The
+omission projection checks the source ID, rebased byte windows, flags
+and coordinates for tokens and dials. Lowered Sites and theme name
+decoding are still provided by Rust.
+
+The archived directed suite is available as ./check.sh directed.
+Historical samples and their original pins are in oracle/historical.json.
+They are excluded from the new sweep counts. The new inputs and the eight
+targeted outcomes are in oracle/cost-mutations.json. Its TSV records
+both the initial outcome and the result after testing the survivors.
 
 Table vectors use a dash for an empty sequence of matching node IDs.
 All Cargo builds use locked offline dependencies. Staging checks the

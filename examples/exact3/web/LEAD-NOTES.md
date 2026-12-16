@@ -662,3 +662,63 @@ shared/file_map.lsrk is not in this unit. No group imports it yet, and
 join.py stages a shared file outside shared/order only as a side module
 for an importer. Its own check (shared/check.sh) verifies and runs it on
 both targets.
+
+## Seams under Update 7 (compiler 3214567e), 2026-12-16
+
+### style-parts (published): shared/style_parts.lsrk
+
+`Parts` now has a K form (EXPORTS.md). Vendor `../shared/style_parts.lsrk`
+and `../shared/file_map.lsrk` unchanged, or list them as sources. Then
+`from "style_parts.lsrk" import ...`.
+
+**bindings** (web/src/binding-styles.rs, 306 lines, partial). `Site::binding`
+fills `Parts`. Replace each field write with its K call:
+
+| Rust in binding-styles.rs | K |
+| --- | --- |
+| `live_styles.push((b.id, css_expr))` (lines 167, 230, 299) | `web_style_add_live(edit css:, edit bytes:, style: b.id, text:)` |
+| `declared.set(style)` (174, 282) | `web_style_declare(edit declared:, style:)` |
+| `*link_ink = Some(ink.clone()); styles.push(ink)` (195-196) | `web_style_set_link(...)`, then `web_style_add_static(...)` |
+| `tokens.insert(style.name(), value)` (252) | `web_style_token(edit tokens:, edit bytes:, name:, value:)` |
+| `paint_parts.push((id, styles.len())); styles.push(css)` (295-297) | `web_style_paint(edit paint:, css:, site: id)`, then `web_style_add_static(...)` |
+| `link_color_fallback` reading `link_ink` | `web_style_link_row(css:)` and `web_style_text_is` |
+
+The row stays partial for finite leaf lowering (the expr-eval seam), not
+for `Parts`.
+
+**resources** (web/src/resource.rs). Lines 273-360 create `Parts` and
+push the default and base CSS (`web_style_add_static`), and line 360
+reads `static_css.len()` (`web_style_static_count`). Line 566 takes the
+`Parts` apart. Read it through the row functions, or cross to Rust once
+with `web_style_store` and shared/adapter/style_parts.rs `unflat` and
+`split`. `mark(..., declared)` takes the same mask words.
+
+**viewport** (web/src/viewport_pointer.rs, 515 lines). This row was listed
+under style-parts, but its notes name the style patch bridge
+(`styles::declaration` and the printer), which the styles group owns,
+not `Parts`. `Parts` frees nothing there.
+
+Evidence is in shared/evidence.json (style_parts.lsrk: Lean on both
+targets, 8 tests on the three arms and on Wasm, 17 seeded faults). No
+row is freed by this seam on its own.
+
+### facts under Update 7
+
+- web/src/baked_arms.rs is complete at rung 3 through
+  facts/oracle/adapter/baked_arms.rs, and web/tests/baked_arrangement.rs
+  is replayed at rung 3 (facts/research.md, "Baked arms at rung 3").
+- list_maximum.rs is served from K in the linked tree, but stays at
+  rung 2: skipping K at runtime, helpers, contains or visit fails no
+  suite test.
+- list_hint.rs still needs its literal pixel parsing in K and the styles
+  printer.
+- plan.rs and snapshot.rs wait on the engine, and address_check.rs on
+  visit_writes and provenance.
+
+facts therefore stays `lead`. Its remaining rows wait on seams other
+groups own.
+
+### exact-plan `Value`
+
+`Value` is now marked published by its owner in NEEDS.md (plan/values,
+rung 3). expr-eval stays open only for web's printer.

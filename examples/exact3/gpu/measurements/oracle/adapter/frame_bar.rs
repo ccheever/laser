@@ -106,33 +106,67 @@ pub fn verdict(of: [Option<bool>; 3]) -> String {
     });
     text(|d| gm_verdict(&s, d))
 }
-#[derive(Default)]
-pub struct Evidence(Vec<u8>);
-pub(super) fn check_loan(used: usize, extra: usize, header: usize) {
-    used.checked_add(header)
-        .and_then(|n| n.checked_add(extra))
-        .and_then(|n| u32::try_from(n).ok())
-        .expect("retained input exceeds one ABI loan");
+// The binding only lends storage. K updates the typed rows and decides
+// which strings must survive the call. No input log is concatenated.
+pub struct Evidence {
+    processes: [GmProcess; 3],
+    sets: [GmSet; 6],
+    bank: Vec<u64>,
+    stray: [GmIssue; 1],
+    loans: [Vec<u8>; 30],
+}
+impl Default for Evidence {
+    fn default() -> Self {
+        Self {
+            processes: Default::default(),
+            sets: Default::default(),
+            bank: vec![0; 1740],
+            stray: Default::default(),
+            loans: Default::default(),
+        }
+    }
 }
 impl Evidence {
     pub fn row(&mut self, line: &str) -> bool {
-        let len = u32::try_from(line.len()).expect("row exceeds one ABI loan");
-        let used = gm_row(line.as_bytes()).unwrap();
-        if used {
-            // Refuse before changing either the length prefix or the body.
-            check_loan(self.0.len(), line.len(), 4);
-            self.0.extend_from_slice(&len.to_le_bytes());
-            self.0.extend_from_slice(line.as_bytes());
+        let bytes = super::line_bytes(line);
+        self.ingest(&bytes)
+    }
+    pub(super) fn ingest(&mut self, bytes: &[u8]) -> bool {
+        let keep = gm_ingest(
+            bytes,
+            &mut self.processes,
+            &mut self.sets,
+            &mut self.bank,
+            &mut self.stray,
+        )
+        .unwrap();
+        if keep >= 2 {
+            self.loans[keep as usize] = bytes.to_vec()
         }
-        used
+        keep != 0
+    }
+    pub(super) fn result(&self, slot: usize, words: &mut [u64]) -> String {
+        let mut why = [GmIssue::default()];
+        let keep = gm_decide(
+            &self.loans[6 + slot / 2],
+            &self.processes,
+            &self.sets,
+            &self.bank,
+            &self.stray[0],
+            u32::try_from(slot).unwrap(),
+            words,
+            &mut why,
+        )
+        .unwrap();
+        let message = text(|d| gm_message(&self.loans[keep as usize], &why[0], d));
+        words[0] = message.len() as u64;
+        message
     }
     pub fn work(&self, p: usize, w: usize) -> Work {
         let mut words = [0; 36];
-        let mut bytes = vec![0; 2048];
-        while gm_evidence_rows(&self.0, &mut words, &mut bytes).unwrap() == u32::MAX {
-            grow(&mut bytes)
-        }
-        unpack(&words, &bytes, p, w)
+        let entry = &mut words.as_chunks_mut::<12>().0[p].as_chunks_mut::<6>().0[w];
+        let message = self.result(p * 2 + w, entry);
+        unpack(&words, message.as_bytes(), p, w)
     }
 }
 pub(super) fn unpack(words: &[u64], bytes: &[u8], p: usize, w: usize) -> Work {

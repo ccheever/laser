@@ -162,6 +162,46 @@ fn cd_read_text(s: Slice[u8], p: u32, validator: bool) -> u32:
 	if validator and n!=0 and cd_valid_validator(text)==0: return CD_NONE
 	return p+2+n
 
+// The key offset is recoverable from the name length. Borrow that column
+// for a heap of name offsets, leaving the other columns in wire order.
+fn cd_image_order(s: Slice[u8], a, b: u32) -> i32:
+	let x=s.tail(a+2)
+	let y=s.tail(b+2)
+	return base_compare(a: x.take(s.read_u16_le(a)), b: y.take(s.read_u16_le(b)))
+
+fn cd_image_sift(s: Slice[u8], edit rows: Slice[u32], start, end: u32) -> unit:
+	requires end<=rows.len/5
+	var i=start
+	while i*2+1<end:
+		var child=i*2+1
+		if child+1<end and cd_image_order(s:, a: rows[child*5+1], b: rows[child*5+6])<0: child+=1
+		let parent=rows[i*5+1]
+		let next=rows[child*5+1]
+		if cd_image_order(s:, a: parent, b: next)>=0: break
+		rows[child*5+1]=parent
+		rows[i*5+1]=next
+		i=child
+
+fn cd_distinct_names(s: Slice[u8], edit rows: Slice[u32], count: u32) -> bool:
+	requires count<=rows.len/5
+	for j in 0..<count:
+		rows[j*5+1]=rows[j*5]
+	var i=count/2
+	while i>0:
+		i-=1
+		cd_image_sift(s:, edit rows:, start: i, end: count)
+	i=count
+	while i>1:
+		i-=1
+		let largest=rows[1]
+		rows[1]=rows[i*5+1]
+		cd_image_sift(s:, edit rows:, start: 0, end: i)
+		if cd_image_order(s:, a: rows[1], b: largest)==0: return false
+	for j in 0..<count:
+		let p=rows[j*5]
+		rows[j*5+1]=p+2+s.read_u16_le(p)
+	return true
+
 @export_abi
 pub fn cd_kept_decode(s, account: Slice[u8], scoped: bool, edit rows: Slice[u32]) -> u32:
 	if s.len<8 or as_u64(s.len)>CD_KEPT_IMAGE_BYTES or not s.eq_at(0, b"EXKP"): return CD_NONE
@@ -180,18 +220,16 @@ pub fn cd_kept_decode(s, account: Slice[u8], scoped: bool, edit rows: Slice[u32]
 	let count=s.read_u16_le(p)
 	p+=2
 	if count>rows.len/5: return CD_NONE
+	var ordered=true
 	for i in 0..<count:
 		let r=i*5
 		rows[r]=p
 		let end=cd_read_text(s:, p:, validator: false)
 		if end==CD_NONE or s.len-end<32: return CD_NONE
-		let t=s.tail(p+2)
-		let name=t.take(end-p-2)
-		for j in 0..<i:
-			let prev=rows[j*5]
-			let tail=s.tail(prev+2)
-			let old=tail.take(s.read_u16_le(prev))
-			if cd_eq(a: old, b: name): return CD_NONE
+		if i>0 and ordered:
+			let order=cd_image_order(s:, a: rows[r-5], b: p)
+			if order==0: return CD_NONE
+			ordered=order<0
 		rows[r+1]=end
 		p=end+32
 		rows[r+2]=CD_NONE
@@ -210,4 +248,5 @@ pub fn cd_kept_decode(s, account: Slice[u8], scoped: bool, edit rows: Slice[u32]
 		if as_u64(n)>CD_KEPT_ENTRY_BYTES or n>s.len-p: return CD_NONE
 		p+=n
 	if p!=s.len: return CD_NONE
+	if not ordered and not cd_distinct_names(s:, edit rows:, count:): return CD_NONE
 	return count

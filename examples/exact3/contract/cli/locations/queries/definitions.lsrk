@@ -1,0 +1,40 @@
+// The grammar gives each definition an eight-word row. Omission queries
+// use two dense lists with coordinates in corresponding row order.
+// A negative result invalidates both unpublished output tails.
+@export_abi
+pub fn cli_loc_definitions(source,base: u32,fields: Slice[u32],edit tokens: Slice[u32],edit aliases: Slice[u32],edit dials: Slice[u32],edit decls: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if fields.len%8!=0: return -2
+	var nt: u32=0
+	var nd: u32=0
+	let count=fields.len/8
+	for i in 0..<count:
+		let p=8*i
+		let tag=fields[p+6]
+		if tag!=4 and tag!=3: continue
+		if fields[p]>0xffffffff-base or fields[p+2]>0xffffffff-base: return -2
+		if tag==4:
+			if nt>=tokens.len/6 or nt>=aliases.len/2: return -1
+			let k=6*nt
+			tokens[k]=source
+			tokens[k+1]=base+fields[p]
+			tokens[k+2]=fields[p+1]
+			tokens[k+3]=base+fields[p+2]
+			tokens[k+4]=fields[p+3]
+			tokens[k+5]=fields[p+7]
+			aliases[nt*2]=fields[p+4]
+			aliases[nt*2+1]=fields[p+5]
+			nt+=1
+		else:
+			if nd>=dials.len/6 or nd>=decls.len/2: return -1
+			let k=6*nd
+			dials[k]=source
+			dials[k+1]=base+fields[p]
+			dials[k+2]=fields[p+1]
+			dials[k+3]=base+fields[p+2]
+			dials[k+4]=fields[p+3]
+			dials[k+5]=fields[p+7]
+			decls[nd*2]=fields[p+4]
+			decls[nd*2+1]=fields[p+5]
+			nd+=1
+	return as_i64(as_u64(nt)|(as_u64(nd)<<32))

@@ -1,0 +1,118 @@
+from "shared.lsrk" import CliNames
+from "name_rows.lsrk" import CliFpName, cli_fp_add_name, cli_fp_find_name
+
+fn cli_fp_index_list(b: Slice[u8], list, first: u32, roles: bool, edit table: Arena[CliFpName]) -> bool:
+	facets fuel
+	for i in 0..<b.read_u32_le(list):
+		let row=cli_fp_at(b:,list:,i:)
+		var key=b.read_u32_le(row)
+		if roles:
+			key=cli_designs_role(b:,key: b.tail(key+4).take(b.read_u32_le(key)),alias: true)
+			if key==CLI_FP_NONE: continue
+		if not cli_fp_add_name(edit table:,first:,key:,row:,width: b.read_u32_le(key)): return false
+	return true
+
+fn cli_fp_index_design(b: Slice[u8], design, first: u32, roles: bool, edit table: Arena[CliFpName]) -> bool:
+	facets fuel
+	for j in 0..<2:
+		if not cli_fp_index_list(b:,list: b.read_u32_le(design+4*j),first:,roles:,edit table:): return false
+	return true
+
+// Public walk accepts any host tuple, even beyond the Cartesian
+// product. Extract the mixed-radix digits without forming that product.
+fn cli_fp_walk_value(b: Slice[u8], line: u32, tuple: u64, dark: bool) -> u32:
+	facets fuel
+	let axes=b.read_u32_le(b.read_u32_le(12)+12)
+	let whens=b.read_u32_le(line+12)
+	var best=b.read_u32_le(line+4)
+	var minimum: u32=0
+	for i in 0..<b.read_u32_le(whens):
+		let branch=cli_fp_at(b:,list: whens,i:)
+		let conds=b.read_u32_le(branch)
+		let size=b.read_u32_le(conds)
+		if size<minimum: continue
+		var all=true
+		for j in 0..<size:
+			let cond=cli_fp_at(b:,list: conds,i: j)
+			var found=false
+			var rest=tuple
+			let n=b.read_u32_le(axes)
+			for k in 0..<n:
+				let axis=cli_fp_at(b:,list: axes,i: n-1-k)
+				let values=b.read_u32_le(axis+4)
+				let width=as_u64(b.read_u32_le(values))
+				if width==0: return best
+				if cli_fp_same(b:,x: b.read_u32_le(axis),y: b.read_u32_le(cond)):
+					if not dark and b.read_u32_le(axis+8)!=0:
+						found=false
+						break
+					let v=cli_fp_at(b:,list: values,i: as_u32(rest%width))
+					found=cli_fp_same(b:,x: v,y: b.read_u32_le(cond+4))
+				rest=rest/width
+			if not found:
+				all=false
+				break
+		if all:
+			minimum=size+1
+			best=b.read_u32_le(branch+4)
+	return best
+
+fn cli_fp_walk_start(b: Slice[u8], p: u32, tuple: u64, dark: bool) -> CliFpWalk:
+	facets fuel
+	let setting=cli_designs_set(b:,p:)
+	let name=b.read_u32_le(p+4)
+	if setting==CLI_FP_NONE:
+		return CliFpWalk(step: CliStep(level: 0,name:),value: b.read_u32_le(p+8))
+	return CliFpWalk(step: CliStep(level: 1,name:),value: cli_fp_walk_value(b:,line: setting,tuple:,dark:))
+
+// A row in CliNames points into the same arena for the entire walk.
+@export_abi
+pub fn cli_fp_step(b: Slice[u8], p: u32, tuple: u64, dark: bool, edit tag: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if tag.len==0: return -1
+	var table: Arena[CliFpName]=arena_new(0)
+	var names=CliNames(params: 0,app: 0,roles: 0,packages: 0)
+	if not cli_fp_index_list(b:,list: b.read_u32_le(4),first: 0,roles: false,edit table:): return -3
+	let app=b.read_u32_le(12)
+	names.app=table.len
+	if not cli_fp_index_design(b:,design: app,first: names.app,roles: false,edit table:): return -3
+	names.roles=table.len
+	if not cli_fp_index_design(b:,design: app,first: names.roles,roles: true,edit table:): return -3
+	names.packages=table.len
+	let pkgs=b.read_u32_le(16)
+	for i in 0..<b.read_u32_le(pkgs):
+		let source=cli_fp_at(b:,list: pkgs,i:)
+		if not cli_fp_index_design(b:,design: b.read_u32_le(source+8),first: names.packages,roles: false,edit table:): return -3
+	var current=cli_fp_walk_start(b:,p:,tuple:,dark:)
+	for hop in 0..<CLI_HOPS:
+		let r=cli_fp_trim(b:,id: current.value)
+		let key=b.tail(r.start).take(r.size)
+		if not cli_bare(key): break
+		let q=cli_fp_find_name(table:,first: names.params,end: names.app,b:,text: key)
+		if q!=CLI_FP_NONE:
+			current=cli_fp_walk_start(b:,p: q,tuple:,dark:)
+			continue
+		let role=cli_designs_role(b:,key:,alias: true)
+		var t=cli_fp_find_name(table:,first: names.app,end: names.roles,b:,text: key)
+		if t==CLI_FP_NONE and role!=CLI_FP_NONE:
+			t=cli_fp_find_name(table:,first: names.roles,end: names.packages,b:,text: b.tail(role+4).take(b.read_u32_le(role)))
+		if t!=CLI_FP_NONE:
+			var name=role
+			if name==CLI_FP_NONE: name=b.read_u32_le(t)
+			current=CliFpWalk(step: CliStep(level: 2,name:),value: cli_fp_walk_value(b:,line: t,tuple:,dark:))
+			continue
+		let pkg=cli_fp_find_name(table:,first: names.packages,end: table.len,b:,text: key)
+		if pkg!=CLI_FP_NONE:
+			current=CliFpWalk(step: CliStep(level: 3,name: b.read_u32_le(pkg)),value: cli_fp_walk_value(b:,line: pkg,tuple:,dark:))
+			continue
+		if cli_fp_base(key):
+			current.step=CliStep(level: 4,name: current.value)
+		else if role!=CLI_FP_NONE and cli_designs_role(b:,key:,alias: false)!=CLI_FP_NONE:
+			current.step=CliStep(level: 5,name: role)
+		break
+	tag[0]=current.step.level
+	var text=cli_fp_text(b:,id: current.step.name)
+	if current.step.level==4: text=cli_fp_trim(b:,id: current.step.name)
+	if text.size>dst.len: return -1
+	for i in 0..<text.size: dst[i]=b[text.start+i]
+	return as_i64(text.size)

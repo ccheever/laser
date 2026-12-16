@@ -41,6 +41,44 @@ def overlay(src):
             0=>Ok(()),
             required=>Err(StepError::Capacity{field:"max_entity_slots",required,limit:limits.max_entity_slots.into()}),
         }''')
+    s=replace(s,'pub fn apply(','''
+        match self {
+            Self::Unread=>(),
+            Self::All(now)=>{
+                let mut issued=0;
+                loop {
+                    let old=list.len() as u64;
+                    match crate::ffi::pc_joint_full(old,now.len() as u64,issued).unwrap(){
+                        1=>{let (e,j)=list[issued as usize];edit(e,j,false)?;}
+                        2=>{let (e,j)=now[(issued-old) as usize];edit(e,j,true)?;}
+                        0=>{list.clone_from(now);break;}
+                        _=>unreachable!()
+                    }
+                    issued+=1;
+                }
+            }
+            Self::Marked(changes)=>{
+                if changes.is_empty(){return Ok(());}
+                let mut keys=Vec::with_capacity(list.len()+changes.len());
+                keys.extend(list.iter().map(|(e,_)|e.index));
+                keys.resize(list.len()+changes.len(),0);
+                let mut n=list.len().try_into().unwrap();
+                for &(id,row) in changes{
+                    let change=crate::ffi::pc_joint_mark(&mut keys,n,id,row.is_some(),row.map_or(0,|(e,_)|e.index)).unwrap();
+                    if change.remove_at as usize!=keys.len(){
+                        let (e,j)=list.remove(change.remove_at as usize);
+                        edit(e,j,false)?;
+                    }
+                    if change.insert_at as usize!=keys.len(){
+                        let (e,j)=row.unwrap();
+                        list.insert(change.insert_at as usize,(e,j));
+                        edit(e,j,true)?;
+                    }
+                    n=change.length;
+                }
+            }
+        }
+        Ok(())''')
     s=replace(s,"pub fn counting_bytes(","crate::ffi::pc_counting_bytes(span,bodies,rows,islands).unwrap()")
     s=replace(s,"pub fn pair_bins(","match crate::ffi::pc_pair_bins(max_index,n as u64).unwrap(){0=>None,n=>Some(n as usize)}")
     s=replace(s,"pub fn counting_sort_indices(",'''let keys=(0..len).map(|i|u32::try_from(key(i)).unwrap()).collect::<Vec<_>>();

@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-shortcuts.lsrk	5	1	or	and	refused	2	if editors>repeat or repeat>ends.len: return -3
-shortcuts.lsrk	5	1	>	>=	refused	5	if editors>repeat or repeat>ends.len: return -3
-shortcuts.lsrk	5	1	>	>=	refused	2	if editors>repeat or repeat>ends.len: return -3
-shortcuts.lsrk	10	1	<	<=	refused	0	for list in 0..<3:
+shortcuts.lsrk	5	1	or	and	refused	3	if editors>repeat or repeat>ends.len: return -3
+shortcuts.lsrk	5	1	>	>=	refused	3	if editors>repeat or repeat>ends.len: return -3
+shortcuts.lsrk	5	1	>	>=	refused	3	if editors>repeat or repeat>ends.len: return -3
+shortcuts.lsrk	10	1	<	<=	refused	1	for list in 0..<3:
 shortcuts.lsrk	12	1	list==1	false	refused	2	if list==1:
-shortcuts.lsrk	12	1	list==1	true	refused	3	if list==1:
+shortcuts.lsrk	12	1	list==1	true	refused	4	if list==1:
 shortcuts.lsrk	15	1	list==2	true	refused	4	if list==2:
-shortcuts.lsrk	15	1	list==2	false	refused	2	if list==2:
-shortcuts.lsrk	16	1	==	!=	refused	3	if repeat==ends.len: break
-shortcuts.lsrk	16	1	repeat==ends.len	false	refused	2	if repeat==ends.len: break
+shortcuts.lsrk	15	1	list==2	false	refused	4	if list==2:
+shortcuts.lsrk	16	1	==	!=	refused	2	if repeat==ends.len: break
+shortcuts.lsrk	16	1	repeat==ends.len	false	refused	4	if repeat==ends.len: break
 shortcuts.lsrk	20	1	<	<=	refused	3	while index<end:
 shortcuts.lsrk	22	1	at<begin or at>data.len	false	refused	3	if at<begin or at>data.len: return -3
-shortcuts.lsrk	22	1	at<begin or at>data.len	true	refused	4	if at<begin or at>data.len: return -3
-shortcuts.lsrk	22	1	or	and	refused	2	if at<begin or at>data.len: return -3
-shortcuts.lsrk	22	1	>	>=	refused	2	if at<begin or at>data.len: return -3
+shortcuts.lsrk	22	1	at<begin or at>data.len	true	refused	3	if at<begin or at>data.len: return -3
+shortcuts.lsrk	22	1	or	and	refused	4	if at<begin or at>data.len: return -3
+shortcuts.lsrk	22	1	>	>=	refused	4	if at<begin or at>data.len: return -3
 shortcuts.lsrk	23	1	index!=first	false	refused	3	if index!=first:
-shortcuts.lsrk	25	1	not web_events_quote(s: data.tail(begin).take(at-begin), edit dst:, edit pos:)	false	refused	3	if not web_events_quote(s: data.tail(begin).take(at-begin), edit dst:, edit pos:): return pos
-shortcuts.lsrk	25	1	not web_events_quote(s: data.tail(begin).take(at-begin), edit dst:, edit pos:)	true	refused	2	if not web_events_quote(s: data.tail(begin).take(at-begin), edit dst:, edit pos:): return pos
-shortcuts.lsrk	28	1	begin!=data.len	true	refused	2	if begin!=data.len: return -3
-shortcuts.lsrk	28	1	begin!=data.len	false	refused	2	if begin!=data.len: return -3
+shortcuts.lsrk	25	1	not web_events_quote(s: data.tail(begin).take(at-begin), edit dst:, edit pos:)	false	refused	6	if not web_events_quote(s: data.tail(begin).take(at-begin), edit dst:, edit pos:): return pos
+shortcuts.lsrk	25	1	not web_events_quote(s: data.tail(begin).take(at-begin), edit dst:, edit pos:)	true	refused	4	if not web_events_quote(s: data.tail(begin).take(at-begin), edit dst:, edit pos:): return pos
+shortcuts.lsrk	28	1	begin!=data.len	true	refused	3	if begin!=data.len: return -3
+shortcuts.lsrk	28	1	begin!=data.len	false	refused	4	if begin!=data.len: return -3
 shortcuts.lsrk	39	1	!=	==	refused	2	if state.len!=8 or not web_events_table(data:, rows:): return -3
-shortcuts.lsrk	39	1	state.len!=8 or not web_events_table(data:, rows:)	true	refused	1	if state.len!=8 or not web_events_table(data:, rows:): return -3
-shortcuts.lsrk	46	1	!=	==	refused	3	if field!=0:
-shortcuts.lsrk	46	1	field!=0	true	refused	2	if field!=0:
-shortcuts.lsrk	47	1	field>=rows.len or field%5!=0 or rows[field]!=4	false	refused	2	if field>=rows.len or field%5!=0 or rows[field]!=4: return -3
-shortcuts.lsrk	47	1	!=	==	refused	2	if field>=rows.len or field%5!=0 or rows[field]!=4: return -3
-shortcuts.lsrk	47	1	or	and	refused	3	if field>=rows.len or field%5!=0 or rows[field]!=4: return -3
-shortcuts.lsrk	47	1	or	and	refused	2	if field>=rows.len or field%5!=0 or rows[field]!=4: return -3
+shortcuts.lsrk	39	1	state.len!=8 or not web_events_table(data:, rows:)	true	refused	3	if state.len!=8 or not web_events_table(data:, rows:): return -3
+shortcuts.lsrk	46	1	!=	==	refused	4	if field!=0:
+shortcuts.lsrk	46	1	field!=0	true	refused	4	if field!=0:
+shortcuts.lsrk	47	1	field>=rows.len or field%5!=0 or rows[field]!=4	false	refused	3	if field>=rows.len or field%5!=0 or rows[field]!=4: return -3
 shortcuts.lsrk	47	1	!=	==	refused	3	if field>=rows.len or field%5!=0 or rows[field]!=4: return -3
-shortcuts.lsrk	50	1	<	<=	refused	3	while child<end:
-shortcuts.lsrk	51	1	!=	==	refused	2	if rows[child]!=3: return -3
-shortcuts.lsrk	52	1	==	!=	refused	2	if count==ends.len: return -1
+shortcuts.lsrk	47	1	or	and	refused	2	if field>=rows.len or field%5!=0 or rows[field]!=4: return -3
+shortcuts.lsrk	47	1	or	and	refused	4	if field>=rows.len or field%5!=0 or rows[field]!=4: return -3
+shortcuts.lsrk	47	1	!=	==	refused	3	if field>=rows.len or field%5!=0 or rows[field]!=4: return -3
+shortcuts.lsrk	50	1	<	<=	refused	6	while child<end:
+shortcuts.lsrk	51	1	!=	==	refused	3	if rows[child]!=3: return -3
+shortcuts.lsrk	52	1	==	!=	refused	3	if count==ends.len: return -1
 shortcuts.lsrk	52	1	count==ends.len	true	refused	2	if count==ends.len: return -1
-shortcuts.lsrk	52	1	count==ends.len	false	refused	4	if count==ends.len: return -1
-shortcuts.lsrk	55	1	not web_events_put(edit dst: scratch, edit pos:, s:)	true	refused	3	if not web_events_put(edit dst: scratch, edit pos:, s:): return pos
+shortcuts.lsrk	52	1	count==ends.len	false	refused	3	if count==ends.len: return -1
+shortcuts.lsrk	55	1	not web_events_put(edit dst: scratch, edit pos:, s:)	true	refused	2	if not web_events_put(edit dst: scratch, edit pos:, s:): return pos
 shortcuts.lsrk	55	1	not	(removed)	refused	2	if not web_events_put(edit dst: scratch, edit pos:, s:): return pos
 shortcuts.lsrk	59	1	i==0	true	refused	2	if i==0: editors=count
-shortcuts.lsrk	59	1	i==0	false	refused	2	if i==0: editors=count
+shortcuts.lsrk	59	1	i==0	false	refused	3	if i==0: editors=count
 shortcuts.lsrk	60	1	==	!=	refused	3	if i==1: repeat=count
-shortcuts.lsrk	60	1	i==1	true	refused	8	if i==1: repeat=count
+shortcuts.lsrk	60	1	i==1	true	refused	4	if i==1: repeat=count

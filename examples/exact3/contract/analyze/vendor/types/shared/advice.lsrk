@@ -1,0 +1,87 @@
+from "lexical.lsrk" import CtResolution, ct_scope_resolve
+from "inferred.lsrk" import CtInferred, ct_ty_find
+from "component_lookup.lsrk" import ct_infer_occurrence
+
+// Keep the declared target independent of the arguments and their
+// context. A property is a handler but does not incur an arity check.
+// Output: reference kind, index, declared type ID, arity, owning frame.
+@export_abi
+pub fn ct_handler_target(scopes, bindings, types: Slice[u32], generation, scope, name: u32, edit answer: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	requires scopes.len>=7 and types.len>=3
+	if answer.len<5 or name==4294967295 or types[0]!=generation: return 3
+	let r=ct_scope_resolve(scopes:,bindings:,generation:,scope:,name:)
+	if r.status!=2: return r.status
+	let t=ct_ty_find(types:,generation:,ty: r.ty)
+	if t.status!=2: return 3
+	if (r.kind!=4 and r.kind!=5) or t.tag!=11: return 0
+	answer[0]=r.kind
+	answer[1]=r.index
+	answer[2]=t.ty
+	answer[3]=t.count
+	if t.first==4294967295: answer[3]=4294967295
+	answer[4]=r.frame
+	return 2
+
+@export_abi
+pub fn ct_handler_parameter(types, edges: Slice[u32], generation, declared, position: u32) -> u32:
+	facets no_gc, fuel
+	requires types.len>=3
+	let t=ct_ty_find(types:,generation:,ty: declared)
+	if t.status!=2 or t.tag!=11 or types[2]>edges.len: return 4294967293
+	if t.first==4294967295 or position>=t.count: return 4294967295
+	if t.first>types[2] or t.count>types[2]-t.first: return 4294967293
+	let child=edges[t.first+position]
+	if child>=declared: return 4294967293
+	return child
+
+// Rows follow type ID order. The producer supplies the canonical
+// spelling from ct_ag_display once for each newly interned type.
+// Reject a conflicting rewrite without changing the published bytes.
+@export_abi
+pub fn ct_advice_record(edit ranges: Slice[u32], edit pool: Slice[u8], types: Slice[u32], generation, ty: u32, spelling: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	requires ranges.len>=3 and types.len>=3
+	let t=ct_ty_find(types:,generation:,ty:)
+	let count=ranges[1]
+	let used=ranges[2]
+	if t.status!=2 or spelling.len==0 or ty>count: return 3
+	if count>(ranges.len-3)/2 or used>pool.len: return 3
+	if count!=0 and ranges[0]!=generation: return 3
+	let at=3+2*ty
+	if ty<count:
+		let offset=ranges[at]
+		if ranges[at+1]!=spelling.len or offset>used or spelling.len>used-offset: return 3
+		for i in 0..<spelling.len:
+			if pool[offset+i]!=spelling[i]: return 3
+		return 2
+	if count==(ranges.len-3)/2 or spelling.len>pool.len-used: return 1
+	for i in 0..<spelling.len:
+		pool[used+i]=spelling[i]
+	ranges[at]=used
+	ranges[at+1]=spelling.len
+	ranges[0]=generation
+	ranges[1]=count+1
+	ranges[2]=used+spelling.len
+	return 2
+
+// Lookup is identical for a handler argument and a computed receiver.
+// Return [inferred ID, byte start, byte length]. Never substitute the
+// parameter's declaration for missing or failed inference.
+@export_abi
+pub fn ct_advice_display(file, entries, scopes, bindings, types, ranges: Slice[u32], pool: Slice[u8], generation, occurrence, scope, name: u32, edit answer: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	requires file.len>=7 and scopes.len>=7 and types.len>=3 and ranges.len>=3
+	if answer.len<3 or ranges[0]!=generation or ranges[2]>pool.len or ranges[1]>(ranges.len-3)/2: return 3
+	let ty=ct_infer_occurrence(file:,entries:,scopes:,bindings:,types:,generation:,occurrence:,scope:,name:)
+	if ty==4294967295: return 0
+	if ty==4294967294: return 1
+	if ty>=ranges[1]: return 3
+	let at=3+2*ty
+	let offset=ranges[at]
+	let size=ranges[at+1]
+	if size==0 or offset>ranges[2] or size>ranges[2]-offset: return 3
+	answer[0]=ty
+	answer[1]=offset
+	answer[2]=size
+	return 2

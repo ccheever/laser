@@ -1,32 +1,31 @@
 // A cursor returns to its parent from each leaf and rejected subtree.
 // A full output loan suspends only after the current leaf was emitted.
 record P3TreeWalk:
-	at: u32
-	prior: u32
+	at: u64
+	prior: u64
 	count: u32
 	visits: u64
 
 @export_abi
 fn p3_tree_begin(tree: P3Tree) -> P3TreeWalk:
-	return P3TreeWalk(at: tree.root, prior: 0xffffffff, count: 0, visits: 0)
+	return P3TreeWalk(at: tree.root, prior: 0xffffffffffffffff, count: 0, visits: 0)
 
-@export_abi
-fn p3_tree_query(walk: P3TreeWalk, s: Slice[u32], bound: P3Box, edit ids: Slice[u32]) -> P3TreeWalk:
+fn p3_tree_query(walk: P3TreeWalk, s: Arena[P3TreeSlot], bound: P3Box, edit ids: Slice[u32]) -> P3TreeWalk:
 	facets fuel
 	var r=walk
 	r.count=0
-	while r.at!=0xffffffff and r.count<ids.len:
+	while r.at!=0xffffffffffffffff and r.count<ids.len:
 		r.visits=r.visits+1
-		let at=p3_tree_at(r.at)
-		let parent=s[at+6]
-		let left=s[at+7]
+		let row=p3_tree_branch(s:, i: r.at)
+		let parent=row.parent
+		let left=row.left
 		var next=parent
 		if r.prior==parent and p3_mesh_overlaps(a: bound, b: p3_tree_box(s:, i: r.at)):
-			if s[at+9]==0:
-				ids[r.count]=s[at+10]
+			if row.height==0:
+				ids[r.count]=row.first
 				r.count=r.count+1
 			else: next=left
-		else if r.prior==left and s[at+9]!=0: next=s[at+8]
+		else if r.prior==left and row.height!=0: next=row.right
 		r.prior=r.at
 		r.at=next
 	return r
@@ -49,17 +48,16 @@ fn p3_tree_sift(edit s: Slice[u32], index, end: u32) -> u32:
 
 fn p3_tree_unique(edit s: Slice[u32], n: u32) -> u32:
 	facets fuel
-	var i=n/2
-	while i>0:
-		i=i-1
+	for step in 0..<(n/2):
+		let i=n/2-1-step
 		let placed=p3_tree_sift(edit s:, index: i, end: n)
-	var end=n
-	while end>1:
-		end=end-1
-		let first=s[0]
-		s[0]=s[end]
-		s[end]=first
-		let placed=p3_tree_sift(edit s:, index: 0, end:)
+	if n>1:
+		for step in 0..<(n-1):
+			let end=n-1-step
+			let first=s[0]
+			s[0]=s[end]
+			s[end]=first
+			let placed=p3_tree_sift(edit s:, index: 0, end:)
 	var count: u32=0
 	for j in 0..<n:
 		let value=s[j]
@@ -72,8 +70,9 @@ fn p3_tree_gone(s: Slice[u32], n, id: u32) -> bool:
 	facets fuel
 	var lo: u32=0
 	var hi=n
-	while lo<hi:
-		let mid=(lo+hi)/2
+	for probe in 0..<32:
+		if lo>=hi: break
+		let mid=lo+(hi-lo)/2
 		let value=s[mid]
 		if value==id: return true
 		if value<id: lo=mid+1
@@ -81,45 +80,51 @@ fn p3_tree_gone(s: Slice[u32], n, id: u32) -> bool:
 	return false
 
 @export_abi
-fn p3_tree_pair_limit(t: P3Tree, seed: bool, limit: u32) -> u32:
+fn p3_tree_pair_limit(t: P3Tree, seed: bool, limit: u64) -> u64:
 	if seed: return limit
-	return 16*t.slots+64
+	return 16*as_u64(t.slots)+64
 
-fn p3_tree_relist(tree: P3Tree, s: Slice[u32], edit moves: Slice[u32], edit pairs: Slice[u32], bound: u32) -> P3Tree:
+fn p3_tree_relist(tree: P3Tree, s: Arena[P3TreeSlot], edit moves: Arena[u32], edit pairs: Arena[P3CacheBlock], capacity, bound: u64) -> P3Tree:
 	facets fuel
 	var t=tree
 	if not t.listed or t.moved==0: return t
 	t.partial=t.partial+1
-	let n=p3_tree_unique(edit s: moves, n: t.moved)
-	t.visits=t.visits+as_u64(t.pairs)
-	var kept: u32=0
-	let total=t.pairs
-	for i in 0..<total:
-		let a=pairs[2*i]
-		let b=pairs[2*i+1]
-		if not p3_tree_gone(s: moves, n:, id: a) and not p3_tree_gone(s: moves, n:, id: b):
-			pairs[2*kept]=a
-			pairs[2*kept+1]=b
+	let n=p3_move_unique(edit moves:, n: t.moved)
+	t.visits=t.visits+t.pairs
+	var kept: u64=0
+	var cursor: u64=0
+	while cursor<t.pairs:
+		let row=p3_cache_read(edit pairs:, index: cursor)
+		let a=row.first
+		let b=row.second
+		if not p3_move_gone(moves:, n:, id: a) and not p3_move_gone(moves:, n:, id: b):
+			let saved=p3_cache_write(edit pairs:, index: kept, row:)
 			kept=kept+1
+		cursor=cursor+1
+	var hit: FixedArray[u32, 2]=fixed_new()
 	var ids: FixedArray[u32, 64]=fixed_new()
 	for i in 0..<n:
 		let id=moves[i]
-		let node=s[25*id+24]
-		if node==0xffffffff: continue
+		let node=s[id].leaf
+		if node==0xffffffffffffffff: continue
 		let box=p3_tree_box(s:, i: node)
 		var walk=p3_tree_begin(t)
-		while walk.at!=0xffffffff:
+		while walk.at!=0xffffffffffffffff:
 			walk=p3_tree_query(walk:, s:, bound: box, edit ids: ids.as_mut_slice())
 			let count=walk.count
 			for j in 0..<count:
 				let other=ids[j]
-				let moved=other<id and p3_tree_gone(s: moves, n:, id: other)
-				kept=p3_hit_pair(id:, other:, moved:, kept:, bound:, edit pairs:)
-				if kept==0xffffffff:
+				let moved=other<id and p3_move_gone(moves:, n:, id: other)
+				if kept>bound: continue
+				let added=p3_hit_pair(id:, other:, moved:, kept: 0, bound: 0, edit pairs: hit.as_mut_slice())
+				if added==0: continue
+				if kept>=capacity:
 					t.listed=false
 					t.pairs=0
 					t.moved=0
 					return t
+				let row=p3_overlap(first: hit[0], second: hit[1])
+				kept=p3_cache_write(edit pairs:, index: kept, row:)
 		t.visits=t.visits+walk.visits
 	t.listed=kept<=bound
 	t.pairs=kept

@@ -1,0 +1,187 @@
+use ash::vk::{self, Handle};
+use std::{
+    cell::{Cell, RefCell},
+    rc::Rc,
+};
+#[path = "../src/native_result.rs"]
+mod native_result;
+use native_result::Point;
+type Result<T> = std::result::Result<T, vk::Result>;
+#[derive(Clone, Copy, PartialEq)]
+enum Path {
+    Legacy,
+}
+struct Profile {
+    render_pass2: Path,
+}
+struct Extensions {
+    render_pass2: Option<Raw>,
+}
+struct Context {
+    raw: Raw,
+    profile: Profile,
+    extensions: Extensions,
+    count: Cell<i32>,
+}
+struct Raw {
+    fail: u64,
+    supported: u32,
+    trace: RefCell<Vec<u64>>,
+}
+impl Context {
+    fn inject(&self, point: Point) -> Result<()> {
+        self.raw.effect(1547, 0, point as u64, 0)
+    }
+    fn count(&self, add: bool) {
+        self.count.set(self.count.get() + if add { 1 } else { -1 });
+    }
+    fn released_pipeline(&self) {
+        unreachable!()
+    }
+}
+trait Destroy: Handle + Copy {
+    fn destroy(self, d: &Raw);
+}
+macro_rules! sinks {
+    ($($method:ident $info:ident $ty:ident),+) => {$(
+        impl Destroy for vk::$ty {
+            fn destroy(self,d:&Raw) { d.effect(1551,self.as_raw(),Point::$ty as u64,0).unwrap(); }
+        }
+        impl Raw {
+            unsafe fn $method(&self,_:&vk::$info<'_>,_:Option<()>)->Result<vk::$ty> {
+                self.effect(1549,31,Point::$ty as u64,33)?;
+                Ok(vk::$ty::from_raw(4294967305))
+            }
+        }
+    )+};
+}
+sinks!(
+    create_image_view ImageViewCreateInfo ImageView,
+    create_framebuffer FramebufferCreateInfo Framebuffer,
+    create_sampler SamplerCreateInfo Sampler,
+    create_pipeline_layout PipelineLayoutCreateInfo PipelineLayout,
+    create_shader_module ShaderModuleCreateInfo ShaderModule,
+    create_descriptor_pool DescriptorPoolCreateInfo DescriptorPool,
+    create_descriptor_set_layout DescriptorSetLayoutCreateInfo DescriptorSetLayout,
+    create_render_pass RenderPassCreateInfo RenderPass
+);
+impl Raw {
+    fn effect(&self, op: u64, target: u64, point: u64, arg: u64) -> Result<()> {
+        self.trace.borrow_mut().extend([op, target, point, arg]);
+        if self.fail == op {
+            Err(vk::Result::ERROR_DEVICE_LOST)
+        } else {
+            Ok(())
+        }
+    }
+    unsafe fn create_render_pass2(
+        &self,
+        _: &vk::RenderPassCreateInfo2<'_>,
+        _: Option<()>,
+    ) -> Result<vk::RenderPass> {
+        unreachable!()
+    }
+    unsafe fn get_descriptor_set_layout_support(
+        &self,
+        _: &vk::DescriptorSetLayoutCreateInfo<'_>,
+        s: &mut vk::DescriptorSetLayoutSupport<'_>,
+    ) {
+        self.effect(1548, 0, Point::DescriptorSetLayout as u64, 0)
+            .unwrap();
+        s.supported = self.supported;
+    }
+    unsafe fn allocate_descriptor_sets(
+        &self,
+        d: &vk::DescriptorSetAllocateInfo<'_>,
+    ) -> Result<Vec<vk::DescriptorSet>> {
+        assert_eq!(d.descriptor_set_count, 1);
+        self.effect(
+            1549,
+            d.descriptor_pool.as_raw(),
+            Point::DescriptorSet as u64,
+            unsafe { (*d.p_set_layouts).as_raw() },
+        )?;
+        Ok(vec![vk::DescriptorSet::from_raw(4294967305)])
+    }
+    unsafe fn update_descriptor_sets(&self, w: &[vk::WriteDescriptorSet<'_>], _: &[()]) {
+        self.effect(1550, w[0].dst_set.as_raw(), Point::DescriptorSet as u64, 0)
+            .unwrap();
+    }
+}
+mod model {
+    pub fn render_pass(_: &[ash::vk::AttachmentDescription], _: super::Path) {}
+}
+mod pass {
+    // include ffi/render_pass
+}
+mod owned {
+    use super::*;
+    // owned implementation
+}
+use owned::Owned;
+// creation methods
+// native descriptors
+#[test]
+fn create_and_release() {
+    for point in [6, 7, 8, 9, 10, 11, 12, 13, 15] {
+        for (fail, supported) in [(0, 1), (1547, 1), (1549, 1), (0, 0)] {
+            if supported == 0 && point != 12 {
+                continue;
+            }
+            let cx = Rc::new(Context {
+                raw: Raw {
+                    fail,
+                    supported,
+                    trace: RefCell::default(),
+                },
+                extensions: Extensions { render_pass2: None },
+                profile: Profile {
+                    render_pass2: Path::Legacy,
+                },
+                count: Cell::new(0),
+            });
+            let value = match point {
+                6 => cx.view(&Default::default()).map(|x| x.raw.as_raw()),
+                7 => cx.framebuffer(&Default::default()).map(|x| x.raw.as_raw()),
+                8 => cx.sampler(&Default::default()).map(|x| x.raw.as_raw()),
+                9 => cx
+                    .pipeline_layout(&Default::default())
+                    .map(|x| x.raw.as_raw()),
+                10 => cx.shader(&Default::default()).map(|x| x.raw.as_raw()),
+                11 => cx
+                    .descriptor_pool(&Default::default())
+                    .map(|x| x.raw.as_raw()),
+                12 => cx.set_layout(&Default::default()).map(|x| x.raw.as_raw()),
+                13 => cx
+                    .descriptor_set(
+                        vk::DescriptorPool::from_raw(31),
+                        vk::DescriptorSetLayout::from_raw(33),
+                        &[(
+                            2,
+                            vk::DescriptorType::SAMPLER,
+                            Descriptor::Image(Default::default()),
+                        )],
+                    )
+                    .map(|x| x.as_raw()),
+                _ => cx.render_pass(&[], &[], &[], None).map(|x| x.raw.as_raw()),
+            };
+            assert_eq!(cx.count.get(), 0);
+            let mut input = vec![0u64; 21];
+            input[..3].copy_from_slice(&[point, fail, supported.into()]);
+            let mut out = input.clone();
+            let code = match value {
+                Ok(x) => {
+                    out[3] = x;
+                    0
+                }
+                Err(e) => {
+                    out[4] = e.as_raw() as u32 as u64;
+                    2
+                }
+            };
+            let trace = cx.raw.trace.borrow();
+            out[5..5 + trace.len()].copy_from_slice(&trace);
+            compare!(gv_objects_create_trace, input, out, code);
+        }
+    }
+}

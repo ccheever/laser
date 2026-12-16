@@ -1,0 +1,316 @@
+{
+  "inputs": {
+    "oracle/observations/colour.lsrk": "92364a3316ee50c6ff00612d04290f0cd03f45794333146c90d87479d56a7517",
+    "oracle/observations/colour.rs": "901234f96b401314084b49279dd2ac3cc262194cfbabcb93c7565d9777cbf345",
+    "oracle/observations/colour.jsonl": "83218d296c570c4a05734aad7cca14ddd8f16270fc7422f7356052c0b360c86c",
+    "repro/colour.lsrk": "a17025fb4ca5c3b91da5046703e04a1131d97c906d12670d6482826ee06e8ac3",
+    "oracle/observe.py": "2ccb2143c34527aececdd747c3d32a1f90c49894ce0b31b9dd51e533e25ab01c",
+    "oracle/wasm.js": "72c28681cf966005e2c6c5eebf5656e751434eae78cd4fc23f020c06138d4c49",
+    "oracle/toolchain.py": "769a09ce897c5f38a3fb662822e37a99e20a2122bce6550e5d98222bc5863361",
+    "oracle/check.py": "c291b09eb24c9a6664dd66c731771d92c70f521e1f4c0e803ea8ead076986fd6"
+  },
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "command": "kmutate oracle/observations/colour.lsrk --root . --fast 'python3 -B oracle/observe.py fast colour' --run 'python3 -B oracle/observe.py slow colour' --max 40 --jobs 2",
+  "records": [
+    {
+      "file": "oracle/observations/colour.lsrk",
+      "line": "5",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "1",
+      "source": "return role_width==4 and literal_width==4 and role.len>=4 and role.len==literal.len and role.eq_at(0,literal)"
+    },
+    {
+      "file": "oracle/observations/colour.lsrk",
+      "line": "5",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "return role_width==4 and literal_width==4 and role.len>=4 and role.len==literal.len and role.eq_at(0,literal)"
+    },
+    {
+      "file": "oracle/observations/colour.lsrk",
+      "line": "5",
+      "class": "1",
+      "was": ">=",
+      "became": ">",
+      "result": "refused",
+      "seconds": "1",
+      "source": "return role_width==4 and literal_width==4 and role.len>=4 and role.len==literal.len and role.eq_at(0,literal)"
+    },
+    {
+      "file": "oracle/observations/colour.lsrk",
+      "line": "5",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "1",
+      "source": "return role_width==4 and literal_width==4 and role.len>=4 and role.len==literal.len and role.eq_at(0,literal)"
+    },
+    {
+      "file": "oracle/observations/colour.lsrk",
+      "line": "5",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "1",
+      "source": "return role_width==4 and literal_width==4 and role.len>=4 and role.len==literal.len and role.eq_at(0,literal)"
+    },
+    {
+      "file": "oracle/observations/colour.lsrk",
+      "line": "5",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "return role_width==4 and literal_width==4 and role.len>=4 and role.len==literal.len and role.eq_at(0,literal)"
+    },
+    {
+      "file": "oracle/observations/colour.lsrk",
+      "line": "5",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "2",
+      "source": "return role_width==4 and literal_width==4 and role.len>=4 and role.len==literal.len and role.eq_at(0,literal)"
+    },
+    {
+      "file": "oracle/observations/colour.lsrk",
+      "line": "5",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "return role_width==4 and literal_width==4 and role.len>=4 and role.len==literal.len and role.eq_at(0,literal)"
+    },
+    {
+      "file": "oracle/observations/colour.lsrk",
+      "line": "5",
+      "class": "3",
+      "was": "4",
+      "became": "5",
+      "result": "refused",
+      "seconds": "1",
+      "source": "return role_width==4 and literal_width==4 and role.len>=4 and role.len==literal.len and role.eq_at(0,literal)"
+    },
+    {
+      "file": "oracle/observations/colour.lsrk",
+      "line": "5",
+      "class": "3",
+      "was": "4",
+      "became": "3",
+      "result": "refused",
+      "seconds": "1",
+      "source": "return role_width==4 and literal_width==4 and role.len>=4 and role.len==literal.len and role.eq_at(0,literal)"
+    },
+    {
+      "file": "oracle/observations/colour.lsrk",
+      "line": "5",
+      "class": "3",
+      "was": "4",
+      "became": "3",
+      "result": "refused",
+      "seconds": "1",
+      "source": "return role_width==4 and literal_width==4 and role.len>=4 and role.len==literal.len and role.eq_at(0,literal)"
+    },
+    {
+      "file": "oracle/observations/colour.lsrk",
+      "line": "5",
+      "class": "3",
+      "was": "4",
+      "became": "3",
+      "result": "refused",
+      "seconds": "1",
+      "source": "return role_width==4 and literal_width==4 and role.len>=4 and role.len==literal.len and role.eq_at(0,literal)"
+    },
+    {
+      "file": "oracle/observations/colour.lsrk",
+      "line": "5",
+      "class": "3",
+      "was": "4",
+      "became": "5",
+      "result": "refused",
+      "seconds": "1",
+      "source": "return role_width==4 and literal_width==4 and role.len>=4 and role.len==literal.len and role.eq_at(0,literal)"
+    },
+    {
+      "file": "oracle/observations/colour.lsrk",
+      "line": "5",
+      "class": "3",
+      "was": "0",
+      "became": "1",
+      "result": "refused",
+      "seconds": "1",
+      "source": "return role_width==4 and literal_width==4 and role.len>=4 and role.len==literal.len and role.eq_at(0,literal)"
+    },
+    {
+      "file": "oracle/observations/colour.lsrk",
+      "line": "5",
+      "class": "3",
+      "was": "4",
+      "became": "5",
+      "result": "refused",
+      "seconds": "1",
+      "source": "return role_width==4 and literal_width==4 and role.len>=4 and role.len==literal.len and role.eq_at(0,literal)"
+    },
+    {
+      "file": "oracle/observations/colour.lsrk",
+      "line": "10",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "1",
+      "source": "return count==2 and first.len==8 and first.eq_at(0,b\"accepted\") and second.len==7 and second.eq_at(0,b\"refused\")"
+    },
+    {
+      "file": "oracle/observations/colour.lsrk",
+      "line": "10",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "1",
+      "source": "return count==2 and first.len==8 and first.eq_at(0,b\"accepted\") and second.len==7 and second.eq_at(0,b\"refused\")"
+    },
+    {
+      "file": "oracle/observations/colour.lsrk",
+      "line": "10",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "return count==2 and first.len==8 and first.eq_at(0,b\"accepted\") and second.len==7 and second.eq_at(0,b\"refused\")"
+    },
+    {
+      "file": "oracle/observations/colour.lsrk",
+      "line": "10",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "return count==2 and first.len==8 and first.eq_at(0,b\"accepted\") and second.len==7 and second.eq_at(0,b\"refused\")"
+    },
+    {
+      "file": "oracle/observations/colour.lsrk",
+      "line": "10",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "1",
+      "source": "return count==2 and first.len==8 and first.eq_at(0,b\"accepted\") and second.len==7 and second.eq_at(0,b\"refused\")"
+    },
+    {
+      "file": "oracle/observations/colour.lsrk",
+      "line": "10",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "return count==2 and first.len==8 and first.eq_at(0,b\"accepted\") and second.len==7 and second.eq_at(0,b\"refused\")"
+    },
+    {
+      "file": "oracle/observations/colour.lsrk",
+      "line": "10",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "2",
+      "source": "return count==2 and first.len==8 and first.eq_at(0,b\"accepted\") and second.len==7 and second.eq_at(0,b\"refused\")"
+    },
+    {
+      "file": "oracle/observations/colour.lsrk",
+      "line": "10",
+      "class": "3",
+      "was": "0",
+      "became": "1",
+      "result": "refused",
+      "seconds": "1",
+      "source": "return count==2 and first.len==8 and first.eq_at(0,b\"accepted\") and second.len==7 and second.eq_at(0,b\"refused\")"
+    },
+    {
+      "file": "oracle/observations/colour.lsrk",
+      "line": "10",
+      "class": "3",
+      "was": "8",
+      "became": "7",
+      "result": "refused",
+      "seconds": "1",
+      "source": "return count==2 and first.len==8 and first.eq_at(0,b\"accepted\") and second.len==7 and second.eq_at(0,b\"refused\")"
+    },
+    {
+      "file": "oracle/observations/colour.lsrk",
+      "line": "10",
+      "class": "3",
+      "was": "2",
+      "became": "1",
+      "result": "refused",
+      "seconds": "1",
+      "source": "return count==2 and first.len==8 and first.eq_at(0,b\"accepted\") and second.len==7 and second.eq_at(0,b\"refused\")"
+    },
+    {
+      "file": "oracle/observations/colour.lsrk",
+      "line": "10",
+      "class": "3",
+      "was": "2",
+      "became": "3",
+      "result": "refused",
+      "seconds": "1",
+      "source": "return count==2 and first.len==8 and first.eq_at(0,b\"accepted\") and second.len==7 and second.eq_at(0,b\"refused\")"
+    },
+    {
+      "file": "oracle/observations/colour.lsrk",
+      "line": "10",
+      "class": "3",
+      "was": "0",
+      "became": "1",
+      "result": "refused",
+      "seconds": "1",
+      "source": "return count==2 and first.len==8 and first.eq_at(0,b\"accepted\") and second.len==7 and second.eq_at(0,b\"refused\")"
+    },
+    {
+      "file": "oracle/observations/colour.lsrk",
+      "line": "10",
+      "class": "3",
+      "was": "8",
+      "became": "9",
+      "result": "refused",
+      "seconds": "1",
+      "source": "return count==2 and first.len==8 and first.eq_at(0,b\"accepted\") and second.len==7 and second.eq_at(0,b\"refused\")"
+    },
+    {
+      "file": "oracle/observations/colour.lsrk",
+      "line": "10",
+      "class": "3",
+      "was": "7",
+      "became": "8",
+      "result": "refused",
+      "seconds": "1",
+      "source": "return count==2 and first.len==8 and first.eq_at(0,b\"accepted\") and second.len==7 and second.eq_at(0,b\"refused\")"
+    },
+    {
+      "file": "oracle/observations/colour.lsrk",
+      "line": "10",
+      "class": "3",
+      "was": "7",
+      "became": "6",
+      "result": "refused",
+      "seconds": "1",
+      "source": "return count==2 and first.len==8 and first.eq_at(0,b\"accepted\") and second.len==7 and second.eq_at(0,b\"refused\")"
+    }
+  ]
+}

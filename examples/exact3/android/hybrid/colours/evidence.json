@@ -1,6 +1,6 @@
 {
   "adapter": {
-    "passed": 65,
+    "passed": 68,
     "failed": 0,
     "ignored": 0,
     "math": {
@@ -9,11 +9,25 @@
       "max_ulp": 3
     },
     "bypass_refused": [
+      "ah_scope_capture",
+      "ah_scope_remove",
+      "ah_colour_removed",
+      "ah_colour_interest",
+      "ah_colour_wave",
+      "ah_colour_backdrop",
+      "ah_accent_reset",
+      "ah_accent_change",
+      "ah_accent_members",
+      "ah_index_count",
+      "ah_index_get",
       "ah_material_background_rgba",
       "ah_material_fallback",
       "ah_effective_scope",
       "ah_scope_store",
       "ah_scope_delta",
+      "ah_walk_append",
+      "ah_walk_next",
+      "ah_walk_view",
       "ah_scope_visit",
       "ah_dynamic_colours_from_words",
       "ah_dynamic_colours_set_dynamic_palette",
@@ -33,6 +47,11 @@
         "tried": 36,
         "refused": 35,
         "equivalent": 1
+      },
+      "colours/events.lsrk": {
+        "tried": 40,
+        "refused": 38,
+        "equivalent": 2
       },
       "colours/material.lsrk": {
         "tried": 30,
@@ -132,6 +151,50 @@
     [
       "if uses: return 14",
       "if uses: return 13"
+    ],
+    [
+      "table==node and not present",
+      "table==node and present"
+    ],
+    [
+      "table==scope: return 1",
+      "table==scope: return 0"
+    ],
+    [
+      "if table==tables[i]: return i",
+      "if table==tables[i]: return 7"
+    ],
+    [
+      "if ink==8: return 3",
+      "if ink==8: return 1"
+    ],
+    [
+      "if roles[i]==8: return 3",
+      "if roles[i]==8: return 1"
+    ],
+    [
+      "if slot==4: return 2",
+      "if slot==4: return 1"
+    ],
+    [
+      "id:changed[i],mask:1",
+      "id:changed[i],mask:2"
+    ],
+    [
+      "if publish==0: continue",
+      "if publish==0: return 0"
+    ],
+    [
+      "let id=reverse[2+2*(start+j)]",
+      "let id=reverse[1+2*(start+j)]"
+    ],
+    [
+      "if n<4: size=10",
+      "if n<4: size=9"
+    ],
+    [
+      "return scheme!=0 or accent!=0",
+      "return scheme!=0 and accent!=0"
     ]
   ],
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -139,12 +202,12 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "reference": {
-    "passed": 68,
+    "passed": 71,
     "failed": 0,
     "ignored": 0,
     "detail": {
-      "observed": 1296,
-      "unique": 507
+      "observed": 1768,
+      "unique": 971
     }
   },
   "native": {
@@ -160,10 +223,20 @@
       1000000,
       106223,
       10
+    ],
+    "subscriptions": [
+      1000000,
+      735714,
+      1087720,
+      7805,
+      58
     ]
   },
   "inputs": [
     "vendor/scene/bytes.lsrk",
+    "shared/traversal_api.lsrk",
+    "shared/rows_api.lsrk",
+    "shared/accent_api.lsrk",
     "colours/vendor/base/libm/single.lsrk",
     "colours/vendor/schema/types.lsrk",
     "colours/vendor/schema/common.lsrk",
@@ -173,20 +246,21 @@
     "colours/vendor/engine/paint/inset.lsrk",
     "colours/material.lsrk",
     "colours/dynamic_colours.lsrk",
-    "colours/scopes.lsrk"
+    "colours/scopes.lsrk",
+    "colours/events.lsrk"
   ],
   "rung1": {
     "native": {
-      "approved": 433,
-      "residual": 178
+      "approved": 521,
+      "residual": 309
     },
     "wasm32": {
-      "approved": 433,
-      "residual": 178
+      "approved": 521,
+      "residual": 309
     }
   },
   "replay": {
-    "vectors": 507,
+    "vectors": 971,
     "cases": {
       "1": 5,
       "2": 93,
@@ -194,12 +268,14 @@
       "4": 189,
       "5": 41,
       "6": 45,
-      "7": 1
+      "7": 1,
+      "8": 352,
+      "9": 112
     },
-    "tests": 16,
+    "tests": 19,
     "arms": 3
   },
-  "wasm": 507,
+  "wasm": 971,
   "commands": [
     "$LASER build hybrid.lsrk --release --lean --static-lib libfields.a --emit-abi abi",
     "$LASER build hybrid.lsrk --release --lean --target=wasm32 -o group.wasm",
@@ -211,11 +287,25 @@
     "rustc --edition=2021 -O $ROOT/colours/oracle/round.rs --extern libm=$CARGO_TARGET_DIR/debug/build/libm/784a70587a0c876d/out/liblibm-784a70587a0c876d.rlib -L $WORK -l static=fields -o round",
     "$WORK/round",
     "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test material --test dynamic_colours",
+    "AH_SKIP=ah_scope_capture exact_android ah_removed_scope",
+    "AH_SKIP=ah_scope_remove exact_android ah_removed_scope",
+    "AH_SKIP=ah_colour_removed exact_android ah_subscription_replaced",
+    "AH_SKIP=ah_colour_interest exact_android ah_subscription_replaced",
+    "AH_SKIP=ah_colour_wave exact_android ah_subscription_replaced",
+    "AH_SKIP=ah_colour_backdrop dynamic_colours translucent_accent_resolves",
+    "AH_SKIP=ah_accent_reset exact_android ah_subscription_clear",
+    "AH_SKIP=ah_accent_change exact_android ah_subscription_replaced",
+    "AH_SKIP=ah_accent_members exact_android ah_subscriber_order",
+    "AH_SKIP=ah_index_count exact_android ah_subscription_clear",
+    "AH_SKIP=ah_index_get exact_android ah_subscription_clear",
     "AH_SKIP=ah_material_background_rgba exact_android ah_material_entries",
     "AH_SKIP=ah_material_fallback material liquid_glass_materials",
     "AH_SKIP=ah_effective_scope material color_scheme_scope",
     "AH_SKIP=ah_scope_store material color_scheme_scope",
     "AH_SKIP=ah_scope_delta material color_scheme_scope",
+    "AH_SKIP=ah_walk_append material color_scheme_scope",
+    "AH_SKIP=ah_walk_next material color_scheme_scope",
+    "AH_SKIP=ah_walk_view material color_scheme_scope",
     "AH_SKIP=ah_scope_visit material color_scheme_scope",
     "AH_SKIP=ah_dynamic_colours_from_words exact_android unpainted_inner_accent_scope",
     "AH_SKIP=ah_dynamic_colours_set_dynamic_palette dynamic_colours dynamic_palette_resolves",
@@ -229,5 +319,18 @@
     "AH_SKIP=ah_colour_luminance exact_android ah_material_entries",
     "$LASER test fault.lsrk --pilot-fuel 200000000 for each directed edit",
     "rustc --version"
-  ]
+  ],
+  "provider": {
+    "sweeps": {
+      "sha256": "8288835011a23623dcd53e9123d31388fa03f8085919d3eabf5a87166ae63426",
+      "files": [
+        "colours/events.lsrk"
+      ],
+      "inputs": 74,
+      "fast": "./colours/check.sh mutant",
+      "run": "./colours/check.sh replay",
+      "jobs": 2,
+      "maximum": 40
+    }
+  }
 }

@@ -1,6 +1,48 @@
-"""Report both sets of failures. A matching control does not waive a failure."""
-import json, re
+"""Report both sets of failures. check.py requires the same failing test names
+and the same counts in both; different failure text is reported, not gated."""
+import json, os, re, subprocess
 from pathlib import Path
+
+PACKAGES={'exact-static-web':'web','exact-web-routes-check':'web/tests/routes'}
+
+def binary(log,test):
+    # The test binary that ran `test`: the last Running header before it.
+    path=None
+    for line in Path(log).read_text().splitlines():
+        m=re.match(r'^\s+Running \S+ \((.+)\)$',line)
+        if m: path=m[1]
+        if line.startswith('test '+test+' ... '): return path
+    raise AssertionError((log,test))
+
+def rerun(work,pkg,test,failing,pairs=8):
+    """Run one test alone on both binaries, alternating which goes first,
+    from each tree's package directory, for up to `pairs` pairs. Stop once
+    the side that passed in the suite has failed with a panic at the same
+    place as the side that failed, and the failing side has passed. Only
+    then is the difference noise."""
+    passing='stock' if failing=='linked' else 'linked'
+    places={'stock':set(),'linked':set()}
+    passed={'stock':0,'linked':0}
+    env=dict(os.environ,RUST_TEST_THREADS='2',
+             NODE_OPTIONS='--require="'+str(Path('../oracle/tempdir.cjs').resolve())+'"')
+    env.pop('HISTORY_CALLS',None)
+    sides={'stock':(work/'stock',binary(work/('stock-'+pkg+'.log'),test)),
+           'linked':(work/'linked',binary(work/(pkg+'.log'),test))}
+    failed={'stock':0,'linked':0}
+    runs=[]
+    for i in range(pairs):
+        for side in (['stock','linked'] if i%2==0 else ['linked','stock']):
+            tree,exe=sides[side]
+            p=subprocess.run([exe,'--exact',test,'--nocapture'],cwd=tree/PACKAGES[pkg],env=env,
+                             capture_output=True,text=True)
+            ok=p.returncode==0 and '1 passed' in p.stdout
+            failed[side]+=not ok
+            passed[side]+=ok
+            places[side].update(re.findall(r"panicked at (\S+?:\d+):",p.stdout+p.stderr))
+            runs.append(dict(side=side,passed=ok,tail=(p.stdout+p.stderr)[-600:]))
+        noise=passed[failing]>0 and bool(places[passing]&places[failing])
+        if noise: break
+    return dict(pairs=i+1,failed=failed,passed=passed,places={k:sorted(v) for k,v in places.items()},noise=noise,runs=runs)
 
 def sections(path):
     # Compare failure text including expected values. Exclude only process

@@ -100,3 +100,5 @@ pub fn descriptor(t: &crate::tags::Tag) -> Vec<u8> {
     }
     b
 }
+
+fn private_loan(_: u32, _: &str) -> Option<Vec<u8>> { None }

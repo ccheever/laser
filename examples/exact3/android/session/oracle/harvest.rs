@@ -29,6 +29,11 @@ fn main() {
             scrub(&scene,(seed%37) as f32 * 0.25 - 4.);
         }
     }
+    // Audit F3 and F4. The public Vec may have been edited after decode.
+    scene.hit_targets=[f32::NEG_INFINITY,-120.,-104.375,1.7925087e26,-16.5].into_iter()
+        .enumerate().map(|(i,x)| HwuiHitTarget{x,y:0.,series_idx:0,point_idx:i as u32,label:String::new()}).collect();
+    scrub(&scene,-2.25);
+    targets("-1e-45|0|0|1|a\n-0|0|0|0|b");
 }
 
 #[path="../src/ranges.rs"]

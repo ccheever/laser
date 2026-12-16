@@ -49,13 +49,14 @@ pub fn run(){
     let mut work=[0u8;4096];
     let mut count=0;
     let mut invalid_seed=0xbad501;
-    let values=[-0.,0.,0.2,0.8,1.,2.,-1.,f32::NAN,f32::INFINITY,f32::from_bits(1f32.to_bits()+1)];
+    let values=[-0.,0.,0.2,0.8,1.,2.,-1.,f32::NAN,f32::INFINITY,f32::NEG_INFINITY,f32::from_bits(1),f32::from_bits(1f32.to_bits()+1)];
     for i in 0..1_000_000usize{
         let text=["","\r\n","Ω","🌍","A\0B","ك"][i%6];
         let version=(i/6%3+1) as u16;
-        let glyph=ExglGlyph{gid:random(&mut seed) as u16,x:i as f32,y:-0.,advance:1.,source_start:0,source_end:text.len() as u32};
-        let run=ExglRun{face_index:i as u32,size_bits:16f32.to_bits(),color_rgba:random(&mut seed),decorations:(i%4) as u8,glyphs:vec![glyph;i%4]};
-        let line=ExglLine{origin_x:0.,origin_y:1.,baseline:0.,used:3.,height:5.,runs:vec![run;i%3]};
+        let edge=|j:usize|values[(i/60+j)%values.len()];
+        let glyph=ExglGlyph{gid:random(&mut seed) as u16,x:edge(0),y:edge(1),advance:edge(2),source_start:0,source_end:text.len() as u32};
+        let run=ExglRun{face_index:i as u32,size_bits:edge(3).to_bits(),color_rgba:random(&mut seed),decorations:(i%4) as u8,glyphs:vec![glyph;i%4]};
+        let line=ExglLine{origin_x:edge(4),origin_y:edge(5),baseline:edge(6),used:edge(7),height:edge(8),runs:vec![run;i%3]};
         let doc=ExglDocument{version,rtl:version>1 && i%2==1,source_text:if version==1{String::new()}else{text.into()},lines:vec![line;i%5%3]};
         let mut raw=match version{
             1=>{let mut b=vec![];exgl::encode_v1(&doc.lines,&mut b);b}
@@ -72,8 +73,12 @@ pub fn run(){
         let n=ffi::scene_decode_exgl64(s.as_bytes(),&mut work,&mut dst).unwrap();
         assert_eq!(document(&exgl::decode_base64(&s)),&dst[..n as usize],"EXGL base64 {s:?}");
 
-        let layer=ShadowLayer{inset:i%2==0,offset_x:f32::from_bits(random(&mut seed)),offset_y:-0.,blur:if i%3==0{-1.}else{1.},spread:2.,light_rgba:random(&mut seed),dark_rgba:i as u32};
-        let mut raw=shadow::encode_bytes(&vec![layer;1+i%8]).unwrap();
+        let layer=ShadowLayer{inset:i%2==0,offset_x:if i%2==0{edge(0)}else{f32::from_bits(random(&mut seed))},offset_y:edge(1),blur:edge(2),spread:edge(3),light_rgba:random(&mut seed),dark_rgba:i as u32};
+        let xs=vec![layer;1+i%8];
+        let mut raw=shadow::encode_bytes(&xs).unwrap();
+        let packed=layers(&xs);
+        let n=ffi::scene_encode_shadow(&packed,&mut dst).unwrap();
+        assert_eq!(raw.as_slice(),&dst[..n as usize],"shadow {packed:?}");
         damage(&mut raw,&mut seed,i);
         let n=ffi::scene_decode_shadow(&raw,&mut dst).unwrap();
         check(&raw,shadow::decode_bytes(&raw).map(|xs|layers(&xs)),n,&dst);
@@ -91,10 +96,12 @@ pub fn run(){
         let mut draw=||values[(random(&mut invalid_seed)>>8) as usize%values.len()];
         sample.stops=(0..1+i%3).map(|_|WireStop{
             offset:draw(),
-            easing:Some(WireEasing::CubicBezier{x1:draw(),y1:draw(),x2:draw(),y2:1.}),
+            easing:Some(WireEasing::CubicBezier{x1:draw(),y1:draw(),x2:draw(),y2:draw()}),
             opacity:(i%4==0).then(&mut draw),
-            ..stop
+            translate:Some([draw(),draw(),draw(),draw()]),
+            scale:Some(draw()),rotate:Some(draw()),background:stop.background
         }).collect();
+        if i%13==0 { sample.easing=WireEasing::CubicBezier{x1:draw(),y1:draw(),x2:draw(),y2:draw()} }
         if i%7==0 { sample.duration_ms=draw() }
         if i%9==0 { sample.iterations=draw() }
         if i%11==0 { sample.delay_ms=draw() }

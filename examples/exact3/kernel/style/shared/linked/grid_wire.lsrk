@@ -1,0 +1,100 @@
+pub record KsGridField:
+	id: u32
+	status: u32
+	consumed: u32
+	value: u32
+
+// Process the low StyleMask word in schema order. The caller advances
+// to id+1 only after committing the typed row. 42 is the end marker.
+pub fn ks_grid_next(mask: u64,start: u32) -> u32:
+	for i in 36..<42:
+		if i>=start and ((mask>>i)&1)!=0: return i
+	return 42
+
+fn ks_grid_enum_max(id: u32) -> u32:
+	if id==36: return 4
+	return 29
+
+fn ks_grid_request(id: u32) -> u32:
+	if id<=38: return 5
+	return 6
+
+// Input begins at the next field, so the outer cursor can remain u64.
+// String failures retain the wire reader's committed position, including
+// a complete length prefix on a short body. 5 and 6 are typed reads
+// pending track and placement admission of the exact bounded span.
+pub fn ks_grid_check_decode(mask: u64,start: u32,input: Slice[u8]) -> KsGridField:
+	facets fuel
+	let id=ks_grid_next(mask:,start:)
+	var step=KsGridField(id:,status: 0,consumed: 0,value: 0)
+	if id==42: return step
+	if id==36 or id==41:
+		if input.len==0: return KsGridField(id:,status: 1,consumed: 0,value: 1)
+		step.consumed=1
+		step.value=as_u32(input[0])
+		if step.value>ks_grid_enum_max(id): step.status=4
+		return step
+	var meta: FixedArray[u64,5]=fixed_new()
+	let code=ks_wire_string(s: input,at: 0,edit dst: meta.as_mut_slice())
+	step.consumed=as_u32(meta[0])
+	if code!=0:
+		step.status=code
+		step.value=as_u32(meta[1])
+		return step
+	step.status=ks_grid_request(id)
+	step.value=as_u32(meta[4])
+	return step
+
+// Text is the canonical spelling lent by the track or placement owner.
+// The complete field is committed or the destination stays unchanged.
+pub fn ks_grid_check_encode(mask: u64,start,value: u32,text: Slice[u8],edit dst: Slice[u8]) -> KsGridField:
+	facets fuel
+	let id=ks_grid_next(mask:,start:)
+	var step=KsGridField(id:,status: 0,consumed: 0,value: 0)
+	if id==42: return step
+	if id==36 or id==41:
+		if value>ks_grid_enum_max(id): return KsGridField(id:,status: 4,consumed: 0,value:)
+		if dst.len==0: return KsGridField(id:,status: 1,consumed: 0,value: 1)
+		dst[0]=as_u8(value)
+		step.consumed=1
+		return step
+	if text.len>16777216: return KsGridField(id:,status: 2,consumed: 0,value: text.len)
+	if not num_utf8(text): return KsGridField(id:,status: 3,consumed: 0,value: 0)
+	let need=4+text.len
+	if dst.len<need: return KsGridField(id:,status: 1,consumed: 0,value: need)
+	ks_wire_write(edit dst:,at: 0,n: 4,word: as_u64(text.len))
+	for j in 0..<text.len: dst[4+j]=text[j]
+	step.consumed=need
+	return step
+
+// For the two enum slots return the wire ordinal plus one. For placement
+// publish two four-word edges. For tracks, the lexical owner supplies
+// tokens for this span and resolves name and comparison references before
+// publishing. 0xfffffffE requests tokens, all ones more scratch.
+pub fn ks_grid_parsers(id: u32,text: Slice[u8],tokens: Slice[u64],edit names: Slice[u8],edit pair: Slice[u32],edit events: Slice[u64]) -> u32:
+	facets fuel
+	if id<36 or id>41: return 0
+	if not num_utf8(text): return 0
+	if as_u64(names.len)<3*as_u64(text.len)+3: return 0xffffffff
+	if id==36: return ks_grid_words(s: text,mode: 0,edit tmp: names)
+	if id==41: return ks_grid_words(s: text,mode: 1,edit tmp: names)
+	if id>=39:
+		if pair.len<8: return 0xffffffff
+		if ks_grid_placement(s: text,edit names:,edit pair:): return 1
+		return 0
+	if ks_grid_words(s: text,mode: 2,edit tmp: names)==1: return 1
+	if tokens.len==0: return 0xfffffffe
+	let n=ks_grid_template(tokens:,edit events:)
+	if n==0 or n==0xffffffff: return n
+	if not ks_grid_allowed(events.take(n)): return 0
+	return n+1
+
+pub fn ks_grid_parser_token(kind: u32,text: Slice[u8]) -> u32:
+	return ks_grid_token(kind:,s: text)
+
+pub fn ks_grid_line_valid(kind,value: u32,name: Slice[u8]) -> bool:
+	return ks_grid_valid_line(kind:,value:,name:)
+
+pub fn ks_grid_placement_css(a,x,b,y: u32,first,last: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets fuel
+	return ks_grid_css(a:,x:,b:,y:,first:,last:,edit dst:)

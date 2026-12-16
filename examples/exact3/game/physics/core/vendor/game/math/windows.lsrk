@@ -1,0 +1,68 @@
+// A trusted Rust str can exceed the u32 slice limit. Keep two uncommitted
+// bytes of a numeric token, which are the "32" removed at its end. The
+// caller lends one byte of lookahead at the end of each non-final window.
+// All-zero state starts a new string. Discard all output on refusal.
+record GMWindow:
+	history: u32
+	digits: u32
+	hex: u32
+	started: u32
+	used: u32
+	status: u32
+
+fn gm_suffix(history, digits, hex: u32) -> bool:
+	if digits<4 or (history&65535)!=0x3332: return false
+	let suffix=(history>>16)&255
+	return suffix==117 or suffix==105 or (suffix==102 and hex==0)
+
+pub fn gm_window(state: GMWindow, text: Slice[u8], last, write: bool, edit dst: Slice[u8]) -> GMWindow:
+	var r=state
+	r.used=0
+	if r.status!=0: return r
+	var n=text.len
+	if not last:
+		if n<2:
+			r.status=5
+			return r
+		n=n-%1
+	for i in 0..<n:
+		let c=text[i]
+		let prev=as_u8(r.history)
+		var emit=true
+		var byte=c
+		let digit=gm_digit(c)
+		if r.digits==0 and digit and not gm_word(prev):
+			r.hex=0
+			if c==48 and i+%1<text.len:
+				if (as_u32(text[i+%1])|32)==120: r.hex=1
+			if r.started==0 and r.hex==0:
+				r.status=6
+				return r
+			r.digits=1
+			emit=false
+		else if r.digits!=0:
+			if c==95:
+				r.status=2
+				return r
+			let exponent=r.hex==0 and (as_u32(prev)|32)==101
+			if gm_word(c) or c==46 or (exponent and (c==43 or c==45)):
+				emit=r.digits>=2
+				byte=as_u8(r.history>>8)
+				if r.digits<4: r.digits=r.digits+%1
+			else:
+				if not gm_suffix(history: r.history, digits: r.digits, hex: r.hex):
+					r.status=3
+					return r
+				r.digits=0
+		r.started=1
+		r.history=(r.history<<8)|as_u32(c)
+		if emit:
+			if write:
+				if r.used>=dst.len:
+					r.status=4
+					return r
+				dst[r.used]=byte
+			r.used=r.used+%1
+	if last and r.digits!=0:
+		if not gm_suffix(history: r.history, digits: r.digits, hex: r.hex): r.status=3
+	return r

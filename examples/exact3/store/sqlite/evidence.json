@@ -94,6 +94,10 @@
     "$LASER test tests.lsrk --json",
     "$LASER test tests.lsrk --json",
     "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
     "$LASER verify store.lsrk --lean --target=native64 --json",
     "$LASER build store.lsrk --release --lean --target=native64 --emit-abi abi",
     "clang -std=c11 -O3 -ffp-contract=off -c abi/store.c -o store.o",
@@ -110,10 +114,18 @@
     "cargo test --offline --locked --release -p exact-store-conformance --test lane_sqlite",
     "cargo test --offline --locked --release -p exact-store-sqlite --test schema_cost -- --ignored --test-threads=1",
     "cargo run --offline --locked --release -p exact-store-sqlite --example generated",
-    "cargo test --offline --locked --release -p exact-store-sqlite --lib runtime_observations::",
+    "cargo test --offline --locked --release -p exact-store-sqlite --lib runtime_observations:: -- --show-output",
     "cargo test --offline --locked --release -p exact-store-sqlite --message-format=json --lib --no-run",
     "$CARGO_TARGET_DIR/release/build/exact-store-sqlite/dab02556e9aaa94f/out/exact_store_sqlite-dab02556e9aaa94f --nocapture --test-threads=1"
   ],
+  "seeded_refusals": {
+    "kind.lsrk": 40,
+    "labels.lsrk": 40,
+    "native.lsrk": 40,
+    "open.lsrk": 39,
+    "queries.lsrk": 40,
+    "transactions.lsrk": 40
+  },
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -123,7 +135,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 341,
+    "passed": 343,
     "mutations": [
       "boundary",
       "empty",
@@ -214,12 +226,16 @@
       "read snapshot reset",
       "notification length",
       "published reason",
-      "live sidecar"
+      "live sidecar",
+      "raw incarnation",
+      "raw log",
+      "lock spelling",
+      "fixed names end"
     ]
   },
   "rung1": {
     "native64": {
-      "approved": 326,
+      "approved": 332,
       "residual": 127
     }
   },
@@ -286,9 +302,11 @@
       "small_edit"
     ]
   },
+  "raw_names": "outer,inner,valid",
   "observations": [
     "native::runtime_observations::exclusive_lease_lifetime",
     "native::runtime_observations::publication_failure_text",
+    "native::runtime_observations::raw_directory_names",
     "native::runtime_observations::allocated_bytes_across_files"
   ],
   "runtime_bypasses_rejected": {

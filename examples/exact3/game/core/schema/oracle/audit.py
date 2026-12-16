@@ -36,8 +36,14 @@ def join(core, root):
     shared = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(shared)
     base += runpy.run_path(str(core/'oracle/base/wire_provider.py'))['source'](core, False)
-    for name in ('payload','registration','rebuild','argwire','capability','boundary','capwire','kind','versions','detached','records','shapes','values','fetch','effective','loan','slot'):
+    for name in ('payload','registration','rebuild','argwire','capability','boundary','capwire','kind','versions','detached','records','shapes','values','fetch','effective','loan','slot','page_layout','columnkind','resourcewire','resourceinfo'):
         base += shared.internal((core/'shared'/(name+'.lsrk')).resolve())
+    reads = runpy.run_path(str(core/'oracle/base/recording_provider.py'))['source'](core)
+    base += reads[reads.index('pub fn gc_read_before('):].replace('pub record ', 'record ').replace('pub fn ', 'fn ')
+    base += shared.internal((core/'shared/recording.lsrk').resolve())
+    parser = runpy.run_path(str(core/'oracle/base/save_provider.py'))['source'](core)
+    base += parser[parser.index('// Fixed prefix only.'):].replace('pub record ', 'record ').replace('pub fn ', 'fn ')
+    base += shared.internal((core/'shared/parsed.lsrk').resolve())
     return base+''.join(manifest(root,'join'))
 
 
@@ -98,12 +104,16 @@ def fixtures(root):
     begin = wire.index('fn gd_number(')
     add = wire.index('@export_abi\npub fn gd_wire_add(')
     describe = wire.index('@export_abi\npub fn gd_describe(')
-    assert wire[begin:add] + wire[describe:] in prelude
+    live = (core/'history/vendor/game/data/wire.lsrk').read_text()
+    start = live.index('fn gd_number(')
+    stop = live.index('@export_abi\npub fn gd_wire_add(')
+    end = live.index('@export_abi\npub fn gd_describe(')
+    assert live[start:stop] + live[end:] in prelude
     private += wire[:begin] + wire[add:describe]
     private += ''.join((vendor/(name+'.lsrk')).read_text()+'\n' for name in ['fixed','slots','escape','view'])
     private += (pinned/'description.lsrk').read_text()
     return private + ''.join((root/'oracle'/name).read_text() for name in
-                             ('private.lsrk','resource_test.lsrk','closed_test.lsrk','scalar_test.lsrk','makers_test.lsrk','declared_test.lsrk','windows_test.lsrk','retained_test.lsrk'))
+                             ('private.lsrk','resource_test.lsrk','closed_test.lsrk','scalar_test.lsrk','makers_test.lsrk','declared_test.lsrk','windows_test.lsrk','retained_test.lsrk','catalog_test.lsrk','observations_test.lsrk','sections_test.lsrk'))
 
 
 def focus(text, subject, entries=None):

@@ -1,20 +1,101 @@
-// A ticket can be zero or u64::MAX. Only payload slots are one-based.
-// Keep the sorted live prefix and free suffix in one growing arena. A
-// removed slot goes back into the suffix without allocating on removal.
+// A compressed binary trie. Leaf references are one-based payload slots.
+// Branch references have bit 32 set. Masks strictly decrease down a path,
+// so a u64 ticket needs at most 64 branch visits, in any insertion order.
+//
+// One arena allocation supplies one leaf (ticket) and one independent
+// branch (mask, children, weight). A tree with n leaves has n-1 branches.
+// Branch 1 is spare while nonempty. On release, link the unused branch
+// to the free list with the released payload slot. The leaf at the same
+// offset may still be live, so preserve its ticket.
 record SesResidentIndexRow:
 	ticket: u64
+	mask: u64
+	left: u64
+	right: u64
+	weight: u32
 	slot: u32
 
-fn ses_resident_lower(edit rows: Arena[SesResidentIndexRow], count: u32, ticket: u64) -> u32:
+record SesResidentRemoval:
+	root: u64
+	free: u32
+	slot: u32
+
+fn ses_resident_leaf(edit rows: Arena[SesResidentIndexRow], root, ticket: u64) -> u32:
 	facets no_gc, fuel
-	var left: u32=0
-	var right=count
-	while left<right:
-		let mid=left+((right-left)>>1)
-		let at=rows.at(mid)
-		if at.ticket<ticket: left=mid+1
-		else: right=mid
-	return left
+	var refid=root
+	while refid>4294967296:
+		let node=rows.at(as_u32(refid-4294967297))
+		if (ticket&node.mask)==0: refid=node.left
+		else: refid=node.right
+	return as_u32(refid)
+
+fn ses_resident_weight(edit rows: Arena[SesResidentIndexRow], refid: u64) -> u32:
+	if refid<=4294967296: return 1
+	let node=rows.at(as_u32(refid-4294967297))
+	return node.weight
+
+fn ses_resident_nth(edit rows: Arena[SesResidentIndexRow], root: u64, rank: u32) -> u32:
+	facets no_gc, fuel
+	var refid=root
+	var i=rank
+	while refid>4294967296:
+		let node=rows.at(as_u32(refid-4294967297))
+		let left=ses_resident_weight(edit rows:, refid: node.left)
+		if i<left: refid=node.left
+		else:
+			i-=left
+			refid=node.right
+	return as_u32(refid)
+
+// Replace one incoming edge, or replace the root when there is no parent.
+fn ses_resident_link(edit rows: Arena[SesResidentIndexRow], root, parent, ticket, child: u64) -> u64:
+	if parent==0: return child
+	let i=as_u32(parent-4294967297)
+	var node=rows.at(i)
+	if (ticket&node.mask)==0: node.left=child
+	else: node.right=child
+	rows[i]=node
+	return root
+
+fn ses_resident_remove(edit rows: Arena[SesResidentIndexRow], root: u64, free: u32, ticket: u64) -> SesResidentRemoval:
+	facets no_gc, fuel
+	let miss=SesResidentRemoval(root:, free:, slot: 0)
+	let slot=ses_resident_leaf(edit rows:, root:, ticket:)
+	if slot==0: return miss
+	let old=rows.at(slot-1)
+	if old.ticket!=ticket: return miss
+	var refid=root
+	var parent: u64=0
+	var sibling: u64=0
+	var released: u32=1
+	while refid>4294967296:
+		let i=as_u32(refid-4294967297)
+		var node=rows.at(i)
+		var next=node.left
+		sibling=node.right
+		if (ticket&node.mask)!=0:
+			next=node.right
+			sibling=node.left
+		if next==as_u64(slot):
+			released=i+1
+			break
+		node.weight-=1
+		rows[i]=node
+		parent=refid
+		refid=next
+	let top=ses_resident_link(edit rows:, root:, parent:, ticket:, child: sibling)
+	var spare=rows.at(released-1)
+	spare.slot=slot
+	spare.left=as_u64(free)
+	rows[released-1]=spare
+	return SesResidentRemoval(root: top, free: released, slot:)
+
+// A full tree can still replace an existing key or reuse a free slot.
+// Check representability only when actually allocating a new row.
+fn ses_resident_grow(edit rows: Arena[SesResidentIndexRow], count: u32, ticket: u64) -> u32:
+	if count==4294967295: return 0
+	if not rows.push(SesResidentIndexRow(ticket:, mask: 0, left: 0, right: 0, weight: 0, slot: 0)): return 0
+	return count+1
 
 // The caller supplies remaining addressable slots. A lower byte budget
 // on the arena can still fail midway, in which case undo this batch.
@@ -30,6 +111,8 @@ fn ses_resident_append(edit pending: Arena[u64], tickets: Slice[u64], available:
 owner SesResidentIndex:
 	rows: Arena[SesResidentIndexRow]=arena_new(0)
 	count: u32=0
+	root: u64=0
+	free: u32=0
 	pending: Arena[u64]=arena_new(0)
 
 	fn size() -> u32:
@@ -37,89 +120,117 @@ owner SesResidentIndex:
 
 	fn slot(rank: u32) -> u32:
 		if rank>=count: return 0
-		let row=rows.at(rank)
-		return row.slot
+		return ses_resident_nth(edit rows:, root:, rank:)
 
 	fn key(rank: u32) -> u64:
 		if rank>=count: return 0
-		let row=rows.at(rank)
+		let id=ses_resident_nth(edit rows:, root:, rank:)
+		let row=rows.at(id-1)
 		return row.ticket
 
 	fn lookup(ticket: u64) -> u32:
-		let rank=ses_resident_lower(edit rows:, count:, ticket:)
-		if rank==count: return 0
-		let row=rows.at(rank)
+		let id=ses_resident_leaf(edit rows:, root:, ticket:)
+		if id==0: return 0
+		let row=rows.at(id-1)
 		if row.ticket!=ticket: return 0
-		return row.slot
+		return id
 
-	// Low word gives the stable payload slot. Bit 32 marks an insertion.
 	fn put(ticket: u64) -> u64:
 		facets no_gc, fuel
-		let rank=ses_resident_lower(edit rows:, count:, ticket:)
-		if rank<count:
-			let prior=rows.at(rank)
-			if prior.ticket==ticket: return as_u64(prior.slot)
-		if count==4294967295: return 0
-		if count==rows.len:
-			if not rows.push(SesResidentIndexRow(ticket:, slot: count+1)): return 0
-		let free=rows.at(count)
-		var i=count
-		while i>rank:
-			let prev=rows.at(i-1)
-			rows[i]=prev
-			i-=1
-		rows[rank]=SesResidentIndexRow(ticket:, slot: free.slot)
+		let found=ses_resident_leaf(edit rows:, root:, ticket:)
+		var mask: u64=0
+		if found!=0:
+			let prior=rows.at(found-1)
+			if prior.ticket==ticket: return as_u64(found)
+			let difference=prior.ticket^ticket
+			mask=9223372036854775808
+			while (mask&difference)==0: mask=mask>>1
+		var branch=free
+		var id: u32=0
+		if branch==0:
+			id=ses_resident_grow(edit rows:, count:, ticket:)
+			if id==0: return 0
+			branch=id
+		else:
+			let spare=rows.at(branch-1)
+			free=as_u32(spare.left)
+			id=spare.slot
+			var leaf=rows.at(id-1)
+			leaf.ticket=ticket
+			rows[id-1]=leaf
+		var parent: u64=0
+		var refid=root
+		while refid>4294967296:
+			let i=as_u32(refid-4294967297)
+			var node=rows.at(i)
+			if node.mask<mask: break
+			node.weight+=1
+			rows[i]=node
+			parent=refid
+			if (ticket&node.mask)==0: refid=node.left
+			else: refid=node.right
+		if found==0: root=as_u64(id)
+		else:
+			var split=rows.at(branch-1)
+			split.weight=1+ses_resident_weight(edit rows:, refid:)
+			split.mask=mask
+			split.left=refid
+			split.right=as_u64(id)
+			if (ticket&mask)==0:
+				split.left=as_u64(id)
+				split.right=refid
+			rows[branch-1]=split
+			root=ses_resident_link(edit rows:, root:, parent:, ticket:, child: 4294967296+as_u64(branch))
 		count+=1
-		return 4294967296+as_u64(free.slot)
+		return 4294967296+as_u64(id)
 
 	fn erase(ticket: u64) -> u32:
-		facets no_gc, fuel
-		let rank=ses_resident_lower(edit rows:, count:, ticket:)
-		if rank==count: return 0
-		let old=rows.at(rank)
-		if old.ticket!=ticket: return 0
+		let change=ses_resident_remove(edit rows:, root:, free:, ticket:)
+		if change.slot==0: return 0
+		root=change.root
+		free=change.free
 		count-=1
-		for i in rank..<count:
-			let next=rows.at(i+1)
-			rows[i]=next
-		rows[count]=old
-		return old.slot
+		return change.slot
 
 	fn clear() -> bool:
 		rows.clear()
 		count=0
+		root=0
+		free=0
 		return true
 
 	fn keys(edit dst: Slice[u64]) -> bool:
 		if dst.len<count: return false
 		for i in 0..<count:
-			let row=rows.at(i)
+			let id=ses_resident_nth(edit rows:, root:, rank: i)
+			let row=rows.at(id-1)
 			dst[i]=row.ticket
 		return true
 
-	// Intersect with a rebuilt book. Return the slots the host must drop
-	// in old ticket order. Verify both loans before changing the live set.
+	// Determine all drops before editing. Reverse removal preserves both
+	// the public ticket order and the order in which freed slots return.
 	fn retain(keep: Slice[u64], edit dropped: Slice[u32]) -> u64:
 		facets no_gc, fuel
 		if dropped.len<count: return 4294967296
 		for i in 1..<keep.len:
 			if keep[i-1]>=keep[i]: return 4294967296
 		var read: u32=0
-		var kept: u32=0
 		var lost: u32=0
 		for i in 0..<count:
-			let row=rows.at(i)
+			let id=ses_resident_nth(edit rows:, root:, rank: i)
+			let row=rows.at(id-1)
 			while read<keep.len and keep[read]<row.ticket:
 				read+=1
-			if read<keep.len and keep[read]==row.ticket:
-				rows[kept]=row
-				kept+=1
-			else:
-				dropped[lost]=row.slot
-				lost+=1
+			if read<keep.len and keep[read]==row.ticket: continue
+			dropped[lost]=id
+			lost+=1
 		for i in 0..<lost:
-			rows[kept+i]=SesResidentIndexRow(ticket: 0, slot: dropped[i])
-		count=kept
+			let id=dropped[lost-1-i]
+			let row=rows.at(id-1)
+			let change=ses_resident_remove(edit rows:, root:, free:, ticket: row.ticket)
+			root=change.root
+			free=change.free
+		count-=lost
 		return as_u64(lost)
 
 	fn queued() -> u32:

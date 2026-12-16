@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/linked/scale.lsrk	9	1	column==0	true	refused	2	if column==0: return num_bytes(edit dst:,pos: 0,s: b"ios")
+shared/linked/scale.lsrk	13	1	column==4	false	refused	2	if column==4: return num_bytes(edit dst:,pos: 0,s: b"terminal")
+shared/linked/scale.lsrk	18	1	column>=5	false	SURVIVED	4	if column>=5: return SC_NONE
+shared/linked/scale.lsrk	23	1	source==4	true	refused	3	if source==4:
+shared/linked/scale.lsrk	41	1	sc_ci(a: s,b: b"pc")	false	refused	3	if sc_ci(a: s,b: b"pc"): return 16.0
+shared/linked/scale.lsrk	59	1	n==0	true	refused	3	if n==0: return 0
+shared/linked/scale.lsrk	61	1	end<s.len and ks_len_alpha(s[end])	false	refused	3	while end<s.len and ks_len_alpha(s[end]):
+shared/linked/scale.lsrk	76	1	<	<=	refused	3	if n<2: return false
+shared/linked/scale.lsrk	76	1	n<2	false	SURVIVED	4	if n<2: return false
+shared/linked/scale.lsrk	81	1	<=	<	refused	3	if op<=2:
+shared/linked/scale.lsrk	82	1	false	true	refused	3	if kinds[i]!=t: return false
+shared/linked/scale.lsrk	82	1	!=	==	refused	3	if kinds[i]!=t: return false
+shared/linked/scale.lsrk	85	1	==	!=	refused	3	else if op==3:
+shared/linked/scale.lsrk	90	1	t!=0	false	refused	3	if t!=0: return false
+shared/linked/scale.lsrk	100	1	or	and	refused	3	if op>=256 or (op<=2 and next>=3): break
+shared/linked/scale.lsrk	101	1	not ks_scale_binary(op:,n: count,edit v:,edit kinds:)	false	refused	3	if not ks_scale_binary(op:,n: count,edit v:,edit kinds:): return 0
+shared/linked/scale.lsrk	101	1	not ks_scale_binary(op:,n: count,edit v:,edit kinds:)	true	refused	3	if not ks_scale_binary(op:,n: count,edit v:,edit kinds:): return 0
+shared/linked/scale.lsrk	108	1	sc_ci(a: s,b: b"min")	false	refused	3	if sc_ci(a: s,b: b"min"): return 2
+shared/linked/scale.lsrk	109	1	sc_ci(a: s,b: b"max")	true	refused	2	if sc_ci(a: s,b: b"max"): return 3
+shared/linked/scale.lsrk	109	1	sc_ci(a: s,b: b"max")	false	refused	3	if sc_ci(a: s,b: b"max"): return 3
+shared/linked/scale.lsrk	119	1	==	!=	refused	2	if code==4 and size!=3: return 0
+shared/linked/scale.lsrk	119	1	code==4 and size!=3	true	refused	2	if code==4 and size!=3: return 0
+shared/linked/scale.lsrk	122	1	kinds[j]!=kinds[first]	false	refused	2	if kinds[j]!=kinds[first]: return 0
+shared/linked/scale.lsrk	123	1	==	!=	refused	2	value=ks_calc_pick(a: value,b: v[j],high: code==3)
+shared/linked/scale.lsrk	124	1	==	!=	refused	2	if code==4:
+shared/linked/scale.lsrk	152	1	and	or	refused	2	while end<expr.len and ks_len_alpha(expr[end]):
+shared/linked/scale.lsrk	156	1	i!=end	false	refused	2	if i!=end: fnid=ks_scale_function(expr.tail(i).take(end-i))
+shared/linked/scale.lsrk	157	1	depth==0	true	refused	3	else if depth==0: return bad
+shared/linked/scale.lsrk	168	1	consumed==0	true	refused	3	if consumed==0: return bad
+shared/linked/scale.lsrk	172	1	false	true	refused	3	operand=false
+shared/linked/scale.lsrk	174	1	depth==0	true	refused	3	if depth==0: return bad
+shared/linked/scale.lsrk	174	1	depth==0	false	SURVIVED	5	if depth==0: return bad
+shared/linked/scale.lsrk	176	1	c==43	false	refused	3	if c==43: op=1
+shared/linked/scale.lsrk	179	1	c==47	false	refused	2	else if c==47: op=4
+shared/linked/scale.lsrk	180	1	c!=44 and c!=41	true	refused	3	else if c!=44 and c!=41: return bad
+shared/linked/scale.lsrk	183	1	==	!=	refused	2	if n==0 or ops[0]==0: return bad
+shared/linked/scale.lsrk	183	1	n==0 or ops[0]==0	true	refused	3	if n==0 or ops[0]==0: return bad
+shared/linked/scale.lsrk	196	1	<	<=	refused	3	else if ops[ops[0]]<512: return bad
+shared/linked/scale.lsrk	197	1	or	and	refused	3	if depth!=0 or n!=1 or operand or kinds[0]!=1: return ks_scale_failure(code: 2,col: column,at: expr.len)
+shared/linked/scale.lsrk	206	1	<	<=	refused	1	for col in 0..<5:

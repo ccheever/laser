@@ -8,12 +8,6 @@ fn type_ids<'a>(types: impl Iterator<Item = &'a [Ty]>) -> Vec<u32> {
         items.extend(row);
         ends.push(items.len() as u32);
     }
-    let (facts, _loan) = crate::components::checked_values(items);
-    let tokens: Vec<_> = facts.into_iter().map(|v| v[0]).collect();
-    let mut ids = vec![0; ends.len()];
-    assert_eq!(
-        cl_ffi::ffi::cl_components_type_ids(&tokens, &ends, &mut ids).unwrap(),
-        0
-    );
-    ids
+    let (runs, _loan) = crate::components::checked_shapes(items, Some(&ends));
+    runs.chunks_exact(3).map(|row| row[0]).collect()
 }

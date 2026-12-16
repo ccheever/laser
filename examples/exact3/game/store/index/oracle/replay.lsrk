@@ -56,6 +56,11 @@ fn gs_replay_idxdense(data: Slice[u8]) -> bool:
 
 fn gs_replay_idxslot(data: Slice[u8]) -> bool:
 	var a: FixedArray[u64, 1]=fixed_new()
+	a[0]=99
+	if gs_index_slot(held: 0, free: 0, added: 9, limit: 8, edit answer: a.as_mut_slice())!=0 or a.at(0)!=99: return false
+	if gs_index_slot(held: 0, free: 0, added: 8, limit: 8, edit answer: a.as_mut_slice())!=2 or a.at(0)!=8: return false
+	if gs_band_commit(total: 10, before: 0, after: 0, limit: 9, edit answer: a.as_mut_slice())!=2 or a.at(0)!=8: return false
+	if gs_band_commit(total: 10, before: 1, after: 0, limit: 9, edit answer: a.as_mut_slice())!=0 or a.at(0)!=9: return false
 	if gs_index_slot(held: 7, free: 0, added: 0, limit: 7, edit answer: a.as_mut_slice().take_mut(0))!=0: return false
 	if gs_index_slot(held: 7, free: 0, added: 1, limit: 8, edit answer: a.as_mut_slice())!=2: return false
 	if gs_index_slot(held: 7, free: 0, added: 2, limit: 8, edit answer: a.as_mut_slice())!=0: return false
@@ -112,4 +117,68 @@ fn gs_replay_idxmap(data: Slice[u8]) -> bool:
 		if gs_prepared(edit state: s.as_mut_slice(), op: 5, value: epoch)*3!=data.read_u32_le(p+24): return false
 		if s.at(3)!=as_u64(data.read_u32_le(p+28)): return false
 		if gs_prepared(edit state: s.as_mut_slice(), op: 7, value: 0)!=0 or s.at(2)!=1: return false
+	return n!=0
+
+fn gs_replay_idxcontract(data: Slice[u8]) -> bool:
+	let edge=gs_prepared_contract(peak: 16, held: 4, limit: 16, retain: false)
+	if edge.present!=0 or edge.value!=16: return false
+	let bad=gs_prepared_contract(peak: 16, held: 5, limit: 16, retain: false)
+	if bad.present!=2 or bad.value!=16: return false
+	let keep=gs_prepared_contract(peak: 16, held: 5, limit: 16, retain: true)
+	if keep.present!=0 or keep.value!=16: return false
+	let n=data.len/20
+	for i in 0..<n:
+		let p=i*20
+		let result=gs_prepared_contract(peak: as_u64(data.read_u32_le(p)), held: as_u64(data.read_u32_le(p+4)), limit: 18446744073709551615, retain: data.read_u32_le(p+8)!=0)
+		if result.value!=as_u64(data.read_u32_le(p+12)): return false
+		if result.present!=data.read_u32_le(p+16): return false
+	return n!=0
+fn gs_replay_idxedits(data: Slice[u8]) -> bool:
+	var e: FixedArray[u64, 4]=fixed_new()
+	let max: u64=18446744073709551615
+	if gs_index_edits(edit edits: e.as_mut_slice().take_mut(3), action: 1, free: 0, arrivals: 0, limit: max).present!=3: return false
+	if gs_index_edits(edit edits: e.as_mut_slice(), action: 0, free: 0, arrivals: 0, limit: max).present!=3: return false
+	if gs_index_edits(edit edits: e.as_mut_slice(), action: 8, free: 0, arrivals: 0, limit: max).present!=3: return false
+	e[0]=max-1
+	if gs_index_edits(edit edits: e.as_mut_slice(), action: 1, free: 0, arrivals: 0, limit: max).present!=1: return false
+	if e[0]!=max or e[3]!=1: return false
+	e[1]=3
+	e[2]=2
+	if gs_index_edits(edit edits: e.as_mut_slice(), action: 1, free: 0, arrivals: 0, limit: max).present!=2: return false
+	if gs_index_edits(edit edits: e.as_mut_slice(), action: 2, free: 0, arrivals: 0, limit: 3).present!=2: return false
+	if gs_index_edits(edit edits: e.as_mut_slice(), action: 3, free: 0, arrivals: 0, limit: 2).present!=2: return false
+	if gs_index_edits(edit edits: e.as_mut_slice(), action: 5, free: 0, arrivals: 3, limit: 2).present!=2: return false
+	if e[0]!=max or e[1]!=3 or e[2]!=2 or e[3]!=1: return false
+	let saturated=gs_index_edits(edit edits: e.as_mut_slice(), action: 5, free: 0, arrivals: max, limit: max)
+	if saturated.present!=1 or saturated.value!=max or e[1]!=max: return false
+	if gs_index_edits(edit edits: e.as_mut_slice(), action: 5, free: 4, arrivals: 3, limit: 64).value!=32: return false
+	if gs_index_edits(edit edits: e.as_mut_slice(), action: 5, free: 4, arrivals: 6, limit: 33).value!=33: return false
+	if gs_index_edits(edit edits: e.as_mut_slice(), action: 5, free: 4, arrivals: 6, limit: 34).value!=34: return false
+	let n=data.len/20
+	for i in 0..<n:
+		let p=i*20
+		e[0]=0
+		if gs_index_edits(edit edits: e.as_mut_slice(), action: 1, free: 0, arrivals: 0, limit: max).present!=1: return false
+		if e[0]!=1 or e[1]!=0 or e[2]!=0 or e[3]!=1: return false
+		let insertions=data.read_u32_le(p)
+		let removals=data.read_u32_le(p+4)
+		for j in 0..<insertions:
+			let r=gs_index_edits(edit edits: e.as_mut_slice(), action: 2, free: 1, arrivals: 0, limit: as_u64(insertions))
+			if r.present!=1 or r.value!=as_u64(j): return false
+		for j in 0..<removals:
+			let r=gs_index_edits(edit edits: e.as_mut_slice(), action: 3, free: 0, arrivals: 0, limit: as_u64(removals))
+			if r.present!=1 or r.value!=as_u64(j)+1: return false
+		if e[1]!=as_u64(insertions) or e[2]!=as_u64(removals): return false
+		if gs_index_edits(edit edits: e.as_mut_slice(), action: 4, free: 0, arrivals: 0, limit: max).present!=data.read_u32_le(p+8): return false
+		if gs_index_edits(edit edits: e.as_mut_slice(), action: 6, free: 0, arrivals: 0, limit: max).present!=0: return false
+		if gs_index_edits(edit edits: e.as_mut_slice(), action: 1, free: 0, arrivals: 0, limit: max).present!=1: return false
+		if e[0]!=2 or e[1]!=0 or e[2]!=0 or e[3]!=1: return false
+		if gs_index_edits(edit edits: e.as_mut_slice(), action: 4, free: 0, arrivals: 0, limit: max).present!=1: return false
+		let grow=gs_index_edits(edit edits: e.as_mut_slice(), action: 5, free: 0, arrivals: 3, limit: max)
+		if grow.present!=1 or grow.value!=35 or e[1]!=as_u64(data.read_u32_le(p+12)): return false
+		let next=gs_index_edits(edit edits: e.as_mut_slice(), action: 2, free: 0, arrivals: 0, limit: max)
+		if next.present!=1 or next.value!=as_u64(data.read_u32_le(p+16)): return false
+		if gs_index_edits(edit edits: e.as_mut_slice(), action: 7, free: 0, arrivals: 0, limit: max).present!=1: return false
+		if e[3]!=0 or e[0]!=2 or e[1]!=4: return false
+		if gs_index_edits(edit edits: e.as_mut_slice(), action: 6, free: 0, arrivals: 0, limit: max).present!=1: return false
 	return n!=0

@@ -1,0 +1,318 @@
+from "api.lsrk" import KsGrammar, KsShadowList, KsPackedColor, ks_grammar_new, ks_css_link, ks_shadow_parsers, ks_space_parsers, ks_corner_linked, ks_corner_kind, ks_backdrop_parse, ks_symbols_linked, ks_stroke_parse, ks_css_paint_response
+
+fn ks_ep_read(state: KsGrammar,web: bool,kind: u32,s: Slice[u8]) -> u64:
+	facets fuel
+	var data: FixedArray[u32,80]=fixed_new()
+	let no= ~as_u64(0)
+	if kind<2:
+		let result=ks_shadow_parsers(state:,web:,glyph: kind==1,css: s,edit rows: data.as_mut_slice())
+		if result.status!=0: return no
+		return as_u64(result.count)
+	if kind<4:
+		if not ks_space_parsers(state:,web:,axis: kind==3,css: s,edit dst: data.as_mut_slice()): return no
+		if kind==2: return as_u64(data[3])
+		return as_u64(data[2])
+	if kind==4:
+		var words: FixedArray[u64,4]=fixed_new()
+		if ks_corner_linked(state:,web:,css: s,edit dst: words.as_mut_slice())!=0: return no
+		if ks_corner_kind(words.as_slice())==1: return 1
+		return 0
+	if kind==5:
+		let n=ks_backdrop_parse(state:,css: s,edit dst: data.as_mut_slice())
+		if n>2: return no
+		return as_u64(n)
+	var count: u64=0
+	var event: u32=0
+	for j in 0..<6:
+		var op: u32=0
+		if kind==6: op=ks_symbols_linked(state:,web:,css: s,event:,edit words: data.as_mut_slice())
+		else: op=ks_stroke_parse(state:,web:,css: s,event:,edit words: data.as_mut_slice())
+		if op==0 and kind==6: return count
+		if op==2 and kind==7: return as_u64(data[7])
+		if op!=1: return no
+		let color=ks_css_paint_response(css: s,words: data.as_slice())
+		event=1
+		if color.tag==7: event=2
+		count+=1
+	return no
+
+fn ks_ep_stock(data: Slice[u8]) -> bool:
+	facets fuel
+	let kind=as_u32(data[0])
+	var group=kind
+	if kind<4: group=2+kind/2
+	let css=data.tail(7)
+	var expected=as_u64(data.read_u32_le(3))
+	if data[2]==0: expected= ~as_u64(0)
+	var state=ks_grammar_new()
+	state.flags=3
+	if ks_ep_read(state:,web: true,kind:,s: css)!= ~as_u64(0): return false
+	let native=ks_ep_read(state:,web: false,kind:,s: css)
+	if group==5:
+		if native!= ~as_u64(0) or not ks_css_link(group:,web: false,edit state:): return false
+	else:
+		if native!=expected or ks_css_link(group:,web: false,edit state:): return false
+		if not ks_css_link(group:,web: true,edit state:): return false
+	if ks_css_link(group:,web: true,edit state:) or state.flags!=(3|(as_u64(1)<<group)): return false
+	if ks_ep_read(state:,web: true,kind:,s: css)!=expected: return false
+	return ks_ep_read(state:,web: false,kind:,s: css)==expected
+
+@export_abi
+pub fn test_css_dispatch_guards() -> bool:
+	facets fuel
+	var state=ks_grammar_new()
+	if ks_css_link(group: 1,web: true,edit state:) or ks_css_link(group: 8,web: true,edit state:): return false
+	for i in 2..<8:
+		if not ks_css_link(group: i,web: true,edit state:): return false
+	if state.flags!=252: return false
+	var words: FixedArray[u32,14]=fixed_new()
+	if ks_css_paint_response(css: b"red",words: words.as_slice().take(13)).tag!=7: return false
+	words[11]=3
+	words[12]=2
+	if ks_css_paint_response(css: b"red",words: words.as_slice()).tag!=7: return false
+	words[11]=0
+	words[12]=4
+	if ks_css_paint_response(css: b"red",words: words.as_slice()).tag!=7: return false
+	words[12]=3
+	let color=ks_css_paint_response(css: b"red",words: words.as_slice())
+	return color.tag==0 and color.bits==0xff0000ff
+
+@export_abi
+pub fn test_entry_parsers_0() -> bool:
+	facets fuel
+	return ks_ep_stock(b"\x00\x00\x01\x00\x00\x00\x00\x6e\x6f\x6e\x65")
+
+@export_abi
+pub fn test_entry_parsers_1() -> bool:
+	facets fuel
+	return ks_ep_stock(b"\x00\x01\x01\x01\x00\x00\x00\x31\x70\x78\x20\x32\x70\x78\x20\x72\x65\x64")
+
+@export_abi
+pub fn test_entry_parsers_2() -> bool:
+	facets fuel
+	return ks_ep_stock(b"\x00\x02\x01\x01\x00\x00\x00\x69\x6e\x73\x65\x74\x20\x31\x70\x78\x20\x32\x70\x78\x20\x33\x70\x78\x20\x34\x70\x78\x20\x23\x34\x35\x36")
+
+@export_abi
+pub fn test_entry_parsers_3() -> bool:
+	facets fuel
+	return ks_ep_stock(b"\x00\x03\x01\x02\x00\x00\x00\x31\x70\x78\x20\x32\x70\x78\x20\x72\x65\x64\x2c\x20\x33\x70\x78\x20\x34\x70\x78\x20\x62\x6c\x75\x65")
+
+@export_abi
+pub fn test_entry_parsers_4() -> bool:
+	facets fuel
+	return ks_ep_stock(b"\x00\x04\x00\x00\x00\x00\x00\x31\x70\x78\x20\x72\x65\x64")
+
+@export_abi
+pub fn test_entry_parsers_5() -> bool:
+	facets fuel
+	return ks_ep_stock(b"\x00\x05\x00\x00\x00\x00\x00\x31\x70\x78\x20\x32\x70\x78\x20\x2d\x31\x70\x78\x20\x72\x65\x64")
+
+@export_abi
+pub fn test_entry_parsers_6() -> bool:
+	facets fuel
+	return ks_ep_stock(b"\x01\x00\x01\x00\x00\x00\x00\x6e\x6f\x6e\x65")
+
+@export_abi
+pub fn test_entry_parsers_7() -> bool:
+	facets fuel
+	return ks_ep_stock(b"\x01\x01\x01\x01\x00\x00\x00\x31\x70\x78\x20\x32\x70\x78")
+
+@export_abi
+pub fn test_entry_parsers_8() -> bool:
+	facets fuel
+	return ks_ep_stock(b"\x01\x02\x01\x01\x00\x00\x00\x31\x70\x78\x20\x32\x70\x78\x20\x23\x61\x62\x63")
+
+@export_abi
+pub fn test_entry_parsers_9() -> bool:
+	facets fuel
+	return ks_ep_stock(b"\x01\x03\x01\x01\x00\x00\x00\x31\x70\x78\x20\x32\x70\x78\x20\x33\x70\x78\x20\x63\x75\x72\x72\x65\x6e\x74\x43\x6f\x6c\x6f\x72")
+
+@export_abi
+pub fn test_entry_parsers_10() -> bool:
+	facets fuel
+	return ks_ep_stock(b"\x01\x04\x00\x00\x00\x00\x00\x31\x70\x78")
+
+@export_abi
+pub fn test_entry_parsers_11() -> bool:
+	facets fuel
+	return ks_ep_stock(b"\x01\x05\x00\x00\x00\x00\x00\x31\x70\x78\x20\x32\x70\x78\x2c\x33\x70\x78\x20\x34\x70\x78")
+
+@export_abi
+pub fn test_entry_parsers_12() -> bool:
+	facets fuel
+	return ks_ep_stock(b"\x02\x00\x01\x00\x00\xb4\x42\x39\x30\x64\x65\x67")
+
+@export_abi
+pub fn test_entry_parsers_13() -> bool:
+	facets fuel
+	return ks_ep_stock(b"\x02\x01\x01\x00\x00\x34\x43\x78\x20\x30\x2e\x35\x74\x75\x72\x6e")
+
+@export_abi
+pub fn test_entry_parsers_14() -> bool:
+	facets fuel
+	return ks_ep_stock(b"\x02\x02\x01\x00\x00\xa0\x41\x31\x20\x32\x20\x33\x20\x32\x30\x64\x65\x67")
+
+@export_abi
+pub fn test_entry_parsers_15() -> bool:
+	facets fuel
+	return ks_ep_stock(b"\x02\x03\x01\x00\x00\x70\xc1\x2d\x31\x35\x64\x65\x67\x20\x79")
+
+@export_abi
+pub fn test_entry_parsers_16() -> bool:
+	facets fuel
+	return ks_ep_stock(b"\x02\x04\x01\x00\x00\x00\x00\x30")
+
+@export_abi
+pub fn test_entry_parsers_17() -> bool:
+	facets fuel
+	return ks_ep_stock(b"\x02\x05\x00\x00\x00\x00\x00\x73\x70\x69\x6e")
+
+@export_abi
+pub fn test_entry_parsers_18() -> bool:
+	facets fuel
+	return ks_ep_stock(b"\x03\x00\x01\x00\x00\x00\x00\x78")
+
+@export_abi
+pub fn test_entry_parsers_19() -> bool:
+	facets fuel
+	return ks_ep_stock(b"\x03\x01\x01\x00\x00\x00\x00\x79")
+
+@export_abi
+pub fn test_entry_parsers_20() -> bool:
+	facets fuel
+	return ks_ep_stock(b"\x03\x02\x01\x00\x00\x80\x3f\x2d\x31\x30\x64\x65\x67")
+
+@export_abi
+pub fn test_entry_parsers_21() -> bool:
+	facets fuel
+	return ks_ep_stock(b"\x03\x03\x01\x00\x00\x80\x3f\x30\x20\x30\x20\x2d\x31")
+
+@export_abi
+pub fn test_entry_parsers_22() -> bool:
+	facets fuel
+	return ks_ep_stock(b"\x03\x04\x01\x00\x00\x40\x40\x31\x20\x32\x20\x33")
+
+@export_abi
+pub fn test_entry_parsers_23() -> bool:
+	facets fuel
+	return ks_ep_stock(b"\x03\x05\x00\x00\x00\x00\x00\x69\x6e\x76\x61\x6c\x69\x64")
+
+@export_abi
+pub fn test_entry_parsers_24() -> bool:
+	facets fuel
+	return ks_ep_stock(b"\x04\x00\x01\x01\x00\x00\x00\x72\x6f\x75\x6e\x64")
+
+@export_abi
+pub fn test_entry_parsers_25() -> bool:
+	facets fuel
+	return ks_ep_stock(b"\x04\x01\x01\x00\x00\x00\x00\x62\x65\x76\x65\x6c")
+
+@export_abi
+pub fn test_entry_parsers_26() -> bool:
+	facets fuel
+	return ks_ep_stock(b"\x04\x02\x01\x00\x00\x00\x00\x73\x63\x6f\x6f\x70\x20\x73\x71\x75\x69\x72\x63\x6c\x65")
+
+@export_abi
+pub fn test_entry_parsers_27() -> bool:
+	facets fuel
+	return ks_ep_stock(b"\x04\x03\x01\x01\x00\x00\x00\x73\x75\x70\x65\x72\x65\x6c\x6c\x69\x70\x73\x65\x28\x31\x29")
+
+@export_abi
+pub fn test_entry_parsers_28() -> bool:
+	facets fuel
+	return ks_ep_stock(b"\x04\x04\x00\x00\x00\x00\x00\x69\x6e\x76\x61\x6c\x69\x64")
+
+@export_abi
+pub fn test_entry_parsers_29() -> bool:
+	facets fuel
+	return ks_ep_stock(b"\x04\x05\x00\x00\x00\x00\x00\x72\x6f\x75\x6e\x64\x20\x72\x6f\x75\x6e\x64\x20\x72\x6f\x75\x6e\x64\x20\x72\x6f\x75\x6e\x64\x20\x72\x6f\x75\x6e\x64")
+
+@export_abi
+pub fn test_entry_parsers_30() -> bool:
+	facets fuel
+	return ks_ep_stock(b"\x05\x00\x01\x00\x00\x00\x00\x6e\x6f\x6e\x65")
+
+@export_abi
+pub fn test_entry_parsers_31() -> bool:
+	facets fuel
+	return ks_ep_stock(b"\x05\x01\x01\x01\x00\x00\x00\x62\x6c\x75\x72\x28\x32\x70\x78\x29")
+
+@export_abi
+pub fn test_entry_parsers_32() -> bool:
+	facets fuel
+	return ks_ep_stock(b"\x05\x02\x01\x01\x00\x00\x00\x73\x61\x74\x75\x72\x61\x74\x65\x28\x32\x30\x25\x29")
+
+@export_abi
+pub fn test_entry_parsers_33() -> bool:
+	facets fuel
+	return ks_ep_stock(b"\x05\x03\x01\x02\x00\x00\x00\x62\x6c\x75\x72\x28\x32\x70\x78\x29\x20\x73\x61\x74\x75\x72\x61\x74\x65\x28\x30\x2e\x32\x29")
+
+@export_abi
+pub fn test_entry_parsers_34() -> bool:
+	facets fuel
+	return ks_ep_stock(b"\x05\x04\x00\x00\x00\x00\x00\x62\x6c\x75\x72\x28\x31\x70\x78\x29\x20\x62\x6c\x75\x72\x28\x34\x70\x78\x29")
+
+@export_abi
+pub fn test_entry_parsers_35() -> bool:
+	facets fuel
+	return ks_ep_stock(b"\x05\x05\x00\x00\x00\x00\x00\x6f\x70\x61\x63\x69\x74\x79\x28\x31\x29")
+
+@export_abi
+pub fn test_entry_parsers_36() -> bool:
+	facets fuel
+	return ks_ep_stock(b"\x06\x00\x01\x00\x00\x00\x00\x6e\x6f\x6e\x65")
+
+@export_abi
+pub fn test_entry_parsers_37() -> bool:
+	facets fuel
+	return ks_ep_stock(b"\x06\x01\x01\x01\x00\x00\x00\x72\x65\x64")
+
+@export_abi
+pub fn test_entry_parsers_38() -> bool:
+	facets fuel
+	return ks_ep_stock(b"\x06\x02\x01\x02\x00\x00\x00\x72\x65\x64\x20\x62\x6c\x75\x65")
+
+@export_abi
+pub fn test_entry_parsers_39() -> bool:
+	facets fuel
+	return ks_ep_stock(b"\x06\x03\x01\x03\x00\x00\x00\x72\x65\x64\x20\x23\x61\x62\x63\x20\x62\x6c\x75\x65")
+
+@export_abi
+pub fn test_entry_parsers_40() -> bool:
+	facets fuel
+	return ks_ep_stock(b"\x06\x04\x00\x00\x00\x00\x00\x72\x65\x64\x20\x72\x65\x64\x20\x72\x65\x64\x20\x72\x65\x64")
+
+@export_abi
+pub fn test_entry_parsers_41() -> bool:
+	facets fuel
+	return ks_ep_stock(b"\x06\x05\x00\x00\x00\x00\x00\x75\x6e\x6b\x6e\x6f\x77\x6e")
+
+@export_abi
+pub fn test_entry_parsers_42() -> bool:
+	facets fuel
+	return ks_ep_stock(b"\x07\x00\x01\x00\x00\x00\x40\x32\x70\x78\x20\x72\x65\x64")
+
+@export_abi
+pub fn test_entry_parsers_43() -> bool:
+	facets fuel
+	return ks_ep_stock(b"\x07\x01\x01\x00\x00\x00\x00\x30")
+
+@export_abi
+pub fn test_entry_parsers_44() -> bool:
+	facets fuel
+	return ks_ep_stock(b"\x07\x02\x01\x00\x00\x40\x40\x23\x30\x30\x30\x20\x33\x70\x78")
+
+@export_abi
+pub fn test_entry_parsers_45() -> bool:
+	facets fuel
+	return ks_ep_stock(b"\x07\x03\x01\x00\x00\x80\x3f\x31\x70\x78\x20\x63\x75\x72\x72\x65\x6e\x74\x63\x6f\x6c\x6f\x72")
+
+@export_abi
+pub fn test_entry_parsers_46() -> bool:
+	facets fuel
+	return ks_ep_stock(b"\x07\x04\x00\x00\x00\x00\x00\x2d\x31\x70\x78\x20\x62\x6c\x75\x65")
+
+@export_abi
+pub fn test_entry_parsers_47() -> bool:
+	facets fuel
+	return ks_ep_stock(b"\x07\x05\x00\x00\x00\x00\x00\x72\x65\x64")

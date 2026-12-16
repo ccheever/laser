@@ -7,10 +7,10 @@ from pathlib import Path
 import re
 import sys
 
-from groups import coverage
+from groups import coverage, joined_report
 
 
-def verify(group, fresh):
+def verify(group, fresh, report=None):
     folder = Path(group)
     with Path('GROUPS.tsv').open() as f:
         spec = next(r for r in csv.DictReader(f, delimiter='\t') if r['group'] == group)
@@ -58,6 +58,8 @@ def verify(group, fresh):
     # probe to its own binding module before matching the K function.
     modules = {'page': 'slab', 'slots': 'directory', 'ties': 'ties', 'holds': 'holds'}
     bindings = {'store'} | {modules[k] for k in owners}
+    if group == 'store':
+        bindings.add('schema')
     entries = [name for name in r3['bypass']['rejected']
                if name.partition('.')[0] in bindings and name.partition('.')[2] in funcs]
     if stats['by_rung']['3']['files']:
@@ -80,9 +82,23 @@ def verify(group, fresh):
         assert cases['passed'] == len(cases['cases']) > 0
         assert cases['omissions'] == sum(len(v['rejected']) for v in cases['cases'].values())
         result['rung3']['tools'] = {k: cases[k] for k in ('passed', 'omissions', 'test_sha256')}
+    if (folder/'oracle/cases.tsv').exists():
+        from cases import replay
+        results = fresh.get('verified_cases', {}).get(group)
+        if results is None:
+            # The independent store check calls verify again after its
+            # staged workspace has passed the complete root suite.
+            root = Path(os.environ['LANE_ROOT'])/'scratch/store-joined-check'
+            results = replay(folder, report or root/'combined.json')
+        else:
+            print(group, 'reused unchanged case results from this local build')
+        result['rung3']['case_replay'] = results
+        print(group, results['passed'], 'stock and adapted cases,', results['omissions'], 'omissions')
     print(group, len(rows), 'paths,', len(names), 'families,', len(entries), 'bypasses')
-    (folder/'evidence.json').write_text(json.dumps(result, indent=2)+'\n')
+    destination = joined_report(group) if report else folder/'evidence.json'
+    destination.parent.mkdir(exist_ok=True, parents=True)
+    destination.write_text(json.dumps(result, indent=2)+'\n')
 
 
 if __name__ == '__main__':
-    verify(sys.argv[1], json.loads(Path(sys.argv[2]).read_text()))
+    verify(sys.argv[1], json.loads(Path(sys.argv[2]).read_text()), Path(sys.argv[2]))

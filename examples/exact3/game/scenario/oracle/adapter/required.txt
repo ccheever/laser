@@ -11,6 +11,7 @@ sc_caption
 sc_capture
 sc_cause
 sc_channels
+sc_clock
 sc_condition
 sc_count
 sc_cue_name
@@ -44,6 +45,7 @@ sc_look_request
 sc_matches
 sc_merge_rank
 sc_minimize
+sc_next_player
 sc_observe_text
 sc_observe_value
 sc_observed
@@ -59,6 +61,7 @@ sc_pin_text
 sc_plan
 sc_point
 sc_policy
+sc_preflight
 sc_prepare
 sc_profile
 sc_publish
@@ -83,6 +86,7 @@ sc_start_drive
 sc_step
 sc_target
 sc_target_matches
+sc_ticks
 sc_transfer
 sc_triple
 sc_unit
@@ -96,3 +100,7 @@ sc_wants_record
 sc_why
 sc_worker
 sc_workers
+sc_store_line
+sc_stage_pin
+sc_drive_item
+sc_stage_source

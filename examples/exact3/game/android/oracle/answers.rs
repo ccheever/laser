@@ -49,20 +49,23 @@ fn pressure() {
 }
 
 mod audio;
+mod contacts;
+mod dispatch;
+mod edges;
+mod files;
 mod host;
 mod hosted;
 mod input;
+mod limits;
 mod pump;
 mod readings;
-mod save;
-mod vulkan;
-mod dispatch;
-mod contacts;
 mod ring;
-mod files;
-mod edges;
+mod save;
+#[cfg(any(target_os = "linux", target_os = "android"))]
+mod vulkan;
 fn main() {
     edges::floats();
+    edges::names();
     files::answers();
     ring::answers();
     contacts::answers();
@@ -73,11 +76,13 @@ fn main() {
     host::answers();
     pump::answers();
     save::answers();
+    #[cfg(any(target_os = "linux", target_os = "android"))]
     vulkan::answers();
     pressure();
     keys();
     facts();
     audio::answers();
+    limits::record();
 }
 
 mod k {
@@ -102,6 +107,8 @@ fn keys() {
     }
 }
 
+#[path = "adapter/facts.rs"]
+mod facts_shim;
 fn facts() {
     let mut dst = std::fs::File::create("facts.bin").unwrap();
     let mut checked = 0;
@@ -131,10 +138,13 @@ fn facts() {
                 );
             }
             Err(e) => {
+                let refusal = facts_shim::facts_from_holder_pixels(w, h, d, s).unwrap_err();
+                assert_eq!(refusal.0, e.0, "{w} {h} {d}");
                 words.push(match e.0.as_str(){
                     "Android display density must be finite and positive"=>1,
                     "Android holder dimensions must lie within 1..=8192 pixels"=>2,
                     "supply finite positive view extents and scale, 1 to 8192 pixels per side and nonnegative insets"=>3,
+                    m if m.starts_with("holder pixels [") && m.contains(" rounded to [")=>4,
                     _=>panic!("{e:?}")
                 });
                 words.resize(15, 0);
@@ -202,6 +212,20 @@ fn facts() {
             std::array::from_fn(|_| random(&mut seed)),
             true,
         );
+    }
+    // Just below, at and above the four-pixel recovery limit.
+    for side in [3, 4, 5, 8192] {
+        row(side, 1, f32::MIN_POSITIVE, [0; 4], true);
+        row(1, side, f32::MIN_POSITIVE, [0; 4], true);
+    }
+    // Feed the half-pixel addition run-time operands, including both
+    // adjacent f32 densities at fractional and extreme scales.
+    for scale in [0.125f32, 1., 1.5, 2.625, 3.5, f32::MIN_POSITIVE, f32::MAX] {
+        for d in [scale.next_down(), scale, scale.next_up()] {
+            for w in 1..=8192 {
+                row(w, 8193 - w, std::hint::black_box(d), [0; 4], false);
+            }
+        }
     }
     println!("facts {checked}");
 }

@@ -1,0 +1,26 @@
+fn xcli_ios_test(flags,sdk,profile,dir,code,msg,doc,product,expected: Slice[u8],failed: bool) -> bool:
+	facets fuel
+	var info: FixedArray[u32,8]=fixed_new()
+	for i in 0..<8: info[i]=as_u32(flags[i])
+	var d: FixedArray[u8,2048]=fixed_new()
+	let short=xcli_ios(info: info.as_slice(),sdk:,profile:,dir:,code:,msg:,doc:,product:,failed:,edit d: d.as_mut_slice().take_mut(expected.len-1))
+	if short != -1: return false
+	let n=xcli_ios(info: info.as_slice(),sdk:,profile:,dir:,code:,msg:,doc:,product:,failed:,edit d: d.as_mut_slice().take_mut(expected.len))
+	return n==as_i64(expected.len) and d.as_slice().eq_at(0,expected)
+
+// Private transfer invariants that are invisible after conversion to Rust types.
+pub fn test_xcli_ios_private_loans() -> bool:
+	facets fuel
+	var d: FixedArray[u8,512]=fixed_new()
+	var p: u32=0
+	if xcli_ios_field(doc: b"{}",key: b"missing",edit d: d.as_mut_slice(),edit p:): return false
+	if p!=0: return false
+	let doc=b"{\"native_reasons\":[{\"kind\":\"K\",\"detail\":\"abc\",\"extra\":[]},{\"kind\":\"M\",\"detail\":\"def\"}]}"
+	if xcli_ios_reasons(doc:,detail: true,edit d: d.as_mut_slice().take_mut(4),edit p:): return false
+	p=0
+	if not xcli_ios_reasons(doc:,detail: false,edit d: d.as_mut_slice(),edit p:): return false
+	if p!=1 or d[0]!=50: return false
+	let fields=b"{\"flavor\":\"release\",\"plan_digest\":\"d\",\"host\":null,\"grants\":[],\"entitlements\":\"\",\"privacy_manifest\":\"\",\"symbol_archive\":null}"
+	let paths=b"{\"signed\":false,\"unpinned_host_pack\":false,\"bundle\":\"x\",\"entitlements_path\":\"\",\"cohort_path\":\"\",\"product_path\":\"\",\"build_record_path\":\"\",\"steps\":[]}"
+	let n=xcli_ios_result(doc: fields,product: paths,sdk: b"device",profile: b"direct",release: 0,stamped: true,ready: true,edit d: d.as_mut_slice())
+	return n>0 and d.as_slice().eq_at(8,b"{\"target\":\"ios\",\"release\":false,\"flavor\":\"development\"")

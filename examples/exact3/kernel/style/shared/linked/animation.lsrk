@@ -1,0 +1,18 @@
+pub fn ks_grammar_new() -> KsGrammar:
+	return KsGrammar(flags: 0)
+
+pub fn ks_timeline_is_linked(state: KsGrammar) -> bool:
+	return (state.flags&1)!=0
+
+// One session flag publishes all six public parsers together.
+pub fn ks_timeline_link(edit state: KsGrammar) -> bool:
+	if ks_timeline_is_linked(state): return false
+	state.flags=state.flags|1
+	return true
+
+// Drag, animation, scope, name, range and view inset. The provider's
+// anonymous parser is internal to animation and has no public slot.
+pub fn ks_timeline_grammar(state: KsGrammar,kind: u32,css: Slice[u8],edit values: Slice[u64],edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if kind>=6 or not ks_timeline_is_linked(state) or not num_utf8(css): return -1
+	return ks_timeline_parse(mode: kind,s: css,linked: true,edit v: values,edit dst:)

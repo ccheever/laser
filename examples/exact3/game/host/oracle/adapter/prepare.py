@@ -1,5 +1,6 @@
 """Replace ported bodies in a private workspace. Preserve types and test modules."""
 from pathlib import Path
+import os
 import re
 
 here = Path(__file__).resolve().parent
@@ -64,10 +65,13 @@ write("anchors.rs", anchors[:anchors.index("/// Projects ")] +
 
 # The two executables print every public value. Both compile the same
 # client, with the original Rust values as the independent oracle.
-assert exported and len(set(exported)) == len(exported)
+stock = Path(os.environ["RUST_TREE"]) / "game/host/src"
+expected = sorted(name for file in stock.glob("*.rs")
+                  for name in re.findall(r"^pub const (\w+):", file.read_text(), re.M))
+assert expected and sorted(exported) == expected, ("missing K constants", set(expected) - set(exported))
 Path("constants.rs").write_text("fn main() {\n" + "".join(
     f'    println!("{name}={{}}", exact_game_host::{name});\n'
-    for name in sorted(exported)) + "}\n")
+    for name in expected) + "}\n")
 
 # Isolate the compiler-generated unsafe FFI from the forbid(unsafe_code) crate.
 binding = root / "binding"
