@@ -671,3 +671,9 @@ typed handler rows and argument ranges required for node publication.
   ranges and the upper search half of the lifted action table. Added
   direct checks for all three and the short parameter-name buffer.
   The remaining equivalent branches are in mutation-survivors.tsv.
+* Both runs of the first archive stopped with LSR0102, duplicate
+  function test_cl_attributes_handler_rejections at suite lines 8566
+  and 8845. The focused runner indexes declarations by name and thus
+  missed the duplicate. Renamed the new test handler_fact_ranges,
+  checked the entire suite (zero diagnostics) and repeated the affected
+  shared and handler samples with both declarations present.

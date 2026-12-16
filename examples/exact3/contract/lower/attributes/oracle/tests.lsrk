@@ -1333,7 +1333,7 @@ pub fn test_cl_attributes_handler_lookup_limits() -> bool:
   let r=cl_handlers_lookup(tag:b"textarea",event:b"submit",control:b"",name:b"",form:0,actions:0,root:0,names:b"",ids:ids.as_slice().take(0),props:ids.as_slice().take(0),types:b"",edit table:table.as_mut_slice(),edit reply:reply.as_mut_slice(),edit dst:dst.as_mut_slice())
   return r!=0 and r!=CL_TAGS_BAD and dst.as_slice().eq_at(0,b"lower-handler-tag\x00")
 
-pub fn test_cl_attributes_handler_rejections() -> bool:
+pub fn test_cl_attributes_handler_fact_ranges() -> bool:
   facets fuel
   var visits: Arena[ClOccurrence]=arena_new(0)
   var memo=cl_occ_begin(generation:1)
