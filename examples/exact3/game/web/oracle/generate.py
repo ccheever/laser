@@ -21,14 +21,15 @@ def prepare(game):
         section(web/'src/lib.rs','let at = bytes.len().checked_sub(8);','Ok(Origin::of'),
         'Ok((args,seed)) }',
         'mod linked { use super::*;',
-        section(adapter/'page.rs','fn written','struct Reflection'),
-        "pub fn check<'a>"+(adapter/'schema.rs').read_text().split("fn check<'a>",1)[1],
+        section(adapter/'page.rs','fn written','struct Reflection').replace('exact_game_web::wide','crate::wide'),
+        "pub fn check<'a>"+(adapter/'schema.rs').read_text().split("fn check<'a>",1)[1].replace('fn reason(', 'pub fn reason('),
         section(adapter/'devices.rs','pub fn rows(','#[macro_export]'),
         '}',
         section(web/'src/panic.rs','const CAPACITY','static TAKEN:'),
     ]
     from overlay import gpu_types
     gpu_types(web/'examples')
+    shutil.copyfile(adapter/'wide.rs',web/'examples/web_wide.in')
     shutil.copyfile(adapter/'holding.rs',web/'examples/web_holding.in')
     shutil.copyfile(adapter/'frame.rs',web/'examples/web_frame.in')
     shutil.copyfile(adapter/'event.rs',web/'examples/web_event.in')

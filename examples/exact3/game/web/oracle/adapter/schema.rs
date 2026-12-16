@@ -2,7 +2,7 @@
 mod page;
 use crate::k;
 use exact_game_core::{data::Shape, Data, Game, Publication};
-use page::{buffer, export, extent, part, reflect, render_page, shape, TOO_LARGE};
+use page::{expanded, export, extent, part, reflect, render_page, shape, TOO_LARGE};
 
 /// Renders the JavaScript schema module expected by `game/web/build.mjs`:
 /// `developmentCommands`, `input`, `argumentsShape`, `tickRate`, `seed`, and `names`.
@@ -114,6 +114,32 @@ impl<'a> Bridge<'a> {
 }
 
 fn check<'a>(slot: u32, names: impl Iterator<Item = &'a str>) -> Result<(), String> {
+    let names: Vec<_> = names.collect();
+    if names.iter().fold(0usize, |n, v| n.saturating_add(v.len())) > crate::wide::BLOCK {
+        let mut sorted = Vec::new();
+        for &name in &names {
+            let seen = crate::wide::insert(&mut sorted, name, |i| names[i]).is_some();
+            let mut state = [0; 2];
+            let mut offset = 0;
+            for piece in crate::wide::chunks(name).chain((name.is_empty()).then_some("")) {
+                let code = k::gw_segment(
+                    slot,
+                    name.len() as u64,
+                    offset == 0,
+                    offset + piece.len() == name.len(),
+                    seen,
+                    piece.as_bytes(),
+                    &mut state,
+                )
+                .unwrap();
+                if code != 0 {
+                    return Err(reason(code, slot, name));
+                }
+                offset += piece.len();
+            }
+        }
+        return Ok(());
+    }
     let mut keys = vec![];
     let mut ends = vec![0];
     for name in names {
@@ -134,20 +160,11 @@ fn reason(code: u32, slot: u32, name: &str) -> String {
     let mut text = [0; 12];
     let len = k::gw_namespace(&mut text, slot).unwrap();
     let table = std::str::from_utf8(&text[..len as usize]).unwrap();
-    let Ok(label) = part(0, true, name, "") else {
-        return TOO_LARGE.to_owned();
-    };
-    let Ok(mut dst) = buffer(label.len(), 128 + table.len()) else {
-        return TOO_LARGE.to_owned();
-    };
-    let n = k::gw_reason(
-        &mut dst,
-        code,
-        table.as_bytes(),
-        label.as_bytes(),
-        u32::try_from(name.len()).unwrap(),
-    )
-    .unwrap();
-    dst.truncate(n as usize);
-    String::from_utf8(dst).unwrap()
+    let mut dst = [0; 192];
+    let n = k::gw_reason(&mut dst, code, table.as_bytes(), b"@", name.len() as u64).unwrap();
+    if code == 2 {
+        return String::from_utf8(dst[..n as usize].to_vec()).unwrap();
+    }
+    let label = part(0, true, name, "").unwrap();
+    expanded(&dst[..n as usize], &[(&label, 0)])
 }

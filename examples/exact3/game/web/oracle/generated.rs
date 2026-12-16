@@ -8,6 +8,8 @@ use exact_game_core::{
 };
 use exact_game_session::{refusal, Bindings, Refusal};
 use ffi as k;
+#[path = "web_wide.in"]
+mod wide;
 use std::{collections::BTreeSet, fmt::Write};
 
 const SEED: u64 = 0x7432_ded0_b92a_e375;
@@ -30,6 +32,11 @@ impl Random {
 fn wire(bytes: &[u8]) {
     let mut parts = [0; 3];
     let code = k::gw_adopt(bytes, usize::BITS == 32, &mut parts).unwrap();
+    let mut split = [0; 3];
+    assert_eq!(wide::header(bytes, usize::BITS == 32, &mut split), code);
+    if code == 0 {
+        assert_eq!(split, parts)
+    }
     match parse_adopt_payload(bytes) {
         Ok((args, word, tail)) => {
             assert_eq!(code, 0);
@@ -80,6 +87,8 @@ fn wire(bytes: &[u8]) {
 }
 
 fn parse_actions(bytes: &[u8]) {
+    let streamed = wide::actions(bytes, 5 + bytes.len() % 17);
+    assert_eq!(streamed, std::str::from_utf8(bytes).ok().map(actions));
     let mut triples = vec![0; bytes.len() + 3];
     let n = k::gw_actions(bytes, &mut triples).unwrap();
     match std::str::from_utf8(bytes) {
@@ -147,6 +156,33 @@ fn text_case(name: &str, slot: u32, other: &str, tick: u64) {
         escape_json(name)
     );
     assert_eq!(&b[..n as usize], expected.as_bytes());
+    let mut dst = Vec::new();
+    wide::adopted(&mut dst, "ok", tick, tick, Some(name));
+    assert_eq!(dst, expected.as_bytes());
+    dst.clear();
+    wide::holding(&mut dst, slot as u8, name);
+    assert_eq!(dst, format!("{slot}\t{name}\n").as_bytes());
+    assert_eq!(
+        linked::part(0, true, name, "").unwrap(),
+        format!("{name:?}")
+    );
+    let mut state = [0; 2];
+    let code = k::gw_segment(
+        slot,
+        name.len() as u64,
+        true,
+        true,
+        false,
+        name.as_bytes(),
+        &mut state,
+    )
+    .unwrap();
+    let got = if code == 0 {
+        Ok(())
+    } else {
+        Err(linked::reason(code, slot, name))
+    };
+    assert_eq!(got, check(table, [name].into_iter()));
     let mut receipt = Receipt::new();
     let mut dst = [0; 1024];
     let mut state = 0;
@@ -412,7 +448,7 @@ fn main() {
         count += 1;
     }
     println!(
-        "{count} cases each: adopt seed omit actions binding validate adopted receipt mode time event look frame physical holding placement axis"
+        "{count} cases each: adopt seed omit actions binding validate adopted receipt mode time event look frame physical holding placement axis header lines segment labels json_chunks holding_chunks"
     );
 }
 

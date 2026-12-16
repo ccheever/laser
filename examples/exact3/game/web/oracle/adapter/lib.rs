@@ -20,6 +20,9 @@ mod holding;
 mod reload;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod schema;
+#[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]
+#[doc(hidden)]
+pub mod wide;
 pub use bridge::{bridge_holding, bridge_messages, Bridge, HostRecord};
 #[cfg(any(target_arch = "wasm32", test))]
 #[doc(hidden)]

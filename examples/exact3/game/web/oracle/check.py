@@ -164,8 +164,19 @@ def trace(game,adapted):
 
 def edge_cases(game):
     shutil.copyfile('oracle/edges.rs',game/'web/examples/edges.rs')
+    if game.parent.name=='adapt':
+        # The healthy release decision normally controls an invisible drop.
+        path=game/'web/examples/edges.rs'
+        path.write_text(path.read_text().replace('fn main() {',
+            'fn main() { assert!(exact_game_web::release(&Session::new(1,0)));'))
     values=example(game,"edges")
     assert values==Path("oracle/edges.txt").read_text(),values
+    held=[example(game,"edges","--",str(i)) for i in range(2)]
+    assert held[0]!=held[1]
+    if game.parent.name=='stock':
+        for i,v in enumerate(held): (work/f'player{i}').write_text(v)
+    else:
+        for i,v in enumerate(held): assert (work/f'player{i}').read_text()==v
     return len(values.splitlines())
 
 def wasm(game,name):
@@ -214,6 +225,8 @@ def wasm_suite(exports):
         os.environ["PATH"]=saved
 
 stage(2)
+from review import review
+log['audit']=review()
 log["coverage"]=coverage(next((d for d in here.parents if d.name=="exact3"),here),ref)
 os.environ["WEB_ABI"]=str(work/"abi/web.rs")
 run("rustc","--edition","2021","-O","-L","native=.","-l","static=web",here/"oracle/unicode.rs","-o","unicode")

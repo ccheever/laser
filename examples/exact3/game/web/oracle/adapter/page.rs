@@ -12,25 +12,27 @@ pub(crate) const TOO_LARGE: &str = "web schema exceeds 32-bit storage";
 pub(crate) fn extent(n: usize, extra: usize) -> Result<u32, String> {
     u32::try_from(k::gw_extent(n as u64, extra as u64).unwrap()).map_err(|_| TOO_LARGE.to_owned())
 }
-pub(crate) fn buffer(n: usize, extra: usize) -> Result<Vec<u8>, String> {
-    let capacity = extent(n, extra)? as usize;
-    let mut dst = Vec::new();
-    dst.try_reserve_exact(capacity)
-        .map_err(|_| TOO_LARGE.to_owned())?;
-    dst.resize(capacity, 0);
-    Ok(dst)
+pub(crate) fn expanded(pattern: &[u8], fields: &[(&str, u32)]) -> String {
+    let mut dst = vec![];
+    exact_game_web::wide::expand(&mut dst, pattern, fields);
+    String::from_utf8(dst).unwrap()
 }
 pub(crate) fn export(slot: u32, value: &str, number: u64) -> Result<String, String> {
-    let mut dst = buffer(value.len(), 64)?;
-    let n = k::gw_export(&mut dst, slot, value.as_bytes(), number).unwrap();
-    Ok(written(dst, n))
+    let mut dst = [0; 96];
+    let n = k::gw_export(&mut dst, slot, b"@", number).unwrap();
+    Ok(expanded(&dst[..n as usize], &[(value, 0)]))
 }
 pub(crate) fn part(mode: u32, first: bool, key: &str, value: &str) -> Result<String, String> {
-    let n = extent(key.len(), value.len())?;
-    let size = usize::try_from(u64::from(n) * 6).map_err(|_| TOO_LARGE.to_owned())?;
-    let mut dst = buffer(size, 64)?;
-    let n = k::gw_part(&mut dst, mode, first, key.as_bytes(), value.as_bytes()).unwrap();
-    Ok(written(dst, n))
+    let mut dst = [0; 96];
+    let n = k::gw_part(&mut dst, mode, first, b"@", b"%").unwrap();
+    Ok(expanded(
+        &dst[..n as usize],
+        &[(key, 1), (value, if mode == 4 { 1 } else { 0 })],
+    ))
+}
+// Exact-name predicates in the shape protocol inspect at most eight bytes.
+fn prefix(name: &str) -> &[u8] {
+    &name.as_bytes()[..name.len().min(9)]
 }
 struct Reflection {
     caps: Option<(u32, u32)>,
@@ -46,7 +48,7 @@ impl Reflection {
                 0 => break,
                 1 => {
                     if self.check {
-                        let code = k::gw_payload(parent, tag, name.as_bytes()).unwrap();
+                        let code = k::gw_payload(parent, tag, prefix(name)).unwrap();
                         if code != 0 {
                             return Err(code);
                         }
@@ -61,7 +63,7 @@ impl Reflection {
                 close => close,
             };
             let label = part(0, true, name, "").map_err(|_| 8u32)?;
-            let mut dst = buffer(label.len(), 64).map_err(|_| 8u32)?;
+            let mut dst = [0; 64];
             let (seq, string) = self.caps.unwrap_or_default();
             let n = k::gw_shape(
                 &mut dst,
@@ -71,10 +73,11 @@ impl Reflection {
                 self.caps.is_some(),
                 seq,
                 string,
-                label.as_bytes(),
+                b"@",
             )
             .unwrap();
-            self.text.push_str(&written(dst, n));
+            self.text
+                .push_str(&expanded(&dst[..n as usize], &[(&label, 0)]));
         }
         Ok(())
     }
@@ -127,18 +130,22 @@ pub(crate) fn render_page<G: Game>(
     let more = [arguments, InputEvent::shape()];
     let names = sidecar(&G::registration(), &more)?;
     extent(names.len(), 0)?;
+    // The first component is a hex id (18 bytes), input or arguments.
+    // Any scope separator occurs within the first 32 bytes.
     let maps = names
         .iter()
-        .map(|(id, (name, _))| k::gw_maps(id.as_bytes(), name.as_bytes()).unwrap())
+        .map(|(id, (name, _))| {
+            k::gw_maps(&id.as_bytes()[..id.len().min(32)], prefix(name)).unwrap()
+        })
         .sum();
     let mut rows = String::new();
     for (id, (name, s)) in names {
         if k::gw_include(
             compact_maps,
             maps,
-            k::gw_scoped(id.as_bytes()).unwrap(),
+            k::gw_scoped(&id.as_bytes()[..id.len().min(32)]).unwrap(),
             matches!(s, Some(Shape::Record(_))),
-            name.as_bytes(),
+            prefix(name),
         )
         .unwrap()
         {
