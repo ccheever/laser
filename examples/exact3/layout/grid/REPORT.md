@@ -113,7 +113,7 @@ paths changed. The archive and the source checkout each kept all 466
 group files unchanged. The additional job checks landed during this
 run. They passed separately and in the updated Rust-free build.
 
-The [latest combined run](evidence.json) used an archive of d95723054c
+The [committed combined run](evidence.json) used an archive of d95723054c
 with the lead's fixed result checks staged before commit 733998ebfe.
 Both workers ran on 3214567e. It took 18 minutes 5 seconds. The joined
 solver, all 16 substitutions, replays, native comparisons and stock
@@ -145,6 +145,31 @@ Four repository checks across fa443aaa8a and a6e1d8e3d7 passed 22 of
 60-second gate limit. Running `python3 ref-check` separately passed
 with 337 documents and 2,371 references in 66,377 files. There were
 zero errors and zero unchecked references.
+
+The follow-up [fixed driver](oracle/fixed.py) separates a stale input
+from a changed mutation target. A pin or script change alone starts
+no automatic sweeps. If only some files in a fixed group are eligible,
+the run stops before sweeping unchanged files. The provider needs
+matching evidence or the coordinated freeze. All 585 faults map to
+68 files. The highest count on one file was 27. The eight driver
+tests passed. Five sets of unchanged witnesses passed the new native
+probe. These tests added no refusal claims. The Rust-free build on
+c13671638f passed with the same 30 imports and 16 job cases.
+
+The repeat from a clean archive of 3ac7c20ba1 passed in about
+17 minutes, including 65 grid tests, 192 enabled block tests,
+2,396 support rows and 4,205 tests per arm. The only capture differences
+were placement elapsed time and temporary paths. The 466 group files
+kept their contents and modification times. The guard landed while
+that run was in progress. Repeating the staging step on c13671638f
+matched all 287 provider files checked and the named-line outcomes.
+
+On eed1f992f3 the first repository gate reported ETIMEDOUT in caps
+tests, issues and references. The second timed out in references.
+Running all four commands separately passed seven budget categories,
+22 validation cases, issue formatting and 2,371 references across
+337 documents in 66,378 files. The reference scan reported zero
+errors and zero unchecked entries.
 
 The individual interface captures remain on 335a4d45. The
 [post-merge run](oracle/seam-runs/adopted.json) and the combined
