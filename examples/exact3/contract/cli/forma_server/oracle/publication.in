@@ -34,6 +34,12 @@ pub fn test_cli_record_shape() -> bool:
 	rows[2]=4
 	if cli_forma_sync_parents(data: b"x",rows: rows.as_slice(),edit dirs: dirs.as_mut_slice())!=-2: return false
 	if cli_forma_record(data: b"x",rows: rows.as_slice(),edit dst: dst.as_mut_slice())!=-1: return false
-	for i in 0..<62:
-		if cli_forma_record(data: b"",rows: rows.as_slice().take(0),edit dst: dst.as_mut_slice().take_mut(i))==-2: return false
+	rows[2]=0
+	let expected=b"{\"renames\":[{\"before\":\"\",\"digest\":\"\",\"file\":\"\",\"tmp\":\"\"}]}"
+	for i in 0..<expected.len:
+		if cli_forma_record(data: b"",rows: rows.as_slice(),edit dst: dst.as_mut_slice().take_mut(i))!=-1: return false
+	if cli_forma_record(data: b"",rows: rows.as_slice(),edit dst: dst.as_mut_slice().take_mut(expected.len))!=as_i64(expected.len): return false
+	if not dst.as_slice().eq_at(0,expected): return false
+	rows[4]=1
+	if cli_forma_record(data: b"\xff",rows: rows.as_slice(),edit dst: dst.as_mut_slice())!=-1: return false
 	return true

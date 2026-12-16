@@ -3,3 +3,7 @@ journal.lsrk	39	<	<=	A successful parse of any JSON value emits a root node of s
 design.lsrk	32	>	>=	When size equals dst.len the remaining capacity is zero. The following test always rejects it because the appended app.contract takes 12 or 13 bytes. Exact fits of the full destination are checked separately.
 startup.lsrk	8	>	>=	A path the exact length of its canonical root is either unequal or the root itself. The latter is rejected for having no relative file component both for / and for longer roots.
 admission.lsrk	27	>	>=	The preceding equality branch breaks out of this loop for c equal to zero. The remaining comparisons see only positive or negative ordering.
+publication.lsrk	15	<	<=	A valid JSON string always has two quotes and nonnegative payload length. base_quote returns at least two on success and a negative error on failure.
+publication.lsrk	60	>	>=	Validated filenames have only normal relative components. cli_parent drops at least the last component, so the parent is always strictly shorter. The invalid sentinel exceeds the input length.
+publication.lsrk	70	<	<=	The immediately preceding c==0 branch breaks on a duplicate directory. This comparison only sees strictly positive or negative ordering.
+publication.lsrk	10	false	true	base_append sets the sticky cursor error on failure. All subsequent key writes and the mandatory closing brace use this same cursor and fail. Swept every insufficient capacity of a one-record output.
