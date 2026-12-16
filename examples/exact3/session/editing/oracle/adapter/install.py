@@ -62,6 +62,9 @@ def prepare_calls(tree):
     helpers+="    source\n}\n"
     (examples/"fixture.rs").write_text(helpers)
     (examples/"component.rs").write_text(Path("oracle/component.rs").read_text())
+    (examples/"stock_instruction.rs").write_text(source[source.index("fn single_value("):source.index("pub(super) struct Calls")])
+    (examples/"generate.rs").write_text(Path("oracle/generate.rs").read_text())
+    (examples/"header_probe.rs").write_text(Path("oracle/adapter/header.rs").read_text())
     compiled=source[source.index("pub(super) struct Compiled"):source.index("impl Compiled",source.index("pub(super) struct Compiled"))]
     (examples/"compiled.rs").write_text(compiled)
     original=source[source.index("fn single_value("):source.index("#[cfg(test)]")]

@@ -109,6 +109,8 @@ fn trace(case: &str, before: &str, after: &str) {
     drop(lease);
 }
 
+#[cfg(adapted)]
+mod generate;
 mod choice;
 mod component;
 mod compiler;

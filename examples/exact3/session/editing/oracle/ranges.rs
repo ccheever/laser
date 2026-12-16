@@ -231,8 +231,9 @@ pub fn generated() {
         }
         count += 1;
     }
+    let (headers,rejected)=crate::generate::compare();
     println!(
         "{}",
-        serde_json::json!({"iterations":count,"invalid_utf8":bad})
+        serde_json::json!({"iterations":count,"invalid_utf8":bad,"headers":headers,"instructions":headers,"compiler_diagnostics":headers,"input_diagnostics":headers,"names":headers,"invalid_instructions":rejected})
     );
 }

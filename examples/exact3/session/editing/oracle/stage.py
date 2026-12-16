@@ -9,6 +9,7 @@ def stage(dest,mode,report):
             snapshot=sorted(Path("../../base/snapshot").glob("[0-9][0-9][0-9]"))[-1]
             assert text.read_bytes()==(snapshot/text.name).read_bytes()
             report["base"]=snapshot.name
+            print(text.name,"matches base",snapshot.name,flush=True)
         shutil.copyfile(text,dest/text.name)
     for name in ("source_path","staged","calls","visit","source_index","target_name","targets","compiled","slots"):
         provider=Path("../shared",name+".lsrk")
