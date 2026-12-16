@@ -1,0 +1,74 @@
+fn cli_vnext_pages_match(src, expected: Slice[u8], edit stack: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  var words: FixedArray[u32, 10]=fixed_new()
+  var pos: u32=0
+  var line: u32=1
+  var col: u32=1
+  var index: u32=0
+  var offset: u32=0
+  while true:
+    let p=cli_vnext_page(src:, pos:, line:, col:, index:, edit words: words.as_mut_slice(), edit stack:)
+    if p.count>2 or p.count*20>expected.len-offset: return false
+    for i in 0..<p.count*5:
+      if words[i]!=expected.read_u32_le(offset+i*4): return false
+    offset+=p.count*20
+    if p.status==CS_OK: return offset==expected.len and p.pos==src.len
+    if p.status!=CS_RAW_FULL or p.count!=2 or p.pos<=pos: return false
+    pos=p.pos
+    line=p.line
+    col=p.col
+    index=p.index
+  return false
+
+pub fn test_cli_vnext_cases_page_limits() -> bool:
+  var w: FixedArray[u32, 10]=fixed_new()
+  var s: FixedArray[u32, 3]=fixed_new()
+  let max: u32=4294967295
+  let data=b". 3.5\n"
+  let a=cli_vnext_page(src: data,pos: 0,line: 1,col: 1,index: 0,edit words: w.as_mut_slice(),edit stack: s.as_mut_slice())
+  if a.status!=2 or a.pos!=2 or a.index!=1 or a.count!=2 or a.col!=3 or a.line!=1: return false
+  let b=cli_vnext_page(src: data,pos: 2,line: 1,col: 3,index: 1,edit words: w.as_mut_slice().take_mut(5),edit stack: s.as_mut_slice())
+  if b.status!=2 or b.index!=0 or b.pos!=3 or b.count!=1 or b.col!=4 or w[0]!=6: return false
+  let end=cli_vnext_page(src: data,pos: 5,line: max-1,col: max,index: 1,edit words: w.as_mut_slice(),edit stack: s.as_mut_slice())
+  if end.status!=0 or end.index!=0 or end.pos!=6 or end.line!=max or end.col!=1 or end.count!=1: return false
+  let eof=cli_vnext_page(src: data,pos: 6,line: max,col: max,index: 1,edit words: w.as_mut_slice().take_mut(0),edit stack: s.as_mut_slice())
+  if eof.status!=0 or eof.count!=0 or eof.index!=1: return false
+  let wide=cli_vnext_page(src: b"x",pos: 0,line: 1,col: max-1,index: 0,edit words: w.as_mut_slice(),edit stack: s.as_mut_slice())
+  if wide.status!=0 or wide.col!=max: return false
+  let bom=cli_vnext_page(src: b"\xef\xbb\xbf",pos: 0,line: 1,col: 1,index: 1,edit words: w.as_mut_slice(),edit stack: s.as_mut_slice())
+  if bom.status!=0 or bom.index!=1 or bom.col!=4: return false
+  let empty=cli_vnext_page(src: b"",pos: 0,line: 1,col: 1,index: 0,edit words: w.as_mut_slice(),edit stack: s.as_mut_slice())
+  return empty.status==0 and empty.count==0 and empty.pos==0
+
+pub fn test_cli_vnext_cases_page_refusals() -> bool:
+  var w: FixedArray[u32, 10]=fixed_new()
+  var s: FixedArray[u32, 3]=fixed_new()
+  let max: u32=4294967295
+  let bytes=b"x\xff"
+  let utf=cli_vnext_page(src: bytes,pos: 0,line: 1,col: 1,index: 0,edit words: w.as_mut_slice().take_mut(0),edit stack: s.as_mut_slice())
+  if utf.status!=1 or utf.pos!=1 or utf.count!=0: return false
+  let short=cli_vnext_page(src: b"`",pos: 0,line: 1,col: 1,index: 0,edit words: w.as_mut_slice().take_mut(4),edit stack: s.as_mut_slice().take_mut(0))
+  if short.status!=2 or short.count!=0 or short.pos!=0: return false
+  let lit=b"x`\x24{x}`"
+  let stalled=cli_vnext_page(src: lit,pos: 0,line: 1,col: 1,index: 0,edit words: w.as_mut_slice(),edit stack: s.as_mut_slice().take_mut(1))
+  if stalled.status!=3 or stalled.pos!=1 or stalled.count!=1 or stalled.col!=2: return false
+  let resumed=cli_vnext_page(src: lit,pos: 1,line: 1,col: 2,index: 0,edit words: w.as_mut_slice(),edit stack: s.as_mut_slice().take_mut(2))
+  if resumed.status!=0 or resumed.pos!=lit.len or resumed.count!=1 or w[0]!=9: return false
+  let split=cli_vnext_page(src: b"\xc3\xa9",pos: 1,line: 1,col: 1,index: 0,edit words: w.as_mut_slice(),edit stack: s.as_mut_slice())
+  if split.status!=1 or split.pos!=1: return false
+  let next=cli_vnext_page(src: b"x\xc3\xa9",pos: 1,line: 1,col: 2,index: 0,edit words: w.as_mut_slice(),edit stack: s.as_mut_slice())
+  if next.status!=0 or next.pos!=3 or next.col!=4: return false
+  let line=cli_vnext_page(src: b"\n",pos: 0,line: max,col: 1,index: 0,edit words: w.as_mut_slice(),edit stack: s.as_mut_slice())
+  if line.status!=7 or line.pos!=0 or line.count!=0: return false
+  let col=cli_vnext_page(src: b"x",pos: 0,line: 1,col: max,index: 0,edit words: w.as_mut_slice(),edit stack: s.as_mut_slice())
+  if col.status!=7 or col.pos!=0 or col.count!=0: return false
+  let pos=cli_vnext_page(src: b"x",pos: max,line: 1,col: 1,index: 0,edit words: w.as_mut_slice(),edit stack: s.as_mut_slice())
+  if pos.status!=7: return false
+  let bad=cli_vnext_page(src: b"",pos: 1,line: 1,col: 1,index: 0,edit words: w.as_mut_slice(),edit stack: s.as_mut_slice())
+  if bad.status!=7: return false
+  let bad_line=cli_vnext_page(src: bytes,pos: 0,line: 0,col: 1,index: 0,edit words: w.as_mut_slice(),edit stack: s.as_mut_slice())
+  if bad_line.status!=7: return false
+  let bad_col=cli_vnext_page(src: bytes,pos: 0,line: 1,col: 0,index: 0,edit words: w.as_mut_slice(),edit stack: s.as_mut_slice())
+  if bad_col.status!=7: return false
+  let bad_index=cli_vnext_page(src: bytes,pos: 0,line: 1,col: 1,index: 2,edit words: w.as_mut_slice(),edit stack: s.as_mut_slice())
+  return bad_index.status==7

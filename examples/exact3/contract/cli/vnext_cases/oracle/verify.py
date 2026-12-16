@@ -32,4 +32,5 @@ def verify(run, work, laser, modules):
                                    ('wasm_build',wasm,r'LEAN (\d+)/(\d+)')]:
             approved,total = map(int,re.search(pattern,text).groups())
             counts[module][key]=dict(approved=approved,residual=total-approved)
+    assert sum(m['passed'] for m in counts.values())==data['passed']
     return dict(arms=data['arms'],passed=data['passed'],modules=counts)

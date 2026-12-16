@@ -19,9 +19,13 @@ def adapter(work, tree, root):
     sp.run(['rustc', '--edition=2024', '--crate-type=rlib', '--crate-name', 'vnext_ffi',
             'abi/scanner.rs', '-L', 'native=.', '-l', 'static=scanner', '-o', 'libvnext_ffi.rlib'],
            cwd=work, check=True)
-    return dict(os.environ, VNEXT_STAGE=str(work),
-                RUSTDOCFLAGS=os.environ.get('RUSTDOCFLAGS','')+' -L dependency='+str(work),
-                RUSTC_WORKSPACE_WRAPPER=str(root/'oracle/adapter/wrapper.py'))
+    env = dict(os.environ, VNEXT_STAGE=str(work),
+               RUSTC_WORKSPACE_WRAPPER=str(root/'oracle/adapter/wrapper.py'))
+    flags = env.pop('RUSTDOCFLAGS','').split()
+    if 'CARGO_ENCODED_RUSTDOCFLAGS' in env:
+        flags = env['CARGO_ENCODED_RUSTDOCFLAGS'].split('\x1f')
+    env['CARGO_ENCODED_RUSTDOCFLAGS'] = '\x1f'.join(flags+['-L','dependency='+str(work)])
+    return env
 
 
 def suite(work, tree, env, name, args):
@@ -66,7 +70,7 @@ def check_binaries(work, tree, suites):
             assert targets, key
             for name, binary in targets:
                 with (tree/binary).open('rb') as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as data:
-                    assert (data.find(b'laser_cs_scan_raw') >= 0) == (arm=='joined'), (arm,name)
+                    assert (data.find(b'laser_cli_vnext_page') >= 0) == (arm=='joined'), (arm,name)
             if arm=='joined':
                 linked[key] = [name for name,_ in targets]
     return linked

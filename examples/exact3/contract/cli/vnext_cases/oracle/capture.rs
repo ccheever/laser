@@ -190,9 +190,9 @@ pub fn parse_cst(src: &str) -> contract_syntax::CstNode {
         events.extend([
             0,
             node.kind as u32,
-            node.start as u32,
+            u32::try_from(node.start).expect("CST byte offset exceeds u32"),
             0,
-            node.end as u32,
+            u32::try_from(node.end).expect("CST byte offset exceeds u32"),
             0,
         ]);
         for child in &node.children {
@@ -200,7 +200,14 @@ pub fn parse_cst(src: &str) -> contract_syntax::CstNode {
                 CstChild::Node(n) => visit(n, events, hit, ids, src),
                 CstChild::Token(t) => {
                     assert_eq!(t.text, &src[t.start..t.end]);
-                    events.extend([1, t.kind as u32, t.start as u32, 0, t.end as u32, 0]);
+                    events.extend([
+                        1,
+                        t.kind as u32,
+                        u32::try_from(t.start).expect("CST byte offset exceeds u32"),
+                        0,
+                        u32::try_from(t.end).expect("CST byte offset exceeds u32"),
+                        0,
+                    ]);
                 }
             }
         }

@@ -38,3 +38,27 @@ pub fn test_cli_vnext_cases_repair_limits() -> bool:
   if cli_vnext_apply(source: data,revision: rev,text: b"!",rows: rows.as_slice().take(5),edit dst: dst.as_mut_slice().take_mut(3))!= -1: return false
   if cli_vnext_apply(source: data,revision: rev,text: b"!",rows: rows.as_slice().take(5),edit dst: dst.as_mut_slice().take_mut(4))!=4294967300: return false
   return dst.as_slice().eq_at(0,b"\xc3\xa9a!")
+
+pub fn test_cli_vnext_cases_repair_precedence() -> bool:
+  let rev=b"sha256:805c58e80d5a6f66d9bed65cfb771031235943ef48fbe5c18b823df952da92c4"
+  let data=b"\xc3\xa9a"
+  var rows: FixedArray[u32, 5]=fixed_new()
+  var dst: FixedArray[u8, 3]=fixed_new()
+  rows[1]=4294967295
+  rows[2]=4294967295
+  if cli_vnext_apply(source: data,revision: rev.take(70),text: b"",rows: rows.as_slice(),edit dst: dst.as_mut_slice().take_mut(0))!= -3: return false
+  if cli_vnext_apply(source: data,revision: rev,text: b"",rows: rows.as_slice(),edit dst: dst.as_mut_slice().take_mut(0))!= -2: return false
+  rows[0]=1
+  if cli_vnext_apply(source: data,revision: b"",text: b"",rows: rows.as_slice(),edit dst: dst.as_mut_slice())!=3: return false
+  rows[0]=2
+  if cli_vnext_apply(source: data,revision: b"",text: b"",rows: rows.as_slice(),edit dst: dst.as_mut_slice().take_mut(2))!= -1: return false
+  rows[0]=0
+  rows[1]=0
+  rows[2]=3
+  rows[4]=3
+  if cli_vnext_apply(source: data,revision: rev,text: data,rows: rows.as_slice(),edit dst: dst.as_mut_slice())!=4294967299: return false
+  rows[4]=4294967295
+  if cli_vnext_apply(source: data,revision: rev,text: data,rows: rows.as_slice(),edit dst: dst.as_mut_slice().take_mut(0))!= -2: return false
+  rows[4]=0
+  if cli_vnext_apply(source: data,revision: rev,text: b"",rows: rows.as_slice(),edit dst: dst.as_mut_slice().take_mut(0))!=4294967296: return false
+  return cli_vnext_apply(source: data,revision: b"",text: b"",rows: rows.as_slice().take(0),edit dst: dst.as_mut_slice())==3

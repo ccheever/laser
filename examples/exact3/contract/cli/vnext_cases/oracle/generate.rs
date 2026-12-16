@@ -1,6 +1,11 @@
 // Cross-check the same ABI that supplies the scanner to the integrated tests.
 include!("abi/scanner.rs");
 use contract_syntax::lex_raw::scan_raw;
+mod paged {
+    use crate as vnext_ffi;
+    use contract_syntax::lex_raw::{RawKind, RawToken};
+    include!("adapter.rs");
+}
 
 fn main() {
     let mut seed = 0x1223_1259_1261u64;
@@ -8,7 +13,7 @@ fn main() {
         seed ^= seed << 13;
         seed ^= seed >> 7;
         seed ^= seed << 17;
-        seed as usize
+        usize::try_from(seed).unwrap()
     };
     let parts = [
         "",
@@ -73,16 +78,33 @@ fn main() {
     let mut inputs = 0;
     let mut invalid = 0;
     let mut tokens = 0u64;
-    for i in 0..1_000_000 {
+    let mut paged_inputs = 0;
+    let mut retries = 0;
+    for i in 0..1_000_020 {
         data.clear();
         for _ in 0..next() % 14 {
             data.extend_from_slice(parts[next() % parts.len()].as_bytes());
         }
         if i % 23 == 0 {
-            data.push((i % 256) as u8)
+            data.push(u8::try_from(i % 256).unwrap())
         }
         if i % 100_000 == 99999 {
             data.extend(std::iter::repeat_n(b'a', 65_536));
+        }
+        if (1_000_000..1_000_010).contains(&i) {
+            data.clear();
+            for _ in 0..(128 + i % 10) {
+                data.extend_from_slice(b"`${");
+            }
+            data.push(b'x');
+            for _ in 0..(128 + i % 10) {
+                data.extend_from_slice(b"}`");
+            }
+            retries += 1;
+        }
+        if i >= 1_000_010 {
+            data.clear();
+            data.extend_from_slice(". 3.5\n".repeat(4097 + i % 10).as_bytes());
         }
         stack.resize(data.len() + 1, 0);
         words.resize(5 * data.len(), 0);
@@ -90,6 +112,8 @@ fn main() {
         match std::str::from_utf8(&data) {
             Ok(s) => {
                 let expected = scan_raw(s);
+                let actual = paged::scan_raw(s);
+                assert_eq!(actual, expected, "paged input {i} {s:?}");
                 assert_eq!(
                     (
                         got.status,
@@ -111,6 +135,12 @@ fn main() {
             }
             Err(e) => {
                 invalid += 1;
+                let page = ffi::cli_vnext_page(&data, 0, 1, 1, 0, &mut [], &mut []).unwrap();
+                assert_eq!(
+                    (page.status, usize::try_from(page.pos).unwrap(), page.count),
+                    (1, e.valid_up_to(), 0),
+                    "paged input {i} {data:?}"
+                );
                 assert_eq!(
                     (got.status, got.progress as usize, got.count),
                     (1, e.valid_up_to(), 0),
@@ -118,10 +148,11 @@ fn main() {
                 );
             }
         }
+        paged_inputs += 1;
         inputs += 1;
     }
     println!(
-        "{{\"inputs\":{},\"invalid\":{invalid},\"tokens\":{tokens}}}",
+        "{{\"inputs\":{},\"invalid\":{invalid},\"tokens\":{tokens},\"paged_inputs\":{paged_inputs},\"deep_templates\":{retries}}}",
         inputs
     );
 }

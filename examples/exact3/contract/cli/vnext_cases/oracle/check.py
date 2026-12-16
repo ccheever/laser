@@ -1,4 +1,4 @@
-import control, integrate, project, reports, verify, sweep, trees
+import control, integrate, project, randomized, reports, verify, sweep, trees
 import csv, gzip, hashlib, sys
 from collections import Counter
 import json
@@ -12,7 +12,7 @@ from pathlib import Path
 
 root = Path.cwd()
 work = Path(os.environ['TMPDIR'])
-tree = Path(os.environ['RUST_TREE']).resolve()
+tree = Path(os.environ.get('RUST_TREE','.')).resolve()
 cli = tree / 'contract/cli'
 laser = os.environ['LASER']
 commands = []
@@ -155,7 +155,9 @@ def stage(rows):
         assert original.read_bytes() == copy.read_bytes()
         src.append(copy.read_text())
     src.append(Path('scan.lsrk').read_text())
+    src.append(Path('window.lsrk').read_text())
     src.append(Path('oracle/scan_tests.lsrk').read_text())
+    src.append(Path('oracle/window_tests.lsrk').read_text())
     for i, row in enumerate(rows):
         data = row['src'].encode()
         raw = row['raw']
@@ -163,7 +165,10 @@ def stage(rows):
         src.extend([f'pub fn test_cli_vnext_cases_scan_{i}() -> bool:',
                     f'  var words: FixedArray[u32, {max(1,len(raw))}]=fixed_new()',
                     f'  var stack: FixedArray[u32, {len(data)+1}]=fixed_new()',
-                    f'  return cli_vnext_scan(src: {project.lit(data)}, expected: {project.lit(words)}, edit words: words.as_mut_slice(), edit stack: stack.as_mut_slice())'])
+                    f'  let data={project.lit(data)}',
+                    f'  let expect={project.lit(words)}',
+                    '  if not cli_vnext_scan(src: data, expected: expect, edit words: words.as_mut_slice(), edit stack: stack.as_mut_slice()): return false',
+                    '  return cli_vnext_pages_match(src: data, expected: expect, edit stack: stack.as_mut_slice())'])
     joined = '\n'.join(src)+'\n'
     return joined
 
@@ -176,7 +181,7 @@ def bench():
     run(laser,'build','fixture.lsrk','--lean','--release','--static-lib','libfixture.a','--emit-abi','abi')
     run('rustc','--edition=2024','-O','bench.rs','-L','.','-lstatic=fixture','-o','bench')
     samples=run('./bench')
-    Path('oracle/bench.csv').write_text(samples)
+    (work/'bench.csv').write_text(samples)
     print(samples)
     memory = {}
     for mode in ['rust','k']:
@@ -185,7 +190,7 @@ def bench():
         assert status==0
         memory[mode] = usage.ru_maxrss * (1 if platform.system()=='Darwin' else 1024)
     print('Peak process bytes',memory)
-    Path('oracle/memory.json').write_text(json.dumps(memory,indent=2)+'\n')
+    (work/'memory.json').write_text(json.dumps(memory,indent=2)+'\n')
 
 
 def save(rows):
@@ -206,10 +211,16 @@ def save(rows):
 def main():
     if sys.argv[1:]==['bench']:
         return bench()
-    pin = os.environ['K_PIN']
-    assert 'git='+pin in run(laser,'--version')
-    args = build()
-    rows,statuses = harvest(args)
+    mode = sys.argv[1] if len(sys.argv)>1 else 'full'
+    version = run(laser,'--version').strip()
+    pin = re.search(r'\bgit=([a-f0-9]{40})\b',version).group(1)
+    assert pin == os.environ['K_PIN']
+    if mode=='full':
+        assert os.environ.get('RUST_TREE') and cli.is_dir()
+        args = build()
+        rows,statuses = harvest(args)
+    else:
+        rows = list(map(json.loads,gzip.open('oracle/vectors.jsonl.gz')))
     digest = save(rows)
     project.fixture(work, rows)
     project.repairs(work, rows)
@@ -224,13 +235,17 @@ def main():
     (work/'scans.lsrk').write_text(replay)
     scanner = replay.split('pub fn test_cli_vnext_cases_scan_refusals')[0]
     (work/'scanner.lsrk').write_text(scanner)
+    if mode=='sweep':
+        return mutation_checks(pin, fast, replay, True)
     trees.trees(work,rows)
     checks = verify.verify(run,work,laser,['fixture','repairs','reports','scans','trees'])
     run(laser,'build','scanner.lsrk','--release','--lean','--static-lib','libscanner.a','--emit-abi','abi')
-    shutil.copy('oracle/generate.rs',work)
-    run('rustc','--edition=2024','-O','generate.rs',*args,'-L','native=.','-lstatic=scanner','-o','generate')
-    generated = json.loads(run('./generate'))
-    print('generator',generated)
+    build_edits()
+    mutations = mutation_checks(pin, fast, replay, False)
+    if mode=='k-only':
+        return publish(dict(laser=pin,version=version,mode=mode,rung1_2=checks,
+                            corpus_sha256=digest,mutations=mutations,commands=commands))
+    generated = randomized.compare(work, cli, run, args)
     controls = control.controls(work,laser,run,args,scanner)
     actual = integrate.compare(work,tree,root)
     linked = integrate.check_binaries(work,tree,actual)
@@ -238,33 +253,54 @@ def main():
                 if k!='dependent' for t in v['run']}
     assert selected == {t:s for t,s in statuses.items() if not t.startswith('vnext_')}
     print('integrated',[(k,v['passed'],v['failures']) for k,v in actual.items()])
-    with open('mutation-survivors.tsv') as ledger:
-        allowed = {(r['file'],r['line'],r['was'],r['became'])
-                   for r in csv.DictReader(ledger,delimiter='\t') if r['equivalence']}
-    observed = set()
-    mutations = {}
-    for source in ['fixture','repairs','scan']:
-        program = fast if source=='scan' else (work/(source+'.lsrk')).read_text()
-        result = sweep.sweep(work,source,program,pin,'')
-        records = list(csv.DictReader(result, delimiter='\t'))
-        assert records and all(r['result'] in ('refused','SURVIVED') for r in records)
-        observed.update((r['file'],r['line'],r['was'],r['became'])
-                        for r in records if r['result']=='SURVIVED')
-        survivors = [r['line'] for r in records if r['result']=='SURVIVED']
-        mutations[source] = dict(total=len(records),refused=len(records)-len(survivors),survivors=survivors)
-    print('mutations',mutations)
-    assert observed == allowed, (observed,allowed)
     assert generated['inputs'] >= 1_000_000
     assert not set(statuses[t] for t in statuses if t.startswith('vnext_')) - {'ok'}
-    commands.append('kmutate <file>.lsrk --root . --jobs 2 --max 40 --run <fixed vector replay> (hash cache in oracle/*.tsv)')
+    rustc = run('rustc','--version').strip()
+    assert rustc.startswith('rustc '+os.environ['RUSTUP_TOOLCHAIN']+' ')
     ev = dict(exact3=os.environ['EXACT3_PIN'],laser=pin,host=platform.platform(),
-              rustc=run('rustc','--version').strip(),rung1_2=checks,
+              rustc=rustc,version=version,rung1_2=checks,
               corpus=dict(sha256=digest,observations=len(rows),unique_sources=len(unique),
                           operations=dict(Counter(r['op'] for r in rows))),
               generator=generated,mutations=mutations,adapter_controls=controls,
               integration=dict(scope='raw scanner only',stock_matches_adapter=True,linked=linked,suites=actual),
               rung3=False,commands=commands)
-    Path('evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
+    publish(ev)
+
+
+def build_edits():
+    # Export the unchanged implementation in a scratch-only ABI build.
+    body = Path('repairs.lsrk').read_text()
+    assert body.count('fn cli_vnext_apply(')==1
+    (work/'edits.lsrk').write_text(body.replace('fn cli_vnext_apply(', '@export_abi\npub fn cli_vnext_apply('))
+    run(laser,'build','edits.lsrk','--release','--lean','--static-lib','libedits.a','--emit-abi','abi')
+
+
+def publish(ev):
+    dst = work/'evidence.json'
+    dst.write_text(json.dumps(ev,indent=2)+'\n')
+    print('Evidence written to',dst)
+
+
+def mutation_checks(pin, fast, replay, refresh):
+    with open('mutation-survivors.tsv') as ledger:
+        allowed = {(r['file'],r['line'],r['was'],r['became'])
+                   for r in csv.DictReader(ledger,delimiter='\t') if r['equivalence']}
+    observed = set()
+    mutations = {}
+    for source in ['fixture','repairs','scan','window']:
+        if source in ('scan','window'):
+            program,short = replay,fast
+        else:
+            program = (work/(source+'.lsrk')).read_text()
+            short = program
+        records,receipt = sweep.sweep(work,source,program,short,pin,refresh)
+        observed.update((r['file'],r['line'],r['was'],r['became'])
+                        for r in records if r['result']=='SURVIVED')
+        survivors = [r['line'] for r in records if r['result']=='SURVIVED']
+        mutations[source] = dict(pin=pin,ledger_sha256=receipt,total=len(records),refused=len(records)-len(survivors),survivors=survivors)
+    print('mutation counts',[(name,r['refused'],r['total']) for name,r in mutations.items()])
+    assert observed == allowed, (observed,allowed)
+    return mutations
 
 
 if __name__ == '__main__':

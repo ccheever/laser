@@ -1,0 +1,53 @@
+// The scanner lends a bounded page of five-word tokens. Keep only the
+// K-issued continuation between calls, with the same immutable source.
+// A short template stack leaves the current token for the next attempt.
+pub record CliVnextPage:
+  status: u32
+  count: u32
+  pos: u32
+  line: u32
+  col: u32
+  index: u32
+
+@export_abi
+pub fn cli_vnext_page(src: Slice[u8], pos, line, col, index: u32, edit words: Slice[u32], edit stack: Slice[u32]) -> CliVnextPage:
+  facets no_gc, fuel
+  var p=CliVnextPage(status: CS_OK, count: 0, pos:, line:, col:, index:)
+  if pos>src.len or line==0 or col==0 or index>1:
+    p.status=CS_OVERFLOW
+    return p
+  if pos==0:
+    let bad=cs_invalid_utf8(src)
+    if bad!=CS_NONE:
+      p.status=CS_UTF8
+      p.pos=bad
+      return p
+  else if pos<src.len and (src[pos]&192)==128:
+    p.status=CS_UTF8
+    return p
+  while p.pos<src.len:
+    if p.count>=words.len/5:
+      p.status=CS_RAW_FULL
+      return p
+    let rt=cs_raw_next(src:, start: p.pos, line: p.line, col: p.col, index: p.index==1, edit stack:)
+    if rt.kind==CS_NONE:
+      p.status=CS_STACK_FULL
+      return p
+    if rt.kind==CS_EOL:
+      if p.line==CS_NONE:
+        p.status=CS_OVERFLOW
+        return p
+      p.line+=1
+      p.col=1
+    else:
+      let width=rt.end-rt.start
+      if width>CS_NONE-p.col:
+        p.status=CS_OVERFLOW
+        return p
+      p.col+=width
+    if rt.kind!=CS_SPACE and rt.kind!=CS_BOM:
+      p.index=as_u32(rt.kind==CS_PUNCT and rt.end-rt.start==1 and src[p.pos]==46)
+    let stored=cs_raw_put(edit raw: words, idx: p.count, rt:)
+    p.count+=1
+    p.pos=rt.end
+  return p

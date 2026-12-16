@@ -1,31 +1,52 @@
-"""Hash the mutation inputs and run the fixed replay in an isolated copy."""
+"""Run changed subjects in scratch. A regular audit only reads the ledgers."""
+import csv
 import hashlib
-import os
+import json
 from pathlib import Path
 import shutil
 import subprocess as sp
 
-def sweep(work, source, program, pin, vectors):
-    dest = work/('sweep_'+source)
-    dest.mkdir(exist_ok=True)
-    body = Path(source+'.lsrk').read_text()
-    prefix,suffix = program.split(body)
-    for name, text in [('prefix',prefix),('suffix',suffix),(source+'.lsrk',body)]:
-        (dest/name).write_text(text)
+
+def sweep(work, source, program, fast, pin, refresh):
+    body = Path(source + '.lsrk').read_text()
+    files = {source + '.lsrk': body.encode()}
+    for label, joined in [('fast', fast), ('full', program)]:
+        prefix, suffix = joined.split(body)
+        files[label+'.head'] = prefix.encode()
+        files[label+'.tail'] = suffix.encode()
     for f in Path('vendor/base').glob('*.lsrk'):
-        shutil.copy(f,dest)
-    cmd = ('if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; '
-           'cat prefix '+source+'.lsrk suffix > subject.lsrk && "$LASER" test subject.lsrk --json --pilot-fuel 300000000')
-    h = hashlib.sha256((pin+cmd+vectors).encode())
-    for f in sorted([*dest.glob('*.lsrk'),dest/'prefix',dest/'suffix',Path('oracle/sweep.py')]):
-        h.update(f.read_bytes())
+        files[f.name] = f.read_bytes()
+
+    def command(label):
+        return ('if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh" || exit 1; fi; '
+                f'cat {label}.head {source}.lsrk {label}.tail > subject.lsrk && '
+                '"$LASER" test subject.lsrk --json --pilot-fuel 300000000')
+
+    args = ['kmutate', source+'.lsrk', '--root', '.', '--jobs', '2', '--max', '40',
+            '--fast', command('fast'), '--run', command('full')]
+    hashes = {k: hashlib.sha256(v).hexdigest() for k,v in sorted(files.items())}
+    hashes['sweep.py'] = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+    identity = dict(pin=pin, inputs=hashes, command=args)
+    marker = '# '+json.dumps(identity, sort_keys=True, separators=(',',':'))+'\n'
     ledger = Path('oracle')/(source+'.tsv')
-    marker = '# '+h.hexdigest()+'\n'
     if not ledger.exists() or not ledger.read_text().startswith(marker):
-        report = work/(source+'.tsv')
-        call = sp.run(['kmutate',source+'.lsrk','--root','.', '--jobs','2','--max','40',
-                '--run',cmd,'--out',report],cwd=dest)
-        if call.returncode and (call.returncode!=1 or not report.exists() or 'SURVIVED' not in report.read_text()):
-            call.check_returncode()
-        ledger.write_text(marker+report.read_text())
-    return ledger.read_text().splitlines()[1:]
+        ledger = work/ledger.name
+        if not ledger.exists() or not ledger.read_text().startswith(marker):
+            if not refresh:
+                raise ValueError(f'changed {source} sweep inputs, run check.sh sweep and review its output')
+            dest = work/('sweep_'+source)
+            if dest.exists():
+                shutil.rmtree(dest)
+            dest.mkdir()
+            for name, data in files.items():
+                (dest/name).write_bytes(data)
+            output = work/(source+'.raw.tsv')
+            output.unlink(missing_ok=True)
+            proc = sp.run(args+['--out',str(output)], cwd=dest)
+            if proc.returncode and (proc.returncode!=1 or not output.exists() or 'SURVIVED' not in output.read_text()):
+                proc.check_returncode()
+            ledger.write_text(marker+output.read_text())
+    records = list(csv.DictReader(ledger.read_text().splitlines()[1:], delimiter='\t'))
+    assert records and len(records)<=40 and all(
+        r['file']==source+'.lsrk' and r['result'] in ('refused','SURVIVED') for r in records)
+    return records, hashlib.sha256(ledger.read_bytes()).hexdigest()
