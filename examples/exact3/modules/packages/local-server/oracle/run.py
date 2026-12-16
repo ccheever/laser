@@ -100,10 +100,10 @@ def snapshots():
     assert copies
     return copies
 
-def source():
+def source(archive=False):
     files=[root/'vendor/base'/f'{s}.lsrk' for s in ('radix','ascii','text','codec')]
     admit=(root/'vendor/doubles/session.lsrk').read_text().split('@export_abi')[1].replace('  ','\t')
-    files+=sorted(root.glob('*.lsrk'))
+    files+=sorted(p for p in root.glob('*.lsrk') if not archive or p.name!='projection.lsrk')
     return admit+'\n'+'\n'.join(re.sub(r'^from .* import .*$', '', f.read_text(), flags=re.M) for f in files)
 def build():
     src=source()
@@ -114,12 +114,14 @@ def build():
     a,b=map(int,re.search(r'(\d+)/(\d+) CheckIr',log).groups())
     return dict(approved=a,residual=b-a,sha256=hashlib.sha256(src.encode()).hexdigest())
 exec((root/'oracle/mutations.py').read_text())
-def program(vectors,mutant=False):
-    src=source()
+def program(vectors,mutant=False,archive=False):
+    src=source(archive)
     tests='\n'+(root/'oracle/compare.lsrk').read_text()
     for i,expr in enumerate(vectors.splitlines()):
         tests+=f'\npub fn test_ls_{i}() -> bool:\n\tfacets fuel\n\treturn {expr}\n'
     tests+='\n'+(root/'oracle/private.lsrk').read_text()
+    if not archive:
+        tests+='\n'+(root/'oracle/projection.lsrk').read_text()
     if mutant=='digit':
         assert src.count('c<48 or c>57: return false')>=1
         original=(root/'authority.lsrk').read_text()
@@ -135,6 +137,7 @@ def replay(vectors,mutant=False):
     log=run(laser,'test',f,'--json','--native-timeout-ms','3600000',fail=bool(mutant))
     (work/(f+'.log')).write_text(log)
     report=json.loads(log.strip().splitlines()[-1])
+    assert report['ok']==(not mutant)
     assert report['test_report_version']==2 and report['entry_errors']==0,log[-700:]
     entry,=report['entries']
     assert entry['path']==f and entry['status']=='complete',entry.get('error')

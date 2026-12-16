@@ -1,0 +1,14 @@
+// One reducer patch. The caller lends 20 bytes for the decimal map key
+// and 64 for an origin or refusal. A close carries only its map key.
+@export_abi
+pub fn ls_patch(tag: u32, id, closing: u64, result: Slice[u64], edit key: Slice[u8], edit value: Slice[u8]) -> u64:
+	facets fuel
+	if tag==2: return as_u64(ls_dec(edit dst: key, at: 0, n: closing))
+	if tag==3: return as_u64(ls_refusal(non_loopback: true, edit dst: value))<<32
+	if tag!=1: return 0
+	let k=ls_dec(edit dst: key, at: 0, n: id)
+	var start: u32=0
+	if result[0]==6: start=ls_put(edit dst: value, at: 0, data: b"http://[::1]:")
+	else: start=ls_put(edit dst: value, at: 0, data: b"http://127.0.0.1:")
+	let n=ls_dec(edit dst: value, at: start, n: result[1])
+	return (as_u64(n)<<32)|as_u64(k)

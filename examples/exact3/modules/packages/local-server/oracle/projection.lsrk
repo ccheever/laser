@@ -1,0 +1,18 @@
+fn ls_patch_is(tag: u32, family, port: u64, expected_key, expected_value: Slice[u8]) -> bool:
+	facets fuel
+	var result: FixedArray[u64,3]=fixed_new()
+	result[0]=family
+	result[1]=port
+	var key: FixedArray[u8,20]=fixed_new()
+	var value: FixedArray[u8,64]=fixed_new()
+	let n=ls_patch(tag:, id: 42, closing: 18446744073709551615, result: result.as_slice(), edit key: key.as_mut_slice(), edit value: value.as_mut_slice())
+	if base_compare(a: key.as_slice().take(as_u32(n)), b: expected_key)!=0: return false
+	return base_compare(a: value.as_slice().take(as_u32(n>>32)), b: expected_value)==0
+
+pub fn test_ls_patch() -> bool:
+	facets fuel
+	if not ls_patch_is(tag: 1, family: 4, port: 40042, expected_key: b"42", expected_value: b"http://127.0.0.1:40042"): return false
+	if not ls_patch_is(tag: 1, family: 6, port: 0, expected_key: b"42", expected_value: b"http://[::1]:0"): return false
+	if not ls_patch_is(tag: 2, family: 0, port: 0, expected_key: b"18446744073709551615", expected_value: b""): return false
+	if not ls_patch_is(tag: 3, family: 0, port: 0, expected_key: b"", expected_value: b"NON_LOOPBACK_REFUSED"): return false
+	return ls_patch_is(tag: 0, family: 0, port: 0, expected_key: b"", expected_value: b"")
