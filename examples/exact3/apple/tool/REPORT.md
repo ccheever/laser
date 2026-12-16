@@ -56,10 +56,17 @@ line count, group dependency and landed coverage assignment.
 
       Swift has 23066 lines, ceiling 23000; reduce its source
 
-* The broader stock Apple tool library passed 419 tests, failed five,
-  ignored 43 and filtered one. The linked run is in progress. The native
-  framework fixture could not find the simulator SDK and three world
-  builds could not find Metal. The fifth failure is the Swift ceiling.
+* The broader Apple tool runs each passed 419 tests, failed five,
+  ignored 43 and filtered the signal case. Stock and linked Cargo
+  exited 101 and the driver exited 1. Both had the same failures.
+  The framework fixture lacked the simulator SDK. ChronoBounce,
+  Darwin overflow and Plant Life lacked Metal. The fifth failure
+  was the Swift ceiling. Libtest output matched after removing
+  process IDs and elapsed times. One Metal scratch path contained a
+  different process ID. See navigation/oracle/linked-libraries.json
+  for the complete named failure blocks and compiler errors. This run
+  used the selection, hook and catalogue store adapters. All 13 enabled
+  navigation and 13 enabled macOS library tests passed again.
 
       xcrun: error: SDK "iphonesimulator" cannot be located
       ld: library 'System' not found
@@ -70,6 +77,7 @@ line count, group dependency and landed coverage assignment.
   notifier enabled on its first run. It issued an unauthorized GET for
   npm version metadata at registry.npmjs.org outside the Cargo exception.
   No package was installed. The log entry is in the lane's BLOCKERS.md.
+  The final check uses offline mode with update notifications disabled.
 
 The final 21 paired extraction samples measured medians of 344,541 ns in
 Rust and 27,087,916 ns in K per 300 calls. The paired median increase

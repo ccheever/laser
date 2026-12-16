@@ -961,3 +961,17 @@ navigation/oracle/pairs-final.csv. Median totals for 300 calls were
 increased 7,568 percent. The repeated Rust control fell 4.35 percent.
 Allocation counts and requested bytes matched the earlier baseline.
 The exact-size advantage and scope limits above still apply.
+
+## Linked library comparison on the restored host
+
+The same mandatory exclusion protected PID 1 on both builds. Of 468
+library tests, 419 passed, five failed, 43 were ignored and one was
+filtered. Both Cargo runs exited 101. The five failure names matched.
+The libtest output matched after removing thread IDs and elapsed times.
+Nine lines of compiler diagnostics matched except for a process ID in
+the overflow fixture path. The missing simulator SDK explains the
+framework failure, and the unavailable Metal tool stopped three world
+builds. The Swift limit still failed. The command returned 1 after
+also running the three navigation targets and the macOS library.
+See navigation/oracle/linked-libraries.json. Matching a baseline failure
+does not satisfy the rung 3 gate.
