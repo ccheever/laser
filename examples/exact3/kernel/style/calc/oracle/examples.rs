@@ -76,6 +76,7 @@ fn val(x: f64, u: u8) -> Vec<u8> {
     b
 }
 fn main() {
+    expressions();
     for s in [
         "",
         "+",
@@ -284,4 +285,44 @@ fn main() {
     let count = Arc::strong_count(&key);
     let b = Table::intern(&TABLE, key.clone(), ());
     emit(6, &[], &[], &[id as u64, b.id as u64, count as u64]);
+}
+
+fn expressions() {
+    let mut inputs = vec![];
+    for unit in (0..=18).chain([128]) {
+        for x in [-0., -1.25, f64::INFINITY, f64::NEG_INFINITY, f64::NAN] {
+            inputs.push(val(x, unit));
+        }
+    }
+    for t in (0..14).chain(16..40) {
+        let mut b = vec![1, t];
+        if (8..14).contains(&t) {
+            b.extend([23, 255]);
+        }
+        inputs.push(b)
+    }
+    for mask in 0..8 {
+        let mut b = vec![8];
+        for i in 0..3 {
+            b.push(mask >> i & 1);
+            if mask >> i & 1 != 0 {
+                b.extend(val([10., 4., 2.][i], 2));
+            }
+        }
+        inputs.push(b)
+    }
+    for op in [2,3,6,7] {
+        let mut b = vec![op, 5, 2, 2];
+        b.extend(val(-3., 1));
+        b.extend(val(-2., 2));
+        b.extend([4,1,1,5,5]);
+        b.extend(val(2.,0));
+        b.extend(val(f64::NEG_INFINITY,2));
+        b.extend(val(-0.,128));
+        inputs.push(b);
+    }
+    for b in inputs {
+        let n=q::scan(&b).1.unwrap();
+        emit(7,&b,q::css(&n).as_bytes(),&[]);
+    }
 }

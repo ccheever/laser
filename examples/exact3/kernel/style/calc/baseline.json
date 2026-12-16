@@ -1,0 +1,178 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "setup": {
+    "commands": [
+      "git rev-parse --verify '3214567e49a7c269f30b969994aa3e2fde1541a2^{commit}'",
+      "rustc --version"
+    ]
+  },
+  "rung1": {
+    "sha256": "6e1b3eaf4ea5079c8249a23017b6e9fc17e498c88f4562d7125a18f204da6bc6",
+    "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+    "commands": [
+      "$LASER verify $CARGO_TARGET_DIR/ks-build/style.lsrk --lean --target=native64 --json",
+      "$LASER build $CARGO_TARGET_DIR/ks-build/style.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/ks-build/abi --static-lib $CARGO_TARGET_DIR/ks-build/abi/libstyle.a --json",
+      "rustc -O --edition=2021 --crate-name laser_style --crate-type rlib $CARGO_TARGET_DIR/ks-build/abi/style.rs -Lnative=$CARGO_TARGET_DIR/ks-build/abi -lstatic=style --out-dir $CARGO_TARGET_DIR/ks-build/abi",
+      "cargo build --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example bench",
+      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo build --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style --example bench"
+    ],
+    "native64": {
+      "approved": 413,
+      "residual": 253,
+      "functions": 76,
+      "verified": 29
+    }
+  },
+  "rung2": {},
+  "rung3": {},
+  "wasm32": {},
+  "crate_rung3": false,
+  "failures": [],
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "workload": "calculation CSS parse, canonical print and drop",
+  "calls": 140000,
+  "warmup": 7000,
+  "samples": [
+    {
+      "stock": {
+        "ns": 271703561,
+        "peak_rss_bytes": 19693568
+      },
+      "integrated": {
+        "ns": 605946153,
+        "peak_rss_bytes": 19701760
+      },
+      "control": {
+        "ns": 265888471,
+        "peak_rss_bytes": 19701760
+      }
+    },
+    {
+      "stock": {
+        "ns": 233309199,
+        "peak_rss_bytes": 19701760
+      },
+      "control": {
+        "ns": 245526251,
+        "peak_rss_bytes": 20488192
+      },
+      "integrated": {
+        "ns": 360695987,
+        "peak_rss_bytes": 20488192
+      }
+    },
+    {
+      "control": {
+        "ns": 277792753,
+        "peak_rss_bytes": 19701760
+      },
+      "stock": {
+        "ns": 433014779,
+        "peak_rss_bytes": 19701760
+      },
+      "integrated": {
+        "ns": 355525464,
+        "peak_rss_bytes": 19701760
+      }
+    },
+    {
+      "control": {
+        "ns": 395281890,
+        "peak_rss_bytes": 19701760
+      },
+      "integrated": {
+        "ns": 834318450,
+        "peak_rss_bytes": 19701760
+      },
+      "stock": {
+        "ns": 298266410,
+        "peak_rss_bytes": 19701760
+      }
+    },
+    {
+      "integrated": {
+        "ns": 1296885157,
+        "peak_rss_bytes": 19701760
+      },
+      "control": {
+        "ns": 416278023,
+        "peak_rss_bytes": 19701760
+      },
+      "stock": {
+        "ns": 736098181,
+        "peak_rss_bytes": 19701760
+      }
+    },
+    {
+      "integrated": {
+        "ns": 919180635,
+        "peak_rss_bytes": 19701760
+      },
+      "stock": {
+        "ns": 854784026,
+        "peak_rss_bytes": 19701760
+      },
+      "control": {
+        "ns": 667914256,
+        "peak_rss_bytes": 19701760
+      }
+    },
+    {
+      "stock": {
+        "ns": 673759581,
+        "peak_rss_bytes": 19701760
+      },
+      "integrated": {
+        "ns": 999200500,
+        "peak_rss_bytes": 19701760
+      },
+      "control": {
+        "ns": 546656781,
+        "peak_rss_bytes": 19701760
+      }
+    },
+    {
+      "stock": {
+        "ns": 659712784,
+        "peak_rss_bytes": 20488192
+      },
+      "control": {
+        "ns": 455008709,
+        "peak_rss_bytes": 20488192
+      },
+      "integrated": {
+        "ns": 840679231,
+        "peak_rss_bytes": 19701760
+      }
+    },
+    {
+      "control": {
+        "ns": 566147924,
+        "peak_rss_bytes": 19701760
+      },
+      "stock": {
+        "ns": 229252700,
+        "peak_rss_bytes": 19701760
+      },
+      "integrated": {
+        "ns": 1208965362,
+        "peak_rss_bytes": 19701760
+      }
+    }
+  ],
+  "outputs": [
+    [
+      "Some(\"min(17px, 53%)\")",
+      "Some(\"clamp(none, 20%, 3rem)\")",
+      "Some(\"max(1vw, 2cqi)\")",
+      "Some(\"calc(4% + 2rem)\")",
+      "None",
+      "None",
+      "Some(\"max(10%, 3rem, 0px)\")"
+    ],
+    1680000
+  ],
+  "paired_change_pct": 54.5999851467494
+}

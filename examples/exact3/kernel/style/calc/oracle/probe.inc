@@ -45,3 +45,11 @@ pub fn fallback(text: &str) -> Vec<u8> {
     Comparison::substitution(text, StyleId::Width).encode(&mut w);
     w.into_vec()
 }
+pub fn css(n: &Node) -> String {
+    let mut out = String::new();
+    text::math_function(n, &mut out);
+    out
+}
+pub fn substituted(text: &str) -> Option<String> {
+    substitute::substitute(text, &Env::new(0., 0., 0., 0.))
+}

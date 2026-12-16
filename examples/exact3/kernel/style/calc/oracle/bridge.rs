@@ -182,3 +182,16 @@ pub(super) fn scan(r: &mut Reader<'_>) -> Option<Node> {
     assert_eq!(it.len(), 0);
     Some(n)
 }
+
+pub(super) fn css(n: &Node, out: &mut String) {
+    let tree = flattened(n, None);
+    let mut frames = vec![0; tree.len()/2 + 1];
+    let mut bytes = vec![0; 128];
+    let mut count = k::ks_comparison_css(&tree, &mut frames, &mut bytes).unwrap() as usize;
+    if count > bytes.len() {
+        bytes.resize(count, 0);
+        count = k::ks_comparison_css(&tree, &mut frames, &mut bytes).unwrap() as usize;
+    }
+    assert!(count > 0);
+    out.push_str(std::str::from_utf8(&bytes[..count]).unwrap());
+}

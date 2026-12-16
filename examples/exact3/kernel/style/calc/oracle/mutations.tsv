@@ -45,3 +45,6 @@ authorDepth	if deepest>32: return false	if deepest>=32: return false
 byte	c: (s.len>>(i*8))&255	c: (s.len>>(i*8))&254
 clampFrame	(field|8)<<32	(field|8)<<31
 little	c: as_u32(bits>>(j*8))&255	c: as_u32(bits>>(j*8))&254
+cssSubtract	b" - ")	b" + ")
+cssStrip	let strip=depth==0 or parent>=6	let strip=depth==0
+cssSegment	t==11: p=num_bytes	t==10: p=num_bytes

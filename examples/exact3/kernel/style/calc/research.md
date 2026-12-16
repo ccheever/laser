@@ -64,3 +64,20 @@ sites. Wasm had 3,960 approved and 1,639 residual sites.
 [observed] The clean production source, static library and Wasm
 all matched the checked build byte for byte. Repository checks
 passed 22 tests, issue format and 1,701 references in 271 documents.
+
+[observed] The resumed group check uses a focused join with the lead's
+vendor snapshot and a disposable style and SVG workspace. The initial
+stock invocation lacked the locked libm development dependency. Restoring
+that declaration produced 1,087 matching inherited vectors. The canonical
+printer adds 150 raw tree vectors, with 61 passing tests on the three
+native and interpreter arms. The frames store a slot counter separately
+from clamp presence, allowing absent and empty children in raw inputs.
+The number writer borrows the unchanged num provider.
+
+[observed] baseline.json records nine alternating release comparisons
+on 140,000 calls after 7,000 warmups. Each call parses, prints and drops
+a comparison or refuses the input. All seven outputs and the checksum
+agree. The first run includes the K printer, literal, arithmetic and wire
+paths and the original Rust parser. wait4 measures process peak RSS and
+can include memory inherited from the launcher. Timing includes adapter
+allocations. The shared machine and noisy control preclude a parity claim.

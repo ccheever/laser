@@ -51,7 +51,9 @@ def apply(dest):
     s=body(p.read_text(),'fn value(v:', '''    let mut b=[0;384];
     let n=laser_style::ks_calc_literal(v.to_bits(),unit.name().as_bytes(),&mut b).unwrap();
     out.push_str(std::str::from_utf8(&b[..n as usize]).unwrap());''')
-    p.write_text(s)
+    s=body(s,'pub(super) fn math_function(', '    super::bridge::css(root,out)')
+    s=body(s,'pub(super) fn env(', '    super::bridge::css(&Node::Env(term),out)')
+    p.write_text(s[:s.index("/// A function's arguments")]+s[s.index('/// `env()` without'):])
     p=root/'simplify.rs'
     s=p.read_text()
     a=s.index('    let mut out:',s.index('fn min_max('))
