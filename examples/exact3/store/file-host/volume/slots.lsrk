@@ -1,0 +1,27 @@
+from "sw_length.lsrk" import sw_slots_length
+
+// The open must read recognizable units before rejecting a wrong
+// length. A different version takes precedence over the old layout.
+@export_abi
+pub fn fh_load_span(length: u64) -> u64:
+	if length>28672: return 28672
+	return length
+
+@export_abi
+pub fn fh_load_layout(length: u64, version_failed: bool) -> u32:
+	if version_failed: return 1
+	return sw_slots_length(length)
+
+// A requested epoch is compared as-is. Only the implicit successor
+// needs a further validate_epoch check in the web store.
+@export_abi
+pub fn fh_load_epoch(recorded: u64, supplied: bool, requested: u64) -> u64:
+	if supplied: return requested
+	if recorded==18446744073709551615: return recorded
+	return recorded+1
+
+@export_abi
+pub fn fh_load_epoch_check(recorded: u64, supplied: bool, requested: u64) -> u32:
+	if not supplied: return 2
+	if requested<recorded: return 1
+	return 0
