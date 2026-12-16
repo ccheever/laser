@@ -81,6 +81,11 @@ def verify_followups():
 def sizing_checks(run):
     assert run['owner_allocation_refusal'] is True
     assert run['owner_cases']==len(Path('sizing/oracle/cases.tsv').read_text().splitlines())==25
+    loan=run['rung3']['coverage_loan']
+    assert set(loan)=={'skipped_lookup','replaced_answer','other_line'}
+    assert all('grid_auto_repeat_reserves_fill_tracks_and_collapses_fit_gutters' in failed
+               for failed in loan.values())
+    assert run['rung3']['adapter_traces']==run['rung2']['axes']==64
     probes = run['edge_probes']
     methods = 'init step need intrinsic contribute area edges another edge finish'.split()
     assert probes['checked_methods'] == probes['rust_fallbacks_refused'] == methods
@@ -103,6 +108,9 @@ def sizing_checks(run):
 
 def sample(names):
     faults = rows('oracle/mutation-sample.tsv') + sizing_sample()
+    place_edits = rows('place/oracle/stock/linux/kmutate.tsv')
+    assert [r for r in faults if r['file']=='place/owner.lsrk']==[
+        r for r in place_edits if r['file']=='place/owner.lsrk']
     reasons = rows('mutation-survivors.tsv')
     faults += rows('tracks/oracle/kmutate.tsv') + rows('oracle/shared-sample.tsv')
     reasons += [r for r in rows('tracks/mutation-survivors.tsv') if r['origin']=='kmutate']
@@ -220,6 +228,8 @@ def placement_checks(group, run, *, current=True):
         validate_grid_report(json.dumps(extra),['$WORK/stock.lsrk'],False)
     assert fixtures['wasm'] == extra['passed'] + run['rung2']['tests']
     assert run['adapter']['cases'] == 59
+    assert 'coverage' in run['adapter']['skipped_calls_refused']
+    assert run['adapter']['zero_delta_refused'] is True
     assert len(set(run['adapter']['skipped_calls_refused'])) == 24
     assert run['adapter']['retirement_skips_refused'] == ['retire', 'release']
     assert integrated['rung3'] == run['rung3']

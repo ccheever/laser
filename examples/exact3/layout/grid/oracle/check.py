@@ -300,11 +300,17 @@ def main():
         import audit
         audit.validate(rust, source(), evidence["base"])
         return
+    if sys.argv[1:] == ["sizing-bench"]:
+        import groups
+        stage=groups.group_directory(Path('sizing'),work)
+        env=dict(os.environ,CARGO_TARGET_DIR=str(work/'cargo-sizing'))
+        subprocess.run(['bash','./check.sh','bench'],cwd=stage,env=env,check=True)
+        return
     if sys.argv[1:] == ["providers"]:
         provider_checks()
         return
     if sys.argv[1:] not in ([],["bench"],["joined-bench"],["profile"],["matrix"],["handoffs"],["build"],["stress"],["seams"]):
-        raise SystemExit("Usage: ./check.sh [build|bench|joined-bench|profile|matrix|handoffs|stress|providers|seams|audit]")
+        raise SystemExit("Usage: ./check.sh [build|bench|sizing-bench|joined-bench|profile|matrix|handoffs|stress|providers|seams|audit]")
     import seams
     abi=build()
     if sys.argv[1:] in ([],["build"],["seams"]):

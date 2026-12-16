@@ -93,9 +93,10 @@ tree. The names unit uses the same UTF-8 and integer functions in both.
 
 The root check exercises both arena and bounded Wasm storage for
 tracks and sizing. Only the tracks harness still expects the older
-compiler failure. The runner adapts its disposable copy. The sizing
-runner carries the private free-space helper with its one-case
-mutation test in scratch. All K sources stay byte-identical. See [the lead notes](LEAD-NOTES.md)
+compiler failure. The runner adapts its disposable copy. Placement now lends
+the live owner to sizing in the standalone overlay too. The lead
+checks both frame edits in the staged sizing runner before it runs
+the unchanged fault controls. All K sources stay byte-identical. See [the lead notes](LEAD-NOTES.md)
 and the group results under `group_evidence` in [evidence.json](evidence.json).
 
 The lead [checks every JSON test entry](oracle/test_entries.py) in
@@ -106,8 +107,10 @@ failure. The sizing runner uses a text result for its isolated faults
 and requires the named test to fail with zero of one passed.
 
 For the two section timings, run `./tracks/check.sh bench` and
-`./sizing/check.sh bench` in a disposable copy with `RUST_TREE` and
-`LASER_COMMIT` set to the reference directory and compiler revision.
+`./check.sh sizing-bench` with `RUST_TREE` and `LASER_COMMIT` set to
+the reference directory and compiler revision. The sizing command
+uses a private Cargo target because that benchmark disables LTO.
+It prints the path containing bench.csv and bench.json.
 
 Run `./geometry/check.sh` for both geometry differentials. The targeted
 suite includes a private budget probe. The full suite records 27
