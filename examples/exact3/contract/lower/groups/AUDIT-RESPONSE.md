@@ -77,6 +77,34 @@ uses the current compiler guidance and Rust rules R1–R13. All 17
 base inputs match snapshot 007 by content, including the nine local
 libm files. No stale-base entry names this group.
 
+### Clean checkout verification
+
+The full `./check.sh` ran from a git archive of 4716328933 on macOS
+arm64 with Laser 3214567e and pinned Rust 1.100.1. All 125 group
+files retained their original hashes. A separate `./check.sh k`
+passed with RUST_TREE unset. Linux was not exercised here.
+
+| Check | Result |
+| --- | --- |
+| Lean | 4,696 certified, 3,035 retained checks |
+| Native optimized, sanitizer, Pilot and Wasm | 1,085 passes on each |
+| ABI | 18,969 matches on 85 operations, 2,766 exact and short checks |
+| Reference corpus | 18,370 Rust projections and 34 separate accessory cases |
+| Edit plans and complete answers | 599 plans reproduced, 656 complete response hashes matched |
+| Generated comparisons | 7,000,000 matches including 473,976 invalid wire inputs and 326,005 animation refusals |
+| Installed results | 86 normal comparisons passed, 86 Rust fallbacks detected |
+| Other controls | 10 body restorations, 86 poisoned results, 9 binding bypasses and 85 skipped results detected |
+| Regression mutants | All six refused, including D2 on both operations 6 and 7 |
+| Unmodified contract-lower | 205 passed, 3 upstream ignores |
+| Unmodified exact-core-eval | 25 passed |
+| Live fixtures | 14 passed, 3,151 replies across 76 operations, zero extra projections |
+
+The combined trace includes all 86 operation IDs. The lower suite
+alone exercised 33 and its dependent exercised nine. The wider set
+includes the differential and live fixtures. The optimized accessory
+benchmark in baseline.txt measured a median K/Rust time ratio of 3.71.
+Keep shipping Rust in place.
+
 ## Round one
 
 The first audit refuted grouped/shadow.rs. Commit ce556a2d85 marked

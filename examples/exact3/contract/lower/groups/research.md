@@ -217,3 +217,20 @@ and full byte equality. Deliberate collisions could increase cost.
 For D disabled reads and P paint reads the index reserves 2D+1 u32
 slots. Occurrence offsets need D+P u32 entries plus arena headroom.
 Each live binder uses two u32 fields. All storage dies with the call.
+
+[observed] The clean run checked the full ordered free-read list at
+each width. It checked styled with a missing name and a match at the
+last name, with each operand taking the wide side. The table gives
+milliseconds for one list query and the range across those four
+different styled cases. Raw nanoseconds are in evidence.json.
+
+| Names | Free reads, Rust | Free reads, K | Styled, Rust | Styled, K |
+| ---: | ---: | ---: | ---: | ---: |
+| 1,000 | 0.314 | 0.134 | 0.087–0.911 | 0.020–0.176 |
+| 10,000 | 0.597 | 0.268 | 0.670–0.715 | 0.229–0.355 |
+| 40,000 | 1.965 | 0.785 | 2.257–2.417 | 0.711–1.281 |
+
+[inferred] These timings can flag a regression at larger widths.
+Rust ran in a debug test build. K ran in release mode on a projection
+built before the timer started. The difference in work and build
+profiles precludes a performance comparison for adoption.
