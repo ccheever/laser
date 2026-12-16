@@ -1,0 +1,138 @@
+pub fn ks_scale_substitute(expr: Slice[u8],column: u32,edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if column>=5 or not num_utf8(expr): return ~as_u64(0)
+	var pos: u64=0
+	var at: u32=0
+	var range: FixedArray[u32,2]=fixed_new()
+	var number: FixedArray[f64,1]=fixed_new()
+	var cell: FixedArray[u8,48]=fixed_new()
+	while at<expr.len:
+		let rest=expr.tail(at)
+		if ks_len_scan(s: rest,mode: 0,seen: 0,edit dst: range.as_mut_slice())==SC_NONE:
+			return num_bytes(edit dst:,pos:,s: rest)
+		pos=num_bytes(edit dst:,pos:,s: rest.take(range[0]))
+		let name=rest.take(range[1]).tail(range[0])
+		let tag=ks_scale_lookup(name:,column:,edit number: number.as_mut_slice())
+		if tag==SC_NONE: return ~as_u64(0)
+		let n=ks_len_css(tag:,value: number[0],edit dst: cell.as_mut_slice())
+		if n>48: return ~as_u64(0)
+		pos=num_bytes(edit dst:,pos:,s: cell.as_slice().take(as_u32(n)))
+		at+=range[1]
+	return pos
+
+// Each scope saves the caller's named bits and the prefix of the same
+// span arena. The returned range is valid until the next write there.
+pub record KsTokenReads:
+	named: u64
+	first: u32
+	used: u32
+	level: u32
+
+pub fn ks_theme_reads() -> KsTokenReads:
+	return KsTokenReads(named: 0,first: 0,used: 0,level: 0)
+
+pub fn ks_theme_recorded(saved: KsTokenReads) -> KsTokenReads:
+	return KsTokenReads(named: saved.named,first: saved.used,used: saved.used,level: saved.level+1)
+
+pub fn ks_theme_record_end(saved: KsTokenReads,edit state: KsTokenReads) -> u64:
+	if state.level==0 or state.level!=saved.level+1 or state.first!=saved.used or state.used<state.first: return ~as_u64(0)
+	let span=as_u64(state.first)|(as_u64(state.used-state.first)<<32)
+	state=saved
+	return span
+
+pub fn ks_theme_take_named(edit state: KsTokenReads) -> u64:
+	let bits=state.named
+	state.named=0
+	return bits
+
+pub fn ks_theme_note(pool: Slice[u8],first,size: u32,edit reads: KsTokenReads,edit spans: Slice[u64]) -> bool:
+	facets fuel
+	if not ks_theme_span(pool:,at: first,n: size): return false
+	let name=pool.tail(first).take(size)
+	if reads.level!=0:
+		if reads.first>reads.used or reads.used>spans.len: return false
+		var known=false
+		for i in reads.first..<reads.used:
+			let a=as_u32(spans[i])
+			let n=as_u32(spans[i]>>32)
+			if not ks_theme_span(pool:,at: a,n:): return false
+			if sc_eq(a: pool.tail(a).take(n),b: name):
+				known=true
+				break
+		if not known:
+			if reads.used==spans.len: return false
+			spans[reads.used]=as_u64(first)|(as_u64(size)<<32)
+			reads.used+=1
+	reads.named=reads.named|ks_len_bit(name)
+	return true
+
+pub record KsThemeMeasurement:
+	action: u32
+	kind: u32
+	entry: u32
+	first: u32
+	size: u32
+	depth: u32
+
+// Two admission bits per kind, constant then varying. Capture the
+// original entry name even when the next action resolves an alias.
+pub fn ks_theme_measurement(table: KsThemeTable,rows: Slice[u32],pool: Slice[u8],first,size,takes,depth: u32,edit reads: KsTokenReads,edit spans: Slice[u64]) -> KsThemeMeasurement:
+	facets fuel
+	var step=KsThemeMeasurement(action: 7,kind: 0,entry: SC_NONE,first: 0,size: 0,depth:)
+	if table.count>rows.len/6 or depth>8 or not ks_theme_span(pool:,at: first,n: size): return step
+	let input=pool.tail(first).take(size)
+	let t=sc_trim(input)
+	let text=input.take(t.b).tail(t.a)
+	step.first=first+t.a
+	step.size=text.len
+	step.kind=1
+	if depth<8 and (takes&12)!=0 and ks_len_item(s: text,expression: true):
+		step.action=6
+		step.depth=depth+1
+		return step
+	var defined=false
+	for i in 0..<table.count:
+		let p=6*i
+		let a=rows[p]
+		let n=rows[p+1]
+		let kind=rows[p+4]
+		let flags=rows[p+5]
+		if kind>6 or flags>3 or not ks_theme_span(pool:,at: a,n:): return step
+		let name=pool.tail(a).take(n)
+		if not sc_eq(a: name,b: text): continue
+		defined=true
+		if ((takes>>(2*kind+(flags>>1)))&1)==0: continue
+		if not ks_len_match(mode: 3,kind:,role: false,inside: false,name:,text:): continue
+		let start=rows[p+2]
+		let length=rows[p+3]
+		if not ks_theme_span(pool:,at: start,n: length): return step
+		if not ks_theme_note(pool:,first: a,size: n,edit reads:,edit spans:): return step
+		step.entry=i
+		step.kind=kind
+		let raw=pool.tail(start).take(length)
+		let part=sc_trim(raw)
+		let op=ks_len_action(kind:,depth:,name:,alias: raw.take(part.b).tail(part.a))
+		step.action=op+1
+		if op==0:
+			step.first=start
+			step.size=length
+		else:
+			step.first=start+part.a
+			step.size=part.b-part.a
+			if op!=1: step.depth=depth+1
+		return step
+	if (takes&4)!=0 and ks_len_fallback(defined:,text:):
+		if not ks_theme_note(pool:,first: step.first,size: step.size,edit reads:,edit spans:): return step
+		step.action=2
+	else: step.action=0
+	return step
+
+// A direct alias reuses the caller's admission policy. Depth eight
+// returns the entry's text without any further alias or math request.
+pub fn ks_theme_follow(table: KsThemeTable,rows: Slice[u32],pool: Slice[u8],first,size,takes,depth: u32,edit reads: KsTokenReads,edit spans: Slice[u64]) -> KsThemeMeasurement:
+	facets fuel
+	var step=ks_theme_measurement(table:,rows:,pool:,first:,size:,takes:,depth:,edit reads:,edit spans:)
+	for i in 0..<8:
+		if step.action!=3: break
+		step=ks_theme_measurement(table:,rows:,pool:,first: step.first,size: step.size,takes:,depth: step.depth,edit reads:,edit spans:)
+	return step

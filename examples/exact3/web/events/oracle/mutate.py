@@ -1,5 +1,6 @@
 """Use the same committed replay in an isolated mutation directory."""
-import hashlib, os, subprocess, shutil, sys
+import hashlib, json, os, subprocess, shutil, sys
+from peers import tested, shared
 from pathlib import Path as P
 
 root = P.cwd()
@@ -41,9 +42,20 @@ if 'web_view_' in projected:
 (root/'mutant.lsrk').write_text(projected)
 if sys.argv[1:]==['--digest']:
     digest=hashlib.sha256()
-    for p in (root/os.environ['EVENT_FILE'],root/'mutant.lsrk',source/'oracle/wasm.mjs'):
+    digest.update(os.environ['K_PIN'].encode())
+    # The projection includes the selected vectors and exact assertion
+    # bodies. Include external dependencies even when no helper is selected.
+    for p in (root/os.environ['EVENT_FILE'],root/'mutant.lsrk',source.parent/'types.lsrk',
+              *shared(source),*sorted((source/'vendor').rglob('*.lsrk')),
+              *(source/'oracle'/f for f in ('mutate.py','audit.sh','peers.py','wasm.mjs'))):
         digest.update(hashlib.sha256(p.read_bytes()).digest())
     print(digest.hexdigest())
+    sys.exit(0)
+if sys.argv[1:]==['--native']:
+    src=root/'mutant.lsrk'
+    cmd=[os.environ['LASER'],'test',src,'--json','--native-timeout-ms','3600000','--pilot-fuel','200000000']
+    result=tested(json.loads(subprocess.check_output(cmd)),src)
+    assert result['passed']==sum(n.startswith('test_web_') for n in used)
     sys.exit(0)
 subprocess.run([os.environ['LASER'],'build','mutant.lsrk','--lean','--release',
                 '--target=wasm32','-o','mutant.wasm'],check=True)

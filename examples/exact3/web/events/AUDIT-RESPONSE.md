@@ -1,157 +1,129 @@
-# Web events audit response
+# Web events audit response, round 2
 
-The independent review confirmed four complete source files at rung 2.
-It found an accepted Rust substitution and gaps in the evidence and
-ownership boundary. It reported no wrong production answer. The
-assigned paths and classifications are in [coverage.csv](coverage.csv).
+The reviewer tested 31a620780c on compiler 3214567e. The accepted
+mutations concerned the evidence for web/src/events.rs. No original
+Rust result differed from the unmodified K in that audit. The four
+previously confirmed sources retained their classifications. The
+[earlier response](AUDIT-RESPONSE-1.md) records round 1.
 
-## F1. Gate rung 2 independently
+## F1. Census joins the real provider
 
-Run `./check.sh rung2` for an independent check including the mutation
-sweep and original-versus-adapter comparisons. The default
-`./check.sh check` also runs the unmodified package and dependent.
-A completed package gate with failures exits 3. A failed assertion,
-incomplete run or unresolved mutant exits 1. A successful gate exits 0.
-The JSON records which gates finished. A failed suite cannot disappear
-behind a successful differential check.
+The old one-argument call failed after the provider added a program
+parameter. Passing the program alone left two public definitions of
+base_quote. Even separate modules reproduced LSR0203 in a trial here.
 
-`./check.sh rung2-report` and `./check.sh report` check the saved
-checkpoints without rebuilding. They check the host, compiler, Rust pin,
-rustc and a fingerprint covering the K, bindings, adapters, drivers,
-replay and vectors. Reports require all eight successful adapter
-traces, two refusal traces and rejection of the original substitution.
-The direct comparison rejected all eight
-early returns and the byte-identical substitution, and compared one
-million generated route plans.
+oracle/census.py reads the provider's ordered production files and
+calls stage_records(work, program). It checks the staging signature
+and the complete signatures of web_census_repeated, web_census_take
+and web_census_expression. It verifies the inlined writer against
+the vendored JSON function before routing both callers to that one
+definition. The stage records the assembled source digest and the
+staged dependency hashes in [census.json](census.json).
 
-The independent command exited 0 in a separate archive of d469cdc26
-with the group's committed inputs and its required siblings. After the
-provider import fix I repeated it with the two updated driver files from
-1f11d265a. The second run also exited 0. RUST_TREE
-named the pinned checkout explicitly. LANE_ROOT and EXACT3_BASE were
-unset. The build used private copies of the Cargo cache and staged
-Rust workspaces, a separate K cache and no installed substitutes.
-The same-host checkpoint report also exited 0.
-The rung 2 data agreed apart from elapsed times. After the next merge
-[rung2.json](rung2.json) recorded another successful independent run
-with the updated census provider. The six copies match snapshot 007
-without edits. Removing only the
-install trace in a disposable copy caused exit 1 with the missing
-entry named.
+Run `./check.sh census`. The repeated focus admission and command
+site tests execute the sibling's K on native, sanitized native, Pilot
+and wasm32. Neither test depends on a substitute provider.
 
-## F2. Refuse the Rust result when K was skipped
+## F2. Runtime, row clicks and control audit
 
-The direct test puts the unchanged Rust module and the adapter side by
-side. The binding recorder keeps a thread-local set only for the current
-comparison. The test checks the required call names for that entry.
-Neither the reference nor a preceding adapter call can satisfy it.
-There is no recorder in the timed build.
+The old vectors missed eight of the ten seeded changes. The Rust
+harvest now produces 2,085 ordinary vectors and 42 more in a second
+Cargo build with EXACT_CONTROL_AUDIT=1. All previous vectors remain.
+The 42 comprise 32 argument and ten runtime cases. The row click is
+the exact substring inserted by Rust row_wire, located by rendering
+the same template with a unique marker. The test does not reproduce
+the attachment condition. The combined [vectors](oracle/vectors.jsonl)
+include 45 runtime and 69 click results, of which 35 are row clicks.
+The focused replay passed all 117 cases in a fresh export. Applying
+M3, M4, M5, M6, M9 and M10 together failed test_web_events_1056,
+the plain Blur case.
 
-The audit's substitution now runs as `EVENT_BYPASS=rust.install`.
-It calls the original Rust install function. The byte comparison
-succeeds, then the missing call to `web_events_install` must fail the
-test with that exact message. The driver also tries the eight earlier
-default returns. See [direct.json](direct.json) for the observed names.
+| Round 2 fault | Rust input and expected result |
+|---|---|
+| M1 | Input, flags 137219. Audit marks the saved value in the 839-byte helper. |
+| M2 | Text, count 1, index 0, audit enabled. The argument is `e.target./*control*/value`. |
+| M3 | Submit, flags 16384. Ordered rows without routing emit 532 bytes. Both individual flags and the pair are covered. |
+| M4 | Contextmenu, flags 0. No menu pointer helper, 245 bytes. |
+| M5 | Message, flags 65536. Native forwarding emits 506 bytes. |
+| M6 | Blur, flags 0. Plain handler, 245 bytes. |
+| M7 | One handler. The existing view_pan test rejects the inclusive boundary. |
+| M8 | The existing view_rows test checks the second key parameter. |
+| M9 | Press, multi, inline only. The row click keeps the attachEvent wrapper. |
+| M10 | Heightrelease, flags 0. The 7,800-byte helper includes drag velocity. |
 
-## F3. Write policy number refusals in K
+`./check.sh test` replays the committed answers. The proof stage
+seeds the original ten faults, these ten and five further changes to
+Checked, Number, Control and the two other composition templates.
+oracle/reviewer.py requires a named failing wasm assertion for each.
+The event cases have the prefix events.M in [proof.json](proof.json).
 
-The first negative-zero test failed on optimized native, ASan/UBSan,
-Pilot and wasm32 when the old reader was handed binary data. The
-adapter now passes little-endian u64, i64 or binary64 payloads from
-the existing manifest Value. K checks the eight-byte width, decodes
-the bits, applies the u16 limit and emits digits through the vendored
-base number writers. No adapter converts a number to text.
+`./check.sh direct` also builds the stock and adapted modules side by
+side twice. Each build compares 60,008 runtime helpers and 60,008
+complete row_wire results byte for byte, including errors, and 32
+argument results. The seeded cases include empty and complete sets,
+all 92 singleton kinds, repeats, sparse and dense hook combinations,
+all three control dispatch choices, reach geometry, and click strings
+with non-ASCII and escaped characters. The test prints the first
+differing input. It checks the compile-time setting against the run
+environment and the actual control markers.
 
-The replay tests seven, eight and nine bytes, both sides of 65535
-and exact negative-zero text. Harvest records original policy results
-including the smallest subnormal, largest finite binary64, signed
-minimum, unsigned maximum, decimal exponents and nested numeric errors.
-One million inputs per schema matched the original Rust derives.
-Another million checked numeric messages with 250,000 unsigned integers,
-250,000 negative integers and 500,000 finite binary64 values. JSON excludes non-finite numbers. The separate range probe treats
-NaNs by class.
+## F3. Checkpoint identity
 
-## F4. Verify the group in the lead assembly
+The earlier c0c7f63f fingerprint predated a change to active/auth.lsrk.
+The check now hashes relative names and contents, including the census
+stage and ordered sources, region and window inputs, the shared plan,
+active sources, adapter, tests, vectors and drivers. It checks this
+identity again at completion. Both report commands check the pins,
+host, rustc, source identity, mutation inputs and TSV digests before
+combining saved checkpoints. Results are in [evidence.json](evidence.json)
+and [rung2.json](rung2.json).
 
-`python3 -B oracle/join_check.py` runs the lead assembler on events,
-the small lead subset, the lead's unheld groups and the full crate
-with and without events. The old duplicate NumWidth is resolved in
-the merged assembler. The [assembly report](join.json) gives the
-current sources and controls. On 549c1a092f the smaller assembly of
-embed, sanitize, facts and events passed both targets. The full join
-fails on the images import. Both the complete header and the header
-excluding events select the identical vendored file for a function
-declared in images/paths.lsrk. The [isolated probe](import-control.json)
-reproduces the missing cl_text diagnostic with no events source.
-See NOTES.md for the requested provider correction. No sibling source
-was edited.
+## F4. Agreement with Rust
 
-## Further partial work
+The reviewer reported zero differences on 240,009 inputs. That number
+belongs to the reviewer and is excluded from this lane's totals. The
+K implementation did not need a correction. Each of 37 direct entries
+has a bypass test and a second test that changes a successful K result
+inside the binding. All 25 events bypasses return the original Rust
+answer. The second test detects an ignored answer even when a call was
+observed. See [direct.json](direct.json).
 
-K now folds one target at a time into WebEventsFocus, owns the literal
-fallback decision, merges sparse route arms with scoped overrides,
-decides whether to request a gesture at release sites and writes the
-event arity error. The command scans use a shared K traversal with
-three named predicates. The Rust owner still provides live expressions,
-snapshot and active-walk queries and commits results to the publisher.
-The named K callbacks cannot capture the build's Rust scope. These
-changes leave all four partial source rows open.
+The adapter's growth calculation now saturates at the u32 binding
+length. The direct test checks both sides of the last doubling and
+the final two lengths without allocating gigabytes. An actual slice
+larger than u32::MAX and invalid plan offsets outside the plan loader
+contract remain outside the comparisons. No test claims otherwise.
 
+## F5. Compiler-specific mutation evidence
 
-## Build and retest notes
+oracle/sweep.py now requires equality with K_PIN. oracle/mutate.py
+hashes the selected K and projected replay, the pin, shared and
+vendored sources, and runner scripts. The check also hashes the result
+table. The previous 18 old-pin measurements were invalid. The new
+runner inputs invalidate the other four projections too. Each result
+is saved separately so an interrupted sweep can resume with verified
+files. Report mode refuses a stale cache without modifying it.
 
-The first linked run after a stock dependency warm-up reused Cargo's
-stock script and failed to locate event_bindings. The output remains in
-[the build log](oracle/failures/update6-stock-build-script.txt).
-A second failure loaded the census group's repro.py from its import
-path. The driver now loads only stage_records by path. See the
-[import failure](oracle/failures/update6-provider-import.txt).
+The fast command runs the affected K assertions in Wasm against the
+recorded Rust answers. Only surviving changes need the native,
+sanitized and Pilot pass. kmutate gets at most 40 faults per file and
+two jobs. See [inputs](oracle/kmutate/inputs.json) and the
+[equivalence notes](mutation-survivors.tsv).
 
-The provider example originally imported the same base number
-writers from both windows and events. The group now coalesces the
-imports in both example joins. All eight provider examples passed on
-optimized native, ASan/UBSan, Pilot and wasm32 after the fix.
-See the [initial failure](oracle/failures/update6-provider-numbers.txt).
+### Result
 
-The linked package now declares a distinct build-script target. Its
-unmodified unit test executable built with the warmed target directory.
-All test changes are in the private harness or replay. The pinned Rust
-tree and original package test inputs remain unchanged.
+All 22 source files were measured on 3214567e. The check rejected 838
+of 856 faults with no timeouts. The 18 equivalent results have
+individual explanations. The first eight projections completed before
+the full run reached its sweep stage. It verified their new hashes
+and ran the remaining 14. All 40 runtime mutations were rejected.
 
-## Additional mutations
+The saved rung 2 report passed in the lane and a separate export with
+fresh caches. Changing only runtime.lsrk's recorded compiler back to
+335a4d45 in the export made the verifier exit 1 and identify just that
+file. The unchanged clean export also passed both census consumers
+and the 2,184-test replay without access to a Rust source tree.
 
-The new tests distinguish an absent ink binding before and after ink
-is enabled, an unknown Each count from a large known one, the focus
-helper's success flag, and a malformed UTF-8 key beside arbitrary
-numeric bytes. The shortcut tests now reach list validation with a
-valid value table. They separately check the item tag, a non-list slot,
-an unaligned offset containing the list tag and the exact end offset.
-The previous numeric item had an invalid width and was rejected by the
-outer guard before the index checks ran.
-
-The retained sweep records a compiler pin, projected input hash and
-result table hash per implementation file. An edit to the K file, an
-affected replay test, a reachable helper or the wasm runner invalidates
-that measurement. The 18 sweeps recorded 696 faults. The final
-measurements show 687 rejected, nine equivalent and no timeouts.
-Each equivalent survivor has its own row in
-[the ledger](mutation-survivors.tsv).
-
-## Final gates
-
-The default check and the combined report both exited 3. The linked
-publisher recorded 1,041 passes, 43 failures and 250 ignored tests.
-The dependent recorded 86 passes, five failures and 21 ignored tests.
-Stock Rust reproduced every failed name and panic location, including
-the four assigned failures. The assigned output matched on 89
-publication lines and on draft.raw at 7,138 bytes versus a 6,916-byte
-limit. The command tests passed 9 of 9 and native controls 49 of 49.
-
-The package run began before the census and base snapshot merge. The
-later independent run refreshed the affected checks. The combined
-report verifies both input pins, host, rustc and source fingerprint
-before using those checkpoints. All six vendored files were already
-identical to snapshot 007. The K library and linked adapters used by
-the package run were unchanged. No integration promotion follows from
-matching stock failures. See [REPORT.md](REPORT.md) for the remaining
-provider and test gaps and [evidence.json](evidence.json) for the gates.
+The event row is complete at rung 2. No row advances to integration or
+independent confirmation on the strength of this response. The full
+linked results and remaining ownership limits are in [REPORT.md](REPORT.md).

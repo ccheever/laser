@@ -54,18 +54,57 @@ pub fn test_cli_driver_missing_reply() -> bool:
 	if cli_driver_compile(mode: 9, path: 2, source: 0, mapped: true, verification_edit: false, replies: log.as_slice(), edit dst: dst.as_mut_slice())!=6: return false
 	return dst[0]==77
 
-pub fn test_cli_driver_stable_order() -> bool:
+pub fn test_cli_driver_batch_bounds() -> bool:
 	facets no_gc, fuel
-	var ranks: FixedArray[u32,5]=fixed_new()
-	var order: FixedArray[u32,5]=fixed_new()
-	ranks[0]=3
-	ranks[2]=1
-	ranks[4]=2
-	if cli_driver_order(ranks: ranks.as_slice(), limit: 5, edit order: order.as_mut_slice().take_mut(4)): return false
-	if cli_driver_order(ranks: ranks.as_slice(), limit: 4, edit order: order.as_mut_slice()): return false
-	if cli_driver_warning_order(ranks: ranks.as_slice(), edit order: order.as_mut_slice().take_mut(4)): return false
-	if not cli_driver_warning_order(ranks: ranks.as_slice(), edit order: order.as_mut_slice()): return false
-	return order[0]==1 and order[1]==3 and order[2]==2 and order[3]==4 and order[4]==0
+	var ends: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u32,1]=fixed_new()
+	dst[0]=99
+	if cli_driver_warning_order(text: b"", ends: ends.as_slice().take(0), edit order: dst.as_mut_slice())!=0: return false
+	if cli_driver_warning_order(text: b"", ends: ends.as_slice().take(1), edit order: dst.as_mut_slice())!=-2: return false
+	if cli_driver_warning_order(text: b"", ends: ends.as_slice(), edit order: dst.as_mut_slice().take_mut(0))!=-1: return false
+	if cli_driver_warning_order(text: b"a", ends: ends.as_slice(), edit order: dst.as_mut_slice())!=-2: return false
+	ends[0]=1
+	if cli_driver_warning_order(text: b"a", ends: ends.as_slice(), edit order: dst.as_mut_slice())!=-2: return false
+	ends[1]=2
+	if cli_driver_warning_order(text: b"a", ends: ends.as_slice(), edit order: dst.as_mut_slice())!=-2: return false
+	if cli_driver_warning_order(text: b"a\xff", ends: ends.as_slice(), edit order: dst.as_mut_slice())!=-2: return false
+	return dst[0]==99
+
+pub fn test_cli_driver_path_replies() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u32,6]=fixed_new()
+	if cli_driver_path(mode: 2, supplied: false, mapped: false, verification: false, lowered: false, has_map: false, completed: 0, errors: 0, edit dst: dst.as_mut_slice())!=2: return false
+	if cli_driver_path(mode: 2, supplied: true, mapped: false, verification: false, lowered: false, has_map: false, completed: 20, errors: 0, edit dst: dst.as_mut_slice())!=6: return false
+	if cli_driver_path(mode: 0, supplied: false, mapped: true, verification: true, lowered: false, has_map: false, completed: 0, errors: 0, edit dst: dst.as_mut_slice())!=2: return false
+	if cli_driver_path(mode: 11, supplied: false, mapped: true, verification: true, lowered: false, has_map: false, completed: 0, errors: 0, edit dst: dst.as_mut_slice())!=2: return false
+	if cli_driver_path(mode: 1, supplied: false, mapped: true, verification: true, lowered: false, has_map: false, completed: 8, errors: 0, edit dst: dst.as_mut_slice())!=6: return false
+	if cli_driver_path(mode: 2, supplied: true, mapped: true, verification: true, lowered: false, has_map: false, completed: 10, errors: 0, edit dst: dst.as_mut_slice())!=6: return false
+	if cli_driver_path(mode: 1, supplied: false, mapped: true, verification: true, lowered: false, has_map: false, completed: 10, errors: 1, edit dst: dst.as_mut_slice())!=1: return false
+	if cli_driver_path(mode: 1, supplied: false, mapped: true, verification: true, lowered: false, has_map: false, completed: 10, errors: 0, edit dst: dst.as_mut_slice())!=11: return false
+	if cli_driver_path(mode: 3, supplied: false, mapped: true, verification: true, lowered: false, has_map: false, completed: 11, errors: 0, edit dst: dst.as_mut_slice())!=1: return false
+	if cli_driver_path(mode: 9, supplied: true, mapped: true, verification: true, lowered: true, has_map: false, completed: 11, errors: 0, edit dst: dst.as_mut_slice())!=6: return false
+	if cli_driver_path(mode: 9, supplied: true, mapped: true, verification: true, lowered: true, has_map: true, completed: 11, errors: 0, edit dst: dst.as_mut_slice())!=0: return false
+	if cli_driver_path(mode: 1, supplied: false, mapped: true, verification: true, lowered: true, has_map: true, completed: 0, errors: 0, edit dst: dst.as_mut_slice())!=10: return false
+	if cli_driver_path(mode: 1, supplied: false, mapped: true, verification: true, lowered: true, has_map: true, completed: 11, errors: 0, edit dst: dst.as_mut_slice())!=0: return false
+	if cli_driver_path(mode: 2, supplied: true, mapped: true, verification: true, lowered: true, has_map: true, completed: 0, errors: 0, edit dst: dst.as_mut_slice())!=11: return false
+	if cli_driver_path(mode: 2, supplied: true, mapped: true, verification: true, lowered: true, has_map: true, completed: 11, errors: 0, edit dst: dst.as_mut_slice())!=0: return false
+	if cli_driver_path(mode: 3, supplied: false, mapped: true, verification: true, lowered: true, has_map: true, completed: 0, errors: 0, edit dst: dst.as_mut_slice())!=10: return false
+	if cli_driver_path(mode: 3, supplied: false, mapped: true, verification: true, lowered: true, has_map: true, completed: 11, errors: 0, edit dst: dst.as_mut_slice())!=0: return false
+	if cli_driver_path(mode: 4, supplied: true, mapped: true, verification: true, lowered: true, has_map: true, completed: 0, errors: 0, edit dst: dst.as_mut_slice())!=11: return false
+	if cli_driver_path(mode: 4, supplied: true, mapped: true, verification: true, lowered: true, has_map: true, completed: 11, errors: 0, edit dst: dst.as_mut_slice())!=0: return false
+	if cli_driver_path(mode: 5, supplied: false, mapped: true, verification: true, lowered: true, has_map: true, completed: 0, errors: 0, edit dst: dst.as_mut_slice())!=10: return false
+	if cli_driver_path(mode: 5, supplied: false, mapped: true, verification: true, lowered: true, has_map: true, completed: 11, errors: 0, edit dst: dst.as_mut_slice())!=0: return false
+	if cli_driver_path(mode: 6, supplied: false, mapped: true, verification: true, lowered: true, has_map: true, completed: 0, errors: 0, edit dst: dst.as_mut_slice())!=10: return false
+	if cli_driver_path(mode: 6, supplied: false, mapped: true, verification: true, lowered: true, has_map: true, completed: 11, errors: 0, edit dst: dst.as_mut_slice())!=0: return false
+	if cli_driver_path(mode: 7, supplied: false, mapped: true, verification: true, lowered: true, has_map: true, completed: 0, errors: 0, edit dst: dst.as_mut_slice())!=10: return false
+	if cli_driver_path(mode: 7, supplied: false, mapped: true, verification: true, lowered: true, has_map: true, completed: 11, errors: 0, edit dst: dst.as_mut_slice())!=0: return false
+	if cli_driver_path(mode: 8, supplied: false, mapped: true, verification: true, lowered: true, has_map: true, completed: 0, errors: 0, edit dst: dst.as_mut_slice())!=10: return false
+	if cli_driver_path(mode: 8, supplied: false, mapped: true, verification: true, lowered: true, has_map: true, completed: 11, errors: 0, edit dst: dst.as_mut_slice())!=0: return false
+	if cli_driver_path(mode: 9, supplied: true, mapped: true, verification: true, lowered: true, has_map: true, completed: 0, errors: 0, edit dst: dst.as_mut_slice())!=11: return false
+	if cli_driver_path(mode: 9, supplied: true, mapped: true, verification: true, lowered: true, has_map: true, completed: 11, errors: 0, edit dst: dst.as_mut_slice())!=0: return false
+	if cli_driver_path(mode: 10, supplied: false, mapped: true, verification: true, lowered: true, has_map: true, completed: 0, errors: 0, edit dst: dst.as_mut_slice())!=10: return false
+	if cli_driver_path(mode: 10, supplied: false, mapped: true, verification: true, lowered: true, has_map: true, completed: 11, errors: 0, edit dst: dst.as_mut_slice())!=0: return false
+	return true
 
 pub fn test_cli_driver_stopped() -> bool:
 	facets no_gc, fuel

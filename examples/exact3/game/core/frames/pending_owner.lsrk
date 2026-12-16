@@ -1,0 +1,27 @@
+// The hierarchy supplies only live entities. World exposes a Vec
+// mirror to existing Rust readers. An empty mirror signals the last
+// take or rollback. Retain all three arenas and validate stale slots.
+owner GcFrameNotifications:
+	links: Arena[u32]=arena_new(0)
+	pairs: Arena[GcBreakPair]=arena_new(0)
+	rows: Arena[GcEntity]=arena_new(0)
+	tables: u32=0
+	pages: u32=0
+	count: u32=0
+
+	fn update(empty: bool, index, generation: u32) -> u32:
+		facets no_gc, fuel
+		if empty: count=0
+		var state=GcPresentBreaks(count:, tables:, pages:)
+		if count>rows.len: return 0
+		let accepted=gc_breaks_push(edit state:, edit links:, edit pairs:, edit rows:, entity: GcEntity(index:, generation:))
+		count=state.count
+		tables=state.tables
+		pages=state.pages
+		if not accepted: return 0
+		// The successful push already installed this leaf. Send only
+		// the changed ordinal to the mirror. Zero means refusal.
+		let at=gc_breaks_pair(edit state:, edit links:, edit pairs:, index:)
+		let pair=pairs.at(at)
+		if (index&1)==0: return pair.even+1
+		return pair.odd+1

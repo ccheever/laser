@@ -1,0 +1,68 @@
+from "shared.lsrk" import CliSpan
+from "typed.lsrk" import CtHoleInfo
+
+// HoleInfo leases are tied to the checked attempt. Equal coordinates
+// overwrite the value, including when two expression IDs differ.
+pub record CliHoleRow:
+	key: CliSpan
+	info: CtHoleInfo
+
+fn cli_hole_less(a, b: CliSpan) -> bool:
+	if a.source_id!=b.source_id: return a.source_id<b.source_id
+	if a.line!=b.line: return a.line<b.line
+	if a.col!=b.col: return a.col<b.col
+	return a.end_col<b.end_col
+
+fn cli_hole_insert(edit rows: Arena[CliHoleRow], row: CliHoleRow) -> bool:
+	facets no_gc, fuel
+	var first: u32=0
+	var last=rows.len
+	while first<last:
+		let mid=first+(last-first)/2
+		if cli_hole_less(a: rows.at(mid).key,b: row.key): first=mid+1
+		else: last=mid
+	if first<rows.len and not cli_hole_less(a: row.key,b: rows.at(first).key):
+		rows[first]=row
+		return true
+	var pos=rows.len
+	if not rows.push(row): return false
+	while pos>first:
+		rows[pos]=rows.at(pos-1)
+		pos-=1
+	rows[first]=row
+	return true
+
+// One provider row pins its four payloads under the same ordinal in
+// separate dictionaries. Only the published prefix leaves the arena.
+@export_abi
+pub fn cli_hole_index(sources, lines, columns, ends: Slice[u32], edit order: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	let n=sources.len
+	if lines.len!=n or columns.len!=n or ends.len!=n: return -2
+	var rows: Arena[CliHoleRow]=arena_new(0)
+	for i in 0..<n:
+		let span=CliSpan(line: lines[i],col: columns[i],end_col: ends[i],source_id: sources[i],expression: 0)
+		let info=CtHoleInfo(context: i,expected: i,in_scope: i,candidates: i)
+		if not cli_hole_insert(edit rows:,row: CliHoleRow(key: span,info:)): return -1
+	if rows.len>order.len: return -1
+	for i in 0..<rows.len: order[i]=rows.at(i).info.context
+	return as_i64(rows.len)
+
+// The receiver keeps the published order and its loans together.
+@export_abi
+pub fn cli_hole_find(sources, lines, columns, ends, order: Slice[u32], source, line, col, end_col: u32) -> i64:
+	facets no_gc, fuel
+	let n=sources.len
+	if lines.len!=n or columns.len!=n or ends.len!=n: return -2
+	let query=CliSpan(line:,col:,end_col:,source_id: source,expression: 0)
+	var first: u32=0
+	var last=order.len
+	while first<last:
+		let mid=first+(last-first)/2
+		let i=order[mid]
+		if i>=n: return -2
+		let key=CliSpan(line: lines[i],col: columns[i],end_col: ends[i],source_id: sources[i],expression: 0)
+		if cli_hole_less(a: key,b: query): first=mid+1
+		else if cli_hole_less(a: query,b: key): last=mid
+		else: return as_i64(i)
+	return -1

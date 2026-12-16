@@ -29,7 +29,8 @@ fn main() {
                 println!("{text:?},");
                 continue;
             }
-            let policy = k::ja_policy(row).unwrap();
+            let mut columns = [0; 5];
+            assert!(k::ja_columns(row, &mut columns).unwrap());
             println!("GlobalRule {{ name: {text:?},");
             for (i, key) in [
                 "stateless",
@@ -41,7 +42,7 @@ fn main() {
             .iter()
             .enumerate()
             {
-                println!("{key}: {},", labels[((policy >> (8 * i)) & 255) as usize]);
+                println!("{key}: {},", labels[columns[i] as usize]);
             }
             println!("}},");
         }

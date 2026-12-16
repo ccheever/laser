@@ -61,6 +61,7 @@ terminal.lsrk
 dimensions.lsrk
 vendor/engine/core-layout/math.lsrk
 vendor/engine/core/shared/style.lsrk
+vendor/engine/core/shared/journal.lsrk
 vendor/engine/core/types.lsrk
 vendor/engine/core/fonts/range.lsrk
 vendor/engine/core/fonts/face.lsrk

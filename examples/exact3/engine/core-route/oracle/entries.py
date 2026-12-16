@@ -154,6 +154,11 @@ def instrument_bindings(text):
     return ''.join(parts), wrapped
 
 
+def normal(line, root):
+    """Drop the thread id and the scratch prefix so the table is stable."""
+    return re.sub(r" \(\d+\)", "", line).replace(str(root) + '/', '')
+
+
 def controls(d, rust, deps, run, timeout=900):
     root = d / 'entries'
     if root.exists():
@@ -197,7 +202,7 @@ def controls(d, rust, deps, run, timeout=900):
             outcome = 'BYPASS: passed with every K result corrupted'
         else:
             outcome = 'refused'
-        failure = [l for l in err.splitlines() if 'panicked at' in l or l.startswith(('thread', 'assertion'))][:1]
+        failure = [normal(l, root) for l in err.splitlines() if 'panicked at' in l or l.startswith(('thread', 'assertion'))][:1]
         rows.append(dict(entry=ident, outcome=outcome, exit=code, seconds=round(time.time() - start, 1), first_failure=failure[0] if failure else ''))
         print(f'{outcome:40} {ident}', flush=True)
     (d / 'entries.tsv').write_text('entry\toutcome\texit\tseconds\tfirst_failure\n' + ''.join(

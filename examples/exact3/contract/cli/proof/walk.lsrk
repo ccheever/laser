@@ -1,40 +1,169 @@
 // Expand one job at a time. Reverse just the new suffix to keep execution
 // in source order without using recursive native or Pilot calls.
+// The walk owns its output through the shared Lean emitter. Rust's list
+// is the shared list turn. It owns the brackets, separators and the
+// rollback of a failed list. Job 7 opens and writes an item, job 6 closes.
+const CLI_PROOF_NONE: u32=4294967295
+
+// The writer request for a row: 1 expression, 2 statement, 3 node, 0 other.
+fn cli_proof_writer(t: u32) -> u32:
+	if t>=10 and t<=32: return 1
+	if t>=40 and t<=49: return 2
+	if t>=50 and t<=56: return 3
+	return 0
+
+// The first item selects the turn's writer. Other rows join plainly.
+fn cli_proof_kind(p: Slice[u8], id: u32) -> u32:
+	if cli_proof_count(p:, id:)==0: return 0
+	let writer=cli_proof_writer(t: cli_proof_tag(p:, id: cli_proof_field(p:, id:, i: 0)))
+	if writer==0: return 3
+	return writer-1
+
+fn cli_proof_turns(p: Slice[u8], id: u32, edit q: Arena[u64], edit w: CliProof) -> unit:
+	facets fuel
+	let n=cli_proof_count(p:, id:)
+	for i in 0..<n:
+		let x=cli_proof_field(p:, id:, i:)
+		if x==0 or x>=w.current:
+			w.error=-2
+			return
+		cli_proof_job(op: 7, x:, edit q:, edit w:)
+	cli_proof_job(op: 6, x: 0, edit q:, edit w:)
+
+// cli_lean_append's rule on the shared emitter record. Pilot copies the
+// whole caller arena into each call of an imported function that edits
+// it, so per-fragment imported appends made a replay quadratic. Only the
+// list turns cross the module boundary. See BLOCKERS.md.
+fn cli_proof_emit(edit emitter: CliLeanEmitter, edit bytes: Arena[u8], text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if emitter.first>bytes.len or emitter.count!=bytes.len-emitter.first: return false
+	for i in 0..<text.len:
+		if not bytes.push(text[i]):
+			for j in 0..<i: bytes.pop()
+			return false
+	emitter.count+=text.len
+	return true
+
+fn cli_proof_byte(c: u32, edit e: CliLeanEmitter, edit bytes: Arena[u8]) -> bool:
+	var one: FixedArray[u8,1]=fixed_new()
+	one[0]=as_u8(c)
+	return cli_proof_emit(edit emitter: e, edit bytes:, text: one.as_slice())
+
+// The arena form of cli_string. The caller has validated the UTF-8.
+fn cli_proof_quoted(text: Slice[u8], edit e: CliLeanEmitter, edit bytes: Arena[u8]) -> bool:
+	facets fuel
+	let hex=CLI_LEAN_HEX
+	if not cli_proof_byte(c: 34, edit e:, edit bytes:): return false
+	var run: u32=0
+	for i in 0..<text.len:
+		let code=cli_lean_escape(text[i])
+		if code==0: continue
+		if not cli_proof_emit(edit emitter: e, edit bytes:, text: text.tail(run).take(i-run)): return false
+		if not cli_proof_byte(c: 92, edit e:, edit bytes:): return false
+		if not cli_proof_byte(c: as_u32(code), edit e:, edit bytes:): return false
+		if code==120:
+			let c=as_u32(text[i])
+			if not cli_proof_emit(edit emitter: e, edit bytes:, text: hex.tail(c>>4).take(1)): return false
+			if not cli_proof_emit(edit emitter: e, edit bytes:, text: hex.tail(c&15).take(1)): return false
+		run=i+1
+	if not cli_proof_emit(edit emitter: e, edit bytes:, text: text.tail(run)): return false
+	return cli_proof_byte(c: 34, edit e:, edit bytes:)
+
+// A failure inside open lists goes through each turn, innermost first.
+// Each turn drops its whole list. The outermost turn's failure is the result.
+fn cli_proof_unwind(code: i64, edit lists: Arena[CliLeanList], edit e: CliLeanEmitter, edit bytes: Arena[u8]) -> i64:
+	facets fuel
+	var result=code
+	while lists.len!=0:
+		var turn=lists.at(lists.len-1)
+		let operation=cli_list_request(turn)
+		let index=turn.next
+		if cli_list_supply(edit turn:, edit emitter: e, edit bytes:, operation:, index:, error: as_u32(0-code), text: b""): return -2
+		if not turn.closed or turn.failure==CLI_PROOF_NONE: return -2
+		result=0-as_i64(turn.failure)
+		lists.pop()
+	return result
+
+// Job 7 asks the innermost turn for its writer on item next. The item
+// must be that writer's row. The turn writes "[" or ", " for an empty
+// fragment and the writer then appends in place. Job 6 asks for the close
+// and writes "]". Cutting and supplying each finished fragment instead
+// copies a nested item once per level (see NOTES.md).
+fn cli_proof_supply(op, t: u32, edit lists: Arena[CliLeanList], edit e: CliLeanEmitter, edit bytes: Arena[u8]) -> i64:
+	if lists.len==0: return -2
+	let frame=lists.len-1
+	var turn=lists.at(frame)
+	let operation=cli_list_request(turn)
+	if op==6 and operation!=4: return -2
+	if op==7 and (operation==4 or operation!=cli_proof_writer(t:)): return -2
+	let index=turn.next
+	if not cli_list_supply(edit turn:, edit emitter: e, edit bytes:, operation:, index:, error: CLI_PROOF_NONE, text: b""): return -3
+	if op==6:
+		lists.pop()
+		return 0
+	lists[frame]=turn
+	return 0
+
 fn cli_proof_walk(p: Slice[u8], start: u32, edit w: CliProof, edit dst: Slice[u8], edit fault: Slice[u32]) -> i64:
 	facets fuel
 	var q: Arena[u64]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var lists: Arena[CliLeanList]=arena_new(0)
+	var e=cli_lean_begin(checked: 0, root: start, bytes:)
 	cli_proof_job(op: 1, x: start, edit q:, edit w:)
-	var pos: i64=0
+	var code: i64=0
 	while q.len!=0:
 		let job=q.at(q.len-1)
 		let dropped=q.pop()
 		let op=as_u32(job>>32)
 		let id=as_u32(job)
 		if op==0:
-			if pos>=as_i64(dst.len): return -1
-			dst[as_u32(pos)]=as_u8(id)
-			pos+=1
+			if not cli_proof_byte(c: id, edit e:, edit bytes:):
+				code=-3
+				break
 			continue
 		if op==4:
 			w.depth-=1
 			continue
+		if op==6:
+			code=cli_proof_supply(op:, t: 0, edit lists:, edit e:, edit bytes:)
+			if code!=0: break
+			continue
 		let t=cli_proof_tag(p:, id: id)
-		if t==255: return -2
+		if t==255:
+			code=-2
+			break
+		if op==7:
+			code=cli_proof_supply(op:, t:, edit lists:, edit e:, edit bytes:)
+			if code!=0: break
 		if t==0:
 			let s=p.tail(id+5).take(cli_proof_count(p:, id: id))
-			if op==2:
-				if base_validate(s)!=as_u64(s.len): return -2
-				pos=cli_proof_put(pos:, text: s, edit dst:)
-			else: pos=cli_proof_quote(pos:, text: s, edit dst:)
-			if pos<0: return pos
+			if base_validate(s)!=as_u64(s.len):
+				code=-2
+				break
+			var ok=true
+			if op==2: ok=cli_proof_emit(edit emitter: e, edit bytes:, text: s)
+			else: ok=cli_proof_quoted(text: s, edit e:, edit bytes:)
+			if not ok:
+				code=-3
+				break
 			continue
-		if op==2: return -2
+		if op==2:
+			code=-2
+			break
 		let begin=q.len
 		w.current=id
 		if op==3: cli_proof_zero(p:, id:, edit q:, edit w:)
 		else if t==27: cli_proof_variant(p:, id:, edit q:, edit w:)
 		else if t==28: cli_proof_enum_match(p:, id:, edit q:, edit w:)
-		else if t==1: cli_proof_list(p:, id:, sep: b", ", edit q:, edit w:)
+		else if t==1:
+			let kind=cli_proof_kind(p:, id:)
+			if kind==3: cli_proof_list(p:, id:, sep: b", ", edit q:, edit w:)
+			else:
+				if not lists.push(cli_list_begin(emitter: e, kind:, count: cli_proof_count(p:, id:))):
+					code=-3
+					break
+				cli_proof_turns(p:, id:, edit q:, edit w:)
 		else if t==2: cli_proof_type(p:, id:, edit q:, edit w:)
 		else if t==3: cli_proof_fmt(p:, id: id, f: b"($0, $1)", edit q:, edit w:)
 		else if t>=10 and t<=32: cli_proof_expr(p:, id:, t:, edit q:, edit w:)
@@ -44,10 +173,13 @@ fn cli_proof_walk(p: Slice[u8], start: u32, edit w: CliProof, edit dst: Slice[u8
 		else if t==74: cli_proof_route(p:, id:, edit q:, edit w:)
 		else if t==100: cli_proof_body(p:, id:, edit q:, edit w:)
 		else if t>=61 and t<=76: cli_proof_decl(p:, id:, t:, edit q:, edit w:)
-		else: return -2
+		else:
+			code=-2
+			break
 		if w.error!=0:
 			fault[0]=w.current
-			return w.error
+			code=w.error
+			break
 		let n=(q.len-begin)/2
 		for j in 0..<n:
 			let lo=begin+j
@@ -55,7 +187,12 @@ fn cli_proof_walk(p: Slice[u8], start: u32, edit w: CliProof, edit dst: Slice[u8
 			let tmp=q.at(lo)
 			q[lo]=q.at(hi)
 			q[hi]=tmp
-	return pos
+	if code!=0: return cli_proof_unwind(code:, edit lists:, edit e:, edit bytes:)
+	if lists.len!=0: return -2
+	if e.count>dst.len: return -1
+	for i in 0..<e.count:
+		dst[i]=bytes.at(e.first+i)
+	return as_i64(e.count)
 
 fn cli_proof_new(root: u32, components: bool) -> CliProof:
 	return CliProof(error: 0, region: 0, components:, format_used: false, root:, current: root, depth: 0, derived: 0, resource: 0, mutation: 0, action: 0)

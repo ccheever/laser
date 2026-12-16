@@ -41,3 +41,7 @@ def select(c):
         clone=clone.replace('KS_BASIS','KS_'+name).replace('ks_viewport_unit_basis(', 'ks_storage_basis(')
         checks+=clone.replace('sh: data.read_u32_le(p+28))','sh: data.read_u32_le(p+28), second: '+value+')')+'\n'
     (dest/'basis.lsrk').write_text(checks)
+    # Add the auditor's parser faults to the normal replay. The lead's
+    # table and the oracle's Rust results stay unchanged.
+    with (dest/'mutations.tsv').open('a') as out:
+        out.write(Path('storage/oracle/audit.tsv').read_text())

@@ -1,0 +1,97 @@
+pub fn ks_wire_motion_validation(animation: bool,checks: Slice[u64]) -> u32:
+	var statuses: FixedArray[u32,8]=fixed_new()
+	if checks.len>8: return 1
+	for i in 0..<checks.len:
+		statuses[i]=as_u32(checks[i])
+	if animation: return motion_animations_validate(statuses.as_slice().take(checks.len))
+	return motion_transitions_validate(statuses.as_slice().take(checks.len))
+
+// Motion parse rows retain their numeric fields. The low word is the
+// validation status. Bit 32 records finiteness independently of validity.
+fn ks_validation_result(code: u32,finite: bool) -> u64:
+	if finite: return as_u64(code)|0x100000000
+	return as_u64(code)
+
+fn ks_validation_index(v: f64) -> bool:
+	return v>=0.0 and v<=4294967295.0 and v==u32_to_f64(motion_anim_index(v))
+
+pub fn ks_wire_transition_check(row: Slice[f64]) -> u64:
+	if row.len<11 or (row.len-11)%2!=0 or row[10]!=u32_to_f64((row.len-11)/2): return 0xffffffff
+	if not ks_validation_index(row[3]) or row[3]>8.0: return 0xffffffff
+	let timing=motion_anim_index(row[3])
+	let d=MotionTransition(property: motion_anim_index(row[0]),duration: row[1],delay: row[2],timing:)
+	let c=MotionCurve(x1: row[6],y1: row[7],x2: row[8],y2: row[9],kind: timing,count: motion_anim_index(row[4]),position: motion_anim_index(row[5]))
+	let spring=MotionSpringConfig(stiffness: row[6],damping: row[7],mass: row[8])
+	let stops=row.tail(11)
+	let code=motion_transition_validate(d:,c:,stops:,spring:)
+	return ks_validation_result(code:,finite: motion_transition_is_finite(d:,c:,stops:,spring:))
+
+fn ks_validation_curve(curves: Slice[f64],at: u32) -> bool:
+	if at>curves.len or curves.len-at<8: return false
+	let n=curves[at+7]
+	return ks_validation_index(n) and motion_anim_index(n)<=(curves.len-at-8)/2
+
+// Check every borrowed range before the motion validator follows it.
+// Frame rows contain offset, curve address, value address, lights, darks.
+pub fn ks_wire_animation_check(row,frames,values,curves: Slice[f64]) -> u64:
+	facets fuel
+	if row.len<5 or frames.len%5!=0 or not ks_validation_curve(curves:,at: 0): return 0xffffffff
+	for i in 0..<frames.len/5:
+		let pos=5*i
+		for j in 1..<5:
+			if not ks_validation_index(frames[pos+j]): return 0xffffffff
+		if not ks_validation_curve(curves:,at: motion_anim_index(frames[pos+1])): return 0xffffffff
+		let first=motion_anim_index(frames[pos+2])
+		let n=motion_anim_index(frames[pos+3])
+		let dark=motion_anim_index(frames[pos+4])
+		if first>values.len: return 0xffffffff
+		let room=(values.len-first)/6
+		if n>room or dark>room-n: return 0xffffffff
+	var a=motion_animation_default()
+	a.duration=row[2]
+	a.delay=row[3]
+	a.iterations=row[4]
+	let code=motion_animation_validate(a:,frames:,values:,curves:)
+	return ks_validation_result(code:,finite: motion_animation_is_finite(code))
+
+fn ks_validation_grid(events,pool: Slice[u64]) -> bool:
+	facets fuel
+	for i in 0..<events.len:
+		let t=events[i]
+		let tag=ks_grid_tag(t)
+		if tag==0 or tag>13: return false
+		let value=as_u32(t>>32)
+		if tag==7:
+			if value>=pool.len: return false
+			let size=pool[value]
+			if size==0 or (size&1)!=0 or size>as_u64(pool.len-value-1): return false
+			let tree=pool.tail(value+1).take(as_u32(size))
+			if (ks_calc_dependencies(tree)&28)!=0: return false
+		else if tag<=3 or tag==8 or tag==9:
+			if not ks_rows_single(value): return false
+	return true
+
+// Borrow only the active arm. The projection contains the original
+// scalar words and the child tag, never a host-computed validity bit.
+pub fn ks_rows_nested_finite(row: KsRowValue,lanes: Slice[f32],data: Slice[u32],words,pool: Slice[u64]) -> bool:
+	facets fuel
+	let action=ks_rows_action(row.tag)
+	if action<=3: return ks_rows_finite(tag: action,a: row.bits,b: row.bits>>32,lanes:,child: false)
+	let a=as_u32(row.bits)
+	let b=as_u32(row.bits>>32)
+	if action==4: return row.payload<=2 and ((ks_rows_height(tag: row.payload,bits: a,font: 1.0)>>32)&1)!=0
+	if action==5: return data.len%2==0 and ks_fx_finite(data)
+	if action==6: return (ks_rows_dim(tag: row.payload,a:,b:,treePercent: false)&1)!=0
+	if action==7: return ks_validation_grid(events: words,pool:)
+	if action==8 or action==9:
+		for i in 0..<words.len:
+			if (words[i]&0x100000000)==0: return false
+		return true
+	if action==10:
+		if data.len!=6: return false
+		for j in 0..<6:
+			if not svg_valid(f32_from_bits(data[j])): return false
+		return true
+	if action==11: return ks_rows_single(a) and ks_rows_single(b)
+	if action==12 or action==13: return ks_timeline_finite(words)
+	return false

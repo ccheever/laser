@@ -446,10 +446,10 @@ pub fn test_ses_transport_pages() -> bool:
 		if plan.grow!=0 or plan.page!=1 or plan.row!=i or plan.create!=(i==0): return false
 		if plan.expected!=as_u64(i): return false
 		if store.record_error(code: 9,text: b"x") or store.error_count()!=i: return false
-		if ses_transport_commit(edit log:,edit pages: first.as_mut_slice(),plan:,size: 1,written: i): return false
+		if ses_transport_commit(edit log:,edit pages: first.as_mut_slice(),plan:,written: i): return false
 		if not store.record_error(code: 2,text: b"x"): return false
-		if not ses_transport_commit(edit log:,edit pages: first.as_mut_slice(),plan:,size: 1,written: store.error_count()): return false
-		if ses_transport_commit(edit log:,edit pages: first.as_mut_slice(),plan:,size: 1,written: i+1): return false
+		if not ses_transport_commit(edit log:,edit pages: first.as_mut_slice(),plan:,written: store.error_count()): return false
+		if ses_transport_commit(edit log:,edit pages: first.as_mut_slice(),plan:,written: i+1): return false
 	pages[0]=first[0]
 	if pages[0].bytes!=16 or log.count!=16: return false
 	let prefix=log
@@ -457,11 +457,55 @@ pub fn test_ses_transport_pages() -> bool:
 	if need.grow!=3 or need.page!=0 or need.create: return false
 	let big=ses_transport_reserve(log:,edit pages: pages.as_mut_slice(),size: 0xffffffff)
 	if big.page!=2 or big.row!=0 or not big.create: return false
-	if not ses_transport_commit(edit log:,edit pages: pages.as_mut_slice(),plan: big,size: 0xffffffff,written: 1): return false
+	if not ses_transport_commit(edit log:,edit pages: pages.as_mut_slice(),plan: big,written: 1): return false
 	let next=ses_transport_reserve(log:,edit pages: pages.as_mut_slice(),size: 1)
 	if next.page!=3 or not next.create or next.expected!=17: return false
-	if not ses_transport_commit(edit log:,edit pages: pages.as_mut_slice(),plan: next,size: 1,written: 1): return false
+	if not ses_transport_commit(edit log:,edit pages: pages.as_mut_slice(),plan: next,written: 1): return false
 	if ses_transport_find(log: prefix,pages: pages.as_slice(),ordinal: 15)!=4294967311: return false
 	if ses_transport_find(log: prefix,pages: pages.as_slice(),ordinal: 16)!=0: return false
 	if ses_transport_find(log:,pages: pages.as_slice(),ordinal: 16)!=8589934592: return false
 	return ses_transport_find(log:,pages: pages.as_slice(),ordinal: 17)==12884901888
+
+pub fn test_ses_transport_absolute_split() -> bool:
+	// std::path::absolute("//a/.b//./") preserves both initial slashes,
+	// the hidden name and one trailing slash. The dot straddles the loans.
+	var buf: FixedArray[u8, 12]=fixed_new()
+	var s=ses_absolute_start(first: b"//a/.")
+	if ses_absolute_page(edit state: s,cwd: b"",page: b"//a/.",last: false,edit dst: buf.as_mut_slice())!=3: return false
+	if not buf.as_slice().eq_at(0,b"//a") or s.phase!=1: return false
+	if ses_absolute_page(edit state: s,cwd: b"",page: b"b//./",last: true,edit dst: buf.as_mut_slice().take_mut(7))!=-1: return false
+	if s.phase!=1 or ses_absolute_page(edit state: s,cwd: b"",page: b"b//./",last: true,edit dst: buf.as_mut_slice().take_mut(8))!=4: return false
+	return buf.as_slice().eq_at(0,b"/.b/")
+
+pub fn test_ses_transport_fallback() -> bool:
+	for i in 0..<4:
+		var q=ses_directory(session: 2,epoch: 4,op: 2)
+		let picked=ses_transport_continue(edit q:,status: i,path: b"a\x00b")
+		if i==0:
+			if picked!=0: return false
+		else if picked!=1: return false
+		if q.op!=0: return false
+	let path=b"/a/b/../..x/"
+	var r=ses_directory(session: 2,epoch: 4,op: 4)
+	if ses_transport_continue(edit q: r,status: 0,path:)!=3: return false
+	if ses_transport_continue(edit q: r,status: 1,path:)!=3 or r.payload!=7: return false
+	if ses_transport_continue(edit q: r,status: 1,path:)!=3 or r.payload!=4: return false
+	if ses_transport_continue(edit q: r,status: 0,path:)!=0: return false
+	var buf: FixedArray[u8, 12]=fixed_new()
+	if ses_destination(absolute: path,prefix: r.payload,resolved: b"/deep/a",edit dst: buf.as_mut_slice())!=9: return false
+	return buf.as_slice().eq_at(0,b"/deep/..x")
+
+pub fn test_ses_transport_publish() -> bool:
+	var pages: FixedArray[SesClientPage,2]=fixed_new()
+	var log=ses_transport_log()
+	let plan=ses_transport_reserve(log:,edit pages: pages.as_mut_slice(),size: 3)
+	if plan.size!=3 or plan.page!=1 or not plan.create: return false
+	if ses_transport_commit(edit log:,edit pages: pages.as_mut_slice(),plan:,written: 2): return false
+	if not ses_transport_commit(edit log:,edit pages: pages.as_mut_slice(),plan:,written: 1): return false
+	let saved=log
+	let empty=ses_transport_reserve(log:,edit pages: pages.as_mut_slice(),size: 0)
+	if empty.size!=0 or empty.row!=1 or empty.create: return false
+	if not ses_transport_commit(edit log:,edit pages: pages.as_mut_slice(),plan: empty,written: 2): return false
+	if pages[0].bytes!=3 or pages[0].rows!=2: return false
+	if ses_transport_find(log: saved,pages: pages.as_slice(),ordinal: 1)!=0: return false
+	return ses_transport_find(log:,pages: pages.as_slice(),ordinal: 1)==4294967297

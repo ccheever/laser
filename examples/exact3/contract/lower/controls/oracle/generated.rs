@@ -7,6 +7,14 @@ mod windows {
     use crate::controls_wire::text;
     include!("controls_windows.rs");
 }
+static LOANS: AtomicUsize = AtomicUsize::new(0);
+pub fn private_loan(op: u32, s: &str) -> Option<Vec<u8>> {
+    let v = windows::private_loan(op, s);
+    if v.is_some() {
+        LOANS.fetch_add(1, Relaxed);
+    }
+    v
+}
 static WINDOW_CASES: AtomicUsize = AtomicUsize::new(0);
 const SEED: u64 = 0x541dec15;
 const SAMPLES: usize = 1_000_000;
@@ -94,6 +102,57 @@ fn batch(r: &mut Rng, range: std::ops::Range<usize>) {
             "", "*", "/", "\0", "Ａ", "z", "é", "🎶", "\x7f", "\u{80}", "\u{9f}", "`", "a+b.c_-",
             "A", "9", "\u{200b}", ws,
         ]);
+        if i % 100 == 0 {
+            let pad = "\u{3000}".repeat(50);
+            let zeros = "0".repeat(150);
+            let keys = format!(
+                "{pad}close-window={}{}{pad}",
+                "Meta+Alt+".repeat(24),
+                r.pick(&["Space", "F123", "F12", "+", "Shift+Q", "Meta+"])
+            );
+            let _ = menus::check_menu_keys(&[attr("-exact-menu-keys", &keys, 2)], true);
+            let remove = format!("{}{pad}{x}", "zoom ".repeat(32));
+            let _ = menus::check_menu_remove(&[attr("-exact-menu-remove", &remove, 2)], true);
+            let _ = l.field_appearance("input", &[attr("type", &zeros, 2)], span, &mut vec![]);
+            let number = r.pick(&[
+                "3",
+                "3.5",
+                "3e-1",
+                "NaN",
+                "-inf",
+                "InFiNiTy",
+                " ",
+                "3.0000000000000004",
+                "4",
+                "1.0",
+                x,
+            ]);
+            let level = match (i / 100) % 7 {
+                5 => format!("0.99999999999999999{pad}"),
+                6 => format!(
+                    "{}{}{pad}",
+                    r.pick(&[
+                        "1.00000000000000011102230246251565404236316680908203125",
+                        "0.999999999999999944488848768742172978818416595458984375",
+                        "3.0000000000000002220446049250313080847263336181640625",
+                        "3.9999999999999997779553950749686919152736663818359375",
+                    ]),
+                    r.pick(&["", "1", "0", "01", "e-1"])
+                ),
+                0 => format!("{pad}{number}{pad}"),
+                1 => format!("3{zeros}e-150"),
+                2 => format!("0.{zeros}3e151"),
+                3 => format!("{number}.{zeros}1"),
+                _ => format!("{pad}{number}{pad}3"),
+            };
+            let _ = l.heading_style(
+                "text",
+                &[attr("role", "heading", 2), attr("aria-level", &level, 3)],
+                &scope,
+                0,
+                &mut vec![],
+            );
+        }
         let word = format!(
             "{}{}{}",
             r.pick(&["image/", "video/", "IMAGE/", "audio/", "X-", "/", ""]),
@@ -174,12 +233,29 @@ fn batch(r: &mut Rng, range: std::ops::Range<usize>) {
             r.pick(&["Meta+", "Meta+", "Control+", "Alt+", ""]),
             r.pick(&["", "Shift+", "Meta+", "Control+", "Alt+"]),
             r.pick(&[
-                "W", "B", ";", "/", "F01", "F35", "F36", "Space", "Escape", "Tab", "none", "+",
-                "3", "`", "]", x
+                "W", "B", ";", "/", "F01", "F35", "F36", "F100", "F123", "F350", "F399", "Space",
+                "Escape", "Tab", "none", "+", "3", "`", "]", x
             ]),
             r.pick(&["", "", "", " close-window=none", ws])
         );
         let _ = menus::check_menu_keys(&[attr("-exact-menu-keys", &keys, 2)], i % 17 != 0);
+        let ty = r.pick(&[
+            "text", "email", "password", "search", "tel", "url", "number", "range", "date",
+            "EMAIL", "NUMBER", x,
+        ]);
+        let mut field = vec![attr(
+            "type",
+            &format!("{ty}{}", r.pick(&["", "", "x", ws])),
+            2,
+        )];
+        if i % 2 == 0 {
+            field.push(attr(
+                "appearance",
+                r.pick(&["none", "auto", "textfield", x]),
+                3,
+            ));
+        }
+        let _ = l.field_appearance("input", &field, span, &mut vec![]);
         let level = format!(
             "{}{}{}{}",
             r.pick(&["", "+", ws, "-"]),
@@ -194,6 +270,9 @@ fn batch(r: &mut Rng, range: std::ops::Range<usize>) {
                 "0.1",
                 "NaN",
                 "Inf",
+                "3.5",
+                "3.0000000000000004",
+                "3.9999999999999996",
                 "3.9999999999999999",
                 x
             ]),
@@ -242,6 +321,21 @@ fn batch(r: &mut Rng, range: std::ops::Range<usize>) {
     }
 }
 pub fn run() {
+    // Loan the same initialized window repeatedly to exercise a real
+    // field stream past 2^32 bytes without a 4 GiB resident allocation.
+    let chunk = vec![b'0'; 1 << 20];
+    let mut state = [0_u64; 13];
+    let mut buf = [0_u8; 128];
+    for _ in 0..4096 {
+        assert_eq!(
+            ffi::cl_controls_loan(27, &chunk, false, &mut buf, &mut state).unwrap(),
+            0
+        );
+    }
+    let n = ffi::cl_controls_loan(27, b"3.5", true, &mut buf, &mut state).unwrap();
+    assert_eq!(&buf[..n as usize], b"3.50");
+    assert_eq!(state[10], (1u64 << 32) + 1);
+    println!("private_stream_bytes={}", (1u64 << 32) + 3);
     println!("seed={SEED}");
     for b in 0..=255 {
         public(&[b]);
@@ -264,11 +358,14 @@ pub fn run() {
     for start in (0..SAMPLES).step_by(2000) {
         batch(&mut r, start..SAMPLES.min(start + 2000));
     }
+    let loans = LOANS.load(Relaxed);
+    assert!(loans >= 40000);
+    println!("private_loans={loans}");
     let windows = WINDOW_CASES.load(Relaxed);
     assert!(windows >= SAMPLES);
     println!("segmented_lists={windows}");
     println!("segmented_media={windows}");
-    for op in [1, 2, 3, 11, 17, 27, 35, 39, 40] {
+    for op in [1, 2, 3, 11, 17, 26, 27, 35, 39, 40] {
         let count = COUNTS[op].load(Relaxed);
         println!("op{op}={count}");
         assert!(count >= SAMPLES);

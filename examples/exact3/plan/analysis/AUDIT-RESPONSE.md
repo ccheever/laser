@@ -1,11 +1,91 @@
-# Response to both independent audits
+# Response to the independent audits
 
-The later review is AUDIT.md and the earlier review is AUDIT-2.md.
-The reviews originally identified a partial delivery.rs. The Update 7
-revision restores the const API through the same K functions used at
-runtime. This response describes the current checks.
-[REPORT.md](REPORT.md) summarizes the run and [evidence.json](evidence.json)
-records the commands, pins, counts, checks and timings.
+## Round 3
+
+The reviewer confirmed all eleven source rows at rung 3. The two
+findings concerned what the tests could detect. No production K
+algorithm or coverage status changed. The current [report](REPORT.md)
+and [receipt](evidence.json) record the Linux rerun.
+
+### F1. Does each answer depend on the result from K?
+
+A call counter alone accepted Q1a. The probe now replays each native
+entry with the same arguments and changes one successful K output
+before the adapter reads it. It flips a flag, changes a tag or supplies
+another decodable payload, skipping intermediate pack operations.
+The public answer must differ. A control that makes the call and then
+returns the cached correct answer must fail that comparison. The
+existing early-return control still checks that execution reached K.
+The normal result goes through the stock comparison in either case.
+
+The two const methods also receive valid replacement Wasm bodies that
+store the opposite tag, in addition to the existing trap probes. The
+driver requires both refusal sets to equal the generated entry set.
+See the entries, discard, bypass and const_probes lists in the receipt.
+The native probe samples the first successful call per entry per thread.
+It cannot prove data dependence for every branch of an entry.
+
+* Q1a in a scratch copy called pa_scans and substituted the exact stock
+  instruction scan in tools::sends. The integrated check exited 1
+  at bridge with "discarded K output in lib::sends:1".
+* Q1b returned true from production without calling K. The focused
+  adapted_limits run failed with "K bypass in delivery::production:1".
+
+### F2. Which fixed vectors reject the two surviving mutations?
+
+Both faults passed the previous Pilot corpus. The new vectors come
+from the stock Rust crate and run in the K-only replay. I also ran each
+new case alone against its corresponding fault. Indices below start at
+zero and count the answer file before the panic file is appended.
+
+| Mutation | New controls and results |
+|---|---|
+| M1 raises the heap-sort shortcut from two to three | Scans 62, 63 and 66 cover zero, one and three slots and still pass. Case 64 loads 1 then 0 and requires [Slot(0), Slot(1)]. Case 65 loads 3 twice and requires [Slot(3)]. Both independently reject the fault. |
+| M2 shrinks the AVL path from 48 to eight links | Surface 105–108 insert 255 and 256 zero-padded sorted keys through both decode modes. They still pass. Cases 109 and 110 each insert 257 keys and trap at link index eight in the mutant. The original K returns the expected answer bytes. |
+
+The permanent table also seeds M3 through M7 for the receipt limit,
+grid column divisor, heap child boundary, duplicate rejection and
+shape depth. The two affected kmutate samples rejected 76 of 80 faults
+with no timeouts. All four survivors passed the additional Wasm replay.
+Their individual explanations remain in mutation-survivors.tsv.
+The current input hashes cover the compiler pin, all vendors, K,
+private tests, vectors and replay code. The other 25 samples retain
+their historical source revisions and pins. I reproduced all 27
+digests from those revisions and the current archive. Scratch changes
+to the compiler pin, vendor, K, test, vector, Pilot harness and mutation
+script each invalidated the current sample.
+
+### F3. Reproducibility and scaling
+
+The independent reviewer reproduced the previous Linux receipt on
+macOS arm64 with Wasm. They observed zero differences on four million
+generated JSON inputs and 59 edge cases, including 200,000 keys and
+a duplicate separated by 100,000 keys. Those are independent results
+for the reviewed revision. The new checks ran on Linux x86-64.
+The local base copies still match all six files in 007. The check
+uses the newest snapshot by content even if a later directory has
+identical bytes. I tested a scratch snapshot named 008 with identical
+content, then added a newline to its text.lsrk. The first passed and
+the second failed the content check.
+
+### Additional checks from the coordinator
+
+* The adapter caps final loan growth at u32::MAX. An arithmetic test
+  checks 1 GiB, 2 GiB and the last representable length without huge
+  allocations. The packed request must fit one portable slice.
+* The build pairs the checked-grid operation with the Rust overflow
+  setting. Five grid inputs compare the original and adapted libraries
+  with overflow checking on and debug assertions off, then vice versa.
+  Both APIs borrow their inputs and publish no state after panic.
+* No float min/max tie or platform math binding applies. Stock Cargo
+  passed every test. Its successful test names are compared with the
+  original test modules on the K adapter. The extra loan test is counted
+  separately. Each Rust file has exactly one coverage row.
+
+## Rounds 1 and 2
+
+The following sections retain the earlier findings and fixes. “Later”
+refers to round 2 and “earlier” to round 1.
 
 ## Adapter calls and ownership
 
@@ -52,7 +132,8 @@ in the replay, with negative tests in oracle/mutations.tsv.
 The combined kmutate survey covers all 27 local implementation files.
 It seeded 861 changes, rejected 840 and timed out on none. The per-file
 table retains the original compiler pin for each unchanged source.
-The two authority files were tested again with Update 7.
+The two authority files were tested again with Update 7, followed by
+the two vector changes described above.
 The remaining 21 have individual equivalence arguments. The additional
 tests cover a longer trust token, empty store fallback, AVL height on
 a left-heavy subtree, missing data and short loans. Trap probes reached

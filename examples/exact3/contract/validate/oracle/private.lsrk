@@ -330,7 +330,7 @@ fn vl_t_node(edit t: Slice[u8], base,id: u32) -> u32:
 fn vl_t_str(edit t: Slice[u8], base,at: u32, body: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var rows: FixedArray[u32, 14]=fixed_new()
-	rows[0]=3
+	rows[0]=body.len
 	rows[4]=1
 	rows[5]=base
 	rows[9]=base+4
@@ -454,3 +454,77 @@ pub fn test_vl_resume_rehash() -> bool:
 	var d: FixedArray[u8, 256]=fixed_new()
 	return vl_resume_rehash_case(edit h: h.as_mut_slice(), edit t: t.as_mut_slice(), edit d: d.as_mut_slice())
 
+
+// vl_resume's guards, each from both sides. The arena's table starts at
+// word 80, the lowest a header allows, and its index follows the table.
+fn vl_resume_guard_case(edit h: Slice[u32],edit t: Slice[u8],edit d: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if h.len<800 or t.len<400 or d.len<256: return false
+	h[1]=80
+	let made=vl_new(edit h:, sharing: 1)
+	h[6]=vl_alloc(edit h:, n: 16)
+	h[20]=16
+	h[64]=3
+	if h[8]!=80 or h[2]!=0: return false
+	let base=h[1]
+	let size=vl_t_mk(edit t: t, base:, x: 5, created: h[5])
+	// A loan shorter than two headers is malformed; at two it is short.
+	if vl_resume(t: t.take(size), edit h: h.take_mut(159), edit d: d)!=4294967294: return false
+	if vl_resume(t: t.take(size), edit h: h.take_mut(160), edit d: d)!=4294967295: return false
+	// A request shorter than its header, or than its own count.
+	if vl_resume(t: t.take(3), edit h:, edit d: d)!=4294967294: return false
+	if vl_resume(t: t.take(size-1), edit h:, edit d: d)!=4294967294: return false
+	let w79=vl_word(edit d: t, pos: 0, x: 79)
+	if vl_resume(t: t.take(size), edit h:, edit d: d)!=4294967294: return false
+	let w90=vl_word(edit d: t, pos: 0, x: 90)
+	// A table below the header is malformed; at word 80 it answers.
+	h[8]=79
+	if vl_resume(t: t.take(size), edit h:, edit d: d)!=4294967294: return false
+	h[8]=80
+	if h[1]!=base or h[7]!=0: return false
+	let r=vl_resume(t: t.take(size), edit h:, edit d: d)
+	if r>=4294967294 or d.read_u32_le(4)!=0 or h[7]!=1: return false
+	// A node pushed and then refused (no room to answer) leaves its chain:
+	// the retry pushes it again under the next ID.
+	let b2=h[1]
+	let s2=vl_t_mk(edit t: t, base: b2, x: 6, created: h[5])
+	if vl_resume(t: t.take(s2), edit h:, edit d: d.take_mut(8))!=4294967295: return false
+	if h[7]!=1 or h[1]!=b2: return false
+	let again=vl_resume(t: t.take(s2), edit h:, edit d: d)
+	if again>=4294967294 or d.read_u32_le(4)!=1 or h[7]!=2: return false
+	// An empty string ends exactly at the request's end and is accepted.
+	let b3=h[1]
+	let s3=vl_t_str(edit t: t, base: b3, at: b3, body: b"")
+	if vl_resume(t: t.take(s3), edit h:, edit d: d)>=4294967294 or h[7]!=3: return false
+	// A text record below the request is malformed, even over a zero word.
+	let b4=h[1]
+	let zero=h[6]+h[20]-1
+	if h[zero]!=0: return false
+	let s4=vl_t_str(edit t: t, base: b4, at: zero, body: b"")
+	return vl_resume(t: t.take(s4), edit h:, edit d: d)==4294967294 and h[1]==b4 and h[7]==3
+
+pub fn test_vl_resume_guards() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 800]=fixed_new()
+	var t: FixedArray[u8, 400]=fixed_new()
+	var d: FixedArray[u8, 256]=fixed_new()
+	return vl_resume_guard_case(edit h: h.as_mut_slice(), edit t: t.as_mut_slice(), edit d: d.as_mut_slice())
+
+// vl_unlink takes a node out of its chain whether it is the head or not.
+fn vl_unlink_case(edit h: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	h[1]=80
+	let made=vl_new(edit h:, sharing: 1)
+	h[21]=1
+	let a=vl_mk(edit h:, tag: 0, x: 1, y: 0, args: 0)
+	let b=vl_mk(edit h:, tag: 0, x: 2, y: 0, args: 0)
+	if a==0 or b==0 or h[21]!=1 or h[h[8]]!=b or h[b+7]!=a: return false
+	let x=vl_unlink(edit h:, a: a)
+	if h[h[8]]!=b or h[b+7]!=0: return false
+	let y=vl_unlink(edit h:, a: b)
+	return h[h[8]]==0
+
+pub fn test_vl_unlink() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 400]=fixed_new()
+	return vl_unlink_case(edit h: h.as_mut_slice())

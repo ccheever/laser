@@ -1,0 +1,490 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "sha256": {
+    "order": "9c2b64f1da380c5708e217a35e13a0ddf316180a7690cdf12bfc77400f5076f5",
+    "vendor/base/007/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "vendor/base/007/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "vendor/base/007/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "vendor/base/007/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "vendor/base/007/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+    "vendor/base/007/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+    "vendor/base/007/ignore.lsrk": "12e2a103a2788b9775a96ce3ff567df1c2ff0dbe981da52d278c6602750e73ba",
+    "vendor/engine/model.lsrk": "dad2c11c9259b73caa728b866883c56ef4703b56f6a783c396bea2ab166d9c44",
+    "vendor/host/writer.lsrk": "caa6b921be48726c5d08f76282790e455ef23d0fd0708c439aedc0197d342de6",
+    "vendor/host/lib.lsrk": "b3c9bbd97317d0c7ae586e68160dee9dafba262d1cbaef7ce39b30d2cf0f0e41",
+    "vendor/host/build.lsrk": "72b60803a6aa65e482f612dbd50f3b8c0418f175e43fe7d576b9abbf4cc2e4f2",
+    "vendor/host/vendor/diag/sha.lsrk": "258b1be6bdfc53028759ddf4d16bab0575a4f0f457ace417d38bf5e5e27d2b12",
+    "vendor/host/identity.lsrk": "2b37903888b307c93afcee0d26435c33fa5a29b66e1db7e9f044cdf63ccc51f8",
+    "vendor/host/stage.lsrk": "e8fd80ec61fe42f41cf6433c06e50b55b5c47ef2fc7180b1e6675e4c17dc9535",
+    "vendor/host/launch.lsrk": "5867d920fe7769a37f8a6a543b0c141599801beead9f9731ef0dd015e7ff09bf",
+    "journal.lsrk": "4e0c87df313344e0b5e98269fb7c62c4bea18400ec77740c2ab24e70432c2212",
+    "actions.lsrk": "8771a5a93472e432a65e6092227c5d25efea611db1be10870c3956b56044a18d",
+    "storage.lsrk": "cbeec61a10f4f5f221e586a5f9aaba6c9b9f7522af256c3e6bbb5f0a1a919563",
+    "diagnostic.lsrk": "0257a40e5825b5c8615f05b7b583fb77cdbfb568a9164d5463f085407d82e5e7",
+    "capture.lsrk": "20840c0a9b79733a0fab097fe404fb8aeff8b342a6bfb135f07e315318cd81c2",
+    "effects.lsrk": "f49b28318000a203a494aa2b1ef9628fe26e1972d1977c6c1d4d0715cd6935d3",
+    "vendor/session/types.lsrk": "e12aff96f27d3abc1c80ae6b9c87a86b95a9b7ffde2e69e8572a34a5b38fd9e2",
+    "replies.lsrk": "af3f5f07d14cecdbca1b42fb222a88978a9a9e06e3e473627c4687c7fb087bbb",
+    "oracle/vectors.lsrk": "ce02420df7c6168ce9f8eb5a6f00a0cb1cd9b33aedbf6a9d9e5ec40fa3d2707e",
+    "oracle/private.lsrk": "9c16006d2dbb4a215ef79ac8c060d071c90c85154c798e312e4a5f1dbb570f6b",
+    "oracle/replay.py": "697c65e7ed8862d9e14471828e7c49409c14b19b4b02732c1e9fda5b72e47bc2",
+    "oracle/mutations.tsv": "4c00d05cc8b0b3f79ace5fa11381073c1762035580b3bd12b97b0e601ccfa7a8",
+    "oracle/sweeps.py": "fd9e84ab6dcdc7ebd07afab2aaa99cba82774b41fa1dd627af9da85dd48c865b"
+  },
+  "jobs": 2,
+  "baselines": [
+    "actions.lsrk",
+    "capture.lsrk",
+    "diagnostic.lsrk",
+    "effects.lsrk",
+    "journal.lsrk",
+    "replies.lsrk",
+    "storage.lsrk"
+  ],
+  "results": [
+    [
+      "moved and host_admits\ttrue and host_admits",
+      "journal.lsrk",
+      "fast",
+      "test_reply0_false"
+    ],
+    [
+      "tag>=3\ttag>3",
+      "journal.lsrk",
+      "fast",
+      "test_trace_0"
+    ],
+    [
+      "state[1]=state[0]\tstate[1]=state[0]+1",
+      "journal.lsrk",
+      "fast",
+      "test_trace_1"
+    ],
+    [
+      "state[3]=revision\tstate[3]=0",
+      "journal.lsrk",
+      "fast",
+      "test_trace_0"
+    ],
+    [
+      "disposition!=2: return 1\tdisposition==2: return 1",
+      "journal.lsrk",
+      "fast",
+      "test_presentation_refusal"
+    ],
+    [
+      "not ok: return 0\tnot ok: return 1",
+      "journal.lsrk",
+      "fast",
+      "test_presentation_refusal"
+    ],
+    [
+      "expected!=actual\texpected==actual",
+      "journal.lsrk",
+      "fast",
+      "test_replay_checks"
+    ],
+    [
+      "ticket==other_ticket\ttrue",
+      "journal.lsrk",
+      "fast",
+      "test_replay_checks"
+    ],
+    [
+      "session==other_session\ttrue",
+      "journal.lsrk",
+      "fast",
+      "test_replay_checks"
+    ],
+    [
+      "owner==other_owner\ttrue",
+      "journal.lsrk",
+      "fast",
+      "test_replay_checks"
+    ],
+    [
+      "and same_kind\tand true",
+      "journal.lsrk",
+      "fast",
+      "test_replay_checks"
+    ],
+    [
+      "if step==4: return 5\tif step==4: return 7",
+      "actions.lsrk",
+      "fast",
+      "test_cleanup"
+    ],
+    [
+      "if missing: return 5\tif missing: return 6",
+      "actions.lsrk",
+      "fast",
+      "test_ownership"
+    ],
+    [
+      "if exact: return 0\tif exact: return 1",
+      "actions.lsrk",
+      "fast",
+      "test_ownership"
+    ],
+    [
+      "not fresh: return 12\tnot fresh: return 11",
+      "actions.lsrk",
+      "fast",
+      "test_ownership"
+    ],
+    [
+      "code==8\tcode==7",
+      "actions.lsrk",
+      "fast",
+      "test_ownership"
+    ],
+    [
+      "result==1: return 41\tresult==1: return 40",
+      "actions.lsrk",
+      "fast",
+      "test_record_requests"
+    ],
+    [
+      "return 46\treturn 47",
+      "actions.lsrk",
+      "fast",
+      "test_record_requests"
+    ],
+    [
+      "if step>=5\tif step>5",
+      "actions.lsrk",
+      "fast",
+      "test_ownership"
+    ],
+    [
+      "rows[offset+1]=as_u64(verdict)\trows[offset+1]=99",
+      "storage.lsrk",
+      "fast",
+      "test_se_storage"
+    ],
+    [
+      "rows[0]+=1\trows[0]+=0",
+      "storage.lsrk",
+      "fast",
+      "test_se_storage"
+    ],
+    [
+      "return current*2\treturn current",
+      "storage.lsrk",
+      "fast",
+      "test_se_storage"
+    ],
+    [
+      "rows[i]=0\trows[i]=1",
+      "storage.lsrk",
+      "fast",
+      "test_se_storage"
+    ],
+    [
+      "base_compare(a: held.take(16), b: wanted)==0\tbase_compare(a: held.take(16), b: wanted)!=0",
+      "diagnostic.lsrk",
+      "fast",
+      "test_preimage0"
+    ],
+    [
+      "the replayed reply answered\tthe replayed reply ignored",
+      "diagnostic.lsrk",
+      "fast",
+      "test_se_message"
+    ],
+    [
+      "if step==2 and exists\tif step==2 and not exists",
+      "capture.lsrk",
+      "fast",
+      "test_se_capture"
+    ],
+    [
+      "if held: return 20\tif held: return 35",
+      "capture.lsrk",
+      "fast",
+      "test_se_capture"
+    ],
+    [
+      "p: p+path.len\tp: p",
+      "capture.lsrk",
+      "fast",
+      "test_se_capture"
+    ],
+    [
+      "if request!=0: return (item<<32)\tif request==0: return (item<<32)",
+      "storage.lsrk",
+      "fast",
+      "test_replay_progress"
+    ],
+    [
+      "previous!=0 and matched\tprevious!=0 and not matched",
+      "storage.lsrk",
+      "fast",
+      "test_replay_progress"
+    ],
+    [
+      "if previous==count: return SE_INVALID\tif previous==count: return 0",
+      "storage.lsrk",
+      "fast",
+      "test_replay_progress"
+    ],
+    [
+      "name.len>6 and name.eq_at\tname.len>=6 and name.eq_at",
+      "effects.lsrk",
+      "fast",
+      "test_directory"
+    ],
+    [
+      "if done: return 4\tif done: return 3",
+      "effects.lsrk",
+      "fast",
+      "test_directory"
+    ],
+    [
+      "return not missing and original\treturn not missing or original",
+      "effects.lsrk",
+      "fast",
+      "test_reopen_effects"
+    ],
+    [
+      "step: 4, revision: 0, ok: true\tstep: 3, revision: 0, ok: true",
+      "effects.lsrk",
+      "fast",
+      "test_reopen_effects"
+    ],
+    [
+      "if state.len!=5: return 90\tif false: return 90",
+      "actions.lsrk",
+      "fast",
+      "test_se_style_lengths"
+    ],
+    [
+      "r==SE_INVALID or bytes>4294967294\tfalse",
+      "storage.lsrk",
+      "fast",
+      "test_se_storage_limits"
+    ],
+    [
+      "rows[2]>4294967294: return SE_INVALID\tfalse: return SE_INVALID",
+      "storage.lsrk",
+      "fast",
+      "test_se_storage_limits"
+    ],
+    [
+      "return tag==21\treturn tag==20",
+      "actions.lsrk",
+      "fast",
+      "test_stage_record_kind"
+    ],
+    [
+      "count==SE_INVALID or previous>count\tfalse",
+      "storage.lsrk",
+      "fast",
+      "test_se_find_bounds"
+    ],
+    [
+      "if step==2 and original:\tif step==2 or original:",
+      "actions.lsrk",
+      "fast",
+      "test_ownership"
+    ],
+    [
+      "state[0]>=4294967295\tstate[0]>4294967295",
+      "journal.lsrk",
+      "fast",
+      "test_audit_journal_ceiling"
+    ],
+    [
+      "if tag>26: return 79\tif tag>27: return 79",
+      "actions.lsrk",
+      "fast",
+      "test_audit_dispatch_edges"
+    ],
+    [
+      "if original and changed: return 6\tif original or changed: return 6",
+      "actions.lsrk",
+      "fast",
+      "test_audit_dispatch_edges"
+    ],
+    [
+      "if step>=11: return 0\tif step>11: return 0",
+      "actions.lsrk",
+      "fast",
+      "test_audit_dispatch_edges"
+    ],
+    [
+      "verdict!=99 and verdict>21\tverdict!=99 and verdict>22",
+      "storage.lsrk",
+      "fast",
+      "test_audit_verdict_limit"
+    ],
+    [
+      "disposition==2 and state[1]==SE_NONE\tdisposition==2",
+      "journal.lsrk",
+      "fast",
+      "test_first_secure_survives_later_input"
+    ],
+    [
+      "expected!=99 and expected!=actual\texpected!=actual",
+      "journal.lsrk",
+      "fast",
+      "test_no_recorded_verdict"
+    ],
+    [
+      "rows[2]>=4294967294\trows[2]>4294967294",
+      "storage.lsrk",
+      "fast",
+      "test_foreign_slot_limit"
+    ],
+    [
+      "previous!=0 and matched\tmatched",
+      "storage.lsrk",
+      "fast",
+      "test_no_recorded_verdict"
+    ],
+    [
+      "if rows[pos]>26 or rows[pos+1]>99\tif rows[pos]>27 or rows[pos+1]>99",
+      "storage.lsrk",
+      "fast",
+      "test_walk_tag_and_row_limits"
+    ],
+    [
+      "if item>=rows[0]: return SE_NONE\tif item>rows[0]: return SE_NONE",
+      "storage.lsrk",
+      "fast",
+      "test_walk_previous_at_live_end"
+    ],
+    [
+      "if not host_revision(design: b\"\", source:, edit dst: held): return false\tif not host_revision(design: b\"\", source:, edit dst: held): return true",
+      "diagnostic.lsrk",
+      "fast",
+      "test_preimage_short_digest"
+    ],
+    [
+      "if tag==13 or (tag==7 and b.len==0):\tif tag==13 or tag==7:",
+      "storage.lsrk",
+      "fast",
+      "test_inline_scroll"
+    ],
+    [
+      "if tag==5 and failed\tif tag==6 and failed",
+      "journal.lsrk",
+      "fast",
+      "test_presentation_refusal"
+    ],
+    [
+      "(tag>=3 and tag<=8)\t(tag>=3 and tag<8)",
+      "journal.lsrk",
+      "fast",
+      "test_admission_boundaries"
+    ],
+    [
+      "state[2]=revision\tstate[3]=revision",
+      "journal.lsrk",
+      "fast",
+      "test_trace_0"
+    ],
+    [
+      "if tag==21: return 0\tif tag==20: return 0",
+      "journal.lsrk",
+      "fast",
+      "test_replay_checks"
+    ],
+    [
+      "state[2]=0\tstate[2]=1",
+      "journal.lsrk",
+      "fast",
+      "test_reopen_effects"
+    ],
+    [
+      "state[1]=SE_NONE\tstate[1]=0",
+      "journal.lsrk",
+      "fast",
+      "test_trace_40"
+    ],
+    [
+      "session==other_session\tsession==other_owner",
+      "journal.lsrk",
+      "fast",
+      "test_replay_checks"
+    ],
+    [
+      "if item.key.kind>3:\tif item.key.kind>=3:",
+      "replies.lsrk",
+      "fast",
+      "test_reply_shapes"
+    ],
+    [
+      "if item.tag==0: return item.detail<=65535\tif item.tag==0: return item.detail<65535",
+      "replies.lsrk",
+      "fast",
+      "test_reply_shapes"
+    ],
+    [
+      "if (item.tag&1)!=0 and base_validate(body)\tif false and base_validate(body)",
+      "replies.lsrk",
+      "fast",
+      "test_reply_staging"
+    ],
+    [
+      "h=prev.headers.first+prev.headers.count\th=prev.headers.first",
+      "replies.lsrk",
+      "fast",
+      "test_reply_staging"
+    ],
+    [
+      "bytes[first+i]=src[i]\tbytes[first+i]=0",
+      "replies.lsrk",
+      "fast",
+      "test_reply_staging"
+    ],
+    [
+      "if pos>=fields.len or end>bytes.len:\tif pos>fields.len or end>bytes.len:",
+      "replies.lsrk",
+      "test",
+      "test_reply_staging"
+    ],
+    [
+      "count: row.headers.count+1\tcount: row.headers.count",
+      "replies.lsrk",
+      "fast",
+      "test_reply_staging"
+    ],
+    [
+      "same_kind: want.kind==live.kind\tsame_kind: true",
+      "replies.lsrk",
+      "fast",
+      "test_release_order"
+    ],
+    [
+      "if step==0: return next-1\tif step==0: return next",
+      "replies.lsrk",
+      "fast",
+      "test_release_order"
+    ],
+    [
+      "base_compare(a: before, b: after)!=0\tbase_compare(a: before, b: after)==0",
+      "replies.lsrk",
+      "fast",
+      "test_release_order"
+    ],
+    [
+      "if name.len>SE_INVALID-row.end or value.len>SE_INVALID-row.end-name.len:\tif name.len>=SE_INVALID-row.end or value.len>SE_INVALID-row.end-name.len:",
+      "replies.lsrk",
+      "fast",
+      "test_reply_widths"
+    ],
+    [
+      "if name.len>SE_INVALID-row.end or value.len>SE_INVALID-row.end-name.len:\tif name.len>SE_INVALID-row.end or value.len>=SE_INVALID-row.end-name.len:",
+      "replies.lsrk",
+      "fast",
+      "test_reply_widths"
+    ],
+    [
+      "if as_u64(index)>=rows[0] or index>=(rows.len-SE_HEADER)/SE_WIDTH: return false\tif as_u64(index)>=rows[0]: return false",
+      "storage.lsrk",
+      "test",
+      "test_row_claim_exceeds_storage"
+    ]
+  ]
+}

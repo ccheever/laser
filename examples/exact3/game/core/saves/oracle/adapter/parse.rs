@@ -10,14 +10,8 @@
         }
     }
 
-    fn read_counted<const SCAN: bool>(
-        bytes: &'a [u8], work: &mut impl FnMut(),
-    ) -> Result<Parsed<'a>, LoadError> {
-        Self::read_sections_k::<SCAN>(bytes,work,None)
-    }
-
     fn read_sections_k<const SCAN: bool>(
-        bytes:&'a [u8], work:&mut impl FnMut(), inspect:Option<bool>,
+        bytes:&'a [u8], work:&mut impl FnMut(), inspect:Option<bool>, schema:Option<&Schema>,
     )->Result<Parsed<'a>,LoadError> {
         use crate::ks as k;
         if !k::gc_saves_fits(u64::try_from(bytes.len()).unwrap()).unwrap() {
@@ -32,13 +26,15 @@
         // Only v3 needs the expanded pending block. Retry the actual
         // block length on a short loan, never the length of the save.
         let mut scratch=Scratch::<u8,256>::new(256);
+        let mut directory=Scratch::<k::GcParsedEntry,32>::new(32);
+        let wanted=schema.map(|s|saved_ids(s.content.len(),
+            s.content.iter().map(|&i|s.resources[i].id)));
+        let wanted= wanted.as_deref().map_or(&[][..],|w|&w[..]);
+        let mut found=Scratch::<u32,16>::new(wanted.len());
         let p = loop {
-            let p = if let Some(capsule)=inspect {
-                k::gc_saves_inspect(bytes,capsule,crate::development::DELIVERY,cfg!(exact_game_two_contacts),
-                    &mut rows,&mut nodes,&mut scratch).unwrap()
-            } else {
-                k::gc_saves_parse(bytes, SCAN, &mut rows, &mut nodes).unwrap()
-            };
+            let p=k::gc_saves_catalog(bytes,SCAN,inspect.is_some(),inspect.unwrap_or(false),
+                crate::development::DELIVERY,cfg!(exact_game_two_contacts),&mut rows,&mut nodes,
+                &mut scratch,&mut directory,wanted,&mut found).unwrap();
             match p.code {
                 10 if p.why==9 => {
                     let at=p.input as usize;
@@ -47,8 +43,9 @@
                     assert!(next>scratch.len());
                     scratch=Scratch::new(next);
                 }
-                12 => rows=Scratch::new(save_loan((usize::try_from(p.detail).unwrap() * 3).max(rows.len()*2))?),
-                13 => nodes=Scratch::new(save_loan(nodes.len()*2)?),
+                12 => rows=Scratch::new(save_grow(rows.len(),usize::try_from(p.detail).unwrap().saturating_mul(3))?),
+                13 => nodes=Scratch::new(save_grow(nodes.len(),0)?),
+                14 => directory=Scratch::new(save_grow(directory.len(),p.detail as usize)?),
                 _ => break p,
             }
         };
@@ -92,28 +89,35 @@
         let mut entries = Vec::new();
         let mut values = Vec::new();
         let mut caps = Vec::new();
-        let mut offsets = rows.chunks_exact(3);
-        for triple in offsets.by_ref().take((p.columns+p.resources) as usize) {
-            let r = &mut Reader::new(&bytes[triple[0] as usize..triple[1] as usize]);
-            let (id, tag) = (r.u64()?,r.u8()?);
-            let digest = (tag==CONTENT).then(|| r.u64().unwrap());
-            let shape = (tag!=CONTENT).then(|| Shape::decode(r).unwrap());
-            entries.push(Entry {id, shape, digest, compact:tag==COMPACT});
-            let raw = blob(triple[2]);
-            values.push(if tag==COMPACT {
-                let mut dst = vec![0;k::gc_section_capacity(raw,true).unwrap() as usize];
-                let block = k::gc_lz_decompress(raw,&mut dst).unwrap();
-                assert_eq!(block.status,0);
-                Cow::Owned(dst)
-            } else { Cow::Borrowed(raw) });
+        // Frozen images and ContentOps still borrow the Rust Entry
+        // projections. All boundaries and storage kinds come from K.
+        let span=|start:u32,len:u32| &bytes[start as usize..][..len as usize];
+        let count=(p.columns+p.resources) as usize;
+        for row in &directory[..count] {
+            let tag=row.storage as u8;
+            let digest=(tag==CONTENT).then_some(row.digest);
+            let shape=if tag==CONTENT {None} else {
+                Some(Shape::decode(&mut Reader::new(span(row.header,row.width)))?)
+            };
+            entries.push(Entry {id:row.id, shape, digest, compact:tag==COMPACT});
+            let raw=span(row.body,row.size);
+            let mut dst=if tag==COMPACT {
+                vec![0;k::gc_section_capacity(raw,true).unwrap() as usize]
+            } else {Vec::new()};
+            let block=k::gc_saves_materialize(row,raw,&mut dst).unwrap();
+            values.push(match block.status {
+                0=>{assert_eq!(dst.len(),block.length as usize); Cow::Owned(dst)},
+                1=>Cow::Borrowed(&raw[..block.length as usize]),
+                _=>unreachable!("verified save section"),
+            });
         }
-        for triple in offsets.take(p.caps as usize) {
-            caps.push((std::str::from_utf8(blob(triple[0])).unwrap(),blob(triple[2])));
+        for row in &directory[count..count+p.caps as usize] {
+            caps.push((std::str::from_utf8(span(row.header,row.width)).unwrap(),span(row.body,row.size)));
         }
         let resources = if p.columns==0 {std::mem::take(&mut entries)} else {entries.split_off(p.columns as usize)};
         let resource_values = if p.columns==0 {std::mem::take(&mut values)} else {values.split_off(p.columns as usize)};
         Ok(Parsed {
-            version:p.version, identity:Identity {logic:p.logic,content:p.content},
+            catalog:p, content_slots:found, version:p.version, identity:Identity {logic:p.logic,content:p.content},
             hz:p.hz, args_shape:Shape::decode(&mut Reader::new(&bytes[40..p.shape_end as usize]))?,
             columns:entries, resources, tick:p.tick, seed:p.seed, args:blob(p.args),
             content_args:blob(p.content_args), allocator:blob(p.allocator), column_rows:values,

@@ -25,6 +25,8 @@ use original::active;
     from guards import message_probe, publication_probe
     message_probe(run,tmp,libs)
     rows=publication_probe(run,tmp,libs)
+    # publication_probe asserts that each root's omission and replacement fail.
+    rejected=[row['entry'] for row in rows]
     # Three branches can be absent from the crate's passing fixtures. Exercise
     # their exact adapters against the same reference in the generator.
     from guards import instrument
@@ -37,7 +39,6 @@ use original::active;
     control=[json.loads(line) for line in run(guard).splitlines()]
     assert control and all(r['different']==0 and r['cases']==1024 for r in control)
     import subprocess
-    rejected=[]
     for name in ('web_preview_admit','web_preview_policy','web_world_bridge_diagnostic'):
         reply=subprocess.run([guard],env=dict(os.environ,MODULES_SKIP=name),capture_output=True,text=True)
         assert reply.returncode and '424242' in reply.stderr,(name,reply.stderr)

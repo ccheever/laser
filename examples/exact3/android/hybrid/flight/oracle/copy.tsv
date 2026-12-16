@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+flight/copy.lsrk	7	1	dst.len>=src.len	false	refused	1	if dst.len>=src.len:
+flight/copy.lsrk	7	1	>=	>	refused	1	if dst.len>=src.len:
+flight/copy.lsrk	7	1	dst.len>=src.len	true	refused	1	if dst.len>=src.len:
+flight/copy.lsrk	8	1	<	<=	refused	0	for i in 0..<src.len: dst[i]=src[i]

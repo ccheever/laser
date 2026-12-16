@@ -1,0 +1,9 @@
+// A retained design must be usable for another query after parsing.
+pub record Design:
+	lines: u32
+	roles: u32
+
+@export_abi
+pub fn lines(designs: Arena[Design], i: u32) -> u32:
+	requires i<designs.len
+	return designs.at(i).lines

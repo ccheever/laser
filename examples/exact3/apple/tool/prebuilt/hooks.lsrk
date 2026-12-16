@@ -1,0 +1,50 @@
+// Prefix comparison follows path components, ignoring repeated slashes
+// and interior ".". The caller supplies the path under the root.
+@export_abi
+pub fn at_prebuilt_observation(simulator: bool, app, relative: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not simulator or base_validate(app)!=as_u64(app.len): return 0
+	if relative.len==0 or relative[0]==47: return 0
+	var at: u32=0
+	var count: u32=0
+	while at<relative.len:
+		var stop=at
+		while stop<relative.len and relative[stop]!=47: stop+=1
+		let word=relative.tail(at).take(stop-at)
+		if word.len!=0 and not at_ci_equal(a: word,b: b"."):
+			if count==0:
+				if not at_ci_equal(a: word,b: b"target"): return 0
+			else if not at_ci_equal(a: word,b: b"status-observer"):
+				return 0
+			count+=1
+			if count==2: break
+		if stop==relative.len: break
+		at=stop+1
+	if count!=2: return 0
+	if at_ci_equal(a: app,b: b"inert-release-post-removed"): return 2
+	if at_ci_prefix(a: app,b: b"status-") or at_ci_prefix(a: app,b: b"inert-") or at_ci_prefix(a: app,b: b"closed-status-"): return 1
+	return 0
+
+// Clock argument source selectors. 1 SDK name, 2 triple, 3 SDK,
+// 4 Clock.c, 5 include directory, 6 object file. A positive result
+// writes literal bytes. -100..-105 select a path or borrowed string.
+@export_abi
+pub fn at_prebuilt_clock(index: u32, reuse, compile_only: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if index==0: return at_ci_copy(s: b"--sdk",edit dst:)
+	if index==1: return -100
+	if index==2: return at_ci_copy(s: b"clang",edit dst:)
+	if index==3: return at_ci_copy(s: b"-target",edit dst:)
+	if index==4: return -101
+	if index==5: return at_ci_copy(s: b"-isysroot",edit dst:)
+	if index==6: return -102
+	if index==7: return at_ci_copy(s: b"-Oz",edit dst:)
+	if index==8: return at_ci_copy(s: b"-c",edit dst:)
+	if index==9: return -103
+	if index==10: return at_ci_copy(s: b"-I",edit dst:)
+	if index==11: return -104
+	if not reuse:
+		if index==12: return at_ci_copy(s: b"-o",edit dst:)
+		if index==13: return -105
+	if index==14 and not compile_only: return -105
+	return 0

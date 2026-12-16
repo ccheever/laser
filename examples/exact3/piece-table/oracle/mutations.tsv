@@ -1,23 +1,25 @@
-extension	if dot==0: return false	if dot==0: return true
-lexical	if st.mode==0:	if st.mode==3:
-growth	if pt_pair(t:, b:, x: j, y: prior): return 1	if pt_pair(t:, b:, x: j, y: prior): return 0
-sum	if hi!=0: return 2	if hi!=0: return 0
-retention	if t[a+8]==t[z+8] and pt_growth	if t[a+8]==t[z+8] or pt_growth
-fold	if y==0 or pt_first	if y!=0 or pt_first
-ownership	if owner!=0 and t[owner+11]!=0:	if owner!=0 and t[owner+11]==0:
-checked	t[z+11]=1	t[z+11]=0
-absorb	if total<limit: t[n+13]+=1	t[n+13]+=1
-reason	b"Ceiling-Reason:"	b"ceiling-Reason:"
-retire	if pt_path_eq(b:, a: name, v: path): return true	if pt_path_eq(b:, a: name, v: path): return false
-datetime	if tag==7: kind=2	if tag==7 or tag==10: kind=2
-float	if tag==8 and (val<<1)==0:	if tag==8:
-overflow	b"u64 value was too large"	b"\nvalue was too large"
-dotted	if header==0: tag=3	if header==0: tag=5
-framing	if not w.framed: return pt_write	if w.framed: return pt_write
-scale	let scale=k-as_i64(length)	let scale=k+as_i64(length)
-rounding	if rest>half: q=q+1	if rest<=half: q=q+1
-array	else if tag>=5: kind=3	else if tag>5: kind=3
-fold_base_gt	t[z+8]!=t[a+10]	t[z+8]>t[a+10]
-blank_cr	x>=9 and x<=13	x>=9 and x<13
-blank_hair	z<=138 or z==168	z<138 or z==168
-empty_radix	if code==45: return base_toml_write	if code==46: return base_toml_write
+extension	if dot==0: return false	if dot==0: return true	test_pt_vector_029
+lexical	if st.mode==0:	if st.mode==3:	test_pt_strings
+growth	if t[j+11]!=0: return 1	if t[j+11]!=0: return 0	295
+sum	if hi!=0: return 2	if hi!=0: return 0	test_pt_shapes
+retention	if t[a+8]==t[z+8] and pt_growth	if t[a+8]==t[z+8] or pt_growth	test_pt_insertions
+fold	if y==0 or pt_first	if y!=0 or pt_first	test_pt_fold
+ownership	if owner!=0 and t[owner+11]!=0:	if owner!=0 and t[owner+11]==0:	test_pt_vector_037
+checked	t[z+11]=1	t[z+11]=0	test_pt_vector_037
+absorb	if total<limit: t[n+13]+=1	t[n+13]+=1	test_pt_vector_039
+reason	b"Ceiling-Reason:"	b"ceiling-Reason:"	test_pt_vector_037
+retire	if pt_path_eq(b:, a: name, v: path): return true	if pt_path_eq(b:, a: name, v: path): return false	test_pt_vector_037
+datetime	if tag==7: kind=2	if tag==7 or tag==10: kind=2	test_pt_vector_076
+float	if tag==8 and (val<<1)==0:	if tag==8:	test_pt_vector_095
+overflow	b"u64 value was too large"	b"\nvalue was too large"	test_pt_vector_072
+dotted	if header==0: tag=3	if header==0: tag=5	test_pt_vector_085
+framing	if not w.framed: return pt_write	if w.framed: return pt_write	test_pt_path_extents
+scale	let scale=k-as_i64(length)	let scale=k+as_i64(length)	test_pt_vector_094
+rounding	if rest>half: q=q+1	if rest<=half: q=q+1	test_pt_vector_094
+array	else if tag>=5: kind=3	else if tag>5: kind=3	test_pt_insertions
+fold_base_gt	t[z+8]!=t[a+10]	t[z+8]>t[a+10]	test_pt_vector_142
+blank_cr	x>=9 and x<=13	x>=9 and x<13	test_pt_vector_145
+blank_hair	z<=138 or z==168	z<138 or z==168	test_pt_vector_167
+empty_radix	if code==45: return base_toml_write	if code==46: return base_toml_write	test_pt_vector_192
+piece_table	if t[list]!=3:	if t[list]!=3 and t[list]!=4:	287
+min_i128	170141183460469231731687303715884105728	170141183460469231731687303715884105727	288

@@ -33,7 +33,19 @@ def test(src):
 def mutants(suite):
     checked=[]
     small_src=join(work,False)+small()
+    # Use the fixed replay first. Only a real named test failure counts,
+    # never a compiler error, missing executable or timeout.
+    wasm(small_src)
+    def refused(source):
+        try:
+            wasm(source)
+        except sp.CalledProcessError as error:
+            assert error.cmd[0]=="node" and "Error: laser_test_" in error.stderr,error
+            print(next(line for line in error.stderr.splitlines() if "Error: laser_test_" in line))
+            return True
+        return test(source)["failed"]>0
     for label,before,after in [
+        ("first track","for j in 0..<i:\n\t\t\t\tlet prev=paths[j]","for j in 1..<i:\n\t\t\t\tlet prev=paths[j]"),
         ("tracks","ends[i]>latest","ends[i]<latest"),
         ("membership","i<tracked","i>tracked"),
         ("list","a.section>section","a.section<section"),
@@ -51,12 +63,12 @@ def mutants(suite):
             old=module.read_text()
             assert before in old
             module.write_text(old.replace(before,after))
-            try: bad=test(suite)
+            try: bad=refused(suite)
             finally: module.write_text(old)
         else:
             assert src.count(before)==1,(label,src.count(before))
-            bad=test(src.replace(before,after))
-        assert bad["failed"]>0,label
+            bad=refused(src.replace(before,after))
+        assert bad,label
         checked.append(label)
         print("refused",label,flush=True)
     return checked
@@ -90,7 +102,13 @@ def main():
     suite=join(work)+corpus()+small()
     result=test(suite)
     assert result["ok"],result
+    owned={p.name:set(re.findall(r"(?m)^pub fn (test_\w+)",p.read_text())) for p in Path("oracle").glob("own_*.lsrk")}
+    passed={t["name"] for t in result["entries"][0]["tests"] if t["status"]=="passed"}
+    assert owned and all(names and names<=passed for names in owned.values()),(owned,passed)
+    print("ownership",sorted(set.union(*owned.values())),flush=True)
     print("three arms",result["passed"],flush=True)
+    from sweep_key import verify as verify_sweeps
+    sampled=verify_sweeps()
     if "replay" in sys.argv: return
     verify=build()
     verify["residual"]=verify["lean_total"]-verify["lean_approved"]
@@ -108,13 +126,16 @@ def main():
     counts=integration()
     from adapter.probe import probe
     counts["stock_consumer"]=probe()
+    from adapter.boundaries import boundaries,large
+    counts["boundaries"]=boundaries()
+    counts["components"]=large()
     from adapter.controls import controls
     counts["sensitivity"]=controls()
     print(counts["sensitivity"],flush=True)
     records=Path("oracle/records.txt").read_text().splitlines()
     evidence=dict(base=base,compiler=version,exact3=env["EXACT3_PIN"],rustc=run("rustc","--version").strip(),host=platform.platform(),
         rung1={"command":"laser build derive.lsrk --lean --release --emit-abi abi --static-lib libgdr.a --json","lean":verify},
-        rung2={"commands":["cargo build --release --locked --offline -p exact-game-asset","python3 oracle/check.py","laser test suite.lsrk --json --pilot-fuel 200000000","laser build arm.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o arm.wasm","node oracle/wasm.mjs arm.wasm laser_test_"],"arms":result["arms"],"tests":result["passed"],"vectors":{k:len(v.splitlines()) for k,v in vec.items()},"record_vectors":{k:sum(line.startswith(k+" ") for line in records) for k in "SVPE"},"stress":stress,"identity_migrations":stress,"overflow_cases":overflow_cases,"generated_per_package_digest_bake":build_inputs,"wasm":wasm_count,"mutants_refused":refused},
+        rung2={"commands":["cargo build --release --locked --offline -p exact-game-asset","python3 oracle/check.py","laser test suite.lsrk --json --pilot-fuel 200000000","laser build arm.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o arm.wasm","node oracle/wasm.mjs arm.wasm laser_test_"],"arms":result["arms"],"tests":result["passed"],"vectors":{k:len(v.splitlines()) for k,v in vec.items()},"record_vectors":{k:sum(line.startswith(k+" ") for line in records) for k in "SVPE"},"stress":stress,"identity_migrations":stress,"overflow_cases":overflow_cases,"generated_per_package_digest_bake":build_inputs,"wasm":wasm_count,"mutants_refused":refused,"sampled_mutations":sampled},
         rung3={"commands":["cargo test --offline --locked -p exact-game-"+p for p in ("derive","asset")],"adapter":"oracle/adapter/overlay.py","counts":counts})
     (work/"main-evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 if __name__=="__main__": main()

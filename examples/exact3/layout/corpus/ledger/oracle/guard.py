@@ -8,7 +8,7 @@ sources=['adapter','score','html','candidates','report','recovery','binding']
 names={name for src in sources for name in re.findall(r'^pub fn (\w+)\(',read(src),re.M)}
 # Change a single legal answer at the generated Rust ABI boundary.
 faults={name:'dst[0]=b\'!\';' for name in 'ledger_floor_error ledger_io ledger_rejected shape_key ledger_difference ledger_write_seed_runs ledger_check_floor representatives_verify ledger_row reduce_binding reduce_verify_clusters reduce_row reduce_publish'.split()}
-faults.update(representatives_next='out_ret=0;',representatives_seed='seed[0]^=1;',representatives_frames="dst[0]=b'!';",
+faults.update(ledger_members='seeds[0]+=1;',representatives_next='out_ret=0;',representatives_seed='seed[0]^=1;',representatives_frames="dst[0]=b'!';",
               reduce_target='dst[0]+=1;',ledger_observe='row[2]^=1;',ledger_notice='out_ret=0;',main_run='out_ret=4;',representatives_fields='offsets[1]=0;',ledger_matched_seeds='flags[0]=0;',
               ledger_strata='out_ret^=1;',ledger_index='out_ret=1;',
               ledger_from_reading='out_ret=3; result.fill(0);',representatives_parse='nodes[1]=1;',

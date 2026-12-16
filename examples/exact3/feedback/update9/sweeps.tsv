@@ -1,0 +1,76 @@
+crate	unit	mutant	line	was	became	three-arm exit	failing arms (tests)	three-arm CPU s	three-arm wall s	native-o3 exit	native-o3 CPU s	native-o3 wall s	note
+color	hue.lsrk	base	-	-	-	0	-	11.52	30.0	0	4.68	8.8	
+color	hue.lsrk	m0	23	method==COLOR_SHORTER	false	1	native-asan-ubsan:29,native-o3:29,pilot:29	6.76	21.8	1	5.16	10.5	
+color	hue.lsrk	m1	27	-	+	1	native-asan-ubsan:16,native-o3:16,pilot:16	11.21	23.5	1	4.92	15.6	
+color	hue.lsrk	m2	4	2	3	1	native-asan-ubsan:12,native-o3:12,pilot:12	7.18	16.2	1	4.55	8.8	
+color	hue.lsrk	m3	29	==	!=	1	native-asan-ubsan:16,native-o3:16,pilot:16	10.96	27.6	1	7.15	15.8	
+color	hue.lsrk	m4	25	+	-	1	native-asan-ubsan:4,native-o3:4,pilot:4	6.35	26.1	1	7.41	11.9	
+color	hue.lsrk	m5	19	0x7fffffffffffffff	0x8000000000000000	1	native-asan-ubsan:17,native-o3:17,pilot:17	9.32	24.0	1	5.01	10.7	
+color	hue.lsrk	m6	20	>	>=	0	-	10.55	39.5	0	9.17	17.4	
+color	hue.lsrk	m7	19	-	+	1	native-asan-ubsan:17,native-o3:17,pilot:17	11.53	35.1	1	5.38	9.9	
+color	hue.lsrk	m8	4	2	1	1	native-asan-ubsan:10,native-o3:10,pilot:10	8.75	36.6	1	7.57	12.4	
+color	hue.lsrk	m9	25	d< -180.0	true	1	native-asan-ubsan:41,native-o3:41,pilot:41	7.60	24.3	1	8.26	16.5	
+color	hue.lsrk	m10	30	-	+	1	native-asan-ubsan:24,native-o3:24,pilot:24	9.30	32.0	1	4.58	10.6	
+color	hue.lsrk	m11	2	0	1	1	native-asan-ubsan:31,native-o3:31,pilot:31	8.72	29.2	1	8.17	15.6	
+color	hue.lsrk	m12	29	method==COLOR_INCREASING and d<0.0	false	1	native-asan-ubsan:7,native-o3:7,pilot:7	8.87	38.4	1	3.78	8.7	
+color	hue.lsrk	m13	24	-	+	1	native-asan-ubsan:23,native-o3:23,pilot:23	10.54	28.3	1	6.11	80.1	
+color	hue.lsrk	m14	11	3	4	1	native-asan-ubsan:1,native-o3:1,pilot:1	7.73	181.0	1	6.87	58.0	
+color	hue.lsrk	m15	30	method==COLOR_DECREASING and d>0.0	true	1	native-asan-ubsan:48,native-o3:48,pilot:48	9.40	271.5	1	6.44	27.2	
+color	hue.lsrk	m16	28	+	-	1	native-asan-ubsan:20,native-o3:20,pilot:20	7.90	91.0	1	5.32	16.0	
+color	hue.lsrk	m17	19	0x7fffffffffffffff	0x7ffffffffffffffe	0	-	8.19	59.4	0	5.36	25.3	
+color	hue.lsrk	m18	28	<=	<	1	native-asan-ubsan:16,native-o3:16,pilot:16	7.79	52.9	1	5.62	13.5	
+color	hue.lsrk	m19	29	+	-	1	native-asan-ubsan:6,native-o3:6,pilot:6	10.13	33.4	1	4.55	16.8	
+color	hue.lsrk	m20	5	3	4	1	native-asan-ubsan:24,native-o3:24,pilot:24	6.48	23.4	1	5.84	21.1	
+color	hue.lsrk	m21	27	<	<=	1	native-asan-ubsan:16,native-o3:16,pilot:16	8.06	68.8	1	3.55	10.0	
+color	hue.lsrk	m22	17	-	+	1	native-asan-ubsan:27,native-o3:27,pilot:27	7.73	234.8	1	3.65	16.5	
+color	hue.lsrk	m23	3	1	0	1	native-asan-ubsan:45,native-o3:45,pilot:45	5.50	51.7	1	4.67	12.7	
+regions	forest.lsrk	base	-	-	-	0	-	10.35	29.8	0	3.57	8.6	
+regions	forest.lsrk	m0	40	children!=1 or not keyed	false	1	native-asan-ubsan:1,native-o3:1,pilot:1	5.23	23.8	1	3.39	8.5	
+regions	forest.lsrk	m1	80	+	-	1	native-asan-ubsan:3,native-o3:3,pilot:3	7.28	23.2	1	5.06	15.0	
+regions	forest.lsrk	m2	125	1	2	1	native-asan-ubsan:1,native-o3:1,pilot:1	9.09	27.2	1	3.67	19.6	
+regions	forest.lsrk	m3	40	not	(removed)	1	native-asan-ubsan:1,native-o3:1,pilot:1	7.42	26.2	1	3.98	8.7	
+regions	forest.lsrk	m4	85	+	-	1	native-asan-ubsan:3,native-o3:3,pilot:3	5.33	22.5	1	3.93	13.5	
+regions	forest.lsrk	m5	35	2	1	1	native-asan-ubsan:1,native-o3:1,pilot:1	7.50	21.1	1	5.40	12.1	
+regions	forest.lsrk	m6	46	stateful or children or count!=1	false	1	native-asan-ubsan:1,native-o3:1,pilot:1	6.12	37.5	1	5.24	9.3	
+regions	forest.lsrk	m7	79	+	-	1	native-asan-ubsan:3,native-o3:3,pilot:3	6.82	21.8	1	7.00	7.9	
+regions	forest.lsrk	m8	111	2	1	1	native-asan-ubsan:2,native-o3:2,pilot:2	9.17	34.5	1	4.65	7.0	
+regions	forest.lsrk	m9	93	style	true	1	native-asan-ubsan:1,native-o3:1,pilot:1	8.82	35.7	1	5.05	12.2	
+regions	forest.lsrk	m10	81	+	-	1	native-asan-ubsan:3,native-o3:3,pilot:3	7.04	40.6	1	4.45	16.3	
+regions	forest.lsrk	m11	72	1	0	1	native-asan-ubsan:3,native-o3:3,pilot:3	6.43	37.2	1	3.24	8.9	
+regions	forest.lsrk	m12	67	false	true	1	native-asan-ubsan:1,native-o3:1,pilot:1	8.65	32.2	1	3.88	58.7	
+regions	forest.lsrk	m13	75	+	-	1	native-asan-ubsan:4,native-o3:4,pilot:4	4.72	296.5	1	3.99	36.0	
+regions	forest.lsrk	m14	25	0	1	1	native-asan-ubsan:1,native-o3:1,pilot:1	5.02	309.6	1	5.21	19.7	
+regions	forest.lsrk	m15	35	==	!=	1	native-asan-ubsan:1,native-o3:1,pilot:1	5.58	64.7	1	3.05	11.3	
+regions	forest.lsrk	m16	125	+	-	1	native-asan-ubsan:1,native-o3:1,pilot:1	6.40	52.0	1	5.56	23.2	
+regions	forest.lsrk	m17	61	2	1	0	-	7.21	33.6	0	3.71	5.1	
+regions	forest.lsrk	m18	77	edges[e]==1 and index<edges[e+3]	true	1	native-asan-ubsan:1,native-o3:1,pilot:1	5.00	30.6	1	5.81	15.9	
+regions	forest.lsrk	m19	123	-	+	1	native-asan-ubsan:1,native-o3:1,pilot:1	6.05	58.3	1	3.97	14.4	
+regions	forest.lsrk	m20	71	1	2	1	native-asan-ubsan:3,native-o3:3,pilot:3	5.43	234.5	1	3.87	16.1	
+regions	forest.lsrk	m21	34	kind==0	false	1	native-asan-ubsan:1,native-o3:1,pilot:1	5.42	61.9	1	3.71	16.4	
+regions	forest.lsrk	m22	74	+	-	1	native-asan-ubsan:1,native-o3:1,pilot:1	5.85	23.6	1	2.97	10.6	
+regions	forest.lsrk	m23	60	1	2	0	-	6.14	18.9	0	3.88	10.2	
+web_output	delivery.lsrk	base	-	-	-	0	-	19.87	53.9	0	12.65	40.2	
+web_output	delivery.lsrk	m0	42	<	<=	0	-	14.39	50.9	0	13.27	24.4	
+web_output	delivery.lsrk	m1	41	-	+	1	-	0.04	0.1	3	0.04	0.2	front end: K line 186: [LSR0013] expected expression; found `+`
+web_output	delivery.lsrk	m2	10	0	1	1	native-asan-ubsan:19,native-o3:19,pilot:19	17.25	70.1	1	10.22	24.2	
+web_output	delivery.lsrk	m3	27	<	<=	1	-	0.01	0.0	3	0.01	0.0	front end: K line 172: expected exclusive upper bound '..<'
+web_output	delivery.lsrk	m4	61	>>	<<	0	-	17.00	49.4	0	10.45	29.7	
+web_output	delivery.lsrk	m5	60	8	7	0	-	20.42	63.6	0	13.52	42.9	
+web_output	delivery.lsrk	m6	60	<	<=	1	-	0.01	0.0	3	0.01	0.0	front end: K line 205: expected exclusive upper bound '..<'
+web_output	delivery.lsrk	m7	59	-	+	1	-	0.05	0.1	3	0.05	0.1	front end: K line 204: [LSR0013] expected expression; found `+`
+web_output	delivery.lsrk	m8	61	20	21	1	native-asan-ubsan:1,native-o3:1,pilot:1	15.05	54.7	1	11.39	28.4	
+web_output	delivery.lsrk	m9	59	<	<=	0	-	17.09	59.3	0	10.22	140.9	
+web_output	delivery.lsrk	m10	42	-	+	1	-	0.04	0.1	3	0.04	0.0	front end: K line 187: [LSR0013] expected expression; found `+`
+web_output	delivery.lsrk	m11	39	1	2	-9	-	12.90	360.0	0	7.26	98.4	killed by the sweep timer; rerun passed 640 on three arms in 11 s
+web_output	delivery.lsrk	m12	24	>=	>	1	native-asan-ubsan:8,native-o3:8,pilot:8	16.67	136.1	1	11.10	42.6	
+web_output	delivery.lsrk	m13	4	-	+	1	-	0.05	0.1	3	0.03	0.0	front end: K line 149: [LSR0013] expected expression; found `+`
+web_output	delivery.lsrk	m14	51	0	1	1	native-asan-ubsan:1,native-o3:1,pilot:1	14.00	96.2	1	10.36	15.3	
+web_output	delivery.lsrk	m15	51	state==0	true	1	native-asan-ubsan:1,native-o3:1,pilot:1	14.31	65.3	1	8.27	27.7	
+web_output	delivery.lsrk	m16	57	-	+	1	-	0.04	0.0	3	0.05	0.1	front end: K line 202: [LSR0013] expected expression; found `+`
+web_output	delivery.lsrk	m17	39	1	0	1	native-asan-ubsan:2,native-o3:2,pilot:2	12.05	312.1	1	7.15	21.4	
+web_output	delivery.lsrk	m18	25	==	!=	1	native-asan-ubsan:74,native-o3:74,pilot:74	12.84	61.7	1	7.98	22.6	
+web_output	delivery.lsrk	m19	4	+	-	1	native-asan-ubsan:8,native-o3:8,pilot:8	12.55	46.3	1	6.32	14.2	
+web_output	delivery.lsrk	m20	14	0	1	0	-	14.03	71.8	0	6.45	20.0	
+web_output	delivery.lsrk	m21	14	<	<=	0	-	11.73	25.8	0	7.21	16.1	
+web_output	delivery.lsrk	m22	39	-	+	1	-	0.05	0.1	3	0.05	0.0	front end: K line 184: [LSR0013] expected expression; found `+`
+web_output	delivery.lsrk	m23	22	5	6	0	-	12.55	36.0	0	8.31	20.9	

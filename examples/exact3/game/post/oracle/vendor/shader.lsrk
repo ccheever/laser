@@ -1,0 +1,42 @@
+// The shipped prelude is a build constant. The oracle compares it byte for byte.
+@export_abi
+pub fn rc_shader_line(whole: u64) -> u64:
+	facets no_gc, fuel
+	let text=RC_SHADER_BASE
+	var base: u64=0
+	for i in 0..<text.len:
+		if text[i]==10: base+=1
+	if whole<base: return 0
+	return whole-base
+
+// Return the required size without writing if short.
+@export_abi
+pub fn rc_assemble(text: Slice[u8], timed: bool, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let src=RC_SHADER_BASE
+	let clock=b"    time: vec4u,\n"
+	var total=as_u64(src.len)+as_u64(text.len)
+	if timed: total+=as_u64(clock.len)
+	if total>as_u64(dst.len): return total
+	var prefix: u32=0
+	if timed:
+		for i in 0..<src.len:
+			if src.len-i>=4 and src.eq_at(i,b">,\n}"):
+				prefix=i+3
+				break
+	var at=gd_copy(edit dst:,at: 0,src: src.take(prefix))
+	if timed: at=gd_copy(edit dst:,at:,src: clock)
+	at=gd_copy(edit dst:,at:,src: src.tail(prefix))
+	return as_u64(gd_copy(edit dst:,at:,src: text))
+
+@export_abi
+pub fn rc_shader_origin(held,source,suffix: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_compare(a: held,b: source)!=0: return -1
+	if suffix.len>source.len: return -2
+	let at=source.len-suffix.len
+	if not source.eq_at(at,suffix): return -2
+	var lines: i64=0
+	for i in 0..<at:
+		if source[i]==10: lines+=1
+	return lines

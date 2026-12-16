@@ -4,8 +4,8 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
-  "source_sha256": "2a80bce85d20ae9ce9f32a638dfb7d0d30e9efb020e0d6e71b54ce57da38cd76",
-  "records": 415,
+  "source_sha256": "130787238335898453420ce99fa86fbb2efc4f1d6d5205c23401bbbac76fc7b1",
+  "records": 487,
   "commands": [
     "cargo test --target-dir $CARGO_TARGET_DIR/layout-corpus-oracle --no-run --bin exact-layout-corpus --release --locked --offline -p exact-layout-corpus --message-format=json",
     "rustc $TMPDIR/captures_vectors-src/corpus/src/probe.rs --cfg test --edition=2024 -Awarnings -O -Clto=thin -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/block-buffer/07e7a71b8e40fb91/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/cfg-if/01c62c091c5a4844/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/cpufeatures/e4dac7e0cd60cb65/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/crypto-common/96b3e1c85d9f105f/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/digest/cd84096d5ad164e7/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout/ad1f49e3e3f69c8a/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-block/ad8d76c8ee576c81/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-columns/c1908c6349789f9c/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-flex/2b1c8a93d5aa0df5/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-grid/4a32a0f5e54e28ed/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-unit/90ca97e2f855c126/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text/e4e9931e315b695d/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text-balance/7d3e77cf209eb1b1/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text-tables/93554a353d4365f9/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/foldhash/e8a692e36bd4dc82/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/generic-array/56f1744e8807b88a/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/hashbrown/115c3be8494fe265/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/itoa/69ce750b5816d676/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/memchr/af5a3dfb15e5e8de/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/serde_core/b4b0d12a61d92a52/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/serde_json/74e86bc5c6beee97/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/sha2/8b9561639e0dfe9e/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/typenum/b60f8656af701d43/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/version_check/bbae97a250608710/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/zmij/bc8c01de765ad21c/out --extern exact_layout=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout/ad1f49e3e3f69c8a/out/libexact_layout-ad1f49e3e3f69c8a.rlib --extern exact_layout_block=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-block/ad8d76c8ee576c81/out/libexact_layout_block-ad8d76c8ee576c81.rlib --extern exact_layout_columns=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-columns/c1908c6349789f9c/out/libexact_layout_columns-c1908c6349789f9c.rlib --extern exact_layout_flex=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-flex/2b1c8a93d5aa0df5/out/libexact_layout_flex-2b1c8a93d5aa0df5.rlib --extern exact_layout_grid=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-grid/4a32a0f5e54e28ed/out/libexact_layout_grid-4a32a0f5e54e28ed.rlib --extern exact_text=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text/e4e9931e315b695d/out/libexact_text-e4e9931e315b695d.rlib --extern exact_text_balance=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text-balance/7d3e77cf209eb1b1/out/libexact_text_balance-7d3e77cf209eb1b1.rlib --extern serde_json=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/serde_json/74e86bc5c6beee97/out/libserde_json-74e86bc5c6beee97.rlib --extern sha2=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/sha2/8b9561639e0dfe9e/out/libsha2-8b9561639e0dfe9e.rlib -o $TMPDIR/captures_vectors",
@@ -47,6 +47,63 @@
     "$TMPDIR/captures_native capture_candidates",
     "$TMPDIR/captures_native computed",
     "$TMPDIR/captures_native drop",
+    "cargo test --target-dir $CARGO_TARGET_DIR/layout-corpus-oracle --no-run --bin exact-layout-corpus --release --offline --locked -p exact-layout-corpus --message-format=json",
+    "rustc @$TMPDIR/discard.args --cfg lc_discard=\"data_path\" -o $TMPDIR/discard",
+    "$TMPDIR/discard data_path",
+    "rustc @$TMPDIR/discard.args --cfg lc_discard=\"path\" -o $TMPDIR/discard",
+    "$TMPDIR/discard path",
+    "rustc @$TMPDIR/discard.args --cfg lc_discard=\"hex\" -o $TMPDIR/discard",
+    "$TMPDIR/discard hex",
+    "rustc @$TMPDIR/discard.args --cfg lc_discard=\"is_digest\" -o $TMPDIR/discard",
+    "$TMPDIR/discard is_digest",
+    "rustc @$TMPDIR/discard.args --cfg lc_discard=\"document_digest\" -o $TMPDIR/discard",
+    "$TMPDIR/discard document_digest",
+    "rustc @$TMPDIR/discard.args --cfg lc_discard=\"frames_digest\" -o $TMPDIR/discard",
+    "$TMPDIR/discard frames_digest",
+    "rustc @$TMPDIR/discard.args --cfg lc_discard=\"parse_frames\" -o $TMPDIR/discard",
+    "$TMPDIR/discard parse_frames",
+    "rustc @$TMPDIR/discard.args --cfg lc_discard=\"parse_both\" -o $TMPDIR/discard",
+    "$TMPDIR/discard parse_both",
+    "rustc @$TMPDIR/discard.args --cfg lc_discard=\"load_both\" -o $TMPDIR/discard",
+    "$TMPDIR/discard load_both",
+    "rustc @$TMPDIR/discard.args --cfg lc_discard=\"render\" -o $TMPDIR/discard",
+    "$TMPDIR/discard render",
+    "rustc @$TMPDIR/discard.args --cfg lc_discard=\"sample\" -o $TMPDIR/discard",
+    "$TMPDIR/discard sample",
+    "rustc @$TMPDIR/discard.args --cfg lc_discard=\"header\" -o $TMPDIR/discard",
+    "$TMPDIR/discard header",
+    "rustc @$TMPDIR/discard.args --cfg lc_discard=\"generation\" -o $TMPDIR/discard",
+    "$TMPDIR/discard generation",
+    "rustc @$TMPDIR/discard.args --cfg lc_discard=\"sample_drift\" -o $TMPDIR/discard",
+    "$TMPDIR/discard sample_drift",
+    "rustc @$TMPDIR/discard.args --cfg lc_discard=\"atomic_write\" -o $TMPDIR/discard",
+    "$TMPDIR/discard atomic_write",
+    "rustc @$TMPDIR/discard.args --cfg lc_discard=\"rotation\" -o $TMPDIR/discard",
+    "$TMPDIR/discard rotation",
+    "rustc @$TMPDIR/discard.args --cfg lc_discard=\"record\" -o $TMPDIR/discard",
+    "$TMPDIR/discard record",
+    "rustc @$TMPDIR/discard.args --cfg lc_discard=\"validate_sample\" -o $TMPDIR/discard",
+    "$TMPDIR/discard validate_sample",
+    "rustc @$TMPDIR/discard.args --cfg lc_discard=\"start\" -o $TMPDIR/discard",
+    "$TMPDIR/discard start",
+    "rustc @$TMPDIR/discard.args --cfg lc_discard=\"start_for\" -o $TMPDIR/discard",
+    "$TMPDIR/discard start_for",
+    "rustc @$TMPDIR/discard.args --cfg lc_discard=\"frame\" -o $TMPDIR/discard",
+    "$TMPDIR/discard frame",
+    "rustc @$TMPDIR/discard.args --cfg lc_discard=\"request\" -o $TMPDIR/discard",
+    "$TMPDIR/discard request",
+    "rustc @$TMPDIR/discard.args --cfg lc_discard=\"capture\" -o $TMPDIR/discard",
+    "$TMPDIR/discard capture",
+    "rustc @$TMPDIR/discard.args --cfg lc_discard=\"capture_percent_calc\" -o $TMPDIR/discard",
+    "$TMPDIR/discard capture_percent_calc",
+    "rustc @$TMPDIR/discard.args --cfg lc_discard=\"capture_candidates\" -o $TMPDIR/discard",
+    "$TMPDIR/discard capture_candidates",
+    "rustc @$TMPDIR/discard.args --cfg lc_discard=\"computed\" -o $TMPDIR/discard",
+    "$TMPDIR/discard computed",
+    "rustc @$TMPDIR/discard.args --cfg lc_discard=\"drop\" -o $TMPDIR/discard",
+    "$TMPDIR/discard drop",
+    "laser build $TMPDIR/captures.lsrk --release --lean --target=wasm32 -o $TMPDIR/captures.wasm --json",
+    "node captures/oracle/store-wasm.cjs $TMPDIR/captures.wasm",
     "laser test $TMPDIR/challenges.lsrk --native-timeout-ms 3600000 --json",
     "cargo test --offline --locked --release --no-fail-fast --target-dir $CARGO_TARGET_DIR/layout-corpus-oracle -p exact-layout-corpus -p exact-layout-parity -- --nocapture --test-threads=2",
     "cargo test --offline --locked --release --no-fail-fast --target-dir $TMPDIR/adapter-target -p exact-layout-corpus -p exact-layout-parity -- --nocapture --test-threads=2",
@@ -58,7 +115,7 @@
     "$TMPDIR/peer-target/release/exact-layout-corpus recapture",
     "$TMPDIR/peer-target/release/exact-layout-corpus capture",
     "$TMPDIR/peer-target/release/exact-layout-corpus recapture",
-    "$TMPDIR/adapter-target/release/build/exact-layout-corpus/81cd693770b020d1/out/exact_layout_corpus-81cd693770b020d1 captures::tests::browser_recaptures_the_rotation_sample --ignored --exact"
+    "$TMPDIR/adapter-target/release/build/exact-layout-corpus/aa3c502967d6869c/out/exact_layout_corpus-aa3c502967d6869c captures::tests::browser_recaptures_the_rotation_sample --ignored --exact"
   ],
   "rung": 2,
   "replay": {
@@ -67,20 +124,20 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 441,
+    "passed": 526,
     "failed": 0
   },
   "native": {
-    "approved": 3444,
-    "total": 5317,
-    "residual": 1873
+    "approved": 3501,
+    "total": 5437,
+    "residual": 1936
   },
   "wasm32": {
-    "approved": 4204,
-    "total": 6124,
-    "residual": 1920
+    "approved": 4457,
+    "total": 6455,
+    "residual": 1998
   },
-  "wasm_tests": 441,
+  "wasm_tests": 526,
   "differential": {
     "browser_err_ok": [
       943009,
@@ -103,8 +160,8 @@
       396182,
       608938,
       391062,
-      579949,
-      420051
+      737356,
+      262644
     ],
     "pairs": [
       222222,
@@ -122,11 +179,47 @@
       830859,
       169141
     ],
+    "streamed_bytes": 4294967306,
+    "streamed_err_ok": [
+      830859,
+      169141
+    ],
+    "unix_paths": 7,
     "parser_bypass_refused": true,
     "bypass": {
       "entries": 27,
       "refused": 27,
       "names": [
+        "data_path",
+        "path",
+        "hex",
+        "is_digest",
+        "document_digest",
+        "frames_digest",
+        "parse_frames",
+        "parse_both",
+        "load_both",
+        "render",
+        "sample",
+        "header",
+        "generation",
+        "sample_drift",
+        "atomic_write",
+        "rotation",
+        "record",
+        "validate_sample",
+        "start",
+        "start_for",
+        "frame",
+        "request",
+        "capture",
+        "capture_percent_calc",
+        "capture_candidates",
+        "computed",
+        "drop"
+      ],
+      "discard_refused": 27,
+      "discard_builds": [
         "data_path",
         "path",
         "hex",
@@ -270,230 +363,365 @@
       "became": "if status<0: return status\n\t\tdst[1]=1",
       "failed": 1
     },
+    "stream non-digit": {
+      "witness": "test_lc_stream_number_edges",
+      "variant": "test_lc_fault_16",
+      "was": "if c<48 or c>57: return false",
+      "became": "if false: return false",
+      "failed": 1
+    },
+    "stream arity": {
+      "witness": "test_lc_stream_arity",
+      "variant": "test_lc_fault_17",
+      "was": "q[1]==0 and i<10: values[i]=v",
+      "became": "q[1]==0 and i<=10: values[i]=v",
+      "failed": 1
+    },
+    "trailing dot": {
+      "witness": "test_lc_temporary_components",
+      "variant": "test_lc_fault_18",
+      "was": "if end-start!=1 or path[start]!=46: break",
+      "became": "if true: break",
+      "failed": 1
+    },
+    "scroll height": {
+      "witness": "test_lc_captures_415",
+      "variant": "test_lc_fault_19",
+      "was": " or dst[p+6]<0",
+      "became": "",
+      "failed": 1
+    },
+    "hour length": {
+      "witness": "test_lc_captures_418",
+      "variant": "test_lc_fault_20",
+      "was": "value.len==4",
+      "became": "value.len>=4",
+      "failed": 1
+    },
+    "observation bytes": {
+      "witness": "test_lc_browser_session_observation",
+      "variant": "test_lc_fault_21",
+      "was": "observation.eq_at(0, startup)",
+      "became": "true",
+      "failed": 1
+    },
+    "stored key bytes": {
+      "witness": "test_lc_captures_391",
+      "variant": "test_lc_fault_22",
+      "was": "not file.eq_at(tab+1, key.as_slice())",
+      "became": "false",
+      "failed": 1
+    },
+    "drift bytes": {
+      "witness": "test_lc_capture_drift_digest",
+      "variant": "test_lc_fault_23",
+      "was": "not digest.eq_at(0, key.as_slice())",
+      "became": "false",
+      "failed": 1
+    },
     "slot reuse": {
       "witness": "test_lc_flow_all",
-      "variant": "test_lc_fault_16",
+      "variant": "test_lc_fault_24",
       "was": "if validate: n=14",
       "became": "if validate: n=13",
       "failed": 1
     },
     "seal pair": {
       "witness": "test_lc_flow_record",
-      "variant": "test_lc_fault_17",
+      "variant": "test_lc_fault_25",
       "was": "if phase==4: next=5",
       "became": "if phase==4: next=7",
       "failed": 1
     },
     "list rebase": {
       "witness": "test_lc_transfer_boxes",
-      "variant": "test_lc_fault_18",
+      "variant": "test_lc_fault_26",
       "was": "dst[used+r]=src[first+r]",
       "became": "dst[used+r]=0",
       "failed": 1
     },
     "absolute path": {
       "witness": "test_lc_path_absolute",
-      "variant": "test_lc_fault_19",
+      "variant": "test_lc_fault_27",
       "was": "name.len==0 or name[0]!=47",
       "became": "name.len==0 or name[0]==47",
       "failed": 1
     },
     "signed seed": {
       "witness": "test_lc_captures_392",
-      "variant": "test_lc_fault_20",
+      "variant": "test_lc_fault_28",
       "was": "file.take(tab).tail(start), is_signed: false",
       "became": "file.take(tab).tail(start), is_signed: true",
       "failed": 1
     },
     "held row": {
       "witness": "test_lc_captures_391",
-      "variant": "test_lc_fault_21",
+      "variant": "test_lc_fault_29",
       "was": "end-payload!=33 or not lc_captures_is_digest(file.take(end).tail(payload+1))",
       "became": "true",
       "failed": 1
     },
     "commit both": {
       "witness": "test_lc_captures_391",
-      "variant": "test_lc_fault_22",
+      "variant": "test_lc_fault_30",
       "was": "if status!=0: return status",
       "became": "if true: return status",
       "failed": 1
     },
     "exact response storage": {
       "witness": "test_lc_captures_15",
-      "variant": "test_lc_fault_23",
+      "variant": "test_lc_fault_31",
       "was": "ends.len<s.len or tape.len<s.len",
       "became": "ends.len<=s.len or tape.len<s.len",
       "failed": 1
     },
     "row seed": {
       "witness": "test_lc_captures_51",
-      "variant": "test_lc_fault_24",
+      "variant": "test_lc_fault_32",
       "was": "number[0]!=seed",
       "became": "number[0]==seed",
       "failed": 1
     },
     "generated HTML": {
       "witness": "test_lc_captures_56",
-      "variant": "test_lc_fault_25",
+      "variant": "test_lc_fault_33",
       "was": "shell: true, calc: false",
       "became": "shell: false, calc: false",
       "failed": 1
     },
     "document key": {
       "witness": "test_lc_captures_56",
-      "variant": "test_lc_fault_26",
+      "variant": "test_lc_fault_34",
       "was": "first: v2, observation:",
       "became": "first: v4, observation:",
       "failed": 1
     },
     "box count": {
       "witness": "test_lc_captures_54",
-      "variant": "test_lc_fault_27",
+      "variant": "test_lc_fault_35",
       "was": "as_u32(frames[used])!=boxes[0]",
       "became": "as_u32(frames[used])==boxes[0]",
       "failed": 1
     },
     "record size": {
       "witness": "test_lc_captures_35",
-      "variant": "test_lc_fault_28",
+      "variant": "test_lc_fault_36",
       "was": "lengths[0]=as_u32(n)",
       "became": "lengths[0]=as_u32(n)+1",
       "failed": 1
     },
     "browser startup": {
       "witness": "test_lc_browser_session",
-      "variant": "test_lc_fault_29",
+      "variant": "test_lc_fault_37",
       "was": "b\"src/browser-columns.mjs\"",
       "became": "b\"src/browser.mjs\"",
       "failed": 1
     },
     "file reply": {
       "witness": "test_lc_capture_files",
-      "variant": "test_lc_fault_30",
+      "variant": "test_lc_fault_38",
       "was": "req.first==2",
       "became": "req.first==1",
       "failed": 1
     },
     "temporary": {
       "witness": "test_lc_captures_31",
-      "variant": "test_lc_fault_31",
+      "variant": "test_lc_fault_39",
       "was": "if path[i]==46",
       "became": "if path[i]==47",
       "failed": 1
     },
     "request names": {
       "witness": "test_lc_captures_5",
-      "variant": "test_lc_fault_32",
+      "variant": "test_lc_fault_40",
       "was": "if computed:",
       "became": "if not computed:",
       "failed": 1
     },
     "reply count": {
       "witness": "test_lc_captures_15",
-      "variant": "test_lc_fault_33",
+      "variant": "test_lc_fault_41",
       "was": "if boxes!=counts[i]",
       "became": "if boxes==counts[i]",
       "failed": 1
     },
     "gutter": {
       "witness": "test_lc_captures_19",
-      "variant": "test_lc_fault_34",
+      "variant": "test_lc_fault_42",
       "was": "if strict and first_error!=0",
       "became": "if not strict and first_error!=0",
       "failed": 1
     },
     "syntax": {
       "witness": "test_lc_captures_20",
-      "variant": "test_lc_fault_35",
+      "variant": "test_lc_fault_43",
       "was": "b\"EOF while parsing a list\"",
       "became": "b\"array\"",
       "failed": 1
     },
     "style diagnostic": {
       "witness": "test_lc_browser_styles_error",
-      "variant": "test_lc_fault_36",
+      "variant": "test_lc_fault_44",
       "was": "b\"boolean `\"",
       "became": "b\"bool `\"",
       "failed": 1
     },
     "styles": {
       "witness": "test_lc_browser_styles",
-      "variant": "test_lc_fault_37",
+      "variant": "test_lc_fault_45",
       "was": "lengths[n]=0xffffffff",
       "became": "lengths[n]=0",
       "failed": 1
     },
     "rotation version": {
       "witness": "test_lc_browser_batches",
-      "variant": "test_lc_fault_38",
+      "variant": "test_lc_fault_46",
       "was": "job[2]=2",
       "became": "job[2]=1",
       "failed": 1
     },
     "batch": {
       "witness": "test_lc_browser_batches",
-      "variant": "test_lc_fault_39",
+      "variant": "test_lc_fault_47",
       "was": "remaining>LC_CAPTURES_BATCH",
       "became": "remaining<LC_CAPTURES_BATCH",
       "failed": 1
     },
     "redaction": {
       "witness": "test_lc_capture_redact",
-      "variant": "test_lc_fault_40",
+      "variant": "test_lc_fault_48",
       "was": "if set_id==1:\n\t\treturn lc_ranges_copy(s: b\"held-out capture",
       "became": "if set_id==0:\n\t\treturn lc_ranges_copy(s: b\"held-out capture",
       "failed": 1
     },
     "development drift": {
       "witness": "test_lc_capture_drift",
-      "variant": "test_lc_fault_41",
+      "variant": "test_lc_fault_49",
       "was": "if diff[1]==0: return 0",
       "became": "if diff[1]!=0: return 0",
       "failed": 1
     },
     "held drift": {
       "witness": "test_lc_capture_drift",
-      "variant": "test_lc_fault_42",
+      "variant": "test_lc_fault_50",
       "was": "counts[f]+=1",
       "became": "counts[f]+=2",
       "failed": 1
     },
     "body": {
       "witness": "test_lc_capture_body",
-      "variant": "test_lc_fault_43",
+      "variant": "test_lc_fault_51",
       "was": "if set_id==0:\n\t\tlet size=lc_captures_render_frames",
       "became": "if set_id==1:\n\t\tlet size=lc_captures_render_frames",
       "failed": 1
     }
   },
-  "vectors_sha256": "cb66adbccf9944f944eb7ed1b7d67d4f5aabdcfd60fd13b7464077e8f86d55fe",
+  "production_wasm": {
+    "build": {
+      "approved": 3501,
+      "total": 5437,
+      "residual": 1936
+    },
+    "rows": 19000,
+    "issued": 14
+  },
+  "vectors_sha256": "b2d59970232225831e9b1e3231bf3efede96dabc46f9aea324ab323bf29cb4b7",
   "sweep": {
+    "admission.lsrk": {
+      "source": "f572d7de7159e195282b971bffcfdf60712be7582c6df3099db11850d3ea080b",
+      "unit": "2e22457ffb21531a2638eb8bc307066f794c9b8f52d30591c99651ecec1e72a5",
+      "tests": 4,
+      "refused": 4,
+      "tried": 4
+    },
+    "batches.lsrk": {
+      "source": "ccc68f776ee1b8e76f2703ed87e0410d8d7843549f22a37db69c8af644601f67",
+      "unit": "4fe3d5796329c7528ac2d7176b344fee863968b38de9c2cedff6b9ac4c5f7d6f",
+      "tests": 20,
+      "refused": 4,
+      "tried": 4
+    },
+    "browser.lsrk": {
+      "source": "a1a8fb3f7950bcd95611d78eeb8be178643a0deea1b4279699782bc1f5a9ad19",
+      "unit": "f29e0071247e7a095e655c76994046c7b43df6ba16d598351294c751d0de5435",
+      "tests": 179,
+      "refused": 3,
+      "tried": 4
+    },
+    "captures.lsrk": {
+      "source": "3c2158efa461aa65cef36a4c930dd3f59a0db5f52ec26fd593767574a3a86135",
+      "unit": "cd507c4aa3d9cf499a120d49d47e5c57059e7e2dcd29e5ac8a3bf53e0b35f1db",
+      "tests": 355,
+      "refused": 4,
+      "tried": 4
+    },
+    "documents.lsrk": {
+      "source": "8620f4e80626e75df04cf01a0a1f3429907754ba791d0a85cca4992f735a9f0f",
+      "unit": "24b18dcfac52d8fa838fa4a422e4b6f64c60c3d350fd87a3682cc236e1459cd4",
+      "tests": 13,
+      "refused": 4,
+      "tried": 4
+    },
     "flow.lsrk": {
       "source": "faa670987cd71827cc03a614ed2cd61b5d8090d2e1ca798e017c09cd69587b5d",
-      "unit": "a984aac97cf257712ad42debad405006ee2f1e10a443b95eb87a7f02b40fc90b",
+      "unit": "d6acfebe693f717d29fb1b13a1c0b85e3020fcd7dc22eae65f38fcccc58e6ddb",
+      "tests": 6,
+      "refused": 4,
+      "tried": 4
+    },
+    "operations.lsrk": {
+      "source": "6efa4ce21ef6872ae1b02cde6580858da976bb3d73e43e096ea68b00ec3025ec",
+      "unit": "fbdf96087ed8f157a0846274b15411bf8d4343503a49a8635bc75d5e00527367",
+      "tests": 15,
+      "refused": 4,
+      "tried": 4
+    },
+    "parse.lsrk": {
+      "source": "5d16e92617a8e2a66ac2f29f50f749bfa1bf4369ab792a6f881107d3190155c8",
+      "unit": "54ccda3965e2531e556519b62d5e99c7a412c3e07daa376a644367208aec5dc1",
+      "tests": 140,
+      "refused": 4,
+      "tried": 4
+    },
+    "paths.lsrk": {
+      "source": "49012ab0f6af1432349031e9e1604b16c5ed7c4b01a162f8f39feb2bb63f5bc1",
+      "unit": "3325551dd0283d96f3d15281ec6ac1f582e5ebde8c8b8ff1fcfb9f8751a3d1b0",
+      "tests": 55,
+      "refused": 4,
+      "tried": 4
+    },
+    "protocol.lsrk": {
+      "source": "b5012af765fae6861b5a4b67e8bc7c54baaf1de025109e451a37e24bad300f32",
+      "unit": "27a60272fef94e417e2c6779160d1d87e299fae63d6ff16397561ebfaf7a9624",
+      "tests": 50,
+      "refused": 4,
+      "tried": 4
+    },
+    "rows.lsrk": {
+      "source": "6b178f0cd5bdcccabc9874bc0b14f847233c5e2336e87429205dc950af50c4ed",
+      "unit": "4cb67b8d4dbb0482acf9fa9e327024a2cbe1a47384466807262dbeec923763d4",
+      "tests": 15,
+      "refused": 4,
+      "tried": 4
+    },
+    "store.lsrk": {
+      "source": "74e118d75f48650c3d6e6965e1616c1bfa975e21e09796b75112188ac86a105c",
+      "unit": "179591fd96499c3a95c8cc172fea977bcc3e22de147672f16517f0566e86df1c",
+      "tests": 17,
+      "refused": 4,
+      "tried": 4
+    },
+    "stream.lsrk": {
+      "source": "7a4eddc162af2a8a2452d66147a35f04a5537ede5e4dc69519ac62a364516438",
+      "unit": "c66e427105ee639cade2a7507f85b6355e3b3ad9d3484a53ebc56e942d65cefa",
       "tests": 5,
       "refused": 4,
       "tried": 4
     },
     "transfer.lsrk": {
       "source": "393ffd78b66d0634158c51e8f82a9b1ccf1dd433fc9f8f155f021cc263d127ee",
-      "unit": "ef19b0cb035fc38746f724155ef6105ea1ccfb5422e7f87a7076602e16e6baa8",
-      "tests": 4,
-      "refused": 4,
-      "tried": 4
-    },
-    "rows.lsrk": {
-      "source": "6b178f0cd5bdcccabc9874bc0b14f847233c5e2336e87429205dc950af50c4ed",
-      "unit": "72cdd511cbffcd8d2600817217e7fd6a5071ae248fbb273ffad373a241dcbff4",
-      "tests": 14,
-      "refused": 4,
-      "tried": 4
-    },
-    "admission.lsrk": {
-      "source": "f572d7de7159e195282b971bffcfdf60712be7582c6df3099db11850d3ea080b",
-      "unit": "0bda3d43ac8c368ed537e5842b255abd0ce089f56d8c2159c9b1a0ee2eefef02",
-      "tests": 3,
+      "unit": "dbf983510cac758c192151d91afd9310e82d8c4d27208de595fc9d7bdd8e3022",
+      "tests": 5,
       "refused": 4,
       "tried": 4
     }
@@ -625,7 +853,7 @@
       "source_sha256": {
         "captures.rs": "440c9e8dc60f45981f86afe625f4dadfe77de2a875b1a67130375722f8919399",
         "browser.rs": "67a3e9427a186cb49d936af2a6e75fadcc41383357e2420b605dc6d35b74c1e6",
-        "lc_captures.rs": "7d1ea785762f971545903843c68de383021e8b048e57bfc1b0eb06bb70d6225f"
+        "lc_captures.rs": "b927c771eac424c4b2518424d09771eab84654bba61645274abe2d34913e41e4"
       }
     },
     "matched": true,

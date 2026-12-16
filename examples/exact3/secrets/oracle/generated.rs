@@ -143,7 +143,7 @@ fn backup(g: &mut Gen, i: usize) {
             "path='x' path='exact_secrets' domain='sharedpref'"]);
         xml = format!("<full-backup-content><exclude {duplicate}/></full-backup-content>").into_bytes();
     }
-    let got = k::sec_backup(&xml, &mut vec![0; xml.len()]).unwrap();
+    let got = k::sec_backup(&xml).unwrap();
     let want = match std::str::from_utf8(&xml) {
         Err(_) => 3,
         Ok(s) => match verify_android_backup_exclusion(s) {
@@ -199,6 +199,8 @@ fn target(g: &mut Gen, i: usize) {
     match scope.canonical_target_name(&key) {
         Ok(s) => assert_eq!(out.get(..got), Some(s.as_bytes()), "{i} {scope:?} {key:?}"),
         Err(SecretStoreError::InvalidKey { reason }) => {
+            let n=k::sec_slot_text(got as u32,b"",0,0,0,&mut out).unwrap();
+            assert_eq!(out.get(..n as usize),Some(reason.as_bytes()));
             assert!((1..=4).contains(&got), "{i} {scope:?} {key:?}");
             assert_eq!(
                 reason,
@@ -212,6 +214,11 @@ fn target(g: &mut Gen, i: usize) {
         _ => unreachable!(),
     }
     let rev = g.next();
+    let name=if i&1==0 {"secrets.slot0.json"} else {"secrets.slot1.json"};
+    let pid=rev as u32;
+    let attempt=(i%64) as u32;
+    let n=k::sec_slot_text(0,name.as_bytes(),pid,rev,attempt,&mut out).unwrap() as usize;
+    assert_eq!(&out[..n],format!(".{name}.{pid}.{rev}.{attempt}.tmp").as_bytes());
     let old = g.choose(&[
         "",
         "0",
@@ -298,6 +305,12 @@ fn event(g: &mut Gen, i: usize) {
         let pos = g.next() as usize % raw.len();
         raw[pos] = (i / 5) as u8;
     }
+    for width in [i % (raw.len()+1),raw.len()] {
+        let chunk=&raw[..width];
+        let last=width==raw.len();
+        let expected=chunk.iter().position(|b|*b==10).map(|at|at+1).unwrap_or(if last {width} else {0});
+        assert_eq!(k::sec_line(chunk,last).unwrap() as usize,expected,"{i} {chunk:?}");
+    }
     let mut event = vec![0; raw.len()];
     let mut hash = vec![0; raw.len()];
     let mut sizes = [0; 3];
@@ -383,7 +396,7 @@ fn slot(g: &mut Gen, i: usize) {
         .ok()
         .filter(|s| s.verify());
     let mut result = [0; 2];
-    let size = k::sec_slot_size(raw.len() as u32, key.len() as u32, v.len() as u32).unwrap();
+    let size = k::sec_slot_size(raw.len() as u32, key.as_bytes(), v.as_bytes(), 2).unwrap();
     assert!(size > 0, "{i} {raw:?}");
     let mut out = vec![0; size as usize];
     let mut call = |op| {
@@ -433,12 +446,106 @@ fn slot(g: &mut Gen, i: usize) {
 
 fn main() {
     let mut g = Gen(SEED);
+    let mut metadata = Gen(SEED ^ 711);
+    let mut paths = Gen(SEED ^ 1882);
+    let mut leases = Gen(SEED ^ 1883);
     for i in 0..COUNT {
         names(&mut g, i);
         target(&mut g, i);
         backup(&mut g, i);
         event(&mut g, i);
         slot(&mut g, i);
+        inspection(&mut metadata, i);
+        traversal(&mut paths, i);
+        marker(&mut leases, i);
     }
     println!("{{\"seed\":{SEED},\"iterations\":{COUNT}}}");
+}
+
+fn inspection(g: &mut Gen, i: usize) {
+    let sec = g.next();
+    let nanos = (g.next() % 1_000_000_000) as u32;
+    let mut dst = [0;32];
+    let n = k::sec_stamp(sec,nanos,&mut dst).unwrap();
+    let birth = std::time::Duration::new(sec,nanos);
+    assert_eq!(&dst[..n as usize],format!("{:032x}",birth.as_nanos()).as_bytes(),"{i} {birth:?}");
+    let n = k::sec_aside(b".exposed~",sec,&mut dst).unwrap();
+    assert_eq!(&dst[..n as usize],format!(".exposed~.{sec}").as_bytes(),"{i} {sec}");
+    let binding = sec.to_le_bytes();
+    let p = i % 9;
+    let binding = &binding[..p];
+    let mut seen = binding.to_vec();
+    match i%5 {
+        0 => seen.push(b'/'),
+        1 => seen.extend_from_slice(b"/x"),
+        2 => seen.push(g.next() as u8),
+        3 if p>0 => seen[0]^=1,
+        _ => (),
+    }
+    assert_eq!(k::sec_marker(&seen,binding,true).unwrap(),seen.strip_prefix(binding)==Some(b"/"),"{i} {seen:?} {binding:?}");
+    assert_eq!(k::sec_marker(&seen,binding,false).unwrap(),seen==binding,"{i} {seen:?} {binding:?}");
+    let child: &[u8] = match i%7 { 0=>b".",1=>b"..",2=>b".lease~",3=>b".stage~",_=>&seen };
+    assert_eq!(k::sec_populated(child,b".lease~",b".stage~").unwrap(),!matches!(child,b"."|b".."|b".lease~"|b".stage~"),"{i} {child:?}");
+}
+
+#[allow(dead_code,unused_imports)]
+mod trail {
+    include!(env!("TRAIL_RS"));
+}
+
+use std::path::PathBuf;
+include!("walk_types.rs");
+
+fn traversal(g:&mut Gen,i:usize) {
+    use std::os::unix::ffi::OsStrExt;
+    use std::path::Path;
+
+    let raw=g.next().to_le_bytes();
+    let mut path=Vec::from(&b"/a/"[..]);
+    path.extend_from_slice(&raw);
+    let mut second=path.clone();
+    let first=g.choose(&["./b","c/../d","//a/b/",".","/","a/./c","..","/a/./b"]);
+    let mut last=first.to_owned();
+    let mut device=g.next();
+    let index=g.next();
+    let original=device;
+    match i%7 {
+        0=>last.push_str("/./"),
+        1=>last.push('x'),
+        2=>device^=1,
+        3=>second.push(0xff),
+        4=>second.extend_from_slice(b"//."),
+        5=>last=last.replace('/',"//"),
+        _=>(),
+    }
+    let entry=|p:&[u8],target:&str,device|SymlinkTraversal{
+        links:vec![(Path::new(std::ffi::OsStr::from_bytes(p)).to_path_buf(),target.into(),FileIdentity{device,index})],detours:vec![]
+    };
+    let expected=entry(&path,first,original)==entry(&second,&last,device);
+    let mut t=trail::host::Session::new(1).unwrap();
+    t.create(0).unwrap();
+    assert_eq!(t.note_hop(0,&path,first.as_bytes(),original,index,true,false).unwrap(),0);
+    assert_eq!(t.note_hop(0,&second,last.as_bytes(),device,index,true,true).unwrap(),0);
+    assert_eq!(t.trace_same(0).unwrap()==1,expected,"{i} {path:?} {second:?} {first:?} {last:?}");
+}
+
+#[allow(dead_code,unused_imports)]
+mod held {
+    include!(env!("HELD_RS"));
+}
+
+fn marker(g:&mut Gen,i:usize) {
+    let (a,b,c,d)=(g.next(),g.next(),g.next(),g.next());
+    let header=format!("2 {a} {b} {c} {d}\n");
+    let mut path=vec![b'/'];
+    path.extend_from_slice(&g.next().to_le_bytes());
+    let mut binding=header.as_bytes().to_owned();
+    binding.extend_from_slice(&path);
+    let mut t=held::host::Session::new(1).unwrap();
+    t.create(0).unwrap();
+    assert_eq!(t.retain(0,header.as_bytes(),&path).unwrap(),0);
+    let mut dst=vec![0;binding.len()];
+    assert_eq!(t.held_marker(0,&mut []).unwrap() as usize,binding.len());
+    assert_eq!(t.held_marker(0,&mut dst).unwrap() as usize,binding.len());
+    assert_eq!(dst,binding,"{i}");
 }

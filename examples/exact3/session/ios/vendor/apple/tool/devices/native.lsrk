@@ -6,8 +6,23 @@ from "text.lsrk" import base_compare
 fn at_devices_field(b: Slice[u8], tok: AtDevicesToken, p: u32, edit d: Slice[u8]) -> u32:
 	return at_devices_frame(s: b.take(tok.hi).tail(tok.lo), edit d:, p:)
 
-fn at_devices_rows(b: Slice[u8], t: Arena[AtDevicesToken], rows: Arena[AtDevicesCandidate], edit d: Slice[u8]) -> u32:
+fn at_devices_width(tok: AtDevicesToken) -> u64:
+	return as_u64(tok.hi-tok.lo)
+
+// Short native output has its own tag and exact size. Runtime names can
+// occur once in the input and be repeated in every row of the result.
+fn at_devices_rows(b: Slice[u8], t: Arena[AtDevicesToken], rows: Arena[AtDevicesCandidate], edit d: Slice[u8]) -> u64:
 	facets fuel
+	var size: u64=0
+	for i in 0..<rows.len:
+		let sim=rows.at(i).sim
+		size+=20+at_devices_width(t.at(sim.udid))+at_devices_width(t.at(sim.name))
+		size+=at_devices_width(t.at(sim.runtime))+at_devices_width(t.at(sim.device_type))
+		let state=t.at(sim.state)
+		if state.tag==6: size+=at_devices_width(state)
+		else: size+=8
+		if size>0xffffffff: return 0xffffffffffffffff
+	if size>as_u64(d.len): return 0x300000000|size
 	var p: u32=0
 	for i in 0..<rows.len:
 		let sim=rows.at(i).sim
@@ -17,7 +32,8 @@ fn at_devices_rows(b: Slice[u8], t: Arena[AtDevicesToken], rows: Arena[AtDevices
 		if t.at(sim.state).tag==6: p=at_devices_field(b:, tok: t.at(sim.state), p:, edit d:)
 		else: p=at_devices_frame(s: b"Shutdown", edit d:, p:)
 		p=at_devices_field(b:, tok: t.at(sim.device_type), p:, edit d:)
-	return p
+	if as_u64(p)!=size: return 0xffffffffffffffff
+	return size
 
 @export_abi
 pub fn at_rank_rows(s,query,ids,last: Slice[u8], present,sort_only: bool, edit indices: Slice[u32], edit d: Slice[u8]) -> u64:

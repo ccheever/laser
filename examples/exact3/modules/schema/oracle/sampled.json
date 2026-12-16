@@ -1,0 +1,421 @@
+{
+  "inputs": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sources": {
+      "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "codegen.lsrk": "3f2c3fc3c70fe167ad206eb527003387ee3fc65ce40b088689ca9c0a1c7dac5a",
+      "wire.lsrk": "2726dbd6415ac084a33782cba44868ba4ca3371dec85fa7a9659d3a1c7391873",
+      "android.lsrk": "b8f494ef5f1bb5155a1aea381838b06ed44adbc1298170254bbf6cbf08678014",
+      "vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "vendor/base/codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
+      "digest.lsrk": "07e97823e0b6b4c9365a2b0f7a196cc6c483828fe6de1f15ce13aa7bcece8310",
+      "rows.lsrk": "b3a07d02ffa7c15c295eff0933da333896cc6ca2576fcb43af3a0d0921d4b554",
+      "shared/module_schema.lsrk": "59abd91f831df26a85435dc16d0cdb5343153b13c730ded70528ad64ce4429ab",
+      "lib.lsrk": "23873c4711d757281366b921b74b75b0d121cbb8da75e5e49ef34ef50bf16028",
+      "unicode.lsrk": "643484309b67152723a4ade6b5d9cb27f5c741dfcc40f37accd3b917b01eb6db",
+      "debug.lsrk": "9bf9f8fd3ad23116db91c2d0b40117e381db96be3299aad8012e6e172073223b",
+      "local.lsrk": "e0eadcedcc541627c9b069b9335f724cae37a8e1a5d00c8e2bb1934b958fe4d1",
+      "export.lsrk": "6837caef970f9a172753f6a77ced7940451d890e5bfb823a16a6f7564d003d78",
+      "type_name.lsrk": "9beb14eba53e7a8e0b952b4970594d0d518393b232b9d0bd168c13d2aab94484",
+      "reach.lsrk": "de4972218be2070b1241c987893099e35e49f9c77d411242911074a397d7288b",
+      "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "vendor/base/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "vendor/base/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "fields.lsrk": "6d3c8d3196cfd8d24b4f2c29aa31db925298982b5f33f6756b39cff0b2defc1b",
+      "json.lsrk": "68ddb0b3854b18096dc9edcecde8ae03916f646b3b2ef6cdb5405ce5b9a6e1ea",
+      "projection.lsrk": "9ed21b6564f11a92aef0e3b9fa0782ddbdff067f060f4723dc00c7874ddcbf2a",
+      "format.lsrk": "46e1a264ec52f6005372926f672e304e980be519a81567b27cec83b2a6f2d22b",
+      "predicates.lsrk": "59d28b0e02ae073a735d480b16b0d68e6f601ca711370fa2f7ca12c4da525265",
+      "resources.lsrk": "09da55d77c89024fc88fed4c7c645566346d406143cc919241dcc0bcba32f9e1",
+      "issues.lsrk": "e81a1e121343cfbf7368a569da587cc8f1740f717da874cedd610270fdeb5b1a",
+      "validate.lsrk": "699dc406d532f5a67d85f68754c17c8d16f55b389069ecf0a7ecf6e58d47ebbd",
+      "support.lsrk": "d30b121acbdbc885fe7e53c57d97406d48fa245d3c9003a652194372cc109ad6",
+      "containment.lsrk": "ee8afe348638f7dae6e4a1e15d9919d3432023324c086bef31c5e01a09045bf6",
+      "release.lsrk": "88b8f883609488542576f329046d364e7f704eb460aa1eae4b41d6b26d3f8617",
+      "preflight.lsrk": "86f8d7131ed0feb6957c877a11c55cad56bf5e1d418e43788690ac425bf9be58",
+      "closure.lsrk": "32c336a25b29903b8958510d96c3053bfeab99a91ef58a665220982d17698fd2",
+      "closure_json.lsrk": "3ebdcbbb92a199f5048c4e570e560efcc6461eaf7b155f0dffb1c61454036ff8",
+      "pretty.lsrk": "c43cd0e42594b5e9194394b5ab4b3dd4b0759ea70661bebfb9b7c1007a33a2fc",
+      "declaration.lsrk": "67a94a9c24938e5b6fb42b8e40d63484288421f44579ad83f9ad9ce6b13ac4c0",
+      "generated.lsrk": "64cf793a8fa57f597e325225070642d7deb8bef774d649d6f0aa29aa6c8106a0",
+      "native.lsrk": "e2d3883b07c401affc05e66ac621db47ca8b38948fc531c70c45fcabf67a4644",
+      "names.lsrk": "0e4adfa2f237da42d0d2af1d03bf200b779fe538ca92f36ed1f47c3e5c0e7dab",
+      "manifest.lsrk": "70603006195230eb407a4cc4b459bce316046f2fc22f45fed0521ac39e4e297f",
+      "apple.lsrk": "a98888f95e1592c7a21b8ad570e98b53830a8189349868c64e19e1c821c9dff6",
+      "permissions.lsrk": "6a396a0968e6c375f2609dc0191d1eea621b73a599ab6b9062f69d022d958e4b",
+      "construct.lsrk": "c89e2b4403e6bd1193c00d0d0171e28a969a6364fccf371f495b93abea5f80e6",
+      "parse_type.lsrk": "729e358ab4fd82689e5ce4aca98f8f4a3d4801f7467f7be5a9ab8abfd48380f0",
+      "contract.lsrk": "674c90b84b2856bed8cddd043d7e23eef46c2d076479f59856d7dfde0d0e04da",
+      "parse.lsrk": "c7ea07815e08123776ddf9f1cbf7dd7d5766bc9906991dab135c3fb8601d8276",
+      "interface.lsrk": "0657b624d2e17b7bde73ede5ab29006635dddf2d62dd70fdbf07f716f592165f",
+      "imports.lsrk": "c80cdc8a4751dd8427905ddae61b80cd1e49900899b254abb205cb2142b05df0",
+      "filesystem.lsrk": "ea1416a560ac137d4c380dc15e3c7b4b8d6d53172f351f0cad47a7d70846d718",
+      "discovery.lsrk": "487196fc4ea7805db0d9bb2914b43c28c4290c5c03b4a06dc83bb85d1692c30e",
+      "sources.lsrk": "de1e2d7e598993786f0ed19aaee7230cfb5f874d78b59c5cb8c9efff132ad440",
+      "implementation.lsrk": "793ccbe7e6a7ade0f707410869a488775518a33219a23493a1e8acf368b64fb5",
+      "record.lsrk": "dc13ddbd1f7e23704bb9520cfb590699db8b9585af80c9ad28c66b5061a75c20",
+      "inspect.lsrk": "0193c6a610ed679e6d2e82129ee56d9e0e4bac47697fe779fc9ad5b25f1c9a1c",
+      "public.lsrk": "03aa9c07e1e9436a7533d2baa0a7598ddb687ca196f1e8c438c3bb0ee2aae18e",
+      "invalid.lsrk": "00a3708f592adee05b71b0bb51e8c838def91674a961063be168fcf0ca15d0b4",
+      "toml.lsrk": "821e7c3e6af20f54ba368bdc892e7a56f7ddbf1a0d9ba547b980b78434994c45",
+      "toml_fields.lsrk": "7e7b226d07f7930bc0f8e9376b1a73f8f9364063cda676e0c2b497f252f8013c",
+      "toml_decode.lsrk": "61a09140d08d297ea2c06e84713b59fc4797c109bb799cb61067e89f1b08ee3f",
+      "inputs.lsrk": "7f22f823cd08c286c257c304e8fd41eac894890c4bbbe99d4debe4c69d7dcf1c",
+      "literals.lsrk": "d9cc71e0dcbd4b71a7ec8b04963d48a7307b45137721e138bf2739651d00e0b9",
+      "vendor/base/toml/reader.lsrk": "d6f006aaa4cdc20083c7b6554fbc1810fdab301c4231283d60f122385497f7f7",
+      "vendor/base/toml/position.lsrk": "68fea4b0e810e633b817475f698976010e8883e5db228199014dd9c8537d17a7",
+      "vendor/toml/diagnostic.lsrk": "804a973c4fd3e3c58e80313cf101433aefed342b4cfe7112ea22a99ba7f98cd8",
+      "vendor/contract/syntax/shared.lsrk": "ee6e01624f2f38e40ccf0cca577c817d43750ff862b67d976f1d12de05ee8999",
+      "vendor/contract/syntax/lex/grammar_table.lsrk": "4c86e93ceb11284b756e4b5b78920b4ddebca44d9e9f9f06e2fb04228bf534f4",
+      "vendor/contract/syntax/lex/text.lsrk": "e079e664953d443ad853ac376012043fd066687ec3fb567ebb05db9627b81b9d",
+      "vendor/contract/syntax/lex/lib.lsrk": "ae889e55dd180a2092331b900868373a1bdc81e85f7ab62dde6df56e3789e91e",
+      "vendor/contract/syntax/lex/lex_raw.lsrk": "500e6f9bd5c9974517edda7a2dce14d9b80fab4b6067ff96dae275af01307b73",
+      "vendor/contract/syntax/lex/literals.lsrk": "d9fb9c6710e719bdb808a7e355afa8c4239dd0e045e9d9a9312fbb2ef84c992c",
+      "vendor/contract/syntax/lex/rows.lsrk": "f10dd4085d87cba2d0a258a4e2564360a5bec18879d49219a66064bce0ced62c",
+      "vendor/contract/syntax/cursor/parser.lsrk": "f18456e52fc1bb3cba45349edd4eef2c808c856b29d1db06bc99290b757cce94",
+      "vendor/contract/syntax/cursor/names.lsrk": "98b42519265c263018ff73c80cd6bf8da88c43bdedd3f3d3fc5c7326a4baeb78",
+      "materialize.lsrk": "2732a7144169d2cc45abfa01b1c4ea9bfadc0d4b4239b30526a7112b00a47c0e"
+    },
+    "harness": {
+      "oracle/order": "16f03bcd596a22e56af4ae1804c3baf5028089f34d4775408579bc71a0785232",
+      "oracle/mutants.py": "5a8a22eeabbf767625def6b7f81f8034fa80d93ecd81b53f0bd781c499b5ea18",
+      "oracle/selection.py": "b7a1d96a3018938c37ed28c7205fcbdac692e2e1edb61902b1c1f83a39234f43",
+      "oracle/replay.py": "0e82aa07a1ecc38fb33d0b1e1593846867cb210076dcfa1005169a9d96a01f4c",
+      "oracle/boundaries.lsrk": "11fd26ec4cd2535146ff38042cb0d4d120ac2dcf0680c617ddc465bf3d122a6a",
+      "oracle/vectors.jsonl": "e707b06df2851fc429a188956cf56b5e5e2dab4908a9d9e5266c5b40970eee8a",
+      "oracle/fast.py": "54f9a5d02ba0e06562515313620fc8db801815d2831cc94522901736164b7de7",
+      "oracle/fault.py": "3b5a09af29b27e296251dcf6977b7b9def2ebad864094a3a5a4bce1a23590e59",
+      "oracle/faults.sh": "25bb3bd2429f4a0bb4a128844483e4c0985a2d8590b34e49919c927dc118fd0a",
+      "oracle/equivalence.py": "93d807fb9dfef44f1b53ff7170a58356fa0724c315fa9e810ebf233b1f5173d0"
+    }
+  },
+  "files": {
+    "interface.lsrk": {
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "refused": [
+        {
+          "line": 10,
+          "old": "tag==38 or tag==39",
+          "new": "false",
+          "failed": 1,
+          "witness": "test_ms_parse_read_552"
+        },
+        {
+          "line": 27,
+          "old": "and",
+          "new": "or",
+          "failed": 1,
+          "witness": "test_ms_parse_read_576"
+        },
+        {
+          "line": 32,
+          "old": "false",
+          "new": "true",
+          "failed": 1,
+          "witness": "test_ms_limit_interface"
+        },
+        {
+          "line": 48,
+          "old": "not ms_str(v: b\"core\", edit dst:, edit n:)",
+          "new": "false",
+          "failed": 1,
+          "witness": "test_ms_parse_read_543"
+        },
+        {
+          "line": 50,
+          "old": "false",
+          "new": "true",
+          "failed": 1,
+          "witness": "test_ms_limit_interface"
+        },
+        {
+          "line": 59,
+          "old": "not ms_collect(s:, tag: 52, edit dst:, edit n:)",
+          "new": "false",
+          "failed": 1,
+          "witness": "test_ms_parse_read_543"
+        },
+        {
+          "line": 59,
+          "old": "false",
+          "new": "true",
+          "failed": 1,
+          "witness": "test_ms_limit_interface"
+        },
+        {
+          "line": 64,
+          "old": "not ms_open(tag: 6, edit dst:, edit n:)",
+          "new": "false",
+          "failed": 1,
+          "witness": "test_ms_parse_read_543"
+        }
+      ],
+      "equivalent": [],
+      "rejected_syntax": [],
+      "original_harness": {
+        "oracle/boundaries.lsrk": "31cfb58dd5bf13e711ef3ac8943b2c359b51d8ae1b7efe8d32ec07ba64213cdd",
+        "oracle/equivalence.py": "762f5848916ad5dd988bc8aa3f7e44fb2297d15c8bc492539471e3159812209a"
+      },
+      "revision": "fae7e6ac0258b982f2424d962a0c2090706e36b2"
+    },
+    "toml_decode.lsrk": {
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "refused": [
+        {
+          "line": 206,
+          "old": "false",
+          "new": "true",
+          "failed": 1,
+          "witness": "test_ms_limit_toml_decode"
+        },
+        {
+          "line": 210,
+          "old": "not ms_put(edit dst:, edit n:, v: b\" or \")",
+          "new": "false",
+          "failed": 1,
+          "witness": "test_ms_module_schema_from_toml_1420"
+        },
+        {
+          "line": 213,
+          "old": "not ms_put(edit dst:, edit n:, v: b\"\\x60\")",
+          "new": "true",
+          "failed": 1,
+          "witness": "test_ms_limit_toml_decode"
+        },
+        {
+          "line": 253,
+          "old": "not",
+          "new": "(removed)",
+          "failed": 1,
+          "witness": "test_ms_module_schema_from_toml_1884"
+        },
+        {
+          "line": 297,
+          "old": "not ms_put(edit dst:, edit n:, v: b\"boolean \\x60false\\x60\")",
+          "new": "true",
+          "failed": 1,
+          "witness": "test_ms_module_schema_from_toml_1570"
+        },
+        {
+          "line": 350,
+          "old": "not ms_put(edit dst:, edit n:, v: b\" \")",
+          "new": "true",
+          "failed": 1,
+          "witness": "test_ms_module_schema_from_toml_1186"
+        },
+        {
+          "line": 387,
+          "old": "p<as_u32(result)",
+          "new": "false",
+          "failed": 1,
+          "witness": "test_ms_module_schema_from_toml_1342"
+        },
+        {
+          "line": 414,
+          "old": "code==0",
+          "new": "true",
+          "failed": 1,
+          "witness": "test_ms_limit_toml_decode"
+        }
+      ],
+      "equivalent": [],
+      "rejected_syntax": [],
+      "original_harness": {
+        "oracle/boundaries.lsrk": "31cfb58dd5bf13e711ef3ac8943b2c359b51d8ae1b7efe8d32ec07ba64213cdd",
+        "oracle/equivalence.py": "762f5848916ad5dd988bc8aa3f7e44fb2297d15c8bc492539471e3159812209a"
+      },
+      "revision": "fae7e6ac0258b982f2424d962a0c2090706e36b2"
+    },
+    "invalid.lsrk": {
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "refused": [
+        {
+          "line": 9,
+          "old": "==",
+          "new": "!=",
+          "failed": 1,
+          "witness": "test_ms_limit_invalid"
+        },
+        {
+          "line": 10,
+          "old": "code==21",
+          "new": "false",
+          "failed": 4,
+          "witness": "three-arm"
+        },
+        {
+          "line": 11,
+          "old": "code==22",
+          "new": "true",
+          "failed": 1,
+          "witness": "test_ms_limit_invalid"
+        },
+        {
+          "line": 20,
+          "old": "code==31",
+          "new": "false",
+          "failed": 1,
+          "witness": "test_ms_limit_invalid"
+        },
+        {
+          "line": 22,
+          "old": "code==33",
+          "new": "true",
+          "failed": 1,
+          "witness": "test_ms_parse_read_603"
+        },
+        {
+          "line": 32,
+          "old": "==",
+          "new": "!=",
+          "failed": 1,
+          "witness": "test_ms_parse_read_603"
+        },
+        {
+          "line": 39,
+          "old": "not ms_json_reason(code: event, edit dst:, edit n:)",
+          "new": "true",
+          "failed": 1,
+          "witness": "test_ms_parse_read_603"
+        },
+        {
+          "line": 49,
+          "old": "not ms_dec(edit dst:, edit n:, value: as_u64(limit-start))",
+          "new": "true",
+          "failed": 1,
+          "witness": "test_ms_parse_read_603"
+        }
+      ],
+      "equivalent": [],
+      "rejected_syntax": []
+    },
+    "parse.lsrk": {
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "refused": [
+        {
+          "line": 41,
+          "old": "or",
+          "new": "and",
+          "failed": 1,
+          "witness": "test_ms_parse_read_555"
+        },
+        {
+          "line": 88,
+          "old": "==",
+          "new": "!=",
+          "failed": 1,
+          "witness": "test_ms_parse_read_584"
+        },
+        {
+          "line": 134,
+          "old": "k==3",
+          "new": "false",
+          "failed": 1,
+          "witness": "test_ms_parse_read_874"
+        },
+        {
+          "line": 281,
+          "old": "ms_is_text(a: kind, b: b\"present\")",
+          "new": "false",
+          "failed": 1,
+          "witness": "test_ms_parse_read_569"
+        },
+        {
+          "line": 336,
+          "old": "ms_in_scope(s: dst, start: 0, end: start, key: start+5, views: false)",
+          "new": "false",
+          "failed": 1,
+          "witness": "test_ms_parse_read_829"
+        },
+        {
+          "line": 354,
+          "old": "and",
+          "new": "or",
+          "failed": 1,
+          "witness": "test_ms_parse_read_538"
+        },
+        {
+          "line": 358,
+          "old": "first<raw.len and raw[first]==123",
+          "new": "true",
+          "failed": 1,
+          "witness": "test_ms_limit_parse"
+        }
+      ],
+      "equivalent": [
+        {
+          "line": 16,
+          "old": ">=",
+          "new": ">",
+          "reason": "At equality the copy source and destination are the same byte range. Forward and backward copies both leave every byte unchanged."
+        }
+      ],
+      "rejected_syntax": []
+    },
+    "toml.lsrk": {
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "refused": [
+        {
+          "line": 53,
+          "old": "ms_t_greater(digits:, limit: b\"9223372036854775807\")",
+          "new": "true",
+          "failed": 1,
+          "witness": "test_ms_limit_toml"
+        },
+        {
+          "line": 80,
+          "old": "not copied",
+          "new": "false",
+          "failed": 1,
+          "witness": "test_ms_limit_toml"
+        },
+        {
+          "line": 81,
+          "old": "<",
+          "new": "<=",
+          "failed": 1,
+          "witness": "test_ms_limit_toml"
+        },
+        {
+          "line": 89,
+          "old": "not copied or result<0",
+          "new": "false",
+          "failed": 1,
+          "witness": "test_ms_module_schema_from_toml_1386"
+        },
+        {
+          "line": 99,
+          "old": "dst[at]==49",
+          "new": "true",
+          "failed": 1,
+          "witness": "test_ms_limit_toml"
+        },
+        {
+          "line": 129,
+          "old": "node==stop or node==root",
+          "new": "false",
+          "failed": 1,
+          "witness": "test_ms_limit_toml"
+        }
+      ],
+      "equivalent": [
+        {
+          "line": 74,
+          "old": "<",
+          "new": "<=",
+          "reason": "bt_parse creates the root first. Success uses at least bt_stride (16) words even for empty TOML and all errors are negative, so result cannot be zero."
+        }
+      ],
+      "rejected_syntax": [
+        {
+          "line": 61,
+          "old": "<",
+          "new": "<=",
+          "reason": "expected exclusive upper bound '..<'"
+        }
+      ]
+    }
+  }
+}

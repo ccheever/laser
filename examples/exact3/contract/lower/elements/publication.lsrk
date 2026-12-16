@@ -1,0 +1,83 @@
+from "types.lsrk" import ClNodeSite, ClPending
+
+// Diagnostic comparison ignores expression identity. Return the original
+// token ordinal, even if a later entry has the same address.
+pub record ClElementsAddress:
+  source: u32
+  line: u32
+  column: u32
+  end: u32
+
+pub record ClElementsPublication:
+  site: ClNodeSite
+  overflow: u32
+
+fn cl_elements_address(address: ClElementsAddress,items: Slice[ClElementsAddress]) -> u32:
+  facets fuel
+  for i in 0..<items.len:
+    let item=items[i]
+    if item.source!=address.source or item.line!=address.line: continue
+    if item.column==address.column and item.end==address.end: return i
+  return CL_NONE
+
+// Resolve references only after the actual node ID is available.
+// The returned instance has Rust's wrapping value. The carry is
+// independent of the consumer's choice of overflow checking.
+@export_abi
+pub fn cl_elements_attach(site: ClNodeSite,address: ClElementsAddress,parts,library: Slice[ClElementsAddress],node,base,site_parent,scope,locals: u32,edit pending: Slice[ClPending]) -> ClElementsPublication:
+  facets fuel
+  if node==CL_NONE or locals>65535: return ClElementsPublication(site:,overflow: CL_NONE)
+  var result=site
+  if site.end==CL_NONE: result.end=site.span
+  result.instance=base+%site.instance
+  result.parent=cl_elements_parent(parent: site.parent,site_parent:)
+  result.part=cl_elements_address(address:,items: parts)
+  result.library=cl_elements_address(address:,items: library)
+  for i in 0..<pending.len:
+    let draft=pending[i]
+    let key=cl_elements_site_key(node:,row: as_u32(draft.key&65535))
+    pending[i]=ClPending(key:,choice: draft.choice,scope:,locals:,def: site.component_def)
+  return ClElementsPublication(site: result,overflow: as_u32(result.instance<base))
+
+pub record ClElementsStyle:
+  font: u32
+  layout: u32
+  class_attr: u32
+  positioned: u32
+  conditional: u32
+  swipe: u32
+
+fn cl_elements_layout(code: u32) -> bool:
+  return cl_elements_text_role(code)==2
+
+fn cl_elements_collect(attrs: Slice[u32],accept: fn(u32) -> bool,edit dst: Slice[u32]) -> u32:
+  facets fuel
+  var n: u32=0
+  for i in 0..<attrs.len:
+    if not accept(attrs[i]): continue
+    if n==dst.len: return CL_NONE
+    dst[n]=i
+    n+=1
+  return n
+
+// Text warning style and child context see the same post-fold rows.
+// The class label is read from the original authored list.
+@export_abi
+pub fn cl_elements_style_rows(attrs,authored: Slice[u32],root,fixed: bool,edit layout: Slice[u32]) -> ClElementsStyle:
+  facets fuel
+  let n=cl_elements_collect(attrs:,accept: cl_elements_layout,edit dst: layout)
+  var font=CL_NONE
+  var label=CL_NONE
+  var positioned=root or fixed
+  var conditional=false
+  var swipe=false
+  for i in 0..<attrs.len:
+    let code=attrs[i]
+    if cl_elements_text_role(code)==1: font=i
+    if code==24 or code==25: positioned=root or fixed or code==25
+    if code==26: swipe=true
+  for i in 0..<authored.len:
+    let code=authored[i]
+    if code==23: conditional=true
+    if label==CL_NONE and (code==22 or code==23): label=i
+  return ClElementsStyle(font:,layout: n,class_attr: label,positioned: as_u32(positioned),conditional: as_u32(conditional),swipe: as_u32(swipe))

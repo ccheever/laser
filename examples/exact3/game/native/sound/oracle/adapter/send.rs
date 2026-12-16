@@ -2,7 +2,7 @@
         let sent=ring.sent.load(Ordering::Relaxed) as u64;
         let taken=ring.taken.load(Ordering::Acquire) as u64;
         let mut p=crate::k::NsPublish::default();
-        let mut op=crate::k::ns_claim(&mut p,sent,taken,ring.slots.len() as u32,ring.is(Seed::Waits),
+        let mut op=crate::k::ns_claim(&mut p,sent,taken,ring.slots.len() as u64,ring.is(Seed::Waits),
             ring.is(Seed::FreesClosing),Arc::strong_count(&self.0)==1).unwrap();
         let (mut value,mut during)=(Some(value),Some(during));
         loop {

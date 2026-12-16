@@ -1,5 +1,103 @@
 # Response to the independent chunks audit
 
+The second review confirmed both complete source files and the replayed
+test file. The 183-line closure file remains partial. The reviewer's
+M1–M8 and A1–A2 were all refused. The checks below address every finding
+in that review. The previous report follows for historical context.
+
+## G1. Bind each mutation result to its compiler
+
+A replay marker used to let five sweeps from 91ed8193 count on 3214567e.
+The [campaign](oracle/mutations.py) now checks the actual sweep compiler,
+the compiler-bound SHA-256 of the expanded replay and its imports, and a
+digest of the replay driver, input vectors and tests. A negative control
+changes the compiler while preserving a matching replay marker. The
+modified record must miss. The obsolete marker is absent from
+[the history](oracle/mutation-history.json).
+
+I reran the five stale files with two jobs and 40 sites each. The two
+current files matched the compiler and replay hashes. The new streaming
+file initially let five mutations through. Tests now compare slot
+capacity at and above the row count, both template flag values, Z and
+the following byte, opening and closing noscript boundaries, and first
+and subsequent diagnostic fragments. The new file then refused 40/40.
+The audit run refused 316/320 across eight files. The four equivalent
+changes have proofs in [the survivor table](mutation-survivors.tsv).
+The fast stage builds a checked native replay from the copy. A surviving
+site also faces all three laser test arms in that copy. Repeating
+`./check.sh mutate` with identical inputs reuses these verified results.
+
+## G2. Pass large policy fields in parts
+
+I first ran [wide.rs](oracle/wide.rs) on the old adapter. A 4,294,967,318
+byte document with a script after the map returned `single document
+exceeds the web span ABI` where Rust built a policy. A 4 GiB invalid
+origin panicked with `TryFromIntError(PosOverflow)`. Lowering the old
+output ceiling to 1,024 in scratch reproduced `CSP exceeds the u32 ABI`
+on [4,096 digests](oracle/header.rs).
+
+[The new K path](chunk_stream.lsrk) uses u64 coordinates and bounded
+windows for hashing, HTML validation and scanning, CSP directives and
+errors. K selects the next field, fragment, comparison and result. The
+[adapter](oracle/adapter/policy.rs) lends slices and materializes Rust
+values. It routes oversized inputs before packing any u32 offsets.
+Individual rows, origin strings and published CSPs can exceed 4 GiB.
+
+* `./check.sh` includes the wide cases, forced 64-byte windows, the
+  4,096-digest header and 63 streaming replays. The replays include
+  padding boundaries, UTF-8 crossing windows, map bounds, duplicate
+  origins, quoted attributes, error text and truncated scratch.
+* The generated comparison repeats a million cases per policy entry
+  with forced windows. Both paths face skipped, forwarded, corrupted
+  and discarded-result probes.
+* `./check.sh large` checks a valid 4 GiB origin twice and another
+  origin after it. The entire 4,294,967,477-byte output matched Rust.
+  [The measurement](oracle/large-evidence.json) is separate because
+  this comparison alone needs over 12 GiB of resident memory.
+
+## N1, N2 and N3
+
+N1 and N2 required no change. K replay checks sort and duplicate behavior
+before the Rust map can normalize the output. Invalid document ranges
+panic in both paths. The adapter's panic text still differs. For N3,
+[evidence.json](evidence.json) records `rung2.generated_comparisons`
+from measured iteration counts, alongside counts per entry. The audit
+gate made 21 million comparisons. Seven million of those repeat policy
+inputs through the window path. This counts comparisons, not unique
+inputs. The vendored base files still match snapshot 007.
+
+## Second audit gate results
+
+The audit revision on 3214567e passed 467 tests from 435 Rust vectors
+and additional K checks on optimized native, sanitized native, Pilot
+and Wasm. Eighteen combined changes failed 163 comparisons. The
+standalone build reported 1,071 approvals and 606 residual checks.
+Both joined targets reported 1,540 approvals and 965 residual checks
+with embed. The seven-group runs reported 6,899 and 3,641. The separate
+42-group assembly hit the declaration conflicts recorded in NOTES.md.
+Rung 3 remains unclaimed.
+
+## Continuing the partial closure file
+
+The clean checkout of 31de12e8fe adds K diagnostics for unclosed
+blocks to the audit revision. The first demonstration at
+`./check.sh diagnostic` failed before the change and now agrees on all
+420 bytes. `./check.sh unsupported` still fails for an unterminated
+string. The general closure path requires Oxc for syntax and scopes.
+
+The additional million standalone comparisons bring the measured
+total to 22 million. The 435 Rust vectors plus K checks passed 469
+tests per target. Nineteen combined changes failed 164 comparisons.
+The two changed mutation families were swept again, giving 315/320
+refusals overall and five documented equivalences. The final gate
+and build counts are in [evidence.json](evidence.json). See also
+[the current joins](oracle/joined.json) and [the full-size header
+comparison](oracle/large-evidence.json).
+
+---
+
+# First audit response (historical)
+
 The reviewer found no answer differences in 2,000,125 comparisons. Fourteen
 of the fifteen independent mutations failed replay. M14 looped in native
 code. The per-site runner uses a checked native build, a subprocess timeout
@@ -109,8 +207,8 @@ The [clean run](evidence.json) passed all 362 checks in every execution
 arm and matched 11 million generated comparisons. It rejected 223 of 226
 sampled changes with three documented equivalences and no findings.
 
-The [full run](oracle/full-evidence.json) records the earlier row-shape
-survivor and preserves the unfiltered Cargo failures. The same production
+The first audit full run recorded the earlier row-shape
+survivor and preserved the unfiltered Cargo failures. The same production
 sources and adapter were used in both runs. Web passed 1,036 tests,
 including all seven chunk tests, failed 48 and ignored 250. Bake passed
 seven. Routes passed 84, failed seven and ignored 21. The original Rust

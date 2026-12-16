@@ -1,0 +1,468 @@
+{
+  "command": "cargo test --locked --offline -p exact-loop --lib -- hourly::tier_tests:: hourly::platform_tests:: hourly::regressions_tests:: hourly::subset:: tests::subset:: tests::followup:: a_record_from_before_the_browser_pool_reads missing_processor_queries_are_refused --skip hourly::regressions_tests::cargo_admission:: --test-threads=1",
+  "stock": {
+    "ok": [
+      "hourly::platform_tests::a_hostless_row_runs_on_macos_and_linux_refuses_apple_rows_and_unbudgeted_timing",
+      "hourly::platform_tests::a_linux_row_is_ordered_by_its_recorded_reading_as_a_macos_row_is",
+      "hourly::platform_tests::a_linux_row_needs_its_own_processor_budget",
+      "hourly::platform_tests::hourly_partition_keeps_the_order_of_commands_and_grouped_rows",
+      "hourly::platform_tests::linux_quiet_readings_use_the_strictest_declared_budget_in_a_group",
+      "hourly::platform_tests::only_rows_that_declare_linux_leave_the_real_macos_command_list",
+      "hourly::platform_tests::publisher_and_reader_need_the_same_hourly_platform",
+      "hourly::pool_tests::a_record_from_before_the_browser_pool_reads_as_one_browser",
+      "hourly::regressions_tests::a_diagnostic_already_in_the_tail_is_kept_once",
+      "hourly::regressions_tests::a_diagnostic_straddling_the_bare_tail_keeps_its_message_once",
+      "hourly::regressions_tests::a_nested_guard_without_completion_names_the_missing_event",
+      "hourly::regressions_tests::attached_package_selection_keeps_selected_doctest_failures",
+      "hourly::regressions_tests::build_preparation_cannot_skip_a_declared_prepare",
+      "hourly::regressions_tests::cargo_output_overrides_follow_directory_ownership",
+      "hourly::regressions_tests::early_private_target_cannot_be_overridden_by_nested_cargo",
+      "hourly::regressions_tests::equals_package_selection_keeps_selected_doctest_failures",
+      "hourly::regressions_tests::failed_hourly_records_keep_the_first_error_and_a_bounded_tail",
+      "hourly::regressions_tests::fixed_tool_path_must_name_the_executable_this_row_built",
+      "hourly::regressions_tests::hourly_limits_use_wall_readings_and_protect_cold_preparation",
+      "hourly::regressions_tests::hourly_records_keep_generated_reasons_with_large_logs",
+      "hourly::regressions_tests::hourly_timeout_reaps_the_sleeper_and_runs_the_next_row",
+      "hourly::regressions_tests::native_cargo_outputs_stay_in_this_checkout",
+      "hourly::regressions_tests::nested_explicit_target_directory_fallback_keeps_shared_ownership",
+      "hourly::regressions_tests::preparation_and_early_check_share_resource_admission",
+      "hourly::regressions_tests::preparation_provides_the_cross_package_tool_from_its_private_artifact",
+      "hourly::regressions_tests::private_artifact_preparation_checks_cargo_output_environment",
+      "hourly::regressions_tests::private_cargo_allows_profile_assignments_and_the_checkout_release_config",
+      "hourly::regressions_tests::private_cargo_checks_artifact_output_selectors",
+      "hourly::regressions_tests::private_cargo_keeps_an_outside_fixture_in_its_own_target",
+      "hourly::regressions_tests::private_guards_keep_nested_fixture_domains_separate",
+      "hourly::regressions_tests::private_rows_keep_only_declared_native_cache_outputs",
+      "hourly::regressions_tests::recorded_replay_fixture_contains_only_row_names_and_durations",
+      "hourly::regressions_tests::resource_settings_cannot_hide_compound_or_script_cargo_writes_or_quiet",
+      "hourly::regressions_tests::shell_check_runs_after_build_preparation_without_artifact_derivation",
+      "hourly::regressions_tests::tool_maps_refuse_unknown_rows_and_opaque_builds",
+      "hourly::regressions_tests::tools_use_real_cargo_artifacts_and_refuse_a_missing_declared_tool",
+      "hourly::regressions_tests::unresolved_artifact_package_selection_is_an_error",
+      "hourly::schedule::checks::warm_tests::missing_processor_queries_are_refused",
+      "hourly::subset::tests::closure_visits_only_requests_kept_commands_and_their_edges",
+      "hourly::tier_tests::a_blocking_daily_unit_is_refused",
+      "hourly::tier_tests::a_daily_macos_row_never_joins_a_built_in_workspace_command",
+      "hourly::tier_tests::a_daily_reader_runs_its_hourly_publisher_and_an_hourly_reader_refuses_a_daily_one",
+      "hourly::tier_tests::a_daily_run_advertises_the_trace_of_the_hourly_publisher_it_pulls",
+      "hourly::tier_tests::a_daily_run_publishes_the_hourly_cache_its_reader_reads_before_the_reader",
+      "hourly::tier_tests::a_publisher_reads_no_cache_so_one_step_pulls_every_publisher",
+      "hourly::tier_tests::a_record_advertises_its_own_tier_apple_traces_and_a_refresh_finds_a_daily_row",
+      "hourly::tier_tests::a_run_takes_only_its_tier_and_records_it",
+      "hourly::tier_tests::each_tier_selects_its_rows_and_a_selection_ignoring_the_tier_is_refused",
+      "tests::followup::an_awaited_red_row_is_listed_apart_and_an_awaited_pass_fails",
+      "tests::followup::an_awaited_refusal_can_require_its_exact_diagnostic_from_the_check",
+      "tests::followup::declared_unavailable_exit_is_skipped_and_other_nonzero_exits_fail",
+      "tests::followup::interruption_during_the_first_of_three_units_leaves_two_unstarted",
+      "tests::followup::interruption_during_the_second_of_four_commands_leaves_two_unstarted",
+      "tests::followup::preparation_at_the_test_deadline_starts_no_build_or_check",
+      "tests::followup::repeated_preparation_is_refused_by_the_same_gate_path",
+      "tests::followup::requirements_resolve_the_configured_executable_in_the_working_tree",
+      "tests::subset::subset_keeps_whole_commands_and_required_publishers",
+      "tests::subset::subset_publication_preserves_full_records_baselines_and_private_targets",
+      "tests::subset::subset_refuses_every_unheld_unit_before_dispatch"
+    ],
+    "ignored": [
+      "hourly::regressions_tests::dispatch_real_rows",
+      "hourly::regressions_tests::dispatch_sleeping_hourly_row",
+      "hourly::regressions_tests::nested_guard_never_completes"
+    ],
+    "FAILED": [
+      "hourly::regressions_tests::real_rows_opening_fixed_target_products_keep_shared_ownership",
+      "tests::followup::extraction_rows_accept_a_configured_path_and_refuse_path_only_installations"
+    ]
+  },
+  "adapter": {
+    "ok": [
+      "hourly::platform_tests::a_hostless_row_runs_on_macos_and_linux_refuses_apple_rows_and_unbudgeted_timing",
+      "hourly::platform_tests::a_linux_row_is_ordered_by_its_recorded_reading_as_a_macos_row_is",
+      "hourly::platform_tests::a_linux_row_needs_its_own_processor_budget",
+      "hourly::platform_tests::hourly_partition_keeps_the_order_of_commands_and_grouped_rows",
+      "hourly::platform_tests::linux_quiet_readings_use_the_strictest_declared_budget_in_a_group",
+      "hourly::platform_tests::only_rows_that_declare_linux_leave_the_real_macos_command_list",
+      "hourly::platform_tests::publisher_and_reader_need_the_same_hourly_platform",
+      "hourly::pool_tests::a_record_from_before_the_browser_pool_reads_as_one_browser",
+      "hourly::regressions_tests::a_diagnostic_already_in_the_tail_is_kept_once",
+      "hourly::regressions_tests::a_diagnostic_straddling_the_bare_tail_keeps_its_message_once",
+      "hourly::regressions_tests::a_nested_guard_without_completion_names_the_missing_event",
+      "hourly::regressions_tests::attached_package_selection_keeps_selected_doctest_failures",
+      "hourly::regressions_tests::build_preparation_cannot_skip_a_declared_prepare",
+      "hourly::regressions_tests::cargo_output_overrides_follow_directory_ownership",
+      "hourly::regressions_tests::early_private_target_cannot_be_overridden_by_nested_cargo",
+      "hourly::regressions_tests::equals_package_selection_keeps_selected_doctest_failures",
+      "hourly::regressions_tests::failed_hourly_records_keep_the_first_error_and_a_bounded_tail",
+      "hourly::regressions_tests::fixed_tool_path_must_name_the_executable_this_row_built",
+      "hourly::regressions_tests::hourly_limits_use_wall_readings_and_protect_cold_preparation",
+      "hourly::regressions_tests::hourly_records_keep_generated_reasons_with_large_logs",
+      "hourly::regressions_tests::hourly_timeout_reaps_the_sleeper_and_runs_the_next_row",
+      "hourly::regressions_tests::native_cargo_outputs_stay_in_this_checkout",
+      "hourly::regressions_tests::nested_explicit_target_directory_fallback_keeps_shared_ownership",
+      "hourly::regressions_tests::preparation_and_early_check_share_resource_admission",
+      "hourly::regressions_tests::preparation_provides_the_cross_package_tool_from_its_private_artifact",
+      "hourly::regressions_tests::private_artifact_preparation_checks_cargo_output_environment",
+      "hourly::regressions_tests::private_cargo_allows_profile_assignments_and_the_checkout_release_config",
+      "hourly::regressions_tests::private_cargo_checks_artifact_output_selectors",
+      "hourly::regressions_tests::private_cargo_keeps_an_outside_fixture_in_its_own_target",
+      "hourly::regressions_tests::recorded_replay_fixture_contains_only_row_names_and_durations",
+      "hourly::regressions_tests::resource_settings_cannot_hide_compound_or_script_cargo_writes_or_quiet",
+      "hourly::regressions_tests::shell_check_runs_after_build_preparation_without_artifact_derivation",
+      "hourly::regressions_tests::tool_maps_refuse_unknown_rows_and_opaque_builds",
+      "hourly::regressions_tests::tools_use_real_cargo_artifacts_and_refuse_a_missing_declared_tool",
+      "hourly::regressions_tests::unresolved_artifact_package_selection_is_an_error",
+      "hourly::schedule::checks::warm_tests::missing_processor_queries_are_refused",
+      "hourly::subset::tests::closure_visits_only_requests_kept_commands_and_their_edges",
+      "hourly::tier_tests::a_blocking_daily_unit_is_refused",
+      "hourly::tier_tests::a_daily_macos_row_never_joins_a_built_in_workspace_command",
+      "hourly::tier_tests::a_daily_reader_runs_its_hourly_publisher_and_an_hourly_reader_refuses_a_daily_one",
+      "hourly::tier_tests::a_daily_run_advertises_the_trace_of_the_hourly_publisher_it_pulls",
+      "hourly::tier_tests::a_daily_run_publishes_the_hourly_cache_its_reader_reads_before_the_reader",
+      "hourly::tier_tests::a_publisher_reads_no_cache_so_one_step_pulls_every_publisher",
+      "hourly::tier_tests::a_record_advertises_its_own_tier_apple_traces_and_a_refresh_finds_a_daily_row",
+      "hourly::tier_tests::a_run_takes_only_its_tier_and_records_it",
+      "hourly::tier_tests::each_tier_selects_its_rows_and_a_selection_ignoring_the_tier_is_refused",
+      "tests::followup::an_awaited_red_row_is_listed_apart_and_an_awaited_pass_fails",
+      "tests::followup::an_awaited_refusal_can_require_its_exact_diagnostic_from_the_check",
+      "tests::followup::declared_unavailable_exit_is_skipped_and_other_nonzero_exits_fail",
+      "tests::followup::interruption_during_the_first_of_three_units_leaves_two_unstarted",
+      "tests::followup::interruption_during_the_second_of_four_commands_leaves_two_unstarted",
+      "tests::followup::preparation_at_the_test_deadline_starts_no_build_or_check",
+      "tests::followup::repeated_preparation_is_refused_by_the_same_gate_path",
+      "tests::followup::requirements_resolve_the_configured_executable_in_the_working_tree",
+      "tests::subset::subset_keeps_whole_commands_and_required_publishers",
+      "tests::subset::subset_publication_preserves_full_records_baselines_and_private_targets",
+      "tests::subset::subset_refuses_every_unheld_unit_before_dispatch"
+    ],
+    "ignored": [
+      "hourly::regressions_tests::dispatch_real_rows",
+      "hourly::regressions_tests::dispatch_sleeping_hourly_row",
+      "hourly::regressions_tests::nested_guard_never_completes"
+    ],
+    "FAILED": [
+      "hourly::regressions_tests::private_guards_keep_nested_fixture_domains_separate",
+      "hourly::regressions_tests::private_rows_keep_only_declared_native_cache_outputs",
+      "hourly::regressions_tests::real_rows_opening_fixed_target_products_keep_shared_ownership",
+      "tests::followup::extraction_rows_accept_a_configured_path_and_refuse_path_only_installations"
+    ]
+  },
+  "additional_adapter_only": [],
+  "different_failures": [
+    "hourly::regressions_tests::private_guards_keep_nested_fixture_domains_separate",
+    "hourly::regressions_tests::private_rows_keep_only_declared_native_cache_outputs"
+  ],
+  "matched": false,
+  "calls": {
+    "hourly::platform_tests::a_hostless_row_runs_on_macos_and_linux_refuses_apple_rows_and_unbudgeted_timing": [
+      "commands"
+    ],
+    "hourly::platform_tests::a_linux_row_is_ordered_by_its_recorded_reading_as_a_macos_row_is": [
+      "commands"
+    ],
+    "hourly::platform_tests::hourly_partition_keeps_the_order_of_commands_and_grouped_rows": [
+      "commands"
+    ],
+    "hourly::platform_tests::linux_quiet_readings_use_the_strictest_declared_budget_in_a_group": [
+      "commands"
+    ],
+    "hourly::platform_tests::only_rows_that_declare_linux_leave_the_real_macos_command_list": [
+      "commands",
+      "limits"
+    ],
+    "hourly::pool_tests::a_record_from_before_the_browser_pool_reads_as_one_browser": [
+      "browser"
+    ],
+    "hourly::regressions_tests::attached_package_selection_keeps_selected_doctest_failures": [
+      "commands",
+      "label",
+      "limits",
+      "processor"
+    ],
+    "hourly::regressions_tests::equals_package_selection_keeps_selected_doctest_failures": [
+      "commands",
+      "label",
+      "limits",
+      "processor"
+    ],
+    "hourly::regressions_tests::failed_hourly_records_keep_the_first_error_and_a_bounded_tail": [
+      "commands",
+      "label",
+      "limits",
+      "processor"
+    ],
+    "hourly::regressions_tests::fixed_tool_path_must_name_the_executable_this_row_built": [
+      "commands",
+      "label",
+      "limits",
+      "processor"
+    ],
+    "hourly::regressions_tests::hourly_limits_use_wall_readings_and_protect_cold_preparation": [
+      "limits"
+    ],
+    "hourly::regressions_tests::hourly_records_keep_generated_reasons_with_large_logs": [
+      "commands",
+      "error",
+      "label",
+      "limits",
+      "processor"
+    ],
+    "hourly::regressions_tests::nested_explicit_target_directory_fallback_keeps_shared_ownership": [
+      "commands",
+      "label",
+      "limits",
+      "processor"
+    ],
+    "hourly::regressions_tests::preparation_and_early_check_share_resource_admission": [
+      "commands",
+      "label",
+      "limits",
+      "processor"
+    ],
+    "hourly::regressions_tests::preparation_provides_the_cross_package_tool_from_its_private_artifact": [
+      "commands",
+      "label",
+      "limits",
+      "processor"
+    ],
+    "hourly::regressions_tests::shell_check_runs_after_build_preparation_without_artifact_derivation": [
+      "commands",
+      "label",
+      "limits",
+      "processor"
+    ],
+    "hourly::regressions_tests::unresolved_artifact_package_selection_is_an_error": [
+      "commands",
+      "label",
+      "limits",
+      "processor"
+    ],
+    "worker": [
+      "error"
+    ],
+    "hourly::schedule::checks::warm_tests::missing_processor_queries_are_refused": [
+      "worker"
+    ],
+    "hourly::subset::tests::closure_visits_only_requests_kept_commands_and_their_edges": [
+      "closure"
+    ],
+    "hourly::tier_tests::a_daily_macos_row_never_joins_a_built_in_workspace_command": [
+      "commands"
+    ],
+    "hourly::tier_tests::a_daily_reader_runs_its_hourly_publisher_and_an_hourly_reader_refuses_a_daily_one": [
+      "commands"
+    ],
+    "hourly::tier_tests::a_daily_run_advertises_the_trace_of_the_hourly_publisher_it_pulls": [
+      "commands",
+      "label",
+      "limits",
+      "processor"
+    ],
+    "hourly::tier_tests::a_daily_run_publishes_the_hourly_cache_its_reader_reads_before_the_reader": [
+      "commands",
+      "label",
+      "limits",
+      "processor"
+    ],
+    "hourly::tier_tests::a_publisher_reads_no_cache_so_one_step_pulls_every_publisher": [
+      "commands"
+    ],
+    "hourly::tier_tests::a_record_advertises_its_own_tier_apple_traces_and_a_refresh_finds_a_daily_row": [
+      "commands",
+      "label",
+      "limits",
+      "processor"
+    ],
+    "hourly::tier_tests::a_run_takes_only_its_tier_and_records_it": [
+      "closure",
+      "commands",
+      "label",
+      "limits",
+      "processor",
+      "select",
+      "stem"
+    ],
+    "hourly::tier_tests::each_tier_selects_its_rows_and_a_selection_ignoring_the_tier_is_refused": [
+      "commands"
+    ],
+    "tests::followup::an_awaited_red_row_is_listed_apart_and_an_awaited_pass_fails": [
+      "commands",
+      "label",
+      "limits",
+      "processor"
+    ],
+    "tests::followup::an_awaited_refusal_can_require_its_exact_diagnostic_from_the_check": [
+      "commands",
+      "label",
+      "limits",
+      "processor"
+    ],
+    "tests::followup::declared_unavailable_exit_is_skipped_and_other_nonzero_exits_fail": [
+      "commands",
+      "label",
+      "limits",
+      "processor"
+    ],
+    "tests::followup::interruption_during_the_second_of_four_commands_leaves_two_unstarted": [
+      "commands",
+      "error",
+      "label",
+      "limits",
+      "processor"
+    ],
+    "tests::subset::subset_keeps_whole_commands_and_required_publishers": [
+      "closure",
+      "commands",
+      "select"
+    ],
+    "tests::subset::subset_publication_preserves_full_records_baselines_and_private_targets": [
+      "closure",
+      "commands",
+      "label",
+      "limits",
+      "processor",
+      "select",
+      "stem"
+    ],
+    "tests::subset::subset_refuses_every_unheld_unit_before_dispatch": [
+      "commands",
+      "select"
+    ]
+  },
+  "negative_controls": {
+    "worker": "missing_processor_queries_are_refused",
+    "browser": "a_record_from_before_the_browser_pool_reads",
+    "closure": "closure_visits_only_requests",
+    "limits": "hourly_limits_use_wall_readings",
+    "commands": "hourly_partition_keeps_the_order_of_commands_and_grouped_rows"
+  },
+  "outer_owner": {
+    "cases": {
+      "ok": [
+        "hourly::tier_tests::a_run_takes_only_its_tier_and_records_it",
+        "hourly::tier_tests::each_tier_selects_its_rows_and_a_selection_ignoring_the_tier_is_refused",
+        "tests::subset::subset_keeps_whole_commands_and_required_publishers",
+        "tests::subset::subset_publication_preserves_full_records_baselines_and_private_targets",
+        "tests::subset::subset_refuses_every_unheld_unit_before_dispatch"
+      ],
+      "FAILED": [],
+      "ignored": []
+    },
+    "calls": {
+      "hourly::tier_tests::a_run_takes_only_its_tier_and_records_it": [
+        "closure",
+        "commands",
+        "hourly",
+        "label",
+        "limits",
+        "processor",
+        "select",
+        "stem"
+      ],
+      "hourly::tier_tests::each_tier_selects_its_rows_and_a_selection_ignoring_the_tier_is_refused": [
+        "commands"
+      ],
+      "tests::subset::subset_keeps_whole_commands_and_required_publishers": [
+        "closure",
+        "commands",
+        "select"
+      ],
+      "tests::subset::subset_publication_preserves_full_records_baselines_and_private_targets": [
+        "closure",
+        "commands",
+        "hourly",
+        "label",
+        "limits",
+        "processor",
+        "select",
+        "stem"
+      ],
+      "tests::subset::subset_refuses_every_unheld_unit_before_dispatch": [
+        "commands",
+        "hourly",
+        "select"
+      ]
+    }
+  },
+  "full_graph": {
+    "cases": {
+      "ok": [
+        "hourly::tier_tests::a_run_takes_only_its_tier_and_records_it",
+        "hourly::tier_tests::each_tier_selects_its_rows_and_a_selection_ignoring_the_tier_is_refused",
+        "tests::subset::subset_keeps_whole_commands_and_required_publishers",
+        "tests::subset::subset_publication_preserves_full_records_baselines_and_private_targets",
+        "tests::subset::subset_refuses_every_unheld_unit_before_dispatch"
+      ],
+      "FAILED": [],
+      "ignored": []
+    },
+    "calls": {
+      "hourly::tier_tests::a_run_takes_only_its_tier_and_records_it": [
+        "bound",
+        "closure",
+        "commands",
+        "dependencies",
+        "hourly",
+        "label",
+        "limits",
+        "positions",
+        "processor",
+        "select",
+        "stem"
+      ],
+      "worker": [
+        "source"
+      ],
+      "hourly::tier_tests::each_tier_selects_its_rows_and_a_selection_ignoring_the_tier_is_refused": [
+        "commands"
+      ],
+      "tests::subset::subset_keeps_whole_commands_and_required_publishers": [
+        "closure",
+        "commands",
+        "dependencies",
+        "positions",
+        "select"
+      ],
+      "tests::subset::subset_publication_preserves_full_records_baselines_and_private_targets": [
+        "bound",
+        "closure",
+        "commands",
+        "dependencies",
+        "hourly",
+        "label",
+        "limits",
+        "positions",
+        "processor",
+        "select",
+        "stem"
+      ],
+      "tests::subset::subset_refuses_every_unheld_unit_before_dispatch": [
+        "commands",
+        "hourly",
+        "positions",
+        "select"
+      ]
+    }
+  },
+  "live_targets": {
+    "cases": {
+      "ok": [
+        "tests::followup::declared_unavailable_exit_is_skipped_and_other_nonzero_exits_fail"
+      ],
+      "FAILED": [],
+      "ignored": []
+    },
+    "calls": {
+      "tests::followup::declared_unavailable_exit_is_skipped_and_other_nonzero_exits_fail": [
+        "bound",
+        "commands",
+        "hourly",
+        "label",
+        "limits",
+        "processor",
+        "targets"
+      ],
+      "worker": [
+        "source"
+      ]
+    }
+  },
+  "retries": {}
+}

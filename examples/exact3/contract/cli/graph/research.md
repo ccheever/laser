@@ -243,9 +243,9 @@ median improvement on that workload is particularly weak evidence.
 Static checking and hashing merit a separate profile after the join.
 Keep the byte validator and all fail-closed checks in place.
 
-## Integration
+## First integration
 
-[observed] The full [evidence](evidence.json) records the same 116
+[observed] The first integrated run recorded the same 116
 Contract failures and the same isolated stack overflow in the stock
 and partial adapter arms. All assigned cases and all 19 consumer tests
 passed. The [handoff](REPORT.md) gives exact counts and excerpts.
@@ -260,3 +260,167 @@ or work. The nine entry probes exercise generated bindings, and each
 probe catches a matching answer returned without a native call. They
 cannot establish use of the result at every caller. The missing live
 producers and failing reference suite preclude rung 3.
+
+## Second ownership pass
+
+[observed] The unchanged check on 3214567e gave the same test counts
+and failure sets. The media merge now receives typed arrays, with
+a borrowed byte range per family name, source and sound. K owns
+equality, multiplicity and first occurrence. A family keeps its
+original face order and remains visible when its definition differs.
+The first version used an allocation per comparison. The exhaustion
+branch survived mutation, so the revised version compares occurrence
+counts with constant scratch. This has quadratic cost per family pair.
+The drop filter in Rust only moves the selected syntax values.
+Partial coverage continues until the live syntax and scope join exists.
+
+[inferred] For this pass compare the Rust section with the generated
+K binding on preassembled inputs over 21 alternating pairs with Rust
+repeats. Use duplicate families with reversed faces, module import
+flags, table order, repeated cache hits and public-path replacement.
+Report timing ranges and payload costs. Retain Rust in every case
+until the full consumer path is comparable. No language change proposed.
+
+[observed] For data.rs, K now borrows the package bytes, type and
+value imports, shape and module rows and edits all module flags at
+once. No edit precedes the last missing-name check. The generated
+Rust comparison uses the unchanged load_package validation block
+over constructed records. It compares both the first refusal and
+the resulting flags. The provider still expands declaration groups
+and owns the OXC syntax walk. Packed name ranges cost eight bytes
+each plus their bytes and one flag per module.
+
+[observed] The 50 dataset and locals source snapshots each give one
+source and no graph errors when compiled as the sole entry. Ten have
+code beside the app according to the manifest. The additional fixture
+root compares digest, code eligibility, source and consultation counts
+and preserves the source ID through the K walk. It assumes no authored
+use or members edges and rejects such rows in the generator. Driver,
+runtime and type diagnostics remain outside this replay.
+
+[observed] The table adapter now passes unsorted directory basenames,
+including non-UTF8 bytes. K selects JSON entries and returns their
+stable order. Canonicalization follows selection. Each basename needs
+two u32 offsets and up to one returned index in addition to its bytes.
+The first sweep stalled after a mutation changed j-=1 to j-=0. The
+run was stopped and the loop bounded by the number of earlier entries.
+
+[observed] Static data now uses a K sorted index for canonical path
+bytes. Only K allocates the next slot, inserts the key, and updates
+the published lengths. Probe misses never allocate slots. Receipt of
+a successful read precedes insertion. Two cursor words, 12 bytes per
+key and a copy of its bytes replace the Rust HashMap in the adapter.
+The caller supplies capacity and retains the Arc and display path in
+issuance order. The syntax lease, live read policy and diagnostic
+formatter remain Rust. Byte equality here requires canonical OS paths.
+
+[observed] load.rs now delegates the declaration path substitution
+to K. The first writer had a u32 output limit. Its guard survived
+a flip on the boundary. The new writer accepts a u64 window start
+and counts the complete output without allocating it. A 65536-byte
+input and 65536-byte replacement produce a 4294967296-byte result.
+The comparison checks its last byte through a two-byte window. Input
+slices still have u32 lengths. The host lends initialized output
+chunks and converts the completed UTF-8 to String. The public home
+selection is still supplied by the origin provider.
+
+## Second-pass samples
+
+[observed] [Raw data](oracle/ownership_bench.csv) records ns for 10000
+calls using preassembled inputs, with 21 paired measurements per row.
+The last column shows the sixth, eleventh and sixteenth sorted paired
+K minus Rust differences, in ns.
+
+Work | Rust median | K median | Rust repeat | Paired differences
+---|---:|---:|---:|---:
+Two duplicate families and sounds | 195458 | 355625 | 200250 | 118166 / 187208 / 202292
+Two module flags and a local type | 84583 | 418958 | 74958 | 284041 / 341708 / 360875
+Six basenames, three retained | 1141000 | 273083 | 1265625 | -989917 / -869083 / -814917
+Hit in four canonical keys | 197958 | 259750 | 216542 | -51292 / 61499 / 137708
+Two public path replacements | 1335792 | 1889458 | 1389417 | 442582 / 586916 / 712167
+
+[inferred] The raw-name filter and ordering beat the Rust Path
+comparison on this input. Other sections lose at the median. The
+ordered cache lookup interval includes zero. The K media loan costs
+16 bytes per family, 16 per face and eight per sound plus bytes and
+one selection byte per declaration. Rust receives short borrowed
+names and fixed arrays in this comparison. The shipping Rust method
+also clones strings. Neither direction of bias is ruled out. Rust
+uses predecoded module strings and a Path map, K uses generated bindings
+with packed storage. Full payload construction, allocation overhead,
+filesystem, project-wide compiler cost and peak RSS remain open.
+The repeated Rust sample can benefit from warmer data. These results
+are section baselines. No integrated speed claim or recommendation
+to switch the implementation follows.
+
+## Integration of the five sections
+
+[observed] All eleven modules built with 211 approvals and 121
+residual checks. All 176 tests passed on four arms. Eleven million
+generated section comparisons matched. The six unchanged mutation
+samples and five new samples rejected 432 of 440 faults. The ledger
+covers the remaining eight. No timeout remained in the final samples.
+The stock and thirteen-call runs each passed 2275 Contract tests and
+19 dependent tests. Each had the same 116 failures, two ignores and
+one isolated abort. The assigned sixteen tests passed on each side.
+
+[observed] The check enumerates the installed generated binding calls
+and pins their five enclosing source files, normalizing only the
+archive ID comment. Each probe first checks an actual native receipt
+and a result, then checks that changing only the binding result reaches
+the probe. Thirteen separate faulty builds each dropped one call or
+discarded its result. All thirteen omissions and thirteen substitutions
+were detected. This is independent of the Rust suite comparison.
+
+[inferred] These controls detect edits at the pinned call sites.
+Re-recording the fingerprints without inspecting the callers could
+conceal a dropped result. They give no path coverage guarantee.
+Live syntax, package, design and driver dependencies in NOTES remain
+unresolved. In particular, the first binding adapter still rendered
+the selected missing name in Rust.
+
+## Missing-import text
+
+[observed] The binding operation now writes a missing type or value
+diagnostic in K. The typed import comparison and the diagnostic use
+the same byte range. On refusal, K writes only the requested window,
+reports the full size and leaves module flags unchanged. On success
+it commits the flags without allocating a message. Rust supplies the
+existing package description, converts the UTF-8 and attaches the
+diagnostic ID and span. It no longer selects the name or formats the
+refusal. Aggregate input limits remain.
+
+[observed] The reduced oracle compared 4096 cases with the extracted
+Rust validation and formatter. Short windows check each offset, the
+closing backtick and unmodified bytes beyond the window. Native,
+sanitizer, Pilot and Wasm passed. The new sweep refused 40 of 40
+mutations on the first stage. The scratch harness initially lacked
+the survivor ledger after kmutate completed. I checked the raw table
+and log, verified the staged files, restored the ledger and validated
+the sample with the normal retention and comparison functions.
+
+[observed] The [repeat](oracle/ownership_bench_diagnostics.csv) uses
+the revised interface. For the successful binding case the medians
+over 21 pairs were 58667 ns Rust, 496875 ns K and 58250 ns Rust
+repeat per 10000 calls. The sixth, eleventh and sixteenth sorted
+paired differences were 387625, 432292 and 562208 ns. The empty
+diagnostic loan needs no payload on success. A refusal adds a UTF-8
+buffer of the exact size reported by K and another call per window.
+
+[inferred] Ordering remained faster across both samples. The cache
+hit changed sign, from a paired median loss of 61499 ns to a gain
+of 46875 ns. Media, bindings and rewriting remained slower. Neither
+repeat measures the cost of an integrated application or demonstrates
+parity. Retain Rust.
+
+[observed] On the final full run, 217 of 352 sites were approved
+and 135 retained checks. The binding module accounted for 25 of 44,
+up from 19 of 24 before adding the writer. All 176 tests and eleven
+million section comparisons matched, including one million binding
+inputs against the pinned Rust formatter. The full check reused ten
+matching samples. The isolated diagnostic workspace normalized its
+output directory with the CLI prefix instead of the work prefix.
+This changed the recorded command hash, so the full check sampled
+bindings again. All 40 were refused. Count that file once. The two Cargo arms retained identical
+failed names, the isolated abort and all 19 dependent passes. The
+[report](REPORT.md) records the separate repository gate timeout.

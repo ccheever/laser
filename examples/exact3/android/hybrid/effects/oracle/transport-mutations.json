@@ -1,0 +1,11 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "inputs": {
+    "transport.lsrk": "7575bfbd45fc5abc9926089eb921b631805959558bdb286e64f1490274dcb85a",
+    "trial.js": "04c9f5eb6443675351cec287992b39a37a79a004b9ad841654bf10b3fd69f34b",
+    "stage.py": "f563a19de4015ec01d732ee624a158b52d61dcbfd7c3007ac06adf5b68fafae1",
+    "prefix.inc": "ba1a75359e19355a792843c4c7114c37f8f338e5a6f2ff739c1b46244a3a8c2f",
+    "tests.inc": "20a10d2f3cd95cd9a2bf7d539bf64d0cb1566853567d104b612e87626c3ba111"
+  },
+  "results": "1fb85dce4dafd08baabbf570232b736b8a3cdee5a6824a39d10d04b7e0342daa"
+}

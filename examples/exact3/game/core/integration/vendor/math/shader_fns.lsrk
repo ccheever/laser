@@ -1,0 +1,133 @@
+// Inputs are the function tokens after module imports and doc comments
+// have been separated, as at Rust's stringify boundary.
+pub fn gm_f32(x: u32) -> f32:
+	return f64_to_f32(u32_to_f64(x))
+
+pub fn gm_u32(x: f32) -> u32:
+	let zero: f32=0.0
+	let high: f32=2147483648.0
+	if not (x>zero): return 0
+	if x>=high+high: return 0xffffffff
+	if x>=high: return as_u32(f64_to_i32_sat(f32_to_f64(x-high)))|0x80000000
+	return as_u32(f64_to_i32_sat(f32_to_f64(x)))
+
+pub fn gm_select(f, t: f32, c: bool) -> f32:
+	if c: return t
+	return f
+
+pub fn gm_min(a, b: f32) -> f32:
+	if a==b:
+		if GM_RIGHT_TIE: return b
+		return f32_from_bits(f32_to_bits(a)|f32_to_bits(b))
+	if b<a or a!=a: return b
+	return a
+
+pub fn gm_max(a, b: f32) -> f32:
+	if a==b:
+		if GM_RIGHT_TIE: return b
+		return f32_from_bits(f32_to_bits(a)&f32_to_bits(b))
+	if b>a or a!=a: return b
+	return a
+
+// Byte lengths use u64. Status 1 is invalid UTF-8, 2 is a separator
+// in a number, 3 is missing type, 4 is insufficient room, 5 is bad span.
+// 6 matches the checked predecessor read at byte zero in Rust.
+fn gm_utf8(text: Slice[u8], start, end: u32) -> bool:
+	let tail=text.tail(start)
+	return gd_utf8(tail.take(end-%start))
+
+fn gm_digit(c: u8) -> bool:
+	return c>=48 and c<=57
+
+fn gm_word(c: u8) -> bool:
+	let lower=as_u32(c)|32
+	return gm_digit(c) or c==95 or (lower>=97 and lower<=122)
+
+fn gm_starts(text: Slice[u8], i: u32) -> bool:
+	if not gm_digit(text[i]): return false
+	if i==0: return true
+	return not gm_word(text[i-%1])
+
+fn gm_literal(text: Slice[u8], at: u32) -> GMLiteral:
+	var hex=false
+	if at+%1<text.len:
+		hex=text[at]==48 and (as_u32(text[at+%1])|32)==120
+	if at==0 and not hex: return GMLiteral(status: 6, end: 0)
+	var end=at
+	for j in at..<text.len:
+		let c=text[j]
+		if c==95: return GMLiteral(status: 2, end: j)
+		if not gm_word(c) and c!=46:
+			if hex or j==at or (c!=43 and c!=45): break
+			if (as_u32(text[j-%1])|32)!=101: break
+		end=j+%1
+	if end-%at>3:
+		let suffix=text[end-%3]
+		if text[end-%2]==51 and text[end-%1]==50:
+			if suffix==117 or suffix==105 or (suffix==102 and not hex):
+				return GMLiteral(status: 0, end:)
+	return GMLiteral(status: 3, end: at)
+
+pub fn gm_typed_length(text: Slice[u8]) -> GMText:
+	if not gm_utf8(text:, start: 0, end: text.len): return GMText(status: 1, size: 0, at: 0)
+	var size=as_u64(text.len)
+	var next: u32=0
+	for i in 0..<text.len:
+		if i<next: continue
+		if gm_starts(text:, i:):
+			let lit=gm_literal(text:, at: i)
+			if lit.status!=0: return GMText(status: lit.status, size: 0, at: lit.end)
+			size=size-%2
+			next=lit.end
+	return GMText(status: 0, size:, at: text.len)
+
+pub fn gm_typed(text: Slice[u8], edit dst: Slice[u8]) -> GMText:
+	let result=gm_typed_length(text)
+	if result.status!=0: return result
+	if result.size>as_u64(dst.len): return GMText(status: 4, size: result.size, at: 0)
+	var end: u32=0
+	var pos: u32=0
+	for i in 0..<text.len:
+		if i>=end:
+			if gm_starts(text:, i:):
+				let lit=gm_literal(text:, at: i)
+				end=lit.end
+		if gm_drop_digit(i:, end:): continue
+		dst[pos]=text[i]
+		pos=pos+%1
+	return result
+
+// Each pair of offsets (start, end) names one part in a byte pool.
+// Repeated spans and empty parts preserve their place in the sequence.
+pub fn gm_length(pool: Slice[u8], spans: Slice[u32]) -> GMText:
+	if spans.len%2!=0: return GMText(status: 5, size: 0, at: spans.len)
+	var size: u64=0
+	let count=spans.len/2
+	for i in 0..<count:
+		let start=spans[i*%2]
+		let end=spans[i*%2+%1]
+		if end<start or end>pool.len: return GMText(status: 5, size: 0, at: i)
+		if not gm_utf8(text: pool, start:, end:): return GMText(status: 1, size: 0, at: i)
+		size=size+%as_u64(end-%start)
+	return GMText(status: 0, size:, at: count)
+
+pub fn gm_joined(pool: Slice[u8], spans: Slice[u32], edit dst: Slice[u8]) -> GMText:
+	let result=gm_length(pool:, spans:)
+	if result.status!=0: return result
+	if result.size>as_u64(dst.len): return GMText(status: 4, size: result.size, at: 0)
+	var pos: u32=0
+	let count=result.at
+	for i in 0..<count:
+		let start=spans[i*%2]
+		let end=spans[i*%2+%1]
+		for j in start..<end:
+			dst[pos]=pool[j]
+			pos=pos+%1
+	return result
+
+pub fn gm_shader_text(pool: Slice[u8], spans: Slice[u32], edit dst: Slice[u8]) -> GMText:
+	return gm_joined(pool:, spans:, edit dst:)
+
+// i can equal u32::MAX - 1 on the last byte of a full-size slice.
+fn gm_drop_digit(i, end: u32) -> bool:
+	return i<end and end-%i<=2

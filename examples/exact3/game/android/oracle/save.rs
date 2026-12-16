@@ -3,6 +3,17 @@ use exact_game_android::{AtomicSaveWriter, SaveSeq};
 use std::fs;
 use std::io::Write;
 
+use std::io::{self, Read};
+#[allow(dead_code)]
+mod header {
+    use super::*;
+    include!(env!("GA_HEADER"));
+    pub(super) fn decode(bytes: &[u8]) -> Option<SaveSeq> {
+        parse_header(bytes)
+    }
+}
+use header::decode as parse_header;
+
 fn fuzz() {
     let mut seed = 715;
     let mut count = 0;
@@ -27,18 +38,12 @@ fn fuzz() {
         };
         let hdr = &bytes[..n];
         let got = k::ga_header(hdr).unwrap();
-        let ok = hdr.len() >= 24 && hdr.starts_with(b"\x89EXSAVE\n");
-        assert_eq!(got.valid, ok, "{hdr:?}");
-        if ok {
-            assert_eq!(
-                got.mount,
-                u64::from_le_bytes(hdr[8..16].try_into().unwrap())
-            );
-            assert_eq!(
-                got.serial,
-                u64::from_le_bytes(hdr[16..24].try_into().unwrap())
-            );
-        }
+        let want = parse_header(std::hint::black_box(hdr));
+        assert_eq!(
+            got.valid.then_some((got.mount, got.serial)),
+            want.map(|seq| (seq.mount_id, seq.seq)),
+            "{hdr:?}"
+        );
         let pair = i & 1 == 0;
         let mut line = if pair {
             format!("{a}:{b}\n")

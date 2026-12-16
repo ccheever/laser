@@ -647,3 +647,40 @@ the upstream source-vendor.py output for source, grammar and
 document, plus the published calls, expanded, expand_views and
 occurrences modules. Its expansion is still partial. No group
 is waiting for a new interface from contract-types.
+
+At 20:03 Pacific the independent run passed all twelve groups.
+The local integration branch remains aa4e82d684. All thirteen
+groups are ready and only the driver retains a partial row.
+General expansion and hygiene remain blocked on types_expansion
+in the syntax owner's SEAMS.tsv. See NEEDS.md and BLOCKERS.md.
+
+## Shared record imports on 3214567e
+
+All 40 frozen schema records and all 13 service records passed
+sibling calls with both the provider and client importing each
+type from its defining module. See `./check.sh imports`. The
+existing group paths and declarations stay fixed. The two records
+named CtSignature are separate K types. Use the declaration from
+shared/signatures.lsrk only for the signature service. The flat
+assembler qualifies that service type and the expansion input
+type in scratch. No group has a pending request under For the lead.
+
+## December 15, 20:55 Pacific
+
+The local merge was current at aa4e82d684f. A clean clone of
+that revision passed `./check.sh build` in 181.29 seconds with
+empty caches. Both native and wasm32 included all 13 groups and
+passed Lean. The [build record](oracle/fleet-build.json) also
+covers the expanded lane graph. No group needs a change to
+compile. The driver still needs the contract-syntax operations
+listed in [NEEDS.md](NEEDS.md).
+
+## December 15, 21:24 Pacific
+
+Merged 9103dc16d5. The driver remains assigned to the lead.
+All other groups are done. The syntax owner now publishes
+`cs_expand_checked`. In the separate checker input, supply editable
+text and a new error arena to `ct_input_expand`. Only status zero
+publishes a view. Read its ordered errors before consuming the
+surviving root. The checker still needs file-wide action expansion
+and state lifting. See [NEEDS.md](NEEDS.md).

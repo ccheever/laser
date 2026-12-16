@@ -1,0 +1,33 @@
+// Pause performs no effects. Without the named precondition each
+// case would return success before touching either invalid queue.
+fn ga_invalid_batch(edit q: Slice[GaEvent], count,first,end: u32) -> bool:
+	facets fuel
+	var s=GaCarrier(next: 0, saves: 0, dropped: 0, posted: 0, stopped: false, destroyed: false)
+	let queue=GaQueue(first:, end:)
+	var box=GaDispatch(output: queue, retry: GaQueue(first: 0, end: 0), registered: 0)
+	var pressure=GaPressure(memory: 0, thermal: 0, api: 33)
+	var pending=ga_input(1.0)
+	pending.n=count
+	var rows: FixedArray[GaNotice,1]=fixed_new()
+	var pads: FixedArray[u64,130]=fixed_new()
+	return ga_batch(edit s:, edit box:, edit pressure:, edit pending:, edit q:, edit pads: pads.as_mut_slice(), edit rows: rows.as_mut_slice(), kind: 5, value: 0, wall: 0)==0
+
+pub fn test_batch_short_queue() -> bool:
+	var q: FixedArray[GaEvent,64]=fixed_new()
+	return ga_invalid_batch(edit q: q.as_mut_slice(), count: 0, first: 0, end: 0)
+
+pub fn test_batch_long_queue() -> bool:
+	var q: FixedArray[GaEvent,66]=fixed_new()
+	return ga_invalid_batch(edit q: q.as_mut_slice(), count: 0, first: 0, end: 0)
+
+pub fn test_batch_count() -> bool:
+	var q: FixedArray[GaEvent,65]=fixed_new()
+	return ga_invalid_batch(edit q: q.as_mut_slice(), count: 66, first: 0, end: 0)
+
+pub fn test_batch_order() -> bool:
+	var q: FixedArray[GaEvent,65]=fixed_new()
+	return ga_invalid_batch(edit q: q.as_mut_slice(), count: 0, first: 1, end: 0)
+
+pub fn test_batch_end() -> bool:
+	var q: FixedArray[GaEvent,65]=fixed_new()
+	return ga_invalid_batch(edit q: q.as_mut_slice(), count: 0, first: 0, end: 2)

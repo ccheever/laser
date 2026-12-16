@@ -1,3 +1,4 @@
+quote.lsrk
 common.lsrk
 census.lsrk
 admission.lsrk
@@ -11,3 +12,5 @@ deltas.lsrk
 session.lsrk
 issue.lsrk
 admit_issue.lsrk
+vendor/census_debug.lsrk
+groups.lsrk

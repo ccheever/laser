@@ -2,6 +2,15 @@
   "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
   "commands": [
     {
+      "command": "clang -dumpmachine",
+      "exit": 0
+    },
+    {
+      "command": "$LASER run invalid.lsrk --entry invalid_cursor",
+      "exit": 1,
+      "refused": true
+    },
+    {
       "command": "$LASER --version",
       "exit": 0
     },
@@ -32,6 +41,14 @@
       "failed": 0,
       "ignored": 0,
       "failures": []
+    },
+    {
+      "command": "rustc --edition=2021 -O zeros.rs -L . -lstatic=port -o zeros",
+      "exit": 0
+    },
+    {
+      "command": "./zeros",
+      "exit": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-game-starter-3d --lib generated::generated_",
@@ -149,22 +166,29 @@
       "ignored": 0,
       "failures": [
         "mood_action_cycles_all_four_lighting_presets",
-        "the_drive_plays_to_its_pins",
         "the_first_tick_moves_the_explorer_and_tells_its_host",
+        "the_drive_plays_to_its_pins",
         "a_press_sends_the_explorer_one_stride"
       ]
     }
   ],
   "fields": "1ef19a7eefbede8a0d5d4e88fe96890e26ab979a7e6ee282d534d0b42f299bf8",
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-  "source": "82e59099e654ec3f776a50c6b7e6572279bfc717247d170fcf4e548429a58988",
+  "base": {},
+  "sweeps": {
+    "manifest": "787a5b268e19bb3a5620d7303fa51b1e7870f20fc82ae76eaa897e1a71b64477",
+    "sampled": 302,
+    "refused": 290
+  },
+  "source": "6f619d3d65f3bd4765210409972608a3f897d72c08b7b126a2a9a01f81c9d0bf",
   "lean": {
     "approved": 904,
-    "residual": 139
+    "residual": 140
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "alsa_runtime": "1.2.11",
+  "zero_pairs": 4,
   "generated_cases": {
     "turn": 512,
     "float": 8192
@@ -173,6 +197,83 @@
   "three_arm": 61,
   "wasm": 61,
   "mutations": 5,
+  "source_controls": {
+    "entries": 14,
+    "refused": 14,
+    "builds": [
+      {
+        "entry": "src/lib.rs/default#0",
+        "variant": "stock",
+        "command": "cargo build --offline --locked -p exact-game-starter-3d --lib"
+      },
+      {
+        "entry": "src/lib.rs/next#0",
+        "variant": "stock",
+        "command": "cargo build --offline --locked -p exact-game-starter-3d --lib"
+      },
+      {
+        "entry": "src/lib.rs/lighting#0",
+        "variant": "stock",
+        "command": "cargo build --offline --locked -p exact-game-starter-3d --lib"
+      },
+      {
+        "entry": "src/lib.rs/look#0",
+        "variant": "stock",
+        "command": "cargo build --offline --locked -p exact-game-starter-3d --lib"
+      },
+      {
+        "entry": "src/lib.rs/courtyard_camera#0",
+        "variant": "stock",
+        "command": "cargo build --offline --locked -p exact-game-starter-3d --lib"
+      },
+      {
+        "entry": "src/lib.rs/registration#0",
+        "variant": "stock",
+        "command": "cargo build --offline --locked -p exact-game-starter-3d --lib"
+      },
+      {
+        "entry": "src/lib.rs/setup#0",
+        "variant": "stock",
+        "command": "cargo build --offline --locked -p exact-game-starter-3d --lib"
+      },
+      {
+        "entry": "src/lib.rs/tick#0",
+        "variant": "stock",
+        "command": "cargo build --offline --locked -p exact-game-starter-3d --lib"
+      },
+      {
+        "entry": "src/lib.rs/present#0",
+        "variant": "stock",
+        "command": "cargo build --offline --locked -p exact-game-starter-3d --lib"
+      },
+      {
+        "entry": "src/lib.rs/view#0",
+        "variant": "stock",
+        "command": "cargo build --offline --locked -p exact-game-starter-3d --lib"
+      },
+      {
+        "entry": "src/lib.rs/courtyard#0",
+        "variant": "stock",
+        "command": "cargo build --offline --locked -p exact-game-starter-3d --lib"
+      },
+      {
+        "entry": "src/lib.rs/bindings#0",
+        "variant": "stock",
+        "command": "cargo build --offline --locked -p exact-game-starter-3d --lib"
+      },
+      {
+        "entry": "src/main.rs/main#0",
+        "variant": "stock",
+        "command": "cargo build --offline --locked -p exact-game-starter-3d --bin exact-game-starter-3d"
+      },
+      {
+        "entry": "examples/schema.rs/main#0",
+        "variant": "stock",
+        "command": "cargo build --offline --locked -p exact-game-starter-3d --example schema"
+      }
+    ],
+    "manifest": "5c7118b0d469213c9f2c2184383755de628dc49149ae30bac68176abd9712cee"
+  },
   "launchers": [
     "ffd3a56e6955e313008b418cc10eca9732f3f4c4b1aeb440650498c665e8e0ab",
     "3800910edef650fc5b8ab785a9c264eff52aeca8bb66e85102c74eacbebf0959",

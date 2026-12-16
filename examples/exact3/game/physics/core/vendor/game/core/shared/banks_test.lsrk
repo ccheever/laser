@@ -1,0 +1,160 @@
+from "banks.lsrk" import GsPreparedBanks
+from "banks.lsrk" import GsMapKey
+from "banks.lsrk" import GsMapValue
+from "banks.lsrk" import GsMapEdit
+from "banks.lsrk" import gs_banks_new
+from "banks.lsrk" import gs_banks_blank
+from "banks.lsrk" import gs_banks_reserve
+from "banks.lsrk" import gs_banks_batch
+from "banks.lsrk" import gs_banks_find
+from "banks.lsrk" import gs_banks_commit
+from "banks.lsrk" import gs_banks_settle
+from "banks.lsrk" import gs_banks_abort
+
+fn entry(k, v: u64) -> GsMapEdit:
+	var row=gs_banks_blank()
+	row.key.first=k
+	row.value.slot=v
+	row.value.version=1
+	return row
+
+@export_abi
+pub fn test_gs_banks_publish() -> bool:
+	var state=gs_banks_new()
+	var cells: Arena[GsMapEdit]=arena_new(0)
+	var batch: Arena[GsMapEdit]=arena_new(0)
+	var pool: FixedArray[u8, 1]=fixed_new()
+	if gs_banks_reserve(edit cells:, count: 5, limit: 4): return false
+	if gs_banks_reserve(edit cells:, count: 1431655766, limit: 4294967295): return false
+	if cells.len!=0 or not gs_banks_reserve(edit cells:, count: 4, limit: 4): return false
+	if not gs_banks_reserve(edit cells:, count: 2, limit: 2) or cells.len!=12: return false
+	if not batch.push(entry(k: 4, v: 40)) or not batch.push(entry(k: 2, v: 20)) or not batch.push(entry(k: 3, v: 30)): return false
+	if not gs_banks_batch(edit state:, edit cells:, pool: pool.as_slice(), epoch: 1, edit batch:): return false
+	if state.staged!=3 or state.held!=0 or state.logged!=3 or state.peak!=3 or state.epoch!=1: return false
+	let key=entry(k: 3, v: 0).key
+	if gs_banks_find(state:, edit cells:, pool: pool.as_slice(), key:, epoch: 1, planned: true)!=4: return false
+	if gs_banks_find(state:, edit cells:, pool: pool.as_slice(), key:, epoch: 2, planned: true)!=4294967295: return false
+	if gs_banks_find(state:, edit cells:, pool: pool.as_slice(), key:, epoch: 1, planned: false)!=4294967295: return false
+	if gs_banks_settle(edit state:, edit cells:, pool: pool.as_slice()): return false
+	if gs_banks_abort(edit state:, epoch: 2) or gs_banks_commit(edit state:, epoch: 2): return false
+	if not gs_banks_commit(edit state:, epoch: 1) or state.held!=3 or state.staged!=0 or state.active!=1: return false
+	if gs_banks_commit(edit state:, epoch: 1) or gs_banks_abort(edit state:, epoch: 1): return false
+	if not gs_banks_settle(edit state:, edit cells:, pool: pool.as_slice()): return false
+	if state.replayed!=3 or state.staged!=3 or state.logged!=0: return false
+	for i in 0..<3:
+		if cells.at(i*3).value.slot!=as_u64(i+2)*10 or cells.at(i*3+1).key.first!=as_u64(i+2): return false
+	if not gs_banks_reserve(edit cells:, count: 6, limit: 6) or cells.len!=18: return false
+	var erase=entry(k: 2, v: 0)
+	erase.remove=1
+	batch[0]=erase
+	batch[1]=entry(k: 3, v: 77)
+	batch[2]=erase
+	if not gs_banks_batch(edit state:, edit cells:, pool: pool.as_slice(), epoch: 2, edit batch:): return false
+	if state.staged!=2 or state.held!=3 or cells.at(0).value.slot!=77 or cells.at(4).value.slot!=30: return false
+	if gs_banks_find(state:, edit cells:, pool: pool.as_slice(), key: erase.key, epoch: 2, planned: true)!=4294967295: return false
+	if not gs_banks_commit(edit state:, epoch: 2): return false
+	if state.active!=0 or state.held!=2 or state.staged!=3 or cells.at(1).value.slot!=20: return false
+	if not gs_banks_settle(edit state:, edit cells:, pool: pool.as_slice()): return false
+	return cells.at(1).value.slot==77 and cells.at(4).value.slot==40 and state.replayed==6 and state.peak==3
+
+@export_abi
+pub fn test_gs_banks_abort() -> bool:
+	var state=gs_banks_new()
+	var cells: Arena[GsMapEdit]=arena_new(0)
+	var batch: Arena[GsMapEdit]=arena_new(0)
+	var pool: FixedArray[u8, 1]=fixed_new()
+	if not gs_banks_reserve(edit cells:, count: 1, limit: 1): return false
+	if not batch.push(entry(k: 9, v: 4)): return false
+	if not gs_banks_batch(edit state:, edit cells:, pool: pool.as_slice(), epoch: 1, edit batch:): return false
+	if not gs_banks_commit(edit state:, epoch: 1): return false
+	batch[0]=entry(k: 9, v: 8)
+	if not gs_banks_batch(edit state:, edit cells:, pool: pool.as_slice(), epoch: 2, edit batch:): return false
+	if not gs_banks_abort(edit state:, epoch: 2) or state.editing!=0 or state.rebuild!=1: return false
+	if not gs_banks_settle(edit state:, edit cells:, pool: pool.as_slice()): return false
+	if cells.at(0).value.slot!=4 or cells.at(1).value.slot!=4 or state.replayed!=2: return false
+	if not gs_banks_batch(edit state:, edit cells:, pool: pool.as_slice(), epoch: 3, edit batch:): return false
+	batch[0]=entry(k: 10, v: 1)
+	if gs_banks_batch(edit state:, edit cells:, pool: pool.as_slice(), epoch: 4, edit batch:): return false
+	if state.editing!=0 or state.rebuild!=1 or state.replayed!=3 or cells.at(1).value.slot!=4: return false
+	batch[0]=entry(k: 9, v: 11)
+	if not gs_banks_batch(edit state:, edit cells:, pool: pool.as_slice(), epoch: 5, edit batch:): return false
+	if not gs_banks_batch(edit state:, edit cells:, pool: pool.as_slice(), epoch: 5, edit batch:): return false
+	if state.rebuild!=1 or not gs_banks_commit(edit state:, epoch: 5): return false
+	if not gs_banks_settle(edit state:, edit cells:, pool: pool.as_slice()): return false
+	if cells.at(1).value.slot!=11 or state.replayed!=5: return false
+	var bad=entry(k: 9, v: 0)
+	bad.remove=2
+	batch[0]=bad
+	if gs_banks_batch(edit state:, edit cells:, pool: pool.as_slice(), epoch: 6, edit batch:): return false
+	bad.remove=0
+	bad.key.length=2
+	batch[0]=bad
+	if gs_banks_batch(edit state:, edit cells:, pool: pool.as_slice(), epoch: 7, edit batch:): return false
+	return state.editing==0 and state.held==1 and cells.at(0).value.slot==11
+
+@export_abi
+pub fn test_gs_banks_order() -> bool:
+	var state=gs_banks_new()
+	var cells: Arena[GsMapEdit]=arena_new(0)
+	var batch: Arena[GsMapEdit]=arena_new(0)
+	var pool: FixedArray[u8, 4]=fixed_new()
+	pool[0]=97
+	pool[1]=98
+	pool[2]=97
+	pool[3]=99
+	if not gs_banks_reserve(edit cells:, count: 7, limit: 7): return false
+	var a=entry(k: 18446744073709551615, v: 6)
+	a.key.tag=2
+	if not batch.push(a): return false
+	a.key.tag=1
+	a.key.second=5
+	a.value.slot=5
+	if not batch.push(a): return false
+	a.key.second=3
+	a.key.start=2
+	a.key.length=2
+	a.value.slot=4
+	if not batch.push(a): return false
+	a.key.start=0
+	a.value.slot=3
+	if not batch.push(a): return false
+	a.key.length=1
+	a.key.member=1
+	a.value.slot=2
+	if not batch.push(a): return false
+	a.key.member=0
+	a.value.slot=1
+	if not batch.push(a): return false
+	a.key.first=7
+	a.value.slot=0
+	if not batch.push(a): return false
+	if not gs_banks_batch(edit state:, edit cells:, pool: pool.as_slice(), epoch: 0, edit batch:): return false
+	if not gs_banks_commit(edit state:, epoch: 0): return false
+	for i in 0..<7:
+		if cells.at(3*i+1).value.slot!=as_u64(i): return false
+		if gs_banks_find(state:, edit cells:, pool: pool.as_slice(), key: batch.at(6-i).key, epoch: 0, planned: false)!=3*i+1: return false
+	a.key.start=2
+	if gs_banks_find(state:, edit cells:, pool: pool.as_slice(), key: a.key, epoch: 0, planned: false)!=1: return false
+	a.key.start=5
+	return gs_banks_find(state:, edit cells:, pool: pool.as_slice(), key: a.key, epoch: 0, planned: false)==4294967295
+
+@export_abi
+pub fn test_gs_banks_corrupt_state() -> bool:
+	var state=gs_banks_new()
+	var cells: Arena[GsMapEdit]=arena_new(0)
+	var pool: FixedArray[u8, 1]=fixed_new()
+	if not cells.push(entry(k: 1, v: 10)): return false
+	if not cells.push(entry(k: 1, v: 10)): return false
+	if not cells.push(entry(k: 2, v: 20)): return false
+	state.held=1
+	state.staged=1
+	state.logged=1
+	// A replay insertion into a full spare must stop at the bad journal
+	// entry without publishing the sentinel count or clearing rebuild.
+	if gs_banks_settle(edit state:, edit cells:, pool: pool.as_slice()): return false
+	if state.staged!=1 or state.rebuild!=1 or state.replayed!=0: return false
+	state.held=2
+	if gs_banks_settle(edit state:, edit cells:, pool: pool.as_slice()): return false
+	if not cells.push(entry(k: 3, v: 30)): return false
+	let key=entry(k: 3, v: 0).key
+	return gs_banks_find(state:, edit cells:, pool: pool.as_slice(), key:, epoch: 0, planned: false)==4294967295

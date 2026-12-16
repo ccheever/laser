@@ -12,6 +12,11 @@
     "$LASER build $TMPDIR/projection.lsrk --owner CeProjectionSizes --lean --release --emit-abi $TMPDIR/abi --static-lib $TMPDIR/abi/libprojection.a",
     "$LASER verify $TMPDIR/projection.lsrk --lean --target=wasm32 --json",
     "$LASER build $TMPDIR/projection.lsrk --lean --target=wasm32 --release -o $TMPDIR/projection.wasm",
+    "$LASER build $TMPDIR/weight.lsrk --release --lean --emit-abi $TMPDIR/abi --static-lib $TMPDIR/abi/libweight.a",
+    "rustc --edition=2021 -Awarnings -O -C overflow-checks=no -C debug-assertions=yes overflow.rs -L abi -lstatic=weight -o overflow",
+    "./overflow no",
+    "rustc --edition=2021 -Awarnings -O -C overflow-checks=yes -C debug-assertions=no overflow.rs -L abi -lstatic=weight -o overflow",
+    "./overflow yes",
     "rustc --edition=2021 -Awarnings -O generated.rs -L abi -lstatic=projection -lstatic=ledger -o generated",
     "./generated",
     "$LASER test $TMPDIR/media_test.lsrk --json --native-timeout-ms 3600000",
@@ -41,9 +46,12 @@
     "$LASER test $TMPDIR/gaps_test.lsrk",
     "$LASER test $TMPDIR/gaps_test.lsrk",
     "$LASER test $TMPDIR/gaps_test.lsrk",
+    "$LASER test $TMPDIR/gaps_test.lsrk",
+    "$LASER test $TMPDIR/gaps_test.lsrk",
     "$LASER test $TMPDIR/candidate_test.lsrk --json --native-timeout-ms 3600000",
     "$LASER build $TMPDIR/candidate_test.lsrk --lean --release --target=wasm32 -o $TMPDIR/candidate_test.wasm",
     "node oracle/wasm.js $TMPDIR/candidate_test.wasm",
+    "$LASER test $TMPDIR/candidate_test.lsrk",
     "$LASER test $TMPDIR/candidate_test.lsrk",
     "$LASER test $TMPDIR/candidate_test.lsrk",
     "$LASER test $TMPDIR/candidate_test.lsrk",
@@ -56,6 +64,7 @@
     "$LASER test $TMPDIR/walk_test.lsrk --json --native-timeout-ms 3600000",
     "$LASER build $TMPDIR/walk_test.lsrk --lean --release --target=wasm32 -o $TMPDIR/walk_test.wasm",
     "node oracle/wasm.js $TMPDIR/walk_test.wasm",
+    "$LASER test $TMPDIR/walk_test.lsrk",
     "$LASER test $TMPDIR/walk_test.lsrk",
     "$LASER test $TMPDIR/walk_test.lsrk",
     "$LASER test $TMPDIR/walk_test.lsrk",
@@ -92,12 +101,12 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 683,
-        "residual": 583
+        "approved": 685,
+        "residual": 585
       },
       "wasm32": {
-        "approved": 683,
-        "residual": 583
+        "approved": 685,
+        "residual": 585
       }
     },
     "2": {
@@ -135,18 +144,21 @@
         ]
       },
       "gaps": {
-        "tests_per_arm": 2,
-        "wasm": 2,
+        "tests_per_arm": 4,
+        "wasm": 4,
         "rejected": [
+          "m7",
+          "m11",
           "heavy",
           "gap",
           "event"
         ]
       },
       "candidate": {
-        "tests_per_arm": 4,
-        "wasm": 4,
+        "tests_per_arm": 5,
+        "wasm": 5,
         "rejected": [
+          "m4",
           "menu",
           "changed",
           "stable"
@@ -162,17 +174,18 @@
         ]
       },
       "walk": {
-        "tests_per_arm": 27,
-        "wasm": 27,
+        "tests_per_arm": 28,
+        "wasm": 28,
         "rejected": [
+          "m2",
           "reverse",
           "stage",
           "placeholder"
         ]
       },
       "structure": {
-        "tests_per_arm": 18,
-        "wasm": 18,
+        "tests_per_arm": 23,
+        "wasm": 23,
         "rejected": [
           "coalesce",
           "holder",
@@ -241,7 +254,14 @@
           "exit": 101,
           "passed": 0,
           "ignored": 0,
-          "error": "error[E0063]: missing field `clipboard` in initializer of `Links` --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1"
+          "error": "error[E0063]: missing field `clipboard` in initializer of `Links` --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1",
+          "failures": [
+            {
+              "test": "contract",
+              "phase": "compile",
+              "diagnostic": "error[E0063]: missing field `clipboard` in initializer of `Links` --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1"
+            }
+          ]
         }
       },
       "negative": [
@@ -311,6 +331,11 @@
       ]
     }
   },
+  "overflow_checks": {
+    "no": "Rust and K returned [1, 0]",
+    "yes": "Rust panicked before returning marks. K refused with untouched output."
+  },
+  "large_walk_and_reverse_cases": 13,
   "epoch_cases": 16384,
   "visit_cases": 16384,
   "owner_operations": 100000,
@@ -326,11 +351,18 @@
     "walk": 23
   },
   "stock_contract": {
-    "command": "cargo test --offline --locked -p exact-core-engine --test contract",
+    "command": "cargo test --offline --locked -p exact-core-engine",
     "exit": 101,
     "passed": 0,
     "ignored": 0,
-    "error": "error[E0063]: missing field `clipboard` in initializer of `Links` --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1"
+    "error": "error[E0063]: missing field `clipboard` in initializer of `Links` --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1",
+    "failures": [
+      {
+        "test": "contract",
+        "phase": "compile",
+        "diagnostic": "error[E0063]: missing field `clipboard` in initializer of `Links` --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1"
+      }
+    ]
   },
   "harvest": [
     {
@@ -357,5 +389,197 @@
       "passed": 6,
       "ignored": 0
     }
-  ]
+  ],
+  "export_checks": {
+    "build": "cargo test --offline --locked -p exact-core-engine --test projection_exports --no-run --message-format=json",
+    "run": "projection_exports --nocapture --test-threads=1",
+    "comparisons": {
+      "active": 1,
+      "ce_has_image_nodes": 32,
+      "ce_image_and_vector_rows": 32,
+      "ce_image_scroll": 3,
+      "ce_image_scroll_visible": 32,
+      "ce_image_sizes": 1,
+      "ce_image_sizes_for_scene": 1,
+      "ce_image_sizes_raw": 1,
+      "ce_node_generation": 32,
+      "ce_project": 1,
+      "ce_project_companion_snapshot": 32,
+      "ce_project_tables": 128,
+      "ce_projection_ancestors": 3,
+      "ce_projection_apply": 20,
+      "ce_projection_bind_built": 1,
+      "ce_projection_change": 3,
+      "ce_projection_columns": 32,
+      "ce_projection_command": 1,
+      "ce_projection_entries": 6,
+      "ce_projection_find_visit": 1,
+      "ce_projection_flags": 16384,
+      "ce_projection_gaps": 2,
+      "ce_projection_guard": 3,
+      "ce_projection_guards": 6,
+      "ce_projection_holder": 27,
+      "ce_projection_image_paint": 96,
+      "ce_projection_index": 4,
+      "ce_projection_install": 1,
+      "ce_projection_intrinsic": 10,
+      "ce_projection_keeps": 32,
+      "ce_projection_media_batch": 1000001,
+      "ce_projection_menu": 32,
+      "ce_projection_retire_order": 3,
+      "ce_projection_row": 96,
+      "ce_projection_schedule": 9,
+      "ce_projection_site": 96,
+      "ce_projection_spans": 36,
+      "ce_projection_splice": 1,
+      "ce_projection_stage_edits": 6,
+      "ce_projection_state": 32,
+      "ce_projection_stays": 1,
+      "ce_projection_structure": 3969,
+      "ce_projection_structure_keeps": 32,
+      "ce_projection_tint": 128,
+      "ce_projection_update_inputs": 32,
+      "ce_projection_visits": 1,
+      "ce_retire_image_sizes": 32,
+      "ce_routes_index": 1,
+      "ce_routes_inspector": 1,
+      "ce_routes_publication": 1,
+      "ce_routes_visit_at": 2,
+      "ce_selected_tab_orders": 1,
+      "ce_sites_new": 228,
+      "ce_stage": 64,
+      "ce_webview_grant": 32,
+      "ce_webview_policy": 32,
+      "ce_webview_size": 1,
+      "ce_webview_size_for_source": 3,
+      "commit": 1,
+      "exchange": 1,
+      "finish": 1,
+      "length": 2,
+      "offer": 1,
+      "retire": 1,
+      "snapshot": 1,
+      "span": 1
+    },
+    "adapter_entries": [
+      "active",
+      "ce_has_image_nodes",
+      "ce_image_and_vector_rows",
+      "ce_image_scroll",
+      "ce_image_scroll_visible",
+      "ce_image_sizes_raw",
+      "ce_node_generation",
+      "ce_project",
+      "ce_project_companion_snapshot",
+      "ce_project_tables",
+      "ce_projection_ancestors",
+      "ce_projection_apply",
+      "ce_projection_bind_built",
+      "ce_projection_change",
+      "ce_projection_columns",
+      "ce_projection_command",
+      "ce_projection_find_visit",
+      "ce_projection_flags",
+      "ce_projection_gaps",
+      "ce_projection_guard",
+      "ce_projection_guards",
+      "ce_projection_holder",
+      "ce_projection_image_paint",
+      "ce_projection_index",
+      "ce_projection_install",
+      "ce_projection_keeps",
+      "ce_projection_media_batch",
+      "ce_projection_menu",
+      "ce_projection_retire_order",
+      "ce_projection_row",
+      "ce_projection_schedule",
+      "ce_projection_site",
+      "ce_projection_splice",
+      "ce_projection_stage_edits",
+      "ce_projection_state",
+      "ce_projection_structure_keeps",
+      "ce_projection_tint",
+      "ce_projection_update_inputs",
+      "ce_projection_visits",
+      "ce_routes_index",
+      "ce_routes_inspector",
+      "ce_routes_publication",
+      "ce_routes_visit_at",
+      "ce_selected_tab_orders",
+      "ce_sites_new",
+      "ce_stage",
+      "ce_webview_grant",
+      "ce_webview_policy",
+      "ce_webview_size",
+      "ce_webview_size_for_source",
+      "commit",
+      "exchange",
+      "finish",
+      "length",
+      "offer",
+      "retire",
+      "snapshot",
+      "span"
+    ],
+    "refused": [
+      "active",
+      "ce_has_image_nodes",
+      "ce_image_and_vector_rows",
+      "ce_image_scroll",
+      "ce_image_scroll_visible",
+      "ce_image_sizes_raw",
+      "ce_node_generation",
+      "ce_project",
+      "ce_project_companion_snapshot",
+      "ce_project_tables",
+      "ce_projection_ancestors",
+      "ce_projection_apply",
+      "ce_projection_bind_built",
+      "ce_projection_change",
+      "ce_projection_columns",
+      "ce_projection_command",
+      "ce_projection_find_visit",
+      "ce_projection_flags",
+      "ce_projection_gaps",
+      "ce_projection_guard",
+      "ce_projection_guards",
+      "ce_projection_holder",
+      "ce_projection_image_paint",
+      "ce_projection_index",
+      "ce_projection_install",
+      "ce_projection_keeps",
+      "ce_projection_media_batch",
+      "ce_projection_menu",
+      "ce_projection_retire_order",
+      "ce_projection_row",
+      "ce_projection_schedule",
+      "ce_projection_site",
+      "ce_projection_splice",
+      "ce_projection_stage_edits",
+      "ce_projection_state",
+      "ce_projection_structure_keeps",
+      "ce_projection_tint",
+      "ce_projection_update_inputs",
+      "ce_projection_visits",
+      "ce_routes_index",
+      "ce_routes_inspector",
+      "ce_routes_publication",
+      "ce_routes_visit_at",
+      "ce_selected_tab_orders",
+      "ce_sites_new",
+      "ce_stage",
+      "ce_webview_grant",
+      "ce_webview_policy",
+      "ce_webview_size",
+      "ce_webview_size_for_source",
+      "commit",
+      "exchange",
+      "finish",
+      "length",
+      "offer",
+      "retire",
+      "snapshot",
+      "span"
+    ]
+  }
 }

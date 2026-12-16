@@ -3,6 +3,9 @@ block.lsrk
 platform.lsrk
 turns.lsrk
 fifo.lsrk
+vendor/base/text.lsrk
+vendor/base/number.lsrk
+vendor/data/types.lsrk
 vendor/data/text.lsrk
 vendor/data/codec.lsrk
 ring.lsrk
@@ -19,3 +22,7 @@ turns_test.lsrk
 platform_test.lsrk
 block_test.lsrk
 publish_test.lsrk
+wide_test.lsrk
+growth.lsrk
+growth_test.lsrk
+loans_test.lsrk

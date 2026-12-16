@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+delta/sets.lsrk	6	1	==	!=	refused	3	if left.len==0 or right.len==0: return 0xffffffff
+delta/sets.lsrk	6	1	left.len==0 or right.len==0	false	refused	3	if left.len==0 or right.len==0: return 0xffffffff
+delta/sets.lsrk	6	1	or	and	refused	4	if left.len==0 or right.len==0: return 0xffffffff
+delta/sets.lsrk	6	1	==	!=	refused	5	if left.len==0 or right.len==0: return 0xffffffff
+delta/sets.lsrk	6	1	left.len==0 or right.len==0	true	refused	3	if left.len==0 or right.len==0: return 0xffffffff
+delta/sets.lsrk	9	1	>	>=	refused	6	if a>(left.len-1)/2 or b>(right.len-1)/2: return 0xffffffff
+delta/sets.lsrk	9	1	>	>=	refused	6	if a>(left.len-1)/2 or b>(right.len-1)/2: return 0xffffffff
+delta/sets.lsrk	9	1	a>(left.len-1)/2 or b>(right.len-1)/2	false	refused	5	if a>(left.len-1)/2 or b>(right.len-1)/2: return 0xffffffff
+delta/sets.lsrk	9	1	a>(left.len-1)/2 or b>(right.len-1)/2	true	refused	4	if a>(left.len-1)/2 or b>(right.len-1)/2: return 0xffffffff
+delta/sets.lsrk	9	1	or	and	refused	3	if a>(left.len-1)/2 or b>(right.len-1)/2: return 0xffffffff
+delta/sets.lsrk	9	2	-	+	refused	3	if a>(left.len-1)/2 or b>(right.len-1)/2: return 0xffffffff
+delta/sets.lsrk	9	2	-	+	refused	3	if a>(left.len-1)/2 or b>(right.len-1)/2: return 0xffffffff
+delta/sets.lsrk	10	1	dst.len<a+b	false	refused	5	if dst.len<a+b: return 0xffffffff
+delta/sets.lsrk	10	1	dst.len<a+b	true	refused	3	if dst.len<a+b: return 0xffffffff
+delta/sets.lsrk	10	1	<	<=	refused	3	if dst.len<a+b: return 0xffffffff
+delta/sets.lsrk	10	2	+	-	refused	3	if dst.len<a+b: return 0xffffffff
+delta/sets.lsrk	13	3	0	1	refused	3	var n: u32=0
+delta/sets.lsrk	14	1	<	<=	refused	4	while i<a or j<b:
+delta/sets.lsrk	14	1	<	<=	refused	5	while i<a or j<b:
+delta/sets.lsrk	14	1	or	and	refused	4	while i<a or j<b:
+delta/sets.lsrk	14	1	i<a or j<b	false	refused	3	while i<a or j<b:
+delta/sets.lsrk	15	2	+	-	refused	3	let l=1+2*i
+delta/sets.lsrk	16	2	+	-	refused	3	let r=1+2*j
+delta/sets.lsrk	16	3	1	0	refused	3	let r=1+2*j
+delta/sets.lsrk	16	3	1	2	refused	3	let r=1+2*j
+delta/sets.lsrk	17	1	j==b or (i<a and left[l]<right[r])	false	refused	5	if j==b or (i<a and left[l]<right[r]):
+delta/sets.lsrk	17	1	<	<=	refused	5	if j==b or (i<a and left[l]<right[r]):
+delta/sets.lsrk	17	1	or	and	refused	5	if j==b or (i<a and left[l]<right[r]):
+delta/sets.lsrk	17	1	and	or	refused	5	if j==b or (i<a and left[l]<right[r]):
+delta/sets.lsrk	17	1	<	<=	refused	3	if j==b or (i<a and left[l]<right[r]):
+delta/sets.lsrk	17	1	==	!=	refused	4	if j==b or (i<a and left[l]<right[r]):
+delta/sets.lsrk	17	1	j==b or (i<a and left[l]<right[r])	true	refused	5	if j==b or (i<a and left[l]<right[r]):
+delta/sets.lsrk	20	1	i==a or right[r]<left[l]	false	refused	6	else if i==a or right[r]<left[l]:
+delta/sets.lsrk	20	1	or	and	refused	5	else if i==a or right[r]<left[l]:
+delta/sets.lsrk	20	1	<	<=	refused	3	else if i==a or right[r]<left[l]:
+delta/sets.lsrk	20	1	==	!=	refused	4	else if i==a or right[r]<left[l]:
+delta/sets.lsrk	20	1	i==a or right[r]<left[l]	true	refused	4	else if i==a or right[r]<left[l]:
+delta/sets.lsrk	25	3	1	2	refused	3	j+=1
+delta/sets.lsrk	26	1	exclusive	false	refused	3	if exclusive: continue
+delta/sets.lsrk	26	1	exclusive	true	refused	5	if exclusive: continue
