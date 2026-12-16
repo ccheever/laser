@@ -125,3 +125,26 @@ prevent a full claim. The per-entry controls return a binding error
 before K runs and require a named original test to fail. They only
 cover entries observed in passing tests. They do not prove that a
 replacement returning the original answer would be detected.
+
+## Reproduction details
+
+The differential run tested the production source and twelve internal
+checks. All 360 cases passed on all three laser test arms and wasm32.
+The 23 explicit mutations each produced at least one failing test in
+a complete test entry, including each previously surviving condition.
+The production Lean result is 752 approved and 623 residual. The
+instrumented integration adapter adds one residual site in a scalar
+bridge. The wasm32 suite had 3,072 approved and 631 residual, including
+the generated tests. The native production counts rose from 321
+approved and 270 residual as the graph grew.
+
+The integration control came from the same unmodified pinned tree.
+For the expanded run I kept the stock logs and reused the first
+adapter's isolated workspace and target after replacing the adapter,
+regenerating the bindings and rebuilding the archive. The clean check
+creates fresh scratch directories. The first overlay ran 457 plan
+tests successfully and failed the census check. The original and
+adapted exact-core-cost tests each passed 35, with 17 ignored.
+The initial record preserves both the diagnostics and the two hashes.
+The CLI parity gate compares named outcomes and the census. A parity
+result cannot advance a row through the known upstream failure.

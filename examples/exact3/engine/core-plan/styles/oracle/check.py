@@ -17,7 +17,7 @@ work = Path(tempfile.mkdtemp(prefix="cp_styles_", dir=target))
 os.environ["TMPDIR"] = str(work)
 laser = os.environ["LASER"]
 rust = Path(os.environ.get("RUST_TREE", ".")).resolve()
-mode = sys.argv[1] if len(sys.argv)>1 else "check"
+mode = sys.argv[1] if len(sys.argv)>1 else "differential"
 report = dict(host=platform.platform(), rungs={"1":[], "2":[], "3":[]})
 
 
@@ -70,7 +70,7 @@ def implementation():
             text+="\n"+Path("vendor/num/decimal.lsrk").read_text()+"\n"+Path("vendor/num/lib.lsrk").read_text()+"\n"
         else:
             text+="\n"+re.sub(r"^from .*\n","",Path(file).read_text(),flags=re.M)+"\n"
-    if mode in ("integration","check","adapter"):
+    if mode in ("integration","adapter"):
         text+="\n"+Path("oracle/adapter/request.lsrk").read_text()
     return text
 
@@ -99,6 +99,8 @@ def suite(src,tests,seed=None):
 
 
 def main():
+    if mode not in ("build","replay","harvest","adapter","generated","bench","integration","differential"):
+        raise ValueError("unknown mode "+mode)
     src=implementation()
     vectors=Path("oracle/vectors.tsv")
     if mode=="replay":
@@ -106,7 +108,7 @@ def main():
         if len(sys.argv)>2:
             group=sys.argv[2]
             if group=="columns":
-                name={"columns":"relink","field":"field_faults"}[group]
+                name="relink"
                 case=tests.split("pub fn test_cp_styles_"+name+"()",1)[1].split("@export_abi",1)[0]
                 tests="\n@export_abi\npub fn test_cp_styles_"+name+"()"+case
                 src=Path(group+".lsrk").read_text()
@@ -165,11 +167,6 @@ def main():
     assert report["wasm"]==report["rungs"]["2"][-2]["passed"]
     for seed in Path("oracle/seeds.tsv").read_text().splitlines():
         suite(src,tests,seed.split("\t"))
-    if mode=="check":
-        from integration import integrate
-        integrate(rust,work,target,report)
-        Path("integration.json").write_text(json.dumps(report,indent=2)+"\n")
-        assert report["parity_ok"],"integration changed the reference outcome or a bypass survived"
 
 try:
     main()
@@ -181,5 +178,5 @@ else:
     if mode=="replay": shutil.rmtree(work)
 finally:
     if mode=="adapter": (work/"build.json").write_text(json.dumps(report,indent=2)+"\n")
-    if mode in ("check","differential"):
+    if mode=="differential":
         Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")

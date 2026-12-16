@@ -40,7 +40,7 @@ until the last mounted reader retires. An inactive link never grants a call.
 
 All seven rows are partial. The standalone source has 915 lines of local
 production K, excluding copies and projections under vendor. The oracle,
-test generator, check driver and K-only checks have 1,016 lines. The
+test generator, check driver and K-only checks have 1,039 lines. The
 adapter has 545 lines, including the scalar wrapper for the lead's bound
 request. Neither count includes data tables, generated FFI or test vectors.
 There are no assigned test-file claims.

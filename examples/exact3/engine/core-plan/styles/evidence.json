@@ -11,8 +11,8 @@
       {
         "command": "$LASER build suite.lsrk --release --lean --target=wasm32 -o suite.wasm",
         "exit": 0,
-        "approved": 3040,
-        "residual": 623
+        "approved": 3072,
+        "residual": 631
       }
     ],
     "2": [
@@ -39,7 +39,7 @@
       {
         "command": "$LASER test suite.lsrk --json",
         "exit": 0,
-        "passed": 359,
+        "passed": 360,
         "failed": 0
       },
       {
@@ -49,7 +49,7 @@
       {
         "command": "$LASER test suite.lsrk --json",
         "exit": 1,
-        "passed": 351,
+        "passed": 352,
         "failed": 8,
         "mutation": [
           "s.len!=7 and s.len!=9",
@@ -59,7 +59,7 @@
       {
         "command": "$LASER test suite.lsrk --json",
         "exit": 1,
-        "passed": 357,
+        "passed": 358,
         "failed": 2,
         "mutation": [
           "kind==3: return s.len!=0",
@@ -69,7 +69,7 @@
       {
         "command": "$LASER test suite.lsrk --json",
         "exit": 1,
-        "passed": 349,
+        "passed": 350,
         "failed": 10,
         "mutation": [
           "if subtract: return f64_to_bits(0.0-n)",
@@ -79,7 +79,7 @@
       {
         "command": "$LASER test suite.lsrk --json",
         "exit": 1,
-        "passed": 358,
+        "passed": 359,
         "failed": 1,
         "mutation": [
           "state[0]=link",
@@ -89,7 +89,7 @@
       {
         "command": "$LASER test suite.lsrk --json",
         "exit": 1,
-        "passed": 357,
+        "passed": 358,
         "failed": 2,
         "mutation": [
           "n<=6.0",
@@ -99,7 +99,7 @@
       {
         "command": "$LASER test suite.lsrk --json",
         "exit": 1,
-        "passed": 358,
+        "passed": 359,
         "failed": 1,
         "mutation": [
           "if forward: return 2",
@@ -109,7 +109,7 @@
       {
         "command": "$LASER test suite.lsrk --json",
         "exit": 1,
-        "passed": 358,
+        "passed": 359,
         "failed": 1,
         "mutation": [
           "if fit: candidate[6]=-1",
@@ -119,7 +119,7 @@
       {
         "command": "$LASER test suite.lsrk --json",
         "exit": 1,
-        "passed": 357,
+        "passed": 358,
         "failed": 2,
         "mutation": [
           "word[0]==35 and not native",
@@ -129,7 +129,7 @@
       {
         "command": "$LASER test suite.lsrk --json",
         "exit": 1,
-        "passed": 338,
+        "passed": 339,
         "failed": 21,
         "mutation": [
           "if quoted:",
@@ -139,7 +139,7 @@
       {
         "command": "$LASER test suite.lsrk --json",
         "exit": 1,
-        "passed": 358,
+        "passed": 359,
         "failed": 1,
         "mutation": [
           "id>=75 and id<=86",
@@ -149,7 +149,7 @@
       {
         "command": "$LASER test suite.lsrk --json",
         "exit": 1,
-        "passed": 356,
+        "passed": 357,
         "failed": 3,
         "mutation": [
           "if count==3: return false",
@@ -159,7 +159,7 @@
       {
         "command": "$LASER test suite.lsrk --json",
         "exit": 1,
-        "passed": 358,
+        "passed": 359,
         "failed": 1,
         "mutation": [
           "if field==0: return true",
@@ -169,7 +169,7 @@
       {
         "command": "$LASER test suite.lsrk --json",
         "exit": 1,
-        "passed": 358,
+        "passed": 359,
         "failed": 1,
         "mutation": [
           "if nodes[j+2]==1: continue",
@@ -179,7 +179,7 @@
       {
         "command": "$LASER test suite.lsrk --json",
         "exit": 1,
-        "passed": 357,
+        "passed": 358,
         "failed": 2,
         "mutation": [
           "if id==count:",
@@ -189,7 +189,7 @@
       {
         "command": "$LASER test suite.lsrk --json",
         "exit": 1,
-        "passed": 358,
+        "passed": 359,
         "failed": 1,
         "mutation": [
           "if field==9:",
@@ -199,7 +199,7 @@
       {
         "command": "$LASER test suite.lsrk --json",
         "exit": 1,
-        "passed": 357,
+        "passed": 358,
         "failed": 2,
         "mutation": [
           "if bits==0x8000000000000000:",
@@ -209,11 +209,71 @@
       {
         "command": "$LASER test suite.lsrk --json",
         "exit": 1,
-        "passed": 358,
+        "passed": 359,
         "failed": 1,
         "mutation": [
           "if k==0xffffffff: return CP_STYLES_MISS",
           "if false: return CP_STYLES_MISS"
+        ]
+      },
+      {
+        "command": "$LASER test suite.lsrk --json",
+        "exit": 1,
+        "passed": 359,
+        "failed": 1,
+        "mutation": [
+          "cp_styles_exact(s:,word:b\"table.faces\") or cp_styles_exact(s:,word:b\"table.families\")",
+          "true"
+        ]
+      },
+      {
+        "command": "$LASER test suite.lsrk --json",
+        "exit": 1,
+        "passed": 359,
+        "failed": 1,
+        "mutation": [
+          "if not contextual: return 0",
+          "if false: return 0"
+        ]
+      },
+      {
+        "command": "$LASER test suite.lsrk --json",
+        "exit": 1,
+        "passed": 359,
+        "failed": 1,
+        "mutation": [
+          "if not stateful or not mounted:",
+          "if false:"
+        ]
+      },
+      {
+        "command": "$LASER test suite.lsrk --json",
+        "exit": 1,
+        "passed": 358,
+        "failed": 2,
+        "mutation": [
+          "n>spans.len or n>buckets.len/2",
+          "n>spans.len and n>buckets.len/2"
+        ]
+      },
+      {
+        "command": "$LASER test suite.lsrk --json",
+        "exit": 1,
+        "passed": 358,
+        "failed": 2,
+        "mutation": [
+          "n>buckets.len/2 or n>sizes.len",
+          "n>buckets.len/2 and n>sizes.len"
+        ]
+      },
+      {
+        "command": "$LASER test suite.lsrk --json",
+        "exit": 1,
+        "passed": 358,
+        "failed": 2,
+        "mutation": [
+          "n>sizes.len or n>refs.len",
+          "n>sizes.len and n>refs.len"
         ]
       }
     ],
@@ -221,6 +281,7 @@
   },
   "base": "007",
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "source_sha256": "9f9398917dfc067bceb83bcd005e123d7c7b23001e79c55fda4463b89f79dcb4",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "generated": {
@@ -237,5 +298,6 @@
     "invalid_utf8": 1000000
   },
   "vectors": 348,
-  "wasm": 359
+  "tests_sha256": "fadf102ace84acca6986ff1c14421e896ece376edf0dab049b9f6b7d3315dc54",
+  "wasm": 360
 }
