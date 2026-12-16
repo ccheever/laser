@@ -70,3 +70,4 @@ web_regions_view
 web_regions_views
 web_regions_visit
 web_regions_visit_request
+web_regions_walk

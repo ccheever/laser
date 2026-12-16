@@ -155,7 +155,7 @@ def install(d):
         let Ok(runner)=projection::boot(exact_plan::Plan::clone(plan),url) else{return false;};
         let mut selected=Plan::new(plan);
         selected.facts.route_arms=Some(selection(plan,&runner));
-        for op in active::walk(&selected,codes_for(&selected,false,&BTreeSet::new())) {
+        for op in super::region_walk(&selected,codes_for(&selected,false,&BTreeSet::new())) {
             events.extend([index as u32+1,op.op as u32,op.args[0] as u32]);
         }
     }
@@ -192,6 +192,13 @@ def install(d):
     decisions.install(patch)
     from adapter import publication
     publication.install(patch)
+    # Keep the root, resource and derivative walks on one decoder.
+    for source,count,prefix in [("regions.rs",2,""),("regions/eligibility.rs",1,""),
+                                ("region_drafts.rs",1,"super::"),("region_cold.rs",1,"super::")]:
+        file=tree/"web/src"/source
+        before=file.read_text()
+        assert before.count("active::walk(")==count,source
+        file.write_text(before.replace("active::walk(",prefix+"region_walk("))
     return dict(RUSTC_WRAPPER=str(adapter/"wrapper.py"),REGION_LIBRARY=str(d),RUSTDOCFLAGS=f"-L dependency={d} --extern regions_k={d}/libregions_k.rlib")
 
 def broad(args,prefix=""):

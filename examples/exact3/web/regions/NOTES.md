@@ -1,5 +1,13 @@
 ## For the lead
 
+* regions/eligibility.rs now consumes shared plan_view::code and
+  web_active_walk. K concatenates resource inputs and inspects derive
+  loads for write conflicts. Please add type and field names and spans,
+  derive owner and validation flags, entry-frame and URL-read facts to
+  the view. Route admission also needs synchronous commands, height drag
+  and static-page decisions. The isolated walk needs web_active_index
+  from active/auth.lsrk and local base validation for plan_utf8's proof.
+
 * literal_regions.rs reads shared action, handler and binding columns.
   Plan view lacks parameter type IDs, write ranges, node surface,
   route render/paint/activation policy and pages arguments. The bridge

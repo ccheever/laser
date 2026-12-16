@@ -408,3 +408,22 @@ pub fn web_regions_link_view(nodes, bindings: Slice[u32], site, href, markup: u3
 	if web_view_binding(nodes:, bindings:, site:, kind: 0, id: href)!=web_view_none(): mask+=2
 	if web_view_binding(nodes:, bindings:, site:, kind: 0, id: markup)!=web_view_none(): mask+=4
 	return mask
+
+from "walk.lsrk" import web_active_resource_inputs, web_active_walk
+
+// The same resource spans are both edges during a general walk and
+// the roots of route_addressed. Preserve duplicates and declaration
+// order until the active owner's worklist pops a range.
+@export_abi
+pub fn web_regions_walk(data: Slice[u8], roots, derives, args, pages, init: Slice[u64], rows: Slice[u32], router, mode, wanted: u32, inputs: bool, edit ranges: Slice[u64], edit ends: Slice[u32], edit stack: Slice[u64], edit dst: Slice[u64]) -> i64:
+	facets fuel
+	if rows.len%7!=0 or ends.len!=rows.len/7 or mode>1: return -3
+	var size: u32=0
+	for i in 0..<ends.len:
+		let n=web_active_resource_inputs(row: rows.tail(i*7).take(7), args:, pages:, edit dst: ranges.tail_mut(size))
+		if n<0: return n
+		size+=as_u32(n)
+		ends[i]=size
+	if inputs:
+		return web_active_walk(mode:, wanted:, router:, data:, roots: ranges.take(size), derives:, resources: ranges.take(size), ends:, init:, seeds: rows.take(0), edit stack:, edit dst:)
+	return web_active_walk(mode:, wanted:, router:, data:, roots:, derives:, resources: ranges.take(size), ends:, init:, seeds: rows.take(0), edit stack:, edit dst:)

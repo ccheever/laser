@@ -880,3 +880,22 @@ pub fn test_web_regions_literal_plan_access() -> bool:
 	if not web_regions_action_view(router: 0, id: 0, handler: 0, actions: fields.as_slice(), handlers: handlers.as_slice(), params: b"\x02", writes: writes.as_slice(), ops: ops.as_slice(), types: b"\x06\x02"): return false
 	handlers[3]=1
 	return not web_regions_action_view(router: 0, id: 0, handler: 0, actions: fields.as_slice(), handlers: handlers.as_slice(), params: b"\x02", writes: writes.as_slice(), ops: ops.as_slice(), types: b"\x06\x02")
+
+pub fn test_web_regions_resource_walk() -> bool:
+	var row: FixedArray[u32,7]=fixed_new()
+	var args: FixedArray[u64,2]=fixed_new()
+	var ends: FixedArray[u32,1]=fixed_new()
+	var ranges: FixedArray[u64,2]=fixed_new()
+	var stack: FixedArray[u64,8]=fixed_new()
+	var dst: FixedArray[u64,24]=fixed_new()
+	row[2]=1
+	row[3]=1
+	row[4]=1
+	args[0]=6
+	args[1]=(as_u64(6)<<32)+6
+	let data=b"\x06\x03\x00\x00\x00\x28\x06\x07\x00\x00\x00\x28"
+	let empty=args.as_slice().take(0)
+	let n=web_regions_walk(data:, roots: empty, derives: empty, args: args.as_slice(), pages: empty, init: empty, rows: row.as_slice(), router: 0, mode: 0, wanted: 0, inputs: true, edit ranges: ranges.as_mut_slice(), edit ends: ends.as_mut_slice(), edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if n!=24 or ends[0]!=2 or dst[2]!=7 or dst[14]!=3: return false
+	let m=web_regions_walk(data:, roots: args.as_slice(), derives: empty, args: args.as_slice(), pages: empty, init: empty, rows: row.as_slice(), router: 0, mode: 1, wanted: 6, inputs: false, edit ranges: ranges.as_mut_slice(), edit ends: ends.as_mut_slice(), edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return m==2 and dst[0]==3 and dst[1]==7

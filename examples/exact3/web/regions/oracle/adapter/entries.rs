@@ -98,7 +98,7 @@ for route in plan.routes.iter() {
 super::write_k(|dst|regions_k::web_regions_rows(paths.as_bytes(),&store,&rows,dst)).unwrap()
 // regions/eligibility.rs can_defer
 if !crate::routes::input(plan) {return false;}
-let ops=active::walk(plan,codes_for(plan,true,&stack_views(plan)));
+let ops=region_walk(plan,codes_for(plan,true,&stack_views(plan)));
 regions_k::web_regions_can_defer(true,router_id(plan),&wire(&ops)).unwrap()
 // regions.rs included
 let (nodes,arms)=region_ancestry(plan,false);
@@ -169,8 +169,8 @@ regions_k::web_regions_read(router_id(plan),&slots,&routes,!plan.resources.is_em
 #[cfg(test)]
 if plan.facts.publication_work.admit_local_reads {return !plan.resources.is_empty();}
 let routes=plan.routes.iter().map(|r|r.render as u8).collect::<Vec<_>>();
-let inputs=plan.resources.iter().flat_map(|r|active::resource_inputs(plan,r)).collect();
-regions_k::web_regions_addressed(router_id(plan),&routes,&wire(&active::walk(plan,inputs))).unwrap()
+let inputs=region_instructions(region_walk_words(plan,vec![],true,0,0));
+regions_k::web_regions_addressed(router_id(plan),&routes,&wire(&inputs)).unwrap()
 // regions/eligibility.rs guarded_frames
 let frames=plan.nodes.iter().enumerate().filter_map(|(i,n)|crate::routes::entry_frame(plan,&n).then_some(i as u32)).collect::<Vec<_>>();
 let (nodes,arms)=region_ancestry(plan,true);
@@ -203,14 +203,14 @@ let mut codes=node_codes(plan,true,stack_views);
 codes.extend(timers.iter().flat_map(|&i|timer_codes(plan,&plan.timers[i])));
 let stack=!stack_views.is_empty();
 let url=stack && codes.iter().any(|&c|crate::url_inputs::reads(plan,c,false).is_some());
-let ops=wire(&active::walk(plan,codes));
+let ops=wire(&region_walk(plan,codes));
 let mut spans=vec![];
 let mut bodies=vec![];
 for d in plan.derives.iter(){
     let candidate=d.owner.is_none() && !d.unsettled && crate::derive::validation_candidate(plan,d.body);
     let flags=d.owner.is_some() as u32 | (d.unsettled as u32)<<1 | (candidate as u32)<<2;
     let start=bodies.len();
-    if candidate {bodies.extend(wire(&active::walk(plan,vec![d.body])));}
+    if candidate {bodies.extend(wire(&region_walk(plan,vec![d.body])));}
     spans.extend([flags,start.try_into().unwrap(),(bodies.len()-start).try_into().unwrap()]);
 }
 let needed=regions_k::web_regions_needs(router_id(plan),plan.slots.len() as u32,stack,url,&ops,&spans,&bodies).unwrap();
