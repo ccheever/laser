@@ -1,0 +1,84 @@
+"""Compile all bypasses in one private probe, select one per execution."""
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+
+from check import WORK, run, evidence
+from adapter.overlay import bridge
+
+
+def instrument(source):
+    names = []
+    pattern = r'(?m)^    (?:pub(?:\(crate\))? fn |fn (?=fmt\(|drop\())(\w+)\([^{}]*?\)\s*(?:->\s*([^{}]*?))?\s*\{'
+
+    def replace(match):
+        name, output = match.groups()
+        if name in names:
+            name = 'preview_' + name
+        names.append(name)
+        if not output:
+            value = '()'
+        elif output.startswith('Result<'):
+            value = 'Err(IndexError::CapacityOverflow)'
+        elif output.startswith('Option<'):
+            value = 'None'
+        elif output.startswith('HeightPreview'):
+            value = 'HeightPreview { index: self, handle: 0 }'
+        elif name == 'fmt':
+            value = 'Ok(())'
+        elif output.startswith('Rc<'):
+            value = 'Rc::from([])'
+        else:
+            value = 'Default::default()'
+        return match[0] + f'\n        if crate::skip("{name}") {{ return {value}; }}'
+
+    result = re.sub(pattern, replace, source)
+    assert len(names) == len(set(names)) == len(re.findall(r'^    pub.*?fn ', source, re.M)) + 2
+    return result, names
+
+
+def probes():
+    directory = WORK/'adapter'
+    directory.mkdir()
+    for file in ('sequences.rs', 'observer.rs', 'vectors.tsv'):
+        shutil.copyfile(Path('oracle')/file, WORK/file)
+    (directory/'index.rs').write_text(bridge())
+    flags = ('env', f'OUT_DIR={WORK}/loans', 'rustc', '--cfg', 'test', '--edition=2024',
+             '-Adead_code', '-Lnative=loans', '-lstatic=cpindex')
+    run(2, *flags, '-Copt-level=2', 'sequences.rs', '-o', 'sequences')
+    text = run(2, './sequences')
+    record, = re.findall(r'^(\d+) index calls (\d+) refusals (\d+) rollback requests$', text, re.M)
+    calls, failures, retries = map(int,record)
+    assert calls >= 1000000 and failures and retries
+    evidence['rungs']['2'][-1].update(calls=calls, refusals=failures, rollbacks=retries,
+                                       seed='4914d6d3cc1ef891')
+    source, names = instrument(bridge())
+    (directory/'index.rs').write_text(source)
+    probe = Path('oracle/anchor_probe.rs').read_text().replace('fn main() {', 'fn main() {\n    extra_calls();')
+    probe += Path('index/oracle/adapter/probe.rs').read_text()
+    probe += '''
+fn skip(name: &str) -> bool {
+    if std::env::args().nth(1).as_deref() != Some(name) {
+        return false;
+    }
+    eprintln!("skipped {name}");
+    true
+}
+'''
+    (WORK/'probe.rs').write_text(probe)
+    run(2, *flags, 'probe.rs', '-o', 'probe')
+    text = run(2, './probe')
+    counts = {name:int(n) for n,name in re.findall(r'^(\d+) (.*) matched$', text, re.M)}
+    assert len(counts)==7 and min(counts.values())>0, counts
+    evidence['rungs']['2'][-1].update(counts=counts)
+    missed = []
+    for name in names:
+        proc = subprocess.run(['./probe',name], cwd=WORK, text=True, capture_output=True)
+        if not proc.returncode or f'skipped {name}' not in proc.stderr or 'panicked' not in proc.stderr:
+            missed.append(name)
+    evidence['rungs']['2'].append(dict(command='./probe <entry>', entries=names, accepted=missed,
+                                        refused=len(names)-len(missed)))
+    if missed:
+        raise ValueError(f'unobserved adapter bypasses {missed}')

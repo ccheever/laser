@@ -56,7 +56,10 @@ fn cp_index_splice_rows(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], ed
 				row.first=bytes.len
 				row.count=key.len
 				row.hash=hash
-				if not cp_index_append_bytes(edit bytes:, key:): return 6
+				if not cp_index_append_bytes(edit bytes:, key:):
+					s.entries=next.entries
+					s.entries+=as_u64(start)
+					return 6
 			else:
 				row=nodes.at(s.start+s.base+s.head+old)
 				next.entries+=1

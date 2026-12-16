@@ -1,0 +1,2 @@
+file	line	was	became	reason
+geometry.lsrk	74	>=	>	Only a leaf one past the last row differs. For strict lookup the upper bound must exceed the offset, and for inclusive lookup it must reach it. A right subtree of trailing zeroes inherits that same upper bound at the left split, so both descents take the left branch before they can reach a trailing empty leaf.

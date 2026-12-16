@@ -1,63 +1,116 @@
-"""Reuse the lead's exact join, vector producer and report parser."""
+"""Use the lead's oracle and frozen schema without writing to the parent."""
+import csv
+import hashlib
 import json
+import os
 from pathlib import Path
+import re
 import shutil
+import subprocess
 import sys
 
 ROOT = Path.cwd()
-GROUP = ROOT / "index"
-sys.path.insert(1, str(ROOT / "oracle"))
+GROUP = ROOT / 'index'
+sys.path.insert(1, str(ROOT / 'oracle'))
 import check as parent
 from check import WORK, LASER, run, evidence
 from trace import join
+from sources import body, tests
+from adapter.controls import probes
+import integration
+import sweep
 
 
-def charges(data):
-    source = """
-fn cp_index_construct(estimate, status, charge: u64) -> bool:
-    facets no_gc, fuel
-    var s=cp_index_empty()
-    var saved=cp_index_empty()
-    var nodes: Arena[CpIndexNode]=arena_new(0)
-    var bytes: Arena[u8]=arena_new(0)
-    var undo: Arena[CpIndexUndo]=arena_new(0)
-    var ranges: Arena[u64]=arena_new(0)
-    var msg: FixedArray[u64,10]=fixed_new()
-    var ends: FixedArray[u32,1]=fixed_new()
-    msg[0]=estimate
-    let actual=cp_index_message(edit s:, edit saved:, edit nodes:, edit bytes:, edit undo:, edit ranges:, op: 0, key: b"", ends: ends.as_slice().take(0), edit msg: msg.as_mut_slice())
-    return as_u64(actual)==status and msg[9]==charge
+def identify():
+    version = subprocess.check_output([LASER, '--version'], text=True).strip()
+    assert 'git='+evidence['compiler'] in version, version
+    evidence['laser'] = version
+    base = Path(os.environ.get('CP_BASE_DIR', ROOT/'../../base'))
+    latest = max((base/'snapshot').glob('[0-9][0-9][0-9]'))
+    text = Path('vendor/base/text.lsrk').read_bytes()
+    if text != (latest/'text.lsrk').read_bytes():
+        raise ValueError('lead UTF-8 vendor differs from latest base')
+    evidence['base'] = dict(snapshot=latest.name, text_sha256=hashlib.sha256(text).hexdigest())
+    print('UTF-8 matches base', latest.name, flush=True)
+    run(1, 'python3', '-B', 'oracle/ledger.py', cwd=ROOT)
+    evidence['rungs']['1'][-1]['cwd'] = '$PORT'
 
-pub fn test_cp_index_construct() -> bool:
-    facets no_gc, fuel
-"""
-    for line in data.splitlines():
-        if line.startswith("max"):
-            _, leading, viewport, expected = line.split()
-            source += f'    if f64_to_bits(cp_index_max(total: 0.0, trailing: 0.0, leading: f64_from_bits({leading}), viewport: f64_from_bits({viewport})))!={expected}: return false\n'
-            continue
-        estimate, status, charge = line.split()
-        source += f'    if not cp_index_construct(estimate: {estimate}, status: {status}, charge: {charge}): return false\n'
-    return (source + '    return true\n').replace('    ', '\t')
+
+def differential():
+    data = parent.harness()
+    oracle = GROUP / 'oracle'
+    run(2, 'rustc', '--edition=2024', '--cfg', 'test', '-Adead_code', oracle / 'charges.rs', '-o', 'charges')
+    if run(2, './charges') != (oracle / 'charges.tsv').read_text():
+        raise ValueError('constructor or max_offset vectors changed')
+    for name,(old,new) in parent.EDITS.items():
+        if join().count(old)!=1:
+            raise ValueError('lead seed is ambiguous: '+name)
+    suite, counts = tests()
+    counts['traces'] = len({s.split('\t')[1] for s in data.splitlines() if s.startswith('trace\t')})
+    n = len(re.findall(r'^pub fn test_', suite, re.M))
+    for narrow, file in [(False,'native.lsrk'), (True,'wasm.lsrk')]:
+        (WORK/file).write_text(body(narrow)+suite)
+        run(1, LASER, 'verify', file, '--lean')
+        if narrow:
+            run(1, LASER, 'build', file, '--release', '--lean', '--target=wasm32', '-o', 'test.wasm')
+            run(2, 'node', ROOT/'oracle/wasm.js', 'test.wasm', '--suite', file, n, counts=counts)
+        else:
+            run(2, LASER, 'test', file, counts=counts)
+        assert evidence['rungs']['2'][-1]['passed']==n
+    # Exercise the exact lead join too, including its private reservation.
+    source = join()+parent.suite(data)[0]+Path('oracle/private.lsrk').read_text()
+    (WORK/'lead.lsrk').write_text(source)
+    run(1, LASER, 'verify', 'lead.lsrk', '--lean')
+    run(2, LASER, 'test', 'lead.lsrk')
+    integration.build()
+    probes()
+
+
+def mutations():
+    path = GROUP / 'oracle/faults.json'
+    if not path.exists() or json.loads(path.read_text())['sha256']!=sweep.digest():
+        sweep.run()
+    report = json.loads(path.read_text())
+    assert report['sha256']==sweep.digest()
+    seeds = report['seeds']
+    assert set(seeds)==set(sweep.EDITS)|set(sweep.EXTRA)
+    assert all(v=='refused' for v in seeds.values()), [k for k,v in seeds.items() if v!='refused']
+    with (GROUP/'mutation-survivors.tsv').open() as f:
+        reasons = {(r['file'],r['line'],r['was'],r['became']):r['reason']
+                   for r in csv.DictReader(f, delimiter='\t')}
+    rows = report['kmutate']
+    assert {r['file'] for r in rows} == {p.name for p in GROUP.glob('*.lsrk')}
+    refused = 0
+    for row in rows:
+        if row['result']=='refused':
+            refused+=1
+        else:
+            key = tuple(row[f] for f in ('file','line','was','became'))
+            if row['result'].lower()!='survived' or not reasons.pop(key,None):
+                raise ValueError(row)
+    assert not reasons
+    evidence['rungs']['2'].append(dict(command=report['command'], sha256=report['sha256'],
+        seeded_refused=len(seeds), kmutate=len(rows), refused=refused, equivalent=len(rows)-refused))
 
 
 def main():
-    oracle = GROUP / 'oracle'
-    run(2, 'rustc', '--edition=2024', '--cfg', 'test', '-Adead_code', oracle / 'charges.rs', '-o', 'charges')
-    data = run(2, './charges')
-    if data != (oracle / 'charges.tsv').read_text():
-        raise ValueError('constructor vectors changed')
-    (WORK / 'charge.lsrk').write_text(join() + charges(data) + (oracle/'refusal.lsrk').read_text())
-    run(1, LASER, 'verify', 'charge.lsrk', '--lean')
-    run(2, LASER, 'test', 'charge.lsrk', counts={'vectors': len(data.splitlines())})
+    identify()
+    differential()
+    if sys.argv[1:] == ['replay']:
+        evidence['scope'] = 'replay only, no mutations or integration'
+        return
+    mutations()
+    integration.compare()
 
 
 if __name__ == '__main__':
-    if sys.argv[1:] == ["bench"]:
+    if sys.argv[1:] == ['bench']:
         from bench import measure
         measure()
         shutil.rmtree(WORK)
         sys.exit(0)
+    if sys.argv[1:] not in ([], ['replay']):
+        sys.exit('usage: ./check.sh [bench|replay]')
     try:
         main()
     except Exception as error:
@@ -67,4 +120,5 @@ if __name__ == '__main__':
     else:
         shutil.rmtree(WORK)
     finally:
-        (GROUP / 'evidence.json').write_text(json.dumps(evidence, indent=2) + '\n')
+        name = 'replay-evidence.json' if sys.argv[1:] else 'evidence.json'
+        (GROUP/name).write_text(json.dumps(evidence, indent=2) + '\n')

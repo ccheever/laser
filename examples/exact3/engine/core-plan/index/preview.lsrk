@@ -154,6 +154,7 @@ fn cp_preview_request(edit s: CpIndexState, nodes: Arena[CpIndexNode], edit pool
 	let header=view.at(handle)
 	if header.right!=CP_PREVIEW_HANDLE or header.bits!=msg[0]: return 8
 	if op==44:
+		if msg[1]>as_u64(CP_MISS): return 8
 		pool.root=header.left
 		let status=cp_preview_edit(edit s:, nodes:, edit view:, edit pool:, row: as_u32(msg[1]), value: msg[2])
 		if status==0: view[handle].left=pool.root
