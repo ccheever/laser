@@ -109,6 +109,50 @@ covers the K, tests, vectors, adapter and all vendored files. The
 historical counts below remain attached to the earlier runs. No count
 from another compiler is included in this sweep.
 
+### Clean verification
+
+The gate ran on a Git archive of
+6bd4fc1c82f0fea7a2f33ea6e57435fdb8807a1e with fresh caches and a private
+copy of compiler 3214567e49a7c269f30b969994aa3e2fde1541a2. It used
+Rust 1.100.1 and Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f on
+macOS arm64. The full run passed in 72 minutes 47 seconds on December
+15. The standalone build with RUST_TREE unset passed in 35 seconds.
+The compiler and all three joined source digests agreed across the runs.
+The archived files were unchanged. [evidence.json](evidence.json) holds
+the successful commands, counts and hashes.
+
+* Lean approved 1,972 of 4,580 sites for md, 3,042 of 4,458 for mw
+  and 3,142 of 5,251 for mx including mp. Residual counts were 2,608,
+  1,416 and 2,109. All 203 local function entries ran. The Wasm module
+  measured 296,294 bytes on this host.
+* Both native arms and Wasm matched 84,874 captured calls, 198,656
+  generated calls and 1,107 Rust boundaries. The parity audit matched
+  93 test names, 42 operations and 2,215 batches in 32 files. Pilot
+  ran 81,276 original calls and 3,598 smaller companions. Four reader
+  tests, 81 boundary batches and 55 private checks passed.
+* Both bank counts matched 72,586 committed vectors. All 52 seeded
+  changes and all 96 saved regression edits failed as expected.
+* All 90 stock test names matched with the ignored timing case enabled.
+  Three terminal tests passed. Both runtime probes observed operation 5.
+  The adapter passed three refusal tests, eight large inputs, 14 size
+  tests, 15 staged comparisons and four overflow profiles. The snapshot
+  probe matched validation and both case mappings across 1,112,064
+  scalars. The differential checked one million generated inputs per
+  typed entry and raw UTF-8 pair.
+* The gate rejected five binding skips, 30 of 30 substitutions after
+  completed K calls, the direct stock writer and both partial shortcuts.
+
+Eleven source rows are complete, six test rows replayed and the
+88-line lib.rs row remains partial at rung 3 for the 128-bank limit.
+The evidence establishes no rung 4 or cross-platform timing claim.
+
+The repository check timed out during the integration run. Two attempts
+reported `LLP references and metadata: spawnSync python3 ETIMEDOUT`
+and one also timed out on caps tests and issues. The independent
+`python3 ref-check` completed with zero errors. After the large tests,
+`npm run check` passed within its unchanged 60-second budget in 30.51
+seconds, with 337 LLP documents, 2,305 references and zero errors.
+
 ## Fourth review, December 15
 
 The seven rows reopened for F1 have returned to complete at rung 3.

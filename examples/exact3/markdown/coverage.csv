@@ -11,7 +11,7 @@ markdown/src/reply.rs,123,src,complete,3,reply.lsrk,Replies and limits
 markdown/src/segment.rs,546,src,complete,3,segment.lsrk;style.lsrk;video.lsrk;entry.lsrk;wide/mw.lsrk;wide/mx.lsrk;wide/mp.lsrk;fields.lsrk,Windowed plain with whole-document fallback and wide segment parsing
 markdown/src/selection.rs,158,src,complete,3,selection.lsrk;wide/mw.lsrk;wide/mx.lsrk,Full inline and block selection on wide documents
 markdown/src/style.rs,518,src,complete,3,style.lsrk;inline.lsrk;wide/mw.lsrk;wide/mx.lsrk,Complete paragraphs and spans across bank boundaries
-markdown/src/wire.rs,193,src,partial,3,wire.lsrk;values.lsrk;selection.lsrk;edit.lsrk;wide/mw.lsrk;wide/mx.lsrk;wide/mp.lsrk;fields.lsrk,Chunked K commands and JSON match stock at 4 GiB. Pending complete gate
+markdown/src/wire.rs,193,src,complete,3,wire.lsrk;values.lsrk;selection.lsrk;edit.lsrk;wide/mw.lsrk;wide/mx.lsrk;wide/mp.lsrk;fields.lsrk,Chunked commands and JSON match stock at 4 GiB. Dense requests share the lib.rs workspace limit
 markdown/tests/autolinks/mod.rs,1025,test,replayed,3,inline.lsrk;url.lsrk,All 374 including 39 smaller Pilot stress inputs
 markdown/tests/code_spans/mod.rs,123,test,replayed,3,inline.lsrk;edit.lsrk,All 59 in Pilot plus mutation and integration
 markdown/tests/commands/mod.rs,332,test,replayed,3,edit.lsrk;newline.lsrk,All 175 in Pilot plus mutation and integration
