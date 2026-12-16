@@ -1998,3 +1998,18 @@ type tag and all short message loans. The corresponding seeded
 runs rejected 40 and 39 changes. The remaining change is equivalent
 at the publication cursor. Checks also passed separately on update
 7 with 5,042 vectors and 94 rejected faults.
+
+The benchmark archive at `e0e89d9387` also preceded the documentation
+fix. Rust reported `error: missing documentation for a method` twice
+and `error: missing documentation for a function` twice, including
+`check_declarations`. That run produced no samples. The adapter
+documentation landed in `648342fefb`.
+
+The two expression tests and three name and member tests passed
+on native O3, ASan/UBSan, Pilot and Wasm. The expression matrix
+covers 24 syntax tags, 13 child types and both list tracking modes.
+The expression suite rejected 40 of 40 seeded changes. The
+independent calls run passed 7,630 vectors and 138 directed faults.
+The superseded full run of `128b5efba4` was stopped during patterns.
+Its `faults36.wasm` Node probe had spent over six minutes sleeping.
+Only the seven groups with a completed check count from that run.

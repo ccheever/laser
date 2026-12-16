@@ -589,3 +589,14 @@ A parameter named `out` gave `LSR0002 expected parameter name`.
 The advice writer uses `answer`. Its five fields still travel
 through a word slice. A borrowed record result with the same
 length and generation checks would remove those positional reads.
+
+### Driver declaration and value checks
+
+A test cursor spelled `22u64<<32` got `K line 17: a number cannot
+touch a name`. The test now writes `as_u64(22)<<32`. A type-directed
+literal in a shift would make the width clearer. This is authoring
+friction only. The adapter projects the declaration cursor into the
+existing service calls. Ahead of a complete port, K still needs a
+stable expanded document and the borrowed route and roster services
+in [NEEDS.md](NEEDS.md). The Rust materializers hold recursive Ty
+objects and the checked syntax lifetime until those inputs exist.

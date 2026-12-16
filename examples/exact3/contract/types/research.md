@@ -1479,3 +1479,48 @@ stock. Those are cumulative requested bytes, not peak live memory.
 Keep both Rust paths. A separate profiling pass should count the
 directory rebuilds, type encodings and display allocations per
 request before choosing an optimization.
+
+### Type and declaration checks in the driver
+
+A scalar cursor in [values.lsrk](shared/values.lsrk) counts borrowed
+children still needed for one answer. Unknown under a wildcard
+action is different from an unknown argument of a typed action.
+For an incomplete source argument, one typed leaf permits a later
+fixpoint pass. The traversal never has to flatten the tree. Rust
+currently carries borrowed siblings across calls. The type fit
+choice retains the original destination for a finite vocabulary
+or a list maximum.
+
+[declarations.lsrk](shared/declarations.lsrk) pairs a service number
+with the next declaration position. The service for function
+signatures finishes before any function body runs. A bad signature
+later in the file can therefore beat a bad body at position zero.
+The name index is a K frame over the original spelling bytes.
+Actions keep their first component. Function names check reserved
+records, data and then earlier declarations. The compiler builtin
+test uses the existing K record roster. Resolved Rust shapes and
+signature objects still live in the adapter.
+
+[expressions.lsrk](shared/expressions.lsrk) uses the syntax document
+variant order. Ordinary inference and the pointer-keyed ternary
+recorder share subject checks and branch messages. Rust still owns
+that pointer map and the recursion. [resolution.lsrk](shared/resolution.lsrk)
+requests scope, static data, collection, window and status probes
+only when needed. A hyphen suppresses the spelling service. Advice
+for a non-record receiver checks the whole method name, including
+case and length. The method-specific suggestion itself comes from
+the syntax crate.
+
+#### Proposal for the research LLP on borrowed traversal
+
+A typed cursor over a borrowed range could represent each pending
+argument without allocating an intermediate vector. Give it a
+bounded child iterator and prohibit mutation of the parent until
+that iterator is dropped. Lower a scalar match to the current tag
+and payload, then keep the child cursor in K across nested reads.
+Compare the generated checks and allocations with a hand-written
+Rust iterator and with the scalar requests in this experiment.
+Test wildcard and empty actions, nested unknowns, early refusal,
+a second borrowed reader and reuse of the input after release.
+A cursor that changes refusal order or can escape the owning file
+would fail the proposal.
