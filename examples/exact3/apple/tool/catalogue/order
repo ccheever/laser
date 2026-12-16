@@ -93,3 +93,15 @@ dependency_path.lsrk
 ../shared/package_callbacks.lsrk
 ../shared/native_provider.lsrk
 ../shared/package_purposes.lsrk
+../shared/simulator_owner.lsrk
+../shared/simulator_pin.lsrk
+../shared/event_stream.lsrk
+../shared/observed_event.lsrk
+../shared/lease_values.lsrk
+../shared/lease_file.lsrk
+../shared/simctl_child.lsrk
+../shared/human_simulator.lsrk
+../shared/human_choice.lsrk
+../shared/pool_udids.lsrk
+../shared/installed_udids.lsrk
+../shared/candidate_index.lsrk

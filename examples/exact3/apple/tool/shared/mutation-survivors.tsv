@@ -66,3 +66,9 @@ shared/host_streams.lsrk	37	0	1	A zero-length path has no .a extension. at_host_
 shared/host_streams.lsrk	47	0	1	The returned offset is never read on the scratch error path. read.ok is false and the caller immediately returns status 5.
 shared/host_streams.lsrk	67	1	2	base_unquote only requires a nonempty next loan and writes element zero. The second private word is never read.
 shared/package_callbacks.lsrk	10	1	2	Every inserted set member uses value zero. at_input_name_put tests only whether this value is below the supplied bound. Both one and two accept zero and neither changes the stored row.
+shared/event_stream.lsrk	9	and	or	Only weakens the precondition. An admitted launch always has both a valid receiver and a valid child slot.
+shared/simctl_child.lsrk	6	18	17	Cell 17 always receives the absolute deadline before the new job is observed. Its previous contents are never read.
+shared/simctl_child.lsrk	13	>=	>	Only the absent child reaches the extra branch. It writes the same sentinel and returns the same sentinel.
+shared/simctl_child.lsrk	13	4294967295	4294967296	Only the absent child reaches the extra branch. It writes the same sentinel and returns the same sentinel.
+shared/pool_udids.lsrk	8	1	2	The set always inserts unit value zero. Both upper bounds admit exactly that value for this caller.
+shared/installed_udids.lsrk	8	1	2	The set always inserts unit value zero. Both upper bounds admit exactly that value for this caller.

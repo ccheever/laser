@@ -413,3 +413,51 @@ order files owned by the two writers.
 ## Native package purpose strings
 
 `at_package_purposes` merges the validated rows of each provider into an ordered `AtInputName` table. An existing name keeps its first key span and takes the latest value. The value count bounds the job's string slots.
+
+## Simulator session ownership
+
+`at_simulator_bind` starts a borrowed or unbooted session. `at_simulator_lend` writes 27 words for the operation. `at_simulator_commit` copies back ownership and device identity for the matching terminal generation, preserving the four session handles. Device handle zero is reserved for absence.
+
+## Simulator runtime and device type
+
+`at_simulator_pin_add` validates runtime, device_type in that order against a single generation. `at_simulator_pin_find` returns the first row for the runtime handle or u32::MAX. Use the returned slot in AtSimulator.pin. A runtime can support more than one device type, so keep the exact row index from insertion when sharing a runtime.
+
+## Simulator event stream ownership
+
+`AtEventStream` holds `AtEvents` under the generation of the launch. `at_event_stream_lines` lends the receiver while live, stop returns the child once, and reap returns the receiver to drop only after the same child is waited.
+
+## Observed event payloads
+
+`at_observed_push` appends an `AtSeen` with a stable payload slot inside `AtObservedEvent`. App events retain the signed PID. Refusal and alert records clear it. Diagnostic and skip tags publish nothing. Keep message storage live until the consumer has read the event.
+
+## Ordered lease observations
+
+`at_lease_value_push` checks the file range and complete JSON before appending the raw loan. Code 0 retains the value, 1 rejects the span, 2 requests the devices parser diagnostic and 3 signals exhaustion of the caller's row capacity or an allocation failure. The directory job owns immutable bytes through the last serialization.
+
+## Lease file ownership
+
+`at_lease_file_open` binds the host slot to an `AtLease` generation. `at_lease_file_close` transfers the slot exactly once for physical close after a failed claim or after the successful borrower returns it. Removing a failed record still belongs to the devices request machine.
+
+## Child loans during simctl waits
+
+`at_simctl_child_start` initializes the 18-word devices job with the launch generation, physical child slot and absolute deadline. `at_simctl_child_take` checks generation, termination and handle width, preserving the error cells while transferring the slot once. Use a fresh generation for the next child.
+
+## Human simulator inventory
+
+`at_human_simulator_add` validates udid, name, runtime, state, device_type in that order against a single generation. `at_human_simulator_find` returns the first row for the udid handle or u32::MAX. Use the original insertion order for candidate indices. Text comparison for distinct UDID handles belongs to the set lookup.
+
+## Interactive selection loans
+
+`at_human_choice_add` publishes an `AtHumanChoice` containing the checked `AtSelection`, count and substring flag. One chosen index, multiple ordered indices, or the diagnostic prefix remain in the indicated slot. The count uses the units of that buffer.
+
+## Simulator pool ID set
+
+`at_pool_udids_add` inserts into a dedicated ordered AtInputName arena on the caller's byte storage. Empty values are ignored. An invalid range or allocation failure returns false. Enumerate the keys in order or use at_input_name_find for membership. Duplicate strings share one key.
+
+## Installed simulator ID set
+
+`at_installed_udids_add` inserts into a dedicated ordered AtInputName arena on the caller's byte storage. Off macOS and after a failed command the set is unchanged. For a retained key an invalid range or allocation failure returns false. Enumerate the keys in order or use at_input_name_find for membership. Duplicate strings share one key.
+
+## Indexing available simulators
+
+`at_candidate_index` retains offsets and sizes for each complete five-field candidate in arrival order. Retain the original byte loan and use the ordinals returned by `at_rank_rows` to select spans. This checks framing. The inventory writer validates the strings.

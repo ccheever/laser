@@ -1399,3 +1399,26 @@ Joined 432 sources on native and wasm32. Both recorded 14,531 approvals and 8,27
 The host artifact reader now checks short reasons before comparing bytes. Scratch exhaustion has a separate status from the path offset. A previous version allowed an ambiguous offset near the u32 limit and was discarded. Joined provider probes passed four distinct original tests through six adapters. Each of 14 skip and replacement controls failed the expected case, and all 14 passed with a substituted Rust result. All 78 shared suites ran fresh on native and Wasm. The three distinct ModuleSchema products in the packages writer's six resolve cases exercise all four declaration classes. A truncated operation group can start at a nonzero offset. The added case rejects a parser which resets that cursor. An exhausted tape cannot read an old empty JSON string as a path.
 
 No new coverage rung. Consumer adoption and full integration still need verification.
+
+## Publish simulator state, event lifetimes and interactive choices
+
+Joined 444 sources on native and wasm32. Both recorded 14,575 approvals and 8,280 residual sites. Five Wasm calls passed. See joined-device-state.json. Each case count below applies to both targets.
+
+| Published interface | Cases | Mutations | Refused | Equivalent |
+| --- | ---: | ---: | ---: | ---: |
+| `simulator::Simulator` | 1 | 68 | 68 | 0 |
+| `simulator::SimulatorPin` | 1 | 22 | 22 | 0 |
+| `simulator::Events` | 1 | 34 | 33 | 1 |
+| `simulator::Seen` | 1 | 13 | 13 | 0 |
+| `simulator::leases(Value)` | 1 | 21 | 21 | 0 |
+| `simulator::claim_lease(File)` | 1 | 17 | 17 | 0 |
+| `simulator::wait_for_simctl(Child)` | 1 | 48 | 45 | 3 |
+| `interactive::HumanSimulator` | 1 | 28 | 28 | 0 |
+| `interactive::Selection` | 1 | 45 | 45 | 0 |
+| `interactive::read_pool_udids(pool)` | 1 | 8 | 7 | 1 |
+| `interactive::installed_on(udids)` | 1 | 9 | 8 | 1 |
+| `interactive::list_available(candidates)` | 1 | 33 | 33 | 0 |
+
+All twelve new suites ran fresh. The other native logs were checked against unchanged inputs, compiler and driver before reuse. Wasm ran for every suite. The simulator checks use inert handles and in-memory observations. The child fixture now checks a terminal job that is short by one word. The candidate index checks truncation at every interior offset and refusal after the first complete row when only one slot is available. An earlier 444-source graph lacking the capacity check was discarded.
+
+No new coverage rung. Consumer adoption and full integration still need verification.
