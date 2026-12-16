@@ -3,18 +3,55 @@
 ## Current snapshot at 03cc742837 on 3214567e
 
 The partial port assigns 116 files to twenty fixed groups. Sixteen
-production groups supply the combined build. Geometry and traces are done.
-The lead took scroll after opening paint and engine for new writers. The authoritative aggregate is the output of
-`python3 -B oracle/inventory.py`. Counts use the original census.
+production groups supply the combined build. Geometry, traces, scroll
+and contracts have completed their assigned differential replays.
+All 16 open groups have directories and are ready for their own writers.
+The five untouched test files belong to engine. Paint and engine use
+the handoff index in EXPORTS.md. Remaining session, scene and event
+dependencies are tracked in NEEDS.md and BLOCKERS.md. The authoritative
+aggregate is the output of `python3 -B oracle/inventory.py`.
+Counts use the original census.
 
 | Highest rung | Files | Census lines | Status |
 | --- | ---: | ---: | --- |
-| 0 | 23 | 11,437 | Untouched |
+| 0 | 5 | 2,473 | Untouched |
 | 1 | 0 | 0 | No rows held here |
-| 2 | 93 | 49,963 | 23 complete, 25 partial and 45 replayed |
+| 2 | 111 | 58,927 | 23 complete, 25 partial and 63 replayed |
 | 3 | 0 | 0 | Stock fixture fails to compile |
 | 4 | 0 | 0 | Coordinator review |
 | Total | 116 | 61,400 | Each path counted once |
+
+### Contracts
+
+[The 13 files](contracts/coverage.csv) cover 85 unique cases and two
+test helpers. The stock and adapted contract builds report E0063 in both
+configurations. The pinned generator in scratch added one field to the
+external fixture. The portable differential then passed 80 tests. The
+expanded native selection passed 69 and failed 16. All three builds
+failed at contract.rs line 62 on the same absent revisions. Those
+16 tests passed in portable mode. The helper probes passed five
+portable and seven native cases in observed and adapted runs.
+
+[The 333 K tests](contracts/evidence.json) passed on all three arms
+and Wasm. They cover 919 posts, 2,310 polls, 720 masks, 710 opens
+and four key effect decisions. All five seeded changes were detected.
+Rust retains the assertions and the underlying session, projection and
+event operations. The regenerated fixture is diagnostic only.
+
+### Scroll
+
+[The five files](scroll/coverage.csv) cover 53 distinct cases.
+The original, observed and adapted targets each passed 30 portable
+and 51 standard native tests. With exact_host_appkit they passed
+52 and failed one. The iOS sheet case at audit_p2p3_regressions.rs
+line 925 requires unsupported navigationDetent and navigationGrabber
+properties in that configuration. It passes in standard native mode.
+
+[All 215 K tests](scroll/evidence.json) passed on all three arms
+and Wasm. The 122 dispatch and 65 motion tests include 363 motion
+samples and 57 quiet interval requests. Fourteen tests compare scene
+packing. Fourteen cover refresh sites and edge declarations. All
+seven seeded changes were detected. Allocation counts stay in Rust.
 
 ### Generated traces
 

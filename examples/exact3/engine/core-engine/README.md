@@ -2,8 +2,9 @@
 
 This is an experimental interface for the engine at Exact3 fa6a2bcc.
 [Plan](PLAN.md) defines lifetimes and [groups](GROUPS.tsv) assigns writers.
-The lead maintains the [geometry](geometry/coverage.csv) and
-[traces](traces/coverage.csv) checks. The [paint](coverage.csv) and
+The lead maintains the [geometry](geometry/coverage.csv),
+[traces](traces/coverage.csv), [scroll](scroll/coverage.csv)
+and [contracts](contracts/coverage.csv) checks. The [paint](coverage.csv) and
 [engine](engine/coverage.csv) handoffs are open for separate writers.
 Each group has one ledger. The table covers the union of product, development, native, web, SSR,
 drawing, JS and no-std configurations. The pin's Rust implementation is
@@ -389,12 +390,18 @@ mode runs the paint and URL comparisons and joined build. Use `engine/check.sh`
 for the engine replay alone and `oracle/mutations.sh` for the additional
 sampled mutation audit. Use `oracle/web/check.sh` for the products fixture
 and `traces/check.sh` for the generated turn campaigns.
+Use `geometry/check.sh` for the layout suites, `scroll/check.sh` for
+scroll, scene and refresh cases and `contracts/check.sh` for contracts,
+column and the two support modules. The last two compare known native
+failures by name and diagnostic. The contracts check also requires the
+stock E0063 before comparing a separate regenerated fixture.
 
-The lead oracle contains 5,351 lines of scaffolding, excluding the
+The lead oracle contains 5,354 lines of scaffolding, excluding the
 3,346 lines in oracle/adapter. The engine oracle has 4,990 lines.
 Shared drivers, tests and mutation tooling account for another 2,384
 lines. Geometry adds 1,322 lines under geometry/oracle. The traces
-runner adds 85 lines under traces/oracle. These totals count Rust, K, Python, JavaScript and shell code.
+runner adds 85 lines under traces/oracle. Scroll and contracts add
+685 and 407 lines under their respective oracle directories. These totals count Rust, K, Python, JavaScript and shell code.
 They exclude generated bindings and data files. The lead and engine
 check.sh scripts add 14 and 10 lines respectively.
 

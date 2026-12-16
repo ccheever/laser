@@ -18,6 +18,25 @@ fixture in core-link lacks it. The lane cannot repair that pin. The diagnostic
 run calls exact_core_link::emit in scratch and replaces only the external
 fixture there. This is separate from results with the unmodified fixture.
 
+## Missing revisions in the expanded contract build
+
+`contracts/check.sh` first confirms the stock fixture error. Then the
+scratch link generator adds only `clipboard: None,` and the portable
+development run passes all 80 contract and column cases. Adding
+exact_native, exact_typography, exact_canvas_images and exact_select_control
+gives 69 passes and 16 failures. The same 16 names and panic occur
+in the reference, observed and adapted runs. All 16 pass in portable mode.
+
+```text
+engine/core-engine/tests/contract.rs:62:52
+called `Option::unwrap()` on a `None` value
+```
+
+The absent value is a revision in received. See
+[the roster](contracts/oracle/native-failures.txt) and
+[the comparison](contracts/evidence.json). This diagnostic cannot
+establish an integrated pass.
+
 ## Native reference also fails the mirror
 
 The combined group's stock cargo test --offline --locked -p

@@ -1562,3 +1562,26 @@ the same packet module as the other router operations. That resolved
 E0425 at routing.rs:291. Snapshot's private session has a separate
 native archive. The joined declaration has an unambiguous owner name
 and the public record stays unchanged.
+
+## Test cases outside the ordinary event path
+
+The generators in traces run 28 tests including four ignored cases.
+Comparing every post and revision works for those campaigns. The
+scroll tests also consume the scene producer, linker and schema
+directly. The [scroll observer](scroll/research.md) checks those
+inputs separately and preserves the allocation assertions in Rust.
+
+Seven portable contract and column cases never post or poll. The
+[contract replay](contracts/research.md) also checks property masks,
+URL decisions and terminal effects. It retains the failing stock build
+and compares a separate generated fixture with one added field.
+Expanded native runs agree on 16 missing revisions. These limited
+comparisons leave projection, session handling and the provider
+operations with their current owners.
+
+The scratch copy preserved original Rust modification times. On a
+second run Cargo reused a successful binary even after restoring the
+failing fixture. The harness rejected the apparent success. Updating
+the copied sources' times before compiling the reference restored
+E0063. The trace and scroll reset helper also invalidates the previously
+instrumented library on each run.
