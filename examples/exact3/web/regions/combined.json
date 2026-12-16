@@ -14,8 +14,9 @@
   "peer_groups": [
     "shared"
   ],
-  "identical_vendor_declarations": 0,
+  "identical_vendor_declarations": 200,
   "sources": [
+    "routing/vendor/route/routing_route.lsrk",
     "regions/vendor/route/region_route.lsrk",
     "chunks/vendor/base/codec.lsrk",
     "sanitize/vendor/contract/shared.lsrk",
@@ -28,6 +29,9 @@
     "chunks/chunk_documents.lsrk",
     "chunks/chunk_js.lsrk",
     "chunks/chunk_closure.lsrk",
+    "chunks/unicode.lsrk",
+    "chunks/chunk_diagnostic.lsrk",
+    "chunks/chunk_semantic.lsrk",
     "sanitize/sanitize.lsrk",
     "routing/bytes.lsrk",
     "routing/document.lsrk",
@@ -39,26 +43,35 @@
     "routing/names.lsrk",
     "routing/navigation.lsrk",
     "routing/publication.lsrk",
+    "routing/route_view.lsrk",
     "routing/scripts.lsrk",
     "routing/session.lsrk",
     "routing/startup.lsrk",
     "routing/tables.lsrk",
     "routing/transport.lsrk",
+    "routing/url_rows.lsrk",
+    "pages/vendor/plan/debug.lsrk",
     "pages/common.lsrk",
     "pages/head.lsrk",
     "pages/native_route.lsrk",
+    "pages/publication.lsrk",
     "pages/root.lsrk",
+    "pages/route_table.lsrk",
     "pages/rows.lsrk",
     "pages/static_pages.lsrk",
     "events/arguments.lsrk",
     "events/bytes.lsrk",
+    "events/command_walk.lsrk",
     "events/commands.lsrk",
     "events/destructive.lsrk",
     "events/diagnostic.lsrk",
     "events/edits.lsrk",
     "events/encoding.lsrk",
+    "events/event_view.lsrk",
     "events/events.lsrk",
     "events/focus.lsrk",
+    "events/focus_view.lsrk",
+    "events/ink_view.lsrk",
     "events/policy.lsrk",
     "events/press.lsrk",
     "events/press_haptic.lsrk",
@@ -149,6 +162,7 @@
   ],
   "sha256": {
     "ascii.lsrk": "b3c8c1fc295fdc45df15a74e0f756f2efa09279d63547c49d411dedd2ca1261f",
+    "checksum.lsrk": "74e8fd528a477fc9f764e8014199b36aa470b99ad691cfe9b21c1e5cf126cdc1",
     "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
     "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
     "file_map.lsrk": "29a402122278bd9cd84927ffc6b79b9aa07034ff8c88b1f209328b782b9a518b",
@@ -156,23 +170,23 @@
     "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
     "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
     "web_events_location.lsrk": "bed130baf68887c3b77fc16928458f98ec85198e9edbb34bfc95b9c80be1beac",
-    "webjoined.lsrk": "42f4fd346a280e1b4e821ea73ea29aa10e77ec6443b55bed7eeda65f5a640490"
+    "webjoined.lsrk": "b55e0d439c5ed6db02ec7580a7f975b9feffb030b41b950ab8e32a7abf6939f2"
   },
   "native64": {
-    "approved": 11934,
-    "residual": 5184
+    "approved": 12657,
+    "residual": 5509
   },
   "wasm32": {
-    "approved": 11934,
-    "residual": 5184
+    "approved": 12657,
+    "residual": 5509
   },
   "public_functions": {
     "embed": 10,
-    "chunks": 13,
+    "chunks": 14,
     "sanitize": 26,
-    "routing": 53,
-    "pages": 56,
-    "events": 106,
+    "routing": 57,
+    "pages": 62,
+    "events": 120,
     "controls": 52,
     "hooks": 31,
     "active": 66,
@@ -180,6 +194,6 @@
   },
   "embed": {
     "calls": 189,
-    "bytes": 1224066
+    "bytes": 1291097
   }
 }

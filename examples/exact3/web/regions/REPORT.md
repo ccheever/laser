@@ -31,10 +31,15 @@ walk, base JSON and the route owner's compiled pattern table. It also
 writes positional stack data and the publication report in K.
 
 On 3214567e the [combined build](combined.json) exposed all 81 region
-functions with 11,934 approved and 5,184 residual sites on each target.
-All 189 embed calls passed on the 1,224,066-byte Wasm module. The build
+functions with 12,657 approved and 5,509 residual sites on each target.
+All 189 embed calls passed on the 1,291,097-byte Wasm module. The build
 needed controls, hooks and events with active, plus an explicit join of
-base JSON to avoid a collision with Markdown JSON. The isolated build
+base JSON to avoid a collision with Markdown JSON. The wider build at
+aa4e82d684 reported 10 conflicting declarations in other groups. The
+same 10 remained without regions. [Details for the lead](NOTES.md)
+identify the nine route names and one split-stack name.
+
+The isolated build
 had 4,589 approved and 1,779 residual sites and a 487,511-byte module.
 All seven boundary examples passed after moving two writes ahead of a
 slice loan in the eligibility example.
@@ -50,7 +55,8 @@ The isolated bypass probe detected all 75 skipped bindings. It changed
 61 answers, failed ten tests and caused four panics. Four typed entries
 including the new settled value writer each matched a million generated
 Rust inputs. All 761 replay cases passed on optimized native, ASan/UBSan
-and Pilot. The full stock and adapter comparison is running.
+and Pilot, then on wasm32. All 102 seeded fault placements failed
+as required. The full stock and adapter comparison is running.
 
 Only access.lsrk and manifest.lsrk changed in the implementation.
 Their [two samples](oracle/mutation) refused 19 of 24 mutations on
