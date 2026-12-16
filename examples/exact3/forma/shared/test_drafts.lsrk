@@ -1,0 +1,43 @@
+from "drafts.lsrk" import FormaDraftRequests, forma_draft_create, forma_draft_after, forma_draft_past, forma_draft_next, forma_draft_member
+
+const FORMA_DRAFT_IN: Slice[u8]=b"\x01\x00\x00\x00\x07\x00\x00\x00\x02\x00\x00\x00\x6e\x6f\x02\x00\x00\x00\x04\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x61\x03\x00\x00\x00\x72\x65\x64\x02\x00\x00\x00\x62\x63\x04\x00\x00\x00\x64\x61\x72\x6b\x01\x00\x00\x00\x64\x01\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x78\x03\x00\x00\x00\x6f\x75\x74"
+
+@export_abi
+pub fn test_forma_draft_visit() -> bool:
+	var book=forma_draft_create()
+	let s=FORMA_DRAFT_IN
+	if book.field!=0 or book.left!=0: return false
+	if forma_draft_next(edit book:,s:,failed: false)!=38 or book.left!=2 or book.field!=38: return false
+	if forma_draft_next(edit book:,s:,failed: false)!=50 or book.left!=1 or book.field!=50: return false
+	if forma_draft_next(edit book:,s:,failed: false)!=64 or book.left!=0 or book.field!=64: return false
+	if forma_draft_next(edit book:,s:,failed: false)!=90 or book.left!=0 or book.field!=90: return false
+	if forma_draft_next(edit book:,s:,failed: false)!=0 or book.field!=97: return false
+	if forma_draft_next(edit book:,s:,failed: true)!=0 or book.field!=97: return false
+	return forma_draft_after(s:,p: 90)==97 and forma_draft_past(s:,p: 34,n: 3)==69
+
+@export_abi
+pub fn test_forma_draft_stop() -> bool:
+	let s=FORMA_DRAFT_IN
+	for i in 0..<3:
+		var book=forma_draft_create()
+		for j in 0..<i+1:
+			if forma_draft_next(edit book:,s:,failed: false)==0: return false
+		if forma_draft_next(edit book:,s:,failed: true)!=90 or book.left!=0: return false
+		if forma_draft_next(edit book:,s:,failed: true)!=0: return false
+	var empty=forma_draft_create()
+	if forma_draft_next(edit book: empty,s: b"",failed: false)!=0: return false
+	if forma_draft_next(edit book: empty,s: s.take(14),failed: false)!=0 or empty.field!=14: return false
+	return forma_draft_after(s: b"\x00\x00\x00\x00",p: 0)==4
+
+@export_abi
+pub fn test_forma_draft_members() -> bool:
+	let data=b"\x00\x00\x00\x00\x08\x00\x00\x00\x02\x00\x00\x00\x14\x00\x00\x00\x18\x00\x00\x00\x1c\x00\x00\x00\x28\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00\x00\x07\x00\x00\x00\x01\x00\x00\x00\x09\x00\x00\x00"
+	if forma_draft_member(data:,group: 0,index: 0)!=3 or forma_draft_member(data:,group: 0,index: 1)!=7: return false
+	if forma_draft_member(data:,group: 0,index: 2)!=0xffffffff or forma_draft_member(data:,group: 1,index: 0)!=9: return false
+	if forma_draft_member(data:,group: 1,index: 1)!=0xffffffff or forma_draft_member(data:,group: 2,index: 0)!=0xffffffff: return false
+	return forma_draft_member(data:,group: 0xffffffff,index: 0)==0xffffffff
+
+@export_abi
+pub fn test_forma_empty_draft_members() -> bool:
+	// The owner column aliases an empty count at byte zero.
+	return forma_draft_member(data: b"\x00\x00\x00\x00\x00\x00\x00\x00",group: 0,index: 0)==0xffffffff

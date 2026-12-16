@@ -29,7 +29,7 @@ os.execv(cc, [cc]+[a for a in sys.argv[1:] if a != '-fuse-ld=lld'])
     cc.chmod(0o755)
     os.environ['PATH']=str(tools)+os.pathsep+os.environ['PATH']
 COMMANDS = []
-SOURCES = ['vendor/base/fields.lsrk','vendor/base/cursor.lsrk','vendor/base/number.lsrk','shared.lsrk','shared/properties.lsrk','shared/cases.lsrk','frames/geometry.lsrk','vendor/base/text.lsrk','vendor/base/radix.lsrk','vendor/base/pull.lsrk','frames/ranges.lsrk','frames/box_page.lsrk','frames/scroll_hosts.lsrk']
+SOURCES = ['vendor/base/fields.lsrk','vendor/base/cursor.lsrk','vendor/base/number.lsrk','shared.lsrk','shared/properties.lsrk','shared/cases.lsrk','shared/keys.lsrk','frames/geometry.lsrk','vendor/base/text.lsrk','vendor/base/radix.lsrk','vendor/base/pull.lsrk','frames/ranges.lsrk','frames/box_page.lsrk','frames/scroll_hosts.lsrk']
 
 
 def run(*args, env=None, cwd=None, failure=False):
@@ -176,11 +176,12 @@ def native_imports():
             for module in ['geometry','ranges']}
 
 
-def wasm(path):
+def wasm(path, stack_bytes=None):
     cc=os.environ.get('LASER_WASM_CC','clang')
     os.environ['LA_WASM_CLANG']=cc
     os.environ['LASER_WASM_CC']=str(Path('oracle/wasm-cc.sh').resolve())
-    return build(path,'--target=wasm32','-o',path.with_suffix('.wasm'))
+    args=[] if stack_bytes is None else [f'--wasm-ld-arg=-zstack-size={stack_bytes}']
+    return build(path,'--target=wasm32',*args,'-o',path.with_suffix('.wasm'))
 
 
 INTEGRATED_GROUPS=['styles','generator','engine','captures','computed','ledger','controls','blocks','columns','grid','flex','position','replaced','equivalence']

@@ -1,0 +1,12 @@
+file	line	was	became	reason
+owner.lsrk	2	0	1	mode is assigned from the entry command before dispatch.
+owner.lsrk	2	0	1	phase is assigned by vm_ask before the first reply.
+owner.lsrk	2	0	1	a is assigned from arg0 at every instruction entry.
+owner.lsrk	2	0	1	b is assigned from arg1 at every instruction entry.
+owner.lsrk	2	0	1	c is assigned from arg2 at every instruction entry.
+owner.lsrk	2	0	1	left is assigned by the pop or equality input before use.
+owner.lsrk	2	0	1	right is assigned by the pop or equality input before use.
+owner.lsrk	2	0	1	kind is assigned by the left operand reply before a binary comparison.
+owner.lsrk	2	0	1	x comes from the first kind response, slice length or callback list length.
+owner.lsrk	2	0	1	mark is assigned by vm_arguments or vm_advance before any trim.
+owner.lsrk	2	0	1	slot comes from the store instruction or the mutation_slot reply before checking permission.

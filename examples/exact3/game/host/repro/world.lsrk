@@ -1,0 +1,5 @@
+record Registered:
+	make: fn(u64) -> u32
+
+pub fn mount(entry: Registered, wall: u64) -> u32:
+	return entry.make(wall)

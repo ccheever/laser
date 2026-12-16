@@ -47,7 +47,7 @@ impl SourceLinks {
     }
 
     const fn next(&self, op: usize) -> Self {
-        Self::at(SOURCE_NEXT[self.selector as usize][op])
+        Self::at(SOURCE_ROWS[self.selector as usize][11 + op] as u16)
     }
 
     pub const fn with_viewport(&self) -> Self { self.next(0) }

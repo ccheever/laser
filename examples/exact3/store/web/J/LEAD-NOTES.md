@@ -33,4 +33,15 @@ Import: `from "pointer.lsrk" import SwPointer, sw_pointer_new, sw_pointer_decode
 
 | Row | Rust this replaces | Freed |
 |---|---|---|
-| store/web/src/native/runs/relocate.rs | `Pointer::decode`, `Pointer::encode` and the field reads of a moved value's pointer | relocate.rs stays partial: file maps, the part encoder and copy I/O also wait. `Change` stays a host container of the file and signed byte count `sw_value_change` decides. |
+| store/web/src/native/runs/relocate.rs | Adopted. `Pointer::decode`, `Pointer::encode` and the field reads of a moved value's pointer: `J/transfer.lsrk` decodes each row's pointer into an `SwPointer` the adapter lends (`edit p`), and `sw_transfer_copied` moves it to the copy's file and offset and writes its 20 bytes. The adapter passes K's `p` to the copy unchanged and builds no pointer of its own outside the test seeds. The state words fell from 8 to 4. | relocate.rs stays partial: file maps, the part encoder and copy I/O also wait. `Change` stays a host container of the file and signed byte count. |
+
+## Seam: Job job storage (published)
+
+Import: `from "job.lsrk" import SwJob, SwJobStage, sw_job_none, sw_job_flush, sw_job_merge, sw_job_valid, sw_job_takes, sw_job_inputs, sw_job_after, sw_job_stage_new, sw_job_stage_next` (only the names the file uses).
+See `EXPORTS.md`. Tests: `shared/job_tests.lsrk`; `./check.sh shared`.
+
+| Row | Rust this replaces | Freed |
+|---|---|---|
+| store/web/src/native/runs/write.rs | the published `Job` of a finished job and the job a holder carries | write.rs stays partial: pins, buffers and the part writer also wait. |
+| store/web/src/native/runs/walk.rs | the job a walk runs for | walk.rs stays partial: the part writer and row vectors also wait. |
+| store/web/src/native/runs/slice.rs | `merging()`'s job | slice.rs stays partial: the part writer also waits. |

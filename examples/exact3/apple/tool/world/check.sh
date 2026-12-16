@@ -35,6 +35,9 @@ if [[ $# == 0 || ${1:-} == controls || ${1:-} == simulator ]]; then
         fi
     done
 fi
+if [[ ${1:-} == simulator ]]; then
+    exec python3 -B oracle/controls/simulator.py "${@:2}"
+fi
 if [[ ${1:-} == pipeline ]]; then
     python3 -B oracle/check.py harvest
     exec python3 -B oracle/controls/pipeline.py

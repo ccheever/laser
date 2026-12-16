@@ -1,12 +1,15 @@
 # Text engine integration
 
 The frozen interface and join order are in [PLAN.md](PLAN.md).
-All nine groups were taken by the lead in dependency order. Each row
-remains marked lead because the integrated code still needs the host
-operations in [BLOCKERS.md](BLOCKERS.md). The 37 paths are disjoint.
+Core remains with the lead. The other eight groups are open and ready
+for assignment. Each already has its own directory, tests, coverage
+and adapters from the first integration. Continue that work in place.
+[GROUPS.tsv](GROUPS.tsv) controls assignment. The 37 paths are disjoint.
+A row under needs identifies a dependency, not a scheduling barrier.
+See [BLOCKERS.md](BLOCKERS.md) for the remaining host operations.
 For the latest group and integrated results see [REPORT.md](REPORT.md).
 The original 78 declarations and the new sibling layouts are frozen.
-On 335a4d45 import mutable records, row loans and
+On 3214567e import mutable records, row loans and
 named operations using the modules below. Keep the sibling filenames
 when staging a caller. Direct parent imports are refused. The linked
 program keeps arena functions internal to each invocation.
@@ -44,7 +47,7 @@ need a caller migration. Only coverage.csv establishes a completed row.
 * Import [shared/retirement.lsrk](shared/retirement.lsrk) for `src/work.rs`. Use te_retire_page for each full 256-row Parts page and the final tail after core/parts. te_retire_front borrows its ID. Only te_retire_commit following owner acknowledgement advances the FIFO. Keep a distinct queue per owner and payload type.
 * Import [shared/projection.lsrk](shared/projection.lsrk) for `src/linebreak.rs`. Populate the BreakInput byte map with te_project_byte, recording the original boundary for each visible scalar and terminal sentinel. Use te_project_original for segmentation replies and te_project_strict for CJ classification. Modes 0 to 3 are auto, loose, normal and strict.
 * Import [shared/isolates.lsrk](shared/isolates.lsrk) for `tests/unicode_conformance.rs`. Use te_status_push and te_status_pop for the explicit status stack. A PDF cannot remove an isolate or the root. te_isolate_enter and te_isolate_close maintain the matching PDI and outer link. Use each new link index as the next stack head.
-* Import [shared/utf8_loan.lsrk](shared/utf8_loan.lsrk) for `src/grapheme.rs`, `src/linebreak.rs`. Use te_loan_copy once after base_validate in core/scan. Retain the epoch and immutable snapshot, compare renewed loans with te_loan_same and read through te_loan_byte. End the loan by dropping the owner arena. No host pointers survive a call.
+* [shared/utf8_loan.lsrk](shared/utf8_loan.lsrk) remains available for `src/grapheme.rs` and `src/linebreak.rs` callers that need an owned immutable snapshot of a bounded input. The new [window adapter](oracle/adapter/scan.rs) holds the same immutable Rust str for every loan. Call te_window_open once and renew from job.at for status 3. Preserve job, both states and work across a checkpoint or strictness request. The snapshot API has a u32 length and cannot hold an arbitrary native str.
 
 ### flow
 

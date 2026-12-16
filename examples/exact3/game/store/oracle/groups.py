@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 import os
 import json
-from records import joined_fragment, stage
+from records import joined_fragment, stage, with_operations
 from dependencies import VENDOR
 
 SCHEMA = ['group', 'paths', 'needs', 'ready', 'state']
@@ -97,7 +97,7 @@ def sources(writers):
             assert path not in files, path
             files.append(path)
             info['sources'].append(str(path))
-    return files
+    return with_operations(files)
 
 
 def group_checks(writers, work, run):

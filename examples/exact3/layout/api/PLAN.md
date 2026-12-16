@@ -58,12 +58,13 @@ implement K logic. Product tests and cross-group cases run once their services j
 
 ## Shared contract
 
-Join `shared.lsrk` first, then the production files in group order, then the requested
-tests. Append the lead's projection.lsrk, boundary.lsrk, observation.lsrk, work.lsrk,
+Generate the fields module and private preamble from `shared.lsrk` as
+described below. Start the entry with the preamble, then the production
+files in group order, then the requested tests. Append the lead's projection.lsrk, boundary.lsrk, observation.lsrk, work.lsrk,
 journal.lsrk, roots.lsrk, shaping.lsrk and cold.lsrk after txn and before the tests
 in the full production join. It uses the completed service manifests
-without any adapter source. Use one translation unit until record imports
-preserve identity. Prefix types
+without any adapter source. Each imported record has one declaration in
+fields.lsrk. Keep the sum-dependent records with the sums. Prefix types
 with La, functions with la_, constants with LA_ and discoverable tests with test_la_.
 Use snake case receiver then method, e.g. la_node_key_owner. See README for the full
 name index. Keep helper names group-specific. Private storage records, cursor internals
@@ -171,7 +172,7 @@ implements checkpoint withholding and the scheduling rules.
 The initial shared.lsrk is frozen at 3f127761. Only the lead may amend it.
 Keep private implementation and test types with their group. Use
 shared.lsrk as the single source of exchange types. On compiler
-335a4d45 the aggregate generates two sibling files from this source.
+3214567e the aggregate generates two sibling files from this source.
 
 1. Call oracle/imports.py's modules on the complete text of shared.lsrk.
    Write the returned public definitions in fields.lsrk beside the entry
@@ -225,7 +226,7 @@ LEAD-NOTES.md for automatic discovery. The full `./check.sh` additionally
 uses RUST_TREE, runs each group's check from a scratch copy of its directory, verifies both
 combined targets, probes every shared declaration and runs the lead gate.
 
-The 335a4d45 probe builds 129 of the original 137 record layouts on native64 and
+The 335a4d45 probe built 129 of the original 137 record layouts on native64 and
 wasm32. It passes a constructed value to an imported reader in each
 case. The earlier 9d7587d8 and 91ed8193 builds accepted 39. Booleans
 and nested public records now work. Sums still block LaCalcTerm,
@@ -234,7 +235,8 @@ LaPollResult and LaStepContext. The last contains LaAnswer.
 Keep those eight and the seven sums in the private preamble.
 The other declarations retain all field names, types and order.
 The new LaAcceptedRoot payload for the live directory is an additional
-numeric record. The expanded probe builds 130 of 138 on each target.
+numeric record. The expanded probe builds 130 of 138 on each target with both
+335a4d45 and 3214567e.
 Its space, solver and fragment fields are all u32. Its
 owner lends the row array to la_accepted_read and la_accepted_change.
 The latter writes an old value back into the caller's single row only
@@ -245,3 +247,24 @@ nine groups name only records that now qualify. Constants, private
 functions and sums still require shared source where used. The
 import test records each group's direct references and checks that
 the emitter and the two-target experiment agree.
+
+
+On 3214567e an entry can also construct a local FixedArray of imported
+numeric records with nested numeric fields and pass an edit slice to a
+sibling. Keep the padded array size within 4096 bytes. Include any bool
+state in a separate record passed by value or by edit, outside the row
+slice. See the nested row example in Update 7 of COMPILER.md.
+
+Use oracle/laser_tests.py for lead tests. Pass every intended entry
+explicitly. A successful version 2 report must give one complete entry
+per requested path in order, exit 0, ok true and every test passed.
+Imported test functions run only if the containing file is itself named.
+Seeded failures require complete entries too. Invalidated runs must be
+repeated. The native timeout for lead suites is 3,600,000 ms.
+
+For a consumer of shared/postings.lsrk, name the generated public
+module exchange.lsrk and pass that name as the module argument to
+consumer. This also permits shared/fields.lsrk, the field undo
+operations, to be a sibling. Both the entry and posting module must
+refer to the same generated declarations. The production join without
+these siblings keeps the existing fields.lsrk name.

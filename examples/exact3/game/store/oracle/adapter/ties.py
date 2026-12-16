@@ -46,4 +46,19 @@ struct Queue {
     session: Option<notes::host::Session>,
     locations: Vec<crate::At>,
 }
+
+#[cfg(debug_assertions)]
+impl Work {
+    pub(crate) fn read_charges(&self, slot: u32) -> [u64; 4] {
+        let mut values = [0; 4];
+        assert!(self.inner.ties.borrow_mut().owner().gs_load_charges(0, slot, &mut values).unwrap());
+        values
+    }
+
+    pub(crate) fn write_charges(&self, slot: u32, values: &[u64; 4]) -> u32 {
+        let id = self.inner.ties.borrow_mut().owner().gs_save_charges(0, slot, values).unwrap();
+        assert_ne!(id, u32::MAX, "store column counter capacity exhausted");
+        id
+    }
+}
 '''

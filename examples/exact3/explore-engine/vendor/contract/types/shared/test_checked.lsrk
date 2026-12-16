@@ -1,0 +1,83 @@
+from "checked.lsrk" import CtFileLease, CtCheckedExpr, CtRefusalSite, ct_checked_create, ct_checked_find, ct_checked_edit, ct_checked_lookup, ct_checked_expression, ct_checked_refuse, ct_checked_refusal, ct_checked_seal, ct_checked_release
+
+pub fn test_ct_checked_lifetime() -> bool:
+	facets no_gc, fuel
+	var f: FixedArray[u32, 7]=fixed_new()
+	var e: FixedArray[u32, 18]=fixed_new()
+	if not ct_checked_create(edit file: f.as_mut_slice(), generation: 8, authored: 91, expanded: 93, types: 99): return false
+	var row=CtCheckedExpr(occurrence: 40, scope: 2, ty: 1, purity: 1, external: 0, expanded: 331, span: 9, kind: 10, index: 41)
+	if ct_checked_edit(edit file: f.as_mut_slice(), edit entries: e.as_mut_slice(), generation: 7, row:): return false
+	if not ct_checked_edit(edit file: f.as_mut_slice(), edit entries: e.as_mut_slice(), generation: 8, row:): return false
+	row.scope=3
+	if not ct_checked_edit(edit file: f.as_mut_slice(), edit entries: e.as_mut_slice(), generation: 8, row:): return false
+	row.scope=4
+	if ct_checked_edit(edit file: f.as_mut_slice(), edit entries: e.as_mut_slice(), generation: 8, row:): return false
+	row.scope=3
+	row.purity=2
+	row.external=17
+	row.ty=0
+	if not ct_checked_edit(edit file: f.as_mut_slice(), edit entries: e.as_mut_slice(), generation: 8, row:): return false
+	let hidden=ct_checked_find(file: f.as_slice(), generation: 8)
+	if hidden.status!=3 or ct_checked_seal(edit file: f.as_mut_slice(), generation: 9): return false
+	if not ct_checked_seal(edit file: f.as_mut_slice(), generation: 8): return false
+	if ct_checked_edit(edit file: f.as_mut_slice(), edit entries: e.as_mut_slice(), generation: 8, row:): return false
+	let lease=ct_checked_find(file: f.as_slice(), generation: 8)
+	if lease.generation!=8 or lease.status!=2 or lease.file!=91 or lease.expanded!=93 or lease.types!=99 or lease.expressions!=2 or lease.refusals!=0: return false
+	if ct_checked_lookup(file: f.as_slice(), entries: e.as_slice(), generation: 8, occurrence: 40, scope: 3)!=1: return false
+	if ct_checked_lookup(file: f.as_slice(), entries: e.as_slice(), generation: 8, occurrence: 41, scope: 3)!=4294967295: return false
+	let x=ct_checked_expression(file: f.as_slice(), entries: e.as_slice(), generation: 8, slot: 1)
+	if x.occurrence!=40 or x.scope!=3 or x.purity!=2 or x.external!=17 or x.ty!=0 or x.expanded!=331 or x.span!=9 or x.kind!=10 or x.index!=41: return false
+	let pure=ct_checked_expression(file: f.as_slice(), entries: e.as_slice(), generation: 8, slot: 0)
+	if pure.purity!=1 or pure.external!=0 or pure.ty!=1: return false
+	if ct_checked_release(edit file: f.as_mut_slice(), generation: 7): return false
+	if not ct_checked_release(edit file: f.as_mut_slice(), generation: 8): return false
+	let stale=ct_checked_expression(file: f.as_slice(), entries: e.as_slice(), generation: 8, slot: 0)
+	return stale.ty==4294967293 and ct_checked_lookup(file: f.as_slice(), entries: e.as_slice(), generation: 8, occurrence: 40, scope: 2)==4294967293
+
+pub fn test_ct_checked_refusals() -> bool:
+	var f: FixedArray[u32, 7]=fixed_new()
+	var errors: FixedArray[u32, 14]=fixed_new()
+	if not ct_checked_create(edit file: f.as_mut_slice(), generation: 0, authored: 0, expanded: 4294967295, types: 4294967295): return false
+	if ct_checked_seal(edit file: f.as_mut_slice(), generation: 0): return false
+	var row=CtRefusalSite(code: 0, message: 4, occurrence: 7, line: 3, col: 5, end_col: 9, source_id: 11)
+	if not ct_checked_refuse(edit file: f.as_mut_slice(), edit errors: errors.as_mut_slice(), generation: 0, row:): return false
+	row.code=1
+	if not ct_checked_refuse(edit file: f.as_mut_slice(), edit errors: errors.as_mut_slice(), generation: 0, row:): return false
+	if ct_checked_refuse(edit file: f.as_mut_slice(), edit errors: errors.as_mut_slice(), generation: 0, row:): return false
+	if not ct_checked_seal(edit file: f.as_mut_slice(), generation: 0): return false
+	let lease=ct_checked_find(file: f.as_slice(), generation: 0)
+	let a=ct_checked_refusal(file: f.as_slice(), errors: errors.as_slice(), generation: 0, slot: 0)
+	let b=ct_checked_refusal(file: f.as_slice(), errors: errors.as_slice(), generation: 0, slot: 1)
+	let c=ct_checked_refusal(file: f.as_slice(), errors: errors.as_slice(), generation: 0, slot: 2)
+	if lease.status!=1 or lease.refusals!=2 or a.code!=0 or b.code!=1 or c.code!=4294967295: return false
+	return b.message==4 and b.occurrence==7 and b.line==3 and b.col==5 and b.end_col==9 and b.source_id==11
+
+pub fn test_ct_checked_invalid_input() -> bool:
+	facets no_gc, fuel
+	var f: FixedArray[u32, 7]=fixed_new()
+	var e: FixedArray[u32, 18]=fixed_new()
+	if ct_checked_create(edit file: f.as_mut_slice(), generation: 4294967295, authored: 7, expanded: 8, types: 9): return false
+	if ct_checked_create(edit file: f.as_mut_slice(), generation: 3, authored: 4294967295, expanded: 8, types: 9): return false
+	if not ct_checked_create(edit file: f.as_mut_slice(), generation: 3, authored: 7, expanded: 8, types: 9): return false
+	var row=CtCheckedExpr(occurrence: 0, scope: 0, ty: 1, purity: 3, external: 0, expanded: 20, span: 9, kind: 0, index: 8)
+	if ct_checked_edit(edit file: f.as_mut_slice(), edit entries: e.as_mut_slice(), generation: 3, row:): return false
+	row.purity=1
+	row.occurrence=4294967295
+	if ct_checked_edit(edit file: f.as_mut_slice(), edit entries: e.as_mut_slice(), generation: 3, row:): return false
+	row.occurrence=0
+	row.scope=4294967295
+	if ct_checked_edit(edit file: f.as_mut_slice(), edit entries: e.as_mut_slice(), generation: 3, row:): return false
+	row.scope=0
+	row.kind=11
+	if ct_checked_edit(edit file: f.as_mut_slice(), edit entries: e.as_mut_slice(), generation: 3, row:): return false
+	row.kind=4294967295
+	row.index=4294967295
+	row.ty=4294967293
+	if ct_checked_edit(edit file: f.as_mut_slice(), edit entries: e.as_mut_slice(), generation: 3, row:): return false
+	row.ty=4294967294
+	if not ct_checked_edit(edit file: f.as_mut_slice(), edit entries: e.as_mut_slice(), generation: 3, row:): return false
+	if not ct_checked_seal(edit file: f.as_mut_slice(), generation: 3): return false
+	let lease=ct_checked_find(file: f.as_slice(), generation: 3)
+	let bad=ct_checked_expression(file: f.as_slice(), entries: e.as_slice(), generation: 3, slot: 1)
+	let failed=ct_checked_expression(file: f.as_slice(), entries: e.as_slice(), generation: 3, slot: 0)
+	return lease.expressions==1 and bad.ty==4294967293 and failed.ty==4294967294 and failed.kind==4294967295

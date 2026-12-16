@@ -14,8 +14,7 @@ pub fn forma_theme_classify(s: Slice[u8],tail,dark,has: bool,edit tmp: Slice[u8]
 
 // Legacy shadcn HSL uses a bare triple. A parenthesis indicates
 // that an explicit function was tried already.
-@export_abi
-pub fn forma_theme_hsl(s: Slice[u8],edit tmp: Slice[u8],edit dst: Slice[u8]) -> u32:
+fn forma_theme_hsl(s: Slice[u8],edit tmp: Slice[u8],edit dst: Slice[u8]) -> u32:
 	let n=forma_import_squash(s:,literal: true,edit dst: tmp)
 	if n==FORMA_SHORT: return n
 	if n==0 or forma_xcontains(s: tmp.take(n),c: 40): return 0

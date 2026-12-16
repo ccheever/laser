@@ -12,7 +12,7 @@ apple/tool/src/build/canvas_tests.rs,275,test,untouched,0,,canvas pending
 apple/tool/src/build/captured_inputs.rs,1500,src,untouched,0,,capture pending
 apple/tool/src/build/catalogue.rs,1439,src,partial,2,catalogue/arguments.lsrk,K selects option limits and the first package and target and directory arguments. It emits ordered configuration byte spans and both archive paths or the first failure. Preparation and command execution remain in Rust.
 apple/tool/src/build/catalogue_audit.rs,228,src,untouched,0,,Interface reserved.
-apple/tool/src/build/catalogue_inputs.rs,1487,src,partial,2,catalogue_inputs/inputs.lsrk catalogue_inputs/keys.lsrk catalogue_inputs/loader.lsrk catalogue_inputs/config.lsrk catalogue_inputs/scope.lsrk catalogue_inputs/stream.lsrk catalogue_inputs/watch.lsrk catalogue_inputs/graph.lsrk,K owns the sorted watch index and Cargo graph walk. Rust keeps serde and TOML emission and OS metadata calls
+apple/tool/src/build/catalogue_inputs.rs,1487,src,partial,2,catalogue_inputs/inputs.lsrk catalogue_inputs/keys.lsrk catalogue_inputs/loader.lsrk catalogue_inputs/cargo_config.lsrk catalogue_inputs/scope.lsrk catalogue_inputs/stream.lsrk catalogue_inputs/watch.lsrk catalogue_inputs/graph.lsrk catalogue_inputs/batch.lsrk catalogue_inputs/handoff.lsrk,K owns recipe sets and indexing / discovery publication / watch and read policy / Cargo walk. Rust retains metadata and payload maps and lockfile serialization and host operations
 apple/tool/src/build/catalogue_metadata_tests.rs,949,test,untouched,0,,Direct root_manifest_input cases await at_catalogue_manifest in catalogue
 apple/tool/src/build/catalogue_publication_tests.rs,344,test,untouched,0,,Interface reserved.
 apple/tool/src/build/catalogue_recipe.rs,66,src,partial,2,catalogue_inputs/recipe.lsrk catalogue_inputs/output.lsrk catalogue_inputs/command.lsrk,K selects the completion class and formats outputs. std::process::Command::output provides status and captures. Catalogue still provides three Rust PathBufs.
@@ -34,11 +34,11 @@ apple/tool/src/build/haptics.rs,541,src,complete,2,haptics/hooks.lsrk haptics/se
 apple/tool/src/build/images.rs,238,src,untouched,0,,sources pending
 apple/tool/src/build/motion.rs,73,src,untouched,0,,windows pending
 apple/tool/src/build/native_views.rs,326,src,partial,2,packages/hooks.lsrk packages/directory.lsrk packages/local.lsrk,Swift bytes and discovery continuation and admission. Rust resolves the plan
-apple/tool/src/build/native_views/calls.rs,269,src,partial,2,packages/hooks.lsrk packages/calls.lsrk packages/layout.lsrk packages/registry.lsrk packages/schema.lsrk packages/provider.lsrk,K produces and consumes operation rows. Rust retains them between jobs
+apple/tool/src/build/native_views/calls.rs,269,src,complete,2,packages/hooks.lsrk packages/calls.lsrk packages/layout.lsrk packages/registry.lsrk packages/schema.lsrk packages/provider.lsrk,K generates bindings and creates and consumes the operation rows. Host retains opaque bytes
 apple/tool/src/build/native_views/frameworks.rs,296,src,partial,2,packages/frameworks.lsrk packages/images.lsrk,K owns target and dependency checks and signing arguments. Rust reads plist and tools and stages images
 apple/tool/src/build/native_views/local.rs,1017,src,partial,2,packages/local.lsrk packages/provider.lsrk packages/compile.lsrk,Provider and registration and compiler generation. Rust holds plan checks and host state
 apple/tool/src/build/native_views/registration_tests.rs,239,test,replayed,2,packages/local.lsrk packages/registry.lsrk packages/reuse.lsrk,All three passed through the K archive including relink and clipboard
-apple/tool/src/build/native_views/reuse.rs,239,src,partial,2,packages/reuse.lsrk packages/cache.lsrk packages/interfaces.lsrk,Import paths and argv with a K public interface copy job. New linked check pending
+apple/tool/src/build/native_views/reuse.rs,239,src,partial,2,packages/reuse.lsrk packages/cache.lsrk packages/interfaces.lsrk,Interface staging and compiler argv in K. Rust owns command and file handles
 apple/tool/src/build/native_views/routes.rs,124,src,complete,2,packages/routes.lsrk packages/writer.lsrk,K owns all emitters. Ordered route and callback loans from the caller
 apple/tool/src/build/native_views/sdk.rs,229,src,partial,2,packages/directory.lsrk packages/sdk.lsrk,Directory job and ordered stores and link argv and manifest. Rust drives SwiftPM and resource copies
 apple/tool/src/build/native_views/views.rs,139,src,complete,2,packages/views.lsrk packages/layout.lsrk packages/schema.lsrk,View declarations and conversion on typed schema loans
@@ -176,9 +176,9 @@ apple/tool/tests/motion_ios/probe.rs,1442,test,untouched,0,,windows pending
 apple/tool/tests/motion_ios/probe_round3.rs,1183,test,untouched,0,,windows pending
 apple/tool/tests/native_bar_identifiers.rs,985,test,untouched,0,,forms pending
 apple/tool/tests/native_callbacks.rs,862,test,untouched,0,,capture pending
-apple/tool/tests/native_input_links.rs,124,test,untouched,0,,Symbol fixture runs in Rust. Device products pending
-apple/tool/tests/native_views.rs,726,test,partial,1,packages/directory.lsrk,Two active linked cases. Nine owned simulator cases pending
-apple/tool/tests/native_views/fixture.rs,364,test,partial,2,packages/provider.lsrk packages/views.lsrk packages/calls.lsrk,create supplies typed schema inputs. Document and cold route pending
+apple/tool/tests/native_input_links.rs,124,test,partial,1,symbols/live.lsrk,Active live name fixture passes through K. Device product check pending
+apple/tool/tests/native_views.rs,726,test,partial,1,packages/directory.lsrk,Two active linked cases. Nine require the shared simulator service
+apple/tool/tests/native_views/fixture.rs,364,test,partial,2,packages/provider.lsrk packages/views.lsrk packages/calls.lsrk,Both platforms ran all fixture helpers on staged probes. App launch remains untested
 apple/tool/tests/navigation.rs,868,test,untouched,0,,navigation pending
 apple/tool/tests/navigation/applier_helpers.rs,49,test,untouched,0,,navigation pending
 apple/tool/tests/navigation/dismissal.rs,103,test,untouched,0,,navigation pending
@@ -213,7 +213,7 @@ apple/tool/tests/origin/seed.rs,160,test,untouched,0,,products pending
 apple/tool/tests/origin_prelayout_parked.rs,502,test,untouched,0,,products pending
 apple/tool/tests/origin_startup.rs,665,test,untouched,0,,products pending
 apple/tool/tests/plan_bytes.rs,67,test,replayed,2,ordering/oracle/fixture.lsrk,Both plan budget cases replayed including one added byte. Rust supplies compiled bytes and ledger limits. K checks the ceiling and exact refusal.
-apple/tool/tests/plant_life_world.rs,112,test,partial,1,world/archive.lsrk world/oracle/integration.py,Ignored fixture explicitly run. Bun 1.4.2 rejected by game pin 1.4.5 before the binary assertions
+apple/tool/tests/plant_life_world.rs,112,test,replayed,2,world/archive.lsrk world/oracle/integration.py world/oracle/controls/simulator.py,Unchanged simulator test passed with stock Rust and linked K using Bun 1.4.5. Both apps checked including Hello isolation
 apple/tool/tests/product_paths.rs,707,test,untouched,0,,link pending
 apple/tool/tests/pull_to_refresh.rs,883,test,untouched,0,,lists pending
 apple/tool/tests/ratchet_inputs/catalogue.rs,236,test,untouched,0,,measure pending

@@ -1,3 +1,5 @@
+from "types.lsrk" import EcCost
+
 // The caller transfers a disposable vector. Keep the selection in place
 // so an adversarial order cannot consume the stack.
 fn ec_sift(edit xs: Slice[u64], start, end: u32) -> bool:

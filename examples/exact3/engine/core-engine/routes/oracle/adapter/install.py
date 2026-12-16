@@ -109,6 +109,29 @@ def install(rust,tree,abi,modules):
         path=pkg/'src'/(name+'.rs')
         write(tree/path,globals()[name]((rust/path).read_text()))
 
+    if 'routing' in modules:
+        route_consumers(root/'src')
+
+def route_consumers(src):
+    # Rewire scratch consumer signatures only. Scene storage is still
+    # exact_scene::Rows, created once at the original clone sites.
+    for name in ['publication','publication/structure','native','publish']:
+        path=src/(name+'.rs')
+        code=path.read_text()
+        code=code.replace('tables.sides.entries.clone_from(&entries.rows);',
+                          'tables.sides.entries = entries.rows.scene_rows();')
+        code=code.replace('entries: &Rows<Entry>,', 'entries: &crate::routing::VisitRows,')
+        code=code.replace('entries: entries.clone(),', 'entries: entries.scene_rows(),')
+        code=code.replace('pushed: &BTreeSet<u64>,', 'pushed: &crate::routing::VisitRows,')
+        code=code.replace('entries.pushed', 'entries.rows')
+        code=code.replace('pushed.iter().copied()', 'pushed.pushed_ids()')
+        write(path,code)
+
+    state=src/'state.rs'
+    code=state.read_text().replace('for (id,(e,_)) in &self.entries.rows {',
+        'for (id,(e,_)) in self.entries.rows.iter() {')
+    if code!=state.read_text(): write(state,code)
+
 def dependency():
     return 'mod wire {\n'+part('transport')+'\n}\n'
 
