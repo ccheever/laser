@@ -22,9 +22,20 @@ def prepare():
     text+="\n"+(here/"providers.rs").read_text()
     import receipt
     text=receipt.install(src,text)
-    text=text.replace("writes: VecDeque<Write<T>>","writes: JobQueue<Write<T>>").replace("writes: VecDeque::new()","writes: JobQueue::new()")
+    text=text.replace("writes: VecDeque<Write<T>>","writes: JobWrites<T>").replace("writes: VecDeque::new()","writes: JobWrites::new(session,generation)")
     text=text.replace("use crate::no_std_collections::HashMap;","").replace("collections::{BTreeMap, LinkedList, VecDeque}","collections::LinkedList")
-    text=text.replace("BTreeMap<ShapeTicket, (usize, ShapeInput)>","Vec<(ShapeTicket, (usize, ShapeInput))>")
+    text=text.replace("BTreeMap<ShapeTicket, (usize, ShapeInput)>","Vec<usize>")
+    begin=text.index("if self.tree.mutations().is_none()",text.index("pub fn write("))
+    end=text.index("self.writes.push_back(Box::new(edit));",begin)+len("self.writes.push_back(Box::new(edit));")
+    text=text[:begin]+"""if !self.writes.enqueue(self.tree.mutations().is_some(),Box::new(edit)) {
+            return WriteDisposition::ReadOnly;
+        }"""+text[end:]
+    text=text.replace("generation,\n            ..Default::default()", "generation,\n            inline_cache: InlineCacheSlot::owned(session,generation),\n            ..Default::default()")
+    lines=src/"lines.rs"
+    body=lines.read_text()
+    begin=body.index("#[derive(Default)]\npub struct InlineCacheSlot")
+    end=body.index("#[cfg(test)]",begin)
+    lines.write_text(body[:begin]+(here/"cache_slot.rs").read_text()+body[end:])
     text=text.replace("stack: Vec<ActiveFrame>","stack: FrameStack")
     path.write_text(text+"\n"+(here/"writes.rs").read_text()+"\n"+(here/"stack.rs").read_text())
     import cold

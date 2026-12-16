@@ -21,7 +21,7 @@ if focus:
     files={"retirement.lsrk":["retirement.lsrk"], "checkpoint.lsrk":["checkpoint.lsrk"],
            "scheduler.lsrk":["scheduler.lsrk","cold.lsrk"],"cold.lsrk":["scheduler.lsrk","cold.lsrk"]}.get(focus,files)
     if focus in consumers: files=["checkpoint.lsrk","scheduler.lsrk","cold.lsrk","retirement.lsrk"]
-    if focus not in ("shaping.lsrk","native.lsrk"): inputs=[p for p in inputs if p.parent!=api/"text"]
+    if focus not in ("shaping.lsrk","native.lsrk","services.lsrk"): inputs=[p for p in inputs if p.parent!=api/"text"]
 source = "\n".join(p.read_text() for p in inputs + list(map(Path,files)))
 if focus in ("dispatch.lsrk","handoff.lsrk") or mode=="linked":
     from linked import joined
@@ -29,7 +29,17 @@ if focus in ("dispatch.lsrk","handoff.lsrk") or mode=="linked":
 from consumer import load
 if (not focus and mode!="linked") or focus in consumers:
     live,shared=load(api,out,consumers if not focus else [focus])
-    source=live+source
+    if "exchange.lsrk" in shared:
+        sys.path.insert(0,str(api/"oracle"))
+        from imports import modules, consumer
+        sys.path.pop(0)
+        original=inputs[0].read_text()
+        private,fields,_=modules(original)
+        (out/"exchange.lsrk").write_text(fields)
+        shared["exchange.lsrk"]=hashlib.sha256(fields.encode()).hexdigest()
+        source=consumer(live+private+source[len(original):],fields,module="exchange.lsrk")
+    else:
+        source=live+source
 commands = []
 
 def run(*args, cwd=out, quiet=False):
@@ -180,7 +190,7 @@ def main():
     if focus in ("dispatch.lsrk","handoff.lsrk") or mode=="linked":
         from linked import reachable
         suite=source+"\n"+Path("oracle/dispatch.lsrk").read_text()+"\n"+replay([l for l in lines if l.startswith("name ")])
-        print(test(reachable(suite) if focus else suite))
+        print(test(suite))
         return
     if focus in consumers:
         print(test(source+"\n"+Path("oracle",focus).read_text()+"\n"+replay([l for l in lines if l.startswith("name ")])))
@@ -286,9 +296,7 @@ pub fn test_la_jobs_text_suspension() -> bool:
     from linked import reachable
     old,new="if not reserved or not la_graph_room(fifo:, count: 1):","if not reserved and not la_graph_room(fifo:, count: 1):"
     assert joined.count(old)==1
-    from imports import consumer
-    mutant=reachable(joined.replace(old,new)+"\n"+linked_tests)
-    test(consumer(mutant,(out/"fields.lsrk").read_text()),mutant=True)
+    test(joined.replace(old,new)+"\n"+linked_tests,mutant=True)
     mutations.append((old,new))
     print(len(mutations),"seeded mutations refused")
     sys.path.insert(0,str(here/"oracle/adapter"))

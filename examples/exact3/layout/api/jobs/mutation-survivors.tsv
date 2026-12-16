@@ -10,3 +10,4 @@ view.lsrk	22	1	2	la_saved_changed reads only first and end. The temporary serial
 view.lsrk	22	1	0	la_saved_changed reads only first and end. The temporary serial is discarded and this input row has five words.
 view.lsrk	22	0	1	la_saved_changed ignores the temporary fragment. Only first and end are returned and both indices are in bounds.
 view.lsrk	34	1	0	la_live_bookmark checks fragment and returns first, end and overlay. The temporary page is discarded after the read. Its serial has no consumer.
+services.lsrk	104	status==1	false	The last native frame release is local to a one-row scratch arena. Success already transferred exactly one hold, so release always returns 2 and its only effect is zeroing the local row immediately before the arena is destroyed. The actual lease transfer and failure disposal are tested separately.
