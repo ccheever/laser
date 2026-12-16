@@ -46,3 +46,4 @@ pinned checkout. Run `./check.sh bench` for the temporary filename
 workload. Compare equal batches in alternating order using monotonic
 elapsed times and peak resident memory per process. Retain all samples.
 The oracle and adapter are scaffolding. Neither counts towards K coverage.
+The initial harness comprises 48 Rust and 106 Python lines. No adapter yet.
