@@ -1,9 +1,10 @@
 # Joining inspection
 
-The host directory is a relative link into vendor. Include the four unchanged
+The host directory is a relative link into vendor. Include the five unchanged
 files in sources.order in the root because they share the private HostWriter.
-Use the same board.lsrk from studio/api as archive. Omit the st_declared
-import if that provider has already been inlined by archive.
+The import of st_declared from archive resolves in the combined root.
+Standalone builds stage the same board.lsrk from studio/api. Inline base
+once as in the waits build to expose base_emit to host/identity.
 
 ## For the lead
 

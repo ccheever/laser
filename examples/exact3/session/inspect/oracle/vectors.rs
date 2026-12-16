@@ -422,7 +422,7 @@ fn styles() {
         selection: None,
     };
     let emit = |trace: StyleTrace| {
-        let data = trace::project(&trace, app).unwrap();
+        let data = trace::project(&trace, app, None).unwrap();
         let result = text(&trace, app);
         let mut dst = [0; 2048];
         let n = ffi::ses_style_read(&data, &mut dst).unwrap();
@@ -475,6 +475,7 @@ fn styles() {
         ("μ\u{2003}x", 0, 6),
         ("μ", 0, 1),
         ("μ", 1, 2),
+        ("μ", 1, 1),
         ("x", 1, 0),
         ("a", 0, 2),
         ("x", 0, 0),
@@ -499,6 +500,36 @@ fn styles() {
             }),
         })]);
     }
+    // The first bad span must stop the adapter before the missing file.
+    let first = StyleRange {
+        start: 1,
+        end: 1,
+        ..at(6)
+    };
+    let missing = StyleRange {
+        file: "absent.forma".into(),
+        ..at(7)
+    };
+    std::fs::write("design.forma", "μ").unwrap();
+    let trace = vec![row(StyleOrigin::Token {
+        name: "outer".into(),
+        links: vec![first, missing],
+        binding: Box::new(StyleOrigin::Authored { range: at(10) }),
+    })];
+    let projection = trace::project(
+        &trace,
+        app,
+        Some(|s, start, end| {
+            let n = ffi::ses_inspect_link_status(s.as_bytes(), start, end).unwrap();
+            if n >= 0 {
+                return Ok(());
+            }
+            let mut dst = [0; 256];
+            let len = ffi::ses_inspect_trace_error(n, &mut dst).unwrap();
+            Err(String::from_utf8(dst[..len as usize].to_vec()).unwrap())
+        }),
+    );
+    assert_eq!(projection.unwrap_err(), text(&trace, app).unwrap_err());
 }
 
 mod located;

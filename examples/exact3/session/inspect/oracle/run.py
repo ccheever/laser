@@ -47,6 +47,8 @@ def stage():
         for line in f.read_text().splitlines():
             if line.startswith("from "):
                 file,names=line.split(" import ")
+                # Archive already inlines the Studio provider in the joined library.
+                if file=='from "archive.lsrk"': file='from "board.lsrk"'
                 imports.setdefault(file,[]).extend(names.split(", "))
             else:
                 body.append(line)

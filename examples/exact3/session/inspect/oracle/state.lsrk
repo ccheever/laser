@@ -60,3 +60,32 @@ pub fn test_ses_inspect_matches() -> bool:
 	if f.matches!=1 or f.id!=1: return false
 	let g=ses_inspect_declaration(prior: f, id: 4294967296, declared: false, ordinal: 0, file: b"x", path: b"x", start: 1, end: 2, first: 1, last: 2, component: 0, owner: 2)
 	return g.matches==2 and g.id==1
+
+fn ses_inspect_refusal_case(kind: u32, expected: Slice[u8]) -> bool:
+	var dst: FixedArray[u8, 256]=fixed_new()
+	if ses_inspect_failure(kind:, name: b"x", edit dst: dst.as_mut_slice().take_mut(expected.len-1))!=-1: return false
+	let size=ses_inspect_failure(kind:, name: b"x", edit dst: dst.as_mut_slice().take_mut(expected.len))
+	return size==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+pub fn test_ses_inspect_private_refusals() -> bool:
+	if not ses_inspect_refusal_case(kind: 0, expected: b"x: the source differs from the mounted publication; reopen the app"): return false
+	if not ses_inspect_refusal_case(kind: 1, expected: b"the component use differs from the inspected publication; reopen the app"): return false
+	if not ses_inspect_refusal_case(kind: 2, expected: b"multiple plan nodes share this declaration; rebuild the development host"): return false
+	if not ses_inspect_refusal_case(kind: 3, expected: b"token `x` has no app design place; inspect its package design"): return false
+	if not ses_inspect_refusal_case(kind: 4, expected: b"`x` is no source place; give file:line:col or file:line"): return false
+	if not ses_inspect_refusal_case(kind: 5, expected: b"`x` is no declaration that makes a node; choose a place inside a view's element"): return false
+	if not ses_inspect_refusal_case(kind: 6, expected: b"`x` produced no node; choose a declaration's source position or a rendered test id"): return false
+	var dst: FixedArray[u8, 256]=fixed_new()
+	return ses_inspect_failure(kind: 7, name: b"x", edit dst: dst.as_mut_slice())==-2
+
+pub fn test_ses_inspect_named_refusals() -> bool:
+	var buf: FixedArray[u8, 128]=fixed_new()
+	let current=b"no node is selected; give a target or select a mounted node"
+	let select=b"`a`: the authored site is ambiguous; select a uniquely mounted test id or point"
+	if ses_inspect_absent(reason: 0, query: 2, name: b"", edit dst: buf.as_mut_slice())!=as_i64(current.len): return false
+	if not buf.as_slice().eq_at(0,current): return false
+	if ses_inspect_absent(reason: 2, query: 0, name: b"a", edit dst: buf.as_mut_slice())!=as_i64(select.len): return false
+	if not buf.as_slice().eq_at(0,select): return false
+	if ses_inspect_checkpoint(checkpoint: b"123", edit dst: buf.as_mut_slice().take_mut(3))!=-1: return false
+	if ses_inspect_checkpoint(checkpoint: b"123", edit dst: buf.as_mut_slice())!=4: return false
+	return buf.as_slice().eq_at(0,b"123\n")

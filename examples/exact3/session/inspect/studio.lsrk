@@ -1,4 +1,4 @@
-from "board.lsrk" import st_declared
+from "archive.lsrk" import st_declared
 
 // Operation and input follow exact-studio-api declaration order.
 // An absent set of bounds leaves the running board unchanged.

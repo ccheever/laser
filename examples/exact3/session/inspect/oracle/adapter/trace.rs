@@ -3,8 +3,7 @@
 use exact_style_api::*;
 use std::path::Path;
 
-#[derive(Default)]
-struct Loan(Vec<u8>);
+struct Loan(Vec<u8>, Option<fn(&str, u32, u32) -> Result<(), String>>);
 impl Loan {
     fn word(&mut self, n: u32) {
         self.0.extend(n.to_le_bytes());
@@ -47,9 +46,12 @@ impl Loan {
                 for r in links {
                     self.word(r.start);
                     self.word(r.end);
-                    self.string(
-                        &std::fs::read_to_string(app.join(&r.file)).map_err(|e| e.to_string())?,
-                    );
+                    let source =
+                        std::fs::read_to_string(app.join(&r.file)).map_err(|e| e.to_string())?;
+                    if let Some(check) = self.1 {
+                        check(&source, r.start, r.end)?;
+                    }
+                    self.string(&source);
                     self.range(r);
                 }
             }
@@ -106,8 +108,12 @@ impl Loan {
         }
     }
 }
-pub fn project(trace: &StyleTrace, app: &Path) -> Result<Vec<u8>, String> {
-    let mut b = Loan::default();
+pub fn project(
+    trace: &StyleTrace,
+    app: &Path,
+    check: Option<fn(&str, u32, u32) -> Result<(), String>>,
+) -> Result<Vec<u8>, String> {
+    let mut b = Loan(Vec::new(), check);
     b.len(trace.len());
     for row in trace {
         b.word(row.node);

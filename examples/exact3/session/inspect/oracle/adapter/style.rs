@@ -1,6 +1,13 @@
 mod trace;
+fn check_link(source: &str, start: u32, end: u32) -> Result<(), String> {
+    let n = k::ses_inspect_link_status(source.as_bytes(), start, end).unwrap();
+    if n < 0 {
+        return Err(inspect_string(|buf| k::ses_inspect_trace_error(n, buf)));
+    }
+    Ok(())
+}
 fn text(trace: &StyleTrace, app: &Path) -> Result<String, String> {
-    let src = trace::project(trace, app)?;
+    let src = trace::project(trace, app, Some(check_link))?;
     let mut dst = vec![0; 256];
     loop {
         let n = k::ses_style_read(&src, &mut dst).unwrap();

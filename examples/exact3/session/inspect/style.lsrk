@@ -25,9 +25,13 @@ fn ses_inspect_line(edit w: HostWriter, edit dst: Slice[u8]) -> unit:
 	ses_inspect_put(edit w:, edit dst:, s: b"\n")
 	return
 
-fn ses_inspect_token(source, token: Slice[u8], start, end: u32, edit w: HostWriter, edit dst: Slice[u8]) -> i64:
+// Validate before the host requests the next link. A positive result is
+// the length of the name, including the conditional keyword when present.
+@export_abi
+pub fn ses_inspect_link_status(source: Slice[u8], start, end: u32) -> i64:
 	facets fuel
 	if start>end or end>source.len: return -3
+	if start<source.len and (source[start]&192)==128: return -3
 	let declaration=source.take(end).tail(start)
 	if base_validate(declaration)!=as_u64(declaration.len): return -3
 	var size: u32=0
@@ -37,7 +41,14 @@ fn ses_inspect_token(source, token: Slice[u8], start, end: u32, edit w: HostWrit
 		if cp==58 or cp==61 or base_whitespace(cp): break
 		size=as_u32(step>>32)
 	if size==0: return -4
-	let name=declaration.take(size)
+	return as_i64(size)
+
+fn ses_inspect_token(source, token: Slice[u8], start, end: u32, edit w: HostWriter, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let size=ses_inspect_link_status(source:, start:, end:)
+	if size<0: return size
+	let declaration=source.take(end).tail(start)
+	let name=declaration.take(as_u32(size))
 	ses_inspect_put(edit w:, edit dst:, s: b"  token ")
 	if base_compare(a: name, b: b"when")==0:
 		var bound: u32=0

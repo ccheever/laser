@@ -24,6 +24,7 @@ fn board(r:&Request)->Result<(BoardOp, Option<Bounds>),Diagnostic>{
     """+expr+"Ok((op,bounds))\n}\n"
     code+=item(cli,"fn target(")+item(cli,"fn internal(")
     lookup=(src/"lookup.rs").read_text()
+    code+="use exact_session_host::SourcePosition;\n"+item(lookup,"fn position(")
     lines=lookup[lookup.index("let [line, col, end_line"):lookup.index("let result = json!")]
     code+='fn located_text(file:&str, position:[u32;4], nodes:&Vec<Mounted>)->String {\n'+lines.replace("in &nodes","in nodes")+'text.trim_end().to_string()+"\\n"\n}\n'
     (dest/"private.rs").write_text(code)
