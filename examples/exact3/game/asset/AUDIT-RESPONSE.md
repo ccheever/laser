@@ -218,7 +218,8 @@ is compared by class, and bounds panics compare as one class. The run
 stops at the first difference and prints the input. `evidence.json` records
 the per-entry totals and outcome classes.
 
-The fuzzer found five differences. Each is fixed, and each fix has a check:
+The fuzzer and the probe diff found five differences between K and Rust.
+Each is fixed, and each fix has a check:
 
 1. **Facts probe order.** `ga_fact` used a textbook binary search. Rust's
    `binary_search_by` probes in a different order, so on unsorted decoded
@@ -229,16 +230,15 @@ The fuzzer found five differences. Each is fixed, and each fix has a check:
    `bound()` left K's staging whole. Rust sizes it to the bound again and
    then panics in the next step. `ga_bound` now takes the staging rule as
    an argument. Check: `probe.rs staging_after_bound()`.
-3. **Overflow setting of inlined code.** The fuzzer was built without
-   overflow checks. Rust code that the stock crate inlines into the
-   fuzzer, such as `pixel_bytes`, takes the fuzzer's setting, so stock
-   wrapped where the overlay panicked. `run.sh` now builds the fuzzer
-   with `-C overflow-checks=on`, the setting both crates are built with
-   (WORKAROUNDS: follow the setting the Rust code depends on).
-4. **FrameUnchecked through the shelf.** Under the seeded
-   `FrameUnchecked`, `Shelf::find` takes a grid frame past the last row,
-   and Rust's arithmetic then panics on multiply or add overflow. `ga_rect`
-   has a mode (3) that computes that frame. It returns 3 or 4 where Rust's
+3. **Whole-picture slicing.** See A5: `ga_pixels` prior 2 follows Rust's
+   `pixels_into`. Checks: `probe.rs public_fields()` and the `resized`
+   group.
+4. **FrameUnchecked through the shelf.** In Rust only a shelf's `find`
+   honours the seeded `FrameUnchecked`. K applied it to every seeded
+   catalogue lookup. Under the seed, `Shelf::find` takes a grid frame past
+   the last row, and Rust's arithmetic can then panic on multiply or add
+   overflow. `ga_find` now passes the catalogue seed 0, and `ga_rect` has a
+   mode (3), used only by the shelf, that computes that frame. It returns 3 or 4 where Rust's
    multiply or add would overflow, and the adapter raises the same panic.
    Checks: the `shelfframe` group, and `probe.rs frame_unchecked()` and
    `frame_unchecked_grid()`.
@@ -246,9 +246,12 @@ The fuzzer found five differences. Each is fixed, and each fix has a check:
    panics in Rust with the slice's range message. The adapter now raises
    that message with the same numbers. Check: the `rectpast` group.
 
-The fuzzer also exposed one cost of its own. The stock `named` scans every
-frame of a caller-built grid, so the fuzzer asks it only on entries with at
-most 2^16 frames.
+Two of the fuzzer's own artifacts needed care:
+- Rust code that the stock crate inlines into the fuzzer, such as
+  `pixel_bytes`, takes the fuzzer's overflow setting. `run.sh` therefore
+  builds the fuzzer with `-C overflow-checks=on`, as both crates are built.
+- The stock `named` scans every frame of a caller-built grid, so the fuzzer
+  asks it only on entries with at most 2^16 frames.
 
 Two entries remain weak, and `evidence.json` shows both. Most generated
 Facts cases panic as "not declared" (about one in a million succeeds). Most
