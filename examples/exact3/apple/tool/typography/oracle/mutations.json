@@ -1,10 +1,8 @@
 {
-  "identity": {
+  "geometry.lsrk": {
     "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-    "sha256": "02e9f21f72ade02c20f4bd6e2148cda3c4e867355a9c7fe7965688d32564ccf1"
-  },
-  "files": {
-    "geometry.lsrk": [
+    "sha256": "705879b7e75a7b8e254405946e915b8b453b45efb05825b5e870da06c3e94ddf",
+    "rows": [
       {
         "file": "geometry.lsrk",
         "line": "6",
@@ -12,7 +10,7 @@
         "was": "-",
         "became": "+",
         "result": "refused",
-        "seconds": "3",
+        "seconds": "0",
         "source": "let delta=a-b"
       },
       {
@@ -22,7 +20,7 @@
         "was": "and",
         "became": "or",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "return delta>=0.0-tolerance and delta<=tolerance"
       },
       {
@@ -32,7 +30,7 @@
         "was": "<=",
         "became": "<",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "return delta>=0.0-tolerance and delta<=tolerance"
       },
       {
@@ -42,7 +40,7 @@
         "was": ">=",
         "became": ">",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "return delta>=0.0-tolerance and delta<=tolerance"
       },
       {
@@ -52,7 +50,7 @@
         "was": "-",
         "became": "+",
         "result": "refused",
-        "seconds": "3",
+        "seconds": "0",
         "source": "return delta>=0.0-tolerance and delta<=tolerance"
       },
       {
@@ -62,7 +60,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "return a.len!=0 and a.len==b.len and a.eq_at(0,b)"
       },
       {
@@ -72,7 +70,7 @@
         "was": "!=",
         "became": "==",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "return a.len!=0 and a.len==b.len and a.eq_at(0,b)"
       },
       {
@@ -82,7 +80,7 @@
         "was": "and",
         "became": "or",
         "result": "refused",
-        "seconds": "3",
+        "seconds": "0",
         "source": "return a.len!=0 and a.len==b.len and a.eq_at(0,b)"
       },
       {
@@ -92,7 +90,7 @@
         "was": "and",
         "became": "or",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "return a.len!=0 and a.len==b.len and a.eq_at(0,b)"
       },
       {
@@ -102,7 +100,7 @@
         "was": "0",
         "became": "1",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "return a.len!=0 and a.len==b.len and a.eq_at(0,b)"
       },
       {
@@ -112,7 +110,7 @@
         "was": "pairs.len!=96",
         "became": "false",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "if pairs.len!=96: return 256"
       },
       {
@@ -122,7 +120,7 @@
         "was": "pairs.len!=96",
         "became": "true",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "if pairs.len!=96: return 256"
       },
       {
@@ -132,7 +130,7 @@
         "was": "!=",
         "became": "==",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "if pairs.len!=96: return 256"
       },
       {
@@ -142,7 +140,7 @@
         "was": "256",
         "became": "255",
         "result": "refused",
-        "seconds": "3",
+        "seconds": "0",
         "source": "if pairs.len!=96: return 256"
       },
       {
@@ -152,7 +150,7 @@
         "was": "96",
         "became": "97",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "if pairs.len!=96: return 256"
       },
       {
@@ -162,7 +160,7 @@
         "was": "256",
         "became": "257",
         "result": "refused",
-        "seconds": "3",
+        "seconds": "0",
         "source": "if pairs.len!=96: return 256"
       },
       {
@@ -172,7 +170,7 @@
         "was": "0",
         "became": "1",
         "result": "refused",
-        "seconds": "3",
+        "seconds": "0",
         "source": "var errors: u32=0"
       },
       {
@@ -192,7 +190,7 @@
         "was": "6",
         "became": "7",
         "result": "refused",
-        "seconds": "3",
+        "seconds": "0",
         "source": "for i in 0..<6:"
       },
       {
@@ -202,7 +200,7 @@
         "was": "6",
         "became": "5",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "for i in 0..<6:"
       },
       {
@@ -212,7 +210,7 @@
         "was": "16",
         "became": "17",
         "result": "refused",
-        "seconds": "3",
+        "seconds": "0",
         "source": "let a=f64_from_bits(pairs.read_u64_le(i*16))"
       },
       {
@@ -222,7 +220,7 @@
         "was": "+",
         "became": "-",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "let b=f64_from_bits(pairs.read_u64_le(i*16+8))"
       },
       {
@@ -232,7 +230,7 @@
         "was": "8",
         "became": "7",
         "result": "refused",
-        "seconds": "3",
+        "seconds": "0",
         "source": "let b=f64_from_bits(pairs.read_u64_le(i*16+8))"
       },
       {
@@ -242,7 +240,7 @@
         "was": "8",
         "became": "9",
         "result": "refused",
-        "seconds": "3",
+        "seconds": "0",
         "source": "let b=f64_from_bits(pairs.read_u64_le(i*16+8))"
       },
       {
@@ -252,7 +250,7 @@
         "was": "16",
         "became": "17",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "let b=f64_from_bits(pairs.read_u64_le(i*16+8))"
       },
       {
@@ -262,7 +260,7 @@
         "was": "not",
         "became": "(removed)",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "if not at_typography_close(a:, b:, tolerance: at_typography_width):"
       },
       {
@@ -272,7 +270,7 @@
         "was": "not at_typography_close(a:, b:, tolerance: at_typography_width)",
         "became": "false",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "if not at_typography_close(a:, b:, tolerance: at_typography_width):"
       },
       {
@@ -282,7 +280,7 @@
         "was": "not at_typography_close(a:, b:, tolerance: at_typography_width)",
         "became": "true",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "if not at_typography_close(a:, b:, tolerance: at_typography_width):"
       },
       {
@@ -292,7 +290,7 @@
         "was": "|",
         "became": "&",
         "result": "refused",
-        "seconds": "3",
+        "seconds": "0",
         "source": "errors=errors|(as_u32(1)<<i)"
       },
       {
@@ -302,7 +300,7 @@
         "was": "<<",
         "became": ">>",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "errors=errors|(as_u32(1)<<i)"
       },
       {
@@ -312,7 +310,7 @@
         "was": "1",
         "became": "2",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "errors=errors|(as_u32(1)<<i)"
       },
       {
@@ -322,7 +320,7 @@
         "was": "1",
         "became": "0",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "errors=errors|(as_u32(1)<<i)"
       },
       {
@@ -332,7 +330,7 @@
         "was": "not at_typography_exact(a: baselines, b: expected_baselines)",
         "became": "false",
         "result": "refused",
-        "seconds": "3",
+        "seconds": "0",
         "source": "if not at_typography_exact(a: baselines, b: expected_baselines): errors=errors|64"
       },
       {
@@ -342,7 +340,7 @@
         "was": "not at_typography_exact(a: baselines, b: expected_baselines)",
         "became": "true",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "if not at_typography_exact(a: baselines, b: expected_baselines): errors=errors|64"
       },
       {
@@ -352,7 +350,7 @@
         "was": "not",
         "became": "(removed)",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "if not at_typography_exact(a: baselines, b: expected_baselines): errors=errors|64"
       },
       {
@@ -362,7 +360,7 @@
         "was": "|",
         "became": "&",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "if not at_typography_exact(a: baselines, b: expected_baselines): errors=errors|64"
       },
       {
@@ -372,7 +370,7 @@
         "was": "not",
         "became": "(removed)",
         "result": "refused",
-        "seconds": "3",
+        "seconds": "0",
         "source": "if not at_typography_exact(a: pixels, b: expected_pixels): errors=errors|128"
       },
       {
@@ -382,7 +380,7 @@
         "was": "not at_typography_exact(a: pixels, b: expected_pixels)",
         "became": "false",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "if not at_typography_exact(a: pixels, b: expected_pixels): errors=errors|128"
       },
       {
@@ -392,7 +390,7 @@
         "was": "not at_typography_exact(a: pixels, b: expected_pixels)",
         "became": "true",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "if not at_typography_exact(a: pixels, b: expected_pixels): errors=errors|128"
       },
       {
@@ -402,11 +400,15 @@
         "was": "|",
         "became": "&",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "if not at_typography_exact(a: pixels, b: expected_pixels): errors=errors|128"
       }
-    ],
-    "readback.lsrk": [
+    ]
+  },
+  "readback.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "590c4980afcc2e3e8ac5adda42074c55bff55dacf9ef1c738ec08d12d778fbc4",
+    "rows": [
       {
         "file": "readback.lsrk",
         "line": "5",
@@ -414,7 +416,17 @@
         "was": ">",
         "became": ">=",
         "result": "refused",
-        "seconds": "3",
+        "seconds": "0",
+        "source": "return d>0.0-0.000001 and d<0.000001"
+      },
+      {
+        "file": "readback.lsrk",
+        "line": "5",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "0",
         "source": "return d>0.0-0.000001 and d<0.000001"
       },
       {
@@ -424,7 +436,27 @@
         "was": "!=",
         "became": "==",
         "result": "refused",
-        "seconds": "3",
+        "seconds": "0",
+        "source": "if values.len!=40: return 256"
+      },
+      {
+        "file": "readback.lsrk",
+        "line": "9",
+        "class": "1",
+        "was": "values.len!=40",
+        "became": "true",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if values.len!=40: return 256"
+      },
+      {
+        "file": "readback.lsrk",
+        "line": "9",
+        "class": "1",
+        "was": "values.len!=40",
+        "became": "false",
+        "result": "refused",
+        "seconds": "0",
         "source": "if values.len!=40: return 256"
       },
       {
@@ -432,19 +464,9 @@
         "line": "11",
         "class": "1",
         "was": "not at_typography_near(a: f64_from_bits(values.read_u64_le(0)), b: f64_from_bits(values.read_u64_le(8)))",
-        "became": "false",
-        "result": "refused",
-        "seconds": "2",
-        "source": "if not at_typography_near(a: f64_from_bits(values.read_u64_le(0)), b: f64_from_bits(values.read_u64_le(8))): errors=1"
-      },
-      {
-        "file": "readback.lsrk",
-        "line": "11",
-        "class": "1",
-        "was": "not at_typography_near(a: f64_from_bits(values.read_u64_le(0)), b: f64_from_bits(values.read_u64_le(8)))",
         "became": "true",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "if not at_typography_near(a: f64_from_bits(values.read_u64_le(0)), b: f64_from_bits(values.read_u64_le(8))): errors=1"
       },
       {
@@ -454,7 +476,7 @@
         "was": "not",
         "became": "(removed)",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not at_typography_near(a: f64_from_bits(values.read_u64_le(0)), b: f64_from_bits(values.read_u64_le(8))): errors=1"
       },
       {
@@ -464,7 +486,7 @@
         "was": "not",
         "became": "(removed)",
         "result": "refused",
-        "seconds": "3",
+        "seconds": "0",
         "source": "if not at_typography_close(a: f64_from_bits(values.read_u64_le(16)), b: expected, tolerance: at_typography_width): errors=errors|2"
       },
       {
@@ -474,17 +496,7 @@
         "was": "not at_typography_close(a: f64_from_bits(values.read_u64_le(16)), b: expected, tolerance: at_typography_width)",
         "became": "true",
         "result": "refused",
-        "seconds": "4",
-        "source": "if not at_typography_close(a: f64_from_bits(values.read_u64_le(16)), b: expected, tolerance: at_typography_width): errors=errors|2"
-      },
-      {
-        "file": "readback.lsrk",
-        "line": "13",
-        "class": "1",
-        "was": "not at_typography_close(a: f64_from_bits(values.read_u64_le(16)), b: expected, tolerance: at_typography_width)",
-        "became": "false",
-        "result": "refused",
-        "seconds": "3",
+        "seconds": "0",
         "source": "if not at_typography_close(a: f64_from_bits(values.read_u64_le(16)), b: expected, tolerance: at_typography_width): errors=errors|2"
       },
       {
@@ -494,7 +506,17 @@
         "was": "not",
         "became": "(removed)",
         "result": "refused",
-        "seconds": "4",
+        "seconds": "0",
+        "source": "if not at_typography_close(a: f64_from_bits(values.read_u64_le(24)), b: expected, tolerance: at_typography_width): errors=errors|4"
+      },
+      {
+        "file": "readback.lsrk",
+        "line": "14",
+        "class": "1",
+        "was": "not at_typography_close(a: f64_from_bits(values.read_u64_le(24)), b: expected, tolerance: at_typography_width)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "0",
         "source": "if not at_typography_close(a: f64_from_bits(values.read_u64_le(24)), b: expected, tolerance: at_typography_width): errors=errors|4"
       },
       {
@@ -504,17 +526,17 @@
         "was": "not at_typography_close(a: f64_from_bits(values.read_u64_le(24)), b: expected, tolerance: at_typography_width)",
         "became": "false",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "if not at_typography_close(a: f64_from_bits(values.read_u64_le(24)), b: expected, tolerance: at_typography_width): errors=errors|4"
       },
       {
         "file": "readback.lsrk",
         "line": "19",
         "class": "1",
-        "was": "advances.len!=80",
-        "became": "true",
+        "was": "!=",
+        "became": "==",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "if advances.len!=80: return false"
       },
       {
@@ -524,37 +546,17 @@
         "was": "advances.len!=80",
         "became": "false",
         "result": "refused",
-        "seconds": "2",
-        "source": "if advances.len!=80: return false"
-      },
-      {
-        "file": "readback.lsrk",
-        "line": "19",
-        "class": "1",
-        "was": "!=",
-        "became": "==",
-        "result": "refused",
-        "seconds": "3",
-        "source": "if advances.len!=80: return false"
-      },
-      {
-        "file": "readback.lsrk",
-        "line": "19",
-        "class": "1",
-        "was": "false",
-        "became": "true",
-        "result": "refused",
-        "seconds": "3",
+        "seconds": "0",
         "source": "if advances.len!=80: return false"
       },
       {
         "file": "readback.lsrk",
         "line": "21",
         "class": "1",
-        "was": ">",
-        "became": ">=",
+        "was": "not (w>0.0)",
+        "became": "false",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "if not (w>0.0): return false"
       },
       {
@@ -564,7 +566,7 @@
         "was": "not (w>0.0)",
         "became": "true",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "if not (w>0.0): return false"
       },
       {
@@ -574,7 +576,17 @@
         "was": "not",
         "became": "(removed)",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
+        "source": "if not (w>0.0): return false"
+      },
+      {
+        "file": "readback.lsrk",
+        "line": "21",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "seconds": "0",
         "source": "if not (w>0.0): return false"
       },
       {
@@ -591,30 +603,20 @@
         "file": "readback.lsrk",
         "line": "23",
         "class": "1",
-        "was": "not at_typography_near(a: f64_from_bits(advances.read_u64_le(i*8)), b: w)",
-        "became": "false",
-        "result": "refused",
-        "seconds": "3",
-        "source": "if not at_typography_near(a: f64_from_bits(advances.read_u64_le(i*8)), b: w): return false"
-      },
-      {
-        "file": "readback.lsrk",
-        "line": "23",
-        "class": "1",
-        "was": "not",
-        "became": "(removed)",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if not at_typography_near(a: f64_from_bits(advances.read_u64_le(i*8)), b: w): return false"
-      },
-      {
-        "file": "readback.lsrk",
-        "line": "23",
-        "class": "1",
         "was": "false",
         "became": "true",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
+        "source": "if not at_typography_near(a: f64_from_bits(advances.read_u64_le(i*8)), b: w): return false"
+      },
+      {
+        "file": "readback.lsrk",
+        "line": "23",
+        "class": "1",
+        "was": "not at_typography_near(a: f64_from_bits(advances.read_u64_le(i*8)), b: w)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "0",
         "source": "if not at_typography_near(a: f64_from_bits(advances.read_u64_le(i*8)), b: w): return false"
       },
       {
@@ -624,7 +626,7 @@
         "was": "not at_typography_near(a: f64_from_bits(advances.read_u64_le(i*8)), b: w)",
         "became": "true",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "if not at_typography_near(a: f64_from_bits(advances.read_u64_le(i*8)), b: w): return false"
       },
       {
@@ -634,7 +636,7 @@
         "was": "true",
         "became": "false",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "return true"
       },
       {
@@ -644,7 +646,7 @@
         "was": "!=",
         "became": "==",
         "result": "refused",
-        "seconds": "3",
+        "seconds": "0",
         "source": "if flags.len!=8 or sizes.len!=16: return 256"
       },
       {
@@ -652,9 +654,9 @@
         "line": "31",
         "class": "1",
         "was": "flags.len!=8 or sizes.len!=16",
-        "became": "false",
+        "became": "true",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "if flags.len!=8 or sizes.len!=16: return 256"
       },
       {
@@ -664,17 +666,7 @@
         "was": "or",
         "became": "and",
         "result": "refused",
-        "seconds": "3",
-        "source": "if flags.len!=8 or sizes.len!=16: return 256"
-      },
-      {
-        "file": "readback.lsrk",
-        "line": "31",
-        "class": "1",
-        "was": "flags.len!=8 or sizes.len!=16",
-        "became": "true",
-        "result": "refused",
-        "seconds": "3",
+        "seconds": "0",
         "source": "if flags.len!=8 or sizes.len!=16: return 256"
       },
       {
@@ -684,131 +676,146 @@
         "was": "<",
         "became": "<=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "for i in 0..<4:"
       },
       {
         "file": "readback.lsrk",
         "line": "34",
         "class": "1",
-        "was": "flags[i*2]==0 or flags[i*2]!=flags[i*2+1]",
-        "became": "true",
+        "was": "or",
+        "became": "and",
         "result": "refused",
-        "seconds": "2",
-        "source": "if flags[i*2]==0 or flags[i*2]!=flags[i*2+1]:"
+        "seconds": "0",
+        "source": "if flags[i*2]>2 or flags[i*2+1]>2: return 256"
       },
       {
         "file": "readback.lsrk",
         "line": "34",
         "class": "1",
-        "was": "flags[i*2]==0 or flags[i*2]!=flags[i*2+1]",
+        "was": "flags[i*2]>2 or flags[i*2+1]>2",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
-        "source": "if flags[i*2]==0 or flags[i*2]!=flags[i*2+1]:"
+        "seconds": "0",
+        "source": "if flags[i*2]>2 or flags[i*2+1]>2: return 256"
       },
       {
         "file": "readback.lsrk",
         "line": "34",
         "class": "1",
-        "was": "==",
-        "became": "!=",
+        "was": ">",
+        "became": ">=",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
+        "source": "if flags[i*2]>2 or flags[i*2+1]>2: return 256"
+      },
+      {
+        "file": "readback.lsrk",
+        "line": "35",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "0",
         "source": "if flags[i*2]==0 or flags[i*2]!=flags[i*2+1]:"
       },
       {
         "file": "readback.lsrk",
-        "line": "36",
+        "line": "37",
         "class": "1",
         "was": "not",
         "became": "(removed)",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "if not at_typography_near(a: f64_from_bits(sizes.read_u64_le(0)), b: f64_from_bits(sizes.read_u64_le(8))): errors=errors|16"
       },
       {
         "file": "readback.lsrk",
         "line": "37",
         "class": "1",
+        "was": "not at_typography_near(a: f64_from_bits(sizes.read_u64_le(0)), b: f64_from_bits(sizes.read_u64_le(8)))",
+        "became": "true",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if not at_typography_near(a: f64_from_bits(sizes.read_u64_le(0)), b: f64_from_bits(sizes.read_u64_le(8))): errors=errors|16"
+      },
+      {
+        "file": "readback.lsrk",
+        "line": "38",
+        "class": "1",
         "was": "not",
         "became": "(removed)",
         "result": "refused",
-        "seconds": "3",
+        "seconds": "0",
         "source": "if flags[3]==2 and not at_typography_tabular(advances): errors=errors|32"
       },
       {
         "file": "readback.lsrk",
-        "line": "37",
+        "line": "38",
         "class": "1",
         "was": "flags[3]==2 and not at_typography_tabular(advances)",
         "became": "true",
         "result": "refused",
-        "seconds": "3",
+        "seconds": "0",
         "source": "if flags[3]==2 and not at_typography_tabular(advances): errors=errors|32"
       },
       {
         "file": "readback.lsrk",
-        "line": "37",
+        "line": "38",
         "class": "1",
-        "was": "and",
-        "became": "or",
+        "was": "flags[3]==2 and not at_typography_tabular(advances)",
+        "became": "false",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "if flags[3]==2 and not at_typography_tabular(advances): errors=errors|32"
-      },
-      {
-        "file": "readback.lsrk",
-        "line": "43",
-        "class": "1",
-        "was": "ink!=lines",
-        "became": "true",
-        "result": "refused",
-        "seconds": "2",
-        "source": "if ink!=lines: errors=1"
       },
       {
         "file": "readback.lsrk",
         "line": "44",
         "class": "1",
-        "was": "not at_typography_exact(a: count, b: expected_count)",
-        "became": "false",
+        "was": "ink!=lines",
+        "became": "true",
         "result": "refused",
-        "seconds": "4",
+        "seconds": "0",
+        "source": "if ink!=lines: errors=1"
+      },
+      {
+        "file": "readback.lsrk",
+        "line": "45",
+        "class": "1",
+        "was": "not at_typography_exact(a: count, b: expected_count)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "0",
         "source": "if not at_typography_exact(a: count, b: expected_count): errors=errors|2"
       },
       {
         "file": "readback.lsrk",
-        "line": "45",
-        "class": "1",
-        "was": "not",
-        "became": "(removed)",
-        "result": "refused",
-        "seconds": "2",
-        "source": "if not at_typography_exact(a: mode, b: expected_mode): errors=errors|4"
-      },
-      {
-        "file": "readback.lsrk",
-        "line": "45",
+        "line": "46",
         "class": "1",
         "was": "not at_typography_exact(a: mode, b: expected_mode)",
         "became": "false",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "0",
         "source": "if not at_typography_exact(a: mode, b: expected_mode): errors=errors|4"
       },
       {
         "file": "readback.lsrk",
-        "line": "45",
+        "line": "46",
         "class": "1",
         "was": "not at_typography_exact(a: mode, b: expected_mode)",
         "became": "true",
         "result": "refused",
-        "seconds": "3",
+        "seconds": "0",
         "source": "if not at_typography_exact(a: mode, b: expected_mode): errors=errors|4"
       }
-    ],
-    "reference.lsrk": [
+    ]
+  },
+  "reference.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "fc53965e34dcb2105489ba7e261375425232af04df7d93ab425efb282bcf38dc",
+    "prior_survey": "02e9f21f72ade02c20f4bd6e2148cda3c4e867355a9c7fe7965688d32564ccf1",
+    "rows": [
       {
         "file": "reference.lsrk",
         "line": "3",
@@ -1209,8 +1216,13 @@
         "seconds": "2",
         "source": "if family==2: return at_typography_letter(stage:, index:, edit fields:)"
       }
-    ],
-    "support.lsrk": [
+    ]
+  },
+  "support.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "c40ee47e575ca36265fc7e31e8f5fc7f52914853d89a094e9674fb4b18550bfd",
+    "prior_survey": "02e9f21f72ade02c20f4bd6e2148cda3c4e867355a9c7fe7965688d32564ccf1",
+    "rows": [
       {
         "file": "support.lsrk",
         "line": "7",
@@ -1611,8 +1623,12 @@
         "seconds": "3",
         "source": "return failures!=0 and matched"
       }
-    ],
-    "probes.lsrk": [
+    ]
+  },
+  "probes.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "479aeaa2afe5b3ce7b2d76a971d69566b0cefdaa0ec9c883ceecb5925707efeb",
+    "rows": [
       {
         "file": "probes.lsrk",
         "line": "6",
@@ -1625,47 +1641,27 @@
       },
       {
         "file": "probes.lsrk",
-        "line": "9",
+        "line": "7",
         "class": "1",
-        "was": "true",
-        "became": "false",
-        "result": "refused",
-        "seconds": "2",
-        "source": "while true:"
-      },
-      {
-        "file": "probes.lsrk",
-        "line": "9",
-        "class": "1",
-        "was": "true",
-        "became": "false",
+        "was": "or",
+        "became": "and",
         "result": "refused",
         "seconds": "1",
-        "source": "while true:"
-      },
-      {
-        "file": "probes.lsrk",
-        "line": "11",
-        "class": "1",
-        "was": "found<0",
-        "became": "true",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if found<0: break"
-      },
-      {
-        "file": "probes.lsrk",
-        "line": "14",
-        "class": "1",
-        "was": "first",
-        "became": "true",
-        "result": "refused",
-        "seconds": "2",
-        "source": "if first: break"
+        "source": "if base_validate(source)!=as_u64(source.len) or base_validate(anchor)!=as_u64(anchor.len) or base_validate(replacement)!=as_u64(replacement.len): return -3"
       },
       {
         "file": "probes.lsrk",
         "line": "15",
+        "class": "1",
+        "was": "first",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if first: break"
+      },
+      {
+        "file": "probes.lsrk",
+        "line": "16",
         "class": "1",
         "was": "start==0",
         "became": "false",
@@ -1675,37 +1671,27 @@
       },
       {
         "file": "probes.lsrk",
-        "line": "16",
+        "line": "24",
         "class": "1",
-        "was": "required>as_u64(dst.len)",
-        "became": "false",
+        "was": "<",
+        "became": "<=",
         "result": "refused",
-        "seconds": "2",
-        "source": "if required>as_u64(dst.len): return -2"
-      },
-      {
-        "file": "probes.lsrk",
-        "line": "16",
-        "class": "1",
-        "was": "required>as_u64(dst.len)",
-        "became": "true",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if required>as_u64(dst.len): return -2"
-      },
-      {
-        "file": "probes.lsrk",
-        "line": "19",
-        "class": "1",
-        "was": "true",
-        "became": "false",
-        "result": "refused",
-        "seconds": "1",
-        "source": "while true:"
+        "seconds": "0",
+        "source": "for j in start..<at:"
       },
       {
         "file": "probes.lsrk",
         "line": "31",
+        "class": "1",
+        "was": "first",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if first: break"
+      },
+      {
+        "file": "probes.lsrk",
+        "line": "32",
         "class": "1",
         "was": "<",
         "became": "<=",
@@ -1715,93 +1701,63 @@
       },
       {
         "file": "probes.lsrk",
-        "line": "42",
+        "line": "43",
         "class": "1",
         "was": "==",
         "became": "!=",
         "result": "refused",
         "seconds": "1",
-        "source": "if success!=(index==0 or index==12 or index==17): return false"
-      },
-      {
-        "file": "probes.lsrk",
-        "line": "42",
-        "class": "1",
-        "was": "or",
-        "became": "and",
-        "result": "refused",
-        "seconds": "2",
-        "source": "if success!=(index==0 or index==12 or index==17): return false"
-      },
-      {
-        "file": "probes.lsrk",
-        "line": "42",
-        "class": "1",
-        "was": "success!=(index==0 or index==12 or index==17)",
-        "became": "false",
-        "result": "refused",
-        "seconds": "2",
-        "source": "if success!=(index==0 or index==12 or index==17): return false"
-      },
-      {
-        "file": "probes.lsrk",
-        "line": "42",
-        "class": "1",
-        "was": "!=",
-        "became": "==",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if success!=(index==0 or index==12 or index==17): return false"
-      },
-      {
-        "file": "probes.lsrk",
-        "line": "42",
-        "class": "1",
-        "was": "success!=(index==0 or index==12 or index==17)",
-        "became": "true",
-        "result": "refused",
-        "seconds": "2",
         "source": "if success!=(index==0 or index==12 or index==17): return false"
       },
       {
         "file": "probes.lsrk",
         "line": "43",
         "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if success!=(index==0 or index==12 or index==17): return false"
+      },
+      {
+        "file": "probes.lsrk",
+        "line": "44",
+        "class": "1",
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "3",
+        "seconds": "1",
         "source": "if index==0: return at_typography_matches(message:, required: b\"MULTILINE_LINE_HEIGHT_MEASURE_PASSED\")"
       },
       {
         "file": "probes.lsrk",
-        "line": "46",
+        "line": "45",
         "class": "1",
-        "was": "index==3",
-        "became": "true",
+        "was": "index==1",
+        "became": "false",
         "result": "refused",
-        "seconds": "3",
-        "source": "if index==3: return at_typography_matches(message:, required: b\"FAIL: trimmed height\")"
+        "seconds": "1",
+        "source": "if index==1: return at_typography_matches(message:, required: b\"FAIL: extra height moved ink\")"
       },
       {
         "file": "probes.lsrk",
-        "line": "47",
+        "line": "45",
         "class": "1",
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "2",
-        "source": "if index==4: return at_typography_matches(message:, required: b\"FAIL: padded text needs the full last line\")"
+        "seconds": "1",
+        "source": "if index==1: return at_typography_matches(message:, required: b\"FAIL: extra height moved ink\")"
       },
       {
         "file": "probes.lsrk",
         "line": "47",
         "class": "1",
-        "was": "index==4",
-        "became": "true",
+        "was": "index==3",
+        "became": "false",
         "result": "refused",
         "seconds": "1",
-        "source": "if index==4: return at_typography_matches(message:, required: b\"FAIL: padded text needs the full last line\")"
+        "source": "if index==3: return at_typography_matches(message:, required: b\"FAIL: trimmed height\")"
       },
       {
         "file": "probes.lsrk",
@@ -1810,42 +1766,72 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "1",
+        "source": "if index==4: return at_typography_matches(message:, required: b\"FAIL: padded text needs the full last line\")"
+      },
+      {
+        "file": "probes.lsrk",
+        "line": "48",
+        "class": "1",
+        "was": "index==4",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if index==4: return at_typography_matches(message:, required: b\"FAIL: padded text needs the full last line\")"
+      },
+      {
+        "file": "probes.lsrk",
+        "line": "49",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
         "source": "if index==5: return at_typography_matches(message:, required: b\"FAIL: baseline ink\")"
       },
       {
         "file": "probes.lsrk",
         "line": "49",
         "class": "1",
-        "was": "index==6",
-        "became": "false",
-        "result": "refused",
-        "seconds": "2",
-        "source": "if index==6: return at_typography_matches(message:, required: b\"FAIL: explicit line\")"
-      },
-      {
-        "file": "probes.lsrk",
-        "line": "52",
-        "class": "1",
-        "was": "index==9",
+        "was": "index==5",
         "became": "true",
         "result": "refused",
         "seconds": "1",
-        "source": "if index==9: return at_typography_matches(message:, required: b\"FAIL: natural height\")"
+        "source": "if index==5: return at_typography_matches(message:, required: b\"FAIL: baseline ink\")"
+      },
+      {
+        "file": "probes.lsrk",
+        "line": "49",
+        "class": "1",
+        "was": "index==5",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if index==5: return at_typography_matches(message:, required: b\"FAIL: baseline ink\")"
       },
       {
         "file": "probes.lsrk",
         "line": "52",
         "class": "1",
-        "was": "index==9",
+        "was": "index==8",
         "became": "false",
         "result": "refused",
         "seconds": "1",
-        "source": "if index==9: return at_typography_matches(message:, required: b\"FAIL: natural height\")"
+        "source": "if index==8: return at_typography_matches(message:, required: b\"FAIL: fractional rows\")"
       },
       {
         "file": "probes.lsrk",
         "line": "53",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if index==9: return at_typography_matches(message:, required: b\"FAIL: natural height\")"
+      },
+      {
+        "file": "probes.lsrk",
+        "line": "54",
         "class": "1",
         "was": "index==10",
         "became": "false",
@@ -1857,78 +1843,58 @@
         "file": "probes.lsrk",
         "line": "54",
         "class": "1",
-        "was": "index==11",
+        "was": "index==10",
         "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if index==10: return at_typography_matches(message:, required: b\"FAIL: native height\")"
+      },
+      {
+        "file": "probes.lsrk",
+        "line": "55",
+        "class": "1",
+        "was": "index==11",
+        "became": "false",
         "result": "refused",
         "seconds": "1",
         "source": "if index==11:"
       },
       {
         "file": "probes.lsrk",
-        "line": "54",
+        "line": "55",
         "class": "1",
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "1",
         "source": "if index==11:"
-      },
-      {
-        "file": "probes.lsrk",
-        "line": "56",
-        "class": "1",
-        "was": "index==12",
-        "became": "false",
-        "result": "refused",
-        "seconds": "3",
-        "source": "if index==12: return at_typography_matches(message:, required: b\"SELECTION_BOUNDS_PASSED\")"
       },
       {
         "file": "probes.lsrk",
         "line": "57",
         "class": "1",
-        "was": "index==13",
+        "was": "index==12",
         "became": "true",
         "result": "refused",
-        "seconds": "2",
-        "source": "if index==13: return at_typography_matches(message:, required: b\"bad selection bounds\")"
+        "seconds": "1",
+        "source": "if index==12: return at_typography_matches(message:, required: b\"SELECTION_BOUNDS_PASSED\")"
       },
       {
         "file": "probes.lsrk",
-        "line": "58",
+        "line": "59",
         "class": "1",
         "was": "index==14",
         "became": "true",
         "result": "refused",
-        "seconds": "2",
-        "source": "if index==14: return at_typography_matches(message:, required: b\"bad custom break\")"
-      },
-      {
-        "file": "probes.lsrk",
-        "line": "58",
-        "class": "1",
-        "was": "==",
-        "became": "!=",
-        "result": "refused",
-        "seconds": "2",
-        "source": "if index==14: return at_typography_matches(message:, required: b\"bad custom break\")"
-      },
-      {
-        "file": "probes.lsrk",
-        "line": "59",
-        "class": "1",
-        "was": "==",
-        "became": "!=",
-        "result": "refused",
         "seconds": "1",
-        "source": "if index==15 or index==16: return at_typography_matches(message:, required: b\"bad projected selection\")"
+        "source": "if index==14: return at_typography_matches(message:, required: b\"bad custom break\")"
       },
       {
         "file": "probes.lsrk",
-        "line": "59",
+        "line": "60",
         "class": "1",
-        "was": "or",
-        "became": "and",
+        "was": "==",
+        "became": "!=",
         "result": "refused",
         "seconds": "1",
         "source": "if index==15 or index==16: return at_typography_matches(message:, required: b\"bad projected selection\")"
@@ -1937,11 +1903,11 @@
         "file": "probes.lsrk",
         "line": "60",
         "class": "1",
-        "was": "index==17",
+        "was": "index==15 or index==16",
         "became": "true",
         "result": "refused",
-        "seconds": "2",
-        "source": "if index==17: return at_typography_matches(message:, required: b\"RECYCLED_LABEL_PASSED\")"
+        "seconds": "1",
+        "source": "if index==15 or index==16: return at_typography_matches(message:, required: b\"bad projected selection\")"
       },
       {
         "file": "probes.lsrk",
@@ -1950,42 +1916,32 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "1",
+        "source": "if index==17: return at_typography_matches(message:, required: b\"RECYCLED_LABEL_PASSED\")"
+      },
+      {
+        "file": "probes.lsrk",
+        "line": "62",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
         "source": "if index==18: return at_typography_matches(message:, required: b\"poolRemovedView must clear attributedText\")"
       },
       {
         "file": "probes.lsrk",
-        "line": "62",
+        "line": "63",
         "class": "1",
         "was": "index<=22",
         "became": "true",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "1",
         "source": "if index<=22: return at_typography_matches(message:, required: b\"stale NSParagraphStyle lineHeight retained\")"
       },
       {
         "file": "probes.lsrk",
-        "line": "62",
-        "class": "1",
-        "was": "<=",
-        "became": "<",
-        "result": "refused",
-        "seconds": "2",
-        "source": "if index<=22: return at_typography_matches(message:, required: b\"stale NSParagraphStyle lineHeight retained\")"
-      },
-      {
-        "file": "probes.lsrk",
-        "line": "70",
-        "class": "1",
-        "was": "index>22",
-        "became": "true",
-        "result": "refused",
-        "seconds": "2",
-        "source": "if index>22: return 0xffffffff"
-      },
-      {
-        "file": "probes.lsrk",
-        "line": "70",
+        "line": "71",
         "class": "1",
         "was": ">",
         "became": ">=",
@@ -1995,23 +1951,897 @@
       },
       {
         "file": "probes.lsrk",
-        "line": "72",
+        "line": "71",
+        "class": "1",
+        "was": "index>22",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if index>22: return 0xffffffff"
+      },
+      {
+        "file": "probes.lsrk",
+        "line": "75",
+        "class": "1",
+        "was": "index>=17",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if index>=17: prefix=recycled.len"
+      },
+      {
+        "file": "probes.lsrk",
+        "line": "75",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if index>=17: prefix=recycled.len"
+      },
+      {
+        "file": "probes.lsrk",
+        "line": "77",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if required>as_u64(dst.len) or required==0xffffffff: return 0xffffffff"
+      },
+      {
+        "file": "probes.lsrk",
+        "line": "77",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if required>as_u64(dst.len) or required==0xffffffff: return 0xffffffff"
+      },
+      {
+        "file": "probes.lsrk",
+        "line": "79",
         "class": "1",
         "was": "index<17",
         "became": "false",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "1",
         "source": "if index<17:"
       },
       {
         "file": "probes.lsrk",
-        "line": "72",
+        "line": "79",
+        "class": "1",
+        "was": "index<17",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if index<17:"
+      },
+      {
+        "file": "probes.lsrk",
+        "line": "79",
         "class": "1",
         "was": "<",
         "became": "<=",
         "result": "refused",
         "seconds": "1",
         "source": "if index<17:"
+      }
+    ]
+  },
+  "runner.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "ae7ad3510ee6cc00bbafc9125da987523fb020e0679fafd1546149d5ba061809",
+    "prior_survey": "9f28b6f0cb3a21f5d19162126591b3da0d7eaaf607a9fd941dbac404cef7f2ed",
+    "rows": [
+      {
+        "file": "runner.lsrk",
+        "line": "7",
+        "class": "1",
+        "was": "job.len!=4 or (family!=2 and family!=3)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if job.len!=4 or (family!=2 and family!=3): return false"
+      },
+      {
+        "file": "runner.lsrk",
+        "line": "7",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if job.len!=4 or (family!=2 and family!=3): return false"
+      },
+      {
+        "file": "runner.lsrk",
+        "line": "7",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if job.len!=4 or (family!=2 and family!=3): return false"
+      },
+      {
+        "file": "runner.lsrk",
+        "line": "7",
+        "class": "1",
+        "was": "job.len!=4 or (family!=2 and family!=3)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if job.len!=4 or (family!=2 and family!=3): return false"
+      },
+      {
+        "file": "runner.lsrk",
+        "line": "8",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if operation==0 or operation>18 or operation!=job[0] or sequence!=job[3]: return false"
+      },
+      {
+        "file": "runner.lsrk",
+        "line": "8",
+        "class": "1",
+        "was": "operation==0 or operation>18 or operation!=job[0] or sequence!=job[3]",
+        "became": "false",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if operation==0 or operation>18 or operation!=job[0] or sequence!=job[3]: return false"
+      },
+      {
+        "file": "runner.lsrk",
+        "line": "8",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if operation==0 or operation>18 or operation!=job[0] or sequence!=job[3]: return false"
+      },
+      {
+        "file": "runner.lsrk",
+        "line": "9",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if sequence==0xffffffff: return false"
+      },
+      {
+        "file": "runner.lsrk",
+        "line": "11",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if at_typography_presented(family:, ordinal: cursor)==0xffffffffffffffff and cursor!=0:"
+      },
+      {
+        "file": "runner.lsrk",
+        "line": "11",
+        "class": "1",
+        "was": "at_typography_presented(family:, ordinal: cursor)==0xffffffffffffffff and cursor!=0",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if at_typography_presented(family:, ordinal: cursor)==0xffffffffffffffff and cursor!=0:"
+      },
+      {
+        "file": "runner.lsrk",
+        "line": "11",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if at_typography_presented(family:, ordinal: cursor)==0xffffffffffffffff and cursor!=0:"
+      },
+      {
+        "file": "runner.lsrk",
+        "line": "11",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if at_typography_presented(family:, ordinal: cursor)==0xffffffffffffffff and cursor!=0:"
+      },
+      {
+        "file": "runner.lsrk",
+        "line": "12",
+        "class": "1",
+        "was": "at_typography_presented(family:, ordinal: cursor-1)==0xffffffffffffffff or operation<15",
+        "became": "true",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if at_typography_presented(family:, ordinal: cursor-1)==0xffffffffffffffff or operation<15: return false"
+      },
+      {
+        "file": "runner.lsrk",
+        "line": "14",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if failed and operation!=16:"
+      },
+      {
+        "file": "runner.lsrk",
+        "line": "17",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if operation<=6 or operation==18: next=0"
+      },
+      {
+        "file": "runner.lsrk",
+        "line": "17",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if operation<=6 or operation==18: next=0"
+      },
+      {
+        "file": "runner.lsrk",
+        "line": "17",
+        "class": "1",
+        "was": "<=",
+        "became": "<",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if operation<=6 or operation==18: next=0"
+      },
+      {
+        "file": "runner.lsrk",
+        "line": "17",
+        "class": "1",
+        "was": "operation<=6 or operation==18",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if operation<=6 or operation==18: next=0"
+      },
+      {
+        "file": "runner.lsrk",
+        "line": "18",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "refused",
+        "seconds": "4",
+        "source": "if operation>=11 and operation<=14: next=15"
+      },
+      {
+        "file": "runner.lsrk",
+        "line": "18",
+        "class": "1",
+        "was": "operation>=11 and operation<=14",
+        "became": "true",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if operation>=11 and operation<=14: next=15"
+      },
+      {
+        "file": "runner.lsrk",
+        "line": "19",
+        "class": "1",
+        "was": "operation==13",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "else if operation==13:"
+      },
+      {
+        "file": "runner.lsrk",
+        "line": "19",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "else if operation==13:"
+      },
+      {
+        "file": "runner.lsrk",
+        "line": "25",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if (job[1]/count)%3==0: next=15"
+      },
+      {
+        "file": "runner.lsrk",
+        "line": "26",
+        "class": "1",
+        "was": "operation==14",
+        "became": "true",
+        "result": "refused",
+        "seconds": "0",
+        "source": "else if operation==14: next=13"
+      },
+      {
+        "file": "runner.lsrk",
+        "line": "26",
+        "class": "1",
+        "was": "operation==14",
+        "became": "false",
+        "result": "refused",
+        "seconds": "0",
+        "source": "else if operation==14: next=13"
+      },
+      {
+        "file": "runner.lsrk",
+        "line": "27",
+        "class": "1",
+        "was": "operation==16",
+        "became": "false",
+        "result": "refused",
+        "seconds": "0",
+        "source": "else if operation==16:"
+      },
+      {
+        "file": "runner.lsrk",
+        "line": "27",
+        "class": "1",
+        "was": "operation==16",
+        "became": "true",
+        "result": "refused",
+        "seconds": "0",
+        "source": "else if operation==16:"
+      },
+      {
+        "file": "runner.lsrk",
+        "line": "27",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "else if operation==16:"
+      },
+      {
+        "file": "runner.lsrk",
+        "line": "30",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if ((row>>16)&255)==0: next=8"
+      },
+      {
+        "file": "runner.lsrk",
+        "line": "30",
+        "class": "1",
+        "was": "((row>>16)&255)==0",
+        "became": "true",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if ((row>>16)&255)==0: next=8"
+      },
+      {
+        "file": "runner.lsrk",
+        "line": "30",
+        "class": "1",
+        "was": "((row>>16)&255)==0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if ((row>>16)&255)==0: next=8"
+      },
+      {
+        "file": "runner.lsrk",
+        "line": "31",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if row==0xffffffffffffffff: next=17"
+      },
+      {
+        "file": "runner.lsrk",
+        "line": "32",
+        "class": "1",
+        "was": "job[2]!=0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if job[2]!=0: next=18"
+      },
+      {
+        "file": "runner.lsrk",
+        "line": "32",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if job[2]!=0: next=18"
+      },
+      {
+        "file": "runner.lsrk",
+        "line": "32",
+        "class": "1",
+        "was": "job[2]!=0",
+        "became": "true",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if job[2]!=0: next=18"
+      },
+      {
+        "file": "runner.lsrk",
+        "line": "33",
+        "class": "1",
+        "was": "operation==18",
+        "became": "false",
+        "result": "refused",
+        "seconds": "0",
+        "source": "else if operation==18:"
+      },
+      {
+        "file": "runner.lsrk",
+        "line": "33",
+        "class": "1",
+        "was": "operation==18",
+        "became": "true",
+        "result": "refused",
+        "seconds": "0",
+        "source": "else if operation==18:"
+      },
+      {
+        "file": "runner.lsrk",
+        "line": "37",
+        "class": "1",
+        "was": "operation==16 and (job[2]&0x80000000)!=0",
+        "became": "true",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if operation==16 and (job[2]&0x80000000)!=0:"
+      },
+      {
+        "file": "runner.lsrk",
+        "line": "37",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if operation==16 and (job[2]&0x80000000)!=0:"
+      },
+      {
+        "file": "runner.lsrk",
+        "line": "42",
+        "class": "1",
+        "was": "true",
+        "became": "false",
+        "result": "refused",
+        "seconds": "0",
+        "source": "return true"
+      }
+    ]
+  },
+  "sizes.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "5fe3f679ef03e3444509620b2a0b2453457fb3432110289fa499db81a1b66e8a",
+    "prior_survey": "0044a0f70d451db54e66d4fb1a96857ce16b98853898eb2db75d95e4616538f6",
+    "rows": [
+      {
+        "file": "sizes.lsrk",
+        "line": "4",
+        "class": "2",
+        "was": "&",
+        "became": "|",
+        "result": "refused",
+        "seconds": "0",
+        "source": "let exponent=as_u32((bits>>52)&2047)"
+      },
+      {
+        "file": "sizes.lsrk",
+        "line": "5",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if (bits>>63)!=0 or exponent<1017: return 0"
+      },
+      {
+        "file": "sizes.lsrk",
+        "line": "5",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if (bits>>63)!=0 or exponent<1017: return 0"
+      },
+      {
+        "file": "sizes.lsrk",
+        "line": "5",
+        "class": "1",
+        "was": "(bits>>63)!=0 or exponent<1017",
+        "became": "true",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if (bits>>63)!=0 or exponent<1017: return 0"
+      },
+      {
+        "file": "sizes.lsrk",
+        "line": "5",
+        "class": "1",
+        "was": "(bits>>63)!=0 or exponent<1017",
+        "became": "false",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if (bits>>63)!=0 or exponent<1017: return 0"
+      },
+      {
+        "file": "sizes.lsrk",
+        "line": "5",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if (bits>>63)!=0 or exponent<1017: return 0"
+      },
+      {
+        "file": "sizes.lsrk",
+        "line": "6",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if exponent>=1049: return 0xffffffff"
+      },
+      {
+        "file": "sizes.lsrk",
+        "line": "6",
+        "class": "1",
+        "was": "exponent>=1049",
+        "became": "false",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if exponent>=1049: return 0xffffffff"
+      },
+      {
+        "file": "sizes.lsrk",
+        "line": "6",
+        "class": "1",
+        "was": "exponent>=1049",
+        "became": "true",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if exponent>=1049: return 0xffffffff"
+      },
+      {
+        "file": "sizes.lsrk",
+        "line": "15",
+        "class": "1",
+        "was": "rows.len%9!=0",
+        "became": "true",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if rows.len%9!=0: return false"
+      },
+      {
+        "file": "sizes.lsrk",
+        "line": "15",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if rows.len%9!=0: return false"
+      },
+      {
+        "file": "sizes.lsrk",
+        "line": "15",
+        "class": "1",
+        "was": "rows.len%9!=0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if rows.len%9!=0: return false"
+      },
+      {
+        "file": "sizes.lsrk",
+        "line": "15",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if rows.len%9!=0: return false"
+      },
+      {
+        "file": "sizes.lsrk",
+        "line": "19",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "for i in 0..<rows.len/9:"
+      },
+      {
+        "file": "sizes.lsrk",
+        "line": "21",
+        "class": "1",
+        "was": "rows[p]>3",
+        "became": "true",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if rows[p]>3: return false"
+      },
+      {
+        "file": "sizes.lsrk",
+        "line": "21",
+        "class": "1",
+        "was": "rows[p]>3",
+        "became": "false",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if rows[p]>3: return false"
+      },
+      {
+        "file": "sizes.lsrk",
+        "line": "21",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if rows[p]>3: return false"
+      },
+      {
+        "file": "sizes.lsrk",
+        "line": "21",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if rows[p]>3: return false"
+      },
+      {
+        "file": "sizes.lsrk",
+        "line": "22",
+        "class": "1",
+        "was": "rows[p]==3",
+        "became": "true",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if rows[p]==3:"
+      },
+      {
+        "file": "sizes.lsrk",
+        "line": "22",
+        "class": "1",
+        "was": "rows[p]==3",
+        "became": "false",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if rows[p]==3:"
+      },
+      {
+        "file": "sizes.lsrk",
+        "line": "22",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if rows[p]==3:"
+      },
+      {
+        "file": "sizes.lsrk",
+        "line": "23",
+        "class": "2",
+        "was": "+",
+        "became": "-",
+        "result": "refused",
+        "seconds": "0",
+        "source": "let bits=rows.read_u64_le(p+1)"
+      },
+      {
+        "file": "sizes.lsrk",
+        "line": "24",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if ((bits>>52)&2047)==2047: return false"
+      },
+      {
+        "file": "sizes.lsrk",
+        "line": "24",
+        "class": "1",
+        "was": "((bits>>52)&2047)==2047",
+        "became": "false",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if ((bits>>52)&2047)==2047: return false"
+      },
+      {
+        "file": "sizes.lsrk",
+        "line": "24",
+        "class": "1",
+        "was": "((bits>>52)&2047)==2047",
+        "became": "true",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if ((bits>>52)&2047)==2047: return false"
+      },
+      {
+        "file": "sizes.lsrk",
+        "line": "24",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if ((bits>>52)&2047)==2047: return false"
+      },
+      {
+        "file": "sizes.lsrk",
+        "line": "26",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if used==0:"
+      },
+      {
+        "file": "sizes.lsrk",
+        "line": "26",
+        "class": "1",
+        "was": "used==0",
+        "became": "true",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if used==0:"
+      },
+      {
+        "file": "sizes.lsrk",
+        "line": "26",
+        "class": "1",
+        "was": "used==0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if used==0:"
+      },
+      {
+        "file": "sizes.lsrk",
+        "line": "29",
+        "class": "1",
+        "was": "key!=first",
+        "became": "false",
+        "result": "refused",
+        "seconds": "0",
+        "source": "else if key!=first:"
+      },
+      {
+        "file": "sizes.lsrk",
+        "line": "29",
+        "class": "1",
+        "was": "key!=first",
+        "became": "true",
+        "result": "refused",
+        "seconds": "0",
+        "source": "else if key!=first:"
+      },
+      {
+        "file": "sizes.lsrk",
+        "line": "29",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "0",
+        "source": "else if key!=first:"
+      },
+      {
+        "file": "sizes.lsrk",
+        "line": "30",
+        "class": "1",
+        "was": "used==1",
+        "became": "true",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if used==1:"
+      },
+      {
+        "file": "sizes.lsrk",
+        "line": "30",
+        "class": "1",
+        "was": "used==1",
+        "became": "false",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if used==1:"
+      },
+      {
+        "file": "sizes.lsrk",
+        "line": "30",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if used==1:"
+      },
+      {
+        "file": "sizes.lsrk",
+        "line": "33",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "seconds": "0",
+        "source": "else if key!=second: return false"
+      },
+      {
+        "file": "sizes.lsrk",
+        "line": "33",
+        "class": "1",
+        "was": "key!=second",
+        "became": "false",
+        "result": "refused",
+        "seconds": "0",
+        "source": "else if key!=second: return false"
+      },
+      {
+        "file": "sizes.lsrk",
+        "line": "33",
+        "class": "1",
+        "was": "key!=second",
+        "became": "true",
+        "result": "refused",
+        "seconds": "0",
+        "source": "else if key!=second: return false"
+      },
+      {
+        "file": "sizes.lsrk",
+        "line": "33",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "0",
+        "source": "else if key!=second: return false"
+      },
+      {
+        "file": "sizes.lsrk",
+        "line": "34",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "return used==2"
       }
     ]
   }

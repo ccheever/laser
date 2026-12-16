@@ -1,6 +1,6 @@
-"""Link the original geometry test and detect an adapter returning the Rust answer."""
-import os, subprocess
+"""Verify both invocation and result consumption for each local adapter entry."""
 from pathlib import Path
+import re, subprocess
 
 def integration(work, tests, args, run):
     line=(tests/"typography/line_height.rs").read_text()
@@ -9,21 +9,41 @@ def integration(work, tests, args, run):
     common=ref[ref.index("fn exact("):ref.index("fn mask(")]
     original=(work/"reference.inc").read_text().split("fn harvested_geometry")[0]
     wrapper=Path("oracle/adapter/geometry.rs").read_text()
-    results=[]
-    for bypass in (False, True):
-        bindings=(work/"abi/typography.rs").read_text()
-        call="LaserError::from_status(st)?;"
-        assert call in bindings
-        bindings=bindings.replace(call,call+' eprintln!("geometry K returned");')
-        program='use serde_json::{json,Value};\nmod k {\n'+bindings+'}\n'+common+case
-        program+=original if bypass else wrapper
+    entries=re.findall(r"^fn (\w+)\(",wrapper,re.M)
+    assert entries==["geometry"]
+    source=(work/"abi/typography.rs").read_text()
+    start=source.index("pub fn at_typography_geometry(")
+    end=source.index("    Ok(out_ret)",start)
+    bindings=source[:end]+'    eprintln!("geometry K returned");\n'+source[end:]
+    name=case.split("fn ")[1].split("(")[0]
+    observed={}
+    for variant in ("stock","adapter","skip","ignore","fault"):
+        module=bindings
+        if variant in ("ignore","fault"):
+            module=module.replace('eprintln!("geometry K returned");',
+                                  'eprintln!("geometry K returned"); out_ret ^= 1;')
+        body=wrapper
+        if variant in ("stock","skip"): body=original
+        if variant=="ignore":
+            body=original.replace("fn geometry(","fn fallback(")+wrapper.replace(
+                "assert!(flags < 256);","return fallback(row);")
+        program='use serde_json::{json,Value};\nmod k {\n'+module+'}\n'+common+case+body
         (work/"adapted.rs").write_text(program)
         run(args+["--test","adapted.rs","-L",".","-lstatic=typography","-o","adapted"])
-        out=run(["./adapted","--nocapture"],both=True)
-        assert "1 passed" in out
-        calls=out.count("geometry K returned")
-        assert (calls==6) if not bypass else (calls==0)
-        results.append(calls)
+        p=subprocess.run(["./adapted","--nocapture"],cwd=work,text=True,capture_output=True)
+        log=p.stdout+p.stderr
+        assert name in log and "running 1 test" in log,log[-500:]
+        observed[variant]=dict(calls=log.count("geometry K returned"),exit=p.returncode)
+        if variant=="fault":
+            assert p.returncode and "1 failed" in log and "assertion failed" in log,log[-600:]
+        else:
+            assert p.returncode==0 and "1 passed" in log,log[-500:]
+    calls=observed["adapter"]["calls"]
+    assert calls>0 and observed["fault"]["calls"]>0
+    # A correct wrapper must pass the untouched test, make a K call and
+    # fail that test when the generated ABI's successful result is altered.
+    refused={"skip":observed["skip"]["calls"]==0,
+             "ignore":observed["ignore"]["calls"]==calls and observed["ignore"]["exit"]==0}
+    assert all(refused.values())
     return dict(command="rustc --test adapted.rs -L . -lstatic=typography; ./adapted --nocapture",
-                original_test=case.split("fn ")[1].split("(")[0],calls=results[0],bypass_calls=results[1],
-                entries=1,refused=int(results[1]!=results[0]))
+                original_test=name,calls=calls,entries=len(entries),refused=sum(refused.values()),runs=observed)
