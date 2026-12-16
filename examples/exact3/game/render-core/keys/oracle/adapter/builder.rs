@@ -9,8 +9,17 @@ impl Default for TableBuilder {
     }
 }
 
+fn wire_end(start: usize, selection: &Selection) -> usize {
+    let end = start.checked_add(48)
+        .and_then(|n| n.checked_add(selection.name.len()))
+        .and_then(|n| n.checked_add(selection.words.len().checked_mul(4)?))
+        .expect("shader row size overflow");
+    u32::try_from(end).expect("shader table exceeds the portable storage limit");
+    end
+}
+
 fn single(selection: &Selection, row: Row) -> Vec<u8> {
-    let mut wire = vec![0; 60 + selection.name.len() + 4 * selection.words.len()];
+    let mut wire = vec![0; wire_end(12, selection)];
     assert_eq!(k::rc_bundle_begin(1, &mut wire).unwrap(), 12);
     let n = k::rc_bundle_append(k::RcSelection { name: 1, words: 0, count: selection.words.len().try_into().unwrap() },
         selection.name.as_bytes(), &selection.words, &row.key.0, row.text, &mut wire[12..],
@@ -35,8 +44,8 @@ impl TableBuilder {
         };
         let size = call(&mut [], &mut []);
         assert_ne!(size, u64::MAX, "shader table exceeds the portable storage limit");
-        let mut next = vec![0; size as u32 as usize];
-        let mut errors = vec![0; (size >> 32) as usize];
+        let mut next = vec![0; usize::try_from(u32::try_from(size & u64::from(u32::MAX)).unwrap()).unwrap()];
+        let mut errors = vec![0; usize::try_from(size >> 32).unwrap()];
         assert_eq!(call(&mut next, &mut errors), size);
         self.image = next;
         if errors.is_empty() {

@@ -56,3 +56,14 @@ tokenizes inside K, so its outer trace shows rc_scope only. The joined
 witness checker can find the token call through the unfiltered suite.
 The new builder has a local u32 decimal writer because the provider
 subset does not include gd_digits. No edits to the provider are required.
+
+## For the lead
+
+The audit steer and the current BRIEF use wc -l, giving 2,403 lines
+across these ten files. inventory.csv includes one more terminal row
+per file, giving 2,413. Please update the shared inventory and
+oracle/join.py manifest total together or allow wc counts checked
+against the Rust tree. Direct manifest() currently rejects the first
+wc row, baked.rs. The standalone keys check verifies both conventions
+against the pinned Rust files and passes the inventory units only to
+the staged copy of the shared manifest. The checkout stays untouched.

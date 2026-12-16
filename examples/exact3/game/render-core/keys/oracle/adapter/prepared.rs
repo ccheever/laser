@@ -27,12 +27,12 @@
             }
         }
         let mut state = k::RcPreparedKeys::default();
-        let mut image = vec![0; table.len() + answers.len()];
+        let mut image = vec![0; usize::try_from(u32::try_from(table.len().checked_add(answers.len()).unwrap()).unwrap()).unwrap()];
         let result = k::rc_renderer_prepare_shader_keys(
             slots.renderer, slots.slots.try_into().unwrap(), &table, &answers, &mut state, &mut image,
         ).unwrap();
         assert_ne!(result, u64::MAX, "invalid staged shader rows");
-        image.truncate(result as u32 as usize);
+        image.truncate(usize::try_from(u32::try_from(result & !(1u64 << 63)).unwrap()).unwrap());
         if result >> 63 != 0 {
             return Err(String::from_utf8(image).unwrap());
         }
@@ -42,7 +42,7 @@
     pub fn commit_shader_keys(&mut self, prepared: PreparedKeys) {
         let PreparedKeys { state, image } = prepared;
         let slots = self.key_slots();
-        let mut output = vec![0; 32 * slots.slots as usize];
+        let mut output = vec![0; usize::try_from(u32::try_from(slots.slots).unwrap().checked_mul(32).unwrap()).unwrap()];
         assert!(
             k::rc_key_commit(slots.renderer, slots.slots, state.renderer, state.slots as u64).unwrap()
                 && k::rc_renderer_commit_shader_keys(

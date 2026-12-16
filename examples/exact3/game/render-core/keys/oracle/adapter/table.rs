@@ -4,7 +4,7 @@ impl ShaderKeys {
         assert_eq!(k::rc_bundle_begin(self.0.len().try_into().unwrap(),&mut bytes).unwrap(),12);
         for (selection,row) in &self.0{
             let start=bytes.len();
-            bytes.resize(start+48+selection.name.len()+4*selection.words.len(),0);
+            bytes.resize(wire_end(start,selection),0);
             let n=k::rc_bundle_append(k::RcSelection { name: 1, words: 0, count: selection.words.len().try_into().unwrap() },selection.name.as_bytes(),&selection.words,&row.key.0,row.text,&mut bytes[start..]).unwrap();
             assert_eq!(n as usize,bytes.len()-start);
         }
@@ -16,9 +16,9 @@ impl ShaderKeys {
         let mut map=BTreeMap::new();
         let mut pos=12;
         while pos<end {
-            let pair=k::rc_bundle_row(bytes,pos as u32).unwrap();
-            let words_at=pair as u32 as usize;
-            let key_at=(pair>>32) as usize;
+            let pair=k::rc_bundle_row(bytes,u32::try_from(pos).unwrap()).unwrap();
+            let words_at=usize::try_from(u32::try_from(pair & u64::from(u32::MAX)).unwrap()).unwrap();
+            let key_at=usize::try_from(pair >> 32).unwrap();
             let name=String::from_utf8(bytes[pos+4..words_at-4].to_vec()).unwrap();
             let words=bytes[words_at..key_at].chunks_exact(4).map(|b|u32::from_le_bytes(b.try_into().unwrap())).collect();
             let key=ShaderKey(bytes[key_at..key_at+32].try_into().unwrap());

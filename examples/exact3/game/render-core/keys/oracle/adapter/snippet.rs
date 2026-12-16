@@ -3,17 +3,18 @@
     }
     pub fn pack<const SLOTS:usize>(&self,before:&[[f32;4]],now:&[[f32;4]])->Vec<u8>{
         let words=|v:&[[f32;4]]|v.as_flattened().iter().map(|x|x.to_bits()).collect::<Vec<_>>();
-        let mut dst=vec![0;SLOTS*32+4];
+        let mut dst=vec![0;usize::try_from(u32::try_from(SLOTS).unwrap().checked_mul(32).and_then(|n| n.checked_add(4)).unwrap()).unwrap()];
         match k::rc_snippet_pack(SLOTS.try_into().unwrap(),&self.steps(),&words(before),&words(now),&mut dst).unwrap(){
             0=>dst,
             1=>panic!("pack every declared field"),
             2=>panic!("increase the snippet's packed slots"),
             3=>panic!("attempt to shift left with overflow"),
+            4=>panic!("snippet exceeds the portable storage limit"),
             _=>unreachable!()
         }
     }
     pub fn blend<const SLOTS:usize>(&self,bytes:&[u8],phase:f32)->Vec<SnippetValue>{
-        let mut values=vec![0;4*self.fields.len()];
+        let mut values=vec![0;usize::try_from(u32::try_from(self.fields.len()).unwrap().checked_mul(4).unwrap()).unwrap()];
         assert!(k::rc_snippet_blend(SLOTS.try_into().unwrap(),phase.to_bits(),&self.steps(),bytes,&mut values).unwrap());
         self.fields.iter().zip(values.chunks_exact(4)).map(|(f,v)|SnippetValue{
             name:f.name,stepped:f.blend==FieldBlend::Step,value:std::array::from_fn(|i|f32::from_bits(v[i]))
@@ -32,9 +33,9 @@
         if n==u64::MAX-1{panic!("effect `{}` has no `fn effect`",self.name)}
         if n>>63!=0{
             let pair=shadow[0];
-            crate::refusal::post_shadowed(self.name,&self.source[(pair>>32) as usize..pair as u32 as usize])
+            crate::refusal::post_shadowed(self.name,&self.source[usize::try_from(pair >> 32).unwrap()..u32::try_from(pair & u64::from(u32::MAX)).unwrap() as usize])
         }
-        let mut dst=vec![0;n as usize];
+        let mut dst=vec![0;usize::try_from(u32::try_from(n).unwrap()).unwrap()];
         assert_eq!(call(&mut dst),n);
         String::from_utf8(dst).unwrap()
     }
@@ -44,7 +45,7 @@ pub(crate) fn tokens(source:&str)->impl Iterator<Item=(usize,usize)>+'_{
     let mut pos=0;
     std::iter::from_fn(move||{
         let pair=k::rc_next_token(source.as_bytes(),pos).unwrap();
-        pos=pair as u32;
-        (pair!=0).then_some(((pair>>32) as usize,pos as usize))
+        pos=u32::try_from(pair & u64::from(u32::MAX)).unwrap();
+        (pair!=0).then_some((usize::try_from(pair >> 32).unwrap(),pos as usize))
     })
 }

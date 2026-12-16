@@ -6,6 +6,22 @@ import re
 # Change a successful binding answer without changing its success status.
 # These substitutions affect only the instrumented integration rlib.
 changes = {
+    'rc_assemble': 'if dst.is_empty() {out_ret=1;}',
+    'rc_bundle_begin': 'out_ret=0;',
+    'rc_bundle_end': 'out_ret=0;',
+    'rc_bundle_row': 'out_ret=0;',
+    'rc_key_check': 'out_ret=1;',
+    'rc_keys_diagnostic': 'out_ret=0;',
+    'rc_next_token': 'out_ret=u64::MAX;',
+    'rc_scope': 'out_ret=u64::MAX;',
+    'rc_shader_keys_key': 'out_ret=0;',
+    'rc_shader_line': 'out_ret=u64::MAX;',
+    'rc_shader_snippet_module': 'out_ret=2;',
+    'rc_snippet_pack': 'out_ret=2;',
+    'rc_snippet_blend': 'out_ret=false;',
+    'rc_table_builder_merge': 'out_ret=u64::MAX;',
+    'rc_text_digest': 'out_ret=0;',
+    'rc_text_key': 'out_ret=false;',
     'rc_keys_snapshot': 'out_ret=false;',
     'rc_prepare_keys': 'out_ret=false;',
     'rc_key_registration': 'out_ret=1;',
@@ -24,8 +40,7 @@ def witnesses(run,work,tree,log):
     required=set()
     for name in ('keys','keyed','snippet','shader','baked'):
         required.update(re.findall(r'::(rc_\w+)\(', (src/(name+'.rs')).read_text()))
-    keyed=set(re.findall(r'::(rc_\w+)\(', (src/'keyed.rs').read_text()))
-    assert keyed | {'rc_bundle_append'} == changes.keys(), keyed ^ changes.keys()
+    assert required == changes.keys(), required ^ changes.keys()
     entries={}
     altered={}
     for test,package,filters in [

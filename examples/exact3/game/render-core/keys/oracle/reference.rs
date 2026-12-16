@@ -7,7 +7,7 @@ fn row(name:&str,words:&[u32],blobs:&[&[u8]]){
     let mut data=Vec::<u8>::new();
     for word in words {data.extend(word.to_le_bytes())}
     for blob in blobs{
-        data.extend((blob.len() as u32).to_le_bytes());
+        data.extend((u32::try_from(blob.len()).unwrap()).to_le_bytes());
         data.extend(*blob)
     }
     data.resize(data.len().next_multiple_of(4),0);
@@ -36,10 +36,10 @@ fn main(){
         for timed in [false,true]{
             let assembled=if timed{Shader::assemble_with_time("main",text)}else{Shader::assemble("main",text)};
             let lines=assembled.text.strip_suffix(text).unwrap().matches('\n').count();
-            row("shader",&[timed as u32,lines as u32],&[text.as_bytes(),assembled.text.as_bytes()]);
+            row("shader",&[timed as u32,u32::try_from(lines).unwrap()],&[text.as_bytes(),assembled.text.as_bytes()]);
         }
     }
-    for n in [0,1,124,125,126,127,10000]{row("lineno",&[n as u32,plain.line(n) as u32],&[])}
+    for n in [0,1,124,125,126,127,10000]{row("lineno",&[u32::try_from(n).unwrap(),u32::try_from(plain.line(n)).unwrap()],&[])}
     let mut seed=12345u32;
     for n in [0,1,2,23,24,25,30,31,32,33,55,56,63,64,65,128,201,333]{
         let text:String=(0..n).map(|_|{seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);(32+(seed>>26) as u8) as char}).collect();
@@ -51,7 +51,7 @@ fn main(){
     let mut keys=ShaderKeys::default();
     let check=|v:&[u8]|{
         let end=ShaderKeys::decode(v).map_or(0,|(_,rest)|v.len()-rest.len());
-        row("bundle",&[end as u32],&[v])
+        row("bundle",&[u32::try_from(end).unwrap()],&[v])
     };
     check(&keys.encode());
     for (name,words) in [("",&[][..]),("meshes",&[]),("meshes",&[0]),("meshes",&[1]),("meshes",&[256]),("meshes",&[256,1]),("λ",&[u32::MAX,0])] {
@@ -142,15 +142,15 @@ fn lexical(){
         "._/ 09AZaz:@.\t\u{b}\u{c}0 //end", "0\r1\n2\u{200e}3\u{200f}4"] {
         let mut pos=0;
         for (a,b) in tokens(s) {
-            row("token",&[pos,a as u32,b as u32],&[s.as_bytes()]);
-            pos=b as u32;
+            row("token",&[pos,u32::try_from(a).unwrap(),u32::try_from(b).unwrap()],&[s.as_bytes()]);
+            pos=u32::try_from(b).unwrap();
         }
         row("token",&[pos,0,0],&[s.as_bytes()]);
     }
     for c in (0u32..=130).chain([132,133,134,8205,8206,8207,8208,8231,8232,8233,8234]){
         let s=format!("w{}z",char::from_u32(c).unwrap());
         let (a,b)=tokens(&s).next().unwrap();
-        row("token",&[0,a as u32,b as u32],&[s.as_bytes()]);
+        row("token",&[0,u32::try_from(a).unwrap(),u32::try_from(b).unwrap()],&[s.as_bytes()]);
     }
 }
 
@@ -173,7 +173,7 @@ fn builders() {
         for (keys,from) in [(first,"producer 0 (own)"),(second,"β"),(third,"producer 1 (own)")] {
             if let Err(messages)=state.merge(keys,from) {
                 for e in messages {
-                    errors.extend((e.len() as u32).to_le_bytes());
+                    errors.extend((u32::try_from(e.len()).unwrap()).to_le_bytes());
                     errors.extend(e.as_bytes());
                 }
             }
@@ -195,7 +195,7 @@ fn layouts() {
                     (false,false)=>ShaderSnippet::module::<u32>("p","λ",fields),
                 });
                 let (code,digest,n)=match got {
-                    Ok(s)=>(0,s.digest(),s.fields().len() as u32),
+                    Ok(s)=>(0,s.digest(),u32::try_from(s.fields().len()).unwrap()),
                     Err(e)=>{
                         let message=e.downcast_ref::<String>().unwrap();
                         let code=if message.contains("must be a Data struct"){1}
@@ -203,7 +203,7 @@ fn layouts() {
                         (code,0,0)
                     }
                 };
-                let names:Vec<_>=fields.iter().flat_map(|f|(f.name.len() as u32).to_le_bytes().into_iter().chain(f.name.bytes())).collect();
+                let names:Vec<_>=fields.iter().flat_map(|f|(u32::try_from(f.name.len()).unwrap()).to_le_bytes().into_iter().chain(f.name.bytes())).collect();
                 let tags:Vec<_>=fields.iter().map(|f|f.blend as u8).collect();
                 row("layout",&[record as u32,keyed as u32,code,digest as u32,(digest>>32) as u32,n],&[&names,&tags]);
             }
@@ -263,7 +263,7 @@ fn preparations() {
                 Ok(k)=>{results.extend(0u32.to_le_bytes()); results.extend(k.0);}
                 Err(e)=>{
                     row("diagnostic",&[if i&2!=0{1}else{3}],&[&query.encode(),e.as_bytes()]);
-                    results.extend((e.len() as u32).to_le_bytes());
+                    results.extend((u32::try_from(e.len()).unwrap()).to_le_bytes());
                     results.extend(e.as_bytes());
                 }
             }
@@ -277,7 +277,7 @@ fn preparations() {
             }
             Err(e)=>{expected.extend(e.as_bytes());true}
         };
-        row("prepare",&[selected.len() as u32,refused as u32,i&1],&[&keys.encode(),&results,&expected]);
+        row("prepare",&[u32::try_from(selected.len()).unwrap(),refused as u32,i&1],&[&keys.encode(),&results,&expected]);
     }
     let mut keys=ShaderKeys::default();
     let s=Selection{name:"λ".into(),words:vec![1,u32::MAX]};

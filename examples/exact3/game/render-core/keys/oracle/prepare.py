@@ -24,7 +24,7 @@ def install(src):
     s=s[:s.index('            let slot = self.slots.iter().find')]+'''            for slot in &self.slots {
                 let n=k::rc_shader_origin(slot.shader.text.as_bytes(),source.as_bytes(),slot.registered.shader.as_bytes()).unwrap();
                 if n == -2 {return None}
-                if n >= 0 {return Some((slot.shader.name,n as usize))}
+                if n >= 0 {return Some((slot.shader.name,usize::try_from(n).unwrap()))}
             }
             None
 '''+s[s.index('        }\n        #[cfg(exact_baked_shaders)]'):]
@@ -35,11 +35,11 @@ def install(src):
     s=s.replace('if !self.slots.is_empty() {','if !k::rc_record_selections(self.producer_of.next() as u64).unwrap() {')
     s=s[:s.index('    let mut words = registered.selection')]+'''    let input=registered.selection.as_ref()?;
     let timed=registered.time.is_some();
-    let mut words=vec![0;input.len()+2];
+    let mut words=vec![0;usize::try_from(u32::try_from(input.len()).unwrap().checked_add(2).unwrap()).unwrap()];
     let range=k::RcSelection{name: 1,words: 0,count: input.len().try_into().unwrap()};
     let n=k::rc_selected_words(range,input,timed,&mut words).unwrap();
     assert!(n<=words.len() as u64);
-    words.truncate(n as usize);
+    words.truncate(usize::try_from(n).unwrap());
 '''+s[s.index('    let name = registered.name.to_string();'):]
     s=s.replace('    if !registered.record {','''    let action=k::rc_key_registration(registered.record,registered.pixel.is_some(),registered.selection.is_some()).unwrap();
     if action==1 {''').replace('if registered.pixel.is_some() {','if action==2 {')
