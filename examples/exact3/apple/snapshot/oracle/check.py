@@ -63,7 +63,7 @@ def restore():
     for path in ['src/snapshot.rs','src/observation.rs']:
         if (src/'apple'/path).read_bytes()!=(tree/'apple'/path).read_bytes():
             shutil.copyfile(src/'apple'/path,tree/'apple'/path)
-    for name in ['snapshot_cases.inc','projection.inc','shot_vectors.rs']:
+    for name in ['snapshot_cases.inc','projection.inc','shot_vectors.rs','shot_offsets.rs']:
         (tree/'apple/examples'/name).unlink(missing_ok=True)
 
 def traces(label):
@@ -85,6 +85,16 @@ def integration(label):
     assert original.read_bytes()==(tree/'apple/src/snapshot_tests.rs').read_bytes()
     record[label]=count
     traces(label)
+
+def generated():
+    path=tree/'apple/examples/shot_offsets.rs'
+    path.write_text(f'#[path="{work}/abi/shot.rs"] mod shot;\n'+(here/'oracle/offsets.rs').read_text())
+    run(['cargo','build','--offline','--locked','-p','exact-apple-session','--features','gestures','--example','shot_offsets'],tree)
+    counts=run([target/'debug/examples/shot_offsets'],tree).split()
+    total,accepted,refused=map(int,counts)
+    assert total>=1000000 and accepted+refused==total and accepted and refused
+    record['offset_documents']=dict(total=total,accepted=accepted,refused=refused)
+    print(record['offset_documents'],flush=True)
 
 def exercise():
     path=here/'oracle/vectors.txt'
@@ -147,6 +157,7 @@ def main():
             overlay.install(here,tree,work)
             bypass.instrument(work)
             integration('adapted')
+            generated()
             bypass.check(target/'debug/examples/shot_vectors',work,(here/'oracle/vectors.txt').read_text(),record)
         finally: restore()
     if mode==['adapter']: return

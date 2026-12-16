@@ -92,3 +92,18 @@ K now checks capacity before copying any byte. The first replay passed
 243 cases on each laser test arm and Wasm, including guarded bytes before
 and after short, exact and larger loans. See oracle/bench.csv for the
 first lookup comparison. The timing ranges overlap.
+
+## Offset and hit differential
+
+Base snapshot 007 supplies the UTF-8, JSON pull and string decoders. The
+local offsets module consumes the entire document before a caller can
+publish. Duplicate decimal keys replace both components. Keys can contain
+Unicode escapes and non-numeric components read as zero. Seed 0x59cee1
+matched serde_json on 1,000,000 documents, including 270,248 rejected
+documents. The malformed input comparison checks refusal, since the public
+development entry expects valid offsets. The hit traversal uses the scene
+provider's paint order and projected side values. It walks each candidate
+from root to leaf to preserve f32 rounding, applying each ancestor clip
+before its own offset. Seven point traces compare every coordinate and hit
+including disabled, inert, editable and slop cases. The Rust scene still
+supplies coverage, names, typed records and paint order.

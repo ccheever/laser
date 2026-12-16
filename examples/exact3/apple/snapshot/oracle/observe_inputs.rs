@@ -1,0 +1,19 @@
+    let scene=&held.scene;
+    let tables=scene.tables();
+    let ids:Vec<_>=tables.items.iter().map(|i| i.node.node).collect();
+    let mut offsets=vec![0;ids.len()*3];
+    assert_eq!(snapshot::k::apple_snapshot_offsets(slice::from_raw_parts(bytes,len),&ids,&mut offsets).unwrap(),0,"fixture offsets");
+    let paint=scene.paint_order();
+    let mut path=vec![0;ids.len()];
+    let sides:Vec<_>=held.shot.rows[8..].chunks_exact(8).flat_map(|row| {
+        let id=row[0];
+        let c=scene.row::<exact_scene::ClipRect>(id);
+        let clip=c.map(|v|v.0).unwrap_or_default();
+        let sl=scene.row::<exact_scene::Slop>(id).map(|v|v.0).unwrap_or_default();
+        let blocked=scene.inert(id);
+        #[cfg(exact_native)]
+        let blocked=blocked || scene.row::<exact_scene::Effect>(id).is_some_and(|(e,_)|e.interactive==0);
+        [blocked as u32,c.is_some() as u32,clip.x.to_bits(),clip.y.to_bits(),
+         clip.width.to_bits(),clip.height.to_bits(),sl.left.to_bits(),sl.top.to_bits(),
+         sl.right.to_bits(),sl.bottom.to_bits()]
+    }).collect();

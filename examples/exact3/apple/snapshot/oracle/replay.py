@@ -48,7 +48,7 @@ def tests(path):
         for step,row in enumerate(seq):
             points=row[0]=='points'
             if points:
-                _,wire,rects,offsets,pairs,_,clips,digest=row
+                _,wire,rects,offsets,pairs,_,clips,digest,hits,sides,paint,src=row
                 roles=removed=[]
                 ok=True
                 reason=''
@@ -79,7 +79,16 @@ def tests(path):
             check(f'apple_snapshot_walk(rows: {held}, hidden: {empty}, edit dst: order{step}.as_mut_slice())=={len(order)}')
             for i,v in enumerate(order): check(f'order{step}[{i}]=={v}')
             if points:
-                off=data('offsets',sum(offsets,[]))
+                off=buf('offsets',9)
+                hit_sides=data('sides',sides)
+                paint_order=data('paint',paint)
+                buf('path',3)
+                source='b"'+''.join('\\x%02x'%x for x in src)+'"'
+                check(f'apple_snapshot_offsets(src: {source}, ids: {order_view}, edit dst: offsets.as_mut_slice())==0')
+                expected={v[0]:v[1:] for v in offsets}
+                for j,id in enumerate(order):
+                    for k,val in enumerate([id]+expected.get(id,[0,0])):
+                        check(f'offsets[{3*j+k}]=={val}')
                 buf('xy',82)
                 at=0
                 for k,node in enumerate(order):
@@ -88,6 +97,8 @@ def tests(path):
                     n=41 if values else 25
                     check(f'apple_snapshot_observe(rows: {held}, geom: {prior}, offsets: {off}, id: {node}, clip: {clip}, edit dst: xy.as_mut_slice())=={2*n}')
                     for i,v in enumerate(sum(pairs[at:at+n],[])): check(f'xy[{i}]=={v}')
+                    for i,h in enumerate(hits[at:at+n]):
+                        check(f'apple_snapshot_hit(rows: {held}, geom: {prior}, offsets: {off}, sides: {hit_sides}, paint: {paint_order}, x: xy[{2*i}], y: xy[{2*i+1}], edit path: path.as_mut_slice())=={h}')
                     at+=n
                 assert at==len(pairs)
                 continue

@@ -21,7 +21,7 @@ def install(root,tree,work):
         s=s.replace(a,b)
     cut('fn uikit_presentation(', '#[cfg(exact_apple_canvas)]\nimpl Held', '')
     cut('    fn update_modals(', '    fn ensure_order(', '')
-    sub('    grid: exact_scene::PixelGrid,','    grid: Pixels,\n    shot: Forest,')
+    sub('    grid: exact_scene::PixelGrid,','    grid: Pixels,\n    pub(super) shot: Forest,')
     sub('    modal_nodes: BTreeSet<u32>,','')
     sub('.update(&h.scene, r.header.whole', '.update(&h.shot, &h.roots, r.header.whole')
     sub('*order = self.scene.reading_order();','''let hidden: Vec<_> = self.shot.rows[8..].chunks_exact(8)
@@ -66,7 +66,8 @@ def install(root,tree,work):
     path.write_text(s+f'\n#[path="{work}/abi/shot.rs"] mod shot;\n'+include('projection')+include('adapter'))
     path=tree/'apple/src/observation.rs'
     s=path.read_text()
-    cut('    for i in &tables.items {','    let ax: Vec<_>',include('observe'))
+    cut('    let offsets: Value', '    let nodes:Vec<_>',include('observe_inputs'))
+    cut('    for i in &tables.items {','    let ax: Vec<_>',include('points'))
     cut('    if output.len() <= capacity', '\n}', """    let dst=if capacity==0 { &mut [][..] } else {
         slice::from_raw_parts_mut(out,capacity.min(output.len()))
     };

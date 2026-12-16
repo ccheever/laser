@@ -81,12 +81,23 @@ fn retained(){
         whole:1,tables:1,..Default::default()};
     sample(&[empty],&[0]);
 }
-fn points(clipped:bool){
+fn points(mode:u32){
+    let clipped=mode%2!=0;
     let mut t=Tables{roots:vec![9],..Default::default()};
     let flags=exact_scene::flag::SCROLLS;
     for (id,x,y,children) in [(9,0.5,-3.0,vec![0]),(0,-8.,1.5,vec![1]),(1,12.,32.,vec![])] {
+        let mut flags=flags;
+        if mode>=2 {
+            flags|=exact_scene::flag::PRESSABLE;
+            if mode==4 && id==1 {flags|=exact_scene::flag::DISABLED;}
+            if mode==5 && id==0 {flags|=exact_scene::flag::AUTHOREDINERT;}
+            if mode==6 && id==1 {flags=exact_scene::flag::EDITABLE;}
+        }
         let node=Node{node:id,generation:1,x,y,width:32.5,height:16.,flags,..Default::default()};
         t.items.push(Item{node,children});
+    }
+    if mode>=4 {
+        t.sides.slops.insert(1,(exact_scene::Slop{node:1,left:2.5,top:4.,right:6.,bottom:8.},String::new()));
     }
     let mut clips=vec![];
     if clipped {
@@ -107,8 +118,20 @@ fn points(clipped:bool){
         let value:serde_json::Value=serde_json::from_slice(&bytes).unwrap();
         let points:Vec<_>=value["points"].as_array().unwrap().iter().map(|p|
            [(p[0].as_f64().unwrap() as f32).to_bits(),(p[1].as_f64().unwrap() as f32).to_bits()]).collect();
+        let hits:Vec<_>=value["points"].as_array().unwrap().iter().map(|p| p[2].as_i64().unwrap_or(-1)).collect();
+        let mut scene=exact_scene::Snapshot::default();
+        scene.apply(&r).unwrap();
+        let paint=scene.paint_order();
+        let side:Vec<_>=r.nodes.iter().flat_map(|n|{
+            let id=n.node;
+            let c=scene.row::<exact_scene::ClipRect>(id);
+            let sl=scene.row::<exact_scene::Slop>(id).map(|v|v.0).unwrap_or_default();
+            let clip=c.map(|v|v.0).unwrap_or_default();
+            [scene.inert(id) as u32,c.is_some() as u32,clip.x.to_bits(),clip.y.to_bits(),
+             clip.width.to_bits(),clip.height.to_bits(),sl.left.to_bits(),sl.top.to_bits(),sl.right.to_bits(),sl.bottom.to_bits()]
+        }).collect();
         let (wire,rects,_,_)=columns(&r);
-        println!("{}",json!(["points",wire,rects,[[9u32,(-1.5f32).to_bits(),2.25f32.to_bits()],[0,4f32.to_bits(),6f32.to_bits()]],points,length,clips,bytes.iter().fold(0u64,|v,b| v.wrapping_mul(257).wrapping_add(*b as u64))]));
+        println!("{}",json!(["points",wire,rects,[[9u32,(-1.5f32).to_bits(),2.25f32.to_bits()],[0,4f32.to_bits(),6f32.to_bits()]],points,length,clips,bytes.iter().fold(0u64,|v,b| v.wrapping_mul(257).wrapping_add(*b as u64)),hits,side,paint,offsets.as_slice()]));
         exact_snapshot_free(h);
     }
 }
@@ -121,7 +144,6 @@ fn main(){
     }
     harvested();
     geometry();
-    points(false);
-    points(true);
+    for mode in 0..7 { points(mode); }
     retained();
 }

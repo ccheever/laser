@@ -1,9 +1,9 @@
 // Only in the scratch workspace. K writes the retained structure and geometry.
 // Typed scene values remain available to the host through exact_scene.
-use shot::ffi as k;
-struct Forest {
-    rows: Vec<u32>,
-    geom: Vec<u32>,
+pub(super) use shot::ffi as k;
+pub(super) struct Forest {
+    pub(super) rows: Vec<u32>,
+    pub(super) geom: Vec<u32>,
     children: Vec<Vec<u32>>,
 }
 impl Default for Forest {

@@ -3,7 +3,7 @@ from pathlib import Path
 import re,shutil
 
 def stage(work):
-    for path in [Path('../types.lsrk'),Path('row.lsrk')]:
+    for path in [Path('../types.lsrk'),Path('row.lsrk'),*Path('vendor/base').glob('*.lsrk')]:
         shutil.copyfile(path,work/path.name)
 
 def source():
@@ -12,13 +12,14 @@ def source():
         parts=re.split(r'(?=^(?:pub )?fn )',read(name),flags=re.M)
         return '\n'.join(next(p for p in parts if re.match(r'(?:pub )?fn '+n+r'\b',p)) for n in names.split())
     provider='vendor/scene/'
-    parts=[selected('vendor/base/text','base_scalar base_validate'),
+    parts=[
            read(provider+'types'),selected(provider+'reorder_payload','scene_utf8'),
            selected(provider+'revision','scene_table_bit'),
            *[read(provider+name) for name in ('bytes','read','sides','snapshot')]]
     imports='from "types.lsrk" import AppleReorderRow\nfrom "row.lsrk" import apple_snapshot_layout\n'
+    imports+='from "text.lsrk" import base_validate\nfrom "pull.lsrk" import base_pull\nfrom "json.lsrk" import base_unquote\n'
     return imports+'\n'.join(p.replace('@export_abi\n','') for p in parts)+'\n'+read(provider+'pixel_grid')+'\n'+'\n'.join(
-        read(f) for f in ('admission','forest','geometry','observation','visitor'))
+        read(f) for f in ('admission','forest','geometry','observation','visitor','hit','offsets'))
 
 def verify_providers():
     scene=Path('../../scene')
