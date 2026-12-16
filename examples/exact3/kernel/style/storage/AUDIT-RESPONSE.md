@@ -1,5 +1,8 @@
 # Storage audit response
 
+This records the earlier audit. The current [group ledger](coverage.csv)
+and [ownership notes](NOTES.md) supersede the ledger and adapter details below.
+
 The reviewer ran integration revision `31a620780c`. All 84 independent
 edge cases matched. The three failures prevented the reviewer from
 reproducing the integrated tests. This branch merges that revision

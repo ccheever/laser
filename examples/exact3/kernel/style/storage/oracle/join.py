@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 from driver import cargo_bindings, c, start, here
 import regressions
+import grammar
 import writers
 import bypass
 import answers
@@ -129,7 +130,7 @@ def checks(env):
     assert all(trace['exact-kernel-style'].values()) and any(trace['exact-svg-file'].values())
     c.stage.update(parse_calls=trace,row_calls=rows)
     print(c.stage['overlay'],flush=True)
-    c.stage['regressions']=regressions.audit(c.cargo,c.run,c.work,env)
+    c.stage['regressions']=grammar.audit(c.cargo,c.run,c.work,env)
     c.stage['dependent']=regressions.dependent(c.cargo,c.run,c.work,env)
     from collections import Counter
     c.report['setup']['vectors']=Counter(line.split()[0] for line in

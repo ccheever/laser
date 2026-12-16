@@ -121,3 +121,12 @@ from the actual production join. Its integrated Cargo pass uses
 release optimizations with link-time optimization disabled to bound
 resource use. Rerun the group's check after changing compiler, target
 policy, snapshot, group sources, or adapter.
+
+## Regression trace for the lead
+
+In oracle/regressions.py check ks_clip_path_parse for the repeated
+URL case. shapes/clip.lsrk calls ks_clip_path_grammar inside that
+function. Only the outer binding appears in the Rust trace. Skipping
+either ks_svg_paint or ks_clip_path_parse separately fails the actual
+unmodified regression. storage/oracle/grammar.py checks both skips,
+the other five regressions and the joined grammar call.

@@ -498,3 +498,60 @@ fixture passed 46 tests. Direct Wasm probes passed 3,073 calls across
 resolved writes across all 256 IDs. See [the audit response](AUDIT-RESPONSE.md)
 for individual findings and [the report](evidence.json) for the raw
 outcomes. The earlier timing baseline at 97adec1b0b is unchanged.
+
+
+## Shared file, dispatch, projection and equality providers
+
+The 2eb275736a style sources supplied all five requested operations.
+The next merge through 6af607bf61 left the style sources unchanged.
+The sibling import check builds projection with its two direct props
+record imports. Snapshot then calls the borrowed projection on each
+of the 63 inherited IDs before publishing any requested copy. In
+the native overlay the 20 composite loans replace Rust equality bits.
+The shared equality function reads all active fields. It compares
+floating values numerically and uses exact words for ordinals, text
+bytes and strong identities. Loans expire when that comparison returns.
+
+For the full changed mask, pending rows already have matching set and
+written provenance. Two shape variants call their own K comparisons.
+The remaining variants lend typed fields to the same comparison used
+by the resolved setter. The adapter supplies the converted values
+instead of comparing the incoming pixels. Grid, gradient, animation and
+transition conversions include all active children. The retained values
+themselves, public Arc references and callbacks still live in Rust.
+
+The crate's three typed diagnostics and already borrowed messages
+use the dispatch provider. Arbitrary argument formatting keeps the
+original streaming callback path so a failed write can stop subsequent
+Display calls. A parent process checks all 32 child stderr byte streams
+against the lead's stock vectors. The replacement probe checks normal
+child exits and changed bytes in every message class. The file probe
+replaces a successful request path and observes Cargo's rerun output.
+
+### Failures during development
+
+* A stock conversion probe omitted prepare_generator. Cargo refused to
+  update the locked file. The same probe with the normal generator setup
+  ran offline with the lock intact.
+* The first typed test used the reserved binding `out` (LSR0002).
+  The sibling projection test needed KsStoredProperty imported alongside
+  KsPropertySnapshot (LSR0203). Both corrected tests passed.
+* The first typed sweep accepted `3+equal` in place of `3-equal`.
+  Equal installed rows and invalid requests both return zero. An equal
+  value on an unset row must be installed. That additional test detects
+  the change and all 22 typed mutations now fail. The four edited modules
+  have 74 seeds, 71 refusals and three equivalent guards, with no timeouts.
+  The other seven modules retain their previous inventories.
+* A scratch probe tried to run harvest before the suite installer had
+  created it. The storage and resolution probes run independently.
+  The normal suite supplies the harvest example for the adapter replay.
+* After both suites passed, the parent regression audit required
+  `ks_clip_path_grammar` in the Rust trace and raised AssertionError at
+  oracle/regressions.py line 30. The current clip adapter enters
+  `ks_clip_path_parse`. That function calls the grammar inside K. The
+  group audit checks the call in the joined source and verifies that the
+  actual test fails independently on each of the paint and clip skips.
+  All six tests still require a positive control and a rejected skip.
+  A separate scratch replay omitted the setup vector counts and raised
+  `KeyError: 'vectors'` when summarizing the already compared outputs.
+  The normal join initializes these counts before replay.

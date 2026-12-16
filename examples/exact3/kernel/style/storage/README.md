@@ -175,11 +175,13 @@ permanent negative cases in the foundations stage.
 
 ## Scaffolding
 
-The group has 429 lines of Rust adapter fragments including the code
-that assembles them, 775 lines of Rust oracle code, 494 lines of K
-fixture code, 1,190 lines of Python, 160 lines of JavaScript, 24 lines of
-assembly and 22 lines of shell. These counts exclude generated bindings, vectors and evidence. The reused parent
-oracle has 1,327 lines in adapter/, another 2,931 lines of Rust and
-includes, 1,341 lines of Python and 1,272 lines of K fixtures. Other
-groups account for their own adapters. All scaffolding is excluded
-from ported source totals.
+There are 1,340 lines of Rust adapter fragments and their assembler,
+including the typed field conversions in oracle/loans.inc. The Rust
+oracle and comparison helpers have 853 lines. Other group scaffolding
+includes 590 K test lines, 1,355 Python lines, 182 JavaScript lines,
+24 assembly lines and 22 shell lines. These counts exclude generated
+bindings, vectors and evidence. The reused parent oracle has 1,340
+lines in adapter/, another 2,931 lines of Rust and includes, 1,680
+lines of Python and 1,272 lines of K fixtures. Other groups account
+for their own adapters. All scaffolding is excluded from the ported
+source totals.
