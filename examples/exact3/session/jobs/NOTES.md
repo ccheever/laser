@@ -26,8 +26,8 @@ still dependency boundaries as listed in NEEDS.md.
   It needs the exact contract_lower::forma_vocab role rows (system flag
   and length-prefixed UTF-8 name in schema order), a reader for the app.json
   forma field with serde_json error and duplicate key behavior feeding
-  contract/cli/graph/sources.lsrk's cli_design_path and typed SetStyle/SetToken decoding with the
-  editing group's valid_offer. These inputs remain Rust projections.
+  contract/cli/graph/sources.lsrk's cli_design_path and typed
+  SetStyle/SetToken decoding with the editing group's valid_offer. These inputs remain Rust projections.
 * Joined and k-only currently fail before jobs with
   `AssertionError: vendor/contract/syntax/members/test_steps.lsrk` in
   checks/oracle/stage.py. The checked copy is 3338 bytes and the

@@ -88,3 +88,56 @@ to 2,572,288 bytes for Rust. Each arm accepted 562,500 of a million.
 This repeats one predicate over 16 inputs. The two runs cannot measure
 the incremental cost of the paint changes. A paired, optimized, end to
 end session workload and allocation measurements are still missing.
+
+## Verification at the session boundary
+
+[observed] The [run record](evidence.json) contains both compiler pins,
+commands, failure output and per-call controls. Lean approved 159 sites
+and left 126 residual sites on each target. All 68 saved observations
+matched stock. All 80 cases passed on native O3, ASan/UBSan, Pilot and
+Wasm. The four changed files rejected 153 of 160 sampled mutations.
+All 28 fixed regressions were refused. The stock probe initially printed
+the walk rows before the paint rows. Fixing the probe order restored
+byte equality without changing an observation.
+
+[observed] One million host components and one million paint offers
+matched the Rust predicates. The separate grammar exercise compared
+1,000,000 resolutions with EditNames, including 500,078 successful
+lookups, and 33,310 extra designs which both parsers refused. It checked
+each possible middle byte of a three-byte UTF-8 probe. These generators
+cover a subset of the grammar. They use the default vocabulary and do
+not establish equivalence for arbitrary schema roles, deeply nested
+source, every byte limit or the Record decoder.
+
+[observed] The native probe rejected omissions and changed returns for
+all 35 exports. The session adapter uses 34. Its two private probes
+matched the unmodified Rust bodies on launch, blocked host, verifier
+bounds, stage, wait delivery, declaration reuse and permit decisions.
+For each entry the probe failed both when the call was skipped and
+when its successful result was replaced. The controls use an error
+and an incorrect result. They do not simulate a hidden implementation
+that calls K and substitutes an identical stock value at every entry.
+
+| Unmodified suite | Stock passed / failed / ignored | K linked passed / failed / ignored |
+|---|---:|---:|
+| exact-session | 432 / 11 / 76 | 432 / 11 / 76 |
+| exact-session-verify | 114 / 6 / 16 | 114 / 6 / 16 |
+| handles_web hourly | 1 / 0 / 0 | 1 / 0 / 0 |
+
+[observed] All six default jobs cases passed twice. Both packages had
+the same failure names on both builds. Filtered child summaries are
+separate. The first stock run used a temporary socket claim too long for
+Darwin. Shortening the temporary directory kept tests and checks intact.
+The repeated session commands took 455.678 and 767.618 seconds in stock
+and linked order, including build time. The corresponding verifier
+commands took 91.422 and 84.563 seconds. Single debug runs on this shared
+host cannot isolate runtime cost. No integrated memory comparison was
+made. The hourly simulator case is still unverified.
+
+[inferred] Keep both sources partial. Appending by rebuilding an Arena,
+retaining Rust verdicts and typed operations, and supplying one u32
+slice for an arbitrarily long input leave open ownership and refusal
+differences. A segmented byte and row store would let the actor release
+payloads by ticket and the queue index sources beyond the single-loan
+bound. Keep these as library requests in [NOTES.md](NOTES.md). No
+language change or adoption is proposed.

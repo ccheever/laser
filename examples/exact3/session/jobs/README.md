@@ -11,7 +11,7 @@ actor send. The shared types in [the plan](../PLAN.md) stay unchanged.
 | Handles::finish | ses_handle_finish, ses_handle_elapsed | Retain verdict state and monotonic completion through session close. Wall-clock elapsed time saturates at zero. |
 | Handles::wait, deadline | ses_handle_wait, ses_handle_deadline | Check the key before the one-day limit. Leave work live on a miss. |
 | Handles::wake, Drop | ses_handle_wake, ses_handle_message | Consume each sender once. Compact parked rows in insertion order. A result at the bound wins. |
-| Queue::offered, declaration | ses_paint_offer | Select direct web edits. Read or reuse the parsed design according to the host and predecessor lifetime. |
+| Queue::offered, declaration | ses_paint_offer, ses_jobs_lines, ses_jobs_parse, ses_jobs_index, ses_jobs_resolve | Select direct web edits. Read or reuse the parsed design according to the host and predecessor lifetime. |
 | Ingress::send, barrier | ses_paint_record, ses_paint_barrier | Compare the full host and target, including optional test ID presence or resolved declaration path and byte span. A barrier drops the predecessor. |
 | Permit::change, publish, superseded | ses_jobs_permit, ses_jobs_claim | Hold the cell lock through the generation check and writeback. Supersession cannot revoke a publishing permit. |
 
@@ -68,4 +68,4 @@ The lead's [shared providers](../EXPORTS.md) define the layouts.
 | Handles::join | ses_jobs_join | Consume threads in launch order, including panicked workers. |
 | Permit, Permit::default, publish, superseded, Drop | SesPermit, ses_jobs_permit, ses_jobs_claim | A generation and the complete claim live under the same lock. A predecessor cannot revoke a published edit or claim a reused slot. |
 | Edit::Style, Edit::Token, Queue::declaration | ses_paint_offer, SesDesign, ses_jobs_design, ses_jobs_cache | An edit transfers its typed payload to the actor. The queue retains the path and name index through matching live offers. |
-| Ingress, Ingress::new, send, barrier | ses_paint_record, ses_paint_barrier, ses_jobs_cache | Start empty with an optional app path. Serialize predecessor replacement and posting. A barrier releases the index and predecessor. |
+| Ingress, Ingress::new, send, barrier | ses_jobs_path, ses_paint_record, ses_paint_barrier, ses_jobs_cache | Start empty with an optional app path. Serialize predecessor replacement and posting. A barrier releases the index and predecessor. |
