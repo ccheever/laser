@@ -17,7 +17,7 @@ cases=[
 ('if body==7: return 1','if body==0: return 2\n\tif body==7: return 1','outcomes'),
 ]
 for i,(before,after,test) in enumerate(cases):
-    src=''.join(Path(x+'.lsrk').read_text() for x in 'vendor/base/003/checksum vendor/base/003/radix schema types lifecycle pacing shader wire tests/test_wire tests/compressed tests/test_lifecycle tests/test_pacing'.split())
+    src=''.join(Path(x+'.lsrk').read_text() for x in 'vendor/base/007/checksum vendor/base/007/radix schema types lifecycle pacing shader wire tests/test_wire tests/compressed tests/test_lifecycle tests/test_pacing'.split())
     assert before in src,before
     mut=s/'mut.lsrk'
     mut.write_text(src.replace(before,after,1))
@@ -28,6 +28,7 @@ for i,(before,after,test) in enumerate(cases):
 
 # Compile one edit per library. Only an observed answer difference from
 # the unmodified corpus counts. Compiler failures and traps fail this run.
+first=len(cases)
 cases=[
     ('return 42\n','return 41\n','buffer bounds'),
     ('return 61\n','return 60\n','texture layer'),
@@ -92,3 +93,4 @@ for i,(file,before,after) in enumerate(audits,1):
         result=run(mutant,Path(tmp))
     assert result==3,(i,result)
     print('killed',f'M{i}',file,before,'->',after,flush=True)
+print('attempted',first+len(cases)+len(audits),flush=True)

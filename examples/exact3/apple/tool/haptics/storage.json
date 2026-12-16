@@ -1,0 +1,72 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "checks": [
+    {
+      "command": "laser build storage.lsrk --target=wasm32 --lean --release -o storage.wasm",
+      "exit": 0,
+      "step": "storage_build",
+      "rung": 2,
+      "approved": 967,
+      "residual": 674
+    },
+    {
+      "command": "node $WORK/storage-clean/examples/exact3/apple/tool/haptics/oracle/wasm.js storage.wasm 3",
+      "exit": 0,
+      "step": "storage_control",
+      "rung": 2,
+      "passed": 3
+    },
+    {
+      "command": "laser build storage.lsrk --target=wasm32 --lean --release -o storage.wasm",
+      "exit": 0,
+      "step": "storage_build",
+      "rung": 2,
+      "approved": 967,
+      "residual": 673
+    },
+    {
+      "command": "node $WORK/storage-clean/examples/exact3/apple/tool/haptics/oracle/wasm.js storage.wasm 3",
+      "exit": 1,
+      "step": "storage_reservation",
+      "rung": 2,
+      "mutation": "not validation.fill(bytes.len,0)",
+      "refused_by": "laser_test_haptics_reservation_failure"
+    },
+    {
+      "command": "laser build storage.lsrk --target=wasm32 --lean --release -o storage.wasm",
+      "exit": 0,
+      "step": "storage_build",
+      "rung": 2,
+      "approved": 967,
+      "residual": 674
+    },
+    {
+      "command": "node $WORK/storage-clean/examples/exact3/apple/tool/haptics/oracle/wasm.js storage.wasm 3",
+      "exit": 1,
+      "step": "storage_validation",
+      "rung": 2,
+      "mutation": "if n<=0: return false",
+      "refused_by": "laser_test_haptics_validation_failure"
+    },
+    {
+      "command": "laser build storage.lsrk --target=wasm32 --lean --release -o storage.wasm",
+      "exit": 0,
+      "step": "storage_build",
+      "rung": 2,
+      "approved": 967,
+      "residual": 674
+    },
+    {
+      "command": "node $WORK/storage-clean/examples/exact3/apple/tool/haptics/oracle/wasm.js storage.wasm 3",
+      "exit": 1,
+      "step": "storage_row",
+      "rung": 2,
+      "mutation": "if not at_haptics_insert(edit rows:, log: text, row:): return false",
+      "refused_by": "laser_test_haptics_row_failure"
+    }
+  ]
+}

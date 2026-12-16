@@ -14,7 +14,9 @@ python3 oracle/harvest.py | tee "$S/harvest.log"
 bash oracle/json.sh
 bash oracle/slice.sh > "$S/slice.log"
 "$LASER" verify "$S/model.lsrk" --lean --target=native64 --json > "$S/verify.json"
-bash oracle/native.sh vectors codec loans search cap
+bash oracle/native.sh vectors codec loans search cap protocol
+"$S/protocol" > "$S/reference-protocol.log"
+bash oracle/generated.sh | tee "$S/generated.log"
 "$S/cap" > "$S/reference-cap.log"
 bash oracle/echo.sh | tee "$S/echo.log"
 "$S/vectors"
@@ -23,7 +25,7 @@ bash oracle/echo.sh | tee "$S/echo.log"
 python3 oracle/cases.py turns json codec
 "$LASER" build "$S/model.lsrk" --release --lean --target=wasm32 -o "$S/model.wasm" > "$S/wasm.log"
 node oracle/wasm.js | tee "$S/wasm-run.log"
-cat "$S/model.lsrk" oracle/loans.lsrk oracle/guards.lsrk > "$S/loans.lsrk"
+cat "$S/model.lsrk" oracle/loans.lsrk oracle/guards.lsrk oracle/ledger.lsrk > "$S/loans.lsrk"
 "$LASER" test "$S/loans.lsrk" --json | tee "$S/loantest.log"
 pids=()
 for group in 0 1 2; do
@@ -40,6 +42,10 @@ done
 cat "$S"/v[012].log
 [[ $failed == 0 ]]
 bash oracle/adapter/run.sh
+# Compare the unchanged mutation harness with the same committed corpus.
+TRIAL_DIR="$S/control" bash oracle/mutation.sh >"$S/control.log"
+python3 oracle/typed.py | tee "$S/typed.log"
+"$LASER" test repro/closed.lsrk --json > "$S/closed.log"
 python3 oracle/identity.py > "$S/end.json"
 cmp "$S/start.json" "$S/end.json"
 python3 oracle/evidence.py

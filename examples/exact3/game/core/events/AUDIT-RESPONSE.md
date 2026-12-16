@@ -37,10 +37,10 @@ changed program is the same program.
   `oracle/adapter/skip.py` runs the Rust suites against a binding that
   returns early from one K function at a time. All 44 K entries the
   adapter calls were skipped in turn and each made some Rust test fail
-  (`evidence.json` `bypass_symbols`). Thirteen entries, among them
-  `gc_development_capsule_input` and `gc_events_anchors`, are required
-  to be in that set, so a binding that stops calling one fails the
-  check.
+  (`evidence.json` `bypass_symbols`). Entries named in `skip.py`, among
+  them `gc_development_capsule_input` and (since the anchors became K
+  rows, below) the six `gc_events_rows_*` exports, are required to be in
+  that set, so a binding that stops calling one fails the check.
 
 ## F3. contacts.rs was claimed complete
 

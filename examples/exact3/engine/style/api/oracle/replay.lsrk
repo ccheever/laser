@@ -7,6 +7,18 @@ fn style_vector(root: u32, s: Slice[u8], ok: bool, expected: Slice[u8]) -> bool:
 	if n!=expected.len: return false
 	for i in 0..<n:
 		if dst[i]!=expected[i]: return false
+	var rows: FixedArray[StyleCell, 128]=fixed_new()
+	var text: FixedArray[u8, 4096]=fixed_new()
+	var stack: FixedArray[u32, 256]=fixed_new()
+	let count=style_unpack(root:, s:, edit buf: buf.as_mut_slice(), edit t: t.as_mut_slice(), edit canonical: dst.as_mut_slice(), edit rows: rows.as_mut_slice(), edit text: text.as_mut_slice())
+	// The two deep positional vectors expand past the local byte buffer.
+	// The native replay supplies the full row tape and checks both directions.
+	if n>buf.len: return count==0
+	if count==0: return false
+	let m=style_pack(rows: rows.as_slice(), count:, text: text.as_slice(), edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if m!=n: return false
+	for i in 0..<m:
+		if dst[i]!=expected[i]: return false
 	return true
 
 pub fn test_style_access() -> bool:
@@ -77,3 +89,54 @@ fn style_escape_vector(s: Slice[u8], ok: bool, expected: Slice[u8]) -> bool:
 	for i in 0..<expected.len:
 		if dst[i]!=expected[i]: return false
 	return true
+
+pub fn test_style_cell_projection() -> bool:
+	var rows: FixedArray[StyleCell, 8]=fixed_new()
+	var buf: FixedArray[u8, 256]=fixed_new()
+	var tape: FixedArray[u32, 1028]=fixed_new()
+	var b: FixedArray[u8, 256]=fixed_new()
+	var scratch: FixedArray[u32, 16]=fixed_new()
+	var text: FixedArray[u8, 3]=fixed_new()
+	if not style_tagged(8) or style_tagged(7) or not style_tagged(16) or style_tagged(17): return false
+	let a=b"{\"node\":1,\"property\":\"p\",\"value\":\"xy\",\"origin\":{\"kind\":\"default\",\"owner\":\"css\"}}"
+	let n=style_unpack(root: 1, s: a, edit buf: buf.as_mut_slice(), edit t: tape.as_mut_slice(), edit canonical: b.as_mut_slice(), edit rows: rows.as_mut_slice(), edit text: text.as_mut_slice())
+	if n!=6 or rows[0].count!=4 or rows[4].tag!=12 or rows[5].tag!=3 or rows[5].value!=1: return false
+	if rows[3].start!=1 or rows[3].size!=2 or text[2]!=121: return false
+	var first=rows[0]
+	first.count=5
+	rows[0]=first
+	rows[6]=StyleCell(tag: 20, count: 0, start: 0, size: 0, value: 0)
+	let m=style_pack(rows: rows.as_slice(), count: 7, text: text.as_slice(), edit stack: scratch.as_mut_slice(), edit dst: b.as_mut_slice())
+	if m!=a.len or not style_eq(s: b.as_slice(), lo: 0, hi: m, key: a): return false
+	if style_unpack(root: 1, s: a, edit buf: buf.as_mut_slice(), edit t: tape.as_mut_slice(), edit canonical: b.as_mut_slice(), edit rows: rows.as_mut_slice(), edit text: text.as_mut_slice().take_mut(2))!=0: return false
+	let short=b"[1,\"p\",\"xy\",[\"default\",\"css\"]]"
+	if style_unpack(root: 1, s: short, edit buf: buf.as_mut_slice(), edit t: tape.as_mut_slice().take_mut(156), edit canonical: b.as_mut_slice(), edit rows: rows.as_mut_slice(), edit text: text.as_mut_slice())!=0: return false
+	if style_unpack(root: 1, s: short, edit buf: buf.as_mut_slice(), edit t: tape.as_mut_slice(), edit canonical: b.as_mut_slice(), edit rows: rows.as_mut_slice(), edit text: text.as_mut_slice())!=6: return false
+	var one: FixedArray[StyleCell, 1]=fixed_new()
+	return style_unpack(root: 1, s: a, edit buf: buf.as_mut_slice(), edit t: tape.as_mut_slice(), edit canonical: b.as_mut_slice(), edit rows: one.as_mut_slice(), edit text: text.as_mut_slice())==0
+
+pub fn test_style_pack_edges() -> bool:
+	var rows: FixedArray[StyleCell, 1]=fixed_new()
+	var stack: FixedArray[u32, 2]=fixed_new()
+	var d: FixedArray[u8, 16]=fixed_new()
+	rows[0]=StyleCell(tag: 17, count: 0, start: 0, size: 0, value: 0)
+	if style_pack(rows: rows.as_slice(), count: 1, text: b"", edit stack: stack.as_mut_slice(), edit dst: d.as_mut_slice())!=2: return false
+	if style_pack(rows: rows.as_slice(), count: 2, text: b"", edit stack: stack.as_mut_slice(), edit dst: d.as_mut_slice())!=0: return false
+	if style_pack(rows: rows.as_slice(), count: 1, text: b"", edit stack: stack.as_mut_slice(), edit dst: d.as_mut_slice().take_mut(1))!=0: return false
+	rows[0]=StyleCell(tag: 17, count: 0, start: 0, size: 1, value: 0)
+	if style_pack(rows: rows.as_slice(), count: 1, text: b"", edit stack: stack.as_mut_slice(), edit dst: d.as_mut_slice())!=0: return false
+	rows[0]=StyleCell(tag: 17, count: 0, start: 1, size: 0, value: 0)
+	if style_pack(rows: rows.as_slice(), count: 1, text: b"", edit stack: stack.as_mut_slice(), edit dst: d.as_mut_slice())!=0: return false
+	rows[0]=StyleCell(tag: 21, count: 0, start: 0, size: 0, value: 0)
+	if style_pack(rows: rows.as_slice(), count: 1, text: b"", edit stack: stack.as_mut_slice(), edit dst: d.as_mut_slice())!=0: return false
+	rows[0]=StyleCell(tag: 0, count: 0, start: 0, size: 0, value: 0)
+	if style_pack(rows: rows.as_slice(), count: 1, text: b"", edit stack: stack.as_mut_slice().take_mut(1), edit dst: d.as_mut_slice())!=0: return false
+	return style_pack(rows: rows.as_slice(), count: 1, text: b"", edit stack: stack.as_mut_slice(), edit dst: d.as_mut_slice())==2
+
+pub fn test_style_closed_rows() -> bool:
+	var single: FixedArray[StyleCell, 1]=fixed_new()
+	var stack: FixedArray[u32, 2]=fixed_new()
+	var d: FixedArray[u8, 128]=fixed_new()
+	single[0]=StyleCell(tag: 0, count: 1, start: 0, size: 0, value: 0)
+	if style_pack(rows: single.as_slice(), count: 1, text: b"", edit stack: stack.as_mut_slice(), edit dst: d.as_mut_slice())!=0: return false
+	return style_key(edit dst: d.as_mut_slice(), p: 0, tag: 1, index: 5)==STYLE_BAD

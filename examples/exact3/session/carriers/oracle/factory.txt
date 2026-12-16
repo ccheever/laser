@@ -1,0 +1,8 @@
+built "exe"
+denied 0 source: missing
+denied 1 source: missing
+ask 9 s: spawn 1
+ask 9 pending 2
+ask 9 pending 2
+ask 10 pending 2
+restart 3

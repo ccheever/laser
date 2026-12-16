@@ -1,0 +1,99 @@
+from "types.lsrk" import ClRow, ClPlace
+from "table.lsrk" import base_map64
+from "rows_ops.lsrk" import cl_tags_rows, cl_control_roles
+
+// Grouping keys borrow interned IDs from one checked generation.
+// kind 0 plain literal, 1 choice arm, 2 whole value. Value equality
+// includes the literal kind or the complete structural expression.
+pub record ClCliRowKey:
+  name: u32
+  value: u32
+  node: u32
+  kind: u32
+  type_id: u32
+
+pub record ClCliRow:
+  generation: u64
+  row: ClRow
+  key: ClCliRowKey
+  tail: u32
+  previous: u32
+
+pub record ClCliPlace:
+  site: ClPlace
+  attr: u32
+  written: bool
+  group: u32
+  next: u32
+
+pub fn cl_cli_row_find(rows: Arena[ClCliRow], places: Arena[ClCliPlace], generation: u64, id: u32) -> u32:
+  if id>=places.len: return 4294967295
+  let group=places.at(id).group
+  if group>=rows.len or rows.at(group).generation!=generation: return 4294967295
+  return group
+
+// Return the source occurrence, including for implicit attributes.
+// Whole rows include their value span and computed type in the key.
+// Fonts and their enclosing uses share an interned node ID.
+pub fn cl_cli_row_add(edit rows: Arena[ClCliRow], edit places: Arena[ClCliPlace], edit slots: Slice[u64], generation: u64, key: ClCliRowKey, attr, fonts, computed, within: u32, written: bool, site: ClPlace) -> u32:
+  facets fuel
+  requires attr<4294967295 and key.name<4294967295 and key.value<4294967295
+  if key.kind>2 or (rows.len!=0 and rows.at(0).generation!=generation): return 4294967295
+  if (computed!=4294967295 and key.kind!=2) or (key.type_id==4294967295)!=(computed==4294967295): return 4294967295
+  let bucket=(as_u64(key.name)<<32)|as_u64(key.value)
+  let hit=base_map64(edit slots:, key: bucket, op: 0, value: 0)
+  var head: u32=4294967295
+  if (hit>>32)==1: head=as_u32(hit)
+  else if hit!=0: return 4294967295
+  let id=places.len
+  var location=site
+  location.at=site.row
+  if key.kind==1: location.at=site.literal
+  var group=head
+  while group!=4294967295:
+    if group>=rows.len: return 4294967295
+    var item=rows.at(group)
+    let k=item.key
+    if k.name!=key.name or k.value!=key.value or item.row.places>=id or item.tail>=id: return 4294967295
+    if k.node==key.node and k.kind==key.kind and k.type_id==key.type_id and (key.kind!=2 or places.at(item.row.places).site.literal==site.literal):
+      var last=places.at(item.tail)
+      if last.group!=group or last.next!=4294967295: return 4294967295
+      if not places.push(ClCliPlace(site: location, attr:, written:, group:, next: 4294967295)): return 4294967295
+      last.next=id
+      places[item.tail]=last
+      item.tail=id
+      rows[group]=item
+      return id
+    if item.previous>=group and item.previous!=4294967295: return 4294967295
+    group=item.previous
+  group=rows.len
+  let row=ClRow(attr:, places: id, fonts:, computed:, within:)
+  if not rows.push(ClCliRow(generation:, row:, key:, tail: id, previous: head)): return 4294967295
+  if not places.push(ClCliPlace(site: location, attr:, written:, group:, next: 4294967295)):
+    rows.pop()
+    return 4294967295
+  if (base_map64(edit slots:, key: bucket, op: 1, value: group)>>32)>2:
+    places.pop()
+    rows.pop()
+    return 4294967295
+  return id
+
+// Project a representative's error to the particular occurrence.
+pub fn cl_cli_row_error(rows: Arena[ClCliRow], places: Arena[ClCliPlace], generation: u64, id, span: u32) -> u32:
+  let group=cl_cli_row_find(rows:, places:, generation:, id:)
+  if group==4294967295: return group
+  let first=rows.at(group).row.places
+  if first>=places.len: return 4294967295
+  let source=places.at(first).site
+  let target=places.at(id).site
+  if span==source.literal: return target.literal
+  if span==source.at: return target.at
+  return span
+
+pub fn cl_cli_row_styles(name, text: Slice[u8], nodes: Slice[u32], edit ids: Slice[u8]) -> u32:
+  facets fuel
+  return cl_tags_rows(name:, text:, nodes:, edit dst: ids)
+
+pub fn cl_cli_row_controls(text: Slice[u8], attrs, expr, classes, nodes, targets, roles: Slice[u32], ratio: f64, dark: bool, edit records: Slice[u32], edit dst: Slice[u8]) -> u32:
+  facets fuel
+  return cl_control_roles(text:, attrs:, expr:, classes:, nodes:, targets:, roles:, ratio:, dark:, edit records:, edit dst:)

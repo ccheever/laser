@@ -134,6 +134,18 @@ fn p3_gt_patch(d: Slice[u8], i: u32, p: P3Patch) -> u32:
 	if p.degraded!=(p3_gt_word(d:, i: i+6)!=0): return 224
 	for j in 0..<4:
 		if not p3_gt_witness(d:, i: i+7+8*j, hit: p3_geo_witness(p:, i: j)): return 225+j
+	let row=p3_patch_capture(p:, a: 11, b: 4294967307, ai: 3, bi: 7)
+	if row.a!=11 or row.b!=4294967307 or row.ai!=3 or row.bi!=7: return 510
+	if row.count!=p.count or (row.has_lower==1)!=p.has_lower or (row.degraded==1)!=p.degraded: return 511
+	if not p3_gt_same(d:, i: i+5, x: row.lower): return 512
+	if not p3_gt_xyz(d:, i:, v: GMV3(x: row.nx, y: row.ny, z: row.nz)): return 513
+	for k in 0..<row.count:
+		let hit=p3_patch_witness(p3_patch_point(row:, slot: k))
+		if not p3_gt_witness(d:, i: i+7+8*k, hit:): return 514
+	let chosen=p3_patch_nearest(row)
+	if chosen.found!=(p3_gt_word(d:, i: i+39)!=0): return 515
+	if not p3_gt_same(d:, i: i+40, x: chosen.gap): return 516
+	if not p3_gt_witness(d:, i: i+41, hit: chosen.hit): return 517
 	let nearest=p3_geo_nearest(p)
 	if nearest.found!=(p3_gt_word(d:, i: i+39)!=0): return 229
 	if not p3_gt_same(d:, i: i+40, x: nearest.gap): return 230

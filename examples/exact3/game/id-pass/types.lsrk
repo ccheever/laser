@@ -1,9 +1,9 @@
-record IdpSize:
+pub record IdpSize:
 	status: u32
 	expected: u64
 	packed: u64
 
-record IdpRegion:
+pub record IdpRegion:
 	x: u32
 	y: u32
 	w: u32
@@ -23,14 +23,14 @@ record IdpMask:
 	h: u32
 	cutoff: u32
 
-record IdpFrame:
+pub record IdpFrame:
 	next: u32
 	offset: u32
 	commands: u32
 	prepared: u32
 	status: u32
 
-record IdpDraw:
+pub record IdpDraw:
 	uniform: u32
 	vertex: u32
 	index: u32
@@ -41,7 +41,7 @@ record IdpDraw:
 	ibytes: u32
 
 // Handles use the device wire order, index then generation.
-record IdpTargetSpec:
+pub record IdpTargetSpec:
 	width: u32
 	height: u32
 	texture: u64
@@ -50,7 +50,7 @@ record IdpTargetSpec:
 
 // IdError is a tagged value. The producer payload is an offset into the
 // producer loan. Device formats are handles into the caller's format list.
-record IdpError:
+pub record IdpError:
 	tag: u32
 	a: u64
 	b: u64
@@ -59,7 +59,7 @@ record IdpError:
 	offset: u32
 	length: u32
 
-record IdpTable:
+pub record IdpTable:
 	ranges: u32
 	names: u32
 	rows: u32
@@ -69,9 +69,9 @@ record IdpPredicate:
 	request: u32
 	slot: u32
 
-record IdpAudit:
+pub record IdpAudit:
 	request: u32
-	index: u32
+	index: u64
 	found: u32
 	extent: u32
 
@@ -102,3 +102,22 @@ record IdpUpload:
 	mw: u32
 	mh: u32
 	length: u32
+
+pub record IdpMesh:
+	vertices: u32
+	indices: u32
+	alpha: u32
+	source: u32
+	at: u32
+	end: u32
+	draw: IdpDraw
+
+pub record IdpImage:
+	area: IdpRegion
+	size: IdpSize
+	windowed: bool
+
+pub record IdpInsertion:
+	state: IdpTable
+	result: IdpError
+	words: u32

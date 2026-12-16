@@ -1,7 +1,7 @@
 # Timers integration
 
 Join writer.lsrk, turn_work.lsrk, clock.lsrk and wall_time.lsrk after
-the shared declarations. Stage unchanged base 006 text.lsrk, number.lsrk
+the shared declarations. Stage unchanged base 007 text.lsrk, number.lsrk
 and fields.lsrk. The writer imports text and number.
 The three main writers take borrowed scalars and slices. Scalar flags in
 the ABI use u8. In packed u32 tables each flag occupies one word, zero or one.
@@ -21,3 +21,12 @@ The facts group now publishes web_timers_row and web_timers_empty. Pack
 the selected rows including repeats in that order. An empty selection
 has count zero. The clock indices name positions in the selected view.
 The standalone writer takes this resolved view, with no retained handles.
+
+## Numeric values in emitted scripts
+
+The original web_clock_handoff and web_wall_time_emit functions still
+accept u32 descriptors. To preserve large host values, use
+web_clock_handoff_wide with pairs of low and high u32 words and
+web_wall_time_emit_wide with the offset's high word before the existing
+arguments. K checks the addition of each projected field position.
+The packed values never select memory locations.

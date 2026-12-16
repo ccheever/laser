@@ -350,3 +350,62 @@ argument slices and borrowed arenas. These are what `contacts.rs` and
 `input.rs` lack to keep the anchor lists and pending rows in K between
 calls instead of re-encoding them from Rust Vecs; that is the next
 step to raise those rows and to cut the adapter's 7.6 MB of transport.
+
+## Contact anchors as K rows (Update 6)
+
+[observed] `contacts.rs` keeps two lists between calls: primary anchors
+(`ContactAnchor(Player, u32, [i32; 2])`) and, under two logical
+contacts, held contacts ordered by (player, view, slot). Before this
+step Rust held them as its own structs, encoded them with the Data
+derive for each K call and decoded K's canonical bytes back. Now each
+row is a K record: `GcEventsAnchorRow` (4 fields) and
+`GcEventsHeldRow` (18 fixed-width fields, the pointer flattened with
+`phase`, `ray` and `owned` as tags). The adapter keeps a `Vec` of each
+inside `Anchors` and lends them as `Slice[Row]` or `edit Slice[Row]`.
+K does every operation the original file does:
+
+| Original Rust | K now |
+|---|---|
+| `Anchors::read` (Data decode of both Vecs, order and phase check) | `gc_events_rows_read` fills the lent rows and returns status, offset and counts |
+| `Anchors::write`, `is_empty`; the frame and hash encodings; validation's primary list | `gc_events_rows_write` modes 0, 1 and 2 |
+| `slot_anchor` (binary search) | `gc_events_rows_find` (binary search; was a linear scan of re-encoded bytes) |
+| `admit` (search, insert, move, remove) | `gc_events_rows_admit` edits the rows in place in one spare row |
+| the primary-anchor lookup in `Sim::pointer_anchor` | `gc_events_rows_primary` |
+| derived `Debug` of `ContactAnchor`, `HeldContact` and `Anchors` | `gc_events_rows_text` writes the same text, compact and `{:#?}` |
+
+Rust still allocates the Vecs (one spare row before an admit and the
+truncation to K's count after it, and room for K's second read after
+its capacity refusal), wraps each row in a transparent newtype whose
+constructor keeps the original call syntax, converts a typed `Pointer`
+into a sample row, maps K's status to a `DecodeError`, and keeps the
+public `ContactSlot` enum and the rows' memberwise `Clone`,
+`PartialEq` and `Default`.
+
+[observed] Evidence: the generated differential compares K's rows with
+the pinned Rust for 1,000,000 seeded admissions and damaged saves. On
+every fourth case it compares the Debug text of every row and of the
+whole struct, both list forms, and every primary and slot lookup. The
+`anchors_debug` topic test checks the exact derived text through the
+adapter. The adapter run counts allocations against the bounds other
+groups' tests set. One content test bounds a load at 128 allocations.
+The first version read into rows allocated before the call and went
+one over. Reading first into empty slices, and allocating only on K's
+capacity refusal, matches the original. Empty lists now allocate
+nothing.
+
+Friction. A unit function is not accepted; every helper returns `bool`
+and is called as `let _=f(...)`. There is no `elif`. A record slice
+has neither `take` nor `take_mut`, and an editable row slice cannot be
+passed where `Slice[Row]` is expected (SlabView), so helpers take
+explicit counts and `admit` repeats its search inline. There is no
+empty record slice in K (no zero-length FixedArray, and no `as_slice`
+on an arena), so the text export takes counts too, which lets K tests
+cover empty lists. A test with a large literal and two `for` loops failed
+the Lean cutpoint check until the loops moved to a helper. Matching
+Rust's `{:#?}` needed a small pretty-printer state (position, depth,
+pretty). Nested writes are indented by Rust's own PadAdapter, so K
+writes each value at depth 0.
+
+[inferred] The rows remove a decode and an encode per call from the
+anchor paths. Whether that shows in the simulation workload is measured
+below.

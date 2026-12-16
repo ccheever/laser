@@ -1,7 +1,7 @@
 impl crate::Session {
     pub(crate) fn apply_dialog_commands(&mut self, commands: &[DialogCommand]) -> bool {
         let mut changed = false;
-        let mut events = Vec::new();
+        let mut events = Invokers::default();
         for c in commands {
             let id = c.target;
             let command = match c.action {
@@ -13,43 +13,43 @@ impl crate::Session {
             };
             match k::ah_dg_command(command, self.dialogs.is_open(id), false, false).unwrap() {
                 1 => {
-                    self.dialogs.closed_in_pending_turn.remove(&id);
+                    self.dialogs.closed_in_pending_turn.edit(id, true);
                     changed |= self.dialogs.open_dialog(&self.snapshot, id);
                 }
                 2 => {
-                    self.dialogs.closed_in_pending_turn.insert(id);
+                    self.dialogs.closed_in_pending_turn.edit(id, false);
                     if let Some(closed) = self.dialogs.close_dialog(id) {
                         changed = true;
-                        events.extend(closed);
+                        for (node, generation) in closed {
+                            events.append(node, generation);
+                        }
                     }
                 }
                 4 => {
                     if self.dialogs.open_dialog(&self.snapshot, id) {
-                        self.dialogs.closed_in_pending_turn.remove(&id);
+                        self.dialogs.closed_in_pending_turn.edit(id, true);
                         changed = true;
                     }
                 }
                 _ => (),
             }
         }
-        if changed {
-            self.sync_presented_dialogs_to_engine();
-            self.dialogs.pending_tail_sync = true;
-            let rev = self.snapshot.header.revision;
-            let now = self.dialogs.last_now_ms;
-            for (id, g) in events {
-                self.deliver_dialog_close_event(rev, id, g, now);
-            }
-        }
+        self.finish_dialog_turn(
+            changed,
+            events.take().chunks_exact(2).map(|p| (p[0], p[1])),
+            self.dialogs.last_now_ms,
+        );
         changed
     }
     pub(crate) fn flush_deferred_invokers(&mut self, now: u64) {
         let blocked = std::mem::take(&mut self.dialogs.closed_in_pending_turn);
         let mut changed = false;
-        for item in std::mem::take(&mut self.dialogs.deferred_invokers) {
-            let id = item.target;
-            let marked = self.dialogs.dialog_commands_enabled && blocked.contains(&id);
-            match k::ah_dg_command(item.command, self.dialogs.is_open(id), marked, true).unwrap() {
+        for item in self.dialogs.deferred_invokers.take().chunks_exact(2) {
+            let id = item[0];
+            let marked =
+                k::ah_dg_suppressed(self.dialogs.dialog_commands_enabled, blocked.contains(&id))
+                    .unwrap();
+            match k::ah_dg_command(item[1], self.dialogs.is_open(id), marked, true).unwrap() {
                 1 => {
                     if self.dialogs.open_dialog(&self.snapshot, id) {
                         self.sync_presented_dialogs_to_engine();
@@ -61,7 +61,8 @@ impl crate::Session {
                 _ => (),
             }
         }
-        self.dialogs.pending_tail_sync |= changed;
+        self.dialogs.pending_tail_sync =
+            k::ah_dg_finish(changed, false, self.dialogs.pending_tail_sync).unwrap() & 2 != 0;
     }
     pub(crate) fn deliver_dialog_close_event(&mut self, rev: u64, id: u32, g: u32, now: u64) {
         let [p, live, _, inert] = loan::live(&self.snapshot, id);
@@ -158,7 +159,7 @@ impl crate::Session {
         }
     }
     pub fn activate_dialog_action(&mut self, rev: u64, id: u32, g: u32, now: u64) -> bool {
-        self.dialogs.last_now_ms = self.dialogs.last_now_ms.max(now);
+        self.dialogs.last_now_ms = k::ah_dg_tick(self.dialogs.last_now_ms, now).unwrap();
         let (part, owner) = self
             .snapshot
             .row::<DialogPart>(id)
@@ -190,7 +191,7 @@ impl crate::Session {
         ok
     }
     pub fn dismiss_dialog(&mut self, id: u32, g: u32, light: bool, now: u64) -> bool {
-        self.dialogs.last_now_ms = self.dialogs.last_now_ms.max(now);
+        self.dialogs.last_now_ms = k::ah_dg_tick(self.dialogs.last_now_ms, now).unwrap();
         match k::ah_dialogs_dismiss_dialog(
             &loan::stack(&self.dialogs.open),
             &loan::queue(&self.dialogs),

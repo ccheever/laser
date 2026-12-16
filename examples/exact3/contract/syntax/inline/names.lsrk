@@ -1,0 +1,29 @@
+// Callers lend valid text from the checked document. No bytes are written
+// on refusal. Decimal zero needs one digit, as does the last truncated word.
+@export_abi
+pub fn cs_lifted(name: Slice[u8], n: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var q=n
+  var digits: u32=1
+  for i in 0..<9:
+    if q<10: break
+    q=q/10
+    digits+=1
+  if name.len>=dst.len or digits>=dst.len-name.len: return CS_NONE
+  for i in 0..<name.len: dst[i]=name[i]
+  dst[name.len]=35
+  q=n
+  let end=name.len+1+digits
+  for i in 0..<digits:
+    dst[end-1-i]=as_u8(48+q%10)
+    q=q/10
+  return end
+
+@export_abi
+pub fn cs_hoisted(component, name: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if name.len>=dst.len or component.len>=dst.len-name.len: return CS_NONE
+  for i in 0..<name.len: dst[i]=name[i]
+  dst[name.len]=64
+  for i in 0..<component.len: dst[name.len+1+i]=component[i]
+  return name.len+1+component.len

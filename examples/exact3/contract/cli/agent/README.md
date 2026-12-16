@@ -37,9 +37,11 @@ separated digest body. projection.lsrk applies the platform policies
 and constructs web, Apple and Android entries. web.lsrk follows
 transitive references in the web subset. mcp.lsrk builds the five
 constant descriptors in typed fields and projects summary counts.
-The Rust caller retains a cursor checkpoint for short-loan retries
-and maps published IDs back into the original web record. This
-boundary keeps the manifest row partial. The reference and combined
+web_rows.lsrk emits all seven fields of the selected record, rebases
+nested offsets and leaves its digest empty for the K hash. The adapter
+converts this tuple and copies the K digest. The projection comparison
+preserves the original answers and separately replays 21 web tuples
+on native and wasm32. The reference and combined
 adapters passed all three original agent_manifest cases. The full
 contract suite has failures elsewhere.
 
@@ -50,17 +52,25 @@ templates and sorts and deduplicates query names and record names.
 cli_prepare_face decodes a tool face, checks the digest and returns
 the original refusal text on failure. cli_append_tool queries the
 vendored plan-analysis bytecode scan, constructs both schemas and
-annotations and publishes one tool. cli_manifest_finish seals the
+annotations and stages one tool. cli_commit_tool uses the five-word
+checkpoint in shared/manifest_tools.lsrk and the typed payload reader
+in shared/tool_entry.lsrk. It checks the exact tuple end before
+committing the next cursor. Short output, an invalid tool payload
+or a stale cursor leaves the published prefix unchanged. The 38
+reference Plans are replayed again through this transaction on both
+targets, alongside malformed writer results.
+cli_manifest_finish seals the
 manifest. K then builds the digest body and hashes it. The adapter
 passes through only the declared tuples, Plan columns and borrowed
 byte pools, and retries with larger loans when K requests more room.
 
 For a K-only build stage agent/*.lsrk, ../paths/{exports,workspace_policy}.lsrk,
-../shared.lsrk and ../vendor/base/*.lsrk as siblings outside the checkout.
+../shared.lsrk, ../shared/{manifest_tools,tool_entry}.lsrk and
+../vendor/base/*.lsrk as siblings outside the checkout.
 Run python3 with the path to oracle/scans.py from that directory. This
 assembles the plan-analysis scans module with the same base text code
-the other modules import. Build agent_manifest.lsrk and routes.lsrk
-with the release and Lean switches. Include faces, web and mcp for the
+the other modules import. Build agent_manifest.lsrk, commit.lsrk and routes.lsrk
+with the release and Lean switches. Include faces, web, web_rows and mcp for the
 standalone public projections.
 
 The full group check uses the environment and toolchain described in

@@ -446,6 +446,9 @@ pub record PlanViewsRow:
 pub record PlanWritesRow:
 	slot: u32
 
+pub record PlanAccountPartition:
+	policy: u8
+
 pub record PlanArg:
 	kind: u8
 	bits: u64
@@ -461,6 +464,11 @@ pub record PlanCodeError:
 	name: u32
 	value: u32
 
+pub record PlanText:
+	offset: u32
+	len: u32
+	lent: bool
+
 pub record PlanError:
 	tag: u32
 	table: u32
@@ -470,10 +478,42 @@ pub record PlanError:
 	y: u64
 	code: PlanCodeError
 
-pub record PlanText:
-	offset: u32
-	len: u32
-	lent: bool
+pub record PlanRefusal:
+	reason: u32
+	source: PlanText
+	error: PlanError
+
+pub record PlanCollectionError:
+	tag: u32
+	name: PlanText
+	refusal: PlanRefusal
+
+pub record PlanWriteSites:
+	rows: PlanRange
+	work: u32
+
+pub record PlanDeclaration:
+	name: PlanText
+	shape: u32
+	key: u32
+	authority: u8
+	order: PlanBytes
+	region: u32
+	pitch: u64
+	pending: u32
+	current: u32
+	failure: u32
+	sites: PlanWriteSites
+	entities: PlanRange
+	served: u32
+
+pub record PlanCollectionPlan:
+	declaration: PlanDeclaration
+	account: u32
+	projected: u32
+	descending: bool
+	paging: u32
+	classification: u32
 
 pub record PlanHeader:
 	kernel_schema_digest: u64
@@ -498,10 +538,21 @@ pub record PlanMask:
 	low: u64
 	high: u64
 
+pub record PlanPaging:
+	next_kind: u8
+	cursor_pointer: PlanText
+	query_param: PlanText
+	max_pages: u32
+
 pub record PlanReader:
 	pos: u32
 	sticky: bool
 	error: PlanError
+
+pub record PlanServedPart:
+	source: u32
+	second_key: u32
+	field_pointers: PlanRange
 
 pub record PlanSession:
 	last: u32
@@ -515,6 +566,14 @@ pub record PlanStrings:
 pub record PlanValue:
 	payload: u64
 	meta: u64
+
+pub record PlanWriteSite:
+	action: u32
+	statement_offset: u32
+	operation: u8
+	argument: PlanCode
+	result: u32
+	pending: u32
 
 pub record PlanBuilder:
 	types_indexed: u32
@@ -531,6 +590,11 @@ pub record PlanFace:
 
 pub record PlanLabel:
 	index: u32
+
+pub record PlanStdlibDefault:
+	is_text: bool
+	bits: u64
+	text: PlanText
 
 // Group records named by the public functions of plan.lsrk, builder.lsrk
 // and values.lsrk, from their groups' sources.

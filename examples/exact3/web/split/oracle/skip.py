@@ -14,7 +14,16 @@ def instrument(bindings):
 
 def runtime_case():
     expected=Path('oracle/runtime.tsv').read_text().splitlines()[0].split('\t')[2]
-    return '\n#[test]\nfn adapter_loader(){assert_eq!(runtime(None),'+json.dumps(expected)+');}\n'
+    probe="""
+#[test]
+fn adapter_document(){
+    let page=b"A<script>(()=>{f()})();</script>Z";
+    let mut dst=[0;4];
+    assert_eq!(split_k::web_split_document(page,1,page.len() as u32-1,b"M",b"B",&mut dst).unwrap(),4);
+    assert_eq!(&dst,b"AMBZ");
+}
+"""
+    return probe+'\n#[test]\nfn adapter_loader(){assert_eq!(runtime(None),'+json.dumps(expected)+');}\n'
 
 def verify(calls):
     log=(work/'traced.log').read_text()
@@ -27,6 +36,7 @@ def verify(calls):
         for name in names:
             candidates[name].append(prefix+case)
     candidates['web_split_runtime']=['regions::data_split::adapter_loader']
+    candidates['web_split_document']=['regions::data_split::adapter_document']
     def run(case,name):
         return subprocess.run([runner,'--exact',case,'--nocapture','--test-threads=1'],
             cwd=tree/'web',env=dict(os.environ,SPLIT_EARLY=name),text=True,
