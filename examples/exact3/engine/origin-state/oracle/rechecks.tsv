@@ -42,3 +42,4 @@ window.lsrk	102	last!=0 and os_order(h:,a:last,b:row)>=0	false	contract_parts (r
 window.lsrk	135	kind==4	true	contract_held_steps (result 1)
 window.lsrk	135	kind==4	false	contract_held_steps (result 3)
 window.lsrk	188	and	or	contract_parts (result 7)
+shared/launch.lsrk	50	x>=2147483648.0	true	launch snapshot with smallest positive subnormal seed

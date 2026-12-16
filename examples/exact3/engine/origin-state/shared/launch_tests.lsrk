@@ -1,0 +1,84 @@
+from "launch.lsrk" import OsLaunchText, OsWallTime, OsLaunchPlace, OsLaunch, os_wall, os_place, os_launch_none, os_fixed_launch, os_resolved_launch, os_launch_locale, os_launch_zone, os_launch_seed, os_launch_format_locale
+
+fn matches(text:Slice[u8], field:OsLaunchText, want:Slice[u8]) -> bool:
+	return field.len==want.len and text.eq_at(field.start,want)
+
+pub fn test_os_launch_resolved() -> u32:
+	var text:FixedArray[u8,32]=fixed_new()
+	var row=os_launch_none()
+	if row.has_time!=0 or row.has_place!=0 or row.has_window_name!=0 or row.has_clock!=0 or row.rooted!=0: return 1
+	let epoch=f64_to_bits(1234.0)
+	let offset=f64_to_bits(-480.0)
+	if not os_resolved_launch(epoch:,offset:,zone:b"America/Los_Angeles",edit text:text.as_mut_slice(),at:3,edit launch:row): return 2
+	if row.has_time!=1 or row.time.epoch_bits!=epoch or row.time.offset_bits!=offset: return 3
+	if row.has_place!=1 or os_launch_seed(row)!=0 or row.place.format_locale.len!=0: return 4
+	if not matches(text:text.as_slice(),field:os_launch_locale(row),want:b"en-US"): return 5
+	if not matches(text:text.as_slice(),field:os_launch_format_locale(row),want:b"en-US"): return 6
+	if not matches(text:text.as_slice(),field:os_launch_zone(row),want:b"America/Los_Angeles"): return 7
+	var launches:Arena[OsLaunch]=arena_new(0)
+	if not launches.push(row): return 8
+	let saved=launches.at(0)
+	if saved.time.epoch_bits!=epoch or saved.place.time_zone.start!=8: return 9
+	return 0
+
+pub fn test_os_launch_storage() -> u32:
+	var text:FixedArray[u8,16]=fixed_new()
+	var row=os_launch_none()
+	text[0]=42
+	let seed=f64_to_bits(4294967295.0)
+	if not os_fixed_launch(has_time:false,epoch:0,offset:0,has_place:true,locale:b"sr-Latn",zone:b"UTC",format:b"fr-CA",seed:,edit text:text.as_mut_slice(),at:1,edit launch:row): return 1
+	if row.has_time!=0 or row.has_place!=1 or os_launch_seed(row)!=seed: return 2
+	if text[0]!=42 or not matches(text:text.as_slice(),field:os_launch_locale(row),want:b"sr-Latn"): return 3
+	if not matches(text:text.as_slice(),field:os_launch_format_locale(row),want:b"fr-CA"): return 4
+	if os_resolved_launch(epoch:0,offset:0,zone:b"UTC",edit text:text.as_mut_slice(),at:9,edit launch:row): return 5
+	if row.has_time!=0 or os_launch_seed(row)!=seed or not text.as_slice().eq_at(1,b"sr-LatnUTCfr-CA"): return 6
+	if os_resolved_launch(epoch:0,offset:0,zone:b"UTC",edit text:text.as_mut_slice(),at:0xffffffff,edit launch:row): return 7
+	if not os_resolved_launch(epoch:0,offset:0,zone:b"UTC",edit text:text.as_mut_slice(),at:8,edit launch:row): return 8
+	if row.has_time!=1 or row.has_place!=1 or not text.as_slice().eq_at(8,b"en-USUTC"): return 9
+	return 0
+
+pub fn test_os_launch_optional() -> u32:
+	var text:FixedArray[u8,16]=fixed_new()
+	var row=os_launch_none()
+	let minus:u64=0x8000000000000000
+	if not os_fixed_launch(has_time:true,epoch:minus,offset:minus,has_place:false,locale:b"fr",zone:b"UTC",format:b"",seed:0,edit text:text.as_mut_slice(),at:16,edit launch:row): return 1
+	if row.has_time!=1 or row.time.epoch_bits!=minus or row.time.offset_bits!=minus or row.has_place!=0: return 2
+	if not os_resolved_launch(epoch:0,offset:0,zone:b"bad zone",edit text:text.as_mut_slice(),at:16,edit launch:row): return 3
+	if row.has_time!=1 or row.has_place!=0 or os_launch_zone(row).len!=0: return 4
+	if not os_fixed_launch(has_time:true,epoch:0x7ff0000000000000,offset:0,has_place:true,locale:b"ja",zone:b"Etc/GMT+9",format:b"",seed:minus,edit text:text.as_mut_slice(),at:0,edit launch:row): return 5
+	if row.has_time!=0 or row.has_place!=1 or os_launch_seed(row)!=minus: return 6
+	if not os_fixed_launch(has_time:false,epoch:0,offset:0,has_place:false,locale:b"",zone:b"",format:b"",seed:0,edit text:text.as_mut_slice(),at:16,edit launch:row): return 7
+	if row.has_time!=0 or row.has_place!=0 or os_launch_seed(row)!=0 or os_launch_locale(row).len!=0: return 8
+	return 0
+
+pub fn test_os_launch_limits() -> u32:
+	if not os_wall(epoch:0,offset:f64_to_bits(-1080.0)) or not os_wall(epoch:0,offset:f64_to_bits(1080.0)): return 1
+	if os_wall(epoch:0,offset:f64_to_bits(-1080.5)) or os_wall(epoch:0,offset:f64_to_bits(1080.5)): return 2
+	if os_wall(epoch:f64_to_bits(-1.0),offset:0) or os_wall(epoch:0,offset:0x7ff8000000000000): return 3
+	let long=b"01234567890123456789012345678901234567890123456789012345678901234"
+	if not os_place(locale:long.take(64),zone:b"Etc/A_1+2",format:b"zh-Hant",seed:f64_to_bits(2147483648.0)): return 4
+	if os_place(locale:long,zone:b"UTC",format:b"",seed:0): return 5
+	if os_place(locale:b"en",zone:b"",format:b"",seed:0) or os_place(locale:b"",zone:b"UTC",format:b"",seed:0): return 6
+	if os_place(locale:b"en",zone:b"UTC",format:b"en_US",seed:0): return 7
+	if os_place(locale:b"en",zone:b"UTC",format:b"",seed:f64_to_bits(4294967296.0)): return 8
+	if os_place(locale:b"en",zone:b"UTC",format:b"",seed:f64_to_bits(0.5)): return 9
+	if os_place(locale:b"en",zone:b"UTC",format:b"",seed:f64_to_bits(2147483648.5)): return 10
+	if os_place(locale:b"en",zone:b"UTC",format:b"",seed:f64_to_bits(-1.0)): return 11
+	return 0
+
+pub fn test_os_launch_alphabet() -> u32:
+	var byte:FixedArray[u8,1]=fixed_new()
+	let general=b"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-"
+	let extra=b"/_+"
+	for i in 0..<256:
+		byte[0]=as_u8(i)
+		var ordinary=false
+		var special=false
+		for j in 0..<general.len:
+			if general[j]==byte[0]: ordinary=true
+		for j in 0..<extra.len:
+			if extra[j]==byte[0]: special=true
+		if os_place(locale:byte.as_slice(),zone:b"UTC",format:b"",seed:0)!=ordinary: return 1
+		if os_place(locale:b"en",zone:byte.as_slice(),format:b"",seed:0)!=(ordinary or special): return 2
+		if os_place(locale:b"en",zone:b"UTC",format:byte.as_slice(),seed:0)!=ordinary: return 3
+	return 0

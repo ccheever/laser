@@ -1,0 +1,102 @@
+// Origin launch v1. Vendor this file alone. Offsets index the caller's
+// text store. Retain the published bytes as long as a launch uses them.
+pub record OsLaunchText:
+	start: u32
+	len: u32
+
+pub record OsWallTime:
+	epoch_bits: u64
+	offset_bits: u64
+
+pub record OsLaunchPlace:
+	locale: OsLaunchText
+	time_zone: OsLaunchText
+	seed_bits: u64
+	format_locale: OsLaunchText
+
+pub record OsLaunch:
+	has_time: u8
+	time: OsWallTime
+	has_place: u8
+	place: OsLaunchPlace
+	has_clock: u8
+	clock_bits: u64
+	has_window_name: u8
+	window_name: OsLaunchText
+	rooted: u8
+
+// The consumer check compares these validators to time.lsrk.
+const OS_SEED_LIMIT: f64=4294967296.0
+
+pub fn os_wall(epoch, offset: u64) -> bool:
+	let t=f64_from_bits(epoch)
+	let z=f64_from_bits(offset)
+	return t>=0.0 and epoch!=0x7ff0000000000000 and z>=-1080.0 and z<=1080.0
+
+fn os_fine(s:Slice[u8], zone:bool) -> bool:
+	if s.len==0 or s.len>64: return false
+	for i in 0..<s.len:
+		let c=as_u32(s[i])
+		if c==45 or (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122): continue
+		if zone and (c==47 or c==95 or c==43): continue
+		return false
+	return true
+
+pub fn os_place(locale,zone,format:Slice[u8], seed:u64) -> bool:
+	if not os_fine(s:locale,zone:false) or not os_fine(s:zone,zone:true): return false
+	if format.len!=0 and not os_fine(s:format,zone:false): return false
+	let x=f64_from_bits(seed)
+	if not (x>=0.0 and x<OS_SEED_LIMIT): return false
+	if x>=2147483648.0:
+		let high=x-2147483648.0
+		return i64_to_f64(as_i64(f64_to_i32_sat(high)))==high
+	return i64_to_f64(as_i64(f64_to_i32_sat(x)))==x
+
+pub fn os_launch_none() -> OsLaunch:
+	let empty=OsLaunchText(start:0,len:0)
+	let wall=OsWallTime(epoch_bits:0,offset_bits:0)
+	let place=OsLaunchPlace(locale:empty,time_zone:empty,seed_bits:0,format_locale:empty)
+	return OsLaunch(has_time:0,time:wall,has_place:0,place:,has_clock:0,clock_bits:0,has_window_name:0,window_name:empty,rooted:0)
+
+fn os_launch_copy(edit text:Slice[u8], at:u32, value:Slice[u8]) -> OsLaunchText:
+	for i in 0..<value.len:
+		text[at+i]=value[i]
+	return OsLaunchText(start:at,len:value.len)
+
+// Mirror launching_with. Omit an invalid component independently of
+// the other. On a storage failure both the old row and bytes are intact.
+pub fn os_fixed_launch(has_time:bool, epoch,offset:u64, has_place:bool, locale,zone,format:Slice[u8], seed:u64, edit text:Slice[u8], at:u32, edit launch:OsLaunch) -> bool:
+	if at>text.len: return false
+	var next=os_launch_none()
+	if has_time and os_wall(epoch:,offset:):
+		next.has_time=1
+		next.time=OsWallTime(epoch_bits:epoch,offset_bits:offset)
+	if has_place and os_place(locale:,zone:,format:,seed:):
+		// Each admitted component is at most 64 ASCII bytes.
+		if text.len-at<locale.len+zone.len+format.len: return false
+		let loc=os_launch_copy(edit text:,at:,value:locale)
+		let tz=os_launch_copy(edit text:,at:at+locale.len,value:zone)
+		let fmt=os_launch_copy(edit text:,at:at+locale.len+zone.len,value:format)
+		next.has_place=1
+		next.place=OsLaunchPlace(locale:loc,time_zone:tz,seed_bits:seed,format_locale:fmt)
+	launch=next
+	return true
+
+// difftest::launch::resolve supplies both resolved wall values and
+// overrides just the zone of Place::default().
+pub fn os_resolved_launch(epoch,offset:u64, zone:Slice[u8], edit text:Slice[u8], at:u32, edit launch:OsLaunch) -> bool:
+	return os_fixed_launch(has_time:true,epoch:,offset:,has_place:true,locale:b"en-US",zone:,format:b"",seed:0,edit text:,at:,edit launch:)
+
+pub fn os_launch_locale(launch:OsLaunch) -> OsLaunchText:
+	return launch.place.locale
+
+pub fn os_launch_zone(launch:OsLaunch) -> OsLaunchText:
+	return launch.place.time_zone
+
+pub fn os_launch_seed(launch:OsLaunch) -> u64:
+	return launch.place.seed_bits
+
+pub fn os_launch_format_locale(launch:OsLaunch) -> OsLaunchText:
+	let format=launch.place.format_locale
+	if format.len==0: return launch.place.locale
+	return format
