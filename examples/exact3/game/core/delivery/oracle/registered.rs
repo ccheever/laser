@@ -8,23 +8,26 @@ mod registered {
 }
 use registered::*;
 
-fn status(r: &GcDecoded) -> Result<(), DecodeError> {
-    let at = r.at as usize;
-    match r.code {
+include!("adapter/declaration.rs");
+include!("custom.rs");
+
+fn status(code: u32, at: u32, why: u32) -> Result<(), DecodeError> {
+    let at = at as usize;
+    match code {
         0 => Ok(()),
         1 => Err(DecodeError::End { at }),
         2 => Err(DecodeError::Invalid {
             at,
-            what: match r.why {
+            what: match why {
                 1 => "a bool",
                 2 => "a length within the bytes",
                 3 => "a count within the bytes",
                 4 => "UTF-8",
                 5 => "the end of the value",
-                _ => panic!("{r:?}"),
+                _ => panic!("{code} at {at} why {why}"),
             },
         }),
-        _ => panic!("{r:?}"),
+        _ => panic!("{code} at {at} why {why}"),
     }
 }
 
@@ -41,6 +44,7 @@ fn key(r: &GcDecoded) -> CueKey {
 }
 
 fn check<T: Data + std::fmt::Debug + PartialEq>(
+    tag: u32,
     input: &[u8],
     start: usize,
     r: &GcDecoded,
@@ -48,9 +52,28 @@ fn check<T: Data + std::fmt::Debug + PartialEq>(
 ) {
     let mut reader = Reader::new(input);
     reader.take(start).unwrap();
+    let mut skip = Reader::new(input);
+    skip.take(start).unwrap();
+    let skipped = T::skip(&mut skip);
+    let row = gc_registered_skip(tag, input, start as u32).unwrap();
+    assert_eq!(row.pos as usize, skip.position(), "skip {tag} {input:?}");
+    assert_eq!(
+        status(row.code, row.at, row.why),
+        skipped,
+        "skip {tag} {input:?}"
+    );
+    assert_eq!(
+        skipped,
+        status(r.code, r.at, r.why),
+        "decode vs skip {tag} {input:?}"
+    );
     let want = T::decode(&mut reader);
     assert_eq!(r.pos as usize, reader.position(), "position {input:?}");
-    assert_eq!(status(r).map(|_| project()), want, "{input:?}");
+    assert_eq!(
+        status(r.code, r.at, r.why).map(|_| project()),
+        want,
+        "{input:?}"
+    );
 }
 
 fn leaf(tag: u32, bytes: &[u8]) -> bool {
@@ -58,7 +81,7 @@ fn leaf(tag: u32, bytes: &[u8]) -> bool {
     macro_rules! compare {
         ($ty:ty, $to:expr) => {
             assert_eq!(
-                status(&r).map(|_| r.bits),
+                status(r.code, r.at, r.why).map(|_| r.bits),
                 data::decode::<$ty>(bytes).map($to),
                 "{tag} {bytes:?}"
             )
@@ -77,7 +100,8 @@ fn leaf(tag: u32, bytes: &[u8]) -> bool {
         9 => compare!(f32, |v| v.to_bits() as u64),
         10 => compare!(f64, f64::to_bits),
         11 => assert_eq!(
-            status(&r).map(|_| bytes[r.topic as usize..(r.topic + r.text) as usize].to_vec()),
+            status(r.code, r.at, r.why)
+                .map(|_| bytes[r.topic as usize..(r.topic + r.text) as usize].to_vec()),
             data::decode::<String>(bytes).map(String::into_bytes)
         ),
         _ => unreachable!(),
@@ -86,7 +110,9 @@ fn leaf(tag: u32, bytes: &[u8]) -> bool {
 }
 
 fn main() {
-    for shape in [Message::shape(), CueKey::shape(), Cue::shape()] {
+    custom();
+    for (tag, shape) in (12..).zip([Message::shape(), CueKey::shape(), Cue::shape()]) {
+        assert_eq!(delivery_shape(tag), shape);
         let mut writer = data::Writer::new();
         shape.encode(&mut writer);
         println!("shape {:?}", writer.as_bytes());
@@ -183,7 +209,7 @@ fn main() {
         let r = gc_registered_read(tag, &input, start as u32, false).unwrap();
         let body = || input[r.payload as usize..(r.payload + r.length) as usize].to_vec();
         match tag {
-            12 => check(&input, start, &r, || Message {
+            12 => check(tag, &input, start, &r, || Message {
                 tick: Tick(r.bits),
                 payload: body(),
                 topic: String::from_utf8(
@@ -191,8 +217,8 @@ fn main() {
                 )
                 .unwrap(),
             }),
-            13 => check(&input, start, &r, || key(&r)),
-            _ => check(&input, start, &r, || Cue {
+            13 => check(tag, &input, start, &r, || key(&r)),
+            _ => check(tag, &input, start, &r, || Cue {
                 key: key(&r),
                 payload: body(),
             }),

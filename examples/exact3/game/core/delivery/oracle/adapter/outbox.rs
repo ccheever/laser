@@ -115,12 +115,34 @@ struct Transfer {
 type Live = crate::pending::host::Session;
 
 pub(crate) struct Outbox {
-    live: std::cell::RefCell<Live>,
+    live: std::cell::RefCell<Option<Live>>,
     history: u64,
 }
 
+// Retain at most one empty session allocation per thread. K releases
+// all fourteen arenas before the storage can be reused. Session::create
+// and both starts run on every new identity, including reused storage.
+thread_local! {
+    static EMPTY_SESSION: std::cell::Cell<Option<Live>> = const { std::cell::Cell::new(None) };
+}
+
+impl Drop for Outbox {
+    fn drop(&mut self) {
+        if !std::thread::panicking() {
+            if let Some(mut host) = self.live.get_mut().take() {
+                host.restart();
+                let _ = EMPTY_SESSION.try_with(|slot| slot.set(Some(host)));
+            }
+        }
+    }
+}
+
 fn live(history: u64) -> Live {
-    let mut session = Live::new(1).unwrap();
+    let mut session = EMPTY_SESSION
+        .try_with(|slot| slot.take())
+        .ok()
+        .flatten()
+        .unwrap_or_else(|| Live::new(1).unwrap());
     session.create(0).unwrap();
     assert!(session.r#start(0).unwrap());
     assert!(session.r#mail_start(0, history).unwrap());
@@ -175,7 +197,7 @@ impl Default for Outbox {
             .try_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_add(1))
             .expect("outbox identities exhausted");
         Self {
-            live: live(history).into(),
+            live: Some(live(history)).into(),
             history,
         }
     }
@@ -205,12 +227,20 @@ impl PartialEq for Outbox {
 impl Eq for Outbox {}
 
 impl Outbox {
+    fn host(&self) -> std::cell::RefMut<'_, Live> {
+        std::cell::RefMut::map(self.live.borrow_mut(), |v| v.as_mut().unwrap())
+    }
+
+    fn host_mut(&mut self) -> &mut Live {
+        self.live.get_mut().as_mut().unwrap()
+    }
+
     pub fn digest(&self) -> u64 {
-        self.live.borrow_mut().r#digest(0).unwrap()
+        self.host().r#digest(0).unwrap()
     }
 
     fn export(&self) -> Transfer {
-        let mut host = self.live.borrow_mut();
+        let mut host = self.host();
         let mut words = [0; 5];
         assert!(host.r#describe(0, &mut words).unwrap());
         let mut s = gc::gc_outbox_new().unwrap();
@@ -240,7 +270,7 @@ impl Outbox {
         cut: Option<u64>,
         take: bool,
     ) -> (Transfer, Option<(Vec<Message>, Vec<Cue>)>) {
-        let mut mail = self.live.borrow_mut();
+        let mut mail = self.host();
         let Transfer { s, m, c } = &buffers;
         assert!(mail
             .r#capture(
@@ -281,15 +311,14 @@ impl Outbox {
         // Clear the cue index even if the incoming list has the same
         // length. Keep the live allocation and detached loan generation.
         assert!(self
-            .live
-            .get_mut()
+            .host_mut()
             .r#install(0, true, &[], &[], image.s.digest)
             .unwrap());
         self.install(image);
     }
 
     fn install(&mut self, Transfer { s, m, c }: Transfer) {
-        let host = self.live.get_mut();
+        let host = self.host_mut();
         assert!(host
             .r#install(
                 0,
@@ -312,8 +341,7 @@ impl Outbox {
 
     pub fn message(&mut self, message: Message) {
         assert!(self
-            .live
-            .get_mut()
+            .host_mut()
             .r#message(
                 0,
                 message.tick.0,
@@ -332,8 +360,7 @@ impl Outbox {
         let entity = source.unwrap_or_default();
         let mut reply = [0; 2];
         assert!(self
-            .live
-            .get_mut()
+            .host_mut()
             .r#cue(
                 0,
                 tick.0,

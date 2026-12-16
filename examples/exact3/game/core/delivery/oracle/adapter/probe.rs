@@ -175,5 +175,21 @@ fn fields() {
     ];
     for n in 0..=payload.len() {
         compare::<Custom>(&payload[..n]);
+        // A nested caller still exercises the open Reader path.
+        compare::<[Custom; 1]>(&payload[..n]);
     }
+    // Grow beyond inline storage and page boundaries. A malformed name
+    // after the large body must still refuse the whole operation.
+    let mut big = data::Writer::new();
+    big.bytes(&[]);
+    big.section(|child| {
+        child.u8(255);
+        child.i32(i32::MIN);
+    });
+    big.bytes(&vec![0xab; (1 << 20) + 1]);
+    big.str("水");
+    compare::<Custom>(big.as_bytes());
+    let mut bad = big.into_bytes();
+    *bad.last_mut().unwrap() = 255;
+    compare::<Custom>(&bad);
 }

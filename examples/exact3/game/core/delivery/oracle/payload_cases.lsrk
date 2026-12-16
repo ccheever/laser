@@ -1,0 +1,28 @@
+
+// The leading and trailing bytes belong to the enclosing payload owner.
+// The bool fails at child position zero and the signed field still reads.
+const GC_CUSTOM_INPUT: Slice[u8]=b"X\x01\x00\x00\x00*\x05\x00\x00\x00\x02\xff\xff\xff\xff\x02\x00\x00\x00\x08\x09\x01\x00\x00\x00aY"
+
+pub fn test_gc_custom_copy() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,4]=fixed_new()
+	dst[0]=77
+	for i in 0..<3:
+		let short=gc_registered_custom(src: GC_CUSTOM_INPUT, first: 1, count: 25, edit dst: dst.as_mut_slice().take_mut(i))
+		if short.code!=8 or dst[0]!=77 or short.tag!=0 or short.integer!=0 or short.body!=0 or short.name!=0: return false
+	let r=gc_registered_custom(src: GC_CUSTOM_INPUT, first: 1, count: 25, edit dst: dst.as_mut_slice().take_mut(3))
+	if r.code!=0 or r.at!=0 or r.why!=0 or r.tag!=42 or r.integer!=-1 or r.body!=2 or r.name!=1: return false
+	return dst.as_slice().eq_at(0,b"\x08\x09a\x00")
+
+pub fn test_gc_custom_refused() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,32]=fixed_new()
+	for i in 0..<25:
+		let short=gc_registered_custom(src: GC_CUSTOM_INPUT, first: 1, count: i, edit dst: dst.as_mut_slice())
+		if short.code==0 or dst[0]!=0: return false
+	let tail=gc_registered_custom(src: GC_CUSTOM_INPUT, first: 1, count: 26, edit dst: dst.as_mut_slice())
+	if tail.code!=2 or tail.at!=25 or tail.why!=5: return false
+	let child=gc_registered_custom(src: b"\x00\x00\x00\x00\x01\x00\x00\x00\xff", first: 0, count: 9, edit dst: dst.as_mut_slice())
+	if child.code!=1 or child.at!=1: return false
+	let bad=gc_registered_custom(src: GC_CUSTOM_INPUT, first: 4294967295, count: 1, edit dst: dst.as_mut_slice())
+	return bad.code==9 and dst[0]==0

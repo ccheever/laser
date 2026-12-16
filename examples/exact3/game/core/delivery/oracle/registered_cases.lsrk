@@ -73,3 +73,36 @@ pub fn test_gc_registered_capacity() -> bool:
 	if gc_registered_size(tag: 14, present: true, text: 0, count: 4294967264)!=0: return false
 	if gc_registered_size(tag: 13, present: false, text: 0, count: 0)!=21: return false
 	return gc_registered_size(tag: 13, present: true, text: 0, count: 0)==29
+const GC_WIRE_MESSAGE: Slice[u8]=b"\x0f\x04\x5b\x97\xa5\x71\xcc\xe8\x79\x03\x00\x00\x00\x00\x00\x00\x00\x04\x01\x00\x00\x00\x0b\x02\x00\x00\x00\x0c\x01"
+const GC_WIRE_KEY: Slice[u8]=b"\x0f\x9f\x41\xfc\x0e\x90\xac\xb3\xcf\x04\x00\x00\x00\x00\x00\x00\x00\x04\x01\x00\x00\x00\x04\x02\x00\x00\x00\x0e\x0f\xda\xb9\xc0\x48\x22\x4c\x7a\x75\x02\x00\x00\x00\x00\x00\x00\x00\x03\x01\x00\x00\x00\x03\x03\x00\x00\x00\x03"
+const GC_WIRE_CUE: Slice[u8]=b"\x0f\x60\x72\x7a\xaa\x19\x06\xc3\x0b\x02\x00\x00\x00\x00\x00\x00\x00\x0f\x9f\x41\xfc\x0e\x90\xac\xb3\xcf\x04\x00\x00\x00\x00\x00\x00\x00\x04\x01\x00\x00\x00\x04\x02\x00\x00\x00\x0e\x0f\xda\xb9\xc0\x48\x22\x4c\x7a\x75\x02\x00\x00\x00\x00\x00\x00\x00\x03\x01\x00\x00\x00\x03\x03\x00\x00\x00\x03\x01\x00\x00\x00\x0c\x01"
+
+fn gc_check_shape(tag: u32, wire: Slice[u8], labels, types: u32) -> bool:
+	var dst: FixedArray[u8,256]=fixed_new()
+	let size=wire.len+labels+types
+	let short=gc_registered_shape(tag:, edit dst: dst.as_mut_slice().take_mut(size-1))
+	if short.wire!=0: return false
+	let r=gc_registered_shape(tag:, edit dst: dst.as_mut_slice().take_mut(size))
+	if r.wire!=wire.len or r.labels!=labels or r.types!=types: return false
+	return dst.as_slice().eq_at(0,wire)
+
+pub fn test_gc_registered_shape() -> bool:
+	var dst: FixedArray[u8,256]=fixed_new()
+	if gc_registered_shape(tag: 11, edit dst: dst.as_mut_slice()).wire!=0: return false
+	if gc_registered_shape(tag: 15, edit dst: dst.as_mut_slice()).wire!=0: return false
+	if not gc_check_shape(tag: 12, wire: GC_WIRE_MESSAGE, labels: 36, types: 27): return false
+	if not gc_check_shape(tag: 13, wire: GC_WIRE_KEY, labels: 62, types: 44): return false
+	return gc_check_shape(tag: 14, wire: GC_WIRE_CUE, labels: 84, types: 59)
+
+pub fn test_gc_registered_skip() -> bool:
+	let m=gc_registered_skip(tag: 12, src: GC_MESSAGE_BYTES, start: 0)
+	if m.code!=0 or m.pos!=18: return false
+	let k=gc_registered_skip(tag: 13, src: GC_CUE_BYTES, start: 0)
+	if k.code!=0 or k.pos!=29: return false
+	let c=gc_registered_skip(tag: 14, src: GC_CUE_BYTES, start: 0)
+	if c.code!=0 or c.pos!=34: return false
+	let short=gc_registered_skip(tag: 13, src: GC_CUE_BYTES.take(9), start: 1)
+	if short.code!=1 or short.at!=9 or short.pos!=9: return false
+	if gc_registered_skip(tag: 11, src: b"", start: 0).code!=9: return false
+	if gc_registered_skip(tag: 15, src: b"", start: 0).code!=9: return false
+	return gc_registered_skip(tag: 12, src: b"", start: 1).code==9

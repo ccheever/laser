@@ -1,20 +1,43 @@
-from "records.lsrk" import GdsGraph, GdsStatus, GdsCursor, GdsEvent, GdsWriter
-from "shapes.lsrk" import gds_graph, gds_shape_decode
+from "records.lsrk" import GdsShape, GdsGraph, GdsStatus, GdsCursor, GdsEvent, GdsWriter
+from "shapes.lsrk" import gds_graph, gds_shape_decode, gds_shape_read, gds_shape_encode
 from "values.lsrk" import gds_read_begin, gds_read_next, gds_read_fail, gds_write_begin, gds_write_open, gds_write_number, gds_write_text, gds_write_close
 
-// Frozen Data declarations, checked against the Rust shapes in the oracle.
-// Tags 0..11 are scalar and text kinds. Records 12..14 follow in order.
-const GC_WIRE_MESSAGE: Slice[u8]=b"\x0f\x04\x5b\x97\xa5\x71\xcc\xe8\x79\x03\x00\x00\x00\x00\x00\x00\x00\x04\x01\x00\x00\x00\x0b\x02\x00\x00\x00\x0c\x01"
-const GC_WIRE_KEY: Slice[u8]=b"\x0f\x9f\x41\xfc\x0e\x90\xac\xb3\xcf\x04\x00\x00\x00\x00\x00\x00\x00\x04\x01\x00\x00\x00\x04\x02\x00\x00\x00\x0e\x0f\xda\xb9\xc0\x48\x22\x4c\x7a\x75\x02\x00\x00\x00\x00\x00\x00\x00\x03\x01\x00\x00\x00\x03\x03\x00\x00\x00\x03"
-const GC_WIRE_CUE: Slice[u8]=b"\x0f\x60\x72\x7a\xaa\x19\x06\xc3\x0b\x02\x00\x00\x00\x00\x00\x00\x00\x0f\x9f\x41\xfc\x0e\x90\xac\xb3\xcf\x04\x00\x00\x00\x00\x00\x00\x00\x04\x01\x00\x00\x00\x04\x02\x00\x00\x00\x0e\x0f\xda\xb9\xc0\x48\x22\x4c\x7a\x75\x02\x00\x00\x00\x00\x00\x00\x00\x03\x01\x00\x00\x00\x03\x03\x00\x00\x00\x03\x01\x00\x00\x00\x0c\x01"
-
-fn gc_register(edit graph: GdsGraph, edit words: Slice[u64], tag: u32) -> GdsStatus:
-	if tag==12: return gds_shape_decode(edit graph:, edit words:, src: GC_WIRE_MESSAGE)
-	if tag==13: return gds_shape_decode(edit graph:, edit words:, src: GC_WIRE_KEY)
-	if tag==14: return gds_shape_decode(edit graph:, edit words:, src: GC_WIRE_CUE)
+from "gdr_core.lsrk" import gdr_core_register
+from "gdr_fields.lsrk" import GdrResult, GdrValue, gdr_id
+from "gdr_codec.lsrk" import gdr_skip, gdr_encode
+from "gdr_construct.lsrk" import gdr_stage, gdr_retain
+// Scalar tags are the Game Data leaf kinds. The three records use
+// Core's declarations, including Entity nested inside the key.
+fn gc_register(edit graph: GdsGraph, edit words: Slice[u64], edit bytes: Slice[u8], tag: u32) -> GdsStatus:
+	if tag==12: return gdr_core_register(name: b"Message", contacts: false, edit graph:, edit words:, edit bytes:)
+	if tag==13: return gdr_core_register(name: b"CueKey", contacts: false, edit graph:, edit words:, edit bytes:)
+	if tag==14: return gdr_core_register(name: b"Cue", contacts: false, edit graph:, edit words:, edit bytes:)
 	var leaf: FixedArray[u8,1]=fixed_new()
 	leaf[0]=as_u8(tag)
 	return gds_shape_decode(edit graph:, edit words:, src: leaf.as_slice())
+
+// The save header omits names. Return both build-side label columns
+// alongside the wire so a host Shape needs no second declaration.
+record GcDeclaration:
+	wire: u32
+	labels: u32
+	types: u32
+
+@export_abi
+pub fn gc_registered_shape(tag: u32, edit dst: Slice[u8]) -> GcDeclaration:
+	var result=GcDeclaration(wire: 0, labels: 0, types: 0)
+	if tag<12 or tag>14: return result
+	var bytes: FixedArray[u8,256]=fixed_new()
+	var words: FixedArray[u64,768]=fixed_new()
+	var graph=gds_graph()
+	let s=gc_register(edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), tag:)
+	if s.code!=0: return result
+	let h=gds_shape_read(graph:, words: words.as_slice(), shape: s.shape)
+	let n=gds_shape_encode(graph:, words: words.as_slice(), shape: s.shape, edit dst:)
+	if n>dst.len or h.names_len+h.types_len>dst.len-n: return result
+	for i in 0..<h.names_len: dst[n+i]=bytes[h.names+i]
+	for i in 0..<h.types_len: dst[n+h.names_len+i]=bytes[h.types+i]
+	return GcDeclaration(wire: n, labels: h.names_len, types: h.types_len)
 
 // Absolute positions for nested readers. Failed fields still advance
 // exactly as the underlying Data reader did. Only successful rows expose
@@ -40,11 +63,45 @@ pub fn gc_registered_read(tag: u32, src: Slice[u8], start: u32, whole: bool) -> 
 	facets fuel
 	var row=GcDecoded(code: 9, at: start, why: 1, pos: start, bits: 0, kind: 0, present: 0, index: 0, generation: 0, n: 0, topic: 0, text: 0, payload: 0, length: 0)
 	if tag>14: return row
+	var bytes: FixedArray[u8,256]=fixed_new()
 	var words: FixedArray[u64,768]=fixed_new()
 	var stack: FixedArray[u32,16]=fixed_new()
 	var graph=gds_graph()
-	let s=gc_register(edit graph:, edit words: words.as_mut_slice(), tag:)
+	let s=gc_register(edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), tag:)
 	if s.code!=0: return row
+	// A key has at most eleven events and no borrowed text. Locate its
+	// boundary inside an enclosing reader before staging the complete key.
+	// Message and Cue stream unbounded byte vectors through the same graph.
+	if tag==13:
+		if start>src.len: return row
+		let rest=src.tail(start)
+		let prefix=gdr_skip(graph:, words: words.as_slice(), shape: s.shape, src: rest)
+		row.pos=start+prefix.pos
+		if prefix.code!=0:
+			row.code=prefix.code
+			row.at=start+prefix.at
+			row.why=prefix.why
+			return row
+		var end=prefix.pos
+		if whole: end=rest.len
+		var events: FixedArray[GdrValue,11]=fixed_new()
+		let r=gdr_stage(graph:, words: words.as_slice(), shape: s.shape, expected: gdr_id(b"CueKey"), src: rest.take(end), edit events: events.as_mut_slice())
+		row.code=r.code
+		row.why=r.why
+		if r.code!=0:
+			row.at=start+r.at
+			return row
+		if gdr_retain(edit events: events.as_mut_slice(), used: r.count, src: rest.take(end), edit pool: bytes.as_mut_slice().take_mut(0))!=0:
+			row.code=9
+			return row
+		row.bits=events[1].bits
+		row.kind=events[2].bits
+		row.present=events[3].n
+		if row.present!=0:
+			row.index=as_u32(events[5].bits)
+			row.generation=as_u32(events[6].bits)
+		row.n=as_u32(events[r.count-2].bits)
+		return row
 	var c=gds_read_begin(graph:, words: words.as_slice(), shape: s.shape, start:)
 	while true:
 		let e=gds_read_next(graph:, words: words.as_slice(), edit c:, src:, edit stack: stack.as_mut_slice())
@@ -80,6 +137,9 @@ pub fn gc_registered_read(tag: u32, src: Slice[u8], start: u32, whole: bool) -> 
 	row.pos=c.pos
 	return row
 
+fn gc_key_event(op, n: u32, bits: u64) -> GdrValue:
+	return GdrValue(op:, at: 0, n:, bits:)
+
 // Size the output in K. A short destination is unchanged and gets the
 // exact requirement. Zero indicates a rejected call or input.
 fn gc_registered_size(tag: u32, present: bool, text, count: u32) -> u32:
@@ -96,19 +156,39 @@ pub fn gc_registered_write(tag: u32, tick, kind: u64, present: bool, index, gene
 	facets fuel
 	let size=gc_registered_size(tag:, present:, text: topic.len, count: payload.len)
 	if size==0 or size>dst.len: return size
+	var bytes: FixedArray[u8,256]=fixed_new()
 	var words: FixedArray[u64,768]=fixed_new()
 	var stack: FixedArray[u32,16]=fixed_new()
 	var graph=gds_graph()
-	let s=gc_register(edit graph:, edit words: words.as_mut_slice(), tag:)
+	let s=gc_register(edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), tag:)
 	if s.code!=0: return 0
+	if tag==13:
+		var events: FixedArray[GdrValue,11]=fixed_new()
+		events[0]=gc_key_event(op: 3, n: 4, bits: 0)
+		events[1]=gc_key_event(op: 1, n: 0, bits: tick)
+		events[2]=gc_key_event(op: 1, n: 0, bits: kind)
+		events[3]=gc_key_event(op: 3, n: 0, bits: 0)
+		var i: u32=4
+		if present:
+			events[3]=gc_key_event(op: 3, n: 1, bits: 0)
+			events[4]=gc_key_event(op: 3, n: 2, bits: 0)
+			events[5]=gc_key_event(op: 1, n: 0, bits: as_u64(index))
+			events[6]=gc_key_event(op: 1, n: 0, bits: as_u64(generation))
+			events[7]=gc_key_event(op: 4, n: 0, bits: 0)
+			i=8
+		events[i]=gc_key_event(op: 4, n: 0, bits: 0)
+		events[i+1]=gc_key_event(op: 1, n: 0, bits: as_u64(n))
+		events[i+2]=gc_key_event(op: 4, n: 0, bits: 0)
+		let result=gdr_encode(graph:, words: words.as_slice(), shape: s.shape, events: events.as_slice(), used: i+3, text: b"", edit dst:)
+		if result.code!=0: return 0
+		return result.pos
 	var w=gds_write_begin(graph:, words: words.as_slice(), shape: s.shape, start: 0)
 	if tag==12:
 		if not gds_write_open(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice(), edit dst:, n: 3): return 0
 		if not gds_write_number(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice(), edit dst:, bits: tick): return 0
 		if not gds_write_text(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice(), edit dst:, text: topic): return 0
 	else:
-		if tag==14:
-			if not gds_write_open(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice(), edit dst:, n: 2): return 0
+		if not gds_write_open(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice(), edit dst:, n: 2): return 0
 		if not gds_write_open(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice(), edit dst:, n: 4): return 0
 		if not gds_write_number(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice(), edit dst:, bits: tick): return 0
 		if not gds_write_number(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice(), edit dst:, bits: kind): return 0
@@ -123,11 +203,29 @@ pub fn gc_registered_write(tag: u32, tick, kind: u64, present: bool, index, gene
 		if not gds_write_close(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice()): return 0
 		if not gds_write_number(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice(), edit dst:, bits: as_u64(n)): return 0
 		if not gds_write_close(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice()): return 0
-	if tag!=13:
-		if not gds_write_open(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice(), edit dst:, n: payload.len): return 0
-		for i in 0..<payload.len:
-			if not gds_write_number(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice(), edit dst:, bits: as_u64(payload[i])): return 0
-		if not gds_write_close(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice()): return 0
-		if not gds_write_close(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice()): return 0
+	if not gds_write_open(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice(), edit dst:, n: payload.len): return 0
+	for i in 0..<payload.len:
+		if not gds_write_number(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice(), edit dst:, bits: as_u64(payload[i])): return 0
+	if not gds_write_close(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice()): return 0
+	if not gds_write_close(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice()): return 0
 	if w.done==0: return 0
 	return w.pos
+
+// Canonical Data::skip consumes exactly one value without allocating it.
+record GcSkipped:
+	code: u32
+	at: u32
+	why: u32
+	pos: u32
+
+@export_abi
+pub fn gc_registered_skip(tag: u32, src: Slice[u8], start: u32) -> GcSkipped:
+	let bad=GcSkipped(code: 9, at: start, why: 1, pos: start)
+	if tag<12 or tag>14 or start>src.len: return bad
+	var bytes: FixedArray[u8,256]=fixed_new()
+	var words: FixedArray[u64,768]=fixed_new()
+	var graph=gds_graph()
+	let s=gc_register(edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), tag:)
+	if s.code!=0: return bad
+	let r=gdr_skip(graph:, words: words.as_slice(), shape: s.shape, src: src.tail(start))
+	return GcSkipped(code: r.code, at: start+r.at, why: r.why, pos: start+r.pos)

@@ -4,6 +4,20 @@ pub fn gc_delivery_entries() {
     use crate::chance::RollKey;
     use crate::outbox::*;
     use exact_game_store::Entity;
+    fn declaration<T: Data>(name: &str, size: usize) {
+        let data::Shape::Record(record) = T::shape() else {
+            panic!()
+        };
+        assert_eq!(record.name, name);
+        assert_eq!(record.id, data::fnv1a(name.as_bytes()));
+        let bytes = [0; 40];
+        let mut reader = data::Reader::new(&bytes);
+        T::skip(&mut reader).unwrap();
+        assert_eq!(reader.position(), size);
+    }
+    declaration::<Message>("Message", 16);
+    declaration::<CueKey>("CueKey", 21);
+    declaration::<Cue>("Cue", 25);
     let entity = Entity {
         index: 7,
         generation: 9,
@@ -135,4 +149,18 @@ pub fn gc_delivery_entries() {
     assert_eq!(box2, box1);
     box2.discard(3);
     assert_ne!(box2, box1);
+    // Recycle a populated session while a distinct fork is still live.
+    let old_id = box1.probe_history();
+    drop(box1);
+    let mut clean = Outbox::default();
+    assert_ne!(clean.probe_history(), old_id);
+    assert_ne!(clean.probe_history(), fork_id);
+    assert_eq!(clean.checkpoint(), (vec![0; 4], vec![0; 4], initial.digest));
+    let first = clean.cue(
+        (Tick(2), 33, Some(entity)),
+        vec![],
+        ((false, false), &mut 0),
+    );
+    assert_eq!(first.n, 0);
+    assert_eq!(box2.digest(), dropped.digest);
 }

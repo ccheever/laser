@@ -60,6 +60,8 @@ cmp edges.lsrk "$d/oracle/edges.lsrk"
 bash "$d/oracle/registered.sh" "$out"
 (cd "$g"; FAULT_NATIVE=1 bash delivery/oracle/fault.sh registered) | tee registered-native.log
 (cd "$g"; bash delivery/oracle/fault.sh registered) | tee registered-wasm.log
+(cd "$g"; FAULT_NATIVE=1 bash delivery/oracle/fault.sh payload) | tee payload-native.log
+(cd "$g"; bash delivery/oracle/fault.sh payload) | tee payload-wasm.log
 bash "$d/oracle/grammar.sh" "$out"
 bash "$d/oracle/compare.sh" "$out"
 (cd "$g"; FAULT_NATIVE=1 bash delivery/oracle/fault.sh pending) | tee pending.log

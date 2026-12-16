@@ -6,11 +6,9 @@ work=$(mktemp -d "${TMPDIR:-$CARGO_TARGET_DIR}/gc-fault.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
 export TMPDIR="$work"
 case ${1:-delivery} in
-  registered)
-    for file in records shapes values; do
-        ln "${GC_DELIVERY_SHARED:-$PWD/shared}/$file.lsrk" "$work/"
-    done
-    cat delivery/registered.lsrk delivery/oracle/registered_cases.lsrk > "$work/trial.lsrk"
+  registered|payload)
+    python3 delivery/oracle/registered.py stage "$work"
+    cat "delivery/$1.lsrk" "delivery/oracle/${1}_cases.lsrk" > "$work/trial.lsrk"
     ;;
   pending)
     xargs cat < base/join > "$work/trial.lsrk"
@@ -53,8 +51,9 @@ if [[ ${1:-delivery} == garden || ${FAULT_NATIVE:-0} == 1 ]]; then
     "$LASER" test trial.lsrk --target=native64
 else
     awk '/^pub fn test_gc_/ {print "@export_abi"} {print}' trial.lsrk > exported.lsrk
-    "$LASER" build exported.lsrk --lean --dev --target=wasm32 -o trial.wasm \
-        --wasm-ld-arg -zstack-size=1048576
+    args=(--target=wasm32 --wasm-ld-arg -zstack-size=1048576)
+    if [[ ${1:-delivery} == payload ]]; then args=(--target=wasm32); fi
+    "$LASER" build exported.lsrk --lean --dev -o trial.wasm "${args[@]}"
     # A flipped table-growth test can leave size stuck at zero. Limit
     # the Wasm execution only. The unmodified suite takes <1 CPU second.
     (ulimit -t 5; exec node "$runner")

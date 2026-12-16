@@ -108,3 +108,14 @@ impl Cue {
         })
     }
 }
+
+fn registered_skip(tag: u32, r: &mut data::Reader<'_>) -> Result<(), DecodeError> {
+    let row = crate::registered::gc_registered_skip(
+        tag,
+        r.delivery_input(),
+        r.position().try_into().unwrap(),
+    )
+    .unwrap();
+    r.delivery_seek(row.pos as usize);
+    decode_status(row.code, row.at, row.why)
+}

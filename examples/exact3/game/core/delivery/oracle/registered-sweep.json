@@ -1,27 +1,56 @@
 {
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-  "command": "bash oracle/sweep.sh \"$CARGO_TARGET_DIR/sweep\" delivery/registered.lsrk",
+  "command": "bash oracle/sweep.sh \"$CARGO_TARGET_DIR/sweep\" delivery/registered.lsrk delivery/payload.lsrk",
   "results": {
     "delivery/registered.lsrk": {
-      "sha256": "d70b97d0495f094dad10daccf25a7b60824fd5e377651dce3cb69b409aacf978",
+      "sha256": "fa933cc7c179af12e5430c5c53d9b658c920906b46e03424cf21257e7b43826d",
       "seeded": 40,
       "refused": 38,
+      "equivalent": 2
+    },
+    "delivery/payload.lsrk": {
+      "sha256": "eac9385d21b01892081567d90d2af760e1fb3aac3c2ed2edef21c82f65ba92af",
+      "seeded": 15,
+      "refused": 13,
       "equivalent": 2
     }
   },
   "inputs": {
-    "delivery/registered.lsrk": "d70b97d0495f094dad10daccf25a7b60824fd5e377651dce3cb69b409aacf978",
-    "shared/records.lsrk": "da915295b0491b1f97febc7494aac0cbd3925136a7639c8bfbbb836e0d5e058d",
+    "shared/records.lsrk": "041ccd79c34a464a4f3ee0b0533d44fc0b6a870a6d0a979f06c0a152b856f408",
     "shared/shapes.lsrk": "a8b67a107d00be9ddaef64a6bf4b96bb3ca52b5b629d02ca8996130cfa954e3d",
     "shared/values.lsrk": "4156314b27f2ff30300c471ab5f237405c6bdf344b28b0f157b659a4e172ce3d",
-    "delivery/oracle/registered_cases.lsrk": "804246f535253cf683947883884b2ef62a21622019a429de8799e401f76da047",
-    "delivery/oracle/fault.sh": "2cf036d21489af455aaa93a54f01993beae6cd12c1ce994118a2ece671b72550",
+    "shared/gdr_core.lsrk": "ebe73278e9a04e3e19c7cd22711b64ba8739622736ddc3059049141f54a598d1",
+    "shared/gdr_fields.lsrk": "970017b4f02837715207dc212c1f37e928e6ade25c0e571edad6d6f7c3eb5940",
+    "shared/gdr_codec.lsrk": "f288f5e4a5b327dbcb8004ef50dd6b066f7dbfce9fb939ff616aee49a6fb957a",
+    "shared/gdr_construct.lsrk": "e14365df682af14785b77f20dec97af2284ba9d1a540b046243cc97ef3fd37ee",
+    "shared/payloadread.lsrk": "076581952983ab3f058174c8a6d7f88c887bb06047611c735d47477fc5fca83d",
+    "oracle/base/wire_provider.py": "5297e66bbfa95c689c9fcb24453e9ca1814e60af8a8602118784952bf1ff351b",
+    "oracle/base/mail_provider.py": "8d9c2f0f33cb8c2bad0d623ee1d8af3b68bcaeb763133ddbf49da935180c7d44",
+    "delivery/registered.lsrk": "fa933cc7c179af12e5430c5c53d9b658c920906b46e03424cf21257e7b43826d",
+    "delivery/payload.lsrk": "eac9385d21b01892081567d90d2af760e1fb3aac3c2ed2edef21c82f65ba92af",
+    "delivery/oracle/registered.py": "6b8d08f38f73ca7bf4b8d6bb8c3c833c64f76ddf044eb491390088f5aec3b674",
+    "delivery/oracle/registered_cases.lsrk": "4e9b27fe25fc04c874aea7001dac3d814b40db2103350fcb75cf2ddfbac06637",
+    "delivery/oracle/payload_cases.lsrk": "ada187d563dfaf13a2e8c7809edd70a19b54abf477012efa702e14e4e8a829bd",
+    "delivery/oracle/fault.sh": "b25108a04220eb1682513820463a18679409acab3b282f64ababcf7f5c1cedb8",
     "delivery/oracle/fault.mjs": "532d710b377203bab31adce8e445c59012d03bf4a8f7074a77fb1f40f61df1fd",
-    "delivery/oracle/sweep.sh": "dd5ad1c8825942235b7ae18d524373dbae5b32fe9fb216fec4cac5046c416020"
+    "delivery/oracle/sweep.sh": "72606dca8bd2957467593187d11ed4df05789ae105a33fa86574a0cd50f2ee00",
+    "base/join": "c929b37400f1781136352168fe98a0381446a380289d79ed1272c03901836046",
+    "types.lsrk": "749d98737019b5cf8abe3594bc7f9a91b5434ad51f88e913b339f4ec2a8b942f",
+    "delivery/counts.lsrk": "9fa2b518dc0162dcfe3173c2fc36d35464dc5181214a922e9be11ca3d48772bf",
+    "delivery/values.lsrk": "c0e371c806d08c167b22720ff2c76dcc5428b3125fdeede17690736a9bc0a7a2",
+    "delivery/reader.lsrk": "08150e131d8793aad557221b13004700c2b30ad96b65e88edd151e75ade27277",
+    "delivery/vendor/game/data/codec.lsrk": "835fbef6e3693a2626a8afb30a510ebb05d0df2d2f6c8df864f08954e55c934e",
+    "history/vendor/game/data/wire.lsrk": "0dcba3804c5911705183f442cf9e11e38d79934068fa53c357026e874e771e1d",
+    "vendor/game/data/current/primitives.lsrk": "e6209a360d84c92f529735f27219886bc95846e27733811e12ad645c7daa8ba3",
+    "vendor/game/data/current/sip.lsrk": "0e9aa82e876f6bae92cb57c6dbea1573ba8c6d5eafed36e8316447d28cceb33b",
+    "vendor/game/data/current/text.lsrk": "d04a5820e2021f95fb1168027b7934a5eeff6d194110ee751d3e48101d4c6f3f",
+    "vendor/game/data/current/digest.lsrk": "817b8454b3398edf496fee86feea4fda75bb9551b1c23fea338b24085f70fb93",
+    "generated/data_codec.lsrk": "a2dae42450406d348ae4c3ce4a7662e96db5f388ad53891e9e3ade8c610ab31f",
+    "generated/mail_ops.lsrk": "b974cb7172065ae2dfb5258d0cedc74ca8ce229cf5ed635651c777ba0f892898"
   },
   "totals": {
-    "seeded": 40,
-    "refused": 38,
-    "equivalent": 2
+    "seeded": 55,
+    "refused": 51,
+    "equivalent": 4
   }
 }

@@ -1,6 +1,6 @@
 """Only the three canonical delivery derives opt in to the shared codec.
 
-Keep metadata, evolved wire plans and fault injection in the original
+Keep static About and slot tables, evolved wire plans and fault injection in the original
 derive. Leave the ordinary Data derive and every other type untouched.
 """
 from pathlib import Path
@@ -24,6 +24,18 @@ change('derive/src/data.rs', marker, marker + '''
 pub fn for_outbox(input: TokenStream, delivery: bool) -> Result<TokenStream> {''')
 marker = '    let (inline, checks) = (&p.inline, &p.checks);'
 change('derive/src/data.rs', marker, '''
+    let (shape, skip) = if delivery {
+        let tag = match ty.to_string().as_str() {
+            "Message" => 12u32, "CueKey" => 13, "Cue" => 14,
+            _ => return Err(Error::new(ty.span(), "unknown outbox declaration")),
+        };
+        (quote!(delivery_shape(#tag)), quote! {
+            if r.delivery_canonical() {
+                return registered_skip(#tag, r);
+            }
+            #skip
+        })
+    } else { (shape, skip) };
     let (encode, decode) = if delivery {
         (quote!(self.delivery_encode(w)), quote! {
             if r.delivery_canonical() {
@@ -78,4 +90,15 @@ marker = 'impl Data for String {'
 change('data/src/lib.rs', marker, marker + '\n    ' + method + ''' {
         Some(read(11, payload).map(|(_, text)| text.to_owned()))
     }
+''')
+
+# Only the named Custom caller opts in. No type test, shape, encoder or
+# extra lifetime bound is required of open Data implementations.
+marker = 'pub trait Data: Sized {'
+change('data/src/lib.rs', marker, marker + '''
+    #[doc(hidden)]
+    fn delivery_custom(
+        _payload: &[u8],
+        _read: fn(&[u8]) -> Result<(u8, i32, Vec<u8>, String), DecodeError>,
+    ) -> Option<Result<Self, DecodeError>> { None }
 ''')

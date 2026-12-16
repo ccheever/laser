@@ -9,6 +9,8 @@ import re
 import subprocess
 from samples import samples
 from detached_audit import hashes
+from registered_inputs import inputs
+from registered import modules
 
 
 def read(name):
@@ -102,7 +104,9 @@ totals = json.loads(read('owner.log').removeprefix('owner '))
 assert len(totals) == 6
 owner = dict(zip(['clone', 'restore', 'take', 'discard', 'message', 'cue'], totals))
 assert sum(owner.values()) == 1_000_000 and min(owner.values()) > 0
-assert sum(s.startswith('pending_') for s in skips) == 11
+pending_calls = {'new', 'create', 'restart', 'start', 'message', 'cue', 'describe', 'digest',
+                 'read:message', 'read:cue', 'install:message', 'install:cue'}
+assert {'pending_' + key for key in pending_calls} == {s for s in skips if s.startswith('pending_')}
 pending = parity('pending.log')
 assert pending == 15
 assert pending == int(re.fullmatch(r'(\d+) passed', read('pending-wasm.log').splitlines()[-1])[1])
@@ -112,18 +116,22 @@ combined = read('pending/pending.lsrk')
 for unit in ('pending','detached'):
     fields, methods = read(directory/(unit+'.lsrk')).split('owner Gc'+unit.title()+':\n')[1].split('\n\tfn ',1)
     assert fields in combined and '\n\tfn ' + methods in combined
-# Rust supplies the registered shapes. A graph is frozen only while its
-# declaration matches the actual wire bytes of the current Rust checkout.
-*shapes, generated = read('registered.log').splitlines()
-wires = re.findall(r'^const GC_WIRE_\w+: Slice\[u8\]=(b".*")$', read(directory/'registered.lsrk'), re.M)
+# The stock oracle compares the full named declarations. Its three
+# save headers must also match the portable mutation fixtures.
+custom, *shapes, generated = read('registered.log').splitlines()
+bad, good = json.loads(custom.removeprefix('custom '))
+assert min(bad, good)>0 and bad+good == 1_000_000
+wires = re.findall(r'^const GC_WIRE_\w+: Slice\[u8\]=(b".*")$', read(directory/'oracle/registered_cases.lsrk'), re.M)
 assert len(shapes) == len(wires) == 3
 assert [ast.literal_eval(w) for w in wires] == [bytes(json.loads(row.removeprefix('shape '))) for row in shapes]
-assert sha('registered/registered.lsrk') == sha(directory/'registered.lsrk')
 imports = {}
-for name in ('records', 'shapes', 'values'):
-    provider = 'shared/' + name + '.lsrk'
-    assert sha(core / provider) == sha('registered/' + name + '.lsrk')
-    imports[provider] = sha(core / provider)
+for name in modules:
+    provider = 'shared/' + name
+    unit = 'payload' if name == 'payloadread.lsrk' else 'registered'
+    assert sha(core/provider) == sha(Path(unit)/name)
+    imports[provider] = sha(core/provider)
+for unit in ('registered','payload'):
+    assert sha(f'{unit}/{unit}.lsrk') == sha(directory/(unit+'.lsrk'))
 counts = json.loads(generated.removeprefix('totals '))
 assert len(counts) == 15 and all(min(pair)>0 for pair in counts)
 assert sum(map(sum, counts[:12])) == sum(map(sum, counts[12:])) == 1_000_000
@@ -131,18 +139,12 @@ tags = 'bool u8 u16 u32 u64 i8 i16 i32 i64 f32 f64 text message key cue'.split()
 registered = {name:dict(accepted=yes, refused=no) for name, (no,yes) in zip(tags, counts)}
 sweep = json.loads(read(directory/'oracle/registered-sweep.json'))
 assert sweep['compiler_pin'] == read('compiler-pin')
-expected_files = set(imports) | {'delivery/registered.lsrk'} | {
-    'delivery/oracle/' + f for f in ('registered_cases.lsrk','fault.sh','fault.mjs','sweep.sh')}
-# The lead appended unused sort and field declarations after the Data
-# sweep. Verify the historical bytes and the new provider separately.
-# No sweep credit for a changed graph until registered.lsrk is edited.
-historical = 'shared/records.lsrk'
-current = {f: sha(core/f) for f in expected_files}
-registered_current = current == sweep['inputs']
-if not registered_current:
-    assert current[historical] == '041ccd79c34a464a4f3ee0b0533d44fc0b6a870a6d0a979f06c0a152b856f408'
-    current[historical] = hashlib.sha256((core/historical).read_bytes()[:3133]).hexdigest()
-assert sweep['inputs'] == current, 'registered mutation inputs changed'
+registered_current = sweep['inputs'] == inputs(Path('payload'))
+assert registered_current, 'registered mutation inputs changed'
+for name in ('delivery/registered.lsrk', 'delivery/payload.lsrk'):
+    trial = sweep['results'][name]
+    assert trial['sha256'] == sweep['inputs'][name]
+    assert 0 < trial['seeded'] <= 40 and trial['seeded'] == trial['refused'] + trial['equivalent']
 mail = json.loads(read(directory/'oracle/detached-sweep.json'))
 assert mail['compiler_pin'] == read('compiler-pin')
 assert mail['inputs'] == hashes(Path('detached'))
@@ -163,10 +165,14 @@ assert len(proofs)==2 and all(0 < int(a) <= int(b) for a,b in proofs)
 def sites(pair):
     approved, total = map(int, pair)
     return dict(approved=approved,total=total,residual=total-approved)
+payload_proofs = re.findall(r'LEAN (\d+)/(\d+)', read('payload/build.log'))
+assert len(payload_proofs)==2 and all(0 < int(a) <= int(b) for a,b in payload_proofs)
+payload_cases = parity('payload-native.log')
+assert payload_cases == int(re.fullmatch(r'(\d+) passed', read('payload-wasm.log').splitlines()[-1])[1])
 record_cases = parity('registered-native.log')
 assert record_cases == int(re.fullmatch(r'(\d+) passed', read('registered-wasm.log').splitlines()[-1])[1])
 substitutions = json.loads(read('substitutions.json'))
-expected = {'read_'+tag for tag in tags} | {op+'_'+tag for tag in tags[12:] for op in ['size','write']}
+expected = {'read_'+tag for tag in tags} | {op+'_'+tag for tag in tags[12:] for op in ['size','write','skip','shape']} | {'custom', 'custom_end'}
 assert set(substitutions) == expected and len(substitutions)==len(expected)
 assert {'registered_'+key for key in expected} <= set(skips)
 receipt = {
@@ -190,7 +196,12 @@ receipt = {
             'laser build gc.lsrk --lean --release --target=native64 --emit-abi abi --static-lib libgc.a',
             'laser build gc.lsrk --lean --release --target=wasm32 -o gc.wasm',
             'laser verify tests.lsrk --lean --target=native64 --json'],
-            registered=dict(source=sha('registered/registered.lsrk'), imports=imports,
+            payload=dict(source=sha('payload/payload.lsrk'),
+                         imports={f:h for f,h in sweep['inputs'].items()
+                                  if f.startswith('generated/') or f == 'shared/payloadread.lsrk'},
+                         native64=sites(payload_proofs[0]), wasm32=sites(payload_proofs[1])),
+            registered=dict(source=sha('registered/registered.lsrk'),
+                            imports={f:h for f,h in imports.items() if f != 'shared/payloadread.lsrk'},
                             native64=sites(proofs[0]), wasm32=sites(proofs[1])),
             detached=dict(owner=lean('detached/verify'), source=sha('detached/transfer.lsrk'),
                           inputs=mail['inputs']),
@@ -203,6 +214,7 @@ receipt = {
             'bash detached_test.sh native and wasm (staged mail graph)',
             'bash oracle/registered.sh $out', 'FAULT_NATIVE=1 bash delivery/oracle/fault.sh registered',
             'bash delivery/oracle/fault.sh registered',
+            'FAULT_NATIVE=1 bash delivery/oracle/fault.sh payload', 'bash delivery/oracle/fault.sh payload',
             'bash oracle/grammar.sh $out', 'bash oracle/compare.sh $out',
             'FAULT_NATIVE=1 bash delivery/oracle/fault.sh pending', 'bash delivery/oracle/fault.sh pending',
             'bash delivery/oracle/fault.sh garden (laser test)', 'bash delivery/oracle/fault.sh base (Lean Wasm and Node)', 'laser test replay.lsrk --target=native64',
@@ -210,8 +222,10 @@ receipt = {
             'bash oracle/wasm.sh', 'bash delivery/oracle/fault.sh garden-wasm', 'python3 oracle/mutate.py'],
             detached=dict(native_parity=mail_cases, wasm=mail_cases, refused=mail['refused'],
                           sweep=sha(directory/'oracle/detached-sweep.json')),
+            payload=dict(native_parity=payload_cases, wasm=payload_cases,
+                         seed=0x8cc107b2fa61e575, accepted=good, refused=bad),
             registered=dict(native=registered, sweep=sha(directory/'oracle/registered-sweep.json'),
-                            sweep_current=registered_current,
+                            sweep_current=registered_current, sweep_totals=sweep['totals'], skips=sum(map(sum, counts[12:])),
                             seed=0x76ecba28792b243d, writes=sum(map(sum, counts[12:])),
                             native_parity=record_cases, wasm=record_cases),
             owner_native=owner, owner_seed=0x387a024fb993601b, owner_parity=pending, owner_wasm=pending,
