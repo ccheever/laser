@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/ibc.lsrk	16	1	required	false	refused	2	if required:
+shared/ibc.lsrk	19	1	length==0	true	refused	2	else if length==0:
+shared/ibc.lsrk	25	1	==	!=	refused	2	if carrier.phase!=1 or (vm==0)==(diagnostic==0): return false
+shared/ibc.lsrk	25	1	carrier.phase!=1 or (vm==0)==(diagnostic==0)	false	refused	3	if carrier.phase!=1 or (vm==0)==(diagnostic==0): return false
+shared/ibc.lsrk	25	1	!=	==	refused	2	if carrier.phase!=1 or (vm==0)==(diagnostic==0): return false
+shared/ibc.lsrk	28	1	vm==0	false	refused	2	if vm==0: carrier.phase=3
+shared/ibc.lsrk	28	1	==	!=	refused	2	if vm==0: carrier.phase=3
+shared/ibc.lsrk	54	1	==	!=	refused	2	if carrier.phase!=2 or door==0 or source==0: return 0
+shared/ibc.lsrk	54	1	carrier.phase!=2 or door==0 or source==0	false	refused	3	if carrier.phase!=2 or door==0 or source==0: return 0
+shared/ibc.lsrk	54	1	carrier.phase!=2 or door==0 or source==0	true	refused	2	if carrier.phase!=2 or door==0 or source==0: return 0
+shared/ibc.lsrk	54	1	==	!=	refused	2	if carrier.phase!=2 or door==0 or source==0: return 0
+shared/ibc.lsrk	60	1	>	>=	refused	2	if id==0 or id>calls.len or (invocation==0)==(reply==0): return false
+shared/ibc.lsrk	60	1	==	!=	refused	2	if id==0 or id>calls.len or (invocation==0)==(reply==0): return false
+shared/ibc.lsrk	60	1	==	!=	refused	2	if id==0 or id>calls.len or (invocation==0)==(reply==0): return false
+shared/ibc.lsrk	62	1	!=	==	refused	3	if step!=row.step or (row.op!=1 and row.op!=3): return false
+shared/ibc.lsrk	62	1	and	or	refused	3	if step!=row.step or (row.op!=1 and row.op!=3): return false
+shared/ibc.lsrk	62	1	false	true	refused	1	if step!=row.step or (row.op!=1 and row.op!=3): return false
+shared/ibc.lsrk	63	1	row.op==3 and invocation!=0 and invocation!=row.invocation	true	refused	3	if row.op==3 and invocation!=0 and invocation!=row.invocation: return false
+shared/ibc.lsrk	63	1	false	true	refused	2	if row.op==3 and invocation!=0 and invocation!=row.invocation: return false
+shared/ibc.lsrk	67	1	reply!=0	false	refused	2	if reply!=0: row.op=4
+shared/ibc.lsrk	75	1	<	<=	refused	1	for i in 0..<requests.len:
+shared/ibc.lsrk	77	1	and	or	refused	2	if row.call==id and row.inner==inner and row.live!=0: return 0
+shared/ibc.lsrk	77	1	==	!=	refused	2	if row.call==id and row.inner==inner and row.live!=0: return 0
+shared/ibc.lsrk	78	1	not requests.push(CeLocalRequest(call:id,inner:,package:,operation:,args:,live:1))	true	refused	2	if not requests.push(CeLocalRequest(call:id,inner:,package:,operation:,args:,live:1)): return 0
+shared/ibc.lsrk	84	1	>	>=	refused	1	if ticket==0 or ticket>requests.len: return 0
+shared/ibc.lsrk	84	1	==	!=	refused	2	if ticket==0 or ticket>requests.len: return 0
+shared/ibc.lsrk	86	1	request.live==0 or request.inner!=inner or request.call==0 or request.call>calls.len	true	refused	2	if request.live==0 or request.inner!=inner or request.call==0 or request.call>calls.len: return 0
+shared/ibc.lsrk	86	1	or	and	refused	2	if request.live==0 or request.inner!=inner or request.call==0 or request.call>calls.len: return 0
+shared/ibc.lsrk	88	1	!=	==	refused	3	if row.op!=2 or row.step==18446744073709551615: return 0
+shared/ibc.lsrk	91	1	not admitted	false	refused	2	if not admitted: return 0
+shared/ibc.lsrk	102	1	>	>=	refused	2	if id==0 or id>calls.len: return 0
+shared/ibc.lsrk	102	1	==	!=	refused	2	if id==0 or id>calls.len: return 0
+shared/ibc.lsrk	104	1	row.door!=door	true	refused	2	if row.door!=door: return 0
+shared/ibc.lsrk	109	1	!=	==	refused	2	else if row.op!=4: return 0
+shared/ibc.lsrk	109	1	row.op!=4	true	refused	2	else if row.op!=4: return 0
+shared/ibc.lsrk	118	1	carrier.phase!=2	true	refused	2	if carrier.phase!=2: return 0
+shared/ibc.lsrk	121	1	row.carrier==carrier.vm and row.op!=5	false	refused	1	if row.carrier==carrier.vm and row.op!=5: return 0
+shared/ibc.lsrk	121	1	!=	==	refused	1	if row.carrier==carrier.vm and row.op!=5: return 0
+shared/ibc.lsrk	121	1	==	!=	refused	3	if row.carrier==carrier.vm and row.op!=5: return 0
+shared/ibc.lsrk	121	1	and	or	refused	3	if row.carrier==carrier.vm and row.op!=5: return 0

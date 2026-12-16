@@ -1,0 +1,122 @@
+from "types.lsrk" import CeExactApp, CeWindowWaker, CeWindowRegistration, CeNavSnapshot, CeShareRequest, CeHostCommand
+
+pub fn ce_app_create(plan, slash, windows: u32) -> CeExactApp:
+	return CeExactApp(plan:,auth_epoch:0,app_scheme:0,fence_url:slash,windows:)
+
+// Registrations are sorted by session. Waker IDs remain stable after
+// replacement so a callback selected before close can check again.
+fn ce_app_pos(rows: Arena[CeWindowRegistration], session: u64) -> u32:
+	facets fuel
+	var i: u32=0
+	while i<rows.len and rows.at(i).session<session: i+=1
+	return i
+
+pub fn ce_app_attach(edit rows: Arena[CeWindowRegistration], edit wakes: Arena[CeWindowWaker], session: u64, target, callback: u32) -> u32:
+	facets fuel
+	if callback==0: return 0
+	let pos=ce_app_pos(rows:,session:)
+	if not wakes.push(CeWindowWaker(closed:0,callback:)): return 0
+	let next=CeWindowRegistration(session:,target_id:target,waker:wakes.len)
+	if pos<rows.len and rows.at(pos).session==session:
+		let id=rows.at(pos).waker
+		var old=wakes.at(id-1)
+		old.closed=1
+		wakes[id-1]=old
+	else:
+		var end=rows.len
+		if not rows.push(next):
+			wakes.pop()
+			return 0
+		while end>pos:
+			rows[end]=rows.at(end-1)
+			end-=1
+	rows[pos]=next
+	return next.waker
+
+pub fn ce_app_target(edit rows: Arena[CeWindowRegistration], session: u64, target: u32) -> bool:
+	facets fuel
+	let pos=ce_app_pos(rows:,session:)
+	if pos==rows.len or rows.at(pos).session!=session: return false
+	var row=rows.at(pos)
+	row.target_id=target
+	rows[pos]=row
+	return true
+
+pub fn ce_app_wake(wakes: Arena[CeWindowWaker], id: u32) -> u32:
+	if id==0 or id>wakes.len: return 0
+	let row=wakes.at(id-1)
+	if row.closed!=0: return 0
+	return row.callback
+
+pub fn ce_app_find(rows: Arena[CeWindowRegistration], wakes: Arena[CeWindowWaker], target: u32, edit session: u64) -> bool:
+	facets fuel
+	if target==0: return false
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.target_id==target and ce_app_wake(wakes:,id:row.waker)!=0:
+			session=row.session
+			return true
+	return false
+
+// Return the closed callback for release only to the current registration.
+pub fn ce_app_release(edit rows: Arena[CeWindowRegistration], edit wakes: Arena[CeWindowWaker], session: u64, id: u32) -> u32:
+	facets fuel
+	var pos=ce_app_pos(rows:,session:)
+	if pos==rows.len or rows.at(pos).session!=session or rows.at(pos).waker!=id: return 0
+	var old=wakes.at(id-1)
+	old.closed=1
+	wakes[id-1]=old
+	while pos+1<rows.len:
+		rows[pos]=rows.at(pos+1)
+		pos+=1
+	rows.pop()
+	return old.callback
+
+pub fn ce_app_fence(edit app: CeExactApp, url: u32) -> u64:
+	if app.auth_epoch!=18446744073709551615: app.auth_epoch+=1
+	app.fence_url=url
+	return app.auth_epoch
+
+// Collect under the registry loan. Release it before invoking any callback.
+pub fn ce_app_collect(rows: Arena[CeWindowRegistration], wakes: Arena[CeWindowWaker], origin: u64, edit ids: Slice[u32]) -> u32:
+	facets fuel
+	if ids.len<rows.len: return 4294967295
+	var n: u32=0
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.session!=origin and ce_app_wake(wakes:,id:row.waker)!=0:
+			ids[n]=row.waker
+			n+=1
+	return n
+
+// Validate the envelope after auth synchronization. The route owner
+// must still validate the router and run the guards before installation.
+pub fn ce_app_restore(app: CeExactApp, snapshot: CeNavSnapshot, digest: u64) -> u32:
+	if snapshot.schema_version!=1 or snapshot.plan_route_digest!=digest: return 0
+	if snapshot.auth_epoch!=app.auth_epoch: return 0
+	return snapshot.router
+
+pub record CeAppIntent:
+	open_window: u8
+	url: u32
+	target: u32
+	flag: u8
+	issued_epoch: u64
+
+pub fn ce_app_send(edit intents: Arena[CeAppIntent], item: CeAppIntent) -> bool:
+	if item.open_window>1 or item.flag>1: return false
+	if item.open_window==1 and item.url==0: return false
+	return intents.push(item)
+
+pub fn ce_app_pop(intents: Arena[CeAppIntent], edit cursor: u32, edit item: CeAppIntent) -> bool:
+	if cursor>=intents.len: return false
+	item=intents.at(cursor)
+	cursor+=1
+	return true
+
+// The command's nonzero payload indexes the frozen share arena. A refused
+// share keeps its command slot and has no payload to resolve.
+pub fn ce_app_share(command: CeHostCommand, share_tag: u8, shares: Arena[CeShareRequest], edit item: CeShareRequest) -> bool:
+	if command.tag!=share_tag or command.payload==0 or command.payload>shares.len: return false
+	item=shares.at(command.payload-1)
+	return true

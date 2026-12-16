@@ -551,3 +551,34 @@ for release only after all calls have been consumed. The VM, code
 validation, pending guest promises and actual execution stay with
 exact-js-ibex. Its carrier.lsrk and local.lsrk provide the internal
 invoke and ticket decisions.
+
+## Apple and Android Hybrid windows
+
+Vendor **shared/app_windows.lsrk** beside types.lsrk. Import CeExactApp,
+CeWindowRegistration, CeWindowWaker, CeNavSnapshot, CeHostCommand
+and CeShareRequest from types. Use **ce_app_create** with the retained
+plan, slash URL and registration table. Hold the registration and waker
+arenas for that app. Intern every target in one dictionary. Zero is
+absence. **ce_app_attach** replaces a session in sorted order and closes
+the previous waker. Save the previous callback for release on replacement.
+**ce_app_target** updates the current session. **ce_app_find** returns
+the lowest matching live session, including zero. **ce_app_fence** advances
+the auth epoch and stores the URL. Under the registry loan use
+**ce_app_collect** with space for all registrations. All ones refuses.
+Release the loan, then use **ce_app_wake** before invoking each selected
+callback. **ce_app_release** closes only the matching registration,
+returning its callback to release. Drop app storage after the final
+hold and all outstanding wake loans have ended.
+
+Use windows/snapshot.lsrk for the NavSnapshot wire. After auth sync,
+**ce_app_restore** checks schema, digest and epoch before handing
+the router to route validation and all-tab guards. windows/window.lsrk
+supplies ce_restore_nav_snapshot for that sequence. Use
+**ce_app_send** and **ce_app_pop** over the per-window **CeAppIntent**
+arena and a zero-based cursor for FIFO delivery. Synchronize before
+taking. Preserve issued_epoch. The flag is reuse for Open and force
+for Close. Retain the URL and target until the consumer releases them.
+For HostCommand batches use shared/commands.lsrk as above.
+**ce_app_share** resolves a command with the selected Share tag
+against an Arena[CeShareRequest]. Keep its origin, strings and picture
+table through completion. Zero payload denotes a refused share.

@@ -59,17 +59,17 @@ def audit(names):
     failures = []
     results = {}
     for name in names:
-        path = Path('paint', name + '.lsrk')
-        if name == 'channel':
-            path = Path('oracle/srgb/channel.lsrk')
-        elif not path.exists():
-            path = Path('engine', name + '.lsrk')
-        if not path.exists():
-            path = Path('shared', name + '.lsrk')
-        lines = path.read_text().splitlines()
         with (Path(os.environ['TMPDIR']) / (name + '.tsv')).open() as stream:
             rows = list(csv.DictReader(stream, delimiter='\t', quoting=csv.QUOTE_NONE))
         assert rows or name == 'linear', name
+        # Both engine and shared own a product.lsrk. Resolve by the
+        # recorded relative path and require every row to agree.
+        path = Path(rows[0]['file']) if rows else Path('paint/linear.lsrk')
+        allowed = {Path(d, name + '.lsrk') for d in ('paint', 'engine', 'shared')}
+        if name == 'channel':
+            allowed.add(Path('oracle/srgb/channel.lsrk'))
+        assert path in allowed, (path, name)
+        lines = path.read_text().splitlines()
         for row in rows:
             assert row['file'] == str(path) and lines[int(row['line'])-1].strip() == row['source'], row
             if row['result'] == 'SURVIVED':

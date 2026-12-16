@@ -50,8 +50,10 @@ fn test_ce_live_product() -> bool:
 		if token!=as_u64(op)+1 or live.op!=op: return false
 		r.request=token
 		r.session=4
+		r.revision+=1
 		if ce_product_finish(edit live:,result:r,edit previous:old): return false
 		r.session=3
+		r.revision-=1
 		if ce_product_finish(edit live:,result:r,edit previous:old): return false
 		r.revision+=1
 		if not ce_product_finish(edit live:,result:r,edit previous:old): return false
@@ -73,6 +75,8 @@ fn test_ce_product_identities() -> bool:
 	var old: u32=0
 	let load=ce_product_request(edit live:,op:1,argument:7)
 	if not ce_product_finish(edit live:,result:ce_host_ok(request:load,session:3),edit previous:old): return false
+	if ce_door_issue(live:,edit doors:,capability:CeCapability(record:0,info:9,stamp:1))!=0: return false
+	if ce_door_issue(live:,edit doors:,capability:CeCapability(record:5,info:0,stamp:1))!=0: return false
 	for i in 0..<3:
 		if ce_door_issue(live:,edit doors:,capability:)!=i+1: return false
 	if ce_door_resolve(live:,edit doors:,id:0,op:1)!=0 or ce_door_resolve(live:,edit doors:,id:4,op:2)!=0: return false

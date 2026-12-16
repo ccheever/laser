@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/product.lsrk	26	1	live.op!=0 or live.engine.retired!=0 or live.pending!=0	true	refused	1	if live.op!=0 or live.engine.retired!=0 or live.pending!=0: return 0
+shared/product.lsrk	26	1	!=	==	refused	2	if live.op!=0 or live.engine.retired!=0 or live.pending!=0: return 0
+shared/product.lsrk	26	1	!=	==	refused	1	if live.op!=0 or live.engine.retired!=0 or live.pending!=0: return 0
+shared/product.lsrk	27	1	>	>=	refused	2	if op<1 or op>7 or live.sequence==18446744073709551615: return 0
+shared/product.lsrk	29	1	==	!=	refused	1	if argument==0 or live.engine.plan==0 or live.engine.links==0: return 0
+shared/product.lsrk	30	1	live.engine.session==0	false	refused	2	else if live.engine.session==0: return 0
+shared/product.lsrk	31	1	(op==2 or op==4 or op==6) and argument==0	true	refused	2	if (op==2 or op==4 or op==6) and argument==0: return 0
+shared/product.lsrk	31	1	==	!=	refused	2	if (op==2 or op==4 or op==6) and argument==0: return 0
+shared/product.lsrk	31	1	==	!=	refused	2	if (op==2 or op==4 or op==6) and argument==0: return 0
+shared/product.lsrk	31	1	==	!=	refused	2	if (op==2 or op==4 or op==6) and argument==0: return 0
+shared/product.lsrk	31	1	or	and	refused	2	if (op==2 or op==4 or op==6) and argument==0: return 0
+shared/product.lsrk	40	1	live.op==0 or request!=live.sequence	true	refused	2	if live.op==0 or request!=live.sequence: return 0
+shared/product.lsrk	40	1	or	and	refused	2	if live.op==0 or request!=live.sequence: return 0
+shared/product.lsrk	41	1	measure	true	refused	2	if measure: return live.inputs.platform
+shared/product.lsrk	41	1	measure	false	refused	2	if measure: return live.inputs.platform
+shared/product.lsrk	54	1	false	true	refused	2	if live.op==0 or result.request!=live.sequence: return false
+shared/product.lsrk	57	1	result.diagnostic==0 or result.payload!=0	true	refused	2	if result.diagnostic==0 or result.payload!=0: return false
+shared/product.lsrk	57	1	==	!=	refused	2	if result.diagnostic==0 or result.payload!=0: return false
+shared/product.lsrk	60	1	result.session!=live.engine.session	false	refused	2	if result.session!=live.engine.session: return false
+shared/product.lsrk	63	1	live.op==1 and result.session!=0	true	refused	2	if live.op==1 and result.session!=0:
+shared/product.lsrk	63	1	live.op==1 and result.session!=0	false	refused	2	if live.op==1 and result.session!=0:
+shared/product.lsrk	69	1	!=	==	refused	2	if result.payload!=0: live.revision=result.revision
+shared/product.lsrk	77	1	generation!=live.generation or revision!=live.revision	false	refused	2	if generation!=live.generation or revision!=live.revision: return 0
+shared/product.lsrk	77	1	!=	==	refused	2	if generation!=live.generation or revision!=live.revision: return 0
+shared/product.lsrk	91	1	or	and	refused	2	if live.engine.retired!=0 or live.generation==0 or live.selection.data==0: return 0
+shared/product.lsrk	91	1	live.engine.retired!=0 or live.generation==0 or live.selection.data==0	true	refused	1	if live.engine.retired!=0 or live.generation==0 or live.selection.data==0: return 0
+shared/product.lsrk	91	1	==	!=	refused	2	if live.engine.retired!=0 or live.generation==0 or live.selection.data==0: return 0
+shared/product.lsrk	92	1	==	!=	refused	2	if capability.record==0 or capability.info==0: return 0
+shared/product.lsrk	92	1	capability.record==0 or capability.info==0	false	refused	2	if capability.record==0 or capability.info==0: return 0
+shared/product.lsrk	92	1	==	!=	refused	2	if capability.record==0 or capability.info==0: return 0
+shared/product.lsrk	99	1	or	and	refused	2	if id==0 or id>doors.len or op<1 or op>3: return 0
+shared/product.lsrk	99	1	<	<=	refused	2	if id==0 or id>doors.len or op<1 or op>3: return 0
+shared/product.lsrk	99	1	==	!=	refused	2	if id==0 or id>doors.len or op<1 or op>3: return 0
+shared/product.lsrk	102	1	!=	==	refused	1	if op!=3 and (live.engine.retired!=0 or door.generation!=live.generation): return 0
+shared/product.lsrk	102	1	and	or	refused	1	if op!=3 and (live.engine.retired!=0 or door.generation!=live.generation): return 0
+shared/product.lsrk	102	1	op!=3 and (live.engine.retired!=0 or door.generation!=live.generation)	false	refused	2	if op!=3 and (live.engine.retired!=0 or door.generation!=live.generation): return 0
+shared/product.lsrk	102	1	op!=3 and (live.engine.retired!=0 or door.generation!=live.generation)	true	refused	2	if op!=3 and (live.engine.retired!=0 or door.generation!=live.generation): return 0
+shared/product.lsrk	103	1	op!=1	false	refused	2	if op!=1:
+shared/product.lsrk	111	1	!=	==	refused	1	if live.engine.retired!=0 or live.pending!=0: return 0
+shared/product.lsrk	111	1	live.engine.retired!=0 or live.pending!=0	true	refused	2	if live.engine.retired!=0 or live.pending!=0: return 0
