@@ -87,7 +87,7 @@
       "log": "log16"
     },
     {
-      "command": "rustc --edition=2021 -O --crate-name rc_storage_f05fe2887761a758 --crate-type=rlib $work/witness.rs -Lnative=$work -lstatic=storage -o $CARGO_TARGET_DIR/storage-ffi/librc_storage_f05fe2887761a758.rlib",
+      "command": "rustc --edition=2021 -O --crate-name rc_storage_0a872319f6154a89 --crate-type=rlib $work/witness.rs -Lnative=$work -lstatic=storage -o $CARGO_TARGET_DIR/storage-ffi/librc_storage_0a872319f6154a89.rlib",
       "exit": 0,
       "log": "log17"
     },
@@ -1346,10 +1346,10 @@
           "first_run_counts_its_free_slot_conversion",
           "first_run_preserves_single_allocations_and_their_holes",
           "payload_runs_use_the_lowest_contiguous_space_and_free_whole",
-          "seeded_repeated_conversion_is_refused",
           "seeded_repeated_hole_search_is_refused",
-          "seeded_split_payload_run_is_refused",
+          "seeded_repeated_conversion_is_refused",
           "seeded_unzeroed_payload_run_is_refused",
+          "seeded_split_payload_run_is_refused",
           "seeded_wrong_payload_offset_is_refused"
         ],
         "consumer_laws": [

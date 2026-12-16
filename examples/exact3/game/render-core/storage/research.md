@@ -433,3 +433,15 @@ diagnostics and all 33 storage cases to pass. Two pose endpoint
 readbacks actually ran. A binding bypass returns an error before a
 K call in a fresh test process. This tests that the call is required.
 The value comparisons and seeded wrong answers test the semantics.
+
+## Update 7 baseline after steering
+
+[observed] The merged compiler was already 3214567e. The whole unchanged
+group check ran again before editing. Both builds retained 782/871
+approvals, 55 storage and 36 key tests passed in all four configurations,
+and the 75 adapter witnesses reproduced. Stock and overlay each had
+732 passes, four matching pixel failures and ten ignores. The versioned
+sweep inputs matched. A separate 4096-case scratch probe of the baseline
+found six admission and six interpolation differences. The first used
+positive infinity for translation x. Rust produced 0xffc00000 for
+invalid arithmetic and K canonicalized the NaN to 0x7fc00000.
