@@ -1673,3 +1673,22 @@ materializes the chosen probe and tests short storage. The final
 duration response is a fixture. The checker still has to produce
 real fold results in the lowering job. All three design cases passed
 on the three parity arms and on Wasm.
+
+### Installer retry on the 559-file build
+
+I compared the old and new snapshot trees and the SHA-256 digests
+of combined.lsrk, libcombined.a and combined_abi/combined.rs. Only
+oracle/adapter/run.py and oracle/adapter/group_projections.py changed.
+The retry passed 534 stock tests and 25 separate adapter probes.
+The unmodified lower suite passed 205 and origin 177 including its
+doctest. They reached 393 and 233 K bindings respectively. The other
+suites passed 25 core-eval, 110 CLI library and 12 termination tests.
+The separate ignored runs passed all three operand limits and both
+origin sessions, including the 200 generated sessions. The receipt
+retains the original installer failure and the successful retry in
+join_559_sites. The original source SHA-256 begins 7adffaea77ec4669.
+The later Plan admission operations were outside that library.
+
+This measures the operations replaced by the adapters. Some providers,
+outer visitors and Rust state remain. No group row changes status on
+the strength of this integration check alone.
