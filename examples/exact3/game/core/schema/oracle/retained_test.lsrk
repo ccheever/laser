@@ -27,7 +27,9 @@ pub fn test_gc_schema_caps() -> bool:
 		if i>=6:
 			kinds[0]=4
 			children[2]=6
-		if i==7: size=5
+		if i==7:
+			size=5
+			field=0
 		let n=gc_schema_caps(kinds: kinds.as_slice(), limits: limits.as_slice().take(size), children: children.as_slice(), counts: counts.as_slice(), field:, edit dst: dst.as_mut_slice().take_mut(m))
 		if i==0:
 			if n!=2 or dst[0]!=1 or dst[1]!=73: return false
@@ -41,6 +43,9 @@ pub fn test_gc_schema_capture() -> bool:
 	var words: FixedArray[u64, 256]=fixed_new()
 	var labels: FixedArray[u8, 24]=fixed_new()
 	var dst: FixedArray[u8, 4]=fixed_new()
+	// One malformed side must stop before comparing the value bits.
+	let short=gc_schema_retained(wire: b"\x00", names: b"", pool: b"\x01\x02", split: 1, edit words: words.as_mut_slice(), edit labels: labels.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if short!=4294967295: return false
 	let wire: Slice[u8]=b"\x0f\x12\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x0b"
 	let names: Slice[u8]=b"\x00\x00\x00\x00\x02\x00\x00\x00hp"
 	let pool: Slice[u8]=b"\x01\x00\x00\x00a\x01\x00\x00\x00b"
@@ -78,9 +83,6 @@ pub fn test_gc_schema_capture_edges() -> bool:
 			if size!=4294967295: return false
 	let same=gc_schema_retained(wire: b"\x0b", names: b"", pool: b"\x01\x00\x00\x00a\x01\x00\x00\x00a", split: 5, edit words: words.as_mut_slice(), edit labels: labels.as_mut_slice(), edit dst: dst.as_mut_slice())
 	if same!=4294967295: return false
-	// One malformed side must stop before comparing the value bits.
-	let short=gc_schema_retained(wire: b"\x00", names: b"", pool: b"\x01\x02", split: 1, edit words: words.as_mut_slice(), edit labels: labels.as_mut_slice(), edit dst: dst.as_mut_slice())
-	if short!=4294967295: return false
 	let mismatch=gc_schema_retained(wire: b"\x00", names: b"", pool: b"\x02\x02", split: 1, edit words: words.as_mut_slice(), edit labels: labels.as_mut_slice(), edit dst: dst.as_mut_slice())
 	if mismatch!=4294967295: return false
 	var graph=gds_graph()

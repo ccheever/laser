@@ -1055,3 +1055,34 @@ medians of 2010828 ns in Rust and 3127575 ns in K. The median of
 the paired ratios was 1.550. Both use zero lookup scratch. K retains
 960 descriptor bytes. These measurements cover the existing name
 lookup benchmark only.
+
+### Verification of the shared integrations
+
+The clean exported schema check on 511b0b1ae0 passed 220 cases on
+all three native arms and Wasm, 887 Core tests with 19 ignored and
+16 Drift tests. The 28 integrated and closed entries each refused
+an early return, an altered result and the stock answer substituted
+after a successful call. The extra declaration probes, capability
+session, game binding and alternate data entry use their own controls.
+The ignored warning run separately failed the existing authored-site
+assertion at declarations.rs line 348. The adapter reported warn.rs.
+The prior unmodified stock control had the same failure.
+
+The Wire and paired checks were added after the clean run started.
+The final retained tests add a short key buffer, an invalid child
+index, an unequal stream length and an asymmetric reader failure.
+The asymmetric case runs before the pair of failed readers that
+otherwise kept a mutant comparing them for several minutes. The
+short limits case selects a valid child so an unrelated invalid
+index cannot mask either of the two length guard mutations. The full replay, retained imports
+and 168 substitutions were run again. The final publication step
+also reran the alternate Rust entries, Camp history and its eight
+mutations, the three Gauge migrations and the million generated
+pairs. The original and refreshed receipts agree except for the
+new comparisons and replay source digest. The production library,
+Rust overlays and suite inputs were unchanged by these additions.
+
+Both targets reported 1639 approved and 1506 residual sites. The
+lead's independent joined build on the Core copies emitted native
+and Wasm artifacts and checked all 906 exports. Its provider gate
+remains blocked as reported above.
