@@ -1,0 +1,141 @@
+// Inputs to the private scheduler are one row and a queue prefix.
+// Check which jobs were scheduled, including the two inclusive upper tags.
+fn cs_test_jobs(kind,tag,op,cap: u32) -> u32:
+  var rows: FixedArray[u32,4]=fixed_new()
+  var cells: FixedArray[u64,12]=fixed_new()
+  var ranges: FixedArray[u32,2]=fixed_new()
+  var edges: FixedArray[u32,1]=fixed_new()
+  rows[0]=kind
+  rows[1]=tag
+  rows[3]=12
+  for i in 0..<12: cells[i]=as_u64(CS_NONE)
+  if kind==93 or kind==193: cells[1]=0
+  if kind==29 or kind==38:
+    ranges[1]=1
+    if kind==29: cells[3]=0
+    else: cells[0]=0
+  var jobs: Arena[CsScopeJob]=arena_new(cap*12)
+  if cap==1 and not cs_sc_queue(edit jobs:,op:0,id:0,aux:0): return 0
+  let job=CsScopeJob(op:,id:0,aux:CS_NONE)
+  if not cs_sc_schedule(job:,root:0,vn:CS_NONE,mode:0,edit jobs:,rows:rows.as_slice(),cells:cells.as_slice(),ranges:ranges.as_slice(),edges:edges.as_slice(),table:rows.as_slice().take(0),buf:b""): return CS_NONE
+  return jobs.len
+
+pub fn test_cs_scope_dispatch() -> bool:
+  if cs_test_jobs(kind:42,tag:0,op:0,cap:8)!=3: return false
+  if cs_test_jobs(kind:45,tag:0,op:0,cap:8)!=1: return false
+  if cs_test_jobs(kind:49,tag:0,op:0,cap:8)!=2: return false
+  if cs_test_jobs(kind:71,tag:0,op:0,cap:8)!=2: return false
+  if cs_test_jobs(kind:92,tag:0,op:0,cap:8)!=2: return false
+  if cs_test_jobs(kind:93,tag:0,op:0,cap:8)!=1: return false
+  if cs_test_jobs(kind:98,tag:0,op:0,cap:8)!=1: return false
+  if cs_test_jobs(kind:193,tag:0,op:0,cap:8)!=1: return false
+  if cs_test_jobs(kind:29,tag:0,op:CS_SC_ATOM,cap:2)!=2: return false
+  if cs_test_jobs(kind:38,tag:6,op:0,cap:8)!=1: return false
+  if cs_test_jobs(kind:58,tag:17,op:0,cap:1)!=CS_NONE: return false
+  return cs_test_jobs(kind:58,tag:17,op:0,cap:2)==1
+
+pub fn test_cs_scope_close_frame() -> bool:
+  var bound: Arena[u64]=arena_new(32)
+  var loan: FixedArray[u32,1]=fixed_new()
+  var cells: FixedArray[u64,1]=fixed_new()
+  var log: FixedArray[u32,4]=fixed_new()
+  if not bound.push(9) or not bound.push(as_u64(CS_NONE)) or not bound.push(7) or not bound.push(8): return false
+  var p=cs_sc_begin(meta:log.as_slice(),mode:2)
+  let job=CsScopeJob(op:CS_SC_CLOSE,id:0,aux:0)
+  if not cs_sc_binding(job:,edit p:,edit log:log.as_mut_slice(),edit bound:,rows:loan.as_slice(),cells:cells.as_slice(),ranges:loan.as_slice(),buf:b""): return false
+  return bound.len==1 and bound[0]==9
+
+pub fn test_cs_scope_limits() -> bool:
+  var buf: FixedArray[u8,17]=fixed_new()
+  var ranges: FixedArray[u32,2]=fixed_new()
+  var log: FixedArray[u32,4]=fixed_new()
+  if cs_sc_word(id:CS_NONE,ranges:ranges.as_slice(),buf:b"",word:b""): return false
+  if cs_scope_what(kind:1,edit dst:buf.as_mut_slice().take_mut(16))!=CS_NONE: return false
+  if cs_scope_what(kind:1,edit dst:buf.as_mut_slice())!=17: return false
+  if not buf.as_slice().eq_at(0,b"shape or function"): return false
+  if cs_scope_what(kind:6,edit dst:buf.as_mut_slice())!=8: return false
+  if cs_scope_what(kind:7,edit dst:buf.as_mut_slice())!=CS_NONE: return false
+  var p=cs_sc_begin(meta:log.as_slice(),mode:2)
+  if not cs_sc_append(edit p:,edit buf:buf.as_mut_slice(),word:b"shape or function"): return false
+  if cs_sc_append(edit p:,edit buf:buf.as_mut_slice(),word:b"!"): return false
+  if cs_sc_copy(edit p:,edit buf:buf.as_mut_slice(),start:0,end:1): return false
+  if cs_sc_range(edit p:,edit ranges:ranges.as_mut_slice(),start:0,end:17)!=0: return false
+  if cs_sc_range(edit p:,edit ranges:ranges.as_mut_slice(),start:0,end:0)!=CS_NONE: return false
+  if not cs_sc_event(edit p:,edit log:log.as_mut_slice(),op:6,a:0,b:0,c:0): return false
+  if cs_sc_event(edit p:,edit log:log.as_mut_slice(),op:6,a:0,b:0,c:0): return false
+  p.count=CS_NONE
+  p.texts=CS_NONE
+  if cs_sc_event(edit p:,edit log:log.as_mut_slice(),op:6,a:0,b:0,c:0): return false
+  return cs_sc_range(edit p:,edit ranges:ranges.as_mut_slice(),start:0,end:0)==CS_NONE
+
+pub fn test_cs_scope_slot_math() -> bool:
+  var a: FixedArray[u32,120]=fixed_new()
+  a[0]=0x80000001
+  if num_shift(edit a:,used:1,bits:1)!=2 or a[1]!=1 or a[0]!=2: return false
+  // floor(2^70/125) for the three-place reciprocal.
+  if num_inverse(3)!=0x83126e978d4fdf3b: return false
+  if motion_word_time_like(b"s") or motion_word_time_like(b"ms"): return false
+  return motion_word_time_like(b"1xs") and motion_word_time_like(b"-.0ms")
+
+pub fn test_cs_scope_animation_space() -> bool:
+  var ranges: FixedArray[u32,2]=fixed_new()
+  var buf: FixedArray[u8,1]=fixed_new()
+  buf[0]=120
+  var log: FixedArray[u32,4]=fixed_new()
+  var empty: FixedArray[u32,1]=fixed_new()
+  var changes: Arena[CsScopeJob]=arena_new(1)
+  var p=cs_sc_begin(meta:log.as_slice(),mode:2)
+  let saved=p
+  if cs_sc_animation_decl(start:0,end:1,span:0,short:false,table:empty.as_slice().take(0),edit ranges:ranges.as_mut_slice().take_mut(1),edit buf:buf.as_mut_slice(),edit p:,edit log:log.as_mut_slice(),edit changes:): return false
+  p=saved
+  return cs_sc_animation_decl(start:0,end:1,span:0,short:false,table:empty.as_slice().take(0),edit ranges:ranges.as_mut_slice(),edit buf:buf.as_mut_slice(),edit p:,edit log:log.as_mut_slice(),edit changes:)
+
+// A component alias changes the sort order in the vNext map.
+pub fn test_cs_scope_rekey_pass() -> bool:
+  var rows: FixedArray[u32,12]=fixed_new()
+  var cells: FixedArray[u64,18]=fixed_new()
+  var ranges: FixedArray[u32,8]=fixed_new()
+  var edges: FixedArray[u32,2]=fixed_new()
+  var buf: FixedArray[u8,3]=fixed_new()
+  var log: FixedArray[u32,4]=fixed_new()
+  var meta: FixedArray[u32,4]=fixed_new()
+  var table: FixedArray[u32,4]=fixed_new()
+  rows[0]=84
+  rows[3]=14
+  for i in 0..<14: cells[i]=as_u64(CS_NONE)
+  cells[0]=3
+  for i in 0..<2:
+    rows[4*i+4]=190
+    rows[4*i+6]=14+2*i
+    rows[4*i+7]=16+2*i
+    cells[14+2*i]=as_u64(i)
+    edges[i]=i+1
+  for i in 0..<3:
+    ranges[2*i]=i
+    ranges[2*i+1]=i+1
+  ranges[7]=2
+  buf[0]=97
+  buf[1]=98
+  buf[2]=122
+  meta[0]=4
+  meta[1]=3
+  table[2]=2
+  let status=cs_rescope(root:0,table:table.as_slice(),ask:false,replies:b"",edit rows:rows.as_mut_slice(),edit cells:cells.as_mut_slice(),edit ranges:ranges.as_mut_slice(),edit edges:edges.as_mut_slice(),edit buf:buf.as_mut_slice(),edit meta:meta.as_mut_slice(),edit log:log.as_mut_slice())
+  return status==0 and cells[14]==2 and edges[0]==2 and edges[1]==1 and meta[3]==0
+
+pub fn test_cs_scope_pair_order() -> bool:
+  var rows: FixedArray[u32,16]=fixed_new()
+  var cells: FixedArray[u64,8]=fixed_new()
+  var ranges: FixedArray[u32,4]=fixed_new()
+  for i in 0..<4:
+    rows[4*i+2]=2*i
+    rows[4*i+3]=2*i+2
+  rows[0]=187
+  rows[4]=187
+  cells[0]=2
+  cells[2]=3
+  cells[7]=1
+  ranges[1]=1
+  ranges[2]=1
+  ranges[3]=2
+  return cs_sc_order(a:0,b:1,rows:rows.as_slice(),cells:cells.as_slice(),ranges:ranges.as_slice(),buf:b"az")<0 and cs_sc_order(a:1,b:0,rows:rows.as_slice(),cells:cells.as_slice(),ranges:ranges.as_slice(),buf:b"az")>0

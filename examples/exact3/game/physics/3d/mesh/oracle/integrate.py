@@ -7,7 +7,7 @@ import sys
 import json
 import hashlib
 sys.path.insert(0,"oracle")
-from integration import summarize
+from integration import summarize, copy_workspace
 
 
 def record(report,build):
@@ -49,9 +49,7 @@ def execute(game,build):
     work=build/"integrated"
     if work.exists():
         shutil.rmtree(work)
-    shutil.copytree(game,work/"game",symlinks=True,ignore=shutil.ignore_patterns("target"))
-    for name in ("apple","android","gpu"):
-        (work/name).symlink_to(game.parent/name,target_is_directory=True)
+    copy_workspace(game,work)
     crate=work/"game/physics/3d"
     install(crate/"src/geometry/mesh.rs")
     for p in (crate/"tests").rglob("*"):

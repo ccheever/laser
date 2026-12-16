@@ -58,6 +58,14 @@ def library(extra="", dest="geoabi"):
         for path in seams.paths():
             body += "\n".join(line for line in path.read_text().splitlines()
                                if not line.startswith('from "')) + "\n"
+    if "pub record FxPending:" in body:
+        # The public Rust caller needs a binding for the owner's flow
+        # projection. Expose that function only in the generated ABI.
+        body += Path("vendor/layout/api/graph/payload.lsrk").read_text() + "\n"
+        projection = Path("vendor/layout/api/projection.lsrk").read_text()
+        entry = "fn la_session_store_flow("
+        assert projection.count(entry)==1
+        body += projection.replace(entry, "@export_abi\n" + entry) + "\n"
     (folder / "flex.lsrk").write_text(body)
     import hashlib
     evidence = {"sha256": hashlib.sha256(body.encode()).hexdigest(), "targets": {}}

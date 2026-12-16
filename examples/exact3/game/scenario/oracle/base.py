@@ -11,7 +11,8 @@ def snapshots():
     result={}
     for path in files:
         name=path.relative_to('vendor/base')
-        assert name.parts[0]==versions[-1].name,path
+        # A later snapshot can publish identical bytes under a new name.
+        assert len(name.parts)>1 and name.parts[0].isdigit(),path
         rel=Path(*name.parts[1:])
         matches=[v.name for v in versions if (v/rel).is_file() and (v/rel).read_bytes()==path.read_bytes()]
         print(path,'matches',','.join(matches) or 'none',flush=True)

@@ -85,6 +85,15 @@
     "$LASER test tests.lsrk --json",
     "$LASER test tests.lsrk --json",
     "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
     "$LASER verify store.lsrk --lean --target=native64 --json",
     "$LASER build store.lsrk --release --lean --target=native64 --emit-abi abi",
     "clang -std=c11 -O3 -ffp-contract=off -c abi/store.c -o store.o",
@@ -106,7 +115,7 @@
     "$CARGO_TARGET_DIR/release/build/exact-store-sqlite/dab02556e9aaa94f/out/exact_store_sqlite-dab02556e9aaa94f --nocapture --test-threads=1"
   ],
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung2": {
     "arms": [
@@ -114,7 +123,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 296,
+    "passed": 341,
     "mutations": [
       "boundary",
       "empty",
@@ -196,13 +205,22 @@
       "short identity",
       "staged identity",
       "hex upper bound",
-      "reverse SQL"
+      "reverse SQL",
+      "handle epoch",
+      "sticky publication",
+      "commit setting",
+      "edit row width",
+      "validate before lookup",
+      "read snapshot reset",
+      "notification length",
+      "published reason",
+      "live sidecar"
     ]
   },
   "rung1": {
     "native64": {
-      "approved": 273,
-      "residual": 126
+      "approved": 326,
+      "residual": 127
     }
   },
   "rung3": {
@@ -264,14 +282,17 @@
       "journal",
       "epoch",
       "key",
-      "range"
+      "range",
+      "small_edit"
     ]
   },
   "observations": [
     "native::runtime_observations::exclusive_lease_lifetime",
+    "native::runtime_observations::publication_failure_text",
     "native::runtime_observations::allocated_bytes_across_files"
   ],
   "runtime_bypasses_rejected": {
+    "sq_attach": "native::checked_open_reads_committed_wal_without_touching_files",
     "sq_bounds": "native::tests::a_range_keeps_one_committed_state_across_a_real_write",
     "sq_budget": "native::checked_open_reads_committed_wal_without_touching_files",
     "sq_checkpoint": "native::tests::checkpoint_bounds_the_log_on_the_release_path",
@@ -291,10 +312,12 @@
     "sq_kind": "native::checked_open_reads_committed_wal_without_touching_files",
     "sq_lease": "native::checked_open_reads_committed_wal_without_touching_files",
     "sq_limit": "native::tests::a_range_keeps_one_committed_state_across_a_real_write",
+    "sq_notice": "native::runtime_observations::publication_failure_text",
     "sq_open": "native::checked_open_reads_committed_wal_without_touching_files",
     "sq_owed": "native::tests::checkpoint_bounds_the_log_on_the_release_path",
+    "sq_path": "native::checked_open_reads_committed_wal_without_touching_files",
     "sq_payload": "native::checked_open_reads_committed_wal_without_touching_files",
-    "sq_published": "native::tests::opening::a_full_directory_sync_after_publishing_a_first_store_is_of_unknown_outcome",
+    "sq_published": "native::runtime_observations::publication_failure_text",
     "sq_range": "native::tests::a_range_keeps_one_committed_state_across_a_real_write",
     "sq_read_epoch": "native::checked_open_reads_committed_wal_without_touching_files",
     "sq_scan_sql": "native::tests::a_range_keeps_one_committed_state_across_a_real_write",
@@ -308,6 +331,7 @@
     "sq_write_epoch": "native::checked_open_reads_committed_wal_without_touching_files"
   },
   "runtime_result_changes_rejected": {
+    "sq_attach": "native::checked_open_reads_committed_wal_without_touching_files",
     "sq_bounds": "native::tests::exclusive::exclusive_store_passes_named_conformance",
     "sq_budget": "native::checked_open_reads_committed_wal_without_touching_files",
     "sq_checkpoint": "native::tests::checkpoint_bounds_the_log_on_the_release_path",
@@ -327,10 +351,12 @@
     "sq_kind": "native::checked_open_reads_committed_wal_without_touching_files",
     "sq_lease": "native::runtime_observations::exclusive_lease_lifetime",
     "sq_limit": "native::tests::a_range_keeps_one_committed_state_across_a_real_write",
+    "sq_notice": "native::runtime_observations::publication_failure_text",
     "sq_open": "native::checked_open_reads_committed_wal_without_touching_files",
     "sq_owed": "native::tests::checkpoint_bounds_the_log_on_the_release_path",
+    "sq_path": "native::checked_open_reads_committed_wal_without_touching_files",
     "sq_payload": "native::checked_open_reads_committed_wal_without_touching_files",
-    "sq_published": "native::tests::opening::a_full_directory_sync_after_publishing_a_first_store_is_of_unknown_outcome",
+    "sq_published": "native::runtime_observations::publication_failure_text",
     "sq_range": "native::tests::a_range_keeps_one_committed_state_across_a_real_write",
     "sq_read_epoch": "native::checked_open_reads_committed_wal_without_touching_files",
     "sq_scan_sql": "native::tests::a_range_keeps_one_committed_state_across_a_real_write",

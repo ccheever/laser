@@ -1,0 +1,27 @@
+@export_abi
+pub fn test_ah_wake_success() -> bool:
+	if ah_wake_create(present:true).stage!=0 or ah_wake_create(present:false).stage!=0: return false
+	if ah_waker_next(state:3,yes:false)!=0: return false
+	if ah_waker_begin(present:false)!=0 or ah_waker_begin(present:true)!=1: return false
+	if ah_waker_next(state:1,yes:false)!=0 or ah_waker_next(state:1,yes:true)!=258: return false
+	if ah_waker_next(state:258,yes:true)!=259 or ah_waker_next(state:259,yes:false)!=519: return false
+	if ah_waker_next(state:519,yes:false)!=520 or ah_waker_next(state:520,yes:true)!=515: return false
+	if ah_waker_next(state:515,yes:false)!=777 or ah_waker_next(state:777,yes:true)!=771: return false
+	if ah_waker_next(state:771,yes:false)!=778 or ah_waker_next(state:778,yes:true)!=0: return false
+	if ah_waker_use(release:false,live:1)!=11 or ah_waker_use(release:true,live:1)!=12: return false
+	return ah_waker_use(release:false,live:0)==0 and ah_waker_use(release:true,live:2)==0
+
+@export_abi
+pub fn test_ah_wake_failure() -> bool:
+	if ah_waker_next(state:0x102,yes:false)!=0x104: return false
+	if ah_waker_next(state:0x208,yes:false)!=0x204: return false
+	if ah_waker_next(state:0x309,yes:false)!=0x304: return false
+	for i in 1..<4:
+		let start=256*i
+		if ah_waker_next(state:start+3,yes:true)!=start+4: return false
+		if ah_waker_next(state:start+4,yes:true)!=start+5: return false
+		var expected: u32=0
+		if i==1: expected=262
+		if ah_waker_next(state:start+5,yes:false)!=expected: return false
+		if ah_waker_next(state:start+4,yes:false)!=expected: return false
+	return ah_waker_next(state:0x401,yes:true)==0 and ah_waker_next(state:0x106,yes:true)==0

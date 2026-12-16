@@ -1,0 +1,23 @@
+file	line	class	was	became	result	seconds	source
+shared/traversal_api.lsrk	10	1	st.len==0 or st[0]>bank.len	true	refused	0	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/traversal_api.lsrk	10	1	st.len==0 or st[0]>bank.len	false	refused	0	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/traversal_api.lsrk	10	1	==	!=	refused	0	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/traversal_api.lsrk	10	1	or	and	refused	0	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/traversal_api.lsrk	10	1	>	>=	refused	0	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/traversal_api.lsrk	10	3	0xffffffffffffffff	0x10000000000000000	refused	0	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/traversal_api.lsrk	10	3	0	1	refused	0	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/traversal_api.lsrk	10	3	0	1	refused	0	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/traversal_api.lsrk	10	3	0xffffffffffffffff	0xfffffffffffffffe	refused	0	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/traversal_api.lsrk	12	3	0	1	refused	0	s.count=st[0]
+shared/traversal_api.lsrk	14	3	0	1	refused	0	st[0]=s.count
+shared/traversal_api.lsrk	19	1	st.len==0 or st[0]>bank.len	true	refused	0	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/traversal_api.lsrk	19	1	st.len==0 or st[0]>bank.len	false	refused	0	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/traversal_api.lsrk	19	1	or	and	refused	0	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/traversal_api.lsrk	19	1	>	>=	refused	0	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/traversal_api.lsrk	19	1	==	!=	refused	0	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/traversal_api.lsrk	19	3	0xffffffffffffffff	0xfffffffffffffffe	refused	0	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/traversal_api.lsrk	19	3	0xffffffffffffffff	0x10000000000000000	refused	0	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/traversal_api.lsrk	19	3	0	1	refused	0	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/traversal_api.lsrk	19	3	0	1	refused	1	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/traversal_api.lsrk	20	3	0	1	refused	0	var s=AhTraversal(count:st[0])
+shared/traversal_api.lsrk	22	3	0	1	refused	0	st[0]=s.count

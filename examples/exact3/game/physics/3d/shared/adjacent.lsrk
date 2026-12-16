@@ -1,0 +1,68 @@
+// A sorted list belongs to one physical slot of Derived. Endpoints
+// use the comparison keys produced by physics/core pc_entity_key.
+// The high word of parts is the low endpoint's subshape. Every lookup
+// compares both generations and both subshape ordinals.
+pub record P3IncidentRow:
+	owner: u32
+	a: u64
+	b: u64
+	parts: u64
+
+pub fn p3_incident_row(owner: u32, a, b: u64, low, high: u32) -> P3IncidentRow:
+	// A module contract can only use simple scalar comparisons.
+	// The checked constructor owns the packed endpoint condition.
+	return p3_incident_checked(owner:, a:, b:, low:, high:)
+
+fn p3_incident_checked(owner: u32, a, b: u64, low, high: u32) -> P3IncidentRow:
+	requires as_u64(owner)==(a>>32) or as_u64(owner)==(b>>32)
+	return P3IncidentRow(owner:, a:, b:, parts: (as_u64(low)<<32)|as_u64(high))
+
+pub fn p3_incident_before(left, right: P3IncidentRow) -> bool:
+	requires left.owner==right.owner
+	if left.a!=right.a: return left.a<right.a
+	if left.b!=right.b: return left.b<right.b
+	return left.parts<right.parts
+
+// The caller owns an ordered arena for this endpoint.
+pub fn p3_incident_lower(rows: Arena[P3IncidentRow], row: P3IncidentRow) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=rows.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if p3_incident_before(left: rows.at(mid), right: row): lo=mid+1
+		else: hi=mid
+	return lo
+
+pub fn p3_incident_find(rows: Arena[P3IncidentRow], row: P3IncidentRow) -> u32:
+	facets fuel
+	let at=p3_incident_lower(rows:, row:)
+	if at==rows.len: return at
+	if p3_incident_before(left: row, right: rows.at(at)): return rows.len
+	return at
+
+// A failed append leaves the previous sorted sequence intact.
+// Removing a missing entry never allocates an arena cell.
+pub fn p3_incident_edit(edit rows: Arena[P3IncidentRow], row: P3IncidentRow, live: bool) -> bool:
+	facets fuel
+	let at=p3_incident_lower(rows:, row:)
+	let n=rows.len
+	let present=at<n and not p3_incident_before(left: row, right: rows.at(at))
+	if live:
+		if present: return true
+		if not rows.push(row): return false
+		for offset in 0..<(n-at):
+			let i=n-offset
+			let prev=rows.at(i-1)
+			rows[i]=prev
+		rows[at]=row
+	else if present:
+		var end=at+1
+		while end<n:
+			if p3_incident_before(left: row, right: rows.at(end)): break
+			end=end+1
+		for i in end..<n:
+			let next=rows.at(i)
+			rows[at+(i-end)]=next
+		for i in at..<end: rows.pop()
+	return true

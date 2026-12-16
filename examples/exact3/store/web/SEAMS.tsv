@@ -1,16 +1,16 @@
 seam	kind	rows waiting	lines waiting	state
-RunFiles and FileLayer I/O calls	callback	store/web/src/lib.rs,store/web/src/native/runs/mod.rs,store/web/src/maintenance.rs,store/web/src/native/runs/hold.rs,store/web/src/native/runs/relocate.rs,store/web/src/native/runs/values.rs,store/web/src/native/runs/clean.rs	6689	published
-PageCache and run::Page page pins and loans	storage	store/web/src/run.rs,store/web/src/native/runs/read.rs,store/web/src/native/runs/read/chain.rs,store/web/src/run/build.rs,store/web/src/run/levels.rs,store/web/src/maintenance.rs,store/web/src/native/runs/clean.rs,store/web/src/native/runs/write.rs	6144	open
-Job job storage (maintenance::Job, runs::Job, Stage)	object	store/web/src/maintenance.rs,store/web/src/native/runs/mod.rs,store/web/src/native/runs/write.rs,store/web/src/native/runs/walk.rs,store/web/src/native/runs/slice.rs	4501	open
-Queue and Holder byte buffers	storage	store/web/src/native/runs/hold.rs,store/web/src/native/runs/write.rs,store/web/src/run.rs,store/web/src/native/runs/values.rs,store/web/src/run/build.rs	4219	open
+RunFiles and FileLayer I/O calls	callback	store/web/src/lib.rs,store/web/src/native/runs/mod.rs,store/web/src/maintenance.rs,store/web/src/native/runs/hold.rs,store/web/src/native/runs/relocate.rs,store/web/src/native/runs/clean.rs	6092	adopted
+PageCache and run::Page page pins and loans	storage	store/web/src/native/runs/read.rs,store/web/src/native/runs/read/chain.rs,store/web/src/run/build.rs,store/web/src/run/levels.rs,store/web/src/maintenance.rs,store/web/src/native/runs/clean.rs,store/web/src/native/runs/write.rs	5122	adopted
+Job job storage (maintenance::Job, runs::Job, Stage)	object	store/web/src/maintenance.rs,store/web/src/native/runs/mod.rs,store/web/src/native/runs/write.rs,store/web/src/native/runs/walk.rs,store/web/src/native/runs/slice.rs	4501	published
 Writer and Encoder part writer	object	store/web/src/native/runs/write.rs,store/web/src/native/runs/hold.rs,store/web/src/native/runs/relocate.rs,store/web/src/native/runs/walk.rs,store/web/src/native/runs/slice.rs	3745	open
+Queue and Holder byte buffers	storage	store/web/src/native/runs/hold.rs,store/web/src/native/runs/write.rs,store/web/src/run.rs,store/web/src/run/build.rs	3622	open
 Named file maps and session tables	map	store/web/src/lib.rs,store/web/src/native/runs/mod.rs,store/web/src/native/runs/relocate.rs	3483	open
 Counts observation projections and capacities	payload	store/web/src/native/runs/mod.rs,store/web/src/native/parts/table.rs	2115	open
 EntryVisitor visitor calls	callback	store/web/src/native/runs/read.rs,store/web/src/run.rs	2074	open
 Held and RowsOfPart row vectors	storage	store/web/src/native/runs/read.rs,store/web/src/native/runs/read/chain.rs,store/web/src/native/runs/walk.rs	1918	open
 Instructions CPU features and CRC instructions	callback	store/web/src/native/mod.rs,store/web/src/run/levels.rs,store/web/src/format.rs,store/web/src/format/native.rs	1876	open
 Pages and placement callbacks	callback	store/web/src/native/parts/table.rs,store/web/src/native/runs/list.rs,store/web/src/native/runs/clean.rs	1505	open
-Pointer and Change value pointers and referenced-byte changes	payload	store/web/src/native/runs/values.rs,store/web/src/native/runs/relocate.rs	1403	open
 Decoded and Tree page vectors of children and keys	storage	store/web/src/native/parts/table.rs,store/web/src/native/runs/list.rs	1230	open
 Wide CRC table allocation, spans and table handles	storage	store/web/src/run/levels.rs,store/web/src/format.rs	925	open
 Selector result storage and thread-local cell	storage	store/web/src/native/mod.rs	810	open
+Pointer and Change value pointers and referenced-byte changes	payload		0	adopted

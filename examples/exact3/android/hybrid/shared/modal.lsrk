@@ -1,0 +1,32 @@
+// Pairs are kept in presentation order. Reopening an ID in a new
+// generation must retire the old generation in the caller's draft.
+pub record AhDialogStack:
+	count: u32
+
+pub fn ah_stack_create() -> AhDialogStack:
+	return AhDialogStack(count:0)
+
+pub fn ah_stack_find(s: AhDialogStack,bank: Slice[u32],id: u32) -> u32:
+	facets fuel
+	requires s.count<=bank.len
+	if s.count>bank.len/2: return 0
+	for i in 0..<s.count:
+		if bank[2*i]==id: return i+1
+	return 0
+
+// A close or reconcile draft ends in retired pairs, in event order.
+// Return their starting word. A short bank asks for a retry without
+// touching the stack. Invalid input returns all ones.
+pub fn ah_stack_publish(edit s: AhDialogStack,edit bank: Slice[u32],draft: Slice[u32],retired: u32) -> u64:
+	facets fuel
+	requires s.count<=bank.len
+	if s.count>bank.len/2 or retired>draft.len or (draft.len&1)!=0 or (retired&1)!=0: return 0xffffffffffffffff
+	let kept=draft.len-retired
+	if kept>bank.len: return as_u64(kept)<<32
+	var prefix=ah_stack_create()
+	for i in 0..<kept/2:
+		if ah_stack_find(s:prefix,bank:draft,id:draft[i*2])!=0: return 0xffffffffffffffff
+		prefix.count+=1
+	for i in 0..<kept: bank[i]=draft[i]
+	s.count=prefix.count
+	return as_u64(kept)

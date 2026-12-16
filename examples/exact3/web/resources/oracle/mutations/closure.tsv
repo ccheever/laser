@@ -1,0 +1,2 @@
+file	line	class	was	became	result	seconds	source
+closure.lsrk	29	1	query==2	false	refused	140	if query==2:

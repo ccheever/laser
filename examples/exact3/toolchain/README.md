@@ -13,7 +13,9 @@ ports have separate inventories.
 
 ## Current boundary
 
-All ten groups have landed. At rung 2 the 88-line
+All ten groups have directories. Payload stays with the lead, rotation
+is done and eight groups are open for handoff in [GROUPS.tsv](GROUPS.tsv).
+Each open group starts with the existing implementation and tests. At rung 2 the 88-line
 [origin stage](publish/coverage.csv) is complete, 27 production
 files are partial and 14 test files have been replayed. Four test and
 support files need a Windows host. No file is at rung 3. The Unix suite
@@ -140,10 +142,30 @@ Run `./payload/check.sh`, `./storage/check.sh`, `./transport/check.sh`, `./signi
 `./rotation/check.sh` or `./publish/check.sh`
 for a single group. Use
 `./check.sh joined` for the record probes, group checks and linked build.
+The default `./check.sh` runs open groups in disposable copies. Where
+their results differ from the reports in the source tree, the lead
+saves the fresh report under `oracle/rechecks/<group>/evidence.json`.
+The linked report names the exact file used. A missing report or
+mismatched hash fails review. Joined case reports also live under
+`oracle/rechecks/` so the lead never has to overwrite a group report.
 The default `./check.sh` refreshes each case report from the linked
 toolchain test executable. It also replays payload and runs Cargo through the payload, storage,
 transport, signing, archive, origin, client, catalog and publish adapters. The call audit reports K entries missing from the unmodified
 crate tests, even when a separate oracle invokes those entries.
+The integration gate runs stock and overlay suites separately. The
+stock executable must emit no K binding log. Both runs must have the
+same test names, suite counts, results and failure names. A command
+failure with no complete test output fails that comparison. Stock
+failures stay visible in evidence.json. Missing K calls independently
+fail integration.
+
+The [payload answer check](oracle/impact.py) reads all public entries
+from the actual adapter. A temporary binding changes a genuine K
+refusal to success. First the live adapter must transmit the changed
+answer. Then a separate build for each entry calls K and discards its
+answer in favor of stock Rust. The guard must identify that entry.
+Other groups still have binding omission controls only.
+
 The integration gate also compiles early-success copies of the generated
 bindings in scratch and verifies that the audit detects each omission. See
 [storage](storage/README.md) for descriptor loans and cache admission
@@ -154,21 +176,21 @@ payload, local and HTTP unit tests. The collector compares the test
 files with the pin, including the complete test module where a file
 also contains an adapted implementation. The separate case count
 must equal the number of original tests that passed.
-[Recorded call counts](archive/oracle/case-replay.json) cover all
+[Recorded call counts](oracle/rechecks/archive/case-replay.json) cover all
 39 archive and target cases, including 15 K calls from the Python
 retention suite.
-The [origin audit](origin/oracle/case-replay.json) covers both unit
+The [origin audit](oracle/rechecks/origin/case-replay.json) covers both unit
 tests and all eight recovery cases. See [origin](origin/README.md)
 for staging, rename and recovery, directory cleanup, signer and timestamp bounds, sequence and time ownership. A stale executable from another
 workspace fails the audit even when the set of symbols matches.
-The [client audit](client/oracle/case-replay.json) covers the six HTTP
+The [client audit](oracle/rechecks/client/case-replay.json) covers the six HTTP
 and confined-read cases and two trust-path cases. See [client](client/README.md)
 for pending exchanges, cache rollback, clocks and saved trust metadata.
-The [catalog audit](catalog/oracle/case-replay.json) includes all eleven
+The [catalog audit](oracle/rechecks/catalog/case-replay.json) includes all eleven
 catalog and anchor cases. See [catalog](catalog/README.md) for the read-only
 anchor, withdrawal intervals, pin checks and release listing. The [rotation check](rotation/README.md)
 replays each of the seven rotation and crash cases through the same graph.
-The [publisher audit](publish/oracle/case-replay.json) includes the ledger
+The [publisher audit](oracle/rechecks/publish/case-replay.json) includes the ledger
 test, the three publishing cases and both qualification cases. See
 [publish](publish/README.md) for the command tags, signer floor, ledger receipts and backup acknowledgement.
 
@@ -186,7 +208,7 @@ credit.
 
 | Directory | Harness | Adapter |
 |---|---:|---:|
-| oracle | 2,790 | 547 |
+| oracle | 3,154 | 640 |
 | storage/oracle | 2,998 | 1,305 |
 | transport/oracle | 3,644 | 1,336 |
 | signing/oracle | 980 | 155 |

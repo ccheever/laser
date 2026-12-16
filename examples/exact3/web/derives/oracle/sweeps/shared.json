@@ -1,0 +1,19 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "seed": 11,
+  "max": 100000,
+  "files": {
+    "linked/children.lsrk": {
+      "sha256": "18505a1e1c74b6450a523140d3b970b3f5382a8f4636e03354f25133b41c0148",
+      "refused": 97
+    },
+    "linked/resources.lsrk": {
+      "sha256": "9500e4fdfc055020261280ba5152e9a4084863f513c8b42903c47fd59d56b829",
+      "refused": 43
+    },
+    "linked/visits.lsrk": {
+      "sha256": "193702320eefc49c1f20dbaf419bb7f29c913b6e8083654edeb59662588bdb18",
+      "refused": 105
+    }
+  }
+}

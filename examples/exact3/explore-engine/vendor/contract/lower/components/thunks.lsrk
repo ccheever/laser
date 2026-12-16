@@ -1,0 +1,41 @@
+from "occurrences.lsrk" import ClOccurrence, cl_occ_add, cl_occ_find
+from "expansion.lsrk" import ClExpansionOwner, cl_expansion_add, cl_expansion_find
+
+// Input triples are instance, canonical span, owner. First pass links
+// candidates for the syntax equality service. Second pass uses those
+// equality classes to admit exactly the first visit per owner and value.
+// Return the one-based predecessor for each insertion, CL_NONE to skip.
+@export_abi
+pub fn cl_sharing_thunks(generation: u64, triples, classes: Slice[u32], edit slots: Slice[u64], edit prior: Slice[u32]) -> u32:
+  facets fuel
+  let n=triples.len/3
+  if triples.len%3!=0 or (classes.len!=0 and classes.len!=n): return 5
+  if prior.len<n: return 2
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var index: Arena[ClExpansionOwner]=arena_new(0)
+  var tails: Arena[u32]=arena_new(0)
+  for j in 0..<slots.len: slots[j]=0
+  for i in 0..<n:
+    let context=triples[3*i]
+    let subject=triples[3*i+1]
+    let scope=triples[3*i+2]
+    if subject==CL_NONE or scope==CL_NONE: return 5
+    let id=cl_occ_add(edit rows: visits,generation:,node: i,parent: CL_NONE,scope:)
+    if cl_occ_find(rows: visits,generation:,scope:,id:)==CL_NONE: return 2
+    var expression=CL_NONE
+    if classes.len!=0:
+      expression=classes[visits.at(id).node]
+      if expression==CL_NONE: return 5
+    let pos=cl_expansion_add(edit rows: index,edit slots:,generation:,context:,subject:,owner_id: visits.at(id).scope,expression:,original: id)
+    if pos==CL_NONE: return 2
+    var bucket=pos
+    if classes.len!=0:
+      if index.at(pos).original!=id:
+        prior[i]=CL_NONE
+        continue
+      bucket=cl_expansion_find(rows: index,edit slots:,generation:,context:,subject:)
+    if pos==tails.len and not tails.push(0): return 2
+    if bucket>=tails.len: return 5
+    prior[i]=tails.at(bucket)
+    tails[bucket]=id+1
+  return 0
