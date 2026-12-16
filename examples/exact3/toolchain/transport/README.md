@@ -29,10 +29,12 @@ not accept a partial body.
 
 ## Evidence boundary
 
-851 fixed comparisons and a private protocol suite run in the native
+869 fixed comparisons and a private protocol suite run in the native
 optimized, native sanitizer, Pilot and Wasm builds. The generated check
 runs a million cases each for labels, URLs, timeout settings, two
-release hex decoders, commit names, HTTP response headers, release heads, commit records and PEM bundles. The
+release hex decoders, commit names, HTTP response headers, release heads, commit records, PEM bundles, remaining time and Unix root paths.
+The two bins for root paths represent absolute and working-directory
+routes. Both are successful path projections. The
 Rust harness borrows the original private decoder, timeout expression
 and status, length and successful read branches. The header and byte
 source are modeled. The five request paths come from fetch_tests.rs.
@@ -41,7 +43,13 @@ The group ledger names the decisions still implemented by Rust.
 
 ## Local release objects
 
-The nine-word read job borrows its parent directory and owns the
+Use source 1 for an initial trust root with at least path.len destination
+bytes. K requests the current directory (8) or filesystem root (9).
+Source 2 needs seven destination bytes for the commits directory (10).
+Word 3 gives the resulting byte count and word 4 the read limit. Supply
+the retained result as status 0 or 1. The Unix path stays raw throughout.
+
+With source 0 the nine-word read job borrows its parent directory and owns the
 returned file. Requests 1 and 2 ask storage for an absolute regular
 file or a confined relative one. Supply the observed size with the
 open result. Request 3 starts an empty destination. Request 4 reads
@@ -154,8 +162,7 @@ fixtures mock fetch, unpack and accept, including errors from each.
 The native comparison checks the actual callback sequence and all
 refusal fields. Replay also validates every requested pin index.
 Unpacking in the integrated workspace is still the Rust archive
-group's responsibility. The small local usage table in archives.lsrk
-is temporary until that group publishes its parts_for interface.
+group's responsibility. Both builds borrow the membership predicate in archive/parts.lsrk.
 
 ## Origin and object routing
 
@@ -312,7 +319,7 @@ buffers on failure, and a timed-out worker drops its own handle.
 | get_bounded, get_bounded_optional | http_attempt, roots_step, bundle_step, pem_certificates, http_step, http_error | K selects options, controls body offsets and refuses errors. Host holds the socket, TLS library and byte storage. |
 | release ReleaseHead, ReleaseReceipt | vendor API and release_verify_head | API reexports. K decodes head fields. Receipt storage belongs to the API consumer. |
 | HEAD_FILE, HEAD_LIMIT, RECORD_LIMIT, QUALIFICATION_LIMIT | transport_name, transport_route, publisher qualification limit | Rust constants remain public. K uses the corresponding file name and bounds. |
-| read, read_at, read_initial_root, read_record, read_blob | release_read_step, release_read_reason, transport_name | K orders bounded reads. Host supplies parent handles. Initial-root prefix stripping and record parent selection still use Rust. |
+| read, read_at, read_initial_root, read_record, read_blob | release_read_step, release_read_reason, transport_name | K orders bounded reads. K projects initial-root prefixes and selects the record parent. Host supplies parent handles. |
 | observe, trusted_key, unix_time | release_observe, release_pin, release_time | K selects probes, checks values and writes text. Host supplies environment, stderr and time. |
 | commit_path, commit_name, blob_path, blob_name | transport_name | K builds the bytes. Rust presents PathBuf. |
 | signature_hex, decode, signed_message, verify_head | release_signature_hex, release_decode, release_signed_message, release_verify_head | K writes and verifies the signed bytes. Caller keeps the result. |
@@ -321,7 +328,7 @@ buffers on failure, and a timed-out worker drops its own handle.
 | is_valid_semver_label | release_is_valid_semver_label | K borrows the supplied label. |
 | staged_file, sync_after_replace | release_stage | K orders writes, permissions, sync and cleanup. Host owns the named temporary file primitive. |
 
-The initial scaffold has 3,644 oracle lines and 1,336 adapter lines
+The scaffold has 3,906 oracle lines and 1,434 adapter lines
 by the lead's `oracle/lines.py` convention. Neither counts toward coverage.
 The baseline workload is a batch of release label validations, with
 alternating Rust and K order. Report paired elapsed times, result counts

@@ -195,5 +195,11 @@
  ["reply[3]>0xffffffff or not xtc_lease_find","false or not xtc_lease_find"],
  ["and action==1 and reply[2]==0","and action==1 and reply[2]==3"],
  ["if action==1: job[11]+=1","if action==1: job[11]+=0"],
- ["if tag==99: job[10]=2","if tag==99: job[10]=1"]
+ ["if tag==99: job[10]=2","if tag==99: job[10]=1"],
+ ["if end!=0 and path[0]==47:","if end!=0 and path[0]==46:"],
+ ["end==first+1 or path[end-2]==47","end==first+1 or path[end-2]==46"],
+ ["first+1==end or path[first+1]==47","first+1==end or path[first+1]==46"],
+ ["job[4]=8192","job[4]=8191"],
+ ["part: b\"commits\"","part: b\"commitX\""],
+ ["if source!=1 or dst.len<path.len","if source!=1 or dst.len<=path.len"]
 ]

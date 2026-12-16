@@ -2,6 +2,7 @@ use exact_toolchain::{http, release, Refusal, ReleaseHead, Result};
 use serde_json::json;
 use std::{ffi::OsStr, io::Read, os::unix::ffi::OsStrExt};
 mod clock;
+mod parents;
 use exact_toolchain::{parts_for, Manifest, Use};
 mod archives;
 mod driver;
@@ -92,6 +93,7 @@ fn response(status: u16, headers: &[Vec<u8>], body: &[u8], limit: u64, emit: boo
     a.is_ok()
 }
 fn fixed() {
+    parents::cases();
     pem::cases();
     roots::cases();
     attempt::cases();

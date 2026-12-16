@@ -14,7 +14,7 @@ process as a noise control. Each process runs a million calls over
 eight labels and accepts 500,000. The median elapsed times in
 [the raw run](oracle/bench.txt) are 60.55 ms for Rust, 13.71 ms for
 K and 71.33 ms for the Rust control. Median peak process sizes were
-5,996,544 and 5,963,776 bytes for Rust and K. Rust splits the version
+5,996,544 and 5,947,392 bytes for Rust and K. Rust splits the version
 into a vector while K scans borrowed bytes. Process RSS includes
 the linked program. These samples on a busy machine show wide
 variation and establish no shipping performance claim.
@@ -40,3 +40,16 @@ receiver without waiting on a stalled kernel call. Wasm replay rejected
 a wrong generation, a wide value with matching low bits and delivery
 after cancellation. The channel is private to one invocation. The OS
 still owns task execution and the worker's cloned handle.
+
+## Release paths
+
+The checked Unix root selector uses the shared path writer. A leading
+root or CurDir component is removed before opening a confined path.
+Internal separators survive. Without a matching prefix, even trailing
+separators survive. The observer replaces directory and read_at only,
+recording the original relative bytes and selected handle. It uses the
+pinned trust limit and compares both for 17 fixed inputs and one million
+generated Unix byte sequences, including NUL and invalid UTF-8. The
+eighteenth fixed case checks the commits directory and record limit.
+The host still performs path resolution. The earlier checked root
+failure stays a refusal and no read bytes are published.

@@ -30,6 +30,21 @@ def install_transport(base,replace):
         'staged_file':'crate::xtc_transport::staged_file(directory,bytes,mode)',
         'sync_after_replace':'crate::xtc_transport::sync_after_replace(directory,object)',
         'verify_head':'observe("verify", "head", 1); crate::xtc_transport::verify_head(bytes,key)',
+        'read_initial_root':"""crate::xtc_transport::parent_read(1,path,|op,relative,limit|{
+        let kind="initial trust root";
+        let code="toolchain.trust-refused";
+        match op {
+            8=>read_at(CWD,relative,limit,kind,code),
+            9=>read_at(&directory(CWD,Path::new("/"))?,relative,limit,kind,code),
+            _=>unreachable!(),
+        }
+    })""",
+        'read_record':"""crate::xtc_transport::parent_read(2,path,|op,parent,limit|{
+        assert_eq!(op,10);
+        read_at(&directory(root,parent)?,path,limit,"record","toolchain.record-invalid")
+    })""",
+        'read_blob':"""let name=crate::xtc_transport::name(6,hash)?;
+    read_object(root,Path::new(&name),size.unwrap_or(LIMIT),size.is_some(),"archive","toolchain.archive-unavailable")""",
         'read_object':'''crate::xtc_transport::read_object(path,limit,exact,kind,code,|absolute,invalid|{
         if absolute{regular(parent,path,code,invalid)}
         else{open_confined(parent,path,code,invalid)}

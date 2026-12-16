@@ -4,6 +4,9 @@ def lit(value):
 def flag(x):return str(x).lower()
 def check_case(row):
     kind,*args=row
+    if kind=='parent':
+        source,path,op,expected,limit=args
+        return f'return xtc_parent_trial(source: {source},path: {lit(path)},expected: {lit(expected)},op: {op},limit: {limit})'
     if kind=='bad_name':
         k,key,error=args
         code,tag={1:('toolchain.commit-invalid',13),4:('toolchain.trust-invalid',14),6:('toolchain.hash-mismatch',15)}[k]

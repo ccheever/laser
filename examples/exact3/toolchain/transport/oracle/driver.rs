@@ -142,6 +142,25 @@ pub(crate) fn response<R: Read>(
     Err(Refusal::new(code, reason(j[2], limit, label)))
 }
 
+pub(crate) fn parent_read(
+    source: u32,
+    path: &std::path::Path,
+    effect: impl FnOnce(u32, &std::path::Path, u64) -> Result<Vec<u8>>,
+) -> Result<Vec<u8>> {
+    use std::os::unix::ffi::OsStrExt;
+    let raw = path.as_os_str().as_bytes();
+    let mut bytes = vec![0; raw.len().max(7)];
+    let mut job = [0; 9];
+    let op = xtc::xtc_release_read_step(0, source, raw, &[], &mut bytes, 0, false, &mut job, &[]).unwrap();
+    let selected = std::ffi::OsStr::from_bytes(&bytes[..job[3] as usize]);
+    let result = effect(op, std::path::Path::new(selected), job[4]);
+    let reply = [job[1], result.is_err() as u64, 0];
+    let done = xtc::xtc_release_read_step(1, source, raw, &[], &mut bytes, 0, false, &mut job, &reply).unwrap();
+    assert_eq!(done, 0);
+    assert_eq!(job[8] == 1, result.is_ok());
+    result
+}
+
 pub(crate) fn read_object(
     path: &std::path::Path,
     limit: u64,
@@ -163,8 +182,10 @@ pub(crate) fn read_object(
     loop {
         let op = xtc::xtc_release_read_step(
             action,
+            0,
             path.as_os_str().as_bytes(),
             kind.as_bytes(),
+            &mut [],
             limit,
             exact,
             &mut j,

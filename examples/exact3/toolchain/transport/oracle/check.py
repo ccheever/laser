@@ -45,7 +45,7 @@ from reference import extract
 def harvest():
     tree=Path(os.environ['RUST_TREE']).resolve()
     extract(tree,work)
-    for name in ('main.rs','driver.rs','attempt.rs','settings.rs','roots.rs','bundle.rs','pem.rs','errors.rs','archives.rs','routes.rs','clock.rs','generated.rs','Cargo.lock'):
+    for name in ('main.rs','parents.rs','driver.rs','attempt.rs','settings.rs','roots.rs','bundle.rs','pem.rs','errors.rs','archives.rs','routes.rs','clock.rs','generated.rs','Cargo.lock'):
         shutil.copyfile(oracle/name,work/name)
     (work/'Cargo.toml').write_text((oracle/'Cargo.toml').read_text().replace('reference/',str(tree)+'/'))
     report['rustc']=run(2,['rustc','--version']).strip()
@@ -57,7 +57,7 @@ def harvest():
         pairs(exe)
         return
     results=[json.loads(row) for row in run(2,[exe,'generated']).splitlines()]
-    assert [r['kind'] for r in results]==['label','origin','timeout','decode32','decode64','commit','headers','head','record','pem','remaining']
+    assert [r['kind'] for r in results]==['label','origin','timeout','decode32','decode64','commit','headers','head','record','pem','remaining','root_path']
     assert all(r['ok']+r['refused']>=1_000_000 for r in results)
     report['rungs']['2']['generated']=results
     print(sum(r['ok']+r['refused'] for r in results),'generated transport comparisons',flush=True)
@@ -142,7 +142,8 @@ def check():
     compare_seeds(oracle, work, source, raw, body,
                   lambda n: trial(rows, only=n), wasm, report['rungs'])
     print('transport refused',counts['refused'],'mutations',flush=True)
-    report['rungs']['3']['status']='see the combined overlay'
+    from integration import joined
+    joined(root,target,report,run,sha)
 try:
     check()
     report['passed']=True
