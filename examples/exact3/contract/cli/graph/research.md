@@ -217,3 +217,46 @@ hashing, scope checks and the tail. No integrated K equivalent exists.
 the Rust repeat. The costs of checking, allocation, compiler optimizations
 and the generated binding differ between these arms. This experiment
 does not justify adoption or a compiler change.
+
+## Timing uncertainty
+
+[observed] The following sensitivity check uses the sixth and sixteenth
+sorted paired differences out of 21 for each workload, in ns. The noise
+column subtracts the first Rust time from the last Rust time in each
+pair and uses the same ranks. These descriptive ranges make no assumption
+of independent samples on the shared host. The final column counts the
+pairs where K finished first.
+
+Section | K minus Rust | Rust repeat minus Rust | K faster
+---|---:|---:|---:
+Code beside | -204874 to -124876 | -121624 to 41916 | 20
+Static spec | -250584 to 1449208 | -54625 to 11458 | 8
+Digest | -5963958 to 26215875 | -6666 to 23913332 | 8
+TypeScript search | -376750 to 643750 | -428333 to 250750 | 8
+Table filter | -2495625 to -1292208 | -126000 to 504917 | 21
+Walk 3 | -249876 to -64042 | -120999 to 1875 | 20
+Walk 64 | -392667 to 946291 | -1936709 to -5250 | 13
+
+[inferred] The table filter is the most consistent local win. The
+64-document repeat itself shifts earlier, so the observed small
+median improvement on that workload is particularly weak evidence.
+Static checking and hashing merit a separate profile after the join.
+Keep the byte validator and all fail-closed checks in place.
+
+## Integration
+
+[observed] The full [evidence](evidence.json) records the same 116
+Contract failures and the same isolated stack overflow in the stock
+and partial adapter arms. All assigned cases and all 19 consumer tests
+passed. The [handoff](REPORT.md) gives exact counts and excerpts.
+The first stock run aborted the integration binary. Running the depth
+case separately preserved that failure while allowing the other cases
+to execute. An early log parser missed a failing should-panic test.
+The final parser includes that suffix and reconciles each status total
+against Cargo summaries. Both arms now report 116 instead of 115.
+
+[inferred] Equal failure sets do not show equivalent errors, retention,
+or work. The nine entry probes exercise generated bindings, and each
+probe catches a matching answer returned without a native call. They
+cannot establish use of the result at every caller. The missing live
+producers and failing reference suite preclude rung 3.
