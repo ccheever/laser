@@ -869,7 +869,7 @@ fn gcx_draft_cases() -> bool:
 	ticks[0]=0
 	ticks[3]=3
 	if not gcx_markers(ticks: ticks.as_slice(), edit order: order.as_mut_slice()): return false
-	for i in 0..<20:
+	for i in 0..<22:
 		var a=GcxChannel(start: 0, size: 1, kind: 2, first: 0, count: 2)
 		var b=GcxChannel(start: 1, size: 1, kind: 0, first: 1, count: 1)
 		var key=GcxKey(tick: 0, tag: 2, x: 1.0, y: 0.0, z: 0.0, w: 0.0, ox: 0.0, oy: 0.0, oz: 0.0, ow: 0.0, ix: 0.0, iy: 0.0, iz: 0.0, iw: 0.0)
@@ -901,6 +901,13 @@ fn gcx_draft_cases() -> bool:
 		if i==17: length=65535
 		if i==18: last.tag=2
 		if i==19: key.tag=1
+		if i==20:
+			b.start=2
+			b.size=0
+		if i==21:
+			b.first=2
+			b.count=0
+			expected=804
 		if i==1 or i==2: expected=802
 		if i==3: expected=803
 		if i==4: expected=804
