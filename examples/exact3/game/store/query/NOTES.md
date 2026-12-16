@@ -1,1 +1,5 @@
 Run ./check.sh for the joined suite. K owns masks and plan transitions, including the fourth filter and the fifth-filter refusal. For each writer an exclusion through a fallback takes priority over an ordinary read conflict. The lending reader may iterate without the writer. A direct request for that writer refuses. Rust supplies typed row loans and performs the actual copy under the live table's hold.
+
+## Per-case verification
+
+The dense and shell tests run the original masks, sharing and filter cases through K. Padded is a typed Data fixture for the paged tests. It declares no test and the query group has no K replacement for its Rust Data implementation. The [case map](oracle/cases.tsv) lists each native input by its original test name. The group check requires the same tests and successful assertions on the original crate and its adapted build. It traces every named operation and omits each in an isolated run. See the case results in [evidence.json](evidence.json). Miri-only counterexamples are excluded from native counts.
