@@ -1,0 +1,14 @@
+pub fn test_lines() -> bool:
+	if chapter_lines(b"")!=0 or chapter_lines(b"\r\n")!=1 or chapter_lines(b"ab")!=1: return false
+	if chapter_lines(b"a\nb\nc")!=3 or chapter_lines(b"\n\n")!=2: return false
+	if not chapter_cap(total:1300,named:1300) or chapter_cap(total:1301,named:1300): return false
+	if chapter_cap(total:1299,named:1300) or not chapter_cap(total:1299,named:1298): return false
+	var n:FixedArray[u64,3]=fixed_new()
+	n[0]=1082
+	n[1]=18
+	n[2]=191
+	if chapter_walk(counts:n.as_slice(),omit:0)!=209: return false
+	if chapter_walk(counts:n.as_slice(),omit:1)!=1273: return false
+	if chapter_walk(counts:n.as_slice(),omit:2)!=1100: return false
+	if chapter_walk(counts:n.as_slice(),omit:3)!=1291: return false
+	return true
