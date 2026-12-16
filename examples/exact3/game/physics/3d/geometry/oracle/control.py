@@ -20,7 +20,7 @@ def control():
         if name=="3d":
             text=(build/(name+".log")).read_text()
             # Reproduce every failure, including unexpected unit failures.
-            targets=re.findall(r"error: test failed, to rerun pass .*?(--test [\w-]+|--lib|--doc)\s*$",text,re.M)
+            targets=re.findall(r"error: test failed, to rerun pass .*?(--test [\w-]+|--lib|--doc)\x60?\s*$",text,re.M)
             if targets:
                 i=cmd.index("--")
                 cmd[i:i]=[word for target in targets for word in target.split()]
@@ -28,19 +28,22 @@ def control():
         with log.open("w") as out:
             proc=subprocess.run(cmd,cwd=game,env=dict(os.environ,CARGO_PROFILE_DEV_DEBUG="0"),
                                 stdout=out,stderr=subprocess.STDOUT)
-        stock[name]=summarize(log.read_text(),[dict(command=cmd,exit=proc.returncode)])
+        stock[name]=json.loads(json.dumps(summarize(log.read_text(),[dict(command=cmd,exit=proc.returncode)])))
         print("stock",name,proc.returncode,stock[name]["totals"],flush=True)
     data["matches_stock"]=all(stock[k]["failures"]==results[k]["failures"] and
                               stock[k]["exit"]==results[k]["exit"] for k in stock)
     data["rung3_passed"]=all(not r["exit"] for r in results.values())
     path.write_text(json.dumps(data,indent=2)+"\n")
+    if not data["rung3_passed"]:
+        print("Rung 3 failed. Identical original failures:",data["matches_stock"],flush=True)
+    assert data["matches_stock"]
+
+def publish():
+    data=json.loads(Path("geometry/integration.json").read_text())
     ev=Path("geometry/evidence.json")
     report=json.loads(ev.read_text())
     assert report["compiler"]==data["compiler"] and report["exact3"]==data["exact3"]
     report["laser_version"]=data["laser_version"]
     report["integration"]={k:data[k] for k in ("results","stock","matches_stock","rung3_passed")}
     ev.write_text(json.dumps(report,indent=2)+"\n")
-    if not data["rung3_passed"]:
-        print("Rung 3 failed. Identical original failures:",data["matches_stock"],flush=True)
-    assert data["matches_stock"]
 if __name__=="__main__": control()

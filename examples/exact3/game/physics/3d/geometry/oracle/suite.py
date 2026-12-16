@@ -64,8 +64,9 @@ def suites():
         print(name,proc.returncode,results[name]["totals"],flush=True)
         (build/"integration.json").write_text(json.dumps(data,indent=2)+"\n")
     Path("geometry/integration.json").write_bytes((build/"integration.json").read_bytes())
-    from control import control
+    from control import control, publish
     control()
+    publish()
 
 if __name__=="__main__":
     native()

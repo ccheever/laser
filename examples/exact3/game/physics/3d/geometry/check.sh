@@ -16,10 +16,12 @@ export K_PIN="${BASH_REMATCH[1]}"
 case "${1:-integrated}" in
     integrated|differential)
         python3 -B geometry/oracle/differential.py
+        python3 -B geometry/oracle/exchange.py
         if [[ "${1:-integrated}" == integrated ]]; then
             export P3_BUILD="$P3_BUILD/native"
             mkdir -p "$P3_BUILD"
             python3 -B geometry/oracle/suite.py
+            python3 -B geometry/oracle/query_controls.py
         fi ;;
     bench) exec python3 -B geometry/oracle/bench.py ;;
     mutate) exec python3 -B geometry/oracle/mutate.py ;;
