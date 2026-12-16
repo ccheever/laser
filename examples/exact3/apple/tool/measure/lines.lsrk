@@ -1,0 +1,95 @@
+// Fixed precision as used by launch::lines_of. Multiply the significand
+// first (53 bits * 1000 fits u64), then round once, ties to even. For
+// huge exponents double the decimal digits without saturating the integer.
+fn at_measure_fixed(edit buf: Arena[u8], bits: u64, places: u32) -> bool:
+	facets fuel
+	if places!=2 and places!=3: return false
+	let mag=bits&0x7fffffffffffffff
+	if mag>0x7ff0000000000000: return at_symbols_put(edit buf:,s: b"NaN")
+	if bits!=mag and not buf.push(45): return false
+	if mag==0x7ff0000000000000: return at_symbols_put(edit buf:,s: b"inf")
+	let e=as_u32(mag>>52)
+	var m=mag&0xfffffffffffff
+	if e>0: m=m|0x10000000000000
+	m=m*100
+	if places==3: m=m*10
+	if e<=1010: m=0
+	else if e<1075:
+		let shift=1075-e
+		let mid=as_u64(1)<<(shift-1)
+		let low=m&((mid<<1)-1)
+		m=m>>shift
+		if low>mid or (low==mid and (m&1)!=0): m+=1
+	var digits: FixedArray[u8,316]=fixed_new()
+	var used: u32=0
+	while m!=0 or used<=places:
+		digits[used]=as_u8(m%10)
+		m=m/10
+		used+=1
+	if e>1075:
+		for step in 1075..<e:
+			var carry: u32=0
+			for i in 0..<used:
+				let v=2*as_u32(digits[i])+carry
+				digits[i]=as_u8(v%10)
+				carry=v/10
+			if carry!=0:
+				digits[used]=as_u8(carry)
+				used+=1
+	for i in 0..<used:
+		let j=used-1-i
+		if not buf.push(48+digits[j]): return false
+		if j==places and not buf.push(46): return false
+	return true
+
+fn at_measure_ms(edit buf: Arena[u8], bits: u64) -> bool:
+	facets fuel
+	return at_measure_fixed(edit buf:,bits:,places: 3) and at_symbols_put(edit buf:,s: b" ms")
+
+fn at_measure_decimal(edit buf: Arena[u8], bits: u64) -> bool:
+	facets fuel
+	var tmp: FixedArray[u8,350]=fixed_new()
+	let n=base_display(bits:,single: false,json: false,edit dst: tmp.as_mut_slice())
+	if n<0: return false
+	return at_symbols_put(edit buf:,s: tmp.as_slice().take(as_u32(n)))
+
+fn at_measure_verdict(edit buf: Arena[u8], median, spread: u64) -> bool:
+	facets fuel
+	if at_not_slower(median:,spread:): return at_symbols_put(edit buf:,s: b"the core launches no later than the pairs scatter")
+	if not at_symbols_put(edit buf:,s: b"the core launches ") or not at_measure_decimal(edit buf:,bits: median): return false
+	if not at_symbols_put(edit buf:,s: b" ms later at the median of pairs spread "): return false
+	return at_measure_ms_short(edit buf:,bits: spread)
+
+fn at_measure_ms_short(edit buf: Arena[u8], bits: u64) -> bool:
+	facets fuel
+	return at_measure_decimal(edit buf:,bits:) and at_symbols_put(edit buf:,s: b" ms")
+
+// Empty load selects just the verdict. Otherwise publish 15 lines from
+// three load words and the same three blocks as at_statistics.
+@export_abi
+pub fn at_measure_lines_of(load, report: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var buf: Arena[u8]=arena_new(0)
+	if load.len==0:
+		if report.len!=2: return -4294967296
+		if not at_measure_verdict(edit buf:,median: report[0],spread: report[1]): return -4294967296
+		return at_symbols_publish(buf:,edit dst:)
+	if report.len!=36 or load.len!=3: return -4294967296
+	if not at_symbols_put(edit buf:,s: b"host load average"): return -4294967296
+	for i in 0..<3:
+		if not buf.push(32) or not at_measure_fixed(edit buf:,bits: load[i],places: 2): return -4294967296
+	if not at_symbols_put(edit buf:,s: b" over 1, 5 and 15 minutes; a reading is meaningful on a quiet machine"): return -4294967296
+	for i in 0..<10:
+		if not at_symbols_put(edit buf:,s: b"\nround ") or not at_symbols_number(edit buf:,n: as_u64(i+1),width: 0): return -4294967296
+		if not at_symbols_put(edit buf:,s: b": core ") or not at_measure_ms(edit buf:,bits: report[i]): return -4294967296
+		if not at_symbols_put(edit buf:,s: b", core-seed ") or not at_measure_ms(edit buf:,bits: report[i+12]): return -4294967296
+		if not at_symbols_put(edit buf:,s: b", difference ") or not at_measure_ms(edit buf:,bits: report[i+24]): return -4294967296
+	for i in 0..<3:
+		if i==0 and not at_symbols_put(edit buf:,s: b"\ncore"): return -4294967296
+		if i==1 and not at_symbols_put(edit buf:,s: b"\ncore-seed"): return -4294967296
+		if i==2 and not at_symbols_put(edit buf:,s: b"\npaired difference, core minus core-seed"): return -4294967296
+		if not at_symbols_put(edit buf:,s: b": median ") or not at_measure_ms(edit buf:,bits: report[12*i+10]): return -4294967296
+		if not at_symbols_put(edit buf:,s: b", spread ") or not at_measure_ms(edit buf:,bits: report[12*i+11]): return -4294967296
+	if not buf.push(10) or not at_measure_verdict(edit buf:,median: report[34],spread: report[35]): return -4294967296
+	return at_symbols_publish(buf:,edit dst:)
+

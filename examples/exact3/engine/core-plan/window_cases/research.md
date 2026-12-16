@@ -28,7 +28,7 @@ requests 500 times in the original order. Both arms build an index with
 the same keys before the query timer starts. Each iteration checks the
 offset bits, both bands and all segments. All seven alternating pairs
 returned the same digest. The median of K query time divided by Rust
-query time was 1.82 in the archive rerun. Both peak RSS readings were 1,536 KiB in each
+query time was 1.99 in the audit repair run. Both peak RSS readings were 1,536 KiB in each
 pair. See [the samples](baseline.json) for query times and elapsed
 process times including startup.
 
@@ -115,15 +115,15 @@ launch in the branch subscription case caused MissingRouter.
 [observed] Default session traces matched 312 actions, 2,569 feedback
 calls, 259 position reads, seven seeks and 85 deliveries. As an
 independent check of the comparator, deleting the first record of
-each event type in turn produced five mismatches. Deleting a first
-inspection, window or launch marker also failed the comparison in
-each case. These eight log perturbations are separate from the K
-faults and runtime bypasses.
+each event type in turn produced five mismatches. Separately I removed all
+markers for each of the ten entry names one at a time. Each altered
+log failed comparison. These 15 log perturbations are separate from
+the K faults and runtime bypasses.
 
 [inferred] A session marker proves a particular call happened. It
-cannot establish that all nested steps are K. Even the direct row
-charge overflow test passes through boot but still calls the Rust
-charge routine. Keep all five window and work files partial until
+cannot establish that all nested steps are K. The earlier direct row
+charge test reached K boot while still calling Rust for charges. The
+combined windows adapter now calls K for the charge itself. Keep all five window and work files partial until
 their remaining providers can accept the actual calls. The eager
 file tests the lists inspection boundary with Rust-compiled facts.
 The independent integration check still requires the whole suite.
@@ -160,7 +160,7 @@ and index implementations in scratch. The implementing groups retain
 the responsibility for the full source sweeps. No compiler workaround,
 new vendored dependency or extra ABI declaration was needed.
 
-## Archive audit
+## Earlier archive audit
 
 [observed] The local integration branch reported no changes. The compiler
 pin from K_PIN, the installed pin file and Update 7 all gave 3214567e.
@@ -172,8 +172,8 @@ byte for byte, including the three entries stored under the older
 directory name 006.
 
 [observed] A separate build from the archive with RUST_TREE and
-EXACT3_BASE unset and a fresh cache produced the six native libraries
-and the generated regions Rust binding. See [standalone.json](standalone.json).
+EXACT3_BASE unset and a fresh cache produced the original six native libraries
+and the generated regions Rust binding.
 It needed no copied Rust source tree. No workspace library discovery
 depends on Cargo's directory layout. The macOS timing branch reads
 the process peak in bytes and converts it to KiB. Only Linux x86-64
@@ -190,46 +190,77 @@ checks offset finiteness before viewport validity. Both return the same
 public error and no successful query emits a NaN. The probes check the
 status and charged work before any success fields.
 
-## Replay driver mutation sweep
+## Audit repair
 
-[observed] I ran kmutate on the group's only K file as an additional
-check of the fixture. The command joins the temporary copy of the
-driver with the index and tests the small committed cases. It flips a
-bit in each response field of a second query and requires the failure
-to identify the damaged field and call ordinal. Two more inputs check
-the index allocation refusals at 2^30 + 1 and 2^32 - 1.
+[observed] The auditor found no wrong result. The gap in evidence was
+the difference between a physical snapshot and operations on keys.
+The original 9,967 queries all use zero item spacing. Reversing the
+gap subtraction or using a checked key hash passed that projection.
+The new independent Rust test records 2,184 more calls across seven
+resizes. They include 1,872 nonzero-gap calls, 1,560 of those on
+nonempty indexes. The new calls include 336 InvalidGeometry results.
+Empty strings, missing keys, embedded NUL, Unicode and repeated pins
+exercise the key table. The keyed format retains both presence flags.
+K starts with an empty index and allocates its own nodes and key bytes.
+The new stream compares work without deducting any pin reads.
 
-[observed] The first sweep rejected 34 of 40 faults. One survivor
-forced incremental updates for every edit, skipping the rebuild that
-checks whether the root is finite. I added a damaged two-leaf snapshot
-whose finite heights overflow when summed. The original driver returns
-3. The second sweep of the same 40 sites caught that change. The
-unchanged copy passed 22 checks. kmutate exited 1 with 35 refusals,
-five survivors and zero timeouts. Its [report](oracle/sweep.json) and
-[raw rows](oracle/mutations.tsv) preserve the result.
+[observed] The comparator now runs in the check. It requires the exact
+field and ordinal for corrupted second replies, and has controls on
+both sides of the eight-key limit. Incremental updates always returned
+true even when the last sum was infinite. On the new malformed fixture
+the short comparator failed 22/23. Checking the root after the final
+edit fixes the refusal without rejecting a temporary overflow between
+edits. The full comparator passes 34/34. Removing the comparison of
+the four success fields loses four checks.
 
-[inferred] Four remaining changes perform extra full rebuilds. For
-valid physical snapshots both paths use the same pairwise operation,
-including child order. The setup cost differs but the query resets its
-counters before returning any work. The fifth change affects equality
-at an unreachable segment count. See [the reasons](mutation-survivors.tsv).
-The sweep sampled 40 of 205 possible edits. The group owns no production
-implementation file and makes no sweep claim for sibling owners.
+[observed] The current fixture sweep sampled 40 of 286 mutations
+with seed 17. An intermediate sweep with seed 7 refused 37 of 40
+before the mixed replay loop failed Lean verification. Splitting key
+installation and query traversal changed the K and required a new sweep.
+The coordinator limited this pass to 40. Its fast stage refused 35,
+the longer stage refused three and [two survivors](mutation-survivors.tsv)
+remain. One affects setup only. One removes a range count guard
+whose upper bound the index cannot exceed. The check verifies [the manifest](oracle/sweep.json)
+including the actual joined K, the source files, vector inputs, test
+scripts, base copies and result tables. Changing any of seven sampled
+inputs in an isolated copy failed validation. See [the audit response](AUDIT-RESPONSE.md).
 
-[observed] The audit supersedes the earlier staged report. I ran the
-full check in a clean Git archive at 45e7b2b4f6, with a new Cargo
-target and no installed build products in the archive. The same archive
-also supplied the standalone build and benchmark. Sorted SHA-256
-manifests for all 63,250 regular files matched before and after the
-commands. See [the archive record](oracle/archive.json). The subsequent
-fault_check.py change affects only the separate kmutate run.
+[observed] The trial combining windows, rows and data used these bindings
+alongside the original six libraries. A symbol collision on the shared
+base functions required a separate windows prefix. Page delivery
+uses the shared evaluator at site 1, the completed scope read loan and
+the session change slot. The page append path uses the session derive
+view. All twelve page tests passed. A forced early return at delivery
+failed all twelve. Suppressing append decisions failed five. The 15
+ordered and streaming tests passed. Bypassing the row turn failed
+one and bypassing invalidation failed ten. The regular check uses a
+single exact failing test for each of the ten instrumented boundaries.
 
-[observed] The new complete run reached every check. The plan suite
-kept 801 approved sites and 600 residual. The window suite now has 443
-approved and 628 residual after the count guard and extra requests.
-There were 3,143 distinct window input and reply pairs across 9,967
-requests. The 27 tests with AppKit admission matched 663 events.
-The full command exited 1 because both unfiltered core-plan suites
-returned 101 for the census. The 489 individual outcomes and census
-bytes matched. The three injected bypasses each failed their selected
-case. The runner preserved the failures in its scratch report.
+[inferred] Each negative control establishes dependence on one call.
+Typed values, graph mutations, nested render callbacks, settlement
+and retry still cross Rust. These are the outstanding producer loans
+in [NOTES.md](NOTES.md). They prevent promoting the five partial test
+files and require no private alternative implementation here.
+
+
+[observed] The initial combination kept separate payload and batch
+stores alongside the session. In the unchanged dependent the measured
+one-row retention rose to 170,256 bytes with 16,865 per additional row.
+The plan work test measured 33,582 bytes on the 100-row one-cell edit.
+The final binding keeps the shared typed row and reader storage in Rust
+and uses the published K turn route and page operations directly. The
+test markers write to stderr outside libtest capture. The two targeted
+tests passed at 154,848 bytes held and 32,190 allocated respectively.
+The distribution of per-row storage and nested render publication
+remain reasons to keep partial credit. See [the diagnostics](BLOCKERS.md).
+
+[observed] The final archive run exited zero with the single matched
+census failure and no integration credit. The 162 plan tests and 23
+window batches passed on all four arms. The verified programs reported
+801 of 1,401 plan sites and 466 of 1,113 window sites approved. The
+nested replay initially failed Lean cutpoint verification. Passing the
+same K state and arenas into separate key setup and query functions
+allowed Lean to check both traversals. The final comparison retained
+3,232 default and 663 AppKit events. The [archive record](oracle/archive.json)
+covers the two subtrees used by this check and the [main evidence](evidence.json)
+records the command outcomes, including the stock and adapted failures.

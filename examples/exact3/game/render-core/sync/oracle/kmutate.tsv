@@ -159,3 +159,120 @@ sync/world.lsrk	43	not same or moved	true	refused	-
 sync/world.lsrk	48	or	and	refused	-
 sync/world.lsrk	48	and	or	refused	-
 sync/world.lsrk	48	or	and	refused	-
+sync/marks.lsrk	6	dst.len<64	false	refused	-
+sync/marks.lsrk	6	dst.len<64	true	refused	-
+sync/marks.lsrk	6	<	<=	refused	-
+sync/marks.lsrk	6	65	66	refused	-
+sync/marks.lsrk	8	dense	true	refused	-
+sync/marks.lsrk	8	dense	false	refused	-
+sync/marks.lsrk	8	&	|	refused	-
+sync/marks.lsrk	8	0xffffffffffffffff	0xfffffffffffffffe	refused	-
+sync/marks.lsrk	10	!=	==	refused	-
+sync/marks.lsrk	10	bits!=0	false	refused	-
+sync/marks.lsrk	12	<<	>>	refused	-
+sync/marks.lsrk	12	>>	<<	refused	-
+sync/marks.lsrk	12	&	|	refused	-
+sync/marks.lsrk	12	|	&	refused	-
+sync/marks.lsrk	12	1	2	refused	-
+sync/marks.lsrk	12	1	0	refused	-
+sync/marks.lsrk	13	1	2	refused	-
+sync/marks.lsrk	14	-	+	refused	-
+sync/marks.lsrk	14	&	|	refused	-
+sync/marks.lsrk	28	or	and	refused	-
+sync/marks.lsrk	28	first>=end or cursor>breaks.len	true	refused	-
+sync/marks.lsrk	28	>	>=	refused	-
+sync/marks.lsrk	28	>=	>	refused	-
+sync/marks.lsrk	28	first>=end or cursor>breaks.len	false	refused	-
+sync/marks.lsrk	30	<	<=	refused	-
+sync/marks.lsrk	30	at<breaks.len and breaks[at]<first	false	refused	-
+sync/marks.lsrk	30	and	or	refused	-
+sync/marks.lsrk	30	<	<=	refused	-
+sync/marks.lsrk	34	restart	false	refused	-
+sync/marks.lsrk	34	restart	true	refused	-
+sync/marks.lsrk	37	at<breaks.len and breaks[at]<end	false	refused	-
+sync/marks.lsrk	37	and	or	refused	-
+sync/marks.lsrk	37	at<breaks.len and breaks[at]<end	true	refused	-
+sync/marks.lsrk	37	<	<=	SURVIVED	When the next break equals end, assigning that break leaves end unchanged and it cannot equal first after the nonempty guard.
+sync/marks.lsrk	37	<	<=	refused	-
+sync/marks.lsrk	39	result.end==first	true	refused	-
+sync/marks.lsrk	39	result.end==first	false	refused	-
+sync/marks.lsrk	39	==	!=	refused	-
+sync/marks.lsrk	41	+	-	refused	-
+sync/marks.lsrk	41	1	0	refused	-
+sync/clock.lsrk	12	0	1	refused	-
+sync/clock.lsrk	12	0	1	refused	-
+sync/clock.lsrk	12	0	1	refused	-
+sync/clock.lsrk	12	0	1	refused	-
+sync/clock.lsrk	12	0	1	refused	-
+sync/clock.lsrk	17	not same	false	refused	-
+sync/clock.lsrk	17	not	(removed)	refused	-
+sync/clock.lsrk	17	not same	true	refused	-
+sync/clock.lsrk	18	0	1	refused	-
+sync/clock.lsrk	19	7	8	refused	-
+sync/clock.lsrk	19	7	6	refused	-
+sync/clock.lsrk	20	restart	false	refused	-
+sync/clock.lsrk	20	restart	true	refused	-
+sync/clock.lsrk	20	3	4	refused	-
+sync/clock.lsrk	20	3	2	refused	-
+sync/clock.lsrk	21	!=	==	refused	-
+sync/clock.lsrk	21	tick!=clock.tick or count_presents	false	refused	-
+sync/clock.lsrk	21	tick!=clock.tick or count_presents	true	refused	-
+sync/clock.lsrk	21	or	and	refused	-
+sync/clock.lsrk	21	1	2	refused	-
+sync/clock.lsrk	21	1	0	refused	-
+sync/clock.lsrk	22	0	1	refused	-
+sync/clock.lsrk	35	after<before	false	refused	-
+sync/clock.lsrk	35	false	true	refused	-
+sync/clock.lsrk	35	after<before	true	refused	-
+sync/clock.lsrk	35	<	<=	refused	-
+sync/clock.lsrk	36	-	+	refused	-
+sync/clock.lsrk	38	world or cleanup	false	refused	-
+sync/clock.lsrk	38	world or cleanup	true	refused	-
+sync/clock.lsrk	38	or	and	refused	-
+sync/clock.lsrk	38	+	-	refused	-
+sync/clock.lsrk	38	1	2	refused	-
+sync/clock.lsrk	38	1	0	refused	-
+sync/clock.lsrk	39	true	false	refused	-
+sync/clock.lsrk	43	or	and	refused	-
+sync/clock.lsrk	43	==	!=	refused	-
+sync/clock.lsrk	43	not	(removed)	refused	-
+sync/requests.lsrk	5	kind>3	true	refused	-
+sync/requests.lsrk	5	kind>3	false	refused	-
+sync/requests.lsrk	5	>	>=	refused	-
+sync/requests.lsrk	7	added and not used	true	refused	-
+sync/requests.lsrk	7	not	(removed)	refused	-
+sync/requests.lsrk	7	added and not used	false	refused	-
+sync/requests.lsrk	7	and	or	refused	-
+sync/requests.lsrk	8	kind==2 and not overlay and slot<2147483648	true	refused	-
+sync/requests.lsrk	8	==	!=	refused	-
+sync/requests.lsrk	8	<	<=	refused	-
+sync/requests.lsrk	8	not	(removed)	refused	-
+sync/requests.lsrk	8	kind==2 and not overlay and slot<2147483648	false	refused	-
+sync/requests.lsrk	8	and	or	refused	-
+sync/requests.lsrk	8	and	or	refused	-
+sync/requests.lsrk	8	2	1	refused	-
+sync/requests.lsrk	15	kind>3	true	refused	-
+sync/requests.lsrk	15	kind>3	false	refused	-
+sync/requests.lsrk	15	>	>=	refused	-
+sync/requests.lsrk	16	and	or	refused	-
+sync/requests.lsrk	16	kind==3 and spatial	false	refused	-
+sync/requests.lsrk	16	==	!=	refused	-
+sync/requests.lsrk	16	kind==3 and spatial	true	refused	-
+sync/requests.lsrk	16	3	2	refused	-
+sync/requests.lsrk	17	==	!=	refused	-
+sync/requests.lsrk	17	kind==2	false	refused	-
+sync/requests.lsrk	17	kind==2	true	refused	-
+sync/requests.lsrk	18	emit	true	refused	-
+sync/requests.lsrk	18	emit	false	refused	-
+sync/requests.lsrk	25	and	or	refused	-
+sync/requests.lsrk	25	equal and not force	true	refused	-
+sync/requests.lsrk	25	not	(removed)	refused	-
+sync/requests.lsrk	25	equal and not force	false	refused	-
+sync/requests.lsrk	26	y_only	false	refused	-
+sync/requests.lsrk	26	y_only	true	refused	-
+sync/requests.lsrk	31	not debug	false	refused	-
+sync/requests.lsrk	31	not debug	true	refused	-
+sync/requests.lsrk	31	not	(removed)	refused	-
+sync/requests.lsrk	32	scan	true	refused	-
+sync/requests.lsrk	32	scan	false	refused	-
+sync/requests.lsrk	32	+	-	refused	-

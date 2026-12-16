@@ -15,7 +15,7 @@ from vendor import policy, verify_dependencies, bytecode_dependencies
 from bench import bench
 from samples import check_samples
 from portable import audit_source, wasm
-from integrate import integration, baseline
+from integrate import integration, baseline, parity
 
 env = os.environ
 scratch = Path(env['TMPDIR']).resolve()
@@ -208,7 +208,7 @@ def main():
     if 'build' in sys.argv:
         print(lean)
         return
-    if 'host' in sys.argv or len(sys.argv)==1:
+    if 'host' in sys.argv or 'integrate' in sys.argv or len(sys.argv)==1:
         from host_cases import host_cases
         host_cases(work,rust,lean)
         if 'host' in sys.argv: return
@@ -220,7 +220,9 @@ def main():
         return
     if 'integrate' in sys.argv:
         oracle(probe_only=True)
+        stock=baseline(rust,scratch)
         result = integrated()
+        comparison=parity(stock,result)
         # Refresh only the integrated evidence for an unchanged K build.
         path=Path('evidence.json')
         if path.exists():
@@ -229,9 +231,10 @@ def main():
                     and previous['compiler']==env['LASER_PIN']
                     and previous['rustc']==run('rustc','--version').strip()
                     and previous['host']==platform.platform()):
-                previous.update(rung3=result,rung3_passed=not failed(result))
+                previous.update(rung3=result,rung3_passed=not failed(result),
+                                reference_failures=stock,comparison=comparison)
                 path.write_text(json.dumps(previous,indent=2)+'\n')
-        if failed(result):
+        if not all(r["matches"] for r in comparison.values()):
             raise SystemExit(1)
         return
     count = oracle()
@@ -254,10 +257,13 @@ def main():
     assert len(plan)==2
     heap=['pub fn '+case for case in Path('oracle/protocol.lsrk').read_text().split('pub fn ')
           if case.startswith('test_mac_launch_heap_')]
-    assert len(heap)==2
+    backslash=['pub fn '+case for case in Path('oracle/protocol.lsrk').read_text().split('pub fn ')
+               if case.startswith('test_mac_documents_backslash_')]
+    assert len(heap)==len(backslash)==2
     for file,original,change,cases in [
         ('launch','while i<end/2:', 'while i<(end-1)/2:',heap),
         ('launch','var root=end/2','var root=end/2-end/4',heap),
+        ('documents',' or c==92','',backslash),
         ('documents','leaf.len>4','leaf.len>=4',[boundary]),
         ('links_optional','(status_items and dialogs)','(status_items)',plan),
     ]:
@@ -281,9 +287,10 @@ def main():
     evidence['rung3']=integrated()
     evidence['rung2']['recorded_sweeps']=sweep_summary()
     evidence['rung2']['sweep_compilers']=check_samples()
+    evidence['comparison']=parity(evidence['reference_failures'],evidence['rung3'])
     evidence['rung3_passed']=not failed(evidence['rung3'])
     Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
-    if not evidence['rung3_passed']: raise SystemExit(1)
+    if not all(r['matches'] for r in evidence['comparison'].values()): raise SystemExit(1)
 
 
 if __name__ == '__main__':

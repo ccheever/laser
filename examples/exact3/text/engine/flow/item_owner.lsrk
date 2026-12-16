@@ -25,16 +25,22 @@ fn te_flow_align_valid(tag, word: u32) -> bool:
 	if tag==13: return word<=4
 	return tag==9 or tag==10 or tag==12
 
-fn te_flow_wide_at(wide: Arena[TeFlowWide], index: u32, row: TeItem) -> TeFlowWide:
+fn te_flow_wide_lower(wide: Arena[TeFlowWide], index: u32) -> u32:
 	facets no_gc, fuel
 	var lo: u32=0
 	var hi=wide.len
 	while lo<hi:
 		let mid=lo+(hi-lo)/2
 		let entry=wide.at(mid)
-		if entry.index==index: return entry
+		if entry.index==index: return mid
 		if entry.index<index: lo=mid+1
 		else: hi=mid
+	return lo
+
+fn te_flow_wide_at(wide: Arena[TeFlowWide], index: u32, row: TeItem) -> TeFlowWide:
+	facets no_gc, fuel
+	let pos=te_flow_wide_lower(wide:, index:)
+	if pos<wide.len and wide.at(pos).index==index: return wide.at(pos)
 	return TeFlowWide(index:, lo: as_u64(row.source_start), hi: as_u64(row.source_end), style: as_u64(row.style))
 
 owner TeItemsOwner:
@@ -169,12 +175,22 @@ owner TeItemsOwner:
 	fn spans(at: u32, edit dst: Slice[u64]) -> bool:
 		facets no_gc, fuel
 		if state.state!=1 or dst.len%3!=0 or at>rows.len or dst.len/3>rows.len-at: return false
+		// One lower bound per page. Overlay sparse native-width pairs on
+		// the checked mapped rows without ordering the two endpoints.
+		var cursor=te_flow_wide_lower(wide:, index: at)
 		for i in 0..<dst.len/3:
 			let pos=at+i
-			let r=te_flow_wide_at(wide:, index: pos, row: rows.at(pos))
-			dst[i*3]=r.lo
-			dst[i*3+1]=r.hi
-			dst[i*3+2]=r.style
+			if cursor<wide.len and wide.at(cursor).index==pos:
+				let r=wide.at(cursor)
+				dst[i*3]=r.lo
+				dst[i*3+1]=r.hi
+				dst[i*3+2]=r.style
+				cursor+=1
+			else:
+				let row=rows.at(pos)
+				dst[i*3]=as_u64(row.source_start)
+				dst[i*3+1]=as_u64(row.source_end)
+				dst[i*3+2]=as_u64(row.style)
 		return true
 
 	fn count() -> i64:

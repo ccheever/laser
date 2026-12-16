@@ -1,0 +1,27 @@
+fn gc_frames_sources(src: Slice[u8]) -> bool:
+	facets fuel
+	var deps: FixedArray[u64,3]=fixed_new()
+	for turn in 0..<src.len/64:
+		let at=turn*8
+		let first=as_u32(gc_frames_word(src:, i: at+1))
+		let second=as_u32(gc_frames_word(src:, i: at+2))
+		let ran=as_u32(gc_frames_word(src:, i: at+3))
+		if ran==0: continue
+		var slot=gc_summary_new(binding: 8, column: 7, body: 1, tag: 0, initial: 0)
+		var total: u64=0
+		for i in 0..<as_u32(gc_frames_word(src:, i: at))/2:
+			deps[0]=0
+			var call=gc_summary_begin(slot:, edit deps: deps.as_mut_slice(), count: 0)
+			if call.count!=1 or deps[0]!=1 or deps[1]!=7: return false
+			if i==0:
+				if not gc_summary_row(slot:, edit call:, row: first): return false
+				if not gc_summary_row(slot:, edit call:, row: second): return false
+				if gc_summary_finish(edit slot:, edit call:)!=5: return false
+			else if call.code!=4: return false
+			total+=call.value
+		if total!=gc_frames_word(src:, i: at+7): return false
+	return true
+
+pub fn test_gc_frames_sum() -> bool:
+	facets fuel
+	return gc_frames_sources(src: FOLDS)

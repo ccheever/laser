@@ -45,7 +45,9 @@ handler and resource helpers. Each path selects its own rows in K.
 A routed query checks all enclosing arms before visiting the parent.
 An ordinary query visits the parent before following its baked arm.
 K reads event overrides, ignores cold navigation handlers and includes
-timer bodies on ordinary and cold paths. The region-owner selection
+timer bodies on ordinary and cold paths. It indexes the first frame for
+each component use, then joins its action range to target bodies and
+curried arguments. The region-owner selection
 still comes from Plan::route_arm. See NOTES.md for the missing fields.
 
 The standalone harness
@@ -70,11 +72,14 @@ The harness verifies every name, flag, default and conditional property
 id against the pinned style crate. The adapter only lends CSS descriptors,
 transition state and binding ids.
 The Rust bridge retains publication into private Edit and Page types,
-route and baked ordinal queries, component frame joins, authorization
+route and baked ordinal queries, raw frame conversion, authorization
 and the remaining script calls. See NOTES.md for the owner APIs needed.
 
 All extents use u32. UINT32_MAX represents absence. The writer returns
 -1 for short capacity, -2 for invalid UTF-8 and -3 for invalid descriptors.
+Status -46 denotes a write-index allocation failure and never requests
+a larger output buffer. The slot and code indices cap their bucket counts
+at UINT32_MAX so they can still represent more than 2^31 entries.
 Named domain errors go through web_mutation_error. A code at or below
 -100 encodes a diagnostic of length -100 minus the code. Only successful
 drafts transfer their prefix. The caller owns the buffers and retries
@@ -94,40 +99,35 @@ publication outside these functions still enter the upstream Rust owners.
 * `./check.sh focused` regenerates and checks the oracle, replays all
   vectors, builds native and wasm, runs the native matrix, wasm replay,
   altered-result controls and linked mutation, collection and saves tests.
-* `./check.sh mutate` samples five faults per implementation file with
-  seed 1. The assets file is constant data. `./check.sh negative` tests
-  one changed result per exported function against the same controls.
+* `./check.sh mutate` checks the sample of five faults per implementation
+  file, seed 1. The assets file holds only data. The per-file manifest in
+  oracle/sweeps.json contains the commands’ results and hashes of the
+  implementation, selected cases, mutation scripts, shared and vendor
+  code, tool and pins. The runner selects fixed vectors reaching each
+  file, including indirect callers. It tries compact cases first, then
+  all cases for the file on an accepted fault. Invalidated or timed-out
+  trials invalidate the sample. A changed input reruns that sample.
+* `./check.sh negative` tests an altered result at each exported entry,
+  the two audit boundary mutations and a forced index refusal.
 * `./check.sh bench` measures 100,000 gate strings per batch, writes
   baseline.json and reports seven alternating pairs plus a Rust repeat.
-* `./check.sh` includes all correctness checks, the full web and dependent
-  suites, comparison of failed targets, the ignored engine publication
-  product on both sides and the lead's join. It writes evidence.json and
-  returns failure on the known integration failures. The command can take
-  a long time. The failure baseline uses a separate untouched Rust workspace.
+* `./check.sh` and `./check.sh differential` run the full web and dependent
+  suites on both builds. They require matching test counts and failure
+  names, ordered hourly reports, computed histories and successful joins.
+  The focused tests must pass outright. Only a successful comparison
+  replaces evidence.json. A failed comparison writes failed-evidence.json
+  and integration-output.txt under CARGO_TARGET_DIR/webmutation.
   The combined artifact builds with Lean for both targets. The joined
-  test checks every declared test by name, including the two mutation
-  checks for ordering and activation.
-* `./check.sh differential` runs the same suite, compares failures by
-  name and requires matching ordered hourly reports and histories.
-  It can pass when both stock and linked tests have the same failures.
-  The default command still reports those failures. To compare the
-  recorded results alone, run `python3 -B oracle/differential.py`.
-* `./check.sh substitution` builds a separate copy with switches for
-  each changed Rust function and each generated K return. It runs all
-  focused tests before trying the switches individually.
-* `./check.sh resume` reruns the suites. It reuses the seeded mutation
-  sample when the Rust pin, assembled source, cases, mutation runner,
-  orders, shared types, vendor files, compiler pin and TSV digests agree.
-  Update 6 samples are archived separately. On Update 7 the three changed
-  implementations were swept with the new controls. Each clean trial
-  must be complete. The runner records whether a changed file failed
-  replay or failed to compile. Invalidated runs receive no credit.
-  With MUTATION_REQUIRE_SAMPLE=1 a mismatched sample stops resume
-  before a full sweep can start. The evidence records each file, vector
-  and sample hash. Resume also accepts a recorded untouched history run only when
-  its pin, fixture, test sources, log, alias and range digests match.
-  The default run also verifies matching sweep inputs before reuse.
-  It runs both history tests fresh. Explicit mutate requests a new sweep.
+  test checks every declared test by name. Run
+  `python3 -B oracle/differential.py` to check recorded results alone.
+* `./check.sh strict` also requires every raw integrated suite and both
+  ignored save assertions to pass. Matching upstream failures remain
+  failures in the evidence and prevent promotion.
+* `./check.sh substitution` restores each changed original Rust function
+  in an isolated build. It also restores both gate functions together.
+* `./check.sh resume` reuses a completed stock history run only when the
+  pin, fixture, test sources, log, aliases and range digests agree. The
+  default runs both history tests fresh.
 
 The linked manifest tracks completed ABI calls by entry and test.
 The bypass check reruns one linked test per observed entry and requires
@@ -148,12 +148,12 @@ supplement the original integration result.
 
 ## Scaffolding and test scope
 
-The adapter has 497 physical source lines in 10 files, including 269
+The adapter has 498 physical source lines in 10 files, including 270
 lines of Python for scratch instrumentation. The rest of oracle has
-3,954 source lines across 60 Rust, Python, JavaScript and K files.
+4,327 source lines across 64 Rust, Python, JavaScript and K files.
 These counts exclude fixture data, output, the shell launcher and
 generated bindings. The 18 production K files in this group contain
-1,422 lines excluding vendor. No harness, adapter or vendor lines
+1,478 lines excluding vendor. No harness, adapter or vendor lines
 contribute to the reference file sizes in coverage.csv.
 
 The mount vectors preserve all four altered templates and use
@@ -161,6 +161,6 @@ web_sources_request_mount through the mutation error translation.
 The extra Cargo target checks the entire candidate stream independently
 of the fixture's selected product. The original ignored history test
 compares the computed ranges to a fixed table after K and Rust compare
-digests and representatives. A fixture mismatch keeps the run red.
+digests and representatives. A fixture mismatch fails the strict run.
 The hostless schedule test also keeps its original assertions. The
 check writes counts and diagnostics even when these comparisons fail.

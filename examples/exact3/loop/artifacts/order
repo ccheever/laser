@@ -1,3 +1,4 @@
+products.lsrk
 count.lsrk
 workspaces.lsrk
 steps.lsrk
@@ -12,3 +13,7 @@ guard.lsrk
 lifetime.lsrk
 plan.lsrk
 targets.lsrk
+verdict.lsrk
+paths.lsrk
+catalog.lsrk
+environment.lsrk

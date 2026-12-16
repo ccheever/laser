@@ -1,0 +1,195 @@
+// The logical end keeps advancing on a short output. Only publish if it fits.
+fn ast_put(edit w: AstWriter, edit dst: Slice[u8], s: Slice[u8]) -> bool:
+	facets fuel
+	let pos=w.n
+	w.n=pos+as_u64(s.len)
+	if w.n>as_u64(dst.len): return false
+	for i in 0..<s.len: dst[as_u32(pos)+i]=s[i]
+	return true
+
+fn ast_escape(edit w: AstWriter, edit dst: Slice[u8], s: Slice[u8]) -> bool:
+	facets fuel
+	var start: u32=0
+	for i in 0..<s.len:
+		let c=s[i]
+		if c!=38 and c!=60 and c!=62 and c!=34 and c!=39: continue
+		let _=ast_put(edit w:, edit dst:, s: s.tail(start).take(i-start))
+		if c==38: let _=ast_put(edit w:, edit dst:, s: b"&amp;")
+		if c==60: let _=ast_put(edit w:, edit dst:, s: b"&lt;")
+		if c==62: let _=ast_put(edit w:, edit dst:, s: b"&gt;")
+		if c==34: let _=ast_put(edit w:, edit dst:, s: b"&quot;")
+		if c==39: let _=ast_put(edit w:, edit dst:, s: b"&apos;")
+		start=i+1
+	return ast_put(edit w:, edit dst:, s: s.tail(start))
+
+@export_abi
+pub fn ast_xml(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len): return -1
+	var w=AstWriter(n: 0)
+	let _=ast_escape(edit w:, edit dst:, s:)
+	return as_i64(w.n)
+
+fn ast_stem_char(b: u8) -> bool:
+	return (b>=48 and b<=57) or (b>=65 and b<=90) or (b>=97 and b<=122) or b==45 or b==95
+
+@export_abi
+pub fn ast_stem(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len): return -1
+	var w=AstWriter(n: 0)
+	for i in 0..<s.len:
+		if ast_stem_char(s[i]):
+			let _=ast_put(edit w:, edit dst:, s: s.tail(i).take(1))
+	if w.n==0:
+		let _=ast_put(edit w:, edit dst:, s: b"ExactApp")
+	return as_i64(w.n)
+
+@export_abi
+pub fn ast_id(s: Slice[u8]) -> bool:
+	facets fuel
+	var dot=false
+	var empty=true
+	for i in 0..<s.len:
+		if s[i]==46:
+			if empty: return false
+			dot=true
+			empty=true
+		else:
+			if not ast_stem_char(s[i]): return false
+			empty=false
+	return dot and not empty
+
+@export_abi
+pub fn ast_version(s: Slice[u8]) -> bool:
+	facets fuel
+	var dots: u32=0
+	var empty=true
+	for i in 0..<s.len:
+		if s[i]==46:
+			if empty or dots==2: return false
+			dots+=1
+			empty=true
+		else:
+			if s[i]<48 or s[i]>57: return false
+			empty=false
+	return not empty
+
+// Rust's parse::<u32>().unwrap_or(0) treats overflow as a zero component.
+fn ast_part(s: Slice[u8], index: u32) -> u32:
+	facets fuel
+	var part: u32=0
+	var n: u64=0
+	var first=true
+	for i in 0..<s.len:
+		let c=s[i]
+		if c==46:
+			if part==index: break
+			part+=1
+			continue
+		if part!=index: continue
+		if first and c==43:
+			first=false
+			continue
+		first=false
+		if c<48 or c>57: return 0
+		n=n*10+(as_u64(c)-48)
+		if n>4294967295: return 0
+	return as_u32(n)
+
+@export_abi
+pub fn ast_minimum(kind: u32, requested: Slice[u8], has_floor: bool, floor: Slice[u8]) -> u32:
+	facets fuel
+	if kind==2: return 4
+	if kind==0:
+		if not has_floor: return 3
+		if not ast_version(floor): return 5
+		return 2
+	if not ast_version(requested): return 5
+	if has_floor:
+		for i in 0..<3:
+			let a=ast_part(s: requested, index: i)
+			let b=ast_part(s: floor, index: i)
+			if a<b: return 6
+			if a>b: break
+	return 1
+
+@export_abi
+pub fn ast_preferences(word: Slice[u8]) -> u32:
+	if ast_eq(a: word,b: b"any"): return 15
+	if ast_eq(a: word,b: b"natural") or ast_eq(a: word,b: b"portrait-primary"): return 1
+	if ast_eq(a: word,b: b"portrait-secondary"): return 2
+	if ast_eq(a: word,b: b"portrait"): return 3
+	if ast_eq(a: word,b: b"landscape"): return 12
+	if ast_eq(a: word,b: b"landscape-primary"): return 4
+	if ast_eq(a: word,b: b"landscape-secondary"): return 8
+	return 0
+
+@export_abi
+pub fn ast_fonts(path: Slice[u8], discovered: bool) -> bool:
+	facets fuel
+	if path.len<4 or not plan_is_portable_asset_path(path): return false
+	if discovered:
+		var first: u32=0
+		for i in 0..<path.len:
+			if path[i]==47: first=i+1
+		if first<path.len and path[first]==46: return false
+	let ext=path.tail(path.len-4)
+	return base_ascii_eq(a: ext,b: b".ttf") or base_ascii_eq(a: ext,b: b".otf")
+
+fn ast_direct_category(s: Slice[u8]) -> bool:
+	facets fuel
+	let names=b"business developer-tools education entertainment finance games graphics-design lifestyle medical music news productivity reference sports travel utilities video weather action-games adventure-games arcade-games board-games card-games casino-games dice-games educational-games family-games kids-games music-games puzzle-games racing-games role-playing-games simulation-games sports-games strategy-games trivia-games word-games "
+	var start: u32=0
+	for i in 0..<names.len:
+		if names[i]!=32: continue
+		if ast_eq(a: names.tail(start).take(i-start),b: s): return true
+		start=i+1
+	return false
+
+@export_abi
+pub fn ast_category(s: Slice[u8],edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var w=AstWriter(n: 0)
+	let _=ast_put(edit w:,edit dst:,s: b"public.app-category.")
+	if ast_eq(a: s,b: b"fitness") or ast_eq(a: s,b: b"health"):
+		let _=ast_put(edit w:,edit dst:,s: b"healthcare-fitness")
+	else if ast_eq(a: s,b: b"photo"):
+		let _=ast_put(edit w:,edit dst:,s: b"photography")
+	else if ast_eq(a: s,b: b"social"):
+		let _=ast_put(edit w:,edit dst:,s: b"social-networking")
+	else if ast_direct_category(s):
+		let _=ast_put(edit w:,edit dst:,s:)
+	else:
+		return 0
+	return as_i64(w.n)
+
+@export_abi
+pub fn ast_family(s: Slice[u8]) -> u32:
+	if ast_eq(a: s,b: b"iphone"): return 1
+	if ast_eq(a: s,b: b"ipad"): return 2
+	return 0
+
+// Bits 0..1 give the UI style, bit 2 game mode, 3 local access,
+// 4 arbitrary loads and 5 the development task entitlement.
+@export_abi
+pub fn ast_options(style,category: Slice[u8],game,local: u32, usage,arbitrary,development: bool) -> u32:
+	facets fuel
+	var flags: u32=0
+	if ast_eq(a: style,b: b"light"): flags=1
+	if ast_eq(a: style,b: b"dark"): flags=2
+	if game==2: flags=flags|4
+	if game==0 and category.len>=5:
+		for i in 0..<category.len:
+			if category.len-i>=5 and category.eq_at(i,b"games"):
+				flags=flags|4
+				break
+	if local==2 or (local==0 and usage): flags=flags|8
+	if arbitrary: flags=flags|16
+	if development: flags=flags|32
+	return flags
+
+@export_abi
+pub fn ast_stacks(rows: Slice[u32],pool: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets fuel
+	return cl_serialize_custom_font_stacks(rows:,pool:,edit dst:)

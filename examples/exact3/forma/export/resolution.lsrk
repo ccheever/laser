@@ -1,0 +1,74 @@
+// A fallback is a CSS literal. Preserve its legacy tag and the alpha
+// before converting the folded half to the export colour space.
+@export_abi
+pub fn forma_export_host(light,dark: Slice[u8],night: bool,edit dst: Slice[u8]) -> u32:
+	var parsed=color_parse(light)
+	if night: parsed=color_parse(dark)
+	if parsed.tag==1: return forma_half_legacy(rgb: parsed.rgb,alpha: parsed.alpha,edit dst:,pos: 0)
+	if parsed.tag==2: return forma_half_wide(w: color_written(parsed),edit dst:,pos: 0)
+	return 0
+
+// Declarations are [name, checked name, optional role]. A role name
+// permits a case-insensitive lookup only for a token carrying overrides.
+// Keep the first declaration for each spelling in each directory.
+fn forma_ex_lowered(s: Slice[u8],at: u32,fold: bool,edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	let n=forma_ex_end(s:,at:)-at-8
+	let p=forma_write(edit dst:,pos:,v: n)
+	if p>dst.len or n>dst.len-p: return FORMA_SHORT
+	for i in 0..<n:
+		var c=s[at+8+i]
+		if fold: c=forma_vlower(c)
+		dst[p+i]=c
+	return p+n
+
+fn forma_ex_declarations(s: Slice[u8],fold: bool,edit buf: Slice[u8],edit table: Slice[u32],edit ids: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let queries=forma_ex_end(s:,at: 12)
+	let count=table.len/3
+	if count==0: return FORMA_SHORT
+	for i in 0..<count: table[3*i+2]=0
+	var p: u32=0
+	var row: u32=20
+	var index: u32=0
+	while row<queries:
+		index+=1
+		let role=forma_ex_next(s:,at: row,n: 2)
+		var n: u32=1
+		if s.read_u32_le(role)==6:
+			n=2
+			if fold: n=3
+		var at=row+8
+		for i in 0..<n:
+			let start=p+4
+			p=forma_ex_lowered(s:,at:,fold:,edit dst: buf,pos: p)
+			if p==FORMA_SHORT: return p
+			let slot=forma_bucket(data: buf,key: buf.tail(start).take(p-start),table:,start: 0,count:)
+			if slot==FORMA_SHORT: return slot
+			if table[slot+2]==0:
+				let saved=forma_bucket_set(edit table:,p: slot,off: start,size: p-start,value: index)
+			at=forma_ex_end(s:,at:)
+		row=forma_ex_end(s:,at: row)
+	var q=queries+8
+	var i: u32=0
+	while q<forma_ex_end(s:,at: queries):
+		if i>=ids.len: return FORMA_SHORT
+		if not fold: ids[i]=0
+		if not fold or (ids[i]==0 and s.read_u32_le(forma_ex_end(s:,at: q+8))==8):
+			let end=forma_ex_lowered(s:,at: q+8,fold:,edit dst: buf,pos: p)
+			if end==FORMA_SHORT: return end
+			let slot=forma_bucket(data: buf,key: buf.tail(p+4).take(end-p-4),table:,start: 0,count:)
+			if slot!=FORMA_SHORT: ids[i]=table[slot+2]
+		i+=1
+		q=forma_ex_end(s:,at: q)
+	return i
+
+@export_abi
+pub fn forma_export_declarations(s: Slice[u8],edit buf: Slice[u8],edit table: Slice[u32],edit ids: Slice[u32]) -> u32:
+	let n=forma_ex_declarations(s:,fold: false,edit buf:,edit table:,edit ids:)
+	if n==FORMA_SHORT: return n
+	return forma_ex_declarations(s:,fold: true,edit buf:,edit table:,edit ids:)
+
+@export_abi
+pub fn forma_export_extra(edit dst: Slice[u8]) -> u32:
+	return forma_add(edit dst:,pos: 0,s: b"a context the export did not have: its contexts are the design's tuples, and an axis is added to the design, not by re-import")

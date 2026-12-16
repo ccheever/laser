@@ -1,0 +1,49 @@
+// The clear pipeline and uniform arrays belong to one device epoch.
+// Pipeline indices are offsets in the issuing device's handle array.
+pub record RcClearKey:
+	format: u32
+	samples: u32
+	depth: u8
+
+pub record RcClearRequest:
+	index: u32
+	create: u8
+	buffers: u64
+
+// Ask for all unfilled uniform slots through this pass, even on a hit.
+// A pass numbered u32::MAX requires 2^32 slots in an empty cache.
+@export_abi
+pub fn rc_clear_request(keys: Slice[RcClearKey], key: RcClearKey, pass_id: u32, uniforms: u64) -> RcClearRequest:
+	facets no_gc, fuel
+	var buffers: u64=0
+	let end=as_u64(pass_id)+1
+	if end>uniforms: buffers=end-uniforms
+	for i in 0..<keys.len:
+		let item=keys[i]
+		if item.format==key.format and item.samples==key.samples and item.depth==key.depth:
+			return RcClearRequest(index: i,create: 0,buffers:)
+	return RcClearRequest(index: keys.len,create: 1,buffers:)
+
+// Only a completed device creation may publish the corresponding key.
+@export_abi
+pub fn rc_clear_commit(edit keys: Slice[RcClearKey], key: RcClearKey, request: RcClearRequest, handles: u32) -> bool:
+	if request.create!=1 or request.index!=handles or handles>=keys.len: return false
+	keys[handles]=key
+	return true
+
+@export_abi
+pub fn rc_pixel_epoch(epoch: u64, changed,asleep: bool) -> u64:
+	if changed and not asleep: return epoch+%1
+	return epoch
+
+// Make, bind and upload are different operations on an optional uniform.
+// Make and bind apply only to the producer that supplied the writer.
+@export_abi
+pub fn rc_pixel_uniform(configured,owner,buffer: bool) -> u32:
+	if not configured: return 0
+	var actions: u32=0
+	if owner: actions=1
+	if buffer:
+		actions=actions|4
+		if owner: actions=actions|2
+	return actions

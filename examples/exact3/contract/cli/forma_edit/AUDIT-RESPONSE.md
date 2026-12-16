@@ -1,130 +1,146 @@
-# Response to the independent Forma edit audit
+# Forma edit audit response
 
-The audit examined five source modules and five integration test files.
-All ten paths remain partial. The five numbered mutations below are now
-permanent entries in oracle/verify.py. Each must fail a named Laser test.
-A compiler or linker failure does not count as a rejection.
+The review of 31a620780c found gaps in the tests. All ten coverage
+rows remain partial. The five source files have rung 2 checks and the
+five Rust integration files remain at rung 0. The previous round is
+preserved in [PRIOR-AUDIT-RESPONSE.md](PRIOR-AUDIT-RESPONSE.md).
 
-## F1. Comment indentation after the last parameter
+## F1. Restores outside the snapshot
 
-oracle/param_vectors.rs parses Card and removes its only parameter using
-the Rust implementation. Comments with one and two spaces survive.
-Comments with three and four spaces belong to the deleted section. The
-equality case rejects m2. See the last four records of oracle/params.jsonl.
+The previous missing operation stopped the planner before the test
+could detect a missing restore. The new cases in oracle/plan_guards.lsrk
+check the exact bytes for a snapshot containing a.contract and a restore
+on b.contract, and for an edit on a.contract with a restore on
+gone.contract. The first emits only (0,0). The second emits (0,0) and
+(2,0). A restore that matches the snapshot still emits tag 3.
+Two missing operations emit one tag 4. These tests reject B and A,
+including the extra step that the Rust consumer previously ignored.
 
-## F2. Border side priority
+## F2. Removing the last parameter under a colon header
 
-oracle/small.rs checks both operand orders of border-left-bottom against
-border-bottom, a conflicting left-only comparison, and other compound
-directions. The fixed records in oracle/small.tsv reject m4. Every sixteenth
-pair in the generated sweep draws two sides and a single-side comparator.
-With the fixed records omitted, a separate run of that sweep against m4
-failed on border-left-bottom versus border-bottom. K returned 0 and Rust
-returned 1. The original library passed the full million comparisons.
+The new C.a projection in oracle/params.jsonl includes a params:
+header and a view: block. Removing the parameter removes the header
+and retains the view. The same operation under a plain params header
+also succeeds. Mutation E fails the colon case. The expected bytes
+come from the pinned remove body, via oracle/projection.py. The harness
+supplies the declaration list where the source parser would return it.
 
-## F3. A colon after a state name
+## F3. Component boundaries
 
-The last six records of oracle/state.jsonl exercise the Rust edit body on
-projected attributes. oracle/collect.py extracts the body after style
-lookup and before formatting. The probe supplies typed test spans to
-isolate the edit even for source forms the parser can normalize. These
-records establish edit behavior only. Both :hover: and :hover lose the
-empty block header on unset. The colon case rejects m12. Direct guards
-also reject a different state, a short name and a blank line.
+When C has a member but no view and D starts at the same indent, the
+Rust answer says C has no view to put params before. Mutation C takes
+D's view and fails the new case. The nonbreaking-space case checks
+the distinction between trimming for code and counting ASCII spaces
+for indentation. A view: within C accepts the edit. oracle/edit_sweep.rs
+also compares one million projected adds and one million removals,
+including every result byte and every refusal message.
 
-## F4. Indentation and closing parentheses
+The focused unchanged Wasm runs passed before applying the reviewer's
+changes. A, B, C and E first failed at vectors 4, 3, 37 and 36 in
+their respective plan or parameter groups. All four are in the
+directed check. D, F and H retain the existing projection, retention
+and payload checks. G removes a guard that is necessarily true after
+the component header. See mutation-survivors.tsv.
 
-The same projection probe sets hover/color after inline and nested active
-rows. The first gets three spaces, the second four. The first rejects
-m11. In a state value the tab before a closing parenthesis returns -5
-and a space permits replacement. The tab rejects m13. The non-state
-range vectors also admit a tab.
+## F4. Group rerun and adapter controls
 
-## F5. Cold Cargo build and the timing assertion
+The review machine exhausted its free space during compilation. Here
+the offline, locked group run passed the nine boundary tests and
+all 82 linked cases. It compared the generated operation, wire,
+line and projected editor cases with pinned Rust. Both skip and
+post-call replacement controls run for every binding. The harness
+checks that each intended call is observed before altering its
+result. An adapter that simply returns the Rust answer cannot satisfy
+the required hit set.
 
-The K-only replay runs first. The group run now finishes its own capture,
-sweeps, directed faults, linked probe controls and assigned cases before
-the full package and dependent builds. Use ./check.sh --group for just
-that comparison. The default still runs the full stock, adapted and
-combined commands with the original budgets. Cargo reuses its staged
-target directory when CARGO_TARGET_DIR is retained. A cold build of
-the workspace remains expensive.
+## Input limits and ownership
 
-oracle/collect.py records the capture exit and test outcomes, including
-panic excerpts. A failed Rust test no longer aborts the subsequent
-comparisons. The harness compares assigned results to capture and checks
-the roster against a separate stock Forma run, so early termination of
-the full package binary cannot erase a test. The timing assertion is
-unchanged. oracle/suites.py tests classification with passing, failing,
-missing and duplicated outcomes, including the audit's timing case.
+* The planner uses bounded byte loans for oversized path tables. It
+  compares all equal-length candidates in K, including fragments split
+  within a Unicode scalar. The resulting keys preserve equality and the
+  .contract suffix. Original paths remain available for diagnostics and
+  output. The diff header uses two expansion slots for a long path.
+  The stock probe checks matching and differing tails, the complete
+  diff digest and embedded NULs.
+* History continuation now returns a Result and propagates a trap
+  or unexpected status through read. A nonpositive status cannot be
+  interpreted as a valid line number. Adapter growth caps at the
+  binding limit. This is not evidence for arbitrary 4 GiB syntax,
+  string or history packets. Aggregate counts, backing allocation and
+  other whole-buffer projections remain limits of this partial adapter.
+* Rust reads package.json, decodes JSON and visits ancestors. The K
+  field query tests whether name is a string. The probe covers empty and
+  nonempty strings, a number, an absent key and malformed JSON.
+* The published CLI lowerer now supplies style expansion, admission
+  and lookup for selected sites, parameter resolution and fold-source
+  selection. The provider replay checks control roles separately.
+  Contract parsing, formatting, loading and checked compilation still
+  need the providers listed in [BLOCKERS.md](BLOCKERS.md).
 
-## F6. Distinguish regressions from the stock baseline
+## Reproduction
 
-The default check distinguishes success (0), discrepancies or harness
-errors (1), and reproduced baseline failures (2). An error takes priority
-over a later baseline result. Each comparison uses the multiset of names
-and statuses. Integration comparisons also check runner exits and failing
-targets. evidence.json and oracle/trace.json keep baseline_failures separate
-from failed_steps. The mutation retry updates the current count and clears
-resolved audit failures while retaining the attempt history.
+Run `./check.sh` with the compiler, Lean checker, toolchain pins,
+scratch directories and RUST_TREE provided by the environment.
+`./check.sh --k-only` unsets the Rust tree and replays committed data.
+The latest base snapshot is compared byte for byte. The current gate
+accepts a completed comparison with identical named outcomes and
+failed targets. A discrepancy or an unpaired failure stays nonzero.
 
-## Other review observations
+## Sweep and cache evidence
 
-* The out-of-range column discrepancy reproduced before the fix. On
-  x=1 with zero-based key 4 and value [3,3), Rust returned [3,3) and
-  K returned -4. rows.lsrk now clamps the key to the byte length, as
-  both Rust functions do. The adjacent [2,3) still returns -4. The
-  directed clamp fault must fail.
-* The new cli_edit_plan owns file selection and an ordered work list in
-  a typed K arena. It schedules placed rows, named edits and restores and
-  defers a missing target until after edit errors. The linked probes use
-  Rust plan on a restore, a missing file and a mixed edit. Skipping the
-  binding changes the answer. Rust still owns the operation payloads,
-  formatting, compile approval and publication.
-* Coverage now attributes expression tags, numeric display, JSON decoding
-  and the uncombined design parser to Rust. No row claims a full parser
-  or a full test replay. All four vendored base files match snapshot 006.
-* Fallible packet writers now propagate invalid-input and capacity statuses.
-  oracle/wire_sweep.rs forces a short-buffer retry, -2, -3, invalid lengths,
-  an ABI error and an oversized hint. The u32 ABI cannot represent a single
-  loan over 4 GiB. Infallible Rust callers still require valid private
-  projections and sufficient memory. No equivalence is claimed for such
-  oversized inputs or allocation failure.
+The old ledger keyed only on the local implementation source. This one
+records SHA-256 digests for the production join, every shared and
+vendored input, the stage and replay scripts, the individual vectors
+and tests, and both rendered Wasm programs. Each file names compiler
+3214567e49a7c269f30b969994aa3e2fde1541a2, seed 6 and a sample of 40.
+The two extra focused commands have separate hash records in
+oracle/diff-progress.json and oracle/line_loan-progress.json.
 
-## Verification scope
+The first complete pass through the 25 files recorded 931 refusals,
+68 survivors and a timeout. A disabled final-LF branch left the
+suffix scan at the same offset. The new probe checks the helper's
+return before entering that loop. It caught the fault without a
+timeout. Another probe gives the trial's parameter-line arena one
+byte and checks the exact allocation failure status. Other added
+tests exercise malformed records, empty and partial history keys,
+style flags, UTF-8 boundaries, missing aliases and short writes.
 
-The detached group initially failed when the design check looked for a
-sibling base checkout. oracle/base.json now carries the published hashes
-for detached builds. An export of this directory alone passed 379 group
-and 64 provider cases across native, sanitized native, Pilot and Wasm
-with the Rust tree, lane variables and prior caches unavailable.
+The final ledger has 981 refusals and 19 explained equivalences,
+with no timeouts or unexplained changes. Equivalence is scoped to
+the admitted replay inputs. In particular, the Wasm tests cannot
+construct a slice filling the entire 32-bit address space. A cache-only
+rerun verified the same result. The 31 directed changes have separate
+before-and-after digests. After adding guards, nine directed pairs
+changed and all nine were rerun successfully. The 22 other pairs
+retained their checked digests.
 
-The default run rejected 27 directed faults and 212 of the 216 fresh
-seed-6 samples. Each of the 18 implementation files had 12 changes.
-The four equivalent changes are identified by file, line, original
-operator and replacement in mutation-survivors.tsv. No unexplained
-survivor remains. oracle/mutations.tsv records each tested source line.
-The sample cannot establish exhaustive branch coverage.
+The whole comparison first replayed 414 group cases. The subsequent
+standalone replay with the added tests passed 435 group cases and
+64 design cases in all four execution modes. The two CLI lowerer
+suites contributed eight more three-arm tests. All production sources
+were identical across these runs.
 
-The directed tests run just the relevant section of the replay.
-The following counts come from evidence.json.
+## Linked comparison at the audit revision
 
-| Fault | Passed after mutation | Failed after mutation |
-|---|---:|---:|
-| plan | 1 | 1 |
-| m2 | 34 | 1 |
-| m4 | 59 | 3 |
-| m11 | 38 | 1 |
-| m12 | 37 | 2 |
-| m13 | 38 | 1 |
-| clamp | 61 | 1 |
+The group and combined probes each matched all 78 stock answers.
+Every binding failed its skip and replacement controls as intended,
+49 in the group and 53 with the design provider. Of 82 passing
+assigned cases, 81 reached K. The budget case used the lowerer
+directly. See [the per-test trace](oracle/trace.json).
 
-The full default check exited 2 after 21 minutes 48 seconds with warm
-caches. All 82 assigned cases passed with the linked group and again
-under individual tracing. Of those, 78 reached a K binding and 76 called
-the new planner. Stock, group-linked and combined runs each reported
-1,813 passes, 82 failures and one ignored test for the package and
-dependent. Their named statuses and failed targets matched. All three
-separate Forma runs reported 409 passes and the same two failures.
-Both evidence files have empty failed_steps. The underlying package
-gate remains red and the coverage rows remain partial.
+Stock, group and combined package runs each recorded 1,813 passes
+(including 19 exact-agent-mcp tests), 82 failures and one ignored
+test. All three Forma runs recorded 409 passes and two failures.
+The test names and statuses matched exactly. The full `./check.sh`
+exited 2 for reproduced stock failures. No comparison step differed.
+[REPORT.md](REPORT.md) lists the remaining dependencies and costs.
+
+## Subsequent ownership pass
+
+The new key table reached 81 assigned cases. Both adapters matched
+88 stock answers, with skip and replacement controls for all 50 group
+and 54 combined bindings. The table's separate mutation ledger records
+39 refusals and one redundant precondition. The unchanged core retained
+its verified 1,000 samples. All 31 directed faults were caught again.
+The comparison now exits 0 for the matching results in REPORT.md.
+The underlying Cargo failures still hold every row below rung 3.

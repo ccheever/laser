@@ -85,6 +85,11 @@ def replay():
 	return bad==AIM_LIMIT and short==4294967357 and buf.as_slice().eq_at(0,b"the ")
 ''')
     program=work/'cases.lsrk'
+    if mode=='fast':
+        import fast
+        program.write_text(fast.focused(source,'\n'.join(tests),env['AIM_TARGET']))
+        replay_wasm(program)
+        return
     program.write_text(source+'\n'.join(tests))
     if mode in ('generation','wide','sample'):
         replay_wasm(program)
@@ -99,7 +104,13 @@ def replay():
     return dict(three_arm=passed,wasm=count)
 
 source='\n'.join(Path(n).read_text() for n in Path('order').read_text().splitlines())+'\n'
-if mode=='storage':
+if mode=='fast' and env['AIM_TARGET']=='owner.lsrk':
+    import fast
+    program=work/'projection.lsrk'
+    program.write_text(fast.owner())
+    replay_wasm(program)
+    sys.exit()
+if mode=='storage' or (mode=='fast' and env['AIM_TARGET']=='storage.lsrk'):
     # Check every storage vector first, including the committed Rust queue
     # trace. The mutation driver retries survivors on the complete replay.
     program=work/'storage.lsrk'
@@ -111,7 +122,7 @@ if mode=='storage':
 if mode in ('generation','wide'):
     source='\n'.join(Path(n).read_text() for n in ['vendor/base/text.lsrk','types.lsrk','export.lsrk','build.lsrk'])+'\n'
 if mode=='wide': source+=Path('wide.lsrk').read_text()+'\n'
-if mode in ('replay','generation','wide','sample'):
+if mode in ('replay','generation','wide','sample','fast'):
     replay()
     sys.exit()
 store=work/'store.lsrk'
@@ -144,6 +155,9 @@ if mode in ('owner','check','audit','k'):
     run('rustc','--edition=2021','-O','oracle/budget.rs','-L',work,'-lstatic=budget','-o',work/'budget_test')
     assert run(work/'budget_test')=='budget checks passed'
 if mode=='owner': sys.exit()
+if mode in ('check','audit'):
+    # Reject a stale compiler or source before the long comparison.
+    audit.verify()
 base=Path('../../base/snapshot')
 latest=sorted(base.iterdir())[-1]
 for f in Path('vendor/base').glob('*.lsrk'):
@@ -322,9 +336,11 @@ results['exports']=len(vectors.splitlines())
 results['generated'],results['source_spans'],results['entry_text']=map(int,run(exe,'fuzz').split())
 assert min(results['generated'],results['source_spans'],results['entry_text'])>=1000000
 results['archived_mutations']=audit.verify()
+import archive_controls
+results['archive_refusals']=archive_controls.run()
 if mode=='audit':
-    commands[stage].append('./oracle/mutate.sh')
-    results['new_mutations']=audit.verify(Path(env['TMPDIR']))
+    commands['1'].insert(0,'./oracle/mutate.sh')
+    assert audit.verify(Path(env['TMPDIR'])/'mutations')==results['archived_mutations']
 stage='3'
 mixed=integrate()
 evidence=dict(compiler=env['K_PIN'],rust=env['EXACT3_PIN'],rustc=run('rustc','--version'),

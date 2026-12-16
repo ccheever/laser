@@ -6,7 +6,7 @@ Content-Disposition|content-Disposition
 form-data; boundary|form-data; Boundary
 prev==5|prev==6
 complete-unless-open|complete-unless-opEn
-number+1|number+2
+number+%1|number+%2
 exact-kept-doc-v1|exact-kept-doc-v2
 shape-1|shape+1
 x>=97 and x<=102|x>=97 and x<=122
@@ -35,3 +35,12 @@ if event==1: return 9+i|if event==1: return 8+i
 if previous==doc_count(index)|if previous!=doc_count(index)
 if room==0 or state[0]!=0|if room==1 or state[0]!=0
 if kind==13: return 4|if kind==13: return 3
+if b==92: mode=2|if true: mode=2
+if mode==3: continue|if false: continue
+return version==1 and supplied.len==64|return version==2 and supplied.len==64
+index[4+2*j]=as_u64(j)+1|index[4+2*j]=as_u64(j)+2
+if not doc_text(s) or doc_scan_stack(s:,edit stack: text)!=0|if not doc_text(s) and doc_scan_stack(s:,edit stack: text)!=0
+version!=1 or supplied!=64|version!=1 and supplied!=64
+supplied!=64 or base_compare|supplied!=64 and base_compare
+if i>=doc_count(index): return 0|if true: return 0
+if number==0xffffffffffffffff and not wrap|if number==0xffffffffffffffff

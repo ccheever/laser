@@ -1,0 +1,14 @@
+// The manifest owns lookup. An unserved vertex entry has a different
+// refusal from an unknown entry. Fragment names do not use that diagnostic.
+@export_abi
+pub fn gm_stage(held, vertex, reflected: bool) -> u32:
+	if held: return 0
+	if not vertex: return 3
+	if reflected: return 2
+	return 1
+
+// Inspect one immutable binding loan. The caller can stop at the first
+// match. A non-buffer resource cannot satisfy even a zero-byte minimum.
+@export_abi
+pub fn gm_minimum(binding, actual: u32, minimum, size: u64, buffer: bool) -> bool:
+	return binding==actual and buffer and size>=minimum

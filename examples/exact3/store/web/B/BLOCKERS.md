@@ -29,8 +29,7 @@ inventory disagrees with all three required wc counts by one each.
 The exact change is in NOTES.md for the lead. The group check is
 independent. I had Linux x86-64 only for the clean archive run.
 
-The aggregate Lean totals moved from 4,591 of 7,194 to 4,580 of 7,184
-on both targets after the integration merge at aa4e82d684. This was
-a source change at I/valuing.lsrk (sw_value_give and its helpers),
-J/transfer.lsrk (sw_transfer_row and its transitions) and shared/job.lsrk.
-The compiler and every source in the B join stayed identical.
+The aggregate Lean totals are now 4,678 of 7,325 on both targets
+(join sha256 `f42cdf3d`, compiler `3214567e`), after the G1 fix in
+order.lsrk and provider commits eec7e49235, a4a29f81f5 and 74f104531e.
+The B join alone is `30ecc8c0` with 795 of 1,346 approved.

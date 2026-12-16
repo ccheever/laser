@@ -119,4 +119,47 @@ fn main() {
         }
         children(&p);
     }
+    audit_vectors();
+}
+
+fn audit_vectors() {
+    for n in [16, 17, 18, 40] {
+        let mut b = PlanBuilder::new(0, 0);
+        for i in 0..n {
+            let order = if n == 18 { (n - i) / 3 } else { i % 2 };
+            b.node(0, None, None, order, &[], &[], None);
+        }
+        children(b.plan());
+    }
+    let idx = index::PlanIndex::new(Arc::new(PlanBuilder::new(0, 0).plan().clone()));
+    for (i, (ids, key)) in [
+        (vec![5, 7], 7),
+        (vec![3], 3),
+        (vec![5, 7, 9], 9),
+        (vec![9, 9], 9),
+        (vec![1, 5, 9], 9),
+        (vec![5, 7, 9], 13),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        lookup_vector(&idx, i as u32, ids, key);
+    }
+    // Empty key between Field and Eq. The predicate ends in Return.
+    let mut p = PlanBuilder::new(0, 0).plan().clone();
+    let raw = vec![
+        7, 0, 0, 0, 0, 49, 18, 0, 0, 0, 38, 0, 0, 12, 0, 0, 21, 40, 33, 24, 40,
+    ];
+    p.code = raw.clone().into();
+    let slice = Code {
+        offset: 0,
+        len: raw.len() as u32,
+    };
+    assert!(index::detect_for_oracle(&p, slice, &[true]).is_none());
+    println!("{}", json!(["find", raw, [1], [], []]));
+    for pc in [9, 10, 11, 99, 100, 101, 999, 1000, 1001] {
+        let mut bytes = vec![4; pc];
+        bytes.push(255);
+        uncached_vector(bytes);
+    }
 }

@@ -1,0 +1,55 @@
+file	line	class	was	became	result	seconds	source
+serialize.lsrk	3	3	4294967295	4294967294	SURVIVED	22	const TRUST_FULL: u32=4294967295
+serialize.lsrk	7	1	>	>=	SURVIVED	22	if p>dst.len or n>dst.len-p or at>src.len or n>src.len-at: return TRUST_FULL
+serialize.lsrk	7	1	>	>=	refused	21	if p>dst.len or n>dst.len-p or at>src.len or n>src.len-at: return TRUST_FULL
+serialize.lsrk	7	1	or	and	refused	21	if p>dst.len or n>dst.len-p or at>src.len or n>src.len-at: return TRUST_FULL
+serialize.lsrk	7	2	-	+	refused	21	if p>dst.len or n>dst.len-p or at>src.len or n>src.len-at: return TRUST_FULL
+serialize.lsrk	19	3	20	21	SURVIVED	22	var temp: FixedArray[u8,20]=fixed_new()
+serialize.lsrk	22	1	>	>=	SURVIVED	21	while start>0:
+serialize.lsrk	32	1	>	>=	SURVIVED	23	if pos>dst.len or n>(dst.len-pos)/2 or at>bin.len or n>bin.len-at: return TRUST_FULL
+serialize.lsrk	32	1	>	>=	refused	23	if pos>dst.len or n>(dst.len-pos)/2 or at>bin.len or n>bin.len-at: return TRUST_FULL
+serialize.lsrk	39	1	>	>=	SURVIVED	22	if m[slot]>4294967295 or m[slot+1]>4294967295: return TRUST_FULL
+serialize.lsrk	39	1	>	>=	SURVIVED	22	if m[slot]>4294967295 or m[slot+1]>4294967295: return TRUST_FULL
+serialize.lsrk	39	2	+	-	refused	21	if m[slot]>4294967295 or m[slot+1]>4294967295: return TRUST_FULL
+serialize.lsrk	39	3	4294967295	4294967294	SURVIVED	21	if m[slot]>4294967295 or m[slot+1]>4294967295: return TRUST_FULL
+serialize.lsrk	39	3	4294967295	4294967294	SURVIVED	21	if m[slot]>4294967295 or m[slot+1]>4294967295: return TRUST_FULL
+serialize.lsrk	42	1	>	>=	refused	23	if at>s.len or n>s.len-at or not validate_utf8_range(bytes: s,start: at,end: at+n): return TRUST_FULL
+serialize.lsrk	42	1	or	and	refused	21	if at>s.len or n>s.len-at or not validate_utf8_range(bytes: s,start: at,end: at+n): return TRUST_FULL
+serialize.lsrk	42	2	-	+	SURVIVED	23	if at>s.len or n>s.len-at or not validate_utf8_range(bytes: s,start: at,end: at+n): return TRUST_FULL
+serialize.lsrk	42	1	at>s.len or n>s.len-at or not validate_utf8_range(bytes: s,start: at,end: at+n)	false	refused	22	if at>s.len or n>s.len-at or not validate_utf8_range(bytes: s,start: at,end: at+n): return TRUST_FULL
+serialize.lsrk	63	3	32	33	refused	21	var width: u32=32
+serialize.lsrk	63	3	32	31	refused	22	var width: u32=32
+serialize.lsrk	64	1	signatures	true	refused	22	if signatures: width=64
+serialize.lsrk	66	1	<	<=	SURVIVED	21	if at>rows.len or rows.len-at<4: return TRUST_FULL
+serialize.lsrk	66	1	>	>=	SURVIVED	23	if at>rows.len or rows.len-at<4: return TRUST_FULL
+serialize.lsrk	66	3	4	5	SURVIVED	22	if at>rows.len or rows.len-at<4: return TRUST_FULL
+serialize.lsrk	69	1	>	>=	SURVIVED	23	if size>rows.len-at or not validate_utf8_range(bytes: rows,start: at,end: at+size): return TRUST_FULL
+serialize.lsrk	69	2	-	+	SURVIVED	23	if size>rows.len-at or not validate_utf8_range(bytes: rows,start: at,end: at+size): return TRUST_FULL
+serialize.lsrk	70	1	signatures	true	refused	21	if signatures:
+serialize.lsrk	77	1	pos==TRUST_FULL	false	SURVIVED	22	if pos==TRUST_FULL: return TRUST_FULL
+serialize.lsrk	79	1	signatures	true	refused	21	if signatures: pos=trust_put(edit dst:,p: pos,text: b"\x0a")
+serialize.lsrk	85	1	>	>=	SURVIVED	23	if m[slot+1]>4294967295 or m[slot]>255: return TRUST_FULL
+serialize.lsrk	85	3	4294967295	4294967294	SURVIVED	21	if m[slot+1]>4294967295 or m[slot]>255: return TRUST_FULL
+serialize.lsrk	89	1	m[30]==1	false	refused	21	if m[30]==1:
+serialize.lsrk	89	3	30	31	refused	22	if m[30]==1:
+serialize.lsrk	89	3	30	29	refused	22	if m[30]==1:
+serialize.lsrk	89	3	1	2	refused	22	if m[30]==1:
+serialize.lsrk	90	1	>	>=	SURVIVED	21	if m[26+role]>4294967295: return TRUST_FULL
+serialize.lsrk	90	2	+	-	SURVIVED	22	if m[26+role]>4294967295: return TRUST_FULL
+serialize.lsrk	90	1	m[26+role]>4294967295	true	refused	22	if m[26+role]>4294967295: return TRUST_FULL
+serialize.lsrk	90	1	m[26+role]>4294967295	false	refused	22	if m[26+role]>4294967295: return TRUST_FULL
+serialize.lsrk	90	3	26	27	refused	22	if m[26+role]>4294967295: return TRUST_FULL
+serialize.lsrk	90	3	26	25	SURVIVED	22	if m[26+role]>4294967295: return TRUST_FULL
+serialize.lsrk	90	3	4294967295	4294967296	refused	22	if m[26+role]>4294967295: return TRUST_FULL
+serialize.lsrk	90	3	4294967295	4294967294	SURVIVED	22	if m[26+role]>4294967295: return TRUST_FULL
+serialize.lsrk	91	1	false	true	refused	21	return trust_write_entries(edit dst:,p: pos,rows: bin,start: as_u32(m[26+role]),count:,signatures: false)
+serialize.lsrk	91	2	+	-	refused	22	return trust_write_entries(edit dst:,p: pos,rows: bin,start: as_u32(m[26+role]),count:,signatures: false)
+serialize.lsrk	91	3	26	27	refused	22	return trust_write_entries(edit dst:,p: pos,rows: bin,start: as_u32(m[26+role]),count:,signatures: false)
+serialize.lsrk	91	3	26	25	refused	22	return trust_write_entries(edit dst:,p: pos,rows: bin,start: as_u32(m[26+role]),count:,signatures: false)
+serialize.lsrk	107	3	30	31	refused	23	if m.len<32 or (m[30]!=1 and bin.len<3168): return 0
+serialize.lsrk	107	3	30	29	refused	23	if m.len<32 or (m[30]!=1 and bin.len<3168): return 0
+serialize.lsrk	107	3	1	2	refused	23	if m.len<32 or (m[30]!=1 and bin.len<3168): return 0
+serialize.lsrk	111	1	m[10]==2	true	refused	22	else if m[10]==2:
+serialize.lsrk	114	3	0	1	refused	22	return 0
+serialize.lsrk	146	3	16	17	SURVIVED	20	if count>16 or not validate_utf8_range(bytes: payload,start: 0,end: payload.len): return 0
+serialize.lsrk	162	3	0	1	SURVIVED	20	var err: u32=0

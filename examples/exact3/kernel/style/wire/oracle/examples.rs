@@ -47,7 +47,79 @@ fn json(id: u32, v: RowValue<'_>) {
     );
 }
 fn main() {
+    large_and_unvalidated();
+    shared_fields();
+    for (lanes, alpha) in [
+        ([0, 0, 0], 255),
+        ([-1, 32767, -32768], 123),
+        ([512, 133, -92], 0),
+    ] {
+        let mut out = String::new();
+        row_json::row_json(
+            StyleId::Width,
+            RowValue::ColorValue(ColorValue::Moving(lanes, alpha)),
+            &mut out,
+        );
+        let [x, y, z] = lanes.map(|n| n as u16 as u64);
+        emit(
+            18,
+            30,
+            5,
+            0,
+            [x, y, z, alpha as u64, 0, 0, 0],
+            &[],
+            out.as_bytes(),
+        );
+    }
     motion();
+    for i in 0..=255 {
+        let mut out = String::new();
+        row_json::row_json(
+            StyleId::Width,
+            RowValue::ColorValue(ColorValue::Role(i)),
+            &mut out,
+        );
+        emit(
+            16,
+            30,
+            2,
+            0,
+            [i.into(), 0, 0, 0, 0, 0, 0],
+            &[],
+            out.as_bytes(),
+        );
+    }
+    for (tag, color) in [
+        (3, ColorValue::Platform(u16::MAX)),
+        (4, ColorValue::Wide(u16::MAX)),
+    ] {
+        let mut out = String::new();
+        row_json::row_json(StyleId::Width, RowValue::ColorValue(color), &mut out);
+        emit(
+            16,
+            30,
+            tag,
+            0,
+            [65535, 0, 0, 0, 0, 0, 0],
+            &[],
+            out.as_bytes(),
+        );
+        let mut writer = Writer::new();
+        writer.optional_color(Some(color));
+        emit(
+            17,
+            11,
+            tag,
+            0,
+            [65535, 0, 0, 0, 0, 0, 0],
+            &[],
+            writer.as_slice(),
+        );
+    }
+    let tracks = GridTracks::parse("minmax(80px, 1fr)").unwrap();
+    let mut text = String::new();
+    row_json::row_json(StyleId::Width, RowValue::Tracks(&tracks), &mut text);
+    emit(16, 33, 0, 0, [0; 7], &[], text.as_bytes());
     style::link_segments();
     for op in [0, 1, 2, 3, 7, 8] {
         let s: Vec<u8> = (0..34).map(|i| (i * 39 + 97) as u8).collect();
@@ -237,10 +309,63 @@ fn main() {
 
 fn motion() {
     let check = |mode, s: &[u8]| {
-        let (c, p, n) = sequence(mode, s);
-        emit(15, mode, 0, c, [p, n, 0, 0, 0, 0, 0], s, &[])
+        let (c, p, n, encoded) = sequence(mode, s);
+        emit(15, mode, 0, c, [p, n, 0, 0, 0, 0, 0], s, &encoded)
     };
     check(2, &[7, 0, 0, 128, 63, 0, 0, 0, 64, 0, 0, 128, 63]);
+    check(2, &[8, 1, 0, 0, 128, 127, 0, 0, 128, 255]);
+    check(2, &[8, 1, 0xe4, 0xed, 0xf6, 0x7f, 1, 0, 0x80, 0xff]);
+    for t in 0..=4 {
+        check(2, &[t]);
+        check(0, &motion_bytes(0, 0, &[t], &[]));
+        check(1, &motion_bytes(1, 0, &[t], &[3, 2, 4, 0]));
+    }
+    let mut linear = vec![8, 2];
+    for n in [0.0f32, 0.25, 1.0, 0.75] {
+        linear.extend(n.to_le_bytes())
+    }
+    let mut frame = vec![2, 1, 5, 1, 0, 0, 0, 0, 1];
+    frame.extend(&linear);
+    frame.extend([2, 3]);
+    frame.extend(0.125f32.to_le_bytes());
+    frame.push(7);
+    for n in [1.0f32, 2., 3., 4.] {
+        frame.extend(n.to_le_bytes())
+    }
+    frame.push(1);
+    for n in [9.0f32, 8., 7., 6.] {
+        frame.extend(n.to_le_bytes())
+    }
+    check(1, &motion_bytes(1, 0, &[6, 0, 1, 3], &frame));
+    check(1, &motion_bytes(1, 0, &linear, &[0, 0, 0, 0]));
+    check(0, &motion_bytes(0, 29, &linear, &[]));
+    let mut bezier = vec![5];
+    for n in [0.75f32, 2., 0.25, -1.] {
+        bezier.extend(n.to_le_bytes())
+    }
+    check(1, &motion_bytes(1, 0, &bezier, &frame));
+    let mut multi = motion_bytes(1, 0, &linear, &frame);
+    multi[0] = 2;
+    multi.extend(&motion_bytes(1, 0, &[1], &[1, 2, 1, 0])[1..]);
+    check(1, &multi);
+    for n in [-1f32, f32::NAN, 0., 2.] {
+        for at in [7, 11, 16, 24] {
+            let mut b = motion_bytes(1, 0, &[2], &frame);
+            b[at..at + 4].copy_from_slice(&n.to_le_bytes());
+            check(1, &b);
+        }
+    }
+    for prop in 0..27 {
+        let mut tail = vec![0, 1, 0, 1, 0, 0, 0, 0, 0, 1, prop];
+        let property = Property::from_wire(prop).unwrap();
+        for v in 0..property.components() {
+            tail.extend((v as f32 + 0.5).to_le_bytes());
+        }
+        if property.is_color() {
+            tail.push(0)
+        }
+        check(1, &motion_bytes(1, 0, &[0], &tail));
+    }
     let mut two = vec![0, 0, 1, 2, 0, 0, 0, 0, 0, 0];
     check(1, &motion_bytes(1, 0, &[0], &two));
     two.extend([0, 0, 128, 63, 0, 0]);
@@ -334,5 +459,67 @@ fn motion() {
                 check(1, &b[..n])
             }
         }
+    }
+}
+
+// Two carriers outside the bounded reader corpus. Exercise the public
+// writer directly and split an enum spelling inside a UTF-8 character.
+fn large_and_unvalidated() {
+    use exact_motion::{Animation, Animations, Easing};
+    let a = Animation {
+        duration: f32::from_bits(std::hint::black_box(0xffc00042)) as f64,
+        delay: -0.,
+        iterations: f32::from_bits(std::hint::black_box(0x7fc00003)) as f64,
+        easing: Easing::Linear,
+        ..Animation::default()
+    };
+    let mut w = Writer::new();
+    w.animations(&Animations(vec![a]));
+    assert_eq!(
+        &w.as_slice()[5..18],
+        b"\x42\x00\xc0\xff\x00\x00\x00\x80\x00\x03\x00\xc0\x7f"
+    );
+    static NAME: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| {
+        let mut name = "a".repeat((1 << 20) - 1);
+        name.push_str("😀\n");
+        name
+    });
+    let mut out = String::from("start");
+    row_json::row_json(StyleId::Width, RowValue::Enum(NAME.as_str()), &mut out);
+    let body = out
+        .strip_prefix("start\"")
+        .unwrap()
+        .strip_suffix("😀\\n\"")
+        .unwrap();
+    assert_eq!(body.len(), (1 << 20) - 1);
+    assert!(body.bytes().all(|b| b == b'a'));
+}
+
+fn shared_fields() {
+    let tracks = GridTracks::parse("minmax(80px, 1fr)").unwrap();
+    let placement = GridPlacement::parse("2 / span 10000").unwrap();
+    let mut w = Writer::new();
+    w.tracks(&tracks);
+    w.placement(&placement);
+    let mut r = Reader::new(w.as_slice());
+    assert_eq!(r.tracks().unwrap(), tracks);
+    assert_eq!(r.placement().unwrap(), placement);
+    assert!(r.is_empty());
+    let dim = Dimension::parse_calc("max(3px, 5%)").unwrap();
+    let mut w = Writer::new();
+    w.dimension(dim.clone());
+    assert_eq!(w.as_slice()[0], 24);
+    let mut r = Reader::new(w.as_slice());
+    assert_eq!(r.dimension(StyleId::Width, true).unwrap(), dim);
+    let mut text = String::new();
+    row_json::row_json(StyleId::Width, RowValue::Dimension(dim), &mut text);
+    assert!(text.contains("max("));
+    for c in [
+        style::roles::parse_platform("-exact-platform-color(red)").unwrap(),
+        style::wide::parse_wide("color(display-p3 1 0 0)").unwrap(),
+    ] {
+        let mut w = Writer::new();
+        w.color_value(c);
+        assert_eq!(Reader::new(w.as_slice()).color_value().unwrap(), c);
     }
 }

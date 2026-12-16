@@ -1,0 +1,27 @@
+// The public Rust str is a demand-loaded view. Resize the owner's
+// allocation before changing any live byte so refusal preserves it.
+fn te_edit_room(edit bytes: Arena[u8], size: u32) -> bool:
+	facets no_gc, fuel
+	let n=bytes.len
+	while bytes.len<size:
+		if not bytes.push(0):
+			while bytes.len>n:
+				bytes.pop()
+			return false
+	return true
+
+fn te_edit_store(edit bytes: Arena[u8], text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not te_edit_room(edit bytes:, size: text.len): return false
+	while bytes.len>text.len:
+		bytes.pop()
+	for i in 0..<text.len:
+		bytes[i]=text[i]
+	return true
+
+fn te_edit_snapshot(bytes: Arena[u8], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if bytes.len!=dst.len: return false
+	for i in 0..<dst.len:
+		dst[i]=bytes.at(i)
+	return true

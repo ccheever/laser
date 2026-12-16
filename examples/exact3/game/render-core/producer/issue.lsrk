@@ -1,0 +1,20 @@
+from "types.lsrk" import RcGeometry, RcGeometryId, RcRegistrar
+
+// Indices may include padding on the device. Count the original values.
+// Private, unregistered geometry has local backing at slot zero.
+@export_abi
+pub fn rc_geometry_shape(vertices: u32, indexed: bool, indices: u32) -> RcGeometry:
+	var elements=vertices
+	if indexed: elements=indices
+	return RcGeometry(layout: 0,vertices: 0,indices: 0,elements:,arrival: 0,reaches: 0)
+
+// Each resource column is backed by the same dense producer-local
+// array of foreign buffers. Arrival and index buffers can be absent.
+@export_abi
+pub fn rc_geometry_issue(edit shape: RcGeometry, issuer: RcRegistrar, next: u32) -> RcGeometryId:
+	shape.layout=next
+	shape.vertices=next
+	shape.indices=next
+	shape.arrival=next
+	shape.reaches=next
+	return RcGeometryId(index: next,owner: issuer.producer,renderer: issuer.epoch)

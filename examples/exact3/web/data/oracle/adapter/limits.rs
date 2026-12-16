@@ -21,7 +21,7 @@ fn without_carrier(plan:&exact_plan::Plan,ty:TypesId,path:&str,reason:&str)->Str
         }
     }
     let mut demand=[0];
-    let mut dst=vec![0;reason.len()+path.len()+128];
+    let mut dst=vec![0;(reason.len()+path.len()+128).min(u32::MAX as usize)];
     loop {
         let n=k::web_list_maximum(4,ty.0,&types,&fields,&names,reason.as_bytes(),path.as_bytes(),
             &mut demand,&mut dst).unwrap();
@@ -30,6 +30,7 @@ fn without_carrier(plan:&exact_plan::Plan,ty:TypesId,path:&str,reason:&str)->Str
             return String::from_utf8(dst).unwrap()
         }
         assert_eq!(n,-1);
-        dst.resize(dst.len().checked_mul(2).unwrap(),0);
+        assert!(dst.len()<u32::MAX as usize,"K output exceeds a single ABI slice");
+        dst.resize(dst.len().saturating_mul(2).min(u32::MAX as usize),0);
     }
 }

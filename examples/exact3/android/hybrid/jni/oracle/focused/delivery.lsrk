@@ -1,0 +1,11 @@
+@export_abi
+pub fn test_ah_delivery_trace() -> bool:
+	if not ah_jni_publish(flight:true,present:true,count:0): return false
+	if ah_jni_publish(flight:true,present:false,count:1): return false
+	if not ah_jni_publish(flight:false,present:false,count:1): return false
+	if ah_jni_publish(flight:false,present:true,count:0): return false
+	var one: FixedArray[u64,1]=fixed_new()
+	if ah_jni_schedule(token:19,due:3,delay:7,edit pair:one.as_mut_slice())!=0 or one[0]!=0: return false
+	var pair: FixedArray[u64,2]=fixed_new()
+	let token=ah_jni_schedule(token:0xffffffffffffffff,due:0x8000000000000000,delay:0x7ff0000000000001,edit pair:pair.as_mut_slice())
+	return token==0xffffffffffffffff and pair[0]==0x7ff0000000000001 and pair[1]==0x8000000000000000

@@ -28,16 +28,16 @@ pub fn ls_table(edit ids: Slice[u64], op: u32, id: u64) -> u32:
 // Session words are destroyed and last issued id. Reserve no id until
 // all fallible OS work has succeeded.
 @export_abi
-pub fn ls_session(edit session: Slice[u64], op: u32, tcp, unix_count: u64) -> u64:
+pub fn ls_session(edit session: Slice[u64], op: u32, tcp, unix_count: u64, wrap: bool) -> u64:
 	if op==0: return session[0]
-	if (op==1 or op==4) and session[1]==18446744073709551615: return 0
+	if not wrap and (op==1 or op==4) and session[1]==18446744073709551615: return 0
 	if op==1:
 		if session[0]!=0: return 0
-		session[1]+=1
+		session[1]=session[1]+%1
 		return session[1]
 	if op==2: session[0]=1
 	if op==3: return tcp+unix_count
-	if op==4: return session[1]+1
+	if op==4: return session[1]+%1
 	if tcp!=0: return 1
 	if unix_count!=0: return 2
 	return 0
@@ -79,19 +79,19 @@ pub fn ls_line(phase: u32, failed: bool) -> u32:
 	return phase+1
 
 @export_abi
-pub fn ls_reduce(operation, host: Slice[u8], id, port: u64, edit result: Slice[u64]) -> u32:
+pub fn ls_reduce(operation, host: Slice[u8], id, port: u64, wrap: bool, edit result: Slice[u64]) -> u32:
 	if operation.len==13 and operation.eq_at(0,b"closeListener"): return 2
 	if operation.len!=12 or not operation.eq_at(0,b"bindLoopback"): return 0
 	let family=ls_family(ls_host(host))
 	if family==0: return 3
 	var chosen=port
 	if chosen==0:
-		if id>18446744073709511615: return 4
-		chosen=40000+id
-	if id==18446744073709551615: return 5
+		if not wrap and id>18446744073709511615: return 4
+		chosen=40000+%id
+	if not wrap and id==18446744073709551615: return 5
 	result[0]=as_u64(family)
 	result[1]=chosen&65535
-	result[2]=id+1
+	result[2]=id+%1
 	return 1
 
 // The owner consumes both tables on close. An unlink error is ignored

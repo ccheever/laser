@@ -24,7 +24,7 @@ def inputs(pin):
                   files=digest(json.dumps(hashes,sort_keys=True).encode()))
     # Extension inputs are read only by the clip sweep and the manual controls.
     extension = {p:digest((here/p).read_bytes()) for p in ("clip_tests.lsrk","clip_replay.py")}
-    driver = {p:digest((here/p).read_bytes()) for p in ("compiler.py","mutations.tsv","sweep.py")}
+    driver = {p:digest((here/p).read_bytes()) for p in ("compiler.py","mutations.tsv","sweep.py","guards.lsrk")}
     return dict(**shared,clip=extension,controls=driver)
 
 
@@ -37,11 +37,12 @@ def command(name):
     return ["kmutate",str(root/name),"--root",".","--jobs","2","--max","40","--seed","1","--fast",quick,"--run",cmd]
 
 
-def controls(work):
+def controls(work, kept=None):
     body,tests = run.code(),clip_replay.tests()
     assert fast.replay(work/"control.lsrk",body,tests) is None
     def seed(row):
         name,a,b=row
+        if kept and name in kept: return name,kept[name]
         assert body.count(a)==1 and a!=b,name
         failure=fast.replay(work/(name+".lsrk"),body.replace(a,b),tests)
         assert failure, name
@@ -55,14 +56,44 @@ def read(path):
         return list(csv.DictReader(f,delimiter="\t",quoting=csv.QUOTE_NONE))
 
 
-def publish(output,stamp,records,faults):
+def recheck(work, records):
+    # Revisit the actual surviving lines. If the same operator occurs twice
+    # on the line, test both positions rather than guessing which was seeded.
+    reasons={(r["file"],r["line"]) for r in read(root/"mutation-survivors.tsv") if r["reason"]}
+    tests=(here/"guards.lsrk").read_text()
+    body=run.code()
+    assert fast.replay(work/"guard.lsrk",body,tests) is None
+    results={}
+    for i,row in enumerate(records):
+        if row["result"]!="SURVIVED": continue
+        file=Path(row["file"])
+        if (file.name,row["line"]) in reasons: continue
+        line=file.read_text().splitlines()[int(row["line"])-1]
+        assert line.strip()==row["source"] and body.count(line+"\n")==1, row
+        before,after=row["was"],row["became"]
+        if after=="(removed)": after=""
+        checks=[]
+        for j in range(len(line)):
+            if not line.startswith(before,j): continue
+            changed=line[:j]+after+line[j+len(before):]
+            mutant=body.replace(line+"\n",changed+"\n")
+            assert body!=mutant
+            refusal=fast.replay(work/f"follow-{i}-{j}.lsrk",mutant,tests)
+            assert refusal, (row,j)
+            checks.append(dict(column=j+1,test=refusal))
+        assert checks,row
+        results[str(i)]=checks
+    return results
+
+
+def publish(output,stamp,records,faults,follow,retained):
     assert stamp==inputs(stamp["compiler_pin"])
     results = output/"sweeps.tsv"
     with results.open("w") as out:
         writer=csv.DictWriter(out,fieldnames=records[0].keys(),delimiter="\t",lineterminator="\n",quoting=csv.QUOTE_NONE,quotechar=None)
         writer.writeheader()
         writer.writerows(records)
-    cache=dict(inputs=stamp,commands=[command(n) for n in files],refused=faults,
+    cache=dict(inputs=stamp,retained=retained,followup=follow,commands=[command(n) for n in files],refused=faults,
                sweep_sha256=digest(results.read_bytes()))
     (output/"sweep.json").write_text(json.dumps(cache,indent=2)+"\n")
 
@@ -90,7 +121,8 @@ def generate(pin, output):
         assert len(rows)==40 and all(r["file"]==str(root/name) for r in rows)
         records.extend(rows)
     faults = previous["refused"] if stamp==old else controls(work)
-    publish(output,stamp,records,faults)
+    follow=previous["followup"] if stamp==old else recheck(work,records)
+    publish(output,stamp,records,faults,follow,previous.get("retained",{}) if same else {})
 
 
 def validate(pin, output=here):
@@ -106,13 +138,23 @@ def validate(pin, output=here):
     reasons={(r["file"],r["line"]) for r in read(root/"mutation-survivors.tsv") if r["reason"]}
     records=read(results)
     assert all(r["result"] in ("refused","SURVIVED") for r in records)
-    survivors=[(Path(r["file"]).name,r["line"]) for r in records if r["result"]=="SURVIVED"]
+    for name,prior in info["retained"].items():
+        assert prior["source"]==digest((root/name).read_bytes())
+        assert prior["inputs"]["compiler_pin"]==pin
+        rows=[r for r in records if r["file"]==str(root/name)]
+        assert prior["records"]==digest(json.dumps(rows,sort_keys=True).encode())
+    follow=info["followup"]
+    for i,probes in follow.items():
+        assert records[int(i)]["result"]=="SURVIVED" and probes
+        assert all(p["test"] in (here/"guards.lsrk").read_text() for p in probes)
+    survivors=[(Path(r["file"]).name,r["line"]) for i,r in enumerate(records)
+               if r["result"]=="SURVIVED" and str(i) not in follow]
     assert sorted(survivors)==sorted(reasons),(survivors,reasons)
     assert len(records)==40*len(files)
     assert all(sum(r["file"]==str(root/name) for r in records)==40 for name in files)
     return dict(refused=names,mutation_cache=digest(cache.read_bytes()),sweep=dict(
         seeded=len(records),refused=len(records)-len(survivors),equivalent=len(survivors),
-        commands=info["commands"],inputs=info["inputs"]))
+        commands=info["commands"],inputs=info["inputs"],followup=follow,retained=info["retained"]))
 
 
 if __name__=="__main__":

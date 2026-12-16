@@ -1,0 +1,14 @@
+pub fn test_ee_seed_prepared() -> bool:
+	var dst: FixedArray[u8, 16]=fixed_new()
+	var text: FixedArray[u8, 1]=fixed_new()
+	var events: FixedArray[u32, 26]=fixed_new()
+	var m: FixedArray[u64, 512]=fixed_new()
+	var rows: FixedArray[u64, 8]=fixed_new()
+	if ee_findings(s: b"", row: 0, field: 0, edit dst: dst.as_mut_slice(), edit events: events.as_mut_slice(), edit text: text.as_mut_slice())!=4294967295: return false
+	if ee_config_field(config: 25, host: true)!=1 or ee_config_field(config: 25, host: false)!=9: return false
+	dst[0]=42
+	if ee_compile_error(app: b"A", detail: b"B", edit dst: dst.as_mut_slice().take_mut(3))!=4 or dst[0]!=42: return false
+	if ee_compile_error(app: b"A", detail: b"B", edit dst: dst.as_mut_slice().take_mut(4))!=4 or not dst.as_slice().eq_at(0,b"A: B"): return false
+	if ee_decode_schedule(s: b"exact-schedule 2 4 0\nforeign 4 3 2 failed 0", edit scratch: m.as_mut_slice(), edit dst: rows.as_mut_slice())!=8: return false
+	if rows[2]!=3 or rows[3]!=4 or rows[4]!=3 or rows[5]!=2: return false
+	return ee_decode_schedule(s: b"exact-schedule 2 4 0\ndrain", edit scratch: m.as_mut_slice().take_mut(91), edit dst: rows.as_mut_slice())==0

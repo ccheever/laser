@@ -165,16 +165,20 @@ pub(crate) fn unpack(data: &[u8]) -> Diagnostic {
 }
 pub fn usage(message: impl Into<String>) -> exact_op::Envelope {
     let msg = message.into();
-    let data = bytes_for(msg.len(), |dst| {
-        k::web_usage(msg.as_bytes(), env!("CARGO_PKG_VERSION").as_bytes(), dst)
-    });
+    let separate = msg.len() >= PART;
+    let field = if separate { "" } else { &msg };
+    let data =
+        bytes(|dst| k::web_usage(field.as_bytes(), env!("CARGO_PKG_VERSION").as_bytes(), dst));
     let mut f = Fields::new(&data);
     let envelope = f.number() as u32;
     let verb = f.optional();
     assert_eq!(f.text(), "usage");
     let exit_code = f.number() as i32;
     assert!(f.absent());
-    let findings = vec![f.finding()];
+    let mut findings = vec![f.finding()];
+    if separate {
+        findings[0].message = parts("", &msg).0;
+    }
     let next = vec![exact_op::Next {
         argv: f.argv(),
         why: f.text(),

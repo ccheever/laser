@@ -1,0 +1,58 @@
+from "queue.lsrk" import RcShelfLink, RcShelfPool, rc_cancel_wait
+
+// Only the capture lives in the host slot. The queue owns identity,
+// order and the packed scope, even while the producer is reentering.
+pub record RcShelfCursor:
+	scope: u64
+	owner: u32
+	id: u32
+	next: u32
+	previous: u32
+	count: u32
+	release: u32
+
+@export_abi
+pub fn rc_shelf_slots(pool: RcShelfPool) -> u64:
+	if pool.free!=0: return as_u64(pool.used)
+	return as_u64(pool.used)+1
+
+fn rc_arrival_cursor(link: RcShelfLink) -> RcShelfCursor:
+	var scope: u64=0
+	if link.world==0: scope=as_u64(link.wait.scope)+1
+	return RcShelfCursor(scope:,owner: link.wait.owner,id: link.wait.shelf,next: link.next,previous: 0,count: 0,release: 0)
+
+@export_abi
+pub fn rc_shelf_request(links: Slice[RcShelfLink], id: u32) -> RcShelfCursor:
+	if id==0 or id>links.len:
+		return RcShelfCursor(scope: 0,owner: 0,id: 0,next: 0,previous: 0,count: 0,release: 0)
+	return rc_arrival_cursor(links[id-1])
+
+// Resume exactly one outstanding request. The host returns the wait
+// action, or the keep bit for a cancellation. Release precedes the next
+// callback. A short wake list cannot consume a wait.
+@export_abi
+pub fn rc_shelf_resume(tree: GDTree, edit nodes: Slice[u64], edit pool: RcShelfPool, edit links: Slice[RcShelfLink], edit cursor: RcShelfCursor, edit owners: Slice[u32], action: u32) -> GDTree:
+	facets no_gc, fuel
+	var t=tree
+	t.code=12
+	if action>3: return t
+	if action>=2 and cursor.count>=owners.len: return t
+	t.code=0
+	let id=cursor.id
+	let next=cursor.next
+	if (action&1)==0:
+		t=rc_cancel_wait(tree:,edit nodes:,edit pool:,edit links:,scope: cursor.scope,previous: cursor.previous,id:)
+		if t.code!=0: return t
+		cursor.release=id
+	else:
+		cursor.previous=id
+		cursor.release=0
+	if action>=2:
+		owners[cursor.count]=cursor.owner
+		cursor.count+=1
+	cursor.id=next
+	if next!=0:
+		let link=links[next-1]
+		cursor.owner=link.wait.owner
+		cursor.next=link.next
+	return t

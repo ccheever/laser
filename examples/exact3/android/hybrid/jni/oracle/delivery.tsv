@@ -1,0 +1,14 @@
+file	line	class	was	became	result	seconds	source
+jni/delivery.lsrk	5	1	flight	true	refused	0	if flight: return present
+jni/delivery.lsrk	5	1	flight	false	refused	0	if flight: return present
+jni/delivery.lsrk	6	1	!=	==	refused	0	return count!=0
+jni/delivery.lsrk	6	3	0	1	refused	0	return count!=0
+jni/delivery.lsrk	12	1	pair.len<2	false	refused	0	if pair.len<2: return 0
+jni/delivery.lsrk	12	1	pair.len<2	true	refused	0	if pair.len<2: return 0
+jni/delivery.lsrk	12	1	<	<=	refused	0	if pair.len<2: return 0
+jni/delivery.lsrk	12	3	2	3	refused	0	if pair.len<2: return 0
+jni/delivery.lsrk	12	3	2	1	refused	0	if pair.len<2: return 0
+jni/delivery.lsrk	12	3	0	1	refused	0	if pair.len<2: return 0
+jni/delivery.lsrk	13	3	0	1	refused	0	pair[0]=delay
+jni/delivery.lsrk	14	3	1	2	refused	0	pair[1]=due
+jni/delivery.lsrk	14	3	1	0	refused	0	pair[1]=due

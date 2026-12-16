@@ -1,0 +1,124 @@
+from "radix.lsrk" import base_padded
+from "text.lsrk" import base_validate
+from "diagnostic.lsrk" import DiagnosticText, DiagnosticRange, Diagnostic, diagnostic_new
+
+// Display offsets are widened while writing. A refused call publishes
+// nothing. The caller discards the scratch prefix on a short loan.
+fn ses_cli_put(at: u64, s: Slice[u8], edit dst: Slice[u8]) -> u64:
+	let end=at+as_u64(s.len)
+	if end<=as_u64(dst.len):
+		for i in 0..<s.len: dst[as_u32(at)+i]=s[i]
+	return end
+
+fn ses_cli_count(at, count: u64, edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if at>as_u64(dst.len): return at
+	let end=base_padded(x: count, hex: false, upper: false, width: 0, at: as_u32(at), edit dst:)
+	if end<0: return as_u64(dst.len)+1
+	return as_u64(end)
+
+fn ses_cli_sentence(kind: u32, at, count, wait: u64, why: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if kind==4:
+		let start=ses_cli_put(at:,s: b"the collection's store refused its close: ",edit dst:)
+		return ses_cli_put(at: start,s: why,edit dst:)
+	var n=ses_cli_count(at:,count:,edit dst:)
+	if kind==3:
+		if count==1: return ses_cli_put(at: n,s: b" reply of the collection's source was not known stored when the session ended",edit dst:)
+		return ses_cli_put(at: n,s: b" replies of the collection's source were not known stored when the session ended",edit dst:)
+	if count==1: n=ses_cli_put(at: n,s: b" edit the app took ",edit dst:)
+	else: n=ses_cli_put(at: n,s: b" edits the app took ",edit dst:)
+	if kind==0:
+		if count==1: n=ses_cli_put(at: n,s: b"was ",edit dst:)
+		else: n=ses_cli_put(at: n,s: b"were ",edit dst:)
+		return ses_cli_put(at: n,s: b"refused by the collection's writer",edit dst:)
+	if kind==1:
+		return ses_cli_put(at: n,s: b"may or may not be saved: the writer could not confirm",edit dst:)
+	n=ses_cli_put(at: n,s: b"had no answer from the collection's writer within ",edit dst:)
+	if wait%1000==0:
+		n=ses_cli_count(at: n,count: wait/1000,edit dst:)
+		return ses_cli_put(at: n,s: b" s",edit dst:)
+	n=ses_cli_count(at: n,count: wait,edit dst:)
+	return ses_cli_put(at: n,s: b" ms",edit dst:)
+
+fn ses_cli_loss(kind: u32, at: u64, edit dst: Slice[u8]) -> u64:
+	if kind==0: return ses_cli_put(at:,s: b"The app's data holds none of them.",edit dst:)
+	if kind==1: return ses_cli_put(at:,s: b"Open the app again to see which its data holds.",edit dst:)
+	if kind==2: return ses_cli_put(at:,s: b"The app's data holds none of them, unless the writer finished one as it stopped.",edit dst:)
+	if kind==3: return ses_cli_put(at:,s: b"A reply is not an edit the app took: the next launch shows what the store holds and asks the source again.",edit dst:)
+	return ses_cli_put(at:,s: b"What the writer answered as saved stays saved; the next launch recovers the store.",edit dst:)
+
+fn ses_cli_span(start, end: u64) -> DiagnosticText:
+	return DiagnosticText(offset: as_u32(start),size: as_u32(end-start))
+
+// Project the live fields of each exact-diag row in order. Six text
+// ends are cumulative. A warning has no fix and no argument vector.
+fn ses_cli_row(row: Diagnostic, edit words: Slice[u32]) -> u32:
+	requires words.len>=9
+	words[0]=row.class
+	words[1]=row.severity
+	words[2]=row.applicability
+	words[3]=row.id.offset+row.id.size
+	words[4]=row.message.offset+row.message.size
+	words[5]=row.lost.offset+row.lost.size
+	let end=row.doc.offset+row.doc.size
+	words[6]=end
+	words[7]=end+row.fix.size
+	words[8]=end+row.fix.size+row.argv.size
+	return 1
+
+// The message-only view is used by callers presenting an edit summary.
+// In the full view the upper word is the row count, the lower byte size.
+fn ses_cli_findings(unsaved, refused, unconfirmed, wait, replies: u64, closed, summary: bool, why: Slice[u8], edit rows: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if refused>unsaved or unconfirmed>unsaved-refused: return -2
+	if not closed and why.len!=0 or base_validate(why)!=as_u64(why.len): return -2
+	var counts: FixedArray[u64,5]=fixed_new()
+	counts[0]=refused
+	counts[1]=unconfirmed
+	counts[2]=unsaved-refused-unconfirmed
+	counts[3]=replies
+	if closed: counts[4]=1
+	var at: u64=0
+	var used: u32=0
+	for kind in 0..<5:
+		let count=counts[kind]
+		if count==0: continue
+		if summary:
+			if at!=0: at=ses_cli_put(at:,s: b"\n",edit dst:)
+			at=ses_cli_sentence(kind:,at:,count:,wait:,why:,edit dst:)
+			continue
+		if rows.len<used*9+9: return -1
+		let msg=ses_cli_put(at:,s: b"session.refused",edit dst:)
+		let loss=ses_cli_sentence(kind:,at: msg,count:,wait:,why:,edit dst:)
+		let doc=ses_cli_loss(kind:,at: loss,edit dst:)
+		let fix=ses_cli_put(at: doc,s: b"diag/REFERENCE.md#session.refused",edit dst:)
+		var end=fix
+		if end>as_u64(dst.len): return -1
+		var row=diagnostic_new(id: ses_cli_span(start: at,end: msg),class: 1,severity: 1,message: ses_cli_span(start: msg,end: loss))
+		row.lost=ses_cli_span(start: loss,end: doc)
+		row.doc=ses_cli_span(start: doc,end: fix)
+		if kind<3:
+			let argv=ses_cli_put(at: fix,s: b"Read the rule for session.refused",edit dst:)
+			end=ses_cli_put(at: argv,s: b"\x05\x00\x00\x00exact\x07\x00\x00\x00explain\x0f\x00\x00\x00session.refused",edit dst:)
+			if end>as_u64(dst.len): return -1
+			row.fix=ses_cli_span(start: fix,end: argv)
+			row.argv=ses_cli_span(start: argv,end:)
+		else:
+			row.severity=2
+		let wrote=ses_cli_row(row:,edit words: rows.tail_mut(used*9))
+		at=end
+		used+=wrote
+	if at>as_u64(dst.len): return -1
+	return as_i64(used)*4294967296+as_i64(at)
+
+@export_abi
+pub fn ses_cli_not_saved(unsaved, refused, unconfirmed, wait, replies: u64, closed: bool, why: Slice[u8], edit rows: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	return ses_cli_findings(unsaved:,refused:,unconfirmed:,wait:,replies:,closed:,summary: false,why:,edit rows:,edit dst:)
+
+@export_abi
+pub fn ses_cli_edits_not_saved(unsaved, refused, unconfirmed, wait: u64, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var unused: FixedArray[u32,1]=fixed_new()
+	return ses_cli_findings(unsaved:,refused:,unconfirmed:,wait:,replies: 0,closed: false,summary: true,why: b"",edit rows: unused.as_mut_slice(),edit dst:)

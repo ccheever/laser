@@ -24,14 +24,24 @@ Dependency types retain their original definitions in unchanged vendor copies.
 Use Web names for records, web_ for functions, WEB_ for constants and
 test_web_ for tests. Include the group name in private helper names.
 Stage types.lsrk unchanged beside sibling sources under scratch and use
-`from "types.lsrk" import WebEmbedBuild`. On 9d7587d8, `./check.sh interfaces`
+`from "types.lsrk" import WebEmbedBuild`. On 3214567e, `./check.sh interfaces`
 imports every record into two sibling files, passes a value into the
-provider and checks each returned field. All 111 records and 527 fields
-work unmodified in native-o3, ASan/UBSan, Pilot and wasm32. No shared
-record requires a source join. Rust and host boundaries still use scalars
+provider and checks each returned field. All 119 records and 587 fields
+work unmodified in native-o3, ASan/UBSan, Pilot and wasm32. shared/'s
+WebFile and WebStyleCss are imported from their one file the same way.
+No shared record requires a source join. Rust and host boundaries still use scalars
 and slices. Use the same imports when checking each group in isolation.
 
-For the combined build, follow [LEAD-NOTES.md](LEAD-NOTES.md). Stage
+Records: import each shared record from its one defining file. Never
+declare it again, even privately under the same name, and never vendor
+its file under a second name. Both are refused across modules
+(BLOCKERS.md, Friction, E2 and E5). Private functions, constants and
+records of different modules may share names (E3, E4, E6).
+
+For the combined build, follow [LEAD-NOTES.md](LEAD-NOTES.md).
+`./check.sh build` (oracle/build.py) is that build alone: it verifies the
+joined unit with Lean and builds it for native64 and wasm32, with no test
+and no Rust build. Stage
 one copy of types.lsrk and each imported dependency beside the generated
 webjoined.lsrk. Assemble production bodies in GROUPS.tsv order, removing
 only local imports resolved by the assembled declarations and coalescing
@@ -42,7 +52,12 @@ and the parser rejects pub const. Keep private implementation details
 inside their owner's module in standalone checks. An unused import
 cannot re-export a group's public symbols (LSR0202). The plan reader
 also needs the unchanged base text implementation in its module because
-its no_alloc proof fails across the base_validate import.
+its no_alloc proof fails across the base_validate import. A vendored
+module joined whole keeps its private names: when another copy of the
+same dependency in the unit declares one with a different body, the join
+renames it inside that module (oracle/join.py `private_names`). Bodies,
+not records, are what the join still concatenates. The reasons are under
+`## Friction` in BLOCKERS.md.
 
 Each group keeps its own README, oracle, check, evidence and coverage rows.
 The lead table covers embed. Facts has a separate group ledger. GROUPS is the inventory for

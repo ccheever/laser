@@ -1,3 +1,4 @@
+from "../shared/commands.lsrk" import CeCommandFlight, ce_command_freeze, ce_command_ack
 from "flight_row.lsrk" import CeRoutesFlight
 from "dialogs.lsrk" import ce_select_dialog_commands, ce_routes_command, ce_routes_clear_open, ce_routes_discard_replay, ce_routes_lookup, ce_routes_resolve, ce_routes_bind, ce_acknowledge_dialogs, ce_routes_pending, ce_has_pending_dialog_show, ce_take_companion_dialog_commands
 
@@ -8,11 +9,8 @@ pub fn ce_routes_select_dialog(required, attached, session: bool, edit state: Ce
 	return actions
 
 fn ce_routes_unbind(edit state: CeRoutesFlight) -> unit:
-	state.flying=0
 	state.active=false
-	state.session=0
-	state.revision=0
-	state.generation=0
+	state.bound=ce_command_freeze(session:0,generation:0,revision:0,count:0)
 
 @export_abi
 pub fn ce_routes_release_dialog(open: bool, edit state: CeRoutesFlight) -> u32:
@@ -59,8 +57,9 @@ pub fn ce_routes_dialog_count(state: CeRoutesFlight, op: u32) -> u64:
 
 @export_abi
 pub fn ce_routes_showing(state: CeRoutesFlight, ids, pending, flight: Slice[u64]) -> bool:
-	if state.names>ids.len or state.pending>pending.len or state.flying>flight.len: return false
-	return ce_has_pending_dialog_show(ids.take(state.names)) or ce_has_pending_dialog_show(pending.take(state.pending)) or ce_has_pending_dialog_show(flight.take(state.flying))
+	let batch=state.bound
+	if state.names>ids.len or state.pending>pending.len or batch.count>flight.len: return false
+	return ce_has_pending_dialog_show(ids.take(state.names)) or ce_has_pending_dialog_show(pending.take(state.pending)) or ce_has_pending_dialog_show(flight.take(batch.count))
 
 fn ce_routes_drain(pending: Slice[u64], edit dst: Slice[u64], edit state: CeRoutesFlight) -> bool:
 	requires state.pending<=pending.len
@@ -76,19 +75,24 @@ pub fn ce_routes_deliver(bind, present: bool, session, revision: u64, generation
 	if n>pending.len or not ce_routes_drain(pending:, edit dst:, edit state:): return false
 	if bind:
 		state.active=true
-		state.session=session
-		state.revision=revision
-		state.generation=generation
-		state.flying=n
+		state.bound=ce_command_freeze(session:,generation:,revision:,count:n)
 	return true
 
-// 0 refused acknowledgement, 1 stale, 2 consumed, 3 short loan.
+// A matching empty flight has the same count as a stale receipt.
+// Check its stamp explicitly. For a populated flight stage the ack
+// locally until delivery succeeds so a short destination can retry.
 @export_abi
 pub fn ce_routes_receive(accepted, emit: bool, session, revision: u64, generation: u32, flight: Slice[u64], edit dst: Slice[u64], edit state: CeRoutesFlight) -> u32:
-	let action=ce_acknowledge_dialogs(accepted:, flight: state.active, session:, revision:, generation:, other: state.session, serial: state.revision, epoch: state.generation)
-	if action!=2: return action
-	if emit:
-		if state.flying>flight.len: return 3
-		if not ce_take_companion_dialog_commands(pending: flight.take(state.flying), edit dst:): return 3
+	if not accepted: return 0
+	if not state.active: return 1
+	var batch=state.bound
+	if batch.count==0:
+		if ce_acknowledge_dialogs(accepted:,flight:state.active,session:,revision:,generation:,other:batch.session,serial:batch.revision,epoch:batch.generation)!=2: return 1
+	else:
+		let n=ce_command_ack(edit flight:batch,session:,generation:,revision:)
+		if n==0: return 1
+		if emit:
+			if n>flight.len: return 3
+			if not ce_take_companion_dialog_commands(pending:flight.take(n),edit dst:): return 3
 	ce_routes_unbind(edit state:)
 	return 2

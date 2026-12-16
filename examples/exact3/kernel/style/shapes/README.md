@@ -13,20 +13,20 @@ records what has actually passed.
 
 | Rust item | K counterpart | State and lifetime |
 |---|---|---|
-| Corner, Superellipse, AppleContinuous | KsCorner packed by ks_corner_code | One binary32 payload or the continuous tag |
-| CornerShape, .0, Default | Four ordered corner words, ks_corner_shape_default | Inline in the snapshot |
-| link, CornerShape::parse | ks_corner_link, ks_corner_shape_parse | Application holds the one-way link bit, native starts linked |
-| KEYWORDS | ks_corner_keywords | K holds spelling, code and attribution |
+| Corner, Superellipse, AppleContinuous | KsCorner returned by ks_corner_at | One binary32 payload or the continuous tag |
+| CornerShape, .0, Default | KsCornerShape, ks_corner_view, ks_corner_shape_default | Inline in the snapshot |
+| link, CornerShape::parse | ks_corner_register, ks_corner_dispatch | KsGrammar shared with clips, native starts linked |
+| KEYWORDS | KsCornerKeyword, ks_corner_keywords | K supplies spelling, code and attribution to the constant generator |
 | APPLE_EXTENT, APPLE_ON_THE_WEB | ks_corner_apple_extent, ks_corner_apple_on_the_web | K constants |
 | CornerShape::check, css | ks_corner_shape_check, ks_corner_shape_css | Parser stages four words, caller retains successful value and CSS |
 | CornerShape::is_round, is_apple_continuous | ks_corner_shape_is_round, ks_corner_shape_is_apple_continuous | Borrowed words |
 | outline, inner_outline, apple_radius_limit | ks_corner_outline, ks_corner_inner_outline, ks_corner_apple_radius_limit | K owns sampling, transforms and ordered segment publication, caller takes the path |
-| ShapeLength (Px, Percent), ShapeRadius (Length, Closest, Farthest) | ks_shape_length, packed KsShapeLength and KsShapeRadius | Values inline in the shape |
+| ShapeLength (Px, Percent), ShapeRadius (Length, Closest, Farthest) | ks_shape_length_at and ks_shape_radius_at return KsShapeLength and KsShapeRadius | Values inline in the shape |
 | BasicShape (None, Circle, Ellipse, Inset, Polygon), CssShape::parse, css | ks_css_shape_parse, ks_css_shape_css | K owns geometry, polygon pairs, rule and position bit |
 | ShapeOutside, Default, parse, css | ks_shape_outside_parse, ks_shape_outside_css | Self-contained shape prefix, default none |
 | ShapeOutside::shape, is_none | ks_shape_outside_shape, ks_shape_outside_is_none | KsBasicShape view borrows the same prefix |
-| ClipPath, Default, parse, grammar | ks_clip_path_parse, ks_clip_path_grammar | K admits the linked grammar, builds KsClipPath and publishes URL, rows or shape, default none |
-| ClipPath::rule, url, commands | ks_clip_path_rule, ks_clip_path_url, ks_clip_path_commands | Borrow only the live payload of this clip |
+| ClipPath, Default, parse, grammar | ks_clip_register, ks_clip_dispatch, ks_clip_path_grammar | K selects the linked grammar, builds KsClipPath and publishes URL, rows or shape, default none |
+| ClipPath::rule, url, commands | ks_clip_path_rule, ks_clip_path_url, ks_clip_path_commands, ks_clip_word_span, ks_clip_command_at | Borrow only the live payload of this clip |
 | ClipPath::css | ks_clip_path_css | K writes into exclusive output, caller retries short buffers |
 
 The Rust adapter supplies ABI buffers, typed projections and the public
@@ -35,9 +35,10 @@ Temporary buffers die on return. A failed parse publishes no value.
 The reference example redirects the platform math methods in the original
 corner and SVG path bodies to libm 0.2.16 and logs platform calls separately.
 The original sources and manifests are restored before the Cargo tests.
-The example, generator, math and zero probes contain 811 Rust lines and
-the benchmark 53. The [adapter](oracle/adapter) has 367 Rust lines.
-The group uses 573 Python lines for the overlay and check drivers.
+The example, generator, math and zero probes contain 826 Rust lines. The
+benchmark has 53 lines and the constant generator 23. The
+[adapter](oracle/adapter) has 377 Rust lines.
+The group uses 730 Python lines for the overlay and check drivers.
 These counts exclude the lead's shared harness and generated bindings.
 None contributes to coverage.
 
@@ -51,14 +52,24 @@ Run `./check.sh sweep` to recreate the recorded mutation checks when the
 shared K replay or its inputs change. The quick stage checks the
 recorded vectors before running the full three-arm replay on survivors.
 The clip sweep adds the [rule and URL tests](oracle/clip_tests.lsrk).
-The regular check runs them on all four builds. An isolated change to
-that file only invalidates the clip sweep and manual controls.
+The regular check runs them on all four builds.
+[Boundary tests](oracle/guards.lsrk) also run on all four builds. The
+sweep driver tries each ambiguous operator position on surviving lines
+and records the rejecting test separately from the original sweep.
+The current record carries the unchanged outline sweep and its eight
+manual controls with their original input hashes. Changing only
+clip_tests.lsrk invalidates the clip sweep and manual controls.
 Review the results in `$CARGO_TARGET_DIR/ks-shapes/mutation` and copy
 `sweep.json` and `sweeps.tsv` into `oracle/` when refreshing the record.
 Each invocation of `./check.sh` verifies the input and result hashes. See
 [the raw results](oracle/sweeps.tsv) and [equivalences](mutation-survivors.tsv).
-The isolated check builds all landed groups together for name and type
-checking. It runs the original suites against only the shapes overlay.
+The check type-checks all landed groups together. It also imports the
+lead-generated entry_parsers and effect_link API in a separate native
+and Wasm test. See [the handoff](NOTES.md) for the temporary storage
+ledger omission in that disposable build. Cargo runs the original
+suites against the shapes overlay. Separate controls skip each K call
+and perturb each successful result in disposable bindings, including
+the calls used to generate Rust constants.
 The parent check also consumes the group through its joined runner.
 
 The replay compares computed NaNs by class. Every other floating-point
@@ -69,12 +80,11 @@ differential also checks the original Rust radius limit on those pairs.
 
 The integrated Rust types expose their original signatures. The retained
 representations are K rows. Only callers borrowing Rust enums or command
-slices need the lazy typed projections. The corner constants stay available
-at Rust compile time. Their spelling, origin and numeric values are compared
-with K. The existing effects owner supplies the link decision when routing
-a clip. A Wasm caller supplies the session's current link bit to K.
-The Rust adapter uses OnceLock for the session switch and the lifetime
-of static errors. Storage crossing the ABI must fit u32 slice extents.
+slices need the lazy typed projections. K generates the corner constants for
+Rust at compile time. Rust synchronizes a single KsGrammar with a mutex
+and forwards the existing effects link event in the disposable overlay.
+K registers the two grammars and selects the parser on native and Wasm.
+OnceLock holds borrowed projections and static error messages. Storage crossing the ABI must fit u32 slice extents.
 The path provider needs nine scratch words per authored command and seven
 per emitted segment. Capacity doubles up to the u32 maximum. A further
 growth request returns zero and the adapter refuses the path. Lengths

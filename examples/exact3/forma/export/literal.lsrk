@@ -1,0 +1,61 @@
+// Local export consumer of the DTCG colour contract until the reader
+// publishes its own entry. The exchange literal callback checks each
+// spelling in turn, including the fallback after a rejected first one.
+fn forma_ex_decimal(x: f64,edit dst: Slice[u8],pos: u32) -> u32:
+	if pos>dst.len: return FORMA_SHORT
+	let n=base_display(bits: f64_to_bits(x),single: false,json: false,edit dst: dst.tail_mut(pos))
+	if n<0: return FORMA_SHORT
+	return pos+as_u32(n)
+
+fn forma_ex_space(t: Slice[u8]) -> u32:
+	if forma_equal(a: t,b: b"oklch") or forma_equal(a: t,b: b"oklab") or forma_equal(a: t,b: b"lab") or forma_equal(a: t,b: b"lch") or forma_equal(a: t,b: b"hsl") or forma_equal(a: t,b: b"hwb"): return 1
+	if forma_equal(a: t,b: b"srgb") or forma_equal(a: t,b: b"srgb-linear") or forma_equal(a: t,b: b"display-p3") or forma_equal(a: t,b: b"a98-rgb"): return 2
+	if forma_equal(a: t,b: b"prophoto-rgb") or forma_equal(a: t,b: b"rec2020") or forma_equal(a: t,b: b"xyz-d50") or forma_equal(a: t,b: b"xyz-d65"): return 2
+	return 0
+
+fn forma_ex_fallback_hex(s: Slice[u8],alpha: f64,edit dst: Slice[u8]) -> u32:
+	let hex=forma_dt_get(s:,at: 4,key: b"hex")
+	if hex==0 or s.read_u32_le(hex)!=6: return 0
+	if alpha>=1.0: return forma_ex_raw(s:,at: hex,edit dst:,pos: 0)
+	if forma_ex_end(s:,at: hex)-hex!=15: return 0
+	if dst.len<9: return FORMA_SHORT
+	let n=forma_ex_raw(s:,at: hex,edit dst:,pos: 0)
+	let byte=color_byte(alpha*255.0)
+	let digits=b"0123456789abcdef"
+	dst[n]=digits[byte>>4]
+	dst[n+1]=digits[byte&15]
+	return n+2
+
+@export_abi
+pub fn forma_export_literal(s: Slice[u8],fallback: bool,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if s.read_u32_le(4)==6:
+		if fallback: return 0
+		return forma_ex_raw(s:,at: 4,edit dst:,pos: 0)
+	var alpha: f64=1.0
+	let a=forma_dt_get(s:,at: 4,key: b"alpha")
+	if forma_ex_num(s:,at: a): alpha=forma_ex_number(s:,at: a)
+	if fallback: return forma_ex_fallback_hex(s:,alpha:,edit dst:)
+	let space=forma_dt_get(s:,at: 4,key: b"colorSpace")
+	if space==0 or s.read_u32_le(space)!=6: return 0
+	let t=s.tail(space+8).take(forma_ex_end(s:,at: space)-space-8)
+	let ty=forma_ex_space(t)
+	if ty==0: return 0
+	let parts=forma_ex_list(s:,at: forma_dt_get(s:,at: 4,key: b"components"),tag: 1)
+	if parts==0: return 0
+	var p: u32=0
+	if ty==2: p=forma_add(edit dst:,pos: p,s: b"color(")
+	p=forma_add(edit dst:,pos: p,s: t)
+	if ty==1: p=forma_add(edit dst:,pos: p,s: b"(")
+	else: p=forma_add(edit dst:,pos: p,s: b" ")
+	var i=parts+8
+	while i<forma_ex_end(s:,at: parts):
+		if i!=parts+8: p=forma_add(edit dst:,pos: p,s: b" ")
+		if forma_ex_is(s:,at: i,t: b"none"): p=forma_add(edit dst:,pos: p,s: b"none")
+		else if forma_ex_num(s:,at: i): p=forma_ex_decimal(x: forma_ex_number(s:,at: i),edit dst:,pos: p)
+		else: return 0
+		i=forma_ex_end(s:,at: i)
+	if alpha<1.0:
+		p=forma_add(edit dst:,pos: p,s: b" / ")
+		p=forma_ex_decimal(x: alpha,edit dst:,pos: p)
+	return forma_add(edit dst:,pos: p,s: b")")

@@ -26,3 +26,16 @@ pub fn rc_seam_member(edit values: Slice[u32], used,index: u32, add: bool) -> u6
 @export_abi
 pub fn rc_record_in_scope(same: bool, sort,lo,hi: u64) -> bool:
 	return same and sort>=lo and sort<hi
+
+// Ordered requests are Bound, counted membership, then Break on removal.
+// Set notifies the spatial owner before publishing any other change.
+@export_abi
+pub fn rc_seam_dispatch(removing,spatial: bool, bound: u32, counted,told: bool) -> u32:
+	if not removing:
+		if spatial: return 8
+		return 0
+	var actions: u32=0
+	if spatial and bound!=0xffffffff: actions=1
+	if counted: actions=actions|2
+	if told: actions=actions|4
+	return actions

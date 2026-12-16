@@ -1,0 +1,110 @@
+from "types.lsrk" import RcWaiting
+
+// Links are one-based. Zero represents both the empty list and an
+// unissued slot. A free slot has shelf zero and points to the next hole.
+pub record RcShelfLink:
+	wait: RcWaiting
+	next: u32
+	world: u8
+
+pub record RcShelfPool:
+	used: u32
+	free: u32
+
+// The owner lends its matching pool, links, tree and node storage for
+// one operation. Only the committed prefix is visible between calls.
+fn rc_arrival_live(edit links: Slice[RcShelfLink], id: u32, scope: u64) -> bool:
+	if id==0 or id>links.len: return false
+	let link=links[id-1]
+	if link.wait.shelf!=id: return false
+	if link.world!=0: return scope==0
+	return as_u64(link.wait.scope)+1==scope
+
+// Return code 12 for a short loan. No writes precede successful AVL
+// insertion. The returned old field identifies the new callback slot.
+@export_abi
+pub fn rc_records_wait_for_ready(tree: GDTree, edit nodes: Slice[u64], edit pool: RcShelfPool, edit links: Slice[RcShelfLink], scope: u64, owner: u32) -> GDTree:
+	facets no_gc, fuel
+	var t=tree
+	t.code=12
+	if scope>0x100000000 or t.used>nodes.len: return t
+	var id=pool.free
+	if id==0:
+		if pool.used>=links.len: return t
+		id=pool.used+1
+	let p=gd_lookup(edit t:,nodes:,key: scope,mode: 0)
+	var head=id
+	var tail: u32=0
+	if p!=0xffffffff:
+		head=as_u32(nodes[p+1]&0xffffffff)
+		tail=as_u32(nodes[p+1]>>32)
+	let ends=(as_u64(id)<<32)|as_u64(head)
+	let inserted=gd_insert(edit t:,edit nodes:,key: scope,value: ends)
+	if t.code!=0: return t
+	if pool.free==0: pool.used=id
+	else: pool.free=links[id-1].next
+	if tail!=0:
+		var back=links[tail-1]
+		back.next=id
+		links[tail-1]=back
+	var world: u8=0
+	var view: u32=0
+	if scope==0: world=1
+	else: view=as_u32(scope-1)
+	let row=RcWaiting(owner:,scope: view,shelf: id,ready: 0)
+	links[id-1]=RcShelfLink(wait: row,next: 0,world:)
+	t.old=as_u64(id)
+	return t
+
+// The cursor is private to one uninterrupted walk. Validate both live
+// links and their adjacency before unlinking, including the FIFO head.
+@export_abi
+pub fn rc_cancel_wait(tree: GDTree, edit nodes: Slice[u64], edit pool: RcShelfPool, edit links: Slice[RcShelfLink], scope: u64, previous,id: u32) -> GDTree:
+	facets no_gc, fuel
+	var t=tree
+	t.code=1
+	if not rc_arrival_live(edit links:,id:,scope:): return t
+	let p=gd_lookup(edit t:,nodes:,key: scope,mode: 0)
+	if p==0xffffffff: return t
+	var head=as_u32(nodes[p+1]&0xffffffff)
+	var tail=as_u32(nodes[p+1]>>32)
+	var item=links[id-1]
+	if previous==0:
+		if head!=id: return t
+		head=item.next
+	else:
+		if not rc_arrival_live(edit links:,id: previous,scope:): return t
+		var prior=links[previous-1]
+		if prior.next!=id: return t
+		prior.next=item.next
+		links[previous-1]=prior
+	if tail==id: tail=previous
+	if head==0:
+		let removed=gd_remove(edit t:, edit nodes:, key: scope)
+	else:
+		nodes[p+1]=(as_u64(tail)<<32)|as_u64(head)
+	item.wait=RcWaiting(owner: 0,scope: 0,shelf: 0,ready: 0)
+	item.next=pool.free
+	links[id-1]=item
+	pool.free=id
+	t.code=0
+	return t
+
+// Preserve multiplicity. A producer can still be waiting on several
+// shelves in a single scope. Reading this list never polls a callback.
+@export_abi
+pub fn rc_renderer_pending_scopes(tree: GDTree, nodes: Slice[u64], links: Slice[RcShelfLink], producer: u32, edit out_scopes: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	var p=gd_first(nodes:,root: tree.root)
+	var n: u32=0
+	for i in 0..<tree.len:
+		var id=as_u32(nodes[p+1]&0xffffffff)
+		while id!=0:
+			let link=links[id-1]
+			if link.wait.owner==producer:
+				if n>=out_scopes.len: return 0x100000000
+				out_scopes[n]=nodes[p]
+				n+=1
+			id=link.next
+		p=gd_next(nodes:, at: p)
+	return as_u64(n)

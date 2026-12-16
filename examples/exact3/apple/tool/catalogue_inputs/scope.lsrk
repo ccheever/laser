@@ -37,14 +37,13 @@ pub fn at_catalogue_scope(name, paths: Slice[u8], ends: Slice[u32], flags: Slice
 		if b!=0 and (flags[b-1]&1)!=0: return as_u64(a)|(as_u64(b)<<32)
 		return as_u64(a)
 	if name.len>=9 and name.eq_at(name.len-9,b"_tests.rs"): return 0
-	var cursor: u32=0
-	while cursor<name.len:
-		let part=at_ci_part(path: name,pos: cursor)
-		if part==0: break
-		cursor=as_u32(part)
+	var part=at_ci_part(path: name,pos: 0)
+	while part!=0:
+		let cursor=as_u32(part)
 		let begin=as_u32(part>>32)
 		let s=name.tail(begin).take(cursor-begin)
 		if at_ci_equal(a: s,b: b"tests") or at_ci_equal(a: s,b: b"benches") or at_ci_equal(a: s,b: b"target"): return 0
+		part=at_ci_part(path: name,pos: cursor)
 	return as_u64(a)
 
 // A LIFO walk over Cargo's resolved edges. Development-only edges never

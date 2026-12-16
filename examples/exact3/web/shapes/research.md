@@ -775,7 +775,7 @@ favor Rust and arm parity is unresolved. No adoption is warranted.
 
 ### Integrated comparison through 9103dc16d5
 
-[The nine-case run](pages.json) pairs the release K archive linked into
+The nine-case run at f225b6fc17 pairs the release K archive linked into
 the Cargo test executable with unmodified Rust in the same test profile.
 I copied the linked binary after the focused check and verified the K
 symbol there and its absence from the stock binary. Each timed process
@@ -796,3 +796,93 @@ The check requires a read of each of the eleven operations in the
 complete files. The total may vary. The additional five shape operations
 produced 13,733 returns on the second run. Both runs recorded 8,449
 first reads from the routes package. No full suite called the projection.
+
+## Moving shape state on 3214567e
+
+The linked version of Shapes no longer has the BTreeMap keyed by
+(action, body). Each lookup borrows an opaque string. K reconstructs
+ordered WebShapesEntry rows in an arena, searches for the full key and
+publishes a replacement only on insertion. Missing actions and action
+zero have distinct tags. The ID is the number of prior insertions.
+Runtime emission follows key order and uses those IDs. The linked
+caller stores one returned string across calls. No host key lookup or
+sort survives there.
+
+The ancestry walk borrows the shared node, region and arm projections.
+K climbs links, then reuses the same arena in the opposite direction
+for item type IDs. A non-Each region consumes a frame too. The host
+lends all operands at full width and the declared field names. The
+reference program for these checks includes the original Rust methods
+and uses small stand-ins for the plan accessors. The generator initially
+indexed an empty instruction list (length zero, index zero). It now
+changes a load only if present. The old bridge rejected the first new
+operation with TryFromIntError(NegOverflow) before it had a dispatch.
+
+The first index benchmark at a59fa002dc runs 64 batches of 128 function
+requests followed by runtime publication. It alternates release K and
+the shipping Rust methods built with rustc -O. Digests match. The
+paired median K/Rust time ratio was 65.742 with a central range of
+48.223–70.284. Separate medians were 86.269 and 1.280 ms. Median peak
+RSS was 3,817,472 and 2,899,968 bytes. This experimental ABI rebuilds
+and validates the whole map for each lookup. The search is logarithmic,
+but preparing the rows and copying the state are linear. The Rust map
+persists across calls. Keep Rust. A later profile should separate input
+copying, key decoding and allocation, then test a batch of requests or
+a persistent typed store with the same callback ordering.
+
+### Baked document identities
+
+The previous bridge searched a per-site sorted vector with K, but Rust
+kept a map of sites and inserted each key. The new bridge asks K for a
+single (site, source) handle. A lookup can miss without reserving an ID.
+On insertion K returns a proposed new index. The caller installs it only
+after parsing succeeds. This keeps failure atomic and avoids holding a
+K loan across the Markdown callback. The stock method returns &Content.
+The publication layer must keep documents alive across calls, so Rust
+retains an append-only payload vector. The projection probe checks one
+document for two rows, a different site, a missing document and five
+reads of K answers. Row ownership remains partial.
+
+### Piece decisions and float inputs
+
+Operation 75 combines the atom check, trim, link requests, scheme
+decision, flags and two numeric styles. The adapter supplies raw fields,
+forwards policy requests to the K sanitizer, and invokes url::Url only
+when K requests general resolution. Lowercase mailto and tel paths
+without an authority no longer need that call. The first Wasm attempt
+before adding the dispatch returned -3 on an expected 46-byte atom
+diagnostic. The fixed comparisons include both zeros, positive and
+negative subnormals, both infinities, quiet and signaling NaN and
+ordinary values. Each scale and indent reaches K by its original bits.
+The output here is CSS text, so the comparison requires exact bytes.
+The generated document path still compares against Rust's actual parse.
+
+The focused linked cases read 90 of 90 piece replies. Short replies
+caught a seeded edit that discarded a CSS failure. A separate batch
+test refuses an uncovered suffix and a leading hole. These had been
+masked by input checks inside some individual operations. The cursor
+comparison on links.lsrk line 113 has an equivalent edit recorded in
+mutation-survivors.tsv.
+
+### Integrated comparison after the ownership pass
+
+The full checks on either side of the change ran on 3214567e.
+[The final pairs](pages.json) use the same nine unmodified library cases,
+one warm pair and nine alternating measurements. The paired median time
+ratio was 1.079 with second and eighth ratios of 0.889 and 1.273.
+Separate time medians were 1,681.546 and 1,531.897 ms. Median peak RSS
+was 109,756,416 bytes linked and 109,723,648 bytes stock. The range
+crosses one. Test-profile process timings on this host cannot establish
+parity. The full suite recorded 14,339 index calls, 738 list decisions
+and 889 piece replies, with a first read for every return. Neither the
+synthetic workload nor those call counts isolate the end-to-end cost
+of a single change.
+
+I repeated [the index comparison](index128.json) with the final library.
+The paired median K/Rust time ratio was 54.614, with a central range
+of 39.571–83.951. The independent time medians were 114.464 and 2.674 ms.
+Peak RSS medians were 3,948,544 and 2,932,736 bytes. The test includes
+the copies across the adapter boundary. Both runs show a large loss.
+Keep the Rust map. Test a request batch before considering a persistent
+arena ABI. The comparison must still check the same IDs, publication
+order and read-after-callback semantics.

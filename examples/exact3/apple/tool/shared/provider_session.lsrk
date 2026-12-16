@@ -1,0 +1,54 @@
+from "types.lsrk" import AtSpan
+
+// Selected extensions in plan order. Bindings and grants index their
+// original typed tables. The session owns the receipt bytes until release.
+pub record AtProviderSelection:
+	extension_id: u32
+	views: AtSpan
+	modules: AtSpan
+	target: u32
+	schema: u32
+	grants: AtSpan
+
+pub record AtProviderSession:
+	generation: u64
+	count: u32
+	receipt: u32
+	phase: u32
+
+pub fn at_provider_session(generation: u64) -> AtProviderSession:
+	return AtProviderSession(generation:, count: 0, receipt: 0xffffffff, phase: 0)
+
+fn at_provider_fits(span: AtSpan, count: u32) -> bool:
+	return span.start<=count and span.length<=count-span.start
+
+pub fn at_provider_select(edit job: AtProviderSession, generation: u64, edit rows: Arena[AtProviderSelection], row: AtProviderSelection, views, modules, grants: u32) -> bool:
+	facets fuel
+	if job.phase!=0 or job.generation!=generation or job.count!=rows.len: return false
+	if row.extension_id==0xffffffff or row.target==0xffffffff or row.schema==0xffffffff: return false
+	if not at_provider_fits(span: row.views, count: views): return false
+	if not at_provider_fits(span: row.modules, count: modules): return false
+	if not at_provider_fits(span: row.grants, count: grants): return false
+	let appended=rows.push(row)
+	job.count=rows.len
+	return appended
+
+pub fn at_provider_find(rows: Arena[AtProviderSelection], extension_id: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<rows.len:
+		if rows.at(i).extension_id==extension_id: return i
+	return 0xffffffff
+
+pub fn at_provider_commit(edit job: AtProviderSession, generation: u64, receipt: u32, receipts: Slice[AtSpan], data: Slice[u8]) -> bool:
+	if job.phase!=0 or job.generation!=generation: return false
+	if receipt!=0xffffffff:
+		if receipt>=receipts.len: return false
+		if not at_provider_fits(span: receipts[receipt], count: data.len): return false
+	job.receipt=receipt
+	job.phase=1
+	return true
+
+pub fn at_provider_release(edit job: AtProviderSession, generation: u64) -> bool:
+	if job.phase==2 or job.generation!=generation: return false
+	job.phase=2
+	return true

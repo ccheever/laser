@@ -29,7 +29,7 @@ mod boundary {
             let ticks: Vec<_> = (0..=n).collect();
             let mut log = vec![0; ticks.len()];
             let got =
-                super::gc::gc_schema_session(&[4, 3], &[0, 0], &[], &ticks, 0, &mut [], &mut log)
+                super::gc::gc_schema_session(&[4, 3], &[0, 0], &[], &[], &ticks, 0, &mut [], &mut log)
                     .unwrap();
             assert_eq!(expected, log);
             assert_eq!(got.count as usize, expected.len());
@@ -55,6 +55,7 @@ mod boundary {
                 &[4, 3],
                 &[0, 0],
                 &[],
+                &[],
                 &[0, 0],
                 mode,
                 &mut [],
@@ -79,7 +80,7 @@ fn main() {
         let mut got = 0;
         if control != "skip" {
             let result =
-                gc::gc_schema_session(&bodies, &[0, 0], &[], &[], 0, &mut [0; 16], &mut [])
+                gc::gc_schema_session(&bodies, &[0, 0], &[], &[], &[], 0, &mut [0; 16], &mut [])
                     .unwrap();
             got = result.first;
             if control == "alter" || control == "discard" {
@@ -119,6 +120,7 @@ fn main() {
         for j in 1..6 {
             order.swap(j, next() as usize % (j + 1));
         }
+        let mut names = Vec::new();
         let mut lengths = [0; 6];
         let mut src = Vec::new();
         let target = next() as usize % 6;
@@ -129,6 +131,8 @@ fn main() {
         }
         for (j, &body) in order.iter().enumerate() {
             let row = &mut rows[body as usize - 1];
+            names.push(row.name().len() as u8);
+            names.extend_from_slice(row.name().as_bytes());
             let mut saved = data::Writer::new();
             row.save(&mut saved);
             let size = if j == target && i % 4 != 0 {
@@ -157,7 +161,7 @@ fn main() {
             expected = (code, j as u32, reader.position() as u32, at as u32);
         }
         let mut dst = [0; 32];
-        let got = gc::gc_schema_session(&order, &lengths, &src, &[], 0, &mut dst, &mut []).unwrap();
+        let got = gc::gc_schema_session(&order, &lengths, &src, &names, &[], 0, &mut dst, &mut []).unwrap();
         assert_eq!(
             (got.status, got.slot, got.pos, got.at),
             expected,

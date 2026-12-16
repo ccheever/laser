@@ -71,3 +71,217 @@ fn test_te_prepare_limits() -> bool:
 	if te_trim_first(cp: 9, collapses: false, place: true, leading: false, edges: false, i: 1, next: 2)!=1: return false
 	if te_trim_last(cp: 10, trailing: 2, forced: true, empty: false, bare: false, source: false, undecorated: false, edges: true, end: 7, previous: 5)!=7: return false
 	return te_trim_last(cp: 65, trailing: 2, forced: false, empty: true, bare: false, source: true, undecorated: true, edges: true, end: 7, previous: 5)==5
+
+fn te_check_views(row: Slice[u8]) -> bool:
+	let tag=row.read_u32_le(0)
+	let mask=row.read_u32_le(4)
+	if tag==2:
+		let offer=te_prepare_offer(width: as_i32(mask), indent: as_i32(row.read_u32_le(8)), filter: row.read_u32_le(12))
+		if as_u32(offer.width)!=row.read_u32_le(16) or as_u32(offer.indent)!=row.read_u32_le(20) or offer.filter!=row.read_u32_le(24): return false
+		return as_u32(te_prepare_base(bases: b"", fallback: as_u8(row.read_u32_le(28)), i: 0))==row.read_u32_le(32)
+	if tag==3:
+		let op=te_prepare_spaces(text: (mask&1)!=0, preserve: (mask&2)!=0, forced: (mask&4)!=0, adjacent: (mask&8)!=0, prev_text: (mask&16)!=0, same_style: (mask&32)!=0, same_level: (mask&64)!=0, prev_space: (mask&128)!=0, same_item: (mask&256)!=0)
+		return op==row.read_u32_le(8)
+	if tag==4:
+		let ok=te_prepare_allowed(whole: mask!=0, joining: row.read_u32_le(8)!=0, cursive: row.read_u32_le(12)!=0, byte: row.read_u32_le(16), start: row.read_u32_le(20), cluster: row.read_u32_le(24))
+		return as_u32(ok)==row.read_u32_le(28)
+	if tag==5:
+		let hang=te_prepare_hang(place: (mask&1)!=0, before: row.read_u32_le(8), trailing: row.read_u32_le(12), following: row.read_u32_le(16), forced: row.read_u32_le(20)!=0, has_word: row.read_u32_le(24)!=0, level_change: (mask&4)!=0, across: (mask&8)!=0, within: false, rule: true)
+		return as_u32(hang)==row.read_u32_le(28)
+	if row.read_u32_le(0)==1: return te_prepare_byte(row.read_u64_le(4))==row.read_u64_le(12)
+	let width=as_i32(row.read_u32_le(4))
+	let updated=te_prepare_width(width:, filter: row.read_u32_le(8))
+	return as_u32(updated)==row.read_u32_le(12)
+
+fn te_check_jobs(row: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let event=row.read_u32_le(0)
+	let credit=row.read_u32_le(4)
+	var job=TePreparation(phase: 0, cursor: 0, inputs: 7, scratch: 8)
+	if event==4:
+		let cancel=te_preparation_step(edit job:, event:, remaining: 0, spent: 0)
+		if job.phase!=5 or cancel.tag!=4 or cancel.detail!=7: return false
+		return te_prepare_drain(credit)==row.read_u32_le(8)
+	let spent=row.read_u32_le(8)
+	let poll=te_preparation_step(edit job:, event: 0, remaining: credit, spent:)
+	if poll.remaining!=row.read_u32_le(12) or poll.detail!=row.read_u32_le(16): return false
+	if credit==0: return poll.tag==1 and job.phase==0 and event==1
+	if poll.tag!=2 or job.phase!=1: return false
+	let result=te_preparation_step(edit job:, event:, remaining: poll.remaining, spent: poll.detail)
+	if result.remaining!=poll.remaining or result.detail!=8: return false
+	if event==1: return result.tag==1 and result.written==0 and job.phase==2
+	return result.tag==0 and result.written==1 and job.phase==3
+
+@export_abi
+fn test_te_prepare_job_order() -> bool:
+	var job=TePreparation(phase: 0, cursor: 0, inputs: 1, scratch: 2)
+	let early=te_preparation_step(edit job:, event: 2, remaining: 1, spent: 0)
+	if early.tag!=3 or job.phase!=0: return false
+	let request=te_preparation_step(edit job:, event: 0, remaining: 1, spent: 0)
+	let duplicate=te_preparation_step(edit job:, event: 0, remaining: 1, spent: 0)
+	if request.tag!=2 or duplicate.tag!=3 or duplicate.remaining!=1: return false
+	let pause=te_preparation_step(edit job:, event: 1, remaining: 0, spent: 1)
+	let resume=te_preparation_step(edit job:, event: 0, remaining: 2, spent: 1)
+	if pause.tag!=1 or resume.remaining!=1 or resume.detail!=2: return false
+	let error=te_preparation_step(edit job:, event: 3, remaining: 1, spent: 2)
+	if error.tag!=3 or error.detail!=1 or job.phase!=4: return false
+	let stale=te_preparation_step(edit job:, event: 4, remaining: 1, spent: 2)
+	return stale.tag==3 and stale.detail==0xffffffff and job.phase==4
+
+@export_abi
+fn test_te_prepare_shared() -> bool:
+	var leases: Arena[TeCoreLease]=arena_new(0)
+	let wide=te_prepare_publish(edit leases:, core: 11, settings: 0)
+	let narrow=te_prepare_from_core(edit leases:, slot: wide.core, settings: 4, filter: 2)
+	if narrow.core!=0 or narrow.settings!=4 or narrow.filter!=2: return false
+	if te_prepare_release(edit leases:, view: wide, owner: true)!=1: return false
+	let late=te_prepare_from_core(edit leases:, slot: wide.core, settings: 1, filter: 0)
+	if late.core!=0xffffffff or te_prepare_release(edit leases:, view: narrow, owner: false)!=2: return false
+	return te_prepare_release(edit leases:, view: narrow, owner: false)==0
+
+@export_abi
+fn test_te_prepare_ticket() -> bool:
+	var wait=te_wait_new(ticket: 9, action: 1)
+	let request=TeRequest(tag: 1, generation: 7, payload: 9)
+	let stale=TeReply(tag: 1, generation: 6, payload: 0)
+	let reply=TeReply(tag: 1, generation: 7, payload: 0)
+	if te_prepare_reply(edit wait:, request:, reply: stale): return false
+	if not te_prepare_reply(edit wait:, request:, reply:) or wait.phase!=2 or wait.reply!=0: return false
+	if te_prepare_reply(edit wait:, request:, reply:) or te_prepare_abort(edit wait:): return false
+	wait=te_wait_new(ticket: 9, action: 0)
+	return te_prepare_abort(edit wait:) and not te_prepare_reply(edit wait:, request:, reply:)
+
+fn te_check_facts(row: Slice[u8]) -> bool:
+	let m=row.read_u32_le(4)
+	if row.read_u32_le(0)==1:
+		let tab=te_prepare_tab(space: f64_from_bits(row.read_u64_le(8)), size: f64_from_bits(row.read_u64_le(16)), length: m==1)
+		return tab.interval_bits==row.read_u64_le(24) and tab.minimum_bits==row.read_u64_le(32)
+	let styles=row.read_u32_le(8)
+	let base=row.read_u32_le(12)
+	let cells=row.read_u32_le(16)
+	let kind=row.read_u32_le(20)
+	let header=te_prepare_header(empty: (m&1)!=0, breaks: (m&2)!=0, concat: (m&4)!=0, styles:, plain: (m&8)!=0, base:, rtl: (m&16)!=0, bases: (m&32)==0, boxes: (m&64)==0, tabs: (m&128)==0, edges: (m&256)==0, hyphens: (m&512)==0, place: (m&1024)!=0, paint: (m&2048)!=0, failed: (m&4096)==0, contiguous: (m&8192)!=0, baseline: (m&16384)!=0, preserved: (m&32768)==0, hangs: (m&65536)==0, letter: (m&131072)==0, word: (m&262144)==0, justify: (m&524288)==0)
+	if as_u32(header)!=row.read_u32_le(24): return false
+	let inline=te_prepare_inline(cells:, edges: (m&1)!=0, place: (m&2)!=0, paint: (m&4)!=0)
+	if as_u32(inline)!=row.read_u32_le(28): return false
+	let rare=te_prepare_rare(bases: (m&1)==0, spaces: (m&2)==0, hyphens: (m&4)==0, tabs: (m&8)==0, edges: (m&16)==0, prefix: (m&64)==0, removed: (m&32)==0, fonts: (m&128)==0, words: (m&256)==0, calc: (m&512)==0)
+	if as_u32(rare)!=row.read_u32_le(32): return false
+	let empty=(m&8)!=0
+	var state=te_prepare_exact_start(header: (m&1)!=0, safe: empty or (m&2)!=0, joining: (m&4)!=0)
+	let check=te_prepare_exact_check(state:, kind:, empty:)
+	if as_u32(check)!=row.read_u32_le(36): return false
+	if check: state=te_prepare_exact_finish(state:, kind:, safe: (m&16)!=0)
+	return state==row.read_u32_le(40)
+
+@export_abi
+fn test_te_prepare_query_limits() -> bool:
+	let values=b"\x01\x00"
+	if te_prepare_base(bases: values, fallback: 1, i: 1)!=0: return false
+	if te_prepare_base(bases: values, fallback: 1, i: 2)!=1: return false
+	if te_prepare_base(bases: values, fallback: 0, i: 4294967296)!=0: return false
+	if te_prepare_hang(place: true, before: 32, trailing: 1, following: 32, forced: false, has_word: true, level_change: false, across: false, within: true, rule: true): return false
+	return te_prepare_hang(place: true, before: 32, trailing: 1, following: 9, forced: false, has_word: true, level_change: true, across: false, within: false, rule: false)
+
+@export_abi
+fn test_te_prepare_rollback() -> bool:
+	var pages: Arena[TeReleasePage]=arena_new(4096)
+	if not te_prepare_retire(edit pages:, count: 256): return false
+	if te_prepare_retire(edit pages:, count: 102400): return false
+	if pages.len!=1: return false
+	let page=pages.at(0)
+	return page.count==256 and page.id==0 and page.last==1
+
+@export_abi
+fn test_te_prepare_refusal() -> bool:
+	var leases: Arena[TeCoreLease]=arena_new(0)
+	let bad=te_prepare_publish(edit leases:, core: 0xffffffff, settings: 0)
+	if bad.core!=0xffffffff or leases.len!=0: return false
+	let missing=te_prepare_publish(edit leases:, core: 0, settings: 0xffffffff)
+	if missing.core!=0xffffffff or leases.len!=0: return false
+	let wide=te_prepare_publish(edit leases:, core: 0, settings: 1)
+	let absent=te_prepare_from_core(edit leases:, slot: wide.core, settings: 0xffffffff, filter: 0)
+	let unknown=te_prepare_from_core(edit leases:, slot: wide.core, settings: 0, filter: 3)
+	if absent.core!=0xffffffff or unknown.core!=0xffffffff: return false
+	if te_prepare_release(edit leases:, view: wide, owner: true)!=2: return false
+	var wait=te_wait_new(ticket: 9, action: 0)
+	let req=TeRequest(tag: 1, generation: 0, payload: 9)
+	let other=TeReply(tag: 0, generation: 0, payload: 3)
+	let wrong=TeRequest(tag: 2, generation: 0, payload: 9)
+	let reply=TeReply(tag: 1, generation: 0, payload: 3)
+	if te_prepare_reply(edit wait:, request: req, reply: other): return false
+	if te_prepare_reply(edit wait:, request: wrong, reply:): return false
+	return te_prepare_reply(edit wait:, request: req, reply:) and wait.phase==1
+
+@export_abi
+fn test_te_prepare_trim_leaf() -> bool:
+	if te_trim_last(cp: 0, trailing: 2, forced: false, empty: true, bare: false, source: true, undecorated: false, edges: false, end: 2, previous: 1)!=2: return false
+	if te_trim_last(cp: 0, trailing: 2, forced: false, empty: true, bare: false, source: false, undecorated: true, edges: false, end: 2, previous: 1)!=2: return false
+	return te_trim_last(cp: 65, trailing: 2, forced: false, empty: false, bare: false, source: true, undecorated: true, edges: false, end: 2, previous: 1)==2
+
+@export_abi
+fn test_te_prepare_publication() -> bool:
+	var job=TePreparation(phase: 1, cursor: 0, inputs: 0, scratch: 11)
+	let bad=te_preparation_step(edit job:, event: 5, remaining: 0, spent: 1)
+	if job.phase!=1 or bad.tag!=3 or bad.detail!=0xffffffff: return false
+	let done=te_preparation_step(edit job:, event: 2, remaining: 0, spent: 1)
+	if done.tag!=0 or done.written!=1 or done.detail!=11: return false
+	let late=te_preparation_step(edit job:, event: 4, remaining: 0, spent: 1)
+	return job.phase==3 and late.tag==3 and late.detail==0xffffffff
+
+fn te_check_glyphs(row: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let n=row.read_u32_le(0)
+	let cells=row.read_u32_le(4)
+	let start=row.read_u32_le(8)
+	let end=row.read_u32_le(12)
+	let first=row.read_u32_le(16)
+	let last=row.read_u32_le(20)
+	var data: FixedArray[u8,32]=fixed_new()
+	if n>32 or cells>32: return false
+	for i in 0..<n:
+		data[i]=as_u8(row.read_u32_le(24+4*i))
+	let text=data.as_slice().take(n)
+	var pen=TePrepareProjection(byte: 0, cell: 0)
+	let span=te_prepare_span(edit cursor: pen, text:, cells:, start:, end:)
+	if span.start!=first or span.count!=last-first or pen.byte!=end or pen.cell!=last: return false
+	var widths: FixedArray[f64,32]=fixed_new()
+	let accepted=te_prepare_glyph(edit cursor: pen, text:, edit advances: widths.as_mut_slice().take_mut(cells), cluster: start, advance: 1.5)
+	if accepted!=(first<cells): return false
+	if not accepted: return pen.byte==end and pen.cell==last
+	if pen.byte!=start or pen.cell!=first or widths[first]!=1.5: return false
+	if not te_prepare_glyph(edit cursor: pen, text:, edit advances: widths.as_mut_slice().take_mut(cells), cluster: start, advance: -0.5): return false
+	return widths[first]==1.0
+
+@export_abi
+fn test_te_prepare_cursor_errors() -> bool:
+	facets no_gc, fuel
+	var pen=TePrepareProjection(byte: 0, cell: 0)
+	let text=b"\xc3\xa9"
+	let rev=te_prepare_span(edit cursor: pen, text:, cells: 1, start: 1, end: 0)
+	if rev.start!=0xffffffff: return false
+	let too_far=te_prepare_span(edit cursor: pen, text:, cells: 1, start: 1, end: 3)
+	if too_far.start!=0xffffffff or pen.byte!=0 or pen.cell!=0: return false
+	if te_prepare_seek(edit cursor: pen, text:, cells: 0, target: 1): return false
+	pen.byte=2
+	if te_prepare_seek(edit cursor: pen, text:, cells: 1, target: 0): return false
+	pen.byte=3
+	if te_prepare_seek(edit cursor: pen, text:, cells: 1, target: 2): return false
+	pen.cell=2
+	pen.byte=2
+	return not te_prepare_seek(edit cursor: pen, text:, cells: 1, target: 1)
+
+@export_abi
+fn test_te_prepare_projection_refusal() -> bool:
+	facets no_gc, fuel
+	let text=b"\xc3\xa9a"
+	var pen=TePrepareProjection(byte: 0, cell: 0)
+	var widths: FixedArray[f64,1]=fixed_new()
+	if te_prepare_glyph(edit cursor: pen, text:, edit advances: widths.as_mut_slice(), cluster: 4, advance: 3.0): return false
+	if te_prepare_glyph(edit cursor: pen, text:, edit advances: widths.as_mut_slice(), cluster: 3, advance: 3.0): return false
+	if pen.byte!=0 or pen.cell!=0 or widths[0]!=0.0: return false
+	let bad=te_prepare_span(edit cursor: pen, text:, cells: 1, start: 3, end: 3)
+	if bad.start!=0xffffffff or bad.count!=0 or pen.cell!=0 or pen.byte!=0: return false
+	let span=te_prepare_span(edit cursor: pen, text:, cells: 2, start: 3, end: 3)
+	if span.start!=2 or span.count!=0: return false
+	let back=te_prepare_span(edit cursor: pen, text:, cells: 2, start: 0, end: 2)
+	return back.start==0 and back.count==1 and pen.cell==1 and pen.byte==2

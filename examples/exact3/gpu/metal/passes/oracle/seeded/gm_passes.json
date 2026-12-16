@@ -1,0 +1,38 @@
+{
+  "inputs": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "files": {
+      "oracle/test_report.py": "b95d2794e129dbe3ed168248ecde68ba93530ee05427f4f303fe1ccee2f1d6c9",
+      "oracle/seeded.py": "add943a189837bd16ecdea7f56a47f0abe3e89c701bcb1a1785e5cf52bf4640c",
+      "passes/check.sh": "ac4e0bd7f59c804c2b89de8034b5005f551780d557d0698e7080eab4462d4f63",
+      "oracle/group.py": "e96e32f3689604f3692906afebb165b1d2c26e2d39ce8b14fa119429d7985936",
+      "passes/oracle/spec.py": "8272e876467040770aac25513a630ef2446a8000a23ad87ba3127c8c1b714dd3",
+      "passes/oracle/vectors": "33344853819baf473c267e18d0aa5248bcd125eea911aedb14755327357ab770",
+      "passes/oracle/replay.lsrk": "66df5f57a0006c832fab61f11130edbca23cb1eb16cff9bd624e5210c6885e64"
+    },
+    "staged": {
+      "cases.lsrk": "5d0b77056b042f1b787f6536a7f23616e957a33d119ca9b829fcf54e84d43f65",
+      "gm_passes.lsrk": "99bef60b1a19c6f13206f05934d9b9efe338a150bef94609e31b2160986ca1d2"
+    },
+    "edits": "1b50ef81a8b4a248628f959000ea5c49a1d0c8e485a83a15cb314c0572f1aa09"
+  },
+  "refused": {
+    "state[0]==key -> state[0]!=key": 6,
+    "state[1]==key and -> state[1]==key or": 6,
+    "if same: return false -> if same: return true": 6,
+    "state[p]==offset -> state[p]!=offset": 3,
+    "state[4]=0 -> state[4]=1": 6,
+    "n<=limit -> n<limit": 1,
+    "high<=0xffffffff -> high<0xffffffff": 1,
+    "low>>32 -> low>>31": 1,
+    "high<=0xffffffff -> high<=0x100000000": 1,
+    "if action==0: -> if action==3:": 2,
+    "if action==1: -> if action==3:": 2,
+    "stage[slot]!=bytes -> stage[slot]==bytes": 2,
+    "stage[slot]=bytes -> stage[slot]=bytes&0xffffffff": 2,
+    "stage[31]!=0 -> stage[31]==0": 2,
+    "stage[31]=1 -> stage[31]=0": 2
+  },
+  "sha256": "60edc2ffc1a613b3b35dcc9b30c0fdf5a670acb5cbb38d9f4d7daa9706beed1d"
+}

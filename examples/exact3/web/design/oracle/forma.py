@@ -7,11 +7,17 @@ origin=root.parents[1]/'forma'
 def assembly():
     folder=root/'vendor/forma'
     paths=[folder/'forma_types.lsrk.src',*sorted((folder/'core').glob('*.lsrk.src'))]
-    paths.extend(folder/'edit'/(name+'.src') for name in (folder/'edit/JOIN.txt').read_text().splitlines())
+    # The standalone mutation receipts also fingerprint the archived
+    # vendor tree. Keep that snapshot intact. Only the extended Cargo
+    # link consumes this newer Forma edit revision.
+    update=root/'oracle/forma-edit'
+    assert (update/'JOIN.txt').read_bytes()==(origin/'edit/JOIN.txt').read_bytes()
+    paths.extend(folder/'edit'/(name+'.src') for name in (update/'JOIN.txt').read_text().splitlines())
     parts=[]
     for p in paths:
         rel=p.relative_to(folder).with_suffix('')
         ref=origin/('types.lsrk' if rel.name=='forma_types.lsrk' else rel)
+        if rel.parent.name=='edit' and (update/p.name).exists(): p=update/p.name
         assert p.read_bytes()==ref.read_bytes(),rel
         parts.extend(line.expandtabs(2) for line in p.read_text().splitlines() if not line.startswith('from '))
     return '\n'.join(parts)+'\n'

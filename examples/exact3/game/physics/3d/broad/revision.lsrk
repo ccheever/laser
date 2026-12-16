@@ -1,0 +1,38 @@
+// Revision zero and u64::MAX are both legal store revisions. Keep a
+// separate presence flag for the accepted and classified revisions.
+record P3ReadStamp:
+	since: u64
+	classified: u64
+	accepted: bool
+	current: bool
+	has_classification: bool
+
+record P3RetryUpdate:
+	stamp: P3ReadStamp
+	publish: bool
+	refused: bool
+	edited: u32
+	targeted: u32
+
+// Refresh classifies the edits before propagating an expansion error.
+// A rebuild has no accepted index and carries its previous retry lists.
+// Acceptance consumes both lists, even when the revision did not move.
+@export_abi
+fn p3_retry_update(prior: P3ReadStamp, revision: u64, accept: bool, edits, targets: Slice[u32], edit rows: Slice[u32], edit commands: Slice[u32]) -> P3RetryUpdate:
+	facets fuel
+	var update=P3RetryUpdate(stamp: prior, publish: false, refused: false, edited: 0, targeted: 0)
+	if accept:
+		update.stamp=P3ReadStamp(since: revision, classified: 0, accepted: true, current: true, has_classification: false)
+		update.publish=true
+		return update
+	if not prior.accepted: return update
+	if edits.len>rows.len or targets.len>commands.len:
+		update.refused=true
+		return update
+	for i in 0..<edits.len: rows[i]=edits[i]
+	for j in 0..<targets.len: commands[j]=targets[j]
+	update.edited=edits.len
+	update.targeted=targets.len
+	update.stamp=P3ReadStamp(since: prior.since, classified: revision, accepted: true, current: prior.current, has_classification: true)
+	update.publish=true
+	return update

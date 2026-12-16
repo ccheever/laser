@@ -2,3 +2,6 @@ renderer.lsrk
 pose_map.lsrk
 read.lsrk
 world.lsrk
+marks.lsrk
+clock.lsrk
+requests.lsrk

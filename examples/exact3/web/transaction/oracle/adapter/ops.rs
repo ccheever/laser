@@ -14,17 +14,17 @@ impl TxBodies {
 }
 pub(crate) fn tx_ops(plan:&Plan,code:exact_plan::Code)->Vec<u64>{
     let view=TxBodies::new(plan);
-    let mut dst=vec![0;2*code.len as usize+32];
+    let mut dst=vec![0;(code.len as usize).saturating_mul(2).saturating_add(32).min(u32::MAX as usize)];
     loop {
         let n=transaction_k::web_transaction_active(&plan.code,code.offset,code.len,
             &view.derives,&view.inputs,&view.ends,&mut dst).unwrap();
-        if n == -1 {dst.resize(dst.len().checked_mul(2).unwrap(),0); continue}
+        if n == -1 {dst.resize(crate::tx_patch::tx_grow(dst.len()).unwrap(),0); continue}
         dst.truncate(2*usize::try_from(n).unwrap());
         return dst
     }
 }
 pub(crate) fn tx_body(plan:&Plan,code:exact_plan::Code)->Option<Vec<u64>>{
-    let mut out=vec![0;2*code.len as usize];
+    let mut out=vec![0;(code.len as usize).saturating_mul(2).min(u32::MAX as usize)];
     let n=transaction_k::web_transaction_body_ops(plan.code(code),&mut out).unwrap();
     out.truncate(usize::try_from(n).ok()?);
     Some(out)
@@ -62,12 +62,12 @@ fn tx_nav_rows(plan:&Plan, emit:bool)->(Vec<u8>,Vec<u32>,[u8;2]){
     }
     let mut ends=vec![0;plan.routes.len()];
     let mut flags=[0;2];
-    let mut size=text.len()+64;
+    let mut size=text.len().saturating_add(64).min(u32::MAX as usize);
     loop{
         let mut dst=vec![0;size];
         let count=transaction_k::web_transaction_nav_rows(&text,&rows,emit,&mut ends,
             &mut flags,&mut vec![0;size],&mut dst).unwrap();
-        if count==-1{size*=2;continue}
+        if count==-1{size=crate::tx_patch::tx_grow(size).unwrap();continue}
         ends.truncate(usize::try_from(count).unwrap());
         dst.truncate(ends.last().copied().unwrap_or(0) as usize);
         return (dst,ends,flags);

@@ -40,7 +40,7 @@
     "scene/canonical_bytes.lsrk",
     "scene/canonical.lsrk"
   ],
-  "joined_sha256": "f691c4db5d70692ce3b4939b82c09d4bcde9413321d7e30af1d103035c71acd1",
+  "joined_sha256": "8ec99c2608e4c9cbb8c6b6b6dbbe2ac3a73cda3cd6a62c607b7fe435cb60bc2e",
   "complete": true,
   "base": {
     "latest": "007",
@@ -101,14 +101,14 @@
       "laser build scene.lsrk --target=wasm32 --release --lean -o scene.wasm --json"
     ],
     "native64": {
-      "approved": 2471,
-      "total": 4751,
-      "residual": 2280
+      "approved": 2479,
+      "total": 4766,
+      "residual": 2287
     },
     "wasm32": {
-      "approved": 2471,
-      "total": 4751,
-      "residual": 2280
+      "approved": 2479,
+      "total": 4766,
+      "residual": 2287
     }
   },
   "scope": {
@@ -170,7 +170,6 @@
       "la_scene_job/2": "caller failed",
       "la_scene_job/3": "output changed",
       "la_scene_live": "caller failed",
-      "la_scene_page_words": "caller failed",
       "la_scene_patch_table": "caller failed",
       "la_scene_poll": "caller failed",
       "la_scene_retire": "output changed",
@@ -240,7 +239,16 @@
         "sha256": "8b609123aba8cc3d36bc8b5d43de77c658d47a361c4bb5eebe51ab5d9659d7ad"
       },
       "unwind": {
-        "state": "Some(\"called `Option::unwrap()` on a `None` value\") Some(FragmentId(9)) 1 None Some(SceneRecord { geometry: Geometry { size: LayoutSize { width: LayoutUnit(0), height: LayoutUnit(0) }, overflow: LayoutRect { x: LayoutUnit(0), y: LayoutUnit(0), width: LayoutUnit(0), height: LayoutUnit(0) }, scroll: None, padding: LayoutSides { top: LayoutUnit(0), right: LayoutUnit(0), bottom: LayoutUnit(0), left: LayoutUnit(0) }, border: LayoutSides { top: LayoutUnit(0), right: LayoutUnit(0), bottom: LayoutUnit(0), left: LayoutUnit(0) }, lines: None, baselines: Baselines { first: None, last: None } }, placement: Placement { parent: None, offset: LayoutPoint { x: LayoutUnit(0), y: LayoutUnit(0) }, ordinal: 77 } })"
+        "state": "Some(\"called `Option::unwrap()` on a `None` value\") Some(FragmentId(9)) 1 None Some(SceneRecord { geometry: Geometry { size: LayoutSize { width: LayoutUnit(0), height: LayoutUnit(0) }, overflow: LayoutRect { x: LayoutUnit(0), y: LayoutUnit(0), width: LayoutUnit(0), height: LayoutUnit(0) }, scroll: None, padding: LayoutSides { top: LayoutUnit(0), right: LayoutUnit(0), bottom: LayoutUnit(0), left: LayoutUnit(0) }, border: LayoutSides { top: LayoutUnit(0), right: LayoutUnit(0), bottom: LayoutUnit(0), left: LayoutUnit(0) }, lines: None, baselines: Baselines { first: None, last: None } }, placement: Placement { parent: None, offset: LayoutPoint { x: LayoutUnit(0), y: LayoutUnit(0) }, ordinal: 77 } })\nSome(\"called `Option::unwrap()` on a `None` value\") Some(FragmentId(3)) 3\n(NodeKey { index: 1, generation: 1 }, 0) Some(SceneRecord { geometry: Geometry { size: LayoutSize { width: LayoutUnit(0), height: LayoutUnit(0) }, overflow: LayoutRect { x: LayoutUnit(0), y: LayoutUnit(0), width: LayoutUnit(0), height: LayoutUnit(0) }, scroll: None, padding: LayoutSides { top: LayoutUnit(0), right: LayoutUnit(0), bottom: LayoutUnit(0), left: LayoutUnit(0) }, border: LayoutSides { top: LayoutUnit(0), right: LayoutUnit(0), bottom: LayoutUnit(0), left: LayoutUnit(0) }, lines: None, baselines: Baselines { first: None, last: None } }, placement: Placement { parent: None, offset: LayoutPoint { x: LayoutUnit(0), y: LayoutUnit(0) }, ordinal: 0 } })\n(NodeKey { index: 2, generation: 1 }, 0) Some(SceneRecord { geometry: Geometry { size: LayoutSize { width: LayoutUnit(5), height: LayoutUnit(0) }, overflow: LayoutRect { x: LayoutUnit(0), y: LayoutUnit(0), width: LayoutUnit(0), height: LayoutUnit(0) }, scroll: None, padding: LayoutSides { top: LayoutUnit(0), right: LayoutUnit(0), bottom: LayoutUnit(0), left: LayoutUnit(0) }, border: LayoutSides { top: LayoutUnit(0), right: LayoutUnit(0), bottom: LayoutUnit(0), left: LayoutUnit(0) }, lines: None, baselines: Baselines { first: None, last: None } }, placement: Placement { parent: None, offset: LayoutPoint { x: LayoutUnit(0), y: LayoutUnit(0) }, ordinal: 0 } })\n(NodeKey { index: 8, generation: 1 }, 0) Some(SceneRecord { geometry: Geometry { size: LayoutSize { width: LayoutUnit(5), height: LayoutUnit(0) }, overflow: LayoutRect { x: LayoutUnit(0), y: LayoutUnit(0), width: LayoutUnit(0), height: LayoutUnit(0) }, scroll: None, padding: LayoutSides { top: LayoutUnit(0), right: LayoutUnit(0), bottom: LayoutUnit(0), left: LayoutUnit(0) }, border: LayoutSides { top: LayoutUnit(0), right: LayoutUnit(0), bottom: LayoutUnit(0), left: LayoutUnit(0) }, lines: None, baselines: Baselines { first: None, last: None } }, placement: Placement { parent: Some((NodeKey { index: 1, generation: 1 }, 0)), offset: LayoutPoint { x: LayoutUnit(0), y: LayoutUnit(0) }, ordinal: 3 } })\n(NodeKey { index: 9, generation: 1 }, 9) None\nSome(\"called `Option::unwrap()` on a `None` value\") Some(FragmentId(3)) 2\n(NodeKey { index: 1, generation: 1 }, 0) None\n(NodeKey { index: 2, generation: 1 }, 0) Some(SceneRecord { geometry: Geometry { size: LayoutSize { width: LayoutUnit(0), height: LayoutUnit(0) }, overflow: LayoutRect { x: LayoutUnit(0), y: LayoutUnit(0), width: LayoutUnit(0), height: LayoutUnit(0) }, scroll: None, padding: LayoutSides { top: LayoutUnit(0), right: LayoutUnit(0), bottom: LayoutUnit(0), left: LayoutUnit(0) }, border: LayoutSides { top: LayoutUnit(0), right: LayoutUnit(0), bottom: LayoutUnit(0), left: LayoutUnit(0) }, lines: None, baselines: Baselines { first: None, last: None } }, placement: Placement { parent: None, offset: LayoutPoint { x: LayoutUnit(0), y: LayoutUnit(0) }, ordinal: 0 } })\n(NodeKey { index: 8, generation: 1 }, 0) Some(SceneRecord { geometry: Geometry { size: LayoutSize { width: LayoutUnit(5), height: LayoutUnit(0) }, overflow: LayoutRect { x: LayoutUnit(0), y: LayoutUnit(0), width: LayoutUnit(0), height: LayoutUnit(0) }, scroll: None, padding: LayoutSides { top: LayoutUnit(0), right: LayoutUnit(0), bottom: LayoutUnit(0), left: LayoutUnit(0) }, border: LayoutSides { top: LayoutUnit(0), right: LayoutUnit(0), bottom: LayoutUnit(0), left: LayoutUnit(0) }, lines: None, baselines: Baselines { first: None, last: None } }, placement: Placement { parent: Some((NodeKey { index: 1, generation: 1 }, 0)), offset: LayoutPoint { x: LayoutUnit(0), y: LayoutUnit(0) }, ordinal: 3 } })\n(NodeKey { index: 9, generation: 1 }, 9) None"
+      },
+      "ids": {
+        "live": 8400000,
+        "node_index": 255,
+        "result": [
+          "ops=2 len=205",
+          "ops=0 len=17",
+          "canonical=359 fresh=2 boxes=[(NodeKey { index: 1, generation: 1 }, 0), (NodeKey { index: 2, generation: 1 }, 0)]"
+        ]
       },
       "random": {
         "rounds": 2000,
@@ -252,6 +260,40 @@
         "diff_panics": 0,
         "canonical_panics": 0,
         "fresh_equal": 1270
+      }
+    },
+    "adapter_entries": {
+      "canonical::canonicalize_fragment_tree": "ok: caller failed",
+      "canonical_bytes::LineRecord::encode_into": "ok: output changed",
+      "canonical_bytes::CanonicalTree::to_bytes": "ok: output changed",
+      "canonical_bytes::LayoutReceipt::to_bytes": "ok: output changed",
+      "interim::ConstraintSpace::root": "ok: caller failed",
+      "interim::InterimJob::new": "ok: caller failed",
+      "interim::InterimJob::step": "ok: caller failed",
+      "interim::InterimJob::cancel": "ok: caller failed",
+      "interim::Drop for InterimJob::drop": "ok: caller failed",
+      "interim::absolute_boxes": "ok: caller failed",
+      "interim::Job for InterimJob::step": "ok: caller failed",
+      "interim::Job for InterimJob::deliver_shaping": "ok: caller failed",
+      "interim::Job for InterimJob::cancel": "ok: caller failed",
+      "receipt::LayoutJob::published_child": "ok: caller failed",
+      "receipt::ReceiptDiffJob::new": "ok: caller failed",
+      "receipt::ReceiptDiffJob::diff_with_patches": "ok: caller failed",
+      "receipt::ReceiptDiffJob::step": "ok: caller failed",
+      "receipt::ReceiptDiffJob::keep": "ok: caller failed",
+      "receipt::ReceiptDiffJob::kept": "ok: caller failed",
+      "receipt::Drop for ReceiptDiffJob::drop": "ok: output changed",
+      "receipt::apply_receipt": "ok: caller failed",
+      "receipt::fresh_walk": "ok: caller failed",
+      "receipt::From for Geometry::from": "ok: caller failed"
+    },
+    "adapter_entries_refused": 23,
+    "controls": {
+      "published_child_empty": {
+        "misses": [
+          "receipt::LayoutJob::published_child"
+        ],
+        "returncode": 0
       }
     }
   },
@@ -280,10 +322,10 @@
     "roots": 5,
     "wasm32": 308,
     "vector_tests": 621,
-    "private_tests": 59,
+    "private_tests": 61,
     "test": {
       "ok": true,
-      "passed": 680,
+      "passed": 682,
       "failed": 0,
       "pilot_fuel": 5000000,
       "fuel_exhausted": 0,
@@ -293,12 +335,12 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 121561.184,
+      "elapsed_ms": 65632.428,
       "test_report_version": 2,
       "entry_errors": 0,
       "entries": [
         {
-          "path": "/var/cache/expose-build/k-port/layout-api-g-scene/target/scene/replay.lsrk",
+          "path": "/var/cache/expose-build/k-port/layout-api-g-scene/t-check/scene/replay.lsrk",
           "status": "complete",
           "tests": [
             {
@@ -2926,6 +2968,10 @@
               "status": "passed"
             },
             {
+              "name": "test_la_scene_unwind_insert",
+              "status": "passed"
+            },
+            {
               "name": "test_la_scene_interim_words",
               "status": "passed"
             },
@@ -2954,6 +3000,10 @@
               "status": "passed"
             },
             {
+              "name": "test_la_scene_drain",
+              "status": "passed"
+            },
+            {
               "name": "test_la_scene_row_words",
               "status": "passed"
             },
@@ -2967,10 +3017,6 @@
             },
             {
               "name": "test_la_scene_patch_layout",
-              "status": "passed"
-            },
-            {
-              "name": "test_la_scene_page_bound",
               "status": "passed"
             },
             {
@@ -3020,6 +3066,10 @@
             {
               "name": "test_la_scene_shortcut",
               "status": "passed"
+            },
+            {
+              "name": "test_la_scene_slot_reuse",
+              "status": "passed"
             }
           ],
           "imported_tests": [],
@@ -3029,7 +3079,7 @@
       ]
     },
     "mutations": {
-      "rejected": 75,
+      "rejected": 84,
       "seeds": [
         [
           "odd_chunk",
@@ -3480,10 +3530,106 @@
           "scene_space_bytes",
           "let p=at+10+i*2\n\t\tlet _=la_scene_put(edit w:, edit dst:, v: data[p], n: 1)\n\t\tif data[p]!=0",
           "let p=at+10+i*2\n\t\tlet _=la_scene_put(edit w:, edit dst:, v: data[p], n: 1)\n\t\tif false"
+        ],
+        [
+          "unwind_insert",
+          "scene_edit",
+          "if tag!=LA_SCENE_INSERT: return as_u64(count)|4294967296",
+          "if tag!=LA_SCENE_INSERT: return as_u64(start)|4294967296"
+        ],
+        [
+          "unwind_insert",
+          "scene_edit",
+          "if records[at]==LA_SCENE_REMOVE: return as_u64(count)|4294967296",
+          "if records[at]==LA_SCENE_REMOVE: return as_u64(start)|4294967296"
+        ],
+        [
+          "drain",
+          "scene_poll",
+          "j.flushed=j.flushed+as_u32(s[22])",
+          "j.flushed=j.flushed"
+        ],
+        [
+          "drain",
+          "scene_emit",
+          "let at=j.count-j.flushed",
+          "let at=j.count"
+        ],
+        [
+          "drain",
+          "receipt_diff_job_keep",
+          "j.flushed=count",
+          "j.flushed=0"
+        ],
+        [
+          "request_sizes",
+          "scene_reserve",
+          "top+1024>as_u64(pool)",
+          "top+1023>as_u64(pool)"
+        ],
+        [
+          "request_sizes",
+          "scene_window",
+          "return 34359738368|window",
+          "return 30064771072|window"
+        ],
+        [
+          "slot_reuse",
+          "scene_take",
+          "j.free=p/4+1",
+          "j.free=0"
+        ],
+        [
+          "slot_reuse",
+          "scene_unmatched",
+          "if j.free!=0: j.free=as_u32(pending[p])",
+          "if j.free!=0: j.free=0"
         ]
       ]
     },
-    "mutations_rejected": 75
+    "mutations_rejected": 84,
+    "sweep": {
+      "receipt.lsrk": {
+        "possible": "1198",
+        "tried": "40",
+        "refused": "38",
+        "timeout": "0",
+        "survived_fast": "2",
+        "survived": "2"
+      },
+      "walk.lsrk": {
+        "possible": "330",
+        "tried": "40",
+        "refused": "39",
+        "timeout": "0",
+        "survived_fast": "1",
+        "survived": "1"
+      },
+      "interim.lsrk": {
+        "possible": "367",
+        "tried": "40",
+        "refused": "37",
+        "timeout": "0",
+        "survived_fast": "3",
+        "survived": "3"
+      },
+      "canonical_bytes.lsrk": {
+        "possible": "794",
+        "tried": "40",
+        "refused": "40",
+        "timeout": "0",
+        "survived_fast": "0",
+        "survived": "0"
+      },
+      "canonical.lsrk": {
+        "possible": "365",
+        "tried": "40",
+        "refused": "40",
+        "timeout": "0",
+        "survived_fast": "0",
+        "survived": "0"
+      }
+    }
   },
   "rung3": {
     "commands": [

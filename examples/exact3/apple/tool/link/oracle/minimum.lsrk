@@ -1,0 +1,5 @@
+pub fn test_link_decimal_components() -> bool:
+	facets fuel
+	if at_link_stamp_part(s: b"20.0", index: 0)!=20: return false
+	if at_link_stamp_part(s: b"20.4294967296", index: 1)!=0: return false
+	return at_link_stamp_minimum(kind: 1, requested: b"20", has_floor: true, floor: b"16.0")==1

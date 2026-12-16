@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+jni/columns.lsrk	8	1	>=	>	refused	0	requires rows.len>=3
+jni/columns.lsrk	9	3	0	1	refused	0	rows[0]=AhJniColumn(kind:0,value:node)
+jni/columns.lsrk	9	3	0	1	refused	0	rows[0]=AhJniColumn(kind:0,value:node)
+jni/columns.lsrk	10	3	1	2	refused	0	let text=AhJniColumn(kind:1,value:0)
+jni/columns.lsrk	10	3	1	0	refused	0	let text=AhJniColumn(kind:1,value:0)
+jni/columns.lsrk	10	3	0	1	refused	0	let text=AhJniColumn(kind:1,value:0)
+jni/columns.lsrk	11	1	action	true	refused	0	if action:
+jni/columns.lsrk	11	1	action	false	refused	0	if action:
+jni/columns.lsrk	12	3	1	2	refused	0	rows[1]=text
+jni/columns.lsrk	13	3	2	3	refused	0	return 2
+jni/columns.lsrk	13	3	2	1	refused	0	return 2
+jni/columns.lsrk	14	3	1	0	refused	0	rows[1]=AhJniColumn(kind:0,value:wire)
+jni/columns.lsrk	14	3	1	2	refused	0	rows[1]=AhJniColumn(kind:0,value:wire)
+jni/columns.lsrk	14	3	0	1	refused	0	rows[1]=AhJniColumn(kind:0,value:wire)
+jni/columns.lsrk	15	3	2	1	refused	0	rows[2]=text
+jni/columns.lsrk	16	3	3	4	refused	0	return 3
+jni/columns.lsrk	16	3	3	2	refused	0	return 3
+jni/columns.lsrk	20	3	3	4	SURVIVED	1	var rows: FixedArray[AhJniColumn,3]=fixed_new()
+jni/columns.lsrk	22	1	dst.len<n*2	true	refused	0	if dst.len<n*2: return 0
+jni/columns.lsrk	22	1	<	<=	refused	0	if dst.len<n*2: return 0
+jni/columns.lsrk	22	1	dst.len<n*2	false	refused	0	if dst.len<n*2: return 0
+jni/columns.lsrk	22	3	2	3	refused	0	if dst.len<n*2: return 0
+jni/columns.lsrk	22	3	2	1	refused	0	if dst.len<n*2: return 0
+jni/columns.lsrk	23	1	<	<=	refused	0	for i in 0..<n:
+jni/columns.lsrk	25	2	+	-	refused	0	dst[i*2+1]=rows[i].value
+jni/columns.lsrk	25	3	2	1	refused	0	dst[i*2+1]=rows[i].value
+jni/columns.lsrk	25	3	1	0	refused	0	dst[i*2+1]=rows[i].value
+jni/columns.lsrk	25	3	2	3	refused	0	dst[i*2+1]=rows[i].value
+jni/columns.lsrk	32	1	not present	true	refused	0	if not present: return 0
+jni/columns.lsrk	32	1	not present	false	refused	0	if not present: return 0
+jni/columns.lsrk	32	1	not	(removed)	refused	0	if not present: return 0
+jni/columns.lsrk	33	1	not	(removed)	refused	0	if not queried: return 0xffffffff
+jni/columns.lsrk	33	1	not queried	true	refused	0	if not queried: return 0xffffffff
+jni/columns.lsrk	33	1	not queried	false	refused	0	if not queried: return 0xffffffff
+jni/columns.lsrk	33	3	0xffffffff	0x100000000	refused	0	if not queried: return 0xffffffff
+jni/columns.lsrk	33	3	0xffffffff	0xfffffffe	refused	0	if not queried: return 0xffffffff
+jni/columns.lsrk	34	1	n<0	true	refused	0	if n<0: return 0
+jni/columns.lsrk	34	1	<	<=	SURVIVED	1	if n<0: return 0
+jni/columns.lsrk	34	1	n<0	false	refused	0	if n<0: return 0
+jni/columns.lsrk	34	3	0	1	refused	0	if n<0: return 0

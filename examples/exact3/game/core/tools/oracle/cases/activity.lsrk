@@ -1,0 +1,56 @@
+pub fn test_gc_tools_diff_live_prefix() -> bool:
+	var marks: FixedArray[GcToolsMark,13]=fixed_new()
+	var few: FixedArray[GcToolsGroup,2]=fixed_new()
+	var groups: FixedArray[GcToolsGroup,3]=fixed_new()
+	var entities: FixedArray[u64,9]=fixed_new()
+	for i in 0..<11:
+		marks[i]=GcToolsMark(slot: 4, live: as_u32(i!=0 and i!=5), entity: as_u64(i)+17)
+	marks[11]=GcToolsMark(slot: 7, live: 0, entity: 255)
+	marks[12]=GcToolsMark(slot: 9, live: 1, entity: GD_MAX)
+	let n=gc_tools_groups(marks: marks.as_slice(), skip: false, edit groups: groups.as_mut_slice(), edit entities: entities.as_mut_slice())
+	if n!=3 or groups[0].rows!=11 or groups[0].first!=0 or groups[0].count!=8 or groups[0].slot!=4: return false
+	if groups[1].rows!=1 or groups[1].first!=8 or groups[1].count!=0 or groups[1].slot!=7: return false
+	if groups[2].rows!=1 or groups[2].first!=8 or groups[2].count!=1 or groups[2].slot!=9: return false
+	for i in 0..<8:
+		if entities[i]!=as_u64(i)+18+as_u64(i>=4): return false
+	if entities[8]!=GD_MAX: return false
+	if gc_tools_groups(marks: marks.as_slice(), skip: true, edit groups: groups.as_mut_slice(), edit entities: entities.as_mut_slice())!=0: return false
+	if gc_tools_groups(marks: marks.as_slice(), skip: false, edit groups: few.as_mut_slice(), edit entities: entities.as_mut_slice())!=GD_NONE: return false
+	return gc_tools_groups(marks: marks.as_slice(), skip: false, edit groups: groups.as_mut_slice(), edit entities: entities.as_mut_slice().take_mut(8))==GD_NONE
+
+pub fn test_gc_tools_diff_deadlines() -> bool:
+	var deadlines: FixedArray[GcToolsDeadline,2]=fixed_new()
+	var ids: FixedArray[u64,3]=fixed_new()
+	var short: FixedArray[GcToolsRunning,1]=fixed_new()
+	var tracks: FixedArray[GcToolsRunning,2]=fixed_new()
+	ids[0]=1
+	ids[1]=7
+	ids[2]=7
+	deadlines[0]=GcToolsDeadline(scope: GD_MAX, key: GD_NONE, look: 7, ends: 9)
+	deadlines[1]=GcToolsDeadline(scope: 8, key: 0, look: 3, ends: 4)
+	if gc_tools_running(deadlines: deadlines.as_slice(), ids: ids.as_slice(), edit tracks: short.as_mut_slice()): return false
+	if not gc_tools_running(deadlines: deadlines.as_slice(), ids: ids.as_slice(), edit tracks: tracks.as_mut_slice()): return false
+	if tracks[0].scope!=GD_MAX or tracks[0].key!=GD_NONE or tracks[0].name!=2 or tracks[0].ends!=9: return false
+	return tracks[1].scope==8 and tracks[1].key==0 and tracks[1].name==0 and tracks[1].ends==4
+
+fn gc_tools_activity_case(ng, nt: u32) -> GcAwake:
+	var marks: FixedArray[GcToolsMark,2]=fixed_new()
+	var deadlines: FixedArray[GcToolsDeadline,2]=fixed_new()
+	var groups: FixedArray[GcToolsGroup,1]=fixed_new()
+	var tracks: FixedArray[GcToolsRunning,1]=fixed_new()
+	var entities: FixedArray[u64,1]=fixed_new()
+	var ticks: FixedArray[u64,1]=fixed_new()
+	var at: FixedArray[u64,1]=fixed_new()
+	var counts: FixedArray[u32,1]=fixed_new()
+	ticks[0]=12
+	marks[1]=GcToolsMark(slot: ng, live: 0, entity: 0)
+	var enough: FixedArray[GcToolsRunning,2]=fixed_new()
+	if nt==1:
+		return gc_tools_activity(marks: marks.as_slice(), skip: false, deadlines: deadlines.as_slice(), ids: ticks.as_slice(), args: 5, ticks: ticks.as_slice(), arguments: b"\x00", messages: ticks.as_slice(), cues: ticks.as_slice(), confirmed: 12, edit groups: groups.as_mut_slice(), edit entities: entities.as_mut_slice(), edit tracks: enough.as_mut_slice(), edit at: at.as_mut_slice(), edit counts: counts.as_mut_slice())
+	return gc_tools_activity(marks: marks.as_slice(), skip: false, deadlines: deadlines.as_slice(), ids: ticks.as_slice(), args: 5, ticks: ticks.as_slice(), arguments: b"\x00", messages: ticks.as_slice(), cues: ticks.as_slice(), confirmed: 12, edit groups: groups.as_mut_slice(), edit entities: entities.as_mut_slice(), edit tracks: tracks.as_mut_slice(), edit at: at.as_mut_slice(), edit counts: counts.as_mut_slice())
+
+pub fn test_gc_tools_diff_activity_result() -> bool:
+	if gc_tools_activity_case(ng: 1, nt: 1).status!=1: return false
+	if gc_tools_activity_case(ng: 0, nt: 0).status!=1: return false
+	let a=gc_tools_activity_case(ng: 0, nt: 1)
+	return a.status==0 and a.marked==1 and a.tracks==2 and a.input==1 and a.arguments==5 and a.messages_new==1 and a.cues_new==1

@@ -1,0 +1,9 @@
+record Row:
+	x: u32
+
+fn fill(edit rows: Slice[Row]) -> u32:
+	return rows.len
+
+pub fn test_rows() -> bool:
+	var a: FixedArray[Row,2]=fixed_new()
+	return fill(edit rows: a.as_mut_slice().take_mut(1))==1

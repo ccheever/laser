@@ -1,4 +1,4 @@
-from "types.lsrk" import KsBasicShape
+from "types.lsrk" import KsBasicShape, KsShapeLength, KsShapeRadius
 
 // Header words are shape kind and explicit-position/evenodd bit.
 // Lengths are packed (tag,binary32). Radius tags 2 and 3 are keywords.
@@ -253,3 +253,24 @@ fn ks_shape_equal(a,b: Slice[u64]) -> bool:
 		if a[i]==b[i]: continue
 		if i<2 or (a[i]>>32)!=(b[i]>>32) or ((a[i]|b[i])&0x7fffffff)!=0: return false
 	return true
+
+
+// A checked index refers to a word in the same KsBasicShape prefix.
+// Neither a keyword nor an invalid index can be projected as a length.
+@export_abi
+fn ks_shape_length_at(values: Slice[u64],index: u32) -> KsShapeLength:
+	let invalid=KsShapeLength(tag: 2,valueBits: 0)
+	if index<2 or index>=values.len: return invalid
+	let v=values[index]
+	if (v>>32)>1 or (v&0x7fffffff)>=0x7f800000: return invalid
+	return KsShapeLength(tag: as_u32(v>>32),valueBits: as_u32(v))
+
+@export_abi
+fn ks_shape_radius_at(values: Slice[u64],index: u32) -> KsShapeRadius:
+	let invalid=KsShapeRadius(tag: 3,length: 0xffffffff)
+	let view=ks_shape_outside_shape(values)
+	if view.tag!=1 and view.tag!=2: return invalid
+	if index>=values.len or (index!=view.radius and index!=view.radiusY): return invalid
+	if values[index]==KS_SHAPE_NEAR: return KsShapeRadius(tag: 1,length: 0xffffffff)
+	if values[index]==KS_SHAPE_FAR: return KsShapeRadius(tag: 2,length: 0xffffffff)
+	return KsShapeRadius(tag: 0,length: index)

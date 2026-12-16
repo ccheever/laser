@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+parts.lsrk	6	1	>	>=	refused	6	if total>0x7fffffffffffffff or at>total: return -2
+parts.lsrk	6	1	total>0x7fffffffffffffff or at>total	false	refused	5	if total>0x7fffffffffffffff or at>total: return -2
+parts.lsrk	7	1	>	>=	refused	7	if as_u64(text.len)>total-at or base_validate(text)!=as_u64(text.len): return -2
+parts.lsrk	7	1	or	and	refused	6	if as_u64(text.len)>total-at or base_validate(text)!=as_u64(text.len): return -2
+parts.lsrk	17	1	q.len<6 or n>0x7fffffffffffffff	true	refused	5	if q.len<6 or n>0x7fffffffffffffff: return -2
+parts.lsrk	17	1	>	>=	refused	4	if q.len<6 or n>0x7fffffffffffffff: return -2
+parts.lsrk	17	1	or	and	refused	3	if q.len<6 or n>0x7fffffffffffffff: return -2
+parts.lsrk	17	1	q.len<6 or n>0x7fffffffffffffff	false	refused	7	if q.len<6 or n>0x7fffffffffffffff: return -2
+parts.lsrk	19	1	width==0	false	refused	7	if width==0:
+parts.lsrk	26	1	>	>=	refused	6	if first>=n or q[4]>1: return -2
+parts.lsrk	26	1	or	and	refused	5	if first>=n or q[4]>1: return -2
+parts.lsrk	26	1	first>=n or q[4]>1	true	refused	7	if first>=n or q[4]>1: return -2
+parts.lsrk	33	1	<	<=	refused	7	if x<first or x>middle or y<middle or y>end: return -2
+parts.lsrk	33	1	or	and	refused	6	if x<first or x>middle or y<middle or y>end: return -2
+parts.lsrk	34	1	x==middle and y==end	true	refused	6	if x==middle and y==end:
+parts.lsrk	35	1	end==n	false	refused	5	if end==n:
+parts.lsrk	44	1	q[3]>n	true	SURVIVED	32	if q[3]>n: q[3]=n
+parts.lsrk	44	1	>	>=	SURVIVED	48	if q[3]>n: q[3]=n
+parts.lsrk	46	1	==	!=	refused	6	var left=y==end
+parts.lsrk	47	1	x<middle and y<end	false	refused	6	if x<middle and y<end:
+parts.lsrk	47	1	<	<=	refused	7	if x<middle and y<end:
+parts.lsrk	49	1	cmp==0	false	refused	6	if cmp==0:
+parts.lsrk	49	1	==	!=	refused	7	if cmp==0:
+parts.lsrk	50	1	not end_a and not end_b	false	refused	5	if not end_a and not end_b:
+parts.lsrk	50	1	not	(removed)	refused	5	if not end_a and not end_b:
+parts.lsrk	50	1	not end_a and not end_b	true	refused	7	if not end_a and not end_b:
+parts.lsrk	51	1	or	and	refused	5	if a.len==0 or q[5]>0x7fffffffffffffff-as_u64(a.len): return -2
+parts.lsrk	51	1	a.len==0 or q[5]>0x7fffffffffffffff-as_u64(a.len)	false	refused	4	if a.len==0 or q[5]>0x7fffffffffffffff-as_u64(a.len): return -2
+parts.lsrk	54	1	!=	==	refused	6	if end_a!=end_b:
+parts.lsrk	54	1	end_a!=end_b	false	refused	4	if end_a!=end_b:
+parts.lsrk	56	1	end_a	true	refused	5	if end_a: cmp=-1
+parts.lsrk	57	1	==	!=	refused	4	else if q[4]==0:
+parts.lsrk	61	1	<=	<	refused	5	left=cmp<=0
+parts.lsrk	62	1	descending	true	refused	7	if descending: left=cmp>=0
+parts.lsrk	65	1	left	false	refused	7	if left:
+parts.lsrk	74	1	cli_fe_eq(a: name, b: pin)	false	refused	6	if cli_fe_eq(a: name, b: pin): return 0
+parts.lsrk	74	1	cli_fe_eq(a: name, b: pin)	true	refused	6	if cli_fe_eq(a: name, b: pin): return 0
+parts.lsrk	75	1	true	false	refused	6	if rank<as_u64(cli_fe_retained(true)): return 1
+parts.lsrk	75	1	<	<=	refused	4	if rank<as_u64(cli_fe_retained(true)): return 1
+parts.lsrk	75	1	rank<as_u64(cli_fe_retained(true))	false	refused	5	if rank<as_u64(cli_fe_retained(true)): return 1

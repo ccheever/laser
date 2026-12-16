@@ -1,0 +1,13 @@
+
+pub fn test_cli_fe_direct_op_refusals() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	var w=CliFeWriter(n: 0,status: 0)
+	if cli_fe_conds(s: b"\x03\x12\x00\x00\x00\x04\x00\x00\x00when\x02\x05\x00\x00\x00\x03\x00\x00\x00\x00",p: 0,edit w:,edit dst: dst.as_mut_slice()): return false
+	if w.status!=1: return false
+	let input=b"\x03\x17\x00\x00\x00\x02\x00\x00\x00op\x01\x0c\x00\x00\x00rename-token"
+	w=CliFeWriter(n: 0,status: 0)
+	if cli_fe_op(s: input,design: b"",p: 0,edit w:,edit dst: dst.as_mut_slice().take_mut(4)): return false
+	if w.status!=2: return false
+	w=CliFeWriter(n: 0,status: 0)
+	if cli_fe_op(s: input,design: b"",p: 0,edit w:,edit dst: dst.as_mut_slice()): return false
+	return w.status==1

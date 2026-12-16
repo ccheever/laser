@@ -57,28 +57,48 @@ body must make that detection fail. The control checks that the selected
 body actually ran. These stock bodies never appear in the measured
 overlay. Worker tests use one thread in the control build too.
 
-## Replaying the evidence
+## Third audit
 
-The full command checks the compiler identity and the path, completion
-status, test names and counts in the version 2 report. A timeout or
-entry error cannot count as a rejected mutant. Each adapter caps
-estimates and geometric growth at u32::MAX before borrowing storage.
-The public bridge still needs each packed loan to fit a u32 length.
+### A-1. Missing Wasm linker
 
-oracle/sweep-inputs.json records two historical inputs. Each key is the
-compiler revision. The replay digest is SHA-256 over the compact JSON
-array of the revision and the path-to-SHA-256 map, with sorted keys.
-The map covers the implementations, vendors, vectors, tests and replay
-code. The other map gives the SHA-256 of each raw sample. The earlier
-inputs are in commit cdea6a9d7c. The new samples used the K and replay
-inputs in 22c45d9e45. Later tests of remaining changes are identified
-in oracle/rechecks.tsv. The check never uses cached samples to skip
-its own mutation list.
+The driver builds the final Wasm suite after generation, integration
+and mutation verification. The final link remains mandatory. The
+evidence writer runs on failure too. A deliberately failed link in the
+Slice driver exited 1 with 1,000,013 comparisons, four stock bypass
+refusals and all 42 named fault witnesses still in the report. All
+three ordinary checks completed the link and executed every Wasm case.
 
-## Results
+### A-3. Differential and integration evidence
 
-All 310 cases passed on each arm and Wasm. The 42 listed faults were
-refused, including SM4. The document comparison matched on 1,000,013
-inputs. The unchanged slice and worker suites passed 5 and 41 tests,
-and all four early returns and four stock-body substitutions were
-detected. The fresh outcome sweep rejected all 40 sampled mutations.
+The pinned generator matched Rust on 1,000,013 documents. The overlay
+replayed 290 vectors and passed five crate and 41 worker tests. Four
+early returns and four stock substitutions were detected. The audit's
+own differential targeted slice_message. Our document count measures
+the TOML projection. The fixed response tests cover message formatting
+and the field probes now exercise actual multi-window payloads.
+
+### Large fields
+
+The overlay uses field handles for Outcome names, expectations, failure
+sites and explanations. Equal single sites share an identity after K
+compares bounded byte windows. K selects the status, formats the report
+and copies or quotes each piece via slice_part. The TOML input, typed
+event graph, packed list of handles and report index still have u32
+limits. The engine and typed conversion boundaries remain partial.
+
+oracle/loans.rs checks split scalars, escapes and literal handle-shaped
+data. oracle/large.rs exercised 4,294,967,309 input bytes. The complete
+payload matched, with the output size and peak RSS in oracle/large.json.
+A whole structural frame still has to fit the K ABI.
+
+### Replay and mutation evidence
+
+The full check passed 290 Rust vectors and 21 additional cases on
+each of the three arms and all 311 in Wasm. The runtime probe entered
+all 37 local implementation functions. The named list refused
+42 changes at the current pin. The compiler, joined suite, tests,
+scripts and individual refusal witnesses are in oracle/faults.json.
+The separate sampled runs retain their original pins and hashes in
+oracle/sweep-inputs.json. Only the edited implementations were sampled
+again, with a fixed-vector fast stage, two jobs and at most 40 faults.
+oracle/rechecks.tsv lists follow-up tests and equivalent changes.

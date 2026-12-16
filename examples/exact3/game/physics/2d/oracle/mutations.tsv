@@ -172,3 +172,9 @@ return a.generation<b.generation	return a.generation>b.generation	arrange	55
 ieee_zero and rate==zero and vn==zero	false	capture	22 45
 f32_to_bits(rate)|f32_to_bits(vn)	f32_to_bits(rate)&f32_to_bits(vn)	capture	22 45
 src.arm>zero	src.arm>=zero	pass	32 33
+gm_v2_neg(edge), origin: p2_vertex(s:, i: 0), radius:)<=zero	gm_v2_neg(edge), origin: p2_vertex(s:, i: 0), radius:)<zero	patch	158
+gm_v2_neg(edge), origin: p2_vertex(s:, i: 0), radius:)<=zero	gm_v2_neg(edge), origin: p2_vertex(s:, i: 0), radius:)<zero	sweep_patch	60
+if not (p2_lowest(s: o, n: edge, origin: p2_vertex(s:, i: 1), radius:)<=zero):	if p2_lowest(s: o, n: edge, origin: p2_vertex(s:, i: 1), radius:)>zero:	cover	9
+if not (p2_lowest(s: o, n: edge, origin: p2_vertex(s:, i: 1), radius:)<=zero):	if not (p2_lowest(s: o, n: edge, origin: p2_vertex(s:, i: 1), radius:)<zero):	cover	4 5
+let left=p2_scan_axes(a:, b:, s: a, o: b, ra:, rb:, sign: one, initial: start)	let left=start	separating_axis	24 48 72 96 120 144 168 169 170 171
+return p2_scan_axes(a:, b:, s: b, o: a, ra:, rb:, sign: -one, initial: left).n	return left.n	separating_axis	0 3 6 9 12 15 18 21

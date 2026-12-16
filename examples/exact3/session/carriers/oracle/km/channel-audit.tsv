@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+channel.lsrk	22	1	h.len<SES_C_HEADER	false	refused	28	if h.len<SES_C_HEADER: return false
+channel.lsrk	41	1	true	false	SURVIVED	73	return true
+channel.lsrk	76	1	prev==0	false	refused	18	if prev==0:
+channel.lsrk	106	1	h[SES_C_MODE]==3	true	refused	22	if h[SES_C_MODE]==3: return 4
+channel.lsrk	117	1	!=	==	refused	17	if h[SES_C_MODE]!=3 or epoch!=h[SES_C_EPOCH]: return false
+channel.lsrk	117	1	!=	==	refused	16	if h[SES_C_MODE]!=3 or epoch!=h[SES_C_EPOCH]: return false
+channel.lsrk	119	1	ok	false	refused	29	if ok:
+channel.lsrk	119	1	ok	true	refused	28	if ok:
+channel.lsrk	126	1	!=	==	refused	17	return h[SES_C_COUNT]!=0
+channel.lsrk	131	1	p==0	true	refused	19	if p==0: return 3
+channel.lsrk	142	1	!=	==	refused	23	if leaf!=0: h[leaf+3]=as_u64(p)
+channel.lsrk	143	1	==	!=	refused	18	if tag==2: h[SES_C_ENDED]=1
+channel.lsrk	143	1	tag==2	false	refused	41	if tag==2: h[SES_C_ENDED]=1
+channel.lsrk	150	1	!=	==	refused	19	if h[SES_C_EPOCH]!=epoch or h[SES_C_ENDED]!=0: return 0
+channel.lsrk	151	1	tag>2	true	refused	28	if tag>2: return 0
+channel.lsrk	153	1	==	!=	refused	29	if tag==0:
+channel.lsrk	155	1	==	!=	refused	18	if leaf==0 or h[leaf+3]!=0: return 0
+channel.lsrk	167	1	after==0	true	refused	18	if after==0:
+channel.lsrk	167	1	after==0	false	refused	35	if after==0:
+channel.lsrk	180	1	!=	==	refused	32	if p!=0: return ses_c_unqueue(edit h:, p:)
+channel.lsrk	180	1	p!=0	false	refused	47	if p!=0: return ses_c_unqueue(edit h:, p:)
+channel.lsrk	191	1	sibling==leaf	false	refused	26	if sibling==leaf: sibling=as_u32(h[parent+3])
+channel.lsrk	202	1	leaf==0	false	refused	22	if leaf==0: return 0
+channel.lsrk	202	1	leaf==0	true	refused	17	if leaf==0: return 0
+channel.lsrk	202	1	==	!=	refused	38	if leaf==0: return 0
+channel.lsrk	205	1	queued>1	true	refused	18	if queued>1:
+channel.lsrk	215	1	mode!=1 and mode!=2	false	refused	32	if mode!=1 and mode!=2: return 0
+channel.lsrk	216	1	==	!=	refused	43	if tag==0:
+channel.lsrk	222	1	mode==1	false	refused	17	if mode==1: return 2
+channel.lsrk	226	1	mode==1	true	refused	26	if mode==1: action+=1
+channel.lsrk	271	1	<	<=	refused	18	if slot<16 or slot>=h.len or h.len-slot<4 or row.len!=5: return 0
+channel.lsrk	271	1	or	and	refused	21	if slot<16 or slot>=h.len or h.len-slot<4 or row.len!=5: return 0
+channel.lsrk	271	1	or	and	refused	30	if slot<16 or slot>=h.len or h.len-slot<4 or row.len!=5: return 0
+channel.lsrk	279	1	p==0	true	refused	19	if p==0:
+channel.lsrk	293	1	i%24==0	false	refused	43	if i%24==0: chunk=as_u32(h[chunk])
+channel.lsrk	305	1	<	<=	refused	32	if slot<16 or slot>=h.len or h.len-slot<4 or row.len!=5: return 0
+channel.lsrk	305	1	or	and	refused	39	if slot<16 or slot>=h.len or h.len-slot<4 or row.len!=5: return 0
+channel.lsrk	306	1	h[slot+1]<=64	true	refused	17	if h[slot+1]<=64: return 0
+channel.lsrk	314	1	==	!=	refused	35	if i%24==0: chunk=as_u32(h[chunk])
+channel.lsrk	323	1	not ses_c_release(edit h:, root:)	true	refused	17	if not ses_c_release(edit h:, root:): return 0

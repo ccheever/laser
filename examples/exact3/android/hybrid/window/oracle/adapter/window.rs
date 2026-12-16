@@ -26,3 +26,15 @@ fn fold_words(x: &[u32]) -> ViewportFold {
         }),
     }
 }
+
+fn boot_message(stage: u32, code: u32, text: &str, fix: &str) -> String {
+    let mut dst = Vec::new();
+    loop {
+        let n = k::ah_window_error(&mut dst, stage, code, text.as_bytes(), fix.as_bytes()).unwrap();
+        assert!(n <= u32::MAX as u64);
+        if n as usize == dst.len() {
+            return String::from_utf8(dst).unwrap();
+        }
+        dst.resize(n as usize, 0);
+    }
+}

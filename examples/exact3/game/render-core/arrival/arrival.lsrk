@@ -1,22 +1,40 @@
-// Reserve bytes for predeclared fixed-width index storage. Zero vertices
-// are passed to the ordinary geometry validator for its own diagnostic.
-@export_abi
-pub fn rc_asset_capacity(stride: u64, vertices,indices: u32) -> u64:
-	if indices==0 or indices>0x3fffffff: return 0x100000000
-	if vertices!=0 and stride>0xffffffff/as_u64(vertices): return 0x100000000
-	return stride*as_u64(vertices)
+pub record RcAssetSize:
+	vertices: u64
+	indices: u32
 
-// Commit only after a successful mirror write. Lanes hold upload bytes,
-// payload writes, epoch and the external-work bit in this order.
+// Widths are issued by the geometry provider. The adapter lends one
+// bounded span at a time, even for layouts longer than the slice ABI.
 @export_abi
-pub fn rc_asset_publish(edit state: Slice[u64], bytes: u64, write,payload: bool) -> bool:
+pub fn rc_asset_stride(edit stride: Slice[u64], widths: Slice[u64], wrap: bool) -> bool:
+	requires stride.len==1
 	facets no_gc, fuel
-	if state.len!=4 or state[2]==0xffffffffffffffff: return false
+	for i in 0..<widths.len:
+		if not wrap and widths[i]>0xffffffffffffffff-stride[0]: return false
+		stride[0]=stride[0]+%widths[i]
+	return true
+
+// The Rust product precedes even the empty-index check. The two
+// sentinels distinguish range refusal from checked multiplication.
+@export_abi
+pub fn rc_asset_capacity(stride: u64, vertices,indices: u32, wrap: bool) -> RcAssetSize:
+	if not wrap and vertices!=0 and stride>0xffffffffffffffff/as_u64(vertices): return RcAssetSize(vertices: 0x100000001,indices: 0)
+	let size=stride*%as_u64(vertices)
+	if size>0xffffffff or indices==0 or indices>0x3fffffff: return RcAssetSize(vertices: 0x100000000,indices: 0)
+	return RcAssetSize(vertices: size,indices: indices*4)
+
+// Match the write order visible to a caller that catches overflow.
+// Lanes are upload bytes, payload writes, epoch and external work.
+@export_abi
+pub fn rc_asset_publish(edit state: Slice[u64], bytes: u64, write,payload,wrap: bool) -> bool:
+	facets no_gc, fuel
+	if state.len!=4: return false
 	if write:
-		if bytes>0xffffffffffffffff-state[0]: return false
-		if payload and state[1]==0xffffffffffffffff: return false
-		state[0]+=bytes
-		if payload: state[1]+=1
+		if not wrap and bytes>0xffffffffffffffff-state[0]: return false
+		state[0]=state[0]+%bytes
+		if payload:
+			if not wrap and state[1]==0xffffffffffffffff: return false
+			state[1]=state[1]+%1
 		state[3]=1
-	state[2]+=1
+	if not wrap and state[2]==0xffffffffffffffff: return false
+	state[2]=state[2]+%1
 	return true

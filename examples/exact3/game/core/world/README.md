@@ -50,7 +50,7 @@ postorder for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 19,077 lines of oracle code include the Rust observers, K replay driver,
+Its 19,089 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. The current runtime
@@ -1180,3 +1180,29 @@ holds a copy in sweeps/. A repeated invocation can verify a matching
 copy under LASER_CACHE_DIR/core-world-sweeps. Any new inputs select
 a fresh run. Invalid receipts fail the check. Set GC_WORLD_RESWEEP=1
 to repeat every fault run when freezing a result.
+
+## Detached typed rows
+
+The shared [batch bridge](../shared/stagebatch.lsrk) combines the
+World column lookup, the [row reader](../shared/rowread.lsrk)
+and Store's [journal](../shared/detached.lsrk). It operates on
+already reserved entity addresses. See [the ownership rules](../EXPORTS.md#typed-staging-and-store-page-install).
+The aggregate harness checks this combination separately from the
+group adapter. The Rust runtime still moves arbitrary typed rows.
+
+The [World transaction](../shared/worldbatch.lsrk) now drives
+the batch bridge from the allocator in this group. A focused
+driver starts with 61 live entities and two free indices.
+It checks both generations, a page transition, a cancelled batch,
+commit order and the full row readback. The comparison runs in
+the aggregate check. Custom game decoders and the live Rust
+entity store still depend on the adapter.
+
+## Retained resource edits
+
+The aggregate [resource editor](../shared/resourceedit.lsrk)
+combines the World guard and first-write rules, K-owned payloads
+and History captures. Its comparison uses original Table, Blob and
+Seen declarations, checkpoint restoration, raw float bits and
+canonical encodings. It covers element assignment in fixed-length
+values. Arbitrary games still supply their own resource behavior.

@@ -54,7 +54,7 @@
             if code != u64::MAX {
                 break code;
             }
-            dst.resize(dst.len().checked_mul(2).unwrap(), 0);
+            dst.resize({ let n = dst.len(); assert!(n < u32::MAX as usize, "graphics buffer at the u32 limit"); n.saturating_mul(2).max(1).min(u32::MAX as usize) }, 0);
         };
         let kind = (code >> 32) as usize;
         let s = std::str::from_utf8(&dst[..(code & 0xffff_ffff) as usize]).unwrap();

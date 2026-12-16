@@ -4,10 +4,13 @@ The audit steer and the current BRIEF use wc -l, giving 2,403 lines
 across these ten files. inventory.csv includes one more terminal row
 per file, giving 2,413. Please update the shared inventory and
 oracle/join.py manifest total together or allow wc counts checked
-against the Rust tree. Direct manifest() currently rejects the first
-wc row, baked.rs. The standalone keys check verifies both conventions
-against the pinned Rust files and passes the inventory units only to
-the staged copy of the shared manifest. The checkout stays untouched.
+against the Rust tree. At 31a620780c the direct manifest rejects faults.rs
+in values (237 vs 238) before reaching baked.rs. The standalone keys
+check verifies both conventions against the pinned Rust files for
+all groups. Only the staged copy of the shared manifest receives
+the inventory units. Ten keys and eight values rows require translation.
+The checkout stays untouched. The shared manifest still needs the lead's
+change for independent callers.
 
 ### Shared imports for keyed.rs at aa4e82d684
 

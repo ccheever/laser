@@ -1,0 +1,16 @@
+{
+  "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "target": "arm64",
+  "owner": "c0c7f62d7bd163930d45989b36c401807b387c9b81031db4cb16113cc341bf39",
+  "shared": "a35b63549e0ea61b13847e232cfb897598e5a0e2389c9432515948a3e88bde12",
+  "driver": "7eddab896b9bd4af2de1558f425e3943a3a43ad5323508eee8a5484e1ccea0cb",
+  "binding": "e901dec43cb69a97d54d8862580ef6b307f008d9311e56ce014e19877a630425",
+  "vectors": {
+    "jobs.bin": "9b048dfbeebb55f503bda43019a9f52dd91bb9609dc9e556fb885f4c0ff66f1b"
+  },
+  "script": "1fce832b7b227a756e139de7ae74323a21a143c22ba1e41c928a465781e8c768",
+  "fast": "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; sed '/^from \"/s/.*//' before schedule_owner.lsrk > prep_schedule.lsrk && \"$LASER\" build prep_schedule.lsrk --release --lean --owner TePrepareSchedule --emit-abi abi && python3 normalize.py && clang -O3 -ffp-contract=off main.c \"$PREP_FIXED\" abi/stable.c -liconv -framework Security -framework CoreFoundation -o trial && ./trial",
+  "full": "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; sed '/^from \"/s/.*//' before schedule_owner.lsrk > prep_schedule.lsrk && \"$LASER\" build prep_schedule.lsrk --release --lean --owner TePrepareSchedule --emit-abi abi && python3 normalize.py && clang -O3 -ffp-contract=off main.c \"$PREP_FIXED\" abi/stable.c -liconv -framework Security -framework CoreFoundation -o trial && ./trial extended",
+  "sample": "bfad940d6036fed700c703e8fe704093073ff0616ffcecbae7a19847c4b60f4e"
+}

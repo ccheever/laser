@@ -48,10 +48,9 @@ class Independent:
             files(h, root / name, name)
         files(h, Path(os.environ["RUST_TREE"]), "reference")
         files(h, root / "../../base/snapshot", "base")
-        # These are installed by the common bridge and release composer.
-        # The standalone shared test harness runs every time.
-        for name in ("diagnostic.py", "diagnostic.rs", "labels.py"):
-            add(h, name, (root / "shared/oracle" / name).read_bytes())
+        # Standalone groups can import shared siblings, adapter scripts
+        # and stored observations. Include the whole parent directory.
+        files(h, root / "shared", "shared")
 
     def key(self, group, join):
         h = self.common.copy()
@@ -63,13 +62,13 @@ class Independent:
             directory = Path(tmp)
             join(directory, [group])
             files(h, directory, "release")
-        # The adapter's shared host loans are explicit in each setup.py.
-        setup = source / "oracle/setup.py"
-        if setup.is_file():
-            text = setup.read_text()
-            for item in (self.root / "shared/oracle").glob("*.rs"):
-                if item.name in text:
-                    add(h, item.name, item.read_bytes())
+        # Exercise the actual multi-group package graph on a cache miss.
+        # Include the other groups' adapters, sources and observations.
+        paired = {"effects": ("flight", "session"),
+                  "flight": ("media", "dialogs", "delta"),
+                  "media": ("delta", "session")}
+        for other in paired.get(group, ()):
+            files(h, self.root / other, other, exclude=("evidence.json",))
         return h.hexdigest()
 
     def restore(self, key, destination):

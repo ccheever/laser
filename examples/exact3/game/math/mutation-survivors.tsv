@@ -11,3 +11,5 @@ scalar.lsrk	49	>	>=	Only signed zeros change the up flag. gm_integral returns th
 scalar.lsrk	87	m>0x3f800000	false	For |x|>1, (1-|x|)/2 is negative and its square root is NaN. NaN inputs also propagate a NaN. Both branches therefore return NaN under the arithmetic class contract.
 scalar.lsrk	172	not (neg and iy+%0xd000000<ix)	true	The extra evaluation has finite negative x and |y/x| at most 2^-26 (including subnormal y). atan returns that tiny magnitude. Adding the 8.743e-8 pi correction stays below the 2^-23 half-ulp of pi, so the signed result is unchanged.
 turn.lsrk	145	bits<0x39800000	false	For |x|<2^-12 the quadrant is zero. The sine polynomial differs from x by less than 2^-26 times |x|, below half an f32 ulp. The cosine differs from 1 by less than 2^-25, so rounds to 1. The sign restoration preserves negative zero.
+shaders/assembly.lsrk	17	4096	4097	The largest fixed input has 2664 bytes and typing only shrinks it. The unused extra byte cannot reach a published range.
+shaders/assembly.lsrk	17	4096	4095	All four pinned inputs fit in 4095 bytes, including the 2664-byte sampling module. Only the local scratch bound changes.

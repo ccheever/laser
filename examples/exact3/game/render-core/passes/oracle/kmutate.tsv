@@ -1,182 +1,201 @@
-file	line	was	became	result	reason
-passes/batch.lsrk	3	and	or	refused	-
-passes/batch.lsrk	3	not	(removed)	refused	-
-passes/batch.lsrk	3	not unchecked and issued!=renderer	true	refused	-
-passes/batch.lsrk	3	!=	==	refused	-
-passes/batch.lsrk	4	!=	==	refused	-
-passes/batch.lsrk	4	or	and	refused	-
-passes/batch.lsrk	4	not pipeline or not geometry or owner!=producer	true	refused	-
-passes/batch.lsrk	4	or	and	refused	-
-passes/batch.lsrk	4	not	(removed)	refused	-
-passes/batch.lsrk	4	not	(removed)	refused	-
-passes/batch.lsrk	9	not	(removed)	refused	-
-passes/batch.lsrk	9	not role	false	refused	-
-passes/batch.lsrk	10	not layout	false	refused	-
-passes/batch.lsrk	10	not	(removed)	refused	-
-passes/batch.lsrk	10	not layout	true	refused	-
-passes/batch.lsrk	17	>	>=	refused	-
-passes/batch.lsrk	17	first>elements or count>elements-first	true	refused	-
-passes/batch.lsrk	17	>	>=	refused	-
-passes/batch.lsrk	18	count==0	false	refused	-
-passes/batch.lsrk	18	count==0	true	refused	-
-passes/batch.lsrk	18	==	!=	refused	-
-passes/batch.lsrk	23	false	true	refused	-
-passes/batch.lsrk	23	not inside	true	refused	-
-passes/batch.lsrk	23	not	(removed)	refused	-
-passes/batch.lsrk	23	not inside	false	refused	-
-passes/batch.lsrk	24	<	<=	refused	-
-passes/batch.lsrk	24	base<0x80000000	true	refused	-
-passes/batch.lsrk	24	base<0x80000000	false	refused	-
-passes/batch.lsrk	25	<	<=	refused	-
-passes/batch.lsrk	27	and	or	refused	-
-passes/batch.lsrk	32	!=	==	refused	-
-passes/batch.lsrk	32	spans.len%2!=0	false	refused	-
-passes/batch.lsrk	32	spans.len%2!=0	true	refused	-
-passes/batch.lsrk	33	not phased or not deferred	false	refused	-
-passes/batch.lsrk	33	not phased or not deferred	true	refused	-
-passes/batch.lsrk	33	not	(removed)	refused	-
-passes/batch.lsrk	33	or	and	refused	-
-passes/batch.lsrk	38	<	<=	refused	-
-passes/batch.lsrk	38	b<a	true	refused	-
-passes/batch.lsrk	38	b<a	false	refused	-
-passes/lit.lsrk	7	state.len!=2 or op>3	false	refused	-
-passes/lit.lsrk	7	state.len!=2 or op>3	true	refused	-
-passes/lit.lsrk	7	or	and	refused	-
-passes/lit.lsrk	7	>	>=	refused	-
-passes/lit.lsrk	8	==	!=	refused	-
-passes/lit.lsrk	8	op==3	true	refused	-
-passes/lit.lsrk	13	view<64	true	refused	-
-passes/lit.lsrk	14	op==2	false	refused	-
-passes/lit.lsrk	14	==	!=	refused	-
-passes/lit.lsrk	15	!=	==	refused	-
-passes/lit.lsrk	15	(state[0]&bit)!=0	true	refused	-
-passes/lit.lsrk	15	(state[0]&bit)!=0	false	refused	-
-passes/lit.lsrk	17	==	!=	refused	-
-passes/lit.lsrk	17	op==1	true	refused	-
-passes/lit.lsrk	21	bit==0	false	refused	-
-passes/lit.lsrk	21	bit==0	true	refused	-
-passes/lit.lsrk	21	==	!=	refused	-
-passes/lit.lsrk	22	not drop_wide	true	refused	-
-passes/lit.lsrk	22	not	(removed)	refused	-
-passes/lit.lsrk	22	not drop_wide	false	refused	-
-passes/lit.lsrk	24	not	(removed)	refused	-
-passes/lit.lsrk	24	and	or	refused	-
-passes/lit.lsrk	24	not posted and not drop_post	false	refused	-
-passes/lit.lsrk	26	and	or	refused	-
-passes/lit.lsrk	26	!=	==	refused	-
-passes/lit.lsrk	26	code!=0 and state[1]==0	false	refused	-
-passes/lit.lsrk	26	code!=0 and state[1]==0	true	refused	-
-passes/lit.lsrk	33	!=	==	refused	-
-passes/lit.lsrk	33	!=	==	refused	-
-passes/lit.lsrk	33	code!=177 and code!=179	true	refused	-
-passes/lit.lsrk	33	and	or	refused	-
-passes/lit.lsrk	33	code!=177 and code!=179	false	refused	-
-passes/lit.lsrk	39	<	<=	refused	-
-passes/lit.lsrk	43	==	!=	refused	-
-passes/lit.lsrk	45	code==177	false	refused	-
-passes/lit.lsrk	45	code==177	true	refused	-
-passes/lit.lsrk	47	<	<=	refused	-
-passes/lit.lsrk	47	dst.len<size	false	refused	-
-passes/lit.lsrk	52	code==177	false	refused	-
-passes/lit.lsrk	52	code==177	true	refused	-
-passes/pixel.lsrk	5	<	<=	refused	-
-passes/pixel.lsrk	5	rect.len<4	false	refused	-
-passes/pixel.lsrk	5	rect.len<4	true	refused	-
-passes/pixel.lsrk	8	integer	true	refused	-
-passes/pixel.lsrk	8	integer	false	refused	-
-passes/pixel.lsrk	9	==	!=	refused	-
-passes/pixel.lsrk	9	cols==0 or rows==0	true	refused	-
-passes/pixel.lsrk	9	or	and	refused	-
-passes/pixel.lsrk	9	==	!=	refused	-
-passes/pixel.lsrk	9	cols==0 or rows==0	false	refused	-
-passes/pixel.lsrk	10	width<cols or height<rows	true	refused	-
-passes/pixel.lsrk	10	<	<=	refused	-
-passes/pixel.lsrk	10	width<cols or height<rows	false	refused	-
-passes/pixel.lsrk	10	or	and	refused	-
-passes/pixel.lsrk	12	height/rows<scale	true	refused	-
-passes/pixel.lsrk	12	<	<=	SURVIVED	When height divided by rows equals the current scale, assigning that same quotient leaves both dimensions and offsets unchanged.
-passes/pixel.lsrk	12	height/rows<scale	false	refused	-
-passes/pixel.lsrk	23	not	(removed)	refused	-
-passes/pixel.lsrk	23	or	and	refused	-
-passes/pixel.lsrk	23	and	or	refused	-
-passes/pixel.lsrk	23	and	or	refused	-
-passes/pixel.lsrk	23	not	(removed)	refused	-
-passes/pixel.lsrk	28	first	true	refused	-
-passes/pixel.lsrk	28	first	false	refused	-
-passes/pixel.lsrk	29	tile or screen	false	refused	-
-passes/pixel.lsrk	29	or	and	refused	-
-passes/pixel.lsrk	29	tile or screen	true	refused	-
-passes/pixel.lsrk	30	scene	false	refused	-
-passes/pixel.lsrk	30	scene	true	refused	-
-passes/pixel.lsrk	31	colour_only	true	refused	-
-passes/pixel.lsrk	33	and	or	refused	-
-passes/pixel.lsrk	33	not	(removed)	refused	-
-passes/pixel.lsrk	33	not colour_only and same_depth	false	refused	-
-passes/pixel.lsrk	33	not colour_only and same_depth	true	refused	-
-passes/pixel.lsrk	34	clear	false	refused	-
-passes/pixel.lsrk	34	clear	true	refused	-
-passes/pixel.lsrk	35	and	or	refused	-
-passes/pixel.lsrk	35	scene and same_camera	false	refused	-
-passes/pixel.lsrk	35	scene and same_camera	true	refused	-
-passes/pixel.lsrk	40	and	or	refused	-
-passes/post.lsrk	3	pair	true	refused	-
-passes/post.lsrk	3	pair	false	refused	-
-passes/post.lsrk	4	encoded_only	false	refused	-
-passes/post.lsrk	4	encoded_only	true	refused	-
-passes/post.lsrk	4	0x100000000	0x100000001	refused	-
-passes/post.lsrk	4	0x100000000	0xffffffff	refused	-
-passes/post.lsrk	5	linear	true	refused	-
-passes/post.lsrk	5	linear	false	refused	-
-passes/post.lsrk	10	not	(removed)	refused	-
-passes/post.lsrk	10	and	or	refused	-
-passes/post.lsrk	10	and	or	refused	-
-passes/post.lsrk	10	not	(removed)	refused	-
-passes/post.lsrk	14	not	(removed)	refused	-
-passes/post.lsrk	14	or	and	refused	-
-passes/post.lsrk	14	and	or	refused	-
-passes/post.lsrk	14	or	and	refused	-
-passes/post.lsrk	14	and	or	refused	-
-passes/post.lsrk	14	and	or	refused	-
-passes/post.lsrk	18	and	or	refused	-
-passes/post.lsrk	18	or	and	refused	-
-passes/post.lsrk	18	and	or	refused	-
-passes/phases.lsrk	2	+	-	refused	-
-passes/phases.lsrk	2	+	-	refused	-
-passes/phases.lsrk	2	+	-	refused	-
-passes/phases.lsrk	2	+	-	refused	-
-passes/phases.lsrk	9	matrix.len!=16 or ends.len!=6	false	refused	-
-passes/phases.lsrk	9	matrix.len!=16 or ends.len!=6	true	refused	-
-passes/phases.lsrk	9	!=	==	refused	-
-passes/phases.lsrk	9	or	and	refused	-
-passes/phases.lsrk	9	!=	==	refused	-
-passes/phases.lsrk	16	>	>=	refused	-
-passes/phases.lsrk	16	w>0.0	false	refused	-
-passes/phases.lsrk	16	w>0.0	true	refused	-
-passes/phases.lsrk	18	!=	==	refused	-
-passes/phases.lsrk	18	(bits>>31)!=0	false	refused	-
-passes/phases.lsrk	18	(bits>>31)!=0	true	refused	-
-passes/phases.lsrk	18	>>	<<	refused	-
-passes/phases.lsrk	19	<	<=	refused	-
-passes/phases.lsrk	20	f32_from_bits(ends[i])!=f32_from_bits(ends[i+3])	false	refused	-
-passes/phases.lsrk	20	f32_from_bits(ends[i])!=f32_from_bits(ends[i+3])	true	refused	-
-passes/phases.lsrk	20	!=	==	refused	-
-passes/phases.lsrk	20	|	&	refused	-
-passes/phases.lsrk	25	or	and	refused	-
-passes/phases.lsrk	25	not	(removed)	refused	-
-passes/phases.lsrk	25	and	or	refused	-
-passes/phases.lsrk	25	and	or	refused	-
-passes/phases.lsrk	25	and	or	refused	-
-passes/phases.lsrk	29	==	!=	refused	-
-passes/phases.lsrk	29	ordinary==count and fitted==0	true	refused	-
-passes/phases.lsrk	29	==	!=	refused	-
-passes/phases.lsrk	29	ordinary==count and fitted==0	false	refused	-
-passes/phases.lsrk	29	and	or	refused	-
-passes/phases.lsrk	30	or	and	refused	-
-passes/phases.lsrk	30	reads or (fitted!=0 and fitted!=ordinary)	false	refused	-
-passes/phases.lsrk	30	!=	==	refused	-
-passes/phases.lsrk	30	reads or (fitted!=0 and fitted!=ordinary)	true	refused	-
-passes/phases.lsrk	30	and	or	refused	-
-passes/phases.lsrk	30	!=	==	refused	-
-passes/phases.lsrk	31	==	!=	refused	-
-passes/phases.lsrk	31	fitted==0	true	refused	-
-passes/phases.lsrk	31	fitted==0	false	refused	-
+file	line	was	became	result
+passes/batch.lsrk	3	and	or	refused
+passes/batch.lsrk	3	not unchecked and issued!=renderer	false	refused
+passes/batch.lsrk	3	!=	==	refused
+passes/batch.lsrk	4	not	(removed)	refused
+passes/batch.lsrk	4	not pipeline or not geometry or owner!=producer	true	refused
+passes/batch.lsrk	9	not role	false	refused
+passes/batch.lsrk	17	>	>=	refused
+passes/batch.lsrk	17	or	and	refused
+passes/batch.lsrk	18	count==0	false	refused
+passes/batch.lsrk	23	false	true	refused
+passes/batch.lsrk	24	base<0x80000000	false	refused
+passes/batch.lsrk	32	spans.len%2!=0	true	refused
+passes/batch.lsrk	32	!=	==	refused
+passes/batch.lsrk	33	not phased or not deferred	false	refused
+passes/batch.lsrk	53	op==3	false	refused
+passes/batch.lsrk	57	op==2	true	refused
+passes/batch.lsrk	60	>	>=	refused
+passes/batch.lsrk	60	or	and	refused
+passes/batch.lsrk	60	>	>=	refused
+passes/batch.lsrk	73	false	true	refused
+passes/batch.lsrk	73	or	and	refused
+passes/batch.lsrk	73	!=	==	refused
+passes/batch.lsrk	74	!=	==	refused
+passes/batch.lsrk	74	a.pipeline!=b.pipeline or a.base_vertex!=b.base_vertex	true	refused
+passes/batch.lsrk	74	false	true	refused
+passes/batch.lsrk	75	!=	==	refused
+passes/batch.lsrk	77	==	!=	refused
+passes/batch.lsrk	77	and	or	refused
+passes/batch.lsrk	77	a.has_range==1 and (a.first!=b.first or a.count!=b.count)	true	refused
+passes/batch.lsrk	77	!=	==	refused
+passes/batch.lsrk	78	!=	==	refused
+passes/batch.lsrk	78	false	true	refused
+passes/batch.lsrk	78	!=	==	refused
+passes/batch.lsrk	78	==	!=	refused
+passes/batch.lsrk	79	<=	<	refused
+passes/batch.lsrk	79	and	or	refused
+passes/batch.lsrk	83	==	!=	refused
+passes/batch.lsrk	89	producer!=plan.producer or value.indexed>1 or value.deferred>1	false	refused
+passes/batch.lsrk	89	>	>=	refused
+passes/batch.lsrk	89	producer!=plan.producer or value.indexed>1 or value.deferred>1	true	refused
+passes/lit.lsrk	7	state.len!=2 or op>3	false	refused
+passes/lit.lsrk	7	state.len!=2 or op>3	true	refused
+passes/lit.lsrk	7	or	and	refused
+passes/lit.lsrk	7	>	>=	refused
+passes/lit.lsrk	8	==	!=	refused
+passes/lit.lsrk	8	op==3	true	refused
+passes/lit.lsrk	13	view<64	true	refused
+passes/lit.lsrk	14	op==2	false	refused
+passes/lit.lsrk	14	==	!=	refused
+passes/lit.lsrk	15	!=	==	refused
+passes/lit.lsrk	15	(state[0]&bit)!=0	true	refused
+passes/lit.lsrk	15	(state[0]&bit)!=0	false	refused
+passes/lit.lsrk	17	==	!=	refused
+passes/lit.lsrk	17	op==1	true	refused
+passes/lit.lsrk	21	bit==0	false	refused
+passes/lit.lsrk	21	bit==0	true	refused
+passes/lit.lsrk	21	==	!=	refused
+passes/lit.lsrk	22	not drop_wide	true	refused
+passes/lit.lsrk	22	not	(removed)	refused
+passes/lit.lsrk	22	not drop_wide	false	refused
+passes/lit.lsrk	24	not	(removed)	refused
+passes/lit.lsrk	24	and	or	refused
+passes/lit.lsrk	24	not posted and not drop_post	false	refused
+passes/lit.lsrk	26	and	or	refused
+passes/lit.lsrk	26	!=	==	refused
+passes/lit.lsrk	26	code!=0 and state[1]==0	false	refused
+passes/lit.lsrk	26	code!=0 and state[1]==0	true	refused
+passes/lit.lsrk	33	!=	==	refused
+passes/lit.lsrk	33	!=	==	refused
+passes/lit.lsrk	33	code!=177 and code!=179	true	refused
+passes/lit.lsrk	33	and	or	refused
+passes/lit.lsrk	33	code!=177 and code!=179	false	refused
+passes/lit.lsrk	39	<	<=	refused
+passes/lit.lsrk	43	==	!=	refused
+passes/lit.lsrk	45	code==177	false	refused
+passes/lit.lsrk	45	code==177	true	refused
+passes/lit.lsrk	47	<	<=	refused
+passes/lit.lsrk	47	dst.len<size	false	refused
+passes/lit.lsrk	52	code==177	false	refused
+passes/lit.lsrk	52	code==177	true	refused
+passes/pixel.lsrk	5	rect.len<4	false	refused
+passes/pixel.lsrk	10	or	and	refused
+passes/pixel.lsrk	12	height/rows<scale	true	refused
+passes/pixel.lsrk	28	first	true	refused
+passes/pixel.lsrk	40	and	or	refused
+passes/pixel.lsrk	57	tag!=1	true	refused
+passes/pixel.lsrk	57	!=	==	refused
+passes/pixel.lsrk	58	hole==cap	false	refused
+passes/pixel.lsrk	59	tag==0	true	refused
+passes/pixel.lsrk	62	as_u32(keys[slot]&0xffffffff)==view	false	refused
+passes/pixel.lsrk	74	>	>=	refused
+passes/pixel.lsrk	75	not remove	false	refused
+passes/pixel.lsrk	76	grid.width==0 or grid.height==0	false	refused
+passes/pixel.lsrk	76	or	and	refused
+passes/pixel.lsrk	77	grid.integer_scale>1 or grid.snapping>1	true	refused
+passes/pixel.lsrk	77	>	>=	refused
+passes/pixel.lsrk	78	==	!=	refused
+passes/pixel.lsrk	78	width!=0 and height!=0 and grid.integer_scale==1	false	refused
+passes/pixel.lsrk	81	==	!=	refused
+passes/pixel.lsrk	81	at<cap and (keys[at]>>32)==1	true	refused
+passes/pixel.lsrk	83	remove	true	refused
+passes/pixel.lsrk	83	remove	false	refused
+passes/pixel.lsrk	84	used==0	true	refused
+passes/pixel.lsrk	88	prior.width==grid.width and prior.height==grid.height and prior.integer_scale==grid.integer_scale and prior.bars==grid.bars and prior.snapping==grid.snapping	true	refused
+passes/pixel.lsrk	88	==	!=	refused
+passes/pixel.lsrk	88	==	!=	refused
+passes/pixel.lsrk	92	used>=cap/2 and cap!=0xffffffff	true	refused
+passes/pixel.lsrk	94	size<8	false	refused
+passes/pixel.lsrk	94	<	<=	SURVIVED
+passes/pixel.lsrk	107	or	and	refused
+passes/pixel.lsrk	107	keys.len!=grids.len or ids.len!=dst.len or ids.len<=keys.len	true	refused
+passes/pixel.lsrk	109	<	<=	refused
+passes/pixel.lsrk	119	==	!=	refused
+passes/pixel.lsrk	125	<	<=	refused
+passes/pixel.lsrk	125	!=	==	refused
+passes/pixel.lsrk	125	or	and	refused
+passes/pixel.lsrk	129	true	false	refused
+passes/pixel.lsrk	136	or	and	refused
+passes/pixel.lsrk	137	not clear or earlier	false	refused
+passes/pixel.lsrk	138	dst.len<4	false	refused
+passes/post.lsrk	4	encoded_only	false	refused
+passes/post.lsrk	4	encoded_only	true	refused
+passes/post.lsrk	5	linear	true	refused
+passes/post.lsrk	5	linear	false	refused
+passes/post.lsrk	10	not	(removed)	refused
+passes/post.lsrk	10	and	or	refused
+passes/post.lsrk	10	not	(removed)	refused
+passes/post.lsrk	14	and	or	refused
+passes/post.lsrk	14	and	or	refused
+passes/post.lsrk	26	a.tag!=b.tag	true	refused
+passes/post.lsrk	26	!=	==	refused
+passes/post.lsrk	28	==	!=	refused
+passes/post.lsrk	35	before>old.len or after>fresh.len	false	refused
+passes/post.lsrk	35	before>old.len or after>fresh.len	true	refused
+passes/post.lsrk	35	>	>=	refused
+passes/post.lsrk	37	==	!=	refused
+passes/post.lsrk	38	!=	==	refused
+passes/post.lsrk	41	!=	==	refused
+passes/post.lsrk	42	after==0	false	refused
+passes/post.lsrk	42	==	!=	refused
+passes/post.lsrk	45	target.tag>3	false	refused
+passes/post.lsrk	45	>	>=	refused
+passes/post.lsrk	46	target.tag!=0	false	refused
+passes/post.lsrk	46	target.tag!=0	true	refused
+passes/post.lsrk	46	!=	==	refused
+passes/post.lsrk	49	>	>=	refused
+passes/post.lsrk	49	>	>=	refused
+passes/post.lsrk	49	prior.tag>3 or colour_only[i]>1	false	refused
+passes/post.lsrk	49	or	and	refused
+passes/post.lsrk	50	prior.tag!=0	true	refused
+passes/post.lsrk	51	or	and	refused
+passes/post.lsrk	51	==	!=	refused
+passes/post.lsrk	52	false	true	refused
+passes/post.lsrk	54	rc_pass_same_target(a: prior,b: fresh[j])	true	refused
+passes/post.lsrk	54	rc_pass_same_target(a: prior,b: fresh[j])	false	refused
+passes/post.lsrk	55	true	false	refused
+passes/post.lsrk	57	not retained	true	refused
+passes/post.lsrk	57	not retained	false	refused
+passes/post.lsrk	64	same_owner and same_look	false	refused
+passes/post.lsrk	64	and	or	refused
+passes/phases.lsrk	9	!=	==	refused
+passes/phases.lsrk	9	matrix.len!=16 or ends.len!=6	true	refused
+passes/phases.lsrk	16	w>0.0	false	refused
+passes/phases.lsrk	18	(bits>>31)!=0	false	refused
+passes/phases.lsrk	20	!=	==	refused
+passes/phases.lsrk	25	or	and	refused
+passes/phases.lsrk	25	and	or	refused
+passes/phases.lsrk	25	and	or	refused
+passes/phases.lsrk	29	ordinary==count and fitted==0	true	refused
+passes/phases.lsrk	29	ordinary==count and fitted==0	false	refused
+passes/phases.lsrk	30	!=	==	refused
+passes/phases.lsrk	30	or	and	refused
+passes/phases.lsrk	30	!=	==	refused
+passes/phases.lsrk	31	==	!=	refused
+passes/phases.lsrk	31	fitted==0	true	refused
+passes/phases.lsrk	31	fitted==0	false	refused
+passes/phases.lsrk	49	>	>=	refused
+passes/phases.lsrk	49	count>4 or ordinary>count or tiles.len>64	true	refused
+passes/phases.lsrk	50	and	or	refused
+passes/phases.lsrk	50	!=	==	refused
+passes/phases.lsrk	50	choice!=2 and choice!=3	true	refused
+passes/phases.lsrk	50	choice!=2 and choice!=3	false	refused
+passes/phases.lsrk	52	==	!=	refused
+passes/phases.lsrk	55	<	<=	refused
+passes/phases.lsrk	57	>=	>	refused
+passes/phases.lsrk	57	<	<=	refused
+passes/phases.lsrk	57	or	and	refused
+passes/phases.lsrk	57	target<ordinary or target>=count	true	refused
+passes/phases.lsrk	59	(seen&bit)!=0	true	refused
+passes/phases.lsrk	61	steps.len<needed	true	refused
+passes/phases.lsrk	63	<	<=	refused
+passes/phases.lsrk	66	<	<=	refused
+passes/phases.lsrk	68	<	<=	refused
+passes/phases.lsrk	69	tiles[j]!=i	false	refused
+passes/phases.lsrk	69	tiles[j]!=i	true	refused
+passes/phases.lsrk	71	==	!=	refused
+passes/phases.lsrk	71	n==first or clear_every	false	refused
+passes/phases.lsrk	71	n==first or clear_every	true	refused
+passes/phases.lsrk	71	or	and	refused
+passes/phases.lsrk	74	==	!=	refused

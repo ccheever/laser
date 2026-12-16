@@ -1,0 +1,116 @@
+{
+  "workload": "2M settled offers",
+  "samples": [
+    [
+      {
+        "arm": "rust",
+        "ns": 4168667,
+        "checksum": "15648492187.5",
+        "peak_rss": 1671168
+      },
+      {
+        "arm": "rust",
+        "ns": 2460250,
+        "checksum": "15648492187.5",
+        "peak_rss": 1671168
+      }
+    ],
+    [
+      {
+        "arm": "rust",
+        "ns": 4165375,
+        "checksum": "15648492187.5",
+        "peak_rss": 1671168
+      },
+      {
+        "arm": "k",
+        "ns": 3052334,
+        "checksum": "15648492187.5",
+        "peak_rss": 1671168
+      }
+    ],
+    [
+      {
+        "arm": "k",
+        "ns": 7048917,
+        "checksum": "15648492187.5",
+        "peak_rss": 1671168
+      },
+      {
+        "arm": "rust",
+        "ns": 4360709,
+        "checksum": "15648492187.5",
+        "peak_rss": 1671168
+      }
+    ],
+    [
+      {
+        "arm": "rust",
+        "ns": 4350208,
+        "checksum": "15648492187.5",
+        "peak_rss": 1671168
+      },
+      {
+        "arm": "k",
+        "ns": 8583500,
+        "checksum": "15648492187.5",
+        "peak_rss": 1671168
+      }
+    ],
+    [
+      {
+        "arm": "k",
+        "ns": 3041375,
+        "checksum": "15648492187.5",
+        "peak_rss": 1671168
+      },
+      {
+        "arm": "rust",
+        "ns": 1803125,
+        "checksum": "15648492187.5",
+        "peak_rss": 1671168
+      }
+    ],
+    [
+      {
+        "arm": "rust",
+        "ns": 4097875,
+        "checksum": "15648492187.5",
+        "peak_rss": 1671168
+      },
+      {
+        "arm": "k",
+        "ns": 7925959,
+        "checksum": "15648492187.5",
+        "peak_rss": 1671168
+      }
+    ],
+    [
+      {
+        "arm": "k",
+        "ns": 6518167,
+        "checksum": "15648492187.5",
+        "peak_rss": 1671168
+      },
+      {
+        "arm": "rust",
+        "ns": 2356667,
+        "checksum": "15648492187.5",
+        "peak_rss": 1671168
+      }
+    ]
+  ],
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "rss_units": "bytes",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "commands": [
+    "$LASER build bench.lsrk --release --lean --target=native64 --emit-abi api",
+    "clang -O3 -ffp-contract=off -c api/bench.c -o bench.o",
+    "ar rcs libbench.a bench.o",
+    "rustc --edition=2021 --crate-type=rlib --crate-name engine_k -O -L native=. -l static=bench api/bench.rs -o libbench_k.rlib",
+    "rustc --edition=2021 -O time.rs --extern engine_k=libbench_k.rlib -L native=. -o measure",
+    "rustc --version"
+  ]
+}

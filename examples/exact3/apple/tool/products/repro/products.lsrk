@@ -1,0 +1,4 @@
+// Stamp owns the lock and the publication body returned to this caller.
+pub fn at_products_stamp_wait(prebuilt_symbols: Slice[u8]) -> bool:
+	facets fuel
+	return base_find(s: prebuilt_symbols, needle: b"fn at_prebuilt_stamp(", start: 0)<0

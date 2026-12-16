@@ -1,107 +1,181 @@
 file	line	was	became	reason
-game.lsrk	4	< or 12	<= or 13	At exactly 12 bytes the row count is zero or the first key length is absent. Both paths refuse.
-game.lsrk	9	< or 4	<= or 5	Exactly four bytes allow only the key length. The mandatory row and manifest cannot follow.
+activity.lsrk	38	<	<=	At pos==path.len at_path_part returns start==path.len and the loop breaks before using it.
+activity.lsrk	46	>	>=	at_path_part never yields an empty part, so a==b does not occur; both branches would return result anyway.
+delivery_fixture.lsrk	24	32	33	The extra byte hexes into role[64] and role[65]; the next two lines overwrite both.
+delivery_fixture.lsrk	27	2	1	Unreachable after pair.len==64: base_sha256 into 32 bytes, at_hex into a large enough buffer and sc_pair_sign on a 64-byte pair with a 64-byte destination cannot fail.
+delivery_fixture.lsrk	27	2	3	Unreachable after pair.len==64: base_sha256 into 32 bytes, at_hex into a large enough buffer and sc_pair_sign on a 64-byte pair with a 64-byte destination cannot fail.
+delivery_fixture.lsrk	28	2	1	Unreachable after pair.len==64: base_sha256 into 32 bytes, at_hex into a large enough buffer and sc_pair_sign on a 64-byte pair with a 64-byte destination cannot fail.
+delivery_fixture.lsrk	28	2	3	Unreachable after pair.len==64: base_sha256 into 32 bytes, at_hex into a large enough buffer and sc_pair_sign on a 64-byte pair with a 64-byte destination cannot fail.
+delivery_fixture.lsrk	30	2	1	Unreachable after pair.len==64: base_sha256 into 32 bytes, at_hex into a large enough buffer and sc_pair_sign on a 64-byte pair with a 64-byte destination cannot fail.
+delivery_fixture.lsrk	30	2	3	Unreachable after pair.len==64: base_sha256 into 32 bytes, at_hex into a large enough buffer and sc_pair_sign on a 64-byte pair with a 64-byte destination cannot fail.
+delivery_fixture.lsrk	31	1024	1023	The signed root is at most 879 bytes (20-digit times).
+delivery_fixture.lsrk	31	1024	1025	The signed root is at most 879 bytes (20-digit times).
+delivery_fixture.lsrk	42	64	65	The signer writes 64 bytes. The 65th hexes to bytes p+128 and p+129: the first is overwritten by the newline and the second lies outside the take.
+delivery_fixture.lsrk	43	2	1	Unreachable after pair.len==64: base_sha256 into 32 bytes, at_hex into a large enough buffer and sc_pair_sign on a 64-byte pair with a 64-byte destination cannot fail.
+delivery_fixture.lsrk	43	2	3	Unreachable after pair.len==64: base_sha256 into 32 bytes, at_hex into a large enough buffer and sc_pair_sign on a 64-byte pair with a 64-byte destination cannot fail.
+delivery_fixture.lsrk	46	2	1	Unreachable after pair.len==64: base_sha256 into 32 bytes, at_hex into a large enough buffer and sc_pair_sign on a 64-byte pair with a 64-byte destination cannot fail.
+delivery_fixture.lsrk	46	2	3	Unreachable after pair.len==64: base_sha256 into 32 bytes, at_hex into a large enough buffer and sc_pair_sign on a 64-byte pair with a 64-byte destination cannot fail.
+delivery_fixture.lsrk	55	<	<=	With exactly pre+post bytes the quoted root (at least 2 bytes) leaves too little for post, and line 60 returns the same -1.
+delivery_fixture.lsrk	58	0	1	base_quote writes at least the two quotes, so n is never 0.
+delivery_fixture.lsrk	58	<	<=	base_quote writes at least the two quotes, so n is never 0.
+dex.lsrk	20	0	1	shift is a multiple of 7, so shift>1 and shift>0 agree. (The b==0 literal on the same line is refused by the \x83\x01 length vector.)
+dex.lsrk	54	56320	56319	56319 is a high surrogate, which the branch before this one takes; the else-if never sees it.
+dex.lsrk	65	0	1	base_encode_scalar returns the position after at least one written byte, never 0.
+dex.lsrk	65	<	<=	base_encode_scalar returns the position after at least one written byte, never 0.
+dex.lsrk	74	+	-	The raw span keys the duplicate check. Every accepted descriptor ends ";" then NUL and begins with its ULEB unit count, so two spans that agree up to their last ";" name the same class. Dropping the final one or two bytes does not change which spans match.
+dex.lsrk	74	1	0	The raw span keys the duplicate check. Every accepted descriptor ends ";" then NUL and begins with its ULEB unit count, so two spans that agree up to their last ";" name the same class. Dropping the final one or two bytes does not change which spans match.
+dex.lsrk	108	>	>=	At start==dex.len a nonzero count fails count>(dex.len-start)/width in the same condition, with the same arguments.
+dex.lsrk	115	0	1	Read only on the zero-class path, where the adapter and at_defines use the count alone; every other path overwrites both words before returning.
+dex.lsrk	115	1	2	Read only on the zero-class path, where the adapter and at_defines use the count alone; every other path overwrites both words before returning.
+dex.lsrk	138	5	4	With four words at_dex refuses with the same 26 on its first line.
+dex.lsrk	152	2166136261	2166136260	The hash only chooses the first probe slot. Any hash gives the same answers with linear probing over 2n+1 slots.
+dex.lsrk	152	2166136261	2166136262	The hash only chooses the first probe slot. Any hash gives the same answers with linear probing over 2n+1 slots.
+dex.lsrk	153	16777619	16777618	The hash only chooses the first probe slot. Any hash gives the same answers with linear probing over 2n+1 slots.
+dex.lsrk	153	16777619	16777620	The hash only chooses the first probe slot. Any hash gives the same answers with linear probing over 2n+1 slots.
+dex.lsrk	160	0	1	Insertion and lookup follow the same probe sequence, and 2n+1 slots never fill, so starting the wrap at slot 1 finds the same duplicates.
+game.lsrk	4	12	13	At exactly 12 bytes the row count is zero or the first key length is absent. Both paths refuse.
+game.lsrk	4	<	<=	At exactly 12 bytes the row count is zero or the first key length is absent. Both paths refuse.
+game.lsrk	9	4	5	Exactly four bytes allow only the key length. The mandatory row and manifest cannot follow.
+game.lsrk	9	<	<=	Exactly four bytes allow only the key length. The mandatory row and manifest cannot follow.
 game.lsrk	12	>	>=	A key that consumes all remaining bytes leaves no row payload. The next guard refuses.
-game.lsrk	14	< or 44	<= or 45	An exact 44-byte remainder leaves no space for the manifest even if the word count is zero.
-game.lsrk	22	>	>=	An ABI name ending eight bytes before EOF leaves a count without its required payload. The final condition refuses.
-game.lsrk	47	first i>=0	i>0 or i>=1	At marker index zero the preceding span is empty. It cannot contain Signer. The second comparison on the line is refused (checked by hand: >=1 fails the signer vectors).
-manifest.lsrk	28	<=	<	The next conjunct requires at least five bytes after first. Equality cannot enter the block.
-verify.lsrk	3	<<32	<<31	Refused outside the K replay: the 3 GiB sparse signature case in oracle/parts.rs main (64-bit hosts) gives a block a reader with this shift would accept. Below 2 GiB the high word only appears in lengths larger than the data, which both programs refuse.
-verify.lsrk	10	row.len<3	row.len<2	at_footer, called next, refuses a row shorter than 3 itself.
-verify.lsrk	34	directory<32	directory<31	At directory 31 the length word must be at least 24 and at most 23 at once, so both programs return 0.
-verify.lsrk	36	n<24	n<23	The audit's M2. At n=23 the start word and the footer word overlap at byte directory-24, which would have to hold 0x17 and 0x00 at once.
-verify.lsrk	48	pos>limit	pos>=limit	At pos==limit the next clause limit-pos<30 refuses the entry.
-verify.lsrk	57	take(12)	take(13)	Byte 13 of the window is the low byte of the name length in both headers; the next line refuses the same entries when it differs.
-verify.lsrk	90	align<16384	align<16383	16383 is not a power of two; the next clause refuses it.
-verify.lsrk	90	align&(align-1)	align&(align-2)	For every align of at least 4 the two expressions are zero for the same values (powers of two); smaller aligns are refused first.
-verify.lsrk	113	FixedArray[u32,6]	FixedArray[u32,5] or [u32,7]	Scratch row for at_directory, which needs three words.
-verify.lsrk	114	low: 3,high: 6	low: 2 or high: 7	at_measure_parts refuses the same counts outside 3 to 6 with the same status 1.
-verify.lsrk	117	status==4 or status==6	true	Only statuses 4 and 6 publish problem; the offset is unread for every other status.
-verify.lsrk	127	FixedArray[u32,6]	FixedArray[u32,7]	A larger scratch row.
-verify.lsrk	134	FixedArray[u64,7]	FixedArray[u64,8]	A larger accumulator; slot 7 is never written or read.
-verify.lsrk	137	central.len<46	central.len<45	at_entry refuses a central record shorter than 46 bytes with the same status 1.
-verify.lsrk	159	seen&40	seen&41	Bit 0 (an unexpected name) returns 6 before this line, so it is never set here.
-verify.lsrk	161	seen&64	seen&65	Bit 0 is never set here, as above.
-verify.lsrk	191	FixedArray[u64,1]	FixedArray[u64,2]	A larger span buffer; at_extract_ok requires exactly one value either way (a second value makes at_attribute return 2, not 1).
-verify.lsrk	199	offset>=data.len	offset>data.len	At offset==len the next clause data.len-offset<2 returns the same 65536.
-manifest.lsrk	28	first<=line.len	first<line.len	A line of exactly first bytes fails line.len-first>=5 in the same condition.
-manifest.lsrk	57	rest.len<2	rest.len<1	A rest of one byte that is a quote leaves an empty body without a closing quote; base_find returns -1 and the field also returns 2.
-manifest.lsrk	60	return 2	return 3	Any count other than 1 is refused; 2 and 3 are both other than 1.
-manifest.lsrk	78	FixedArray[u8,10]	FixedArray[u8,11]	A u32 has at most 10 digits; the extra byte is never written. The 9-byte variant is refused by the 10-digit vectors.
-manifest.lsrk	79	FixedArray[u8,10]	FixedArray[u8,11]	As line 78.
-manifest.lsrk	83	FixedArray[u32,4]	FixedArray[u32,5]	A fifth counter is never written or read.
-manifest.lsrk	107	line.len>=6	line.len>6 or line.len>=7	A line of exactly 6 bytes cannot also begin with a Verified using prefix.
-manifest.lsrk	113	FixedArray[u8,64]	FixedArray[u8,63] or [u8,65]	The longest package plus .MainActivity is 32 bytes.
-manifest.lsrk	115	written<0	written<=0 or written<1	at_product_text writes at least 15 bytes or returns a negative status.
-manifest.lsrk	118	if suffix<0: return 6	any change	Unreachable: the buffer always has room for .MainActivity after a product name (see line 113).
-activity.lsrk	38	pos<path.len	pos<=path.len	At pos==path.len at_path_part returns start==path.len and the loop breaks before using it.
-activity.lsrk	46	a>b	a>=b	at_path_part never yields an empty part, so a==b does not occur; both branches would return result anyway.
-native_views/gradle.lsrk	47	j<path.len	j<=path.len	At j==path.len at_path_part returns start==path.len and the loop breaks.
-native_views/gradle.lsrk	62	op<=7	op<=8	at_gradle(8) returns 18, the same status the op<20 guard returns for op 8 (oracle/gradle.lsrk test_gradle_direct_requests).
-symbols.lsrk	9	c>=65 and c<=90	c>=64, c<90, c<=89 or c<=91	The folded range differs only at @, Z and [. No needle contains `, z or {, so folding them or not cannot change a match.
-symbols.lsrk	23 54 79 205	pos<s.len	pos<=s.len	At pos==s.len the line is empty: no needle, no token, no export. The next stop==s.len test breaks.
-symbols.lsrk	31 66 99 214	stop==s.len	false	Without the break pos becomes s.len+1 and the loop condition ends the scan at the same point.
-symbols.lsrk	62	slot>=28	slot>28, slot>=29 or false	at_export returns at most 28. Bit 28 set in mask can equal neither 511 nor 0xfffffff, so the result is false either way.
-symbols.lsrk	183	s[a+i]<s[b+i]	s[a+i]<=s[b+i]	Reached only when the two bytes differ.
-symbols.lsrk	184	n<m	n<=m	Treating equal tokens as ordered swaps equal spans; the list compares by the bytes each span names, which are the same.
-symbols.lsrk	219 226	return -2	return -1 or return -3	at_sink always returns true; the refusal is unreachable.
-symbols.lsrk	221	i>1	i>=1 or i>0	At i==1 the step swaps spans[0] with itself and sinks a heap of size 0, a no-op.
-delivery_fixture.lsrk	24	FixedArray[u8,32]	FixedArray[u8,33]	The extra byte hexes into role[64] and role[65]; the next two lines overwrite both.
-delivery_fixture.lsrk	27 28 30 43 46	return -2	return -1 or return -3	Unreachable after pair.len==64: base_sha256 into 32 bytes, at_hex into a large enough buffer and sc_pair_sign on a 64-byte pair with a 64-byte destination cannot fail.
-delivery_fixture.lsrk	31	FixedArray[u8,1024]	FixedArray[u8,1023] or [u8,1025]	The signed root is at most 879 bytes (20-digit times).
-delivery_fixture.lsrk	42	FixedArray[u8,64]	FixedArray[u8,65]	The signer writes 64 bytes. The 65th hexes to bytes p+128 and p+129: the first is overwritten by the newline and the second lies outside the take.
-delivery_fixture.lsrk	55	dst.len<pre.len+post.len	dst.len<=pre.len+post.len	With exactly pre+post bytes the quoted root (at least 2 bytes) leaves too little for post, and line 60 returns the same -1.
-delivery_fixture.lsrk	58	n<0	n<=0 or n<1	base_quote writes at least the two quotes, so n is never 0.
-tool.lsrk	40	FixedArray[u8,20]	FixedArray[u8,21]	A u64 has at most 20 decimal digits.
-tool.lsrk	51	FixedArray[u8,768]	FixedArray[u8,767] or [u8,769]	The longest message is 650 bytes: seven parts of at most 89 bytes plus the suffix.
-tool.lsrk	52	FixedArray[u8,12]	FixedArray[u8,13]	The longest part name, zip_overhead, is 12 bytes.
-tool.lsrk	54	0..<7	0..<8	at_check_sizes sets only bits 0 to 6 or returns 128 alone, which returns -2 first.
-dex.lsrk	54	cp>=56320	cp>=56319	56319 is a high surrogate, which the branch before this one takes; the else-if never sees it.
-dex.lsrk	65	next<0	next<=0 or next<1	base_encode_scalar returns the position after at least one written byte, never 0.
-dex.lsrk	74	info[3]=stop+1	stop-1 or stop	The raw span keys the duplicate check. Every accepted descriptor ends ";" then NUL and begins with its ULEB unit count, so two spans that agree up to their last ";" name the same class. Dropping the final one or two bytes does not change which spans match.
-dex.lsrk	108	start>dex.len	start>=dex.len	At start==dex.len a nonzero count fails count>(dex.len-start)/width in the same condition, with the same arguments.
-dex.lsrk	115	info[1]=0	info[1]=1 or info[2]=0	Read only on the zero-class path, where the adapter and at_defines use the count alone; every other path overwrites both words before returning.
-dex.lsrk	138	info.len<5	info.len<4	With four words at_dex refuses with the same 26 on its first line.
-dex.lsrk	152 153	FNV-1a offset 2166136261 and prime 16777619	either constant plus or minus one	The hash only chooses the first probe slot. Any hash gives the same answers with linear probing over 2n+1 slots.
-dex.lsrk	160	k=0	k=1	Insertion and lookup follow the same probe sequence, and 2n+1 slots never fill, so starting the wrap at slot 1 finds the same duplicates.
-dex.lsrk	20	shift>0	shift>1	shift is a multiple of 7, so shift>1 and shift>0 agree. (The b==0 literal on the same line is refused by the \x83\x01 length vector.)
+game.lsrk	14	44	45	An exact 44-byte remainder leaves no space for the manifest even if the word count is zero.
+game.lsrk	14	<	<=	An exact 44-byte remainder leaves no space for the manifest even if the word count is zero.
 game.lsrk	17	>	>=	At words equal to remainder/4 the rows consume all but at most three bytes, so the manifest guard on line 19 refuses on both paths.
-game.lsrk	19	< or 24	<= or 25	With exactly 24 bytes left the ABI width must fit in zero bytes, so line 22 refuses on both paths.
+game.lsrk	19	24	25	With exactly 24 bytes left the ABI width must fit in zero bytes, so line 22 refuses on both paths.
+game.lsrk	19	<	<=	With exactly 24 bytes left the ABI width must fit in zero bytes, so line 22 refuses on both paths.
+game.lsrk	22	>	>=	An ABI name ending eight bytes before EOF leaves a count without its required payload. The final condition refuses.
 game.lsrk	43	<	<=	At pos==s.len the line is empty, has no marker, and stop==s.len breaks the loop.
+game.lsrk	47	0	1	At marker index zero the preceding span is empty. It cannot contain Signer. The second comparison on the line is refused (checked by hand: >=1 fails the signer vectors).
+game.lsrk	47	>=	>	At marker index zero the preceding span is empty. It cannot contain Signer. The second comparison on the line is refused (checked by hand: >=1 fails the signer vectors).
 game.lsrk	48	28	27	Offset 27 is the trailing space of the marker; at_trim strips it, so the digest span is identical.
 game.lsrk	57	stop==s.len	false	Without the break pos becomes s.len+1 and the while condition ends the loop.
-game.lsrk	76 85 104	FixedArray capacities 6, 11, 5	7, 12, 6	Larger scratch arrays; every index used is below the original capacity.
+game.lsrk	76	6	7	Larger scratch arrays; every index used is below the original capacity.
+game.lsrk	85	11	12	Larger scratch arrays; every index used is below the original capacity.
+game.lsrk	88	46	45	A 45-byte record is refused by at_entry (central.len<46) with the same status 1. Bit 0 (encryption) is refused by at_entry too, so adding it to the mask changes no answer. The other mutants on this line are refused by the 46- and 47-byte last records and the flag-bit archives.
+game.lsrk	88	8	9	A 45-byte record is refused by at_entry (central.len<46) with the same status 1. Bit 0 (encryption) is refused by at_entry too, so adding it to the mask changes no answer. The other mutants on this line are refused by the 46- and 47-byte last records and the flag-bit archives.
+game.lsrk	104	5	6	Larger scratch arrays; every index used is below the original capacity.
 game.lsrk	132	7	8	parts[7] is still zero when the sum runs; it is written on the next line.
-hybrid_verify.lsrk	27	first or, 12	and, 11	A name that starts with classes and ends with .dex has at least 11 bytes, and the only 11-byte one, classes.dex, returns on the line before.
-hybrid_verify.lsrk	43	65..90 bounds	>65, <=91, >=66, >=64	Every suffix is lowercase without a, `, or {, so the boundary bytes A, @, [ never match a suffix whether or not they are lowered.
-hybrid_verify.lsrk	50	<=18	<18, <=17, <=19	Paths of 18 or 19 bytes are the prefix plus at most one byte, which has no media extension; both paths return 0.
-hybrid_verify.lsrk	72	FixedArray[u32,10]	11	Larger scratch array; every index used is below 10.
-hybrid_verify.lsrk	115	2654435761	2654435760 or 2654435762	The hash only picks the first probe slot; linear probing over more slots than rows gives the same answers, and slots are not part of the output.
-hybrid_verify.lsrk	120	k=0	k=1	At most rows-1 slots are filled before any lookup and slots exceed rows, so at least two slots are empty and one is nonzero; insertion and lookup share the probe sequence, so answers agree.
+hybrid_verify.lsrk	7	>	>=	start>end only for text that is not UTF-8 (at_trim reports 3, 0). Without the guard the loop over 3..<0 is empty and the missing dot returns -1; at start==end the same holds. The return value is refused by test_hybrid_abi_edges.
+hybrid_verify.lsrk	7	start>end	false	start>end only for text that is not UTF-8 (at_trim reports 3, 0). Without the guard the loop over 3..<0 is empty and the missing dot returns -1; at start==end the same holds. The return value is refused by test_hybrid_abi_edges.
+hybrid_verify.lsrk	27	12	11	A name that starts with classes and ends with .dex has at least 11 bytes, and the only 11-byte one, classes.dex, returns on the line before.
+hybrid_verify.lsrk	27	or	and	A name that starts with classes and ends with .dex has at least 11 bytes, and the only 11-byte one, classes.dex, returns on the line before.
+hybrid_verify.lsrk	43	65	64	Every suffix is lowercase without a, `, or {, so the boundary bytes A, @, [ never match a suffix whether or not they are lowered.
+hybrid_verify.lsrk	43	65	66	Every suffix is lowercase without a, `, or {, so the boundary bytes A, @, [ never match a suffix whether or not they are lowered.
+hybrid_verify.lsrk	43	90	91	Every suffix is lowercase without a, `, or {, so the boundary bytes A, @, [ never match a suffix whether or not they are lowered.
+hybrid_verify.lsrk	43	>=	>	Every suffix is lowercase without a, `, or {, so the boundary bytes A, @, [ never match a suffix whether or not they are lowered.
+hybrid_verify.lsrk	50	18	17	Paths of 18 or 19 bytes are the prefix plus at most one byte, which has no media extension; both paths return 0.
+hybrid_verify.lsrk	50	18	19	Paths of 18 or 19 bytes are the prefix plus at most one byte, which has no media extension; both paths return 0.
+hybrid_verify.lsrk	50	<=	<	Paths of 18 or 19 bytes are the prefix plus at most one byte, which has no media extension; both paths return 0.
+hybrid_verify.lsrk	72	10	11	Larger scratch array; every index used is below 10.
+hybrid_verify.lsrk	115	2654435761	2654435760	The hash only picks the first probe slot; linear probing over more slots than rows gives the same answers, and slots are not part of the output.
+hybrid_verify.lsrk	115	2654435761	2654435762	The hash only picks the first probe slot; linear probing over more slots than rows gives the same answers, and slots are not part of the output.
+hybrid_verify.lsrk	120	0	1	At most rows-1 slots are filled before any lookup and slots exceed rows, so at least two slots are empty and one is nonzero; insertion and lookup share the probe sequence, so answers agree.
 hybrid_verify.lsrk	132	>	>=	At rows==maxrows the assignment stores the same value.
-hybrid_verify.lsrk	7	start>end	false or start>=end	start>end only for text that is not UTF-8 (at_trim reports 3, 0). Without the guard the loop over 3..<0 is empty and the missing dot returns -1; at start==end the same holds. The return value is refused by test_hybrid_abi_edges.
-world_table.lsrk	40 41 98	FixedArray capacities 6, 1, 1	7, 2, 2	At 6 bytes a longer key already fails the length comparison; next has one slot used.
-world_table.lsrk	51	FixedArray[u32,135]	136	base_pull caps depth at 127 regardless of state length (vendor/base/pull.lsrk lines 204-208), so a larger state changes nothing.
-world_table.lsrk	54 55 56 57 59	initial first 0, multiple false, named false, value 0, need false	1 or true	Each is reset when the worlds value starts (entry branch) before any read; value is read only after need set it.
-world_table.lsrk	62	tag>=16	>16, >=17, >=15	base_pull returns tags 0-12 and failure codes from 17 up, so 15, 16 and 17 bound the same set.
-world_table.lsrk	71	named=false	named=true	named is read only when first!=0, and the first key overwrites it.
-ledger.lsrk	35	FixedArray[u32,676]	677	One spare word cannot hold a 53rd 13-word node, so the reader overflows on the same documents.
-ledger.lsrk	37	n!=676	false	Not proven equivalent. Every reader failure returns before bt_document_order links siblings, and no tested document with unlinked events lets all 49 lookups succeed (seven late-failure documents in rows.rs, plus overflow and syntax cases).
-ledger.lsrk	43	0..<2	0..<3	The third pass takes the ceiling branch again and stores the same values.
-ledger.lsrk	44	parent=0	parent=1	Both branches assign parent before it is read.
-ledger.lsrk	50	p==0	p==1	Node offsets are multiples of 13, so p is never 1; at p==0 events[0] holds the root tag 1, which already fails events[p]!=7.
-native_views.lsrk	3	value>2147483647	>= or >2147483646	At 2147483647 both branches return 2147483647.
-native_views.lsrk	11	FixedArray[u8,32]	33	base_sha256 fills the first 32 bytes; only those are read.
-native_views.lsrk	17 18 20	return false on Arena push failure	return true	A growable arena push fails only when allocation fails, which no test can force; the paths are unreachable here.
-native_views.lsrk	21 27	return false when base_sha256 does not return 32	return true	base_sha256 always returns 32 for a 32-byte destination; the paths are unreachable.
-native_views/protocol.lsrk	7	n<0	n<=0 or n<1	base_quote writes two quote bytes on success, so n is never 0.
-native_views/protocol.lsrk	15	while i>0	while i>1	dst[0] is the opening quote, so every dollar is at index 1 or later; once i reaches 1, j equals i and the last copy is a no-op.
-native_views/resources.lsrk	5	name.len<7	<=7, <8, <6	The shortest accepted name, res/a/b.ogg, has 11 bytes; names of 6 to 8 bytes are refused later on both paths.
-native_views/resources.lsrk	7	ext=0	ext=1	ext is assigned with file and read only when file is nonzero.
-native_views/resources.lsrk	20	file==0	false or file==1	With file zero the tail is the whole name, which starts with res/ and equals no extension. file is never 1.
-sdk.lsrk	18	pos<s.len	pos<=s.len	At pos==s.len the line is empty, has no JAVA_VERSION prefix, and stop==s.len breaks.
+ledger.lsrk	35	832	833	One spare word cannot hold a 53rd 16-word node, so the reader stops on the same documents.
+ledger.lsrk	43	2	3	The third pass takes the ceiling branch again and stores the same values.
+ledger.lsrk	44	0	1	Both branches assign parent before it is read.
+ledger.lsrk	50	0	1	Node offsets are multiples of 16, so p is never 1; at p==0, events[0] holds the root tag 1 after a successful read (the only case that reaches here), which already fails events[p]!=7.
+manifest.lsrk	28	<=	<	The next conjunct requires at least five bytes after first. Equality cannot enter the block.
+manifest.lsrk	57	2	1	A rest of one byte that is a quote leaves an empty body without a closing quote; base_find returns -1 and the field also returns 2.
+manifest.lsrk	60	2	3	Any count other than 1 is refused; 2 and 3 are both other than 1.
+manifest.lsrk	78	10	11	A u32 has at most 10 digits; the extra byte is never written. The 9-byte variant is refused by the 10-digit vectors.
+manifest.lsrk	79	10	11	As line 78.
+manifest.lsrk	83	4	5	A fifth counter is never written or read.
+manifest.lsrk	107	6	7	A line of exactly 6 bytes cannot also begin with a Verified using prefix.
+manifest.lsrk	107	>=	>	A line of exactly 6 bytes cannot also begin with a Verified using prefix.
+manifest.lsrk	113	64	63	The longest package plus .MainActivity is 32 bytes.
+manifest.lsrk	113	64	65	The longest package plus .MainActivity is 32 bytes.
+manifest.lsrk	115	0	1	at_product_text writes at least 15 bytes or returns a negative status.
+manifest.lsrk	115	<	<=	at_product_text writes at least 15 bytes or returns a negative status.
+manifest.lsrk	118	0	1	The longest package plus .MainActivity is 32 bytes, so at_write always fits the 13-byte suffix in the 64-byte buffer and returns 13; this refusal is unreachable.
+manifest.lsrk	118	6	5	The longest package plus .MainActivity is 32 bytes, so at_write always fits the 13-byte suffix in the 64-byte buffer and returns 13; this refusal is unreachable.
+manifest.lsrk	118	6	7	The longest package plus .MainActivity is 32 bytes, so at_write always fits the 13-byte suffix in the 64-byte buffer and returns 13; this refusal is unreachable.
+manifest.lsrk	118	<	<=	The longest package plus .MainActivity is 32 bytes, so at_write always fits the 13-byte suffix in the 64-byte buffer and returns 13; this refusal is unreachable.
+manifest.lsrk	118	suffix<0	false	The longest package plus .MainActivity is 32 bytes, so at_write always fits the 13-byte suffix in the 64-byte buffer and returns 13; this refusal is unreachable.
+native_views.lsrk	3	2147483647	2147483646	At 2147483647 both branches return 2147483647.
+native_views.lsrk	3	>	>=	At 2147483647 both branches return 2147483647.
+native_views.lsrk	11	32	33	base_sha256 fills the first 32 bytes; only those are read.
+native_views.lsrk	17	false	true	A growable arena push fails only when allocation fails, which no test can force; the paths are unreachable here.
+native_views.lsrk	18	false	true	A growable arena push fails only when allocation fails, which no test can force; the paths are unreachable here.
+native_views.lsrk	20	false	true	A growable arena push fails only when allocation fails, which no test can force; the paths are unreachable here.
+native_views.lsrk	21	false	true	base_sha256 always returns 32 for a 32-byte destination; the paths are unreachable.
+native_views.lsrk	27	false	true	base_sha256 always returns 32 for a 32-byte destination; the paths are unreachable.
+native_views/gradle.lsrk	47	<	<=	At j==path.len at_path_part returns start==path.len and the loop breaks.
+native_views/gradle.lsrk	62	7	8	at_gradle(8) returns 18, the same status the op<20 guard returns for op 8 (oracle/gradle.lsrk test_gradle_direct_requests).
+native_views/protocol.lsrk	7	0	1	base_quote writes two quote bytes on success, so n is never 0.
+native_views/protocol.lsrk	7	<	<=	base_quote writes two quote bytes on success, so n is never 0.
+native_views/protocol.lsrk	15	0	1	dst[0] is the opening quote, so every dollar is at index 1 or later; once i reaches 1, j equals i and the last copy is a no-op.
+native_views/resources.lsrk	5	7	6	The shortest accepted name, res/a/b.ogg, has 11 bytes; names of 6 to 8 bytes are refused later on both paths.
+native_views/resources.lsrk	5	7	8	The shortest accepted name, res/a/b.ogg, has 11 bytes; names of 6 to 8 bytes are refused later on both paths.
+native_views/resources.lsrk	5	<	<=	The shortest accepted name, res/a/b.ogg, has 11 bytes; names of 6 to 8 bytes are refused later on both paths.
+native_views/resources.lsrk	7	0	1	ext is assigned with file and read only when file is nonzero.
+native_views/resources.lsrk	20	0	1	With file zero the tail is the whole name, which starts with res/ and equals no extension. file is never 1.
+native_views/resources.lsrk	20	file==0	false	With file zero the tail is the whole name, which starts with res/ and equals no extension. file is never 1.
+sdk.lsrk	18	<	<=	At pos==s.len the line is empty, has no JAVA_VERSION prefix, and stop==s.len breaks.
 sdk.lsrk	33	stop==s.len	false	Without the break pos becomes s.len+1 and the while condition ends the loop.
-sdk.lsrk	39	name.len>=12	>=11	libstd- and .rlib cannot overlap ('-' is not '.'), so a match needs 12 bytes.
-symbols.lsrk	151	return 28	return 29	28 is the not-an-export answer; at_exports refuses any slot of 28 or more, so 29 is refused the same way.
-symbols.lsrk	216	i=n/2	i=n/1	The extra roots from n/2 to n-1 are leaves: at_sink's loop needs root<n/2, so they are no-ops.
-game.lsrk	88	central.len<46; flags&8	central.len<45; flags&9	A 45-byte record is refused by at_entry (central.len<46) with the same status 1. Bit 0 (encryption) is refused by at_entry too, so adding it to the mask changes no answer. The other mutants on this line are refused by the 46- and 47-byte last records and the flag-bit archives.
+sdk.lsrk	39	12	11	libstd- and .rlib cannot overlap ('-' is not '.'), so a match needs 12 bytes.
+symbols.lsrk	9	65	64	The folded range differs only at @, Z and [. No needle contains `, z or {, so folding them or not cannot change a match.
+symbols.lsrk	9	90	89	The folded range differs only at @, Z and [. No needle contains `, z or {, so folding them or not cannot change a match.
+symbols.lsrk	9	90	91	The folded range differs only at @, Z and [. No needle contains `, z or {, so folding them or not cannot change a match.
+symbols.lsrk	9	<=	<	The folded range differs only at @, Z and [. No needle contains `, z or {, so folding them or not cannot change a match.
+symbols.lsrk	23	<	<=	At pos==s.len the line is empty: no needle, no token, no export. The next stop==s.len test breaks.
+symbols.lsrk	31	stop==s.len	false	Without the break pos becomes s.len+1 and the loop condition ends the scan at the same point.
+symbols.lsrk	54	<	<=	At pos==s.len the line is empty: no needle, no token, no export. The next stop==s.len test breaks.
+symbols.lsrk	62	28	29	at_export returns at most 28. Bit 28 set in mask can equal neither 511 nor 0xfffffff, so the result is false either way.
+symbols.lsrk	62	>=	>	at_export returns at most 28. Bit 28 set in mask can equal neither 511 nor 0xfffffff, so the result is false either way.
+symbols.lsrk	62	slot>=28	false	at_export returns at most 28. Bit 28 set in mask can equal neither 511 nor 0xfffffff, so the result is false either way.
+symbols.lsrk	66	stop==s.len	false	Without the break pos becomes s.len+1 and the loop condition ends the scan at the same point.
+symbols.lsrk	79	<	<=	At pos==s.len the line is empty: no needle, no token, no export. The next stop==s.len test breaks.
+symbols.lsrk	99	stop==s.len	false	Without the break pos becomes s.len+1 and the loop condition ends the scan at the same point.
+symbols.lsrk	151	28	29	28 is the not-an-export answer; at_exports refuses any slot of 28 or more, so 29 is refused the same way.
+symbols.lsrk	183	<	<=	Reached only when the two bytes differ.
+symbols.lsrk	184	<	<=	Treating equal tokens as ordered swaps equal spans; the list compares by the bytes each span names, which are the same.
+symbols.lsrk	205	<	<=	At pos==s.len the line is empty: no needle, no token, no export. The next stop==s.len test breaks.
+symbols.lsrk	214	stop==s.len	false	Without the break pos becomes s.len+1 and the loop condition ends the scan at the same point.
+symbols.lsrk	216	2	1	The extra roots from n/2 to n-1 are leaves: at_sink's loop needs root<n/2, so they are no-ops.
+symbols.lsrk	219	2	1	at_sink always returns true; the refusal is unreachable.
+symbols.lsrk	219	2	3	at_sink always returns true; the refusal is unreachable.
+symbols.lsrk	221	1	0	At i==1 the step swaps spans[0] with itself and sinks a heap of size 0, a no-op.
+symbols.lsrk	221	>	>=	At i==1 the step swaps spans[0] with itself and sinks a heap of size 0, a no-op.
+symbols.lsrk	226	2	1	at_sink always returns true; the refusal is unreachable.
+symbols.lsrk	226	2	3	at_sink always returns true; the refusal is unreachable.
+tool.lsrk	40	20	21	A u64 has at most 20 decimal digits.
+tool.lsrk	51	768	767	The longest message is 650 bytes: seven parts of at most 89 bytes plus the suffix.
+tool.lsrk	51	768	769	The longest message is 650 bytes: seven parts of at most 89 bytes plus the suffix.
+tool.lsrk	52	12	13	The longest part name, zip_overhead, is 12 bytes.
+tool.lsrk	54	7	8	at_check_sizes sets only bits 0 to 6 or returns 128 alone, which returns -2 first.
+verify.lsrk	10	3	2	at_footer, called next, refuses a row shorter than 3 itself.
+verify.lsrk	37	32	31	At directory 31 the block length must be at least 24 and at most 23 at once, so both programs return 0.
+verify.lsrk	49	32	31	at_signature_footer, called next, refuses directory 31 itself.
+verify.lsrk	68	46	45	A 45-byte central record makes next (at least 46) exceed central.len on line 71, which refuses it.
+verify.lsrk	71	30	29	At available 29 the data start (at least 30) exceeds available on line 82, which refuses it. (The second 30 on this line, local.len, is refused by test_wide_entry.)
+verify.lsrk	79	12	13	Byte 13 of the window is the low byte of the name length in both headers; line 80 refuses the same entries when it differs.
+verify.lsrk	95	6	5	at_entry_local, called next, refuses a row shorter than 6 itself.
+verify.lsrk	97	>	>=	At pos==limit at_entry_local gets available 0 and refuses it (available<30).
+verify.lsrk	121	1	2	For align of at least 16384 (smaller values are refused first), align&(align-2) is zero exactly for powers of two, as align&(align-1) is.
+verify.lsrk	121	16384	16383	16383 is not a power of two; the next clause refuses it.
+verify.lsrk	144	6	5	A smaller scratch row for at_directory, which writes three words.
+verify.lsrk	144	6	7	A larger scratch row for at_directory, which writes three words.
+verify.lsrk	145	3	2	at_measure_parts refuses a count of 2 with the same status 1.
+verify.lsrk	145	6	7	at_measure_parts refuses a count of 7 with the same status 1.
+verify.lsrk	148	status==4 or status==6	true	Only statuses 4 and 6 publish problem; the offset is unread for every other status.
+verify.lsrk	158	6	7	A larger scratch row; at_entry writes six words.
+verify.lsrk	165	7	8	A larger accumulator; slot 7 is never written or read.
+verify.lsrk	168	46	45	at_entry refuses a central record shorter than 46 bytes, and the caller returns the same status 1.
+verify.lsrk	190	40	41	Bit 0 (an unexpected name) returns 6 before this line, so it is never set here.
+verify.lsrk	192	64	65	Bit 0 is never set here, as above.
+verify.lsrk	222	1	2	A larger span buffer; at_extract_ok requires exactly one value either way (a second value makes at_attribute return -2, not 1).
+verify.lsrk	230	>=	>	At offset==len the next clause data.len-offset<2 returns the same 65536.
+world_table.lsrk	40	6	7	At 6 bytes a longer key already fails the length comparison; next has one slot used.
+world_table.lsrk	41	1	2	At 6 bytes a longer key already fails the length comparison; next has one slot used.
+world_table.lsrk	51	135	136	base_pull caps depth at 127 regardless of state length (vendor/base/pull.lsrk lines 204-208), so a larger state changes nothing.
+world_table.lsrk	54	0	1	Each is reset when the worlds value starts (entry branch) before any read; value is read only after need set it.
+world_table.lsrk	55	false	true	Each is reset when the worlds value starts (entry branch) before any read; value is read only after need set it.
+world_table.lsrk	56	false	true	Each is reset when the worlds value starts (entry branch) before any read; value is read only after need set it.
+world_table.lsrk	57	0	1	Each is reset when the worlds value starts (entry branch) before any read; value is read only after need set it.
+world_table.lsrk	59	false	true	Each is reset when the worlds value starts (entry branch) before any read; value is read only after need set it.
+world_table.lsrk	62	16	15	base_pull returns tags 0-12 and failure codes from 17 up, so 15, 16 and 17 bound the same set.
+world_table.lsrk	62	16	17	base_pull returns tags 0-12 and failure codes from 17 up, so 15, 16 and 17 bound the same set.
+world_table.lsrk	62	>=	>	base_pull returns tags 0-12 and failure codes from 17 up, so 15, 16 and 17 bound the same set.
+world_table.lsrk	71	false	true	named is read only when first!=0, and the first key overwrites it.
+world_table.lsrk	98	1	2	At 6 bytes a longer key already fails the length comparison; next has one slot used.

@@ -30,3 +30,23 @@ The lead build at 31a620780c stops in the shared loans Wasm link with
 at game/render-core/src/faults.rs (237 in values, 238 in inventory).
 Invoking the production join directly with the GROUPS.tsv order builds
 both targets. The storage ledger retains the inventory counts.
+
+## Update 7 follow-up
+
+For poses.rs, storage/catalog.lsrk stores canonical key rows by stable
+id with independent byte loans and a sorted digest directory. The host
+reconstructs public Owner values only at delivery. storage/held.lsrk
+places imported RcPoseRange values at K-selected AVL payload indices.
+The remaining borrowed records::Users values are specific to records.
+Please provide an integrated Users loan and a renderer writer operation
+for the closures passed by sync to Generations::write_entity_run.
+The pose admission and interpolation ABI takes the target's invalid
+NaN sign flag immediately before the output slice.
+
+For order.rs, storage/publication.lsrk keeps the row counts by physical
+chunk id, performs each edit and emits the changed slot bytes directly
+from the K rows. The order and pose tables both store RcStorageKey.
+List::bucket and Observer::touch continue to require live Rust Entry
+values. Their projected suffix no longer supplies production queries or
+mirror writes. Please let those consumers borrow RcOrderEntry prefixes
+and resolve the corresponding key rows through a shared instance loan.

@@ -38,3 +38,10 @@ during this check.
 ## For the lead
 
 No change to the frozen shared declarations.
+
+The [recovery window](window.json) checks five named observations.
+Four tests appended to the log. The image reader opened an existing
+fixture, so the volume adapter checked its layout before any append.
+Run `python3 -B checks/trace.py log` from the crate root after both
+groups. It checks the two suite logs, the call records, and the
+omission and wrong-answer controls for both entries.

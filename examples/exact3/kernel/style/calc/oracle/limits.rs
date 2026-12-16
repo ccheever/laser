@@ -1,6 +1,19 @@
 use exact_kernel_style::style::calc::ks_observe as q;
 
 fn main() {
+    for text in [
+        "env(titlebar-area-x, 1px)",
+        " env(titlebar-area-x, 1px) ",
+        "calc(var(--exact-keyboard-inset-bottom))",
+        "1cqw",
+        "-1cqw",
+        "min(2px, 3%)",
+        "calc(2rem)",
+        "auto",
+        "env(unknown)",
+    ] {
+        println!("wire identities {text:?} {:?}", q::wire_ids(text));
+    }
     // All lengths are encoded directly. A too-long length takes precedence
     // over a short body and an invalid first byte.
     let limit = u32::MAX as usize;

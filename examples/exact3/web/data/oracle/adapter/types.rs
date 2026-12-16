@@ -1,5 +1,5 @@
 fn message(status:u32,reason:&str)->String {
-    let mut dst=vec![0;reason.len()+128];
+    let mut dst=vec![0;(reason.len()+128).min(u32::MAX as usize)];
     let n=k::web_data_type_message(status,reason.as_bytes(),&mut dst).unwrap();
     dst.truncate(n.try_into().unwrap());
     String::from_utf8(dst).unwrap()

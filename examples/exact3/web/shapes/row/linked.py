@@ -21,9 +21,11 @@ def probe(work):
                                 stdout=f,stderr=subprocess.STDOUT).returncode
     finally:
         src.write_bytes(original)
-    result=dict(totals(log.read_text()),exit=code,value_projections=trace.read_bytes().count(71),
+    result=dict(index_calls=trace.read_bytes().count(73),index_reads=trace.read_bytes().count(201),
+                **totals(log.read_text()),exit=code,value_projections=trace.read_bytes().count(71),
                 compiler=os.environ['K_PIN'],test='markup::row::projected_baked_values')
     print(result)
+    assert result["index_calls"]==result["index_reads"]==5
     assert not code and result['passed']==1 and result['value_projections']==1
     Path('row/linked.json').write_text(json.dumps(result,indent=2)+'\n')
 

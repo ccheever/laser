@@ -1,0 +1,52 @@
+from "types.lsrk" import LoUnitTime
+
+// The first word of each projection holds the name span. K converts
+// durations once and owns ranking scratch and the published row order.
+fn lo_cli_attempt(raw: Slice[u64], at: u32, id: u32) -> LoUnitTime:
+	requires at<=raw.len
+	requires raw.len-at>=5
+	return LoUnitTime(unit: id, build_seconds: raw[at+1], test_seconds: raw[at+2], prerequisite_steps_ms: raw[at+3], estimated_waiting_ms: raw[at+4], measured_ms: 0)
+
+fn lo_cli_room(n, cap: u32) -> u32:
+	if n>cap: return cap
+	return n
+
+fn lo_cli_endline(edit dst: Slice[u8], n, size: u32) -> u32:
+	facets no_gc, fuel
+	if size>0xffffffff-n: return 0xffffffff
+	return lo_cli_put(edit dst:, at: n+size, s: b"\n")
+
+// Counters are wall ms, units run, units reused and ref_update bits.
+// A short destination returns the total size. Failure publishes nothing.
+@export_abi
+pub fn lo_cli_queue(text: Slice[u8], counters, misses, times: Slice[u64], landed, checked: bool, edit rows: Slice[u64], edit slots: Slice[u32], edit totals: Slice[u64], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if counters.len!=4 or misses.len%3!=0 or times.len%5!=0: return 0xffffffff
+	let run=counters[1]
+	var n: u32=0
+	for i in 0..<misses.len/3:
+		let v=misses[i*3]
+		if not lo_cli_valid(text:, span: v): return 0xffffffff
+		let size=lo_cli_miss(name: text.tail(as_u32(v>>32)).take(as_u32(v)), observed: misses[i*3+1], measured: misses[i*3+2], landed:, ran: run!=0, edit dst: dst.tail_mut(lo_cli_room(n:, cap: dst.len)))
+		if size!=0: n=lo_cli_endline(edit dst:, n:, size:)
+	if not landed: return n
+	let header=lo_cli_landing(wall: counters[0], run:, reused: counters[2], misses: as_u64(misses.len/3), seconds: counters[3], checked:, edit dst: dst.tail_mut(lo_cli_room(n:, cap: dst.len)))
+	if header==0: return 0xffffffff
+	n=lo_cli_endline(edit dst:, n:, size: header)
+	if run==0: return n
+	let count=times.len/5
+	if rows.len<count*4: return 0xffffffff
+	for i in 0..<count:
+		let t=lo_cli_attempt(raw: times, at: i*5, id: i)
+		rows[i*4]=times[t.unit*5]
+		rows[i*4+1]=lo_cli_millis(a: t.build_seconds, b: t.test_seconds, nearest: true)
+		rows[i*4+2]=t.prerequisite_steps_ms
+		rows[i*4+3]=t.estimated_waiting_ms
+	var ranked: FixedArray[u64, 12]=fixed_new()
+	let used=lo_cli_rank(text:, rows: rows.take(count*4), checked:, edit slots:, edit totals:, edit dst: ranked.as_mut_slice())
+	if used>3: return 0xffffffff
+	for i in 0..<used:
+		let v=rows[as_u32(ranked[i*4])*4]
+		let size=lo_cli_cost(name: text.tail(as_u32(v>>32)).take(as_u32(v)), total: ranked[i*4+1], steps: ranked[i*4+2], wait: ranked[i*4+3], edit dst: dst.tail_mut(lo_cli_room(n:, cap: dst.len)))
+		n=lo_cli_endline(edit dst:, n:, size:)
+	return n

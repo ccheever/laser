@@ -44,14 +44,15 @@ pub fn web_grouped_media(before: Slice[u32], guards: Slice[WebWindowsGuard], aft
 			first[card-1]=i+1
 			continue
 		if (flags&2)==0: continue
-		var steps: u32=0
-		while arm!=0:
-			if arm>guards.len or steps>=guards.len: return -2
+		for step in 0..<guards.len:
+			if arm==0: break
+			if arm>guards.len: return -2
 			let guard=guards[arm-1]
 			if guard.region>subjects.len: return -2
 			if guard.region!=0 and subjects[guard.region-1]!=guard.subject:
 				first[card-1]=i+1
+				arm=0
 				break
 			arm=guard.outer
-			steps+=1
+		if arm!=0: return -2
 	return 0

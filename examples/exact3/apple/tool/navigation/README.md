@@ -37,29 +37,45 @@ traffic and frame observations remain outside this replay. See NOTES.md.
 
 ## Verification
 
-Run from this directory after sourcing the lane environment. RUST_TREE
-defaults to the lane's rust directory. Other checkouts provide RUST_TREE,
-LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR, K_PIN,
-EXACT3_PIN and the pinned Rust toolchain. Use a dedicated scratch target.
-The checker stages a disposable reference tree there for Cargo and
-never installs the adapter in RUST_TREE.
+Run from this directory in an exported tool environment. Supply LASER,
+LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR, CARGO_BUILD_JOBS,
+K_PIN, EXACT3_PIN and RUSTUP_TOOLCHAIN. For the Rust comparisons set
+RUST_TREE to the pinned checkout. AT_SDKROOT is an optional override
+only for native Laser commands on macOS. Use a dedicated scratch target.
+The checker copies the Rust tree into a navigation-reference directory
+there. Cargo always runs offline and locked. No command writes results
+into the source checkout.
 
 * `./check.sh` harvests the Rust answers, compares committed vectors,
-  verifies the mutation receipts, builds with Lean, runs all three K arms
-  and Wasm, seeds live faults, runs integration and checks the lead join.
-  It writes evidence.json and integration.json.
-* `./check.sh replay` uses committed inputs for the three K arms without
-  opening Rust sources.
-* `./check.sh survey` regenerates the five 40-fault kmutate samples.
-  Review survivors in mutation-survivors.tsv before the default check.
+  verifies the mutation receipts, builds with Lean and runs the seeded
+  comparisons. It runs optimized native K, ASan/UBSan, Pilot, Wasm,
+  live faults, integration and the lead join.
+* `./check.sh replay` uses committed inputs for the three K arms.
+  RUST_TREE can be unset.
+* `./check.sh generated` runs one million seeded comparisons per
+  Swift extractor, fixture splicer, launch renderer, pixel reader and
+  label classifier through the optimized native library. It also checks
+  all single-byte tags, three adapter bypasses and floating-point edges.
+  Compare NaNs by class and all other floating-point edge results by bits.
+* `./check.sh survey` checks the receipts and runs kmutate only for
+  changed inputs. The fast stage runs the file's recorded examples.
+  The second stage adds refusal and storage checks. Both run in the
+  mutated copy. The limits are 40 faults per file and two jobs.
 * `./check.sh integration` runs the three assigned test binaries and
   exact-macos stock and linked, then restores each of the five Rust
   selection bodies individually as a control. No ignored case is enabled.
-* `./check.sh bench` times nine alternating pairs of optimized RGB
-  comparisons, checks the result of every loop and writes raw samples
-  and shared process memory to oracle/baseline.json.
+* `./check.sh bench` measures nine alternating pairs of optimized RGB
+  comparisons, checks the result of every loop and reports shared peak RSS.
 
-Scaffolding totals 1,284 lines excluding data, borrowed providers and
-generated files. That includes 119 adapter lines, 190 K test and
-stand-in lines, 8 shell lines and 967 lines of Rust, Python and JS for
-the oracle, checker and benchmark. None count as ported Rust.
+Find evidence.json, integration.json, baseline.json and any new mutation
+receipts in `$CARGO_TARGET_DIR/navigation`. The committed results are
+snapshots. Compare fresh results and review survivors before updating
+the snapshots. The Swift adapter converts missing markers to the
+original panic text. It checks slice length before binding and saturates
+the output allocation at the ABI maximum. Inputs over the u32 slice
+limit are refused. The tests do not allocate a four GiB buffer.
+
+Scaffolding totals 1,825 lines excluding data, borrowed providers and
+generated files. That includes 164 adapter lines, 245 K test and
+stand-in lines, 8 shell lines and 1,408 lines of Rust, Python and JS
+for the oracle, checker and benchmark. None count as ported Rust.

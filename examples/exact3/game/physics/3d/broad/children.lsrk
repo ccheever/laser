@@ -1,0 +1,114 @@
+// Each entity can head a family and can be in at most one installed
+// child list. Keep both roles when the parent changes during refresh.
+// The root and its children use the same entity-index directory.
+record P3ChildCell:
+	head: u32
+	tail: u32
+	count: u32
+	parent: u32
+	prev: u32
+	next: u32
+
+record P3ChildPage:
+	a: P3ChildCell
+	b: P3ChildCell
+	c: P3ChildCell
+
+fn p3_child_empty() -> P3ChildCell:
+	let nil: u32=0xffffffff
+	return P3ChildCell(head: nil, tail: nil, count: 0, parent: nil, prev: nil, next: nil)
+
+fn p3_child_cell(rows: Arena[P3ChildPage], id: u32) -> P3ChildCell:
+	let at=p3_tree_page(id)
+	if at>=rows.len: return p3_child_empty()
+	let page=rows[at]
+	if id%3==1: return page.a
+	if id%3==2: return page.b
+	return page.c
+
+fn p3_child_put(edit rows: Arena[P3ChildPage], id: u32, value: P3ChildCell) -> bool:
+	let at=p3_tree_page(id)
+	var page=rows[at]
+	if id%3==1: page.a=value
+	else if id%3==2: page.b=value
+	else: page.c=value
+	rows[at]=page
+	return true
+
+fn p3_children_reserve(edit rows: Arena[P3ChildPage], id: u32) -> bool:
+	facets fuel
+	if id==0xffffffff: return false
+	let prior=rows.len
+	let blank=p3_child_empty()
+	let pages=p3_tree_pages(as_u64(id)+1)
+	while rows.len<pages:
+		if not rows.push(P3ChildPage(a: blank, b: blank, c: blank)):
+			while rows.len>prior: rows.pop()
+			return false
+	return true
+
+fn p3_children_change(edit rows: Arena[P3ChildPage], link: P3ChildLink, add: bool) -> bool:
+	facets fuel
+	let root=link.root
+	let child=link.child
+	let nil: u32=0xffffffff
+	if root==nil or child==nil or child==root: return false
+	var list=p3_child_cell(rows:, id: root)
+	var member=p3_child_cell(rows:, id: child)
+	if add:
+		if member.parent!=nil: return false
+		var last=child
+		if root>last: last=root
+		if not p3_children_reserve(edit rows:, id: last): return false
+		member.parent=root
+		member.prev=list.tail
+		if list.tail==nil: list.head=child
+		else:
+			var prev=p3_child_cell(rows:, id: list.tail)
+			prev.next=child
+			let _=p3_child_put(edit rows:, id: list.tail, value: prev)
+		list.tail=child
+		list.count=list.count+1
+	else:
+		if member.parent!=root: return true
+		if member.prev==nil: list.head=member.next
+		else:
+			var before=p3_child_cell(rows:, id: member.prev)
+			before.next=member.next
+			let _=p3_child_put(edit rows:, id: member.prev, value: before)
+		if member.next==nil: list.tail=member.prev
+		else:
+			var after=p3_child_cell(rows:, id: member.next)
+			after.prev=member.prev
+			let _=p3_child_put(edit rows:, id: member.next, value: after)
+		member.parent=nil
+		member.prev=nil
+		member.next=nil
+		list.count=list.count-1
+	let _=p3_child_put(edit rows:, id: root, value: list)
+	return p3_child_put(edit rows:, id: child, value: member)
+
+fn p3_children_read(rows: Arena[P3ChildPage], root: u32, edit dst: Slice[u32]) -> u32:
+	facets fuel
+	let list=p3_child_cell(rows:, id: root)
+	if list.count>dst.len: return 0xffffffff
+	var at=list.head
+	for i in 0..<list.count:
+		dst[i]=at
+		at=p3_child_cell(rows:, id: at).next
+	return list.count
+
+fn p3_children_heap(pages: u32) -> u64:
+	facets fuel
+	if pages<=14: return 0
+	return p3_native_rows(peak: pages, movement: false)*72
+
+// Clone only live families. Empty roots are indistinguishable from
+// absent roots. The receiving owner always creates its own links.
+fn p3_children_find(rows: Arena[P3ChildPage], start: u32) -> u32:
+	facets fuel
+	var at=start
+	while at<0xffffffff and p3_tree_page(at)<rows.len:
+		if p3_child_cell(rows:, id: at).count>0: return at
+		at=at+1
+	return 0xffffffff

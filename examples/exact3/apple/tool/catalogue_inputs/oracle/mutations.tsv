@@ -1,12 +1,84 @@
 file	line	class	was	became	result	seconds	source
-jobs.lsrk	7	1	==	!=	refused	2	let negative=value[0]==45
-jobs.lsrk	9	1	negative or value[0]==43	true	refused	3	if negative or value[0]==43: start=1
-jobs.lsrk	15	1	ch<48 or ch>57	false	refused	2	if ch<48 or ch>57: return 0
-jobs.lsrk	22	1	>	>=	SURVIVED	7	if n>cores: return cores
-schedule.lsrk	24	1	==	!=	refused	4	if jobs==1: group=0
+jobs.lsrk	5	1	and	or	refused	1	"if value.len==7 and value.eq_at(0,b""default""): return cores"
+jobs.lsrk	5	1	==	!=	refused	1	"if value.len==7 and value.eq_at(0,b""default""): return cores"
+jobs.lsrk	5	1	"value.len==7 and value.eq_at(0,b""default"")"	true	refused	1	"if value.len==7 and value.eq_at(0,b""default""): return cores"
+jobs.lsrk	5	1	"value.len==7 and value.eq_at(0,b""default"")"	false	refused	1	"if value.len==7 and value.eq_at(0,b""default""): return cores"
+jobs.lsrk	6	1	value.len==0	false	refused	1	if value.len==0: return 0
+jobs.lsrk	6	1	==	!=	refused	1	if value.len==0: return 0
+jobs.lsrk	6	1	value.len==0	true	refused	1	if value.len==0: return 0
+jobs.lsrk	7	1	==	!=	refused	1	let negative=value[0]==45
+jobs.lsrk	9	1	negative or value[0]==43	true	refused	1	if negative or value[0]==43: start=1
+jobs.lsrk	9	1	negative or value[0]==43	false	refused	1	if negative or value[0]==43: start=1
+jobs.lsrk	9	1	or	and	refused	1	if negative or value[0]==43: start=1
+jobs.lsrk	9	1	==	!=	refused	1	if negative or value[0]==43: start=1
+jobs.lsrk	9	3	1	2	refused	1	if negative or value[0]==43: start=1
+jobs.lsrk	11	1	negative	false	refused	1	if negative: limit=2147483648
+jobs.lsrk	11	1	negative	true	refused	1	if negative: limit=2147483648
+jobs.lsrk	13	1	<	<=	refused	0	for i in start..<value.len:
+jobs.lsrk	15	1	ch<48 or ch>57	false	refused	1	if ch<48 or ch>57: return 0
+jobs.lsrk	15	1	<	<=	refused	1	if ch<48 or ch>57: return 0
+jobs.lsrk	15	1	ch<48 or ch>57	true	refused	3	if ch<48 or ch>57: return 0
+jobs.lsrk	15	1	or	and	refused	1	if ch<48 or ch>57: return 0
+jobs.lsrk	15	1	>	>=	refused	1	if ch<48 or ch>57: return 0
+jobs.lsrk	15	3	48	47	refused	1	if ch<48 or ch>57: return 0
+jobs.lsrk	15	3	57	56	refused	1	if ch<48 or ch>57: return 0
+jobs.lsrk	16	2	+	-	refused	1	n=n*10+as_u64(ch)-48
+jobs.lsrk	16	2	-	+	refused	1	n=n*10+as_u64(ch)-48
+jobs.lsrk	17	1	>	>=	refused	0	if n>limit: return 0
+jobs.lsrk	17	1	n>limit	false	refused	1	if n>limit: return 0
+jobs.lsrk	17	1	n>limit	true	refused	1	if n>limit: return 0
+jobs.lsrk	18	1	n==0	false	refused	1	if n==0: return 0
+jobs.lsrk	18	1	n==0	true	refused	1	if n==0: return 0
+jobs.lsrk	18	1	==	!=	refused	1	if n==0: return 0
+jobs.lsrk	19	1	negative	true	refused	1	if negative:
+jobs.lsrk	19	1	negative	false	refused	1	if negative:
+jobs.lsrk	20	1	n>=cores	false	refused	1	if n>=cores: return 1
+jobs.lsrk	20	1	>=	>	refused	1	if n>=cores: return 1
+jobs.lsrk	20	1	n>=cores	true	refused	1	if n>=cores: return 1
+jobs.lsrk	21	2	-	+	refused	1	return cores-n
+jobs.lsrk	22	1	>	>=	SURVIVED	2	if n>cores: return cores
+jobs.lsrk	22	1	n>cores	true	refused	1	if n>cores: return cores
+jobs.lsrk	22	1	n>cores	false	refused	1	if n>cores: return cores
+schedule.lsrk	8	1	>	>=	refused	2	if as_u64(n)*5+2>as_u64(state.len): return 0xffffffff
+schedule.lsrk	14	1	stop<begin or stop>names.len	false	refused	2	if stop<begin or stop>names.len: return 0xffffffff
+schedule.lsrk	14	1	>	>=	refused	2	if stop<begin or stop>names.len: return 0xffffffff
+schedule.lsrk	14	1	stop<begin or stop>names.len	true	refused	2	if stop<begin or stop>names.len: return 0xffffffff
+schedule.lsrk	16	1	<	<=	refused	1	for j in 0..<count:
+schedule.lsrk	19	1	head>0	false	refused	2	if head>0: offset=ends[head-1]
+schedule.lsrk	20	1	ends[head]-offset==stop-begin	true	refused	2	if ends[head]-offset==stop-begin:
+schedule.lsrk	20	1	ends[head]-offset==stop-begin	false	refused	2	if ends[head]-offset==stop-begin:
+schedule.lsrk	21	1	jobs==1 or names.eq_at(offset,names.tail(begin).take(stop-begin))	false	refused	2	if jobs==1 or names.eq_at(offset,names.tail(begin).take(stop-begin)):
+schedule.lsrk	21	1	or	and	refused	3	if jobs==1 or names.eq_at(offset,names.tail(begin).take(stop-begin)):
+schedule.lsrk	24	1	==	!=	refused	3	if jobs==1: group=0
+schedule.lsrk	26	1	group==count	true	refused	3	if group==count:
 schedule.lsrk	40	1	j>0	false	refused	2	while j>0:
-schedule.lsrk	69	1	item==0	false	refused	2	if item==0:
-schedule.lsrk	71	1	>=	>	refused	2	if group>=n: return 0
+schedule.lsrk	40	1	>	>=	refused	2	while j>0:
+schedule.lsrk	47	1	==	!=	refused	2	if count==1: return 1
+schedule.lsrk	47	1	count==1	true	refused	2	if count==1: return 1
+schedule.lsrk	48	1	<	<=	SURVIVED	5	if jobs<as_u64(count): return as_u32(jobs)
+schedule.lsrk	54	1	>=	>	refused	2	if worker>=workers: return 0
+schedule.lsrk	54	1	worker>=workers	true	refused	2	if worker>=workers: return 0
+schedule.lsrk	56	1	<	<=	refused	2	if as_u64(worker)<jobs%as_u64(workers): return base+1
+schedule.lsrk	56	1	as_u64(worker)<jobs%as_u64(workers)	true	refused	3	if as_u64(worker)<jobs%as_u64(workers): return base+1
+schedule.lsrk	62	1	state.len<2	false	refused	2	if state.len<2: return 0
+schedule.lsrk	66	1	!=	==	refused	2	if worker>=n or state[tail+1]!=0: return 0
+schedule.lsrk	66	1	or	and	refused	2	if worker>=n or state[tail+1]!=0: return 0
+schedule.lsrk	66	1	>=	>	refused	2	if worker>=n or state[tail+1]!=0: return 0
+schedule.lsrk	69	1	item==0	false	refused	3	if item==0:
+schedule.lsrk	69	1	item==0	true	refused	2	if item==0:
+schedule.lsrk	69	1	==	!=	refused	2	if item==0:
+schedule.lsrk	71	1	>=	>	refused	3	if group>=n: return 0
+schedule.lsrk	71	1	group>=n	false	refused	2	if group>=n: return 0
+schedule.lsrk	71	1	group>=n	true	refused	2	if group>=n: return 0
+schedule.lsrk	73	1	item==0	true	refused	2	if item==0: return 0
+schedule.lsrk	73	1	item==0	false	refused	6	if item==0: return 0
+schedule.lsrk	75	1	item>n	true	refused	2	if item>n: return 0
+schedule.lsrk	75	1	item>n	false	refused	3	if item>n: return 0
+schedule.lsrk	82	1	not	(removed)	refused	2	if not present: return 0
+schedule.lsrk	85	1	n>=10	false	refused	2	while n>=10:
+schedule.lsrk	88	1	width>dst.len	true	refused	2	if width>dst.len: return -as_i64(width)
+schedule.lsrk	88	1	width>dst.len	false	refused	2	if width>dst.len: return -as_i64(width)
+schedule.lsrk	90	1	<	<=	refused	0	for i in 0..<width:
 recipe.lsrk	8	1	c.write	false	refused	1	if c.write:
 recipe.lsrk	8	1	c.write	true	refused	2	if c.write:
 recipe.lsrk	10	1	<	<=	refused	0	for i in 0..<s.len: dst[pos+i]=s[i]
@@ -47,90 +119,400 @@ recipe.lsrk	47	1	"at_ci_equal(a: name,b: b""LIBC_BUILD_VERBOSE"")"	false	refused
 recipe.lsrk	48	1	"at_ci_equal(a: name,b: b""RUSTC_BOOTSTRAP"")"	true	refused	2	"if at_ci_equal(a: name,b: b""RUSTC_BOOTSTRAP""): return true"
 recipe.lsrk	48	1	true	false	refused	2	"if at_ci_equal(a: name,b: b""RUSTC_BOOTSTRAP""): return true"
 recipe.lsrk	48	1	"at_ci_equal(a: name,b: b""RUSTC_BOOTSTRAP"")"	false	refused	2	"if at_ci_equal(a: name,b: b""RUSTC_BOOTSTRAP""): return true"
-archive.lsrk	8	1	>	>=	refused	5	if offset<32 or prior>63: return 4294967295
-archive.lsrk	17	1	"at_ci_equal(a: s,b: b""rust-native"") or at_ci_equal(a: s,b: b""rust-vectors-native"")"	false	refused	5	"if at_ci_equal(a: s,b: b""rust-native"") or at_ci_equal(a: s,b: b""rust-vectors-native""):"
-archive.lsrk	19	1	"at_ci_equal(a: s,b: b""rust-typography"") or at_ci_equal(a: s,b: b""rust-vectors-typography"")"	true	refused	5	"if at_ci_equal(a: s,b: b""rust-typography"") or at_ci_equal(a: s,b: b""rust-vectors-typography""):"
-archive.lsrk	19	1	or	and	refused	4	"if at_ci_equal(a: s,b: b""rust-typography"") or at_ci_equal(a: s,b: b""rust-vectors-typography""):"
-archive.lsrk	21	1	images	true	refused	4	if images:
-archive.lsrk	60	1	ends.len==0	true	refused	5	if ends.len==0:
-archive.lsrk	63	1	false	true	refused	4	var c=AtCiCursor(n: 0,write: false)
-archive.lsrk	66	1	first	false	refused	3	"if first: at_ci_word(edit c:,edit dst:,s: b""--config"")"
+archive.lsrk	8	1	>	>=	refused	4	if offset<32 or prior>63: return 4294967295
+archive.lsrk	17	1	"at_ci_equal(a: s,b: b""rust-native"") or at_ci_equal(a: s,b: b""rust-vectors-native"")"	false	refused	4	"if at_ci_equal(a: s,b: b""rust-native"") or at_ci_equal(a: s,b: b""rust-vectors-native""):"
+archive.lsrk	19	1	"at_ci_equal(a: s,b: b""rust-typography"") or at_ci_equal(a: s,b: b""rust-vectors-typography"")"	true	refused	6	"if at_ci_equal(a: s,b: b""rust-typography"") or at_ci_equal(a: s,b: b""rust-vectors-typography""):"
+archive.lsrk	19	1	or	and	refused	3	"if at_ci_equal(a: s,b: b""rust-typography"") or at_ci_equal(a: s,b: b""rust-vectors-typography""):"
+archive.lsrk	21	1	images	true	refused	3	if images:
+archive.lsrk	60	1	ends.len==0	true	refused	3	if ends.len==0:
+archive.lsrk	63	1	false	true	refused	3	var c=AtCiCursor(n: 0,write: false)
+archive.lsrk	66	1	first	false	refused	4	"if first: at_ci_word(edit c:,edit dst:,s: b""--config"")"
 archive.lsrk	73	1	or	and	refused	4	"if i>0 or separate: at_ci_add(edit c:,edit dst:,s: b""','"")"
 archive.lsrk	77	1	last	true	refused	3	"if last: at_ci_add(edit c:,edit dst:,s: b""']"")"
-archive.lsrk	84	1	i<24	true	refused	6	if i<24:
-archive.lsrk	88	1	i<38	false	refused	5	if i<38: return (i-24)%7
+archive.lsrk	84	1	i<24	true	refused	3	if i<24:
+archive.lsrk	88	1	i<38	false	refused	3	if i<38: return (i-24)%7
 archive.lsrk	93	1	==	!=	refused	4	if i==44: return 3
-archive.lsrk	94	1	i<47	false	refused	4	if i<47: return i-45
-archive.lsrk	101	1	==	!=	refused	4	"if id==2: at_ci_add(edit c:,edit dst:,s: b""images"")"
-archive.lsrk	102	1	id==3	false	refused	5	"if id==3: at_ci_add(edit c:,edit dst:,s: b""inputs"")"
-archive.lsrk	103	1	id==4	true	refused	5	"if id==4: at_ci_add(edit c:,edit dst:,s: b""image-reports"")"
-archive.lsrk	103	1	id==4	false	refused	4	"if id==4: at_ci_add(edit c:,edit dst:,s: b""image-reports"")"
-archive.lsrk	104	1	id==5	false	refused	3	"if id==5: at_ci_add(edit c:,edit dst:,s: b""shown"")"
-archive.lsrk	104	1	id==5	true	refused	4	"if id==5: at_ci_add(edit c:,edit dst:,s: b""shown"")"
-archive.lsrk	105	1	id==6	false	refused	3	"if id==6: at_ci_add(edit c:,edit dst:,s: b""images-shown"")"
-archive.lsrk	109	1	not vectors and level==0	true	refused	5	if not vectors and level==0: return
-archive.lsrk	128	1	i>51	true	refused	4	if i>51: return 0
-archive.lsrk	128	1	>	>=	refused	4	if i>51: return 0
-archive.lsrk	130	1	>=	>	refused	5	let images=vectors and i%6>=3
-archive.lsrk	133	1	and	or	refused	5	if i>=24 and i<31: level=2
-archive.lsrk	134	1	i>=31 and i<38	true	refused	5	if i>=31 and i<38: level=3
-archive.lsrk	134	1	>=	>	refused	5	if i>=31 and i<38: level=3
-archive.lsrk	134	1	and	or	refused	5	if i>=31 and i<38: level=3
+archive.lsrk	94	1	i<47	false	refused	2	if i<47: return i-45
+archive.lsrk	101	1	==	!=	refused	3	"if id==2: at_ci_add(edit c:,edit dst:,s: b""images"")"
+archive.lsrk	102	1	id==3	false	refused	3	"if id==3: at_ci_add(edit c:,edit dst:,s: b""inputs"")"
+archive.lsrk	103	1	id==4	true	refused	3	"if id==4: at_ci_add(edit c:,edit dst:,s: b""image-reports"")"
+archive.lsrk	103	1	id==4	false	refused	3	"if id==4: at_ci_add(edit c:,edit dst:,s: b""image-reports"")"
+archive.lsrk	104	1	id==5	false	refused	4	"if id==5: at_ci_add(edit c:,edit dst:,s: b""shown"")"
+archive.lsrk	104	1	id==5	true	refused	3	"if id==5: at_ci_add(edit c:,edit dst:,s: b""shown"")"
+archive.lsrk	105	1	id==6	false	refused	4	"if id==6: at_ci_add(edit c:,edit dst:,s: b""images-shown"")"
+archive.lsrk	109	1	not vectors and level==0	true	refused	3	if not vectors and level==0: return
+archive.lsrk	128	1	i>51	true	refused	3	if i>51: return 0
+archive.lsrk	128	1	>	>=	refused	3	if i>51: return 0
+archive.lsrk	130	1	>=	>	refused	3	let images=vectors and i%6>=3
+archive.lsrk	133	1	and	or	refused	3	if i>=24 and i<31: level=2
+archive.lsrk	134	1	i>=31 and i<38	true	refused	3	if i>=31 and i<38: level=3
+archive.lsrk	134	1	>=	>	refused	3	if i>=31 and i<38: level=3
+archive.lsrk	134	1	and	or	refused	2	if i>=31 and i<38: level=3
 archive.lsrk	135	1	i>=38 and i<43	false	refused	3	if i>=38 and i<43: level=1
-archive.lsrk	143	1	>=	>	refused	3	if i>=50:
-archive.lsrk	158	1	not simulator	true	refused	8	if not simulator: at_ci_word(edit c:,edit dst:,s: AT_CI_DEVICE)
+archive.lsrk	143	1	>=	>	refused	4	if i>=50:
+archive.lsrk	158	1	not simulator	true	refused	4	if not simulator: at_ci_word(edit c:,edit dst:,s: AT_CI_DEVICE)
 archive.lsrk	158	1	not simulator	false	refused	3	if not simulator: at_ci_word(edit c:,edit dst:,s: AT_CI_DEVICE)
-archive.lsrk	163	1	i!=50	true	refused	5	"if i!=50: at_ci_add(edit c:,edit dst:,s: b""target/skelios/"")"
-archive.lsrk	163	1	i!=50	false	refused	4	"if i!=50: at_ci_add(edit c:,edit dst:,s: b""target/skelios/"")"
-archive.lsrk	164	1	i>=50	true	refused	3	if i>=50:
-archive.lsrk	194	1	!=	==	refused	4	if (bits&(1<<i))!=0:
-archive.lsrk	195	1	index==next	false	refused	5	if index==next: return 1
-archive.lsrk	196	1	index==next+1	false	refused	3	if index==next+1: return i+2
+archive.lsrk	163	1	i!=50	true	refused	4	"if i!=50: at_ci_add(edit c:,edit dst:,s: b""target/skelios/"")"
+archive.lsrk	163	1	i!=50	false	refused	3	"if i!=50: at_ci_add(edit c:,edit dst:,s: b""target/skelios/"")"
+archive.lsrk	164	1	i>=50	true	refused	2	if i>=50:
+archive.lsrk	194	1	!=	==	refused	2	if (bits&(1<<i))!=0:
+archive.lsrk	195	1	index==next	false	refused	3	if index==next: return 1
+archive.lsrk	196	1	index==next+1	false	refused	2	if index==next+1: return i+2
 archive.lsrk	205	1	id==4	false	refused	4	"if id==4: return at_ci_copy(b""exact_native"",edit dst:)"
-output.lsrk	21	1	>	>=	refused	6	if not white or c.n>0: at_ci_add(edit c:,edit dst:,s: s.tail(i).take(next-i))
-output.lsrk	21	1	not white or c.n>0	false	refused	5	if not white or c.n>0: at_ci_add(edit c:,edit dst:,s: s.tail(i).take(next-i))
-output.lsrk	42	1	==	!=	refused	6	if outcome==0: return at_catalogue_output(data: stdout,edit dst:)
-output.lsrk	56	1	args[j]==0	false	refused	6	if args[j]==0:
-inputs.lsrk	19	1	true	false	refused	0	"if at_ci_prefix(a: name,b: b""CARGO_FEATURE_""): return true"
-inputs.lsrk	46	1	"base_find(s: value,needle: b""auto-profile"",start: 0)>=0"	true	refused	0	"if base_find(s: value,needle: b""auto-profile"",start: 0)>=0: return true"
-inputs.lsrk	115	1	before[i]!=after[i]	false	refused	6	if before[i]!=after[i]: return false
-inputs.lsrk	146	1	"at_ci_equal(a: name,b: b""contract"")"	true	refused	1	"if at_ci_equal(a: name,b: b""contract""):"
-keys.lsrk	8	1	true	false	refused	3	return true
-keys.lsrk	21	1	<	<=	refused	4	if dst.len<64: return -64
-keys.lsrk	26	1	not	(removed)	refused	6	if not at_ci_bytes(edit stream:,data: sources): return 0
-keys.lsrk	52	1	base_sha256(s: pair.as_slice(),edit dst: sources.as_mut_slice())!=32	false	refused	3	if base_sha256(s: pair.as_slice(),edit dst: sources.as_mut_slice())!=32: return 0
-loader.lsrk	50	1	false	true	refused	2	if (options&2)!=0 and at_ci_path(path: first,root: dispatcher,exact: false) and at_ci_path(path: first,root: parent,exact: true): strip=true
-loader.lsrk	58	1	>	>=	refused	3	if end<pos or end>paths.len or stop<base or stop>absolute.len: return 0
+output.lsrk	9	1	i<s.len	false	refused	2	while i<s.len:
+output.lsrk	9	1	<	<=	refused	1	while i<s.len:
+output.lsrk	10	1	>=	>	refused	2	if c.write and c.n>=limit: break
+output.lsrk	10	1	c.write and c.n>=limit	true	refused	2	if c.write and c.n>=limit: break
+output.lsrk	10	1	and	or	refused	2	if c.write and c.n>=limit: break
+output.lsrk	10	1	c.write and c.n>=limit	false	refused	1	if c.write and c.n>=limit: break
+output.lsrk	14	1	==	!=	refused	2	if x==0xffffffff:
+output.lsrk	14	1	x==0xffffffff	false	refused	1	if x==0xffffffff:
+output.lsrk	14	1	x==0xffffffff	true	refused	1	if x==0xffffffff:
+output.lsrk	17	1	==	!=	refused	1	if next==0: break
+output.lsrk	17	1	next==0	true	refused	1	if next==0: break
+output.lsrk	20	1	and	or	refused	1	let white=trim and base_whitespace(x)
+output.lsrk	21	1	>	>=	refused	2	if not white or c.n>0: at_ci_add(edit c:,edit dst:,s: s.tail(i).take(next-i))
+output.lsrk	21	1	not white or c.n>0	false	refused	2	if not white or c.n>0: at_ci_add(edit c:,edit dst:,s: s.tail(i).take(next-i))
+output.lsrk	21	1	not	(removed)	refused	3	if not white or c.n>0: at_ci_add(edit c:,edit dst:,s: s.tail(i).take(next-i))
+output.lsrk	21	1	or	and	refused	1	if not white or c.n>0: at_ci_add(edit c:,edit dst:,s: s.tail(i).take(next-i))
+output.lsrk	21	1	not white or c.n>0	true	refused	1	if not white or c.n>0: at_ci_add(edit c:,edit dst:,s: s.tail(i).take(next-i))
+output.lsrk	22	1	not white	false	refused	2	if not white: last=c.n
+output.lsrk	22	1	not white	true	refused	2	if not white: last=c.n
+output.lsrk	29	1	false	true	refused	2	var c=AtCiCursor(n: 0,write: false)
+output.lsrk	30	1	true	false	refused	2	at_ci_lossy(edit c:,edit dst:,s: data,trim: true,limit: 0)
+output.lsrk	32	1	>	>=	refused	1	if size>as_u64(dst.len): return -as_i64(size)
+output.lsrk	32	1	size>as_u64(dst.len)	false	refused	1	if size>as_u64(dst.len): return -as_i64(size)
+output.lsrk	33	1	true	false	refused	1	c=AtCiCursor(n: 0,write: true)
+output.lsrk	34	1	true	false	refused	1	at_ci_lossy(edit c:,edit dst:,s: data,trim: true,limit: size)
+output.lsrk	42	1	==	!=	refused	2	if outcome==0: return at_catalogue_output(data: stdout,edit dst:)
+output.lsrk	42	1	outcome==0	false	refused	3	if outcome==0: return at_catalogue_output(data: stdout,edit dst:)
+output.lsrk	42	1	outcome==0	true	refused	3	if outcome==0: return at_catalogue_output(data: stdout,edit dst:)
+output.lsrk	43	1	false	true	refused	1	var c=AtCiCursor(n: 0,write: false)
+output.lsrk	46	1	==	!=	refused	1	if outcome==1:
+output.lsrk	46	1	outcome==1	false	refused	2	if outcome==1:
+output.lsrk	46	1	outcome==1	true	refused	2	if outcome==1:
+output.lsrk	56	1	args[j]==0	false	refused	2	if args[j]==0:
+output.lsrk	56	1	args[j]==0	true	refused	2	if args[j]==0:
+output.lsrk	63	1	false	true	refused	1	at_ci_lossy(edit c:,edit dst:,s: stdout,trim: false,limit: as_u64(dst.len))
+output.lsrk	65	1	false	true	refused	1	at_ci_lossy(edit c:,edit dst:,s: stderr,trim: false,limit: as_u64(dst.len))
+output.lsrk	66	1	>	>=	refused	2	if c.n>as_u64(dst.len): return -as_i64(c.n)
+output.lsrk	66	1	c.n>as_u64(dst.len)	true	refused	2	if c.n>as_u64(dst.len): return -as_i64(c.n)
+output.lsrk	66	1	c.n>as_u64(dst.len)	false	refused	2	if c.n>as_u64(dst.len): return -as_i64(c.n)
+output.lsrk	67	1	true	false	refused	3	c.write=true
+inputs.lsrk	10	1	"at_ci_equal(a: name,b: b""RUSTC"")"	false	refused	3	"if at_ci_equal(a: name,b: b""RUSTC""): return true"
+inputs.lsrk	10	1	"at_ci_equal(a: name,b: b""RUSTC"")"	true	refused	3	"if at_ci_equal(a: name,b: b""RUSTC""): return true"
+inputs.lsrk	18	1	"at_ci_prefix(a: name,b: b""CARGO_CFG_"")"	true	refused	2	"if at_ci_prefix(a: name,b: b""CARGO_CFG_""): return true"
+inputs.lsrk	19	1	true	false	refused	3	"if at_ci_prefix(a: name,b: b""CARGO_FEATURE_""): return true"
+inputs.lsrk	24	1	true	false	refused	2	"if at_ci_prefix(a: name,b: b""CARGO_ENCODED_RUSTFLAGS""): return true"
+inputs.lsrk	26	1	true	false	refused	3	"if at_ci_prefix(a: name,b: b""DEVELOPER_DIR""): return true"
+inputs.lsrk	27	1	"at_ci_prefix(a: name,b: b""MACOSX_DEPLOYMENT_TARGET"")"	true	refused	2	"if at_ci_prefix(a: name,b: b""MACOSX_DEPLOYMENT_TARGET""): return true"
+inputs.lsrk	27	1	"at_ci_prefix(a: name,b: b""MACOSX_DEPLOYMENT_TARGET"")"	false	refused	2	"if at_ci_prefix(a: name,b: b""MACOSX_DEPLOYMENT_TARGET""): return true"
+inputs.lsrk	30	1	"at_ci_prefix(a: name,b: b""CFLAGS"")"	false	refused	3	"if at_ci_prefix(a: name,b: b""CFLAGS""): return true"
+inputs.lsrk	30	1	"at_ci_prefix(a: name,b: b""CFLAGS"")"	true	refused	2	"if at_ci_prefix(a: name,b: b""CFLAGS""): return true"
+inputs.lsrk	33	1	true	false	refused	2	"if at_ci_prefix(a: name,b: b""CXXFLAGS""): return true"
+inputs.lsrk	33	1	"at_ci_prefix(a: name,b: b""CXXFLAGS"")"	false	refused	2	"if at_ci_prefix(a: name,b: b""CXXFLAGS""): return true"
+inputs.lsrk	40	1	>=	>	refused	3	"if base_find(s: value,needle: b""profile-use"",start: 0)>=0: return true"
+inputs.lsrk	41	1	true	false	refused	3	"if base_find(s: value,needle: b""profile-generate"",start: 0)>=0: return true"
+inputs.lsrk	42	1	>=	>	refused	2	"if base_find(s: value,needle: b""profile-instr-use"",start: 0)>=0: return true"
+inputs.lsrk	43	1	"base_find(s: value,needle: b""profile-instr-generate"",start: 0)>=0"	true	refused	3	"if base_find(s: value,needle: b""profile-instr-generate"",start: 0)>=0: return true"
+inputs.lsrk	43	1	>=	>	refused	3	"if base_find(s: value,needle: b""profile-instr-generate"",start: 0)>=0: return true"
+inputs.lsrk	43	1	"base_find(s: value,needle: b""profile-instr-generate"",start: 0)>=0"	false	refused	2	"if base_find(s: value,needle: b""profile-instr-generate"",start: 0)>=0: return true"
+inputs.lsrk	44	1	>=	>	refused	2	"if base_find(s: value,needle: b""profile-sample-use"",start: 0)>=0: return true"
+inputs.lsrk	45	1	"base_find(s: value,needle: b""sample-profile"",start: 0)>=0"	true	refused	2	"if base_find(s: value,needle: b""sample-profile"",start: 0)>=0: return true"
+inputs.lsrk	46	1	"base_find(s: value,needle: b""auto-profile"",start: 0)>=0"	true	refused	3	"if base_find(s: value,needle: b""auto-profile"",start: 0)>=0: return true"
+inputs.lsrk	46	1	"base_find(s: value,needle: b""auto-profile"",start: 0)>=0"	false	refused	3	"if base_find(s: value,needle: b""auto-profile"",start: 0)>=0: return true"
+inputs.lsrk	52	1	scalar!=0xffffffff	true	refused	3	if scalar!=0xffffffff: return width
+inputs.lsrk	52	1	scalar!=0xffffffff	false	refused	2	if scalar!=0xffffffff: return width
+inputs.lsrk	60	1	false	true	refused	3	var pending=false
+inputs.lsrk	65	1	or	and	refused	2	let split=x==31 or x==39 or x==34 or x==91 or x==93 or x==44 or x==61 or base_whitespace(x)
+inputs.lsrk	65	1	or	and	refused	3	let split=x==31 or x==39 or x==34 or x==91 or x==93 or x==44 or x==61 or base_whitespace(x)
+inputs.lsrk	66	1	pending and not split	false	refused	2	if pending and not split: return true
+inputs.lsrk	66	1	true	false	refused	4	if pending and not split: return true
+inputs.lsrk	66	1	not	(removed)	refused	2	if pending and not split: return true
+inputs.lsrk	79	1	"at_ci_equal(a: name,b: b""RUSTC"") or at_ci_equal(a: name,b: b""CARGO_BUILD_RUSTC"")"	false	refused	3	"if at_ci_equal(a: name,b: b""RUSTC"") or at_ci_equal(a: name,b: b""CARGO_BUILD_RUSTC""): return 2"
+inputs.lsrk	83	1	at_catalogue_build_environment(name)	false	refused	3	if at_catalogue_build_environment(name):
+inputs.lsrk	101	1	cargo	true	refused	3	if cargo:
+inputs.lsrk	102	1	"config and at_ci_prefix(a: arg,b: b""build.build-dir="")"	false	refused	2	"if config and at_ci_prefix(a: arg,b: b""build.build-dir=""): reason=5"
+inputs.lsrk	115	1	before.len!=after.len	true	refused	4	if before.len!=after.len: return false
+inputs.lsrk	117	1	before[i]!=after[i]	false	refused	3	if before[i]!=after[i]: return false
+inputs.lsrk	122	1	not regular	true	refused	3	if not regular: return false
+inputs.lsrk	134	1	"at_ci_equal(a: name,b: b""exact-apple-inputs"") or at_ci_equal(a: name,b: b""exact-apple-shown"")"	false	refused	4	"if at_ci_equal(a: name,b: b""exact-apple-inputs"") or at_ci_equal(a: name,b: b""exact-apple-shown""):"
+inputs.lsrk	138	1	"at_ci_equal(a: name,b: b""exact-apple-images"") or at_ci_equal(a: name,b: b""exact-apple-images-shown"") or at_ci_equal(a: name,b: b""exact-apple-vectors"")"	false	refused	4	"if at_ci_equal(a: name,b: b""exact-apple-images"") or at_ci_equal(a: name,b: b""exact-apple-images-shown"") or at_ci_equal(a: name,b: b""exact-apple-vectors""):"
+inputs.lsrk	148	1	"at_ci_equal(a: name,b: b""contract"")"	true	refused	3	"if at_ci_equal(a: name,b: b""contract""):"
+keys.lsrk	7	1	not stream.push(data[i])	true	refused	2	if not stream.push(data[i]): return false
+keys.lsrk	7	1	not	(removed)	refused	2	if not stream.push(data[i]): return false
+keys.lsrk	7	1	false	true	refused	2	if not stream.push(data[i]): return false
+keys.lsrk	8	1	true	false	refused	2	return true
+keys.lsrk	13	1	<	<=	refused	1	for j in 0..<8:
+keys.lsrk	14	1	not	(removed)	refused	2	if not stream.push(as_u8(size>>(8*j))): return false
+keys.lsrk	14	1	not stream.push(as_u8(size>>(8*j)))	false	refused	2	if not stream.push(as_u8(size>>(8*j))): return false
+keys.lsrk	20	1	>	>=	refused	2	if bytes>4294967295: return 0
+keys.lsrk	20	1	bytes>4294967295	false	refused	2	if bytes>4294967295: return 0
+keys.lsrk	20	1	bytes>4294967295	true	refused	3	if bytes>4294967295: return 0
+keys.lsrk	26	1	!=	==	refused	2	if common.len!=32 or sources.len!=32: return 0
+keys.lsrk	26	1	common.len!=32 or sources.len!=32	true	refused	3	if common.len!=32 or sources.len!=32: return 0
+keys.lsrk	26	1	or	and	refused	1	if common.len!=32 or sources.len!=32: return 0
+keys.lsrk	27	1	<	<=	refused	3	if dst.len<64: return -64
+keys.lsrk	27	1	dst.len<64	true	refused	3	if dst.len<64: return -64
+keys.lsrk	27	1	dst.len<64	false	refused	3	if dst.len<64: return -64
+keys.lsrk	35	1	bytes==0	true	refused	2	if bytes==0: return 0
+keys.lsrk	35	1	bytes==0	false	refused	2	if bytes==0: return 0
+keys.lsrk	35	1	==	!=	refused	3	if bytes==0: return 0
+keys.lsrk	37	1	not	(removed)	refused	3	if not at_ci_bytes(edit stream:,data: common): return 0
+keys.lsrk	37	1	not at_ci_bytes(edit stream:,data: common)	false	refused	2	if not at_ci_bytes(edit stream:,data: common): return 0
+keys.lsrk	38	1	not	(removed)	refused	2	if not at_ci_bytes(edit stream:,data: sources): return 0
+keys.lsrk	38	1	not at_ci_bytes(edit stream:,data: sources)	false	refused	2	if not at_ci_bytes(edit stream:,data: sources): return 0
+keys.lsrk	38	1	not at_ci_bytes(edit stream:,data: sources)	true	refused	2	if not at_ci_bytes(edit stream:,data: sources): return 0
+keys.lsrk	40	1	<	<=	refused	1	for i in 0..<ends.len:
+keys.lsrk	42	1	or	and	refused	3	if end<pos or end>data.len: return 0
+keys.lsrk	42	1	<	<=	refused	2	if end<pos or end>data.len: return 0
+keys.lsrk	42	1	end<pos or end>data.len	false	refused	3	if end<pos or end>data.len: return 0
+keys.lsrk	43	1	not at_catalogue_frame(edit stream:,data: data.tail(pos).take(end-pos))	true	refused	2	if not at_catalogue_frame(edit stream:,data: data.tail(pos).take(end-pos)): return 0
+keys.lsrk	45	1	!=	==	refused	2	if pos!=data.len: return 0
+keys.lsrk	45	1	pos!=data.len	true	refused	2	if pos!=data.len: return 0
+keys.lsrk	47	1	base_sha256(s: stream.as_slice(),edit dst: hash.as_mut_slice())!=32	false	refused	2	if base_sha256(s: stream.as_slice(),edit dst: hash.as_mut_slice())!=32: return 0
+keys.lsrk	58	1	not	(removed)	refused	2	if not bypass:
+keys.lsrk	58	1	not bypass	true	refused	2	if not bypass:
+keys.lsrk	59	1	!=	==	refused	2	if package.len!=32 or target.len!=32: return 0
+keys.lsrk	59	1	or	and	refused	2	if package.len!=32 or target.len!=32: return 0
+keys.lsrk	59	1	package.len!=32 or target.len!=32	true	refused	2	if package.len!=32 or target.len!=32: return 0
+keys.lsrk	61	1	<	<=	refused	0	for i in 0..<32:
+keys.lsrk	64	1	base_sha256(s: pair.as_slice(),edit dst: sources.as_mut_slice())!=32	false	refused	2	if base_sha256(s: pair.as_slice(),edit dst: sources.as_mut_slice())!=32: return 0
+keys.lsrk	64	1	base_sha256(s: pair.as_slice(),edit dst: sources.as_mut_slice())!=32	true	refused	2	if base_sha256(s: pair.as_slice(),edit dst: sources.as_mut_slice())!=32: return 0
+loader.lsrk	5	1	and	or	refused	3	if pos==0 and path.len>0 and path[0]==47: return 1
+loader.lsrk	7	1	i<path.len	false	refused	5	while i<path.len:
+loader.lsrk	8	1	path[i]==47	true	refused	1	if path[i]==47:
+loader.lsrk	15	1	==	!=	refused	2	if start>0 and i-start==1 and path[start]==46: continue
+loader.lsrk	15	1	and	or	refused	1	if start>0 and i-start==1 and path[start]==46: continue
+loader.lsrk	15	1	>	>=	refused	3	if start>0 and i-start==1 and path[start]==46: continue
+loader.lsrk	26	1	or	and	refused	2	if b==0: return not exact or a==0
+loader.lsrk	26	1	==	!=	refused	4	if b==0: return not exact or a==0
+loader.lsrk	26	1	==	!=	refused	2	if b==0: return not exact or a==0
+loader.lsrk	27	1	a==0	true	refused	2	if a==0: return false
+loader.lsrk	27	1	==	!=	refused	4	if a==0: return false
+loader.lsrk	27	1	a==0	false	SURVIVED	6	if a==0: return false
+loader.lsrk	32	1	!=	==	refused	2	if i-x!=j-y or not path.eq_at(x,root.tail(y).take(j-y)): return false
+loader.lsrk	32	1	or	and	refused	3	if i-x!=j-y or not path.eq_at(x,root.tail(y).take(j-y)): return false
+loader.lsrk	42	1	count*2!=ends.len or count==0	true	refused	3	if count*2!=ends.len or count==0: return 0
+loader.lsrk	42	1	==	!=	refused	2	if count*2!=ends.len or count==0: return 0
+loader.lsrk	45	1	first_end>paths.len	false	refused	3	if first_end>paths.len: return 0
+loader.lsrk	47	1	false	true	refused	1	var strip=false
+loader.lsrk	48	1	!=	==	refused	2	if (options&1)!=0:
+loader.lsrk	50	1	false	true	refused	1	if (options&2)!=0 and at_ci_path(path: first,root: dispatcher,exact: false) and at_ci_path(path: first,root: parent,exact: true): strip=true
+loader.lsrk	50	1	!=	==	refused	1	if (options&2)!=0 and at_ci_path(path: first,root: dispatcher,exact: false) and at_ci_path(path: first,root: parent,exact: true): strip=true
+loader.lsrk	50	1	(options&2)!=0 and at_ci_path(path: first,root: dispatcher,exact: false) and at_ci_path(path: first,root: parent,exact: true)	false	refused	2	if (options&2)!=0 and at_ci_path(path: first,root: dispatcher,exact: false) and at_ci_path(path: first,root: parent,exact: true): strip=true
+loader.lsrk	58	1	>	>=	refused	1	if end<pos or end>paths.len or stop<base or stop>absolute.len: return 0
+loader.lsrk	58	1	end<pos or end>paths.len or stop<base or stop>absolute.len	true	refused	5	if end<pos or end>paths.len or stop<base or stop>absolute.len: return 0
+loader.lsrk	58	1	end<pos or end>paths.len or stop<base or stop>absolute.len	false	refused	2	if end<pos or end>paths.len or stop<base or stop>absolute.len: return 0
+loader.lsrk	64	1	strip and at_ci_path(path:,root: first,exact: true)	false	refused	3	if strip and at_ci_path(path:,root: first,exact: true): continue
+loader.lsrk	67	1	at_ci_path(path: full,root: defaults,exact: false)	true	refused	4	if at_ci_path(path: full,root: defaults,exact: false): continue
+loader.lsrk	68	1	(options&4)!=0 and at_ci_path(path: full,root: target,exact: false)	false	refused	3	if (options&4)!=0 and at_ci_path(path: full,root: target,exact: false): continue
+loader.lsrk	68	1	!=	==	refused	3	if (options&4)!=0 and at_ci_path(path: full,root: target,exact: false): continue
 loader.lsrk	70	1	and	or	refused	2	if strip and remaining==1:
-loader.lsrk	82	1	==	!=	refused	3	if j==0 and not at_ci_path(path: p,root: home,exact: true): return as_i64(count)
-scope.lsrk	18	1	>	>=	refused	3	if stop<pos or stop>paths.len: return 0
-scope.lsrk	47	1	or	and	refused	3	"if at_ci_equal(a: s,b: b""tests"") or at_ci_equal(a: s,b: b""benches"") or at_ci_equal(a: s,b: b""target""): return 0"
-scope.lsrk	56	1	!=	==	refused	3	if dev.len!=edges.len or root>=ends.len: return 0
-scope.lsrk	77	1	top<pending.len	true	refused	2	if top<pending.len:
+loader.lsrk	70	1	strip and remaining==1	false	refused	2	if strip and remaining==1:
+loader.lsrk	70	1	strip and remaining==1	true	refused	2	if strip and remaining==1:
+loader.lsrk	70	1	==	!=	refused	3	if strip and remaining==1:
+loader.lsrk	73	1	ends[0]==0	true	SURVIVED	4	if ends[0]==0: keep[0]=0
+loader.lsrk	76	1	!=	==	refused	2	if remaining>=3 and (options&8)!=0:
+loader.lsrk	82	1	==	!=	refused	2	if j==0 and not at_ci_path(path: p,root: home,exact: true): return as_i64(count)
+loader.lsrk	82	1	not	(removed)	refused	2	if j==0 and not at_ci_path(path: p,root: home,exact: true): return as_i64(count)
+loader.lsrk	83	1	"j==1 and not at_ci_path(path: p,root: b""/usr/local/lib"",exact: true)"	false	refused	2	"if j==1 and not at_ci_path(path: p,root: b""/usr/local/lib"",exact: true): return as_i64(count)"
+loader.lsrk	84	1	"j==2 and not at_ci_path(path: p,root: b""/usr/lib"",exact: true)"	true	refused	3	"if j==2 and not at_ci_path(path: p,root: b""/usr/lib"",exact: true): return as_i64(count)"
+loader.lsrk	84	1	and	or	refused	2	"if j==2 and not at_ci_path(path: p,root: b""/usr/lib"",exact: true): return as_i64(count)"
+scope.lsrk	8	1	!=	==	refused	2	if flags.len!=ends.len: return 0
+scope.lsrk	14	1	false	true	SURVIVED	6	var apple=false
+scope.lsrk	15	1	false	true	SURVIVED	4	var exact=false
+scope.lsrk	18	1	<	<=	refused	2	if stop<pos or stop>paths.len: return 0
+scope.lsrk	18	1	or	and	refused	3	if stop<pos or stop>paths.len: return 0
+scope.lsrk	21	1	false	true	refused	3	if flags[i]==0 or not at_ci_path(path: name,root:,exact: false): continue
+scope.lsrk	21	1	flags[i]==0 or not at_ci_path(path: name,root:,exact: false)	true	refused	2	if flags[i]==0 or not at_ci_path(path: name,root:,exact: false): continue
+scope.lsrk	22	1	>	>=	refused	2	if a==0 or root.len>first:
+scope.lsrk	30	1	or	and	refused	2	if b==0 or root.len>second:
+scope.lsrk	30	1	>	>=	refused	2	if b==0 or root.len>second:
+scope.lsrk	33	1	or	and	refused	2	if a==0 or (flags[a-1]&1)==0: return 0
+scope.lsrk	33	1	a==0 or (flags[a-1]&1)==0	false	refused	2	if a==0 or (flags[a-1]&1)==0: return 0
+scope.lsrk	33	1	==	!=	refused	1	if a==0 or (flags[a-1]&1)==0: return 0
+scope.lsrk	33	1	a==0 or (flags[a-1]&1)==0	true	refused	2	if a==0 or (flags[a-1]&1)==0: return 0
+scope.lsrk	34	1	false	true	refused	2	"if apple and not at_ci_path(path: name,root: b""apple/src"",exact: false):"
+scope.lsrk	34	1	not	(removed)	refused	2	"if apple and not at_ci_path(path: name,root: b""apple/src"",exact: false):"
+scope.lsrk	34	1	"apple and not at_ci_path(path: name,root: b""apple/src"",exact: false)"	true	refused	2	"if apple and not at_ci_path(path: name,root: b""apple/src"",exact: false):"
+scope.lsrk	35	1	and	or	refused	2	"if not at_ci_equal(a: name,b: b""apple/Cargo.toml"") and not at_ci_equal(a: name,b: b""apple/link_table.rs""): return 0"
+scope.lsrk	35	1	not	(removed)	refused	6	"if not at_ci_equal(a: name,b: b""apple/Cargo.toml"") and not at_ci_equal(a: name,b: b""apple/link_table.rs""): return 0"
+scope.lsrk	37	1	b!=0 and (flags[b-1]&1)!=0	false	refused	2	if b!=0 and (flags[b-1]&1)!=0: return as_u64(a)|(as_u64(b)<<32)
+scope.lsrk	37	1	and	or	refused	3	if b!=0 and (flags[b-1]&1)!=0: return as_u64(a)|(as_u64(b)<<32)
+scope.lsrk	41	1	part!=0	false	refused	2	while part!=0:
+scope.lsrk	45	1	or	and	refused	2	"if at_ci_equal(a: s,b: b""tests"") or at_ci_equal(a: s,b: b""benches"") or at_ci_equal(a: s,b: b""target""): return 0"
+scope.lsrk	45	1	or	and	refused	2	"if at_ci_equal(a: s,b: b""tests"") or at_ci_equal(a: s,b: b""benches"") or at_ci_equal(a: s,b: b""target""): return 0"
+scope.lsrk	55	1	!=	==	refused	2	if dev.len!=edges.len or root>=ends.len: return 0
+scope.lsrk	55	1	dev.len!=edges.len or root>=ends.len	false	refused	2	if dev.len!=edges.len or root>=ends.len: return 0
+scope.lsrk	55	1	dev.len!=edges.len or root>=ends.len	true	refused	1	if dev.len!=edges.len or root>=ends.len: return 0
+scope.lsrk	56	1	order.len<ends.len or visited.len<ends.len	true	refused	2	if order.len<ends.len or visited.len<ends.len: return -as_i64(ends.len)
+scope.lsrk	57	1	<	<=	refused	0	for i in 0..<ends.len: visited[i]=0
+scope.lsrk	59	1	not pending.push(root)	false	refused	2	if not pending.push(root): return 0
+scope.lsrk	59	1	not	(removed)	refused	3	if not pending.push(root): return 0
+scope.lsrk	62	1	>	>=	refused	3	while top>0:
+scope.lsrk	65	1	id>=ends.len	false	refused	2	if id>=ends.len: return 0
+scope.lsrk	66	1	!=	==	refused	2	if visited[id]!=0: continue
+scope.lsrk	71	1	id>0	true	refused	2	if id>0: begin=ends[id-1]
+scope.lsrk	71	1	id>0	false	refused	3	if id>0: begin=ends[id-1]
+scope.lsrk	74	1	<	<=	refused	1	for j in begin..<stop:
+scope.lsrk	75	1	dev[j]!=0	true	refused	2	if dev[j]!=0: continue
+scope.lsrk	76	1	top<pending.len	true	refused	2	if top<pending.len:
+scope.lsrk	79	1	not pending.push(edges[j])	false	refused	2	if not pending.push(edges[j]): return 0
 cargo_config.lsrk	25	1	"mode==2 and not at_ci_prefix(a: data,b: b""build.rustflags="")"	false	refused	7	"if mode==2 and not at_ci_prefix(a: data,b: b""build.rustflags=""): return 0"
 cargo_config.lsrk	33	1	==	!=	refused	7	if mode==2:
 cargo_config.lsrk	42	1	release	false	refused	7	if release:
 cargo_config.lsrk	51	1	!=	==	refused	8	"if at_ci_get(events:,text:,parent: build,key: b""build-dir"")!=0: return 5"
 stream.lsrk	7	1	!=	==	refused	2	if size.len!=1 or words.len!=8 or pending.len!=64: return false
-stream.lsrk	13	1	old>0x1fff_ffff_ffff_ffff-add	false	refused	3	if old>0x1fff_ffff_ffff_ffff-add: return false
-stream.lsrk	22	1	<	<=	refused	2	if at<prefix:
-stream.lsrk	41	1	or	and	refused	2	if size.len!=1 or words.len!=8 or pending.len!=64 or dst.len<32: return false
+stream.lsrk	7	1	or	and	refused	2	if size.len!=1 or words.len!=8 or pending.len!=64: return false
+stream.lsrk	7	1	!=	==	refused	2	if size.len!=1 or words.len!=8 or pending.len!=64: return false
+stream.lsrk	7	1	size.len!=1 or words.len!=8 or pending.len!=64	false	refused	2	if size.len!=1 or words.len!=8 or pending.len!=64: return false
+stream.lsrk	7	1	size.len!=1 or words.len!=8 or pending.len!=64	true	refused	1	if size.len!=1 or words.len!=8 or pending.len!=64: return false
+stream.lsrk	7	1	!=	==	refused	4	if size.len!=1 or words.len!=8 or pending.len!=64: return false
+stream.lsrk	10	1	framed	false	refused	2	if framed: prefix=8
+stream.lsrk	13	1	old>0x1fff_ffff_ffff_ffff-add	false	refused	2	if old>0x1fff_ffff_ffff_ffff-add: return false
+stream.lsrk	13	1	old>0x1fff_ffff_ffff_ffff-add	true	refused	2	if old>0x1fff_ffff_ffff_ffff-add: return false
+stream.lsrk	13	1	>	>=	refused	2	if old>0x1fff_ffff_ffff_ffff-add: return false
+stream.lsrk	15	1	old>0	true	refused	1	if old>0:
+stream.lsrk	15	1	>	>=	refused	2	if old>0:
+stream.lsrk	19	1	<	<=	refused	1	for i in 0..<used: block[i]=pending[i]
+stream.lsrk	21	1	<	<=	refused	2	while at<add:
+stream.lsrk	21	1	at<add	false	refused	1	while at<add:
+stream.lsrk	22	1	<	<=	refused	3	if at<prefix:
+stream.lsrk	22	1	at<prefix	false	refused	2	if at<prefix:
+stream.lsrk	22	1	at<prefix	true	refused	2	if at<prefix:
+stream.lsrk	27	1	used==64	true	refused	1	if used==64:
+stream.lsrk	27	1	used==64	false	refused	2	if used==64:
+stream.lsrk	27	1	==	!=	refused	2	if used==64:
+stream.lsrk	31	1	<	<=	refused	0	for i in 0..<used: pending[i]=block[i]
+stream.lsrk	41	1	or	and	refused	3	if size.len!=1 or words.len!=8 or pending.len!=64 or dst.len<32: return false
+stream.lsrk	41	1	!=	==	refused	2	if size.len!=1 or words.len!=8 or pending.len!=64 or dst.len<32: return false
+stream.lsrk	41	1	or	and	refused	1	if size.len!=1 or words.len!=8 or pending.len!=64 or dst.len<32: return false
+stream.lsrk	41	1	false	true	refused	2	if size.len!=1 or words.len!=8 or pending.len!=64 or dst.len<32: return false
+stream.lsrk	41	1	<	<=	refused	2	if size.len!=1 or words.len!=8 or pending.len!=64 or dst.len<32: return false
+stream.lsrk	41	1	or	and	refused	3	if size.len!=1 or words.len!=8 or pending.len!=64 or dst.len<32: return false
+stream.lsrk	43	1	count>0x1fff_ffff_ffff_ffff	false	refused	1	if count>0x1fff_ffff_ffff_ffff: return false
+stream.lsrk	43	1	false	true	refused	2	if count>0x1fff_ffff_ffff_ffff: return false
+stream.lsrk	43	1	count>0x1fff_ffff_ffff_ffff	true	refused	1	if count>0x1fff_ffff_ffff_ffff: return false
+stream.lsrk	43	1	>	>=	refused	1	if count>0x1fff_ffff_ffff_ffff: return false
+stream.lsrk	45	1	>	>=	refused	3	if count>0:
+stream.lsrk	45	1	count>0	false	refused	1	if count>0:
+stream.lsrk	46	1	<	<=	refused	0	for i in 0..<8: h[i]=words[i]
+stream.lsrk	51	1	used>=56	false	refused	2	if used>=56:
+stream.lsrk	51	1	used>=56	true	refused	2	if used>=56:
+stream.lsrk	53	1	<	<=	refused	1	for i in 0..<64: block[i]=0
+stream.lsrk	56	1	<	<=	refused	1	for i in 0..<32:
+stream.lsrk	58	1	true	false	refused	2	return true
 watch.lsrk	15	1	s.len==1 and s[0]==46	false	refused	3	if s.len==1 and s[0]==46: return 2
 watch.lsrk	42	1	u.len==v.len and u.eq_at(0,v)	false	refused	3	if u.len==v.len and u.eq_at(0,v): continue
 watch.lsrk	92	1	index>0 and not at_ci_ordered(path:,names: names.take(start),row: rows[index-1],expected: 2)	true	refused	4	if index>0 and not at_ci_ordered(path:,names: names.take(start),row: rows[index-1],expected: 2): return 0
 watch.lsrk	96	1	width==0	true	refused	6	if width==0: state=4294967295
-graph.lsrk	44	1	begin>0	true	refused	58	if begin>0: pos=ends[begin-1]
-graph.lsrk	71	1	prev!=deps.len	true	refused	199	if prev!=deps.len: return 0
-graph.lsrk	104	1	j>0	true	refused	175	if j>0: begin=deps[j-1].end
-graph.lsrk	108	1	==	!=	refused	4	if use_edge==0: continue
+graph.lsrk	24	1	name.len==r.stop-r.start and text.eq_at(r.start,name)	true	refused	3	if name.len==r.stop-r.start and text.eq_at(r.start,name): return slot
+graph.lsrk	26	1	slot==table.len	false	refused	3	if slot==table.len: slot=0
+graph.lsrk	31	1	==	!=	refused	3	if table.len==0: return 0xffffffff
+graph.lsrk	33	1	slot==table.len or table[slot]==0	false	refused	3	if slot==table.len or table[slot]==0: return 0xffffffff
+graph.lsrk	33	1	or	and	refused	3	if slot==table.len or table[slot]==0: return 0xffffffff
+graph.lsrk	33	1	==	!=	refused	3	if slot==table.len or table[slot]==0: return 0xffffffff
+graph.lsrk	46	1	<	<=	refused	1	for i in begin..<stop:
+graph.lsrk	48	1	>	>=	refused	2	if end<pos or end>kinds.len: return 2
+graph.lsrk	49	1	accept(kinds.tail(pos).take(end-pos))	true	refused	1	if accept(kinds.tail(pos).take(end-pos)): answer=1
+graph.lsrk	54	1	count>0x7fffffff	false	refused	8	if count>0x7fffffff: return 0
+graph.lsrk	54	1	>	>=	refused	2	if count>0x7fffffff: return 0
+graph.lsrk	62	1	order.len<=nodes.len or visited.len<nodes.len	false	refused	4	if order.len<=nodes.len or visited.len<nodes.len: return -as_i64(nodes.len+1)
+graph.lsrk	62	1	<=	<	refused	4	if order.len<=nodes.len or visited.len<nodes.len: return -as_i64(nodes.len+1)
+graph.lsrk	62	1	<	<=	refused	3	if order.len<=nodes.len or visited.len<nodes.len: return -as_i64(nodes.len+1)
+graph.lsrk	62	1	order.len<=nodes.len or visited.len<nodes.len	true	refused	1	if order.len<=nodes.len or visited.len<nodes.len: return -as_i64(nodes.len+1)
+graph.lsrk	64	1	<	<=	refused	1	for i in 0..<capacity:
+graph.lsrk	65	1	not table.push(0)	true	refused	3	if not table.push(0): return 0
+graph.lsrk	67	1	<	<=	refused	1	for i in 0..<nodes.len:
+graph.lsrk	69	1	>	>=	refused	3	if r.start>r.stop or r.stop>text.len or r.end<prev or r.end>deps.len: return 0
+graph.lsrk	69	1	<	<=	refused	3	if r.start>r.stop or r.stop>text.len or r.end<prev or r.end>deps.len: return 0
+graph.lsrk	72	1	slot>=capacity	false	SURVIVED	8	if slot>=capacity: return 0
+graph.lsrk	75	1	prev!=deps.len	true	refused	3	if prev!=deps.len: return 0
+graph.lsrk	77	1	id==0xffffffff	false	refused	3	if id==0xffffffff:
+graph.lsrk	81	1	not pending.push(0xffffffff)	false	refused	3	if not pending.push(0xffffffff): return 0
+graph.lsrk	81	1	not pending.push(0xffffffff)	true	refused	3	if not pending.push(0xffffffff): return 0
+graph.lsrk	89	1	incoming!=0xffffffff	false	refused	3	if incoming!=0xffffffff:
+graph.lsrk	89	1	!=	==	refused	4	if incoming!=0xffffffff:
+graph.lsrk	89	1	incoming!=0xffffffff	true	refused	4	if incoming!=0xffffffff:
+graph.lsrk	93	1	==	!=	refused	3	if node==0xffffffff:
+graph.lsrk	98	1	visited[node]!=0	false	refused	4	if visited[node]!=0: continue
+graph.lsrk	103	1	>	>=	refused	3	if node>0: first=nodes[node-1].end
+graph.lsrk	109	1	or	and	refused	4	if edge.start>edge.stop or edge.stop>text.len or begin>edge.end or edge.end>kind_ends.len: return 0
+graph.lsrk	109	1	>	>=	refused	4	if edge.start>edge.stop or edge.stop>text.len or begin>edge.end or edge.end>kind_ends.len: return 0
+graph.lsrk	109	1	or	and	refused	3	if edge.start>edge.stop or edge.stop>text.len or begin>edge.end or edge.end>kind_ends.len: return 0
+graph.lsrk	109	1	>	>=	refused	2	if edge.start>edge.stop or edge.stop>text.len or begin>edge.end or edge.end>kind_ends.len: return 0
+graph.lsrk	111	1	==	!=	refused	4	if use_edge==2: return 0
+graph.lsrk	111	1	use_edge==2	true	refused	2	if use_edge==2: return 0
+graph.lsrk	113	1	top<pending.len	false	refused	3	if top<pending.len:
+graph.lsrk	113	1	top<pending.len	true	refused	3	if top<pending.len:
+graph.lsrk	116	1	not pending.push(j)	false	refused	2	if not pending.push(j): return 0
 publish.lsrk	11	1	and	or	refused	1	return jobs!=1 and count>1
-publish.lsrk	29	1	or	and	refused	2	if worker>=rows.len or ticket==0 or ticket>rows.len: return 0
-publish.lsrk	29	1	worker>=rows.len or ticket==0 or ticket>rows.len	false	refused	2	if worker>=rows.len or ticket==0 or ticket>rows.len: return 0
+publish.lsrk	18	1	n>as_i64(dst.len)	true	refused	1	if n>as_i64(dst.len): return -n
+publish.lsrk	18	1	>	>=	refused	1	if n>as_i64(dst.len): return -n
+publish.lsrk	18	1	n>as_i64(dst.len)	false	refused	1	if n>as_i64(dst.len): return -n
+publish.lsrk	19	1	<	<=	refused	1	for i in 0..<prefix.len: dst[i]=prefix[i]
+publish.lsrk	29	1	or	and	refused	1	if worker>=rows.len or ticket==0 or ticket>rows.len: return 0
+publish.lsrk	29	1	worker>=rows.len or ticket==0 or ticket>rows.len	false	refused	1	if worker>=rows.len or ticket==0 or ticket>rows.len: return 0
+publish.lsrk	29	1	>	>=	refused	1	if worker>=rows.len or ticket==0 or ticket>rows.len: return 0
+publish.lsrk	29	1	>=	>	refused	2	if worker>=rows.len or ticket==0 or ticket>rows.len: return 0
+publish.lsrk	29	1	worker>=rows.len or ticket==0 or ticket>rows.len	true	refused	1	if worker>=rows.len or ticket==0 or ticket>rows.len: return 0
+publish.lsrk	31	1	rows[index].owner!=0	false	refused	1	if rows[index].owner!=0: return 0
+publish.lsrk	37	1	not success	true	refused	2	if not success:
+publish.lsrk	49	1	<	<=	refused	1	if workers>rows.len or order.len<rows.len: return -4294967296
+publish.lsrk	49	1	>	>=	refused	1	if workers>rows.len or order.len<rows.len: return -4294967296
+publish.lsrk	49	1	workers>rows.len or order.len<rows.len	true	refused	1	if workers>rows.len or order.len<rows.len: return -4294967296
+publish.lsrk	49	1	workers>rows.len or order.len<rows.len	false	refused	2	if workers>rows.len or order.len<rows.len: return -4294967296
+publish.lsrk	50	1	workers==0	true	refused	2	if workers==0: return 0
 publish.lsrk	53	1	<	<=	refused	0	for i in 0..<workers:
-command.lsrk	8	1	launched and accepted	false	refused	2	if launched and accepted:
-command.lsrk	12	1	launched	false	refused	2	if launched: outcome=2
-command.lsrk	12	1	launched	true	refused	3	if launched: outcome=2
-command.lsrk	14	1	size>=0	false	refused	2	if size>=0: kind[0]=outcome+1
+publish.lsrk	56	1	!=	==	refused	1	while ticket!=0:
+publish.lsrk	56	1	ticket!=0	false	refused	1	while ticket!=0:
+publish.lsrk	57	1	==	!=	refused	2	if ticket>rows.len or cursor==0: return -4294967296
+publish.lsrk	57	1	or	and	refused	1	if ticket>rows.len or cursor==0: return -4294967296
+publish.lsrk	57	1	ticket>rows.len or cursor==0	false	refused	2	if ticket>rows.len or cursor==0: return -4294967296
+publish.lsrk	59	1	row.owner!=worker+1	true	refused	1	if row.owner!=worker+1: return -4294967296
+publish.lsrk	59	1	!=	==	refused	1	if row.owner!=worker+1: return -4294967296
+publish.lsrk	62	1	!=	==	refused	1	if row.failed!=0: failed=ticket
+publish.lsrk	62	1	row.failed!=0	true	refused	2	if row.failed!=0: failed=ticket
+publish.lsrk	62	1	row.failed!=0	false	refused	2	if row.failed!=0: failed=ticket
+publish.lsrk	64	1	!=	==	refused	1	if failed!=0: return -as_i64(failed)
+publish.lsrk	64	1	failed!=0	false	refused	1	if failed!=0: return -as_i64(failed)
+publish.lsrk	65	1	cursor!=0	true	refused	2	if cursor!=0: return -4294967296
+publish.lsrk	73	1	==	!=	refused	1	if result_value.len==0: return false
+publish.lsrk	73	1	false	true	refused	1	if result_value.len==0: return false
+publish.lsrk	73	1	result_value.len==0	true	refused	2	if result_value.len==0: return false
+publish.lsrk	75	1	==	!=	refused	1	if n==0:
+publish.lsrk	75	1	n==0	false	refused	1	if n==0:
+publish.lsrk	75	1	n==0	true	refused	1	if n==0:
+publish.lsrk	76	1	cores!=0 or at_catalogue_jobs(cores: 1,value:)==0	true	refused	1	if cores!=0 or at_catalogue_jobs(cores: 1,value:)==0: return false
+publish.lsrk	76	1	==	!=	refused	1	if cores!=0 or at_catalogue_jobs(cores: 1,value:)==0: return false
+publish.lsrk	76	1	false	true	refused	2	if cores!=0 or at_catalogue_jobs(cores: 1,value:)==0: return false
+command.lsrk	7	1	kind.len==0	true	refused	1	if kind.len==0: return 0
+command.lsrk	7	1	==	!=	refused	1	if kind.len==0: return 0
+command.lsrk	7	1	kind.len==0	false	refused	1	if kind.len==0: return 0
+command.lsrk	7	3	0	1	refused	2	if kind.len==0: return 0
+command.lsrk	7	3	0	1	refused	2	if kind.len==0: return 0
+command.lsrk	8	1	launched and accepted	false	refused	1	if launched and accepted:
+command.lsrk	8	1	launched and accepted	true	refused	1	if launched and accepted:
+command.lsrk	8	1	and	or	refused	1	if launched and accepted:
+command.lsrk	9	3	0	1	refused	1	kind[0]=1
+command.lsrk	9	3	1	0	refused	1	kind[0]=1
+command.lsrk	9	3	1	2	refused	1	kind[0]=1
+command.lsrk	10	3	0	1	refused	4	return 0
+command.lsrk	11	3	1	2	refused	1	var outcome: u32=1
+command.lsrk	11	3	1	0	refused	2	var outcome: u32=1
+command.lsrk	12	1	launched	false	refused	1	if launched: outcome=2
+command.lsrk	12	1	launched	true	refused	1	if launched: outcome=2
+command.lsrk	12	3	2	1	refused	1	if launched: outcome=2
+command.lsrk	12	3	2	3	refused	1	if launched: outcome=2
+command.lsrk	14	1	size>=0	false	refused	1	if size>=0: kind[0]=outcome+1
+command.lsrk	14	1	>=	>	SURVIVED	4	if size>=0: kind[0]=outcome+1
+command.lsrk	14	1	size>=0	true	refused	1	if size>=0: kind[0]=outcome+1
+command.lsrk	14	2	+	-	refused	1	if size>=0: kind[0]=outcome+1
+command.lsrk	14	3	0	1	refused	4	if size>=0: kind[0]=outcome+1
+command.lsrk	14	3	0	1	SURVIVED	3	if size>=0: kind[0]=outcome+1
+command.lsrk	14	3	1	0	refused	1	if size>=0: kind[0]=outcome+1
+command.lsrk	14	3	1	2	refused	1	if size>=0: kind[0]=outcome+1
 batch.lsrk	16	1	length>raw.len-start	false	refused	8	if length>raw.len-start: return false
 batch.lsrk	24	1	==	!=	refused	11	if i==4294967295: return AtSpan(start: 4294967295,length: 0)
 batch.lsrk	24	1	i==4294967295	true	refused	12	if i==4294967295: return AtSpan(start: 4294967295,length: 0)

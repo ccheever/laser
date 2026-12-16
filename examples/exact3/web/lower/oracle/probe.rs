@@ -17,6 +17,7 @@ include!("adapter/publish.rs");
 include!("adapter/validate.rs");
 include!("adapter/analysis.rs");
 include!("adapter/fold.rs");
+mod lowering { pub(crate) use super::grow_slice; }
 
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
@@ -25,10 +26,15 @@ fn decode(bytes: &str) -> String {
     String::from_utf8((0..bytes.len()).step_by(2)
         .map(|i| u8::from_str_radix(&bytes[i..i+2],16).unwrap()).collect()).unwrap()
 }
+include!("dispatch.rs");
 fn main() {
     if std::env::var_os("SKIP_LOWER").is_some() {
         std::panic::set_hook(Box::new(|_|std::process::exit(91)));
     }
+    assert_eq!(grow_slice(64),128);
+    assert_eq!(grow_slice(1<<30),1<<31);
+    assert_eq!(grow_slice(1<<31),u32::MAX as usize);
+    dispatch();
     use helpers::{Helper,Helpers};
     let plan=Plan{facts:Facts{expr_helpers:Default::default()}};
     for h in Helper::ALL {

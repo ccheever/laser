@@ -1,0 +1,27 @@
+// A single schedule command. Source and destination index the immutable
+// post.scene, post.a, post.b table. The target kind selects the view
+// when no offscreen destination is used.
+pub record GpPass:
+	kind: u32
+	target: u32
+	source: u32
+	read_count: u32
+	ordinal: u32
+	clear: u32
+	destination: u32
+
+@export_abi
+pub fn gp_pass(count, at: u32, lit, linear, need_depth, coverage, reverse, skip, narrow, hud: bool, edit dst: Slice[GpPass]) -> bool:
+	if dst.len==0: return false
+	var row: FixedArray[u32,6]=fixed_new()
+	let ok=gp_schedule(count:,at:,lit:,linear:,need_depth:,coverage:,reverse:,skip:,narrow:,hud:,edit row: row.as_mut_slice())
+	if ok==0: return false
+	var destination: u32=0
+	var read_count: u32=0
+	if row[0]==3:
+		read_count=1+row[3]
+		if row[1]!=0:
+			destination=1
+			if row[2]==1: destination=2
+	dst[0]=GpPass(kind: row[0],target: row[1],source: row[2],read_count:,ordinal: row[4],clear: row[5],destination:)
+	return true

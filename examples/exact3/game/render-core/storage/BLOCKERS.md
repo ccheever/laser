@@ -64,12 +64,28 @@ library would allow using that arena across calls. The current join
 excludes shared/contracts/instance_rows.lsrk and its arena providers.
 The sibling-module replay exercises the actual retained contract. The
 production K slice comparator uses the live scope and canonical bytes.
-K owns the active and pending claims, slot lifetimes, bucket links,
-free stack and FIFO. Rust still retains actual Rc values at the selected
-ids and transports records::Users. Substituting a compacting byte offset
+K now owns the active and pending claims, digest directory, retained
+keys, slot lifetimes, free stack and FIFO on caller-backed arrays.
+The pose adapter materializes Rc values only when delivering a
+notification. Rust still transports records::Users. Substituting a compacting byte offset
 would lose the ownership guarantee.
 
-### Observer projection in order.rs
+### Observer projection in order.rs · 373 physical lines held at partial
+
+The missing capability is a live typed observer loan that can return
+the original Rust `&[Entry]` from List::bucket. `repro/observer.lsrk`
+reduces this to a borrowed row return. The pinned compiler reports
+
+```text
+[LSR1002] function `rc_bucket` returns a second-class view without exactly one `project` root parameter (found 0; Law 1a)
+```
+
+Adding `project` to the input gives `observer.lsrk: K line 5: expected
+parameter or edit parameter`. A returned offset and length suffice
+inside K. The records and spatial consumers require the projected
+Entry slice with its live owner values. This holds back the entire
+373-line coverage row. The additional probes are `repro/taken.lsrk`,
+`repro/arena.lsrk` and `repro/chunk.lsrk`.
 
 `Observer::touch` accepts a borrowed Rust `&[Entry]`. The K counterpart
 needs 512 RcOrderEntry values per chunk and the owner table above.
@@ -98,7 +114,17 @@ spatial observers must accept those prefixes with retained owner ids.
 Until then the adapter materializes the changed Rust suffix, including
 the private fixture which constructs chunks directly.
 
-### Encoder in poses.rs
+### Capturing writer in poses.rs · 838 physical lines held at partial
+
+The missing capability is an exported synchronous call to a capturing
+host writer on an exclusive byte loan. The minimal case is in
+`repro/setter.lsrk`. The two signatures are at lines 509 and 758.
+The concrete closure in renderer/world.rs also updates notification
+state, slots and counters. It cannot be specialized to a pure K
+encoder. The held range returns a mutable records::Users loan at line
+698. This object belongs to the records consumer. The new range table
+and lookup are K operations. The 838 lines are the whole row blocked
+from promotion, including the operations already in K.
 
 `Generations::write_entity_run` accepts an `impl FnOnce(&mut [u8])`.
 The natural loan would invoke a nonescaping encoder exactly once.

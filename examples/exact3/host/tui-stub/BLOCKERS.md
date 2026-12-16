@@ -260,7 +260,9 @@ No TCP exchange was attempted. The private oracle exercises admission
 and budget behavior without transport. The default VM now installs the
 methods via K. The queue probe uses real atomic counters and locks.
 The retirement probe uses live Ibex roots and in-memory Tokio channels
-without a runtime thread. It cannot cover a delayed handshake,
+without a runtime thread. The outbound probe checks producer-side
+drop, charge and close behavior, including a disconnected receiver.
+It cannot cover a delayed handshake,
 an HTTP body read or cancellation during an in-flight write.
 None of the Tokio, Hyper or VM
 lifetimes can be replaced by an integer slot alone.

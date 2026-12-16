@@ -1,0 +1,15 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "equivalent": 6,
+  "inputs": {
+    "font_abi.lsrk": "ef0bdebba59a04272a663e609fb51d4b1cf41fe8b34a73455f012b46bf8e5f5b",
+    "font_check.py": "1a57f89cf8ac1a43a6ac84b8fe04b74b445493eeb19fe04df2bb265df4b8c08e",
+    "linked.py": "5c33ce8d87ed945bfd64f6dfba43eb38b21b5c8f1d7e642eea30bf2e82a477a9",
+    "producer.lsrk": "6fcc6e89d5bd3d44cdbff0692a4670b7324b60af7f7c78eff6f75c6afe19133f",
+    "tests.lsrk": "2147cc43bcfbf2095a8b9532cc7d5aab87d88d23d743b119f6e84c3e95c0b0b0",
+    "wasm.mjs": "8764ee979e9d2f09e20daa1e2157688bdcc60bfcfb2d0b4907474b325ce7b06f"
+  },
+  "refused": 34,
+  "seeded": 40,
+  "tsv_sha256": "70e95309fb4b116b27b65e01943fe0cd173b3ba788297dd3709049921aedcaee"
+}

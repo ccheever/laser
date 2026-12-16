@@ -28,10 +28,5 @@
         let result=k::cl_col_nesting(&rows,&flat,inner).unwrap();
         if result==0{return Ok(())}
         let Node::Element{attrs,span,..}=refs[(result>>32) as usize] else{unreachable!()};
-        match result as u32 {
-            1=>err("lower-collection-depth",message(30,false,"","","",0,0),literal(attrs,"virtualized").unwrap().span),
-            2=>err("lower-collection-reorder",message(31,false,"","","",0,0),literal(attrs,"reorderdrop").unwrap().span),
-            3=>err("lower-collection-unbounded",message(32,false,"","","",0,0),*span),
-            _=>unreachable!(),
-        }
+        self.collection_report(2,u64::from(result as u32),false,0,0,attrs,*span,*span,"","")
     }

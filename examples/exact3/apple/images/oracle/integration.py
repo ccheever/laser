@@ -183,6 +183,7 @@ def entry_probe(run,tree,work,site,output,commands,*,harvest=False):
     manifest=tree/'apple/images'
     os.environ['CARGO_MANIFEST_DIR']=str(manifest)
     answers=[]
+    queries=[]
     skips=[
         ('native','input.rs','last = k::aim_native_step(', 'return true;'),
         ('field','entry_host.rs','last = k::aim_field_step(', 'return true;'),
@@ -208,7 +209,20 @@ def entry_probe(run,tree,work,site,output,commands,*,harvest=False):
         helper='fn audit_live(g:Option<u32>,wanted:u32)->bool{'+live+'}\n'
         deliver='crate::entry_host::deliver' if name=='mixed' else 'crate::captured::deliver_dialog_commands'
         helper+='use '+deliver+' as audit_deliver;\n'
-        entry.write_text(text[:-1]+helper+Path('oracle/entry_probe.rs').read_text()+'}\n')
+        # Count the read-only privacy lookup in each of the five field
+        # fixtures. Only these disposable probes carry instrumentation.
+        field=root/'src'/('input.rs' if name=='mixed' else 'lib.rs')
+        body=field.read_text()
+        assert body.count('fn shown_field_secure(')==1
+        at=body.index('{',body.index('fn shown_field_secure('))+1
+        field.write_text(body[:at]+'println!("QUERY field");'+body[at:])
+        probe=Path('oracle/entry_probe.rs').read_text()
+        start='let ok = if tag == 0 {'
+        end='if tag == 3 {\n                println!'
+        assert probe.count(start)==probe.count(end)==1
+        probe=probe.replace(start,'println!("QUERY start {tag}");'+start)
+        probe=probe.replace(end,'println!("QUERY end");'+end)
+        entry.write_text(text[:-1]+helper+probe+'}\n')
         os.environ['OUT_DIR']=str(work/out)
         link=['-L',work,'-lstatic=images','-lstatic=store'] if name=='mixed' else []
         exe=folder/'entries'
@@ -223,8 +237,14 @@ def entry_probe(run,tree,work,site,output,commands,*,harvest=False):
         rows=[line.split('OBS ',1)[1] for line in data.splitlines() if 'OBS ' in line]
         assert rows,data
         answers.append(rows)
+        trace=re.findall(r'QUERY start (\d+)\n(.*?)QUERY end',data,re.S)
+        assert [int(i) for i,_ in trace]==list(range(5)),trace
+        queries.append([calls.count('QUERY field') for _,calls in trace])
         (output/(name+'-entries.txt')).write_text('\n'.join(rows)+'\n')
     assert answers[0]==answers[1],(answers[0],answers[1])
+    rev,=[r.split() for r in answers[0] if r.startswith('revision ')]
+    assert rev[1]=='true' and rev[2]==rev[3] and int(rev[3])>2,rev
+    assert queries[0]==queries[1]==[0,1,0,0,0],queries
     if not harvest:
         assert answers[0]==Path('oracle/entries.txt').read_text().splitlines()
     calls=sorted({line.split('\t')[1] for line in log.read_text().splitlines()})
@@ -266,6 +286,16 @@ def entry_probe(run,tree,work,site,output,commands,*,harvest=False):
         rows=[line.split('OBS ',1)[1] for line in p.stdout.splitlines() if 'OBS ' in line]
         assert len(rows)==len(answers[0]) and rows!=answers[0],('ignored K reply',op)
         delta=[(a,b) for a,b in zip(answers[0],rows) if a!=b]
+        if op=='apple_revision_loan':
+            assert len(delta)==1,delta
+            a,b=delta[0]
+            assert a.startswith('revision true '),a
+            matched,total=map(int,a.split()[-2:])
+            assert matched==total and b==f'revision true {total-1} {total}',delta
+        if op=='store.load':
+            parked=[(a,b) for a,b in delta if a.startswith('parked ')]
+            assert len(parked)==1 and 'needle-parked' in parked[0][0],delta
+            assert parked[0][0].replace('needle-parked','Xeedle-parked')==parked[0][1],parked
         if op=='aim_read':
             assert delta==[('read [255] Err("invalid utf-8 sequence of 1 bytes from index 0")',
                             'read [255] Err("changed")'),
@@ -276,4 +306,4 @@ def entry_probe(run,tree,work,site,output,commands,*,harvest=False):
         if op=='aim_live':
             assert delta==[('live Some(5) false','live Some(5) true')],delta
         changes[op]=len(delta)
-    return dict(records=len(answers[0]),windowed=len(parts),part_width=3,calls=calls,bypass_refused=refused,changed_results=changes)
+    return dict(records=len(answers[0]),windowed=len(parts),part_width=3,privacy_lookups=queries[0],revision_rows=int(rev[3]),calls=calls,bypass_refused=refused,changed_results=changes)

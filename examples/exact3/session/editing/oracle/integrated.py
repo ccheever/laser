@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import shutil
 from adapter.install import install
+from adapter.audit import audit
 
 
 def linked(tree, dest):
@@ -72,6 +73,7 @@ def exercise(run,tree,dest):
     assert len(cases)==original.read_text().count("#[test]")>0
     assert sorted("edit::tests::"+name for name in cases)==[name for name in stock if name.startswith("edit::tests::")]
     linked(tree,dest)
+    surface=audit(Path(os.environ['RUST_TREE'])/'session/src',tree/'session/src')
     assert tests()==stock
     hits=defaultdict(list)
     for line in log.read_text().splitlines():
@@ -81,4 +83,4 @@ def exercise(run,tree,dest):
     missing=sorted(set(stock)-hits.keys())
     print(len(stock),"original edit tests passed on both builds, missing calls",missing,flush=True)
     assert not missing,missing
-    return dict(passed=len(stock),edit_tests=len(cases),hits=dict(sorted(hits.items())),without_calls=missing)
+    return dict(surface=surface,passed=len(stock),edit_tests=len(cases),hits=dict(sorted(hits.items())),without_calls=missing)

@@ -161,3 +161,16 @@ def suite_gate(run):
         os.environ.pop('LAUNCH_SUITE_CONTROL',None)
         path.write_text(body)
         binding.write_text(abi)
+
+
+def digest_gate(run,dest):
+    """Compile the installed private adapter, keeping an independent stock oracle."""
+    source=files[0].read_text()
+    body=source[source.index('pub(crate) fn digest'):source.index('pub enum Started')]
+    (dest/'installed_digest.rs').write_text(body)
+    shutil.copyfile('oracle/digest_gate.rs',dest/'digest_gate.rs')
+    run('rustc','--edition=2021','-Copt-level=3','digest_gate.rs',
+        '-Lnative=.','-lstatic=session','-o','digest_gate',cwd=dest)
+    cases,refused=map(int,run(dest/'digest_gate').stdout.split())
+    assert cases==25 and refused==4
+    return dict(cases=cases,refused=refused,sha256=hashlib.sha256(body.encode()).hexdigest())

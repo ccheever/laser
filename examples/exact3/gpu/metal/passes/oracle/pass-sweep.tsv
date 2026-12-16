@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+passes/gm_passes.lsrk	8	1	state[0]==key	true	refused	1	if state[0]==key: return false
+passes/gm_passes.lsrk	12	1	==	!=	refused	1	if event==1:
+passes/gm_passes.lsrk	12	1	event==1	true	refused	1	if event==1:
+passes/gm_passes.lsrk	14	1	==	!=	refused	1	if state[1]==key and state[2]==as_u64(index): return false
+passes/gm_passes.lsrk	14	1	false	true	refused	1	if state[1]==key and state[2]==as_u64(index): return false
+passes/gm_passes.lsrk	17	1	true	false	refused	1	return true
+passes/gm_passes.lsrk	18	1	event==2	true	refused	1	if event==2:
+passes/gm_passes.lsrk	18	1	==	!=	refused	1	if event==2:
+passes/gm_passes.lsrk	19	1	same	true	refused	1	if same: return false
+passes/gm_passes.lsrk	22	1	event==3	false	refused	1	if event==3:
+passes/gm_passes.lsrk	24	1	false	true	refused	1	if same and state[p]==offset and state[p+1]==size: return false
+passes/gm_passes.lsrk	24	1	==	!=	refused	1	if same and state[p]==offset and state[p+1]==size: return false
+passes/gm_passes.lsrk	24	1	and	or	refused	1	if same and state[p]==offset and state[p+1]==size: return false
+passes/gm_passes.lsrk	28	1	true	false	refused	1	return true
+passes/gm_passes.lsrk	29	1	==	!=	refused	1	if event==4: return (state[3]|state[4]|state[5])!=0
+passes/gm_passes.lsrk	30	1	event==5	true	refused	1	if event==5: return state[3]!=0 or (state[4]&(1<<slot))!=0
+passes/gm_passes.lsrk	30	1	!=	==	refused	1	if event==5: return state[3]!=0 or (state[4]&(1<<slot))!=0
+passes/gm_passes.lsrk	30	1	==	!=	refused	1	if event==5: return state[3]!=0 or (state[4]&(1<<slot))!=0
+passes/gm_passes.lsrk	30	1	event==5	false	refused	1	if event==5: return state[3]!=0 or (state[4]&(1<<slot))!=0
+passes/gm_passes.lsrk	31	1	==	!=	refused	1	if event==6: return state[3]!=0 or (state[5]&(1<<slot))!=0
+passes/gm_passes.lsrk	31	1	event==6	false	refused	1	if event==6: return state[3]!=0 or (state[5]&(1<<slot))!=0
+passes/gm_passes.lsrk	31	1	!=	==	refused	1	if event==6: return state[3]!=0 or (state[5]&(1<<slot))!=0
+passes/gm_passes.lsrk	31	1	event==6	true	refused	1	if event==6: return state[3]!=0 or (state[5]&(1<<slot))!=0
+passes/gm_passes.lsrk	31	1	!=	==	refused	1	if event==6: return state[3]!=0 or (state[5]&(1<<slot))!=0
+passes/gm_passes.lsrk	35	1	true	false	refused	1	return true
+passes/gm_passes.lsrk	45	1	<=	<	refused	1	if high<=0xffffffff: n=(high<<32)|(low&0xffffffff)
+passes/gm_passes.lsrk	45	1	high<=0xffffffff	true	refused	1	if high<=0xffffffff: n=(high<<32)|(low&0xffffffff)
+passes/gm_passes.lsrk	45	1	high<=0xffffffff	false	refused	1	if high<=0xffffffff: n=(high<<32)|(low&0xffffffff)
+passes/gm_passes.lsrk	47	1	and	or	refused	1	return n!=0 and n<=limit
+passes/gm_passes.lsrk	54	1	<=	<	refused	1	requires stage.len==32 and slot<31 and action<=2
+passes/gm_passes.lsrk	57	1	false	true	refused	1	return false
+passes/gm_passes.lsrk	58	1	action==1	false	refused	1	if action==1:
+passes/gm_passes.lsrk	58	1	action==1	true	refused	1	if action==1:
+passes/gm_passes.lsrk	59	1	stage[slot]!=bytes	false	refused	1	if stage[slot]!=bytes:
+passes/gm_passes.lsrk	59	1	stage[slot]!=bytes	true	refused	1	if stage[slot]!=bytes:
+passes/gm_passes.lsrk	59	1	!=	==	refused	1	if stage[slot]!=bytes:
+passes/gm_passes.lsrk	63	1	stage[31]!=0	true	refused	1	if stage[31]!=0: return false
+passes/gm_passes.lsrk	63	1	false	true	refused	1	if stage[31]!=0: return false
+passes/gm_passes.lsrk	63	1	!=	==	refused	1	if stage[31]!=0: return false
+passes/gm_passes.lsrk	65	1	true	false	refused	1	return true

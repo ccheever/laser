@@ -8,17 +8,8 @@ pub fn test_gp_render_time() -> bool:
 
 pub fn test_gp_render_tokens() -> bool:
 	var dst: FixedArray[u8,1024]=fixed_new()
-	var flags: FixedArray[u8,512]=fixed_new()
-	var tokens: FixedArray[u64,512]=fixed_new()
-	var at: u32=0
-	var count: u32=0
-	for i in 0..<512:
-		let t=rc_next_token(src: gp_attr_source,pos: at)
-		if t==0: break
-		at=as_u32(t)
-		tokens[i]=t
-		count+=1
-	let n=rc_scope(s: gp_attr_source,ns: b"post_2",t: tokens.as_slice().take(count),unscoped: false,edit flags: flags.as_mut_slice(),edit dst: dst.as_mut_slice())
+	var shadow: FixedArray[u64,1]=fixed_new()
+	let n=rc_scope(s: gp_attr_source,ns: b"post_2",unscoped: false,edit shadow: shadow.as_mut_slice(),edit dst: dst.as_mut_slice())
 	return n==as_u64(gp_attr_result.len) and dst.as_slice().eq_at(0,gp_attr_result)
 
 pub fn test_gp_render_target() -> bool:

@@ -1,5 +1,6 @@
 """Assemble the CLI groups in published order and test the shared ABI."""
 import csv
+from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
@@ -8,14 +9,21 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from records import probe
 
 root = Path(__file__).resolve().parents[1]
 
 
 def groups(root=root):
     with (root / 'GROUPS.tsv').open() as f:
-        return list(csv.DictReader(f, delimiter='\t'))
+        rows = list(csv.DictReader(f, delimiter='\t'))
+    seen = set()
+    for row in rows:
+        name = row['group']
+        missing = set(row['needs'].split(',')) - {'-'} - seen
+        if name in seen or missing:
+            raise ValueError(f'Invalid GROUPS.tsv order for {name}, already read {sorted(seen)}')
+        seen.add(name)
+    return rows
 
 
 def order(group):
@@ -44,8 +52,7 @@ def stitch(work, rows, root=root):
         folder = root/item['group']
         files = order(folder)
         if not files:
-            if folder.exists():
-                pending.append(folder.name)
+            pending.append(folder.name)
             continue
         if item['group']=='dev':
             from module_schema import select
@@ -95,21 +102,6 @@ def stitch(work, rows, root=root):
                 continue
             paths[location] = None
             text = path.read_text()
-            if path == root/'catalog/build.lsrk':
-                # Bridge the 007 TOML layout only while the inherited
-                # emitter indexes absent children as event zero.
-                replacements=0
-                for index in ['pos','required',
-                              'xcli_b_get(e:, b:, parent: row, key: b"engine")',
-                              'xcli_b_get(e:, b:, parent: row, key: b"host_optional")']:
-                    old='xcli_ct_bool(x: e['+index+'+8],'
-                    if old in text:
-                        text=text.replace(old,'xcli_ct_bool(x: xcli_optional_bit(e:,i: '+index+'),')
-                        replacements+=1
-                if replacements:
-                    bridge=root/'oracle/catalog_defaults.lsrk'
-                    paths[bridge.resolve()]=None
-                    bodies.append(bridge.read_text())
             if path.name == 'shared.lsrk':
                 assert text == (root/'shared.lsrk').read_text(), path
                 continue
@@ -155,6 +147,16 @@ def stitch(work, rows, root=root):
 
 def build(work,rows,source=root):
     files, pending = stitch(work,rows,source)
+    if pending or not files:
+        raise RuntimeError('incomplete CLI join, missing sources for ' + ', '.join(pending or ['all groups']))
+    # An export used only by the host can disappear without a linker error.
+    # Group manifests must include every CLI entry point in their directory.
+    included = set(files)
+    for row in rows:
+        for path in sorted((source / row['group']).glob('*.lsrk')):
+            relative = str(path.relative_to(source))
+            if relative not in included and re.search(r'^@export_abi\b', path.read_text(), re.M):
+                raise RuntimeError('CLI export missing from join: ' + relative)
     result = dict(sources=files, pending=pending)
     for target, flags in [('native',['--emit-abi','abi','--static-lib','libjoined.a']),
                           ('wasm32',['--target=wasm32','--wasm-export','laser_xcli_word',
@@ -165,7 +167,11 @@ def build(work,rows,source=root):
             print(run.stdout[:3000],run.stderr[:1500],file=sys.stderr)
             raise RuntimeError('joined '+target+' build failed')
         data=json.loads(run.stdout)
-        assert data['ok'] and data['verification_mode']=='lean4'
+        if not data['ok'] or data['verification_mode']!='lean4' or data.get('omitted'):
+            raise RuntimeError('incomplete joined '+target+' Lean build')
+        artifact = work / ('libjoined.a' if target == 'native' else 'joined.wasm')
+        if not artifact.is_file() or not artifact.stat().st_size:
+            raise RuntimeError('missing joined '+target+' output: '+artifact.name)
         result[target]=dict(approved=data['lean_approved'],residual=data['lean_total']-data['lean_approved'],
                             command=['$LASER',*command[1:]])
     return result
@@ -177,11 +183,57 @@ def inputs(folder):
             if p.is_file() and p.suffix in ('.lsrk','.py','.rs','.mjs','.sh','.jsonl','.bin')}
 
 
+@contextmanager
+def group_inputs(overlay, group):
+    """Expose the same TOML snapshot as three inputs to the release check."""
+    catalog = overlay / 'catalog'
+    toml = catalog / 'vendor/toml'
+    base = catalog / 'vendor/base'
+    if group != 'release' or not toml.is_dir() or (base / 'diagnostic.lsrk').exists():
+        yield
+        return
+
+    # The catalog now concatenates all three files. Release compares each
+    # original byte stream to its producer before running the K checks.
+    reader = base / 'dg_reader.lsrk'
+    manifest = catalog / 'imports'
+    combined = reader.read_bytes()
+    imports = manifest.read_text()
+    parts = [(toml / (name+'.lsrk')).read_bytes()
+             for name in ('reader', 'position', 'diagnostic')]
+    if combined != b'\n'.join(parts):
+        raise ValueError('catalog TOML assembly differs from its three inputs')
+    position = base / 'position.lsrk'
+    diagnostic = base / 'diagnostic.lsrk'
+    if position.exists():
+        raise ValueError('unexpected partial TOML layout')
+    try:
+        reader.write_bytes(parts[0])
+        position.write_bytes(parts[1])
+        diagnostic.write_bytes(parts[2])
+        manifest.write_text(imports.replace(' base_toml_write ', '\ndiagnostic.lsrk base_toml_write '))
+        yield
+    finally:
+        reader.write_bytes(combined)
+        manifest.write_text(imports)
+        position.unlink(missing_ok=True)
+        diagnostic.unlink(missing_ok=True)
+
+
 def main(mode):
     rows=groups()
+    if mode=='build':
+        with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR'],prefix='joined_') as tmp:
+            joined=build(Path(tmp),rows)
+        print('Joined',len(rows),'groups,',len(joined['sources']),'sources')
+        for target in ('native','wasm32'):
+            result=joined[target]
+            print(target,'Lean approved',result['approved'],'residual',result['residual'])
+        return 0
+
+    from records import probe
     report=dict(compiler=os.environ['K_PIN'],exact3=os.environ['EXACT3_PIN'],groups={})
     ok=True
-    seen=set()
     work=Path(tempfile.mkdtemp(dir=os.environ['TMPDIR'],prefix='joined_'))
     report['shared']=probe(root,work/'shared')
     report['transfers']=probe(root/'shared',work/'transfers','cli_transfers.lsrk')
@@ -192,9 +244,6 @@ def main(mode):
     overlay=work/'tree'/'examples'/'exact3'/'cli'
     for row in rows:
         group=row['group']
-        deps=set(row['needs'].split(','))-{'-'}
-        assert deps<=seen, (group,deps-seen)
-        seen.add(group)
         if group=='manual' or mode=='join':
             continue
         # A check can outlive a merge. Resolve the group checks and
@@ -208,7 +257,8 @@ def main(mode):
         if not (overlay/group/'check.sh').is_file():
             continue
         args=['./check.sh']+(['k'] if mode=='k' else [])
-        run=subprocess.run(args,cwd=overlay/group)
+        with group_inputs(overlay, group):
+            run=subprocess.run(args,cwd=overlay/group)
         report['groups'][group]=dict(command=args,exit=run.returncode)
         ok &= run.returncode==0
         if mode=='all' and group in ('parse','catalog','fix','admission','release','launch','process','feedback','dev') and not run.returncode:
@@ -227,7 +277,7 @@ def main(mode):
     print('Shared records:',report['shared']['tests'],'Joined:',report['joined'],flush=True)
     # Preserve the full-suite report when only checking the target join.
     (root/'joined-targets.json').write_text(json.dumps({
-        k: report[k] for k in ('compiler','exact3','joined')
+        k: report[k] for k in ('compiler','exact3','shared','transfers','seams','joined')
     },indent=2)+'\n')
     if mode=='all':
         (root/'joined.json').write_text(json.dumps(report,indent=2)+'\n')

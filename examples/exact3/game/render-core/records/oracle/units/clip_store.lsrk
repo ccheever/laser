@@ -1,0 +1,27 @@
+// include schema
+// include providers
+// include clip.lsrk
+
+pub fn test_rc_clip_store() -> bool:
+	var table: FixedArray[u32,385]=fixed_new()
+	let store=RcRecords(producer: 7,scope: 1,epoch: 0x100000003)
+	let rect=RcTile(x: 0,y: 0,width: 1,height: 0x80000000)
+	let first=rc_clip_issue(edit table: table.as_mut_slice(),store:,rect:,held: 0)
+	if first.extent!=1: return false
+	let id=first.id
+	if id.slot!=1 or id.owner!=7 or id.renderer!=store.epoch or id.generation!=0: return false
+	var other=store
+	other.scope=0
+	if not rc_clip_edit(edit table: table.as_mut_slice(),store: other,id:,drop_slot: false,referenced: true,rect:): return false
+	other.producer=3
+	if rc_clip_edit(edit table: table.as_mut_slice(),store: other,id:,drop_slot: true,referenced: false,rect:): return false
+	if rc_clip_edit(edit table: table.as_mut_slice(),store:,id:,drop_slot: true,referenced: true,rect:): return false
+	if not rc_clip_edit(edit table: table.as_mut_slice(),store:,id:,drop_slot: true,referenced: false,rect:): return false
+	let fresh=rc_clip_issue(edit table: table.as_mut_slice(),store:,rect:,held: 2)
+	if fresh.extent!=2: return false
+	for i in 1..<64:
+		let next=rc_clip_issue(edit table: table.as_mut_slice(),store:,rect:,held: i)
+		if next.extent!=i+1: return false
+	let full=rc_clip_issue(edit table: table.as_mut_slice(),store:,rect:,held: 64)
+	if full.extent!=64 or full.id.slot!=65: return false
+	return fresh.id.generation==1 and fresh.id.slot==id.slot and not rc_clip_edit(edit table: table.as_mut_slice(),store:,id:,drop_slot: false,referenced: false,rect:)

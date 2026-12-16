@@ -12,7 +12,7 @@
   },
   "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "base": "3 files match 007, copied 0",
-  "sha256": "785c030129700f7bc1e013787f2028c2cc2d6c691a40c3b0ffe63b591beea929",
+  "sha256": "de7f21fa4e8cb8ab35bc8fb1f62161cad114495cdde729fa146d25d1db20f6f9",
   "rung1": {
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/exact3-proofs/painted/painted.lsrk --lean --target=native64 --json",
@@ -22,12 +22,12 @@
       "$CARGO_TARGET_DIR/exact3-proofs/painted/unicode"
     ],
     "native64": {
-      "approved": 483,
-      "residual": 572
+      "approved": 489,
+      "residual": 574
     },
     "wasm32": {
-      "approved": 483,
-      "residual": 572
+      "approved": 489,
+      "residual": 574
     }
   },
   "debug_table_sha256": "eddef24f4b4fec49317eed4664b2106ddfc9a9acefe9d628a295e16ae8cb268e",
@@ -39,29 +39,29 @@
       "time -l $CARGO_TARGET_DIR/release/examples/lane_bench paired"
     ],
     "rust": {
-      "max_rss_bytes": 2048000,
+      "max_rss_bytes": 2015232,
       "samples": [
-        "2457292"
+        "947167"
       ]
     },
     "k": {
       "max_rss_bytes": 2048000,
       "samples": [
-        "1880000"
+        "2192458"
       ]
     },
     "paired": {
-      "max_rss_bytes": 2048000,
+      "max_rss_bytes": 2031616,
       "samples": [
-        "1051291 3876958",
-        "4317708 4055916",
-        "8656167 12483167",
-        "2459083 6174208",
-        "5258583 3098167",
-        "5510500 1954833",
-        "6450750 4184292",
-        "4894625 2617958",
-        "1065083 11664750"
+        "958916 1765916",
+        "958625 1756000",
+        "957875 1755250",
+        "958834 1761875",
+        "3869875 2216375",
+        "1187709 2196875",
+        "947125 2196750",
+        "958625 3654083",
+        "958584 1748708"
       ]
     }
   }

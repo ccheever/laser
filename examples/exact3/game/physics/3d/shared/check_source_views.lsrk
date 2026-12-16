@@ -28,7 +28,10 @@ pub fn test_source_ghost() -> bool:
 	words[4]=2
 	if p3_source_open(words: words.as_slice(), ordinal: 8, start: 2, length: 94, visible: 1).length!=0: return false
 	words[4]=1
+	// Both the truncated extent and the inconsistent vertex count fit the slice.
+	if p3_source_open(words: words.as_slice(), ordinal: 8, start: 2, length: 93, visible: 1).length!=0: return false
 	words[2]=3
+	if p3_source_open(words: words.as_slice(), ordinal: 8, start: 2, length: 90, visible: 1).length!=0: return false
 	words[3]=1
 	return p3_source_open(words: words.as_slice(), ordinal: 8, start: 2, length: 57, visible: 1).length==57
 
@@ -62,6 +65,10 @@ pub fn test_source_batch() -> bool:
 		words[start+47]=1
 		spans[i+1]=P3ShapeSpan(kind: 2, ordinal: i, start:, length: 57)
 	if p3_mesh_batch(words: words.as_slice(), spans: spans.as_slice(), hulls: 1, edit dst: dst.as_mut_slice())!=2: return false
+	var short: FixedArray[P3MeshView, 1]=fixed_new()
+	short[0]=dst[1]
+	if p3_mesh_batch(words: words.as_slice(), spans: spans.as_slice(), hulls: 1, edit dst: short.as_mut_slice())!=0xffffffff: return false
+	if short[0].ordinal!=1: return false
 	if dst[0].node_at!=44 or dst[1].node_at!=101 or dst[1].ordinal!=1: return false
 	if p3_mesh_batch(words: words.as_slice(), spans: spans.as_slice(), hulls: 4, edit dst: dst.as_mut_slice())!=0xffffffff: return false
 	if p3_mesh_batch(words: words.as_slice(), spans: spans.as_slice(), hulls: 3, edit dst: dst.as_mut_slice())!=0: return false

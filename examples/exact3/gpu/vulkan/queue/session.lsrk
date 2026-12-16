@@ -1,0 +1,71 @@
+// From a configured context and the worker launch result. Leave all
+// publication slots untouched if the launch detected native loss.
+@export_abi
+pub fn gv_queue_open(edit q: Slice[u64]) -> u32:
+	if q.len<26: return 3
+	if q[4]!=0: return 2
+	q[10]=1
+	q[11]=q[0]
+	q[12]=q[1]
+	q[13]=q[2]
+	q[14]=0
+	if q[3]!=0: q[14]=q[5]
+	q[15]=0
+	if (q[0]&256)!=0: q[15]=1
+	q[16]=1
+	q[17]=q[6]
+	q[18]=q[7]
+	q[19]=q[8]
+	for i in 20..<25:
+		q[i]=0
+	q[25]=q[9]
+	return 0
+
+// Read a field in the session projection. The loss slot is a reason
+// token. The public query is a predicate on that token.
+@export_abi
+pub fn gv_queue_info(edit q: Slice[u64]) -> u32:
+	if q.len<28: return 3
+	if q[26]>=16: return 4
+	q[27]=q[10+as_u32(q[26])]
+	if q[26]==13 and q[27]!=0: q[27]=1
+	return 0
+
+// Validation totals followed by the counters! columns in Rust order.
+// A caller can reset, add one delta or read the validation cost.
+@export_abi
+pub fn gv_queue_counters(edit q: Slice[u64]) -> u32:
+	if q.len<31: return 3
+	// Optional profile word. A missing word preserves wrapping debug totals.
+	let checked=q.len>31 and q[31]==1
+	if q.len>31 and q[31]==2: return 0
+	if q[0]==1:
+		for j in 4..<31:
+			q[j]=0
+	else if q[0]==2:
+		if q[1]>=27: return 4
+		let p=4+as_u32(q[1])
+		if checked and q[2]>0xffffffffffffffff-q[p]: return 5
+		q[p]=q[p]+%q[2]
+	else if q[0]!=0: return 4
+	if checked and q[4]<q[5]: return 5
+	q[3]=q[4]-%q[5]
+	return 0
+
+// Envelope status (absent, admitted, refused), native refusal, feedback
+// path, created and hit counts. Native refusal supersedes the envelope.
+@export_abi
+pub fn gv_queue_cache(edit q: Slice[u64]) -> u32:
+	if q.len<8: return 3
+	q[5]=0
+	q[6]=0
+	if q[0]==1: q[5]=1
+	if q[0]==2: q[6]=1
+	if q[1]!=0:
+		q[5]=0
+		q[6]=2
+	q[7]=0
+	if gv_cache_warm(loaded: as_u32(q[5]), created: q[3], hits: q[4])==0:
+		q[7]=1
+		if q[2]==0: q[7]=2
+	return 0

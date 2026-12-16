@@ -1,22 +1,26 @@
 use crate::k::*;
 impl Op {
-    pub(crate) fn tag(self) -> (u32, u32) {
+    pub(crate) fn tag(self) -> (u32, u64) {
         match self {
             Op::Boot => (0, 0),
-            Op::Press(i) => (1, i as u32),
+            Op::Press(i) => (1, i as u64),
             Op::Equal => (2, 0),
-            Op::One(i) => (3, i as u32),
+            Op::One(i) => (3, i as u64),
             Op::All => (4, 0),
-            Op::Insert(i) => (5, i as u32),
-            Op::Remove(i) => (6, i as u32),
+            Op::Insert(i) => (5, i as u64),
+            Op::Remove(i) => (6, i as u64),
             Op::Move => (7, 0),
             Op::Scroll => (8, 0),
             Op::Parent => (9, 0),
         }
     }
     pub(crate) fn row(n: usize, i: u32) -> (u64, Self) {
-        let t = cc_row(n.try_into().unwrap(), i).unwrap();
-        let k = (t >> 32) as usize;
+        let t = cc_row(4, i).unwrap();
+        let checked = cfg!(any(cc_checked, all(debug_assertions, not(cc_wrapping))));
+        let mut target = [0];
+        assert!(cc_target(n as u64,t >> 32,checked,&mut target).unwrap(),
+                "attempt to subtract with overflow");
+        let k = target[0] as usize;
         let op = match (t >> 8) & 255 {
             0 => Op::Boot,
             1 => Op::Press(k),
@@ -35,7 +39,9 @@ impl Op {
     pub(crate) fn named(self, n: usize, s: u32) -> String {
         let (op, at) = self.tag();
         let mut d = [0; 64];
-        let len = cc_name(s, op, at, n.try_into().unwrap(), &mut d).unwrap();
+        let checked = cfg!(any(cc_checked, all(debug_assertions, not(cc_wrapping))));
+        let len = cc_row_name(s, op, at, n as u64, checked, &mut d).unwrap();
+        assert!(len != u32::MAX - 1, "attempt to add with overflow");
         String::from_utf8(d[..len as usize].to_vec()).unwrap()
     }
     pub fn name(self, n: usize) -> String {
@@ -48,35 +54,38 @@ impl Op {
 pub fn body(n: usize, op: Op) -> Vec<u8> {
     let mut d = vec![0; 48 * (n + 1) + 2];
     let (tag, at) = op.tag();
-    let len = cc_body(n.try_into().unwrap(), tag, at, &mut d).unwrap();
+    let len = cc_body(n.try_into().unwrap(), tag, at.try_into().unwrap(), &mut d).unwrap();
     assert_ne!(len, u32::MAX);
     d.truncate(len as usize);
     d
 }
-pub(crate) fn reading(v: &[(String, u64)], checks: u32) -> Vec<u64> {
+pub(crate) fn reading(v: &[(String, u64)], checks: u32, changes: Option<usize>) -> Vec<u64> {
     let k: Vec<_> = v
         .iter()
-        .map(|(s, _)| cc_phase(s.as_bytes()).unwrap())
+        .map(|(s, _)| cc_phase(s[..s.floor_char_boundary(24)].as_bytes()).unwrap())
         .collect();
     let amounts: Vec<_> = v.iter().map(|(_, n)| *n).collect();
     let mut d = vec![0; 10 + 2 * k.len()];
-    let n = cc_reading_mode(
-        if cfg!(debug_assertions) { checks } else { 0 },
-        &k,
-        &amounts,
-        &mut d,
-    )
-    .unwrap();
-    assert!(n != u32::MAX - 1, "attempt to add with overflow");
+    let checked = cfg!(any(cc_checked, all(debug_assertions, not(cc_wrapping))));
+    let n = match changes {
+        Some(count) => cc_reading_of(checked, count as u64, &k, &amounts, &mut d),
+        None => cc_reading_mode(if checked { checks } else { 0 }, &k, &amounts, &mut d),
+    }.unwrap();
+    match u32::MAX - n {
+        1 => panic!("attempt to add with overflow"),
+        2 => panic!("no subject has a layout entry"),
+        3 => assert_eq!(d[9] as usize, changes.unwrap(), "a count for each attempt"),
+        _ => {}
+    }
     assert_ne!(n, u32::MAX);
     d.truncate(n as usize);
     d
 }
 pub fn total(v: &[(String, u64)]) -> u64 {
-    reading(v, 2)[7]
+    reading(v, 2, None)[7]
 }
 pub fn by_kind(v: &[(String, u64)]) -> serde_json::Value {
-    let d = reading(v, 1);
+    let d = reading(v, 1, None);
     let mut obj = serde_json::Map::new();
     for i in 0..6 {
         let mut key = [0; 16];
@@ -116,7 +125,7 @@ pub fn present<E: Engine>(e: &mut E, snapshot: &mut Snapshot, s: &mut Sample, o:
             o.blocked,
             o.frames,
             revision,
-            cfg!(debug_assertions),
+            cfg!(any(cc_checked, all(debug_assertions, not(cc_wrapping)))),
             bytes,
             changes,
             &mut state,
@@ -205,7 +214,7 @@ impl<E: Engine> Host<E> {
             family,
             kind,
             n.try_into().unwrap(),
-            op.tag().1,
+            op.tag().1.try_into().unwrap(),
             setup,
             k as u64,
             last,

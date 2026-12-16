@@ -19,4 +19,4 @@ def bench(run,work):
                 peak_combined_rss=usage.ru_maxrss,unit='bytes' if os.uname().sysname=='Darwin' else 'KiB',
                 heap_allocations_in_loop=0,order="alternating starting Rust after one warmup each")
     print(json.dumps(result))
-    Path('oracle/baseline.json').write_text(json.dumps(result,indent=2)+'\n')
+    return result

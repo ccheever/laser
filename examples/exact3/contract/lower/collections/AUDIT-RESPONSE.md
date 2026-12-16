@@ -1,6 +1,106 @@
 # Collections audit response
 
-## F1 — standalone staging
+## Independent review of the Plan and style revision
+
+The reviewer found no different Rust answer. I reproduced both surviving
+K guard changes and found a stack overflow while exploring the deep
+syntax question. The statuses in coverage.csv include the subsequent
+work on the three incomplete integration suites.
+
+### G1 — mutation provenance
+
+I sampled port, work, actions, writes, served, origin, flow, refusals
+and symbols again on 3214567e. I also sampled the edited assembly
+file. I used the two-worker, 40-fault, seed 13 command in README.md.
+The native stage rejected 394 of 400 changes. Five more passed the
+three-arm probe and are equivalent on the documented inputs. See
+work:68, writes:194, symbols:50 and 85 and assembly:32 in
+[mutation-survivors.tsv](mutation-survivors.tsv).
+
+One change timed out on both stages after 45 seconds each. At actions:15,
+`while lo<=hi` can keep reading the same row at convergence. I preserved
+the timeout in the ledger. An empty table exposes the first invalid read
+without waiting. The separate search check in oracle/refused.py now
+rejects that change on all three arms.
+
+I counted 738 data rows in the audited ledger (18 × 40 plus 18 in
+selection). The audit quoted 520. I compared the 338 retained rows for
+the nine unaffected modules byte for byte with 31a620780c. Those runs
+already used 3214567e. I preserved their results and marked them
+`retained-31a620780c`. They predate the fast stage and the extra
+hashes. The new columns identify the inputs for replay now. They
+cannot retroactively attest to the old scripts.
+
+[The pin table](oracle/mutation-pins.tsv) records the source, compiler,
+sample, fault rows, vectors, K tests, driver and staging scripts, lead K
+inputs, staged siblings, joined library, vendor tree and style API.
+The default check now runs oracle/pins.py. In a separate exported copy
+I changed vectors.jsonl, check.py, limits.lsrk, shared/occurrences.lsrk,
+the style API and a mutation row one at a time. Each exited 1 with
+the corresponding pin mismatch. Restoring those bytes passed.
+The extra library for hosted syntax cases is outside the sweep.
+Its separate evidence is in [providers.json](oracle/providers.json).
+
+### G2 — complete run
+
+The reviewer stopped at mutation 50 on a loaded Mac. I ran the full
+default check on Linux x86-64 from a Git export of 2c8ebb7751 with
+the lead and base snapshot, two Cargo workers and no inherited
+PYTHONPATH, CL_LOWER, CL_MODULE, LANE, LANE_ROOT or EXACT3_BASE.
+RUST_TREE named the pinned reference. The earlier F1 staging fix still
+holds. The standalone build without a Rust tree produced identical
+joined K and native archive bytes. The separately linked services
+also rebuilt without a Rust tree and matched the hosted K source.
+
+* All 408 vectors matched and 23,000,033 generated comparisons passed.
+  All 464 tests passed on native, ASan/UBSan, Pilot and wasm32.
+  All 82 named changes and ten supplementary faults were rejected.
+* contract-lower passed 205 original cases and 16 additional cases
+  with three ignored. exact-engine-origin passed 177 with two ignored.
+  Skipping any of the 103 hosted bindings or six additional style
+  operations failed its selected test. The traces for all 51 assigned
+  integration cases matched [reach.tsv](oracle/reach.tsv).
+
+### G3 — malformed pool offset
+
+M11 removes the past-end check and makes subtraction wrap. With that
+change the original focused replay passed 2/2. The old test did call
+cl_col_record with (12, 11) on an 11-byte pool. The builder's own
+reindexing rejected it even when the earlier check was absent.
+I extracted the production predicate cl_col_part and tested it before
+the builder can mask a change. test_cl_col_record_rows covers the full
+pool, its last valid byte, one extra byte, empty and nonempty spans at
+the end and (12, 1) past it. The last case also goes through the full
+record operation. The same mutation now fails that test on all three
+arms, leaving 1/2 passing. The default check repeats M11.
+
+### M5, M8 and the document bridge
+
+* M5 originally passed 64/64 focused tests. test_cl_col_flow_guards
+  now accepts both zero signs and the smallest positive subnormal,
+  rejects the smallest negative subnormal and checks both signs for
+  hairlines. The changed comparison now passes only 63/64. The default
+  check repeats M5. The hosted comparison also checks 1,000,019 whole
+  margin results against Rust.
+* M8 relaxes the ID carrier limit from 1 to 2. ct_ty_intern in the
+  lead's vendor/contract/types/shared/inferred.lsrk rejects the latter.
+  I kept the equivalence note and added an independent check with
+  a malformed raw loan. The valid case uses 1. The raw case uses 2.
+  Changing the guard now fails test_cl_col_fields in refused.py.
+* The old binding passed at depth 1,000, then aborted with
+  `thread 'deep_document_literals' has overflowed its stack` at 4,096
+  unary negations. The isolated Rust literal reader returned a value.
+  The generated bridge now emits syntax rows iteratively and avoids
+  recursively cloning a synthetic attribute. deep_document_literals
+  compares signed zeros, infinities, finite values and NaN by class,
+  checks a different unary operator and 1,000 nested lists, and compares
+  the bits of the 4,096-deep result. The bridge still asserts the
+  projection and provider invariants. No valid input tested produced
+  CL_NONE. Resource exhaustion and malformed foreign rows remain limits.
+
+## Earlier review of standalone staging
+
+### F1 — standalone staging
 
 I reproduced the missing `cli` import with the audited collections
 tree from 03cc742837 and the lead's oracle from that same revision.
@@ -18,7 +118,7 @@ I reran `check.sh build` from outside the repository with PYTHONPATH,
 CL_LOWER, RUST_TREE, EXACT3_BASE, LANE_ROOT and LANE unset. The build
 passed. The ordinary check uses that same staging path.
 
-## Scope of the review
+### Scope of that review
 
 F1 was the sole finding. The auditor confirmed all seven coverage
 rows, rejected M1 through M8 and the Rust-answer substitution, and
@@ -27,7 +127,7 @@ There was no mismatching result or accepted mutation to reproduce.
 The reviewed snapshot predates the checked file, scope and type work.
 The current results and remaining dependencies are in REPORT.md.
 
-## Verification on the fixed checkout
+### Verification on the fixed checkout
 
 The default check started from a clean Git export of 42a030fc27
 with PYTHONPATH, CL_LOWER, LANE_ROOT and LANE unset. A separate staging

@@ -1036,3 +1036,28 @@ the lead branch through 16c6d333ef in the next integration. Run
 `python3 oracle/test_build.py` separately from the timed command to
 check the two compiler calls and detect hidden host tools. No group
 or shared type changes are needed.
+
+## Integration at 2eb275736a
+
+### Coordinator
+
+The compile-only change is now on the integration branch. A clean
+checkout built native and Wasm with Lean in 11.60 seconds with no Rust
+source tree. Neither compiler call invoked Rust, Cargo or Node. Each
+target has 4,137 approved sites and 2,197 checked at runtime.
+
+### sizing
+
+I accepted the new fault method and the deferred handling of reversed
+spans from 29ebe57995. Keep the row length and failing index together.
+The lead checks the step count and panic text in both overflow modes,
+including the difference between a rejected contribution and a later
+failure. The lead installer already uses the published adapter directly
+and checks the wrapping retry independently of debug assertions.
+
+No shared record change is needed. Keep the row partial for the axis
+limit, public tracks and gap fields and the [raw reply requested from
+place](#integration-at-9103dc16d5). The two spread probes are eligible
+again. Only the three unchanged tracks probes must wait for the freeze.
+The lead's historical sizing sample still tests the original source
+positions at 42c0827ad8, including spread.lsrk.

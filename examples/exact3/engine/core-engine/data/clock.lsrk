@@ -14,21 +14,24 @@ fn ce_data_min(a, b: f64, ordered: bool) -> f64:
 	if ordered and a==b: return f64_from_bits(f64_to_bits(a)|f64_to_bits(b))
 	return b
 
-// Negative one means no seek. Clock domain is nonnegative, inclusive.
+// A refused seek leaves the destination untouched. The result bit is
+// independent of the deadline, including both zeros and negative times.
 @export_abi
-pub fn ce_clock_due(at_ms, now, delta: f64, by, live, ordered: bool) -> f64:
-	if not by and live: return -1.0
+pub fn ce_clock_due(at_ms, now, delta: f64, by, live, ordered: bool, edit result: f64) -> bool:
+	if not by and live: return false
 	var end=ce_data_max(a: at_ms,b: now,ordered:)
 	if by: end=now+delta
-	if (f64_to_bits(end)&0x7fffffffffffffff)>=0x7ff0000000000000: return -1.0
-	if end<now or end>CE_STATE_MAX_CLOCK: return -1.0
-	return end
+	if (f64_to_bits(end)&0x7fffffffffffffff)>=0x7ff0000000000000: return false
+	if end<now or end>CE_STATE_MAX_CLOCK: return false
+	result=end
+	return true
 
 @export_abi
-pub fn ce_data_seek(at_ms, end, sample: f64, ordered: bool) -> f64:
+pub fn ce_data_seek(at_ms, end, sample: f64, ordered: bool, edit result: f64) -> bool:
 	let through=ce_data_max(a: end,b: sample,ordered:)
-	if at_ms>through: return -1.0
-	return through
+	if at_ms>through: return false
+	result=through
+	return true
 
 @export_abi
 pub fn ce_data_accept_live(uncaptured, selected: bool, due: u32, at_ms, arrival: f64) -> bool:

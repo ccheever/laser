@@ -26,6 +26,12 @@ pub fn cl_col_assemble(command, conversion: u32, edit dst: Slice[u8]) -> u64:
     dst[i]=bytes.at(i)
   return (as_u64(as_u32(bind))<<32)|as_u64(bytes.len)
 
+// Reject malformed caller offsets before publishing them to Plan.
+// Plan also validates the pool when it rebuilds its lookup table.
+fn cl_col_part(pool: Slice[u8], at, n: u32) -> bool:
+  if at>pool.len or n==0 or n>pool.len-at: return false
+  return true
+
 // Take the live writer after the final argument, including any branch
 // fixups from the generic expression visitor. Only the complete record
 // body with one Return may enter the builder's intern table.
@@ -59,7 +65,7 @@ pub fn cl_col_record(ty: u32, prefix: Slice[u8], positions: Slice[u64], fixups: 
   for i in 0..<parts.len/2:
     let at=parts[2*i]
     let n=parts[2*i+1]
-    if at>pool.len or n==0 or n>pool.len-at: return 0
+    if not cl_col_part(pool:, at:, n:): return 0
     if not index.push(PlanText(offset: at, len: n, lent: false)): return 0
   let value=plan_builder_code(edit code:, edit bodies: index, edit links:, body:)
   if value.offset==CL_NONE: return 0

@@ -1,0 +1,157 @@
+from "types.lsrk" import CeProjection, CePublicationState, CeReceiver, CeTurnLog
+from "../shared/services.lsrk" import CeEngineServices, ce_services_new
+from "../shared/epochs.lsrk" import CeProjectionLoan, ce_projection_offer, ce_projection_finish, ce_projection_active
+from "../shared/commands.lsrk" import CeCommandFlight, ce_command_freeze, ce_command_ack
+from "../shared/journal_store.lsrk" import CeTurnStore, ce_turn_store, ce_turn_append, ce_turn_discard, ce_turn_lookup, ce_turn_suffix
+from "../shared/shown.lsrk" import CeShown, ce_shown_new, ce_shown_action, ce_shown_append, ce_shown_take, CeCoverStore, ce_cover_save, ce_cover_load, ce_cover_forget
+from "../routes/cache.lsrk" import ce_routes_read, ce_routes_hold
+
+fn ce_input_turn_handle(index:u32) -> u32:
+	if index==4294967295: return 0
+	return index+1
+
+// One instance per lifetime. Unused arenas stay empty. The publisher,
+// journal and dialog state never exchange payload handles.
+owner CeInputStorage:
+	services:Arena[CeEngineServices]=arena_new(0)
+	projections:Arena[CeProjectionLoan]=arena_new(0)
+	parts:Arena[u32]=arena_new(0)
+	shown:Arena[CeShown]=arena_new(0)
+	covered:Arena[u64]=arena_new(0)
+	length:u32=0
+	turns:Arena[u32]=arena_new(0)
+	stores:Arena[CeTurnStore]=arena_new(0)
+	flights:Arena[CeCommandFlight]=arena_new(0)
+	dialogs:Arena[u64]=arena_new(0)
+
+	fn publication(generation,data,select:u32) -> bool:
+		if services.len!=0 or data>1: return false
+		return services.push(ce_services_new(scene:1,generation:,sites:1,epoch:1,refused:1,composing:1,data:,select:))
+
+	// The host lends the projection columns as one unit. Retain only the
+	// accepted base, after the shared publisher has retired the old one.
+	fn promote(generation,handle:u32,accepted:bool) -> u32:
+		var s=services.at(0)
+		var view=s.view
+		if generation!=view.generation: return 0
+		let item=CeProjection(tables:handle,rows:handle,keyed:handle,stacking_inputs:handle,navigation:handle,dialogs:handle)
+		let id=ce_projection_offer(view:,edit loans:projections,item:,numbers:handle,children:handle,native_tables:handle)
+		if id==0: return 0
+		let outcome=ce_projection_finish(edit view:,edit loans:projections,id:,accepted:)
+		if outcome==2:
+			let active=projections.at(id-1)
+			projections[0]=active
+			view.last=1
+			s.view=view
+			services[0]=s
+		if projections.len>view.last: projections.pop()
+		return outcome
+
+	fn projection_count() -> u32:
+		return projections.len
+
+	fn active(generation,handle:u32) -> bool:
+		let view=services.at(0).view
+		return generation==view.generation and handle==view.numbers and ce_projection_active(view:,edit loans:projections)
+
+	fn snapshot(fold:bool) -> bool:
+		if shown.len==0: return shown.push(ce_shown_new(snapshot:1,fold:))
+		if not fold: return false
+		var state=shown.at(0)
+		state.fold=1
+		shown[0]=state
+		return true
+
+	fn action(whole,read:bool) -> u32:
+		return ce_shown_action(shown:shown.at(0),whole:,read:)
+
+	fn append_part() -> u32:
+		var state=shown.at(0)
+		let part=state.count+1
+		if not ce_shown_append(edit shown:state,edit parts:,part:): return 0
+		shown[0]=state
+		return part
+
+	fn take_parts(edit batch:Slice[u32]) -> u32:
+		var state=shown.at(0)
+		let n=ce_shown_take(edit shown:state,edit parts:,edit batch:)
+		shown[0]=state
+		return n
+
+	fn save(words:Slice[u64]) -> bool:
+		var cache=CeCoverStore(count:length)
+		if not ce_cover_save(edit cache:,edit held:covered,words:): return false
+		length=cache.count
+		return true
+
+	fn load(edit words:Slice[u64]) -> u32:
+		return ce_cover_load(cache:CeCoverStore(count:length),edit held:covered,edit words:)
+
+	fn forget(moved:bool) -> u32:
+		var cache=CeCoverStore(count:length)
+		ce_cover_forget(edit cache:,moved:)
+		length=cache.count
+		return length
+
+	fn journal() -> bool:
+		if stores.len!=0: return false
+		return stores.push(ce_turn_store(turns:1,refused:1))
+
+	fn record() -> u32:
+		var store=stores.at(0)
+		let index=store.count
+		if not ce_turn_append(edit store:,edit rows:turns,handle:ce_input_turn_handle(index:)): return 0
+		stores[0]=store
+		return store.count
+
+	fn next_turn() -> u64:
+		let store=stores.at(0)
+		return store.log.forgotten+as_u64(store.count)
+
+	fn since(start:u64) -> u32:
+		let store=stores.at(0)
+		let suffix=ce_turn_suffix(forgotten:store.log.forgotten,count:store.count,start:)
+		if suffix.count==0: return store.count
+		return ce_turn_lookup(store:,edit rows:turns,index:store.log.forgotten+as_u64(suffix.first))-1
+
+	fn discard(before:u64,edit released:Slice[u32]) -> u32:
+		var store=stores.at(0)
+		let n=ce_turn_discard(edit store:,edit rows:turns,before:,edit released:)
+		if n>released.len: return n
+		for i in 0..<store.count: turns[i]=turns.at(i)-n
+		stores[0]=store
+		return n
+
+	fn freeze(session:u64,generation:u32,revision:u64,items:Slice[u64]) -> bool:
+		let stamp=ce_command_freeze(session:,generation:,revision:,count:items.len)
+		for i in dialogs.len..<items.len:
+			let ok=dialogs.push(0)
+			if not ok: return ok
+		for i in 0..<items.len: dialogs[i]=items[i]
+		if flights.len==0: return flights.push(stamp)
+		flights[0]=stamp
+		return true
+
+	fn showing() -> bool:
+		if flights.len==0: return false
+		for i in 0..<flights.at(0).count:
+			if (dialogs.at(i)>>32)==1: return true
+		return false
+
+	fn acknowledge(session:u64,generation:u32,revision:u64) -> u32:
+		if flights.len==0: return 0
+		var stamp=flights.at(0)
+		let n=ce_command_ack(edit flight:stamp,session:,generation:,revision:)
+		flights[0]=stamp
+		return n
+
+	fn dialog(index:u32) -> u64:
+		return dialogs.at(index)
+
+@export_abi
+pub fn ce_input_coverage(moved,nodes:Slice[u64],edit held:Slice[u64]) -> bool:
+	return ce_routes_hold(moved:,nodes:,edit held:)
+
+@export_abi
+pub fn ce_input_cached(held,moved:Slice[u64]) -> u32:
+	return ce_routes_read(held:,moved:)

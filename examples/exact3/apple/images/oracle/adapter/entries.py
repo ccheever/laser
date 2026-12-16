@@ -77,8 +77,31 @@ fn message(kind:u32,v:Verdict)->String {
         let (row_y,row_height)=(f32::from_bits(pos as u32),f32::from_bits((pos>>32) as u32));
 ''')
     path.write_text(snap)
+    # Same catalogue contract as the Apple lead's revision consumer.
+    # Keep the image export names emitted by the stock build script.
     path=out/'revision.rs'
-    path.write_text(path.read_text().replace('if !revision.is_null()', 'if crate::k::apple_revision_release(!revision.is_null()).unwrap()==2'))
+    rev=body(path.read_text(),'exact_revision_header','''
+        match crate::k::apple_revision_header(!revision.is_null()).unwrap() {
+            1 => &(*revision.cast::<Revision>()).header,
+            _ => ptr::null(),
+        }
+    ''')
+    rev=body(rev,'exact_revision_rows','''
+        const TABLES: usize = Array::Replaces as usize + 1;
+        let frame = &*revision.cast::<Revision>();
+        let catalogue: [[u64; 2]; TABLES] = core::array::from_fn(|i| {
+            Array::of(i as u32).map(|kind| {
+                let (p, n) = frame.array(kind);
+                [p.expose_provenance() as u64, n as u64]
+            }).unwrap_or_default()
+        });
+        let request = crate::k::apple_revision_rows(array, Array::Replaces as u32).unwrap();
+        let mut loan = [0; 2];
+        crate::k::apple_revision_loan(request, catalogue.as_flattened(), &mut loan).unwrap();
+        *count = loan[1] as usize;
+        ptr::with_exposed_provenance(loan[0] as usize)
+    ''')
+    path.write_text(rev.replace('if !revision.is_null()', 'if crate::k::apple_revision_release(!revision.is_null()).unwrap()==2'))
     return lib
 
 def messages(text):

@@ -49,7 +49,9 @@ fn build_app(
     mut build: impl FnMut(&Path, &str, &BTreeSet<String>) -> Result<(), RustBakeRefusal>,
 ) -> Result<(), RustBakeRefusal> {
     let args: Vec<_> = args.collect();
-    let argc = args.len() as u32;
+    // A count past u32 reaches K as u32::MAX, in the class of every count
+    // above two, which Rust treats alike; no OS passes so many arguments.
+    let argc = u32::try_from(args.len()).unwrap_or(u32::MAX);
     let mut app = std::path::PathBuf::new();
     let mut names = BTreeSet::new();
     let mut json = Vec::new();
@@ -159,7 +161,7 @@ fn plan(app: &Path, package: &str, stdout: &mut impl Write) -> Result<(), RustBa
                     let mut buf = [0; 256];
                     let n = k::wb_trace_work(
                         &work.counts().map(|n| n as u64),
-                        start.elapsed().as_micros() as u64,
+                        u64::try_from(start.elapsed().as_micros()).unwrap_or(u64::MAX),
                         &mut buf,
                     )
                     .unwrap();
@@ -192,7 +194,7 @@ fn main() -> std::process::ExitCode {
     let mut args = std::env::args().skip(1);
     let cmd = args.next().unwrap_or_default();
     let mut stdout = io::BufWriter::new(io::stdout().lock());
-    let result = match k::wb_command(cmd.as_bytes(), args.len() as u32).unwrap() {
+    let result = match k::wb_command(cmd.as_bytes(), u32::try_from(args.len()).unwrap_or(u32::MAX)).unwrap() {
         1 => plan(
             Path::new(&args.next().unwrap()),
             &args.next().unwrap(),

@@ -3,6 +3,7 @@ import re
 import json
 
 WRITERS = {
+    "computed":"layout_computed",
     "catalog":"bake_catalog_entry",
     "fragments":"layout_fragments",
     "members":"tree_members_entry",

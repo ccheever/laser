@@ -1,3 +1,17 @@
+fn bits32(v: f32) -> u32 {
+    if v.is_nan() {
+        f32::NAN.to_bits()
+    } else {
+        v.to_bits()
+    }
+}
+fn bits64(v: f64) -> u64 {
+    if v.is_nan() {
+        f64::NAN.to_bits()
+    } else {
+        v.to_bits()
+    }
+}
 mod reference_grid {
     include!(concat!(
         env!("RUST_TREE"),
@@ -86,7 +100,7 @@ fn floats() {
                 (cc_calibration_value(4, x, y, y, x, 3).unwrap(), y.max(4.)),
                 (cc_calibration_value(5, x, y, y, x, 3).unwrap(), y.max(1.)),
             ] {
-                assert_eq!(got.to_bits(), want.to_bits(), "f64 operands {x:?}, {y:?}");
+                assert_eq!(bits64(got), bits64(want), "f64 operands {x:?}, {y:?}");
                 compared += 1;
             }
         }
@@ -100,7 +114,11 @@ fn floats() {
         let n = cc_judge(1, x, false, true, false, true, &r, &mut dst).unwrap();
         assert!((10..=128).contains(&n));
         for i in [3, 4, 8, 9] {
-            assert_eq!(dst[i], (10. - x * 3.).max(1.).to_bits(), "allowance {x:?}");
+            assert_eq!(
+                bits64(f64::from_bits(dst[i])),
+                bits64((10. - x * 3.).max(1.)),
+                "allowance {x:?}"
+            );
             compared += 1;
         }
     }
@@ -110,11 +128,11 @@ fn floats() {
     };
     for &x in &singles {
         for (i, want) in [390., 844., x].into_iter().enumerate() {
-            assert_eq!(cc_viewport(i as u32, x).unwrap().to_bits(), want.to_bits());
+            assert_eq!(bits32(cc_viewport(i as u32, x).unwrap()), bits32(want));
             compared += 1;
         }
         for (i, want) in [x * 7. / 2., x, x * 0.75].into_iter().enumerate() {
-            assert_eq!(cc_metric(x, 7, i as u32).unwrap().to_bits(), want.to_bits());
+            assert_eq!(bits32(cc_metric(x, 7, i as u32).unwrap()), bits32(want));
             compared += 1;
         }
         for &y in &singles {
@@ -131,29 +149,23 @@ fn floats() {
                 &mut origins
             )
             .unwrap());
-            assert_eq!(
-                origins.map(f32::to_bits),
-                [(0. + x).to_bits(), (0. + y).to_bits()]
-            );
+            assert_eq!(origins.map(bits32), [bits32(0. + x), bits32(0. + y)]);
             compared += 2;
             let mut probes = [CCProbe::default(); 49];
             assert_eq!(cc_probes(x, y, y, x, &mut probes).unwrap(), 49);
             for (i, px) in axis(x, y).into_iter().enumerate() {
-                assert_eq!(cc_point(x, y, i as u32).unwrap().to_bits(), px.to_bits());
+                assert_eq!(bits32(cc_point(x, y, i as u32).unwrap()), bits32(px));
                 compared += 1;
                 for (j, py) in axis(y, x).into_iter().enumerate() {
                     let row = probes[7 * i + j];
-                    assert_eq!(
-                        (row.x.to_bits(), row.y.to_bits()),
-                        (px.to_bits(), py.to_bits())
-                    );
+                    assert_eq!((bits32(row.x), bits32(row.y)), (bits32(px), bits32(py)));
                     compared += 2;
                 }
             }
         }
     }
     println!(
-        "floating result comparisons by bits {compared}, f64 inputs {}, f32 inputs {}",
+        "floating result comparisons by bits (NaNs by class) {compared}, f64 inputs {}, f32 inputs {}",
         doubles.len(),
         singles.len()
     );

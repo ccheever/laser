@@ -1,0 +1,14 @@
+from "engine.lsrk" import gc_integration_debug
+from "rows.lsrk" import GcTick, GcPlayer
+
+fn check_format(word: u64, player: bool, flags, width, align: u32, fill, expected: Slice[u8]) -> bool:
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let t=GcTick(value: word)
+	var n=t.value
+	if player:
+		let p=GcPlayer(value: as_u8(word))
+		n=as_u64(p.value)
+	if gc_integration_debug(word: n, player:, flags:, width:, align:, fill:, edit dst: buf.as_mut_slice().take_mut(expected.len-1))!=0: return false
+	if buf[0]!=0: return false
+	let size=gc_integration_debug(word: n, player:, flags:, width:, align:, fill:, edit dst: buf.as_mut_slice().take_mut(expected.len))
+	return size==expected.len and buf.as_slice().eq_at(0,expected)

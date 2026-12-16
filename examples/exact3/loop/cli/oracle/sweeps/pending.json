@@ -1,0 +1,27 @@
+{
+  "command": [
+    "kmutate",
+    "pending.lsrk",
+    "--root",
+    ".",
+    "--fast",
+    "python3 -B oracle/wasm.py pending",
+    "--run",
+    "bash check.sh fault",
+    "--max",
+    "40",
+    "--jobs",
+    "2",
+    "--timeout",
+    "45",
+    "--seed",
+    "73",
+    "--out",
+    "oracle/sweeps/pending.tsv"
+  ],
+  "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "digest": "b29f257278f38e3ed33cd752234f643f1106c99927ecf4a210cfd214ed382ac6",
+  "trials": 40,
+  "survivors": 3,
+  "results": "910b2d9b241fa49f95e461f3cb44a168327a7bc4d5337aa265f215f81aa073b6"
+}

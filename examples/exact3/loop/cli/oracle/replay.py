@@ -168,12 +168,12 @@ def previous():
     rows=[]
     for line in records.splitlines():
         row=json.loads(line)
-        rows.extend([row['command'],row['build_prepare'],bits(row['seconds'])])
+        rows.extend([row['command'],row['build_prepare'],bits(row['seconds']),bits(row['build_seconds']),0])
     text,w=pool(rows+[cmd,prep])
-    body=[f'var w: FixedArray[u64, {len(rows)}]=fixed_new()']
+    body=['var answer: FixedArray[u64, 1]=fixed_new()',f'var w: FixedArray[u64, {len(rows)}]=fixed_new()']
     body.extend(f'w[{i}]={v}' for i,v in enumerate(w[:-2]))
     for i,key in enumerate([w[-1],(1<<64)-1]):
-        body.append(f'if lo_cli_previous(text: {text}, rows: w.as_slice(), command: {w[-2]}, prep: {key}, measured: {ms})!={bits(expected[i])}: return false')
+        body.append(f'if not lo_cli_previous(text: {text}, rows: w.as_slice(), command: {w[-2]}, prep: {key}, tool: LO_CLI_EMPTY, measured: {ms}, edit answer: answer.as_mut_slice()) or answer[0]!={bits(expected[i])}: return false')
     return Path('oracle/historical.lsrk').read_text()+checks('historical',body)
 
 def responses():

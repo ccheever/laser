@@ -105,3 +105,38 @@ row_request	if old.tag!=37 or value.tag>36	if old.tag!=37 or value.tag>=36
 row_first	if not valid: return 256+at	if not valid: return 257+at
 row_advance	start=at+1	start=at
 row_finish	if id==256: return 1	if id==256: return 2
+extra_segment_output	if tag<8 or tag>13: return 0xffffffffffffffff	if tag<=8 or tag>13: return 0xffffffffffffffff
+extra_compare_output	op==257 and tag==24	op==257 and tag==23
+extra_cap_output	op==258 and tag==5	op==258 and tag==6
+extra_hair_output	tag==6 or tag==7	tag==5 or tag==7
+extra_math_output	tag==6 or tag==7	tag==6 or tag==8
+extra_edge_text	if current==selected: return num_bytes	if current!=selected: return num_bytes
+extra_height_scalar	tag<=2 and ((ks_rows_height	tag<2 and ((ks_rows_height
+extra_dim_scalar	if action==6: return (ks_rows_dim	if action==5: return (ks_rows_dim
+extra_rgba	as_u32(r)<<24	as_u32(r)<<23
+extra_channel	as_u8(rgba>>((3-index)*8))	as_u8(rgba>>((3-index)*7))
+extra_clamp	high: 15.999	high: 15.9
+extra_round	base_round(f64_to_bits(v*scale))	base_trunc(f64_to_bits(v*scale))
+extra_alpha	high: 1.0,scale: 255.0	high: 1.0,scale: 254.0
+extra_linear	i64_to_f64(n)/2048.0	i64_to_f64(n)/2047.0
+extra_scheme	if tag==4: return 2	if tag==3: return 2
+extra_dark	if dark: return p.bits>>32	if not dark: return p.bits>>32
+extra_override	phase<2: return as_u64(phase+1)	phase<1: return as_u64(phase+1)
+extra_pair	if second==0: return bad	if first==0: return bad
+extra_profile	phase==5: return 6	phase==5: return 4
+extra_color	n<=4294967295.0 and base_trunc	n<4294967295.0 and base_trunc
+extra_keyword	if id==155: return 2	if id==154: return 2
+extra_text_auto	if v.tag==3: return 0xfffffffffffffffe	if v.tag==2: return 0xfffffffffffffffe
+extra_float_narrow	if not valid or n<0.0: return 8589934592	if not valid or n<=0.0: return 8589934592
+extra_shape_case	s.eq_at(s.len-2,b"px")	s.eq_at(s.len-2,b"PX")
+extra_velocity	if v.tag==1 and id==235: return 2	if v.tag==1 and id==236: return 2
+extra_translate	if id==179: result.xBits	if id==60: result.xBits
+extra_auto	if not auto: d.tag=11	if auto: d.tag=11
+extra_substitution	d.x=part.a	d.x=part.b
+extra_intrinsic	d.kind=2	d.kind=1
+extra_length	d.tag=as_u32(absolute>>32)+1	d.tag=as_u32(absolute>>32)
+extra_range	if refuses and percent: return 0	if refuses or percent: return 0
+extra_viewport	f32_from_bits(bits))/100.0	f32_from_bits(bits))/99.0
+extra_undefined	if tag>=8 and tag<=13: return 1	if tag>=8 and tag<13: return 1
+extra_padding	if tag==29: return bits==0	if tag==29: return bits!=0
+extra_initial	if tag==2: v.tag=2	if tag==1: v.tag=2

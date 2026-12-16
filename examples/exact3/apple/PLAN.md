@@ -68,7 +68,11 @@ LEAD-NOTES.md describes archive discovery and pending group questions.
 Use `./check.sh build` from the Apple root. For each archive use the
 same staged K source as the native build. The fleet path takes the
 source assemblers for snapshot, gestures, motion, text and Canvas
-directly. [The archive inventory](oracle/group_stage.py) identifies all
+directly. Snapshot's observed_source() includes the raw catalogue and
+scene tier rules. Keep these in the shot archive before adding the pixel
+and response functions. Run the lead gesture replay as an independent
+client so the group’s per-file mutation fingerprints remain unchanged.
+[The archive inventory](oracle/group_stage.py) identifies all
 20 archives by group and relative path. Each build clears the previous
 archives and checks the complete manifest before joining. Update the
 inventory with any change to a group's outputs. The archives include

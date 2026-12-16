@@ -1,0 +1,56 @@
+// A value of 1 denotes an exceeded mount count. For the first foreign
+// ID return its zero-based position plus two, retaining wide IDs.
+@export_abi
+pub fn at_lists_parenting(parented: u64, scene, writes: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	if parented>as_u64(scene.len): return 1
+	for i in 0..<writes.len:
+		var found=false
+		for j in 0..<scene.len:
+			if writes[i]==scene[j]:
+				found=true
+				break
+		if not found: return as_u64(i)+2
+	return 0
+
+// Each sorted request map lends item, start and length triples into
+// its own array of request identities. Mismatches follow fresh order.
+// totals and differences stay private on an invalid map or short loan.
+fn at_lists_total(rows: Slice[u32], size: u32) -> u64:
+	facets no_gc, fuel
+	if rows.len%3!=0: return 0xffffffffffffffff
+	var total: u64=0
+	for i in 0..<rows.len/3:
+		let p=i*3
+		if p!=0 and rows[p-3]>=rows[p]: return 0xffffffffffffffff
+		let start=rows[p+1]
+		let n=rows[p+2]
+		if start>size or n>size-start: return 0xffffffffffffffff
+		total+=as_u64(n)
+	return total
+
+@export_abi
+pub fn at_lists_requests(a, av, b, bv: Slice[u32], edit totals: Slice[u64], edit differences: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let left=at_lists_total(rows: a, size: av.len)
+	let right=at_lists_total(rows: b, size: bv.len)
+	if left==0xffffffffffffffff or right==0xffffffffffffffff or totals.len<2 or differences.len<a.len/3: return 0xffffffff
+	var j: u32=0
+	var n: u32=0
+	for i in 0..<a.len/3:
+		let p=i*3
+		while j<b.len and b[j]<a[p]: j+=3
+		var same=j<b.len and b[j]==a[p] and b[j+2]==a[p+2]
+		if same:
+			let count=a[p+2]
+			for k in 0..<count:
+				if av[a[p+1]+k]!=bv[b[j+1]+k]:
+					same=false
+					break
+		if not same:
+			differences[n]=a[p]
+			n+=1
+	totals[0]=left
+	totals[1]=right
+	return n

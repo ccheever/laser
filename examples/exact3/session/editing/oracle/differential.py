@@ -26,7 +26,7 @@ def compare(run,tree,target,dest):
     calls+=Path("oracle/adapter/literal.rs").read_text()
     calls+=Path("oracle/adapter/component_targets.rs").read_text()
     arg=Path("oracle/adapter/argument.rs").read_text()
-    (examples/"arg_projection.rs").write_text(arg+'include!("edit_projection.rs");\ninclude!("arg_remove.rs");\ninclude!("proof_projection.rs");\n')
+    (examples/"arg_projection.rs").write_text(arg+'include!("syntax_image.rs");\ninclude!("edit_projection.rs");\ninclude!("arg_remove.rs");\ninclude!("proof_projection.rs");\n')
     body+=Path("oracle/adapter/value.rs").read_text()+Path("oracle/adapter/css.rs").read_text()
     body+=Path("oracle/adapter/apply.rs").read_text()
     body+=arg+Path("oracle/adapter/spelling.rs").read_text()
@@ -41,10 +41,14 @@ def compare(run,tree,target,dest):
     (examples/"publication_projection.rs").write_text(publish)
     body+=calls+failure+choice+proof+publish+Path("oracle/adapter/removal.rs").read_text()
     body+=Path("oracle/adapter/notice.rs").read_text()
+    body+=Path("oracle/adapter/site_input.rs").read_text()
     body+=Path("oracle/adapter/site.rs").read_text()
     body+=Path("oracle/adapter/recorded.rs").read_text()
-    body+=Path("oracle/adapter/locate.rs").read_text()
+    body+=Path("oracle/adapter/open.rs").read_text()+Path("oracle/adapter/locate.rs").read_text()
     body+=Path("oracle/adapter/restore.rs").read_text()
+    body+=Path("oracle/adapter/preflight.rs").read_text()
+    body+=Path("oracle/adapter/walk.rs").read_text()
+    body+=Path("oracle/adapter/files.rs").read_text()
     used=set(re.findall(r"k::(ses_\w+)",body))
     entries=[]
     def inject(match):
@@ -86,6 +90,6 @@ fn skip()->&'static str {
     generated=json.loads(run(exe,"generate",env={**os.environ,"SKIP":""}))
     assert generated["iterations"]>=1_000_000 and generated["invalid_utf8"]>0
     assert generated["headers"]>=1_000_000 and generated["instructions"]>=1_000_000 and generated["invalid_instructions"]>0
-    assert all(generated[name]>=1_000_000 for name in ("compiler_diagnostics","input_diagnostics","names","publication","style_reads","spellings","values"))
+    assert all(generated[name]>=1_000_000 for name in ("compiler_diagnostics","input_diagnostics","names","publication","ranks","style_reads","spellings","values"))
     print(generated,flush=True)
     return dict(**generated,adapter_vectors=len(actual.rstrip("\n").split("\n")),adapter_skips_rejected=entries,adapter_replacements_rejected=entries)

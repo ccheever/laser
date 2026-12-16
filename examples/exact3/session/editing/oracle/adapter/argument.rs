@@ -47,29 +47,63 @@ impl Compiled<'_> {
                     view.truncate(n.try_into().unwrap());
                     break;
                 }
-                _ => return Err(unavailable()),
+                _ => {
+                    view.clear();
+                    break;
+                }
             }
         }
-        let (path, (head, end)) = self.map.component_use(use_id).ok_or_else(unavailable)?;
-        let (local_head, args) = calls.get(path, head).ok_or_else(unavailable)?;
+        let site = (!view.is_empty())
+            .then(|| self.map.component_use(use_id))
+            .flatten();
+        let local = site.and_then(|(path, (head, _))| calls.get(path, head));
+        let path = site.map_or(Path::new(""), |(path, _)| path);
+        let public = site.and_then(|(path, _)| graph.name_at(path));
+        let binding = site
+            .and_then(|_| self.map.node(index))
+            .and_then(|(path, (start, _))| files.get(path).map(|(_, source)| (source, start)));
         let root = graph.root().as_os_str().as_bytes();
         let key = path.as_os_str().as_bytes();
-        if k::ses_edit_argument_attribute(&[], &[], property.as_bytes(), root, key, 0, 0).unwrap()
-            == -2
-        {
-            return Err(Refusal::Target(message(2, "")));
+        let reason = k::ses_edit_mounted_site(
+            root,
+            key,
+            !view.is_empty(),
+            site.is_some(),
+            local.is_some(),
+            public.is_some(),
+            binding.is_some(),
+        )
+        .unwrap();
+        if reason != 0 {
+            return Err(Refusal::Target(message(reason, "")));
         }
-        let name = graph.name_at(path).ok_or_else(unavailable)?;
+        let (_, (head, end)) = site.unwrap();
+        let (local_head, args) = local.unwrap();
+        let name = public.unwrap();
         let (text, file) = &files[path];
+        let (source, start) = binding.unwrap();
         let refusal = |message| {
-            let range = byte_range(text, head, end);
+            let mut range = [0; 4];
+            assert!(k::ses_edit_argument_range(
+                text.as_bytes(),
+                head.line,
+                head.col,
+                end.line,
+                end.end_col,
+                &mut range
+            )
+            .unwrap());
             Refusal::TargetAt(
                 message,
-                exact_diag::Range::in_text(name, text, range.start, range.end),
+                exact_diag::Range {
+                    file: name.to_owned(),
+                    start: range[0] as usize,
+                    end: range[1] as usize,
+                    line: range[2] as usize,
+                    column: range[3] as usize,
+                },
             )
         };
-        let (binding_path, (start, _)) = self.map.node(index).ok_or_else(unavailable)?;
-        let (_, source) = files.get(binding_path).ok_or_else(unavailable)?;
         let (attrs, records, names) = edit_attrs(source);
         let ordinal = k::ses_edit_argument_attribute(
             &records,

@@ -2,11 +2,16 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
-if [[ -z ${RUST_TREE:-} && -n ${LANE_ROOT:-} ]]; then export RUST_TREE="$LANE_ROOT/rust"; fi
+if [[ -z ${RUST_TREE:-} ]]; then
+    if [[ -n ${LANE_ROOT:-} ]]; then export RUST_TREE="$LANE_ROOT/rust"
+    elif [[ -n ${EXACT3_BASE:-} ]]; then export RUST_TREE="$EXACT3_BASE"
+    fi
+fi
 export PYTHONDONTWRITEBYTECODE=1 CARGO_NET_OFFLINE=true
 export TMPDIR="$CARGO_TARGET_DIR/metal_surfaces"
 mkdir -p "$TMPDIR"
 cp ../shared/gm_callbacks.lsrk ../native/native_{host,present}.lsrk "$TMPDIR/"
+if [[ ${1:-} == fast-* ]]; then exec python3 oracle/fast.py "${1#fast-}"; fi
 if [[ $(uname -s) == Darwin && -z ${SDKROOT:-} ]]; then
     pkg=com.apple.pkg.CLTools_macOS_SDK
     volume=$(pkgutil --pkg-info "$pkg" | awk '/^volume: / {print $2}')
@@ -25,7 +30,9 @@ if [[ ${1:-} == bench ]]; then
 fi
 case ${1:-check} in
     check|portable)
+        python3 oracle/audit.py vendor
         python3 oracle/fixed.py check
+        python3 oracle/audit.py guards
         python3 oracle/api_replay.py
         python3 oracle/slots.py check
         python3 oracle/actions.py check

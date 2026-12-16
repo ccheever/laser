@@ -1,0 +1,12 @@
+pub fn test_ea_store_loan() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,256]=fixed_new()
+	for code in 0..<30:
+		let size=ea_store_text(code:, edit dst: dst.as_mut_slice())
+		if code==15 and size<=0: return false
+		if size>0:
+			let n=as_u32(size)
+			if ea_store_text(code:, edit dst: dst.as_mut_slice().take_mut(n-1))!=-1: return false
+			if ea_store_text(code:, edit dst: dst.as_mut_slice().take_mut(n))!=size: return false
+			if ea_store_text(code:, edit dst: dst.as_mut_slice().take_mut(n+1))!=size: return false
+	return true

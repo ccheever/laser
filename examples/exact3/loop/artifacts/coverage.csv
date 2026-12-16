@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-loop/src/hourly/artifacts.rs,1343,src,partial,2,cargo.lsrk key.lsrk guard.lsrk lifetime.lsrk plan.lsrk targets.lsrk,Parser keys build argv package selection private target union scripts drain and totals. Rust retains snapshots metadata environment and dispatch.
+loop/src/hourly/artifacts.rs,1343,src,partial,2,cargo.lsrk key.lsrk guard.lsrk lifetime.lsrk plan.lsrk targets.lsrk products.lsrk,K owns Cargo JSON and diagnostics plus executable selection and package environments. Rust keeps Dispatch and Plan lifetimes plus tempfile snapshots and Guard Command effects.
 loop/src/hourly/artifacts/evidence.rs,546,src,partial,2,count.lsrk steps.lsrk selectors.lsrk runs.lsrk evidence.lsrk chain.lsrk,Steps and verdicts in K. Host projects raw target rows and applies refusal.
 loop/src/hourly/artifacts/evidence_tests.rs,268,test,replayed,2,evidence.lsrk,Eleven original tests through K including 78 captured calls.
 loop/src/hourly/artifacts/workspaces.rs,141,src,partial,2,workspaces.lsrk discovery.lsrk,Path folding digest resolution and mismatch in K. Rust supplies candidates and effect completions.

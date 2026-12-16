@@ -46,7 +46,7 @@ pub fn lower_chart(mark:ChartMark,series:u16,name:&str,points:&[SeriesPoint],fmt
     let mut t=[0;840];
     let mut b=vec![0;81920];
     let mut wire=vec![0;65536];
-    let result=k::sh_lower_chart(mark as _,series as _,name.as_bytes(),&raw,fmt as _,w,h,&mut m,&mut t,&mut b,&mut wire).unwrap();
+    let result=k::sh_lower_chart(cfg!(target_arch="aarch64"),mark as _,series as _,name.as_bytes(),&raw,fmt as _,w,h,&mut m,&mut t,&mut b,&mut wire).unwrap();
     if result as u32!=0 {
         let n=k::sh_chart_error(result,&mut b).unwrap();
         return Err(String::from_utf8(b[..n as usize].to_vec()).unwrap())

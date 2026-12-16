@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+index_owner.lsrk	41	1	cancelled	true	refused	3	if cancelled:
+index_owner.lsrk	49	1	not te_atomic_add(edit cells: atoms, cell: a)	true	refused	3	if not te_atomic_add(edit cells: atoms, cell: a): return 0xffffffffffffffff
+index_owner.lsrk	51	1	not te_item_add(edit rows: items, cells: atoms, item: row)	true	refused	3	if not te_item_add(edit rows: items, cells: atoms, item: row): return 0xffffffffffffffff
+index_owner.lsrk	53	1	at>=atoms.len	true	refused	4	if at>=atoms.len: return 0xffffffffffffffff
+index_owner.lsrk	53	1	at>=atoms.len	false	SURVIVED	7	if at>=atoms.len: return 0xffffffffffffffff
+index_owner.lsrk	57	1	false	true	refused	2	if not te_slots_append(edit rows: slots, byte:, packed:): return false
+index_owner.lsrk	58	1	not	(removed)	refused	2	if not te_level_add(edit rows: levels, original:, resolved:, level:): return false
+index_owner.lsrk	58	1	not te_level_add(edit rows: levels, original:, resolved:, level:)	false	refused	3	if not te_level_add(edit rows: levels, original:, resolved:, level:): return false
+index_owner.lsrk	59	1	!=	==	refused	2	if te_level_get(rows: levels, base: 0, index: as_u64(slots.len-1))!=1: rtl=0
+index_owner.lsrk	64	1	tag>3	true	refused	4	if tag>3: return false
+index_owner.lsrk	67	1	id>0	true	refused	3	if id>0: previous=ranges.at(id-1).end
+index_owner.lsrk	68	1	level!=base or previous!=start	false	refused	3	if level!=base or previous!=start: continuous=0
+index_owner.lsrk	68	1	!=	==	refused	3	if level!=base or previous!=start: continuous=0
+index_owner.lsrk	68	1	!=	==	refused	3	if level!=base or previous!=start: continuous=0
+index_owner.lsrk	68	1	or	and	refused	4	if level!=base or previous!=start: continuous=0
+index_owner.lsrk	69	1	not	(removed)	refused	3	if not te_run_add(edit rows: ranges, start:, end:, run: id): return false
+index_owner.lsrk	71	1	<	<=	refused	1	for j in 0..<heap.len:
+index_owner.lsrk	72	1	not te_word_append(edit words:, bits: heap[j])	true	refused	2	if not te_word_append(edit words:, bits: heap[j]): return false
+index_owner.lsrk	73	1	not safety.push(te_safety(run: id, tag:, inline_bits: bits, first: offset, count: heap.len))	false	refused	4	if not safety.push(te_safety(run: id, tag:, inline_bits: bits, first: offset, count: heap.len)): return false
+index_owner.lsrk	78	1	false	true	refused	1	if spans.len==0 or data.len>0xffffffff-clusters.len: return false
+index_owner.lsrk	78	1	spans.len==0 or data.len>0xffffffff-clusters.len	false	refused	4	if spans.len==0 or data.len>0xffffffff-clusters.len: return false
+index_owner.lsrk	81	1	<	<=	refused	1	for j in 0..<data.len:
+index_owner.lsrk	89	1	continuous==1 and ranges.len>0 and as_u64(ranges.at(ranges.len-1).end)==bytes	false	refused	3	if continuous==1 and ranges.len>0 and as_u64(ranges.at(ranges.len-1).end)==bytes: result+=1
+index_owner.lsrk	95	1	>=	>	refused	3	if id>=ranges.len: return true
+index_owner.lsrk	98	1	span.joining!=0	false	refused	2	if span.joining!=0: return false
+index_owner.lsrk	98	1	false	true	refused	2	if span.joining!=0: return false
+index_owner.lsrk	101	1	<	<=	timeout	91	while lo<hi:
+index_owner.lsrk	104	1	<	<=	refused	3	if value<byte: lo=m+1
+index_owner.lsrk	106	1	>=	>	refused	3	if lo>=span.count or as_u64(clusters.at(span.first+lo))!=byte: return false
+index_owner.lsrk	106	1	or	and	refused	5	if lo>=span.count or as_u64(clusters.at(span.first+lo))!=byte: return false
+index_owner.lsrk	115	1	cp!=32 and cp!=9	false	refused	4	if cp!=32 and cp!=9: break
+index_owner.lsrk	115	1	!=	==	refused	3	if cp!=32 and cp!=9: break
+index_owner.lsrk	119	1	te_slot_scalar(te_slots_at(rows: slots, index: right))!=32	true	refused	3	if te_slot_scalar(te_slots_at(rows: slots, index: right))!=32: break
+index_owner.lsrk	125	1	>	>=	refused	3	if kind>3: return 0xffffffffffffffff
+index_owner.lsrk	126	1	not te_break_store(edit rows: breaks, byte:, kind:, lookahead: state, restart: state)	false	refused	3	if not te_break_store(edit rows: breaks, byte:, kind:, lookahead: state, restart: state): return 0xffffffffffffffff
+index_owner.lsrk	133	1	following>3	false	refused	2	if following>3: return 0xffffffffffffffff
+index_owner.lsrk	133	1	following>3	true	refused	2	if following>3: return 0xffffffffffffffff
+index_owner.lsrk	136	1	not final	false	refused	2	if not final: return pending_width
+index_owner.lsrk	136	1	not final	true	refused	4	if not final: return pending_width
+index_owner.lsrk	138	1	not te_hyphen_add(edit rows: hyphens, cell:, end:, width: f64_from_bits(pending_width), glyphs: id, following:)	true	refused	3	if not te_hyphen_add(edit rows: hyphens, cell:, end:, width: f64_from_bits(pending_width), glyphs: id, following:): return 0xffffffffffffffff

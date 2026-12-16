@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+profile_owner.lsrk	24	1	data.len%7!=0	false	refused	2	if data.len%7!=0: return false
+profile_owner.lsrk	28	1	not te_column_push(edit rows: columns, byte: data[p], limit: data[p+1], source_start: data[p+2], source_end: data[p+3], style: 0)	true	refused	4	if not te_column_push(edit rows: columns, byte: data[p], limit: data[p+1], source_start: data[p+2], source_end: data[p+3], style: 0): return false
+profile_owner.lsrk	29	1	not te_slots_append(edit rows: slots, byte: data[p], packed: data[p+4])	true	refused	2	if not te_slots_append(edit rows: slots, byte: data[p], packed: data[p+4]): return false
+profile_owner.lsrk	40	1	not	(removed)	refused	2	if not te_run_add(edit rows: runs, start: ranges[3*i], end: ranges[3*i+1], run: ranges[3*i+2]): return false
+profile_owner.lsrk	40	1	false	true	refused	3	if not te_run_add(edit rows: runs, start: ranges[3*i], end: ranges[3*i+1], run: ranges[3*i+2]): return false
+profile_owner.lsrk	40	1	not te_run_add(edit rows: runs, start: ranges[3*i], end: ranges[3*i+1], run: ranges[3*i+2])	false	refused	3	if not te_run_add(edit rows: runs, start: ranges[3*i], end: ranges[3*i+1], run: ranges[3*i+2]): return false
+profile_owner.lsrk	42	1	not clusters.push(TeEditIndex(value: starts[i]))	false	refused	3	if not clusters.push(TeEditIndex(value: starts[i])): return false
+profile_owner.lsrk	44	1	not	(removed)	refused	3	if not cps.push(TeEditIndex(value: checkpoints[i])): return false
+profile_owner.lsrk	44	1	not cps.push(TeEditIndex(value: checkpoints[i]))	true	refused	3	if not cps.push(TeEditIndex(value: checkpoints[i])): return false
+profile_owner.lsrk	46	1	not te_break_store(edit rows: breaks, byte: as_u64(points[i]), kind: 0, lookahead: i, restart: i)	true	refused	2	if not te_break_store(edit rows: breaks, byte: as_u64(points[i]), kind: 0, lookahead: i, restart: i): return false
+profile_owner.lsrk	46	1	not	(removed)	refused	2	if not te_break_store(edit rows: breaks, byte: as_u64(points[i]), kind: 0, lookahead: i, restart: i): return false
+profile_owner.lsrk	47	1	boxes.len%3!=0	true	refused	2	if boxes.len%3!=0: return false
+profile_owner.lsrk	49	1	<	<=	refused	0	for i in 0..<boxes.len/3:
+profile_owner.lsrk	51	1	!=	==	refused	3	while top!=parent:
+profile_owner.lsrk	52	1	>=	>	SURVIVED	3	if top>=box_rows.len: return false
+profile_owner.lsrk	52	1	top>=box_rows.len	true	refused	2	if top>=box_rows.len: return false
+profile_owner.lsrk	52	1	top>=box_rows.len	false	refused	4	if top>=box_rows.len: return false
+profile_owner.lsrk	56	1	false	true	SURVIVED	2	if not box_ends.push(TeEditIndex(value: boxes[3*i+2])): return false
+profile_owner.lsrk	57	1	not	(removed)	refused	2	if not parents.push(TeEditIndex(value: box_rows.at(i).parent)): return false
+profile_owner.lsrk	59	1	top!=0xffffffff	false	refused	2	while top!=0xffffffff:
+profile_owner.lsrk	60	1	not te_box_exit(edit rows: box_rows, top:, end: box_ends.at(top).value)	false	refused	3	if not te_box_exit(edit rows: box_rows, top:, end: box_ends.at(top).value): return false
+profile_owner.lsrk	68	1	id>=runs.len or tag>3	true	refused	2	if id>=runs.len or tag>3: return false
+profile_owner.lsrk	68	1	or	and	refused	3	if id>=runs.len or tag>3: return false
+profile_owner.lsrk	68	1	>	>=	refused	4	if id>=runs.len or tag>3: return false
+profile_owner.lsrk	68	1	>=	>	refused	4	if id>=runs.len or tag>3: return false
+profile_owner.lsrk	73	1	tag==3	false	refused	2	if tag==3:
+profile_owner.lsrk	75	1	false	true	SURVIVED	3	if not te_word_append(edit words:, bits: packed[i]): return false
+profile_owner.lsrk	75	1	not te_word_append(edit words:, bits: packed[i])	true	refused	2	if not te_word_append(edit words:, bits: packed[i]): return false
+profile_owner.lsrk	77	1	<	<=	refused	0	for i in 0..<bytes.len:
+profile_owner.lsrk	78	1	false	true	SURVIVED	3	if not offsets.push(TeEditIndex(value: bytes[i])): return false
+profile_owner.lsrk	93	1	answer<0	true	refused	3	if answer<0: return -1
+profile_owner.lsrk	95	1	id>=safety.len	true	refused	2	if id>=safety.len: return -1
+profile_owner.lsrk	97	1	==	!=	refused	3	if byte==r.start or byte==r.end: return answer
+profile_owner.lsrk	97	1	byte==r.start or byte==r.end	false	SURVIVED	4	if byte==r.start or byte==r.end: return answer
+profile_owner.lsrk	98	1	!=	==	refused	2	if te_run_containing(rows: runs, byte: as_u64(byte))!=id: return -1
+profile_owner.lsrk	102	1	<	<=	timeout	60	while lo<hi:
+profile_owner.lsrk	102	1	lo<hi	false	refused	2	while lo<hi:
+profile_owner.lsrk	104	1	<	<=	refused	2	if offsets.at(span.start+mid).value<byte: lo=mid+1
+profile_owner.lsrk	104	1	offsets.at(span.start+mid).value<byte	false	refused	2	if offsets.at(span.start+mid).value<byte: lo=mid+1
+profile_owner.lsrk	106	1	==	!=	refused	2	if lo==span.count or offsets.at(span.start+lo).value!=byte: return -1

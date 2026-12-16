@@ -41,4 +41,40 @@ mod wsi {
             }
         }
     }
+    pub(super) fn observe(q:&mut [u64]){
+        use crate::native_result::SubmitError;
+        let cx=Context{native_loss:Cell::new(q[11]!=0),trace:RefCell::default()};
+        let native=vk::Result::from_raw(q[14] as i32);
+        let err=match q[13]{
+            0=>Error::Extent(super::Size{width:q[15] as u32,height:q[16] as u32}),
+            1=>Error::Transform(vk::SurfaceTransformFlagsKHR::from_raw(q[15] as u32)),
+            2=>Error::Vulkan(native),
+            _=>Error::Refused("surface refused".into()),
+        };
+        let submission=if q[18]==0{SubmitError::Before(native)}else{SubmitError::Queue(native)};
+        q[19]=q[12];q[20]=q[13];q[21..27].fill(0);
+        q[27]=match submission{SubmitError::Before(_)=>0,SubmitError::Queue(_)=>1};
+        q[29]=err.lost() as u64;
+        match err {
+            Error::Extent(size)=>{q[22]=size.width.into();q[23]=size.height.into()},
+            Error::Transform(t)=>q[24]=t.as_raw().into(),
+            Error::Vulkan(r)=>{q[21]=r.as_raw() as u32 as u64;cx.observe(r)},
+            Error::Refused(s)=>{q[25]=q[15];q[26]=s.len() as u64},
+        }
+        q[11]=cx.native_loss.get() as u64;
+        q[28]=cx.trace.borrow().losses_observed;
+        q[30]=(q[10]==0) as u64;
+    }
+    #[test]
+    fn typed_failures(){
+        for kind in 0..4 {
+            for (i,code) in [-4,2,-1,-1000000000,0,-13].into_iter().enumerate(){
+                let mut q=[88;31];
+                q[..19].copy_from_slice(&[4294967295,11,12,13,14,15,16,17,18,19,i as u64,(i%2) as u64,
+                    [0,39,1,20,30,9][i],kind,code as u32 as u64,4294967295,4294967295,15,(i%2) as u64]);
+                let mut e=q;observe(&mut e);
+                compare!(gv_windows_outcome,q,e,0);
+            }
+        }
+    }
 }

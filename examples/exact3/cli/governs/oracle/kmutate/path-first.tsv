@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+path.lsrk	14	1	or	and	SURVIVED	32	if n==0 or b[lo]==47 or b[lo]!=46: return false
+path.lsrk	27	1	hi==lo	true	refused	25	if hi==lo: return 0
+path.lsrk	28	1	hi-lo==1 and b[lo]==46	true	refused	24	if hi-lo==1 and b[lo]==46: return 0
+path.lsrk	29	1	==	!=	SURVIVED	29	if hi-lo==2 and b[lo]==46 and b[lo+1]==46: return 3
+path.lsrk	29	1	==	!=	SURVIVED	31	if hi-lo==2 and b[lo]==46 and b[lo+1]==46: return 3
+path.lsrk	29	1	hi-lo==2 and b[lo]==46 and b[lo+1]==46	false	SURVIVED	35	if hi-lo==2 and b[lo]==46 and b[lo+1]==46: return 3
+path.lsrk	38	1	k>lo+before and b[k-1]!=47	false	refused	21	while k>lo+before and b[k-1]!=47:
+path.lsrk	38	1	>	>=	SURVIVED	30	while k>lo+before and b[k-1]!=47:
+path.lsrk	53	1	j>lo+before and b[j-1]!=47	false	refused	25	while j>lo+before and b[j-1]!=47:
+path.lsrk	68	1	hi-lo>before	false	refused	25	while hi-lo>before:
+path.lsrk	85	1	==	!=	refused	23	if dot==gv_end(a: name) or dot==as_u32(name): return name
+path.lsrk	85	1	==	!=	refused	23	if dot==gv_end(a: name) or dot==as_u32(name): return name
+path.lsrk	103	1	and	or	timeout	300	while ok and pos<hi:
+path.lsrk	103	1	<	<=	timeout	300	while ok and pos<hi:
+path.lsrk	108	1	kind!=0	true	refused	25	if kind!=0:
+path.lsrk	116	1	<	<=	SURVIVED	29	if pos<hi: pos+=1
+path.lsrk	134	1	<	<=	timeout	300	while at<hi:
+path.lsrk	136	1	!=	==	refused	21	while j<hi and b[j]!=47:
+path.lsrk	136	1	and	or	refused	23	while j<hi and b[j]!=47:
+path.lsrk	140	1	<	<=	SURVIVED	28	if next<hi: next+=1
+path.lsrk	140	1	next<hi	false	SURVIVED	36	if next<hi: next+=1
+path.lsrk	141	1	kind!=0	true	SURVIVED	31	if kind!=0: return j
+path.lsrk	141	1	kind!=0	false	refused	22	if kind!=0: return j
+path.lsrk	158	1	false	true	SURVIVED	34	var taken=false
+path.lsrk	164	1	zr or zc	true	refused	25	if zr or zc:
+path.lsrk	164	1	or	and	refused	28	if zr or zc:
+path.lsrk	169	1	or	and	SURVIVED	31	else if ar or ac:
+path.lsrk	174	1	zk!=0	true	SURVIVED	29	if zk!=0: return ~0
+path.lsrk	175	1	true	false	refused	21	while true:
+path.lsrk	179	1	==	!=	refused	24	if zk==0: break
+path.lsrk	183	1	==	!=	refused	30	if ak==0 or ak!=zk: return ~0
+path.lsrk	183	1	or	and	SURVIVED	30	if ak==0 or ak!=zk: return ~0
+path.lsrk	183	1	ak==0 or ak!=zk	true	refused	25	if ak==0 or ak!=zk: return ~0
+path.lsrk	184	1	==	!=	SURVIVED	28	if ak==4:
+path.lsrk	185	1	not gv_same(b:, a: gv_view(lo: gv_pc_start(b:, pos: apos, end: aend), hi: aend), z: gv_view(lo: gv_pc_start(b:, pos: zpos, end: zend), hi: zend))	true	refused	24	if not gv_same(b:, a: gv_view(lo: gv_pc_start(b:, pos: apos, end: aend), hi: aend), z: gv_view(lo: gv_pc_start(b:, pos: zpos, end: zend), hi: zend)): return ~0
+path.lsrk	189	1	and	or	refused	22	if not taken and (ar or ac):
+path.lsrk	196	1	and	or	refused	27	while j<ahi and b[j]!=47:
+path.lsrk	200	1	lo<ahi	true	refused	22	if lo<ahi: lo+=1
+path.lsrk	200	1	lo<ahi	false	timeout	300	if lo<ahi: lo+=1
+path.lsrk	207	1	>	>=	SURVIVED	35	while j>pos and b[j-1]!=47:

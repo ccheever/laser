@@ -1,0 +1,35 @@
+pub fn test_rc_clear_keys() -> bool:
+	var keys: FixedArray[RcClearKey,2]=fixed_new()
+	let a=RcClearKey(format: 3,samples: 4,depth: 0)
+	let b=RcClearKey(format: 4,samples: 4,depth: 0)
+	let c=RcClearKey(format: 3,samples: 2,depth: 0)
+	let d=RcClearKey(format: 3,samples: 4,depth: 1)
+	let plan=RcClearRequest(index: 0,create: 1,buffers: 0)
+	if not rc_clear_commit(edit keys: keys.as_mut_slice(),key: a,request: plan,handles: 0): return false
+	if rc_clear_commit(edit keys: keys.as_mut_slice(),key: b,request: plan,handles: 1): return false
+	let next=RcClearRequest(index: 1,create: 1,buffers: 2)
+	if not rc_clear_commit(edit keys: keys.as_mut_slice(),key: b,request: next,handles: 1): return false
+	let hit=rc_clear_request(keys: keys.as_slice(),key: b,pass_id: 4,uniforms: 3)
+	if hit.create!=0 or hit.index!=1 or hit.buffers!=2: return false
+	if rc_clear_commit(edit keys: keys.as_mut_slice(),key: c,request: hit,handles: 1): return false
+	let start=rc_clear_request(keys: keys.as_slice(),key: a,pass_id: 4,uniforms: 5)
+	if start.create!=0 or start.index!=0 or start.buffers!=0: return false
+	let missing=rc_clear_request(keys: keys.as_slice(),key: c,pass_id: 0xffffffff,uniforms: 0)
+	if missing.create!=1 or missing.index!=2 or missing.buffers!=0x100000000: return false
+	if rc_clear_commit(edit keys: keys.as_mut_slice(),key: c,request: missing,handles: 2): return false
+	let depth=rc_clear_request(keys: keys.as_slice(),key: d,pass_id: 0,uniforms: 100)
+	return depth.index==2 and depth.create==1 and depth.buffers==0
+
+pub fn test_rc_pixel_actions() -> bool:
+	if rc_pixel_epoch(epoch: 0xffffffffffffffff,changed: true,asleep: false)!=0: return false
+	if rc_pixel_epoch(epoch: 6,changed: true,asleep: true)!=6: return false
+	if rc_pixel_epoch(epoch: 6,changed: false,asleep: false)!=6: return false
+	if rc_pixel_epoch(epoch: 6,changed: true,asleep: false)!=7: return false
+	for i in 0..<8:
+		let value=rc_pixel_uniform(configured: (i&1)!=0,owner: (i&2)!=0,buffer: (i&4)!=0)
+		var expected: u32=0
+		if i==3: expected=1
+		if i==5: expected=4
+		if i==7: expected=7
+		if value!=expected: return false
+	return true

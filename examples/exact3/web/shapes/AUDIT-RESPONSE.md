@@ -131,11 +131,12 @@ Every one of the 57 operations rejected the bypass, substituted Rust
 answer and early return. All three earlier factory faults failed.
 
 The full rerun with the new exports also exited 0. All 17 assigned
-tests passed. [The full evidence](evidence.json) records 409,412 returns
+tests passed. The evidence at f225b6fc17 records 409,412 returns
 and first reads in web, 8,449 in routes and the same 48 failures
-reproduced on stock. [The joined hash](dependencies.json) identifies
-this second build. The clean run is preserved separately. The first
-read check verifies consumption at the caller boundary only.
+reproduced on stock. The dependencies.json at that revision
+identifies this second build. The clean run is preserved separately.
+The first read check verifies consumption at the caller boundary only.
+See [REPORT.md](REPORT.md) for the subsequent ownership changes.
 
 ## Previous audit of 7ed7c602af
 

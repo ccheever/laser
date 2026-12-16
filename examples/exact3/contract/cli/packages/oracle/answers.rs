@@ -38,9 +38,14 @@ fn main() {
     let mode=std::env::args().nth(1).unwrap();
     let inputs=samples();
     if mode=="permissions" { return permissions::cases(); }
+    if mode=="raw_permissions" { return permissions::raw_cases(); }
     if mode=="vectors" {
         println!("{}",reference::HOLDS);
-        for value in inputs {
+        // Preserve the original benchmark corpus and generator seed stream.
+        let guards=["option<json<x>a", "option<json<x>>", "option<json<x>",
+                    "option<option< A`>", "option<option< A>>", "option< A`",
+                    "option< A>", "option<>", "option<a", "option<Z>"];
+        for value in inputs.into_iter().chain(guards.map(Value::from)) {
             println!("{}\t{}",value,reference_answer(&value));
         }
     } else if mode=="generate" {

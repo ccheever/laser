@@ -295,3 +295,17 @@ pub fn test_slice_ten_digit_steps() -> bool:
 	if not dst.as_slice().eq_at(0,b"step 1000000000 (x) "): return false
 	if slice_message(holds: false, name: b"x", awaits: b"a", fails: b"", pairs: b"", index: 4294967295, edit dst: dst.as_mut_slice())<=0: return false
 	return dst.as_slice().eq_at(0,b"step 4294967295 (x) ")
+
+pub fn test_slice_parts() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 4]=fixed_new()
+	var short: FixedArray[u8, 3]=fixed_new()
+	if slice_part(s: b"\xf0\x9f\x8c\x8e", quoted: true, edit dst: short.as_mut_slice())!= -1: return false
+	if slice_part(s: b"\xff", quoted: false, edit dst: dst.as_mut_slice())!= -1: return false
+	if slice_part(s: b"\xff", quoted: true, edit dst: dst.as_mut_slice())!= -1: return false
+	if slice_part(s: b"\n", quoted: true, edit dst: short.as_mut_slice())!= -1: return false
+	if slice_part(s: b"abcd", quoted: false, edit dst: short.as_mut_slice())!= -1: return false
+	if slice_part(s: b"\n", quoted: true, edit dst: dst.as_mut_slice())!=4: return false
+	if dst[0]!=34 or dst[1]!=92 or dst[2]!=110 or dst[3]!=34: return false
+	if slice_part(s: b"@abc", quoted: false, edit dst: dst.as_mut_slice())!=4: return false
+	return dst[0]==64 and dst[3]==99

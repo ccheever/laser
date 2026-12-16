@@ -1,11 +1,19 @@
 ## For the lead
 
-The controls assignment now requires a local coverage.csv. The parent
-coverage.csv still lists these six paths. Please switch inventory.audit,
-combined.aggregate and the controls launcher to controls/coverage.csv,
-controls/check.sh and controls/evidence.json at integration and retire
-the root copies of the rows. Count each path once. The shared types,
-entry signatures and join order need no change.
+Audit F1 needs one lead-owned edit. Please apply
+[retire-parent-rows.patch](retire-parent-rows.patch) from the Laser
+root with `git apply examples/exact3/apple/tool/controls/retire-parent-rows.patch`.
+It keeps the parent header for combined.aggregate and removes only the
+six obsolete controls rows. At 31a620780c, inventory.coverage_path
+already selects controls/coverage.csv. No launcher or inventory code
+change is required. The local K paths now resolve from this directory.
+
+I applied the patch in a disposable copy and ran inventory.audit and
+combined.aggregate. The manifest covered 274 distinct paths and
+117,666 lines. Each controls path appeared once among all coverage
+tables and once in aggregate.csv. Every K path in its aggregate entry
+resolved. The group gate records any remaining duplicates in
+inventory.duplicate_parent_rows.
 
 The combined controls and selection graph builds in the existing order.
 The standalone gate uses the shared vendor/plan and vendor/base at the

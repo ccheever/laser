@@ -1,0 +1,32 @@
+@export_abi
+fn test_ks_rows_borrowed_paint() -> bool:
+	facets fuel
+	var v=KsColorValue(tag: 0,a: 11,b: 19,c: 0,d: 0)
+	if ks_rows_session(v:,dark: true,phase: 0)!=11: return false
+	v.tag=1
+	if ks_rows_session(v:,dark: true,phase: 0)!=19 or ks_rows_session(v:,dark: false,phase: 0)!=11: return false
+	v.tag=2
+	if ks_rows_session(v:,dark: true,phase: 0)!=0x100000000: return false
+	if ks_rows_session(v:,dark: true,phase: 4)!=0: return false
+	v.tag=3
+	if ks_rows_session(v:,dark: false,phase: 0)!=0x300000000: return false
+	v.tag=4
+	if ks_rows_session(v:,dark: true,phase: 0)!=0x400000000: return false
+	v.tag=5
+	v.a=0
+	v.b=0
+	v.d=255
+	if ks_rows_session(v:,dark: false,phase: 0)!=255: return false
+	v.d=256
+	if ks_rows_session(v:,dark: false,phase: 0)!=0: return false
+	v.tag=6
+	return ks_rows_session(v:,dark: true,phase: 0)==0
+
+@export_abi
+fn test_ks_rows_inner_role() -> bool:
+	facets fuel
+	var scratch: FixedArray[u8,64]=fixed_new()
+	if ks_rows_named(text: b"AccentColor",edit scratch: scratch.as_mut_slice())!=ks_role(b"AccentColor"): return false
+	if ks_rows_named(text: b"#abc",edit scratch: scratch.as_mut_slice())!=256: return false
+	if ks_rows_named(text: b"light-dark(red,blue)",edit scratch: scratch.as_mut_slice())!=256: return false
+	return ks_rows_named(text: b"\xff",edit scratch: scratch.as_mut_slice())==256

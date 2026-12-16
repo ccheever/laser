@@ -25,9 +25,9 @@ def entries(src, original):
         ('f32','17'), ('u32','4.5'), ('min','-2.,3.'), ('max','-2.,3.'),
         ('select','1.,3.,true'), ('typed_length','"a 1.0f32"'), ('typed::<12>','"a 1.0f32"'),
         ('length','&["a","é"]'), ('joined::<8>','&["a","é"]')]:
-        add('shader::'+name, f'm::shader_fns::{name}({args})', name.split(':')[0])
+        add('shader::'+name, f'm::shader_fns::{name}({args})', 'part' if name.startswith(('length','joined')) else name.split(':')[0])
     for name in ['typed_length','typed::<4100>']:
-        add('shader::window::'+name, f'm::shader_fns::{name}(&("x".repeat(4093)+" 1.0f32"))','window')
+        add('shader::window::'+name, f'm::shader_fns::{name}(&("x".repeat(4093)+" 1.0f32"))','stream')
     # The Rust macro expands the ramp and sampling invocations independently.
     for name, args in re.findall(r'pub fn (ramp_height|exact_track_\w+)\(([^)]*)\)',
                                  (src/'shader_fns.rs').read_text()):
@@ -39,8 +39,7 @@ def entries(src, original):
     for name, want in [('mix','m::mix::TEXT'), ('pose','m::mix::pose::TEXT'),
                        ('sampling','sampling::TEXT'), ('ramp','ramp::TEXT'),
                        ('track','m::shader_text!(m::mix::TEXT,sampling::TEXT)')]:
-        symbols = ['mix_text','sampling_text','shader_text'] if name=='track' else [name+'_text']
-        add('materialize::'+name, f'generated("{name}")', *symbols, rust=want+'.as_bytes()')
+        add('materialize::'+name, f'generated("{name}")', 'shader_set', rust=want+'.as_bytes()')
 
     for ty, prefix, a, b, arr in [
         ('f32','lerp','3f32','8f32','f32'), ('u8','channel','2u8','8u8','u8'),
@@ -70,6 +69,8 @@ def entries(src, original):
                                ('sub_assign','{let mut t=A;t-=B;t}'),
                                ('scale_assign','{let mut t=A;t*=2.;t}')]:
                 method(name,expr.replace('A',a).replace('B',b),prefix+'_'+name.replace('_assign',''))
+    for tag in range(3):
+        add(f'Pose.child.{tag}',f'child_of::<Pose>({tag})','about','shape')
     for tag in [1,2]:
         add(f'Pose.default_bytes.{tag}',f'default_bytes_of::<Pose>({tag})','default_bytes')
     for name, expr in [

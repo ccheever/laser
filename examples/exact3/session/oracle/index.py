@@ -12,7 +12,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from combined import joined
+from combined import joined, sync_check_provider, sync_jobs_provider
 
 
 def plan():
@@ -65,6 +65,16 @@ def read_group(name,row,group,evidence=None):
         assert data["rust_pin"]==os.environ["EXACT3_PIN"]
         stats.update(rung1=data["rung1"],rung2={k:v for k,v in data["rung2"].items() if k not in ("commands","rejected")},
                      seeds_rejected=len(data["rung2"]["rejected"]))
+    if name=="commands":
+        assert data["compiler_pin"]==os.environ["K_PIN"] and data["rust_pin"]==os.environ["EXACT3_PIN"]
+        assert data["rung2"]["passed"]==data["rung2"]["wasm"]>0
+        assert set(data["rung2"]["arms"])=={"native-o3","native-asan-ubsan","pilot"}
+        controls=data["controls"]
+        assert controls["early_returns_refused"]==controls["substitutions_refused"]==len(controls["entries"])>0
+        stats.update(rung1=data["rung1"],rung2=data["rung2"],vectors=data["vectors"],controls=controls,
+                     seeds_rejected=sum(r["refused"] for r in data["mutations"].values()),
+                     seeds_sampled=sum(r["sampled"] for r in data["mutations"].values()),
+                     package_parity=data["package_parity"],rung3_passed=data["rung3_passed"])
     if name=="transport":
         assert data["compiler_pin"]==os.environ["K_PIN"] and data["rust_pin"]==os.environ["EXACT3_PIN"]
         port=data["rung2"]
@@ -128,27 +138,35 @@ def prepare(name,library):
     root.mkdir(exist_ok=True,parents=True)
     shutil.copyfile("types.lsrk",root/"types.lsrk")
     helpers={
+        "commands": ("oracle","checks"),
         "selection": ("oracle","checks"),
         "resident": ("oracle","checks","waits","api"),
         "history": ("oracle","checks"),
-        "host_edits": ("checks","host","editing","jobs"),
+        "host_edits": ("checks","host","editing","jobs","oracle","shared"),
         "origin": ("carriers","transport"),
-        "driver": ("checks",),
+        "driver": ("checks","shared","oracle"),
+        "launch": ("checks","shared","oracle"),
+        "inspect": ("checks","shared","oracle","archive","transport"),
+        "hosting": ("checks","shared","oracle","waits","carriers","host_edits"),
     }
     siblings=("oracle","shared","checks","sources","jobs","editing","archive","transport","host") if legacy else helpers.get(name,())
     for sibling in siblings:
         if sibling!=name and Path(sibling).is_dir():
             shutil.copytree(sibling,root/sibling,symlinks=True)
     if name=="origin":
-        provider=root/"transport/directories.lsrk"
-        # This version of origin imports the complete-path entry point.
-        # Keep the new transport implementation and adapt the import
-        # on its own scratch copy, leaving both checkouts unchanged.
-        if "ses_under_root(root:, dir: path)" in Path(name,"policy.lsrk").read_text():
-            source=provider.read_text().replace("ses_under_root(","ses_scan_under_root(")
-            helper=Path("oracle/resolved_root.lsrk").read_text().replace(
-                "ses_under_root(","ses_scan_under_root(").replace("ses_origin_resolved_root(","ses_under_root(")
-            provider.write_text(source+"\n"+helper)
+        # The isolated origin test was published against two providers
+        # at aa4e82d684. Pin those exact files independently of its
+        # own copy. The joined library uses today's transport scanner.
+        pinned={"transport/directories.lsrk":"a462c710f98248b13019f14bd308305dbdf0ef623a4af063fbb5938ea442cb9a",
+                "carriers/startup.lsrk":"b42b43b1c26a982e3d1a570229ef230ac466e4bffb27ef2e25d0c2382f214479"}
+        for path,digest in pinned.items():
+            published=Path(name,"vendor/session",Path(path).name)
+            if hashlib.sha256(published.read_bytes()).hexdigest()==digest:
+                shutil.copyfile(published,root/path)
+    if name=="hosting" and "ses_host_argument(rows:,count: rows.len,index:)" in Path(name,"tables.lsrk").read_text():
+        # The standalone table mutation archive binds the exact
+        # checkpoint reader at aa4e82d684, before the point API.
+        shutil.copyfile("vendor/session/host_edits/lookup.lsrk",root/"host_edits/lookup.lsrk")
     # Archive queries this sibling to report the browser already exposed
     # by execute(). Stage just the helper beside the group in scratch.
     if name=="archive":
@@ -164,6 +182,10 @@ def prepare(name,library):
         if item.name!="session" and not (root.parent/item.name).exists():
             (root.parent/item.name).symlink_to(item.resolve())
     group=Path(shutil.copytree(name,root/name,symlinks=True))
+    if name=="checks":
+        sync_check_provider(group)
+    if name=="jobs":
+        sync_jobs_provider(group)
     if name=="inspect" and not (group/"oracle/vectors.jsonl").exists():
         shutil.copyfile("oracle/runs/inspect-vectors.jsonl",group/"oracle/vectors.jsonl")
     return group
@@ -173,7 +195,7 @@ def group_env(name):
     env=os.environ.copy()
     env.pop("SES_JOINED",None)
     env["SES_INDEX_PIN"]=env["K_PIN"]
-    if name not in ("checks","sources","jobs","editing"):
+    if name not in ("checks","sources","jobs","editing","commands"):
         # These writers use the parent of the group target as the
         # socket directory. Keep it as short as the lead Cargo target.
         out=Path(env["CARGO_TARGET_DIR"]).resolve()/("ses_"+name)
@@ -182,6 +204,26 @@ def group_env(name):
         out.mkdir(exist_ok=True,parents=True)
         env["CARGO_TARGET_DIR"]=str(out)
     return env
+
+
+def command_adapter(group):
+    """Extend only the scratch installer for the joined library."""
+    if group.resolve()==Path("checks").resolve():
+        raise ValueError("the published checks installer is read-only")
+    module=group/"oracle/adapter/__init__.py"
+    source=module.read_text()
+    marker='            report["joined_groups"]=["checks","archive","sources","jobs","editing"]'
+    if source.count(marker)!=1:
+        raise ValueError("expected one joined adapter list")
+    for folder in ("commands","cli"):
+        adapter=Path(folder,"oracle/adapter")
+        shutil.copytree(adapter,group.parent/adapter)
+    path=Path("oracle/cli_join.py")
+    (group.parent/path).parent.mkdir(exist_ok=True)
+    shutil.copyfile(path,group.parent/path)
+    module.write_text(source.replace(marker,marker+"""
+            report["command_bodies"]=runpy.run_path("../oracle/cli_join.py")["install"](tree)
+            report["joined_groups"].append("commands")"""))
 
 
 def execute(name,group,library,build):
@@ -207,6 +249,8 @@ def execute(name,group,library,build):
             env["RUST_TREE"]=str(control)
     if name=="checks" and build["ok"] and all(n in implementations for n in ("archive","sources","jobs","editing")):
         env["SES_JOINED"]=str(library)
+        if "commands" in implementations and Path("commands/oracle/adapter/install.py").is_file():
+            command_adapter(group)
         if "transport" in implementations:
             env["SES_TRANSPORT"]="1"
     print("Checking",name,flush=True)

@@ -1,0 +1,61 @@
+// High word names the supplying store. A zero answer means false or
+// absent. Stores 1, 2 and 3 use a zero-based node, template or text ID.
+// 4 is the document, 5 is true and 6 rejects a broken snapshot.
+@export_abi
+fn ks_tree_resolve(origin,id,mode,column: u32,inherited,document: bool,rows: Slice[KsTreeRow],nodes,index: Slice[u64],edges: Slice[u32]) -> u64:
+	facets fuel
+	let invalid=as_u64(6)<<32
+	if origin>=rows.len or rows.len>nodes.len/2 or id>=256 or mode>3: return invalid
+	let bit=as_u64(1)<<(id&63)
+	let word=id>>6
+	var pass=mode
+	for phase in 0..<2:
+		var at=origin
+		for depth in 0..<rows.len:
+			let row=rows[at]
+			let parent=ks_tree_node(at:,nodes:).parent
+			if parent>rows.len: return invalid
+			let own=(ks_tree_mask_word(row:,word:,written: false)&bit)!=0
+			let written=(ks_tree_mask_word(row:,word:,written: true)&bit)!=0
+			var op=ks_tree_cascade(mode: pass,own:,written:,inherited:,parent: parent!=0,start: 2,document:)
+			var slot: u32=0
+			var name=row.shorthand
+			if op==9:
+				var state: u32=0
+				if pass==4: name=row.bare
+				else: state=ks_tree_platform(at:,parent:,column:,rows:,nodes:,index:,edges:)
+				slot=ks_tree_start_row(state:,named: name!=0,bare: pass==4,id:)
+				var start: u32=0
+				if slot!=0: start=1
+				op=ks_tree_cascade(mode: pass,own:,written:,inherited:,parent: parent!=0,start:,document:)
+			if op==0: return 0
+			if op==1: return (as_u64(1)<<32)|as_u64(at)
+			if op==2:
+				at=parent-1
+				continue
+			if op==3 or op==5:
+				if slot==4: return (as_u64(3)<<32)|as_u64(name-1)
+				return (as_u64(2)<<32)|as_u64(slot)
+			if op==4:
+				pass=4
+				break
+			if op==6: return as_u64(4)<<32
+			if op==7: return (as_u64(1)<<32)|as_u64(origin)
+			if op==8: return as_u64(5)<<32
+			return invalid
+		if pass!=4: return invalid
+	return invalid
+
+// TextColor is bit 75. Only a neutral header or field can override
+// the authored table with a role. Keep registry IDs opaque throughout.
+@export_abi
+fn ks_tree_ink(source: u64,table: KsColorTable,tags: Slice[u32],payloads: Slice[u64]) -> KsPackedColor:
+	let key=as_u32(source)
+	if (source>>32)==1 and table.count<=tags.len and tags.len==payloads.len:
+		return ks_color_get(table:,tags:,payloads:,at: key)
+	if (source>>32)==2:
+		for i in 0..<12:
+			let row=ks_tree_initial(slot: key,pos: i,weight: 0,hasLeading: false,leading: 0)
+			if row.tag==0: break
+			if row.payload==75 and row.tag==2: return KsPackedColor(tag: 2,bits: row.bits)
+	return KsPackedColor(tag: 7,bits: 0)

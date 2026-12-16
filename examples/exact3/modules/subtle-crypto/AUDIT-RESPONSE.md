@@ -1,5 +1,25 @@
 # Independent audit response
 
+## Round 4 on 3214567e
+
+### X-R4-1
+
+Every 257th iteration is eligible for a repeat after comparison with the unmodified Rust answer. The comparison example arms a thread-local watch for one named binding, consumes it only after a successful K call and requires the changed result to reach the caller. The scratch negative control must fail with `missing K call sc_p_verify in p_verify`. A build failure, different assertion or silent fallback fails the check.
+
+The scratch fault uses the original P-256 verifier for messages longer than eight bytes. The generated comparison must miss sc_p_verify. For each of the ten groups the repeat changes a K status or verification bit, including on invalid inputs. The two derivation paths share sc_derive but count their observations separately.
+
+The run recorded 38,920 changed answers across decrypt 3,892, ed_verify 3,892, encrypt 3,892, hkdf 3,892, p_sign 3,892, p_verify 3,892, pbkdf 3,892, rsa 3,892, sign 3,892, verify 3,892. These are sampled dependencies, separate from the fixed operation probes and the ordinary one-million-input comparisons.
+
+### C-R2-1a and C-R2-1b
+
+The SHA-512 padding and RSA-PSS zero-padding mutations remain in the fixed replay. The auditor separately refused both. The comparison includes the 139,264-case SEC1 transcript. The original PBKDF2 request for usize::MAX bytes panicked on the audit host during allocation. No successful oracle answer or multi-gigabyte allocation is claimed for that case.
+
+### Evidence and reproducibility
+
+The full run refused 35 fixed edits. In rung2 the entries of refused_sha256 and failed_tests have the same order as refused. Each digest covers the exact mutant.lsrk submitted to laser test, including its selected tests. Compilation failures and incomplete entries do not qualify.
+
+The generated command comment names the absolute source file. A second macOS build in a different directory changed only that comment. The raw watched hash is instrumented_raw_sha256. The instrumented_sha256 and differential.bindings_sha256 fields normalize the source path to $SOURCE. This does not establish cross-platform byte equality. The independent Linux run covered the earlier native checks and skipped Wasm and the fixed edit list. This macOS arm64 replay ran both.
+
 ## X-1 — returning Rust's answer after calling K
 
 The old call counter accepted a discarded return. Each of the 16 operation probes now runs once normally and once with a single changed result in a test copy of the generated bindings. The watch is local to the thread and starts after setup. It changes a value, output or state only after ABI success. The public result or effect must change. Each probe also runs against plain Rust and must report a missing K call.

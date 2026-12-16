@@ -1,0 +1,57 @@
+// Slot zero is the empty scope. A guard holds the displaced index,
+// so even dropping guards out of order restores their own previous view.
+@export_abi
+fn ks_profile_scope(next: u32,edit active: Slice[u32]) -> u32:
+	if active.len==0: return 0xffffffff
+	let old=active[0]
+	active[0]=next
+	return old
+
+// Header: entry count, published bytes. Each row is a normalized
+// source, byte offset, three lengths, arity, four channels and alpha.
+// Declaration ordinals are scoped, so only resolved source bytes belong
+// in the ICC key. Named sources use their stable one-based ordinal.
+const KS_PROFILE_ROW: u32=11
+
+@export_abi
+fn ks_profile_read(id: u32,rows: Slice[u32]) -> u32:
+	if rows.len<2 or id>=rows[0] or id>=1024 or id>=(rows.len-2)/KS_PROFILE_ROW: return 0
+	return 2+id*KS_PROFILE_ROW
+
+@export_abi
+fn ks_profile_intern(css,src,intent: Slice[u8],v: Slice[u64],edit rows: Slice[u32],edit pool: Slice[u8]) -> u32:
+	facets fuel
+	if rows.len<2 or v.len<7 or v[0]==0 or v[1]==0 or v[1]>4: return 0xffffffff
+	if not num_utf8(css) or not num_utf8(src) or not num_utf8(intent): return 0xffffffff
+	let n=rows[0]
+	let end=rows[1]
+	let cap=(rows.len-2)/KS_PROFILE_ROW
+	if n>cap or end>pool.len or n>1024: return 0xffffffff
+	var named: u32=0
+	if v[0]<=12:
+		if src.len!=0 or intent.len!=0: return 0xffffffff
+		named=as_u32(v[0])
+	let len=as_u64(css.len)+as_u64(src.len)+as_u64(intent.len)
+	for i in 0..<n:
+		let j=2+i*KS_PROFILE_ROW
+		if rows[j]!=named or rows[j+2]!=css.len or rows[j+3]!=src.len or rows[j+4]!=intent.len: continue
+		let offset=rows[j+1]
+		if as_u64(offset)+len>as_u64(end): return 0xffffffff
+		if pool.eq_at(offset,css) and pool.eq_at(offset+css.len,src) and pool.eq_at(offset+css.len+src.len,intent):
+			return ks_profile_slot(found: i,count: n)
+	let slot=ks_profile_slot(found: n,count: n)
+	if slot>=cap or len>as_u64(pool.len-end): return 0xffffffff
+	let p=num_bytes(edit dst: pool,pos: as_u64(end),s: css)
+	let q=num_bytes(edit dst: pool,pos: p,s: src)
+	let stop=num_bytes(edit dst: pool,pos: q,s: intent)
+	let j=2+slot*KS_PROFILE_ROW
+	rows[j]=named
+	rows[j+1]=end
+	rows[j+2]=css.len
+	rows[j+3]=src.len
+	rows[j+4]=intent.len
+	for i in 1..<7:
+		rows[j+4+i]=as_u32(v[i])
+	rows[1]=as_u32(stop)
+	rows[0]=n+1
+	return as_u32(ks_color_pack(tag: 6,a: slot,b: 0,c: 0,d: 0).bits)

@@ -1,3 +1,380 @@
+pub fn test_efs_sidecar_0() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	var b: FixedArray[u8,10]=fixed_new()
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_sqlite(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(2))!=2: return false
+	if b[0]!=100 or b[1]!=98: return false
+	if efs_win_sqlite(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=1: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(10))!=10: return false
+	if b[0]!=100 or b[1]!=98 or b[2]!=45 or b[3]!=106 or b[4]!=111 or b[5]!=117 or b[6]!=114 or b[7]!=110 or b[8]!=97 or b[9]!=108: return false
+	if efs_win_sqlite(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=2: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(6))!=6: return false
+	if b[0]!=100 or b[1]!=98 or b[2]!=45 or b[3]!=119 or b[4]!=97 or b[5]!=108: return false
+	if efs_win_sqlite(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=3: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(6))!=6: return false
+	if b[0]!=100 or b[1]!=98 or b[2]!=45 or b[3]!=115 or b[4]!=104 or b[5]!=109: return false
+	if efs_win_sqlite(edit s:, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_sidecar_1() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	var b: FixedArray[u8,10]=fixed_new()
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_sqlite(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(2))!=2: return false
+	if b[0]!=100 or b[1]!=98: return false
+	if efs_win_sqlite(edit s:, result: 2)!=true: return false
+	if s.request!=2 or s.index!=1: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(10))!=10: return false
+	if b[0]!=100 or b[1]!=98 or b[2]!=45 or b[3]!=106 or b[4]!=111 or b[5]!=117 or b[6]!=114 or b[7]!=110 or b[8]!=97 or b[9]!=108: return false
+	if efs_win_sqlite(edit s:, result: 2)!=true: return false
+	if s.request!=2 or s.index!=2: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(6))!=6: return false
+	if b[0]!=100 or b[1]!=98 or b[2]!=45 or b[3]!=119 or b[4]!=97 or b[5]!=108: return false
+	if efs_win_sqlite(edit s:, result: 2)!=true: return false
+	if s.request!=2 or s.index!=3: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(6))!=6: return false
+	if b[0]!=100 or b[1]!=98 or b[2]!=45 or b[3]!=115 or b[4]!=104 or b[5]!=109: return false
+	if efs_win_sqlite(edit s:, result: 2)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_sidecar_2() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	var b: FixedArray[u8,10]=fixed_new()
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_sqlite(edit s:, result: 2)!=false: return false
+	return s.request==0 and s.error==2
+
+pub fn test_efs_sidecar_3() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	var b: FixedArray[u8,10]=fixed_new()
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_sqlite(edit s:, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_sidecar_4() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	var b: FixedArray[u8,10]=fixed_new()
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_sqlite(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(2))!=2: return false
+	if b[0]!=100 or b[1]!=98: return false
+	if efs_win_sqlite(edit s:, result: 2)!=true: return false
+	if s.request!=2 or s.index!=1: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(10))!=10: return false
+	if b[0]!=100 or b[1]!=98 or b[2]!=45 or b[3]!=106 or b[4]!=111 or b[5]!=117 or b[6]!=114 or b[7]!=110 or b[8]!=97 or b[9]!=108: return false
+	if efs_win_sqlite(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=2: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(6))!=6: return false
+	if b[0]!=100 or b[1]!=98 or b[2]!=45 or b[3]!=119 or b[4]!=97 or b[5]!=108: return false
+	if efs_win_sqlite(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=3: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(6))!=6: return false
+	if b[0]!=100 or b[1]!=98 or b[2]!=45 or b[3]!=115 or b[4]!=104 or b[5]!=109: return false
+	if efs_win_sqlite(edit s:, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_sidecar_5() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	var b: FixedArray[u8,10]=fixed_new()
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_sqlite(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(2))!=2: return false
+	if b[0]!=100 or b[1]!=98: return false
+	if efs_win_sqlite(edit s:, result: 3)!=false: return false
+	return s.request==0 and s.error==3
+
+pub fn test_efs_sidecar_6() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	var b: FixedArray[u8,10]=fixed_new()
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_sqlite(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(2))!=2: return false
+	if b[0]!=100 or b[1]!=98: return false
+	if efs_win_sqlite(edit s:, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_sidecar_7() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	var b: FixedArray[u8,10]=fixed_new()
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_sqlite(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(2))!=2: return false
+	if b[0]!=100 or b[1]!=98: return false
+	if efs_win_sqlite(edit s:, result: 22)!=false: return false
+	return s.request==0 and s.error==22
+
+pub fn test_efs_sidecar_8() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	var b: FixedArray[u8,10]=fixed_new()
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_sqlite(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(2))!=2: return false
+	if b[0]!=100 or b[1]!=98: return false
+	if efs_win_sqlite(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=1: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(10))!=10: return false
+	if b[0]!=100 or b[1]!=98 or b[2]!=45 or b[3]!=106 or b[4]!=111 or b[5]!=117 or b[6]!=114 or b[7]!=110 or b[8]!=97 or b[9]!=108: return false
+	if efs_win_sqlite(edit s:, result: 2)!=true: return false
+	if s.request!=2 or s.index!=2: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(6))!=6: return false
+	if b[0]!=100 or b[1]!=98 or b[2]!=45 or b[3]!=119 or b[4]!=97 or b[5]!=108: return false
+	if efs_win_sqlite(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=3: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(6))!=6: return false
+	if b[0]!=100 or b[1]!=98 or b[2]!=45 or b[3]!=115 or b[4]!=104 or b[5]!=109: return false
+	if efs_win_sqlite(edit s:, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_sidecar_9() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	var b: FixedArray[u8,10]=fixed_new()
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_sqlite(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(2))!=2: return false
+	if b[0]!=100 or b[1]!=98: return false
+	if efs_win_sqlite(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=1: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(10))!=10: return false
+	if b[0]!=100 or b[1]!=98 or b[2]!=45 or b[3]!=106 or b[4]!=111 or b[5]!=117 or b[6]!=114 or b[7]!=110 or b[8]!=97 or b[9]!=108: return false
+	if efs_win_sqlite(edit s:, result: 3)!=false: return false
+	return s.request==0 and s.error==3
+
+pub fn test_efs_sidecar_10() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	var b: FixedArray[u8,10]=fixed_new()
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_sqlite(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(2))!=2: return false
+	if b[0]!=100 or b[1]!=98: return false
+	if efs_win_sqlite(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=1: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(10))!=10: return false
+	if b[0]!=100 or b[1]!=98 or b[2]!=45 or b[3]!=106 or b[4]!=111 or b[5]!=117 or b[6]!=114 or b[7]!=110 or b[8]!=97 or b[9]!=108: return false
+	if efs_win_sqlite(edit s:, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_sidecar_11() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	var b: FixedArray[u8,10]=fixed_new()
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_sqlite(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(2))!=2: return false
+	if b[0]!=100 or b[1]!=98: return false
+	if efs_win_sqlite(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=1: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(10))!=10: return false
+	if b[0]!=100 or b[1]!=98 or b[2]!=45 or b[3]!=106 or b[4]!=111 or b[5]!=117 or b[6]!=114 or b[7]!=110 or b[8]!=97 or b[9]!=108: return false
+	if efs_win_sqlite(edit s:, result: 22)!=false: return false
+	return s.request==0 and s.error==22
+
+pub fn test_efs_sidecar_12() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	var b: FixedArray[u8,10]=fixed_new()
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_sqlite(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(2))!=2: return false
+	if b[0]!=100 or b[1]!=98: return false
+	if efs_win_sqlite(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=1: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(10))!=10: return false
+	if b[0]!=100 or b[1]!=98 or b[2]!=45 or b[3]!=106 or b[4]!=111 or b[5]!=117 or b[6]!=114 or b[7]!=110 or b[8]!=97 or b[9]!=108: return false
+	if efs_win_sqlite(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=2: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(6))!=6: return false
+	if b[0]!=100 or b[1]!=98 or b[2]!=45 or b[3]!=119 or b[4]!=97 or b[5]!=108: return false
+	if efs_win_sqlite(edit s:, result: 2)!=true: return false
+	if s.request!=2 or s.index!=3: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(6))!=6: return false
+	if b[0]!=100 or b[1]!=98 or b[2]!=45 or b[3]!=115 or b[4]!=104 or b[5]!=109: return false
+	if efs_win_sqlite(edit s:, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_sidecar_13() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	var b: FixedArray[u8,10]=fixed_new()
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_sqlite(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(2))!=2: return false
+	if b[0]!=100 or b[1]!=98: return false
+	if efs_win_sqlite(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=1: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(10))!=10: return false
+	if b[0]!=100 or b[1]!=98 or b[2]!=45 or b[3]!=106 or b[4]!=111 or b[5]!=117 or b[6]!=114 or b[7]!=110 or b[8]!=97 or b[9]!=108: return false
+	if efs_win_sqlite(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=2: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(6))!=6: return false
+	if b[0]!=100 or b[1]!=98 or b[2]!=45 or b[3]!=119 or b[4]!=97 or b[5]!=108: return false
+	if efs_win_sqlite(edit s:, result: 3)!=false: return false
+	return s.request==0 and s.error==3
+
+pub fn test_efs_sidecar_14() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	var b: FixedArray[u8,10]=fixed_new()
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_sqlite(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(2))!=2: return false
+	if b[0]!=100 or b[1]!=98: return false
+	if efs_win_sqlite(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=1: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(10))!=10: return false
+	if b[0]!=100 or b[1]!=98 or b[2]!=45 or b[3]!=106 or b[4]!=111 or b[5]!=117 or b[6]!=114 or b[7]!=110 or b[8]!=97 or b[9]!=108: return false
+	if efs_win_sqlite(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=2: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(6))!=6: return false
+	if b[0]!=100 or b[1]!=98 or b[2]!=45 or b[3]!=119 or b[4]!=97 or b[5]!=108: return false
+	if efs_win_sqlite(edit s:, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_sidecar_15() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	var b: FixedArray[u8,10]=fixed_new()
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_sqlite(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(2))!=2: return false
+	if b[0]!=100 or b[1]!=98: return false
+	if efs_win_sqlite(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=1: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(10))!=10: return false
+	if b[0]!=100 or b[1]!=98 or b[2]!=45 or b[3]!=106 or b[4]!=111 or b[5]!=117 or b[6]!=114 or b[7]!=110 or b[8]!=97 or b[9]!=108: return false
+	if efs_win_sqlite(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=2: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(6))!=6: return false
+	if b[0]!=100 or b[1]!=98 or b[2]!=45 or b[3]!=119 or b[4]!=97 or b[5]!=108: return false
+	if efs_win_sqlite(edit s:, result: 22)!=false: return false
+	return s.request==0 and s.error==22
+
+pub fn test_efs_sidecar_16() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	var b: FixedArray[u8,10]=fixed_new()
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_sqlite(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(2))!=2: return false
+	if b[0]!=100 or b[1]!=98: return false
+	if efs_win_sqlite(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=1: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(10))!=10: return false
+	if b[0]!=100 or b[1]!=98 or b[2]!=45 or b[3]!=106 or b[4]!=111 or b[5]!=117 or b[6]!=114 or b[7]!=110 or b[8]!=97 or b[9]!=108: return false
+	if efs_win_sqlite(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=2: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(6))!=6: return false
+	if b[0]!=100 or b[1]!=98 or b[2]!=45 or b[3]!=119 or b[4]!=97 or b[5]!=108: return false
+	if efs_win_sqlite(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=3: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(6))!=6: return false
+	if b[0]!=100 or b[1]!=98 or b[2]!=45 or b[3]!=115 or b[4]!=104 or b[5]!=109: return false
+	if efs_win_sqlite(edit s:, result: 2)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_sidecar_17() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	var b: FixedArray[u8,10]=fixed_new()
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_sqlite(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(2))!=2: return false
+	if b[0]!=100 or b[1]!=98: return false
+	if efs_win_sqlite(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=1: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(10))!=10: return false
+	if b[0]!=100 or b[1]!=98 or b[2]!=45 or b[3]!=106 or b[4]!=111 or b[5]!=117 or b[6]!=114 or b[7]!=110 or b[8]!=97 or b[9]!=108: return false
+	if efs_win_sqlite(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=2: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(6))!=6: return false
+	if b[0]!=100 or b[1]!=98 or b[2]!=45 or b[3]!=119 or b[4]!=97 or b[5]!=108: return false
+	if efs_win_sqlite(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=3: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(6))!=6: return false
+	if b[0]!=100 or b[1]!=98 or b[2]!=45 or b[3]!=115 or b[4]!=104 or b[5]!=109: return false
+	if efs_win_sqlite(edit s:, result: 3)!=false: return false
+	return s.request==0 and s.error==3
+
+pub fn test_efs_sidecar_18() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	var b: FixedArray[u8,10]=fixed_new()
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_sqlite(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(2))!=2: return false
+	if b[0]!=100 or b[1]!=98: return false
+	if efs_win_sqlite(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=1: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(10))!=10: return false
+	if b[0]!=100 or b[1]!=98 or b[2]!=45 or b[3]!=106 or b[4]!=111 or b[5]!=117 or b[6]!=114 or b[7]!=110 or b[8]!=97 or b[9]!=108: return false
+	if efs_win_sqlite(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=2: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(6))!=6: return false
+	if b[0]!=100 or b[1]!=98 or b[2]!=45 or b[3]!=119 or b[4]!=97 or b[5]!=108: return false
+	if efs_win_sqlite(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=3: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(6))!=6: return false
+	if b[0]!=100 or b[1]!=98 or b[2]!=45 or b[3]!=115 or b[4]!=104 or b[5]!=109: return false
+	if efs_win_sqlite(edit s:, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_sidecar_19() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	var b: FixedArray[u8,10]=fixed_new()
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_sqlite(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(2))!=2: return false
+	if b[0]!=100 or b[1]!=98: return false
+	if efs_win_sqlite(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=1: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(10))!=10: return false
+	if b[0]!=100 or b[1]!=98 or b[2]!=45 or b[3]!=106 or b[4]!=111 or b[5]!=117 or b[6]!=114 or b[7]!=110 or b[8]!=97 or b[9]!=108: return false
+	if efs_win_sqlite(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=2: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(6))!=6: return false
+	if b[0]!=100 or b[1]!=98 or b[2]!=45 or b[3]!=119 or b[4]!=97 or b[5]!=108: return false
+	if efs_win_sqlite(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=3: return false
+	if efs_win_sidecar(index: s.index, leaf: b"db", edit dst: b.as_mut_slice().take_mut(6))!=6: return false
+	if b[0]!=100 or b[1]!=98 or b[2]!=45 or b[3]!=115 or b[4]!=104 or b[5]!=109: return false
+	if efs_win_sqlite(edit s:, result: 22)!=false: return false
+	return s.request==0 and s.error==22
+
+pub fn test_efs_sidecar_idle_0() -> bool:
+	var s=EfsWinStep(request: 0, error: 7, index: 0)
+	if efs_win_sqlite(edit s:, result: 2): return false
+	return s.request==0 and s.error==7
+
+pub fn test_efs_sidecar_idle_3() -> bool:
+	var s=EfsWinStep(request: 3, error: 7, index: 0)
+	if efs_win_sqlite(edit s:, result: 2): return false
+	return s.request==3 and s.error==7
+
+pub fn test_efs_sidecar_short() -> bool:
+	var b: FixedArray[u8,9]=fixed_new()
+	var s=EfsWinStep(request: 2, error: 0, index: 4)
+	if efs_win_sqlite(edit s:, result: 0) or s.request!=2: return false
+	if efs_win_sidecar(index: 0, leaf: b"db", edit dst: b.as_mut_slice().take_mut(1))!=0: return false
+	if efs_win_sidecar(index: 1, leaf: b"db", edit dst: b.as_mut_slice().take_mut(9))!=0: return false
+	if efs_win_sidecar(index: 2, leaf: b"db", edit dst: b.as_mut_slice().take_mut(5))!=0: return false
+	if efs_win_sidecar(index: 3, leaf: b"db", edit dst: b.as_mut_slice().take_mut(5))!=0: return false
+	if efs_win_sidecar(index: 4, leaf: b"db", edit dst: b.as_mut_slice().take_mut(9))!=0: return false
+	return b[0]==0
+
 pub fn test_efs_stage_0() -> bool:
 	var s=EfsWinStep(request: 1, error: 0, index: 0)
 	if s.request!=1 or s.index!=0: return false

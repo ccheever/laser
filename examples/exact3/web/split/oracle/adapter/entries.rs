@@ -6,7 +6,7 @@
     (result>0).then(|| plan.str(plan.routes[result as usize-1].name))
 // data_library share
     let count=u32::try_from(modules.len()).map_err(|_|"split module count")?;
-    let mut inputs=vec![];
+    let mut f=Facts::default();
     for (route,module) in modules {
         match split_k::web_split_share_input(count,module.as_bytes()).map_err(|e|format!("{e:?}"))? {
             0=>return Ok(None),
@@ -14,14 +14,19 @@
             -3=>return Err(format!("The {route} module does not open as an activation")),
             n=>return Err(format!("split module error {n}")),
         }
-        inputs.push(read(module)?);
+        let start=f.rows.len();
+        f.append(&read(module)?)?;
+        match split_k::web_split_scope(f.store.as_bytes(),&f.rows[start..]).map_err(|e|format!("{e:?}"))? {
+            0=>return Ok(None),
+            1=>{},
+            n=>return Err(format!("split scope error {n}")),
+        }
     }
-    let f=Facts::pack(&inputs,reserved);
-    let ids=f.names_for(reserved);
+    f.index(reserved)?;
     let mut marks=vec![0;f.names.len()*2];
     let mut ends=vec![0;modules.len()*2+1];
     let out=super::split_write(f.store.len(),|dst| split_k::web_regions_data_library(f.store.as_bytes(),&f.names,
-        &f.modules,&f.statements,&f.declared,&f.uses,&f.symbols,&ids,&mut marks,dst,&mut ends))?;
+        &f.modules,&f.statements,&f.declared,&f.uses,&f.symbols,&f.extra,&mut marks,dst,&mut ends))?;
     if out.is_empty() {return Ok(None)}
     let library=out[..ends[0] as usize].to_owned();
     let mut result=BTreeMap::new();

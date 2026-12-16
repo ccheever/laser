@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+owners/probe_page.lsrk	6	3	0	1	refused	0	stage: u32=0
+owners/probe_page.lsrk	9	1	or	and	refused	0	if stage!=0 or question>2: return 0
+owners/probe_page.lsrk	9	1	>	>=	refused	1	if stage!=0 or question>2: return 0
+owners/probe_page.lsrk	9	1	!=	==	refused	1	if stage!=0 or question>2: return 0
+owners/probe_page.lsrk	9	1	stage!=0 or question>2	true	refused	0	if stage!=0 or question>2: return 0
+owners/probe_page.lsrk	9	1	stage!=0 or question>2	false	refused	0	if stage!=0 or question>2: return 0
+owners/probe_page.lsrk	9	3	2	1	refused	0	if stage!=0 or question>2: return 0
+owners/probe_page.lsrk	9	3	2	3	refused	1	if stage!=0 or question>2: return 0
+owners/probe_page.lsrk	9	3	0	1	refused	0	if stage!=0 or question>2: return 0
+owners/probe_page.lsrk	10	2	|	&	refused	0	child=as_u64(index)|(as_u64(generation)<<32)
+owners/probe_page.lsrk	10	2	<<	>>	refused	0	child=as_u64(index)|(as_u64(generation)<<32)
+owners/probe_page.lsrk	10	3	32	31	refused	0	child=as_u64(index)|(as_u64(generation)<<32)
+owners/probe_page.lsrk	12	3	1	2	refused	0	stage=1
+owners/probe_page.lsrk	12	3	1	0	refused	0	stage=1
+owners/probe_page.lsrk	13	3	1	2	refused	1	return 1
+owners/probe_page.lsrk	16	1	stage==0 or request.len!=3	true	refused	0	if stage==0 or request.len!=3: return 0
+owners/probe_page.lsrk	16	1	==	!=	refused	0	if stage==0 or request.len!=3: return 0
+owners/probe_page.lsrk	16	1	or	and	refused	1	if stage==0 or request.len!=3: return 0
+owners/probe_page.lsrk	16	1	stage==0 or request.len!=3	false	refused	0	if stage==0 or request.len!=3: return 0
+owners/probe_page.lsrk	16	1	!=	==	refused	0	if stage==0 or request.len!=3: return 0
+owners/probe_page.lsrk	16	3	3	2	refused	0	if stage==0 or request.len!=3: return 0
+owners/probe_page.lsrk	17	2	&	|	refused	0	request[0]=child&0xffffffff
+owners/probe_page.lsrk	17	3	0xffffffff	0x100000000	refused	0	request[0]=child&0xffffffff
+owners/probe_page.lsrk	17	3	0xffffffff	0xfffffffe	refused	0	request[0]=child&0xffffffff
+owners/probe_page.lsrk	18	2	>>	<<	refused	0	request[1]=child>>32
+owners/probe_page.lsrk	18	3	32	31	refused	0	request[1]=child>>32
+owners/probe_page.lsrk	18	3	32	33	refused	1	request[1]=child>>32
+owners/probe_page.lsrk	19	3	2	3	refused	1	request[2]=as_u64(kind)
+owners/probe_page.lsrk	19	3	2	1	refused	1	request[2]=as_u64(kind)
+owners/probe_page.lsrk	20	1	==	!=	refused	0	if stage==1:
+owners/probe_page.lsrk	20	1	stage==1	true	refused	0	if stage==1:
+owners/probe_page.lsrk	20	1	stage==1	false	refused	0	if stage==1:
+owners/probe_page.lsrk	20	3	1	2	refused	0	if stage==1:
+owners/probe_page.lsrk	21	3	2	1	refused	0	stage=2
+owners/probe_page.lsrk	22	3	1	0	refused	0	return 1
+owners/probe_page.lsrk	23	1	==	!=	refused	0	if stage==2:
+owners/probe_page.lsrk	23	1	stage==2	true	refused	0	if stage==2:
+owners/probe_page.lsrk	23	1	stage==2	false	refused	0	if stage==2:
+owners/probe_page.lsrk	24	3	3	2	refused	0	stage=3
+owners/probe_page.lsrk	25	3	2	1	refused	0	return 2

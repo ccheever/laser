@@ -1,0 +1,84 @@
+pub fn test_gc_looks_pieces() -> bool:
+	var issued: u64=0
+	var a=gc_looks_capture(edit issued:, space: 42, index: 19, length: 12)
+	var b=gc_looks_capture(edit issued:, space: 42, index: 19, length: 12)
+	if a.scope!=180388626451 or a.serial!=1 or b.serial!=2: return false
+	var x: FixedArray[u8,12]=fixed_new()
+	var y: FixedArray[u8,12]=fixed_new()
+	let data=b"\x03\x00\x00\x00hud\x12\x34\x56\x78!"
+	let p=gc_looks_page(edit head: a, src: data, edit page: x.as_mut_slice())
+	if p.count!=12 or not gc_looks_finish(edit head: a): return false
+	if gc_looks_finish(edit head: b): return false
+	let q=gc_looks_page(edit head: b, src: data, edit page: y.as_mut_slice())
+	if not gc_looks_finish(edit head: b): return false
+	var cursor=gc_looks_order(left: a, right: b)
+	if cursor.code!=4: return false
+	if gc_looks_compare(edit cursor:, left: a, right: b, a: p, b: q, x: x.as_slice(), y: y.as_slice())!=2: return false
+	var at: u64=0
+	var ordinal: u64=0
+	if gc_looks_paged_ordinal(head: a, part: p, page: x.as_slice(), channel: b"hud", edit at:, edit ordinal:)!=6313882642: return false
+	if at!=11 or ordinal!=2018915346: return false
+	if gc_looks_release(edit head: b, serial: 1)!=0: return false
+	if gc_looks_release(edit head: b, serial: 2)!=2: return false
+	return gc_looks_release(edit head: a, serial: 1)==2
+
+pub fn test_gc_looks_segments() -> bool:
+	let data=b"\x03\x00\x00\x00hud\xff\xff\xff\xff"
+	var issued: u64=5
+	var page: FixedArray[u8,12]=fixed_new()
+	for cut in 1..<11:
+		var head=gc_looks_capture(edit issued:, space: 1, index: 2, length: 11)
+		let p=gc_looks_page(edit head:, src: data.take(cut), edit page: page.as_mut_slice())
+		let q=gc_looks_page(edit head:, src: data.tail(cut), edit page: page.as_mut_slice().tail_mut(cut))
+		if not gc_looks_finish(edit head:): return false
+		var at: u64=0
+		var ordinal: u64=0
+		if gc_looks_paged_ordinal(head:, part: p, page: page.as_slice(), channel: b"hud", edit at:, edit ordinal:)!=1: return false
+		if at!=as_u64(cut): return false
+		if gc_looks_paged_ordinal(head:, part: q, page: page.as_slice().tail(cut), channel: b"hud", edit at:, edit ordinal:)!=8589934591: return false
+		if at!=11: return false
+	return true
+
+pub fn test_gc_looks_channel_prefix() -> bool:
+	var src: FixedArray[u8,265]=fixed_new()
+	var page: FixedArray[u8,265]=fixed_new()
+	var channel: FixedArray[u8,256]=fixed_new()
+	src[1]=1
+	src[259]=122
+	src[263]=128
+	channel[255]=122
+	var issued: u64=0
+	var head=gc_looks_capture(edit issued:, space: 0, index: 0, length: 265)
+	let p=gc_looks_page(edit head:, src: src.as_slice().take(2), edit page: page.as_mut_slice())
+	let q=gc_looks_page(edit head:, src: src.as_slice().tail(2), edit page: page.as_mut_slice().tail_mut(2))
+	if not gc_looks_finish(edit head:): return false
+	var at: u64=0
+	var ordinal: u64=0
+	if gc_looks_paged_ordinal(head:, part: p, page: page.as_slice(), channel: channel.as_slice(), edit at:, edit ordinal:)!=1: return false
+	if gc_looks_paged_ordinal(head:, part: p, page: page.as_slice(), channel: channel.as_slice(), edit at:, edit ordinal:)!=0: return false
+	if gc_looks_paged_ordinal(head:, part: q, page: page.as_slice().tail(2), channel: channel.as_slice(), edit at:, edit ordinal:)!=6442450944: return false
+	if at!=264: return false
+	if gc_looks_paged_ordinal(head:, part: q, page: page.as_slice().tail(2), channel: channel.as_slice(), edit at:, edit ordinal:)!=0 or at!=264: return false
+	at=0
+	if gc_looks_paged_ordinal(head:, part: p, page: page.as_slice(), channel: b"x", edit at:, edit ordinal:)!=0: return false
+	at=2
+	channel[255]=12
+	if gc_looks_paged_ordinal(head:, part: q, page: page.as_slice().tail(2), channel: channel.as_slice(), edit at:, edit ordinal:)!=0: return false
+	at=0
+	var short=gc_looks_capture(edit issued:, space: 0, index: 0, length: 263)
+	let part=gc_looks_page(edit head: short, src: src.as_slice().take(263), edit page: page.as_mut_slice())
+	if not gc_looks_finish(edit head: short): return false
+	if gc_looks_paged_ordinal(head: short, part:, page: page.as_slice(), channel: channel.as_slice(), edit at:, edit ordinal:)!=0: return false
+	return at==0
+
+pub fn test_gc_looks_middle_page() -> bool:
+	var issued: u64=0
+	var head=gc_looks_capture(edit issued:, space: 0, index: 0, length: 10)
+	var page: FixedArray[u8,10]=fixed_new()
+	let p=gc_looks_page(edit head:, src: b"\x02\x00\x00\x00", edit page: page.as_mut_slice())
+	let q=gc_looks_page(edit head:, src: b"hi", edit page: page.as_mut_slice().tail_mut(4))
+	let r=gc_looks_page(edit head:, src: b"abcd", edit page: page.as_mut_slice().tail_mut(6))
+	if p.serial==0 or r.serial==0 or not gc_looks_finish(edit head:): return false
+	var at: u64=4
+	var ordinal: u64=0
+	return gc_looks_paged_ordinal(head:, part: q, page: page.as_slice().tail(4), channel: b"hi", edit at:, edit ordinal:)==1 and at==6

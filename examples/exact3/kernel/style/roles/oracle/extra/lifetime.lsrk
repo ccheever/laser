@@ -1,0 +1,84 @@
+fn ks_role_match_text(data,s: Slice[u8]) -> bool:
+	return data.eq_at(0,s)
+
+@export_abi
+fn test_ks_roles_guard() -> bool:
+	var slot=KsInstalled(roles: 0,thread: 71)
+	let empty=KsRolesScope(previous: 0,thread: 0)
+	let outer=ks_roles_scope(edit slot:,saved: empty,restore: false)
+	if slot.roles!=2 or outer.previous!=0 or outer.thread!=71: return false
+	let inner=ks_roles_scope(edit slot:,saved: empty,restore: false)
+	if slot.roles!=2 or inner.previous!=1 or inner.thread!=71: return false
+	if ks_roles_scope(edit slot:,saved: empty,restore: true).previous!=0xffffffff: return false
+	let bad=KsRolesScope(previous: 2,thread: 71)
+	if ks_roles_scope(edit slot:,saved: bad,restore: true).previous!=0xffffffff: return false
+	if ks_roles_scope(edit slot:,saved: inner,restore: true).previous!=0 or slot.roles!=2: return false
+	if ks_roles_scope(edit slot:,saved: outer,restore: true).previous!=0 or slot.roles!=0: return false
+	var live: FixedArray[u8,3]=fixed_new()
+	var handles: FixedArray[u64,3]=fixed_new()
+	var rows: FixedArray[KsInstalled,4]=fixed_new()
+	var order: FixedArray[u32,4]=fixed_new()
+	handles[0]=8
+	handles[1]=9
+	handles[2]=10
+	live[0]=1
+	live[2]=1
+	if ks_roles_order(handles: handles.as_slice(),live: live.as_slice(),target: 8,thread: 19,installing: true,edit order: order.as_mut_slice(),edit rows: rows.as_mut_slice())!=2: return false
+	if rows[0].roles!=2 or rows[1].roles!=3 or rows[1].thread!=19: return false
+	if ks_roles_order(handles: handles.as_slice(),live: live.as_slice(),target: 8,thread: 20,installing: false,edit order: order.as_mut_slice(),edit rows: rows.as_mut_slice())!=2: return false
+	return rows[0].roles==1 and rows[1].roles==2 and rows[0].thread==20
+
+@export_abi
+fn test_ks_roles_retained_slots() -> bool:
+	var ids: FixedArray[u32,4]=fixed_new()
+	ids[0]=65535
+	ids[1]=4095
+	ids[2]=8192
+	ids[3]=64
+	let staged=KsRoles(first: 0,count: 4,kept: 4,generation: 0)
+	let mark=ks_roles_mark(staged:,edit ids: ids.as_mut_slice())
+	if mark.first!=0 or mark.count!=3 or ids[0]!=4095 or ids[1]!=0 or ids[2]!=64: return false
+	var holder=KsHolder(id: 8,thread: 6,mark: 3)
+	var keep=KsKeep(holder: 7)
+	let s=ks_roles_commit(staged:,mark:,ticket: 90,edit holder:,edit keep:)
+	if s.first!=0 or s.count!=4 or s.generation!=90 or s.kept!=1: return false
+	if keep.holder!=1 or holder.mark!=1 or holder.id!=90 or holder.thread!=0: return false
+	let blank=KsRoles(first: 0,count: 1,kept: 0,generation: 0)
+	let none=ks_roles_mark(staged: blank,edit ids: ids.as_mut_slice())
+	if none.first!=0 or none.count!=0: return false
+	if ks_roles_commit(staged:,mark: none,ticket: 5,edit holder:,edit keep:).first!=0xffffffff: return false
+	let c=ks_roles_commit(staged: blank,mark: none,ticket: 5,edit holder:,edit keep:)
+	if c.kept!=0 or c.generation!=5 or holder.id!=0 or holder.mark!=0 or keep.holder!=0: return false
+	ids[0]=65536
+	return ks_roles_mark(staged:,edit ids: ids.as_mut_slice()).first==0xffffffff
+
+@export_abi
+fn test_ks_roles_diagnostics() -> bool:
+	var sites: FixedArray[u64,3]=fixed_new()
+	var ends: FixedArray[u32,2]=fixed_new()
+	var names: FixedArray[u8,4]=fixed_new()
+	var note: FixedArray[u8,200]=fixed_new()
+	var panic: FixedArray[u8,200]=fixed_new()
+	var n: u32=0
+	var m: u32=0
+	var used: u32=0
+	for i in 0..<5:
+		var line: u32=9
+		if i==2: line=10
+		let files=b"aabb"
+		let file=files.tail((i/3)*2).take(2)
+		let r=ks_roles_diagnostic(edit sites: sites.as_mut_slice(),edit ends: ends.as_mut_slice(),edit names: names.as_mut_slice(),count: n,files: m,used:,file:,line:,column: 4+i,available: i!=4,debug: i!=2,edit note: note.as_mut_slice(),edit panic: panic.as_mut_slice())
+		if (r.assertion==0)!=(i==2): return false
+		if i==0:
+			if r.sites!=1 or r.files!=1 or r.bytes!=2 or sites[0]!=0x100000009 or ends[0]!=2: return false
+			if not ks_role_match_text(data: note.as_slice(),s: b"exact: a role resolved at aa:9:4 with no session bound while several live on this thread: the newest installed one's (LLP 1121 stage 5)"): return false
+		if i==1:
+			if r.message!=0 or r.sites!=1 or r.files!=1 or r.bytes!=2: return false
+			if not ks_role_match_text(data: panic.as_slice(),s: b"a role resolved at aa:9:5 with no session bound while several live on this thread"): return false
+		if i==2 and (r.sites!=2 or r.files!=1 or r.bytes!=2 or sites[1]!=0x10000000a): return false
+		if i==3 and (r.sites!=3 or r.files!=2 or r.bytes!=4 or sites[2]!=0x200000009 or ends[1]!=4): return false
+		if (r.message==0)!=(i==1 or i==4): return false
+		n=r.sites
+		m=r.files
+		used=r.bytes
+	return ks_role_match_text(data: names.as_slice(),s: b"aabb")

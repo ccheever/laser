@@ -48,7 +48,6 @@ fn probe(which: u32, fact: impl Fn(u32) -> bool) -> bool {
     let mut answers = 0u32;
     loop {
         let answer = web_resource_probe(which, known, answers).unwrap();
-        observe_call();
         match answer {
             0 => return false,
             1 => return true,

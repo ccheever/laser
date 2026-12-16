@@ -13,12 +13,12 @@
       "$LASER build $TMPDIR/webcss.lsrk --lean --release --target=wasm32 -o $TMPDIR/webcss.wasm"
     ],
     "native64": {
-      "approved": 526,
-      "residual": 440
+      "approved": 546,
+      "residual": 460
     },
     "wasm32": {
-      "approved": 526,
-      "residual": 440
+      "approved": 546,
+      "residual": 460
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -40,34 +40,55 @@
       "rustc -O --edition=2021 numbers.rs -o numbers",
       "$TMPDIR/numbers",
       "$LASER test $TMPDIR/replay.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
-      "node oracle/wasm.mjs $TMPDIR/webcss.wasm",
-      "$LASER build <focused-tests.lsrk> --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o <focused-tests.wasm>",
-      "node oracle/audit.mjs <focused-tests.wasm>",
-      "kmutate motion_files.lsrk --root . --max 2 --seed 1055 --timeout 1800 --out $TMPDIR/audit/motion_files.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$CSS_AUDIT\"'",
-      "kmutate plan.lsrk --root . --max 2 --seed 1055 --timeout 1800 --out $TMPDIR/audit/plan.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$CSS_AUDIT\"'",
-      "kmutate publication.lsrk --root . --max 2 --seed 1055 --timeout 1800 --out $TMPDIR/audit/publication.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$CSS_AUDIT\"'",
-      "kmutate numeric.lsrk --root . --max 2 --seed 1055 --timeout 1800 --out $TMPDIR/audit/numeric.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$CSS_AUDIT\"'",
-      "kmutate normalize.lsrk --root . --max 2 --seed 1055 --timeout 1800 --out $TMPDIR/audit/normalize.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$CSS_AUDIT\"'",
-      "kmutate properties.lsrk --root . --max 2 --seed 1055 --timeout 1800 --out $TMPDIR/audit/properties.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$CSS_AUDIT\"'",
-      "kmutate motion.lsrk --root . --max 2 --seed 1055 --timeout 1800 --out $TMPDIR/audit/motion.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$CSS_AUDIT\"'",
-      "kmutate runtime.lsrk --root . --max 2 --seed 1055 --timeout 1800 --out $TMPDIR/audit/runtime.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$CSS_AUDIT\"'",
-      "kmutate exports.lsrk --root . --max 2 --seed 1055 --timeout 1800 --out $TMPDIR/audit/exports.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$CSS_AUDIT\"'",
-      "kmutate javascript.lsrk --root . --max 2 --seed 1055 --timeout 1800 --out $TMPDIR/audit/javascript.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$CSS_AUDIT\"'",
-      "kmutate attributes.lsrk --root . --max 2 --seed 1055 --timeout 1800 --out $TMPDIR/audit/attributes.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$CSS_AUDIT\"'",
-      "kmutate resolve.lsrk --root . --max 3 --seed 1055 --timeout 1800 --out $TMPDIR/audit/resolve.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$CSS_AUDIT\"'",
-      "kmutate state.lsrk --root . --max 2 --seed 1055 --timeout 1800 --out $TMPDIR/audit/state.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$CSS_AUDIT\"'",
       "rustc --edition=2021 gates.rs -L . -lstatic=webcss -o gates",
       "$TMPDIR/gates",
-      "$TMPDIR/gates view_share",
-      "$TMPDIR/gates requests",
-      "$TMPDIR/gates view_site",
-      "$TMPDIR/gates publish",
-      "$TMPDIR/gates motion_request",
-      "$TMPDIR/gates motion_publish",
-      "rustc -O --edition=2021 normalize.rs --cfg compare -L . -lstatic=webcss -o normalize",
-      "$TMPDIR/normalize"
+      "$TMPDIR/gates fmt_css_num",
+      "$TMPDIR/gates fold_js_style_parts",
+      "$TMPDIR/gates normalize_css",
+      "$TMPDIR/gates default",
+      "$TMPDIR/gates init_for_build",
+      "$TMPDIR/gates init",
+      "$TMPDIR/gates can_share_class",
+      "$TMPDIR/gates dynamic_style_ids",
+      "$TMPDIR/gates can_hoist_site",
+      "$TMPDIR/gates can_hoist_prefix",
+      "$TMPDIR/gates emit_js_style_attrs",
+      "$TMPDIR/gates apply_doc",
+      "$TMPDIR/gates html_attr",
+      "$TMPDIR/gates js_attr",
+      "$TMPDIR/gates snapshot_uses",
+      "$TMPDIR/gates html_prefix_attr",
+      "$TMPDIR/gates js_prefix_attr",
+      "$TMPDIR/gates diff_uses",
+      "$TMPDIR/gates next_doc",
+      "$TMPDIR/gates replay_uses",
+      "$TMPDIR/gates finalize_files",
+      "$TMPDIR/gates finalize",
+      "$TMPDIR/gates resolve",
+      "$TMPDIR/gates rules_css",
+      "$TMPDIR/gates rules_pairs",
+      "$TMPDIR/gates is_motion_event",
+      "$TMPDIR/gates enabled",
+      "$TMPDIR/gates detect",
+      "$TMPDIR/gates fix",
+      "$TMPDIR/gates helper",
+      "$TMPDIR/gates dynamic_style",
+      "$TMPDIR/gates motion_init",
+      "$TMPDIR/gates runtime",
+      "$TMPDIR/gates need",
+      "$TMPDIR/gates seen",
+      "$TMPDIR/gates missing",
+      "env CSS_ZERO=web_css_motion_publish $TMPDIR/gates",
+      "env CSS_ZERO=web_css_motion_request $TMPDIR/gates",
+      "env CSS_ZERO=web_css_publish $TMPDIR/gates",
+      "env CSS_ZERO=web_css_requests $TMPDIR/gates",
+      "env CSS_ZERO=web_css_view_share $TMPDIR/gates",
+      "env CSS_ZERO=web_css_view_site $TMPDIR/gates",
+      "node oracle/wasm.mjs $TMPDIR/webcss.wasm",
+      "$LASER build <focused-tests.lsrk> --lean --dev --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o <focused-tests.wasm>",
+      "node oracle/audit.mjs <focused-tests.wasm>"
     ],
-    "traces": 81,
+    "traces": 88,
     "generated_sheet": {
       "fold": 1000000,
       "resolve": 1000000,
@@ -77,22 +98,113 @@
     "site": 512,
     "exports": 320,
     "motion": 1013,
-    "normalize": 66,
+    "normalize": 72,
     "generated_normalizations": 1000000,
+    "reverse_order": {
+      "declarations": 120000,
+      "bytes": 2431960,
+      "rust_us": 273171,
+      "k_us": 678516
+    },
     "numbers": 41,
     "test_report_version": 2,
     "complete_entries": [
       "replay.lsrk"
     ],
-    "passed": 340,
+    "passed": 358,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
+    "adapter_bypasses_refused": {
+      "zero_controls": [
+        "web_css_motion_publish",
+        "web_css_motion_request",
+        "web_css_publish",
+        "web_css_requests",
+        "web_css_view_share",
+        "web_css_view_site"
+      ],
+      "entries": 36,
+      "refused": 36,
+      "names": [
+        "fmt_css_num",
+        "fold_js_style_parts",
+        "normalize_css",
+        "default",
+        "init_for_build",
+        "init",
+        "can_share_class",
+        "dynamic_style_ids",
+        "can_hoist_site",
+        "can_hoist_prefix",
+        "emit_js_style_attrs",
+        "apply_doc",
+        "html_attr",
+        "js_attr",
+        "snapshot_uses",
+        "html_prefix_attr",
+        "js_prefix_attr",
+        "diff_uses",
+        "next_doc",
+        "replay_uses",
+        "finalize_files",
+        "finalize",
+        "resolve",
+        "rules_css",
+        "rules_pairs",
+        "is_motion_event",
+        "enabled",
+        "detect",
+        "fix",
+        "helper",
+        "dynamic_style",
+        "motion_init",
+        "runtime",
+        "need",
+        "seen",
+        "missing"
+      ],
+      "bindings": [
+        "web_css_apply",
+        "web_css_attr",
+        "web_css_capacity",
+        "web_css_count",
+        "web_css_diff",
+        "web_css_enabled",
+        "web_css_finalize",
+        "web_css_fold",
+        "web_css_init",
+        "web_css_js",
+        "web_css_motion_detect",
+        "web_css_motion_enabled",
+        "web_css_motion_event",
+        "web_css_motion_kind",
+        "web_css_motion_missing",
+        "web_css_motion_need",
+        "web_css_motion_publish",
+        "web_css_motion_request",
+        "web_css_motion_seen",
+        "web_css_motion_style",
+        "web_css_next",
+        "web_css_normalize",
+        "web_css_number",
+        "web_css_publish",
+        "web_css_replay",
+        "web_css_requests",
+        "web_css_resolve",
+        "web_css_rules",
+        "web_css_snapshot",
+        "web_css_view_share",
+        "web_css_view_site",
+        "web_events_view_declares",
+        "web_motion_emit"
+      ]
+    },
     "wasm": {
-      "calls": 1884,
-      "bytes": 256103
+      "calls": 1896,
+      "bytes": 259343
     },
     "audit_replay": "python3 -B oracle/check.py audit",
     "refused": [
@@ -133,8 +245,18 @@
       ],
       [
         "normalize",
-        "prev.order<=order",
-        "prev.order<order"
+        "key.len>13",
+        "key.len>=13"
+      ],
+      [
+        "normalize",
+        "needle: b\"/\", start: 0)>=0",
+        "needle: b\"/\", start: 0)>0"
+      ],
+      [
+        "normalize",
+        "rows.at(b).order<left.at(a).order",
+        "rows.at(b).order<=left.at(a).order"
       ],
       [
         "normalize",
@@ -183,6 +305,11 @@
       ],
       [
         "attributes",
+        " or c==13",
+        ""
+      ],
+      [
+        "attributes",
         "radix: 36",
         "radix: 2"
       ],
@@ -203,6 +330,11 @@
       ],
       [
         "state",
+        "while v>=36",
+        "while v>36"
+      ],
+      [
+        "state",
         "payload>=pool-s[4]",
         "payload>pool-s[4]"
       ],
@@ -220,253 +352,879 @@
     "kmutate": {
       "motion_files": [
         {
-          "file": "motion_files.lsrk",
-          "line": "24",
+          "became": "!=",
           "class": "1",
-          "was": "not",
-          "became": "(removed)",
+          "file": "motion_files.lsrk",
+          "line": "6",
           "result": "refused",
-          "source": "if not web_files_load(edit index:, edit bytes:, flat: inputs): return -3"
+          "source": "if flags==0 or flags==1: return 0",
+          "was": "=="
         },
         {
+          "became": "!=",
+          "class": "1",
+          "file": "motion_files.lsrk",
+          "line": "6",
+          "result": "refused",
+          "source": "if flags==0 or flags==1: return 0",
+          "was": "=="
+        },
+        {
+          "became": "true",
+          "class": "1",
+          "file": "motion_files.lsrk",
+          "line": "6",
+          "result": "refused",
+          "source": "if flags==0 or flags==1: return 0",
+          "was": "flags==0 or flags==1"
+        },
+        {
+          "became": "true",
+          "class": "1",
+          "file": "motion_files.lsrk",
+          "line": "17",
+          "result": "refused",
+          "source": "if request<0: return request",
+          "was": "request<0"
+        },
+        {
+          "became": "(removed)",
+          "class": "1",
+          "file": "motion_files.lsrk",
+          "line": "24",
+          "result": "refused",
+          "source": "if not web_files_load(edit index:, edit bytes:, flat: inputs): return -3",
+          "was": "not"
+        },
+        {
+          "became": "true",
+          "class": "1",
           "file": "motion_files.lsrk",
           "line": "29",
-          "class": "1",
-          "was": "web_files_insert(edit index:, edit bytes:, path: b\"\\x00motion.wasm\", content: hash.as_slice())==web_files_none()",
-          "became": "true",
           "result": "refused",
-          "source": "if web_files_insert(edit index:, edit bytes:, path: b\"\\x00motion.wasm\", content: hash.as_slice())==web_files_none(): return -1"
+          "source": "if web_files_insert(edit index:, edit bytes:, path: b\"\\x00motion.wasm\", content: hash.as_slice())==web_files_none(): return -4",
+          "was": "web_files_insert(edit index:, edit bytes:, path: b\"\\x00motion.wasm\", content: hash.as_slice())==web_files_none()"
+        },
+        {
+          "became": "false",
+          "class": "1",
+          "file": "motion_files.lsrk",
+          "line": "29",
+          "result": "refused",
+          "source": "if web_files_insert(edit index:, edit bytes:, path: b\"\\x00motion.wasm\", content: hash.as_slice())==web_files_none(): return -4",
+          "was": "web_files_insert(edit index:, edit bytes:, path: b\"\\x00motion.wasm\", content: hash.as_slice())==web_files_none()"
+        },
+        {
+          "became": "false",
+          "class": "1",
+          "file": "motion_files.lsrk",
+          "line": "36",
+          "reason": "The map has valid spans from load and insert and its complete stored length fits by the preceding test. web_files_store has no other error.",
+          "result": "equivalent",
+          "source": "if a<0: return a",
+          "was": "a<0"
         }
       ],
       "plan": [
         {
+          "became": "false",
+          "class": "1",
           "file": "plan.lsrk",
           "line": "55",
-          "class": "1",
-          "was": "web_nodes_keep_style(tag:, id:, written: bindings[p+4]!=0)",
-          "became": "false",
           "result": "refused",
-          "source": "if web_nodes_keep_style(tag:, id:, written: bindings[p+4]!=0): word=word|131072"
+          "source": "if web_nodes_keep_style(tag:, id:, written: bindings[p+4]!=0): word=word|131072",
+          "was": "web_nodes_keep_style(tag:, id:, written: bindings[p+4]!=0)"
         },
         {
+          "became": "true",
+          "class": "1",
           "file": "plan.lsrk",
           "line": "63",
-          "class": "1",
-          "was": "result<0 or share",
-          "became": "true",
           "result": "refused",
-          "source": "if result<0 or share: return result"
+          "source": "if result<0 or share: return result",
+          "was": "result<0 or share"
         }
       ],
       "publication": [
         {
-          "file": "publication.lsrk",
-          "line": "64",
+          "became": "false",
           "class": "1",
-          "was": "web_files_stored_len(index:)>as_u64(dst.len)",
-          "became": "true",
-          "result": "refused",
-          "source": "if web_files_stored_len(index:)>as_u64(dst.len): return -1"
+          "file": "publication.lsrk",
+          "guard_inputs": "0fec28187104f34bc376a157e74fa7adf67ac7d5e226cda8da1816b1cc038672",
+          "line": "21",
+          "result": "guard-refused",
+          "source": "if kind!=1 and kind!=2: return -3",
+          "was": "kind!=1 and kind!=2"
         },
         {
+          "became": "false",
+          "class": "1",
+          "file": "publication.lsrk",
+          "guard_inputs": "0fec28187104f34bc376a157e74fa7adf67ac7d5e226cda8da1816b1cc038672",
+          "line": "27",
+          "result": "guard-refused",
+          "source": "if start!=names.len: return -3",
+          "was": "start!=names.len"
+        },
+        {
+          "became": "false",
+          "class": "1",
+          "file": "publication.lsrk",
+          "line": "51",
+          "result": "refused",
+          "source": "if true:",
+          "was": "true"
+        },
+        {
+          "became": "true",
+          "class": "1",
+          "file": "publication.lsrk",
+          "line": "56",
+          "reason": "Starting with the full output loan skips only smaller retry sizes. Each attempt resets the per-file flags and offsets. No partial result is adopted.",
+          "result": "equivalent",
+          "source": "if room>dst.len: room=dst.len",
+          "was": "room>dst.len"
+        },
+        {
+          "became": "<=",
+          "class": "1",
+          "file": "publication.lsrk",
+          "guard_inputs": "0fec28187104f34bc376a157e74fa7adf67ac7d5e226cda8da1816b1cc038672",
+          "line": "62",
+          "result": "guard-refused",
+          "source": "if n<0: return n",
+          "was": "<"
+        },
+        {
+          "became": "true",
+          "class": "1",
           "file": "publication.lsrk",
           "line": "64",
-          "class": "1",
-          "was": ">",
-          "became": ">=",
           "result": "refused",
-          "source": "if web_files_stored_len(index:)>as_u64(dst.len): return -1"
+          "source": "if web_files_stored_len(index:)>as_u64(dst.len): return -1",
+          "was": "web_files_stored_len(index:)>as_u64(dst.len)"
+        },
+        {
+          "became": ">=",
+          "class": "1",
+          "file": "publication.lsrk",
+          "line": "64",
+          "result": "refused",
+          "source": "if web_files_stored_len(index:)>as_u64(dst.len): return -1",
+          "was": ">"
+        },
+        {
+          "became": "false",
+          "class": "1",
+          "file": "publication.lsrk",
+          "line": "64",
+          "reason": "web_files_store checks the same total incrementally and returns -1 on the first short record. The destination is scratch on refusal.",
+          "result": "equivalent",
+          "source": "if web_files_stored_len(index:)>as_u64(dst.len): return -1",
+          "was": "web_files_stored_len(index:)>as_u64(dst.len)"
         }
       ],
       "numeric": [
         {
+          "became": "!=",
+          "class": "1",
           "file": "numeric.lsrk",
           "line": "12",
-          "class": "1",
-          "was": "==",
-          "became": "!=",
           "result": "refused",
-          "source": "if f32_to_f64(f)==x:"
+          "source": "if f32_to_f64(f)==x:",
+          "was": "=="
         },
         {
+          "became": "true",
+          "class": "1",
           "file": "numeric.lsrk",
           "line": "12",
-          "class": "1",
-          "was": "f32_to_f64(f)==x",
-          "became": "true",
           "result": "refused",
-          "source": "if f32_to_f64(f)==x:"
+          "source": "if f32_to_f64(f)==x:",
+          "was": "f32_to_f64(f)==x"
         }
       ],
       "normalize": [
         {
-          "file": "normalize.lsrk",
-          "line": "84",
+          "became": "false",
           "class": "1",
-          "was": "==",
-          "became": "!=",
-          "result": "refused",
-          "source": "if c==59 and depth==0: finish=true"
+          "file": "normalize.lsrk",
+          "guard_inputs": "2640af9830241019906f911675fd15518cdf41f2c49d5876fab7e4c958f501f8",
+          "line": "6",
+          "result": "guard-refused",
+          "source": "if pos<0: return pos",
+          "was": "pos<0"
         },
         {
-          "file": "normalize.lsrk",
-          "line": "119",
-          "class": "1",
-          "was": "group==2",
           "became": "true",
+          "class": "1",
+          "file": "normalize.lsrk",
+          "line": "19",
           "result": "refused",
-          "source": "if group==2: n=web_css_put(edit dst:, pos: n, s: b\"border-radius:\")"
+          "source": "if web_css_eq(s: key, key: b\"margin\"): return 10",
+          "was": "web_css_eq(s: key, key: b\"margin\")"
+        },
+        {
+          "became": "false",
+          "class": "1",
+          "file": "normalize.lsrk",
+          "line": "21",
+          "result": "refused",
+          "source": "if web_css_eq(s: key, key: b\"gap\"): return 28",
+          "was": "web_css_eq(s: key, key: b\"gap\")"
+        },
+        {
+          "became": "false",
+          "class": "1",
+          "file": "normalize.lsrk",
+          "line": "31",
+          "result": "refused",
+          "source": "if key.len==as_u32(names[p+1]) and names.eq_at(p+2,key): return as_u32(names[p])",
+          "was": "key.len==as_u32(names[p+1]) and names.eq_at(p+2,key)"
+        },
+        {
+          "became": "or",
+          "class": "1",
+          "file": "normalize.lsrk",
+          "line": "31",
+          "result": "refused",
+          "source": "if key.len==as_u32(names[p+1]) and names.eq_at(p+2,key): return as_u32(names[p])",
+          "was": "and"
+        },
+        {
+          "became": "(removed)",
+          "class": "1",
+          "file": "normalize.lsrk",
+          "line": "43",
+          "result": "refused",
+          "source": "if not base_whitespace(as_u32(ch)):",
+          "was": "not"
+        },
+        {
+          "became": ">=",
+          "class": "1",
+          "file": "normalize.lsrk",
+          "line": "57",
+          "result": "refused",
+          "source": "if bit>=6 and bit<=13 and key.len>7: return bit-6",
+          "was": ">"
+        },
+        {
+          "became": ">",
+          "class": "1",
+          "file": "normalize.lsrk",
+          "line": "57",
+          "result": "refused",
+          "source": "if bit>=6 and bit<=13 and key.len>7: return bit-6",
+          "was": ">="
+        },
+        {
+          "became": "<",
+          "class": "1",
+          "file": "normalize.lsrk",
+          "line": "58",
+          "result": "refused",
+          "source": "if bit>=49 and bit<=52 and key.len>13: return bit-41",
+          "was": "<="
+        },
+        {
+          "became": "or",
+          "class": "1",
+          "file": "normalize.lsrk",
+          "line": "59",
+          "result": "refused",
+          "source": "if bit>=28 and bit<=29 and key.len>3: return bit-16",
+          "was": "and"
+        },
+        {
+          "became": "false",
+          "class": "1",
+          "file": "normalize.lsrk",
+          "line": "59",
+          "result": "refused",
+          "source": "if bit>=28 and bit<=29 and key.len>3: return bit-16",
+          "was": "bit>=28 and bit<=29 and key.len>3"
+        },
+        {
+          "became": "false",
+          "class": "1",
+          "file": "normalize.lsrk",
+          "line": "69",
+          "result": "refused",
+          "source": "while width<count:",
+          "was": "width<count"
+        },
+        {
+          "became": "true",
+          "class": "1",
+          "file": "normalize.lsrk",
+          "guard_inputs": "2640af9830241019906f911675fd15518cdf41f2c49d5876fab7e4c958f501f8",
+          "line": "76",
+          "result": "guard-refused",
+          "source": "if not left.push(rows.at(lo)): return false",
+          "was": "false"
+        },
+        {
+          "became": "true",
+          "class": "1",
+          "file": "normalize.lsrk",
+          "line": "76",
+          "result": "refused",
+          "source": "if not left.push(rows.at(lo)): return false",
+          "was": "not left.push(rows.at(lo))"
+        },
+        {
+          "became": "false",
+          "class": "1",
+          "file": "normalize.lsrk",
+          "line": "76",
+          "result": "refused",
+          "source": "if not left.push(rows.at(lo)): return false",
+          "was": "not left.push(rows.at(lo))"
+        },
+        {
+          "became": "false",
+          "class": "1",
+          "file": "normalize.lsrk",
+          "line": "82",
+          "result": "refused",
+          "source": "while a<width:",
+          "was": "a<width"
+        },
+        {
+          "became": "or",
+          "class": "1",
+          "file": "normalize.lsrk",
+          "line": "83",
+          "result": "refused",
+          "source": "if b<end and rows.at(b).order<left.at(a).order:",
+          "was": "and"
+        },
+        {
+          "became": "false",
+          "class": "1",
+          "file": "normalize.lsrk",
+          "line": "93",
+          "result": "refused",
+          "source": "return true",
+          "was": "true"
+        },
+        {
+          "became": "false",
+          "class": "1",
+          "file": "normalize.lsrk",
+          "line": "102",
+          "result": "refused",
+          "source": "while true:",
+          "was": "true"
+        },
+        {
+          "became": "false",
+          "class": "1",
+          "file": "normalize.lsrk",
+          "line": "108",
+          "result": "refused",
+          "source": "if c==92 and i+1<body.len:",
+          "was": "c==92 and i+1<body.len"
+        },
+        {
+          "became": "<=",
+          "class": "1",
+          "file": "normalize.lsrk",
+          "line": "108",
+          "result": "refused",
+          "source": "if c==92 and i+1<body.len:",
+          "was": "<"
+        },
+        {
+          "became": "!=",
+          "class": "1",
+          "file": "normalize.lsrk",
+          "line": "115",
+          "result": "refused",
+          "source": "if c==40: depth+=1",
+          "was": "=="
+        },
+        {
+          "became": "true",
+          "class": "1",
+          "file": "normalize.lsrk",
+          "line": "116",
+          "result": "refused",
+          "source": "if c==41 and depth>0: depth-=1",
+          "was": "c==41 and depth>0"
+        },
+        {
+          "became": "!=",
+          "class": "1",
+          "file": "normalize.lsrk",
+          "line": "117",
+          "result": "refused",
+          "source": "if c==59 and depth==0: finish=true",
+          "was": "=="
+        },
+        {
+          "became": "!=",
+          "class": "1",
+          "file": "normalize.lsrk",
+          "line": "117",
+          "result": "refused",
+          "source": "if c==59 and depth==0: finish=true",
+          "was": "=="
+        },
+        {
+          "became": "(removed)",
+          "class": "1",
+          "file": "normalize.lsrk",
+          "line": "126",
+          "result": "refused",
+          "source": "if not rows.push(row): return false",
+          "was": "not"
+        },
+        {
+          "became": "true",
+          "class": "1",
+          "file": "normalize.lsrk",
+          "line": "127",
+          "result": "refused",
+          "source": "if i==body.len: break",
+          "was": "i==body.len"
+        },
+        {
+          "became": "!=",
+          "class": "1",
+          "file": "normalize.lsrk",
+          "line": "127",
+          "result": "refused",
+          "source": "if i==body.len: break",
+          "was": "=="
+        },
+        {
+          "became": "or",
+          "class": "1",
+          "file": "normalize.lsrk",
+          "line": "134",
+          "result": "refused",
+          "source": "return a.count==b.count and body.eq_at(a.start,body.tail(b.start).take(b.count))",
+          "was": "and"
+        },
+        {
+          "became": "false",
+          "class": "1",
+          "file": "normalize.lsrk",
+          "line": "143",
+          "result": "refused",
+          "source": "if group==0: n=web_css_put(edit dst:, pos: n, s: b\"padding:\")",
+          "was": "group==0"
+        },
+        {
+          "became": "false",
+          "class": "1",
+          "file": "normalize.lsrk",
+          "line": "145",
+          "result": "refused",
+          "source": "if group==2: n=web_css_put(edit dst:, pos: n, s: b\"border-radius:\")",
+          "was": "group==2"
+        },
+        {
+          "became": "false",
+          "class": "1",
+          "file": "normalize.lsrk",
+          "line": "151",
+          "result": "refused",
+          "source": "if web_css_same(body:, a: vals[i+1], b: vals[i+3]):",
+          "was": "web_css_same(body:, a: vals[i+1], b: vals[i+3])"
+        },
+        {
+          "became": "==",
+          "class": "1",
+          "file": "normalize.lsrk",
+          "line": "166",
+          "result": "refused",
+          "source": "if base_validate(prefix)!=as_u64(prefix.len) or base_validate(body)!=as_u64(body.len): return -2",
+          "was": "!="
+        },
+        {
+          "became": "and",
+          "class": "1",
+          "file": "normalize.lsrk",
+          "guard_inputs": "2640af9830241019906f911675fd15518cdf41f2c49d5876fab7e4c958f501f8",
+          "line": "168",
+          "result": "guard-refused",
+          "source": "if n<0 or body.len==0: return n",
+          "was": "or"
+        },
+        {
+          "became": ">",
+          "class": "1",
+          "file": "normalize.lsrk",
+          "line": "187",
+          "result": "refused",
+          "source": "if base_find(s: body.tail(v.start).take(v.count), needle: b\"/\", start: 0)>=0: fold[2]=0",
+          "was": ">="
+        },
+        {
+          "became": "!=",
+          "class": "1",
+          "file": "normalize.lsrk",
+          "line": "188",
+          "result": "refused",
+          "source": "if (ready&12288)==12288 and web_css_same(body:, a: vals[12], b: vals[13]): fold[3]=1",
+          "was": "=="
+        },
+        {
+          "became": "true",
+          "class": "1",
+          "file": "normalize.lsrk",
+          "line": "194",
+          "result": "refused",
+          "source": "if row.order==49: group=2",
+          "was": "row.order==49"
+        },
+        {
+          "became": "or",
+          "class": "1",
+          "file": "normalize.lsrk",
+          "line": "199",
+          "result": "refused",
+          "source": "if row.slot<14 and fold[row.slot/4]!=0: continue",
+          "was": "and"
+        },
+        {
+          "became": "==",
+          "class": "1",
+          "file": "normalize.lsrk",
+          "line": "199",
+          "result": "refused",
+          "source": "if row.slot<14 and fold[row.slot/4]!=0: continue",
+          "was": "!="
+        },
+        {
+          "became": "<=",
+          "class": "1",
+          "file": "normalize.lsrk",
+          "line": "199",
+          "result": "refused",
+          "source": "if row.slot<14 and fold[row.slot/4]!=0: continue",
+          "was": "<"
         }
       ],
       "properties": [],
       "motion": [
         {
+          "became": "and",
+          "class": "1",
           "file": "motion.lsrk",
           "line": "8",
-          "class": "1",
-          "was": "or",
-          "became": "and",
           "result": "refused",
-          "source": "return kind==10 or kind==11 or kind==15 or kind==16 or kind==17 or kind==82 or kind==85 or kind==86"
+          "source": "return kind==10 or kind==11 or kind==15 or kind==16 or kind==17 or kind==82 or kind==85 or kind==86",
+          "was": "or"
         },
         {
+          "became": "true",
+          "class": "1",
           "file": "motion.lsrk",
           "line": "81",
-          "class": "1",
-          "was": "id==1",
-          "became": "true",
           "result": "refused",
-          "source": "if id==1: n=web_css_put(edit dst:, pos: n, s: b\"height\")"
+          "source": "if id==1: n=web_css_put(edit dst:, pos: n, s: b\"height\")",
+          "was": "id==1"
         }
       ],
       "runtime": [
         {
+          "became": "true",
+          "class": "1",
           "file": "runtime.lsrk",
           "line": "19",
-          "class": "1",
-          "was": "photo",
-          "became": "true",
           "result": "refused",
-          "source": "if photo:"
+          "source": "if photo:",
+          "was": "photo"
         },
         {
+          "became": "true",
+          "class": "1",
           "file": "runtime.lsrk",
           "line": "58",
-          "class": "1",
-          "was": "photo",
-          "became": "true",
           "result": "refused",
-          "source": "if photo:"
+          "source": "if photo:",
+          "was": "photo"
         }
       ],
       "exports": [
         {
+          "became": "!=",
+          "class": "1",
           "file": "exports.lsrk",
           "line": "17",
-          "class": "1",
-          "was": "==",
-          "became": "!=",
           "result": "refused",
-          "source": "if (needed&bit)==0: continue"
+          "source": "if (needed&bit)==0: continue",
+          "was": "=="
         },
         {
+          "became": "true",
+          "class": "1",
           "file": "exports.lsrk",
           "line": "18",
-          "class": "1",
-          "was": "bit==128 and kind!=2",
-          "became": "true",
           "result": "refused",
-          "source": "if bit==128 and kind!=2: continue"
+          "source": "if bit==128 and kind!=2: continue",
+          "was": "bit==128 and kind!=2"
         }
       ],
       "javascript": [
         {
+          "became": "true",
+          "class": "1",
           "file": "javascript.lsrk",
           "line": "36",
-          "class": "1",
-          "was": "pending",
-          "became": "true",
           "result": "refused",
-          "source": "if pending:"
+          "source": "if pending:",
+          "was": "pending"
         },
         {
+          "became": "false",
+          "class": "1",
+          "file": "javascript.lsrk",
+          "line": "36",
+          "result": "refused",
+          "source": "if pending:",
+          "was": "pending"
+        },
+        {
+          "became": ">=",
+          "class": "1",
           "file": "javascript.lsrk",
           "line": "46",
-          "class": "1",
-          "was": ">",
-          "became": ">=",
           "result": "refused",
-          "source": "if prefix>live or live>ends.len or hoist>2: return -3"
+          "source": "if prefix>live or live>ends.len or hoist>2: return -3",
+          "was": ">"
+        },
+        {
+          "became": ">=",
+          "class": "1",
+          "file": "javascript.lsrk",
+          "line": "56",
+          "result": "refused",
+          "source": "if ends[i]<start or ends[i]>text.len: return -3",
+          "was": ">"
+        },
+        {
+          "became": "true",
+          "class": "1",
+          "file": "javascript.lsrk",
+          "line": "58",
+          "result": "refused",
+          "source": "if base_validate(part)!=as_u64(part.len): return -2",
+          "was": "base_validate(part)!=as_u64(part.len)"
+        },
+        {
+          "became": "or",
+          "class": "1",
+          "file": "javascript.lsrk",
+          "line": "74",
+          "result": "refused",
+          "source": "if hoist==1 and live==ends.len:",
+          "was": "and"
+        },
+        {
+          "became": "or",
+          "class": "1",
+          "file": "javascript.lsrk",
+          "line": "77",
+          "result": "refused",
+          "source": "if hoist==2 and live<ends.len and length>0:",
+          "was": "and"
+        },
+        {
+          "became": "false",
+          "class": "1",
+          "file": "javascript.lsrk",
+          "guard_inputs": "5c3b8a2a61d1ed36a145cf2864621e1ecb3f785e2193738b911bfaa589da9dea",
+          "line": "81",
+          "result": "guard-refused",
+          "source": "if extra<0: return extra",
+          "was": "extra<0"
         }
       ],
       "attributes": [
         {
+          "became": "false",
+          "class": "1",
           "file": "attributes.lsrk",
           "line": "17",
-          "class": "1",
-          "was": "v==0",
-          "became": "false",
           "result": "refused",
-          "source": "if v==0: break"
+          "source": "if v==0: break",
+          "was": "v==0"
         },
         {
+          "became": "true",
+          "class": "1",
+          "file": "attributes.lsrk",
+          "line": "17",
+          "result": "refused",
+          "source": "if v==0: break",
+          "was": "v==0"
+        },
+        {
+          "became": "true",
+          "class": "1",
+          "file": "attributes.lsrk",
+          "line": "39",
+          "result": "refused",
+          "source": "if not web_css_space(edit buf:, n: size): return -4",
+          "was": "not web_css_space(edit buf:, n: size)"
+        },
+        {
+          "became": "!=",
+          "class": "1",
           "file": "attributes.lsrk",
           "line": "59",
-          "class": "1",
-          "was": "==",
-          "became": "!=",
           "result": "refused",
-          "source": "if tag==72 or tag==80:"
+          "source": "if tag==72 or tag==80:",
+          "was": "=="
+        },
+        {
+          "became": "true",
+          "class": "1",
+          "file": "attributes.lsrk",
+          "line": "147",
+          "result": "refused",
+          "source": "if n<0: return n",
+          "was": "n<0"
+        },
+        {
+          "became": "true",
+          "class": "1",
+          "file": "attributes.lsrk",
+          "line": "158",
+          "result": "refused",
+          "source": "if not web_css_space(edit buf:, n: text.len): return -4",
+          "was": "not web_css_space(edit buf:, n: text.len)"
+        },
+        {
+          "became": "true",
+          "class": "1",
+          "file": "attributes.lsrk",
+          "line": "171",
+          "result": "refused",
+          "source": "if added>=0:",
+          "was": "added>=0"
+        },
+        {
+          "became": "==",
+          "class": "1",
+          "file": "attributes.lsrk",
+          "line": "188",
+          "result": "refused",
+          "source": "if start!=text.len: return -3",
+          "was": "!="
         }
       ],
       "resolve": [
         {
+          "became": "<=",
+          "class": "1",
+          "diagnostic": "expected exclusive upper bound '..<'",
           "file": "resolve.lsrk",
           "line": "58",
-          "class": "1",
-          "was": "<",
-          "became": "<=",
           "result": "syntax",
           "source": "for j in 0..<offsets.len:",
-          "diagnostic": "expected exclusive upper bound '..<'"
+          "was": "<"
         },
         {
+          "became": "false",
+          "class": "1",
           "file": "resolve.lsrk",
           "line": "108",
-          "class": "1",
-          "was": "pairs",
-          "became": "false",
           "result": "refused",
-          "source": "if pairs:"
+          "source": "if pairs:",
+          "was": "pairs"
         },
         {
+          "became": "true",
+          "class": "1",
           "file": "resolve.lsrk",
           "line": "162",
-          "class": "1",
-          "was": "a>b or b>text.len",
-          "became": "true",
           "result": "refused",
-          "source": "if a>b or b>text.len: return -3"
+          "source": "if a>b or b>text.len: return -3",
+          "was": "a>b or b>text.len"
         }
       ],
       "state": [
         {
-          "file": "state.lsrk",
-          "line": "9",
+          "became": "false",
           "class": "1",
-          "was": "and",
-          "became": "or",
-          "result": "refused",
-          "source": "return enabled and not (split and region)"
+          "file": "state.lsrk",
+          "guard_inputs": "eab7d737d79b0ab7ef93a1dfa840283f7210216c756f5f7f4f28f750cee8e3e5",
+          "line": "45",
+          "result": "guard-refused",
+          "source": "if not web_css_header(s) or s[4]>data.len: return false",
+          "was": "not web_css_header(s) or s[4]>data.len"
         },
         {
-          "file": "state.lsrk",
-          "line": "99",
+          "became": "true",
           "class": "1",
-          "was": "==",
-          "became": "!=",
+          "file": "state.lsrk",
+          "line": "65",
           "result": "refused",
-          "source": "if s[0]==0 or s[1]!=0: return 0"
+          "source": "if base_validate(strings)!=as_u64(strings.len): return -2",
+          "was": "base_validate(strings)!=as_u64(strings.len)"
+        },
+        {
+          "became": "==",
+          "class": "1",
+          "file": "state.lsrk",
+          "line": "81",
+          "result": "refused",
+          "source": "if blockers!=0: s[0]=0",
+          "was": "!="
+        },
+        {
+          "became": "false",
+          "class": "1",
+          "file": "state.lsrk",
+          "guard_inputs": "eab7d737d79b0ab7ef93a1dfa840283f7210216c756f5f7f4f28f750cee8e3e5",
+          "line": "126",
+          "result": "guard-refused",
+          "source": "if s[0]==0 or s[1]!=0: return true",
+          "was": "s[0]==0 or s[1]!=0"
+        },
+        {
+          "became": "true",
+          "class": "1",
+          "file": "state.lsrk",
+          "guard_inputs": "eab7d737d79b0ab7ef93a1dfa840283f7210216c756f5f7f4f28f750cee8e3e5",
+          "line": "141",
+          "result": "guard-refused",
+          "source": "if id<s[3]:",
+          "was": "id<s[3]"
+        },
+        {
+          "became": "true",
+          "class": "1",
+          "file": "state.lsrk",
+          "guard_inputs": "eab7d737d79b0ab7ef93a1dfa840283f7210216c756f5f7f4f28f750cee8e3e5",
+          "line": "183",
+          "result": "guard-refused",
+          "source": "if not left.push(rows.at(lo)): return false",
+          "was": "false"
+        },
+        {
+          "became": "true",
+          "class": "1",
+          "file": "state.lsrk",
+          "line": "214",
+          "result": "refused",
+          "source": "if not web_css_sort_classes(s:, data:, edit rows: order): return -4",
+          "was": "not web_css_sort_classes(s:, data:, edit rows: order)"
+        },
+        {
+          "became": "<=",
+          "class": "1",
+          "file": "state.lsrk",
+          "line": "230",
+          "result": "refused",
+          "source": "if sizes.len<3: return -1",
+          "was": "<"
         }
       ]
     },
@@ -474,68 +1232,32 @@
       "motion_files": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "plan": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "publication": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "numeric": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "numeric": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "normalize": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "properties": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "motion": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-      "runtime": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-      "exports": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "motion": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "runtime": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "exports": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "javascript": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "attributes": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "resolve": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-      "state": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
+      "resolve": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "state": "3214567e49a7c269f30b969994aa3e2fde1541a2"
     },
-    "adapter_bypasses_refused": [
-      "view_share",
-      "requests",
-      "view_site",
-      "publish",
-      "motion_request",
-      "motion_publish"
-    ]
+    "mutation_inputs": {
+      "motion_files": "673fa5475d7d7d72713a2eb4883e1ea3c365ce11265f2b9b58843bcc87be874a",
+      "plan": "a9cef07b238eff29a21e0e6162d8092e1ea7bfc072fdcf2afcbfbebbe2a1b6c1",
+      "publication": "72bca76d2e54273ee400f3c59813f09a31532e0bb1e180c25ef5e88e920064a6",
+      "numeric": "1072d6cea5f4cf9d13ad5dcef3753a9b34440141a9833451b2d32cebce7ddb59",
+      "normalize": "e31c4aaa14f1dd9becc425eccb67669db0d6ff7a2df56d6e83bfe164863d627b",
+      "properties": "a1f5dd40c63ba7a08c64aa0b2e9e09c5aa2db5f2c55778de5dd349e58e311488",
+      "motion": "910485bfd11cbd229dba4f9f653b7eb6fade25a36a623951f8d042a3dc15a394",
+      "runtime": "c1896722b183903f6d65bb4d3ffba598981c08e1db84a5752803b699c8590fc9",
+      "exports": "a56fc21ad557608c3da05d21555d548c8b2a5d4330cac5e97e18ff4fe08cc6bf",
+      "javascript": "65c2dbf34a992f8619a64c7ba2e7e74fb5b4b66dca5b7b8dc3193addd18953f1",
+      "attributes": "a7d381e6cba41671fb52abed1f646325fae2acedb20049073dd5846d9fc5e44a",
+      "resolve": "1332245a23dfb48b31d6d7292f676bd4b77eabbbd3fe82349e046e9cdb426e16",
+      "state": "1ac2b95b58fd2cb59addffced967b63740ac124e74a4a1e77fba28285091d849"
+    }
   },
-  "source_sha256": "837b7255aa37cbc28d8f3df36fefe05f337c956ae588c3e603a4026d20d8481c",
-  "rung3": {
-    "commands": [
-      "rustc --edition=2021 -O --crate-name webcss_k --crate-type=rlib webcss.rs -L . -lstatic=webcss -o libwebcss_k.rlib",
-      "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib -- css_sheet:: motion::"
-    ],
-    "modules": {
-      "exit": 0,
-      "targets": 1,
-      "passed": 4,
-      "failed": 0,
-      "ignored": 0,
-      "failures": [],
-      "observed": 4,
-      "no_direct_observation": []
-    },
-    "scope": "Source module tests only. Full web and dependent results remain blocked."
-  },
-  "earlier_css_integration": {
-    "commands": [
-      "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib -- css_sheet:: motion::",
-      "cargo test --offline --locked --no-fail-fast -p exact-static-web --test shadow"
-    ],
-    "modules": {
-      "exit": 0,
-      "targets": 1,
-      "passed": 4,
-      "failed": 0,
-      "ignored": 0,
-      "failures": [],
-      "observed": 4,
-      "no_direct_observation": []
-    },
-    "css-shadow": {
-      "exit": 0,
-      "targets": 1,
-      "passed": 19,
-      "failed": 0,
-      "ignored": 0,
-      "failures": []
-    },
-    "source_sha256": "c8276343fa22fecda34857f30753c6890833087d6a8ce005895c430d90606b52",
-    "scope": "CSS-only build before the motion map change. See 007a7bb8f1 for the corresponding differential."
-  }
+  "source_sha256": "d87b123cdc52dc1ba5305be03d4cefedd18203e6623c75692f226bfd603eba78"
 }

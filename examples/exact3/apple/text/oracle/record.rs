@@ -12,6 +12,21 @@ fn main() {
         let height=edge(i/16,seed.rotate_left(19));
         let x=edge(i/9,seed.rotate_left(11));
         let dy=edge(i/7,seed.rotate_left(5));
+        // The increment is finite. Rust quiets a signalling input and
+        // retains its low payload bits on this native target.
+        let block=seed as i32;
+        let raw=seed.rotate_left(17) as i32;
+        let h=block.saturating_add(raw) as f32/64.;
+        let mut progress=[y,i,0,0,0];
+        assert!(k::apple_text_place(&mut progress,block,raw,seed).unwrap());
+        let mut cursor_y=f32::from_bits(y);
+        cursor_y+=h+STRESS_PARAGRAPH_GAP;
+        let actual=f32::from_bits(progress[0]);
+        if cursor_y.is_nan() {
+            assert!(actual.is_nan());
+            assert_eq!(progress[0],y|0x00400000,"cursor payload i={i} y={y:x}");
+        } else {assert_eq!(progress[0],cursor_y.to_bits(),"i={i} y={y:x}");}
+        assert_eq!(&progress[1..],&[i.saturating_add(seed),0,y,h.to_bits()]);
         let row=[1,seed,4,seed>>1,64,1];
         let glyphs=[seed%5,seed%100000,seed,seed/2,x,dy];
         let line=Line{origin:Unit(1),block:Unit(seed as i32),baseline:Unit(4),used:Unit((seed>>1) as i32),

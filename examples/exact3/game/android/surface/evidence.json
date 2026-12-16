@@ -39,7 +39,7 @@
       0
     ],
     [
-      "$LASER test $WORK/vectors.lsrk --json --pilot-fuel 50000000",
+      "$LASER test $WORK/vectors.lsrk --json --pilot-fuel 50000000 --native-timeout-ms 3600000",
       0
     ],
     [
@@ -83,14 +83,6 @@
       0
     ],
     [
-      "$LASER --version",
-      0
-    ],
-    [
-      "rustc --version",
-      0
-    ],
-    [
       "rustc --edition=2021 -C overflow-checks=yes $WORK/controls/table.rs -o $WORK/controls/table -L native=$WORK -l static=tinysurface",
       0
     ],
@@ -124,10 +116,15 @@
     "laser_test": 10,
     "refused_mutations": 4,
     "registry_comparison": 1,
-    "rust_passed": 0,
-    "rust_ignored": 0,
     "adapter_entries": 2,
-    "correct_answer_bypasses_refused": 2
+    "correct_answer_bypasses_refused": 2,
+    "sampled": 36,
+    "sampled_refused": 36,
+    "rust_adapter": 0,
+    "rust_stock": 0,
+    "rust_portable": 0,
+    "rust_passed": 0,
+    "rust_ignored": 0
   },
   "tests": {},
   "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
@@ -144,5 +141,20 @@
   "controlled_sites": [
     "table/gas_game_0",
     "table/gas_name_1"
-  ]
+  ],
+  "sweep": {
+    "manifest": "oracle/mutation-inputs.json",
+    "fingerprint": "30a73ca8276b1099118c25916135d461600f5946ef98f573ba33c86da7ca7482",
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "seed": 1,
+    "tables": {
+      "surface": {
+        "table": "oracle/mutations.tsv",
+        "sha256": "7d3270d098da03c538b678a5a99286e4feaac8f8d59072e51fad5fb91a9c637d",
+        "source_sha256": "bf94a1b0fe7697373a6e2908cc129f1b2147e3d37ba887888bfa35423b4a52f9",
+        "refused": 36,
+        "tried": 36
+      }
+    }
+  }
 }

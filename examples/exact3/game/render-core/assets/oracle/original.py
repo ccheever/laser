@@ -1,3 +1,4 @@
+from pathlib import Path
 """Extract the reference decisions with their actual format methods."""
 def prepare(work,src):
     g=(src/'records/geometry.rs').read_text()
@@ -83,3 +84,28 @@ fn upload(array:&Array,write:LayerWrite,rows:u32,first:bool,mip_offset:usize,pix
     original+=cut('        for row in write.row..write.row + rows','        let y_px = write.row * bh;')
     original+='w.bytes}\n'
     (work/'original.rs').write_text(original)
+    users=g[g.index('pub(crate) enum WorldUsers'):g.index('/// Which views')]
+    draw=g[g.index('        for plan in planned.iter()'):g.index('        let old = self.drawn')]
+    with (work/'traces.rs').open('a') as f:
+        f.write("""
+type ViewKey = u32;
+#[derive(Default)]
+struct RenderCounters {geometry_user_set_ops:u64,geometry_user_sets:[u64;2]}
+struct Batch {geometry:u32, scope:Option<u32>, live:bool}
+impl Batch { fn emits(&self)->bool {self.live} }
+struct Plan {producer:usize,batches:Vec<Batch>}
+fn recording(planned:&[Vec<Plan>])->Vec<(u32,u32)> {
+    let mut now=Vec::new();
+"""+draw+"now\n}\n"+users)
+    mip=producer[producer.index('impl Array {'):producer.index('impl Registered {',producer.index('impl Array {'))]
+    stream=cut('fn rewrite_layers<const MIPS:', 'impl Renderer {')
+    with (work/'traces.rs').open('a') as f:
+        f.write('mod queue { use super::{LayerWrite,Format,Rect,row};\n')
+        f.write((Path(__file__).parent/'queue.rs').read_text()+mip+stream+'}\n')
+    poses=(src/'poses.rs').read_text()
+    keys=poses[poses.index('pub(crate) type Scope ='):poses.index('/// Set in the number')]
+    views=g[g.index('pub(crate) enum WorldUsers'):g.index('/// Wakes the views whose last frames drew a producer')]
+    (work/'world.rs').write_text(keys+views)
+    (work/'world_driver.rs').write_bytes((Path(__file__).parent/'world.rs').read_bytes())
+    for name,file in [('layer_driver','layer_driver'),('overflow','overflow'),('transfer','adapter/transfer')]:
+        (work/(name+'.rs')).write_bytes((Path(__file__).parent/(file+'.rs')).read_bytes())

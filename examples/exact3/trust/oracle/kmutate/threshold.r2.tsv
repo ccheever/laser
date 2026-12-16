@@ -1,0 +1,113 @@
+file	line	class	was	became	result	seconds	source
+threshold.lsrk	5	3	0	1	SURVIVED	98	r[0]=as_u64(code)
+threshold.lsrk	14	1	code==1	false	refused	92	if code==1: return trust_fail(edit r:,code:,role:,a: as_u64(limit),b: 0,c: 0)
+threshold.lsrk	14	3	1	2	refused	100	if code==1: return trust_fail(edit r:,code:,role:,a: as_u64(limit),b: 0,c: 0)
+threshold.lsrk	14	3	1	0	refused	99	if code==1: return trust_fail(edit r:,code:,role:,a: as_u64(limit),b: 0,c: 0)
+threshold.lsrk	14	3	0	1	refused	101	if code==1: return trust_fail(edit r:,code:,role:,a: as_u64(limit),b: 0,c: 0)
+threshold.lsrk	14	3	0	1	refused	101	if code==1: return trust_fail(edit r:,code:,role:,a: as_u64(limit),b: 0,c: 0)
+threshold.lsrk	15	1	or	and	refused	82	if code==20 or code==21 or code==31 or code==33 or code==35:
+threshold.lsrk	15	1	or	and	refused	82	if code==20 or code==21 or code==31 or code==33 or code==35:
+threshold.lsrk	15	1	or	and	refused	82	if code==20 or code==21 or code==31 or code==33 or code==35:
+threshold.lsrk	15	1	or	and	refused	83	if code==20 or code==21 or code==31 or code==33 or code==35:
+threshold.lsrk	15	1	code==20 or code==21 or code==31 or code==33 or code==35	false	refused	92	if code==20 or code==21 or code==31 or code==33 or code==35:
+threshold.lsrk	15	3	20	21	refused	103	if code==20 or code==21 or code==31 or code==33 or code==35:
+threshold.lsrk	15	3	20	19	refused	101	if code==20 or code==21 or code==31 or code==33 or code==35:
+threshold.lsrk	15	3	21	22	refused	96	if code==20 or code==21 or code==31 or code==33 or code==35:
+threshold.lsrk	15	3	21	20	refused	96	if code==20 or code==21 or code==31 or code==33 or code==35:
+threshold.lsrk	15	3	31	32	refused	96	if code==20 or code==21 or code==31 or code==33 or code==35:
+threshold.lsrk	15	3	31	30	refused	88	if code==20 or code==21 or code==31 or code==33 or code==35:
+threshold.lsrk	15	3	33	34	refused	88	if code==20 or code==21 or code==31 or code==33 or code==35:
+threshold.lsrk	15	3	33	32	refused	87	if code==20 or code==21 or code==31 or code==33 or code==35:
+threshold.lsrk	15	3	35	36	refused	84	if code==20 or code==21 or code==31 or code==33 or code==35:
+threshold.lsrk	15	3	35	34	refused	84	if code==20 or code==21 or code==31 or code==33 or code==35:
+threshold.lsrk	16	3	0	1	refused	83	return trust_fail(edit r:,code:,role: 0,a: 0,b: 0,c: 0)
+threshold.lsrk	16	3	0	1	refused	82	return trust_fail(edit r:,code:,role: 0,a: 0,b: 0,c: 0)
+threshold.lsrk	16	3	0	1	refused	83	return trust_fail(edit r:,code:,role: 0,a: 0,b: 0,c: 0)
+threshold.lsrk	16	3	0	1	refused	83	return trust_fail(edit r:,code:,role: 0,a: 0,b: 0,c: 0)
+threshold.lsrk	25	1	answers.len==0	false	refused	61	if answers.len==0:
+threshold.lsrk	25	3	0	1	refused	263	if answers.len==0:
+threshold.lsrk	26	1	trust_ed25519(key:,msg:,sig:)	true	refused	62	if trust_ed25519(key:,msg:,sig:): return 1
+threshold.lsrk	26	1	trust_ed25519(key:,msg:,sig:)	false	refused	62	if trust_ed25519(key:,msg:,sig:): return 1
+threshold.lsrk	26	3	1	2	refused	69	if trust_ed25519(key:,msg:,sig:): return 1
+threshold.lsrk	26	3	1	0	refused	70	if trust_ed25519(key:,msg:,sig:): return 1
+threshold.lsrk	27	3	0	1	refused	76	return 0
+threshold.lsrk	29	1	p==answers.len	false	refused	91	if p==answers.len:
+threshold.lsrk	30	3	0	1	refused	76	let _=trust_copy(edit dst:,p: 0,src: key,at: 0,n: 32)
+threshold.lsrk	30	3	0	1	refused	77	let _=trust_copy(edit dst:,p: 0,src: key,at: 0,n: 32)
+threshold.lsrk	30	3	32	33	refused	78	let _=trust_copy(edit dst:,p: 0,src: key,at: 0,n: 32)
+threshold.lsrk	30	3	32	31	refused	78	let _=trust_copy(edit dst:,p: 0,src: key,at: 0,n: 32)
+threshold.lsrk	31	3	32	33	refused	79	let _=trust_copy(edit dst:,p: 32,src: sig,at: 0,n: 64)
+threshold.lsrk	31	3	32	31	refused	78	let _=trust_copy(edit dst:,p: 32,src: sig,at: 0,n: 64)
+threshold.lsrk	31	3	0	1	refused	88	let _=trust_copy(edit dst:,p: 32,src: sig,at: 0,n: 64)
+threshold.lsrk	31	3	64	65	refused	87	let _=trust_copy(edit dst:,p: 32,src: sig,at: 0,n: 64)
+threshold.lsrk	31	3	64	63	refused	92	let _=trust_copy(edit dst:,p: 32,src: sig,at: 0,n: 64)
+threshold.lsrk	32	3	96	97	refused	93	let _=trust_copy(edit dst:,p: 96,src: msg,at: 0,n: msg.len)
+threshold.lsrk	32	3	96	95	refused	94	let _=trust_copy(edit dst:,p: 96,src: msg,at: 0,n: msg.len)
+threshold.lsrk	32	3	0	1	refused	94	let _=trust_copy(edit dst:,p: 96,src: msg,at: 0,n: msg.len)
+threshold.lsrk	33	3	2	3	refused	99	r[2]=as_u64(msg.len)
+threshold.lsrk	33	3	2	1	refused	99	r[2]=as_u64(msg.len)
+threshold.lsrk	35	3	3	4	refused	100	r[3]=0
+threshold.lsrk	35	3	3	2	refused	96	r[3]=0
+threshold.lsrk	35	3	0	1	refused	97	r[3]=0
+threshold.lsrk	36	1	==	!=	refused	81	if r[14]==0: r[3]=1
+threshold.lsrk	36	1	r[14]==0	true	refused	91	if r[14]==0: r[3]=1
+threshold.lsrk	36	1	r[14]==0	false	refused	91	if r[14]==0: r[3]=1
+threshold.lsrk	36	3	14	15	refused	93	if r[14]==0: r[3]=1
+threshold.lsrk	36	3	14	13	refused	92	if r[14]==0: r[3]=1
+threshold.lsrk	36	3	0	1	refused	92	if r[14]==0: r[3]=1
+threshold.lsrk	36	3	3	4	refused	92	if r[14]==0: r[3]=1
+threshold.lsrk	36	3	3	2	refused	92	if r[14]==0: r[3]=1
+threshold.lsrk	36	3	1	2	refused	91	if r[14]==0: r[3]=1
+threshold.lsrk	36	3	1	0	refused	92	if r[14]==0: r[3]=1
+threshold.lsrk	37	3	98	99	refused	92	return 98
+threshold.lsrk	37	3	98	97	refused	92	return 98
+threshold.lsrk	38	1	>	>=	SURVIVED	78	if p>answers.len or answers.len-p<97+msg.len or answers[p]>1: return 99
+threshold.lsrk	38	1	or	and	refused	83	if p>answers.len or answers.len-p<97+msg.len or answers[p]>1: return 99
+threshold.lsrk	38	1	or	and	refused	83	if p>answers.len or answers.len-p<97+msg.len or answers[p]>1: return 99
+threshold.lsrk	38	2	-	+	SURVIVED	92	if p>answers.len or answers.len-p<97+msg.len or answers[p]>1: return 99
+threshold.lsrk	38	1	p>answers.len or answers.len-p<97+msg.len or answers[p]>1	false	refused	81	if p>answers.len or answers.len-p<97+msg.len or answers[p]>1: return 99
+threshold.lsrk	38	3	97	96	SURVIVED	91	if p>answers.len or answers.len-p<97+msg.len or answers[p]>1: return 99
+threshold.lsrk	38	3	1	2	refused	91	if p>answers.len or answers.len-p<97+msg.len or answers[p]>1: return 99
+threshold.lsrk	38	3	99	100	refused	92	if p>answers.len or answers.len-p<97+msg.len or answers[p]>1: return 99
+threshold.lsrk	38	3	99	98	refused	92	if p>answers.len or answers.len-p<97+msg.len or answers[p]>1: return 99
+threshold.lsrk	39	1	not trust_equal(a: key,x: 0,b: answers,y: p+1,n: 32)	false	refused	82	if not trust_equal(a: key,x: 0,b: answers,y: p+1,n: 32): return 99
+threshold.lsrk	39	3	32	31	refused	93	if not trust_equal(a: key,x: 0,b: answers,y: p+1,n: 32): return 99
+threshold.lsrk	39	3	99	100	refused	92	if not trust_equal(a: key,x: 0,b: answers,y: p+1,n: 32): return 99
+threshold.lsrk	39	3	99	98	refused	92	if not trust_equal(a: key,x: 0,b: answers,y: p+1,n: 32): return 99
+threshold.lsrk	40	1	not trust_equal(a: sig,x: 0,b: answers,y: p+33,n: 64)	false	refused	82	if not trust_equal(a: sig,x: 0,b: answers,y: p+33,n: 64): return 99
+threshold.lsrk	40	3	64	63	refused	94	if not trust_equal(a: sig,x: 0,b: answers,y: p+33,n: 64): return 99
+threshold.lsrk	40	3	99	100	refused	93	if not trust_equal(a: sig,x: 0,b: answers,y: p+33,n: 64): return 99
+threshold.lsrk	40	3	99	98	refused	91	if not trust_equal(a: sig,x: 0,b: answers,y: p+33,n: 64): return 99
+threshold.lsrk	41	1	not trust_equal(a: msg,x: 0,b: answers,y: p+97,n: msg.len)	false	refused	92	if not trust_equal(a: msg,x: 0,b: answers,y: p+97,n: msg.len): return 99
+threshold.lsrk	41	3	99	100	refused	90	if not trust_equal(a: msg,x: 0,b: answers,y: p+97,n: msg.len): return 99
+threshold.lsrk	41	3	99	98	refused	89	if not trust_equal(a: msg,x: 0,b: answers,y: p+97,n: msg.len): return 99
+threshold.lsrk	50	3	32	31	refused	88	var seen=not trust_equal(a: label.as_slice(),x: 0,b: env,y: pos,n: 32)
+threshold.lsrk	52	1	true	false	refused	87	if trust_equal(a: env,x: pos,b: env,y: 1632+j*96,n: 96): seen=true
+threshold.lsrk	52	2	+	-	SURVIVED	88	if trust_equal(a: env,x: pos,b: env,y: 1632+j*96,n: 96): seen=true
+threshold.lsrk	52	1	trust_equal(a: env,x: pos,b: env,y: 1632+j*96,n: 96)	false	refused	93	if trust_equal(a: env,x: pos,b: env,y: 1632+j*96,n: 96): seen=true
+threshold.lsrk	52	3	1632	1633	refused	90	if trust_equal(a: env,x: pos,b: env,y: 1632+j*96,n: 96): seen=true
+threshold.lsrk	52	3	1632	1631	refused	90	if trust_equal(a: env,x: pos,b: env,y: 1632+j*96,n: 96): seen=true
+threshold.lsrk	52	3	96	97	SURVIVED	87	if trust_equal(a: env,x: pos,b: env,y: 1632+j*96,n: 96): seen=true
+threshold.lsrk	52	3	96	95	SURVIVED	83	if trust_equal(a: env,x: pos,b: env,y: 1632+j*96,n: 96): seen=true
+threshold.lsrk	52	3	96	97	refused	83	if trust_equal(a: env,x: pos,b: env,y: 1632+j*96,n: 96): seen=true
+threshold.lsrk	52	3	96	95	SURVIVED	82	if trust_equal(a: env,x: pos,b: env,y: 1632+j*96,n: 96): seen=true
+threshold.lsrk	54	3	32	33	refused	82	if trust_equal(a: env,x: queues[j*16]-32,b: env,y: pos,n: 32): seen=true
+threshold.lsrk	54	3	32	31	refused	82	if trust_equal(a: env,x: queues[j*16]-32,b: env,y: pos,n: 32): seen=true
+threshold.lsrk	56	1	>=	>	SURVIVED	82	if active>=16: return false
+threshold.lsrk	56	1	false	true	SURVIVED	88	if active>=16: return false
+threshold.lsrk	56	1	active>=16	false	SURVIVED	93	if active>=16: return false
+threshold.lsrk	56	3	16	17	SURVIVED	81	if active>=16: return false
+threshold.lsrk	56	3	16	15	refused	82	if active>=16: return false
+threshold.lsrk	96	1	>	>=	refused	78	if active>16: return 99
+threshold.lsrk	96	1	active>16	false	SURVIVED	97	if active>16: return 99
+threshold.lsrk	96	3	16	17	SURVIVED	82	if active>16: return 99
+threshold.lsrk	96	3	16	15	refused	84	if active>16: return 99
+threshold.lsrk	96	3	99	100	SURVIVED	87	if active>16: return 99
+threshold.lsrk	96	3	99	98	SURVIVED	87	if active>16: return 99
+threshold.lsrk	97	3	0	1	SURVIVED	84	var depth: u32=0
+threshold.lsrk	99	1	>	>=	SURVIVED	79	if lengths[i]>depth: depth=lengths[i]
+threshold.lsrk	104	1	>=	>	refused	81	if round>=lengths[j]: continue
+threshold.lsrk	108	3	32	33	refused	58	var key: FixedArray[u8,32]=fixed_new()
+threshold.lsrk	114	1	verdict>1	false	refused	97	if verdict>1: return verdict
+threshold.lsrk	114	3	1	2	SURVIVED	82	if verdict>1: return verdict
+threshold.lsrk	116	3	0	1	SURVIVED	78	lengths[j]=0

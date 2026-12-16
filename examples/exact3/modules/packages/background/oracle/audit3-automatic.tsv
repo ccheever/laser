@@ -1,0 +1,121 @@
+file	line	class	was	became	initial	final	source	compiler
+native.lsrk	14	1	false	true	refused	refused	return bg_number(s: a, at: bg_arg(a:, i:), neg: false, fallback: 0)	3214567e49a7c269f30b969994aa3e2fde1541a2
+native.lsrk	67	1	<	<=	refused	refused	while i<s.len:	3214567e49a7c269f30b969994aa3e2fde1541a2
+native.lsrk	70	1	cp==0 or not base_whitespace(as_u32(cp))	true	refused	refused	if cp==0 or not base_whitespace(as_u32(cp)): return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+native.lsrk	70	1	false	true	refused	refused	if cp==0 or not base_whitespace(as_u32(cp)): return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+native.lsrk	72	1	true	false	refused	refused	return true	3214567e49a7c269f30b969994aa3e2fde1541a2
+native.lsrk	112	1	not	(removed)	refused	refused	if not reg and not bg_is(s: a, at: op, text: b"\"unregisterSync\""):	3214567e49a7c269f30b969994aa3e2fde1541a2
+native.lsrk	129	1	bg_empty(a.tail(account+1).take(e-account-2))	true	refused	refused	if bg_empty(a.tail(account+1).take(e-account-2)):	3214567e49a7c269f30b969994aa3e2fde1541a2
+native.lsrk	131	1	bg_empty(id)	false	refused	refused	if bg_empty(id): return bg_pair(n: 0, m: bg_error(edit reply:, p:, door:, msg: b"task_id must be non-empty"))	3214567e49a7c269f30b969994aa3e2fde1541a2
+native.lsrk	135	1	!=	==	refused	refused	if bad!=0: return bg_pair(n: 0, m: bg_error(edit reply:, p:, door:, msg: msg.as_slice().take(bad)))	3214567e49a7c269f30b969994aa3e2fde1541a2
+native.lsrk	137	1	>	>=	refused	refused	if count>tmp.len: return bg_pair(n: BG_FULL, m: 0)	3214567e49a7c269f30b969994aa3e2fde1541a2
+native.lsrk	137	1	count>tmp.len	true	refused	refused	if count>tmp.len: return bg_pair(n: BG_FULL, m: 0)	3214567e49a7c269f30b969994aa3e2fde1541a2
+native.lsrk	137	1	count>tmp.len	false	refused	refused	if count>tmp.len: return bg_pair(n: BG_FULL, m: 0)	3214567e49a7c269f30b969994aa3e2fde1541a2
+native.lsrk	153	1	cancel and bg_dead(s)	true	refused	refused	if cancel and bg_dead(s): return bg_pair(n: 0, m: bg_destroyed(s:, door: false, edit reply:, p: 0))	3214567e49a7c269f30b969994aa3e2fde1541a2
+native.lsrk	153	1	cancel and bg_dead(s)	false	refused	refused	if cancel and bg_dead(s): return bg_pair(n: 0, m: bg_destroyed(s:, door: false, edit reply:, p: 0))	3214567e49a7c269f30b969994aa3e2fde1541a2
+native.lsrk	164	1	<	<=	refused	refused	while i<s.len and s[i]==34:	3214567e49a7c269f30b969994aa3e2fde1541a2
+native.lsrk	171	1	comma	true	refused	refused	if comma: n=bg_put(edit dst:, p: n, s: b",")	3214567e49a7c269f30b969994aa3e2fde1541a2
+native.lsrk	179	1	not cancel	false	refused	refused	if not cancel: return bg_pair(n: 0, m: bg_put(edit dst: reply, p: m, s: b"]"))	3214567e49a7c269f30b969994aa3e2fde1541a2
+native.lsrk	179	1	not cancel	true	refused	refused	if not cancel: return bg_pair(n: 0, m: bg_put(edit dst: reply, p: m, s: b"]"))	3214567e49a7c269f30b969994aa3e2fde1541a2
+native.lsrk	191	1	>	>=	refused	refused	if last>at+1: n=bg_put(edit dst:, p: n, s: b",")	3214567e49a7c269f30b969994aa3e2fde1541a2
+native.lsrk	204	1	limit<0xffffffffffffffff and cost!=0 and limit/cost<count	false	refused	refused	if limit<0xffffffffffffffff and cost!=0 and limit/cost<count: count=limit/cost	3214567e49a7c269f30b969994aa3e2fde1541a2
+native.lsrk	204	1	!=	==	refused	refused	if limit<0xffffffffffffffff and cost!=0 and limit/cost<count: count=limit/cost	3214567e49a7c269f30b969994aa3e2fde1541a2
+native.lsrk	204	1	<	<=	refused	refused	if limit<0xffffffffffffffff and cost!=0 and limit/cost<count: count=limit/cost	3214567e49a7c269f30b969994aa3e2fde1541a2
+native.lsrk	204	1	<	<=	SURVIVED	equivalent	if limit<0xffffffffffffffff and cost!=0 and limit/cost<count: count=limit/cost	3214567e49a7c269f30b969994aa3e2fde1541a2
+native.lsrk	205	1	pending<=expiry and pending<=count	true	refused	refused	if pending<=expiry and pending<=count:	3214567e49a7c269f30b969994aa3e2fde1541a2
+native.lsrk	205	1	pending<=expiry and pending<=count	false	refused	refused	if pending<=expiry and pending<=count:	3214567e49a7c269f30b969994aa3e2fde1541a2
+native.lsrk	230	1	bg_get(s:, at: schedules, key: task.tail(1).take(task.len-2))==s.len	false	refused	refused	if bg_get(s:, at: schedules, key: task.tail(1).take(task.len-2))==s.len:	3214567e49a7c269f30b969994aa3e2fde1541a2
+native.lsrk	237	1	r>tmp.len	true	refused	refused	if r>tmp.len: return bg_pair(n: BG_FULL, m: 0)	3214567e49a7c269f30b969994aa3e2fde1541a2
+native.lsrk	237	1	>	>=	refused	refused	if r>tmp.len: return bg_pair(n: BG_FULL, m: 0)	3214567e49a7c269f30b969994aa3e2fde1541a2
+native.lsrk	247	1	!=	==	refused	refused	if base_validate(s)!=as_u64(s.len) or base_validate(a)!=as_u64(a.len): return 0xfffffffffffffffe	3214567e49a7c269f30b969994aa3e2fde1541a2
+native.lsrk	247	1	base_validate(s)!=as_u64(s.len) or base_validate(a)!=as_u64(a.len)	false	refused	refused	if base_validate(s)!=as_u64(s.len) or base_validate(a)!=as_u64(a.len): return 0xfffffffffffffffe	3214567e49a7c269f30b969994aa3e2fde1541a2
+native.lsrk	249	1	bg_is(s: a, at: tag, text: b"\"new\"")	false	refused	refused	if bg_is(s: a, at: tag, text: b"\"new\""): return bg_pair(n: bg_new(a:, edit dst:), m: 0)	3214567e49a7c269f30b969994aa3e2fde1541a2
+native.lsrk	251	1	bg_is(s: a, at: tag, text: b"\"generation\"")	false	refused	refused	if bg_is(s: a, at: tag, text: b"\"generation\""): return bg_pair(n: 0, m: bg_arg_put(edit dst: reply, p: 0, a: s, i: 1))	3214567e49a7c269f30b969994aa3e2fde1541a2
+native.lsrk	251	1	bg_is(s: a, at: tag, text: b"\"generation\"")	true	refused	refused	if bg_is(s: a, at: tag, text: b"\"generation\""): return bg_pair(n: 0, m: bg_arg_put(edit dst: reply, p: 0, a: s, i: 1))	3214567e49a7c269f30b969994aa3e2fde1541a2
+native.lsrk	252	1	bg_is(s: a, at: tag, text: b"\"dead\"")	false	refused	refused	if bg_is(s: a, at: tag, text: b"\"dead\""): return bg_pair(n: 0, m: bg_arg_put(edit dst: reply, p: 0, a: s, i: 3))	3214567e49a7c269f30b969994aa3e2fde1541a2
+native.lsrk	254	1	false	true	refused	refused	if bg_is(s: a, at: tag, text: b"\"schedule\""): return bg_schedule(s:, a:, call: bg_arg(a:, i: 1), door: false, p: 0, edit tmp:, edit dst:, edit reply:)	3214567e49a7c269f30b969994aa3e2fde1541a2
+native.lsrk	254	1	bg_is(s: a, at: tag, text: b"\"schedule\"")	false	refused	refused	if bg_is(s: a, at: tag, text: b"\"schedule\""): return bg_schedule(s:, a:, call: bg_arg(a:, i: 1), door: false, p: 0, edit tmp:, edit dst:, edit reply:)	3214567e49a7c269f30b969994aa3e2fde1541a2
+native.lsrk	257	1	bg_is(s: a, at: tag, text: b"\"wake\"")	false	refused	refused	if bg_is(s: a, at: tag, text: b"\"wake\""): return bg_wake(s:, a:, edit tmp:, edit dst:, edit reply:)	3214567e49a7c269f30b969994aa3e2fde1541a2
+native.lsrk	259	1	bg_is(s: a, at: tag, text: b"\"destroy\"")	false	refused	refused	if bg_is(s: a, at: tag, text: b"\"destroy\""): return bg_pair(n: bg_destroy(s:, edit dst:), m: 0)	3214567e49a7c269f30b969994aa3e2fde1541a2
+native.lsrk	259	1	bg_is(s: a, at: tag, text: b"\"destroy\"")	true	refused	refused	if bg_is(s: a, at: tag, text: b"\"destroy\""): return bg_pair(n: bg_destroy(s:, edit dst:), m: 0)	3214567e49a7c269f30b969994aa3e2fde1541a2
+native.lsrk	260	1	bg_is(s: a, at: tag, text: b"\"resumed\"")	true	refused	refused	if bg_is(s: a, at: tag, text: b"\"resumed\""):	3214567e49a7c269f30b969994aa3e2fde1541a2
+door.lsrk	15	1	true	false	refused	refused	let stop=bg_destroyed(s:, door: true, edit reply: r, p: start)	3214567e49a7c269f30b969994aa3e2fde1541a2
+door.lsrk	32	1	bg_is(s: c, at: waiter, text: b"null")	true	refused	refused	if bg_is(s: c, at: waiter, text: b"null"):	3214567e49a7c269f30b969994aa3e2fde1541a2
+door.lsrk	59	1	false	true	refused	refused	var comma=false	3214567e49a7c269f30b969994aa3e2fde1541a2
+door.lsrk	69	1	last>other+1	true	refused	refused	if last>other+1:	3214567e49a7c269f30b969994aa3e2fde1541a2
+door.lsrk	70	1	comma	false	refused	refused	if comma: w=bg_put(edit dst: r, p: w, s: b",")	3214567e49a7c269f30b969994aa3e2fde1541a2
+door.lsrk	88	1	bg_is(s: a, at: flow, text: b"null")	true	refused	refused	if bg_is(s: a, at: flow, text: b"null"):	3214567e49a7c269f30b969994aa3e2fde1541a2
+door.lsrk	89	1	==	!=	refused	refused	if more==c.len: return bg_pair(n: 0, m: bg_done(edit r:, value: c))	3214567e49a7c269f30b969994aa3e2fde1541a2
+door.lsrk	89	1	more==c.len	false	refused	refused	if more==c.len: return bg_pair(n: 0, m: bg_done(edit r:, value: c))	3214567e49a7c269f30b969994aa3e2fde1541a2
+door.lsrk	122	1	pair==a.len	true	refused	refused	if pair==a.len: return bg_pair(n: 0, m: bg_settled(a:, edit r:))	3214567e49a7c269f30b969994aa3e2fde1541a2
+door.lsrk	151	1	last>foreign+1	true	refused	refused	if last>foreign+1: p=bg_put(edit dst: r, p:, s: b",")	3214567e49a7c269f30b969994aa3e2fde1541a2
+door.lsrk	151	1	last>foreign+1	false	refused	refused	if last>foreign+1: p=bg_put(edit dst: r, p:, s: b",")	3214567e49a7c269f30b969994aa3e2fde1541a2
+door.lsrk	188	1	bg_get(s:, at: queued, key: id)==s.len	true	refused	refused	if bg_get(s:, at: queued, key: id)==s.len: return bg_pair(n: 0, m: bg_done(edit r:, value: b"null"))	3214567e49a7c269f30b969994aa3e2fde1541a2
+door.lsrk	188	1	==	!=	refused	refused	if bg_get(s:, at: queued, key: id)==s.len: return bg_pair(n: 0, m: bg_done(edit r:, value: b"null"))	3214567e49a7c269f30b969994aa3e2fde1541a2
+door.lsrk	199	1	false	true	refused	refused	p=bg_concat(edit r:, p:, left: a, at: old, pop: false, right: c, other: 0)	3214567e49a7c269f30b969994aa3e2fde1541a2
+door.lsrk	205	1	base_validate(s)!=as_u64(s.len) or base_validate(a)!=as_u64(a.len) or base_validate(c)!=as_u64(c.len)	false	refused	refused	if base_validate(s)!=as_u64(s.len) or base_validate(a)!=as_u64(a.len) or base_validate(c)!=as_u64(c.len): return 0xfffffffffffffffe	3214567e49a7c269f30b969994aa3e2fde1541a2
+door.lsrk	205	1	or	and	refused	refused	if base_validate(s)!=as_u64(s.len) or base_validate(a)!=as_u64(a.len) or base_validate(c)!=as_u64(c.len): return 0xfffffffffffffffe	3214567e49a7c269f30b969994aa3e2fde1541a2
+door.lsrk	205	1	!=	==	refused	refused	if base_validate(s)!=as_u64(s.len) or base_validate(a)!=as_u64(a.len) or base_validate(c)!=as_u64(c.len): return 0xfffffffffffffffe	3214567e49a7c269f30b969994aa3e2fde1541a2
+door.lsrk	205	1	base_validate(s)!=as_u64(s.len) or base_validate(a)!=as_u64(a.len) or base_validate(c)!=as_u64(c.len)	true	refused	refused	if base_validate(s)!=as_u64(s.len) or base_validate(a)!=as_u64(a.len) or base_validate(c)!=as_u64(c.len): return 0xfffffffffffffffe	3214567e49a7c269f30b969994aa3e2fde1541a2
+door.lsrk	207	1	bg_is(s: a, at: tag, text: b"\"call\"")	false	refused	refused	if bg_is(s: a, at: tag, text: b"\"call\""): return bg_pair(n: 0, m: bg_call(s:, a:, edit r: reply))	3214567e49a7c269f30b969994aa3e2fde1541a2
+door.lsrk	208	1	bg_is(s: a, at: tag, text: b"\"admit\"")	true	refused	refused	if bg_is(s: a, at: tag, text: b"\"admit\""): return bg_admitted(s:, a:, c:, edit dst:, edit r: reply)	3214567e49a7c269f30b969994aa3e2fde1541a2
+door.lsrk	210	1	bg_is(s: a, at: tag, text: b"\"deliver\"")	false	refused	refused	if bg_is(s: a, at: tag, text: b"\"deliver\""): return bg_delivered(s:, a:, c:, edit dst:, edit r: reply)	3214567e49a7c269f30b969994aa3e2fde1541a2
+door.lsrk	211	1	bg_is(s: a, at: tag, text: b"\"drain\"")	false	refused	refused	if bg_is(s: a, at: tag, text: b"\"drain\""): return bg_drain(s:, a:, edit dst:, edit r: reply)	3214567e49a7c269f30b969994aa3e2fde1541a2
+door.lsrk	213	1	bg_is(s: a, at: tag, text: b"\"cancel\"")	true	refused	refused	if bg_is(s: a, at: tag, text: b"\"cancel\""): return bg_cancel(s:, a:, all: false, edit dst:, edit r: reply)	3214567e49a7c269f30b969994aa3e2fde1541a2
+door.lsrk	229	1	<	<=	refused	refused	while i<end-1:	3214567e49a7c269f30b969994aa3e2fde1541a2
+door.lsrk	231	1	==	!=	refused	refused	if s[i]==92: unit=bg_unit(s:, i:)	3214567e49a7c269f30b969994aa3e2fde1541a2
+door.lsrk	234	1	>=	>	refused	refused	if next<=i or next>=end: return BG_FULL-1	3214567e49a7c269f30b969994aa3e2fde1541a2
+door.lsrk	237	1	x==9	false	refused	refused	else if x==9:	3214567e49a7c269f30b969994aa3e2fde1541a2
+door.lsrk	237	1	x==9	true	refused	refused	else if x==9:	3214567e49a7c269f30b969994aa3e2fde1541a2
+door.lsrk	239	1	x==10	true	refused	refused	else if x==10:	3214567e49a7c269f30b969994aa3e2fde1541a2
+door.lsrk	239	1	x==10	false	refused	refused	else if x==10:	3214567e49a7c269f30b969994aa3e2fde1541a2
+door.lsrk	241	1	x==13	true	refused	refused	else if x==13:	3214567e49a7c269f30b969994aa3e2fde1541a2
+door.lsrk	243	1	x==34	false	refused	refused	else if x==34:	3214567e49a7c269f30b969994aa3e2fde1541a2
+door.lsrk	243	1	x==34	true	refused	refused	else if x==34:	3214567e49a7c269f30b969994aa3e2fde1541a2
+door.lsrk	247	1	(base_row(data: BG_DEBUG_RUNS, stride: 3, x:)&1)!=0	true	refused	refused	else if (base_row(data: BG_DEBUG_RUNS, stride: 3, x:)&1)!=0:	3214567e49a7c269f30b969994aa3e2fde1541a2
+door.lsrk	249	1	true	false	refused	refused	let n=base_padded(x: as_u64(x), hex: true, upper: false, width: 0, at: w, edit dst:)	3214567e49a7c269f30b969994aa3e2fde1541a2
+door.lsrk	261	1	base_validate(s)!=as_u64(s.len)	false	refused	refused	if base_validate(s)!=as_u64(s.len): return BG_FULL-1	3214567e49a7c269f30b969994aa3e2fde1541a2
+door.lsrk	263	1	err==s.len	false	refused	refused	if err==s.len: return bg_put(edit dst:, p: 0, s:)	3214567e49a7c269f30b969994aa3e2fde1541a2
+door.lsrk	263	1	==	!=	refused	refused	if err==s.len: return bg_put(edit dst:, p: 0, s:)	3214567e49a7c269f30b969994aa3e2fde1541a2
+door.lsrk	265	1	dead<s.len	false	refused	refused	if dead<s.len:	3214567e49a7c269f30b969994aa3e2fde1541a2
+door.lsrk	270	1	==	!=	refused	refused	if custom==s.len: return BG_FULL-1	3214567e49a7c269f30b969994aa3e2fde1541a2
+segments.lsrk	15	1	>=	>	refused	refused	let tls=url.len>=8 and gr_ci(a: url.take(8), b: b"https://")	3214567e49a7c269f30b969994aa3e2fde1541a2
+segments.lsrk	15	1	and	or	refused	refused	let tls=url.len>=8 and gr_ci(a: url.take(8), b: b"https://")	3214567e49a7c269f30b969994aa3e2fde1541a2
+segments.lsrk	16	1	tls	true	refused	refused	if tls:	3214567e49a7c269f30b969994aa3e2fde1541a2
+segments.lsrk	21	1	or	and	refused	refused	if url.len<7 or not gr_ci(a: url.take(7), b: b"http://"): return 1	3214567e49a7c269f30b969994aa3e2fde1541a2
+segments.lsrk	21	1	not	(removed)	refused	refused	if url.len<7 or not gr_ci(a: url.take(7), b: b"http://"): return 1	3214567e49a7c269f30b969994aa3e2fde1541a2
+segments.lsrk	21	1	url.len<7 or not gr_ci(a: url.take(7), b: b"http://")	false	SURVIVED	regression test	if url.len<7 or not gr_ci(a: url.take(7), b: b"http://"): return 1	3214567e49a7c269f30b969994aa3e2fde1541a2
+segments.lsrk	34	1	c==47 or c==63 or c==35	true	refused	refused	if c==47 or c==63 or c==35:	3214567e49a7c269f30b969994aa3e2fde1541a2
+segments.lsrk	34	1	or	and	refused	refused	if c==47 or c==63 or c==35:	3214567e49a7c269f30b969994aa3e2fde1541a2
+segments.lsrk	34	1	or	and	refused	refused	if c==47 or c==63 or c==35:	3214567e49a7c269f30b969994aa3e2fde1541a2
+segments.lsrk	35	1	true	false	refused	refused	done=true	3214567e49a7c269f30b969994aa3e2fde1541a2
+segments.lsrk	37	1	==	!=	refused	refused	if c<=32 or c==127 or c==92 or c==64: return 1	3214567e49a7c269f30b969994aa3e2fde1541a2
+segments.lsrk	37	1	or	and	refused	refused	if c<=32 or c==127 or c==92 or c==64: return 1	3214567e49a7c269f30b969994aa3e2fde1541a2
+segments.lsrk	37	1	<=	<	refused	refused	if c<=32 or c==127 or c==92 or c==64: return 1	3214567e49a7c269f30b969994aa3e2fde1541a2
+segments.lsrk	37	1	==	!=	refused	refused	if c<=32 or c==127 or c==92 or c==64: return 1	3214567e49a7c269f30b969994aa3e2fde1541a2
+segments.lsrk	37	1	c<=32 or c==127 or c==92 or c==64	true	refused	refused	if c<=32 or c==127 or c==92 or c==64: return 1	3214567e49a7c269f30b969994aa3e2fde1541a2
+segments.lsrk	38	1	>=	>	refused	refused	if phase>=6:	3214567e49a7c269f30b969994aa3e2fde1541a2
+segments.lsrk	38	1	phase>=6	false	refused	refused	if phase>=6:	3214567e49a7c269f30b969994aa3e2fde1541a2
+segments.lsrk	44	1	phase==3 or phase==4	true	refused	refused	if phase==3 or phase==4:	3214567e49a7c269f30b969994aa3e2fde1541a2
+segments.lsrk	44	1	phase==3 or phase==4	false	refused	refused	if phase==3 or phase==4:	3214567e49a7c269f30b969994aa3e2fde1541a2
+segments.lsrk	44	1	==	!=	refused	refused	if phase==3 or phase==4:	3214567e49a7c269f30b969994aa3e2fde1541a2
+segments.lsrk	45	1	==	!=	refused	refused	if c==93:	3214567e49a7c269f30b969994aa3e2fde1541a2
+segments.lsrk	45	1	c==93	false	refused	refused	if c==93:	3214567e49a7c269f30b969994aa3e2fde1541a2
+segments.lsrk	46	1	==	!=	refused	refused	if phase==3: return 1	3214567e49a7c269f30b969994aa3e2fde1541a2
+segments.lsrk	46	1	phase==3	true	refused	refused	if phase==3: return 1	3214567e49a7c269f30b969994aa3e2fde1541a2
+segments.lsrk	51	1	phase==1	true	refused	refused	if phase==1: return 1	3214567e49a7c269f30b969994aa3e2fde1541a2
+segments.lsrk	51	1	phase==1	false	refused	refused	if phase==1: return 1	3214567e49a7c269f30b969994aa3e2fde1541a2
+segments.lsrk	55	1	phase==5	true	refused	refused	else if phase==5:	3214567e49a7c269f30b969994aa3e2fde1541a2
+segments.lsrk	57	1	phase==1 and c==91	false	refused	refused	else if phase==1 and c==91:	3214567e49a7c269f30b969994aa3e2fde1541a2
+segments.lsrk	61	1	or	and	refused	refused	if n>=host.len or gr_lower(c)!=host[n]: same=false	3214567e49a7c269f30b969994aa3e2fde1541a2
+segments.lsrk	61	1	!=	==	refused	refused	if n>=host.len or gr_lower(c)!=host[n]: same=false	3214567e49a7c269f30b969994aa3e2fde1541a2
+segments.lsrk	63	1	done	true	refused	refused	if done:	3214567e49a7c269f30b969994aa3e2fde1541a2
+segments.lsrk	64	1	!=	==	refused	refused	if phase!=2 and phase!=5 and phase!=7: return 1	3214567e49a7c269f30b969994aa3e2fde1541a2
+segments.lsrk	64	1	phase!=2 and phase!=5 and phase!=7	false	refused	refused	if phase!=2 and phase!=5 and phase!=7: return 1	3214567e49a7c269f30b969994aa3e2fde1541a2
+segments.lsrk	64	1	!=	==	refused	refused	if phase!=2 and phase!=5 and phase!=7: return 1	3214567e49a7c269f30b969994aa3e2fde1541a2
+segments.lsrk	65	1	same and n==host.len and port==value	false	refused	refused	if same and n==host.len and port==value: return 3	3214567e49a7c269f30b969994aa3e2fde1541a2
+segments.lsrk	65	1	==	!=	refused	refused	if same and n==host.len and port==value: return 3	3214567e49a7c269f30b969994aa3e2fde1541a2
+segments.lsrk	65	1	and	or	refused	refused	if same and n==host.len and port==value: return 3	3214567e49a7c269f30b969994aa3e2fde1541a2
+segments.lsrk	65	1	same and n==host.len and port==value	true	refused	refused	if same and n==host.len and port==value: return 3	3214567e49a7c269f30b969994aa3e2fde1541a2
+segments.lsrk	67	1	same	true	refused	refused	if same: value=value|65536	3214567e49a7c269f30b969994aa3e2fde1541a2
+segments.lsrk	67	1	same	false	refused	refused	if same: value=value|65536	3214567e49a7c269f30b969994aa3e2fde1541a2

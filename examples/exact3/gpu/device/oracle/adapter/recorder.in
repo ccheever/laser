@@ -15,7 +15,12 @@ impl Recorder {
     pub fn attach(&mut self,surface:SurfaceId){
         while !gd_api::ffi::gd_surface(&mut self.words,surface.0,true).unwrap(){self.grow();}
     }
-    fn grow(&mut self){self.words.resize(self.words.len()*2,0);}
+    // The K image is a u32-length slice: double it up to u32::MAX words.
+    fn grow(&mut self){
+        let n=self.words.len().saturating_mul(2).min(u32::MAX as usize);
+        assert!(n>self.words.len(),"the K image is at its u32::MAX words");
+        self.words.resize(n,0);
+    }
     pub fn set_visible(&mut self,shown:bool){assert!(gd_api::ffi::gd_visible(&mut self.words,shown).unwrap());}
     pub fn has_replies(&self)->bool{self.words[49]!=0}
     pub fn frames(&self)->&[Frame]{&self.frames}

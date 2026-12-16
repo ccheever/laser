@@ -81,18 +81,18 @@ def svg_tests(unique):
             checks.append('cl_svg_refused_tag('+lit(tag)+')=='+str(code))
         if r[0]=='content':
             _,tag,inside,parent,msg=r
-            checks.append(expr('cl_graphics_svg_case',op=0,tag=tag,name=parent or '',text='',inside=inside,present=parent!=None,handler=False,expected=0,message=msg))
+            checks.append(expr('cl_graphics_svg_case',op=0,tag=tag,name=parent or '',text='',inside=inside,present=parent!=None,kind=1,expected=0,message=msg))
         if r[0]=='length':
             _,name,t,msg=r
-            checks.append(expr('cl_graphics_svg_case',op=1,tag='',name=name,text=t,inside=False,present=False,handler=False,expected=0,message=msg))
+            checks.append(expr('cl_graphics_svg_case',op=1,tag='',name=name,text=t,inside=False,present=False,kind=1,expected=0,message=msg))
         if r[0]=='attr':
-            _,tag,inside,name,handler,err,msg,called=r
+            _,tag,inside,name,kind,text,err,msg,called=r
             k={'lower-svg-attr':1,'lower-attr-tag':2,'lower-attr-value':3,'':0}[err]
             if not k and not called:k=4
             if not k and name in 'textX textY textDx textDy x1 y1 x2 y2 fx fy fr markerWidth markerHeight refX refY'.split():
                 k=5
                 msg={'textX':'x','textY':'y','textDx':'dx','textDy':'dy'}.get(name,name)
-            checks.append(expr('cl_graphics_svg_case',op=2,tag=tag,name=name,text='  url(#test)' if name=='clip-path' else '1',inside=inside,present=False,handler=handler,expected=k,message=msg))
+            checks.append(expr('cl_graphics_svg_case',op=2,tag=tag,name=name,text=text,inside=inside,present=False,kind=kind,expected=k,message=msg))
         if r[0]=='coerce':
             _,tag,inside,text,words,nums,at,result=r
             assert len(set(nums))<=1
