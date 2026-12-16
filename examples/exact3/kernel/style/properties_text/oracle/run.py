@@ -38,7 +38,7 @@ def code():
     body+=schema()
     for group in ("roles","effects","properties_text"):
         body+=runpy.run_path(str(root/group/"oracle/provider.py"))["providers"](source)
-    body+=source(['environment/cells','shared/linked/mono']+['svg/'+p[:-5] for p in (root/'svg/SOURCES.txt').read_text().splitlines()])
+    body+=source(['environment/cells','shared/linked/mono','shared/props','shared/linked/projection','shared/linked/font_rows','lengths/metrics','shared/linked/box_controls']+['svg/'+p[:-5] for p in (root/'svg/SOURCES.txt').read_text().splitlines()])
     main=source(["properties_text/"+p[:-5] for p in (here.parent/'SOURCES.txt').read_text().splitlines()])
     return focus(body+main,main,tests())
 

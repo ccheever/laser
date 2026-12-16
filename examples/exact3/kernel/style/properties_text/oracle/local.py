@@ -1,6 +1,6 @@
 """Reproduce the group's evidence independently of the lead's aggregate ledger."""
 from pathlib import Path
-import os, sys, shutil, json, hashlib, re, runpy, subprocess
+import os, sys, shutil, json, hashlib, re, subprocess
 
 here=Path(__file__).resolve().parent
 sys.path.insert(0,str(here.parents[1]/'oracle'))
@@ -21,7 +21,16 @@ def build():
     c.stage['base']=validate()
     c.stage=report['rung1']
     c.stage['compiler_sha256']=hashlib.sha256(Path(c.laser).read_bytes()).hexdigest()
-    assembled=c.production(c.prepare(work,{},False))
+    # The group check is independent of other writers' in-progress ledgers.
+    from groups import group_paths
+    import csv
+    with open('GROUPS.tsv') as stream:
+        groups=list(csv.DictReader(stream,delimiter='\t'))
+    assigned=next(g['paths'].split(',') for g in groups if g['group']=='properties_text')
+    with (here.parent/'coverage.csv').open() as stream:
+        assert sorted(assigned)==sorted(r['rust_path'] for r in csv.DictReader(stream))
+    paths=[str(p.with_suffix('')) for g in groups for p in group_paths(Path(g['group']))]
+    assembled=c.production(paths)
     c.declared(assembled)
     # Exercise exactly the declarations linked by the final style library.
     parts=c.source(['properties_text/'+p[:-5] for p in (here.parent/'SOURCES.txt').read_text().splitlines()])
@@ -92,11 +101,28 @@ def audit(env):
         refused[key]=dict(exit=p.returncode,output_changed=p.stdout!=control.stdout)
     return refused
 
+def zero_probe(positive,env):
+    binary=work/'zeros'
+    c.run('rustc','-O',here/'zeros.rs','-o',binary)
+    rows=[list(map(int,line.split())) for line in c.run(binary).splitlines()]
+    assert len(rows)==4
+    maxima=[row[3] for row in rows]
+    def baseline(folder,flags):
+        out=c.cargo(folder,'run','-p','exact-kernel-style','--example','properties_text','--','--zeros',env=flags)
+        return list(map(int,out.splitlines()))
+    assert maxima==baseline('stock',None)==baseline('integrated',env)
+    c.stage['zero_pairs_min_max']=rows
+    probe='\n@export_abi\nfn test_ks_pt_host_ties() -> bool:\n'
+    for a,b,_,v in rows:
+        probe+=f'\tif f32_to_bits(ks_pt_max(a: f32_from_bits({a}),b: f32_from_bits({b}),positiveTie: {str(positive).lower()}))!={v}: return false\n'
+    return probe+'\treturn true\n'
+
 def compare(body,stock,env):
     from run import reference
     from platform import machine
     c.stage=report['rung2']
-    expected=reference(machine() in ('aarch64','arm64'))
+    positive=machine() in ('aarch64','arm64')
+    expected=reference(positive)
     def check_answers(data):
         if data!=expected:
             for i,(a,b) in enumerate(zip(data.splitlines(),expected.splitlines())):
@@ -107,7 +133,7 @@ def compare(body,stock,env):
         return c.cargo(folder,'run','-p','exact-kernel-style','--example','properties_text',env=flags)
     c.stage['stock']=check_answers(example('stock'))
     src=work/'replay.lsrk'
-    src.write_text(body+'\n'+tests())
+    src.write_text(body+'\n'+tests()+zero_probe(positive,env))
     result=json.loads(c.run(c.laser,'test',src,'--json'))
     assert result['arms']==c.arms and result['passed'] and result['ok']
     c.stage.update(arms=c.arms,passed=result['passed'])
@@ -120,7 +146,7 @@ def compare(body,stock,env):
     c.stage=report['rung3']
     c.stage['integrated']=check_answers(example('integrated',env))
     c.stage['skipped_calls']=audit(env)
-    c.stage['files']=[line.split(',')[0] for line in (here.parent/'coverage.csv').read_text().splitlines()[1:]]
+    c.stage['files']=[line.split(',')[0] for line in (here.parent/'coverage.csv').read_text().splitlines()[1:] if line.split(',')[4]=='3']
     print('bindings',len(c.stage['skipped_calls']),flush=True)
     for folder,flags in [('stock',None),('integrated',env)]:
         trace=work/'suite_trace'
@@ -154,6 +180,8 @@ def compare(body,stock,env):
     finally:
         manifest.write_text(original)
     c.stage['refused']=faults.check(here,code(),tests(),c.run,c.laser,c.arms,work)
+    from sweep import verify
+    c.stage['sweeps']=verify(work)
 
 def main():
     body=build()

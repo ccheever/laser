@@ -277,7 +277,16 @@ fn test_ks_pt_update_limits() -> bool:
 @export_abi
 fn test_ks_pt_zero_tie() -> bool:
 	let z=f32_from_bits(0x80000000)
-	return f32_to_bits(ks_pt_max(a: 0.0,b: z))==0 and f32_to_bits(ks_pt_max(a: z,b: 0.0))==0
+	for i in 0..<4:
+		var a: f32=0.0
+		var b: f32=0.0
+		if i>=2: a=z
+		if i%2!=0: b=z
+		let arm=ks_pt_max(a:,b:,positiveTie: true)
+		let host=ks_pt_max(a:,b:,positiveTie: false)
+		if f32_to_bits(arm)!=(f32_to_bits(a)&f32_to_bits(b)): return false
+		if f32_to_bits(host)!=f32_to_bits(b): return false
+	return true
 
 @export_abi
 fn test_ks_pt_resolve_minimum() -> bool:
@@ -433,3 +442,39 @@ fn test_ks_pt_value_guards() -> bool:
 	if ks_prop_list_iter(list:,index: 0)!=0xfffffffe or ks_prop_list_iter(list:,index: 1)!=SC_NONE: return false
 	if ks_prop_list_iter(list:,index: 2)!=SC_NONE: return false
 	return ks_prop_list_iter(list: ks_prop_list_new(),index: 0)==SC_NONE
+
+@export_abi
+fn test_ks_pt_offsets() -> bool:
+	let huge=KsSpan(first: 0xfffffffe,count: 2)
+	if ks_pt_span_fits(span: huge,size: 0xffffffff): return false
+	if ks_pt_span_fits(span: huge,size: 1): return false
+	if ks_pt_span_fits(span: KsSpan(first: 2,count: 2),size: 3): return false
+	if not ks_pt_span_fits(span: KsSpan(first: 3,count: 0),size: 3): return false
+	if not ks_pt_span_fits(span: KsSpan(first: 0,count: 3),size: 3): return false
+	var empty: FixedArray[u32,132]=fixed_new()
+	if not ks_pt_run_offsets(s: b"",edit runs: empty.as_mut_slice()): return false
+	if ks_pt_run_offsets(s: b"",edit runs: empty.as_mut_slice().take_mut(11)): return false
+	if ks_pt_run_offsets(s: b"a",edit runs: empty.as_mut_slice()): return false
+	var words: FixedArray[u32,36]=fixed_new()
+	let text=b"a\xc3\xa9"
+	words[0]=1
+	if ks_pt_run_offsets(s: b"\xff",edit runs: words.as_mut_slice()): return false
+	if ks_pt_run_offsets(s: text,edit runs: words.as_mut_slice().take_mut(35)): return false
+	if not ks_pt_run_offsets(s: b"",edit runs: words.as_mut_slice().take_mut(0)): return false
+	words[0]=1
+	words[12]=1
+	words[24]=1
+	if ks_pt_run_offsets(s: text,edit runs: words.as_mut_slice()): return false
+	words[12]=0
+	if ks_pt_run_offsets(s: text,edit runs: words.as_mut_slice()): return false
+	words[24]=0xffffffff
+	if ks_pt_run_offsets(s: text,edit runs: words.as_mut_slice()): return false
+	if words[12]!=0: return false
+	words[24]=2
+	for i in 0..<3:
+		for j in 1..<12: words[i*12+j]=i*12+j
+	if not ks_pt_run_offsets(s: text,edit runs: words.as_mut_slice()): return false
+	for i in 0..<3:
+		for j in 1..<12:
+			if words[i*12+j]!=i*12+j: return false
+	return words[0]==1 and words[12]==1 and words[24]==3

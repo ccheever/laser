@@ -461,7 +461,7 @@ fn mono() {
             " x\n\n ",
         ] {
             let (m, p, width, runs) = layout(text, seed);
-            let (meta, s, data) = pack(&m, &runs, &p, width);
+            let (meta, s, data) = pack_fields(true, &m, &runs, &p, width);
             let actual = m.measure(&runs, &p, width);
             let mut w = floats(actual).to_vec();
             w.extend(meta);
@@ -817,7 +817,24 @@ fn typed_props() {
     }
 }
 
+fn zero_lines() {
+    for a in [0.0f32, -0.0] {
+        for b in [0.0f32, -0.0] {
+            let mut style = TextStyle::initial();
+            style.line_height = Some(std::hint::black_box(a));
+            let paragraph = Paragraph::initial(style);
+            style.line_height = Some(std::hint::black_box(b));
+            let run = TextRun::new("x", style);
+            let actual = Monospace::default().measure(&[run], &paragraph, AxisOffer::MaxContent);
+            println!("{}", actual.first_baseline.unwrap().to_bits());
+        }
+    }
+}
+
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("--zeros") {
+        return zero_lines();
+    }
     changes();
     invalid_bounds();
     vocab();

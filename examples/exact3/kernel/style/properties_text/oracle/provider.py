@@ -16,7 +16,7 @@ def providers(source):
     units=source([base+'fields',base+'number']+[path+x for x in
         ['types','build/rows','enums','fonts','control','text','metrics']])
     mark='\n// property providers\n'
-    text=focus(units+mark,mark,'sc_physical sc_length_in sc_control sc_css sc_axes sc_mandatory sc_along sc_pinch sc_pans sc_font_error sc_font_parse sc_font_css sc_font_get sc_from_axes sc_ascent sc_trimmed')
+    text=focus(units+mark,mark,'sc_length_in sc_control sc_css sc_axes sc_mandatory sc_along sc_pinch sc_pans sc_font_error sc_font_parse sc_font_css sc_font_get sc_from_axes sc_ascent sc_trimmed')
     matches=list(decl.finditer(text))
     return ''.join(text[m.start():matches[i+1].start() if i+1<len(matches) else len(text)]
                    for i,m in enumerate(matches) if m[1] not in seen)

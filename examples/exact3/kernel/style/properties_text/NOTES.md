@@ -8,6 +8,21 @@ algorithms. Use the declarations from oracle/provider.py once.
 The metric requests from controls still need the caller's active
 column. The tree can use ks_pt_update with its own value handles.
 
+On 2eb275736a the storage coverage table has its header and zero
+data rows for twelve assignments. Please restore the twelve storage
+rows and refresh SEAMS.tsv against physical file lengths. The parent
+groups() check stops with `AssertionError: storage`. The group check
+uses GROUPS.tsv in order and validates its own paths.
+
+Projection uses the published projection and font_rows selectors.
+Please extend shared/linked/mono.lsrk with a target-aware measurement
+entry accepting positiveTie. It should write meta[13] as 1 on arm64
+and 0 on x86-64. The thirteen-word entry preserves its Arm semantics.
+Please expose typed schema TextRun, TextStyle and Paragraph loans and a
+way to traverse the inherited StyleProps callback in K. The current
+row interface consumes one borrowed source at a time. Rust still calls
+the consumer's FnOnce closure, supplies typed fields and lends text.
+
 ## Ownership
 
 The two mutable arrays of ks_pt_update hold keys and opaque
@@ -57,14 +72,6 @@ or pan id and pinch bit for touch. Font pairs are big-endian tag
 values followed by unsigned values or float bits. A parse status
 above 16 is a schema refusal. The typed feature error text is
 supplied at the Rust boundary.
-
-### For the lead — integration ledger
-
-The root check fails at oracle/shared.py:70 with
-`KeyError: ('StyleValue', 'kernel/style/src/style/cells.rs')`.
-Please reconcile SEAMS.tsv with current partial rows, including the
-corrected line counts in this directory. The group runner uses
-the source manifest and focused closure without consuming SEAMS.tsv.
 
 ## Text projection
 

@@ -140,7 +140,11 @@ pub fn measure(
     p: &Paragraph,
     width: AxisOffer,
 ) -> TextMetrics {
-    let (meta, s, data) = pack(m, runs, p, width);
+    let (packed, s, mut data) = pack_fields(false, m, runs, p, width);
+    assert!(k::ks_pt_run_offsets(s.as_bytes(), &mut data).unwrap());
+    let mut meta = [0; 14];
+    meta[..13].copy_from_slice(&packed);
+    meta[13] = cfg!(target_arch = "aarch64") as u32;
     let mut mask = vec![0; s.len()];
     let mut word = vec![0.; s.len()];
     let mut dst = [0.; 3];

@@ -32,7 +32,7 @@ fn strut(v: &[u64; 47]) -> TextStyle {
         font_variant_numeric: v[9] as u8,
         font_variant_ligatures: v[10] as u8,
         font_features: crate::style::FontFeatures::pt_rows(&v[31..31 + v[11] as usize]),
-        bold_text: false,
+        bold_text: v[1] >> 32 != 0,
     }
 }
 
@@ -57,7 +57,7 @@ impl FromStyleRows for Paragraph {
     ) -> Self {
         let v = project(own, true, inherit);
         Self {
-            markup: Markup::None,
+            markup: match v[14] >> 32 { 0 => Markup::None, _ => unreachable!() },
             strut: strut(&v),
             direction: crate::Direction::ALL[v[12] as usize],
             text_align: crate::TextAlign::ALL[v[13] as usize],

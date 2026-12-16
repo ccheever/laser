@@ -1,4 +1,5 @@
-pub fn pack(
+pub fn pack_fields(
+    absolute: bool,
     m: &Monospace,
     runs: &[TextRun<'_>],
     p: &Paragraph,
@@ -29,7 +30,7 @@ pub fn pack(
     for run in runs {
         s.push_str(&run.text);
         data.extend([
-            u32::try_from(s.len()).unwrap(),
+            u32::try_from(if absolute { s.len() } else { run.text.len() }).unwrap(),
             run.style.font_size.to_bits(),
             run.style.letter_spacing.to_bits(),
             run.style.line_height.is_some() as u32,

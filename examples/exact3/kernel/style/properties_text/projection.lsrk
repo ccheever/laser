@@ -1,58 +1,55 @@
+from "api.lsrk" import KsRowValue, KsPropertySnapshot, KsStoredProperty, KsLineHeight, KsTextProjection, ks_props_new, ks_props_set, ks_mono_row_id, ks_mono_request, ks_mono_from_style_rows, ks_mono_resolve_rows, KsMonospace, ks_monospace_new
 from "types.lsrk" import KsTextRows, KsParagraphRows
-
-// The order is TextStyle::ROWS followed by PARAGRAPH_ROWS. These are
-// StyleId bits, independent of the order of the fields in StyleProps.
-const KS_PT_IDS: Slice[u8]=b"\x40\x41\x42\xd8\xd9\xda\x43\x45\x46\x48\xe0\xe9\x2a\x44\x49\x4a\x57\x4d\xcc\xb1\xb2\xc9\xca"
-
-fn ks_pt_row_count(paragraph: bool) -> u32:
-	let t=KsTextRows(first: 0,count: 12)
-	let p=KsParagraphRows(first: t.count,count: 11)
-	if paragraph: return p.first+p.count
-	return t.count
 
 @export_abi
 pub fn ks_from_style_rows_request(paragraph: bool,edit mask: Slice[u64]) -> bool:
-	if mask.len!=4: return false
-	for i in 0..<4: mask[i]=0
-	let n=ks_pt_row_count(paragraph)
-	for i in 0..<n:
-		let id=as_u32(KS_PT_IDS[i])
-		let word=id>>6
-		mask[word]=mask[word]|(as_u64(1)<<(id&63))
-	return true
+	return ks_mono_request(paragraph:,edit mask:)
 
-// An empty mask takes the receiver's own values. Take complete font
-// lists by value so an inherited list never borrows a callback frame.
+// Each callback lends one source. The projection selector owns bit order
+// and presence. A zero tag in the destination means no write this time.
 @export_abi
 pub fn ks_from_style_rows_take(paragraph: bool,mask,src: Slice[u64],edit dst: Slice[u64]) -> bool:
-	if mask.len!=0 and mask.len!=4: return false
 	if src.len<47 or dst.len<47: return false
 	if src[4]>8 or src[11]>16 or (src[7]>>32)>2: return false
 	if src[12]>1 or src[13]>5: return false
-	let n=ks_pt_row_count(paragraph)
+	let text=KsTextRows(first: 0,count: 12)
+	let extra=KsParagraphRows(first: text.count,count: 11)
+	var n=text.count
+	if paragraph: n=extra.first+extra.count
+	var data: FixedArray[u64,520]=fixed_new()
+	var rows: FixedArray[KsRowValue,23]=fixed_new()
+	var table=ks_props_new(width: 256,edit data: data.as_mut_slice())
 	for i in 0..<n:
-		let id=as_u32(KS_PT_IDS[i])
-		if mask.len!=0 and ((mask[id>>6]>>(id&63))&1)==0: continue
-		dst[i]=src[i]
+		let id=ks_mono_row_id(i)
+		let entry=KsStoredProperty(tag: i+1,handle: as_u32(src[i]>>32),bits: as_u64(as_u32(src[i])),flags: 0)
+		if not ks_props_set(edit table:,edit data: data.as_mut_slice(),id:,value: entry): return false
+	if not ks_mono_from_style_rows(paragraph:,table:,data: data.as_slice(),mask:,edit rows: rows.as_mut_slice()): return false
+	for i in 0..<n:
+		let item=rows[i]
+		if item.tag==0: continue
+		dst[i]=item.bits|(as_u64(item.payload)<<32)
 		if i==4:
 			for j in 23..<31: dst[j]=src[j]
 		if i==11:
 			for j in 31..<47: dst[j]=src[j]
 	return true
 
-// Only resolve against the final font size and base direction. The
-// high word of line height distinguishes natural from explicit zero.
+// Finish once, after all masked loans. The high words of weight and
+// clamp carry the default bold-text and markup tags from the provider.
 @export_abi
 pub fn ks_from_style_rows_finish(paragraph: bool,edit rows: Slice[u64]) -> bool:
-	if rows.len<47 or (rows[7]>>32)>2: return false
+	if rows.len<47: return false
+	var fields: FixedArray[KsRowValue,23]=fixed_new()
+	var metrics: FixedArray[u32,8]=fixed_new()
+	for i in 0..<23:
+		fields[i]=KsRowValue(tag: i+1,payload: as_u32(rows[i]>>32),bits: as_u64(as_u32(rows[i])))
+	let result=ks_mono_resolve_rows(paragraph:,rows: fields.as_slice(),edit metrics: metrics.as_mut_slice())
+	if result.status!=0: return false
+	rows[1]=fields[1].bits|(as_u64(result.boldText)<<32)
+	rows[7]=as_u64(result.height.valueBits)|(as_u64(result.height.tag>>1)<<32)
 	if paragraph:
-		if rows[12]>1 or rows[13]>5: return false
-		rows[13]=as_u64(sc_physical(align: as_u32(rows[13]),dir: as_u32(rows[12])))
-	let tag=rows[7]>>32
-	var h=f32_from_bits(as_u32(rows[7]))
-	if tag==1: h=h*f32_from_bits(as_u32(rows[0]))
-	if tag==0: rows[7]=0
-	else: rows[7]=0x100000000|as_u64(f32_to_bits(h))
+		rows[13]=as_u64(result.align)
+		rows[14]=fields[14].bits|(as_u64(result.markup)<<32)
 	return true
 
 @export_abi

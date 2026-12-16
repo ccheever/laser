@@ -1,5 +1,5 @@
 file	line	change	reason
-mono.lsrk	170	false becomes true	The trim helper copies pending but never reads it. The caller takes only the trimmed height and baseline and publishes synchronous metrics.
+mono.lsrk	173	false becomes true	The trim helper copies pending but never reads it. The caller takes only the trimmed height and baseline and publishes synchronous metrics.
 edits.lsrk	20	> becomes >=	Byte zero of validated nonempty UTF-8 cannot be a continuation. The loop cannot decrement through it.
 edits.lsrk	29	< becomes <=	At either end base_scalar returns the invalid sentinel. The opposite side has a valid scalar under the other strict bound so equality fails immediately.
 edits.lsrk	29	and becomes or	At exactly one end the scalar sentinel differs from the other valid scalar. At both ends the loop stops either way.
@@ -13,3 +13,5 @@ policy.lsrk	19	3 becomes 4	The helper writes only three elements and the caller 
 policy.lsrk	21	0 becomes 1	All three zero literals are on the refusal path. Only a short output can trigger it and the caller supplies exactly three elements.
 policy.lsrk	27	2 becomes 3	The helper writes only two elements and the caller reads only those two. The spare stack slot does not escape.
 policy.lsrk	29	0 becomes 1	Both zero literals are on the refusal path. Only a short output can trigger it and the caller supplies exactly two elements.
+mono.lsrk	110	positiveTie becomes false	Only the width fold reads slot 11. Width starts at +0. The only assignment that can start a line at -0 is a split glyph after emitting a positive width. That earlier line already wins the fold or all later lines are clamped away.
+offsets.lsrk	24	false becomes true	ks_monospace_run receives a fixed twelve-word row and an index strictly below runs.len/12. Its only false case is out of range.
