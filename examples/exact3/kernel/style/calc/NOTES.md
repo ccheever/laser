@@ -170,3 +170,30 @@ and zero otherwise. Callers must never publish scratch after a refusal.
   exhaustion or invalid state. The metadata at word 3 preserves
   the last ID until retirement. ks_calc_retire releases one ID
   and slot and reports 2 when the allocation can be freed.
+
+## Archive and transport checks
+
+The full command compares the assigned rows with GROUPS.tsv, counts
+LF bytes from the Rust tree, checks each listed K path and rejects
+duplicate assignments in the other style ledgers. The normal check
+writes only to the supplied output directories. Build mode has no
+RUST_TREE fallback. The lead's joined mode creates joined.json in
+its disposable copy.
+
+The ABI bounds raw text by u32::MAX. The adapter checks this extent
+before any raw input call. An overflow produces no candidate for a
+predicate, None for an optional parse or TOO_LONG for a fallible
+parse. This transport limit can reject input before the Rust retention
+rule would apply. The limit still blocks parse.rs and owner.rs.
+The receiving style row applies the 16 MiB retention rule after
+trimming. Substitution operates on retained strings. Each segment
+grid borrows only its addressable prefix of at most cols times rows
+rectangles. Both dimensions are u8.
+
+When ks_calc_publish refuses a new ID at the handle limit, the
+adapter preserves Rust's counter after the failure. A checked
+increment that overflows usize leaves it unchanged. An increment
+past the smaller handle limit takes effect before the panic. Each
+case poisons the mutex and leaves no new entry. Host generic callbacks
+and the 715,827,881 usable slots of one slab remain limits on the
+intern port.
