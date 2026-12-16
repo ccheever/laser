@@ -46,3 +46,15 @@ fn gs_replay_lifecycle(data: Slice[u8]) -> bool:
 			let step=gs_destroy_step(item:, word:, live: source&~done)
 			if step.state!=1 or step.row!=row or step.mask!=(source&~(done|bit)): return false
 	return count>0
+
+fn gs_replay_statlabels(data: Slice[u8]) -> bool:
+	let size=data.read_u32_le(0)
+	var dst: FixedArray[u8, 192]=fixed_new()
+	if size==0 or size>=192 or data.len!=4+size*4: return false
+	if gs_stats_debug(edit dst: dst.as_mut_slice().take_mut(size-1))!=GS_NONE: return false
+	for i in 0..<192:
+		if dst[i]!=0: return false
+	if gs_stats_debug(edit dst: dst.as_mut_slice().take_mut(size))!=size: return false
+	for i in 0..<size:
+		if as_u32(dst[i])!=data.read_u32_le(4+i*4): return false
+	return dst[size]==0

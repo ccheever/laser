@@ -9,3 +9,4 @@ lifecycle	release_predecessor	available: live, before: live	available: live, bef
 lifecycle	clone_policy	if item.owned!=1: return GsRowStep	if item.owned==1: return GsRowStep
 lifecycle	drop_policy	if item.drops!=1: return GsRowStep	if item.drops==1: return GsRowStep
 lifecycle	row_progress	row: (word<<6)+bit, state: 1	row: bit, state: 1
+statlabels	stats_labels	ColumnStats|id|name|class|row_bytes	ColumnStats|id|class|name|row_bytes

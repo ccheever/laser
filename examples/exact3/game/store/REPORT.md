@@ -15,6 +15,10 @@ This is a **partial port** on `lane/game-store-lead`. The full crate has no rung
 
 The ledgers report 2 complete sources, 28 partial sources, 2 replayed test files and 29 untouched files. Each file contributes its full input length. Only the operations in a partial ledger row have integrated evidence.
 
+## Staffing and work under verification
+
+Standalone commit 88dd4e16bd released seven groups. See [GROUPS.tsv](GROUPS.tsv) for scheduling and [EXPORTS.md](EXPORTS.md#store-group-imports) for shared imports. The next check covers K-directed copy and destruction, the persistent per-column counter bank and the expanded public layouts. The preceding full run follows.
+
 ## Current integrated checkpoint
 
 On compiler `3214567e` the [inventory](SEAMS.tsv) ranks shared work by Rust lines. The store inventory uses the original file lengths. Waiting paths for other crates come from their requests at 03cc742837. Waiting sets overlap. [Exports](EXPORTS.md) gives the contracts. [Requests to game/data](NEEDS.md) cover types that belong to the dependency. The [K page loan](shared/loan.lsrk) allowed the 82-line paged_cursor.rs to join present_work.rs as complete. This includes the cursor's lazy write, span validation and marks. The underlying PagedVec still uses Rust for generic leaf storage, allocation and the typed borrow at the ABI.
@@ -64,7 +68,7 @@ All three new K tests passed on optimized native, ASan/UBSan, Pilot and Wasm. Th
 
 ## Results by group
 
-All eight groups remain assigned to the lead. Each has passed its integrated checks and has [documented blockers](BLOCKERS.md#group-reproductions-on-2f0700f0) for the remaining work. The complete rows cover present_work.rs and paged_cursor.rs. The two full test replays cover tests/hash.rs and tests/lifecycle.rs. The 29 untouched files comprise 27 tests and two examples.
+The lead retains base. Index, holds, store, save, marks, query and paged are open and ready. Each already has a directory with earlier work. Each has passed its integrated checks and has [documented blockers](BLOCKERS.md#group-reproductions-on-2f0700f0) for the remaining work. The complete rows cover present_work.rs and paged_cursor.rs. The two full test replays cover tests/hash.rs and tests/lifecycle.rs. The 29 untouched files comprise 27 tests and two examples.
 
 | Group ledger | Files reaching rung 3 | Portable families | Portable rows | Detected call skips |
 |---|---:|---:|---:|---:|

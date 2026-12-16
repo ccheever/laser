@@ -23,7 +23,8 @@
     "charges",
     "schema",
     "registry",
-    "lifecycle"
+    "lifecycle",
+    "statlabels"
   ],
   "owners": [
     "page",

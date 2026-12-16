@@ -13,6 +13,7 @@ fn inspect<T>(kind: Kind, rows: usize, owned: bool, saved: bool, id: u64) {
 }
 
 pub fn observe() {
+    statlabels();
     for rows in [64, 512] {
         for id in [0, 17, 1 << 47, u64::MAX] {
             inspect::<u32>(Kind::saved::<u32>(id, "saved", rows), rows, false, true, id);
@@ -87,4 +88,24 @@ fn lifecycle(rows: usize, sparse: bool) {
         seen[word] |= 1 << (row%64);
         println!("lifecycle,{rows},{word},{op},{},{},{},{},{row}",full as u32,full>>32,done as u32,done>>32);
     }
+}
+
+fn statlabels() {
+    let column = exact_game_store::ColumnStats {
+        id: 93, name: "example", class: Class::Look, row_bytes: 32, page_rows: 512,
+        live_rows: 0, allocated_pages: 0, page_slots: 0, pages_copied: 3,
+        bytes_copied: 10, rows_written: 8, copied_subpages_64: 1,
+    };
+    let text = format!("{column:?}");
+    let (name, fields) = text.split_once(" { ").unwrap();
+    let mut labels = name.to_string();
+    for field in fields.split(", ") {
+        labels.push('|');
+        labels.push_str(field.split_once(": ").unwrap().0);
+    }
+    print!("statlabels,{}",labels.len());
+    for b in labels.as_bytes() {
+        print!(",{b}");
+    }
+    println!();
 }

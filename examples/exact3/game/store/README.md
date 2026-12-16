@@ -280,7 +280,7 @@ GsWork owns the 39 counters, fault limbs, permutation mode, ordered diagnostics 
 
 ## Column statistics
 
-K stores the development counters in a GsColumnStats value. It counts writes on each edit and charges each 64-row range at most once in the epoch that copied its page. Single-row and dense edits share the same mask. Rust holds the value in a Cell, lends the page epoch and mask, and supplies the static name for the returned span. Store row and slot counts fit u32. An independently constructed public snapshot may have larger fields. K compares all eleven numeric fields and the UTF-8 name and checks the full product against the host usize ceiling before rounding.
+The per-store GsWork session owns an arena of GsColumnCounters. Each column has one u32 slot. A not-yet-assigned slot reads as four zeros. It counts writes on each edit and charges each 64-row range at most once in the epoch that copied its page. Single-row and dense edits share the same mask. Rust keeps the slot in a Cell, lends the page epoch and mask, and supplies the registered name for the returned span. K supplies the field labels and ordering to the Debug formatter. The host projects the twelve typed fields so the caller retains formatting and escaping control. Store row and slot counts fit u32. An independently constructed public snapshot may have larger fields. K compares all eleven numeric fields and the UTF-8 name and checks the full product against the host usize ceiling before rounding.
 
 ## Allocator and mark loans
 
