@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/syntax/src/inline.rs,1466,src,untouched,0,,Interface only
+contract/syntax/src/inline/owned.rs,297,src,untouched,0,,Interface only
+contract/syntax/src/inline/routes.rs,1180,src,untouched,0,,Interface only
+contract/syntax/src/inline/tests.rs,859,test,untouched,0,,17 stock cases
+contract/syntax/src/inline/use_node.rs,1166,src,untouched,0,,Interface only
+contract/syntax/src/inline/vnext.rs,505,src,untouched,0,,Interface only
