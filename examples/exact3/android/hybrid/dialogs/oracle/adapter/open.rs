@@ -12,7 +12,7 @@ impl Open {
     pub fn is_empty(&self) -> bool {
         self.pairs().is_empty()
     }
-    fn len(&self) -> usize {
+    pub(crate) fn len(&self) -> usize {
         self.pairs().len() / 2
     }
     fn iter(&self) -> impl Iterator<Item = (u32, u32)> + '_ {

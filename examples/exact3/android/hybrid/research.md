@@ -998,3 +998,10 @@ drafts including 84,334 duplicates, 689,824 accepted retirements
 and five growths. The isolated adapter passed 51 tests with one
 ignored. It rejected both new early returns. The dialogs row remains
 partial while invoker transitions and the prior tail remain in Rust.
+
+### Session access to the dialog stack
+
+The isolated dialog suite passed, but the joined session loan failed to
+compile with E0624 at lib.rs:879. It needs the length of the live stack.
+Open::len now has crate visibility and still derives its answer from
+ah_modal_view. The storage and mutation methods remain private.
