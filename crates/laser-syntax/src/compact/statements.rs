@@ -89,7 +89,7 @@ impl<'a> Emitter<'a> {
                         // A small, unconditional exit leaves the false edge
                         // available to the next test and the following code.
                         if matches!(body, ["return"] | ["return", _] | ["continue"] | ["break"]) {
-                            if let Some(terms) = guarded_terms(cond, "or", self.remaining)? {
+                            if let Some(terms) = guarded_terms(cond, "or", self.remaining, indexed)? {
                                 for term in terms {
                                     self.guard(term, false)?;
                                     self.simple(body)?;
@@ -98,7 +98,7 @@ impl<'a> Emitter<'a> {
                                 return Ok(false);
                             }
                         }
-                    } else if let Some(terms) = guarded_terms(cond, "and", self.remaining)? {
+                    } else if let Some(terms) = guarded_terms(cond, "and", self.remaining, indexed)? {
                         self.extra_blocks = terms.len() - 1;
                         self.remaining -= self.extra_blocks;
                         for part in terms {
@@ -182,7 +182,11 @@ impl<'a> Emitter<'a> {
                     || (has_reads(&t[..i]) && t[..i].iter().any(|x| matches!(*x, "and" | "or")))
                 {
                     let id = format!("{}cond{}", self.tag, self.out.len());
-                    if let Some(terms) = guarded_terms(t, op, self.remaining)? {
+                    // @ref LLP 0043.031.002#correcting-a-displaced-proof — a
+                    // byte guard ends with this value. Extending it over the
+                    // body can take the last guard slot from a later index.
+                    let read = if indexed(t) { indexed } else { byte_window };
+                    if let Some(terms) = guarded_terms(t, op, self.remaining, read)? {
                         let guards = terms.len() - 1;
                         let is_or = op == "or";
                         self.remaining -= guards;
@@ -397,12 +401,21 @@ fn ungroup<'a>(mut t: &'a [&'a str]) -> Result<&'a [&'a str]> {
     Ok(t)
 }
 
+fn indexed(t: &[&str]) -> bool {
+    t.contains(&"[") || t.windows(3).any(|w| w == [".", "at", "("])
+}
+
+fn byte_window(t: &[&str]) -> bool {
+    t.windows(3).any(|w| w == [".", "eq_at", "("])
+}
+
 // Flatten only the same connective. In particular, keep a parenthesized
 // disjunction intact when it is a single operand of an "and".
 fn guarded_terms<'a>(
     t: &'a [&'a str],
     op: &str,
     remaining: usize,
+    read: fn(&[&str]) -> bool,
 ) -> Result<Option<Vec<&'a [&'a str]>>> {
     fn collect<'a>(t: &'a [&'a str], op: &str, terms: &mut Vec<&'a [&'a str]>) -> Result<()> {
         let t = ungroup(t)?;
@@ -415,10 +428,7 @@ fn guarded_terms<'a>(
         }
         Ok(())
     }
-    let indexed = |tokens: &[&str]| {
-        tokens.contains(&"[") || tokens.windows(3).any(|w| w == [".", "at", "("])
-    };
-    if remaining == 0 || !indexed(t) || find(t, &[op]).is_none() {
+    if remaining == 0 || !read(t) || find(t, &[op]).is_none() {
         return Ok(None);
     }
     let mut terms = Vec::new();
@@ -430,7 +440,7 @@ fn guarded_terms<'a>(
     // indexed access. Keep unrelated owner calls and read pairs untouched.
     let mut scalar = false;
     for term in &terms {
-        if scalar && indexed(term) {
+        if scalar && read(term) {
             return Ok(Some(terms));
         }
         scalar |= !has_reads(term);

@@ -113,6 +113,73 @@ int main(void) {
     t.run("./compare", &[], true);
 }
 
+// @ref LLP 0043.031.002#correcting-a-displaced-proof — do not pay for
+// an enclosing byte comparison with a proof inside its body.
+#[test]
+fn guarded_byte_windows_keep_their_own_bounds_and_leave_room_for_an_index() {
+    let t = Trial::new("byte-guard");
+    let verify = |body: &str, pass| {
+        t.write("x.lsrk", &format!(
+            "pub fn f(s, b: Slice[u8], i: u32) -> bool:\n  facets no_gc\n  certify no_trap, bounds_eliminated\n  {body}\n"
+        ));
+        let json = t.run(LASER, &["verify", "x.lsrk", "--lean", "--json"], pass);
+        if !pass {
+            assert!(json.contains("bounds_check") && json.contains("failed certify no_trap"), "{json}");
+        }
+        json
+    };
+    verify(r#"return s.len==4 and s.eq_at(0,b"word")"#, true);
+    verify(r#"return s.len==3 and s.eq_at(0,b"word")"#, false);
+    verify(r#"return b.len==4 and s.eq_at(0,b"word")"#, false);
+    verify("return i<=s.len and b.len<=s.len-i and s.eq_at(i,b)", true);
+    verify("return i<=s.len and s.eq_at(i,b)", false);
+    verify("return b.len<=s.len and s.eq_at(i,b)", false);
+    verify("if s.len<4 or not s.eq_at(0,b\"word\"): return false\n  return true", true);
+    for n in [31, 32, 33] {
+        let chain = "b.len>=1 and ".repeat(n);
+        for needle in ["", "word"] {
+            let body = format!(
+                "if s.len==4 and s.eq_at(0,b\"{needle}\"):\n    return {chain}b[0]==0\n  return false"
+            );
+            let result = verify(&body, n <= 32);
+            if n == 33 {
+                assert!(result.contains(r#""lean_residuals":[{"fn":"f","loc":"line 5:"#), "{result}");
+                assert!(result.contains(r#""site_id":1,"site_kind":"bounds_check""#), "{result}");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_grouped_byte_guard_runs_its_offset_once_per_taken_visit() {
+    let t = Trial::new("byte-visits");
+    t.write("x.lsrk", r#"fn visit(edit n: u32, i: u32) -> u32:
+  n+=1
+  return i
+
+pub fn test_visits() -> bool:
+  facets fuel
+  let s=b"aaa"
+  var calls:u32=0
+  var i:u32=0
+  while (i<s.len and s.eq_at(visit(edit n:calls,i:),b"a")):
+    i+=1
+    continue
+  return calls==3 and i==3
+"#);
+    t.run(LASER, &["test", "x.lsrk", "--json"], true);
+    for (cond, code) in [
+        ("false and i.eq_at(0,b\"a\")", "LSR0107"),
+        ("i or s.eq_at(0,b\"a\")", "LSR0105"),
+        ("s.len>0 and i and s.eq_at(0,b\"a\")", "LSR0105"),
+        ("s.len>0 and s.eq_at(0,b\"a\") and i", "LSR0105"),
+    ] {
+        t.write("x.lsrk", &format!("pub fn f(s: Slice[u8], i:u32) -> bool:\n  return {cond}\n"));
+        let json = t.run(LASER, &["check", "x.lsrk", "--json"], false);
+        assert!(json.contains(code), "{json}");
+    }
+}
+
 #[test]
 fn an_empty_window_cannot_certify_a_read_and_temporary_loans_end_only_for_temporaries() {
     let t = Trial::new("empty");
@@ -252,6 +319,9 @@ pub fn test_order() -> bool:
   var p: u32=0
   if not a.eq_at(p,a.tail(advance(edit p:))): return false
   if p!=1: return false
+  if p==0 and a.eq_at(advance(edit p:),b"xy"): return false
+  if p!=1 or not a.eq_at(advance(edit p:),b"xy"): return false
+  if p!=2: return false
   var buf: FixedArray[u8,2]=fixed_new()
   buf[1]=121
   if not buf.eq_at(0,a.tail(set_byte(edit buf:))): return false
