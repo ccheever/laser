@@ -322,6 +322,7 @@ while(cursor<projected.length){
     assert.equal(read(want.length),want.length)
     assert.deepEqual(mem.subarray(addrs[5],addrs[5]+want.length),want)
     for(let cap=0;cap<want.length;cap++)assert.equal(read(cap),-1)
+    if(kind===0)assert.equal(read(want.length,4096,4096,4096,0),-1)
     for(const short of [[0],[4096,0],[4096,4096,0]])assert.equal(read(want.length,...short),-1)
 }
 for(let mode=0;mode<=4;mode++){

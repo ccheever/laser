@@ -62,3 +62,4 @@ process/fields.lsrk	12	<	<=	base_quote emits at least the two enclosing quotes o
 process/render.lsrk	152	<	<=	xcli_render_field returns a negative error or a complete serialized Value. Even an empty string needs two bytes.
 process/envelope.lsrk	14	<	<=	Base quoting always emits at least two bytes or a negative status. It cannot return zero.
 process/envelope.lsrk	109	<	<=	Even the empty findings forest requires both array delimiters. The other results are negative statuses.
+process/finish.lsrk	37	and	or	Request flags contain only bool. true is exactly four bytes and matches the literal. false is five and has a different prefix. For missing keys op_lookup leaves the original array prefix and returns OP_BAD-2. The two predicates always agree.

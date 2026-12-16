@@ -148,3 +148,13 @@ The direct ABI tests also try short state, stale replies and repeated
 completions. Reusing the parser's counted text reader lets Rust move
 typed data without a second parser. Reusing the op provider costs a
 second transfer. No language change is needed to express this protocol.
+
+The full run passed 94 cases on all three backends, 5,279 Wasm
+calls and 51 directed changes. Seven of eight surviving changes from
+the 40-change projection sweep were caught by tests for equal capacity,
+missing fields, invalid tokens, empty strings or no map scratch.
+The expanded Wasm probe passed 5,285 calls. The remaining strict
+flag comparison is equivalent on the typed domain, as recorded in
+[the mutation ledger](../mutation-survivors.tsv). The first replay
+build rejected a test parameter named fail. Renaming the parameter
+to failure left the assertions unchanged.

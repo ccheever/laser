@@ -6,7 +6,7 @@ explanation, part of the table generator, fix and formatter controllers and part
 remains in place. No other CLI group implementation was available to
 join at the last local integration check.
 
-## December 15, 18:42 Pacific
+## December 15, 18:47 Pacific
 
 Manual, parse and fix are done at rung 2. Process is the lead group. The six open groups
 have published shared types and can start independently. Catalog,
@@ -43,7 +43,7 @@ integration matched all 200 named outcomes. The stream and panic run also matche
 call the separate governs provider directly. Leave the test file
 unclaimed. OS decoding matched 100,008 lists and all 19 replay cases. Both initial mutation survivors fell to boundary tests. The invocation controller passed 94 replay cases per backend, 5,279
 Wasm calls, 100 receipt projections, 64 decision comparisons and 15
-invocations. Dispatch integration is running. Invalid bytes regressed
+invocations. All 51 directed changes were refused. The extended probe passed 5,285 Wasm calls. Dispatch integration is running. Invalid bytes regressed
 and the dispatch interval is wide. Both timing studies are in
 process/research.md.
 
@@ -58,7 +58,7 @@ or unchecked references.
 |---|---:|---:|---|
 | 0 | 29 | 12,078 | 14 source files and 15 Rust test files |
 | 1 | 1 | 343 | Partial build script |
-| 2 | 34 | 6,638 | Fifteen complete sources, ten partial sources and nine replayed test files |
+| 2 | 34 | 6,638 | Sixteen complete sources, nine partial sources and nine replayed test files |
 | 3 | 0 | 0 | Three existing integration failures |
 | 4 | 0 | 0 | No independent review |
 | Total | 64 | 19,059 | Each original file appears in one group |
