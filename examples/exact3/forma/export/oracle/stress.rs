@@ -115,11 +115,43 @@ fn main() {
         let mut state=[0;4];
         k::forma_work_begin(&mut state,u64::from(limit)).unwrap();
         let n=k::forma_export_tokens(&raw,&mut state,&mut tape,&mut out).unwrap() as usize;
+        let n_resolved=n;
         let mut actual=out[..n].to_vec();
         actual.extend((u64::from(limit)-state[1]).to_le_bytes());
         let expected=samples::tokens(&resolver,limit);
         if actual!=expected {panic!("iteration {i} seed {seed} credit {limit} input {resolver} K {actual:?} Rust {expected:?}")}
         check("tokens",&context,actual==expected);
+        let mut raw=vec![0;4];
+        for key in [a,b,a,&text]{samples::field(&mut raw,key.as_bytes())}
+        let mut rows=[k::ExportSymbol::default();9];
+        let n=k::forma_export_unique(&raw,&mut rows,&mut tape).unwrap() as usize;
+        let mut distinct=vec![];
+        let mut names=vec![];
+        for key in [a,b,a,&text]{
+            if !distinct.contains(&key){distinct.push(key);samples::field(&mut names,key.as_bytes())}
+        }
+        let ordinals=distinct.iter().enumerate().all(|(i,key)|k::forma_export_ordinal(&raw,key.as_bytes(),&rows).unwrap() as usize==i+1);
+        check("distinct",&text,names==tape[..n]&&ordinals);
+        let book=if out[0]==0{&out[..n_resolved]}else{&[0u8;4][..]};
+        let m=k::forma_export_catalogue(book,&mut rows,&mut tape,&mut err).unwrap() as usize;
+        let mut first=0;
+        let mut last=0;
+        let mut ok=true;
+        if book.len()>4{
+            let at=8+context.len();
+            ok=tape[..m]==book[4..at];
+            let mut p=at+4;
+            while p<book.len(){
+                let width=u32::from_le_bytes(book[p..p+4].try_into().unwrap()) as usize;
+                if &book[p+4..p+4+width]==text.as_bytes(){
+                    last=(p+4+width) as u32;
+                    if first==0{first=last}
+                }
+                p=u32::from_le_bytes(book[p+8+width..p+12+width].try_into().unwrap()) as usize;
+            }
+        }
+        let lookup=|last|k::forma_export_symbol(book,context.as_bytes(),text.as_bytes(),last,&rows).unwrap();
+        check("catalogue",&context,ok&&lookup(false)==first&&lookup(true)==last);
         if i<256 {
             let bytes=[i as u8,b'=',b'x',b',',b' ',b'd',b'a',b'r',b'k'];
             let n=k::forma_export_named(&bytes,&mut out).unwrap();

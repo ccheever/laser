@@ -1,7 +1,7 @@
         let cells=contexts.iter().map(|(c,..)|{
-            let from=value(&their,c,name);
-            let old=value(&our,c,name);
-            laser_forma::forma_export_cell(from.is_some(),old.is_some(),from.zip(old).is_some_and(|(a,b)|same(a,b))).unwrap()
+            let from=value(&theirs,c,name);
+            let old=value(&ours,c,name);
+            laser_forma::forma_export_cell(from.is_some(),old.is_some(),from.zip(old).is_some_and(|(a,b)|same(&a,&b))).unwrap()
         }).collect::<Vec<u8>>();
         let result=refs::receive(|dst|laser_forma::forma_export_plan(in_base(name),declared.is_some(),&cells,dst).unwrap());
         let mut response=crate::View(&result);

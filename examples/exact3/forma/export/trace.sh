@@ -22,7 +22,7 @@ assert data['ok'] and data['verification_mode']=='lean4'
 body=replay.read_text()
 names={}
 for path in sorted(Path('.').glob('*.lsrk')):
-    text=path.read_text()
+    text=re.sub(r"(?m)^from .*\n","",path.read_text())
     assert body.count(text)==1,path
     for name in re.findall(r'^(?:pub )?fn (\w+)\(',text,re.M):
         assert name not in names

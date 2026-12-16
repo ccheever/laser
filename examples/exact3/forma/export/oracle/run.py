@@ -76,6 +76,7 @@ path = c.work / "replay.lsrk"
 c.write(path, src)
 r = json.loads(c.run(c.laser, "test", path, "--json"))
 assert r["ok"] and r["arms"] == c.arms and not r["fuel_exhausted"]
+assert not r["entry_errors"] and [e["status"] for e in r["entries"]]==["complete"]
 assert r["passed"] == len(re.findall(r"^pub fn test_", tests, re.M)) > 0
 c.stage.update(passed=r["passed"], arms=r["arms"], refused=[], vectors=len(vectors.read_text().splitlines()),
                sha256=hashlib.sha256(src.encode()).hexdigest())

@@ -101,3 +101,4 @@ operands	shape	and forma_numeric_equal	or forma_numeric_equal
 reconcile	provided	provided.len==0	provided.len!=0
 reconcile	prior_place	reports+=1	reports+=2
 reconcile	not_json	b"not JSON: "	b"JSON: "
+catalogue	winner_offset	if last: return rows[t].last	if last: return rows[t].first

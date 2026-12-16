@@ -899,3 +899,32 @@ pub fn test_forma_export_mapped_limit() -> bool:
 	if forma_export_reports(earlier: 4,places: none,edit ids: actions.as_mut_slice())!=FORMA_SHORT: return false
 	if forma_export_reports(earlier: 3,places: none,edit ids: actions.as_mut_slice())!=3: return false
 	return forma_export_reports(earlier: 0xffffffff,places: none,edit ids: actions.as_mut_slice())==FORMA_SHORT
+
+@export_abi
+pub fn test_forma_export_catalogue() -> bool:
+	var rows: FixedArray[ExportSymbol,5]=fixed_new()
+	var short: FixedArray[ExportSymbol,1]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	var labels: FixedArray[u8,32]=fixed_new()
+	let s=b"\x00\x00\x00\x00\x01\x00\x00\x00a\x27\x00\x00\x00\x01\x00\x00\x00a\x03\x00\x00\x00\x1a\x00\x00\x00\x01\x00\x00\x00a\x03\x00\x00\x00\x27\x00\x00\x00\x01\x00\x00\x00b\x3d\x00\x00\x00\x01\x00\x00\x00a\x03\x00\x00\x00\x3d\x00\x00\x00"
+	if forma_export_catalogue(s:,edit rows: short.as_mut_slice(),edit contexts: dst.as_mut_slice(),edit labels: labels.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_export_catalogue(s:,edit rows: rows.as_mut_slice(),edit contexts: dst.as_mut_slice().take_mut(4),edit labels: labels.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_export_catalogue(s:,edit rows: rows.as_mut_slice(),edit contexts: dst.as_mut_slice().take_mut(13),edit labels: labels.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_export_catalogue(s:,edit rows: rows.as_mut_slice(),edit contexts: dst.as_mut_slice(),edit labels: labels.as_mut_slice().take_mut(14))!=FORMA_SHORT: return false
+	if forma_export_catalogue(s:,edit rows: rows.as_mut_slice(),edit contexts: dst.as_mut_slice(),edit labels: labels.as_mut_slice())!=10: return false
+	if dst[4]!=97 or dst[9]!=98 or dst[10]!=15 or labels[14]!=97: return false
+	if forma_export_symbol(s:,context: b"a",name: b"a",last: false,rows: rows.as_slice())!=18: return false
+	if forma_export_symbol(s:,context: b"a",name: b"a",last: true,rows: rows.as_slice())!=31: return false
+	if forma_export_symbol(s:,context: b"b",name: b"a",last: true,rows: rows.as_slice())!=53: return false
+	if forma_export_symbol(s:,context: b"b",name: b"",last: true,rows: rows.as_slice())!=0: return false
+	if forma_export_symbol(s:,context: b"c",name: b"a",last: true,rows: rows.as_slice())!=0: return false
+	let keys=b"\x00\x00\x00\x00\x01\x00\x00\x00a\x01\x00\x00\x00a\x01\x00\x00\x00b\x00\x00\x00\x00\x01\x00\x00\x00x\x01\x00\x00\x00y"
+	if forma_export_unique(s: keys,edit rows: short.as_mut_slice(),edit dst: dst.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_export_unique(s: keys,edit rows: rows.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(8))!=FORMA_SHORT: return false
+	if forma_export_unique(s: keys,edit rows: rows.as_mut_slice(),edit dst: dst.as_mut_slice())!=24: return false
+	if dst[4]!=97 or dst[9]!=98 or dst[18]!=120 or dst[23]!=121: return false
+	if forma_export_ordinal(s: keys,name: b"z",rows: rows.as_slice())!=0: return false
+	if forma_export_ordinal(s: keys,name: b"",rows: rows.as_slice())!=3: return false
+	if forma_export_ordinal(s: keys,name: b"y",rows: rows.as_slice())!=5: return false
+	if forma_export_ordinal(s: keys,name: b"a",rows: rows.as_slice())!=1: return false
+	return forma_export_ordinal(s: keys,name: b"b",rows: rows.as_slice())==2

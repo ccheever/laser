@@ -10,13 +10,6 @@ pub(crate) fn directory(names:&[&str],queries:&[&str],last:bool)->Vec<usize>{
     assert_eq!(n as usize,queries.len());
     ids.into_iter().map(|i|i as usize).collect()
 }
-pub(crate) fn winners<'a>(all:&'a [(String,serde_json::Value)],last:bool)->HashMap<&'a str,&'a serde_json::Value>{
-    let names=all.iter().map(|(n,_)|n.as_str()).collect::<Vec<_>>();
-    directory(&names,&names,last).into_iter().enumerate().filter(|(i,id)|i+1==*id).map(|(i,_)|(names[i],&all[i].1)).collect()
-}
-pub(crate) fn last_by_name(tokens:&crate::export::ByContext)->Lasts<'_>{
-    tokens.iter().map(|(c,all)|(c.as_str(),winners(all,true))).collect()
-}
 fn impacts(cur:&Folding,current:&str,changes:&mut [DialChange],vocab:&Vocab){
     for change in changes{
         let set=Op::SetDial{name:change.dial.clone(),value:change.value.clone()};

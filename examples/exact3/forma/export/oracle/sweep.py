@@ -23,7 +23,7 @@ def digest(raw):
 def identity():
     probe=subprocess.check_output([sys.executable,'oracle/group.py','export','probe-source'])
     paths=[*modules,local/'replay.lsrk',local/'boundaries.lsrk',local/'export.txt',
-           local/'audit-closure',local/'mutation-audit.tsv',local/'mutation-audit.json',
+           local/'focused.py',local/'audit-closure',local/'mutation-audit.tsv',local/'mutation-audit.json',
            group/'mutation-survivors.tsv',script,Path(__file__).relative_to(Path.cwd()) if Path(__file__).is_absolute() else Path(__file__)]
     paths.extend(Path('oracle')/p for p in ['group.py','production.py','providers.py','faults.py','design.py'])
     paths.extend(Path('.').glob('**/vendor/**/*.lsrk'))
@@ -41,7 +41,7 @@ else:
     if not args:
         previous=json.loads(lock.read_text())["current"]
         current=identity()
-        args=[p.stem for p in modules if current['inputs'][str(p)]!=previous['inputs'][str(p)]]
+        args=[p.stem for p in modules if current['inputs'][str(p)]!=previous['inputs'].get(str(p))]
         if not args:
             assert current==previous,'name the modules whose tests or shared dependencies changed'
             print('unchanged sweep inputs')
@@ -53,12 +53,20 @@ else:
 code=script.read_text()
 start=code.index('source = ')
 code=code[:start]+"source = ''\n"+code[code.index('modules = ',start):]
+code=code.replace('module = path.read_bytes()',r"module = re.sub(rb'(?m)^from .*\n',b'',path.read_bytes())")
+code=code.replace("(folder / path).write_bytes(module)","(folder / path).write_bytes(path.read_bytes())")
+code=code.replace("Path(sys.argv[1]).read_bytes()",r"__import__('re').sub(rb'(?m)^from .*\\n',b'',Path(sys.argv[1]).read_bytes())")
 mark="p=Path('probe.lsrk')"
 assert code.count(mark)==1
 code=code.replace(mark, "import resource\nresource.setrlimit(resource.RLIMIT_CPU,(15,16))\n"+mark)
 code=code.replace('"--jobs", "1"', '"--jobs", "2"')
-code=code.replace('"--run", cmd,','''"--fast", cmd, "--run", cmd+' && python3 parity.py',''')
+code=code.replace('"--run", cmd,','''"--fast", fast, "--run", cmd+' && python3 parity.py',''')
 code=code.replace("cmd = source + 'python3 driver.py ' + str(path)",'''cmd = source + 'python3 driver.py ' + str(path)
+            from focused import focused
+            fast=cmd
+            if focused(path,probe,folder):
+                (folder/'fast.py').write_text(script.replace("'before'","'fast_before'").replace("'after'","'fast_after'"))
+                fast=cmd.replace("driver.py","fast.py")
             (folder/'parity.py').write_text("""import subprocess,json,os
 p=subprocess.check_output([os.environ['LASER'],'test','probe.lsrk','--json','--native-timeout-ms','3600000'])
 r=json.loads(p)

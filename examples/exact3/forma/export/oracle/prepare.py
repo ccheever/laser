@@ -70,6 +70,7 @@ def bypass(c,src,group):
     c.write(src/"export/refs.rs",code)
     p=src/"export.rs"
     s=p.read_text()
+    s=s.replace("alike, last_by_name, read_css, Lasts","alike, read_css").replace("pub(crate) use refs::ByContext;","").replace("use std::collections::HashMap;","")
     s=s.replace("counted, dtcg::colour, Import", "counted, Import")
     s=s[:s.index("pub fn is_own(")]+(a/"metadata.rs").read_text()+s[s.index("/// A colour object as Forma writes it"):]
     s=s[:s.index("pub(crate) fn contexts(")]+projection()+s[s.index("fn side("):s.index("/// The line of token")]
@@ -121,7 +122,7 @@ fn written_colour(value:&Value)->Option<String>{
     parts=Path("check/oracle/adapter/compare.rs").read_text().split("impl Loans")[0]
     text+=(a/"equality.rs").read_text().replace("// checker shape codec",parts)
     text+=(a/"group.rs").read_text()+(a/"marks.rs").read_text()
-    text+=s[s.index("use crate::export::label;"):s.index("pub(crate) fn last_by_name(")]
+    text+=s[s.index("use crate::export::label;"):s.index("/// Each context's tokens by name")]
     c.write(p,text+(a/"directory.rs").read_text()+s[s.index("#[cfg(test)]"):])
     p=src/"export_kinds.rs"
     s=p.read_text()
@@ -135,18 +136,16 @@ fn written_colour(value:&Value)->Option<String>{
     c.write(p,s)
     s=s[:s.index("    let baseline = match explicit")]+(a/"explicit.rs").read_text()+s[s.index("    let axes = header(&base)"):]
     s=s[:s.index("    let mut tuples:")]+(a/"tuples.rs").read_text()+s[s.index("    let base_of ="):]
-    s=s[:s.index("    let mut names: Vec<String>")]+"""
-    let all=theirs.values().chain(ours.values()).flatten().map(|(n,_)|n.as_str()).collect::<Vec<_>>();
-    let names=crate::export_dials::directory(&all,&all,false).into_iter().enumerate()
-        .filter(|(i,id)|i+1==*id).map(|(i,_)|all[i].to_owned()).collect::<Vec<_>>();
-"""+s[s.index("    let first = contexts"):]
-    s=s[:s.index("    let mut first_of:")]+"""
-    let first_of=crate::export_dials::winners(ours.get(&first).map_or(&[],Vec::as_slice),false);
-"""+s[s.index("    let (mut declared_as,"):]
+    s=s[:s.index("    // Each context's tokens by name")]+s[s.index("    // The tuples, each its light"):]
+    s=s[:s.index("    let mut names: Vec<String>")]+(a/"names.rs").read_text()+s[s.index("    let (mut declared_as,"):]
+    s=s[:s.index("                our.get(context)")]+"""                refs::token(&ours,context,name,true)
+"""+s[s.index("                    .map_or((Value::Null, Value::Null)"):]
+    s=s.replace("(*their.get(context)?.get(name.as_str())?).clone()", "refs::token(&theirs,context,name,true)?")
+    s=s.replace("value(&their, context, name)?.clone()", "value(&theirs, context, name)?")
     s=s[:s.index("    let (mut declared_as,")]+(a/"declarations.rs").read_text()+s[s.index("    let report ="):]
     s=s[:s.index("    let extra: Vec")]+(a/"extra.rs").read_text()+s[s.index("    let mut accepted:"):]
     s=s.replace("names.len() + extra.len()","names.len() + extra_count")
-    s=s[:s.index("        if !in_base(name)")]+"""        let declared=indices[name.as_str()];
+    s=s[:s.index("        if !in_base(name)")]+"""        let declared=(ids[refs::ordinal(&all,&symbols,name).unwrap()] as usize).checked_sub(1);
 """+s[s.index("        let Some(index) = declared"):]
     s=s[:s.index("        let Some(index) = declared")]+(a/"plan.rs").read_text()+s[s.index("        let (now, decl)"):]
     c.write(p,s)
@@ -162,7 +161,7 @@ fn written_colour(value:&Value)->Option<String>{
 """+s[s.index("    let theirs = tokens_by_context"):]
     s=s[:s.index("    let base_of =")]+(a/"base_modes.rs").read_text()+s[s.index("    let tuple_of ="):]
     s=s.replace("tuples.iter().find(|(m, _)| m == modes)", "mode_id(tuples.iter().map(|(m,_)|m),modes).map(|i|&tuples[i])")
-    s=s[:s.index("    let modes_of =")]+(a/"context_ids.rs").read_text()+s[s.index("    let all=theirs.values()"):]
+    s=s[:s.index("    let modes_of =")]+(a/"context_ids.rs").read_text()+s[s.index("    let all=[&[0u8;4]"):]
     s=s.replace("contexts.iter().any(|(n, _, d)| n == context && *d)", "contexts[context_id(context)?].2")
     s=s[:s.index("        let text_of =")]+"""        let side_text=|b:Option<usize>,dark:bool|{
             let text=b.map_or(&decl.value.value,|i|&decl.whens[i].value.value);
