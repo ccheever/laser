@@ -1,6 +1,7 @@
 # Pages after the December 16 shared interfaces
 
-Both partial files now call the published K operations. Neither row
+The Pages differential check passed. Both partial files now call
+the published K operations. Neither row
 was raised. The public API still needs typed payload loans and game
 callbacks. Keep the shipping Rust path. The independent audit history
 is in AUDIT-RESPONSE.md.
@@ -76,6 +77,9 @@ lines. Ten test files accounting for 2,009 lines are replayed.
   and 146 cell changes and refusals. All 7,200,000 decoder inputs
   matched across six layouts, including 5,180,630 refusals and
   the associated offsets and public text.
+* All 76 focused Pages mutations failed their intended tests in
+  completed three-arm runs. Both Store mutations were also refused.
+  Replaying the evidence writer produced a byte-identical receipt.
 * The only edited implementation file in the sweep was the new
   loanwork.lsrk. It refused 39 of 40 sampled changes. At four words
   both versions of the surviving guard return zero complete pages.
@@ -92,8 +96,10 @@ Stale sweep for actions: ['compiler-pair']
 The independent native and Wasm builds of that same 384-source
 join each approved 11,641 of 20,857 sites. Wasm exported all 1,008
 public functions. The repository's npm run check passed in 48.72
-seconds, including 22 regressions and 2,549 references in 337 LLP
-documents.
+seconds before the second merge. A repeat hit the 60-second limit
+with `LLP references and metadata: spawnSync python3 ETIMEDOUT`.
+The unchanged retry passed in 54.51 seconds, including 22 regressions
+and 2,549 references in 337 LLP documents.
 
 ## Causal checks and retained references
 
