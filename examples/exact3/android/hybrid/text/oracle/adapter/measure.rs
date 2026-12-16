@@ -10,6 +10,7 @@ impl AndroidMeasure for FixedMeasure {
             size.to_bits(),
             line.to_bits(),
             width.to_bits(),
+            cfg!(target_arch = "aarch64"),
             &mut out
         )
         .unwrap());
@@ -46,10 +47,17 @@ impl<M: AndroidMeasure> CachedMeasure<M> {
 impl<M: AndroidMeasure> StyledPlatform for CachedMeasure<M> {
     fn measure(&self, r: &Measurement<'_>) -> Metrics {
         let (text, styles, offer, width) = rows(r);
-        let mut key = vec![0; 32 + text.len() + 14 * r.runs.len()];
+        let count = k::ah_measure_runs(
+            cfg!(any(feature = "inline-text", not(exact_native))),
+            u32::try_from(r.runs.len()).unwrap(),
+        )
+        .unwrap() as usize;
+        let text = &text[..styles[7 * count] as usize];
+        let styles = &styles[..7 + 7 * count];
+        let mut key = vec![0; 32 + text.len() + 14 * count];
         let mut selected = [0];
         let n =
-            k::ah_measure_measure_paragraph(&text, &styles, offer, width, &mut key, &mut selected)
+            k::ah_measure_measure_paragraph(text, styles, offer, width, &mut key, &mut selected)
                 .unwrap();
         key.truncate(usize::try_from(n).unwrap());
         // Each call owns its own continuation. Keep no RefCell guard
@@ -73,7 +81,7 @@ impl<M: AndroidMeasure> StyledPlatform for CachedMeasure<M> {
                         n => r.runs[n as usize - 1].style,
                     };
                     output = bits(self.inner.measure_paragraph(
-                        std::str::from_utf8(&text).unwrap(),
+                        std::str::from_utf8(text).unwrap(),
                         style,
                         &key[st[3] as usize..],
                         f32::from_bits(st[2]),

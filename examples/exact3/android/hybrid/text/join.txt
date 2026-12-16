@@ -6,3 +6,4 @@ jni_measure.lsrk
 measure.lsrk
 cache.lsrk
 tier2_text.lsrk
+boot.lsrk

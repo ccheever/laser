@@ -69,7 +69,15 @@ fn ah_generated() {
         };
         let want = bits(FixedMeasure.measure(&input, size, 400, line, false, width));
         let check = |bytes: &[u8], r: &mut [u32; 3]| {
-            k::ah_measure_fixed(bytes, size.to_bits(), line.to_bits(), width.to_bits(), r).unwrap()
+            k::ah_measure_fixed(
+                bytes,
+                size.to_bits(),
+                line.to_bits(),
+                width.to_bits(),
+                cfg!(target_arch = "aarch64"),
+                r,
+            )
+            .unwrap()
         };
         assert!(check(input.as_bytes(), &mut result));
         assert_eq!(want, result, "{i} {input:?} {size} {line} {width}");
@@ -141,6 +149,7 @@ fn bench() {
                         16f32.to_bits(),
                         0,
                         w.to_bits(),
+                        cfg!(target_arch = "aarch64"),
                         &mut answer
                     )
                     .unwrap());
