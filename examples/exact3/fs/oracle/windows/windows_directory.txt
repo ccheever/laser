@@ -1,3 +1,109 @@
+pub fn test_efs_doc_open_0() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1: return false
+	if efs_win_document(edit s:, result: 5, kind: 0)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_doc_open_1() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1: return false
+	if efs_win_document(edit s:, result: 0, kind: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_document(edit s:, result: 22, kind: 0)!=false: return false
+	return s.request==0 and s.error==22
+
+pub fn test_efs_doc_open_2() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1: return false
+	if efs_win_document(edit s:, result: 0, kind: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_document(edit s:, result: 0, kind: 1)!=false: return false
+	return s.request==0 and s.error==101
+
+pub fn test_efs_doc_open_3() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1: return false
+	if efs_win_document(edit s:, result: 0, kind: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_document(edit s:, result: 0, kind: 2)!=true: return false
+	if s.request!=3: return false
+	if efs_win_document(edit s:, result: 0, kind: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_doc_open_4() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1: return false
+	if efs_win_document(edit s:, result: 0, kind: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_document(edit s:, result: 0, kind: 3)!=false: return false
+	return s.request==0 and s.error==101
+
+pub fn test_efs_doc_open_5() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1: return false
+	if efs_win_document(edit s:, result: 0, kind: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_document(edit s:, result: 0, kind: 2)!=true: return false
+	if s.request!=3: return false
+	if efs_win_document(edit s:, result: 5, kind: 0)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_doc_open_6() -> bool:
+	var s=EfsWinStep(request: 4, error: 0, index: 0)
+	if s.request!=4: return false
+	if efs_win_document(edit s:, result: 5, kind: 0)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_doc_open_7() -> bool:
+	var s=EfsWinStep(request: 4, error: 0, index: 0)
+	if s.request!=4: return false
+	if efs_win_document(edit s:, result: 0, kind: 0)!=true: return false
+	if s.request!=5: return false
+	if efs_win_document(edit s:, result: 22, kind: 0)!=false: return false
+	return s.request==0 and s.error==22
+
+pub fn test_efs_doc_open_8() -> bool:
+	var s=EfsWinStep(request: 4, error: 0, index: 0)
+	if s.request!=4: return false
+	if efs_win_document(edit s:, result: 0, kind: 0)!=true: return false
+	if s.request!=5: return false
+	if efs_win_document(edit s:, result: 0, kind: 1)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_doc_open_9() -> bool:
+	var s=EfsWinStep(request: 4, error: 0, index: 0)
+	if s.request!=4: return false
+	if efs_win_document(edit s:, result: 0, kind: 0)!=true: return false
+	if s.request!=5: return false
+	if efs_win_document(edit s:, result: 0, kind: 2)!=false: return false
+	return s.request==0 and s.error==102
+
+pub fn test_efs_doc_open_10() -> bool:
+	var s=EfsWinStep(request: 4, error: 0, index: 0)
+	if s.request!=4: return false
+	if efs_win_document(edit s:, result: 0, kind: 0)!=true: return false
+	if s.request!=5: return false
+	if efs_win_document(edit s:, result: 0, kind: 3)!=false: return false
+	return s.request==0 and s.error==103
+
+pub fn test_efs_doc_open_11() -> bool:
+	var s=EfsWinStep(request: 4, error: 0, index: 0)
+	if s.request!=4: return false
+	if efs_win_document(edit s:, result: 0, kind: 0)!=true: return false
+	if s.request!=5: return false
+	if efs_win_document(edit s:, result: 0, kind: 2)!=false: return false
+	return s.request==0 and s.error==102
+
+pub fn test_efs_doc_idle_0() -> bool:
+	var s=EfsWinStep(request: 0, error: 7, index: 0)
+	if efs_win_document(edit s:, result: 5, kind: 2): return false
+	return s.request==0 and s.error==7
+
+pub fn test_efs_doc_idle_6() -> bool:
+	var s=EfsWinStep(request: 6, error: 7, index: 0)
+	if efs_win_document(edit s:, result: 5, kind: 2): return false
+	return s.request==6 and s.error==7
+
 pub fn test_efs_flags_0() -> bool:
 	return efs_win_access(0)==4294967297
 
