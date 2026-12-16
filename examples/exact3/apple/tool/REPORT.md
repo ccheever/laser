@@ -1219,3 +1219,7 @@ run anew. Nine checks of the native report handling passed.
 ## Catalogue storage
 
 Published `catalogue::Catalogue` for `apple/tool/src/build/catalogue.rs` (1,439 lines). 2 cases per target, 62 mutations refused. The combined `./check.sh targets` joined 392 files on native and wasm32, with 14022 Lean approvals and 7879 residuals on each. Five joined Wasm calls passed. The first sweep widened four preconditions. Independent handle requirements and explicit range rejection now cover invalid slots and overflow. The end index of the largest legal range coincided with the miss sentinel. Added ordinary and empty ranges as well. The initial join rejected a duplicate at_catalogue_publish in catalogue_inputs. Renamed the new operation to at_catalogue_rows_put and reran the sweep. The row still needs adoption and the bypass and replacement checks. No coverage change.
+
+## Store opening callback
+
+Published `catalogue::publish(open_store)` for `apple/tool/src/build/catalogue.rs` (1,439 lines). 2 cases per target, 61 mutations refused. The combined `./check.sh targets` joined 393 files on native and wasm32, with 14024 Lean approvals and 7879 residuals on each. Five joined Wasm calls passed. The row still needs adoption and the bypass and replacement checks. No coverage change.

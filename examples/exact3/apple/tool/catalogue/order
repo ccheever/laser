@@ -57,3 +57,4 @@ stream.lsrk
 ../shared/metadata_call.lsrk
 ../shared/watch_call.lsrk
 ../shared/catalogue_rows.lsrk
+../shared/open_store.lsrk

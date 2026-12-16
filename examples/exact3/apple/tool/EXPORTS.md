@@ -266,3 +266,7 @@ result, including after a successful rename.
 ## Catalogue storage
 
 `shared/catalogue_rows.lsrk` exports `AtCatalogue`, `at_catalogue_new`, `at_catalogue_rows_put`, `at_catalogue_find`, `at_catalogue_entry` and `at_catalogue_read`. Publish checks the input slot and entry range. Find uses the key and platform-specific directory and returns UINT32_MAX on a miss. Read returns 1 for bypass, 2 for directory verification, 3 for snapshot verification 4 for a stale input slot and 0 for success. Entry returns UINT32_MAX for an invalid index or overflow.
+
+## Store opening callback
+
+`shared/open_store.lsrk` exports `AtOpenStore`, `at_open_store_new`, `at_open_store_take` and `at_open_store_finish`. Take returns 1 for the machine, 2 for a fixture and 0 when dispatch is disallowed. Finish validates generation, slot and root. Phases 2 through 5 hold a store slot, error ID, bypass reason or reuse decision respectively.
