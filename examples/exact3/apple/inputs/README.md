@@ -34,7 +34,7 @@ check captures, classify verdicts, order producer requests, compact live
 module stamps and notices, and choose whether to retain or discard work.
 The second library handles UTF-8 fixture JSON, debug JSON and Apple URL normalization. It also
 includes Apple link selectors, the engine observation formatter and the K
-engine worker. It uses base snapshot 006. The build checks each vendor
+engine worker. It uses base snapshot 007. The build checks each vendor
 source against the current dependency, including the worker driver.
 
 The transport sibling now has a partial K implementation. Its unchanged
@@ -53,6 +53,31 @@ lifetimes, window and menu operations, engine execution, and unconverted
 carrier calls. It also holds the actual callbacks and the worker's typed
 messages. The typed worker mailbox can use the sibling K port in a separate
 run. It is a dependency and earns no local source credit.
+
+### Session entry checks
+
+For each canvas clock the harness compiles entries.rs from the pin and
+a second copy with the entry adapter. Both receive identical scripted
+Session and engine completions. The Rust types for deadlines, tokens,
+targets, events and verdicts come from Cargo. Traces cover missing
+engines, every verdict, recorded and empty turns, token ownership, the
+callback sequence, failed posts, settlement and the exact float bits
+written to outputs. The check compares both traces, requires the K calls
+and forces one early return per entry. This is an isolated canvas driver.
+The default crate and dependent exercise the real desktop paths.
+
+### Worker storage
+
+The shared AiRow definition in state/rows.lsrk generates the Rust loan
+type. The worker lends the live prefix for reads and adds one spare row
+for insertion. K selects the ordered slot, shifts records, replaces
+duplicates, compacts acknowledged edits and stores interval and offset
+bits. The sign of the insertion result distinguishes a new slot from a
+replacement. Rust moves the corresponding opaque Exchange into the chosen
+slot, running its destructor on removal or replacement. The native oracle
+compares the same adapter with BTreeMap and the pinned SharedClock and
+arm implementations. Direct WebAssembly calls exercise short and full
+loans including the unchanged bytes on refusal.
 
 ### Publication and callbacks
 
@@ -156,7 +181,17 @@ pass f32 measurements as raw u32 words.
   the changed module with the declarations its tests need. The unchanged
   copy must pass first. The replay uses committed vectors and checks all
   Wasm test exports that depend on that module.
-  `./check.sh local` combines verification with those mutations.
+  `./check.sh` and `./check.sh local` reuse each recorded sweep when
+  the SHA-256 of the file, joined tests and dependencies, and replay
+  driver matches. They check the raw per-site results against the
+  current source and equivalence notes. Compiler upgrades preserve the
+  pin of each original measurement. A changed replay triggers a fresh
+  sweep for each affected module. Use `./check.sh seeds` to explicitly
+  rerun all sweeps. Updated reports go to `mutations.json` in scratch.
+  For one independent sweep, run
+  `kmutate worker.lsrk --root . --run './check.sh mutant worker.lsrk'`
+  with the desired local filename in both positions.
+  `./check.sh local` combines verification with the same mutation checks.
 - `./check.sh integrate` combines verification with linked and mixed checks.
   The adapter changes a scratch copy of implementation bodies. It checks
   test source identity, compares test names and results and observes
@@ -183,8 +218,8 @@ change this trace.
 ## Size
 
 Physical lines exclude generated bindings and original Rust sources.
-The local K modules contain 837 lines and vendored K contains 4,570.
+The local K modules contain 837 lines and vendored K contains 4,584.
 The scratch adapter has 1,186 lines and the unchanged worker driver and its tracer
-contain 747 lines. Other oracle files contain 954 Python, 575 Rust, 536 K and 14
+contain 747 lines. Other oracle files contain 998 Python, 575 Rust, 536 K and 14
 JavaScript lines. The shell entry has seven lines. The four vector
 files contain 382 rows. Scaffolding and shared code earn no port credit.

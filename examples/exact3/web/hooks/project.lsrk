@@ -1,0 +1,212 @@
+from "types.lsrk" import WebSpan
+
+record WebHooksRow:
+	kind: u32
+	bits: u32
+	events: u32
+	first: u32
+
+// Four words per node. Kind, properties, handler count, first input index.
+// Properties in ascending bit order are textarea, bound, email/number,
+// unconditional, listened, submit, change, input, other event, value,
+// editable, press, slider fill, then a three-bit type.
+pub fn web_control_hooks(initial: u64, nodes: Slice[u32], edit result: Slice[u64]) -> i64:
+	facets no_gc, fuel
+	if result.len<2: return -1
+	if nodes.len%4!=0: return -3
+	var rows: Arena[WebHooksRow]=arena_new(0)
+	for i in 0..<nodes.len/4:
+		let row=WebHooksRow(kind: nodes[i*4], bits: nodes[i*4+1], events: nodes[i*4+2], first: nodes[i*4+3])
+		if not rows.push(row): return -1
+	return web_hooks_reduce(initial:, rows:, edit result:)
+
+fn web_hooks_reduce(initial: u64, rows: Arena[WebHooksRow], edit result: Slice[u64]) -> i64:
+	requires result.len>=2
+	facets fuel
+	var f=initial
+	var reader: u64=5
+	var mounted=false
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		let kind=row.kind
+		let bits=row.bits
+		let events=row.events
+		let index=row.first
+		if kind>2 or bits>=65536: return -3
+		let multiline=(bits&1)!=0
+		if multiline: f=f|WEB_HOOKS_TEXTAREA
+		if kind==0: continue
+		if mounted: f=f|WEB_HOOKS_MANY
+		mounted=true
+		if (bits&8)==0: f=f|WEB_HOOKS_REMOVABLE
+		if (bits&16)==0: f=f|WEB_HOOKS_UNREAD_ROW
+		if (bits&32)!=0: f=f|WEB_HOOKS_SUBMIT
+		let changed=(bits&64)!=0
+		let hasInput=(bits&128)!=0
+		let reads=changed or hasInput
+		if changed: f=f|WEB_HOOKS_CHANGE
+		if hasInput: f=f|WEB_HOOKS_INPUT
+		if events!=0: f=f|WEB_HOOKS_READERS
+		if (kind==1 and events!=0) or (bits&256)!=0: f=f|WEB_HOOKS_GENERAL_EVENTS
+		if kind==2:
+			f=f|WEB_HOOKS_TEXT_ROWS
+			if multiline: f=f|WEB_HOOKS_MANAGED_TEXTAREA
+			if (bits&2)!=0 and (multiline or (bits&4)==0): f=f|WEB_HOOKS_TEXT_WRITER
+			if events>1: f=f|WEB_HOOKS_TEXT_MULTI
+			if changed and not hasInput: f=f|WEB_HOOKS_CHANGE_ONLY_TEXT
+			if changed and (bits&512)!=0: f=f|WEB_HOOKS_BOUND_CHANGE
+			var r: u64=3
+			if hasInput:
+				if index>=events: return -3
+				r=0
+				if events>1: r=(as_u64(index)<<8)|1
+			if reader==5: reader=r
+			else: reader=web_control_reader_join(a: reader, b: r)
+			if (bits&512)==0: f=f|WEB_HOOKS_UNBOUND_TEXT
+			if reads: f=f|WEB_HOOKS_TEXT
+			if not reads and (bits&1026)==1026: f=f|WEB_HOOKS_EDITABLE
+		else:
+			f=f|WEB_HOOKS_OTHER_ROWS
+			if not reads: f=f|WEB_HOOKS_UNREAD
+			if reads and (bits&2048)!=0: f=f|WEB_HOOKS_CLICK
+			let ty=bits>>13
+			if ty==1: f=f|WEB_HOOKS_CHECKED
+			if ty==2: f=f|WEB_HOOKS_CALENDAR
+			if ty==3:
+				f=f|WEB_HOOKS_RANGE
+				if reads: f=f|WEB_HOOKS_RANGE_READER
+				if changed: f=f|WEB_HOOKS_RANGE_CANCEL
+				if (bits&4096)!=0: f=f|WEB_HOOKS_SLIDER_FILL
+			if ty==4:
+				f=f|WEB_HOOKS_SELECT
+				if changed: f=f|WEB_HOOKS_SELECT_CHANGE
+				if (bits&512)==0: f=f|WEB_HOOKS_SELECT_DEFAULT
+	if (f&WEB_HOOKS_REMOVABLE)!=0: f=f|WEB_HOOKS_MANY
+	result[0]=f
+	result[1]=reader
+	return 2
+
+// Frozen projections use byte spans for the literal and handler tags, and
+// word spans for bindings (dataset property, bytecode offset, byte length).
+record WebHooksSite:
+	facts: u32
+	literal: WebSpan
+	handlers: WebSpan
+	bindings: WebSpan
+
+fn web_hooks_inside(span: WebSpan, size: u32) -> bool:
+	return span.start<=size and span.count<=size-span.start
+
+fn web_hooks_dataset(code: Slice[u8], offsets: Slice[u32], pool: Slice[u8]) -> i64:
+	facets fuel
+	var fields: FixedArray[u64,6]=fixed_new()
+	var pc: u32=0
+	while pc<code.len:
+		invariant pc<=code.len
+		// instructions(...).flatten() stops at the first malformed opcode.
+		if plan_code_decode(data: code, pos: pc, edit dst: fields.as_mut_slice())!=0: return 0
+		if fields[0]<=as_u64(pc) or fields[0]>as_u64(code.len): return -3
+		pc=as_u32(fields[0])
+		if fields[1]!=2: continue
+		if fields[2]>=as_u64(offsets.len): return -3
+		let id=as_u32(fields[2])
+		if id+1>=offsets.len: return -3
+		let start=offsets[id]
+		let end=offsets[id+1]
+		if end<start or end>pool.len: return -3
+		let s=pool.tail(start).take(end-start)
+		if base_validate(s)!=as_u64(s.len): return -2
+		if web_hooks_slider(s): return 1
+	return 0
+
+fn web_hooks_binding_scan(entries: Slice[u32], code: Slice[u8], offsets: Slice[u32], pool: Slice[u8]) -> i64:
+	facets fuel
+	if entries.len%3!=0: return -3
+	for i in 0..<entries.len/3:
+		let pos=i*3
+		if entries[pos]==0: continue
+		if entries[pos]!=1: return -3
+		let start=entries[pos+1]
+		let n=entries[pos+2]
+		if start>code.len or n>code.len-start: return -3
+		let found=web_hooks_dataset(code: code.tail(start).take(n), offsets:, pool:)
+		if found!=0: return found
+	return 0
+
+fn web_hooks_site(words: Slice[u32]) -> WebHooksSite:
+	requires words.len>=7
+	return WebHooksSite(facts: words[0], literal: WebSpan(start: words[1], count: words[2]), handlers: WebSpan(start: words[3], count: words[4]), bindings: WebSpan(start: words[5], count: words[6]))
+
+// Site bits are included, needs control, managed text, textarea, bound,
+// unconditional, listened, has value, editable. Only K chooses the kind.
+fn web_hooks_project_site(site: WebHooksSite, view: Slice[u8], bindings: Slice[u32], code: Slice[u8], offsets: Slice[u32], pool: Slice[u8], edit rows: Arena[WebHooksRow]) -> i64:
+	facets fuel
+	let f=site.facts
+	let kind=web_hooks_row_kind(needs: (f&2)!=0, managed: (f&4)!=0)
+	var bits=(f>>3)&1
+	var events: u32=0
+	var first: u32=0
+	if kind!=0:
+		let name=site.literal
+		let handlers=site.handlers
+		if not web_hooks_inside(span: name, size: view.len) or not web_hooks_inside(span: handlers, size: view.len): return -3
+		let tag=web_hooks_type(view.tail(name.start).take(name.count))
+		if tag<0: return tag
+		bits=bits|as_u32(tag)|((f>>3)&2)|((f>>2)&24)|((f&384)<<2)
+		events=handlers.count
+		let info=web_hooks_events_word(view.tail(handlers.start).take(events))
+		bits=bits|as_u32(info&65535)
+		first=as_u32(info>>32)
+		if kind==1 and tag==24576:
+			let entries=site.bindings
+			if not web_hooks_inside(span: entries, size: bindings.len): return -3
+			let slider=web_hooks_binding_scan(entries: bindings.tail(entries.start).take(entries.count), code:, offsets:, pool:)
+			if slider<0: return slider
+			if slider==1: bits=bits|4096
+	if not rows.push(WebHooksRow(kind: as_u32(kind), bits:, events:, first:)): return -1
+	return 0
+
+// Document bits follow web_hooks_initial with transaction split at bit 8.
+// On success, result holds mask, reader and the end of the selector list.
+// The gesture key list occupies the rest of the returned byte prefix.
+pub fn web_hooks_project(doc: u32, properties: Slice[u8], sites: Slice[u32], view: Slice[u8], bindings: Slice[u32], code: Slice[u8], offsets: Slice[u32], pool: Slice[u8], fields: Slice[u32], edit result: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if result.len<3 or sites.len%7!=0 or doc>=512: return -3
+	let initial=web_hooks_initial(controlled: (doc&1)!=0, retired: (doc&2)!=0, development: (doc&4)!=0, routed: (doc&8)!=0, fragment: (doc&16)!=0, commands: (doc&32)!=0, ordinary: (doc&64)!=0, frozen: (doc&128)!=0, properties:)
+	var rows: Arena[WebHooksRow]=arena_new(0)
+	for i in 0..<sites.len/7:
+		let site=web_hooks_site(sites.tail(i*7))
+		if site.facts>=512: return -3
+		if (doc&256)==0 and (site.facts&1)==0: continue
+		let status=web_hooks_project_site(site:, view:, bindings:, code:, offsets:, pool:, edit rows:)
+		if status!=0: return status
+	var pair: FixedArray[u64,2]=fixed_new()
+	let count=web_hooks_reduce(initial:, rows:, edit result: pair.as_mut_slice())
+	if count<0: return count
+	var targets: i64=0
+	var keys: i64=0
+	if (initial&WEB_HOOKS_ROUTED)!=0:
+		targets=web_hooks_gestures(keys: false, ids: fields, edit dst:)
+		if targets<0: return targets
+		keys=web_hooks_gestures(keys: true, ids: fields, edit dst: dst.tail_mut(as_u32(targets)))
+		if keys<0: return keys
+	result[0]=pair[0]
+	result[1]=pair[1]
+	result[2]=as_u64(targets)
+	return targets+keys
+
+fn web_hooks_any(values: Slice[u8], accepts: fn(u8) -> bool) -> bool:
+	facets fuel
+	for i in 0..<values.len:
+		if accepts(values[i]): return true
+	return false
+
+fn web_hooks_extended(event: u8) -> bool:
+	return event!=0
+
+pub fn web_hooks_action(f: u64, shaped, multiple: bool, extended: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var buf: Arena[u8]=arena_new(0)
+	let any=not multiple and web_hooks_any(values: extended, accepts: web_hooks_extended)
+	if not web_hooks_bind(edit buf:, f:, shaped:, multiple:, extended: any): return -1
+	return web_hooks_publish(buf:, edit dst:)

@@ -9,6 +9,13 @@ def replace(path,start,body):
     last=old.index('\n}',first)+2
     path.write_text(old[:first]+body+old[last:])
 
+def use_leaves(path, count):
+    source=path.read_text()
+    source,n=re.subn(r'let mut leaves = Vec::new\(\);\s*crate::theme::leaves\(([^,]+), &mut Vec::new\(\), &mut leaves\);',
+                     r'let leaves = super::anatomy_leaves(\1);',source)
+    assert n==count
+    path.write_text(source)
+
 def install(lower):
     a=lower/'anatomy.rs'
     a.write_text(a.read_text().replace('use crate::{tags, LowerError, Lowerer};',
@@ -28,6 +35,8 @@ def install(lower):
     replace(lower/'anatomy/library.rs','fn knob(','''fn knob(id:StyleId)->bool {
         cl_ffi::cl_anatomy_library_knob(id as u32).unwrap()
     }''')
+    a.write_text(a.read_text()+'\n'+(here/'input.rs').read_text()+(here/'leaves.rs').read_text())
+    use_leaves(lower/'anatomy/library.rs',3)
     slot=lower/'anatomy/slot.rs'
     project=(here.parent/'vectors.rs').read_text().split('fn project(',1)[1].split('fn emit(',1)[0]
     replace(slot,'pub fn reach(', (here/'reach.rs').read_text()+'\nfn project('+project.replace('&Folding','&exact_forma::Folding'))
@@ -71,7 +80,47 @@ def integrate(work,run,abi,lib):
             print(package,passed,failed,ignored,calls,flush=True)
             if not passed or failed: raise RuntimeError(package)
             results[package]=dict(passed=passed,failed=failed,ignored=ignored,k_rows_calls=calls)
+        results["contract_cli_subset"]=cli_tests(work,run,temp)
     finally:
         os.environ.clear()
         os.environ.update(old)
     return results
+
+
+def cli_tests(work, run, overlay):
+    """Use the same contract dev dependency as exact-core-eval's tests."""
+    import json
+    source=overlay/'contract/cli/tests/it'
+    modules=['anatomy','anatomy_slot','library_rules']
+    harness=work/'cli_anatomy.rs'
+    harness.write_text(''.join(
+        f'#[path={json.dumps(str(source/(m+".rs")))}] mod {m};\n' for m in modules))
+    cargo=run('cargo','test','--offline','--locked','-p','exact-core-eval',
+              '--no-run','--message-format=json',cwd=overlay,log='cli-artifacts.log')
+    paths=set()
+    libs={}
+    for line in cargo.splitlines():
+        if not line.startswith('{'): continue
+        item=json.loads(line)
+        if item['reason']!='compiler-artifact': continue
+        for file in item['filenames']:
+            paths.add(Path(file).parent)
+            if file.endswith('.rlib'):
+                libs[item['target']['name']]=file
+    args=['rustc','--edition=2021','--test',harness.name,'-o','cli_anatomy',
+          '-L','dependency=.']
+    for directory in sorted(paths):
+        args+=['-L','dependency='+str(directory)]
+    for lib in ['contract','contract_lower','contract_syntax','exact_forma','serde_json']:
+        args+=['--extern',lib+'='+libs[lib]]
+    run(*args,log='cli-build.log')
+    trace=work/'cli.trace'
+    trace.write_bytes(b'')
+    os.environ['ANATOMY_TRACE']=str(trace)
+    log=run('./cli_anatomy',log='cli-tests.log')
+    passed,failed,ignored=map(int,re.search(
+        r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored',log).groups())
+    calls=trace.stat().st_size
+    if not passed or failed or not calls: raise RuntimeError('contract anatomy tests')
+    print('contract anatomy',passed,failed,ignored,calls,flush=True)
+    return dict(modules=modules,passed=passed,failed=failed,ignored=ignored,k_rows_calls=calls)

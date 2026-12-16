@@ -44,7 +44,13 @@ def main():
                 if key in attempts:continue
                 attempts.add(key)
                 lines[line-1]=original[:m.start()]+new+original[m.end():]
-                path.write_text(full.replace(file,''.join(lines),1))
+                changed=''.join(lines)
+                body=file
+                if name=='saved.lsrk':
+                    body=file.split('\n\n',1)[1]
+                    changed=changed.split('\n\n',1)[1]
+                assert full.count(body)==1,name
+                path.write_text(full.replace(body,changed,1))
                 p=subprocess.run([LASER,'test',path,'--json'],env=env,cwd=OUT,capture_output=True,text=True)
                 if p.returncode and '"failed"' in p.stdout and json.loads(p.stdout)['failed']:
                     counts['recheck_refused']+=1

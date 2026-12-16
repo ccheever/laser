@@ -1,0 +1,207 @@
+import { readFileSync } from 'node:fs'
+import { strict as assert } from 'node:assert'
+
+const name = process.argv[2]
+const tests = [...readFileSync(name + '_test.lsrk', 'utf8').matchAll(/^pub fn (test_gc_\w+)\(\) -> bool:/gm)]
+assert.ok(tests.length)
+const { instance } = await WebAssembly.instantiate(readFileSync(name + '.wasm'))
+const k = instance.exports
+const ret = k.memory.grow(1) * 65536
+for (const [, test] of tests) {
+  new DataView(k.memory.buffer).setUint8(ret, 0)
+  assert.equal(k['laser_' + test](ret), 0, test)
+  assert.equal(new DataView(k.memory.buffer).getUint8(ret), 1, test)
+}
+console.log(name, 'Wasm passed', tests.length, 'imported tests')
+
+if (name === 'arguments') {
+  const values = readFileSync(new URL('../oracle/base/arguments.txt', import.meta.url), 'utf8')
+    .trim().split(/\s+/).map(BigInt)
+  assert.equal(values.length, 192)
+  for (let offset = 0; offset < values.length; offset += 48) {
+    const view = new DataView(k.memory.buffer)
+    view.setUint32(ret + 8, ret + 16, true)
+    view.setUint32(ret + 12, 48, true)
+    new Uint8Array(k.memory.buffer, ret + 16, 48 * 8).fill(0xff)
+    assert.equal(k.laser_gc_args_trace(values[offset + 1], ret + 8, ret), 0)
+    assert.equal(new DataView(k.memory.buffer).getUint8(ret), 1)
+    assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16, 48)], values.slice(offset, offset + 48))
+  }
+  console.log('Wasm matched', values.length, 'Rust argument observations')
+}
+
+if (name === 'equality') {
+  const cases = readFileSync(new URL('../oracle/base/compare.txt', import.meta.url), 'utf8')
+    .trim().split('\n')
+  assert.equal(cases.length, 378)
+  for (const line of cases) {
+    const [kind, a, b, armed, answer] = line.split(' ')
+    const view = new DataView(k.memory.buffer)
+    view.setUint32(ret, 0xffffffff, true)
+    assert.equal(k.laser_gc_eq_trace(+kind, BigInt(a), BigInt(b), +armed, ret), 0)
+    assert.equal(view.getUint32(ret, true), +answer, line)
+  }
+  console.log('Wasm matched', cases.length, 'Rust comparison and retry cases')
+}
+
+if (name === 'boxes') {
+  const cases = readFileSync(new URL('../oracle/base/boxes.txt', import.meta.url), 'utf8')
+    .trim().split('\n')
+  assert.equal(cases.length, 29)
+  for (const line of cases) {
+    const [kind, n, serial, answer] = line.split(' ')
+    new DataView(k.memory.buffer).setBigUint64(ret, 0n, true)
+    assert.equal(k.laser_gc_box_trace(+kind, +n, +serial, ret), 0)
+    assert.equal(new DataView(k.memory.buffer).getBigUint64(ret, true), BigInt(answer), line)
+  }
+  console.log('Wasm matched', cases.length, 'Rust clone and cleanup histories')
+}
+
+if (name === 'payload') {
+  const values = readFileSync(new URL('../oracle/base/payload.txt', import.meta.url), 'utf8')
+    .trim().split(/\s+/).map(Number)
+  assert.equal(values.length, 160)
+  for (const [i, seed] of [0, 1, 128, 255].entries()) {
+    const view = new DataView(k.memory.buffer)
+    view.setUint32(ret + 8, ret + 16, true)
+    view.setUint32(ret + 12, 40, true)
+    new Uint8Array(k.memory.buffer, ret + 16, 40).fill(0xff)
+    assert.equal(k.laser_gc_payload_trace(seed, ret + 8, ret), 0)
+    assert.equal(new DataView(k.memory.buffer).getUint8(ret), 1)
+    assert.deepEqual([...new Uint8Array(k.memory.buffer, ret + 16, 40)], values.slice(i * 40, i * 40 + 40))
+  }
+  console.log('Wasm matched', values.length, 'Rust resource observations')
+}
+
+if (name === 'declaration') {
+  const values = readFileSync(new URL('../oracle/base/declaration.txt', import.meta.url), 'utf8')
+    .trim().split(/\s+/).map(BigInt)
+  assert.equal(values.length, 144)
+  for (const [i, n] of [1, 2, 7, 64].entries()) {
+    const view = new DataView(k.memory.buffer)
+    view.setUint32(ret + 8, ret + 16, true)
+    view.setUint32(ret + 12, 36, true)
+    new Uint8Array(k.memory.buffer, ret + 16, 36 * 8).fill(0xff)
+    assert.equal(k.laser_gc_decl_trace(n, ret + 8, ret), 0)
+    assert.equal(new DataView(k.memory.buffer).getUint8(ret), 1)
+    assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16, 36)], values.slice(i * 36, i * 36 + 36))
+  }
+  console.log('Wasm matched', values.length, 'Rust declaration observations')
+}
+
+if (name === 'calls') {
+  const values = readFileSync(new URL('../oracle/base/calls.txt', import.meta.url), 'utf8')
+    .trim().split(/\s+/).map(BigInt)
+  const inputs = [[0, 0], ...[0, 1, 7, 64].flatMap(n => [[1, n], [2, n]]), [3, 0], [3, 1]]
+  assert.equal(values.length, inputs.length * 48)
+  for (const [i, [game, arg]] of inputs.entries()) {
+    const view = new DataView(k.memory.buffer)
+    view.setUint32(ret + 8, ret + 16, true)
+    view.setUint32(ret + 12, 48, true)
+    new Uint8Array(k.memory.buffer, ret + 16, 48 * 8).fill(0xff)
+    assert.equal(k.laser_gc_calls_trace(game, BigInt(arg), ret + 8, ret), 0)
+    assert.equal(new DataView(k.memory.buffer).getUint8(ret), 1)
+    assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16, 48)], values.slice(i * 48, i * 48 + 48))
+  }
+  console.log('Wasm matched', values.length, 'Rust setup and tick observations')
+}
+
+if (name === 'registration') {
+  const values = readFileSync(new URL('../oracle/base/registration.txt', import.meta.url), 'utf8')
+    .trim().split(/\s+/).map(BigInt)
+  assert.equal(values.length, 128)
+  for (const [game, module] of ['', 'field', 'ordinary', 'scratch'].entries()) {
+    const src = new TextEncoder().encode(module ? 'exact-game-core::registration::' + module : '')
+    const view = new DataView(k.memory.buffer)
+    view.setUint32(ret + 8, ret + 32, true)
+    view.setUint32(ret + 12, src.length, true)
+    new Uint8Array(k.memory.buffer, ret + 32, src.length).set(src)
+    view.setUint32(ret + 16, ret + 96, true)
+    view.setUint32(ret + 20, 32, true)
+    new Uint8Array(k.memory.buffer, ret + 96, 32 * 8).fill(0xff)
+    assert.equal(k.laser_gc_game_register_trace(game, ret + 8, ret + 16, ret), 0)
+    assert.equal(new DataView(k.memory.buffer).getUint8(ret), 1)
+    assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 96, 32)], values.slice(game * 32, game * 32 + 32))
+  }
+  console.log('Wasm matched', values.length, 'Rust registration observations')
+}
+
+if (name === 'rebuild') {
+  const values = readFileSync(new URL('../oracle/base/rebuild.txt', import.meta.url), 'utf8')
+    .trim().split(/\s+/).map(BigInt)
+  assert.equal(values.length, 72)
+  for (const [i, children] of [0, 1, 2, 5, 9, 17].entries()) {
+    const view = new DataView(k.memory.buffer)
+    view.setUint32(ret + 8, ret + 16, true)
+    view.setUint32(ret + 12, 12, true)
+    new Uint8Array(k.memory.buffer, ret + 16, 12 * 8).fill(0xff)
+    assert.equal(k.laser_gc_rebuild_trace(children, ret + 8, ret), 0)
+    assert.equal(new DataView(k.memory.buffer).getUint8(ret), 1)
+    assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16, 12)], values.slice(i * 12, i * 12 + 12))
+  }
+  console.log('Wasm matched', values.length, 'Rust rebuild observations')
+}
+
+if (name === 'presentation') {
+  const values = readFileSync(new URL('../oracle/base/presentation.txt', import.meta.url), 'utf8')
+    .trim().split(/\s+/).map(BigInt)
+  assert.equal(values.length, 228)
+  for (const [i, n] of [1, 2, 7, 64, 1000, 64000, 0].entries()) {
+    const size = n === 0 ? 12 : 36
+    const view = new DataView(k.memory.buffer)
+    view.setUint32(ret + 8, ret + 16, true)
+    view.setUint32(ret + 12, size, true)
+    new Uint8Array(k.memory.buffer, ret + 16, size * 8).fill(0xff)
+    const result = n === 0
+      ? k.laser_gc_present_resize_trace(ret + 8, ret)
+      : k.laser_gc_present_field_trace(n, ret + 8, ret)
+    assert.equal(result, 0)
+    assert.equal(new DataView(k.memory.buffer).getUint8(ret), 1)
+    assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16, size)], values.slice(i * 36, i * 36 + size))
+  }
+  console.log('Wasm matched', values.length, 'Rust presentation observations')
+}
+
+if (name === 'pending') {
+  const values = readFileSync(new URL('../oracle/base/pending.txt', import.meta.url), 'utf8')
+    .trim().split(/\s+/).map(BigInt)
+  assert.equal(values.length, 72)
+  for (const phase of [0, 1, 2]) {
+    const view = new DataView(k.memory.buffer)
+    view.setUint32(ret + 8, ret + 16, true)
+    view.setUint32(ret + 12, 24, true)
+    new Uint8Array(k.memory.buffer, ret + 16, 24 * 8).fill(0xff)
+    assert.equal(k.laser_gc_pending_trace(phase, ret + 8, ret), 0)
+    assert.equal(new DataView(k.memory.buffer).getUint8(ret), 1)
+    assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16, 24)], values.slice(phase * 24, phase * 24 + 24))
+  }
+  console.log('Wasm matched', values.length, 'Rust pending observations')
+}
+
+if (name === 'typed') {
+  const values = readFileSync(new URL('../oracle/base/typed.txt', import.meta.url), 'utf8')
+    .trim().split(/\s+/).map(BigInt)
+  assert.equal(values.length, 144)
+  const view = new DataView(k.memory.buffer)
+  view.setUint32(ret + 8, ret + 16, true)
+  view.setUint32(ret + 12, 144, true)
+  new Uint8Array(k.memory.buffer, ret + 16, 144 * 8).fill(0xff)
+  assert.equal(k.laser_gc_typed_trace(ret + 8, ret), 0)
+  assert.equal(new DataView(k.memory.buffer).getUint8(ret), 1)
+  assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16, 144)], values)
+  console.log('Wasm matched', values.length, 'Rust typed observations')
+}
+
+if (name === 'instance') {
+  const values = readFileSync(new URL('../oracle/base/instance.txt', import.meta.url), 'utf8')
+    .trim().split(/\s+/).map(Number)
+  assert.equal(values.length, 576)
+  const view = new DataView(k.memory.buffer)
+  view.setUint32(ret + 8, ret + 16, true)
+  view.setUint32(ret + 12, 576, true)
+  new Uint8Array(k.memory.buffer, ret + 16, 576 * 4).fill(0xff)
+  assert.equal(k.laser_gc_instance_trace(ret + 8, ret), 0)
+  assert.equal(new DataView(k.memory.buffer).getUint8(ret), 1)
+  assert.deepEqual([...new Uint32Array(k.memory.buffer, ret + 16, 576)], values)
+  console.log('Wasm matched', values.length, 'Rust owner comparisons')
+}

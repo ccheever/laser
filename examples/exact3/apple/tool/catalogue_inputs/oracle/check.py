@@ -15,12 +15,20 @@ def run(*args,cwd=w,native=False):
     return p.stdout
 
 def source():
+    join.stage(w)
     for path in Path('vendor/base').rglob('*.lsrk'): shutil.copyfile(path,w/path.name)
     body=''.join(Path(f).read_text()+'\n' for f in Path('order').read_text().splitlines())
 
     return join.join(body)
 
 def tests():
+    yield Path("oracle/handoff.lsrk").read_text()
+    yield Path("oracle/batch.lsrk").read_text()
+    yield Path("oracle/command.lsrk").read_text()
+    yield Path("oracle/publish.lsrk").read_text()
+    yield Path("oracle/graph.lsrk").read_text()
+    yield Path("oracle/watch.lsrk").read_text()
+    yield Path("oracle/schedule_bounds.lsrk").read_text()
     yield from schedule.queues()
     yield from replay.streams()
     yield Path("oracle/loader.lsrk").read_text()

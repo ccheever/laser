@@ -38,11 +38,16 @@ def groups():
             if r["state"]=="done":
                 assert set(claims)==set(owned),name
                 sources=set(production(name))
+                # A lead row can include its shared storage provider.
+                # Still require a local entry point in every lead row.
+                if name=="lead": sources.update(production("shared"))
                 for entry in ledger:
                     expected="replayed" if entry["kind"]=="test" else "complete"
                     assert entry["status"]==expected and int(entry["rung"])>=3,entry
                     implementations={Path(p) for p in entry["k_paths"].split()}
                     assert implementations and implementations<=sources,entry
+                    if name=="lead":
+                        assert any(p.parent==Path("lead") for p in implementations),entry
             assert all(int(e["rust_lines"])==files[e["rust_path"]] for e in ledger),name
         seen.update(owned)
     assert seen and seen==set(files)
@@ -64,7 +69,7 @@ def production(name):
 def sources(names):
     # Resolve imports by the actual declared name. A staged sibling can
     # be at a different path in the repository than in the build graph.
-    ordered=[Path("shared.lsrk"),Path("vendor/base/text.lsrk")]
+    ordered=[Path("shared.lsrk"),*production("shared"),Path("vendor/base/text.lsrk")]
     for group in names:
         ordered.extend(production(group))
     paths=list(dict.fromkeys(ordered))
@@ -73,6 +78,11 @@ def sources(names):
     code={}
     for p in paths:
         code[p]=pieces.source(p)
+        # The frozen schema and signature reader have different
+        # module-local CtSignature records. Qualify the reader only
+        # in the single-file build. Imports keep both public spellings.
+        if p==Path("shared/signatures.lsrk"):
+            code[p]=re.sub(r"\bCtSignature\b","CtSignatureRow",code[p])
         for symbol in SYMBOL.findall(code[p]):
             if symbol in providers:
                 raise ValueError(f"duplicate {symbol} in {providers[symbol]} and {p}")
@@ -154,7 +164,7 @@ def replay_joined(ctx):
     info = ctx.step("joined_wasm_calls")
     runner = ctx.root / "oracle/direct.js"
     info["runner"] = ctx.sha(runner)
-    for group, prefix in (("algebra", "ag"), ("events", "ev"), ("routes", "routes"), ("collections", "collections"), ("data", "data"), ("checks", "checks"), ("calls", "calls"), ("patterns", "patterns"), ("components", "components"), ("facts", "facts")):
+    for group, prefix in (("algebra", "ag"), ("events", "ev"), ("routes", "routes"), ("collections", "collections"), ("data", "data"), ("checks", "checks"), ("calls", "calls"), ("patterns", "patterns"), ("components", "components"), ("facts", "facts"), ("holes", "holes"), ("driver", "driver")):
         vectors = ctx.root / group / "oracle/vectors.tsv"
         result = json.loads(ctx.run("node", runner, "ct.wasm", prefix, vectors))
         assert result["operations"] and result["vectors"] == len(vectors.read_text().splitlines())

@@ -10,3 +10,20 @@ paint/index.lsrk	38	>=	>	At n = 1073741821 both paths return 4294967293 since 4*
 engine/resources.lsrk	8	false	true	The call always passes previous zero. Every path in the first branch of ce_open_kept returns before reading success.
 engine/image.lsrk	89	plan_value_tag(v)==255	false	Only a refused import has tag 255. It is not shared and plan_values_wire_tag preserves 255. plan_values_encode_one refuses every tag above 7 before writing, so both paths return CD_NONE with no output.
 paint/stacking.lsrk	81	>	>=	When end-prior equals width the assignment writes exactly the previous width. No offset or size changes.
+shared/journal_store.lsrk	29	<=	<	At equality the distance is zero. Both paths return a span starting at zero with the entire count, including an empty log.
+shared/journal_store.lsrk	31	>=	>	At equality the distance is exactly the u32 count. Both paths return first equal to count and length zero.
+shared/clock_source.lsrk	23	5	6	The state reader requires at least five words and accesses indices zero through four only. The sixth local word never escapes.
+shared/clock_source.lsrk	28	0	1	On every issued request ce_state_read_begin copies row zero into row one. Other statuses return before this read.
+shared/clock_source.lsrk	29	1	0	The assigned serial and the last serial are equal after ce_state_read_begin returns three. No other status constructs a request.
+shared/clock_source.lsrk	37	0	1	The subsequent write of request.serial to row one precedes the call. ce_state_read_complete never reads row zero.
+shared/clock_source.lsrk	45	status==0	true	The result loan starts with the previous reading and ce_state_read_complete writes it only on success. A failure copies the previous reading back unchanged.
+shared/views.lsrk	110	<	<=	The branch is reached only for distinct optional-presence values. Strict and non-strict comparison give the same order there.
+shared/scope_cache.lsrk	34	false	true	Parts 4 through 8 select the tail branch of ce_snapshot_scope_resource. It reads only part and tail. No ordinary resource flag is consulted.
+shared/scope_cache.lsrk	40	tag==5	true	When pos is nonzero the group selector returns part plus one. For tags 6 through 9 the following assignments always overwrite this first value before it can escape.
+shared/build_store.lsrk	49	>=	>	At equality the fallback runs the empty half-open range size..<size and returns true without touching the arena.
+shared/build_store.lsrk	49	bytes.len>=size	false	The counted range starts at bytes.len and stops before size. If bytes.len is at least size it executes zero times, giving the same success as the fast path.
+shared/shown.lsrk	50	held.len<words.len	true	When storage already has enough words the half-open growth range held.len..<words.len executes zero times. Both versions then replace the occupied prefix.
+shared/shown.lsrk	59	>	>=	At equality the retained interval already has length two. Assigning two leaves the same count.
+shared/commands.lsrk	64	n==0	false	With no acknowledged rows, subtracting zero preserves the resolved count and the loop writes every row back at its own index. Both paths return the empty span.
+shared/canvas_store.lsrk	66	roots.len<count	true	The reserve loop runs from roots.len up to but excluding count. If enough rows exist its range is empty. The same prefix is then copied.
+shared/canvas_store.lsrk	66	<	<=	At equality the reserve range starts at count and stops before count. Both paths reuse exactly the occupied rows.

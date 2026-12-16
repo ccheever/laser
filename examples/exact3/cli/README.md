@@ -69,6 +69,11 @@ trust anchor, update refusals and stale-head warning. K selects Unix
 revisions and routes and renders build explanations. K requests host
 facts and constructs setup results and signing guidance. Push uses
 K to validate profiles, order reads and check both types of receipt.
+K requests the fault and archive in sequence, checks both digests,
+resolves sites with Delivery and builds each frame or refusal.
+K orders the migration walk and composes the stability inventory,
+platform policy and checklist. Contract provides the workspace
+and source migration calls.
 Contract still supplies the actual formatting pass. Rust supplies
 dispatch, OS access and the unported handlers. The manual
 group does not claim the entire
@@ -112,20 +117,31 @@ unchanged diag files in parse/vendor/diag supply the range implementation.
   [update comparison](release/update-comparison.json) and the
   [build explanation comparison](release/why-comparison.json) and the
   [host setup comparison](release/setup-comparison.json) and
-  [push study](release/push-comparison.json).
+  [push study](release/push-comparison.json) and
+  [symbolication study](release/symbols-comparison.json) and
+  [migration study](release/migration-comparison.json).
 * Run `./check.sh bench` for matched samples. [Research](research.md)
   explains the controls and performance regression against tuned Rust.
 * Use `kmutate manual/help.lsrk --root . --run './check.sh core' --max 200`.
   Use core also for spec and grammar, words for words and replay for reference.
   [Equivalent survivors](mutation-survivors.tsv) are listed separately.
 
-The root harness, benchmarks and integration drivers have 1,557 lines
-under oracle/ plus 319 in oracle/adapter/ including its probes.
-The parser adds 1,495 lines in parse/oracle/ plus 350 lines in
-parse/oracle/adapter/. Catalog has 1,193 lines of harness
-and 276 lines of adapter. Fix adds 2,903 harness lines and 1,089 adapter
-lines. Admission adds 3,785 harness lines and 1,128 adapter lines.
-Release adds 2,250 harness lines and 541 adapter lines. The module
+The following counts include the harness, benchmarks and integration
+drivers under each oracle directory. The adapter column counts handwritten
+Rust in its adapter subdirectory, including probes.
+
+| Directory | Harness lines | Adapter lines |
+|---|---:|---:|
+| Root | 1,604 | 319 |
+| parse | 1,495 | 350 |
+| catalog | 1,193 | 276 |
+| fix | 2,903 | 1,089 |
+| admission | 4,710 | 1,371 |
+| release | 4,568 | 1,288 |
+| Shared tests and driver | 540 | 0 |
+
+The module
 schema provider supplies another 313 lines of borrowed adapter code.
+The delivery provider supplies 78 lines for the typed site loan.
 These counts exclude generated bindings and
 vectors. None of this scaffolding earns source credit.

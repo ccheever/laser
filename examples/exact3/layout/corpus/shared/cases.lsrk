@@ -1,0 +1,30 @@
+from "shared.lsrk" import LcCase
+
+pub fn lc_case_append(edit rows: Arena[LcCase], edit names: Arena[u8], name: Slice[u8], root, nodes: u32) -> bool:
+	facets fuel
+	if root>=nodes: return false
+	let begin=names.len
+	for i in 0..<name.len:
+		if not names.push(name[i]): return false
+	return rows.push(LcCase(name_first: begin, name_count: name.len, root:))
+
+pub fn lc_case_find(edit rows: Arena[LcCase], edit names: Arena[u8], key: Slice[u8]) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.name_count!=key.len: continue
+		if row.name_first>names.len or key.len>names.len-row.name_first: continue
+		var same=true
+		for j in 0..<key.len:
+			if names.at(row.name_first+j)!=key[j]:
+				same=false
+				break
+		if same: return i
+	return 4294967295
+
+pub fn lc_case_root(edit rows: Arena[LcCase], index, root, nodes: u32) -> bool:
+	if index>=rows.len or root>=nodes: return false
+	var row=rows.at(index)
+	row.root=root
+	rows[index]=row
+	return true

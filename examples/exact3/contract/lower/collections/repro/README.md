@@ -2,8 +2,8 @@
 
 Run `python3 -B repro/probe.py` from the collections group. It looks
 for the documented functions under examples/exact3 and appends each
-consumer to a clean copy of the group join. The seven consumers use the
-producer names in kernel/style/README.md and the lower, plan, types and
+consumer to a clean copy of the group join. The five consumers use the
+producer names in kernel/style/README.md and the lower, plan and
 syntax interface plans. The arguments are minimal proposed projections.
 Once a producer lands, match its real signature and replace the probe
 with an integration. No placeholder definition enters the library.
@@ -11,20 +11,21 @@ with an integration. No placeholder definition enters the library.
 | Probe | Required result |
 |---|---|
 | theme.lsrk | A live binding to the mode table in the kernel style session |
-| builder.lsrk | A code handle for an argument, compiled against the surrounding scope |
-| account.lsrk | Admission of the typed plan with its account partition |
-| paging.lsrk | Admission of the typed plan with paging |
-| steps.lsrk | The parser refusal span on an action loop |
-| types.lsrk | The collection write check before lowering, including served and recursive writes |
+| builder.lsrk | The entry job with a single typed Plan generation |
+| parse.lsrk | The full file parser's refusal span on an action loop |
+| expand.lsrk | Recursive write rejection during action expansion |
 | format.lsrk | Formatted source for the two tests that only call the printer |
 
-The ordinary writer in plan/collection/write.lsrk is present. It needs
-the complete typed Plan tables and associated arenas. An earlier probe
-for its name has been retired.
+The ordinary, account and paged writers are now present. The script
+checks the account and paged signatures for their Plan header, tables,
+declaration and write site arguments. These need the generation from
+the entry job. Supplying only a job number loses the actual Plan.
+The cursor's cs_p_action parses a statement and cs_p_step handles
+test steps. Neither is the cs_parse file entry used by the loop case.
 
 These probes check for absent dependencies outside
-production code. Each reports LSR0102 at integration 3b5476346. The
+production code. Each reports LSR0102 at integration 3dfd1fda9d. The
 separate `draft.lsrk` contains an earlier single-function cache search.
 Run `laser build draft.lsrk --lean --release --emit-abi draftabi --static-lib libdraft.a`
-on a scratch copy to reproduce its Lean cutpoint failure. The split
-helper in writes.lsrk builds successfully.
+on a scratch copy. The former Lean cutpoint failure on 9d7587d8
+is resolved on 335a4d45, which certifies 8 of 25 sites.

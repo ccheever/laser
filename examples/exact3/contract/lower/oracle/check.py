@@ -3,6 +3,7 @@ from pathlib import Path
 from inventory import audit
 from tool_identity import identity, require_unchanged
 from base_snapshots import audit_base
+from parity_report import parity_report
 from join import import_records, library
 import hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile
 
@@ -24,9 +25,10 @@ laser = env['LASER']
 bench = sys.argv[1:] == ['bench']
 only_groups = sys.argv[1:] == ['joined']
 only_adapter = sys.argv[1:] == ['adapter']
+only_shared = sys.argv[1:] == ['shared']
 only_foundation = sys.argv[1:] == ['foundation']
-if not (bench or only_groups or only_adapter or only_foundation) and sys.argv[1:]:
-    sys.exit('usage: ./check.sh [bench|joined|adapter|foundation]')
+if not (bench or only_groups or only_adapter or only_shared or only_foundation) and sys.argv[1:]:
+    sys.exit('usage: ./check.sh [bench|joined|adapter|shared|foundation]')
 print('scratch', work, flush=True)
 initial=identity()
 print('compiler',initial['pins']['laser'],initial['compiler_sha256'],
@@ -57,10 +59,16 @@ def run_adapter():
                 added=[path for path in rust_files if not (tree/path).is_file()],
                 suites=integration)
 
-if only_adapter:
+if only_adapter or only_shared:
     from groups import assemble, build_join
     combined = build_join(run,work,laser,*assemble())
     require_unchanged(initial, 'joined build')
+    if only_shared:
+        result = dict(**initial, inventory=inventory, combined=combined,
+                      scope='Shared sibling tests and joined native and Wasm builds. No Rust suites.')
+        (work/'shared.json').write_text(json.dumps(result,indent=2)+'\n')
+        print('Shared service report',work/'shared.json',flush=True)
+        sys.exit(0)
     result = dict(**initial, inventory=inventory, combined=combined, rung3=run_adapter(),
                   scope='Record imports, joined library and adapter only. Group and foundation drivers excluded.')
     require_unchanged(initial, 'adapter')
@@ -123,8 +131,11 @@ if (oracle/'vectors.tsv').read_text()!=raw:
     sys.exit('oracle drift, inspect scratch vectors.log')
 def parity(code, name, success=True):
     (work/(name+'.lsrk')).write_text(code)
-    return run(laser,'test',name+'.lsrk',log=name,success=success)
-parity_log = parity(source+replay(cases),'parity').stdout
+    if success: return run(laser,'test','--json',name+'.lsrk',log=name)
+    return run(laser,'test',name+'.lsrk',log=name,success=False)
+parity_source=source+replay(cases)
+parity_log=parity_report(parity(parity_source,'parity').stdout,'parity.lsrk',
+                         re.findall(r'^pub fn (test_cl_\w+)\(',parity_source,re.M))
 print(parity_log, flush=True)
 passed, total = map(int,re.search(r'(\d+)/(\d+) passed',parity_log).groups())
 assert passed==total and total>0 and '3-arm parity' in parity_log

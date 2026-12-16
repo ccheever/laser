@@ -11,7 +11,9 @@ resource.setrlimit(resource.RLIMIT_CPU,(30,31))
 module=Path('subject').read_text() if len(sys.argv)==1 else sys.argv[1]
 prefix=""
 parts=['segment.lsrk']
-if module=='payloads.lsrk':
+if module=='seams.lsrk':
+    parts=[module]
+elif module=='payloads.lsrk':
     parts+=core+['assert_scenarios.lsrk',module]
 elif module=='assert_scenarios.lsrk':
     parts+=core+['assert_scenarios.lsrk']
@@ -38,6 +40,8 @@ elif module=='why.lsrk':
     parts+=['why.lsrk']
 elif module=='previews.lsrk':
     parts+=numbers+['previews.lsrk']
+elif module=='leases.lsrk':
+    parts=pages+core+[module]
 elif module=='route_pages.lsrk':
     parts=pages
 Path('tests.lsrk').write_text(prefix+join(Path.cwd(),parts)+'\n'+generate(module))

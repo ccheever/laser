@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+shared/shift_capture.lsrk	17	1	<	<=	refused	4	if bytes.len-before<32: return false
+shared/shift_capture.lsrk	19	1	not	(removed)	refused	5	if dst.len>=limit or not dst.push(SesShiftCapture(row:,graph_after: 0)): return false
+shared/shift_capture.lsrk	21	1	<	<=	refused	0	for i in 0..<32: bytes[before+i]=revisions[i]
+shared/shift_capture.lsrk	25	1	==	!=	refused	4	if (old==0)!=(next==0): return false
+shared/shift_capture.lsrk	25	1	!=	==	refused	5	if (old==0)!=(next==0): return false
+shared/shift_capture.lsrk	25	1	(old==0)!=(next==0)	true	refused	3	if (old==0)!=(next==0): return false
+shared/shift_capture.lsrk	32	1	captured.row.graph!=0 and captured.row.graph==observed	true	refused	4	if captured.row.graph!=0 and captured.row.graph==observed: return captured.graph_after
+shared/shift_capture.lsrk	32	1	==	!=	refused	5	if captured.row.graph!=0 and captured.row.graph==observed: return captured.graph_after

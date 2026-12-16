@@ -48,8 +48,13 @@ def verify():
         rulings=rulings[:i]+"""        let answers=selection::stamp_answers(p,&v,&jobs);
         for j in jobs.chunks_exact(3) {
             let b=p.bindings.get(j[1] as usize).unwrap();
-            let name=views::STYLE_LABELS[b.id as usize];
+            let name=selection::style_label(b.id as u32);
 """+rulings[j:].replace("            answers.push(u8::from(ok));","")
+        first=rulings.index("        names.extend([")
+        last=rulings.index(";",first)+1
+        rulings=rulings[:first]+"""        for id in [65536,65611,65612] {
+            names.insert(selection::style_label(id),id);
+        }"""+rulings[last:]
         (scratch / "at_rulings.in").write_text(rulings)
         hints=(parent / "hints.rs").read_text().replace("exact_core_link::plan_uses_foreground_blur(p)", "selection::foreground_blur(p)")
         (scratch / "at_hints.in").write_text(hints)
@@ -92,6 +97,7 @@ def verify():
                 src = src.replace("fn theme_words(", "pub(super) fn theme_words(")
                 src = src.replace("fn presentation_flags(", "pub(super) fn presentation_flags(")
                 src = src.replace("fn stamp_answers(", "pub(super) fn stamp_answers(")
+                src = src.replace("fn style_label(", "pub(super) fn style_label(")
                 src = src.replace("fn style_jobs(", "pub(super) fn style_jobs(")
                 src = src.replace("fn pan_conflict(", "pub(super) fn pan_conflict(")
                 src = "use super::{at_views, KindRefusal, RequestFlag, ListFlag, RequiredLinks, ClockEntries, Registry};\n" + src
@@ -111,6 +117,11 @@ def verify():
                          "style_refusals_for_product": "style_rows"}.get(name, name)
                 key = "selection_" + entry
                 names.append(key)
+                if name=="opener":
+                    names.append("selection_opener_text")
+                    needle="    let n=crate::at_bridge::at_selection_opener_text("
+                    assert src.count(needle)==1
+                    src=src.replace(needle,'    if std::env::var("AT_BYPASS").as_deref()==Ok("selection_opener_text"){return "";}\n'+needle)
                 if name=="required_rows":
                     names.append("selection_link_keys")
                     needle="    let used=crate::at_bridge::at_selection_link_keys("
@@ -120,6 +131,8 @@ def verify():
                     names.append("selection_wire_diagnostic")
                     src=src.replace("let mut text=Vec::new();", 'if std::env::var("AT_BYPASS").as_deref()==Ok("selection_wire_diagnostic") { return Err("disabled".into()); } let mut text=Vec::new();')
                 result = {"typed_links":"RequiredLinks::default()", "svg_roots":"Vec::new()","clock_entries":"0", "swift_origin_registry":'Err("origin registry disabled".into())',"style_catalogue":"vec![0;jobs.len()/3]","theme_words":"vec![0;plan.strings.len()]","presentation_flags":"vec![0;catalogue.len()]","stamp_answers":"vec![0;jobs.len()/3]","invalid_handle_codes":"vec![]","style_jobs":"vec![]","style_refusals_for_product":"vec![]","invalid_handles":"vec![]", "style_scope":"vec![0;plan.nodes.len()]", "pan_conflict":"0", "drawing_worker":'Err("bypassed".into())', "vector_sites":"std::collections::BTreeSet::new()", "tier2_text_promotions":"Vec::new()", "kind_refusals":"Vec::new()", "app_sources":"Ok(Vec::new())","required_links":'Err("link disabled".into())',"swift_registry":'Err("registry disabled".into())', "registry":"Ok(((String::new(),String::new()),false))", "link_border_grid":"()", "emit_registry":"Ok((String::new(),String::new()))", "opener":'""', "required_rows":"Vec::new()", "scan_required_links":"RequiredLinks::default()", "check_canvas_colour":"Ok(())", "image_roots":"Vec::new()", "literal_string":"None", "control_kind":"Some(exact_schema::ControlKind::Button)"}.get(name, "false")
+                if name=="style_label":
+                    result='Box::leak(format!("disabled-{}",id).into_boxed_str())'
                 pos = src.index("{", src.index("fn " + name + "(")) + 1
                 change = f'\n    if std::env::var("AT_BYPASS").as_deref() == Ok("{key}") {{ return {result}; }}'
                 src = src[:pos] + change + src[pos:]
@@ -151,6 +164,11 @@ use exact_engine_origin::ClockEntries;
 include!("at_catalogue.in");
 ''' + original[original.index("use exact_plan::"):]
         source += '\nfn invalid_handles(p:&exact_plan::Plan)->Vec<(u32,&\'static str)> {\n    selection::invalid_handle_codes(p).chunks_exact(2).map(|r|(r[0],match r[1] {\n        75=>"heightDragFor",76=>"transformDragFor",_=>unreachable!()\n    })).collect()\n}\n'
+        first=source.index("    for (slot, &name) in views::STYLE_LABELS")
+        last=source.index("\n    }",source.index("    for (id,slot,name) in [",first))+6
+        source=source[:first]+"""    for (slot,id) in (0u32..256).chain([65536,65611,65612]).enumerate() {
+        println!("{}",json!({"label_id":id,"slot":slot,"label":selection::style_label(id)}));
+    }"""+source[last:]
         source = source.replace('#[path = "at_views.in"]\nmod views;', '')
         source = source.replace('include!("at_', f'include!("{scratch}/at_')
         file = examples / "at_field_probe.rs"

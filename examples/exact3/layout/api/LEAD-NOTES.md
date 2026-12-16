@@ -949,3 +949,533 @@ then passed 115 layout, 22 columns, 68 flex and 65 grid tests, plus
 12 joined publication and reuse cases. All 41 refusal observations
 and 1,048,576 token comparisons matched. This confirms the helper is
 still needed. The checked-in installer remains for the graph writer.
+
+## Update 6 inventory
+
+SEAMS.tsv lists the Rust types and callbacks behind all 14 partial
+rows in the twelve ledgers at a76da6adc2. Lines use oracle/scope.tsv,
+the assignment's convention including a final empty segment. A row
+can need several seams. Count it once for totals, 11,036 lines in all.
+A published interface lets a writer switch over. Adoption requires
+the runtime check on the writer's path. A solver's own frame stays
+with its crate as listed in NEEDS.md.
+
+The first slice of Pages<V> is the typed Bookmark payload used for
+saved placements. It also needs the ordered overlay view consumed by
+ColdContext. Other specializations, callback bodies and bypass checks
+stay open until exercised in their own right. The general constructor
+is tracked separately from storage.
+
+## Fixed-width page slots on 335a4d45
+
+### core
+
+For `src/pages.rs` import `LaPageSlot, la_value_grow, la_value_find,
+la_value_read, la_value_exchange` from `shared/pages.lsrk`. See
+`oracle/storage/slots.lsrk` for the working replacement of the value
+vector behind `la_table_change`. The two arenas live in the consumer.
+When all issued slots are live, reserve another before inserting a new
+key. Convert the low half of the successful token to the slot. Remove
+with take before any handle reuse. Arbitrary V constructors, destructors
+and foreign references still need their own integrations.
+
+### jobs
+
+Use the same imports from `shared/pages.lsrk` in `src/job.rs` and
+`src/job/cold.rs`. Replace JobState's accepted-root value vector with
+width three (space, solver, fragment). On a cache hit call la_value_read.
+When publishing call la_value_exchange and release the old space and
+fragment only on return two. The solver, leaf memo and observation
+payloads need separate tables. Do not retain a borrowed arena on yield.
+
+### txn
+
+Use `shared/pages.lsrk` for `src/incremental.rs`,
+`src/incremental/revalidate.rs` and `src/incremental/rollback.rs`.
+Keep the accepted-root arenas of the current job. Read the triple to
+compare root solver and space. Transfer a displaced triple into
+TxnUndo::AcceptedRoot on capture. Restore via la_value_exchange and
+return the displaced holds to the arena exactly once. Discarding an
+undo releases the saved holds instead. Use width two for isolated
+(fragment, serial) in a separate arena pair.
+
+### observe
+
+For `src/incremental/children.rs` the replacement for
+`Bookmarks.values: Vec<(u64, Bookmark)>` uses `shared/pages.lsrk`.
+Use the one-based la_obs_find result minus one for the slot. Keep
+the packed key in lo and zero in hi. Reserve space before la_obs_put.
+An exchange on replacement or take transfers the overlay owner to
+the existing retirement cursor. A read never retires it. The ordered
+cold view also needs the jobs handoff below before this row can move.
+
+## Saved runs and the cold ordered view
+
+### observe
+
+For `layout/api/src/incremental/children.rs` (501 lines), import
+`LaPageSlot` from `shared/pages.lsrk` and `LaSavedBookmark,
+la_saved_new, la_saved_reserve, la_saved_exchange, la_saved_find,
+la_saved_dirty` from `shared/bookmarks.lsrk`. In the K job, replace
+the dense Rust mark vector with the five-word arena pair. Use the
+existing la_obs index and stable slots. Push a freed slot on the
+directory's free list instead of swap-removing a row. On keep reserve
+a slot before la_obs_put and install la_saved_new via la_saved_exchange.
+On get use la_saved_find. Replace get_mut().changed with la_saved_dirty.
+On remove take that exact key and slot, erase its directory entry, then
+retire the returned overlay. Keep saved placement polling on la_obs_poll.
+
+For the host boundary, `python3 -B oracle/adapter/bookmark.py` from
+the API root applies the precise borrowed-view change in a disposable
+copy and runs the observe check. Use its install function as the patch.
+Import `LaOverlayCursor, la_overlay_begin, la_overlay_next` from the
+same bookmark module. Include the la_saved_view body from
+`oracle/storage/bookmarks.lsrk` after index.lsrk. Replace the derived
+BTreeSet with the checked output loan. Keep the existing overlay-view
+witness and add the MAX child and new binding to bypass.rs. Extend
+the negative tests to replace an emitted child as in oracle/seams.py.
+A completion claim needs both the live storage change and a passing
+integrated gate with these witnesses. The lead leaves this row partial.
+
+### jobs
+
+For `src/job/cold.rs` change the temporary adapter return of
+`ColdContext::bookmark_overlays` to `Option<&[usize]>` and project
+the K-ordered view only for a matching fragment. Grid's existing
+`for &idx in overlays` consumes it without a source change. This
+changes the concrete type for clients that require a BTreeSet. The
+disposable trial does not change the pinned Rust interface. In the
+K job use `la_saved_find` from `shared/bookmarks.lsrk` for both
+bookmark_dirty and bookmark_overlays. In `src/job.rs` publish through
+la_saved_exchange only after a frame keeps the finished run.
+
+### txn
+
+For `src/incremental.rs` replace the four mark.changed sites after
+insert, reparent and remove with `la_saved_dirty` from
+`shared/bookmarks.lsrk`. Pass full endpoints, including usize::MAX.
+For `src/incremental/rollback.rs` take the saved mark through
+`la_saved_exchange` on rollback of an insertion. Return its overlay
+only once to the job retirement cursor. Use the same slot pair as jobs.
+
+## Live cache rows on 335a4d45
+
+### jobs
+
+For `src/job.rs` and `src/job/cold.rs` import LaPageSlot from
+shared/pages.lsrk and the LaCacheClock, LaCacheLease and la_cache_*
+entries in EXPORTS.md from shared/cache.lsrk. Put the clock and
+arena pair on the job. On the first cache_for miss call la_cache_reserve
+before offering the fresh slot to la_pages_cache_for. Use a zero-version
+la_cache_lease for first entry. On resumption use the saved lease with
+la_cache_find before giving the 132 words to la_node_cache_lookup.
+Publish the graph and observation together through la_cache_exchange.
+Copying a cache is a borrow. Acquire draft references before replacement
+and drain the displaced holds after publication. A stale refusal leaves
+the draft with its original owner.
+
+### txn
+
+In `src/incremental.rs`, `src/incremental/revalidate.rs` and
+`src/incremental/rollback.rs` import the same page and cache modules.
+Read the 74-word observation through la_cache_find. Use its observed
+bit even when the accepted fragment is zero. Keep the lease with the
+journal entry through suspension. Before a restore read the current
+live version and exchange the restored draft, then release the
+displaced references. On removing an inserted key take the entire
+row, then release it before recycling the slot. The older version
+cannot write over a reused key. See oracle/storage/cache_tests.lsrk
+for actual graph lookup and observation release calls.
+
+### observe rehearsal on eeaba6925e
+
+The temporary adapter built both targets (561/976 sites, 415 residual
+on each). The unmodified layout and grid suites passed before and after
+the change, 115 and 65 tests with zero ignored. Six adapted fixture
+tests matched all 387 private vectors. The 52 K tests passed on
+optimized native, sanitizer, Pilot and Wasm. All 48 seeded faults
+and 35 binding bypasses failed, including the new ordered view.
+The consumer at layout/grid/src/lanes/incremental.rs needed no edit.
+The remaining work for children.rs is the live storage move above.
+Do not promote the row on this trial alone.
+
+### lists, tree and graph whole-run status
+
+The 335a4d45 full check of f107c5fcb5 passed lengths and text, then
+reproduced the lists and tree pin assertions and graph E0425 for
+`crate::debug_sink`. The same fixes and isolated diagnostics above
+apply. The checks in the combined driver still run unmodified.
+
+## PatchedLive and TxnUndo::PatchedChain
+
+### txn
+
+In `src/incremental.rs` import LaPatchRow, LaPatchLink, LaPatchPool and
+the la_patch_* operations in EXPORTS.md from shared/patches.lsrk. Use
+the existing page handles for the map. Give save_patched_for_txn a
+reserved undo handle and use la_patch_snapshot after retaining the
+fragment. Replace the old vector in record_patched_live with
+la_patch_publish. A replacement keeps all ancestor counts. On a new
+row append a link, issue la_counter_change(20), and pop the same link
+if the counter refuses. No checkpoint may separate those calls.
+
+For `src/incremental/revalidate.rs` query la_patch_find before using
+the live fragment. For `src/incremental/rollback.rs` uncount the live
+tail with la_counter_change(23) then la_patch_pop. Stop after 64 links.
+On restoration pass the live count and the sum of live and saved counts
+to la_txn_patch_request. Increment the counter and use la_patch_restore
+on the saved head for each step. See oracle/storage/patch_tests.lsrk.
+Keep the extra live fragment hold until the saved row can be forgotten.
+Discarding a snapshot drains its links without debiting live counts.
+
+### jobs
+
+For `src/job.rs` and `src/job/cold.rs` share txn's page handles and
+the job's row arena. Use `la_patch_find` from shared/patches.lsrk
+before reading rows.at(slot).fragment in patched_fragment. Zero is
+a real fragment. Fall back to the accepted observation on a miss.
+
+## Writable SimpleTree slots
+
+### tree
+
+Import LaTreeSlot and la_slot_key, la_slot_writable, la_slot_insert,
+la_slot_take and la_slot_restore from shared/tree.lsrk for `src/style.rs`
+and `src/style/undo.rs`. Keep your 24-word header and 56-word rows.
+In la_simple_tree_insert_shared stage the prepared parent and owned
+style fields in a fresh row and call la_slot_insert in place of
+popping the free head or growing the directory. Continue with the
+returned index and generation. For removal, transfer the row with
+la_slot_take after detaching edges and reserving the journal. Undoing
+insertion passes undo_insert true with the returned grew bit. A removed
+node restores with la_slot_restore once its child walk drains.
+
+### txn
+
+For `src/incremental.rs` and `src/incremental/rollback.rs` use the
+same shared/tree.lsrk imports. Keep the whole insert key, including
+grew, in TxnUndo. Perform the existing session and job checks in
+journal.lsrk, then verify the slot owner and turn against the live
+directory. Keep the 56-word saved loan through orphaning, leaf and
+ancestor work. Restore it only in reverse removal order. The shared
+functions take over the slot and free-list edits only.
+
+## LeafMemo page values
+
+### jobs
+
+In `src/job.rs` and `src/job/cold.rs` import LaMemoHeight, LaMemoCell,
+la_memo_new, la_memo_reserve, la_memo_find and la_memo_exchange from
+shared/memos.lsrk. Lend the same job-owned arena and page handles to
+regular and cold solves. Check the packed node, epoch and environment
+before la_leaf_memo_lookup. After a successful measurement, publish
+the dirty LaLeafCache through la_memo_exchange. The exact K conversion
+in both directions is in oracle/storage/memo_tests.lsrk.
+
+### txn
+
+In `src/incremental.rs` and `src/incremental/rollback.rs` use the jobs
+arena from shared/memos.lsrk. Replace removal on edit or rollback with
+la_memo_exchange(take: true) using the saved key's original generation.
+The invalidation must work after an epoch change. Do not look up with
+a new epoch before removing an old memo.
+
+### leaf
+
+The representation in shared/memos.lsrk preserves the existing
+LaLeafMemo fields, including both caps and raw unclipped baselines.
+The leaf group's record and lookup functions remain the measurement
+policy. The new page holder is for their job and transaction callers.
+
+## ActiveFrame, StepContext and Work answers
+
+### jobs
+
+Import shared/frames.lsrk for src/job.rs and src/job/cold.rs. Store
+LaFrameOwner, an Arena[LaFramePayload] and the provider arenas with
+the live job. Replace ActiveFrame pushes with la_frame_push. Use
+la_frame_begin with the SavedChildren pending bit and the current
+budget before stepping. Expose the resulting LaFrameCall for this
+step only. Use la_frame_end once and update the live shaping range
+at depth minus one after accepting the call. Keep the child through
+a suspension. On Ask or Finish use la_child_take, releasing its layout
+hold after the provider has had the chance to retain it. Deliver a
+cache or cold hit with la_child_supply. On normal finish transfer the
+published answer with la_frame_finish. On cancellation use
+la_frame_unwind, retiring the returned provider and shaping handles.
+See oracle/storage/frame_tests.lsrk for the exact old and new stack
+comparison. tests/frame_stack.rs and tests/jobs.rs also need the
+provider calls, registry and their own test bodies.
+
+### txn
+
+For src/incremental/revalidate.rs import LaChildResult, la_child_empty,
+la_child_supply and la_child_take from shared/frames.lsrk. Deliver
+the complete result, including optional proof, to the suspended job
+only after validating its identity. Drain the child on retirement.
+Revalidation retains its own independent held-answer references.
+
+## Audit changes at 549c1a092f
+
+### tree
+
+src/style/state.rs is partial again. Keep the existing scalar, label
+and address writer. It needs K formatters for the nested dependency,
+keyword, refusal, text and style values in the tree's order, with
+Rust-compatible escaping. This is now tracked in SEAMS.tsv.
+
+### lists
+
+src/child_list.rs is partial during the prefix overflow and Index
+bypass audit. Neither failure requires a new shared type.
+
+### scene
+
+src/canonical_bytes.rs, src/interim.rs and src/receipt.rs are partial
+during repairs to exact fills, walk bounds, shared DAGs and post-panic
+state. These are local K or check repairs. Keep the current ownership
+of receipt storage and leave the rows partial until the fixes pass.
+
+## SolverFrame::step and cold inline dispatch
+
+### jobs
+
+Use shared/solvers.lsrk in src/job.rs and src/job/cold.rs. Resolve
+the provider index from LaFrameCall.frame.continuation. Call
+la_solver_open for step (0), inline first (1) or cold only (2).
+For inline calls pass la_cold_inline_allowed and the registered
+frame's allows_cold_inline_dispatch. Use the existing K pool and
+observation marks around this operation. Route the result through
+la_solver_return. Status 2 calls the cold provider on the same
+continuation using turn.left. A terminal decline resumes the ordinary
+path. Apply la_frame_end's minimum charge only for an ordinary step.
+See la_stack_invoke in oracle/storage/solver_tests.lsrk for the named
+K callback and the parent and child from tests/frame_stack.rs. This
+covers the nested asks and child proof. tests/jobs.rs also needs the
+TextFrame shaping operation. The built-in bodies remain in NEEDS.md.
+
+### txn
+
+For src/incremental/revalidate.rs keep the system's LaFrameCall
+through each provider invocation and use the same la_solver_return
+status as jobs. A stale call cannot transfer its answer. The current
+held root and observation marks belong to the transaction until
+the accepted terminal result is installed or unwound.
+
+## BoxStyle, TextStyle and StoredText ownership
+
+### tree
+
+For src/style.rs and src/style/undo.rs use shared/styles.lsrk with
+the tree's heap and the LaTreeSlot from shared/tree.lsrk. In the K
+session use la_tree_share_style to freeze the box and dependencies.
+Keep la_simple_tree_set_text_style and la_simple_tree_set_text for
+packing, versioning and classification. Replace the three Rc clones
+at snapshot capture with la_style_capture against that same heap.
+On rollback use la_style_exchange, then restore the other saved
+fields and propagate the ancestor deltas before publishing. Release
+each ID from la_style_retire with la_tree_drop. The executable example
+is oracle/storage/style_tests.lsrk. These holds do not cover the
+separate leaf payload, child edges or anonymous style computation.
+
+### txn
+
+For src/incremental.rs keep LaStyleHold in the journal entry for
+a captured node. Bind it to the original tree, turn and generation.
+Use the same exchange and drop sequence as tree. Reserve journal
+space before capture. Drop on commit or rollback in the correct
+tree heap even if the node no longer exists. Never copy a hold into
+two independently retired entries.
+
+## SolverRegistry factories
+
+### jobs
+
+For src/job.rs and src/job/cold.rs import shared/factories.lsrk.
+Keep the eight existing la_solver_registry_factory selections and the
+configured slot. Resolve each handle in the same job-owned binding
+arena with la_factory_load. Bind the typed leaf service separately.
+Use la_factory_default for pooling and cold admission. Test actual
+absence of configuration for recycling. An inactive guard still lets
+frame_non_leaf ask the configured provider. In la_factory_begin,
+a measured source has priority, including when its factory is missing.
+Call the selected named operation and la_factory_answer. Repeat only
+for a configured decline. Push the stage 4 frame with la_frame_push.
+See la_stack_select and la_stack_create in oracle/storage/solver_tests.lsrk
+for tests/frame_stack.rs. Register TextFrame the same way for
+tests/jobs.rs with its own continuation arena. The runtime override
+must use the provider's K service state.
+
+## ReceiptDiffJob and held roots
+
+### jobs
+
+Use shared/receipts.lsrk in src/job.rs. After la_job_begin_diff
+reserve a 25-word scene store and initialize la_diff_new using the
+job and arena identity. For phases 1 and 2 call la_fragment_arena_retain
+on the effect's low word. Use la_diff_ack on success. A zero ID can
+be held twice. Keep the independent work answer. Loan the image with
+la_diff_begin for la_scene_poll. If the last write batch yields, keep
+the receipt with la_scene_job command 1, save the cursor and issue
+command 2 on resume. For abort run command 3 and retire the returned
+chunks, lists and page directory. Close with la_diff_close and apply
+each release using la_fragment_arena_release, acknowledging only a
+successful call. The exact hold and keep sequence is exercised in
+oracle/storage/receipt_tests.lsrk. The adapters for tests/jobs.rs
+and tests/frame_stack.rs need to carry the cursor through each yield.
+
+### txn
+
+For src/incremental/revalidate.rs import the same operations. Create
+a distinct LaDiffOwner and store per diff_with_patches. The live patch
+and above tables are borrowed. Keep the consumed-key buffer, heap,
+pending pages, operation chunks and scene stack with the cursor until
+completion. Restore the 25 words before advancing after a checkpoint.
+The scene group retains control of matching and patch consumption.
+
+## LeafTable save and restore
+
+### tree
+
+Import shared/leaves.lsrk in the src/style/undo.rs path. Use
+la_source_save with the tree identity, packed key and current undo
+depth. Never clone a source when the leaf is awaiting a post. The
+reference table and the K leaf provider use the same source IDs.
+
+### txn
+
+For src/incremental.rs and src/incremental/rollback.rs store the
+LaLeafSave with the captured node. Reserve storage before the leaf
+SAVE. Keep the original depth across a retry. On rollback use the
+operation selected by la_source_action. After success use
+la_source_finish with the same depth and current leaf. On commit
+use retire true. A local discard does not call the table.
+
+### leaf
+
+Use the existing la_leaf_table_edit with the source ticket in
+shared/leaves.lsrk. The complete comparison with the live table
+is in oracle/storage/leaf_save_tests.lsrk.
+
+## contract/cli
+
+For the 632 lines in contract/cli/src/bake/layout.rs use the LayoutJob
+entry in EXPORTS.md. Keep build's metadata and hidden-root filtering
+and key_to_view map in bake. Give la_layout_node the index of the
+lowered style, display and optional measurement source. Bind the
+root space using EnvRevision(1) and the CLI's finite or max-content
+offers. In run_job call la_layout_start and replenish a one-word
+budget with 100000 on yield. Dispatch each LaLayoutOffer to the
+concrete provider or the measured leaf operation. Pass the CLI's
+cli_layout_measure directly as the named measure argument. Return
+the published child ID in a Finish reply. Use the issued ticket for
+shaping responses. Refusals carry the reason and details.
+
+For walk_fragments borrow the accepted root with la_layout_borrow
+and call la_layout_next until 2. On each 1, look up the packed key
+and overwrite that view's frame. An unmapped node still has children.
+Keep the arenas alive until all visits finish. The stock comparison
+in oracle/storage/layout_cli.rs exercises the CLI registry. The K
+consumer in oracle/storage/layout_cli_tests.lsrk supplies focused test
+providers for the two-leaf cases. Use the block, flex and grid owners'
+full providers for unrestricted styles. Monospace measurement remains
+with kernel/style. This release does not change the CLI ledger.
+
+## Field undo and removed rows for tree and txn
+
+In tree/undo.lsrk hand the live slot, tree identity and current turn
+to la_fields_capture when building the Fields journal entry. Pair it
+with the leaves.lsrk save ticket. For rollback take la_tree_before
+before restoring either payload. Apply la_fields_restore, restore the
+leaf table, retire the styles it displaced and start la_tree_refresh.
+Discard on commit drains only the journal holds. Keep the two epochs
+separate. Source membership 1 is awaiting and 2 is ready.
+
+In la_simple_tree_remove_one_capturing allocate the same 56+4*n words,
+then bind the saved row with the original ordinal and parent epoch.
+Drive la_removed_child for each child from the existing 64-child
+orphan and rewind loops. On refusal keep progress at the first
+unprocessed child. Before consuming the restored row reserve its
+parent position, check the free head and copy the saved ordinal and
+parent epoch. Take the row in restore mode and reuse the existing
+reattach and drop path. Commit takes the completed row in discard
+mode, then drops its fields, child list and heap row. The txn undo
+records carry LaFieldSave or LaRemovedSave and their leaf tickets
+until the corresponding take. See oracle/storage/fields_tests.lsrk.
+
+## Page construction
+
+For fixed-width values reserve capacity before asking the page directory
+for the slot. On op 21 reuse the handle on a hit. For LA_PAGE_MAKE
+reserve the new handle with op 20. Use op 22 for insert_fresh_with.
+Pass the slot to la_page_make_with and hold exclusive access to both
+arenas and the directory through completion. If a new handle's maker
+refuses, remove just that key with op 23 before returning the refusal.
+On replacement, retire the displaced value in the loan. The stock
+triple replay in oracle/storage/slots.lsrk supplies a concrete maker.
+Rust's arbitrary V and escaping mutable loan remain in the adapter.
+
+## Key operations and typed entries
+
+The two lib.rs entry points are in shared/entries.lsrk. In a concrete
+owner bind la_key_with to its named hash and la_entry_with to equality.
+Pass the key arena as context for borrowed comparisons. Use action 2
+with a unit payload for set insert. Use action 0 for get and action 1
+with the same query to commit a changed value. Retire only transferred
+handles. Do not retain tokens across deletion or use map order for
+stable output. The tests in oracle/storage/entries_tests.lsrk exercise
+the same slots as the stock map and set traces. Arbitrary Rust traits
+and escaping mutable references remain in the generic adapter.
+
+## Rechecks with 335a4d45 at b155f91e1b
+
+### Tree
+
+The unmodified group check exits 1 in tree/oracle/run_tree.py:169.
+tree/oracle/compiler-pin records 91ed8193. Recheck with the current
+compiler and regenerate the group's own evidence. A disposable tree
+copy using 335a4d45 in that file passed ./tree/check.sh trial on both
+targets, including 161 three-arm tests, eight order traces, one
+million valid text cases and 62,500 invalid UTF-8 cases. The trial
+omits the later seeds, adapters and limits. It grants no coverage.
+
+### Graph
+
+Both K targets passed 85 replay batches. All 54 seeded faults and
+38 standalone binding substitutions were rejected. The generated
+crate still fails cargo test --offline --locked -p exact-layout
+-- --include-ignored with E0425 at child_list.rs:410:41 and
+lanes.rs:165:41. Both paths use crate::debug_sink(f).
+
+In graph/oracle/adapter/peers.py install the formatter when appending
+mod list_wire to lib.rs. In the merged lists/oracle/adapter/private.rs
+the complete helper is the attributed debug_sink function on lines
+41 through 57. Copy just that definition, including its allow attribute.
+The rest of private.rs includes list-only test code. Keep the existing
+caller-side formatter flags and UTF-8 fill. Rerun the group check
+including the final binding substitutions before updating evidence.
+
+With only the helper installed in the generated Rust crate, the
+adapter passed 115 layout, 22 columns, 68 flex, 65 grid and 12 private
+publication and reuse tests. The trial also matched 41 refusals and
+1,048,576 token offers. These results isolate the failure. They do
+not replace the unmodified graph gate.
+
+### Lists
+
+The full lists/check.sh passed unchanged in a disposable copy of
+a7cdd4ba59. Its production SHA-256 matches the b155f91e1b join of
+the lists sources and core. The 130 three-arm and Wasm cases passed.
+The adapter matched all eight Rust streams and passed 112 layout,
+65 grid and six publication cases. All 73 seeded faults and 27 skipped
+calls were detected. This result clears the earlier lists pin failure.
+Keep the existing ledger until the writer finishes the child_list audit.
+
+## Merge e8e8008207 and compiler 3214567e
+
+GROUPS.tsv is unchanged. The twelve assignments still account for
+all 61 paths once. All eleven group directories have landed and core
+remains with the lead. Lists and scene changed check inputs in this
+merge. No group changed its NOTES.md. The lead now checks version 2
+laser test reports, including the requested file, complete status
+and every test outcome, for positive and seeded negative runs.

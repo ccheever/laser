@@ -8,11 +8,13 @@ for f in sorted(Path('oracle').glob('replay_*.lsrk')):
 families={}
 for line in (d/'vectors.txt').read_text().splitlines():
     name,data=line.split()
+    # Families for the shared modules replay in shared/oracle/replay.py.
+    if name.startswith('gds'): continue
     families.setdefault(name,[]).append(bytes.fromhex(data))
 used={}
 # A compact deterministic selection for negative controls. All records
 # are mandatory in the main run, including the long migration scans.
-small={'sort':list(range(4)),'messages':list(range(7)),'chunks':list(range(23)),'seq':[0],'seqskip':list(range(5)),'about':list(range(5)),'grown':list(range(5)),'boundary':list(range(56)),'plans':list(range(32)),'typed':list(range(4)),'records':[0],'defaults':[0,1,2],'view':list(range(32))+[32,33,34,38,45,46,47,48,49,58,61,62],'evolve':list(range(6)),'evolution':list(range(512)),'convert':list(range(36)),'wire':[0],'spans':[9],'error':list(range(7)),
+small={'sort':list(range(4)),'messages':list(range(len(families['messages']))),'chunks':list(range(23)),'seq':[0],'seqskip':list(range(5)),'about':list(range(5)),'grown':list(range(5)),'boundary':list(range(56)),'plans':list(range(32)),'typed':list(range(4)),'records':[0],'defaults':[0,1,2],'view':list(range(len(families['view']))),'debugview':[0,1,2,6,13,14,15,16,17,26,29,30],'pathname':list(range(12)),'evolve':list(range(6)),'evolution':list(range(512)),'convert':list(range(len(families['convert']))),'dupconvert':list(range(len(families['dupconvert']))),'wire':[0],'sipword':list(range(64)),'spans':[9,11,12,13],'error':list(range(7)),
        'schema':[0,1,2,-2,-1],'slot':list(range(13))+[-2],'skip':[0,2],
        'loose':[0,1],'merge':[0,2],'rewrite':[0,1,2,3,4,5],'fixed':[3,4],
        'metadata':[0],'marker':list(range(17)),'cap':[0],'refusal':[0,1,2,3,4,5,6,7]}

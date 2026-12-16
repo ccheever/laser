@@ -57,6 +57,7 @@ fn main() {
     ktx::harvest();
     ktx::blocks();
     disk::harvest();
+    disk::directory();
     sprite::harvest();
     sprite::layers();
     sprite::timelines();
@@ -75,6 +76,7 @@ fn main() {
     simulation::harvest();
     admission::harvest();
     publish::harvest();
+    publish::variants();
     pose::harvest();
     walk::harvest();
     sheet::harvest();

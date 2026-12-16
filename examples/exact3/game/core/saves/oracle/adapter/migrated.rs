@@ -4,16 +4,15 @@
     let identity=if fault==11 {p.identity} else {identity};
     let mut args_shape=Writer::new();
     args.now.encode(&mut args_shape);
-    let mut shapes=Writer::new();
-    let mut values=Writer::new();
-    let mut descriptors=Vec::new();
-    for (id,shape,digest,bytes) in columns.iter().chain(&resources) {
-        descriptors.extend([*id,u64::from(shape.is_none()),digest.unwrap_or_default()]);
-        if let Some(shape)=shape {
-            shapes.section(|w|shape.encode(w));
-            values.bytes(bytes);
-        }
-    }
+    let n=to.rows.len();
+    let mut shapes=vec![0;to.types.as_bytes().len()+4*n];
+    let mut values=vec![0;to.bodies.len()+4*n];
+    let mut descriptors=vec![0;3*n];
+    let packed=crate::ks::gc_saves_arrange(&to.rows,columns,to.types.as_bytes(),&to.bodies,
+        &mut vec![0;2*n],&mut vec![0;2*n],&mut descriptors,&mut shapes,&mut values).unwrap();
+    assert!(packed.ok);
+    shapes.truncate(packed.shapes as usize);
+    values.truncate(packed.values as usize);
     let mut input=Writer::new();
     pending.write(&moves,&anchors,&mut input);
     let mut caps=Writer::new();
@@ -25,8 +24,8 @@
     let mut dst=vec![0;bytes.len()+256];
     loop {
         let r=crate::ks::gc_saves_write(identity.logic,identity.content,p.hz,p.tick,p.seed,
-            args_shape.as_bytes(),&arguments,&sealed,p.allocator,super::save_count(columns.len()),&descriptors,
-            shapes.as_bytes(),values.as_bytes(),&[],false,false,true,input.as_bytes(),
+            args_shape.as_bytes(),&arguments,&sealed,p.allocator,columns,&descriptors,
+            &shapes,&values,&[],false,false,true,input.as_bytes(),
             p.messages,p.cues,p.digest,caps.as_bytes(),&mut tags,&mut dst).unwrap();
         if r.status==3 {
             dst.resize(dst.len()*2,0);

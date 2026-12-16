@@ -1,0 +1,28 @@
+from "types.lsrk" import TuiDiagnostic
+
+pub record TuiReloadDiagnosticRow:
+	owner: u64
+	token: u64
+	data: TuiDiagnostic
+
+pub fn tui_reload_diagnostic_create(edit rows: Arena[TuiReloadDiagnosticRow],item: TuiReloadDiagnosticRow) -> u32:
+	facets fuel
+	let slot=rows.len
+	if rows.push(item): return slot
+	return 0xffffffff
+
+pub fn tui_reload_diagnostic_find(rows: Arena[TuiReloadDiagnosticRow],owner,token: u64) -> u32:
+	facets fuel
+	var i=rows.len
+	while i!=0:
+		i-=1
+		let r=rows.at(i)
+		if r.owner==owner and r.token==token: return i
+	return 0xffffffff
+
+pub fn tui_reload_diagnostic_edit(edit rows: Arena[TuiReloadDiagnosticRow],slot: u32,item: TuiReloadDiagnosticRow) -> bool:
+	requires slot<rows.len
+	let r=rows.at(slot)
+	if r.owner!=item.owner or r.token!=item.token: return false
+	rows[slot]=item
+	return true

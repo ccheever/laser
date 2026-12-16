@@ -14,7 +14,7 @@ import groups
 import snapshots
 from mutations import changes
 import vectors
-from run import binding, commands, compiler_pin, laser, modules, native, owner, portable, portable_owner, reference, run, suite, tmp, workspace
+from run import binding, commands, compiler_pin, laser, laser_tests, modules, native, owner, portable, portable_owner, reference, run, suite, tmp, workspace
 
 evidence = Path("evidence.json")
 mode = sys.argv[1] if len(sys.argv)>1 else "check"
@@ -50,7 +50,7 @@ def verify(target):
 def test(name, source, expected, mutation=False):
     path = tmp / (name+".lsrk")
     path.write_text(source)
-    r = json.loads(run(laser, "test", path, "--json", fail=mutation))
+    r = laser_tests(path, fail=mutation)
     assert r["arms"] == ["native-o3","native-asan-ubsan","pilot"]
     assert r["failed"]+r["passed"] == expected and (r["failed"]>0)==mutation
     return {k:r[k] for k in ("arms","passed","failed")}
@@ -139,7 +139,8 @@ def main():
         groups.combined()
         corpus(binding(combined=True), mode=="corpus")
     builds = {"base":shared_inputs,"native_owner":built, "native_modules":modules(),
-              "schema":groups.schema(), "combined":groups.combined(mode=="check"),
+              "schema":groups.schema(), "alignment_dispatch":groups.dispatch(),
+              "combined":groups.combined(mode=="check"),
               "native64":verify("native64"), "wasm32_verification":verify("wasm32")}
     if mode=="build":
         builds["wasm32_owner"] = portable_owner(library, False)

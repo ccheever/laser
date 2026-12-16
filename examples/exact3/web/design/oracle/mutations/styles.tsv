@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+styles.lsrk	33	1	<=	<	refused	13	return as_u64(used)+1+as_u64(a)+as_u64(b)<=as_u64(limit)
+styles.lsrk	37	1	!=	==	refused	212	if tag!=1 and tag!=2 and tag!=16 and tag!=32 and tag!=128: return false
+styles.lsrk	93	1	<	<=	refused	1	for j in r.start..<r.end:
+styles.lsrk	112	1	i<rows.len or j<meta.len	false	refused	13	while i<rows.len or j<meta.len:
+styles.lsrk	126	1	data.at(r.start+k)!=text[pos+k]	true	refused	20	if data.at(r.start+k)!=text[pos+k]: keys=false
+styles.lsrk	141	1	a<b	false	refused	15	if a<b:
+styles.lsrk	147	1	and	or	refused	12	if action==1 and sheets!=1: action=2
+styles.lsrk	154	1	or	and	refused	15	if rows.len!=0 or not web_design_style_valid(text:, meta:): return -11
+styles.lsrk	165	1	<	<=	refused	13	if web_design_style_search(data:, rows:, tag: 16, key:)<0:
+styles.lsrk	177	1	not	(removed)	refused	15	if not data.push(head[i]): return -11

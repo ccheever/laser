@@ -1,0 +1,25 @@
+pub fn test_ses_candidate() -> bool:
+	var rows: Arena[SesCandidate]=arena_new(0)
+	var bytes: FixedArray[u8,5]=fixed_new()
+	var r=SesEdit(path: 1,before: 8,after: 9,diff: 2,span: 3,first: 1,end: 2,argument: 4,declaration: 5,entry: 1,overlays: 6,sources: 7)
+	if ses_candidate_store(edit dst: rows,edit bytes: bytes.as_mut_slice(),meta: r,before: b"a",after: b""): return false
+	if ses_candidate_store(edit dst: rows,edit bytes: bytes.as_mut_slice(),meta: r,before: b"abcdef",after: b""): return false
+	if not ses_candidate_store(edit dst: rows,edit bytes: bytes.as_mut_slice(),meta: r,before: b"ab",after: b"c"): return false
+	if not ses_candidate_entry(c: rows[0]) or rows[0].edit_row.after!=2: return false
+	if not ses_candidate_was(c: rows[0],bytes: bytes.as_slice(),expected: b"b"): return false
+	if ses_candidate_was(c: rows[0],bytes: b"a",expected: b"b"): return false
+	r.entry=2
+	r.end=0
+	if ses_candidate_store(edit dst: rows,edit bytes: bytes.as_mut_slice(),meta: r,before: b"x",after: b"y"): return false
+	r.first=0
+	r.end=1
+	if ses_candidate_store(edit dst: rows,edit bytes: bytes.as_mut_slice(),meta: r,before: b"d",after: b"ef"): return false
+	if not ses_candidate_store(edit dst: rows,edit bytes: bytes.as_mut_slice(),meta: r,before: b"d",after: b"e"): return false
+	if rows.len!=2 or ses_candidate_entry(c: rows[1]) or rows[1].end!=5: return false
+	let last=rows[1].edit_row
+	if last.before!=3 or last.after!=4 or last.diff!=2 or last.span!=3 or last.argument!=4 or last.declaration!=5 or last.overlays!=6 or last.sources!=7: return false
+	if ses_candidate_was(c: rows[1],bytes: bytes.as_slice(),expected: b"de"): return false
+	r.end=0
+	if not ses_candidate_store(edit dst: rows,edit bytes: bytes.as_mut_slice(),meta: r,before: b"",after: b""): return false
+	if rows[2].edit_row.before!=5 or rows[2].end!=5: return false
+	return bytes.as_slice().eq_at(0,b"abcde") and ses_candidate_was(c: rows[1],bytes: bytes.as_slice(),expected: b"d")

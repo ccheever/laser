@@ -9,14 +9,14 @@
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "0bd2e72aa4d4ccf738ebd923aae6b0e352ab05ad1e39d3443d5d7afe317b210b",
-  "vectors_sha256": "6e776a25158f1b50b716a79dfebf2d4b1d676bb586e04ecd8d0b974ccdcba008",
+  "source_sha256": "095a0becdc52f5f0a7fdb125d4cad7220b7e661e56f3ce8263a1f559d6f6b5af",
+  "vectors_sha256": "46c3e491309f5076a8f76fc93808ad427437c11b8d1e6962fccb76a6e4bf5ec9",
   "rung1": {
     "commands": [
       "laser build --release --lean --static-lib --emit-abi"
     ],
-    "approved": 1873,
-    "residual": 1106
+    "approved": 2780,
+    "residual": 1657
   },
   "rung2": {
     "commands": [
@@ -28,9 +28,9 @@
       "laser test mutated.lsrk --pilot-fuel 200000000"
     ],
     "declarations": 7,
-    "passed": 107,
-    "vectors": 1890,
-    "wasm": 102,
+    "passed": 113,
+    "vectors": 1935,
+    "wasm": 108,
     "mutations": [
       [
         "dataset.lsrk",
@@ -66,8 +66,33 @@
         "build.lsrk",
         "if tok.kind!=256",
         "if tok.kind==256"
+      ],
+      [
+        "motion.lsrk",
+        "scratch[0]==22.0",
+        "scratch[0]==23.0"
       ]
     ]
   },
-  "rung3": null
+  "rung3": {
+    "contract-lower": {
+      "command": "cargo test --offline --locked --no-fail-fast -p contract-lower",
+      "status": 0,
+      "passed": 205,
+      "failed": 0,
+      "ignored": 3
+    },
+    "exact-core-eval": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-core-eval",
+      "status": 0,
+      "passed": 25,
+      "failed": 0,
+      "ignored": 0
+    }
+  },
+  "applications": {
+    "cmd": "rustc oracle/corpus.rs against original and adapted lower",
+    "matched": 102,
+    "sha256": "fd4cf49e45d1d2e08e7d7d5de393940b2e46664f774f7b1a66cbeb47b21cd5bd"
+  }
 }

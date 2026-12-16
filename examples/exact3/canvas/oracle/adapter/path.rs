@@ -1,11 +1,25 @@
 use port_canvas::ffi;
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 struct PathData {
     bytes: Vec<u8>,
     outline: [u32; 12],
     cursor: [f64; 4],
     #[cfg(test)]
     copied_segments: usize,
+}
+impl Clone for PathData {
+    fn clone(&self) -> Self {
+        let mut copy = Self {
+            bytes: vec![0;self.bytes.len()],
+            outline: [0;12],
+            cursor: [0.;4],
+            #[cfg(test)]
+            copied_segments: self.copied_segments,
+        };
+        assert!(ffi::canvas_path_snapshot(&self.bytes, &self.outline, &self.cursor,
+                                         &mut copy.bytes, &mut copy.outline, &mut copy.cursor).unwrap());
+        copy
+    }
 }
 impl Default for PathData {
     fn default() -> Self {

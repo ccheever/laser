@@ -1,0 +1,4 @@
+// Staged::publish_if needs NtSetInformationFile on the pinned parent
+// only after sync_all and the admission callback both succeed.
+pub fn efs_stage_rename(synced, admitted: bool) -> bool:
+	return synced and admitted

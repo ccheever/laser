@@ -1,3 +1,8 @@
+vendor/base/007/text.lsrk
+vendor/plan/types.lsrk
+vendor/plan/reader.lsrk
+vendor/plan/code/layout.lsrk
+vendor/plan/code/decode.lsrk
 emission.lsrk
 cold.lsrk
 hooks.lsrk
@@ -5,3 +10,5 @@ shared.lsrk
 restore.lsrk
 rows.lsrk
 plan.lsrk
+project.lsrk
+publication.lsrk

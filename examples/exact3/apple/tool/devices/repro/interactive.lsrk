@@ -1,0 +1,4 @@
+// A ReadDir visitor chosen by the host has no closed K target.
+@export_abi
+pub fn pool_entry(id: u32, visit: fn(u32) -> bool) -> bool:
+	return visit(id)

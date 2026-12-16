@@ -1,0 +1,55 @@
+fn forma_twcomponent(s: Slice[u8],g,tag: u32) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: g+8)
+	for i in 1..<n:
+		let at=forma_entry(s:,field: g+8,i:)
+		if s.read_u32_le(at)==tag: return at
+	return 0
+
+fn forma_twwidth(s: Slice[u8],component: u32) -> u32:
+	if component==0: return 0
+	return 1+forma_count(s:,field: component+8)
+
+fn forma_twfailed(s,why: Slice[u8],g,pos: u32,edit dst: Slice[u8]) -> u32:
+	let a=forma_write(edit dst:,pos:,v: 0)
+	let b=forma_write(edit dst:,pos: a,v: forma_count(s:,field: g))
+	return forma_tdraft_group_error(s:,why:,g:,pos: b,fold: false,edit dst:)
+
+fn forma_twcombine(s: Slice[u8],i,pos: u32,edit dst: Slice[u8]) -> u32:
+	let g=forma_entry(s:,field: 4,i:)
+	if s.read_u32_le(g+12)!=0: return forma_twfailed(s:,why: s.tail(s.read_u32_le(g+12)+4).take(forma_count(s:,field: g+12)),g:,pos:,edit dst:)
+	let head=forma_entry(s:,field: g+8,i: 0)
+	if s.read_u32_le(head+4)!=0: return forma_twfailed(s:,why: s.tail(s.read_u32_le(head+8)+4).take(forma_count(s:,field: head+8)),g:,pos:,edit dst:)
+	let weight=forma_twcomponent(s:,g:,tag: 3)
+	let line=forma_twcomponent(s:,g:,tag: 4)
+	if weight!=0 and s.read_u32_le(weight+4)!=0: return forma_twfailed(s:,why: s.tail(s.read_u32_le(weight+8)+4).take(forma_count(s:,field: weight+8)),g:,pos:,edit dst:)
+	if line!=0 and s.read_u32_le(line+4)!=0: return forma_twfailed(s:,why: s.tail(s.read_u32_le(line+8)+4).take(forma_count(s:,field: line+8)),g:,pos:,edit dst:)
+	let size=forma_count(s:,field: head+8)+forma_twwidth(s:,component: weight)+forma_twwidth(s:,component: line)
+	if s.read_u32_le(head)==2 and forma_twpast(size): return forma_twfailed(s:,why: b"its value is past 64 KiB",g:,pos:,edit dst:)
+	let row=forma_entry(s:,field: 0,i: forma_entry(s:,field: g,i: 0))
+	let a=forma_write(edit dst:,pos:,v: i+1)
+	let b=forma_string(edit dst:,pos: a,s: s.tail(s.read_u32_le(row+8)+4).take(forma_count(s:,field: row+8)))
+	let h=forma_write(edit dst:,pos: b,v: 0)
+	if h==FORMA_SHORT: return h
+	let n=forma_import_written(kind: s.tail(s.read_u32_le(g+4)+4).take(forma_count(s:,field: g+4)),edit dst: dst.tail_mut(h))
+	if n==FORMA_SHORT: return n
+	let k=forma_write(edit dst:,pos: b,v: n)
+	var p=forma_write(edit dst:,pos: h+n,v: size)
+	if weight!=0:
+		p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(weight+8)+4).take(forma_count(s:,field: weight+8)))
+		p=forma_add(edit dst:,pos: p,s: b" ")
+	p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(head+8)+4).take(forma_count(s:,field: head+8)))
+	if line!=0:
+		p=forma_add(edit dst:,pos: p,s: b"/")
+		p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(line+8)+4).take(forma_count(s:,field: line+8)))
+	return p
+
+@export_abi
+pub fn forma_theme_compose(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	let n=forma_count(s:,field: 4)
+	for i in 0..<n:
+		p=forma_twcombine(s:,i:,pos: p,edit dst:)
+		if p==FORMA_SHORT: return p
+	return p

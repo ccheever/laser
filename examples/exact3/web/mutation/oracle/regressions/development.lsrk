@@ -1,0 +1,9 @@
+pub fn test_web_mutation_non_tuple_key() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 65536]=fixed_new()
+	var want: FixedArray[u8, 65536]=fixed_new()
+	var ends: FixedArray[u32, 1]=fixed_new()
+	ends[0]=5
+	let n=web_mutation_site_host(flags: 2, keys: b"other", ends: ends.as_slice(), edit dst: dst.as_mut_slice())
+	let m=web_mutation_host_emit(flags: 2, edit dst: want.as_mut_slice())
+	return n>0 and n==m and dst.as_slice().eq_at(0,want.as_slice().take(as_u32(m)))

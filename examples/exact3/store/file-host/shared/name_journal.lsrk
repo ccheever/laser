@@ -1,0 +1,74 @@
+// Outstanding native unlinks. The next directory barrier carries these
+// names. The fifth slot is observable only under the FifthUnlinked seed.
+// The caller lends initialized bytes. Only [0,used) belongs to the owner.
+pub record NameRow:
+	start: u32
+	end: u32
+	length: u64
+
+pub record NameJournal:
+	count: u32
+	used: u32
+	first: NameRow
+	second: NameRow
+	third: NameRow
+	fourth: NameRow
+	fifth: NameRow
+	unlinked: u64
+	carried: u64
+	synced: u64
+	syncs: u64
+	idles: u64
+
+pub fn name_journal() -> NameJournal:
+	let z=NameRow(start: 0,end: 0,length: 0)
+	return NameJournal(count: 0,used: 0,first: z,second: z,third: z,fourth: z,fifth: z,unlinked: 0,carried: 0,synced: 0,syncs: 0,idles: 0)
+
+pub fn name_row(s: NameJournal, index: u32) -> NameRow:
+	requires index<s.count and s.count<=5
+	if index==0: return s.first
+	if index==1: return s.second
+	if index==2: return s.third
+	if index==3: return s.fourth
+	return s.fifth
+
+pub fn name_held(s: NameJournal) -> u64:
+	requires s.count<=5
+	facets fuel
+	var total: u64=0
+	for i in 0..<s.count:
+		let r=name_row(s:,index: i)
+		total=total+%r.length
+	return total
+
+// Record only a successful unlink. A short output leaves the journal and
+// the loan untouched. The next admission can reuse a cleared byte range.
+pub fn name_removed(edit s: NameJournal, edit data: Slice[u8], path: Slice[u8], length: u64) -> bool:
+	requires s.count<5 and s.used<=data.len
+	facets fuel
+	if path.len>data.len-s.used: return false
+	let end=s.used+path.len
+	let r=NameRow(start: s.used,end:,length:)
+	for i in 0..<path.len:
+		data[s.used+i]=path[i]
+	if s.count==0: s.first=r
+	if s.count==1: s.second=r
+	if s.count==2: s.third=r
+	if s.count==3: s.fourth=r
+	if s.count==4: s.fifth=r
+	s.count+=1
+	s.used=end
+	s.unlinked=s.unlinked+%1
+	return true
+
+pub fn name_barrier(edit s: NameJournal, same: bool, own: bool) -> bool:
+	requires s.count<=5
+	if not same: return false
+	if own:
+		s.synced=s.synced+%as_u64(s.count)
+		s.syncs=s.syncs+%1
+	else:
+		s.carried=s.carried+%as_u64(s.count)
+	s.count=0
+	s.used=0
+	return true

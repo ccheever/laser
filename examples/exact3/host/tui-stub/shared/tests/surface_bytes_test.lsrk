@@ -1,0 +1,26 @@
+from "surface_bytes.lsrk" import TuiSurfaceBytesRow, tui_surface_bytes_create, tui_surface_bytes_find, tui_surface_bytes_edit
+
+pub fn test_tui_surface_bytes_rows() -> bool:
+	facets fuel
+	var rows: Arena[TuiSurfaceBytesRow]=arena_new(0)
+	var full: Arena[TuiSurfaceBytesRow]=arena_new(1)
+	var item=TuiSurfaceBytesRow(owner: 1, token: 1, data: 1, size: 1, format: 1, stride: 1)
+	if tui_surface_bytes_find(rows:,owner: 1,token: 1)!=0xffffffff: return false
+	if tui_surface_bytes_create(edit rows: full,item:)!=0xffffffff: return false
+	if tui_surface_bytes_create(edit rows:,item:)!=0: return false
+	if tui_surface_bytes_find(rows:,owner: 1,token: 1)!=0: return false
+	if tui_surface_bytes_find(rows:,owner: 0,token: 1)!=0xffffffff: return false
+	if tui_surface_bytes_find(rows:,owner: 1,token: 0)!=0xffffffff: return false
+	item.data=2
+	item.owner=2
+	if tui_surface_bytes_edit(edit rows:,slot: 0,item:): return false
+	item.owner=1
+	item.token=2
+	if tui_surface_bytes_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).data!=1: return false
+	if tui_surface_bytes_create(edit rows:,item:)!=1: return false
+	item.token=1
+	if not tui_surface_bytes_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).data!=2: return false
+	if tui_surface_bytes_create(edit rows:,item:)!=2: return false
+	return tui_surface_bytes_find(rows:,owner: 1,token: 1)==2 and tui_surface_bytes_find(rows:,owner: 1,token: 2)==1

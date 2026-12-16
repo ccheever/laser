@@ -12,3 +12,22 @@ admission/module.lsrk	69	>	>=	The preceding kind==3 branch has already accepted 
 admission/module.lsrk	98	<	<=	ms_kotlin_package writes at least the exact.local. prefix on success. Errors are strictly negative.
 admission/admit.lsrk	23	>	>=	The single selected cp_lists_repair literal is at most 298 bytes in the vendored advice table. It cannot equal 512.
 admission/admit.lsrk	109	<	<=	The enclosing condition requires unequal byte starts. Equality cannot reach this return.
+admission/overlays.lsrk	21	top!=1	false	A complete scalar sets phase 1 at depth zero. Another pull then returns EOF or trailing input. Parse failures latch in state[7]. Neither can yield the array opener required on the next line.
+admission/overlays.lsrk	38	or	and	Two recognized strings with a repeated key leave one offset zero. A successful root has whitespace, an object or an array at byte zero. Unquoting there fails and returns zero with no published packet.
+admission/context.lsrk	63	ctx.route==6	true	An unconditional pure clipboard lookup on valid provider rows changes no output. xcli_context_call uses its result only for route 6 where the guard is already true. Keep the guard to avoid the extra scan.
+shared/receipt.lsrk	61	<	<=	At header capacity the validated first payload has positive length. The next term already rejects that case before any store.
+shared/receipt.lsrk	61	>	>=	At equality only the first payload fits. The required positive second length already rejects the request before any store.
+release/host_pack_client.lsrk	20	<	<=	Apple stamp IDs 2 and 3 each return 12 bytes in a 32-byte loan. Neither zero nor negative can reach this guard.
+release/host_pack_client.lsrk	20	len<0	false	Apple stamp IDs 2 and 3 each return 12 bytes in a 32-byte loan. Neither zero nor negative can reach this guard.
+release/host_pack_client.lsrk	28	<	<=	Apple stamp ID 16 returns 19 bytes in a 32-byte loan. Neither zero nor negative can reach this guard.
+release/host_pack_client.lsrk	28	len<0	false	Apple stamp ID 16 returns 19 bytes in a 32-byte loan. Neither zero nor negative can reach this guard.
+release/build.lsrk	11	false	true	tc_ReleasePlatform indices 0 through 4 contain only letters, digits, underscores and hyphens. tc_char never escapes any of these bytes.
+release/build.lsrk	20	false	true	tc_tag indices 0 through 3 contain only letters, digits, underscores and hyphens. tc_char never escapes any of these bytes.
+shared/step_output.lsrk	24	<	<=	The caller already guarantees field < 8. Relaxing the precondition has no effect on legal calls.
+shared/step_output.lsrk	24	8	9	The caller already guarantees field < 8. Relaxing the precondition has no effect on legal calls.
+shared/step_output.lsrk	27	<	<=	Every selector accepts 7 and 8. Whether the predicate runs at either index cannot change the returned field.
+shared/step_output.lsrk	27	8	9	Every selector accepts 7 and 8. Whether the predicate runs at either index cannot change the returned field.
+shared/step_output.lsrk	27	8	7	Every selector accepts 7 and 8. Whether the predicate runs at either index cannot change the returned field.
+shared/step_output.lsrk	31	<	<=	Legal calls stop before field 8. These relaxations only affect out-of-contract inputs.
+shared/step_output.lsrk	31	8	9	Legal calls stop before field 8. These relaxations only affect out-of-contract inputs.
+release/step.lsrk	12	6	7	At most five fields precede the line request. That request always returns from the function by iteration six.

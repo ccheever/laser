@@ -1,0 +1,75 @@
+// Declaration and identity rows have the params resolver layout. Package
+// names and exported identities use the keys of two params pair tables.
+// The caller keeps the resolver scratch distinct from the final message.
+// High word 1 package unknown, 2 short library name, 3 app warning.
+// The low word counts message bytes. CL_NONE in the low word is a short
+// buffer or a malformed generation. An ambiguous name belongs to params.
+fn cl_anatomy_param_message(name,full: Slice[u8], code: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let start=cl_put(edit dst:,pos: 0,part: b"`")
+  let p=cl_put(edit dst:,pos: start,part: name)
+  if code==1:
+    return cl_put(edit dst:,pos: p,part: b"` in the design's `params` block names no param of the library: its names are its API, so a renamed or removed one fails the build (LLP 1139 D8)")
+  if code==4:
+    return cl_put(edit dst:,pos: p,part: b"` in the design's `params` block names no param of this app, so its value applies to nothing: was its declaring file moved or renamed (a new identity, D15)?")
+  if code==3:
+    let a=cl_put(edit dst:,pos: p,part: b"` names a library component's param by its short name: write it in full, `")
+    let b=cl_put(edit dst:,pos: a,part: full)
+    return cl_put(edit dst:,pos: b,part: b"` (LLP 1139 D8)")
+  var end: u32=0
+  while end<name.len and name[end]!=46: end+=1
+  let a=cl_put(edit dst:,pos: p,part: b"` names no param, and `")
+  let b=cl_put(edit dst:,pos: a,part: name.take(end))
+  let c=cl_put(edit dst:,pos: b,part: b"` is a library component: a library's params are named in full (`<package>/<file>#")
+  let d=cl_put(edit dst:,pos: c,part: name.take(end))
+  return cl_put(edit dst:,pos: d,part: b".<param>`), so a renamed or removed one fails the build (LLP 1139 D8)")
+
+fn cl_anatomy_param_unknown(name,packages,exports: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var i: u32=0
+  while i<packages.len:
+    let r=cl_params_pair(data: packages,pos: i)
+    let key=packages.tail(r.key).take(r.value-r.key)
+    if name.len>key.len and name[key.len]==47 and name.eq_at(0,key): return 1
+    i=r.end
+  i=0
+  for j in 0..<name.len:
+    if name[j]==35 or name[j]==47: return 4
+  while i<exports.len:
+    let r=cl_params_pair(data: exports,pos: i)
+    let key=exports.tail(r.key).take(r.value-r.key)
+    if cl_anatomy_param_lines(name:,package: b"",identity: key,resolved: 1,exported: false)==2: return 2
+    i=r.end
+  return 4
+
+@export_abi
+pub fn cl_anatomy_param_diagnostic(data,name,packages,exports: Slice[u8],edit scratch: Slice[u8],edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not cl_params_table(packages) or not cl_params_table(exports): return 4294967295
+  var meta: FixedArray[u32,3]=fixed_new()
+  let status=cl_params_resolve(data:,name:,edit meta: meta.as_mut_slice(),edit dst: scratch)
+  if status==3: return 0
+  if status==1:
+    let code=cl_anatomy_param_unknown(name:,packages:,exports:)
+    let n=cl_anatomy_param_message(name:,full: b"",code:,edit dst:)
+    if n==CL_NONE: return 4294967295
+    if code==4: return (as_u64(3)<<32)|as_u64(n)
+    return (as_u64(code)<<32)|as_u64(n)
+  if status!=0: return 4294967295
+  var i: u32=0
+  var index: u32=0
+  while i<data.len:
+    let r=cl_params_binding(data:,pos: i)
+    if index==meta[0]:
+      let end=cl_params_identity_end(data:,p: r)
+      if end==CL_NONE: return 4294967295
+      let id=data.tail(r.key).take(end-r.key)
+      let hit=cl_params_lookup(data: exports,key: id,prefix: false)
+      if hit.end==0: return 0
+      if cl_anatomy_param_lines(name:,package: b"",identity: id,resolved: 0,exported: true)!=3: return 0
+      let n=cl_anatomy_param_message(name:,full: data.tail(r.key).take(r.value-r.key),code: 3,edit dst:)
+      if n==CL_NONE: return 4294967295
+      return (as_u64(2)<<32)|as_u64(n)
+    index+=1
+    i=r.end
+  return 4294967295

@@ -7,11 +7,11 @@ from workspace import src,work,tool,copy
 
 frames=[('actual','vectors'),('more','more'),('scope','scope'),('config','config')]
 tests=['at_ci_reference','at_ci_more_reference','at_ci_scope_reference','at_ci_config_reference',
-       'recipe_runner_tests::','at_ci_probe_jobs','at_ci_probe_snapshot','at_ci_probe_walk','at_ci_probe_output','at_ci_stream_reference']
+       'recipe_runner_tests::','at_ci_probe_jobs','at_ci_probe_batch','at_ci_probe_discovery','at_ci_probe_snapshot','at_ci_probe_walk','at_ci_probe_output','at_ci_stream_reference']
 
 def instrument():
     # Wrap only the forwarding calls used in the adapter installed here.
-    files=[src/f for f in ('catalogue_inputs.rs','catalogue_recipe_runner.rs','archive_recipes.rs','catalogue_recipe.rs')]
+    files=[src/f for f in ('catalogue.rs','catalogue_inputs.rs','catalogue_recipe_runner.rs','archive_recipes.rs','catalogue_recipe.rs')]
     text='\n'.join(p.read_text() for p in files+[tool/'src/at_ci.rs'])
     used=set(re.findall(r'\b(at_catalogue_\w+)\(',text))
     generated=(work/'abi/catalogue.rs').read_text()
@@ -21,6 +21,8 @@ def instrument():
         arguments=','.join(p.split(':')[0].strip() for p in args.split(','))
         zero="false" if ty=="bool" else "0"
         probes[name]=sig+'{\n'+f'if std::env::var("AT_CI_SKIP").as_deref()==Ok("{name}"){{return Ok({zero})}}\nffi::{name}({arguments})\n'+'}\n'
+    required=set(Path('oracle/forwards').read_text().splitlines())
+    assert used==required,('missing or extra forwards',required-used,used-required)
     assert used==set(probes),(used-set(probes))
     return probes
 
@@ -60,7 +62,9 @@ def run():
     probes=instrument()
     try:
         stream=Path('oracle/stream.rs').read_bytes().replace(b'Sha256::',b'ci::Stream::').replace(b'frame(',b'ci::frame(')
-        path.write_bytes(body+stream+Path('oracle/harvest.rs').read_bytes()+Path('oracle/probe.rs').read_bytes())
+        harvest=Path('oracle/harvest.rs').read_bytes().replace(b'inputs.common=',b'inputs.digests[0]=')
+        harvest=harvest.replace(b'inputs.bypass=bypass;',b'inputs.job=Discovery::open(bypass).rows;')
+        path.write_bytes(body+stream+harvest+Path('oracle/probe.rs').read_bytes())
         bridge.write_bytes(old+b'\n'+''.join(probes.values()).encode())
         args=['cargo','test','--offline','--locked','--lib','-p','exact-apple-tool','--no-run','--message-format=json-render-diagnostics']
         with (work/'probe-build.log').open('w') as log:
@@ -73,7 +77,7 @@ def run():
         for name in sorted(probes):
             outcomes[name]=observe(exe,name)
             print(name,outcomes[name],flush=True)
-        report=dict(command="python3 -B oracle/probe.py",build=" ".join(args),bypasses=outcomes,
+        report=dict(command="python3 -B oracle/probe.py",generated_batches=2048,build=" ".join(args),bypasses=outcomes,
                     refused=sum(v!='pass' for v in outcomes.values()))
         (work/'probe.json').write_text(json.dumps(report,indent=2)+'\n')
         return report

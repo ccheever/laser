@@ -1,0 +1,56 @@
+pub fn test_web_lower_walk_nested() -> bool:
+	facets fuel
+	// Root reads a derive and a resource. Resource arguments reach an
+	// index, page expressions reach a Boolean and a repeated derive.
+	let data=b"\x07\x00\x00\x00\x00\x08\x00\x00\x00\x00\x28\x24\x28\x2f\x00\x00\x28\x01\x01\x28"
+	var roots: FixedArray[u64,2]=fixed_new()
+	roots[0]=11
+	roots[1]=11
+	var steps: FixedArray[u64,3]=fixed_new()
+	steps[0]=0x0b00000002
+	steps[1]=0x0d00000004
+	steps[2]=0x1100000003
+	var pages: FixedArray[u64,3]=fixed_new()
+	pages[0]=7
+	pages[1]=steps[2]
+	pages[2]=steps[0]
+	var rows: FixedArray[u32,7]=fixed_new()
+	rows[0]=7
+	rows[1]=1
+	rows[2]=1
+	var ranges: FixedArray[u64,3]=fixed_new()
+	var ends: FixedArray[u32,1]=fixed_new()
+	var stack: FixedArray[u64,12]=fixed_new()
+	var ops: FixedArray[u64,54]=fixed_new()
+	var buf: FixedArray[u8,96]=fixed_new()
+	for mode in 0..<3:
+		let n=web_lower_walk(mode:, data:, roots: roots.as_slice(), derives: steps.as_slice().take(1), rows: rows.as_slice(), args: steps.as_slice(), pages: pages.as_slice(), slots: b"", first: b"Pop lowering", edit ranges: ranges.as_mut_slice(), edit ends: ends.as_mut_slice(), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice(), edit dst: buf.as_mut_slice())
+		if mode<2 and n!=1: return false
+		let want=b"LoadIndex lowering; LoadResource lowering; Pop lowering"
+		if mode==2 and (n!=as_i64(want.len) or not buf.as_slice().eq_at(0,want)): return false
+	return true
+
+pub fn test_web_lower_walk_modes() -> bool:
+	facets fuel
+	var empty: FixedArray[u32,1]=fixed_new()
+	var roots: FixedArray[u64,1]=fixed_new()
+	var ranges: FixedArray[u64,1]=fixed_new()
+	var ends: FixedArray[u32,1]=fixed_new()
+	var stack: FixedArray[u64,1]=fixed_new()
+	var ops: FixedArray[u64,6]=fixed_new()
+	var buf: FixedArray[u8,8]=fixed_new()
+	for i in 0..<5:
+		var mode=i
+		var capacity: u32=6
+		roots[0]=2
+		if i==2: roots[0]=0
+		if i==4:
+			capacity=5
+			mode=1
+		let n=web_lower_walk(mode:, data: b"\x01\x01", roots: roots.as_slice(), derives: roots.as_slice().take(0), rows: empty.as_slice().take(0), args: roots.as_slice().take(0), pages: roots.as_slice().take(0), slots: b"", first: b"test", edit ranges: ranges.as_mut_slice(), edit ends: ends.as_mut_slice(), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(capacity), edit dst: buf.as_mut_slice())
+		if i==0 and n!=1: return false
+		if i==1 and n!=0: return false
+		if i==2 and (n!=4 or not buf.as_slice().eq_at(0,b"test")): return false
+		if i==3 and n!=-3: return false
+		if i==4 and n!=-1: return false
+	return true

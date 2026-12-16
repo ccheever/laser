@@ -135,18 +135,18 @@ Images methods operate on the image table, TextEngine.measure on a run.
 | `Context2d::fill_rect` | `canvas_context2d_fill_rect` | recorder session, shared object IDs and saved states |
 | `Context2d::stroke_rect` | `canvas_context2d_stroke_rect` | recorder session, shared object IDs and saved states |
 | `Context2d::clear_rect` | `canvas_context2d_clear_rect` | recorder session, shared object IDs and saved states |
-| `Context2d::set_line_width` | `canvas_context2d_set_line_width` | recorder session, shared object IDs and saved states |
-| `Context2d::line_width` | `canvas_context2d_line_width` | recorder session, shared object IDs and saved states |
-| `Context2d::set_line_cap` | `canvas_context2d_set_line_cap` | recorder session, shared object IDs and saved states |
-| `Context2d::line_cap` | `canvas_context2d_line_cap` | recorder session, shared object IDs and saved states |
-| `Context2d::set_line_join` | `canvas_context2d_set_line_join` | recorder session, shared object IDs and saved states |
-| `Context2d::line_join` | `canvas_context2d_line_join` | recorder session, shared object IDs and saved states |
-| `Context2d::set_miter_limit` | `canvas_context2d_set_miter_limit` | recorder session, shared object IDs and saved states |
-| `Context2d::miter_limit` | `canvas_context2d_miter_limit` | recorder session, shared object IDs and saved states |
-| `Context2d::set_line_dash` | `canvas_context2d_set_line_dash` | recorder session, shared object IDs and saved states |
+| `Context2d::set_line_width` | `canvas_pen_set` | recorder session, shared object IDs and saved states |
+| `Context2d::line_width` | `canvas_Pen` | recorder session, shared object IDs and saved states |
+| `Context2d::set_line_cap` | `canvas_pen_set` | recorder session, shared object IDs and saved states |
+| `Context2d::line_cap` | `canvas_pen_name` | recorder session, shared object IDs and saved states |
+| `Context2d::set_line_join` | `canvas_pen_set` | recorder session, shared object IDs and saved states |
+| `Context2d::line_join` | `canvas_pen_name` | recorder session, shared object IDs and saved states |
+| `Context2d::set_miter_limit` | `canvas_pen_set` | recorder session, shared object IDs and saved states |
+| `Context2d::miter_limit` | `canvas_Pen` | recorder session, shared object IDs and saved states |
+| `Context2d::set_line_dash` | `canvas_pen_dash` | recorder session, shared object IDs and saved states |
 | `Context2d::get_line_dash` | `canvas_context2d_get_line_dash` | recorder session, shared object IDs and saved states |
-| `Context2d::set_line_dash_offset` | `canvas_context2d_set_line_dash_offset` | recorder session, shared object IDs and saved states |
-| `Context2d::line_dash_offset` | `canvas_context2d_line_dash_offset` | recorder session, shared object IDs and saved states |
+| `Context2d::set_line_dash_offset` | `canvas_pen_set` | recorder session, shared object IDs and saved states |
+| `Context2d::line_dash_offset` | `canvas_Pen` | recorder session, shared object IDs and saved states |
 | `Context2d::set_fill_style_str` | `canvas_context2d_set_fill_style_str` | recorder session, shared object IDs and saved states |
 | `Context2d::set_fill_style_canvas_gradient` | `canvas_context2d_set_fill_style_canvas_gradient` | recorder session, shared object IDs and saved states |
 | `Context2d::fill_style` | `canvas_context2d_fill_style` | recorder session, shared object IDs and saved states |
@@ -156,22 +156,22 @@ Images methods operate on the image table, TextEngine.measure on a run.
 | `Context2d::create_linear_gradient` | `canvas_context2d_create_linear_gradient` | recorder session, shared object IDs and saved states |
 | `Context2d::create_radial_gradient` | `canvas_context2d_create_radial_gradient` | recorder session, shared object IDs and saved states |
 | `Context2d::create_conic_gradient` | `canvas_context2d_create_conic_gradient` | recorder session, shared object IDs and saved states |
-| `Context2d::set_global_alpha` | `canvas_context2d_set_global_alpha` | recorder session, shared object IDs and saved states |
-| `Context2d::global_alpha` | `canvas_context2d_global_alpha` | recorder session, shared object IDs and saved states |
-| `Context2d::set_global_composite_operation` | `canvas_context2d_set_global_composite_operation` | recorder session, shared object IDs and saved states |
-| `Context2d::global_composite_operation` | `canvas_context2d_global_composite_operation` | recorder session, shared object IDs and saved states |
+| `Context2d::set_global_alpha` | `canvas_pen_set` | recorder session, shared object IDs and saved states |
+| `Context2d::global_alpha` | `canvas_Pen` | recorder session, shared object IDs and saved states |
+| `Context2d::set_global_composite_operation` | `canvas_pen_set` | recorder session, shared object IDs and saved states |
+| `Context2d::global_composite_operation` | `canvas_pen_name` | recorder session, shared object IDs and saved states |
 | `Context2d::set_shadow_color` | `canvas_context2d_set_shadow_color` | recorder session, shared object IDs and saved states |
 | `Context2d::shadow_color` | `canvas_context2d_shadow_color` | recorder session, shared object IDs and saved states |
-| `Context2d::set_shadow_blur` | `canvas_context2d_set_shadow_blur` | recorder session, shared object IDs and saved states |
-| `Context2d::shadow_blur` | `canvas_context2d_shadow_blur` | recorder session, shared object IDs and saved states |
-| `Context2d::set_shadow_offset_x` | `canvas_context2d_set_shadow_offset_x` | recorder session, shared object IDs and saved states |
-| `Context2d::shadow_offset_x` | `canvas_context2d_shadow_offset_x` | recorder session, shared object IDs and saved states |
-| `Context2d::set_shadow_offset_y` | `canvas_context2d_set_shadow_offset_y` | recorder session, shared object IDs and saved states |
-| `Context2d::shadow_offset_y` | `canvas_context2d_shadow_offset_y` | recorder session, shared object IDs and saved states |
-| `Context2d::set_image_smoothing_enabled` | `canvas_context2d_set_image_smoothing_enabled` | recorder session, shared object IDs and saved states |
-| `Context2d::image_smoothing_enabled` | `canvas_context2d_image_smoothing_enabled` | recorder session, shared object IDs and saved states |
-| `Context2d::set_image_smoothing_quality` | `canvas_context2d_set_image_smoothing_quality` | recorder session, shared object IDs and saved states |
-| `Context2d::image_smoothing_quality` | `canvas_context2d_image_smoothing_quality` | recorder session, shared object IDs and saved states |
+| `Context2d::set_shadow_blur` | `canvas_pen_set` | recorder session, shared object IDs and saved states |
+| `Context2d::shadow_blur` | `canvas_Pen` | recorder session, shared object IDs and saved states |
+| `Context2d::set_shadow_offset_x` | `canvas_pen_set` | recorder session, shared object IDs and saved states |
+| `Context2d::shadow_offset_x` | `canvas_Pen` | recorder session, shared object IDs and saved states |
+| `Context2d::set_shadow_offset_y` | `canvas_pen_set` | recorder session, shared object IDs and saved states |
+| `Context2d::shadow_offset_y` | `canvas_Pen` | recorder session, shared object IDs and saved states |
+| `Context2d::set_image_smoothing_enabled` | `canvas_pen_set` | recorder session, shared object IDs and saved states |
+| `Context2d::image_smoothing_enabled` | `canvas_Pen` | recorder session, shared object IDs and saved states |
+| `Context2d::set_image_smoothing_quality` | `canvas_pen_set` | recorder session, shared object IDs and saved states |
+| `Context2d::image_smoothing_quality` | `canvas_pen_name` | recorder session, shared object IDs and saved states |
 | DomException | name, message | recorder session, shared object IDs and saved states |
 | CanvasWindingRule | Nonzero, Evenodd | recorder session, shared object IDs and saved states |
 | Style | Color, Gradient, Pattern | recorder session, shared object IDs and saved states |
@@ -485,7 +485,7 @@ This batch API omits rotation, arcs, object resources and SVG strings.
 The live adapter separately calls canvas_next_id, canvas_same_object,
 canvas_paint_code, canvas_seal_before, canvas_gradient_check,
 canvas_stop_check and canvas_rotation. Host code retains the generation,
-active style, resource bindings, rollover and color cache. The batch
+save stack, resource handles, paint references and list rollover. The batch
 operation is tested at rung 2. The individual calls have integrated tests.
 
 canvas_outline uses twelve u32s, initialized to zero. The first two hold
@@ -518,7 +518,7 @@ The low word of its result is the publication cursor, even on a domain
 error. The high word identifies the exception. A zero result discards
 unpublished work. canvas_path_append accepts a snapshot and any finite
 matrix, including singular ones. canvas_detached_paint emits the draw.
-The Rust handle provides the lock and snapshot. `canvas_path_error`
+The Rust handle provides the lock. K copies the snapshot. `canvas_path_error`
 selects the offending operand and renders the exception name and UTF-8
 message with a NUL separator. One byte short returns zero. The adapter
 maps the name to a static string and forwards the message.
@@ -531,7 +531,7 @@ maintains the pending, ready and broken entries and the subscribers during
 the batch. canvas_image_resume imports a previous live pool followed
 by new events, updates the three-word rows and compacts the live names,
 answers and subscribers into a fresh pool. The adapter swaps pools after
-success. The host still provides the mutex, image ID cache and provider
+success. The host still provides the mutex and provider
 lifetime. canvas_repetition checks the pattern spelling and
 canvas_pattern_matrix writes the transformed pattern command. canvas_draw_request checks the numeric command before acquiring an
 image. Given natural dimensions, canvas_draw_image writes eight clipped
@@ -571,10 +571,38 @@ current (3) or short storage (4). Its high word is the wide CSS length.
 Use four doubles for RGBA and 256 bytes for CSS. canvas_serialize_color
 formats legacy getters. The adapter retains the public motion Rgba type.
 
+## Live state on compiler update 6
+
+The generated bindings use the public records in `fields.lsrk`.
+`canvas_pen_default` initializes a saved pen. For `canvas_pen_set`,
+pass the list opcode, a second-component flag, a double, a UTF-8
+keyword and space for two doubles. A zero result suppresses publication.
+Otherwise the upper half gives the operand count and the lower half
+gives the opcode. Enabled and quality share opcode 25. X and Y share
+opcode 24. Keyword getters read the K tables through `canvas_pen_name`.
+A dash result of zero means ignore. Subtract one from any other result
+for the normalized length, including zero for a reset.
+
+`canvas_cached_color` edits eight swatches and a byte pool of keys and
+wide spellings. Supply the used prefix plus key length plus 256 bytes
+and keep the prefix named by size[0]. Invalid input and currentColor
+never take a slot. Hits retain FIFO order. The host reads the wide
+link flag and resolves currentColor from its environment.
+
+`canvas_image_key` borrows the rows already published. Supply the key
+pool with room for the new bytes, the sorted permutation with one
+spare slot, and one operand plus space for one per input byte. A zero
+high word reuses the low-word ID. On a miss K writes the new row and
+returns its operand count in the high word. Only then publish the
+row and advance the shared object sequence. `canvas_path_snapshot`
+copies bytes, twelve outline words and four cursor values into separate
+storage before acquiring the destination lock. `canvas_default_frame`
+supplies the Rust Frame default.
+
 ## Scaffolding
 
-Under oracle/ the harness has 4,100 text lines and the adapter has
-1,300 more, counted recursively with wc -l. Counts exclude compressed
+Under oracle/ the harness has 4,712 text lines and the adapter has
+1,524 more, counted recursively with wc -l. Counts exclude compressed
 vectors, generated bindings, scratch copies and generated test functions. None
 of the scaffolding contributes to implementation coverage. The named
 faults run first against a checked subset, then against the full module
@@ -589,6 +617,12 @@ are fewer. Run the following in this directory.
 ```sh
 kmutate "$FILE" --root . --max "$MAX" --run "python3 oracle/mutate.py $FAMILIES"
 ```
+
+For palette.lsrk append ` && python3 oracle/cache.py` inside the run
+command. For snapshot.lsrk and image_key.lsrk append
+` && python3 oracle/cache.py contracts`. These native checks exercise
+the generated row ABI and invalid length preconditions. The last
+column records the compiler pin for each sample.
 
 The runner unpacks the committed vectors, joins the mutated copy and
 runs the selected families and their private tests. The table records

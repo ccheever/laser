@@ -63,6 +63,8 @@ def overlay(with_styles=False):
             body=(style/name).read_text()
             (src/name).write_text(body.replace("lengths_k::","txn_k::"))
     producers(src)
+    import pages
+    pages.install(src)
     examples=src.parent/"examples"
     (examples/"common/mod.rs").write_text((folder/"common.rs").read_text())
     # Link only the typed producer handlers each binary can request.

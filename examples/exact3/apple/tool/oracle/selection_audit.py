@@ -39,7 +39,7 @@ def audit(before, after):
     old, new = functions(before), functions(after)
     if len(old) != 91 or old.keys() - new.keys() != FOLDED:
         raise ValueError("unexpected selection inventory")
-    if any(token in after for token in ("PRESENTERS", "presenter!", "apple_links!", "link_table.rs", " NAMES[")):
+    if any(token in after for token in ("STYLE_LABELS", "exact_origin_view_open", "PRESENTERS", "presenter!", "apple_links!", "link_table.rs", " NAMES[")):
         raise ValueError("retained the Rust presenter classification table")
     preserved = {name for name in old.keys() & new.keys() if old[name] == new[name]}
     if preserved != set(CALLERS) | {INLINE}:
@@ -48,7 +48,7 @@ def audit(before, after):
         if fragment not in new[name]:
             raise ValueError(f"changed selection forwarding path {name}")
     direct = old.keys() - FOLDED - preserved - INDIRECT.keys()
-    for name in direct | {"clock_entries", "at_origin_recipe", "typed_links"}:
+    for name in direct | {"clock_entries", "at_origin_recipe", "typed_links", "style_label"}:
         if "at_selection_" not in new[name]:
             raise ValueError(f"missing selection call in {name}")
     return {"original": len(old), "direct": sorted(direct), "indirect": INDIRECT,

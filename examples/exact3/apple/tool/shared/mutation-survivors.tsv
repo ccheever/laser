@@ -1,0 +1,34 @@
+file	line	was	became	reason
+shared/store_rows.lsrk	31	1	2	Weakens the precondition only. The constructor emits 0 and the sole transition sets 1. On the published domain 0..1 the body and result are unchanged.
+shared/recipe_rows.lsrk	15	>	>=	Only weakens the published nonempty cuts precondition. For every legal argument the comparison and unmodified function body agree.
+shared/recipe_rows.lsrk	31	<	<=	Only weakens the index precondition. No valid call can read the next row, and all in-range calls return the same span.
+shared/recipe_set.lsrk	13	1	2	The private comparator is used only for sign and equality. Replacing magnitude one by two preserves both.
+shared/recipe_set.lsrk	16	1	2	The private comparator is used only for sign and equality. Replacing magnitude one by two preserves both.
+shared/recipe_set.lsrk	17	1	2	The private comparator is used only for sign and equality. Replacing magnitude one by two preserves both.
+shared/recipe_set.lsrk	18	1	2	The private comparator is used only for sign and equality. Replacing magnitude one by two preserves both.
+shared/recipe_set.lsrk	60	and	or	Weakens the precondition only. Both output arenas are empty for every legal call.
+shared/input_rows.lsrk	35	<	<=	Weakens the index precondition only. All in-range callers read the same arena element.
+shared/recipe_read.lsrk	45	1	2	Only relaxes the precondition for a mode the constructor cannot emit. Required and optional reads are unchanged.
+shared/snapshot_rows.lsrk	34	<	<=	The weaker slot precondition adds a caller outside the domain. It does not change the returned state of a valid observation.
+shared/publication.lsrk	16	1	2	Only weakens the disabled-flag precondition. Enabled and disabled stores produce the same readiness as before.
+shared/restore.lsrk	35	and	or	Weakens only the precondition requiring both handles. All valid build and destination handle pairs follow the same path.
+shared/restore.lsrk	44	4	5	Only adds an invalid action to the precondition. The constructor and transitions produce actions zero through four.
+shared/world_product.lsrk	20	and	or	Only weakens the surface and package validity requirement. No admitted surface, package or directory can be the missing handle.
+shared/world_product.lsrk	20	and	or	Only weakens the directory validity requirement. Every admitted source has all three handles.
+shared/world_product.lsrk	32	and	or	Only weakens the two-handle precondition. A successful child supplies a name and a byte slot before either is attached.
+shared/world_lock.lsrk	12	and	or	Only relaxes the new choice precondition between app and game. Every admitted input already has both source handles and a destination.
+shared/world_lock.lsrk	12	and	or	Only relaxes the new choice precondition for the destination. No missing path is admitted by the published contract.
+shared/world_stage.lsrk	11	and	or	Only relaxes the directory and manifest validity requirement. Every legal call supplies both.
+shared/world_stage.lsrk	11	and	or	Only relaxes the source path requirement. All three paths exist in the job table before construction.
+shared/world_stage.lsrk	43	start!=as_i64(base.len)	true	All seven suffixes are nonempty. If a separator is unnecessary the first byte of the suffix overwrites that byte immediately. The destination capacity check precedes both writes.
+shared/entry.lsrk	17	and	or	Only weakens the append precondition. Every valid recipe already has a path handle and a key handle, so every published row is identical.
+shared/execute.lsrk	30	and	or	Only weakens the identity precondition. All admitted requests supply both a worker slot and an entry slot.
+shared/execute.lsrk	52	1	2	Only weakens the mode precondition. The constructor sets flags to zero or one and completion never alters this field.
+shared/archive_command.lsrk	17	4	3	Only weakens the selector precondition. Every caller supplies at least the four words emitted by at_catalogue_arguments.
+shared/archive_command.lsrk	49	16	17	The provider consumes a single 16-word string event at node zero. The additional scratch cell is never read.
+shared/archive_command.lsrk	53	>	>=	At equality offset already equals dst.len. Assigning the same value leaves the output window unchanged.
+shared/input_names.lsrk	13	1	2	The private comparison result is used only for sign and equality. Changing the nonzero magnitude preserves both.
+shared/input_names.lsrk	16	1	2	The private comparison result is used only for sign and equality. Changing the nonzero magnitude preserves both.
+shared/input_names.lsrk	17	1	2	The private comparison result is used only for sign and equality. Changing the nonzero magnitude preserves both.
+shared/input_names.lsrk	18	1	2	The private comparison result is used only for sign and equality. Changing the nonzero magnitude preserves both.
+shared/input_names.lsrk	49	>	>=	Equality already replaced the value and returned true, so the two comparisons select the same insertion point.

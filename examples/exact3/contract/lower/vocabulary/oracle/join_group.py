@@ -6,14 +6,36 @@ here = Path(__file__).resolve().parents[1]
 root = here.parent
 sys.path.insert(0,str(root/'oracle'))
 from join import library, joined, import_records
+from shared import stage_bindings, PLAN_ROWS
 
 def assemble(work):
     shutil.copyfile(root/'types.lsrk',work/'types.lsrk')
+    shutil.copyfile(root/'shared/occurrences.lsrk',work/'occurrences.lsrk')
+    stage_bindings(root,work)
+    imports=[]
     chunks=[library(syntax=True)]
     for group in [root/'tags',here]:
         chunks.extend(joined(group/path).expandtabs(2) for path in
                       (group/'sources.txt').read_text().splitlines())
-    return import_records('\n'.join(chunks))
+    for name in (here/'sources.txt').read_text().splitlines():
+        if name.startswith('vendor/'): continue
+        for line in (here/name).read_text().splitlines():
+            if line.startswith('from ') and line not in imports: imports.append(line)
+    from motion import provider
+    base='\n'.join(chunks)
+    return '\n'.join(imports)+'\n'+import_records(base+'\n'+provider(here,base))
+
+def wasm_join(source):
+    # The lead's aggregate joins these same bodies into the owner.
+    # Cross-module arena loans disallow Wasm stack-size linker flags.
+    imports=[]
+    body=[]
+    for line in source.splitlines(True):
+        if line.startswith('from "types.lsrk"'): imports.append(line)
+        elif not line.startswith('from '): body.append(line)
+    files=[root/'vendor'/(name+'.lsrk') for name in PLAN_ROWS]
+    files.extend(root/'shared'/name for name in ('occurrences.lsrk','bindings.lsrk'))
+    return ''.join(imports)+'\n'.join(joined(p).expandtabs(2) for p in files)+'\n'+''.join(body)
 
 if __name__=='__main__':
     work=Path(sys.argv[1])

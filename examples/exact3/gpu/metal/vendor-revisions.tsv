@@ -17,7 +17,7 @@ gpu/device/validate.lsrk	5e67e20640dfd78e99171246622c8181ff9dc30f	gpu/device/val
 gpu/device/vendor/base/003/checksum.lsrk	9575439afaa3036a835217d3bc79a9a53420da79	base/snapshot/006/checksum.lsrk
 gpu/device/vendor/base/003/radix.lsrk	e46abfb317a212519822807e7bb5c3fa1b38549b	base/snapshot/006/radix.lsrk
 gpu/device/view.lsrk	17733c5afb59e61743c1c3e91317565e4182e960	gpu/device/view.lsrk
-gpu/device/wire.lsrk	833590b614a2f2dea2ce42f1a1ea199ff04baf30	gpu/device/wire.lsrk
+gpu/device/wire.lsrk	c08b3a8de1c49bf397bb746333e490bcf3f584bd	gpu/device/wire.lsrk
 gpu/manifest/api.lsrk	4741f2d393e89babe6653428653186f666a39e09	gpu/manifest/api.lsrk
 gpu/manifest/boundaries.lsrk	d1dcdb050a49cc4c28ce1a7df0fda90a20ca3e76	gpu/manifest/boundaries.lsrk
 gpu/manifest/bytes.lsrk	994d5a324c605a98f0d28fb28fdec6ccc850aedb	gpu/manifest/bytes.lsrk

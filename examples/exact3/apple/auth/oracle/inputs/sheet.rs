@@ -205,4 +205,12 @@ pub fn pages() {
     for query in ["redirect_uri","redirect_uri=","redirect_uri=x&redirect_uri","redirect_uri=x&%72edirect_uri=y"] {
         test(cb, format!("https://h/?{query}").as_bytes(), 0, false);
     }
+
+    for end in [" ", "\u{1f}", "!", " +", "\t "] {
+        test(cb, format!("{base}{end}").as_bytes(), 64, false);
+    }
+    for value in ["x:/?x=1&y=2", "x:/?xy=1&yx=2", "x:/?x=1&x=2", "x:/?xy=1&%78y=2"] {
+        let encoded = byte_serialize(value.as_bytes()).collect::<String>();
+        test(value.as_bytes(), format!("https://h/?redirect_uri={encoded}").as_bytes(), 64, false);
+    }
 }

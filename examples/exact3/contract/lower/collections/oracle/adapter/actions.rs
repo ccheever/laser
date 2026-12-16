@@ -64,24 +64,23 @@ pub(super) fn spans(rows: &[Span]) -> Vec<u32> {
         .collect()
 }
 
-pub(super) fn writes(rows: &[(Span, CollectionWrite)]) -> Vec<u32> {
-    rows.iter()
-        .flat_map(|(s, w)| {
-            [
-                s.source_id,
-                s.line,
-                s.col,
-                s.end_col,
-                match w.op {
-                    CollectionOp::Add => 0,
-                    CollectionOp::Put => 1,
-                    CollectionOp::Set => 2,
-                    CollectionOp::Remove => 3,
-                },
-                u32::from(w.result.is_some()),
-            ]
-        })
-        .collect()
+pub(super) fn writes<'a>(rows: impl Iterator<Item = (&'a Span, &'a CollectionWrite)>) -> Vec<u32> {
+    rows.flat_map(|(s, w)| {
+        [
+            s.source_id,
+            s.line,
+            s.col,
+            s.end_col,
+            match w.op {
+                CollectionOp::Add => 0,
+                CollectionOp::Put => 1,
+                CollectionOp::Set => 2,
+                CollectionOp::Remove => 3,
+            },
+            u32::from(w.result.is_some()),
+        ]
+    })
+    .collect()
 }
 
 pub(super) fn type_tag(ty: &contract_types::Ty) -> u32 {

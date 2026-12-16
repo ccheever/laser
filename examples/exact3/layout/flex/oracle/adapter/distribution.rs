@@ -9,8 +9,8 @@ pub(crate) fn factor(v: f32) -> f64 {
     k::fx_factor(v).unwrap()
 }
 
-// The unported frame edits the minimum and the stack prefix directly.
-// Borrow the current CSS fields at every call. No shadow cursor.
+// Isolated groups still have the original Rust layout caller. In the linked
+// solver only the private Rust distribution tests need its field names.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Target {
     pub css: FlexItem,

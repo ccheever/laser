@@ -1,3 +1,5 @@
+from "index.lsrk" import StKey
+
 // Distinguish a short description from an intact envelope with the
 // wrong digest. No body bytes are interpreted before this call.
 @export_abi
@@ -145,3 +147,33 @@ pub fn st_type(tag: u32, bound: u64, text: Slice[u8], edit dst: Slice[u8]) -> i6
 		if not st_emit_number(edit dst:, edit n:, x: bound-1): return -1
 	if not st_emit(edit dst:, edit n:, s: b">"): return -1
 	return as_i64(n)
+
+// Insert one full path per role. Repeated paths contribute neither a
+// second name nor suffix work. A suffix shares its owner's byte pool.
+// Results are suffix count, -1 duplicate or -2 invalid storage.
+@export_abi
+pub fn st_register(data: Slice[u8], name: StKey, edit seen: Slice[u64], edit offsets: Slice[u32], edit read: Slice[u64]) -> i64:
+	facets no_gc, fuel
+	if name.at>name.past or name.past>data.len or read.len==0: return -2
+	let n=name.past-name.at
+	let prior=base_map_bytes(edit slots: seen, data:, at: name.at, n:, op: 0, value: 0)
+	if prior==0x400000000: return -2
+	if prior!=0: return -1
+	var start=name.at
+	var pos=start
+	var count: u32=0
+	var cost: u64=0
+	while pos<name.past:
+		if data[pos]==58 and pos+1<name.past and data[pos+1]==58:
+			if count==offsets.len: return -2
+			offsets[count]=start
+			count+=1
+			cost+=as_u64(name.past-start)
+			pos+=2
+			start=pos
+		else: pos+=1
+	if cost>0xffffffffffffffff-read[0]: return -2
+	let put=base_map_bytes(edit slots: seen, data:, at: name.at, n:, op: 1, value: 0)
+	if put!=0x200000000: return -2
+	read[0]+=cost
+	return as_i64(count)

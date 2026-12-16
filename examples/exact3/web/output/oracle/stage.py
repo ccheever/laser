@@ -3,8 +3,8 @@ import shutil
 
 def stage(work, parent):
     for p in P('vendor/base').glob('*.lsrk'):
-        assert p.read_bytes()==(parent/'../base/snapshot/006'/p.name).read_bytes()
-        print(p.name,'006')
+        assert p.read_bytes()==(parent/'../base/snapshot/007'/p.name).read_bytes()
+        print(p.name,'007')
         shutil.copy(p,work)
     shutil.copy(parent/'types.lsrk',work)
     sanitizer=(parent/'sanitize/sanitize.lsrk').read_text()

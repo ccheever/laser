@@ -38,7 +38,13 @@ def clock_helpers(root):
     paths = ["vendor/base/libm/integral", "vendor/base/libm/remainder",
              "vendor/num/records", "vendor/num/writer", "vendor/num/date",
              "clocks/timers", "clocks/format", "clocks/live_time"]
-    return "\n".join((root.parent / (name + ".lsrk")).read_text() for name in paths)
+    # The clock provider now calls the same decimal display routine
+    # already supplied once by the crate join.
+    base = root.parent / "vendor/base"
+    number = (base / "number.lsrk").read_text().removeprefix(
+        'from "fields.lsrk" import base_Decimal, base_Width\n')
+    return "\n".join([(base / "fields.lsrk").read_text(), number,
+                      *((root.parent / (name + ".lsrk")).read_text() for name in paths)])
 
 
 def mounted_regions():
@@ -146,6 +152,61 @@ def runner_declarations():
             yield block
 
 
+def shared_declarations():
+    # Executable imports cannot be used by --owner. Preserve the same
+    # bodies that ordinary clients import from the shared modules.
+    folder = Path(__file__).resolve().parents[2] / "shared"
+    for filename in ("settings_types.lsrk", "settings.lsrk", "admission_types.lsrk", "admission.lsrk",
+                     "image_types.lsrk", "image.lsrk", "run_types.lsrk", "run.lsrk",
+                     "timer_types.lsrk", "timer_table.lsrk", "bound_types.lsrk", "bound.lsrk", "mounted.lsrk",
+                     "live_types.lsrk", "live.lsrk"):
+        path = folder / filename
+        source = path.read_text()
+        for header in ['from "types.lsrk" import CpAdmitted', 'from "settings_types.lsrk" import CpRootSettings',
+                       'from "admission_types.lsrk" import CpBootCursor',
+                       'from "image_types.lsrk" import CpImageSlot', 'from "image_types.lsrk" import CpImageReads',
+                       'from "run_types.lsrk" import CpRunLink', 'from "run_types.lsrk" import CpRunCall',
+                       'from "timer_types.lsrk" import CpTimerWords', 'from "timer_types.lsrk" import CpTimerEdit',
+                       'from "bound_types.lsrk" import CpStyleCall',
+                       'from "types.lsrk" import CpMountedRegion', 'from "types.lsrk" import CpRegionChange',
+                       'from "types.lsrk" import CpTimeContext', 'from "live_types.lsrk" import CpLiveImage']:
+            source = source.removeprefix(header + "\n")
+        # Arena loans stay inside a single wasm invocation. Sibling
+        # clients import them, but the standalone join must keep them local.
+        if filename == "timer_table.lsrk":
+            source = source.replace("pub fn cp_timer_", "fn cp_timer_")
+        if filename == "live.lsrk":
+            source = source.replace("pub fn cp_live_", "fn cp_live_")
+        yield "shared/" + filename, source
+
+
+def timer_owner():
+    """Only clock validation and the table are needed in the optional owner."""
+    import re
+    root = Path(__file__).resolve().parents[1]
+    clocks = (root.parent / "clocks/timers.lsrk").read_text()
+    valid, = re.findall(r"^fn cp_clocks_valid\([^\n]*(?:\n[\t ]+[^\n]*)*", clocks, re.M)
+    table = [body for name, body in shared_declarations() if name.startswith("shared/timer_")]
+    return "\n".join([*table, valid, (root / "timer_table.lsrk").read_text(),
+                      (root / "timer_owner.lsrk").read_text()])
+
+
+def live_owner():
+    """Keep clock publication independent from the session's optional timer table."""
+    import re
+    root = Path(__file__).resolve().parents[1]
+    clocks = (root.parent / "clocks/live_time.lsrk").read_text()
+    helpers = []
+    for name in ("CP_CLOCKS_WORDS", "CP_CLOCKS_BYTES", "cp_clocks_capacity",
+                 "cp_clocks_before", "cp_clocks_layout", "cp_live_times_due"):
+        block, = re.findall(r"^(?:pub )?(?:fn|const) " + name + r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", clocks, re.M)
+        helpers.append(block)
+    shared = [body for name, body in shared_declarations() if name.startswith("shared/live")]
+    return "\n".join([(root / "live_store.lsrk").read_text().splitlines()[0],
+                       *shared, *helpers, (root / "live_store.lsrk").read_text().split("\n", 1)[1],
+                       (root / "live_owner.lsrk").read_text()])
+
+
 def implementation():
     root = Path(__file__).resolve().parents[1]
     fragments = (root / "join.txt").read_text().splitlines()
@@ -156,7 +217,7 @@ def implementation():
     order = (root / "../vendor/base/order.lsrk").read_text()
     chunks.append(order[:order.index("@export_abi\npub fn base_lower32")])
     links = (root.parent / "links/links.lsrk").read_text().splitlines()
-    for flag in ["CP_LINKS_PAGINATED", "CP_LINKS_SCHEDULED", "CP_LINKS_WINDOWS", "CP_LINKS_TIMERS"]:
+    for flag in ["CP_LINKS_BOUND_STYLE", "CP_LINKS_PAGINATED", "CP_LINKS_SCHEDULED", "CP_LINKS_WINDOWS", "CP_LINKS_TIMERS"]:
         line, = [v for v in links if v.startswith("const " + flag + ":")]
         chunks.append(line)
     # The full join already contains the lists helpers. The session
@@ -170,6 +231,7 @@ def implementation():
         for name in names.split():
             block, = re.findall(r"^(?:fn|const) " + name + r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", source, re.M)
             chunks.append(block)
+    chunks.extend(code for _, code in shared_declarations())
     chunks.extend(runner_declarations())
     chunks.extend(code for _, code in frame_declarations())
     chunks.extend(code for _, code in location_declarations())
@@ -179,14 +241,14 @@ def implementation():
     chunks.extend(code for _, code in region_declarations())
     chunks.append(clock_helpers(root))
     for path in fragments:
-        if path != "owner.lsrk":
+        if path not in ("owner.lsrk", "timer_owner.lsrk", "live_owner.lsrk"):
             chunks.append("\n".join(line for line in (root / path).read_text().splitlines()
                                     if not line.startswith('from "types.lsrk" import ')))
     return "\n".join(chunks) + "\n"
 
 
 def private_tests():
-    return "\n".join(Path("oracle", name).read_text() for name in ("private.lsrk", "command_private.lsrk"))
+    return "\n".join(Path("oracle", name).read_text() for name in ("private.lsrk", "transaction_private.lsrk", "command_private.lsrk", "setting_private.lsrk", "boot_private.lsrk", "image_trace.lsrk", "run_trace.lsrk", "timer_private.lsrk", "style_trace.lsrk", "region_private.lsrk", "clock_trace.lsrk"))
 
 
 def tests(data):
@@ -231,7 +293,15 @@ def tests(data):
     sys.path.insert(0, str(Path("../oracle").resolve()))
     from owner_replay import native_fields
     code = native_fields(Path("oracle/replay.lsrk").read_text(), "owner.lsrk",
-                         "cp_session_send", {"s": "cp_session_empty"})
+                         "cp_session_send_regions", {"region": "cp_mounted_empty", "s": "cp_session_empty", "settings": "cp_session_no_settings"})
+    timer = Path("timer_owner.lsrk").read_text().splitlines()
+    assert timer[0] == "owner CpTimerStore:" and timer[1].startswith("\ttimers:")
+    code = code.replace("\tvar admitted:", "\tvar " + timer[1].strip() + "\n\tvar admitted:")
+    loan = timer[-1].strip().removeprefix("return ")
+    loan = loan.replace("args:,", "args: args.as_slice().take(n),").replace("edit msg:)", "edit msg: msg.as_mut_slice())")
+    check = "\t\tif answer!=status:"
+    assert code.count(check) == 1
+    code = code.replace(check, "\t\tif answer==137: answer=" + loan + "\n" + check)
     for name, sequence in traces.items():
         literal = "".join(f"\\x{b:02x}" for b in sequence)
         code += f'\npub fn test_cp_session_{name}() -> u32:\n\tfacets no_gc, fuel\n\treturn cp_session_replay(b"{literal}")\n'
@@ -246,7 +316,7 @@ def tests(data):
         literal = "".join(f"\\x{b:02x}" for b in urls)
         wire = "".join(f"\\x{b:02x}" for word in plan for b in struct.pack("<I", word))
         code += "\n" + case.replace("PLAN_DATA", wire).replace("PLAN_WORDS", str(len(plan))).replace("URL_DATA", literal)
-    return code + private_tests(), len(traces) + int(bool(parameters)) + int(bool(urls))
+    return Path("oracle/admission_trace.lsrk").read_text() + "\n" + code + private_tests(), len(traces) + int(bool(parameters)) + int(bool(urls))
 
 
 def portable(data):

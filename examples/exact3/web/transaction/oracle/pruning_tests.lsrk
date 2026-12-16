@@ -1,0 +1,34 @@
+pub fn test_web_transaction_prune_walk() -> bool:
+	facets fuel
+	if not web_transaction_prune_enabled(split: true,arms: true,any: true): return false
+	if web_transaction_prune_enabled(split: false,arms: true,any: true): return false
+	if web_transaction_prune_enabled(split: true,arms: false,any: true): return false
+	if web_transaction_prune_enabled(split: true,arms: true,any: false): return false
+	let pool=b"\x07\x01\x00\x00\x00\x07\x00\x00\x00\x00\x0c\x01\x00\x07\x00\x00\x00\x00"
+	var roots: FixedArray[u32,2]=fixed_new()
+	var d: FixedArray[u32,4]=fixed_new()
+	var r: FixedArray[u32,4]=fixed_new()
+	var w: FixedArray[u64,4]=fixed_new()
+	var e: FixedArray[u32,4]=fixed_new()
+	var s: FixedArray[u32,2]=fixed_new()
+	var tmp: FixedArray[u8,32]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	roots[1]=5
+	d[2]=5
+	d[3]=8
+	r[0]=16
+	r[1]=2
+	r[3]=2
+	w[2]=1
+	w[3]=1
+	e[0]=2
+	e[2]=4
+	let len=web_transaction_prune(pool:,roots: roots.as_slice(),derives: d.as_slice(),records: r.as_slice(),words: w.as_slice(),text: b"",ends: e.as_slice(),edit sizes: s.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if len!=8 or s[0]!=8 or s[1]!=0 or not dst.as_slice().eq_at(0,b"[0,true]"): return false
+	r[0]=8
+	if web_transaction_prune(pool:,roots: roots.as_slice(),derives: d.as_slice(),records: r.as_slice(),words: w.as_slice(),text: b"",ends: e.as_slice(),edit sizes: s.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	r[0]=16
+	d[3]=13
+	if web_transaction_prune(pool:,roots: roots.as_slice(),derives: d.as_slice(),records: r.as_slice(),words: w.as_slice(),text: b"",ends: e.as_slice(),edit sizes: s.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	d[3]=8
+	return web_transaction_prune(pool:,roots: roots.as_slice(),derives: d.as_slice(),records: r.as_slice(),words: w.as_slice(),text: b"",ends: e.as_slice(),edit sizes: s.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(7))==-1

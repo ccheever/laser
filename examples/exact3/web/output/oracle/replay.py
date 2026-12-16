@@ -23,7 +23,20 @@ def tests(report):
             yield collisions(i,args,expected)
             continue
         a=literal(args[0])
-        if kind=='config':
+        if kind=='result':
+            count,policy=map(int,args)
+            prefix="""	var ends: FixedArray[u32,3]=fixed_new()
+	var raw: FixedArray[u64,3]=fixed_new()
+	var sizes: FixedArray[u64,3]=fixed_new()
+	for j in 0..<3:
+		ends[j]=j+1
+		raw[j]=as_u64(j)+7
+		sizes[j]=as_u64(j)+2
+"""
+            n=0 if policy else count
+            call=f'web_output_result(names: b"{"abc"[:count]}", ends: ends.as_slice().take({count}), raw: raw.as_slice().take({count}), sizes: sizes.as_slice().take({count}), policy: {policy}, testing: true, distinct: {n}, work: {7*n}'
+        elif kind=='summary':call=f'web_output_summary(count: {args[0]}'
+        elif kind=='config':
             prefix="""	var ends: FixedArray[u32,9]=fixed_new()
 	var numbers: FixedArray[u64,7]=fixed_new()
 	for i in 0..<9:

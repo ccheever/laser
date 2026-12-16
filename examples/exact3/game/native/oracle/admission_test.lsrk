@@ -1,0 +1,19 @@
+fn gn_admission_case(bundle,pin: Slice[u8],present: bool,expected: Slice[u8]) -> bool:
+	var dst: FixedArray[u8, 160]=fixed_new()
+	if expected.len>0:
+		if gn_admit_bundle(bundle:,pin:,present:,edit dst: dst.as_mut_slice().take_mut(expected.len-1))!=as_u64(expected.len) or dst[0]!=0: return false
+	return gn_admit_bundle(bundle:,pin:,present:,edit dst: dst.as_mut_slice())==as_u64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+pub fn test_gn_admission_table() -> bool:
+	let bad=b"malformed shader key table; fix: rebuild the game's shader bundle"
+	if not gn_admission_case(bundle: b"",pin: b"",present: false,expected: bad): return false
+	if not gn_admission_case(bundle: b"EXGSKEY1\x00\x00\x00",pin: b"",present: true,expected: bad): return false
+	if not gn_admission_case(bundle: b"EXGSKEY0\x00\x00\x00\x00",pin: b"",present: false,expected: bad): return false
+	if not gn_admission_case(bundle: b"EXGSKEY1\x01\x00\x00\x00",pin: b"",present: false,expected: bad): return false
+	let ok=b"EXGSKEY1\x00\x00\x00\x00"
+	let pin=b"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+	if not gn_admission_case(bundle: ok,pin:,present: false,expected: b"Wharf has no Metal manifest pin; fix: build with EXACT_WHARF_METAL_MANIFEST_SHA256 from the validated Wharf bake"): return false
+	if not gn_admission_case(bundle: ok,pin:,present: true,expected: b""): return false
+	let other=b"Metal manifest differs from this build's pin; fix: supply the manifest from Wharf's validated shader bake"
+	if not gn_admission_case(bundle: ok,pin: b"",present: true,expected: other): return false
+	return gn_admission_case(bundle: b"EXGSKEY1\x00\x00\x00\x00a",pin:,present: true,expected: other)

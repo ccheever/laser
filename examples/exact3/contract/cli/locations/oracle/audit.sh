@@ -2,10 +2,12 @@
 set -eu
 if [ -n "${LANE_ROOT:-}" ]; then source "$LANE_ROOT/lane-env.sh"; fi
 cd "$(dirname "$0")/.."
+# kmutate makes a fresh copy of this group without its siblings.
+export LOC_SHARED_ROOT="$(cd .. && pwd)"
 export TMPDIR="$CARGO_TARGET_DIR/locations"
 mkdir -p "$TMPDIR"
 full=0
-if [ "$#" -eq 0 ]; then full=1; set -- digest.lsrk map/*.lsrk queries/*.lsrk; fi
+if [ "$#" -eq 0 ]; then full=1; set -- digest.lsrk map/*.lsrk queries/*.lsrk support/loc_store.lsrk support/loc_members.lsrk; fi
 failed=0
 for f in "${@:-}"; do
     test -n "$f" || continue

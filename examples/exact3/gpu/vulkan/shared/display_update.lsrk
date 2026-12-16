@@ -1,0 +1,36 @@
+// Replace State.pending and last_taken. Ignore stale runs and nonadvancing targets before replacing the single pending update.
+pub record GvDisplaySlot:
+	source: u32
+	run: u64
+	last_taken: u64
+	taken: u32
+	at: u64
+	target: u64
+	period: u64
+	pending: u32
+
+pub fn gv_display_update_find(rows: Arena[GvDisplaySlot], source: u32) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.source==source: return i
+	return rows.len
+
+pub fn gv_display_update_store(edit rows: Arena[GvDisplaySlot], item: GvDisplaySlot) -> bool:
+	facets fuel
+	requires item.pending<2
+	let i=gv_display_update_find(rows:, source: item.source)
+	if i==rows.len: return rows.push(item)
+	rows[i]=item
+	return true
+
+// The pacing calculation supplies only phase-admissible updates.
+pub fn gv_display_update_publish(edit row: GvDisplaySlot, run, at, target, period: u64) -> bool:
+	if run!=row.run or (row.taken!=0 and target<=row.last_taken): return false
+	if row.pending!=0 and target<=row.target: return false
+	let wake=row.pending==0
+	row.at=at
+	row.target=target
+	row.period=period
+	row.pending=1
+	return wake

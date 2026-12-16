@@ -154,7 +154,13 @@ and the href of each link under its navigate owner or every live
 navigation handler (tag 0, binding). The graph owner turns each request
 into an expression value and an edge.
 
+The plan arrives as web's shared view (../shared/plan_view.lsrk), and
+every walk, lookup, literal and parameter goes through its functions.
 The callers supply what other owners compute: each event's lowered
 disposition (events), the windowed-scroll bit of a node (list_window),
-the first region at a node and arm (the plan children index), and the
-route inputs the release presents as presses.
+each region's baked arm ordinal (Plan::baked_arms) and component flag
+(the plan crate), and the route inputs the release presents as presses.
+K finds the keyed region of a windowed list itself
+(web_view_first_region). The linked adapter (oracle/adapter/
+address_payloads.rs) does only that conversion, then turns each request
+into a graph edge.

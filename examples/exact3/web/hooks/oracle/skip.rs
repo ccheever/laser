@@ -38,4 +38,28 @@ fn main() {
     assert!(web_hooks_writer(6, 0, 0).unwrap());
     assert!(web_hooks_row_flags(1, 0).unwrap() > 0);
     assert_eq!(web_hooks_rows(0, 5, 7, b"x", &mut d).unwrap(), 1);
+    let mut meta = [0; 13];
+    assert_eq!(
+        web_hooks_project(
+            8,
+            &[],
+            &[],
+            &[],
+            &[],
+            &[],
+            &[],
+            &[],
+            &[0],
+            &mut [0; 3],
+            &mut d
+        )
+        .unwrap(),
+        15
+    );
+    assert!(web_hooks_action(2, false, false, &[1], &mut d).unwrap() > 0);
+    assert_eq!(
+        web_hooks_patch(true, true, true, 0, 0, b"x", &mut [], &mut meta, &mut d).unwrap(),
+        1
+    );
+    assert!(web_hooks_row_batch(0, 5, 0, b"end", &mut meta, &mut d).unwrap() > 0);
 }

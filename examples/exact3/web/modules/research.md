@@ -4,7 +4,7 @@ The first slice substitutes a boolean for the world table and runs the original
 wire and replace_once functions verbatim. This isolates hook identity, duplicate
 refusal, exact diagnostic text, Unicode suffixes and output capacity. It cannot
 show that the enclosing build supplied the correct enabled bit. The linked
-crate and dependent are separate gates. The text module is base 006 unchanged.
+crate and dependent are separate gates. The text module is base 007 unchanged.
 The benchmark measures enabled pagehide wiring on a fixed body, counting heap
 traffic at the Rust adapter and timing pairs with alternating order. No speed
 threshold or replacement recommendation applies.
@@ -17,8 +17,8 @@ writer uses slices only. K lost all seven time pairs on this loaded host.
 ## Earlier check on 91ed8193
 
 [observed] The previous checkout had recorded evidence for only the original
-hook. The expanded module graph now builds for native and wasm32. See
-evidence.json. The graph includes base 006 and contract URL support via
+hook. That expanded graph built for native and wasm32.
+The earlier graph used base 006 and contract URL support via
 sanitize. The origin writer normalizes compact, octal and hexadecimal IPv4
 addresses before applying the loopback rule. A separate function for the
 address reader avoids the previous Lean cutpoint failure. No language change
@@ -36,10 +36,10 @@ lane restriction on reviewers. This study extends LLP 0042 locally.
 payloads. The K projection in message.lsrk uses an explicit frame arena,
 bounds the payload depth at 64 and keeps separate cursors for command bytes
 and diagnostic paths. It borrows canonical bridge JSON and validates via
-base 006. Repeated record lookup scans the wire fields for each Contract
-field. The harness has 56 message vectors, including field reordering,
+base 007. Repeated record lookup scans the wire fields for each Contract
+field. The first harness had 56 message vectors, including field reordering,
 64-bit integers, one optional request, invalid literals and nested failures.
-The 109-test replay also covers the selected JS assets, digest framing,
+That 109-test replay also covered the selected JS assets, digest framing,
 URL normalization and wire hooks. It does not establish integrated parity.
 
 [inferred] Repeated scans and 66 frame pushes per message merit profiling
@@ -56,8 +56,8 @@ because routes_tests.rs reads the Rust module as text. The fixed writer
 overwrites the opening quote with the slash. The scratch crate keeps the
 original source beside a redirected Rust module so that the unmodified
 source check still runs. The adapter also calls K for type-dependent
-surface rows and local handler schemas. Both runs now pass 478 and fail
-the same two products cases. See oracle/linked-failures.txt.
+surface rows and local handler schemas. After both fixes, the selected runs passed 478 and failed
+the same two products cases.
 
 [inferred] A source check alone cannot protect the new emitter. Keep
 exact relative and absolute loader byte tests, the linked consumer and
@@ -139,7 +139,7 @@ The source audit runs on the joined production module. It checks for
 duplicate declarations, i64 slices, f32 literals and large local arrays.
 The compiler checks unresolved calls. An equal-length unequal pair and a
 nonzero offset exercise variable needles. The audit also compares every
-imported base file with snapshot 006 and checks the assigned coverage
+imported base file with snapshot 007 and checks the assigned coverage
 paths against the other groups.
 
 ### Provider and world ownership
@@ -218,9 +218,9 @@ distribution. These cases remain red in oracle/origins.tsv.
 
 Seven alternating pairs in baseline.csv measure 2,000 owned calls to
 the enabled pagehide attachment hook per sample. Rust's median was
-2.481 ms per batch. The K adapter's was 11.631 ms. The median of the
-paired K/Rust ratios was 4.49 with a range of 3.51 to 5.58. The repeated
-Rust control had median ratio 0.94 with a range of 0.83 to 1.30. Host
+2.843 ms per batch. The K adapter's was 10.691 ms. The median of the
+paired K/Rust ratios was 4.33 with a range of 3.17 to 5.53. The repeated
+Rust control had median ratio 0.99 with a range of 0.58 to 1.15. Host
 contention makes these uncertainty bounds descriptive. They are the
 observed extrema, with no distributional confidence claim. Every K pair
 was slower. Rust requested 9,428,000 bytes and the K adapter requested
@@ -266,8 +266,8 @@ implementation ran first, with a second Rust measurement at the end.
 
 | Workload | Median Rust ms | Median K ms | Paired K/Rust median (min–max) | Repeat Rust median (min–max) |
 |---|---:|---:|---:|---:|
-| Success, 46,000 calls | 15.298 | 104.260 | 3.77 (1.05–16.57) | 0.81 (0.15–1.17) |
-| Refusal, 70,000 calls | 31.256 | 402.934 | 14.00 (5.40–32.06) | 1.66 (0.39–3.50) |
+| Success, 46,000 calls | 13.540 | 92.145 | 6.71 (6.15–7.55) | 1.06 (0.86–1.25) |
+| Refusal, 70,000 calls | 14.498 | 251.206 | 17.59 (16.52–20.56) | 0.99 (0.85–1.10) |
 
 The ratios use individual pairs, so dividing the column medians gives
 different values. The range describes observed samples on a shared
@@ -280,3 +280,53 @@ and peak resident memory. Adapter instrumentation is present with
 tracing disabled. These measurements cannot isolate the cost of K
 projection from rebuilding tables or retrying short buffers. Profile
 that split in the integrated subsystem before optimizing or adopting it.
+
+### One unresolved matrix failure
+
+In the instrumented full web run, every_mechanism_and_pair_publishes
+reported Style(BadColor { style: TextColor }) for the combination
+owned-delayed-state+design-token. It accepted 2,693 of 2,701 inputs.
+Seven refusals are expected, so this left one extra refusal. The
+unmodified Rust test passed separately. The very same linked binary
+also passed when run alone with one test thread, no trace and no
+binding skipped. It accepted 2,694 cases and checked 6,486 documents.
+See oracle/matrix-reruns.json for commands and both outputs. This
+changes scheduling and logging together. Neither rerun explains the
+failure. Preserve the original result in the integration counts.
+
+### First integration on 335a4d45
+
+Commit b6eeb81dd1 records the combined run started before the shared
+sanitizer changed. The full web suite passed 1,040, failed 44 and
+ignored 250. The trace contained 13,257,543 successful ABI calls.
+The 54 observed bindings each had an unmodified passing test fail
+when forced to return early. The dependent had 206,906 calls and
+matched stock on 86 passes, five failures and 21 ignored tests.
+
+The lead's merge at 549c1a092f changed the shared sanitizer and
+published base 007. All ten base files used here are byte-identical
+between 006 and 007. The sanitizer now carries the preceding dash
+count over chunk boundaries. The new check records dependency digests.
+To limit the cost of tracing, a test thread now holds its append
+descriptor until it exits. It still issues one write for each native
+call. The reader streams the trace without materializing millions
+of strings at once. No binding or test filter changed.
+
+### Matrix controls after the sanitizer merge
+
+The new full run again reported 2,693 accepted inputs. This time the
+one excess refusal was native-readonly+design-mode, at line 11,
+column 20, with the same TextColor error. The diagnostic moved to a
+different pair. The harness left both original source and checks intact.
+In oracle/matrix-controls.json the Rust and K-linked controls each run
+only the matrix test with RUST_TEST_THREADS=2. Both executables passed
+with MODULES_TRACE unset and with it set. Stock Rust ignores this
+variable. The linked run wrote a trace when enabled. Each isolated run
+accepted 2,694 of 2,701 and checked 6,486 documents. Neither tracing
+alone nor the isolated workload explains both full-run failures.
+
+The complete ten-test matrix binaries also passed when run separately
+with two test threads and no MODULES_TRACE. Their original outputs are
+in oracle/matrix-binaries.json. The linked suite's two BadColor failures
+remain unexplained. Neither the repeated standalone successes nor the
+matching failures elsewhere establish integrated parity.

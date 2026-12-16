@@ -3,10 +3,14 @@ from pathlib import Path
 import check
 
 w=check.w
-def sweep():
+def sweep(measured=()):
+    import cache
     files=[Path(f).stem for f in Path('order').read_text().splitlines()]
-    subprocess.run(['bash','oracle/sweep.sh',*files],check=True)
-    return mutations()
+    pins=cache.refresh(w,files,identity()['compiler'],measured)
+    result=mutations()
+    cache.index.write_text(json.dumps(pins,indent=2)+'\n')
+    result['pins']={name:v['pin'] for name,v in pins.items()}
+    return result
 
 def mutations():
     files=[Path(f).stem for f in Path('order').read_text().splitlines()]
@@ -29,13 +33,17 @@ def identity():
     base=Path("../../../base/snapshot")
     latest=sorted(d for d in base.iterdir() if d.is_dir() and d.name.isdigit())[-1]
     for path in Path('vendor/base').rglob('*.lsrk'):
-        assert path.read_bytes()==(latest/path.relative_to("vendor/base")).read_bytes(),path
+        relative=path.relative_to("vendor/base")
+        if relative.parts[0].isdigit():
+            relative=Path(*relative.parts[1:])
+        assert path.read_bytes()==(latest/relative).read_bytes(),path
         print(path,"matches base",latest.name,flush=True)
     version=check.run(check.laser,'--version').strip()
     pin=re.search(r'git=([a-f0-9]{40})',version)[1]
     if os.environ.get('K_PIN') and os.environ['K_PIN']!=pin:
         raise RuntimeError('compiler differs from the lane pin')
-    return dict(compiler=pin,rust=os.environ['EXACT3_PIN'],laser_version=version,
+    shared={path.name:hashlib.sha256(path.read_bytes()).hexdigest() for path in check.join.providers()}
+    return dict(providers=shared,compiler=pin,rust=os.environ['EXACT3_PIN'],laser_version=version,
                 rustc=check.run('rustc','--version').strip(),host=platform.platform(),
                 source_sha256=hashlib.sha256(check.source().encode()).hexdigest(),base=latest.name)
 
@@ -44,7 +52,18 @@ def native():
     assert check.run(w/'isolated')==Path('oracle/jobs.tsv').read_text()
     check.run("rustc","--edition=2021","--cfg","compare","-O",check.root/"oracle/isolated.rs","-L",w,"-lstatic=catalogue","-o","compare")
     count=int(check.run(w/"compare"))
-    return dict(command="rustc --cfg compare -O oracle/isolated.rs -L $W -lstatic=catalogue -o compare && ./compare",generated_jobs=count,generated_lossy_stdout=count)
+    check.run("rustc","--edition=2021","-O",check.root/"oracle/watch_compare.rs","-L",w,"-lstatic=catalogue","-o","watch_compare")
+    watched=int(check.run(w/"watch_compare"))
+    assert watched==1_000_000
+    check.run("rustc","--edition=2021","-O",check.root/"oracle/runner_compare.rs","-L",w,"-lstatic=catalogue","-o","runner_compare")
+    runs=int(check.run(w/"runner_compare"))
+    assert runs==10_002
+    check.run("rustc","--edition=2021","-O",check.root/"oracle/command_compare.rs","-L",w,"-lstatic=catalogue","-o","command_compare")
+    commands=int(check.run(w/"command_compare"))
+    assert commands==120
+    check.run("rustc","--edition=2021","--cfg","batch","--cfg","handoff","-O",check.root/"oracle/loans.rs","-L",w,"-lstatic=catalogue","-o","loans")
+    check.run(w/"loans")
+    return dict(loan_command="rustc --edition=2021 --cfg batch --cfg handoff -O oracle/loans.rs -L $W -lstatic=catalogue -o loans && ./loans",loan_exit=0,command="rustc --cfg compare -O oracle/isolated.rs -L $W -lstatic=catalogue -o compare && ./compare",watch_command="rustc --edition=2021 -O oracle/watch_compare.rs -L $W -lstatic=catalogue -o watch_compare && ./watch_compare",runner_command="rustc --edition=2021 -O oracle/runner_compare.rs -L $W -lstatic=catalogue -o runner_compare && ./runner_compare",runner_cases=runs,process_command="rustc --edition=2021 -O oracle/command_compare.rs -L $W -lstatic=catalogue -o command_compare && ./command_compare",process_cases=commands,generated_lookups=watched,generated_jobs=count,generated_lossy_stdout=count)
 
 def standalone():
     report=identity()

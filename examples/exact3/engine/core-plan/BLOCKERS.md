@@ -511,3 +511,78 @@ Function not proved. See loops on K lines 9026, 9042, 9045, 9060,
 9065, 9072." The failing driver is in 920e1cf613. Moving only the
 value and region traces into helpers preserved every comparison
 and certified 4,838 of 7,777 sites.
+
+### Nested records in an owner on 335a4d45
+
+A nested record works in a function, but a persistent owner field
+containing it failed. I wanted to keep the callback cursor inside
+the session metadata. A separate field on the same owner works.
+This reproduces the failure with no other modules.
+
+```lsrk
+pub record Cursor:
+	slot: u32
+	waiting: bool
+
+record Metadata:
+	active: bool
+	cursor: Cursor
+
+owner Small:
+	meta: Metadata=Metadata(active: false, cursor: Cursor(slot: 0, waiting: false))
+
+	fn get() -> u32:
+		return meta.cursor.slot
+```
+
+`laser build nested.lsrk --release --lean --owner Small --emit-abi mini --static-lib mini/libmini.a`
+reported `native K build: unsupported persistent local __ko5_Small_state_meta`.
+The original session diagnostic ended in `__ko9_CpSession_state_s`.
+
+### Arena helpers in a wasm32 entry module on 335a4d45
+
+An exported call with a retained arena cannot cross the wasm32 ABI.
+This is the documented restriction on the entry module. I wanted to
+join a shared module verbatim, keeping its public visibility for
+other K modules. The minimal entry below fails when built as a
+standalone module with `--release --lean --target=wasm32`.
+
+```lsrk
+pub fn cp_timer_open(edit rows: Arena[u64], count: u32) -> bool:
+	facets no_gc, fuel
+	return rows.push(as_u64(count))
+```
+
+The session build reported "Wasm Arena, Pool and Handle values must
+stay inside a call. Export a function that operates on caller slices."
+Keeping these functions public in the original shared module works
+for direct imports. The session join changes the helpers to private
+functions and keeps the table inside each trace. The three shared
+timer tests passed on native and wasm32.
+
+### Timer table overhead on 335a4d45
+
+Adding `timers: Arena[u64]=arena_new(0)` as a sixth persistent
+CpSession arena at ed9663e21f charges the inline storage even on
+a plan without timers. The one-row check failed with 155,844
+bytes against the 155,000-byte limit. The earlier five-arena
+layout held 154,984. I wanted empty storage to be allocated only
+after the first push. The revised adapter asks for a separate
+CpTimerStore on the first timer request and releases it with
+the rest of the session.
+
+### Additional session replay dispatch on 335a4d45
+
+The first style trace added a branch to oracle/replay.lsrk in
+the session group, just ahead of the OWNER_SEND fallback.
+
+```lsrk
+		else if op==137: answer=cp_style_trace(code: key, edit msg: msg.as_mut_slice())
+```
+
+The full decoder reported "trace.cp_session_replay (function 773),
+declared on K line 11836: Lean cutpoint check failed. Function
+not proved. See loops on K lines 11875, 11887, 11891, 11902."
+The failure depends on the surrounding harness. Grouping the
+admission, Image, evaluator and style cases in cp_session_loan_trace
+preserved all comparisons and passed 402/402 on both targets.

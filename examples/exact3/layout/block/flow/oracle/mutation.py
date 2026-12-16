@@ -26,6 +26,9 @@ if __name__=="__main__":
     print(wasm(source(),"mutate"))
 
 faults={
+    "omit dispatch":("if slot==0:","if slot!=0:"),
+    "omit positioned":("resolve: lb_flow_positioned_rule","resolve: lb_flow_block_rule"),
+    "unknown registration":("if tag==1: return LbAlignmentMode.Registered","if tag==2: return LbAlignmentMode.Registered"),
     "request":("own>LA_ALIGN_SELF_STRETCH","own>=LA_ALIGN_SELF_STRETCH"),
     "inherit":("if own==LA_ALIGN_SELF_AUTO: return items","if own==LA_ALIGN_SELF_AUTO: return own"),
     "safe offset":("j>=4 and spare<0","j>=4 and spare>0"),

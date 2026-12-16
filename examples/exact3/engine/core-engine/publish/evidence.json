@@ -1,0 +1,1156 @@
+{
+  "base": {
+    "vendor/base/007/text.lsrk": [
+      "005",
+      "006",
+      "007"
+    ]
+  },
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "sha256": "5fac36ab8d3e3dd437aa7ae611a7d7edde7f801f007593977abf6ad1ad46224c",
+  "rungs": {
+    "1": {
+      "native64": {
+        "approved": 448,
+        "residual": 349
+      },
+      "wasm32": {
+        "approved": 448,
+        "residual": 349
+      }
+    },
+    "2": {
+      "geometry": 96,
+      "tests": 221,
+      "wasm": 221,
+      "mutants": 55,
+      "faults": [
+        [
+          "finish",
+          "held[2]=visits",
+          "held[2]=0",
+          "finish"
+        ],
+        [
+          "headers",
+          "counts[2]=n",
+          "counts[2]=0",
+          "headers"
+        ],
+        [
+          "pair_source",
+          "if cached",
+          "if not cached",
+          "source"
+        ],
+        [
+          "work",
+          "entries+base",
+          "entries",
+          "work"
+        ],
+        [
+          "node_equal",
+          "if old[i]!=fresh[i]",
+          "if false",
+          "fields"
+        ],
+        [
+          "float_equal",
+          "a>4294967295",
+          "false",
+          "fields"
+        ],
+        [
+          "put",
+          "index[lo]=row",
+          "index[lo]=found",
+          "map"
+        ],
+        [
+          "pack",
+          "words.push(as_u64(text[at+i]))",
+          "words.push(0)",
+          "map"
+        ],
+        [
+          "encode",
+          "children>4294967295",
+          "children>=4294967295",
+          "invalid_layout"
+        ],
+        [
+          "encode",
+          "or n>4294967295",
+          "or n>=4294967295",
+          "invalid_layout"
+        ],
+        [
+          "item",
+          "key:,node:true",
+          "key:,node:false",
+          "placed"
+        ],
+        [
+          "compare",
+          "matches.len<fresh.len",
+          "matches.len<=fresh.len",
+          "order"
+        ],
+        [
+          "children",
+          "dst[j]=children[at+j]",
+          "dst[j]=children[j]",
+          "decode"
+        ],
+        [
+          "text",
+          "if base_validate(s:bytes.tail(at).take(count))!=as_u64(count)",
+          "if false",
+          "decode"
+        ],
+        [
+          "text",
+          "dst[j]=bytes[at+j]",
+          "dst[j]=bytes[j]",
+          "decode"
+        ],
+        [
+          "same_edges",
+          "previous[i]!=current[i]",
+          "previous[i]==current[i]",
+          "order"
+        ],
+        [
+          "compare",
+          "matches[j]=j+1",
+          "matches[j]=j",
+          "order"
+        ],
+        [
+          "covered",
+          "leaving.len<previous.len or entering.len<next.len or counts.len<2",
+          "false",
+          "covered"
+        ],
+        [
+          "parents",
+          "held[i]>=8589934592",
+          "false",
+          "parents"
+        ],
+        [
+          "encode",
+          "roots>4294967295",
+          "false",
+          "invalid_layout"
+        ],
+        [
+          "commit",
+          "state[0]!=candidate[0] or state[1]!=candidate[1]",
+          "false",
+          "invalid_candidate"
+        ],
+        [
+          "covered",
+          "added+=1",
+          "added+=0",
+          "covered"
+        ],
+        [
+          "release",
+          "held[0]=held[1]",
+          "held[0]=0",
+          "native"
+        ],
+        [
+          "base",
+          "if last",
+          "if not last",
+          "native"
+        ],
+        [
+          "direct",
+          "not dialogs",
+          "dialogs",
+          "native"
+        ],
+        [
+          "effect",
+          "not revision",
+          "revision",
+          "native"
+        ],
+        [
+          "headers",
+          "lo<n and ordered",
+          "lo<=n and ordered",
+          "headers"
+        ],
+        [
+          "ack",
+          "state[4]=0",
+          "state[4]=revision",
+          "receipt_0"
+        ],
+        [
+          "new",
+          "session==0",
+          "session==1",
+          "lifetime"
+        ],
+        [
+          "generation",
+          "generation!=0",
+          "generation==0",
+          "lifetime"
+        ],
+        [
+          "based",
+          "state[4]==0",
+          "state[4]!=0",
+          "lifetime"
+        ],
+        [
+          "stamp",
+          "bits+=2",
+          "bits+=1",
+          "lifetime"
+        ],
+        [
+          "make",
+          "if identical",
+          "if not identical",
+          "lifetime"
+        ],
+        [
+          "change",
+          "if refused",
+          "if not refused",
+          "lifetime"
+        ],
+        [
+          "prepare",
+          "state[2]+1",
+          "state[2]+2",
+          "lifetime"
+        ],
+        [
+          "commit",
+          "state[2]=candidate[2]",
+          "state[2]=0",
+          "lifetime"
+        ],
+        [
+          "drain",
+          "count<64",
+          "count<=64",
+          "queue"
+        ],
+        [
+          "fold",
+          "old!=current",
+          "old==current",
+          "generation_fold"
+        ],
+        [
+          "encode",
+          "bytes+=n",
+          "bytes+=0",
+          "layout"
+        ],
+        [
+          "shown",
+          "tables&",
+          "tables|",
+          "layout"
+        ],
+        [
+          "kept",
+          "table==entry",
+          "table!=entry",
+          "layout"
+        ],
+        [
+          "compare",
+          "matches[j]=i+1",
+          "matches[j]=i",
+          "placed"
+        ],
+        [
+          "side",
+          "return not removing",
+          "return removing",
+          "placed"
+        ],
+        [
+          "item",
+          "!=ce_publish_parent",
+          "==ce_publish_parent",
+          "placed"
+        ],
+        [
+          "parents",
+          "n>parents.len",
+          "n>=parents.len",
+          "parents"
+        ],
+        [
+          "attach",
+          "whole==0",
+          "whole!=0",
+          "pairs_31"
+        ],
+        [
+          "ce_set_row_pairs",
+          "return requested",
+          "return current",
+          "dispatch"
+        ],
+        [
+          "ce_settle",
+          "return 5",
+          "return 6",
+          "dispatch"
+        ],
+        [
+          "ce_acknowledge",
+          "return 13",
+          "return 0",
+          "dispatch"
+        ],
+        [
+          "ce_refuse",
+          "effects+=8",
+          "effects+=4",
+          "dispatch"
+        ],
+        [
+          "ce_take_revision",
+          "not flight",
+          "flight",
+          "projection"
+        ],
+        [
+          "delta",
+          "native or based",
+          "native and based",
+          "projection"
+        ],
+        [
+          "walk",
+          "not compare_text",
+          "compare_text",
+          "projection"
+        ],
+        [
+          "stage",
+          "return 3",
+          "return 1",
+          "projection"
+        ],
+        [
+          "freeze",
+          "effects+=16",
+          "effects+=8",
+          "freeze"
+        ]
+      ]
+    },
+    "3": {
+      "stock": {
+        "command": "cargo test --offline --locked -p exact-core-engine --test ce_publisher_capture",
+        "exit": 0,
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0
+      },
+      "stock_contract": {
+        "command": "cargo test --offline --locked -p exact-core-engine --test contract",
+        "exit": 101,
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0,
+        "failure": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`\n\nerror: could not compile `exact-core-engine` (test \"contract\") due to 1 previous error\n"
+      },
+      "comparison": {
+        "command": "cargo test --offline --locked -p exact-core-engine --test ce_publisher_capture",
+        "exit": 0,
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0
+      },
+      "equal": true,
+      "geometry_equal": true,
+      "vectors": [
+        "1 2 65 1 2 3 2 0",
+        "2 3 4 1 0 1 6 0",
+        "3 4 65 1 1 2 0 2",
+        "4 5 1 1 1 1 0 0",
+        "5 6 1 1 1 1 0 1",
+        "6 7 1 1 2 2 0 0",
+        "7 8 65 1 1 1 2 2",
+        "8 9 1 1 1 1 0 0"
+      ],
+      "engine": {
+        "command": "cargo test --offline --locked -p exact-core-engine --no-fail-fast",
+        "exit": 101,
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0,
+        "failure": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`\n\nerror: could not compile `exact-core-engine` (test \"contract\") due to 1 previous error\nwarning: build failed, waiting for other jobs to finish...\n"
+      },
+      "library": {
+        "command": "cargo test --offline --locked -p exact-core-engine --lib",
+        "exit": 0,
+        "passed": 89,
+        "failed": 0,
+        "ignored": 4,
+        "observed": {
+          "kept_tests::a_delivery_a_solver_refuses_keeps_the_refusals_name": [
+            "ce_publish_ack",
+            "ce_publish_based",
+            "ce_publish_commit",
+            "ce_publish_delta",
+            "ce_publish_drain",
+            "ce_publish_encode",
+            "ce_publish_finish",
+            "ce_publish_freeze",
+            "ce_publish_make",
+            "ce_publish_new",
+            "ce_publish_prepare",
+            "ce_publish_session",
+            "ce_publish_shown",
+            "ce_publish_stage",
+            "ce_publish_work",
+            "ce_settle",
+            "queue_pending"
+          ],
+          "kept_tests::a_refused_rows_only_publication_retries_as_a_clean_control": [
+            "ce_publish_ack",
+            "ce_publish_based",
+            "ce_publish_change",
+            "ce_publish_commit",
+            "ce_publish_delta",
+            "ce_publish_drain",
+            "ce_publish_encode",
+            "ce_publish_finish",
+            "ce_publish_freeze",
+            "ce_publish_kept",
+            "ce_publish_make",
+            "ce_publish_new",
+            "ce_publish_prepare",
+            "ce_publish_session",
+            "ce_publish_shown",
+            "ce_publish_stage",
+            "ce_publish_work",
+            "ce_settle",
+            "queue_pending",
+            "queue_retain"
+          ],
+          "kept_tests::an_action_a_solver_refuses_keeps_the_refusals_name": [
+            "ce_publish_ack",
+            "ce_publish_based",
+            "ce_publish_commit",
+            "ce_publish_delta",
+            "ce_publish_drain",
+            "ce_publish_encode",
+            "ce_publish_finish",
+            "ce_publish_freeze",
+            "ce_publish_make",
+            "ce_publish_new",
+            "ce_publish_prepare",
+            "ce_publish_session",
+            "ce_publish_shown",
+            "ce_publish_stage",
+            "ce_publish_work",
+            "ce_settle",
+            "queue_pending"
+          ],
+          "kept_tests::an_open_a_solver_refuses_names_the_refusal": [
+            "ce_publish_ack",
+            "ce_publish_based",
+            "ce_publish_commit",
+            "ce_publish_delta",
+            "ce_publish_drain",
+            "ce_publish_encode",
+            "ce_publish_finish",
+            "ce_publish_freeze",
+            "ce_publish_make",
+            "ce_publish_new",
+            "ce_publish_prepare",
+            "ce_publish_session",
+            "ce_publish_shown",
+            "ce_publish_stage",
+            "ce_publish_work",
+            "ce_settle",
+            "queue_pending"
+          ],
+          "kept_tests::generated::a_move_with_an_insertion_and_reused_numbers_equal_the_comparison": [
+            "ce_publish_ack",
+            "ce_publish_based",
+            "ce_publish_change",
+            "ce_publish_commit",
+            "ce_publish_compare",
+            "ce_publish_delta",
+            "ce_publish_drain",
+            "ce_publish_encode",
+            "ce_publish_finish",
+            "ce_publish_freeze",
+            "ce_publish_item",
+            "ce_publish_kept",
+            "ce_publish_make",
+            "ce_publish_new",
+            "ce_publish_node_equal",
+            "ce_publish_prepare",
+            "ce_publish_same_edges",
+            "ce_publish_session",
+            "ce_publish_shown",
+            "ce_publish_side",
+            "ce_publish_stage",
+            "ce_publish_work",
+            "ce_settle",
+            "queue_discard",
+            "queue_extent",
+            "queue_pending",
+            "queue_read",
+            "queue_retain"
+          ],
+          "kept_tests::generated::generated_edits_built_from_the_delta_equal_the_comparison": [
+            "ce_publish_ack",
+            "ce_publish_based",
+            "ce_publish_change",
+            "ce_publish_commit",
+            "ce_publish_compare",
+            "ce_publish_delta",
+            "ce_publish_drain",
+            "ce_publish_encode",
+            "ce_publish_finish",
+            "ce_publish_freeze",
+            "ce_publish_item",
+            "ce_publish_kept",
+            "ce_publish_make",
+            "ce_publish_new",
+            "ce_publish_node_equal",
+            "ce_publish_prepare",
+            "ce_publish_same_edges",
+            "ce_publish_session",
+            "ce_publish_shown",
+            "ce_publish_side",
+            "ce_publish_stage",
+            "ce_publish_work",
+            "ce_settle",
+            "queue_discard",
+            "queue_extent",
+            "queue_pending",
+            "queue_read",
+            "queue_retain"
+          ],
+          "kept_tests::generated::the_generated_check_refuses_its_seed": [
+            "ce_publish_ack",
+            "ce_publish_based",
+            "ce_publish_change",
+            "ce_publish_commit",
+            "ce_publish_compare",
+            "ce_publish_delta",
+            "ce_publish_drain",
+            "ce_publish_encode",
+            "ce_publish_finish",
+            "ce_publish_freeze",
+            "ce_publish_item",
+            "ce_publish_kept",
+            "ce_publish_make",
+            "ce_publish_new",
+            "ce_publish_node_equal",
+            "ce_publish_prepare",
+            "ce_publish_same_edges",
+            "ce_publish_session",
+            "ce_publish_shown",
+            "ce_publish_side",
+            "ce_publish_stage",
+            "ce_publish_work",
+            "ce_settle",
+            "queue_discard",
+            "queue_extent",
+            "queue_pending",
+            "queue_read",
+            "queue_retain"
+          ],
+          "kept_tests::generated::two_equal_edits_visit_only_their_runs": [
+            "ce_publish_ack",
+            "ce_publish_based",
+            "ce_publish_change",
+            "ce_publish_commit",
+            "ce_publish_compare",
+            "ce_publish_delta",
+            "ce_publish_drain",
+            "ce_publish_encode",
+            "ce_publish_finish",
+            "ce_publish_freeze",
+            "ce_publish_item",
+            "ce_publish_kept",
+            "ce_publish_make",
+            "ce_publish_new",
+            "ce_publish_node_equal",
+            "ce_publish_prepare",
+            "ce_publish_same_edges",
+            "ce_publish_session",
+            "ce_publish_shown",
+            "ce_publish_side",
+            "ce_publish_stage",
+            "ce_publish_work",
+            "ce_settle",
+            "queue_pending",
+            "queue_retain"
+          ],
+          "kept_tests::kept_rows_equal_a_cold_build_on_everything_a_host_sees": [
+            "ce_publish_ack",
+            "ce_publish_based",
+            "ce_publish_change",
+            "ce_publish_commit",
+            "ce_publish_compare",
+            "ce_publish_delta",
+            "ce_publish_drain",
+            "ce_publish_encode",
+            "ce_publish_finish",
+            "ce_publish_freeze",
+            "ce_publish_item",
+            "ce_publish_kept",
+            "ce_publish_make",
+            "ce_publish_new",
+            "ce_publish_node_equal",
+            "ce_publish_prepare",
+            "ce_publish_same_edges",
+            "ce_publish_session",
+            "ce_publish_shown",
+            "ce_publish_side",
+            "ce_publish_stage",
+            "ce_publish_work",
+            "ce_settle",
+            "queue_discard",
+            "queue_extent",
+            "queue_pending",
+            "queue_read",
+            "queue_retain"
+          ],
+          "kept_tests::notes_revisions_built_from_the_delta_equal_the_comparison": [
+            "ce_publish_ack",
+            "ce_publish_based",
+            "ce_publish_change",
+            "ce_publish_commit",
+            "ce_publish_compare",
+            "ce_publish_delta",
+            "ce_publish_drain",
+            "ce_publish_encode",
+            "ce_publish_finish",
+            "ce_publish_freeze",
+            "ce_publish_item",
+            "ce_publish_kept",
+            "ce_publish_make",
+            "ce_publish_new",
+            "ce_publish_node_equal",
+            "ce_publish_prepare",
+            "ce_publish_same_edges",
+            "ce_publish_session",
+            "ce_publish_shown",
+            "ce_publish_side",
+            "ce_publish_stage",
+            "ce_publish_work",
+            "ce_settle",
+            "queue_discard",
+            "queue_extent",
+            "queue_merge",
+            "queue_pending",
+            "queue_prepare",
+            "queue_read",
+            "queue_requests",
+            "queue_retain"
+          ],
+          "kept_tests::the_instruments_refuse_their_seeds": [
+            "ce_publish_ack",
+            "ce_publish_based",
+            "ce_publish_change",
+            "ce_publish_commit",
+            "ce_publish_compare",
+            "ce_publish_delta",
+            "ce_publish_drain",
+            "ce_publish_encode",
+            "ce_publish_finish",
+            "ce_publish_freeze",
+            "ce_publish_item",
+            "ce_publish_kept",
+            "ce_publish_make",
+            "ce_publish_new",
+            "ce_publish_node_equal",
+            "ce_publish_prepare",
+            "ce_publish_same_edges",
+            "ce_publish_session",
+            "ce_publish_shown",
+            "ce_publish_side",
+            "ce_publish_stage",
+            "ce_publish_work",
+            "ce_settle",
+            "queue_discard",
+            "queue_extent",
+            "queue_pending",
+            "queue_read",
+            "queue_retain"
+          ],
+          "publisher::tests::a_fold_that_forgets_a_replaced_generation_is_refused": [
+            "ce_publish_ack",
+            "ce_publish_change",
+            "ce_publish_commit",
+            "ce_publish_drain",
+            "ce_publish_encode",
+            "ce_publish_kept",
+            "ce_publish_make",
+            "ce_publish_new",
+            "ce_publish_prepare",
+            "ce_publish_shown",
+            "queue_discard",
+            "queue_extent",
+            "queue_merge",
+            "queue_pending",
+            "queue_prepare",
+            "queue_read",
+            "queue_requests",
+            "queue_retain"
+          ],
+          "publisher::tests::deltas_behind_fold_into_the_change_they_make": [
+            "ce_publish_ack",
+            "ce_publish_change",
+            "ce_publish_commit",
+            "ce_publish_drain",
+            "ce_publish_encode",
+            "ce_publish_kept",
+            "ce_publish_make",
+            "ce_publish_new",
+            "ce_publish_prepare",
+            "ce_publish_shown",
+            "queue_discard",
+            "queue_extent",
+            "queue_merge",
+            "queue_pending",
+            "queue_prepare",
+            "queue_read",
+            "queue_requests",
+            "queue_retain"
+          ]
+        },
+        "trace_omissions_rejected": 303,
+        "owned_cases": [
+          "kept_tests::a_delivery_a_solver_refuses_keeps_the_refusals_name",
+          "kept_tests::a_refused_rows_only_publication_retries_as_a_clean_control",
+          "kept_tests::an_action_a_solver_refuses_keeps_the_refusals_name",
+          "kept_tests::an_open_a_solver_refuses_names_the_refusal",
+          "kept_tests::generated::a_move_with_an_insertion_and_reused_numbers_equal_the_comparison",
+          "kept_tests::generated::generated_edits_built_from_the_delta_equal_the_comparison",
+          "kept_tests::generated::the_generated_check_refuses_its_seed",
+          "kept_tests::generated::two_equal_edits_visit_only_their_runs",
+          "kept_tests::kept_rows_equal_a_cold_build_on_everything_a_host_sees",
+          "kept_tests::notes_revisions_built_from_the_delta_equal_the_comparison",
+          "kept_tests::the_instruments_refuse_their_seeds",
+          "publisher::tests::a_fold_that_forgets_a_replaced_generation_is_refused - should panic",
+          "publisher::tests::deltas_behind_fold_into_the_change_they_make"
+        ]
+      },
+      "row_pairs": {
+        "command": "cargo test --offline --locked -p exact-core-engine --test row_pairs",
+        "exit": 0,
+        "passed": 3,
+        "failed": 0,
+        "ignored": 1,
+        "observed": {
+          "core_engine_never_pairs_rows_containing_input_fields": [
+            "ce_collect_core_row_pairs",
+            "ce_publish_ack",
+            "ce_publish_attach",
+            "ce_publish_based",
+            "ce_publish_change",
+            "ce_publish_commit",
+            "ce_publish_delta",
+            "ce_publish_drain",
+            "ce_publish_encode",
+            "ce_publish_finish",
+            "ce_publish_freeze",
+            "ce_publish_kept",
+            "ce_publish_make",
+            "ce_publish_new",
+            "ce_publish_pair_source",
+            "ce_publish_parents",
+            "ce_publish_prepare",
+            "ce_publish_session",
+            "ce_publish_shown",
+            "ce_publish_stage",
+            "ce_publish_work",
+            "ce_set_row_pairs",
+            "ce_settle",
+            "queue_pending",
+            "queue_retain"
+          ],
+          "core_engine_pass2_pairs_symmetric_conditional_sale_rows": [
+            "ce_collect_core_row_pairs",
+            "ce_publish_ack",
+            "ce_publish_attach",
+            "ce_publish_based",
+            "ce_publish_change",
+            "ce_publish_commit",
+            "ce_publish_delta",
+            "ce_publish_drain",
+            "ce_publish_encode",
+            "ce_publish_finish",
+            "ce_publish_freeze",
+            "ce_publish_kept",
+            "ce_publish_make",
+            "ce_publish_new",
+            "ce_publish_pair_source",
+            "ce_publish_parents",
+            "ce_publish_prepare",
+            "ce_publish_session",
+            "ce_publish_shown",
+            "ce_publish_stage",
+            "ce_publish_work",
+            "ce_set_row_pairs",
+            "ce_settle",
+            "queue_discard",
+            "queue_extent",
+            "queue_pending",
+            "queue_read",
+            "queue_retain"
+          ],
+          "core_engine_scroll_and_full_list_swap_emit_pairs_only_when_opted_in": [
+            "ce_collect_core_row_pairs",
+            "ce_publish_ack",
+            "ce_publish_attach",
+            "ce_publish_based",
+            "ce_publish_change",
+            "ce_publish_commit",
+            "ce_publish_delta",
+            "ce_publish_drain",
+            "ce_publish_encode",
+            "ce_publish_finish",
+            "ce_publish_freeze",
+            "ce_publish_kept",
+            "ce_publish_make",
+            "ce_publish_new",
+            "ce_publish_pair_source",
+            "ce_publish_parents",
+            "ce_publish_prepare",
+            "ce_publish_session",
+            "ce_publish_shown",
+            "ce_publish_stage",
+            "ce_publish_work",
+            "ce_set_row_pairs",
+            "ce_settle",
+            "queue_discard",
+            "queue_extent",
+            "queue_pending",
+            "queue_read",
+            "queue_retain"
+          ]
+        },
+        "trace_omissions_rejected": 81
+      },
+      "other_targets": {
+        "command": "cargo test --offline --locked -p exact-core-engine --no-fail-fast --test audit_p2p3_regressions --test column --test declarative_scene_1209 --test ibex_app_calls --test layout_env_1245 --test local_modules --test motion_press_keyframes --test multi_window_1212 --test native_views --test pages_engine --test pull_to_refresh --test scroll_allocation --test scroll_edge --test scroll_speed_1250 --test surface_messages --test targets --test wave2_image_sizes",
+        "exit": 0,
+        "passed": 142,
+        "failed": 0,
+        "ignored": 1
+      },
+      "oracle": {
+        "command": "cargo test --offline --locked -p exact-core-engine --test oracle -- --test-threads=1",
+        "exit": 0,
+        "passed": 14,
+        "failed": 0,
+        "ignored": 0
+      },
+      "docs": {
+        "command": "cargo test --offline --locked -p exact-core-engine --doc",
+        "exit": 0,
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0
+      },
+      "dependent": {
+        "command": "cargo test --offline --locked -p exact-core-products --no-fail-fast",
+        "exit": 0,
+        "passed": 21,
+        "failed": 0,
+        "ignored": 0
+      },
+      "ignored_pairs": {
+        "command": "cargo test --offline --locked -p exact-core-engine --test row_pairs -- --ignored",
+        "exit": 0,
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "observed": {
+          "bench_row_pairs_overhead_scroll_and_swap": [
+            "ce_collect_core_row_pairs",
+            "ce_publish_ack",
+            "ce_publish_attach",
+            "ce_publish_based",
+            "ce_publish_change",
+            "ce_publish_commit",
+            "ce_publish_delta",
+            "ce_publish_drain",
+            "ce_publish_encode",
+            "ce_publish_finish",
+            "ce_publish_freeze",
+            "ce_publish_kept",
+            "ce_publish_make",
+            "ce_publish_new",
+            "ce_publish_pair_source",
+            "ce_publish_parents",
+            "ce_publish_prepare",
+            "ce_publish_session",
+            "ce_publish_shown",
+            "ce_publish_stage",
+            "ce_publish_work",
+            "ce_set_row_pairs",
+            "ce_settle",
+            "queue_discard",
+            "queue_extent",
+            "queue_pending",
+            "queue_read",
+            "queue_retain"
+          ]
+        },
+        "trace_omissions_rejected": 3
+      },
+      "native_row_pairs": {
+        "command": "cargo test --offline --locked --target-dir $TMPDIR/native-build -p exact-core-engine --test row_pairs",
+        "exit": 0,
+        "passed": 3,
+        "failed": 0,
+        "ignored": 1,
+        "observed": {
+          "core_engine_never_pairs_rows_containing_input_fields": [
+            "ce_collect_core_row_pairs",
+            "ce_publish_attach",
+            "ce_publish_base",
+            "ce_publish_delta",
+            "ce_publish_direct",
+            "ce_publish_finish",
+            "ce_publish_freeze",
+            "ce_publish_pair_source",
+            "ce_publish_parents",
+            "ce_publish_stage",
+            "ce_publish_walk",
+            "ce_publish_work",
+            "ce_set_row_pairs",
+            "ce_settle"
+          ],
+          "core_engine_pass2_pairs_symmetric_conditional_sale_rows": [
+            "ce_collect_core_row_pairs",
+            "ce_publish_attach",
+            "ce_publish_base",
+            "ce_publish_delta",
+            "ce_publish_direct",
+            "ce_publish_finish",
+            "ce_publish_freeze",
+            "ce_publish_pair_source",
+            "ce_publish_parents",
+            "ce_publish_stage",
+            "ce_publish_walk",
+            "ce_publish_work",
+            "ce_set_row_pairs",
+            "ce_settle"
+          ],
+          "core_engine_scroll_and_full_list_swap_emit_pairs_only_when_opted_in": [
+            "ce_collect_core_row_pairs",
+            "ce_publish_attach",
+            "ce_publish_base",
+            "ce_publish_delta",
+            "ce_publish_direct",
+            "ce_publish_finish",
+            "ce_publish_freeze",
+            "ce_publish_pair_source",
+            "ce_publish_parents",
+            "ce_publish_stage",
+            "ce_publish_walk",
+            "ce_publish_work",
+            "ce_set_row_pairs",
+            "ce_settle"
+          ]
+        },
+        "trace_omissions_rejected": 9
+      },
+      "native_ignored": {
+        "command": "cargo test --offline --locked --target-dir $TMPDIR/native-build -p exact-core-engine --test row_pairs -- --ignored",
+        "exit": 0,
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "observed": {
+          "bench_row_pairs_overhead_scroll_and_swap": [
+            "ce_collect_core_row_pairs",
+            "ce_publish_attach",
+            "ce_publish_base",
+            "ce_publish_delta",
+            "ce_publish_direct",
+            "ce_publish_finish",
+            "ce_publish_freeze",
+            "ce_publish_pair_source",
+            "ce_publish_parents",
+            "ce_publish_stage",
+            "ce_publish_walk",
+            "ce_publish_work",
+            "ce_set_row_pairs",
+            "ce_settle"
+          ]
+        },
+        "trace_omissions_rejected": 3
+      },
+      "native_library": {
+        "command": "cargo test --offline --locked --target-dir $TMPDIR/native-build -p exact-core-engine --lib kept_tests::",
+        "exit": 0,
+        "passed": 6,
+        "failed": 0,
+        "ignored": 0,
+        "observed": {
+          "kept_tests::a_delivery_a_solver_refuses_keeps_the_refusals_name": [
+            "ce_publish_base",
+            "ce_publish_delta",
+            "ce_publish_finish",
+            "ce_publish_freeze",
+            "ce_publish_stage",
+            "ce_publish_walk",
+            "ce_publish_work",
+            "ce_settle"
+          ],
+          "kept_tests::an_action_a_solver_refuses_keeps_the_refusals_name": [
+            "ce_publish_base",
+            "ce_publish_delta",
+            "ce_publish_finish",
+            "ce_publish_freeze",
+            "ce_publish_stage",
+            "ce_publish_walk",
+            "ce_publish_work",
+            "ce_settle"
+          ],
+          "kept_tests::an_open_a_solver_refuses_names_the_refusal": [
+            "ce_publish_base",
+            "ce_publish_delta",
+            "ce_publish_finish",
+            "ce_publish_freeze",
+            "ce_publish_headers",
+            "ce_publish_stage",
+            "ce_publish_walk",
+            "ce_publish_work",
+            "ce_settle"
+          ],
+          "kept_tests::generated::a_move_with_an_insertion_and_reused_numbers_equal_the_comparison": [
+            "ce_publish_base",
+            "ce_publish_delta",
+            "ce_publish_direct",
+            "ce_publish_finish",
+            "ce_publish_freeze",
+            "ce_publish_stage",
+            "ce_publish_walk",
+            "ce_publish_work",
+            "ce_settle"
+          ],
+          "kept_tests::generated::generated_edits_built_from_the_delta_equal_the_comparison": [
+            "ce_publish_base",
+            "ce_publish_delta",
+            "ce_publish_direct",
+            "ce_publish_finish",
+            "ce_publish_freeze",
+            "ce_publish_stage",
+            "ce_publish_walk",
+            "ce_publish_work",
+            "ce_settle"
+          ],
+          "kept_tests::kept_rows_equal_a_cold_build_on_everything_a_host_sees": [
+            "ce_publish_base",
+            "ce_publish_delta",
+            "ce_publish_direct",
+            "ce_publish_finish",
+            "ce_publish_freeze",
+            "ce_publish_headers",
+            "ce_publish_stage",
+            "ce_publish_walk",
+            "ce_publish_work",
+            "ce_settle"
+          ]
+        },
+        "trace_omissions_rejected": 6
+      },
+      "native_flags": "--cfg exact_native --cfg exact_typography",
+      "passed": false
+    }
+  },
+  "commands": [
+    "laser verify $TMPDIR/publish.lsrk --target=native64 --lean --json",
+    "laser build $TMPDIR/publish.lsrk --owner CePublishQueue --lean --release --emit-abi $TMPDIR/abi --static-lib $TMPDIR/abi/libpublish.a",
+    "laser verify $TMPDIR/publish.lsrk --target=wasm32 --lean --json",
+    "laser build $TMPDIR/publish.lsrk --target=wasm32 --lean --release -o $TMPDIR/publish.wasm",
+    "rustc --edition=2021 -O oracle/ack.rs -o $TMPDIR/ack",
+    "$TMPDIR/ack",
+    "rustc --edition=2021 -O oracle/pairs.rs -o $TMPDIR/pairs",
+    "$TMPDIR/pairs",
+    "laser test $TMPDIR/tests.lsrk",
+    "laser build $TMPDIR/tests.lsrk --lean --target=wasm32 --release -o $TMPDIR/tests.wasm",
+    "node oracle/wasm_test.js $TMPDIR/tests.wasm",
+    "laser test $TMPDIR/mutant.lsrk",
+    "laser --version",
+    "rustc --version"
+  ],
+  "bypass": {
+    "library": {
+      "command": "cargo test --offline --locked -p exact-core-engine --lib -- kept_tests:: publisher::",
+      "exit": 0,
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0,
+      "observed": {},
+      "bypass_rejected": true,
+      "missing_calls": [
+        "kept_tests::a_delivery_a_solver_refuses_keeps_the_refusals_name",
+        "kept_tests::a_refused_rows_only_publication_retries_as_a_clean_control",
+        "kept_tests::an_action_a_solver_refuses_keeps_the_refusals_name",
+        "kept_tests::an_open_a_solver_refuses_names_the_refusal",
+        "kept_tests::generated::a_move_with_an_insertion_and_reused_numbers_equal_the_comparison",
+        "kept_tests::generated::generated_edits_built_from_the_delta_equal_the_comparison",
+        "kept_tests::generated::the_generated_check_refuses_its_seed",
+        "kept_tests::generated::two_equal_edits_visit_only_their_runs",
+        "kept_tests::kept_rows_equal_a_cold_build_on_everything_a_host_sees",
+        "kept_tests::notes_revisions_built_from_the_delta_equal_the_comparison",
+        "kept_tests::the_instruments_refuse_their_seeds",
+        "publisher::tests::a_fold_that_forgets_a_replaced_generation_is_refused",
+        "publisher::tests::deltas_behind_fold_into_the_change_they_make"
+      ]
+    },
+    "row_pairs": {
+      "command": "cargo test --offline --locked -p exact-core-engine --test row_pairs",
+      "exit": 0,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 1,
+      "observed": {},
+      "bypass_rejected": true,
+      "missing_calls": [
+        "core_engine_never_pairs_rows_containing_input_fields",
+        "core_engine_pass2_pairs_symmetric_conditional_sale_rows",
+        "core_engine_scroll_and_full_list_swap_emit_pairs_only_when_opted_in"
+      ]
+    },
+    "ignored_pairs": {
+      "command": "cargo test --offline --locked -p exact-core-engine --test row_pairs -- --ignored",
+      "exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "observed": {},
+      "bypass_rejected": true,
+      "missing_calls": [
+        "bench_row_pairs_overhead_scroll_and_swap"
+      ]
+    }
+  }
+}

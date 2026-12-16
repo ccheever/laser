@@ -1,26 +1,32 @@
-// These tests also run on the original Rust crate, where every one must fail.
+// Scratch integration tests only. Arm after setup and consume exactly one
+// successful ABI return on the current test thread.
 use super::*;
 std::thread_local! {
     static WATCH: std::cell::Cell<Option<&'static str>> = const { std::cell::Cell::new(None) };
 }
-pub fn hit(name: &'static str) {
+pub fn hit(name: &'static str) -> bool {
     WATCH.with(|w| {
-        if w.get() == Some(name) {
-            w.set(None);
+        if w.get() != Some(name) {
+            return false;
         }
-    });
+        w.set(None);
+        true
+    })
+}
+fn probe<T: std::fmt::Debug + PartialEq>(name: &'static str, run: impl Fn(&dyn Fn()) -> T) {
+    let ordinary = run(&|| {});
+    let changed = run(&|| WATCH.with(|w| w.set(Some(name))));
+    assert!(WATCH.with(|w| w.get().is_none()), "missing K call {}", name);
+    assert_ne!(ordinary, changed, "ignored K result {}", name);
 }
 macro_rules! check {
     ($test:ident,$name:literal,$expr:expr) => {
         #[test]
         fn $test() {
-            WATCH.with(|w| w.set(Some($name)));
-            let _ = $expr;
-            assert!(
-                WATCH.with(|w| w.get().is_none()),
-                "missing K call {}",
-                $name
-            );
+            probe($name, |arm| {
+                arm();
+                $expr
+            })
         }
     };
 }
@@ -42,15 +48,16 @@ check!(
         png_bytes: None
     })
 );
-check!(new, "bi_wake", session());
+check!(new, "bi_wake", session().backend());
 macro_rules! op {
     ($name:ident $(,$arg:expr)?) => {
         #[test] fn $name(){
-            #[allow(unused_mut)]
-            let mut s=session();
-            WATCH.with(|w|w.set(Some("bi_wake")));
-            let _=s.$name($($arg)?);
-            assert!(WATCH.with(|w|w.get().is_none()),"missing K call bi_wake");
+            probe("bi_wake",|arm|{
+                #[allow(unused_mut)]
+                let mut s=session();
+                arm();
+                s.$name($($arg)?)
+            })
         }
     }
 }
@@ -58,4 +65,29 @@ op!(backend);
 op!(is_os_lock_active);
 op!(acquire);
 op!(release, 1);
-op!(destroy);
+#[test]
+fn destroy() {
+    probe("bi_wake", |arm| {
+        let mut s = session();
+        arm();
+        s.destroy();
+        s.acquire()
+    })
+}
+
+fn duplicate_payload() -> bool {
+    let pairs = [("title", ()), ("title", ())];
+    let map =
+        serde::de::value::MapDeserializer::<_, serde::de::value::Error>::new(pairs.into_iter());
+    <SharePayload as serde::Deserialize>::deserialize(map).is_ok()
+}
+check!(field_name, "bi_field_index", duplicate_payload());
+check!(duplicate_field, "bi_field_step", duplicate_payload());
+check!(
+    wake_label,
+    "bi_parse_backend",
+    <WakeLockBackend as serde::Deserialize>::deserialize(serde::de::value::StrDeserializer::<
+        serde::de::value::Error,
+    >::new("apple-idle-timer"))
+    .unwrap()
+);

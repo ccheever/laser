@@ -399,3 +399,116 @@ the unencoded pyramid and every full PNG encoder including Z1. The
 newer 54-case diagnostic comparison covers the KTX2 refusals, format
 mismatches, invalid size, truncated chains and transcode failures.
 The 1680-vector development corpus includes those comparisons.
+
+The 1601-case wasm suite failed four test helper cutpoints after
+6101/11506 sites. The joined library itself passed on both targets.
+I split the byte loads and transaction search out of these replay
+helpers. The mixed 1626-vector generation passed all 113 active
+asset-bake tests with three ignored. The development corpus now has
+1707 cases. K requests the walk and preparation operations separately
+from publication, emits the simulation Clip bytes directly from
+the parsed channels or sprite timeline and handles the texture
+messages. 11 directory cases and a separate 95-case set including
+tag and motion wire comparisons passed all three arms. The Rust
+projection still handles storage, public Clip decoding and mapping
+some error payloads onto Rust strings.
+
+### Clip bytes, variants and error text
+
+The first reduced wasm replay after the 1601-case failure cleared
+bundle, publish and sheet construction. The file index and transaction
+output comparisons still failed. Extracting both loops from the loan
+setup left 72/72 cases passing in the reduced wasm replay. No assertion
+was removed. The new corpus has 1821 rows. A separate 143-case
+three-arm replay compares fact masks, memo collision order and six
+variant configurations (including the stock catalogue trailer) and
+requires the sheet planning allocation event under RefusedAfterHeld.
+The next 155 cases passed on all three arms and compare sprite and
+model refusal text, binding, layer, timing and WAV messages. The
+normalization error uses base_display from the unchanged snapshot.
+The tagged clip writer compares each step and track as encoded by
+the Rust Clip writer. The new K memo projection keeps the last update
+for each key. The adapter now supplies Rc and public map storage.
+
+### Dispatch and physical allocation
+
+The source and image loops now consume requests from ab_next_job. A
+model-reference failure ends that phase only after the remaining
+models have been inspected. Variant failure skips the rest of one
+picture, preserving errors for the next picture. A new set of 56
+focused comparisons passed across the three builds. The next 172
+comparisons include these plus the failure text for sheet layout,
+bundle checks and facts. kmutate found a short-buffer return in
+ab_fact_error could change to true undetected. The helper now probes
+each of its three short loans independently. The animation debug
+meter charges the capacity that the host actually obtained.
+
+### Whole-name admission
+
+ab_admit_names scans declarations and references together, skipping
+code-only names. It borrows the sorted input index, the setting for
+each file slot and an offset tape of rectangle names. It returns
+ordered diagnostic rows including the name split and the conflicting
+rectangle. The adapter projects the original locations and passes
+candidates to the existing K suggestion search. New comparisons use
+the unmodified bake with its NearestNone seed so that the suggested
+name cannot obscure a change to the underlying fix.
+
+The 1821 case suite exposed a limit in the replay helper. The real
+skinned arm was 35955 bytes and the normalization fixture only
+allowed 2048. All arms returned false before the call. Allowing
+36000 bytes retained both length and byte comparisons. That test
+and the new declaration cases passed in a 71-case run after correcting
+argument order in the new admission probe. The working corpus has
+1887 cases. The base files used by the join are identical in snapshots
+006 and 007. The new clips-generated math definitions also contain
+shader sources. The join leaves those unused functions out.
+
+### Rig storage and additional checks
+
+ab_rig keeps the source-node offsets in a local Arena[u32]. It writes
+the rest pose, root sampling rows, name bytes, parents and original
+node indices directly into loans consumed by the palette builder,
+animation reader and record encoder. This removes both the Rust
+hierarchy and the second RigNode vector. Only the original private
+unit tests need a RigNode input projection. ab_rig_charge accounts for
+the base record before preflight. A 74-case focused replay passed,
+including the skinned pose inputs, absent animation list, sampler
+fault ID and missing textured bundle record. The last three improve
+observations that kmutate previously missed.
+
+The scratch bridge has a negative control. Setting AB_ORACLE_SKIP_K
+in a fresh test process returns a dedicated failure from every
+generated Rust entry before it reaches the C ABI. The ordinary tests
+run first with the variable removed. The harness requires an actual
+failed Rust test and that specific failure in each selected binary.
+
+For the per-file mutation sample, oracle/mutations.tsv preserves the
+last recorded run for each file. The compiler windows are reconstructed
+from the run timestamps and the updates observed in this lane. Over a
+rollout, the recorded interval names both possible compilers. kmutate
+does not emit the pin per fault. Two samples per source do not cover
+all possible mutations. A follow-up column describes added observations
+and does not recategorize a previous survivor as a rejection.
+
+### Five additional generated inputs per iteration
+
+A second seeded driver in oracle/grammar.rs linked the same native
+library as the 1887-case build. Each series has one million inputs.
+The fixture packer preserves the reference JSON tree order, field
+names and binary64 bits. The manifest comparison includes group order,
+settings compare the complete Rust structs, and the KTX2 comparison
+includes the output bytes or the full public fault. A prefix-heavy
+KTX2 distribution exercises relatively few successful decodes.
+
+| Entry | Accepted | Refused |
+|---|---:|---:|
+| settings | 371255 | 628745 |
+| manifest | 330204 | 669796 |
+| JSON | 480336 | 519664 |
+| glTF document | 146004 | 853996 |
+| KTX2 | 6957 | 993043 |
+
+The check also regenerates every debug escape boundary on the pinned
+Rust toolchain. Its output matched escape.lsrk. The native K library
+can still be built without any Rust source.

@@ -1,0 +1,26 @@
+from "kernel_vm_state.lsrk" import TuiKernelVmStateRow, tui_kernel_vm_state_create, tui_kernel_vm_state_find, tui_kernel_vm_state_edit
+
+pub fn test_tui_kernel_vm_state_rows() -> bool:
+	facets fuel
+	var rows: Arena[TuiKernelVmStateRow]=arena_new(0)
+	var full: Arena[TuiKernelVmStateRow]=arena_new(1)
+	var item=TuiKernelVmStateRow(owner: 1, token: 1, vm: 1, function: 1, source_root: 1, source_capacity: 1, result_root: 1, result_capacity: 1)
+	if tui_kernel_vm_state_find(rows:,owner: 1,token: 1)!=0xffffffff: return false
+	if tui_kernel_vm_state_create(edit rows: full,item:)!=0xffffffff: return false
+	if tui_kernel_vm_state_create(edit rows:,item:)!=0: return false
+	if tui_kernel_vm_state_find(rows:,owner: 1,token: 1)!=0: return false
+	if tui_kernel_vm_state_find(rows:,owner: 0,token: 1)!=0xffffffff: return false
+	if tui_kernel_vm_state_find(rows:,owner: 1,token: 0)!=0xffffffff: return false
+	item.vm=2
+	item.owner=2
+	if tui_kernel_vm_state_edit(edit rows:,slot: 0,item:): return false
+	item.owner=1
+	item.token=2
+	if tui_kernel_vm_state_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).vm!=1: return false
+	if tui_kernel_vm_state_create(edit rows:,item:)!=1: return false
+	item.token=1
+	if not tui_kernel_vm_state_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).vm!=2: return false
+	if tui_kernel_vm_state_create(edit rows:,item:)!=2: return false
+	return tui_kernel_vm_state_find(rows:,owner: 1,token: 1)==2 and tui_kernel_vm_state_find(rows:,owner: 1,token: 2)==1

@@ -72,7 +72,10 @@ recomputation. A directly invoked syntax formatter and other driver
 tests prevent complete K replay of the test file. See the [provider
 probes](repro/README.md) for the interface checks.
 
-## Results on 91ed8193
+## Update 5 results at independent audit
+
+These results describe compiler 91ed8193. The [shared CLI study](research.md)
+and [evidence](evidence.json) cover the subsequent storage and integration changes.
 
 Rust 1.100.1 reproduced all 917 vectors with the reference at
 fa6a2bcc. Native optimized, ASan/UBSan and Pilot agreed on 924/924
@@ -91,7 +94,7 @@ bindings. Seven passing tests covered all 21. Omitting each binding
 in turn caused its test to fail. The remaining 13 exports have
 differential controls only.
 
-**The full check still fails.** Both Cargo runs exited 101 with 2,275
+**The full check failed at audit time.** Both Cargo runs exited 101 with 2,275
 Contract passes, 116 failures and four ignored. All failure names and
 panic locations matched. Both passed all ten assigned cases, the
 inline transaction test, ProductPicker and all 19 exact-agent-mcp

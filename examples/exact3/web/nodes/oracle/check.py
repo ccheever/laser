@@ -128,6 +128,10 @@ def replay(src, cases):
                      ('frame namespace', 'if ns==0 and web_nodes_in(tags: b"iframe exact-preview", tag:) and (id==WEB_NODES_P_SRC or id==WEB_NODES_P_SANDBOX):', 'if ns==0 or web_nodes_in(tags: b"iframe exact-preview", tag:) and (id==WEB_NODES_P_SRC or id==WEB_NODES_P_SANDBOX):'),
                      ('frame property', 'if ns==0 and web_nodes_in(tags: b"iframe exact-preview", tag:) and (id==WEB_NODES_P_SRC or id==WEB_NODES_P_SANDBOX):', 'if ns==0 and web_nodes_in(tags: b"iframe exact-preview", tag:) or (id==WEB_NODES_P_SRC or id==WEB_NODES_P_SANDBOX):'),
                      ('semantic binding','WEB_NODES_P_SEMANTICTAG: u32=33','WEB_NODES_P_SEMANTICTAG: u32=32'),
+                     ('input tag', 'if not web_nodes_valid(tag) or not web_nodes_valid(drag) or not web_nodes_valid(haptic): return -2', 'if not web_nodes_valid(tag) and not web_nodes_valid(drag) or not web_nodes_valid(haptic): return -2'),
+                     ('input haptic', 'if not web_nodes_valid(tag) or not web_nodes_valid(drag) or not web_nodes_valid(haptic): return -2', 'if not web_nodes_valid(tag) or not web_nodes_valid(drag) and not web_nodes_valid(haptic): return -2'),
+                     ('plain key', 'if cast==1: p=web_nodes_match_part(value:, pos: p, part: b")")', 'if true: p=web_nodes_match_part(value:, pos: p, part: b")")'),
+                     ('number error', 'if printer==1: valid=ty==2 or (ty==3 and ((bits>>52)&2047)!=2047)', 'if false: valid=ty==2 or (ty==3 and ((bits>>52)&2047)!=2047)'),
                      ('finite','if ((bits>>52)&2047)==2047: return -3','if ((bits>>52)&2047)!=2047: return -3')]:
         
         assert src.count(a)==1,(name,a,src.count(a))
@@ -142,14 +146,6 @@ try:
         import stock
         stage=report['stock']=dict(commands=[])
         stage['vectors']=stock.capture(work,Path(env['RUST_TREE']),run)
-    if mode in ('full','linked'):
-        stage=report['rung3']=dict(commands=[])
-        try:
-            print(run(sys.executable,'-B','oracle/adapter/run.py',mode))
-        finally:
-            if Path('integration.json').exists():
-                stage['suites']=json.loads(Path('integration.json').read_text())
-        stage=report['rung1']
     stage=report['rung2']=dict(commands=[])
     cases=links()
     if mode!='bench':
@@ -157,6 +153,17 @@ try:
         data=tables.capture(Path(env['RUST_TREE']),work,run,mode)
         cases+=tables.pack(data,literal,stage)
         replay(source,cases)
+    if mode in ('full','stock'):
+        import early
+        stage=report['early']=dict(commands=[])
+        stage.update(early.replay(work,run))
+    if mode in ('full','linked'):
+        stage=report['rung3']=dict(commands=[])
+        try:
+            print(run(sys.executable,'-B','oracle/adapter/run.py',mode))
+        finally:
+            if (work/'integration.json').exists():
+                stage['suites']=json.loads((work/'integration.json').read_text())
 except Exception as error:
     report['failure']=str(error).replace(str(work),'$TMPDIR')
     raise

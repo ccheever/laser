@@ -7,7 +7,7 @@ include!(env!("BINDINGS"));
 #[cfg(not(harvest))]
 pub mod codec;
 #[cfg(harvest)]
-pub use exact_web_motion::codec;
+pub use probe::codec;
 mod events;
 mod program;
 #[cfg(test)]

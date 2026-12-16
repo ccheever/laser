@@ -6,6 +6,8 @@ def bypass():
     driver=Path('oracle/bypass.rs').read_text()
     adapter='\n'.join(p.read_text() for p in Path('oracle/adapter').glob('*') if p.suffix in ('.rs','.py'))
     names=set(re.findall(r'(?:observe_k|k)::(la_\w+)',adapter))
+    # Preserve witnesses for the old direct APIs now reached inside K.
+    names.update(['la_obs_overlay_view','la_obs_find','la_obs_erase','la_obs_range'])
     assert names and names==set(re.findall(r'\b(la_\w+)\(',driver))
     for name in sorted(names):
         pattern=r'^pub fn '+name+r'\(.*\) -> Result<.*> \{$'

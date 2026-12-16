@@ -39,12 +39,18 @@ def count(log,pattern):
 targets = {t: lean(t) for t in ['native64','wasm32']}
 library = {t: lean('core-'+t) for t in targets}
 guards = json.loads(read('guards.log'))
-assert guards['ok'] and guards['failed']==0 and guards['passed']==16
+assert guards['ok'] and guards['failed']==0 and guards['passed']==18
 legacy = json.loads(read('legacy.log'))
 assert legacy['ok'] and legacy['passed']==129 and legacy['arms']==guards['arms']
 replays = [json.loads(line.split(' ',1)[1]) for line in read('replay.log').splitlines()
            if line.startswith(('fixtures ', 'replay '))]
 assert all(x['ok'] and x['arms']==legacy['arms'] for x in replays)
+shared_native = json.loads(read('shared/native.json'))
+shared_wasm = json.loads(read('shared/wasm.json'))
+assert shared_native['ok'] and shared_native['arms']==legacy['arms']
+assert shared_native['passed']==shared_wasm['tests']==3
+assert shared_wasm['packets']==records('cases',692)
+assert read('shared/lerp.lsrk')==read('shared/regenerated.lsrk')
 checks = sum(x['passed'] for x in replays)
 assert checks == int(read('replay.count')) == 6350
 mutants = json.loads(read('mutations.json'))
@@ -97,6 +103,7 @@ receipt = {
                 '$LASER test guards.lsrk --target=native64 --json',
                 'python3 oracle/mutate.py (build each edit --target=wasm32 --lean --release, node oracle/replay-wasm.mjs, three-arm fixtures for invalidated certificates)',
                 './diff', 'node oracle/wasm.mjs', 'bash oracle/exhaustive.sh',
+                'bash oracle/shared.sh (laser test consumer.lsrk, build --target=wasm32 --lean --release, node oracle/consumer.mjs, compare oracle/share.py)',
             ],
             'rust_reference_debug': passed('reference-dev.log',dev),
             'rust_reference_release': passed('reference-release.log',release),
@@ -104,6 +111,9 @@ receipt = {
             'replay_including_fixture_checks': checks,
             'preexisting_suite_with_refusal_checks': legacy['passed'],
             'additional_boundary_checks': guards['passed'],
+            'shared_lerp': dict(sha256=hashlib.sha256(Path('shared/lerp.lsrk').read_bytes()).hexdigest(),
+                                three_arm_checks=shared_native['passed'], wasm_checks=shared_wasm['tests'],
+                                wasm_packets=shared_wasm['packets']),
             'shared_fixture_checks': replays[0]['passed']-4,
             'three_arm_vectors': dict(sqrt=records('roots',4), normalization=records('norm',36), mix=records('mix',4),
                                       pairs=records('pairs',16), small_words=records('small',4), shader_bytes=records('shader',1),

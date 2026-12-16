@@ -6,6 +6,16 @@ per file. A declaration in this index alone earns no coverage. Shipping
 Rust remains the engine and the oracle. No handwritten Rust belongs to
 the K implementation.
 
+## Shared providers
+
+[SEAMS.tsv](SEAMS.tsv) lists outstanding dependencies by affected
+lines. See [EXPORTS.md](EXPORTS.md) for the frozen K contracts and
+[NEEDS.md](NEEDS.md) for outside providers. The combined build runs
+each imported test module on native and Wasm and links the same
+bodies into the production join. [World](world/dense/ordinary.lsrk)
+uses the shared look arena for Shown in the twins fixture.
+The shared tests contain 1,570 K lines and 228 lines of test drivers.
+
 ## What runs today
 
 The [aggregate report](oracle/ledger.py) takes one maintained row per
@@ -33,16 +43,18 @@ The 17:58 merge restored registry.rs to rung 3 after Schema
 exercised the typed reader route. The file remains partial.
 The 19:18 merge moved read.rs back to partial after the Reads audit
 found wide slot panics, Wasm omissions and missing tests.
-Delivery, Schema, Pages, Content, Looks, Queue, Frames, History,
-Views and World have 9d7587d8 receipts. Seven groups report
-2f0700f0. The current compiler is 335a4d45. The highest rungs
-from zero through three contain 12, 0, 53 and 101 files respectively.
+The 22:18 UTC merge restored read.rs and completed both outstanding
+Archives sources. Tree returned hier.rs to partial for typed columns,
+derived codecs and loan storage. The group receipts include two at
+335a4d45, four at 91ed8193, two at 2f0700f0 and nine at 9d7587d8.
+The current compiler is 335a4d45. The highest rungs from zero
+through three contain 12, 0, 51 and 103 files respectively.
 The full combined rerun is pending. See [the merge notes](LEAD-NOTES.md).
 
 | Status | Files | Assigned Rust lines |
 |---|---:|---:|
-| Complete | 24 | 4,378 |
-| Partial | 51 | 24,855 |
+| Complete | 26 | 5,345 |
+| Partial | 49 | 23,888 |
 | Replayed | 79 | 20,775 |
 | Adapter | 0 | 0 |
 | Untouched | 12 | 5,073 |
@@ -1019,11 +1031,11 @@ The full Cargo suites use uninstrumented bindings. The
 joined archive in a separate target with Delivery's probes and
 skip controls. It restores the private exposures after the run.
 
-The 1,573 lines of oracle/base code and 2,066 lines of oracle/adapter
+The 3,084 lines of oracle/base code and 2,066 lines of oracle/adapter
 code are scaffolding, excluded from Rust coverage. Of the latter, 1,219
 lines bridge Rust calls, 108 exercise the adapter and 739 prepare
 and run the overlay and bypass checks.
-Another 394 lines in oracle/ build and diagnose the join, probe imports,
+Another 520 lines in oracle/ build and diagnose the join, probe imports,
 verify the tools and count scaffolding. The 175 lines in oracle/ledger.py
 validate group coverage against receipts and print a new aggregate CSV.
 The combined check emits coverage.csv in its output directory. The

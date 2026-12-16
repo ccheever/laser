@@ -72,3 +72,15 @@ request_4679_2|    r[2]=as_u64(msg.len)|    r[2]=as_u64(msg.len+1)
 private|    if r[14]==0: r[3]=1|    if r[14]!=0: r[3]=1
 private|  if answers.len==0:<NL>    if trust_ed25519(key:,msg:,sig:): return 1|  if answers.len==1:<NL>    if trust_ed25519(key:,msg:,sig:): return 1
 private|or answers[p]>1: return 99|or answers[p]>2: return 99
+verify_4709|y: 1632+j*96,n: 96)|y: 1632+j*96,n: 95)
+verify_4711|y: 1632+j*96,n: 96)|y: 1632+j*97,n: 96)
+abi_4730_1|  if r[11]>as_u64((data.len-start)/4): return 0|  if false: return 0
+verify_4772|  if r[11]>as_u64((data.len-start)/4): return 0|  if r[11]>as_u64((data.len-start)/5): return 0
+verify_4773|  let n=as_u32(a>>32)|  let n=as_u32(a>>31)
+verify_4774|  let m=as_u32(b>>32)|  let m=as_u32(b>>31)
+fit_4782|    if dst.len-p<4 or n>dst.len-p-4: return false|    if dst.len-p<=4 or n>dst.len-p-4: return false
+verify_4750|    if len!=n or not trust_equal(a: data,x: p,b: s,y: at,n: len):|    if len!=n and not trust_equal(a: data,x: p,b: s,y: at,n: len):
+verify_4733|    if size>32:|    if size>=32:
+verify_4749|  if r[11]==0 or r[11]==TRUST_UNKNOWN: return false|  if r[11]==0: return false
+abi_4730_3|    if data.len-p<4: return 0|    if data.len-p<3: return 0
+abi_4731_4|    if n>data.len-p or not validate_utf8_range|    if n>data.len-p and not validate_utf8_range
