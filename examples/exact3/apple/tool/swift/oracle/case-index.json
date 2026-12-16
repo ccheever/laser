@@ -1,0 +1,199 @@
+{
+  "a_resident_session_is_not_asked_to_keep_turn_records": [
+    "4959b925979e933ea8d8e4ee7501c5fa3ae8bb16cf7205ce10dedd8c19bb92b5",
+    "5374f1cb022097fd5f59a11923165672d1420201c9358eb296395509e41a9d03"
+  ],
+  "a_label_defers_only_to_the_controls_a_product_selects": [
+    "1be7708c7df402783ce20122331d5c37bcd6ac3caa9191e35e68410463e588e9",
+    "61b6871ee91a0d7729262300fbdd414a117abbdb9425f7b9fdab4be9f3779a29",
+    "6ca36ed509685a8f3ef24c294b37b09ce3cf1388e127e4548d7972252d20f115",
+    "b1a8850a423c6ab27cd9fd9534030978c16933500a9d32699feb2d5d0fa2c069",
+    "e14a2b50cf785a6f8efb213eb9118765cd1e00d922cb452402d237f6f86965db",
+    "ecc9728eadff43b64c4c84a22a83534edd9b07de5ab16f37c51b66ff44cff213"
+  ],
+  "only_a_product_with_a_drive_caller_keeps_turn_records": [
+    "066bf1ed2993ed473f7a2f5c9a74d1a3a83bcb0a7fdd110345beee37c5fcbcf9",
+    "0c4bf0a30471a465e8015992cdeda1d4cf143ab84ac71543d00e0b51f9fe8388",
+    "d4e7d8a4a6d0d53e37ae15281b1574b9ae4208ad834aa95b9520f757c155044c"
+  ],
+  "row_recycle_hooks_are_void_without_lists_and_stub_only_unselected_features": [
+    "138078bb42f00ee5beb806de07e4626f3f7407df0f2e81eb74a29f34632cf697",
+    "622f95e1531d8c47e78d99d8d560414d589d8e0b672f49fd885634d59bf785c1",
+    "849a126451ed2c860908915e5a5415c4bde32c38d89fcae63e543da3a75cf20f"
+  ],
+  "ibex_carrier_hooks_are_empty_stubs_until_opted_in": [
+    "138078bb42f00ee5beb806de07e4626f3f7407df0f2e81eb74a29f34632cf697",
+    "c1c417116b4ceea024fb4956eadab60ab73ea8d4ce8d04abbc7acfa742c9de6b",
+    "e62825b9f59f8237761fbabb2c92b734b6a2827ce3cc7ae10471165a74bf7b96",
+    "f897ec498d0ef63768fa09b2eb058da95e6e4a34180101c04c5d3c7d40569a58"
+  ],
+  "delivery_hooks_are_emitted_only_when_opted_in": [
+    "138078bb42f00ee5beb806de07e4626f3f7407df0f2e81eb74a29f34632cf697",
+    "19135d0735ea6460bce55fb40bc0da23d810abc6276271dc7139844d07243128",
+    "39aec42858703cbc32449cac645c1caaf1e900632e9ade57c81f146fbf3ae361"
+  ],
+  "origin_startup_resolves_delivery_before_its_start_and_hands_the_host_to_its_view": [
+    "20da5d164036839ccdc63f7f2fb2e2db51b5ed88ec337aebb36a39bb4e14796c",
+    "8ed9223a74f454b98206373e58899341f8cca9f4fbd5eee0e497d850e03f51cd",
+    "9f0456e94b58bbc4cc8c937606d489855b370c5ac29267540950ecc8b1564ce9",
+    "a2294385a557170eacc3f3cd77567c55bedce1ab72f2fc2672b3fbb0ff0965f7",
+    "bd827fc96528ed282b3530c11bea6d1312c607670a527e90e2bdde9fe98ab5e0",
+    "e6040865702479b906e97acd2ded105422e609d16237518682090ca23f67d11f"
+  ],
+  "gesture_bridge_hooks_are_empty_stubs_until_opted_in": [
+    "6956fd5eaaefe9b1fde474847a9b837a01bca178aa4b71cfb313a05c1a912d92",
+    "a2f64d565aef40b8100fc16609f12a2501d40f4517266d075c719f54ade64505",
+    "a90113000c5c2ab4643ff6a4bdc2a9528b551345dce78c54e836f4492d37c901"
+  ],
+  "tier2_hooks_keep_standalone_glyph_text_interactive_and_control_labels_non_interactive": [
+    "138078bb42f00ee5beb806de07e4626f3f7407df0f2e81eb74a29f34632cf697",
+    "ac6da697d33870625e214c125b33b4a2018b17ea1da89f2306a2fc70a4304ac7"
+  ],
+  "sdui_hooks_are_void_without_surfaces_and_bind_session_bridge_when_selected": [
+    "138078bb42f00ee5beb806de07e4626f3f7407df0f2e81eb74a29f34632cf697",
+    "e539b760cdf0e8bc2f95e52c0d039a09973374ee7f1d5ce3818492f16e556f6d"
+  ],
+  "fold_source_matches_the_selected_sdk": [
+    "2170004bef10790d6680d3fbdce2fa32aff85e80505a5470b8bb992bb33c21da",
+    "31a3d7243b6b5b2f74971671b1b5de67b18e9b9bc665659a2e76fc9dfe1cc8bd",
+    "38157fa32fb42e85f405e395185596214f4ebd143a3a59e50115e888cf3eb224",
+    "6e9dfc662cadbc0923c56d6afa84323b90ee6d5b096a82836eee613fc75e23df",
+    "77434cfe1b8e5fcde29ebabf0d9fa4652c2fdb32448c26d79d3e05ccdf365b03",
+    "8d1d121c149b3a64522728e0b9c2811c5a1e56ac3ca423e1a45def72e2bb6561",
+    "ab6c60a12411603deb6ec9aa437ebe4409931b5a792358155fc545d3cce8e77b",
+    "dde94625e8d2323af6161ad30719c21071f5c5991139e6f02a153a80603ede8e",
+    "f07c9247e51ed59905350a08c5175aaed78ca87118aec37e28388a674f39383d"
+  ],
+  "fold_env_hooks_are_absent_by_default_and_emitted_when_selected_1245": [
+    "138078bb42f00ee5beb806de07e4626f3f7407df0f2e81eb74a29f34632cf697",
+    "40dc786701586d35aed8bb4b3ee222e49c602894211fcac25453398b399d555d"
+  ],
+  "fold_env_selection_omits_hello_and_selects_fold_regions_and_splits_1245": [
+    "aee687d16ea0cd086b2eb535c78233ce97c185124526aeb74523f6f9df65665a"
+  ],
+  "textarea_hooks_are_absent_by_default_and_selected_only_for_textarea_plans_1245_s2": [
+    "2f79f3c4c5e2adee0f1ccd377a192e3bab66d7c63fc7ffac67b93b9e9ff2e8e7",
+    "ef4209acd378512c1a40b00890328da6e8f974cbcb6aaa2154052a44325ba36a"
+  ],
+  "modal_sheet_layout_hook_is_emitted_only_for_sheet_products": [
+    "14e25982b51b2425c5cfe165cedbe6ac58c211f7798ab21a33c025ffdfd5844e",
+    "83846710c90252637faff6a909e592c5e7b131249a6856e4627173e5e6c3e82d"
+  ],
+  "scroll_image_rebalance_hook_emits_for_images_and_appearance_only": [
+    "138078bb42f00ee5beb806de07e4626f3f7407df0f2e81eb74a29f34632cf697",
+    "f1b3a2ae61d2f3ed7ff891606ac2ee006a273b08776d90049cf2f9249113bf36"
+  ],
+  "content_owner_links_follow_keyboard_policy_and_local_reads": [
+    "118a5bae18b7034f8a158da1df97cd3d788121405d972813abd93086d97e5a07",
+    "22706ac2480a93f49f4d8c0635ccb30c07a09290fe86f809d5a32c0f4eae1bcd",
+    "46257426c548c0f0cae9c54f029920c393a0f87b4e3ea66941294838bccac690",
+    "4eae6ef5a93a00bacd0a88d554e4e4124f23a5f0c0759c43191d4dea76eb886a",
+    "b31414649dce8c0e992bd57550536de58a8fdd8827654e9d7ca2a09ff5e866dc"
+  ],
+  "window_padding_refreshes_for_viewport_samples_without_a_controller_report": [
+    "3c92d40bb642db17b02714cdfa25155ae14cc9ea37e0a29bbb1870dc2ba0161c",
+    "8ede92267cc25f6a13dd3c7ba48178ec1bc620509a64f896c1d6f4b7d8976cf3",
+    "cb0583589293ccec907da96b266b4c03123dd721e2de23a9d821cdfeef6fe1c4"
+  ],
+  "only_dynamic_padding_selects_clearance_without_a_new_scene": [
+    "19a79a6adbbf63e8b08d3e83d9fe6d33552a90c57b2892043d901e08e4930226",
+    "1ae64e5849432401907925d309a0c0e54658d727dda291250fa3e941a2c282e5",
+    "3eec69574170fe2112548a37fabd91d313d083dd4bed9a78b6ff92f1ecac1c5b",
+    "698f93b73c1c346c2600591dcde3dca5fe1e12c97a1516a7ca6bd05fd5dd39f1"
+  ],
+  "keyboard_host_hooks_are_absent_by_default_and_emitted_only_by_use": [
+    "138078bb42f00ee5beb806de07e4626f3f7407df0f2e81eb74a29f34632cf697",
+    "794df5f59d88db6defd12d5823f038687f184ce7c9b37610f4059019fbb68fa5",
+    "98f7d200a2039f277a9e7255942969c32bc9f3c72b3e66330d23e20345bb209c",
+    "ee292762dd305a3b109396e449116b2412bf68980be797353cabac3732bf49be"
+  ],
+  "image_load_hooks_ignore_iframes_and_unbound_images": [
+    "4606dbc2f96ea594bf238ecb7fa3563cbbf97960ed99960ee75435d2946dc9ab",
+    "f792ed19c9649285280bca6948a1971d38ba9a6ec2e4dafc10047fcb61a4b796"
+  ],
+  "fit_sheet_keeps_owner_and_refreshes_its_measurement_only_on_selected_routes": [
+    "0a9820d5949f17977c0cf426021b4a36f8ae1a17fb4c43a9d56e2f4d7c6d5ce9",
+    "1ca99d7ff80891f8ff1ec7bba8c87050dae1cae231fd8cd6271e47d678d30e4c",
+    "7f2fab7ed882abd3952c5c9111e60242d4834a21e7061d7ee2421f58bede2acb",
+    "bc644bc9f77ad50ce99707da9130954a41265c75134490d43cf82a8dcf37e1c2"
+  ],
+  "box_shadow_transform_hook_is_emitted_only_when_selected": [
+    "138078bb42f00ee5beb806de07e4626f3f7407df0f2e81eb74a29f34632cf697",
+    "9190ad27372dd611795e3b2f8dbfbec4a729f7f7522814f7296454d3e0ffe22a"
+  ],
+  "images_select_native_extension_and_symbol_colors_independently": [
+    "22a230fd67a06832c882d6468c3d6f386fe1137f452c561f415bcb381d299b68",
+    "4606dbc2f96ea594bf238ecb7fa3563cbbf97960ed99960ee75435d2946dc9ab",
+    "daa9d18a267fe0d4c4b70fc47d8f27bbccdc555342d31d7fbf7ae6d342f24414"
+  ],
+  "route_clearance_selects_keyboard_reports_even_without_an_explicit_widget": [
+    "31685f81e73680e3bcb46c71e7eb221139957ad81433d68233213bcba0cc6ce5"
+  ],
+  "bar_faces_need_both_native_chrome_and_box_paint": [
+    "138078bb42f00ee5beb806de07e4626f3f7407df0f2e81eb74a29f34632cf697",
+    "559230cff5ee507b9bc4669a14e9054ecbaf34ce5a9c51f1d8320b6a2e8427d6",
+    "a2f64d565aef40b8100fc16609f12a2501d40f4517266d075c719f54ade64505"
+  ],
+  "only_header_candidates_link_pinning": [
+    "9a5548141391f576cd255a60d256457a84fb35c02f1779cd03f20d31d40962bb",
+    "a2f64d565aef40b8100fc16609f12a2501d40f4517266d075c719f54ade64505"
+  ],
+  "header_search_selects_the_uikit_editor_only_for_routed_search_fields": [
+    "4396f00afb75f5511c697b4abd2c74f93cf3421e351ea7690f504847a96ed1f0",
+    "541e0cc35a6d6a60507267162c02c82abedeb73aa8e9b02cd227f82a75f514a7"
+  ],
+  "detail_search_links_the_result_controller_only_when_requested": [
+    "246afaa0d87fdc3c6abcf6e6b7f69ba41e917d3bf58c9529cba807cd9904f4cc",
+    "a87e050b234557e17960555d7586ef72592a0cbfbaf159341fccda517a492c8e"
+  ],
+  "inspector_adds_a_split_container_and_owner_sampling_only_when_requested": [
+    "09355049bd012d6aac11fc394aba149516fa07cb9f331c0156f1dc5ae090f5ad",
+    "4214568b6a81809c2b46069d68abfc4d4b8f23b97ac0dae872e7ace04f4af43a"
+  ],
+  "scroll_indicator_settings_select_the_native_writer": [
+    "8bf9e880db6ddceefc0a8c7efef4d834bb5d39f06571323a48b26c8dbf354b9c",
+    "c72b3472cc562e8e0f12716e8bdeece26415475a55b9aaf7f4cc9ff1bbf69b59"
+  ],
+  "plain_scroll_selects_reports_only_with_a_listener": [
+    "138078bb42f00ee5beb806de07e4626f3f7407df0f2e81eb74a29f34632cf697",
+    "b10969f3b5b505c20941ea83653ca5d2cbcb9c2b5aa06e59e45bf0dc5df4ba3e",
+    "c08d0a9acc09e0bd03468ca7a2022c9474f479cdfd1552ad95be8fb6da30b0af"
+  ],
+  "draggable_link_is_opt_in": [
+    "a981e2802f89369ee5e061da04e5307d8bbe0ceb45f45e9bcb176190c65e65dd",
+    "b8087bc5763d13eaff2eaa5b5ed0eae5d8fdeea79c87482e8dfd1b6cf481b403"
+  ],
+  "local_drop_requires_a_destination_and_a_source": [
+    "b140d94b44555e140a4bcede8e6f2f5ac1aedb27a317eb404abd066c5a075c44"
+  ],
+  "spring_link_behavior_is_opt_in": [
+    "40aa2813781016d9ea38244dc334ea3c033f954453dc236f2526d3a51c6ffb42",
+    "a981e2802f89369ee5e061da04e5307d8bbe0ceb45f45e9bcb176190c65e65dd"
+  ],
+  "reorder_reads_applied_credit_only_with_scroll_padding": [
+    "1ae64e5849432401907925d309a0c0e54658d727dda291250fa3e941a2c282e5",
+    "2675bf205b32c20a6c7ddc800400207771fa86d81e509abdf02888062976d3d6",
+    "2cfd5038626839f264dc4857d742952ef9f25e3c18d3666b3a49cfb25461fdb8",
+    "3daf9ed0f5a3c6bfc20ffb4bd0a1394d77eba17299139201d6599a9b8390f4fe",
+    "56f22f575adeddf64f96d8937b5858be4983da681ed8cdd5fb7d110a27c24cc3",
+    "66f63e425a2f162127f4c0b8d73931de72c5ae28e41b80ed24af6d74658c097b",
+    "a2da11cedd38bbac8a43cf5bbf3ffe81387da8c696c8596ee5fc8d07093fb5f0",
+    "a5cf51c0b7fece706081a92971aee5d193b4ca4334a14c53808653d882fc956f",
+    "b8c608e9eee3f5577ad6331e8df2eb8c4592e9b153862a20912eb11ce87db6f3",
+    "b9954a372b37dac2f173ff4cde7e695c4578db54ec829c2da71239acbc501067",
+    "c14be8af1f57e3864c902d50723c2383f2460a48e9837dbf1d27ef79722fc0a5",
+    "c344a6a3a6ef559500f8e9fa019bc43dd0a5d195af9a0c0c6bd2a9c3d69dd436",
+    "d2c99c41050603fcd6625799885c822fa7a9590e347166aa2a25fe874bca160f",
+    "d6d5f5af301c5d28a1a2982e9ea4c9b88fd1d52079569fcf974277a35ffea4c2"
+  ],
+  "container_automation_hooks_prune_all_uiview_containers_and_support_scroll_only_seed": [
+    "138078bb42f00ee5beb806de07e4626f3f7407df0f2e81eb74a29f34632cf697",
+    "47de63d7688a6436e5da2727d6f342f86e2f6c60503878724465f8b196fb1677",
+    "78996325f1199000ceda352ed9a81ddae7c0dc849ff26bda4192ef00aa7cc09e",
+    "f8b100b6a558af984c92f7e67de1d35ed26904d3ff9fd26851f45f3be5687f0c"
+  ],
+  "motion_hooks_are_emitted_only_when_selected": [
+    "138078bb42f00ee5beb806de07e4626f3f7407df0f2e81eb74a29f34632cf697",
+    "600a97bef55b170bddc2bb0be9c012595ccd8028cc36767bbc11833800bdb98d"
+  ]
+}

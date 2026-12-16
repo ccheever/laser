@@ -105,7 +105,7 @@ def main():
     assert rust==Path('oracle/catalogue.txt').read_text()
     edge_count=edges.collect(tool,copy,run,False)
     hooks=harvest(tree,work,copy,tool,commands,False)
-    evidence['reference']=dict(catalogue=len(rust.splitlines()),edges=edge_count,hooks=hooks,
+    evidence['reference']=dict(catalogue=len(rust.splitlines()),edges=edge_count,**hooks,
         harvested=int(re.search(r'test result: ok\. (\d+) passed',(work/'capture.log').read_text())[1]))
     write(evidence)
     evidence['rung2']=differential(work,laser,run,src,sdk)

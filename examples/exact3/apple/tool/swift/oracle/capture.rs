@@ -1,9 +1,11 @@
 #[cfg(test)]
+thread_local!{static SWIFT_CASE:std::cell::Cell<&'static str>=const{std::cell::Cell::new("")};}
+#[cfg(test)]
 fn save(row: serde_json::Value) {
     use std::io::Write;
     let path = std::env::var_os("SWIFT_TRACE").unwrap();
     let mut f=std::fs::OpenOptions::new().create(true).append(true).open(path).unwrap();
-    writeln!(f,"{row}").unwrap();
+    SWIFT_CASE.with(|t|writeln!(f,"{}\t{row}",t.get()).unwrap());
 }
 
 #[cfg(test)]

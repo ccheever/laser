@@ -9,7 +9,8 @@ def approvals(build):
     return dict(approved=approved,residual=total-approved)
 
 def differential(work,laser,run,src,sdk,extra=''):
-    cases=tests()+'\n'+extra
+    import cases as fixtures
+    cases=tests()+'\n'+fixtures.tests()+'\n'+extra
     (work/'survey.lsrk').write_text(src+'\n'+cases)
     count=cases.count('pub fn test_at_')
     env=dict(os.environ,SDKROOT=str(sdk)) if sdk and sdk.exists() else os.environ

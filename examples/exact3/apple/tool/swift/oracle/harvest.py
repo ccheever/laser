@@ -1,6 +1,7 @@
 import os,json,subprocess,shutil,gzip
 from pathlib import Path
 from interface import shared
+import cases
 
 def reset(tree,tool):
     for name in ('swift_hooks','swift_hooks_tests','row_raster','images','sdui'):
@@ -15,6 +16,7 @@ def harvest(tree,work,copy,tool,commands,record):
     for name in ('swift_hooks_tests','row_raster'):
         p=root/(name+'.rs')
         src=p.read_text()
+        if name=='swift_hooks_tests': src,names=cases.instrument(src)
         at=src.index('#[cfg(test)]') if name=='row_raster' else 0
         p.write_text(src[:at]+src[at:].replace('.emit_host_hooks(','.trace_host(').replace('.emit(','.trace_emit('))
     p=root/'swift_hooks.rs'
@@ -31,13 +33,9 @@ def harvest(tree,work,copy,tool,commands,record):
     if p.returncode:
         print((work/'capture.log').read_text()[-2800:])
         raise SystemExit(p.returncode)
-    rows=sorted(set(trace.read_bytes().splitlines()))
-    payload=b'\n'.join(rows)+b'\n'
-    fixture=Path('oracle/hooks.jsonl.gz')
-    if record: fixture.write_bytes(gzip.compress(payload,mtime=0))
-    assert payload==gzip.decompress(fixture.read_bytes())
-    print(len(rows),'distinct reference vectors')
-    return len(rows)
+    observed=cases.collect(trace,names,record)
+    print(observed,flush=True)
+    return observed
 if __name__=='__main__':
     work=Path(os.environ['TMPDIR'])
     harvest(Path(os.environ['RUST_TREE']),work,work/'exact3',work/'exact3/apple/tool',[],True)
