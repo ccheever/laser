@@ -37,3 +37,7 @@ See joined.json for the compiler output and source digest.
 The source test overlay is deliberately local. Retain the stock Swift
 ceiling and vector fixture failures in the crate comparison. The pinned
 apple-images control also repeats the height attribute before projection.
+
+A control using the same writer order with sources omitted reproduced
+the NumDecimal diagnostic. See the without_sources entry in joined.json.
+The K replay passed with RUST_TREE set to a nonexistent path.

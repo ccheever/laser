@@ -161,3 +161,20 @@ least that entry's changed answer, which the checker rejects. The
 immutable image-edge literal has its own byte comparison. This experiment
 shows that the probes observe K results. It does not imply that each
 untouched acceptance test reaches every one of those entries.
+
+## Outcome
+
+[observed] All 298 Rust vectors and 18 additional K tests passed on
+optimized native, ASan with UBSan, Pilot and Wasm. An independent
+`./check.sh replay` with a nonexistent RUST_TREE and fresh work
+directory reproduced the 316 results. Production Lean approved 280
+of 387 sites. The 107 remaining checks execute at runtime. The admission
+mutation failed on 32 cases. Of 259 seeded changes across eight files,
+258 were refused. The lone equivalent guard is in mutation-survivors.tsv.
+A final prefix-only match cannot consume the required nonempty suffix.
+
+[observed] The lead build joined all 259 files in selection,
+catalogue_inputs and sources. The 14-group attempt hit duplicated
+numeric declarations. Repeating it without sources produced the same
+NumDecimal conflict. No source in this group declares that type.
+The compiler and other groups remain unchanged.

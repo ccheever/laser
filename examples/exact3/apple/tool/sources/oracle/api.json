@@ -1,9 +1,9 @@
 {
-  "inputs": "74a026c22fe964670823b49d164991e73c71049fea7654d6fc0c855910c36a7a",
-  "results": "a4946d485243b583f7adc611e44fb4799aeb00b77fcd71bd40b1f0632c3c6831",
+  "inputs": "98662e54bdbbcf37faee7dc44a29a0b3c86a47a7167e25dd41004ce463bd5097",
+  "results": "e0897b08e298a5b3cbad517341b9a7ff9283d0c30094555679d4f9ec46fa57de",
   "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exit": 1,
   "summary": [
-    "  SURVIVED api.lsrk:73  `false` -> `true`   if not at_sources_append(edit buf: renamed, limit:, data: line.tail(p).take(k-p)): return false"
+    "  SURVIVED api.lsrk:49  `<` -> `<=`   if line.len-i<prefix.len or not line.eq_at(i,prefix): continue"
   ]
 }

@@ -11,5 +11,23 @@
     "approved": 8437,
     "residual": 4969,
     "files": 259
+  },
+  "without_sources": {
+    "groups": [
+      "controls",
+      "diagnostics",
+      "symbols",
+      "ordering",
+      "selection",
+      "seeds",
+      "catalogue_inputs",
+      "world",
+      "packages",
+      "haptics",
+      "devices",
+      "canvas",
+      "catalogue"
+    ],
+    "first_diagnostic": "apple_join.lsrk: K line 36740: [LSR0102] duplicate type `NumDecimal`"
   }
 }

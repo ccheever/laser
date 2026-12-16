@@ -9,7 +9,7 @@
     "./reference",
     "laser test replay.lsrk --json --native-timeout-ms 3600000 --pilot-fuel 100000000",
     "laser build replay.lsrk --release --lean --target=wasm32 -o cases.wasm",
-    "node ../oracle/wasm.js cases.wasm 315",
+    "node ../oracle/wasm.js cases.wasm 316",
     "laser test fault.lsrk --json --native-timeout-ms 3600000 --pilot-fuel 100000000",
     "cargo build --offline --locked -p exact-apple-tool --lib --message-format=json",
     "rustc --edition=2021 -O generated.rs (Cargo artifact paths)",
@@ -38,7 +38,7 @@
     "image_control CompileError { pass: \"syntax\", id: \"syntax-duplicate-attr\", message: \"attribute `height` appears twice on the same element\", span: Span { line: 31, col: 15, end_col: 21, source_id: 0 }, file: None, related: [] }"
   ],
   "native": {
-    "tests": 315,
+    "tests": 316,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -46,13 +46,13 @@
     ]
   },
   "wasm": {
-    "approved": 1714,
+    "approved": 1716,
     "residual": 107,
-    "passed": 315
+    "passed": 316
   },
   "scene_seed_refusals": 32,
   "vectors": 298,
-  "sha256": "7a0ff98397f51add56543027ba4f6099907158fab7af809d15771bf91327b6b5",
+  "sha256": "c854f395c1f6a800941a7e34c43f0476b427adebb4e41e7342f3d86ccfa3ec74",
   "generated": {
     "inputs": 1000000,
     "invalid_utf8": 249856,
@@ -89,7 +89,8 @@
     "control_lean": {
       "approved": 281,
       "residual": 107
-    }
+    },
+    "constant_bytes": 3626
   },
   "mutations": {
     "scene_headers": {
@@ -137,15 +138,15 @@
       "refused": 4
     },
     "api": {
-      "inputs": "74a026c22fe964670823b49d164991e73c71049fea7654d6fc0c855910c36a7a",
-      "results": "a4946d485243b583f7adc611e44fb4799aeb00b77fcd71bd40b1f0632c3c6831",
+      "inputs": "98662e54bdbbcf37faee7dc44a29a0b3c86a47a7167e25dd41004ce463bd5097",
+      "results": "e0897b08e298a5b3cbad517341b9a7ff9283d0c30094555679d4f9ec46fa57de",
       "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "exit": 1,
       "summary": [
-        "  SURVIVED api.lsrk:73  `false` -> `true`   if not at_sources_append(edit buf: renamed, limit:, data: line.tail(p).take(k-p)): return false"
+        "  SURVIVED api.lsrk:49  `<` -> `<=`   if line.len-i<prefix.len or not line.eq_at(i,prefix): continue"
       ],
       "seeded": 40,
-      "refused": 38
+      "refused": 39
     },
     "recipes": {
       "inputs": "027d98f04db254fbc727f78dc5b910b43959c633380a12693ad1a3ad9946a5e4",
@@ -181,28 +182,7 @@
       "refused": 30
     }
   },
-  "unresolved_mutations": [
-    {
-      "file": "api.lsrk",
-      "line": "49",
-      "class": "1",
-      "was": "<",
-      "became": "<=",
-      "result": "SURVIVED",
-      "seconds": "3",
-      "source": "if line.len-i<prefix.len or not line.eq_at(i,prefix): continue"
-    },
-    {
-      "file": "api.lsrk",
-      "line": "73",
-      "class": "1",
-      "was": "false",
-      "became": "true",
-      "result": "SURVIVED",
-      "seconds": "4",
-      "source": "if not at_sources_append(edit buf: renamed, limit:, data: line.tail(p).take(k-p)): return false"
-    }
-  ],
+  "unresolved_mutations": [],
   "rung1": {
     "command": "laser build sources.lsrk --release --lean --static-lib libsources.a --emit-abi abi",
     "approved": 280,
@@ -211,7 +191,7 @@
   "rung2": {
     "vectors": 298,
     "native": {
-      "tests": 315,
+      "tests": 316,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -219,9 +199,9 @@
       ]
     },
     "wasm": {
-      "approved": 1714,
+      "approved": 1716,
       "residual": 107,
-      "passed": 315
+      "passed": 316
     },
     "seeded": 32
   }
