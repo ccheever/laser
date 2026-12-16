@@ -12,6 +12,10 @@ fi
 for f in "$@"; do
     code=0
     report="$TMPDIR/$f.tsv"
+    if python3 oracle/sweeps.py reuse "$f"; then
+        cp "oracle/sweeps/$f.tsv" "$report"
+        continue
+    fi
     : > "$report"
     kmutate "$f" --jobs "${EC_JOBS:-2}" --root "$PWD" --run 'python3 oracle/faults.py '"$f" --out "$report" || code=$?
     if (( code != 0 )); then
