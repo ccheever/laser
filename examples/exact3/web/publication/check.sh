@@ -23,3 +23,6 @@ if [[ "$mode" == k ]]; then
 elif [[ "$mode" == bench ]]; then
   python3 -B oracle/footprint.py
 fi
+if [[ "$mode" == check ]]; then
+  python3 -B oracle/mutation_inputs.py
+fi

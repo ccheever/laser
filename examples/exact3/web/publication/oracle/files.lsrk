@@ -12,7 +12,11 @@ pub fn test_web_publication_collect_files() -> bool:
 	if n!=as_i64(expected.len) or split[0]!=40 or not buf.as_slice().eq_at(0,expected): return false
 	if web_publication_collect(assets: b"", table: b"", routes: b"", pages: a, has_table: false, snapshot: false, embedded: true, edit cut: split.as_mut_slice(), edit dst: buf.as_mut_slice())!=10 or split[0]!=10 or not buf.as_slice().eq_at(0,a): return false
 	if web_publication_collect(assets: b"", table: b"t", routes: b"", pages: b"", has_table: true, snapshot: false, embedded: false, edit cut: split.as_mut_slice(), edit dst: buf.as_mut_slice())!=20: return false
-	return buf.as_slice().eq_at(0,b"\x0b\x00\x00\x00routes.json\x01\x00\x00\x00t")
+	if not buf.as_slice().eq_at(0,b"\x0b\x00\x00\x00routes.json\x01\x00\x00\x00t"): return false
+	// An emitted routes.json replaces the table without a duplicate frame.
+	let override=b"\x0b\x00\x00\x00routes.json\x01\x00\x00\x00p"
+	if web_publication_collect(assets: override, table: b"t", routes: b"", pages: override, has_table: true, snapshot: false, embedded: true, edit cut: split.as_mut_slice(), edit dst: buf.as_mut_slice())!=20: return false
+	return split[0]==20 and buf.as_slice().eq_at(0,override)
 
 pub fn test_web_publication_snapshot_files() -> bool:
 	var buf: FixedArray[u8,128]=fixed_new()
@@ -45,6 +49,8 @@ pub fn test_web_publication_document_files() -> bool:
 	var cut: FixedArray[u32,1]=fixed_new()
 	let a=b"\x01\x00\x00\x00a\x00\x00\x00\x00"
 	let t=b"\x01\x00\x00\x00a\x01\x00\x00\x00\x01"
+	if web_publication_seal(flat: a, documents: a, tabs: t.take(9), root: b"", fragment: true, edit cut: cut.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	if web_publication_seal(flat: a, documents: a, tabs: b"\x01\x00\x00\x00\xff\x01\x00\x00\x00\x00", root: b"", fragment: true, edit cut: cut.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
 	if web_publication_seal(flat: b"", documents: a, tabs: b"", root: b"", fragment: false, edit cut: cut.as_mut_slice(), edit dst: dst.as_mut_slice())!= -5: return false
 	if web_publication_seal(flat: a, documents: a, tabs: b"", root: b"", fragment: false, edit cut: cut.as_mut_slice(), edit dst: dst.as_mut_slice())!=23 or not dst.as_slice().eq_at(9,b"</body></html>"): return false
 	if web_publication_seal(flat: a, documents: a, tabs: b"", root: b"", fragment: true, edit cut: cut.as_mut_slice(), edit dst: dst.as_mut_slice())!=9: return false
@@ -91,6 +97,7 @@ pub fn test_web_publication_provenance_files() -> bool:
 	if web_publication_provenance(flat: b"", hash: b"h", fields: b"/af", ranges: r.as_slice().take(6), development: true, edit_only: false, edit dst: dst.as_mut_slice())!= -3: return false
 	if web_publication_provenance(flat: b"", hash: b"h", fields: b"/af!", ranges: r.as_slice(), development: true, edit_only: false, edit dst: dst.as_mut_slice())!= -3: return false
 	if web_publication_provenance(flat: b"", hash: b"h", fields: b"/a", ranges: r.as_slice(), development: true, edit_only: false, edit dst: dst.as_mut_slice())!= -3: return false
+	if web_publication_provenance(flat: b"", hash: b"h", fields: b"\xffaf", ranges: r.as_slice(), development: true, edit_only: false, edit dst: dst.as_mut_slice())!= -2: return false
 	r[0]=3
 	if web_publication_provenance(flat: b"", hash: b"h", fields: b"/af", ranges: r.as_slice(), development: true, edit_only: false, edit dst: dst.as_mut_slice())!= -3: return false
 	// A URL may be empty. All three spans can legitimately start at

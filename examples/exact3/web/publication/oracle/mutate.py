@@ -64,6 +64,10 @@ if len(sys.argv)>2:
     before,after=sys.argv[2:4]
     assert s.count(before)==1
     s=s.replace(before,after)
+if os.getenv('PUBLICATION_FAST'):
+    import fast
+    fast.run(src,s)
+    sys.exit()
 src.write_text(s)
 p=subprocess.run([os.environ['LASER'],'test',src,'--json'],stdout=subprocess.PIPE,text=True)
 r=json.loads(p.stdout)

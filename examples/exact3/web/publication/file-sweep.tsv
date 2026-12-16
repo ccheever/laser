@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+files.lsrk	17	1	<	<=	refused	1	for i in 1..<rows.len:
+files.lsrk	18	1	web_publication_cmp(data:, rows:, a: i-1, b: i)>=0	true	SURVIVED	36	if web_publication_cmp(data:, rows:, a: i-1, b: i)>=0: ordered=false
+files.lsrk	26	1	<	<=	refused	37	while start<rows.len:
+files.lsrk	28	1	<	<=	SURVIVED	26	if width<rows.len-start: mid=start+width
+files.lsrk	49	1	not rows.pop()	false	refused	36	if not rows.pop(): return false
+files.lsrk	50	1	true	false	refused	6	return true
+files.lsrk	58	1	<	<=	refused	12	if data.len-at<8: return -3
+files.lsrk	81	1	false	true	refused	13	if dst.len-pos<8: return false
+files.lsrk	99	1	not	(removed)	refused	6	if not web_publication_frame(path: key, body: data.tail(f.body).take(f.body_len), edit pos:, edit dst:): return -1
+files.lsrk	111	1	web_publication_files_before(data:, path:, rows:, edit cursor:, edit pos:, edit dst:)<0	true	refused	11	if web_publication_files_before(data:, path:, rows:, edit cursor:, edit pos:, edit dst:)<0: return -1
+files.lsrk	117	1	<	<=	SURVIVED	34	if n<0: return n
+files.lsrk	129	1	not web_publication_put(edit dst:, edit pos:, text: b":")	false	refused	13	if not web_publication_put(edit dst:, edit pos:, text: b":"): return -1
+files.lsrk	149	1	a<0	true	refused	9	if a<0: return a
+files.lsrk	161	1	<	<=	SURVIVED	35	if order<0:
+files.lsrk	163	1	not web_publication_frame(path: b"routes.json", body: table, edit pos:, edit dst:)	false	refused	8	if not web_publication_frame(path: b"routes.json", body: table, edit pos:, edit dst:): return -1
+files.lsrk	165	1	web_publication_files_before(data: assets, path:, rows: index, edit cursor:, edit pos:, edit dst:)<0	false	refused	9	if web_publication_files_before(data: assets, path:, rows: index, edit cursor:, edit pos:, edit dst:)<0: return -1
+files.lsrk	220	1	c<0	false	SURVIVED	29	if c<0: return c
+files.lsrk	247	1	web_files_insert(edit index: names, edit bytes: keys, path:, content: b"")==web_files_none()	true	refused	1	if web_files_insert(edit index: names, edit bytes: keys, path:, content: b"")==web_files_none(): return -4
+files.lsrk	250	1	web_publication_tail(data: flat, rows: index, cursor:, edit pos:, edit dst:)<0	true	refused	5	if web_publication_tail(data: flat, rows: index, cursor:, edit pos:, edit dst:)<0: return -1
+files.lsrk	264	1	and	or	refused	7	if not edit_only and not embedded and web_publication_find(rows: index, data: flat, path: b"404.html")==web_files_none():
+files.lsrk	266	1	not web_publication_push(edit buf: fields, text: b"Not found")	true	refused	8	if not web_publication_push(edit buf: fields, text: b"Not found"): return -4
+files.lsrk	276	1	not	(removed)	refused	7	if not html.fill(web_publication_room(maximum: as_u64(lang.len)*6+1024, capacity: dst.len),0): return -4
+files.lsrk	289	1	<	<=	refused	8	if n<0: return n
+files.lsrk	290	1	not	(removed)	refused	10	if not web_publication_put(edit dst:, edit pos:, text: b",\"start\":"): return -1
+files.lsrk	290	1	not web_publication_put(edit dst:, edit pos:, text: b",\"start\":")	false	refused	10	if not web_publication_put(edit dst:, edit pos:, text: b",\"start\":"): return -1
+files.lsrk	291	1	not web_publication_number(edit dst:, edit pos:, x: row[3])	true	refused	8	if not web_publication_number(edit dst:, edit pos:, x: row[3]): return -1
+files.lsrk	293	1	not	(removed)	refused	10	if not web_publication_number(edit dst:, edit pos:, x: row[4]): return -1
+files.lsrk	293	1	not web_publication_number(edit dst:, edit pos:, x: row[4])	true	refused	7	if not web_publication_number(edit dst:, edit pos:, x: row[4]): return -1
+files.lsrk	294	1	not web_publication_put(edit dst:, edit pos:, text: b",\"line\":")	true	refused	6	if not web_publication_put(edit dst:, edit pos:, text: b",\"line\":"): return -1
+files.lsrk	295	1	not	(removed)	refused	13	if not web_publication_number(edit dst:, edit pos:, x: row[5]): return -1
+files.lsrk	295	1	not web_publication_number(edit dst:, edit pos:, x: row[5])	false	refused	10	if not web_publication_number(edit dst:, edit pos:, x: row[5]): return -1
+files.lsrk	311	1	not	(removed)	refused	9	if not web_publication_push(edit buf: data, text: key.as_slice()): return -4
+files.lsrk	313	1	not	(removed)	refused	5	if not web_publication_push(edit buf: data, text: value.as_slice().take(as_u32(n))): return -4
+files.lsrk	326	1	row[0]<as_u64(at) or row[1]<row[0] or row[2]<row[1] or row[2]>as_u64(fields.len)	false	refused	10	if row[0]<as_u64(at) or row[1]<row[0] or row[2]<row[1] or row[2]>as_u64(fields.len): return -3
+files.lsrk	331	1	<	<=	refused	11	if result<0: return result
+files.lsrk	333	1	at!=fields.len	true	refused	6	if at!=fields.len: return -3
+files.lsrk	334	1	not web_publication_sort(data: data.as_slice(), edit rows: elements)	false	refused	11	if not web_publication_sort(data: data.as_slice(), edit rows: elements): return -4
+files.lsrk	339	1	not web_publication_put(edit dst:, edit pos:, text: b",\"elements\":")	true	refused	11	if not web_publication_put(edit dst:, edit pos:, text: b",\"elements\":"): return -1
+files.lsrk	341	1	n<0	false	SURVIVED	35	if n<0: return n
+files.lsrk	354	1	not	(removed)	refused	6	if not json.fill(web_publication_room(maximum: cap, capacity: dst.len),0): return -4
