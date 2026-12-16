@@ -37,6 +37,11 @@ def install(lower):
     }''')
     a.write_text(a.read_text()+'\n'+(here/'input.rs').read_text()+(here/'leaves.rs').read_text())
     use_leaves(lower/'anatomy/library.rs',3)
+    platform=lower/'anatomy/platform.rs'
+    text=platform.read_text()
+    start=text.index('    fn viewport(')
+    end=text.index('\n    }',start)+6
+    platform.write_text(text[:start]+(here/'viewport.rs').read_text()+text[end:])
     slot=lower/'anatomy/slot.rs'
     use_leaves(slot,1)
     text=slot.read_text()

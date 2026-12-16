@@ -11,11 +11,11 @@ def stage(tree, work, here):
     def array(text,name):
         pos=text.index(name)
         return text[pos:text.index('];',pos)+2]+'\n'
-    (work/'platform.rs').write_text((path/'anatomy/platform.rs').read_text())
+    (work/'platform.rs').write_text((path/'anatomy/platform.rs').read_text()+'\n'+(here/'viewport_cases.rs').read_text())
     (work/'private.rs').write_text(
         'use exact_kernel_style::StyleId;\n'
         'use contract_syntax::{Attr,Component,Expr,Node,Span};\n'
-        'use contract_lower::LowerError;\nmod platform;\n'
+        'use contract_lower::LowerError;\nmod platform;\npub fn viewport_cases() { platform::viewport_cases() }\n'
         'mod controls {use exact_kernel_style::StyleId;\n'
         +array(controls,'const NATIVE_ROWS:')+item(controls,'pub(crate) fn native_row(')+'}\n'
         +'use contract_lower::params; use contract_syntax::File;\n'

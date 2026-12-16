@@ -243,3 +243,13 @@ each list with the current overrides and binds the last declaration
 in the shared class index. This costs a pass over even unselected
 styles per chain node. It avoids keeping aliases into an earlier job.
 The full visitor and the kernel fold remain outside this comparison.
+
+## Viewport expressions
+
+The private Scan visitor is compiled directly from the reference.
+Fifty-six inputs vary the incoming held set, repeated function names,
+absent arguments, match arm scopes, nested let shadowing and choices.
+K uses the incoming binding on the body or some arm to find the
+initializer through the expansion index. A monotone pass handles
+forward child references and earlier binding values in the same tree.
+This comparison excludes statement publication and provider discovery.

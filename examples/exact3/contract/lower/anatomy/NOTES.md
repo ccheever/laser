@@ -56,3 +56,11 @@ chain walk please supply Node and Use child lists, SVG tag context,
 the style target and shorthand components, and per-tuple and per-scale
 kernel results for the current and previous Folding. Each class span
 is currently a handle into the borrowed declaration list.
+
+For platform.rs the shared visits index each expression evaluated
+by Scan::viewport. Bindings point at the introducing edge. K selects
+the defining operand and the applicable function return arguments.
+The remaining file producer must supply checked component uses,
+resources, action parameters, scoped statements and view child lists,
+with original span and package for each read. The current incoming
+held set and function summaries are still constructed in Rust.
