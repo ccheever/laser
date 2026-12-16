@@ -66,7 +66,7 @@ workspace path comparator. All libraries use the generated Rust ABI.
 
 | Module | K decisions | Retained Rust responsibilities |
 |---|---|---|
-| entry_file | Root containment, canonical before raw overlay, policy dispatch and each child or leaf request | Opening and canonicalizing, missing-parent fallback, host handles, read errors and payloads |
+| entry_file | Root containment, overlay key identity and priority, missing leaf join, policy dispatch and each child or leaf request | Opening and canonicalizing, host handles, missing-parent requests, read errors and payloads |
 | helpers | Status and intrinsic lookup, use descriptions and diagnostic row assembly | Plan roster, declarations, choices, related locations, messages and conversion to CompileError |
 | home | Package boundary, manifest containment, slash normalization and prefix | Ancestor enumeration, canonicalization, lossy conversion, JSON and linked-root identity |
 | library | Private design admission, JSON exports, self subpaths, deepest owner, cache lookup, alias selection and ordering | File reads, syntax payloads and re-export recursion |
@@ -83,8 +83,8 @@ stream fields beyond one u32 loan. This rules out production adoption.
 
 ## Evidence scope
 
-The test harness has 623 lines of Rust and 1272 lines of Python outside
-the adapter. The adapter has 350 Rust lines and 286 Python lines,
+The test harness has 623 lines of Rust and 1292 lines of Python outside
+the adapter. The adapter has 367 Rust lines and 283 Python lines,
 including the replacement fragments embedded in install.py. These
 figures exclude generated bindings, vectors, shared CLI utilities,
 the shell entry point and all K. None count toward port coverage.

@@ -37,6 +37,11 @@ CliLoadedUnit for the existing CliRefused row. The graph owner needs
 to append and truncate its diagnostics, hidden names and data_words
 as a unit on rollback. A copied batch cannot encode that transition.
 
+For [entry_file](repro/entry_file.lsrk), please supply a
+CliHeldEntry with directory, root, path and key as u32 IDs. The
+directory must be a live, single-use handle through read completion.
+Use the existing CliEntrySource only for the resolved key and text.
+
 ## Join and remaining dependencies
 
 Import the packed input routines in [order](order) and the separate

@@ -128,6 +128,8 @@ def main():
     entry_controls()
     trace()
     compare(stock,adapted,evidence['rungs']['3'][-1])
+    from entry_test import check as entry_test
+    entry_test()
 
 
 if __name__=='__main__':

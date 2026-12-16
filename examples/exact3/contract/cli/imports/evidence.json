@@ -2925,6 +2925,24 @@
         "exit": 8
       },
       {
+        "name": "entry_cli_path_join",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_path_join",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_path_join",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_path_join",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_path_join",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_path_join",
+        "exit": 8
+      },
+      {
         "name": "entry_cli_prepare_members",
         "cwd": "$WORK",
         "command": "./entry_controls control cli_prepare_members",
@@ -4294,6 +4312,27 @@
             "cli_scope_of"
           ]
         }
+      },
+      {
+        "name": "entry_capture",
+        "cwd": "$WORK/tree",
+        "command": "cargo test --offline --locked -p contract --lib -- --exact sources::entry_file::tests::a_validated_entry_cannot_be_redirected_before_its_read",
+        "env": {
+          "RUSTC_WRAPPER": "$CLI/oracle/adapter/compiler.py",
+          "CLI_WORK": "$WORK",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "CARGO_PROFILE_TEST_DEBUG": "0",
+          "IMPORT_TRACE": "$WORK/entry.txt"
+        },
+        "exit": 0,
+        "test": "sources::entry_file::tests::a_validated_entry_cannot_be_redirected_before_its_read",
+        "entries": {
+          "cli_entry_inside": 4,
+          "cli_import_ids": 3,
+          "cli_read_entry_source": 3,
+          "cli_read_relative": 5,
+          "cli_name_error": 2
+        }
       }
     ]
   },
@@ -4318,6 +4357,7 @@
       "cli_read_entry_source": "entry_file.rs",
       "cli_entry_inside": "entry_file.rs",
       "cli_read_relative": "entry_file.rs",
+      "cli_path_join": "entry_file.rs",
       "cli_compiler_call": "helpers.rs",
       "cli_described": "helpers.rs",
       "cli_name_error": "helpers.rs",
@@ -4354,11 +4394,11 @@
       "cli_scope_of": "uses.rs"
     },
     "refused": {
-      "skip": 37,
-      "discard": 37
+      "skip": 38,
+      "discard": 38
     },
     "installed": {
-      "entry_file.rs": "c84acfafd5cfadb0dd339e44e2f71507d614d8d87175f78b014875a0b886ea14",
+      "entry_file.rs": "f44e48d7354279e24c622e7601856be239bf0ee0a1fa2ad03dbeec38701a2ab1",
       "helpers.rs": "b9a1958b9566f82eb3ed438585d8998b722d6bf71828a277a1c3f6932faf6e9a",
       "home.rs": "465105263b6de899626f1c635ee01202948b0771f3de1741b1123d5f4f4680fa",
       "library.rs": "fae27ef9b2711f57e35fc44531247a8e91e968106b03ef2b1e5d45eb48401d6d",

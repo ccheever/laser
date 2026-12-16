@@ -299,3 +299,20 @@ shipping Rust, K adapter, matched Rust, packed Rust and packed K were
 2,850,816, 3,293,184, 3,276,800, 2,719,744, 2,719,744.
 These include startup. The shared machine and the synthetic input do
 not establish integrated parity. Keep Rust in production.
+
+## entry_file.rs on Update 7
+
+[observed] The caller borrows the session's overlay keys and text
+references in one iteration. First-occurrence IDs from K select the
+canonical and written positions, including a repeated query for a
+missing path. Only indices within the original table can borrow
+text. cli_read_entry_source dispatches the selected read. The
+missing-leaf join uses cli_path_join. The exact_filesystem Directory
+and error conversion still cross a Rust-only boundary.
+
+[observed] The separate, unmodified library test for alias and
+directory replacement is outside the 38 assigned cases. It exercised
+four containment checks, three identity lookups, three dispatches,
+five relative read operations and two name errors in K. The test
+requires the original capture to survive alias replacement and
+refuses a swapped parent symlink.

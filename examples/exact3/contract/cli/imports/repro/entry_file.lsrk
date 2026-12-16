@@ -1,0 +1,5 @@
+from "shared.lsrk" import CliHeldEntry
+
+// The directory must survive the transition from resolve to read.
+pub fn cli_repro_held_entry(entry: CliHeldEntry) -> u32:
+	return entry.directory

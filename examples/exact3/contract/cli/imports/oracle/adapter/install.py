@@ -117,18 +117,15 @@ save('helpers',s)
 
 s=original('entry_file')
 s=cut(s,'        let text = match cx','        Ok(EntrySource',"""
-        let op=cli_k::cli_read_entry_source(cx.contract_overlays.contains_key(&key),
-            cx.contract_overlays.contains_key(path),cx.policy.is_some()).unwrap();
-        let text=match op {
-            1=>Ok(cx.held_contract_text(&key).unwrap()),
-            2=>Ok(cx.held_contract_text(path).unwrap()),
-            3=>crate::workspace_policy::read_bounded_under(cx.policy.as_mut(),root,&key,false),
+"""+fragment("entry_overlay")+"""            3=>crate::workspace_policy::read_bounded_under(cx.policy.as_mut(),root,&key,false),
             4=>read_relative(directory,relative),
             _=>unreachable!()
         }.map_err(|e|entry_error(path,"contract-use-unreadable",e.to_string()))?;
 """)
 s=s.replace('!key.starts_with(root)','!cli_k::cli_entry_inside(root.as_os_str().as_encoded_bytes(),key.as_os_str().as_encoded_bytes()).unwrap()')
 s=cut(s,'pub(crate) fn read_relative','#[cfg(',fragment('entry')+'\n')
+s=s.replace('Ok(parent.join(path.file_name().unwrap_or_default()))','Ok(joined_path(&parent,path.file_name().unwrap_or_default()))')
+s=s.replace('#[cfg(',fragment('joined_path')+'\n#[cfg(',1)
 save('entry_file',s)
 
 s=original('home')
