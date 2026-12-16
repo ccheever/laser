@@ -27,7 +27,7 @@ def verify(module, audit=False):
             data[target]=dict(approved=approved,residual=proof["lean_total_sites"]-approved)
     run(laser,"build",client,"--target=wasm32","--dev" if audit else "--release","--lean","-o","suite.wasm")
     run("node",root/"oracle/wasm.mjs")
-    guards={"slots":["slot_create","slot_store","slot_next"],"solver_bodies":["motion","start","rewrite","row","dynamic"],"body":["columns","mode","slot"],"geometry":["kind","store","move"],"patch":["append","point","point_count","count","degraded","lower","keys","pick"],"part":["part","index","part_store","select"],"proxy":["presence","insert","bound"],"scratch":["budget","storage","extent","growth","size"]}
+    guards={"sweeps":["sweep_create","sweep_append","sweep_slot","sweep_support"],"slots":["slot_create","slot_store","slot_next"],"solver_bodies":["motion","start","rewrite","row","dynamic"],"body":["columns","mode","slot"],"geometry":["kind","store","move"],"patch":["append","point","point_count","count","degraded","lower","keys","pick"],"part":["part","index","part_store","select"],"proxy":["presence","insert","bound"],"scratch":["budget","storage","extent","growth","size"]}
     if module in guards:
         run("node",root/"oracle/guards.mjs",module)
         data["refused_preconditions"]=guards[module]

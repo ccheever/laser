@@ -149,3 +149,19 @@ Only occupied slots have readable proxy fields.
 | `p3_slot_remove(edit slots, index)` | Clear one occupied slot by index. A second removal returns false. |
 | `p3_slot_next(slots, start)` | Find the first occupied index at or after start, or the length. Start may equal the length. |
 | `p3_slot_trim(edit slots, limit)` | Keep the extent if it fits. Otherwise compute the last live index plus one, or zero. Shrink only when this fits. A result above the limit is the required capacity. |
+
+## Drift sweeps
+
+Import `P3SweepRow` and these operations from `shared/sweeps.lsrk`.
+Each endpoint packs the generation above the 32-bit entity index.
+The two part ordinals remain separate from the two solver slots.
+The row carries restitution, approach XYZ and the physics/core
+support code (0 through 3). The attempt owns this ordered arena.
+
+| Operation | Contract |
+|---|---|
+| `p3_sweep_create(low, high, low_part, high_part, a, b, restitution, x, y, z, support)` | Take a snapshot. Requires a valid support code. |
+| `p3_sweep_append(edit rows, row, bodies)` | Require valid support. Append only for two live slot indices. Return false on refusal. Preserve duplicates. |
+| `p3_sweep_find(rows, low, high, low_part, high_part)` | Return the first full match or the length. |
+| `p3_sweep_update(edit rows, slot, support)` | Require a live slot and valid support. Update only its code and return whether it changed. |
+| `p3_sweep_clear(edit rows)` | Clear all entries and return the previous count. |

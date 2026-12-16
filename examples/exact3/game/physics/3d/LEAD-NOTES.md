@@ -487,3 +487,40 @@ change in `src/broadphase.rs` now call `p3_slot_scan` in
 `broad/slots.lsrk`. Pass the input slots, live prefix length and
 new exclusive limit. Borrow a destination at least as long as that
 prefix. K rejects malformed slot identities before writing ids.
+
+## Drift.sweeps
+
+Import the row and functions in `shared/sweeps.lsrk`. Keep the
+support codes from `vendor/game/physics/core/tier_sweep_paths.lsrk`.
+
+### drift
+
+For `src/ccd.rs` (740), use `p3_sweep_create` and `p3_sweep_append`
+for each discovery. Keep both generations and part ordinals. Change
+an existing response by slot with `p3_sweep_update`. Repeated keys
+can have different gathered indices.
+
+### search
+
+In `src/ccd/search.rs` (738) and `src/ccd/trajectory.rs` (336),
+carry the selected approach and restitution into the same row as
+the hit. Use `p3_sweep_find` only when the first hit is wanted.
+
+### terrain
+
+In `src/mesh_windows.rs` (229) and the caller of `src/part_walk.rs`
+(58), preserve the subshape ordinals in the order of the low and
+high keys when resolving a represented triangle. The walk itself
+already uses K.
+
+### solver
+
+In `src/solver.rs` (1,198), gather the body slots first, append
+rows in discovery order and copy their endpoints after contacts
+for the island pass. Reject the batch before publishing a pair
+when a slot is outside the body arena.
+
+### step
+
+For `src/step.rs` (1,063), retain these rows until the response is
+settled. Use `p3_sweep_clear` when starting a fresh attempt.

@@ -628,3 +628,10 @@ cases. Both targets approved 3,153 sites and retained
 4,296 sites and retained 1,732 per target.
 Rust still holds the enclosing transaction between calls. No additional
 file was marked complete.
+
+## Drift.sweeps publication
+
+`shared/sweeps.lsrk` serves 7 paths (4,362 overlapping lines).
+The direct module passed 3 tests on all three arms. Both
+release targets approved 11 sites and retained 4.
+Wasm refused 4 invalid inputs. Coverage stays unchanged.
