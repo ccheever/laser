@@ -89,6 +89,18 @@ def apply(dest):
         ('','rect','super::bridge::shape(true,x,y,w,h,rx,ry)'),
         ('','view_box','super::bridge::view_box(props.str(PropId::ViewBox)?)'),
     ])
+    # Remove the old private algorithms as well. A future adapter that
+    # accidentally references them must fail the overlay build.
+    def remove(file,start,end):
+        p=root/(file+'.rs')
+        text=p.read_text()
+        i=text.index(start)
+        p.write_text(text[:i]+text[text.index(end,i):])
+    remove('filter','/// A number or percentage argument','impl FilterList {')
+    remove('filter','/// Words separated by white space','#[cfg(test)]')
+    remove('mod','    fn parse_non_url(', '    /// The value as CSS reads it.')
+    remove('shape','/// Negative literals are invalid','/// An ellipse as SVG')
+    remove('shape','/// The cubic control distance','/// A shape node')
     p=root/'path.rs'
     text=p.read_text()
     p.write_text(text[:text.index("pub use exact_svg_parse::path::")]+"""

@@ -157,3 +157,98 @@ production build and the SVG-only Rust overlay. The first run verified
 both architectures and matched 2,082 integrated records before a
 KeyError for vectors. The driver had read the count before recording
 the libm stock comparison. Moved that read after the harvest.
+## Current SVG acceptance
+
+[observed] The SVG ledger covers six source files and 1,082 lines.
+The earlier measurements above describe intermediate implementations.
+The current [evidence](evidence.json) uses Exact3 fa6a2bcc, rustc
+1.100.1, K 3214567e and base snapshot 007 on Linux x86-64.
+The style join used all 16 groups in manifest order. Lean recorded
+8,640 approved sites and 3,936 residual sites for each of native64
+and wasm32. These counts describe the full join. With RUST_TREE
+set to a nonexistent directory and an empty output tree, the source,
+1,576,468-byte archive and 1,413,993-byte Wasm matched byte for byte.
+
+[observed] The stock and integrated examples matched 2,082 records,
+including the existing fragment test and all 326 property IDs.
+The replay batches them into 87 tests with 14 further boundary
+probes. All 101 passed under native O3, forced ASan with UBSan,
+Pilot and Node Wasm. Each of the 101 seeded K changes failed a
+test in a completed three-arm report. The positive integrated
+example also distinguished 55 individually disabled binding calls.
+The unmodified style and exact-svg-file suites passed 153 and 30
+tests respectively on both builds, with zero skipped. Tracing
+observed 14 bindings from style tests and six from the dependent.
+The broader binding coverage comes from the example.
+
+[observed] The generated run at seed 495158 compared 1,000,000
+inputs per entry across 15 grammars, plus shapes and diagonal values
+on each iteration. The added transform list comparison accepted
+44,924 inputs. The other acceptance counts reproduced the previous
+runs. K matched the libm 0.2.16 reference. Host math differed by
+one ULP on 3,981 sines, 1,536 cosines, 120 hypotenuses, 342 tangents
+and 873 inverse cosines. Both square root widths and ceilings agreed.
+The separate typed run at seed 451078 reproduced 545,697 nonempty
+patterns and 535,506 accepted filters on a million inputs per group.
+
+[observed] The four new initial sweeps tried 157 faults. Eight
+survived. The tag 10, trailing filter word and seventh rectangle
+field probes caught three. The two origin bound changes, two
+inactive color channels and empty comparison query are equivalent
+for the reasons in [mutation-survivors.tsv](mutation-survivors.tsv).
+The sweep driver first stopped on the tool's exit 1 for the two
+origin survivors. It now requires exit 1 precisely for files with
+expected survivors, checks the exact multiset, and refuses timeouts.
+The [first-pass table](oracle/sweeps.tsv) retains the earlier seven
+files as historical runs. The seed cache checks the compiler binary
+and revision, joined replay, test generator, provider and vendor
+inputs. The automatic sweep also records its own driver hash.
+
+[observed] The [refreshed sweep](oracle/sweep.json) with all three
+added probes refused 35 of 37 origin changes, 40 of 40 filter
+changes, 38 of 40 paint changes and 39 of 40 geometry changes.
+There were no timeouts or unexpected survivors.
+
+## Ownership and limitations
+
+[observed] The eleven K files use the lead's existing vendor selector
+for exact-num, exact-color, exact-schema and exact-svg-parse.
+The motion conversion publishes one row per absolute command and
+uses no motion engine algorithms. No private vendor copies or shared
+declaration changes were needed. The local URL byte writer in
+filter_text.lsrk implements the unquoted fragment behavior needed
+from cssparser. K controls the order of writes, required counts,
+retries and refusal. Callers lend slices. They abandon short output
+and keep the source bytes until requested strings have been copied.
+Rust allocates the public Vec, String and Box mirrors in this overlay.
+
+[observed] The environment and property owners supply reads. A
+resolved comparison is projected into the shared comparison pool
+and evaluated by K at the selected basis. The SVG overlay calls
+the surrounding style services for substitution, authored colors,
+gradient color text, appearance and effects linking. The adapter
+converts color replies to shared tags and payloads. K decides
+fallback, plain color admission, receiver and serialization.
+The lead owns replacement of these adjacent services in a complete
+crate run. Large inputs near the u32 slice limit and allocation
+exhaustion were not exercised. The seeded checks and sampled inputs
+do not exhaust the input space.
+
+## Timing and memory
+
+[observed] [Raw measurements](baseline.json) include nine rotated
+samples with seven outputs checked per program, 7,000 warmup calls
+and 140,000 measured calls. Peak RSS is from the system time tool.
+The control repeats the release Rust executable. The K executable
+uses the focused library without tracing. Durations and memory
+below are medians. Changes are medians of paired ratios.
+
+| Workload | Rust ms | K ms | Control ms | K change | Control change | Rust / K / control peak MiB |
+|---|---:|---:|---:|---:|---:|---|
+| Transform origin parse and CSS | 40.13 | 57.39 | 38.56 | +37.64% | −15.64% | 1.50 / 2.25 / 1.50 |
+| Ordered fallbacks | 32.49 | 30.86 | 32.98 | −9.49% | −9.11% | 1.50 / 1.50 / 1.50 |
+
+[inferred] The fallback difference is comparable to the control
+variation. Origin parsing and serialization were slower and used
+more resident memory in this run. The experiment includes adapter
+costs and does not isolate parser cost or imply a shipping decision.

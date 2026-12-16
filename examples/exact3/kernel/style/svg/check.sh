@@ -6,6 +6,8 @@ if [[ ${KS_JOINED_CHECK:-} == 1 ]]; then
     exec python3 -B svg/oracle/run.py --joined
 fi
 export KS_GROUP=svg
+export K_PIN="${K_PIN:-${LASER_PIN:?Set K_PIN or LASER_PIN}}"
+export LASER_PIN="${LASER_PIN:-$K_PIN}"
 if [[ ${1:-} == bench ]]; then
     export RUST_TREE="${RUST_TREE:-${LANE_ROOT:+$LANE_ROOT/rust}}"
     export RUST_TREE="${RUST_TREE:-$EXACT3_BASE}"

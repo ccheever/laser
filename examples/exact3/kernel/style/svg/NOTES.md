@@ -90,12 +90,33 @@ and percentages use the same K basis arithmetic as the CSS rows.
 ### Shared group check
 
 The lead check stopped in oracle/shared.py waiting() at the lookup
-for StyleValue and kernel/style/src/style/cells.rs. That file is
-complete in the environment ledger. Please regenerate the waiting
-sets and line totals in SEAMS.tsv from the group ledgers, including
-the SVG corrections to the six pinned counts. The SVG standalone
-check uses the lead's production join, Cargo workspace and verification
-helpers independently of the dependency ledger. No shared types changed.
+for StyleValue and kernel/style/src/style/cells.rs. Please regenerate
+the waiting sets in SEAMS.tsv from the partial rows and consumers.
+The ledger comparison at 31a620780c plus the SVG promotions found
+nine stale paths and no missing paths. Under src/style these were
+cells.rs and calc/{substitute,text,simplify}.rs. The other five
+are under src/svg. Remove filter.rs from nine lists, mod.rs from
+ten, shape.rs from sixteen, length.rs from six and transform.rs
+from five. The lists overlap across 35 rows. Path was already clear.
+Recompute the line sums and sort by decreasing waiting size.
+
+The following entries have no waiting paths after those removals.
+Mark them adopted when refreshing the table.
+
+- svg::Viewport, svg::resolve_property and svg::AttributeLength
+- svg::MarkerRef and svg::FilterFn
+- svg::dash_scale and svg::polyline
+- exact_svg_parse::Affine and exact_svg_parse::ViewBox
+
+The SVG check uses the lead's production join, Cargo workspace
+and verification helpers independently of the dependency ledger.
+No shared types changed. Use the actual SVG symbols in the
+[interface table](README.md#interface-and-ownership) for calls.
+Several older operations in the parent public map share one
+ks_svg_ export, selected by a mode or tag. In particular
+ks_svg_view implements all six viewport reads with ks_svg_diagonal,
+and ks_svg_paint handles both paints and markers. Keep the packed
+transport tags in this note separate from zero-based snapshot enums.
 
 ## Node and value calls
 

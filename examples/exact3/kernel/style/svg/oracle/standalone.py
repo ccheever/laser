@@ -1,6 +1,6 @@
 """Use the lead's join and workspace, replacing only the six SVG modules."""
 from pathlib import Path
-import hashlib, json, os, re, shutil, statistics, sys
+import hashlib, json, os, re, shutil, sys
 
 here = Path('svg/oracle')
 sys.path.insert(0, str(Path('oracle').resolve()))
@@ -157,6 +157,8 @@ def validate(ex,env):
     c.stage=report['rung2']
     from faults import checked
     c.stage.update(checked(body,fixture))
+    import sweep
+    c.stage['kmutate']=sweep.audit(body,fixture)
     print(c.stage['passed'],len(c.stage['refused']),'faults refused',flush=True)
 
 def check():
