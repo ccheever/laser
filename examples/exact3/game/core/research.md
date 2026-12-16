@@ -3004,3 +3004,27 @@ of 535 sites approved for each target. Both clients matched all
 After adding cases for fresh row flags and teardown of a stale
 claim, 39 of 40 sampled faults were refused. The last change is
 equivalent because releasing a claim cannot increase pool usage.
+
+### Detached Outbox images
+
+Delivery's live owner exposes one digest and two canonical streams.
+GcOutboxImage reuses Delivery's row projections and keeps the original
+bytes, including the distinction between an absent source and an
+entity with both words at their maximum. Each loan has a serial in
+a reusable reader slot. Testing two concurrent loans catches a double
+release by a stale copy even within the same snapshot generation.
+
+The Rust observer uses Outbox::take and compares discard on a twin.
+Six transfers cover empty streams, three emission ticks, four cuts and
+an empty image after draining. For both sides of each cut, compare row
+and byte counts and rolling hashes over all offsets and bytes. Also
+compare the running digest. This checks 102 observations. The K-only
+tests exercise malformed frames, retry after capacity refusal, borrowing,
+slot reuse and clearing. End-to-end transport and typed reconstruction
+remain with their consumers.
+
+All three tests and all 102 observations passed on native and Wasm
+with 336 of 547 Lean sites approved on each. Skipped and replaced
+answers were refused. Five initial survivors prompted checks for the
+33-byte cue, backing reuse, and invalid or copied loans. The repeated
+sample rejected 40 of 40 faults without timeouts.

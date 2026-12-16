@@ -3261,3 +3261,23 @@ actual manifest at 8965a56519. Both the duplicate declaration set and
 the unresolved call set are empty with this change. Please also update
 the isolated mutation workspace inputs and run the complete Looks
 check. This diagnostic only checks names.
+
+## Detached message and cue storage
+
+### Delivery, History and Saves
+
+Use shared/mail.lsrk with the data_shape sibling and mail_ops from
+oracle/base/mail_provider.py for detached Outbox images. See EXPORTS
+for the five arenas and loan rules. Keep the live GcPending owner
+private. Pass the digest, canonical streams and offsets from a single
+describe and both reads under one borrow, or from a verified open.
+gc_mail_capture replaces the detached Image backing in that path.
+Borrow to cut at confirmed, then use gc_mail_read to copy the prefix,
+remainder or full image. Reinstall both streams with the original
+running digest. Keep a distinct identity per owner through restores
+and never reuse one for a fork.
+
+The publication supplies K storage and lifetime checks. The Rust
+adapter still transports images. Verify the joined simulation and
+save clients before raising coverage. Typed decode stays open for
+the concrete Data constructors and user-defined decoders.
