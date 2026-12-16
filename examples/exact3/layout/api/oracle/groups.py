@@ -62,8 +62,9 @@ def production(group, *, with_owners=False):
                        and not p.stem.endswith("_tests"))
     if with_owners and group=="tree":
         paths=[folder/"session.lsrk" if p.name=="portable.lsrk" else p for p in paths]
-        if folder/"provider.lsrk" not in paths:
-            paths.append(folder/"provider.lsrk")
+        for file in ("provider.lsrk","journal.lsrk"):
+            if folder/file not in paths:
+                paths.append(folder/file)
     if with_owners and group=="observe" and folder/"saved.lsrk" not in paths:
         paths.append(folder/"saved.lsrk")
     if with_owners and group=="jobs":
@@ -121,6 +122,11 @@ def link(sources,folder):
     calls=set()
     for path in sources:
         text=read_source(path)
+        if path=="tree/undo.lsrk" and "tree/journal.lsrk" in sources:
+            # Match tree's production join. The two reference loops
+            # remain available to the independent shared replay.
+            text,reference=text.split("// Parent reference loops.")
+            assert reference.count("\nfn ")==2
         # Disambiguate only the private helper in the generated entry.
         if path=="lists/child_list.lsrk":
             text=re.sub(r"\bla_child_empty\b","la_list_empty_placement",text)
@@ -144,7 +150,7 @@ def link(sources,folder):
     todo=list(imports.items())
     while todo:
         file,symbols=todo.pop()
-        assert file!="fields.lsrk" and re.fullmatch(r"\w+\.lsrk",file)
+        assert file!="exchange.lsrk" and re.fullmatch(r"\w+\.lsrk",file)
         path=Path("shared")/file
         text=path.read_text()
         published=set(re.findall(r"^pub (?:fn|record|const) (\w+)",text,re.M))
@@ -153,13 +159,13 @@ def link(sources,folder):
             shutil.copyfile(path,folder/file)
             dependencies[file]=hashlib.sha256(path.read_bytes()).hexdigest()
             todo.extend((name,set(items.split(", "))) for name,items in IMPORT.findall(text))
-    sibling=folder/"fields.lsrk"
+    sibling=folder/"exchange.lsrk"
     sibling.write_text(fields)
     body="\n".join(header+parts)
     assert body.count("\nfn lu_product(")==1
     body=body.replace("\nfn lu_product(","\n@export_abi\nfn lu_product(")
     joined=folder/"combined.lsrk"
-    joined.write_text(consumer(body,fields))
+    joined.write_text(consumer(body,fields,module=sibling.name))
     return {"symbols":len(declarations),"siblings":dependencies,
             "sha256":hashlib.sha256(joined.read_bytes()).hexdigest(),
             "record_module":{"path":sibling.name,"records":len(public),

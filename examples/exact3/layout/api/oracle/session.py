@@ -187,8 +187,8 @@ def focused(joined=None, extra=""):
     used=set(re.findall(r"\b\w+\b",re.sub(r"//[^\n]*","",source)))
     headers=[]
     for file,symbols in IMPORT.findall(joined):
-        if file=="fields.lsrk":
-            source=consumer(source,(OUT/file).read_text())
+        if file=="exchange.lsrk" or (file=="fields.lsrk" and 'from "exchange.lsrk" import ' not in joined):
+            source=consumer(source,(OUT/file).read_text(),module=file)
             continue
         required=[name for name in symbols.split(", ") if name in used]
         if required:

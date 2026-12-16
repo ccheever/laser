@@ -1407,12 +1407,17 @@ values and 65,536 seeded operand pairs. Run from this directory.
 ./check.sh
 ```
 
-The aggregate writes shared public records to fields.lsrk and the
+The aggregate writes shared public records to exchange.lsrk and the
 private declarations and executable code to combined.lsrk. The
 consumer imports the records it uses, including nested fields. See
 [the module recipe](PLAN.md) for individual group builds. The core
 adapter and independent group checks can still use their own single
 source harnesses.
+
+The tree session uses the removed-node operations from tree/journal.lsrk.
+Only the independent consumer tests use the reference loops from
+tree/undo.lsrk. The shared field journal keeps its published name
+`fields.lsrk` in the same folder as the generated record module.
 
 The module build includes [the live jobs consumers](jobs/CONSUMERS)
 alongside [the jobs entry](jobs/SOURCES). The loader combines their
@@ -1563,7 +1568,7 @@ each row and the complete batch. See [research](research.md).
 |---|---:|
 | check.sh, oracle/wasm-cc.sh | 38 |
 | oracle/*.rs excluding bench.rs | 1266 |
-| oracle/*.py excluding bench.py | 2458 |
+| oracle/*.py excluding bench.py | 2464 |
 | oracle/*.lsrk and oracle/*.mjs excluding bench files | 2619 |
 | oracle/adapter sources | 1775 |
 | oracle/bench.rs, bench.py, bench.lsrk and bench.mjs | 218 |
