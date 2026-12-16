@@ -263,7 +263,7 @@ The keys and hits words of lo_selection_inputs then go away. No row is
 freed by this alone: units.rs still waits on the table load, owner map
 and artifact keys.
 
-### Seam: unit table load (published)
+### Seam: unit table load (adopted by units)
 
 Import `from "unit_load.lsrk" import` the functions you call. EXPORTS.md
 lists the contract. K now owns which declaration files the load reads,
@@ -288,7 +288,7 @@ two reader tests load the real tables through Units::load, so once the
 adapter routes toml_files and the name filter through these calls they
 exercise the seam end to end.
 
-### Seam: owner map (published)
+### Seam: owner map (adopted by units)
 
 Import `from "unit_owner.lsrk" import lo_owner_build, lo_owner_find`.
 EXPORTS.md lists the contract. K now builds the map from the package
