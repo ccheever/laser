@@ -1132,3 +1132,31 @@ passed on all arms and on Wasm. Both targets approved 33 sites
 with five residuals. All seven separate rechecks failed as intended,
 including both zero increments. The results are in
 shared/ledger.sweep.json.
+
+## Automatic sweeps and retry runs
+
+The changed-path suite refused 34 of 35 edits. The remaining
+guard already checks the length available for a full path.
+All 38 solver-row edits were refused.
+
+The previous query sweep at 4643e13fa4 tried 150 edits. I count
+135 refusals, 12 survivors and three timeouts, including the
+two interrupted heap loops and a 600 second timeout at line
+75 for the inclusive binary-search guard. Six equivalent changes
+are explained in broad/mutation-survivors.tsv. The other six
+motivated direct cursor, heap, pair limit and short relist tests.
+
+The first 637-case mutation run accepted `heap_member` and printed
+`p3_fault_9_probe_broad 637` followed by `RuntimeError: unexpected
+exit status`. It replaces the new bounded search's `lo=mid+1`
+with `lo=mid+0`. The first right step still excludes every possible
+match through mid, because mid was strictly smaller. After that
+step the remaining candidates occupy (lo,hi), with the lower of
+the two central positions probed for even sizes. Each comparison
+at least halves the number of untested candidates. The largest
+u32 length therefore still needs at most 32 probes for a hit.
+A miss can repeat, but the loop returns false after 32 probes.
+The new skip-by-two control can actually omit a match. I stopped
+a second intermediate mutation run containing the original edit
+with `KeyboardInterrupt` after the native comparison. Neither run
+is counted as a complete mutation pass.
