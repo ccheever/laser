@@ -47,11 +47,11 @@ routes.lsrk	473	1	>	>=	refused	2	if ledger.len==0 or ledger[0]>(ledger.len-1)/3 
 routes.lsrk	480	1	not	(removed)	refused	2	if not cl_tags_valid(available) or not cl_tags_valid(requested) or not cl_tags_valid(slots) or not cl_tags_valid(defaults) or not cl_tags_valid(fields): return CL_NONE
 routes.lsrk	480	1	or	and	refused	2	if not cl_tags_valid(available) or not cl_tags_valid(requested) or not cl_tags_valid(slots) or not cl_tags_valid(defaults) or not cl_tags_valid(fields): return CL_NONE
 routes.lsrk	526	1	carrier!=CL_NONE	false	refused	2	if carrier!=CL_NONE: return CL_NONE
-match_view.lsrk	11	1	"cl_same(a:name,b:b""color-scheme"")"	false	refused	1	"if cl_same(a:name,b:b""color-scheme""): return 1"
-match_view.lsrk	12	1	"cl_same(a:name,b:b""direction"")"	true	refused	1	"if cl_same(a:name,b:b""direction""): return 2"
-match_view.lsrk	42	1	p<existing.len	false	refused	1	while p<existing.len:
-match_view.lsrk	48	1	<	<=	refused	1	while p<frames.len:
-match_view.lsrk	141	1	>	>=	refused	1	if kind>3 or pattern>2 or not cl_text(variant): return CL_NONE
-match_view.lsrk	223	1	>=	>	refused	2	if p>=shapes.len: return CL_NONE
-match_view.lsrk	229	1	counts[i]>CL_NONE-offset	false	refused	2	if counts[i]>CL_NONE-offset: return CL_NONE
-match_view.lsrk	241	1	or	and	refused	1	if result.len<2 or ordinal>CL_NONE-offset: return CL_NONE
+match_view.lsrk	35	1	"cl_same(a:tag,b:b""input"") or cl_same(a:tag,b:b""textarea"") or cl_same(a:tag,b:b""select"") or cl_same(a:tag,b:b""progress"")"	true	refused	2	"if cl_same(a:tag,b:b""input"") or cl_same(a:tag,b:b""textarea"") or cl_same(a:tag,b:b""select"") or cl_same(a:tag,b:b""progress""): return 2047"
+match_view.lsrk	164	1	ok	true	refused	1	if ok:
+match_view.lsrk	194	1	>	>=	refused	1	if outcome>2 or reference>2 or inferred>3 or not cl_text(name) or not cl_text(display) or reply.len<2: return CL_TAGS_BAD
+match_view.lsrk	199	1	==	!=	refused	2	if outcome==0:
+match_view.lsrk	279	1	not ct_ty_create(edit types:types.as_mut_slice(),generation:1)	true	refused	1	if not ct_ty_create(edit types:types.as_mut_slice(),generation:1): return CL_NONE
+match_view.lsrk	305	1	not	(removed)	refused	1	if not cl_walk_step(edit walk:,edit stack:,edit scopes:,edit bindings:,op:,pairs:pair.as_slice().take(size)): return CL_NONE
+match_view.lsrk	322	1	op==77	false	refused	1	if op==77: return plan_asm_pending_mutation(state:,edit dst:,value:operand)
+match_view.lsrk	337	1	not cl_attributes_leaf(state:plan_asm_new(),edit dst:bytes,op:,operand:)	false	refused	2	if not cl_attributes_leaf(state:plan_asm_new(),edit dst:bytes,op:,operand:): return CL_NONE

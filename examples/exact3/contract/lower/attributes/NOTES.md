@@ -56,7 +56,18 @@ guard, return the actual interned predicate range and the resource names
 from guard_root_resources. K collects unique resource IDs in Plan order
 and returns the pending field location and hold slot index.
 
-The match visitor iterates K's ordered region schedule. The let
+The match visitor iterates K's ordered region schedule. For each
+row it now services cl_publication_region kind 2 via cl_match_region.
+Condition and unit code offsets, the reserved RegionsId, its optional
+site ordinal and both actual ArmsId values flow through the receipt.
+A failed compile or child reply invalidates the receipt. The Rust
+lowerer discards the failed private Plan. No later arm is requested.
+The adapter appends branch-free K leaf bytes through the active Asm.
+Keep labels, patches and callbacks in one body. The parent flat join
+currently selects just plan_builder_code and plan_builder_bindings
+from the builder. Please include plan_builder_region and lend its
+tables, cells, capacity, site store and index mapping for the live job.
+SVG and thunk schedules belong to components, outside match_view. The let
 scan now uses ClValueScope to hold the queried capture, ClScopeWalk
 op 68 and pop for lexical shadowing, and ClOccurrence for references.
 The capture's type is explicitly Unknown in this syntactic scan.

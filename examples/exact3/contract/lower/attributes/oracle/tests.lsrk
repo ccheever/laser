@@ -227,26 +227,22 @@ fn cl_attributes_asm(kind,pattern: u32,variant: Slice[u8],gate: bool,id: u32,exp
   for i in 0..<n:
     let op=program[i]
     var ok=false
-    if op==84: ok=plan_asm_bool(state:,edit dst:,value:true)
-    if op==70: ok=plan_asm_bool(state:,edit dst:,value:false)
     if op==115: ok=plan_asm_bool(state:,edit dst:,value:false)
-    if op==103: ok=plan_asm_bool(state:,edit dst:,value:true)
-    if op==118: ok=plan_asm_str(state:,edit dst:,value:id)
-    if op==108: ok=plan_asm_str(state:,edit dst:,value:id)
-    if op==122: ok=plan_asm_field(state:,edit dst:,value:0)
-    if op==105: ok=plan_asm_field(state:,edit dst:,value:4)
-    if op==80: ok=plan_asm_pending_resource(state:,edit dst:,value:17)
-    if op==68: ok=plan_asm_failed_resource(state:,edit dst:,value:17)
-    if op==77: ok=plan_asm_pending_mutation(state:,edit dst:,value:23)
-    if op==82: ok=plan_asm_failed_mutation(state:,edit dst:,value:23)
-    if op==83: ok=plan_asm_load_slot(state:,edit dst:,value:29)
-    if op==109: ok=plan_asm_failure_mutation(state:,edit dst:,value:23)
-    if op==114: ok=plan_asm_failure_resource(state:,edit dst:,value:17)
-    if op==90: ok=plan_asm_number(state:,edit dst:,value:0)
-    if op==33: ok=plan_asm_simple(state:,edit dst:,op:27)
-    if op==61: ok=plan_asm_simple(state:,edit dst:,op:21)
-    if op==45: ok=plan_asm_simple(state:,edit dst:,op:36)
-    if op==85: ok=plan_asm_simple(state:,edit dst:,op:32)
+    else if op==103: ok=plan_asm_bool(state:,edit dst:,value:true)
+    else if op==90: ok=plan_asm_number(state:,edit dst:,value:0)
+    else if op!=63 and op!=58 and op!=126 and op!=49 and op!=51 and op!=53 and (op<97 or op>102):
+      var operand: u32=0
+      if op==118 or op==108: operand=id
+      if op==105: operand=4
+      if op==80 or op==68 or op==114: operand=17
+      if op==77 or op==82 or op==109: operand=23
+      if op==83: operand=29
+      var part: FixedArray[u8,5]=fixed_new()
+      let size=cl_match_leaf(op:,operand:,edit dst:part.as_mut_slice())
+      if size>part.len: return false
+      for j in 0..<size:
+        if not dst.push(part[j]): return false
+      ok=true
     if op==63: ok=plan_asm_jump_if_false(edit state:,edit dst:,edit patches:,label:PlanLabel(index:0))
     if op==58: ok=plan_asm_jump_if_false(edit state:,edit dst:,edit patches:,label:PlanLabel(index:2))
     if op==126: ok=plan_asm_jump_if_none(edit state:,edit dst:,edit patches:,label:PlanLabel(index:4))
@@ -874,3 +870,51 @@ pub fn test_cl_attributes_guard_projection() -> bool:
     let n=cl_routes_guard_row(target:0,offset:1,length:1,form:0,ident:b"",available:bad.take(as_u32(i==0)),requested:bad.take(as_u32(i==1)),slots:bad.take(as_u32(i==2)),defaults:bad.take(as_u32(i==3)),fields:bad.take(as_u32(i==4)),edit ledger:ledger.as_mut_slice(),edit result:result.as_mut_slice(),edit label:label.as_mut_slice())
     if n!=CL_NONE or ledger[0]!=0: return false
   return true
+
+pub fn test_cl_attributes_region_publication() -> bool:
+  facets fuel
+  var replies: FixedArray[u32,14]=fixed_new()
+  var result: FixedArray[u32,6]=fixed_new()
+  for i in 0..<2:
+    let sites=i==1
+    let actions=b"\x03\x07\x0a\x0c\x0f\x10"
+    result[0]=99
+    var n: u32=0
+    for j in 0..<6:
+      if j==3 and not sites: continue
+      let action=cl_match_region(builder:9,sites:,replies:replies.as_slice().take(n),edit result:result.as_mut_slice())
+      if action!=as_u32(actions[j]) or result[0]!=99: return false
+      replies[n]=action
+      replies[n+1]=CL_NONE
+      if cl_match_region(builder:9,sites:,replies:replies.as_slice().take(n+2),edit result:result.as_mut_slice())!=CL_NONE or result[0]!=99: return false
+      replies[n+1]=90+j
+      n+=2
+    if cl_match_region(builder:9,sites:,replies:replies.as_slice().take(n),edit result:result.as_mut_slice())!=0: return false
+    if result[0]!=90 or result[1]!=91 or result[2]!=92 or result[4]!=94 or result[5]!=95: return false
+    if sites and result[3]!=93: return false
+    if not sites and result[3]!=CL_NONE: return false
+    replies[n-1]=94
+    if cl_match_region(builder:9,sites:,replies:replies.as_slice().take(n),edit result:result.as_mut_slice())!=CL_NONE: return false
+    replies[0]=7
+    if cl_match_region(builder:9,sites:,replies:replies.as_slice().take(2),edit result:result.as_mut_slice())!=CL_NONE: return false
+  if cl_match_region(builder:CL_NONE,sites:true,replies:replies.as_slice().take(0),edit result:result.as_mut_slice())!=CL_NONE: return false
+  if cl_match_region(builder:9,sites:true,replies:replies.as_slice().take(1),edit result:result.as_mut_slice())!=CL_NONE: return false
+  if cl_match_region(builder:9,sites:true,replies:replies.as_slice(),edit result:result.as_mut_slice())!=CL_NONE: return false
+  return cl_match_region(builder:9,sites:true,replies:replies.as_slice().take(0),edit result:result.as_mut_slice().take_mut(5))==CL_NONE
+
+pub fn test_cl_attributes_leaf_limits() -> bool:
+  facets fuel
+  var dst: FixedArray[u8,5]=fixed_new()
+  if cl_match_leaf(op:105,operand:65535,edit dst:dst.as_mut_slice())!=3: return false
+  if cl_match_leaf(op:105,operand:65536,edit dst:dst.as_mut_slice())!=CL_NONE: return false
+  if cl_match_leaf(op:108,operand:2,edit dst:dst.as_mut_slice().take_mut(4))!=CL_NONE: return false
+  return cl_match_leaf(op:0,operand:0,edit dst:dst.as_mut_slice())==CL_NONE
+
+pub fn test_cl_attributes_mutation_subject() -> bool:
+  facets fuel
+  var reply: FixedArray[u32,2]=fixed_new()
+  var dst: FixedArray[u8,128]=fixed_new()
+  for i in 0..<2:
+    if cl_attributes_subject(outcome:2,reference:2,inferred:0,optional:i==1,name:b"m",display:b"",edit reply:reply.as_mut_slice(),edit dst:dst.as_mut_slice())!=0: return false
+    if reply[0]!=1 or reply[1]!=i: return false
+  return cl_attributes_subject(outcome:0,reference:0,inferred:3,optional:false,name:b"",display:b"",edit reply:reply.as_mut_slice(),edit dst:dst.as_mut_slice())==0 and reply[0]==3

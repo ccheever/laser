@@ -139,11 +139,14 @@ impl Asm {
     code=code[:code.index("    match pattern {")]+(here/"pattern_call.rs").read_text()+"\n"+code[code.index("/// Descriptor of one payload"):]
     start=code.index('    let MatchPattern::Variant {',code.index('pub(crate) fn resolve_arm_bindings'))
     code=code[:start]+(here/'bindings.rs').read_text()+'\n'+code[code.index('/// Emit bytecode leaving',start):]
-    code=code[:code.index('        if arms.len() == 1 {')]+(here/'chain.rs').read_text()+'\n'+code[code.index('    /// One `When` region'):]
+    code=code[:code.index('        if arms.len() == 1 {')]+(here/'chain.rs').read_text()+'\n'+code[code.index("    #[allow(clippy::too_many_arguments)]",code.index("    fn match_region(")):]
     code=code[:code.index("    match source {")]+(here/"binding_call.rs").read_text()+"\n"+code[code.index("impl Lowerer"): ]
     code=code.replace('use crate::{err, expr','use crate::{expr')
     code=code[:code.index("/// Count unshadowed reads")]+(here/"reads.rs").read_text()
-    path.write_text(code+"\n"+(here/"pattern_adapter.rs").read_text())
+    code+='\n'+(here/"pattern_adapter.rs").read_text()
+    if 'pub fn expressions_append(' in asm.read_text():
+        code=code.replace('asm.attribute_append(', 'asm.expressions_append(')
+    path.write_text(code)
 def probes(lower):
     with (lower/'attrs.rs').open('a') as f:
         f.write("\n#[cfg(test)] pub(crate) fn attribute_drag(l:&mut Lowerer<'_>,s:contract_syntax::Span,ty:&Ty,asm:&mut Asm,d:&mut u16)->Result<(),LowerError>{l.encode_drag_list(\"files\",s,ty,asm,d)}\n")

@@ -10,6 +10,7 @@ def prefix(root,body,join,vendor):
     files+=sorted(p for p in (root/'shared').glob('*.lsrk') if not p.stem.endswith('_test'))
     files+=[root/'controls/view.lsrk',root/'controls/fields.lsrk']
     files+=sorted((root/'expressions').glob('*.lsrk'))+[root/'vendor/base/table.lsrk']
+    files+=[root/'components/regions.lsrk']
     files+=vendor
     raw=join.library(syntax=True)+'\n'+'\n'.join(join.joined(p).expandtabs(2) for p in files)
     declarations=join.joined(root/'types.lsrk')
