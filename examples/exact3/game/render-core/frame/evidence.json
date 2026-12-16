@@ -296,7 +296,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "866b3c5e23df07c2a091d4492f9355ddb30d467dabbe6177213af9221e27cc97",
+      "archive_sha256": "009086f96723c3ed38c40a9cb5bb244001c33dc6f9822e9c62f8a510cf29e454",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -311,8 +311,8 @@
       "exact_game_post_selected": 1,
       "cases": {
         "arena": [
-          "arena::seeded_an_unreserved_arena_is_refused",
           "arena::a_steady_frame_does_not_reallocate_its_arena",
+          "arena::seeded_an_unreserved_arena_is_refused",
           "arena::seeded_one_reservation_for_every_view_is_refused"
         ],
         "defects": [
@@ -399,16 +399,16 @@
           "render-core/src/adding.rs - adding (line 25) - compile fail",
           "render-core/src/adding.rs - adding (line 19) - compile fail",
           "render-core/src/adding.rs - adding (line 31) - compile fail",
-          "render-core/src/lib.rs - (line 21)",
           "render-core/src/adding.rs - adding (line 8)",
+          "render-core/src/lib.rs - (line 21)",
           "render-core/src/lib.rs - (line 42) - compile fail",
-          "render-core/src/lib.rs - (line 61) - compile fail",
           "render-core/src/lib.rs - (line 50) - compile",
-          "render-core/src/producer/sync.rs - producer::sync::Draw (line 217) - compile fail",
+          "render-core/src/lib.rs - (line 61) - compile fail",
           "render-core/src/lib.rs - (line 69) - compile",
-          "render-core/src/schedule.rs - schedule::ScheduledPass (line 51) - compile fail",
+          "render-core/src/producer/sync.rs - producer::sync::Draw (line 217) - compile fail",
           "render-core/src/producer/sync.rs - producer::sync::Draw (line 223) - compile",
-          "render-core/src/schedule.rs - schedule::ScheduledPass (line 57) - compile"
+          "render-core/src/schedule.rs - schedule::ScheduledPass (line 57) - compile",
+          "render-core/src/schedule.rs - schedule::ScheduledPass (line 51) - compile fail"
         ],
         "measure": [
           "the_time_of_a_sync_and_of_a_frame_with_every_entity_moving",

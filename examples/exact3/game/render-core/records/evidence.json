@@ -325,7 +325,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "866b3c5e23df07c2a091d4492f9355ddb30d467dabbe6177213af9221e27cc97",
+      "archive_sha256": "009086f96723c3ed38c40a9cb5bb244001c33dc6f9822e9c62f8a510cf29e454",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -352,8 +352,8 @@
           "seeded_linear_break_membership_is_refused"
         ],
         "counted::tests": [
-          "seeded_repeated_count_scan_is_refused",
-          "counted_planning_counts_the_complete_path"
+          "counted_planning_counts_the_complete_path",
+          "seeded_repeated_count_scan_is_refused"
         ],
         "counted": [
           "counted_draws_preserve_neighbors_and_upload_nothing",
@@ -397,8 +397,8 @@
           "seeded_geometry_users_rebuilt_each_frame_are_refused",
           "seeded_private_payload_global_wake_is_refused",
           "seeded_shared_payload_pose_and_geometry_sleep_is_refused",
-          "seeded_tracking_that_counts_a_settled_view_for_every_geometry_is_refused",
           "seeded_tracking_left_to_the_host_is_refused",
+          "seeded_tracking_that_counts_a_settled_view_for_every_geometry_is_refused",
           "seeded_tracking_that_ignores_a_plain_frames_record_is_refused",
           "shared_payload_pose_and_geometry_wake_their_referencing_views",
           "two_views_drawing_schedules_track_their_world_geometry_unasked"

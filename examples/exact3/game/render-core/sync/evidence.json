@@ -295,7 +295,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "866b3c5e23df07c2a091d4492f9355ddb30d467dabbe6177213af9221e27cc97",
+      "archive_sha256": "009086f96723c3ed38c40a9cb5bb244001c33dc6f9822e9c62f8a510cf29e454",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -323,9 +323,9 @@
           "seeded_eager_pose_notification_is_refused_on_remove_and_key_replacement"
         ],
         "notification_cost": [
-          "key_ordered_movers_receive_no_notifications",
           "seeded_owner_subscription_is_refused",
           "seeded_unchanged_order_lookup_is_refused",
+          "key_ordered_movers_receive_no_notifications",
           "x_only_moves_do_no_record_lookup_or_order_upload",
           "y_moves_reorder_only_subscribed_records"
         ],
@@ -342,8 +342,8 @@
           "view_overlay_pose_subscribers_reset_across_sim_lifetime_change"
         ],
         "render_lens": [
-          "one_unmarked_break_visits_one_row_at_two_sizes",
           "a_break_adds_only_its_pose_when_another_pose_changed",
+          "one_unmarked_break_visits_one_row_at_two_sizes",
           "restored_overlays_settle_in_every_view_and_new_simulation",
           "rebuilding_after_removal_uploads_only_live_records_and_order",
           "same_tick_break_settles_the_previous_move",
@@ -355,14 +355,14 @@
         "told_pose": [
           "equal_break_does_no_ordinary_sync_or_order_work",
           "first_subscribed_record_reads_its_pose",
+          "only_the_record_that_asks_is_told",
           "repeated_first_pose_reaches_each_subscriber",
           "seeded_equal_break_notifies_every_subscriber_is_refused",
           "seeded_equal_break_orders_unmoved_subscribers_is_refused",
           "seeded_missing_break_is_refused",
-          "seeded_producer_wide_notification_is_refused",
           "seeded_uninitialized_pose_cache_is_refused",
           "unchanged_teleport_reaches_only_the_subscribed_owner",
-          "only_the_record_that_asks_is_told"
+          "seeded_producer_wide_notification_is_refused"
         ]
       },
       "command": "./check.sh at render-core root",

@@ -1,8 +1,8 @@
 # Render core lead integration
 
 The 13 groups cover the 128 paths at the pin. **Keep shipping
-Rust.** Of 53 source files, 13 are fully implemented in K and
-40 still depend on Rust for some of their behavior. See the
+Rust.** Of 53 source files, 15 are fully implemented in K and
+38 still depend on Rust for some of their behavior. See the
 [group boundaries](README.md#ownership-by-group) and the
 [reproducers](BLOCKERS.md). A rung measures the checks on the
 claimed behavior. It does not measure how much of a file moved.
@@ -13,21 +13,21 @@ including failures that changed the test strategy.
 
 ## Current result on compiler 3214567e
 
-The 13 complete sources cover 2,581 lines and the 40 partial
-sources cover 15,669. Rung 3 includes all 53 sources and 74
+The 15 complete sources cover 3,205 lines and the 38 partial
+sources cover 15,045. Rung 3 includes all 53 sources and 74
 test files, totaling 41,397 lines. The 19-line Cargo and Bun registration
 test remains at rung zero. No files are at rungs 1, 2 or 4.
-[SEAMS.tsv](SEAMS.tsv) has 57 published interfaces, 7 in use
-throughout their consumers and 44 still open. Those counts include
+[SEAMS.tsv](SEAMS.tsv) has 56 published interfaces, 10 in use
+throughout their consumers and 42 still open. Those counts include
 external dependencies and overlap in source lines.
 
-The [joined run](evidence.json) verified 376 functions on each target.
-Lean approved 1,841 of 2,363 sites with 522 runtime checks.
-The 98 import probes covered 484 fields. All 251 differential tests
-(14,350 rows) and 11 shared tests passed on native O3, native ASan
+The [joined run](evidence.json) verified 392 functions on each target.
+Lean approved 1,900 of 2,476 sites with 576 runtime checks.
+The 98 import probes covered 484 fields. All 262 differential tests
+(14,518 rows) and 11 shared tests passed on native O3, native ASan
 and UBSan, Pilot and Wasm. Standalone handoffs passed 41 tests per
-target and rejected 759 sampled edits. All 491 directed faults were
-refused. The cumulative sample rejected 2,742 of 2,840 changes.
+target and rejected 759 sampled edits. All 522 directed faults were
+refused. The cumulative sample rejected 2,934 of 3,032 changes.
 See the [survivors](mutation-survivors.tsv) for the 98 exceptions.
 
 Unmodified suites passed 508 render-core and 238 exact-game-2d cases
@@ -35,13 +35,12 @@ including eight and two normally ignored tests, plus the selected post
 test. The [six packets](oracle/adapter/readbacks.json) matched all
 64,236 bytes. The [model mutation](oracle/adapter/model-mutation.json)
 was rejected while the positive draw test passed. Original tests
-rejected 298 skipped calls and 21 wrong answers. A direct probe
-rejected 19 skipped calls, some also covered by original cases.
+rejected 322 skipped calls and 28 wrong answers. A direct probe
+rejected 25 skipped calls, some also covered by original cases.
 
-The [clipped emitter](research.md#clipped-emission-on-3214567e) took
-239.64% longer than the pinned Rust loop. The ordinary frame took
-45.95% longer on the first comparison and 83.74% longer on repeat.
-The fallback frame repeat regressed 41.46% (+27.31% to +51.33%).
+The [buffer and multisampling comparisons](research.md#view-buffers-and-multisampling-on-3214567e)
+show repeat regressions of 33.58% and 35.38%. In isolation the K
+retirement loop beat shipping Rust but lost to equivalent Rust.
 
 Keep shipping Rust. The lane excludes reviewers and remote commands.
 The Astra 6.3, Fable and Neon seats are open.
@@ -784,8 +783,16 @@ answers failed in the expected original test.
 
 ## View-buffer and sample-cache experiments
 
-The current integrated baseline above remains the emitter run while
-the combined check runs. The expanded device oracle includes 40
+The revised archive passed the combined suite. Its contract check
+and audit replace the earlier emitter comparison. The two 3D
+lighting tests passed. Substituting a wrong pose cache result in
+`clusters::lights_admit_only_a_changed_endpoint` failed with
+`right: [[0, 1], [0, 1]]`. The original tests did not witness
+`rc_view_forget` on the no-writer path. The direct probe checked
+that invalidation separately and rejected its bypass. All 28
+wrong-answer substitutions failed in the expected tests.
+
+The expanded device oracle includes 40
 pose reader and 128 retirement traces. The [section and frame
 experiments](research.md#view-buffers-and-multisampling-on-3214567e)
 used the same joined source and archive as the new run.

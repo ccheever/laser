@@ -18,7 +18,7 @@ game_core::LookChange	payload	game/render-core/src/producer.rs,game/render-core/
 post::PostHooks	callback	game/render-core/src/frame.rs,game/render-core/src/phases.rs,game/render-core/src/post.rs,game/render-core/src/producer.rs,game/render-core/src/renderer.rs	3095	published
 frame::Plan	storage	game/render-core/src/frame.rs,game/render-core/src/frame/plan.rs,game/render-core/src/gpu/msaa.rs,game/render-core/src/phases.rs,game/render-core/src/spatial.rs,game/render-core/src/zero_base.rs	2974	published
 layers::LayerHooks	callback	game/render-core/src/frame.rs,game/render-core/src/layers.rs,game/render-core/src/producer.rs,game/render-core/src/producer/registrar.rs,game/render-core/src/renderer.rs	2882	published
-gpu::Msaa	map	game/render-core/src/frame.rs,game/render-core/src/gpu.rs,game/render-core/src/gpu/msaa.rs,game/render-core/src/phases.rs	2870	published
+gpu::Msaa	map	game/render-core/src/frame.rs,game/render-core/src/gpu.rs,game/render-core/src/gpu/msaa.rs,game/render-core/src/phases.rs	2870	adopted
 producer::Array	payload	game/render-core/src/gpu.rs,game/render-core/src/layers.rs,game/render-core/src/producer.rs,game/render-core/src/producer/registrar.rs,game/render-core/src/producer/sync.rs	2831	published
 gpu::Attachments	map	game/render-core/src/frame.rs,game/render-core/src/gpu.rs,game/render-core/src/gpu/msaa.rs,game/render-core/src/pixel.rs	2718	published
 producer::Records	object	game/render-core/src/producer.rs,game/render-core/src/producer/sync.rs,game/render-core/src/records.rs,game/render-core/src/renderer/sync.rs	2718	published
@@ -64,7 +64,7 @@ records::OwnerChange	storage	game/render-core/src/records.rs,game/render-core/sr
 gpu::Emit	object	game/render-core/src/frame.rs,game/render-core/src/gpu/emit.rs,game/render-core/src/phases.rs	1860	adopted
 arrival::Waiting	map	game/render-core/src/arrival.rs,game/render-core/src/renderer.rs,game/render-core/src/renderer/sync.rs	1856	open
 arrival::Waits	callback	game/render-core/src/arrival.rs,game/render-core/src/renderer.rs,game/render-core/src/renderer/sync.rs	1856	open
-buffers::Step	callback	game/render-core/src/buffers.rs,game/render-core/src/frame.rs,game/render-core/src/renderer.rs	1819	open
+buffers::Step	callback	game/render-core/src/buffers.rs,game/render-core/src/frame.rs,game/render-core/src/renderer.rs	1819	adopted
 producer::Changes	object	game/render-core/src/producer.rs,game/render-core/src/producer/sync.rs,game/render-core/src/renderer/sync.rs	1809	open
 gpu::Image	payload	game/render-core/src/gpu.rs,game/render-core/src/producer.rs,game/render-core/src/producer/registrar.rs	1794	open
 gpu::Inputs	map	game/render-core/src/gpu.rs,game/render-core/src/gpu/named.rs,game/render-core/src/gpu/pipelines.rs	1645	open
@@ -102,7 +102,7 @@ counted::Counts	storage	game/render-core/src/counted.rs,game/render-core/src/rec
 keys::TableBuilder	object	game/render-core/src/keyed.rs,game/render-core/src/keys.rs	405	open
 game_data::Data::shape	callback	game/render-core/src/snippet.rs	309	published
 snippet::ShaderSnippet	storage	game/render-core/src/snippet.rs	309	open
-buffers::ViewBuffers	map	game/render-core/src/buffers.rs	259	open
+buffers::ViewBuffers	map	game/render-core/src/buffers.rs	259	adopted
 refusal::Refusal::write	callback	game/render-core/src/refusal.rs	181	open
 lib::public_reexports	object	game/render-core/src/lib.rs	140	open
 baked::shader_baked_or!	callback	game/render-core/src/baked.rs	33	open

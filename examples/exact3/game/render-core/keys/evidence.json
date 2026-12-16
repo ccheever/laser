@@ -301,7 +301,7 @@
       }
     },
     "3": {
-      "archive_sha256": "866b3c5e23df07c2a091d4492f9355ddb30d467dabbe6177213af9221e27cc97",
+      "archive_sha256": "009086f96723c3ed38c40a9cb5bb244001c33dc6f9822e9c62f8a510cf29e454",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -338,8 +338,8 @@
           "a_constant_expression_has_one_value_in_both_halves",
           "another_crates_definition_is_valid_text",
           "every_literal_in_the_track_text_is_typed",
-          "seeded_a_definition_outside_the_shared_language_is_refused",
           "seeded_an_untyped_constant_expression_is_refused",
+          "seeded_a_definition_outside_the_shared_language_is_refused",
           "seeded_track_text_in_the_prelude_is_refused",
           "the_track_text_is_valid_after_the_prelude"
         ],
