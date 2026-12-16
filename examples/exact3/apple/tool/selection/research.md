@@ -1359,3 +1359,25 @@ sweep now finds only the 14 documented equivalents. The origin sweep
 also tested the argument writer and all four opener spellings. Growing
 the scratch name by one and changing a value overwritten on all paths
 have no observable effect.
+
+## Selection baseline protocol
+
+Run `./check.sh bench` for image_roots. Each sample makes 20,000 calls
+on four fixed symbol lists with zero, partial, repeated and complete
+matches. Compare every returned vector in order and release it inside the
+timer. Build the pinned function and the actual shim together with rustc
+-O and link the Lean release library. Alternate order, discard three
+warmups and retain 21 pairs with a second Rust sample for noise. Report
+median elapsed times, paired percentage quartiles and allocation calls
+and bytes through the host allocator. K uses a seven-byte caller loan
+and no arena on this path. These measurements exclude compilation and
+do not cover product build time or peak process memory.
+
+On this arm64 host the median for 20,000 calls was 1,024,875 ns in
+Rust and 3,057,917 ns through K. The median paired increase was
+199.76% (quartiles 195.20%, 252.02%). The Rust repeat changed by
+−0.09% at the median. The K adapter allocated 720,000 host bytes
+in 10,000 calls against 1,280,000 bytes in 15,000 calls for Rust.
+Both return the same ordered vector. Knowing its exact length before
+collecting explains the lower host allocation count. The shared host
+had large timing outliers. See [raw pairs](oracle/pairs.csv).

@@ -69,14 +69,19 @@ def mutations(program, data):
 
 def main():
     toolchain = compiler_guard.identity()
-    if sys.argv[1:] not in ([], ["build"]):
-        raise SystemExit("usage: ./check.sh [build]")
+    if sys.argv[1:] not in ([], ["build"], ["bench"]):
+        raise SystemExit("usage: ./check.sh [build|bench]")
     folder.mkdir(parents=True, exist_ok=True)
     link_tests.install_types(folder)
     program = source()
     data = rows()
     (folder / "selection.lsrk").write_text(program)
     native = compile_k("selection.lsrk", ["--static-lib", "libselection.a", "--emit-abi", "abi"])
+    if sys.argv[1:] == ["bench"]:
+        import bench
+        bench.run(folder)
+        compiler_guard.verify(toolchain)
+        return
     count = replay(folder, program, data)
     portable = program + "\n" + tests(data).replace("pub fn test_", "@export_abi\npub fn test_")
     (folder / "selection_wasm.lsrk").write_text(portable)
