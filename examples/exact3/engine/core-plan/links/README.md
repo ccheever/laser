@@ -1,6 +1,6 @@
 # Product links, regions and carried columns
 
-This group ports three modules and replays both column tests. The [audit response](AUDIT-RESPONSE.md) covers the five findings. All four
+This group ports three modules and replays both column tests. The [audit response](AUDIT-RESPONSE.md) covers the current and earlier findings. All four
 rows in [coverage.csv](coverage.csv) are at rung 2. The table maps the
 Rust API to K, including the remaining Rust boundaries. Cp records come from
 the lead's types.lsrk. An absent optional dispatch index is 0xffffffff.
@@ -125,9 +125,9 @@ from the reference. Malformed byte streams outside Rust's typed API
 exercise K refusal and output preservation separately.
 
 Production K has 963 lines excluding vendor files and shared declarations.
-Scaffolding comprises 2,157 harness lines (1,106 Rust, 536 Python, 493 K
-and 22 JavaScript), a 13-line shell entry point and 1,262 adapter lines
-(912 Rust, 350 Python). Reproducers add 127 Rust and 6 K lines.
+Scaffolding comprises 2,242 harness lines (1,134 Rust, 593 Python, 493 K
+and 22 JavaScript), a 13-line shell entry point and 1,332 adapter lines
+(921 Rust, 411 Python). Reproducers add 229 Rust and 6 K lines.
 Generated bindings and scaffolding earn no credit.
 
 ## Reproduction
@@ -165,8 +165,29 @@ ordinals for both carried kind and the exact diagnostic bytes.
 | `./check.sh differential` | Repeat rungs 1 and 2 including the Wasm32 run. Replaces evidence.json with this subset. |
 | `./check.sh bench` | Time carried_kind on identical seeded ordinals. Print nine alternating pairs and save checksums and peak RSS in baseline.json. |
 
-The integration gate remains red on the pinned census. Preserve both
-outputs for comparison. No fixture or test is rewritten to accept it.
+The full check exits successfully when complete stock and adapted
+suites have the same named outcomes and exit codes, the census files
+match byte for byte, and all differential and fault controls pass.
+A missing or incomplete suite, a compilation error and a missing
+census all fail the check. Evidence records the comparison separately
+from whether the packages passed. Both package runs still fail the
+pinned census, so no rung 3 credit is claimed. Test counts are read
+from the host. Four cost test files have macOS-only cases.
+
+The string-length vectors include exact fits, truncations and both
+sides of a u32 addition overflow. Rust constructs the single-entry
+wire and compares the declared length with the remaining bytes.
+Malformed input exercises the K ABI. Rust's typed Set cannot emit it.
+The generated check also verifies unchanged output on refusal.
+
+For the extra Rc comparison, copy repro/rc_owner.rs beside abi/ and
+plans/ in a completed build directory and run
+`rustc --edition=2024 rc_owner.rs -Lnative=abi -lstatic=links -lstatic=plans -o rc_owner && ./rc_owner`.
+This standalone host experiment exercises source 1 and the K owner
+directly. The production no_std bridge is still missing. The separate
+repro/direct_arc.rs illustrates why a direct Arc caller needs adoption.
+Use the same Cargo externs as the holder client and compile it as a
+library with --emit=metadata.
 
 The separate random mutation audit uses the parent's unchanged schema
 because kmutate copies only the group into scratch.
@@ -174,20 +195,24 @@ because kmutate copies only the group into scratch.
 ```sh
 export CP_TYPES="$PWD/../types.lsrk"
 export CP_BASE_DIR="$PWD/../../../base"
-for group in links columns plan_store
-do
-    kmutate "$group.lsrk" --root . --run "./check.sh replay $group" --out "$CARGO_TARGET_DIR/$group-faults.tsv"
-done
+kmutate columns.lsrk --root . --fast './check.sh replay columns' \
+    --run './check.sh replay' --max 40 --jobs 2 \
+    --out "$CARGO_TARGET_DIR/columns-faults.tsv"
 ```
 
 [oracle/kmutate.tsv](oracle/kmutate.tsv) contains 40 samples per file.
-Only plan_store changed for the shared owner sweep. The earlier
-links and columns sweeps used the same compiler. The two unchanged
-sets retain their original compiler pin.
+Only the columns vectors changed in this audit. All 40 new faults
+were refused by the fast stage. The other four sets are historical.
+[oracle/sweeps.json](oracle/sweeps.json) records hashes for each
+file, its joined source, effective tests and vectors, scripts, vendor
+files and results alongside its compiler pin. The check verifies the
+result hashes and reports any changed inputs in evidence.json. An
+older sample with changed inputs is never counted as a new sweep.
 
 | Files | Compiler | Refused | Timeouts |
 |---|---|---:|---:|
-| links, columns, plan_store | 3214567e49a7c269f30b969994aa3e2fde1541a2 | 120/120 | 0 |
+| columns | 3214567e49a7c269f30b969994aa3e2fde1541a2 | 40/40 | 0 |
+| links, plan_store | 3214567e49a7c269f30b969994aa3e2fde1541a2 | 80/80 | 0 |
 | catalogue, regions | 91ed8193ec878057442a32463ff2c33e4a7b57be | 79/80 | 0 |
 
 [mutation-survivors.tsv](mutation-survivors.tsv) explains equivalences.

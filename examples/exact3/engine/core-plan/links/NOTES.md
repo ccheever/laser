@@ -2,10 +2,22 @@
 
 ## For the lead
 
-At 03cc742837 the four assigned files occur only in links/coverage.csv.
-I verified the 115-file aggregate with oracle/ledger.py --all. The R6
-duplicate report applies to the older parent ledger. Keep the separate
-inventory and the single group claim.
+At aa4e82d684 I checked all four assigned paths against GROUPS.tsv,
+the pinned source lengths, inventory.tsv and every coverage.csv.
+Each occurs only in links/coverage.csv. Two parent checks failed
+outside this group.
+
+* oracle/ledger.py --all resolves session/live_store.lsrk from
+  clocks/coverage.csv under clocks/session/. It also lists
+  session/live_owner.lsrk. Both files exist under session/. Resolve
+  known group prefixes from the crate root, or use ../session/ in
+  that ledger.
+* ./check.sh joined passed 100 of 110 steps. The joined verifier and
+  library report mixed indentation at line 24091. All eight owner
+  builds report line 23443. sources.json maps the block to
+  admission/direct.lsrk lines 4–7 in cp_direct. Those four lines
+  are the only space-indented statements in the aggregate. Use one
+  tab per level there or normalize leading indentation in the join.
 
 The frozen records are unchanged. links/join.txt keeps the standalone
 fields and number files as the lead requested. We now use unchanged
@@ -55,7 +67,10 @@ does not supply the shared plan operations in its joined source.
 Use that library once or include the shared declarations, operations
 and owner once in the parent build. Do not create a table per session.
 See oracle/holders.py for the native build and repro/plan_ref.rs for
-the independently linked client.
+the independently linked client. repro/direct_arc.rs compiled against
+stock and failed against the overlay at line 8 with E0308, expected
+PlanRef and found Arc<Plan>. repro/rc_owner.rs passed 65,536 histories
+with native std Rc. It does not integrate the no_std provider.
 
 Repeated is a borrowed caller-supplied closure with an editable core
 turn. It can capture state. Its consumers are state.rs and state/rows.rs.
