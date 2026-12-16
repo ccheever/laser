@@ -29,6 +29,27 @@ typed immutable text allocator with share, release and a scoped
 Rust loan or conversion preserving clone pointer identity. The
 current KsText offsets and hold counters cover K-owned data only.
 
+For the property loan, a successful retain must keep the same backing
+pointer past removal from the list and drop of the first clone. Expose
+a generation-checked text handle, byte length, retain and final-release
+operations plus a typed borrow scoped to the owning property. A handle
+alone cannot construct the public SmolStr variant. The tree and wire
+clients can already use the sorted slot operations below.
+
+For the text loan, the missing iterator should accept the four requested
+mask words and return a pinned snapshot plus four selected words for
+each parent in callback order. It needs an end result distinct from
+an empty mask and release after each take. The typed run loan needs
+the UTF-8 pool, one KsSpan per run, its style and edges, optional box
+and alignment, plus paragraph and offer. See oracle/fields.inc and
+oracle/pack.inc for the exact field order. The current projection and
+metric selectors themselves require no changes.
+
+When generating a sibling API alongside types.lsrk, please change
+shared/vendor.py to import the frozen records by name from that file
+instead of including a second definition. oracle/imports.py contains
+the byte-identity check and the scratch-only substitution.
+
 ## Ownership
 
 The two mutable arrays of ks_pt_update hold keys and opaque
