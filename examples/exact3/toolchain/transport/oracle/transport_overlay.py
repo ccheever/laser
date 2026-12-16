@@ -88,7 +88,20 @@ def install_transport(base,replace):
     a=s.index('    fn optional_metadata(')
     b=s.index('    #[cfg(any(unix, test))]',a)
     s=s[:a]+Path(__file__).with_name('route.rs').read_text()+s[b:]
-    s=s.replace("base: base.trim_end_matches('/'),",'base,')
+    s=s.replace("let path = path.to_owned();", "let path = crate::xtc_transport::source_path(path);")
+    s=s.replace("root: Arc<File>,", "root: Arc<File>,\n    binding: crate::xtc_transport::Binding,")
+    s=s.replace("root: Arc::new(root),", "root: Arc::new(root),\n            binding: crate::xtc_transport::Binding::new(false,false,false),")
+    s=replace(s,'read',"""        self.binding.check(false);
+        let held=(self.root.clone(),crate::xtc_transport::Binding::new(false,false,false));
+        self.deadline.run(object,move || {
+            held.1.check(false);
+            let result=read(&held.0);
+            drop(held);
+            result
+        })""")
+    s=s.replace("    policy: TransportPolicy,\n}", "    binding: crate::xtc_transport::Binding,\n}")
+    s=s.replace("base: base.trim_end_matches('/'),", "base,")
+    s=s.replace("            policy,","            binding: crate::xtc_transport::Binding::new(true,policy.allow_loopback_http,policy.allow_dev_ca_bundle),")
     a=s.index('        let millis = match timeout')
     b=s.index('        Ok(Self(Instant',a)
     s=s[:a]+'        let millis=crate::xtc_transport::timeout(timeout.as_deref())?;\n'+s[b:]
@@ -101,9 +114,10 @@ def install_transport(base,replace):
         publish='' if optional else '.map(Option::unwrap)'
         s=replace(s,name,f"""        crate::xtc_transport::download(self.deadline.0,object,kind,{str(optional).lower()},|left|{{
             let url=crate::xtc_transport::url(self.base,object);
-            let dev_ca=self.policy.dev_ca_bundle();
+            let (allow,dev)=self.binding.check(true);
+            let dev_ca=crate::xtc_transport::dev_bundle(dev,|key|std::env::var_os(key));
             http::{call}(&url,object,limit,left,unavailable,bounds,
-                self.policy.allow_loopback_http,dev_ca.as_deref()){wrap}
+                allow,dev_ca.as_deref()){wrap}
         }}){publish}""")
     (src/'fetch.rs').write_text(s)
     s=(src/'http.rs').read_text()

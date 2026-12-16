@@ -329,7 +329,7 @@ pub(crate) fn parse_record(s: &[u8], commit: &str, target: Option<&str>) -> Resu
 }
 
 pub(crate) fn deadline(mode: u32, mut effect: impl FnMut(u32, &mut u64) -> u64) -> u64 {
-    let mut job = [0; 23];
+    let mut job = [0; 25];
     let mut reply = [0; 8];
     let mut action = 0;
     loop {
@@ -1136,4 +1136,38 @@ pub(crate) fn attempt(
             },
         ];
     }
+}
+
+// Each owner and each worker has private K storage. The OS handle is
+// a separate field, dropped before this binding even after a timeout.
+pub(crate) struct Binding([u64; 8]);
+
+impl Binding {
+    pub(crate) fn new(remote: bool, allow: bool, dev: bool) -> Self {
+        let mut held = Self([0; 8]);
+        let input = [4, remote as u8, allow as u8, dev as u8];
+        assert_eq!(xtc::xtc_transport_step(0, &input, &mut held.0, &mut [], &[]).unwrap(), 0);
+        held
+    }
+    pub(crate) fn check(&self, remote: bool) -> (bool, bool) {
+        let mut view = self.0;
+        let input = [4, remote as u8, 0, 0];
+        assert_eq!(xtc::xtc_transport_step(1, &input, &mut view, &mut [], &[]).unwrap(), 0);
+        (view[4] != 0, view[5] != 0)
+    }
+}
+impl Drop for Binding {
+    fn drop(&mut self) {
+        let input = [4, (self.0[0] == 2) as u8, 0, 0];
+        assert_eq!(xtc::xtc_transport_step(2, &input, &mut self.0, &mut [], &[]).unwrap(), 0);
+    }
+}
+
+pub(crate) fn source_path(path: &std::path::Path) -> std::path::PathBuf {
+    use std::os::unix::ffi::{OsStrExt, OsStringExt};
+    let mut input = vec![5];
+    input.extend_from_slice(path.as_os_str().as_bytes());
+    let mut bytes = vec![0; input.len()-1];
+    assert_eq!(xtc::xtc_transport_step(0, &input, &mut [], &mut bytes, &[]).unwrap(), 0);
+    std::ffi::OsString::from_vec(bytes).into()
 }

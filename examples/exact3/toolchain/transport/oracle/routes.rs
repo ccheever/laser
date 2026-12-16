@@ -264,6 +264,19 @@ pub fn cases() {
             }
         }
     }
+    for allow in [true, false] {
+        for dev in [true, false] {
+            let held = driver::Binding::new(true, allow, dev);
+            assert_eq!(held.check(true), (allow, dev));
+        }
+    }
+    let owner = driver::Binding::new(false, false, false);
+    let worker = driver::Binding::new(false, false, false);
+    drop(owner);
+    assert_eq!(worker.check(false), (false, false));
+    use ::std::os::unix::ffi::OsStrExt;
+    let spelling = Path::new(::std::ffi::OsStr::from_bytes(b"/abc//\xff/"));
+    assert_eq!(driver::source_path(spelling).as_os_str(), spelling.as_os_str());
     let policy = TransportPolicy::current();
     let flags = driver::policy(cfg!(debug_assertions), false);
     assert_eq!(flags & 1 != 0, policy.allow_loopback_http);

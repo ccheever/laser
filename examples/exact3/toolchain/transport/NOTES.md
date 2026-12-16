@@ -60,3 +60,16 @@ represent an arbitrary digest length or an out-of-range size. The
 transfer can still refer to the caller's unchecked slot. Neither the
 transfer nor XtcVerifiedArchive supplies the actual unpacked file owner
 or an implementation of a client-provided callback.
+
+For fetch.rs the deadline job now needs 25 words including the read
+ticket and state. An eight-word binding retains each directory, worker
+clone and download. Each clone releases its own file reference before
+retiring its own lease even if the receiver timed out. The shared policy
+record has two fields. Download points to the one policy and clock for
+the loan. Input 4 on xtc_transport_step operates on a binding. Input 5
+copies raw path bytes. These are synchronous group operations.
+
+The shared directory read row settles the ticket. It cannot store a
+caller-supplied Send closure. The host still needs thread, channel, clock
+and kernel operations, Rust Arc and URL backing, and the public Instant
+representation used by callers and unmodified tests.

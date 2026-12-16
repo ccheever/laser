@@ -105,6 +105,7 @@ pub fn test_xtc_transport_private() -> bool:
 		if xtc_transport_route(action: 1,kind: object,remote: i!=2,exact: i==3,amount: size,edit job: job.as_mut_slice(),reply: back.as_slice())!=255: return false
 		if job[0]!=6 or job[1]!=1: return false
 	if xtc_transport_route(action: 1,kind: 3,remote: true,exact: false,amount: 31,edit job: job.as_mut_slice(),reply: back.as_slice())!=0: return false
+	if not xtc_binding_trial(): return false
 	if not xtc_archive_pinned_request(): return false
 	var file: FixedArray[u64,2]=fixed_new()
 	file[0]=0xfffffffe
@@ -270,7 +271,7 @@ fn xtc_record_trial(s, commit, target: Slice[u8], has_target, ok: bool, edit buf
 
 fn xtc_deadline_trial(mode: u32, tape: Slice[u8], tag: u64) -> bool:
 	facets no_gc, fuel
-	var j: FixedArray[u64,23]=fixed_new()
+	var j: FixedArray[u64,25]=fixed_new()
 	var r: FixedArray[u64,8]=fixed_new()
 	var data: FixedArray[u8,1]=fixed_new()
 	var input: FixedArray[u8,1]=fixed_new()
@@ -294,6 +295,7 @@ fn xtc_deadline_trial(mode: u32, tape: Slice[u8], tag: u64) -> bool:
 		r[3]=j[3]
 		if event==4 and r[2]==1: absent=true
 	if xtc_transport_step(action:,input: input.as_slice(),edit job: j.as_mut_slice(),edit bytes: data.as_mut_slice(),reply: r.as_slice())!=0: return false
+	if j[23]!=0 and (j[24]==1)!=(j[22]==2): return false
 	if j[0]!=0 or j[2]!=0 or j[3]!=0 or j[15]!=tag or j[11]!=as_u64(tape.len/2): return false
 	if j[10]>1 or (j[10]==0)!=(tag==0): return false
 	if j[12]>1 or (j[12]==1)!=(tag==0 and not absent): return false
@@ -301,7 +303,7 @@ fn xtc_deadline_trial(mode: u32, tape: Slice[u8], tag: u64) -> bool:
 
 fn xtc_deadline_private() -> bool:
 	facets no_gc, fuel
-	var j: FixedArray[u64,23]=fixed_new()
+	var j: FixedArray[u64,25]=fixed_new()
 	var r: FixedArray[u64,8]=fixed_new()
 	var data: FixedArray[u8,1]=fixed_new()
 	let local=b"\x00"
@@ -324,7 +326,7 @@ fn xtc_deadline_private() -> bool:
 	if xtc_transport_step(action: 1,input: local,edit job: j.as_mut_slice(),edit bytes: data.as_mut_slice(),reply: r.as_slice())!=255: return false
 	if j[1]!=4 or j[2]!=1 or j[3]!=1 or j[11]!=3: return false
 	if xtc_transport_step(action: 2,input: local,edit job: j.as_mut_slice(),edit bytes: data.as_mut_slice(),reply: r.as_slice())!=0: return false
-	if j[10]!=2 or j[2]!=0 or j[12]!=0 or j[11]!=3: return false
+	if j[24]!=2 or j[10]!=2 or j[2]!=0 or j[12]!=0 or j[11]!=3: return false
 	r[3]=1
 	return xtc_transport_step(action: 1,input: local,edit job: j.as_mut_slice(),edit bytes: data.as_mut_slice(),reply: r.as_slice())==255
 
@@ -397,7 +399,11 @@ fn xtc_stage_guards() -> bool:
 	facets no_gc, fuel
 	var j: FixedArray[u64, 8]=fixed_new()
 	var r: FixedArray[u64, 4]=fixed_new()
+	j[6]=0xffffffff
+	if xtc_release_stage(action: 0,directory: false,size: 4,edit job: j.as_mut_slice(),reply: r.as_slice())!=255: return false
+	j[6]=0
 	if xtc_release_stage(action: 0,directory: false,size: 4,edit job: j.as_mut_slice(),reply: r.as_slice())!=1: return false
+	if xtc_release_stage(action: 0,directory: false,size: 4,edit job: j.as_mut_slice(),reply: r.as_slice())!=255: return false
 	if xtc_release_stage(action: 1,directory: false,size: 4,edit job: j.as_mut_slice(),reply: r.as_slice())!=255: return false
 	r[0]=1
 	if xtc_release_stage(action: 1,directory: false,size: 5,edit job: j.as_mut_slice(),reply: r.as_slice())!=255: return false
@@ -870,3 +876,27 @@ fn xtc_parent_faults() -> bool:
 			if xtc_release_read_step(action:,source: mode,path: b"file123",kind: b"",edit dst: dst.as_mut_slice(),limit: 0,exact: false,edit job: j.as_mut_slice(),reply: r.as_slice())!=0: return false
 			if j[8]!=0 or (action==1 and j[2]!=1) or (action==2 and j[2]!=99): return false
 	return true
+
+fn xtc_binding_trial() -> bool:
+	facets no_gc, fuel
+	var empty: FixedArray[u64,1]=fixed_new()
+	var row: FixedArray[u64,8]=fixed_new()
+	var dst: FixedArray[u8,8]=fixed_new()
+	let path: Slice[u8]=b"\x05/\xff//a"
+	if xtc_transport_step(action: 0,input: path,edit job: row.as_mut_slice(),edit bytes: dst.as_mut_slice(),reply: empty.as_slice().take(0))!=0: return false
+	if not dst.as_slice().eq_at(0,path.tail(1)): return false
+	let local: Slice[u8]=b"\x04\x00\x00\x00"
+	let remote: Slice[u8]=b"\x04\x01\x00\x01"
+	for i in 0..<3:
+		if xtc_transport_binding(action: 0,input: local,edit job: row.as_mut_slice())!=0: return false
+		if row[0]!=1 or row[6]!=as_u64(i+1) or row[7]!=4: return false
+		if xtc_transport_binding(action: 0,input: local,edit job: row.as_mut_slice())!=255: return false
+		if xtc_transport_binding(action: 1,input: remote,edit job: row.as_mut_slice())!=255: return false
+		if xtc_transport_binding(action: 1,input: local,edit job: row.as_mut_slice())!=0: return false
+		if xtc_transport_binding(action: 2,input: local,edit job: row.as_mut_slice())!=0: return false
+		if row[7]!=0 or row[0]!=0: return false
+		if xtc_transport_binding(action: 2,input: local,edit job: row.as_mut_slice())!=255: return false
+	if xtc_transport_binding(action: 0,input: remote,edit job: row.as_mut_slice())!=0: return false
+	if row[0]!=2 or row[3]!=1 or row[4]!=0 or row[5]!=1: return false
+	if xtc_transport_binding(action: 1,input: remote,edit job: row.as_mut_slice())!=0: return false
+	return xtc_transport_binding(action: 2,input: remote,edit job: row.as_mut_slice())==0 and row[0]==0 and row[5]==0
