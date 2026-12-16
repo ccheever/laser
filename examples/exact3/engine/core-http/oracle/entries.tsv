@@ -1,22 +1,22 @@
 entry	outcome	exit	seconds	first_failure
-json.rs:26:names_blob	accessor, no K call under the entry	0	74.8	
-json.rs:40:Iterator::new	accessor, no K call under the entry	0	86.2	
-json.rs:53:Iterator::peek	refused	-6	0.1	thread 'main' (818005985) panicked at /Users/ccheever/k-port/lanes/engine-core-small/scratch/target/exact3-k/exact-core-http/entries/pairs.rs:38:9:
-json.rs:88:Iterator::next	refused	timeout	900.0	
-json.rs:93:Iterator::space	refused	timeout	900.0	
-json.rs:96:Iterator::take	refused	-6	0.0	thread 'main' (819335573) panicked at /Users/ccheever/k-port/lanes/engine-core-small/scratch/target/exact3-k/exact-core-http/entries/adapter/json.rs:103:27:
-json.rs:99:Iterator::expect	refused	-6	0.0	thread 'main' (819335592) panicked at /Users/ccheever/k-port/lanes/engine-core-small/scratch/target/exact3-k/exact-core-http/entries/generated.rs:50:9:
-json.rs:102:Iterator::literal	refused	-6	0.0	thread 'main' (819335626) panicked at /Users/ccheever/k-port/lanes/engine-core-small/scratch/target/exact3-k/exact-core-http/entries/pairs.rs:38:9:
-json.rs:123:Iterator::string	refused	-6	0.0	thread 'main' (819335642) panicked at /Users/ccheever/k-port/lanes/engine-core-small/scratch/target/exact3-k/exact-core-http/entries/generated.rs:50:9:
-json.rs:186:Iterator::name	refused	-6	0.1	thread 'main' (819335687) panicked at /Users/ccheever/k-port/lanes/engine-core-small/scratch/target/exact3-k/exact-core-http/entries/generated.rs:50:9:
-json.rs:200:Iterator::string_bounded	refused	-6	0.1	thread 'main' (819335725) panicked at /Users/ccheever/k-port/lanes/engine-core-small/scratch/target/exact3-k/exact-core-http/entries/generated.rs:50:9:
-json.rs:237:Iterator::value	refused	timeout	900.1	
-json.rs:285:Iterator::skip	refused	-6	0.0	thread 'main' (819954338) panicked at /Users/ccheever/k-port/lanes/engine-core-small/scratch/target/exact3-k/exact-core-http/entries/pairs.rs:38:9:
-lib.rs:30:IngestionCounters::operations	accessor, no K call under the entry	0	73.0	
-lib.rs:79:StreamingJsonDecoder::new	accessor, no K call under the entry	0	71.1	
-lib.rs:85:StreamingJsonDecoder::deliver	refused	-6	1.6	thread 'main' (820017639) panicked at /Users/ccheever/k-port/lanes/engine-core-small/scratch/target/exact3-k/exact-core-http/entries/pairs.rs:38:9:
-lib.rs:137:StreamingJsonDecoder::decode	refused	-6	0.2	thread 'main' (820018084) panicked at /Users/ccheever/k-port/lanes/engine-core-small/scratch/target/exact3-k/exact-core-http/entries/pairs.rs:38:9:
-lib.rs:144:StreamingJsonDecoder::decode_stream	refused	-6	2.6	thread 'main' (820018188) panicked at /Users/ccheever/k-port/lanes/engine-core-small/scratch/target/exact3-k/exact-core-http/entries/pairs.rs:38:9:
-lib.rs:183:StreamingJsonDecoder::ingest_body	refused	-6	0.2	thread 'main' (820019205) panicked at /Users/ccheever/k-port/lanes/engine-core-small/scratch/target/exact3-k/exact-core-http/entries/pairs.rs:38:9:
-lib.rs:191:StreamingJsonDecoder::ingest	refused	-6	0.6	thread 'main' (820019244) panicked at /Users/ccheever/k-port/lanes/engine-core-small/scratch/target/exact3-k/exact-core-http/entries/generated.rs:50:9:
-width.rs:2:width	accessor, no K call under the entry	0	85.8	
+json.rs:26:names_blob	accessor, no K call under the entry	0	141.2	
+json.rs:40:Tokens::new	accessor, no K call under the entry	0	131.9	
+json.rs:53:Tokens::peek	refused	-6	0.2	thread 'main' panicked at pairs.rs:38:9:
+json.rs:88:Tokens::next	refused	timeout	900.1	
+json.rs:93:Tokens::space	refused	timeout	900.0	
+json.rs:96:Tokens::take	refused	-6	0.1	thread 'main' panicked at adapter/json.rs:103:27:
+json.rs:99:Tokens::expect	refused	-6	0.0	thread 'main' panicked at generated.rs:50:9:
+json.rs:102:Tokens::literal	refused	-6	0.1	thread 'main' panicked at pairs.rs:38:9:
+json.rs:123:Tokens::string	refused	-6	0.0	thread 'main' panicked at generated.rs:50:9:
+json.rs:186:Tokens::name	refused	-6	0.1	thread 'main' panicked at generated.rs:50:9:
+json.rs:200:Tokens::string_bounded	refused	-6	0.1	thread 'main' panicked at generated.rs:50:9:
+json.rs:237:Tokens::value	refused	timeout	900.1	
+json.rs:285:Tokens::skip	refused	-6	0.0	thread 'main' panicked at pairs.rs:38:9:
+lib.rs:30:IngestionCounters::operations	accessor, no K call under the entry	0	38.7	
+lib.rs:79:StreamingJsonDecoder::new	accessor, no K call under the entry	0	46.0	
+lib.rs:85:StreamingJsonDecoder::deliver	refused	-6	0.0	thread 'main' panicked at pairs.rs:38:9:
+lib.rs:137:StreamingJsonDecoder::decode	refused	-6	0.1	thread 'main' panicked at pairs.rs:38:9:
+lib.rs:144:StreamingJsonDecoder::decode_stream	refused	-6	0.1	thread 'main' panicked at pairs.rs:38:9:
+lib.rs:183:StreamingJsonDecoder::ingest_body	refused	-6	0.0	thread 'main' panicked at pairs.rs:38:9:
+lib.rs:191:StreamingJsonDecoder::ingest	refused	-6	0.1	thread 'main' panicked at generated.rs:50:9:
+width.rs:2:width	accessor, no K call under the entry	0	50.3	

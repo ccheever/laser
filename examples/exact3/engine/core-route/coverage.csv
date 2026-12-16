@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-route/src/lib.rs,864,src,partial,3,declarations.lsrk routes.lsrk values.lsrk selection.lsrk,Audit A-D invalid tables and mutation gaps
+engine/core-route/src/lib.rs,864,src,partial,3,declarations.lsrk routes.lsrk values.lsrk selection.lsrk,Second-audit A-D fixes committed (5600401 to 60b016e); closure awaits re-audit. 24/43 entries refuse corrupted K; 22+25 tests with upstream vendors
 engine/core-route/tests/queries.rs,424,test,replayed,3,declarations.lsrk routes.lsrk values.lsrk,14 unmodified Rust tests
 engine/core-route/tests/support/mod.rs,107,test,replayed,3,declarations.lsrk,reference and variants exercised by all suites
 engine/core-route/tests/url_tables.rs,505,test,replayed,3,declarations.lsrk routes.lsrk values.lsrk selection.lsrk,6 unmodified Rust tests
