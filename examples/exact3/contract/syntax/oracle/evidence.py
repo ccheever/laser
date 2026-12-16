@@ -138,16 +138,17 @@ def shared_consumers():
         ("equality",1,{"comparisons":(19,r"(\d+) Wasm cleared-file and expression comparisons matched")}),
         ("expanded",1,{"handles":(5,r"(\d+) Wasm expansion handle, scope and ambiguous call checks matched")}),
         ("parser",7,{"requests":(15,r"(\d+) Wasm parser and child requests matched")}),
-        ("source",36,{
+        ("source",38,{
             "parsed":(1798,r"(\d+) Wasm source projections matched pinned Rust"),
             "limits":(17,r"(\d+) refusal and component checks passed"),
             "views":(6,r"(\d+) source-to-expansion checks passed"),
             "operands":(14,r"(\d+) expanded operand paths, spellings and spans matched Rust"),
-            "errors":(6,r"(\d+) ordered expansion refusals matched Rust"),
+            "errors":(11,r"(\d+) ordered expansion refusals matched Rust"),
             "actions":(16,r"(\d+) expanded calls, parameters, locals and reads matched Rust"),
             "guards":(23,r"(\d+) guard resource name lists matched Rust"),
             "guard_limits":(6,r"(\d+) invalid input or capacity checks passed"),
-            "regions":(7,r"(\d+) expanded region visits, operands and instances matched Rust"),
+            "thunk_tables":(48,r"(\d+) instance and thunk tables matched Rust"),
+            "regions":(15,r"(\d+) expanded region visits, operands and instances matched Rust"),
         }),
     ]:
         log=name+".log"

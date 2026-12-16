@@ -1,5 +1,5 @@
 from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, cs_ast_extend, cs_ast_field, cs_ast_shape
-from "expanded.lsrk" import CsExpandedView, CsInstanceView, CsOwnedView, CsOwnerView, CsRetainedCall, cs_expanded_live, cs_expanded_publish, cs_expanded_retain, cs_instance_add, cs_expanded_refuse
+from "expanded.lsrk" import CsExpandedView, CsThunkView, cs_thunk_put, cs_owner, CsInstanceView, CsOwnedView, CsOwnerView, CsRetainedCall, cs_expanded_live, cs_expanded_publish, cs_expanded_retain, cs_instance_add, cs_expanded_refuse
 from "calls.lsrk" import cs_call_host
 
 const CS_V_NONE: u32=4294967295
@@ -19,6 +19,18 @@ record CsExpandFrame:
   hi: u32
   region: u32
   then_nodes: u32
+  fill: u32
+  kept_args: u32
+
+// A fill executes once per placeholder. Restore the caller's lexical
+// bindings, declaring instance and enclosing fill. Keep the region and
+// depth of the placeholder, including the branch that displays it.
+record CsVFill:
+  list: u32
+  parent: u32
+  instance: u32
+  lo: u32
+  hi: u32
 
 record CsExpandLengths:
   rows: u32
@@ -92,7 +104,6 @@ fn cs_v_find(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Are
 // Reject a child that requires lifting or an injection environment. A pending
 // pass leaves the original lease readable and no expanded view sealed.
 fn cs_v_plain(row: CsAstEntry, cells: Slice[u64], ranges: Slice[u32]) -> bool:
-  if cells[row.start+4]!=0: return false
   for i in 2..<16:
     if i==4: continue
     let range=as_u32(cells[row.start+i])
@@ -104,9 +115,10 @@ fn cs_v_plain(row: CsAstEntry, cells: Slice[u64], ranges: Slice[u32]) -> bool:
 // IDs additionally select individual authored calls in those bodies.
 pub fn cs_expand_views(edit view: CsExpandedView, edit lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit instances: Arena[CsInstanceView], edit owners: Arena[CsOwnedView], edit calls: Arena[CsRetainedCall], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], text: Slice[u8], compiled, sites: Slice[u32], restrict_sites: bool) -> u32:
   var regions: Arena[u32]=arena_new(0)
+  var waiting: Arena[CsVThunk]=arena_new(0)
   var faults: Arena[CsVFault]=arena_new(0)
   var root=CS_V_NONE
-  let status=cs_v_walk(edit view:, edit lease:, edit entries:, edit links:, edit instances:, edit owners:, edit calls:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, text:, compiled:, sites:, restrict_sites:, recover: false, edit faults:, edit regions:, edit expanded_root: root)
+  let status=cs_v_walk(edit view:, edit lease:, edit entries:, edit links:, edit instances:, edit owners:, edit calls:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, text:, compiled:, sites:, restrict_sites:, recover: false, collect: false, edit waiting:, edit faults:, edit regions:, edit expanded_root: root)
   if status!=0: return status
   if not cs_expanded_publish(edit view:, lease:, edit entries:, edit links:, edit owners:, root:): return 3
   return 0
@@ -127,11 +139,24 @@ pub fn cs_expand_checked(edit view: CsExpandedView, edit lease: CsAstLease, edit
 // The checked entry can also lend the caller the declaring instance
 // for each region. Tags start at one and are assigned in preorder.
 pub fn cs_expand_checked_regions(edit view: CsExpandedView, edit lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit instances: Arena[CsInstanceView], edit owners: Arena[CsOwnedView], edit calls: Arena[CsRetainedCall], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit text: Slice[u8], edit errors: Arena[u32], compiled, sites: Slice[u32], restrict_sites: bool, edit regions: Arena[u32]) -> u32:
+  var thunks: Arena[CsThunkView]=arena_new(0)
+  return cs_v_checked(edit view:, edit lease:, edit entries:, edit links:, edit instances:, edit owners:, edit calls:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit text:, edit errors:, compiled:, sites:, restrict_sites:, edit regions:, edit thunks:, collect: false)
+
+// In addition to regions, seal the ordered thunk table of this generation.
+pub fn cs_expand_checked_tables(edit view: CsExpandedView, edit lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit instances: Arena[CsInstanceView], edit owners: Arena[CsOwnedView], edit calls: Arena[CsRetainedCall], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit text: Slice[u8], edit errors: Arena[u32], compiled, sites: Slice[u32], restrict_sites: bool, edit regions: Arena[u32], edit thunks: Arena[CsThunkView]) -> u32:
+  return cs_v_checked(edit view:, edit lease:, edit entries:, edit links:, edit instances:, edit owners:, edit calls:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit text:, edit errors:, compiled:, sites:, restrict_sites:, edit regions:, edit thunks:, collect: true)
+
+fn cs_v_checked(edit view: CsExpandedView, edit lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit instances: Arena[CsInstanceView], edit owners: Arena[CsOwnedView], edit calls: Arena[CsRetainedCall], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit text: Slice[u8], edit errors: Arena[u32], compiled, sites: Slice[u32], restrict_sites: bool, edit regions: Arena[u32], edit thunks: Arena[CsThunkView], collect: bool) -> u32:
+  if thunks.len!=0 or view.thunks!=0: return 3
   if view.errors!=0 or errors.len!=0: return 3
+  var waiting: Arena[CsVThunk]=arena_new(0)
   var faults: Arena[CsVFault]=arena_new(0)
   var root=CS_V_NONE
-  let status=cs_v_walk(edit view:, edit lease:, edit entries:, edit links:, edit instances:, edit owners:, edit calls:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, text:, compiled:, sites:, restrict_sites:, recover: true, edit faults:, edit regions:, edit expanded_root: root)
+  let status=cs_v_walk(edit view:, edit lease:, edit entries:, edit links:, edit instances:, edit owners:, edit calls:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, text:, compiled:, sites:, restrict_sites:, recover: true, collect:, edit waiting:, edit faults:, edit regions:, edit expanded_root: root)
   if status!=0: return status
+  if waiting.len!=0:
+    let ready=cs_v_publish_thunks(edit view:, edit lease:, edit entries:, edit links:, rows:, cells:, edit ranges:, edit kinds:, edges:, edit text:, edit waiting:, edit thunks:)
+    if ready!=0: return ready
   let count=faults.len
   for i in 0..<count:
     let fault=faults.at(i)
@@ -153,19 +178,22 @@ fn cs_v_refuse(edit faults: Arena[CsVFault], code, span, name, instance, target:
   let count=faults.len
   for i in 0..<count:
     let prior=faults.at(i)
-    if prior.span==span and (prior.code==0)==(code==0): return true
+    if prior.span==span:
+      if prior.code==code or (prior.code>=1 and prior.code<=3 and code>=1 and code<=3): return true
   return faults.push(CsVFault(code:, span:, name:, instance:, target:))
 
-fn cs_v_walk(edit view: CsExpandedView, edit lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit instances: Arena[CsInstanceView], edit owners: Arena[CsOwnedView], edit calls: Arena[CsRetainedCall], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], text: Slice[u8], compiled, sites: Slice[u32], restrict_sites: bool, recover: bool, edit faults: Arena[CsVFault], edit regions: Arena[u32], edit expanded_root: u32) -> u32:
+fn cs_v_walk(edit view: CsExpandedView, edit lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit instances: Arena[CsInstanceView], edit owners: Arena[CsOwnedView], edit calls: Arena[CsRetainedCall], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], text: Slice[u8], compiled, sites: Slice[u32], restrict_sites: bool, recover, collect: bool, edit waiting: Arena[CsVThunk], edit faults: Arena[CsVFault], edit regions: Arena[u32], edit expanded_root: u32) -> u32:
   if not cs_expanded_live(view:, lease:) or view.sealed!=0 or lease.revision!=0 or lease.generation==0: return 3
   if regions.len!=0 or view.instances!=1 or instances.len!=1 or calls.len!=0 or entries.len!=lease.rows: return 3
   if lease.rows>rows.len/4 or lease.cells>cells.len or lease.ranges>ranges.len/2 or lease.ranges>kinds.len or lease.edges>edges.len or lease.bytes>text.len: return 3
   if cs_ast_field(lease:, edit entries:, cells:, node: lease.root, field: 1)!=4294967295: return 4
   let root=entries.at(view.original)
   let list=as_u32(cells[root.start+16])
-  var frame=CsExpandFrame(next: ranges[2*list], end: ranges[2*list+1], instance: 0, element: CS_V_NONE, first: 0, depth: 0, uses: 0, lo: 0, hi: 0, region: 0, then_nodes: CS_V_NONE)
+  var frame=CsExpandFrame(next: ranges[2*list], end: ranges[2*list+1], instance: 0, element: CS_V_NONE, first: 0, depth: 0, uses: 0, lo: 0, hi: 0, region: 0, then_nodes: CS_V_NONE, fill: CS_V_NONE, kept_args: CS_V_NONE)
   var work=CsExpandLengths(rows: lease.rows, cells: lease.cells, ranges: lease.ranges, edges: lease.edges, count: 0)
+  var serial: u32=0
   var env: Arena[CsVBinding]=arena_new(0)
+  var fills: Arena[CsVFill]=arena_new(0)
   var stack: Arena[CsExpandFrame]=arena_new(0)
   var nodes: Arena[u32]=arena_new(0)
   var top: u32=0
@@ -197,7 +225,20 @@ fn cs_v_walk(edit view: CsExpandedView, edit lease: CsAstLease, edit entries: Ar
     var child=frame
     child.first=work.count
     var seq=CS_V_NONE
-    if item.tag==0 or item.tag==3 or item.tag==4:
+    if item.tag==2 or item.tag==12:
+      if item.tag==12 and cells[item.start]!=4294967295: return 4
+      if frame.fill==CS_V_NONE:
+        if not recover: return 4
+        if not cs_v_refuse(edit faults:, code: 5, span: item.site, name: CS_V_NONE, instance: frame.instance, target: CS_V_NONE): return 2
+        continue
+      let fill=fills.at(frame.fill)
+      seq=fill.list
+      child.instance=fill.instance
+      child.lo=fill.lo
+      child.hi=fill.hi
+      child.fill=fill.parent
+      child.element=CS_V_NONE
+    else if item.tag==0 or item.tag==3 or item.tag==4:
       if frame.depth>=256:
         if not recover: return 4
         if not cs_v_refuse(edit faults:, code: 3, span: item.site, name: CS_V_NONE, instance: frame.instance, target: CS_V_NONE): return 2
@@ -231,7 +272,6 @@ fn cs_v_walk(edit view: CsExpandedView, edit lease: CsAstLease, edit entries: Ar
         if not cs_v_refuse(edit faults:, code: issue, span: item.site, name:, instance: frame.instance, target: ancestor): return 2
         continue
       let children=as_u32(cells[item.start+2])
-      if ranges[children*2]!=ranges[children*2+1]: return 4
       let component=entries.at(target)
       let list=as_u32(cells[item.start+1])
       var args=list
@@ -242,21 +282,37 @@ fn cs_v_walk(edit view: CsExpandedView, edit lease: CsAstLease, edit entries: Ar
         child.lo=env.len
         let bound=cs_v_bind(edit work:, edit nodes:, edit entries:, edit links:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, text:, edit env:, args:, props: as_u32(cells[component.start+1]), typed: view.mode==3)
         if bound!=0: return bound
+        serial+=1
+        if collect:
+          if not cs_v_prop_thunks(edit waiting:, edit entries:, edit env:, rows:, cells:, ranges:, edges:, component:, frame:, lo: child.lo, instance: view.instances, serial:): return 2
         child.hi=env.len
         child.uses=frame.uses+1
       let index=cs_instance_add(edit view:, lease:, edit entries:, cells:, edit instances:, component: target, parent: frame.instance, span: item.site)
       if index==CS_V_NONE: return 2
       if retained:
         if not cs_expanded_retain(edit view:, lease:, edit entries:, cells:, edit calls:, node:, instance: index): return 2
-        var kept=node
-        if list!=args:
-          kept=cs_v_copy(edit work:, edit rows:, edit cells:, source: item, field: 1, value: args, instance: 0)
-          if kept==CS_V_NONE: return 2
-        if not cs_v_push(edit work:, edit nodes:, node: kept): return 2
-        continue
-      child.instance=index
-      child.element=CS_V_NONE
-      seq=as_u32(cells[component.start+16])
+        if ranges[children*2]==ranges[children*2+1]:
+          var kept=node
+          if list!=args:
+            kept=cs_v_copy(edit work:, edit rows:, edit cells:, source: item, field: 1, value: args, instance: 0)
+            if kept==CS_V_NONE: return 2
+          if not cs_v_push(edit work:, edit nodes:, node: kept): return 2
+          continue
+        child.element=node
+        child.kept_args=args
+        seq=children
+      else:
+        child.instance=index
+        child.element=CS_V_NONE
+        child.fill=CS_V_NONE
+        if cells[component.start+4]!=0:
+          child.fill=fills.len
+          if not fills.push(CsVFill(list: children, parent: frame.fill, instance: frame.instance, lo: frame.lo, hi: frame.hi)): return 2
+        else if ranges[children*2]!=ranges[children*2+1]:
+          if not recover: return 4
+          let first=entries.at(edges[ranges[children*2]])
+          if not cs_v_refuse(edit faults:, code: 4, span: first.site, name:, instance: frame.instance, target: CS_V_NONE): return 2
+        seq=as_u32(cells[component.start+16])
     else:
       return 4
     child.next=ranges[seq*2]
@@ -280,6 +336,12 @@ fn cs_v_walk(edit view: CsExpandedView, edit lease: CsAstLease, edit entries: Ar
 fn cs_v_close(edit work: CsExpandLengths, edit nodes: Arena[u32], edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], text: Slice[u8], edit env: Arena[CsVBinding], frame: CsExpandFrame, element: CsAstEntry, children: u32) -> u32:
   var values: FixedArray[u32,3]=fixed_new()
   var field: u32=3
+  if element.tag==1:
+    let kept=cs_v_copy(edit work:, edit rows:, edit cells:, source: element, field: 2, value: children, instance: 0)
+    if kept==CS_V_NONE: return 2
+    cells[rows[4*kept+2]+1]=as_u64(frame.kept_args)
+    if not cs_v_push(edit work:, edit nodes:, node: kept): return 2
+    return 0
   if element.tag==0:
     for i in 1..<3:
       let list=as_u32(cells[element.start+i])
@@ -534,6 +596,13 @@ fn cs_v_diagnostic(fault: CsVFault, edit lease: CsAstLease, edit entries: Arena[
     mid=cs_v_append(edit text:, pos: lease.bytes, word: b"syntax-unknown-component")
     let file=entries.at(lease.root)
     end=cs_v_unknown(edit text:, pos: mid, name: fault.name, file:, edit entries:, edit links:, cells:, ranges:)
+  else if fault.code==4:
+    mid=cs_v_append(edit text:, pos: lease.bytes, word: b"syntax-no-slot")
+    let at=cs_v_quote(edit text:, pos: mid, name: fault.name, ranges:)
+    end=cs_v_append(edit text:, pos: at, word: b" declares no \x60slot\x60, so nothing can be indented under it")
+  else if fault.code==5:
+    mid=cs_v_append(edit text:, pos: lease.bytes, word: b"syntax-children-without-slot")
+    end=cs_v_append(edit text:, pos: mid, word: b"\x60children\x60 belongs in a component that declares \x60slot\x60")
   else:
     mid=cs_v_append(edit text:, pos: lease.bytes, word: b"syntax-inline-depth")
     end=cs_v_depth(edit text:, pos: mid, fault:, edit instances:, ranges:)
@@ -587,17 +656,8 @@ fn cs_v_rename(edit work: CsExpandLengths, edit nodes: Arena[u32], edit entries:
   for i in 0..<size: text[start+i]=text[lo+i]
   let mid=cs_v_append(edit text:, pos: start+size, word: suffix)
   if mid==CS_V_NONE: return CS_V_NONE
-  var scale: u32=1
-  var n=serial
-  while n>=10:
-    scale=scale*10
-    n=n/10
-  var end=mid
-  while scale!=0:
-    if end==text.len: return CS_V_NONE
-    text[end]=as_u8(48+(serial/scale)%10)
-    end+=1
-    scale=scale/10
+  let end=cs_v_serial(edit text:, mid:, serial:)
+  if end==CS_V_NONE: return CS_V_NONE
   ranges[2*key]=start
   ranges[2*key+1]=end
   kinds[key]=0
@@ -622,7 +682,7 @@ fn cs_v_target(edit entries: Arena[CsAstEntry], cells: Slice[u64], ranges, edges
   return CS_V_NONE
 
 fn cs_v_action_scope(start: u32) -> CsExpandFrame:
-  return CsExpandFrame(next: 0, end: 0, instance: 0, element: CS_V_NONE, first: 0, depth: 0, uses: 0, lo: start, hi: start, region: 0, then_nodes: CS_V_NONE)
+  return CsExpandFrame(next: 0, end: 0, instance: 0, element: CS_V_NONE, first: 0, depth: 0, uses: 0, lo: start, hi: start, region: 0, then_nodes: CS_V_NONE, fill: CS_V_NONE, kept_args: CS_V_NONE)
 
 // The argument remains in the caller's scope. Its leading let takes
 // the call's span. References inside the body keep the callee's spans.
@@ -821,3 +881,80 @@ pub fn cs_expand_actions(edit view: CsExpandedView, edit lease: CsAstLease, edit
     owners[i]=item
   view.root=copy
   return 0
+
+// References remain immutable while the walk is borrowing the text
+// pool. Append generated spellings only after all expression IDs exist.
+record CsVThunk:
+  name: u32
+  serial: u32
+  expr: u32
+  span: u32
+  instance: u32
+  region: u32
+  arm: u32
+  argument: bool
+
+fn cs_v_wait(edit waiting: Arena[CsVThunk], frame: CsExpandFrame, name, span, expr, instance, serial: u32, argument: bool) -> bool:
+  var arm: u32=0
+  if frame.then_nodes!=CS_V_NONE: arm=1
+  return waiting.push(CsVThunk(name:, serial:, expr:, span:, instance:, region: frame.region, arm:, argument:))
+
+fn cs_v_serial(edit text: Slice[u8], mid, serial: u32) -> u32:
+  var scale: u32=1
+  var n=serial
+  while n>=10:
+    scale=scale*10
+    n=n/10
+  var end=mid
+  while scale!=0:
+    if end==text.len: return CS_V_NONE
+    text[end]=as_u8(48+(serial/scale)%10)
+    end+=1
+    scale=scale/10
+  return end
+
+fn cs_v_publish_thunks(edit view: CsExpandedView, edit lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], rows: Slice[u32], cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edges: Slice[u32], edit text: Slice[u8], edit waiting: Arena[CsVThunk], edit thunks: Arena[CsThunkView]) -> u32:
+  if lease.generation==0: return 3
+  let first=lease.ranges
+  let count=waiting.len
+  if first>kinds.len or first>ranges.len/2 or count>kinds.len-first or count>ranges.len/2-first: return 2
+  var end=lease.bytes
+  for i in 0..<count:
+    let pending=waiting.at(i)
+    let id=first+i
+    kinds[id]=0
+    ranges[2*id]=end
+    if pending.argument: end=cs_v_append(edit text:, pos: end, word: b"@argument:")
+    let start=ranges[2*pending.name]
+    let n=ranges[2*pending.name+1]-start
+    if end>text.len or n>text.len-end: return 2
+    for j in 0..<n: text[end+j]=text[start+j]
+    end=cs_v_append(edit text:, pos: end+n, word: b"#")
+    if end==CS_V_NONE: return 2
+    end=cs_v_serial(edit text:, mid: end, serial: pending.serial)
+    if end==CS_V_NONE: return 2
+    ranges[2*id+1]=end
+  let used=first+count
+  let nr=lease.rows
+  let nc=lease.cells
+  let ne=lease.edges
+  if not cs_ast_extend(edit lease:, edit entries:, edit links:, rows: rows.take(4*nr), cells: cells.take(nc), ranges: ranges.take(2*used), kinds: kinds.take(used), edges: edges.take(ne), text: text.take(end)): return 2
+  for i in 0..<count:
+    let pending=waiting.at(i)
+    var kind: u32=1
+    if pending.region!=0: kind=2
+    let owner=cs_owner(kind:, tag: pending.region, arm: pending.arm)
+    let item=CsThunkView(name: first+i, expr: pending.expr, owner:, instance: pending.instance, span: pending.span)
+    if not cs_thunk_put(edit view:, lease:, edit entries:, kinds:, edit thunks:, index: i, item:): return 2
+  return 0
+
+fn cs_v_prop_thunks(edit waiting: Arena[CsVThunk], edit entries: Arena[CsAstEntry], edit env: Arena[CsVBinding], rows: Slice[u32], cells: Slice[u64], ranges, edges: Slice[u32], component: CsAstEntry, frame: CsExpandFrame, lo, instance, serial: u32) -> bool:
+  let params=as_u32(cells[component.start+1])
+  let first=ranges[2*params]
+  for j in first..<ranges[2*params+1]:
+    let param=entries.at(edges[j])
+    let bound_value=env.at(lo+(j-first))
+    let tag=rows[4*bound_value.value+1]
+    if tag==0 or tag==1 or tag==3 or tag==4 or tag==7: continue
+    if not cs_v_wait(edit waiting:, frame:, name: bound_value.name, span: as_u32(cells[param.start+2]), expr: bound_value.value, instance:, serial:, argument: true): return false
+  return true

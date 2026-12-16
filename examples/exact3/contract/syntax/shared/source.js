@@ -624,6 +624,7 @@ function run(input,mode=0) {
     Buffer.from(data.subarray(heap+4096,heap+4096+4096)))
   const s=new Uint32Array(api.memory.buffer,heap+256,36)
   const word=(i,n)=>data.toString("utf8",heap+4096+i,heap+4096+i+n)
+  if(status===52) return [...s.slice(0,3)].join(" ")
   if(status===47) return s[0]+" "+word(0,s[1])
   if(status===46) return [...s.slice(2,s[0]),word(0,s[1])].join(" ")
   if(status===45) return [...Array.from({length:11},(_,i)=>word(i?s[i-1]:0,s[i]-(i?s[i-1]:0))),s[11],s[12]].join(" ")
@@ -679,6 +680,9 @@ for(const [mode,kind] of [[9,"full"],[10,"typed"]]) {
 console.log(2*uses.length,"expanded operand paths, spellings and spans matched Rust")
 
 const refusals=[
+  "component App:\n  view:\n    children\n",
+  "component App:\n  view:\n    Child():\n      div\n    text \"ok\"\ncomponent Child:\n  view:\n    div\n",
+  "component App:\n  view:\n    Child():\n      Missing()\n    Missing()\ncomponent Child:\n  view:\n    children\n",
   'component App:\n  view:\n    Unknown()\n    div\n    Other()\n',
   'component App:\n  view:\n    App()\n',
   'component App:\n  view:\n    Child()\n    Missing()\ncomponent Child:\n  view:\n    App()\n',
@@ -706,6 +710,14 @@ for(const [mode,kind] of [[20,"actions"],[21,"hygienic"]]) {
 console.log(2*programs.length,"expanded calls, parameters, locals and reads matched Rust")
 const leaf='component Leaf:\n  view:\n    text "ok"\n'
 const regionCases=[
+  "component App:\n  view:\n    Block():\n      text \"child\"\ncomponent Block:\n  slot\n  view:\n    column:\n      children\n",
+  "component App:\n  view:\n    Block():\n      Leaf()\n      Leaf()\ncomponent Block:\n  slot\n  view:\n    column:\n      children\n",
+  "component App:\n  view:\n    Block()\ncomponent Block:\n  slot\n  view:\n    column:\n      children\n",
+  "component App:\n  view:\n    Block():\n      Leaf()\ncomponent Block:\n  slot\n  view:\n    column:\n      children\n      children\n",
+  "component App:\n  view:\n    Block():\n      Missing()\ncomponent Block:\n  slot\n  view:\n    div\n",
+  "component App:\n  view:\n    Outer():\n      Leaf()\ncomponent Outer:\n  slot\n  view:\n    Block():\n      children\ncomponent Block:\n  slot\n  view:\n    column:\n      children\n",
+  "component App:\n  view:\n    Outer(flag=enabled)\ncomponent Outer(flag: bool):\n  view:\n    Block():\n      if flag:\n        Leaf()\ncomponent Block:\n  slot\n  view:\n    column:\n      children\n",
+  "component App:\n  view:\n    Block():\n      Leaf()\ncomponent Block:\n  slot\n  view:\n    if gate:\n      children\n    else:\n      children\n",
   'component App:\n  view:\n    if flag:\n      Leaf()\n',
   'component App:\n  view:\n    if flag:\n      Leaf()\n    else:\n      Leaf()\n',
   'component App:\n  view:\n    for row in rows key=row.id:\n      Leaf()\n',
@@ -734,4 +746,24 @@ for(const answer of guardAnswers) assert.match(answer,/^\d+ [a-z,]*$/)
 for(const [i,input] of guards.entries()) assert.equal(run(input,31),guardAnswers[i],input)
 for(const [i,mode] of [32,33,34,35,36,37].entries()) assert.equal(run(guards[2],mode).split(" ")[0],i===3||i===4?"2":"3")
 console.log(guards.length,"guard resource name lists matched Rust, 6 invalid input or capacity checks passed")
+const tableLeaf='component Card(x: number):\n  view:\n    text x\n'
+const tableCases=['1','value','value+1','1+2','flag ? a : b','compute(1)','row.value','-value','none','[]'].map(
+  e=>'component App:\n  view:\n    Card(x='+e+')\n'+tableLeaf)
+for(const body of ['if ok:\n      Card(x=a+1)\n    else:\n      Card(x=b+2)',
+  'for row in rows key=row.id:\n      Card(x=row.value)',
+  'Card(x=v*2)\n'.repeat(12).trimEnd().replaceAll('\n','\n    '),
+  'Card(x=0)\n    Card(x=v*2)']) tableCases.push('component App:\n  view:\n    '+body+'\n'+tableLeaf)
+tableCases.push('component App:\n  view:\n    Box(n=1+2)\ncomponent Box(n: number):\n  view:\n    Card(x=n)\n'+tableLeaf,
+  'component App:\n  view:\n    Box():\n      Card(x=1+2)\ncomponent Box:\n  slot\n  view:\n    if gate:\n      children\n'+tableLeaf)
+let tables=0
+for(const [mode,kind] of [[38,"tables"],[39,"typed_tables"],[40,"selective_tables"]]) {
+  const values=execFileSync("./oracle",[kind],{input:tableCases.join("\0")+"\0",encoding:"utf8"}).trimEnd().split("\n")
+  assert.equal(values.length,tableCases.length)
+  for(const [i,input] of tableCases.entries()) {
+    assert.match(values[i],/^\d+ \d+ \d+$/,input)
+    assert.equal(run(input,mode),values[i],input)
+    tables++
+  }
+}
+console.log(tables,"instance and thunk tables matched Rust")
 fs.writeFileSync("source.trace",Buffer.concat(trace))

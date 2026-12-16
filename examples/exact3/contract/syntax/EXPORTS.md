@@ -12,7 +12,7 @@ marked partial can still refuse work with status 4.
 | Consumer | Lines waiting | Stable K entry and vendor files | State |
 |---|---:|---|---|
 | contract/cli File | 13012 | cs_source_read and cs_source_normalize via source-vendor.py, cs_file_cleared_equal in equality.lsrk and document.lsrk | Partial grammar, cleared comparison available |
-| contract/lower Expanded, Instance and Thunk | 9563 | cs_expand_checked_regions in expand_views.lsrk, CsExpandedView, CsInstanceView and CsThunkView in expanded.lsrk, plus document.lsrk and calls.lsrk | Tables published, automatic population partial |
+| contract/lower Expanded, Instance and Thunk | 9563 | cs_expand_checked_tables in expand_views.lsrk, CsExpandedView, CsInstanceView and CsThunkView in expanded.lsrk, plus document.lsrk and calls.lsrk | Tables published, automatic population partial |
 | cli check_admit, check and release | 1999 | cs_ast_span and cs_ast_spelling in document.lsrk, ordered keys in locations.lsrk | Published |
 | contract/types checked expansion and hygiene | 1497 | cs_expand_checked and cs_expand_actions in expand_views.lsrk, plus expanded.lsrk, document.lsrk and calls.lsrk | Partial |
 | contract/lower route guard | 1327 | cs_guard_root_resources in guard.lsrk via guard-vendor.py | Published |
@@ -540,9 +540,24 @@ preserves the original document IDs.
   When and Each tags begin at one, in preorder. Read regions.at(tag-1)
   for the instance that declared a region. Retain the arena for this
   generation and revision only. A refusal invalidates the draft.
+* cs_expand_checked_tables takes the cs_expand_checked_regions arguments
+  and an additional empty edit Arena[CsThunkView]. It publishes a
+  thunk for each nontrivial value prop on an inlined use. Read
+  cs_expanded_thunk by index. Names are @argument:prop#N. N begins at
+  one and excludes retained sites. Each row keeps the resolved Expr,
+  parameter span, declaring instance and innermost arm or instance
+  owner. Simple identifiers, numbers, strings, bools and untyped none
+  need no thunk. Typed values use the ascribed expression. Retained
+  calls keep their own instance and their children expand in the
+  caller's scope. Use this entry when building lower's thunk index.
+* A default slot restores the use site's substitution range, instance
+  and enclosing fill at every children node. The display arm remains
+  the placeholder's. Unused fills create no instances. The checked
+  entries record syntax-no-slot and syntax-children-without-slot
+  alongside the other ordered refusals.
 * A result of 0 publishes the view. A result of 2 requests more
   capacity and 3 rejects invalid state. Retry from fresh storage.
-  A result of 4 leaves the view unpublished. It covers slot children,
+  A result of 4 leaves the view unpublished. It covers named slots,
   unsupported control nodes and expansion requiring lifting,
   injections or traversal under local binders. cs_expand_views
   also returns 4 on the refusals that cs_expand_checked collects.

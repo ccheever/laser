@@ -303,6 +303,40 @@ fn main() {
         match contract_syntax::parse_source(src, 47) {
             Ok(f) if mode.is_some() => {
                 use contract_syntax::{Expr, Node, inline};
+                if matches!(mode.as_deref(), Some("tables" | "typed_tables" | "selective_tables")) {
+                    let (exp, errors) = match mode.as_deref().unwrap() {
+                        "typed_tables" => inline::expand_typed(&f),
+                        "selective_tables" => inline::expand_checked_selective(
+                            &f, true, &[f.components[1].name.clone()].into_iter().collect(),
+                        ),
+                        _ => inline::expand_checked(&f, true),
+                    };
+                    assert!(errors.is_empty(), "{src} {errors:?}");
+                    let mut hash = 0u32;
+                    let mut add = |v| hash = hash.wrapping_mul(257).wrapping_add(v);
+                    for i in &exp.instances {
+                        word(&mut add, &i.component);
+                        add(i.parent.unwrap_or(u32::MAX));
+                        if let Some(span) = i.span {
+                            add(span.line);
+                            add(span.col);
+                        }
+                    }
+                    for t in &exp.thunks {
+                        word(&mut add, &t.name);
+                        let (kind, tag, arm) = match t.owner {
+                            inline::Owner::Root => (0, 0, 0),
+                            inline::Owner::Instance => (1, 0, 0),
+                            inline::Owner::Arm { tag, arm } => (2, tag, u32::from(arm)),
+                        };
+                        for v in [kind, tag, arm, t.instance, t.span.line, t.span.col] {
+                            add(v);
+                        }
+                        optional_expr(&mut add, Some(&t.expr));
+                    }
+                    println!("{} {} {hash}", exp.instances.len(), exp.thunks.len());
+                    continue;
+                }
                 if mode.as_deref() == Some("guards") {
                     let guard = f.routes.as_ref().unwrap().rows[0].guard.as_ref().unwrap();
                     let names = inline::routes::guard_root_resources(&f, &guard.condition);

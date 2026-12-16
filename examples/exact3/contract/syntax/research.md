@@ -2718,3 +2718,24 @@ full AST equality. The four former gaps must still be Rust successes.
 The source check passed 36 three-arm comparisons and 1893 native
 responses matched Wasm byte for byte. The Wasm probe certified
 10278 of 16621 sites and retained its other runtime checks.
+
+## Use-site fills and argument thunks
+
+Each pending slot stores the enclosing fill, lexical environment and
+instance. Entering a placeholder switches those three values and
+retains the active region. Retained uses rebuild their child list in
+the caller. The checked walker reports children under a slotless use
+at the first child and keeps the callee body. Invalid placeholders
+join the same ordered error stream.
+
+An argument thunk keeps an Expr and parameter site until the walk
+releases its immutable text loan. Publication then appends the
+generated name ranges, extends the same lease and seals the owner
+table. Separating the argument scan from the frame loop eliminated a
+Lean cutpoint rejection in cs_v_walk. The new comparison hashes the
+ordered component names, parents, caller sites, thunk spellings,
+instances, arm ownership, parameter spans and resolved expression
+tags and sites. Forty-eight full, typed and selective cases matched
+Rust, plus 15 region and 11 ordered error cases.
+The 38 three-arm tests passed and 1954 native responses matched
+Wasm byte for byte. The native build certified 10311 of 16734 sites.
