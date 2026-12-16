@@ -39,6 +39,12 @@ if [[ $mode == check ]]; then
     python3 -B "$here/oracle/adapter/bun.py" "$PWD/bin"
 fi
 python3 -B "$here/oracle/run.py" "$mode"
+if [[ $mode == check || $mode == readers ]]; then
+    python3 -B "$here/oracle/mutations/seams/pressure.py"
+fi
+if [[ $mode == check || $mode == inputs ]]; then
+    python3 -B "$here/oracle/mutations/seams/verify.py"
+fi
 if [[ $mode == check ]]; then
     python3 -B "$here/oracle/supplement.py" check
     python3 -B "$here/oracle/adapter/answers.py"

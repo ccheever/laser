@@ -1,9 +1,7 @@
-import json
 import os
 from pathlib import Path
 import re
 import shutil
-import subprocess
 import sys
 
 HERE=Path(__file__).resolve().parent
@@ -13,6 +11,7 @@ from adapter.browser import browser
 
 
 def prepare(src,tree):
+    if tree.resolve()==src.resolve(): raise ValueError("the Rust reference must remain separate")
     if tree.exists():
         shutil.rmtree(tree)
     shutil.copytree(src,tree,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
@@ -84,16 +83,3 @@ def integration(run,tree):
         print(package,summary["passed"],summary["failed"],summary["ignored"],summary["cases_failed"],flush=True)
         results[package]=summary
     return results
-
-
-if __name__=="__main__":
-    target=Path(os.environ["CARGO_TARGET_DIR"])
-    tree=target/"driver_ref"
-    environment(target)
-    print(prepare(Path(os.environ["RUST_TREE"]),tree),flush=True)
-    def cmd(*args,cwd=None,check=False):
-        return subprocess.run(args,cwd=cwd,check=check,text=True,capture_output=True)
-    p=cmd("cargo","run","--offline","--locked","-p","exact-session","--example","driver_harvest",cwd=tree)
-    print(p.stderr[-2000:],flush=True)
-    (target/"stock.jsonl").write_text(p.stdout)
-    (target/"stock.json").write_text(json.dumps(integration(cmd,tree),indent=2))

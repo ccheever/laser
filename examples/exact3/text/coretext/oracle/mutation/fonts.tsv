@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-fonts.lsrk	15	1	base==0	false	refused	2	if base==0: return bold<<16
-fonts.lsrk	23	1	want==0	true	refused	2	if want==0: want=400
-fonts.lsrk	33	1	cost<score	false	refused	2	if cost<score:
-fonts.lsrk	48	1	or	and	refused	2	if which>=2 or slot<2 or slot>=16: return 0
-fonts.lsrk	51	1	==	!=	refused	2	if code==5: return ct_copy_name(s: b"Arial-ItalicMT", edit dst:)
-fonts.lsrk	53	1	code==7	true	refused	2	if code==7: return ct_copy_name(s: b"Arial-BoldItalicMT", edit dst:)
-fonts.lsrk	55	1	code==9	false	refused	2	if code==9: return ct_copy_name(s: b"TimesNewRomanPSMT", edit dst:)
-fonts.lsrk	61	1	code==15	false	refused	2	if code==15: return ct_copy_name(s: b"TimesNewRomanPS-BoldItalicMT", edit dst:)
-fonts.lsrk	68	1	code==22	false	refused	2	if code==22: return ct_copy_name(s: b"Menlo-BoldItalic", edit dst:)
-fonts.lsrk	71	1	==	!=	refused	2	if code==25: return ct_copy_name(s: b"HelveticaNeue", edit dst:)
-fonts.lsrk	75	1	code==29	true	refused	2	if code==29: return ct_copy_name(s: b"HelveticaNeue-Italic", edit dst:)
-fonts.lsrk	75	1	code==29	false	refused	2	if code==29: return ct_copy_name(s: b"HelveticaNeue-Italic", edit dst:)
-fonts.lsrk	85	1	==	!=	refused	2	if n==1: return ct_copy_name(s: b"-BoldOblique", edit dst:)
-fonts.lsrk	92	1	n==0	true	refused	2	if n==0: return ct_copy_name(s: b"-Italic", edit dst:)
-fonts.lsrk	116	1	==	!=	refused	2	if used==0 or used==name.len: return 0xffffffff
-fonts.lsrk	116	1	==	!=	refused	2	if used==0 or used==name.len: return 0xffffffff
-fonts.lsrk	122	1	c>=65 and c<=90	false	refused	2	if c>=65 and c<=90: return c+32
-fonts.lsrk	122	1	c>=65 and c<=90	true	refused	2	if c>=65 and c<=90: return c+32
-fonts.lsrk	139	1	j<ps.len and ct_norm(ps[j])==0	false	refused	3	while j<ps.len and ct_norm(ps[j])==0: j=j+1
-fonts.lsrk	140	1	i==name.len or j==ps.len	true	refused	2	if i==name.len or j==ps.len:
-fonts.lsrk	143	1	ct_norm(name[i])!=ct_norm(ps[j])	true	refused	2	if ct_norm(name[i])!=ct_norm(ps[j]): return false
-fonts.lsrk	155	1	and	or	refused	2	while p<source.len and source[p]==47: p=p+1
-fonts.lsrk	164	1	==	!=	refused	2	if x<32 or x>126 or (mask[x>>6]&(as_u64(1)<<(x&63)))==0: return false
-fonts.lsrk	164	1	x<32 or x>126 or (mask[x>>6]&(as_u64(1)<<(x&63)))==0	true	refused	2	if x<32 or x>126 or (mask[x>>6]&(as_u64(1)<<(x&63)))==0: return false
-fonts.lsrk	170	1	or	and	refused	2	if values.len!=4 or dst.len<7: return false
-fonts.lsrk	194	1	rows.len%4!=0	false	refused	2	if rows.len%4!=0: return 0
-fonts.lsrk	205	1	rows.len<4 or rows.len%4!=0	false	refused	2	if rows.len<4 or rows.len%4!=0: return 0
-fonts.lsrk	208	1	scalar and n>=8192	true	refused	2	if scalar and n>=8192:
-fonts.lsrk	226	1	id==0	true	refused	2	if id==0: return 0
-fonts.lsrk	238	1	and	or	refused	2	if end-p==name.len and ct_equal_at(s: names, at: p, other: name): return i
-fonts.lsrk	238	1	==	!=	refused	2	if end-p==name.len and ct_equal_at(s: names, at: p, other: name): return i
-fonts.lsrk	251	1	ct_norm(name[i])!=0	true	refused	2	if ct_norm(name[i])!=0: return true
-fonts.lsrk	257	1	exact or agrees	false	refused	2	if exact or agrees: return 0
-fonts.lsrk	266	1	!=	==	refused	2	if previous!=0 and result<=0xffffffff: return result
-fonts.lsrk	270	1	(previous>>32)==1	false	refused	2	if (previous>>32)==1: return 0x200000000|as_u64(at)
-fonts.lsrk	277	1	family>255	true	refused	2	if family>255: return 0
-fonts.lsrk	307	1	done<6	false	refused	2	if done<6: return as_u64(done+1)
-fonts.lsrk	318	1	==	!=	refused	2	if done==0: return 1
-fonts.lsrk	320	1	done==1	false	refused	2	if done==1:
-fonts.lsrk	325	1	==	!=	refused	2	if done==3: return 4
+fonts.lsrk	10	1	generic.present	false	refused	23	if generic.present:
+fonts.lsrk	12	1	>	>=	SURVIVED	26	if family>3: family=3
+fonts.lsrk	15	1	base==0	true	refused	19	if base==0: return bold<<16
+fonts.lsrk	21	1	faces.len%3!=0	true	refused	26	if faces.len%3!=0: return 0xffffffff
+fonts.lsrk	40	1	s.len>dst.len	false	refused	28	if s.len>dst.len: return 0xffffffff
+fonts.lsrk	48	1	or	and	refused	22	if which>=2 or slot<2 or slot>=16: return 0
+fonts.lsrk	51	1	==	!=	refused	21	if code==5: return ct_copy_name(s: b"Arial-ItalicMT", edit dst:)
+fonts.lsrk	53	1	code==7	true	refused	19	if code==7: return ct_copy_name(s: b"Arial-BoldItalicMT", edit dst:)
+fonts.lsrk	55	1	code==9	true	refused	29	if code==9: return ct_copy_name(s: b"TimesNewRomanPSMT", edit dst:)
+fonts.lsrk	59	1	code==13	true	refused	27	if code==13: return ct_copy_name(s: b"TimesNewRomanPS-ItalicMT", edit dst:)
+fonts.lsrk	71	1	==	!=	refused	31	if code==25: return ct_copy_name(s: b"HelveticaNeue", edit dst:)
+fonts.lsrk	74	1	code==28	false	refused	26	if code==28: return ct_copy_name(s: b"AvenirNext-Italic", edit dst:)
+fonts.lsrk	85	1	==	!=	refused	29	if n==1: return ct_copy_name(s: b"-BoldOblique", edit dst:)
+fonts.lsrk	85	1	n==1	false	refused	21	if n==1: return ct_copy_name(s: b"-BoldOblique", edit dst:)
+fonts.lsrk	89	1	n==1	true	refused	22	if n==1: return ct_copy_name(s: b"-Heavy", edit dst:)
+fonts.lsrk	102	1	>=	>	refused	23	if attempt>=choices*2 or base_validate(name)!=as_u64(name.len) or name.len>dst.len: return 0xffffffff
+fonts.lsrk	102	1	>	>=	refused	28	if attempt>=choices*2 or base_validate(name)!=as_u64(name.len) or name.len>dst.len: return 0xffffffff
+fonts.lsrk	116	1	used==0 or used==name.len	false	refused	31	if used==0 or used==name.len: return 0xffffffff
+fonts.lsrk	116	1	==	!=	refused	26	if used==0 or used==name.len: return 0xffffffff
+fonts.lsrk	116	1	==	!=	refused	24	if used==0 or used==name.len: return 0xffffffff
+fonts.lsrk	122	1	c>=65 and c<=90	true	refused	22	if c>=65 and c<=90: return c+32
+fonts.lsrk	123	1	>=	>	refused	25	if (c>=97 and c<=122) or (c>=48 and c<=57): return c
+fonts.lsrk	137	1	or	and	refused	29	while i<name.len or j<ps.len:
+fonts.lsrk	137	1	i<name.len or j<ps.len	false	refused	15	while i<name.len or j<ps.len:
+fonts.lsrk	140	1	==	!=	refused	31	if i==name.len or j==ps.len:
+fonts.lsrk	154	1	and	or	refused	17	while source.len-p>=2 and source.eq_at(p,b"./"): p=p+2
+fonts.lsrk	161	1	mask.len!=2	false	refused	24	if mask.len!=2: return false
+fonts.lsrk	164	1	>	>=	refused	18	if x<32 or x>126 or (mask[x>>6]&(as_u64(1)<<(x&63)))==0: return false
+fonts.lsrk	164	1	<	<=	refused	34	if x<32 or x>126 or (mask[x>>6]&(as_u64(1)<<(x&63)))==0: return false
+fonts.lsrk	170	1	false	true	refused	18	if values.len!=4 or dst.len<7: return false
+fonts.lsrk	196	1	or	and	refused	30	if i==rows.len or rows[i]!=a or rows[i+1]!=b or rows[i+2]!=c: return 0
+fonts.lsrk	212	1	<	<=	refused	28	if i<n and rows[i]==a and rows[i+1]==b and rows[i+2]==c: return rows[i+3]
+fonts.lsrk	212	1	i<n and rows[i]==a and rows[i+1]==b and rows[i+2]==c	true	refused	27	if i<n and rows[i]==a and rows[i+1]==b and rows[i+2]==c: return rows[i+3]
+fonts.lsrk	238	1	==	!=	refused	25	if end-p==name.len and ct_equal_at(s: names, at: p, other: name): return i
+fonts.lsrk	266	1	previous!=0 and result<=0xffffffff	true	refused	17	if previous!=0 and result<=0xffffffff: return result
+fonts.lsrk	274	1	at<members.len	false	refused	18	if at<members.len:
+fonts.lsrk	277	1	family>255	true	refused	31	if family>255: return 0
+fonts.lsrk	287	1	and	or	refused	16	if done==6 and count>0: return 7
+fonts.lsrk	299	1	==	!=	refused	30	if done==1:
+fonts.lsrk	301	1	offset==0xffffffff	false	refused	26	if offset==0xffffffff: return 0

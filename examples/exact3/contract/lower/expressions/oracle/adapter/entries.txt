@@ -27,6 +27,7 @@ cl_expr_eval_named
 cl_expr_eval_reply
 cl_expr_field
 cl_expr_field_operand
+cl_expr_finish
 cl_expr_format_id
 cl_expr_fragment
 cl_expr_function_index

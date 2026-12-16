@@ -136,3 +136,31 @@ fn design_carried() {
         println!("DESIGN {}", serde_json::json!(["carry", change, reused]));
     }
 }
+
+#[test]
+fn design_retained_defaults() {
+    use serde_json::json;
+    let file = contract_syntax::parse("component App\n  view\n    text \"hello\"\n").unwrap();
+    let blank = || rows::Typing::new(Default::default(), Default::default());
+    let design = exact_forma::Design::default();
+    for (a,b) in [
+        (json!(-0.0),json!(0.0)),
+        (json!(1),json!(1.0)),
+        (json!(false),json!(0)),
+        (json!([true,null]),json!([null,true])),
+        (json!({"a":-1,"b":["é",2]}),json!({"b":["é",2],"a":-1})),
+        (json!({"k":[-1,2]}),json!({"k":[-1,3]})),
+        (json!(u64::MAX),json!(-1)),
+    ] {
+        let mut cx = LowerCx::default();
+        cx.keep_design_scan = true;
+        let prior = Arc::new(rows::Declared::default());
+        let current = Arc::new(rows::Declared::default());
+        let same = a == b;
+        for (declared, value) in [(&prior,a),(&current,b)] {
+            cx.declared_views.entry("view".into()).or_default().defaults.insert("prop".into(),value);
+            scan(&mut cx,&file,&file.components[0],&design,declared,blank,&HashSet::new(),&[]);
+        }
+        assert_eq!(Arc::ptr_eq(&cx.design_scan.unwrap().declared,&prior),same);
+    }
+}

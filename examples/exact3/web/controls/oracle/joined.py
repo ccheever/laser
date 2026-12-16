@@ -7,7 +7,7 @@ def test(work,all_groups=False,available=False,without_css=False):
     sys.path.insert(0,str(base.parent/'oracle'))
     os.chdir(base.parent)
     try:
-        from join import build
+        from join import build,peers
         with open('GROUPS.tsv') as stream:
             groups=[row['group'] for row in csv.DictReader(stream,delimiter='\t') if Path(row['group']).is_dir()]
         assert 'controls' in groups
@@ -20,6 +20,10 @@ def test(work,all_groups=False,available=False,without_css=False):
             assert 'controls' in groups and 'events' in groups
         elif not all_groups:
             groups=['embed','events','controls']
+            # Active uses hooks' cold constants and predicates directly.
+            # They have no sibling import for the peer resolver to follow.
+            if 'active' in peers(groups,{}) and 'hooks' not in groups:
+                groups.append('hooks')
         data=dict(groups=groups)
         if available:data['held']=held
         build(groups,work,data)

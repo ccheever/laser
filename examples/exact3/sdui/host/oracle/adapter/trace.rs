@@ -22,3 +22,16 @@ fn skip(symbol:&'static str)->bool{
     }
     false
 }
+
+// Independent of SH_SKIP. The real native function must have returned
+// successfully before a caller can observe this substituted result.
+fn after(symbol:&'static str)->bool{
+    thread_local!{
+        static AFTER:Option<String>=std::env::var("SH_AFTER").ok();
+    }
+    if AFTER.with(|which|which.as_deref()==Some(symbol)){
+        eprintln!("discarded after K {symbol}");
+        return true
+    }
+    false
+}

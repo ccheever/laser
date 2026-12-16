@@ -11,3 +11,27 @@ binding	bind_graph	if has_parent or has_child: return 4	if has_parent and has_ch
 binding	bind_target	if bound!=src: return 5	if bound==src: return 5
 binding	bind_capture	if refs_s!=1: return 7	if refs_s!=1: return 9
 binding	bind_dst	if rows_d!=0: return 10	if rows_d!=0: return 8
+routing	route_shadow	if own: return 2	if own: return 3
+routing	route_missing	if source: return 3	if source: return 0
+geometry	store_width	width==as_u64(registered)	width!=as_u64(registered)
+freeze	store_readonly	not mutable or not frozen	not mutable and not frozen
+lifesteps	store_len	return len-free	return len+free
+routing	col_first	present and page<first	present or page<first
+routing	col_remove	return word&~(as_u64(1)<<(row&63))	return word|(as_u64(1)<<(row&63))
+poisoned	col_reclaim	return empty and not poisoned	return empty or not poisoned
+edits	col_prepare	return every or prepared!=page	return every and prepared!=page
+edits	col_copy	owned_epoch!=epoch and present and shared	owned_epoch==epoch and present and shared
+edits	col_recent	if starts[0]>=watermark	if starts[0]>watermark
+edits	col_stamp	stamps[row]=next	stamps[row]=revision
+edits	col_overflow	if next==0: return 0	if next==0: return 1
+published	col_floor	if full: return 1	if full: return 0
+published	col_mask	recent[i]=recent[i]|words[i]	recent[i]=words[i]
+published	col_skip	if skip and row==last	if skip and row!=last
+published	col_each	mark=gs_advance(clock[0])	mark=clock[0]
+published	col_wrap	if mark==0: return 2	if mark==0: return 1
+edits	meta_clock	shared.watermark=shared.revision	shared.watermark=value
+edits	meta_poison	shared.refused=as_u32(value)>>1	shared.refused=0
+edits	meta_reset	side.copied_subpages=0	side.copied_subpages=1
+edits	meta_hash	side.hash=value	side.hash=0
+edits	meta_find	return gs_loan_find(edit loan:, mask:)	return false
+edits	meta_row	return loan.first	return 0

@@ -9,7 +9,8 @@ RUST = Path(os.environ.get("RUST_TREE", ".")).resolve()
 LASER = os.environ["LASER"]
 e = dict(host=platform.platform(), passed=False)
 sys.path.insert(0,str(API/"oracle"))
-from run import SOURCES
+from run import join as core_join
+from imports import consumer, modules
 sys.path.insert(0,str(HERE/'oracle'))
 os.chdir(HERE)
 os.environ["TMPDIR"]=str(OUT)
@@ -18,9 +19,41 @@ sys.modules.setdefault("gate",sys.modules[__name__])
 def run(*cmd,cwd=HERE,env=None):
     return subprocess.check_output(cmd,text=True,cwd=cwd,env=env)
 
+LINE_SERVICES = ("glyph_hash","line_holds","inline_cache")
+
+def shared(names, suffix=""):
+    return "".join((API/"shared"/(name+suffix+".lsrk")).read_text()+"\n" for name in names)
+
 def join():
-    sources = [API/p for p in SOURCES] + [HERE/p for p in Path("SOURCES").read_text().splitlines()]
-    return "\n".join(p.read_text() for p in sources)+"\n"
+    # Keep private services beside the text functions they call.
+    os.chdir(API)
+    try:
+        core = core_join()
+    finally:
+        os.chdir(HERE)
+    return core+"\n"+"".join(Path(p).read_text()+"\n" for p in Path("SOURCES").read_text().splitlines())
+
+def delivery(source, folder):
+    # Both siblings name exactly the public closure selected by the lead.
+    schema=(API/"shared.lsrk").read_text()
+    private,fields,_=modules(schema)
+    (folder/"exchange.lsrk").write_text(fields)
+    shutil.copyfile(API/"shared/postings.lsrk",folder/"postings.lsrk")
+    assert source.startswith(schema)
+    body=Path("oracle/delivery.lsrk").read_text()+private+source[len(schema):]+shared(("shape_dispatch",))
+    return consumer(body,fields,module="exchange.lsrk")
+
+def portable():
+    return join()+shared(LINE_SERVICES)+"".join(Path("oracle",p+".lsrk").read_text() for p in ("shape_abi","line_abi","adapter_ops"))
+
+def bridge():
+    return delivery(portable(), OUT)
+
+def dispatch_test():
+    private,fields,_=modules((API/"shared.lsrk").read_text())
+    body=shared(("shape_dispatch",),"_tests")+Path("vendor/base/text.lsrk").read_text()
+    body+=Path("paragraph.lsrk").read_text()+Path("shaper.lsrk").read_text()
+    return test(consumer(body+shared(("shape_dispatch",))+private,fields,module="exchange.lsrk"))
 
 def rust(work=RUST, env=None, debug=False):
     # Bare rustc must receive object code (including on Apple arm64).
@@ -59,7 +92,7 @@ def words(row):
 def replay(data):
     from replay import records
     src=Path("oracle/replay.lsrk").read_text()+Path("oracle/records.lsrk").read_text()
-    src+=Path("oracle/audit.lsrk").read_text()
+    src+=Path("oracle/audit.lsrk").read_text()+shared(LINE_SERVICES,"_tests")
     di=bi=0
     for i,line in enumerate(data.splitlines()):
         if line.startswith("{"):
@@ -159,9 +192,10 @@ def main():
     e["base"]=snapshot()
     if "build" not in sys.argv:
         e.update(compiler(),exact3_pin=os.environ.get("EXACT3_PIN"),rustc=run("rustc","--version",cwd=RUST).strip())
-    source=join()+Path("oracle/shape_abi.lsrk").read_text()+Path("oracle/line_abi.lsrk").read_text()+Path("oracle/adapter_ops.lsrk").read_text()
+    source=bridge()
     path=OUT/"text.lsrk"
     path.write_text(source)
+    e["module_sha256"]={name:sha256((OUT/name).read_bytes()).hexdigest() for name in ("exchange.lsrk","postings.lsrk")}
     e["joined_sha256"]=sha256(source.encode()).hexdigest()
     e["rung1"]=dict(commands=["laser verify text.lsrk --target={native64,wasm32} --lean --json",
         "laser build text.lsrk --release --lean --target=native64 --emit-abi . --static-lib libtext.a",
@@ -184,13 +218,15 @@ def main():
     e["debug_table_sha256"]=debug_table()
     data=vectors()
     assert data==Path("oracle/vectors.jsonl").read_text()
-    suite=replay(data)
+    suite=replay(data)+Path("oracle/delivery_tests.lsrk").read_text()
     e["rung2"]=dict(commands=["rustc -O oracle/debug.rs and compare the generated visibility transitions","CARGO_PROFILE_RELEASE_LTO=false cargo build --offline --locked --release -p exact-layout",
         "rustc -Copt-level=3 --extern exact_layout=<rlib> oracle/check.rs -o make && ./make",
         "laser test replay.lsrk --json","laser test mutation.lsrk"],
         cases=len(data.splitlines()),test=test(source+suite))
     e["rung2"]["commands"].append("laser test replay.lsrk --json (retained line table and paragraph)")
     e["rung2"]["owner"]=test(owner.tests())
+    e["rung2"]["commands"].append("laser test replay.lsrk --json (shared shape dispatch, collector and posting lifetime)")
+    e["rung2"]["dispatch"]=dispatch_test()
     e["rung2"]["commands"].append("oracle/owner.py replays owner mutations on Wasm")
     e["rung2"]["owner_witnesses_rejected"]=owner.witnesses()
     e["rung2"]["generated"]=generated()

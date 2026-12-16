@@ -1,0 +1,23 @@
+from "child_api.lsrk" import la_box_children_new, la_box_children_measured
+
+// FxFrame.measured is the durable choice. Decode it only when a
+// layout or intrinsic request needs its own fresh child cursor.
+sum FxChildSource:
+	Raw
+	Measured
+
+fn fx_child_source(mode: u32) -> FxChildSource:
+	facets no_gc
+	if mode==0: return FxChildSource.Raw
+	return FxChildSource.Measured
+
+@export_abi
+pub fn fx_children_open(mode, index, generation: u32, edit walk: Slice[u32]) -> bool:
+	facets no_gc
+	requires mode<=1 and walk.len>=5
+	let source=fx_child_source(mode)
+	match source:
+		FxChildSource.Raw:
+			return la_box_children_new(edit walk:, index:, generation:)
+		FxChildSource.Measured:
+			return la_box_children_measured(edit walk:, index:, generation:)

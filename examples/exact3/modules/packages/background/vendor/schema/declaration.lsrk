@@ -58,7 +58,7 @@ fn ms_decl_ops(s: Slice[u8], edit work: Slice[u8], edit dst: Slice[u8], edit n: 
 	if not ms_put(edit dst:, edit n:, v: b"]"): return -1
 	return 0
 
-fn ms_decl_table(s: Slice[u8], col: u32, label: Slice[u8], edit work: Slice[u8], edit dst: Slice[u8], edit n: u32) -> i64:
+fn ms_decl_table(s: Slice[u8], literals: bool, col: u32, label: Slice[u8], edit work: Slice[u8], edit dst: Slice[u8], edit n: u32) -> i64:
 	facets no_gc, fuel
 	if not ms_put(edit dst:, edit n:, v: label): return -1
 	let list=ms_at(s:, p: 0, i: col)
@@ -83,7 +83,7 @@ fn ms_decl_table(s: Slice[u8], col: u32, label: Slice[u8], edit work: Slice[u8],
 				if values!=MS_NONE:
 					n-=1
 					if not ms_put(edit dst:, edit n:, v: b",\x22defaults\x22:"): return -1
-					if not ms_string_map(s:, list: ms_next(s:, p: values+5), edit dst:, edit n:): return -1
+					if not ms_decl_map(s:, literals:, list: ms_next(s:, p: values+5), edit dst:, edit n:): return -1
 					if not ms_put(edit dst:, edit n:, v: b"}"): return -1
 		p=ms_next(s:, p:)
 	if not ms_put(edit dst:, edit n:, v: b"}"): return -1
@@ -272,50 +272,70 @@ fn ms_decl_targets(s: Slice[u8], requirements: bool, edit work: Slice[u8], edit 
 
 fn ms_string_map(s: Slice[u8], list: u32, edit dst: Slice[u8], edit n: u32) -> bool:
 	facets no_gc, fuel
+	return ms_decl_map(s:, literals: false, list:, edit dst:, edit n:)
+
+fn ms_decl_map(s: Slice[u8], literals: bool, list: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
 	if not ms_put(edit dst:, edit n:, v: b"{"): return false
 	var p=list+5
 	while p<ms_next(s:, p: list):
 		if p!=list+5:
 			if not ms_put(edit dst:, edit n:, v: b","): return false
-		if not ms_jfmt(s:, fmt: b"@0:@1", a: p+5, b: ms_next(s:, p: p+5), c: 0, d: 0, edit dst:, edit n:): return false
+		let value=ms_next(s:, p: p+5)
+		if literals:
+			// The Contract reader already validated and normalized the
+			// primitive literal. Preserve its quotes and numeric bits.
+			if not ms_quoted(s:, p: p+5, edit dst:, edit n:): return false
+			if not ms_put(edit dst:, edit n:, v: b":"): return false
+			if not ms_write(edit dst:, edit n:, s:, p: value): return false
+		else if not ms_jfmt(s:, fmt: b"@0:@1", a: p+5, b: value, c: 0, d: 0, edit dst:, edit n:): return false
 		p=ms_next(s:, p:)
 	return ms_put(edit dst:, edit n:, v: b"}")
 
 @export_abi
 pub fn ms_export_declaration_json(s: Slice[u8], edit work: Slice[u8], edit tape: Slice[u32], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
-	if not ms_rows(s) or s[4]!=27: return -2
-	return ms_declaration_body(s:, edit work:, edit tape:, edit dst:)
+	if not ms_rows(s): return -2
+	let lease=schema_lease(s:, shape: 27)
+	if lease.end==0: return -2
+	return ms_declaration_body(s:, literals: false, edit work:, edit tape:, edit dst:)
 
 @export_abi
 pub fn ms_declaration(s: Slice[u8], edit work: Slice[u8], edit tape: Slice[u32], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
-	if not ms_rows(s) or s[4]!=7: return -2
-	return ms_declaration_body(s: s.tail(5), edit work:, edit tape:, edit dst:)
+	if not ms_rows(s) or s[4]!=7 or s.len<10: return -2
+	// A one-element tuple distinguishes the workspace's literal text
+	// from the legacy tuple whose default values are typed JSON rows.
+	let literals=s[9]==7
+	var start: u32=0
+	if literals: start=5
+	let lease=schema_lease(s: s.tail(start), shape: 42)
+	if lease.end==0: return -2
+	return ms_declaration_body(s: s.tail(start+lease.schema), literals:, edit work:, edit tape:, edit dst:)
 
-fn ms_declaration_body(s: Slice[u8], edit work: Slice[u8], edit tape: Slice[u32], edit dst: Slice[u8]) -> i64:
+fn ms_declaration_body(s: Slice[u8], literals: bool, edit work: Slice[u8], edit tape: Slice[u32], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	var n: u32=0
 	if not ms_validate(s:, schema: 0, edit dst: work, edit n:): return -1
 	if n!=0: return ms_display_errors(s:, errors: work.take(n), edit dst:)
 	if not ms_jfmt(s:, fmt: b"{\x22kind\x22:\x22module-schema\x22,\x22schemaVersion\x22:1,\x22name\x22:@0,\x22version\x22:@1", a: 5, b: ms_at(s:, p: 0, i: 2), c: 0, d: 0, edit dst:, edit n:): return -1
-	let shapes=ms_decl_table(s:, col: 6, label: b",\x22shapes\x22:{", edit work:, edit dst:, edit n:)
+	let shapes=ms_decl_table(s:, literals:, col: 6, label: b",\x22shapes\x22:{", edit work:, edit dst:, edit n:)
 	if shapes==-1: return -1
 	if shapes<0: return ms_error(edit dst:, prefix: b"", why: b"unit is not a value type")
 	if not ms_decl_slices(s:, edit dst:, edit n:): return -1
 	let ops=ms_decl_ops(s:, edit work:, edit dst:, edit n:)
 	if ops==-1: return -1
 	if ops<0: return ms_error(edit dst:, prefix: b"", why: b"unit is not a value type")
-	if ms_decl_table(s:, col: 7, label: b",\x22enums\x22:{", edit work:, edit dst:, edit n:)!=0: return -1
-	if ms_decl_table(s:, col: 11, label: b",\x22publishedValues\x22:{", edit work:, edit dst:, edit n:)!=0: return -1
-	if ms_decl_table(s:, col: 12, label: b",\x22streams\x22:{", edit work:, edit dst:, edit n:)!=0: return -1
-	if ms_decl_table(s:, col: 13, label: b",\x22views\x22:{", edit work:, edit dst:, edit n:)!=0: return -1
+	if ms_decl_table(s:, literals:, col: 7, label: b",\x22enums\x22:{", edit work:, edit dst:, edit n:)!=0: return -1
+	if ms_decl_table(s:, literals:, col: 11, label: b",\x22publishedValues\x22:{", edit work:, edit dst:, edit n:)!=0: return -1
+	if ms_decl_table(s:, literals:, col: 12, label: b",\x22streams\x22:{", edit work:, edit dst:, edit n:)!=0: return -1
+	if ms_decl_table(s:, literals:, col: 13, label: b",\x22views\x22:{", edit work:, edit dst:, edit n:)!=0: return -1
 	if not ms_decl_targets(s:, requirements: false, edit work:, edit dst:, edit n:): return -1
 	if not ms_decl_targets(s:, requirements: true, edit work:, edit dst:, edit n:): return -1
 	let local_doc=ms_next(s:, p: 0)<s.len
 	if local_doc:
 		if not ms_put(edit dst:, edit n:, v: b",\x22shapeOrigins\x22:"): return -1
-		if not ms_string_map(s:, list: ms_next(s:, p: 0), edit dst:, edit n:): return -1
+		if not ms_decl_map(s:, literals: false, list: ms_next(s:, p: 0), edit dst:, edit n:): return -1
 	if not ms_put(edit dst:, edit n:, v: b"}"): return -1
 	let length=base_json(s: dst.take(n), edit tape:, edit dst: work)
 	if length<0: return length

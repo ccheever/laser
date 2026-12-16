@@ -55,7 +55,10 @@ for storage and calls. The frame lends source-order storage and allocates
 capacity on a K request. The geometry observer uses three read-only
 accessors added to a scratch API copy. No test body is changed.
 
-Initialize with fx_target and fx_start. Only the owning caller may edit
+Initialize isolated rows with fx_target and a pass with fx_start.
+The complete solver initializes the [shared table](shared/targets.lsrk)
+with fx_targets_new and appends rows with fx_targets_append. It lends
+a live line to fx_run for each credit. Only the owning caller may edit
 CSS before starting a line. Keep the line's length, order and inputs fixed
 through completion. Reborrow on each call. See [the status and charge
 contract](PLAN.md#ownership-and-refusal). Never publish a rejected draft.
@@ -73,8 +76,12 @@ core during a test does not establish that its entire solver ran in K.
 The frame group links all eight earlier groups together. It routes
 the job's sideways-writing preflight through the published K API,
 then uses the K frame and K implementation of the example. The
-adapter retains Rust trait objects, typed storage, API tree and
-arena access and callback invocation. K directs the transitions.
+adapter retains Rust trait objects, backing allocations and API
+tree and arena access. K owns the target and pending spans, their
+growth requests, and the choice of child cursor. The ABI converts
+the returned walk for the layout API. See the [inventory](SEAMS.tsv),
+[stable exports](EXPORTS.md), [dependencies](NEEDS.md) and
+[per-change results](shared/checks.tsv).
 The original tests and the real block dependent run unchanged.
 Each linked suite must match the corresponding Rust suite on this
 host, including ignored counts. Shipping Rust stays in place.
@@ -109,6 +116,13 @@ Clang, llvm-ar, Node and Bun.
   K against the committed vectors on Wasm. It requires a reason in
   [mutation-survivors.tsv](mutation-survivors.tsv) for each surviving
   change. See [the samples](oracle/kmutate.tsv).
+* Use `python3 -B oracle/seam_audit.py pending` to repeat just the
+  pending module's sweep. The other arguments are `targets` and
+  `factory`. See [samples](shared/kmutate.tsv) and the [one
+  equivalence](shared/mutation-survivors.tsv). Each module has a
+  sibling test with separate native and Wasm callers.
+* `python3 -Bu oracle/bench_shared.py` compares queue and child
+  operations with optimized Rust using the full frame binding.
 * `./check.sh bench` prints paired times and memory costs. See
   [the study](research.md) for workloads, uncertainty and limitations.
   Each group has its own check, mutate and bench commands. Use
@@ -126,16 +140,18 @@ Line counts include handwritten source and exclude fixtures, generated
 bindings, shell launchers and recorded results. The adapter column
 counts the files in each oracle/adapter directory. The first column
 also includes scripts that insert wrappers into scratch copies. None
-of these lines count as ported code.
+of these lines count as ported code. The shared row counts the
+sibling test modules, C probes and Node callers.
 
 | Directory | Harness and replay | Adapter |
 | --- | ---: | ---: |
-| oracle | 4,146 | 754 |
+| oracle | 4,748 | 946 |
 | item/oracle | 970 | 406 |
 | fast/oracle | 644 | 263 |
 | measure/oracle | 720 | 142 |
-| layout/oracle | 3,745 | 1,778 |
+| layout/oracle | 3,745 | 1,883 |
 | support/oracle | 1,822 | 844 |
 | patch/oracle | 1,679 | 731 |
 | simple/oracle | 936 | 612 |
-| frame/oracle | 702 | 176 |
+| frame/oracle | 711 | 194 |
+| shared | 300 | 0 |

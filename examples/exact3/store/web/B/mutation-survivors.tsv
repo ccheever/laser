@@ -1,0 +1,5 @@
+file	line	was	became	source	reason
+rows.lsrk	42	<	<=	if full<4096: full=4096	At equality the additional assignment writes the existing value 4096.
+rows.lsrk	81	<	<=	return key<8 or row[2]>=8	At key 8 the preceding successful handle has stored 8 in row[2]. Both predicates accept.
+rows.lsrk	256	>	>=	while end>leaf+1:	The extra iteration copies leaf to leaf+1 immediately before both words of leaf+1 are unconditionally set. The loop local end is dead.
+order.lsrk	48	pair==0	true	if pair==0:	For later pairs the directory has at least three boundaries. Each merge updates only interior slots, so rewriting 0 and the input length repeats the existing endpoints. The completion guard remains false.

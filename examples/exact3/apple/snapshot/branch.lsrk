@@ -1,0 +1,5 @@
+from "types.lsrk" import AppleSpan
+
+pub record AppleBranch:
+	node: u32
+	children: AppleSpan

@@ -1,0 +1,63 @@
+fn gm_bool(edit dst: Slice[u8], value: bool) -> u64:
+	facets no_gc
+	if dst.len==0: return GM_SPACE
+	dst[0]=0
+	if value: dst[0]=1
+	return 1
+
+// Every public operation takes a fresh output loan. On refusal the
+// caller discards scratch beyond the returned diagnostic prefix.
+@export_abi
+pub fn gm_call(op, cfg: u32, s: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var r=GMReader(p: 0, err: 0)
+	if op==0 and s.len==2:
+		return gm_bool(edit dst:, value: gm_binding_kind_compatible(layout: as_u32(s.at(0)), reflected: as_u32(s.at(1))))
+	if op==1:
+		let e=gm_entry(s:, edit r:)
+		let layouts=gm_layouts(s:, edit r:)
+		if r.err!=0 or r.p!=s.len: return gm_error(edit dst:, text: b"invalid layout input")
+		return gm_bool(edit dst:, value: gm_serves(s:, e:, layouts:))
+	if op==3: return gm_sha256(s:, edit dst:)
+	if op==4 or op==5:
+		if op==4:
+			let _=gm_layouts(s:, edit r:)
+			if r.err!=0 or r.p!=s.len: return gm_error(edit dst:, text: b"invalid layouts")
+		if op==5 and not gm_utf8(s:, p: 0, n: s.len): return gm_error(edit dst:, text: b"invalid WGSL UTF-8")
+		if dst.len<32: return GM_SPACE
+		let _=gm_hash(s:, p: 0, n: s.len, mode: 6-op, edit dst:)
+		return 32
+	if op==6 or op==7:
+		if dst.len<16: return GM_SPACE
+		let _=gm_checksum(s:, p: 0, n: s.len, dx: op==6, edit dst:)
+		return 16
+	if op==8: return gm_container(s:, p: 0, n: s.len, stage: cfg, edit dst:)
+	if op==11 or op==12:
+		if s.len%4!=0: return gm_error(edit dst:, text: b"partial SPIR-V word")
+		if op==11: return gm_bool(edit dst:, value: gm_uses_f16(s:, p: 0, n: s.len/4))
+		return gm_local_size(s:, edit dst:)
+	if op==16 or op==17: return gm_pair(s:, limits: op==17, edit dst:)
+	if op==19 or op==20: return gm_pack(s:, requests: op==19, edit dst:)
+	if op==21: return gm_functions(s:, p: 0, n: s.len, check: false, name: 0, msl: 0, stage: 0, edit dst:)
+	if op>=31 and op<=33: return gm_convert(mode: op, root: cfg, s:, edit dst:)
+	if op==30: return gm_bool(edit dst:, value: gm_source(s:))
+	if op>=24 and op<=29:
+		let k=(op-24)/2
+		if op%2==1: return gm_decode(s:, kind: k, edit dst:)
+		return gm_encode(s:, kind: k, edit dst:)
+	if op>23 or op==0: return gm_error(edit dst:, text: b"invalid manifest operation")
+	var kind=GM_METAL
+	if op==9 or op==10: kind=GM_DX
+	if op>=13 and op<=15: kind=GM_VK
+	let v=gm_record(s:, edit r:, kind:)
+	if r.err!=0: return gm_read_error(kind:, err: r.err, edit dst:)
+	if op==2: return gm_stage(s:, v:, stage: cfg, edit dst:)
+	if r.p!=s.len: return gm_error(edit dst:, text: b"extended record")
+	if op==10: return gm_dxil_verify(s:, v:, edit dst:)
+	if op==13: return gm_bool(edit dst:, value: gm_requires_f16(s:, v:))
+	if op==15: return gm_vulkan_verify(s:, v:, edit dst:)
+	if op==18: return gm_metal_verify(s:, v:, cfg:, edit dst:)
+	if op==23: return gm_new(s:, v:, edit dst:)
+	if dst.len<32: return GM_SPACE
+	let _=gm_digest(s:, v:, kind:, fresh: false, edit dst:)
+	return 32

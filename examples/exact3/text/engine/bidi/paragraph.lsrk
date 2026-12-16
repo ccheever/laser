@@ -1,0 +1,303 @@
+from "shared.lsrk" import TeCheckpoint, TeParagraph
+from "levels.lsrk" import TeLevelRow, te_level_add, te_level_resolve, te_level_get
+from "checkpoints.lsrk" import TeSchedule, te_schedule, te_charge_poll, te_resume_poll
+from "isolates.lsrk" import TeIsolateLink, te_isolate_enter, te_isolate_close
+
+record TeBidiCell:
+	cp: u32
+	end: u32
+	first: u32
+	link: u32
+	run: u32
+	explicit: u32
+
+record TeBidiRun:
+	start: u32
+	end: u32
+	visited: u32
+
+record TeBidiJob:
+	phase: u32
+	size: u32
+	base: u32
+	restart: u32
+	emit: u32
+	ascii: u32
+	pure: u32
+	pos: u32
+	outer: u32
+	first: u32
+	chunks: u32
+	root: u32
+	run: u32
+	count: u32
+
+fn te_resolve(text: Slice[u8], requested, restart: u32, want, compact: bool) -> TeBidiJob:
+	facets no_gc, fuel
+	let emit=want and requested!=255
+	let pure=requested!=1 and restart!=TT_BC_R and restart!=TT_BC_AL
+	var phase: u32=2
+	if compact and not emit and pure: phase=1
+	if (requested>1 and requested!=255) or (restart>=23 and restart!=255): phase=0
+	var ascii: u32=1
+	for i in 0..<text.len:
+		if text[i]>=128:
+			ascii=0
+			break
+	return TeBidiJob(phase:, size: text.len, base: requested, restart:, emit: as_u32(emit), ascii:, pure: as_u32(pure), pos: 0, outer: TE_ABSENT, first: 255, chunks: 0, root: 0, run: 0, count: 0)
+
+fn te_resume(text: Slice[u8], seed: TeCheckpoint, want, compact: bool) -> TeBidiJob:
+	facets no_gc, fuel
+	return te_resolve(text:, requested: as_u32(seed.base), restart: seed.strong, want:, compact:)
+
+fn te_bidi_ltr(c: u32) -> bool:
+	return c==TT_BC_L or c==TT_BC_EN or c==TT_BC_ES or c==TT_BC_ET or c==TT_BC_CS or c==TT_BC_WS or c==TT_BC_ON or c==TT_BC_S
+
+fn te_bidi_part(left: u32) -> u32:
+	if left>256: return 256
+	return left
+
+fn te_bidi_parts(n: u32) -> u32:
+	if n==0: return 0
+	return (n-1)/256+1
+
+fn te_bidi_next(edit j: TeBidiJob, phase, chunks: u32) -> bool:
+	j.phase=phase
+	j.pos=0
+	j.chunks=chunks
+	return true
+
+fn te_bidi_charge(edit w: TeSchedule, amount: u32) -> bool:
+	if w.pending!=0: return te_resume_poll(edit work: w)
+	return te_charge_poll(edit work: w, n: amount)
+
+fn te_bidi_pair(edit j: TeBidiJob, edit cells: Arena[TeBidiCell], edit links: Arena[TeIsolateLink], i, c: u32) -> bool:
+	if te_bidi_isolate(c):
+		let id=links.len
+		if not te_isolate_enter(edit links:, cell: i, outer: j.outer): return false
+		j.outer=id
+		var item=cells.at(i)
+		item.link=id
+		cells[i]=item
+	else if c==TT_BC_PDI:
+		if j.outer!=TE_ABSENT:
+			if not te_isolate_close(edit links:, head: j.outer, cell: i): return false
+			j.outer=links.at(j.outer).outer
+	else if c==TT_BC_L or c==TT_BC_R or c==TT_BC_AL:
+		if j.outer==TE_ABSENT:
+			if j.first==255: j.first=c
+		else:
+			let index=links.at(j.outer).cell
+			var opening=cells.at(index)
+			if opening.first==255:
+				opening.first=c
+				cells[index]=opening
+	return true
+
+fn te_bidi_edge(level, other: u32) -> u32:
+	if other>level: return te_bidi_direction(other)
+	return te_bidi_direction(level)
+
+// The phase cursor advances only after the charged operation. Counts for
+// the original page fills survive even where the column was built earlier.
+fn te_bidi_poll(text: Slice[u8], edit j: TeBidiJob, edit w: TeSchedule, edit cells: Arena[TeBidiCell], edit rows: Arena[TeLevelRow], edit links: Arena[TeIsolateLink], edit stack: Arena[TeBidiStatus], edit emb: Slice[u32], edit active: Arena[u32], edit runs: Arena[TeBidiRun], edit seq: Arena[TeSeqRow], edit q: Slice[u32], edit marks: Arena[u32], edit points: Arena[TeCheckpoint]) -> i32:
+	facets no_gc, fuel
+	if j.size!=text.len or j.phase==0 or j.phase>=18: return -3
+	while true:
+		if j.chunks>0:
+			if not te_bidi_charge(edit w:, amount: 1): return 1
+			j.chunks-=1
+			continue
+		let phase=j.phase
+		let i=j.pos
+		let n=cells.len
+		if phase==1 or phase==2:
+			if i==text.len:
+				if phase==1 or j.pure!=0:
+					j.base=0
+					if phase==1: break
+					if j.emit==0:
+						let _=te_bidi_next(edit j:, phase: 16, chunks: 2*te_bidi_parts(n))
+					else:
+						let _=te_bidi_next(edit j:, phase: 3, chunks: 0)
+				else:
+					let _=te_bidi_next(edit j:, phase: 4, chunks: 3*te_bidi_parts(n))
+					if j.ascii!=0:
+						j.chunks=0
+						j.phase=17
+				continue
+			var amount: u32=1
+			if j.ascii!=0: amount=te_bidi_part(text.len-i)
+			if not te_bidi_charge(edit w:, amount:): return 1
+			for k in 0..<amount:
+				let scalar=base_scalar(s: text, at: j.pos)
+				let cp=as_u32(scalar)
+				if cp==TE_ABSENT: return -1
+				let c=tt_bidi_class(cp)
+				j.pos=as_u32(scalar>>32)
+				if not te_bidi_ltr(c) and (phase==2 or c!=TT_BC_NSM): j.pure=0
+				if phase==2:
+					if not cells.push(TeBidiCell(cp:, end: j.pos, first: 255, link: TE_ABSENT, run: 0, explicit: 0)): return -2
+					if not te_level_add(edit rows:, original: c, resolved: TT_BC_L, level: 0): return -2
+			if phase==1 and j.pure==0:
+				let _=te_bidi_next(edit j:, phase: 2, chunks: 0)
+				j.pure=1
+			continue
+		if phase==17:
+			if i==n:
+				let _=te_bidi_next(edit j:, phase: 4, chunks: 3*te_bidi_parts(n))
+				continue
+			let amount=te_bidi_part(n-i)
+			if not te_bidi_charge(edit w:, amount:): return 1
+			j.pos=i+amount
+			continue
+		if phase==3 or phase==5:
+			if i==n:
+				if phase==3:
+					let _=te_bidi_next(edit j:, phase: 16, chunks: 2*te_bidi_parts(n))
+				else:
+					let _=te_bidi_next(edit j:, phase: 6, chunks: 0)
+				continue
+			var amount: u32=1
+			if phase==3 and j.ascii!=0: amount=te_bidi_part(n-i)
+			if not te_bidi_charge(edit w:, amount:): return 1
+			for k in i..<i+amount:
+				var cell=cells.at(k)
+				let word=te_embed(edit q: emb, edit stack:, base: j.base, cp: cell.cp, first: cell.first, checkpoints: j.emit!=0)
+				if word==TE_ABSENT: return -2
+				if phase==5:
+					cell.explicit=word&255
+					cells[k]=cell
+					if not te_level_resolve(edit rows:, index: k, resolved: (word>>8)&255, level: cell.explicit): return -2
+				if (word&65536)!=0:
+					if phase==3:
+						if not points.push(TeCheckpoint(byte: cell.end, base: 0, strong: TT_BC_L, level: 0, resolved: TT_BC_L)): return -2
+					else if not marks.push(k): return -2
+			j.pos=i+amount
+			continue
+		if phase==4:
+			if i==n:
+				if j.base==255: j.base=as_u32(j.first==TT_BC_R or j.first==TT_BC_AL)
+				if j.base>1: return -4
+				let _=te_bidi_next(edit j:, phase: 5, chunks: te_bidi_parts(n))
+				continue
+			if not te_bidi_charge(edit w:, amount: 1): return 1
+			if not te_bidi_pair(edit j:, edit cells:, edit links:, i:, c: rows.at(i).original): return -2
+			j.pos=i+1
+			continue
+		if phase==6:
+			if i==n:
+				let _=te_bidi_next(edit j:, phase: 7, chunks: te_bidi_parts(n))
+				continue
+			if not te_bidi_charge(edit w:, amount: 1): return 1
+			if not te_bidi_removed(rows.at(i).original):
+				if not active.push(i): return -2
+			j.pos=i+1
+			continue
+		if phase==7:
+			if i==active.len:
+				let _=te_bidi_next(edit j:, phase: 8, chunks: te_bidi_parts(runs.len)+te_bidi_parts(n))
+				continue
+			if not te_bidi_charge(edit w:, amount: 1): return 1
+			let id=active.at(i)
+			var cell=cells.at(id)
+			if i==0 or cell.explicit!=cells.at(active.at(i-1)).explicit:
+				if not runs.push(TeBidiRun(start: i, end: i+1, visited: 0)): return -2
+			else:
+				let r=runs.len-1
+				var prev=runs.at(r)
+				prev.end=i+1
+				runs[r]=prev
+			cell.run=runs.len-1
+			cells[id]=cell
+			j.pos=i+1
+			continue
+		if phase==8:
+			if j.root==runs.len:
+				let _=te_bidi_next(edit j:, phase: 14, chunks: 0)
+				continue
+			if not te_bidi_charge(edit w:, amount: 1): return 1
+			let run=runs.at(j.root)
+			j.run=j.root
+			j.root+=1
+			if run.visited!=0: continue
+			j.count=0
+			for a in 0..<16: q[a]=0
+			let level=cells.at(active.at(run.start)).explicit
+			var before=j.base
+			if run.start>0: before=cells.at(active.at(run.start-1)).explicit
+			q[2]=te_bidi_edge(level:, other: before)
+			if run.start==0 and level==j.base and j.restart!=255: q[2]=j.restart
+			q[4]=te_bidi_direction(level)
+			j.phase=9
+			continue
+		if phase==9:
+			if not te_bidi_charge(edit w:, amount: 1): return 1
+			let r=j.run
+			var run=runs.at(r)
+			run.visited=1
+			runs[r]=run
+			j.pos=run.start
+			j.phase=10
+			continue
+		if phase==10:
+			let run=runs.at(j.run)
+			if i<run.end:
+				if not te_bidi_charge(edit w:, amount: 1): return 1
+				let end=i+te_bidi_part(run.end-i)
+				for k in i..<end:
+					let id=active.at(k)
+					if not te_seq_collect(edit seq:, at: j.count, id:, cp: cells.at(id).cp, rows:): return -2
+					j.count+=1
+				j.pos=end
+				continue
+			let last=active.at(i-1)
+			let cell=cells.at(last)
+			let mate=te_seq_mate(links:, link: cell.link)
+			if mate!=TE_ABSENT:
+				let next=cells.at(mate).run
+				if runs.at(next).visited==0:
+					j.run=next
+					j.phase=9
+					continue
+			var after=j.base
+			if i<active.len and not te_bidi_isolate(rows.at(last).original): after=cells.at(active.at(i)).explicit
+			q[3]=te_bidi_edge(level: cell.explicit, other: after)
+			let count=j.count
+			let _=te_bidi_next(edit j:, phase: 12, chunks: count)
+			continue
+		if phase==12:
+			let result=te_seq_poll(edit q:, edit seq:, count: j.count, edit w:)
+			if result!=0: return result
+			j.phase=13
+			continue
+		if phase==13:
+			if i==j.count:
+				j.phase=8
+				continue
+			if not te_bidi_charge(edit w:, amount: 1): return 1
+			if not te_seq_scatter(edit rows:, item: seq.at(i), base: j.base): return -2
+			j.pos=i+1
+			continue
+		if phase==14:
+			if i==marks.len:
+				let _=te_bidi_next(edit j:, phase: 15, chunks: 0)
+				continue
+			if not te_bidi_charge(edit w:, amount: 1): return 1
+			let id=marks.at(i)
+			let row=rows.at(id)
+			if not points.push(TeCheckpoint(byte: cells.at(id).end, base: as_u8(j.base), strong: row.original, level: as_u8(row.level), resolved: row.resolved)): return -2
+			j.pos=i+1
+			continue
+		if phase==15:
+			if i==n: break
+			if not te_bidi_charge(edit w:, amount: 1): return 1
+			let row=rows.at(i)
+			if te_bidi_removed(row.original):
+				if not te_level_resolve(edit rows:, index: i, resolved: row.resolved, level: 255): return -2
+			j.pos=i+1
+			continue
+		if phase!=16: return -3
+		break
+	j.phase=18
+	return 0

@@ -1,4 +1,4 @@
-from "types.lsrk" import WebWindow, WebWindowSelection
+from "types.lsrk" import WebWindow, WebWindowSelection, WebWindowItems, WebWindowRuntime
 
 // One word holds the selection booleans in declaration order, skipping
 // option fields. Bits 23 and 24 encode page option presence and value.
@@ -8,6 +8,18 @@ pub fn web_window_flags(row: WebWindow) -> u32:
 
 pub fn web_window_selection(mask: u32) -> WebWindowSelection:
 	return WebWindowSelection(document: mask&1, element: (mask>>1)&1, measured_document: (mask>>4)&1, measured_element: (mask>>5)&1, pins: (mask>>6)&1, reach: (mask>>8)&1, fragments: (mask>>14)&1, lazy: (mask>>20)&1, recycle: (mask>>21)&1)
+
+// Companion rows keep the caller's window handle and refer to its margin
+// table. The caller supplies zero when that payload is absent.
+pub fn web_window_items(window, mask, margin: u32, item_only: bool) -> WebWindowItems:
+	var key: u32=0
+	if item_only: key=1
+	return WebWindowItems(window:, item_only_key: key, patch_items: (mask>>15)&1, fragment_children: (mask>>17)&1, margin:)
+
+pub fn web_window_runtime_fields(window, mask, margin: u32) -> WebWindowRuntime:
+	var page: u32=0
+	if (mask&0x800000)!=0: page=1+((mask>>24)&1)
+	return WebWindowRuntime(window:, proven: (mask>>2)&1, estimated: (mask>>3)&1, unpinned: (mask>>7)&1, measured_reach: (mask>>9)&1, measured_end: (mask>>10)&1, start: (mask>>11)&1, end: (mask>>12)&1, scroll: (mask>>13)&1, patch_items: (mask>>15)&1, literal_items: (mask>>16)&1, fragment_children: (mask>>17)&1, edge_margin: (mask>>18)&1, margin:, no_edge_margin: (mask>>19)&1, page_items_indexed: page, no_recycle: (mask>>22)&1)
 
 @export_abi
 pub fn web_window_estimated(mask: u32) -> bool:

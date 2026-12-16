@@ -1,0 +1,13 @@
+pub fn test_cl_calls() -> bool:
+	if cl_export(op:1,session:1,ptr:0,size:0)!=0: return false
+	if cl_export(op:3,session:1,ptr:1,size:16777216)!=1: return false
+	if cl_export(op:7,session:1,ptr:1,size:16777216)!=1: return false
+	if cl_export(op:7,session:1,ptr:1,size:16777217)!=0: return false
+	return cl_export(op:7,session:0,ptr:1,size:0)==0 and cl_export(op:3,session:1,ptr:0,size:0)==0
+
+pub fn test_cl_dispatch() -> bool:
+	facets fuel
+	var b: FixedArray[u8,128]=fixed_new()
+	if cl_dispatch(draw:false,name:b"defaultLocation",args:b"\x00",width:1.0,height:1.0,edit dst:b.as_mut_slice())==0 or b[0]!=3: return false
+	if cl_dispatch(draw:true,name:b"map",args:b"\x00",width:1.0,height:1.0,edit dst:b.as_mut_slice())==0: return false
+	return b.as_slice().eq_at(5,b"map: expected 5 arguments, got 0")

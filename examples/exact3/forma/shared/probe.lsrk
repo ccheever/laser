@@ -1,0 +1,64 @@
+from "forma_types.lsrk" import FormaDesign, FormaFolding
+from "forma_probe_kernel.lsrk" import forma_probe_packet, forma_probe_execute
+from "materialize.lsrk" import forma_probe_fold
+from "folding.lsrk" import FormaFoldings, forma_folds_begin, forma_folds_value, forma_folds_icon, forma_folds_refuse, forma_folds_probe
+
+fn forma_probe_after(s: Slice[u8],p: u32) -> u32:
+	return p+4+s.read_u32_le(p)
+
+fn forma_probe_commit(s: Slice[u8],tuples,design,probe: u32,designs: Arena[FormaDesign],edit book: FormaFoldings,edit dst: Slice[u8],edit folds: Arena[FormaFolding]) -> u32:
+	facets fuel
+	requires book.end<=dst.len
+	var staged=FormaFoldings(end: book.end,active: 0,count: book.count,errors: 0)
+	let h=forma_folds_begin(edit book: staged,design:,probe:,tuples:,edit dst:)
+	if h==0: return 0
+	var p: u32=0
+	while p<s.len:
+		let kind=s.read_u32_le(p)
+		if tuples==0:
+			let m=forma_probe_after(s:,p: p+8)
+			if not forma_folds_refuse(edit book: staged,line: kind,col: s.read_u32_le(p+4),id: s.tail(p+12).take(s.read_u32_le(p+8)),message: s.tail(m+4).take(s.read_u32_le(m)),edit dst:): return 0
+			p=forma_probe_after(s:,p: m)
+		else if kind==9:
+			let sf=forma_probe_after(s:,p: p+8)
+			let mat=forma_probe_after(s:,p: sf)
+			let svg=forma_probe_after(s:,p: mat)
+			if not forma_folds_icon(edit book: staged,name: s.tail(p+12).take(s.read_u32_le(p+8)),sf: s.tail(sf+4).take(s.read_u32_le(sf)),material: s.tail(mat+4).take(s.read_u32_le(mat)),svg: s.tail(svg+4).take(s.read_u32_le(svg)),present: s.read_u32_le(p+4),edit dst:): return 0
+			p=forma_probe_after(s:,p: svg)
+		else:
+			let v=forma_probe_after(s:,p: p+20)
+			if not forma_folds_value(edit book: staged,name: s.tail(p+24).take(s.read_u32_le(p+20)),css: s.tail(v+4).take(s.read_u32_le(v)),kind:,tuple: s.read_u32_le(p+4),variant: s.read_u32_le(p+8),bits: s.read_u64_le(p+12),edit dst:): return 0
+			p=forma_probe_after(s:,p: v)
+	let done=forma_probe_fold(designs:,design:,probe:,warnings: 0,fallbacks: 0,dials: 0,edit book: staged,edit dst:,edit folds:)
+	if done==0: return 0
+	book.end=staged.end
+	book.count=staged.count
+	return done
+
+// Supply the complete materialized loan. Nonzero probe IDs must
+// identify a selected parameter, never an unrelated override.
+pub fn forma_check_probe(designs: Arena[FormaDesign],design,probe: u32,rows,bindings,vocab: Slice[u8],authored: bool,edit packet: Slice[u8],edit filtered: Slice[u8],edit tab: Slice[u32],edit digits: Slice[u32],edit graph: Slice[u32],edit work: Slice[u32],edit tmp: Slice[u8],edit buf: Slice[u8],edit icons: Slice[u8],edit vals: Slice[u8],edit err: Slice[u8],edit result: Slice[u8],edit book: FormaFoldings,edit dst: Slice[u8],edit folds: Arena[FormaFolding]) -> u32:
+	facets fuel
+	if design>=designs.len or book.end>dst.len or book.active!=0: return 0
+	if forma_folds_probe(book:,data: dst,design:,probe:)!=0: return 0
+	let d=designs.at(design)
+	if probe!=0:
+		var t=d.params
+		while t!=0 and rows.read_u32_le(t+12)!=probe:
+			t=rows.read_u32_le(t)
+		if t==0: return 0
+	var heads: FixedArray[u32,9]=fixed_new()
+	heads[1]=d.name
+	heads[2]=d.axes
+	heads[3]=d.dials
+	heads[4]=d.tokens
+	heads[5]=d.icons
+	heads[6]=d.params
+	heads[7]=d.exports
+	heads[8]=d.components
+	let n=forma_probe_packet(rows:,bindings:,vocab:,heads: heads.as_slice(),authored:,edit params: filtered,edit index: work,edit tab:,edit tmp:,edit laid: buf,edit dst: packet)
+	if n==0: return 0
+	let r=forma_probe_execute(original: packet.take(n),edit filtered:,edit tab:,edit digits:,edit g: graph,edit work:,edit tmp:,edit buf:,edit icons:,edit vals:,edit err:,edit dst: result)
+	if r==0xfffffffe00000000: return 0xffffffff
+	if r==0xffffffffffffffff: return 0
+	return forma_probe_commit(s: result.take(as_u32(r)),tuples: as_u32(r>>32),design:,probe:,designs:,edit book:,edit dst:,edit folds:)

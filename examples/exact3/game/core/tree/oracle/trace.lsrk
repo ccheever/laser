@@ -16,6 +16,52 @@ fn gc_tree_sequence(links: Slice[u64], top: u64, deep: bool) -> u64:
 			if (got.some&1)!=0: x=got.front
 	return seq
 
+// The Rust adapter keeps presence beside each handle (adapter/links.rs,
+// splice). K's own World stores handles alone and derives presence from
+// the sentinel, so a presence bit that a patch or a link edit got wrong
+// would vanish there. The shadow repeats each applied edit as the adapter
+// does, from K's answers with their presence, six words a row (five
+// handles and the mask). The replay requires it to equal the World row for
+// row. Traced handles are never forged, so presence is "not the sentinel".
+fn gc_tree_shadow_row(shadow: Slice[u64], id: u64) -> GcTreeLinks:
+	let at=as_u32(id)*6
+	return GcTreeLinks(parent: shadow[at], prev: shadow[at+1], next: shadow[at+2], first: shadow[at+3], last: shadow[at+4], some: as_u32(shadow[at+5]))
+
+fn gc_tree_shadow_store(edit shadow: Slice[u64], id: u64, row: GcTreeLinks) -> bool:
+	let at=as_u32(id)*6
+	shadow[at]=row.parent
+	shadow[at+1]=row.prev
+	shadow[at+2]=row.next
+	shadow[at+3]=row.first
+	shadow[at+4]=row.last
+	shadow[at+5]=as_u64(row.some)
+	return true
+
+fn gc_tree_shadow_splice(edit shadow: Slice[u64], child, parent: u64) -> bool:
+	let c=gc_tree_shadow_row(shadow:, id: child)
+	var last=GC_TREE_NONE
+	var some=c.some&7
+	if parent!=GC_TREE_NONE:
+		let up=gc_tree_shadow_row(shadow:, id: parent)
+		last=up.last
+		some=some|8|(((up.some>>4)&1)<<4)
+	for i in 0..<6:
+		let p=gc_tree_patch(i:, child:, old: c.parent, prev: c.prev, next: c.next, parent:, last:, some:, keep_last: false)
+		if (p.some&1)!=0:
+			let r=gc_tree_shadow_row(shadow:, id: p.entity)
+			let updated=gc_tree_links(parent: r.parent, prev: r.prev, next: r.next, first: r.first, last: r.last, some: r.some, field: p.field, value: p.value, before: p.prev, given: p.some>>1)
+			let _=gc_tree_shadow_store(edit shadow:, id: p.entity, row: updated)
+	return true
+
+fn gc_tree_shadow_same(shadow: Slice[u64], links: Slice[u64], n: u32) -> bool:
+	for i in 0..<n:
+		let id=as_u64(i)
+		let s=gc_tree_shadow_row(shadow:, id:)
+		let w=gc_tree_row(links:, id:)
+		if s.parent!=w.parent or s.prev!=w.prev or s.next!=w.next or s.first!=w.first or s.last!=w.last: return false
+		if s.some!=w.some: return false
+	return true
+
 fn gc_tree_trace(v: Slice[u8]) -> u32:
 	facets fuel
 	var store: FixedArray[u32, 278]=fixed_new()
@@ -39,6 +85,9 @@ fn gc_tree_trace(v: Slice[u8]) -> u32:
 	var state: FixedArray[u64, 6]=fixed_new()
 	var nodes: FixedArray[u64, 48]=fixed_new()
 	var path: FixedArray[u64, 16]=fixed_new()
+	var shadow: FixedArray[u64, 48]=fixed_new()
+	for i in 0..<48: shadow[i]=GC_TREE_NONE
+	for i in 0..<8: shadow[i*6+5]=0
 	var serial: u32=1
 	var pos: u32=320
 	while pos<v.len:
@@ -51,6 +100,12 @@ fn gc_tree_trace(v: Slice[u8]) -> u32:
 		if as_u64(r.code)!=v.read_u64_le(pos+24): return pos+24
 		if r.child!=v.read_u64_le(pos+32) or r.parent!=parent: return pos+32
 		if store[4]!=moved[0]: return pos+39
+		// An applied change moves the child's parent; an unchanged one (Rust's
+		// code 7, returned as 0) splices nothing.
+		let before=gc_tree_shadow_row(shadow: shadow.as_slice(), id: child)
+		if r.code==0 and before.parent!=gc_tree_row(links: links.as_slice(), id: child).parent:
+			let _=gc_tree_shadow_splice(edit shadow: shadow.as_mut_slice(), child:, parent:)
+		if not gc_tree_shadow_same(shadow: shadow.as_slice(), links: links.as_slice(), n: 8): return pos+36
 		if moved[0]!=0:
 			let top=gc_tree_id(gc_world_break(store: store.as_slice(), i: 0))
 			if moved[1]!=as_u32(top): return pos+38
@@ -77,11 +132,14 @@ fn gc_tree_trace(v: Slice[u8]) -> u32:
 			let l=gc_tree_row(links: links.as_slice(), id: top)
 			if ((derived[i*24]&4)!=0)!=(l.parent!=GC_TREE_NONE): return pos+1
 			if ((derived[i*24]&1)!=0)!=(l.parent!=GC_TREE_NONE): return pos+2
-			if gc_read_parent(row: l, live: true).value!=v.read_u64_le(pos): return pos
+			let up=gc_read_parent(row: l, live: true)
+			if up.value!=v.read_u64_le(pos) or up.some!=gc_tree_some(up.value): return pos
 			if gc_tree_sequence(links: links.as_slice(), top:, deep: false)!=v.read_u64_le(pos+8): return pos+8
 			if gc_tree_sequence(links: links.as_slice(), top:, deep: true)!=v.read_u64_le(pos+16): return pos+16
 			let held=epochs.as_slice()
-			let epoch=gc_read_pose_epoch(alive: true, slot: held.tail(i).take(1))
+			let pick=gc_read_epoch_slot(alive: true, index: i, len: as_u64(held.len))
+			if pick.some!=1 or pick.at!=i: return pos+24
+			let epoch=gc_read_pose_epoch(slot: held.tail(i).take(1))
 			if as_u64(epoch)!=v.read_u64_le(pos+24): return pos+24
 			pos+=32
 		let id=v.read_u64_le(pos)

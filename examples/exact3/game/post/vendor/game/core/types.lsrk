@@ -1,0 +1,407 @@
+// Shared values for the game/core join. These are private K declarations.
+// The corresponding owner validates a row before issuing a handle or span.
+// @ref LLP 0041.004#one-decision-before-verification — fixed widths travel.
+record GcTick:
+	value: u64
+
+record GcPlayer:
+	value: u8
+
+record GcEntity:
+	index: u32
+	generation: u32
+
+record GcIdentity:
+	logic: u64
+	content: u64
+
+record GcClock:
+	seed: u64
+	tick: u64
+
+record GcRollKey:
+	kind: u64
+	value: u64
+
+record GcDraw:
+	kind: u64
+	value: u64
+	draw: u64
+	status: u32
+
+record GcSpan:
+	first: u32
+	count: u32
+
+record GcHandle:
+	slot: u32
+	generation: u32
+
+sum GcStatus:
+	Done
+	Refused
+	Full
+	Cancelled
+	Poisoned
+
+record GcProgress:
+	status: GcStatus
+	completed: u64
+	remaining: u64
+
+// BlockResult.length is the publishable prefix, zero for all refusals.
+// at is the DecodeError offset for Invalid.
+const GC_BLOCK_OK: u32=0
+const GC_BLOCK_RAW: u32=1
+const GC_BLOCK_INVALID: u32=2
+const GC_BLOCK_FULL: u32=3
+
+record GcBlockResult:
+	status: u32
+	at: u32
+	length: u32
+
+// History owns the session stamp. Restore retains it, open creates one.
+record GcLifetime:
+	stamp: u64
+
+record GcForkBudget:
+	ticks: u64
+	bytes: u64
+
+record GcForkRefused:
+	capability: GcSpan
+	bytes: u64
+	budget: u64
+
+sum GcRefused:
+	Content
+	PressLimit
+	InputBeforeNow
+	RestoreConfirmed
+	RestoreOtherHistory
+	RestoreOtherRecording
+	ConfirmAhead
+	DeliveryOtherHistory
+	Arguments
+
+// For the three clock refusals carry (at,now), (checkpoint,confirmed)
+// or (through,now) respectively. Details refer to a fragment or decode error.
+record GcRefusal:
+	reason: GcRefused
+	first: u64
+	second: u64
+	player: GcPlayer
+	action: GcSpan
+	detail: GcHandle
+
+record GcCapture:
+	clock: GcClock
+	identity: GcIdentity
+	history: GcLifetime
+	schema: GcHandle
+	store: GcHandle
+	resources: GcHandle
+	outbox: GcHandle
+	pending: GcHandle
+	moves: GcHandle
+	anchors: GcHandle
+	queued: GcHandle
+	content: GcHandle
+	args: GcHandle
+	content_args: GcHandle
+	capabilities: GcHandle
+	queued_log: GcHandle
+	recording: u64
+	args_paused: bool
+	folded: bool
+
+sum GcPointerPhase:
+	Down
+	Move
+	Up
+	Cancel
+
+sum GcContactSlot:
+	First
+	Second
+
+record GcRay:
+	ox: i32
+	oy: i32
+	oz: i32
+	dx: i32
+	dy: i32
+	dz: i32
+
+record GcPointer:
+	x: i32
+	y: i32
+	width: u32
+	height: u32
+	view: u32
+	phase: GcPointerPhase
+	has_ray: bool
+	ray: GcRay
+
+record GcInbound:
+	topic: GcSpan
+	payload: GcSpan
+
+// Wire tags are assigned explicitly by events, independent of K layout.
+sum GcInputKind:
+	Pressed
+	Released
+	Axis
+	Pointer
+	Arguments
+	Message
+	Content
+	Contact
+
+// The payload names a kind-specific row in the same event store.
+// Keep raw axis bits until the event passes through the canonical codec.
+record GcAxis:
+	action: GcSpan
+	x_bits: u32
+	y_bits: u32
+
+record GcContentEdit:
+	resource: u64
+	digest: u64
+
+record GcContact:
+	slot: GcContactSlot
+	sample: GcPointer
+
+record GcInputEvent:
+	at: GcTick
+	player: GcPlayer
+	kind: GcInputKind
+	payload: GcHandle
+
+record GcCueKind:
+	id: u64
+	name: GcSpan
+
+record GcCueKey:
+	tick: GcTick
+	kind: u64
+	has_source: bool
+	source: GcEntity
+	n: u32
+
+record GcMessage:
+	tick: GcTick
+	topic: GcSpan
+	payload: GcSpan
+
+record GcCue:
+	key: GcCueKey
+	payload: GcSpan
+
+sum GcPolicy:
+	Live
+	Staged
+	Replay
+
+sum GcOutbound:
+	Message
+	Cue
+	Replayed
+
+record GcEmission:
+	kind: GcOutbound
+	row: GcHandle
+
+record GcVec3:
+	x: f32
+	y: f32
+	z: f32
+
+record GcQuat:
+	x: f32
+	y: f32
+	z: f32
+	w: f32
+
+record GcPose:
+	translation: GcVec3
+	rotation: GcQuat
+	scale: GcVec3
+
+record GcTransform:
+	pose: GcPose
+
+record GcWorldPose:
+	pose: GcPose
+
+record GcSettings:
+	reduced_motion: bool
+	increased_contrast: bool
+	dark: bool
+	prove_present: bool
+	prove_scratch: bool
+
+sum GcOwnerKind:
+	Entity
+	Instance
+
+record GcOwner:
+	kind: GcOwnerKind
+	entity: GcEntity
+	scope_namespace: u32
+	scope_index: u32
+	key: GcSpan
+
+sum GcChange:
+	Added
+	Changed
+	Removed
+
+sum GcCurve:
+	Linear
+	EaseIn
+	EaseOut
+	EaseInOut
+	Step
+
+record GcPhase:
+	bits: u32
+
+record GcPresentReport:
+	added: u64
+	changed: u64
+	removed: u64
+	kept: u64
+	scopes_rerun: u64
+	scopes_always: u64
+	outside_changed: bool
+	has_outside_read: bool
+	outside_read: GcHandle
+
+record GcSize:
+	width: f32
+	height: f32
+
+record GcRect:
+	x: f32
+	y: f32
+	width: f32
+	height: f32
+
+record GcInsets:
+	top: f32
+	right: f32
+	bottom: f32
+	left: f32
+
+sum GcLensKind:
+	Orthographic
+	Perspective
+
+record GcLens:
+	kind: GcLensKind
+	height: f32
+	fov_y: f32
+	near: f32
+	shift_x: f32
+	shift_y: f32
+
+record GcCamera:
+	pose: GcPose
+	lens: GcLens
+
+record GcShot:
+	camera: GcCamera
+	cut: bool
+	moving: bool
+
+record GcViewId:
+	value: u32
+
+record GcViewReport:
+	added: u64
+	changed: u64
+	removed: u64
+	kept: u64
+
+record GcDescription:
+	arguments: GcHandle
+	columns: GcSpan
+	resources: GcSpan
+	content: GcSpan
+	input_shapes: GcHandle
+	chance: u64
+	tick_rate: u32
+
+record GcSaveHeader:
+	identity: GcIdentity
+	content: GcSpan
+	description: GcDescription
+	tick: GcTick
+	seed: u64
+	arguments: GcSpan
+
+sum GcLoadError:
+	Content
+	NotASave
+	Version
+	Chance
+	UnknownComponent
+	UnknownResource
+	DuplicateResource
+	ContentSection
+	UnknownCapability
+	DuplicateCapability
+	UnknownStorage
+	ResourceClass
+	Mismatch
+	ContentMismatch
+	Registration
+	Decode
+	Links
+
+record GcLoadFailure:
+	reason: GcLoadError
+	detail: GcHandle
+
+sum GcSection:
+	Identity
+	Schema
+	Clock
+	Arguments
+	ContentArguments
+	Allocator
+	Component
+	Resource
+	Input
+	Messages
+	Cues
+	Emitted
+	Capability
+
+record GcDifference:
+	section: GcSection
+	id: u64
+	capability: GcSpan
+	has_entity: bool
+	entity: GcEntity
+	field: GcSpan
+	a: GcSpan
+	b: GcSpan
+
+// Validate against the issuing table before converting a span to a loan.
+fn gc_span_fits(span: GcSpan, limit: u32) -> bool:
+	facets no_gc
+	certify no_alloc, no_trap
+	let first=span.first
+	if first>limit: return false
+	return span.count<=limit-first
+
+fn gc_checked_phase(bits: u32, edit phase: GcPhase) -> bool:
+	facets no_gc
+	certify no_alloc, no_trap
+	if bits>65535: return false
+	phase.bits=bits
+	return true

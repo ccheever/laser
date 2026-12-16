@@ -14,8 +14,28 @@ and exits 2 on any difference (`SHOW=1` prints every pair). The same
 inputs also went into the fixtures the K suites replay
 (`oracle/urls.tsv`, `oracle/probes/*.lsrk`).
 
-The whole check was rerun on compiler 335a4d45 (update 6). The counts are
-in `evidence.json` and in the summary at the end.
+A third audit (AUDIT.md of 2026-12-15, on 335a4d45) found the three
+judged rows complete and listed gaps in the check and its cost. The next
+section answers it. The whole check was then rerun on compiler 3214567e
+(update 7). The counts are in `evidence.json` and in the summary at the end.
+
+## Third audit: verified with gaps
+
+| finding | change | covering check |
+|---|---|---|
+| C1: a clean check stopped at `vendored()`. Another lane had changed `engine/core-data/lib.lsrk` upstream, and the vendored copy was stale. | The joins never used that file or 12 other vendored files (`engine/core`, `engine/core-data`, `core-http/lib` and `matching`, `num` tests and helpers, `plan/types`). They are removed, so only joined files are vendored. The 7 base files equal the newest snapshot, now 007. | `vendored()` in `./check.sh` and `./check.sh k-only`: 7 base files equal 007, and 42 other files equal their sources |
+| C2: `laser test` could not link on the audit host (macOS, `ld64.lld: undefined symbol: printf`) | None in the port. This is the host toolchain, and the auditor's own five-line program failed the same way. Every `laser test` stage passed on Linux x86-64 in the final run. | three-arm, messages and seeded-mutation stages of `./check.sh` |
+| G1: `traced_calls` accepted an adapter that calls K on a dummy input and returns the Rust answer | The trace build can corrupt K's output. While the driver checks the entry named by `CORRUPT_ENTRY`, every binding flips each word and byte of its output slices and negates a boolean result. For each of the 12 entries the run must then fail with a difference in that entry, or stop. I reproduced the auditor's fault b in a scratch copy of the adapter. The trace still accepted it, but under corruption the run exited 0, so the new assertion refuses it. | `generated.compare`, `corrupted_k_output` in `evidence.json` |
+| P1: long strings in request bodies took 50–84× Rust's time | The adapter lent 256 bytes and doubled, rerunning the whole build each time. It now lends room for the whole request on the first call: six bytes per argument byte, eight per word and 256 more. `order` gets two entries per field row. Retries remain for templates that repeat an argument. At 1.6 MB of `\u{1}é"`, K went from 322 ms to 37–92 ms, against Rust's 18–30 ms under heavy load. Reverse-sorted keys at N=2,000 take 1.6–4.5 ms against 0.6 ms. | regressions `P1 string {4, 4000, 1600000}` (values); `TIME=1` timings in `research.md` |
+| P1: IDNA hosts 7–52× | Not fixed. Measured here at 1.4–10× (one label of 10,000 `é`, 4,000 `é.` labels, 40,000 ASCII labels), and all answers agree. Lending K's 32-bytes-per-byte room up front gave no clear gain in one measurement, so I reverted it. See `research.md`. | regressions `IDNA` cases |
+| mutant `twice` (`w[14]==1` → `w[14]!=0`), called equivalent by the auditor | It is not equivalent at K's interface. On the errors pass the mutant frees the root list frame, and `t[21]` falls from 132 to 98 words. The listing adapter reads `t[21]` as the start of free words. | probe `test_fetch_graphql_errors_frame` (`[1]`, GraphQL, empty pointer: `t[21]==132`), checked against the mutant |
+| mutant `neg-checked` (`bits=0-%value` → `0-value`, vendored `pull.lsrk:102`) | Equivalent. `base_read_number` is reached only through `base_pull` and `base_render_json`, and so only from `base_accept`, `base_json` and `base_json_pretty`, which neither fetch nor the adapter calls. | `mutation-survivors.tsv` |
+
+The kmutate reports now record the compiler each file's sample ran under.
+`select.lsrk` gained a probe, so it was swept again on 3214567e: the same 40
+faults, all refused. The other ten files kept their text, vectors and tests,
+so their 335a4d45 samples stand. `./check.sh` verifies each file's source
+hash against its sample.
 
 ## Wrong answers
 
@@ -63,11 +83,11 @@ Each new probe was run against the mutant it targets, and it fails there. The li
 |---|---|---|
 | AUDIT.md "Check rerun": `generated.rs` did not link the thin-LTO release rlibs | `check.sh` exports `CARGO_PROFILE_RELEASE_LTO=false` (R2). | `./check.sh` |
 | Lane paths | `check.sh` and every script it calls take `LASER`, `K_PIN`, `RUST_TREE`/`EXACT3_BASE`, `EXACT3_PIN`, `RUSTUP_TOOLCHAIN` and `CARGO_TARGET_DIR` from the environment. No script names a lane path (grep in `check.sh` and `oracle/`). `oracle/*.py` parse with Python 3.9 grammar. | `./check.sh` |
-| R9: the check fails when K is skipped | Unchanged and still in force: `generated.traced_calls` requires each entry to return from K at run time, and 12 `SKIP_ENTRY` builds must each be refused. | `evidence.json` `rung2.generated` |
+| R9: the check fails when K is skipped | `generated.traced_calls` requires each entry to return from K at run time, and 12 `SKIP_ENTRY` builds must each be refused. Since the third audit, corrupting K's output must also change each entry's answer (G1). | `evidence.json` `rung2.generated` |
 | R10: serde derives | None in `oracle/adapter` (grep). | grep |
 | R11: a million generated inputs per parser entry | `oracle/grammar.rs`: seeded xorshift grammar for URLs, Link headers, requests and GraphQL replies, 1,000,000 per entry against unmodified Rust. It prints the first differing input, and the outcome classes are checked to sum to the count. `oracle/generated.rs` keeps 1,000,000 per entry for its 12 entries. | `evidence.json` `rung2.generated.audited` |
 | R12: refusals, panics and limits | F3, F5, F6 and the depth limit above; panics in either library are caught and printed with the input. | regressions, grammar |
-| R13: vendored base | `oracle/run.py` `vendored()` requires each `vendor/base` file to equal the newest snapshot (`006`), and every other vendored file to equal its source under `examples/exact3`. It prints both counts and fails otherwise. | `./check.sh`, `./check.sh k-only` |
+| R13: vendored base | `oracle/run.py` `vendored()` requires each `vendor/base` file to equal the newest snapshot (now `007`; the directory keeps its name `006`, and its 7 files are unchanged between the two snapshots), and every other vendored file to equal its source under `examples/exact3`. It prints both counts and fails otherwise. | `./check.sh`, `./check.sh k-only` |
 | Committed generated K | The joined K builds from committed sources: `./check.sh k-only` needs no Rust tree. | `./check.sh k-only` |
 
 ## Rows
@@ -81,15 +101,16 @@ Each new probe was run against the mutant it targets, and it fails there. The li
 
 ## Summary of the final run
 
-`./check.sh` from a fresh clone at aac499115, compiler 335a4d45, new
-CARGO_TARGET_DIR and empty LASER_CACHE_DIR: exit 0 in 1,334 s. The
-evidence is the committed `evidence.json`. Later commits change only
-`oracle/bench.rs`, documentation and that file.
+`./check.sh` from a fresh clone at da457cf8d3, compiler 3214567e, new
+CARGO_TARGET_DIR and empty LASER_CACHE_DIR: exit 0 in 3,201 s on a machine
+at load average 140–240. `git status` in the clone was clean afterwards.
+The evidence is the committed `evidence.json`. Later commits change only
+documentation and that file.
 
-- Lean: main 2,082/4,157, diagnostic 1,064/1,763, replay 2,126/4,244, portable and diagnostic wasm32 as main and diagnostic.
+- Lean: main 2,085/4,157, diagnostic 1,064/1,763, replay 2,129/4,244, portable and diagnostic wasm32 as main and diagnostic.
 - Control 32/0 and origin-control 177/2. Rung 3 is the same through K.
-- Three-arm suite 628/628 and messages 22/22. Native and Wasm replay 464/464 each.
-- Generated comparison: 1,000,000 per entry for 12 entries. All 12 entries returned from K, and all 12 bypasses were refused.
-- Regressions: 99/99. Grammar: 1,000,000 per entry for 4 entries.
-- Seeded mutations: 40/40. kmutate: 424 of 440 refused, 16 equivalent.
-- Vendored: 7 base files equal snapshot 006, and 55 other files equal their sources.
+- Three-arm suite 629/629 and messages 22/22. Native and Wasm replay 464/464 each.
+- Generated comparison: 1,000,000 per entry for 12 entries. All 12 entries returned from K, all 12 bypasses were refused, and corrupting K's output changed the answer of each of the 12 entries.
+- Regressions: 105/105. Grammar: 1,000,000 per entry for 4 entries.
+- Seeded mutations: 40/40. kmutate: 424 of 440 refused, 16 equivalent (select on 3214567e, ten files on 335a4d45).
+- Vendored: 7 base files equal snapshot 007, and 42 other files equal their sources.

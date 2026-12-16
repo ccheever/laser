@@ -1,6 +1,6 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "machine": "arm64",
@@ -27,7 +27,7 @@
   ],
   "vectors_sha256": "cb31aa3c55d73f3ddc9f9be350b3aefe163262ff1db9ce9e8505bad2bd707746",
   "workspace_probes_sha256": "3ee914d129b341ff41db02edf4f9e565a960ed4ae4a77e905cfa95255b51f5dc",
-  "joined_k_sha256": "e3f64d2364ace5541c4964a7491f72be47752deec76eb79f2b77323a1f14ab49",
+  "joined_k_sha256": "8cde62ee2f61e344c05f5ca2bb8a13e80a308df5b8d1969be1c9b767917b54ce",
   "rungs": {
     "1": {
       "commands": [
@@ -37,24 +37,24 @@
         "laser build location.lsrk --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 --release --lean"
       ],
       "base_snapshot": [
-        "vendor/base/text.lsrk\t005,006",
-        "vendor/base: 1 files match 006, copied 0"
+        "vendor/base/text.lsrk\t005,006,007",
+        "vendor/base: 1 files match 007, copied 0"
       ],
       "native64": {
-        "approved": 3010,
-        "residual": 574
+        "approved": 3191,
+        "residual": 580
       },
       "verify": {
-        "approved": 3010,
-        "residual": 574
+        "approved": 3191,
+        "residual": 580
       },
       "wasm32": {
-        "approved": 3010,
-        "residual": 574
+        "approved": 3191,
+        "residual": 580
       },
       "forced": {
-        "approved": 3010,
-        "residual": 574
+        "approved": 3191,
+        "residual": 580
       }
     },
     "2": {
@@ -71,6 +71,7 @@
         "python3 oracle/mutate.py",
         "bash oracle/link.sh probe && ./probe",
         "bash oracle/link.sh fuzz_declared && ./fuzz_declared 9000000",
+        "bash oracle/link.sh fuzz_model && ./fuzz_model 1000000",
         "bash oracle/link.sh fuzz_url && ./fuzz_url 11000000 2000000 13000000",
         "./replay loans.bin",
         "./forced-check loans.bin",
@@ -168,6 +169,104 @@
         "entity_keys": [
           6858
         ]
+      },
+      "fuzz_model": {
+        "matched": 11000011,
+        "failed": 0,
+        "total": 11000011,
+        "entry_points": {
+          "Routes::new": {
+            "cases": 1000000,
+            "answered": 116235,
+            "refused": 883765,
+            "failed": 0,
+            "rust_panics": 0
+          },
+          "Routes::with_static_pages": {
+            "cases": 1000000,
+            "answered": 90915,
+            "refused": 909085,
+            "failed": 0,
+            "rust_panics": 4
+          },
+          "Routes::observed": {
+            "cases": 1000000,
+            "answered": 43826,
+            "refused": 956174,
+            "failed": 0,
+            "rust_panics": 0
+          },
+          "check_path_patterns": {
+            "cases": 1000000,
+            "answered": 735705,
+            "refused": 264295,
+            "failed": 0,
+            "rust_panics": 0
+          },
+          "Routes::destination": {
+            "cases": 1000000,
+            "answered": 492493,
+            "refused": 507507,
+            "failed": 0,
+            "rust_panics": 0
+          },
+          "Routes::location": {
+            "cases": 1000000,
+            "answered": 248258,
+            "refused": 751742,
+            "failed": 0,
+            "rust_panics": 0
+          },
+          "Routes::validate": {
+            "cases": 1000000,
+            "answered": 93651,
+            "refused": 906349,
+            "failed": 0,
+            "rust_panics": 0
+          },
+          "Reason::serialize": {
+            "cases": 11,
+            "answered": 11,
+            "refused": 0,
+            "failed": 0,
+            "rust_panics": 0
+          },
+          "Reason::deserialize str": {
+            "cases": 1000000,
+            "answered": 104118,
+            "refused": 895882,
+            "failed": 0,
+            "rust_panics": 0
+          },
+          "Reason::deserialize bytes": {
+            "cases": 1000000,
+            "answered": 15418,
+            "refused": 984582,
+            "failed": 0,
+            "rust_panics": 0
+          },
+          "Reason::deserialize u64": {
+            "cases": 1000000,
+            "answered": 228827,
+            "refused": 771173,
+            "failed": 0,
+            "rust_panics": 0
+          },
+          "Reason::deserialize i64": {
+            "cases": 1000000,
+            "answered": 0,
+            "refused": 1000000,
+            "failed": 0,
+            "rust_panics": 0
+          }
+        },
+        "rust_panics": {
+          "Routes::with_static_pages: K refused Table \"a\"": 1,
+          "Routes::with_static_pages: K refused Table \"home\"": 1,
+          "Routes::with_static_pages: K refused Table \"page\"": 1,
+          "Routes::with_static_pages: K refused Table \"x_1\"": 1
+        },
+        "one_sided": false
       },
       "fuzz_url": {
         "matched": 26000000,
@@ -289,11 +388,11 @@
         "92": 1859
       },
       "wasm_tests": [
-        44
+        50
       ],
       "existing_k_tests": {
-        "passed": 44,
-        "total": 44,
+        "passed": 50,
+        "total": 50,
         "batches": 1
       },
       "focused": {
@@ -494,12 +593,17 @@
         35,
         4
       ],
+      "reason_serde_through_k": [
+        1,
+        1
+      ],
       "skip_k_refused": [
         "skip-k-location",
         "skip-k-route",
-        "skip-k-stack"
+        "skip-k-stack",
+        "skip-k-reason-serde"
       ],
-      "scope": "Public runtime operations in a scratch copy. Rust representations, const policy conversion, derive glue, test generators and custom trait implementations remain Rust.",
+      "scope": "Public runtime operations in a scratch copy. Rust representations, const policy conversion, Clone, Debug and comparison derives, test generators and custom trait implementations remain Rust.",
       "passed": true
     }
   },

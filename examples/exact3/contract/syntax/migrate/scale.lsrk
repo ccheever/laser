@@ -1,0 +1,119 @@
+// Exact property IDs. The same IDs identify the old and new row names.
+fn cs_mg_property(name: Slice[u8]) -> u32:
+  if cs_p_exact_id(id: name, word: b"-exact-press-background-color"): return 1
+  if cs_p_exact_id(id: name, word: b"-exact-press-color"): return 2
+  if cs_p_exact_id(id: name, word: b"-exact-press-scale"): return 3
+  return 0
+
+fn cs_mg_new_name(name: Slice[u8]) -> u32:
+  if cs_p_exact_id(id: name, word: b"background-color"): return 1
+  if cs_p_exact_id(id: name, word: b"color"): return 2
+  if cs_p_exact_id(id: name, word: b"scale"): return 3
+  return 0
+
+fn cs_mg_number(a: Slice[u32], i: u32, text: Slice[u8]) -> base_Decimal:
+  if a[i+5]==2: return base_Decimal(bits: as_u64(a[i+6])|(as_u64(a[i+7])<<32), status: 0)
+  let one=base_Decimal(bits: f64_to_bits(1.0), status: 0)
+  if a[i+5]==3: return one
+  if a[i+5]!=1: return base_Decimal(bits: 0, status: 1)
+  let s=text.tail(a[i+6]).take(a[i+7]-a[i+6])
+  let start=cs_mg_trim(s)
+  var end=s.len
+  while end>start:
+    var j=end-1
+    while j>start and not cs_p_boundary(src: s, i: j): j-=1
+    if not base_whitespace(as_u32(base_scalar(s:, at: j))): break
+    end=j
+  let value=s.tail(start).take(end-start)
+  if cs_p_exact_id(id: value, word: b"none"): return one
+  return base_read_decimal(s: value, single: false)
+
+record CsMgRest:
+  reason: u32
+  lo: u32
+  hi: u32
+  value: f64
+
+// Only a local class with no scale can establish the default rest.
+fn cs_mg_rest(o, a: Slice[u32], h: u32, text: Slice[u8]) -> CsMgRest:
+  var r=CsMgRest(reason: 0, lo: 0, hi: 0, value: 1.0)
+  if o[h]==0: return CsMgRest(reason: 1, lo: o[h+2], hi: o[h+3], value: 0.0)
+  var cls=CS_NONE
+  var i=o[h+8]
+  while i>o[h+7]:
+    i-=16
+    if cs_mg_name(text:, data: a, i:, word: b"scale"):
+      let num=cs_mg_number(a:, i:, text:)
+      if num.status!=0: r.reason=2
+      r.value=f64_from_bits(num.bits)
+      return r
+    if cs_mg_name(text:, data: a, i:, word: b"class"): cls=i
+  if cls==CS_NONE: return r
+  let tag=a[cls+5]
+  var count: u32=1
+  if tag==5 and a[cls+6]!=CS_NONE and a[cls+8]!=CS_NONE:
+    count=2
+  else:
+    if tag!=4:
+      r.reason=3
+      return r
+  for j in 0..<count:
+    let left=a[cls+6+j*2]
+    let right=a[cls+7+j*2]
+    let name=text.tail(left).take(right-left)
+    var k: u32=0
+    while k<o.len and o[k]==0:
+      if cs_mg_name(text:, data: o, i: k+2, word: name): break
+      k+=11
+    if k==o.len or o[k]!=0: return CsMgRest(reason: 4, lo: left, hi: right, value: 0.0)
+    var p=o[k+7]
+    while p<o[k+8]:
+      if cs_mg_name(text:, data: a, i: p, word: b"scale"): return CsMgRest(reason: 5, lo: left, hi: right, value: 0.0)
+      p+=16
+  return r
+
+fn cs_mg_decimal(x: f64, edit dst: Slice[u8], pos: u32) -> u32:
+  if pos>dst.len: return CS_NONE
+  let n=base_display(bits: f64_to_bits(x), single: false, json: false, edit dst: dst.tail_mut(pos))
+  if n<0: return CS_NONE
+  return pos+as_u32(n)
+
+fn cs_mg_explain(attr: Slice[u8], r: CsMgRest, factor: f64, text: Slice[u8], edit dst: Slice[u8]) -> u32:
+  var n=cs_bytes(edit dst:, pos: 0, src: b"cannot migrate \x60")
+  n=cs_bytes(edit dst:, pos: n, src: attr)
+  n=cs_bytes(edit dst:, pos: n, src: b"\x60: it was a factor over the node's own \x60scale\x60, and \x60:active\x60's \x60scale\x60 is the scale held, but ")
+  let name=text.tail(r.lo).take(r.hi-r.lo)
+  if r.reason==1:
+    n=cs_bytes(edit dst:, pos: n, src: b"a node in any file may name the style \x60")
+    n=cs_bytes(edit dst:, pos: n, src: name)
+    n=cs_bytes(edit dst:, pos: n, src: b"\x60 over a \x60scale\x60 of its own, which this file does not show")
+  if r.reason==2: n=cs_bytes(edit dst:, pos: n, src: b"its own \x60scale\x60 is computed")
+  if r.reason==3: n=cs_bytes(edit dst:, pos: n, src: b"its \x60class\x60 is computed")
+  if r.reason==4 or r.reason==5:
+    n=cs_bytes(edit dst:, pos: n, src: b"its class \x60")
+    n=cs_bytes(edit dst:, pos: n, src: name)
+    if r.reason==4: n=cs_bytes(edit dst:, pos: n, src: b"\x60 is not declared in this file")
+    if r.reason==5: n=cs_bytes(edit dst:, pos: n, src: b"\x60 writes \x60scale\x60")
+  if r.reason==6:
+    n=cs_bytes(edit dst:, pos: n, src: b"the factor is computed over a resting \x60scale\x60 of ")
+    n=cs_mg_decimal(x: r.value, edit dst:, pos: n)
+  if r.reason==7: n=cs_bytes(edit dst:, pos: n, src: b"the node rests at a \x60scale\x60 of 0")
+  if r.reason==8:
+    n=cs_bytes(edit dst:, pos: n, src: b"the scale it held, ")
+    n=cs_mg_decimal(x: r.value, edit dst:, pos: n)
+    n=cs_bytes(edit dst:, pos: n, src: b" times ")
+    n=cs_mg_decimal(x: factor, edit dst:, pos: n)
+    n=cs_bytes(edit dst:, pos: n, src: b", is not a positive number")
+  return cs_bytes(edit dst:, pos: n, src: b"; write \x60:active\x60 with the held scale by hand (the resting scale times the factor)")
+
+// Lowering divides by rest before converting to f32. A product exactly
+// across a rounding midpoint can require a one-ULP adjustment.
+fn cs_mg_product(held, rest, factor: f64) -> f64:
+  let want=f64_to_f32(factor)
+  if f64_to_f32(held/rest)==want: return held
+  let bits=f64_to_bits(held)
+  let up=f64_from_bits(bits+1)
+  if bits+1<0x7ff0000000000000 and f64_to_f32(up/rest)==want: return up
+  let down=f64_from_bits(bits-1)
+  if down>0.0 and f64_to_f32(down/rest)==want: return down
+  return held

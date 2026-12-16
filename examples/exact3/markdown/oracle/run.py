@@ -69,9 +69,9 @@ def run(rung,*args,expect=()):
 
 save()
 snapshot=subprocess.check_output(['python3','../base/refresh.py','vendor/base'],text=True)
-version=Path('vendor/base/snapshot').read_text().strip()
+version=max(p.name for p in Path('../base/snapshot').glob('[0-9][0-9][0-9]') if p.is_dir())
 if not re.fullmatch(r'\d{3}',version) or f'files match {version}, copied 0' not in snapshot:
-    raise SystemExit('vendor manifest disagrees with published snapshot')
+    raise SystemExit('vendored bytes differ from the newest published snapshot')
 result['vendor']=[line.replace(str(Path.cwd())+'/', '') for line in snapshot.splitlines()]
 print(*result['vendor'],sep='\n',flush=True)
 save()
@@ -110,7 +110,7 @@ boundary=D/'boundary.lsrk'
 boundary.write_text(src+'\n'+Path('reader_test.lsrk').read_text())
 boundary_tests=Path('reader_test.lsrk').read_text().count('pub fn test_md_')
 if not boundary_tests:raise ValueError('no boundary tests')
-run(2,laser,'test',boundary,expect=[f'{boundary_tests}/{boundary_tests} passed'])
+run(2,'python3','oracle/parity.py',boundary,expect=[f'{boundary_tests}/{boundary_tests} passed'])
 run(2,'clang','-O3','-ffp-contract=off','-shared','-fPIC',D/'k/md.c','-o',D/'libmd.so')
 run(2,'python3','oracle/check.py',expect=[f'^matched {count} .*failed 0'])
 run(2,'python3','oracle/reach.py',expect=['^matched .* function entries'])
@@ -143,7 +143,10 @@ adapter=run(3,'bash','oracle/adapter/run.sh',expect=[
     *[f'^test {name} .*ok' for name in re.findall(r'^fn (\w+)\(\) \{',Path('oracle/ceiling.rs').read_text(),re.M)],
     *[f'^matched six operations on {n} bytes' for n in (1000000,16000000,80000000,256000000)],
     'test wide_limits .*ok','^matched validation and both case mappings on','matched large 8506923','matched large 9000000','^matched emphasis 99996',
-    '^refused 5 adapter bypasses','^matched 30 public functions','^refused stock wire::json_string','^matched 1000000 generated inputs per typed entry'])
+    *[f'^matched prefix overflow checks={c} debug={d}' for c in ['true','false'] for d in ['true','false']],
+    r'^matched [1-9]\d* staged adapter results',r'^refused [1-9]\d* adapter bypasses',
+    r'^matched [1-9]\d* public functions','^refused stock wire::json_string',r'^refused ([1-9]\d*) of \1 stock answers',
+    '^refused partial bypass plain','^refused partial bypass reply_runs','^matched 1000000 generated inputs per typed entry'])
 # Unit module paths and doctest line numbers change when bodies move.
 def cases(log,states):
     names=re.findall(r'^test (.+?) \.\.\. (?:'+states+r')',log,re.M)

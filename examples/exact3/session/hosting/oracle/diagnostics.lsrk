@@ -1,0 +1,59 @@
+@export_abi
+pub fn test_ses_host_reasons() -> bool:
+	var dst: FixedArray[u8,192]=fixed_new()
+	if ses_host_reason(index: 0,status: 1,tag: 1,expected: 0,disposition: 0,answer: 11,verdict: 0,detail: b"",edit dst: dst.as_mut_slice())!=66: return false
+	if not dst.as_slice().eq_at(0,b"replay event 0 changed journal disposition from SecureType to Keep"): return false
+	if ses_host_reason(index: 1,status: 1,tag: 1,expected: 0,disposition: 2,answer: 11,verdict: 0,detail: b"",edit dst: dst.as_mut_slice())!=66: return false
+	if not dst.as_slice().eq_at(0,b"replay event 1 changed journal disposition from SecureType to Omit"): return false
+	if ses_host_reason(index: 2,status: 1,tag: 0,expected: 0,disposition: 1,answer: 11,verdict: 0,detail: b"",edit dst: dst.as_mut_slice())!=66: return false
+	if not dst.as_slice().eq_at(0,b"replay event 2 changed journal disposition from Keep to SecureType"): return false
+	if ses_host_reason(index: 3,status: 2,tag: 5,expected: 0,disposition: 0,answer: 11,verdict: 0,detail: b"Closed",edit dst: dst.as_mut_slice())!=35: return false
+	if not dst.as_slice().eq_at(0,b"reply in event 3 replayed as Closed"): return false
+	if ses_host_reason(index: 0,status: 3,tag: 5,expected: 1,disposition: 0,answer: 11,verdict: 0,detail: b"",edit dst: dst.as_mut_slice())!=54: return false
+	if not dst.as_slice().eq_at(0,b"reply in event 0 replayed as Accepted, expected Queued"): return false
+	if ses_host_reason(index: 1,status: 3,tag: 5,expected: 2,disposition: 0,answer: 11,verdict: 1,detail: b"",edit dst: dst.as_mut_slice())!=50: return false
+	if not dst.as_slice().eq_at(0,b"reply in event 1 replayed as Queued, expected Idle"): return false
+	if ses_host_reason(index: 2,status: 3,tag: 5,expected: 3,disposition: 0,answer: 11,verdict: 2,detail: b"",edit dst: dst.as_mut_slice())!=51: return false
+	if not dst.as_slice().eq_at(0,b"reply in event 2 replayed as Idle, expected Delayed"): return false
+	if ses_host_reason(index: 3,status: 3,tag: 5,expected: 4,disposition: 0,answer: 11,verdict: 3,detail: b"",edit dst: dst.as_mut_slice())!=54: return false
+	if not dst.as_slice().eq_at(0,b"reply in event 3 replayed as Delayed, expected Dropped"): return false
+	if ses_host_reason(index: 4,status: 3,tag: 5,expected: 5,disposition: 0,answer: 11,verdict: 4,detail: b"",edit dst: dst.as_mut_slice())!=59: return false
+	if not dst.as_slice().eq_at(0,b"reply in event 4 replayed as Dropped, expected WrongSession"): return false
+	if ses_host_reason(index: 5,status: 3,tag: 5,expected: 6,disposition: 0,answer: 11,verdict: 5,detail: b"",edit dst: dst.as_mut_slice())!=67: return false
+	if not dst.as_slice().eq_at(0,b"reply in event 5 replayed as WrongSession, expected StaleGeneration"): return false
+	if ses_host_reason(index: 6,status: 3,tag: 5,expected: 7,disposition: 0,answer: 11,verdict: 6,detail: b"",edit dst: dst.as_mut_slice())!=64: return false
+	if not dst.as_slice().eq_at(0,b"reply in event 6 replayed as StaleGeneration, expected Suspended"): return false
+	if ses_host_reason(index: 7,status: 3,tag: 5,expected: 8,disposition: 0,answer: 11,verdict: 7,detail: b"",edit dst: dst.as_mut_slice())!=58: return false
+	if not dst.as_slice().eq_at(0,b"reply in event 7 replayed as Suspended, expected OwnerGone"): return false
+	if ses_host_reason(index: 8,status: 3,tag: 5,expected: 9,disposition: 0,answer: 11,verdict: 8,detail: b"",edit dst: dst.as_mut_slice())!=60: return false
+	if not dst.as_slice().eq_at(0,b"reply in event 8 replayed as OwnerGone, expected OwnerPaused"): return false
+	if ses_host_reason(index: 9,status: 3,tag: 5,expected: 10,disposition: 0,answer: 11,verdict: 9,detail: b"",edit dst: dst.as_mut_slice())!=64: return false
+	if not dst.as_slice().eq_at(0,b"reply in event 9 replayed as OwnerPaused, expected OwnerInactive"): return false
+	if ses_host_reason(index: 10,status: 3,tag: 5,expected: 11,disposition: 0,answer: 11,verdict: 10,detail: b"",edit dst: dst.as_mut_slice())!=71: return false
+	if not dst.as_slice().eq_at(0,b"reply in event 10 replayed as OwnerInactive, expected UnknownCapability"): return false
+	if ses_host_reason(index: 11,status: 3,tag: 5,expected: 12,disposition: 0,answer: 11,verdict: 11,detail: b"",edit dst: dst.as_mut_slice())!=66: return false
+	if not dst.as_slice().eq_at(0,b"reply in event 11 replayed as UnknownCapability, expected Consumed"): return false
+	if ses_host_reason(index: 12,status: 3,tag: 5,expected: 13,disposition: 0,answer: 11,verdict: 12,detail: b"",edit dst: dst.as_mut_slice())!=59: return false
+	if not dst.as_slice().eq_at(0,b"reply in event 12 replayed as Consumed, expected OutOfOrder"): return false
+	if ses_host_reason(index: 13,status: 3,tag: 5,expected: 14,disposition: 0,answer: 11,verdict: 13,detail: b"",edit dst: dst.as_mut_slice())!=60: return false
+	if not dst.as_slice().eq_at(0,b"reply in event 13 replayed as OutOfOrder, expected Cancelled"): return false
+	if ses_host_reason(index: 14,status: 3,tag: 5,expected: 15,disposition: 0,answer: 11,verdict: 14,detail: b"",edit dst: dst.as_mut_slice())!=63: return false
+	if not dst.as_slice().eq_at(0,b"reply in event 14 replayed as Cancelled, expected CommitRefused"): return false
+	if ses_host_reason(index: 15,status: 3,tag: 5,expected: 16,disposition: 0,answer: 11,verdict: 15,detail: b"",edit dst: dst.as_mut_slice())!=64: return false
+	if not dst.as_slice().eq_at(0,b"reply in event 15 replayed as CommitRefused, expected AppRefused"): return false
+	if ses_host_reason(index: 16,status: 3,tag: 5,expected: 17,disposition: 0,answer: 11,verdict: 16,detail: b"",edit dst: dst.as_mut_slice())!=56: return false
+	if not dst.as_slice().eq_at(0,b"reply in event 16 replayed as AppRefused, expected Ended"): return false
+	if ses_host_reason(index: 17,status: 3,tag: 5,expected: 18,disposition: 0,answer: 11,verdict: 17,detail: b"",edit dst: dst.as_mut_slice())!=54: return false
+	if not dst.as_slice().eq_at(0,b"reply in event 17 replayed as Ended, expected NotEnded"): return false
+	if ses_host_reason(index: 18,status: 3,tag: 5,expected: 19,disposition: 0,answer: 11,verdict: 18,detail: b"",edit dst: dst.as_mut_slice())!=61: return false
+	if not dst.as_slice().eq_at(0,b"reply in event 18 replayed as NotEnded, expected InvalidOwner"): return false
+	if ses_host_reason(index: 19,status: 3,tag: 5,expected: 20,disposition: 0,answer: 11,verdict: 19,detail: b"",edit dst: dst.as_mut_slice())!=62: return false
+	if not dst.as_slice().eq_at(0,b"reply in event 19 replayed as InvalidOwner, expected QueueFull"): return false
+	if ses_host_reason(index: 20,status: 3,tag: 5,expected: 21,disposition: 0,answer: 11,verdict: 20,detail: b"",edit dst: dst.as_mut_slice())!=62: return false
+	if not dst.as_slice().eq_at(0,b"reply in event 20 replayed as QueueFull, expected ReplyRefused"): return false
+	if ses_host_reason(index: 21,status: 3,tag: 5,expected: 0,disposition: 0,answer: 11,verdict: 21,detail: b"",edit dst: dst.as_mut_slice())!=61: return false
+	if not dst.as_slice().eq_at(0,b"reply in event 21 replayed as ReplyRefused, expected Accepted"): return false
+	var tiny: FixedArray[u8,1]=fixed_new()
+	if ses_host_reason(index: 3,status: 2,tag: 5,expected: 0,disposition: 0,answer: 0,verdict: 0,detail: b"",edit dst: tiny.as_mut_slice())!=-1: return false
+	if ses_host_reason(index: 3,status: 1,tag: 0,expected: 0,disposition: 3,answer: 0,verdict: 0,detail: b"",edit dst: dst.as_mut_slice())!=-1: return false
+	return ses_host_reason(index: 3,status: 3,tag: 5,expected: 22,disposition: 0,answer: 11,verdict: 1,detail: b"",edit dst: dst.as_mut_slice())==-1

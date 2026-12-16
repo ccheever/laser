@@ -1,12 +1,12 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-gpu/measurements/admission.rs,765,src,partial,3,admission.lsrk types.lsrk text.lsrk,All decisions and reports in K. Some Rust panic text reduced to the offending line
+gpu/measurements/admission.rs,765,src,partial,3,admit.lsrk admission.lsrk pages.lsrk types.lsrk text.lsrk,"K owns panic text, batch judging, projections and all six APIs. Retained text and report offsets must fit u32"
 gpu/measurements/canvas.rs,31,src,complete,3,recordings.lsrk,Painter memory_and_seeds uses both constructors
-gpu/measurements/frame_bar.rs,853,src,complete,3,frame_bar.lsrk cores.lsrk evidence.lsrk reasons.lsrk text.lsrk types.lsrk unicode.lsrk wide.lsrk,Public wide counts and 65-bit record medians. Both admission clients
+gpu/measurements/frame_bar.rs,853,src,partial,3,frame_bar.lsrk cores.lsrk evidence.lsrk reasons.lsrk text.lsrk types.lsrk unicode.lsrk wide.lsrk pages.lsrk,"K handles explicit row boundaries, exact wide arithmetic and both overflow policies. A retained evidence field still needs a u32 loan"
 gpu/measurements/frame_bar_tests.rs,734,test,replayed,3,oracle/records.xz,Unmodified tests run through K
-gpu/measurements/frame_blocks.rs,103,src,complete,3,sessions.lsrk recordings.lsrk,Metal bars calls first. Scripted clock and device cover block and drain
+gpu/measurements/frame_blocks.rs,103,src,complete,3,sessions.lsrk recordings.lsrk chunks.lsrk,"K selects exact middle ranks across pages and checks both overflow policies and reply precedence. Rust calls Device, Instant, thread CPU time and sleep"
 gpu/measurements/painter/manifest.rs,127,src,complete,2,manifests.lsrk,Constructor bytes match. Both bake examples fail Painter registration
 gpu/measurements/pipelines.rs,54,src,complete,3,pipelines.lsrk,Metal bars corrupted library test
 gpu/measurements/quad_recording.rs,9,src,complete,3,recordings.lsrk,Metal no_translator test
-gpu/measurements/quads.rs,17,src,complete,2,sessions.lsrk,Live matched_wgpu and matched_metal examples plus scripted refusals
+gpu/measurements/quads.rs,17,src,complete,2,sessions.lsrk wire_pages.lsrk,K streams validation and returns decode errors and the first mismatching color count. Rust reconstructs the foreign Device frame and calls Device. Matched Metal and wgpu examples
 gpu/measurements/quads/manifest.rs,124,src,complete,2,manifests.lsrk,Bake reaches the Painter assertion after quad equality. Live matched_metal example
-gpu/measurements/readback.rs,31,src,complete,3,sessions.lsrk,Painter memory_and_seeds uses real readbacks
+gpu/measurements/readback.rs,31,src,complete,3,sessions.lsrk chunks.lsrk,"K counts reads over command pages and manages deadlines, refusal order, completion and pixel selection. Rust calls Device, Instant and yield_now"

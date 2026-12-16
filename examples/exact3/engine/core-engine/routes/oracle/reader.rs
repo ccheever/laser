@@ -37,9 +37,11 @@ fn main() {
             }
         }
     }
+    let mut keys = 0;
     for i in 0..if cfg!(sweep) { 200 } else { 1_000_000 } {
         s = s.wrapping_mul(6364136223846793005).wrapping_add(1);
         let mut text = s.to_string();
+        keys += 1;
         match i % 4 {
             1 => text.insert(0, '0'),
             2 => text.insert(0, '+'),
@@ -53,5 +55,5 @@ fn main() {
             text == s.to_string()
         );
     }
-    println!("{total}");
+    println!("{keys} {total}");
 }

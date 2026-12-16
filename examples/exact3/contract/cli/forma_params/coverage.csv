@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/forma_levels.rs,418,src,untouched,0,,forma_params
-contract/cli/src/forma_params.rs,712,src,untouched,0,,forma_params
-contract/cli/src/forma_uses.rs,931,src,untouched,0,,forma_params
-contract/cli/tests/it/forma_levels.rs,686,test,untouched,0,,forma_params
-contract/cli/tests/it/forma_native_params.rs,581,test,untouched,0,,forma_params
-contract/cli/tests/it/forma_package_params.rs,897,test,untouched,0,,forma_params
-contract/cli/tests/it/forma_params.rs,275,test,untouched,0,,forma_params
-contract/cli/tests/it/forma_params_scope.rs,624,test,untouched,0,,forma_params
-contract/cli/tests/it/forma_params_tools.rs,544,test,untouched,0,,forma_params
+contract/cli/src/forma_levels.rs,417,src,partial,1,words.lsrk,Bare names
+contract/cli/src/forma_params.rs,711,src,untouched,0,,forma_params
+contract/cli/src/forma_uses.rs,930,src,partial,1,words.lsrk,Whole token names
+contract/cli/tests/it/forma_levels.rs,685,test,untouched,0,,forma_params
+contract/cli/tests/it/forma_native_params.rs,580,test,untouched,0,,forma_params
+contract/cli/tests/it/forma_package_params.rs,896,test,untouched,0,,forma_params
+contract/cli/tests/it/forma_params.rs,274,test,untouched,0,,forma_params
+contract/cli/tests/it/forma_params_scope.rs,623,test,untouched,0,,forma_params
+contract/cli/tests/it/forma_params_tools.rs,543,test,untouched,0,,forma_params
