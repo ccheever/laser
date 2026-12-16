@@ -2026,3 +2026,123 @@ The stock and adapter timing failures recorded earlier remain unresolved.
 The deadline and drawable assertions passed in this run. The offline
 repository gate passed all 22 cap tests and issue formatting. It verified
 2,475 references in 337 LLP documents with zero errors or unchecked links.
+
+## Registered shader lookup at ed0ceefad8
+
+Validation feeds resources, passes, transfers, queue and executor.
+The lead took the open group in 62a953493d after checking the merged
+directory, outstanding requests and active lanes. The 62 path assignments
+are unchanged. The [interface inventory](SEAMS.tsv) now has 22 adopted
+and 56 published entries. All 210 group handoffs still name a provider.
+
+The pinned device uses a BTreeMap range for registration reflection
+and either a range or an exact lookup when creating Checks. Both paths
+now use [the same adapter](validation/oracle/adapter/variant.rs).
+gm_library_key writes the shader and layout digest into a 64-byte key.
+gm_variant_find returns the first accepted row or the occupied count.
+The caller advances to the next 64 rows only on a miss. With sorted
+input this yields the first global match. An exact lookup cannot silently
+choose another layout. The host loans references from the same iteration
+as the keys and indexes only the populated prefix. Replacing a registration
+cannot leave an ordinal or a second copy of its payload behind.
+
+This replaces the lookup decision. Rust still owns catalogue order,
+registration, verification, native loading and retention, the validation
+transaction, binding reflection and caches. The public Libraries map
+remains a separate published interface. A persistent index would have
+to commit and retire alongside the actual variants. See the [remaining
+device and manifest loans](NEEDS.md). No file advances a rung.
+
+### Comparison and failure behavior
+
+The [group check](validation/check.sh) extracted the original closure
+and ShaderKey declaration from the pin. A scratch K build with Lean and
+the actual Rust adapter agreed on all 3,158 queries. The [comparison
+driver](validation/oracle/variants.rs) checks pointer identity for hits.
+It inserts in reverse order, varies the catalogue size from zero to
+193, spans windows with 67 layouts per shader and checks replacement,
+removal, unknown shaders and an exact miss within a known shader range.
+All 29 validation tests passed against 284 observations on optimized
+native, sanitizer and Pilot. All 15 saved validation refusals verified.
+
+In a second scratch build the [ownership check](validation/oracle/ownership.py)
+changed K replies and restored one Rust answer per control. All 13
+substitutions failed their specific assertions, including key assembly,
+first match and exact match. The unchanged K and fixed vector inputs
+required no new sweep. An initial scratch command selected the archive
+harness from the wrong directory. It failed before invoking validation.
+
+```text
+FileNotFoundError: [Errno 2] No such file or directory: '.../standalone/trial/gm_archive.lsrk'
+```
+
+Running the harness from validation fixed the invocation. The first
+no-layout bypass also intercepted registration. Moving that bypass
+into the Checks closure gave two distinct failures in the same unchanged
+test. The three bypasses now fail at these registration.rs assertions.
+
+| Line | Bypassed lookup | Observed failure |
+|---|---|---|
+| 245 | First registered reflection | unwrap_err received Ok, accepting a conflicting batch |
+| 264 | Preflight without a layout | The previously registered shader failed to commit |
+| 308 | Exact render layout | Missing Metal variant displaced the expected baked shader binding refusal |
+
+A separate control used the unchanged compute_parity test
+`metal_vs_wgpu_integer_compute_indirect_dispatch_and_read_buffer_parity`.
+The original overlay passed. Returning None immediately after the K
+call for every exact query caused two forced misses. The test still
+passed through the explicit fallback in validate.rs. Removing just
+`.or_else(|| (self.variants)(key, None))` in that disposable copy
+failed at compute_parity.rs line 76 with command 9 and the reason
+`missing Metal compute variant`. The source was restored after the
+trial. These checks are separate from the aggregate bypass count.
+
+### Lookup and registration costs at be8fc99077
+
+[Reproduction commands](validation/README.md#reproduce-the-lookup-baseline)
+use the native joined release library. Each benchmark discards its first
+pair, then alternates the starting arm of seven pairs. Each process
+produces one sample. Times below are medians, with paired differences
+computed before taking their median. The observed minimum and maximum
+show the spread on this shared machine.
+
+The [lookup run](validation/oracle/variant-baseline.csv) executes 4,000
+rounds of six queries against 129 records. Both arms return checksum
+17390292123342680800. Rust took 0.610 ms and K with the adapter took
+30.644 ms. All seven pairs regressed. The median paired cost was
+30.039 ms, ranging from 29.389 to 31.065 ms. The [Rust noise run](validation/oracle/variant-noise.csv)
+ranged from −0.520 to +0.285 ms. Median peak RSS was 2,064,384 bytes
+for Rust and 2,048,000 for K. The process figures include startup.
+The loan uses 4,096 bytes of keys and 64 optional references, 512 bytes
+on this machine, without growing a heap buffer. The adapter rebuilds
+and scans sorted windows for each query. Rust searches an existing
+tree. This comparison includes key assembly and ABI calls. It cannot
+attribute the loss to the compiler alone.
+
+The [registration run](validation/oracle/registration-baseline.csv)
+uses the same five unchanged tests in stock and joined release builds.
+All 32 suite processes passed, including warm-ups and controls.
+Timing includes process launch, shader baking, archive work, Metal
+calls and cleanup. Stock took 1,111.313 ms and the joined adapter took
+1,090.167 ms. The median paired difference was −7.864 ms, with a range
+of −129.523 to +29.489 ms. Three pairs were slower with K. Repeating
+the same stock executable gave differences from −152.270 to +137.552 ms.
+Median peak RSS was 45,187,072 bytes for stock and 45,072,384 for the
+joined path. These samples cannot establish end-to-end parity or a win.
+The pinned and shipping Rust implementations are unchanged.
+
+### Clean builds and wasm32
+
+Clean local clones at integration 31a620780c and lead ed0ceefad8 ran
+`./check.sh build` in 5.296 and 6.531 seconds respectively. The two
+targets each defined the required ABI exactly once per function.
+Integration exposed 298 functions from 46 modules with Lean approving
+942 of 1,568 sites. The [lead build](oracle/clean-builds.csv) exposed
+389 from 52 modules with 1,525 of 2,324 sites approved per target.
+The other 799 sites retained checks. Neither build ran Cargo or tests.
+
+The lead wasm32 artifact matched the prior archive release byte for byte.
+The separate [lookup probe](validation/oracle/variants.mjs) constructed
+64 keys, checked 8,450 queries over every occupied window size and
+rejected 4,221 short or malformed loans. Short key destinations kept
+their sentinel bytes. It also confirmed that lookups preserved all keys.

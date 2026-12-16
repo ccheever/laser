@@ -40,7 +40,7 @@ The empty catalogue needs no key construction. Tests using their own
 Checks closures continue to exercise the other K decisions. The
 [archive cases](../archive/oracle/cases.json) require lookup in 20
 additional processes. Three bypass checks distinguish conflict detection,
-a subsequent commit and repair of a missing layout.
+a subsequent commit and the expected binding refusal before repair.
 
 Scaffolding includes 532 Rust oracle lines and 89 Rust adapter lines.
 The [parent inventory](../README.md#scaffolding) counts the other helpers.
