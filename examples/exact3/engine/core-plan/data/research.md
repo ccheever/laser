@@ -145,3 +145,22 @@ The queue probe supplies fixture-specific provider responses and
 credit. Landing lengths come from real decodes but K sees identity
 facts. URL cases exercise construction after target lookup. The
 cross-build evidence applies only to these projections.
+
+## Final evidence
+
+The eight final K files refused every sampled fault in their per-file
+reruns. The data-only rerun explicitly refused the unconditional
+lookup captured in issuer.tsv. The verified production source has
+245/379 Lean approvals and 134 retained checks on both targets. The
+wasm test build has 1,770/1,918 approvals. Both native owner variants
+built with Lean. Their build messages did not give a separate count.
+
+The final paired run used identical K and adapter sources to the
+last differential pass. After the run started I added the resource
+gate assertions and then included that mutation in the replay of
+earlier misses. I reran the differential command in a separate
+scratch copy and retained its rung 1 and 2 entries alongside the
+paired run's rung 3 entries. I checked the two runs' source files,
+version pins, vector totals and command lists before combining them.
+The two actual census files compare equal. See REPORT.md for failure
+output and test counts. No reference ledger or test was patched.

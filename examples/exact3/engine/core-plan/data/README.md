@@ -2,7 +2,7 @@
 
 This group owns five paths under engine/core-plan/src/state. The table
 defines the interface target. See coverage.csv for actual implementations.
-Names separated by commas correspond in order. A shared operation with
+A shared operation with
 several callers takes a selector. All K function names below start with
 `cp_`. The shared record names refer to the lead's types.lsrk. Standalone
 entry points currently take scalars and synchronous slice loans. A

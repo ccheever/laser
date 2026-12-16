@@ -113,3 +113,12 @@ the loan and accept the same identities on commit and release.
 
 These are blockers for completing the source rows even if the census
 ledger is updated upstream. No compiler or reference tree was changed.
+
+## Owner module names
+
+A scratch build named data-owner.lsrk failed with the message
+`native K build: expected a named .lsrk module and valid identifiers`.
+The owner's K identifier was already valid. Use the lead's underscore
+form for filenames as well. A diagnostic naming the invalid path
+would make it easier to distinguish a filename issue from a bad
+owner or symbol prefix.
