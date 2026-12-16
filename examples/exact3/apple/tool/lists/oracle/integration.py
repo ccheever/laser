@@ -111,3 +111,10 @@ def linked(rust,work,tree,env,laser,native,run):
     results['observed']=checks['linked_macos']['calls']['navigation_chrome']>0 and len(results['bypass_refused'])==len(ENTRIES)
     Path('integration.json').write_text(json.dumps(results,indent=2)+'\n')
     return results
+
+def require_success(results):
+    failures=[row['label'] for row in results['checks'] if row['status']]
+    if not results['observed']: failures.append('K call tracing')
+    if not results['parity']: failures.append('stock and linked parity')
+    if failures:
+        raise SystemExit('Integration failed: '+', '.join(failures)+'. See integration.json.')

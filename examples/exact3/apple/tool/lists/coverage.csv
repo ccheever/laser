@@ -1,12 +1,12 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/tests/list.rs,163,test,partial,1,probes.lsrk,Wake seed results only. First page and live launches pending.
+apple/tool/tests/list.rs,163,test,partial,1,probes.lsrk patch.lsrk,First page source and wake seeds. No live GET or timer.
 apple/tool/tests/list/flick.rs,199,test,partial,1,flick.lsrk,Timing observations only. No live XCTest.
-apple/tool/tests/list/measurement.rs,530,test,partial,1,measurements.lsrk probes.lsrk,Child and move counts and cache/session bounds only. UIKit pending.
+apple/tool/tests/list/measurement.rs,530,test,partial,1,measurements.lsrk probes.lsrk patch.lsrk,Card fixtures and child and move counts and cache/session bounds only. UIKit pending.
 apple/tool/tests/list/row_recycle.rs,879,test,partial,1,recycle.lsrk trees.lsrk patch.lsrk,Tree differences and request totals and Swift anchor edits. Live resets pending.
 apple/tool/tests/list/scroll_generation.rs,94,test,partial,1,probes.lsrk,XCTest output filtering only. No dialog launch.
-apple/tool/tests/list/window_work.rs,169,test,partial,1,recycle.lsrk,Parenting limits and first non-row. No live window.
+apple/tool/tests/list/window_work.rs,169,test,partial,1,recycle.lsrk patch.lsrk,Window source sizes and parenting limits and first non-row. No live window.
 apple/tool/tests/nested_paging.rs,433,test,partial,1,paging.lsrk patch.lsrk,Missing direct-list anchors and walk qualification on recorded inputs. No live requests.
 apple/tool/tests/nested_paging/engine.rs,100,test,partial,1,engine.lsrk,Measure width and chrome comparison only. Live engine pending.
-apple/tool/tests/nested_paging/placements.rs,62,test,partial,1,paging.lsrk,Four placements on simulated observations only.
+apple/tool/tests/nested_paging/placements.rs,62,test,partial,1,paging.lsrk patch.lsrk,Contract edit and four placements on simulated observations only.
 apple/tool/tests/pull_to_refresh.rs,883,test,partial,1,probes.lsrk patch.lsrk,Seed edits and forbidden symbols and expected control and seed outputs. No runtime.
 apple/tool/tests/s1_fold_host.rs,1495,test,partial,1,probes.lsrk patch.lsrk,Seed edits and probe exit and message pairs. No live fold simulator.

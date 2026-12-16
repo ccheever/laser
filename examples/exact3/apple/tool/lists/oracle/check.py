@@ -69,7 +69,7 @@ def main():
     import integration,device,seeds,patches,generate,anchors
     from adapter import compile as compile_adapter
     action=mode[0] if mode else 'all'
-    assert action in ('build','replay','bench','core','all','integration','harvest','device','survey','faults','reference')
+    assert action in ('build','replay','bench','core','all','differential','integration','harvest','device','survey','faults','reference')
     source='\n'.join(Path(f).read_text() for f in Path('order').read_text().splitlines())
     (work/'lists.lsrk').write_text(source)
     vectors=Path('oracle/vectors.jsonl')
@@ -84,7 +84,7 @@ def main():
     if action=='integration':
         tree,env=integration.setup(rust,work)
         result=integration.linked(rust,work,tree,env,laser,native,run)
-        assert result['observed'] and result['parity']
+        integration.require_success(result)
         return
     archive=build(['lists.lsrk','--lean','--release','--static-lib','liblists.a','--emit-abi','abi'])
     if action=='build': return
@@ -95,7 +95,7 @@ def main():
     data=dict(host=platform.platform(),compiler=re.search(r'git=(\w+)',version)[1],
               laser=version,exact3=os.environ['EXACT3_PIN'],rustc=run(['rustc','--version'],rust).strip(),
               sha256=hashlib.sha256(source.encode()).hexdigest(),rung1=archive,rung3=dict(claimed=False))
-    if action in ('all','harvest','reference'):
+    if action in ('all','differential','harvest','reference'):
         tree,env=integration.setup(rust,work)
         output,cmd=integration.cargo_reference(rust,tree,env,run)
         for path,is_device in [(vectors,False),(Path('oracle/device.jsonl'),True)]:
@@ -121,6 +121,7 @@ def main():
     result['devices']=device.verify(work,run,laser,native)
     report=run([sys.executable,'-B','oracle/survey.py'],root)
     result['kmutate']=dict(command='./check.sh survey',refused=int(report.splitlines()[-1]))
+    result.update(claimed=True,scope='Only the private observations listed in coverage.csv')
     Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')
     if action=='all':
         captures,command=integration.engine_capture(tree,env,run)
@@ -130,12 +131,14 @@ def main():
         if observed!=trace.read_text(): raise ValueError('changed engine capture')
         result['engine']=dict(command=command,calls=len(captures),check=replay(Path('engine.lsrk').read_text(),captures))
         Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')
-        data['compile_only']=compile_adapter.check(work,tree,env,integration.CARGO)
+        data['compile_only']=compile_adapter.check(work,tree,env,integration.CARGO,captures)
         Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')
         linked=integration.linked(rust,work,tree,env,laser,native,run)
         data['rung3']=linked
         Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')
-        assert linked['observed'] and linked['parity']
+        integration.require_success(linked)
+        if data['compile_only'].get('status'):
+            raise SystemExit('Private compile harness failed. See evidence.json.')
 
 if __name__=='__main__':
     main()

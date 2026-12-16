@@ -130,3 +130,14 @@ outside this comparison.
 Pilot and Wasm. The eighth file brings the production library to 173
 approvals and 76 residual sites. The exported Wasm test program had
 8,155 approvals and 76 residual sites.
+
+## Fixture sources
+
+[observed] With a fixed origin string and no listener, K produced the
+release list and placements substitutions. The Rust source and cards
+helpers staged the 100 and 10,000 row window inputs and the 100 and
+800 row card inputs in temporary directories. All six additional byte
+comparisons passed. The patch suite now has 14 observations plus one
+credit check shared with the core. The expanded three-fault sample
+refused 24 of 24 across all eight files. Fifteen targeted verdict faults
+failed on recorded observations. Patching is covered by the file sweep.

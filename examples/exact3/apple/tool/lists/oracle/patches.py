@@ -51,6 +51,8 @@ fn main() {
         old=json.loads(a)
         if old in path.read_text(): raise ValueError('direct_list anchor changed')
         samples.append(['nested_paging',path.read_text(),old,'',False,None])
+    import templates
+    samples.extend(templates.collect(rust,work,run))
     return dict(direct_list=failure,rows=samples)
 
 def make(rows):
