@@ -51,6 +51,18 @@ fn main() {
     split.client_id = format!("{}é", " ".repeat(65535));
     split.scopes = vec![format!("{}日", "a".repeat(65535))];
     split.validate().unwrap();
+    {
+        let mut chunked = cfg.clone();
+        chunked.scopes = vec![format!("{}日+/", "a".repeat(65535)), "two".into()];
+        let mut live = AuthSessionController::new(chunked, &store, Transport).unwrap();
+        for _ in 0..2 {
+            let pending = live.begin_sign_in().unwrap();
+            assert!(pending
+                .authorize_url
+                .ends_with(&format!("&scope={}%E6%97%A5%2B%2F+two", "a".repeat(65535))));
+            assert!(live.cancel_sign_in(pending.nonce_generation));
+        }
+    }
     split.scopes[0].push(' ');
     assert!(matches!(
         split.validate(),

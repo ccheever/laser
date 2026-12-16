@@ -20,10 +20,8 @@ else:
     # accounting, for a second replay of this file's no-registration game.
     sys.path.insert(0,str(history/'oracle'))
     from join import production
-    sys.path.append(str(group.parent/'oracle'))
-    from shared import joined
-    src=production(history.parent,history)
-    src+=joined()+(group/'roots.lsrk').read_text()+(group/'oracle/origins.lsrk').read_text()
+    extra=(group/'roots.lsrk').read_text()+(group/'oracle/origins.lsrk').read_text()
+    src=production(history.parent,history,extra)
     src+=declaration('oracle/ownership.lsrk','fn','gc_history_path')
     src+=declaration('oracle/loaded.lsrk','fn','gc_history_loaded_trace')
     cases=[s.split()[1:] for s in Path('vectors').read_text().splitlines() if s.startswith('loaded ')]

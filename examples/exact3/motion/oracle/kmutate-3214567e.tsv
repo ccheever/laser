@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+shared/motion_slot_edits.lsrk	8	1	slots.counted	true	refused	29	if slots.counted: bits=bits|512
+shared/motion_slot_edits.lsrk	10	1	slots.filled	false	refused	28	if slots.filled: bits=bits|2048
+shared/motion_slots.lsrk	334	1	and	or	refused	36	if length<=19 and value<=f.limit and scale>=0-f.power and scale<=f.power:
+shared/motion_slots.lsrk	391	1	c==244	false	refused	36	if c==244: hi=143
+shared/motion_style.lsrk	36	1	motion_equal_ascii(a: name, b: b"property") or motion_equal_ascii(a: name, b: b"transition-property")	false	refused	30	if motion_equal_ascii(a: name, b: b"property") or motion_equal_ascii(a: name, b: b"transition-property"): return 3
+shared/motion_style.lsrk	70	1	n>items.len	true	refused	31	if n>items.len: return MotionStyleParse(code: STYLE_SHORT, first: 0, count: 0, items: n)
+shared/motion_style_core.lsrk	535	1	!=	==	refused	34	if other>scale or scale!=scale: scale=other
+shared/motion_style_core.lsrk	770	1	or	and	refused	31	if fields>2 or part[part.len-1]!=37: return 0

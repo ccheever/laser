@@ -558,46 +558,6 @@ effects.lsrk	87	1	mask==2	true	refused
 effects.lsrk	87	1	==	!=	refused
 effects.lsrk	87	1	mask==2	false	refused
 effects.lsrk	91	1	==	!=	refused
-layer.lsrk	22	1	false	true	refused
-layer.lsrk	41	1	or	and	refused
-layer.lsrk	41	1	or	and	refused
-layer.lsrk	41	1	birth==0 or serial==0 or result.len<2 or pending or retiring or kind>6 or behavior>3	true	refused
-layer.lsrk	41	1	>	>=	refused
-layer.lsrk	41	1	>	>=	refused
-layer.lsrk	41	1	or	and	refused
-layer.lsrk	55	1	seen.at(found)==serial or policies.at(found)!=behavior	false	refused
-layer.lsrk	55	1	or	and	refused
-layer.lsrk	57	1	==	!=	refused
-layer.lsrk	57	1	kind==6 and equal	false	refused
-layer.lsrk	61	1	==	!=	refused
-layer.lsrk	61	1	plans.len==slots.len and not plans.push(d)	true	refused
-layer.lsrk	62	1	not	(removed)	refused
-layer.lsrk	70	1	not next.push(slot)	false	refused
-layer.lsrk	71	1	not gc_decl_publish(edit slots:, edit decl: d, serial:)	true	refused
-layer.lsrk	75	1	d.hint.added	false	refused
-layer.lsrk	76	1	d.hint.changed	true	refused
-layer.lsrk	76	1	d.hint.changed	false	refused
-layer.lsrk	84	1	retired!=1	true	refused
-layer.lsrk	84	1	retired!=1	false	refused
-layer.lsrk	89	1	status!=1	false	refused
-layer.lsrk	112	1	or	and	refused
-layer.lsrk	112	1	==	!=	refused
-layer.lsrk	112	1	<	<=	refused
-layer.lsrk	112	1	or	and	refused
-layer.lsrk	112	1	pending or serial==0 or report.len<4 or removed.len<order.len	false	refused
-layer.lsrk	116	1	!=	==	refused
-layer.lsrk	116	1	and	or	refused
-layer.lsrk	116	1	retiring and serial!=retire_serial	true	refused
-layer.lsrk	118	1	true	false	refused
-layer.lsrk	120	1	<	<=	refused
-layer.lsrk	122	1	==	!=	refused
-layer.lsrk	122	1	seen.at(slot)==serial	false	refused
-layer.lsrk	130	1	status==1	false	refused
-layer.lsrk	144	1	false	true	refused
-layer.lsrk	147	1	<	<=	refused
-layer.lsrk	148	1	not	(removed)	refused
-layer.lsrk	148	1	not order.push(next.at(i))	false	refused
-layer.lsrk	158	1	true	false	refused
 snapshot.lsrk	14	1	false	true	refused
 snapshot.lsrk	17	1	false	true	refused
 snapshot.lsrk	22	1	or	and	refused
@@ -638,3 +598,83 @@ snapshot.lsrk	81	1	code!=1	true	refused
 snapshot.lsrk	88	1	index>=trace.len	true	refused
 snapshot.lsrk	88	1	index>=trace.len	false	refused
 snapshot.lsrk	88	1	>=	>	refused
+layer.lsrk	38	1	false	true	refused
+layer.lsrk	52	1	epoch==0 or serial==0 or pending or retiring or canonical.len<key.len	false	refused
+layer.lsrk	52	1	or	and	refused
+layer.lsrk	61	1	true	false	refused
+layer.lsrk	61	1	true	false	refused
+layer.lsrk	62	1	i>=active	false	refused
+layer.lsrk	73	1	found	false	refused
+layer.lsrk	81	1	not	(removed)	refused
+layer.lsrk	85	1	true	false	refused
+layer.lsrk	85	1	true	false	refused
+layer.lsrk	95	1	true	false	refused
+layer.lsrk	110	1	==	!=	refused
+layer.lsrk	127	1	==	!=	refused
+layer.lsrk	127	1	>	>=	refused
+layer.lsrk	141	1	seen.at(found)==serial or policies.at(found)!=behavior	true	refused
+layer.lsrk	143	1	==	!=	refused
+layer.lsrk	143	1	and	or	refused
+layer.lsrk	147	1	==	!=	refused
+layer.lsrk	147	1	not	(removed)	refused
+layer.lsrk	148	1	not	(removed)	refused
+layer.lsrk	149	1	==	!=	refused
+layer.lsrk	154	1	==	!=	refused
+layer.lsrk	154	1	status==1	false	refused
+layer.lsrk	156	1	not next.push(slot)	true	refused
+layer.lsrk	156	1	not next.push(slot)	false	refused
+layer.lsrk	157	1	not gc_decl_publish(edit slots:, edit decl: d, serial:)	true	refused
+layer.lsrk	157	1	not	(removed)	refused
+layer.lsrk	170	1	retired!=1	true	refused
+layer.lsrk	181	1	not pending	false	refused
+layer.lsrk	198	1	or	and	refused
+layer.lsrk	198	1	<	<=	refused
+layer.lsrk	198	1	==	!=	refused
+layer.lsrk	198	1	false	true	refused
+layer.lsrk	202	1	retiring and serial!=retire_serial	false	refused
+layer.lsrk	202	1	!=	==	refused
+layer.lsrk	235	1	<	<=	refused
+layer.lsrk	242	1	not gc_instance_drop(edit pool: payload, edit cells:, edit bytes:, edit key: stale)	false	refused
+layer.lsrk	246	1	<	<=	refused
+layer.lsrk	247	1	not order.push(next.at(i))	true	refused
+layer.lsrk	247	1	false	true	refused
+scene.lsrk	4	3	4	5	refused
+scene.lsrk	9	3	0	1	refused
+scene.lsrk	12	1	result.len<4	true	refused
+scene.lsrk	12	1	result.len<4	false	refused
+scene.lsrk	12	1	<	<=	refused
+scene.lsrk	12	3	4	3	refused
+scene.lsrk	12	3	3	4	refused
+scene.lsrk	12	3	3	2	refused
+scene.lsrk	12	3	4	5	refused
+scene.lsrk	13	1	==	!=	refused
+scene.lsrk	13	1	and	or	refused
+scene.lsrk	13	1	state.len==0 and not state.push(gc_resize_empty())	true	refused
+scene.lsrk	13	1	not	(removed)	refused
+scene.lsrk	13	1	state.len==0 and not state.push(gc_resize_empty())	false	refused
+scene.lsrk	13	3	4	3	refused
+scene.lsrk	13	3	0	1	refused
+scene.lsrk	13	3	4	5	refused
+scene.lsrk	14	3	0	1	refused
+scene.lsrk	16	1	status!=1	true	refused
+scene.lsrk	16	1	status!=1	false	refused
+scene.lsrk	16	1	!=	==	refused
+scene.lsrk	16	3	1	2	refused
+scene.lsrk	17	3	0	1	refused
+scene.lsrk	18	3	1	0	refused
+scene.lsrk	18	3	1	2	refused
+scene.lsrk	19	3	2	3	refused
+scene.lsrk	19	3	2	1	refused
+scene.lsrk	20	3	3	2	refused
+scene.lsrk	20	3	0	1	refused
+scene.lsrk	21	1	candidate.kept	false	refused
+scene.lsrk	21	1	candidate.kept	true	refused
+scene.lsrk	21	3	3	2	refused
+scene.lsrk	21	3	3	4	refused
+scene.lsrk	21	3	1	0	refused
+scene.lsrk	21	3	1	2	refused
+scene.lsrk	23	3	1	2	refused
+scene.lsrk	29	3	0	1	SURVIVED
+scene.lsrk	30	1	true	false	refused
+scene.lsrk	32	3	0	1	SURVIVED
+scene.lsrk	33	3	0	1	SURVIVED

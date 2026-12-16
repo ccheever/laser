@@ -1,0 +1,72 @@
+from "feedback.lsrk" import P3RollEntry, p3_roll_entry, p3_roll_append, p3_roll_active, p3_roll_spent, p3_roll_clear, p3_paths_send
+
+pub fn test_feedback_roll() -> bool:
+	facets fuel
+	var rows: Arena[P3RollEntry]=arena_new(0)
+	if p3_roll_active(rows:, slot: 0, joint: false): return false
+	if not p3_roll_append(edit rows:, row: p3_roll_entry(0.0)): return false
+	if not p3_roll_append(edit rows:, row: p3_roll_entry(1.25)): return false
+	if not p3_roll_append(edit rows:, row: p3_roll_entry(-2.0)): return false
+	if p3_roll_active(rows:, slot: 0, joint: false) or p3_roll_active(rows:, slot: 2, joint: false): return false
+	if p3_roll_active(rows:, slot: 1, joint: true) or not p3_roll_active(rows:, slot: 1, joint: false): return false
+	if not p3_roll_spent(edit rows:, slot: 1, x: -2.0, y: 0.25, z: 3.0): return false
+	if p3_roll_spent(edit rows:, slot: 1, x: -2.0, y: 0.25, z: 3.0): return false
+	let row=rows.at(1)
+	if row.arm!=1.25 or row.x!= -2.0 or row.y!=0.25 or row.z!=3.0: return false
+	if rows.at(0).x!=0.0 or rows.at(2).y!=0.0: return false
+	return p3_roll_clear(edit rows:)==3 and rows.len==0
+
+pub fn test_feedback_paths() -> bool:
+	facets fuel
+	var src: FixedArray[u32, 14]=fixed_new()
+	var dst: FixedArray[u32, 21]=fixed_new()
+	for i in 0..<14: src[i]=i+5
+	dst[6]=99
+	if p3_paths_send(paths: src.as_slice(), indexed: false, keep: 1, edit dst: dst.as_mut_slice().take_mut(7))!=1: return false
+	if p3_paths_send(paths: src.as_slice(), indexed: true, keep: 1, edit dst: dst.as_mut_slice().take_mut(20))!=0xffffffff: return false
+	for i in 7..<21:
+		if dst[i]!=0: return false
+	if p3_paths_send(paths: src.as_slice(), indexed: true, keep: 1, edit dst: dst.as_mut_slice())!=3: return false
+	for i in 0..<14:
+		if dst[7+i]!=i+5: return false
+	return dst[6]==99
+
+pub fn test_feedback_empty() -> bool:
+	facets fuel
+	var tiny: Arena[P3RollEntry]=arena_new(1)
+	if p3_roll_append(edit rows: tiny, row: p3_roll_entry(3.0)): return false
+	var src: FixedArray[u32, 7]=fixed_new()
+	var dst: FixedArray[u32, 7]=fixed_new()
+	dst[0]=123
+	if p3_paths_send(paths: src.as_slice().take(0), indexed: true, keep: 1, edit dst: dst.as_mut_slice())!=1: return false
+	return tiny.len==0 and dst[0]==123
+
+@export_abi
+pub fn p3_replay() -> u32:
+	facets fuel
+	if not test_feedback_roll(): return 1
+	if not test_feedback_paths(): return 2
+	if not test_feedback_empty(): return 3
+	return 0
+
+@export_abi
+pub fn p3_guard_roll_spent(slot: u32) -> u32:
+	facets fuel
+	var rows: Arena[P3RollEntry]=arena_new(0)
+	if not p3_roll_append(edit rows:, row: p3_roll_entry(1.0)): return 1
+	if not p3_roll_spent(edit rows:, slot:, x: 7.0, y: 0.0, z: 0.0): return 2
+	return 0
+
+@export_abi
+pub fn p3_guard_send_keep(keep: u32) -> u32:
+	facets fuel
+	var src: FixedArray[u32, 7]=fixed_new()
+	var dst: FixedArray[u32, 7]=fixed_new()
+	return p3_paths_send(paths: src.as_slice(), indexed: false, keep:, edit dst: dst.as_mut_slice())
+
+@export_abi
+pub fn p3_guard_send_words(n: u32) -> u32:
+	facets fuel
+	var src: FixedArray[u32, 8]=fixed_new()
+	var dst: FixedArray[u32, 7]=fixed_new()
+	return p3_paths_send(paths: src.as_slice().take(n), indexed: true, keep: 0, edit dst: dst.as_mut_slice())

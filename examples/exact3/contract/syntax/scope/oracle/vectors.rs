@@ -16,7 +16,7 @@ fn vector(mode:u32,mut f:File){
         };
         for (i,set) in lists.iter().enumerate(){
             for name in set.iter().collect::<std::collections::BTreeSet<_>>() {
-                expected.push(i as u32);text(&mut expected,name);
+                expected.push(u32::try_from(i).unwrap());text(&mut expected,name);
             }
         }
     }else if mode==4 {
@@ -42,8 +42,8 @@ fn vector(mode:u32,mut f:File){
         assert_eq!(f.pack(&mut after),root);
         for (i,r) in after.rows.chunks_exact(4).enumerate(){
             if matches!((r[0],r[1]),(58,1|7|10)|(59,0)|(39|24|29|31,0)){
-                expected.extend([i as u32,r[1]]);
-                text(&mut expected,after.text(after.field(i as u32,0)));
+                expected.extend([u32::try_from(i).unwrap(),r[1]]);
+                text(&mut expected,after.text(after.field(u32::try_from(i).unwrap(),0)));
             }
         }
     }
@@ -58,6 +58,12 @@ fn vector(mode:u32,mut f:File){
     println!("{}",v.iter().map(|x|x.to_string()).collect::<Vec<_>>().join(" "));
 }
 fn main(){
+    let limit=u32::MAX as usize;
+    assert_eq!(wire_bounds(limit-1,1),Some((u32::MAX-1,u32::MAX)));
+    assert_eq!(wire_bounds(limit,0),Some((u32::MAX,u32::MAX)));
+    assert_eq!(wire_bounds(limit,1),None);
+    assert_eq!(wire_bounds(limit+1,0),None);
+    assert_eq!(wire_bounds(usize::MAX,1),None);
     for src in include!("inputs.rs"){ vector(3,parse(src).unwrap()); vector(2,parse(src).unwrap()); }
     for src in [include_str!("summary.contract"),"component App\n  state a = helper(0)\n  view\n    canvas surface=draw(helper(a))\n","fn helper(x: number) -> number = x + 1\n","component App\n  view\n    text Data\n", "component App\n  view\n    text \"z\" class=Chip\n", "component App\n  view\n    text \"z\" animation-timeline=\" -exact-clock( P ) \"\n"]{
         for mode in 0..3{vector(mode,parse(src).unwrap());}
@@ -73,6 +79,28 @@ fn main(){
         }
         attrs[0].value=Expr::Template(parts,Span::point(2,4));
         vector(2,file);
+    }
+    let style="timeline P\nstyle s\n  animation-timeline=P\ncomponent App\n  view\n    text \"a\" animation-timeline=P\n";
+    vector(3,parse(style).unwrap());
+    // An unresolved identifier is reported only after the quote scan.
+    let mut both=parse(style).unwrap();
+    let mut later=both.styles[0].attrs[0].clone();
+    let span=Span::point(3,4);
+    both.styles[0].attrs[0].value=Expr::Ident("absent".into(),span);
+    later.value=Expr::Str(" P ".into(),Span::point(4,4));
+    both.styles[0].attrs.push(later);
+    vector(3,both);
+    for value in [
+        Expr::Call("helper".into(),vec![],span),
+        Expr::Template(vec![TemplatePart::Text(" -exact-clock( P ) ".into())],span),
+        Expr::Template(vec![TemplatePart::Expr(Expr::Ident("P".into(),span))],span),
+        Expr::Str("-exact-clock()".into(),span),
+        Expr::Str("-exact-clock(".into(),span),
+    ]{
+        let mut f=parse(style).unwrap();
+        let Node::Element{attrs,..}=&mut f.components[0].view[0] else {unreachable!()};
+        attrs[0].value=value;
+        vector(2,f);
     }
     let src="routes nav:\n  home \"/\"\ncomponent App\n  view\n    main navigationKey=\"root\"\n      for e in stack(nav) key=e.id\n        column navigationKey=\"nested\"\n";
     for source in [src.replace("navigationKey","id"),src.replace("column navigationKey","if true\n          column navigationKey"),src.replace("column navigationKey","column id")]{

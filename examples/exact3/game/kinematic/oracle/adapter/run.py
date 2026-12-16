@@ -38,7 +38,7 @@ pub use port::*;
     }
 }
 """
-faults={'kin_character_new': 'KinCharacter{radius:0.0,..v}', 'kin_walkable': '!v', 'kin_sentence': 'v-v'}
+faults={'kin_timing':'0','kin_collect':'u32::MAX','kin_pair_count':'0', 'kin_motion_rows':'!v', 'kin_hits':'v^1', 'kin_character_new': 'KinCharacter{radius:0.0,..v}', 'kin_walkable': '!v', 'kin_sentence': 'v-v'}
 for fn,args,ret in re.findall(r'^pub fn (\w+)\(([^)]*)\) -> (Result<[^\n]+>) \{', (ffi/'port.rs').read_text(),re.M):
     if not fn.startswith(('idp_','kin_','kinematic_','ply_','game_music_')): continue
     names=','.join(a.split(':')[0].strip() for a in args.split(',') if a)
@@ -127,6 +127,10 @@ def challenge(entry, binary, case):
                        env={**os.environ,'FAULT_'+entry:'1'})
     assert neg.returncode and f'K_FAULT[{entry}]' in neg.stdout and '1 failed' in neg.stdout,(entry,neg.stdout[-1200:])
     results.setdefault('result_controls',{})[entry]=dict(command=' '.join(cmd),exit=neg.returncode)
+challenge('kin_collect','kinematic','bodies::a_character_that_blocks_nothing_still_triggers')
+challenge('kin_pair_count','kinematic','digest::two_runs_and_a_restored_one_hash_alike_at_every_tick')
+challenge('kin_motion_rows','kinematic','bodies::a_rollback_before_any_trigger_update_still_meets_the_bodies')
+challenge('kin_hits','kinematic','limits::it_is_moved_out_together_or_says_what_it_is_inside')
 challenge('kin_walkable','kinematic','walking::walks_down_stairs_and_a_ramp_without_leaving_the_ground')
 challenge('kin_sentence','kinematic','triggers::a_sensor_touching_past_its_bound_is_refused_by_name')
 challenge('kin_character_new','kinematic','walking::walks_down_stairs_and_a_ramp_without_leaving_the_ground')
@@ -134,13 +138,17 @@ control=target/'tests/audit_controls.rs'
 digest=re.search(r'kin_digest\(script: (\d+), world: (\d+)\)==(\d+)',Path('oracle/vectors.txt').read_text())
 code=Path('oracle/adapter/controls.rs').read_text()
 code+='const DIGEST:(u64,u64,u64)=('+','.join(digest.groups())+');'
+source=(base/'examples/kinematic_bench.rs').read_text()
+setup=source[source.index('        let (n, side)'):source.index('    }\n    fn tick(')]
+queries=source[source.index('    median(&mut sim, "raycast"'):source.rindex('}')]
+code+=Path('oracle/adapter/bench_checks.rs').read_text().replace('// SETUP',setup).replace('// QUERIES',queries)
 control.write_text(code)
 try:
     cmd=['cargo','test','--offline','--locked','-p','exact-game-'+pkg]
     if pkg=='audio-player': cmd+=['--features','music']
     cmd+=['--test','audit_controls','--','--test-threads=1','--nocapture']
     extra=run(*cmd,cwd=game)
-    assert 'test abi_helpers ... ok' in extra
+    assert 'test abi_helpers ... ok' in extra and 'test bench_inputs::all_requests ... ok' in extra
     supplemental=set(re.findall(r'K_CALL\[[^\]]+\]\[(\w+)\]',extra))
     results['supplemental']=dict(command=' '.join(cmd),k_bodies=sorted(supplemental),
         passed=int(re.search(r'test result: ok\. (\d+) passed',extra)[1]))
@@ -175,8 +183,13 @@ results['examples']['kinematic_digest_wasm']=dict(command=' '.join(cmd),native_e
 cmd=['cargo','run','--offline','--locked','-p','exact-game-'+pkg,'--example','kinematic_bench']
 bench=run(*cmd,cwd=game)
 assert re.findall(r'^(raycast|sweep|walk) +[0-9.]+ µs',bench,re.M)==['raycast','sweep','walk']
-for fn in ['kin_run','kin_bench_setup','kin_bench_query','kin_median']:
+for fn in ['kin_run','kin_bench_setup','kin_bench_query','kin_median','kin_timing']:
     assert f'][{fn}]' in bench
+bad=subprocess.run(cmd,cwd=game,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,
+                   env={**os.environ,'FAULT_kin_timing':'1'})
+assert bad.returncode==0 and 'K_FAULT[kin_timing]' in bad.stdout and 'µs (median of 30 batches of 100)' not in bad.stdout
+assert bench.count('µs (median of 30 batches of 100)')==3
+results['result_controls']['kin_timing']=dict(command=' '.join(cmd),exit=bad.returncode,missing_lines=3)
 queries=list(map(int,re.search(r'^K_QUERIES (\d+) (\d+) (\d+)$',bench,re.M).groups()))
 assert queries==[3000,3000,3000],queries
 results['examples']['kinematic_bench']=dict(command=' '.join(cmd),operations=sum(queries),by_query=queries)
