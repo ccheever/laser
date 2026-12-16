@@ -647,3 +647,18 @@ bytes. Their paired change was +319.75% (+230.39% to +402.59%).
 Rust against itself moved −8.74% (−22.69% to +0.25%). These latter
 commands never walk a project. Measure packet construction separately
 when optimizing the full CLI. Keep Rust.
+
+## Release lane baseline
+
+[observed] The inherited check failed to certify base_toml_position
+when base_validate was imported. The release-only scratch join now
+uses the CLI diagnostic assembler on position and diagnostic together.
+No assertions were dropped. The joined K replay passed 2,799 tests on
+three arms, with 6,449 approved and 3,726 residual sites. Wasm made
+20,525 calls. The root join needs the same staging change.
+
+For the baseline use the existing optimized argv and claims workloads.
+Compare paired elapsed times and maximum process RSS, rotating a second
+Rust run as a noise control. Include conversion and publication costs.
+The inherited script also measures other commands. These observations
+do not establish replacement parity.

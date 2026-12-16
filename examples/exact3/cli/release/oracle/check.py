@@ -8,8 +8,8 @@ assert mode in ('all','k','bench','sample')
 w,report=run.work,run.report
 oracle=Path('release/oracle').resolve()
 print(w,flush=True)
-join.stitch(w,[r for r in join.groups() if r['group'] in ('manual','parse','release','catalog','fix')])
-body=(w/'joined.lsrk').read_text()
+from stage import stage
+body=stage(w)
 if mode!='sample':
     run.build(body)
     tests=vectors_verify.replay(oracle)
@@ -23,7 +23,7 @@ if mode!='sample':
     push_tests=vectors_push.replay(oracle)
     receipt_tests=vectors_receipt.replay(oracle)
     report['tests']=run.replay(body,tests+vectors_stderr.replay(oracle)+vectors_android.replay(oracle)+vectors_sign.replay()+vectors_step.replay(oracle)+update_tests+why_tests+setup_tests+build_tests+host_tests+receipt_tests+push_tests+symbol_tests+migration_tests)
-    print(report['lean'],report['tests'],flush=True)
+    print(report['lean'], report['tests']['passed'],flush=True)
 if mode!='bench':
     vectors_verify.wasm(oracle,w)
     vectors_update.wasm(oracle,w)
