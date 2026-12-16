@@ -56,7 +56,7 @@ frozen. Five additional imports now have live consumers in the group.
 
 ## Joined build
 
-The December 16 fetch at 07:25 UTC found 31a620780c. Its TUI
+The December 16 fetch at 08:00 UTC found 31a620780c. Its TUI
 subtree matches 9103dc16d5. Both revisions print usage and exit 2
 on `./check.sh build` until the coordinator merges the fix.
 
@@ -70,8 +70,9 @@ host-tui-stub-build.patch also applies to the reported 9103dc16d5.
 
 Keep production files in the group order, controller manifest or
 shared catalog. The build reports omitted files before invoking
-Laser. Put fixtures in oracle/ or tests/ and compiler examples in
-repro/. The surface group has no new requests.
+Laser. The lead's default check and `record` also run the fleet
+command before Rust starts. Put fixtures in oracle/ or tests/ and
+compiler examples in repro/. The surface group has no new requests.
 
 ## Serve integration
 

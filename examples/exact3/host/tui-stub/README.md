@@ -122,7 +122,9 @@ shared K in release mode with Lean for native64 and wasm32. It runs
 no tests, invokes no Rust tools and leaves evidence.json unchanged.
 The command prints the paths of libjoined.a and joined.wasm under a
 fresh directory in CARGO_TARGET_DIR/tui, falling back to TMPDIR/tui.
-Both builds must succeed.
+Both builds must succeed. The default check and `record` run this
+same command before starting Rust. A failed production build stops
+the run before it can update the vectors or evidence.
 
 For the full check supply LASER, LASER_LEAN_CHECK, K_PIN,
 EXACT3_PIN, the pinned Rust toolchain, CARGO_TARGET_DIR and LASER_CACHE_DIR.

@@ -65,6 +65,10 @@ the shared catalog when adding a sibling. The build retains live imports and joi
 bodies of catalog modules that lack a consumer, keeping their arena
 functions private in the generated entry. See BLOCKERS.md for the two
 compiler diagnostics. Both release targets use the same staged entry.
+Run `./check.sh build` from the default check and `record` before the
+Rust oracle. The adapter links only the modules with live consumers,
+and its Wasm test entry includes fixtures. Neither validates both
+release outputs on the complete production graph.
 
 Handles are session-local u32 indices into K-managed slot tables. Absent
 optional handles are 0xffffffff. Flags are 0 or 1. A span indexes an

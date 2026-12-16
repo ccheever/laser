@@ -82,7 +82,11 @@ incomplete graph after a group and a catalog row were removed.
 The current driver reports both files. On each tree the staging
 probe rejected every single missing production source and all 62
 manifest omissions. Each target rejected six simulated compiler
-failures. See research.md for the inputs and results.
+failures. The full lane now invokes `./check.sh build` from both the
+default check and `record` before running Rust. All four entry points
+(default, check, record and build) rejected an unlisted production
+file and all 12 simulated compiler errors. See research.md for the
+inputs and results.
 
 ### Earlier build at aa4e82d684f
 

@@ -932,3 +932,24 @@ integration graph and ten in the full graph have @export_abi without
 pub. Reading both forms and checking each declared name with nm and
 WebAssembly.Module.exports found all 130 and 154 exports respectively.
 Both graphs included TuiRegistry and TuiWire.
+
+## Production build in the combined check
+
+At e8911e2d90 the default check compiled the archive for the adapter
+and a Wasm program with tests. The command log contained no build of
+joined.wasm. In a disposable copy I added surface/storage/unlisted.lsrk.
+The interface check passed all 63 entries. The production command
+reported `ValueError: unjoined production sources: surface/storage/unlisted.lsrk`.
+The adapter and test program have their own source lists.
+
+The root check now invokes `./check.sh build` after validating the
+interfaces and before calling the Rust oracle. The default command,
+explicit check, record and build all reported the unlisted file before
+compilation. Each entry point also refused six simulated failures per
+target. The 48 trials covered a nonzero exit, false success flag,
+malformed JSON, disabled Lean, an empty output and a missing output.
+Exit 23 propagated unchanged. Every native failure prevented the
+Wasm call. None of the 48 trials started Rust or changed the vector
+or evidence files. Both release builds in the combined run approved
+2,616 of 3,636 sites. The standalone command still runs only those
+two builds. The K sources, tests and vectors did not change.
