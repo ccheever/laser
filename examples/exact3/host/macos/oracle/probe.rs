@@ -8,6 +8,7 @@ use exact_plan::Plan;
 use exact_schema::{NodeType, PropId};
 use std::{collections::BTreeSet, fs, path::{Path, PathBuf}, process::{Command, Stdio}, time::{Duration, Instant}};
 use sha2::{Sha256, Digest};
+use serde::Deserialize;
 include!("private.rs");
 include!("stock_helpers.rs");
 include!("probe_stock.rs");
@@ -93,6 +94,15 @@ fn answers() {
     let copy = contract::compile("component App:\n  action copy:\n    copyText(\"Hi\")\n  view:\n    button \"Copy\" press=copy\n").unwrap();
     assert_eq!(check_clipboard(&copy, temp.path(), true).is_err(),
         k::mac_clipboard(exact_core_plan::clipboard_writer_required(&copy), true).unwrap() == 1);
+    for status in ["Invalid","In Progress","Accepted"] {
+        for id in [""," ","ticket","α \0"] {
+            let response=serde_json::to_vec(&serde_json::json!({"id":id,"status":status})).unwrap();
+            let expected=accepted(&response);
+            let actual=if k::mac_accepted(id.as_bytes(),status.as_bytes()).unwrap(){Ok(())}
+                else{Err(render(|out|k::mac_package_error(1,b"",status.as_bytes(),id.as_bytes(),0,out)))};
+            assert_eq!(expected,actual);
+        }
+    }
     let mut child = Command::new("true");
     assert_eq!(run_disk_image(&mut child, temp.path(), Duration::from_secs(10)).is_ok(),
         k::mac_disk_job(1, 10, 10).unwrap() == 1);

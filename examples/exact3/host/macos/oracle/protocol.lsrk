@@ -837,3 +837,17 @@ pub fn test_mac_options_defaults() -> bool:
 	if not dst.as_slice().eq_at(0,text): return false
 	if nums[0]!=f64_to_bits(900.0) or nums[1]!=f64_to_bits(640.0) or nums[2]!=f64_to_bits(320.0) or nums[3]!=f64_to_bits(240.0): return false
 	return nums[4]==0 and nums[5]==1 and nums[6]==0 and nums[7]==0 and nums[8]==1
+
+pub fn test_mac_package_messages() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,180]=fixed_new()
+	let a=b"notarization status Failed for submission  a . Inspect the submission with xcrun notarytool log"
+	if mac_package_error(tag:1,label:b"",status:b"Failed",detail:b" a ",seconds:0,edit dst:dst.as_mut_slice())!=as_u64(a.len) or not dst.as_slice().eq_at(0,a): return false
+	let b=b"op (exit): x y"
+	if mac_package_error(tag:2,label:b"op",status:b"exit",detail:b"\xe2\x80\x83x y\r\n",seconds:0,edit dst:dst.as_mut_slice())!=as_u64(b.len) or not dst.as_slice().eq_at(0,b): return false
+	if mac_package_error(tag:2,label:b"op",status:b"exit",detail:b"  ",seconds:0,edit dst:dst.as_mut_slice())!=11: return false
+	if mac_package_error(tag:2,label:b"op",status:b"exit",detail:b"\xff",seconds:0,edit dst:dst.as_mut_slice())!=0: return false
+	if mac_package_error(tag:3,label:b"op",status:b"",detail:b"x",seconds:0,edit dst:dst.as_mut_slice())!=5 or not dst.as_slice().eq_at(0,b"op: x"): return false
+	let c=b"hdiutil timed out after 18446744073709551615 seconds. Check disk image services or omit --dmg"
+	if mac_package_error(tag:4,label:b"",status:b"",detail:b"",seconds:0xffffffffffffffff,edit dst:dst.as_mut_slice())!=as_u64(c.len) or not dst.as_slice().eq_at(0,c): return false
+	return mac_package_error(tag:5,label:b"",status:b"",detail:b"",seconds:0,edit dst:dst.as_mut_slice())==0

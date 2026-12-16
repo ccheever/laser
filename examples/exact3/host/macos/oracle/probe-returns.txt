@@ -13,6 +13,7 @@ mac_input_piece
 mac_launch_order
 mac_no_std
 mac_node_features
+mac_package_error
 mac_providers
 mac_reserve_tree
 mac_reserved

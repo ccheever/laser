@@ -22,6 +22,7 @@ mac_manifest
 mac_no_std
 mac_opacity
 mac_options
+mac_package_error
 mac_plist
 mac_preflight
 mac_present

@@ -22,6 +22,22 @@ def metadata(src, replace):
     p=src/'package.rs'
     p.write_text(p.read_text().replace('reply.id.trim().is_empty() || reply.status != "Accepted"',
                     '!crate::adapter::k::mac_accepted(reply.id.as_bytes(),reply.status.as_bytes()).unwrap()'))
+    replace(p,'        return Err(format!(\n            "notarization status', '\n    }',
+            '        return Err(package_error(1,"",&reply.status,&reply.id,0));')
+    replace(p,'fn checked(cmd:', 'pub(super) fn verify(', '''fn package_error(tag:u32, label:&str, status:&str, detail:&str, seconds:u64)->String {
+    crate::adapter::render(|dst|crate::adapter::k::mac_package_error(tag,label.as_bytes(),
+        status.as_bytes(),detail.as_bytes(),seconds,dst))
+}
+
+fn checked(cmd:&mut Command,op:&str)->Result<Output,String>{
+    let output=cmd.stdin(Stdio::null()).output().map_err(|e|package_error(3,op,"",&e.to_string(),0))?;
+    if !output.status.success(){
+        return Err(package_error(2,op,&output.status.to_string(),&String::from_utf8_lossy(&output.stderr),0));
+    }
+    Ok(output)
+}
+
+''')
     replace(p,'        match child.try_wait() {','\n    }\n}', '''        let result=child.try_wait();
         let reply=match &result {Ok(None)=>0,Ok(Some(s))=>if s.success(){1}else{2},Err(_)=>3};
         let ns=|d:Duration| u64::try_from(d.as_nanos()).unwrap_or(u64::MAX);
@@ -30,14 +46,14 @@ def metadata(src, replace):
             2=>{
                 let status=result.unwrap().unwrap();
                 let detail=fs::read_to_string(log).unwrap_or_default();
-                return Err(format!("hdiutil failed ({status}): {}",detail.trim()));
+                return Err(package_error(2,"hdiutil failed",&status.to_string(),&detail,0));
             }
             3=>std::thread::sleep(Duration::from_millis(100)),
             action=>{
                 let _=child.kill();
                 let _=child.wait();
-                return Err(if action==5 {format!("wait for hdiutil: {}",result.unwrap_err())}
-                    else {format!("hdiutil timed out after {} seconds. Check disk image services or omit --dmg",timeout.as_secs())});
+                return Err(if action==5 {package_error(3,"wait for hdiutil","",&result.unwrap_err().to_string(),0)}
+                    else {package_error(4,"","","",timeout.as_secs())});
             }
         }''')
     replace(p,'    let is_app = item.extension()', '\n}',open('oracle/adapter/ticket.rs').read())
