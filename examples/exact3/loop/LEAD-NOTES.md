@@ -224,6 +224,26 @@ documentation run is `timed: false`. Append the header and the run's
 log to the total's log in Rust, as now. A 2 is a refused row or a time
 past u64, where the Rust test build panics on `+=`.
 
+### Seam: shell steps (published)
+
+`evidence::steps` and the shlex split under it are published as
+shared/shell_steps.lsrk (contract in EXPORTS.md). Import
+`from "shell_steps.lsrk" import lo_steps, lo_shlex_split`. The shared
+check holds its replay model to a Rust build of your evidence.rs
+`steps`, copied unchanged from the pinned tree and linked against the
+locked shlex 2.0.1, line for line on 20,000 lines. Replacements:
+
+| Rust | K |
+|---|---|
+| `steps(line)` in evidence.rs | `lo_steps`; `TOP` is `None`; walk the records for `joined`, `assignments` and `words` |
+| `chained_bun_steps`, the evidence readers at evidence.rs 515 and 538 | the same records |
+| `shlex::split(text)?` in artifacts.rs `parse` | `lo_shlex_split`; `TOP\|n` is `None` |
+| tool_paths_tests.rs 127 | `lo_shlex_split` |
+
+`Step` keeps its fields: joined is the header's low byte, the
+assignments are inherited first, as `splice(0..0, ..)` puts them.
+`try_quote` is not part of this seam.
+
 ## Inventory
 
 Relayed from process (NOTES.md, For the lead): expose read_json's path,
@@ -303,6 +323,16 @@ classifies undeclared paths and drives selection. Rust still reads
 the files, interns the catalog and computes artifact keys.
 The two stock failures in units/oracle/stock-failures.log are present
 before K. They are separate from group integration failures.
+
+### Seam: shell steps (published, for the lead's own rows)
+
+game_scope.rs `selects` and `Scope::command`, and table_checks.rs
+`bun_files`, read `crate::hourly::artifacts::steps`. They take
+`lo_steps` from shared/shell_steps.lsrk directly, so these rows no
+longer wait on the artifacts group. units.rs 844 iterates
+`shlex::Shlex::new(command)`; `lo_shlex_split` writes the same words,
+including the words before a refused tail, which units/timing_words.lsrk
+scans by hand today.
 
 ### Seam: unit catalog (adopted by units)
 
@@ -480,6 +510,13 @@ With the published controls, pass the controls words from receipts
 to the units select entry unchanged. `None` behaves exactly like an
 empty map in Units::select (every lookup misses), so pass a projection
 with zero rows for it.
+
+### Seam: shell steps (published)
+
+`prepare_part_only_builds` (gate.rs 1132) reads `shlex::split(part)`.
+Use `lo_shlex_split` from shared/shell_steps.lsrk: `TOP|n` is the
+`None` that returns false, and the n words it wrote are not used. The
+words are spans into the text the call writes (EXPORTS.md).
 
 ## Compiler update 4
 

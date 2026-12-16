@@ -109,7 +109,9 @@ for name, m in modules.items():
     lines = Path(f'{stem(name)}.lsrk').read_text().splitlines()
     for r in rows:
         assert lines[int(r['line']) - 1].strip().startswith(r['source']), r
-    key = lambda r: (r['file'], r['line'], r['was'], r['became'])
+    # Sweeps run from shared/ name the file alone, sweeps run from the crate
+    # root name shared/<file>.
+    key = lambda r: (Path(r['file']).name, r['line'], r['was'], r['became'])
     survivors = [key(r) for r in rows if r['result'] == 'SURVIVED']
     explained = [key(r) for r in reasons if r['file'] == f'{stem(name)}.lsrk' and r['reason'].strip()]
     assert survivors == explained, (name, survivors, explained)

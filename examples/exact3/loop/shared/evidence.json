@@ -389,9 +389,9 @@
         "command": "laser build shell_steps_test.lsrk --{dev,release} --lean --target=wasm32 && node oracle/steps.js steps.wasm 20000",
         "rounds": 20000,
         "dev": {
-          "calls": 40000,
+          "calls": 40008,
           "refused_loads": 0,
-          "stopped_calls": 0,
+          "stopped_calls": 4,
           "refusals": 3602,
           "short_answers": 6144,
           "nested_lines": 1730,
@@ -399,16 +399,24 @@
         },
         "reference": "python3 oracle/steps_ref.py ref && node oracle/steps.js corpus 20000 | ref/steps_ref > answers.jsonl; the replay holds its model to answers.jsonl line for line",
         "release": {
-          "calls": 40000,
+          "calls": 40008,
           "refused_loads": 0,
-          "stopped_calls": 0,
+          "stopped_calls": 4,
           "refusals": 3602,
           "short_answers": 6144,
           "nested_lines": 1730,
           "rust_lines": 20000
         }
       },
-      "sweep": "not run"
+      "sweep": {
+        "command": "cd .. && kmutate shared/shell_steps.lsrk --root . --max 40 --jobs 2 --timeout 120 --fast 'bash shared/check.sh quick steps' --run 'bash shared/check.sh fault steps'",
+        "stamp": "oracle/shell_steps-kmutate.json",
+        "seeded": 40,
+        "refused": 39,
+        "explained": 1,
+        "timeout": 0,
+        "timeouts": []
+      }
     }
   },
   "sources": {

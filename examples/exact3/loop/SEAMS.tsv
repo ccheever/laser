@@ -8,7 +8,7 @@ Artifact keys: sha2 digest over unit inputs	payload	loop/src/units.rs	1122	publi
 Child group guards and BlockingEnvironment tool setup held by the host	object	loop/src/process.rs,loop/tests/support/mod.rs	972	open
 Interrupts: signal registrations, tokens and cleanup held by Rust	object	loop/src/process.rs	850	open
 Processor query failure from dispatch hourly.rs	callback	loop/src/hourly/schedule_tests.rs	453	published
-Shell steps parser (shlex) supplying parsed steps	object	loop/src/units/game_scope.rs,loop/src/units/table_checks.rs	452	open
+Shell steps parser (shlex) supplying parsed steps	object	loop/src/units/game_scope.rs,loop/src/units/table_checks.rs	452	published
 game_scope::Scope acquisition and gathered blocking rows	object	loop/src/units/table_checks.rs,loop/src/units/game_scope.rs	452	open
 Old browser limit record decode from dispatch hourly.rs	payload	loop/src/hourly/pool_tests.rs	268	open
 receipt::partial and receipt reads passed as callbacks	callback	loop/src/units/table_checks.rs	259	open
