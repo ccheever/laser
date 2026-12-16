@@ -49,12 +49,20 @@ one-byte failure flag and either file bytes or the displayed error. K checks
 the sequence and publishes plans only when all checks pass. Rust has no
 cancellation operation on this synchronous interface.
 
-The adapter retains Rust data declarations and derived Serde traits for
-transport and for test code that calls Serde directly. K separately owns
-record parsing, validation, construction and emission on its byte interface.
-The Rust serde traits remain a partial item in the library row. The
-adapter transports in-memory diagnostic trees without applying the
-external JSON recursion limit. It still copies the tree on each update. The build adapter
+The adapter passes typed arguments to `dg_typed`. The byte tags are
+1 for length-prefixed UTF-8, 2 for little-endian u64, 3 and 4 for a list
+or record with a u32 arity, 5 for None and 6 through 16 for enum variants.
+K links the preorder tree, resolves positional fields, validates the schema
+and returns values in declaration order. Both directions use iterative
+traversals. Each builder still copies the tree. Only external JSON has
+the serde_json depth limit. Operation 41 writes immutable label bytes at
+build time and operation 19 selects a borrowed range at runtime.
+
+Direct user calls to arbitrary serde serializers and deserializers still
+use the Rust derives on eleven public types. That keeps the library row
+partial. No adapter operation uses those derives to transport values.
+
+The build adapter
 reads the supplied table and calls `dg_compile` with storage for nodes,
 text, 13-word events, decoded strings and output. K validates the table,
 issues ordered directory and file requests, checks the replies, and

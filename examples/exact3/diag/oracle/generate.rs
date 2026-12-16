@@ -1,3 +1,13 @@
+mod typed {
+    use exact_diag::{
+        Action, Applicability, Class, Diagnostic, FileEdit, Fix, HostFact, Range, Related,
+        Replacement, Severity,
+    };
+    mod wire {
+        include!(concat!(env!("PORT_DIR"), "/oracle/adapter/typed.rs"));
+    }
+    pub use wire::{encode, receive};
+}
 use reference::{EditError, PlannedFile};
 include!("wire.rs");
 
@@ -140,6 +150,13 @@ fn generated() {
             n as usize == want.len() && dst.starts_with(&want),
             "codec {i} {json:?} {n}"
         );
+        let frame = typed::encode(&d);
+        let n = k::dg_typed(5, valid.as_bytes(), &[], &mut t, &mut b, &mut dst).unwrap();
+        assert_eq!(n as usize, frame.len());
+        assert_eq!(&dst[..n as usize], frame);
+        assert_eq!(typed::receive::<Diagnostic>(&dst[..n as usize]), d);
+        let n = k::dg_typed(3, &frame, &[], &mut t, &mut b, &mut dst).unwrap();
+        assert_eq!(&dst[..n as usize], reference::render(&d).as_bytes());
         let mut run = |op, s: &[u8], aux: &[u8], expected: &[u8]| {
             let n = k::dg_run(op, s, aux, &mut t, &mut b, &mut dst).unwrap();
             let length = if op == 5 && expected.is_empty() {
@@ -325,6 +342,7 @@ fn generated() {
             *count += 1;
         }
     }
+    println!("{} typed transport comparisons matched", counts[0]);
     for (label, n) in [
         "Range::in_text",
         "revision",

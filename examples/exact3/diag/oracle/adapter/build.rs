@@ -83,6 +83,7 @@ fn main() {
     println!("cargo:rerun-if-changed=tables/diagnostics.toml");
     let table = fs::read("tables/diagnostics.toml").unwrap();
     let dest = std::path::PathBuf::from(std::env::var("OUT_DIR").unwrap());
+    fs::write(dest.join("applicability.txt"), run(41, &[], &[]).unwrap()).unwrap();
     let fixtures = Path::new("fixtures");
     println!("cargo:rerun-if-changed=fixtures");
     let mut inventory = vec![];

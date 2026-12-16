@@ -31,8 +31,12 @@ errors can still give a generic refusal. Operation 28 selects the first
 semantic failure and emits the original message in K. It checks fixture
 presence after each row and unexpected directories after all rows.
 
-The adapter keeps Rust data declarations and derived Serde traits for
-transport. K validates JSON separately. The four fixture source files
+Only direct third-party serde calls use Rust derives. Named function
+arguments work inside K, but an exported host visitor gets LSR0105.
+The adapter converts fields to a positional stream. K builds and walks
+the linked nodes, validates the types and writes returned values.
+Checks compare a million native transports with the reference types.
+The external JSON codec accepts positional structs as well as maps. The four fixture source files
 contain only doc comments and are replayed as archive bytes. Shared
 snapshot 006 supplies SHA-256, UTF-8, radix and number operations.
 The TOML reader is copied unchanged from base/snapshot/006/toml.

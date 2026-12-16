@@ -43,6 +43,11 @@ for target in ['native64', 'wasm32']:
 wasm = re.search(r'LEAN\s+(\d+)/(\d+)', read('wasm-build.log'), re.I)
 port_wasm = re.search(r'LEAN\s+(\d+)/(\d+)', read('wasm-port.log'), re.I)
 test = load('replay.log')
+assert test['test_report_version'] == 2 and test['entry_errors'] == 0
+entry, = test['entries']
+assert Path(entry['path']).name == 'replay.lsrk' and entry['status'] == 'complete'
+assert len(entry['tests']) == test['passed'] and not entry['fuel_exhausted']
+assert all(case['status'] == 'passed' for case in entry['tests'])
 assert test['ok'] and not test['failed'] and len(test['arms']) == 3
 count = int(read('wasm.log').split()[0])
 assert count == test['passed']
