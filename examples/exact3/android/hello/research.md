@@ -28,10 +28,17 @@ still the Rust services. The JNI macro requires the Android session and JVM.
 
 ## Verification
 
-The [run](evidence.json) matched 1,000 native comparisons. Its 24
-K tests passed on optimized native, forced-check sanitizer and Pilot
-builds and on Wasm. Lean approved 224 sites and left 63
-runtime checks. The sample rejected 3 kmutate faults. Separately,
-[paired witnesses](mutations.json) rejected 8 targeted changes.
-These counts include the linked K dependencies. They give no exhaustive
-mutation guarantee.
+The [run](evidence.json) matched 1,000,000 native comparisons. All 26
+tests passed on optimized native, forced-check sanitizer, Pilot and Wasm
+builds. Lean approved 241 sites and kept 68 runtime checks.
+The [sweep](sweep.json) rejected 40 sampled faults and the [targeted
+pairs](mutations.json) rejected 12 changes. Each of the 4
+native result challenges changed the observed outcome. These counts
+include linked K dependencies and exclude the foreign host.
+
+The generator checked one million digests, one million paths and one
+million capability decisions, including non-UTF-8 paths. It uses the
+original build.rs watch and admission expressions. The first version
+mixed request error codes with Cargo directive codes. The repair
+separates all four diagnostic tags from the directive tags. The eleven
+trace pairs and the 73 real inputs also matched.

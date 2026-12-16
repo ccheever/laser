@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-android/hello/build.rs,43,build,partial,2,port.lsrk,K controls watch SHA-256 stages and capability decisions. Plan decode and link emit remain external services.
-android/hello/src/lib.rs,2,src,adapter,0,,JNI exports from exact_android_session::android_jni remain Rust. Android-only platform adapter.
+android/hello/build.rs,43,build,partial,2,port.lsrk,"K owns requests, Cargo lines, watch filtering, digest, diagnostics and capability policy. Rust retains Plan::decode and exact_core_link::emit, std::env and std::fs."
+android/hello/src/lib.rs,2,src,adapter,0,,Android platform entry only. exact_android_session::android_jni! exports the Rust JVM adapter. android/session/jni.lsrk owns scalar policy.

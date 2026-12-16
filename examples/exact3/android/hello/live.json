@@ -42,8 +42,8 @@
     "digest.lsrk": "007"
   },
   "lean": {
-    "approved": 224,
-    "residual": 63
+    "approved": 241,
+    "residual": 68
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "outcomes": {

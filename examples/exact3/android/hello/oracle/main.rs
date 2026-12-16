@@ -45,6 +45,7 @@ mod original {
 mod k;
 include!(env!("BENCH"));
 use sha2::{Digest, Sha256};
+include!(env!("ORIGINAL_BLOCKS"));
 fn main() {
     let arg = std::env::args().nth(1);
     match arg.as_deref() {
@@ -54,6 +55,7 @@ fn main() {
             } else {
                 k::run()
             };
+            let result = r9_answer(result, original::run);
             if let Err(e) = result {
                 println!("error {e}")
             }
@@ -61,15 +63,67 @@ fn main() {
         Some("compare") => {
             let skip = std::env::var_os("SKIP_K").is_some();
             let mut count = 0;
-            for i in 0..1000u32 {
-                let data = vec![(i.wrapping_mul(2654435761) >> 24) as u8; i as usize];
+            for i in 0..generated(1_000_000) {
+                let data = vec![
+                    (i.wrapping_mul(2654435761) >> 24) as u8;
+                    if i < 1000 {
+                        i as usize
+                    } else {
+                        i as usize % 129
+                    }
+                ];
                 let mut dst = [0; 64];
                 if !skip {
                     assert!(k::ffi::ah_digest(&data, &mut dst).unwrap())
                 }
-                assert_eq!(format!("{:x}", Sha256::digest(&data)).as_bytes(), dst);
+                let oracle = format!("{:x}", Sha256::digest(&data));
+                assert_eq!(
+                    oracle.as_bytes(),
+                    r9_answer(dst, || oracle.as_bytes().try_into().unwrap())
+                );
                 count += 1;
             }
+            let mut paths = 0;
+            let mut admission = 0;
+            for i in 0..generated(1_000_000) {
+                let x = i.wrapping_mul(2654435761);
+                let mut path = format!("folder/{x:x}🚆").into_bytes();
+                if i & 1 == 0 {
+                    path.push((i >> 1) as u8);
+                }
+                let file = std::ffi::OsString::from_vec(path.clone());
+                let watched = original_watch(&file);
+                let expected = format!("cargo::rerun-if-changed={watched}");
+                let text = k::line(2, &path);
+                assert_eq!(r9_answer(text, || expected.clone()), expected, "{path:?}");
+                paths += 1;
+                let nodes = [x as u8, (x >> 8) as u8, (x >> 16) as u8];
+                let counts = [x >> 31, (x >> 30) & 1, (x >> 29) & 1];
+                let [r, f, m] = counts;
+                let plan = Plan {
+                    resources: vec![0; r as usize],
+                    fetches: vec![0; f as usize],
+                    mutations: vec![0; m as usize],
+                    nodes: nodes.iter().map(|&node_type| Node { node_type }).collect(),
+                };
+                let missing = k::ffi::ah_missing(r, f, m, &nodes).unwrap();
+                let expected = original_policy(&plan)
+                    .err()
+                    .map(|e| e.to_string())
+                    .unwrap_or_default();
+                assert_eq!(
+                    r9_answer(k::line(20 + missing, &[]), || expected.clone()),
+                    expected,
+                    "{nodes:?} {counts:?}"
+                );
+                admission += 1;
+                let target = if i % 2 == 0 { "android" } else { "linux" };
+                let stage = k::ffi::ah_request(0, target.as_bytes(), true, true, 0).unwrap();
+                let first = (target == "android") as u32;
+                assert_eq!(r9_answer(stage, || first), first);
+            }
+            println!("matched {paths} watched paths");
+            println!("matched {admission} admission decisions");
             println!("matched {count} digests");
         }
         None => {

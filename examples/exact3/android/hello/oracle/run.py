@@ -1,3 +1,12 @@
+# Compile the unchanged Rust path selection and admission block into
+# the in-process generator. The trace suite also runs main end to end.
+script=(rust/'android/hello/build.rs').read_text()
+watch=script[script.index('    let name = file'):script.index('    println!("cargo::rerun-if-changed')]
+policy=script[script.index('    let mut missing'):script.index('    let links =')]
+(work/'original_blocks.rs').write_text('use std::os::unix::ffi::OsStringExt;\n'+
+    'fn original_watch(file:&std::ffi::OsString)->&str {\n'+watch+'watched\n}\n'+
+    'fn original_policy(plan:&Plan)->Result<(),Box<dyn std::error::Error>> { use vocab::NodeType;\n'+policy+'Ok(())\n}\n')
+env['ORIGINAL_BLOCKS']=str(work/'original_blocks.rs')
 libs=libraries('sha2@0.10.9')
 compare(libs,['sha2'],filter_lines='cargo::')
 if mode!='bench':

@@ -60,3 +60,46 @@ pub fn ah_message(code: u32, edit dst: Slice[u8]) -> u32:
 	if code==13: return ah_put(msg:b"decode the compiled Hello plan: ",edit dst:)
 	if code==14: return ah_put(msg:b"Hello's product links do not admit its plan: ",edit dst:)
 	return 0
+
+// Build script requests and diagnostics are UTF-8 bytes. The OS path
+// remains opaque for the read itself even when Cargo cannot watch it.
+@export_abi
+pub fn ah_request(stage:u32, target:Slice[u8], file,dir:bool, missing:u32) -> u32:
+	facets fuel
+	var supplied=file
+	if stage==6: supplied=dir
+	let mobile=target.len==7 and target.eq_at(0,b"android")
+	return ah_step(stage:,android:mobile,supplied:,success:true,missing:)
+
+fn ah_pair(prefix,body:Slice[u8], edit dst:Slice[u8]) -> u64:
+	facets fuel
+	let need=as_u64(prefix.len)+as_u64(body.len)
+	if need>as_u64(dst.len): return need
+	var n:u32=0
+	for i in 0..<prefix.len:
+		dst[n]=prefix[i]
+		n+=1
+	for i in 0..<body.len:
+		dst[n]=body[i]
+		n+=1
+	return need
+
+@export_abi
+pub fn ah_line(code:u32, payload:Slice[u8], edit dst:Slice[u8]) -> u64:
+	facets fuel
+	if code>=20 and code<=23: return as_u64(ah_message(code:code-20,edit dst:))
+	if code==1: return as_u64(ah_put(msg:b"cargo::rerun-if-env-changed=EXACT_ANDROID_PLAN",edit dst:))
+	if code==2:
+		let label=b"cargo::rerun-if-changed="
+		if ah_watch(payload): return ah_pair(prefix:label,body:payload,edit dst:)
+		return ah_pair(prefix:label,body:b"build.rs/unwatchable-plan",edit dst:)
+	if code==4:
+		var hash:FixedArray[u8,64]=fixed_new()
+		if not ah_digest(data:payload,edit dst:hash.as_mut_slice()): return 0
+		return ah_pair(prefix:b"cargo::rustc-env=EXACT_ANDROID_PLAN_SHA256=",body:hash.as_slice(),edit dst:)
+	if code==7: return as_u64(ah_put(msg:b"links.rs",edit dst:))
+	if code==13 or code==14:
+		var prefix:FixedArray[u8,128]=fixed_new()
+		let n=ah_message(code:,edit dst:prefix.as_mut_slice())
+		return ah_pair(prefix:prefix.as_slice().take(n),body:payload,edit dst:)
+	return as_u64(ah_message(code:,edit dst:))

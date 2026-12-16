@@ -38,7 +38,9 @@
         "command": "./compare compare",
         "exit": 0,
         "results": [
-          "matched 1000 digests"
+          "matched 1000000 watched paths",
+          "matched 1000000 admission decisions",
+          "matched 1000000 digests"
         ]
       },
       {
@@ -139,18 +141,22 @@
         "exit": 0
       },
       {
-        "command": "laser build tests.lsrk --target=wasm32 --lean --release --wasm-export laser_test_ah_flow --wasm-export laser_test_ah_watch --wasm-export laser_test_ah_sha_0 --wasm-export laser_test_ah_sha_1 --wasm-export laser_test_ah_sha_55 --wasm-export laser_test_ah_sha_56 --wasm-export laser_test_ah_sha_64 --wasm-export laser_test_ah_sha_129 --wasm-export laser_test_ah_0 --wasm-export laser_test_ah_1 --wasm-export laser_test_ah_2 --wasm-export laser_test_ah_3 --wasm-export laser_test_ah_4 --wasm-export laser_test_ah_5 --wasm-export laser_test_ah_6 --wasm-export laser_test_ah_7 --wasm-export laser_test_ah_8 --wasm-export laser_test_ah_9 --wasm-export laser_test_ah_10 --wasm-export laser_test_ah_11 --wasm-export laser_test_ah_12 --wasm-export laser_test_ah_13 --wasm-export laser_test_ah_14 --wasm-export laser_test_ah_15 -o tests.wasm",
+        "command": "laser build tests.lsrk --target=wasm32 --lean --release --wasm-export laser_test_ah_flow --wasm-export laser_test_ah_watch --wasm-export laser_test_ah_lines --wasm-export laser_test_ah_requests --wasm-export laser_test_ah_sha_0 --wasm-export laser_test_ah_sha_1 --wasm-export laser_test_ah_sha_55 --wasm-export laser_test_ah_sha_56 --wasm-export laser_test_ah_sha_64 --wasm-export laser_test_ah_sha_129 --wasm-export laser_test_ah_0 --wasm-export laser_test_ah_1 --wasm-export laser_test_ah_2 --wasm-export laser_test_ah_3 --wasm-export laser_test_ah_4 --wasm-export laser_test_ah_5 --wasm-export laser_test_ah_6 --wasm-export laser_test_ah_7 --wasm-export laser_test_ah_8 --wasm-export laser_test_ah_9 --wasm-export laser_test_ah_10 --wasm-export laser_test_ah_11 --wasm-export laser_test_ah_12 --wasm-export laser_test_ah_13 --wasm-export laser_test_ah_14 --wasm-export laser_test_ah_15 -o tests.wasm",
         "exit": 0
       },
       {
-        "command": "node $EXACT3_K/engine/core-products/oracle/wasm.cjs test_ah_flow test_ah_watch test_ah_sha_0 test_ah_sha_1 test_ah_sha_55 test_ah_sha_56 test_ah_sha_64 test_ah_sha_129 test_ah_0 test_ah_1 test_ah_2 test_ah_3 test_ah_4 test_ah_5 test_ah_6 test_ah_7 test_ah_8 test_ah_9 test_ah_10 test_ah_11 test_ah_12 test_ah_13 test_ah_14 test_ah_15",
+        "command": "node $EXACT3_K/engine/core-products/oracle/wasm.cjs test_ah_flow test_ah_watch test_ah_lines test_ah_requests test_ah_sha_0 test_ah_sha_1 test_ah_sha_55 test_ah_sha_56 test_ah_sha_64 test_ah_sha_129 test_ah_0 test_ah_1 test_ah_2 test_ah_3 test_ah_4 test_ah_5 test_ah_6 test_ah_7 test_ah_8 test_ah_9 test_ah_10 test_ah_11 test_ah_12 test_ah_13 test_ah_14 test_ah_15",
         "exit": 0,
         "results": [
-          "replayed 24"
+          "replayed 26"
         ]
       },
       {
-        "command": "kmutate $WORK/mutations/port.lsrk --root $WORK/mutations --max 3 --out survivors.tsv --run cat \"$PROBE/pre\" port.lsrk \"$PROBE/checks\" > replay.lsrk && \"$LASER\" test replay.lsrk --json",
+        "command": "kmutate $WORK/mutations/port.lsrk --root $WORK/mutations --max 40 --jobs 2 --out survivors.tsv --fast cat \"$PROBE/pre\" port.lsrk \"$PROBE/checks\" > replay.lsrk && \"$LASER\" build replay.lsrk --target=wasm32 --lean --wasm-export laser_test_ah_flow --wasm-export laser_test_ah_watch --wasm-export laser_test_ah_lines --wasm-export laser_test_ah_requests --wasm-export laser_test_ah_sha_0 --wasm-export laser_test_ah_sha_1 --wasm-export laser_test_ah_sha_55 --wasm-export laser_test_ah_sha_56 --wasm-export laser_test_ah_sha_64 --wasm-export laser_test_ah_sha_129 --wasm-export laser_test_ah_0 --wasm-export laser_test_ah_1 --wasm-export laser_test_ah_2 --wasm-export laser_test_ah_3 --wasm-export laser_test_ah_4 --wasm-export laser_test_ah_5 --wasm-export laser_test_ah_6 --wasm-export laser_test_ah_7 --wasm-export laser_test_ah_8 --wasm-export laser_test_ah_9 --wasm-export laser_test_ah_10 --wasm-export laser_test_ah_11 --wasm-export laser_test_ah_12 --wasm-export laser_test_ah_13 --wasm-export laser_test_ah_14 --wasm-export laser_test_ah_15 -o tests.wasm && node \"$PROBE/wasm.cjs\" test_ah_flow test_ah_watch test_ah_lines test_ah_requests test_ah_sha_0 test_ah_sha_1 test_ah_sha_55 test_ah_sha_56 test_ah_sha_64 test_ah_sha_129 test_ah_0 test_ah_1 test_ah_2 test_ah_3 test_ah_4 test_ah_5 test_ah_6 test_ah_7 test_ah_8 test_ah_9 test_ah_10 test_ah_11 test_ah_12 test_ah_13 test_ah_14 test_ah_15 --run cat \"$PROBE/pre\" port.lsrk \"$PROBE/checks\" > replay.lsrk && \"$LASER\" test replay.lsrk --json",
+        "exit": 0
+      },
+      {
+        "command": "/Applications/Xcode.app/Contents/Developer/usr/bin/python3 $EXACT3_K/engine/core-products/oracle/seeds.py",
         "exit": 0
       }
     ],
@@ -161,12 +167,36 @@
     "digest.lsrk": "007"
   },
   "lean": {
-    "approved": 224,
-    "residual": 63
+    "approved": 241,
+    "residual": 68
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "controls": {
+    "entries": [
+      "ah_digest",
+      "ah_line",
+      "ah_missing",
+      "ah_request"
+    ],
+    "refused": [
+      "ah_digest",
+      "ah_line",
+      "ah_missing",
+      "ah_request"
+    ],
+    "rust_substitutions": [
+      "ah_digest",
+      "ah_line",
+      "ah_missing",
+      "ah_request"
+    ]
+  },
   "vectors": 22,
-  "comparison": "matched 1000 digests",
+  "comparison": "matched 1000000 digests",
+  "additional": [
+    "matched 1000000 watched paths",
+    "matched 1000000 admission decisions"
+  ],
   "traces": [
     "",
     "cargo::rerun-if-env-changed=EXACT_ANDROID_PLAN\nerror build Hello with exact-android-tool\n",
@@ -180,8 +210,15 @@
     "cargo::rerun-if-env-changed=EXACT_ANDROID_PLAN\ncargo::rerun-if-changed=build.rs/unwatchable-plan\ncargo::rustc-env=EXACT_ANDROID_PLAN_SHA256=709e80c88487a2411e1ee4dfb9f22a861492d20c4765150c0c794abd70f8147c\n",
     "cargo::rerun-if-env-changed=EXACT_ANDROID_PLAN\ncargo::rerun-if-changed=android.plan\ncargo::rustc-env=EXACT_ANDROID_PLAN_SHA256=709e80c88487a2411e1ee4dfb9f22a861492d20c4765150c0c794abd70f8147c\nerror Cargo did not supply OUT_DIR\n"
   ],
+  "entries": [
+    [
+      "tests.lsrk",
+      "complete",
+      26
+    ]
+  ],
   "tests": {
-    "passed": 24,
+    "passed": 26,
     "failed": 0,
     "arms": [
       "native-o3",
@@ -189,7 +226,12 @@
       "pilot"
     ]
   },
-  "wasm": "replayed 24",
-  "mutations": "kmutate: port.lsrk: 165 possible faults, trying 3; unchanged copy passed in 97 s\nkmutate: port.lsrk: 3 seeded, 3 refused, 0 timed out, 0 SURVIVED\n",
+  "wasm": "replayed 26",
+  "mutations": "kmutate: port.lsrk: 238 possible faults, trying 40; unchanged copy passed in 39 s\nkmutate: port.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED\nkmutate: port.lsrk: the fast command refused 40; the whole command ran on the other 0\n",
+  "sweep": {
+    "command": "kmutate $WORK/mutations/port.lsrk --root $WORK/mutations --max 40 --jobs 2 --out survivors.tsv --fast cat \"$PROBE/pre\" port.lsrk \"$PROBE/checks\" > replay.lsrk && \"$LASER\" build replay.lsrk --target=wasm32 --lean --wasm-export laser_test_ah_flow --wasm-export laser_test_ah_watch --wasm-export laser_test_ah_lines --wasm-export laser_test_ah_requests --wasm-export laser_test_ah_sha_0 --wasm-export laser_test_ah_sha_1 --wasm-export laser_test_ah_sha_55 --wasm-export laser_test_ah_sha_56 --wasm-export laser_test_ah_sha_64 --wasm-export laser_test_ah_sha_129 --wasm-export laser_test_ah_0 --wasm-export laser_test_ah_1 --wasm-export laser_test_ah_2 --wasm-export laser_test_ah_3 --wasm-export laser_test_ah_4 --wasm-export laser_test_ah_5 --wasm-export laser_test_ah_6 --wasm-export laser_test_ah_7 --wasm-export laser_test_ah_8 --wasm-export laser_test_ah_9 --wasm-export laser_test_ah_10 --wasm-export laser_test_ah_11 --wasm-export laser_test_ah_12 --wasm-export laser_test_ah_13 --wasm-export laser_test_ah_14 --wasm-export laser_test_ah_15 -o tests.wasm && node \"$PROBE/wasm.cjs\" test_ah_flow test_ah_watch test_ah_lines test_ah_requests test_ah_sha_0 test_ah_sha_1 test_ah_sha_55 test_ah_sha_56 test_ah_sha_64 test_ah_sha_129 test_ah_0 test_ah_1 test_ah_2 test_ah_3 test_ah_4 test_ah_5 test_ah_6 test_ah_7 test_ah_8 test_ah_9 test_ah_10 test_ah_11 test_ah_12 test_ah_13 test_ah_14 test_ah_15 --run cat \"$PROBE/pre\" port.lsrk \"$PROBE/checks\" > replay.lsrk && \"$LASER\" test replay.lsrk --json",
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "cached": false
+  },
   "passed": true
 }

@@ -1,0 +1,21 @@
+{
+  "key": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "files": {
+      "oracle/checks.lsrk": "ada4ddb93bc286aba2d39ab25654f1d8d1807d0f3c1b5d434e7e7688ee613db3",
+      "oracle/config.json": "b4e0b17633cfe7a1e0e47cb193333ef29dd523746609dceea82d9467a3810ac8",
+      "oracle/seeds.tsv": "c0f8ef652b1d6d60cd9192834fd6b053bfe1f63304f3790cd8f419dc38153d8f",
+      "oracle/vectors.lsrk": "be2249adbbd76a378b76795a7fe02a0574fab27af123d4f890f41d2e669ed7b3",
+      "port.lsrk": "7005e0ce1e8f5ed5de28f67a8766990e6c800f8a58f0463aa35ca7e8723a897c",
+      "vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "shared/seeds.py": "8123f9cae915bac67564bab07be291df0e5f35ea7d92e2eda66689aac869ecb2",
+      "shared/wasm.cjs": "e12ba21062e944c833d29a5bb58eecac0603ac2535324ce59b5edc7deeef5ae3"
+    },
+    "run": "cat \"$PROBE/pre\" port.lsrk \"$PROBE/checks\" > replay.lsrk && \"$LASER\" test replay.lsrk --json",
+    "fast": "cat \"$PROBE/pre\" port.lsrk \"$PROBE/checks\" > replay.lsrk && \"$LASER\" build replay.lsrk --target=wasm32 --lean --wasm-export laser_test_ah_flow --wasm-export laser_test_ah_watch --wasm-export laser_test_ah_lines --wasm-export laser_test_ah_requests --wasm-export laser_test_ah_sha_0 --wasm-export laser_test_ah_sha_1 --wasm-export laser_test_ah_sha_55 --wasm-export laser_test_ah_sha_56 --wasm-export laser_test_ah_sha_64 --wasm-export laser_test_ah_sha_129 --wasm-export laser_test_ah_0 --wasm-export laser_test_ah_1 --wasm-export laser_test_ah_2 --wasm-export laser_test_ah_3 --wasm-export laser_test_ah_4 --wasm-export laser_test_ah_5 --wasm-export laser_test_ah_6 --wasm-export laser_test_ah_7 --wasm-export laser_test_ah_8 --wasm-export laser_test_ah_9 --wasm-export laser_test_ah_10 --wasm-export laser_test_ah_11 --wasm-export laser_test_ah_12 --wasm-export laser_test_ah_13 --wasm-export laser_test_ah_14 --wasm-export laser_test_ah_15 -o tests.wasm && node \"$PROBE/wasm.cjs\" test_ah_flow test_ah_watch test_ah_lines test_ah_requests test_ah_sha_0 test_ah_sha_1 test_ah_sha_55 test_ah_sha_56 test_ah_sha_64 test_ah_sha_129 test_ah_0 test_ah_1 test_ah_2 test_ah_3 test_ah_4 test_ah_5 test_ah_6 test_ah_7 test_ah_8 test_ah_9 test_ah_10 test_ah_11 test_ah_12 test_ah_13 test_ah_14 test_ah_15"
+  },
+  "result": "kmutate: port.lsrk: 238 possible faults, trying 40; unchanged copy passed in 39 s\nkmutate: port.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED\nkmutate: port.lsrk: the fast command refused 40; the whole command ran on the other 0\n",
+  "command": "kmutate $WORK/mutations/port.lsrk --root $WORK/mutations --max 40 --jobs 2 --out survivors.tsv --fast cat \"$PROBE/pre\" port.lsrk \"$PROBE/checks\" > replay.lsrk && \"$LASER\" build replay.lsrk --target=wasm32 --lean --wasm-export laser_test_ah_flow --wasm-export laser_test_ah_watch --wasm-export laser_test_ah_lines --wasm-export laser_test_ah_requests --wasm-export laser_test_ah_sha_0 --wasm-export laser_test_ah_sha_1 --wasm-export laser_test_ah_sha_55 --wasm-export laser_test_ah_sha_56 --wasm-export laser_test_ah_sha_64 --wasm-export laser_test_ah_sha_129 --wasm-export laser_test_ah_0 --wasm-export laser_test_ah_1 --wasm-export laser_test_ah_2 --wasm-export laser_test_ah_3 --wasm-export laser_test_ah_4 --wasm-export laser_test_ah_5 --wasm-export laser_test_ah_6 --wasm-export laser_test_ah_7 --wasm-export laser_test_ah_8 --wasm-export laser_test_ah_9 --wasm-export laser_test_ah_10 --wasm-export laser_test_ah_11 --wasm-export laser_test_ah_12 --wasm-export laser_test_ah_13 --wasm-export laser_test_ah_14 --wasm-export laser_test_ah_15 -o tests.wasm && node \"$PROBE/wasm.cjs\" test_ah_flow test_ah_watch test_ah_lines test_ah_requests test_ah_sha_0 test_ah_sha_1 test_ah_sha_55 test_ah_sha_56 test_ah_sha_64 test_ah_sha_129 test_ah_0 test_ah_1 test_ah_2 test_ah_3 test_ah_4 test_ah_5 test_ah_6 test_ah_7 test_ah_8 test_ah_9 test_ah_10 test_ah_11 test_ah_12 test_ah_13 test_ah_14 test_ah_15 --run cat \"$PROBE/pre\" port.lsrk \"$PROBE/checks\" > replay.lsrk && \"$LASER\" test replay.lsrk --json",
+  "witnesses": "026563d4d4efac04c5da53ad60fba58d62a630de1ba52951ea398b605a03283e"
+}
