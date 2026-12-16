@@ -25,6 +25,7 @@ export WALK_BASE="$(cd ../../.. && pwd)/base/snapshot"
 if [[ "$mode" == full && -f "$TMPDIR/evidence.json" ]]; then
     unlink "$TMPDIR/evidence.json"
 fi
+original=$PWD
 stage=$(mktemp -d "$TMPDIR/source.XXXXXXXX")
 cp -R .. "$stage/engine"
 cd "$stage/engine/walk"
@@ -46,5 +47,10 @@ python3 ../oracle/section.py walk "$mode"
 if [[ "$mode" == full ]]; then
     python3 oracle/audit.py
     cp evidence.json "$TMPDIR/"
+    # The lead deletes the evidence snapshot in its disposable group
+    # copy and expects the result there. Never overwrite an existing file.
+    if [[ -n "${ENGINE_SCRATCH:-}" && ! -e "$original/evidence.json" ]]; then
+        cp evidence.json "$original/"
+    fi
     echo "Evidence in $TMPDIR/evidence.json"
 fi

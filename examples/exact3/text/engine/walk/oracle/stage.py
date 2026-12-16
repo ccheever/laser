@@ -68,6 +68,23 @@ def stage(engine):
     stage_walk(engine)
 
 def stage_walk(engine):
+    from run import run, scratch
+    import json
+    api=runpy.run_path(str(folder/"owner.py"))
+    proof=api["build"](run,support)
+    api["link"](run)
+    build=engine.parent/"build.rs"
+    if not build.exists():
+        build.write_text('fn main(){println!("cargo:rustc-link-search=crate={}",env!("TMPDIR"));}\n')
+    (scratch/"walk_owner.json").write_text(json.dumps(proof))
+    # Only widen visibility in scratch to convert compact Cell fields at
+    # the producer boundary. The shared flow and paint adapters stay intact.
+    cells=engine/"items.rs"
+    cells.write_text(cells.read_text()+"""
+impl Cell {
+    pub(crate) fn walk_packed(self) -> u32 { self.ch_and_tag }
+}
+""")
     path=engine/"lines/walk.rs"
     s=path.read_text()
     head=s[:s.index("impl<T> WalkOutcome")]

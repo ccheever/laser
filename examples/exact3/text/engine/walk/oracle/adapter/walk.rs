@@ -1,5 +1,16 @@
 use engine_k as k;
+extern crate te_walk as storage;
 use exact_layout::LayoutUnit as Unit;
+
+// A provider or callback can unwind while the prepared core is borrowed.
+struct WalkLoan(storage::host::Session);
+impl Drop for WalkLoan {
+    fn drop(&mut self) {
+        if std::thread::panicking() {
+            let _ = self.0.close(0, true, &mut [0; 5]);
+        }
+    }
+}
 
 fn index(i: usize) -> u32 {
     i.try_into().expect("prepared u32 index")
@@ -151,20 +162,49 @@ impl PreparedCore {
             settings: &settings,
             filter: offer.filter,
         };
+        let mut store = storage::host::Session::new(1).unwrap();
+        store.create(0).unwrap();
+        for (i, cell) in self.flow.cells.iter().enumerate() {
+            assert!(store.cell(0, index(cell.byte()), index(self.flow.byte(i + 1)),
+                cell.walk_packed(), index(self.flow.source_start(i)), index(self.flow.source_end(i)),
+                index(self.flow.style(i))).unwrap());
+        }
+        for b in &self.breaks {
+            assert!(store.point(0, b.byte, b.kind as u32).unwrap());
+        }
+        assert!(store.open(0, h.cells, h.bytes, h.breaks, j.start, j.mode).unwrap());
+        let mut loan = WalkLoan(store);
+        let store = &mut loan.0;
+        let styles: Vec<u8> = self.styles.iter().map(|style|
+            u8::from(style.overflow_wrap == OverflowWrap::Anywhere)
+            | (u8::from(style.word_break == WordBreak::BreakWord) << 1)).collect();
         let mut q = [0; 12];
         let mut measure = None;
         let mut job = None;
         loop {
             let start = j.start as usize;
             let end = j.cell as usize;
-            let i = j.index as usize;
+            let mut read = |a, b| {
+                let mut dst = [0; 3];
+                assert!(store.read(0, j.phase, a, b, input.filter, &styles, &mut dst).unwrap());
+                dst
+            };
             let mut r = k::TeWalkReply {
                 phase: j.phase,
                 serial: j.serial,
                 ..Default::default()
             };
             match j.phase {
-                0 => return (metrics, line),
+                0 => {
+                    let mut result = [0; 5];
+                    assert!(store.close(0, false, &mut result).unwrap());
+                    assert_eq!(result, [j.start, metrics.line_count, metrics.max_line_width as u32,
+                                        metrics.height as u32, j.estimated]);
+                    [j.start, metrics.line_count, _, _, j.estimated] = result;
+                    metrics.max_line_width = result[2] as i32;
+                    metrics.height = result[3] as i32;
+                    return (metrics, line);
+                }
                 1 => {}
                 2 => on_line(decode(line)),
                 5 | 6 => {
@@ -181,20 +221,12 @@ impl PreparedCore {
                     let m = Measure::new(p, start, j.origin);
                     r.a = index(p.leading(start));
                     r.b = index(m.start);
-                    r.c = index(self.flow.byte(start));
+                    r.c = read(j.start, 0)[0];
                     r.x = self.prefix[m.start];
                     measure = Some(m);
                 }
-                9 => {
-                    r.a = self.breaks[i].byte;
-                    r.b = self.breaks.get(i.wrapping_sub(1)).map_or(0, |b| b.byte);
-                }
-                10 => r.a = self.breaks[i].byte,
-                11 | 20 => match self.filter_break(self.breaks[i], offer.filter) {
-                    Some(b) => (r.a, r.b) = (b.byte, b.kind as u32),
-                    None => r.b = 4,
-                },
-                12 | 21 => r.a = index(self.flow.byte(end)),
+                9 | 10 | 11 | 20 => [r.a, r.b, _] = read(j.index, 0),
+                12 | 21 => r.a = read(j.cell, 0)[0],
                 13 => r.a = p.allowed_with(&point(j), settings.joining) as u32,
                 14 => r.a = index(p.trim_end_at(end)),
                 15 => r.x = self.prefix[j.fit as usize],
@@ -212,13 +244,12 @@ impl PreparedCore {
                 18 => r.a = p.after_hanging_space_with(end, &settings) as u32,
                 19 => r.a = wrap_before_newline(p, start, end, j.used, j.width) as u32,
                 22 => {
-                    r.a = index(p.trim_start_at(start));
-                    r.b = index(p.trim_end_at(end));
+                    let mut trim = [0; 2];
+                    assert!(store.trim(0, j.start, j.cell, index(p.trim_start_at(start)),
+                        index(p.trim_end_at(end)), &mut trim).unwrap());
+                    [r.a, r.b] = trim;
                 }
-                23 => {
-                    r.a = index(self.flow.byte(j.measure as usize));
-                    r.b = index(self.flow.byte(j.fit as usize));
-                }
+                23 => [r.a, r.b, _] = read(j.measure, j.fit),
                 24..=26 => {
                     let run = &self.runs[j.run as usize];
                     r.a = index(run.run.bytes.start);
@@ -233,7 +264,23 @@ impl PreparedCore {
                             j.last_byte
                         };
                         r.c = shaping::joining_run(&run.run) as u32;
-                        r.d = run.safe_at(byte as usize) as u32;
+                        use shaping::SafeBits;
+                        let (tag, bits, words): (u32, u64, &[u64]) = match &run.safe {
+                            SafeBits::AllUnsafe => (0, 0, &[]),
+                            SafeBits::AllSafe => (1, 0, &[]),
+                            SafeBits::Inline(word) => (2, *word, &[]),
+                            SafeBits::Heap(words) => (3, 0, words),
+                        };
+                        let glyphs;
+                        let keys = match &run.clusters {
+                            Some(keys) => keys.as_ref(),
+                            None => {
+                                glyphs = run.glyphs.iter().map(|g| g.cluster).collect::<Vec<_>>();
+                                &glyphs
+                            }
+                        };
+                        r.d = store.safe(0, j.run, tag, bits, words, keys, byte, r.a, r.b)
+                            .unwrap().try_into().unwrap();
                     }
                 }
                 27 => {
@@ -285,18 +332,13 @@ impl PreparedCore {
                             job = None;
                         }
                     }
+                    r.a = store.refit(0, j.start, j.phase, r.a).unwrap().try_into().unwrap();
                 }
-                30 => {
-                    r.a = index(self.flow.byte(start));
-                    r.b = index(self.flow.source_start(start));
-                    r.c = index(self.flow.source_end(end - 1));
-                }
-                31 => {
-                    r.a = index(self.flow.index(line.byte_start as usize));
-                    r.b = index(self.flow.index(line.byte_end as usize));
-                }
+                30 => [r.a, r.b, r.c] = read(j.start, j.cell),
+                31 => [r.a, r.b, _] = read(line.byte_start, line.byte_end),
                 _ => panic!("walk refused"),
             }
+            let previous = metrics.line_count;
             let status =
                 k::te_walk_step(j, &h, input, &r, &mut q, &mut line, &mut metrics).unwrap();
             if status.tag == 3 {
@@ -311,6 +353,10 @@ impl PreparedCore {
                 }
             }
             assert!(status.tag < 3);
+            if status.written != previous {
+                assert!(store.deliver(0, line.cell_start, line.next, line.used,
+                    line.height, j.estimated == 0).unwrap());
+            }
         }
     }
 

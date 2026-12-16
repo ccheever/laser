@@ -6,6 +6,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+if os.environ.get("WALK_ARENA") == "owner":
+    runpy.run_path("oracle/owner_sweep.py", run_name="__main__")
+    sys.exit(0)
+
 root = Path.cwd()
 scratch = root / ("trial_" + sys.argv[1])
 scratch.mkdir()

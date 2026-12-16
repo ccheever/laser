@@ -4,3 +4,5 @@ walk.lsrk	110	< to <=	The target and count are identical at equality. Both retur
 scan.lsrk	129	false to true	This branch has a fit or a prior candidate. A fit ignores both flags and a miss with a prior candidate stops before reading either.
 scan.lsrk	180	> to >=	The extra assignment copies j.cell to j.fit only when the two are already equal.
 resolve.lsrk	81	> to >=	The extra assignment copies j.cell to j.measure only when the two are already equal.
+owner.lsrk	112	false to true	This changes soft. The end cursor enables hyphen painting only when positions and soft are both true. Positions is false.
+owner.lsrk	112	== to !=	The paragraph flag controls only the last hyphen read. This plain projection excludes places and only returns first and fit. Neither changes with the hyphen read.

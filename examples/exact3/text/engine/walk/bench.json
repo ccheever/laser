@@ -12,87 +12,87 @@
   "host": "macOS-27.3-arm64-arm-64bit",
   "ns": [
     [
-      2320416,
-      6942125,
-      2936917
+      2281500,
+      7230458,
+      1858041
     ],
     [
-      1195667,
-      4162542,
-      1188750
+      3809417,
+      7212375,
+      2990292
     ],
     [
-      1293625,
-      3455834,
-      1666417
+      1737834,
+      7053291,
+      1625000
     ],
     [
-      1665542,
-      3476583,
-      1252458
+      1925500,
+      10113584,
+      2442333
     ],
     [
-      1255959,
-      3287875,
-      1221208
+      3057750,
+      5662667,
+      3670000
     ],
     [
-      1181041,
-      3743166,
-      1271583
+      1659042,
+      5690500,
+      1818000
     ],
     [
-      1380959,
-      3278542,
-      1664917
+      1936250,
+      5449959,
+      3002750
     ],
     [
-      1230625,
-      3436292,
-      1235208
+      1633916,
+      7033000,
+      2097041
     ],
     [
-      1179750,
-      3513667,
-      1294417
+      2889542,
+      9331666,
+      1868916
     ],
     [
-      1185583,
-      3826667,
-      1413250
+      1827958,
+      10039750,
+      2783167
     ],
     [
-      1208792,
-      3195625,
-      1267292
+      2651666,
+      5430500,
+      1309125
     ]
   ],
   "peak_live_bytes": [
     [
       16,
-      16,
+      5457,
       16
     ],
     [
       16,
-      16,
+      5457,
       16
     ],
     [
       16,
-      16,
+      5457,
       16
     ]
   ],
   "checksum": 103044,
   "median_ns": [
-    1230625,
-    3476583,
-    1271583
+    1936250,
+    7053291,
+    2097041
   ],
   "median_peak_live_bytes": [
     16,
-    16,
+    5457,
     16
   ],
   "commands": [
@@ -102,8 +102,15 @@
     "rustc --crate-type=rlib --crate-name engine_k --edition=2021 -O -L native=. -l static=engine native/engine.rs -o libengine_k.rlib",
     "$LASER --version",
     "rustc --version",
-    "(cd $TMPDIR/stock && cargo build --release --locked --offline -p exact-text --example walk_time --example walk_memory --message-format=json)",
-    "(cd $TMPDIR/walk && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo build --release --locked --offline -p exact-text --example walk_time --example walk_memory --message-format=json)",
+    "(cd $TMPDIR/stock && cargo build --release --locked --offline -p exact-text --example walk_time --message-format=json)",
+    "(cd $TMPDIR/stock && cargo build --release --locked --offline -p exact-text --example walk_memory --message-format=json)",
+    "$LASER build te_walk.lsrk --owner TeWalkOwner --lean --release --emit-abi te_walk --static-lib libte_walk.a --json",
+    "rustc --crate-type=rlib --crate-name te_walk --edition=2021 -O -L native=. -l static=te_walk te_walk/te_walk.rs -o libte_walk.rlib",
+    "clang -std=c11 -ffp-contract=off -O3 -DTE_OWNER=1 -include $ENGINE/oracle/meter.h -c te_walk/te_walk.c -o walk_meter.o",
+    "ar rcs libwalk_meter.a walk_meter.o",
+    "(cd $TMPDIR/walk && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo build --release --locked --offline -p exact-text --example walk_time --message-format=json)",
+    "rustc --crate-type=rlib --crate-name te_walk --edition=2021 -O -L native=. -l static=walk_meter te_walk/te_walk.rs -o libte_walk.rlib",
+    "(cd $TMPDIR/walk && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR --cfg walk_meter\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR --cfg walk_meter\" cargo build --release --locked --offline -p exact-text --example walk_memory --message-format=json)",
     "./stock_walk_time",
     "./walk_walk_time",
     "./stock_walk_time",

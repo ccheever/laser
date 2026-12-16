@@ -24,7 +24,20 @@ def check(run, commands, staged, flags):
             target.write_text(original)
     anchor = "            let status ="
     assert source.count(anchor) == 1
-    probe = source.replace(anchor, "            #[cfg(test)] record_reply(j, &r, line);\n"+anchor)
+    # The tape records raw provider replies. The owner now applies the
+    # reference's min/max before giving the fit interval to the scan.
+    probe = source.replace(anchor, """
+            #[cfg(test)] {
+                let mut raw=r;
+                if j.phase == 22 {
+                    raw.a=index(p.trim_start_at(start));
+                    raw.b=index(p.trim_end_at(end));
+                    assert_eq!(r.a, raw.a.min(j.cell));
+                    assert_eq!(r.b, raw.b.max(r.a));
+                }
+                record_reply(j, &raw, line);
+            }
+""" + anchor)
     probe += (folder / "transcript.rs").read_text()
     probe += """
 #[test]
@@ -109,7 +122,34 @@ def controls(run, commands, root, flags):
     (scratch/"negative.rs").write_text(binding)
     run("rustc","--crate-type=rlib","--crate-name","engine_k","--edition=2021","-O",
         "-L","native=.","-l","static=engine","negative.rs","-o","libnegative.rlib")
-    env=dict(os.environ,**{k:v.replace("libengine_k.rlib","libnegative.rlib") for k,v in flags.items()})
+    # Exercise the separate storage owner through its actual generated ABI.
+    owner = (scratch/"te_walk/te_walk.rs").read_text()
+    methods = set(re.findall(r"pub fn r#(\w+)\(", owner))
+    assert methods == set(re.findall(r"store\.(\w+)\(", (folder/"adapter/walk.rs").read_text())) - {"create"}
+    for method in sorted(methods):
+        name = "owner_"+method
+        names.add(name)
+        failure = {"safe":"1-value", "refit":"-1"}.get(method, "false")
+        before = """
+        if std::env::var("TE_MISSING").as_deref()==Ok("NAME") {
+            eprintln!("BYPASSED NAME");
+            return Err(Error::Refused);
+        }
+""".replace("NAME",name)
+        after = """
+        if std::env::var("TE_CORRUPT").as_deref()==Ok("NAME") {
+            eprintln!("CORRUPTED NAME");
+            return Ok(WRONG);
+        }
+""".replace("NAME",name).replace("WRONG",failure)
+        pattern = r"(?ms)(^    pub fn r#"+method+r"\([^\n]+\{\n)(.*?^        status\(.*?\)\?;)"
+        owner, n = re.subn(pattern, lambda m:m[1]+before+m[2]+after, owner)
+        assert n==1
+    (scratch/"bad_owner.rs").write_text(owner)
+    import runpy
+    runpy.run_path(str(folder/"owner.py"))["link"](run,"bad_owner.rs",output="libbad_owner.rlib")
+    env=dict(os.environ,**{k:v.replace("libengine_k.rlib","libnegative.rlib") +
+        " --extern te_walk="+str(scratch/"libbad_owner.rlib") for k,v in flags.items()})
     log=run("cargo","test","--offline","--locked","--no-run","--message-format=json",
             "-p","exact-text","--lib",cwd=root,env=env)
     entries = [json.loads(l) for l in log.splitlines() if l.startswith("{")]

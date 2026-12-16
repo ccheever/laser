@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 
 import groups
+import owner
 import seams
 import stage
 from assemble import link_contracts
@@ -20,13 +21,16 @@ def checksum(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def inputs(arena):
+def inputs(name):
     paths = [here / name for name in stage.support] + groups.members("walk")
     paths += [oracle / name for name in ("stage.py","mutant.py","sweep.sh","replay.lsrk")]
     paths += [here/"oracle"/name for name in ("section.py","assemble.py","groups.py","run.py","wasm.mjs","test_report.py")]
     paths += [root/"join.txt"] + [here/name/"join.txt" for name in stage.dependencies]
     paths += [oracle/"vectors"/(name+".bin") for name in stage.probes]
-    if arena:
+    if name=="owner":
+        paths.extend([root/"owner.lsrk",oracle/"owner_cases.rs",oracle/"owner.py",oracle/"owner_sweep.py"])
+        paths.extend(here/path for path in owner.shared)
+    if name=="arena":
         paths.extend([root/"arena.lsrk", oracle/"arena_test.lsrk"])
         paths.extend(here / name for name in stage.arena_support)
     return {str(p.relative_to(here)):checksum(p) for p in paths}
@@ -42,14 +46,20 @@ def sweeps(pin, refresh=()):
     for file in groups.members("walk",native=True):
         name=file.stem
         path=folder/(name+".tsv")
-        data=dict(compiler=pin,inputs=inputs(name=="arena"))
+        data=dict(compiler=pin,inputs=inputs(name))
         if path.exists(): data["report"]=checksum(path)
-        if name == "arena" and name not in refresh:
-            # This earlier sweep ran only the retained visitor test. Preserve
-            # the original pin and full input manifest, including its join.
+        historical = name != "owner" and name not in refresh
+        if historical:
+            # The seams update leaves the earlier four implementations and
+            # their tests intact. Keep the original manifests and pins.
             data = old[name]
             assert checksum(path) == data["report"]
-            for item in ["walk/arena.lsrk", "walk/oracle/arena_test.lsrk", *stage.arena_support]:
+            retained = ["walk/"+file.name]
+            if name == "arena":
+                retained += ["walk/oracle/arena_test.lsrk", *stage.arena_support]
+            else:
+                retained += [k for k in data["inputs"] if k.endswith((".lsrk",".bin","join.txt"))]
+            for item in retained:
                 assert checksum(here/item) == data["inputs"][item], item
         elif name not in refresh:
             assert data == old[name], "refresh mutated inputs for " + name
@@ -61,7 +71,7 @@ def sweeps(pin, refresh=()):
             if row["result"]=="SURVIVED":
                 survivors.add((file.name,row["line"],row["was"]+" to "+row["became"]))
         new[name]=data
-        result[name]=dict(refused=sum(r["result"]=="refused" for r in rows),
+        result[name]=dict(historical=historical,refused=sum(r["result"]=="refused" for r in rows),
                           total=len(rows),sha256=data["report"], compiler=data["compiler"], command="bash oracle/sweep.sh "+name)
     with (root/"mutation-survivors.tsv").open() as f:
         expected={(r["file"],r["line"],r["change"]) for r in csv.DictReader(f,delimiter="\t") if r["reason"]}
@@ -73,7 +83,7 @@ def sweeps(pin, refresh=()):
 
 def arena_checks():
     source = "\n".join(groups.fragment(here / path) for path in stage.support+stage.arena_support)
-    source += "\n"+"\n".join(groups.fragment(path) for path in groups.members("walk",native=True))+"\n"
+    source += "\n"+"\n".join(groups.fragment(path) for path in [*groups.members("walk"),root/"arena.lsrk"])+"\n"
     source = link_contracts(source)
     (scratch/"arena.lsrk").write_text(source)
     proof = {t:seams.verify(run,laser,"arena.lsrk",t) for t in ("native64","wasm32")}
@@ -118,6 +128,13 @@ def main():
         data["base_snapshot"]=newest
         print("base",newest)
     data["rungs"]["2"]["sweeps"]=sweeps(pin)
+    proof=json.loads((scratch/"walk_owner.json").read_text())
+    run("rustc","--edition=2021","-O","-L","native=.","-l","static=te_walk",
+        oracle/"owner_cases.rs","-o","owner_cases")
+    offset_cases=int(run("./owner_cases"))
+    assert offset_cases==data["rungs"]["2"]["vectors"]["advance"]
+    data["rungs"]["1"]["owner"]=dict(approved=proof["approved"],residual=proof["total"]-proof["approved"],
+                                         sha256=checksum(scratch/"te_walk.lsrk"),offset_cases=offset_cases)
     data["rungs"]["1"]["retained"]=arena_checks()
     with (here/"GROUPS.tsv").open() as f:
         order=[r["group"] for r in csv.DictReader(f,delimiter="\t")]

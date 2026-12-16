@@ -13,3 +13,8 @@ for target, output in (("native64", ["--emit-abi", "native"]), ("wasm32", ["-o",
     subprocess.run([os.environ["LASER"], "build", "engine.lsrk", "--release", "--lean",
                     "--target=" + target, *output], cwd=scratch, check=True)
     print("Built", target, "without RUST_TREE")
+
+import owner
+def invoke(*args):
+    return subprocess.check_output(args, cwd=scratch, text=True)
+print("Native storage owner",owner.build(invoke,stage.support))
