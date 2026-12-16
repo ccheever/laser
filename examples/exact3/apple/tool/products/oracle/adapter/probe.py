@@ -12,7 +12,12 @@ def probe(work,tree):
     # Route one entry back to the exact Rust module under a test-only switch.
     entries=['build','build_app','build_app_from','build_image_field_probe','build_resident',
              'build_resident_from','compile_app','compile_app_from','app_product','app_product_at','product_directory']
-    for name in entries:
+    from adapter.controls import instrument, check_altered
+    api=[name for name in re.findall(r'pub(?:\(super\))? fn (\w+)\(',adapter) if name not in ['bytes','default_app','tag']]
+    if set(api)!=set(entries): raise ValueError(('unprobed adapter entry',api))
+    instrument(work,api)
+    adapter=adapter.replace('/abi/products.rs','/probe_bindings.rs')
+    for name in api:
         match=re.search(r'pub(?:\(super\))? fn '+name+r'\((.*?)\) -> [^{]+\{',adapter,re.S)
         if not match: raise ValueError(name)
         args=re.findall(r'(?:^|,)\s*(\w+)\s*:',match[1])
@@ -34,12 +39,14 @@ def probe(work,tree):
     env=dict(os.environ,PRODUCTS_LIB=str(work),RUST_TREE=str(tree),
         EXACT_HOURLY_PRODUCTS='/private',EXACT_HOURLY_SHARED_PRODUCTS='')
     env.pop('BYPASS',None)
+    env.pop('ALTER_RETURN',None)
     env.pop('DENY_ROOT',None)
     subprocess.run(['rustc','--edition=2021','probe.rs','-L','.','-lstatic=products'],cwd=work,env=env,check=True)
     rows=[line.split('\t') for line in Path('oracle/entries.tsv').read_text().splitlines()]
     rows.append(['10','0','0','hello','/private/hello'])
     trace=work/'probe.calls'
     refused=[]
+    altered=[]
     for row in rows:
         name=entries[int(row[0])]
         for bypass in ([False,True] if name not in refused else [False]):
@@ -54,7 +61,10 @@ def probe(work,tree):
                 refused.append(name)
             elif 'at_'+name not in calls:
                 raise ValueError('K missing '+name)
-    assert refused==entries
+            elif name not in altered:
+                check_altered(work,['./probe',*row[:4]],child,name,result,trace)
+                altered.append(name)
+    assert refused==altered==entries
     paths=Path('oracle/paths.tsv').read_text().splitlines()
     denied=0
     for line in paths:
@@ -72,4 +82,4 @@ def probe(work,tree):
         got=subprocess.check_output(['./probe','11','0','0',bytes.fromhex(app)],env=child,cwd=work)
         assert got==expected,(line,got)
     assert 0<denied<len(paths)
-    return dict(rows=len(rows),bypasses_refused=refused,path_trials=len(paths),root_forbidden=denied)
+    return dict(rows=len(rows),bypasses_refused=refused,altered_returns_detected=altered,path_trials=len(paths),root_forbidden=denied)
