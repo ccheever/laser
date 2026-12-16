@@ -101,6 +101,17 @@ all three arms, no fuel exhaustion, nonempty tests and consistent counts.
 A seeded change must produce an actual failed test. Entry errors and
 timeouts cannot count as mutation refusals.
 
+### Clean export outcome
+
+The [new evidence](evidence.json) records 1,540 fixed cases on all
+three K arms and Wasm, 74 extra boundary tests with 19 also on Wasm,
+and 157 rejected changes. All 119 adapter sites ran. Stock and adapted
+Rust failed the same six tests at graphics device discovery. The check
+wrote evidence and exited 1. The adapter passed 46 regular tests, seven
+ignored tests run explicitly and all 51 dependent tests. The full
+[comparison](research.md#verification-on-3214567e) includes the
+updated Lean counts and compiler-independent frame hashes.
+
 ## Update 6 follow-up
 
 The sections below this update describe the earlier audit runs. The
