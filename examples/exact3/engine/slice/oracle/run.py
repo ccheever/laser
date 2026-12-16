@@ -206,6 +206,11 @@ def main():
     print(module, cases, "passed", flush=True)
     phase="generated_inputs"
     generated()
+    loans = dest / "loans"
+    run("rustc", "--edition=2021", "-O", "oracle/loans.rs", "-Lnative="+str(dest),
+        "-lstatic="+module, "-o", loans)
+    report[phase]["field_bytes"] = int(run(loans).stdout)
+    assert report[phase]["field_bytes"] > 2 * 65536
     phase="integration"
     from adapter.integrate import integrate
     report[phase]={}

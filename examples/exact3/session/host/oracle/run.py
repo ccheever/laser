@@ -198,7 +198,7 @@ def main():
     frozen = Path("oracle/vectors.txt")
     assert frozen.read_text()==data, "Rust vectors changed"
     vectors=cases
-    data+="\n"+Path("oracle/private.lsrk").read_text()
+    data+="\n"+Path("oracle/private.lsrk").read_text()+"\n"+Path("oracle/guards.lsrk").read_text()
     cases=data.count("pub fn test_")
     suite = dest/"suite.lsrk"
     suite.write_text(src.read_text()+"\n"+data)
@@ -210,6 +210,11 @@ def main():
     print(module, cases, "passed", flush=True)
     phase="generated_inputs"
     generated()
+    loans = dest / "loans"
+    run("rustc", "--edition=2021", "-O", "oracle/loans.rs", "-Lnative="+str(dest),
+        "-lstatic="+module, "-o", loans)
+    report[phase]["field_bytes"] = int(run(loans).stdout)
+    assert report[phase]["field_bytes"] > 2 * 65536
     phase="integration"
     os.environ["TMPDIR"] = socket_tmp if len(os.fsencode(socket_tmp)) <= 55 else "."
     from adapter.integrate import integrate

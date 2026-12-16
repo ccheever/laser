@@ -429,7 +429,7 @@ def integrate(cargo,workspace,tree,crate,dest,report):
             for name,answer in skips[f]:
                 code=fault(code,name,answer)
             if f is edit_timing:
-                site = "row.truncate(n as usize);"
+                site = "row = fields.expand(&row);"
                 assert code.count(site)==1
                 code=code.replace(site,site+"""
                     if let Some(p)=std::env::var_os("LANE_ROWS"){

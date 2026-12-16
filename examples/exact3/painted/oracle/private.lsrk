@@ -256,3 +256,17 @@ pub fn test_painted_order_allocation() -> bool:
 	var dst: FixedArray[u8, 8]=fixed_new()
 	if painted_project(revision: 1, full: true, rows: b"", pool: b"", colour: b"", edit order: short, edit dst: dst.as_mut_slice())!= -4294967298: return false
 	return painted_project(revision: 1, full: true, rows: b"", pool: b"", colour: b"", edit order: exact, edit dst: dst.as_mut_slice())==8
+
+pub fn test_painted_parts() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 4]=fixed_new()
+	var short: FixedArray[u8, 3]=fixed_new()
+	if painted_part(s: b"\xf0\x9f\x8c\x8e", quoted: true, edit dst: short.as_mut_slice())!= -1: return false
+	if painted_part(s: b"\xff", quoted: false, edit dst: dst.as_mut_slice())!= -1: return false
+	if painted_part(s: b"\xff", quoted: true, edit dst: dst.as_mut_slice())!= -1: return false
+	if painted_part(s: b"\n", quoted: true, edit dst: short.as_mut_slice())!= -1: return false
+	if painted_part(s: b"abcd", quoted: false, edit dst: short.as_mut_slice())!= -1: return false
+	if painted_part(s: b"\n", quoted: true, edit dst: dst.as_mut_slice())!=4: return false
+	if dst[0]!=34 or dst[1]!=92 or dst[2]!=110 or dst[3]!=34: return false
+	if painted_part(s: b"@abc", quoted: false, edit dst: dst.as_mut_slice())!=4: return false
+	return dst[0]==64 and dst[3]==99
