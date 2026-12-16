@@ -10,7 +10,8 @@ replay borrows a single word and the production clock function edits it.
 The real stateful graph and publication still require the integration run.
 
 The portable suite ran three traces, 46 calls, with four refused edits.
-Lean approved 53 of 55 sites. The benchmark extracts the exact advance
+A fourth test rejects incorrect prior, result and final values.
+Lean approved 59 of 61 sites. The benchmark extracts the exact advance
 method, with state absent, and links the release K scalar ABI. Nine paired
 runs agree on the status and time checksum. Peak process memory includes
 the driver and shared libraries. Large scheduling variation precludes a
@@ -41,72 +42,104 @@ from the lead's copy. No production implementation or local stand-in.
 
 ## Limits and results
 
-The portable graph results below count the full optimized, forced-check
-and Pilot comparison once per test. The Wasm node runner repeats each.
-Both verification and Wasm builds gave the same Lean counts.
+Each portable test ran through optimized and forced-check native code,
+Pilot and a separate Wasm replay. Both verification and Wasm builds
+reported the same Lean counts. The final column counts deliberate edits
+to provider bodies for which a completed test run failed.
 
-| Graph | Tests passed | Lean approved / total | Seeded edits refused |
+| Graph | Tests passed | Lean approved / total | Edits rejected |
 |---|---:|---:|---:|
-| Clock | 3 | 53 / 55 | 4 |
+| Clock | 4 | 59 / 61 | 4 |
+| Boot and action bounds | 1 | 150 / 150 | 8 |
 | Store | 1 | 124 / 134 | 3 |
-| Forged router and two dependency tests | 3 | 3849 / 4514 | 2 |
-| Session traces | 83 | 441 / 637 | 10 |
+| Forged router and two dependency tests | 3 | 3,850 / 4,514 | 2 |
+| Session traces and two controls | 85 | 575 / 764 | 12 |
 
-Portable projections have uneven depth. The forward slot alias and
-allocation-free due-item fixtures emit only mount decisions. They run
-through the native session adapter with their original assertions. The
-book, graph aliasing and Rust allocator still determine their outcomes.
-The clock limit also emits only mounts in that projection and has a
-separate bitwise replay. The primitive write observer covers only the
-event, settings and trap cases to avoid allocating in measured turns.
-Signal equality checks actual order. Isolating each row during portable
-replay does not demonstrate cross-turn persistence. The native run keeps
-the real owners alive.
+The native primitive write library reported 99 of 165 sites. The
+regions library reported 71 of 96. The timer, live and session owner
+builds use --lean but print no site counts. The suite checks the
+version 2 test report, complete entries and the count returned by Node.
 
-No group-local production file exists for a kmutate sweep. The seeds edit
-the actual provider bodies in scratch. Each mutated test entry must run
-to completion and fail a test. No compiler failure counts as a kill.
-Native owner builds with --lean give no per-owner site counts.
+The portable replay of the forward slot alias and allocation-free
+due-item cases sees only the mount decision. The clock case also has
+a separate bitwise replay. The primitive write observer samples event,
+settings and trap cases to avoid allocating in measured turns. The
+ordered trace comparison preserves multiplicity. Individual portable
+rows have independent scratch state. The native overlay keeps the owners
+alive and exercises the original assertions over the real graph, book
+and allocator. Neither the Rust harness nor any provider earns a
+production coverage row here.
 
-Two cases remain Rust-only. See NOTES.md for the missing style providers
-and host layout assertion. The observed and mounted runs use temporary
-probes in the program under test. The package control uses the unmodified
-crate and the integration run removes all probes before applying only
-the published adapter. All eleven test paths are byte-checked in each
-copy. The pinned census fails at line 1 in both package runs with equal
-output bytes. No ledger was regenerated.
+## Refusal coverage
 
-The nine measured pairs have median K/Rust time ratio 1.962 and both
-median peak resident sizes are 1,654,784 bytes. This is a stateless clock
-microbenchmark. The cost of the retained session graph is unmeasured.
-One earlier prototype used a shared Cargo target for two work trees.
-The resulting stale artifacts and missing test binaries invalidated it.
-Each overlay now has its own target. The first Wasm router frame was
-82,496 bytes. Reducing its temporary heap to 8,192 words kept the same
-coverage inside the default frame limit.
+The 18 boot inputs cross signed zeros, subnormals, the last exact
+clock, its successor and nonfinite values with and without the metric
+column. A bad clock wins over a missing column. The replay checks each
+error byte, exact capacity and one byte short. The empty K clock slice
+wins over a nonfinite delta without changing the sentinel. Nine action
+inputs cover unknown ids at the extent and u32 maximum, unknown ids
+with wrong arity, too few, too many and the valid call. The store
+fixture retains the wrong type, oversized list, no-op, refusal and
+successful save. The graph and transaction tests keep their original
+Rust panic assertions. This assignment has no production panic body.
 
-## Reproduction notes
+The generated extension adds a boolean slot to the event contract.
+It passes 1,000,000 reproducible values of depth up to six to Rust
+check_value and to K using the same serialized input. Destinations
+are number, bool and string. Values include option, list and record
+mismatches, nonfinite inputs, signed zeros and multibyte strings. K
+checks the candidate against the primitive type. Rust encodes the
+input. This comparison covers writes and makes no general parser claim.
+Three additional strings have 67,108,863, 67,108,864 and 67,108,865
+bytes. K accepts the first two and returns the string limit error
+for the third. The portable test replays the real length header and
+write verdict. Across all 1,000,003 inputs Rust and K agreed on 126,382
+accepted, 851,155 wrong type, 22,465 nonfinite and one over limit.
 
-The initial run collected the Rust projections, portable suites, stock
-packages and owner overlay in separate scratch directories with matching
-pins. The result compiler checked the exact test names, committed inputs,
-observed calls and both census files. The default driver does these steps
-in sequence in one scratch directory. The standalone replay was rerun
-without RUST_TREE. Code and line counts exclude compiler output.
+## Faults
 
-Two copied location sources end in an empty line. The full Git whitespace
-check reports codec.lsrk line 227 and model.lsrk line 325. All 36 selected
-files compare byte-for-byte with engine/core-route. Preserve the snapshot.
+The full driver requires native returns from 15 projected session
+entries. It omits each entry in a separate test process and checks
+that the affected case is missing those returns. Some default replies
+still satisfy the Rust assertion, so the completed-call counts matter.
+Three further adapter faults skip launch, settings save and image
+reads. The original budget, store and guard-switch assertions detect
+them. Bypassing the direct primitive write check also fails at the
+oversized boundary. These 19 controls are independent of the 29
+deliberate source edits above.
 
-## Integration
+There are no local production K files. The three K helper templates
+were swept with kmutate in copies of core-plan. Early survivors prompted
+negative cases for clock state, mount and dispatch, tentative and final
+time, individual router outcomes and oversized writes. The recorded
+sweeps cover the final templates. The merged session provider produces
+the same selected test code. Of 98 changes, 75 commands returned
+nonzero and 23 survived. None timed out. A nonzero kmutate result
+can include a compiler rejection. The separate deliberate edits count
+only test failures. See mutation-manifest.json for pins, hashes and
+commands, mutation-results.tsv for every outcome and
+mutation-survivors.tsv for the reasoning about each equivalent outcome
+on these fixed fixtures.
 
-All 86 assigned Rust tests passed in the original and adapted package
-runs. The full exact-core-plan results matched test for test, with 457
-passing and app_and_declared_fixture_plans failing at tests/census.rs
-line 344. Both copies wrote identical census bytes. The failure says
-"census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before
-updating the ledger". Each exact-core-cost run passed 35 with 17 ignored.
-The adapter seeds for launch, settings save and skipped image reads failed
-the expected budget, store and guard-switch assertions with "skipped
-launch", "left: []" and "left: [0]" respectively. The integration check
-returns 1 because of the package failure. No file attains rung 3.
+## Reproduction
+
+The clean checks used git archive and compared SHA-256 lists of every
+group file before and after execution. The replay also unsets RUST_TREE.
+Both modes run with KPORT and LANE_ROOT unset after sourcing the tools.
+The host here is macOS arm64. Linux x86-64 was unavailable. The driver
+uses a fresh Cargo target for each overlay, optionally copying cached
+debug artifacts on Darwin. A failed clone falls back to a fresh build.
+An early shared-target trial reused stale artifacts. See BLOCKERS.md.
+
+The optimized stateless clock baseline uses nine alternating pairs
+of 700,000 calls. The median paired K/Rust time ratio was 1.850 and
+both median peak resident sizes were 1,654,784 bytes. Each pair agreed
+on its checksum. The large timing variation limits interpretation.
+This measures the clock in isolation. The serial cost test separately
+measures the first retained revision.
+
+The initial Wasm router frame exceeded 65,536 bytes. The router now
+uses 8,192 heap words. All 36 copied files compare byte for byte with
+engine/core-route. Two unchanged location sources end in an empty line,
+reported by git diff --check at codec.lsrk line 227 and model.lsrk
+line 325. The snapshot preserves those bytes.
