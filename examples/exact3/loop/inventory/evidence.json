@@ -5,18 +5,18 @@
   "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "harvest": "cargo test --locked --offline -p exact-loop --lib inventory_vectors -- --exact",
-  "vectors": 168,
+  "vectors": 179,
   "test": "laser test replay.lsrk --json",
-  "passed_per_arm": 188,
+  "passed_per_arm": 208,
   "native": {
     "command": "laser build inventory.lsrk --release --lean --emit-abi abi --static-lib libinventory.a --json",
-    "approved": 1264,
-    "residual": 986
+    "approved": 1444,
+    "residual": 1205
   },
   "wasm32": {
     "command": "laser build inventory.lsrk --release --lean --target=wasm32 -o inventory.wasm --json",
-    "approved": 1264,
-    "residual": 986,
+    "approved": 1444,
+    "residual": 1205,
     "run": "node oracle/wasm.js inventory.wasm oracle/vectors.json",
     "vectors": 133
   },
@@ -28,7 +28,8 @@
   },
   "overlay": {
     "original": {
-      "cargo test --locked --offline -p exact-loop --lib -- tests::lock:: tests::work_law:: --test-threads=2": [
+      "cargo test --locked --offline -p exact-loop --lib -- tests::lock:: tests::work_law:: the_implementation_key_tracks_compiled_inputs --test-threads=2": [
+        "tests::build_directory::the_implementation_key_tracks_compiled_inputs",
         "tests::lock::cargo_inputs_read_all_manifests_and_locks_and_reuse_after_source_edits",
         "tests::lock::lock_versions_select_dependents_but_not_unrelated_units_and_comments_select_none",
         "tests::lock::lockfiles_excess_work_seed_runs_cargo_twice",
@@ -49,7 +50,8 @@
       ]
     },
     "adapted": {
-      "cargo test --locked --offline -p exact-loop --lib -- tests::lock:: tests::work_law:: --test-threads=2": [
+      "cargo test --locked --offline -p exact-loop --lib -- tests::lock:: tests::work_law:: the_implementation_key_tracks_compiled_inputs --test-threads=2": [
+        "tests::build_directory::the_implementation_key_tracks_compiled_inputs",
         "tests::lock::cargo_inputs_read_all_manifests_and_locks_and_reuse_after_source_edits",
         "tests::lock::lock_versions_select_dependents_but_not_unrelated_units_and_comments_select_none",
         "tests::lock::lockfiles_excess_work_seed_runs_cargo_twice",
@@ -69,34 +71,181 @@
         "lockfiles_refuse_every_stale_manifest_without_writing_and_allow_unused_packages"
       ]
     },
+    "implementation_key": "b25938b759f5a433c22362d1ea1c6d501ba431eb025f04c53b284fa5418a53f1",
+    "ignored": "tests::work_law::real_repository_inventory_counts",
     "contract": "inventory_contract",
     "bypasses": [
       "lo_inventory_blob",
       "lo_inventory_capture",
       "lo_inventory_content",
       "lo_inventory_digest",
+      "lo_inventory_format_error",
       "lo_inventory_graph",
       "lo_inventory_input",
       "lo_inventory_listing",
       "lo_inventory_project",
-      "lo_inventory_snapshot",
       "lo_inventory_stat",
       "lo_inventory_step",
       "lo_inventory_store",
       "lo_inventory_tracked",
-      "lo_inventory_tree_entry",
       "lo_inventory_under",
       "lo_inventory_validate"
     ]
   },
   "rung3": {
     "claimed": false,
-    "reason": "No dependent crate at the reference pin"
+    "command": "cargo metadata --offline --locked --no-deps --format-version 1",
+    "dependents": [],
+    "reason": "Group overlay only"
   },
   "mutations": {
     "command": "laser test mutants.lsrk --json",
-    "refused": 45,
+    "refused": 69,
     "faults": [
+      [
+        "format_error",
+        "unknown variant ",
+        "unknown_variant ",
+        169
+      ],
+      [
+        "format_error",
+        "unknown field ",
+        "unknown_field ",
+        168
+      ],
+      [
+        "format_error",
+        "tag==3",
+        "tag==2",
+        178
+      ],
+      [
+        "format_error",
+        "start:5",
+        "start:4",
+        173
+      ],
+      [
+        "format_error",
+        "if end==0",
+        "if end!=0",
+        "format_error_guards"
+      ],
+      [
+        "io",
+        "input.read_u64_le(0)==2",
+        "input.read_u64_le(0)==1",
+        "cache_visitor"
+      ],
+      [
+        "index",
+        "if next==0: s[21]",
+        "if true: s[21]",
+        "walk_grow"
+      ],
+      [
+        "walk",
+        "s[6]>as_u64(b.len)",
+        "s[6]>=as_u64(b.len)",
+        "walk_grow"
+      ],
+      [
+        "check_links",
+        "if other==0: return",
+        "if other!=0: return",
+        "link_order"
+      ],
+      [
+        "snapshot_begin",
+        "if kind==1",
+        "if kind==2",
+        "clean"
+      ],
+      [
+        "sync",
+        "if stage==29",
+        "if stage==28",
+        "materialize"
+      ],
+      [
+        "sync",
+        "if stage==26:\n\t\tif r[2]!=0",
+        "if stage==26:\n\t\tif true",
+        "materialize"
+      ],
+      [
+        "lock_drive",
+        "s[6]>0xffffffff: return lo_inventory_finish(edit s:,code:3,start:0,size:0)\n\t\tif s[6]>as_u64(b.len): return lo_inventory_request(edit s:,op:1,stage:43",
+        "false: return lo_inventory_finish(edit s:,code:3,start:0,size:0)\n\t\tif s[6]>as_u64(b.len): return lo_inventory_request(edit s:,op:1,stage:43",
+        "lock_size"
+      ],
+      [
+        "lock_drive",
+        "s[6]>as_u64(b.len): return lo_inventory_request(edit s:,op:1,stage:43",
+        "s[6]>=as_u64(b.len): return lo_inventory_request(edit s:,op:1,stage:43",
+        "lock_size"
+      ],
+      [
+        "locks",
+        "if stage==43: return",
+        "if false: return",
+        "lock_size"
+      ],
+      [
+        "step",
+        "state[39]!=as_u64(operation) or state[0]==0",
+        "state[39]!=as_u64(operation) and state[0]==0",
+        "growth_error"
+      ],
+      [
+        "step",
+        "state[9]>as_u64(bytes.len)",
+        "state[9]>=as_u64(bytes.len)",
+        "cache_read"
+      ],
+      [
+        "step",
+        "reply[5]>as_u64(bytes.len)",
+        "reply[5]>=as_u64(bytes.len)",
+        "cache_read"
+      ],
+      [
+        "build_drive",
+        "s[6]>0xffffffff: return lo_inventory_finish(edit s:,code:3,start:0,size:0)\n\tif",
+        "s[6]>=0xffffffff: return lo_inventory_finish(edit s:,code:3,start:0,size:0)\n\tif",
+        "build_growth"
+      ],
+      [
+        "build_drive",
+        "s[6]>as_u64(b.len): return lo_inventory_request(edit s:,op:1,stage:53",
+        "s[6]>=as_u64(b.len): return lo_inventory_request(edit s:,op:1,stage:53",
+        "build_growth"
+      ],
+      [
+        "build_drive",
+        "s[6]>as_u64(b.len): return lo_inventory_request(edit s:,op:1,stage:53",
+        "false: return lo_inventory_request(edit s:,op:1,stage:53",
+        "build_growth"
+      ],
+      [
+        "build_reply",
+        "as_u64(b.len)<s[6]",
+        "as_u64(b.len)<=s[6]",
+        "build_growth"
+      ],
+      [
+        "push_file",
+        "if prev==0",
+        "if prev!=0",
+        141
+      ],
+      [
+        "build_finish",
+        "cargo:rustc-env",
+        "cargo:rustc-end",
+        141
+      ],
       [
         "find_lock",
         "end<stop and",
