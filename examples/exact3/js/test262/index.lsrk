@@ -1,0 +1,60 @@
+from "shared.lsrk" import T262Span, T262Row, T262Index
+
+// Sorted dictionary of UTF-8 byte keys. The lower bound is also the
+// insertion point. The high word is the tag or zero for absence.
+@export_abi
+pub fn t262_search(edit rows: Slice[T262Row],data,key: Slice[u8],size: u32) -> u64:
+	facets fuel
+	requires size<=rows.len
+	var lo: u32=0
+	var hi=size
+	while lo<hi:
+		let mid=lo+((hi-lo)/2)
+		let span=rows[mid].key
+		let s=data.take(span.hi).tail(span.lo)
+		var less=s.len<key.len
+		var same=s.len==key.len
+		for j in 0..<s.len:
+			if j>=key.len: break
+			if s[j]==key[j]: continue
+			less=s[j]<key[j]
+			same=false
+			break
+		if same: return (as_u64(rows[mid].tag)<<32)|as_u64(mid)
+		if less: lo=mid+1
+		else: hi=mid
+	return as_u64(lo)
+
+// Event 1/2 publishes ESM/JSON. First broken fixture (3) and first
+// unresolved import (4) are retained separately. Only the initialized
+// prefix of each loan is live. A retry leaves all three unchanged.
+@export_abi
+pub fn t262_publish(edit state: T262Index,edit rows: Slice[T262Row],edit data: Slice[u8],key: Slice[u8],event: u32) -> u32:
+	facets fuel
+	requires state.size<=rows.len and state.used<=data.len
+	if event<1 or event>4: return 3
+	if event==3 and state.broken.hi!=0: return 0
+	if event==4 and state.unresolved.hi!=0: return 0
+	var at: u32=0
+	if event<3:
+		let found=t262_search(edit rows:,data:data.take(data.len),key:,size:state.size)
+		at=as_u32(found)
+		if (found>>32)!=0:
+			let old=rows[at]
+			rows[at]=T262Row(key:old.key,tag:old.tag|event)
+			return 0
+		if state.size==rows.len: return 1
+	if key.len>data.len-state.used: return 2
+	let span=T262Span(lo:state.used,hi:state.used+key.len)
+	for i in 0..<key.len: data[state.used+i]=key[i]
+	if event==3: state.broken=span
+	if event==4: state.unresolved=span
+	if event<3:
+		var j=state.size
+		while j>at:
+			rows[j]=rows[j-1]
+			j=j-1
+		rows[at]=T262Row(key:span,tag:event)
+		state.size+=1
+	state.used=span.hi
+	return 0

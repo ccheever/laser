@@ -25,7 +25,7 @@ fn drive(steps: usize, v: &[i64]) {
         .unwrap());
     assert!(s.options(0, v[8] as u8, 0, v[9] as u8, 0, v[0]).unwrap());
     let mut pos = 11 + count * 10;
-    let mut r = [0; 5];
+    let mut r = [0; 6];
     for j in 0..steps {
         let mut line = [-1i64];
         let mut data = [0; 14];
@@ -61,6 +61,7 @@ fn drive(steps: usize, v: &[i64]) {
                 0,
                 v[10].try_into().unwrap(),
                 &data,
+                2,
                 delta,
                 cyclic,
                 refused,

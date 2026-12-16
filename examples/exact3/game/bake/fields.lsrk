@@ -1,0 +1,8 @@
+pub record GbStore:
+	count: u32
+	used: u32
+
+pub record GbEntry:
+	group: u32
+	at: u32
+	size: u32

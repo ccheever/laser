@@ -425,6 +425,35 @@
           "Pilot"
         ],
         "mutated_failures": 1
+      },
+      "grouped": {
+        "verified": {
+          "native64": {
+            "approved": 366,
+            "residual": 311
+          },
+          "wasm32": {
+            "approved": 366,
+            "residual": 311
+          }
+        },
+        "commands": [
+          "laser verify grouped.lsrk --lean --target=native64 --json",
+          "laser verify grouped.lsrk --lean --target=wasm32 --json",
+          "laser test grouped.lsrk --json --native-timeout-ms 3600000",
+          "laser build grouped.lsrk --target=wasm32 --release --lean -o grouped.wasm",
+          "node ../oracle/wasm_test.js grouped.wasm",
+          "reverse own-shorthand suppression"
+        ],
+        "source": "334ef7c9609ad2e971269d9950516897c484c9a785d1e865842222cab433d467",
+        "tests": 8,
+        "wasm_tests": 8,
+        "arms": [
+          "Native -O3",
+          "ASan/UBSan",
+          "Pilot"
+        ],
+        "mutated_failures": 8
       }
     }
   },
@@ -474,6 +503,12 @@
       "command": "cargo test --offline --locked -p exact-core-engine --features development --test ce_clearance",
       "case": "owners::route_clearance_does_not_silently_accept_unsupported_requests",
       "sha256": "5c07f39e8c3aa77eac84987b0b72ae432a4d4d7d71389d6d9a98ac2ab253d0d1"
+    },
+    "grouped": {
+      "command": "cargo test --offline --locked -p exact-core-engine --features development --test ce_grouped",
+      "case": "grouped::grouped_class_padding_keeps_one_class_origin_and_refuses_computed_lists",
+      "rows": 8,
+      "sha256": "f23fad6c3f8d12abcad0bed7ab510c76345ad31fac305de0d7626826d04a357b"
     },
     "layout": {
       "command": "cargo test --offline --locked -p exact-core-engine --features development --test ce_layout -- --test-threads=1",
@@ -781,9 +816,7 @@
     }
   },
   "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
-  "pending_dependencies": {
-    "grouped::grouped_class_padding_keeps_one_class_origin_and_refuses_computed_lists": "contract::compile_path_source_mapped"
-  },
+  "pending_dependencies": {},
   "mutations": {
     "inputs": {
       "join.list": "be0c804580a9c70fcd634802274443bf2cae08fc7473ecea9772bdaf1602066c",
@@ -819,8 +852,10 @@
   "replayed_files": [
     "engine/core-engine/tests/layout_env_1245.rs",
     "engine/core-engine/tests/layout_env_1245/captions.rs",
+    "engine/core-engine/tests/layout_env_1245/grouped.rs",
     "engine/core-engine/tests/layout_env_1245/inspector.rs",
     "engine/core-engine/tests/layout_env_1245/local_regions.rs",
     "engine/core-engine/tests/layout_env_1245/owners.rs"
-  ]
+  ],
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }

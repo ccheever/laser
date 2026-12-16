@@ -2,86 +2,137 @@
   "values": {
     "seeded": 40,
     "refused": 40,
-    "unexpected": []
+    "unexpected": [],
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "input_sha256": "1cf29d3509ec3f4b9a54e2883bfd41fd910d4d28e9e3cb66131f32e6ace71af4",
+    "retained": false
   },
   "arms": {
     "seeded": 40,
     "refused": 40,
-    "unexpected": []
+    "unexpected": [],
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "input_sha256": "db6e6ceadd6a58bd114a1ec9d5e04b4ec15ff383074e10411f46053b60f2ed77",
+    "retained": false
   },
   "overflow": {
     "seeded": 40,
     "refused": 39,
-    "unexpected": []
+    "unexpected": [],
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "input_sha256": "40e4e2eb15f417fce3150fcb06567a2e0a9539c9592b0ad0f34935e211412b01",
+    "retained": false
   },
   "metrics": {
     "seeded": 40,
     "refused": 40,
-    "unexpected": []
+    "unexpected": [],
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "input_sha256": "7397e46e25aafa360ae44bb30cff2d7f81d0ebf04926e7a9c4ec9c9a61aca4ff",
+    "retained": false
   },
   "prop_syntax": {
     "seeded": 40,
     "refused": 40,
-    "unexpected": []
+    "unexpected": [],
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "input_sha256": "66c98c28cf2d05837c05a9ea2505f92a830d7191f20e9ef8554a5bafc0b43b67",
+    "retained": false
   },
   "contain": {
     "seeded": 40,
     "refused": 40,
-    "unexpected": []
+    "unexpected": [],
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "input_sha256": "819403e83f131b88bc8c0e3f2da3674c3ce3ce0a932b544fcff76f0a149f8d61",
+    "retained": false
   },
   "style_syntax": {
     "seeded": 40,
     "refused": 39,
-    "unexpected": []
+    "unexpected": [],
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "input_sha256": "d4982549e8645713facb7b8ae385058b70ce1914b002bcfa3c9b7dc2d4d63437",
+    "retained": false
   },
   "containment": {
     "seeded": 40,
     "refused": 38,
-    "unexpected": []
+    "unexpected": [],
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "input_sha256": "b94cdb29680f73138216b01d04f89e0e4fb5f5baaa2d85354f6655c1edb28832",
+    "retained": false
   },
   "edits": {
     "seeded": 40,
     "refused": 39,
-    "unexpected": []
+    "unexpected": [],
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "input_sha256": "4a960a2f48c85741609c0bf38079fac1a672f1cb4c3b983a964ddd46f72ee90c",
+    "retained": false
   },
   "box_transform": {
     "seeded": 40,
     "refused": 40,
-    "unexpected": []
+    "unexpected": [],
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "input_sha256": "c038fe8597bbc3842904852c601d6aff15360b3654bf383413b8a011743a454b",
+    "retained": false
   },
   "flex": {
     "seeded": 40,
     "refused": 40,
-    "unexpected": []
+    "unexpected": [],
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "input_sha256": "a1e6f78a875a3432bcb3fa81d06aed969c11bc8e5b24e76f055022c5a56c0633",
+    "retained": false
   },
   "literals": {
     "seeded": 40,
     "refused": 39,
-    "unexpected": []
+    "unexpected": [],
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "input_sha256": "3b6adbe9e777384e0532639c710ac02b6f0653c1fc3d8efaa521b6f09766d6c4",
+    "retained": false
   },
   "format": {
     "seeded": 40,
     "refused": 40,
-    "unexpected": []
+    "unexpected": [],
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "input_sha256": "210b796d95d040f2f370776901a7ec91fede6a1a5b6e6aad0feea2f2b3287614",
+    "retained": false
   },
   "admission": {
     "seeded": 40,
     "refused": 38,
-    "unexpected": []
+    "unexpected": [],
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "input_sha256": "ecc315bb7b9bb1703634eb9943e59e6e30b106624a5e3b2986c5f75f9106c53e",
+    "retained": false
   },
   "describe": {
     "seeded": 40,
     "refused": 40,
-    "unexpected": []
+    "unexpected": [],
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "input_sha256": "274fcd9094eaf14fc23b1c76a10acc6736d12ca719708a16fed1226f0a23d078",
+    "retained": false
   },
   "fields": {
     "seeded": 40,
     "refused": 39,
-    "unexpected": []
+    "unexpected": [],
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "input_sha256": "d60a86d900db59bd49f11d3de5ff9c2c2a145f1f244b63d09e4f2d703388a802",
+    "retained": false
   },
   "style_checks": {
     "seeded": 40,
     "refused": 40,
-    "unexpected": []
+    "unexpected": [],
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "input_sha256": "01e562bb25a341e8101f214d102146cf4ffdba7d167c986eee95a8ae938b421f",
+    "retained": false
   }
 }

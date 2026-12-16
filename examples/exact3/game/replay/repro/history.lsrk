@@ -1,0 +1,3 @@
+// A private checkpoint open over the provider's Sim cannot open a replay world.
+pub fn gr_need_open(handle: u32) -> u32:
+	return gc_checkpoint_open(handle)

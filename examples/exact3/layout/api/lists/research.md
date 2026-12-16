@@ -345,3 +345,53 @@ compiler rejected the same 214 edits as its predecessor. All 110 edits
 to the lane and child files failed. The two surviving space edits and
 four surviving store edits are covered by mutation-survivors.tsv.
 No mutation reached the 90-second wall-clock timeout.
+
+## Round 4 · Exhaustive ChildList comparison and ABI replay
+
+Three audits found a ChildList boundary where K panicked and Rust
+answered: Index, then a panic text, then clone_prefix past the end
+(F10). So I changed the check, not the case. Every public method is now
+compared with Rust for lengths 0 to 130 and every argument from 0 to the
+length plus 34, plus 200 and usize::MAX, in release and in debug. That
+is 332,694 lines per profile, and no line differs [observed,
+evidence.json]. Matching them took a K model closer to Rust's own
+structure: each chunk carries its own length. A clone_prefix at a
+multiple of 32 above the stored children shares whole chunks and reports
+a length its chunks do not fill. Release builds wrap owner counts and
+the release cursor; debug builds report Rust's overflow panic. None of
+this was visible to the earlier vectors, which only exercised lists
+Rust builds by pushing.
+
+The comparison also showed the limit of output-only vectors. A kmutate
+sweep of every fault (4,225 faults; seed 7; 335a4d45) left 678
+survivors. Most of them changed what K returned to the adapter and were
+masked downstream. Recording every adapter call with K's answers, from
+runs already checked against Rust, and replaying them in K refused 303
+of the 678 [observed, oracle/kmutate-rerun.tsv]. The traces are 7.3 MB
+raw and 323 KB compressed. The vectors stage went from about 5 s to
+14 s on a loaded machine.
+
+What remains open is mostly state the samples never reach: lists of 7
+or more chunks, lane snapshots larger than the replay's 4,096-word
+slots, and K-only wrappers no adapter calls. Some survivors are
+equivalent by construction, such as fast paths whose general path gives
+the same answer, or bounds the ABI checks first. I argued 75 of the 375
+in mutation-survivors.tsv by reading; these are not proofs [inferred].
+
+Costs on 3214567e (loaded shared machine, jobs 2): the mixed interner
+churn at 1M inputs per kind took 428,685 us in Rust and 1,591,345 us in
+K (3.7x) at 3b38728ae, and 527,527 and 1,735,998 us (3.3x) at b473c97ba.
+Under 335a4d45, earlier today, it was 256,276 and 852,440 us (3.3x).
+Live references and digests match at every size. These are single runs
+on a busy machine, not a paired comparison. The full check takes 47 to
+53 minutes; the two matrix profiles, with their fault and skip reruns,
+take about 30 minutes of that.
+
+Language and library notes for faster or cheaper checking:
+
+* A growable `u64` buffer that K functions can borrow as `Slice[u64]`
+  (`Arena[u64]` has no `as_mut_slice`). The replay could then hold
+  every memory instead of six 4,096-word slots.
+* A way to name overflow behaviour separately from debug assertions in
+  the ABI, as Rust does with overflow-checks. K takes one debug flag
+  today.

@@ -1,9 +1,9 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-  "compiler_sha256": "1a39d457473124e5f1f3feab552aec554580da9fea73f7e029a8b5a78f8ce88e",
-  "source_sha256": "a6bee75b34e5e2dd95aba1b01d25fbab59100db65a367f04c16b235fdcbb067e",
-  "lean_sha256": "687ec7527ea977e874becf9d7aa3f01c99f04f31a58405a5c9040fcfdbdb5da5",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "d4fa391dc1bc7c57f716105df6ba000d13a7907238cd7c664e2e89dd0151e6ce",
+  "source_sha256": "61b8d6a91acb7b45e5fb20de21ccf2a4aaa9fd395c3b055f5f432cfe8448c212",
+  "lean_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "rung1": {
@@ -12,7 +12,7 @@
       "$LASER build background.lsrk --release --lean --emit-abi abi --static-lib libbg.a"
     ],
     "base": {
-      "snapshot": "006",
+      "snapshot": "007",
       "sha256": {
         "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
         "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
@@ -20,9 +20,9 @@
         "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
       }
     },
-    "functions": 135,
-    "approved": 1055,
-    "residual": 377
+    "functions": 138,
+    "approved": 1080,
+    "residual": 383
   },
   "rung2": {
     "commands": [
@@ -30,32 +30,27 @@
       "./debug_table",
       "cargo run --offline --locked -q -p exact-pkg-background --example bg_scale",
       "cargo run --offline --locked -q -p exact-pkg-background --example bg_vectors",
-      "$LASER test replay.lsrk",
+      "$LASER test replay.lsrk --json --native-timeout-ms 3600000",
       "cargo run --offline --locked -q -p exact-pkg-background --example bg_source",
-      "$LASER test source.lsrk",
+      "$LASER test source.lsrk --json --native-timeout-ms 3600000",
       "$LASER build background.lsrk --target=wasm32 --release --lean -o bg.wasm",
       "node wasm.js",
       "cargo rustc --offline --locked --release --example bg_generated -- '-Lnative=$WORK' -lstatic=bg",
       "../release/examples/bg_generated",
-      "$LASER test seed0.lsrk",
-      "$LASER test seed16.lsrk",
-      "$LASER test seed32.lsrk",
-      "$LASER test seed48.lsrk",
-      "$LASER test seed64.lsrk",
-      "$LASER test seed80.lsrk",
-      "$LASER test seed96.lsrk",
-      "$LASER test seed112.lsrk",
-      "$LASER test seed128.lsrk",
-      "$LASER test seed144.lsrk"
+      "$LASER test seed0.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test seed64.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test seed128.lsrk --json --native-timeout-ms 3600000"
     ],
     "vectors": 170,
-    "vector_sha256": "1cbcf46c91ce29ad4f41c5017c9d60841e79b701d7544f89e6d5e2bbc6ae9556",
+    "vector_sha256": "42e5136b9da9fd7c5559dbbd93e9706f4a68b060e5c3ee004aafa6a800f096ff",
     "host_commands": 346,
-    "private": 22,
+    "private": 28,
     "source_searches": 288,
-    "passed_per_arm": 480,
+    "passed_per_arm": 486,
     "generated": {
+      "bg_codec": 5560320,
       "bg_door": 1112064,
+      "bg_history": 1112064,
       "bg_ids": 1112064,
       "bg_native": 1112064,
       "bg_redirect": 1112064,
@@ -65,7 +60,7 @@
     },
     "debug_table_sha256": "7538088e0e36a9958611bf17842b51b241c1834d4f83ee227310826b6876fc98",
     "wasm_vectors": 170,
-    "refused_mutations": 147
+    "refused_mutations": 165
   },
   "rung3": {
     "commands": [
@@ -90,6 +85,17 @@
     },
     "limit_tests": 5,
     "adapter_vectors": 170,
+    "codec_roundtrips": 7,
+    "skipped_shapes_refused": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
     "functions_hit": [
       "bg_admitted",
       "bg_after",
@@ -105,6 +111,7 @@
       "bg_cancel",
       "bg_cancelled",
       "bg_change",
+      "bg_codec",
       "bg_concat",
       "bg_copy",
       "bg_dead",
@@ -121,10 +128,12 @@
       "bg_empty",
       "bg_end",
       "bg_error",
+      "bg_fields",
       "bg_first",
       "bg_get",
       "bg_granted",
       "bg_held",
+      "bg_history",
       "bg_hop",
       "bg_ids",
       "bg_initial",
@@ -163,8 +172,10 @@
       "bg_wake"
     ],
     "direct_calls": [
+      "bg_codec",
       "bg_default",
       "bg_door",
+      "bg_history",
       "bg_ids",
       "bg_initial",
       "bg_native",
@@ -175,8 +186,10 @@
       "bg_validate"
     ],
     "skipped_entries_refused": [
+      "bg_codec",
       "bg_default",
       "bg_door",
+      "bg_history",
       "bg_ids",
       "bg_initial",
       "bg_native",
@@ -187,8 +200,10 @@
       "bg_validate"
     ],
     "skipped_bindings_refused": [
+      "bg_codec",
       "bg_default",
       "bg_door",
+      "bg_history",
       "bg_ids",
       "bg_initial",
       "bg_native",

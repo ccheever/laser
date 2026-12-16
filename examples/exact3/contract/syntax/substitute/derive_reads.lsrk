@@ -1,0 +1,180 @@
+// Scratch layout per declaration: name, fresh body, DFS state, order,
+// reachable and currently bound. The following square matrix stores
+// direct dependencies (bit 3), saturated reads and strictness (bit 2).
+record CsSuGraph:
+  n: u32
+  resolve: bool
+  owner: u32
+
+fn cs_su_index(name, n: u32, g: Slice[u32], b: Slice[u8], w: Slice[u32]) -> u32:
+  facets fuel
+  for i in 0..<n:
+    let key=w[i*6]
+    if cs_su_eq(a: key, z: name, g:, b:): return i
+  return CS_NONE
+
+fn cs_su_request_read(id, name: u32, edit x: CsSu, r: Slice[u32], c: Slice[u64], g: Slice[u32], e: Slice[u32], b: Slice[u8], edit w: Slice[u32]) -> bool:
+  facets fuel
+  let each=cs_su_field(id: id, i: 6, r:, c:)
+  let pages=cs_su_field(id: id, i: 7, r:, c:)
+  if cs_su_mentions(root: cs_su_field(id: id, i: 10, r:, c:), name:, mode: CS_SU_IDENT, edit x:, r:, c:, g:, e:, b:, edit w:): return true
+  if each!=CS_NONE:
+    if cs_su_mentions(root: cs_su_field(id: each, i: 1, r:, c:), name:, mode: CS_SU_IDENT, edit x:, r:, c:, g:, e:, b:, edit w:): return true
+    let item=cs_su_field(id: each, i: 0, r:, c:)
+    if cs_su_eq(a: item, z: name, g:, b:): return false
+    if cs_su_mentions(root: cs_su_field(id: each, i: 2, r:, c:), name:, mode: CS_SU_IDENT, edit x:, r:, c:, g:, e:, b:, edit w:): return true
+  else:
+    if pages!=CS_NONE:
+      let page=cs_su_field(id: pages, i: 2, r:, c:)
+      let prev=cs_su_field(id: pages, i: 4, r:, c:)
+      if not cs_su_eq(a: page, z: name, g:, b:) and not cs_su_eq(a: prev, z: name, g:, b:):
+        if cs_su_mentions(root: cs_su_field(id: pages, i: 5, r:, c:), name:, mode: CS_SU_IDENT, edit x:, r:, c:, g:, e:, b:, edit w:): return true
+      let cursor=cs_su_field(id: pages, i: 0, r:, c:)
+      if cs_su_eq(a: cursor, z: name, g:, b:): return false
+  let args=cs_su_field(id: id, i: 2, r:, c:)
+  let n=cs_walk_len(id: args, ranges: g)
+  for j in 0..<n:
+    if cs_su_mentions(root: e[g[args*2]+j], name:, mode: CS_SU_IDENT, edit x:, r:, c:, g:, e:, b:, edit w:): return true
+  return false
+
+fn cs_su_external(component, name: u32, edit x: CsSu, r: Slice[u32], c: Slice[u64], g: Slice[u32], e: Slice[u32], b: Slice[u8], edit w: Slice[u32]) -> bool:
+  facets fuel
+  for k in 0..<4:
+    var list=cs_su_field(id: component, i: 3, r:, c:)
+    if k==1: list=cs_su_field(id: component, i: 5, r:, c:)
+    if k==2: list=cs_su_field(id: component, i: 10, r:, c:)
+    if k==3: list=cs_su_field(id: component, i: 8, r:, c:)
+    let n=cs_walk_len(id: list, ranges: g)
+    for j in 0..<n:
+      let row=e[g[list*2]+j]
+      if k<2:
+        if cs_su_mentions(root: cs_su_field(id: row, i: 1, r:, c:), name:, mode: CS_SU_READ, edit x:, r:, c:, g:, e:, b:, edit w:): return true
+      if k==2:
+        let body=cs_su_field(id: row, i: 3, r:, c:)
+        if cs_stmt_occurs(body:, start: 0, stop: cs_walk_len(id: body, ranges: g), name:, mode: CS_SU_READ, edit x:, r:, c:, g:, e:, b:, edit w:): return true
+      if k==3 and cs_su_request_read(id: row, name:, edit x:, r:, c:, g:, e:, b:, edit w:): return true
+  let view=cs_su_field(id: component, i: 16, r:, c:)
+  let base=x.top
+  var walk=cs_node_walk(root: view, ranges: g, edges: e, edit stack: w.tail_mut(base))
+  while true:
+    let next=cs_walk_advance(edit walk:, rows: r, cells: c, ranges: g, edges: e, edit stack: w.tail_mut(base))
+    if next.status!=0:
+      x.fault=CS_STACK_FULL
+      return false
+    if next.value==CS_NONE: break
+    var cur=cs_node_exprs(next.value)
+    while true:
+      let item=cs_walk_next(edit cur:, reverse: false, rows: r, cells: c, ranges: g, edges: e)
+      if not item.present: break
+      x.top=base+walk.stack
+      let hit=cs_su_mentions(root: item.value, name:, mode: CS_SU_READ, edit x:, r:, c:, g:, e:, b:, edit w:)
+      x.top=base
+      if hit: return true
+  return false
+
+fn cs_su_sometimes(id, i: u32, r: Slice[u32], c: Slice[u64]) -> bool:
+  let tag=r[id*4+1]
+  if tag==21: return true
+  if i==0: return false
+  if tag==18:
+    let gate=cs_walk_gate(id: cs_su_field(id: id, i: 1, r:, c:), rows: r, cells: c)
+    return i>1 or gate==CS_NONE
+  return tag==14 or tag==15 or cs_su_lazy(id:, r:, c:)
+
+// Summarize one column at a time. Nested conditional branches intersect
+// strictness. A callback and the lazy side of a short circuit add only
+// the count. The subject and outcome gate are always visited.
+fn cs_su_summary(root, target, n: u32, edit x: CsSu, r: Slice[u32], c: Slice[u64], g: Slice[u32], e: Slice[u32], b: Slice[u8], edit w: Slice[u32]) -> u32:
+  facets fuel
+  var id=root
+  var next: u32=0
+  var acc: u32=0
+  var left: u32=0
+  var top=x.top
+  while true:
+    if r[id*4+1]==7:
+      let d=cs_su_index(name: cs_su_field(id: id, i: 0, r:, c:), n:, g:, b:, w:)
+      if d!=CS_NONE:
+        acc=w[n*6+d*n+target]&7
+        if d==target: acc=5
+    var cur=cs_scoped_operands(id)
+    cur.front=next
+    let item=cs_walk_next(edit cur:, reverse: false, rows: r, cells: c, ranges: g, edges: e)
+    if item.present:
+      if w.len-top<4:
+        x.fault=CS_STACK_FULL
+        return 0
+      w[top]=id
+      w[top+1]=cur.front
+      w[top+2]=acc
+      w[top+3]=left
+      top+=4
+      id=item.value
+      next=0
+      acc=0
+      left=0
+      continue
+    if top==x.top: break
+    top=top-4
+    id=w[top]
+    next=w[top+1]
+    left=w[top+3]
+    let prior=w[top+2]
+    var count=(prior&3)+(acc&3)
+    if count>2: count=2
+    var always=acc&4
+    if cs_su_sometimes(id:, i: next-1, r:, c:):
+      if r[id*4+1]==14 or r[id*4+1]==15:
+        if next==2:
+          left=always
+          always=0
+        else:
+          always=left&always
+      else:
+        always=0
+    acc=count | always | (prior&4)
+  return acc
+
+fn cs_su_order(bindings, n: u32, edit x: CsSu, r: Slice[u32], c: Slice[u64], g: Slice[u32], e: Slice[u32], b: Slice[u8], edit w: Slice[u32]) -> bool:
+  facets fuel
+  let matrix=n*6
+  let base=x.top
+  var rank: u32=0
+  for start in 0..<n:
+    if w[start*6+2]==2: continue
+    var d=start
+    var i: u32=0
+    while true:
+      w[d*6+2]=1
+      while i<n and ((w[matrix+d*n+i]&8)==0 or w[i*6+2]==2): i+=1
+      if i<n:
+        if w[i*6+2]==1:
+          let bind=e[g[bindings*2]+i]
+          x.span=cs_su_field(id: bind, i: 2, r:, c:)
+          x.detail=w[i*6]
+          x.fault=52
+          return false
+        if w.len-x.top<2: return false
+        w[x.top]=d
+        w[x.top+1]=i+1
+        x.top+=2
+        d=i
+        i=0
+        continue
+      w[d*6+2]=2
+      w[rank*6+3]=d
+      rank+=1
+      for col in 0..<n:
+        let value=cs_su_summary(root: w[d*6+1], target: col, n:, edit x:, r:, c:, g:, e:, b:, edit w:)
+        if x.fault!=0: return false
+        w[matrix+d*n+col]+=value
+      if x.top==base: break
+      x.top=x.top-2
+      d=w[x.top]
+      i=w[x.top+1]
+  for j in 0..<n:
+    let d=w[(n-1-j)*6+3]
+    if w[d*6+4]!=0:
+      for col in 0..<n:
+        if (w[matrix+d*n+col]&8)!=0: w[col*6+4]=1
+  return true

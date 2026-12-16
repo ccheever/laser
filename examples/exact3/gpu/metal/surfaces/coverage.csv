@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-gpu/metal/src/surface.rs,744,src,partial,3,gm_surfaces.lsrk ../shared/gm_layers.lsrk ../shared/gm_surface.lsrk,K owns mutable surface configuration and drawable selection and mismatch state. Rust keeps the retained layer and lock and performs presentation and SDK writes.
-gpu/metal/src/window.rs,324,src,partial,3,gm_surfaces.lsrk,K ranks unseen causes. Rust owns window and main-thread requests and layer handoff.
-gpu/metal/src/host.rs,174,src,partial,3,gm_surfaces.lsrk,K owns claim release and count and exclusive reservation. Rust provides TLS and Rc and adapter lookup.
-gpu/metal/src/window_change_tests.rs,429,test,untouched,0,,Original Rust fixture or implementation.
-gpu/metal/src/window_tests.rs,396,test,untouched,0,,Original Rust fixture or implementation.
-gpu/metal/tests/surface.rs,454,test,untouched,0,,Original Rust fixture or implementation.
-gpu/metal/tests/window/cycles.rs,437,test,untouched,0,,Original Rust fixture or implementation.
-gpu/metal/tests/window/host.rs,791,test,untouched,0,,Original Rust fixture or implementation.
+gpu/metal/src/surface.rs,744,src,partial,3,gm_surface_actions.lsrk gm_surface_slots.lsrk gm_surfaces.lsrk gm_view.lsrk ../shared/gm_layers.lsrk ../shared/gm_surface.lsrk,K owns settings and selector operands. K registers and consumes GmSignal and fills GmPresented. Rust holds SnapshotSink atomics and the pacing deque and calls ffi::record_presented and CAMetalLayer setters.
+gpu/metal/src/window.rs,324,src,partial,3,gm_surface_actions.lsrk gm_surface_slots.lsrk gm_surfaces.lsrk gm_view.lsrk,K owns the installed window record and removal route and converter decision and weak reply state. Rust retains the target and calls ffi::on_main and ffi::remove_from_view and raw_window_handle.
+gpu/metal/src/host.rs,174,src,partial,3,gm_surface_actions.lsrk gm_surface_slots.lsrk gm_surfaces.lsrk gm_view.lsrk,K owns GmSurfacesReservations and the adapter mismatch diagnostic. Rust calls MainThreadMarker::new and retains Rc and TLS owners through recovery.
+gpu/metal/src/window_change_tests.rs,429,test,replayed,3,gm_surface_actions.lsrk gm_surface_slots.lsrk gm_surfaces.lsrk gm_view.lsrk ../shared/gm_surface.lsrk,Nine unchanged cases including the separate ignored conversion measurement.
+gpu/metal/src/window_tests.rs,396,test,replayed,3,gm_surface_actions.lsrk gm_surface_slots.lsrk gm_surfaces.lsrk gm_view.lsrk ../shared/gm_surface.lsrk,All nine unchanged window cases through the joined overlay.
+gpu/metal/tests/surface.rs,454,test,replayed,3,gm_surface_actions.lsrk gm_surface_slots.lsrk gm_surfaces.lsrk gm_view.lsrk ../shared/gm_surface.lsrk,All six upstream cases through the joined overlay.
+gpu/metal/tests/window/cycles.rs,437,test,replayed,3,gm_surface_actions.lsrk gm_surface_slots.lsrk gm_surfaces.lsrk gm_view.lsrk ../shared/gm_surface.lsrk,Live cycles ran against joined K. Five 200-cycle groups and three 200-cycle teardown cases passed. Both faulty controls refused.
+gpu/metal/tests/window/host.rs,791,test,replayed,3,gm_surface_actions.lsrk gm_surface_slots.lsrk gm_surfaces.lsrk gm_view.lsrk ../shared/gm_surface.lsrk,Unmodified host lifecycle and cross-thread and live resize cases through the joined overlay. No host or resize failures.

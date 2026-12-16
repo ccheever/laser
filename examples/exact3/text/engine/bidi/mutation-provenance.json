@@ -1,0 +1,103 @@
+{
+  "sample_sha256": "a252ca4f10660768fa353e89d05fcee35f13132cb0ade41bbe5dd82b683d4226",
+  "runs": [
+    {
+      "source_commit": "684b3df7fc",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "vendor_git_tree": "5476aeccd3d044adc9c3dae5b9db89378edfaa53",
+      "files": {
+        "bidi/bidi.lsrk": "a656a54a5664347c3fb8820b3f16ca2ee7d9cf931e1b53d1bb052b63317f316b",
+        "bidi/css.lsrk": "47e3e9f15c32849c573f050fc8f6a99cf9895e3d66c59b35268301e6020b832d",
+        "bidi/embedding.lsrk": "af0e367f2c72e42a5f534bd3f04372e8a96b3e3d0fb7aa70c2679bbade69b7e7",
+        "bidi/tailor.lsrk": "322e47adafbbd3e72abdd3de5a5f759fc480f4876ae6b7348c36d72ec4209045"
+      },
+      "tests_and_vectors": {
+        "bidi/oracle/replay.lsrk": "2ea9c0b1c55edfe51f28e62afebd290d747705b7c6aab4ae5c335a95a50f615f",
+        "bidi/oracle/owners.rs": "d66af471c0ea1fb90c55c16fc2a1656e93c81c8b7389e78644adcaeea3b51c4e",
+        "bidi/oracle/sweep.py": "493377d50ce94f6ea09dbfc47be38b46aa9c77efb823fa5f3e2720ad10a92bda",
+        "bidi/oracle/stage.py": "6d76b4f5508b8a83a56e7cdf4517a311e15d104a80186de712c6415bb1724fe2",
+        "bidi/oracle/vectors/classes.bin.gz": "8a0f52a5e8d4df3527b69e887043ad7d34be5bd2ecea4cc966563c2b4d09cc07",
+        "bidi/oracle/vectors/css.bin.gz": "b9a2082bb358a6176e228d9e3bd5a44b035b39a6cc79fed5ced3a83165830129",
+        "bidi/oracle/vectors/embedding.bin.gz": "1d42178e19b0ecbf8224e460277c31e831dd26b94fabfa8c29cb4fe21c06dcbe",
+        "bidi/oracle/vectors/paragraph.bin.gz": "76d9e7725f0fec6e0831fbfde2e94ba7d38f13b773ad8c9824211e2d54f1237b",
+        "bidi/oracle/vectors/projection.bin.gz": "9fb2c78ff99673002cb018a96d2b0026f397933b7e4b1af53c732b7f19eebd1a",
+        "bidi/oracle/vectors/seq.bin.gz": "51d14bc3e6b10b41800068e7f8afd125cc6064a5057c7ac547d439ad622ad573",
+        "bidi/oracle/vectors/tailor.bin.gz": "3de08e4e1691cd623b5250d3c217f946ea32e8cc4d0f840b78f9e5d56bd257a1",
+        "bidi/oracle/vectors/visual.bin.gz": "e2411076eee08e6c497c0f32b390406090dc10e4d3f7f2043d22905e78096d6b"
+      },
+      "edits": 20
+    },
+    {
+      "source_commit": "41df4c82a4",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "vendor_git_tree": "5476aeccd3d044adc9c3dae5b9db89378edfaa53",
+      "files": {
+        "bidi/visual.lsrk": "56aed6340f4470331eab80c2a18b6996928df792093ffec9be1b9d539bbdffb4",
+        "bidi/owner.lsrk": "8a555bb5f0af97fb0959360c0c5d7169c45bad81561cf2cc33ff982011515d2f"
+      },
+      "tests_and_vectors": {
+        "bidi/oracle/replay.lsrk": "2ea9c0b1c55edfe51f28e62afebd290d747705b7c6aab4ae5c335a95a50f615f",
+        "bidi/oracle/owners.rs": "762b372fef2d917735d4e3b71b5731a96531ea201c2eec1fa2e67a762e4d1e13",
+        "bidi/oracle/sweep.py": "493377d50ce94f6ea09dbfc47be38b46aa9c77efb823fa5f3e2720ad10a92bda",
+        "bidi/oracle/stage.py": "6d76b4f5508b8a83a56e7cdf4517a311e15d104a80186de712c6415bb1724fe2",
+        "bidi/oracle/vectors/classes.bin.gz": "8a0f52a5e8d4df3527b69e887043ad7d34be5bd2ecea4cc966563c2b4d09cc07",
+        "bidi/oracle/vectors/css.bin.gz": "b9a2082bb358a6176e228d9e3bd5a44b035b39a6cc79fed5ced3a83165830129",
+        "bidi/oracle/vectors/embedding.bin.gz": "1d42178e19b0ecbf8224e460277c31e831dd26b94fabfa8c29cb4fe21c06dcbe",
+        "bidi/oracle/vectors/paragraph.bin.gz": "76d9e7725f0fec6e0831fbfde2e94ba7d38f13b773ad8c9824211e2d54f1237b",
+        "bidi/oracle/vectors/projection.bin.gz": "9fb2c78ff99673002cb018a96d2b0026f397933b7e4b1af53c732b7f19eebd1a",
+        "bidi/oracle/vectors/seq.bin.gz": "51d14bc3e6b10b41800068e7f8afd125cc6064a5057c7ac547d439ad622ad573",
+        "bidi/oracle/vectors/tailor.bin.gz": "3de08e4e1691cd623b5250d3c217f946ea32e8cc4d0f840b78f9e5d56bd257a1",
+        "bidi/oracle/vectors/visual.bin.gz": "e2411076eee08e6c497c0f32b390406090dc10e4d3f7f2043d22905e78096d6b"
+      },
+      "edits": 10
+    },
+    {
+      "source_commit": "4d9c73e6fa",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "vendor_git_tree": "5476aeccd3d044adc9c3dae5b9db89378edfaa53",
+      "files": {
+        "bidi/css_owner.lsrk": "a1407830864cdf643f2e5221266ac6782eebc353959bcfa507382c5d6a7a6cb4",
+        "bidi/project.lsrk": "498920dd81f6791a41fc2ad52ac6b76b5083f07fefdbf45c245813f33740cd13"
+      },
+      "tests_and_vectors": {
+        "bidi/oracle/replay.lsrk": "3e97bf61666558baf60368f056fcf5fe4e398133ae8897e5aa765bfbd119461d",
+        "bidi/oracle/owners.rs": "ed07b29e73bf17a8402ef1fea0f5cf4a8fe906c00cbc755ef7b04827a2e22d30",
+        "bidi/oracle/sweep.py": "493377d50ce94f6ea09dbfc47be38b46aa9c77efb823fa5f3e2720ad10a92bda",
+        "bidi/oracle/stage.py": "33ea0c1867d6b409a8c559964776d339a103e927e16fbfa717a0030a5e3840bb",
+        "bidi/oracle/vectors/classes.bin.gz": "8a0f52a5e8d4df3527b69e887043ad7d34be5bd2ecea4cc966563c2b4d09cc07",
+        "bidi/oracle/vectors/css.bin.gz": "b9a2082bb358a6176e228d9e3bd5a44b035b39a6cc79fed5ced3a83165830129",
+        "bidi/oracle/vectors/embedding.bin.gz": "1d42178e19b0ecbf8224e460277c31e831dd26b94fabfa8c29cb4fe21c06dcbe",
+        "bidi/oracle/vectors/paragraph.bin.gz": "76d9e7725f0fec6e0831fbfde2e94ba7d38f13b773ad8c9824211e2d54f1237b",
+        "bidi/oracle/vectors/projection.bin.gz": "9fb2c78ff99673002cb018a96d2b0026f397933b7e4b1af53c732b7f19eebd1a",
+        "bidi/oracle/vectors/seq.bin.gz": "51d14bc3e6b10b41800068e7f8afd125cc6064a5057c7ac547d439ad622ad573",
+        "bidi/oracle/vectors/tailor.bin.gz": "3de08e4e1691cd623b5250d3c217f946ea32e8cc4d0f840b78f9e5d56bd257a1",
+        "bidi/oracle/vectors/visual.bin.gz": "e2411076eee08e6c497c0f32b390406090dc10e4d3f7f2043d22905e78096d6b"
+      },
+      "edits": 10
+    },
+    {
+      "source_commit": "9adc2088e0",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "vendor_git_tree": "5476aeccd3d044adc9c3dae5b9db89378edfaa53",
+      "files": {
+        "bidi/sequence.lsrk": "3900ca770bc94c66a5cb2fb9c0906bfd8373a1d92d34f47e1d83dbfd324055b7",
+        "bidi/paragraph.lsrk": "bf1b196e48952ef96722a23b30958d37765636db9ca3ca3ac6b08bac242eb59b"
+      },
+      "tests_and_vectors": {
+        "bidi/oracle/replay.lsrk": "3e97bf61666558baf60368f056fcf5fe4e398133ae8897e5aa765bfbd119461d",
+        "bidi/oracle/owners.rs": "ed07b29e73bf17a8402ef1fea0f5cf4a8fe906c00cbc755ef7b04827a2e22d30",
+        "bidi/oracle/sweep.py": "493377d50ce94f6ea09dbfc47be38b46aa9c77efb823fa5f3e2720ad10a92bda",
+        "bidi/oracle/stage.py": "33ea0c1867d6b409a8c559964776d339a103e927e16fbfa717a0030a5e3840bb",
+        "bidi/oracle/vectors/classes.bin.gz": "8a0f52a5e8d4df3527b69e887043ad7d34be5bd2ecea4cc966563c2b4d09cc07",
+        "bidi/oracle/vectors/css.bin.gz": "b9a2082bb358a6176e228d9e3bd5a44b035b39a6cc79fed5ced3a83165830129",
+        "bidi/oracle/vectors/embedding.bin.gz": "1d42178e19b0ecbf8224e460277c31e831dd26b94fabfa8c29cb4fe21c06dcbe",
+        "bidi/oracle/vectors/paragraph.bin.gz": "76d9e7725f0fec6e0831fbfde2e94ba7d38f13b773ad8c9824211e2d54f1237b",
+        "bidi/oracle/vectors/projection.bin.gz": "9fb2c78ff99673002cb018a96d2b0026f397933b7e4b1af53c732b7f19eebd1a",
+        "bidi/oracle/vectors/seq.bin.gz": "51d14bc3e6b10b41800068e7f8afd125cc6064a5057c7ac547d439ad622ad573",
+        "bidi/oracle/vectors/tailor.bin.gz": "3de08e4e1691cd623b5250d3c217f946ea32e8cc4d0f840b78f9e5d56bd257a1",
+        "bidi/oracle/vectors/visual.bin.gz": "e2411076eee08e6c497c0f32b390406090dc10e4d3f7f2043d22905e78096d6b"
+      },
+      "edits": 10
+    }
+  ]
+}

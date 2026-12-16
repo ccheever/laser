@@ -86,14 +86,14 @@ routing_tests::local_drag::local_preview_reaims_without_reading_or_inserting_the
 routing_tests::local_drag::local_preview_reaims_without_reading_or_inserting_the_item	admit	36	1	1	1	1	67
 routing_tests::local_drag::local_preview_reaims_without_reading_or_inserting_the_item	drag	35	0	69
 routing_tests::local_drag::local_preview_reaims_without_reading_or_inserting_the_item	payload	[0, 0, 16, 0, 0, 0, 120, 45, 101, 120, 97, 99, 116, 47, 108, 97, 110, 100, 109, 97, 114, 107, 0, 0, 0, 0]	2	22	[120, 45, 101, 120, 97, 99, 116, 47, 108, 97, 110, 100, 109, 97, 114, 107, 10, 52, 49, 10, 57, 48, 10, 49, 10, 52, 10, 52, 50]	1	[4607182418800017408, 4616189618054758400, 0, 0, 0, 0, 0, 4630967054332067840, 4636033603912859648, 16, 115964116992]
-named_height_releases_require_one_eligible_mounted_ancestor	height	1	[3, 0, 0, 3, 0, 0]	false
-named_height_releases_require_one_eligible_mounted_ancestor	height	1	[3, 0, 0, 51, 1, 11520, 51, 1, 11520, 3, 0, 0]	false
-named_height_releases_require_one_eligible_mounted_ancestor	height	1	[51, 1, 11520, 3, 0, 0]	false
-named_height_releases_require_one_eligible_mounted_ancestor	height	1	[3, 0, 0, 19, 1, 11520, 3, 0, 0]	false
-named_height_releases_require_one_eligible_mounted_ancestor	height	1	[3, 0, 0, 51, 0, 0, 3, 0, 0]	false
-named_height_releases_require_one_eligible_mounted_ancestor	height	1	[3, 0, 0, 11, 0, 0, 51, 1, 11520, 3, 0, 0]	false
-named_height_releases_require_one_eligible_mounted_ancestor	height	1	[3, 0, 0, 7, 0, 0, 51, 1, 11520, 3, 0, 0]	false
-named_height_releases_require_one_eligible_mounted_ancestor	height	1	[3, 0, 0, 51, 1, 11520, 3, 0, 0]	true
-named_height_releases_require_one_eligible_mounted_ancestor	height	1	[3, 0, 0, 51, 1, 11520, 3, 0, 0]	true
-named_height_releases_require_one_eligible_mounted_ancestor	height	0	[19, 1, 11520, 19, 0, 0]	true
-named_height_releases_require_one_eligible_mounted_ancestor	height	1	[3, 0, 0, 35, 1, 11520, 3, 0, 0]	false
+named_height_releases_require_one_eligible_mounted_ancestor	height	true	true	0	20	[116, 195, 180, 108, 101]	[[20, 1, 1, 1, 0, 1, 0, 0, 0, 0], [0, 1, 1, 1, 0, 0, 0, 0, 0, 0]]	false
+named_height_releases_require_one_eligible_mounted_ancestor	height	true	true	0	8	[116, 195, 180, 108, 101]	[[8, 1, 1, 1, 0, 1, 7, 0, 0, 0], [7, 1, 1, 1, 0, 1, 5, 1, 1, 11520, 116, 195, 180, 108, 101], [5, 1, 1, 1, 0, 1, 0, 1, 1, 11520, 116, 195, 180, 108, 101], [0, 1, 1, 1, 0, 0, 0, 0, 0, 0]]	false
+named_height_releases_require_one_eligible_mounted_ancestor	height	true	true	0	21	[105, 116, 115, 101, 108, 102]	[[21, 1, 1, 1, 0, 1, 0, 1, 1, 11520, 105, 116, 115, 101, 108, 102], [0, 1, 1, 1, 0, 0, 0, 0, 0, 0]]	false
+named_height_releases_require_one_eligible_mounted_ancestor	height	true	true	0	10	[119, 114, 111, 110, 103, 45, 98, 111, 120]	[[10, 1, 1, 1, 0, 1, 9, 0, 0, 0], [9, 1, 1, 1, 0, 1, 0, 0, 1, 11520, 119, 114, 111, 110, 103, 45, 98, 111, 120], [0, 1, 1, 1, 0, 0, 0, 0, 0, 0]]	false
+named_height_releases_require_one_eligible_mounted_ancestor	height	true	true	0	19	[114, 101, 108, 97, 116, 105, 118, 101]	[[19, 1, 1, 1, 0, 1, 18, 0, 0, 0], [18, 1, 1, 1, 0, 1, 0, 1, 0, 0, 114, 101, 108, 97, 116, 105, 118, 101], [0, 1, 1, 1, 0, 0, 0, 0, 0, 0]]	false
+named_height_releases_require_one_eligible_mounted_ancestor	height	true	true	0	17	[115, 104, 101, 101, 116]	[[17, 1, 1, 1, 0, 1, 16, 0, 0, 0], [16, 1, 1, 1, 1, 1, 11, 0, 0, 0], [11, 1, 1, 1, 0, 1, 0, 1, 1, 11520, 115, 104, 101, 101, 116], [0, 1, 1, 1, 0, 0, 0, 0, 0, 0]]	false
+named_height_releases_require_one_eligible_mounted_ancestor	height	true	true	0	13	[115, 104, 101, 101, 116]	[[13, 1, 1, 1, 0, 1, 12, 0, 0, 0], [12, 1, 1, 2, 0, 1, 11, 0, 0, 0], [11, 1, 1, 1, 0, 1, 0, 1, 1, 11520, 115, 104, 101, 101, 116], [0, 1, 1, 1, 0, 0, 0, 0, 0, 0]]	false
+named_height_releases_require_one_eligible_mounted_ancestor	height	true	true	0	4	[116, 195, 180, 108, 101]	[[4, 1, 1, 1, 0, 1, 3, 0, 0, 0], [3, 1, 1, 1, 0, 1, 0, 1, 1, 11520, 116, 195, 180, 108, 101], [0, 1, 1, 1, 0, 0, 0, 0, 0, 0]]	true
+named_height_releases_require_one_eligible_mounted_ancestor	height	true	true	0	6	[116, 195, 180, 108, 101]	[[6, 1, 1, 1, 0, 1, 5, 0, 0, 0], [5, 1, 1, 1, 0, 1, 0, 1, 1, 11520, 116, 195, 180, 108, 101], [0, 1, 1, 1, 0, 0, 0, 0, 0, 0]]	true
+named_height_releases_require_one_eligible_mounted_ancestor	height	true	false	0	22	[]	[[22, 1, 1, 1, 0, 1, 0, 0, 1, 11520], [0, 1, 1, 1, 0, 0, 0, 0, 0, 0]]	true
+named_height_releases_require_one_eligible_mounted_ancestor	height	true	true	0	4	[99, 108, 111, 115, 101, 100]	[[4, 1, 1, 1, 0, 1, 3, 0, 0, 0], [3, 1, 1, 1, 0, 1, 0, 1, 1, 11520, 116, 195, 180, 108, 101], [0, 1, 1, 1, 0, 0, 0, 0, 0, 0]]	false

@@ -79,10 +79,10 @@ def tests(run,work,rust,modules):
         "--extern","exact_delivery="+str(work.parent/"release/libexact_delivery.rlib"),
         "--extern","delivery_k="+str(work/"libdelivery_k.rlib"),
         Path(__file__).with_name("generated.rs"),"-o",probe,cwd=rust,env=dict(os.environ,PRIVATE_ORACLE=str(path)))
-    scalars,indexes,counts,accepted=map(json.loads,run(probe).splitlines())
+    scalars,escaped,indexes,counts,accepted=map(json.loads,run(probe).splitlines())
     assert min(counts)>=1_000_000 and all(0<a<n for a,n in zip(accepted,counts[1:]))
     functions=("encode_hex","decode_hex","validate_origin_url","validate_telemetry_tag_key",
-                        "check_asset_path","marker","directory_entry","check_plan_format_contract","digest_name","seek","identity","asset_lookup","unreferenced","receipt_length")
+                        "check_asset_path","marker","directory_entry","check_plan_format_contract","digest_name","seek","identity","asset_lookup","unreferenced","path_windows","receipt_length")
     assert len(functions)==len(counts)==len(accepted)+2
     generated=dict(zip(functions,counts))
     accepted=dict(zip(list(generated)[1:-1],accepted))
@@ -98,11 +98,11 @@ def tests(run,work,rust,modules):
     counts,rejected,dependent,external=compare(work,rust,baseline,result)
     from dependence import challenge
     bins=sites.binaries(run,dst,env)
-    probes=challenge(run,work,env,workspace_wrapper,bins)
-    interventions=sites.challenge_sites(work,env,bins,rows)
-    return dict(tests_by_file=counts,site_controls=interventions,reply_controls=probes,external_tests=external,dependent_calls=dependent,missing_entry_controls=rejected,passed=sum(int(a) for a,b in sums), ignored=sum(int(b) for a,b in sums),
+    probes,seeks=challenge(run,work,env,workspace_wrapper,bins)
+    interventions,bypasses=sites.challenge_sites(work,env,bins,rows)
+    return dict(tests_by_file=counts,site_controls=interventions,adapter_seeks=seeks,site_bypasses=bypasses,reply_controls=probes,external_tests=external,dependent_calls=dependent,missing_entry_controls=rejected,passed=sum(int(a) for a,b in sums), ignored=sum(int(b) for a,b in sums),
                 fixture_skips=counts["delivery/tests/clean_machine.rs"]["passed"] if not env.get("EXACT_CLEAN_MACHINE_VECTORS") else 0,
-                generated=generated,accepted=accepted,unicode_scalars=scalars,index_timings_ns=indexes,stock_substitution_rejected=True,overlay=True,crate_complete=False)
+                generated=generated,accepted=accepted,unicode_scalars=scalars,debug_scalars=escaped,index_timings_ns=indexes,stock_substitution_rejected=True,overlay=True,crate_complete=False)
 
 
 def build_journeys(run,work,rust,release=False):

@@ -33,3 +33,40 @@ mod effect_cases {
         }
     }
 }
+
+mod finish_cases {
+    enum ActionError { Specific, Core(()) }
+
+    #[allow(unused_variables)]
+    fn order(select:u32, flags:u64, trace:&mut Vec<u64>) -> Result<(),ActionError> {
+        let has=|bit:u32| flags & (1u64<<bit)!=0;
+        let host=has(0);
+        let result=if has(1) {Err(())} else {Ok(((),()))};
+        let pane_styles_before=has(2).then_some(());
+        let hook=has(3).then_some(());
+        let refusal=has(4).then_some(ActionError::Specific);
+        let font=has(5).then_some(());
+        let next_size=has(6).then_some(());
+        let account_landed=has(7).then_some(((),()));
+        let mut book=has(8).then_some(());
+        let turn_did_reset=has(9);
+        let store=has(10).then_some(());
+        include!("finish_reference.rs")
+    }
+
+    pub fn cases() {
+        for select in [exact_core_plan::ROOT_FONT,!exact_core_plan::ROOT_FONT] {
+            for flags in 0..2048 {
+                let mut trace=Vec::new();
+                match order(select,flags,&mut trace) {
+                    Err(ActionError::Specific)=>trace.push(4),
+                    Err(ActionError::Core(()))=>trace.push(5),
+                    Ok(())=>(),
+                }
+                let mut out=vec![trace.len() as u64];
+                out.extend(trace);
+                super::record(&format!("conclude_{}",flags/256),154,"",&[],&[select.into(),flags],0,&out);
+            }
+        }
+    }
+}

@@ -31,14 +31,19 @@ the physical child, channel and file handles until release.
 
 ## Running the group
 
-Source the lane environment and set RUST_TREE to the pinned Rust checkout
-if it is not the lane's rust directory. Run `./check.sh` from this directory.
+Set LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN, LASER_CACHE_DIR and
+CARGO_TARGET_DIR in the environment. Set RUST_TREE to the pinned Exact3
+checkout. The default is EXACT3_BASE. Run ./check.sh from this directory.
 The checker builds a Lean-checked archive, compares freshly harvested Rust
 answers to committed vectors, runs the optimized, sanitizer and Pilot arms
 and replays the same tests on Wasm. It seeds single faults, verifies the
 recorded kmutate sweep, exercises the seeded generator, then runs
 the native integration and stock controls. It writes evidence.json and
-integration.json and exits unsuccessfully if the linked suites fail.
+integration.json. The gate requires the same test names to fail on both
+full library builds, with identical totals for passes, failures, ignored
+and filtered tests. It rejects a missing test summary, an unexpected
+exit code or a failed focused suite. A matching upstream failure still
+prevents a rung 3 claim.
 The scratch tree is CARGO_TARGET_DIR/devices. Set AT_SDKROOT to override
 the macOS 26 SDK selection on a host with newer TAPI stubs.
 
@@ -48,9 +53,9 @@ the macOS 26 SDK selection on a host with newer TAPI stubs.
 | `./check.sh replay` | Use committed inputs without invoking Cargo |
 | `./check.sh harvest` | Refresh vectors deliberately, then run three-arm parity |
 | `./check.sh differential` | Run through explicit mutations, record rungs 1 and 2 only |
-| `./check.sh survey` | Sample changed production files with seed 1 and retain original pins for unchanged files |
+| `./check.sh survey` | Resample all 18 production and three fixture files with seed 1 |
 | `./check.sh integration` | Link the two module filters, iOS pool and simulator binary |
-| `./check.sh full` | Add the two library suites with the process exclusion below |
+| `./check.sh full` | Compare both full libraries to stock with the process exclusion below |
 | `./check.sh generated` | Run the deterministic million-input stream per entry against stock Rust |
 | `python3 -B oracle/repros.py` | Verify the ABI probes and the eight pending or missing native inputs in lane scratch |
 | `./check.sh bench` | Print optimized paired PID timings and peak RSS with a shared checksum |
@@ -77,7 +82,9 @@ to the session pool.
 Inventory parsing takes raw simctl bytes and a set of length-prefixed
 UTF-8 IDs (little-endian u32 length). Native rows carry five such
 fields in declaration order. K reads and writes them without serde.
-The original JSON endpoints stay covered by the same vectors. Sorting
+For at_available_rows, tag 3 reports the exact required byte count.
+Only a larger size can trigger the single retry. All ones is a terminal
+failure. The original JSON endpoints stay covered by the same vectors. Sorting
 and selection take a remembered ID with a separate presence bit and, for
 selection, a UTF-8 query and installed set. K allocates token, decoded text
 and candidate arenas. All are released at return. Results index the
@@ -116,10 +123,18 @@ The full check compares public outcomes and ordered xcrun calls to the
 stock example. A probe copy of the generated bindings records successful
 native calls. A committed set of required calls for each scenario makes
 a skipped call fail even when the returned bytes match. Each exercised
-entry is then bypassed separately. One replacement supplies the correct
-PID, 321, and still fails the witness check. Poll counts can vary, so
-the witness set ignores duplicate calls. The normal Rust test binaries
-use the original generated bindings.
+entry is then bypassed separately. The probe saves its first return
+value and writes to mutable arguments during a stock-matching run.
+On replay it substitutes these from scratch without making that call.
+The check requires identical public results and command traces and
+exactly one unmatched request for that entry. Normal Rust test binaries
+use the original bindings. The separate generator counts successful
+native rank calls for both sort and selection on every input.
+
+The mutation cache includes the compiler pin, production join, individual
+sources, shared types, vendor bytes, replay text, vectors and survey
+runner. A mismatch refreshes the whole sample. The checker verifies
+the latest numeric base snapshot by file content and prints each match.
 
 Generation uses seed 0xf14dd38a. See evidence.json for entry names,
 input counts and refusal categories. A second stream with seed 5512
@@ -132,7 +147,26 @@ arms. Comparisons preserve every non-NaN bit. NaN results compare by
 class under R4. The fixture captures arithmetic before JSON serialization
 would replace nonfinite values with null.
 
+The two K fixture readers consume canonical serde_json Value encodings.
+Rust serializes each input once and calls the original helper on the
+same values. K compares preorder subtree boundaries and number variants,
+treats missing indexed fields as null and checks the exact receipt keys.
+A malformed submitted name or a matched awaited entry with a non-string
+diagnostic triggers Rust unwrap. The fixture returns 0xfffffffe for that
+panic class. Two caught Rust panics verify the distinction from ordinary
+diagnostics and from short output.
+
 ## Limits and size
+
+The stable insertion sort in at_devices_sort is a performance debt.
+Reversed inventories require quadratic moves. Stock sort_by scales as
+O(n log n). A future stable merge should preserve ties and the original
+ordinal. No large-inventory performance parity is claimed.
+
+The API uses u32 slice lengths. The inventory adapter handles any
+reported native output width up to u32::MAX subject to allocation.
+Single fields outside that width still need a streaming ABI. The lease
+adapter clamps growth at u32::MAX and uses fallible reservations.
 
 Both sources are partial. Rust issues OS calls, enumerates directories,
 captures processes, owns channel lifetimes, constructs native paths and
@@ -146,8 +180,8 @@ The brief permits signals only to processes started by this lane.
 This leaves rung 3 unclaimed independently of the two stock failures.
 The scripted commands run only against the local xcrun fixture.
 
-The 18 production K sources total 1,817 lines excluding vendor. Under
-oracle there are 1,249 Rust adapter lines, 934 other Rust lines, 1,105
-Python lines, 11 JavaScript lines and 917 K test lines. Ten minimal
+The 18 production K sources total 1,836 lines excluding vendor. Under
+oracle there are 1,274 Rust adapter lines, 1,207 other Rust lines, 1,224
+Python lines, 11 JavaScript lines and 1,100 K test lines. Ten minimal
 probes under repro add 49 K lines. The launcher, generated bindings,
 vectors and vendor copies are excluded. Scaffolding earns no credit.

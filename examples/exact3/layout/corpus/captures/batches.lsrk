@@ -1,0 +1,139 @@
+@export_abi
+pub fn lc_captures_batch(remaining: u32) -> u32:
+	if remaining>LC_CAPTURES_BATCH: return LC_CAPTURES_BATCH
+	return remaining
+
+@export_abi
+pub fn lc_captures_batch_error(set_id: u32, first, last: u64, error: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if set_id==1:
+		return lc_ranges_copy(s: b"held-out capture failed its browser or host observation checks", edit dst:)
+	if set_id!=0 or base_validate(error)!=as_u64(error.len): return -2
+	var state: FixedArray[u32, 2]=fixed_new()
+	let pos=state.as_mut_slice()
+	let _=lcc_push(edit dst:, edit pos:, s: b"development seeds ")
+	let _=lcc_num(edit dst:, edit pos:, n: first)
+	let _=lcc_push(edit dst:, edit pos:, s: b"\xe2\x80\x93")
+	let _=lcc_num(edit dst:, edit pos:, n: last)
+	let _=lcc_push(edit dst:, edit pos:, s: b": ")
+	let _=lcc_push(edit dst:, edit pos:, s: error)
+	return lcc_status(pos)
+
+// Each row is a draft. Never serialize held-out geometry into the body.
+@export_abi
+pub fn lc_captures_body(corpus, set_id: u32, seed: u64, document: Slice[u8], rows: Slice[i32], edit rendered: Slice[u8], edit work: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if set_id>1 or corpus>=14 or not lc_captures_is_digest(document): return -2
+	var state: FixedArray[u32, 2]=fixed_new()
+	let pos=state.as_mut_slice()
+	let _=lcc_num(edit dst:, edit pos:, n: seed)
+	let _=lcc_push(edit dst:, edit pos:, s: b"\t")
+	let _=lcc_push(edit dst:, edit pos:, s: document)
+	if not lcc_push(edit dst:, edit pos:, s: b"\t"): return -1
+	if set_id==0:
+		let size=lc_captures_render_frames(rows:, compared: false, edit dst: dst.tail_mut(pos[0]))
+		if size<0: return size
+		pos[0]+=as_u32(size)
+	else:
+		var key: FixedArray[u8, 32]=fixed_new()
+		if not lc_captures_frames_digest(corpus:, document:, rows:, edit rendered:, edit work:, edit dst: key.as_mut_slice()): return -1
+		let _=lcc_push(edit dst:, edit pos:, s: key.as_slice())
+	let _=lcc_push(edit dst:, edit pos:, s: b"\n")
+	return lcc_status(pos)
+
+fn lcc_file(corpus, set_id: u32, identity, body: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let n=lc_captures_header(corpus:, set_id:, identity:, edit dst:)
+	if n<0: return n
+	let at=as_u32(n)
+	if dst.len-at<=body.len: return -1
+	dst[at]=10
+	let size=lc_ranges_copy(s: body, edit dst: dst.tail_mut(at+1))
+	return n+1+size
+
+@export_abi
+pub fn lc_captures_record(corpus: u32, a, b: Slice[u8], edit work: Slice[u8], edit dev: Slice[u8], edit held: Slice[u8], edit lengths: Slice[u32]) -> i64:
+	facets fuel
+	if lengths.len<2: return -1
+	if corpus>=14 or base_validate(a)!=as_u64(a.len) or base_validate(b)!=as_u64(b.len): return -2
+	var key: FixedArray[u8, 32]=fixed_new()
+	if not lc_captures_digest(first: a, observation: b"", last: b, host: false, edit work:, edit dst: key.as_mut_slice()): return -1
+	let n=lcc_file(corpus:, set_id: 0, identity: key.as_slice(), body: a, edit dst: dev)
+	if n<0: return n
+	let m=lcc_file(corpus:, set_id: 1, identity: key.as_slice(), body: b, edit dst: held)
+	if m<0: return m
+	lengths[0]=as_u32(n)
+	lengths[1]=as_u32(m)
+	return 0
+
+@export_abi
+pub fn lc_captures_sample_drift(corpus, set_id: u32, seed: u64, want, got: Slice[i32], digest, document: Slice[u8], edit rendered: Slice[u8], edit work: Slice[u8], edit counts: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if corpus>=14 or lc_ranges_containing(seed:, set_id:)!=corpus: return -2
+	if set_id==1:
+		let f=lc_generate_family(seed)
+		if f>=counts.len: return -1
+		var key: FixedArray[u8, 32]=fixed_new()
+		if not lc_captures_frames_digest(corpus:, document:, rows: got, edit rendered:, edit work:, edit dst: key.as_mut_slice()): return -1
+		if digest.len!=32 or not digest.eq_at(0, key.as_slice()):
+			if counts[f]==0xffffffff: return -2
+			counts[f]+=1
+		return 0
+	var diff: FixedArray[i32, 5]=fixed_new()
+	if lc_geometry_compare(want:, got:, edit difference: diff.as_mut_slice())!=0: return -2
+	if diff[1]==0: return 0
+	var state: FixedArray[u32, 2]=fixed_new()
+	let pos=state.as_mut_slice()
+	let _=lcc_push(edit dst:, edit pos:, s: b"development seed ")
+	let _=lcc_num(edit dst:, edit pos:, n: seed)
+	if not lcc_push(edit dst:, edit pos:, s: b": "): return -1
+	let n=lc_geometry_format(difference: diff.as_slice(), edit dst: dst.tail_mut(pos[0]))
+	if n<0: return n
+	return as_i64(pos[0])+n
+
+fn lcc_family(f: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if f==0: return lc_ranges_copy(s: b"block", edit dst:)
+	if f==1: return lc_ranges_copy(s: b"flex", edit dst:)
+	if f==2: return lc_ranges_copy(s: b"grid", edit dst:)
+	if f==3: return lc_ranges_copy(s: b"positioned", edit dst:)
+	if f==4: return lc_ranges_copy(s: b"mixed", edit dst:)
+	if f==5: return lc_ranges_copy(s: b"text", edit dst:)
+	return lc_ranges_name(corpus: f-5, edit dst:)
+
+@export_abi
+pub fn lc_captures_drift_report(counts: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if counts.len!=19: return -2
+	var state: FixedArray[u32, 2]=fixed_new()
+	let pos=state.as_mut_slice()
+	for f in 0..<19:
+		if counts[f]==0: continue
+		if pos[0]!=0:
+			let _=lcc_push(edit dst:, edit pos:, s: b"\n")
+		if not lcc_push(edit dst:, edit pos:, s: b"held-out "): return -1
+		let n=lcc_family(f:, edit dst: dst.tail_mut(pos[0]))
+		if n<0: return n
+		pos[0]+=as_u32(n)
+		let _=lcc_push(edit dst:, edit pos:, s: b": ")
+		let _=lcc_num(edit dst:, edit pos:, n: as_u64(counts[f]))
+		let _=lcc_push(edit dst:, edit pos:, s: b" sampled captures drifted")
+	return lcc_status(pos)
+
+// One itinerary row per set. Only one session per script version is
+// opened. The host can keep the three handles until the itinerary ends.
+@export_abi
+pub fn lc_captures_validate_sample(step: u32, rotation: u64, edit job: Slice[u32], edit seeds: Slice[u64]) -> i64:
+	facets fuel
+	if step>=28: return 0
+	if job.len<3: return -1
+	let corpus=step/2
+	let set_id=step%2
+	let n=lc_captures_sample(corpus:, set_id:, rotation:, edit dst: seeds)
+	if n<0: return n
+	job[0]=corpus
+	job[1]=set_id
+	job[2]=0
+	if lc_ranges_current(corpus): job[2]=1
+	if lc_ranges_captures_column_fragments(corpus): job[2]=2
+	return n

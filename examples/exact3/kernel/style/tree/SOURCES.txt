@@ -4,3 +4,8 @@ cascade.lsrk
 starts.lsrk
 initial.lsrk
 queries.lsrk
+document.lsrk
+selection.lsrk
+cache.lsrk
+snapshot.lsrk
+page.lsrk

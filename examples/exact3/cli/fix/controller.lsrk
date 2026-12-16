@@ -1,0 +1,14 @@
+from "fix_rows.lsrk" import XcliFixRow
+from "fix_controller.lsrk" import XcliFixRecords, XcliFixDecisions, xcli_record_ranges, xcli_decisions_open, xcli_decisions_next
+
+@export_abi
+pub fn xcli_fix_selection(size: u32,selection: Slice[u32]) -> XcliFixRecords:
+	return xcli_record_ranges(size:,selection:)
+
+@export_abi
+pub fn xcli_fix_decisions(packet: Slice[u8]) -> XcliFixDecisions:
+	return xcli_decisions_open(packet:)
+
+@export_abi
+pub fn xcli_fix_request(edit s: XcliFixDecisions,packet: Slice[u8],completed: u32) -> XcliFixRow:
+	return xcli_decisions_next(edit s:,packet:,completed:)

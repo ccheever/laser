@@ -37,9 +37,10 @@ node fields and child boundaries. painted_text tracks depth and display
 phases, and writes through painted_line, debug.lsrk and paint.lsrk.
 No Debug or colour diagnostic strings cross the input boundary.
 
-The bridge reuses the public Rust type declarations. The command
-returns failure on the pinned hidden fixture. The original pixel
-assertion and ignored browser test are preserved.
+The bridge reuses the public Rust type declarations. The integration
+command checks the unmodified stock suite and the overlay separately.
+They must agree on counts, failure names and the hidden pixel assertion.
+The ignored browser test stays ignored.
 
 Paint order uses one K-owned Arena[u32] for a full projection. A stable
 bottom-up merge orders row indices by parent and signed rank. Root and
@@ -49,13 +50,17 @@ scratch requirement is 3n + 1 words for n rows. An allocation failure
 returns -2. Ancestor queries still depend on tree depth. NaN clip operands
 follow Rust min and max. The low byte of the first row's flags carries
 the signed-zero tie mode in bit 1. The native adapter sets it on arm64.
-The x86-64 mode preserves the left operand. Fixed fixtures have this bit
+The x86-64 mode selects the right operand on a zero tie.
+oracle/zeros.rs probes the target at runtime. The separate translated
+Linux x86-64 run is recorded in oracle/linux-x86_64.json. Fixed fixtures have this bit
 clear and the private tests exercise both modes. A present font size with all bits set is carried
 as a quiet NaN because the transport reserves all ones for absence.
 
-The K interface uses u32 lengths for each loan. The bridge checks
-conversions and can panic on a larger input or output. The comparison
-does not establish parity beyond that limit.
+The K interface uses u32 lengths for each loan. Growth and expanded
+output estimates saturate at u32::MAX so a doubling step cannot request
+2^32 elements. The bridge still requires each packed loan to fit.
+Oversized fields would need streaming across calls. A conversion or
+allocation can fail for such data.
 
 ## Independent audit
 
@@ -79,7 +84,9 @@ diverge or an original assertion must fail. See evidence.json for the
 individual probes. Generated data and compiler bindings are excluded
 from the following counts.
 
-The drivers leave the checkout unchanged. They print the path of each
+Use separate CARGO_TARGET_DIR values for simultaneous checks of
+different packages. Cargo can replace a dependency while rustdoc from
+another workspace still needs it. The drivers leave the checkout unchanged. They print the path of each
 new report under \`$CARGO_TARGET_DIR/exact3-proofs/painted/\`. The committed
 \`evidence.json\` and \`bench.json\` record the reviewed run. Without
 CARGO_TARGET_DIR the driver creates a private temporary directory.
@@ -107,13 +114,13 @@ several positions on one line. Each matching position was checked.
 
 | Source | Lines |
 |---|---:|
-| Rust oracle and generator, excluding bench | 835 |
+| Rust oracle and generator, excluding bench | 844 |
 | Benchmark | 52 |
-| Rust adapter | 424 |
-| Python adapter including embedded Rust | 58 |
-| Python harness, replay and entry probe | 405 |
+| Rust adapter | 426 |
+| Python adapter including embedded Rust | 126 |
+| Python harness, replay and entry probe | 447 |
 | Wasm runners | 27 |
-| K replay and private checks | 244 |
+| K replay and private checks | 281 |
 
 ## Recorded run
 
@@ -121,11 +128,11 @@ Compiler 3214567e49a7c269f30b969994aa3e2fde1541a2
 and rustc 1.100.1 (20ddd0171 2026-11-25) ran on macOS-27.0.1-arm64-arm-64bit.
 The Rust reference was fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
 The check replayed 176 Rust vectors and
-17 private cases through all three test arms
-and Wasm. All 44 hand-selected faults were refused.
+21 private cases through all three test arms
+and Wasm. All 48 hand-selected faults were refused.
 The separate kmutate runs refused 235 of 240 changes initially.
-Follow-up tests caught 0 more. The remaining 5 are equivalent.
-The negative controls detected 5 adapter bypasses.
+Follow-up tests caught 3 more. The remaining 2 are equivalent.
+The negative controls detected 5 early returns and the same number of stock-body substitutions.
 
 | Generated comparison | Inputs |
 |---|---:|
@@ -143,6 +150,6 @@ The independent Wasm mutation replay also runs 2 supplemental checks in oracle/g
 
 | Children | Rust read ns | K painted_read ns |
 |---:|---:|---:|
-| 1,000 | 634,958 | 148,291 |
-| 4,000 | 3,087,000 | 528,250 |
-| 16,000 | 18,055,333 | 2,270,292 |
+| 1,000 | 761,708 | 163,292 |
+| 4,000 | 3,745,833 | 515,208 |
+| 16,000 | 100,531,417 | 5,269,375 |

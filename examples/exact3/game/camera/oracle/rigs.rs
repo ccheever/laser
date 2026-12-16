@@ -1,6 +1,7 @@
 #![allow(dead_code, unused_imports)]
 mod audit;
 mod boundaries;
+mod continuations;
 mod edges;
 mod fixtures;
 mod pack;
@@ -87,6 +88,7 @@ fn main() {
     boundaries::follow_edges();
     boundaries::frame_orbit_edges();
     boundaries::math_edges();
+    continuations::refusals();
     println!();
     let mut sim = Sim::new::<Stage>(StageArgs { scripted: true }, 7, Identity::default()).unwrap();
     let hero = hero_of(&sim.world());

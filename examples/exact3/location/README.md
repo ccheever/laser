@@ -17,7 +17,8 @@ published. Discard the entire loan on a trap. Open callbacks suspend the call an
 | Rust type or operation | K counterpart | Owner |
 |---|---|---|
 | MAX_DEPTH, MAX_NODES, SAFE_INT_MAX, SAFE_INT_MIN | LOC_DEPTH, LOC_NODES, LOC_SAFE and its negative | constants |
-| Reason (Table, Syntax, Escape, Utf8, UnknownRoute, UnknownParameter, Duplicate, Missing, Type, Placement, Limit), serde Serialize / Deserialize | loc_reason, loc_reason_id, ordered unit variant names and indices | K refusal codec |
+| Reason (Table, Syntax, Escape, Utf8, UnknownRoute, UnknownParameter, Duplicate, Missing, Type, Placement, Limit) | loc_reason, loc_reason_id, codes 1 to 11 in declaration order | K refusal codec |
+| Reason's derived serde Serialize / Deserialize | loc_reason_serialize, loc_reason_from_name (text and bytes), loc_reason_from_index, loc_reason_from_signed in serde.lsrk, interface ops 93 to 97 | K serde codec: names, indices and serde's refusal messages; the adapter's impls convert the reply |
 | Refusal {reason,detail,fix}, Display, Error | loc_refuse, loc_display | first failure in request |
 | Kind, Parameter (Text, Uint, SafeUint, SafeInt, Bool, Enum), Param {name,kind,required} | tagged loc_param definitions and map entries | table owns definitions, destination owns typed values |
 | Place (Main, Context, Outlet), Presentation (Column, Modal, ModalOnPhone), Route {name,pattern,params,places,contexts,default_context,outlets,parent,presentation} | loc_route with placement, context, outlet and parent links | K table |
@@ -54,7 +55,10 @@ Exact3 workspace and reads the compiler revision from `K_PIN`
 with `$KPORT/compiler-pin` as a fallback. On macOS, when `SDKROOT` is unset
 the script asks `pkgutil` for the Command Line Tools macOS 26 SDK, because
 the pinned linker cannot read the stubs of a newer default SDK. Set
-`SDKROOT` yourself to override it. The full check also needs
+`SDKROOT` yourself to override it. Homebrew clang reads a per-target
+configuration file whose `-isysroot` overrides `SDKROOT`; when `clang` on
+`PATH` is Homebrew's, the script puts a wrapper first on `PATH` that skips
+that file and passes `SDKROOT` for every non-Wasm compile. The full check also needs
 `../base/refresh.py` and the base snapshots beside this directory. It
 fails without them.
 
@@ -75,7 +79,8 @@ The default check runs these steps in order.
 7. Run the generated three-arm batches and the named Wasm mutations.
 8. Run the original Rust suites through the scratch adapter.
 9. Run `oracle/adapter/skip_k.sh`. It swaps in a binding that never
-   calls K and requires the same suites to fail.
+   calls K and requires the same suites, and the adapter's Reason serde
+   test, to fail.
 
 Outputs go under `$CARGO_TARGET_DIR/location-check`. The summary goes to
 `evidence.json` in this directory, including results on a failed gate.
@@ -85,21 +90,33 @@ Outputs go under `$CARGO_TARGET_DIR/location-check`. The summary goes to
 
 ### Generated comparison
 
-Both generators link the unchanged Rust crate and the native K library.
-They are seeded, so every run draws the same cases. Each compares the
-result bytes, or the reason, detail and fix of a refusal. On a
-difference it prints the first mismatches with the whole input and the
-check fails. Together they take about four minutes.
+The three generators link the unchanged Rust crate and the native K
+library. They are seeded, so every run draws the same cases. Each compares
+the result bytes, or the reason, detail and fix of a refusal, or serde's
+message. On a difference it prints the first mismatches with the whole
+input and the check fails. Together they take about seven minutes on an
+idle machine.
 
 | Command in `check.sh` | Seed | Cases |
 |---|---|---|
 | `fuzz_declared 9000000` | `0x4c4f434154494f4e` | A million for each of nine declared and entity entry points, on generated route tables. 60% of the tables are unrestricted. |
+| `fuzz_model 1000000` | `0x4d4f44454c5f4b31` | A million for each of Routes::new, with_static_pages, observed with path_visits, check_path_patterns, destination, location and validate on generated typed tables, destinations and trees, and for Reason deserialized from text, bytes, u64 and i64, with all 11 serializations. |
 | `fuzz_url 11000000 2000000 13000000` | `0x55524c5f46555a5a` | A million for each of the eleven URL functions, a million each for `Query::read` and the stored-tree reader, and a million for each of thirteen typed-table calls. |
 
-The thirteen typed-table calls use four fixed tables with generated
-URLs, stored bytes and redirect rules. Table construction, calls that
-take a typed value or a callback, the alternative spellings and the
-measurement traces are not generated. AUDIT-RESPONSE.md lists them.
+The thirteen typed-table calls of `fuzz_url` use four fixed tables with
+generated URLs, stored bytes and redirect rules. `fuzz_model` generates the
+tables themselves: names, patterns, typed and enum parameters, places,
+contexts, default contexts, outlets, parents, presentations and static
+pages, half of them drawn only from well-formed tokens and some bent toward
+acceptance so the later checks are reached. It builds values on two
+accepted tables and validates them on both, and nests one row in its own
+outlets until it passes 8 levels or 64 destinations. `fuzz_model` links
+the unmodified crate source built with debug assertions (so `observed` and
+`path_visits` exist) and with unwinding, so a Rust panic is counted and
+K's answer recorded instead of compared. It fails when any entry point
+lacks either an answer or a refusal. Calls that take a callback, the
+alternative spellings and the measurement traces remain fixed and
+harvested vectors only. BLOCKERS.md lists them.
 
 Allow tens of minutes on a busy shared host. See research.md for the
 measured runtime and compiler pin. The URL batches use two
@@ -141,6 +158,11 @@ require a successful build and an answer mismatch.
 changes tried. `round2_first_survivors` and `round3_first_survivors`
 count the changes that passed when each round's sweep first ran.
 `final_refused` and `final_survivors` are the current result.
+`round4_first_survivors` counts the first round-four sweep of the six
+files edited at compiler 3214567e (serde, interface, model, restore,
+table, url); `compiler` names the compiler of each file's recorded
+result. Files unchanged since 91ed8193 keep that sweep. Tests added
+after a file's sweep can only refuse more changes.
 `mutation-survivors.tsv` gives the reason for each remaining survivor.
 
 ## Calling the library
@@ -208,8 +230,9 @@ portable copy of the Rust workspace under the build directory. It substitutes fo
 bodies, preserving the original tests and the dependent's sources. Rust
 loans storage, converts BTreeMap, String, enum and borrowed reference layouts,
 interns static fix strings and dispatches caller hooks. It keeps Rust const
-policy methods, derive glue, the trial fixtures, assertions and Markdown
-renderer. Callers of the adapter should expect table reconstruction and
+policy methods, the Clone, Debug and comparison derives, the trial
+fixtures, assertions and Markdown renderer. Reason's serde impls only
+convert K's reply. Callers of the adapter should expect table reconstruction and
 copies. The host adapter is for std-enabled tests. It is not a production
 drop-in for the no_std configuration.
 
@@ -217,8 +240,7 @@ All ten files under `src/trial/` are test code. Four have K algorithm
 counterparts. The other six contain fixtures, generators, reports or tests
 and stay in the Rust oracle. Together with the other three test files that
 gives nine replayed files. The nine production modules cover 3,553 source
-lines. Eight are complete (2,159 lines). `model.rs` (1,394 lines) is
-partial: coverage.csv names what remains. The ledger counts newline
+lines and all nine are complete. The ledger counts newline
 characters, matching `wc -l` at the pin.
 
 The adapter applies K stack actions to Rust vectors and uses a K row
@@ -230,4 +252,4 @@ trial implementations, report renderers or Rust-owned layouts.
 
 Scaffolding counts exclude generated bindings, vectors, the temporary
 overlay, the vendored base library and the compressed vector subset. The
-oracle has 5,702 lines, the adapter has 701 and check.sh has 92.
+oracle has 7,028 lines, the adapter has 890 and check.sh has 110.

@@ -3,7 +3,12 @@
     "alloc",
     "lifesteps",
     "binding",
-    "poisoned"
+    "poisoned",
+    "routing",
+    "geometry",
+    "freeze",
+    "edits",
+    "published"
   ],
   "owners": []
 }

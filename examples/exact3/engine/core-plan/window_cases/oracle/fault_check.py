@@ -31,6 +31,10 @@ def checks(queries):
         bad = bytearray(frame)
         bad[offset] ^= 1
         yield base + bad, 20 + code
+    # A damaged fixture can contain two finite leaves whose sum overflows.
+    # A wide rebuild must reject it even with no geometry requests.
+    header = struct.pack('<IIIQQQII', 2, 0, 2, 0, 0, 0, 1, 0)
+    yield header + struct.pack('<IIQB', 0, 2, 0x7fefffffffffffff, 1), 3
     # Refuse widths that cannot fit a complete binary tree before allocating.
     for width in [2**30 + 1, 2**32 - 1]:
         yield struct.pack('<I', width), 1

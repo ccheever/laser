@@ -1,0 +1,242 @@
+// The first error owns the cursor. A short descriptor loan is retryable.
+fn labi_fail(edit r: LabiReader, code: u32) -> bool:
+	facets no_gc
+	if r.error==0: r.error=code
+	return false
+
+fn labi_emit(edit r: LabiReader, edit fields: Slice[u64], v: u64) -> bool:
+	facets no_gc
+	if r.error!=0: return false
+	if r.count>=fields.len: return labi_fail(edit r:, code: 99)
+	fields[r.count]=v
+	r.count+=1
+	return true
+
+fn labi_num(edit r: LabiReader, b: Slice[u8], width: u32) -> u64:
+	facets no_gc, fuel
+	if r.error!=0: return 0
+	let p=r.pos
+	if width>b.len-p:
+		r.error=PLAN_TRUNCATED
+		r.x=as_u64(width)
+		r.y=as_u64(b.len-p)
+		return 0
+	r.pos+=width
+	if width==1: return as_u64(b[p])
+	if width==4: return as_u64(b.read_u32_le(p))
+	if width==8: return b.read_u64_le(p)
+	return as_u64(b.read_u16_le(p))
+
+fn labi_count(edit r: LabiReader, b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=as_u32(labi_num(edit r:, b:, width: 4))
+	if not plan_count_fits(n:,remaining: b.len-r.pos):
+		r.error=PLAN_BAD_COUNT
+		r.x=as_u64(n)
+		return 0
+	return n
+
+fn labi_read_span(edit r: LabiReader, b: Slice[u8], text: bool) -> u64:
+	facets no_gc, fuel
+	let n=labi_count(edit r:, b:)
+	let p=r.pos
+	r.pos+=n
+	if text and not plan_utf8(data: b,offset: p,len: n): r.error=PLAN_BAD_UTF8
+	return labi_span(start: p,size: n)
+
+// Walk Plan values with one remaining-child count per level, including
+// the outer value. Never allocate from an untrusted element count.
+fn labi_value(edit r: LabiReader, b: Slice[u8], list: bool) -> u64:
+	facets no_gc, fuel
+	let start=r.pos
+	var pending: FixedArray[u32, 65]=fixed_new()
+	var depth: u32=0
+	pending[0]=1
+	while r.error==0:
+		if pending[depth]==0:
+			if depth==0: break
+			depth-=1
+			continue
+		pending[depth]=pending[depth]-1
+		let tag=labi_num(edit r:, b:, width: 1)
+		if r.error!=0: break
+		if tag==0:
+			let bits=labi_num(edit r:, b:, width: 8)
+			if ((bits>>52)&2047)==2047: r.error=PLAN_NON_FINITE_VALUE
+		if tag==1:
+			let _=labi_num(edit r:, b:, width: 1)
+		if tag==2:
+			let _=labi_read_span(edit r:, b:, text: true)
+		if tag>=5 and tag<=7:
+			var n: u32=1
+			if tag!=5: n=labi_count(edit r:, b:)
+			if n>0:
+				if depth==PLAN_MAX_VALUE_DEPTH:
+					r.error=PLAN_VALUE_TOO_DEEP
+					break
+				depth+=1
+				pending[depth]=n
+		if tag>7:
+			r.error=PLAN_UNKNOWN_VALUE_TAG
+			r.x=tag
+	if r.error==0 and list and b[start]!=6: r.error=27
+	return labi_span(start:,size: r.pos-start)
+
+fn labi_many(edit r: LabiReader, b: Slice[u8], edit fields: Slice[u64], kind: u32) -> bool:
+	facets no_gc, fuel
+	let n=labi_count(edit r:, b:)
+	let _=labi_emit(edit r:, edit fields:, v: as_u64(n))
+	for i in 0..<n:
+		if r.error!=0: return false
+		if kind==3:
+			let id=labi_num(edit r:, b:, width: 8)
+			let _=labi_emit(edit r:, edit fields:, v: id)
+			continue
+		if kind==4:
+			let payload=labi_read_span(edit r:, b:, text: false)
+			let _=labi_emit(edit r:, edit fields:, v: payload)
+			continue
+		let name=labi_read_span(edit r:, b:, text: true)
+		let _=labi_emit(edit r:, edit fields:, v: name)
+		if kind==1:
+			let text=labi_read_span(edit r:, b:, text: true)
+			let _=labi_emit(edit r:, edit fields:, v: text)
+		if kind==2:
+			let value=labi_read_span(edit r:, b:, text: false)
+			let _=labi_emit(edit r:, edit fields:, v: value)
+	return r.error==0
+
+fn labi_scope(edit r: LabiReader, b: Slice[u8], edit fields: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	let present=labi_num(edit r:, b:, width: 1)
+	var scope=labi_read_span(edit r:, b:, text: true)
+	if present>1: return labi_fail(edit r:, code: 28)
+	if present==0: scope=LABI_ABSENT
+	let _=labi_emit(edit r:, edit fields:, v: scope)
+	return r.error==0
+
+fn labi_http(edit r: LabiReader, b: Slice[u8], edit fields: Slice[u64], tag, held, prefetch, preload: u64, cache: u32) -> bool:
+	facets no_gc, fuel
+	var limit: u64=0
+	if tag!=1:
+		limit=labi_num(edit r:, b:, width: 4)
+		if limit==0 or limit>67108864: return labi_fail(edit r:, code: 29)
+	let _=labi_emit(edit r:, edit fields:, v: 1)
+	let _=labi_emit(edit r:, edit fields:, v: held)
+	let _=labi_emit(edit r:, edit fields:, v: prefetch)
+	let _=labi_emit(edit r:, edit fields:, v: preload)
+	let _=labi_emit(edit r:, edit fields:, v: as_u64(cache))
+	let _=labi_emit(edit r:, edit fields:, v: limit)
+	var stream: u64=0
+	if tag>=9: stream=1
+	let _=labi_emit(edit r:, edit fields:, v: stream)
+	var socket: u64=0
+	if tag==11: socket=1
+	let _=labi_emit(edit r:, edit fields:, v: socket)
+	if not labi_scope(edit r:, b:, edit fields:): return false
+	let method=labi_read_span(edit r:, b:, text: true)
+	let url=labi_read_span(edit r:, b:, text: true)
+	let _=labi_emit(edit r:, edit fields:, v: method)
+	let _=labi_emit(edit r:, edit fields:, v: url)
+	if not labi_many(edit r:, b:, edit fields:, kind: 1): return false
+	let body=labi_read_span(edit r:, b:, text: false)
+	let _=labi_emit(edit r:, edit fields:, v: body)
+	if stream!=0:
+		let n=labi_count(edit r:, b:)
+		let _=labi_emit(edit r:, edit fields:, v: as_u64(n))
+		let first=r.count
+		for i in 0..<n:
+			if r.error!=0: return false
+			let name=labi_read_span(edit r:, b:, text: true)
+			let _=labi_emit(edit r:, edit fields:, v: name)
+		if r.error!=0: return false
+		if n!=0 and not seam_request_ws(b.tail(as_u32(url)).take(labi_len(url))): return labi_fail(edit r:, code: 30)
+		for i in 0..<n:
+			let name=fields[first+i]
+			if not labi_token(b:,name:,url:):
+				r.x=name
+				return labi_fail(edit r:, code: 31)
+			for j in 0..<i:
+				if labi_equal(a: b,s: name,b:,t: fields[first+j]):
+					r.x=name
+					return labi_fail(edit r:, code: 32)
+	if tag==10:
+		let cursor=labi_read_span(edit r:, b:, text: true)
+		let origin=labi_read_span(edit r:, b:, text: true)
+		let same=labi_num(edit r:, b:, width: 1)
+		if same>1: return labi_fail(edit r:, code: 33)
+		if r.error!=0: return false
+		let reason=labi_poll(b:,other: false,stream: true,url:,method:,body: labi_len(body)!=0,cursor:,origin:)
+		if reason!=0: return labi_fail(edit r:,code: reason)
+		let _=labi_emit(edit r:, edit fields:, v: 1)
+		let _=labi_emit(edit r:, edit fields:, v: cursor)
+		let _=labi_emit(edit r:, edit fields:, v: origin)
+		let _=labi_emit(edit r:, edit fields:, v: same)
+	else:
+		let _=labi_emit(edit r:, edit fields:, v: 0)
+	if preload!=LABI_ABSENT and not labi_preload(b:,name: preload): return labi_fail(edit r:, code: 61)
+	if prefetch!=0:
+		if limit!=0 or labi_special(b:,url:) or labi_is(b:,s: url,word: b"exact-process:"): return labi_fail(edit r:, code: 60)
+	return r.error==0
+
+fn labi_result(edit r: LabiReader, b: Slice[u8], edit fields: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var tag=labi_num(edit r:, b:, width: 1)
+	var held: u64=0
+	var prefetch: u64=0
+	var preload=LABI_ABSENT
+	var cache: u32=0
+	if tag==15:
+		held=1
+		tag=labi_num(edit r:, b:, width: 1)
+		if tag!=1 and tag!=6 and (tag<9 or tag>14): return labi_fail(edit r:, code: 34)
+	if tag==14:
+		prefetch=1
+		tag=labi_num(edit r:, b:, width: 1)
+		if tag!=1 and tag!=12 and tag!=13: return labi_fail(edit r:, code: 35)
+	if tag==13:
+		preload=labi_read_span(edit r:, b:, text: true)
+		tag=labi_num(edit r:, b:, width: 1)
+		if tag!=1 and tag!=6 and (tag<9 or tag>12): return labi_fail(edit r:, code: 36)
+	if tag==12:
+		let mode=labi_read_span(edit r:, b:, text: true)
+		if r.error!=0: return false
+		cache=labi_cache(b:,s: mode)
+		if cache==0:
+			r.x=mode
+			return labi_fail(edit r:, code: 37)
+		tag=labi_num(edit r:, b:, width: 1)
+		if tag!=1 and tag!=6 and tag!=9 and tag!=10: return labi_fail(edit r:, code: 38)
+	if tag==1 or tag==6 or (tag>=9 and tag<=11):
+		return labi_http(edit r:,b:,edit fields:,tag:,held:,prefetch:,preload:,cache:)
+	let _=labi_emit(edit r:, edit fields:, v: tag)
+	if tag==0:
+		let value=labi_value(edit r:, b:, list: false)
+		let _=labi_emit(edit r:, edit fields:, v: value)
+		return r.error==0
+	if tag>=2 and tag<=4:
+		let why=labi_read_span(edit r:, b:, text: true)
+		let _=labi_emit(edit r:, edit fields:, v: why)
+		return r.error==0
+	if tag==5:
+		let payload=labi_read_span(edit r:, b:, text: false)
+		let _=labi_emit(edit r:, edit fields:, v: payload)
+		return labi_scope(edit r:,b:,edit fields:)
+	if tag!=7 and tag!=8 and tag!=16 and tag!=17: return labi_fail(edit r:, code: 39)
+	let name=labi_read_span(edit r:, b:, text: true)
+	let _=labi_emit(edit r:, edit fields:, v: name)
+	if tag>=16:
+		let path=labi_read_span(edit r:, b:, text: true)
+		let _=labi_emit(edit r:, edit fields:, v: path)
+	if tag==17:
+		let media=labi_read_span(edit r:, b:, text: true)
+		let present=labi_num(edit r:, b:, width: 1)
+		let quality=labi_num(edit r:, b:, width: 8)
+		if present>1: return labi_fail(edit r:, code: 40)
+		let _=labi_emit(edit r:, edit fields:, v: media)
+		let _=labi_emit(edit r:, edit fields:, v: present)
+		let _=labi_emit(edit r:, edit fields:, v: quality)
+	if tag==8:
+		let payload=labi_read_span(edit r:, b:, text: false)
+		let _=labi_emit(edit r:, edit fields:, v: payload)
+	return labi_scope(edit r:,b:,edit fields:)

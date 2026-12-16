@@ -1,0 +1,26 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "native_key": "c4796d99e164d5a84a143cd282fc99476774ecbf7499f0354726313a1261d34f",
+  "native_reused": false,
+  "native_sha256": "b14502d0c899c2f217eb83279360d3de16e36173a714a737539bcce973ebc01b",
+  "files": {
+    "types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+    "shared/package_operation.lsrk": "ee10279a627160b34e371386c1d9a132cbd18d54f9386a0e7d5a01b0a0507af7",
+    "shared/../packages/vendor/base/006/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "shared/../packages/vendor/modules/schema/wire.lsrk": "2726dbd6415ac084a33782cba44868ba4ca3371dec85fa7a9659d3a1c7391873",
+    "shared/pkgop_tests.lsrk": "bd44353226f8a73ce802315d26a2748c0fd1c5930294eee148ab219f4d4d7224"
+  },
+  "native": 1,
+  "wasm": 1,
+  "wasm_lean": {
+    "approved": 43,
+    "residual": 11
+  },
+  "kmutate": {
+    "seeded": 36,
+    "refused": 36,
+    "equivalent": 0
+  }
+}

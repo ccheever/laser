@@ -296,7 +296,7 @@ fn cl_wc_count_emit(t:Slice[u8],visits:Arena[ClOccurrence],generation:u64,edit d
     if t[p+20]==53:
       let x=cl_wc_candidate(t:,p:,visits:,generation:)
       if x==CL_WC_BAD: return CL_WC_BAD
-      if x!=0 and not cl_wc_queue(t:,p:,x:,edit hits:): return CL_WC_FULL
+      if x!=0 and not cl_wc_queue(t:,p:,x:,edit hits:): return CL_WC_BAD
     p=cl_wc_count_advance(t:,p:)
   var n:u32=0
   for j in 0..<hits.len:
@@ -320,6 +320,7 @@ fn cl_wc_count_emit(t:Slice[u8],visits:Arena[ClOccurrence],generation:u64,edit d
 fn cl_wc_count_run(t:Slice[u8],edit visits:Arena[ClOccurrence],edit memo:ClInference,edit dst:Slice[u8]) -> u32:
   facets no_gc, fuel
   var result=cl_wc_count_index(t:,edit visits:,edit memo:)
+  if result==CL_WC_FULL: result=CL_WC_BAD
   if result==0: result=cl_wc_count_emit(t:,visits:,generation:memo.generation,edit dst:)
   if not cl_occ_clear(edit rows:visits,edit memo:) or memo.head!=CL_WC_BAD: return CL_WC_BAD
   return result

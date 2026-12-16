@@ -1,26 +1,54 @@
+use gm_pacing_owner as owner;
+
+// The generated K row persists for the run. Executor and surface code
+// borrow its clocks and counters through the original field names.
+impl std::ops::Deref for Slot {
+    type Target = owner::GmPacingSlot;
+    fn deref(&self) -> &Self::Target {
+        &self.state
+    }
+}
+impl std::ops::DerefMut for Slot {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.state
+    }
+}
 impl Slot {
-    fn step(&mut self, op: u32, arg: u64, now: u64, flag: bool) -> u32 {
-        let mut words = [
-            self.pending.as_ref().map_or(0, |p| p.update.serial),
-            self.awaiting_resize as u64,
-            self.idle.into(),
-            self.paused as u64,
-            self.delivered,
-            self.last_update_ns,
-            self.last_resumed_ns,
-            self.generation,
-            self.begun,
-        ];
-        let action =
-            gm_pacing::gm_pacing_step(&mut words, op, arg, now, self.stopping, flag).unwrap();
-        self.awaiting_resize = words[1] != 0;
-        self.idle = words[2] as u32;
-        self.paused = words[3] != 0;
-        self.delivered = words[4];
-        self.last_update_ns = words[5];
-        self.last_resumed_ns = words[6];
-        self.generation = words[7];
-        self.begun = words[8];
+    fn row(&self) -> owner::GmPacingSlot {
+        owner::GmPacingSlot {
+            pending: self.pending.is_some().into(),
+            awaiting_resize: self.awaiting_resize.into(),
+            paused: self.paused.into(),
+            fault: self.fault.is_some().into(),
+            frame_thread: self.frame_thread.is_some().into(),
+            stopping: self.stopping.into(),
+            detached: match &self.detached {
+                None => 0,
+                Some(Ok(())) => 1,
+                Some(Err(_)) => 2,
+            },
+            orphan: self.orphan.is_some().into(),
+            ..self.state
+        }
+    }
+
+    fn apply(&mut self, row: owner::GmPacingSlot) {
+        self.awaiting_resize = row.awaiting_resize != 0;
+        self.paused = row.paused != 0;
+        self.stopping = row.stopping != 0;
+        self.state = row;
+    }
+
+    fn step(&mut self, op: u32, arg: u64, now: u64, flag: bool) -> u64 {
+        let mut row = self.row();
+        let action = owner::gm_link_slot(&mut row, op, arg, now, flag).unwrap();
+        self.apply(row);
         action
     }
+}
+
+fn wait_slice(left: Duration) -> Duration {
+    Duration::from_nanos(
+        owner::gm_pacing_wait(left.as_nanos().try_into().unwrap_or(u64::MAX)).unwrap(),
+    )
 }

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+board.lsrk	21	1	and	or	refused	13	if b.replaying==0 and b.declared!=0: return 21
+board.lsrk	21	1	!=	==	refused	24	if b.replaying==0 and b.declared!=0: return 21
+board.lsrk	23	1	b.configured==0	false	refused	21	if b.configured==0: return 22
+board.lsrk	24	1	b.generation==0xffffffffffffffff	true	refused	18	if b.generation==0xffffffffffffffff: return 28
+board.lsrk	24	1	b.generation==0xffffffffffffffff	false	refused	13	if b.generation==0xffffffffffffffff: return 28
+board.lsrk	39	1	replay	true	refused	16	if replay: b.replaying=1
+board.lsrk	40	1	not	(removed)	refused	14	if not replay and op==4:
+board.lsrk	40	1	and	or	refused	13	if not replay and op==4:
+board.lsrk	42	1	design	true	refused	10	if design: b.has_design=1
+board.lsrk	52	1	==	!=	refused	20	if action!=b.action or action==0 or action>=10: return 0
+board.lsrk	52	1	or	and	refused	12	if action!=b.action or action==0 or action>=10: return 0
+board.lsrk	54	1	action==1	true	refused	9	if action==1:
+board.lsrk	54	1	==	!=	refused	16	if action==1:
+board.lsrk	56	1	not ok	true	refused	16	if not ok: next=20
+board.lsrk	57	1	==	!=	refused	11	else if action==2:
+board.lsrk	58	1	not	(removed)	refused	14	if not ok:
+board.lsrk	60	1	!=	==	refused	13	else if b.has_design!=0:
+board.lsrk	60	1	b.has_design!=0	false	refused	14	else if b.has_design!=0:
+board.lsrk	64	1	==	!=	refused	19	else if action==3:
+board.lsrk	64	1	action==3	true	refused	10	else if action==3:
+board.lsrk	66	1	ok	false	refused	20	if ok: next=ses_select_construct(edit b:)
+board.lsrk	67	1	action==4	false	refused	17	else if action==4:
+board.lsrk	72	1	==	!=	refused	34	else if action==5:
+board.lsrk	72	1	action==5	false	refused	13	else if action==5:
+board.lsrk	73	1	b.replaying!=0	true	refused	21	if b.replaying!=0:
+board.lsrk	75	1	not ok	false	refused	15	if not ok: next=26
+board.lsrk	76	1	ok	true	refused	17	else if ok:
+board.lsrk	78	1	!=	==	refused	13	if b.has_design!=0: next=6
+board.lsrk	79	1	action==6	true	refused	9	else if action==6:
+board.lsrk	79	1	==	!=	refused	18	else if action==6:
+board.lsrk	81	1	ok	true	refused	15	if ok:
+board.lsrk	84	1	action==7 or action==8	true	refused	20	else if action==7 or action==8:
+board.lsrk	84	1	or	and	refused	10	else if action==7 or action==8:
+board.lsrk	84	1	==	!=	refused	13	else if action==7 or action==8:
+board.lsrk	99	1	or	and	refused	8	if at>dst.len or text.len>dst.len-at: return 0xffffffff
+board.lsrk	106	1	==	!=	refused	18	if action==21: return ses_select_write(edit dst:,at: 0,text: b"bounds belong to the first board declaration; reopen a session to change them")
+board.lsrk	107	1	action==22	true	refused	18	if action==22: return ses_select_write(edit dst:,at: 0,text: b"a board needs the session's app and carrier registry")
+board.lsrk	109	1	==	!=	refused	14	if action==26:
+board.lsrk	114	1	action==25 or action==26	false	refused	9	if action==25 or action==26:
+board.lsrk	114	1	action==25 or action==26	true	refused	22	if action==25 or action==26:

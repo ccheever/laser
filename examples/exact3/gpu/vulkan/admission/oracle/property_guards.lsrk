@@ -1,0 +1,50 @@
+pub fn test_gv_admission_missing_property() -> bool:
+	facets fuel
+	var q: FixedArray[u64,26]=fixed_new()
+	if gv_admission_property(edit q: q.as_mut_slice().take_mut(13))!=3: return false
+	if gv_admission_property(edit q: q.as_mut_slice().take_mut(14))!=0: return false
+	q[0]=1
+	q[13]=1
+	if gv_admission_property(edit q: q.as_mut_slice().take_mut(25))!=3: return false
+	q[13]=2
+	if gv_admission_property(edit q: q.as_mut_slice())!=3: return false
+	q[13]=1
+	q[5]=12
+	q[7]=3
+	if gv_admission_property(edit q: q.as_mut_slice())!=1: return false
+	q[0]=2
+	if gv_admission_property(edit q: q.as_mut_slice())!=1: return false
+	q[5]=1
+	if gv_admission_property(edit q: q.as_mut_slice())!=0: return false
+	q[5]=4
+	q[7]=4
+	if gv_admission_property(edit q: q.as_mut_slice())!=0: return false
+	q[7]=1
+	q[3]=9
+	if gv_admission_property(edit q: q.as_mut_slice())!=0: return false
+	q[0]=3
+	if gv_admission_property(edit q: q.as_mut_slice())!=3: return false
+	q[0]=0
+	q[1]=2
+	return gv_admission_property(edit q: q.as_mut_slice())==3
+
+pub fn test_gv_admission_probe_state() -> bool:
+	facets fuel
+	var q: FixedArray[u64,7]=fixed_new()
+	if gv_admission_probe(edit q: q.as_mut_slice().take_mut(5))!=3: return false
+	q[0]=3
+	if gv_admission_probe(edit q: q.as_mut_slice())!=3: return false
+	q[0]=1
+	q[1]=22
+	if gv_admission_probe(edit q: q.as_mut_slice())!=3: return false
+	q[1]=0
+	q[2]=1
+	if gv_admission_probe(edit q: q.as_mut_slice())!=3: return false
+	if gv_admission_buffer(edit q: q.as_mut_slice().take_mut(4))!=3: return false
+	if gv_admission_buffer(edit q: q.as_mut_slice().take_mut(5))!=4: return false
+	if gv_admission_buffer(edit q: q.as_mut_slice().take_mut(6))!=3: return false
+	q[2]=2
+	if gv_admission_buffer(edit q: q.as_mut_slice())!=3: return false
+	q[2]=0
+	q[5]=1
+	return gv_admission_buffer(edit q: q.as_mut_slice())==4

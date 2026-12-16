@@ -54,6 +54,12 @@ def install_calls(source, dest):
     transport=transport.replace(line, line+'''
         if let Some(log) = trace.as_deref_mut() {
             log.push([stage, dst[3], dst[7], dst[8]]);
+            // A successful K call normally publishes a plan. The isolated
+            // control replaces that publication before the observer sees it.
+            if stage==0 && matches!(std::env::var("VOCAB_TURN_FAULT").as_deref(),
+                                     Ok("mark") | Ok("discard")) {
+                return (Err(Vec::new()), Vec::new());
+            }
             if n>9 && std::env::var("VOCAB_TURN_FAULT").as_deref()==Ok("id") {
                 dst[10] ^= 1;
             }

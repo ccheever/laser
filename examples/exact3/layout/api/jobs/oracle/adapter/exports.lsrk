@@ -352,3 +352,36 @@ pub fn la_jobs_text_frame(edit state: Slice[u64], node,size: u64, inverted: bool
 
 pub fn la_jobs_nested(edit state: Slice[u64], node: u64, kind: u32, input: u64, child,fragment,proof: u32) -> u32:
 	return la_nested_invoke(edit state:, node:, kind:, input:, child:, fragment:, proof:)
+
+pub fn la_jobs_capture(session,generation,spare,size: u64, writable: bool, edit token: Slice[u64]) -> u64:
+	return la_job_capture(session:, generation:, spare:, size:, writable:, edit token:)
+
+pub fn la_jobs_take_capture(session,generation: u64, apply: bool, edit token: Slice[u64]) -> u64:
+	facets fuel
+	return la_job_take_capture(session:, generation:, apply:, edit token:)
+
+pub fn la_jobs_inline_slot(session,generation,kind: u64, initialize,close: bool, edit header: Slice[u64]) -> u32:
+	facets fuel
+	return la_job_inline(session:, generation:, kind:, initialize:, close:, edit header:)
+
+pub fn la_jobs_settle(t,key: Slice[u64], length,index,glyphs,code: u64, valid: bool) -> u32:
+	facets fuel
+	return la_job_settle(ticket: la_jobs_unpack_ticket(t), key:, length:, index:, glyphs:, code:, valid:)
+
+pub fn la_jobs_sink(edit row: Slice[u64], command: u32, serial: u64, debug: bool) -> u32:
+	return la_job_sink(edit row:, command:, serial:, debug:)
+
+pub fn la_jobs_scope(edit state: Slice[u64], edit saved: Slice[u64], enter,accepted,recording: bool, child: u64) -> bool:
+	return la_job_scope(edit state:, edit saved:, enter:, accepted:, recording:, child:)
+
+pub fn la_jobs_stage(v: Slice[u64], edit row: Slice[u64]) -> bool:
+	return la_job_stage(v:, edit row:)
+
+pub fn la_jobs_stage_mark(index,generation,fragment: u32, serial: u64, edit row: Slice[u64]) -> u32:
+	return la_job_stage_mark(index:, generation:, fragment:, serial:, edit row:)
+
+pub fn la_jobs_deterministic(em: u32, inputs: Slice[u32], store: Slice[u8], edit words: Slice[u32], edit flags: Slice[u8], edit replies: Slice[u32]) -> u32:
+	facets fuel
+	var state: FixedArray[u64, 1]=fixed_new()
+	state[0]=as_u64(em)
+	return la_job_shape_provider(edit state: state.as_mut_slice(), id: 0, inputs:, store:, edit words:, edit flags:, edit replies:)

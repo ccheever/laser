@@ -1,0 +1,26 @@
+pub fn test_loss() -> bool:
+	var a=NsLoss(generation:999,reported:false)
+	if not ns_loss(edit loss:a) or not a.reported: return false
+	if ns_loss(edit loss:a) or a.generation!=999: return false
+	if ns_builder(float32:true,signed16:false)!=1: return false
+	if ns_builder(float32:false,signed16:true)!=2: return false
+	return ns_builder(float32:false,signed16:false)==0
+
+fn check_reason(stage:u32,expected:Slice[u8]) -> bool:
+	var b:FixedArray[u8,196]=fixed_new()
+	if ns_platform_error(stage:,detail:b"bad",edit dst:b.as_mut_slice().take_mut(expected.len))!=expected.len: return false
+	if not gd_match(src:b.as_slice(),pat:expected,at:0): return false
+	for i in 0..<expected.len:
+		if ns_platform_error(stage:,detail:b"bad",edit dst:b.as_mut_slice().take_mut(i))!=GD_NONE: return false
+	return true
+
+pub fn test_platform_error() -> bool:
+	var b:FixedArray[u8,196]=fixed_new()
+	if ns_platform_error(stage:0,detail:b"",edit dst:b.as_mut_slice())!=GD_NONE: return false
+	if ns_platform_error(stage:6,detail:b"",edit dst:b.as_mut_slice())!=GD_NONE: return false
+	if not check_reason(stage:1,expected:b"no thread for the sound output; fix: choose another output in the system's sound settings"): return false
+	if not check_reason(stage:2,expected:b"the default sound output's format cannot be read (bad); fix: choose another output in the system's sound settings"): return false
+	if not check_reason(stage:3,expected:b"the default sound output takes bad samples, and the window writes f32 or i16; fix: choose another output in the system's sound settings"): return false
+	if not check_reason(stage:4,expected:b"the default sound output did not open (bad); fix: choose another output in the system's sound settings"): return false
+	if not check_reason(stage:5,expected:b"the default sound output did not start (bad); fix: choose another output in the system's sound settings"): return false
+	return true

@@ -47,7 +47,14 @@ def reference(run,work,src,dest,info):
     code+=quick[quick.index('const AREAS'):quick.index('/// `difftest quick')]
     code+=main[main.index('const USAGE'):main.index('fn main()')]
     stock=dict(pieces(src))
-    entries=['route','verify','corpus','reproduce']
+    import substitute
+    replacements={
+        'route':'stock::route(args)',
+        'verify':'stock::verify(args)',
+        'corpus':'stock::corpus(root,semantics,watched)',
+        'reproduce':'stock::reproduce(name)',
+    }
+    entries=list(replacements)
     for label in ('stock','adapt'):
         a=label=='adapt'
         body='mod '+label+' {use super::*;\n'
@@ -66,9 +73,10 @@ def reference(run,work,src,dest,info):
                 body=body[:at]+f'if skip("{n}"){{return {val};}}'+body[at:]
         code+=body.replace('p.is_file()','present(&p)').replace('p.is_dir()','present(&p)')+'}\n'
     (work/'rng.rs').write_text((src/'rng.rs').read_text())
-    (work/'main.rs').write_text(code)
+    (work/'main.rs').write_text(substitute.instrument(code,replacements))
     run('rustc','--edition=2021','-Cpanic=abort','-O',work/'main.rs','-L',work,'-l','static=unit','-o',work/'ref')
     for fault in entries: run(work/'ref',fault,reject=b'assertion `left == right` failed')
+    substitute.check(run,work,entries,info)
     data,count=run(work/'ref').rsplit(b'COUNT ',1)
     count=int(count)
     assert count>=1000000

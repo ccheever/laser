@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+field.lsrk	3	1	<=	<	refused	21	return n>=1.0 and n<=6.0 and f64_trunc(n)==n
+field.lsrk	3	1	>=	>	refused	10	return n>=1.0 and n<=6.0 and f64_trunc(n)==n
+field.lsrk	7	1	and	or	refused	11	return n>=-9223372036854775808.0 and n<9223372036854775808.0 and f64_trunc(n)==n
+field.lsrk	7	1	>=	>	refused	11	return n>=-9223372036854775808.0 and n<9223372036854775808.0 and f64_trunc(n)==n
+field.lsrk	7	1	and	or	refused	22	return n>=-9223372036854775808.0 and n<9223372036854775808.0 and f64_trunc(n)==n
+field.lsrk	15	1	or	and	refused	7	if field>9 or value>5: return 8
+field.lsrk	15	1	>	>=	refused	9	if field>9 or value>5: return 8
+field.lsrk	15	1	field>9 or value>5	false	refused	8	if field>9 or value>5: return 8
+field.lsrk	16	1	==	!=	refused	19	if field==1:
+field.lsrk	16	1	field==1	false	refused	20	if field==1:
+field.lsrk	17	1	not	(removed)	refused	21	if not carried or not columns: return 8
+field.lsrk	17	1	not	(removed)	refused	19	if not carried or not columns: return 8
+field.lsrk	19	1	value==0	false	refused	28	if value==0: return 0
+field.lsrk	20	1	==	!=	refused	20	if field==4:
+field.lsrk	20	1	field==4	false	refused	21	if field==4:
+field.lsrk	21	1	or	and	refused	20	if value!=3 or not cp_styles_whole(n): return 3
+field.lsrk	21	1	!=	==	refused	16	if value!=3 or not cp_styles_whole(n): return 3
+field.lsrk	21	1	value!=3 or not cp_styles_whole(n)	true	refused	14	if value!=3 or not cp_styles_whole(n): return 3
+field.lsrk	22	1	cp_field_valid_level(n)	true	refused	13	if cp_field_valid_level(n): return 4
+field.lsrk	23	1	==	!=	refused	7	if (field==2 or field==3 or field==7 or field==8) and value!=3 and value!=4: return 2
+field.lsrk	23	1	!=	==	refused	12	if (field==2 or field==3 or field==7 or field==8) and value!=3 and value!=4: return 2
+field.lsrk	23	1	or	and	refused	14	if (field==2 or field==3 or field==7 or field==8) and value!=3 and value!=4: return 2
+field.lsrk	23	1	==	!=	refused	20	if (field==2 or field==3 or field==7 or field==8) and value!=3 and value!=4: return 2
+field.lsrk	23	1	or	and	refused	8	if (field==2 or field==3 or field==7 or field==8) and value!=3 and value!=4: return 2
+field.lsrk	24	1	==	!=	refused	10	if value==1 and (field==5 or field==6): return 0
+field.lsrk	24	1	==	!=	refused	17	if value==1 and (field==5 or field==6): return 0
+field.lsrk	24	1	or	and	refused	17	if value==1 and (field==5 or field==6): return 0
+field.lsrk	24	1	==	!=	refused	15	if value==1 and (field==5 or field==6): return 0
+field.lsrk	25	1	value==2	true	refused	16	if value==2: return 5
+field.lsrk	25	1	value==2	false	refused	8	if value==2: return 5
+field.lsrk	26	1	value==3	false	refused	7	if value==3:
+field.lsrk	26	1	value==3	true	refused	13	if value==3:
+field.lsrk	27	1	field==7	true	refused	17	if field==7: return 6
+field.lsrk	34	1	field==8 and words and descriptions	false	refused	23	if field==8 and words and descriptions: return 1
+field.lsrk	34	1	==	!=	refused	15	if field==8 and words and descriptions: return 1
+field.lsrk	35	1	field==9	false	refused	19	if field==9:
+field.lsrk	35	1	field==9	true	SURVIVED	26	if field==9:
+field.lsrk	36	1	not declared or not paint	false	refused	15	if not declared or not paint: return 8
+field.lsrk	36	1	not	(removed)	refused	20	if not declared or not paint: return 8
+field.lsrk	36	1	not declared or not paint	true	refused	20	if not declared or not paint: return 8

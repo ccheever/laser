@@ -1,0 +1,79 @@
+fn apple_text_emit(row: AppleTextBlock, op: u32, edit dst: Slice[u32]) -> u32:
+	requires dst.len>=3
+	dst[0]=row.index
+	dst[1]=row.y
+	dst[2]=row.height
+	return op
+
+// Operations 1,2 request metrics or lines. 3 emits the last set of lines,
+// 4 requests shaping and emission together. 5 permits header publication.
+owner AppleTextFlow:
+	rows: Arena[AppleTextBlock]=arena_new(0)
+	count: u32=0
+	all_rows: bool=false
+	scroll: u32=0
+	view: u32=0
+	cursor: u32=0
+	total: u32=0
+	visible: u32=0
+	read: u32=0
+	op: u32=0
+
+	fn flow_begin(n, emit, scroll_bits, view_bits: u32) -> bool:
+		facets fuel
+		while rows.len>0:
+			rows.pop()
+		count=n
+		all_rows=emit!=0
+		scroll=scroll_bits
+		view=view_bits
+		cursor=0
+		total=0
+		visible=0
+		read=0
+		op=6
+		return true
+
+	fn flow_step(block, height: i32, lines: u32, edit dst: Slice[u32]) -> u32:
+		facets fuel
+		if op==0 or op==5 or dst.len<3: return 0
+		if op==1 or op==2:
+			var p: FixedArray[u32, 5]=fixed_new()
+			p[0]=cursor
+			p[1]=total
+			if not apple_text_place(edit progress: p.as_mut_slice(), block:, height:, lines:): return 0
+			let row=AppleTextBlock(index: rows.len, y: p[3], height: p[4], lines:)
+			if not rows.push(row): return 0
+			cursor=p[0]
+			total=p[1]
+			if all_rows and apple_text_intersects(y: row.y, height: row.height, scroll:, viewport: view):
+				visible+=1
+				op=3
+				return apple_text_emit(row:, op:, edit dst:)
+		if rows.len<count:
+			dst[0]=rows.len
+			op=1
+			if all_rows: op=2
+			return op
+		if not all_rows:
+			while read<rows.len:
+				let item=rows.at(read)
+				read+=1
+				let action=apple_text_visible(y: item.y, height: item.height, scroll:, viewport: view)
+				if action==0: continue
+				if action==2: break
+				op=4
+				visible+=1
+				return apple_text_emit(row: item, op:, edit dst:)
+		op=5
+		return op
+
+	fn flow_end(nanos: u64, edit dst: Slice[u8]) -> bool:
+		if op!=5: return false
+		var progress: FixedArray[u32, 3]=fixed_new()
+		progress[0]=cursor
+		progress[1]=total
+		progress[2]=visible
+		if not apple_session_stress_reflow(progress: progress.as_slice(), count:, nanos:, edit wire: dst): return false
+		op=0
+		return true

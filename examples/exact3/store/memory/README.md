@@ -88,8 +88,21 @@ records the last measured run. `./check.sh bench` adds three alternating
 pairs after a warmup and an integrated 4,096-row comparison. A trap invalidates unpublished work. Keep all
 editable storage disjoint.
 
-The differential harness has 483 local lines and 450 shared lines
-in store/api/oracle. The adapter has 341 local lines and 211
+The 490-frame trace includes the empty path, root, repeated separators
+and non-leading dot and parent components. Generated Unix paths include
+non-UTF-8 bytes. Reopen epochs and destruction results expose identity.
+
+The full check also compiles the staged adapter beside the original
+crate. Each probe requires the expected K entry counter to advance
+and the answer to match Rust. The generated comparisons and negative
+controls run in this separate binary. The join uses C locale ordering.
+After all stages run, a stale compiler or Rust pin, source hash, Lean
+total or required comparison count fails the check. Inspect the new
+report in the build directory before updating the committed copy.
+
+The differential harness has 576 local lines and 596 shared lines
+in store/api/oracle. These include the generated-input tests and call
+counter harness. The adapter has 342 local lines and 211
 shared lines. Counts exclude the entry script, mutation data, generated
 vectors and bindings, and original Rust declarations and tests copied
 during the run. None count as ported source.

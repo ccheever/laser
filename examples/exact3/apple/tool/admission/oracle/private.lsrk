@@ -1,0 +1,89 @@
+
+pub fn test_guidance_short() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 1]=fixed_new()
+	dst[0]=23
+	let n=at_format_refusal_guidance(raw: b"handlers.refresh-target", edit dst: dst.as_mut_slice())
+	if n>=-1 or dst[0]!=23: return false
+	return at_format_refusal_guidance(raw: b"\xff", edit dst: dst.as_mut_slice())==-1
+
+pub fn test_distinct_same_length_keys() -> bool:
+	facets fuel
+	var buf: Arena[u8]=arena_new(0)
+	if not buf.push(0): return false
+	let a=at_admission_text(edit buf:, s: b"host.ios.unpresented-role.switch")
+	let b=at_admission_text(edit buf:, s: b"host.ios.unpresented-role.slider")
+	return not at_admission_equal(text: buf, a:, b:)
+
+pub fn test_request_identity() -> bool:
+	facets fuel
+	var job=AtAdmissionCursor(pos: 0, status: 0)
+	let at=at_admission_request(log: b"\x00\x02\x00\x00\x00\x00\x00\x00", op: 1, flags: 0, edit job:)
+	if at!=0 or job.pos!=0 or job.status!= -2: return false
+	let missing=at_admission_request(log: b"", op: 5, flags: 1, edit job:)
+	return missing==0 and job.status== -1281 and job.pos==0
+
+pub fn test_sites_short() -> bool:
+	facets fuel
+	var ids: FixedArray[u32,1]=fixed_new()
+	var pairs: FixedArray[u32,1]=fixed_new()
+	pairs[0]=11
+	let n=at_ios_admission_refusal_sites(ids: ids.as_slice(), binding: 7, edit pairs: pairs.as_mut_slice())
+	return n== -1 and pairs[0]==11
+
+// Equal depth in disjoint sibling arms does not confer access.
+// A node with neither target expression must never match another.
+pub fn test_disjoint_arms() -> bool:
+	facets fuel
+	let p=b"\x03\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\x6c\x00\x00\x00\x00\x00\x00\x00\x6c\x00\x00\x00\x00\x00\x00\x00\xff\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00\x00\x00\x00\x00\x7c\x00\x00\x00\x7c\x00\x00\x00\x00\x00\x00\x00\xff\xff\xff\xff\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x7c\x00\x00\x00\x7c\x00\x00\x00\x00\x00\x00\x00\xff\xff\xff\xff\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x7c\x00\x00\x00\x7c\x00\x00\x00\x00\x00\x00\x00\xff\xff\xff\xff\x00\x00\x00\x00\xff\xff\xff\xff\x00\x00\x00\x00"
+	if at_admission_distance(p:, id: 1, root: 2, same_top: true)!=AT_ADMISSION_NONE: return false
+	return not at_admission_points(p:, id: 1, prop: 46, root: 1)
+
+// Query status must survive every suspension. Keep output private.
+pub fn test_product_requests() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 32]=fixed_new()
+	dst[0]=91
+	if at_product_refusals(log: b"", canvas: false, world: true, edit dst: dst.as_mut_slice())!= -1793: return false
+	if at_product_refusals(log: b"\x01\x07\x00\x00\x00\x00\x00\x00", canvas: true, world: false, edit dst: dst.as_mut_slice())!= -3840: return false
+	if dst[0]!=91: return false
+	let advice=b"\x00\x07\x00\x00\x14\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00X\x03\x00\x00\x00...\x00\x00\x00\x00"
+	let n=at_product_refusals(log: advice, canvas: false, world: false, edit dst: dst.as_mut_slice())
+	return n==7 and dst.as_slice().eq_at(0,b"\x03\x00\x00\x00X. ")
+
+pub fn test_link_request() -> bool:
+	facets fuel
+	var rows: Arena[AtIosAdmissionRefusal]=arena_new(0)
+	var buf: Arena[u8]=arena_new(0)
+	if not buf.push(0): return false
+	var job=AtAdmissionCursor(pos: 0, status: 0)
+	let log=b"\x00\x0d\x00\x00\x06\x00\x00\x00\x01\x00\x00\x00\x00\x01"
+	let next=at_admission_link_checks(p: b"", log:, controls: b"\x00\x00\x00\x00", tier: true, edit job:, edit rows:, edit buf:)
+	if next!= -3599 or rows.len!=0: return false
+	return not at_admission_link_failure(data: b"\x01\x00\x00\x00\xff", edit rows:, edit buf:)
+
+pub fn test_no_manifest_reply() -> bool:
+	facets fuel
+	var f: FixedArray[u32,1]=fixed_new()
+	var ends: FixedArray[u32,1]=fixed_new()
+	var shape: FixedArray[u32,13]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	dst[0]=42
+	let n=at_admit_ios_plan(p: b"", log: b"", origin: false, edit f: f.as_mut_slice(), edit ends: ends.as_mut_slice(), edit shape: shape.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return n== -256 and dst[0]==42
+
+// Single open role, no type. A refused control suppresses that role.
+// On a plain node, a failed text arena must stop the role traversal.
+pub fn test_role_state() -> bool:
+	facets fuel
+	var rows: Arena[AtIosAdmissionRefusal]=arena_new(0)
+	var nodes: Arena[AtAdmissionNode]=arena_new(0)
+	var buf: Arena[u8]=arena_new(0)
+	var menu: Arena[u8]=arena_new(0)
+	if not buf.push(0) or not menu.push(0): return false
+	let control=b"\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x34\x00\x00\x00\x01\x00\x00\x00\x48\x00\x00\x00\x08\x00\x00\x00\xff\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00\x01\x00\x00\x00\x48\x00\x00\x00\x48\x00\x00\x00\x00\x00\x00\x00\x15\x00\x00\x00\x48\x00\x00\x00\x00\x00\x00\x00\x48\x00\x00\x00\x00\x00\x00\x00"
+	let plain=b"\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x34\x00\x00\x00\x01\x00\x00\x00\x48\x00\x00\x00\x00\x00\x00\x00\xff\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00\x01\x00\x00\x00\x48\x00\x00\x00\x48\x00\x00\x00\x00\x00\x00\x00\x15\x00\x00\x00\x48\x00\x00\x00\x00\x00\x00\x00\x48\x00\x00\x00\x00\x00\x00\x00"
+	if not at_admission_nodes(p: control, controls: b"0000", menu:, edit rows:, edit nodes:, edit buf:): return false
+	if rows.len!=1 or nodes.len!=1: return false
+	buf[0]=1
+	return not at_admission_nodes(p: plain, controls: b"0000", menu:, edit rows:, edit nodes:, edit buf:)

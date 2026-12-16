@@ -21,16 +21,17 @@ cx.rs cli_cx_policy_root 1
 cx.rs cli_session_path_order 1
 retained.rs cli_capture_paths 1
 retained.rs cli_check_path_reusing 2
+retained.rs cli_next_check 1
 retained.rs cli_retention_build 1
 retained.rs cli_retention_finish 1
 retained.rs cli_retention_next 1
 retained.rs cli_retention_refused_fresh 1
 retained.rs cli_retention_result 1
-retained.rs cli_retention_reuse 1
 retained.rs cli_retention_surfaces 1
 retained.rs cli_retention_verify_bytes 1
 retained.rs cli_return_loan 1
-retained.rs cli_save_loan 1
+retained.rs cli_save_checked 1
+retained.rs cli_take_loan 1
 retained.rs cli_verifying 1
 session.rs cli_compile_session_check_path_reusing 1
 session.rs cli_compile_session_check_path_source 2
@@ -47,6 +48,7 @@ session.rs cli_compile_session_edit_design_token 1
 session.rs cli_compile_session_editor_symbols_json 1
 session.rs cli_compile_session_new 1
 session.rs cli_compile_session_params_of 1
+session.rs cli_compile_session_retained_mut 1
 session.rs cli_compile_session_retention_build 1
 session.rs cli_compile_session_set_workspace_policy 1
 session.rs cli_compile_session_source_graph 1
@@ -67,6 +69,7 @@ session.rs cli_scope_clear 1
 session.rs cli_scope_design 2
 session.rs cli_scope_finish 1
 session.rs cli_scope_open 1
+session.rs cli_session_kept_slot 2
 session.rs cli_watch_append 1
 session.rs cli_watch_begin 1
 session.rs cli_watch_end 1

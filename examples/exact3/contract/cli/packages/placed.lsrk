@@ -1,0 +1,9 @@
+// Plan wire vocabulary at the pin. NativeViewModuleName is a property.
+// Only the exact two-instruction Str(u32), Return body names a view.
+// This rejects both a malformed suffix and an additional valid opcode.
+@export_abi
+pub fn cli_placed(kind, property: u32, body: Slice[u8]) -> i64:
+	if kind!=0 or property!=34: return -1
+	if body.len!=6: return -1
+	if body[0]!=2 or body[5]!=40: return -1
+	return as_i64(body.read_u32_le(1))
