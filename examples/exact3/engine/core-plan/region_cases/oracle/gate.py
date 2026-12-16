@@ -70,6 +70,8 @@ def compare(work,rust,target,run,clean,evidence):
     after['same_results'] = actual==reference
     after['same_census'] = ('census_sha256' in before and
                             before['census_sha256']==after.get('census_sha256'))
+    after['extra_failures'] = sorted(set(after['failures'])-set(before['failures']))
+    after['missing_failures'] = sorted(set(before['failures'])-set(after['failures']))
     original = observe.capture(run,work,rust,stock,'stock',other)
     replay = observe.capture(run,work,linked,env,'linked',other)
     differences = [k for k in original if original[k]!=replay.get(k)]
@@ -90,13 +92,12 @@ def compare(work,rust,target,run,clean,evidence):
     other.append(dict(command='compare native observation streams',compared=len(original),
                       mismatches=len(differences),counts=counts(original)))
     assert not differences
-    integration.bypass(work,linked,env,rows)
+    integration.bypass(work,linked,env,rows,after)
     # ROLES is a build-time constant both in Rust and in the K catalogue.
     constants = {'tests::catalog_roles_match_scene_role_ordinals'}
     missing = set(after['unreached'])-constants
     if missing:
         raise ValueError('cases with no observed K return: '+str(sorted(missing)))
     if not after['same_results'] or not after['same_census']:
-        raise ValueError('linked Cargo results or census differ from the original')
-    if before['exit'] or after['exit']:
-        raise RuntimeError('Cargo failed in stock or linked integration. See rung 3.')
+        raise ValueError('Cargo parity failed: '+str({k:after[k] for k in
+            ('extra_failures','missing_failures','same_census')}))

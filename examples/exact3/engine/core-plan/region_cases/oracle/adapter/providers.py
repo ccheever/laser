@@ -62,7 +62,12 @@ def libraries(work, run, laser):
         (work/(name+'.lsrk')).write_text(text)
         run(1,laser,'build',name+'.lsrk','--release','--lean','--owner',owner,
             '--symbol-prefix',prefix,'--emit-abi',abi,'--static-lib',abi+'/lib'+lib+'.a')
-    regions.build(work,run,laser)
+    from .trace_calls import instrument
+    def regions_run(rung,*args):
+        if args[0]=='rustc':
+            instrument(work/'regions_abi/regions.rs')
+        return run(rung,*args)
+    regions.build(work,regions_run,laser)
 
 
 def facade(dest):
@@ -96,9 +101,9 @@ def facade(dest):
                 start = part.index('#[derive(Clone, Copy)]\npub enum ValueError')
                 part = part[:start]+'pub use exact_core::vm::action::ValueError;\n'+part[part.index('pub fn check_value(',start):]
                 part = demand_routes(part)
-            out.write(part)
+            out.write(bounded(part))
         for name in ['strings','lists','expressions']:
-            out.write('pub mod '+name+' {\n'+(home/(name+'.rs')).read_text()+'\n}\n')
+            out.write('pub mod '+name+' {\n'+bounded((home/(name+'.rs')).read_text())+'\n}\n')
         entries = []
         wire = (PROVIDER/'wire.lsrk').read_text().splitlines()
         for module,table in [('op','CE_HANDLERS'),('calls','CE_CALLS')]:
@@ -201,3 +206,14 @@ def demand_routes(part):
             } else if tag == BAD - 7 {""")
     assert 'routed.as_deref()' in part and 'io.advance(scope,' in part
     return part
+
+
+def bounded(part):
+    # A valid u32 request just beyond half the ABI range must not double
+    # to an unrepresentable length. Keep the upstream files unchanged.
+    part = re.sub(r'(\b(?:self\.)?\w+)\.resize\(\1\.len\(\) \* 2, 0\);',
+                  r'assert!(\1.len() < u32::MAX as usize, "wire capacity exhausted");\n'
+                  r'\1.resize((\1.len() * 2).min(u32::MAX as usize), 0);',part)
+    return part.replace('bytes.resize(256 + 2 * bytes.len(), 0);',
+                        'assert!(bytes.len() < u32::MAX as usize, "wire capacity exhausted");\n'
+                        'bytes.resize((256 + 2 * bytes.len()).min(u32::MAX as usize), 0);')

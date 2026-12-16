@@ -1,4 +1,5 @@
 """Keep every run local to Cargo's scratch tree, including the disposable overlay."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -24,10 +25,26 @@ os.environ['TMPDIR'] = str(WORK)
 RUST = Path(os.environ.get('RUST_TREE', '.')).resolve()
 version = subprocess.check_output([LASER, '--version'], text=True).strip()
 pin = re.search(r'git=([0-9a-f]{40})', version)[1]
-assert pin == os.environ.get('K_PIN', os.environ.get('LASER_PIN', pin))
+assert pin == (os.environ.get('K_PIN') or os.environ['LASER_PIN'])
 evidence = dict(compiler=pin, laser=version, exact3=os.environ.get('EXACT3_PIN'),
                 rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),
                 host=platform.platform(), rungs={'1': [], '2': [], '3': []})
+
+
+def audit_base():
+    root = PLAN/'vendor/base'
+    snapshots = Path(os.environ.get('CP_BASE_DIR',PLAN.parents[1]/'base'))/'snapshot'
+    latest = max(p for p in snapshots.glob('[0-9][0-9][0-9]') if p.is_dir())
+    digests = {}
+    for path in sorted(root.rglob('*.lsrk')):
+        name = path.relative_to(root)
+        data = path.read_bytes()
+        if data != (latest/name).read_bytes():
+            raise ValueError(f'{name} differs from base {latest.name}')
+        digests[str(name)] = hashlib.sha256(data).hexdigest()
+    assert digests
+    print(f'Base snapshot {latest.name} matches {len(digests)} files',flush=True)
+    evidence['base'] = dict(snapshot=latest.name,files=digests)
 
 
 def clean(text):
@@ -132,8 +149,11 @@ def benchmark(flags):
 def main(mode):
     expected = ROOT/'oracle/division.tsv'
     numbers = ROOT/'oracle/nan.tsv'
+    flags = None
     if mode not in ('build','vectors'):
-        assert os.environ['RUST_TREE'] and evidence['exact3'] and evidence['rustc'].startswith('rustc 1.100.1 ')
+        assert os.environ['RUST_TREE'] and evidence['exact3']
+        toolchain = re.search(r'channel\s*=\s*"([^"]+)"',(RUST/'rust-toolchain.toml').read_text())[1]
+        assert evidence['rustc'].split()[1]==toolchain==os.environ['RUSTUP_TOOLCHAIN']
         flags = artifacts()
         if mode == 'bench':
             return benchmark(flags)
@@ -157,10 +177,23 @@ def main(mode):
         ('wrong_boundary','(bits&CE_ABS)>CE_INF','(bits&CE_ABS)>=CE_INF'),
         ('lose_sign','return bits','return bits&CE_ABS'),
     ])
+    return flags
+
+
+def stress(flags):
+    shutil.copy(ROOT/'oracle/wire.rs',WORK)
+    run(2,'rustc','--edition=2024','-O',*flags,'wire.rs','-L','out','-lstatic=ce','-o','wire')
+    seed,total,tags,classes = run(2,'./wire').split(maxsplit=3)
+    counts = json.loads(classes)
+    assert int(total)>=1_000_000 and sum(counts)==int(total) and int(tags)==256 and all(counts)
+    evidence['rungs']['2'][-1].update(seed_u64=seed,compared=int(total),first_bytes=int(tags),
+        calls=['ce_instruction','ce_lower','ce_linked_body'],accepted=counts[0],refusals=counts[1:])
+    print('Generated wire comparisons',total,counts,flush=True)
 
 
 def execute(mode):
-    main(mode)
+    audit_base()
+    flags = main(mode)
     if mode=='bench':
         return
     import gate
@@ -168,6 +201,7 @@ def execute(mode):
     if mode!='vectors':
         gate.build(WORK,run,LASER)
     if mode=='check':
+        stress(flags)
         gate.compare(WORK,RUST,TARGET,run,clean,evidence)
 
 
@@ -184,4 +218,10 @@ if __name__ == '__main__':
         shutil.rmtree(WORK)
     finally:
         output = 'evidence.json' if mode=='check' else mode+'-evidence.json'
-        (ROOT/output).write_text(json.dumps(evidence,indent=2)+'\n')
+        # The combined runner removes its proof before launching a group.
+        # A checkout with a committed baseline keeps that file untouched.
+        directory = TARGET/'region_cases' if (ROOT/output).exists() else ROOT
+        directory.mkdir(exist_ok=True)
+        report = directory/output
+        report.write_text(json.dumps(evidence,indent=2)+'\n')
+        print('Evidence written to',report)

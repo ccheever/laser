@@ -7,16 +7,10 @@ import re
 import shlex
 import subprocess
 from observe import inventory
+from adapter.trace_calls import DEFAULTS
 
 COMMAND = ['cargo','test','--offline','--locked','--no-fail-fast',
            '-p','exact-core-plan','-p','exact-core-cost','--','--test-threads=1','--show-output']
-FAULTS = [
-    ('cp_native_tables_selection_for_native','--lib',None,'tests::spellcheck_selects_the_native_field_reader'),
-    ('ce_drive','--test','traps','numeric_addition_uses_the_runner_value_and_operand_traps'),
-    ('ce_one_nan','--test','nan_bits','a_retained_value_holds_the_one_nan'),
-    ('CpSession.send','--test','expressions','division_is_ieee_and_a_non_finite_quotient_refuses_the_turn'),
-    ('cp_catalogue_uikit_viewport','--lib',None,'tests::the_uikit_viewport_follows_the_presenter_even_with_shared_web_metrics'),
-]
 
 
 def test_env(env):
@@ -69,10 +63,19 @@ def full(work,rust,tree,env,side,rows,clean):
         entry['calls'] = calls
         entry['unreached'] = [k for k,v in calls.items() if not v]
         print('No recorded K call',entry['unreached'],flush=True)
+    assert all('Doc-tests exact_core_'+package in out for package in ('cost','plan'))
+    assert 'error: doctest failed' not in out
+    assert bool(status)==bool(entry['failures'])
     return tests
 
 
-def bypass(work,tree,env,rows):
+def require_calls(calls,required):
+    missing = {name for name,case in required.items() if name not in calls[case]}
+    if missing:
+        raise ValueError('missing native returns '+str(sorted(missing)))
+
+
+def bypass(work,tree,env,rows,after):
     cmd = ['cargo','test','--offline','--locked','-p','exact-core-plan','-p','exact-core-cost',
            '--no-run','--message-format=json-render-diagnostics']
     status,data = run_cargo(cmd,tree,env,work/'executables.log')
@@ -81,11 +84,45 @@ def bypass(work,tree,env,rows):
     binaries = {item['target']['name']: item['executable'] for line in data.splitlines()
                 if line.startswith('{') for item in [json.loads(line)] if item.get('executable')
                 and '#exact-core-plan@' in item['package_id']}
-    for name,flag,test,case in FAULTS:
-        binary = test or 'exact_core_plan'
-        args = ['--exact',case,'--test-threads=1']
+    calls = after['calls']
+    targets = {case:group if group!='unit' else 'exact_core_plan'
+               for group,names in inventory(tree).items() for case in names}
+    required = json.loads(Path(__file__).with_name('entries.json').read_text())
+    require_calls(calls,required)
+    # Every entry used by the assigned tests gets an actual early return
+    # in a new process. Prefer the smallest case that exercised the entry.
+    witnesses = {}
+    for case in sorted(calls,key=lambda k:(len(calls[k]),k)):
+        for name in calls[case]:
+            witnesses.setdefault(name,case)
+    witnesses.update(required)
+    refused = 0
+    for name,case in sorted(witnesses.items()):
+        binary = targets[case]
+        args = ['--exact',case,'--test-threads=1','--show-output']
+        config = dict(env,CP_CASE_SKIP=name,CP_CASE_TRACE=case)
         status,out = run_cargo([binaries[binary],*args],tree/'engine/core-plan',
-                               dict(env,CP_CASE_SKIP=name),work/(name+'.log'))
+                               config,work/(name+'.log'))
+        skipped = f'@skipped {name}' in out.splitlines()
+        result = re.search(r'^test (.*?) \.\.\. (ok|FAILED)$',out,re.M)
+        missing = False
+        try:
+            require_calls({case:re.findall(r'^@returned (\S+)',out,re.M)},{name:case})
+        except ValueError:
+            missing = True
+        # Check the equal-answer fault too. Preserve the original test
+        # outcome and every other entry in its trace.
+        try:
+            require_calls({case:set(calls[case])-{name}},{name:case})
+        except ValueError:
+            refused += 1
+        valid = (skipped and missing and result is not None and result[1]==case
+                 and (status,result[2]) in ((101,'FAILED'),(0,'ok')))
+        if name in DEFAULTS:
+            valid = valid and status==101
         rows.append(dict(seed='bypass '+name,command=shlex.join([binary,*args]),exit=status,
-                         mutation_refused=status!=0 and f'test {case} ... FAILED' in out))
-        assert rows[-1]['mutation_refused'], (name,out[-600:])
+                         mutation_refused=valid,missing_return=missing,skipped=skipped))
+    after['bypasses'] = dict(entries=len(witnesses),missing_receipts_refused=refused,
+        early_returns_refused=sum(r['mutation_refused'] for r in rows if 'mutation_refused' in r))
+    assert len(witnesses)==refused==after['bypasses']['early_returns_refused'], [
+        r['seed'] for r in rows if r.get('mutation_refused') is False]
