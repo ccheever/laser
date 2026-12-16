@@ -35,11 +35,20 @@ def reader():
     (work/'reader.rs').write_text(src[src.index('#[derive'):src.index('impl Hooks')])
     env['CONTROL_READER'] = str(work/'reader.rs')
     env['BINDINGS'] = str(work/'controls.rs')
+    import probes
+    body=Path('oracle/adapter/text.rs').read_text()
+    (work/'live_reader.rs').write_text(body[body.index('#[derive'):body.index('impl Hooks')])
+    hooks=Path('oracle/adapter/hooks.rs').read_text()
+    (work/'write_reader.rs').write_text('\n'.join(probes.routine(hooks,n) for n in ['grown','written']))
+    flags=['--cfg','bench'] if mode=='bench' else []
+    run('rustc','--edition=2021','-O','oracle/wide.rs','-L',work,'-lstatic=controls','-o',work/'wide',*flags,
+        env=dict(env,CONTROL_ADAPTER=str(work/'live_reader.rs'),CONTROL_WRITTEN=str(work/'write_reader.rs')))
+    if mode!='bench':
+        stage['wide_reader_pairs']=int(run(work/'wide'))
     args = ['rustc','--edition=2021','-O','oracle/reader.rs','-o',work/'reader']
     if mode=='bench':
         run(*args,'--cfg','bench','-L',work,'-lstatic=controls')
-        import probes
-        for name,binary in [('reader_join',work/'reader'),('activation',probes.writers(work,rust,run))]:
+        for name,binary in [('reader_join',work/'reader'),('reader_adapter',work/'wide'),('activation',probes.writers(work,rust,run))]:
             p=subprocess.run([binary],text=True,capture_output=True,check=True)
             rows=[list(map(int,r.split())) for r in p.stdout.splitlines()]
             rng=random.Random(1172)
@@ -160,7 +169,11 @@ def indirect(info,log):
 
 def linked():
     import integration as i
+    import entries,shared_entries
     i.install()
+    stage['commands'].append('entries.check(group,rust)')
+    stage['installation']=entries.check(i.group,rust)
+    stage['shared_methods']=shared_entries.check(work,run)
     stage['premature_returns_refused']=results.bypass(work,run)
     command='cargo test --offline --locked --no-fail-fast -p '
     stage.update(runner='oracle/runner.sh')
@@ -174,6 +187,10 @@ def linked():
         code=i.cargo(label,package,args)
         info=stage[label]=results.analyze(work,label)
         if label=='private' and not code:
+            if stage['assigned']['exit']==0:
+                stage['commands'].append('oracle/runner.sh <real adapter test binary> --exact <case> with CONTROL_OMIT for each observed entry')
+                stage['omit_real']=results.real_bypasses(work)
+                print('omissions',stage['omit_real']['refused'],flush=True)
             assert info['passed']==ev['rung2']['admission']['passed']
             stage['plans']=audit.plans(work)
             results.require(info['entries'],['web_control_cache','web_control_guard','web_control_origin','web_control_request','web_control_value','ce_lower','ce_drive'])
@@ -181,16 +198,19 @@ def linked():
             stage['indirect']=indirect(info,(work/'assigned.log').read_text())
         print(label,info.get('passed'),info.get('failed'),info['calls'],flush=True)
         record()
-        ok=ok and not code and bool(info.get('passed')) and bool(info['calls'])
-    if stage['assigned']['exit']==0:
-        stage['suppressed_traces_refused']=results.verify_calls(stage['assigned'])
+        ok=ok and (label not in ('assigned','private') or not code) and bool(info.get('passed')) and bool(info['calls'])
+        if label=='assigned' and not code:
+            stage['suppressed_traces_refused']=results.verify_calls(info)
     if stage['exact-static-web'].get('failures'):
         stage['commands'].append('stock '+command+'exact-static-web <stock_comparison.flags>')
         stage['stock_comparison']=compare_stock(stage['exact-static-web']['failures'])
     if stage['exact-web-routes-check'].get('failures'):
         stage['commands'].append('stock '+command+'exact-web-routes-check <stock_dependent.flags>')
         stage['stock_dependent']=stock_dependent('exact-web-routes-check')
-    return ok
+    stage['matches_stock']={name:results.stock_match(stage[name],stage.get(key))
+        for name,key in [('exact-static-web','stock_comparison'),('exact-web-routes-check','stock_dependent')]}
+    stage['all_tests_passed']=all(stage[k]['exit']==0 for k in ('assigned','private','exact-static-web','exact-web-routes-check'))
+    return ok and all(stage['matches_stock'].values())
 
 def stock_dependent(label,single=False):
     import integration as i
@@ -242,23 +262,40 @@ if __name__=='__main__':
     stage['embed_join']=joined.test(work)
     limit=40 if mode=='check' else 6
     import sweep
-    reuse,prior=sweep.recorded()
+    # A fresh external sweep can run in parallel with Cargo. Validate its
+    # raw outcomes and every input at collection, exactly as for a local run.
+    external=env.get('CONTROL_SWEEP_RESULTS')
+    if external:
+        assert mode=='check'
+        reuse,prior={},None
+        stage['commands'].append('python3 -B oracle/mutate.py 40 (separate TMPDIR)')
+    else:
+        reuse,prior=sweep.recorded()
     if reuse:
         limit=40
         stage['commands'].append('sweep.recorded()')
     changed=sorted(p.name for p in Path('.').glob('*.lsrk') if p.name not in reuse)
-    if changed:
+    if changed and not external:
         stage['commands'].append(f'mutate.audit(work,{limit},skip={sorted(reuse)!r})')
     stage['commands'].extend(['python3 -B oracle/regress.py','mutate.directed()'])
     from concurrent.futures import ThreadPoolExecutor
     pool=ThreadPoolExecutor(max_workers=1)
-    mutations=pool.submit(sample,limit,reuse,prior)
+    if not external:mutations=pool.submit(sample,limit,reuse,prior)
     record()
     if mode=='check':
         stage=ev['rung3']=dict(commands=[])
         stage['passed']=linked()
         record()
-    ev['rung2']['mutations'],ev['rung2']['directed'],ev['rung2']['regressions']=mutations.result()
+    if external:
+        import mutate,regress
+        folder=Path(external)
+        assert json.loads((folder/'sweep-inputs.json').read_text())==sweep.identity()
+        data=results.mutations(folder,limit)
+        replay=regress.regress(work,regress.load(Path('oracle/regress.tsv')))
+        assert all(ok for row in replay for _,ok in row['columns'])
+        outcome=(data,mutate.directed(work),replay)
+    else:outcome=mutations.result()
+    ev['rung2']['mutations'],ev['rung2']['directed'],ev['rung2']['regressions']=outcome
     pool.shutdown()
     record()
     if mode=='check':sys.exit(0 if stage['passed'] else 1)
