@@ -40,10 +40,11 @@ def check_faces():
 
 def check_boundaries():
     out=run(2,'binding_boundaries',['./projections','boundaries'])
-    counts=re.fullmatch(r'capacity (\d+) finite_bits (\d+) nonfinite_null (\d+)\s*',out)
-    assert counts and all(int(n)>0 for n in counts.groups())
+    counts=re.fullmatch(r'capacity (\d+) finite_bits (\d+) nonfinite_null (\d+) paged (\d+) large_bytes (\d+)\s*',out)
+    assert counts and all(int(n)>0 for n in counts.groups()) and int(counts[5])>(8<<20)
     evidence['rungs']['2'][-1].update(capacity=int(counts[1]),finite_bits=int(counts[2]),
-                                      nonfinite_null=int(counts[3]))
+                                      nonfinite_null=int(counts[3]),paged=int(counts[4]),
+                                      large_bytes=int(counts[5]))
 
 
 def check_projects():
