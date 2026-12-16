@@ -630,7 +630,8 @@ fn intl_join_date(glue, date, time, zone: Slice[u8], edit dst: Slice[u8]) -> i64
 		let at=p+3*i
 		let v=(as_u32(glue[at+1])<<8)|as_u32(glue[at+2])
 		if glue[at]<128:
-			let next=base_emit(edit dst:, at: w.at, x: v)
+			// A literal is a 21-bit char: the lead byte holds bits 16..20.
+			let next=base_emit(edit dst:, at: w.at, x: (as_u32(glue[at])<<16)|v)
 			if next==w.at: return -1
 			w.at=next
 		else:

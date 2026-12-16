@@ -1,3 +1,7 @@
+// CurrencyFractions::resolve: ZeroMap::get_copied binary-searches the
+// keys as Rust's slice::binary_search_by does (an unsorted key list
+// can miss), else the default. Returns digits | rounding<<9 (0 R1,
+// 1 R5, 2 R20, 3 R50), or 256 when the payload is malformed.
 fn intl_precision(fractions, code: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var c=IntlCursor(at: 0, err: 0)
@@ -5,14 +9,33 @@ fn intl_precision(fractions, code: Slice[u8]) -> u32:
 	let n=(c.at-keys)/3
 	let values=intl_span(src: fractions, edit c:, text: false)
 	if c.err!=0 or c.at-values!=n*2 or c.at==fractions.len: return 256
-	for i in 0..<n:
-		if base_compare(a: fractions.tail(keys+i*3).take(3), b: code)==0:
-			return as_u32(fractions[values+i*2]&15)
-	return as_u32(fractions[c.at])
+	if n!=0:
+		var size=n
+		var base: u32=0
+		while size>1:
+			let half=size/2
+			if base_compare(a: fractions.tail(keys+(base+half)*3).take(3), b: code)<=0: base=base+half
+			size-=half
+		if base_compare(a: fractions.tail(keys+base*3).take(3), b: code)==0:
+			// FractionInfoULE: digits in the low nibble, rounding in the
+			// high one; a release build reads an unknown rounding as R1.
+			let packed=as_u32(fractions[values+base*2])
+			var rounding=packed>>4
+			if rounding>3: rounding=0
+			return (packed&15)|(rounding<<9)
+	let digits=intl_byte(src: fractions, edit c:)
+	let rounding=intl_var(src: fractions, edit c:, narrow: true)
+	if c.err!=0 or rounding>3: return 256
+	return digits|(as_u32(rounding)<<9)
 
+// apply_precision: HalfExpand at magnitude -digits (R1, R5) or
+// -digits+1 (R20, R50) in multiples of 1, 5, 2 or 5, padded to the
+// magnitude when it is below zero.
 fn intl_money_digits(bits: u64, precision, minimum, maximum: u32, edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
-	if precision>=256: return -2
+	if precision>=2048 or (precision&256)!=0: return -2
+	let places=precision&255
+	let rounding=precision>>9
 	// The catalogue can round once before the currency formatter rounds
 	// again. Keep that intermediate decimal instead of scaling a float.
 	var tmp: FixedArray[u8, 660]=fixed_new()
@@ -22,25 +45,46 @@ fn intl_money_digits(bits: u64, precision, minimum, maximum: u32, edit dst: Slic
 	var point=len
 	for i in 0..<len:
 		if tmp[i]==46: point=i
-	var a: FixedArray[u8, 660]=fixed_new()
+	var inc: u32=1
+	if rounding==1 or rounding==3: inc=5
+	if rounding==2: inc=2
+	// Integer digit i is a[2+i], fraction digit j is a[2+point+j];
+	// a[0] and a[1] take carries. k indexes the rounding digit.
+	var frac=places
+	var k=1+point+places
+	if rounding>=2:
+		if places>0:
+			frac=places-1
+			k=k-1
+		else:
+			k=point
+	var a: FixedArray[u8, 664]=fixed_new()
 	for i in 0..<point:
-		a[i+1]=tmp[i]-48
-	for j in 0..<precision:
-		if point+1+j<len: a[point+1+j]=tmp[point+1+j]-48
-	if point+1+precision<len and tmp[point+1+precision]>=53:
-		var k=point+1+precision
-		while k>0:
-			k-=1
-			if a[k]<9:
-				a[k]=a[k]+1
-				break
-			a[k]=0
-	var start: u32=1
+		a[i+2]=tmp[i]-48
+	for j in 0..<frac+1:
+		if point+1+j<len: a[2+point+j]=tmp[point+1+j]-48
+	let d=as_u32(a[k])
+	let below=a[k+1]
+	var up=below>=5
+	if inc==5: up=d%5>=3 or (d%5==2 and below>=5)
+	if inc==2: up=d%2==1
+	a[k]=as_u8(d-d%inc)
+	a[k+1]=0
+	if up:
+		var v=as_u32(a[k])+inc
+		var at=k
+		while v>=10 and at>0:
+			a[at]=as_u8(v-10)
+			at-=1
+			v=as_u32(a[at])+1
+		a[at]=as_u8(v)
+	var start: u32=2
+	if a[1]!=0: start=1
 	if a[0]!=0: start=0
 	var pos: u32=0
-	let end=point+1+precision
+	let end=2+point+frac
 	for i in start..<end:
-		if i==point+1:
+		if i==2+point:
 			dst[pos]=46
 			pos+=1
 		dst[pos]=48+a[i]

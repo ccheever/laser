@@ -387,7 +387,10 @@ pub fn test_intl_currency_bounds() -> bool:
 	var result_bytes: FixedArray[u8, 24]=fixed_new()
 	if intl_precision(fractions: b"\x03USD\x00\x02", code: b"CAD")!=256: return false
 	if intl_precision(fractions: b"\x00\x00", code: b"CAD")!=256: return false
-	if intl_precision(fractions: b"\x03\xffSD\x02\x01\x00\x02", code: b"CAD")!=2: return false
+	if intl_precision(fractions: b"\x03\xffSD\x02\x01\x00\x02\x00\x00\x00", code: b"CAD")!=2: return false
+	// A default FractionInfo needs its Rounding; R50 packs at bit 9.
+	if intl_precision(fractions: b"\x03\xffSD\x02\x01\x00\x02", code: b"CAD")!=256: return false
+	if intl_precision(fractions: b"\x00\x00\x02\x03\x00\x00", code: b"CAD")!=(2|(3<<9)): return false
 	if intl_money_digits(bits: 0, precision: 2, minimum: 257, maximum: 0, edit dst: dst.as_mut_slice())!= -2: return false
 	if intl_currency_pattern(essentials: b"\x04\x01\x00\x02\x03\x00\x02\x00\x00", symbols: INTL_TEST_SYMBOLS, value: b"1", label: b"X", flags: 0, negative: false, edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
 	let essentials: Slice[u8]=b"\x09\x02\x00\x02\x00\x02\x03\x04\x05-\x00\x01\x01\x01\x00"
@@ -398,7 +401,7 @@ pub fn test_intl_currency_bounds() -> bool:
 	if intl_currency_sample(essentials:, symbols: INTL_TEST_SYMBOLS, value: b"1", code: b"USD", symbol: b"\x02\x00\xff", negative: false, edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
 	if intl_currency_pattern(essentials: b"\x05\x01\x00\x02\x03\xff\x00\x00\x00\x00", symbols: INTL_TEST_SYMBOLS, value: b"1", label: b"X", flags: 0, negative: false, edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())!=3: return false
 	if intl_replace(sample: b"X1Y", nan: true, edit dst: dst.as_mut_slice())!=5: return false
-	return intl_currency(essentials:, fractions: b"\x00\x00\x00", symbol: b"", code: b"USD", symbols: INTL_TEST_SYMBOLS, digits: INTL_LATIN_DIGITS, compact: b"\x00", rules: INTL_TEST_EMPTY, bits: 0x40c3880000000000, minimum: 256, maximum: 256, edit rendered: aux.as_mut_slice(), edit sample: tmp.as_mut_slice(), edit tmp: dst.as_mut_slice(), edit dst: result_bytes.as_mut_slice())==10
+	return intl_currency(essentials:, fractions: b"\x00\x00\x00\x00\x00\x00", symbol: b"", code: b"USD", symbols: INTL_TEST_SYMBOLS, digits: INTL_LATIN_DIGITS, compact: b"\x00", rules: INTL_TEST_EMPTY, bits: 0x40c3880000000000, minimum: 256, maximum: 256, edit rendered: aux.as_mut_slice(), edit sample: tmp.as_mut_slice(), edit tmp: dst.as_mut_slice(), edit dst: result_bytes.as_mut_slice())==10
 
 @export_abi
 pub fn test_intl_validate_rows() -> bool:

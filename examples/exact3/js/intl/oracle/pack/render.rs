@@ -1285,6 +1285,15 @@ fn mutated(blob: &[u8]) {
     j[..3].copy_from_slice(&[0xf8, 0xff, 0x7f]);
     w.set(time, "en", "j", j);
     cases.push(("empty", w, "en", Some(Medium), Some(Short), None, 0));
+    // A glue literal outside the BMP: the lead item byte holds the
+    // char's bits 16..20.
+    let mut w = Wire::parse(blob);
+    let mut g = base.get(DatetimePatternsGlueV1::INFO, "en", "mdt");
+    let at = g.windows(3).position(|x| x == [0, 0, b',']).unwrap();
+    assert_eq!(at % 3, g.len() % 3);
+    g[at..at + 3].copy_from_slice(&[0x01, 0xf6, 0x00]);
+    w.set(DatetimePatternsGlueV1::INFO, "en", "mdt", g);
+    cases.push(("glue", w, "en", Some(Medium), Some(Short), None, 0));
     // A trie value that resolves Paris to a fixed zone: the offsets
     // disagree, so the zone and its offset become unknown.
     let mut w = Wire::parse(blob);
@@ -1336,6 +1345,48 @@ fn mutated(blob: &[u8]) {
         start(&format!("money_damaged_{name}"));
         writer();
         answer(format!("intl_currency(essentials: {}, fractions: {}, symbol: b\"\", code: b\"USD\", symbols: {}, digits: {}, compact: b\"\", rules: b\"\", bits: {}, minimum: 256, maximum: 256, edit rendered: work.as_mut_slice(), edit sample: aux.as_mut_slice(), edit tmp: extra.as_mut_slice(), edit dst: dst.as_mut_slice())", lit(&p), lit(&fractions), lit(&symbols), lit(&digits), f64::to_bits(value)), &want);
+    }
+    // Currency precision: CurrencyFractions::resolve binary-searches the
+    // keys, a map value packs digits and rounding in nibbles, and
+    // apply_precision rounds R5/R20/R50 in increments of 5, 2 and 5 at
+    // magnitude -digits or -digits+1.
+    let fraction_payload = |keys: &[&str], values: &[u8], digits: u8, rounding: u8| {
+        let mut p = Vec::new();
+        p.push((keys.len() * 3) as u8);
+        for k in keys {
+            p.extend_from_slice(k.as_bytes());
+        }
+        p.push(values.len() as u8);
+        p.extend_from_slice(values);
+        p.extend_from_slice(&[digits, rounding, 0, 0]);
+        p
+    };
+    let rounding_cases: [(&str, Vec<u8>, f64); 13] = [
+        ("r5", fraction_payload(&[], &[], 2, 1), 1234.57),
+        ("r5_carry", fraction_payload(&[], &[], 2, 1), 9.999),
+        ("r20", fraction_payload(&[], &[], 2, 2), 1234.57),
+        ("r20_tie", fraction_payload(&[], &[], 2, 2), 1234.5),
+        ("r50", fraction_payload(&[], &[], 2, 3), 1234.57),
+        ("r50_tens", fraction_payload(&[], &[], 0, 3), 1234.5),
+        ("r20_tens", fraction_payload(&[], &[], 0, 2), 1230.0),
+        ("r50_one", fraction_payload(&[], &[], 1, 3), 99.8),
+        ("r20_wide", fraction_payload(&[], &[], 255, 2), 1234.5),
+        ("map", fraction_payload(&["AAA", "USD", "ZZZ"], &[0x02, 0xff, 0x31, 0xff, 0x02, 0xff], 2, 0), 1234.57),
+        ("map_unknown", fraction_payload(&["AAA", "USD", "ZZZ"], &[0x02, 0xff, 0x53, 0xff, 0x02, 0xff], 2, 0), 1234.5678),
+        ("unsorted", fraction_payload(&["ZZZ", "USD", "AAA"], &[0x02, 0xff, 0x31, 0xff, 0x02, 0xff], 2, 0), 1234.57),
+        ("unsorted_hit", fraction_payload(&["USD", "ZZZ", "AAA"], &[0x31, 0xff, 0x02, 0xff, 0x02, 0xff], 2, 0), 1234.57),
+    ];
+    for (name, p, value) in rounding_cases {
+        let mut w = Wire::parse(blob);
+        w.set(CurrencyFractionsV1::INFO, "und", "", p.clone());
+        let opts = NumberOptions {
+            style: NumberStyle::Currency { code: "USD".into(), display: CurrencyDisplay::Code },
+            ..Default::default()
+        };
+        let want = open(&w).format_number("en", &opts, value).unwrap();
+        start(&format!("money_rounding_{name}"));
+        writer();
+        answer(format!("intl_currency(essentials: {}, fractions: {}, symbol: b\"\", code: b\"USD\", symbols: {}, digits: {}, compact: b\"\", rules: b\"\", bits: {}, minimum: 256, maximum: 256, edit rendered: work.as_mut_slice(), edit sample: aux.as_mut_slice(), edit tmp: extra.as_mut_slice(), edit dst: dst.as_mut_slice())", lit(&real), lit(&p), lit(&symbols), lit(&digits), f64::to_bits(value)), &want);
     }
     // Payloads ICU's deserializer refuses: the K checks must refuse them
     // and still accept the real payload.
