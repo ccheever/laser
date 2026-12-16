@@ -13,6 +13,14 @@ import native_report
 
 
 def focused(unit):
+    if unit=="compile.lsrk":
+        import compile_tests
+        from projections import selected
+        return replay(list(compile_tests.cases()),[
+            Path("arguments.lsrk").read_text(),
+            selected(Path("dependency_path.lsrk").read_text(),"AtAuditAtom at_audit_last at_audit_path_emit"),
+            selected(Path("audit_location.lsrk").read_text(),"at_audit_join_path"),
+            Path(unit).read_text()])
     if unit=="configuration.lsrk":
         import configuration_tests
         from projections import selected

@@ -1537,3 +1537,9 @@ The joined driver matched one million generated archive receipts and one million
 The current compiler also reran all 436 mutations of catalogue/stream.lsrk, message.lsrk and lifecycle.lsrk. The checks refused 64/64, 49/50 and 319/322 respectively. The four survivors match the previously documented equivalent edits. The remaining historical store sweeps retain their own compiler identifiers.
 
 The store I/O sweep on 3214567e refused 209 of 217 changes. The eight survivors match the earlier file-handle and completion invariants. All 23 I/O checks appear in the current source fingerprint.
+
+## Clean archive retry on 3214567e
+
+The 487-source native and Wasm build has 15,817 approvals and 8,969 residual checks. The Wasm smoke test called five of 843 exports. The catalogue build passed 974 checks plus the 78 planner and 60 receipt checks on the three native arms and Wasm. Each generated reader ran a million comparisons, now including the option index, option spelling and wrapper path. The first sweep refused 180 of 188 faults. After adding a final option test, direct native reruns refused five more. Three equivalent changes are documented. See catalogue/oracle/compile-check.json for all retested positions.
+
+All six command controls failed, then passed under the stock substitution. The build without the stock audit module passed ten invocations, including the ignored stale-timestamp test and original local-build isolation test. They used temporary offline Cargo workspaces. These counts include repeated cases for adjacent entry points. No new test file is credited.

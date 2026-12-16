@@ -1,0 +1,80 @@
+fn at_cat_option_word(option: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let n=as_i64(option.len)
+	if n>as_i64(dst.len): return -n
+	for i in 0..<option.len: dst[i]=option[i]
+	return n
+
+// The boundary is measured before inserting the JSON option.
+// Do not look for release configuration until after the insertion.
+@export_abi
+pub fn at_catalogue_option(args: Slice[u8], cuts: Slice[u32], config: bool, edit index: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if index.len==0 or not at_cat_valid(args:, cuts:): return 0
+	var at=cuts.len-1
+	for i in 0..<at:
+		if at_cat_eq(args:, cuts:, i:, name: b"--"):
+			at=i
+			break
+	index[0]=at
+	if config: return at_cat_option_word(option: b"--config", edit dst:)
+	return at_cat_option_word(option: b"--message-format=json", edit dst:)
+
+// Return a tagged frame. Tag 0 runs Cargo directly, 1 publishes a
+// wrapper under the returned cache path and 4 carries a diagnostic.
+// Discard the whole frame on a negative size.
+@export_abi
+pub fn at_catalogue_wrapper(args: Slice[u8], cuts: Slice[u32], target: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not at_cat_valid(args:, cuts:): return 0
+	let config=b"toolchain/device/release.toml"
+	let n=cuts.len-1
+	var wrap=false
+	for i in 0..<n:
+		if at_cat_eq(args:, cuts:, i:, name: b"--"): break
+		if at_cat_eq(args:, cuts:, i:, name: b"--config"):
+			if i+1<n and at_cat_eq(args:, cuts:, i: i+1, name: config): wrap=true
+		else if at_cat_eq(args:, cuts:, i:, name: b"--config=toolchain/device/release.toml"): wrap=true
+	if not wrap:
+		if dst.len==0: return -1
+		dst[0]=0
+		return 1
+	let leaf=at_audit_last(file: target)
+	if leaf.end==0: return at_cat_error(message: b"archive directory needs a parent", edit dst:)
+	var parent=leaf.parent
+	if parent==0 and target.len>0 and target[0]==47: parent=1
+	var start: u32=0
+	if dst.len>0: start=1
+	let size=1+at_audit_join_path(base: target.take(parent), name: b"device-link-inputs", edit dst: dst.tail_mut(start))
+	if size>as_i64(dst.len): return -size
+	dst[0]=1
+	return size
+
+// 1 first command, 2 reset target, 3 second command, 4 accept output,
+// 5 reject with message. A command failure is forwarded unchanged (6).
+// Observations are 0 missing, 1 rebuilt, 2 fresh, 3 failed. A successful
+// reset uses 0. Invalid transitions cannot schedule a command.
+@export_abi
+pub fn at_catalogue_compile(phase, observed: u32) -> u32:
+	if phase==0:
+		if observed==0: return 1
+		return 0
+	if phase==2:
+		if observed==0: return 3
+		if observed==3: return 5
+		return 0
+	if phase!=1 and phase!=3: return 0
+	if observed==3: return 6
+	if observed==1: return 4
+	if observed==0: return 5
+	if observed!=2: return 0
+	if phase==1: return 2
+	return 5
+
+@export_abi
+pub fn at_catalogue_compile_error(phase: u32, error: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if phase==1: return at_audit_path_emit(a: b"Cargo did not report the selected Apple archive", b: b"", c: b"", d: b"", edit dst:)
+	if phase==2: return at_audit_path_emit(a: b"reset fresh Apple archive after a key miss: ", b: error, c: b"", d: b"", edit dst:)
+	if phase==3: return at_audit_path_emit(a: b"Cargo did not compile the selected Apple archive in a clean directory", b: b"", c: b"", d: b"", edit dst:)
+	return 0

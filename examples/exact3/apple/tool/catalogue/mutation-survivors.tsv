@@ -45,3 +45,6 @@ catalogue/fresh.lsrk	13	state[1]==0	false	Closing the outer array leaves depth z
 catalogue/fresh.lsrk	13	1	0	The byte cursor is positive after the first opening bracket. Continuing past the outer close can only pull end or trailing-data error and cannot visit another string.
 catalogue/fresh.lsrk	13	1	2	After an opening bracket phase is 2. Values and closes leave phase 1 and keys leave phase 3. Checking for phase zero never stops early. After the close only end or trailing-data error is possible.
 catalogue/fresh.lsrk	17	1	2	The sole caller of the private presence check distinguishes absent (0) and short buffer (3) from success. It treats 1 and 2 identically.
+catalogue/compile.lsrk	45	>	>=	A zero length target was already rejected by the missing leaf check. Every target reaching this branch contains at least one byte.
+catalogue/compile.lsrk	45	0	1	The surviving comparison is target.len > 1. A single slash has no leaf and exits earlier. All single byte leaves are relative and cannot begin with a slash.
+catalogue/compile.lsrk	47	0	1	Only the one-byte scratch loan changes. The fixed device-link-inputs suffix alone exceeds both zero and one byte. The size calculation is identical and the renderer makes no writes.

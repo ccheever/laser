@@ -611,3 +611,7 @@ The first marker and first following double quote delimit the path, including wh
 ### First matching Cargo artifact
 
 Cargo may emit several receipts naming the same archive. The first matching artifact owns the answer even when its fresh field is absent or malformed. Matching a nested string, discarding a row with no flag, or comparing path spellings byte for byte would change that answer. The archive reader uses the shared Cargo decoder, base pull depth and the catalogue input component comparison. The private scratch arrays can be enlarged without changing the result. Three mutations suppress an early exit after the candidate array has closed. With the parser already in completed phase no later field can produce another string event.
+
+### Cargo build sequence
+
+The cleanup decision cannot follow only Cargo's successful exit. A first fresh receipt on a miss discards the target and triggers one more build. K chooses the cleanup and retry and checks the result. Initial mutations showed that an option array captured after JSON insertion could never end in a bare --config. A raw-array test now checks the missing value and both spellings of a final release config. The generated reader also varies the Unix directory independently of the argument list.

@@ -10,8 +10,8 @@ interfaces. The [coverage rows](coverage.csv) record what runs in K.
 | --- | --- | --- |
 | root_manifest_input | at_catalogue_manifest | The job lends UTF-8 input and keeps the canonical workspace bytes or first error. |
 | declared, read, prepare | at_catalogue_hourly_declared, at_catalogue_reads, at_catalogue_prepare, at_catalogue_verify | The job selects a reader, private build or publication. Only the verified directory escapes. |
-| force_build_directory, archive_command, device_cargo | at_catalogue_force_directory, at_catalogue_archive_command, at_catalogue_device_cargo | The caller supplies the original argument spans and receives an ordered replacement and process request. |
-| compile_archive, cargo_configuration, cargo_messages | at_catalogue_compile, at_catalogue_configuration, at_catalogue_messages | The job owns argument order, stream position, selected Cargo records and refusals. |
+| force_build_directory, archive_command, device_cargo | at_catalogue_option and at_archive_config, at_catalogue_launch, at_catalogue_device_cargo | The caller supplies the original argument spans and receives an ordered replacement and process request. |
+| compile_archive, cargo_configuration, cargo_messages | at_catalogue_compile and at_catalogue_fresh, at_catalogue_configuration, at_cargo_messages | The job owns argument order, stream position, selected Cargo records and refusals. |
 | compile_resident, compile_resident_in, compile_resident_with | at_catalogue_resident, at_catalogue_resident_in, at_catalogue_resident_with | One attempt owns its candidate directory and compiler request. |
 | CARGO_CONFIG_LOG | AT_CATALOGUE_CONFIG_LOG | The catalogue defines the log name once. |
 | ResidentInputs, marker, verify | AtResidentInputs, at_resident_marker, at_resident_verify | A resident retains the lock until verification finishes and the caller releases it. |
@@ -55,7 +55,7 @@ Run ./check.sh for the Rust reference, linked comparison and mutations.
 The original functions are compiled by path on macOS. This exercises
 the non-Unix implementation without changing the target of the crate.
 
-The catalogue harness has 853 Rust reference and probe lines, 918 Rust adapter lines and 3,232 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
+The catalogue harness has 947 Rust reference and probe lines, 1,045 Rust adapter lines and 3,442 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
 
 ## Cargo arguments
 
@@ -224,3 +224,9 @@ at_catalogue_configuration borrows stderr as UTF-8. Each pair of returned words 
 `at_catalogue_fresh` consumes the archive's Unix bytes and Cargo JSON lines. K chooses the first compiler artifact with a matching string in its filenames array. A missing or nonboolean fresh field on that row ends the search. Codes 0, 1 and 2 report no boolean, compiled and fresh. Code 3 requests larger scratch buffers. The tape has at least one word per input byte. The caller discards canonical JSON and decoded names after each call.
 
 The standalone build replays 59 original answers and a capacity check. The joined audit compares another million generated receipts and a million planner streams. The complete_module pass replaces catalogue_audit.rs in full with forwarding adapters. The other passes retain original bodies only for negative controls. See oracle/fresh-check.json and ../joined-archive-fresh.json.
+
+## Clean archive retry
+
+The adapter asks K for the archive before inserting the JSON argument, then asks for the target directory and optional device wrapper. K stops scanning configurations at the first separator. It computes the cache path from the selected target's parent. For the local build override, at_catalogue_option names the insertion point and at_archive_config renders the TOML assignment.
+
+The command loop follows at_catalogue_compile. Request 1 runs Cargo. A fresh report leads to 2 for target removal and then 3 for a second command. Result 4 publishes the output, 5 reads a K diagnostic and 6 propagates the command failure. A missing first report and an uncompiled second archive have different diagnostics. Rust still supplies the launcher, wrapper publication, loader environment and command execution. Run the crate's targets and audit modes for the real Cargo timestamp and isolation tests. The isolated catalogue check includes 48 recorded compile_archive traces with controlled OS completions and two ABI tests.
