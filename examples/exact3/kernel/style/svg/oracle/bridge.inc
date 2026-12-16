@@ -181,9 +181,15 @@ pub fn paint(s: &str) -> Option<Paint> {
     })
 }
 pub fn filters(s: &str) -> Option<FilterList> {
+    filter_rows(s,None)
+}
+pub fn filter_rows(s:&str,link:Option<(bool,bool)>) -> Option<FilterList> {
     let mut data = vec![0; 24];
     let n = loop {
-        let n = k::ks_filter_list_parse(s.as_bytes(), &mut data).unwrap();
+        let n = match link {
+            Some((web,linked))=>k::ks_svg_effect_list(s.as_bytes(),web,linked,&mut data).unwrap().count,
+            None=>k::ks_filter_list_parse(s.as_bytes(), &mut data).unwrap(),
+        };
         if n == u32::MAX {
             return None;
         }

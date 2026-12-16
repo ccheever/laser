@@ -1,3 +1,4 @@
+from "api.lsrk" import KsFilterList, KsFilterFn, ks_grammar_new, ks_effects_grammar_link, ks_effects_picker
 from "api.lsrk" import KsPaint, KsPaintFallback, KsMarkerRef, KsDashArray, KsPaintOrder, KsColorValue
 from "api.lsrk" import KsPackedColor, KsPaintRow, KsThemeTable, KsThemeColor, ks_color_pack
 from "api.lsrk" import ks_color_parse_light_dark, ks_color_reference_css, ks_color_wire_text, ks_color_resolve, ks_color_fallback
@@ -50,3 +51,34 @@ fn ks_svg_appearance(receiver: u32,current,stored,accent: KsPackedColor,rows: Sl
 	if receiver==1: v=current
 	if v.tag>=4: v=ks_color_fallback(v:,rows:,neutral:)
 	return 0x100000000|as_u64(ks_color_resolve(v:,accent:,rows:,dark:,neutral:))
+
+// Native effects are always present. A web link publishes both
+// grammars. Status three asks the caller to discard and grow its rows.
+@export_abi
+fn ks_svg_effect_list(css: Slice[u8],web,linked: bool,edit rows: Slice[u32]) -> KsFilterList:
+	facets fuel
+	var state=ks_grammar_new()
+	if linked:
+		let changed=ks_effects_grammar_link(web:,edit state:)
+	var shape: FixedArray[u64,1]=fixed_new()
+	var commands: FixedArray[u32,1]=fixed_new()
+	let r=ks_effects_picker(state:,web:,kind: 0,css:,edit shape: shape.as_mut_slice(),edit rows:,edit commands: commands.as_mut_slice())
+	if r.status==3: return KsFilterList(first: 0,count: 0xfffffffe)
+	if r.status!=0: return KsFilterList(first: 0,count: 0xffffffff)
+	return KsFilterList(first: 0,count: r.count)
+
+// The resource handle names a borrowed span in the caller's UTF-8 pool.
+@export_abi
+fn ks_svg_filter_row(v: KsFilterFn,end: u32,edit words: Slice[u32]) -> bool:
+	if words.len<6 or v.tag>10: return false
+	var start=end
+	if v.tag==0: start=v.url
+	if v.tag==4 and v.color!=0xffffffff: start=v.color
+	if start>end: return false
+	words[0]=v.tag+1
+	words[1]=v.aBits
+	words[2]=v.bBits
+	words[3]=v.cBits
+	words[4]=start
+	words[5]=end
+	return true

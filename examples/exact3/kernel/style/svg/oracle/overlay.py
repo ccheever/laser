@@ -76,7 +76,17 @@ def apply(dest):
     ],'\nmod bridge;\n')
     (root/'filter_text.rs').write_text((here/'adapter/filter.inc').read_text())
     with (root/'mod.rs').open('a') as f: f.write('mod filter_text;\n')
+    with (root.parent/'style/effects.rs').open('a') as f:
+        f.write('''
+pub(crate) fn svg_link_state()->(bool,bool) {
+    #[cfg(target_arch="wasm32")]
+    return (true,LINKED.get().is_some());
+    #[cfg(not(target_arch="wasm32"))]
+    (false,false)
+}
+''')
     forward('filter',[
+        ('impl FilterList','parse','super::bridge::filter_rows(css,Some(crate::style::effects::svg_link_state()))'),
         ('impl FilterList','grammar','super::bridge::filters(css)'),
         ('impl FilterList','text','super::filter_text::text(self,mode)'),
         ('impl FilterList','is_none','laser_style::ks_filter_list_is_none(self.0.len() as u64).unwrap()'),

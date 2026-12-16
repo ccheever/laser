@@ -213,6 +213,7 @@ fn main() {
         cmp!(6, Paint::parse(s), c::paint(s));
         cmp!(7, MarkerRef::parse(s), c::marker(s));
         cmp!(8, ks_filter(s), c::filters(s));
+        assert_eq!(filter::FilterList::parse(s), c::filter_rows(s, Some((false,false))), "public filter {i} {s:?}");
         let rect = |v: ViewBox| [v.x, v.y, v.width, v.height].map(f32::to_bits);
         cmp!(9, view(s).map(rect), c::view_box(s).map(rect));
         let path = |p: exact_motion::PathValue| {

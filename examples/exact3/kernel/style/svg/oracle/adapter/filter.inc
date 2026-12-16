@@ -28,14 +28,11 @@ pub(super) fn text(filters: &FilterList, mode: ColorText) -> String {
             F::Saturate(x) => (10, x, 0., 0.),
             F::Sepia(x) => (11, x, 0., 0.),
         };
-        rows.extend([
-            kind,
-            a.to_bits(),
-            b.to_bits(),
-            c.to_bits(),
-            start,
-            strings.len() as u32,
-        ]);
+        let row=k::KsFilterFn{tag:kind-1,url:start,color:if matches!(f,F::DropShadow(_,_,_,Some(_))) { start } else { u32::MAX },
+            aBits:a.to_bits(),bBits:b.to_bits(),cBits:c.to_bits()};
+        let mut words=[0;6];
+        assert!(k::ks_svg_filter_row(&row,strings.len() as u32,&mut words).unwrap());
+        rows.extend(words);
     }
     super::bridge::render(|dst| {
         match mode {
