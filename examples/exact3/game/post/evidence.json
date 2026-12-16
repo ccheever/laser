@@ -8,7 +8,8 @@
       "laser verify post.lsrk --lean --json",
       "laser build post.lsrk --lean --release --emit-abi abi --static-lib libgp.a",
       "laser build post.lsrk --lean --release --target=wasm32 -o post.wasm",
-      "bash oracle/store.sh"
+      "bash oracle/store.sh",
+      "bash oracle/stage.sh"
     ],
     "functions": 194,
     "approved": 519,
@@ -18,7 +19,11 @@
       "total": 74
     },
     "owner_residual": 35,
-    "scale_checks": 800
+    "scale_checks": 800,
+    "stage": {
+      "approved": 168,
+      "residual": 144
+    }
   },
   "rung2": {
     "commands": [
@@ -27,7 +32,8 @@
       "bash oracle/adapter/compare.sh",
       "bash oracle/adapter/skip.sh",
       "laser test test.lsrk --json",
-      "laser test bad.lsrk --json"
+      "laser test bad.lsrk --json",
+      "bash oracle/direct.sh"
     ],
     "cases": {
       "declarations": 7,
@@ -59,6 +65,10 @@
       "test_gp_agx",
       "test_gp_declarations"
     ],
-    "platform": "AgX platform map_rgb 67 RGB differences, maximum 32 ULP"
+    "platform": "AgX platform map_rgb 67 RGB differences, maximum 32 ULP",
+    "stage_tests": 1,
+    "direct_rust_tests": 10,
+    "command_and_shader_bytes": 846878,
+    "packets": 237
   }
 }

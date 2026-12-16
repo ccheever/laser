@@ -14,6 +14,8 @@ cat vendor/base/libm/*.lsrk $(cat modules) >"$W/post.lsrk"
 "$LASER" build "$W/post.lsrk" --release --lean --emit-abi "$W/abi" --static-lib "$W/libgp.a"
 "$LASER" build "$W/post.lsrk" --release --lean --target=wasm32 -o "$W/post.wasm"
 bash oracle/store.sh
+for f in number fields; do cmp "vendor/base/$f.lsrk" "../../base/snapshot/006/$f.lsrk"; done
+bash oracle/stage.sh
 if [[ ${1:-} == build ]]; then exit; fi
 : "${RUST_TREE:?}" "${EXACT3_PIN:?}"
 (cd "$RUST_TREE/game"; cargo build -p exact-game-post --lib --offline --locked --release --message-format=json) | python3 oracle/deps.py >"$W/args"
@@ -32,6 +34,7 @@ cmp oracle/vectors "$W/vectors"
 node oracle/wasm.mjs "$W/post.wasm" | tee "$W/wasm.json"
 bash oracle/adapter/constants.sh
 bash oracle/adapter/compare.sh
+bash oracle/direct.sh
 bash oracle/adapter/skip.sh
 bash oracle/trials.sh
 python3 oracle/evidence.py

@@ -51,6 +51,26 @@ evidence = dict(host=platform.platform(), rust=version('rustc','--version'),
                     cases=wasm, wasm_rows=len(rows), linked_rows=len(rows),
                     bypass_differences=changes, tests=tests['passed'], arms=tests['arms'],
                     combined_mutant_failed_tests=refused, platform=(work/'deltas').read_text().strip()))
+stage, stage_test = load('stage.json'), load('stage-test.json')
+assert stage['ok'] and stage_test['ok'] and stage_test['passed']
+evidence['rung1']['stage'] = dict(approved=stage['lean_approved'],
+                                  residual=stage['lean_total']-stage['lean_approved'])
+evidence['rung1']['commands'].append('bash oracle/stage.sh')
+stream=(work/'args.frames').read_bytes()
+assert stream == (work/'adapter.args.frames').read_bytes()
+n=0
+packets=0
+while n<len(stream):
+    length=int.from_bytes(stream[n:n+4],'little')
+    assert length and n+4+length <= len(stream)
+    n+=4+length
+    packets+=1
+direct = (work/'direct.log').read_text()
+passed=int(re.search(r'test result: ok. (\d+) passed',direct)[1])
+assert passed and packets
+evidence['rung2'].update(stage_tests=stage_test['passed'], direct_rust_tests=passed,
+                         command_and_shader_bytes=n, packets=packets)
+evidence['rung2']['commands'].append('bash oracle/direct.sh')
 if len(sys.argv)>1:
     log=(work/'integration.log').read_text()
     results = re.findall(r'test result: (\w+)\. (\d+) passed; (\d+) failed; (\d+) ignored;', log)

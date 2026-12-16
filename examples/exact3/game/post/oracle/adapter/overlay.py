@@ -344,3 +344,39 @@ replace('steps','                let binding = color_slots','                p =
                 colors+=1;
 ''')
 patch('steps','    const COLOR_BINDINGS: [u32; 4] = [0, 2, 3, 4];','')
+
+# The stage module has its own archive so a baked renderer never needs WGSL.
+shutil.copy(work/'stage/stage.rs',src/'stage.rs')
+build.write_text(build.read_text().replace('static=store");','static=store"); println!("cargo:rustc-link-lib=static=stage");'))
+replace('lib',"/// An entry's parameters at the frame", 'struct Active {', '''#[cfg(not(exact_baked_shaders))]
+#[allow(unsafe_code)] mod stage;
+#[cfg(not(exact_baked_shaders))]
+fn output(write:impl Fn(&mut [u8])->Result<u32,stage::LaserError>)->String {
+    let n=write(&mut []).unwrap() as usize;
+    let mut dst=vec![0;n];
+    assert_eq!(write(&mut dst).unwrap() as usize,n);
+    String::from_utf8(dst).unwrap()
+}
+#[cfg(not(exact_baked_shaders))]
+fn shader_stage<const DEPTH:bool>(number:usize,function:&str,copied:bool)->String{
+    output(|dst|stage::gp_stage(number as u32,function.as_bytes(),copied,DEPTH,dst))
+}
+fn numbered(before:&str,number:usize,after:&str)->String{
+    let kind=match (before,after){
+        ("post_","")=>0,
+        ("post_","_effect")=>1,
+        ("post_fragment_","")=>2,
+        _=>unreachable!(),
+    };
+    name_output(kind,number as u32)
+}
+
+''')
+# Pipeline names are also used by the baked configuration. Its separate
+# name archive only needs a decimal conversion, no shader strings.
+patch('lib','    name_output(kind,number as u32)','''    #[cfg(not(exact_baked_shaders))]
+    { output(|dst|stage::gp_numbered(kind,number as u32,dst)) }
+    #[cfg(exact_baked_shaders)]
+    { let _=kind; data::text(&[before,&data::decimal(number as u64),after]) }''')
+replace('lib','        let mut source = String::from(', '        let seed = self.seeded_with', '''        let mut source=output(|dst|stage::gp_prefix(MULTI,dst));
+''')

@@ -57,3 +57,27 @@ less than to less than or equal. It survived oversized destinations.
 The exact and short destination tests now reject it. One scale sweep
 started while oracle files were changing and reported "the command
 does not pass on the unchanged copy". It seeded nothing.
+
+## Matched registration and frames
+
+oracle/direct.sh linked the same scene with the reference and the overlay.
+The command and shader byte streams matched over 846,878 bytes. The program
+uses 32, 1 and 96 pixel views, reuses ID zero, promotes and removes effects,
+and exercises lit automatic tone, explicit depth, bloom, preset application,
+three sampling phases and a separate scale producer. It performs no GPU
+submission. Direct inclusion of the original declaration and preset modules
+passed ten tests against the adapter. The production stage code lives in
+its own archive so that cfg exact_baked_shaders can omit source text. K
+uses the shared decimal writer from snapshot 006. The baked configuration
+still calls the Rust decimal writer for fragment names.
+
+The compile probes for the adapter initially ran rustc without
+CARGO_PKG_NAME ("environment variable `CARGO_PKG_NAME` not defined at
+compile time") and with debug assertions against release render-core
+("no method named `assemble_seeded`"). The final probes set the package
+name and use matching debug assertions. A first projection of inline
+shaders matched a closing WGSL brace ("unknown start of token: \\").
+The replacement now locates the end after the parameters method.
+The frame probe initially imported PresentTarget from render-core
+("unresolved import") and then omitted the import ("cannot find type
+`PresentTarget`"). It now uses the device type.
