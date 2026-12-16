@@ -50,8 +50,8 @@ file complete.
 
 ## Group handoff
 
-Paths, corpus_cases and motion_cases are done through rung 2.
-The lead is working on control_cases.
+Paths, corpus_cases, motion_cases and control_cases are done through rung 2.
+The lead is working on list_cases.
 All open rows are ready to start.
 Use [GROUPS.tsv](GROUPS.tsv) for assignment and [PLAN.md](PLAN.md)
 for the interface and release rules. A directory containing only
