@@ -24,6 +24,9 @@
       "cases": {
         "a_capture_read_through_the_fallback_outlives_a_copy_on_write_of_its_source": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_matches",
             "store.gs_allocator_request",
@@ -36,8 +39,11 @@
             "store.gs_column_mark",
             "store.gs_column_prepare",
             "store.gs_column_publish",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_route",
             "store.gs_store_writable"
@@ -46,6 +52,9 @@
         },
         "a_derived_or_owning_source_can_be_bound": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_despawn",
             "store.gs_allocator_matches",
@@ -58,8 +67,11 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_route"
           ],
@@ -67,6 +79,9 @@
         },
         "a_new_binding_requires_empty_uncaptured_columns": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_request",
             "store.gs_allocator_spawn",
@@ -76,8 +91,11 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts"
           ],
           "panic_messages": [
@@ -88,6 +106,9 @@
         },
         "opening_a_capture_accepts_its_existing_binding_with_rows": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_matches",
             "store.gs_allocator_request",
@@ -98,8 +119,11 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_route"
           ],
@@ -107,6 +131,9 @@
         },
         "raw_page_rows_require_one_backing_slice": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_request",
             "store.gs_allocator_spawn",
@@ -116,8 +143,11 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts"
           ],
           "panic_messages": [
@@ -126,9 +156,13 @@
         },
         "the_binding_refuses_what_it_says_it_checks": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_bind",
             "store.gs_change",
+            "store.gs_shared_event",
             "store.gs_store_accepts"
           ],
           "panic_messages": [
@@ -157,11 +191,15 @@
             "store.gs_column_absent",
             "store.gs_column_detach",
             "store.gs_column_erase",
+            "store.gs_column_find",
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
-            "store.gs_column_turn"
+            "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event"
           ],
           "panic_messages": []
         },
@@ -178,8 +216,11 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
-            "store.gs_column_turn"
+            "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event"
           ],
           "panic_messages": []
         }
@@ -191,6 +232,9 @@
       "cases": {
         "a_clone_that_calls_back_into_its_store_is_refused_and_poisons_it": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_despawn",
             "store.gs_allocator_matches",
@@ -202,8 +246,11 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_len",
             "store.gs_store_writable"
@@ -243,6 +290,9 @@
         },
         "a_clone_that_catches_the_refusal_of_its_call_back_still_poisons_the_store": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_despawn",
             "store.gs_allocator_matches",
@@ -254,8 +304,11 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_len",
             "store.gs_store_writable"
@@ -293,6 +346,9 @@
         },
         "a_clone_that_panics_in_a_page_copy_poisons_the_store": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_despawn",
             "store.gs_allocator_matches",
@@ -304,8 +360,11 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_len",
             "store.gs_store_writable"
@@ -450,6 +509,9 @@
         },
         "a_clone_that_writes_through_a_guard_taken_before_is_refused_and_poisons_the_store": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_despawn",
             "store.gs_allocator_matches",
@@ -461,8 +523,11 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_len",
             "store.gs_store_writable"
@@ -492,6 +557,9 @@
         },
         "a_drop_that_calls_back_into_its_store_is_refused_and_poisons_it": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_despawn",
             "store.gs_allocator_matches",
@@ -503,8 +571,11 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_len",
             "store.gs_store_writable"
@@ -541,6 +612,9 @@
         },
         "a_drop_that_panics_as_replaced_pages_are_released_poisons_the_store": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_despawn",
             "store.gs_allocator_matches",
@@ -552,8 +626,11 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_len",
             "store.gs_store_writable"
@@ -590,6 +667,9 @@
         },
         "a_drop_that_panics_in_a_despawn_poisons_the_store": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_despawn",
             "store.gs_allocator_matches",
@@ -601,8 +681,11 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_len",
             "store.gs_store_writable"
@@ -639,6 +722,9 @@
         },
         "a_drop_that_panics_in_a_restore_poisons_the_store": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_despawn",
             "store.gs_allocator_matches",
@@ -650,8 +736,11 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_len",
             "store.gs_store_writable"
@@ -688,6 +777,9 @@
         },
         "a_drop_that_panics_in_an_insert_over_a_row_or_a_clear_poisons_the_store": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_despawn",
             "store.gs_allocator_matches",
@@ -699,8 +791,11 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_len",
             "store.gs_store_writable"
@@ -764,6 +859,9 @@
         },
         "seeded_a_clone_that_is_given_a_row_of_the_page_being_copied_is_refused": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_matches",
             "store.gs_allocator_request",
@@ -773,8 +871,11 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_len",
             "store.gs_store_writable"
@@ -783,6 +884,9 @@
         },
         "seeded_a_store_that_a_caught_refusal_leaves_whole_is_refused": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_matches",
             "store.gs_allocator_request",
@@ -792,8 +896,11 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_len",
             "store.gs_store_writable"
@@ -804,6 +911,9 @@
         },
         "seeded_a_store_that_forgets_it_is_poisoned_is_refused": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_matches",
             "store.gs_allocator_request",
@@ -814,8 +924,11 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_len"
           ],
@@ -833,6 +946,9 @@
       "cases": {
         "a_capture_of_another_store_is_refused_by_restore": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_request",
             "store.gs_allocator_spawn",
@@ -841,8 +957,11 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_len"
           ],
@@ -852,6 +971,9 @@
         },
         "a_fifth_filter_is_refused_where_it_is_added_naming_the_limit_and_the_fix": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_matches",
             "store.gs_allocator_request",
@@ -861,8 +983,11 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts"
           ],
           "panic_messages": [
@@ -871,6 +996,9 @@
         },
         "a_page_is_hashed_again_after_each_write_that_follows_a_hash": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_matches",
             "store.gs_allocator_request",
@@ -880,8 +1008,11 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_writable"
           ],
@@ -889,17 +1020,24 @@
         },
         "a_page_of_a_filter_added_after_its_query_was_iterated_is_kept_as_well": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_matches",
             "store.gs_allocator_request",
             "store.gs_allocator_spawn",
             "store.gs_change",
             "store.gs_column_detach",
+            "store.gs_column_find",
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_writable"
           ],
@@ -909,17 +1047,24 @@
         },
         "a_page_of_a_filter_is_kept_while_its_query_reads_it": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_matches",
             "store.gs_allocator_request",
             "store.gs_allocator_spawn",
             "store.gs_change",
             "store.gs_column_detach",
+            "store.gs_column_find",
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_writable"
           ],
@@ -929,6 +1074,9 @@
         },
         "a_query_of_six_terms_and_four_filters_iterates": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_matches",
             "store.gs_allocator_request",
@@ -938,8 +1086,11 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_writable"
           ],
@@ -947,6 +1098,9 @@
         },
         "a_query_refused_once_is_refused_again_and_never_yields": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_matches",
             "store.gs_allocator_request",
@@ -956,8 +1110,11 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_route",
             "store.gs_store_writable"
@@ -969,6 +1126,9 @@
         },
         "a_refused_load_leaves_the_store_as_it_was_made": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_request",
             "store.gs_allocator_spawn",
@@ -978,8 +1138,11 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_len",
             "store.gs_store_writable"
@@ -988,6 +1151,9 @@
         },
         "a_row_held_for_writing_refuses_a_hash_a_save_and_a_page_read": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_matches",
             "store.gs_allocator_request",
@@ -997,8 +1163,11 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_writable"
           ],
@@ -1010,6 +1179,9 @@
         },
         "a_row_with_no_drop_glue_that_is_not_copy_is_cloned_by_a_page_copy": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_matches",
             "store.gs_allocator_request",
@@ -1020,8 +1192,11 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_writable"
           ],
@@ -1029,9 +1204,12 @@
         },
         "a_saved_allocator_that_claims_a_live_row_with_no_generation_is_refused": {
           "entries": [
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_change",
             "store.gs_column_settle",
+            "store.gs_shared_event",
             "store.gs_store_accepts",
             "store.gs_store_len"
           ],
@@ -1039,10 +1217,15 @@
         },
         "a_saved_column_is_checked_whole_before_any_row_of_it_is_read": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_change",
             "store.gs_column_first",
             "store.gs_column_settle",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_writable"
           ],
@@ -1058,8 +1241,11 @@
         },
         "an_unbounded_allocator_len_is_refused_before_allocating_slots": {
           "entries": [
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_change",
+            "store.gs_shared_event",
             "store.gs_store_accepts",
             "store.gs_store_len"
           ],
@@ -1067,6 +1253,9 @@
         },
         "lending_checks_presence_generation_and_live_pages_after_copy_on_write": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_despawn",
             "store.gs_allocator_matches",
@@ -1079,8 +1268,11 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_route",
             "store.gs_store_writable"
@@ -1089,6 +1281,9 @@
         },
         "lending_refuses_its_current_row": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_matches",
             "store.gs_allocator_request",
@@ -1098,8 +1293,11 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_writable"
           ],
@@ -1109,17 +1307,24 @@
         },
         "multi_page_allocator_and_zero_sized_column_round_trip": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_matches",
             "store.gs_allocator_request",
             "store.gs_allocator_spawn",
             "store.gs_change",
             "store.gs_column_detach",
+            "store.gs_column_find",
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_len"
           ],
@@ -1127,6 +1332,9 @@
         },
         "seeded_a_hash_that_leaves_its_page_prepared_is_refused": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_matches",
             "store.gs_allocator_request",
@@ -1136,8 +1344,11 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_writable"
           ],
@@ -1145,6 +1356,9 @@
         },
         "seeded_a_hash_that_takes_no_hold_is_refused": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_matches",
             "store.gs_allocator_request",
@@ -1154,8 +1368,11 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_writable"
           ],
@@ -1163,17 +1380,24 @@
         },
         "seeded_a_query_that_keeps_the_holds_it_had_when_it_is_given_a_filter_is_refused": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_matches",
             "store.gs_allocator_request",
             "store.gs_allocator_spawn",
             "store.gs_change",
             "store.gs_column_detach",
+            "store.gs_column_find",
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_writable"
           ],
@@ -1181,17 +1405,24 @@
         },
         "seeded_a_query_that_takes_no_hold_on_its_filters_is_refused": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_matches",
             "store.gs_allocator_request",
             "store.gs_allocator_spawn",
             "store.gs_change",
             "store.gs_column_detach",
+            "store.gs_column_find",
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_writable"
           ],
@@ -1199,6 +1430,9 @@
         },
         "seeded_a_refused_query_that_keeps_its_first_holds_is_refused": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_request",
             "store.gs_allocator_spawn",
@@ -1207,8 +1441,11 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_writable"
           ],
@@ -1218,6 +1455,9 @@
         },
         "seeded_current_row_copy_is_refused_by_the_same_check": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_matches",
             "store.gs_allocator_request",
@@ -1227,8 +1467,11 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_writable"
           ],
@@ -1238,8 +1481,11 @@
         },
         "the_fault_that_turns_off_the_hold_check_is_not_injected_by_a_safe_call": {
           "entries": [
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_change",
+            "store.gs_shared_event",
             "store.gs_store_accepts"
           ],
           "panic_messages": [
@@ -1254,6 +1500,9 @@
       "cases": {
         "a_changed_page_is_given_with_the_span_of_its_marked_rows": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_matches",
             "store.gs_allocator_request",
@@ -1261,11 +1510,15 @@
             "store.gs_change",
             "store.gs_column_detach",
             "store.gs_column_erase",
+            "store.gs_column_find",
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_writable"
           ],
@@ -1273,6 +1526,9 @@
         },
         "a_column_set_from_anothers_marked_rows_a_page_at_a_time": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_matches",
             "store.gs_allocator_request",
@@ -1283,8 +1539,11 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_route",
             "store.gs_store_writable"
@@ -1293,6 +1552,9 @@
         },
         "a_column_set_from_itself_is_refused": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_request",
             "store.gs_allocator_spawn",
@@ -1301,8 +1563,11 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts"
           ],
           "panic_messages": [
@@ -1311,16 +1576,23 @@
         },
         "a_loop_that_writes_every_row_prepares_each_page_once_at_two_sizes": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_request",
             "store.gs_allocator_spawn",
             "store.gs_change",
             "store.gs_column_detach",
+            "store.gs_column_find",
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_writable"
           ],
@@ -1328,6 +1600,9 @@
         },
         "a_page_a_write_replaces_stays_readable_while_a_borrow_can_see_it": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_matches",
             "store.gs_allocator_request",
@@ -1337,8 +1612,11 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_route",
             "store.gs_store_writable"
@@ -1347,17 +1625,24 @@
         },
         "a_query_joins_filters_and_takes_options_in_entity_order_at_both_page_sizes": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_matches",
             "store.gs_allocator_request",
             "store.gs_allocator_spawn",
             "store.gs_change",
             "store.gs_column_detach",
+            "store.gs_column_find",
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_len",
             "store.gs_store_route",
@@ -1367,6 +1652,9 @@
         },
         "a_read_only_store_refuses_a_write": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_matches",
             "store.gs_allocator_request",
@@ -1376,8 +1664,11 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_writable"
           ],
@@ -1387,17 +1678,24 @@
         },
         "a_store_opened_over_a_capture_shares_pages_until_either_writes": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_matches",
             "store.gs_allocator_request",
             "store.gs_allocator_spawn",
             "store.gs_change",
             "store.gs_column_detach",
+            "store.gs_column_find",
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_route",
             "store.gs_store_writable"
@@ -1406,17 +1704,24 @@
         },
         "copies_under_a_capture_every_tick_come_from_the_pool": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_matches",
             "store.gs_allocator_request",
             "store.gs_allocator_spawn",
             "store.gs_change",
             "store.gs_column_detach",
+            "store.gs_column_find",
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_writable"
           ],
@@ -1424,6 +1729,9 @@
         },
         "counting_is_compiled_out_of_a_release_build": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_matches",
             "store.gs_allocator_request",
@@ -1433,8 +1741,11 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_writable"
           ],
@@ -1442,6 +1753,9 @@
         },
         "derive_marked_preserves_hashes_restores_and_last_word_presence": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_matches",
             "store.gs_allocator_request",
@@ -1449,11 +1763,15 @@
             "store.gs_change",
             "store.gs_column_detach",
             "store.gs_column_erase",
+            "store.gs_column_find",
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_route"
           ],
@@ -1461,6 +1779,9 @@
         },
         "deriving_existing_rows_keeps_their_presence_words": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_matches",
             "store.gs_allocator_request",
@@ -1470,8 +1791,11 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_route",
             "store.gs_store_writable"
@@ -1480,6 +1804,9 @@
         },
         "measure_one_late_page": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_request",
             "store.gs_allocator_spawn",
@@ -1488,8 +1815,11 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_writable"
           ],
@@ -1497,9 +1827,13 @@
         },
         "one_refuses_none_by_count": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_change",
             "store.gs_column_settle",
+            "store.gs_shared_event",
             "store.gs_store_accepts",
             "store.gs_store_writable"
           ],
@@ -1509,6 +1843,9 @@
         },
         "require_names_the_entity_and_the_component": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_matches",
             "store.gs_allocator_request",
@@ -1518,8 +1855,11 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_route"
           ],
@@ -1529,6 +1869,9 @@
         },
         "reused_entity_is_refused_at_every_store_door": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_despawn",
             "store.gs_allocator_matches",
@@ -1541,8 +1884,11 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_route",
             "store.gs_store_writable"
@@ -1558,6 +1904,9 @@
         },
         "rows_that_own_are_cloned_by_a_page_copy_and_dropped_once": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_despawn",
             "store.gs_allocator_matches",
@@ -1569,8 +1918,11 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_route",
             "store.gs_store_writable"
@@ -1579,16 +1931,23 @@
         },
         "seeded_a_write_that_prepares_its_page_every_time_is_refused": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_request",
             "store.gs_allocator_spawn",
             "store.gs_change",
             "store.gs_column_detach",
+            "store.gs_column_find",
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_writable"
           ],
@@ -1596,6 +1955,9 @@
         },
         "seeded_derive_metadata_failures_are_refused": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_matches",
             "store.gs_allocator_request",
@@ -1603,11 +1965,15 @@
             "store.gs_change",
             "store.gs_column_detach",
             "store.gs_column_erase",
+            "store.gs_column_find",
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_route"
           ],
@@ -1615,6 +1981,9 @@
         },
         "seeded_index_only_bundle_target_overwrites_the_replacement": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_despawn",
             "store.gs_allocator_matches",
@@ -1627,8 +1996,11 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_route",
             "store.gs_store_writable"
@@ -1641,6 +2013,9 @@
         },
         "seeded_redundant_derived_presence_is_refused": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_matches",
             "store.gs_allocator_request",
@@ -1650,14 +2025,20 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts"
           ],
           "panic_messages": []
         },
         "seeded_runtime_layout_reads_are_refused": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_request",
             "store.gs_allocator_spawn",
@@ -1666,8 +2047,11 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_writable"
           ],
@@ -1675,6 +2059,9 @@
         },
         "sparse_pages_follow_allocations_and_capture_installation": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_matches",
             "store.gs_allocator_request",
@@ -1684,8 +2071,11 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_writable"
           ],
@@ -1693,6 +2083,9 @@
         },
         "sparse_scans_probe_only_the_required_suffix": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_request",
             "store.gs_allocator_spawn",
@@ -1702,8 +2095,11 @@
             "store.gs_column_mark",
             "store.gs_column_prepare",
             "store.gs_column_publish",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_writable"
           ],
@@ -1711,6 +2107,9 @@
         },
         "spawn_needs_no_allocator_probes_for_its_bundle": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_matches",
             "store.gs_allocator_request",
@@ -1720,14 +2119,20 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts"
           ],
           "panic_messages": []
         },
         "the_lowest_free_index_is_reused_first": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_despawn",
             "store.gs_allocator_matches",
@@ -1740,8 +2145,11 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_route"
           ],
@@ -1749,6 +2157,9 @@
         },
         "two_queries_that_can_overlap_are_refused": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_request",
             "store.gs_allocator_spawn",
@@ -1757,8 +2168,11 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_writable"
           ],
@@ -1768,6 +2182,9 @@
         },
         "two_queries_whose_shapes_cannot_overlap_run_together": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_matches",
             "store.gs_allocator_request",
@@ -1777,8 +2194,11 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_route",
             "store.gs_store_writable"
@@ -1787,6 +2207,9 @@
         },
         "typed_guards_read_without_resolving_the_runtime_layout": {
           "entries": [
+            "schema.gs_schema_base",
+            "schema.gs_schema_list",
+            "schema.gs_schema_member",
             "store.gs_advance",
             "store.gs_allocator_matches",
             "store.gs_allocator_request",
@@ -1796,8 +2219,11 @@
             "store.gs_column_first",
             "store.gs_column_mark",
             "store.gs_column_prepare",
+            "store.gs_column_ready",
             "store.gs_column_settle",
             "store.gs_column_turn",
+            "store.gs_shared_event",
+            "store.gs_side_event",
             "store.gs_store_accepts",
             "store.gs_store_route",
             "store.gs_store_writable"

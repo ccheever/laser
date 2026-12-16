@@ -38,7 +38,7 @@
 
 ## Integrated timing
 
-[observed] Eleven paired runs of the original ignored release workload gave median elapsed changes of +90.54% at 1,024 entities and +254.29% at 8,192. The middle half of paired changes ran from −26.61% to +186.39% at the first size, and +160.75% to +288.06% at the second. The Rust repeats were −5.07% and +17.14% at the median. Median peak resident bytes were 3,424,256 for stock and 3,506,176 for the adapter. The [individual measurements](sparse.json) include scheduling outliers. For comparison, the middle half of differences for the prepared-page loop ranged from +46.47% to +1,089.23%.
+[observed] Eleven paired runs of the original ignored release workload gave median elapsed changes of +90.54% at 1,024 entities and +254.29% at 8,192. The middle half of paired changes ran from −26.61% to +186.39% at the first size, and +160.75% to +288.06% at the second. The Rust repeats were −5.07% and +17.14% at the median. Median peak resident bytes were 3,424,256 for stock and 3,506,176 for the adapter. The [initial individual measurements](sparse-before-seams.json) include scheduling outliers. For comparison, the middle half of differences for the prepared-page loop ranged from +46.47% to +1,089.23%.
 
 [inferred] Native calls per write, metadata checks and the hold and query providers are included in different proportions. These measurements cannot assign the difference to one of them. Neither workload supports a parity claim.
 
@@ -69,3 +69,9 @@
 [observed] The schema session and the state unit were the only production K files edited in this pass. The original 236 samples remain historical. The [new sample](seam-mutations.json) records per-file source, vector, script, vendor and compiler identities. The 80 samples ran before the new fast-stage guidance. Future changes use kmutate's fast stage, isolating the edit vectors for the state unit and checking the owner graph before linking its native session. The first fast run resolved the local adapter.py instead of the root adapter package and raised `ModuleNotFoundError: No module named 'adapter.integrate'`. Replacing the import root after loading the schema helper resolved it. Both new fast checks passed unchanged. The independently registered regression mutations still run in the lead's shared check.
 
 [observed] The optimized Cargo check issued two `unused_parens` warnings for the comparisons of GsShared.frozen in the generated store adapter. The checked code retains these parentheses. The lead's shared layout and provider sources remain unchanged.
+
+## Rerun after adopting the shared records
+
+[observed] The [new release samples](sparse.json) had median paired changes of +109.76% and +110.53% at 1,024 and 8,192 entities. The interquartile ranges were +107.54% to +119.74% and +92.68% to +124.32%. Median repeat Rust changes were +9.76% and −2.63%. Median process peak resident bytes were 3,391,488 for Rust and 3,440,640 for the mixed store. The paired comparisons show substantial overhead on both sizes. The host load and shared providers changed since the initial run, so the change in ratios cannot be attributed to the registry alone.
+
+[observed] After the merge, 73 original case pairs reached all 24 group portable entries and three schema methods, with 415 matching panic first lines. All 27 skipped calls and all 27 substituted results failed their controls. Both suites still passed 370 store and 887 dependent tests. The supplementary release check passed 50 assigned cases on each side. The direct Miri bridge and byte owner are separate checks. No source row has all of its required ownership and callback operations.
