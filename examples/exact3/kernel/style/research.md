@@ -1,5 +1,49 @@
 # Style port study
 
+## Integrated run at 463ab86fdb
+
+[observed] A clean archive tested on compiler 3214567e and Rust
+1.100.1 matched 41,244 fixed records. The 1,800 replay tests
+passed on native O3, ASan and UBSan, Pilot and Node Wasm. On
+each target Lean approved 7,194 checks and retained 3,074. The
+layout client covered 142 records and 488 fields. The source
+digest in [evidence](evidence.json) matches the current K input,
+the separate [benchmark](baseline.json) and the K-only build.
+
+Each of the 15 directory checks ran its own focused test and
+mutation set, totaling 1,471 tests and 1,037 refusals. The root
+check detected another 235 seeded faults. The combined replay
+reuses group vectors, so the two test counts overlap. Independently,
+11 shared import checks passed, ten intended contract failures
+were observed and 55 tests passed across ten linked modules.
+
+Both the stock and integrated suites passed 153 exact-kernel-style
+and 30 exact-svg-file tests. The generated schema matched all
+211,712 bytes. The public tree session comparison matched 1,114,112
+queries. All 317 required runtime calls were reached and skipping
+any one failed its probe or changed its output. The relative
+equality fault changed diff_cases. The copy, pixel and resolved
+faults were detected by relative_cases. This run also supplies
+the joined verification for environment/cells.lsrk.
+
+[limitation] The evidence establishes the listed behaviors at
+rung 3. The whole-crate flag remains false. The ledgers have
+11 complete files (1,817 listed lines), 61 partial files
+(22,769) and six replayed test files (1,100) at rung 3. Two
+module-only files (10) remain untouched at rung 0. No code
+credit is assigned to their declarations. Rust still supplies
+typed payload owners, captures, host synchronization, exact
+diagnostics on some errors, and some parsing and projection.
+See [remaining dependencies](SEAMS.tsv), [requests](NEEDS.md)
+and the individual ledgers. The two cross-crate requests are
+indexed in [exports](EXPORTS.md). A local client passing does
+not establish that a receiving crate has adopted a call.
+
+[observed] The clean archive of d731e088e3 also passed. It
+preceded the relative work and covered 41,000 records, 1,764
+tests, 221 root mutations, the same 1,037 group mutations and
+313 omitted bindings. The committed reports are from 463ab86fdb.
+
 ## Reference and scope
 
 [observed] Exact3 fa6a2bcc lives outside a Git worktree in this lane.
@@ -9,7 +53,7 @@ Git checkout even with -p. The seven-package scratch workspace keeps
 the original packages, release profile and locked registry versions.
 No network operation was needed. The first archive failed with
 `ar: illegal option -- D`. check.sh now selects the installed llvm-ar.
-The coordinator pin file says dc92ac9b. Generated bindings also stamp
+The first coordinator pin was dc92ac9b. Generated bindings also stamp
 an internal laserc git ID. Keep both provenance values with the evidence.
 
 ## Side permutations
