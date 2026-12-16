@@ -1,4 +1,5 @@
-from "api.lsrk" import KsFilterList, KsFilterFn, ks_grammar_new, ks_effects_grammar_link, ks_effects_picker
+from "api.lsrk" import KsPropList, KsPropValue, KsStyleProps, KsStoredProperty, KsPropertySnapshot, KsRowValue, ks_props_new, ks_props_set, ks_style_props_row_projection, ks_svg_dash_scale
+from "api.lsrk" import KsFilterList, KsFilterFn, KsGrammar, KsEffectParse, KsClipPath, ks_grammar_new, ks_effects_grammar_link, ks_effects_picker
 from "api.lsrk" import KsPaint, KsPaintFallback, KsMarkerRef, KsDashArray, KsPaintOrder, KsColorValue
 from "api.lsrk" import KsPackedColor, KsPaintRow, KsThemeTable, KsThemeColor, ks_color_pack
 from "api.lsrk" import ks_color_parse_light_dark, ks_color_reference_css, ks_color_wire_text, ks_color_resolve, ks_color_fallback
@@ -82,3 +83,38 @@ fn ks_svg_filter_row(v: KsFilterFn,end: u32,edit words: Slice[u32]) -> bool:
 	words[4]=start
 	words[5]=end
 	return true
+
+// Materialize the borrowed dimension handles in StyleId order. The
+// compact input list follows the shape field selectors in geometry.lsrk.
+@export_abi
+fn ks_svg_style_input(style: KsStyleProps,ids: Slice[u32],field: u32) -> u32:
+	facets fuel
+	if field==0 or field>ids.len: return 0
+	var words: FixedArray[u64,520]=fixed_new()
+	var table=ks_props_new(width: 256,edit data: words.as_mut_slice())
+	for i in 0..<ids.len:
+		if i>=0xffffffff-style.ordinary: return 0
+		let entry=KsStoredProperty(tag: 28,handle: style.ordinary+i,bits: 0,flags: 0)
+		if not ks_props_set(edit table:,edit data: words.as_mut_slice(),id: ids[i],value: entry): return 0
+	let row=ks_style_props_row_projection(table:,data: words.as_slice(),id: ids[field-1])
+	if row.tag!=28: return 0
+	return row.payload+1
+
+// A missing position and a value of the wrong kind are both absent.
+fn ks_svg_key(list: KsPropList,position: u64,values: Slice[KsPropValue]) -> KsPropValue:
+	let absent=KsPropValue(tag: 0xffffffff,bits: 0,text: 0)
+	if list.first>values.len or (position>>32)!=1: return absent
+	if list.count>values.len-list.first or as_u32(position)>=list.count: return absent
+	return values[list.first+as_u32(position)]
+
+@export_abi
+fn ks_svg_prop_text(list: KsPropList,position: u64,values: Slice[KsPropValue]) -> u64:
+	let v=ks_svg_key(list:,position:,values:)
+	if v.tag!=0: return 0
+	return 0x100000000|as_u64(v.text)
+
+@export_abi
+fn ks_svg_path_scale(list: KsPropList,position: u64,values: Slice[KsPropValue],rows: Slice[u32]) -> f32:
+	facets fuel
+	let v=ks_svg_key(list:,position:,values:)
+	return ks_svg_dash_scale(rows:,count: rows.len/7,present: v.tag==3,authored: f64_from_bits(v.bits))

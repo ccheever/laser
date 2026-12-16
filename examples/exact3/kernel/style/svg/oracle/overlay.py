@@ -101,7 +101,7 @@ pub(crate) fn svg_link_state()->(bool,bool) {
         ('','ellipse','super::bridge::shape(false,cx,cy,0.,0.,rx,ry)'),
         ('','circle','super::bridge::shape(false,cx,cy,0.,0.,Some(r),Some(r))'),
         ('','rect','super::bridge::shape(true,x,y,w,h,rx,ry)'),
-        ('','view_box','super::bridge::view_box(props.str(PropId::ViewBox)?)'),
+        ('','view_box','super::geometry::view_box(props)'),
     ])
     # Remove the old private algorithms as well. A future adapter that
     # accidentally references them must fail the overlay build.
