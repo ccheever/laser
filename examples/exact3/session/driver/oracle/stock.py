@@ -11,6 +11,7 @@ from adapter.browser import browser
 
 
 def prepare(src,tree):
+    if tree.resolve()==src.resolve(): raise ValueError("the Rust reference must remain separate")
     if tree.exists():
         shutil.rmtree(tree)
     shutil.copytree(src,tree,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))

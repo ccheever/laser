@@ -11,10 +11,10 @@ defines the target interface. See coverage.csv for the implemented subset.
 | start_replay | ses_driver_start | Driver selects options. Launch owns Started, the socket and the thread. |
 | parse | ses_test_parse | Contract owns TestDecl and syntax errors. Driver validates fail-call names in source order, requesting an engine only when needed. |
 | TestResult, assertions, failures, hits, carrier_asks | SesTestResult, ses_driver_publish | Driver orders assertion and failure lists. Faults transfers hits and count under lock. The reader consumes the result once. |
-| run, run_case | ses_test_run | One invocation owns a fresh directory and fault table. It invokes the reader before close, joins on close success and releases the directory on either outcome. |
-| run_step | ses_run_step | Driver owns the pending action, node and continuation. Client performs Op calls. |
+| run, run_case | ses_test_run, ses_driver_resume, ses_driver_schedule | One invocation owns a fresh directory and fault table. It invokes the reader before close, joins on close success and releases the directory on either outcome. |
+| run_step | ses_run_step | K chooses the continuation. The projection holds node and text payloads through synchronous Client calls. |
 | settle | ses_settle | Driver chooses the first outstanding ticket and wait budget. Client owns replies. |
-| Dir, fresh, path, Drop | ses_driver_dir | Driver owns retry count and lifetime. The host creates, lends and removes the path. |
+| Dir, fresh, path, Drop | ses_driver_dir | K bounds attempts and names the directory. Rust supplies the attempt counter, random hash, filesystem calls and Drop. |
 | reexports Failure and Hit | checks, SesHit | Checks owns rule payloads and hit history until publication. |
 | reexport start_observed_module_collection | origin group | Origin owns the observed collection. |
 
@@ -24,3 +24,55 @@ The first workload measures the original numeric layout predicate over
 point and box operands, including boundary tolerances. Alternate optimized
 Rust and K in one process, compare output checksums and retain elapsed
 nanoseconds and workspace sizes. No shipping performance claim.
+
+## Ownership and limits
+
+K builds the ordered launch and action program. A launch location is
+one-based so zero can select the default path. K decides whether an
+input clears a request window and whether it must settle. A wait returns
+a one-based index in the current calls reply and a millisecond budget.
+The next observation always uses a new reply. The run protocol rejects
+foreign, stale and duplicate completions before changing the directory
+or reader state. No asynchronous callback escapes the invocation.
+
+The K edit-distance arena stores one row. It compares Unicode scalars
+after ASCII folding, then breaks ties in UTF-8 byte order. The other
+operations use loans. A negative writer result of -1 asks for more
+space. Discard its prefix and retry the writer with the same inputs.
+No client operation repeats. Text from Rust String is already valid
+UTF-8. HTTP bodies are arbitrary bytes and get lossy decoding.
+
+This is partial coverage. Rust still projects Step, Client, Event,
+Answer and TestResult, owns the strings and Vec storage across calls,
+walks parsed attributes, holds the fault lock, supplies temporary paths,
+invokes the reader and dispatches effects. The adapter calls the checks
+group's K fault and request-body implementations via the same archive.
+The driver consumes existing Contract, Core, launch, source and client
+APIs. Rust still owns those service objects and the generic result.
+The adapter does not support a loan exceeding u32 or allocation failure
+while materializing a Rust String. There is no shipping substitution.
+
+## Reproduction
+
+Use the pinned port environment, a writable CARGO_TARGET_DIR and
+LASER_CACHE_DIR and the reference workspace in RUST_TREE. The default
+check stages separate trees below the Cargo target. It compares both
+Cargo examples with oracle/sessions.jsonl and runs exact-session and
+exact-session-verify without filters. The exit status retains upstream
+failures even when their names agree. Full failure details go into
+evidence.json. Allow a short temporary directory under the target's
+parent for Unix sockets.
+
+| Command | Work |
+|---|---|
+| ./check.sh k-only | Lean and release builds on both targets, three-arm replay and Node Wasm using frozen inputs |
+| ./check.sh portable | Regenerate primitive observations in scratch, compare random inputs, run the portable checks, fault seeds and binding probes |
+| ./check.sh bench | Alternate Rust and K layout measurements with a second Rust control |
+| python3 oracle/sweep.py | Sample four additional operator mutations per K file with seed 5 |
+| python3 oracle/joined.py | Run the lead's joined build in scratch |
+
+The six K implementation files total 515 lines. The 775-line Rust
+projection and 100-line binding probe are scaffolding. The Rust oracle
+and timing sources in oracle/ total 339 lines. Generated bindings,
+vendored base 007, Python orchestration and test vectors receive no
+port credit.

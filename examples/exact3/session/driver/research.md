@@ -55,3 +55,19 @@ return format-7 style errors. Their corresponding CLI tests use authored
 mode and passed in stock. Do not substitute one path for the other.
 The dynamic edits, journal replay, wrong-session delivery and startup
 checks are exercised by the original Rust tests, outside that example.
+
+[observed] The 32 stock and linked rows have identical SHA-256 digests.
+The replay ran 252 tests per target. Lean approved 136 sites and
+retained 44 checks per target. Every targeted mutation failed its
+designated case. The operator sample covers four mutations per file
+and is not exhaustive. One of the text mutations changes a range
+operator and can fail compilation. The targeted set separately requires
+completed tests with failing assertions. The distinct binding count
+comes from the projection's call sites.
+
+[observed] The median of the first 11 paired layout samples was
+673,459 ns for Rust and 882,708 ns for K. The median of the paired
+changes was +31%. The second Rust arm had a median of 675,750 ns and
+an outlier over 28 ms. Keep the raw samples in bench.json. This
+comparison does not measure heap pressure in the resident or the
+allocation cost of hint generation.

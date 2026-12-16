@@ -1,5 +1,6 @@
 """Run both complete packages even when the pinned reference fails."""
 from collections import Counter
+import csv
 import hashlib
 import json
 from pathlib import Path
@@ -50,6 +51,12 @@ def packages(run,tree,src,dest):
 def finish(report,reference,actual):
     stock,before=reference
     adapted,after=actual
+    with open("oracle/mutations.tsv") as f:
+        sweep=list(csv.DictReader(f,delimiter="\t"))
+    assert {r["file"] for r in sweep}==set(Path("sources.order").read_text().split())
+    report["sampled_mutations"]=dict(command="python3 oracle/sweep.py",seed=5,
+        sampled=len(sweep),refused=sum(r["result"]=="refused" for r in sweep),
+        sha256=hashlib.sha256(Path("oracle/mutations.tsv").read_bytes()).hexdigest())
     passed=compare(report,stock,adapted)
     same=vectors(report,before,after)
     Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")

@@ -19,7 +19,14 @@
       "$BUILD/compare",
       "$LASER test $BUILD/suite.lsrk --json",
       "$LASER build $BUILD/suite.lsrk --lean --release --target=wasm32 -o $BUILD/suite.wasm",
-      "node ../checks/oracle/wasm.js $BUILD/suite.wasm"
+      "node oracle/wasm.js $BUILD/suite.wasm",
+      "$LASER test $BUILD/faults.lsrk --json",
+      "$LASER build $BUILD/linked/session.lsrk --release --lean --emit-abi $BUILD/linked --static-lib $BUILD/linked/libsession.a",
+      "rustc --edition=2021 -O probe.rs -Lnative=. -lstatic=session",
+      "$BUILD/linked/probe"
+    ],
+    "session_vectors": [
+      "cargo run --offline --locked -p exact-session --example driver_harvest"
     ]
   },
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -31,12 +38,12 @@
   },
   "rung1": {
     "native64": {
-      "approved": 119,
-      "residual": 43
+      "approved": 136,
+      "residual": 44
     },
     "wasm32": {
-      "approved": 119,
-      "residual": 43
+      "approved": 136,
+      "residual": 44
     }
   },
   "private_vectors": 51,
@@ -47,12 +54,109 @@
     "lossy_http": 897989
   },
   "rung2": {
-    "passed": 219,
+    "passed": 252,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 219
+    "wasm": 252,
+    "rejected": [
+      "lifetime\tses_driver_resume\treq.serial!=done.serial\tfalse",
+      "lifetime\tses_driver_resume\tif req.op==6: next=7\tif req.op==6: next=0",
+      "lifetime\tses_driver_resume\tif err==0: err=7\tif err!=0: err=7",
+      "lifetime\tses_test_run\tif hosts:\tif not hosts:",
+      "directory\tses_driver_dir\tattempt>=100\tattempt>100",
+      "directory\tses_driver_dir\tvalue>>4\tvalue>>3",
+      "directory\tses_driver_entry\tif file:\tif not file:",
+      "compile\tses_driver_mode\tmode==2\tmode==5",
+      "compile\tses_driver_start\tmode+12\tmode+8",
+      "compile\tses_test_parse\ttags[i]==11\ttags[i]==10",
+      "compile\tses_driver_standalone\tif count==0:\tif count==1:",
+      "names\tses_driver_declared\tend-start==name.len\tend-start!=name.len",
+      "names\tses_driver_join\tif i!=0:\tif i==0:",
+      "publication\tses_driver_publish\tif refused:\tif not refused:",
+      "publication\tses_driver_failure\tindex<unmet\tindex<=unmet",
+      "layout_1\tses_driver_layout\texpected<=actual+within\texpected<actual+within",
+      "layout_5\tses_driver_layout\tactual=actual-other\tactual=actual+other",
+      "layout_4\tses_driver_layout\tactual-within<=expected\tactual-within<expected",
+      "layout_0\tses_driver_layout\tactual+within>=expected\tactual+within>expected",
+      "layout_11\tses_driver_layout\treturn 3\treturn 0",
+      "layout_12\tses_driver_layout\tpair and count!=2\tpair and count==2",
+      "layout_13\tses_driver_layout\tnot pair and count!=1\tnot pair and count==1",
+      "tag_11\tses_driver_launch\tt>11\tt>=11",
+      "tag_45\tses_driver_requests\ttags[i]==SES_DRIVER_EMPTY\tfalse",
+      "tag_16\tses_driver_line\ttag==SES_DRIVER_TYPE\tfalse",
+      "tag_9\tses_driver_line\ttag>=9\ttag>9",
+      "tag_31\tses_driver_line\ttag==SES_DRIVER_LAYOUT\tfalse",
+      "action_2\tses_run_step\tand not modifiers\tand modifiers",
+      "action_11\tses_run_step\tif append:\tif not append:",
+      "action_14\tses_run_step\treturn 13\treturn 6",
+      "action_16\tses_run_step\treturn 14\treturn 9",
+      "clock_36\tses_run_step\tbits[0]=value\tbits[0]=0",
+      "clock_40\tses_run_step\tf64_from_bits(value)<0.0\tfalse",
+      "wait\tses_settle\tas_u64(30000)\tas_u64(30001)",
+      "hints\tses_driver_hintable\ttag!=SES_DRIVER_TYPE\ttrue",
+      "hint_4\tses_driver_hint\td==0 and\td==1 and",
+      "hint_7\tses_driver_hint\tlimit=2\tlimit=1",
+      "hint_13\tses_driver_hint\tchars/3\tchars/4",
+      "window\tses_driver_hits\thttp[i]==0\thttp[i]!=0",
+      "http_21\tses_driver_http\tif end>as_u64(dst.len)\tif at>as_u64(dst.len)",
+      "request_0\tses_driver_request\treturn 36\treturn 34",
+      "tree_1\tses_driver_tree\tif present:\tif not present:",
+      "msg_29\tses_driver_message\tbut no node\tbut one node",
+      "diagnostics\tses_driver_number\tsingle: false\tsingle: true",
+      "program\tses_driver_schedule\tlocation=i+1\tlocation=i",
+      "answers\tses_driver_answer\tanswer==2\tanswer==1",
+      "answers\tses_driver_no_requests\tcount==0\tcount!=0",
+      "answers\tses_driver_measured\tfirst-other\tfirst+other"
+    ],
+    "skips": [
+      "ses_test_run",
+      "ses_driver_resume",
+      "ses_driver_mode",
+      "ses_driver_start",
+      "ses_driver_entry",
+      "ses_driver_dir",
+      "ses_test_parse",
+      "ses_driver_declared",
+      "ses_driver_publish",
+      "ses_driver_failure",
+      "ses_driver_layout",
+      "ses_run_step",
+      "ses_settle",
+      "ses_driver_hintable",
+      "ses_driver_hint",
+      "ses_driver_join",
+      "ses_driver_equal",
+      "ses_driver_hits",
+      "ses_driver_http",
+      "ses_driver_message",
+      "ses_driver_number",
+      "ses_driver_standalone",
+      "ses_driver_tree",
+      "ses_driver_request",
+      "ses_driver_schedule",
+      "ses_driver_answer",
+      "ses_driver_measured",
+      "ses_driver_no_requests",
+      "ses_driver_quote"
+    ]
+  },
+  "source_hashes": {
+    "run.lsrk": "79d89423db1e24b127bbe14fe0a9f9f301f4a378f1958dc49d9a450ec97a695b",
+    "layout.lsrk": "07153e228663854108071f1e7ec227e20734945e0e8cb9f8c0d650ee3195d413",
+    "steps.lsrk": "6060e0b99671b8fd7c5f520e8ce89ba4b1a0346b18159fa2792e1ae0fc1e9215",
+    "text.lsrk": "6a6dacfb644c878d98dd378c82dfd121d8cd707a975b87409709ac13c5d1df89",
+    "messages.lsrk": "0d36482499cf620e0bedfdafedaf9f5a9f00964e5f1083c9826fd6853ae97872",
+    "schedule.lsrk": "7cb7cef11cf31053fbe9cefb0cbc0b34c7920e9db5bdf067c7d3ae80e7cc8725",
+    "oracle/adapter/driver.rs": "3fe8b759aedb6325cfc8ffa710a81bff762ba37124ffa9a7d32ddeac611b3f8c",
+    "oracle/harvest.rs": "0d1b14cb2d5bb349d525d3c2ce7b01f51a387fa84a7c6c5ebc931064806bea9c"
+  },
+  "session_vectors": {
+    "rows": 32,
+    "sha256": "d5a5ea7e19ea80d5938fa50b55a6b20edddc85cd71914dc9695cc2265690611f",
+    "stock_matches": true,
+    "adapted_matches": true
   }
 }
