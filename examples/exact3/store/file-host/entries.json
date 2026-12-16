@@ -14,17 +14,17 @@
       "passed": 652
     },
     "identity": {
-      "sha256": "aa0471a95a0222ebcb0b1ade0b423fe8c303c12d7743845b985c89d9761318b3",
+      "sha256": "870303d86c418de210e9956d8ba3a98cbe21eed377ef6551d50372fef97f2668",
       "status": "complete",
       "passed": 105
     },
     "disk": {
-      "sha256": "4751040508ede4e686f5c0cdf0346a88223cdb4d6e5b82df2c3c22bdfdaa405d",
+      "sha256": "96a75026bde18e8d720e9408987a2082b1de58f73fee75891df66c68f0be5dc9",
       "status": "complete",
       "passed": 77
     },
     "handles": {
-      "sha256": "0dbd8f7ad9b2fd54dea4cf276f365d97985e0309e5acae1f226626859c5adeab",
+      "sha256": "88244f22a8bbf4cea71217077c3c08ad563eb712bd889d6937b7af1848b9777f",
       "status": "complete",
       "passed": 77
     },
@@ -39,7 +39,7 @@
       "passed": 94
     },
     "recovery": {
-      "sha256": "c47556425b70616c0e9ba56b52d4c6fab46b94ed725aec44b4c7d8ed52249234",
+      "sha256": "72754d62b92a7366a94aedaed35ffcd11a20c9b3fc6864d5d1b40d27e126d686",
       "status": "complete",
       "passed": 197
     },
@@ -49,19 +49,19 @@
       "passed": 123
     },
     "volume": {
-      "sha256": "c19241e77b033aa24e0ceb088a73919755f2e078d887d8d7ea2869a5e042ec22",
+      "sha256": "cd8bbc89fe977c390cb496d0f145bacc9337813a87e50121b76385f449620717",
       "status": "complete",
       "passed": 196
     },
     "native": {
-      "sha256": "ecb5d37cdd425340e2211441396e8b94db359c84ce2477b5825ebf010edd8fd4",
+      "sha256": "533d45efb3421467d693f311c74fd7d295e3d6d4b64c54a15c6f8f42bc698009",
       "status": "complete",
       "passed": 101
     },
     "store": {
-      "sha256": "b1827ef453f52865ec53f807f8d71bf5486ba675428079629dc90aa3d9adeef7",
+      "sha256": "594133748ee26746895484e893ae7c90d02dae7a48831c911b1cbd20ca3d02bf",
       "status": "complete",
-      "passed": 147
+      "passed": 173
     },
     "probes": {
       "sha256": "42d10480090813f3c105c7aa210aec9e0f4c6c03cc7e5ddf95dd4f6ee24ba226",
@@ -69,5 +69,5 @@
       "passed": 107
     }
   },
-  "passed": 1910
+  "passed": 1936
 }
