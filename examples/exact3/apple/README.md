@@ -210,7 +210,9 @@ the reference checkout.
   and wasm32 with release optimization and Lean. Look under
   `$CARGO_TARGET_DIR/apple-joined/fleet` for `libjoined.a` and
   `joined.wasm`. The command runs no tests or Rust builds. Source or
-  link errors and either failed target return nonzero. See the
+  link errors and either failed target return nonzero. The build removes
+  previous binary outputs and its receipt before checking the groups.
+  A group failure skips the incomplete native link. See the
   [clean build results](build-evidence.json). Five copied dependencies
   from aa4e82d684 differ from the current upstream tree. The runner
   [checks their release hashes](oracle/provider-pins.json) and stages
@@ -263,7 +265,7 @@ the reference checkout.
   to the walk selection. See [research.md](research.md) for raw results,
   accuracy limits, ownership and compiler issues.
 
-The root harness comprises 2,551 Python lines, 331 Rust vector lines,
+The root harness comprises 2,562 Python lines, 331 Rust vector lines,
 58 Rust catalogue comparison lines, 67 Rust storage comparison lines,
 58 Rust generator lines, seven shared vector helper lines, 47 benchmark
 lines, 271 Rust adapter and projection lines, 142 private K test lines,

@@ -235,6 +235,11 @@ def compiler_identity():
 def main():
     if mode and mode not in (['build'],['differential']):
         return subprocess.call([sys.executable,'-B','oracle/check.py',*mode])
+    if group_build:
+        # An early provider rejection never reaches fleet.build's reset.
+        # Invalidate the previous delivery before checking any group.
+        for output in ('combined-evidence.json','joined','fleet/libjoined.a','fleet/joined.wasm'):
+            (work/output).unlink(missing_ok=True)
     report["compiler_identity"]=compiler_identity()
     for name in groups():
         try: run_group(name)
@@ -263,10 +268,13 @@ def main():
             except Exception as error:
                 print(key,repr(error),file=sys.stderr)
                 failed.append(key)
-    try: link()
-    except Exception as error:
-        failed.append('link')
-        print(error,file=sys.stderr)
+    # A rejected provider would otherwise produce a second, misleading
+    # undefined-symbol failure from linking an incomplete set of archives.
+    if not group_build or 'fleet' in report:
+        try: link()
+        except Exception as error:
+            failed.append('link')
+            print(error,file=sys.stderr)
     if not mode and (root/'gestures/oracle/suite.py').is_file():
         dest=work/'native/evidence.json'
         dest.unlink(missing_ok=True)
@@ -283,7 +291,10 @@ def main():
     status=int(bool(failed)) if mode else baseline.classify(report,root)
     dest=work/'combined-evidence.json' if mode else root/'combined-evidence.json'
     dest.write_text(json.dumps(report,indent=2)+'\n')
-    print('Joined',len(libraries),'archives. Failed:',report['failed'],flush=True)
+    if group_build and status:
+        print('Joined build failed:', report['failed'],flush=True)
+    else:
+        print('Joined',len(libraries),'archives. Failed:',report['failed'],flush=True)
     if not mode: print('Comparison:', report['comparison'],flush=True)
     return status
 
