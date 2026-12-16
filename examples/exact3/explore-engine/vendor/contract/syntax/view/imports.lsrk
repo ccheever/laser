@@ -20,7 +20,7 @@ fn cs_p_parse_grouped_use_names(edit p: CsParser, tokens: Slice[u32], text: Slic
       if local.status!=0: return cs_view_bad_name(p:, tokens:, text:, edit f:, edit dst:)
       alias=local.value
     if discard:
-      if not cs_p_finish(edit p:, tokens:, mark:, kind: 8, edit events:): return CsResult(status: CS_TOKEN_FULL, value: 0)
+      if not cs_p_finish(edit p:, tokens:, mark:, kind: 8, edit events:): return CsResult(status: CS_STACK_FULL, value: 0)
     else:
       if rows.len<3 or count>=(rows.len-3)/2: return CsResult(status: CS_TOKEN_FULL, value: 0)
       rows[3+2*count]=name.value
@@ -97,7 +97,7 @@ fn cs_p_parse_app_decl(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], ed
       else if cs_token_word(t:, text:, word: b"timers"): tag=2
       else if cs_token_word(t:, text:, word: b"storage"): tag=3
       if discard:
-        if not cs_p_finish(edit p:, tokens:, mark: sm, kind: 8, edit events:): return CsResult(status: CS_TOKEN_FULL, value: 0)
+        if not cs_p_finish(edit p:, tokens:, mark: sm, kind: 8, edit events:): return CsResult(status: CS_STACK_FULL, value: 0)
       else:
         if count>=rows.len/3: return CsResult(status: CS_TOKEN_FULL, value: 0)
         if tag>=1 and tag<=3: value=CS_NONE
@@ -109,7 +109,7 @@ fn cs_p_parse_app_decl(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], ed
     if not cs_p_eat_punct(edit p:, tokens:, text:, word: b"\x5d"): return cs_view_expected(p:, tokens:, text:, word: b"\x5d", edit f:, edit dst:)
   let line=cs_p_newline(edit p:, tokens:)
   if line.status!=0: return cs_view_bad_line(p:, tokens:, text:, edit f:, edit dst:)
-  if not cs_p_finish(edit p:, tokens:, mark:, kind: 15, edit events:): return CsResult(status: CS_TOKEN_FULL, value: 0)
+  if not cs_p_finish(edit p:, tokens:, mark:, kind: 15, edit events:): return CsResult(status: CS_STACK_FULL, value: 0)
   if f[7]!=0:
     let root=cs_token_at(tokens:, idx: name.value)
     let tail=text.tail(root.text.start)

@@ -2386,3 +2386,303 @@ one canonical byte sequence in the view's namespace. Use
 gc_instance_order for key order. Preserve the active claim across
 resize. Resolve the bytes before gc_owner_ordered_ordinal and end
 that loan before releasing any key.
+
+## Capability constructors and captures
+
+### Schema
+
+For src/registry.rs pass the registered body id to gc_capability_make
+in shared/capability.lsrk when constructing each world. Keep the
+existing name-based duplicate diagnostic and sort only the save
+index. Both Counter factories share type 1. The first registration
+wins a type lookup, even when its name sorts second.
+
+### World
+
+For src/world.rs keep the resulting GcCapability rows with the world.
+Use gc_capability_find for the closed bodies and gc_capability_write
+for Double, Tally and Counter mutations. Retain the search protocol for
+open types with observable as_any effects.
+
+### History
+
+For src/checkpoints.rs use gc_capability_checkpoint in registration
+order after summing gc_capability_cost. For tests/poison.rs use
+Tally body 6 and pass the interrupt to gc_capability_restore. Stop
+at status 2. Preserve preceding installs and route the interruption
+through the existing restore poison path. The earlier capture stays
+usable. No setup occurs on opening.
+
+### Saves
+
+For src/save.rs retain the registration slots from gc_capability_make
+and write their states in name order. Restore the matching name to
+its registration slot even when the two Counter factories reverse.
+Keep the length-delimited sections and validation of trailing bytes.
+
+### History and Saves · checkpoint callbacks
+
+For src/checkpoints.rs, src/save.rs and tests/poison.rs pass the
+GcCapabilityState from gc_capability_checkpoint back to the same
+registration slot in gc_capability_restore. A body mismatch rejects
+the operation before writing. Retain the old snapshot on failure.
+A successful zero-byte restore leaves the Probe log intact. The
+closed set excludes Door, Follow and Stranger. They charge Pages
+and Follow clears a retained reader on restore. Do not select the
+zero-byte cases for those types.
+
+## Math interpolation and Store page access
+
+### Looks
+
+For src/looks.rs use [shared/lerp.lsrk](shared/lerp.lsrk) at the
+Lerp call in Track::sample. Keep gc_sampling_exact_track_fraction
+from motion/sampling.lsrk. Return the original value for fractions
+at or below zero and the original target at or above one. Otherwise
+pass gc_sampling_exact_track_ease once to the [operation for the
+registered type](../math/EXPORTS.md), even if easing rounds to an
+endpoint. Use gm_q_lerp for Quat and gm_pose_lerp for Pose. For a
+homogeneous array, copy the start into disjoint storage first and
+validate the shape before the gm_array_* call. See gc_track_case in
+shared/lerp_test.lsrk. Keep the validation of TrackValue and the
+separate path for user implementations. Test both precision modes.
+
+### Schema
+
+For src/engine.rs and tests/dense.rs keep table retention in Fetch.
+Import GsRowLoan from shared/loan.lsrk. Check gs_loan_contains before
+resolving a page. Use gs_loan_open then gs_loan_find on the presence
+words. A zero count means absence. A maximum count means a malformed
+mask or gap. Neither permits a typed view. For registered initialized
+byte payloads use shared/slot.lsrk. Keep Kind's drop and codec work.
+
+### World
+
+For src/world.rs and tests/dense/twins.rs prepare only ranges that
+passed gs_loan_find. Call gs_loan_write. On 1 obtain a private page
+first and then call gs_loan_publish. On 2 reuse it. Reject 0. Release
+the borrow on failure and unwind. Use 64 or 512 for the page width.
+
+### Frames
+
+For src/present/driver.rs, tests/gather.rs and tests/present_fixes.rs
+use shared/loan.lsrk for the actual read span, with one retained table.
+End each loan before advancing the cursor. Keep observer and scope
+checks around the query. Verify a missing first row and a later gap.
+
+### Reads
+
+Use shared/loan.lsrk to bound read-only spans. Do not retain a loan
+past the read scope or expose a mutable span from a shared table.
+
+### Saves
+
+For src/save.rs and src/staged.rs use gs_slot_claim and gs_slot_write
+from shared/slot.lsrk for detached initialized row bytes. Use gs_slot_read
+to validate a present row before installation. Use gs_slot_erase on
+rollback. Do not copy padding, destructors or native references into
+these pages. The typed Kind binding remains with Store.
+
+## Look deadline callbacks
+
+### Looks
+
+For src/looks.rs use gc_until_new and gc_look_until from
+shared/until.lsrk. Associate a GcLookTrack prefix with the retained
+box for Timed. Still needs no tracks. Pass a typed empty box directly
+and propagate absence independently of a successful zero tick.
+
+### Frames
+
+For src/present.rs and src/present/publish.rs run gc_look_until
+from shared/until.lsrk on the prepared box before publishing its
+deadline. Keep the previous deadline through a failed prepare. A
+status of 2 must take the callback failure path. For
+src/tests/present_prepare.rs retain
+the Fragile countdown across callback invocations, including a failed
+attempt. Test that an empty box does not decrement it and the
+retry observes the same retained declaration.
+
+### Schema and Delivery
+
+The updated Schema audit pins its own private fixtures and discovers
+the Base text symbols from the shared prelude. Run its normal check
+directly. The lead removed the temporary private manifest and kept
+Delivery's original GDReader and the shared validated prelude.
+
+### game/render-core · Owner
+
+Use shared/owner.lsrk with shared/instance.lsrk and shared/payload.lsrk.
+The 13 paths in game_core::Owner in SEAMS.tsv can carry GcRenderOwner
+through producer jobs. Clone when records, spatial entries or pose maps
+retain it, and release after the last dependent job. Use gc_owner_key
+for view-scoped lookup, gc_owner_order in order.rs and gc_owner_equal
+for duplicate checks. Key tokens are local to the shared instance pool.
+
+### Frames and Views
+
+Use gc_owner_instance and gc_owner_clone for retained instance keys.
+Resolve deadlines with shared/until.lsrk and read the closed current
+and previous boxes with gc_look_typed from shared/typed.lsrk.
+Keep gc_decl_prepare as the only acquisition. The live snapshot still
+needs the physical slot, birth and spare ownership. Per-object failure
+latches and arbitrary captured payloads require distinct game rules.
+The reclassification of present_cost.rs to replayed removes its 128
+assigned lines from the partial inventory.
+
+### Events, History, Saves, Schema and Content
+
+Keep event payloads as canonical bytes in shared/pending.lsrk with
+the queue's admission order. Retain one immutable payload claim for
+each live or checkpoint slot. Use shared/capability.lsrk for detached
+restore. Retire held claims only after the commit of every replacement.
+The shared scalar codecs and closed setup/tick functions cover their
+listed registrations. Typed evolution, argument payloads larger than
+a word, a detached World slot directory and open resource entry points
+remain separate work. Keep resource ID zero legal. Keep file and line
+through declaration deduplication for diagnostics.
+
+### game/render-core · Sim
+
+Import shared/simread.lsrk. Keep the read root in renderer/sync.rs
+and hand GcSimLoan to frame, report and producer jobs. In renderer/world.rs
+use gc_simread_page, gc_simread_range and gc_simread_pose. Include absent
+marked rows on staging. Finish with false on producer failure before
+retry. The clock comes from the current Core publication. The module
+owns its read image and cursors. The original Store remains the producer.
+
+### game/render-core · Camera
+
+Use shared/camera.lsrk. Keep gc_camera_history per attached View,
+supply gc_camera_update with the selected shot and cut bit, and clear
+on explicit removal. Scope the loan to the same lifetime and presentation
+generation in buffers.rs, frame, pixel and renderer. Read the predecessor
+with before true. Preserve signed zero and other pose bits until decoding.
+
+## Boundary hook callbacks
+
+### Schema
+
+For src/registry.rs pair Probe body 4 with gc_boundary_call from
+shared/boundary.lsrk. Dropper body 3 has no hook. Retain the same
+capability arena from setup until destruction of its world.
+
+### World
+
+For src/world.rs pass gc_world_next_hook's slot, frozen flag and
+boundary tick to gc_boundary_call. Translate rejected writes into
+the original read-only failure. Propagate failure through
+gc_world_hook_result and restore the old frozen flag before unwinding.
+No capability is dropped then. Keep gc_boundary_retire for teardown.
+
+### History
+
+For src/sim.rs dispatch after changing tick and at setup, after
+edits, on restore and after rebuild. The probe log is outside the
+checkpoint. A restore appends to it at the restored tick.
+
+### Saves
+
+For src/save.rs use a fresh probe and tick arena on load. Run one
+boundary at the loaded tick after rebuilding derived state. Do not
+copy old log entries from the source world.
+
+## Detached scope and look snapshots
+
+### Frames
+
+For src/present.rs and src/present/driver.rs use gc_proof_snapshot
+in shared/proof.lsrk before running either branch. Pass the original
+four-word read bank and the pending breaks before consuming them.
+Reset proof faults and use 32 for absent settings, preserving the
+sequence publication bit. The separate active run then observes a
+settings change even for all-zero settings. Clone indices and log
+using gc_looks_clone. Check slots, holes and hidden previous tokens
+before modifying a candidate. Release all captured claims through
+gc_proof_retire on completion or interruption. For
+src/tests/present_prepare.rs and tests/present_fixes.rs exercise a
+second-slot retain failure and a previous token with no visible change.
+
+### Views
+
+For src/sim/presentation.rs give the detached bank from
+shared/proof.lsrk its own pending breaks and scope cursor. Keep
+the original report for success. Before gc_looks_first_unlike,
+resolve immutable tokens by type and value, including any previous
+value visible at each serial. A pool id alone cannot establish
+equality of two independently allocated equivalent values.
+
+### History
+
+For tests/poison.rs retain live and detached roots separately.
+An interrupted comparison or proof drops the detached claims only.
+The committed live presentation remains readable on retry.
+
+### game/render-core · LookChange
+
+In producer.rs and rows.rs store GcChangeLoan for a changed row,
+read the key via gc_change_notice and project the matching declared
+type with gc_change_value. The SearchChangedLook control takes
+gc_change_search with the same owner. Keep Known rows as keys only.
+In renderer/world.rs and renderer/sync.rs pin the two ordered logs
+through the producer jobs. In producer/sync.rs forward batch.restart
+and tick, with the world's restart taking precedence for the overlay.
+Keep an owner clone for any key retained past gc_simread_finish.
+
+## Store providers
+
+### Frames, Looks and Views
+
+Use shared/banks.lsrk for PreparedMap. Reserve the inactive directory
+before writing. Keep the old bank and the immutable canonical key arena
+live until settlement. Use shared/meter.lsrk to charge actual operations.
+Keep the same allocation and comparison controls through failure.
+
+### World, History, Saves and Schema
+
+shared/versions.lsrk supplies pin, release, run comparison and detached
+restore. Use shared/kind.lsrk with shared/detached.lsrk for the typed
+journal. Keep ID, layout witness and generation through commit. The
+journal holds words and byte ranges. Retain the game's claims until
+the corresponding retired version is released.
+
+### World, Reads and Frames
+
+shared/fetch.lsrk uses versions.lsrk for the observer and column
+holds. Keep release on the unwind path at foreign boundaries.
+shared/effective.lsrk supplies page probes, sparse membership and the
+merged primary and fallback words. The mark for a removal is observed
+even when the row is absent. Use the same rule to populate the renderer's
+resolved pose samples before sealing a read.
+
+## Game Data providers
+
+### Schema, Saves and Archives
+
+Use gds_shape_declare for the current schema. A decoded shape lacks
+names, type names and defaults. Preserve the graph before comparison,
+plan creation, conversion and locating retired fields. The published
+wire graph rejects repeated tags and depths over 64. Keep the existing
+rendering and first_difference operations where these are required.
+
+### Saves, Tree, Looks and Queue
+
+Use gds_read_next and gds_write_* for registered values. Apply each
+typed event to the detached value in order. Supply gds_read_fail with
+the callback's byte position when the game rejects an event. Game
+types still need their own construction, release and rollback operations.
+
+### Content, Reads and Saves
+
+Retain the immutable GdsNotes bytes with GdsFragment through scope and
+load errors. Propagate the original site, path and message. A short
+buffer leaves the used prefix unchanged for retry.
+
+### Saves and World
+
+Use gc_capability_save for the six bodies in shared/capability.lsrk.
+Visit in name order and omit empty writes. Reject duplicate and unknown
+names before installation. Use gc_capability_load on the detached
+World in registration order, including absent entries with empty bytes.
+An end-of-section error can follow a successful slot write. Retain the
+previous World until the entire detached load succeeds.

@@ -1,0 +1,182 @@
+file	line	class	was	became	result	seconds	source
+shared/commits.lsrk	15	3	0	1	refused	2	return AhCommitBatch(count:0,used:0)
+shared/commits.lsrk	15	3	0	1	refused	2	return AhCommitBatch(count:0,used:0)
+shared/commits.lsrk	19	1	<=	<	refused	1	requires s.count<=bank.len
+shared/commits.lsrk	20	3	0	1	refused	1	var first: u32=0
+shared/commits.lsrk	21	1	<=	<	refused	1	if s.count<=bank.len/10:
+shared/commits.lsrk	21	1	s.count<=bank.len/10	true	refused	1	if s.count<=bank.len/10:
+shared/commits.lsrk	21	1	s.count<=bank.len/10	false	refused	2	if s.count<=bank.len/10:
+shared/commits.lsrk	21	3	10	9	refused	1	if s.count<=bank.len/10:
+shared/commits.lsrk	21	3	10	11	refused	2	if s.count<=bank.len/10:
+shared/commits.lsrk	22	1	<	<=	refused	0	for i in 0..<s.count:
+shared/commits.lsrk	23	3	10	9	refused	1	let at=10*i
+shared/commits.lsrk	23	3	10	11	refused	2	let at=10*i
+shared/commits.lsrk	24	2	+	-	refused	1	let n=bank[at+9]
+shared/commits.lsrk	24	3	9	10	refused	1	let n=bank[at+9]
+shared/commits.lsrk	24	3	9	8	refused	2	let n=bank[at+9]
+shared/commits.lsrk	25	1	n>as_u64(s.used-first)	true	refused	1	if n>as_u64(s.used-first): break
+shared/commits.lsrk	25	1	>	>=	refused	2	if n>as_u64(s.used-first): break
+shared/commits.lsrk	25	1	n>as_u64(s.used-first)	false	refused	3	if n>as_u64(s.used-first): break
+shared/commits.lsrk	25	2	-	+	refused	1	if n>as_u64(s.used-first): break
+shared/commits.lsrk	26	2	+	-	refused	1	let after=first+as_u32(n)
+shared/commits.lsrk	27	1	true	false	refused	1	if bank[at]==id: return AhCommitSpan(first:,after:,offset:at,found:true)
+shared/commits.lsrk	27	1	==	!=	refused	1	if bank[at]==id: return AhCommitSpan(first:,after:,offset:at,found:true)
+shared/commits.lsrk	27	1	bank[at]==id	true	refused	1	if bank[at]==id: return AhCommitSpan(first:,after:,offset:at,found:true)
+shared/commits.lsrk	27	1	bank[at]==id	false	refused	2	if bank[at]==id: return AhCommitSpan(first:,after:,offset:at,found:true)
+shared/commits.lsrk	29	1	false	true	refused	1	return AhCommitSpan(first:0,after:0,offset:0,found:false)
+shared/commits.lsrk	29	3	0	1	refused	1	return AhCommitSpan(first:0,after:0,offset:0,found:false)
+shared/commits.lsrk	29	3	0	1	refused	1	return AhCommitSpan(first:0,after:0,offset:0,found:false)
+shared/commits.lsrk	29	3	0	1	refused	1	return AhCommitSpan(first:0,after:0,offset:0,found:false)
+shared/commits.lsrk	32	2	+	-	refused	1	let words=(as_u64(count)+1)*10
+shared/commits.lsrk	32	3	10	9	refused	1	let words=(as_u64(count)+1)*10
+shared/commits.lsrk	32	3	10	11	refused	1	let words=(as_u64(count)+1)*10
+shared/commits.lsrk	32	3	1	2	refused	1	let words=(as_u64(count)+1)*10
+shared/commits.lsrk	32	3	1	0	refused	2	let words=(as_u64(count)+1)*10
+shared/commits.lsrk	33	2	+	-	refused	1	let bytes=as_u64(used)+as_u64(extra)
+shared/commits.lsrk	34	1	>	>=	refused	1	if words>0xffffffff or bytes>0xffffffff: return 0xffffffffffffffff
+shared/commits.lsrk	34	1	words>0xffffffff or bytes>0xffffffff	true	refused	1	if words>0xffffffff or bytes>0xffffffff: return 0xffffffffffffffff
+shared/commits.lsrk	34	1	>	>=	SURVIVED	1	if words>0xffffffff or bytes>0xffffffff: return 0xffffffffffffffff
+shared/commits.lsrk	34	1	words>0xffffffff or bytes>0xffffffff	false	refused	1	if words>0xffffffff or bytes>0xffffffff: return 0xffffffffffffffff
+shared/commits.lsrk	34	1	or	and	refused	1	if words>0xffffffff or bytes>0xffffffff: return 0xffffffffffffffff
+shared/commits.lsrk	34	3	0xffffffff	0x100000000	SURVIVED	1	if words>0xffffffff or bytes>0xffffffff: return 0xffffffffffffffff
+shared/commits.lsrk	34	3	0xffffffff	0xfffffffe	refused	1	if words>0xffffffff or bytes>0xffffffff: return 0xffffffffffffffff
+shared/commits.lsrk	34	3	0xffffffff	0x100000000	refused	1	if words>0xffffffff or bytes>0xffffffff: return 0xffffffffffffffff
+shared/commits.lsrk	34	3	0xffffffff	0xfffffffe	SURVIVED	2	if words>0xffffffff or bytes>0xffffffff: return 0xffffffffffffffff
+shared/commits.lsrk	34	3	0xffffffffffffffff	0x10000000000000000	refused	0	if words>0xffffffff or bytes>0xffffffff: return 0xffffffffffffffff
+shared/commits.lsrk	34	3	0xffffffffffffffff	0xfffffffffffffffe	refused	2	if words>0xffffffff or bytes>0xffffffff: return 0xffffffffffffffff
+shared/commits.lsrk	35	2	|	&	refused	1	return (words<<32)|bytes
+shared/commits.lsrk	35	2	<<	>>	refused	1	return (words<<32)|bytes
+shared/commits.lsrk	35	3	32	33	refused	1	return (words<<32)|bytes
+shared/commits.lsrk	35	3	32	31	refused	1	return (words<<32)|bytes
+shared/commits.lsrk	38	1	>=	>	refused	1	requires payload.len>=6
+shared/commits.lsrk	38	3	6	7	refused	2	requires payload.len>=6
+shared/commits.lsrk	38	3	6	5	SURVIVED	2	requires payload.len>=6
+shared/commits.lsrk	39	1	<	<=	refused	1	if kind<8: return n==0
+shared/commits.lsrk	39	1	kind<8	false	refused	2	if kind<8: return n==0
+shared/commits.lsrk	39	1	kind<8	true	refused	2	if kind<8: return n==0
+shared/commits.lsrk	39	1	==	!=	refused	2	if kind<8: return n==0
+shared/commits.lsrk	39	3	0	1	refused	1	if kind<8: return n==0
+shared/commits.lsrk	39	3	8	9	refused	1	if kind<8: return n==0
+shared/commits.lsrk	39	3	8	7	refused	2	if kind<8: return n==0
+shared/commits.lsrk	40	1	false	true	refused	1	if kind!=8 or payload[4]>1 or (payload[4]==0 and payload[1]!=0): return false
+shared/commits.lsrk	40	1	==	!=	refused	1	if kind!=8 or payload[4]>1 or (payload[4]==0 and payload[1]!=0): return false
+shared/commits.lsrk	40	1	or	and	refused	1	if kind!=8 or payload[4]>1 or (payload[4]==0 and payload[1]!=0): return false
+shared/commits.lsrk	40	1	kind!=8 or payload[4]>1 or (payload[4]==0 and payload[1]!=0)	false	refused	1	if kind!=8 or payload[4]>1 or (payload[4]==0 and payload[1]!=0): return false
+shared/commits.lsrk	40	1	!=	==	refused	1	if kind!=8 or payload[4]>1 or (payload[4]==0 and payload[1]!=0): return false
+shared/commits.lsrk	40	1	kind!=8 or payload[4]>1 or (payload[4]==0 and payload[1]!=0)	true	refused	2	if kind!=8 or payload[4]>1 or (payload[4]==0 and payload[1]!=0): return false
+shared/commits.lsrk	40	1	or	and	refused	2	if kind!=8 or payload[4]>1 or (payload[4]==0 and payload[1]!=0): return false
+shared/commits.lsrk	40	1	>	>=	refused	2	if kind!=8 or payload[4]>1 or (payload[4]==0 and payload[1]!=0): return false
+shared/commits.lsrk	40	1	and	or	refused	2	if kind!=8 or payload[4]>1 or (payload[4]==0 and payload[1]!=0): return false
+shared/commits.lsrk	40	1	!=	==	refused	2	if kind!=8 or payload[4]>1 or (payload[4]==0 and payload[1]!=0): return false
+shared/commits.lsrk	40	3	1	2	refused	1	if kind!=8 or payload[4]>1 or (payload[4]==0 and payload[1]!=0): return false
+shared/commits.lsrk	40	3	0	1	refused	1	if kind!=8 or payload[4]>1 or (payload[4]==0 and payload[1]!=0): return false
+shared/commits.lsrk	40	3	0	1	refused	1	if kind!=8 or payload[4]>1 or (payload[4]==0 and payload[1]!=0): return false
+shared/commits.lsrk	40	3	4	5	refused	1	if kind!=8 or payload[4]>1 or (payload[4]==0 and payload[1]!=0): return false
+shared/commits.lsrk	40	3	4	3	refused	1	if kind!=8 or payload[4]>1 or (payload[4]==0 and payload[1]!=0): return false
+shared/commits.lsrk	40	3	8	7	refused	2	if kind!=8 or payload[4]>1 or (payload[4]==0 and payload[1]!=0): return false
+shared/commits.lsrk	40	3	4	5	refused	2	if kind!=8 or payload[4]>1 or (payload[4]==0 and payload[1]!=0): return false
+shared/commits.lsrk	40	3	1	2	refused	3	if kind!=8 or payload[4]>1 or (payload[4]==0 and payload[1]!=0): return false
+shared/commits.lsrk	40	3	4	3	refused	2	if kind!=8 or payload[4]>1 or (payload[4]==0 and payload[1]!=0): return false
+shared/commits.lsrk	40	3	1	0	refused	3	if kind!=8 or payload[4]>1 or (payload[4]==0 and payload[1]!=0): return false
+shared/commits.lsrk	40	3	8	9	refused	2	if kind!=8 or payload[4]>1 or (payload[4]==0 and payload[1]!=0): return false
+shared/commits.lsrk	40	3	1	0	refused	2	if kind!=8 or payload[4]>1 or (payload[4]==0 and payload[1]!=0): return false
+shared/commits.lsrk	42	1	<	<=	refused	0	for i in 0..<4:
+shared/commits.lsrk	42	3	4	5	refused	1	for i in 0..<4:
+shared/commits.lsrk	42	3	4	3	refused	1	for i in 0..<4:
+shared/commits.lsrk	43	1	false	true	refused	1	if payload[i]>as_u64(left): return false
+shared/commits.lsrk	43	1	payload[i]>as_u64(left)	false	refused	1	if payload[i]>as_u64(left): return false
+shared/commits.lsrk	43	1	>	>=	refused	2	if payload[i]>as_u64(left): return false
+shared/commits.lsrk	43	1	payload[i]>as_u64(left)	true	refused	2	if payload[i]>as_u64(left): return false
+shared/commits.lsrk	45	1	==	!=	refused	1	return left==0
+shared/commits.lsrk	45	3	0	1	refused	2	return left==0
+shared/commits.lsrk	49	1	<=	<	refused	1	requires s.count<=bank.len
+shared/commits.lsrk	50	1	<=	<	refused	2	requires s.used<=bytes.len
+shared/commits.lsrk	51	1	>	>=	refused	1	if s.count>bank.len/10 or payload.len!=6: return 0xffffffffffffffff
+shared/commits.lsrk	51	1	s.count>bank.len/10 or payload.len!=6	true	refused	1	if s.count>bank.len/10 or payload.len!=6: return 0xffffffffffffffff
+shared/commits.lsrk	51	1	or	and	refused	1	if s.count>bank.len/10 or payload.len!=6: return 0xffffffffffffffff
+shared/commits.lsrk	51	1	s.count>bank.len/10 or payload.len!=6	false	refused	1	if s.count>bank.len/10 or payload.len!=6: return 0xffffffffffffffff
+shared/commits.lsrk	51	1	!=	==	refused	1	if s.count>bank.len/10 or payload.len!=6: return 0xffffffffffffffff
+shared/commits.lsrk	51	3	0xffffffffffffffff	0x10000000000000000	refused	0	if s.count>bank.len/10 or payload.len!=6: return 0xffffffffffffffff
+shared/commits.lsrk	51	3	6	7	refused	1	if s.count>bank.len/10 or payload.len!=6: return 0xffffffffffffffff
+shared/commits.lsrk	51	3	6	5	refused	2	if s.count>bank.len/10 or payload.len!=6: return 0xffffffffffffffff
+shared/commits.lsrk	51	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if s.count>bank.len/10 or payload.len!=6: return 0xffffffffffffffff
+shared/commits.lsrk	51	3	10	9	refused	2	if s.count>bank.len/10 or payload.len!=6: return 0xffffffffffffffff
+shared/commits.lsrk	51	3	10	11	refused	2	if s.count>bank.len/10 or payload.len!=6: return 0xffffffffffffffff
+shared/commits.lsrk	52	1	not ah_commits_check(kind:,payload:,n:data.len)	true	refused	3	if not ah_commits_check(kind:,payload:,n:data.len): return 0xffffffffffffffff
+shared/commits.lsrk	52	1	not ah_commits_check(kind:,payload:,n:data.len)	false	refused	1	if not ah_commits_check(kind:,payload:,n:data.len): return 0xffffffffffffffff
+shared/commits.lsrk	52	1	not	(removed)	refused	1	if not ah_commits_check(kind:,payload:,n:data.len): return 0xffffffffffffffff
+shared/commits.lsrk	52	3	0xffffffffffffffff	0xfffffffffffffffe	refused	2	if not ah_commits_check(kind:,payload:,n:data.len): return 0xffffffffffffffff
+shared/commits.lsrk	52	3	0xffffffffffffffff	0x10000000000000000	refused	0	if not ah_commits_check(kind:,payload:,n:data.len): return 0xffffffffffffffff
+shared/commits.lsrk	54	1	==	!=	refused	1	if s.count==bank.len/10 or data.len>bytes.len-s.used: return size
+shared/commits.lsrk	54	1	or	and	refused	1	if s.count==bank.len/10 or data.len>bytes.len-s.used: return size
+shared/commits.lsrk	54	1	>	>=	refused	1	if s.count==bank.len/10 or data.len>bytes.len-s.used: return size
+shared/commits.lsrk	54	1	s.count==bank.len/10 or data.len>bytes.len-s.used	false	refused	1	if s.count==bank.len/10 or data.len>bytes.len-s.used: return size
+shared/commits.lsrk	54	1	s.count==bank.len/10 or data.len>bytes.len-s.used	true	refused	1	if s.count==bank.len/10 or data.len>bytes.len-s.used: return size
+shared/commits.lsrk	54	2	-	+	refused	1	if s.count==bank.len/10 or data.len>bytes.len-s.used: return size
+shared/commits.lsrk	54	3	10	9	refused	1	if s.count==bank.len/10 or data.len>bytes.len-s.used: return size
+shared/commits.lsrk	54	3	10	11	refused	3	if s.count==bank.len/10 or data.len>bytes.len-s.used: return size
+shared/commits.lsrk	55	3	10	9	refused	1	let at=10*s.count
+shared/commits.lsrk	55	3	10	11	refused	2	let at=10*s.count
+shared/commits.lsrk	56	3	1	0	refused	1	var id: u64=1
+shared/commits.lsrk	56	3	1	2	refused	2	var id: u64=1
+shared/commits.lsrk	57	1	!=	==	refused	1	if at!=0:
+shared/commits.lsrk	57	1	at!=0	false	refused	2	if at!=0:
+shared/commits.lsrk	57	1	at!=0	true	refused	2	if at!=0:
+shared/commits.lsrk	57	3	0	1	refused	2	if at!=0:
+shared/commits.lsrk	58	1	==	!=	refused	1	if bank[at-10]==0xffffffffffffffff: return 0xffffffffffffffff
+shared/commits.lsrk	58	1	bank[at-10]==0xffffffffffffffff	false	refused	1	if bank[at-10]==0xffffffffffffffff: return 0xffffffffffffffff
+shared/commits.lsrk	58	1	bank[at-10]==0xffffffffffffffff	true	refused	1	if bank[at-10]==0xffffffffffffffff: return 0xffffffffffffffff
+shared/commits.lsrk	58	2	-	+	refused	1	if bank[at-10]==0xffffffffffffffff: return 0xffffffffffffffff
+shared/commits.lsrk	58	3	10	11	refused	1	if bank[at-10]==0xffffffffffffffff: return 0xffffffffffffffff
+shared/commits.lsrk	58	3	0xffffffffffffffff	0xfffffffffffffffe	refused	2	if bank[at-10]==0xffffffffffffffff: return 0xffffffffffffffff
+shared/commits.lsrk	58	3	0xffffffffffffffff	0x10000000000000000	refused	0	if bank[at-10]==0xffffffffffffffff: return 0xffffffffffffffff
+shared/commits.lsrk	58	3	0xffffffffffffffff	0x10000000000000000	refused	0	if bank[at-10]==0xffffffffffffffff: return 0xffffffffffffffff
+shared/commits.lsrk	58	3	0xffffffffffffffff	0xfffffffffffffffe	refused	2	if bank[at-10]==0xffffffffffffffff: return 0xffffffffffffffff
+shared/commits.lsrk	58	3	10	9	refused	2	if bank[at-10]==0xffffffffffffffff: return 0xffffffffffffffff
+shared/commits.lsrk	59	2	+	-	refused	1	id=bank[at-10]+1
+shared/commits.lsrk	59	2	-	+	refused	1	id=bank[at-10]+1
+shared/commits.lsrk	59	3	1	0	refused	1	id=bank[at-10]+1
+shared/commits.lsrk	59	3	10	9	refused	2	id=bank[at-10]+1
+shared/commits.lsrk	59	3	1	2	refused	1	id=bank[at-10]+1
+shared/commits.lsrk	59	3	10	11	refused	2	id=bank[at-10]+1
+shared/commits.lsrk	61	2	+	-	refused	1	bank[at+1]=node
+shared/commits.lsrk	61	3	1	0	refused	2	bank[at+1]=node
+shared/commits.lsrk	61	3	1	2	refused	3	bank[at+1]=node
+shared/commits.lsrk	62	2	+	-	refused	1	bank[at+2]=as_u64(kind)
+shared/commits.lsrk	62	3	2	3	refused	1	bank[at+2]=as_u64(kind)
+shared/commits.lsrk	62	3	2	1	refused	2	bank[at+2]=as_u64(kind)
+shared/commits.lsrk	63	1	<	<=	refused	0	for i in 0..<6: bank[at+3+i]=payload[i]
+shared/commits.lsrk	63	2	+	-	refused	1	for i in 0..<6: bank[at+3+i]=payload[i]
+shared/commits.lsrk	63	2	+	-	refused	2	for i in 0..<6: bank[at+3+i]=payload[i]
+shared/commits.lsrk	63	3	6	7	refused	1	for i in 0..<6: bank[at+3+i]=payload[i]
+shared/commits.lsrk	63	3	3	2	refused	1	for i in 0..<6: bank[at+3+i]=payload[i]
+shared/commits.lsrk	63	3	6	5	refused	2	for i in 0..<6: bank[at+3+i]=payload[i]
+shared/commits.lsrk	63	3	3	4	refused	2	for i in 0..<6: bank[at+3+i]=payload[i]
+shared/commits.lsrk	64	2	+	-	refused	1	bank[at+9]=as_u64(data.len)
+shared/commits.lsrk	64	3	9	10	refused	1	bank[at+9]=as_u64(data.len)
+shared/commits.lsrk	64	3	9	8	refused	2	bank[at+9]=as_u64(data.len)
+shared/commits.lsrk	65	1	<	<=	refused	0	for i in 0..<data.len: bytes[s.used+i]=data[i]
+shared/commits.lsrk	65	2	+	-	refused	1	for i in 0..<data.len: bytes[s.used+i]=data[i]
+shared/commits.lsrk	67	3	1	0	refused	2	s.count+=1
+shared/commits.lsrk	67	3	1	2	refused	2	s.count+=1
+shared/commits.lsrk	68	3	0	1	refused	2	return 0
+shared/commits.lsrk	72	1	<=	<	refused	2	requires s.count<=bank.len
+shared/commits.lsrk	73	1	<=	<	refused	1	requires s.used<=bytes.len
+shared/commits.lsrk	75	1	not r.found	true	refused	1	if not r.found: return false
+shared/commits.lsrk	75	1	not r.found	false	refused	1	if not r.found: return false
+shared/commits.lsrk	75	1	false	true	refused	2	if not r.found: return false
+shared/commits.lsrk	75	1	not	(removed)	refused	1	if not r.found: return false
+shared/commits.lsrk	76	1	<	<=	refused	0	for i in r.offset+10..<10*s.count: bank[i-10]=bank[i]
+shared/commits.lsrk	76	2	-	+	refused	1	for i in r.offset+10..<10*s.count: bank[i-10]=bank[i]
+shared/commits.lsrk	76	2	+	-	refused	1	for i in r.offset+10..<10*s.count: bank[i-10]=bank[i]
+shared/commits.lsrk	76	3	10	11	refused	1	for i in r.offset+10..<10*s.count: bank[i-10]=bank[i]
+shared/commits.lsrk	76	3	10	9	refused	1	for i in r.offset+10..<10*s.count: bank[i-10]=bank[i]
+shared/commits.lsrk	76	3	10	11	refused	2	for i in r.offset+10..<10*s.count: bank[i-10]=bank[i]
+shared/commits.lsrk	76	3	10	9	refused	1	for i in r.offset+10..<10*s.count: bank[i-10]=bank[i]
+shared/commits.lsrk	77	1	<	<=	refused	0	for i in r.after..<s.used: bytes[r.first+(i-r.after)]=bytes[i]
+shared/commits.lsrk	77	2	+	-	refused	1	for i in r.after..<s.used: bytes[r.first+(i-r.after)]=bytes[i]
+shared/commits.lsrk	77	2	-	+	refused	1	for i in r.after..<s.used: bytes[r.first+(i-r.after)]=bytes[i]
+shared/commits.lsrk	78	3	1	2	refused	1	s.count-=1
+shared/commits.lsrk	78	3	1	0	refused	2	s.count-=1
+shared/commits.lsrk	79	2	-	+	refused	1	s.used-=r.after-r.first
+shared/commits.lsrk	80	1	true	false	refused	1	return true

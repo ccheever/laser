@@ -13,11 +13,11 @@ file containing the replaced operation. See research.md for test limits.
 
 | File | K owns | Rust still owns |
 |---|---|---|
-| params.rs | Probe namespace, table handles and last replacement per line, component identity choice and name construction, collision ordinals, indexed diagnostic spelling, fold ownership, attributes and numbers, indexed and scalar resolution, first lines, unknown and duplicate messages | Design parsing and construction, metadata conversion, package and profile integration, checked folds and range probes, converting ordinals into original spans |
-| params/rewrite.rs | Scoped occurrence lookup, inherited value and quote context, original class spans and raw attributes, sole owners, expanded reads, word, quote, escape and hole scanning, substitution and unknown offsets, transitive marks from reached text and defaults, scope messages, symbol sources and grouped style owners | AST projection, class spellings, argument scope, naming callback, editing syntax and final errors |
-| motion.rs | Design requests and reuse, postorder site publication IDs, helper literal dispatch, row membership, folded literals, template edits, quoted holes, ordered token sites, layout messages, fold choice and result filtering | Forma calls, expression visitor, style and keyframe walks, Site allocation and publication |
+| params.rs | File parameter and design order, probe namespace, table handles and last replacement per line, component identity choice and name construction, collision ordinals, indexed diagnostic spelling, fold ownership, attributes and numbers, indexed and scalar resolution, first lines, unknown and duplicate messages | Design parsing and construction, metadata conversion, package and profile integration, checked folds and range probes, converting ordinals into original spans |
+| params/rewrite.rs | Expression branch classification and style edit commits, scoped occurrence lookup, inherited value and quote context, original class spans and raw attributes, sole owners, expanded reads, word, quote, escape and hole scanning, substitution and unknown offsets, transitive marks from reached text and defaults, scope messages, symbol sources and grouped style owners | AST projection, class spellings, argument scope, naming callback, editing syntax and final errors |
+| motion.rs | Parent-local row selection and staged attribute publication, design requests and reuse, postorder site publication IDs, helper literal dispatch, row membership, folded literals, template edits, quoted holes, ordered token sites, layout messages, fold choice and result filtering | Forma calls, expression visitor, style and keyframe walks, Site allocation and publication |
 | scale.rs | Nine base names and measurements, CSS alternatives, per-column substitution, shadow splitting and reassembly, px rendering, request classification, distinct expansion, first failure, refusal text and first tuple placement | Declaration storage, expression evaluation, shadow codecs, conversion to column pairs |
-| var_tokens.rs | Cache transitions, original literal membership and carried selection, declaration zip and hiding, call names and owner scanners, whole variable, text rewrite and fallback order, template completion, warning, kind-filtered lists and refusal text | FileTokens storage and lazy initialization, token acquisition, AST and span projection, role and kind candidates, row removal and publication |
+| var_tokens.rs | Checked handle validation, literal traversal and carried edit commits, cache transitions, original literal membership and carried selection, declaration zip and hiding, call names and owner scanners, whole variable, text rewrite and fallback order, template completion, warning, kind-filtered lists and refusal text | FileTokens storage and lazy initialization, token acquisition, AST and span projection, role and kind candidates, row removal and publication |
 
 The synchronous projection borrows checked input and disjoint scratch.
 K validates the table, reserves offsets and selects result prefixes.
@@ -31,18 +31,19 @@ The resolver uses linear probing with distinct full, short, owner and
 token keys. The first declaration of a token wins. See NOTES.md for
 sizing, domains and entry record details.
 
-The 24 production files in sources.txt total 2,351 lines. The six
+The 29 production files in sources.txt total 2,664 lines. The six
 unchanged files in vendor.txt add 854 lines in standalone mode. The
 aggregate reads those dependencies from the lead using base.txt.
 The lead also provides the foundation, Forma records and shared
-design, occurrences, expansion and classes modules. The production
+design, occurrences, expansion, classes, syntax_index and facts modules.
+The syntax and types modules come from the lead’s contract vendor tree. The production
 join strips imports and includes each dependency once. A second
-build stages the sibling imports and runs 13 consumer tests.
+build stages the sibling imports and runs 20 consumer tests.
 
 Scaffolding is excluded from implementation counts. The four Rust
-drivers have 2,713 lines and the adapter Rust files 1,452. The two
-adapter Python scripts have 367 lines, the other Python scripts 717.
-The K replay has 1,116 lines, five reproducers 44, the shell scripts 26
+drivers have 2,745 lines and the adapter Rust files 1,947. The two
+adapter Python scripts have 451 lines, the other Python scripts 745.
+The K replay has 1,720 lines, five reproducers 44, the shell scripts 26
 and the Wasm runner 13. There are 780 fixed vector records. The build
 writes generated checks, joined sources and ABI files to CARGO_TARGET_DIR.
 
@@ -97,10 +98,10 @@ sign of zero.
   ```
 * `./check.sh generated` compares 57 result groups over one million
   seeded iterations, validates Unicode whitespace and requires all
-  58 early-return faults at the generated ABI to fail. A separate
-  inventory checks all 61 forwarding sites. Each ABI entry must also
+  63 early-return faults at the generated ABI to fail. A separate
+  inventory checks all 66 forwarding sites. Each ABI entry must also
   report a successful call before the generated run can finish.
-  Controls corrupt a token name and each of eight shared-service
+  Controls corrupt a token name and each of thirteen shared-service
   answers after the call. Ignoring a changed result fails the check.
   The main check includes this step. Selection cases use projections
   of the Rust rules. See research.md for the precise boundaries.
@@ -126,8 +127,7 @@ sign of zero.
   classifies nontermination separately from a refused mutation.
   Reports under CARGO_TARGET_DIR/cl_params_mutations are separate from the
   behavior-specific mutations in check.sh. The latest incremental
-  run selected only probe, cache, carried, class_sources, visits and
-  motion_job by passing those stems as arguments.
+  run selected only file, scan, publish, parts and motion_rows by passing those stems as arguments.
 * `python3 -B oracle/join.py` writes the production module from the
   K checkout alone. Pass --body for the lead's aggregate.
 

@@ -365,3 +365,39 @@ pub fn test_ah_dialog_two_action_buffer() -> bool:
 	work[3]=18
 	var buf: FixedArray[u8,14]=fixed_new()
 	return ah_dg_actions(x:x.as_slice(),data:b"",work:work.as_slice(),n:2,count:2,start:0,edit dst:buf.as_mut_slice())==AH_DG_SHORT
+
+@export_abi
+pub fn test_ah_dialog_sequence() -> bool:
+	if ah_dg_post(op:0,reply:1,fenced:true)!=1: return false
+	if ah_dg_post(op:1,reply:0,fenced:true)!=0: return false
+	if ah_dg_post(op:1,reply:2,fenced:true)!=0: return false
+	if ah_dg_post(op:1,reply:1,fenced:true)!=2: return false
+	if ah_dg_post(op:1,reply:1,fenced:false)!=3: return false
+	if ah_dg_post(op:2,reply:0,fenced:false)!=3: return false
+	if ah_dg_post(op:3,reply:1,fenced:true)!=4: return false
+	if ah_dg_post(op:4,reply:1,fenced:false)!=6: return false
+	if ah_dg_post(op:4,reply:0,fenced:false)!=5: return false
+	if ah_dg_post(op:5,reply:1,fenced:false)!=7: return false
+	if ah_dg_post(op:6,reply:1,fenced:true)!=0: return false
+	return ah_dg_post(op:7,reply:0,fenced:false)==0
+
+@export_abi
+pub fn test_ah_dialog_turn() -> bool:
+	if ah_dg_finish(changed:true,enabled:true,pending:false)!=7: return false
+	if ah_dg_finish(changed:true,enabled:false,pending:true)!=6: return false
+	if ah_dg_finish(changed:false,enabled:true,pending:true)!=2: return false
+	if ah_dg_finish(changed:false,enabled:false,pending:false)!=0: return false
+	if ah_dg_suppressed(enabled:false,marked:true) or ah_dg_suppressed(enabled:true,marked:false): return false
+	if not ah_dg_suppressed(enabled:true,marked:true): return false
+	if ah_dg_tick(last:0,now:0xffffffffffffffff)!=0xffffffffffffffff: return false
+	return ah_dg_tick(last:9,now:2)==9 and ah_dg_tick(last:5,now:5)==5
+
+@export_abi
+pub fn test_ah_dialog_turn_capacity() -> bool:
+	if ah_dg_capacity(rows:0,edges:0,data:0)!=0x10000000c: return false
+	if ah_dg_capacity(rows:3,edges:5,data:6)!=0xc000000d2: return false
+	if ah_dg_capacity(rows:0,edges:0xfffffffe,data:0)!=0xffffffff0000000c: return false
+	if ah_dg_capacity(rows:0,edges:0xffffffff,data:0)!=0xffffffffffffffff: return false
+	if ah_dg_capacity(rows:0,edges:0,data:0xfffffff3)!=0x1ffffffff: return false
+	if ah_dg_capacity(rows:0,edges:0,data:0xfffffff4)!=0xffffffffffffffff: return false
+	return ah_dg_capacity(rows:0xffffffff,edges:0,data:1)==0xffffffffffffffff

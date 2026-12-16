@@ -1,0 +1,24 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "cases": 50,
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "wasm": 50,
+  "verdicts": {
+    "0": 9,
+    "16": 16,
+    "2": 9,
+    "4": 14,
+    "5": 2
+  },
+  "sha256": {
+    "image_projection.lsrk": "67b9c03948b9b35d4ab316f1b8c167676cb3cb23c24781cedac884ddb70e6843",
+    "image.jsonl": "3400787cde0615a72e2247dffded3459ade27c2c6824b04745075bc23b44a08a",
+    "image_sizes.lsrk": "2f58cfcb2b2fb819f03b672e16b7a7b0b37a709eea8963dc8902a0a85ed55c31",
+    "api.lsrk": "9ad2e1d7e4aa40704b2780fb70dbb6068edcb15ae0b387114873961e0a4a52ad",
+    "capture.lsrk": "e67d2b3902423461ee79da122b2da5c3cd09058409ef4e2c9c3ba92b8a037d35"
+  }
+}

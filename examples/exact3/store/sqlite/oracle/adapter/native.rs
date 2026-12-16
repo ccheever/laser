@@ -17,8 +17,9 @@ mod kind;
 
 const FILE: &str = "store.sqlite";
 const LOCK: &str = "store.sqlite-lock";
+#[cfg(test)]
 const STAGED_JOURNAL: &str = "store.sqlite-new-journal";
-const JOURNAL_MAGIC: [u8; 8] = [0xd9, 0xd5, 0x05, 0xf9, 0x20, 0xa1, 0x63, 0xd7];
+#[cfg(test)]
 const STAGED: [&str; 4] = [
     "store.sqlite-new",
     "store.sqlite-new-wal",
@@ -26,44 +27,68 @@ const STAGED: [&str; 4] = [
     STAGED_JOURNAL,
 ];
 const WAL: &str = "store.sqlite-wal";
+#[cfg(test)]
 const SIDECARS: [&str; 3] = [WAL, "store.sqlite-shm", "store.sqlite-journal"];
 // Rusqlite's Connection is not Sync, so the handle needs no per-connection mutex.
 const RW: OpenFlags = OpenFlags::SQLITE_OPEN_READ_WRITE.union(OpenFlags::SQLITE_OPEN_NO_MUTEX);
-const CREATE_KEYS: &str = "CREATE TABLE kv (k BLOB PRIMARY KEY, v BLOB NOT NULL) WITHOUT ROWID";
-const CREATE_BODIES: &str = "CREATE TABLE bodies (id INTEGER PRIMARY KEY, v BLOB NOT NULL)";
+#[cfg(test)]
 const KEY_GET: &str = "SELECT v FROM kv WHERE k = ?1";
+#[cfg(test)]
 const BODY_GET: &str = "SELECT v FROM bodies WHERE id = ?1";
+#[cfg(test)]
 const PUT: &str = "INSERT OR REPLACE INTO kv (k,v) VALUES (?1,?2)";
+#[cfg(test)]
 const PUT_INLINE: &str = "INSERT INTO kv (k,v) VALUES (?1,?2)
     ON CONFLICT(k) DO UPDATE SET v=excluded.v WHERE typeof(kv.v)='blob'";
-const OLD_ID: &str = "SELECT CASE WHEN typeof(v)='blob' THEN NULL ELSE v END FROM kv WHERE k=?1";
+#[cfg(test)]
 const DELETE: &str =
     "DELETE FROM kv WHERE k=?1 RETURNING CASE WHEN typeof(v)='blob' THEN NULL ELSE v END";
-const BODY_INSERT: &str = "INSERT INTO bodies (v) VALUES (?1)";
-const BODY_UPDATE: &str = "UPDATE bodies SET v=?2 WHERE id=?1";
-const BODY_DELETE: &str = "DELETE FROM bodies WHERE id=?1";
 const APPLICATION_ID: u32 = u32::from_be_bytes(*b"EXST");
+#[cfg(test)]
 const FORMAT: u32 = 2;
+#[cfg(test)]
 const MAX_WAL_PAGES: u64 = 256;
-const EDIT_RESERVE_PAGES: u64 = 4_096;
+#[cfg(test)]
 const EDIT_ENTRIES: usize = 32;
+#[cfg(test)]
 const EDIT_BYTES: usize = 64 * 1_024;
+#[cfg(test)]
 const WAL_HEADER: u64 = 32;
+#[cfg(test)]
 const FRAME_HEADER: u64 = 24;
+#[cfg(test)]
 const PASSIVE: &str = "PRAGMA wal_checkpoint(PASSIVE)";
+#[cfg(test)]
 const TRUNCATE: &str = "PRAGMA wal_checkpoint(TRUNCATE)";
 
 pub struct Sqlite {
     // Drop the database before releasing the directory lease.
     db: Connection,
-    epoch: Epoch,
-    durability: Durability,
+    handle: sq_k::SqHandle,
     failure: Option<Refusal>,
-    wal_limit: u64,
-    edit_limit: u64,
-    local_payload: usize,
+    // Stock tests can write the external enum directly to simulate a pragma.
+    #[cfg(test)]
+    durability: Durability,
     dir: PathBuf,
     lease: Lease,
+}
+
+// Stock tests address the original private fields, including writable
+// WAL limits. These are the fields of the actual generated record.
+#[cfg(test)]
+impl std::ops::Deref for Sqlite {
+    type Target = sq_k::SqHandle;
+
+    fn deref(&self) -> &Self::Target {
+        &self.handle
+    }
+}
+
+#[cfg(test)]
+impl std::ops::DerefMut for Sqlite {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.handle
+    }
 }
 
 pub struct SqliteDirectory;
@@ -102,7 +127,7 @@ impl StoreDirectory for SqliteDirectory {
     /// Refuses Busy before opening the database and keeps the lease in the returned handle.
     fn open_next(&self, dir: &Path) -> Result<(Sqlite, Epoch), Refusal> {
         let store = open_selected(dir, None, OpenMode::Exclusive, |_| {})?;
-        let epoch = store.epoch;
+        let epoch = store.handle.epoch;
         Ok((store, epoch))
     }
 
@@ -139,7 +164,7 @@ impl StoreDirectory for SqliteDirectory {
 
 fn leave_wal(path: &Path) -> Result<(), Refusal> {
     let db = connect(path, RW)?;
-    set_journal(&db, query_text(19), "delete").and_then(|()| close(db))
+    set_journal(&db, query_text(19).text(), "delete").and_then(|()| close(db))
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -165,7 +190,7 @@ fn open_next_checked(
 ) -> Result<Option<(Sqlite, Epoch)>, Refusal> {
     let opened = open_admitted(dir, None, mode, |_| {}, reserved, Some(admit))?;
     Ok(opened.map(|store| {
-        let epoch = store.epoch;
+        let epoch = store.handle.epoch;
         (store, epoch)
     }))
 }
@@ -193,13 +218,15 @@ include!("open.rs");
 /// The store's two tables, as this format makes them.
 fn check_schema(db: &Connection) -> Result<(), Refusal> {
     let valid: bool = db
-        .query_row(query_text(14), [query_text(0), query_text(1)], |row| {
-            row.get(0)
-        })
+        .query_row(
+            query_text(14).text(),
+            [query_text(0).text(), query_text(1).text()],
+            |row| row.get(0),
+        )
         .refusal()?;
     match valid {
         true => Ok(()),
-        false => Err(damaged("store schema is missing or damaged")),
+        false => Err(damaged(notice(41).text())),
     }
 }
 
@@ -207,10 +234,9 @@ fn check_schema(db: &Connection) -> Result<(), Refusal> {
 /// the outcome is unknown.
 fn published(error: Refusal) -> Refusal {
     match error {
-        Refusal::Full if sq_k::sq_published(6).unwrap() == 7 => Refusal::HostFailure(
-            "the store's name is published and the store may be found on reopen: out of space"
-                .into(),
-        ),
+        Refusal::Full if sq_k::sq_published(6).unwrap() == 7 => {
+            Refusal::HostFailure(notice(60).text().into())
+        }
         error => error,
     }
 }
@@ -249,8 +275,8 @@ fn connect_as(path: &Path, flags: OpenFlags, admission: bool) -> Result<Connecti
             .map(|d| db = Some(d)),
             2 => Connection::open_with_flags(path, flags).map(|d| db = Some(d)),
             3 => db.as_ref().unwrap().busy_timeout(std::time::Duration::ZERO),
-            4 => db.as_ref().unwrap().execute_batch(query_text(18)),
-            5 => db.as_ref().unwrap().execute_batch(query_text(15)),
+            4 => db.as_ref().unwrap().execute_batch(query_text(18).text()),
+            5 => db.as_ref().unwrap().execute_batch(query_text(15).text()),
             _ => unreachable!(),
         };
         error = call.err().map(sqlite_refusal);
@@ -259,8 +285,8 @@ fn connect_as(path: &Path, flags: OpenFlags, admission: bool) -> Result<Connecti
 
 fn local_payload(page_size: u32, reserved: i32) -> Result<usize, Refusal> {
     match sq_k::sq_payload(page_size, reserved).unwrap() {
-        0 => Err(damaged("store page has invalid reserved bytes")),
-        -1 => Err(damaged("store page has no local payload")),
+        0 => Err(damaged(notice(43).text())),
+        -1 => Err(damaged(notice(44).text())),
         n => Ok(n as usize),
     }
 }
@@ -312,7 +338,7 @@ impl Lease {
         self.held = sq_k::sq_lease(self.held, false, true).unwrap();
         release_lease(&self.file)?;
         #[cfg(test)]
-        tests::opening::observe_stage("lease released");
+        tests::opening::observe_stage(notice(18).text());
         Ok(())
     }
 }
@@ -384,10 +410,15 @@ fn sync_published(dir: &Path) -> Result<(), Refusal> {
 /// Running out of space once the store may be found is of unknown outcome; every other
 /// failure keeps its own refusal.
 fn unknown_outcome(error: io::Error) -> Refusal {
-    let reason =
-        format!("the store's name is published and the store may be found on reopen: {error}");
+    let detail = error.to_string();
     match io_refusal(error) {
-        Refusal::Full if sq_k::sq_published(6).unwrap() == 7 => Refusal::HostFailure(reason),
+        Refusal::Full if sq_k::sq_published(6).unwrap() == 7 => {
+            let mut buf = vec![0; 128 + detail.len()];
+            let n = sq_k::sq_notice(61, detail.as_bytes(), &mut buf).unwrap();
+            assert_ne!(n, 0);
+            buf.truncate(n as usize);
+            Refusal::HostFailure(String::from_utf8(buf).unwrap())
+        }
         refusal => refusal,
     }
 }
@@ -407,14 +438,12 @@ fn open_directory(dir: &Path) -> io::Result<File> {
     }
 }
 
-fn remove_files(dir: &Path, names: impl IntoIterator<Item = &'static str>) -> Result<(), Refusal> {
-    for name in names {
-        let r = fs::remove_file(dir.join(name));
-        if file_action(1, &r, true) == 2 {
-            return Err(io_refusal(r.unwrap_err()));
-        }
+fn remove_file(dir: &Path, name: &str) -> Result<(), Refusal> {
+    let r = fs::remove_file(dir.join(name));
+    match file_action(1, &r, true) {
+        2 => Err(io_refusal(r.unwrap_err())),
+        _ => Ok(()),
     }
-    Ok(())
 }
 
 fn file_action<T>(kind: u32, result: &io::Result<T>, regular: bool) -> u32 {
@@ -450,7 +479,7 @@ fn store_version(path: &Path) -> Result<Option<u32>, Refusal> {
     match sq_k::sq_header(&bytes, &mut version).unwrap() {
         0 => Ok(Some(version[0])),
         9 => Err(Refusal::NotAByteStore),
-        _ => Err(damaged("invalid SQLite store header")),
+        _ => Err(damaged(notice(45).text())),
     }
 }
 
@@ -515,8 +544,8 @@ impl StoreRead for SqliteRead<'_> {
         if !range_entries(range)? {
             return Ok(());
         }
-        let sql = query_text(sq_k::sq_scan_sql(range.reverse).unwrap() as usize);
-        visit_rows(self.0, sql, range, visit)
+        let sql = query_text(sq_k::sq_scan_sql(range.reverse).unwrap());
+        visit_rows(self.0, sql.text(), range, visit)
     }
 }
 
@@ -534,28 +563,37 @@ impl Store for Sqlite {
     }
 
     fn commit(&mut self, batch: &Batch, durability: Durability) -> Result<(), Refusal> {
-        transact(
+        #[cfg(test)]
+        {
+            self.handle.strict = u32::from(self.durability == Durability::Strict);
+        }
+        let outcome = transact(
             &mut self.db,
             &self.dir,
-            self.epoch,
-            self.wal_limit,
-            self.edit_limit,
-            self.local_payload,
+            &mut self.handle,
             Some(batch),
-            &mut self.durability,
             durability,
             &mut self.failure,
             false,
             &|_| {},
-        )
+        );
+        #[cfg(test)]
+        {
+            self.durability = if self.handle.strict != 0 {
+                Durability::Strict
+            } else {
+                Durability::Relaxed
+            };
+        }
+        outcome
     }
 
     fn maintain(&mut self) -> Result<bool, Refusal> {
         let bytes = file_bytes(&self.dir, WAL)?;
-        match sq_k::sq_checkpoint(bytes, self.wal_limit).unwrap() {
+        match sq_k::sq_checkpoint(bytes, self.handle.wal_limit).unwrap() {
             0 => Ok(false),
-            1 => checkpoint(&self.db, query_text(11)),
-            _ => checkpoint(&self.db, query_text(12)),
+            1 => checkpoint(&self.db, query_text(11).text()),
+            _ => checkpoint(&self.db, query_text(12).text()),
         }
     }
 
@@ -564,8 +602,8 @@ impl Store for Sqlite {
         let disk = sq_k::sq_space(
             reclaimable,
             file_bytes(&self.dir, FILE)?,
-            file_bytes(&self.dir, SIDECARS[1])?,
-            file_bytes(&self.dir, SIDECARS[2])?,
+            file_bytes(&self.dir, sidecar(true, 1).text())?,
+            file_bytes(&self.dir, sidecar(true, 2).text())?,
         )
         .unwrap();
         Ok(Space {
@@ -577,8 +615,8 @@ impl Store for Sqlite {
 }
 
 fn write_entries(tx: &Transaction<'_>, batch: &Batch, local_payload: usize) -> Result<(), Refusal> {
-    let mut inline = tx.prepare_cached(query_text(5)).refusal()?;
-    let mut delete = tx.prepare_cached(query_text(7)).refusal()?;
+    let mut inline = tx.prepare_cached(query_text(5).text()).refusal()?;
+    let mut delete = tx.prepare_cached(query_text(7).text()).refusal()?;
     for (key, value) in batch.entries() {
         let key_len =
             u32::try_from(key.len()).map_err(|_| Refusal::KeyOutOfBounds { bytes: key.len() })?;
@@ -603,13 +641,19 @@ fn write_entries(tx: &Transaction<'_>, batch: &Batch, local_payload: usize) -> R
                     id = old_id(tx, key)?;
                     id.is_some()
                 }
-                5 => execute(tx, query_text(4), params![key, value])? == 1,
-                6 => execute(tx, query_text(10), [id.unwrap()])? == 1,
-                7 => execute(tx, query_text(9), params![id.unwrap(), value])? == 1,
-                8 => execute(tx, query_text(8), [value])? == 1,
-                9 => execute(tx, query_text(4), params![key, tx.last_insert_rowid()])? == 1,
-                10 => return Err(damaged("expected a body reference")),
-                11 => return Err(damaged("referenced body is missing")),
+                5 => execute(tx, query_text(4).text(), params![key, value])? == 1,
+                6 => execute(tx, query_text(10).text(), [id.unwrap()])? == 1,
+                7 => execute(tx, query_text(9).text(), params![id.unwrap(), value])? == 1,
+                8 => execute(tx, query_text(8).text(), [value])? == 1,
+                9 => {
+                    execute(
+                        tx,
+                        query_text(4).text(),
+                        params![key, tx.last_insert_rowid()],
+                    )? == 1
+                }
+                10 => return Err(damaged(notice(46).text())),
+                11 => return Err(damaged(notice(47).text())),
                 _ => unreachable!(),
             };
         }
@@ -646,7 +690,7 @@ fn execute(db: &Connection, sql: &str, bindings: impl Params) -> Result<usize, R
 }
 
 fn old_id(db: &Connection, key: &[u8]) -> Result<Option<i64>, Refusal> {
-    db.prepare_cached(query_text(6))
+    db.prepare_cached(query_text(6).text())
         .refusal()?
         .query_row([key], |row| row.get(0))
         .optional()
@@ -664,24 +708,19 @@ fn admitted<'a>(
     // exclusive handle have room to run before the next maintenance slice.
     let tx = db.transaction_with_behavior(Immediate).refusal()?;
     let bytes = file_bytes(dir, WAL)?;
-    let mut progress = [0; 2];
     let reserve = edit.map_or(0, |p| p.0);
-    let mut entries = edit.into_iter().flat_map(|(_, b)| b.entries());
-    let mut action =
-        sq_k::sq_credit(&mut progress, bytes, limit, reserve, false, false, 0).unwrap();
-    while action == 1 {
-        let next = entries.next();
-        let size = next.map_or(0, |(k, v)| k.len() + v.map_or(0, <[u8]>::len));
-        action = sq_k::sq_credit(
-            &mut progress,
-            bytes,
-            limit,
-            reserve,
-            next.is_some(),
-            next.is_none(),
-            size as u64,
-        )
-        .unwrap();
+    let mut action = sq_k::sq_credit(bytes, limit, reserve, false, &[]).unwrap();
+    if action == 1 {
+        // Marshal at most one more than the grant, including deletes.
+        let mut rows = [sq_k::SqEdit::default(); 33];
+        let entries = edit.unwrap().1.entries();
+        let mut count = 0;
+        for (row, (key, value)) in rows.iter_mut().zip(entries) {
+            row.key = key.len().try_into().unwrap();
+            row.value = value.map_or(0, <[u8]>::len).try_into().unwrap();
+            count += 1;
+        }
+        action = sq_k::sq_credit(bytes, limit, reserve, true, &rows[..count]).unwrap();
     }
     if action == 0 {
         Ok(tx)
@@ -725,10 +764,12 @@ fn bound<'a>(bound: Bound<&'a [u8]>, open: &'a [u8]) -> (&'a [u8], bool) {
     }
 }
 
+#[cfg(test)]
 const GET: &str =
     "SELECT CASE WHEN typeof(kv.v)='integer' THEN (SELECT v FROM bodies WHERE id=kv.v)
     ELSE kv.v END FROM kv WHERE k = ?1";
 
+#[cfg(test)]
 macro_rules! range_query {
     ($order:literal, $value:literal) => {
         concat!(
@@ -745,6 +786,7 @@ macro_rules! range_query {
     };
 }
 
+#[cfg(test)]
 const RANGE_SQL: [&str; 2] = [range_query!("k ASC"), range_query!("k DESC")];
 
 type Visitor<'a> = dyn FnMut(&[u8], &[u8]) -> bool + 'a;
@@ -770,7 +812,7 @@ fn visit_rows(
         };
         let key = row.get_ref(0).refusal()?.as_blob();
         if key.is_err() && sq_k::sq_visit(1, 4).unwrap() == 7 {
-            return Err(damaged("store row is not a blob"));
+            return Err(damaged(notice(49).text()));
         }
         let key = key.unwrap();
         let cell = row.get_ref(1).refusal()?;
@@ -785,7 +827,7 @@ fn visit_rows(
             3 => {
                 let stmt = match &mut body {
                     Some(stmt) => stmt,
-                    slot @ None => slot.insert(db.prepare_cached(query_text(3)).refusal()?),
+                    slot @ None => slot.insert(db.prepare_cached(query_text(3).text()).refusal()?),
                 };
                 let mut values = stmt.query([cell.as_i64().unwrap()]).refusal()?;
                 let row = values.next().refusal()?;
@@ -798,12 +840,12 @@ fn visit_rows(
                 op = sq_k::sq_visit(3, tag).unwrap();
                 match op {
                     4 => visit(key, cell.unwrap().as_blob().unwrap()),
-                    5 => return Err(damaged("referenced body is missing")),
-                    7 => return Err(damaged("store row is not a blob")),
+                    5 => return Err(damaged(notice(47).text())),
+                    7 => return Err(damaged(notice(49).text())),
                     _ => unreachable!(),
                 }
             }
-            _ => return Err(damaged("store value has an invalid cell type")),
+            _ => return Err(damaged(notice(48).text())),
         };
         op = sq_k::sq_visit(op, more as u32).unwrap();
     }
@@ -812,12 +854,12 @@ fn visit_rows(
 }
 
 fn read(db: &Connection, key: &[u8]) -> Result<Option<Value>, Refusal> {
-    let mut get = db.prepare_cached(query_text(13)).refusal()?;
+    let mut get = db.prepare_cached(query_text(13).text()).refusal()?;
     get.query_row([key], |row| row.get(0)).optional().refusal()
 }
 
 fn read_epoch(db: &Connection) -> Result<(Epoch, u8), Refusal> {
-    let mut get = db.prepare_cached(query_text(2)).refusal()?;
+    let mut get = db.prepare_cached(query_text(2).text()).refusal()?;
     let value: Option<Value> = get
         .query_row([EPOCH_KEY], |row| row.get(0))
         .optional()
@@ -827,13 +869,13 @@ fn read_epoch(db: &Connection) -> Result<(Epoch, u8), Refusal> {
     if stamp < 2 {
         return Ok((epoch[0], stamp as u8));
     }
-    Err(damaged("writer epoch is missing or damaged"))
+    Err(damaged(notice(50).text()))
 }
 
 fn write_epoch(db: &Connection, epoch: Epoch, stamp: u8) -> Result<(), Refusal> {
     let mut value = [0; 9];
     assert!(sq_k::sq_write_epoch(epoch, stamp, &mut value).unwrap());
-    let mut put = db.prepare_cached(query_text(4)).refusal()?;
+    let mut put = db.prepare_cached(query_text(4).text()).refusal()?;
     put.execute(params![EPOCH_KEY, value]).refusal().map(|_| ())
 }
 
@@ -881,12 +923,34 @@ fn io_refusal(error: io::Error) -> Refusal {
     }
 }
 
-fn query_text(id: usize) -> &'static str {
-    static CACHE: [std::sync::OnceLock<String>; 28] = [const { std::sync::OnceLock::new() }; 28];
-    CACHE[id].get_or_init(|| {
-        let mut bytes = [0u8; 256];
-        let n = sq_k::sq_sql(u32::try_from(id).unwrap(), &mut bytes).unwrap();
-        assert_ne!(n, 0);
-        String::from_utf8(bytes[..n as usize].to_vec()).unwrap()
-    })
+// A temporary loan lasts through the host call. Only SQLite retains a
+// prepared statement. Rust keeps no table or cache of production SQL.
+struct Text {
+    bytes: [u8; 256],
+    len: u32,
+}
+
+impl Text {
+    fn text(&self) -> &str {
+        assert_ne!(self.len, 0);
+        std::str::from_utf8(&self.bytes[..self.len as usize]).unwrap()
+    }
+}
+
+fn query_text(id: u32) -> Text {
+    let mut bytes = [0; 256];
+    let len = sq_k::sq_sql(id, &mut bytes).unwrap();
+    Text { bytes, len }
+}
+
+fn notice(id: u32) -> Text {
+    let mut bytes = [0; 256];
+    let len = sq_k::sq_notice(id, &[], &mut bytes).unwrap();
+    Text { bytes, len }
+}
+
+fn sidecar(live: bool, slot: u32) -> Text {
+    let mut bytes = [0; 256];
+    let len = sq_k::sq_path(live, slot, &mut bytes).unwrap();
+    Text { bytes, len }
 }

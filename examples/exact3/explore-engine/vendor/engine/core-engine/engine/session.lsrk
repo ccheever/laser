@@ -9,6 +9,15 @@ fn ce_session_size(tag: u32) -> u32:
 	if tag==3: return 9
 	return 0
 
+// Compute growth separately so the u32 exhaustion boundary can be
+// exercised without materializing a maximum-sized memory loan.
+fn ce_session_room(capacity, start, size: u32) -> u32:
+	if start>=SC_NONE-size: return SC_NONE
+	let end=start+size
+	if end<=capacity: return 0
+	if capacity<2147483647 and capacity*2>=end: return capacity*2
+	return end
+
 // Zero commits one row. A short loan returns the requested word count.
 // A malformed loan or exhausted offset space leaves the prefix intact.
 @export_abi
@@ -19,11 +28,9 @@ fn ce_session_append(edit log: Slice[u64], turn: u64, tag: u32, payload: Slice[u
 	if log.len==0: return 16
 	if log[0]>=as_u64(log.len): return SC_NONE
 	let start=as_u32(log[0])+1
-	if start>=SC_NONE-size: return SC_NONE
+	let need=ce_session_room(capacity:log.len,start:,size:)
+	if need!=0: return need
 	let end=start+size
-	if end>log.len:
-		if log.len<2147483647 and log.len*2>=end: return log.len*2
-		return end
 	log[start]=turn
 	log[start+1]=as_u64(tag)
 	for i in 0..<payload.len: log[start+2+i]=payload[i]

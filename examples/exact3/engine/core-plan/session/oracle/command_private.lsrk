@@ -27,6 +27,17 @@ pub fn test_cp_commands_publish() -> bool:
 	msg[0]=1
 	if cp_session_queue_values(edit s:, edit rows:, edit slots:, edit cells:, data:, sizes: sizes.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
 	if not s.pooled or rows.len!=10: return false
+	var packed: FixedArray[u64,12]=fixed_new()
+	if cp_session_command_view(rows:, first: 0, n: rows.len, names: false, slots:, cells:, edit msg: packed.as_mut_slice())!=0: return false
+	if packed[0]!=12 or packed[1]!=2: return false
+	var view=cp_view_start()
+	var name: FixedArray[u8,1]=fixed_new()
+	for i in 0..<2:
+		if cp_view_next(mode: 2, words: packed.as_slice().tail(2), edit view:)!=1: return false
+		if view.length!=1 or view.arity!=i or view.loan!=0 or view.size!=5+i: return false
+		if not cp_view_copy(words: packed.as_slice().tail(2), start: view.name, edit dst: name.as_mut_slice()): return false
+		if as_u32(name[0])!=97+i: return false
+	if cp_view_next(mode: 2, words: packed.as_slice().tail(2), edit view:)!=2: return false
 	if not cp_session_release_queue(edit queue: rows, edit slots:, cells:): return false
 	return rows.len==0 and slots.at(1).refs==0 and slots.at(2).refs==0
 
@@ -46,6 +57,9 @@ pub fn test_cp_queue_loan() -> bool:
 	if cp_session_queue_values(edit s:, edit rows:, edit slots:, edit cells:, data: b"b", sizes: sizes.as_slice(), edit msg: msg.as_mut_slice())!=6: return false
 	if rows.len!=5 or s.command_loan!=0xffffffffffffffff: return false
 	if cp_session_command_view(rows:, first: 0, n: rows.len, names: false, slots:, cells:, edit msg: msg.as_mut_slice())!=0: return false
+	var cursor: FixedArray[u64,7]=fixed_new()
+	if cp_view_step(mode: 2, words: msg.as_slice().tail(2).take(4), edit cursor: cursor.as_mut_slice())!=1: return false
+	if cursor[0]!=4 or cursor[4]!=1 or cursor[6]!=0: return false
 	return msg[0]==6 and msg[1]==1 and msg[2]==0x100000001 and msg[3]==97 and msg[4]==1 and msg[5]==0
 
 pub fn test_cp_emit_refusal() -> bool:

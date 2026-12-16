@@ -83,8 +83,24 @@ fn main() {
                 max: None,
             },
             _ => TypeRef::Float {
-                min: Some(f64::from_bits(seed)),
-                max: None,
+                min: Some(match i {
+                    3 => -0.0,
+                    7 => 0.0,
+                    11 => f64::INFINITY,
+                    15 => f64::NEG_INFINITY,
+                    19 => f64::NAN,
+                    23 => f64::from_bits(1),
+                    _ => f64::from_bits(seed),
+                }),
+                max: Some(match i {
+                    3 => f64::NAN,
+                    7 => f64::INFINITY,
+                    11 => -0.0,
+                    15 => f64::from_bits(1),
+                    19 => f64::NEG_INFINITY,
+                    23 => 0.0,
+                    _ => f64::from_bits(seed.rotate_left(31)),
+                }),
             },
         };
         let value = port::default_value_for_type(&s, &ty);
@@ -94,7 +110,7 @@ fn main() {
             if x.is_finite() {
                 assert_eq!(
                     value.as_f64().unwrap().to_bits(),
-                    x.to_bits(),
+                    expected.as_f64().unwrap().to_bits(),
                     "seed={seed}"
                 );
             } else {

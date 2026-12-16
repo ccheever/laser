@@ -1063,3 +1063,56 @@ methods. A separate public countdown goes through set_time_context
 and due. The fault probes skip a deadline query and replace its
 result. They run in the session harness, separate from the
 unmodified package tests.
+
+## Local settlement writers
+
+Operation 143 replays the producer tag and line count with a slice
+of keys. Tag 0 is empty, 1 supplies one queue index, 2 takes resource
+indices and 3 takes slot ids. The first output word is a pair count.
+For refreshes the pairs are unique full-width resources in ascending
+order and their demand tags. For slots they are the submitted slots
+and one-based value loans, followed by one pair per journal loan.
+The caller validates every submitted value before the last-write
+fold. The writer handles repeated keys and preserves journal order.
+
+The original constructors come from state.rs, state/hooks.rs,
+state/scheduled.rs and state/turns.rs in the pinned workspace.
+The disposable adapter uses the K producers for explicit writes,
+router replacement and host refreshes. Rust still retains the
+typed values and performs the outer turn callback. The evaluator
+request and response are tested separately in shared/writes_tests.
+
+## Action hooks
+
+`cp_session_hook_mode` selects plain or marked dispatch from the
+provider loan and marker presence. A provider with an empty marker
+list still selects marked dispatch. `cp_session_hook_commit` consumes
+one settlement outcome. Its high word identifies the provider. The
+low word is 1 on acceptance and 2 on refusal. Zero skips the call.
+Operation 145 replays that pair from the pinned provider's notifications
+after a failed marked evaluation and two successful turns. The native
+bridge invokes the borrowed provider and keeps its typed values alive.
+
+## Demand publication
+
+Operation 146 tests the full-width demand interface with resource and
+tag pairs. The first result word counts the sorted output pairs.
+The native action path calls `cp_demand_map` with the original
+resource ids. The host converts its output back to the data provider's
+map. The compact op 81 remains available for u32 inputs.
+
+The op 50 and 121 read loans use the queue cursor in
+[EXPORTS.md](../EXPORTS.md). K decodes row boundaries and extracts
+the bytes. The Rust adapter retains a typed projection while a
+caller can still borrow a slice. A successful edit invalidates the
+projection. Commands with exceptional payloads preserve their loan
+id through delivery.
+
+## Before settlement
+
+Operation 147 replays the pinned pre-settlement call and validation
+loop. The fixture varies the number of dialog commands, the first
+missing target and the callback result. It checks callback and target
+lookup counts as well as which refusal reaches the caller. In the
+overlay the cursor lives only for that core turn. A failed callback
+returns the original CoreFault and skips every command.
