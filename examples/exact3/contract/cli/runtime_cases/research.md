@@ -156,3 +156,23 @@ unchanged. The corrected comparison matched by name with 120 failures
 and a reproducible stack overflow on both sides. Recovery enumerates
 the it binary and invokes every unreported test with an exact filter.
 It retains the failed process status. See BLOCKERS.md and evidence.json.
+
+
+## Checkout verification
+
+The audit used commit 9f5069ed32. It extracted the output of
+`git archive HEAD` into a new scratch directory and ran the group
+check there with LANE_ROOT unset. RUST_TREE named the pinned reference.
+Cargo reused compiled dependencies. The group received a fresh staging
+directory. A separate empty build target with both RUST_TREE and
+LANE_ROOT unset produced all eleven native libraries and ran the scene
+benchmark.
+
+For each of 68,885 files and symbolic links, the archive check hashed
+the relative path, mode and SHA-256 of the content or link target in
+sorted path order. The SHA-256 of the manifest before and after was
+`6ccde30ab2562699f453f1b38553cd5c694fe95439065d0802ca04e40f859acd`.
+The group runner staged its live evidence and all generated data under
+CARGO_TARGET_DIR. The verified evidence and timing samples were then
+copied into this group for review. Native execution was on Darwin arm64.
+There was no Linux x86-64 host in the lane.
