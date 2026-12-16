@@ -1,0 +1,58 @@
+// Admission sorts PreflightDiagnostic by (code, file, pointer, remedy, name).
+// The caller packs each field as a length and its bytes. Path components
+// have a trailing NUL. None has no bytes, Some starts with a presence byte.
+fn cli_preflight_cases_cmp(data: Slice[u8], a, b: u32) -> i32:
+	facets no_gc, fuel
+	var x=a
+	var y=b
+	for field in 0..<5:
+		let left=data.read_u32_le(x)
+		let right=data.read_u32_le(y)
+		x+=4
+		y+=4
+		for i in 0..<left:
+			if i==right: return 1
+			if data[x+i]<data[y+i]: return -1
+			if data[x+i]>data[y+i]: return 1
+		if left<right: return -1
+		x+=left
+		y+=right
+	return 0
+
+// Scratch holds the input offsets. Output indices refer to original rows.
+// Reject a truncated store or insufficient storage before publishing.
+@export_abi
+pub fn cli_preflight_cases_order(data: Slice[u8], edit offsets: Slice[u32], edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	var pos: u32=0
+	var count: u32=0
+	while pos<data.len:
+		if count==offsets.len or count==dst.len: return -1
+		offsets[count]=pos
+		for field in 0..<5:
+			if data.len-pos<4: return -2
+			let size=data.read_u32_le(pos)
+			pos+=4
+			if size>data.len-pos: return -2
+			pos+=size
+		count+=1
+	var n: u32=0
+	for i in 0..<count:
+		var j=n
+		var duplicate=false
+		while j>0:
+			let prev=dst[j-1]
+			let cmp=cli_preflight_cases_cmp(data:, a: offsets[prev], b: offsets[i])
+			if cmp==0:
+				duplicate=true
+				break
+			if cmp<0: break
+			j-=1
+		if duplicate: continue
+		var end=n
+		while end>j:
+			dst[end]=dst[end-1]
+			end-=1
+		dst[j]=i
+		n+=1
+	return as_i64(n)
