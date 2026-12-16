@@ -1,0 +1,83 @@
+// Rust exposes mutable, typed edge rows. Keep no second index that can go
+// stale. During a shared borrow K requests the next row by its full index.
+// Modes are 0 for the equal range, 1 for close/open and 2 for continuity.
+// Phase 0 publishes the result. Phases 1 and 2 find lower and upper bounds,
+// 3 scans tied rows for an opening, and 4 checks the next text boundary.
+pub record TeEdgeQuery:
+	count: u64
+	target: u64
+	last: u64
+	lo: u64
+	hi: u64
+	at: u64
+	first: u64
+	mode: u32
+	phase: u32
+	answer: u32
+
+@export_abi
+pub fn te_edge_begin(count, target, last, left_style, right_style: u64, mode: u32) -> TeEdgeQuery:
+	var q=TeEdgeQuery(count:, target:, last:, lo: 0, hi: count, at: count/2, first: 0, mode:, phase: 0, answer: 0)
+	if mode==2:
+		if left_style!=right_style: return q
+		if count==0:
+			q.answer=1
+			return q
+		q.phase=2
+	else if count!=0:
+		q.phase=1
+	return q
+
+@export_abi
+pub fn te_edge_decoration(kind: u32, paint: bool) -> u32:
+	if kind!=1: return 0
+	if paint: return 1
+	return 2
+
+@export_abi
+pub fn te_edge_step(edit q: TeEdgeQuery, byte: u64, kind: u32, paint: bool) -> bool:
+	if q.phase==0 or q.phase>4 or q.at>=q.count or q.hi>q.count: return false
+	if q.phase==4:
+		if byte>q.last: q.answer=1
+		q.phase=0
+		return true
+	if q.phase==3:
+		if byte!=q.target:
+			q.phase=0
+			return true
+		if te_edge_decoration(kind:, paint:)!=0:
+			q.answer=2
+			q.phase=0
+			return true
+		q.answer=1
+		q.at+=1
+		if q.at==q.count: q.phase=0
+		return true
+	if q.at<q.lo or q.at>=q.hi: return false
+	if byte<q.target or (q.phase==2 and byte==q.target):
+		q.lo=q.at+1
+	else:
+		q.hi=q.at
+	if q.lo==q.hi:
+		if q.phase==1:
+			q.first=q.lo
+			if q.lo==q.count:
+				q.phase=0
+				return true
+			if q.mode==1:
+				q.phase=3
+				q.at=q.lo
+				return true
+			q.phase=2
+			q.hi=q.count
+		else:
+			q.phase=0
+			if q.mode==2:
+				if q.lo==q.count:
+					q.answer=1
+				else:
+					q.at=q.lo
+					q.phase=4
+			return true
+	q.at=q.lo+(q.hi-q.lo)/2
+	return true

@@ -28,8 +28,8 @@ def record():
     assert suite.count("#[test]") == 2
     code = (oracle / "record.rs").read_text() + suite[suite.index("#[test]"):].replace("#[test]", "")
     shutil.copyfile(oracle / "adapter/meta.rs", scratch / "meta.rs")
-    code += (oracle / "paragraph.rs").read_text() + (oracle / "items.rs").read_text() + (oracle / "index.rs").read_text() + (oracle / "views.rs").read_text() + (oracle / "inline.rs").read_text()
-    code = code.replace('fn main() {', 'fn main() { paragraph_cases(); item_cases(); index_cases(); publication(); view_cases(); inline_cases();')
+    code += (oracle / "paragraph.rs").read_text() + (oracle / "items.rs").read_text() + (oracle / "index.rs").read_text() + (oracle / "views.rs").read_text() + (oracle / "inline.rs").read_text() + (oracle / "edges.rs").read_text()
+    code = code.replace('fn main() {', 'fn main() { paragraph_cases(); item_cases(); index_cases(); publication(); view_cases(); inline_cases(); edge_cases();')
     (scratch / "record.rs").write_text(code)
     run("rustc", "--edition=2021", "-O", "-C", "panic=abort", "-C", "lto=thin", "-C", "codegen-units=1",
         *deps, "--extern", f"exact_text={release}/libexact_text.rlib",
@@ -96,7 +96,7 @@ def mutations():
 
 
 def sources():
-    return "\n".join(fragment(p) for p in [root / "vendor/base/007/text.lsrk", root / "shared.lsrk", *members("flow")])
+    return "\n".join(fragment(p) for p in [root / "vendor/base/007/text.lsrk", root / "shared.lsrk", *(p for p in members("flow") if p.name != "edges.lsrk")])
 
 
 def inline_suite(source):
@@ -110,6 +110,20 @@ def inline_suite(source):
             p += 4 + n * 24
         suite += (f"\n@export_abi\nfn test_te_inline_{i}() -> bool:\n\tfacets no_gc, fuel\n"
                   f"\treturn te_inline_replay({literal(data[start:p])})\n")
+    assert p == len(data)
+    return suite
+
+
+def edges_suite():
+    data = (scratch / "edges.bin").read_bytes()
+    p = 0
+    suite = (here/"edges.lsrk").read_text() + "\n" + (oracle/"edges.lsrk").read_text()
+    for i in range(20):
+        start = p
+        for _ in range(8):
+            p += 19 + data[p+8]*10 + data[p+18]
+        suite += (f"\n@export_abi\nfn test_te_edges_{i}() -> bool:\n\tfacets no_gc, fuel\n"
+                  f"\treturn te_edge_replay({literal(data[start:p])})\n")
     assert p == len(data)
     return suite
 
@@ -142,7 +156,7 @@ def main():
     passed += test(item_owner+item_vectors, "store_cases")
     replay = commands.copy()
     commands.clear()
-    proof = build(source)
+    proof = build(source+"\n"+(here/"edges.lsrk").read_text())
     proof["byte_queries"] = item_cases.check_index(run)
     proof["owner"] = paragraph.owner(run)
     proof["store"] = item_cases.store_build(run)
@@ -199,6 +213,12 @@ def main():
     for key, old, new in paragraph.mutations():
         assert paragraph.source().count(old)==1, key
         refused[key] = test(paragraph.source().replace(old, new)+small+publication, key, True)
+    # Keep these independent tests out of the earlier mutation units.
+    edges = edges_suite()
+    counts["edges"] = 160
+    passed += test(edges, "edge_cases")
+    run(laser, "build", "edge_cases.lsrk", "--target=wasm32", "--lean", "--release", "-o", "replay.wasm")
+    wasm += int(run("node", root / "oracle/wasm.mjs"))
     assert pin == compiler_pin()
     rungs = {"1": dict(commands=build_commands, lean=proof, wasm=wasm),
              "2": dict(commands=replay+commands, vectors=counts, passed_per_arm=passed, mutations_refused=refused,

@@ -12,6 +12,9 @@ te_cell_is_text
 te_cell_is_undecorated_empty
 te_collapse_normal
 te_collapses
+te_edge_begin
+te_edge_decoration
+te_edge_step
 te_flow_clean
 te_flow_finish_indices
 te_flow_index
