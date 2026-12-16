@@ -3,7 +3,16 @@
 All [seven assigned rows](coverage.csv) reach rung 3. No row advanced to
 complete. Three source files remain partial (2,007 lines). Four test files
 are replayed (1,243 lines). No file has a highest rung of 0, 1, 2 or 4.
-The two reviews and earlier fixes are in the [audit response](AUDIT-RESPONSE.md).
+The independent reviews and fixes are in the [audit response](AUDIT-RESPONSE.md).
+
+## Admission and recovery
+
+I reproduced the audit's Rust admission loop in scratch. It kept the
+K call and the slots. All four new [class checks](oracle/adapter/results.py)
+rejected it. The [stock fixture](oracle/decisions.rs) also checks
+the independent effects of changing the parser, inspection, writer,
+rate, input validation, digest and restore results. Scratch growth
+now stays within the 32-bit slice limit when the actual request fits.
 
 ## Shared providers in all three source files
 
@@ -66,10 +75,10 @@ on Linux x86-64. All 20 assigned Rust tests ran unchanged.
 | Generated comparisons | 37,935,988 across 28 entries, including 1,000,000 for each new entry |
 | Three-arm replay | 247 main and 26 diagnostic tests passed |
 | Wasm | 2,090 comparisons passed in addition to the 21 import tests |
-| Integrated Core and Drift | Core 887 passed, 19 ignored. Drift 16 passed |
+| Integrated Core and Drift | Core ran 887 stock tests and one adapter boundary test successfully, 19 ignored. Drift passed all 16 |
 | Additional save-check tests | 45 passed across eleven files |
-| Stock and integrated traces | 122 registration and adoption rows, six candidate traces, 25 diagnostics, 21 large-frame rows, three earlier shared-provider frames and six registration and rebuild observations matched. All 515 values matched across page sizes |
-| Adapter controls | 59 of 59 bypasses refused. All 22 changed results detected, plus four migration-specific controls. Changing each of three header fields reached all eight valid rows among 70 inputs |
+| Stock and integrated traces | 122 registration and adoption rows, six candidate traces, 25 diagnostics, 21 large-frame rows, three earlier shared-provider frames and six registration and rebuild observations matched. The two-resource control and all 515 values across page sizes matched |
+| Adapter controls | 59 of 59 bypasses refused. 58 returned results or output buffers changed observably. The remaining entry has three header controls, each reaching all eight valid rows among 70 inputs. Three extra class variants and four migration-specific controls also passed |
 | Named mutations | All 52 rejected |
 | Five changed K files on 3214567e | [200 edits](mutation-detached.tsv), 190 refused and ten explained |
 | Earlier providers on 3214567e | [96 edits](mutation-providers.tsv), 91 refused and five equivalent |
@@ -79,16 +88,21 @@ on Linux x86-64. All 20 assigned Rust tests ran unchanged.
 
 The [equivalence table](mutation-survivors.tsv) records the 24
 survivors and the limits of each claim. No mutation timed out.
-The new sweeps cover hooks, columns, graphs, transforms and fragments.
+The [input manifest](mutation-inputs.json) preserves the five samples
+with their original pins. There was no change to K or the replay vectors
+in this audit response. I tested the verifier on a separate archive with
+individual edits to both Events files, plan.lsrk, a vector table, a K test,
+the join script, the vendor source, one sample and the explanation table.
+Each failed, as did a different compiler pin. The restored control passed.
 A focused run exceeded the stock header mutation allocation bound,
 with 137 allocations against 128. Stack-backed schema loans reduced
 the peak to 127. All 10,000 mutations then passed unchanged.
 A build with both Rust source variables unset reproduced the source, archive, bindings and Wasm byte for byte.
 
-The refresh archived 1fb16d50c7. All 68,734 file hashes matched afterward.
+The refresh archived 8851c75a9b. All 68,739 file hashes matched afterward.
 The default check used fresh build and compiler caches with an archive
-of 53bb2ac384. Its evidence.json matched the committed receipt byte for
-byte. All 68,735 regular file hashes matched afterward. npm run check
+of 7ca345af23. Its evidence.json matched the committed receipt byte for
+byte. All 68,739 regular file hashes matched afterward. npm run check
 also passed. Both group ledger modes agreed on ownership, status and rung for every assigned path.
 These totals count newlines. The lead's inventory adds one terminal
 line per file.
