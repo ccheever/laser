@@ -95,7 +95,7 @@ The identity helper currently needs a contiguous u32-sized frame.
 Incremental hashing could reuse its common prefix. No persistent owner
 can be released by merely resetting its handle.
 
-[observed] Returning defaults at 19 bindings or bypassing the tag adapter
+[observed] Returning defaults at 23 bindings or bypassing the tag adapter
 fails the corresponding comparison. The effect initializer once allowed
 a request at epoch zero. K now checks epoch, serial, operation and handle
 before completion. The tests include synthetic duration overflow,
@@ -154,3 +154,11 @@ also cost time and memory. These samples do not isolate each cost. The
 shipping path consumes owned pages and can move their bytes, which may
 improve its advantage further. Keep Rust. Profile an integrated K owner
 before measuring a bulk sort or changing the shared map representation.
+
+[observed] The first sample of 20 file map mutations accepted a stricter
+comparison on the start of a provenance row. Empty URLs can begin
+and end at the previous end. Two rows with empty URL, path and file
+must collapse to a single # key. A following row whose start moves
+backwards must fail. The six K file tests passed unchanged code and
+failed one test with that exact mutation. The Rust oracle also compares
+the empty case against the pinned Provenance derive.

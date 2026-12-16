@@ -151,7 +151,7 @@ panic in the adapter. Paths are UTF-8 and file bodies may contain any byte.
 
 ## Scaffolding
 
-The oracle and check script contain 2829 lines of source. The adapter
+The oracle and check script contain 2848 lines of source. The adapter
 directory contains 457 lines, including the Rust forwarding code,
 compiler wrapper, private module comparison and installation script.
 The three K probes in repro add 53 lines.

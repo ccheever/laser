@@ -89,4 +89,14 @@ pub fn test_web_publication_provenance_files() -> bool:
 	if web_publication_provenance(flat: b"", hash: b"h", fields: b"/af!", ranges: r.as_slice(), development: true, edit_only: false, edit dst: dst.as_mut_slice())!= -3: return false
 	if web_publication_provenance(flat: b"", hash: b"h", fields: b"/a", ranges: r.as_slice(), development: true, edit_only: false, edit dst: dst.as_mut_slice())!= -3: return false
 	r[0]=3
-	return web_publication_provenance(flat: b"", hash: b"h", fields: b"/af", ranges: r.as_slice(), development: true, edit_only: false, edit dst: dst.as_mut_slice())== -3
+	if web_publication_provenance(flat: b"", hash: b"h", fields: b"/af", ranges: r.as_slice(), development: true, edit_only: false, edit dst: dst.as_mut_slice())!= -3: return false
+	// A URL may be empty. All three spans can legitimately start at
+	// the previous end. Distinguish equality from a descending second row.
+	var empty: FixedArray[u64,14]=fixed_new()
+	let blank=b"{\"version\":1,\"inputs_sha256\":\"h\",\"elements\":{\"#\":{\"file\":\"\",\"start\":0,\"end\":0,\"line\":0,\"column\":0}}}"
+	let length=web_publication_provenance(flat: b"", hash: b"h", fields: b"", ranges: empty.as_slice(), development: true, edit_only: false, edit dst: dst.as_mut_slice())
+	if length!=23+as_i64(blank.len) or not dst.as_slice().eq_at(23,blank): return false
+	empty[2]=1
+	empty[8]=1
+	empty[9]=1
+	return web_publication_provenance(flat: b"", hash: b"h", fields: b"f", ranges: empty.as_slice(), development: true, edit_only: false, edit dst: dst.as_mut_slice())== -3

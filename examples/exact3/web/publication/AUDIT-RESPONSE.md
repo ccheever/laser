@@ -50,8 +50,9 @@ six TSV checksums. Benchmarking and replay also write only to scratch.
 ## F4. Regenerate the dependency join
 
 The default check calls the lead assembler, then checks the result with
-the pinned compiler. The current graph adds output for the route sheet.
-Two runs produced the same 62-source, 11-module result in joined.json.
+the pinned compiler. Two runs at ab1df96e59 produced the same 62-source,
+11-module result with output for the route sheet. Adoption of the shared
+file map at 03cc742837 expanded the graph to 64 sources and 12 modules.
 The eight local base files match snapshot 007 byte for byte.
 
 ## Further work on partial rows

@@ -88,6 +88,15 @@ fn boundaries() {
         else {e.downcast_ref::<&str>().unwrap().to_string()}
     };
     assert_eq!(message(original),message(candidate));
+    let mut blank=publication_files::Elements::default();
+    let mut elements=BTreeMap::new();
+    for _ in 0..2 {
+        blank.push("","","",[0;4]);
+        elements.insert("#".into(),Range{file:String::new(),start:0,end:0,line:0,column:0});
+    }
+    let want=Provenance{version:1,inputs_sha256:"h".into(),elements};
+    assert_eq!(blank.provenance(&Files::new(),"h",true,false)["provenance.json"],
+        serde_json::to_vec(&want).unwrap());
     let mut dst=[0;128];
     let mut cut=[777];
     for bytes in [u32::MAX.to_le_bytes(),(u32::MAX-1).to_le_bytes(),[0;4]] {
