@@ -179,30 +179,30 @@ apple/tool/tests/native_callbacks.rs,862,test,untouched,0,,capture pending
 apple/tool/tests/native_input_links.rs,124,test,replayed,1,symbols/live.lsrk,Exact-name fixture and live link maps of nine device products passed via K ledger. See device-published-test.json
 apple/tool/tests/native_views.rs,726,test,partial,1,packages/directory.lsrk packages/local.lsrk packages/providers.lsrk,Two active cases and all nine remaining plan inputs passed. Simulator::fresh_named needs a private CoreSimulator device set for UI
 apple/tool/tests/native_views/fixture.rs,364,test,replayed,2,packages/providers.lsrk packages/provider.lsrk packages/views.lsrk packages/calls.lsrk,All four helpers exercised on both platforms. Six matching original fixture plans and two signed bundle probes. UI checks belong to callers
-apple/tool/tests/navigation.rs,868,test,untouched,0,,navigation pending
-apple/tool/tests/navigation/applier_helpers.rs,49,test,untouched,0,,navigation pending
-apple/tool/tests/navigation/dismissal.rs,103,test,untouched,0,,navigation pending
+apple/tool/tests/navigation.rs,868,test,untouched,0,,13 original cases. Replay pending.
+apple/tool/tests/navigation/applier_helpers.rs,49,test,untouched,0,,Shared input helper. Replay pending.
+apple/tool/tests/navigation/dismissal.rs,103,test,untouched,0,,1 original cases. Replay pending.
 apple/tool/tests/navigation/field_lifetime.rs,1388,test,replayed,2,forms/walk.lsrk,Seven original cases supplied 89 editor walks. K matched their JSON and checkpoints. No simulator observations.
 apple/tool/tests/navigation/field_turn.rs,1472,test,replayed,2,forms/walk.lsrk selection/native.lsrk selection/queries.lsrk selection/hints.lsrk,Ten case inputs including the keyboard tests and all three rotation helpers. K matched 55 predicates on 11 plans. No live UI evidence.
-apple/tool/tests/navigation/inset_work.rs,254,test,untouched,0,,navigation pending
-apple/tool/tests/navigation/late_scroll.rs,402,test,untouched,0,,navigation pending
-apple/tool/tests/navigation/modal_sheet_bounds.rs,750,test,untouched,0,,navigation pending
-apple/tool/tests/navigation/paint_capture.rs,189,test,untouched,0,,navigation pending
-apple/tool/tests/navigation/painted_back_transition.rs,68,test,untouched,0,,navigation pending
-apple/tool/tests/navigation/painted_backing.rs,119,test,untouched,0,,navigation pending
-apple/tool/tests/navigation/painted_focus.rs,73,test,untouched,0,,navigation pending
-apple/tool/tests/navigation/painted_margins.rs,82,test,untouched,0,,navigation pending
-apple/tool/tests/navigation/painted_repairs.rs,84,test,untouched,0,,navigation pending
-apple/tool/tests/navigation/painted_sheet.rs,74,test,untouched,0,,navigation pending
-apple/tool/tests/navigation/painted_updates.rs,298,test,untouched,0,,navigation pending
+apple/tool/tests/navigation/inset_work.rs,254,test,untouched,0,,1 original cases. Replay pending.
+apple/tool/tests/navigation/late_scroll.rs,402,test,untouched,0,,6 original cases. Replay pending.
+apple/tool/tests/navigation/modal_sheet_bounds.rs,750,test,untouched,0,,1 original cases. Replay pending.
+apple/tool/tests/navigation/paint_capture.rs,189,test,untouched,0,,Shared input helper. Replay pending.
+apple/tool/tests/navigation/painted_back_transition.rs,68,test,untouched,0,,1 original cases. Replay pending.
+apple/tool/tests/navigation/painted_backing.rs,119,test,untouched,0,,1 original cases. Replay pending.
+apple/tool/tests/navigation/painted_focus.rs,73,test,untouched,0,,1 original cases. Replay pending.
+apple/tool/tests/navigation/painted_margins.rs,82,test,untouched,0,,1 original cases. Replay pending.
+apple/tool/tests/navigation/painted_repairs.rs,84,test,untouched,0,,2 original cases. Replay pending.
+apple/tool/tests/navigation/painted_sheet.rs,74,test,untouched,0,,1 original cases. Replay pending.
+apple/tool/tests/navigation/painted_updates.rs,298,test,untouched,0,,3 original cases. Replay pending.
 apple/tool/tests/navigation/secure_completions.rs,287,test,replayed,2,forms/walk.lsrk,Replayed the unmarked return and readonly and same-turn completion inputs. No observed disclosure or acceptance results.
-apple/tool/tests/navigation/viewport_work.rs,156,test,untouched,0,,navigation pending
-apple/tool/tests/navigation/wake_pair.rs,43,test,untouched,0,,navigation pending
+apple/tool/tests/navigation/viewport_work.rs,156,test,untouched,0,,1 original cases. Replay pending.
+apple/tool/tests/navigation/wake_pair.rs,43,test,untouched,0,,Shared input helper. Replay pending.
 apple/tool/tests/navigation_forms/commands.rs,731,test,replayed,2,forms/profiles.lsrk forms/journey.lsrk,Seven original case inputs. Six sent 87 profiles. K matched the seventh fixture's missing anchor error. No device assertions.
 apple/tool/tests/navigation_forms/journey.rs,137,test,replayed,2,forms/journey.lsrk,Six reply requests with profile JSON and four Swift frame tool commands. Server and UI observations untested.
 apple/tool/tests/navigation_forms/observer.rs,64,test,replayed,2,forms/journey.lsrk,Twelve XCTest and 78 simulator requests compared. No live observers run.
 apple/tool/tests/navigation_forms/products.rs,186,test,replayed,2,forms/products.lsrk forms/replace.lsrk,30 product inputs including five supplemental calls. Compared 25 edits including source refusals. Product handles supplied by recorder.
-apple/tool/tests/navigation_phase.rs,1498,test,untouched,0,,navigation pending
+apple/tool/tests/navigation_phase.rs,1498,test,untouched,0,,13 original cases. Replay pending.
 apple/tool/tests/nested_paging.rs,433,test,untouched,0,,lists pending
 apple/tool/tests/nested_paging/engine.rs,100,test,untouched,0,,lists pending
 apple/tool/tests/nested_paging/placements.rs,62,test,untouched,0,,lists pending
@@ -258,7 +258,7 @@ apple/tool/tests/simulator/schema.rs,1370,test,untouched,0,,fields pending
 apple/tool/tests/simulator/url.rs,800,test,untouched,0,devices/oracle/url.lsrk,K checks 48 cold and live event traces. SessionView settlement still needs a running simulator.
 apple/tool/tests/simulator/wire.rs,151,test,untouched,0,devices/oracle/observations.lsrk,K checks delivery normalization and all eleven step counts. Native Notes transport needs a loopback server and CoreSimulator.
 apple/tool/tests/slider.rs,113,test,untouched,0,,fields pending
-apple/tool/tests/tab_observation.rs,113,test,untouched,0,,navigation pending
+apple/tool/tests/tab_observation.rs,113,test,untouched,0,,1 original cases. Replay pending.
 apple/tool/tests/test_identifiers.rs,101,test,untouched,0,,access pending
 apple/tool/tests/text_styles.rs,433,test,untouched,0,,appearance pending
 apple/tool/tests/typography/ink.rs,177,test,untouched,0,,typography pending
