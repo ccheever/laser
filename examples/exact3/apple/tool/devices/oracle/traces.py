@@ -41,6 +41,7 @@ def traces(work,tree,env,record=False):
     results={}
     witnesses={}
     refused=[]
+    replaced=[]
     with tempfile.TemporaryDirectory(dir=work) as scratch:
         root=Path(scratch)
         mock=root/"xcrun"
@@ -48,7 +49,7 @@ def traces(work,tree,env,record=False):
         mock.chmod(0o700)
         # No system executable is on PATH. The launch response is invalid
         # for Simulator::start, so there is no positive owned PID.
-        def run(case,skip=None):
+        def run(case,skip=None,replace=False):
             temp=root/case
             tape=root/(case+"-tape")
             if skip:
@@ -69,7 +70,7 @@ def traces(work,tree,env,record=False):
             child=dict(DEVICE_TAPE=str(tape),PATH=scratch,HOME=str(temp),TMPDIR=str(temp),DEVICE_CASE=case,
                        EXACT_SHOW_SIMULATOR="0",INVENTORY=str(inventory),RUNTIME_ID=pin[0][2],DEVICE_TYPE=pin[1][2])
             if case=="borrowed": child["EXACT_TEST_BOOTED_SIMULATOR"]="held"
-            if skip: child["DEVICE_SKIP"]=skip
+            if skip: child["DEVICE_REPLACE" if replace else "DEVICE_SKIP"]=skip
             answer=subprocess.run([str(exe),"leases",str(temp/"Documents")],env=child,timeout=30,capture_output=True,text=True,cwd=temp)
             calls=log.read_text().replace(str(tree),"$TREE")
             if case=="created": calls=re.sub(r"exact3-applier-\d+","exact3-applier-PID",calls)
@@ -93,6 +94,12 @@ def traces(work,tree,env,record=False):
                 fault,actual=run(case,name)
                 assert fault.returncode==0 and actual==results[case],(case,name,fault.stderr[-650:],actual)
                 assert probe.missing(fault)=={name:1}, (case,name,probe.missing(fault))
+                assert probe.calls(fault,"request")-probe.calls(fault,"completed")=={name:1}
                 refused.append(name)
-            print("adapter bypasses refused",len(refused),flush=True)
-    return results,refused
+                fault,actual=run(case,name,True)
+                assert fault.returncode==0 and actual==results[case],(case,name,fault.stderr[-650:],actual)
+                assert probe.calls(fault,"completed")==probe.calls(fault,"request")
+                assert probe.missing(fault)=={name:1}, (case,name,probe.missing(fault))
+                replaced.append(name)
+            print("adapter bypasses refused",len(refused),"replacements refused",len(replaced),flush=True)
+    return results,refused,replaced

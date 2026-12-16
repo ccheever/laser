@@ -62,6 +62,20 @@ def workspace(tree=tree):
     shutil.copyfile("oracle/reference.rs", examples / "device_reference.rs")
 
 
+def publications(source):
+    root = Path("../shared") if Path("../types.lsrk").exists() else Path("shared")
+    names = re.findall(r'^from "shared/(\w+\.lsrk)"', source, re.M)
+    modules = {}
+    while names:
+        name = names.pop()
+        if name in modules: continue
+        module = root / name
+        modules[name] = module
+        for dep in re.findall(r'^from "(\w+\.lsrk)"', module.read_text(), re.M):
+            if (root/dep).exists(): names.append(dep)
+    return modules
+
+
 def join():
     # Mutation clones have their own types file and no sibling snapshot tree.
     base=Path(os.getenv("AT_BASE_SNAPSHOTS","../../../base/snapshot"))
@@ -85,7 +99,11 @@ def join():
                 pieces.append(line)
         pieces.append("")
     head = [dep + " import " + ", ".join(sorted(names)) for dep, names in imports.items()]
-    return "\n".join(head + pieces) + "\n"
+    source = "\n".join(head + pieces) + "\n"
+    # Stage the lead's unmodified modules alongside their own flat imports.
+    for name, path in publications(source).items():
+        shutil.copyfile(path, work/name)
+    return source.replace('from "shared/', 'from "')
 
 
 def lit(s):

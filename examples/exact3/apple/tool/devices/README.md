@@ -18,16 +18,16 @@ the physical child, channel and file handles until release.
 | parse_launch_pid, log_predicate | parse_launch_pid, log_predicate | Borrow output, publish positive PID or absent, caller owns predicate bytes |
 | read_pool_udids, list_available, installed_on | read_pool_udids, pool_merge, list_available, installed_on | Discovery job owns deduplicated IDs and probes, pool retains devices |
 | boot_and_raise, launch_interactive, spawn_log_stream | boot_and_raise, human_args, human_launch, spawn_log_stream | Human retains device and takes returned log child |
-| Seen {App,Refusal,SystemAlert}, Events, next, Drop | AtSeen, AtEvents, events_next, events_close | Stream owns deadline, child and receive queue until kill and wait |
-| simctl | simctl, simctl_output, devices_message | Command owns captures and child through timeout and reap |
+| Seen {App,Refusal,SystemAlert}, Events, next, Drop | AtObservedEvent, AtEventStream, events_next, devices_stream_close | Stream owns deadline, child and receive queue until kill and wait |
+| simctl | AtDeviceCommand, devices_spawn, simctl_wait, devices_capture, simctl_output, devices_message | Command owns captures and child through timeout and reap |
 | INVENTORY_ARGS, pin, SimulatorPin {runtime,device_type}, validate | inventory_args, pin, AtSimulatorPin, simulator_pin_validate | Static pin, borrowed inventory, caller takes result |
 | dispose | dispose | Device owner releases after delete |
-| Simulator {id}, create, named, fresh_named, named_for_automation | AtSimulator, simulator_create, simulator_named, simulator_fresh_named, simulator_named_for_automation | Simulator owns only created device |
+| Simulator {id}, create, named, fresh_named, named_for_automation | AtSimulator, devices_lend, devices_commit, simulator_create, simulator_named, simulator_fresh_named, simulator_named_for_automation | Simulator owns only created device |
 | delete, Drop, restart | simulator_delete, simulator_restart | Drain PIDs first, retain installed paths across recovery |
 | install, start, adopt, stop | simulator_install, simulator_remember, simulator_stored, simulator_start, simulator_adopt, simulator_stop | Simulator owns unique paths and PID list, remove after successful termination |
 | documents, launch, tree, tree_in, free_first | simulator_documents, simulator_launch, simulator_tree, simulator_tree_in, simulator_free_first | Launch owns stale removal and document deadline, evidence survives |
 | content_size, events, open_url, screenshot | simulator_content_size, simulator_events, simulator_open_url, simulator_screenshot | Caller takes stream and evidence path |
-| leases, leases_command, record_lease, claim_lease | leases, leases_command, lease_output, record_lease, claim_lease | Lease owner takes exclusive file on publication, unlink on failed record |
+| leases, leases_command, record_lease, claim_lease | leases, leases_command, devices_lease_list, record_lease, claim_lease | Lease owner takes exclusive file on publication, unlink on failed record |
 
 ## Running the group
 
@@ -125,7 +125,9 @@ native calls. A committed set of required calls for each scenario makes
 a skipped call fail even when the returned bytes match. Each exercised
 entry is then bypassed separately. The probe saves its first return
 value and writes to mutable arguments during a stock-matching run.
-On replay it substitutes these from scratch without making that call.
+One replay substitutes them without making that call. Another makes
+the call and replaces its answer from the same tape. The probe counts
+completed calls and returned K answers separately.
 The check requires identical public results and command traces and
 exactly one unmatched request for that entry. Normal Rust test binaries
 use the original bindings. The separate generator counts successful
@@ -133,7 +135,9 @@ native rank calls for both sort and selection on every input.
 
 The mutation cache includes the compiler pin, production join, individual
 sources, shared types, vendor bytes, replay text, vectors and survey
-runner. A mismatch refreshes the whole sample. The checker verifies
+runner. Each implementation retains its original sweep identity. A changed
+implementation or imported module refreshes the affected sample. A
+compiler, shared type or vendor change invalidates all samples. The checker verifies
 the latest numeric base snapshot by file content and prints each match.
 
 Generation uses seed 0xf14dd38a. See evidence.json for entry names,

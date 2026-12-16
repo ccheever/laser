@@ -162,7 +162,7 @@ fn wait_for_filter(events: Events) -> Result<Events> {
     loop {
         let ns = device_ffi::at_events_filter_wait(start.elapsed().as_nanos().try_into().unwrap())
             .unwrap();
-        let line = events.lines.recv_timeout(Duration::from_nanos(ns));
+        let line = events.receiver().recv_timeout(Duration::from_nanos(ns));
         match device_ffi::at_events_filter(
             line.as_deref().unwrap_or_default().as_bytes(),
             line.is_ok(),

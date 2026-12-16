@@ -1,3 +1,7 @@
+from "types.lsrk" import AtLease, AtSpan
+from "shared/lease_file.lsrk" import at_lease_file_open, at_lease_file_close
+from "shared/lease_values.lsrk" import at_lease_value_push
+
 // serde_json::Value orders object members by their decoded keys.
 fn at_devices_quoted(s: Slice[u8], p: u32, edit d: Slice[u8]) -> u32:
 	facets fuel
@@ -39,7 +43,10 @@ pub fn at_claim_lease(edit job: Slice[u64], done: Slice[u64]) -> u32:
 		if done[5]!=0:
 			job[4]=done[5]
 			return at_devices_request(edit job:, phase: 2, op: 7, count: 0)
-		job[17]=done[6]
+		if done[6]>=4294967295: return 3
+		let lease=at_lease_file_open(generation: job[0], file: as_u32(done[6]))
+		job[17]=as_u64(lease.slot)
+		job[12]=as_u64(lease.held)
 		if job[5]==0: return at_devices_request(edit job:, phase: 3, op: 8, count: 0)
 	if phase==3 and done[5]==0:
 		job[8]=1
@@ -48,7 +55,11 @@ pub fn at_claim_lease(edit job: Slice[u64], done: Slice[u64]) -> u32:
 		if phase==3: job[4]=done[5]
 		return at_devices_request(edit job:, phase: 4, op: 9, count: 0)
 	if phase==4:
-		job[12]=job[17]
+		var lease=AtLease(generation: job[0], slot: as_u32(job[17]), held: as_u8(job[12]))
+		let file=at_lease_file_close(edit lease:, generation: job[0])
+		if file==at_devices_bad: return 3
+		job[12]=as_u64(file)
+		job[17]=as_u64(lease.slot)
 		return at_devices_request(edit job:, phase: 5, op: 6, count: 0)
 	job[8]=1
 	if job[5]!=0: return 4
@@ -101,3 +112,41 @@ pub fn at_leases(edit job: Slice[u64], done: Slice[u64]) -> u32:
 		return status
 	if phase==3: job[17]+=1
 	return at_devices_request(edit job:, phase: 1, op: 3, count: 0)
+
+// Preserve the first parse error before advancing the directory iterator.
+@export_abi
+pub fn at_devices_lease_read(raw: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets fuel
+	var text: Arena[u8]=arena_new(0)
+	var tokens: Arena[AtDevicesToken]=arena_new(0)
+	if not at_devices_allocate(n: raw.len, edit storage: text): return at_devices_bad
+	var cursor: u32=0
+	let code=at_devices_parse(s: raw, edit text: text.as_mut_slice(), edit t: tokens, edit cursor:)
+	if code==36: return at_devices_bad
+	if code!=0: return at_devices_error(s: raw, code:, cursor:, start: 0, edit d:)
+	return 0
+
+// Index the immutable concatenation once, preserving read_dir order.
+// Foreign Value consumers borrow the original spans (no f64 roundtrip).
+@export_abi
+pub fn at_devices_lease_list(raw: Slice[u8], ends: Slice[u32], edit spans: Slice[u64], edit d: Slice[u8]) -> u64:
+	facets fuel
+	var values: Arena[AtSpan]=arena_new(0)
+	var start: u32=0
+	for i in 0..<ends.len:
+		if ends[i]<start: return 0x200000000
+		let file=AtSpan(start:, length: ends[i]-start)
+		if at_lease_value_push(edit values:, storage: raw, capacity: spans.len, file:)!=0: return 0xffffffffffffffff
+		start=ends[i]
+	if start!=raw.len: return 0x200000000
+	var pos: u32=0
+	for i in 0..<values.len:
+		let span=values.at(i)
+		let part=at_lease_output(raw: raw.tail(span.start).take(span.length), first: i==0, done: false, edit d: d.tail_mut(pos))
+		if part==0xffffffffffffffff: return 0x300000000
+		if (part>>32)!=0: return 0xffffffffffffffff
+		spans[i]=(as_u64(span.start)<<32)|as_u64(span.length)
+		pos+=as_u32(part)
+	let end=at_lease_output(raw: b"", first: values.len==0, done: true, edit d: d.tail_mut(pos))
+	if end==0xffffffffffffffff: return 0x300000000
+	return as_u64(pos)+end

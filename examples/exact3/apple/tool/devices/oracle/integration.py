@@ -39,13 +39,17 @@ def install(rust, tree):
         let mut child=tool_command("xcrun").args(command_args(&d,n)?)
 '''
     original += s[s.index("            .stdout(Stdio::piped())",s.index("    pub fn events(")):s.index("        let until = Instant::now() + Duration::from_secs(15)")]+"        wait_for_filter(events)\n    }\n}\n"
+    original=original.replace("    pin: SimulatorPin<'static>,\n", "").replace("            pin,\n", "")
+    original=original.replace("owns_device: bool,", "owner: [u32; 6],").replace("owns_device: false,", "owner: [0; 6],")
+    original=original.replace("Events { child, lines }", "Events::from_stream(child, lines)")
+    s=s.replace("pub struct Events {", "pub struct Events {\n    stream: [u64; 18],")
     original=original.replace("Mutex<Vec<PathBuf>>", "Mutex<Vec<u8>>")
     original=original.replace("let selection = pin.validate(&simctl(INVENTORY_ARGS)?)?;", """let mut d=[0;128];
         let n=device_ffi::at_inventory_args(&mut d).unwrap();
         let selection=pin.validate(&simctl(&command_args(&d,n)?)?)?;
-        let (name,len)=operation(11,"",session,pin);
+        let (name,len)=operation(11,"",session);
         let name=String::from_utf8(name[..len as usize].to_vec()).unwrap();""").replace('name: format!("exact3-{session}"),','name,')
-    original=original[:original.index("let raw = simctl(")]+"""let (buf,n)=operation(0,"","",pin);
+    original=original[:original.index("let raw = simctl(")]+"""let (buf,n)=operation(0,"","");
                 let raw=simctl(&command_args(&buf,n)?)?;
                 pin.booted_bytes(raw.as_bytes(), &id)?;
                 """+original[original.index("id\n            }\n            None"):]
@@ -62,13 +66,24 @@ def install(rust, tree):
         assert source in s
         s=s.replace(source,f'message({tag},&[stage,&e.to_string()])')
     s=s.replace('format!("EXACT_TEST_BOOTED_SIMULATOR: {error}")','message(14,&[&error.to_string()])')
-    s=s[:s.index("        return Err(Failure::Internal(format!(")]+"""
-        return Err(Failure::Internal(message(0,&[stage,&status.to_string(),&output(&stdout,false),&output(&read(&mut stderr)?,false)])));
+    s=s.replace("let status = wait_for_simctl(&mut child, stage, limit)?;", "let mut job=[0;27]; let status = wait_command(&mut child, stage, limit, &mut job)?;")
+    s=s[:s.index("    let stdout = read(&mut stdout)?;")]+"""
+    let mut captures=[Vec::new(),Vec::new()];
+    let files=[&mut stdout,&mut stderr];
+    while matches!(job[23], 2 | 3) {
+        let slot=job[23] as usize-2;
+        captures[slot]=read(files[slot])?;
+        let phase=device_ffi::at_devices_capture(&mut job,1,0,slot as u32).unwrap();
+        assert!(matches!(phase,3|5));
     }
-    Ok(output(&stdout,true))
+    let stdout=&captures[job[24] as usize];
+    if job[26]!=0 {
+        return Err(Failure::Internal(message(0,&[stage,&status.to_string(),&output(stdout,false),&output(&captures[job[25] as usize],false)])));
+    }
+    Ok(output(stdout,true))
 }
 
-"""+s[s.index("fn wait_for_simctl("):]
+"""+s[s.index("#[cfg(test)]\nfn wait_for_simctl("):]
     for name in ("diagnostics", "value", "lifecycle", "pids", "commands", "leases"):
         s += (adapter/(name+".rs")).read_text()
     (tool/"src/simulator.rs").write_text(s)
@@ -100,10 +115,10 @@ def check(work, tree, rust, full, stock=None):
         import probe
         expected=expected_traces()
         for name,src,environ in (("stock",stock,os.environ.copy()),("linked",tree,env)):
-            actual,refused=traces(work,src,environ)
+            actual,refused,replaced=traces(work,src,environ)
             diff=[k for k in sorted(expected.keys()|actual.keys()) if expected.get(k)!=actual.get(k)]
             item=dict(command="cargo build --offline --locked -p exact-apple-tool --example device_trace",
-                      run="oracle/traces.py",bypasses=refused,refused=len(refused),entries=len(probe.entries(src)) if name=="linked" else 0,target=name,status=int(bool(diff)),failed=len(diff),
+                      run="oracle/traces.py",bypasses=refused,refused=len(refused),replacements=replaced,replaced=len(replaced),entries=len(probe.entries(src)) if name=="linked" else 0,target=name,status=int(bool(diff)),failed=len(diff),
                       passed=len(actual)-len(diff),failures=diff,calls=sum(len(v["calls"]) for v in actual.values()))
             print(item,flush=True)
             results.append(item)

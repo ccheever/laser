@@ -1,0 +1,100 @@
+from "types.lsrk" import AtCommand, AtEvents, AtSeen
+from "shared/device_command.lsrk" import AtDeviceCommand, at_device_command_new, at_device_command_spawn, at_device_command_wait, at_device_command_capture, at_device_command_take
+from "shared/simctl_child.lsrk" import at_simctl_child_start, at_simctl_child_take
+from "shared/event_stream.lsrk" import AtEventStream, at_event_stream_open, at_event_stream_lines, at_event_stream_stop, at_event_stream_reap
+from "shared/observed_event.lsrk" import AtObservedEvent, at_observed_push
+
+// A private command owns one immutable launch table (program, argv,
+// directory, environment), a child slot, and two capture slots. Preserve
+// the command alongside the wait machine while the host performs I/O.
+@export_abi
+pub fn at_devices_spawn(edit job: Slice[u64], generation: u64, child: u32, until: u64, launch: Slice[u32]) -> bool:
+	facets fuel
+	if job.len!=27 or launch.len!=4: return false
+	var cmd=at_device_command_new(generation:, program: launch[0], arguments: launch[1], directory: launch[2], environment: launch[3])
+	if not at_device_command_spawn(edit job: cmd, generation:, child:): return false
+	if not at_simctl_child_start(edit job:, generation:, child: cmd.child, until:): return false
+	job[18]=as_u64(cmd.request.program)
+	job[19]=as_u64(cmd.request.arguments)
+	job[20]=as_u64(cmd.request.directory)
+	job[21]=as_u64(cmd.request.environment)
+	job[22]=as_u64(cmd.child)
+	job[23]=as_u64(cmd.phase)
+	job[24]=as_u64(cmd.request.stdout_bytes)
+	job[25]=as_u64(cmd.request.stderr_bytes)
+	job[26]=0
+	return true
+
+// Phase 1 transfers a terminal child. Phases 2 and 3 consume individual
+// captures. A failed poll or reap has no capture result.
+@export_abi
+pub fn at_devices_capture(edit job: Slice[u64], generation: u64, status: i32, slot: u32) -> u32:
+	if job.len!=27 or job[0]!=generation or job[8]!=1: return at_devices_bad
+	let request=AtCommand(program: as_u32(job[18]), arguments: as_u32(job[19]), directory: as_u32(job[20]), environment: as_u32(job[21]), stdout_bytes: as_u32(job[24]), stderr_bytes: as_u32(job[25]), exit_code: as_i32(job[26]))
+	var cmd=AtDeviceCommand(generation:, request:, child: as_u32(job[22]), phase: as_u32(job[23]))
+	if cmd.phase==1:
+		if slot!=cmd.child or job[12]!=as_u64(slot): return at_devices_bad
+		let child=at_simctl_child_take(edit job:, generation:)
+		if child==at_devices_bad: return at_devices_bad
+		if job[4]!=0:
+			job[23]=5
+			return 0
+		if not at_device_command_wait(edit job: cmd, generation:, child:, status:): return at_devices_bad
+	else:
+		if not at_device_command_capture(edit job: cmd, generation:, error: cmd.phase==3, bytes: slot): return at_devices_bad
+	if cmd.phase==4:
+		var output: FixedArray[AtCommand,1]=fixed_new()
+		if not at_device_command_take(edit job: cmd, edit result: output.as_mut_slice()): return at_devices_bad
+		job[24]=as_u64(output[0].stdout_bytes)
+		job[25]=as_u64(output[0].stderr_bytes)
+		job[26]=as_u64(as_u32(output[0].exit_code))
+	else:
+		job[24]=as_u64(cmd.request.stdout_bytes)
+		job[26]=as_u64(as_u32(cmd.request.exit_code))
+	job[23]=as_u64(cmd.phase)
+	return cmd.phase
+
+// Keep the stream in the same loan as the close machine. Slot 12 is
+// reserved for the child and slot 17 for the receiver.
+@export_abi
+pub fn at_devices_stream_open(edit job: Slice[u64], generation: u64, child, lines: u32) -> bool:
+	if job.len!=18 or child==at_devices_bad or lines==at_devices_bad: return false
+	let stream=at_event_stream_open(generation:, child:, lines:)
+	for i in 0..<18: job[i]=0
+	job[0]=stream.generation
+	job[12]=as_u64(stream.events.child)
+	job[17]=as_u64(stream.events.lines)
+	return true
+
+fn at_devices_stream(job: Slice[u64]) -> AtEventStream:
+	let events=AtEvents(child: as_u32(job[12]), lines: as_u32(job[17]))
+	return AtEventStream(generation: job[0], events:, closing: job[2]!=0)
+
+@export_abi
+pub fn at_devices_receiver(job: Slice[u64], generation: u64) -> u32:
+	if job.len!=18: return at_devices_bad
+	return at_event_stream_lines(stream: at_devices_stream(job:), generation:)
+
+@export_abi
+pub fn at_devices_stream_close(edit job: Slice[u64], done: Slice[u64], generation: u64) -> u32:
+	if job.len!=18 or job[0]!=generation: return at_devices_bad
+	var stream=at_devices_stream(job:)
+	if job[2]==0:
+		let child=at_event_stream_stop(edit stream:, generation:)
+		if child==at_devices_bad: return at_devices_bad
+		job[12]=as_u64(child)
+	if at_events_close(edit job:, done:)!=0: return at_devices_bad
+	if job[8]==0: return as_u32(job[12])
+	let receiver=at_event_stream_reap(edit stream:, generation:, child: as_u32(done[3]))
+	job[12]=as_u64(stream.events.child)
+	job[17]=as_u64(stream.events.lines)
+	return receiver
+
+fn at_devices_observed(tag, size: u32, edit pid: Slice[i32]) -> u64:
+	facets fuel
+	if size==at_devices_bad: return 0xffffffffffffffff
+	var rows: Arena[AtObservedEvent]=arena_new(0)
+	if not at_observed_push(edit rows:, tag:, message: 0, messages: 1, pid: pid[0]): return 0xffffffffffffffff
+	let event=rows.at(0)
+	pid[0]=event.pid
+	return at_devices_result(code: event.kind.tag, n: size)

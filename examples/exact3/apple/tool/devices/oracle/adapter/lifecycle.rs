@@ -1,14 +1,7 @@
-fn operation(op: u64, id: &str, name: &str, pin: SimulatorPin<'_>) -> (Vec<u8>, u32) {
-    let mut d = vec![0; id.len() + name.len() + pin.device_type.len() + pin.runtime.len() + 128];
-    let n = device_ffi::at_simulator_operation(
-        op,
-        id.as_bytes(),
-        name.as_bytes(),
-        pin.runtime.as_bytes(),
-        pin.device_type.as_bytes(),
-        &mut d,
-    )
-    .unwrap();
+fn operation(op: u64, id: &str, name: &str) -> (Vec<u8>, u32) {
+    let mut d = vec![0; id.len() + name.len() + 256];
+    let n = device_ffi::at_devices_session_operation(op, id.as_bytes(), name.as_bytes(), &mut d)
+        .unwrap();
     (d, n)
 }
 
@@ -39,7 +32,7 @@ pub fn dispose(id: &str) -> Result<()> {
             7 => &mut deletion,
             _ => unreachable!(),
         };
-        let (buf, n) = operation(job[2], id, "", pin());
+        let (buf, n) = operation(job[2], id, "");
         *slot = simctl(&command_args(&buf, n)?).err();
         done[5] = slot.is_some().into();
     }
@@ -54,9 +47,10 @@ impl Simulator {
 
     pub fn named(session: &str) -> Result<Self> {
         let mut s = Self::unbooted(session, true)?;
-        let mut job = [0; 27];
+        let mut job = s.live_job();
+        let borrowed = s.owner[4];
         assert_eq!(
-            device_ffi::at_simulator_named(&mut job, (!s.id.is_empty()).into()).unwrap(),
+            device_ffi::at_simulator_named(&mut job, borrowed).unwrap(),
             0
         );
         s.drive(job, false)?;
@@ -65,7 +59,7 @@ impl Simulator {
 
     pub fn fresh_named(session: &str) -> Result<Self> {
         let mut s = Self::unbooted(session, false)?;
-        let mut job = [0; 27];
+        let mut job = s.live_job();
         assert_eq!(device_ffi::at_simulator_fresh_named(&mut job).unwrap(), 0);
         s.drive(job, true)?;
         Ok(s)
@@ -73,28 +67,34 @@ impl Simulator {
 
     pub fn named_for_automation(session: &str) -> Result<Self> {
         let mut s = Self::unbooted(session, true)?;
-        let mut job = [0; 27];
+        let mut job = s.live_job();
+        let borrowed = s.owner[4];
         assert_eq!(
-            device_ffi::at_simulator_named_for_automation(&mut job, (!s.id.is_empty()).into())
-                .unwrap(),
+            device_ffi::at_simulator_named_for_automation(&mut job, borrowed).unwrap(),
             0
         );
         s.drive(job, false)?;
         Ok(s)
     }
 
-    fn live_job(&self) -> [u64; 27] {
+    fn live_job(&mut self) -> [u64; 27] {
         let mut job = [0; 27];
-        job[17] = self.owns_device.into();
-        job[18] = (!self.id.is_empty()).into();
-        job[24] = self.pids.len() as u64;
+        let store = self.bundles.get_mut().unwrap_or_else(|e| e.into_inner());
+        let count = device_ffi::at_simulator_stored(store, u32::MAX).unwrap();
+        assert!(device_ffi::at_devices_lend(
+            &mut self.owner,
+            &mut job,
+            1,
+            (!self.id.is_empty()).into(),
+            self.pids.len().try_into().unwrap(),
+            count.try_into().unwrap()
+        )
+        .unwrap());
         job
     }
 
     pub fn restart(&mut self) -> Result<()> {
         let mut job = self.live_job();
-        let store = self.bundles.get_mut().unwrap_or_else(|e| e.into_inner());
-        job[22] = device_ffi::at_simulator_stored(store, u32::MAX).unwrap();
         assert_eq!(device_ffi::at_simulator_restart(&mut job).unwrap(), 0);
         self.drive(job, false)
     }
@@ -114,7 +114,7 @@ impl Simulator {
             let mut done = [0; 8];
             done[..4].copy_from_slice(&job[9..13]);
             let mut answer = String::new();
-            let (buf, n) = operation(job[2], &self.id, &self.name, self.pin);
+            let (buf, n) = operation(job[2], &self.id, &self.name);
             let args = if n == 0 {
                 vec![]
             } else {
@@ -176,11 +176,12 @@ impl Simulator {
                 device_ffi::at_simulator_step(&mut job, &done, answer.as_bytes(), now).unwrap(),
                 0
             );
-            self.owns_device = job[17] != 0;
+
             if job[24] == 0 {
                 self.pids.clear();
             }
         }
+        assert!(device_ffi::at_devices_commit(&mut self.owner, &job, 1).unwrap());
         let error = match job[4] {
             0 => return Ok(()),
             1 => return Err("restart needs a simulator this check created".into()),

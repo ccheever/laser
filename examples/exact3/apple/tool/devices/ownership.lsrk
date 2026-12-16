@@ -1,0 +1,90 @@
+from "types.lsrk" import AtSimulator, AtSimulatorPin, AtSpan
+from "shared/simulator_owner.lsrk" import at_simulator_bind, at_simulator_lend, at_simulator_commit
+from "shared/simulator_pin.lsrk" import at_simulator_pin_add, at_simulator_pin_find
+from "shared/discovery_bytes.lsrk" import AtDiscoveryBytes, at_discovery_bytes_new, at_discovery_bytes_add, at_discovery_bytes_release
+from "shared/device_inventory.lsrk" import AtDeviceInventory, at_device_inventory_new, at_device_inventory_publish, at_device_inventory_release
+
+// Session slots refer to the immutable name, pin, PID and bundle loans.
+// Persist the shared row in caller storage across separate ABI operations.
+fn at_devices_owner(state: Slice[u32]) -> AtSimulator:
+	var row=at_simulator_bind(name: state[0], pin: state[1], pids: state[2], bundles: state[3], borrowed: state[4])
+	row.owns_device=as_u8(state[5])
+	return row
+
+@export_abi
+pub fn at_devices_lend(edit state: Slice[u32], edit job: Slice[u64], generation: u64, borrowed, pids, bundles: u32) -> bool:
+	facets fuel
+	if state.len!=6 or job.len<27: return false
+	if state[0]==0:
+		let row=at_simulator_bind(name: 1, pin: 2, pids: 3, bundles: 4, borrowed:)
+		state[0]=row.name
+		state[1]=row.pin
+		state[2]=row.pids
+		state[3]=row.bundles
+		state[4]=row.id
+		state[5]=as_u32(row.owns_device)
+	return at_simulator_lend(row: at_devices_owner(state:), edit job:, generation:, pids:, bundles:)
+
+@export_abi
+pub fn at_devices_commit(edit state: Slice[u32], job: Slice[u64], generation: u64) -> bool:
+	if state.len!=6: return false
+	var row=at_devices_owner(state:)
+	if not at_simulator_commit(edit row:, job:, generation:): return false
+	state[4]=row.id
+	state[5]=as_u32(row.owns_device)
+	return true
+
+fn at_devices_publish_inventory(s: Slice[u8], kind: u32, edit value: AtDeviceInventory) -> bool:
+	facets fuel
+	return at_device_inventory_publish(edit value:, generation: 1, kind:, storage: s, span: AtSpan(start: 0, length: s.len))
+
+// A malformed observation still needs the original parser's precise
+// diagnostic. Only a published observation can yield a valid inventory.
+fn at_devices_pin_inventory(s, runtime, device, id: Slice[u8], kind: u32, edit d: Slice[u8]) -> u64:
+	facets fuel
+	var value=at_device_inventory_new(generation: 1)
+	let published=at_devices_publish_inventory(s:, kind:, edit value:)
+	var parsed: u64=0xffffffffffffffff
+	if not published:
+		return at_devices_inventory_diagnostic(s:, edit d:)
+	let span=value.bytes
+	parsed=at_devices_pin_parse(s: s.tail(span.start).take(span.length), runtime:, device:, id:, kind: value.kind, edit d:)
+	if not at_device_inventory_release(edit value:, generation: 1): return 0xffffffffffffffff
+	return parsed
+
+fn at_devices_pin_parse(s, runtime, device, id: Slice[u8], kind: u32, edit d: Slice[u8]) -> u64:
+	facets fuel
+	var bytes: Arena[u8]=arena_new(0)
+	if device.len>at_devices_bad-runtime.len or not at_devices_allocate(n: runtime.len+device.len, edit storage: bytes): return 0xffffffffffffffff
+	var job: AtDiscoveryBytes=at_discovery_bytes_new(generation: 1)
+	var spans: FixedArray[AtSpan,2]=fixed_new()
+	var handles: FixedArray[u32,2]=fixed_new()
+	handles[0]=at_discovery_bytes_add(edit job:, generation: 1, edit rows: spans.as_mut_slice(), edit bytes: bytes.as_mut_slice(), value: runtime)
+	handles[1]=at_discovery_bytes_add(edit job:, generation: 1, edit rows: spans.as_mut_slice(), edit bytes: bytes.as_mut_slice(), value: device)
+	var rows: Arena[AtSimulatorPin]=arena_new(0)
+	if not at_simulator_pin_add(edit rows:, job:, generation: 1, spans: spans.as_slice(), bytes: bytes.as_slice(), handles: handles.as_slice()): return 0xffffffffffffffff
+	let result=at_devices_pin_select(rows:, key: handles[0], spans: spans.as_slice(), data: bytes.as_slice(), s:, id:, kind:, edit d:)
+	if not at_discovery_bytes_release(edit job:, generation: 1): return 0xffffffffffffffff
+	return result
+
+fn at_devices_pin_select(rows: Arena[AtSimulatorPin], key: u32, spans: Slice[AtSpan], data, s, id: Slice[u8], kind: u32, edit d: Slice[u8]) -> u64:
+	facets fuel
+	let slot=at_simulator_pin_find(rows:, runtime: key)
+	if slot>=rows.len: return 0xffffffffffffffff
+	let pin=rows.at(slot)
+	let rt=spans[pin.runtime]
+	let dt=spans[pin.device_type]
+	return at_devices_pin_read(s:, runtime: data.tail(rt.start).take(rt.length), device: data.tail(dt.start).take(dt.length), id:, kind:, edit d:)
+
+fn at_devices_inventory_diagnostic(s: Slice[u8], edit d: Slice[u8]) -> u64:
+	facets fuel
+	let n=at_devices_lease_read(raw: s, edit d:)
+	if n==0: return 0xffffffffffffffff
+	return at_devices_result(code: 2, n:)
+
+// Session constructors always validate the two immutable K constants.
+// Retain them through the last retry without lending Rust pin strings.
+@export_abi
+pub fn at_devices_session_operation(op: u64, id, name: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets fuel
+	return at_simulator_operation(op:, id:, name:, runtime: at_devices_runtime, device: at_devices_type, edit d:)

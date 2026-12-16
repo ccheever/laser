@@ -303,6 +303,23 @@ fn main() {
             self::remembered(&memory).as_deref(),
             "{memory:?}"
         );
+        let mut spans = [0; 2];
+        let pair = format!("null{raw}");
+        let ends = [4, pair.len() as u32];
+        let read = k::at_devices_lease_read(raw.as_bytes(), &mut out).unwrap();
+        if let Err(e) = serde_json::from_str::<Value>(&raw) {
+            assert_eq!(&out[..read as usize], e.to_string().as_bytes(), "{raw:?}");
+        } else {
+            assert_eq!(read, 0, "{raw:?}");
+        }
+        let list = k::at_devices_lease_list(pair.as_bytes(), &ends, &mut spans, &mut out).unwrap();
+        match serde_json::from_str::<Value>(&raw) {
+            Ok(v) => {
+                check(&pair, list, &out, 0, &format!("[null,{v}]"));
+                assert_eq!(spans, [4, (4u64 << 32) | raw.len() as u64], "{raw:?}");
+            }
+            Err(_) => assert_eq!(list, u64::MAX, "{raw:?}"),
+        }
         let code = k::at_lease_json(raw.as_bytes(), &mut out).unwrap();
         match serde_json::from_str::<Value>(&raw) {
             Ok(v) => check(&raw, code, &out, 0, &v.to_string()),
@@ -388,7 +405,7 @@ fn main() {
     }
     println!(
         "{}",
-        json!({"rank_calls":RANK_CALLS.load(Ordering::Relaxed),"nested_leases":nested_leases(),"per_entry":counts[4],"invalid_utf8":counts[3],"pin_tags":&counts[..3],"seed":"f14dd38a","entries":["parse_launch_pid","start","parse_ios_version","is_booted","is_iphone","os_label","log_predicate","validate","parse_available_simulators","validate_booted","next","native_value","sort_candidates","select_simulator","available_rows","read_pool_udids","read_remembered","simctl_output","lease_json","shown_presses","qualify_with"]})
+        json!({"rank_calls":RANK_CALLS.load(Ordering::Relaxed),"nested_leases":nested_leases(),"per_entry":counts[4],"invalid_utf8":counts[3],"pin_tags":&counts[..3],"seed":"f14dd38a","entries":["parse_launch_pid","start","parse_ios_version","is_booted","is_iphone","os_label","log_predicate","validate","parse_available_simulators","validate_booted","next","native_value","sort_candidates","select_simulator","available_rows","read_pool_udids","read_remembered","simctl_output","lease_json","lease_read","lease_list","shown_presses","qualify_with"]})
     );
 }
 

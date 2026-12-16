@@ -1,5 +1,5 @@
 """Probe only a scratch binding. Capture one stock-matching native result
-per entry, including caller-owned state, then substitute it without K.
+per entry, including caller-owned state, then substitute it either before or after calling K.
 """
 from collections import Counter
 import re
@@ -27,6 +27,12 @@ def bindings(work):
     }}'''
         assert "laser_"+name+"(" in body and "LaserError::from_status(st)?;" in body
         record=f'''LaserError::from_status(st)?;
+    eprintln!("completed {name}");
+    if first_probe && std::env::var("DEVICE_REPLACE").as_deref()==Ok("{name}") {{
+        let saved: ({result},{types})=serde_json::from_slice(&std::fs::read(&tape).unwrap()).unwrap();
+{restore}
+        return Ok(saved.0);
+    }}
     eprintln!("witness {name}");
     if first_probe && std::env::var_os("DEVICE_SKIP").is_none() {{
         std::fs::write(tape,serde_json::to_vec(&(out_ret,{fields})).unwrap()).unwrap();

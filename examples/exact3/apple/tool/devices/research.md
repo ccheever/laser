@@ -209,3 +209,27 @@ time was 13.42 ms for optimized Rust and 41.00 ms for the K binding.
 Peak RSS was 1,982,464 and 1,998,848 bytes respectively. Both sides
 produced checksum 441208041170000. This small parser measurement does
 not predict the cost of a device launch.
+
+## Published simulator records
+
+The standalone build resolves the lead's modules from ../shared and
+stages their original bytes next to types.lsrk. The lead's combined
+join can instead resolve the shared/ prefix directly. No shared type
+was redeclared. The simulator uses a private generation per isolated
+loan, with no cross-session handle exchange. The six-word session
+retains the owned flag and live ID across failed cleanup. The 27-word
+wait buffer appends the command to the existing child wait. The stream
+transfers the receiver even on failed wait. A directory of leases keeps
+the original raw slices for foreign Value conversion and uses K's
+canonical rendering for the CLI.
+
+The first sweep left six faults. Tests now exercise claim cancellation,
+short jobs, directory entry, invalid span order versus an empty JSON
+file, and a missing pin. The unpublished inventory path now produces
+only a syntax diagnostic. All 40 sampled mutations in these five K
+files were refused on rerun. The 672 replays passed on the three arms
+and Wasm. The linked probe refused a missing K call and a replaced
+answer separately for each of 71 entries. The focused Rust suites
+passed 9, 25 and 13 tests respectively, with 24 simulator cases ignored.
+Rust retains OS effects and some exceptional control flow as detailed
+in NOTES.md. No promotion follows from the focused checks.
