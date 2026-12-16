@@ -1170,3 +1170,14 @@ including 214,296 identical writes, 73 growths and 143,430 empty
 values.
 After checking the minimum valid header and an incomplete pair
 at the ABI boundary, the sweep rejected all 52 edits.
+
+## Isolated trial for roots — Reading order
+
+The session now holds a single row containing the root sequence.
+The already published K comparison and lookup supply the view
+consumed by the delta tree traversal. The first release build
+failed with LSR0202 because a name allocation test helper was
+imported by the production module. That import now belongs only
+to the shared test harness. The corrected delta adapter passed
+53 tests with one ignored and refused the missing root lookup.
+No additional K source changed in this adoption.

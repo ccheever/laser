@@ -522,3 +522,22 @@ Import `shared/rows_api.lsrk` for flight.rs. On invalidation call
 Import `shared/rows_store.lsrk` for lib.rs. Keep a separate
 `AhNodeRows` directory and two words per retained node. Discard
 both with the session.
+
+## Snapshot roots
+
+### Delta
+
+Import `shared/retained_api.lsrk` for delta.rs. Publish the exact
+ordered root prefix with `ah_retained_update` on key zero.
+`ah_index_get` lends this sequence to the traversal and encoder.
+
+### Flight
+
+Import `shared/rows_api.lsrk` for flight.rs. Read the stored
+order with `ah_index_get` to decide whether a refresh has roots.
+
+### Session
+
+Import `shared/rows_store.lsrk` for lib.rs. Retain one row for
+the ordered root sequence. The public roots view borrows the
+published prefix until the next revision.

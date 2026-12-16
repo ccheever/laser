@@ -261,3 +261,7 @@ value. One reports a successful change. A larger result is
 the required directory and data capacity packed as for
 `ah_index_set`. All ones rejects the input. An empty value is
 present. Use `ah_index_set` with erase for removal.
+
+The root snapshot is a separate one-row directory with key zero.
+The word sequence is the original reading order. A new session
+exposes an empty slice until its first publication.
