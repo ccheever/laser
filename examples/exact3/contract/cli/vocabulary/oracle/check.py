@@ -1,5 +1,5 @@
 from pathlib import Path
-import replay, stage, command_replay, integration, csv, bypass as probes, documents
+import limits, replay, stage, command_replay, integration, csv, bypass as probes, documents
 import json, os, platform, random, re, shlex, shutil, subprocess, sys, hashlib, turns
 
 root = Path.cwd()
@@ -138,6 +138,7 @@ def check():
     stage.functions(root,work,rust,run,lit,'capture' in sys.argv)
     command_replay.cli(root,work,rust,run,report)
     command_replay.failures(root,work,run)
+    limits.check(root,work,run,report)
     probes.check(root,work,rust,run,report)
     turns.check(root,work,run,report)
 
@@ -159,7 +160,14 @@ def mutation_results():
     report['kmutate_command']='./check.sh mutate (kmutate --max 40 per implementation file)'
     equivalent=list(csv.DictReader((root/'mutation-survivors.tsv').open(),delimiter='\t'))
     def key_of(r):return tuple(r[k] for k in ['file','line','was','became'])
-    unknown=[r for r in rows if r['result']!='refused' and not (r['result']=='SURVIVED' and any(key_of(r)==key_of(e) for e in equivalent))]
+    # Counter injection exercises the same source edit at u32::MAX.
+    # Keep kmutate's original result visible alongside the focused rerun.
+    control=report['offset_control']
+    assert any(r['command']=='$LASER test '+control['refused_by'] and r.get('refused') for r in report['rungs']['2'])
+    for r in rows:
+        if r['result']=='SURVIVED' and key_of(r)==key_of(control):
+            r['refused_by']=control['refused_by']
+    unknown=[r for r in rows if 'refused_by' not in r if r['result']!='refused' and not (r['result']=='SURVIVED' and any(key_of(r)==key_of(e) for e in equivalent))]
     assert not unknown,unknown
 
 def main():
@@ -204,7 +212,8 @@ def main():
     if not integration.collect(base,root,report):sys.exit('Stock and adapter diverged. See evidence.json for both suites.')
     if not report['rung3_passed']:print('Matched stock failures. Rung 3 remains blocked.')
 
-try:
-    main()
-finally:
-    if not bench and report['rungs']['1']:(root/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+if __name__=='__main__':
+    try:
+        main()
+    finally:
+        if not bench and report['rungs']['1']:(root/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')

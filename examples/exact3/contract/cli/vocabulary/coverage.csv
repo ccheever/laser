@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/functions.rs,198,src,complete,2,functions.lsrk roster.lsrk projections.lsrk,All 71 entries and 63 signatures from indexed roster and grammar cells
-contract/cli/src/vocab.rs,1491,src,complete,2,vocab.lsrk catalog.lsrk listing.lsrk styles.lsrk elements.lsrk entries.lsrk hints.lsrk lookup.lsrk,3233 commands plus bounds and merged stream order. OS handles belong to Command
+contract/cli/src/vocab.rs,1491,src,complete,2,vocab.lsrk catalog.lsrk listing.lsrk styles.lsrk elements.lsrk entries.lsrk hints.lsrk lookup.lsrk,3301 commands plus bounds and merged stream order. OS handles belong to Command
 contract/cli/src/vocab/card.rs,617,src,complete,2,card.lsrk carddata.lsrk projections.lsrk views.lsrk,K orders overrides and emits typed fields and static ranges. Rust lends card.md and writes OS streams
 contract/cli/src/vocab/concepts.rs,81,src,complete,2,concepts.lsrk writer.lsrk guides.lsrk views.lsrk,K owns alias lists and answer ranges. Rust lends the original concepts.md in unit tests
 contract/cli/src/vocab/frames.rs,41,src,complete,2,bytes.lsrk frames.lsrk,All note and command keys plus UTF-8 and short loans
