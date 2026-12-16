@@ -67,6 +67,38 @@ fn case(s:&str, i:usize) {
     w.1=0;
     breaks(a,stock::css_breaks(s,d,&mut w));
     assert_eq!(calls,w.1);
+    use crate::{items::{Flow,ItemKind},work::{finish,Work}};
+    let mut flow=Flow::default();
+    for (pos,ch) in s.chars().enumerate() {
+        let (ch,kind)=match ch {
+            '\0'=>('\u{2060}',ItemKind::EmptyInline{decorated:false}),
+            '$'=>('\u{fffc}',ItemKind::AtomicInline{node:NodeKey::default(),width:LayoutUnit::ZERO,
+                height:LayoutUnit::ZERO,baseline:LayoutUnit::ZERO,vertical_align:VerticalAlign::Baseline,out_of_flow:true}),
+            '\n'=>(ch,ItemKind::ForcedBreak),
+            '\t'=>(ch,ItemKind::Tab),
+            _=>(ch,ItemKind::Text)
+        };
+        flow.push_raw(ch,2*pos..2*pos+1,(pos/3)%2,kind);
+    }
+    flow.finish_indices();
+    let styles=[TextStyle{white_space,line_break,word_break,overflow_wrap,..Default::default()},
+        TextStyle{lang:Lang(9),..Default::default()}];
+    let clusters=crate::grapheme::boundaries(&flow.text);
+    let flags=[i&1!=0,i&2!=0,i&4!=0,i&8!=0,i&16!=0];
+    let mut w=Words(if i%3==0 {vec![]}else{vec![0,1,3]},0);
+    let mut ka=Work::default();
+    ka.can_wait_for_shaping=true;
+    ka.steps=i as u8;
+    let mut rb=Work::default();
+    rb.can_wait_for_shaping=true;
+    rb.steps=ka.steps;
+    let (a,sa)=finish(css::for_flow(&flow,&styles,&mut w,&clusters,Default::default(),flags,&mut ka));
+    let calls=w.1;
+    w.1=0;
+    let (b,sb)=finish(stock::for_flow(&flow,&styles,&mut w,&clusters,Default::default(),flags,&mut rb));
+    assert_eq!((calls,sa,ka.steps),(w.1,sb,rb.steps));
+    breaks(a,b);
+
 }
 
 #[test]

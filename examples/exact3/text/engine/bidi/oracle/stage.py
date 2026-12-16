@@ -55,7 +55,7 @@ def stage(engine):
     assert!(engine_k::te_lb_write(&s.inner,&mut row,0).unwrap());
     row
 }
-fn unpack(row:&[u32])->BreakState{ BreakState::restore(row) }
+fn unpack(row:&[u32])->BreakState{ BreakState::from(engine_k::te_lb_restore(row[0],row[1],row[2]).unwrap()) }
 """
     header=raw[:raw.index("pub fn css_breaks(")]
     header=header[:header.index("white_space: if")]+"""white_space: [WhiteSpace::Normal,WhiteSpace::Nowrap,WhiteSpace::Pre,WhiteSpace::PreWrap,WhiteSpace::PreLine,WhiteSpace::BreakSpaces][engine_k::te_css_config(s.white_space as u32,s.text_wrap==exact_layout::TextWrap::Nowrap).unwrap() as usize],

@@ -1,8 +1,8 @@
 from "shared.lsrk" import TeCssLineBreakConfig
 from "flow.lsrk" import TeFlowSlot, te_slots_append, te_slots_at, te_slot_place, te_slot_outside, te_slot_scalar
-from "columns.lsrk" import TeCellColumn, te_column_push, te_column_find
+from "columns.lsrk" import TeCellColumn, te_column_push, te_column_find, te_column_change
 from "projection.lsrk" import TeProjectedByte, te_project_byte, te_project_original
-from "breaks.lsrk" import TeBreakEntry, te_break_store
+from "breaks.lsrk" import TeBreakEntry, te_break_store, te_break_lower
 
 record TeCssCell:
 	index: u32
@@ -172,3 +172,28 @@ fn te_css_restore(edit r: TeRestore, edit m: TeCssMap, edit work: TeSchedule, sl
 		r.pos+=1
 		r.phase=0
 	return 0
+
+// The service borrows this UTF-8 export. Cell storage, byte indices,
+// original source ranges and style ids stay in the projection owner.
+fn te_css_export(m: TeCssMap, visible: Arena[TeCssCell], columns: Arena[TeCellColumn], edit dst: Slice[u8], edit meta: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if dst.len<m.size or meta.len!=2: return false
+	var at: u32=0
+	let n=visible.len
+	for i in 0..<n:
+		let c=visible.at(i)
+		let row=columns.at(c.index)
+		let end=base_encode_scalar(x: c.cp, at:, edit dst:)
+		if end<0 or as_u32(end)-at!=row.limit-row.byte: return false
+		at=as_u32(end)
+	if at!=m.size: return false
+	meta[0]=at
+	meta[1]=n
+	return true
+
+fn te_css_source(map: Arena[TeProjectedByte], projected, original: u32, byte: u64) -> u32:
+	facets no_gc, fuel
+	let exact=te_project_original(rows: map, byte:)
+	if exact>=0: return as_u32(exact)
+	if byte>=as_u64(projected): return original
+	return map.at(te_css_index(map:, byte: as_u32(byte))).original

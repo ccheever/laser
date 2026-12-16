@@ -250,11 +250,23 @@ fn te_check_projection(row: Slice[u8]) -> bool:
 		if result<0: return false
 	if not te_project_byte(edit rows: map, visible: m.size, original: size, mode: 0): return false
 	if slots.len!=n or m.size!=row.read_u32_le(16) or map.len!=row.read_u32_le(20) or hanging.len!=row.read_u32_le(24): return false
+	var bytes: FixedArray[u8,512]=fixed_new()
+	var meta: FixedArray[u32,2]=fixed_new()
+	if not te_css_export(m:, visible:, columns:, edit dst: bytes.as_mut_slice(), edit meta: meta.as_mut_slice()): return false
+	if meta[0]!=m.size or meta[1]!=visible.len: return false
 	var offset=40+n*8
 	let count=map.len
 	for i in 0..<count:
+		let at=map.at(i).visible
 		if row.read_u32_le(offset)!=map.at(i).original: return false
+		if te_css_source(map:, projected: m.size, original: size, byte: as_u64(at))!=map.at(i).original: return false
+		if i>0 and at-map.at(i-1).visible>1:
+			if te_css_source(map:, projected: m.size, original: size, byte: as_u64(at-1))!=map.at(i).original: return false
+		if i<visible.len:
+			let cell=visible.at(i)
+			if as_u32(base_scalar(s: bytes.as_slice(), at:))!=(row.read_u32_le(44+cell.index*8)&0x1fffff): return false
 		offset+=4
+	if te_css_source(map:, projected: m.size, original: size, byte: 4294967296)!=size: return false
 	let gaps=hanging.len
 	for i in 0..<gaps:
 		if row.read_u32_le(offset)!=hanging.at(i): return false
@@ -276,6 +288,7 @@ fn te_check_projection(row: Slice[u8]) -> bool:
 	let written=dst.len
 	for i in 0..<written:
 		let entry=dst.at(i)
+		if te_break_lower(rows: dst, byte: as_u64(entry.byte))!=i: return false
 		if row.read_u32_le(offset)!=entry.byte or row.read_u32_le(offset+4)!=entry.kind: return false
 		offset+=8
 	return true

@@ -131,3 +131,24 @@ successful returns. The early version of that build picked up the ordinary
 owner libraries and failed with E0463. It now passes its own crate search
 directory to the scratch build script. A standalone build with RUST_TREE
 unset verified both targets and built both owners.
+
+## CSS owner audit
+
+The input now populates the shared columns with actual source bounds and
+style IDs. K exports projected UTF-8 from its visible cells. Rust lends
+that string to the grapheme and Shaper interfaces. K retains segment ends,
+charges each restored boundary across suspension and publishes offsets.
+Only the external provider and version strings and ABI lengths cross back
+through the host. A wrapped provider offset is signalled to Rust so its
+native overflow-check setting governs the panic.
+
+The 117 replay tests and the 81 engine tests passed. One million generated
+flows matched on break rows, both snapshots, segmented boundaries, service
+call counts and residual charge. The negative build caught 42 skips, 42
+substituted refusals and 11 corrupted answers. The first K owner build
+reported 'duplicate method or parameter hides owner state' for dst.
+Naming the byte and offset loans separately kept the break arena private.
+Two CSS owner mutants admitted calls outside the legal word and poll
+phases. A third treated a failed byte lookup as an exact match. Tests now
+cover premature and late calls, interior UTF-8 bytes and a byte past u32.
+Each of the ten sampled faults in these two files was then rejected.

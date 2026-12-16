@@ -9,11 +9,11 @@ bidi/css.lsrk	29	1	==	!=	refused	8
 bidi/css.lsrk	39	1	==	!=	refused	7
 bidi/css.lsrk	48	1	!=	==	refused	8
 bidi/css.lsrk	48	1	row.len!=12	false	refused	8
-bidi/css_owner.lsrk	55	1	stage!=1 or not te_project_byte(edit rows: map, visible: m.size, original: size, mode: 0)	false	refused	5
-bidi/css_owner.lsrk	76	1	!=	==	refused	4
-bidi/css_owner.lsrk	98	1	(m.flags&1)!=0	false	refused	4
-bidi/css_owner.lsrk	109	1	exact>=0	false	refused	5
-bidi/css_owner.lsrk	136	1	stage!=2	false	refused	5
+bidi/css_owner.lsrk	65	1	stage!=2	true	refused	9
+bidi/css_owner.lsrk	95	1	(generation==0 and stage!=3) or (generation!=0 and stage!=2)	false	refused	5
+bidi/css_owner.lsrk	119	1	!=	==	refused	6
+bidi/css_owner.lsrk	128	1	stage!=4 and stage!=6	false	refused	6
+bidi/css_owner.lsrk	128	1	!=	==	refused	5
 bidi/embedding.lsrk	28	1	c==TT_BC_LRO	false	refused	7
 bidi/embedding.lsrk	30	1	not te_status_push(edit rows: stack, level: next, direction: dir, isolate: iso)	false	refused	6
 bidi/embedding.lsrk	38	1	not te_status_pop(edit rows: stack, pdi: true)	true	refused	6
@@ -29,11 +29,11 @@ bidi/paragraph.lsrk	95	1	true	false	refused	13
 bidi/paragraph.lsrk	154	1	==	!=	refused	9
 bidi/paragraph.lsrk	184	1	not te_bidi_charge(edit w:, amount: 1)	false	refused	8
 bidi/paragraph.lsrk	260	1	cell.link!=TE_ABSENT	false	refused	10
-bidi/project.lsrk	92	1	kind==1	false	refused	8
-bidi/project.lsrk	103	1	==	!=	refused	9
-bidi/project.lsrk	105	1	r.gap!=TE_ABSENT and (kind==0 or (flags&4)==0) and not between	false	refused	9
-bidi/project.lsrk	152	1	and	or	refused	9
-bidi/project.lsrk	168	1	and	or	refused	9
+bidi/project.lsrk	105	1	or	and	refused	6
+bidi/project.lsrk	110	1	!=	==	refused	6
+bidi/project.lsrk	126	1	>	>=	refused	9
+bidi/project.lsrk	144	1	b.kind!=1	false	refused	6
+bidi/project.lsrk	197	1	exact>=0	true	refused	6
 bidi/sequence.lsrk	41	1	>=	>	refused	6
 bidi/sequence.lsrk	51	1	==	!=	refused	7
 bidi/sequence.lsrk	99	1	c==TT_BC_ET or c==TT_BC_CS or c==TT_BC_ES	false	refused	8

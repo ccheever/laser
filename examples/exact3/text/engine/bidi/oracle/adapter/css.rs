@@ -44,29 +44,33 @@ pub fn tailored(text:&str,c:CssLineBreakConfig,words:&[usize])->Vec<CssBreak>{
     export(&mut job)
 }
 
-async fn project(job:&mut Session,flow:&Flow,styles:&[TextStyle],mut visible:Option<&mut Flow>,work:&mut Work){
+async fn project(job:&mut Session,flow:&Flow,styles:&[TextStyle],projected:bool,work:&mut Work){
     for (i,cell) in flow.cells.iter().enumerate(){
-        if visible.is_some(){visit(job,work).await;}
+        if projected{visit(job,work).await;}
         let s=&styles[flow.style(i)];
         let config=CssLineBreakConfig::from(s);
         let byte=cell.byte();
-        let edge=if visible.is_some(){
+        let edge=if projected{
             flow.opens_inline_at(byte) as u32
                 | ((flow.opening_decorations_at(byte).any(|d|d) as u32)<<1)
                 | ((flow.resumes_outer_text_at(byte) as u32)<<2)
         }else{0};
         let status=job.add(0,&[byte.try_into().unwrap(),flow.byte(i+1).try_into().unwrap(),
             cell.ch_and_tag,edge,s.white_space as u32,config.white_space as u32,
-            config.line_break as u32,config.word_break as u32,config.overflow_wrap as u32,config.lang.0]).unwrap();
-        match status{
-            0=>(),
-            1=>if let Some(v)=visible.as_mut(){v.push_copied_cell(flow,i);},
-            _=>panic!("invalid projection")
-        }
+            config.line_break as u32,config.word_break as u32,config.overflow_wrap as u32,config.lang.0,
+            flow.source_start(i).try_into().unwrap(),flow.source_end(i).try_into().unwrap(),flow.style(i).try_into().unwrap()]).unwrap();
+        assert!(status>=0,"invalid projection");
     }
     assert!(job.seal(0).unwrap());
-    if let Some(v)=visible {v.finish_indices();}
     work.steps=job.steps(0).unwrap();
+}
+
+fn projected_text(job:&mut Session,capacity:usize)->(String,usize){
+    let mut bytes=vec![0;capacity];
+    let mut meta=[0;2];
+    assert!(job.projection(0,&mut bytes,&mut meta).unwrap());
+    bytes.truncate(meta[0] as usize);
+    (String::from_utf8(bytes).unwrap(),meta[1] as usize)
 }
 
 pub(crate) async fn for_flow(flow:&Flow,styles:&[TextStyle],shaper:&mut dyn Shaper,clusters:&[usize],
@@ -74,13 +78,15 @@ pub(crate) async fn for_flow(flow:&Flow,styles:&[TextStyle],shaper:&mut dyn Shap
     let mut bits=flow.has_paint_positions as u32;
     for (i,flag) in flags.into_iter().enumerate(){bits|=(flag as u32)<<(i+1);}
     let mut job=open(state,bits,flow.text.len(),work);
-    let mut visible=flow.has_paint_positions.then(||Flow::with_capacity(flow.text.len(),flow.cells.len()));
-    project(&mut job,flow,styles,visible.as_mut(),work).await;
+    project(&mut job,flow,styles,flow.has_paint_positions,work).await;
+    let visible;
     let projected;
-    let (input,clusters)=if let Some(v)=&visible{
-        projected=grapheme::boundary_steps(&v.text,v.cells.len(),work).await;
-        (v,&projected[..])
-    }else{(flow,clusters)};
+    let (input,clusters)=if flow.has_paint_positions {
+        let (text,n)=projected_text(&mut job,flow.text.len());
+        visible=text;
+        projected=grapheme::boundary_steps(&visible,n,work).await;
+        (visible.as_str(),&projected[..])
+    }else{(flow.text.as_str(),clusters)};
     assert!(job.sync(0,work.steps).unwrap());
     let mut received=Vec::new();
     loop{
@@ -92,14 +98,24 @@ pub(crate) async fn for_flow(flow:&Flow,styles:&[TextStyle],shaper:&mut dyn Shap
             1=>checkpoint().await,
             2=>{
                 let [start,end,lang,generation]=req;
-                if let Some(mut seg)=shaper.word_boundaries(&input.text[start as usize..end as usize],Lang(lang)){
-                    for byte in &mut seg.boundaries {
+                let reply=shaper.word_boundaries(&input[start as usize..end as usize],Lang(lang));
+                let present=reply.is_some();
+                if let Some(mut seg)=reply{
+                    for &byte in &seg.boundaries {
                         visit(&mut job,work).await;
-                        *byte=job.word(0,generation,*byte as u64).unwrap().try_into().unwrap();
+                        match job.word(0,generation,byte as u64).unwrap(){
+                            0=>(),
+                            // The K sum wrapped. Reproduce the caller's actual Rust
+                            // overflow-checks setting when mapping this status.
+                            1=>{let _=std::hint::black_box(usize::MAX)+1;}
+                            _=>panic!("refused segmentation boundary"),
+                        }
                     }
-                    received.push(seg);
+                    let count=seg.boundaries.len();
+                    seg.boundaries=Vec::new();
+                    received.push((seg,count));
                 }
-                assert!(job.reply(0,generation).unwrap());
+                assert!(job.reply(0,generation,present).unwrap());
             }
             _=>panic!("invalid segmentation request")
         }
@@ -110,15 +126,11 @@ pub(crate) async fn for_flow(flow:&Flow,styles:&[TextStyle],shaper:&mut dyn Shap
         work.steps=job.steps(0).unwrap();
         match status{0=>break,1=>checkpoint().await,_=>panic!("CSS analysis refused {status}")}
     }
-    if visible.is_some(){
-        for seg in &mut received {
-            visit(&mut job,work).await;
-            for b in &mut seg.boundaries{
-                visit(&mut job,work).await;
-                *b=job.original(0,*b as u64).unwrap().try_into().unwrap();
-            }
-        }
-        work.steps=job.steps(0).unwrap();
-    }
-    (export(&mut job),received)
+    let segments=received.into_iter().enumerate().map(|(i,(mut seg,n))|{
+        let mut offsets=vec![0;n];
+        assert!(job.segment(0,i.try_into().unwrap(),&mut offsets).unwrap());
+        seg.boundaries=offsets.into_iter().map(|b|b.try_into().unwrap()).collect();
+        seg
+    }).collect();
+    (export(&mut job),segments)
 }
