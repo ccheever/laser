@@ -59,3 +59,13 @@ fn web_records_large_refusal() {
     assert_eq!(actual.message.len(), 357_913_950);
     assert!(actual == expected, "large diagnostic differs from Rust");
 }
+
+// The message alone needs 4,294,967,298 JSON bytes, before the envelope.
+#[cfg(test)]
+#[test]
+fn web_records_large_refusal_over_u32() {
+    let message = || "\u{1}".repeat(715_827_883);
+    let actual = refusal(IO, message(), "f");
+    let expected = web_records_original::refusal(web_records_original::IO, message(), "f");
+    assert!(actual == expected, "segmented diagnostic differs from Rust");
+}
