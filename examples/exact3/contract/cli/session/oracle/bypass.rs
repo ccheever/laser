@@ -157,7 +157,13 @@ fn staged_requests() {
     cx.verification_entry = 8;
     assert!(k::cli_cx_is_verification_edit(&cx, 8).unwrap());
     assert!(k::cli_retention_surfaces(1).unwrap());
-    assert_eq!(k::cli_retention_returned(true, 0, 1).unwrap(), 1);
+    let offer = k::CliRetentionState {
+        offered: 5,
+        kept: 9,
+        ..Default::default()
+    };
+    assert_eq!(k::cli_return_loan(&offer).unwrap(), 5);
+    assert_eq!(k::cli_retention_finish(&offer, 0, 0, 0, 0).unwrap().kept, 9);
     assert_eq!(
         k::cli_retention_result(&Default::default(), 0)
             .unwrap()

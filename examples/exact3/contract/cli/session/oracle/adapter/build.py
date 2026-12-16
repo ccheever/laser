@@ -76,13 +76,22 @@ def adapt(name,s):
         s=replace(s,'''*kept = match state.reused {
         true => state.kept,
         false => state.offered,
-    };''','''*kept = [state.offered,state.kept].into_iter().nth(
-        k::cli_retention_returned(state.state.reused!=0,0,1).unwrap() as usize).unwrap();''')
+    };''','''*kept = match k::cli_return_loan(&state.state).unwrap() {
+        0 => state.offered,
+        1 => state.kept,
+        u32::MAX => None,
+        _ => unreachable!(),
+    };''')
+        s=replace(s,'    Retained {\n        retention: state.capture.retention,','''    let result=k::cli_retention_finish(&state.state,0,0,0,0).unwrap();
+    Retained {
+        retention: state.capture.retention,''')
+        s=replace(s,'kept: state.kept,','kept: (result.kept!=u32::MAX).then(||state.kept.unwrap()),')
+        s=replace(s,'reused: state.reused,\n        stale: state.stale,','reused: result.reused!=0,\n        stale: result.stale!=0,')
         s=replace(s,'paths: state.paths,','paths: state.paths.ordered(),')
         s=replace(s,'first: result.err().and_then(|all| all.into_iter().next()),','first: result.err().and_then(|all| { let selected=k::cli_retention_result(&state.state, u32::try_from(all.len()).unwrap()).unwrap(); all.into_iter().nth(selected.first as usize) }),')
         s=replace(s,'std::env::var_os("EXACT_FORMA_RETENTION_VERIFY").is_some()','k::cli_verifying(std::env::var_os("EXACT_FORMA_RETENTION_VERIFY").map_or(u32::MAX, |_|0)).unwrap()')
         s=s.replace('reused: state.reused,','reused: state.state.reused!=0,')
-        return replace(s,'stale: state.stale,','stale: state.state.stale!=0,')
+        return s
     from session_stage import adapt_session
     return adapt_session(s,here)
 

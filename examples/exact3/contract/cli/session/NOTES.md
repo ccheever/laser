@@ -21,6 +21,14 @@ or iterator for resolve.rs. The extra view still needs a map loan.
 retained_mut exposes &mut Option<Kept> beyond any K call. It needs a
 host borrow and writeback contract before replacing the field.
 
+For retained.rs the shared arena now controls consumption, save,
+stale witnesses, paths and publication. Supply durable Kept leases for
+cleared syntax File, Strings, Types, Expanded and DesignScan. Each
+CliKept row currently indexes one borrowed object. Structural equality,
+the Debug projection of Types, readout of LowerCapture and the backing
+objects still live in Rust. A mutable public Option cannot be rebased to
+the short arena without a return hook.
+
 ## Call interface
 
 Read the modules in `order`. Hoist imports once when joining groups,

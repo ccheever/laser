@@ -151,6 +151,8 @@ def check():
         run(2,'rustc_meter',['rustc','--edition=2024','-O','-C','panic=abort','--cfg','meter',
                             root/'oracle/bench.rs','@deps.args','-o','meter','-L','.','-lstatic=session'])
         print(run(2,'meter',['./meter']),end='')
+        compile_rs('scale','-L','.','-lstatic=session')
+        print(run(2,'scale',['./scale']),end='')
         return
     if modes==['--k-only']:
         report['reference']='committed vectors only'
@@ -185,7 +187,7 @@ def check():
         ('sort','a: held, b: paths[start+child])>=0','a: held, b: paths[start+child])<=0'),
         ('lookup','if error==1:', 'if error==2:'),
         ('overlay','entries[b*2+1]=text','entries[b*2+1]=key'),
-        ('reuse','parses and mapped_equal','parses or mapped_equal'),
+        ('reuse','parses:, file:, strings:, mapped: mapped==1','parses: true, file:, strings:, mapped: mapped==1'),
         ('stale','req.generation!=reply.generation','req.generation==reply.generation'),
         ('cache','table[old+5]<=table[2]', 'table[old+5]<table[2]'),
     ]

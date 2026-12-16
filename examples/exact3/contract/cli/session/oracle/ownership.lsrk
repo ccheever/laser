@@ -41,10 +41,10 @@ pub fn test_cli_retention_owner() -> bool:
 	store.rows=2
 	store.bytes=19
 	store.edges=3
-	if not cli_retention_paths(edit state: s, edit storage: store): return false
+	if not cli_capture_paths(edit state: s, edit storage: store): return false
 	if store.rows!=0 or store.edges!=0 or store.bytes!=0 or store.generation!=1 or s.paths!=0: return false
 	s.keep=0
-	return not cli_retention_paths(edit state: s, edit storage: store)
+	return not cli_capture_paths(edit state: s, edit storage: store)
 
 pub fn test_cli_loan_owner() -> bool:
 	var stats: FixedArray[u64, 7]=fixed_new()
