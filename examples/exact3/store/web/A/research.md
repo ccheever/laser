@@ -111,3 +111,19 @@ through this ABI. The integrated observation test exercises log
 extension, so it cannot establish nested span parity. All three source
 rows remain partial. The reference CRC32 constant in the scratch adapter
 is compiled only for the crate's independent test comparator.
+
+## Automatic mutation survey
+
+[observed] The clean `./oracle/sweep.sh` run on the committed vectors
+seeded 40 faults per implementation file on compiler 3214567e. It
+refused 358 of 360 with zero timeouts. The [nine reports](oracle/sweep)
+record the source line and substitution. The two
+[unchanged results](mutation-survivors.tsv) both occur in layout.lsrk.
+The binary search returned on equality one line earlier. The extra clamp
+would assign 4092 when end already equals 4092. The survey is a sample.
+It does not establish that every possible mutation will be caught.
+
+The committed compressed vector SHA-256 is
+`0a4d2bba421fc95c22f40f7e185dd8c396a8423f1f7321567ef2cd953f9709ae`.
+Run `python3 -B oracle/sweep.py oracle/sweep/*.tsv` in A to verify the
+recorded lines, counts, result classes and equivalence list.

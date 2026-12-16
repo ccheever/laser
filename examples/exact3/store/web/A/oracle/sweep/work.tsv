@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+work.lsrk	10	1	head	true	refused	2	if head: kind=6
+work.lsrk	10	1	head	false	refused	3	if head: kind=6
+work.lsrk	11	1	not sw_covered(b:, kind:, size: 4096, used:)	true	refused	2	if not sw_covered(b:, kind:, size: 4096, used:): return 0
+work.lsrk	19	1	meter.len!=1 or event<1 or event>7	true	refused	2	if meter.len!=1 or event<1 or event>7: return false
+work.lsrk	19	1	meter.len!=1 or event<1 or event>7	false	refused	2	if meter.len!=1 or event<1 or event>7: return false
+work.lsrk	19	1	or	and	refused	2	if meter.len!=1 or event<1 or event>7: return false
+work.lsrk	21	1	event==1	false	refused	3	if event==1: n=60
+work.lsrk	21	1	event==1	true	refused	2	if event==1: n=60
+work.lsrk	22	1	event==2	false	refused	1	if event==2: n=4092
+work.lsrk	24	1	event==4 and sw_run_covered(b)	true	refused	2	if event==4 and sw_run_covered(b): n=60
+work.lsrk	25	1	==	!=	refused	2	if event==5 or event==6: n=sw_slot_charge(b:, head: event==6)
+work.lsrk	26	1	==	!=	refused	2	if event==7 and sw_slots_length(as_u64(b.len))==0:
+work.lsrk	26	1	==	!=	refused	2	if event==7 and sw_slots_length(as_u64(b.len))==0:
+work.lsrk	26	1	event==7 and sw_slots_length(as_u64(b.len))==0	true	refused	3	if event==7 and sw_slots_length(as_u64(b.len))==0:
+work.lsrk	34	1	!=	==	refused	2	if form>2 or totals.len!=3: return 0
+work.lsrk	34	1	form>2 or totals.len!=3	true	refused	4	if form>2 or totals.len!=3: return 0
+work.lsrk	40	1	or	and	refused	2	if table>=16 or index>=256 or tables.len!=4096: return false
+work.lsrk	62	1	state.len!=3 or state[0]>2	false	refused	2	if state.len!=3 or state[0]>2: return SW_NONE
+work.lsrk	62	1	>	>=	refused	2	if state.len!=3 or state[0]>2: return SW_NONE
+work.lsrk	67	1	state[1]>=count	true	refused	3	if state[1]>=count: return SW_NONE
+work.lsrk	73	1	state[1]==count	false	refused	2	if state[1]==count:
+work.lsrk	78	1	available	false	refused	3	if available: state[0]=2
+work.lsrk	88	1	op==0	true	refused	2	if op==0: return 1
+work.lsrk	89	1	op==1 and not available	false	refused	2	if op==1 and not available: return 1
+work.lsrk	89	1	==	!=	refused	3	if op==1 and not available: return 1
+work.lsrk	90	1	op==2 and size<128	false	refused	5	if op==2 and size<128: return 0
+work.lsrk	97	1	==	!=	refused	2	if form==1: return SW_A_WIDE_BYTES
+work.lsrk	105	1	or	and	refused	2	if request.len!=2 or request[0]>as_u64(bytes.len): return SW_NONE
+work.lsrk	105	1	request.len!=2 or request[0]>as_u64(bytes.len)	false	refused	2	if request.len!=2 or request[0]>as_u64(bytes.len): return SW_NONE
+work.lsrk	107	1	pos==bytes.len	false	refused	2	if pos==bytes.len: return 0
+work.lsrk	107	1	==	!=	refused	2	if pos==bytes.len: return 0
+work.lsrk	110	1	>=	>	refused	2	if bytes.len-pos>=8:
+work.lsrk	131	1	state.len!=4 or state[0]>3	true	refused	1	if state.len!=4 or state[0]>3: return SW_NONE
+work.lsrk	131	1	or	and	refused	2	if state.len!=4 or state[0]>3: return SW_NONE
+work.lsrk	131	1	state.len!=4 or state[0]>3	false	refused	3	if state.len!=4 or state[0]>3: return SW_NONE
+work.lsrk	132	1	==	!=	refused	2	if state[0]==0:
+work.lsrk	136	1	state[1]>=count	true	refused	2	if state[1]>=count: return SW_NONE
+work.lsrk	138	1	==	!=	refused	2	if state[0]==3:
+work.lsrk	153	1	instructions	true	refused	3	if instructions: state[0]=2
+work.lsrk	153	1	instructions	false	refused	3	if instructions: state[0]=2
