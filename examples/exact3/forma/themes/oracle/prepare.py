@@ -261,3 +261,5 @@ def stress(c,stock):
     generated(c,stock,1_000_000)
     for test in ('cases','guards'):
         runpy.run_path(str(local/(test+'.py')))['compare'](c,stock)
+    import handoff
+    handoff.compare(c,stock)

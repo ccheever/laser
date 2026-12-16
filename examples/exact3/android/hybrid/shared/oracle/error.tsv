@@ -1,0 +1,10 @@
+file	line	class	was	became	result	seconds	source
+shared/error.lsrk	9	3	0	1	refused	1	return AhDiagnostic(source:0,code:0,used:0)
+shared/error.lsrk	9	3	0	1	refused	1	return AhDiagnostic(source:0,code:0,used:0)
+shared/error.lsrk	9	3	0	1	refused	1	return AhDiagnostic(source:0,code:0,used:0)
+shared/error.lsrk	12	1	s.used>space	false	refused	1	if s.used>space: return 0xffffffffffffffff
+shared/error.lsrk	12	1	s.used>space	true	refused	1	if s.used>space: return 0xffffffffffffffff
+shared/error.lsrk	12	1	>	>=	refused	1	if s.used>space: return 0xffffffffffffffff
+shared/error.lsrk	12	3	0xffffffffffffffff	0x10000000000000000	refused	0	if s.used>space: return 0xffffffffffffffff
+shared/error.lsrk	12	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if s.used>space: return 0xffffffffffffffff
+shared/error.lsrk	16	1	<=	<	refused	1	requires used<=space

@@ -1,0 +1,17 @@
+import os
+import subprocess
+import tempfile
+from pathlib import Path
+import owner
+
+
+def tests():
+    # A mutation can delete the push from a grow-until-full loop.
+    with tempfile.TemporaryDirectory() as work:
+        path = Path(work, "owned.lsrk")
+        path.write_text(owner.tests())
+        subprocess.run([os.environ["LASER"], "test", path, "--native-timeout-ms", "30000"], check=True)
+
+
+if __name__ == "__main__":
+    tests()

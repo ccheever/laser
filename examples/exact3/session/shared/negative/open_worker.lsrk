@@ -1,0 +1,10 @@
+from "open_worker.lsrk" import SesOpenWorker, ses_open_new
+pub fn test_no_open_task() -> bool:
+	let a=ses_open_new(task: 0,host: 2,url: 0,directory: 3)
+	return a.state==0
+pub fn test_no_open_host() -> bool:
+	let a=ses_open_new(task: 1,host: 0,url: 0,directory: 3)
+	return a.state==0
+pub fn test_no_open_dir() -> bool:
+	let a=ses_open_new(task: 1,host: 2,url: 0,directory: 0)
+	return a.state==0

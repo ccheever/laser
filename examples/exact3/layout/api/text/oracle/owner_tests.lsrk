@@ -1,0 +1,99 @@
+	// These methods are appended only to the private test owner.
+	fn words() -> u32:
+		return store.len
+	fn nodes() -> u32:
+		return tree.len
+	fn synthetic_offsets(high, next: u32) -> bool:
+		if not store.push(high): return false
+		for i in 0..<4:
+			if not tree.push(0): return false
+		return tree.push(next)
+
+pub fn test_la_text_owned_paragraph() -> bool:
+	var a: LaTextStorage=LaTextStorage()
+	var b: LaTextStorage=LaTextStorage()
+	var dst: FixedArray[u8, 4]=fixed_new()
+	let first=a.load(text: b"abc\xc3\xa9", limit: 4)
+	if first!=3: return false
+	let bad=a.load(text: b"\xff", limit: 4)
+	if bad!=0: return false
+	let n=a.append(scalar: 233, edit dst: dst.as_mut_slice())
+	if n!=2 or dst[0]!=195 or dst[1]!=169: return false
+	let h=a.hash()
+	let other=b.hash()
+	if h!=la_text_digest(b"abc\xc3\xa9").hash or other!=0: return false
+	let len=a.copy(start: 1, edit dst: dst.as_mut_slice())
+	if len!=5 or dst[0]!=98 or dst[1]!=99 or dst[2]!=195 or dst[3]!=169: return false
+	let miss=a.copy(start: 2, edit dst: dst.as_mut_slice())
+	let past=a.copy(start: 6, edit dst: dst.as_mut_slice())
+	if miss!=0 or past!=0: return false
+	var short: FixedArray[u8, 1]=fixed_new()
+	let small=a.append(scalar: 233, edit dst: short.as_mut_slice())
+	let same=a.hash()
+	return small==0 and same==h
+
+pub fn test_la_text_owned_table() -> bool:
+	facets fuel
+	if la_text_room(offset: 0xfffffff0, count: 15)!=0xffffffff: return false
+	if la_text_room(offset: 0xfffffff0, count: 16)!=0: return false
+	var table: LaTextStorage=LaTextStorage()
+	var data: FixedArray[u32, 19]=fixed_new()
+	var s: FixedArray[u32, 22]=fixed_new()
+	let absent=table.records(id: 0)
+	if absent!=0: return false
+	let invalid=table.offer(data: data.as_slice(), count: 2, hash: 0, supplied: false, edit s: s.as_mut_slice())
+	if invalid: return false
+	for i in 0..<6:
+		data[0]=i
+		let added=table.offer(data: data.as_slice(), count: 1, hash: 0, supplied: false, edit s: s.as_mut_slice())
+		if not added or s[0]!=1+i*26: return false
+		s[19]=1
+		let status=table.poll(edit s: s.as_mut_slice(), arena: 11)
+		if status!=1 or s[21]!=i or s[19]!=0: return false
+		let slot=table.records(id: i)
+		if i==0 and slot!=1: return false
+		if i!=0 and slot!=2+3*(i-1): return false
+	for i in 0..<6:
+		let freed=table.line_op(op: 3, id: i, edit s: s.as_mut_slice())
+		let slot=table.records(id: i)
+		if slot!=0 or freed!=0: return false
+	return true
+
+pub fn test_la_text_owned_limits() -> bool:
+	var a: LaTextStorage=LaTextStorage()
+	var data: FixedArray[u32, 19]=fixed_new()
+	var s: FixedArray[u32, 22]=fixed_new()
+	let invalid=a.offer(data: data.as_slice(), count: 2, hash: 0, supplied: false, edit s: s.as_mut_slice())
+	let empty=a.words()
+	if invalid or empty!=0: return false
+	var short: FixedArray[u8, 1]=fixed_new()
+	let count=a.load(text: b"x", limit: 4)
+	let length=a.copy(start: 1, edit dst: short.as_mut_slice().tail_mut(1))
+	if count!=1 or length!=1: return false
+	var huge: LaTextStorage=LaTextStorage()
+	let init=huge.synthetic_offsets(high: 0xfffffff9, next: 0xffffffee)
+	if not init: return false
+	let failed=huge.offer(data: data.as_slice(), count: 1, hash: 0, supplied: false, edit s: s.as_mut_slice())
+	let n=huge.words()
+	if failed or n!=1: return false
+	let overflow=huge.poll(edit s: s.as_mut_slice(), arena: 1)
+	return overflow==5
+
+pub fn test_la_text_owned_reuse() -> bool:
+	var a: LaTextStorage=LaTextStorage()
+	var data: FixedArray[u32, 19]=fixed_new()
+	var s: FixedArray[u32, 22]=fixed_new()
+	for i in 0..<2:
+		data[0]=i
+		let ok=a.offer(data: data.as_slice(), count: 1, hash: 0, supplied: false, edit s: s.as_mut_slice())
+		let size=a.words()
+		if not ok or size!=27+26*i: return false
+		s[19]=1
+		let done=a.poll(edit s: s.as_mut_slice(), arena: 5)
+		let nodes=a.nodes()
+		if done!=1 or nodes!=23+6*i: return false
+	let p=a.line_op(op: 3, id: 0, edit s: s.as_mut_slice())
+	if p!=0: return false
+	let reused=a.offer(data: data.as_slice(), count: 1, hash: 0, supplied: false, edit s: s.as_mut_slice())
+	let size=a.words()
+	return reused and s[0]==1 and size==53

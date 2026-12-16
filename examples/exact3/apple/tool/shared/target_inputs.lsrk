@@ -1,0 +1,27 @@
+from "types.lsrk" import AtSpan
+from "input_names.lsrk" import AtInputName, at_input_name_put, at_input_name_find
+
+pub record AtTargetInputs:
+	hash: u32
+	directory: u32
+
+// Target and host use interned string identity. The host library set
+// is already watched, so its target entry carries no second directory.
+pub fn at_target_inputs_new(target, host, common, hash, directory: u32) -> AtTargetInputs:
+	requires target!=4294967295
+	requires host!=4294967295
+	if target==host: return AtTargetInputs(hash: common, directory: 4294967295)
+	if directory==4294967295: return AtTargetInputs(hash: 4294967295, directory:)
+	return AtTargetInputs(hash:, directory:)
+
+pub fn at_target_inputs_publish(edit rows: Arena[AtTargetInputs], edit names: Arena[AtInputName], bytes: Arena[u8], key: AtSpan, row: AtTargetInputs) -> bool:
+	facets fuel
+	requires key.start+key.length<=bytes.len
+	if row.hash==4294967295: return false
+	let entry=AtInputName(key:, value: rows.len)
+	return rows.push(row) and at_input_name_put(edit rows: names, bytes:, entry:, values: rows.len)
+
+pub fn at_target_inputs_find(names: Arena[AtInputName], bytes: Arena[u8], key: AtSpan) -> u32:
+	facets no_gc, fuel
+	requires key.start+key.length<=bytes.len
+	return at_input_name_find(rows: names, bytes:, key:)

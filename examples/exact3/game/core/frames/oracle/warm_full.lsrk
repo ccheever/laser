@@ -1,0 +1,91 @@
+// Whole-bank loan. The immutable store owns every physical token used in
+// this refresh. It never uses the separate three-word intern pool.
+@export_abi
+pub fn gc_frames_whole(n, changed: u32, instance, refuse: bool, edit rows, edit hints, edit edits: Slice[u64], edit order: Slice[u32], edit log, edit retired: Slice[u64]) -> bool:
+	facets fuel
+	if n>64000 or changed>n or rows.len!=10*n or hints.len!=3*n or order.len!=n: return false
+	var pool=gc_buffer_new(3*n)
+	var buffers: Arena[GcLookBuffer]=arena_new(0)
+	var free_slots: FixedArray[u32, 1]=fixed_new()
+	var looks=gc_looks_default()
+	looks.slots=n
+	looks.live=n
+	looks.serial=8
+	looks.epoch=8
+	for i in 0..<n:
+		let at=10*i
+		var owner=i
+		var look: u64=1
+		rows[at]=0
+		rows[at+2]=0
+		if instance:
+			owner=i/2
+			rows[at]=1
+			rows[at+2]=5
+			look+=as_u64(i%2)
+		let old=gc_buffer_stage(edit pool:, edit rows: buffers, current: 0, look:, value: 7)
+		let current=gc_buffer_stage(edit pool:, edit rows: buffers, current: old, look:, value: 8)
+		if current==0 or old==0: return false
+		var value: u64=8
+		if owner<changed and (not instance or i%2==0): value+=1
+		let token=gc_buffer_stage(edit pool:, edit rows: buffers, current:, look:, value:)
+		if token==0: return false
+		rows[at+1]=as_u64(owner)
+		rows[at+3]=look
+		rows[at+4]=5
+		rows[at+5]=8
+		rows[at+6]=as_u64(owner)
+		rows[at+7]=current
+		rows[at+8]=old
+		rows[at+9]=1
+		if instance:
+			if not gc_buffer_release(edit pool:, edit rows: buffers, token: old): return false
+			rows[at+9]=0
+		order[i]=i
+		hints[i*3]=as_u64(i)
+		hints[i*3+1]=5
+		hints[i*3+2]=token
+	let plan=gc_frames_refresh(edit looks:, hints:, edit rows:, edit edits:, edit order:, edit free_slots: free_slots.as_mut_slice(), edit log:, edit retired:, breaks: GcSpan(first: 0, count: 0))
+	if refuse:
+		if plan.status!=2 or looks.serial!=8: return false
+		for i in 0..<n:
+			let candidate=hints[3*i+2]
+			let original=rows[10*i+7]
+			if candidate!=original and not gc_buffer_release(edit pool:, edit rows: buffers, token: candidate): return false
+			if gc_buffer_find(edit rows: buffers, token: original).value!=8: return false
+		return true
+	if plan.status!=0 or plan.probes!=n or plan.changed!=changed or plan.kept!=n-changed: return false
+	if looks.serial!=9 or looks.logged!=changed: return false
+	if instance and looks.releases!=0: return false
+	if not instance and looks.releases!=changed: return false
+	var claim=GcLooksClaim(token: 0)
+	for j in 0..<looks.releases:
+		if not gc_looks_retire(edit s: looks, retired:, edit value: claim): return false
+		if gc_buffer_find(edit rows: buffers, token: claim.token).value!=7: return false
+		if not gc_buffer_release(edit pool:, edit rows: buffers, token: claim.token): return false
+	for i in 0..<n:
+		let at=i*10
+		let now=gc_buffer_find(edit rows: buffers, token: rows[at+7])
+		if now.claims!=1 or now.look!=rows[at+3] or rows[at+7]!=hints[3*i+2]: return false
+		var slot=i
+		if instance: slot=i/2
+		if slot<changed and (not instance or i%2==0):
+			if now.value!=9 or rows[at+5]!=9 or rows[at+9]!=1: return false
+			if gc_buffer_find(edit rows: buffers, token: rows[at+8]).value!=8: return false
+			for j in 0..<4:
+				if edits[slot*10+j]!=rows[at+j]: return false
+			if edits[slot*10+4]!=2 or edits[slot*10+5]!=as_u64(i) or edits[slot*10+6]!=5: return false
+			if edits[slot*10+7]!=as_u64(slot) or edits[slot*10+8]!=rows[at+7]: return false
+		else if now.value!=8 or rows[at+5]!=8: return false
+	return looks.cursor==looks.releases
+
+pub fn test_gc_frames_shared_refresh() -> bool:
+	facets fuel
+	var rows: FixedArray[u64, 20]=fixed_new()
+	var hints: FixedArray[u64, 6]=fixed_new()
+	var edits: FixedArray[u64, 20]=fixed_new()
+	var order: FixedArray[u32, 2]=fixed_new()
+	var log: FixedArray[u64, 16]=fixed_new()
+	var retired: FixedArray[u64, 2]=fixed_new()
+	if not gc_frames_whole(n: 2, changed: 1, instance: false, refuse: true, edit rows: rows.as_mut_slice(), edit hints: hints.as_mut_slice(), edit edits: edits.as_mut_slice().take_mut(0), edit order: order.as_mut_slice(), edit log: log.as_mut_slice(), edit retired: retired.as_mut_slice()): return false
+	return gc_frames_whole(n: 2, changed: 1, instance: false, refuse: false, edit rows: rows.as_mut_slice(), edit hints: hints.as_mut_slice(), edit edits: edits.as_mut_slice(), edit order: order.as_mut_slice(), edit log: log.as_mut_slice(), edit retired: retired.as_mut_slice())

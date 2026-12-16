@@ -21,6 +21,7 @@ def main():
     stage = c.work / "place"
     shutil.copytree(c.root, stage)
     shutil.copyfile(c.root.parent / "shared.lsrk", c.work / "shared.lsrk")
+    shutil.copytree(c.root.parent / "shared", c.work / "shared")
     c.evidence["owner_sha256"] = hashlib.sha256((stage / "owner.lsrk").read_bytes()).hexdigest()
 
     abi = c.work / "abi"

@@ -1,0 +1,58 @@
+// The scratch driver inserts the original ancestor walk and the declared
+// split CSS block verbatim. Project only the fields read by these blocks.
+mod exact_plan {
+    #[derive(Clone,Copy,PartialEq)]
+    pub enum RegionKind {Each,When}
+}
+use exact_plan::RegionKind;
+struct Region {kind:RegionKind,arm:Option<usize>}
+struct Arm {region:usize}
+#[derive(PartialEq,Clone,Copy)]
+struct RouteId(u32);
+struct Route {parent:Option<RouteId>}
+struct Split {route:RouteId,width:u32,min_width:u32,min_pane:u32,max_pane:u32}
+#[derive(Default)]
+struct Plan {regions:Vec<Region>,routes:Vec<Route>,route_splits:Vec<Split>}
+impl Plan {
+    fn arm(&self,region:usize)->Arm {Arm{region}}
+    fn region(&self,i:usize)->&Region {&self.regions[i]}
+}
+include!(env!("BOUNDARIES"));
+fn boundaries(){
+    for flags in [vec![true],vec![false],vec![true,true],vec![true,false],vec![false,true],vec![true;129]] {
+        let mut plan=Plan::default();
+        let mut words=vec![flags.len() as u32,0];
+        for (i,each) in flags.iter().copied().enumerate(){
+            plan.regions.push(Region{kind:if each{RegionKind::Each}else{RegionKind::When},arm:i.checked_sub(1)});
+            words.extend([i as u32,each as u32,0]);
+        }
+        words.extend([flags.len() as u32,0]);
+        let depth=ancestor(&plan,Some(flags.len()-1));
+        emit("instance_depths",&words,b"",format!("\0\x01[{depth}]").as_bytes());
+    }
+    for (pw,cw) in [(1u32,1u32),(u32::MAX-1,1),(u32::MAX,1),(u32::MAX,2),(u32::MAX,u32::MAX)] {
+        let plan=Plan{routes:vec![Route{parent:None},Route{parent:Some(RouteId(0))}],
+            route_splits:vec![Split{route:RouteId(0),width:pw,min_width:600,min_pane:0,max_pane:0},
+                              Split{route:RouteId(1),width:cw,min_width:900,min_pane:0,max_pane:0}],
+            ..Default::default()};
+        let words=[2,0,0,0,0,0,0,u32::MAX,0,0,0,0,0,1,1,0,2,0,pw,600,0,0,1,cw,900,0,0];
+        emit("split_style",&words,b"",declared(&plan,true,"").as_bytes());
+    }
+}
+
+fn part_vectors(){
+    for s in ["", "verdict='Accepted';","αverdict='Accepted';verdict='Accepted';","verdict='Refused';"]{
+        for on in [false,true]{
+            let mut answer=(s.len() as u32).to_le_bytes().to_vec();
+            answer.extend(((on && s.contains("verdict='Accepted';")) as u32).to_le_bytes());
+            answer.extend(wire_commit(on,s.into()).bytes());
+            emit("history_part",&[0,1,1,0,on as u32],s.as_bytes(),&answer);
+        }
+        for id in [1,2]{
+            let mut answer=(s.len() as u32).to_le_bytes().to_vec();
+            answer.extend(0u32.to_le_bytes());
+            answer.extend(wrap_init(&[(2,0)],id as usize,s.into()).bytes());
+            emit("history_part",&[1,1,1,0,id,2],s.as_bytes(),&answer);
+        }
+    }
+}

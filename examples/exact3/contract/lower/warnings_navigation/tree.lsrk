@@ -15,7 +15,11 @@ fn cl_wn_valid(w: Slice[u32], t: Slice[u8]) -> bool:
     let b=w[i+3]
     let n=w[i+4]
     if b>t.len or n>t.len-b: return false
+    if b<t.len and (t[b]&192)==128: return false
     if not cl_text(t.tail(b).take(n)): return false
+    if w[i]==30 or w[i]==36:
+      let link=w[i+5]
+      if link!=0 and (link%12!=0 or link>=w.len or w[link]!=78): return false
     parent=i
     i+=12
   return true

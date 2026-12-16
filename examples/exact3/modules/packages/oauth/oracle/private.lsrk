@@ -336,3 +336,24 @@ pub fn test_oa_expiry_limits() -> bool:
   if oa_expired(exp: low, now: low, leeway: -1): return false
   if not oa_expired(exp: low+1, now: low+1, leeway: -1): return false
   return not oa_expired(exp: low+2, now: low+1, leeway: -1)
+
+pub fn test_oa_public_bundle() -> bool:
+  var d: FixedArray[u8, 96]=fixed_new()
+  let low: i64=-9223372036854775807-1
+  let expected=b"{\"accessToken\":\"a\\\"b\\n\",\"expiresAtSecs\":-9223372036854775808}"
+  let n=oa_bundle(access: b"a\"b\n", expires: low, edit dst: d.as_mut_slice())
+  if n!=as_i64(expected.len): return false
+  if base_compare(a: d.as_slice().take(expected.len), b: expected)!=0: return false
+  for i in 0..<expected.len:
+    if oa_bundle(access: b"a\"b\n", expires: low, edit dst: d.as_mut_slice().take_mut(i))!=-1: return false
+  if oa_bundle(access: b"\xff", expires: 9, edit dst: d.as_mut_slice())!=-2: return false
+  if oa_bundle(access: b"a\"b\n", expires: low, edit dst: d.as_mut_slice().take_mut(expected.len))!=n: return false
+  let positive=b"{\"accessToken\":\"\",\"expiresAtSecs\":7}"
+  if oa_bundle(access: b"", expires: 7, edit dst: d.as_mut_slice())!=as_i64(positive.len): return false
+  return base_compare(a: d.as_slice().take(positive.len), b: positive)==0
+
+pub fn test_oa_bundle_utf8_precedence() -> bool:
+  var dst: FixedArray[u8, 24]=fixed_new()
+  let prefix=b"{\"accessToken\":"
+  if oa_bundle(access: b"\xff", expires: 0, edit dst: dst.as_mut_slice().take_mut(prefix.len-1))!=-1: return false
+  return oa_bundle(access: b"\xff", expires: 0, edit dst: dst.as_mut_slice().take_mut(prefix.len))==-2

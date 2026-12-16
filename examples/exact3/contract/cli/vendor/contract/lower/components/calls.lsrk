@@ -1,0 +1,124 @@
+// Action types are 2 (unspecialized) or 4 (a concrete parameter list).
+// Value captures are restricted to the reachable prop read set.
+@export_abi
+pub fn cl_components_declare(props: Slice[u32], slots, actions: u32, children, nested: bool, edit layout: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if layout.len<=props.len: return 2
+  var frame=slots!=0 or actions!=0 or children or nested
+  for i in 0..<props.len:
+    let capture=props[i]
+    if capture>5: return 5
+    var kind=capture&1
+    if capture>=2:
+      frame=true
+      kind=0
+      if capture>=4: kind=2
+    layout[1+i]=kind
+  layout[0]=0
+  if frame: layout[0]=1
+  return 0
+
+// Each body first reserves every reachable derive, then initializes
+// slots, patches derives, emits actions and finally visits the view.
+@export_abi
+pub fn cl_components_bodies(derives: Slice[u32], states, actions, key: u32, merge: bool, edit jobs: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if key>3: return 5
+  let count=as_u64(derives.len)*2+as_u64(states)+as_u64(actions)+1
+  if count>as_u64(jobs.len/2): return 2
+  var p: u32=0
+  for i in 0..<derives.len:
+    jobs[p]=1
+    jobs[p+1]=derives[i]
+    p+=2
+  for i in 0..<states:
+    jobs[p]=2
+    jobs[p+1]=i
+    p+=2
+  for i in 0..<derives.len:
+    jobs[p]=3
+    jobs[p+1]=derives[i]
+    p+=2
+  for i in 0..<actions:
+    jobs[p]=4
+    jobs[p+1]=i
+    p+=2
+  jobs[p]=5
+  jobs[p+1]=0
+  if (key&1)!=0: jobs[p+1]=1
+  else if merge: jobs[p+1]=2
+  return 0
+
+// Prop pairs are (name ID, capture kind). Argument name IDs preserve
+// duplicates. Emit missing arguments in order so earlier code errors win.
+// First word is a mask for slot fill, frame emission and use capture.
+@export_abi
+pub fn cl_components_use(props, args: Slice[u32], children, capture: bool, edit by_name: Slice[u32], edit jobs: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if props.len%2!=0: return CL_NONE
+  if jobs.len==0 or by_name.len<props.len/2: return CL_NONE
+  let visits=cl_expr_overrides(indices: args, edit values: by_name)
+  if visits!=as_u64(args.len)+as_u64(by_name.len): return CL_NONE
+  var flags: u32=0
+  if children: flags=3
+  if capture: flags=flags|4
+  var p: u32=1
+  for phase in 1..<3:
+    for i in 0..<props.len/2:
+      let kind=props[i*2+1]
+      if kind>2: return CL_NONE
+      if kind!=phase: continue
+      if jobs.len-p<3: return CL_NONE
+      let id=props[i*2]
+      if id>=by_name.len: return CL_NONE
+      let found=by_name[id]
+      jobs[p]=phase
+      jobs[p+1]=i
+      jobs[p+2]=found
+      p+=3
+      if kind==2: flags=flags|2
+    if phase==1:
+      if jobs.len-p<3: return CL_NONE
+      jobs[p]=0
+      jobs[p+1]=0
+      jobs[p+2]=0
+      p+=3
+  jobs[0]=flags
+  return p
+
+// The active definition may have ID zero. Keep presence separate.
+@export_abi
+pub fn cl_components_slot(active: bool, def, parent, arm, order: u32, edit row: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if not active: return 1
+  if row.len<4: return 2
+  row[0]=def
+  row[1]=parent
+  row[2]=arm
+  row[3]=order
+  return 0
+
+@export_abi
+pub fn cl_components_failure(code: u32, name, prop: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(data: name) or not cl_text(data: prop): return CL_NONE
+  if code==0: return cl_put(edit dst:, pos: 0, part: b"`children` is inlined away before lowering")
+  if code==1:
+    var pos=cl_put(edit dst:, pos: 0, part: b"component `")
+    pos=cl_put(edit dst:, pos:, part: name)
+    return cl_put(edit dst:, pos:, part: b"` was not inlined")
+  if code==5:
+    var pos=cl_put(edit dst:, pos: 0, part: b"`")
+    pos=cl_put(edit dst:, pos:, part: prop)
+    return cl_put(edit dst:, pos:, part: b"` is not an action in scope")
+  if code<2 or code>4: return CL_NONE
+  var n: u32=0
+  if code!=4: n=cl_put(edit dst:, pos: n, part: b"missing ")
+  if code!=2: n=cl_put(edit dst:, pos: n, part: b"action ")
+  n=cl_put(edit dst:, pos: n, part: b"prop `")
+  n=cl_put(edit dst:, pos: n, part: prop)
+  n=cl_put(edit dst:, pos: n, part: b"` on `")
+  n=cl_put(edit dst:, pos: n, part: name)
+  n=cl_put(edit dst:, pos: n, part: b"`")
+  if code==4: n=cl_put(edit dst:, pos: n, part: b" must name an action or `action(args)`")
+  return n

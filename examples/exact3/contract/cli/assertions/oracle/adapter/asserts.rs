@@ -4,7 +4,8 @@ pub(crate) fn eval_asserts(checked:&contract_types::Checked<'_>)->Result<(),Vec<
     let mut message=vec![0;128];
     let op=cli_k::cli_assert_step(0,0,0,false,&[],&[],&[],&mut state,&mut stack,&mut message).unwrap();
     assert_eq!(op,1);
-    let mut errors=Vec::new();
+    let mut headers=Vec::new();
+    let mut messages=Vec::new();
     let lowered=match contract_lower::compile_assert_plan(checked) {
         Ok(v)=>v,
         Err(es)=>{
@@ -19,7 +20,12 @@ pub(crate) fn eval_asserts(checked:&contract_types::Checked<'_>)->Result<(),Vec<
     loop {
         match op {
             100=>return Ok(()),
-            101=>return Err(errors),
+            101=>return Err(headers.chunks_exact(6).map(|row|{
+                CompileError{pass:["","assert"][row[0] as usize],
+                    id:["","assert-failed","assert-eval","assert-budget"][row[1] as usize].into(),
+                    message:std::mem::take(&mut messages[row[2] as usize]),
+                    span:lowered.as_ref().unwrap().1[row[3] as usize].span,file:None,related:Box::new([])}
+            }).collect()),
             _=>{}
         }
         let (plan,items)=lowered.as_ref().unwrap();
@@ -47,9 +53,9 @@ pub(crate) fn eval_asserts(checked:&contract_types::Checked<'_>)->Result<(),Vec<
                 }
             }
             4=>{
-                let id=["","assert-failed","assert-eval","assert-budget"][state[4] as usize];
-                let text=std::str::from_utf8(&message[..state[5] as usize]).unwrap();
-                errors.push(assert_err(id,text,item.span));
+                headers.resize(headers.len()+6,0);
+                assert!(cli_k::cli_report(1,state[4],state[2],messages.len() as u32,count as u32,&mut headers).unwrap());
+                messages.push(String::from_utf8(message[..state[5] as usize].to_vec()).unwrap());
             }
             _=>panic!("assert request {op}")
         }
