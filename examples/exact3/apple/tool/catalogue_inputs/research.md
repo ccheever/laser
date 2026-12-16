@@ -436,3 +436,67 @@ helpers and counting writer with the renderer and keeps the helpers
 private. The reader uses a private symbol prefix to avoid duplicate
 text functions during the native replay. All shared K modules are
 imported by name. The lead graph passed across 386 source files.
+
+## Package identities and settings failure
+
+[observed] The shared package finder selects a local root by name and
+accepts external packages by ID. K gives each package, node and edge
+an identity slot. Repeated packages write to the same slot, keeping
+the last hash. Rust keeps the hash bytes in a vector. The prior
+BTreeMap lookup is gone. Missing IDs retain MAX so an unused edge
+does not fail the job. The K test covers local and external IDs,
+a repeated package, a missing ID, an alias and a short output.
+
+[observed] The first new sample allowed a false success after failure
+to publish settings. I separated the publish step to accept a borrowed
+arena. A one-byte arena makes the push fail. The test checks the
+return value, unchanged row count and untouched destination. Repeating
+the original mutation now fails test_ci_settings_exhaustion in all
+three native arms. The unmodified six-case payload probe passes.
+A subsequent sweep removed the node ID sentinel guard. The metadata
+case now lends a node with ID MAX and requires refusal before the
+shared constructor. A record crossing the ABI can carry this value
+even though the constructor rules it out.
+
+[inferred] The package finder scans the package range for every ID.
+The job should build one index before projecting the three columns.
+The shared API needs a read-only lookup on a caller-owned table to
+reuse that index after a native call. Preserve the first slot for a
+duplicate ID and overwrite only its hash. Measure this separately
+from JSON parsing and the directory reads.
+
+## Paired baseline after publication
+
+[observed] Each row uses nine optimized pairs. Raw nanoseconds and
+process peak RSS in bytes are in oracle/pairs.json. The ranges are
+the minimum and maximum paired ratios. The time columns are separate
+medians in milliseconds. The ratio column takes the median after
+division within each pair. A second Rust run measures host variation.
+
+| Workload | K ms | Rust ms | Control ms | K / Rust | Range | K RSS | Rust RSS |
+| --- | ---: | ---: | ---: | ---: | --- | ---: | ---: |
+| jobs_for | 5.516 | 8.538 | 8.826 | 0.647 | 0.356–4.990 | 2,605,056 | 2,637,824 |
+| jobs_result | 16.091 | 8.642 | 8.712 | 1.862 | 0.395–2.050 | 2,768,896 | 2,752,512 |
+| one_directory | 142.112 | 12.626 | 13.391 | 7.783 | 4.991–15.956 | 3,227,648 | 2,949,120 |
+| recipe_batch | 1,125.707 | 76.236 | 47.253 | 15.596 | 11.804–33.513 | 3,604,480 | 2,981,888 |
+
+Each parser processes 67 inputs 20,000 times. The raw K parser reports
+a sentinel while the Rust parser pays for error construction. The
+linked Result comparison charges both for that work. The runner uses
+10,000 batches of 50 entries sharing a directory with eight jobs.
+An earlier mock allocated a new argument vector only in the K arm.
+Both arms now borrow the same arguments. Rust uses the original flag
+and file-name queries. K receives cuts and bytes, builds entries and
+checks request, reply and receipt order. The recipe comparison runs
+10,000 batches of 50 commands, alternating the two SDKs, including
+packing, sorting, selection and reconstruction. The controls share
+the same Rust code as their corresponding reference arms.
+
+[inferred] Input packing and per-ticket calls are candidates for
+profiling. The shared machine adds substantial variation. Neither
+parser establishes parity. Every runner and recipe pair favors Rust.
+These comparisons exclude Cargo, I/O and end-to-end discovery. Keep
+shipping Rust. The next integrated experiment should give entry and
+argument windows one lifetime across discovery and scheduling, then
+measure conversion and worker time separately. The lane excludes
+independent reviewers. No panel or adoption decision is claimed.
