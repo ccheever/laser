@@ -51,6 +51,17 @@ fn te_witness_native() {
         }
     }
     let styles=[exact_layout::TextStyle::default()];
+    // Adjacent fragments may have unrelated source coordinates.
+    let mut segments = crate::items::Items::default();
+    segments.push_text("a ", 99, 0);
+    segments.push_text(" b", 2, 0);
+    let collapsed = crate::whitespace::phase_one(&segments, &styles);
+    let mapped = std::ops::Range { start: 100, end: 3 };
+    assert_eq!(collapsed.text, "a b");
+    assert_eq!(collapsed.source(1), mapped);
+    let mut tagged = crate::items::Items::default();
+    tagged.push(ItemKind::Tab, mapped.clone(), 0);
+    assert_eq!(tagged.items()[0].source, mapped);
     let mut flow=crate::whitespace::phase_one(&crate::items::Items::plain("text"),&styles);
     assert!(matches!(flow.cell_kind(0), ItemKind::Text));
     values.push(flow.styles_valid(&styles)as u32);

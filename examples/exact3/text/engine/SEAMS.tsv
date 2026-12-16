@@ -19,6 +19,7 @@ Exclusions	callback	text/engine/src/lines.rs,text/engine/src/edit.rs	1811	publis
 Alignment.groups / by_inline	map	text/engine/src/lines/paint/alignment.rs,text/engine/src/lines/paint.rs	1657	published
 Pieces.indices / descendant_fragments	map	text/engine/src/lines/pieces.rs,text/engine/src/lines/paint.rs	1642	published
 bidi::Status / isolate links	map	text/engine/src/bidi.rs,text/engine/src/bidi/sequence.rs,text/engine/tests/unicode_conformance.rs	1414	adopted
+Independent source endpoints	map	text/engine/src/items.rs,text/engine/src/whitespace.rs	1130	published
 ParagraphState / CachedLine / Restart	object	text/engine/src/edit.rs,text/engine/src/edit/source.rs,text/engine/tests/inline_edits.rs	1117	published
 StyledSource.pieces	storage	text/engine/src/edit/source.rs,text/engine/src/edit.rs,text/engine/tests/inline_edits.rs	1117	published
 LineCursor / visitor	callback	text/engine/src/lines/walk.rs	751	published

@@ -55,12 +55,11 @@ range. No shared layout change is needed.
   [joint probe](oracle/call_probe.rs) calls glyphless_interval on Tab,
   four more kinds and the cell-to-item projection. It also replaces
   the public edge list with one containing the maximum native key.
-* Source endpoints are independent. A collapsed mapping of 100..3
-  must survive exactly. Keep the explicit row construction in the
-  flow owners for reversed pairs. The current shared constructors
-  require ordered ranges. A separate constructor for mapped endpoints
-  can keep their byte bounds and preserve callers that rely on
-  rejection. No shared signature changes in this merge.
+* Flow can now store a collapsed space or an authored tab with
+  source `100..3` using [mapped sources](shared/mapped_sources.lsrk).
+  The [probe](oracle/call_probe.rs) checks both Rust projections.
+  Keep the ordered constructors for callers with a single source.
+  The new operations preserve both offsets and the same row layouts.
 * [Layout requests](NEEDS.md#flow-and-layout) cover borrowed views,
   exact authored percentages, public edits and segmented positions.
 * [Bidi](bidi/NOTES.md) requested physical line counts. The lead counts
@@ -94,6 +93,7 @@ handles wide offsets and the open and resume queries. Supply the
 current edge count per borrow and read kind and paint only in phase 3.
 
 * Import [shared/flow.lsrk](shared/flow.lsrk) for `src/items.rs`, `src/whitespace.rs`. Use te_slot for the existing Cell projection, te_slots_append and te_slots_at for the ordered cell store, and te_slot_scalar, te_slot_place and te_slot_outside for predicates. The paint end walk now reads by K request, keeps a TeEndCursor and calls te_end_tick and te_end_finish in paint/ends.lsrk. This removes the host trim restoration and phase machine from lines/paint/ends.rs.
+* Import [shared/mapped_sources.lsrk](shared/mapped_sources.lsrk) for `src/items.rs`, `src/whitespace.rs`. Stage shared.lsrk, columns.lsrk and item_rows.lsrk beside it. Replace the direct columns.push in te_flow_seal with te_mapped_column_push and the direct rows.push in te_items_append with te_mapped_item_add. Use te_mapped_column_change for source and style edits. Retain the byte checks and the caller's payload tables.
 * Import [shared/columns.lsrk](shared/columns.lsrk) for `src/items.rs`, `src/whitespace.rs`. Use te_column_push to store complete cell ranges and styles, te_column_find for the byte lower bound and te_column_change to replace the projected source and style. The arena owns a dense projection. The compact optional layout remains a caller decision.
 * Import [shared/checkpoints.lsrk](shared/checkpoints.lsrk) for `src/whitespace.rs`. Replace Work polling with te_schedule, te_charge_poll and te_resume_poll. Drive the charged operation only when the poll returns ready. A pending poll retains the steps modulo 256 and resumes once without charging again. The release handle stays with layout.
 * Import [shared/item_rows.lsrk](shared/item_rows.lsrk) for `src/items.rs`, `src/whitespace.rs`. Use te_atomic_add to allocate a TeAtomicCell before te_item_add. The item arena uses the frozen TeItem fields and ItemKind tags. te_item_atomic resolves tag 4, refusing stale indices. Keep box payloads in the caller's box table.

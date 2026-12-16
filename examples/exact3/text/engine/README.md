@@ -26,6 +26,9 @@ the named shared files beside a consumer in scratch. The compiler
 requires sibling basenames. Each publication has a result in
 [checks.tsv](shared/checks.tsv). The check verifies the catalog against
 the group assignments, waiting paths, exports and sibling tests.
+For source pairs from different fragments, use the
+[mapped operations](EXPORTS.md#independent-source-endpoints).
+They preserve both coordinates while enforcing byte bounds.
 The paint end walk, bidi and CSS use seven shared modules in
 completed source files. Use the [caller contracts](EXPORTS.md#caller-contracts)
 for sibling dependencies, optional values and lifetime rules.

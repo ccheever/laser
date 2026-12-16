@@ -86,15 +86,20 @@ def check(run):
     shutil.copyfile(here/"paint/ends.lsrk",directory/"ends.lsrk")
     for target in ("native64","wasm32"):
         run(os.environ["LASER"],"check","siblings/ends.lsrk","--target="+target)
-    imports,tests = [],[]
+    # Each test runs independently during mutation checks. The aggregate
+    # needs just one import per symbol even when several suites use a row.
+    imports,tests = {},[]
     for p in sorted((here/"shared").glob("*_test.lsrk")):
         source=p.read_text()
         digests[p.name]=hashlib.sha256(source.encode()).hexdigest()
-        imports.extend(re.findall('^from .+$',source,re.M))
+        for line in re.findall('^from .+$',source,re.M):
+            module, names = line.split(" import ", 1)
+            imports.setdefault(module, {}).update(dict.fromkeys(names.split(", ")))
         tests.append(re.sub('^from .+$','',source,flags=re.M))
     assert len(imports) and len(tests)
     main=directory/"suite.lsrk"
-    main.write_text("\n".join(imports+tests))
+    header = [module+" import "+", ".join(names) for module,names in imports.items()]
+    main.write_text("\n".join(header+tests))
     laser=os.environ["LASER"]
     from test_report import checked
     arms = checked(run, laser, "siblings/suite.lsrk")
