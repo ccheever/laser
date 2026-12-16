@@ -52,6 +52,44 @@ fn artifact_vectors() {
         }
     }
     commands.extend(["bun test 'a b' && bun test ''", "cd a && bun test && bun test", "bun test || bun test", "bun test && bun test &&", "foo bun test && env A='a b' bun test a", "bun test \"a'b\" && bun test 'a^b!'"].map(String::from));
+    let shell_len=commands.len();
+    commands.extend(["cargo test --offline --manifest-path side/Cargo.toml -p member --lib first -- --exact",
+        "cargo test --manifest-path=side/Cargo.toml -- --help", "cargo test --manifest-path=side/Cargo.toml --doc",
+        "cargo test --manifest-path", "cargo test --manifest-path=-p","cargo test --manifest-path=",
+        "cargo test --manifest-path x --manifest-path y","cargo test --manifest-path 'a*'","cargo build --config=x",
+        "cargo test --target-dir t","cargo test --help","cargo test --list","cargo test -- --list","cargo test --no-run",
+        "cargo test -p --features --test=foo", "cargo clippy -p abc -- -D warnings", "cargo test --doc x -- --skip y",
+        "cargo test --tests selected","cargo test --bin tool -- --exact selected",
+        "env =123 cargo test", "a-b=2 cargo build","CARGO=x cargo build", "PATH=x cargo run", "cargo test --features a",
+        "cargo test --lib -- 'a b'", "cargo test -- A", "x='\"é' a=3 cargo test foo", "cargo run foo","echo cargo test",
+        "cargo test --target-dir=t","cargo test --manifest-path=x #ok", "cargo test 'a$b'"].map(String::from));
+    for word in ["-p", "--package","--package=", "--package=abc","-p=","-px","-p=x","p","--pack","--test","--test=one","--tests"] {
+        for (flag,short) in [("--package","-p"),("--test","--test")] {
+            let selected=option_values(&[word,"NEXT"],flag,short);
+            writeln!(output,"{}",serde_json::json!(["option",word,[flag,short,selected.first()]])).unwrap();
+        }
+    }
+    for cmd in &commands {
+        let parsed=parse(cmd).map(|c| serde_json::json!([c.words,c.args,c.env,c.manifest,c.build_only,c.run,c.workspace_test(),has_target_selector(&c.words),c.words.iter().any(|w|w=="--doc")]));
+        writeln!(output,"{}",serde_json::json!(["parse",cmd,parsed])).unwrap();
+        if parsed.is_some() {
+            let ws=if cmd.contains("manifest-path") {Some(Path::new("side"))} else {None};
+            writeln!(output,"{}",serde_json::json!(["key",cmd,[ws,Plan::key(cmd,ws)]])).unwrap();
+        }
+    }
+    for i in 0..48 {
+        let mut unit: crate::units::Unit=toml::from_str("check = 'cargo test --lib'\ngate = true\n").unwrap();
+        if i&1!=0 {unit.builds=Some(if i%5==0 {" "} else {"compiler"}.into())}
+        if i&2!=0 {unit.exclusive.push("build-directory".into())}
+        if i&4!=0 {unit.prepare=Some("cargo build".into())}
+        if i&8!=0 {unit.check="cargo build".into()}
+        if i&16!=0 {unit.workspaces.mismatched=true}
+        if i&32!=0 {unit.warm=true}
+        let flags=[unit.warm,unit.builds.is_some(),unit.builds.as_ref().is_some_and(|r|r.trim().is_empty()),!unit.exclusive.is_empty(),check_key(&unit).is_some(),unit.prepare.is_some(),false,false,i&8!=0,false,unit.workspaces.mismatched,i&2!=0,i&4!=0];
+        let answer=u32::from(undeclared(&unit))+2*u32::from(shared_writer(&unit))+4*u32::from(guard_declared(&unit));
+        writeln!(output,"{}",serde_json::json!(["policy",flags,answer])).unwrap();
+    }
+    commands.truncate(shell_len);
     for cmd in commands {
         if cmd.contains("bun") {
             writeln!(output,"{}",serde_json::json!(["chain",cmd,chained_bun_steps(&cmd)])).unwrap();

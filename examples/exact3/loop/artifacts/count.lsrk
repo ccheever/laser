@@ -1,3 +1,4 @@
+from "json.lsrk" import base_quote
 from "digest.lsrk" import base_sha256
 from "text.lsrk" import base_scalar, base_validate, base_whitespace, base_find, base_compare
 

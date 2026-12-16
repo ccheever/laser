@@ -13,7 +13,7 @@ def run(cmd, cwd=work, **env):
     p = subprocess.run(cmd, cwd=cwd, env=dict(os.environ, **env), text=True,
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     if p.returncode:
-        print(p.stdout[-4000:])
+        print(p.stdout[:1200],p.stdout[-1800:])
         raise RuntimeError(cmd)
     return p.stdout
 
@@ -44,12 +44,13 @@ def harvest():
     ev.write_text(ev.read_text().replace('pub(crate) fn refuse_empty_tests(', 'fn rust_refuse(')+'\n'+Path('oracle/capture.rs').read_text())
     capture=run(cargo+['evidence_tests::','--','--test-threads=1'],root,ART_VECTORS=str(work/'vectors.jsonl'))
     assert '11 passed' in capture, capture[-600:]
-    if mode=='record':
+    if mode in ('record','harvest'):
         shutil.copyfile(work/'vectors.jsonl', vectors)
     assert vectors.read_bytes()==(work/'vectors.jsonl').read_bytes()
 
-if mode in ('record','check'):
+if mode in ('record','check','harvest'):
     harvest()
+    if mode=='harvest': sys.exit()
 
 def lit(s):
     return 'b"'+''.join(chr(b) if 32<=b<127 and b not in [34,92] else '\\x%02x'%b for b in s.encode())+'"'
@@ -62,6 +63,40 @@ def stage():
 def tests(rows):
     result=[]
     for i,(op,s,n) in enumerate(rows):
+        if op=='option':
+            flag,short,value=n
+            answer='LO_ARTIFACTS_ABSENT' if value is None else 'LO_ARTIFACTS_GROW' if value=='NEXT' else str(((len(s)-len(value))<<32)+len(value))
+            result.append(f'fn test_lo_artifacts_option_{i}() -> bool:\n\treturn lo_artifacts_option(word: {lit(s)},flag: {lit(flag)},short: {lit(short)})=={answer}\n')
+            continue
+        if op=='policy':
+            labels='warm builds empty_reason exclusive key prepare shell alternate build opaque_build_prepare mismatched owns_build private_prepare'
+            args=','.join(k+': '+str(v).lower() for k,v in zip(labels.split(),s))
+            result.append(f'fn test_lo_artifacts_policy_{i}() -> bool:\n\treturn lo_artifacts_policy({args})=={n}\n')
+            continue
+        if op in ['parse','key']:
+            out=[f'fn test_lo_artifacts_{op}_{i}() -> bool:',
+                 '\tvar data: FixedArray[u8,512]=fixed_new()','\tvar rows: FixedArray[u64,128]=fixed_new()']
+            if op=='key':
+                path,value=n
+                out.append('\tvar dst: FixedArray[u8,512]=fixed_new()')
+                out.append(f'\tlet n=lo_artifacts_key(line: {lit(s)},workspace: {lit(path or "")},present: {str(path!=None).lower()},edit data: data.as_mut_slice(),edit rows: rows.as_mut_slice(),edit dst: dst.as_mut_slice())')
+                out.append(f'\treturn n=={len((value or "").encode())} and dst.as_slice().eq_at(0,{lit(value or "")})')
+            else:
+                out.append(f'\tlet ok=lo_artifacts_parse(line: {lit(s)},edit data: data.as_mut_slice(),edit rows: rows.as_mut_slice())')
+                if n is None:
+                    out.append('\treturn ok==0')
+                else:
+                    words,args,env,path,*bits=n
+                    out.append(f'\tif ok!=1 or rows[0]!={len(words)} or rows[1]!={len(args)} or rows[2]!={len(env)}: return false')
+                    for j,b in enumerate(bits):
+                        out.append(f'\tif rows[{4+j}]!={int(b)}: return false')
+                    if path is None: out.append('\tif rows[3]!=LO_ARTIFACTS_ABSENT: return false')
+                    else: out.append(f'\tif not lo_artifacts_is(data: data.as_slice(),span: rows[3],word: {lit(path)}): return false')
+                    for j,word in enumerate([v for pair in sorted(env.items()) for v in pair]+words+args):
+                        out.append(f'\tif not lo_artifacts_is(data: data.as_slice(),span: rows[{9+j}],word: {lit(word)}): return false')
+                    out.append('\treturn true')
+            result.append('\n'.join(out)+'\n')
+            continue
         if op=='chain':
             out=[f'fn test_lo_artifacts_chain_{i}() -> bool:',
                  '\tvar data: FixedArray[u8,1024]=fixed_new()','\tvar rows: FixedArray[u64,256]=fixed_new()',

@@ -33,3 +33,19 @@ pub(crate) fn directory(workspace: &Path) -> String {
 }''')
     build=root/'loop/build.rs'
     build.write_text(build.read_text().replace('fn main() {','fn main() {\n    println!("cargo:rustc-link-search=native='+str(work)+'");\n    println!("cargo:rustc-link-lib=static=art");'))
+    splice(path,'impl Cargo {','const CARGO_VALUE_FLAGS', 'impl Cargo { fn workspace_test(&self) -> bool { self.workspace_test } }')
+    path.write_text(path.read_text().replace('struct Cargo {','struct Cargo {\n    workspace_test: bool,'))
+    splice(path,'fn parse(text:', 'fn has_target_selector(', (src/'cargo.rs').read_text())
+    splice(path,'    pub fn key(', '    pub fn cacheable(', (src/'key.rs').read_text())
+    splice(path,'        self.native_cache = unit.', '    /// Whether ',"""
+        let mut flags = 0;
+        for r in unit.into_iter().flat_map(|u| &u.exclusive) {
+            flags |= art_abi::lo_artifacts_cache(r.as_bytes(),true).unwrap();
+        }
+        for r in resources {
+            flags |= art_abi::lo_artifacts_cache(r.as_bytes(),false).unwrap();
+        }
+        self.native_cache=flags&1!=0;
+        self.device_recipe=flags&2!=0;
+        self.carrier_cache=flags&4!=0;
+    }""")

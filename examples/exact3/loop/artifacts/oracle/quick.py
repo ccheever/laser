@@ -1,0 +1,27 @@
+"""Wasm comparison used as the first stage for each fault."""
+from pathlib import Path
+import os, shutil, subprocess, tempfile
+from hashlib import sha256
+
+def files():
+    return [Path(f) for f in Path('order').read_text().splitlines()]
+
+def fingerprint():
+    h=sha256(subprocess.check_output([os.environ['LASER'],'--version']))
+    for p in files()+sorted(Path('vendor/base').glob('*.lsrk'))+list(map(Path,['order','oracle/vectors.jsonl','oracle/quick.py','oracle/wasm.js'])):
+        h.update(str(p).encode()+b'\0'+sha256(p.read_bytes()).digest())
+    return h.hexdigest()
+
+def quick(source):
+    with tempfile.TemporaryDirectory() as tmp:
+        work=Path(tmp)
+        for f in Path('vendor/base').glob('*.lsrk'):
+            shutil.copyfile(f,work/f.name)
+        (work/'artifacts.lsrk').write_text(source)
+        subprocess.run([os.environ['LASER'],'build','artifacts.lsrk','--target=wasm32','--dev','--lean','-o','fault.wasm'],cwd=work,check=True,stdout=subprocess.DEVNULL)
+        return subprocess.run(['node','oracle/wasm.js',work/'fault.wasm'],capture_output=True,text=True,timeout=15)
+
+if __name__=='__main__':
+    p=quick('\n'.join(f.read_text() for f in files()))
+    if p.returncode: print(p.stderr[:1000])
+    raise SystemExit(p.returncode)

@@ -6,18 +6,18 @@
   "rung1": {
     "native": {
       "command": "laser build artifacts.lsrk --release --lean --json --emit-abi abi --static-lib libart.a",
-      "approved": 483,
-      "residual": 304
+      "approved": 983,
+      "residual": 741
     },
     "wasm": {
       "command": "laser build artifacts.lsrk --release --lean --json --target=wasm32 -o art.wasm",
-      "approved": 483,
-      "residual": 304
+      "approved": 983,
+      "residual": 741
     }
   },
   "rung2": {
     "command": "laser test replay.lsrk --json",
-    "vectors": 251,
+    "vectors": 454,
     "arms": 3,
     "oracle": "cargo test --offline --locked -p exact-loop --lib artifact_vectors",
     "refused": [
@@ -25,46 +25,78 @@
         "chain",
         "bun<2",
         "bun<3",
-        7
+        318
       ],
       [
         "evidence",
         "summary==1 or",
         "summary==4 or",
-        23
+        376
+      ],
+      [
+        "evidence",
+        "--lib --test --tests",
+        "--lib --test --xxxxx",
+        165
+      ],
+      [
+        "evidence",
+        "if not lo_artifacts_bun",
+        "if lo_artifacts_bun",
+        376
       ],
       [
         "steps",
         "c==35",
         "c==34",
-        7
+        305
       ],
       [
         "relative",
         "text[0]==47",
         "text[0]!=47",
-        14
+        53
       ],
       [
         "directory",
         "workspace\"",
         "workspacE\"",
-        22
+        52
       ],
       [
         "count",
         "total+=count.value",
         "total+=0",
-        42
+        0
+      ],
+      [
+        "parse",
+        "if run: rows[5]=1",
+        "if run: rows[5]=0",
+        146
+      ],
+      [
+        "key",
+        "s: b\"null\"",
+        "s: b\"none\"",
+        122
+      ],
+      [
+        "policy",
+        "if warm: undeclared=false",
+        "if warm: undeclared=true",
+        282
+      ],
+      [
+        "option",
+        "word[flag.len]==61",
+        "word[flag.len]!=61",
+        99
       ]
     ]
   },
   "rung3": {
     "claimed": false,
-    "dependents": 0,
-    "evidence_tests": {
-      "passed": 11,
-      "command": "bash check.sh adapter"
-    }
+    "dependents": 0
   }
 }

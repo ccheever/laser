@@ -57,3 +57,22 @@ The original unindexed stock run is in oracle/unindexed.log.
 An indexed target table and a measured comparison with the complete
 dispatch path are still needed before adoption. A local iterative
 parser suffices without a change to K.
+
+## Cargo commands and cache identity
+
+[observed] The shell lexer is shared with evidence. Cargo disables
+separator expansion, canonicalizes the manifest word after closing
+its shared byte view and inserts environment pairs in sorted order.
+The word table has nine header words plus one span per argument and
+two per distinct variable. The key uses snapshot 007 JSON quoting.
+The three test arms and the production Wasm ABI matched 454 vectors.
+The pinned Rust parser remains the oracle. The first direct graph
+build reported 983 approved and 741 residual checks per target.
+A wide end-to-end ownership claim would be premature while Rust
+still acquires targets and snapshots and drives child execution.
+
+[inferred] A shorter borrow ending at last use would save one saved
+manifest slot. The deferred append avoids any alias and needs only
+one index. Keep the existing lifetime rule until measurements justify
+a language change. The sorted insertion loop can cost quadratic time
+in assignment count. No integrated speed claim.
