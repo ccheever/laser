@@ -104,3 +104,28 @@ the last case in tests/routes.rs at the test replay level. The sole
 remaining partial file is src/state_work_tests.rs. Its private 64-bit
 size_of assertions measure Rust object layouts. There is no corresponding
 K operation. The package comparison keeps those assertions intact.
+
+## Clean rerun
+
+The reviewer ran out of disk space during the Cargo comparison. The
+new archive of 0e41744e03 completed the full check and the separate
+replay with RUST_TREE unset on macOS arm64. SHA-256 lists for all
+89 group files were identical before and after both commands.
+Linux x86-64 was unavailable. The runs used compiler 3214567e and
+the full comparison used Rust 1.100.1 at Exact3 fa6a2bcc.
+
+All 107 portable cases passed on the three test arms and Wasm.
+The 48 deliberate edits failed completed tests. The template sweep
+refused 68 of 89 edits with 21 documented survivors and zero timeouts.
+The full run matched one million generated writes and three length
+boundaries. All 86 assigned Rust tests passed on both sides and the
+5,011 ordered calls in 83 traces matched. The 15 omit-entry, 15
+altered-result, three adapter and one direct write controls all
+detected their faults.
+
+The unprobed package runs agreed on all 458 plan verdicts and all
+52 cost verdicts. The plan runs each passed 457 and failed only the
+stock census assertion with identical 16,499-byte output files. Rung
+3 remains blocked. The cost runs each passed 35 with 17 ignored.
+The mounted one-row heap reading was 154,800 bytes, 200 below the limit.
+See evidence.json and replay.json for individual commands and outcomes.
