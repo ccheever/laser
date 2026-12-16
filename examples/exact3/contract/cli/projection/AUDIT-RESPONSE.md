@@ -114,3 +114,19 @@ explained in [the ledger](mutation-survivors.tsv). The five unchanged
 writer files keep their [previous sweep and compiler pin](oracle/writer-sweep.json)
 as required by update 7. The new adapter substitution checks run
 independently of that sweep.
+
+The rerun on 3214567e rejected 57 of 60 changes. The retained writer
+sample on 335a4d45 rejected 49 of 50. The four survivors in the ledger
+preserve the answer. The independent set of eight targeted rebuilds
+rejected every fault, including all six survivors reported by the auditor.
+
+## Integration status
+
+The full driver exited 1. The declaration tests passed 41 of 41 with
+both the projection adapter and the combined K lexer and writers.
+The unfiltered suite recorded 117 named failures for the adapter and
+116 for Rust. Both overflowed the same small stack. Only the adapter
+failed `compile_cost` in this run. The [repeat measurements](research.md#notes-instruction-budget)
+show this check can fail in either workspace. The full engine suite
+stopped on a missing clipboard field in an unchanged fixture.
+[Coverage](coverage.csv) stays at rung 2.
