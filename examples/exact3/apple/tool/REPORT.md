@@ -1261,3 +1261,19 @@ The input writer identified two test blockers that depend on catalogue.rs.
 I added the root workspace projection and the three-stream artifact reader
 to SEAMS.tsv. The test files total 2,103 lines. Their writer has not
 credited either file. They remain untouched in the aggregate.
+
+## Catalogue retained, other groups released
+
+At 17:04 Pacific on December 15, commit 3ad8a18a36 opened controls and
+selection and marked all 33 other groups ready. Catalogue retains eight
+paths. The inventory audit still accounts for 274 files, 117,666 lines,
+34 groups and the original types hash. Both released groups already have
+their public types and implementations. The outstanding tests need platform
+fixtures. The root checker accepts controls/coverage.csv when supplied,
+checks both hook suites if a local one lands and isolates selection writes
+in a temporary checkout. A scratch handoff compared the six transformed
+controls rows, the unmodified aggregate and a failing local checker exit.
+
+The steering interruption stopped the 400-file build during selection and
+two mutation jobs before their final reports. No credit was taken for those
+partial runs. Both sweeps restarted from the beginning.

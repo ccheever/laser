@@ -11,6 +11,7 @@ import sys
 import tempfile
 
 import records
+from inventory import coverage_path
 import shared_checks
 import batch_probe
 import entry_probe
@@ -203,9 +204,21 @@ def integration_failures(record):
 
 def run_group(group, arguments, details=None):
     if group == "controls":
-        return subprocess.call([sys.executable, "-B", "oracle/check.py", *arguments])
-    if group in ("selection", "catalogue"):
+        original = subprocess.call([sys.executable, "-B", "oracle/check.py", *arguments])
+        if arguments == ["bench"] or not (ROOT / group / "check.sh").is_file():
+            return original
+        # Keep the original hook oracle when a writer adds a local suite.
+        local_args = ["build"] if arguments == ["build"] else []
+        local = run_copy(group, local_args, details)
+        if details is not None:
+            details.update(original_exit=original, controls_exit=local, controls_args=local_args)
+        return original or local
+    if group == "catalogue":
         return subprocess.call(["./check.sh", *arguments], cwd=ROOT / group)
+    return run_copy(group, arguments, details)
+
+
+def run_copy(group, arguments, details=None):
     # A group's own script can refresh that group's evidence. Never write
     # its checkout from the lead lane. Copy the shared files with it.
     with tempfile.TemporaryDirectory(prefix=group+"-", dir=WORK) as scratch:
@@ -218,7 +231,11 @@ def run_group(group, arguments, details=None):
         peer.mkdir()
         (peer/"snapshot").symlink_to(snapshots.resolve(), target_is_directory=True)
         env = os.environ.copy()
-        env.pop("AT_WORK", None)
+        if group == "selection":
+            # The original selection suite uses the controls Cargo overlay.
+            env["AT_WORK"] = str(WORK)
+        else:
+            env.pop("AT_WORK", None)
         # Pass AT_SDKROOT to the group. Only its native Laser calls
         # need the older linker stubs. AppKit tests use active Xcode.
         # Swift identifies a module by its cache path. Reusing the
@@ -268,11 +285,11 @@ def aggregate(rows):
     combined = []
     for item in rows:
         group = item["group"]
-        path = Path("coverage.csv") if group == "controls" else Path(group) / "coverage.csv"
+        path = coverage_path(group)
         local = {}
         if path.is_file():
             for row in csv.DictReader(path.read_text().splitlines()):
-                if group != "controls":
+                if path.parent == Path(group):
                     row["k_paths"] = " ".join(
                         (ROOT / group / p).resolve().relative_to(ROOT).as_posix()
                         for p in row["k_paths"].split())

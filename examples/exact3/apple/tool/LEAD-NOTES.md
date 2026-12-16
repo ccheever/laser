@@ -1,6 +1,6 @@
 # Apple tool integration
 
-The lead claimed selection after checking the coordinator branch. Its
+The lead retains catalogue. Controls and selection are open. Selection’s
 20 downstream groups may use the public names in PLAN.md. Group paths
 and the 97 layouts are frozen. The native and Wasm import probe passed
 for all 646 fields. Import the shared declarations by name. Do not fork
@@ -21,11 +21,23 @@ See PLAN.md for the edit syntax and publication rule.
 
 ## controls
 
+The 6 files are open for a controls writer. Start with the root
+coverage.csv and use paths relative to controls/ in a local replacement.
+Keep the existing hook exports and order. A controls/check.sh can add
+its own cases alongside the root hook oracle. Support build and full
+checks. The 3 remaining rows are gestures.rs, date_picker.rs and
+s2_textarea.rs. Their platform cases still need original app inputs.
+
 Both hook implementations have a differential replay and a native
 adapter. The typed table scanner consumes the unchanged plan reader.
 The public slice scanner also runs in Wasm. No shared layout change.
 
 ## selection
+
+The 11 files are open for a selection writer. Keep selection/order,
+the local coverage table and both check modes. The outstanding rows
+are selection_tests.rs and clock_selection.rs. Their registry and
+clock runs still need the platform fixtures described in coverage.csv.
 
 The source, link and ordinary registry queries accept Format 7 bytes directly.
 See at_selection_wire_sources, at_selection_wire_links,

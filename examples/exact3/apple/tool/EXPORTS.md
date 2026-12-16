@@ -278,3 +278,22 @@ result, including after a successful rename.
 ## Discovery byte storage
 
 `shared/discovery_bytes.lsrk` exports `AtDiscoveryBytes`, `at_discovery_bytes_new`, `at_discovery_bytes_add`, `at_discovery_bytes_find` and `at_discovery_bytes_release`. Byte ranges and slot counts survive ABI returns. Empty payloads have distinct slots. Stale generations, exhausted storage and invalid spans return UINT32_MAX. Failed appends leave byte and row loans unchanged. Release invalidates the job and clears the cursors.
+
+## Controls and selection handoff
+
+Use the original AtControlHooks, AtEmission, AtRequiredLinks and
+AtOriginCollection declarations from types.lsrk. No new layout is
+needed for either group. Keep the private implementations in the
+order files owned by the two writers.
+
+* controls/order provides at_emit_textarea_type, at_emit_control_hooks,
+  at_gesture_bridge_c_header and at_emit_pan. Pass the starting byte
+  offset and writable loan. A negative required end leaves the loan
+  unchanged. at_is_gesture_commit and at_plan_uses_gesture_commits take
+  one event or a borrowed event sequence.
+* selection/order provides at_selection_wire_sources,
+  at_selection_wire_links, at_selection_wire_registry and
+  at_selection_wire_diagnostic. Keep the Format 7 input alive until
+  the last result copy. See selection/README.md for the row buffers
+  and error tags. The at_selection_scan_required_links result feeds
+  at_selection_required_rows.
