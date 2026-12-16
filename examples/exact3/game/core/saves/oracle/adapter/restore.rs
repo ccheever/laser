@@ -1,6 +1,7 @@
         use crate::ks as k;
         let column_ids=saved_ids(schema.saved.len(),schema.saved.iter().map(|&s|schema.columns[s].id));
-        let resource_ids=saved_ids(schema.resources.len(),schema.resources.iter().map(|r|r.id));
+        let mut bindings=Scratch::<u32,32>::new(world.capabilities.len());
+        let mut unknown=None;
         let mut loaded=None;
         let mut relation=Vec::new();
         let mut state=k::GcSavesRestore::default();
@@ -37,19 +38,33 @@
                     4=>crate::hier::check(&world,&relation).map_err(|(entity,rule)|LoadError::Links{entity,rule})?,
                     5=>{
                         let entry=&p.resources[i];
-                        let slot=k::gc_saves_slot(&resource_ids,entry.id).unwrap() as usize;
+                        let slot=resource_slots[i] as usize;
                         let resource=schema.resources.get(slot).ok_or(LoadError::UnknownResource{id:entry.id})?;
                         if entry.digest.is_some() {return Ok(())}
                         if schema.content.contains(&slot) {return Err(LoadError::UnknownStorage{id:entry.id,storage:PACKED})}
                         let mut wire=Wire::default();
-                        entry.shape().evolved(&(resource.shape)(),entry.id,&mut wire)?;
-                        let r=&mut Reader::evolving(&p.resource_values[i],&wire);
-                        if r.bool()? {
-                            let value=(resource.decode)(r)?;
+                        let ty=(resource.shape)();
+                        entry.shape().evolved(&ty,entry.id,&mut wire)?;
+                        let raw=&p.resource_values[i];
+                        let sequence=byte_sequence(&ty);
+                        let stage=wire.is_empty() && (sequence || saved_width(&ty).is_some());
+                        let mut dst=Scratch::<u8,64>::new(if stage {raw.len()} else {0});
+                        let code=if stage {k::gc_saves_unpack(entry.id,sequence,raw,&mut dst).unwrap()} else {5};
+                        let r=&mut Reader::evolving(if code==5 {raw} else {&dst},&wire);
+                        let present=match code {
+                            0|1=>{r.take(1)?;code==1},
+                            2=>return Err(DecodeError::End{at:0}.into()),
+                            3=>return Err(DecodeError::Invalid{at:0,what:"a bool"}.into()),
+                            4=>return Err(DecodeError::Invalid{at:1,what:"the end of the value"}.into()),
+                            5=>r.bool()?,
+                            _=>unreachable!(),
+                        };
+                        let value=present.then(||(resource.decode)(r)).transpose()?;
+                        r.finish()?;
+                        if let Some(value)=value {
                             let revision=world.store.mark();
                             world.resources.set(slot,value,revision);
                         }
-                        r.finish()?;
                     }
                     6=>{
                         let outbox=world.outbox.get_mut();
@@ -58,14 +73,20 @@
                         outbox.digest=p.digest;
                     }
                     7=>{
-                        let name=p.capabilities[i].0;
-                        if !world.capabilities.iter().any(|c|k::gc_saves_name(name.as_bytes(),c.name().as_bytes()).unwrap()) {
-                            return Err(LoadError::UnknownCapability{name:name.into()})
+                        if i==0 {
+                            let (keys,saved)=name_loan(p.capabilities.iter().map(|c|c.0));
+                            let (labels,hooks)=name_loan(world.capabilities.iter().map(|c|c.name()));
+                            let first=k::gc_saves_bind(&saved,&keys,&hooks,&labels,&mut bindings).unwrap();
+                            assert!(first as usize<=saved.len());
+                            unknown=Some(first as usize);
+                        }
+                        if unknown==Some(i) {
+                            return Err(LoadError::UnknownCapability{name:p.capabilities[i].0.into()})
                         }
                     }
                     8=>{
                         let capability=&mut world.capabilities[i];
-                        let named=p.capabilities.iter().find(|c|k::gc_saves_name(c.0.as_bytes(),capability.name().as_bytes()).unwrap());
+                        let named=p.capabilities.get(bindings[i] as usize);
                         let mut r=Reader::new(named.map_or(&[],|c|c.1));
                         capability.load(&mut r)?;
                         r.finish()?;

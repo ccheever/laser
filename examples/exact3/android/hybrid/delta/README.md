@@ -42,6 +42,15 @@ stale animation rows too. A short count of all ones discards the
 draft. Strings are already UTF-8 by contract. Their lengths count
 bytes, including embedded zeroes.
 
+## Session storage
+
+The [frame API](../EXPORTS.md#frame-bytes) controls the draft.
+The Rust adapter retains a byte loan and a three-word header.
+K requests any growth and rejects nested or excessive completions.
+A direct writer receives only its reservation. Feature writers that
+still expect a Vec produce an independent section first. K copies and
+commits the section. Only the completed prefix can reach flight.
+
 ## Boundaries
 
 Rust still gathers IDs from the snapshot, reads the engine test-ID
@@ -63,16 +72,16 @@ paired timings of 200,000 length-prefixed UTF-8 writes. Use the root
 
 The implementation spans 444 K lines in six files. Replay and
 boundary checks use 461 K lines. The temporary
-adapter has 361 Rust lines. Observers, boundaries and the seeded
+adapter has 433 Rust lines. Observers, boundaries and the seeded
 generator add 178 Rust lines. Setup and scratch-package substitutions
-use 170 Python lines and the launcher uses ten shell lines. The
+use 189 Python lines and the launcher uses ten shell lines. The
 common driver and generated bindings are separate.
 
 The group check captured 14,363 observations and replayed 2,579
 distinct inputs in 16 cases on all three builds and in the Wasm
 trace. The seeded comparison passed a million strings including
 27,040 empty and 785,574 containing a zero byte, plus a million
-colour words. The adapter refused all 19 early returns. The tests
+colour words. The adapter refused all 24 early returns. The tests
 rejected all 20 directed changes and 129 of 130 sampled edits.
 The remaining comparison follows an early return on equality.
 See [evidence.json](evidence.json) and the [sample review](mutation-survivors.tsv).

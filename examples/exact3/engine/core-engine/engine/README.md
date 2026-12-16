@@ -10,12 +10,11 @@ to time the posted event ring.
 
 ## Ownership
 
-* The engine retains one zeroed pair of u32 words per input ring. K
-  assigns and releases slots. The Rust bridge owns the typed event in
-  each occupied slot. Grant zero indicates full on push and empty on
-  pop. The u32 maximum indicates invalid storage. A grant from 1 to 16
-  must be filled before the next operation. Read a live grant by offset
-  with ce_queue_at. On teardown drain in FIFO order.
+* The joined engine uses the [typed input ring](../EXPORTS.md). K owns
+  admission, logical positions, descriptor fields and release. The host
+  retains Event, Arrival and ArmedDeadline payloads by one-based slot.
+  The two-word grant interface remains for the standalone state worker
+  and earlier queue trace.
 * A lifecycle wrapper retains 68 u64 words. The first four contain the
   suspended and presented flags, number of viewport samples and count
   of pending events ahead of them. Each of the sixteen four-word rows

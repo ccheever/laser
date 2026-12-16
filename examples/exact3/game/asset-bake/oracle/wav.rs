@@ -12,7 +12,11 @@ fn decode(data: &[u8]) -> Result<Sound, String> {
             let pcm: Vec<_> = sound.samples.iter().flat_map(|s| s.to_le_bytes()).collect();
             println!("wav {} {} {} {}", sound.rate, sound.channels, hex(data), hex(&pcm));
         }
-        Err(msg) => println!("wav 0 0 {} {}", hex(data), hex(msg.as_bytes())),
+        Err(msg) => {
+            println!("wav 0 0 {} {}", hex(data), hex(msg.as_bytes()));
+            let e=exact_game_asset_bake::facts::wav_facts(data).err().unwrap();
+            println!("facterror 4 0 {} {} {}",hex(msg.as_bytes()),hex(e.message.as_bytes()),hex(e.fix.as_bytes()));
+        }
     }
     result
 }

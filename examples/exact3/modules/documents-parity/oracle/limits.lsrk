@@ -60,7 +60,8 @@ pub fn test_doc_decode_limits() -> bool:
   if doc_u64(s: b"18446744073709551616",at: 0,edit words: row.as_mut_slice(),slot: 0): return false
   if doc_u64(s: b"01",at: 0,edit words: row.as_mut_slice(),slot: 0): return false
   if doc_field(s: b"{\"0123456789012345678901234567890123456789\":3}",obj: 0,key: b"0123456789012345678901234567890123456789")!=44: return false
-  return doc_parse_policy(b"[\"none\",true]x")==DOC_BAD and doc_parse_policy(b"[\"none\",true]")==7
+  var scratch: FixedArray[u8,32]=fixed_new()
+  return doc_parse_policy(s: b"[\"none\",true]x",edit stack: scratch.as_mut_slice())==DOC_BAD and doc_parse_policy(s: b"[\"none\",true]",edit stack: scratch.as_mut_slice())==7
 
 @export_abi
 pub fn test_doc_manifest_limits() -> bool:
@@ -261,7 +262,7 @@ pub fn test_doc_json_eof() -> bool:
   var text: FixedArray[u8,128]=fixed_new()
   if not doc_u64(s: b"9",at: 0,edit words: row.as_mut_slice(),slot: 0): return false
   if doc_decode(s: b"[1,\"x\",null,{\"Posix\":[0,0]}]",edit row: row.as_mut_slice(),edit text: text.as_mut_slice()): return false
-  if doc_parse_policy(b"[\"complete\",0]")!=DOC_BAD: return false
+  if doc_parse_policy(s: b"[\"complete\",0]",edit stack: text.as_mut_slice())!=DOC_BAD: return false
   if doc_number_end(s: b"0",at: 0)!=1: return false
   if as_u32(doc_scan(b"{\"a\""))!=2 or as_u32(doc_scan(b"{\"a\":"))!=1: return false
   if doc_pos(s: b"[1",obj: 0,key: b"version")!=DOC_BAD: return false
@@ -277,3 +278,46 @@ pub fn test_vendor_scalars() -> bool:
   if base_validate(b"\xc2\x80")!=2 or base_validate(b"\xe0\x80\x80")==3: return false
   if base_row(data: b"\x01\x00\x00\x02",stride: 4,x: 0)!=0: return false
   return base_kind(65)==1
+
+@export_abi
+pub fn test_doc_deep_policy() -> bool:
+  facets no_gc, fuel
+  var scratch: FixedArray[u8,512]=fixed_new()
+  var bytes: FixedArray[u8,512]=fixed_new()
+  let dst=bytes.as_mut_slice()
+  var p=doc_put(edit dst:,p: 0,s: b"{\"v\":")
+  for i in 0..<200:
+    dst[p]=91
+    p+=1
+  for i in 0..<200:
+    dst[p]=93
+    p+=1
+  p=doc_put(edit dst:,p:,s: b",\"ios_protection\":\"none\",\"exclude_from_icloud_backup\":false}")
+  if doc_parse_policy(s: dst.take(p),edit stack: scratch.as_mut_slice().take_mut(200))!=DOC_BAD: return false
+  return doc_parse_policy(s: dst.take(p),edit stack: scratch.as_mut_slice().take_mut(201))==3
+
+@export_abi
+pub fn test_doc_protection_labels() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,128]=fixed_new()
+  let dst=buf.as_mut_slice()
+  for tag in 0..<4:
+    let n=doc_protection_name(tag:,edit dst:)
+    if doc_protection_name(tag:,edit dst: dst.take_mut(n-1))!=DOC_BAD: return false
+    if doc_protection_name(tag:,edit dst: dst.take_mut(n))!=n: return false
+    if doc_protection_tag(dst.take(n))!=tag: return false
+  if doc_protection_tag(b"None")!=DOC_BAD: return false
+  if doc_parse_policy(s: b"[\"None\",false]",edit stack: dst)!=DOC_BAD: return false
+  if doc_protection_name(tag: 4,edit dst:)!=DOC_BAD: return false
+  return doc_policy(tag: 4,excluded: false,edit dst:)==DOC_BAD
+
+@export_abi
+pub fn test_doc_field_bounds() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,8]=fixed_new()
+  var row: FixedArray[u64,7]=fixed_new()
+  let dst=buf.as_mut_slice()
+  if doc_unquote(s: b"\"\\u0080\"",start: 0,edit dst:)!=2 or not dst.eq_at(0,b"\xc2\x80"): return false
+  if doc_field(s: b"{x :1,\"n\":2}",obj: 0,key: b"n")!=DOC_BAD: return false
+  if doc_field(s: b"{\"x\":1 ;\"n\":2}",obj: 0,key: b"n")!=DOC_BAD: return false
+  return not doc_decode(s: b"[1,\"\",false,{\"LinuxXdgPortal\":[0]}]",edit row: row.as_mut_slice(),edit text: dst)

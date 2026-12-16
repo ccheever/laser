@@ -1,0 +1,76 @@
+from "types.lsrk" import AppleLabel, AppleMetrics, AppleMeasure, AppleSpan
+from "labels.lsrk" import apple_shared_label_insert, apple_shared_label_find, apple_shared_measure_append
+
+@export_abi
+pub fn test_apple_labels() -> bool:
+	facets fuel
+	var rows: Arena[AppleLabel]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	var answers: Arena[AppleMetrics]=arena_new(0)
+	var text: FixedArray[u8, 257]=fixed_new()
+	var m=AppleMetrics(width: 0, height: 0, baseline: 0)
+	if apple_shared_label_insert(edit rows:, edit data:, edit answers:, text: text.as_slice(), paragraph: 0, offer: 0, width: 0, answer: m): return false
+	if apple_shared_label_insert(edit rows:, edit data:, edit answers:, text: b"abc", paragraph: 0, offer: 3, width: 0, answer: m): return false
+	m.height=2139095040
+	if apple_shared_label_insert(edit rows:, edit data:, edit answers:, text: b"abc", paragraph: 0, offer: 1, width: 0, answer: m): return false
+	m.height=0
+	m.width=4290772992
+	if apple_shared_label_insert(edit rows:, edit data:, edit answers:, text: b"abc", paragraph: 0, offer: 1, width: 0, answer: m): return false
+	m.width=0
+	m.baseline=4286578688
+	if apple_shared_label_insert(edit rows:, edit data:, edit answers:, text: b"abc", paragraph: 0, offer: 1, width: 0, answer: m): return false
+	m.baseline=0
+	if not apple_shared_label_insert(edit rows:, edit data:, edit answers:, text: b"abc", paragraph: 1, offer: 0, width: 0, answer: m): return false
+	if apple_shared_label_find(rows:, data:, text: b"abc", paragraph: 1, offer: 0, width: 2147483648)!=0: return false
+	if apple_shared_label_find(rows:, data:, text: b"abc", paragraph: 1, offer: 1, width: 0)!=1: return false
+	if apple_shared_label_find(rows:, data:, text: b"abc", paragraph: 2, offer: 0, width: 0)!=1: return false
+	if apple_shared_label_find(rows:, data:, text: b"abc", paragraph: 1, offer: 0, width: 1065353216)!=1: return false
+	if apple_shared_label_find(rows:, data:, text: b"ab", paragraph: 1, offer: 0, width: 0)!=1: return false
+	if apple_shared_label_find(rows:, data:, text: b"abd", paragraph: 1, offer: 0, width: 0)!=1: return false
+	for i in 1..<8:
+		m.width=i
+		if not apple_shared_label_insert(edit rows:, edit data:, edit answers:, text: b"abc", paragraph: i, offer: 1, width: 0, answer: m): return false
+	if apple_shared_label_find(rows:, data:, text: b"abc", paragraph: 1, offer: 0, width: 0)!=0: return false
+	if apple_shared_label_find(rows:, data:, text: b"abc", paragraph: 6, offer: 1, width: 44)!=6: return false
+	m.width=44
+	if not apple_shared_label_insert(edit rows:, edit data:, edit answers:, text: text.as_slice().take(256), paragraph: 7, offer: 2, width: 7, answer: m): return false
+	if apple_shared_label_find(rows:, data:, text: b"abc", paragraph: 1, offer: 0, width: 0)!=8: return false
+	if apple_shared_label_find(rows:, data:, text: text.as_slice().take(256), paragraph: 7, offer: 2, width: 9)!=0: return false
+	return rows.len==8 and data.len==2048 and answers.len==8 and answers.at(0).width==44 and rows.at(7).answer==1 and rows.at(0).len==256
+
+@export_abi
+pub fn test_apple_label_refusal() -> bool:
+	facets fuel
+	var rows: Arena[AppleLabel]=arena_new(0)
+	var tiny: Arena[AppleLabel]=arena_new(1)
+	var data: Arena[u8]=arena_new(0)
+	var limited: Arena[u8]=arena_new(128)
+	var answers: Arena[AppleMetrics]=arena_new(0)
+	var full: Arena[AppleMetrics]=arena_new(1)
+	let m=AppleMetrics(width: 1, height: 2, baseline: 3)
+	if apple_shared_label_insert(edit rows:, edit data: limited, edit answers:, text: b"x", paragraph: 1, offer: 0, width: 0, answer: m): return false
+	if limited.len!=0 or rows.len!=0 or answers.len!=0: return false
+	if apple_shared_label_insert(edit rows: tiny, edit data:, edit answers:, text: b"x", paragraph: 1, offer: 0, width: 0, answer: m): return false
+	if data.len!=0 or tiny.len!=0 or answers.len!=0: return false
+	if apple_shared_label_insert(edit rows:, edit data:, edit answers: full, text: b"x", paragraph: 1, offer: 0, width: 0, answer: m): return false
+	return data.len==0 and rows.len==0 and full.len==0
+
+@export_abi
+pub fn test_apple_measure_slab() -> bool:
+	facets fuel
+	var req=AppleMeasure(callback: 9, runs: 0, count: 0, width_kind: 1, width: 0, height_kind: 2, height: 0, paragraph: 3)
+	var spans: Arena[AppleSpan]=arena_new(0)
+	var tiny: Arena[AppleSpan]=arena_new(1)
+	var bytes: Arena[u8]=arena_new(0)
+	var short: Arena[u8]=arena_new(2)
+	if apple_shared_measure_append(edit request: req, edit spans: tiny, edit bytes:, text: b"abc") or bytes.len!=0: return false
+	if apple_shared_measure_append(edit request: req, edit spans:, edit bytes: short, text: b"abc") or short.len!=0: return false
+	if not apple_shared_measure_append(edit request: req, edit spans:, edit bytes:, text: b"ab"): return false
+	if not apple_shared_measure_append(edit request: req, edit spans:, edit bytes:, text: b""): return false
+	if not apple_shared_measure_append(edit request: req, edit spans:, edit bytes:, text: b"c"): return false
+	if req.count!=3 or spans.len!=3 or bytes.len!=3 or bytes.at(2)!=99 or bytes.at(0)!=97: return false
+	if spans.at(1).start!=2 or spans.at(1).len!=0 or spans.at(2).start!=2 or spans.at(2).len!=1: return false
+	req.runs=1
+	if apple_shared_measure_append(edit request: req, edit spans:, edit bytes:, text: b""): return false
+	req.runs=4
+	return not apple_shared_measure_append(edit request: req, edit spans:, edit bytes:, text: b"")

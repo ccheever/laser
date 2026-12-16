@@ -1,3 +1,5 @@
+from "index.lsrk" import StKey
+
 // Description and rows are separately length-prefixed hash inputs.
 @export_abi
 pub fn st_digest(description: u64, rows: Slice[u8]) -> u64:
@@ -12,7 +14,11 @@ pub fn st_digest(description: u64, rows: Slice[u8]) -> u64:
 pub fn st_emitting(own: Slice[u8], ends, edges: Slice[u32], edit memo: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	if own.len!=ends.len or memo.len!=own.len: return false
-	var stack: Arena[u32]=arena_new(0)
+	return st_emit_walk(own:, ends:, edges:, edit memo:, budget: 0)
+
+fn st_emit_walk(own: Slice[u8], ends, edges: Slice[u32], edit memo: Slice[u8], budget: u32) -> bool:
+	facets no_gc, fuel
+	var stack: Arena[u32]=arena_new(budget)
 	var progress: Arena[u32]=arena_new(0)
 	var start: u32=0
 	for i in 0..<own.len:
@@ -131,3 +137,35 @@ pub fn st_bake_charge(amount, ceiling: u64, unchecked: bool, edit total: Slice[u
 	if proposed>ceiling and not unchecked: return 2
 	total[0]=proposed
 	return 0
+
+// Each row projects a key range and the exclusive end of its value.
+// Write the column in ID order and the inverse authored permutation.
+// All row and buffer checks precede publication.
+@export_abi
+pub fn st_table(pool: Slice[u8], rows: Slice[StKey], values: Slice[u8], edit ids: Slice[u64], edit rank: Slice[u32], edit keys: Slice[u64], edit starts: Slice[u32], edit order: Slice[u32], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let n=rows.len
+	if ids.len!=n or rank.len!=n or keys.len!=n: return false
+	if starts.len!=n or order.len!=n or dst.len<values.len: return false
+	var past: u64=0
+	for i in 0..<n:
+		let r=rows[i]
+		if r.at>r.past or r.past>pool.len: return false
+		if r.major<past or r.major>as_u64(values.len): return false
+		past=r.major
+		ids[i]=gd_fnv1a(pool.tail(r.at).take(r.past-r.at))
+	if past!=as_u64(values.len): return false
+	if not base_sort64(keys: ids, edit p: rank): return false
+	var cursor: u32=0
+	for i in 0..<n:
+		let source=rank[i]
+		keys[i]=ids[source]
+		order[source]=i
+		starts[i]=cursor
+		var begin: u32=0
+		if source!=0: begin=as_u32(rows[source-1].major)
+		let end=as_u32(rows[source].major)
+		for j in begin..<end:
+			dst[cursor]=values[j]
+			cursor+=1
+	return true

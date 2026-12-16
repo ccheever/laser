@@ -1,0 +1,30 @@
+from "sign_bundle.lsrk" import XcliSignBundle, xcli_sign_bundle, xcli_sign_request, xcli_sign_complete
+
+pub fn test_sign_options() -> bool:
+	facets fuel
+	for i in 0..<4:
+		var s=xcli_sign_bundle(unsigned: i>=2,macos: (i&1)!=0)
+		if s.state!=0: return false
+		if i<2 and s.choice!=2-i: return false
+		if i>=2 and s.choice!=0: return false
+		if xcli_sign_request(edit s:)!=(i==1): return false
+		if xcli_sign_request(edit s:): return false
+		if i!=1 and s.state!=0: return false
+		if i==1 and s.state!=1: return false
+	return true
+
+pub fn test_sign_replies() -> bool:
+	facets fuel
+	for i in 0..<6:
+		var s=xcli_sign_bundle(unsigned: false,macos: true)
+		if not xcli_sign_request(edit s:): return false
+		if xcli_sign_complete(edit s:,reply: i)!=(i>=1 and i<=3): return false
+		if i==0 or i>=4:
+			if s.state!=1: return false
+		else if s.state!=i+1: return false
+		if xcli_sign_request(edit s:): return false
+	return true
+
+@export_abi
+pub fn xcli_test_sign() -> bool:
+	return test_sign_options() and test_sign_replies()

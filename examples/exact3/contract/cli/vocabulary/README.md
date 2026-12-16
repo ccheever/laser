@@ -35,9 +35,16 @@ views into constant tables hold byte ranges and never retain a loan.
 | recipes::{RECIPES,PATTERNS} | CLI_RECIPES, CLI_PATTERNS | immutable guide tables |
 | recipes::{recipe,pattern} | cli_recipe, cli_pattern | basename, aliases, summary and source views |
 
-Rust tests retain their fixture helpers. docs::Block, documents, blocks,
-patterns and assemble are test inputs for driver, runner, Forma and parser
-checks. The oracle and thin adapter are scaffolding excluded from coverage.
+Rust tests retain their fixture helpers. The independent docs replay
+compiles the original documents, blocks and patterns functions. K owns
+an arena of CliVDocBlock rows for the pinned LF corpus. A sibling borrows
+those rows for nearest-contract and design lookups within a section.
+The replay compares lines, info strings, bodies, check markers, both
+preceding bodies and the full starter sources. Rust still assembles
+the marked app and invokes the compiler, Forma checks and runner.
+The entries replay scans every K recipe for all five retired terms.
+Its comparator reads the terms from the original Rust test. These are
+fixture checks, with no claim of a general Markdown parser.
 
 ## Calling the library
 
@@ -81,6 +88,21 @@ unit tests. K selects the sections and computes the content.
 | 6 | Part name and call pairs |
 | 7 | Title, rule, fence language and source for each example |
 
+The unit tests also require static references and separate lists.
+`cli_vocab_views` emits u32 words. Kind 0 returns the rules range, 1
+returns three lists per tag row and 2 returns name, title, alias list
+and answer per concept. Each range is a half-open byte pair into the
+original static card.md or concepts.md. Lists start with their count.
+K stores the origins, selects the ranges and tokenizes the lists.
+The Rust test adapter borrows the original constants for the lifetime
+of those references. Refresh origins when either source changes.
+
+`cli_vocab_fields` returns override pairs in key order (0), standard
+calls (1), one intrinsic line (2) or steps (3). Fields except the single
+intrinsic line end in NUL. K performs the sort using a 29-element
+index array sized for the pin. Rust converts fields to the test types.
+No cache, map reconstruction or display-line parsing remains there.
+
 Private indexes store little-endian u32 offsets followed by bytes. The
 first offset gives the end of the index. A final sentinel bounds the last
 field. The catalogue lists 669 attributes and carries nine additional
@@ -88,6 +110,36 @@ spellings for direct lookup. Its 256 style rows use one-byte references.
 One u64 tracks 50 concepts and two track 71 recipes during a text command.
 The bounds suite checks these limits. A larger schema needs wider indexes
 before importing another snapshot.
+
+## Compiler calls in the test adapter
+
+The four public Rust calls used here are compile, compile_path_all,
+compile_path_source_all and compile_path_all_warned. The scratch
+adapter loans their arguments to `cli_v_compile_turn`. K selects
+shared kinds 0, 3, 4 and 5 respectively. oracle/turns.py stages
+shared.lsrk, shared/compile_call.lsrk and shared/diagnostics.lsrk
+unchanged next to compile.lsrk and links it separately.
+
+The path and source are u32 lease IDs. The absent ID is 0xffffffff.
+Pass the warned and mapped flags, previous (stage, value, map)
+triples, final error and warning loans, the syntax refusal flag and
+a destination of at least nine words. Each error has six IDs in
+shared order. A warning adds its rank. K resumes the call, builds
+the ranked warning and diagnostic arenas and writes a prefix.
+The first nine words give stage, mapped, surfaces, warned, source,
+plan, map, error count and warning count. Six words per published
+error then warning follow. Return values are the total word count,
+-1 for insufficient storage or -2 for an invalid request. Discard
+the whole destination on failure.
+
+Stages 10–19 name one external producer to run before calling back.
+Stage 0 publishes a plan. Stage 1 publishes a refusal. Keep payloads
+and the file and span leases live until the last row has been read.
+The adapter still needs Rust producers for parsing and lowering.
+The isolated observer compares plan bytes, source maps, full errors
+and warnings with the original public functions. It checks the stage
+sequence and detects a skipped call, a stock substitution and a
+changed diagnostic ID separately for each test file.
 
 ## Build and reproduce
 
@@ -99,7 +151,7 @@ tests. `./check.sh differential` runs the independent stages alone.
 `./check.sh bench` prints alternating raw optimized measurements.
 
 The source order is in oracle/command_replay.py and oracle/stage.py.
-The join copies base snapshot 006, checks vendor files against the
+The join copies base snapshot 007, checks vendor files against the
 syntax and lower ports, converts their leading two-space indentation to
 tabs and joins helpers sharing private state. A K-only build needs no
 Exact3 Rust checkout. With the Cargo target directory already set, run
@@ -118,14 +170,19 @@ merged order. The stock and adapted integration runs use a disposable
 workspace and local Git index. The capture executable logs arguments,
 then replaces itself with the real CLI so descriptors and exit behavior
 are preserved. Missing tests after an abort are run separately. No
-retries erase the failed target. See research.md for evidence limits.
+retries erase the failed target. A second pass invokes each assigned
+test by exact name. The evidence links each observed vocabulary argv
+to a zero-based index in oracle/inputs.json. Commands after an earlier
+assertion can also have independent vectors without being observed
+in that case. Other subcommands are listed separately. Test-only ABI
+probes observe completed calls and reject a substituted Rust answer
+even when the output matches. See research.md for evidence limits.
 
 ## Scaffolding
 
-At this checkpoint the oracle has 1,621 physical source lines outside
-oracle/adapter, which has 252. check.sh is an additional 10 lines.
-These figures include the K-only boundary tests and timing analysis,
-exclude vectors and generated bindings and contribute zero Rust coverage.
-The 19 top-level K files have 2,450 physical lines. Vendors are separate.
-Immutable index declarations can be very wide. Inspect them by field
-offset and stride, or use the Rust declaration inventory to check the pin.
+The oracle has 2,542 physical source lines outside oracle/adapter,
+which has 536. check.sh adds 10 and the three pending producer examples
+add 25. These figures include fixture tests and timing analysis,
+exclude vectors and generated bindings and contribute zero Rust
+coverage. The 21 top-level K files have 2,633 physical lines.
+Vendors are separate.

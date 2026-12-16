@@ -1,0 +1,45 @@
+pub record TeSourcePiece:
+	start: u32
+	end: u32
+	style: u32
+	kind: u32
+	payload: u32
+
+pub record TeInsertion:
+	first: u32
+	cut: u32
+	end: u32
+	style: u32
+
+pub fn te_source_piece(edit rows: Arena[TeSourcePiece], start, end, style, kind, payload: u32) -> bool:
+	requires kind<=8
+	if start>end or kind==3: return false
+	return rows.push(TeSourcePiece(start:, end:, style:, kind:, payload:))
+
+fn te_source_edge(p: TeSourcePiece, byte: u32) -> bool:
+	return p.start==byte and p.end==byte and (p.kind==1 or p.kind==2)
+
+pub fn te_source_split(rows: Arena[TeSourcePiece], byte: u32) -> TeInsertion:
+	facets no_gc, fuel
+	var first: u32=0
+	while first<rows.len:
+		if te_source_edge(p: rows.at(first), byte:): break
+		first+=1
+	var result=TeInsertion(first:, cut: first, end: first, style: 0)
+	if first==rows.len: return result
+	result.style=rows.at(first).style
+	var depth: i64=0
+	var best: i64=0
+	var i=first
+	while i<rows.len:
+		let row=rows.at(i)
+		if not te_source_edge(p: row, byte:): break
+		if row.kind==1: depth+=1
+		else: depth-=1
+		i+=1
+		if depth>best:
+			best=depth
+			result.cut=i
+			result.style=row.style
+	result.end=i
+	return result

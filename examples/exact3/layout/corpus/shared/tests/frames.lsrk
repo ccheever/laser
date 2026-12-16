@@ -1,0 +1,25 @@
+from "shared.lsrk" import LcFrame
+from "frames.lsrk" import lc_frame_new, lc_frame_lists, lc_frame_rect
+
+pub fn test_lc_frames() -> bool:
+	facets fuel
+	var rows: Arena[LcFrame]=arena_new(136)
+	var f=lc_frame_new(present: false)
+	var r: FixedArray[i32,4]=fixed_new()
+	for i in 0..<4: r[i]=as_i32(i)-1
+	if lc_frame_rect(edit frame: f, rect: r.as_slice(), port: true): return false
+	if not rows.push(f): return false
+	f=lc_frame_new(present: true)
+	if not lc_frame_rect(edit frame: f, rect: r.as_slice(), port: true): return false
+	r[2]=18
+	if not lc_frame_rect(edit frame: f, rect: r.as_slice(), port: false): return false
+	if not rows.push(f): return false
+	if lc_frame_lists(edit rows:, id: 0, channel: 4, first: 0, n: 1, limit: 2): return false
+	if lc_frame_lists(edit rows:, id: 2, channel: 8, first: 0, n: 1, limit: 2): return false
+	if lc_frame_lists(edit rows:, id: 1, channel: 2, first: 0, n: 1, limit: 2): return false
+	if lc_frame_lists(edit rows:, id: 1, channel: 4, first: 2, n: 1, limit: 2): return false
+	if not lc_frame_lists(edit rows:, id: 1, channel: 4, first: 2, n: 0, limit: 2): return false
+	if not lc_frame_lists(edit rows:, id: 1, channel: 8, first: 1, n: 1, limit: 2): return false
+	if not lc_frame_lists(edit rows:, id: 1, channel: 16, first: 0, n: 2, limit: 2): return false
+	let a=rows.at(1)
+	return a.flags==31 and a.port_x== -1 and a.port_width==1 and a.width==18 and a.y==0 and a.height==2 and a.text_first==2 and a.text_count==0 and a.piece_first==1 and a.piece_count==1 and a.fragment_count==2

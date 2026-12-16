@@ -128,6 +128,7 @@ pub fn run(save: bool) {
                     KView(v).fills(root as u32, other as u32),
                     "{d:?}"
                 );
+                assert_eq!(shape(v, root as u32), display(v, root as u32), "{d:?}");
                 let expected = source.shape_size(root as u32).unwrap();
                 assert_eq!(
                     k::st_shape_size(

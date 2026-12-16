@@ -1,6 +1,6 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "commands": [
@@ -147,7 +147,7 @@
     "rejected": 16,
     "faces": 1527
   },
-  "sha256": "1a333dd8f5883d67cef88735dfbeef440eea87dae47753eae29dedd3f25761ed",
+  "sha256": "9c99777a361be2d604d4cbb6f66d8bfec070ff25679328f5fd7922caddbab01f",
   "native64": {
     "approved": 452,
     "residual": 428

@@ -1,0 +1,96 @@
+from "line_types.lsrk" import ClLineEntry
+
+// The caller owns the scene's line objects. K owns the association and
+// the copy made on the first effective edit in a transaction.
+const CL_LINE_ABSENT: u64=0
+const CL_LINE_FAULT: u64=18446744073709551615
+
+fn cl_line_lower(rows: Arena[ClLineEntry], slot, gen: u32) -> u32:
+	facets fuel, no_gc
+	var low: u32=0
+	var high=rows.len
+	while low<high:
+		let mid=low+(high-low)/2
+		let row=rows.at(mid)
+		if row.slot<slot or (row.slot==slot and row.generation<gen): low=mid+1
+		else: high=mid
+	return low
+
+fn cl_line_lookup(rows: Arena[ClLineEntry], at, slot, gen: u32) -> u64:
+	if at>=rows.len: return CL_LINE_ABSENT
+	let r=rows.at(at)
+	if r.slot!=slot or r.generation!=gen: return CL_LINE_ABSENT
+	return 4294967296|as_u64(r.line)
+
+fn cl_line_snapshot(src: Arena[ClLineEntry], edit dst: Arena[ClLineEntry]) -> bool:
+	facets fuel, no_gc
+	dst.clear()
+	for i in 0..<src.len:
+		if not dst.push(src.at(i)):
+			dst.clear()
+			return false
+	return true
+
+fn cl_line_insert(edit rows: Arena[ClLineEntry], at: u32, item: ClLineEntry) -> bool:
+	facets fuel, no_gc
+	requires at<=rows.len
+	var end=rows.len
+	if not rows.push(item): return false
+	while end>at:
+		let prev=rows.at(end-1)
+		rows[end]=prev
+		end-=1
+	rows[at]=item
+	return true
+
+fn cl_line_erase(edit rows: Arena[ClLineEntry], at: u32) -> bool:
+	facets fuel, no_gc
+	requires at<rows.len
+	let count=rows.len
+	for i in at+1..<count:
+		let next=rows.at(i)
+		rows[i-1]=next
+	rows.pop()
+	return true
+
+owner ClLines:
+	live: Arena[ClLineEntry]=arena_new(0)
+	before: Arena[ClLineEntry]=arena_new(0)
+	saved: bool=false
+
+	// 0 read, 1 assign, 2 remove, 3 commit, 4 rollback, 5 inspect.
+	// A read or write returns the resulting optional ID.
+	fn step(op: u32, txn: bool, slot, gen, id: u32) -> u64:
+		facets fuel, no_gc
+		if op>5: return CL_LINE_FAULT
+		if op==5:
+			if saved: return 4294967296|as_u64(live.len)
+			return as_u64(live.len)
+		if op>=3:
+			if saved and op==4:
+				// The live arena retains its pre-turn capacity on removal.
+				if not cl_line_snapshot(src: before, edit dst: live): return CL_LINE_FAULT
+			before.clear()
+			saved=false
+			return 0
+		let at=cl_line_lower(rows: live, slot:, gen:)
+		let old=cl_line_lookup(rows: live, at:, slot:, gen:)
+		if op==0: return old
+		var want: u64=0
+		if op==1: want=4294967296|as_u64(id)
+		if old==want: return old
+		let first=txn and not saved
+		if first:
+			if not cl_line_snapshot(src: live, edit dst: before): return CL_LINE_FAULT
+		if op==2:
+			let _=cl_line_erase(edit rows: live, at:)
+		else:
+			let entry=ClLineEntry(slot:, generation: gen, line: id)
+			if old==0:
+				if not cl_line_insert(edit rows: live, at:, item: entry):
+					// An unpublished copy is discarded at the next snapshot.
+					return CL_LINE_FAULT
+			else: live[at]=entry
+		if first: saved=true
+		return want
+

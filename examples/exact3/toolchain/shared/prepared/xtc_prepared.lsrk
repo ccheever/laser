@@ -1,0 +1,57 @@
+from "types.lsrk" import XtcPrepared
+
+// Per-job slots are fixed. The directory is slot 1. Byte blocks and
+// corresponding stage names use root 1, targets 2 and timestamp 3.
+// A zero slot is absent. A sync failure never erases an acquired name.
+pub fn xtc_prepared_open(flags, held: u32) -> XtcPrepared:
+	requires flags<8 and held<16
+	facets no_gc, fuel
+	var row=XtcPrepared(trust_handle: held&1,root_version: 0,root_exists: (flags>>1)&1,root_bytes: 1,targets_bytes: 2,timestamp_bytes: 0,root_stage: 0,targets_stage: 0,timestamp_stage: 0,prev_targets: 0,ts_targets: 0,had_prev_timestamp: 0,checkpoint: 0,checkpoint_bytes: 0)
+	if (flags&4)!=0: row.timestamp_bytes=3
+	if (held&2)!=0: row.root_stage=1
+	if (held&4)!=0: row.targets_stage=2
+	if (held&8)!=0: row.timestamp_stage=3
+	return row
+
+pub fn xtc_prepared_held(row: XtcPrepared) -> u32:
+	facets no_gc, fuel
+	var bits: u32=0
+	if row.trust_handle!=0: bits=1
+	if row.root_stage!=0: bits=bits|2
+	if row.targets_stage!=0: bits=bits|4
+	if row.timestamp_stage!=0: bits=bits|8
+	return bits
+
+pub fn xtc_prepared_take(edit row: XtcPrepared, op: u32) -> u32:
+	requires op>=2 and op<=5
+	facets no_gc, fuel
+	if op==2:
+		if row.trust_handle!=0: return 255
+		row.trust_handle=1
+	else:
+		if row.trust_handle==0: return 255
+		if op==3:
+			if row.root_exists!=0 or row.root_stage!=0: return 255
+			row.root_stage=1
+		if op==4:
+			if row.targets_stage!=0: return 255
+			row.targets_stage=2
+		if op==5:
+			if row.timestamp_bytes==0 or row.timestamp_stage!=0: return 255
+			row.timestamp_stage=3
+	return xtc_prepared_held(row)
+
+// Consume one outstanding stage for Drop, in the Rust field order.
+pub fn xtc_prepared_discard(edit row: XtcPrepared) -> u32:
+	facets no_gc, fuel
+	if row.trust_handle==0: return 0
+	if row.root_stage!=0:
+		row.root_stage=0
+		return 1
+	if row.targets_stage!=0:
+		row.targets_stage=0
+		return 2
+	if row.timestamp_stage!=0:
+		row.timestamp_stage=0
+		return 3
+	return 0

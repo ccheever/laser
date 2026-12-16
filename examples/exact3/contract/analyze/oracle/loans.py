@@ -341,8 +341,8 @@ def suite():
         return (w[12]&1)==1
     ''','96',180)
     case('write_annotation',[('AFTER','go'),('ACTION','go',('CAP','focus'),('WRITE','a')),('ALLOW','a')],'''
-        return ca_check_only_writes(x:, D!)==12 and d[9]==97
-    ''',0,60)
+        return ca_check_only_writes(x:, W!, D!)==12 and d[9]==97
+    ''','0',60)
     case('hold_retry',[('STATE','n',('NUMBER','1')),('HOLD','n',('WHOLE',''))],'''
         w[23]=x.len
         return ca_hold(x:, c: 1, line: @3, W!, D!, pos: 0)==CA_FULL
@@ -538,4 +538,32 @@ def suite():
         if ca_line(x:, i: 0)!=1 or ca_col(x:, i: 0)!=1: return false
         return ca_len(x:, i: 0)==0 and ca_len(x:, i: 1)==5
     ''',root='Named')
+    case('advice_member_length',[('COMPONENT','C'),('MEMBER','length',('STR','abc'))],'''
+        if ca_arg_leaf(x:, c: @1, arg: @2, D!, pos: 0)!=6: return false
+        return d.as_slice().eq_at(0,b"number")
+    ''',output=12)
+    case('advice_unbound',[('COMPONENT','C'),('IDENT','f'),('FUNCTION','f',('TYPE','bool'))],'''
+        if ca_ident_type(x:, c: @1, key: @2)!=0: return false
+        if ca_arg_leaf(x:, c: @1, arg: @2, D!, pos: 0)!=6: return false
+        return d.as_slice().eq_at(0,b"<type>")
+    ''',output=12)
+    case('advice_computed_receiver',[('COMPONENT','C',('STATE','f')),('TYPE','C',('STATE','Pair')),('SHAPE','Pair',('FIELD','a',('TYPE','number'))),('MEMBER','a',('INVOKE','f'))],'''
+        return ca_path_type(x:, c: @1, arg: @8)==0
+    ''')
+    case('advice_outside_loop',[('COMPONENT','C'),('LOOP','',('LIST','',('NUMBER','1')),('BIND','it'),('BIND','ix'),('IDENT','other'))],'''
+        return ca_loop_type(x:, c: @1, arg: @7, D!, pos: 2)==2
+    ''',output=12)
+    case('advice_missing_signature',[('COMPONENT','C'),('ATTR','click',('INVOKE','go',('IDENT','x'))),('ACTION','go',('PARAM','longer'))],'''
+        let a=ca_advice(x:, c: @1, i: @2, a: @5, sig: 0, r: 0, D!, pos: 0)
+        let b=ca_advice(x:, c: @1, i: @2, a: 0, sig: 0, r: 0, D!, pos: 0)
+        return a==b and a<256
+    ''',output=256)
+    case('literal_or_function',[('COMPONENT','C'),('FUNCTION','pick',('TYPE','Pair')),('SHAPE','Pair',('FIELD','length',('TYPE','string'))),('MEMBER','length',('STR','pick')),('MEMBER','length',('INVOKE','pick'))],'''
+        if ca_path_type(x:, c: @1, arg: @7)!=0: return false
+        if ca_path_type(x:, c: @1, arg: @9)!=@6: return false
+        if ca_arg_leaf(x:, c: @1, arg: @7, D!, pos: 0)!=6: return false
+        if not d.as_slice().eq_at(0,b"number"): return false
+        if ca_arg_leaf(x:, c: @1, arg: @9, D!, pos: 0)!=6: return false
+        return d.as_slice().eq_at(0,b"string")
+    ''',output=6)
     return ''.join(result)

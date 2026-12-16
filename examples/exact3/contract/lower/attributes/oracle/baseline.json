@@ -1,0 +1,74 @@
+[
+  {
+    "rust": {
+      "count": 300000,
+      "ns": 1520032,
+      "process_peak_kib": 24024
+    },
+    "k": {
+      "count": 300000,
+      "ns": 6874629,
+      "process_peak_kib": 24024
+    }
+  },
+  {
+    "k": {
+      "count": 300000,
+      "ns": 6549181,
+      "process_peak_kib": 24024
+    },
+    "rust": {
+      "count": 300000,
+      "ns": 3879303,
+      "process_peak_kib": 24024
+    }
+  },
+  {
+    "rust": {
+      "count": 300000,
+      "ns": 1707043,
+      "process_peak_kib": 24024
+    },
+    "k": {
+      "count": 300000,
+      "ns": 11922809,
+      "process_peak_kib": 24024
+    }
+  },
+  {
+    "k": {
+      "count": 300000,
+      "ns": 12519945,
+      "process_peak_kib": 24024
+    },
+    "rust": {
+      "count": 300000,
+      "ns": 1835055,
+      "process_peak_kib": 24024
+    }
+  },
+  {
+    "rust": {
+      "count": 300000,
+      "ns": 2322987,
+      "process_peak_kib": 24024
+    },
+    "k": {
+      "count": 300000,
+      "ns": 9855926,
+      "process_peak_kib": 24024
+    }
+  },
+  {
+    "k": {
+      "count": 300000,
+      "ns": 8477606,
+      "process_peak_kib": 24024
+    },
+    "rust": {
+      "count": 300000,
+      "ns": 1880873,
+      "process_peak_kib": 24024
+    }
+  }
+]

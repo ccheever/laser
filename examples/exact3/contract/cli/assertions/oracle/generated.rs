@@ -114,7 +114,25 @@ fn special(i:usize, bits:u64)->f64 {
         6=>-f64::from_bits(1),_=>f64::from_bits(bits)
     }
 }
+include!("shared_cases.rs");
 fn generated(count:usize) {
+    // Unit rows share one byte before the first transaction. A snapshot
+    // must also fit when some or all of these slots have no initializer.
+    for n in [0u32,1,2,7] {
+        let mut state=vec![0;2+2*n as usize];
+        let mut slots=loaned::Payloads::slots(n as usize);
+        let mut expected=vec![Value::Unit;n as usize];
+        if n==7 {
+            expected[0]=Value::Number(-0.);
+            slots.put(0,&expected[0]);
+        }
+        assert!(k::cli_scenario_begin(n,&[],&mut state).unwrap());
+        assert_eq!(k::cli_scenario_resume(true,&mut state).unwrap(),1);
+        let after=slots.snapshot(&state);
+        for (i,v) in expected.iter().enumerate() {
+            assert_eq!(prefix(&after.get(i as u32).unwrap()),prefix(v));
+        }
+    }
     const SEED:u64=0x9d75_87d8_3e51_76c1;
     let mut g=Stream(SEED);
     let mut file=contract_syntax::parse(include_str!("preview.contract")).unwrap();
@@ -215,6 +233,22 @@ fn generated(count:usize) {
         bank.put(0,&a);
         assert_eq!(prefix(&bank.get(0).unwrap()),encoded,"payload {i} {a:?}");
         assert!(bank.get(2).is_none());
+        let items=[Value::str(&s),a.clone(),Value::str("")];
+        let value=Value::list(items.to_vec());
+        let raw=prefix(&value);
+        let mut ranges=[u64::MAX;3];
+        assert_eq!(k::cli_page_list(&raw,&mut ranges).unwrap(),3,"page list {i} {value:?}");
+        for (span,item) in ranges.into_iter().zip(&items) {
+            let at=(span>>32) as usize;
+            let name=(span!=0).then(||std::str::from_utf8(&raw[at..at+span as u32 as usize]).unwrap());
+            assert_eq!(name,item.as_str(),"item {i} {span} {value:?}");
+        }
+        let mut state=[0;18];
+        state[0]=8; state[1]=2; state[3]=3; state[14]=(i%2) as u32;
+        state[16]=2; state[17]=3;
+        assert_eq!(k::cli_page_lease(&state).unwrap(),1+state[14]);
+        assert_eq!(k::cli_page_list(&[(i%256) as u8,0,0,0,0],&mut ranges).unwrap(),
+            match i%256 {14=>0,2|13=>-2,_=>-3});
         let mut ids=[0;4];
         let tags=[2,(r&3) as u8,1,3];
         let len=k::cli_derive_order(&tags,&mut ids).unwrap();
@@ -369,6 +403,28 @@ fn generated(count:usize) {
         bank.put(3,&bank.get(k::cli_scenario_read(0,&slot_state).unwrap()).unwrap());
         assert_eq!(k::cli_scenario_store(1,&mut slot_state).unwrap(),3);
         assert_eq!(k::cli_scenario_resume(true,&mut slot_state).unwrap(),1);
+        // Replay the same VM stores through the published scenario cells.
+        if i%256==0 || i<128 {
+            shared_cases(i,r,span);
+            let plan=[0,u32::MAX,0,1,u32::MAX,1];
+            let mut state=[0;10];
+            let mut answer=[0;4];
+            for (op,key,expected) in [(0,0,u32::MAX),(8,0,u32::MAX),(9,0,u32::MAX),
+                (11,0,u32::MAX),(7,1,u32::MAX),(6,0,2),(1,0,0),(6,1,3),
+                (14,0,2),(8,0,u32::MAX),(9,0,u32::MAX),(11,0,u32::MAX)] {
+                assert!(k::cli_machine(op,2,key,1,r,true,&plan,&[0,1],&mut state,&mut answer).unwrap());
+                assert_eq!(answer,[0,key as u64,expected as u64,r]);
+            }
+            let copy=bank.snapshot(&state[2..]);
+            for (j,key) in ["a","out"].iter().enumerate() {
+                assert_eq!(prefix(&copy.get(j as u32).unwrap()),prefix(reference.slot(key).unwrap()));
+            }
+            let mut row=[0;6];
+            let code=(r%11+1) as u32;
+            assert!(k::cli_report(0,code,i as u32,index,1,&mut row).unwrap());
+            let want=match code {1=>3,3|5|7|8=>2,_=>4};
+            assert_eq!(row,[1,want,index,i as u32,u32::MAX,0]);
+        }
         let after=bank.snapshot(&slot_state);
         for (j,key) in ["a","out"].iter().enumerate() {
             assert_eq!(prefix(&after.get(j as u32).unwrap()),prefix(reference.slot(key).unwrap()),

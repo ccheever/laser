@@ -1,0 +1,72 @@
+from "build_store.lsrk" import CeBuildBuffers, CeSourceJob, ce_buffers_new, ce_buffers_accept, ce_buffer_reserve, ce_buffer_publish, ce_source_new, ce_source_offer, ce_source_complete
+
+@export_abi
+fn test_ce_visitor_loans() -> bool:
+	var a=ce_buffers_new()
+	if ce_buffers_accept(edit buffers:a,reply:4294967296+16)!=1 or a.image!=16: return false
+	if ce_buffers_accept(edit buffers:a,reply:8589934592+8)!=2 or a.offsets!=8: return false
+	if ce_buffers_accept(edit buffers:a,reply:12884901888+4)!=3 or a.output!=4: return false
+	var bytes: Arena[u8]=arena_new(0)
+	var dst: FixedArray[u8,5]=fixed_new()
+	if not ce_buffer_reserve(edit bytes:,size:a.output) or bytes.len!=4: return false
+	if ce_buffer_publish(buffers:a,edit bytes:,edit dst:dst.as_mut_slice()): return false
+	bytes[0]=42
+	if not ce_buffer_reserve(edit bytes:,size:1) or bytes.len!=4 or bytes.at(0)!=42: return false
+	bytes[3]=37
+	if ce_buffers_accept(edit buffers:a,reply:4)!=5 or a.used!=4: return false
+	if ce_buffer_publish(buffers:a,edit bytes:,edit dst:dst.as_mut_slice().take_mut(3)) or dst[0]!=0: return false
+	var short: Arena[u8]=arena_new(0)
+	if ce_buffer_publish(buffers:a,edit bytes:short,edit dst:dst.as_mut_slice()): return false
+	if not ce_buffer_publish(buffers:a,edit bytes:,edit dst:dst.as_mut_slice().take_mut(4)): return false
+	return dst[0]==42 and dst[3]==37 and dst[4]==0
+
+@export_abi
+fn test_ce_visitor_bad_reply() -> bool:
+	for i in 1..<4:
+		let op=as_u64(i)<<32
+		var b=ce_buffers_new()
+		if ce_buffers_accept(edit buffers:b,reply:op+4294967293)!=i: return false
+		if ce_buffers_accept(edit buffers:b,reply:op+4294967293)!=4: return false
+		var c=ce_buffers_new()
+		if ce_buffers_accept(edit buffers:c,reply:op+4294967294)!=4: return false
+	var failed=ce_buffers_new()
+	if ce_buffers_accept(edit buffers:failed,reply:17179869184)!=4: return false
+	var invalid=ce_buffers_new()
+	if ce_buffers_accept(edit buffers:invalid,reply:1)!=4: return false
+	var blank=ce_buffers_new()
+	return ce_buffers_accept(edit buffers:blank,reply:0)==5 and blank.used==0
+
+@export_abi
+fn test_ce_source_effect() -> bool:
+	var job=ce_source_new()
+	if ce_source_complete(edit job:,op:0,success:true): return false
+	if ce_source_offer(edit job:,request:4294967296+1)!=1 or job.count!=1: return false
+	if ce_source_complete(edit job:,op:2,success:true) or job.pending!=1 or job.cursor!=0: return false
+	if not ce_source_complete(edit job:,op:1,success:true) or job.pending!=0 or job.count!=0 or job.cursor!=1: return false
+	if ce_source_offer(edit job:,request:1)!=1 or not ce_source_complete(edit job:,op:1,success:true): return false
+	if ce_source_offer(edit job:,request:2)!=2 or not ce_source_complete(edit job:,op:2,success:false): return false
+	if job.cursor!=3: return false
+	job.cursor=6
+	if ce_source_offer(edit job:,request:7)!=7 or not ce_source_complete(edit job:,op:7,success:false): return false
+	if job.cursor!=2054: return false
+	var done=ce_source_new()
+	if ce_source_offer(edit job:done,request:5)!=5 or ce_source_complete(edit job:done,op:5,success:true): return false
+	var unknown=ce_source_new()
+	return ce_source_offer(edit job:unknown,request:8)==8 and not ce_source_complete(edit job:unknown,op:8,success:true)
+
+@export_abi
+fn ce_probe_build_contract(op: u32) -> u32:
+	if op==0:
+		var job=ce_source_new()
+		job.pending=1
+		return ce_source_offer(edit job:,request:1)
+	var b=ce_buffers_new()
+	b.phase=4
+	return ce_buffers_accept(edit buffers:b,reply:0)
+
+@export_abi
+fn ce_probe_build_limit() -> u32:
+	var bytes: Arena[u8]=arena_new(0)
+	if ce_buffer_reserve(edit bytes:,size:1048576): return 0
+	if bytes.len>=1048576: return 0
+	return 1

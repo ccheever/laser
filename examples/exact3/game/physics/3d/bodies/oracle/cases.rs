@@ -39,13 +39,20 @@ fn snapshot(w:&mut Vec<u32>,b:&Body){
     w.extend([b.dynamic() as u32,b.moving_prescription() as u32,b.awake() as u32]);
     v(w,b.centre_offset());w.push(b.angular_component().to_bits());
 }
-fn input(w:&mut World,mut b:Body,t:KinematicTarget,h:f32,missing:bool,parent:bool){
+fn input(w:&mut World,b:Body,t:KinematicTarget,h:f32,missing:bool,parent:bool){
+    columns(w,b,t,h,missing,parent,0)
+}
+fn columns(w:&mut World,mut b:Body,t:KinematicTarget,h:f32,missing:bool,parent:bool,tag:u32){
     let g=V::new(0.25,-9.,0.5);
     let e=if missing{w.spawn(())}else{w.spawn((Transform(b.pose),))};
     if parent{let p=w.spawn((Transform(Pose::default()),));w.set_parent(e,Some(p)).unwrap();}
-    set(w,e,b.rigid);set(w,e,b.saved);set(w,e,b.mass);set(w,e,b.force);w.insert(e,t);
+    if tag==0 || tag&1!=0 {set(w,e,b.rigid);}
+    if tag==0 || tag&2!=0 {set(w,e,b.saved);}
+    if tag==0 || tag&4!=0 {set(w,e,b.force);}
+    if tag==0 || tag&8!=0 {set(w,e,b.mass);}
+    if tag==0 || tag&16!=0 {w.insert(e,t);}
     b.id=EntityKey::from_entity(e);
-    let mut row=vec![0,(!missing) as _,parent as _,h.to_bits()];
+    let mut row=vec![tag,(!missing) as _,parent as _,h.to_bits()];
     v(&mut row,g);pose(&mut row,b.pose);pose(&mut row,t.pose);
     let r=b.rigid;
     row.extend([t.active,r.motion_kind as _,r.ccd_mode as _,u16::from_le_bytes(r.reserved) as _]);
@@ -57,6 +64,16 @@ fn input(w:&mut World,mut b:Body,t:KinematicTarget,h:f32,missing:bool,parent:boo
         Ok(b)=>b,
         Err(e)=>{row.push(reason(e));emit("refusal",row);return;}
     };
+    if tag!=0{
+        let r=b.rigid;
+        row.extend([0,read::<RigidBody3D>(w,e).gravity_scale.to_bits(),r.motion_kind as _,r.ccd_mode as _,u16::from_le_bytes(r.reserved) as _]);
+        row.extend([r.gravity_scale,r.linear_damping,r.angular_damping].map(f32::to_bits));
+        for x in [b.force.force,b.force.torque,b.saved.linear,b.saved.angular]{row.extend(x.map(f32::to_bits));}
+        row.extend([b.saved.flags as u32,b.saved.quiet_ticks as u32]);
+        snapshot(&mut row,&b);
+        emit("columns",row);
+        return;
+    }
     row.push(0);snapshot(&mut row,&b);
     b.accelerate(g,h);
     snapshot(&mut row,&b);
@@ -160,6 +177,22 @@ pub(super) fn run(){
                 b.mass.inv_inertia[..3].copy_from_slice(&diagonal);
                 b.saved.angular=[1.5,-0.25,0.75];
                 input(w,b,KinematicTarget::default(),0.125,false,false);
+            }
+        }
+    });
+    sim.edit(|w|{
+        for motion in [1,2]{
+            for mask in 0..32{
+                let mut b=Body::default();
+                b.pose=Pose{translation:V::new(3.,-1.,2.),..Pose::IDENTITY};
+                b.rigid.motion_kind=motion;
+                b.rigid.gravity_scale=0.375;b.rigid.ccd_mode=1;
+                b.rigid.linear_damping=0.2;b.rigid.angular_damping=0.3;
+                b.mass=MassProps3D{inv_mass:0.75,local_centre:[2.,1.,3.],inv_inertia:[1.,2.,3.,0.125,0.25,-0.375]};
+                b.saved=Velocity3D{linear:[1.,-2.,3.],angular:[-4.,5.,6.],flags:1,quiet_ticks:19};
+                b.force=Forces3D{force:[7.,8.,9.],torque:[10.,11.,12.]};
+                let t=KinematicTarget{active:1,pose:Pose{translation:V::new(5.,-4.,3.),..Pose::IDENTITY}};
+                columns(w,b,t,0.125,false,false,32+mask);
             }
         }
     });

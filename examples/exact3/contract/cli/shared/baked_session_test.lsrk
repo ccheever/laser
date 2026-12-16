@@ -1,0 +1,61 @@
+from "shared.lsrk" import CliBakedSession
+from "bake_eval.lsrk" import CliBakeDerive, CliBakeResource
+from "baked_session.lsrk" import CliBakeRefresh, cli_baked_add, cli_baked_find, cli_baked_set, cli_refresh_begin, cli_refresh_fact, cli_refresh_finish
+
+fn cli_session_fixture() -> CliBakedSession:
+	return CliBakedSession(plan: 11,tree: 33,frames: 44,roots: 55,sites: 66,journal: 77,resource_sources: 8,resources: 9,resource_args: 10,resource_is_placeholder: 11,resource_pending: 12,resource_reads_store: 13,resource_draws_entropy: 14,bake_warnings: 15,viewport: 16,epoch_at_zero: 0,utc_offset: 0,root_font_size: 0,eval: 12)
+
+pub fn test_cli_session_settings() -> bool:
+	facets no_gc, fuel
+	var sessions: Arena[CliBakedSession]=arena_new(0)
+	if cli_baked_find(sessions:,plan: 11,eval: 12)!=4294967295: return false
+	if not cli_baked_add(edit sessions:, session: cli_session_fixture()): return false
+	if cli_baked_find(sessions:,plan: 11,eval: 12)!=0: return false
+	if cli_baked_find(sessions:,plan: 11,eval: 11)!=4294967295: return false
+	if cli_baked_find(sessions:,plan: 12,eval: 12)!=4294967295: return false
+	if not cli_baked_set(edit sessions:,index: 0,setting: 0,viewport: 6,first: 0,second: 0): return false
+	if cli_baked_set(edit sessions:,index: 0,setting: 0,viewport: 4294967295,first: 0,second: 0): return false
+	if cli_baked_set(edit sessions:,index: 0,setting: 3,viewport: 1,first: 4607182418800017408,second: 0): return false
+	if not cli_baked_set(edit sessions:,index: 0,setting: 1,viewport: 0,first: 12,second: 45): return false
+	if cli_baked_set(edit sessions:,index: 0,setting: 1,viewport: 0,first: 9218868437227405312,second: 0): return false
+	if cli_baked_set(edit sessions:,index: 0,setting: 1,viewport: 0,first: 1,second: 9221120237041090560): return false
+	if not cli_baked_set(edit sessions:,index: 0,setting: 2,viewport: 0,first: 4607182418800017408,second: 0): return false
+	if cli_baked_set(edit sessions:,index: 0,setting: 2,viewport: 0,first: 0,second: 0): return false
+	if cli_baked_set(edit sessions:,index: 0,setting: 2,viewport: 0,first: 1,second: 0): return false
+	if cli_baked_set(edit sessions:,index: 0,setting: 2,viewport: 0,first: 13830554455654793216,second: 0): return false
+	if cli_baked_set(edit sessions:,index: 0,setting: 2,viewport: 0,first: 9218868437227405311,second: 0): return false
+	let s=sessions.at(0)
+	return s.viewport==6 and s.root_font_size==1065353216 and s.epoch_at_zero==12 and s.utc_offset==45
+
+pub fn test_cli_fact_failure() -> bool:
+	facets no_gc, fuel
+	let s=cli_session_fixture()
+	var local: Arena[CliBakeResource]=arena_new(0)
+	var published: Arena[u32]=arena_new(0)
+	var derives: Arena[CliBakeDerive]=arena_new(0)
+	if not derives.push(CliBakeDerive(owner: 4294967295,steps: 3,cached: 4)): return false
+	for i in 0..<2:
+		if not local.push(CliBakeResource(value: i,failure: 5,pending: 0,current: 1)): return false
+		if not published.push(i): return false
+	var t=cli_refresh_begin(s,2)
+	if cli_refresh_finish(edit turn: t,edit derives:): return false
+	var other=s
+	other.plan=0
+	if cli_refresh_fact(edit turn: t,session: other,index: 0,value: 9,success: true,edit resources: local,edit published:): return false
+	other=s
+	other.eval=5
+	if cli_refresh_fact(edit turn: t,session: other,index: 0,value: 9,success: true,edit resources: local,edit published:): return false
+	if cli_refresh_fact(edit turn: t,session: s,index: 1,value: 9,success: true,edit resources: local,edit published:): return false
+	if not cli_refresh_fact(edit turn: t,session: s,index: 0,value: 10,success: true,edit resources: local,edit published:): return false
+	if cli_refresh_fact(edit turn: t,session: s,index: 1,value: 8,success: false,edit resources: local,edit published:): return false
+	if cli_refresh_fact(edit turn: t,session: s,index: 1,value: 8,success: true,edit resources: local,edit published:): return false
+	if cli_refresh_finish(edit turn: t,edit derives:): return false
+	if t.status!=1 or t.next!=1 or local.at(0).value!=10 or local.at(0).failure!=5 or published.at(0)!=10 or published.at(1)!=1: return false
+	if derives.at(0).cached!=4: return false
+	t=cli_refresh_begin(s,2)
+	if not cli_refresh_fact(edit turn: t,session: s,index: 0,value: 4294967295,success: true,edit resources: local,edit published:): return false
+	if not cli_refresh_fact(edit turn: t,session: s,index: 1,value: 123,success: true,edit resources: local,edit published:): return false
+	if cli_refresh_fact(edit turn: t,session: s,index: 2,value: 88,success: true,edit resources: local,edit published:): return false
+	if not cli_refresh_finish(edit turn: t,edit derives:): return false
+	if cli_refresh_finish(edit turn: t,edit derives:): return false
+	return t.status==0 and derives.at(0).cached==4294967295 and published.at(0)==10 and local.at(1).value==123 and published.at(1)==123

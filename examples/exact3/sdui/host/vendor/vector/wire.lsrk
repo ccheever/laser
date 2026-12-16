@@ -183,8 +183,13 @@ fn vector_try_encode(r: Slice[u32],edit dst: Slice[u8]) -> u64:
 		let _=vector_emit(edit dst:,edit w:,v: site,n: 4)
 		let _=vector_emit(edit dst:,edit w:,v: what,n: 1)
 	if w.err!=0 or w.pos!=r.len: return 24
+	return vector_encode_result(w:,capacity: dst.len)
+
+// Isolate the byte count check so both sides can be exercised without
+// allocating a four-gigabyte destination.
+fn vector_encode_result(w: vector_Writer,capacity: u32) -> u64:
 	if w.size>4294967295: return 31
-	if w.size>as_u64(dst.len): return (w.size<<32)|23
+	if w.size>as_u64(capacity): return (w.size<<32)|23
 	return w.size<<32
 
 fn vector_decimal(edit dst: Slice[u8],pos,v: u32) -> u32:

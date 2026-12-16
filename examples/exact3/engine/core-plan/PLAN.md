@@ -225,7 +225,7 @@ A group without a claim contributes untouched paths from the inventory.
 
 ## Current base and group builds
 
-The lead now vendors snapshot 006 under vendor/base, including libm
+The lead now vendors snapshot 007 under vendor/base, including libm
 and its license. Keep its published sibling paths. Use the complete
 base_flags, BASE_PAGES and BASE_FLAGS definitions when projecting
 base_whitespace. The parent copies the numbered snapshots and
@@ -246,10 +246,11 @@ executable bodies. The checks exercise ordinary cross-module calls
 as well as the owner projection. Published layouts stay fixed. Add
 a distinct record if a layout must change.
 
-`SEAMS.tsv` covers the 12 partial source files at b6a8643bd7.
+`SEAMS.tsv` covers the 12 partial source files at e8e8008207.
 Each line counts the entire physical length of each waiting path
 once. Paths overlap between lines. Across the inventory they cover
-8,726 distinct lines. The list excludes solved interfaces and
+8,630 distinct lines still partial. The closed 169-line boot row
+remains on its two adopted interfaces for traceability. The list excludes solved interfaces and
 the census discrepancy. Rust-held adapters in complete groups
 are not new coverage claims. A published interface has tested K
 code available to consumers. Adoption requires a consumer using it.

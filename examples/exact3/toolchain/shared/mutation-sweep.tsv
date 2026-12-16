@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+shared/lease.lsrk	16	1	lease.role!=0 or lease.generation==0xffffffff	true	refused	1	if lease.role!=0 or lease.generation==0xffffffff: return 0
+shared/lease.lsrk	23	1	==	!=	refused	1	return lease.slot==slot and lease.role==role and generation!=0 and lease.generation==generation
+shared/lease.lsrk	26	1	>	>=	refused	1	requires lease.slot>0 and role>0
+shared/lease.lsrk	31	1	>	>=	refused	1	requires lease.slot>0 and role>0
+shared/lease.lsrk	33	1	not xtc_matches(lease:, slot:, generation:, role:)	true	refused	1	if not xtc_matches(lease:, slot:, generation:, role:): return false
+shared/lease.lsrk	33	1	false	true	refused	1	if not xtc_matches(lease:, slot:, generation:, role:): return false

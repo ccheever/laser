@@ -1,0 +1,152 @@
+from "shared/snapshot_rows.lsrk" import AtWatchedInput, at_snapshot_watch, at_snapshot_find, at_snapshot_present, at_snapshot_first_change
+
+// The sorted index moves only these spans. Paths and observations keep
+// their insertion offsets even when an earlier pathname is discovered.
+pub record AtCiWatchRow:
+	start: u32
+	stop: u32
+	slot: u32
+	width: u32
+
+fn at_ci_component_class(s: Slice[u8]) -> u32:
+	if s.len==1 and s[0]==47: return 1
+	if s.len==1 and s[0]==46: return 2
+	if s.len==2 and s.eq_at(0,b".."): return 3
+	return 4
+
+// Match Unix Path::cmp. Use the same component scanner as loader paths.
+// Return 0, 1 or 2 for less, equal or greater.
+fn at_ci_path_order(left, right: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var x: u32=0
+	var y: u32=0
+	while true:
+		let a=at_ci_part(path: left,pos: x)
+		let b=at_ci_part(path: right,pos: y)
+		if a==0:
+			if b==0: return 1
+			return 0
+		if b==0: return 2
+		x=as_u32(a)
+		y=as_u32(b)
+		let i=as_u32(a>>32)
+		let j=as_u32(b>>32)
+		let u=left.tail(i).take(x-i)
+		let v=right.tail(j).take(y-j)
+		let p=at_ci_component_class(u)
+		let q=at_ci_component_class(v)
+		if p<q: return 0
+		if p>q: return 2
+		if u.len==v.len and u.eq_at(0,v): continue
+		for k in 0..<u.len:
+			if k>=v.len: return 2
+			if u[k]!=v[k]:
+				if u[k]<v[k]: return 0
+				return 2
+		return 0
+	return 1
+
+// Borrow exactly the candidate selected by the path index. The
+// shared arena is invocation-local, the slot in files is stable.
+fn at_ci_recorded(row: AtWatchedInput, path: u32, edit page: Arena[AtWatchedInput]) -> bool:
+	facets fuel
+	requires page.len==0
+	if not page.push(row): return false
+	return at_snapshot_find(files: page,path:)==0
+
+fn at_ci_present(row: AtWatchedInput) -> bool:
+	facets fuel
+	var page: Arena[AtWatchedInput]=arena_new(0)
+	if not page.push(row): return false
+	return at_snapshot_present(files: page,slot: 0)
+
+// A hit returns the one-based index. A negative result requests the
+// first OS observation at the encoded insertion point. Zero is invalid.
+@export_abi
+pub fn at_catalogue_lookup(path, names: Slice[u8], rows: Slice[AtCiWatchRow], files: Slice[AtWatchedInput]) -> i64:
+	facets fuel
+	if rows.len!=files.len: return 0
+	var page: Arena[AtWatchedInput]=arena_new(0)
+	var lo: u32=0
+	var hi=rows.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let r=rows[mid]
+		if r.start>r.stop or r.stop>names.len: return 0
+		let direction=at_ci_path_order(left: path,right: names.tail(r.start).take(r.stop-r.start))
+		if direction==1:
+			if r.slot>=files.len: return 0
+			if not at_ci_recorded(row: files[r.slot],path: r.slot,edit page:): return 0
+			return as_i64(mid)+1
+		if direction==0:
+			hi=mid
+		else:
+			lo=mid+1
+	return -as_i64(lo)-1
+
+fn at_ci_ordered(path, names: Slice[u8], row: AtCiWatchRow, expected: u32) -> bool:
+	facets no_gc, fuel
+	if row.start>row.stop or row.stop>names.len: return false
+	return at_ci_path_order(left: path,right: names.tail(row.start).take(row.stop-row.start))==expected
+
+// The caller lends one spare row and exact append windows. Validate
+// both neighbors before publishing, including a stale insertion point.
+@export_abi
+pub fn at_catalogue_watch(ticket: i64, path: Slice[u8], observation: Slice[u64], edit names: Slice[u8], edit values: Slice[u64], edit rows: Slice[AtCiWatchRow], edit files: Slice[AtWatchedInput]) -> u32:
+	facets fuel
+	if files.len!=rows.len: return 0
+	if rows.len==0 or path.len>names.len or observation.len>values.len: return 0
+	let width=observation.len
+	if width!=0 and width!=12 and width!=16: return 0
+	let start=names.len-path.len
+	let count=rows.len-1
+	if ticket>=0 or ticket < -as_i64(rows.len): return 0
+	let index=as_u32(-ticket-1)
+	if index>0 and not at_ci_ordered(path:,names: names.take(start),row: rows[index-1],expected: 2): return 0
+	if index<count and not at_ci_ordered(path:,names: names.take(start),row: rows[index],expected: 0): return 0
+	var state=values.len-width
+	let offset=state
+	if width==0: state=4294967295
+	var page: Arena[AtWatchedInput]=arena_new(0)
+	if not at_snapshot_watch(edit files: page,path: count,state:): return 0
+	for i in 0..<path.len: names[start+i]=path[i]
+	for i in 0..<width: values[offset+i]=observation[i]
+	var cursor=count
+	while cursor>index:
+		let row=rows[cursor-1]
+		rows[cursor]=row
+		cursor=cursor-1
+	files[count]=page.at(0)
+	rows[index]=AtCiWatchRow(start:,stop: names.len,slot: count,width:)
+	return 1
+
+@export_abi
+pub fn at_catalogue_watch_next(rows: Slice[AtCiWatchRow], files: Slice[AtWatchedInput], start: u32, present: bool) -> u32:
+	facets fuel
+	for i in start..<rows.len:
+		let slot=rows[i].slot
+		if slot>=files.len: return 0
+		if not present or at_ci_present(row: files[slot]): return i+1
+	return 0
+
+// Compare one OS observation at a time so a later I/O failure never
+// masks an earlier change. Unknown state gets the next unused offset.
+@export_abi
+pub fn at_catalogue_changed(slot: u32, files: Slice[AtWatchedInput], before, after: Slice[u64]) -> u32:
+	facets fuel
+	if slot>=files.len: return 0
+	let row=files[slot]
+	if row.path!=slot: return 0
+	var page: Arena[AtWatchedInput]=arena_new(0)
+	if not page.push(row): return 0
+	var order: FixedArray[u32,1]=fixed_new()
+	var ids: FixedArray[u32,1]=fixed_new()
+	var next=row.state
+	if not at_catalogue_snapshot(before:,after:):
+		if after.len==0: next=4294967295
+		else:
+			if before.len==0: next=0
+			else: next+=before.len
+	ids[0]=next
+	if at_snapshot_first_change(files: page,order: order.as_slice(),after: ids.as_slice())==4294967295: return 1
+	return 2

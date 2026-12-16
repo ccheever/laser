@@ -1,0 +1,114 @@
+"""Compare the worker registry and the paint queue with the pinned session."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import shlex
+import subprocess
+import sys
+import tempfile
+sys.path.append(str(Path(__file__).resolve().parents[2]/"oracle"))
+from replay_result import complete
+from render import replay
+from stage import stage
+
+laser=os.environ["LASER"]
+target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+mode=sys.argv[1] if len(sys.argv)>1 else "all"
+vectors=Path("oracle/vectors.jsonl")
+report=dict(host=platform.platform(),compiler_pin=os.environ["K_PIN"],rust_pin=os.environ["EXACT3_PIN"],
+            rustc=subprocess.check_output(["rustc","--version"],text=True).strip())
+phase="rung1"
+
+
+def run(*cmd,cwd=None,env=None,reject=False,raw=False):
+    line=shlex.join(list(map(str,cmd))).replace(laser,"$LASER")
+    line=line.replace(str(dest),"$BUILD").replace(str(target),"$CARGO_TARGET_DIR")
+    if not reject:
+        report.setdefault(phase,{}).setdefault("commands",[]).append(line)
+    p=subprocess.run(cmd,cwd=cwd,env=env,capture_output=True,text=True)
+    if reject:
+        assert p.returncode==1 and complete(json.loads(p.stdout),cmd[2])["failed"],line
+        return line
+    if p.returncode:
+        print((p.stdout+p.stderr)[-3000:],flush=True)
+        raise RuntimeError(line)
+    return p if raw else p.stdout
+
+
+def reference():
+    from harvest import prepare
+    tree=prepare(target)
+    run("cargo","build","--release","--offline","--locked","-p",
+        "exact-session","--example","ses_jobs",cwd=tree)
+    actual=run(target/"release/examples/ses_jobs")
+    assert vectors.read_text()==actual,"stock job vectors changed"
+    print(len(actual.splitlines()),"job vectors matched Rust",flush=True)
+    return tree
+
+
+def main():
+    global phase
+    source=stage(dest,mode,report)
+    impl=dest/"jobs.lsrk"
+    impl.write_text(source)
+    if mode!="replay":
+        for arch in ("native64","wasm32"):
+            v=json.loads(run(laser,"verify",impl,"--lean","--target="+arch,"--json"))
+            assert v["ok"] and v["lean_certify_ok"]
+            n=v["lean_approved_sites"]
+            report[phase][arch]=dict(approved=n,residual=v["lean_total_sites"]-n)
+        run(laser,"build",impl,"--lean","--release","--emit-abi",dest,"--static-lib",dest/"libjobs.a")
+        run(laser,"build",impl,"--lean","--release","--target=wasm32","-o",dest/"jobs.wasm")
+    phase="rung2"
+    if mode=="all":
+        reference()
+    if mode=="bench":
+        phase="bench"
+        from differential import bench
+        report.setdefault(phase,{}).update(bench(run,dest))
+        Path("bench.json").write_text(json.dumps(report,indent=2)+"\n")
+        return
+    if mode=="all":
+        from differential import compare
+        report[phase].update(compare(run,dest))
+    tests=replay()
+    suite=dest/"replay.lsrk"
+    suite.write_text(source+"\n"+tests)
+    stats=complete(json.loads(run(laser,"test",suite,"--json")),suite)
+    assert stats["passed"]==tests.count("pub fn test_") and stats["ok"] and not stats["fuel_exhausted"],stats
+    assert set(stats["arms"])=={"native-o3","native-asan-ubsan","pilot"}
+    print(stats["passed"],"passed on each of",stats["arms"],flush=True)
+    if mode=="replay":
+        return
+    run(laser,"build",suite,"--lean","--release","--target=wasm32","-o",dest/"replay.wasm")
+    n=int(run("node","../checks/oracle/wasm.js",dest/"replay.wasm"))
+    assert n==stats["passed"]
+    report[phase].update(passed=n,arms=stats["arms"],wasm=n,vectors=len(vectors.read_text().rstrip("\n").split("\n")),
+                         sha256=hashlib.sha256(vectors.read_bytes()).hexdigest())
+    if mode=="k-only":
+        return
+    rejected=[]
+    mutants=[]
+    for i,seed in enumerate(Path("oracle/seeds.tsv").read_text().rstrip("\n").split("\n")):
+        old,new=seed.split("\t")
+        assert old in source,old
+        path=dest/f"mutant_{i}.lsrk"
+        path.write_text(source.replace(old,new,1)+"\n"+tests)
+        mutants.append((path,seed))
+    def reject(item):
+        path,seed=item
+        return run(laser,"test",path,"--json",reject=True),seed
+    for i,(command,seed) in enumerate(map(reject,mutants)):
+        report[phase]["commands"].append(command)
+        rejected.append(seed)
+        print("refused",i+1,seed.split("\t")[0],flush=True)
+    report[phase]["rejected"]=rejected
+    Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+
+
+with tempfile.TemporaryDirectory(prefix="jobs_",dir=target) as scratch:
+    dest=Path(scratch)
+    os.environ.update(TMPDIR=scratch,CARGO_PROFILE_RELEASE_LTO="off",CARGO_NET_OFFLINE="true")
+    main()

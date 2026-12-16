@@ -1,7 +1,7 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-  "compiler_sha256": "9e21113d8a883303b0af5120ce55ecf7e53561ade28538378c91621f38dc7ff4",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_sha256": "8fbe5b55a357696f495f4e19d5d131e63606f4c5c71d4e1bc829f4c03020726c",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rung1": {
     "commands": []
@@ -130,6 +130,11 @@
         "fh_guest_compare"
       ]
     },
+    "direct": [
+      "retirement_step",
+      "retirement_event",
+      "retirement_at"
+    ],
     "stage_paths": 87381,
     "parent_paths": 87381,
     "file_reads": 37,
@@ -200,7 +205,7 @@
       "fh_witness_deadline": 65,
       "fh_witness_before": 43,
       "fh_witness_charge": 43,
-      "fh_own_name": 207,
+      "fh_own_name": 208,
       "fh_volume_has": 354,
       "fh_volume_known": 349,
       "fh_needed_extent": 285,
@@ -226,7 +231,10 @@
       "fh_reply_room": 285,
       "fh_edit_step": 4,
       "fh_ledger_findings": 3,
-      "fh_guest_compare": 2
+      "fh_guest_compare": 2,
+      "retirement_step": 58,
+      "retirement_event": 349,
+      "retirement_at": 7
     },
     "scope": "Core plus all listed adapters in one integrated build",
     "observe": {
@@ -275,6 +283,7 @@
       "disk/lease.lsrk",
       "handles/handles.lsrk",
       "handles/retire.lsrk",
+      "handles/directory.lsrk",
       "log/log.lsrk",
       "segments/segments.lsrk",
       "recovery/heads.lsrk",
@@ -285,9 +294,14 @@
       "store/store.lsrk",
       "probes/probes.lsrk"
     ],
-    "sha256": "9e09bbf8f80f703d03fccac709f3f2ef2c2b674b6951e282296be7f9d8b3dc00",
-    "approved": 319,
-    "residual": 223,
+    "sha256": "ad7d3bf069bd1fc43f432c8245ebbb7f283c104153e9e06abe35678977fa5291",
+    "modules": [
+      "types.lsrk",
+      "shared/name_journal.lsrk",
+      "shared/name_ops.lsrk"
+    ],
+    "approved": 329,
+    "residual": 228,
     "order": [
       "core",
       "identity",

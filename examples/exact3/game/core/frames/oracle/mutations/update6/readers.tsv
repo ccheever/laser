@@ -1,0 +1,41 @@
+file	line	class	was	became	result
+readers.lsrk	14	1	rows.len>0	false	refused
+readers.lsrk	14	1	>	>=	refused
+readers.lsrk	14	1	rows.len>0	true	refused
+readers.lsrk	14	3	0	1	SURVIVED
+readers.lsrk	15	2	-	+	refused
+readers.lsrk	16	1	>	>=	refused
+readers.lsrk	16	1	last.dependency>reader.dependency	false	refused
+readers.lsrk	16	1	false	true	refused
+readers.lsrk	16	1	last.dependency>reader.dependency	true	refused
+readers.lsrk	17	1	>=	>	refused
+readers.lsrk	17	1	false	true	refused
+readers.lsrk	17	1	==	!=	refused
+readers.lsrk	17	1	and	or	refused
+readers.lsrk	17	1	last.dependency==reader.dependency and last.scope>=reader.scope	false	refused
+readers.lsrk	17	1	last.dependency==reader.dependency and last.scope>=reader.scope	true	refused
+readers.lsrk	22	1	false	true	refused
+readers.lsrk	25	1	not	(removed)	refused
+readers.lsrk	25	1	not scan	true	refused
+readers.lsrk	25	1	not scan	false	refused
+readers.lsrk	27	1	<	<=	refused
+readers.lsrk	28	1	lo==hi	true	refused
+readers.lsrk	28	1	==	!=	refused
+readers.lsrk	28	1	lo==hi	false	refused
+readers.lsrk	29	2	+	-	refused
+readers.lsrk	29	2	-	+	refused
+readers.lsrk	29	3	2	3	SURVIVED
+readers.lsrk	32	1	r.dependency<dep	true	refused
+readers.lsrk	32	1	r.dependency<dep	false	refused
+readers.lsrk	32	1	<	<=	refused
+readers.lsrk	33	2	+	-	refused
+readers.lsrk	36	1	<	<=	refused
+readers.lsrk	39	1	r.dependency!=dep	true	refused
+readers.lsrk	39	1	!=	==	refused
+readers.lsrk	39	1	r.dependency!=dep	false	refused
+readers.lsrk	40	1	scan	false	refused
+readers.lsrk	40	1	scan	true	SURVIVED
+readers.lsrk	42	1	not targets.push(r.scope)	true	refused
+readers.lsrk	42	1	not targets.push(r.scope)	false	refused
+readers.lsrk	42	1	not	(removed)	refused
+readers.lsrk	44	1	true	false	refused

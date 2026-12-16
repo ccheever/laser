@@ -22,8 +22,8 @@ alternating pairs and their range as an exploratory baseline only.
 A repeat that crosses parity cannot justify adoption.
 
 The lane prohibits independent review. Astra 6.3, Fable and Neon seats
-remain open. This assessment is the author's. No syntax change proposed. The cross-file edit support in compiler
-update 6 does not require widening private writer invariants. Keeping the
+remain open. This assessment is the author's. No syntax change proposed.
+The cross-file edit support in compiler update 6 does not require widening private writer invariants. Keeping the
 join also preserves local certification for the vendored validators.
 
 [observed] [Raw pairs](oracle/frames-bench.txt) show a regression in
@@ -94,21 +94,45 @@ projections are local in catalog.lsrk, carddata.lsrk, roster.lsrk,
 guides.lsrk and hints.lsrk. The hand-written JSON serializer in
 writer.lsrk and elements.lsrk implements the vocabulary's string, array,
 object, Boolean and null output. It does not implement general serde.
-Base snapshot 006 supplies scalar validation, case mapping, decimal
+Base snapshot 007 supplies scalar validation, case mapping, decimal
 digits, byte search and cursor helpers. The syntax and lower vendor
 sources are unchanged. Mutable writers and private record arguments
 stay within a joined source. The no-allocation check required the text
 helper body there too. See BLOCKERS.md for the reduced case.
 
-[observed] The three-way replay has 4,368 passing tests. It includes
-3,233 commands, 8 private section projections, 6 additional checks for
-the command and its helpers, 819 guide cases, 144 function and card
-cases, and 158 frame tests. Native also compares interleaving against
-the original print order. A redirected adapter returning success
-without K was refused on two probes. The harness also rejected all
-15 single-entry bypasses of the function and private card and concept
-adapters. The unmodified probes compare against the original modules. Wasm passes all command vectors.
-Both full builds record 2,070 approvals and 1,052 residual checks.
+[observed] The original three-way replay has 4,528 passing tests. It includes
+3,233 commands, 8 private section projections, 8 borrowed range and
+typed field tests, 6 command and helper checks, 819 guide cases,
+152 documentation and terminology cases, 144 function and card cases
+and 158 frame tests. Native also compares interleaving against the
+original print order. Wasm passes all command vectors. Both full builds
+record 2,114 approvals and 1,079 residual checks. The separate fixture
+build has 321 approvals and 125 residual checks.
+
+[observed] Two previously invisible bypasses could return the exact
+stock answer. The new probes count completed calls in a scratch copy
+of the generated bindings. Replacing the entire command by Rust and
+returning Rust's signature directly each failed the call check. All
+16 early returns still failed the output comparisons. These probes run
+separately from the unmodified Rust test suite.
+
+[observed] The private adapters had kept three OnceLock strings,
+reconstructed the override map and split tags, aliases and display lines.
+The adapter now consumes ranges selected by K from the original static
+fixtures. K sorts 29 row IDs in a fixed array and emits the field lists
+without requiring Rust to parse the rendered card. The ranges add an
+index tied to the pinned Markdown. A byte edit before a field can move
+its origin. The oracle recomputes offsets and compares every projected
+value with the original private helpers.
+
+[observed] The 645-line docs test row advanced from untouched to
+partial. K owns a per-document arena of shared records. A sibling
+accepts the arena and finds earlier blocks within the current section.
+The comparison uses the unmodified Rust docs helpers, 73 documents,
+131 blocks and seven pattern sources. The scope is the pinned LF
+corpus. Marked fragments are compared separately. The Rust test still
+assembles the split app. A second K scan checks every recipe against
+all five retired terms, including after the first stock failure.
 
 The generated run supplies one million inputs to each of twelve byte
 readers plus the 128 invalid high single bytes to each. The reference
@@ -120,12 +144,45 @@ classification and early return. One iteration in 1,024 omits the
 trailing help or invalid flag. This does not amount to a million deep
 catalogue walks. The full all-name and JSON outputs are checked separately.
 
-[observed] The seeded tests reject 16 deliberate source changes. The
+[observed] The seeded tests reject 19 deliberate vocabulary changes and four
+changes to compilation and diagnostics. The
 kmutate pass sampled one additional change per implementation file.
 Exact-size frame loans, explicit offset counts, hit-slop, contextmenu,
 transposition and JSON symbol cases exposed surviving changes. The
 only remaining equivalent mutation is in mutation-survivors.tsv.
 This bounded sample cannot rule out other survivors.
+
+## Shared compiler calls
+
+[observed] The three test rows use four compiler entry points. A
+synchronous call to K selects the first producer and resumes from a
+history of at most eight triples. A text success uses nine boundary
+crossings including the initial request. K owns the stage transitions,
+stable warning order, syntax suppression and first or all diagnostic
+selection. A ranked warning carries a shared diagnostic and its rank.
+The producer keeps the actual payloads, source and file alive until
+the consumer has checked the published field IDs. The host checks
+every returned field against its lease before extracting a row.
+
+[observed] The history needs up to 96 bytes of u32s. The response
+uses 36 bytes plus 24 bytes per published row. Each input error
+costs 24 bytes of IDs, a ranked warning 28 bytes. These exclude vector
+capacity, the temporary K arenas and the retained Rust payloads.
+A standalone model varies producer IDs and successes and refusals.
+Its million comparisons exercise the protocol. The separate live
+observer calls the original Rust entry on the same arguments,
+then checks encoded plans, serialized source maps, complete errors
+and warnings. It runs only in the isolated replay. The full Cargo
+test uses the K entry with the actual Rust producers.
+
+[inferred] The shared record made the ID lifetime clear. A local
+history keeps the caller stateless across the ABI. It repeats up to
+36 resume steps for an eight-stage success and creates new argument
+vectors. That overhead needs measurement with real K producers before
+adoption. A single K call holding the record throughout would avoid
+replay once the producers share an owner. Keep arenas for diagnostic
+batches because the API does not bound them to the size of a local
+record array. No language change is proposed.
 
 ## Experimental timings
 
@@ -138,13 +195,14 @@ raw samples. Order alternates within pairs on the shared machine.
 
 | Batch | Pairs | Rust ms | K ms | Ratio | 95% interval |
 |---|---:|---:|---:|---:|---:|
-| 500 passes over the frame keys | 6 | 0.741 | 1.964 | 4.027 | 2.428–4.758 |
-| 30 card renders | 8 | 24.020 | 1.507 | 0.100 | 0.050–0.145 |
-| 30 mixed JSON lookups | 8 | 63.527 | 3.273 | 0.054 | 0.031–0.116 |
-| 3 full JSON catalogues | 8 | 12.317 | 3.858 | 0.536 | 0.284–0.678 |
+| 500 passes over the frame keys | 6 | 0.449 | 1.727 | 3.831 | 3.801–3.908 |
+| 30 card renders | 8 | 9.752 | 1.508 | 0.177 | 0.112–0.253 |
+| 30 mixed JSON lookups | 8 | 23.662 | 2.149 | 0.093 | 0.085–0.396 |
+| 3 full JSON catalogues | 8 | 5.423 | 3.637 | 0.677 | 0.632–1.063 |
 
 [observed] Each frame arm copies into 2,048 bytes. K/Rust frame
-pairs ranged from 1.79× to 4.80×, so the timing uncertainty is substantial. In-process
+pairs ranged from 3.776× to 3.959×. The catalogue interval crosses parity.
+In-process
 command timings use the original Rust bodies and K through the same
 captured stream interface. Both use optimized code. The Rust profile
 disables LTO for rlib linkage. Each adapter starts with 17,408 bytes
@@ -166,12 +224,16 @@ were excluded by the brief. This research remains an unaudited draft.
 
 ## Integration outcome
 
-[observed] On the final pin the full Rust and adapted builds returned
-101 with exactly the same failing case names, six failing targets
-and the same single stack overflow. All 19 dependent cases passed.
-Capturing again through the adapted binary reproduced the entire argv
-multiset. The six local assertion failures reproduce on stock. See
-[the report](REPORT.md) for denominators and [the blockers](BLOCKERS.md)
-for observed errors. The evidence keeps the failed target even after
-the supplementary case runs. Neither a matching failure list nor a
-fast command is evidence of a green integration.
+[observed] The pre-edit run of the default check on 335a4d45 returned
+1. Both Cargo runs returned 101. Only stock exceeded the compile_cost
+limit in that pair. Both runs had the same six assigned failures,
+the same stack overflow in a separate module and 19 passing dependent
+cases. The earlier comparison on the same compiler failed compile_cost
+on both arms. A cost threshold outcome can change between runs.
+The stock gate stays unmodified.
+
+[observed] See [the report](REPORT.md) for the post-edit comparison and
+[the blockers](BLOCKERS.md) for each missing driver operation. The final
+evidence includes the failed targets even after the supplementary case
+runs. An observed argv is associated with a test and a vector, so tests
+that never reach the command remain visible.

@@ -1,77 +1,92 @@
 # Contract CLI bake group
 
-Work is blocked short of rung 3. The group has 21 K writers in 18
-implementation files. The Rust pin is fa6a2bcc and the compiler is
-91ed8193. The full commits and commands are in evidence.json.
+**Rung 2.** No row was promoted. The 26 K entry points in 24 local
+implementation files now own more of all three partial sources.
+The full check is still red. The [original run](oracle/update6-baseline.json)
+and [final run](evidence.json) use Exact3 fa6a2bcc, compiler 335a4d45
+and rustc 1.100.1.
 
 | Highest rung | Rust files | Scoped lines | Status |
 |---|---:|---:|---|
-| 0 | 3 | 795 | Test files with incomplete replay |
+| 0 | 3 | 795 | Test files awaiting end-to-end K replay |
 | 1 | 0 | 0 | |
 | 2 | 7 | 3,121 | Four complete files (650 lines) and three partial files (2,471 lines) |
 | 3 | 0 | 0 | |
 | 4 | 0 | 0 | |
 
-Each row counts whole Rust files. The partial lines include the code
-that still runs in Rust. See coverage.csv for details.
+[Coverage](coverage.csv) counts each of the ten files at its full
+length, including Rust retained in a partial file.
 
-## Checks
+## What moved to K
 
-* 1,455 harvested Rust vectors and 74 K guards passed the three
-  arms of laser test, 1,529 in total. WebAssembly passed the same
-  1,455 answers plus malformed input and storage checks. Each
-  optimized build recorded 878 Lean approvals and 668 residual sites.
-* The generated run compared 25,000,000 native results in 1,000,000
-  seeded rounds. All 21 adapter bypasses and 31 named K faults failed
-  the required comparisons. Counts cover calls including repeated inputs.
-* On compiler 91ed8193, kmutate tried 40 changes in each of 18 files.
-  The tests rejected 689 immediately, 22 on Wasm recheck and one
-  in a native sparse-memory test. The eight equivalent changes are
-  explained in mutation-survivors.tsv. [The response](AUDIT-RESPONSE.md)
-  maps the audit findings to regressions and links to the raw logs.
-* The full run used an archive of d105bf59d. The expanded Wasm guards
-  and native size checks added during the run passed separately on
-  the final files. All K implementation files, Rust vectors and
-  adapters are identical between these revisions.
-* The MIDI shape baseline on 100,000 calls had medians of 5.07 ms
-  Rust and 52.92 ms K. The Rust allocator recorded zero bytes during
-  both timed loops. K borrowed 441 input and 256 output bytes. The
-  hot path uses no dynamic K storage. The baseline excludes packing.
-  The new nine-pair run measured 7.96 ms Rust and 105.75 ms K.
-* The repository check passed all four stages, including 22 caps tests.
+* **bake/mod.rs** now uses a K index over unsorted view IDs, one K
+  resource table for names and four flags, and a K derive cache for
+  lookup, admission, handles and reset. Rust still holds evaluator
+  Values, runs bytecode and handles DataSource and Store calls.
+* **bake/layout.rs** now uses that index for layout node generations.
+  K computes absolute positions and picks the last depth-first frame
+  for repeated fragments. K also matches CalcTable for infinite
+  percentages. Four fixed cases reproduced the pixel mismatch before
+  the change. K resolves effective line height, selects the textarea
+  whitespace default, and measures text at all three width offers.
+  Rust resolves inherited style, drives LayoutJob and publishes frames.
+* **bake/tree.rs** now queries K's retained index for children, owned
+  slots and Each regions. This removes two Rust maps and one vector.
+  Rust still evaluates bindings and supplies style operations.
+
+## Verification
+
+* All 2,166 Rust vectors and 75 K guards passed the three arms of
+  `laser test` (2,241 tests). WebAssembly passed the same 2,166 vectors
+  and additional input and storage checks. Each optimized build recorded
+  1,192 Lean approvals and 810 residual checks. The [native size
+  checks](oracle/limits.json) also rejected the deliberate overflow fault.
+* The generator compared 46,001,152 native answers in 1,000,000 seeded
+  rounds plus boundary cases. These count calls, including repeated
+  inputs. Generated float comparisons use exact bits except for NaN
+  results, which compare by class. All 26 bypasses and 37 named K
+  faults triggered the required mismatches.
+* [Mutation results by file](oracle/mutation-files.tsv) record 318
+  refusals out of 320 changes on 335a4d45 and 632 out of 640 retained
+  trials on 91ed8193. The [ten equivalent mutations](mutation-survivors.tsv)
+  have individual explanations. See [research.md](research.md) for
+  commands, the archived baseline and the failed Calc cases.
 
 ## Integration
 
-The full check exited 1. Both stock and adapted contract runs passed
-2,275, failed 116 and ignored four. No failure was added or removed.
-Both runs passed 19/19 exact-agent-mcp tests. The 10 ms Forma CPU
-budget at tests/it/forma_rows_check.rs:478 failed in both runs,
-at 13.233505 ms stock and 11.749919 ms adapted.
-See [evidence.json](evidence.json) for the failure lists.
+`./check.sh` exited 1. The final adapter added no failures. The 115
+shared failures also appeared in both runs before the changes.
 
-The scoped failure lists and all six panic messages match after
-normalizing thread IDs and test ordering. All three assigned test
-files, core_runner.rs and the inline bake test module match the pin.
+| Suite | Stock passed | Stock failed | Adapter passed | Adapter failed | Ignored per run |
+|---|---:|---:|---:|---:|---:|
+| contract | 2,275 | 116 | 2,276 | 115 | 4 |
+| exact-agent-mcp | 19 | 0 | 19 | 0 | 0 |
+| Inline bake tests | 4 | 0 | 4 | 0 | 0 |
+| MIDI | 5 | 0 | 5 | 0 | 0 |
+| Baked release | 2 | 1 | 2 | 1 | 0 |
+| Refreshes | 2 | 5 | 2 | 5 | 0 |
 
-| Scoped tests | Passes per run | Failures per run |
-|---|---:|---:|
-| bake module | 4 | 0 |
-| MIDI | 5 | 0 |
-| Baked release | 2 | 1 |
-| Refreshes | 2 | 5 |
+The last four rows are subsets of contract. All six scoped panic
+messages matched after normalizing thread IDs and ordering. I verified
+the assigned Rust tests, core_runner.rs and inline tests against the pin.
 
-The stock release test at line 134 retains the replaced record.
-In refreshes.rs the overlay shows 0 instead of 1 at line 194, the
-request repeats at 215, forced replacement fails at 242 and 310,
-and line 291 reports ReplyRefused. See BLOCKERS.md for missing
-providers and unreplayed paths.
+Only the Forma budget differed. A breaking write took 10.511451 ms
+stock against a 10 ms limit. The adapter passed. This timing test
+failed in both runs before the changes. The growth budget failed only
+in the original stock run. No speedup is inferred from either result.
 
-## Remaining ownership
+[The MIDI benchmark](oracle/update6-bench.csv) measured medians of
+5.25 ms Rust and 56.09 ms K for 100,000 shape checks over nine pairs.
+Packing is excluded. Both loops allocated zero bytes through the Rust
+allocator. K borrowed 441 input bytes and 256 output bytes.
 
-Rust still executes the session and its callbacks, materializes
-component frames and style operations, shapes text and drives layout.
-The missing theme, style tree and text measurement providers block the
-remaining three source files. CLI command compilation, grants, test JSON and
-live runner dependencies prevent full K replay of the three test
-files. The scoped methods, state owners and check recipes are in
-README.md. No shared schema change is requested.
+## Remaining work
+
+[Blockers](BLOCKERS.md) includes minimal callers and retained line
+counts. Session publication needs atomic style application. Layout
+needs inherited direction and font size. Recursive tree emission needs
+theme binding and restoration. The three test paths need driver
+compilation. MIDI also needs path warnings and step parsing. Refreshes
+and baked release depend on the runtime group's live runner.
+[Notes for the lead](NOTES.md) describe the storage required to link
+the typed evaluator, style and layout producers.

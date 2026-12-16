@@ -1,0 +1,85 @@
+from "loan.lsrk" import GsRowLoan
+from "loan.lsrk" import gs_loan_contains
+from "loan.lsrk" import gs_loan_open
+from "loan.lsrk" import gs_loan_find
+from "loan.lsrk" import gs_loan_write
+from "loan.lsrk" import gs_loan_publish
+
+@export_abi
+pub fn test_gs_loan_bounds() -> bool:
+	var bits: FixedArray[u64, 8]=fixed_new()
+	if gs_loan_contains(start: 9, len: 9) or gs_loan_contains(start: 11, len: 9): return false
+	if not gs_loan_contains(start: 8, len: 9): return false
+	var gone=gs_loan_open(start: 10, len: 10, rows: 512)
+	if gone.first!=0 or gone.count!=0: return false
+	bits[0]=18446744073709551615
+	if gs_loan_find(edit loan: gone, mask: bits.as_slice()) or gone.count!=0: return false
+	if gs_loan_write(loan: gone)!=0: return false
+	var gap=gs_loan_open(start: 62, len: 65, rows: 512)
+	bits[0]=as_u64(3)<<62
+	if gs_loan_find(edit loan: gap, mask: bits.as_slice()) or gap.count!=4294967295: return false
+	if gs_loan_write(loan: gap)!=0: return false
+	var absent=gs_loan_open(start: 61, len: 65, rows: 512)
+	if gs_loan_find(edit loan: absent, mask: bits.as_slice()) or absent.count!=0: return false
+	var end=gs_loan_open(start: 4294967294, len: 4294967295, rows: 64)
+	if not gs_loan_find(edit loan: end, mask: bits.as_slice().take(1)): return false
+	if end.first!=62 or end.count!=1 or end.start!=4294967294: return false
+	var bad=gs_loan_open(start: 62, len: 63, rows: 64)
+	if gs_loan_find(edit loan: bad, mask: bits.as_slice()) or bad.count!=4294967295: return false
+	return true
+
+@export_abi
+pub fn test_gs_loan_write() -> bool:
+	var bits: FixedArray[u64, 8]=fixed_new()
+	var stamps: FixedArray[u64, 64]=fixed_new()
+	var short: FixedArray[u64, 63]=fixed_new()
+	bits[0]=18446744073709551615
+	var item=gs_loan_open(start: 72, len: 131, rows: 64)
+	if not gs_loan_find(edit loan: item, mask: bits.as_slice().take(1)): return false
+	if item.first!=8 or item.count!=56 or item.width!=64 or item.ready!=0: return false
+	if gs_loan_write(loan: item)!=1: return false
+	if gs_loan_publish(edit loan: item, edit marks: short.as_mut_slice(), track: true) or item.ready!=0: return false
+	stamps[8]=4294967299
+	if not gs_loan_publish(edit loan: item, edit marks: stamps.as_mut_slice(), track: true): return false
+	for i in 0..<64:
+		if i<8 and stamps[i]!=0: return false
+		if i>=8 and stamps[i]!=4294967299: return false
+	if gs_loan_write(loan: item)!=2: return false
+	var broken=GsRowLoan(start: 1, first: 2, count: 1, width: 64, ready: 0)
+	if gs_loan_write(loan: broken)!=0: return false
+	if gs_loan_publish(edit loan: broken, edit marks: stamps.as_mut_slice(), track: true): return false
+	broken.first=1
+	broken.ready=2
+	if gs_loan_write(loan: broken)!=0: return false
+	broken.width=32
+	broken.ready=0
+	if gs_loan_write(loan: broken)!=0: return false
+	broken.width=64
+	broken.first=64
+	if gs_loan_write(loan: broken)!=0: return false
+	var release=gs_loan_open(start: 9, len: 12, rows: 64)
+	return gs_loan_publish(edit loan: release, edit marks: short.as_mut_slice(), track: false) and release.ready==1
+
+@export_abi
+pub fn test_gs_loan_malformed() -> bool:
+	var bits: FixedArray[u64, 8]=fixed_new()
+	var probe=GsRowLoan(start: 64, first: 64, count: 0, width: 64, ready: 0)
+	if gs_loan_find(edit loan: probe, mask: bits.as_slice().take(1)) or probe.count!=4294967295: return false
+	probe.first=0
+	probe.count=65
+	if gs_loan_find(edit loan: probe, mask: bits.as_slice().take(1)) or probe.count!=4294967295: return false
+	probe.count=0
+	if gs_loan_write(loan: probe)!=0: return false
+	probe.count=1
+	if gs_loan_write(loan: probe)!=1: return false
+	var hole=gs_loan_open(start: 1, len: 65, rows: 512)
+	bits[0]=18446744073709551615-(as_u64(1)<<32)
+	bits[1]=1
+	if gs_loan_find(edit loan: hole, mask: bits.as_slice()) or hole.count!=4294967295: return false
+	var exact=gs_loan_open(start: 1, len: 64, rows: 512)
+	if gs_loan_find(edit loan: exact, mask: bits.as_slice()) or exact.count!=4294967295: return false
+	var full=gs_loan_open(start: 64, len: 129, rows: 512)
+	bits[1]=18446744073709551615
+	bits[2]=1
+	if not gs_loan_find(edit loan: full, mask: bits.as_slice()): return false
+	return full.count==65 and full.first==64

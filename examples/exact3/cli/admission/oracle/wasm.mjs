@@ -181,6 +181,10 @@ for(const limit of [65533,65534,65535,65536,65537,16777216]){
     assert.equal(read([],limit),-2)
 }
 clearRead()
+assert.equal(read([],0,0,0,0),1)
+assert.equal(read([],0,0,0,0),0)
+assert.equal(state(3),0)
+clearRead()
 assert.equal(read([],0,0,0,0,3),-1)
 assert.equal(read([],0,1),-2)
 assert.equal(read([1],0,0,1),-2)
@@ -451,4 +455,62 @@ for(const [a,b] of [[0,16],[16,12]]){
     assert.equal(publish(),-2)
 }
 admitBool(k.laser_xcli_admit_duplicate(loan(0,'color'),loan(1,'style.color'),loan(2,'x'),loan(3,'x'),1,base+128),false)
-console.log(calls)
+assert.equal(call(k.laser_xcli_check_overlay(loan(0,''),loan(1,'ab'),2,slice(3,1),slice(9,64),base+128)),-1)
+import {contextCalls} from "./context_wasm.mjs"
+{
+    const raw='editor/via.contract', key='/editor/a.contract'
+    const store=at(0), out=base+128
+    const word=(ref,i=0)=>mem.readUInt32LE(ref+4*i)
+    const words=(ref,n)=>Array.from({length:n},(_,i)=>word(ref,i))
+    mem.fill(0,store,store+24)
+    const get=(path,name)=>call(k.laser_xcli_session_buffer(store,slice(1,4),slice(2,64),
+        loan(3,path),loan(4,name),slice(5,128),slice(6,128),out))
+    const put=(n,len)=> {
+        call(k.laser_cli_overlay_put(store,slice(1,n),slice(2,len),loan(3,raw),loan(4,key),loan(5,''),out))
+        return words(out,4)
+    }
+    assert.equal(get(raw,key),4)
+    assert.equal(word(at(6)),2)
+    for (const [n,len] of [[0,64],[4,0]]) {
+        assert.deepEqual(put(n,len),[2,4,0,raw.length+key.length])
+        assert.deepEqual(words(store,6),[0,0,0,0,0,0])
+    }
+    assert.deepEqual(put(4,64),[0,2,1,64-raw.length-key.length])
+    for (const [path,name] of [['editor/a.contract',key],[raw,'elsewhere']]) {
+        const message='Duplicate Contract buffer for '+path+'.'
+        assert.equal(get(path,name),8+message.length)
+        assert.deepEqual(words(at(6),2),[0,message.length])
+        assert.equal(mem.toString('utf8',at(6)+8,at(6)+8+message.length),message)
+    }
+    const req=at(7),reply=at(8)
+    mem.fill(0,req,req+40)
+    mem.fill(0,reply,reply+56)
+    for(const [target,source,op,flags,sequence] of [['ios',1,34,0,1],['ios',0,25,7,2],['android',0,25,3,3]]) {
+        const issue=()=>{
+            call(k.laser_xcli_session_call(req,3,loan(1,target),source,out))
+            return word(out)
+        }
+        const done=()=>{
+            call(k.laser_xcli_session_done(req,reply,out))
+            return words(out,4)
+        }
+        assert.equal(issue(),4)
+        assert.equal(issue(),1)
+        assert.deepEqual(words(req,6),[0,0,sequence,op,3,flags])
+        assert.deepEqual(done(),[6,0xffffffff,0,0])
+        mem.writeUInt32LE(sequence,reply+8)
+        mem.writeBigInt64LE(4n,reply+16)
+        mem.writeUInt32LE(sequence===2?1:0,reply+24)
+        assert.deepEqual(done(),[sequence===2?1:0,4,1,0])
+        assert.equal(word(req,3),0)
+    }
+    for(const [phase,status] of [[0,0],[1,1],[2,1],[3,0],[4,0]]) {
+        call(k.laser_cli_cx_key_step(0,phase,status,loan(3,'dir/a.contract'),loan(4,'/editor'),slice(5,64),out))
+        if(phase<4) assert.equal(word(out,1),phase+1)
+        else {
+            assert.equal(word(out),0)
+            assert.equal(mem.toString('utf8',at(5),at(5)+word(out,2)),key)
+        }
+    }
+}
+console.log(calls+await contextCalls())

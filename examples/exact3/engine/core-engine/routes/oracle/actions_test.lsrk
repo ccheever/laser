@@ -1,0 +1,38 @@
+pub fn test_ce_routes_intents() -> bool:
+	for i in 0..<8:
+		let op=ce_routes_command_kind(intent: i, keys: 1, inspector: false, front: 0, active: true, top: 0, tab: false)
+		if i==0 and op!=0: return false
+		if i==1 and op!=257: return false
+		if i==2 and op!=770: return false
+		if i==3 and op!=259: return false
+		if i==4 and op!=0: return false
+		if i==5 and op!=5: return false
+		if i==6 and op!=2054: return false
+		if i==7 and op!=4103: return false
+	if ce_routes_command_kind(intent: 2, keys: 0, inspector: false, front: 0, active: true, top: 0, tab: false)!=258: return false
+	if ce_routes_command_kind(intent: 5, keys: 0, inspector: true, front: 0, active: true, top: 0, tab: true)!=2054: return false
+	if ce_routes_command_kind(intent: 5, keys: 0, inspector: true, front: 0, active: true, top: 1, tab: true)!=1028: return false
+	return ce_routes_width(64)==1 and ce_routes_width(63)==0 and ce_routes_width(0)==0 and ce_routes_width(-1)==0
+
+pub fn test_ce_routes_fence_storage() -> bool:
+	var w: FixedArray[u64,12]=fixed_new()
+	var r: FixedArray[u64,5]=fixed_new()
+	var s: FixedArray[u64,4]=fixed_new()
+	for i in 0..<4:
+		if not ce_routes_fences(push: true, sequence: 0, queued: i+1, expected: i!=1, visit: as_u64(i+4), edit words: w.as_mut_slice().take_mut(3*i+3), edit scratch: s.as_mut_slice().take_mut(i), edit reply: r.as_mut_slice()): return false
+		if r[0]!=0 or r[1]!=as_u64(i)+1 or r[2]!=0: return false
+		if w[3*i]!=as_u64(i) or w[3*i+2]!=as_u64(i)+4 or (w[3*i+1]==0)!=(i==1): return false
+	if not ce_routes_fences(push: false, sequence: 1, queued: 0, expected: false, visit: 0, edit words: w.as_mut_slice(), edit scratch: s.as_mut_slice(), edit reply: r.as_mut_slice()): return false
+	if r[0]!=2 or r[1]!=2 or r[2]!=1 or r[3]!=0 or r[4]!=5: return false
+	if w[0]!=2 or w[1]!=1 or w[2]!=6 or w[3]!=3 or w[4]!=1 or w[5]!=7: return false
+	if not ce_routes_fences(push: false, sequence: 2, queued: 0, expected: false, visit: 0, edit words: w.as_mut_slice().take_mut(6), edit scratch: s.as_mut_slice(), edit reply: r.as_mut_slice()): return false
+	if r[0]!=3 or r[1]!=1 or r[2]!=1 or r[3]!=1 or r[4]!=6 or w[2]!=7: return false
+	if not ce_routes_fences(push: false, sequence: 2, queued: 0, expected: false, visit: 0, edit words: w.as_mut_slice().take_mut(3), edit scratch: s.as_mut_slice(), edit reply: r.as_mut_slice()): return false
+	if r[0]!=3 or r[1]!=1 or r[2]!=0 or r[3]!=0 or r[4]!=0 or w[0]!=3 or w[2]!=7: return false
+	for i in 0..<6:
+		let ok=ce_routes_fences(push: true, sequence: 7, queued: 0, expected: true, visit: 0, edit words: w.as_mut_slice().take_mut(i), edit scratch: s.as_mut_slice(), edit reply: r.as_mut_slice())
+		if ok!=(i==3): return false
+	if r[0]!=7 or r[1]!=0 or r[2]!=0 or r[3]!=0 or r[4]!=0: return false
+	if ce_routes_fences(push: false, sequence: 0, queued: 1, expected: false, visit: 0, edit words: w.as_mut_slice(), edit scratch: s.as_mut_slice().take_mut(3), edit reply: r.as_mut_slice()): return false
+	if ce_routes_fences(push: true, sequence: 0, queued: 1, expected: false, visit: 0, edit words: w.as_mut_slice(), edit scratch: s.as_mut_slice(), edit reply: r.as_mut_slice().take_mut(4)): return false
+	return true

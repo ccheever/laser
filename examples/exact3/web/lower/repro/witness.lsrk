@@ -1,0 +1,5 @@
+// A deserialization visitor constructs the shared row as its result.
+// The named-operation subset currently returns scalars only.
+from "types.lsrk" import WebBodyWitness
+fn web_lower_repro_visitor(id: u32, visit: fn(u32) -> WebBodyWitness) -> WebBodyWitness:
+	return visit(id)

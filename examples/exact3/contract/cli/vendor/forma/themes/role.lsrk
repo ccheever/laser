@@ -1,0 +1,73 @@
+// One token that still varies along a design axis is enough to block
+// the offer. Reuse the reverse graph even for cycles and role aliases.
+fn forma_tvaries(s: Slice[u8],pair: u64) -> bool:
+	facets no_gc, fuel
+	let m=as_u32(pair)
+	let d=as_u32(pair>>32)
+	if m!=0:
+		let mapped=forma_entry(s:,field: 48,i: m-1)
+		if forma_count(s:,field: mapped+28)!=0: return true
+	if d==0: return false
+	let row=forma_entry(s:,field: 12,i: d-1)
+	let size=forma_count(s:,field: row+28)
+	for i in 0..<size:
+		if m==0: return true
+		let w=forma_entry(s:,field: row+28,i:)
+		let n=forma_count(s:,field: w+20)
+		for j in 0..<n:
+			let axis=forma_entry(s:,field: w+20,i: j)
+			if not forma_equal(a: s.tail(s.read_u32_le(axis)+4).take(forma_count(s:,field: axis)),b: b"theme"): return true
+	return false
+
+fn forma_twidened(s: Slice[u8],row: u32) -> bool:
+	facets no_gc, fuel
+	if forma_count(s:,field: 52)==0: return false
+	let n=forma_count(s:,field: row+28)
+	for i in 0..<n:
+		let w=forma_entry(s:,field: row+28,i:)
+		let m=forma_count(s:,field: w+20)
+		for j in 0..<m:
+			let a=forma_entry(s:,field: w+20,i: j)
+			let count=forma_count(s:,field: 52)
+			for k in 0..<count:
+				if forma_xeq(s:,a:,b: forma_entry(s:,field: 52,i: k)): return true
+	return false
+
+fn forma_tnamed(s,roles: Slice[u8],tab: Slice[u32],row: u32) -> u64:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: row+28)
+	for i in 0..<n+1:
+		let field=forma_xvalue(s:,row:,i:)
+		let text=s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field))
+		var j: u32=0
+		for step in 0..<text.len:
+			if j>=text.len: break
+			let word=forma_xnext(s: text,at: j)
+			if word==0: break
+			let a=as_u32(word)
+			j=as_u32(word>>32)
+			if forma_import_reaches(s:,roles:,key: text.tail(a).take(j-a),tab:):
+				return (as_u64(j-a)<<32)+as_u64(s.read_u32_le(field)+4+a)
+	return 0
+
+fn forma_tconcern(s,roles: Slice[u8],tab: Slice[u32],row,pos: u32,edit dst: Slice[u8]) -> u32:
+	let name=s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row))
+	let k=forma_edit_role(roles:,name:)
+	if k==FORMA_SHORT or tab[tab[3]+2*k+1]==2: return pos
+	let word=forma_tnamed(s:,roles:,tab:,row:)
+	if word==0 and not forma_twidened(s:,row:): return pos
+	let named=s.tail(as_u32(word)).take(as_u32(word>>32))
+	var size=forma_string(edit dst:,pos:,s: name)
+	if word==0: size=forma_string(edit dst:,pos: size,s: s.tail(s.read_u32_le(row+12)+4).take(forma_count(s:,field: row+12)))
+	else: size=forma_string(edit dst:,pos: size,s: named)
+	var p=forma_write(edit dst:,pos: size,v: 0)
+	p=forma_add(edit dst:,pos: p,s: b"the design's `")
+	p=forma_add(edit dst:,pos: p,s: name)
+	if word==0: p=forma_add(edit dst:,pos: p,s: b"` has `when` lines on an axis this import adds values to")
+	else:
+		p=forma_add(edit dst:,pos: p,s: b"` names `")
+		p=forma_add(edit dst:,pos: p,s: named)
+		p=forma_add(edit dst:,pos: p,s: b"`, which varies by an app axis once this import is accepted")
+	p=forma_add(edit dst:,pos: p,s: b": a role has one value (LLP 1121 D5), so the build refuses it (`forma-role-axis`) until it names one colour")
+	let end=forma_diag_close(edit dst:,size:,pos: p)
+	return forma_write(edit dst:,pos: end,v: 0)

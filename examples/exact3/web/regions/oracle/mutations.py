@@ -1,6 +1,7 @@
 """Seed independent faults and demand a runtime witness for each one."""
 import csv,json,os,re,subprocess as sp
 from pathlib import Path
+from laser_report import complete
 
 # Use small witnesses for turnaround. The normal replay checks every
 # witness before any mutant runs, including on wasm32.
@@ -63,16 +64,38 @@ faults=[
     ("navigation.addEventListener('navigate',regionDoor)","navigation.addEventListener('navigate',wrongDoor)","boot")
 ]
 
+def rows(path):
+    return list(csv.DictReader(path.read_text().splitlines(),delimiter="\t"))
+
 def sampled(src):
-    # The random run is preserved verbatim. Replay each newly covered
-    # survivor in isolation so a compiler error cannot count as a kill.
-    for row in csv.DictReader(Path("oracle/refusals.tsv").read_text().splitlines(),delimiter="\t"):
-        file=Path(row["file"])
-        report=Path("oracle/mutation")/(file.stem+".tsv")
-        rows=csv.DictReader(report.read_text().splitlines(),delimiter="\t")
-        faults=[f for f in rows if f["line"]==row["line"] and f["result"]=="SURVIVED"]
+    # Preserve the original sample and reject stale reports. Every live
+    # mutant must have exactly one disposition, even for repeated lines.
+    files={p.name:p.read_text().splitlines(keepends=True) for p in Path(".").glob("*.lsrk")}
+    reports={p.stem+".lsrk":rows(p) for p in Path("oracle/mutation").glob("*.tsv")}
+    assert files.keys()==reports.keys(),files.keys()^reports.keys()
+    witnesses=rows(Path("oracle/refusals.tsv"))
+    tested={(r["file"],r["line"]) for r in witnesses}
+    assert len(tested)==len(witnesses)
+    def key(r): return r["file"],r["line"],r["was"],r["became"]
+    equivalent={key(r) for r in rows(Path("mutation-survivors.tsv")) if r["equivalence"].strip()}
+    remaining=set()
+    for file,report in reports.items():
+        assert report or file=="templates.lsrk",file
+        for r in report:
+            assert r["file"]==file and files[file][int(r["line"])-1].strip()==r["source"],r
+            assert r["result"] in ("SURVIVED","refused"),r
+            if r["result"]=="SURVIVED":
+                assert (key(r) in equivalent) != (key(r)[:2] in tested),r
+                remaining.add(key(r))
+    assert equivalent<=remaining,equivalent-remaining
+
+    # Replay each newly covered survivor in isolation. A compiler error
+    # cannot count as a kill.
+    for row in witnesses:
+        file=row["file"]
+        faults=[f for f in reports[file] if f["line"]==row["line"] and f["result"]=="SURVIVED"]
         assert faults,row
-        lines=file.read_text().splitlines(keepends=True)
+        lines=files[file]
         index=int(row["line"])-1
         line=lines[index]
         for fault in faults:
@@ -103,9 +126,9 @@ def check(src,d,cases):
             chosen=[chosen[0].replace(anchor,change)]
         f=d/f"mutant{idx}.lsrk"
         f.write_text(src.replace(anchor,change)+"\n"+"\n".join(chosen))
-        r=sp.run([os.environ["LASER"],"test",f,"--json"],stdout=sp.PIPE,text=True)
-        data=json.loads(r.stdout)
-        assert r.returncode and data["failed"] and not data["fuel_exhausted"],(group,r.stdout[:500])
+        r=sp.run([os.environ["LASER"],"test",f,"--json","--native-timeout-ms","3600000"],stdout=sp.PIPE,text=True)
+        data=complete(json.loads(r.stdout),f)
+        assert r.returncode==1 and not data["ok"] and data["failed"] and not data["fuel_exhausted"],(group,r.stdout[:500])
         result=dict(site=anchor.splitlines()[0],mutation=change.splitlines()[0],witness=data["failures"][0]["test"])
         print("refused",idx,group,flush=True)
         return result

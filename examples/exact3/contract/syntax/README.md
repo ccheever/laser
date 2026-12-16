@@ -770,7 +770,7 @@ cases reached K for lexical work independently of their owner’s test status. R
 of the mixed pipeline. The final Wasm run checks the lexer vectors
 again in Node. Only a successful run writes [evidence.json](evidence.json).
 
-Scaffolding measured with wc -l comprises 3,915 lines in check.sh and
+Scaffolding measured with wc -l comprises 4,131 lines in check.sh and
 the top level of oracle/, plus 554 lines in oracle/adapter/. The cursor
 check and oracle add 8,764 lines, including its adapter and omission checks. The compiler
 emits bindings in scratch. None of these lines count as ported.
@@ -818,8 +818,13 @@ describes the fresh statement generation and fallback on collection
 writes. The combined check replays 115 Rust statement samples and
 178 conditional and match samples against Wasm. Native K then checks
 every published field, cell, byte, event and log entry from that run.
-The two control families also run under laser test. For a mutation
-of cursor/assembly.lsrk, use the joined tests in the disposable copy.
+The two control families also run under laser test. A separate
+million-input native comparison checks statement kind, root span,
+cursor progress, restored depth and refusal details. It uses the
+original parser with the cursor group's scratch accessors. See
+[the generator](oracle/nested.rs) for its seed and supported grammar.
+For a mutation of cursor/assembly.lsrk, use the joined tests in the
+disposable copy.
 
 ```bash
 kmutate cursor/assembly.lsrk --root . --seed 1 --max 5 --jobs 1 \
@@ -970,3 +975,22 @@ rows to distinguish a delimiter leaf from the end of a comment.
 Set CS_MUTATION_JOBS to 1, 2 or 3 for independent joint and cursor
 mutation processes. The default is one. All jobs use separate
 filenames and require failure in the selected test family.
+
+## File, expression and attribute consumers
+
+[EXPORTS.md](EXPORTS.md) lists the standalone shared/document.lsrk
+interface for contract/lower and contract/cli. File assembly accepts
+the live declaration stream in grammar order. The lease indexes the
+checked syntax tree, retains original source occurrences across
+expansion and rejects cycles before publishing a batch of edits.
+The parser still has outstanding source productions and normalization.
+The four requests in SEAMS.tsv overlap each other and are excluded
+from the Rust coverage totals.
+
+Run bash shared/document-check.sh for a sibling import, three-arm
+tests and freestanding probes. The full check additionally uses
+cursor/inspection.lsrk on the initialized prefixes returned by the
+joined lexer, expression and statement grammar. The host checks both
+preorder and direct child IDs against the independently decoded
+grammar fields. It compares all initialized native words with Wasm.
+The projection uses no Rust adapter inside the K parser.

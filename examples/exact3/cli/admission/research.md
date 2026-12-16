@@ -338,3 +338,197 @@ survivor ledger. The revised module and site suites passed 526
 cases per arm, rejected eight directed changes and passed 17,488
 Wasm calls. These are separate reruns. The initial automatic
 samples still describe the earlier revision.
+
+## Overlay and read boundaries
+
+[observed] The 335a4d45 automatic sample caught 19 of 24 changes in
+overlays and 23 of 24 in check. Added a six-byte near miss for the
+source key, a repeated source key, a trailing token, a second root
+after a scalar and a one-byte workspace for a duplicate two-byte
+path. Rust and K agreed on all 130 direct cases. All 161 replay cases
+passed per arm, three new directed mutations were refused and Wasm
+passed 17,501 calls. The two equivalent changes are in the root
+survivor ledger. A rejected packet can have dirty scratch. Callers
+consume only a positive length.
+
+[observed] An empty successful read requires no diagnostic space.
+A zero-limit request still asks for one byte to detect overflow.
+Supplying an empty completion with a zero-byte destination must
+return success. The new probe rejects a greater-or-equal capacity
+test. It brings this suite to 162 replays per arm and the admission
+Wasm run to 17,503 calls. The results are separate reruns of the
+directed cases, not a recount of the initial samples.
+
+## Formatter range publication
+
+[observed] On 335a4d45 the automatic sample for fmt refused 23
+changes out of 24. Ordinary Contract errors always provided a valid
+line in the selected source. Reuse the actual Unicode syntax error
+with four injected private completions. The same path retains the
+original byte range. A different file, line zero and a nonexistent
+line remove the range. These cover the caller's file predicate and
+the two None exits in Contract's span_byte_range. No synthetic
+completion counts as another run of the shipping formatter. All
+123 formatter and writer cases passed on each of three arms. Four
+directed changes were refused. Admission passed 17,539 Wasm calls.
+
+## Admission context, compiled sources and authored ranges
+
+[observed] `oracle/probe_context.rs` uses five applications from
+`cli/tests/table.rs` and `cli/tests/table/authored.rs`. A first trial
+with compile_path_mapped agreed on 264 comparisons but its source map
+had neither command PCs nor translations. That agreement is insufficient.
+The retained harness calls compile_path_ported with admission capture.
+The native query on the command application finds three clipboard calls.
+Preview includes the unused action and finds four. The locale query
+finds two calls. The package application finds both aliased clipboard
+writes, the explicit send and the resource. The 264 comparisons include
+a set union and a multi-key missing report starting from 17 errors on
+each application.
+
+[design] The public CLI context chooses a route, resolves a binding or
+operation and carries the full host node number. A stored call kind
+selects a direct named predicate in a match. The plan, map and callback
+arguments still belong to the calling crates. The adapter borrows their
+values at the Rust interface. It converts the Plan with the original
+core-plan bytecode adapter and projects node wires, parent IDs, region
+parents and external event names. K reads the bytecode and issues map
+queries for tools, translations, locale names, node starts, binding
+and handler locations, resources or action PCs. Each provider response
+can supply both a specific span and a node start. K decides which to
+use. The contract map's path is indexed by the span source ID.
+K stores two typed arenas for one invocation. One indexes compiled
+source paths and keeps the last text of equivalent paths. The other
+preserves ordered tools and translations, or maintains a sorted union
+of authored ranges before byte conversion. Invalid spans are discarded.
+The displayed path sort and first diagnostic remain a separate step.
+
+[boundary] The Rust trait signatures still carry map references, ranges
+and callback arguments. Incoming missing keys and counts are framed in
+the provider's order. K advances the cursor, performs the site-key lookup,
+counts errors, decides whether to request guidance, forms the diagnostic
+and checks earlier locations. The calling check.rs still collects the
+engine's callback into a Rust map. That separate gap is open in SEAMS.tsv.
+Contract's map accessors and the compiler remain provider operations.
+All code taken from engine/core-plan/bytecode, its core-eval vendor,
+and engine/core-plan/types.lsrk is copied unchanged under vendor/bytecode.
+The joined consumer imports the provider's CpInstruction directly.
+The build selects complete K declarations and the ABI installer uses the
+same provider's unmodified Tables conversion.
+
+[checks] The unmodified Rust output is captured separately from the
+instrumented projection. The latter freezes the incoming columns and
+observed map request sequence. Replaying requests alone cannot establish
+correctness. The final file, start, end, line and column are compared
+with Rust. The temporary directory portion of absolute paths and the
+Rust checkout are normalized only after comparing the live output.
+R9 and R10 run the same cases with requests, range publication, locale
+construction and missing-key iteration individually skipped or their
+answers replaced. A crash or link failure is a failed experiment.
+
+[performance] The timed workload holds the compiled plan and source map
+outside 512 calls to refusal_ranges. Rust and the adapter receive the
+same borrowed plan. This includes the conversion of the provider's
+tables and sources on the adapter side. Peak RSS covers the whole process,
+including the compiler. Each of the six orders of Rust, adapter and
+Rust control occurs three times. The interval is a 10,000-sample paired
+bootstrap of the median relative time. This comparison cannot establish
+end-to-end check or release parity. Keep Rust in place.
+
+[observed] The [paired samples](oracle/context-timing.json) on 335a4d45
+include 18 triples per fixture. Times are medians in microseconds per
+lookup. RSS is the largest observed process footprint in MiB. The
+percent column is the median of paired changes, with 95% intervals.
+
+| Fixture | Rust µs | K adapter µs | Paired change | Rust control | RSS Rust / K |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| bindings | 1.120 | 11.605 | +777.8% [+317.2, +1228.0] | -6.9% [-28.2, +31.7] | 13.44 / 14.30 |
+| svg | 0.401 | 1.361 | +282.7% [+149.3, +1906.9] | -6.5% [-22.9, +6.7] | 13.86 / 13.77 |
+| commands | 629.112 | 632.528 | -10.2% [-31.8, +46.4] | +13.4% [-36.1, +46.2] | 13.50 / 13.83 |
+| locale | 589.252 | 663.209 | -11.0% [-37.4, +50.2] | +5.3% [-19.2, +52.8] | 13.53 / 13.45 |
+| modules | 822.340 | 745.482 | -19.6% [-45.9, +0.0] | -32.4% [-52.4, +18.3] | 13.83 / 13.45 |
+
+The binding and root SVG cases regressed. Command, translation and
+module handler results remain unresolved. Those three include path
+canonicalization and the repeated Rust measurement also varies widely.
+All five still pay for converting the full tables on each adapter call.
+Profile the integrated check and reuse a provider loan before attempting
+adoption. No experiment here changes the shipping CLI.
+
+### Admission consumer boundary tests
+
+The first automatic sample of context.lsrk left eleven changes. A Node
+process stalled on the event-dispatch variant. Replaying the very same
+Wasm binary and fixtures in a fresh process failed at the request length
+(one word returned, four expected). Only then was the stalled process
+stopped. The second sample ran independently and rejected that change.
+
+The new private probes cover module shadowing, a zero-length native
+entry buffer, an incomplete site triple, four ways a drawing can be
+ineligible, a text loan shorter than its declared extent, a span past
+EOF and both empty and absolute locale names. The first test source
+used the reserved name out. Renaming the local to rows allowed the build.
+The next sample rejected 38 changes. The remaining malformed input guard
+used two disjunctions. Adding a short plan with a valid site list and
+a valid plan with no result space tests the other disjunction.
+
+The final automatic sample rejected 39 of 40 variants. The surviving
+unconditional clipboard scan has no observable result for named,
+module and send routes. Only the clipboard route reads that predicate.
+The scan is pure on valid provider rows. The guard avoids wasted work.
+See [the sweep](context-mutations.tsv) and the shared survivor ledger.
+
+The Node process for m16 stalled. A direct replay of the identical
+Wasm file with SHA-256 7540852ad8a6b520b81d32ee4adec148fcdb41a2983341d3daf6722f4867db48
+failed its assertion before the stalled child was stopped.
+
+The Node process for m20 stalled. A direct replay of the identical
+Wasm file with SHA-256 f48f918c7db41f88071617f4cad7f7a3182ece52728abe8e655dac4aa8d618bf
+failed its assertion before the stalled child was stopped.
+
+The Node process for m38 stalled. A direct replay of the identical
+Wasm file with SHA-256 5f9f51e2a552dfaff9dbd0a5061f0cc311c6e7347792f431b04673eaaab9d1a9
+failed its assertion before the stalled child was stopped.
+
+## Contract session requests and overlay storage
+
+[ownership] The compiler group supplies the schema, Unix path order,
+canonicalization protocol, ordered key and value ranges, capacity
+negotiation and callback state. Only K mutates the range and byte
+prefixes. A set becomes visible after all inserts. A present empty
+value is distinct from an absent key. The target and editor requests
+borrow one provider handle until the matching completion. Rust still
+populates CompileSession from the finished pairs and calls the actual
+graph compiler. The serde fallback for rejected input and alternate
+shapes remains. The three waiting rows stay partial.
+
+[observed] On 335a4d45 the [comparison](session-comparison.json)
+matched 130 cases. Suppressing the query or replacing its packet
+with a valid install packet changed cases 73, 76, 79, 82 and 88,
+including a symlink alias, with zero-based indexing. The generated
+parser and path comparison ran 1,000,000 inputs, with 560,891 buffer
+and 500,345 path acceptances. This generator exercises the decoder
+and path decisions. It does not compile a million source graphs.
+Two focused tests passed on all three arms. The Wasm run passed
+18,583 calls including the key phases, zero capacities, empty values,
+alias lookup, busy session, stale completion and target flags.
+
+[ergonomics] Passing an editable Slice of CliRange to the owner's
+read-only function produced LSR0105, which expected SlabView.
+Separate the lookup and retryable store to keep the original imports.
+A private local FixedArray of the imported row produced LSR1003
+and LSR0107. A local repeat of the declaration conflicts with the
+owner's type. The typed Rust and Wasm clients now lend their ranges.
+The first scratch control invocation resolved a relative artifact
+path against the CLI checkout. Using the absolute path fixed it.
+
+[performance] The [stream rerun](oracle/session-timing.json) used
+15 alternating triples of 32 calls to the shipping reader, adapter
+and repeated Rust control. Valid batches measured 94.304 ms in Rust
+and 214.623 ms through K. The median paired cost rose 126.40%
+(95% bootstrap interval +37.51% to +193.77%). Peak RSS in bytes
+was 9,404,416 and 10,993,664. Invalid batches measured 5.811 and
+24.042 ms, up 300.54% (+175.72% to +562.40%), with RSS 9,027,584
+and 9,879,552. The Rust control medians moved −3.49% and +42.39%.
+The adapter adds copying, path resolution and a second representation.
+Profile these separately after the graph driver lands. Keep Rust.

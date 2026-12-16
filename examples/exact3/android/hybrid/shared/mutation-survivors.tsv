@@ -1,0 +1,31 @@
+file	line	was	became	reason
+shared/nodes.lsrk	7	>	>=	A zero-length bank violates the constructor contract. All callers reject it before the call or pass at least one word.
+shared/nodes.lsrk	13	<	<=	The caller establishes count < length before lending storage. Equality would leave no room for the header.
+shared/nodes.lsrk	17	2	3	A pivot a third of the way through the gap still lies in [lo,hi) for every non-empty interval. Either update shrinks it and preserves the same lower bound.
+shared/nodes.lsrk	27	<	<=	The caller establishes count < length before lending storage. Equality would leave no room for the header.
+shared/nodes.lsrk	34	0	1	The loop runs only while at least one source remains. The event or old ID unconditionally overwrites this initializer.
+shared/nodes.lsrk	38	<	<=	For equal IDs the chosen stream changes. Both streams are sorted and the next identical key is coalesced before output.
+shared/nodes.lsrk	44	>	>=	Equality already continued in the preceding statement. Remaining pairs are strictly unequal.
+shared/nodes.lsrk	75	<	<=	The caller establishes count < length before lending storage. Equality would leave no room for the header.
+shared/frame_api.lsrk	4	3	2	All callers reject a loan shorter than three words before calling this private function.
+shared/frame_api.lsrk	8	3	2	All callers reject a loan shorter than three words before calling this private function.
+shared/frame_store.lsrk	23	<	<=	When end equals grow the assignment leaves grow unchanged.
+shared/error_api.lsrk	12	5	6	The exported caller rejects all tags above five before dispatch.
+shared/error_api.lsrk	44	0	1	Every match arm either assigns n or returns before the first read.
+shared/error_api.lsrk	52	32	31	The longest provider reason is 16 bytes. Two header words and the length leave ample room in either bank.
+shared/error_api.lsrk	52	32	33	The longest provider reason is 16 bytes. Two header words and the length leave ample room in either bank.
+shared/error_api.lsrk	53	2	3	Starting at three instead of two leaves one unused word. Only the returned offset addresses the label.
+shared/error_api.lsrk	89	0	1	The view exposes the length only. The unobserved temporary source and code do not affect it or change the retained header.
+shared/error_api.lsrk	89	1	0	The view exposes the length only. The unobserved temporary source and code do not affect it or change the retained header.
+shared/error_api.lsrk	89	1	2	The view exposes the length only. The unobserved temporary source and code do not affect it or change the retained header.
+shared/rows_store.lsrk	15	>	>=	The directory contract requires a count word. Every caller already establishes nonzero length.
+shared/rows_store.lsrk	21	>	>=	The directory contract requires a count word. Every caller already establishes nonzero length.
+shared/rows_store.lsrk	22	<	<=	Every valid directory contains a count and at least two words per pair. Equality cannot occur.
+shared/rows_store.lsrk	27	2	3	The alternate pivot is inside the same half-open interval. Either update still preserves the lower bound and shortens the search.
+shared/rows_store.lsrk	48	>	>=	The directory contract requires a count word. Every caller already establishes nonzero length.
+shared/rows_store.lsrk	49	<	<=	Every valid directory contains a count and at least two words per pair. Equality cannot occur.
+shared/rows_store.lsrk	66	>	>=	After accounting for the preceding branch the added case is equality. This copies each remaining word to its own address.
+shared/rows_store.lsrk	71	end<r.after	true	After accounting for the preceding branch the added case is equality. This copies each remaining word to its own address.
+shared/rows_store.lsrk	71	<	<=	After accounting for the preceding branch the added case is equality. This copies each remaining word to its own address.
+shared/rows_api.lsrk	6	0	1	The header check computes its size with zero payload. Both zero and one are sufficient for that check.
+shared/rows_api.lsrk	9	>	>=	The directory contract requires a count word. Every caller already establishes nonzero length.

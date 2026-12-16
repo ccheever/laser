@@ -124,13 +124,13 @@ only the returned number of triples. On an error discard the entire prefix.
 Run from this directory with the environment described above. The lane
 environment supplies RUST_TREE by default through check.sh. Outside a
 lane supply both pins and all tool and scratch variables explicitly.
-The build needs the matching base snapshot 006, the shared types and
+The build needs the matching base snapshot 007, the shared types and
 sanitize. The pinned Rust checkout is only needed for oracle work.
 
 | Command | Work |
 |---|---|
 | ./check.sh k | Build and run the checked-in replay on native, sanitizer, Pilot and Wasm. Verify native and wasm32 release artifacts with Lean. |
-| ./check.sh recheck | Verify the pins and source hash, rerun the K suite, then repeat the seeded samples for files with unexplained survivors in mutation-results.tsv. Write oracle/recheck.json. |
+| ./check.sh recheck | Verify the pins and source hash, rerun the K suite, then repeat the seeded samples for files with unexplained survivors in oracle/initial-mutations.tsv. Write oracle/recheck.json. |
 | ./check.sh isolated | Reharvest and compare Rust answers, run the K checks, seed directed edits and sample 40 edits per message implementation file and one per other K file. Write evidence.json. |
 | ./check.sh | Run isolated checks, generated comparisons, stock controls and full linked web and routes suites. Fail on any unresolved difference or failed suite. |
 | ./check.sh message-bench | Compare successful and refused sends against the private Rust source with release dependencies. Write message-baseline.csv and oracle/message-bench.json. |
@@ -147,6 +147,13 @@ with RUST_TREE set. This uses the prior full-linked-failures.txt as the
 list of cases and records the results and the exact command in
 oracle/stock-cases.json. A failing stock test keeps its failing exit.
 
+After the full check, run python3 -B oracle/matrix.py with TMPDIR set
+to $CARGO_TARGET_DIR/web_modules, RUST_TREE set and both Cargo debug
+profile settings at zero to repeat the isolated matrix controls.
+This compares the same matrix test on the stock copy and the linked
+executable, with MODULES_TRACE unset and set. Only the linked code
+uses the trace variable.
+
 The default check also writes integration.json. For each observed ABI
 entry with a runnable passing Rust test, the driver reruns that executable
 normally and with an early error in that one binding. Check the skip
@@ -154,12 +161,16 @@ report for refused, surviving and unpaired entries. A missing or unpaired
 trace gives no integration credit. The check never substitutes a Rust
 fallback for K.
 
+Run python3 -B oracle/lead_join.py with TMPDIR pointing at scratch to
+verify the group and its sanitize peer with the lead's assembly. Both
+targets must certify, build and export every public module function.
+
 Run python3 -B oracle/repro.py to exercise the reduced boundaries separately
 with the lane environment and RUST_TREE set. It exits nonzero for open
 differences. The original octet-loop compiler reduction has its own command
 in BLOCKERS.md. These probes are excluded from the production join.
 
-Scaffolding has 1,155 handwritten Rust lines in oracle/adapter and 2,944
+Scaffolding has 1,164 handwritten Rust lines in oracle/adapter and 3,022
 lines across check.sh and the top-level Python, Rust, Wasm and K sources
 in oracle. Generated bindings, replay source, logs and vectors are excluded.
 The 2,586 production K lines include the scripts and scalar tables.

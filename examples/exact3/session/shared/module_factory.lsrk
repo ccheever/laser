@@ -1,0 +1,40 @@
+pub record SesModuleFactory:
+	kind: u32
+	callback: u32
+	app: u32
+	plan: u32
+	notice: u32
+	state: u32
+	result: u32
+
+sum SesFactoryMode:
+	Inline
+	Registered
+
+fn ses_factory_mode(kind: u32) -> SesFactoryMode:
+	if kind==0: return SesFactoryMode.Inline
+	return SesFactoryMode.Registered
+
+pub fn ses_factory_new(kind, callback: u32) -> SesModuleFactory:
+	requires kind<=1 and callback!=0
+	return SesModuleFactory(kind:,callback:,app: 0,plan: 0,notice: 0,state: 0,result: 0)
+
+pub fn ses_factory_take(edit f: SesModuleFactory, app, plan, notice: u32) -> u32:
+	if f.state!=0 or app==0 or notice==0: return 0
+	match ses_factory_mode(f.kind):
+		SesFactoryMode.Inline:
+			f.plan=0
+		SesFactoryMode.Registered:
+			if plan==0: return 0
+			f.plan=plan
+	f.app=app
+	f.notice=notice
+	f.state=1
+	return f.callback
+
+pub fn ses_factory_finish(edit f: SesModuleFactory, notice, result: u32, ok: bool) -> bool:
+	if f.state!=1 or notice!=f.notice or result==0: return false
+	f.result=result
+	f.state=3
+	if ok: f.state=2
+	return true

@@ -3,6 +3,15 @@ import re
 import json
 
 WRITERS = {
+    "catalog":"bake_catalog",
+    "fragments":"layout_fragments",
+    "members":"tree_members",
+    "memo":"bake_memo",
+    "text_leaf":"layout_text",
+    "turn":"bake_turn",
+    "live":"bake_live",
+    "projection":"bake_projection",
+    "batch":"bake_batch",
     "leaf":"layout_leaf",
     "slot":"tree_slot",
     'resource':'bake_read',

@@ -1,17 +1,17 @@
 # Spatial physics lead
 
-Rotation, convex geometry, volume moments, scalar rows and pack execution have rung 2 evidence. The whole crate is
+Rotation, convex geometry, volume moments, body motion, scalar rows and pack execution have rung 2 evidence. The whole crate is
 blocked at integration. The lead branch is lane/game-physics-3d-lead.
 The files are under laser/examples/exact3/game/physics/3d.
 
 | Highest evidence in this checkout | Files | Rust lines |
 |---|---:|---:|
-| 2, complete source | 9 | 3,173 |
+| 2, complete source | 10 | 3,431 |
 | 2, replayed tests | 3 | 555 |
-| 1, partial source | 20 | 9,660 |
+| 1, partial source | 19 | 9,402 |
 | 3 or 4 | 0 | 0 |
-| 1, replayed test files | 28 | 7,446 |
-| 0, no replay or port | 51 | 14,652 |
+| 1, replayed test files | 31 | 7,903 |
+| 0, no replay or port | 48 | 14,195 |
 | Total | 111 | 35,486 |
 
 The 14 groups in GROUPS.tsv are in dependency order. The partition check
@@ -393,3 +393,110 @@ The remaining work requires the World, saved resource, terrain and
 solver ownership boundaries detailed in the lane's BLOCKERS.md and
 the pinned Rust fixture failures to be resolved. The stored scratch
 arrays, callback state and public tick still depend on Rust.
+
+## Update 6 and the first adopted seam
+
+The Body seam initially affected 13 partial rows holding 7,374 lines.
+The native body projection now borrows components and returns K's result.
+This frees body.rs, 258 source lines at rung 2. The five presence bits
+are exercised in all combinations. The 654 Rust vectors matched native,
+all three test arms and wasm32. All 89 targeted edits were rejected.
+The 26 adapter challenges include 309 differences when skipping the read,
+320 when replacing its result and 20 for the generic component selection.
+The selected suites passed 35 authoring, kinematic and tumble tests,
+30 unit tests and four dependent tests with one ignored.
+
+The 14-group release join on 335a4d45 certified 3,945 sites and retained
+1,596 on both targets. Direct shared-body checks passed three tests
+and three invalid calls. Both rotation Cargo suites reproduced the
+459/2/165 result and both dependent runs had 4/0/1. A matching failure
+keeps the full check red. The two edited implementation files received
+103 kmutate trials with no timeouts. Follow-up probes rejected 14 of
+the 16 initial survivors. The other two are documented as equivalent.
+
+## Geometry adoption on 335a4d45
+
+The Geometry seam touched 7,072 lines at inventory time. The ordinary
+implementation in part_walk.rs now runs in K, freeing 58 lines at rung 2.
+The shared Walk plan is published. The indexed path is still partial.
+The 837 terrain observations match stock Rust on native, all three arms
+and wasm32. All 17 adapter challenges changed results. Replacing active,
+cold, next and rediscovery changed 16, 72, 133 and 72 observations,
+respectively. The original source and terrain suites passed 6 and 46
+cases. Four dependent tests passed with one ignored.
+
+The first 85 seeded edits and the two in terrain/walk-extra.json were
+rejected. Follow-up probes bring the automatic results to 68 of 74,
+with six equivalent edits recorded. The two-target release join in
+shared/geometry-joined.json certified 3,958 sites and retained 1,603
+per target. The body and geometry graphs each passed three tests and
+three precondition checks. The combined check remains red on rotation.
+
+## Contact workspace publication
+
+The GeoScratch object initially affected eight partial rows with 6,116
+lines. The three contact entries now run with K arenas. The first
+joined release with the refreshed providers approved 4,245 sites and
+retained 1,699 per target. The three shared modules passed three direct
+tests apiece and eleven precondition probes. The geometry and terrain
+replays matched 1,695 and 837 Wasm vectors. The workspace change alone
+does not complete another file. The enclosing transactions and the
+remaining sweep and shape state still have Rust clients. The initial
+two interrupted mutation runs and the geometry fixture failure are
+described in research.md.
+
+The direct scratch check then grew to four tests. Separate one-byte
+budgets force the polygon, alternate and witness fills to fail. All
+three edits that reported success on refusal were rejected. This gives
+82 of 86 automatic scratch mutations caught, four equivalent threshold
+changes and zero timeouts. The direct graph now approves 22 sites and
+retains 13 per target. The refreshed terrain replay also passed all
+837 three-arm checks.
+
+## Proxy publication
+
+The Proxy seam touched 5,604 lines at inventory time. The joined native
+and wasm32 libraries now approve 4,259 sites and retain 1,702 each.
+The proxy module passed three tests and three invalid calls. Its 56 new
+material and rolling observations distinguish 24 skipped material checks
+and nine skipped rolling checks. The first 405-row replay missed a
+reversal of admission order for two moved leaves. The expanded 420-row
+replay passed on Wasm and all three test arms. The full broadphase.rs
+row still depends on the retained Derived slots and change observations.
+
+The bounded geometry workspace sweep completed 46 trials with 34 immediate
+refusals. The contact-limit checks distinguished five further edits.
+Seven equivalent changes are listed in geometry/owned-survivors.tsv.
+All 61 targeted broad-phase edits were rejected. The additional sparse
+traces caught the reversed pair order on the 420-vector projection.
+
+The integrated broad projection passed 11 tree, ten refresh and ten
+topology cases. Four dependent tests passed with one ignored. The run
+used the proxy rows and the K-owned contact workspace in its geometry
+provider. GeoScratch and Proxy now have checked consumers. Adoption
+marks the first working consumer, while the respective file statuses
+continue to reflect the remaining storage and transaction boundaries.
+The refreshed body projection again passed 35 authoring and motion
+tests, 30 unit tests and four dependent tests with one ignored.
+
+## Verified inventory with proxies
+
+Inventory matched the production and vector digests of all 14 groups
+on 335a4d45 with 9,260 three-arm cases. Rung 0 holds 48 untouched files
+and 14,195 lines. Rung 1 holds 18 partial source files with 9,344 lines
+and 31 replayed files with 7,903 lines. Rung 2 holds 11 complete source
+files with 3,489 lines and three replayed files with 555 lines. Nothing
+is claimed at rungs 3 or 4. Inventory is a check of separate results.
+The combined Cargo run retains its independent failure verdict.
+
+## Part adoption
+
+The Part seam initially touched seven files with 4,918 lines. The native
+projection now returns K's oriented contact directly. The 1,695 geometry
+vectors passed on Wasm, all three arms and the native adapter. Replacing
+mesh results changed 293 rows and skipping contact changed 455. All six
+part-specific edits were rejected. Both orientations, ordinal overflow
+and deliberately incorrect request clusters were exercised. The direct
+module passed three cases and four precondition checks. The joined build
+approved 4,265 sites per target and retained 1,713. No extra file became
+complete solely through this change.

@@ -1,0 +1,323 @@
+# Stable K interfaces for consumers
+
+Copy the named implementation files unchanged as siblings of the K
+entry. Import each record and function from its defining file. The
+production manifest is [shared/join](shared/join). Files ending in
+`_test.lsrk` are independent consumers. Changes to a published field
+layout require a new record name.
+
+## Immutable look values
+
+[shared/look_buffer.lsrk](shared/look_buffer.lsrk) holds lossless one-word
+look values for closed games. The look ID distinguishes concrete types.
+Equality within a type must be bit equality. Use a different provider for
+custom comparison, destruction, deadlines, pointers or captured code.
+A token names one slot of one pool. Never exchange it across pools.
+
+| Name | Contract |
+|---|---|
+| `GcLookBuffer` | `look, value, claims: u64`, then `generation, next: u32`. Read only when claims are positive. |
+| `GcLookPool` | `free, limit: u32`. Keep this header with one initially empty `Arena[GcLookBuffer]`. |
+| `gc_buffer_new(limit)` | Set the maximum physical slots. The arena also has its own byte budget. |
+| `gc_buffer_put(edit pool, edit rows, look, value)` | Acquire a new row with one claim. Zero indicates refusal. |
+| `gc_buffer_find(edit rows, token)` | Return a copy. Invalid and stale tokens return zero claims. |
+| `gc_buffer_retain(edit rows, token)` | Add one claim unless stale or saturated. |
+| `gc_buffer_release(edit pool, edit rows, token)` | Drop one claim. Retire a slot after its final generation. A stale release returns false. |
+| `gc_buffer_stage(edit pool, edit rows, current, look, value)` | Zero current means an insertion. An equal value borrows the current claim. A new token transfers one candidate claim. Stale and wrong-type hints return zero. |
+
+Keep `rows.len <= pool.limit`. Tokens pack a nonzero generation in the
+upper 32 bits and the physical slot below it. Different allocations can
+hold equal values. Compare a replacement against its own current token.
+Before publication release only fresh candidates on abort. After commit
+release the old tokens once no reader can observe them. Keep one claim
+for each retained previous value. See [the import tests](shared/look_test.lsrk)
+and [World's Shown producer](world/dense/ordinary.lsrk).
+
+## Decoded game arguments
+
+[shared/arguments.lsrk](shared/arguments.lsrk) holds the argument state
+of one closed game. Its payload is a lossless u64 plus a pause flag.
+Decode and validate before enqueueing. Use separate roots for different
+games and never put a host address in the value word.
+
+| Name | Contract |
+|---|---|
+| `GcQueuedArgs` | `tick, value: u64`, then `paused: bool`. |
+| `GcArgumentState` | `setup, current: GcQueuedArgs`, then `count, limit: u32`. The first count rows are live. |
+| `GcArgumentPreview` | `due: u32`, then `paused, folded: bool`. |
+| `gc_args_new(value, paused, limit)` | Initialize both setup and current. Pair the returned header with an empty `Arena[GcQueuedArgs]`. |
+| `gc_args_insert(edit state, edit rows, now, tick, value, paused)` | Return the stable insertion rank among arguments only. Past tick, full queue or allocation refusal returns u32 maximum and leaves the queue unchanged. |
+| `gc_args_at(state, edit rows, index, edit result)` | Copy one live row. A missing index returns false and leaves result intact. |
+| `gc_args_preview(state, edit rows, now, folded)` | Inspect all due entries. The last flag determines pause. Any intervening pause latches folded. |
+| `gc_args_admit(edit state, edit rows, now, due)` | Require an unpaused tick and the exact number of due argument events. Transfer the final value and compact the suffix once. |
+| `gc_args_copy(source, edit rows, edit target, edit spare)` | Copy to a distinct root. Keep the destination limit. A refusal may reserve spare capacity but preserves live values and the header. |
+
+Keep `count <= rows.len` and `count <= limit`. The arena can retain
+unused slots. Read only the live prefix. The caller owns the game clock
+and coordinates input and argument publication. The module supplies
+decoded storage. Codecs, wire evolution and application callbacks have
+separate providers.
+
+## Closed look comparisons
+
+Import `GcLookBuffer` from [shared/look_buffer.lsrk](shared/look_buffer.lsrk)
+and `GcLookRule`, `gc_look_rule` and `gc_look_same` from
+[shared/equality.lsrk](shared/equality.lsrk).
+The rule holds `kind: u32` and `armed: bool`. Initialize it with
+`gc_look_rule(kind, armed)` once per comparison context.
+`gc_look_same(edit rule, before, after)` takes the old buffer first.
+Return 0 means different, 1 equal, 2 a comparison failure and 3 an
+invalid value or unsupported tag. Missing claims are invalid. Distinct
+look IDs compare unequal without invoking a game comparator.
+
+| Kind | Representation and behavior |
+|---|---|
+| 0 | All 64 bits, exact equality. |
+| 1 | f32 bits in the low word. Use IEEE equality, including signed zeros and NaNs. |
+| 2 | Compared. The low word holds the value and bit 32 holds the fault flag. Comparing old 1 with incoming flagged 2 fails. |
+| 3 | Allocated. Every pair of this type compares equal. |
+| 4 | Fragile. The low word holds the value. Ignore the high copy number. |
+| 5 | Touchy. Compare u32 values. Consume the armed flag on the first failure, including when a publication is retried. |
+
+These cases call named K operations selected by a stored tag. For
+custom equality use gc_buffer_put to hold the candidate and call
+gc_look_same before publishing it. A token comparison or the scalar
+gc_buffer_stage fast path would skip observable effects.
+
+## Typed look boxes
+
+Import GcLookPool and GcLookBuffer from
+[shared/look_buffer.lsrk](shared/look_buffer.lsrk). The remaining
+declarations below come from [shared/boxes.lsrk](shared/boxes.lsrk).
+The lifetime tag is independent of the comparison tag.
+
+| Name | Contract |
+|---|---|
+| `GcLookBox` | `look, token, serial: u64`. A token of zero is a typed empty box. The serial belongs to this copy. |
+| `GcLookLife` | `kind, remaining: u32`, `next: u64`, `armed: bool`, `value, serial: u32`. Keep one control per game trace. |
+| `gc_box_life(kind)` | Zero the counters and latch. Tags 0 through 3 select plain, Brittle, Fragile and Allocated. |
+| `gc_box_empty(look)` | Create the typed empty value. |
+| `gc_box_fill(edit pool, edit rows, edit box, value)` | Install the first claim into an empty box. Return false on refusal. |
+| `gc_box_clone(edit life, edit rows, source, edit dst)` | Clone into a same-type empty destination. An empty source never calls the game. A failure leaves the destination empty. |
+| `gc_box_clear(edit life, edit pool, edit rows, edit box, edit trace)` | Release the claim. An Allocated destructor records its serial in `Arena[u64]`. A failing destructor consumes the value before the caller handles failure. |
+
+Clone and clear return 1 for success, 2 for a game failure, 3 for
+invalid state and 4 for exhaustion. A Brittle clone fails whenever
+the value is present. For Fragile use a u32 payload. A positive
+remaining countdown fails the clone that reaches zero. Arm a drop
+with the matching payload and copy serial. Allocated copies share
+the allocation and receive successive serials. The next armed
+cleanup consumes its latch. On trace exhaustion retry without
+discarding the claim.
+
+## Owned resource bytes
+
+[shared/payload.lsrk](shared/payload.lsrk) stores closed resource
+types whose complete value is a byte sequence with ordinary copy and
+drop semantics. The owner selects a stable kind for each type. These
+are in-memory values, independent of the Data wire format. A resource
+with no bytes can still be present. Keep the two arenas and records
+inside K for the lifetime of the histories that share them.
+
+| Name | Contract |
+|---|---|
+| GcPayload | Kind, slot and generation. Generation zero means absent. Each present root owns one claim. Assignment moves a claim. |
+| GcPayloadCell | Kind, claim count, generation, byte offset and size. Reacquire after release. |
+| GcPayloadPool | Bytes in use and byte limit. Pair with one Arena[GcPayloadCell] and one Arena[u8]. |
+| gc_payload_pool, gc_payload_empty | Create pool state and a typed absent root. |
+| gc_payload_put | Copy a slice into a fresh allocation for an absent root. Stage a replacement in a separate empty root. |
+| gc_payload_find, gc_payload_read | Check type and generation. Missing and stale roots give zero claims. Read requires an exact-sized destination. |
+| gc_payload_share | Acquire a claim in a typed empty destination. An absent source leaves it empty. |
+| gc_payload_write | Write one byte, detaching from captures on first write even when the value is equal. |
+| gc_payload_restore | Return 0 on failure, 1 for the same identity and 2 for replacement. Move the old value into the empty held root for deferred release. |
+| gc_payload_release | Drop a claim and empty the root. The final claim compacts the live byte prefix. Header slots recycle up to the last generation. |
+
+Start the arenas empty. Keep the live byte count within the limit.
+A failed reservation can increase spare capacity and leaves every live
+claim and byte intact. Do not mix pools. The kind and handle are internal
+to the game. World owns the borrow, marks, content policy and digest.
+
+## Staged look declarations
+
+Import [declaration.lsrk](shared/declaration.lsrk) with its siblings
+look_buffer, boxes and equality. One table stores one published
+value per owner and look. The game supplies a stable owner ID for the
+entity or interned instance and one registered comparison and lifetime
+policy for each look. Changing those policies would invalidate claims.
+
+| Name | Contract |
+|---|---|
+| GcLookSlot | Holds the current and previous boxes, owner, birth, last change serial and reservation flag. Zero birth denotes an unpublished slot. |
+| GcResolved | Carries physical slot, birth, added and changed flags, comparison and spare box. Comparison is 0 for no previous value, 1 for equal and 2 for different. |
+| GcDeclaration | A stable owner with staged value, resolution and preparation state. Store in a K arena and move the row back after an edit. |
+| gc_decl_new | Create an idle declaration for the given owner and look. |
+| GcDeclProbe, gc_decl_probe | Report the matching slot or table length, actual row reads and whether the physical hint matched. |
+| gc_decl_find | Check the physical hint, then search by the full key on a miss. Returns the table length for absence. A pending insertion reserves its key. |
+| gc_decl_prepare | Return 1 after successful reservation, 2 on game failure, 3 on misuse or conflict and 4 on exhaustion. Requires a nonzero epoch. |
+| gc_decl_publish | Commit by moving existing claims. Use a fresh nonzero presentation serial. No callbacks run during commit. |
+| gc_decl_clear | Cancel a reservation or retire after publication. Uses the same statuses as gc_box_clear. Retry after an interrupted cleanup. |
+
+Prepare each key once. Keep the table and prepared declarations private
+and unchanged from the last successful preparation through commit. On
+failed preparation clear all candidates including the one that failed.
+After full success clear displaced values. Read before only when the
+slot's changed serial equals the requested presentation and before has
+a live token. Reuse an idle declaration for the next presentation of
+that key. The linear fallback serves small tables or a stale hint.
+
+## Setup and tick
+
+Import shared/calls.lsrk and GcQueuedArgs from arguments.lsrk.
+Keep one GcGameCalls and one Arena[u64] in each simulation root.
+The first count words are live. Spare words need no cleanup. Do
+not share the writable arena with another game or use it for the
+queued argument rows.
+
+| Name | Contract |
+|---|---|
+| GcGameCalls, gc_calls_new | Start a game at tick zero with a configured row limit. Closed tags are 0 Scene, 1 Field, 2 Ordinary and 3 Example. |
+| gc_calls_setup | Takes the setup argument at tick zero. Creates the Field values, Ordinary byte values or Example total. Idempotent refusal once ready. |
+| gc_calls_tick | Takes admitted, unpaused arguments. Requires count within the row arena. Advance logical time only on success. |
+
+Both calls return 1 on success, 2 on arithmetic failure, 3 on
+invalid arguments or lifecycle and 4 on exhaustion. Discard or
+poison a root on 2. Earlier row edits can already be visible. A
+failed reservation leaves only spare storage. Scene accepts unit
+encoded as zero, Field and Ordinary take unsigned 32-bit counts and
+Example takes a boolean word. Ordinary uses one u64 per logical byte.
+These tags cover the named game implementations only. A new game
+needs its own body and checked registration.
+
+## Game registration and argument shape
+
+For the standalone module place registration.lsrk and the generated
+data_shape.lsrk side by side. From the consumer's build directory run
+`python3 "$GC_ROOT/oracle/base/shape.py" "$GC_ROOT"` with GC_ROOT
+set to this game/core directory. The script concatenates the K
+providers already used by the production flat join. It uses no Rust.
+
+| Name | Contract |
+|---|---|
+| GcGameRegistration, gc_game_register_new | Begin with the setup provider game tag, 60 Hz, 512 rows per page and no bound lists. |
+| GcRegisteredList | A stable list ID and three member counts. Resolve the ID against that game's compiled list definitions. |
+| gc_game_register_bind | Bind once, core list first. Pass the original qualified list module name as bytes for games with a second list. Failure leaves count zero and any reserved capacity available for retry. |
+| gc_game_register_list | Copy one list inside the published prefix. An out-of-bounds read leaves the output unchanged. |
+| gc_game_register_shape | Write the game argument shape through the Game Data encoder. Returns its byte count or 4294967295 on unknown game or insufficient output. |
+
+Use an independent Arena[GcRegisteredList] per registry and maintain
+count within its length. The four shapes are unit, u32, the one-field
+content-test.Args struct and bool in game tag order. List summaries
+do not carry the typed column values or resolve arbitrary user code.
+
+## Derived column callbacks
+
+Use shared/rebuild.lsrk once per registered column, in schema order.
+Keep the source pass immutable, including the frame arena owned by
+Tree. Only lend frame indices from that same pass. Caller holds the
+scratch epoch and publishes the final posed revision after success.
+
+| Name | Contract |
+|---|---|
+| GcRebuildSource | One entity, presence of Transform, parent link, computed pose and matrix, and the frame index. Supply each entity at most once. |
+| GcRebuildCell | Destination entity and value. The value is zero for Cache or membership, a frame index for a pose or matrix. |
+| GcRebuildColumn, gc_rebuild_new | Per-column body, active count and row limit. 0 saved, 1 empty, 2 zero cache, 3 membership, 4 pose, 5 matrix. |
+| gc_rebuild_run | Execute the body over n source rows. Requires n within the source and count within the destination. 1 committed, 3 invalid tag, 4 allocation refused. |
+| gc_rebuild_get | Read one cell in the live prefix. A miss leaves the result unchanged. |
+
+Zero preserves a saved column. The derived bodies clear first. After
+an allocation refusal the selected column is empty, including when
+the spare arena contains partially written cells. Retain the source
+and retry or discard the enclosing transaction. A frame index cannot
+outlive the computed pose data it names.
+
+## Presentation and view
+
+Use shared/presentation.lsrk with calls.lsrk and arguments.lsrk.
+The Field game spawns a dense prefix that never changes length.
+Keep the Seen arena private to that one Field instance. Each
+corresponding row has the same entity index for the entire game.
+
+| Name | Contract |
+|---|---|
+| GcFieldSeen | Current value, previous value on a change and a change flag. The flag distinguishes a previous zero from no previous value. |
+| GcFieldFrame, gc_field_empty | Live row count and counts of additions, changes and reads of retained rows during the last presentation. |
+| gc_calls_present | Present the active game. Requires counts inside their arenas. Status 1 success, 3 wrong game or state, 4 reservation failed. A failed reservation can only extend spare storage. |
+| GcResizeView, gc_resize_empty | Retained numeric overlay for instance zero and orthographic height for an identity camera. |
+| gc_calls_view | Run a view callback. Tag 4 is the Scene in view_resize.rs. Missing edge anchor or wrong edge or safe area returns 2 before publication. Unknown tag returns 3. Other successful callbacks return 1. |
+
+Tag 4 only selects the presentation and view callbacks. Do not pass
+it to setup, tick or registration. The four games in shared/calls.lsrk
+have empty view bodies. Only Field declares looks. Distinct slots for
+unrelated games, dynamic entities and arbitrary rigs need separate
+owners.
+
+## Pending event directories
+
+Use shared/pending.lsrk with an independent GcPendingRows and
+Arena[GcPendingRow] for each queue, held list and detached copy.
+Events owns the immutable payload batch. Keep it alive for all
+copies of a directory. Restrict changes to one writer per root.
+
+| Name | Contract |
+|---|---|
+| GcPendingRow | Tick, player, InputKind wire tag, pointer view and contact slot, nonzero payload token from the same immutable batch. Tag 3 is primary, 7 slotted, 4 Arguments. |
+| GcPendingRows, gc_pending_new | An active count and row limit. Maintain count within the physical arena length. |
+| gc_pending_at | Copy one active row. A miss does not change the result. |
+| gc_pending_edit, gc_pending_remove, gc_pending_clear | Insert, replace, erase and reset held rows. Retain the spare suffix for later edits. |
+| gc_pending_copy | Copy or take the live prefix into a distinct idle destination. A failed reservation cannot consume the source. |
+| gc_pending_push | Insert into a sorted pending queue behind existing equal ticks. Return the earlier argument count or 4294967295 on refusal. Only after insertion consume held moves at that tick for the same player, view and slot. |
+| gc_pending_argument | Replace an Arguments token by its rank within queued arguments. The caller first validates and stores the new bytes in the Events batch. |
+
+Do not use the low-level held-list edits to reorder the admitted queue.
+Compact or release a batch only when no live directory still uses it.
+These operations manage the directory. Events still owns decoding,
+press and contact validation, tick admission, hashing and save framing.
+
+## Scalar argument codecs
+
+Import shared/argwire.lsrk and the data_codec.lsrk sibling generated
+by oracle/base/wire_provider.py. The sibling exposes Game Data's
+GDReader. It uses the layout compiled once in the joined core.
+
+| Name | Contract |
+|---|---|
+| gc_wire_decode | Given a registered tag from 0 through 5, return GDReader with code zero and the word in ty on success. Reject missing bytes, invalid bools and trailing bytes. |
+| gc_wire_reason | Write the Game Data diagnostic into caller storage. Returns zero on success or the message length for an argument error. Reserve 64 bytes. |
+| gc_wire_encode | Write at the given offset. Return the next offset or 4294967295 on invalid tag, invalid word or insufficient space. Floats use Game Data canonicalization. |
+
+Tags 0 through 5 denote unit, bool, u32, u64, f32 and f64 in that
+order. Select the tag from registration. Never take it from a message.
+Aggregate types need a separate schema and traversal.
+
+## Typed look access
+
+Use shared/typed.lsrk with look_buffer.lsrk and boxes.lsrk. The
+registry must map every distinct concrete game type to a distinct
+look ID. Keep both active claims live for the duration of a read.
+
+| Name | Contract |
+|---|---|
+| GcTypedLook | Contains status, value, has_before and before. Only status 1 carries a value. A zero value is valid. |
+| gc_look_downcast | Return 0 for a different requested type, 1 for a match, 2 for an empty or invalid committed claim. |
+| gc_look_typed | Read current and the visible prior box. An absent or differently typed prior value clears has_before. |
+| gc_look_typed_reason | Emit the empty committed value message for 2. Returns zero for no message or 4294967295 on a short buffer. |
+
+## Instance keys
+
+Import shared/instance.lsrk and payload.lsrk. Use a dedicated
+GcPayloadPool, cell arena and byte arena for a namespace of instances.
+Never change bytes after interning or create a claim by copying a
+record without retaining. Keep an instance's claims alive while any
+declaration, table or observation still uses its token.
+
+| Name | Contract |
+|---|---|
+| GcInstanceKey, gc_instance_empty | A vacant claim scoped by namespace and index in that order. The world index is u32::MAX. |
+| gc_instance_intern | Intern canonical Key::write bytes. A match retains the existing claim. Failure leaves the empty destination unchanged. |
+| gc_instance_token | Obtain an owner ID for the instance table. Zero means absent or stale. Use a separate table for entity owners. |
+| gc_instance_order | Compare scopes and canonical bytes. Returns 1 less, 2 equal, 3 greater or 0 for an invalid operand. |
+| gc_instance_drop | Release one claim. The last release may compact bytes. Resolve again before lending a key span. |
+
+Use gc_payload_share to clone a live claim in the same scope.
+Pool-local tokens denote identity only. Ordering always uses the
+scope and bytes and a byte prefix sorts first.

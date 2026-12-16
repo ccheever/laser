@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+shared/paths/paths.lsrk	13	1	and	or	refused	1	return path.used==value.len and bytes.eq_at(0,value)
+shared/paths/paths.lsrk	31	1	part.len>0 and part[0]==47	false	refused	2	if part.len>0 and part[0]==47: prefix=0
+shared/paths/paths.lsrk	32	1	and	or	refused	1	let separate=prefix>0 and bytes[prefix-1]!=47
+shared/paths/paths.lsrk	35	1	need>as_u64(bytes.len)	true	refused	1	if need>as_u64(bytes.len): return need
+shared/paths/paths.lsrk	35	1	need>as_u64(bytes.len)	false	refused	2	if need>as_u64(bytes.len): return need
+shared/paths/paths.lsrk	36	1	separate	false	refused	1	if separate:
+publish/record_path.lsrk	8	1	and	or	refused	1	let absolute=hash.len>0 and hash[0]==47
+publish/record_path.lsrk	8	1	==	!=	refused	1	let absolute=hash.len>0 and hash[0]==47
+publish/record_path.lsrk	10	1	not absolute	false	refused	1	if not absolute:
+publish/record_path.lsrk	10	1	not absolute	true	refused	1	if not absolute:
+publish/record_path.lsrk	13	1	size>as_u64(dst.len)	false	refused	1	if size>as_u64(dst.len): return size
+publish/record_path.lsrk	15	1	not absolute	true	refused	1	if not absolute:

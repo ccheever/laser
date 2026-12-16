@@ -3,6 +3,71 @@
 use super::k;
 #[test]
 fn theme_and_flow() {
+    let mut modes = [0; 8];
+    assert_eq!(
+        k::cl_col_modes(
+            &[0, 1, 2, 1, 0, 2, 3, 4, 5, 1, 0, 3],
+            &[10, 11, 12],
+            &mut modes
+        )
+        .unwrap(),
+        2
+    );
+    assert_eq!(modes, [10, 1, 12, 1, 11, 1, 5, 1]);
+    let mut pair = [0; 2];
+    assert_eq!(
+        k::cl_col_function(b"aaa", &[1, 2], 2, &mut [0; 16], &mut pair).unwrap(),
+        1
+    );
+    assert_eq!(pair, [1, 1]);
+    let mut order = [7; 3];
+    assert_eq!(
+        k::cl_col_visits(b"margin-topmarginmargin", &[10, 16, 22], 2, 5, &mut order).unwrap(),
+        3
+    );
+    assert_eq!(order, [1, 0, 2]);
+    assert_eq!(
+        k::cl_col_class(
+            b"aa",
+            &[1, 2, 4, 4, 0],
+            &[1, 2, 1, 2],
+            &[3, 3, 4],
+            1,
+            &mut [0; 6],
+            &mut [0; 5],
+            &mut order
+        )
+        .unwrap(),
+        2
+    );
+    assert_eq!(order[0], 2);
+    let mut binding = [0; 5];
+    assert_eq!(
+        k::cl_col_publish(2, 213, 3, 7, true, &mut binding).unwrap(),
+        1
+    );
+    assert_eq!(binding, [0, 213, 3, 7, 1]);
+    let mut receipt = [0; 4];
+    let mut dst = [0; 16];
+    assert_eq!(
+        k::cl_col_body(&[7, 0, 0, 0, 10], &[], 2, 1, 9, &mut dst, &mut receipt).unwrap(),
+        4
+    );
+    assert_eq!(dst[..4], [38, 0, 0, 40]);
+    assert_eq!(k::cl_col_commit(&receipt, 2, 0, 4).unwrap(), 9);
+    let mut notice = [0; 512];
+    let n = k::cl_col_refusal(
+        4,
+        true,
+        b"estimated-item-height",
+        b"list",
+        b"",
+        0,
+        0,
+        &mut notice,
+    )
+    .unwrap();
+    assert_eq!(&notice[..n as usize],b"`estimated-item-height` estimates the other axis; this list scrolls horizontally, so its estimate is `estimated-item-width`");
     assert_eq!(k::cl_col_inset_order(10, true).unwrap(), 0x0204);
     assert_eq!(k::cl_col_point_flags(&[5, 3], &[0, 0]).unwrap(), 4);
     assert_eq!(
@@ -30,11 +95,44 @@ fn theme_and_flow() {
 }
 #[test]
 fn served_fields() {
+    let mut visit = [u32::MAX; 4];
+    assert_eq!(
+        k::cl_col_write_visits(
+            2,
+            0,
+            2,
+            7,
+            &[8, 9],
+            &[2, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1],
+            &mut visit
+        )
+        .unwrap(),
+        2
+    );
+    assert_eq!(visit, [1, 0, 0, 1]);
+    let mut fragment = [0; 8];
+    assert_eq!(
+        k::cl_col_instruction(&[7, 0, 0, 1, 10], 0, 2, 4, &mut fragment).unwrap(),
+        3
+    );
+    assert_eq!(fragment[..3], [38, 1, 0]);
+    let mut ids = [u32::MAX; 3];
+    assert_eq!(k::cl_col_symbols(b"aba", &[1, 2, 3], &mut ids).unwrap(), 0);
+    assert_eq!(ids, [0, 1, 0]);
+    assert_eq!(k::cl_col_order_field(&ids, 12, 17).unwrap(), 12);
+    let slots = [0, 0, 1, 0, 0];
+    assert_eq!(k::cl_col_slot_owner(&slots, 3).unwrap(), 1);
+    let mut pair = [0; 2];
+    assert!(k::cl_col_binding(&slots, &[1, 2, 3, 4, 5], 0, &mut pair).unwrap());
+    assert_eq!(pair, [4, 5]);
     let entities = vec![0; 65_537];
     let mut work = [0; 9];
     for (n, expected) in [(0, 5), (1, 2), (65_536, 2), (65_537, 5)] {
         let fields = &entities[..n];
-        assert_eq!(k::cl_col_schema(fields, fields, 0, true, &mut [], &mut work).unwrap(), expected);
+        assert_eq!(
+            k::cl_col_schema(fields, fields, 0, true, &mut [], &mut work).unwrap(),
+            expected
+        );
     }
     assert_eq!(work, [0; 9]);
     assert!(k::cl_origin_serves(b"items", b"items").unwrap());
@@ -101,5 +199,8 @@ fn checked_work_limits() {
         u64::from(u32::MAX)
     );
     offsets[65_536] = u32::MAX;
-    assert_eq!(k::cl_col_filter_visits(&offsets, &mut table).unwrap(), u64::MAX);
+    assert_eq!(
+        k::cl_col_filter_visits(&offsets, &mut table).unwrap(),
+        u64::MAX
+    );
 }

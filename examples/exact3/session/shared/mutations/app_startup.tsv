@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+shared/app_startup.lsrk	21	1	selection==2	true	refused	3	if selection==2:
+shared/app_startup.lsrk	32	1	!=	==	refused	2	if row.consumed!=0 or (row.kind!=2 and row.kind!=4): return 0
+shared/app_startup.lsrk	37	1	row.operation==0	false	refused	2	if row.operation==0: return -1
+shared/app_startup.lsrk	38	1	not	(removed)	refused	2	if not collection: return 2
+shared/app_startup.lsrk	38	1	not collection	true	refused	2	if not collection: return 2
+shared/app_startup.lsrk	38	1	not collection	false	refused	2	if not collection: return 2
+shared/app_startup.lsrk	39	1	link==0	false	refused	3	if link==0: return -2
+shared/app_startup.lsrk	39	1	link==0	true	refused	2	if link==0: return -2

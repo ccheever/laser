@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/frames.lsrk	27	1	or	and	refused	2	if item.tag>3 or item.prev>frames.len or item.bindings!=0: return 0
+shared/frames.lsrk	27	1	>	>=	refused	2	if item.tag>3 or item.prev>frames.len or item.bindings!=0: return 0
+shared/frames.lsrk	27	1	!=	==	refused	2	if item.tag>3 or item.prev>frames.len or item.bindings!=0: return 0
+shared/frames.lsrk	27	1	or	and	refused	2	if item.tag>3 or item.prev>frames.len or item.bindings!=0: return 0
+shared/frames.lsrk	27	1	>	>=	refused	2	if item.tag>3 or item.prev>frames.len or item.bindings!=0: return 0
+shared/frames.lsrk	27	1	item.tag>3 or item.prev>frames.len or item.bindings!=0	true	refused	2	if item.tag>3 or item.prev>frames.len or item.bindings!=0: return 0
+shared/frames.lsrk	27	1	item.tag>3 or item.prev>frames.len or item.bindings!=0	false	refused	2	if item.tag>3 or item.prev>frames.len or item.bindings!=0: return 0
+shared/frames.lsrk	32	1	>	>=	refused	3	requires leaf>0 and leaf<=frames.len
+shared/frames.lsrk	32	1	and	or	refused	3	requires leaf>0 and leaf<=frames.len
+shared/frames.lsrk	38	1	link!=0	false	refused	2	while link!=0:
+shared/frames.lsrk	40	1	and	or	refused	2	if row.kind==kind and row.key==key: return link
+shared/frames.lsrk	40	1	row.kind==kind and row.key==key	false	refused	2	if row.kind==kind and row.key==key: return link
+shared/frames.lsrk	40	1	row.kind==kind and row.key==key	true	refused	2	if row.kind==kind and row.key==key: return link
+shared/frames.lsrk	47	1	<=	<	refused	2	requires leaf>0 and leaf<=frames.len
+shared/frames.lsrk	48	1	>	>=	refused	2	if kind<4 or kind>6 or payload==0: return false
+shared/frames.lsrk	48	1	==	!=	refused	2	if kind<4 or kind>6 or payload==0: return false
+shared/frames.lsrk	48	1	<	<=	refused	2	if kind<4 or kind>6 or payload==0: return false
+shared/frames.lsrk	48	1	kind<4 or kind>6 or payload==0	false	refused	2	if kind<4 or kind>6 or payload==0: return false
+shared/frames.lsrk	50	1	false	true	refused	2	if kind!=4 and frame.tag!=3: return false
+shared/frames.lsrk	50	1	!=	==	refused	2	if kind!=4 and frame.tag!=3: return false
+shared/frames.lsrk	50	1	kind!=4 and frame.tag!=3	true	refused	2	if kind!=4 and frame.tag!=3: return false
+shared/frames.lsrk	52	1	!=	==	refused	2	if pos!=0:
+shared/frames.lsrk	52	1	pos!=0	false	refused	2	if pos!=0:
+shared/frames.lsrk	59	1	not bindings.push(entry)	false	refused	2	if not bindings.push(entry): return false
+shared/frames.lsrk	59	1	not	(removed)	refused	2	if not bindings.push(entry): return false
+shared/frames.lsrk	69	1	==	!=	refused	2	return tag==3
+shared/frames.lsrk	74	1	!=	==	refused	2	while at!=0:
+shared/frames.lsrk	76	1	accept(frame.tag)	true	refused	0	if accept(frame.tag):
+shared/frames.lsrk	78	1	pos!=0	false	refused	2	if pos!=0:
+shared/frames.lsrk	78	1	pos!=0	true	refused	2	if pos!=0:
+shared/frames.lsrk	78	1	!=	==	refused	2	if pos!=0:
+shared/frames.lsrk	85	1	<=	<	refused	2	requires leaf<=frames.len and kind>=4 and kind<=6
+shared/frames.lsrk	85	1	and	or	refused	3	requires leaf<=frames.len and kind>=4 and kind<=6
+shared/frames.lsrk	86	1	==	!=	refused	2	if kind==4: return ce_frame_search(edit frames:,edit bindings:,leaf:,kind:,key:,accept:ce_any_frame)
+shared/frames.lsrk	86	1	kind==4	false	refused	2	if kind==4: return ce_frame_search(edit frames:,edit bindings:,leaf:,kind:,key:,accept:ce_any_frame)
+shared/frames.lsrk	86	1	kind==4	true	refused	2	if kind==4: return ce_frame_search(edit frames:,edit bindings:,leaf:,kind:,key:,accept:ce_any_frame)
+shared/frames.lsrk	93	1	or	and	refused	2	if frames.len>links.len/7 or frames.len>payloads.len or bindings.len>pairs.len/4: return false
+shared/frames.lsrk	93	1	or	and	refused	2	if frames.len>links.len/7 or frames.len>payloads.len or bindings.len>pairs.len/4: return false
+shared/frames.lsrk	94	1	<	<=	refused	0	for i in 0..<frames.len:
+shared/frames.lsrk	112	1	true	false	refused	2	return true

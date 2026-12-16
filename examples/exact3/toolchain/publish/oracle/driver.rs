@@ -197,3 +197,31 @@ pub fn backed<'a>(
 pub fn ack(data: &[u8], hash: &str, truncated: bool) -> bool {
     xtc::xtc_backup_ack(data, hash.as_bytes(), truncated).unwrap()
 }
+
+pub fn record_path(root: &std::path::Path, hash: &str) -> std::path::PathBuf {
+    use std::os::unix::ffi::{OsStrExt, OsStringExt};
+    let base = root.as_os_str().as_bytes();
+    let size = xtc::xtc_record_path(base, hash.as_bytes(), &mut []).unwrap();
+    let mut dst = vec![0; size as usize];
+    assert_eq!(xtc::xtc_record_path(base, hash.as_bytes(), &mut dst).unwrap(),size);
+    std::ffi::OsString::from_vec(dst).into()
+}
+
+pub fn current_digest(data: &[u8]) -> [u8; 64] {
+    let mut digest = [0; 64];
+    assert!(xtc::xtc_publish_record_hash(data, &mut digest).unwrap());
+    digest
+}
+
+pub fn record_of(
+    want: &str,
+    current: &[u8; 64],
+    pending: &[u8],
+    stored: impl FnOnce() -> Result<Vec<u8>>,
+) -> Result<Vec<u8>> {
+    match xtc::xtc_publish_record_of(want.as_bytes(), current).unwrap() {
+        1 => Ok(pending.to_vec()),
+        2 => stored(),
+        op => unreachable!("invalid record source {op}"),
+    }
+}

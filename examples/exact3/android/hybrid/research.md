@@ -777,3 +777,192 @@ and outcomes, including the 12 ignored cases. The alternate tab build
 matched all 13, including its one ignored case. The ordinary root
 check runs the 47-case lead reference selection and each group's own
 captures before recording the joined replacement suite.
+
+## Moving retained membership into K
+
+The original adapters made a BTreeSet from live and changed IDs and
+a second set from the returned live bits. A missed Rust insertion
+could corrupt the next frame even when every EXVD byte compared
+equal on this frame. The main cost was also paid before the K call.
+The new [ordered set](EXPORTS.md) gives K both operations. Registration
+and an engine refusal initialize or clear the retained bank through
+the same K call. Bank size may grow, but previous contents remain
+intact until the next publication. IDs zero and u32::MAX carry their
+ordinary meaning.
+
+The index uses the unchanged base permutation sort. K merges the
+ordered input with old membership, removes duplicates and returns
+both the union and the previous IDs. It then uses a named operation
+to interpret the live bit and commits the ordered selection in a
+second pass. An invalid order, mismatched lengths or a short bank
+leaves the previous header and payload unchanged. Space is one word
+plus capacity for retained keys, one word per candidate in the
+permutation, and at most one word per candidate plus twice the
+old count in the merge draft. This can temporarily exceed the cost
+of a tree when most input keys repeat.
+
+Only the reference capture uses a BTreeSet for these three tails.
+The media adapter forwards IDs from the scene and looks up the
+typed values requested by K. The scene object itself is borrowed
+from its own crate. The video and vector writers and readers own
+their tables, sorting, traversal, refusal and publication in K.
+The href path in transforms.rs still crosses the engine boundary.
+
+The first short-loan tests tried a zero-length FixedArray (LSR0102),
+a mutable tail (LSR0105) and an Arena of u32 (LSR0107). Explicit
+empty slice descriptors in Wasm and native empty slices exercise
+this edge without changing the boundary. Initial mutation results
+led to a nine-key binary search, duplicate and descending first
+pair cases, and a one-word empty bank. A missing publish call
+removed the expected EXVD retirement in the original video test.
+
+The separate shared run matched one million native transitions
+including 25,322 refused short publications, 7,875 resets and 13
+growths. The seven K tests passed on three arms and on Wasm.
+The harness had 203 approved and 82 residual sites per target.
+The sweep rejected 137 of 145 body edits and all 53 ABI edits.
+The [eight equivalent edits](shared/mutation-survivors.tsv)
+affect the valid input domain only through an alternative midpoint,
+tie order, an overwritten initializer or a redundant comparison.
+The remaining edits relax preconditions outside that domain.
+The media check passed 61 capture and 61 adapter tests, 386 fixed
+vectors, 15 three-arm tests, 12 bypasses and 14 directed edits.
+The shared storage change preserves the four million media comparisons.
+
+### Combined verification after node membership
+
+The combined run passed all 14 groups. Each joined target had
+3,574 sites approved and 2,724 residual. All 178 hostless cases
+passed with 12 ignored, plus 12 passed and one ignored under
+the alternate tab policy. The 15 lead and navigation bypasses
+and 193 group bypasses failed their paired Rust tests. The
+group totals were 156 three-arm tests, 6,881 vectors replayed
+through wasm32, 32 million primary native comparisons and 224
+directed changes. The unchanged mechanical reports account
+for 2,022 refused edits out of 2,053. The shared harness adds
+seven tests, one million comparisons and 190 of 198 rejected edits.
+Two of the ten source files in the membership inventory moved to
+complete, video.rs with 165 lines and vectors.rs with 308.
+They remain at rung 2. Totals across the 74 paths are eight
+complete, six replayed, 42 partial and 18 untouched.
+
+## Session frame storage on compiler update 6
+
+The retained delta_buf now consists of a raw loan and an
+[AhFrameStore](EXPORTS.md#frame-bytes) header. The first adapter
+substitution missed the tier2 writer because the pattern excluded
+digits. The installer checks that all nine delegated writers receive
+an independent section. Those temporary buffers introduce an extra
+allocation and copy for nonempty tails. Direct wire writers borrow
+the exact range reserved by K and report how many bytes they filled.
+Flight reads only the length returned by K. The scene and change
+caches still keep delta.rs partial. No row gained a rung.
+
+The isolated adapter passed 52 tests with one ignored and refused
+all 24 bypasses. Five new bypasses cover reset, reservation, direct
+completion, section copy and readback. The storage harness passed
+five tests in all three modes and on wasm32. Lean approved 110 of
+120 sites on each target. One million native transitions agreed
+with Rust including 76,619 excessive completions, 59,154 cancelled
+writes, 52,772 duplicate reservation attempts and seven growths.
+Of 157 edits, 154 were rejected. Changing the growth comparison on
+equality assigns the same value. Two weakened private preconditions
+have no effect after their callers reject headers under three words.
+
+### Joined verification for frame
+
+The full check passed all 14 groups. All standalone groups ran afresh.
+Native and wasm32 each approved 3,598 of 6,332 sites with 2,734 residual.
+The joined Rust adapter passed 178 with 12 ignored. The alternate tab
+suite passed 12 with 1 ignored. The lead refused 15 bypasses and the
+groups refused 198. The groups covered 156 three-arm tests, 6,881 wasm32
+vectors, 32,000,000 primary native comparisons and 224 directed edits.
+Their archives contain 2,022 refusals in 2,053 trials. Shared stores and
+callbacks added 12 three-arm and wasm32 tests, 2,000,000 comparisons
+and 344 refusals in 355 trials.
+No additional file changed status or rung.
+
+## Session diagnostics on compiler update 6
+
+The model and location crates own the verdict and reason labels.
+The release joins the unchanged model tag constant, the location
+literal allocator and the reason function using a common indentation
+style. The first direct join failed on mixed indentation. All
+vendored files remain byte identical to the provider sources.
+The K sum selects the appropriate prefix, validates the provider
+code and computes the required capacity before the first write.
+The caller lends only the existing URL scheme description. The
+full URL never enters this writer.
+
+The first window adapter build had E0599 at window.rs:941 because
+the extra fixture calls clear. The corrected adapter clears by
+publishing an empty engine message. It passed 92 tests with two
+ignored. The deadline adapter passed 76 with one ignored. Each
+rejected a missing write and a missing view in an original test.
+The seven shared tests passed three-arm parity and wasm32. The
+two builds each had 86 approved and 40 residual sites. A million
+native comparisons used the variant names at the Rust pin across
+all 79 source and code combinations. There were 74,872 short loans.
+The final sweep rejected 125 of 133 faults. The eight equivalent
+edits concern a checked tag, an overwritten initializer, spare
+provider storage and unused fields during readback. The deadline,
+window and flight rows still require independent state or engine work.
+
+The optional incremental command writes successful standalone
+group runs under the scratch target. A key covers the reference
+tree, compiler and host, common oracle, pinned snapshots, group
+files, joined standalone source and imported modules, vendored
+inputs and the shared adapter code in use. The combined evidence
+identifies every group with its input digest and a reuse flag.
+An invalid digest or an absent record reruns the group. The
+default command and audit mode always run every group. A local
+check computed matching digests twice for each of the 13 groups,
+changed an imported frame function and observed a different key,
+and confirmed that corrupted results were rejected.
+
+### Diagnostic integration across the compiler rollout
+
+All 14 groups passed the combined check with the shared message
+writer. Every group ran afresh. The joined adapter passed 178
+tests with 12 ignored and the alternate tab suite passed 12 with
+one ignored. The writer passed seven tests on all three arms
+and wasm32, one million native comparisons and 125 of 133 edits.
+No additional path changed status or rung.
+
+The run began on compiler 335a4d45 and the machine switched to
+3214567e before it finished. The process retained the original
+environment. This establishes integration across the rollout
+but cannot supply a consistent pin for Lean totals. The mixed
+receipts were excluded from the published evidence. A new
+combined run with the next store includes the writer again
+and recomputes all groups under the new pin.
+
+## Ordered gesture style cache on compiler update 6
+
+The gesture cache uses a shared directory of increasing node IDs
+and cumulative value ends. The payload bank packs each style as
+the mask followed by six unchanged f32 bit patterns. A binary
+lower bound determines the row or insertion point. K moves the
+suffix in the appropriate direction before committing the new
+end positions. Lookup is logarithmic. A change in length can
+move the entire remaining bank. No row lookup retains a pointer
+across a mutation. The smoke fixture removes one gesture, checks
+the untouched bit patterns of a second and clears the whole cache.
+
+A first attempt used a division in a cross-file precondition
+and a checked directory access in a local contract. They produced
+LSR0203 and LSR0107. The public precondition now requires a
+count word and the body checks pair capacity. Names for both
+the header and returned range must be imported. The second sweep
+caught 288 of 299 faults. The eleven equivalent edits are listed
+with the other shared reviews. The initial Rust adapter passed
+45 tests with one ignored and rejected all three cache bypasses.
+One million native edits matched a BTreeMap, including 99,557
+successful deletions, 9,906 resets, 109 growth requests and 61,401
+writes of present empty values. The host still lends gesture
+payloads and the motion engine. No new complete row is claimed.
+
+The joined build first reported LSR0102 when the row module
+shared a filename with the delta encoder. The published module
+uses rows_store.lsrk. The fresh sweep on both renamed inputs
+confirmed the same 288 refusals and eleven equivalent changes.

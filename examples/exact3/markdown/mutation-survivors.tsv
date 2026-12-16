@@ -30,7 +30,7 @@
 "dest.lsrk"	"24"	"23"	"<"	"<="	"Only a final backslash changes this bump. Either cursor reaches or passes b, so the immediate i>=b guard rejects the unterminated title. Word b is readable in the padded source."
 "edit.lsrk"	"291"	"12"	"<"	"<="	"At y equal to MD_END the zero padding set by md_init cannot equal LF. Both versions fall through to the preceding-line check."
 "segment.lsrk"	"153"	"7"	">="	">"	"md_figure starts with a nonempty range. The only way x can equal b is after advancing over a lone exclamation mark. Then w[b-1] is 33, never the required closing parenthesis. The following word at b is in the padded region."
-"stream.lsrk"	"23"	"18"	"end"	"end-1"	"The window before a cut ends with LF because stop is below s.len. The loop ignores that byte. Audit round four m3."
+"stream.lsrk"	"23"	"19"	"end"	"end-1"	"The window before a cut ends with LF because stop is below s.len. The loop ignores that byte. Audit round four m3."
 "wide/mx.lsrk"	"1347"	"15"	"<"	"<="	"The extra zero falls on the next unused block row, or the first word after the table. Both are fresh zeroed storage. No constructs have been allocated when the block pass runs."
 "wide/mx.lsrk"	"1589"	"5"	"stop-i==3"	"false"	"Every validated three-byte lead is E0 through EF. Bit 4 is clear, so masking with 31 already gives the low four bits."
 "wide/mx.lsrk"	"2005"	"8"	"recording"	"true"	"The index pass already records every opening. During tracking, an extra mark lands on a past opening when the closer is consumed. Later lookahead scans only at or after the advanced cursor. Each block has its own source interval."

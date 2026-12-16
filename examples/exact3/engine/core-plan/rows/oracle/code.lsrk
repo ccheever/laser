@@ -1,0 +1,12 @@
+fn cp_rows_code_trial(code: Slice[u8], slots, deriving, steps: u32, pages, flats, changes: Slice[u8], index, own: bool) -> bool:
+	facets fuel
+	var p: FixedArray[u32,8]=fixed_new()
+	var f: FixedArray[u32,8]=fixed_new()
+	var dst: FixedArray[u32,72]=fixed_new()
+	cp_rows_fill(data: pages, edit dst: p.as_mut_slice())
+	cp_rows_fill(data: flats, edit dst: f.as_mut_slice())
+	let n=cp_rows_lengths(code:, slots:, deriving:, steps:, pages: p.as_slice().take(pages.len/4), flats: f.as_slice().take(flats.len/4), edit dst: dst.as_mut_slice())
+	if n==CP_ROWS_NONE or not cp_rows_equal(want: changes, got: dst.as_slice(), count: n*3): return false
+	if cp_rows_reads_index(code)!=index: return false
+	let found=cp_rows_appended(questions: true, landing: true, suffix: true, unique: true, attempted: false, found: false, code:)
+	return (found==1)==own

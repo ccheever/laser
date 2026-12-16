@@ -24,6 +24,9 @@ def install():
     inline=text[text.index('#[cfg(test)]'):text.index('#[cfg(any(unix, test))]',text.index('#[cfg(test)]'))]
     archive.write_text((adapter/'archive.rs').read_text()+'\n'+inline)
     shutil.copyfile(adapter/'runner.rs',src/'catalogue_recipe_runner.rs')
+    import discovery
+    producer=src/'catalogue.rs'
+    producer.write_text(discovery.catalogue(original(producer)))
     for module in ('recipe','inputs'):
         p=src/('catalogue_'+module+'.rs')
         text=original(p)
@@ -40,9 +43,8 @@ def install():
                 paths.update(literal.split(r'\x00'))
             arms='\n'.join(f'        "{path}"=>"{path}",' for path in sorted(paths))
             text=text.replace('// INTERN_K_LITERALS',arms)
-            assert text.count("if after != self.files[file] {")==1
-            text=text.replace("if after != self.files[file] {","if !ci::at_catalogue_snapshot(&at_ci_observation(&self.files[file]),&at_ci_observation(&after)).unwrap() {")
-            text+='\n'+(adapter/'observe.rs').read_text()
+            import watch
+            text=watch.load(text)
             a=text.index('    let Some(config) =',text.index('fn config_bypass('))
             b=text.index('        if build\n            .get("rustc")',a)
             text=text[:a]+"""    if let Some(reason)=ci::reason(ci::config(bytes,release as u32)){return Some(reason)}
@@ -54,11 +56,15 @@ def install():
             a=text.index("fn source_groups<")
             b=text.index("fn scope_sources(",a)
             text=text[:a]+(adapter/'scope.rs').read_text()+'\n'+text[b:]
-            text=text.replace("let mut pending = vec![id];", "let walk=catalogue_walk(id,&nodes)?;")
-            text=text.replace("while let Some(id) = pending.pop() {", "for id in walk {")
+            a=text.index("        let nodes: BTreeMap<_, _> = metadata")
+            b=text.index("        let mut roots =",a)
+            text=text[:a]+"        let graph = CatalogueGraph::new(&metadata.resolve.nodes);\n"+text[b:]
+            text=text.replace("let mut pending = vec![id];", "let walk=graph.walk(id)?;")
+            text=text.replace("while let Some(id) = pending.pop() {", "for (id,found) in walk {")
             a=text.index('                let deps = nodes.get(id)')
             b=text.index('            }\n            roots.extend',a)
-            text=text[:a]+text[b:]
+            text=text[:a]+'                if !found { return Err("missing archive dependency node".into()); }\n'+text[b:]
+            text=discovery.inputs(text)
         p.write_text(text)
     for name in ['catalogue_recipe_runner_tests','catalogue_metadata_tests','device_inputs_tests']:
         p=src/(name+'.rs')

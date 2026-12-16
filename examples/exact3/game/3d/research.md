@@ -19,6 +19,96 @@ a short buffer and an exact fit for each encoder. All 91 records can
 be edited by a sibling with a separate destination slice. Private
 provider declarations and the tests that reach them still share a unit.
 
+## What the integrated evidence establishes
+
+The combined release run covers the original 3D and sky programs
+and separately checks the terrain and foliage receivers. The device,
+renderer, game simulation and typed handles still belong to their
+providers. The adapter lends their inputs and executes the operations
+selected by K. The check compares all 16 shader expansions at six
+capacities apiece. The native early-return probes check that
+independent clients can detect a bypassed export. They do not prove
+every path through each export.
+
+The unfiltered development run on the same archive passed 354 tests,
+ignored 44 and failed only the registration program. The installed
+Bun predates the workspace requirement. The separately selected
+paused-owner case reaches K but also fails when run against the
+original Rust implementation, before the second draw. These two
+checks prevent a clean all-tests result. The original assertions and
+the runtime version check are intact.
+
+One limitation of the native palette timing case is that repeated
+composition can reproduce its warm-up matrices exactly even if the
+repeat is skipped. The Wasm oracle now poisons the two output rows
+in a separate test copy and requires both to be recomputed. Another
+case rescales one inverse bind, so choosing the world matrix when
+the checksum asks for the palette is observable. The ordinary
+entry runs against the unmodified crowd matrices separately.
+
+## Three shared operations
+
+The audit reopened eight source files. Their earlier receipts exercised
+the rendering paths but left counter updates and a playback lookup
+in Rust. The [ledger](SEAMS.tsv) counts 4,266 distinct lines. The
+1,583 lines in the playback entry also occur in the animation entry.
+No other crate owns these three records. [EXPORTS.md](EXPORTS.md)
+gives their stable field order, call signatures and preconditions.
+
+A catalogue and its in-progress pass each hold a G3ModelWork.
+A stand-in may issue several commands, so the producer returns its
+actual count and the draw pass charges it once. G3MotionBook embeds
+the original animation readout. Clearing that readout preserves the
+two live sizes. The pending count is a gauge. A new sync replaces
+it even if no item was queued.
+
+For playback, the adapter lends two buffers and the G3PlayingSlots
+header. K edits the sorted prefixes, checks the returned lengths
+against both capacities and publishes them together. The socket
+callbacks search the published prefix. A stale key in a spare row
+must stay invisible. The slot and scope lookups have different
+strides and share the lower-bound operation.
+
+The original stand-in and socket tests run normally first. The
+[adapter check](oracle/seams.py) then suppresses one call at a time.
+An edit reports success with untouched memory. A constructor returns
+a poisoned first field. Eight substitutions reach comparisons of the
+published work or child set. The bad slot constructor instead violates
+the adapter's prefix check before a buffer loan. The native ABI check
+also calls the motion constructor and lower bound directly. The Wasm
+callers check invalid arguments and guard the output on failure.
+These are separate checks of the same operations.
+
+## Independent mutation checks across the crate
+
+The directed edits in the receipts and the independent kmutate
+samples answer different questions. The former target a particular
+decision and run alongside the full replay. The latter edit one
+expression in a copy and invoke the group's Wasm replay. Of the 80
+implementation files outside the frozen schema, 79 supplied candidate
+expressions. The other
+file, [sun/templates.lsrk](sun/templates.lsrk), contains only shader
+bytes. Its unchanged replay passed and kmutate reported zero candidates.
+The independent runs span compiler updates. Unchanged inputs retain
+their prior sweep as specified in the compiler notes.
+
+The group mutation-survivors.tsv files and the [values ledger](mutation-survivors.tsv)
+together with the [shared ledger](shared/mutation-survivors.tsv)
+record 83 explanations for equivalent edits. The shared search still
+finds the first qualifying key if its pivot uses a third of the
+interval. Every branch strictly shrinks the search space. A different
+edit let a saturated scope count advance. An explicit replay now checks
+both the refusal and the two unchanged buffers.
+
+Sampling also found missed distinctions. A caller could supply a
+complete camera and a short light row, or the converse. A fixture that truncated both did
+not distinguish the two guards. The revised atlas replay tests each
+truncation separately and checks that the allocation count stays
+unchanged. Of 26 positions revisited in atlas, sky and models, that
+guard was the last to need a new case. The [run log](REPORT.md)
+records the original miss and the failing assertion after the repair.
+The samples do not establish exhaustive coverage.
+
 ## Value ownership and dependencies
 
 Each operation here is value-oriented. K owns defaults, field selection,
@@ -41,16 +131,16 @@ comparison tests that dependency explicitly. In the joined run, Rust provides co
 carriers, the renderer and the external device callbacks. The other
 twelve groups supply their own K exports and adapters. The replay and the integration cover different boundaries.
 
-The manifest in vendor/sources.sha256 pins unchanged copies. Providers
+The manifest in vendor/sources.sha256 pins 383 unchanged copies. Providers
 are game asset, clips and its indexed module, core, render-core and GPU
 device, with the required files of game math, game data and base snapshot
-006. The build selects the original base UTF-8 functions, game data FNV,
+007. The build selects the original base UTF-8 functions, game data FNV,
 reader and writer primitives and the game math dot product. Their bodies
 are not reimplemented. No local substitute or platform transcendental
 function is used. The origin merge refreshed the available core modules.
 The joined library also links the math functions reached by the sun group.
 
-## Differential
+## Values differential
 
 The oracle links the pinned release library and includes its private
 shader and encode modules by path. It extracts the Rust inputs from
@@ -88,7 +178,7 @@ six capacities per shader across 16 source files. These tests add no
 credit for rendering, GPU device code, or the shader programs themselves.
 See REPORT.md for the development profile and command failures.
 
-## Mutations
+## Values mutations
 
 The differential refuses 21 directed mutants using the three-arm test
 command. The independent seed-1 kmutate runs use the Wasm replay of
@@ -300,7 +390,7 @@ producer sync, registration and shader insertion in the Rust overlay.
 
 The next glow slice moves the owner bank and shader splice into K.
 One early Wasm join gave `[LSR0102] unknown K function base_find`.
-The provider list now includes base/006/text.lsrk, which also supplies
+The provider list now includes base/007/text.lsrk, which also supplies
 ordered byte comparison. Core's gc_looks_deadline distinguishes an
 exact maximum tick from overflow. A separate Rust observer uses the
 pinned private methods, replacing the change iterator with one supplied
@@ -319,7 +409,7 @@ remains with the models group. The source methods supply selection,
 forgetting and maximum semantics. For splices, the stock text function
 receives a supplied payload index and small kept snippets containing
 each replacement anchor. End-to-end renderer checks use the real shaders.
-The K port uses gd_decimal with the unchanged base 006 number provider.
+The K port uses gd_decimal with the unchanged base 007 number provider.
 
 The Rust FFI can present GrowTrack::new and end_tick at runtime. Neither
 is const-evaluable through an external function. The K interface is

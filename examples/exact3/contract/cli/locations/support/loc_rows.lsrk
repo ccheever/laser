@@ -1,0 +1,38 @@
+// Coordinates and string windows in a single immutable display-byte loan.
+pub record CliLocStep:
+	file: u32
+	size: u32
+	line: u32
+	col: u32
+	right: u32
+	name: u32
+	width: u32
+	slot: u32
+
+pub record CliLocSequence:
+	first: u32
+	count: u32
+
+pub record CliLocBinding:
+	style: u32
+	name: u32
+	width: u32
+	base: u32
+	first: u32
+	last: u32
+
+pub record CliLocPart:
+	origin: u32
+	next: u32
+
+pub record CliLocSpan:
+	source: u32
+	line: u32
+	col: u32
+	right: u32
+
+pub record CliLocMember:
+	key: u64
+	first: u32
+	last: u32
+	offset: u32

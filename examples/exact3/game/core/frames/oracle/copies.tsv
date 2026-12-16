@@ -1,0 +1,5 @@
+file	line	was	became
+copies.lsrk	30	==	!=
+copies.lsrk	61	result!=1	true
+copies.lsrk	61	result!=1	false
+copies.lsrk	79	not row.live	false

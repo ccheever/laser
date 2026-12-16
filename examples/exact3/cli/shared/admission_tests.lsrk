@@ -1,0 +1,248 @@
+from "admission_ranges.lsrk" import XcliSourceSlot, xcli_source_slot, xcli_source_replace, xcli_authored_find
+from "admission_context.lsrk" import XcliAdmissionContext, xcli_context, xcli_context_bind, xcli_context_find, xcli_context_call
+
+fn query(key: Slice[u8]) -> XcliAdmissionContext:
+	return xcli_context(key:,host: b"ios",listed: false,missing: true,shadowed: false,sites: 0,style: 0,index: 0)
+
+pub fn test_key_routes() -> bool:
+	return query(b"table.tools").route==1 and query(b"stdlib.t").route==2 and query(b"table.texts").route==2 and query(b"table.locales").route==3 and query(b"header.locale").route==3 and query(b"unknown").route==0 and query(b"node.").suffix==5 and query(b"node").route==0 and query(b"handlers.event.tap").suffix==15 and query(b"regions.container").route==9
+
+pub fn test_binding() -> bool:
+	if query(b"value.prop.x").route!=8 or query(b"value.prop.x").suffix!=11: return false
+	if query(b"style.x").route!=7 or query(b"style.x").suffix!=6: return false
+	var ctx=query(b"value.style.color")
+	if ctx.route!=7 or ctx.suffix!=12 or not xcli_context_bind(edit ctx:,style: 3,prop: 5): return false
+	if not xcli_context_find(ctx:,binding: 1,wire: 3) or xcli_context_find(ctx:,binding: 2,wire: 3): return false
+	var p=query(b"prop.k")
+	if p.route!=8 or p.suffix!=5 or not xcli_context_bind(edit ctx: p,style: 2,prop: 0): return false
+	return xcli_context_find(ctx: p,binding: 2,wire: 0) and not xcli_context_bind(edit ctx:,style: ~0,prop: 5) and ctx.route==0 and ctx.binding==0 and ctx.wire==0
+
+pub fn test_host() -> bool:
+	var ctx=xcli_context(key: b"host.ios.node.1.style.x",host: b"ios",listed: false,missing: true,shadowed: false,sites: 0,style: 22,index: 4294967297)
+	if ctx.route!=4 or ctx.suffix!=22 or ctx.node!=4294967297: return false
+	if not xcli_context_bind(edit ctx:,style: ~0,prop: 13): return false
+	return ctx.binding==2 and ctx.wire==13 and not xcli_context_find(ctx:,binding: 2,wire: 12)
+
+pub fn test_explicit_empty() -> bool:
+	let a=xcli_context(key: b"table.tools",host: b"",listed: true,missing: true,shadowed: false,sites: 0,style: 0,index: 0)
+	let b=xcli_context(key: b"table.tools",host: b"",listed: true,missing: false,shadowed: false,sites: 0,style: 0,index: 0)
+	let c=xcli_context(key: b"",host: b"",listed: false,missing: false,shadowed: false,sites: 1,style: 0,index: 0)
+	return a.route==12 and b.route==1 and c.route==12 and xcli_context_call(ctx: c,op: 41,same: false,clipboard: false,module_source: false,send: true) and not xcli_context_call(ctx: a,op: 35,same: true,clipboard: true,module_source: false,send: true) and xcli_context_call(ctx: a,op: 35,same: false,clipboard: false,module_source: true,send: false) and not xcli_context_call(ctx: c,op: 40,same: false,clipboard: false,module_source: true,send: false)
+
+pub fn test_clipboard() -> bool:
+	let a=query(b"command.copyText")
+	let b=xcli_context(key: b"command.copyText",host: b"preview",listed: false,missing: true,shadowed: false,sites: 0,style: 0,index: 0)
+	let c=xcli_context(key: b"command.copyText",host: b"ios",listed: false,missing: true,shadowed: true,sites: 0,style: 0,index: 0)
+	return a.route==6 and b.route==5 and c.route==5 and query(b"command.other").route==5 and xcli_context_call(ctx: a,op: 35,same: false,clipboard: true,module_source: false,send: false) and not xcli_context_call(ctx: a,op: 35,same: true,clipboard: false,module_source: false,send: false) and xcli_context_call(ctx: b,op: 35,same: true,clipboard: false,module_source: false,send: false) and not xcli_context_call(ctx: c,op: 41,same: true,clipboard: true,module_source: true,send: true)
+
+@export_abi
+pub fn xcli_test_context() -> bool:
+	facets fuel
+	return test_source_edges() and test_source_order() and test_key_routes() and test_binding() and test_host() and test_explicit_empty() and test_clipboard()
+
+pub fn test_source_order() -> bool:
+	facets fuel
+	let paths=b"zaa/./b/absa//z.../x0a/..a/.xaaa/.a/bba/b/"
+	var files: FixedArray[u32,68]=fixed_new()
+	var points: FixedArray[u32,184]=fixed_new()
+	var order: FixedArray[u32,46]=fixed_new()
+	files[0]=0
+	files[1]=1
+	files[4]=1
+	files[5]=1
+	files[8]=2
+	files[9]=4
+	files[12]=6
+	files[13]=1
+	files[16]=7
+	files[17]=4
+	files[20]=11
+	files[21]=4
+	files[24]=15
+	files[25]=2
+	files[28]=17
+	files[29]=3
+	files[32]=20
+	files[33]=1
+	files[36]=21
+	files[37]=4
+	files[40]=25
+	files[41]=4
+	files[44]=29
+	files[45]=2
+	files[48]=31
+	files[49]=3
+	files[52]=34
+	files[53]=4
+	files[56]=38
+	files[57]=3
+	files[60]=41
+	files[61]=0
+	files[64]=41
+	files[65]=1
+	points[0]=~0
+	points[4]=0
+	points[5]=2
+	points[6]=1
+	points[7]=7
+	points[8]=1
+	points[9]=2
+	points[10]=1
+	points[11]=7
+	points[16]=2
+	points[17]=2
+	points[18]=1
+	points[19]=7
+	points[24]=3
+	points[25]=2
+	points[26]=1
+	points[27]=7
+	points[32]=4
+	points[33]=2
+	points[34]=1
+	points[35]=7
+	points[40]=5
+	points[41]=2
+	points[42]=1
+	points[43]=7
+	points[48]=6
+	points[49]=2
+	points[50]=1
+	points[51]=7
+	points[56]=7
+	points[57]=2
+	points[58]=1
+	points[59]=7
+	points[64]=8
+	points[65]=2
+	points[66]=1
+	points[67]=7
+	points[72]=9
+	points[73]=2
+	points[74]=1
+	points[75]=7
+	points[80]=10
+	points[81]=2
+	points[82]=1
+	points[83]=7
+	points[88]=11
+	points[89]=2
+	points[90]=1
+	points[91]=7
+	points[96]=12
+	points[97]=2
+	points[98]=1
+	points[99]=7
+	points[104]=13
+	points[105]=2
+	points[106]=1
+	points[107]=7
+	points[112]=14
+	points[113]=2
+	points[114]=1
+	points[115]=7
+	points[120]=15
+	points[121]=2
+	points[122]=1
+	points[123]=7
+	points[128]=16
+	points[129]=2
+	points[130]=1
+	points[131]=7
+	points[136]=1
+	points[137]=2
+	points[138]=1
+	points[139]=7
+	points[144]=1
+	points[145]=1
+	points[146]=5
+	points[147]=8
+	points[152]=1
+	points[153]=2
+	points[154]=0
+	points[155]=8
+	points[160]=1
+	points[161]=2
+	points[162]=1
+	points[163]=8
+	points[168]=1
+	points[169]=2
+	points[170]=1
+	points[171]=6
+	points[176]=~0
+	points[180]=~0
+	if xcli_authored_find(paths:,files: files.as_slice(),points: points.as_slice(),ordered: true,edit order: order.as_mut_slice())!=22: return false
+	if order[0]!=1 or order[1]!=0: return false
+	if order[2]!=2 or order[3]!=12: return false
+	if order[4]!=4 or order[5]!=12: return false
+	if order[6]!=6 or order[7]!=3: return false
+	if order[8]!=8 or order[9]!=4: return false
+	if order[10]!=10 or order[11]!=5: return false
+	if order[12]!=12 or order[13]!=6: return false
+	if order[14]!=14 or order[15]!=7: return false
+	if order[16]!=16 or order[17]!=8: return false
+	if order[18]!=18 or order[19]!=9: return false
+	if order[20]!=20 or order[21]!=10: return false
+	if order[22]!=22 or order[23]!=11: return false
+	if order[24]!=24 or order[25]!=12: return false
+	if order[26]!=26 or order[27]!=13: return false
+	if order[28]!=28 or order[29]!=14: return false
+	if order[30]!=30 or order[31]!=15: return false
+	if order[32]!=32 or order[33]!=16: return false
+	if order[34]!=34 or order[35]!=12: return false
+	if order[36]!=36 or order[37]!=12: return false
+	if order[38]!=38 or order[39]!=12: return false
+	if order[40]!=40 or order[41]!=12: return false
+	if order[42]!=42 or order[43]!=12: return false
+	if xcli_authored_find(paths:,files: files.as_slice(),points: points.as_slice(),ordered: false,edit order: order.as_mut_slice())!=21: return false
+	if order[0]!=30 or order[1]!=15: return false
+	if order[2]!=32 or order[3]!=16: return false
+	if order[4]!=8 or order[5]!=4: return false
+	if order[6]!=14 or order[7]!=7: return false
+	if order[8]!=12 or order[9]!=6: return false
+	if order[10]!=16 or order[11]!=8: return false
+	if order[12]!=36 or order[13]!=12: return false
+	if order[14]!=38 or order[15]!=12: return false
+	if order[16]!=42 or order[17]!=12: return false
+	if order[18]!=2 or order[19]!=12: return false
+	if order[20]!=4 or order[21]!=12: return false
+	if order[22]!=24 or order[23]!=12: return false
+	if order[24]!=40 or order[25]!=12: return false
+	if order[26]!=18 or order[27]!=9: return false
+	if order[28]!=20 or order[29]!=10: return false
+	if order[30]!=28 or order[31]!=14: return false
+	if order[32]!=26 or order[33]!=13: return false
+	if order[34]!=10 or order[35]!=5: return false
+	if order[36]!=22 or order[37]!=11: return false
+	if order[38]!=6 or order[39]!=3: return false
+	if order[40]!=1 or order[41]!=0: return false
+	points[4]=50
+	if xcli_authored_find(paths:,files: files.as_slice(),points: points.as_slice(),ordered: false,edit order: order.as_mut_slice())!=~0: return false
+	points[4]=0
+	files[0]=paths.len
+	return xcli_authored_find(paths:,files: files.as_slice(),points: points.as_slice(),ordered: true,edit order: order.as_mut_slice())==~0
+
+pub fn test_source_edges() -> bool:
+	facets fuel
+	var slot=xcli_source_slot(8)
+	xcli_source_replace(edit slot:,index: 8)
+	if slot.path!=8 or slot.text!=8: return false
+	var files: FixedArray[u32,16]=fixed_new()
+	var points: FixedArray[u32,32]=fixed_new()
+	var dst: FixedArray[u32,8]=fixed_new()
+	files[1]=1
+	files[4]=1
+	files[5]=3
+	files[8]=4
+	files[9]=2
+	files[12]=6
+	files[13]=1
+	points[0]=1
+	points[8]=0
+	points[16]=2
+	points[24]=3
+	let paths=b"aa/...!"
+	if xcli_authored_find(paths:,files: files.as_slice().take(15),points: points.as_slice().take(8),ordered: false,edit order: dst.as_mut_slice())!=~0: return false
+	if xcli_authored_find(paths:,files: files.as_slice(),points: points.as_slice().take(31),ordered: false,edit order: dst.as_mut_slice())!=~0: return false
+	if xcli_authored_find(paths:,files: files.as_slice(),points: points.as_slice(),ordered: false,edit order: dst.as_mut_slice())!=4: return false
+	return dst[0]==4 and dst[2]==6 and dst[4]==2 and dst[6]==0

@@ -213,3 +213,50 @@ strides=['lists.len%2!=0','columns.len%6!=0','tools.len%3!=0','nodes.len%9!=0',
          'members.len%6!=0','assets.len%7!=0']
 for a,b in zip(strides,strides[1:]):
     faults.append(([writer],a+' or '+b,a+' and '+b,462))
+for fn,old,new in [('gc_content_latest','if duplicate:', 'if false:'),
+                   ('gc_content_latest','i>q.first','i>=q.first'),
+                   ('gc_content_latest','r.id==id and r.digest==digest','r.id==id or r.digest==digest'),
+                   ('gc_content_latest','seed.id==id and seed.digest==digest','seed.id==id or seed.digest==digest'),
+                   ('gc_content_take_due','r.tick>tick','r.tick>=tick'),
+                   ('gc_content_take_due','q.first==q.end','false')]:
+    faults.append(([fn],old,new,463))
+faults.extend([
+    (['gc_content_resource_sort'],'ids[i]==id','ids[i]!=id',464),
+    (['gc_content_list_entry'],'return record_shape','return true',465),
+    (['gc_content_eligible'],'b"a parameter record"','b"a record"',465),
+    (['gc_content_eligible'],'b"a look row"','b"a row"',466),
+])
+faults.append((['gc_content_eligible'],'b"a row type"','b"row"',467))
+faults.append((['gc_authoring_authored_list'],'tools.len<3 or role>6','tools.len<3 and role>6',459))
+for old,new in [('part.count>entries.len/4','part.count>=entries.len/4'),
+                ('r.size>bytes.len-r.name','r.size>=bytes.len-r.name'),
+                ('part.decoded==part.count','part.decoded!=part.count'),
+                ('if r.reader==GC_CONTENT_NONE','if false')]:
+    faults.append((['gc_content_part_next'],old,new,468))
+faults.append((['gc_content_scope'],'if mode==0:', 'if mode==2:',469))
+faults.append((['gc_content_scope'],'if mode==1:', 'if false:',469))
+for expr in ['x>as_u64(data.len)','y>as_u64(previous.len)']:
+    faults.append((['gc_content_row_equal'],expr,expr.replace('>','>='),470))
+for i,code in enumerate([121,*range(490,500)]):
+    faults.append((['gc_content_refusal'],f'code=={code}:','false:',471+i))
+faults.append((['gc_content_digest_text','gc_content_refusal'],'if nibble<10:', 'if nibble<=10:',481))
+faults.append((['gc_content_digest_text'],'dst.len-pos<18','dst.len-pos<=18',482))
+faults.extend([
+    (['gc_content_argument_words'],'state.setup.value','state.current.value',483),
+    (['gc_content_argument_words'],'state.current.value','state.setup.value',483),
+    (['gc_content_argument_words'],'setup.len!=4 or current.len!=4','setup.len!=4 and current.len!=4',483),
+    (['gc_content_hold_blob'],'claims!=4','claims!=3',484),
+    (['gc_content_seal_blob','gc_content_blob_history'],'origin.setup.value','origin.current.value',485),
+    (['gc_content_blob_history'],'setup:, current:)', 'setup: current, current:)',485),
+    (['gc_content_owned_digest'],'take(cell.size)','take(0)',485),
+])
+faults.extend([
+    (['gc_content_capture_args','gc_content_argument_words'],
+     'not gc_args_admit(edit state:, edit rows:, now: 0, due: plan.due)', 'false',483),
+    (['gc_content_hold_blob'],
+     'not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root: live, value: data.take(data.len))','false',484),
+    (['gc_content_hold_blob'],
+     'not gc_payload_share(edit cells:, source: capture, edit dst: opened)','false',484),
+    (['gc_content_hold_blob'],
+     'not gc_payload_read(edit cells:, edit bytes:, root: fork, edit dst: data)','false',484),
+])

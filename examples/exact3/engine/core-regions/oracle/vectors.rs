@@ -39,6 +39,9 @@ fn parse_case(s: &str) {
 }
 
 fn main() {
+    scheduling();
+    memo_cases();
+    gate_state();
     decision_cases();
     member_cases();
     descending();
@@ -462,6 +465,7 @@ fn keys() {
         Value::str("d2:s:x"),
         Number(f64::MIN_POSITIVE),
         Number(f64::MAX),
+        Number(f64::from_bits(1)),
     ];
     items.extend((0..12).map(|_| Value::str("dup")));
     let result = forest
@@ -489,6 +493,7 @@ fn keys() {
     for (v, tag, bits) in [
         (Unit, 3, 0),
         (Number(f64::INFINITY), 0, f64::INFINITY.to_bits()),
+        (Number(f64::NEG_INFINITY), 0, f64::NEG_INFINITY.to_bits()),
         (Number(f64::NAN), 0, f64::NAN.to_bits()),
     ] {
         let err = forest
@@ -563,6 +568,23 @@ fn gates() {
         });
     }
     let f = forest(&p);
+    // Render the same tree without a gate. The ordinary append cursor
+    // has its own ABI entry, and must complete both siblings after a pop.
+    let (plain, _) = f.render(
+        &p,
+        &mut Subject(Value::list(vec![Value::Bool(true)])),
+        &Default::default(),
+        &Default::default(),
+        &mut None,
+    ).unwrap();
+    assert_eq!(plain.len(), 2);
+    let children = &plain[0].children;
+    assert_eq!(children.len(), 2);
+    assert_eq!(children[0].children.len(), 1);
+    assert!(children[0].children[0].children.is_empty());
+    assert!(children[1].children.is_empty() && plain[1].children.is_empty());
+    assert_eq!(children[1].row.key, format!("{}/1", plain[0].row.key));
+    assert_eq!(children[0].children[0].row.key, format!("{}/0/0", plain[0].row.key));
     println!("pub fn test_cr_gates() -> bool:");
     for n in 0..27 {
         let stands = [n % 3, n / 3 % 3, n / 9, 1, 0];
@@ -818,12 +840,18 @@ fn landings() {
     // Observe the original debug overflow and its short-circuit order.
     // Keep stderr out of the generated stream while catching this panic.
     println!("pub fn test_cr_run_overflow() -> bool:");
+    let special=[0.0, -0.0, f64::INFINITY, f64::NEG_INFINITY, f64::NAN, f64::from_bits(1)];
+    for value in special {
+        println!("\tif cr_place(number: true, bits: {})!={}: return false",value.to_bits(),value as u32);
+        #[cfg(regions_decisions)]
+        assert_eq!(regions_k::ffi::cr_place(true,value.to_bits()).unwrap(),value as u32);
+    }
     for (a,b,len) in [
         (f64::INFINITY, 0., 1.), (0., f64::INFINITY, 1.),
         (5., f64::INFINITY, 1.), (f64::INFINITY, f64::INFINITY, 0.),
         (0., 0., 4.), (0., 0., 5.), (0., 0., f64::NAN), (0., 0., 4.75),
         (1., 0., f64::INFINITY), (-1., f64::NAN, 4.),
-    ] {
+    ].into_iter().chain(special.into_iter().flat_map(|x|[(x,0.,4.),(0.,x,4.),(0.,0.,x)])) {
         let items = Value::list("abcd".chars().map(|c| Value::str(&c.to_string())).collect());
         let record = Value::record(vec![
             items.clone(), nums(&[]), Value::Unit, Value::Unit,
@@ -1242,4 +1270,186 @@ fn decision_cases() {
         }
     }
     println!("\treturn true");
+}
+
+mod schedule {
+    include!("harvest/schedule.rs");
+}
+
+#[allow(unexpected_cfgs)]
+fn scheduling() {
+    use exact_plan::*;
+    let none = u32::MAX;
+    for (i, (arms, owners, node, handlers)) in [
+        (0, vec![], none, 0),
+        (1, vec![none], none, 1),
+        (2, vec![none, none], 0, 0),
+        (2, vec![], 1, 1),
+        (3, vec![0], none, 0),
+        (4, vec![3, none, 1, 3, 0, 1, none, 3], 0, 2),
+        (1, vec![0, 0, 0, 0], 0, 0),
+    ].into_iter().enumerate() {
+        let mut p = simple_plan();
+        p.arms = (0..arms).map(|_| ArmsRow {region:RegionsId(0)}).collect();
+        let mut slot = p.slots[0].clone();
+        p.slots.clear();
+        for &id in &owners {
+            slot.owner = (id!=none).then_some(ArmsId(id));
+            p.slots.push(slot.clone());
+        }
+        let row = &mut p.nodes.to_mut()[0];
+        row.arm = (node!=none).then_some(ArmsId(node));
+        row.handlers.len = handlers;
+        let (groups, active) = schedule::reference(&p).unwrap();
+        let total:usize=groups.iter().map(Vec::len).sum();
+        let mut lower = vec![0;total];
+        let mut order = Vec::new();
+        let mut spans = Vec::new();
+        for group in groups {
+            let begin=order.len() as u64;
+            for (slot,id) in group {
+                lower[id as usize]=slot.0;
+                order.push(id);
+            }
+            spans.push(((order.len() as u64)<<32)|begin);
+        }
+        let expected=(u64::from(active)<<32)|total as u64;
+        #[cfg(regions_decisions)]
+        {
+            use regions_k::ffi::{cr_schedule,CrArmedNode};
+            let mut ranges=vec![u64::MAX;arms];
+            let mut ids=vec![0;owners.len()];
+            let mut indices=ids.clone();
+            assert_eq!(cr_schedule(&owners,&[CrArmedNode{arm:node,handlers}],&mut ranges,&mut ids,&mut indices).unwrap(),expected);
+            assert_eq!(ranges,spans);
+            assert_eq!(&ids[..total],lower);
+            assert_eq!(&indices[..total],order);
+        }
+        println!("pub fn test_cr_schedule_{i}() -> bool:");
+        array("owners",&owners);
+        println!("\tvar nodes: FixedArray[CrArmedNode, 1]=fixed_new()");
+        println!("\tnodes[0]=CrArmedNode(arm: {node}, handlers: {handlers})");
+        println!("\tvar spans: FixedArray[u64, {}]=fixed_new()",arms.max(1));
+        for j in 0..arms {println!("\tspans[{j}]=18446744073709551615");}
+        println!("\tvar lower: FixedArray[u32, {}]=fixed_new()",owners.len().max(1));
+        println!("\tvar order: FixedArray[u32, {}]=fixed_new()",owners.len().max(1));
+        println!("\tlet all=spans.as_mut_slice()");
+        println!("\tif cr_schedule(owners: owners_view, nodes: nodes.as_slice(), edit spans: all.take_mut({arms}), edit lower: lower.as_mut_slice(), edit order: order.as_mut_slice())!={expected}: return false");
+        for (j,n) in spans.iter().enumerate(){println!("\tif all[{j}]!={n}: return false");}
+        for j in 0..total {println!("\tif lower[{j}]!={} or order[{j}]!={}: return false",lower[j],order[j]);}
+        println!("\treturn true");
+    }
+}
+
+mod property {
+    include!("harvest/properties.rs");
+}
+
+#[allow(unexpected_cfgs)]
+fn memo_cases() {
+    use std::collections::BTreeMap;
+    use exact_core::scene_delta::Field;
+    use exact_plan::Code;
+    #[cfg(regions_decisions)]
+    use regions_k::ffi::*;
+    println!("pub fn test_cr_memo_rows() -> bool:");
+    println!("\tvar items: FixedArray[CrProperty, 2]=fixed_new()");
+    println!("\tvar row=CrProperty(token: 0, cells: 0)");
+    println!("\tvar reads: FixedArray[u64, 2]=fixed_new()");
+    println!("\treads[0]=1\n\treads[1]=17\n\tvar saved: FixedArray[u64, 2]=fixed_new()");
+    println!("\tif not cr_freeze(edit row:, used: 3, reads: reads.as_slice(), edit saved: saved.as_mut_slice()): return false");
+    println!("\tif saved[0]!=1 or saved[1]!=17: return false\n\titems[1]=row");
+    #[cfg(regions_decisions)]
+    let mut memo=CrProperty::default();
+    #[cfg(regions_decisions)]
+    {
+        let mut saved=[0;2];
+        assert!(cr_freeze(&mut memo,3,&[1,17],&mut saved).unwrap());
+        assert_eq!(saved,[1,17]);
+    }
+    for (start,id,want) in property::sequence() {
+        #[cfg(regions_decisions)]
+        assert_eq!(cr_cached(&[CrProperty::default(),memo],start,id).unwrap(),want);
+        println!("\tif cr_cached(rows: items.as_slice(), start: {start}, derive: {id})!={want}: return false");
+    }
+    println!("\tvar last=CrExpression(offset: 0, len: 0, loaded: false)");
+    #[cfg(regions_decisions)]
+    let mut last=CrExpression::default();
+    let mut prior=None;
+    for (offset,len,text,ok) in [(2,4,false,true),(2,4,false,true),(5,3,true,true),
+                                 (9,6,false,false),(2,4,false,true),(0,0,false,true)] {
+        let expr=Code{offset,len};
+        let action=decisions::binding(if text {Field::Text}else{Field::Role},prior,expr);
+        let replace=action==3 && ok;
+        if replace {prior=Some((expr,()));}
+        let key=prior.unwrap().0;
+        #[cfg(regions_decisions)]
+        {
+            assert_eq!(cr_publish(&mut last,action,ok,offset,len).unwrap(),replace);
+            assert_eq!((last.offset,last.len,last.loaded),(key.offset,key.len,true));
+        }
+        println!("\tif cr_publish(edit last:, action: {action}, ok: {ok}, offset: {offset}, size: {len})!={replace}: return false");
+        println!("\tif not last.loaded or last.offset!={} or last.len!={}: return false",key.offset,key.len);
+    }
+    println!("\treturn true");
+    let mut map=BTreeMap::new();
+    #[cfg(regions_decisions)]
+    let mut keys=[0u32;4];
+    println!("pub fn test_cr_live_slots() -> bool:\n\tvar keys: FixedArray[u32, 4]=fixed_new()");
+    for (i,slot) in [0,3,5,u32::MAX].into_iter().enumerate() {
+        map.insert(slot,i+1);
+        #[cfg(regions_decisions)]
+        assert!(cr_stage(&mut keys,i as u32,slot).unwrap());
+        println!("\tif not cr_stage(edit keys: keys.as_mut_slice(), count: {i}, slot: {slot}): return false");
+        println!("\tif true:\n\t\tlet prefix{i}=keys.as_slice()");
+        for id in [0,1,3,4,5,6,u32::MAX] {
+            let result=map.get(&id).copied().unwrap_or(0);
+            #[cfg(regions_decisions)]
+            assert_eq!(cr_locate(&keys[..i+1],id).unwrap() as usize,result);
+            println!("\t\tif cr_locate(keys: prefix{i}.take({}), slot: {id})!={result}: return false",i+1);
+        }
+    }
+    println!("\treturn true");
+}
+
+mod debit {
+    include!("harvest/debit.rs");
+}
+
+#[allow(unexpected_cfgs)]
+fn gate_state() {
+    #[cfg(regions_decisions)]
+    use regions_k::ffi::*;
+    let cap=exact_plan::strings::MAX_STRING;
+    println!("pub fn test_cr_debits() -> bool:");
+    println!("\tvar state=CrGateWalk(charged: 0, inside: 3, track: true)");
+    for (spent,bytes) in [(0,0),(5,2),(cap-1,1),(cap,1),(usize::MAX-1,1),(usize::MAX-1,2)] {
+        for outer in [false,true] {
+            for hook in [false,true] {
+                let (total,op)=debit::reference(spent,bytes,outer,hook);
+                #[cfg(regions_decisions)]
+                {
+                    let mut state=CrGateWalk{charged:spent as u64,inside:3,track:true};
+                    assert_eq!(cr_debit(&mut state,bytes as u64,outer,hook).unwrap(),op);
+                    assert_eq!((state.charged,state.inside,state.track),(total as u64,3,true));
+                }
+                println!("\tstate.charged={spent}");
+                println!("\tif cr_debit(edit state:, bytes: {bytes}, outer: {outer}, hook: {hook})!={op}: return false");
+                println!("\tif state.charged!={total} or state.inside!=3 or not state.track: return false");
+            }
+        }
+    }
+    println!("\treturn true");
+    #[cfg(regions_decisions)]
+    {
+        let mut state=CrGateWalk{inside:4,..Default::default()};
+        let mut short=[0;5];
+        assert!(cr_gate_walk(&mut state,&mut short,0,4,1,0).is_err());
+        assert_eq!((state.inside,short),(4,[0;5]));
+        let mut words=[0;10];
+        for (event,n,op,level) in [(0,1,1,4),(3,1,1,5),(1,0,2,4),(4,0,0,4)] {
+            assert_eq!(cr_gate_walk(&mut state,&mut words,event,0,n,4).unwrap(),op);
+            assert_eq!(state.inside,level);
+        }
+    }
 }
