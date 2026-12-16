@@ -1557,3 +1557,18 @@ same compiler before the two new modules were added. All fifteen
 focused group inputs are independent of shared/linked. The
 combined driver reads those modules and their import checks
 after the focused groups have finished.
+
+[observed] On the clean native build, seed 1e7a53c1 in
+[scope.rs](shared/oracle/scope.rs) matched the stock APIs on
+one million inputs per entry. The 636,977 admitted colors
+matched variant, raw fixed or pair value, role ID or profile
+source index as applicable. The read filter and enclosing scope
+matched too. The 714,290 recognized role keys matched the
+canonical names. Every computed direction and raw font size
+matched Rust. An ancestor supplied the font size on 342,941
+of the million nodes. The graphs in this stream use View nodes.
+Separate importer tests cover platform starts and bare text.
+The profile ordinal is checked against exact_color::PROFILES.
+The original comparison identified profile variants only. The
+stricter repeat gave identical totals. Both clients are in the
+root check.
