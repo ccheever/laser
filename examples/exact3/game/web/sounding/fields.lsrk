@@ -1,0 +1,15 @@
+pub record SoundEvent:
+	op:u32
+	gain:f32
+
+pub record SoundFrame:
+	period:u64
+	x:f32
+	z:f32
+	count:u32
+
+pub record SourcePlacement:
+	kind:u32
+	x:f32
+	y:f32
+	z:f32

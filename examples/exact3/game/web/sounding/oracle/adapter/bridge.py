@@ -8,46 +8,51 @@ def adapt(source, dst, replace):
         let n=k::sounding_bank(&mut bytes).unwrap();
         Audio::decode(&bytes[..n as usize]).unwrap()
     ''')
-    text=text.replace('if args.rest { 0 } else { 2 }','k::sounding_setup(args.rest).unwrap()')
+    text=text.replace('let bodies = args.bodies;', 'let mut placements=[k::SourcePlacement::default();5];let bodies=args.bodies;')
+    text=text.replace('if args.rest { 0 } else { 2 }','''{k::sound_setup(args.rest,&mut placements).unwrap()}''')
     text=text[:text.index('        for [x, y] in PROPS.0')] + '''
-        for i in 0..5 {
-            let mut p=[0.;3];
-            assert!(k::sounding_origin(i,&mut p).unwrap());
-            let t=Transform(at(Vec3::new(p[0],p[1],p[2])));
-            match i {
-                3=>{w.spawn((Ears,t));},
-                4=>{w.spawn((Orbit,t));},
-                _=>{w.spawn(t);},
+        for row in placements {
+            let t=Transform(at(Vec3::new(row.x,row.y,row.z)));
+            match row.kind {
+                0=>{w.spawn(t);},
+                1=>{w.spawn((Ears,t));},
+                2=>{w.spawn((Orbit,t));},
+                _=>unreachable!()
             }
         }
     }
     '''+text[text.index('fn tick(w:'):]
     text=replace(text,'fn tick(w:', '''
         let tick=w.tick().0;
-        if k::sounding_panic(tick,args.panic_at).unwrap() {panic!("fixture panic at tick {}",args.panic_at);}
+        match k::sound_gate(tick,args.panic_at,cfg!(port_checked)).unwrap() {
+            0=>(),
+            1=>panic!("fixture panic at tick {}",args.panic_at),
+            2=>panic!("attempt to add with overflow"),
+            _=>unreachable!()
+        }
         Base::tick(w, input, &exact_game_drift::Args::default());
         let orbit=w.query::<&Orbit>().iter().next().map(|(e,_)|e).expect("the circling source is spawned at setup");
         let hum=w.query::<&Hum>().iter().next().map(|(e,_)|e);
-        let mut p=[0.;2];
-        let m=k::sounding_tick(tick,input.player(Player(0)).pressed("gust"),hum.is_some(),&mut p).unwrap();
-        *w.require_mut::<Transform>(orbit)=Transform(at(Vec3::new(p[0],0.,p[1])));
-        for (slot,id) in [BLIP,BELL,HISS,CLICK,TAP].into_iter().enumerate() {
-            if m & (1<<slot)==0 {continue}
-            let gain=Gain::new(k::sounding_voice(slot as u32).unwrap());
-            match slot {
+        let mut events=[k::SoundEvent::default();8];
+        let frame=k::sound_frame(tick,input.player(Player(0)).pressed("gust"),hum.is_some(),&mut events).unwrap();
+        *w.require_mut::<Transform>(orbit)=Transform(at(Vec3::new(frame.x,0.,frame.z)));
+        for e in &events[..frame.count as usize] {
+            match e.op {
                 0=>{
-                    audio::play(w,id).bus(BusId::named("effects")).gain(gain);
-                    let t=k::sounding_period(tick).unwrap();
-                    w.emit("blip",t);
-                    w.cue(FLASH,None,t);
+                    audio::play(w,BLIP).bus(BusId::named("effects")).gain(Gain::new(e.gain));
+                    w.emit("blip",frame.period);
+                    w.cue(FLASH,None,frame.period);
                 }
-                3=>{audio::play(w,id).at(orbit).gain(gain);}
-                _=>{audio::play(w,id).gain(gain);}
+                1=>{audio::play(w,BELL).gain(Gain::new(e.gain));}
+                2=>{audio::play(w,HISS).gain(Gain::new(e.gain));}
+                3=>{audio::play(w,CLICK).at(orbit).gain(Gain::new(e.gain));}
+                4=>{audio::play(w,TAP).gain(Gain::new(e.gain));}
+                5=>drop(w.spawn((Hum{pitch:e.gain},))),
+                6=>w.require_mut::<Hum>(hum.unwrap()).pitch=e.gain,
+                7=>drop(w.despawn(hum.unwrap())),
+                _=>unreachable!()
             }
         }
-        if m&32!=0 {drop(w.spawn((Hum{pitch:k::sounding_voice(7).unwrap()},)));}
-        if m&64!=0 {w.require_mut::<Hum>(hum.unwrap()).pitch=k::sounding_voice(8).unwrap();}
-        if m&128!=0 {drop(w.despawn(hum.unwrap()));}
     ''')
     text=text.replace('.gain(0.15)', '.gain(k::sounding_voice(5).unwrap())').replace('.gain(0.1)', '.gain(k::sounding_voice(6).unwrap())')
     text=replace(text,'fn identity()', 'Identity{logic:k::sounding_identity().unwrap(), content:0}')

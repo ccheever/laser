@@ -1,0 +1,35 @@
+from "fields.lsrk" import SoundEvent, SoundFrame, SourcePlacement
+
+@export_abi
+pub fn sound_gate(tick,panic_at:u64,checked:bool) -> u32:
+	if panic_at==0: return 0
+	if checked and tick==18446744073709551615: return 2
+	if sounding_panic(tick:,panic_at:): return 1
+	return 0
+
+@export_abi
+pub fn sound_setup(rest:bool,edit rows:Slice[SourcePlacement]) -> u32:
+	requires rows.len==5
+	var p:FixedArray[f32,3]=fixed_new()
+	for i in 0..<5:
+		let ok=sounding_origin(i:,edit point:p.as_mut_slice())
+		var kind:u32=0
+		if i>=3: kind=i-2
+		rows[i]=SourcePlacement(kind:,x:p[0],y:p[1],z:p[2])
+	return sounding_setup(rest)
+
+@export_abi
+pub fn sound_frame(tick:u64,gust,hum:bool,edit events:Slice[SoundEvent]) -> SoundFrame:
+	requires events.len>=8
+	var point:FixedArray[f32,2]=fixed_new()
+	let bits=sounding_tick(tick:,gust:,hum:,edit position:point.as_mut_slice())
+	var n:u32=0
+	for slot in 0..<8:
+		if (bits&(1<<slot))!=0:
+			var gain:f32=0.0
+			if slot<5: gain=sounding_voice(slot)
+			if slot==5: gain=sounding_voice(7)
+			if slot==6: gain=sounding_voice(8)
+			events[n]=SoundEvent(op:slot,gain:)
+			n=n+1
+	return SoundFrame(period:sounding_period(tick),x:point[0],z:point[1],count:n)

@@ -1,0 +1,40 @@
+{
+  "lib.banked#0": {
+    "calls": [
+      "sounding_banked"
+    ],
+    "sha256": "4117c37db3b144942caed6c610defd3a680b8b2821971c3e8ea3f02163f9da4a"
+  },
+  "lib.identity#0": {
+    "calls": [
+      "sounding_identity"
+    ],
+    "sha256": "db1b9c7d755998af5ecef223fa5c418938b46fe1bacbb21a05b82076e974f2c4"
+  },
+  "lib.present#0": {
+    "calls": [
+      "sounding_voice",
+      "sounding_voice"
+    ],
+    "sha256": "00b2a89288832d601d052a7fd18269babc6205c5ae9afc4eb1197cc3297fb964"
+  },
+  "lib.setup#0": {
+    "calls": [
+      "sound_setup"
+    ],
+    "sha256": "36d381961d94f3385705f0dce5d80414961cd75d0c08e39e277ec8f93f4a2409"
+  },
+  "lib.sounds#0": {
+    "calls": [
+      "sounding_bank"
+    ],
+    "sha256": "cbed4774eb36ee71ef0a334e85d97c51140e8d30e676019ea3242e6a7f0bcab8"
+  },
+  "lib.tick#0": {
+    "calls": [
+      "sound_gate",
+      "sound_frame"
+    ],
+    "sha256": "c7e9538e8d61f82b8a77538bf5f8b516e2410bd1fe31ac8e4505bbee153cadde"
+  }
+}
