@@ -1,5 +1,5 @@
 fn main() {
-    let path=std::env::var("CORE_WORK").unwrap();
+    let path = std::env::var("CORE_WORK").unwrap();
     println!("cargo:rustc-link-search=native={path}");
     println!("cargo:rustc-link-lib=static=coreport");
     println!("cargo:rerun-if-env-changed=CORE_WORK");

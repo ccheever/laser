@@ -19,3 +19,15 @@ The adapter projects this into the original Rust struct at each call.
 The package owner retains its opaque handle. The links emitter retains
 the returned string until a successful transfer. See archive.lsrk for the
 synchronous command protocol and the four job cells.
+
+## Integration
+
+Invoke `core/check.sh build` for just the two Lean builds. The full
+checker rebuilds the lead graph in its own work directory, separate
+from the lead's output. The loader archive has its own symbols and
+does not enter the graph. No compiler patch or type change is needed.
+
+Two active tests fail at the Rust pin on both sides. The Caltrain guard
+still expects the previous release advice and the Swift ratchet is 66
+lines above its ceiling. See BLOCKERS.md. The library run filters the
+one test that would send a signal to PID 1. No rung 3 credit requested.

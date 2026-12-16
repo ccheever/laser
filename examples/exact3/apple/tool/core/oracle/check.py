@@ -13,6 +13,7 @@ assert mode in [["check"],["build"],["bench"],["refresh"],["replay"]]
 def run(*args, cwd=work, log=None, extra=None):
     cmd = list(map(str,args))
     label = " ".join(cmd).replace(laser,"laser").replace(str(work),"$WORK").replace(str(Path.cwd()),".").replace(str(work.parent),"$TARGET")
+    label=label.replace(sys.executable,"python3")
     commands.append(label)
     print(label,flush=True)
     e = env.copy()
@@ -131,6 +132,19 @@ def case(row):
         app,obs,tier,stress,used,paths=v
         a=", ".join(x+": "+flag(y) for x,y in zip(["promotions","typography","native_hints","head","landmarks","scopes"],obs))
         return f"let state=at_core_tier2_check({a})&255\nlet flags=at_core_traits(state)\nif ((flags&2)!=0)!={flag(tier)} or ((flags&32)!=0)!={flag(stress)}: return false\n"+compare("at_core_mark(state:",framed(paths))
+    if kind=="headers":
+        app,obs,tier,stress,used,vectors,index,(h,swift),(eh,es)=v
+        a=", ".join(x+": "+flag(y) for x,y in zip(["promotions","typography","native_hints","head","landmarks","scopes"],obs))
+        return f"""let request=at_core_tier2_check({a})
+let state=request&255
+let flags=at_core_traits(state)
+if ((flags&2)!=0)!={flag(tier)} or ((flags&32)!=0)!={flag(stress)} or ((request>>8)&255)!={index}: return false
+return at_core_tier2_headers(state:, vectors: {flag(vectors)}, h: {lit(h)}, swift: {lit(swift)}, expected_h: {lit(eh)}, expected_swift: {lit(es)})=={flag(used)}"""
+    if kind=="reference":
+        i,msg=v
+        return "var job: FixedArray[u32,3]=fixed_new()\n"+compare(f'at_core_product(request: {i}, completed: 0, reference: true, app: b"", source: b"", edit job: job.as_mut_slice()',msg.encode())+" and job[1]==1"
+    if kind=="bad_path":
+        return compare('at_core_error(issue: 1, library: b""',v[0].encode())
     if kind=="artifact":
         s,lib,expected=v
         return compare(f"at_core_artifact(messages: {lit(s)}, library: {lit(lib)}",(expected or "").encode())
@@ -198,7 +212,12 @@ def stages():
     (work/"core.lsrk").write_text(body)
     (work/"history.lsrk").write_text(history)
     pin=run(laser,"--version").strip()
-    evidence=dict(exact3_pin=env["EXACT3_PIN"],compiler_pin=re.search("git=([a-f0-9]+)",pin)[1],
+    origin=json.loads(Path("oracle/origin.json").read_text())
+    if mode not in (["replay"],["build"]):
+        assert origin["pin"]==env.get("EXACT3_PIN",origin["pin"])
+        for name,digest in origin["sha256"].items():
+            assert hashlib.sha256((Path(env["RUST_TREE"])/name).read_bytes()).hexdigest()==digest,name
+    evidence=dict(exact3_pin=origin["pin"],compiler_pin=re.search("git=([a-f0-9]+)",pin)[1],
                   rustc=run("rustc","--version").strip(),host=platform.platform(),commands=commands,
                   scaffold_lines=scaffold(),source_sha256=hashlib.sha256(body.encode()).hexdigest())
     evidence["rung1"]=build("core","--static-lib","libcoreport.a","--emit-abi","abi")
@@ -230,6 +249,10 @@ def main():
     if mode!=["check"]: return
     rows=integration.collect()
     (work/"runs.json").write_text(json.dumps(rows,indent=2))
+    publish(evidence,rows)
+
+def publish(evidence,rows):
+    import integration
     evidence["rung3"]=rows
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
     integration.validate(rows)

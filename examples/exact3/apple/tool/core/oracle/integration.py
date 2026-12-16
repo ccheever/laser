@@ -22,20 +22,25 @@ def suite(label,package,opts,filters=()):
     Path(e["CORE_TRACE"]).unlink(missing_ok=True)
     with log.open("w") as f:
         r=subprocess.run(cmd,cwd=tree,env=e,stdout=f,stderr=subprocess.STDOUT)
-    text=log.read_text(errors="replace")
+    return summarize(label,cmd,opts,filters,r.returncode)
+
+def summarize(label,cmd,opts,filters,status):
+    text=(work/(label+".log")).read_text(errors="replace")
     results=re.findall(r"test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored; (\d+) measured; (\d+) filtered out",text)
-    if "--lib" in opts: results=results[-1:]
-    if "--test" in opts:
+    if "--lib" in opts or "--ignored" in filters: results=results[-1:]
+    elif "--test" in opts:
         # A child process inside compile_products prints its own summary.
         results=[m for m in results if int(m[4])==0]
-    row=dict(command=" ".join(cmd),exit=r.returncode,suites=len(results))
+    row=dict(command=" ".join(cmd),exit=status,suites=len(results))
     for i,key in enumerate(["passed","failed","ignored","measured","filtered"]):
         row[key]=sum(int(x[i]) for x in results)
     row["failures"]=sorted(set(re.findall(r"^test (\S+) \.\.\. FAILED$",text,re.M)))
-    if r.returncode:
+    if status:
         excerpt=text[text.rfind("---- "):] if "---- " in text else text[-2000:]
         row["output"]=excerpt[-2400:].replace(str(work),"$WORK").replace(str(work.parent),"$TARGET")
-    trace=Path(e["CORE_TRACE"])
+    if "--ignored" in filters:
+        row["cases"]=re.findall(r"^test (\S+) \.\.\. (ok|FAILED)$",text,re.M)
+    trace=work/(label+".calls")
     if trace.exists(): row["calls"]=dict(sorted(Counter(trace.read_text().splitlines()).items()))
     print(label,{k:v for k,v in row.items() if k not in ("output","calls")},flush=True)
     (work/(label+".json")).write_text(json.dumps(row,indent=2))
@@ -111,6 +116,13 @@ def observed():
     p=tree/"loader/src/lib.rs"
     p.write_text(p.read_text().replace("/loaderabi/history.rs","/loaderabi/observed.rs"))
 
+def run_disabled(binary,filters,name):
+    e={**os.environ,"CORE_BYPASS":name}
+    p=subprocess.run([binary,"--test-threads=1",*filters],cwd=tree/tool,env=e,capture_output=True,text=True,timeout=90)
+    out=p.stdout+p.stderr
+    (work/("disable-"+name+".log")).write_text(out)
+    if not p.returncode or "Fail(999)" not in out: raise ValueError(("bypass",name,out[-500:]))
+
 def bypass():
     # Directly invoke the already-built test binary to avoid a Cargo build
     # per seed. Each selected entry returns early before the native call.
@@ -128,25 +140,33 @@ def bypass():
         assert targets
         refused=[]
         for name in targets:
-            e={**os.environ,"CORE_BYPASS":name}
-            p=subprocess.run([binary,"--test-threads=1",*filters],cwd=tree/tool,env=e,capture_output=True,text=True,timeout=90)
-            out=p.stdout+p.stderr
-            (work/("disable-"+name+".log")).write_text(out)
-            if not p.returncode or "Fail(999)" not in out: raise ValueError(("bypass",name,out[-500:]))
+            run_disabled(binary,filters,name)
             refused.append(name)
         probes.append(dict(control=result,refused=refused,command="CORE_BYPASS=<entry> <test binary> --test-threads=1 "+" ".join(filters)))
     return probes
 
-def collect():
-    import peer
+def standalone():
     stock=runs("stock")
+    budgets=[allocations("stock-counts")]
+    effects=[boundaries("stock-effects")]
     observed()
     linked=runs("linked")
-    sdk_cases=sdk()
+    budgets.append(allocations("linked-counts"))
+    effects.append(boundaries("linked-effects"))
+    return dict(stock=stock,tests=linked,effects=effects,allocations=budgets,claimed=False,excluded=skip)
+
+def joined_cases(rows):
+    import peer
     peer.install(sys.modules[__name__])
     joined=suite("peer-core",pkg,["--lib"],["build::core_product::tests::","selection::tests::tier2::"])
     probes=bypass()
-    return dict(stock=stock,tests=linked,joined=joined,bypasses=probes,sdk=sdk_cases,per_case=per_case(),claimed=False,excluded=skip)
+    rows.update(joined=joined,bypasses=probes,per_case=per_case())
+
+def collect():
+    rows=standalone()
+    rows["sdk"]=sdk()
+    joined_cases(rows)
+    return rows
 
 def validate(rows):
     for a,b in zip(rows["stock"],rows["tests"],strict=True):
@@ -155,6 +175,13 @@ def validate(rows):
             assert a[k]==b[k],(k,a,b)
         assert not b["exit"] or b["failures"]
     core,external,lib,dep=rows["tests"]
+    assert set(external["failures"])<={"caltrain_release_names_the_missing_app_source_carrier"}
+    assert set(lib["failures"])<={"ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"}
+    assert len(rows["per_case"]["calls"])==26
+    assert all(p["passed"]==1 and not p["exit"] for p in rows["effects"])
+    assert len(rows["effects"][1]["refused"])==5
+    a,b=rows["allocations"]
+    assert a["retained_and_copied"]==b["retained_and_copied"] and b["calls"]["loader_record"]>0
     assert not core["exit"] and core["passed"]>=20 and not dep["exit"]
     assert external["passed"]>=6 and external["calls"]["loader_record"]>0
     assert lib["calls"]["at_core_archive_recipe"]>0
@@ -195,3 +222,41 @@ def per_case():
                 assert name.endswith("standalone_tier2_promotion_refuses_origin_and_canvas_instead_of_clobbering_links"),name
             result[name]=dict(sorted(calls.items()))
     return dict(command="<test binary> --exact --test-threads=1 <name>",calls=result)
+
+boundary_entries=("at_core_no_std","at_core_providers","at_core_register_error",
+                  "at_build_target_dynamic_core_archive","at_core_error")
+
+def boundaries(label):
+    p=tree/src/"core_product.rs"
+    original=p.read_bytes()
+    try:
+        p.write_bytes(original+b"\n#[cfg(test)] mod probes {\n"+Path("oracle/effects.rs").read_bytes()+b"\n}\n")
+        test="build::core_product::probes::core_effect_boundaries"
+        result=suite(label,pkg,["--lib"],[test])
+        assert result["passed"]==1 and not result["exit"],result
+        if label=="linked-effects":
+            log=(work/(label+".log")).read_text()
+            binary=re.findall(r"Running unittests src/lib.rs \(([^\n]+)\)",log)[-1]
+            result["refused"]=[]
+            for name in boundary_entries:
+                assert result["calls"][name]
+                run_disabled(binary,[test],name)
+                result["refused"].append(name)
+        (work/(label+".json")).write_text(json.dumps(result,indent=2))
+        return result
+    finally:
+        p.write_bytes(original)
+
+def allocations(label):
+    result=suite(label,pkg,["--test","counted_loader"],["--nocapture"])
+    assert result["passed"]==6 and not result["exit"]
+    text=(work/(label+".log")).read_text()
+    copies={}
+    for name,n,count in re.findall(r"(plain(?: cloning)?|captured(?: cloning)?): (\d+) retained, (\d+) copied",text):
+        copies.setdefault(name,[]).append([int(n),int(count)])
+    assert set(copies)=={"plain","captured","plain cloning","captured cloning"}
+    for name,measurements in copies.items():
+        assert measurements==[[n,n if name.endswith(" cloning") else 0] for n in (8,64,512)]
+    result["retained_and_copied"]=copies
+    (work/(label+".json")).write_text(json.dumps(result,indent=2))
+    return result

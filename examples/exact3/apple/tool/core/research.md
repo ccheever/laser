@@ -1,45 +1,87 @@
 # Core product study
 
-The baseline measures 100,000 cycles through a minimal session and each
-single Boolean or store change. Compare optimized Rust and the optimized
-K scalar binding with prepared plans. Time the loop, including the call
-and accumulation. Require equal counts. Alternate order over eleven pairs
-with a Rust repeat as noise control. Record process peak RSS and median
-paired ratios with bootstrap intervals. This is a decision microbenchmark,
-excluding plan construction and archive compilation.
+## What moved
 
-The first 126 comparisons agreed across three arms and Wasm. The baseline
-in benchmark.json has a median K/Rust ratio of 0.94 with interval 0.85 to
-1.02. Process RSS includes startup. Neither a win nor parity is established.
-The Rust harness adds a test-only child to a scratch copy for private access.
-The original method and fixtures stay unchanged. The scalar mask introduces a
-second representation. Varying every flag independently checks the mapping.
+Eleven local K files own the product decisions, provider transitions,
+packaging flags, ordered source and framework lists, registry text,
+Cargo recipes, archive job and artifact selection. The K job keeps the
+request number, original mode and options, first failing operation and
+whether a command still needs release. Wrong echoes and changed inputs
+are rejected. The private tests inject a failure at each of eight effects.
+Rust retains the actual handles, generated links, build records, argument
+vectors, command and detailed error until handoff. It still sequences the
+paired builds and calls external providers. This is partial ownership.
 
-Static and dynamic recipes write little-endian length frames, including
-the empty argument. A counting pass reports exact retry size. The schema
-port supplies MS_ESCAPE and base snapshot 007 supplies Unicode decoding.
-A debug-info option between two rustflags arguments prevents combining
-them, just as in Rust. The 411 answers include 128 admitted combinations,
-10 refusals, mixed flags, repeated dynamic cfgs and quoted Unicode.
-These comparisons cover the emitted bytes, not the Cargo side effects.
+Tier-2 starts with the ordinary core, applies promotion without enabling
+the demo overlay, ranks header options, compares both borrowed headers
+and selects the source list. Selection lends plan observations. The
+standalone adapter still calls the original stamp, scene and Swift hook
+providers. Joined checks use the lead's actual graph and selection
+overlay, plus the package local-view and reuse tests and catalogue
+target from their K owners. Other provider bodies remain outside scope.
 
-The Cargo stream reader uses base_pull and base_unquote. Each valid
-message keeps a source offset to its first archive. Only a completed
-matching line replaces the previous answer. Inputs include malformed
-trailing text, nested arrays, repeated keys, escaped names, relative
-paths and later nonmatches. The scratch arena currently reserves as
-many bytes as the entire stream, even for short individual messages.
-The 711 comparisons also include the selected product, Swift registry,
-mark, plist and framework lists. The tier fixtures use shop, hello and
-notes. They borrow promotion facts from selection. Byte comparison of
-the actual emitted Swift still needs the linked tests.
+The loader experiment substitutes the published K history owner under
+the original session engines. The stock Exchange exposes equality
+instead of an integer ID, so the scratch bridge gives the queried
+exchange class 1 and the rest class 0. The comparison only needs these
+two classes. Its Rust adapter still supplies the storage and hosts the
+engine and allocator. Both the real and deliberately cloning controls
+run at 8, 64 and 512 retained turns. The allocation assertions measure
+copies of a full history, not every allocation.
 
-The linked overlay replaces the two production modules in a disposable
-tree. It preserves the original structs, test constants and test-only
-recipe fixture constructors. The complete module test files are unchanged.
-The initial probe passed 41 core and Tier-2 tests, with one ignored. Loader
-history uses the published loaded.lsrk and adapter against the stock
-loader's exchange identity and Apple session types. The six counted
-loader tests passed, including their two expected panics. The initial
-stock integration also exposed two pre-existing failures, the Caltrain
-diagnostic and Swift size limit. The stock dependent passed 128 cases.
+## Reuse and local helpers
+
+Base snapshot 007 supplies byte scans, UTF-8 validation, JSON pull and
+unquote, and number parsing. The module schema Unicode table supplies
+MS_ESCAPE. This group wrote the Rust debug-string quoting around that
+table, the argument frame writer, checked cumulative name cuts, byte
+path joins, and the Cargo message and extension filters. Cargo lines
+can be malformed, repeat a key, use nested values or follow an earlier
+match. Only a completed matching line replaces the previous result.
+The decoder currently reserves space proportional to the whole input
+stream even for short messages. K constructs its own shared records
+using the lead's declarations. Plain records import successfully. The
+private readers and constructors in the joint graph use a source join.
+
+## Evidence and limits
+
+The oracle adds a test-only child in a disposable tree for private
+access. The production Rust methods stay unchanged during capture.
+Three native arms and Wasm compare ordered argument bytes, empty and
+omitted links, quoted Unicode, selected sources, registry and plist
+text, header choices, promotion and archive paths. The extra stream
+test compares optimized native K with the actual Rust artifact function
+on 1,000,000 inputs. It selected 671,575 archives. The generator made
+499,463 single-character insertions, some of which still form valid JSON.
+This larger run does not cover Wasm or Pilot.
+
+The bounded kmutate sample takes four edits per local production file
+with seed 11. The initial replay rejected 37 of 44. New challenges
+reject six more, covering the ends of Unicode ranges, JSON keys in
+the wrong object, product IDs, continuation and directory selection.
+One edit supplies false to promotion where that argument is ignored.
+This is a sample. It does not prove every possible boundary mutation
+would be detected. The separate entry probes force failure before
+each exercised native call and require the original caller to fail.
+The source guard reads build.rs directly and has no native product
+call. A separate K test consumes the same source and two deletions.
+
+The stock and linked Caltrain diagnostics agree with each other and
+disagree with the test. The unrelated Swift line count also fails both
+ways. Those two failures and the signal-test exclusion prevent a
+rung 3 claim. See BLOCKERS.md and the raw failure excerpts in
+evidence.json. No source expectation or ledger limit was changed.
+
+## Baseline
+
+The optimized no-std workload cycles 100,000 times through the minimal
+session plan and each single-flag or store change. Construction happens
+outside the timed loop. Both arms counted 1,100,000 true decisions out
+of 2,100,000. Each of eleven pairs alternates order and includes a repeat
+Rust measurement. Median elapsed times were 3,101,291 ns for K and
+3,347,459 ns for Rust. The median paired ratio was 0.941 with a bootstrap
+95% interval of 0.852 to 1.017. The Rust repeat ratio was 1.010 with an
+interval of 0.984 to 1.033. Median peak process RSS was 2,113,536 bytes
+for each arm on macOS, including startup. Raw samples are in
+benchmark.json. The interval includes 1. This microbenchmark says
+little about parsing, linking, transient storage or end-to-end builds.
