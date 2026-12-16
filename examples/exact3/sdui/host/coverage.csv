@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-sdui/host/examples/sdui_android.rs,6,example,untouched,0,,Android platform entry
+sdui/host/examples/sdui_android.rs,6,example,untouched,0,,Only expands android_sdui_jni! under cfg(target_os=android) to export JVM entry points.
 sdui/host/src/chart.rs,493,src,complete,3,chart.lsrk shapes.lsrk types.lsrk,K computes signed domain extrema and lowers all marks with public errors. Rust packs columns and reconstructs results. Scrub packing costs linear time.
 sdui/host/src/ffi.rs,1209,src,partial,3,ffi.lsrk json.lsrk prj1.lsrk storage.lsrk,K owns sorted handles and registration keys plus event bytes and packed two-generation scene history. Rust retains the C session pointer and typed regions and routes host calls.
 sdui/host/src/jni.rs,916,src,partial,3,jni.lsrk,K validates handles and indices and requests copies and writes event and action replies. Rust binds Android JNI exports and JVM objects. No Android execution.
