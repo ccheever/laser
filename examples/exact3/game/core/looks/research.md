@@ -766,3 +766,106 @@ unchanged after the check. The lead's individual aggregate ledger
 accepted all eleven rows with the newline convention. The two
 production rows remain partial at rung 2 because arbitrary typed
 operations and storage still run in Rust.
+
+## Update 7 and the independent review of 549c1a092f
+
+The clean run used a detached local checkout of
+9b6a48c5f768ca884986ef7bbd905b7cf85c9da6. It was invoked outside
+looks with the lane variables and EXACT3_BASE unset. RUST_TREE pointed
+to the pinned Exact3 sources. The harness writes only to scratch.
+For an offline K build, a second invocation also unset RUST_TREE and
+EXACT3_PIN. The ordinary, standalone and benchmark builds produced
+identical joined source, native archive and Wasm bytes.
+
+| Input or output | SHA-256 |
+|---|---|
+| Compiler 3214567e49a7c269f30b969994aa3e2fde1541a2 | 186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35 |
+| Lean checker | c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea |
+| looks.lsrk | ac62b66a7d92fb1749577388958baadc6a15fa65faee2e9b7f43c6d40d6d23d1 |
+| liblooks.a | b2683f624e065a85473580b6bc4fd8da090e9532bd4887e393cba3063cdd9781 |
+| looks.wasm | d00eab9ba0e7961b533944460371a00dc7a79c3583c60ab0d6dd01576f2121f6 |
+
+Production verification approved 3,495 of 6,489 sites with 2,994
+residual checks on each target. The join now includes the current
+Game Data prelude, gd_traverse, shared arguments and seven providers
+for look values, lifetimes, declarations and instance keys. The first
+trial without shared arguments failed the missing-function assertion
+for gc_args_admit, gc_args_copy, gc_args_insert, gc_args_new and
+gc_args_preview. Including all shared files also pulled in gd_describe
+from outside the standalone subset. Selecting just the required
+providers resolved both failures. The lead supplies the full set in
+the combined build.
+
+### Probe order and observer provenance
+
+The independent observation about log probes exposed a checked
+arithmetic difference at a seeded limit. With 1, 2, 3, 4 and MAX,
+expiry at 5 visited index 4 in K and panicked. Rust visited 2, 3,
+3 and 2, returning 3. At 6 Rust visits index 4 and panics. The
+new test failed before the change, then all five log boundary cases
+passed. The generated differential now records each Rust probe
+index and checks each K request before comparing the cut.
+
+The M3 audit edit made the new test fail on all three native arms
+while five other observer boundary tests passed. The clean six passed.
+The original Rust observer and the adapted implementation now agree
+also on a panic after third-slot expiry and a successful restore just
+above the floor. The shadow-answer control passes ordinary comparisons
+and fails the query challenge. In a separate scratch copy the shadow
+adapter was installed as the actual candidate. The same driver stopped
+with exit 101 from candidate challenge. This tests that a deliberately
+correct Rust fallback cannot supply the observer answer undetected.
+
+### Closed look and publication history
+
+A u32 game supplies the same word to an instance and a publication.
+The specialization is valid only for this coupled producer and its
+single immutable name. The K store owns a scoped canonical key, a
+retained declaration, a slot, up to three distinct immutable payloads
+and log claims. Equality and plain clone dispatch through the shared
+K providers. Replacement moves current to before. A retained equal
+declaration hides before. The projection reads the checked value
+and holds its own claim over removal until the next log read.
+Final retirement checks for outstanding claims before releasing the key.
+All arenas are local to the call. A failed call discards the candidate
+and the caller must ignore the output. There is no cross-call handle.
+
+The original Rust Sim produces six observations per step in scalar.txt.
+The 16 steps include no declaration, repeated values, two consecutive
+changes, zero, u32::MAX, withdrawals and reinsertion. A zero payload
+quota refuses insertion. A one-slot quota accepts the first value.
+A separate K test refuses a short output and a word above u32::MAX.
+Generic erasure and type-specific Data and game operations are still
+partial. The repro files still fail with the recorded diagnostics.
+
+The first scalar sweep showed that carrying both the log value and
+a log claim could mask an omitted clone. Only a withdrawal marker
+survives outside the claim now. Skipping the clone and ignoring a
+failed prepare both fail the updated sweep. The final samples reject
+38 of 40 restart edits, all 40 log edits and 31 of 40 scalar edits.
+The remaining 12 sample sets were retained with their own compiler
+identities after matching their production, test and vector digests.
+Across the fifteen sources 576 of 600 were refused. No sample timed
+out. The TSV also keeps equivalences from earlier sweeps.
+
+### Observer baseline
+
+The two optimized implementations alternate order for 50,000 restores.
+Every arm checked the same checksum of 1,250,025,000. The measured
+state sizes were 112 bytes plus the 16-byte observer in Rust and
+128 bytes in K. The timings include generated binding calls and
+shared machine scheduling. These samples do not predict frame cost.
+
+| Pair | Rust ns | K ns |
+|---:|---:|---:|
+| 0 | 1276777 | 3506134 |
+| 1 | 3181016 | 3355388 |
+| 2 | 1466162 | 6431897 |
+| 3 | 4540267 | 1422455 |
+| 4 | 1481955 | 2707465 |
+| 5 | 1300763 | 6903725 |
+| 6 | 1386582 | 1315024 |
+| 7 | 1214333 | 4460507 |
+
+Median times were 1,426,372 ns for Rust and 3,430,761 ns for K.
+The median paired difference was 1,727,433.5 ns.
