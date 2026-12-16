@@ -20,7 +20,8 @@ def make(ctx,faults=False):
         for p in (ctx.root/"oracle/adapter").glob("*.rs"):
             if p.name!="constants.rs":
                 referenced.update(re.findall(r"::(ct_\w+)\b",p.read_text()))
-        referenced.update(("ct_decl_next","ct_decl_name","ct_decl_text",
+        referenced.update(("ct_expr_type","ct_expr_text","ct_resolve_name","ct_resolve_member","ct_resolve_text",
+                           "ct_decl_next","ct_decl_name","ct_decl_text",
                            "ct_value_string","ct_value_walk","ct_value_fit","ct_value_error",
                            "ct_operand_context","ct_operand_rule","ct_operand_error",
                            "ct_checker_begin","ct_checker_next","ct_publish_begin","ct_publish_type","ct_component_begin",
@@ -104,6 +105,35 @@ def install_checker(ctx,src):
     end=code.index("        Expr::Ternary(..) | Expr::Match { .. } => {",start)
     assert "BinOp::Eq | BinOp::Ne" in code[start:end]
     code=code[:start]+"        Expr::Unary(..) | Expr::Binary(..) => infer_operator(e,scope,shapes)?,\n"+code[end:]
+    start=code.index("        Expr::Number(..) => Ty::Number,",code.index("fn infer_unbounded("))
+    end=code.index("        Expr::Call(name, args, span) =>",start)
+    code=code[:start]+code[end:]
+    start=code.index("        Expr::Arrow { span, .. } =>",code.index("fn infer_unbounded("))
+    end=code.index("    })\n}",start)
+    code=code[:start]+"        _ => return infer_atom(e,scope,shapes),\n"+code[end:]
+    # Both the normal and memoizing paths use the same subject checks.
+    start=code.index("pub fn infer_recording_ternaries(")
+    end=code.index("/// Two arm types where one was needed.",start)
+    arms=code[start:end]
+    for old,new in [
+        ("if tc != Ty::Bool {","if expression_type(14,ag::tag(&tc),false)!=5 {"),
+        ('format!("a condition must be a bool, given `{tc}`")','expression_text(36,&tc.to_string(),"")'),
+        ("let Ty::Option(inner) = ts else {","if expression_type(15,ag::tag(&ts),false)!=14 {"),
+        ('format!("`match` needs an option, given `{ts}`")','expression_text(37,&ts.to_string(),"")'),
+        ("let mut inner_scope = scope.clone();","let Ty::Option(inner)=ts else{unreachable!()}; let mut inner_scope = scope.clone();"),
+    ]:
+        assert arms.count(old)==2,old
+        arms=arms.replace(old,new)
+    code=code[:start]+arms+code[end:]
+    start=code.index("    let what = match e {",code.index("pub(crate) fn disagree("))
+    end=code.index("        span: e.span(),",start)
+    code=code[:start]+"""    let code = if matches!(e,Expr::Match{..}) {39} else {38};
+    TypeError {
+        id: "type-branches",
+        message: expression_text(code,&ta.to_string(),&tb.to_string()),
+"""+code[end:]
+    code+='\ninclude!("ct_expression_services.rs");\n'
+    shutil.copy(ctx.root/"oracle/expression_services.rs",src/"ct_expression_services.rs")
     lib.write_text(code+'\ninclude!("ct_operand_services.rs");\n')
     shutil.copy(ctx.root/"oracle/operand_services.rs",src/"ct_operand_services.rs")
     shutil.copy(ctx.root/"oracle/checker_services.rs",src/"ct_checker_services.rs")

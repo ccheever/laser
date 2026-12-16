@@ -77,6 +77,35 @@ pub fn run() {
             crate::fits(&decl, &Ty::String, &text("red"), &empty, &no_shapes)
         );
     }
+    for e in [
+        Expr::Ident("total".into(), span),
+        Expr::Ident("unknown".into(), span),
+        Expr::Ident("no-such".into(), span),
+        Expr::Member(Box::new(num.clone()), "size".into(), span),
+        Expr::Member(Box::new(num.clone()), "zzz".into(), span),
+        Expr::Template(
+            vec![contract_syntax::TemplatePart::Expr(Expr::None(span))],
+            span,
+        ),
+        Expr::Ternary(
+            Box::new(num.clone()),
+            Box::new(num.clone()),
+            Box::new(num.clone()),
+            span,
+        ),
+        Expr::Ternary(
+            Box::new(Expr::Bool(true, span)),
+            Box::new(num.clone()),
+            Box::new(text("x")),
+            span,
+        ),
+    ] {
+        println!("atom {:?}", crate::infer(&e, &scope, &checked.types.shapes));
+        let mut memo = std::collections::HashMap::new();
+        let recorded =
+            crate::infer_recording_ternaries(&e, &scope, &checked.types.shapes, &mut memo);
+        println!("recorded {recorded:?} {:?}", memo.get(&(&e as *const Expr)));
+    }
     for op in [
         contract_syntax::BinOp::Add,
         contract_syntax::BinOp::Sub,
