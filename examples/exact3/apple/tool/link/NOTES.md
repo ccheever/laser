@@ -73,3 +73,10 @@ Plan admission calls exact_core_link directly. The probe shows the absent
 K entry in a standalone link build. Its signature is illustrative until
 the provider lands. All nine unmodified tests passing with Rust providers
 does not establish nine K replays.
+
+## guard_selection_tests.rs
+
+A matching simulator catalogue must precede the two app builds.
+The probe checks the missing input against the expected stamp. The
+three flag comparisons do not cover linked product sizes, live symbol
+bytes or the required symbol exclusions. No shared device was used.
