@@ -87,3 +87,5 @@ shared/aborted_api.lsrk	23	not ah_aborts_find(s:,rank:0)	false	The general drain
 shared/invokers_api.lsrk	14	false	true	The view passes a temporary record by value and discards it immediately. Detaching that temporary cannot alter the returned length, actual count or words.
 shared/envguard.lsrk	14	s.op==3	false	Borrowed and missing leases request no detachment and accept no further replies. The earlier guard still handles the attach opcode.
 shared/envguard.lsrk	14	3	2	Borrowed and missing leases request no detachment and accept no further replies. The earlier guard still handles the attach opcode.
+shared/drive.lsrk	32	4	5	Both internal functions get a valid mode from the same boundary. The ABI rejects modes over four before either call.
+shared/drive.lsrk	50	4	5	Both internal functions get a valid mode from the same boundary. The ABI rejects modes over four before either call.

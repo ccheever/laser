@@ -452,3 +452,15 @@ overlap. Zero means accepted or filtered. Grow to a returned
 positive length and retry. Next pops one ID plus one, with
 zero for empty. View gives the live length. All ones signals
 invalid input.
+
+## Gesture frame callbacks
+
+[shared/drive.lsrk](shared/drive.lsrk) defines `AhGestureDrive(mode:
+u32, op: u32)`. Its operations are `ah_drive_create`, `ah_drive_find`,
+`ah_drive_reply`.
+
+[shared/drive_api.lsrk](shared/drive_api.lsrk) exposes
+`ah_motion_begin`, `ah_motion_complete`. Start with mode 1 for seeding,
+2 for scale, 3 for observation or 4 for sampling. Reply to each advance,
+transition, observation or frame request. Zero stops and five returns
+the frame.

@@ -792,3 +792,18 @@ Use each `ah_walk_view` prefix as the ordered list returned
 from collect_scope_invalidations in delta.rs. Children are
 visited last to first. Never sort or deduplicate the result
 again in the encoder.
+
+## Gesture frame callbacks
+
+### Motion
+
+Import `shared/drive_api.lsrk`. In gestures.rs replace the frame call
+chain with `ah_motion_begin` and `ah_motion_complete`. Invoke the
+requested operation on the linked motion engine and supply its actual
+result. Seeding and sampling have different refusal rules from scale and
+style changes.
+
+### JNI
+
+In jni/gestures.rs forward a frame request to the same controller.
+Return the resulting frame without issuing a second advance.

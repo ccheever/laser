@@ -1398,3 +1398,15 @@ pop and view. The independent dynamic colour math comparison
 still recorded 81,866 libm differences in a million cases,
 at most three ULP. The traversal manipulates integer IDs only.
 The wasm32 mutation sweep refused 60 of 60 edits.
+
+## Isolated trial for drive — Gesture frame callbacks
+
+K dispatches on the saved operation and supplies the mode predicate that
+decides whether an advance failure terminates the call. The actual
+engine and its presentation data stay with the motion provider.
+
+The motion adapter passed 45 tests with one ignored. It rejected
+bypasses of `ah_motion_begin`, `ah_motion_complete`. All 2 K tests
+passed on three arms and wasm32. A million native comparisons covered
+666,837 advances, 290,820 observations, 395,483 completed frames and
+604,517 refusals.

@@ -27,7 +27,7 @@ PendingInvokerTransition queue	storage	android/hybrid/src/dialogs.rs,android/hyb
 JniMeasure bridge	object	android/hybrid/src/jni.rs,android/hybrid/src/jni/window.rs	1943	published
 ScopedEnv release	callback	android/hybrid/src/jni.rs,android/hybrid/src/jni/window.rs	1943	published
 ScopeInvalidations traversal stack	storage	android/hybrid/src/delta.rs,android/hybrid/src/material.rs	1751	published
-HybridGestureSession frame	callback	android/hybrid/src/gestures.rs,android/hybrid/src/jni/gestures.rs	1649	open
+HybridGestureSession frame	callback	android/hybrid/src/gestures.rs,android/hybrid/src/jni/gestures.rs	1649	published
 HybridGestureSession handle	object	android/hybrid/src/gestures.rs,android/hybrid/src/jni/gestures.rs	1649	open
 HybridGestureSession pending_commits	payload	android/hybrid/src/gestures.rs,android/hybrid/src/jni/gestures.rs	1649	open
 HybridGestureSession pending_haptics	payload	android/hybrid/src/gestures.rs,android/hybrid/src/jni/gestures.rs	1649	open
