@@ -23,3 +23,9 @@ idle_batch	s.steps=1000	s.steps=999
 read_short	if i>=b.len: return GbPacked(total:, status: 1)	if i>=b.len: return GbPacked(total:, status: 2)
 write_short	if i>=c.len: return 2	if i>=c.len: return 1
 zero_tie	if ns<=best: best=ns	if ns<best: best=ns
+old_row	whole[s.promoted]=old.index/rows	whole[s.promoted]=0
+zero_reverse	and f64_to_bits(ns)==0: best=timer.best	and f64_to_bits(ns)==0: best=ns
+report_first	if c.cadence==1 and not have_tick:	if c.cadence==1:
+report_ratio	ratio: wide.added/narrow.added	ratio: narrow.added/wide.added
+report_write	j.write==0: return j.each	j.write!=0: return j.each
+baseline	return cell.tick	return 0.0

@@ -1,33 +1,25 @@
-fn xcli_a_event(key: Slice[u8], tag,a,b: u32, expected,words: Slice[u8], edit used: Slice[u32], edit keys: Slice[u8], edit rows: Slice[u32]) -> bool:
+// Compare the packed keys and every set after each callback, including
+// retries with a short key or row loan. Rust emits one count per group.
+fn xcli_a_event(key: Slice[u8], tag,a,b: u32, expected,words: Slice[u8], edit s: XcliAdmissionSites, edit keys: Slice[u8], edit rows: Slice[u32]) -> bool:
 	facets fuel
-	var site: FixedArray[u32,3]=fixed_new()
-	site[0]=tag
-	site[1]=a
-	site[2]=b
-	let n=words.len/4
-	if expected.len>used[0]:
-		if xcli_admission_collect(key:,site: site.as_slice(),edit used:,edit keys: keys.take_mut(expected.len-1),edit rows:)!=1: return false
-	if n>used[1]:
-		if xcli_admission_collect(key:,site: site.as_slice(),edit used:,edit keys:,edit rows: rows.take_mut(n-1))!=2: return false
-	if xcli_admission_collect(key:,site: site.as_slice(),edit used:,edit keys: keys.take_mut(expected.len),edit rows: rows.take_mut(n))!=0: return false
-	if used[0]!=expected.len or used[1]!=n or not keys.eq_at(0,expected): return false
-	for j in 0..<n:
-		if rows[j]!=words.read_u32_le(j*4): return false
+	let old=s
+	var groups=s.keys
+	if expected.len>s.bytes:
+		groups+=1
+		if xcli_site_add(edit s:,edit names: keys.take_mut(expected.len-1),edit rows:,key:,tag:,a:,b:): return false
+	let count=(words.len/4-groups)/3
+	if count>s.rows:
+		if xcli_site_add(edit s:,edit names: keys,edit rows: rows.take_mut(count*4-1),key:,tag:,a:,b:): return false
+	if old.bytes!=s.bytes or old.rows!=s.rows or old.keys!=s.keys: return false
+	if not xcli_site_add(edit s:,edit names: keys.take_mut(expected.len),edit rows: rows.take_mut(count*4),key:,tag:,a:,b:): return false
+	if s.bytes!=expected.len or s.rows!=count or s.keys!=groups or not keys.eq_at(0,expected): return false
+	var ids: FixedArray[u32,96]=fixed_new()
 	var pos: u32=0
-	var i: u32=0
-	while pos<n:
-		if xcli_admission_group(rows: rows.take(n),ordinal: i)!=pos: return false
-		pos+=1+rows[pos]
-		i+=1
-	return pos==n and xcli_admission_group(rows: rows.take(n),ordinal: i+1)==~0
-
-pub fn test_xcli_admission_empty_group() -> bool:
-	var keys: FixedArray[u8,4]=fixed_new()
-	var rows: FixedArray[u32,1]=fixed_new()
-	var used: FixedArray[u32,2]=fixed_new()
-	var site: FixedArray[u32,3]=fixed_new()
-	for i in 0..<2:
-		if xcli_admission_collect(key: b"",site: site.as_slice().take(0),edit used: used.as_mut_slice(),edit keys: keys.as_mut_slice(),edit rows: rows.as_mut_slice())!=0: return false
-	if used[0]!=4 or used[1]!=1 or rows[0]!=0: return false
-	site[0]=7
-	return xcli_admission_collect(key: b"",site: site.as_slice(),edit used: used.as_mut_slice(),edit keys: keys.as_mut_slice(),edit rows: rows.as_mut_slice())==3
+	for i in 0..<groups:
+		let n=words.read_u32_le(pos)
+		pos+=4
+		if xcli_site_ids(s:,rows:,group: i+1,edit ids: ids.as_mut_slice().take_mut(n))!=as_i64(n): return false
+		for j in 0..<n:
+			if ids[j]!=words.read_u32_le(pos): return false
+			pos+=4
+	return pos==words.len

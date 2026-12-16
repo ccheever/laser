@@ -12,7 +12,9 @@
       "ah_window_actions@2",
       "ah_window_actions@3",
       "ah_window_actions@4",
-      "ah_window_actions@5"
+      "ah_window_actions@5",
+      "ah_message_write",
+      "ah_message_view"
     ]
   },
   "mechanical": {
@@ -97,7 +99,7 @@
       "x[0]==0 or x[0]==1"
     ]
   ],
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
@@ -120,17 +122,18 @@
   },
   "inputs": [
     "vendor/scene/bytes.lsrk",
+    "shared/error_api.lsrk",
     "window/geometry.lsrk",
     "window/naming.lsrk"
   ],
   "rung1": {
     "native": {
-      "approved": 81,
-      "residual": 20
+      "approved": 129,
+      "residual": 59
     },
     "wasm32": {
-      "approved": 81,
-      "residual": 20
+      "approved": 129,
+      "residual": 59
     }
   },
   "replay": {
@@ -168,6 +171,8 @@
     "AH_SKIP=ah_window_actions@3 exact_android ah_window_boundary",
     "AH_SKIP=ah_window_actions@4 exact_android ah_window_boundary",
     "AH_SKIP=ah_window_actions@5 exact_android keyboard_policy_keeps_ime",
+    "AH_SKIP=ah_message_write exact_android a_refused_url_is_named",
+    "AH_SKIP=ah_message_view exact_android a_refused_url_is_named",
     "$LASER test fault.lsrk --pilot-fuel 200000000 for each directed edit",
     "rustc --version"
   ]

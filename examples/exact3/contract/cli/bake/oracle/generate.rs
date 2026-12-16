@@ -329,6 +329,7 @@ pub fn run(count: usize) {
         };
         vary_shape(&mut midi, &original.0, &mid, x, y);
         vary_shape(&mut act, &original.1, &aid, y, x);
+        bake::lease_case(&mut memo,x,(i%3) as u32,part(y,3));
         bake::memo_case(&mut memo,x,y%11);
         bake::batch_case(x,y,(i%5) as u32);
         bake::turn_case(&mut seams,x,y,3+(i%10) as u32);

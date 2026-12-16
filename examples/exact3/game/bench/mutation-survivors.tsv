@@ -3,3 +3,12 @@ copies.lsrk	35	>	>=	When the two row counts are equal, assigning rows to n prese
 hier.lsrk	80	<	<=	The elapsed times are unsigned clock durations in nanoseconds. Equal values have identical bits including positive zero. Reassigning the minimum leaves the next state unchanged.
 joins.lsrk	59	<	<=	When the remaining column length is n the extra assignment writes the same n.
 joins.lsrk	3	<=	<	When one_in is one, every scrambled index has remainder zero modulo one. Both branches return true.
+journal.lsrk	13	>	>=	This weakens a caller precondition. The journal supplies nonzero page size, full bitmap, log and page capacities before the call. No valid input changes.
+journal.lsrk	13	and	or	This weakens a caller precondition. The journal supplies nonzero page size, full bitmap, log and page capacities before the call. No valid input changes.
+journal.lsrk	13	<	<=	This weakens a caller precondition. The journal supplies nonzero page size, full bitmap, log and page capacities before the call. No valid input changes.
+journal.lsrk	13	<	<=	This weakens a caller precondition. The journal supplies nonzero page size, full bitmap, log and page capacities before the call. No valid input changes.
+journal.lsrk	13	and	or	This weakens a caller precondition. The journal supplies nonzero page size, full bitmap, log and page capacities before the call. No valid input changes.
+journal.lsrk	13	and	or	This weakens a caller precondition. The journal supplies nonzero page size, full bitmap, log and page capacities before the call. No valid input changes.
+journal.lsrk	13	and	or	This weakens a caller precondition. The journal supplies nonzero page size, full bitmap, log and page capacities before the call. No valid input changes.
+journal.lsrk	13	<	<=	This weakens a caller precondition. The journal supplies nonzero page size, full bitmap, log and page capacities before the call. No valid input changes.
+journal.lsrk	13	64	65	Dividing by 65 only weakens the saved-word precondition. The body still indexes by 64 and callers provide the full bitmap.

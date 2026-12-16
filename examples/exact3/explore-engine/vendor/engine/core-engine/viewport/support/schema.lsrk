@@ -1,0 +1,25 @@
+fn sc_physical(align,dir: u32) -> u32:
+	if align<4: return align
+	if (align==4)==(dir==0): return 0
+	return 2
+
+fn sc_preserves(white: u32) -> bool:
+	return white==1 or white==4
+
+fn sc_shown(hyphens: u32,s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if not sc_utf8(s): return SC_NONE
+	if hyphens!=0 or base_find(s:,needle:b"\xc2\xad",start:0)<0: return 0
+	if s.len>dst.len: return SC_SHORT
+	for i in 0..<s.len:
+		dst[i]=s[i]
+		if s[i]==173 and i>0 and s[i-1]==194:
+			dst[i-1]=205
+			dst[i]=143
+	return 1
+
+fn sc_initial() -> ScStyle:
+	let empty=ScSpan(a:0,b:0)
+	return ScStyle(size:16.0,weight:400,style:0,stretch:100.0,variations:empty,optical:0,family:0,has_line:false,line:0.0,spacing:0.0,numeric:0,ligatures:0,features:empty,bold:false)
+
+fn sc_paragraph(strut: ScStyle) -> ScParagraph:
+	return ScParagraph(markup:0,strut:,direction:0,align:0,clamp:0,overflow:0,wrap:0,white:0,wrap_style:0,indent:0.0,hyphens:1,trim:0,edge:0)

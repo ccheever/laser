@@ -2,7 +2,7 @@ import json,os,shutil,sys
 from pathlib import Path
 sys.path[:0]=[str(Path('oracle').resolve()),str(Path('admission/oracle').resolve()),str(Path('fix/oracle').resolve())]
 import collect
-import run,join,reference,vectors_fmt,streams,vectors_stream,sites,vectors_site,modules,vectors_module,reports,vectors_report,locations,vectors_path,contexts,vectors_context
+import run,join,guidance,site_map,reference,vectors_fmt,streams,vectors_stream,sites,vectors_site,modules,vectors_module,reports,vectors_report,locations,vectors_path,contexts,vectors_context
 
 mode=sys.argv[1] if len(sys.argv)>1 else 'all'
 if mode=='integration':
@@ -21,7 +21,7 @@ if mode in ('all','bench'):
     report['collector_events']=len(collect.table.read_text().splitlines())
 if mode!='sample':
     run.build(body)
-    tests=vectors_fmt.replay(oracle)
+    tests=vectors_fmt.replay(oracle)+guidance.replay(oracle)+(oracle/'site_map_vectors.lsrk').read_text()
     stream_tests=vectors_stream.replay(oracle)
     site_tests=vectors_site.replay(oracle)
     module_tests=vectors_module.replay(oracle)
@@ -31,6 +31,7 @@ if mode!='sample':
     report['tests']=run.replay(body,collect.replay()+'\n'+(oracle/'session_vectors.lsrk').read_text()+'\n'+context_tests+vectors_context.edges(oracle)+tests+stream_tests+site_tests+module_tests+report_tests+path_tests)
     print(report['lean'],report['tests']['passed'],flush=True)
 if mode!='bench':
+    (w/'guidance.json').write_text(json.dumps(guidance.source(oracle)))
     vectors_fmt.wasm(oracle,w)
     vectors_stream.wasm(oracle,w)
     vectors_site.wasm(oracle,w)
@@ -41,14 +42,14 @@ if mode!='bench':
     (w/'manual.lsrk').write_text(body+'\n'+(oracle/'style_edges.lsrk').read_text()+'\n'+(oracle/'context_edges.lsrk').read_text())
     data=json.loads(run.run(run.laser,'build','manual.lsrk','--release','--lean',
         '--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=2097152',
-        '--wasm-export','laser_xcli_admission_collect','--wasm-export','laser_xcli_admission_group',
         '--wasm-export','laser_xcli_fmt','--wasm-export','laser_xcli_fmt_write',
         '--wasm-export','laser_xcli_check_read','--wasm-export','laser_xcli_check',
         '--wasm-export','laser_xcli_check_id','--wasm-export','laser_xcli_check_buffers',
         '--wasm-export','laser_xcli_check_overlay','--wasm-export','laser_cli_overlay_put',
         '--wasm-export','laser_xcli_session_buffer','--wasm-export','laser_cli_cx_key_step',
         '--wasm-export','laser_xcli_session_call','--wasm-export','laser_xcli_session_done',
-        '--wasm-export','laser_xcli_admit','--wasm-export','laser_xcli_admit_guidance',
+        '--wasm-export','laser_xcli_platform_guidance','--wasm-export','laser_xcli_site_new','--wasm-export','laser_xcli_site_add',
+        '--wasm-export','laser_xcli_site_ids','--wasm-export','laser_xcli_admit','--wasm-export','laser_xcli_admit_guidance',
         '--wasm-export','laser_xcli_admit_style','--wasm-export','laser_xcli_admit_duplicate',
         '--wasm-export','laser_xcli_admit_finding',
         '--wasm-export','laser_xcli_module','--wasm-export','laser_xcli_module_failure',
@@ -73,6 +74,10 @@ if mode in ('all','bench'):
     streams.generated(run,oracle,w)
     streams.overlay_controls(run,oracle,w)
     sites.compare(run,oracle,w)
+    guidance.compare(run,oracle,w)
+    if mode=='all': guidance.controls(run,oracle,w)
+    site_map.compare(run,oracle,w)
+    if mode=="all": site_map.controls(run,oracle,w)
     contexts.compare(run,oracle,w)
     reports.compare(run,oracle,w)
     reports.generated(run,w)
@@ -85,6 +90,8 @@ if mode=='bench':
     context_timing.measure(w,oracle,report)
     from timing import measure
     measure(w,oracle,report)
+    measure(w,oracle,report,tasks=('preview','native'),output='guidance-timing.json')
+    measure(w,oracle,report,tasks=('small','spread','repeat'),output='site_map-timing.json')
     measure(w,oracle,report,tasks=('create','inspect'),output='module-timing.json')
     measure(w,oracle,report,tasks=('one','many'),output='report-timing.json')
     measure(w,oracle,report,tasks=('paths','lookup'),output='path-timing.json')
@@ -93,13 +100,5 @@ if mode=='all':
     import faults_context,faults_stream,faults_site,faults_module,faults_report,faults_path
     report['mutations']=mutations(run,body,tests)+faults_stream.mutations(run,body,stream_tests)+faults_site.mutations(run,body,site_tests)+faults_module.mutations(run,body,module_tests)+faults_report.mutations(run,body,report_tests)+faults_path.mutations(run,body,path_tests)
     report['mutations']+=faults_context.mutations(run,body,context_tests,oracle)
-    from batch import refuse
-    report['mutations']+=refuse(run,body,collect.replay(),['collect'],[
-        ('collector duplicate','if j==3: return 0','if j==3: return 3','admission_events'),
-        ('collector order','if rows[at+j]>site[j]','if rows[at+j]<site[j]','admission_events'),
-        ('collector retry','if extra>rows.len-size','if extra>=rows.len-size','admission_events'),
-        ('collector ordinal','pos+=1+n','pos+=n','admission_events'),
-        ('collector empty','if site.len==0: return 0','if site.len==0: return 3','admission_empty_group')
-    ],5,'admission')
     (oracle.parent/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 shutil.rmtree(w)

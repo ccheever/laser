@@ -1,0 +1,115 @@
+// The native caller can own a larger value than a single K loan. Job words
+// are request, patch, next candidate, match count, last hit, seed index,
+// intra-field cursor, fragment start, fragment length. All start at zero.
+// Name predicates come from at_seed_paged_names. The host supplies one
+// row at a time and executes the exact range moves selected here.
+fn at_seeds_wide_next(edit job: Slice[u64], rows: u64) -> i64:
+	if job[1]==rows: return 0
+	job[0]=2
+	return 2
+
+fn at_seeds_wide_end(edit job: Slice[u64], edit dst: Slice[u8]) -> i64:
+	let n=at_seeds_put(edit dst:, at: 0, s: b"]) expected 1 anchor match, found ")
+	job[8]=at_seeds_number(edit dst:, at: n, value: job[3], radix: 10)
+	return -2
+
+fn at_seeds_wide_search(total, width: u64, a, b: Slice[u8], edit job: Slice[u64]) -> bool:
+	let pos=job[2]
+	if width>total-pos: return true
+	if width==0:
+		if pos==0: job[3]=1
+		let hits=at_seeds_scan(s: a, needle: b"")
+		job[3]+=hits.count-1
+		job[2]+=as_u64(a.len)
+		return job[2]==total
+	if width==as_u64(b.len):
+		// A window starts at the first candidate not covered by the last
+		// window, or the end of its last match, whichever is further.
+		let hits=at_seeds_scan(s: a, needle: b)
+		job[2]=pos+as_u64(a.len)-width+1
+		if hits.count!=0:
+			job[3]+=hits.count
+			job[4]=pos+as_u64(hits.offset)
+			if job[4]+width>job[2]: job[2]=job[4]+width
+	else:
+		// Even the needle spans multiple loans.
+		if a.eq_at(0,b):
+			job[6]+=as_u64(b.len)
+			if job[6]<width: return false
+			job[3]+=1
+			job[4]=pos
+			job[2]+=width
+		else:
+			job[2]+=1
+		job[6]=0
+	return width>total-job[2]
+
+@export_abi
+pub fn at_seed_wide_apply(only, matched, infra, more: bool, rows, names, total, width, size: u64, a, b: Slice[u8], edit job: Slice[u64], edit dst: Slice[u8]) -> i64:
+	if job.len!=9 or dst.len<128: return -1
+	let op=job[0]
+	job[7]=0
+	job[8]=0
+	if op==0 and only:
+		job[0]=1
+		return 1
+	if op==1 and not matched:
+		job[8]=at_seeds_put(edit dst:, at: 0, s: b"unknown W1 Apple Swift seed ")
+		job[0]=6
+		return 6
+	if op==2 and matched and only and not infra:
+		job[0]=3
+		return 3
+	if (op==2 or op==3) and matched:
+		job[2]=0
+		job[3]=0
+		job[4]=0
+		job[0]=4
+		return 4
+	if op==4:
+		if not at_seeds_wide_search(total:, width:, a:, b:, edit job:): return 4
+		if job[3]==1:
+			// Request one overlap-safe tail move and a replacement loan.
+			job[2]=job[4]+width
+			job[6]=job[4]+size
+			job[3]=total-job[2]+job[6]
+			job[0]=5
+			return 5
+		job[8]=at_seeds_put(edit dst:, at: 0, s: b"W1 seed patch for ")
+		job[0]=7
+		return 7
+	if op==7:
+		job[8]=at_seeds_put(edit dst:, at: 0, s: b" (seeds [")
+		job[0]=8
+		return 8
+	if op==8 or op==9:
+		if job[5]==names: return at_seeds_wide_end(edit job:, edit dst:)
+		if job[5]!=0: job[8]=at_seeds_put(edit dst:, at: 0, s: b", ")
+		job[0]=10
+		return 10
+	if op==10 or op==6:
+		if not at_seeds_text(a): return -1
+		let n=at_seeds_debug(edit dst:, at: 0, s: a)
+		if n>as_u64(dst.len): return -1
+		if job[6]!=0: job[7]=1
+		job[8]=n-job[7]
+		if more:
+			job[8]-=1
+			job[6]+=as_u64(a.len)
+			return as_i64(op)
+		if op==6: return -2
+		job[6]=0
+		job[5]+=1
+		job[0]=9
+		return 9
+	if op==5: job[6]=0
+	if op>1: job[1]+=1
+	return at_seeds_wide_next(edit job:, rows:)
+
+// Validate the read loan, retaining a split final scalar for the next call.
+@export_abi
+pub fn at_seed_wide_text(data: Slice[u8], more: bool) -> i64:
+	let n=base_validate(data)
+	if n==as_u64(data.len): return as_i64(n)
+	if not more or (n>>32)!=0 or n==0: return -6
+	return as_i64(n)

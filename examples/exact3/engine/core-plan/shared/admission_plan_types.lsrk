@@ -1,0 +1,9 @@
+from "records.lsrk" import PlanBytes, PlanTable
+
+// Descriptors borrow the same data and cells as an opened exact-plan.
+pub record CpAdmissionPlan:
+	nodes: PlanTable
+	arms: PlanTable
+	regions: PlanTable
+	handlers: PlanTable
+	locales: PlanTable

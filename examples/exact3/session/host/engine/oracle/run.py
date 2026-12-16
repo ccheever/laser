@@ -146,7 +146,7 @@ def test():
     integrate()
     actual=probe(True)
     assert expected_probe==actual,(expected_probe,actual)
-    section["inline_scroll_variants"]=4
+    section["scroll_probe_sha256"]=sha(Path("oracle/scroll.rs").read_text())
     # Use the smaller installed harnesses before whole Cargo suites.
     order=["vectors","probe",package,dep]
     commands={k:controls[k] for k in order if k in controls}

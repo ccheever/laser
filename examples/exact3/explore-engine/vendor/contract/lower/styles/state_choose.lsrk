@@ -1,0 +1,199 @@
+// Preorder triples hold kind, variable offset and variable length.
+// Store each completed subtree in reverse order. A match with a
+// missing arm can be refused without visiting either arm again.
+record ClStateShape:
+  end: u32
+  unset: u32
+
+const CL_STATE_NAME: Slice[u8]=b"$state-base"
+
+fn cl_state_shape(nodes: Slice[u32], text: Slice[u8], edit shape: Arena[ClStateShape]) -> bool:
+  facets no_gc, fuel
+  let count=nodes.len/3
+  if count==0 or count>=0x10000000 or nodes.len%3!=0: return false
+  var i=count
+  while i>0:
+    i-=1
+    let kind=nodes[3*i]
+    if kind>3: return false
+    if kind==3:
+      let pos=nodes[3*i+1]
+      let size=nodes[3*i+2]
+      if pos>text.len or size>text.len-pos: return false
+      if not cl_text(text.tail(pos).take(size)): return false
+    var end=i+1
+    var unset: u32=0
+    if kind==1: unset=1
+    if kind>=2:
+      if end>=count: return false
+      let left=shape.at(count-1-end)
+      if left.end>=count: return false
+      let right=shape.at(count-1-left.end)
+      unset=left.unset|right.unset
+      end=right.end
+    if not shape.push(ClStateShape(end:, unset:)): return false
+  return shape.at(count-1).end==count
+
+// Commands use four low bits. The remaining bits name the source node.
+// 1 keeps the original, 2 condition, 3 base, 4 original ternary,
+// 5 original match, 6 base reference, 7 let, 8 generated ternary,
+// 9 conjunction, 10 negation and 11 original predicate.
+fn cl_state_emit(at, op, node: u32, edit plan: Arena[u32]) -> u32:
+  facets no_gc, fuel
+  if at==CL_NONE or at!=plan.len: return CL_NONE
+  if not plan.push((node<<4)|op): return CL_NONE
+  return at+1
+
+fn cl_state_under(at, binding: u32, edit plan: Arena[u32]) -> u32:
+  facets no_gc, fuel
+  if binding==0: return cl_state_emit(at:, op: 3, node: 0, edit plan:)
+  return cl_state_emit(at:, op: 6, node: binding-1, edit plan:)
+
+fn cl_state_over(nodes: Slice[u32], text, reads: Slice[u8], edit plan: Arena[u32]) -> u64:
+  facets no_gc, fuel
+  var n=cl_state_emit(at: 0, op: 8, node: 0, edit plan:)
+  n=cl_state_emit(at: n, op: 2, node: 0, edit plan:)
+  let count=nodes.len/3
+  var pending: Arena[u32]=arena_new(0)
+  if not pending.push(0): return CL_TAGS_BAD
+  for i in 0..<count:
+    let kind=nodes[3*i]
+    if pending.len==0: return CL_TAGS_BAD
+    var binding=pending.at(pending.len-1)
+    pending.pop()
+    if kind==0:
+      n=cl_state_emit(at: n, op: 1, node: i, edit plan:)
+    else if kind==1:
+      n=cl_state_under(at: n, binding:, edit plan:)
+    else:
+      if kind==3:
+        let key=text.tail(nodes[3*i+1]).take(nodes[3*i+2])
+        var capture=cl_same(a: key, b: CL_STATE_NAME)
+        if binding==0:
+          let found=cl_styles_class_find(names: reads, key:)
+          if found==CL_NONE: return CL_TAGS_BAD
+          capture=found!=0
+        if capture:
+          n=cl_state_emit(at: n, op: 7, node: i, edit plan:)
+          n=cl_state_under(at: n, binding:, edit plan:)
+          binding=i+1
+      n=cl_state_emit(at: n, op: kind+2, node: i, edit plan:)
+      // Push the second arm before the first. Both inherit the
+      // new binding, but neither can change its sibling's binding.
+      let sibling=binding
+      if not pending.push(sibling): return CL_TAGS_BAD
+      if not pending.push(binding): return CL_TAGS_BAD
+    if n==CL_NONE: return as_u64(CL_NONE)
+  n=cl_state_emit(at: n, op: 3, node: 0, edit plan:)
+  if n==CL_NONE: return as_u64(CL_NONE)
+  return cl_tags_failure(p: 1, size: n)
+
+fn cl_state_condition(begin, i: u32, shape: Arena[ClStateShape], path: Arena[u32], edit plan: Arena[u32]) -> u32:
+  facets no_gc, fuel
+  var n=begin
+  let levels=path.len
+  for j in 0..<levels:
+    n=cl_state_emit(at: n, op: 9, node: 0, edit plan:)
+  n=cl_state_emit(at: n, op: 2, node: 0, edit plan:)
+  for j in 0..<levels:
+    let parent=path.at(j)
+    if i>=shape.at(shape.len-2-parent).end:
+      n=cl_state_emit(at: n, op: 10, node: 0, edit plan:)
+    n=cl_state_emit(at: n, op: 11, node: parent, edit plan:)
+  return n
+
+fn cl_state_chain(nodes: Slice[u32], shape: Arena[ClStateShape], edit plan: Arena[u32], edit message: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var n: u32=0
+  var path: Arena[u32]=arena_new(0)
+  var i: u32=0
+  let count=nodes.len/3
+  while i<count:
+    while path.len>0:
+      let parent=path.at(path.len-1)
+      if i<shape.at(count-1-parent).end: break
+      path.pop()
+    let kind=nodes[3*i]
+    if kind==1:
+      i+=1
+      continue
+    if kind==2:
+      if not path.push(i): return CL_TAGS_BAD
+      i+=1
+      continue
+    let row=shape.at(count-1-i)
+    if row.unset!=0:
+      let size=cl_put(edit dst: message, pos: 0, part: b"lower-state-row\x00a state's row chooses no value in a `match` arm, and the node writes no base row for it to keep: write the row on the node too, or give each arm a value")
+      return cl_tags_failure(p: 2, size:)
+    n=cl_state_emit(at: n, op: 8, node: 0, edit plan:)
+    n=cl_state_condition(begin: n, i:, shape:, path:, edit plan:)
+    n=cl_state_emit(at: n, op: 1, node: i, edit plan:)
+    if n==CL_NONE: return as_u64(CL_NONE)
+    i=row.end
+  n=cl_state_emit(at: n, op: 3, node: 0, edit plan:)
+  if n==CL_NONE: return as_u64(CL_NONE)
+  return cl_tags_failure(p: 1, size: n)
+
+// A diagnostic caller may request the four-word subtree projection
+// used by the structural replay. A normal call lends no work storage.
+// Size a short command buffer from the exact length in reply 3.
+// Neither failure nor a short buffer publishes a partial plan.
+@export_abi
+pub fn cl_styles_state_choose(nodes: Slice[u32], text, reads: Slice[u8], empty, snapshot: bool, edit work: Slice[u32], edit plan: Slice[u32], edit message: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  let count=nodes.len/3
+  if snapshot and work.len/4<count: return CL_TAGS_BAD
+  if not snapshot and work.len!=0: return CL_TAGS_BAD
+  var shape: Arena[ClStateShape]=arena_new(0)
+  if not cl_state_shape(nodes:, text:, edit shape:): return CL_TAGS_BAD
+  if snapshot:
+    for i in 0..<count:
+      let row=shape.at(count-1-i)
+      work[4*i]=row.end
+      work[4*i+1]=row.unset
+      work[4*i+2]=0
+      work[4*i+3]=0
+  var commands: Arena[u32]=arena_new(0)
+  var action: u64=0
+  if empty and shape.at(count-1).unset!=0:
+    action=cl_state_chain(nodes:, shape:, edit plan: commands, edit message:)
+  else:
+    if cl_put(edit dst: message, pos: 0, part: CL_STATE_NAME)==CL_NONE: return CL_TAGS_BAD
+    action=cl_state_over(nodes:, text:, reads:, edit plan: commands)
+  if action==as_u64(CL_NONE): return CL_TAGS_BAD
+  if (action>>32)!=1: return action
+  let size=commands.len
+  if size!=as_u32(action): return CL_TAGS_BAD
+  if size>plan.len:
+    if snapshot: return as_u64(CL_NONE)
+    return cl_tags_failure(p: 3, size:)
+  for i in 0..<size:
+    plan[i]=commands.at(i)
+  return action
+
+// A prefix command fills one pending destination and creates a
+// destination for each child. Construct in reverse, taking children
+// from the highest slot down and replacing the last with the parent.
+// Return the peak number of simultaneous syntax loans, or 0 on error.
+@export_abi
+pub fn cl_styles_state_slots(plan: Slice[u32], sources: u32, edit slots: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if plan.len>slots.len: return 0
+  var pending: u32=1
+  var peak: u32=1
+  for i in 0..<plan.len:
+    let word=plan[i]
+    if pending==0 or (word>>4)>=sources: return 0
+    let op=word&15
+    if op==0 or op>11: return 0
+    var children: u32=0
+    if op==4 or op==5 or op==7 or op==9: children=2
+    if op==8: children=3
+    if op==10: children=1
+    pending-=1
+    slots[i]=pending
+    if children>plan.len-i-1 or pending>plan.len-i-1-children: return 0
+    pending+=children
+    if pending>peak: peak=pending
+  if pending!=0: return 0
+  return peak

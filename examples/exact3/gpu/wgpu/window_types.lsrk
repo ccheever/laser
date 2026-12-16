@@ -1,0 +1,9 @@
+// Portable configuration. No surface or image enters this value.
+// Format BGRA8/RGBA8/FP16 = 0/1/2. Mode FIFO/mailbox, space auto/extended.
+pub record WgWindowRow:
+	format: u32
+	space: u32
+	mode: u32
+	usage: u32
+	latency: u32
+	color: u32

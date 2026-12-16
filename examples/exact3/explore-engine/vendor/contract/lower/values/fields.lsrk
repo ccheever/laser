@@ -1,0 +1,68 @@
+// Reuse the attribute stream. The high word is the offending ordinal+1.
+// A popover may follow the position row, so don't publish until the end.
+fn cl_values_field(tag, text: Slice[u8], rows: Slice[u32], dirs: bool, edit dst: Slice[u8]) -> u64:
+  var p: u32=0
+  var index: u32=0
+  var first: u32=0
+  var allowed=false
+  while p<rows.len:
+    if rows.len-p<3: return CL_TAGS_BAD
+    let a=rows[p]
+    let b=rows[p+1]
+    let n=rows[p+2]
+    p+=3
+    if a>b or b>text.len or n>(rows.len-p)/3: return CL_TAGS_BAD
+    let name=text.take(b).tail(a)
+    let nodes=rows.tail(p).take(3*n)
+    if not cl_text(name) or cl_tags_expression(text:, nodes:)==CL_NONE: return CL_TAGS_BAD
+    index+=1
+    if dirs:
+      if first==0 and cl_same(a: name, b: b"paragraphDirs"): first=index
+      if nodes[0]==1 and cl_same(a: name, b: b"markup") and cl_same(a: tag, b: b"textarea"):
+        if cl_same(a: text.take(nodes[2]).tail(nodes[1]), b: b"markdown"): allowed=true
+    else:
+      if first==0 and (cl_same(a: name, b: b"position-area") or cl_same(a: name, b: b"position-try-fallbacks")): first=index
+      if cl_same(a: name, b: b"popover"): allowed=true
+    p+=3*n
+  if allowed or first==0: return 0
+  if dirs:
+    return cl_values_height_result(tag: first, n: cl_put(edit dst:, pos: 0, part: b"`paragraphDirs` belongs on a `textarea` with `markup=\x22markdown\x22`: its words are the base directions of the Markdown editor's lines (LLP 1045 D11). A whole text or field takes one with `direction`"))
+  return cl_values_height_result(tag: first, n: cl_put(edit dst:, pos: 0, part: b"`position-area` and `position-try-fallbacks` are admitted on a `popover` only: its anchor is the button whose `popovertarget` opens it. `anchor-name` and `position-anchor` are not implemented"))
+
+@export_abi
+pub fn cl_values_check_position_area(text: Slice[u8], rows: Slice[u32], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  return cl_values_field(tag: b"", text:, rows:, dirs: false, edit dst:)
+
+@export_abi
+pub fn cl_values_check_paragraph_dirs(tag, text: Slice[u8], rows: Slice[u32], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  return cl_values_field(tag:, text:, rows:, dirs: true, edit dst:)
+
+@export_abi
+pub fn cl_values_scheme_colours(rows: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  for i in 0..<rows.len:
+    let codec=sc_codec(sc_row(key: b"styles", i: as_u32(rows[i])))
+    if codec==8 or codec==9 or codec==18: return true
+  return false
+
+// The condition projection lists member names of unary, binary, some,
+// call and ternary operands. Separating ranges preserves embedded NULs.
+@export_abi
+pub fn cl_values_scheme_colour(name, rows, members: Slice[u8], ends: Slice[u32], op: u32, rhs: Slice[u8], literal: bool, yes, no: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_values_scheme_colours(rows): return 0
+  var read=false
+  var p: u32=0
+  for i in 0..<ends.len:
+    let next=ends[i]
+    if next<p or next>members.len: return CL_NONE
+    if cl_same(a: members.take(next).tail(p), b: b"prefersColorScheme"): read=true
+    p=next
+  if not read: return 0
+  let fmt=b"`\x01` is chosen by `prefersColorScheme`, which costs a recommit on every appearance change and ignores the app's `setScheme`; write `\x01=\x22light-dark(\x02, \x03)\x22`, which the host resolves (LLP 1034 D3)"
+  if not literal: return cl_values_fmt(edit dst:, fmt:, a: name, b: b"<light>", c: b"<dark>")
+  if (op==1 and cl_same(a: rhs, b: b"light")) or (op==2 and cl_same(a: rhs, b: b"dark")):
+    return cl_values_fmt(edit dst:, fmt:, a: name, b: yes, c: no)
+  return cl_values_fmt(edit dst:, fmt:, a: name, b: no, c: yes)

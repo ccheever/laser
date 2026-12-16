@@ -40,17 +40,18 @@ fn cl_params_insert(data: Slice[u8], start, end, domain, id: u32, edit slots: Sl
 @export_abi
 pub fn cl_params_resolver_new(data: Slice[u8], edit slots: Slice[u32]) -> u32:
   facets no_gc, fuel
-  if not cl_params_table(data): return 5
+  if not cl_params_bindings(data): return 5
   for i in 0..<slots.len: slots[i]=0
   var pos: u32=0
   var id: u32=0
   while pos<data.len:
-    let p=cl_params_pair(data:, pos:)
+    let p=cl_params_binding(data:, pos:)
     pos=p.end
     let end=cl_params_identity_end(data:, p:)
-    let owner=p.key+cl_params_after(s: data.tail(p.key).take(end-p.key), sep: 35)
-    if cl_params_insert(data:, start: owner, end:, domain: 3, id: p.key, edit slots:)==CL_NONE: return 2
-    if p.value!=p.end:
+    if end!=CL_NONE:
+      let owner=p.key+cl_params_after(s: data.tail(p.key).take(end-p.key), sep: 35)
+      if cl_params_insert(data:, start: owner, end:, domain: 3, id: p.key, edit slots:)==CL_NONE: return 2
+    if not cl_params_is_identity(data:, p:):
       let first=cl_params_insert(data:, start: p.value, end: p.end, domain: 4, id:, edit slots:)
       if first==CL_NONE: return 2
       if cl_params_insert(data:, start: p.key, end: p.value, domain: 1, id: first, edit slots:)==CL_NONE: return 2

@@ -1,0 +1,72 @@
+pub fn test_ga_pump() -> bool:
+	facets fuel
+	let d=ga_pump_data
+	var first=GaPicture(id: 0, kind: 0)
+	for i in 0..<d.len/30:
+		let p=i*30
+		if d[p]==0: first=GaPicture(id: 0, kind: 0)
+		first=ga_picture(first:, id: d.read_u64_le(p+6), kind: as_u32(d[p+1]))
+		if first.kind!=as_u32(d[p+2]) or first.id!=d.read_u64_le(p+14): return false
+		if ga_settled(first:, pending: d[p+3]!=0, earliest: d.read_u64_le(p+22))!=as_u32(d[p+4]): return false
+		if ga_overflow(as_u64(d[p]))!=(d[p+5]!=0): return false
+	return true
+
+pub fn test_ga_wake() -> bool:
+	facets fuel
+	for i in 0..<8:
+		let a=(i&1)!=0
+		let b=(i&2)!=0
+		let c=(i&4)!=0
+		if ga_lease(requested: a, ending: b)!=(i==1 or i==5): return false
+		if ga_drive(stopped: a, destroyed: b, held: c)!=(i==4): return false
+		var action: u32=0
+		if a or b:
+			action=1
+			if c: action=2
+		var saves: u64=1
+		if b: saves=2
+		if ga_flush(idle: a, saves:, loss: 1, gain: c)!=action: return false
+		for j in 0..<3:
+			let before=not a and (j==0 or (j==1 and not b))
+			if ga_edge(destroy: a, edge: as_u64(j), stamp: 1, loss: b)!=before: return false
+		var wait: u64=0
+		if c: wait=2000000
+		if a: wait=5
+		if b: wait=3
+		if ga_wait(sleep: a, at: 9, now: 4, audio: b, retry: 3, waiting: c)!=wait: return false
+	if ga_wait(sleep: true, at: 8, now: 9, audio: true, retry: 4, waiting: true)!=0: return false
+	if ga_wait(sleep: true, at: 9, now: 9, audio: false, retry: 0, waiting: false)!=0: return false
+	return ga_room(127) and not ga_room(128)
+
+pub fn test_ga_carrier() -> bool:
+	facets fuel
+	var s=ga_carrier(state: GaCarrier(next: 9, saves: 2, dropped: 1, posted: 1, stopped: true, destroyed: true), op: 0)
+	if ga_carrier(state: s, op: 11).stopped: return false
+	if s.next!=0 or s.saves!=0 or s.posted!=0 or s.dropped!=0 or s.stopped or s.destroyed: return false
+	s=ga_carrier(state: s, op: 1)
+	if s.next!=1 or s.saves!=0: return false
+	for i in 0..<3:
+		s=ga_carrier(state: s, op: 2)
+		if s.saves!=as_u64(i+1) or s.destroyed: return false
+	s=ga_carrier(state: s, op: 3)
+	if not s.destroyed or s.saves!=4: return false
+	s=ga_carrier(state: s, op: 4)
+	if s.posted!=1 or s.dropped!=0: return false
+	s=ga_carrier(state: s, op: 5)
+	if s.dropped!=1 or s.posted!=1: return false
+	s=ga_carrier(state: s, op: 6)
+	if s.saves!=3 or s.stopped: return false
+	s=ga_carrier(state: s, op: 10)
+	if not s.stopped: return false
+	s=ga_carrier(state: s, op: 9)
+	if s.stopped: return false
+	s=ga_carrier(state: s, op: 7)
+	if s.saves!=0 or s.posted!=1: return false
+	s=ga_carrier(state: s, op: 8)
+	if s.posted!=0 or s.dropped!=1 or not s.destroyed or s.next!=1: return false
+	for i in 0..<16:
+		var want: u32=0
+		if i>=8: want=1
+		else if i==4: want=2
+		if ga_resume(ended: i>=8, waiting: (i&4)!=0, asked: (i&2)!=0, woken: (i&1)!=0)!=want: return false
+	return true

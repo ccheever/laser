@@ -217,10 +217,10 @@ controls. See [the study](research.md).
 
 | Rust item | K implementation | Lifetime |
 |---|---|---|
-| check::run | xcli_check, xcli_check_platform, xcli_check_issue, xcli_check_target, xcli_check_report | Each check borrows the compiler report through publication. The link callback supplies keys and typed site IDs to xcli_admission_collect. |
+| check::run | xcli_check, xcli_check_platform, xcli_check_issue, xcli_check_target, xcli_check_report | Each check borrows the compiler report through publication. The link callback supplies keys and typed site IDs to xcli_site_add. |
 | check_overlays::read | xcli_check_read, xcli_check_buffers, xcli_check_overlay, xcli_session_buffer | One unpublished Contract store per input. |
 | check_admit::AdmissionContext | XcliAdmissionContext, xcli_context | The provider lends plan, map, cwd, target and host through the query. |
-| check_admit::Sites | xcli_admission_collect, xcli_admit_next | The check invocation owns collected key and site rows. Release lends its existing ordered rows. |
+| check_admit::Sites | xcli_site_add, xcli_admit_next | The check invocation owns collected key and site rows. Release lends its existing ordered rows. |
 | check_admit::push_admission_missing | xcli_admit_next, xcli_admit_requests, xcli_admit_ranges, xcli_admit_guidance, xcli_admit | Each call consumes borrowed missing counts and produces findings in key order. |
 | check_admit::host_finding | xcli_admit_finding | K orders the borrowed ranges and produces the lines and notes. |
 | check_admit::refusal_ranges | xcli_admit_requests, xcli_admit_ranges, xcli_admit_locale | One provider query owns its span scratch. |
@@ -229,6 +229,20 @@ controls. See [the study](research.md).
 | fmt::run | xcli_fmt, xcli_fmt_write | One formatting completion and one optional write transaction per invocation. |
 | module::run | xcli_module, xcli_module_manifest, xcli_module_files, xcli_admission_step, xcli_module_created, xcli_module_inspect, xcli_module_receipt, xcli_module_failure | Each invocation owns its staged files through publication or cleanup. |
 
-The collector is the next interface to implement. The initial adapter has
-1,371 Rust lines. The top-level oracle has 4,176 Rust, Python and JavaScript
-lines. These counts exclude vectors, vendor code and generated bindings.
+## Admission site collections
+
+The link callback lends one site at a time. K owns the key bytes,
+stable key ordinals, ordering of each set, duplicate suppression and
+selection. The Rust adapter only converts the provider's seven
+variants, sizes backing buffers and passes the K result to the range
+consumer. The original release refusal signature still accepts an
+immutable provider set. See site_map-comparison.json.
+
+## Guidance callback
+
+The preview callback yields no platform hint. Other targets use the
+mac_guidance function re-exported by the macOS host. The vendored
+bytes.lsrk and admit.lsrk match host/macos exactly. K selects the
+provider and slices its reply. The adapter supplies an owned string
+only when K found a hint. Generic callback probes still observe
+whether a hint was requested and whether a supplied hint was empty.

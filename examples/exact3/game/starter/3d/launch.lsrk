@@ -1,0 +1,13 @@
+// A NUL-separated title followed by ordered action/key pairs.
+// The driver owns the binding handles and calls the engine once.
+const CT_WINDOW:Slice[u8]=b"Starter 3D\x00left\x00ArrowLeft\x00left\x00KeyA\x00right\x00ArrowRight\x00right\x00KeyD\x00forward\x00ArrowUp\x00forward\x00KeyW\x00back\x00ArrowDown\x00back\x00KeyS\x00mood\x00Space"
+
+pub fn ct_launch(edit text:Slice[u8],edit size:Slice[f32],edit args:Slice[u64]) -> u32:
+	if text.len<CT_WINDOW.len or size.len<2 or args.len<2: return 0
+	size[0]=960.0
+	size[1]=540.0
+	args[0]=1
+	args[1]=0
+	for i in 0..<CT_WINDOW.len:
+		text[i]=CT_WINDOW[i]
+	return CT_WINDOW.len

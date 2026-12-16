@@ -26,14 +26,14 @@ def replay():
              'pub fn test_xcli_admission_events() -> bool:',
              '\tvar keys: FixedArray[u8, 64]=fixed_new()',
              '\tvar rows: FixedArray[u32, 96]=fixed_new()',
-             '\tvar used: FixedArray[u32, 2]=fixed_new()']
+             '\tvar s=xcli_site_new()']
     def literal(raw):
         return 'b"'+''.join('\\x%02x'%v for v in raw)+'"'
     for line in table.read_text().splitlines():
         key,site,keys,rows = line.split('\t')
         data = b''.join(struct.pack('<I',int(v)) for v in rows.split(','))
         a,b,c = site.split(',')
-        parts.append(f'\tif not xcli_a_event(key: {literal(bytes.fromhex(key))},tag: {a},a: {b},b: {c},expected: {literal(bytes.fromhex(keys))},words: {literal(data)},edit used: used.as_mut_slice(),edit keys: keys.as_mut_slice(),edit rows: rows.as_mut_slice()): return false')
+        parts.append(f'\tif not xcli_a_event(key: {literal(bytes.fromhex(key))},tag: {a},a: {b},b: {c},expected: {literal(bytes.fromhex(keys))},words: {literal(data)},edit s:,edit keys: keys.as_mut_slice(),edit rows: rows.as_mut_slice()): return false')
     return '\n'.join(parts+['\treturn true',''])
 
 if __name__ == '__main__':
@@ -44,7 +44,9 @@ if __name__ == '__main__':
             if 'capture' in sys.argv and not table.exists():
                 table.write_bytes(stock)
             assert stock == table.read_bytes()
-        source = (here.parent/'collect.lsrk').read_text()
+        provider = here.parents[1]/'shared/admission_sites.lsrk'
+        (work/provider.name).write_bytes(provider.read_bytes())
+        source = (here.parent/'site_map.lsrk').read_text()
         (work/'events.lsrk').write_text(source+'\n'+replay())
         result = subprocess.check_output([os.environ['LASER'],'test','events.lsrk','--json'],cwd=work)
         print(result.decode())

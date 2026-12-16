@@ -12,6 +12,7 @@ fn harvest_web_census() {
     admission_vectors(&mut vectors, &feed);
     refusal_vectors(&mut vectors);
     entries(&mut vectors);
+    generated_diagnostics();
     generated_names();
     let mut counts: Vec<u32> = feed.nodes.iter().map(|n| n.handlers.len).collect();
     counts.extend([0, 1, 2, u32::MAX]);

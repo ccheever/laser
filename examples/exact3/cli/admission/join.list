@@ -12,4 +12,7 @@ report.lsrk
 paths.lsrk
 context.lsrk
 session.lsrk
-collect.lsrk
+site_map.lsrk
+vendor/macos/bytes.lsrk
+vendor/macos/admit.lsrk
+guidance.lsrk

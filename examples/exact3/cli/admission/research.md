@@ -545,3 +545,88 @@ excludes provider timing, allocation and enum conversion. The integrated
 trial must also exercise the real callback. Use the existing editor
 workload for the group baseline. Retain the Rust control samples and
 maximum RSS and compare median paired times without a shipping claim.
+## Admission site collection
+
+[observed] On 3214567e, [15,625 maps](site_map-comparison.json)
+matched the BTreeMap of BTreeSets after 1,000,000 insertions. The
+inputs exercise all seven variants, equal and repeated keys, empty
+sets, long and non-ASCII names, embedded NUL, duplicate IDs and
+maximum u32 values. Skipping collection or replacing the returned
+IDs changed 32 of 32 maps each. The 130 streams, 308 site cases,
+264 compiled cases and eight earlier controls also passed. Existing
+vectors were unchanged. Only the two test fixtures that constructed
+the old alias have separate typed input constructors.
+
+[correctness] New keys first reserve bytes and a row, then publish
+the ordinal. Sets use binary search and a backwards shift in the
+same buffer. A duplicate detected at full capacity succeeds. Explicit
+empty keys still suppress fallback searches. The first shared sweep
+missed insertion of an empty key at capacity and collection from an
+exactly full column. Both tests now run. The seeded loop with an
+inclusive upper bound is rejected by the native time limit. The
+rerun rejected 38 of 40. Both survivors require equality under an
+outer inequality. See ../mutation-survivors.tsv. A client change
+rejected empty collections under the strict precondition. The
+combined snapshot preceded the seven new zero-capacity queries.
+All three mutations failed on the revised client sweep.
+
+[ergonomics] LSR0203 rejects a public precondition comparing the
+row count with rows.len/4 when imported. Local checking accepts it.
+The public bound is now the word count, and both exported operations
+validate stride capacity before indexing the backing store. A
+precondition supporting stride would express the actual invariant.
+The compiler log is in scratch/sitemap/require.log.
+
+[performance] The [18 balanced triples](oracle/site_map-timing.json)
+per row each measure 24,576 inputs and full enumeration into the
+same shape. Max RSS includes the whole process. Small batches have
+12 entries and up to four keys. Spread and repeated batches have
+256 entries with up to 64 keys or one key. The K comparison sorts
+its key enumeration in the test to compare against Rust key order.
+The handler requests keys in missing-map order.
+
+| Shape | Rust ms | K ms | Paired median and 95% interval | Rust control and interval | RSS Rust / K bytes |
+|---|---:|---:|---|---|---|
+| Small | 1.268 | 0.999 | −12.02% [−27.00, +15.82] | −25.24% [−46.14, −1.91] | 2,736,128 / 2,703,360 |
+| Spread | 2.801 | 7.270 | +157.37% [+59.73, +283.37] | +63.44% [−32.40, +218.79] | 2,899,968 / 2,981,888 |
+| Repeated | 0.466 | 2.391 | +374.73% [+290.82, +588.19] | +4.51% [−0.60, +69.72] | 2,752,512 / 2,916,352 |
+
+Measure scan, shift and ABI costs on an integrated check. The larger
+cases regress and the small comparison remains unresolved. Keep Rust.
+
+## Host guidance
+
+[observed] On 3214567e, all [288 cases](guidance-comparison.json)
+agreed with the Rust callback. These exercise ten provider keys,
+every ordered pair of keys, embedded NUL, Unicode, a missing last
+byte and generic messages, in both modes. Both controls changed
+all 130 nonempty results. The unmodified 130 stream, 308 site
+and 264 compiled-plan comparisons still passed along with the
+earlier controls. The call uses a named predicate on the selected
+mode. The host owns provider order. The CLI owns the decision to
+request it and the lifetime of the returned hint.
+
+[correctness] The shared sweep refused 40 of 40. The client refused
+26 of 35 with the actual host. The ten nonempty provider responses
+measure 148, 149, 138, 194, 78, 159, 81, 102, 64 and 80 bytes.
+Each has one NUL and two nonempty fields. Unknown input returns
+zero. Invalid UTF-8 returns the maximum u64, also covered in Wasm.
+Thus 511, 512 and 513 byte buffers and thresholds agree. No malformed
+packet can arrive from this provider. The shared tests cover the
+malformed case independently. On an absent response both offsets
+stay zero, so skipping the early return produces the same length.
+See ../mutation-survivors.tsv for each equivalent change. Recheck
+these bounds when replacing the vendored files.
+
+[performance] The [18 rotating triples](oracle/guidance-timing.json)
+each include 9,216 requests. Preview took 0.0142 and 0.2068 ms at
+the median with maximum RSS of 2,686,976 and 2,703,360 bytes. The
+paired change was +1,360.04% (95% bootstrap interval +1,334.19%
+to +1,393.81%). Rust against itself moved +0.29% (−0.59% to +0.89%).
+Native guidance took 0.6843 and 3.3459 ms, with RSS of 2,801,664 and
+2,703,360 bytes. Paired change was +413.04% (+292.99% to +600.38%).
+Rust against itself moved +19.40% (+2.83% to +108.69%). Both paths
+regress. Measure the allocation per callback and the cost of crossing
+the ABI on an integrated check. Keep shipping Rust.
+
+The shared site map replaces the private collector. The callback replay compares every key prefix and every ordered set through xcli_site_ids after each event. The standalone check passed all 17 events on all three arms.
