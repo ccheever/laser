@@ -1,5 +1,6 @@
 {
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -33,20 +34,36 @@
   "harvest": "cargo run --offline --locked -p exact-apple-tool --example appearance_oracle",
   "replay": {
     "command": "laser test cases.lsrk --json",
-    "passed": 1042
+    "passed": 1047,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ]
   },
   "wasm": {
     "command": "laser build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
-    "approved": 1716,
+    "approved": 1726,
     "residual": 217,
-    "passed": 1042,
-    "runtime": "node ../oracle/wasm.js cases.wasm 1042"
+    "passed": 1047,
+    "runtime": "node ../oracle/wasm.js cases.wasm 1047"
   },
   "generated_contract_valid_broken_non_utf8": [
     7875,
     385214,
     606911
   ],
+  "generated": {
+    "command": "rustc --edition=2021 -O generated.rs -L . -l static=appearance && ./generated",
+    "per_entry": {
+      "contract": 1000000,
+      "observe": 1000000,
+      "style": 1000000,
+      "census": 1000000,
+      "plain": 1000000,
+      "raster": 1000000
+    }
+  },
   "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
   "vectors": {
     "contract": 18,
@@ -56,7 +73,7 @@
     "observe": 65,
     "plain": 42,
     "census": 30,
-    "style": 46,
+    "style": 51,
     "video": 113,
     "raster": 128,
     "blur": 180,
@@ -64,51 +81,217 @@
     "clamp": 77,
     "radius": 32
   },
-  "source_sha256": "6ab56d0ca53e714a8ede35d63faeb9b588c93344522611267cc33b12b05f169e",
-  "vector_sha256": "191a592abddda4ea80618a695c7c89e1dfa6246232daac45cd5ad2e738b4a65b",
+  "source_sha256": "6feb622b6c1af056164e3add4fb24cb6b693a4ab6ce0861ce7ee4e90e471e8bb",
+  "vector_sha256": "54b2010bb465ef9eeba3fa7cea823d1bba9a871b32f5ff1638e4e874736666bc",
+  "base_snapshot": "007",
   "mutations": {
     "style": {
-      "digest": "65eadb92131c9881e17dad84005df188b48f151dc666c2acb6061b3d39c32a1c",
+      "digest": "473c457cea266a77d0a773b7c7eb6770257966edbc7fc16d9c6c3142c401758e",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "command": [
+        "kmutate",
+        "style.lsrk",
+        "--root",
+        ".",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--out",
+        "../style.tsv",
+        "--fast",
+        "cat before style.lsrk fast > mutant.lsrk && \"$LASER\" test mutant.lsrk --json",
+        "--run",
+        "cat before style.lsrk after > mutant.lsrk && \"$LASER\" test mutant.lsrk --json"
+      ],
       "seeded": 40,
       "refused": 40
     },
     "video": {
       "digest": "f462b5e6ebf38c1c62feee1526bfa9308325fd95e2af27bc696be22c5615950f",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "command": [
+        "kmutate",
+        "video.lsrk",
+        "--root",
+        ".",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--out",
+        "../video.tsv",
+        "--run",
+        "cat before video.lsrk after > mutant.lsrk && \"$LASER\" test mutant.lsrk --json"
+      ],
       "seeded": 40,
       "refused": 40
     },
     "pixels": {
       "digest": "98c365bf0551bbfd2ec3324709c16ab4f3fe37e0fb21f00ba72936aafe567680",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "command": [
+        "kmutate",
+        "pixels.lsrk",
+        "--root",
+        ".",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--out",
+        "../pixels.tsv",
+        "--run",
+        "cat before pixels.lsrk after > mutant.lsrk && \"$LASER\" test mutant.lsrk --json"
+      ],
       "seeded": 40,
       "refused": 38
     },
     "corner": {
       "digest": "43e1fd1fb345a784262a1302a61c8dad9d38f70fc7a84589cda8e6cab7dc1206",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "command": [
+        "kmutate",
+        "corner.lsrk",
+        "--root",
+        ".",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--out",
+        "../corner.tsv",
+        "--run",
+        "cat before corner.lsrk after > mutant.lsrk && \"$LASER\" test mutant.lsrk --json"
+      ],
       "seeded": 40,
       "refused": 35
     },
     "raster": {
       "digest": "8ac21e48402f123b2701764a7b8af8747fa8f2c383d601636b57775c95894fe4",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "command": [
+        "kmutate",
+        "raster.lsrk",
+        "--root",
+        ".",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--out",
+        "../raster.tsv",
+        "--run",
+        "cat before raster.lsrk after > mutant.lsrk && \"$LASER\" test mutant.lsrk --json"
+      ],
       "seeded": 40,
       "refused": 38
     },
     "metrics": {
-      "digest": "8e3dabd11c3f1b6b2dc321233815de7d95912a1e596fc1a4affb67d973185723",
+      "digest": "82c0ccc6cbd65a6df56f5afe54422b16ef2884a3fe12423a9d7ab244a836d04c",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "command": [
+        "kmutate",
+        "metrics.lsrk",
+        "--root",
+        ".",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--out",
+        "../metrics.tsv",
+        "--fast",
+        "cat before metrics.lsrk fast > mutant.lsrk && \"$LASER\" test mutant.lsrk --json",
+        "--run",
+        "cat before metrics.lsrk after > mutant.lsrk && \"$LASER\" test mutant.lsrk --json"
+      ],
       "seeded": 40,
       "refused": 39
     },
     "paint": {
-      "digest": "0d47fad84350c0150d5540dcc145182d2cc73fbb89c1d92363f7bb733591d1d4",
+      "digest": "aaa58d2dcd08b12afc86087076e536cc1672339919e872139c70ebe633ffd815",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "command": [
+        "kmutate",
+        "paint.lsrk",
+        "--root",
+        ".",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--out",
+        "../paint.tsv",
+        "--fast",
+        "cat before paint.lsrk fast > mutant.lsrk && \"$LASER\" test mutant.lsrk --json",
+        "--run",
+        "cat before paint.lsrk after > mutant.lsrk && \"$LASER\" test mutant.lsrk --json"
+      ],
       "seeded": 40,
       "refused": 40
     },
     "observations": {
       "digest": "5609029415082e052876d07f8d0088cb311a7d1fedf4232024c2c02d7ebf253d",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "command": [
+        "kmutate",
+        "observations.lsrk",
+        "--root",
+        ".",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--out",
+        "../observations.tsv",
+        "--run",
+        "cat before observations.lsrk after > mutant.lsrk && \"$LASER\" test mutant.lsrk --json"
+      ],
       "seeded": 40,
       "refused": 40
     }
   },
+  "hit_probe": {
+    "command": "cargo run --offline --locked -p exact-apple-tool --example appearance_hit",
+    "compiled": "HitProbe.app/HitProbe",
+    "simulator": "not run"
+  },
+  "combined": {
+    "groups": [
+      "controls",
+      "diagnostics",
+      "symbols",
+      "ordering",
+      "selection",
+      "seeds",
+      "catalogue_inputs",
+      "world",
+      "packages",
+      "haptics",
+      "devices",
+      "canvas",
+      "admission",
+      "catalogue",
+      "appearance"
+    ],
+    "files": 509,
+    "inventory": {
+      "files": 274,
+      "lines": 117666,
+      "groups": 34,
+      "lead": 8,
+      "types_sha256": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4"
+    },
+    "command": "laser build joined/combined.lsrk --release --lean --static-lib joined/libcombined.a",
+    "approved": 16707,
+    "residual": 9567
+  },
   "integration": {
+    "prebuild": {
+      "command": "cargo run --offline --locked -p exact-apple-tool --bin exact-apple-tool -- prebuild simulator",
+      "exit": 0
+    },
     "stock": {
       "appearance": {
         "command": "cargo test --offline --locked -p exact-apple-tool --test appearance -- --test-threads=1 --nocapture",
@@ -139,9 +322,9 @@
         "failed": 1,
         "ignored": 43,
         "output": [
-          "thread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (43911416) panicked at apple/tool/src/ratchets_tests.rs:119:51:",
+          "thread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (45761168) panicked at apple/tool/src/ratchets_tests.rs:119:51:",
           "called `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])",
-          "test result: FAILED. 423 passed; 1 failed; 43 ignored; 0 measured; 1 filtered out; finished in 234.88s"
+          "test result: FAILED. 423 passed; 1 failed; 43 ignored; 0 measured; 1 filtered out; finished in 145.80s"
         ]
       },
       "macos": {
@@ -152,6 +335,15 @@
         "passed": 128,
         "failed": 0,
         "ignored": 77
+      },
+      "text_product": {
+        "command": "cargo test --offline --locked -p exact-apple-tool --test text_styles -- --test-threads=1 --nocapture --ignored --exact product_text_build_presents_each_qualified_style",
+        "exit": 0,
+        "failures": [],
+        "calls": {},
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
       },
       "video": {
         "command": "cargo test --offline --locked -p exact-apple-tool --test video_object_fit -- --test-threads=1 --nocapture",
@@ -168,15 +360,6 @@
         "failures": [],
         "calls": {},
         "passed": 4,
-        "failed": 0,
-        "ignored": 0
-      },
-      "text_product": {
-        "command": "cargo test --offline --locked -p exact-apple-tool --test text_styles -- --test-threads=1 --nocapture --ignored --exact product_text_build_presents_each_qualified_style",
-        "exit": 0,
-        "failures": [],
-        "calls": {},
-        "passed": 1,
         "failed": 0,
         "ignored": 0
       }
@@ -341,9 +524,9 @@
         "failed": 1,
         "ignored": 43,
         "output": [
-          "thread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (44215591) panicked at apple/tool/src/ratchets_tests.rs:119:51:",
+          "thread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (45842685) panicked at apple/tool/src/ratchets_tests.rs:119:51:",
           "called `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])",
-          "test result: FAILED. 423 passed; 1 failed; 43 ignored; 0 measured; 1 filtered out; finished in 311.38s"
+          "test result: FAILED. 423 passed; 1 failed; 43 ignored; 0 measured; 1 filtered out; finished in 122.46s"
         ]
       },
       "macos": {
@@ -383,6 +566,78 @@
         "passed": 128,
         "failed": 0,
         "ignored": 77
+      },
+      "text_product": {
+        "command": "cargo test --offline --locked -p exact-apple-tool --test text_styles -- --test-threads=1 --nocapture --ignored --exact product_text_build_presents_each_qualified_style",
+        "exit": 0,
+        "failures": [],
+        "calls": {
+          "at_selection_style_scope": 2,
+          "at_selection_pan_conflict": 42,
+          "at_selection_style_requests": 2,
+          "at_selection_style_catalogue": 2,
+          "at_selection_theme_words": 2,
+          "at_selection_code_pairs": 6,
+          "at_selection_presentation_flags": 2,
+          "at_selection_stamp_answers": 2,
+          "at_selection_invalid_handles": 2,
+          "at_selection_style_rows": 2,
+          "at_selection_wire_sources": 3,
+          "at_selection_canvas_entry": 3,
+          "at_selection_kind_refusals": 1,
+          "at_selection_svg_roots": 2,
+          "at_selection_vector_sites": 2,
+          "at_selection_tier2_text_promotions": 1,
+          "at_selection_native": 12,
+          "at_selection_sdui": 1,
+          "at_selection_select_control": 1,
+          "at_selection_slider": 1,
+          "at_selection_switch_control": 1,
+          "at_selection_date_picker": 1,
+          "at_selection_uses_box_transforms": 1,
+          "at_selection_accessibility": 1,
+          "at_selection_test_identifiers": 1,
+          "at_selection_visual_effects": 1,
+          "at_selection_snap": 1,
+          "at_selection_landmarks": 1,
+          "at_selection_colour_scopes": 1,
+          "at_selection_hrefs": 2,
+          "at_selection_style_visit": 81,
+          "at_selection_scroll_indicators": 1,
+          "at_selection_fold_env": 1,
+          "at_selection_viewport": 1,
+          "at_selection_header_search": 1,
+          "at_selection_navigation_chrome": 1,
+          "at_selection_alerts": 2,
+          "at_selection_field_policy": 1,
+          "at_selection_field_submit": 1,
+          "at_selection_accessibility_hidden": 1,
+          "at_selection_status_announcements": 1,
+          "at_selection_field_handles": 3,
+          "at_selection_separator_keys": 1,
+          "at_selection_foreground_blur": 1,
+          "at_selection_press_haptics": 2,
+          "at_selection_native_hints": 1,
+          "at_selection_inline_paragraphs": 1,
+          "at_selection_typography": 1,
+          "at_selection_reports": 2,
+          "at_selection_wire_registry": 4,
+          "at_selection_appearance": 1,
+          "at_selection_emits_paint": 1,
+          "at_selection_text_styles": 1,
+          "at_selection_wire_links": 3,
+          "at_selection_clock": 1,
+          "at_selection_spring_links": 1,
+          "at_selection_drag_links": 1,
+          "at_selection_local_drops": 1,
+          "at_selection_keyboard_geometry": 1,
+          "at_selection_pinned_headers": 1,
+          "at_selection_drag_assets": 1,
+          "at_selection_image_roots": 1
+        },
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
       },
       "video": {
         "command": "cargo test --offline --locked -p exact-apple-tool --test video_object_fit -- --test-threads=1 --nocapture",
@@ -463,83 +718,11 @@
         "passed": 4,
         "failed": 0,
         "ignored": 0
-      },
-      "text_product": {
-        "command": "cargo test --offline --locked -p exact-apple-tool --test text_styles -- --test-threads=1 --nocapture --ignored --exact product_text_build_presents_each_qualified_style",
-        "exit": 0,
-        "failures": [],
-        "calls": {
-          "at_selection_style_scope": 2,
-          "at_selection_pan_conflict": 42,
-          "at_selection_style_requests": 2,
-          "at_selection_style_catalogue": 2,
-          "at_selection_theme_words": 2,
-          "at_selection_code_pairs": 6,
-          "at_selection_presentation_flags": 2,
-          "at_selection_stamp_answers": 2,
-          "at_selection_invalid_handles": 2,
-          "at_selection_style_rows": 2,
-          "at_selection_wire_sources": 3,
-          "at_selection_canvas_entry": 3,
-          "at_selection_kind_refusals": 1,
-          "at_selection_svg_roots": 2,
-          "at_selection_vector_sites": 2,
-          "at_selection_tier2_text_promotions": 1,
-          "at_selection_native": 12,
-          "at_selection_sdui": 1,
-          "at_selection_select_control": 1,
-          "at_selection_slider": 1,
-          "at_selection_switch_control": 1,
-          "at_selection_date_picker": 1,
-          "at_selection_uses_box_transforms": 1,
-          "at_selection_accessibility": 1,
-          "at_selection_test_identifiers": 1,
-          "at_selection_visual_effects": 1,
-          "at_selection_snap": 1,
-          "at_selection_landmarks": 1,
-          "at_selection_colour_scopes": 1,
-          "at_selection_hrefs": 2,
-          "at_selection_style_visit": 81,
-          "at_selection_scroll_indicators": 1,
-          "at_selection_fold_env": 1,
-          "at_selection_viewport": 1,
-          "at_selection_header_search": 1,
-          "at_selection_navigation_chrome": 1,
-          "at_selection_alerts": 2,
-          "at_selection_field_policy": 1,
-          "at_selection_field_submit": 1,
-          "at_selection_accessibility_hidden": 1,
-          "at_selection_status_announcements": 1,
-          "at_selection_field_handles": 3,
-          "at_selection_separator_keys": 1,
-          "at_selection_foreground_blur": 1,
-          "at_selection_press_haptics": 2,
-          "at_selection_native_hints": 1,
-          "at_selection_inline_paragraphs": 1,
-          "at_selection_typography": 1,
-          "at_selection_reports": 2,
-          "at_selection_wire_registry": 4,
-          "at_selection_appearance": 1,
-          "at_selection_emits_paint": 1,
-          "at_selection_text_styles": 1,
-          "at_selection_wire_links": 3,
-          "at_selection_clock": 1,
-          "at_selection_spring_links": 1,
-          "at_selection_drag_links": 1,
-          "at_selection_local_drops": 1,
-          "at_selection_keyboard_geometry": 1,
-          "at_selection_pinned_headers": 1,
-          "at_selection_drag_assets": 1,
-          "at_selection_image_roots": 1
-        },
-        "passed": 1,
-        "failed": 0,
-        "ignored": 0
       }
     },
     "oracle": {
       "command": "cargo run --offline --locked -p exact-apple-tool --example appearance_oracle",
-      "rows": 348,
+      "rows": 353,
       "calls": {
         "at_selection_appearance": 20,
         "at_selection_appearance_effects": 20,
@@ -560,69 +743,48 @@
       "appearance": {
         "command": "cargo test --offline --locked -p exact-apple-tool --test appearance -- --test-threads=1 --nocapture --exact paint::painted_box_fixture_is_admitted_with_appearance",
         "passed": 1,
-        "refused_by_trace": true
+        "refused_by_trace": true,
+        "corrupted_result_refused": [
+          "paint::painted_box_fixture_is_admitted_with_appearance"
+        ]
       },
       "appearance_effects": {
         "command": "cargo test --offline --locked -p exact-apple-tool --test appearance -- --test-threads=1 --nocapture --exact appearance_fixture_retires_the_four_style_refusals",
         "passed": 1,
-        "refused_by_trace": true
+        "refused_by_trace": true,
+        "corrupted_result_refused": [
+          "appearance_fixture_retires_the_four_style_refusals"
+        ]
       },
       "style_rows": {
         "command": "cargo test --offline --locked -p exact-apple-tool --test appearance -- --test-threads=1 --nocapture --exact appearance_fixture_retires_the_four_style_refusals",
         "passed": 1,
-        "refused_by_trace": true
+        "refused_by_trace": true,
+        "corrupted_result_refused": [
+          "appearance_fixture_retires_the_four_style_refusals"
+        ]
       },
       "native_hints": {
         "command": "cargo test --offline --locked -p exact-apple-tool --test text_styles -- --test-threads=1 --nocapture --exact selectable_prose_requires_passive_uikit_text_or_a_box",
         "passed": 1,
-        "refused_by_trace": true
+        "refused_by_trace": true,
+        "corrupted_result_refused": [
+          "selectable_prose_requires_passive_uikit_text_or_a_box"
+        ]
       },
       "uses_box_transforms": {
         "command": "cargo test --offline --locked -p exact-apple-tool --test box_shadow -- --test-threads=1 --nocapture --exact ios_box_shadow_only_compiles",
         "passed": 1,
-        "refused_by_trace": true
+        "refused_by_trace": true,
+        "corrupted_result_refused": [
+          "ios_box_shadow_only_compiles"
+        ]
       }
     },
-    "prebuild": {
-      "command": "cargo run --offline --locked -p exact-apple-tool --bin exact-apple-tool -- prebuild simulator",
-      "exit": 0,
-      "restored": 0,
-      "archives": 50
+    "controls": {
+      "entries": 5,
+      "skipped_calls_refused": 5,
+      "corrupted_answers_refused": 5
     }
-  },
-  "hit_probe": {
-    "command": "cargo run --offline --locked -p exact-apple-tool --example appearance_hit",
-    "compiled": "HitProbe.app/HitProbe",
-    "simulator": "not run"
-  },
-  "combined": {
-    "groups": [
-      "controls",
-      "diagnostics",
-      "symbols",
-      "ordering",
-      "selection",
-      "seeds",
-      "catalogue_inputs",
-      "world",
-      "packages",
-      "haptics",
-      "devices",
-      "canvas",
-      "admission",
-      "catalogue",
-      "appearance"
-    ],
-    "files": 509,
-    "inventory": {
-      "files": 274,
-      "lines": 117666,
-      "groups": 34,
-      "lead": 8,
-      "types_sha256": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4"
-    },
-    "command": "laser build joined/combined.lsrk --release --lean --static-lib joined/libcombined.a",
-    "approved": 16707,
-    "residual": 9567
   }
 }

@@ -1,6 +1,6 @@
 # Fixture observations
 
-The private comparator in text_styles.rs returned ordered names on 46 readbacks,
+The private comparator in text_styles.rs returned ordered names on 51 readbacks,
 including the five original mutations and the missing weight. K appends their IDs
 as nibbles. Native, forced checks, Pilot and Wasm agreed. Rust still decodes JSON
 and keeps the underlying values for diagnostic text. A numeric absence travels as
@@ -30,8 +30,8 @@ libm 0.2.16 in the reference. On this host all 153 platform distances
 matched that reference exactly. The original screenshot provider and host
 still own real pixels. No simulator evidence follows from synthetic rasters.
 
-Across seven alternating pairs, the median million-sample runs took 1.55 ms
-in Rust and 7.76 ms through the K ABI. Both measured 1,966,080 bytes median
+Across seven alternating pairs, the median million-sample runs took 1.35 ms
+in Rust and 3.42 ms through the K ABI. Both measured 1,966,080 bytes median
 peak RSS. No per-sample heap allocation is needed. The timing is noisy and
 includes the ABI and bounds checks. See benchmark.json for the raw readings.
 
@@ -68,7 +68,7 @@ read from the lead's existing copies. No record needed a new layout.
 
 ## Which calls crossed the boundary
 
-Of 1,031 differential rows, 348 came from the Rust example. It ran twice
+Of 1,036 differential rows, 353 came from the Rust example. It ran twice
 and emitted identical bytes, including the refusal list of every plan.
 Each of the 20 plans called the three linked K queries for appearance,
 effects and style rows. A recorded success requires a zero ABI status.
@@ -120,3 +120,37 @@ keys. Leaving SDK selection to xcrun gave both the same key. All 50
 archives built offline, then the original test linked the apple-text app
 and checked the executable in both runs. The linked run recorded 224 K
 selection calls. Product creation and Swift generation still use Rust.
+
+## Audit rerun
+
+The original checker rewrote tracked results and picked a specific SDK
+directory. The updated checker discovers the native SDK and writes under
+the supplied Cargo target. It compares the status, failed names and
+counts between runs. A stock failure remains a blocker for integration.
+This distinction lets a reviewer reproduce the limited claims when the
+stock suite fails. The Swift limit failed in the control before any K
+adapter was installed.
+
+The old text rows included mismatched lengths. Five extra readbacks
+exercise equal byte lengths, a multibyte mismatch, an empty pair, an
+embedded zero and an exact Unicode pair. The original K also passed a
+standalone unequal-byte probe on the installed compiler. Only the
+clamp needed a typed f32 constant. The census length check now has
+explicit adjacent inputs on either side of the full record.
+
+Each of the six byte-processing calls runs on one million seeded cases.
+The text comparator receives decoded strings, the raw report matcher
+sees invalid prefixes and suffixes, and the video contract sees missing
+observers, truncated strings and non-UTF-8 bytes. A changed count byte
+maps to its original kind or restyle. The generated raster check uses a
+single pixel with halo and zero radius. The independent fixed cases test
+the curved geometry. None of these checks validates a native renderer.
+
+The full archived check also changed successful return values one entry
+at a time in a scratch binding. Each of the five original tests selected
+for the probe failed by name. This detects a caller that reaches the
+binding but discards its answer. Only the five shared selection entries
+named in NOTES.md are covered by these controls. The group exports are
+exercised directly in the K replay. The audit reused the published
+catalogue and Cargo cache. See archive-check.json for the runs with and
+without RUST_TREE and the check of archived files.

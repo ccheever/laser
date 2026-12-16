@@ -15,35 +15,46 @@ operations to K and identifies the other owners of the product under test.
 | coretext_measure_parity | at_appearance_clamp, at_appearance_parity | K checks baseline and measurement totals. The fixture owns the Swift program and simulator lease. |
 | video_object_fit | at_appearance_video, at_appearance_contract | K checks observer and layer requirements and computes the frame and gravity from borrowed bounds and intrinsic dimensions. Swift supplies the reference. |
 
-Run `./check.sh` with the port environment and RUST_TREE set to the pinned
-Exact3 checkout. Use `./check.sh bench` for paired timing and memory samples.
-Coverage and notes distinguish local predicates from an integrated provider.
-No fixture acquires a shared simulator in this group check.
+## Reproduce the checks
 
-## Reproduction and scope
+Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, K_PIN, EXACT3_PIN,
+RUSTUP_TOOLCHAIN and CARGO_TARGET_DIR in the calling environment. For
+the Rust comparisons set RUST_TREE to the pinned checkout. Cargo uses
+the locked dependency graph offline. The scripts discover the installed
+SDKs on macOS. AT_SDKROOT can select a compatible native linker SDK.
 
-The default command regenerates the oracle in a disposable tree, checks
-the committed rows, runs all three native arms and Wasm, verifies mutation
-records, builds the current joined graph and compares stock and linked
-Rust runs. On macOS it uses Xcode and the arm64 iOS simulator SDK, including
-the offline simulator catalogue prebuild. The check records failing Rust
-suites in evidence.json and exits unsuccessfully when they fail. The
-simulator tests remain gated on a device lease. One unrelated library
-test would signal PID 1, so both runs exclude it.
+All generated files go under `$CARGO_TARGET_DIR/appearance`. The checked-in
+evidence, vectors and benchmark are snapshots of completed runs.
+The checker leaves those files unchanged.
 
-Use `./check.sh build` to compile and run the committed cases without
-the Rust tree. Use `./check.sh verify` for the standalone differential
-and `./check.sh record` to regenerate vectors and standalone evidence.
-The latter replaces the evidence file. A full run also records integration.
-Mutation logs in oracle are reused for unchanged inputs as directed by
-the compiler notes. Each records the command, digest and bounded sample.
-The Plain centre workload in `./check.sh bench` writes benchmark.json.
+| Command | Work and output in scratch |
+| --- | --- |
+| `./check.sh` | Harvest the oracle, compare committed rows, run native and Wasm checks, verify mutations, build the joined graph and compare stock and linked suites. Write evidence.json. |
+| `env -u RUST_TREE ./check.sh build` | Replay from committed inputs without Rust source. Write build-evidence.json. |
+| `./check.sh verify` | Run the standalone differential and write verify-evidence.json. |
+| `./check.sh record` | Stage candidate vectors.jsonl and record-evidence.json for review. |
+| `./check.sh bench` | Measure one million alternating Plain and blank centre samples per arm. Write benchmark.json. |
 
-The group has 276 lines of K in eight implementation files. Scaffolding
-is separate. There are 305 Rust oracle lines, 138 K test lines, 601 Python
-lines for extraction, replay and measurement, and 14 shell lines. The
-210 Python lines in integrate.py and adapter_controls.py drive the
-adapter and negative controls. The lead supplies install_selection, the
-six-line build script and the selection adapter directory (1,602 Rust
-lines across its files). Generated bindings and generated scratch
-programs are excluded. There is no new Rust product body in this group.
+The full comparison requires the same exit status, named failures and
+counts on stock and linked builds. An identical stock failure remains
+visible in evidence.json and prevents a rung 3 claim. The lead excludes
+a test that would signal PID 1. No test borrows a shared simulator.
+The host-specific stages are named in the evidence on hosts without
+Xcode. They use the committed Apple reference rows for portable replay.
+
+The K replay compares non-NaN floating results bit for bit, including
+signed zero. The current oracles have no NaN outputs. NaN inputs for
+missing values and nonfinite baselines yield a mismatch or a clamped
+zero, so no NaN payload is an expected value. Style text comes from Rust
+JSON strings. K checks UTF-8 on arbitrary source and failure bytes.
+An oversized native slice fails the generated checked u32 conversion.
+The fixture owns the JSON and PNG readers, platform diagnostics,
+device and file effects. No production Rust operation is assigned here.
+
+The eight implementation files contain 277 K lines. The scaffold has
+367 Rust oracle lines, 142 K test lines, 672 Python lines for extraction,
+replay and measurement and 15 shell lines. Another 234 Python lines in
+integrate.py and adapter_controls.py drive the lead's selection adapter
+and controls. Its build script has six Rust lines and its adapter directory
+has 1,602 Rust lines. The totals exclude generated bindings and scratch
+programs.
