@@ -61,3 +61,11 @@ impl PackedReport {
         }).collect();
     }
 }
+
+pub(super) fn unpack_changes(mut records:Vec<u64>,nr:u32,nf:u32)->LoadReport {
+    let fields=records.split_off(nr as usize*6);
+    assert_eq!(fields.len(),nf as usize*5);
+    let mut report=LoadReport::default();
+    PackedReport{records,fields}.publish(&mut report);
+    report
+}

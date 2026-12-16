@@ -52,8 +52,7 @@ The December 16 providers are in the save join. For src/save.rs the
 directory owns the section layout, content indices and compact reads.
 Frozen images in save/frozen.rs still require Entry and Cow slices, and
 ContentOps.Load borrows the Entry slice. Please provide constructors
-taking a pinned directory and independent section loans. A segmented
-cursor still needs u64 position and one loan per section.
+taking a pinned directory and independent section loans. Wide metadata still needs a segmented entry reader.
 
 ColumnKind now supplies the scalar journal's layout. Store installation
 still needs the full list of native stride, alignment, drop and type keys
@@ -77,11 +76,24 @@ encoded lists to K, which owns their directory and canonical output.
 Please expose the live primary and held prefixes and a typed install
 operation for Pending and Anchors.
 
-In src/save/adopt.rs the inspection result now lends its original
-GcSavesParsed identity through each candidate transition. To transfer
-ownership of the candidate, please publish the reported load result as
-a typed simulation and report handle with commit and release operations.
-The directory has section metadata but no candidate or report owner.
+For src/save/adopt.rs GcAdoptSlot takes a GcSim with the actual clock
+and identity and a one-based loan to the detached Rust simulation.
+K retains the six-word records and five-word fields and transfers
+one ticket. Please publish a loader returning owned GcCapture roots
+for World, Pending, Content and the lifetime, with typed release and
+installation. Sim::load_reported_with still returns a Rust Sim with
+an Rc lifetime. The ticket is local to one invocation.
+
+Listing and Describe and their original fixtures now run in the join.
+Sim::describe and the saved header supply sim::types::Description,
+with ordered Shape pairs, content ids, arguments, input_shapes,
+chance and tick rate. Neither provides authoring::Description or
+Authored metadata. Expose a registration snapshot mapping each type
+to a declared shape, interned node, role, path, probe, look keys,
+defaults, units, hints and ordered assets. Preserve separate saved
+and candidate banks and supply the canonical wire projection. A
+record id cannot select a probe. Including tool metadata in equality
+would change which saves continue.
 
 In src/save/adopt.rs DecodeError and flat Fragment arguments now use
 shared diagnostics. The public Rust AdoptRefusal stores only the reason
@@ -93,8 +105,8 @@ Rust Display. The provider does not supply a const-callable label for
 AdoptOutcome::as_str. The existing E0015 reproduction still applies.
 
 In src/save.rs the six closed bodies use shared capability, capwire and
-boundary. Please publish a stable factory key and a typed word or empty
-state loan on each registered capability. A name cannot authorize an
+boundary. Please expose the published factory key on each Rust
+registration. A name cannot authorize an
 Any downcast. The adapter still calls the game's save and load for
 private state and invokes the real hook to deliver the observed tick
 and preserve its private log, write guard and unwind effects. Open games
@@ -209,9 +221,8 @@ join includes History's wire helpers once. Migrated resource entries use
 Tree's existing gd_sort. No additional Data definition is needed.
 
 An entire save may exceed one u32 slice even when each section fits.
-K reads its bounded header. A segmented interface with a 64-bit cursor
-and separate section loans is needed to move the rest of these large
-reads out of Rust and support large writes.
+K reads its bounded header and segmented length-prefixed bodies. The
+remaining wide entry and write requirements are listed above.
 
 ## Update 6
 

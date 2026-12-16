@@ -92,9 +92,13 @@ impl Sim {
                             false
                         }
                     },
-                    4 => {
-                        current = wire(&Sim::describe::<G>());
-                        let report = &candidate.as_ref().unwrap().1;
+                    4 | 6 => {
+                        if action==4 {current = wire(&Sim::describe::<G>());}
+                        let (sim,report)=candidate.take().unwrap();
+                        let identity=|id:Identity| k::GcIdentity{logic:id.logic,content:id.content};
+                        let live=identity(sim.identity);
+                        let (tick,seed)=(sim.world.tick,sim.world.seed);
+                        let mut detached=[Some(sim)];
                         records.extend(report.records.iter().flat_map(|x| {
                             [
                                 x.id,
@@ -111,12 +115,17 @@ impl Sim {
                         fields.extend(report.fields.iter().flat_map(|x| {
                             [x.id, u64::from(x.tag), x.changed, x.defaulted, x.removed]
                         }));
-                        true
-                    }
-                    5 => return Ok((candidate.unwrap().0, AdoptOutcome::Continued)),
-                    6 => {
-                        let (sim, report) = candidate.unwrap();
-                        return Ok((sim, AdoptOutcome::Restored(report)));
+                        let mut changes=vec![0;records.len()+fields.len()];
+                        let moved=k::gc_saves_transfer(&origin,identity(now),live,detached.len() as u64,
+                            tick,seed,&saved,&current,&records,&fields,&mut changes).unwrap();
+                        let sim=detached[usize::try_from(moved.ticket).unwrap()-1].take().unwrap();
+                        let outcome=match moved.action {
+                            5=>AdoptOutcome::Continued,
+                            6=>AdoptOutcome::Restored(super::migration::unpack_changes(
+                                changes,moved.records,moved.fields)),
+                            _=>unreachable!(),
+                        };
+                        return Ok((sim,outcome));
                     }
                     7 | 8 => {
                         if action == 8 {

@@ -61,6 +61,7 @@ gc_saves_scalar_bytes
 gc_saves_select
 gc_saves_slot
 gc_saves_stream
+gc_saves_transfer
 gc_saves_typed
 gc_saves_unpack
 gc_saves_value

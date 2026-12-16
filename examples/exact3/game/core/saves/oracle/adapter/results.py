@@ -51,6 +51,7 @@ TRANSCRIPTS = {
     'gc_saves_routes': ('messages', 'out_ret.code=1;'),
     'gc_saves_slot': ('providers', 'out_ret=ids.len() as u32;'),
     'gc_saves_candidate': ('probe', 'if out_ret.action==7 { out_ret.changed=!out_ret.changed; }'),
+    'gc_saves_transfer': ('probe', 'if out_ret.action==6 { changes[0]^=1; }'),
     'gc_saves_listed': ('routes','if out_ret>0 {listed[0].logic^=1;}'),
     'gc_saves_begin': ('handoff','out_ret.step.stage=0;'),
     'gc_saves_argument': ('handoff','if out_ret.length==4 {dst[0]^=1;}'),

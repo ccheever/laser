@@ -153,5 +153,5 @@ evidence['rung3']=dict(handoff_sha256=digest(integration/"handoff_stock.tsv"),pu
                extra_save_check=results((integration/'extra.log').read_text()),
                assigned=assigned, registration_and_adoption_rows=len(lines('routes')),
                candidate_results=len((integration/'probe_integrated.tsv').read_text().splitlines()),
-               scope='K adoption requests and partial save and migration paths. Rust retains typed game hooks, segmented reads beyond the K slice width, world construction and publication.')
+               scope='K transfers a detached simulation ticket and report and handles partial save and migration paths. Rust retains typed game hooks, wide section metadata, world construction and publication.')
 Path('evidence.json').write_text(json.dumps(evidence, indent=2)+'\n')

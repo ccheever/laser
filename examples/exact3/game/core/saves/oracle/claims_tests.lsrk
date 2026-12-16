@@ -26,6 +26,7 @@ pub fn test_gc_saves_content() -> bool:
 	var data: FixedArray[u8,14]=fixed_new()
 	var temp: FixedArray[u8,7]=fixed_new()
 	var table: FixedArray[u64,10]=fixed_new()
+	let duplicate=b"\x03\x00\x00\x00\x11\x11\x11\x03\x00\x00\x00\x11\x11\x11"
 	let wire=b"\x03\x00\x00\x00\x11\x11\x11\x03\x00\x00\x00\x12\x12\x12"
 	sizes[0]=7
 	sizes[1]=7
@@ -43,4 +44,5 @@ pub fn test_gc_saves_content() -> bool:
 		if i==1 and r.status!=492: return false
 		if i>=2 and r.status!=8: return false
 		if (i==4 or i==5) and rows[0]!=999: return false
-	return true
+	let r=gc_saves_content(p:, directory: entries.as_slice(), id: entries[4].id, slot: 2, wire: duplicate, sizes: sizes.as_slice(), pending: pending.as_slice().take(3), edit rows: rows.as_mut_slice(), edit seen: seen.as_mut_slice().take_mut(2), edit storage: data.as_mut_slice().take_mut(14), edit temporary: temp.as_mut_slice(), edit table: table.as_mut_slice().take_mut(10))
+	return r.status==8

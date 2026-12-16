@@ -690,13 +690,18 @@ fn candidates() {
         let mut result=step(1,p.code==0);
         if result.action==2 {result=step(2,(p.logic,p.content)==(now.logic,now.content));}
         if result.action==3 {result=step(3,p.hz==60);}
-        if result.action==4 {result=step(4,true);}
+        let live=k::GcIdentity{logic:p.logic,content:p.content};
+        let moved=k::gc_saves_transfer(&p,k::GcIdentity{logic:now.logic,content:now.content},
+            live,if result.action==4 {seed}else{0},p.tick,p.seed,&description,&description,
+            &[],&[],&mut []).unwrap();
         match Sim::adopt_save::<Empty>(src,now,None) {
             Ok((_,outcome))=>{
-                assert_eq!(result.action,if outcome.report().is_some(){6}else{5},"seed={seed} {src:02x?}");
+                let expected=if outcome.report().is_some(){6}else{5};
+                assert_eq!((result.action,moved.action,moved.ticket),(4,expected,seed),"seed={seed} {src:02x?}");
                 accepted+=1;
             }
             Err(e)=>{
+                assert_eq!((moved.ticket,moved.action),(0,9),"seed={seed}");
                 assert_eq!(result.action,if e.identity_changed {8}else{7},"seed={seed} {src:02x?}");
                 assert_eq!(result.known.then_some(Identity{logic:p.logic,content:p.content}),e.saved_identity,"seed={seed} {src:02x?}");
                 assert_eq!(result.changed,e.identity_changed,"seed={seed} {src:02x?}");
