@@ -22,7 +22,7 @@ Witness.window	object	store/file-host/src/lib.rs,store/file-host/src/native/volu
 Volume.roots and heads	storage	store/file-host/src/native/heads.rs,store/file-host/src/native/open.rs,store/file-host/src/native/segments.rs,store/file-host/src/native/volume.rs	2477	published
 Volume.manifests	storage	store/file-host/src/native/mod.rs,store/file-host/src/native/volume.rs	2397	published
 Names.events and trace	storage	store/file-host/powercut/guest.rs,store/file-host/src/native/mod.rs,store/file-host/src/native/names.rs	2205	published
-Volume.pending	storage	store/file-host/src/native/segments.rs,store/file-host/src/native/volume.rs,store/file-host/src/native/witness.rs	2089	open
+Volume.pending	storage	store/file-host/src/native/segments.rs,store/file-host/src/native/volume.rs,store/file-host/src/native/witness.rs	2089	published
 open_next_when admission	callback	store/file-host/src/lib.rs,store/file-host/src/native/mod.rs	2016	open
 Resolution	object	store/file-host/src/native/heads.rs,store/file-host/src/native/open.rs,store/file-host/src/native/volume.rs	1940	open
 Volume.opening	callback	store/file-host/src/native/handles.rs,store/file-host/src/native/retire.rs,store/file-host/src/native/volume.rs	1870	open

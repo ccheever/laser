@@ -249,6 +249,7 @@ keep their coverage status until their adapters invoke the shared owners.
 | `src/native/segments.rs` | [`shared/segment_map.lsrk`](shared/segment_map.lsrk) | Use segment_find and segment_install for the segment map. Use segment_number for the current or frozen slot. Retire the file returned by segment_drop only when the last reference disappears. |
 | `src/native/segments.rs` | [`shared/descriptor_owner.lsrk`](shared/descriptor_owner.lsrk) | Use descriptor_close to detach a file and retain its device and inode. Use descriptor_install to validate a reopened descriptor before transferring ownership. |
 | `src/native/segments.rs` | [`shared/slot_map.lsrk`](shared/slot_map.lsrk) | Initialize root and head arrays with slots_start. Publish a completed write with slot_record and use slot_latest for the newest image. The web codec owns the immutable images. |
+| `src/native/segments.rs` | [`shared/pending.lsrk`](shared/pending.lsrk) | Use pending_insert, pending_find and pending_remove for file numbers waiting for their first write. Keep the set ordered independently of the file table. |
 
 ### recovery
 
@@ -275,6 +276,7 @@ keep their coverage status until their adapters invoke the shared owners.
 | `src/native/witness.rs` | [`shared/segment_map.lsrk`](shared/segment_map.lsrk) | Use segment_find and segment_install for the segment map. Use segment_number for the current or frozen slot. Retire the file returned by segment_drop only when the last reference disappears. |
 | `src/native/fill.rs`, `src/native/witness.rs` | [`shared/descriptor_owner.lsrk`](shared/descriptor_owner.lsrk) | Use descriptor_close to detach a file and retain its device and inode. Use descriptor_install to validate a reopened descriptor before transferring ownership. |
 | `src/native/witness.rs` | [`shared/window.lsrk`](shared/window.lsrk) | Use witness_observe to open or reset the debt window. Pass the previous debt to the deadline calculation and charge a successful payment with witness_complete. |
+| `src/native/witness.rs` | [`shared/pending.lsrk`](shared/pending.lsrk) | Use pending_insert, pending_find and pending_remove for file numbers waiting for their first write. Keep the set ordered independently of the file table. |
 
 ### volume
 
@@ -295,6 +297,7 @@ keep their coverage status until their adapters invoke the shared owners.
 | `src/native/volume.rs` | [`shared/window.lsrk`](shared/window.lsrk) | Use witness_observe to open or reset the debt window. Pass the previous debt to the deadline calculation and charge a successful payment with witness_complete. |
 | `src/native/volume.rs` | [`shared/slot_map.lsrk`](shared/slot_map.lsrk) | Initialize root and head arrays with slots_start. Publish a completed write with slot_record and use slot_latest for the newest image. The web codec owns the immutable images. |
 | `src/native/volume.rs` | [`shared/manifests.lsrk`](shared/manifests.lsrk) | Use manifest_write to stage an immutable byte range and manifest_read to copy it back. Use manifest_show to replace both visible slots with one generation. |
+| `src/native/volume.rs` | [`shared/pending.lsrk`](shared/pending.lsrk) | Use pending_insert, pending_find and pending_remove for file numbers waiting for their first write. Keep the set ordered independently of the file table. |
 
 ### native
 

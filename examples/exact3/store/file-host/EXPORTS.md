@@ -166,3 +166,9 @@ Use manifest_write to stage an immutable byte range and manifest_read to copy it
 [`shared/name_events.lsrk`](shared/name_events.lsrk) exports `EventLog`, `event_begin`, `event_record`, `event_take`.
 
 Use event_begin and event_record for the trace and observer queues. The trace takes priority. Use event_take to drain the indicated events and keep NativeOp payloads with faults.
+
+### Volume.pending
+
+[`shared/pending.lsrk`](shared/pending.lsrk) exports `pending_find`, `pending_insert`, `pending_remove`.
+
+Use pending_insert, pending_find and pending_remove for file numbers waiting for their first write. Keep the set ordered independently of the file table.
