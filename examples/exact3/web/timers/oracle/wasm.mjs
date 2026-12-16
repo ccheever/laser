@@ -96,6 +96,7 @@ for (const line of readFileSync('oracle/vectors.tsv','utf8').trimEnd().split('\n
     checks++
 }
 assert.ok(calls)
+if(process.argv[4]==='limits') assert.equal(call('timers_clock_limits',[],0,false,true),0,'clock failure paths')
 
 // The Rust types rule out these calls. Verify negative lengths and preserve
 // caller canaries on either side of the published payload.
@@ -148,6 +149,15 @@ if(k.laser_web_clock_requirement){
         assert.equal(call('clock_requirement',[flag,w],0,false,true),5)
         misuse++
     }
+}
+if(k.laser_web_wall_time_emit) {
+    // A baked-value span can be empty at the end of the final field.
+    // Its end cannot move back into the last name.
+    const row=end=>words(0,6,0,0,0,0,1,0,4,0,0,0,end,0,8)
+    const names=Buffer.from('seedseed')
+    assert.ok(call('wall_time_emit',[row(4),names],1024,true)[0]>0)
+    misuse++
+    reject('wall_time_emit',[row(3),names])
 }
 for(const key of ['admit','emit']) {
     const name='wall_time_'+key

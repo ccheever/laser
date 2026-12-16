@@ -155,7 +155,10 @@ def main():
     from stage import generated
     from integrate import integrate
     if mode=="audit":
-        audit(work,stage,sys.argv[2:] or parts)
+        chosen=sys.argv[2:] or parts
+        audit(work,stage,chosen)
+        result=dict(compiler_pin=env["K_PIN"],mutations=stage)
+        (work/("sweep-"+"-".join(chosen)+".json")).write_text(json.dumps(result,indent=2)+"\n")
         return
     if mode=="seeds":
         seeds(work,stage,clean)
