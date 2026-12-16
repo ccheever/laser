@@ -2,6 +2,33 @@ use super::*;
 
 pub fn run() {
     sparse();
+    let edges=[0.,-0.,f64::NEG_INFINITY,f64::INFINITY,f64::NAN,f64::from_bits(1),1.,1.5,2.];
+    let coords=[0.,-0.,f32::NEG_INFINITY,f32::INFINITY,f32::NAN,f32::from_bits(1),0.25];
+    let mut cases=0;
+    for (i,&x) in coords.iter().enumerate(){
+        let y=coords[(i+2)%coords.len()];
+        let node=Node{node:1,generation:1,x,y,..Default::default()};
+        let mut producer=Producer::new(1,1).unwrap();
+        let tables=Tables{roots:vec![1],items:vec![Item{node,children:vec![]}],..Default::default()};
+        let mut held=Snapshot::default();
+        held.apply(&producer.next(tables).unwrap().unwrap()).unwrap();
+        for &scale in &edges {
+            let mut reference=PixelGrid::default();
+            let mut grid=[0.;6];
+            reference.update(&held,true,scale,&[],[]);
+            assert_eq!(ffi::scene_update(&mut grid,&[0,1,0,0,0,0],&[0.,0.,x as f64,y as f64],
+                true,scale,&[],&[],&mut [0;2],&mut [0;1]).unwrap(),0);
+            for j in 0..edges.len(){
+                let rect=std::array::from_fn(|k|edges[(j+k)%edges.len()]);
+                let mut out=[0.;4];
+                assert!(ffi::scene_frame(&grid,1,&rect,&mut out).unwrap());
+                let expected=reference.frame(Some(1),rect);
+                assert_eq!(out.map(f64::to_bits),expected.map(f64::to_bits),"x={x} y={y} scale={scale} rect={rect:?}");
+                cases+=1;
+            }
+        }
+    }
+    println!("{cases} grid float edge cases matched");
     let mut random_state = 747;
     let mut producer = Producer::new(1,1).unwrap();
     let mut snapshot = Snapshot::default();
@@ -49,7 +76,7 @@ pub fn run() {
             let mut got=[0.;4];
             assert!(ffi::scene_frame(&grid,id,&rect,&mut got).unwrap());
             for (a,b) in got.into_iter().zip(expected){
-                assert!(a.to_bits()==b.to_bits() || a.is_nan() && b.is_nan(),"{a:?} != {b:?} at {step} {id}");
+                assert!(a.to_bits()==b.to_bits(),"{a:?} != {b:?} at {step} {id}");
             }
             frames+=1;
         }
