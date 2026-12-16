@@ -154,6 +154,13 @@ def shared_checks():
         reports[name] = dict(three_arm=count, names=names, wasm=count, lean=targets,
                              sha256=digest(driver), wasm_sha256=digest(f'shared/{name}.wasm'))
     assert reports['look']['three_arm'] >= 5
+    assert reports['deriverows']['three_arm'] == 34
+    assert reports['deriveconstruct']['three_arm'] == 4
+    shapes = Path('derive-rows/shapes.txt')
+    assert digest(shapes) == digest(g.parent/'derive/oracle/core_shapes.txt')
+    assert len(shapes.read_text().splitlines()) == 33
+    reports['deriverows']['rust_shapes'] = 33
+    reports['deriverows']['rust_shapes_sha256'] = digest(shapes)
 
     def verify_trace(name, tests_min, metric, expected, description, prefix=None, reference_name=None):
         assert reports[name]['three_arm'] >= tests_min
@@ -201,6 +208,120 @@ def shared_checks():
     assert digest(g/'oracle/base/mail-input.txt') == digest('mail-input.txt')
     verify_trace('breaks', 4, 'words', 720, 'breaks observations')
     assert digest(g/'oracle/base/breaks-input.txt') == digest('breaks-input.txt')
+    verify_trace('runindex', 5, 'words', 54, 'runindex observations')
+    assert digest(g/'oracle/base/runindex-input.txt') == digest('runindex-input.txt')
+    verify_trace('wake', 2, 'words', 121, 'wake observations')
+    assert digest(g/'oracle/base/wake-input.txt') == digest('wake-input.txt')
+    verify_trace('rigslot', 2, 'words', 198, 'rigslot observations')
+    assert digest(g/'oracle/base/rigslot-input.txt') == digest('rigslot-input.txt')
+    verify_trace('adopted', 2, 'words', 270, 'adopted observations')
+    assert digest(g/'oracle/base/adopted-input.txt') == digest('adopted-input.txt')
+    from adopted_provider import source as adopted_source
+    assert Path('shared/adopted_ops.lsrk').read_text() == adopted_source(g)
+    verify_trace('scratchrun', 3, 'words', 384, 'scratchrun observations')
+    assert digest(g/'oracle/base/scratchrun-input.txt') == digest('scratchrun-input.txt')
+    from scratchrun_provider import source as scratchrun_source
+    assert Path('shared/scratchrun_ops.lsrk').read_text() == scratchrun_source(g)
+    verify_trace('payloadread', 3, 'words', 1368, 'payloadread observations')
+    assert digest(g/'oracle/base/payloadread-input.txt') == digest('payloadread-input.txt')
+    verify_trace('lookdecode', 2, 'words', 70, 'lookdecode observations')
+    assert digest(g/'oracle/base/lookdecode-input.txt') == digest('lookdecode-input.txt')
+    verify_trace('scratchslot', 4, 'words', 144, 'scratchslot observations')
+    assert digest(g/'oracle/base/scratchslot-input.txt') == digest('scratchslot-input.txt')
+    from scratchslot_provider import source as scratchslot_source
+    assert Path('shared/scratchslot_ops.lsrk').read_text() == scratchslot_source(g)
+    verify_trace('gameterms', 4, 'words', 215, 'gameterms observations')
+    assert digest(g/'oracle/base/gameterms-input.txt') == digest('gameterms-input.txt')
+    verify_trace('scopeloans', 3, 'words', 312, 'scopeloans observations')
+    assert digest(g/'oracle/base/scopeloans-input.txt') == digest('scopeloans-input.txt')
+    verify_trace('depusers', 3, 'words', 264, 'depusers observations')
+    assert digest(g/'oracle/base/depusers-input.txt') == digest('depusers-input.txt')
+    verify_trace('sections', 3, 'words', 1153, 'sections observations')
+    assert digest(g/'oracle/base/sections-input.txt') == digest('sections-input.txt')
+    verify_trace('describe', 3, 'words', 1095, 'describe observations')
+    assert digest(g/'oracle/base/describe-input.txt') == digest('describe-input.txt')
+    from describe_provider import source as describe_source
+    assert Path('shared/describe_ops.lsrk').read_text() == describe_source(g)
+    verify_trace('scopetable', 4, 'words', 549, 'scopetable observations')
+    assert digest(g/'oracle/base/scopetable-input.txt') == digest('scopetable-input.txt')
+    verify_trace('ordkeys', 2, 'words', 715, 'ordkeys observations')
+    assert digest(g/'oracle/base/ordkeys-input.txt') == digest('ordkeys-input.txt')
+    verify_trace('tickets', 4, 'words', 1422, 'tickets observations')
+    assert digest(g/'oracle/base/tickets-input.txt') == digest('tickets-input.txt')
+    from tickets_provider import source as tickets_source
+    assert Path('shared/tickets_ops.lsrk').read_text() == tickets_source(g)
+    verify_trace('blockbind', 3, 'words', 120, 'blockbind observations')
+    assert digest(g/'oracle/base/blockbind-input.txt') == digest('blockbind-input.txt')
+    from blockbind_provider import source as blockbind_source
+    assert Path('shared/blockbind_ops.lsrk').read_text() == blockbind_source(g)
+    verify_trace('pubshape', 2, 'words', 65, 'pubshape observations')
+    assert digest(g/'oracle/base/pubshape-input.txt') == digest('pubshape-input.txt')
+    from pubshape_provider import source as pubshape_source
+    assert Path('shared/pubshape_ops.lsrk').read_text() == pubshape_source(g)
+    verify_trace('anchorkey', 2, 'words', 750, 'anchorkey observations')
+    assert digest(g/'oracle/base/anchorkey-input.txt') == digest('anchorkey-input.txt')
+    from anchorkey_provider import source as anchorkey_source
+    assert Path('shared/anchorkey_ops.lsrk').read_text() == anchorkey_source(g)
+    verify_trace('track', 3, 'words', 2409, 'track observations')
+    assert digest(g/'oracle/base/track-input.txt') == digest('track-input.txt')
+    from track_provider import source as track_source
+    assert Path('shared/track_ops.lsrk').read_text() == track_source(g)
+    verify_trace('identity', 1, 'words', 457, 'identity observations')
+    assert digest(g/'oracle/base/identity-input.txt') == digest('identity-input.txt')
+    from identity_provider import source as identity_source
+    assert Path('shared/identity_ops.lsrk').read_text() == identity_source(g)
+    verify_trace('listing', 2, 'words', 273, 'listing observations')
+    assert digest(g/'oracle/base/listing-input.txt') == digest('listing-input.txt')
+    from listing_provider import source as listing_source
+    assert Path('shared/listing_ops.lsrk').read_text() == listing_source(g)
+    verify_trace('rowread', 2, 'words', 1232, 'rowread observations')
+    assert digest(g/'oracle/base/rowread-input.txt') == digest('rowread-input.txt')
+    verify_trace('summary', 2, 'words', 90, 'summary observations')
+    assert digest(g/'oracle/base/summary-input.txt') == digest('summary-input.txt')
+    from summary_provider import source as summary_source
+    assert Path('shared/summary_ops.lsrk').read_text() == summary_source(g)
+    verify_trace('initialised', 2, 'words', 128, 'initialised observations')
+    assert digest(g/'oracle/base/initialised-input.txt') == digest('initialised-input.txt')
+    verify_trace('loadcontent', 1, 'words', 116, 'loadcontent observations')
+    assert digest(g/'oracle/base/loadcontent-input.txt') == digest('loadcontent-input.txt')
+    from loadcontent_provider import source as loadcontent_source
+    assert Path('shared/loadcontent_ops.lsrk').read_text() == loadcontent_source(g)
+    verify_trace('factory', 2, 'words', 84, 'factory observations')
+    assert digest(g/'oracle/base/factory-input.txt') == digest('factory-input.txt')
+    verify_trace('pieces', 3, 'words', 288, 'pieces observations')
+    assert digest(g/'oracle/base/pieces-input.txt') == digest('pieces-input.txt')
+    verify_trace('loanq', 2, 'words', 128, 'loanq observations')
+    assert digest(g/'oracle/base/loanq-input.txt') == digest('loanq-input.txt')
+    verify_trace('bake', 1, 'words', 25, 'bake observations')
+    assert digest(g/'oracle/base/bake-input.txt') == digest('bake-input.txt')
+    from bake_provider import source as bake_source
+    assert Path('shared/bake_ops.lsrk').read_text() == bake_source(g)
+    verify_trace('pagehash', 1, 'words', 59, 'pagehash observations')
+    assert digest(g/'oracle/base/pagehash-input.txt') == digest('pagehash-input.txt')
+    from pagehash_provider import source as pagehash_source
+    assert Path('shared/pagehash_ops.lsrk').read_text() == pagehash_source(g)
+    verify_trace('markcache', 1, 'words', 42, 'markcache observations')
+    assert digest(g/'oracle/base/markcache-input.txt') == digest('markcache-input.txt')
+    verify_trace('capture', 1, 'words', 292, 'capture observations')
+    assert digest(g/'oracle/base/capture-input.txt') == digest('capture-input.txt')
+    from capture_provider import source as capture_source
+    assert Path('shared/capture_ops.lsrk').read_text() == capture_source(g)
+    verify_trace('prepare', 2, 'words', 126, 'prepare observations')
+    assert digest(g/'oracle/base/prepare-input.txt') == digest('prepare-input.txt')
+    verify_trace('paths', 2, 'words', 378, 'paths observations')
+    assert digest(g/'oracle/base/paths-input.txt') == digest('paths-input.txt')
+    from paths_provider import source as paths_source
+    assert Path('shared/plan_ops.lsrk').read_text() == paths_source(g)
+    verify_trace('roots', 2, 'words', 88, 'roots observations')
+    assert digest(g/'oracle/base/roots-input.txt') == digest('roots-input.txt')
+    from roots_provider import source as roots_source
+    assert Path('shared/root_ops.lsrk').read_text() == roots_source(g)
+    verify_trace('overlayroot', 2, 'words', 112, 'overlayroot observations')
+    assert digest(g/'oracle/base/overlayroot-input.txt') == digest('overlayroot-input.txt')
+    from rigslot_provider import source as rigslot_source
+    assert Path('shared/rig_ops.lsrk').read_text() == rigslot_source(g)
+    from wake_provider import source as wake_source
+    assert Path('shared/wake_ops.lsrk').read_text() == wake_source(g)
     from breaks_provider import source as breaks_source
     assert Path('shared/break_ops.lsrk').read_text() == breaks_source(g)
     from mail_provider import source as mail_source
@@ -236,7 +357,7 @@ def shared_checks():
                               ('fetch', 3), ('effective', 2), ('meter', 3)]:
         assert reports[provider]['three_arm'] >= minimum
     for provider, minimum in [('shapes', 8), ('values', 6), ('diagnostics', 3),
-                              ('fields', 2), ('sort', 3)]:
+                              ('fields', 3), ('sort', 4)]:
         assert reports[provider]['three_arm'] >= minimum
     assert reports['loan']['three_arm'] >= 3
     assert reports['slot']['three_arm'] >= 4
@@ -367,7 +488,7 @@ receipt = {
                 'python3 oracle/base/replay.py (laser test per vector batch, native)',
                 'python3 oracle/base/small.py',
                 'laser test tests.lsrk --target=native64',
-                'python3 oracle/base/mutate.py',
+                'python3 oracle/base/sweep.py',
                 './oracle > native.txt && cmp reference.txt native.txt',
                 'bash oracle/base/generated.sh $out',
                 'node oracle/base/wasm.mjs',

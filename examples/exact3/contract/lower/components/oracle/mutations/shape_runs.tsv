@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shape_runs.lsrk	12	1	or	and	refused	6	if types.len<3 or types[0]!=generation or facts.len%2!=0: return 5
+shape_runs.lsrk	12	1	!=	==	refused	4	if types.len<3 or types[0]!=generation or facts.len%2!=0: return 5
+shape_runs.lsrk	12	1	<	<=	refused	15	if types.len<3 or types[0]!=generation or facts.len%2!=0: return 5
+shape_runs.lsrk	12	1	or	and	refused	5	if types.len<3 or types[0]!=generation or facts.len%2!=0: return 5
+shape_runs.lsrk	12	1	types.len<3 or types[0]!=generation or facts.len%2!=0	true	refused	5	if types.len<3 or types[0]!=generation or facts.len%2!=0: return 5
+shape_runs.lsrk	12	1	types.len<3 or types[0]!=generation or facts.len%2!=0	false	refused	6	if types.len<3 or types[0]!=generation or facts.len%2!=0: return 5
+shape_runs.lsrk	12	1	!=	==	refused	6	if types.len<3 or types[0]!=generation or facts.len%2!=0: return 5
+shape_runs.lsrk	12	3	0	1	refused	10	if types.len<3 or types[0]!=generation or facts.len%2!=0: return 5
+shape_runs.lsrk	12	3	2	1	refused	5	if types.len<3 or types[0]!=generation or facts.len%2!=0: return 5
+shape_runs.lsrk	13	1	or	and	refused	12	if tokens.len<roots.len or dst.len/3<ends.len: return 2
+shape_runs.lsrk	13	1	tokens.len<roots.len or dst.len/3<ends.len	false	refused	11	if tokens.len<roots.len or dst.len/3<ends.len: return 2
+shape_runs.lsrk	13	1	tokens.len<roots.len or dst.len/3<ends.len	true	refused	10	if tokens.len<roots.len or dst.len/3<ends.len: return 2
+shape_runs.lsrk	13	1	<	<=	refused	5	if tokens.len<roots.len or dst.len/3<ends.len: return 2
+shape_runs.lsrk	13	1	<	<=	refused	3	if tokens.len<roots.len or dst.len/3<ends.len: return 2
+shape_runs.lsrk	13	3	3	4	refused	2	if tokens.len<roots.len or dst.len/3<ends.len: return 2
+shape_runs.lsrk	14	1	<	<=	refused	0	for i in 0..<roots.len:
+shape_runs.lsrk	16	1	>=	>	refused	4	if root>=facts.len/2: return 5
+shape_runs.lsrk	16	1	root>=facts.len/2	false	refused	2	if root>=facts.len/2: return 5
+shape_runs.lsrk	16	1	root>=facts.len/2	true	refused	10	if root>=facts.len/2: return 5
+shape_runs.lsrk	17	3	2	1	refused	6	let value=ct_ty_find(types:,generation:,ty: facts[root*2])
+shape_runs.lsrk	18	1	value.status!=2	false	refused	18	if value.status!=2: return 5
+shape_runs.lsrk	18	1	value.status!=2	true	refused	10	if value.status!=2: return 5
+shape_runs.lsrk	18	1	!=	==	refused	11	if value.status!=2: return 5
+shape_runs.lsrk	21	1	status!=0	false	refused	5	if status!=0: return status
+shape_runs.lsrk	21	1	status!=0	true	refused	4	if status!=0: return status
+shape_runs.lsrk	21	1	!=	==	refused	5	if status!=0: return status
+shape_runs.lsrk	23	1	<	<=	refused	0	for i in 0..<ends.len:
+shape_runs.lsrk	26	2	+	-	refused	5	dst[3*i+1]=CL_NONE
+shape_runs.lsrk	27	2	+	-	refused	8	dst[3*i+2]=0
+shape_runs.lsrk	28	1	ends[i]-start==1	true	refused	4	if ends[i]-start==1:
+shape_runs.lsrk	28	1	ends[i]-start==1	false	refused	3	if ends[i]-start==1:
+shape_runs.lsrk	28	1	==	!=	refused	6	if ends[i]-start==1:
+shape_runs.lsrk	28	2	-	+	refused	7	if ends[i]-start==1:
+shape_runs.lsrk	29	2	-	+	refused	6	let slot=ends[id]-1
+shape_runs.lsrk	29	3	1	2	refused	9	let slot=ends[id]-1
+shape_runs.lsrk	30	2	+	-	refused	4	dst[3*i+1]=tokens[slot]
+shape_runs.lsrk	30	3	3	4	refused	9	dst[3*i+1]=tokens[slot]
+shape_runs.lsrk	31	2	+	-	refused	8	dst[3*i+2]=facts[2*roots[slot]+1]
+shape_runs.lsrk	31	2	+	-	refused	10	dst[3*i+2]=facts[2*roots[slot]+1]
+shape_runs.lsrk	31	3	2	1	refused	9	dst[3*i+2]=facts[2*roots[slot]+1]

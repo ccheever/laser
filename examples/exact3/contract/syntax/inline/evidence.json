@@ -7,7 +7,7 @@
     "27.3.0",
     "arm64"
   ],
-  "source_sha256": "34108e4ededc5a4d94cf8ec28b7c5b2dbe1ccb521d3efdbd11cb9da4c7d6ac3c",
+  "source_sha256": "a97955c2a0829b9cc65c6d423b566e22b6e18de98c538e75721e8996952850fb",
   "rung1": {
     "commands": [
       "laser verify graph.lsrk --lean",
@@ -15,13 +15,14 @@
       "laser build lib.lsrk --release --lean --target=native64",
       "laser build lib.lsrk --release --lean --target=wasm32"
     ],
-    "approved": 2946,
-    "total": 3219,
-    "residual": 273,
+    "approved": 3332,
+    "total": 3748,
+    "residual": 416,
     "production_join": {
-      "approved": 5685,
-      "total": 7043,
-      "sha256": "298b5beae716a2b78d0235b01606e76426da126dc45a06d64f4f5a338407afcb"
+      "approved": 7758,
+      "total": 10800,
+      "sha256": "fcca7f319443214295770be5bb9f4deecc80c533ebb507e98d07ae896fc1f9cd",
+      "fields_sha256": "b4e3fb2343ef568f42da406633c11483cf7e57ff561f53976cd3624907215d91"
     }
   },
   "rung2": {
@@ -32,10 +33,50 @@
       "laser build seedN.lsrk --release --lean --target=wasm32 + node oracle/wasm.js"
     ],
     "names": 44,
-    "passed": 364,
-    "queries": 320,
-    "wasm": 364,
+    "passed": 413,
+    "queries": 369,
+    "wasm": 413,
     "seeds": [
+      [
+        "b\"syntax-call-target\"",
+        "b\"syntax-call-targex\""
+      ],
+      [
+        "cs_in_rename_reply(edit a:, task: x, value: y)",
+        "cs_in_rename_reply(edit a:, task: x, value: 0)"
+      ],
+      [
+        "if depth>32:",
+        "if depth>=32:"
+      ],
+      [
+        "if found!=0: return cs_in_second(a:, x: found)",
+        "if found!=0: return 0"
+      ],
+      [
+        "if prior!=0: return prior",
+        "if prior!=0: return 0"
+      ],
+      [
+        "for i in 0..<cs_norm_len(a:, x: hygiene):",
+        "for i in 0..<0:"
+      ],
+      [
+        "i: 4), kind: 203, key:",
+        "i: 4), kind: 204, key:"
+      ],
+      [
+        "i: 2, v: cs_norm_get(a:, x: fill, i: 6)",
+        "i: 2, v: cs_norm_get(a:, x: current, i: 2)"
+      ],
+      [
+        "if op==0: cs_norm_push(edit a:, x: instances, value: x)",
+        "if op==99: cs_norm_push(edit a:, x: instances, value: x)"
+      ],
+      [
+        "i: 3, v: ex.instances",
+        "i: 3, v: ex.thunks"
+      ],
       [
         "dst[name.len]=35",
         "dst[name.len]=36"
@@ -146,7 +187,22 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "seed_count": 26
+    "native_publication_limit_cases": 21,
+    "seed_count": 36,
+    "generated_per_name_function": 1000000,
+    "diagnostics": {
+      "analyze-no-component": 2,
+      "syntax-call-target": 1,
+      "syntax-child-request-place": 4,
+      "syntax-child-request-state": 3,
+      "syntax-children-without-slot": 3,
+      "syntax-inline-depth": 5,
+      "syntax-missing-prop": 3,
+      "syntax-missing-provide": 2,
+      "syntax-no-slot": 1,
+      "syntax-resource-pages-for": 1,
+      "syntax-unknown-component": 3
+    }
   },
   "rung3": {
     "command": "cargo test --offline --locked -p contract-syntax -p contract-validate",
@@ -154,8 +210,10 @@
     "inline": 17,
     "observed_inline": [
       "inline::tests::a_forwarded_argument_shares_its_repeated_prop_reads",
+      "inline::tests::a_renamed_expression_let_preserves_call_heads_and_renames_value_references",
       "inline::tests::a_repeated_computed_prop_is_evaluated_once_per_binding",
       "inline::tests::a_shared_derive_is_evaluated_exactly_where_its_readers_evaluated_it",
+      "inline::tests::a_statement_let_is_renamed_apart_from_a_replacement_for_the_rest_of_its_block",
       "inline::tests::a_tab_panel_is_one_arm_in_both_expansions",
       "inline::tests::an_inject_read_twice_in_one_binding_is_evaluated_once",
       "inline::tests::calls_without_locals_keep_later_parameters_and_bindings_numbered",
@@ -165,7 +223,9 @@
       "inline::tests::prop_sharing_keeps_handlers_and_clock_readers_inline",
       "inline::tests::route_screens_and_their_subsections_refuse_visit_owned_pages",
       "inline::tests::seeded_a_match_builds_gates_only_for_arms_that_can_mount_an_instance",
-      "inline::tests::sharing_past_the_placement_budget_is_refused_not_dropped"
+      "inline::tests::shared_prop_reads_preserve_substitution_under_branches_and_binders",
+      "inline::tests::sharing_past_the_placement_budget_is_refused_not_dropped",
+      "inline::tests::substitution_never_captures_a_replacements_free_name"
     ],
     "bypass_outlet": "rejected",
     "dependent": 1,
@@ -182,31 +242,490 @@
       0,
       0
     ],
-    "inline_without_observed_call": [
-      "inline::tests::a_renamed_expression_let_preserves_call_heads_and_renames_value_references",
-      "inline::tests::a_statement_let_is_renamed_apart_from_a_replacement_for_the_rest_of_its_block",
-      "inline::tests::shared_prop_reads_preserve_substitution_under_branches_and_binders",
-      "inline::tests::substitution_never_captures_a_replacements_free_name"
-    ],
+    "bypass_expansion": "rejected",
+    "bypass_fill": "rejected",
+    "bypass_body": "rejected",
+    "bypass_owned": "rejected",
+    "bypass_subst_expr": "rejected",
+    "bypass_subst_stmt": "rejected",
+    "bypass_subst_call": "rejected",
+    "bypass_share_props": "rejected",
+    "adapter_sha256": "4ae0fa481b44e20e899480e6b041b056788f08b15927bffb7b2ccae148cace36",
+    "adapter_lean": "7925/11141 CheckIr sites approved by Lean, 3216 residual",
+    "inline_without_observed_call": [],
+    "observed_inline_ops": {
+      "inline::tests::a_forwarded_argument_shares_its_repeated_prop_reads": [
+        16,
+        17,
+        29,
+        31,
+        32,
+        34,
+        35,
+        36,
+        37,
+        43,
+        44,
+        47,
+        48,
+        49,
+        59,
+        60,
+        63,
+        65,
+        69,
+        70,
+        71,
+        74,
+        76,
+        80,
+        82,
+        83,
+        85,
+        86,
+        88,
+        92,
+        93,
+        96,
+        101,
+        107,
+        108,
+        110,
+        113,
+        114,
+        202,
+        203
+      ],
+      "inline::tests::a_renamed_expression_let_preserves_call_heads_and_renames_value_references": [
+        101
+      ],
+      "inline::tests::a_repeated_computed_prop_is_evaluated_once_per_binding": [
+        16,
+        17,
+        29,
+        31,
+        32,
+        34,
+        35,
+        36,
+        37,
+        43,
+        44,
+        47,
+        48,
+        49,
+        59,
+        60,
+        63,
+        65,
+        69,
+        70,
+        71,
+        74,
+        76,
+        80,
+        82,
+        83,
+        85,
+        86,
+        88,
+        92,
+        93,
+        96,
+        101,
+        107,
+        108,
+        110,
+        113,
+        114,
+        202,
+        203
+      ],
+      "inline::tests::a_shared_derive_is_evaluated_exactly_where_its_readers_evaluated_it": [
+        16,
+        108
+      ],
+      "inline::tests::a_statement_let_is_renamed_apart_from_a_replacement_for_the_rest_of_its_block": [
+        102
+      ],
+      "inline::tests::a_tab_panel_is_one_arm_in_both_expansions": [
+        16,
+        17,
+        29,
+        31,
+        32,
+        34,
+        35,
+        36,
+        37,
+        40,
+        43,
+        44,
+        45,
+        47,
+        48,
+        49,
+        56,
+        57,
+        58,
+        59,
+        60,
+        63,
+        65,
+        69,
+        70,
+        71,
+        74,
+        76,
+        80,
+        82,
+        83,
+        85,
+        86,
+        88,
+        92,
+        93,
+        96,
+        101,
+        107,
+        108,
+        110,
+        113,
+        114,
+        202,
+        203
+      ],
+      "inline::tests::an_inject_read_twice_in_one_binding_is_evaluated_once": [
+        16,
+        17,
+        29,
+        31,
+        32,
+        34,
+        35,
+        36,
+        37,
+        43,
+        44,
+        47,
+        48,
+        49,
+        59,
+        60,
+        63,
+        65,
+        69,
+        70,
+        71,
+        74,
+        76,
+        80,
+        82,
+        83,
+        85,
+        86,
+        87,
+        88,
+        92,
+        93,
+        101,
+        107,
+        108,
+        110,
+        113,
+        114,
+        202,
+        203
+      ],
+      "inline::tests::calls_without_locals_keep_later_parameters_and_bindings_numbered": [
+        16,
+        31,
+        110,
+        113
+      ],
+      "inline::tests::expansion_refuses_a_file_without_a_component": [
+        16,
+        31,
+        43,
+        110,
+        113
+      ],
+      "inline::tests::gated_device_fact_is_lifted_per_instance_and_hoisted_refreshes_rewrite": [
+        16,
+        17,
+        24,
+        25,
+        29,
+        31,
+        32,
+        35,
+        36,
+        37,
+        43,
+        44,
+        47,
+        48,
+        49,
+        59,
+        63,
+        65,
+        69,
+        70,
+        71,
+        74,
+        76,
+        80,
+        82,
+        83,
+        85,
+        86,
+        88,
+        92,
+        93,
+        96,
+        101,
+        103,
+        108,
+        110,
+        113,
+        114,
+        202,
+        203
+      ],
+      "inline::tests::paginated_child_binders_cannot_capture_parent_arguments": [
+        3,
+        16,
+        17,
+        24,
+        25,
+        29,
+        31,
+        32,
+        35,
+        36,
+        37,
+        43,
+        44,
+        47,
+        48,
+        49,
+        59,
+        63,
+        65,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        76,
+        80,
+        82,
+        83,
+        85,
+        86,
+        88,
+        92,
+        93,
+        96,
+        101,
+        102,
+        103,
+        108,
+        110,
+        113,
+        114,
+        202,
+        203
+      ],
+      "inline::tests::prop_sharing_keeps_handlers_and_clock_readers_inline": [
+        16,
+        17,
+        29,
+        31,
+        32,
+        34,
+        35,
+        36,
+        37,
+        43,
+        44,
+        47,
+        48,
+        49,
+        59,
+        60,
+        63,
+        65,
+        69,
+        70,
+        71,
+        74,
+        76,
+        80,
+        82,
+        83,
+        85,
+        86,
+        88,
+        92,
+        93,
+        96,
+        101,
+        107,
+        108,
+        110,
+        113,
+        114,
+        202,
+        203
+      ],
+      "inline::tests::route_screens_and_their_subsections_refuse_visit_owned_pages": [
+        16,
+        17,
+        29,
+        31,
+        32,
+        35,
+        36,
+        37,
+        43,
+        44,
+        47,
+        48,
+        49,
+        59,
+        63,
+        64,
+        65,
+        69,
+        70,
+        71,
+        74,
+        76,
+        80,
+        82,
+        83,
+        85,
+        86,
+        88,
+        92,
+        93,
+        96,
+        101,
+        108,
+        110,
+        113,
+        114,
+        202,
+        203
+      ],
+      "inline::tests::seeded_a_match_builds_gates_only_for_arms_that_can_mount_an_instance": [
+        16,
+        17,
+        29,
+        31,
+        32,
+        35,
+        36,
+        37,
+        43,
+        44,
+        47,
+        48,
+        49,
+        59,
+        63,
+        65,
+        69,
+        70,
+        71,
+        74,
+        76,
+        80,
+        82,
+        83,
+        85,
+        86,
+        88,
+        92,
+        93,
+        96,
+        101,
+        108,
+        110,
+        113,
+        114,
+        202,
+        203
+      ],
+      "inline::tests::shared_prop_reads_preserve_substitution_under_branches_and_binders": [
+        101,
+        107
+      ],
+      "inline::tests::sharing_past_the_placement_budget_is_refused_not_dropped": [
+        16,
+        17,
+        29,
+        31,
+        32,
+        34,
+        35,
+        36,
+        37,
+        43,
+        44,
+        47,
+        48,
+        49,
+        59,
+        60,
+        63,
+        65,
+        69,
+        70,
+        71,
+        74,
+        76,
+        80,
+        82,
+        83,
+        85,
+        86,
+        88,
+        92,
+        93,
+        96,
+        101,
+        107,
+        108,
+        110,
+        113,
+        114,
+        202,
+        203
+      ],
+      "inline::tests::substitution_never_captures_a_replacements_free_name": [
+        101
+      ]
+    },
     "observed_ops": [
       3,
       16,
       17,
-      23,
       24,
       25,
       29,
       31,
       32,
-      33,
       34,
       35,
       36,
       37,
-      39,
       40,
       43,
       44,
+      45,
       47,
       48,
       49,
@@ -224,7 +743,335 @@
       72,
       73,
       74,
-      76
-    ]
+      76,
+      80,
+      82,
+      83,
+      85,
+      86,
+      87,
+      88,
+      92,
+      93,
+      96,
+      101,
+      102,
+      103,
+      106,
+      107,
+      108,
+      110,
+      113,
+      114,
+      202,
+      203
+    ],
+    "entry_controls": {
+      "operations": 70,
+      "entries": 73,
+      "refused": 73,
+      "cases": {
+        "0-routes-collect_expr_idents": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "1-inline-device_fact": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "10-use_node-needs_rename": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "12-use_node-computed": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "14-use_node-split_slot_children": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "16-routes-normalize_stack_splits": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "17-routes-expand_outlets": [
+          "inline::tests::route_screens_and_their_subsections_refuse_visit_owned_pages",
+          0
+        ],
+        "18-routes-route_arm_match": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "19-routes-route_visits_expr": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "2-inline-reads_device": [
+          "inline::loan_checks::compare_entries",
+          1
+        ],
+        "20-routes-route_resource_lookup_expr": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "21-routes-zero_expr_for_type": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "22-owned-names": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "23-owned-early_states": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "24-owned-lift": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "25-owned-lift": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "29-inline-rename_nodes": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "3-owned-request_reads": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "30-inline-call_marked": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "30-inline-with_captures": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "31-inline-record_constructors": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "32-use_node-value_names": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "33-use_node-clock_readers": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "34-use_node-expr_mentions_free": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "34-use_node-share_instance_props": [
+          "inline::tests::a_forwarded_argument_shares_its_repeated_prop_reads",
+          0
+        ],
+        "35-inline-inline_nodes": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "36-inline-inline_nodes": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "37-inline-inline_nodes": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "39-inline-untyped_leaf": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "4-inline-attribute_values": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "40-inline-ascribe_use_args": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "43-inline-expand_prepared": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "44-inline-expand_prepared": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "45-inline-expand_selective_sites": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "47-use_node-prepare_use": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "48-use_node-prepare_use": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "49-use_node-prepare_use": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "5-inline-commands": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "56-vnext-inline_non_compiled_body_uses": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "57-vnext-inline_non_compiled_body_uses": [
+          "inline::tests::a_tab_panel_is_one_arm_in_both_expansions",
+          0
+        ],
+        "58-vnext-inline_non_compiled_body_uses": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "59-use_node-share_instance_props": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "6-routes-guard_root_resources": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "60-use_node-share_instance_props": [
+          "inline::tests::a_forwarded_argument_shares_its_repeated_prop_reads",
+          0
+        ],
+        "63-use_node-prepare_use": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "64-use_node-prepare_use": [
+          "inline::tests::route_screens_and_their_subsections_refuse_visit_owned_pages",
+          0
+        ],
+        "65-use_node-prepare_use": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "69-use_node-prepare_use": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "7-routes-has_settled_route_guards": [
+          "inline::loan_checks::compare_entries",
+          1
+        ],
+        "70-use_node-prepare_use": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "71-use_node-prepare_use": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "72-use_node-prepare_use": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "73-use_node-prepare_use": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "74-use_node-prepare_use": [
+          "inline::tests::an_inject_read_twice_in_one_binding_is_evaluated_once",
+          0
+        ],
+        "76-use_node-inline_use": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "8-inline-is_action": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "80-inline-expand_prepared": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "81-inline-component_actions": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "82-inline-expand_prepared": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "83-inline_loan-record": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "83-owned-lift": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "85-inline-expand_prepared": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "86-use_node-inline_use": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "87-inline-inline_fill": [
+          "inline::tests::an_inject_read_twice_in_one_binding_is_evaluated_once",
+          0
+        ],
+        "88-inline-nested": [
+          "inline::tests::an_inject_read_twice_in_one_binding_is_evaluated_once",
+          0
+        ],
+        "9-use_node-discarded_slots": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "92-use_node-prepare_use": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "93-use_node-share_instance_props": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "96-inline-rename_nodes": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "cs_hoisted": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "cs_in_publish": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "cs_in_read": [
+          "inline::loan_checks::compare_entries",
+          0
+        ],
+        "cs_lifted": [
+          "inline::loan_checks::compare_entries",
+          0
+        ]
+      }
+    }
+  },
+  "rust_lines": {
+    "contract/syntax/src/inline.rs": 1466,
+    "contract/syntax/src/inline/owned.rs": 297,
+    "contract/syntax/src/inline/routes.rs": 1180,
+    "contract/syntax/src/inline/tests.rs": 859,
+    "contract/syntax/src/inline/use_node.rs": 1166,
+    "contract/syntax/src/inline/vnext.rs": 505
   }
 }

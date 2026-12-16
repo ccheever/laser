@@ -64,8 +64,10 @@ fn ah_text_case(tag: u32,x,want: Slice[u8],edit st: Slice[u64],edit store: Slice
 		let n=ah_tier2_member(stack: x.read_u32_le(0),kind: as_u32(x[4]),name: x.tail(5),edit dst: store)
 		return n==as_i64(want.len) and store.eq_at(0,want)
 	if tag==8: return ah_tier2_text_invalidate_env(revision: scene_wide(b: x,i: 0))==scene_wide(b: want,i: 0)
+	if tag==9: return ah_text_link_case(x:,want:,edit store:)
 	return ah_text_guard(tag:,x:,want:)
 
+@export_abi
 pub fn test_ah_guard_misuse() -> bool:
 	var a: FixedArray[u32,2]=fixed_new()
 	if ah_jni_fallback(size: 0,edit metrics: a.as_mut_slice()): return false
@@ -85,11 +87,12 @@ fn ah_text_key(x,want: Slice[u8],edit store: Slice[u8]) -> bool:
 fn ah_text_fixed_case(x,want: Slice[u8]) -> bool:
 	facets fuel
 	var m: FixedArray[u32,3]=fixed_new()
-	if not ah_measure_fixed(text: x.tail(12),size: x.read_u32_le(0),line: x.read_u32_le(4),width: x.read_u32_le(8),edit output: m.as_mut_slice()): return false
+	if not ah_measure_fixed(text: x.tail(12),size: x.read_u32_le(0),line: x.read_u32_le(4),width: x.read_u32_le(8),arm64: false,edit output: m.as_mut_slice()): return false
 	for i in 0..<3:
 		if m[i]!=want.read_u32_le(4*i): return false
 	return true
 
+@export_abi
 pub fn test_ah_cache_ownership() -> bool:
 	facets fuel
 	var table: FixedArray[u32,40964]=fixed_new()
@@ -114,14 +117,15 @@ pub fn test_ah_cache_ownership() -> bool:
 	if table[2]!=2 or table[3]!=2 or table[1]!=1024: return false
 	return ah_measure_lookup(edit table: table.as_mut_slice(),bytes: store.as_slice(),key: key.as_slice(),edit output: result.as_mut_slice())==1 and result[0]==4095
 
+@export_abi
 pub fn test_ah_text_key_boundaries() -> bool:
 	facets fuel
 	var selected: FixedArray[u32,1]=fixed_new()
 	var s: FixedArray[u32,14]=fixed_new()
 	var dst: FixedArray[u8,33]=fixed_new()
 	var metrics: FixedArray[u32,3]=fixed_new()
-	if ah_measure_fixed(text: b"\xff",size: 0,line: 0,width: 0,edit output: metrics.as_mut_slice()): return false
-	if ah_measure_fixed(text: b"",size: 0,line: 0,width: 0,edit output: metrics.as_mut_slice().take_mut(2)): return false
+	if ah_measure_fixed(text: b"\xff",size: 0,line: 0,width: 0,arm64: false,edit output: metrics.as_mut_slice()): return false
+	if ah_measure_fixed(text: b"",size: 0,line: 0,width: 0,arm64: false,edit output: metrics.as_mut_slice().take_mut(2)): return false
 	s[4]=2
 	if ah_measure_measure_paragraph(text: b"",styles: s.as_slice().take(6),offer: 0,width: 7,edit key: dst.as_mut_slice(),edit selected: selected.as_mut_slice())!=-2: return false
 	if ah_measure_measure_paragraph(text: b"",styles: s.as_slice().take(7),offer: 1,width: 7,edit key: dst.as_mut_slice().take_mut(32),edit selected: selected.as_mut_slice())!=32: return false
@@ -148,6 +152,7 @@ fn ah_text_glyph_case(x,want: Slice[u8]) -> bool:
 	let got=ah_tier2_text_encode_glyph_lines_tail(whole: x[0]==1,revision: x[1]==1,rows: rows.as_slice().take(n),data: x.tail(10+n*4),edit cursor: cursor.as_mut_slice(),edit work: workspace.as_mut_slice(),edit dst: dst.as_mut_slice())
 	return got==as_i64(want.len-4) and cursor[0]==want.read_u32_le(0) and dst.as_slice().eq_at(0,want.tail(4))
 
+@export_abi
 pub fn test_ah_text_members() -> bool:
 	facets fuel
 	var dst: FixedArray[u8,12]=fixed_new()
@@ -163,6 +168,7 @@ pub fn test_ah_text_members() -> bool:
 		if k==5 and (size!=10 or not dst.as_slice().eq_at(0,b"sans-serif")): return false
 	return true
 
+@export_abi
 pub fn test_ah_cache_small_loans() -> bool:
 	facets fuel
 	var t: FixedArray[u32,40964]=fixed_new()
@@ -194,6 +200,7 @@ pub fn test_ah_cache_small_loans() -> bool:
 	if ah_text_rebase(t: 0xfffffbfe)!=0 or ah_text_rebase(t: 0xfffffbff)!=0 or ah_text_rebase(t: 0xfffffc00)!=1: return false
 	return t[0]==1 and t[1]==1 and t[8200]==1
 
+@export_abi
 pub fn test_ah_cache_collision_and_recent() -> bool:
 	facets fuel
 	var t: FixedArray[u32,40964]=fixed_new()
@@ -213,6 +220,7 @@ pub fn test_ah_cache_collision_and_recent() -> bool:
 	ah_text_evict(edit table: t.as_mut_slice(),edit bytes: b.as_mut_slice())
 	return t[2]==0 and t[3]==0
 
+@export_abi
 pub fn test_ah_text_tail_refusals() -> bool:
 	facets fuel
 	var rows: FixedArray[u32,10]=fixed_new()
@@ -241,14 +249,31 @@ pub fn test_ah_text_tail_refusals() -> bool:
 	if ah_tier2_text_encode_glyph_lines_tail(whole: true,revision: true,rows: rows.as_slice().take(0),data: b"",edit cursor: cursor.as_mut_slice(),edit work: scratch.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
 	return cursor[0]==0
 
+@export_abi
 pub fn test_ah_text_zero_width() -> bool:
 	facets fuel
 	var m: FixedArray[u32,3]=fixed_new()
-	if not ah_measure_fixed(text: b"word",size: 0x41200000,line: 0,width: 0x80000000,edit output: m.as_mut_slice()): return false
+	if not ah_measure_fixed(text: b"word",size: 0x41200000,line: 0,width: 0x80000000,arm64: false,edit output: m.as_mut_slice()): return false
 	if m[0]!=0 or m[1]!=0x41480000: return false
-	if not ah_measure_fixed(text: b"",size: 0xc0000000,line: 0,width: 0,edit output: m.as_mut_slice()): return false
-	return m[0]==0
+	if not ah_measure_fixed(text:b"word",size:0x41200000,line:0,width:0x80000000,arm64:true,edit output:m.as_mut_slice()): return false
+	if m[0]!=0: return false
+	if not ah_measure_fixed(text: b"",size: 0xc0000000,line: 0,width: 0,arm64: false,edit output: m.as_mut_slice()): return false
+	if m[0]!=0: return false
+	if not ah_measure_fixed(text:b"",size:0xc0000000,line:0,width:0,arm64:true,edit output:m.as_mut_slice()): return false
+	if m[0]!=0x80000000: return false
+	if not ah_measure_fixed(text:b"",size:0xc0000000,line:0,width:0xc0000000,arm64:true,edit output:m.as_mut_slice()): return false
+	if m[0]!=0x80000000: return false
+	for i in 0..<4:
+		let left=i<<31
+		let right=(i>>1)<<31
+		if ah_measure_zero(left:,right:,minimum:true,arm64:false)!=right: return false
+		if ah_measure_zero(left:,right:,minimum:false,arm64:false)!=right: return false
+		let a=ah_measure_zero(left:,right:,minimum:true,arm64:true)
+		let b=ah_measure_zero(left:,right:,minimum:false,arm64:true)
+		if (a!=0)!=(i!=0) or (b!=0)!=(i==3): return false
+	return true
 
+@export_abi
 pub fn test_ah_text_face_reset() -> bool:
 	facets fuel
 	var r: FixedArray[u32,10]=fixed_new()
@@ -265,13 +290,14 @@ pub fn test_ah_text_face_reset() -> bool:
 	if ah_tier2_text_encode_glyph_lines_tail(whole: false,revision: true,rows: r.as_slice(),data: b"",edit cursor: cursor.as_mut_slice(),edit work: work.as_mut_slice(),edit dst: dst.as_mut_slice())!=20: return false
 	return cursor[0]==1 and dst.as_slice().read_u32_le(16)==37
 
+@export_abi
 pub fn test_ah_text_empty_and_nonfinite() -> bool:
 	facets fuel
 	if ah_text_units(text: b"\xef\xbf\xbf",utf16: true)!=1: return false
 	if ah_text_units(text: b"\xf0\x90\x80\x80",utf16: true)!=2: return false
 	var m: FixedArray[u32,3]=fixed_new()
-	if not ah_measure_fixed(text: b"x",size: 0x41200000,line: 0,width: 0xff800000,edit output: m.as_mut_slice()) or m[0]!=0x40b00000: return false
-	if not ah_measure_fixed(text: b"x",size: 0x41200000,line: 0,width: 0x7fc00000,edit output: m.as_mut_slice()) or m[0]!=0x40b00000: return false
+	if not ah_measure_fixed(text: b"x",size: 0x41200000,line: 0,width: 0xff800000,arm64: false,edit output: m.as_mut_slice()) or m[0]!=0x40b00000: return false
+	if not ah_measure_fixed(text: b"x",size: 0x41200000,line: 0,width: 0x7fc00000,arm64: false,edit output: m.as_mut_slice()) or m[0]!=0x40b00000: return false
 	var s: FixedArray[u32,14]=fixed_new()
 	var dst: FixedArray[u8,48]=fixed_new()
 	var choice: FixedArray[u32,1]=fixed_new()
@@ -282,6 +308,7 @@ pub fn test_ah_text_empty_and_nonfinite() -> bool:
 	if ah_measure_measure_paragraph(text: b"",styles: s.as_slice(),offer: 0,width: 0,edit key: dst.as_mut_slice(),edit selected: choice.as_mut_slice())!=32: return false
 	return dst[32]==81 and choice[0]==1
 
+@export_abi
 pub fn test_ah_text_seen_wrap() -> bool:
 	facets fuel
 	var rows: FixedArray[u32,20]=fixed_new()
@@ -299,3 +326,67 @@ pub fn test_ah_text_seen_wrap() -> bool:
 	if n!=43 or dst.as_slice().read_u32_le(8)!=3: return false
 	if dst.as_slice().read_u32_le(4)!=0 or dst.as_slice().read_u32_le(39)!=0: return false
 	return workspace[12]==1 and workspace[4]==6 and workspace[5]==11
+
+fn ah_text_link_case(x,want: Slice[u8],edit store: Slice[u8]) -> bool:
+	facets fuel
+	if x.len!=3 or want.len==0: return false
+	let start=ah_tier_boot(op:0,ok:true)
+	if start!=1: return false
+	let link=ah_tier_boot(op:start,ok:x[0]!=0)
+	if link==4: return want[0]==0 and want.len==16 and want.eq_at(1,b"unreadable plan")
+	if link!=2: return false
+	var op=ah_tier_jni(op:0,ok:true)
+	var i: u32=0
+	while op!=0 and op!=6:
+		if i>=want.len or as_u32(want[i])!=op: return false
+		i+=1
+		var ok=true
+		if op==2: ok=x[1]!=0
+		if op==3 or op==4: ok=x[2]!=0
+		op=ah_tier_jni(op:,ok:)
+	if i>=want.len or want[i]!=0: return false
+	let next=ah_tier_boot(op:link,ok:op==6)
+	if next==3: return want.len==i+1
+	if next!=5: return false
+	let n=ah_tier_error(edit dst:store)
+	return n==as_i64(want.len-i-1) and store.eq_at(0,want.tail(i+1))
+
+@export_abi
+pub fn test_ah_tier_boot_states() -> bool:
+	facets fuel
+	var msg: FixedArray[u8,53]=fixed_new()
+	var small: FixedArray[u8,52]=fixed_new()
+	if ah_tier_error(edit dst:small.as_mut_slice())!=-1: return false
+	if ah_tier_error(edit dst:msg.as_mut_slice())!=53: return false
+	for i in 0..<4:
+		let plan=i>=2
+		let product=i%2==1
+		if ah_tier_attach(op:0,plan:,product:)!=1: return false
+		var final: u32=4
+		if product: final=3
+		var then=final
+		if plan: then=2
+		if ah_tier_attach(op:1,plan:,product:)!=then: return false
+		if ah_tier_attach(op:2,plan:,product:)!=final: return false
+		if ah_tier_attach(op:final,plan:,product:)!=0: return false
+		if ah_measure_runs(inline_text:true,count:i)!=i: return false
+		let n=ah_measure_runs(inline_text:false,count:i)
+		if i==0 and n!=0: return false
+		if i>0 and n!=1: return false
+		if ah_tier_register(members:i)!=(i!=0): return false
+		if ah_tier_remove(table:i,glyphs:1)!=(i==1): return false
+	return ah_tier_remove(table:0,glyphs:0) and ah_tier_register(members:0xffffffff)
+
+@export_abi
+pub fn test_ah_tier_stale_completions() -> bool:
+	facets fuel
+	for i in 0..<2:
+		let ok=i!=0
+		if ah_tier_jni(op:0,ok:)!=1 or ah_tier_jni(op:1,ok:)!=2: return false
+		if ah_tier_jni(op:3,ok:)!=4 or ah_tier_jni(op:5,ok:)!=6: return false
+		if ah_tier_boot(op:0,ok:)!=1: return false
+		for op in 3..<9:
+			if ah_tier_boot(op:,ok:)!=0: return false
+			if op>=6 and ah_tier_jni(op:,ok:)!=0: return false
+			if ah_tier_attach(op:,plan:ok,product:ok)!=0: return false
+	return true

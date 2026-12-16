@@ -1,7 +1,7 @@
 use super::{run, text, Doc};
 use contract_syntax::{Expanded, File, PropertyDecl};
 pub fn check_suggestions(e: &Expanded, f: &File, ps: &[PropertyDecl]) -> Vec<SuggestionCheck> {
-    let mut d = Doc::expanded(f, e);
+    let mut d = Doc::supplied(f, e);
     d.add_properties(ps);
     let data = run(22, &d);
     let mut b = &data[..];

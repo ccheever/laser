@@ -1,9 +1,0 @@
-file	line	class	was	became	result	seconds	source
-vm.lsrk	36	1	f.kind==3 and branch	true	refused	3	if f.kind==3 and branch:
-vm.lsrk	71	1	stack.at(m.sp)==0	true	refused	4	if stack.at(m.sp)==0:
-vm.lsrk	94	1	false	true	refused	4	if total>=s.len: return false
-vm.lsrk	124	1	==	!=	refused	4	if m.sp==0: return false
-vm.lsrk	149	1	true	false	refused	3	return true
-vm.lsrk	155	1	op==63 or op==64	false	refused	3	if op==63 or op==64:
-vm.lsrk	169	1	or	and	refused	4	if op==65 or op==66:
-vm.lsrk	202	1	m.fuel==0	true	refused	3	if m.fuel==0: return 7

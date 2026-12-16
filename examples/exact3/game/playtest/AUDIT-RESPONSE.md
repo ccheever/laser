@@ -1,3 +1,101 @@
+# Playtest response to the audit at aa4e82d684
+
+The reviewer found two failures in the check. The shipped adapter
+agreed with Rust on the reviewer's inputs. The previous response and
+measurements below describe the older revision.
+
+## F1 — check stopped on changed imports
+
+I updated the 18 base copies from snapshot 007 and checked all 243
+vendored files byte for byte. Twelve game files changed, including
+the five named id-pass files and replay/types.lsrk. The remaining six
+are unjoined copies from core and id-pass. [The join](oracle/library.py)
+resolves each imported public record against its own sibling before
+flattening. The refreshed production and guard joins were identical
+to their predecessors before the queue change. A change to a selected
+definition still fails the sibling comparison. The check now gets
+past vendor verification against the actual siblings in an unmodified
+archive, without replacing them with older copies.
+
+## F2 — a checked buffer could be discarded
+
+The old fallback changed a returned length. The unpacker's assertion
+could fail before the caller saw any K data. I temporarily lowered
+actionability to partial at rung 2. The new [probe](oracle/outputs.py)
+changes two payload words without touching the length, flags, row
+indices or shape. For the first entity, the left edge changes from
+10 to 7 and the action point moves from (20, 20) to (19, 20).
+The public click must return the new point. The observation JSON must
+show both changes and the second entity must stay unchanged.
+
+[The driver](oracle/consumer.rs) and [answer pairs](oracle/effects.json)
+cover 82 public replies across all 81 required bindings. The original
+Rust run and unchanged mixed run must both match the first reply.
+Only the specified second reply passes after a change. Panics, test
+failures, missed markers and unrelated differences all fail. Each
+case also returns the original Rust answer after calling the mixed
+implementation. The comparison must reject that answer. Separate
+skip tests still exercise the original Cargo cases and supplemental
+wire case. The two existing quote controls remain.
+
+A second adapter build executes the original resolve and group bodies
+after unpacking the K rows. Both controls reject this fallback. I
+also supplied this seed as the main adapter in a scratch run of
+`check_outputs`. It recorded the call and change marker, then stopped
+at `unused K outputs: pt_owners`. This is the reason for restoring
+actionability to complete at rung 3. The controls cover a result per
+binding and both owner paths. They do not prove all output fields
+at all 99 call sites.
+
+## Other observations
+
+- **M5.** The previous generator caught the raw U+001F change.
+  [The fixed suite](oracle/replay.lsrk) now rejects the raw character
+  in a standalone string and a checkpoint name, accepts its escaped
+  form and accepts the adjacent legal space. Changing the comparison
+  to less than 31 fails `test_pt_parse_control_boundary`.
+- **Event storage.** [The queue](queue.lsrk) keeps at most 512 rows
+  with at most 65,536 inline name bytes each. A larger name uses an
+  immutable Rust string in a slot selected and retired by K. The
+  adapter passes the full length in u64. Stop matching stores one
+  hit per distinct requested key, bounded by the predicate table.
+  Tests compare real 65,535, 65,536 and 65,537 byte events with Rust.
+  A K test supplies a simulated 2^32 length and checks slot wrap,
+  matching, drain and refusal without allocating 4 GiB. The session
+  remains partial. The encoded predicates still require a u32 loan.
+- **Targets.** This run used Linux x86-64. K replays both signed-zero
+  profiles and compares 256 combinations to optimized host Rust.
+  There was no live AArch64 Rust or Darwin run here. The earlier
+  reviewer's Darwin results below belong to that earlier revision.
+- **Other limits.** Very large custom gesture plans and private parser
+  workspaces still require representable K slices. The audit found
+  no divergent answer on the cases it ran. The four partial sources
+  and Rust namespace are identified in [coverage.csv](coverage.csv).
+
+## Mutation evidence
+
+The changed parser and queue cases each refused all 40 final faults
+in the fast stage and all 19 named changes across the two files.
+The first queue run missed a stricter size precondition. The fixed
+case now lends exactly as many bytes as the predicate table uses.
+[The receipt](oracle/sweeps.json) distinguishes fresh runs from
+20 retained module samples and 188 retained named changes. The
+combined records contain 869 refusals and four documented equivalents
+among 873 sampled changes. The main check verifies the inputs and
+records instead of resampling unchanged files.
+
+## Clean reproduction
+
+The [check](evidence.json) passed from git archive 81187e0304 with
+fresh build and cache directories. The run matched 10,010,000
+generated calls, passed 143 replay cases and two guards on native
+and Wasm, and passed all 19 playtest and 16 Drift tests. The
+[standalone builds](oracle/standalone.json) ran without a Rust
+tree. Neither run altered the archive. See [research.md](research.md)
+for full counts, limits and paired timings.
+
+---
+
 # Playtest response to the audit of d2b7df027
 
 The Darwin reviewer confirmed the six complete sources, four partial

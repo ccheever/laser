@@ -1,0 +1,18 @@
+pub fn test_lo_storage_short_fields() -> bool:
+	var fields: FixedArray[LoSpan,2]=fixed_new()
+	let end=lo_storage_fields(src: b"a", at: 0, count: 1, edit fields: fields.as_mut_slice())
+	if end!=1 or fields[0].count!=0: return false
+	var name: FixedArray[u8,21]=fixed_new()
+	let lock=lo_storage_route(index: 1, root: b"/g", cache: b"", target: b"", build: b"", edit dst: name.as_mut_slice())
+	return lock==21 and name.as_slice().eq_at(0,b"\x00/g/exact-hourly.lock")
+
+pub fn test_lo_storage_exact_report() -> bool:
+	var s: FixedArray[u64,64]=fixed_new()
+	var h: FixedArray[u64,5]=fixed_new()
+	var d: FixedArray[u8,4]=fixed_new()
+	s[0]=20
+	s[4]=55
+	s[8]=2
+	s[19]=1
+	let size=lo_storage_report(s: s.as_slice(), listing: b"ab", edit header: h.as_mut_slice(), edit dst: d.as_mut_slice())
+	return size==4 and h[0]==4 and d.as_slice().eq_at(0,b"7ab\x00")

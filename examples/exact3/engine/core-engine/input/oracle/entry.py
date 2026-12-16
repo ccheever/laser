@@ -15,11 +15,23 @@ def entries(code,tree):
                 if '.'+method+'(' in installed:
                     yield owner,method
 
+SCALAR_ZERO={'bool':'false','f64':'0.0','f32':'0.0'}
+
+def record_literal(source,name):
+    """A record answer with every field one. An all-zero record can be a real
+    answer (ce_headers_clear returns one), so it would not be a fault."""
+    m=re.search(rf'(?m)^(?:pub )?record {name}:\n((?:\t\w+: *\w+\n)+)',source)
+    assert m,name
+    one={'bool':'true','f64':'1.0','f32':'1.0'}
+    fields=re.findall(r'\t(\w+): *(\w+)',m[1])
+    return name+'('+','.join(f'{f}:{one.get(t,"1")}' for f,t in fields)+')'
+
 def altered(source,name,owner):
     indent='\t' if owner else ''
     pattern=rf'(?m)^({indent}(?:pub )?fn {name}\(.*?\) -> (\w+):\n)(?:{indent}\t.*\n)+'
     def stub(m):
-        zero={'bool':'false','f64':'0.0'}.get(m[2],'0')
+        scalar=m[2] in SCALAR_ZERO or re.fullmatch(r'[ui](8|16|32|64)',m[2])
+        zero=SCALAR_ZERO.get(m[2],'0') if scalar else record_literal(source,m[2])
         return m[1]+indent+'\treturn '+zero+'\n'
     result,n=re.subn(pattern,stub,source)
     assert n==1,(name,n)

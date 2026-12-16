@@ -1,0 +1,121 @@
+// The parser can reject a declaration or a member, never a field or local.
+@export_abi
+pub fn cli_symbol_hides(p: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if p.len<28: return -2
+	let h=CliShadow(name: p.read_u32_le(0), component: p.read_u32_le(4), site: p.read_u32_le(8))
+	let source=p.read_u32_le(12)
+	let kind=p.read_u32_le(16)
+	let name=p.read_u32_le(20)
+	let component=p.read_u32_le(24)
+	if not cli_sym_valid(p:, id: h.name) or not cli_sym_valid(p:, id: name) or not cli_sym_valid(p:, id: kind): return -2
+	if h.component!=CLI_SYM_NONE and not cli_sym_valid(p:, id: h.component): return -2
+	if component!=CLI_SYM_NONE and not cli_sym_valid(p:, id: component): return -2
+	var hide=cli_sym_equal(p:, a: h.name, b: name) and cli_sym_equal(p:, a: h.component, b: component)
+	if h.component==CLI_SYM_NONE and h.site!=CLI_SYM_NONE and h.site!=source: hide=false
+	if cli_sym_key(p:, id: kind, key: b"local") or cli_sym_key(p:, id: kind, key: b"parameter"): hide=false
+	if cli_sym_key(p:, id: kind, key: b"field") or cli_sym_key(p:, id: kind, key: b"id"): hide=false
+	if cli_sym_key(p:, id: kind, key: b"testId") or cli_sym_key(p:, id: kind, key: b"provide"): hide=false
+	if dst.len==0: return -1
+	dst[0]=48
+	if hide: dst[0]=49
+	return 1
+
+// An expanded component identity ends in the authored spelling after '#'.
+fn cli_sym_written(p: Slice[u8], name, identity, expected: u32) -> bool:
+	facets fuel
+	if identity!=CLI_SYM_NONE:
+		let s=p.tail(identity+4).take(p.read_u32_le(identity))
+		var j=s.len
+		while j!=0:
+			j-=1
+			if s[j]==35: return cli_sym_key(p:, id: expected, key: s.tail(j+1))
+	return cli_sym_equal(p:, a: name, b: expected)
+
+// Select components for one refused member. Use all namesakes only when
+// none of them still has a member whose span points into this source.
+@export_abi
+pub fn cli_symbol_shadows(p: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if p.len<12: return -2
+	let source=p.read_u32_le(0)
+	let written=p.read_u32_le(4)
+	let count=p.read_u32_le(8)
+	if written==CLI_SYM_NONE:
+		if dst.len==0: return -1
+		dst[0]=45
+		return 1
+	if not cli_sym_valid(p:, id: written): return -2
+	if count>dst.len: return -1
+	var any=false
+	var at: u32=12
+	for i in 0..<count:
+		if p.len-at<16: return -2
+		let name=p.read_u32_le(at)
+		let identity=p.read_u32_le(at+4)
+		var held=p.read_u32_le(at+8)==source
+		let n=p.read_u32_le(at+12)
+		at+=16
+		if n>(p.len-at)/4: return -2
+		for j in 0..<n:
+			if p.read_u32_le(at+j*4)==source: held=true
+		at+=n*4
+		if not cli_sym_valid(p:, id: name): return -2
+		if identity!=CLI_SYM_NONE and not cli_sym_valid(p:, id: identity): return -2
+		dst[i]=48
+		if cli_sym_written(p:, name:, identity:, expected: written):
+			dst[i]=49
+			if held:
+				dst[i]=50
+				any=true
+	for i in 0..<count:
+		if dst[i]==49 and any: dst[i]=48
+		if dst[i]==50: dst[i]=49
+	return as_i64(count)
+
+// A retry removes the last preceding declaration in the same source.
+// Rows are in shape, function, data order. A later equal key wins.
+@export_abi
+pub fn cli_symbol_declared(p: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if p.len<20: return -2
+	let error=cli_sym_span(p:, at: 0)
+	let count=p.read_u32_le(16)
+	if count>(p.len-20)/16: return -2
+	var found=CLI_SYM_NONE
+	var line: u32=0
+	var col: u32=0
+	for i in 0..<count:
+		let span=cli_sym_span(p:, at: 20+i*16)
+		if span.source_id!=error.source_id: continue
+		if span.line>error.line or (span.line==error.line and span.col>error.col): continue
+		if span.line<line or (span.line==line and span.col<col): continue
+		found=i
+		line=span.line
+		col=span.col
+	if found==CLI_SYM_NONE: return 0
+	return base_digits(bits: as_u64(found), is_signed: false, edit dst:)
+
+// Raw path keys are OS bytes. The owner supplies normalized path components
+// and the extension separately, so non-Unicode filenames retain their identity.
+@export_abi
+pub fn cli_symbol_file_by_file(p: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if p.len<4: return -2
+	let count=p.read_u32_le(0)
+	if count>(p.len-4)/8: return -2
+	if count>dst.len: return -1
+	for i in 0..<count:
+		let id=p.read_u32_le(4+8*i)
+		let ext=p.read_u32_le(8+8*i)
+		if not cli_sym_fits(p:, id:): return -2
+		if ext!=CLI_SYM_NONE and not cli_sym_fits(p:, id: ext): return -2
+		dst[i]=48
+		if cli_sym_key(p:, id: ext, key: b"json"): continue
+		var duplicate=false
+		for j in 0..<i:
+			if cli_sym_equal(p:, a: id, b: p.read_u32_le(4+8*j)):
+				duplicate=true
+				break
+		if not duplicate: dst[i]=49
+	return as_i64(count)

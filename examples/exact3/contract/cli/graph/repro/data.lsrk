@@ -1,0 +1,13 @@
+// Return the sole runtime import from the OXC comment-boundary case.
+// Pass false to copy the input. Pass true for the expected observation.
+pub fn cli_graph_repro_data(expected: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let input=b"const note = \"/*\";\nimport { rows } from \"@exact/ledger\";\nconst end = \"*/\";\n"
+	let answer=b"@exact/ledger"
+	if expected:
+		if dst.len<answer.len: return -1
+		for i in 0..<answer.len: dst[i]=answer[i]
+		return as_i64(answer.len)
+	if dst.len<input.len: return -1
+	for i in 0..<input.len: dst[i]=input[i]
+	return as_i64(input.len)

@@ -40,22 +40,22 @@
   "modules": {
     "adjacent": {
       "files": {
-        "shared/adjacent.lsrk": "53bba54a86520561d6f005ff865cf02d73f9fd301a01f5afb26dd10550685929",
-        "shared/check_adjacent.lsrk": "acf6790fff7c179d96cc0e35adc10ac0eb553777ea626e0d25129a3b41fa18d7"
+        "shared/adjacent.lsrk": "72e64f7481e87bc6c5cda0635c1f3c6629895bd035538a6ad2bd31c8dfbf4031",
+        "shared/check_adjacent.lsrk": "4c7d32ed326a9b92dd31e59da1412f2a96b9b79a0bb2e59a7c0daba303b51b15"
       },
-      "tests": 3,
+      "tests": 4,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
       "native64": {
-        "approved": 12,
-        "residual": 0
+        "approved": 15,
+        "residual": 1
       },
       "wasm32": {
-        "approved": 12,
-        "residual": 0
+        "approved": 15,
+        "residual": 1
       },
       "refused_preconditions": [
         "owner",

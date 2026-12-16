@@ -1,5 +1,5 @@
 seam	kind	rows waiting	lines waiting	state
-looks::Buffer<L> / Erased	payload	game/core/src/looks.rs,game/core/src/present.rs,game/core/src/present/publish.rs,game/core/src/publish.rs,game/core/src/sim/presentation.rs,game/core/src/tests/present_prepare.rs,game/core/src/tests/scope_turns.rs,game/core/src/view.rs,game/core/tests/dense/twins.rs,game/core/tests/poison.rs,game/core/tests/present_fixes.rs	6898	published
+looks::Buffer<L> / Erased	payload	game/core/src/looks.rs,game/core/src/present.rs,game/core/src/present/publish.rs,game/core/src/publish.rs,game/core/src/sim/presentation.rs,game/core/src/tests/present_prepare.rs,game/core/src/tests/scope_turns.rs,game/core/src/view.rs,game/core/tests/poison.rs,game/core/tests/present_fixes.rs	6725	published
 game_core::Owner	payload	game/render-core/src/order.rs,game/render-core/src/poses.rs,game/render-core/src/producer/sync.rs,game/render-core/src/records.rs,game/render-core/src/records/seams.rs,game/render-core/src/renderer.rs,game/render-core/src/renderer/pose_map.rs,game/render-core/src/renderer/sync.rs,game/render-core/src/renderer/world.rs,game/render-core/src/report.rs,game/render-core/src/rows.rs,game/render-core/src/spatial.rs,game/render-core/src/spatial/store.rs	6010	published
 game/data::Shape / About / Wire	object	game/core/src/authoring.rs,game/core/src/hier.rs,game/core/src/publish.rs,game/core/src/registry.rs,game/core/src/save.rs,game/core/src/save/migration.rs,game/core/tests/data.rs,game/core/tests/declarations.rs	5588	published
 looks::LookValue::boxed / empty / clear	callback	game/core/src/looks.rs,game/core/src/present.rs,game/core/src/present/publish.rs,game/core/src/sim/presentation.rs,game/core/src/tests/present_prepare.rs,game/core/src/view.rs,game/core/tests/poison.rs	5320	published
@@ -8,77 +8,82 @@ resources::Slot.value / AnyResource	payload	game/core/src/checkpoints.rs,game/co
 looks::Declaration / Resolved	storage	game/core/src/looks.rs,game/core/src/present.rs,game/core/src/present/publish.rs,game/core/src/tests/scope_turns.rs,game/core/src/view.rs,game/core/tests/present_fixes.rs	4522	published
 sim::Calls.registration / args_shape	callback	game/core/src/authoring.rs,game/core/src/registry.rs,game/core/src/save.rs,game/core/src/save/migration.rs,game/core/src/sim.rs	4449	published
 sim::QueuedArgs / Args	payload	game/core/src/checkpoints.rs,game/core/src/content.rs,game/core/src/save.rs,game/core/src/sim.rs,game/core/tests/edges.rs,game/core/tests/poison.rs	4437	published
-registry::ColumnEntry.rebuild	callback	game/core/src/registry.rs,game/core/src/save.rs,game/core/src/sim.rs,game/core/tests/dense.rs,game/core/tests/edges.rs	4422	published
-game/derive::Data derive	callback	game/core/src/authoring.rs,game/core/src/hier.rs,game/core/src/input.rs,game/core/src/outbox.rs,game/core/src/registry.rs,game/core/src/sim/types.rs	4212	open
+input::Pending borrowed directory	storage	game/core/src/checkpoints.rs,game/core/src/input.rs,game/core/src/save.rs,game/core/src/save/migration.rs,game/core/src/sim.rs	4247	published
+game/derive::Data derive	callback	game/core/src/authoring.rs,game/core/src/hier.rs,game/core/src/input.rs,game/core/src/outbox.rs,game/core/src/registry.rs,game/core/src/sim/types.rs	4212	published
 game/store::PreparedMap<K,V>	map	game/core/src/looks.rs,game/core/src/present.rs,game/core/src/present/publish.rs,game/core/src/present/scopes.rs,game/core/src/tests/present_prepare.rs,game/core/src/tests/scope_turns.rs	4197	published
 game/data::Data::encode / decode	callback	game/core/src/hier.rs,game/core/src/look_rows.rs,game/core/src/outbox.rs,game/core/src/registry.rs,game/core/src/resources.rs,game/core/src/save.rs,game/core/tests/data.rs	4187	published
 sim::Calls.present / view	callback	game/core/src/present.rs,game/core/src/sim.rs,game/core/src/sim/presentation.rs,game/core/src/view.rs,game/core/tests/poison.rs,game/core/tests/present_fixes.rs	4157	published
-sim::Calls.setup / tick	callback	game/core/src/content.rs,game/core/src/sim.rs,game/core/tests/dense.rs,game/core/tests/dense/twins.rs,game/core/tests/edges.rs,game/core/tests/poison.rs,game/core/tests/scratch.rs	4067	published
 input::Pending / InputEvent	storage	game/core/src/input.rs,game/core/src/save.rs,game/core/src/sim.rs,game/core/tests/edges.rs	4057	published
 game_core::Sim	object	game/render-core/src/frame.rs,game/render-core/src/frame/report.rs,game/render-core/src/producer/sync.rs,game/render-core/src/renderer.rs,game/render-core/src/renderer/sync.rs,game/render-core/src/renderer/world.rs,game/render-core/src/report.rs	3967	published
 game_core::Camera	payload	game/render-core/src/buffers.rs,game/render-core/src/frame.rs,game/render-core/src/frame/report.rs,game/render-core/src/pixel.rs,game/render-core/src/renderer.rs,game/render-core/src/renderer/sync.rs,game/render-core/src/renderer/world.rs	3966	published
+registry::ColumnEntry.rebuild	callback	game/core/src/registry.rs,game/core/src/save.rs,game/core/src/sim.rs,game/core/tests/edges.rs	3892	published
 sim::DecodeArgs / EncodeArgs	callback	game/core/src/content.rs,game/core/src/save.rs,game/core/src/sim.rs,game/core/tests/data.rs,game/core/tests/edges.rs	3842	published
 looks::LookValue::as_any	callback	game/core/src/looks.rs,game/core/src/present.rs,game/core/src/publish.rs,game/core/src/view.rs	3734	published
 looks::Owner::Instance key	payload	game/core/src/looks.rs,game/core/src/present.rs,game/core/src/view.rs,game/core/tests/present_fixes.rs	3723	published
-game/store::Capture / Column	storage	game/core/src/checkpoints.rs,game/core/src/hier.rs,game/core/src/save.rs,game/core/tests/cow_paging_020.rs,game/core/tests/declarations.rs,game/core/tests/dense.rs,game/core/tests/miri.rs	3489	published
-game/store::Staged / Kind	storage	game/core/src/registry.rs,game/core/src/save.rs,game/core/src/staged.rs,game/core/src/world.rs,game/core/tests/data.rs,game/core/tests/dense.rs	3359	published
+looks::Owner::Instance segmented key	payload	game/core/src/looks.rs,game/core/src/present.rs,game/core/src/sim/presentation.rs,game/core/src/view.rs	3383	published
 registry::Capability / Make	object	game/core/src/checkpoints.rs,game/core/src/registry.rs,game/core/src/save.rs,game/core/src/world.rs,game/core/tests/poison.rs	3315	published
 registry::Look::until	callback	game/core/src/looks.rs,game/core/src/present.rs,game/core/src/present/publish.rs,game/core/src/tests/present_prepare.rs	3315	published
 registry::Boundary	callback	game/core/src/registry.rs,game/core/src/save.rs,game/core/src/sim.rs,game/core/src/world.rs	3262	published
 present::Scopes proof snapshot	object	game/core/src/present.rs,game/core/src/present/driver.rs,game/core/src/sim/presentation.rs,game/core/src/tests/present_prepare.rs,game/core/tests/poison.rs,game/core/tests/present_fixes.rs	3212	published
+sim::Calls.setup / tick	callback	game/core/src/content.rs,game/core/src/sim.rs,game/core/tests/edges.rs,game/core/tests/poison.rs	3187	published
 game_core::LookChange	payload	game/render-core/src/producer.rs,game/render-core/src/producer/sync.rs,game/render-core/src/renderer.rs,game/render-core/src/renderer/sync.rs,game/render-core/src/renderer/world.rs,game/render-core/src/rows.rs	3137	published
 registry::Capability::save / load	callback	game/core/src/registry.rs,game/core/src/save.rs,game/core/tests/edges.rs	3023	published
-registry::ColumnEntry.kind	callback	game/core/src/registry.rs,game/core/src/save.rs,game/core/src/staged.rs,game/core/tests/data.rs,game/core/tests/dense.rs	2971	published
-save::Parsed typed provider	object	game/core/src/save.rs,game/core/src/save/adopt.rs,game/core/tests/data.rs,game/core/tests/dense.rs,game/core/tests/edges.rs	2970	published
 looks::Projection	callback	game/core/src/looks.rs,game/core/src/present.rs,game/core/src/present/publish.rs,game/core/src/publish.rs	2917	published
-game/store::Fetch / Query / Holds	object	game/core/src/engine.rs,game/core/src/present/driver.rs,game/core/src/world.rs,game/core/tests/dense.rs,game/core/tests/dense/twins.rs,game/core/tests/gather.rs,game/core/tests/present_fixes.rs	2799	published
+game/store::Staged / Kind	storage	game/core/src/registry.rs,game/core/src/save.rs,game/core/src/staged.rs,game/core/src/world.rs,game/core/tests/data.rs	2829	published
 content::sealed roots	payload	game/core/src/checkpoints.rs,game/core/src/content.rs,game/core/src/save.rs,game/core/src/sim.rs	2790	published
 registry::ResourceEntry.decode	callback	game/core/src/registry.rs,game/core/src/resources.rs,game/core/src/save.rs,game/core/tests/data.rs	2765	published
 save::migration::LoadHook	callback	game/core/src/save.rs,game/core/src/save/migration.rs,game/core/src/sim.rs	2741	published
 resources::AnyResource::clone_rc / encode	callback	game/core/src/checkpoints.rs,game/core/src/resources.rs,game/core/src/save.rs,game/core/tests/edges.rs	2701	published
+registry::Capability factory key and state loan	object	game/core/src/checkpoints.rs,game/core/src/registry.rs,game/core/src/save.rs,game/core/src/world.rs	2686	published
 registry::ResourceEntry.shape / about	callback	game/core/src/authoring.rs,game/core/src/registry.rs,game/core/src/save/migration.rs	2623	published
 read::Dependencies / Recorder	storage	game/core/src/look_read.rs,game/core/src/present/driver.rs,game/core/src/present/scopes.rs,game/core/src/tests/present_prepare.rs,game/core/tests/declarations.rs,game/core/tests/present_fixes.rs	2589	published
 look_rows::Held / LookRows	payload	game/core/src/look_read.rs,game/core/src/look_rows.rs,game/core/src/present.rs,game/core/src/sim/presentation.rs,game/core/src/view.rs	2587	published
 content::Make	callback	game/core/src/content.rs,game/core/src/save.rs,game/core/src/sim.rs	2497	published
+registry::ColumnEntry.kind	callback	game/core/src/registry.rs,game/core/src/save.rs,game/core/src/staged.rs,game/core/tests/data.rs	2441	published
+save::Parsed typed provider	object	game/core/src/save.rs,game/core/src/save/adopt.rs,game/core/tests/data.rs,game/core/tests/edges.rs	2440	published
+game/store::Capture / Column	storage	game/core/src/checkpoints.rs,game/core/src/hier.rs,game/core/src/save.rs,game/core/tests/declarations.rs	2422	published
 input::contacts::Anchors	storage	game/core/src/input.rs,game/core/src/input/contacts.rs,game/core/src/save.rs	2318	published
 input::Input held and edge vectors	storage	game/core/src/input.rs,game/core/tests/edges.rs	2231	published
-game/store::Marks / ChangedPages	storage	game/core/src/engine.rs,game/core/src/present/targets.rs,game/core/tests/dense.rs,game/core/tests/gather.rs,game/core/tests/present_fixes.rs	2222	published
 outbox::Message / Cue backing	storage	game/core/src/outbox.rs,game/core/src/sim.rs,game/core/tests/edges.rs	2176	published
+game/store::Fetch / Query / Holds	object	game/core/src/engine.rs,game/core/src/present/driver.rs,game/core/src/world.rs,game/core/tests/gather.rs,game/core/tests/present_fixes.rs	2096	published
 present::PendingBreaks	storage	game/core/src/present.rs,game/core/src/present/driver.rs,game/core/src/sim/presentation.rs,game/core/src/tests/present_prepare.rs	2085	published
-present::Run declaration index	map	game/core/src/present.rs,game/core/src/present/publish.rs,game/core/src/tests/scope_turns.rs,game/core/tests/present_fixes.rs	2082	open
-present::Wake	callback	game/core/src/present.rs,game/core/src/present/scopes.rs,game/core/src/present/targets.rs,game/core/tests/gather.rs	2082	open
-game/store::Work / PresentWork	object	game/core/src/present.rs,game/core/src/present/targets.rs,game/core/src/tests/present_table.rs,game/core/tests/cow_paging_020.rs,game/core/tests/gather.rs	2034	published
-view::RigSlot	callback	game/core/src/sim/presentation.rs,game/core/src/view.rs,game/core/tests/poison.rs	2005	open
-view::View overlay root	storage	game/core/src/sim/presentation.rs,game/core/src/view.rs,game/core/tests/poison.rs	2005	open
-checkpoints::Checkpoint roots	storage	game/core/src/checkpoints.rs,game/core/src/tests/scope_turns.rs,game/core/tests/cow_paging_020.rs,game/core/tests/dense.rs,game/core/tests/miri.rs,game/core/tests/scratch.rs	1935	open
+present::Run declaration index	map	game/core/src/present.rs,game/core/src/present/publish.rs,game/core/src/tests/scope_turns.rs,game/core/tests/present_fixes.rs	2082	published
+present::Wake	callback	game/core/src/present.rs,game/core/src/present/scopes.rs,game/core/src/present/targets.rs,game/core/tests/gather.rs	2082	published
+view::RigSlot	callback	game/core/src/sim/presentation.rs,game/core/src/view.rs,game/core/tests/poison.rs	2005	published
+view::View overlay root	storage	game/core/src/sim/presentation.rs,game/core/src/view.rs,game/core/tests/poison.rs	2005	published
 registry::Capability::checkpoint / restore	callback	game/core/src/checkpoints.rs,game/core/src/save.rs,game/core/tests/poison.rs	1879	published
-save::migration::Migrations / Plan	map	game/core/src/save.rs,game/core/src/save/migration.rs	1872	open
-save::migration::Prepare / PrepareLoad	callback	game/core/src/save.rs,game/core/src/save/migration.rs	1872	open
-resources::ResourceCapture	storage	game/core/src/checkpoints.rs,game/core/src/content.rs,game/core/src/resources.rs,game/core/tests/declarations.rs	1749	open
-engine::effective mark cache	storage	game/core/src/engine.rs,game/core/src/present/targets.rs,game/core/tests/dense.rs,game/core/tests/gather.rs	1724	open
-paged::PagedHash	callback	game/core/src/engine.rs,game/core/src/paged.rs,game/core/src/resources.rs,game/core/tests/cow_paging_020.rs	1672	open
-sim::Calls.look_bake	callback	game/core/src/authoring.rs,game/core/src/look_read.rs,game/core/src/sim.rs	1642	open
-content::ContentOps.Load / Prepare	callback	game/core/src/content.rs,game/core/src/save.rs	1628	open
-paged::typed block bindings	storage	game/core/src/paged.rs,game/core/src/paged_index.rs,game/core/tests/cow_paging_020.rs,game/core/tests/miri.rs	1570	open
-staged::saved row decoder	callback	game/core/src/registry.rs,game/core/src/staged.rs,game/core/src/world.rs	1545	open
-content::Initialised	callback	game/core/src/content.rs,game/core/src/sim.rs	1540	open
-content::SuppliedOps.CheckSource	callback	game/core/src/content.rs,game/core/src/sim.rs	1540	open
+save::migration::Migrations / Plan	map	game/core/src/save.rs,game/core/src/save/migration.rs	1872	published
+save::migration::Prepare / PrepareLoad	callback	game/core/src/save.rs,game/core/src/save/migration.rs	1872	published
+resources::ResourceCapture	storage	game/core/src/checkpoints.rs,game/core/src/content.rs,game/core/src/resources.rs,game/core/tests/declarations.rs	1749	published
+game/store::Work / PresentWork	object	game/core/src/present.rs,game/core/src/present/targets.rs,game/core/src/tests/present_table.rs,game/core/tests/gather.rs	1731	published
+game/store::Marks / ChangedPages	storage	game/core/src/engine.rs,game/core/src/present/targets.rs,game/core/tests/gather.rs,game/core/tests/present_fixes.rs	1692	published
+sim::Calls.look_bake	callback	game/core/src/authoring.rs,game/core/src/look_read.rs,game/core/src/sim.rs	1642	published
+content::ContentOps.Load / Prepare	callback	game/core/src/content.rs,game/core/src/save.rs	1628	published
+staged::saved row decoder	callback	game/core/src/registry.rs,game/core/src/staged.rs,game/core/src/world.rs	1545	published
+content::Initialised	callback	game/core/src/content.rs,game/core/src/sim.rs	1540	published
+content::SuppliedOps.CheckSource	callback	game/core/src/content.rs,game/core/src/sim.rs	1540	published
 game/data::Fragment / DecodeError	payload	game/core/src/content.rs,game/core/src/look_read.rs,game/core/src/look_rows.rs,game/core/src/save/adopt.rs,game/core/src/sim/types.rs,game/core/src/staged.rs	1526	published
-registry::GameBundle / GameQuery	callback	game/core/src/engine.rs,game/core/src/world.rs,game/core/tests/dense.rs,game/core/tests/dense/twins.rs	1472	open
-paged_index::Ord comparisons	callback	game/core/src/paged.rs,game/core/src/paged_index.rs,game/core/tests/cow_paging_020.rs	1336	open
-present::shared fold body	callback	game/core/src/present.rs,game/core/tests/present_fixes.rs	1283	open
-sim::Identity / provider metadata	payload	game/core/src/save.rs,game/core/src/save/adopt.rs,game/core/src/sim/types.rs	1277	open
-paged_index::Node<K> tickets	map	game/core/src/paged.rs,game/core/src/paged_index.rs,game/core/tests/miri.rs	1267	open
-authoring::Listing / Authored reflection	callback	game/core/src/authoring.rs,game/core/src/look_read.rs,game/core/src/look_rows.rs,game/core/src/save/adopt.rs	1224	open
+paged::PagedHash	callback	game/core/src/engine.rs,game/core/src/paged.rs,game/core/src/resources.rs	1369	published
+present::shared fold body	callback	game/core/src/present.rs,game/core/tests/present_fixes.rs	1283	published
+sim::Identity / provider metadata	payload	game/core/src/save.rs,game/core/src/save/adopt.rs,game/core/src/sim/types.rs	1277	published
+authoring::Listing / Authored reflection	callback	game/core/src/authoring.rs,game/core/src/look_read.rs,game/core/src/look_rows.rs,game/core/src/save/adopt.rs	1224	published
 game/math::Lerp	callback	game/core/src/looks.rs	1222	published
-looks::TrackValue	callback	game/core/src/looks.rs	1222	open
-view::AnchorRevision	object	game/core/src/view.rs	1218	open
-publish::shape directory	map	game/core/src/authoring.rs,game/core/src/publish.rs	1169	open
-present::ScopeTable	storage	game/core/src/present/scopes.rs,game/core/src/tests/present_table.rs,game/core/src/tests/scope_turns.rs	1015	open
-authoring::Description / Node / Asset	object	game/core/src/authoring.rs,game/core/src/save/adopt.rs,game/core/src/sim/types.rs	980	open
-save::segmented section cursor	storage	game/core/src/save.rs	957	open
-scratch::Slot.value	payload	game/core/src/scratch.rs,game/core/src/world.rs,game/core/tests/scratch.rs	738	open
-look_rows::Decode	callback	game/core/src/look_read.rs,game/core/src/look_rows.rs	426	open
-scratch::Scratch proof body	callback	game/core/src/scratch.rs,game/core/tests/scratch.rs	350	open
-outbox::typed decode	callback	game/core/src/outbox.rs	289	open
-save::adopt candidate and report	payload	game/core/src/save/adopt.rs	138	open
+looks::TrackValue	callback	game/core/src/looks.rs	1222	published
+view::AnchorRevision	object	game/core/src/view.rs	1218	published
+engine::effective mark cache	storage	game/core/src/engine.rs,game/core/src/present/targets.rs,game/core/tests/gather.rs	1194	published
+publish::shape directory	map	game/core/src/authoring.rs,game/core/src/publish.rs	1169	published
+paged::typed block bindings	storage	game/core/src/paged.rs,game/core/src/paged_index.rs	1033	published
+paged_index::Node<K> tickets	map	game/core/src/paged.rs,game/core/src/paged_index.rs	1033	published
+paged_index::Ord comparisons	callback	game/core/src/paged.rs,game/core/src/paged_index.rs	1033	published
+present::ScopeTable	storage	game/core/src/present/scopes.rs,game/core/src/tests/present_table.rs,game/core/src/tests/scope_turns.rs	1015	published
+authoring::Description / Node / Asset	object	game/core/src/authoring.rs,game/core/src/save/adopt.rs,game/core/src/sim/types.rs	980	published
+save::segmented section cursor	storage	game/core/src/save.rs	957	published
+present::Dep lower bound	map	game/core/src/present/driver.rs,game/core/src/present/scopes.rs,game/core/src/present/targets.rs	938	published
+present::Scopes segmented capture	storage	game/core/src/present/driver.rs,game/core/src/present/scopes.rs,game/core/src/sim/presentation.rs	877	published
+registry::GameBundle / GameQuery	callback	game/core/src/engine.rs,game/core/src/world.rs	769	published
+checkpoints::Checkpoint roots	storage	game/core/src/checkpoints.rs,game/core/src/tests/scope_turns.rs	691	published
+scratch::Slot.value	payload	game/core/src/scratch.rs,game/core/src/world.rs	561	published
+look_rows::Decode	callback	game/core/src/look_read.rs,game/core/src/look_rows.rs	426	published
+outbox::typed decode	callback	game/core/src/outbox.rs	289	published
+scratch::Scratch proof body	callback	game/core/src/scratch.rs	173	published
+save::adopt candidate and report	payload	game/core/src/save/adopt.rs	138	published

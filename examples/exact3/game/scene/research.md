@@ -1,6 +1,6 @@
 # scene experiment
 
-The initial differential uses unmodified release Rust, fixed fixture values and an LCG seeded in oracle/vectors.rs. Each test reads a length-delimited or fixed-width byte stream. A targeted mutation counts only when a parity test fails. The host supplied a compatible SDK for this run. The build uses the system archiver with rcs.
+The initial differential uses unmodified release Rust, fixed fixture values and an LCG seeded in oracle/vectors.rs. Each test reads a length-delimited or fixed-width byte stream. A targeted mutation must make a replay group fail. The host supplied a compatible SDK for this run. The build uses the system archiver with rcs.
 
 ## Measurement rule
 
@@ -121,6 +121,12 @@ records the reason for each unchanged result.
 
 [Sweep pins](oracle/mutation-pins.tsv) identify the compiler for each source file.
 Unchanged sources retain their original mutation samples.
+[Input hashes](oracle/samples.json) record each sample's revision, compiler,
+source, raw TSV and complete set of replay inputs. The check validates
+the current checkout digest and distinguishes earlier inputs. The targeted
+edits run with two workers. A clean control must return zero. A mutant
+must return the index of a failing group or fail a named three-arm test.
+A compiler error alone cannot count as a targeted refusal.
 
 ## Typed scene layout
 
@@ -143,9 +149,9 @@ That game-selected reader and schema migration remain Rust calls.
 The full check used Laser 3214567e and rustc 1.100.1 (20ddd0171 2026-11-25).
 It passed 12 groups on optimized native, ASan/UBSan, Pilot and Wasm,
 with 4,640 comparison units including fields, records and calls.
-All 29 targeted parity edits caused replay failures.
-Lean reported 762 approved and 520 residual sites on native64,
-and 762 approved and 520 residual sites on wasm32.
+All 29 targeted edits caused replay failures.
+Lean reported 763 approved and 522 residual sites on native64,
+and 763 approved and 522 residual sites on wasm32.
 Runtime checks remain at residual sites.
 
 The early-return experiment refused 21 skipped runtime calls.
@@ -153,8 +159,8 @@ The [audit response](AUDIT-RESPONSE.md) covers the other probes.
 
 | Implementation | Median ns per million calls | Median maximum RSS in bytes |
 |---|---:|---:|
-| Rust | 2,295,416.5 | 1,966,080 |
-| K | 10,093,666.5 | 1,966,080 |
+| Rust | 4,259,062.5 | 1,982,464 |
+| K | 15,521,770.5 | 1,982,464 |
 
 These measurements include K ABI overhead and whole-process RSS.
 They do not predict the cost of a game tick. Both implementations
@@ -164,10 +170,14 @@ produced matching checksums in all six pairs.
 
 | Run | Passed | Failed | Ignored |
 |---|---:|---:|---:|
-| Stock scene | 122 | 1 | 2 |
-| exact-game-scene with adapter | 122 | 1 | 2 |
+| Stock scene | 126 | 1 | 2 |
+| exact-game-scene with adapter | 126 | 1 | 2 |
 | exact-game-scene-text with adapter | 211 | 0 | 2 |
 
 Both scene runs failed only every_test_file_is_registered. The host runs
 Bun 1.3.14 and the test requires 1.4.5. The error remains enabled.
 The dependent passed its entire active suite.
+Running Cargo with --no-fail-fast on both trees also executes the four
+tests after the registration failure. The gate requires the same named
+Bun failure and the same diagnostic on both trees if the pinned runtime
+is missing. A different failure or a missing test fails the comparison.

@@ -6,10 +6,13 @@ import mutate
 index=Path('oracle/mutation-pins.json')
 def signature(name):
     body=mutate.body(name)
-    if name in ('batch','handoff','watch','payload','execution','host','storage'):
+    if name in ('batch','handoff','watch','payload','execution','host','storage','projection','queue'):
         import join
         for path in join.providers():
-            if path.name in body or path.name=='types.lsrk' or (name=='host' and path.name in ('diagnostic.lsrk','render.lsrk')):
+            # The archive writer includes only base_toml_write.
+            # The diagnostic position helper belongs to lock decoding.
+            if name=='host' and path.name=='position.lsrk': continue
+            if path.name in body or path.name=='types.lsrk' or (name in ('host','projection') and path.name in ('diagnostic.lsrk','render.lsrk')):
                 body+=path.read_text()
     if name in ('batch','handoff'): body+=Path('oracle/loans.rs').read_text()
     if name=='publish': body+=Path('oracle/receipts.rs').read_text()
@@ -32,7 +35,7 @@ def refresh(w,files,compiler):
     for name in files:
         prior=pins.get(name,{})
         rows=[r for r in records if r['file']==name+'.lsrk']
-        if (name in ('storage','watch') or not rows or prior.get('rows')!=digest(rows)
+        if (name in ('projection','queue') or not rows or prior.get('rows')!=digest(rows)
             or prior.get('sha256')!=signature(name)
             or ('key' in prior and prior['key']!=fingerprint(name,prior['pin']))):
             current.append(name)

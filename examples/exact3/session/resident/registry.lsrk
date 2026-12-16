@@ -1,0 +1,113 @@
+from "types.lsrk" import SesRequest, SesCompletion, SesCheckpoint, SesRevisions
+from "engine_registry.lsrk" import SesEngineRegistry, ses_engine_registry, ses_engine_make, ses_engine_made, ses_engine_lend, ses_engine_compare, ses_engine_decide, ses_engine_dropped, ses_engine_post, ses_engine_posted, ses_engine_consumed
+
+// The two host engine slots alternate on commit only. A synchronous
+// factory and one event loan each have a private one-slot namespace.
+pub record SesResidentEngines:
+	registry: SesEngineRegistry
+	actor: SesResidentActor
+
+pub record SesResidentDecision:
+	code: u32
+	release: SesRequest
+
+@export_abi
+pub fn ses_resident_engines(session: u64) -> SesResidentEngines:
+	let registry=ses_engine_registry(session:, generation: 1, factory: 1, live: 1)
+	return SesResidentEngines(registry:, actor: ses_state_new(engine: registry.live))
+
+@export_abi
+pub fn ses_resident_make(edit engines: SesResidentEngines, input: u32) -> SesRequest:
+	var r=engines.registry
+	let req=ses_engine_make(edit r:, input:)
+	engines.registry=r
+	return req
+
+@export_abi
+pub fn ses_resident_made(edit engines: SesResidentEngines, request: SesRequest, ok: bool) -> bool:
+	var r=engines.registry
+	if request.op!=48 or request.resource!=r.factory: return false
+	var slot: u32=0
+	var status: u32=1
+	if ok:
+		slot=1
+		if r.live==1: slot=2
+		status=0
+	let done=SesCompletion(session: request.session, epoch: request.epoch, serial: request.serial, status:, resource: slot, payload: 0, count: 0)
+	let accepted=ses_engine_made(edit r:, done:)
+	engines.registry=r
+	return accepted
+
+@export_abi
+pub fn ses_resident_lend(edit engines: SesResidentEngines, serial: u64) -> bool:
+	var r=engines.registry
+	let granted=ses_engine_lend(edit r:, serial:)
+	engines.registry=r
+	return granted
+
+@export_abi
+pub fn ses_resident_compare_loan(edit engines: SesResidentEngines, serial: u64, left, right: Slice[u8], equal: bool) -> bool:
+	var r=engines.registry
+	let same=ses_engine_compare(edit r:, serial:, left:, right:, equal:)
+	engines.registry=r
+	return same
+
+// The host supplies the current prefix lengths and the proposed cut.
+// The shared join checks them before committing either owner. On a
+// failed replay the staged engine still needs a real drop receipt.
+@export_abi
+pub fn ses_resident_publish(edit engines: SesResidentEngines, serial: u64, journal, calls, n, cursor: u32, point: SesCheckpoint, seen: SesRevisions, ok, reset: bool, edit between: Slice[SesResidentCall]) -> SesResidentDecision:
+	var r=engines.registry
+	var actor=engines.actor
+	var live=actor.state
+	live.journal=journal
+	live.between=calls
+	actor.state=live
+	var candidate=live
+	candidate.engine=r.candidate
+	candidate.journal=n
+	candidate.between=cursor
+	var release=SesRequest(session: 0, epoch: 0, serial: 0, op: 0, resource: 0, payload: 0, capacity: 0)
+	let code=ses_registry_rebuild(edit r:, edit actor:, serial:, candidate:, point:, seen:, turns_ok: ok, url_ok: ok, releases_ok: ok, edits_ok: ok, reset:, edit between:, edit release:)
+	engines.registry=r
+	if code==0: engines.actor=actor
+	return SesResidentDecision(code:, release:)
+
+@export_abi
+pub fn ses_resident_dropped(edit engines: SesResidentEngines, request: SesRequest) -> bool:
+	var r=engines.registry
+	if request.op!=49: return false
+	let done=SesCompletion(session: request.session, epoch: request.epoch, serial: request.serial, status: 0, resource: request.resource, payload: 0, count: 0)
+	let accepted=ses_engine_dropped(edit r:, done:)
+	engines.registry=r
+	return accepted
+
+@export_abi
+pub fn ses_resident_post(edit engines: SesResidentEngines, event: u32) -> SesRequest:
+	var r=engines.registry
+	var actor=engines.actor
+	var req=ses_state_handle(edit actor:, session: r.session, op: 6, payload: event, hosted: false, capacity: 1)
+	if ses_engine_post(edit r:, req:):
+		engines.registry=r
+		engines.actor=actor
+	else: req.serial=0
+	return req
+
+@export_abi
+pub fn ses_resident_posted(edit engines: SesResidentEngines, request: SesRequest, verdict: u32) -> u32:
+	var r=engines.registry
+	var actor=engines.actor
+	if request.op!=6 or request.payload!=r.event or request.capacity!=r.capacity: return 0
+	let answer=ses_engine_posted(edit r:, serial: request.serial, verdict:, count: 1)
+	let result=ses_resident_complete(edit actor:, request:, answer:)
+	if result.status!=0: return 0
+	engines.registry=r
+	engines.actor=actor
+	return result.published
+
+@export_abi
+pub fn ses_resident_consumed(edit engines: SesResidentEngines, serial: u64, verdict: u32) -> bool:
+	var r=engines.registry
+	let accepted=ses_engine_consumed(edit r:, serial:, verdict:)
+	engines.registry=r
+	return accepted

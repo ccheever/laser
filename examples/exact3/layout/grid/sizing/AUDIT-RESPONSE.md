@@ -1,5 +1,418 @@
 # Grid sizing audit response
 
+## Moving what Rust still held (compiler 3214567e)
+
+After the fourth audit, two behaviours of `sizing.rs` still lived outside K.
+K refused a reversed contribution span that Rust files. Panics other than
+integer overflow carried the adapter's message, not Rust's. Both are now
+K's. No Rust step remains between two K calls, and the adapter keeps no
+table, sort, cache or formatter.
+
+### Reversed spans are filed as Rust files them
+
+Rust's `Range::len` is 0 for `3..1`. Rust files a nonflexible reversed
+span in the length-0 group and applies it to `tracks[start]`. It files a
+flexible one in the flexible group, where the spread computes
+`end - first` in usize. That panics with overflow checks. Without them it
+wraps to "spanning", and the scan runs until the space is used up or it
+indexes past the tracks. The fraction search walks past the tracks the
+same way. K now does each of these steps itself:
+
+* `gd_sz_len` in [flex.lsrk](flex.lsrk) is Rust's `Range::len`. Groups,
+  gaps, the spread's space and the single step use it.
+* [groups.lsrk](groups.lsrk) files a span in the length-0 group only when
+  it is empty and not flexible.
+* The spread stops with the subtraction kind (`GD_SZ_SUB`) before its
+  first entry, and the adapter performs Rust's own `-`. A wrapping build
+  resumes the scan.
+* The spread and the fraction search report the index where Rust's
+  index panics.
+
+The owner accepts every span that Rust accepts. It refuses only `3..1`
+or `1..3` beyond the slots, where Rust's `contribution` indexes out of
+bounds. New K tests `reversed_spread`, `reversed_search` and
+`reversed_group` cover the three paths. Each has a mutation row and an
+edge vector. The sweep now sends reversed spans to `contribution` as
+well as to the two queries.
+
+### Index panics carry Rust's message
+
+The owner has a new method, `fault(edit dst: Slice[u64])`. After a call
+that fails where Rust indexes past a row (`need`, `intrinsic`,
+`contribute`, `area` or `step` result 5), it gives that row's length and
+the index. The adapter then indexes a vector of that length at that
+index, so the panic is Rust's own, for example `index out of bounds: the
+len is 3 but the index is 5`. The adapter computes nothing else. The edge
+driver now compares the full panic message for every panic, not only
+for overflow. The sweep hashes the message (FNV-1a) into its panic kind,
+so two panics with different messages no longer count as a match.
+
+### What still stops the row
+
+`sizing.rs` stays `partial` ([coverage.csv](coverage.csv)):
+
+* A K arena refuses a push when its length reaches INT32_MAX. So an axis
+  holds at most 2,147,483,646 tracks, where Rust's `Vec` takes as many
+  as memory allows. The lane's BLOCKERS.md names this capability, and
+  `repro/arena_len.lsrk` reproduces it (it prints 2147483647). It holds
+  back no line of K. It bounds every row the six files keep.
+* The adapter's `AxisSizing` has no pub `tracks` or `gap` field. No code
+  in the crate reads them, and K's queries answer for them.
+* The place group's `covered_line` returns `Option<i64>`, so the adapter
+  re-encodes the cells owner's reply code. NOTES.md asks for the raw
+  reply.
+* macOS arm64 was not run.
+
+### Counts from the clean run
+
+`./check.sh` ran unmodified from a fresh `git clone` of the branch at
+`de18dd769c`, with `CARGO_TARGET_DIR` outside the clone, under compiler
+3214567e (binary sha256 `186e554d…`), Rust `fa6a2bcc` and rustc 1.100.1,
+on Linux x86-64. It exited 0 in 13 min 22 s and left the clone
+unchanged. [evidence.json](evidence.json) is that run's file.
+
+* Lean: the optimized owner had 423 approvals and 151 residual checks.
+  The layout join had 654 and 190.
+* K tests: native-o3, ASan/UBSan and Pilot each passed 118 tests. They
+  are 8 width vectors, 64 axes with 3,885 progress calls, and 46 private
+  tests. Both Wasm modules passed the 64 axes in Node.
+* Seeded mutations: all 115 rows failed their named test on all three
+  arms.
+* Owner: 96 lifecycle rounds, 64 reference traces and 25 exported cases
+  passed, as did the readable-state, fault and allocation refusal tests.
+* Edge vectors: 120 rows in each of the four settings matched Rust,
+  including every panic message. The R9 controls failed for all ten
+  adapter entries.
+* Sweep: 1,000,000 finalizer inputs and 1,000,000 axes agreed in all
+  four settings:
+
+  | Setting (debug assertions, overflow checks) | Finalizer panics | Axes done | Axis panics | Axis refusals |
+  |---|---:|---:|---:|---:|
+  | release (no, no) | 0 | 859,793 | 81,381 | 58,766 |
+  | debug (yes, yes) | 563,327 | 837,501 | 104,726 | 57,714 |
+  | debug assertions only (yes, no) | 0 | 859,793 | 81,381 | 58,766 |
+  | overflow checks only (no, yes) | 563,327 | 837,501 | 104,726 | 57,714 |
+
+  Compared with the fourth audit's table, 21,633 axes (22,430 with
+  overflow checks) moved from done to panic. Those axes now send a
+  reversed span to `contribution`, and Rust and K both panic later on
+  it. The refusals are unchanged.
+* Integration: grid passed 65 tests, including the ignored ones. Block
+  passed 181 with 4 ignored. The seam controls failed as before.
+
+### Mutation sample
+
+The fleet limits mutation sweeps to `kmutate --fast` with 40 faults and
+two jobs, for files whose K or vectors changed. All six files changed.
+Each sample (seed 13, tree `de18dd769c`) used the native K replay as the
+fast stage and the owner tests as the full stage:
+
+| File | Faults | Refused | Survived |
+|---|---:|---:|---:|
+| groups.lsrk | 40 | 40 | 0 |
+| axis.lsrk | 40 | 39 | 1 |
+| spread.lsrk | 40 | 38 | 2 |
+| flex.lsrk | 40 | 40 | 0 |
+| step.lsrk | 40 | 40 | 0 |
+| owner.lsrk | 40 | 40 | 0 |
+
+The fast stage refused 195 of the 240 faults: all 40 in each of groups,
+flex and step, 38 in axis and 37 in spread. It refused none in owner.lsrk,
+which the native replay does not join, so the owner tests refused those
+40.
+
+The three survivors are the same program, and each has a row in
+[mutation-survivors.tsv](mutation-survivors.tsv):
+
+* `axis.lsrk:76` changes `flexible` in the idle spread. The idle spread
+  is replaced before spreading starts, and nothing reads it before then.
+* `spread.lsrk:81` changes `replace: false` to `true`. At stages 4 and 5
+  a track without a limit has its base as its size, and every earlier
+  proposal for that row is the base plus a nonnegative increase. So the
+  maximum with the base is the stored proposal.
+* `spread.lsrk:154` changes `span.end<span.start` to `<=`. A spread never
+  holds an empty span.
+
+[kmutate-runs.tsv](oracle/kmutate-runs.tsv) records the samples beside
+the earlier exhaustive runs, each with its tree and hashes.
+
+## Fourth audit (laser 03cc7428, compiler 3214567e): F1 to F6
+
+The verdict was REFUTED, and `sizing.rs` is recorded `partial`. The
+coordinator asked for one change of method and five fixes. Each finding
+below names the vector or test that now refuses the old behaviour.
+`./check.sh` runs every check, and [evidence.json](evidence.json) now records
+the clean run in [the first section](#counts-from-the-clean-run).
+
+### The method: four compiler settings and the state after a panic
+
+Before this round the sweep and the edge vectors ran two builds: release
+(debug assertions and overflow checks both off) and debug (both on).
+They compared only whether a call panicked. Now one generator drives
+Rust and K in all four settings, set independently with `rustc -O
+-Cdebug-assertions=… -Coverflow-checks=…`
+([edge_check.py](oracle/edge_check.py) `CONFIGS`). After every call,
+including a caught panic or a refusal, they compare what the caller can
+still read:
+
+* the finalizer's `&mut [Track]` rows (base, start, frozen, collapsed);
+* the axis's public fields (`inner`, `cyclic_percentages`,
+  `ratio_minimum`, `fit_range`) and every query: `needs_definite_pass`,
+  `track_span`, `area` over three span shapes per track, and
+  `positioned_edge` at every line near the axis and both i64 ends.
+
+The new comparison found one more difference at once, besides the
+audit's. A refused line (an invalid track length) poisoned the K session,
+so every later query panicked, while Rust's state stays readable and
+requests the same line again. Axis case 0 of the sweep showed it.
+K now keeps the draft after a refusal. Only an allocation failure
+poisons it.
+
+The sweep draws 1,000,000 finalizer inputs and 1,000,000 axes from one
+seeded generator (sha256 `c6cb8d1b…` of sweep.rs, seed
+`6a09e667f3bcc909`) and builds Rust and the adapter four times. All four
+agreed call by call, including the state after each panic:
+
+| Setting (debug assertions, overflow checks) | Finalizer panics | Axes done | Axis panics | Axis refusals |
+|---|---:|---:|---:|---:|
+| release (no, no) | 0 | 881,426 | 59,748 | 58,766 |
+| debug (yes, yes) | 563,327 | 859,931 | 82,296 | 57,714 |
+| debug assertions only (yes, no) | 0 | 881,426 | 59,748 | 58,766 |
+| overflow checks only (no, yes) | 563,327 | 859,931 | 82,296 | 57,714 |
+
+Every finalizer panic is an integer overflow panic, and its message
+(the operation) matched Rust's. The check requires the wrapping
+settings to panic less than the checked ones in both the finalizer and
+the axis. The 108 edge rows of each setting pair the same way:
+release and debug-assertions-only are byte-identical, as are debug and
+overflow-checks-only.
+
+### F1. The placement migration is applied once
+
+[integration.py](oracle/integration.py) now calls the place group's
+published `overlay` and nothing else from the place or lead directories.
+That overlay installs the placement and repeat adapters and applies the
+coverage migration to the frame and the stock sizing module once. Sizing
+then copies its adapter over `sizing.rs`. The check asserts that the
+frame sets `repeat_flags` and lends the placement exactly once, and that
+no coverage map remains in the frame, the placement adapter or sizing.
+The cells owner with the coverage method comes from `place/check.sh build`
+as published; the check records the hashes of the four staged libraries.
+`seams.covered_cells()` and `seams.placement()` are no longer called.
+
+In the clean run grid passed 65 tests (ignored included) and block 181
+with 4 ignored. The seam controls failed as before: 2 grid tests when
+the lookup is skipped, 3 when the answer is replaced, 1 when the next
+line is read. The staged libraries' hashes are in
+[evidence.json](evidence.json) (`rung3.placement_libraries_sha256`).
+
+### F2. Overflow follows overflow checks
+
+Stable Rust cannot test overflow checks in `cfg` (`cfg(overflow_checks)`
+is unstable on rustc 1.100.1, error E0658). The adapter now asks Rust's
+own arithmetic instead:
+
+1. Every session runs checked. K stops at the first Rust operation that
+   overflows (multiply, add, negate or subtract), with Rust's state at
+   that point, and reports which operation it is (`step` result word 0
+   is 4, word 5 the operation; the finalizer returns its sentinel and
+   `overflow()` names the operation).
+2. The adapter performs that operation with Rust's operator on
+   `black_box` operands. With overflow checks it panics, with Rust's
+   message, where the original panics.
+3. Without them it wraps and returns. The adapter calls the new owner
+   method `wrapping()` and repeats the step. K resumes from where it
+   stopped with wrapping arithmetic. The finalizer reruns from the
+   untouched input instead.
+
+K resumes exactly: a stopped weight sum holds the wrapped result and
+the step that resumes stores it once ([flex.lsrk](flex.lsrk) `pending`);
+a product overflow stops before the freeze scan advances; the summary
+raises the base to the limit (the only change Rust makes before its
+product) and adds its totals after the product; the line's coverage is
+summed before the track is filed. K tests `resume_freeze`, `resume_sum`,
+`resume_product`, `resume_summary`, `resume_fraction` and
+`resume_coverage` check each stop and its resumption. The owner test
+`overflow` checks that a stop leaves the session usable, stops again
+until `wrapping()` and then reaches the release answer.
+
+The adapter keeps nothing between calls. A first version remembered in a
+static that the build wraps; the integrated block suite refused it
+(`no_process_state_and_interleaved_sessions`), as the layout crates
+allow no process state.
+
+The audit's case is edge vector `F2`, with `F2-low` (its case 21) and
+`M6` (its M6 witness). Against the audited adapter
+([edges-head-2.log](#evidence-of-failure)) all three panic with debug
+assertions on and overflow checks off, where Rust returns 13, 1 and 6;
+with the settings the other way round they answer where Rust panics.
+They now match in all four settings.
+
+### F3. The rows after a finalizer panic
+
+The finalizer copies K's rows back into the caller's tracks before it
+performs the overflowing operation, so a panic leaves the rows Rust
+leaves. For F2 with both settings on, Rust and the adapter now both leave
+[(2,0,false),(3,0,false)]; the audited adapter left both flags set. The
+edge driver prints the rows after a panic and the sweep compares them
+after each of its 563,327 finalizer panics in each checked setting.
+
+### F4. Coverage sums, the sweep's deltas and the false equivalence
+
+K sums the coverage deltas as Rust does: wrapping without overflow
+checks, stopping before the track is filed with them. The audit's six
+pairs are edge vectors (`audit F4 …`) on its axis. In release the
+audited adapter panicked at call 2 on (MAX, 1) and (MIN, −1), where Rust
+completes after 19 calls; they now match in all four settings.
+
+The sweep now draws one in eight deltas from i64::MAX, i64::MIN,
+MAX−1, MIN+1, −MAX and 2^62. A second random stream keyed by the case
+supplies them, so the main stream and the exported case ids are
+unchanged.
+
+Row 34 of mutation-survivors.tsv claimed that negating the coverage sum
+was the same program. It is not: subtracting MIN from zero overflows
+where adding it does not. The row is gone. K test `resume_coverage`
+refuses the negated sum (MAX+1 overflows, MAX−1 does not) and the
+groups kmutate run below confirms it.
+
+### F5. Empty spans and item counts beyond u32
+
+* A contribution for an empty span is filed as Rust files it, in its own
+  length-0 group. K's grouping visits the singles, then the length-0
+  group, then longer spans by length and then the flexible spans, as
+  Rust's group order does. An empty span at the end line panics where
+  Rust's indexes past its tracks, with nothing changed, and the session
+  stays readable (owner result 5). A baseline contribution reads only the
+  start of its span, as Rust does. Edge vectors `audit F5 0..0`,
+  `1..1`, `2..2` and `0..2`; K tests `empty_span`, `exact_boundary`,
+  `trapped` and `group_order`.
+* The item count is a u64, as Rust's usize is on this host; the
+  collect index is reported whole. Edge vectors `audit F5 items` at
+  2^32−1, 2^32, 2^32+1 and usize::MAX; K test `wide_collect`; the owner
+  accepts `u64::MAX`.
+* The sweep now contributes empty spans and, from the second stream,
+  draws item counts of 2^32−1, 2^32, 2^32+1 and usize::MAX (one axis in
+  four with no tracks, one in 8,192 otherwise).
+
+The audited adapter panicked on all of these where Rust answers
+([evidence of failure](#evidence-of-failure)).
+
+A reversed span remains a named limit. Rust files it and then indexes
+with the reversed bounds in later stages; it panics some calls later,
+at a call that differs between release and debug. K refuses it at the
+contribution and the adapter panics there. Both panic, at different
+calls. The grid never sends one.
+
+### F6. The absent-line value is K's
+
+The owner's `step` takes the placement owner's coverage reply for the
+requested line: code 1 for an absent line, code 2 with the stored delta.
+K decides that an absent line adds zero and refuses any other code
+(owner test `guards`, codes 0, 3 and u32::MAX). The adapter forwards
+`Placement::covered_line`: `None` becomes code 1 and `Some(d)` code 2 with
+d. That accessor belongs to the place group and returns `Option<i64>`,
+so it drops the cells owner's code; NOTES.md asks for the raw reply so
+the adapter can forward it unchanged.
+
+### Mutations
+
+Every file of mine changed this round except `spread.lsrk`, and the tests
+changed for all six, so I ran `kmutate` over every fault of all six
+again, with the command in [the README](README.md). kmutate copies the
+tree per fault, so it ran in a snapshot of the branch:
+groups, axis and flex at `c05b92423f` (their text has not changed since),
+owner, step and spread at `395cc641d5`.
+[kmutate-runs.tsv](oracle/kmutate-runs.tsv) records each run with the
+hashes it ran on: the file, the joined K, the tests and vectors, the
+compiler pin and the compiler binary.
+[kmutate-survivors.tsv](oracle/kmutate-survivors.tsv) lists every
+survivor.
+
+| File | Faults | Refused | Survived | Now refused | Same program |
+|---|---:|---:|---:|---:|---:|
+| groups.lsrk | 484 | 466 | 18 | 5 | 13 |
+| axis.lsrk | 444 | 410 | 33 | 4 | 29 |
+| flex.lsrk | 217 | 209 | 8 | 0 | 8 |
+| owner.lsrk | 392 | 386 | 6 | 0 | 6 |
+| step.lsrk | 122 | 122 | 0 | 0 | 0 |
+| spread.lsrk | 267 | 257 | 10 | 0 | 10 |
+
+One axis fault (`next_growth` seeded at 1) timed out, which counts as
+detected. An owner run at `c05b92423f`, before the tests below, left 29
+survivors. They showed what the owner tests did not check: a fresh
+session's `overflow()`, `wrapping()` on a poisoned session, a step's
+allocation failure (with and without a refused line), the reset of the
+stop kind, the trapped result, the baseline guards and the collect index.
+The owner tests `readable` and the allocation part of `refusal.rs` now
+check each. The collect index now lives only in the u64 count, so a
+mutant of the owner's index answer fails on the second collect instead of
+after 2^32 calls.
+
+The nine survivors refused afterwards:
+
+* groups 57 (`&` to `|` in the coverage overflow test): K test
+  `resume_coverage` now adds a delta of the other sign.
+* groups 161 (length-0 spans left out of the recent-span merge above
+  4,096 tracks, as Rust merges them): `exact_boundary`.
+* groups 213 (stage 2 active without auto or max-content minimums):
+  new K test `stage_flags`, which checks every stage against Rust's
+  `stage_has_work` for all 32 flag sets, each group key and each mode.
+* groups 263, two faults (the length-0 group skipped when there are no
+  singles): `group_order`.
+* axis 124 and 212, three faults (a wrapping state reporting a later
+  overflow, or clearing the first): new K test `first_kind`.
+* axis 318 (a checked run that fails to allocate reported as an
+  overflow): `refusal.rs` now runs the allocation failure checked too.
+
+Each is also a row of [mutations.tsv](oracle/mutations.tsv) (112 rows,
+seven new; the owner fault is the owner test's), and the check requires
+each row's named test to fail on all three arms. The 66 same-program
+survivors each have a row in
+[mutation-survivors.tsv](mutation-survivors.tsv), renumbered to this
+text. Two are new: the initial `empty_group` and `trapped` values,
+which nothing reads before it writes them, and the idle `held` value of
+the fraction search, read only after a stop sets it. Row 34, which claimed
+negating the coverage sum was equivalent, is gone (F4).
+
+### Evidence of failure
+
+The new edge vectors were run against the audited commit's K and adapter
+with this round's driver ([scratch logs, not committed]). With neither
+setting on, `audit F4` (MAX,1) and (MIN,−1), `audit F5 0..0`, `1..1`,
+`2..2` and the three item counts above 2^32 failed. With both on, the
+same failed, and F2, F2-low and M6 left the frozen flags set. With debug
+assertions alone, F2, F2-low, M6, E01 and E03 panicked where Rust
+answers; with overflow checks alone they answered where Rust panics.
+
+### Rerun under compiler 3214567e (Update 7)
+
+`./check.sh` ran unmodified from a fresh `git clone` of the branch at
+`cdac6207b9`, with `CARGO_TARGET_DIR` outside the clone, under compiler
+3214567e (binary sha256 `186e554d…`), Rust `fa6a2bcc`, rustc 1.100.1, on
+Linux x86-64. It exited 0 in 10 min 43 s and left the clone unchanged.
+[evidence.json](evidence.json) is that run's file.
+
+* Lean: the optimized owner had 408 approvals and 159 residual checks;
+  the layout join 647 and 195.
+* K tests: 115 on each of native-o3, ASan/UBSan and Pilot (8 width
+  vectors, 64 axes with 3,885 progress calls, 43 private tests). Both
+  Wasm modules passed the 64 axes in Node.
+* Seeded mutations: all 112 rows of mutations.tsv failed their named
+  test on all three arms.
+* Owner: 96 lifecycle rounds, 64 reference traces, 25 exported cases,
+  the readable-state and allocation refusal tests.
+* Edge vectors: 108 rows in each of the four settings matched Rust. The
+  K-skipped controls (R9) failed for each of the ten adapter entries:
+  the call mask names every entry, the altered K owner changes every
+  answer the adapter returns, and the finalizer bypass and the
+  discarded-result control are refused.
+* Sweep and integration as above. The extra ignored block test fails on
+  the reference and on the overlay with identical trees, as before.
+
+Mutation counts are from the kmutate runs above, under the same
+compiler; they are not part of `check.sh`.
+
 ## Placement.coverage seam (compiler 3214567e)
 
 The lead published the coverage map in K (`shared/coverage.lsrk`,
@@ -207,6 +620,9 @@ ranges. The sweep sends both shapes to `contribution_need` and
 `intrinsic_or_flexible`, which agree with Rust. It does not send them to
 `contribution`. The owner tests check the refusal.
 
+This limit is gone: K now files reversed spans as Rust does
+([Moving what Rust still held](#moving-what-rust-still-held-compiler-3214567e)).
+
 ### Portability
 
 `check.sh` takes `LASER`, `LASER_LEAN_CHECK`, `CARGO_TARGET_DIR`,
@@ -341,8 +757,9 @@ use the same K library with the checked flag supplied by the adapter.
 ## Scope of the claim
 
 K owns the sizing draft, calculations, progress and queries. Rust still
-supplies sibling track resolution, style, repeat and coverage and holds
-the session handle. The arena index limits are described in [README.md](README.md).
+supplies sibling track resolution, style and repeat, forwards the K
+placement owner's coverage reply and holds the session handle. The row
+is `partial`; [coverage.csv](coverage.csv) names the remainder. The arena index limits are described in [README.md](README.md).
 The input is typed layout data. No text parser, serde conversion or
 platform math function is involved. The supplemental ignored block
 failure is recorded separately in [REPORT.md](REPORT.md).

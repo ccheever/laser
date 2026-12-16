@@ -1,0 +1,23 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "helper_sha256": "77bd7c471e910d0221b8913baf9c2d5e5f08876cbad8d1ce4d187a3122267cbd",
+  "linked_graph": "7b23117b7db79052f031b1615d8b2dba45862ab3ce7f2e9741ce3b71fdadfb98",
+  "stock": {
+    "device-private": "ok",
+    "device-refused": "device catalogue reader has no cache:apple-device prerequisite; declare it in prebuilt",
+    "simulator-private": "ok",
+    "simulator-refused": "simulator catalogue reader has no cache:apple-simulator prerequisite; declare it in prebuilt"
+  },
+  "linked": {
+    "device-private": "ok",
+    "device-refused": "device catalogue reader has no cache:apple-device prerequisite; declare it in prebuilt",
+    "simulator-private": "ok",
+    "simulator-refused": "simulator catalogue reader has no cache:apple-simulator prerequisite; declare it in prebuilt"
+  },
+  "stock_rlib_sha256": "cbbeaafdcba9d6046076fd3a9afc055f954a5b6d906f809767ecd29324c102d9",
+  "command": "Direct stock rustc harness against the hourly test library and linked Cargo example. The ordinary gate runs both examples under Cargo."
+}

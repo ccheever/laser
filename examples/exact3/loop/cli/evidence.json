@@ -1,0 +1,258 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung1": {
+    "native": {
+      "command": "laser build cli.lsrk --release --lean --static-lib libcli.a --emit-abi abi --json",
+      "approved": 1300,
+      "residual": 937
+    },
+    "wasm": {
+      "command": "laser build cli.lsrk --release --lean --target=wasm32 -o cli.wasm --json",
+      "approved": 1300,
+      "residual": 937
+    },
+    "wasm_with_tests": {
+      "command": "laser build fault.lsrk --release --lean --target=wasm32 -o check.wasm --json",
+      "approved": 4428,
+      "residual": 1081
+    }
+  },
+  "inventory": {
+    "command": "cargo metadata --offline --locked --no-deps --format-version 1",
+    "rust": {
+      "loop/src/main.rs": "46e23e9b8482378303e6598fabd2f7c1ca5259dae87e0a93086097c39e6d7185",
+      "loop/src/measure.rs": "884fc9206ff85197baf35bf4316c5f1de7179ae005f963259d711b9055582632",
+      "loop/tests/operation.rs": "e0712223960dad43193d7c1bed993ee13837a5e151d6d289261a3158bee247af",
+      "loop/src/tests/hourly_measure.rs": "d6a6e504050ced08f3a2212a3a53e61f65bd262fad5f00f063e50873d9a66592"
+    },
+    "base": {
+      "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/base/toml/reader.lsrk": "d6f006aaa4cdc20083c7b6554fbc1810fdab301c4231283d60f122385497f7f7"
+    },
+    "dependents": []
+  },
+  "rung2": {
+    "vectors": 203,
+    "capture": "cargo test --offline --locked -p exact-loop --bin exact-loop -- --nocapture --test-threads=1",
+    "command": "laser test replay.lsrk --json",
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 190,
+    "generated": {
+      "argv": 1000000,
+      "diagnostics": {
+        "finish": 146,
+        "hourly": 9,
+        "queue": 4096
+      },
+      "document": 1000000,
+      "drift": 1000000,
+      "quote": 1000000,
+      "refusals": 606559,
+      "seed": 48291273
+    },
+    "generate": "cargo rustc --release --offline --locked -p exact-loop --example generate --message-format=json -- -L $BUILD -lstatic=cli && generate",
+    "wasm": 190,
+    "vectors_by_source": {
+      "responses": 4,
+      "ranking": 19,
+      "args": 57,
+      "quote": 13,
+      "documents": 13,
+      "drift": 60,
+      "milliseconds": 20,
+      "sampling": 15,
+      "historical": 2
+    },
+    "wasm_command": "laser build fault.lsrk --release --lean --target=wasm32 -o check.wasm && node oracle/wasm.js check.wasm",
+    "mutations": {
+      "rank": {
+        "seeded": 40,
+        "refused": 40,
+        "survivors": 0,
+        "record": "oracle/sweeps/rank.json"
+      },
+      "bytes": {
+        "seeded": 40,
+        "refused": 39,
+        "survivors": 1,
+        "record": "oracle/sweeps/bytes.json"
+      },
+      "parse": {
+        "seeded": 40,
+        "refused": 40,
+        "survivors": 0,
+        "record": "oracle/sweeps/parse.json"
+      },
+      "measure": {
+        "seeded": 40,
+        "refused": 39,
+        "survivors": 1,
+        "record": "oracle/sweeps/measure.json"
+      },
+      "step": {
+        "seeded": 40,
+        "refused": 40,
+        "survivors": 0,
+        "record": "oracle/sweeps/step.json"
+      },
+      "reading": {
+        "seeded": 40,
+        "refused": 40,
+        "survivors": 0,
+        "record": "oracle/sweeps/reading.json"
+      },
+      "edit": {
+        "seeded": 40,
+        "refused": 40,
+        "survivors": 0,
+        "record": "oracle/sweeps/edit.json"
+      },
+      "landing": {
+        "seeded": 40,
+        "refused": 38,
+        "survivors": 2,
+        "record": "oracle/sweeps/landing.json"
+      },
+      "finish": {
+        "seeded": 40,
+        "refused": 40,
+        "survivors": 0,
+        "record": "oracle/sweeps/finish.json"
+      },
+      "document": {
+        "seeded": 40,
+        "refused": 40,
+        "survivors": 0,
+        "record": "oracle/sweeps/document.json"
+      },
+      "render": {
+        "seeded": 40,
+        "refused": 40,
+        "survivors": 0,
+        "record": "oracle/sweeps/render.json"
+      }
+    },
+    "controls": {
+      "command": "rustc --edition=2021 -O contract.rs -L . -lstatic=cli && ./contract ENTRY MODE EXPECTED ROW",
+      "entries": [
+        "cost",
+        "document",
+        "drift",
+        "empty",
+        "failure",
+        "finish",
+        "landing",
+        "measurement",
+        "millis",
+        "miss",
+        "part",
+        "problem",
+        "rank",
+        "reading",
+        "reason",
+        "record",
+        "report",
+        "selection",
+        "sort",
+        "step"
+      ],
+      "counts": {
+        "call": 20,
+        "default": 20,
+        "reference": 20
+      }
+    }
+  },
+  "rung3": {
+    "claimed": false,
+    "reason": "No dependent at this pin",
+    "suites": {
+      "stock": [
+        {
+          "command": "cargo test --offline --locked -p exact-loop --bin exact-loop --test operation -- --test-threads=1",
+          "passed": 6,
+          "ignored": 0,
+          "failures": [],
+          "cases": [
+            "check_json_has_no_selection_counters",
+            "hourly_only_refusals_name_the_missing_value_and_unknown_unit",
+            "measure_writes_five_readings_and_only_budget_values_and_failed_checks_write_nothing",
+            "operation_errors_start_with_their_kind",
+            "ranking_visits_each_attempt_once_and_combines_confirmations",
+            "the_unavailable_integrate_operation_returns_usage"
+          ]
+        },
+        {
+          "command": "cargo test --offline --locked -p exact-loop --lib -- historical_dispatcher_priority_is_keyed_by_command_and_preparation prepare_command_classification selection_cli_prices_and_renders_with_one_projection measuring_an_hourly_row_reads_a_shared_blocking_command_under_blocking_rules hourly_format_drift_refuses_growth_and_errors_but_accepts_shrinkage each_bun_invocation_is_judged_by_its_last_summary --test-threads=1",
+          "passed": 6,
+          "ignored": 0,
+          "failures": [],
+          "cases": [
+            "hourly::artifacts::evidence_tests::each_bun_invocation_is_judged_by_its_last_summary",
+            "hourly::measurements::historical_dispatcher_priority_is_keyed_by_command_and_preparation",
+            "tests::budgets::hourly_format_drift_refuses_growth_and_errors_but_accepts_shrinkage",
+            "tests::budgets::selection_cli_prices_and_renders_with_one_projection",
+            "tests::controls::measuring_an_hourly_row_reads_a_shared_blocking_command_under_blocking_rules",
+            "tests::day_two::prepare_command_classification"
+          ]
+        }
+      ],
+      "adapter": [
+        {
+          "command": "cargo test --offline --locked -p exact-loop --bin exact-loop --test operation -- --test-threads=1",
+          "passed": 6,
+          "ignored": 0,
+          "failures": [],
+          "cases": [
+            "check_json_has_no_selection_counters",
+            "hourly_only_refusals_name_the_missing_value_and_unknown_unit",
+            "measure_writes_five_readings_and_only_budget_values_and_failed_checks_write_nothing",
+            "operation_errors_start_with_their_kind",
+            "ranking_visits_each_attempt_once_and_combines_confirmations",
+            "the_unavailable_integrate_operation_returns_usage"
+          ]
+        },
+        {
+          "command": "cargo test --offline --locked -p exact-loop --lib -- historical_dispatcher_priority_is_keyed_by_command_and_preparation prepare_command_classification selection_cli_prices_and_renders_with_one_projection measuring_an_hourly_row_reads_a_shared_blocking_command_under_blocking_rules hourly_format_drift_refuses_growth_and_errors_but_accepts_shrinkage each_bun_invocation_is_judged_by_its_last_summary --test-threads=1",
+          "passed": 6,
+          "ignored": 0,
+          "failures": [],
+          "cases": [
+            "hourly::artifacts::evidence_tests::each_bun_invocation_is_judged_by_its_last_summary",
+            "hourly::measurements::historical_dispatcher_priority_is_keyed_by_command_and_preparation",
+            "tests::budgets::hourly_format_drift_refuses_growth_and_errors_but_accepts_shrinkage",
+            "tests::budgets::selection_cli_prices_and_renders_with_one_projection",
+            "tests::controls::measuring_an_hourly_row_reads_a_shared_blocking_command_under_blocking_rules",
+            "tests::day_two::prepare_command_classification"
+          ]
+        }
+      ],
+      "binding_calls": {
+        "document": 16,
+        "drift": 5,
+        "failure": 10,
+        "finish": 5,
+        "measurement": 16,
+        "part": 10,
+        "problem": 10,
+        "rank": 4,
+        "reading": 243,
+        "reason": 7,
+        "report": 16,
+        "selection": 6,
+        "sort": 2,
+        "step": 120
+      }
+    },
+    "full_run": "Separate run in oracle/full.json. Use bash check.sh full to repeat."
+  }
+}

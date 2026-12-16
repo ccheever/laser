@@ -137,60 +137,66 @@
       },
       "command": "./check.sh",
       "exit": 0,
-      "evidence_sha256": "332536abcebbeb81b0a0b5c0716270d3ca56da2957ff7a5d22232d532a6c239b",
+      "evidence_sha256": "809f5f0d6653a0a09bf8738c981fdafd88d26dae98dff0d2db048a94e4a4808e",
       "coverage_sha256": "fe391c6a0b750ee0db0e302dee5af42c398115c1bd3d37fe21ab08df9e67d92a"
     },
     "storage": {
       "state": "open",
       "landed": true,
       "sources": {
-        "storage/local.lsrk": "3639ca1b6892eb0b842c8d1d3a5203438f4e5146fdc65387ef86c5c7af7e6fbc",
-        "storage/confined.lsrk": "28abe411855620980db0ec9adb7264c51616d03980772c4ac5d702f9a3bed056",
-        "storage/cache.lsrk": "f43b02a2280482211aabb39478aa0fd92faa04a91e19690491d3858a4b3c5fb2",
+        "storage/local.lsrk": "daea1fca8f7fb699e5693df7b30dd3945c934ed98c63c35e4e3a6803adf03d2c",
+        "storage/leases.lsrk": "49b3c38e28bad2a6a5956c156bed72b64717eee3e8be5fa33611957619f61bc1",
+        "storage/confined.lsrk": "2b207c8bfeb0b720af4f73dd901f14a78e3f2e3fd985d2759ed505cab1f2695d",
+        "storage/cache.lsrk": "d779a0d503fc6655930c301bbc1a3c9eeffeb68d1c7e971dce85eae3eda20c7b",
         "storage/record.lsrk": "77a5e168906991651ad2d588c2ad56bace3008027dad2f9cac250d3c160a0ae9",
         "storage/keep.lsrk": "bd3dce5dd260c407763054c145d46768b98d1069b26c05edb6c8c5c62019b48d",
         "storage/install.lsrk": "677b31e63012e9d9705a086ceb52358d2fd45935dec9cb851b67f777b70ffe95",
-        "storage/resolution.lsrk": "282685622c41bc4a8633299ce4754d699047f47c6b7d8342295d97a4e607083a",
+        "storage/resolution.lsrk": "e12fb01986cdca179f39b85ac658fefc9478beae7d33d103f290943911527b21",
         "storage/places.lsrk": "f21d7a16e1044aae8af8c7028988faca4fa98cc0ad8e4a54cbb277642a75af72",
         "storage/marker.lsrk": "dd1be76836bde392c6c2e8323025b5bffc7fb6269f8f8e52469b5fbdeeff823e",
-        "storage/marker_read.lsrk": "ce3b54a5ac18878af4a3408a647767a5dd75818e6cff860077470aa8e25be7bb",
-        "storage/walk.lsrk": "d991e03cd08361150ea0198fab2c47cadba42c3fd2ca51df3a76182fec4d1100",
-        "storage/windows.lsrk": "56b241b5ec41eeb7f7079eafb4dde3061a3784127ac6d124c3137672e5d28e34",
+        "storage/marker_read.lsrk": "0e9b68a766c1d1a6227c8d377f59663d18346217430709d422789a797df668d9",
+        "storage/walk.lsrk": "47e9e7e8162dfb32e7b35b537e8956833d6b9d93039e2e4bd269439242a2b586",
+        "storage/windows.lsrk": "c841fd7e415cbc12d4f3067477ee7e4e26000c8142bfbb1209c766cacf93657d",
         "storage/admission.lsrk": "1e1b2ca61346494fc8ad41bb65d7c0743e8868352bb0406b21fbfeb31ac07784",
         "storage/tree.lsrk": "8a4b786ddd457ae00c919777bd8b471d86dc68f171f0b62492c3dcbef0fcc85d",
         "storage/recheck.lsrk": "fe33f0e4c8d978d2f341f4d23aa44700e01b73017a0094c497a5edc2aefc69b5",
-        "storage/winwrite.lsrk": "5cb1d6e9721aa22eef38e3a7247d7d9f17936500085f726d7ec50b8c1e86e42e",
-        "storage/locations.lsrk": "45517bed402a23abe24bffe43fdae7ea22d9eaff28be40d38d2e417748860b30"
+        "storage/winwrite.lsrk": "011079330917ba2233de9fbf2f4ca641086e83c2ee08bbffc224f15324e1d85e",
+        "storage/locations.lsrk": "45517bed402a23abe24bffe43fdae7ea22d9eaff28be40d38d2e417748860b30",
+        "storage/winpath.lsrk": "94991c96cf953d1419cca6a6b28de93bfc722760c72a7ac99ab4074c29198cb0",
+        "storage/ancestry.lsrk": "cd0a0979d775f123c4895f10f18547eeca9d2c7f9534b00d61d2a0767a5d39fa",
+        "storage/projection.lsrk": "bdaab1d46faab95216ba6b1d99df344965808b490bb4ac6e8f81f83046111c55",
+        "storage/ntcache.lsrk": "e8552c2554e80f4f08cac39acb43f7939b6e4a77984821a9f9d1089a5d5dfce3"
       },
       "command": "./check.sh",
       "exit": 0,
-      "evidence_sha256": "7d2d7a887fba2de38bad382a0232791e9e89244ba52a2e2c00a63f3e1a062621",
-      "coverage_sha256": "58f8effa4786ff3c36a6cd8eb9fb08ff0f0759a077e3c50cef7785e21aba73d5"
+      "evidence_sha256": "91ad49d07f1e816996aeeec822bfd14d54bdd5ff62764df8471e5844e42e0efc",
+      "coverage_sha256": "b6a6cdeb0c1c831771842e27920a127f685ce727e0978198aaf81d078e517e30"
     },
     "transport": {
       "state": "open",
       "landed": true,
       "sources": {
-        "transport/wire.lsrk": "e4fa958a3347ce8698dc9785b92719e5dc20946d0bbd7a665e94ed32102736c6",
+        "transport/wire.lsrk": "b05479e49cfa1c788dc45ea18bd7952a63000f3e1c333378ee2682a0f1de6a2c",
         "transport/protocol.lsrk": "f28616889d16eb66c83e094f7a5f1a46c8f0334ffb29375b284704098b17b509",
-        "transport/read.lsrk": "086aabd8b914179a5fbf832228d9e8ea89740492fc44ee5a9a0cd719d7240977",
+        "transport/read.lsrk": "7861d321734efe02fd3bdde064ff9b149dceb40f2da58fc350018f489b1ff31f",
         "transport/head.lsrk": "cf70fb082aa3eee0b289159a4dc52984bdcf58215d1e52a1a7f3269c4af3554b",
-        "transport/record.lsrk": "846a5fa6b861225a0111bd25149265486b259e819d62274356d552f8ea1094c9",
-        "transport/deadline.lsrk": "9d4814551d4ccc9a48d043a6853df83ad2004b76505cd216c71aa18508ae0078",
-        "transport/stage.lsrk": "a38e41b2c2ec93f268e10bfdc58d2815e52f2805909e759a303ebe003edea206",
-        "transport/archives.lsrk": "e997a33465f6eb7f96b03d8c8a5ead02f7dfed0d0f1651ffea01daee436cf034",
-        "transport/route.lsrk": "7c170a57763f54a90ae4917bf4412babcc6df98d07b96cc1c242e7cfbef02afa",
+        "transport/record.lsrk": "0cedbb4dc2146d618c61190daefac30005c3e14846d3d90a26bcbe0977b1c5e3",
+        "transport/deadline.lsrk": "ba5d7dc422cc1cced806a4b4a56f4a997edf91f8b85b647418ce286ac39d211a",
+        "transport/stage.lsrk": "c0c7a2266718124216e235b024fa8f2e0def129499e9fb3e856edef294b01d7c",
+        "transport/archives.lsrk": "d7bea2d4866f6e215b67c932359d15e9756c6020fb36cd202c98561c662fb123",
+        "transport/route.lsrk": "d57fb1ce18bed0fe2915f71243dc4459a566577ad983d2965d28cb7c1611479e",
         "transport/errors.lsrk": "0af0af13925499b54f72f9ae4dc6a1f0e8fad6539ae213ba7ee9cf0ea8199f1b",
-        "transport/pem.lsrk": "6daa92c3f41d15961ba9184fc96e00345e64e1a2a7598e0c6a11085fe438e819",
-        "transport/bundle.lsrk": "177abc70bec3c99567a02aaef6fcb00c2760315d6abfa5af00a13855848a9c37",
-        "transport/roots.lsrk": "3528d09b14e0651ab088834ee78773e44dc5b936279ac09241a4d0263b5f5a49",
+        "transport/pem.lsrk": "e8f40a158d02b66af0bf1f0ae15ab28082701924e54460b4efb96e2e090598dc",
+        "transport/bundle.lsrk": "56cff6f375b632a0488c5549ca783deb90d3171e720ba32d7a64657b7f0d4a69",
+        "transport/roots.lsrk": "3acd2b0a0e0264488e5bcbbd7ebfe8f518375d39543dfbf7e657c790edb1b80f",
         "transport/settings.lsrk": "6dec188f9980820fd2154d11651ae6a03f9fe5bd277f4c42636e69ba11740543",
         "transport/request.lsrk": "0bd8bc2a31a41e85229b59309ad8824d4b71032f99254a089bf6ecce5da6067e"
       },
       "command": "./check.sh",
-      "exit": 0,
-      "evidence_sha256": "2dca4ab3dd56ecc48d6a4f752543943af0fd1cfa7c47f6c0175b571f3a7872bc",
-      "coverage_sha256": "1c1e4f7534813f09e5be7e856bb735c91f776f689977578ee1ddd5e535cfae51"
+      "exit": 1,
+      "tail": "transport SDK MacOSX26.5.sdk\ntransport dependencies match upstream by content, base 007\ntransport Lean 2749 1354 residual\n12000000 generated transport comparisons\ntransport entries 32 controls 128 including stock returns 32\ntransport three arms 869 and one private protocol test\ntransport refused 210 mutations\nexact-toolchain 96 passed, 0 failed, 11913 transport calls\nexact-cli 0 passed, 0 failed, 0 transport calls\nTraceback (most recent call last):\n  File \"$WORK/review/transport/examples/exact3/toolchain/transport/oracle/check.py\", line 268, in <module>\n    check()\n  File \"$WORK/review/transport/examples/exact3/toolchain/transport/oracle/check.py\", line 265, in check\n    joined(root,target,report,run,sha)\n  File \"$WORK/review/transport/examples/exact3/toolchain/transport/oracle/integration.py\", line 93, in joined\n    raise RuntimeError('joined audit failed\\n'+result.stderr[-1300:])\nRuntimeError: joined audit failed\n\n",
+      "failed_evidence_sha256": "1bc05e7eb5241603f076fc4a07674e527d2db85d9584c7a6ee6d1563c4249eb2",
+      "coverage_sha256": "820f741f0baa550d0f1f038b686785b679742ec45c417853aed770a18f80754a"
     },
     "signing": {
       "state": "open",
@@ -244,7 +250,7 @@
       },
       "command": "./check.sh",
       "exit": 0,
-      "evidence_sha256": "437a983f9fafcce65dacdcf276f58c9950dbe705541c6652708192c21fc6db7d",
+      "evidence_sha256": "fc3fcdd375387718cd110a3de2576d24699dbefab05f393f91ef203eb9fee946",
       "coverage_sha256": "233d9cd5ada413cfe2e7487389dcd124c55c82941aeb083e204bd8794fb79444"
     },
     "catalog": {
@@ -261,7 +267,7 @@
       },
       "command": "./check.sh",
       "exit": 0,
-      "evidence_sha256": "834d8c6858feca54c32c2051beb95b5d24591f8ac9bf83de1a3016249e539e86",
+      "evidence_sha256": "d001bbfd6569b00af124e2fdf83ecd3c415e79855ec37e23ad95018fd13d9328",
       "coverage_sha256": "71f6feed8d8466a2e597433f591281526f02022f79843e0807ccfc3f87a50fd0"
     },
     "origin": {
@@ -287,7 +293,7 @@
       "sources": {},
       "command": "./check.sh",
       "exit": 0,
-      "evidence_sha256": "98a64a79b9a692da042ef7c035b60162cd9738b3fcdb803e3e76c9b401b131c1",
+      "evidence_sha256": "7c27b5774a197c497d77ac383add7117e71d6314a0d0284d8703d20e183c2bcd",
       "coverage_sha256": "095dcb706d2b75eb3b4fd0f6fd7e362cded9c218878a26cc8e2283ea6b6c2090"
     },
     "publish": {
@@ -320,6 +326,7 @@
     }
   },
   "failures": [
+    "group-transport",
     "joined"
   ],
   "tools_sha256": {
@@ -425,9 +432,9 @@
   "joint": {
     "command": "python3 -B oracle/check.py full",
     "exit": 1,
-    "tail": " comparisons\n538 three-arm comparisons\nseed 0 refused\nseed 1 refused\nseed 2 refused\nseed 3 refused\nseed 4 refused\nseed 5 refused\nseed 6 refused\nseed 7 refused\nseed 8 refused\nseed 9 refused\nseed 10 refused\nseed 11 refused\nseed 12 refused\nseed 13 refused\nseed 14 refused\nseed 15 refused\nseed 16 refused\nseed 17 refused\nseed 18 refused\nseed 19 refused\nseed 20 refused\nseed 21 refused\nseed 22 refused\nseed 23 refused\nseed 24 refused\nseed 25 refused\nseed 26 refused\nseed 27 refused\nseed 28 refused\nseed 29 refused\nseed 30 refused\nseed 31 refused\nseed 32 refused\nseed 33 refused\nseed 34 refused\n35 mutations refused\ncargo test --offline --locked --no-fail-fast -p exact-toolchain 96 passed 0 failed 120 payload calls 3792 storage calls\ncargo test --offline --locked --no-fail-fast -p exact-cli 166 passed 1 failed 0 payload calls 2 storage calls\nTraceback (most recent call last):\n  File \"$CRATE/oracle/check.py\", line 285, in <module>\n    check()\n  File \"$CRATE/oracle/check.py\", line 282, in check\n    integration('exact-cli')\n  File \"$CRATE/oracle/check.py\", line 147, in integration\n    raise RuntimeError('integration failed, see '+str(work))\nRuntimeError: integration failed, see $WORK\n",
-    "source_sha256": "93fa9278c438f1937cfe7f270555c4d84e5f2d2849d1ec0ad96da18efc9cabeb",
-    "evidence_sha256": "20a5d557fa99ea1e7b256f58fa4a71f24023f9a2c422919d2c2a2062001ed82f"
+    "tail": " comparisons\n538 three-arm comparisons\nseed 0 refused\nseed 1 refused\nseed 2 refused\nseed 3 refused\nseed 4 refused\nseed 5 refused\nseed 6 refused\nseed 7 refused\nseed 8 refused\nseed 9 refused\nseed 10 refused\nseed 11 refused\nseed 12 refused\nseed 13 refused\nseed 14 refused\nseed 15 refused\nseed 16 refused\nseed 17 refused\nseed 18 refused\nseed 19 refused\nseed 20 refused\nseed 21 refused\nseed 22 refused\nseed 23 refused\nseed 24 refused\nseed 25 refused\nseed 26 refused\nseed 27 refused\nseed 28 refused\nseed 29 refused\nseed 30 refused\nseed 31 refused\nseed 32 refused\nseed 33 refused\nseed 34 refused\n35 mutations refused\ncargo test --offline --locked --no-fail-fast -p exact-toolchain 96 passed 0 failed 120 payload calls 3768 storage calls\ncargo test --offline --locked --no-fail-fast -p exact-cli 166 passed 1 failed 0 payload calls 2 storage calls\nTraceback (most recent call last):\n  File \"$CRATE/oracle/check.py\", line 299, in <module>\n    check()\n  File \"$CRATE/oracle/check.py\", line 296, in check\n    integration('exact-cli')\n  File \"$CRATE/oracle/check.py\", line 155, in integration\n    raise RuntimeError('integration failed, see '+str(work))\nRuntimeError: integration failed, see $WORK\n",
+    "source_sha256": "a4bde34af7e7eee80fbdc6a493af4bff3096148a3e453fde9bc7d19ee3c8d7d9",
+    "evidence_sha256": "03b673bd295909d4c61fe2348a744bd33a4eb156b06f10ad14c4679965e5cee3"
   },
   "passed": false
 }

@@ -1,8 +1,11 @@
 # Web drawing port
 
-**Rung 2 for all seven files.** Malformed signature diagnostics and the linked web suite still fail. No source
-row is complete and no row reached rung 3. See [coverage](coverage.csv)
-and [evidence](evidence.json) for the recorded boundaries.
+**All seven rows remain at rung 2, and no row was raised.** The three
+source files are `partial` and the four test and fixture files are
+`replayed`. Each source row still names Rust that no published seam
+replaces yet; see "What still waits". See [coverage](coverage.csv),
+[evidence](evidence.json) and the
+[audit response](AUDIT-RESPONSE.md).
 
 | Highest verified rung | Files | Rust lines |
 |---|---:|---:|
@@ -12,68 +15,120 @@ and [evidence](evidence.json) for the recorded boundaries.
 | 3 or 4 | 0 | 0 |
 | Total | 7 | 2,425 |
 
-## Results
+## Seams (STEER of 2026-12-16)
 
-The run used compiler 91ed8193, rustc 1.100.1, Exact3 fa6a2bcc and
-base snapshot 006. K owns surface filtering, checked layout construction,
-signature comparison, declarations, drawer ABI checks, carrier and asset
-bytes, hook substitution, manifest field selection and file request order. K also checks containment on framed path components.
-See [the audit response](AUDIT-RESPONSE.md) for all six findings.
+drawing.rs was the only row with seams to adopt (json-value and
+publication-files). drawing_layout.rs (524 lines, the largest) needed
+nothing from json-value: its serde work, the Layout signature, was
+already in K. It waits on contract-session.
 
-* Native and wasm32 builds each reported 1,632 Lean approvals and
-  702 residual checks. The K-only build also passed with RUST_TREE unset.
-* All 583 Rust vectors and 21 private checks passed on native O3,
-  ASan/UBSan and Pilot. The captured run replayed 113 distinct pairs
-  from 435 Rust calls plus the 21 private checks, 134 passes per path.
-  Wasm passed 1,128 portable calls and 226 captured calls including
-  short output buffers.
-* All 6,202,010 generated comparisons agreed. These exercise hooks,
-  layouts, signatures, module checks and call selection. The generated
-  module grammar covers a limited set of valid core modules.
-* The separate million-input signature edit study found **32,835
-  different refusal texts** and no decision differences. Both accepted
-  6,693 signatures and refused 960,472 with identical messages.
-* All 23 targeted and 44 sampled edits were detected. Each of the 14
-  production files received three kmutate edits, plus a fourth for
-  effects and signature. Four misses in the preliminary sample led
-  to additional private checks. See [mutation history](oracle/mutation-history.tsv).
-* The linked run passed 21 focused Rust tests including both ignored
-  publications. Twenty cases reached K. One native map-body check runs
-  independently. Skipping each of 19 K entries failed a previously
-  passing test. All seven exact-web-bake tests passed.
-* The library, 86 integration targets and doctests recorded **1,034
-  passed, 50 failed and 250 ignored**. All 50 failure names matched
-  [the stock control](../oracle/failures/stock-exact-static-web.txt).
-  Logs include missing esbuild and denied socket operations. Matching
-  names alone cannot prove identical causes. See [output](oracle/failures).
-* Across seven pairs of 500 viewport turns, median time was 203.29 ms
-  for K and 13.94 ms for Rust. Median peak child RSS was 12 MiB for
-  K and 11.25 MiB for Rust.
-  See [raw samples](bench.json).
+- **json-value, drawing.rs.** The adapter now passes
+  `serde_json::to_vec` of the manifest. manifest.lsrk reads the keys and
+  each row with base_pull (`web_draw_manifest_names`,
+  `web_draw_manifest_row`). The adapter no longer walks the Value.
+- **publication-files, drawing.rs.** publish.lsrk imports `WebFile` and
+  `web_files_*` from shared/file_map.lsrk; nothing is copied or
+  redeclared. `web_draw_publish_input` and `web_drawing_publish` make
+  the `inputs` and `assets` inserts. The adapter converts with
+  shared/adapter/file_map.rs (`flat`/`unflat`) and returns K's map.
+- Evidence:
+  - 199 Rust-harvested vectors (185 manifest, 8 input, 6 assets) pass on
+    three arms and on wasm32.
+  - 1,000,000 generated manifests (2,353,036 rows), 1,000,000 inserts
+    and 1,000,000 publications show 0 differences.
+  - The focused rung-3 run passes, and skipping any one of the four new
+    entries fails a test.
+- **Rows raised: none.** drawing.rs still holds:
+  - plan access: shared/plan_view.lsrk has no surfaces table;
+  - region selection (the regions group);
+  - the resolve and read I/O (host-io);
+  - wasmparser validation (wasm-parse);
+  - the provenance key.
 
-The [evidence](evidence.json) comes from one uninterrupted ./check.sh
-run on Update 5. It exited 1. Both the signature study and full suite
-are recorded as failures. The harness asserts that every linked failure
-name occurs in the control. Every suite must also pass for rung 3.
-Historical build interruptions are described in [research](research.md).
+  These requests are under `## For the lead` in draw/NOTES.md.
 
-## Open boundaries
+## Audit (STEER v1) and the mutation sweep
 
-The three [minimal parity checks](repro/README.md) failed on all three
-compiler paths. The shares below count the Rust spans directly affected.
+- **F1.** The reader refused valid drawer modules. This is fixed:
+  - 18 new vectors fail the old reader.
+  - A seeded module grammar finds 861,884 differences against the old
+    library and 0 against the new one.
+- **F2.** The two heap-base refusals and the 2^32−1 read boundary are
+  guarded by tests.
+- **kmutate on all 16 implementation files.** Each file got 40 faults
+  (bytes.lsrk has 28 sites), run from frozen clones; signature and
+  difference were swept again after their edits. Each survivor was
+  rerun on the full replay, then:
+  - refused by a new vector or test: 42 survivors;
+  - recorded as equivalent with a reason: 29;
+  - disclosed as untested: 9. These are out-of-space branches of
+    unbounded scratch arenas, the exact 2^32−1-byte stored map, and one
+    malformed table no host sends.
 
-* **drawing.rs** needs chunked publication beyond a u32 slice. The
-  read-to-publication span is 11/280 lines. The host still lends Value
-  and plan fields, performs requested I/O, applies map updates and
-  dispatches region, census and world callbacks. Rust supplies path
-  components, derives provenance keys and enforces the read capacity.
-  Oversized frame counts can panic in wire::count.
-* **drawing_layout.rs** has a typed decoding gap affecting 32/524
-  lines. The serde_json diagnostic texts for malformed signatures
-  differ, including syntax errors and positions. The mapped Contract
-  compiler and source-map lookup remain upstream Rust dependencies.
-* **drawing_module.rs** needs per-payload WebAssembly instruction and
-  type validation. The nine central validation lines out of 260 guard
-  every module. The adapter retains wasmparser. Its whole-module pass
-  can change which error is reported first. Signature message
-  differences also reach module callers.
+  The per-file table is in AUDIT-RESPONSE.md and the reasons are in
+  mutation-survivors.tsv. The check now fails on any survivor that file
+  does not record.
+- **Wrong answers the sweep found, each fixed after its Rust vector:**
+  - An ignored field with a trailing comma: serde_json says "expected
+    value" or "key must be a string".
+  - A third element in the legacy signature array: serde_json says
+    "trailing characters".
+
+  Missing vectors were also added: a last LEB byte of 0x40; modes 2–5
+  of web_draw_selected; step 0 and step 3 request texts; and the
+  refusals of malformed file-job completions, selection tables and
+  manifests.
+- check.sh names no lane or absolute path. All K is committed.
+  `./check.sh k` with RUST_TREE unset passes 1,015 of 1,015.
+
+## Checks at compiler 3214567e (one `./check.sh`, 1,692 s, exit 1 by design)
+
+- **Rung 1:** native64 and wasm32 build and verify with Lean, each with
+  1,820 approved sites and 779 residual checks.
+- **Rung 2:**
+  - 985 Rust rows were regenerated and match the committed set.
+  - 1,015 replay tests pass on native -O3, ASan/UBSan and Pilot.
+  - wasm32 passes 1,782 calls.
+  - 10,202,010 strict generated comparisons agree.
+  - 25 seeded edits are refused. The 50-fault in-check sample refuses
+    49; the 50th (difference.lsrk:135) is recorded as equivalent.
+  - The case replay has 113 distinct pairs from 435 Rust calls, with 143
+    passes per arm and 226 wasm calls.
+- **Rung 3:**
+  - The draw cases pass 21/21 and the dependent tests 7/7.
+  - All 21 K entries fail a case when skipped.
+  - The web suite gives 1,033 passed, 51 failed and 250 ignored. The 51
+    are the 50 stock failures plus
+    every_browser_fixture_script_parses_without_a_browser. That test
+    fails on the unmodified Rust tree too, because rolldown has no native
+    binding on this machine; the check reruns it there and keeps the
+    output.
+- **Edited signatures:**
+  - 1,000,000 inputs, 0 decision differences.
+  - 12,990 different serde_json texts (32,835 before the fixes). The
+    check counts these as a failure.
+- **Benchmark:** seven pairs of 500 viewport turns. Median K is 65.3 ms
+  against 7.9 ms for Rust (ratio 9.4×, range 6.5–14.0×), and peak RSS is
+  12 MiB for both. The machine was at load average ~160, so treat these
+  timings as noisy.
+
+## What still waits (blockers)
+
+- **drawing.rs:**
+  - plan-view surfaces;
+  - host-io (resolve and read);
+  - wasm-parse (validate_all before the K reader);
+  - the provenance key;
+  - region and census callbacks;
+  - a chunked publication path for files over one u32 slice.
+- **drawing_layout.rs:**
+  - contract-session (Contract compiler, SourceMap);
+  - serde_json diagnostic texts for malformed signatures (12,990 per
+    million edited inputs, plus 2 failing repro cases).
+- **drawing_module.rs:** wasm-parse (general validation and its error
+  texts).
+- **Disclosed and not tested:** out of space inside a legacy list is
+  reported as the ListItem diagnostic; this needs memory exhaustion.
+- **Compiler parity, reported in NOTES.md:** writing an arena element
+  past its length traps on Pilot but not on the native arms (reproducer
+  scratch/oob/oob.lsrk).

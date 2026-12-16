@@ -1,0 +1,6 @@
+// Grow a row or byte loan by doubling plus the requested increment.
+// Compute in u64 so growth near the limit can still use the final byte.
+pub fn gb_growth(current,increment:u32) -> u32:
+	let n=as_u64(current)*2+as_u64(increment)
+	if n>=4294967296: return 4294967295
+	return as_u32(n)

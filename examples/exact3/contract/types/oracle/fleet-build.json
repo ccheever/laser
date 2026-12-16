@@ -1,0 +1,224 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
+  "lean_checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "integration": {
+    "source": "aa4e82d684f3c2e1ef9e4f829c033dfd7fc66653",
+    "entry": "./check.sh build",
+    "fresh_cache": true,
+    "exit": 0,
+    "checkout": "clean local clone of port/exact3",
+    "start": "Tue Dec 15 20:54:17 PST 2026",
+    "end": "Tue Dec 15 20:57:19 PST 2026",
+    "elapsed_seconds": 181.29,
+    "maximum_resident_bytes": 441450496,
+    "groups": [
+      "algebra",
+      "lead",
+      "events",
+      "routes",
+      "collections",
+      "data",
+      "checks",
+      "calls",
+      "patterns",
+      "components",
+      "facts",
+      "holes",
+      "driver"
+    ],
+    "native_provider_builds": 9,
+    "joined": {
+      "native": {
+        "approved": 8601,
+        "residual": 7515
+      },
+      "wasm32": {
+        "approved": 8601,
+        "residual": 7515
+      }
+    },
+    "scripts": {
+      "check.sh": "bb23c42d2e445d1ea6de6e8b5d817f60742583cbde0eda2162d8e51c2a423e38",
+      "oracle/run.py": "92e37e76ee1924ce75eb792db61321cce3e30b59320ee8402ef2ef19417bfb79",
+      "oracle/assembly.py": "b0ce107893f303883e44a88b53e86d33f9cc51b215be5d25f0fb67a6329baa8d",
+      "GROUPS.tsv": "fe673bf5263c1a6b19be6f78d2bd8d7dc13d898e0ddc5141a54e9c364a5b2967"
+    },
+    "artifacts": {
+      "ct.lsrk": {
+        "bytes": 1161490,
+        "sha256": "3500a6114d43168e6f64b2c7a80c4fa85186023ed1a01a70cffebc3301004d22"
+      },
+      "libjoined.a": {
+        "bytes": 1189240,
+        "sha256": "0a5b777a8adfc7583b2e08691eef72bd8807cb4e6806f3a5ff7fee75230c6d2b"
+      },
+      "ct.wasm": {
+        "bytes": 1141342,
+        "sha256": "0736b856b07cb1fa1608308c776ed1ea67722ba886695b2ce2166d9b9cf175eb"
+      },
+      "combined/ct.rs": {
+        "bytes": 363711,
+        "sha256": "5b444132480e3335960c5fc29c8df9a875292821a5090c17b1138c6cb847d9b4"
+      }
+    },
+    "clean_before": true,
+    "clean_after": true,
+    "load": "38.41 42.36 53.11"
+  },
+  "lane": {
+    "source": "4082f0746b9bcda2f22e29b0a2789ea1f9fa8cb2",
+    "entry": "./check.sh build",
+    "fresh_cache": true,
+    "exit": 0,
+    "checkout": "git archive of the crate",
+    "start": "Tue Dec 15 20:47:50 PST 2026",
+    "end": "Tue Dec 15 20:50:15 PST 2026",
+    "elapsed_seconds": 144.49,
+    "maximum_resident_bytes": 414793728,
+    "groups": [
+      "algebra",
+      "lead",
+      "events",
+      "routes",
+      "collections",
+      "data",
+      "checks",
+      "calls",
+      "patterns",
+      "components",
+      "facts",
+      "holes",
+      "driver"
+    ],
+    "native_provider_builds": 9,
+    "joined": {
+      "native": {
+        "approved": 8828,
+        "residual": 7597
+      },
+      "wasm32": {
+        "approved": 8828,
+        "residual": 7597
+      }
+    },
+    "scripts": {
+      "check.sh": "26b03fce33f0cc88cad20ad923c2168fe3c8c95144a3e349efce9ce915fc2bad",
+      "oracle/run.py": "fa2d399f30fc04e96a83c1a76d1d7cff6ebe19874c188b824075cb06937ee6a4",
+      "oracle/assembly.py": "e91fe08aafac7d18da19e48357b242fab35b683c55c423899c3841e252221fec",
+      "GROUPS.tsv": "c5065c8d068790bcc0291ab4d32aa9e173bb5291ea177b41885e443171007b44"
+    },
+    "artifacts": {
+      "ct.lsrk": {
+        "bytes": 1207155,
+        "sha256": "8cea37dad6113a2018d5dde406faefacbc2a1643d4d919493712783fcaf037e7"
+      },
+      "libjoined.a": {
+        "bytes": 1292312,
+        "sha256": "7b5df672c4906071be9fa542f1aceb3fdb9c05ecea498bd612969c66861ba680"
+      },
+      "ct.wasm": {
+        "bytes": 963448,
+        "sha256": "33fd7f6c81459bb817c5fa0fcbfdb0cedfaeebdbe3fae6ddca825ce2e46222b7"
+      },
+      "combined/ct.rs": {
+        "bytes": 389203,
+        "sha256": "da3c362770421b6bc179b431352b4ba583fecd824492160f7abfd85f5980ba25"
+      },
+      "document.lsrk": {
+        "bytes": 43637,
+        "sha256": "ebeac0330d6ee5e17324938f750e65544f4a77a72691b3cc6301f705c92d86a1"
+      },
+      "calls.lsrk": {
+        "bytes": 5074,
+        "sha256": "4e8d73bba13abdd126664b7df0de8ea826897d9d6d6644382412f62bceb1097d"
+      },
+      "expand_views.lsrk": {
+        "bytes": 8159,
+        "sha256": "7b0ca397f800e7e379b052899b8df6b549dab890fc83f80beeaa4ef152211311"
+      },
+      "expanded.lsrk": {
+        "bytes": 14678,
+        "sha256": "a83444fa1e6306ea4f648263e05b4e8a06898a5b2e8c5539406e2ca0c9328c5d"
+      }
+    }
+  },
+  "checked_expansion": {
+    "source": "dbec54172a15bcb7fa4676880cc2849762001c62",
+    "entry": "./check.sh build",
+    "fresh_cache": true,
+    "exit": 0,
+    "checkout": "git archive of the crate",
+    "start": "Tue Dec 15 21:44:16 PST 2026",
+    "end": "Tue Dec 15 21:47:19 PST 2026",
+    "elapsed_seconds": 181.99,
+    "maximum_resident_bytes": 415825920,
+    "groups": [
+      "algebra",
+      "lead",
+      "events",
+      "routes",
+      "collections",
+      "data",
+      "checks",
+      "calls",
+      "patterns",
+      "components",
+      "facts",
+      "holes",
+      "driver"
+    ],
+    "native_provider_builds": 9,
+    "joined": {
+      "native": {
+        "approved": 8828,
+        "residual": 7597
+      },
+      "wasm32": {
+        "approved": 8828,
+        "residual": 7597
+      }
+    },
+    "scripts": {
+      "check.sh": "4e2b076ddcf979c4d56e2ed5194c602cdebbd008beeb3beafe65a8fb554b0a1a",
+      "oracle/run.py": "a4d2c42cacf0bcb7f1054bfbd9f3be3d4e03e2022bec8599c24030fd9deee770",
+      "oracle/assembly.py": "e91fe08aafac7d18da19e48357b242fab35b683c55c423899c3841e252221fec",
+      "GROUPS.tsv": "c5065c8d068790bcc0291ab4d32aa9e173bb5291ea177b41885e443171007b44"
+    },
+    "artifacts": {
+      "ct.lsrk": {
+        "bytes": 1207211,
+        "sha256": "2ad89ffd7714aa78c4c76b6d304d8e427ab59668c7b8868d958b33cc368b111e"
+      },
+      "libjoined.a": {
+        "bytes": 1323808,
+        "sha256": "da544d3c667ccef6eba42ed4c0213c0a9ff0d17c509208f8269873436dd7f6c7"
+      },
+      "ct.wasm": {
+        "bytes": 964759,
+        "sha256": "9c0a3a0b8072cb77769de454b16ecd59783c2eb08d9d5085c573715c83116507"
+      },
+      "combined/ct.rs": {
+        "bytes": 389203,
+        "sha256": "da3c362770421b6bc179b431352b4ba583fecd824492160f7abfd85f5980ba25"
+      },
+      "document.lsrk": {
+        "bytes": 44337,
+        "sha256": "00f9375012ef1a83c41e407cf6505fc6f161a21d39be2c83d1653f663cfdf7e4"
+      },
+      "calls.lsrk": {
+        "bytes": 5078,
+        "sha256": "1f3d9822e84d7fff6cc8e715bc731395b6e3ec4646a1f9e398edcbd118ac3fdf"
+      },
+      "expand_views.lsrk": {
+        "bytes": 42046,
+        "sha256": "acc63e0f20b2a2198eeb88346a5d8dd9d24316acadfb9b10bfe3a6d5d8e91503"
+      },
+      "expanded.lsrk": {
+        "bytes": 14678,
+        "sha256": "a83444fa1e6306ea4f648263e05b4e8a06898a5b2e8c5539406e2ca0c9328c5d"
+      }
+    },
+    "load": "168.47 139.80 102.68"
+  }
+}

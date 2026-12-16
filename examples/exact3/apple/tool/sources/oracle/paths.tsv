@@ -1,0 +1,31 @@
+file	line	class	was	became	result	seconds	source
+paths.lsrk	6	1	!=	==	refused	3	let sep=base.len>0 and base[base.len-1]!=47
+paths.lsrk	6	1	and	or	refused	2	let sep=base.len>0 and base[base.len-1]!=47
+paths.lsrk	6	1	>	>=	refused	2	let sep=base.len>0 and base[base.len-1]!=47
+paths.lsrk	6	2	-	+	refused	2	let sep=base.len>0 and base[base.len-1]!=47
+paths.lsrk	6	3	1	2	refused	2	let sep=base.len>0 and base[base.len-1]!=47
+paths.lsrk	6	3	1	0	refused	1	let sep=base.len>0 and base[base.len-1]!=47
+paths.lsrk	6	3	47	48	refused	2	let sep=base.len>0 and base[base.len-1]!=47
+paths.lsrk	6	3	47	46	refused	2	let sep=base.len>0 and base[base.len-1]!=47
+paths.lsrk	6	3	0	1	refused	2	let sep=base.len>0 and base[base.len-1]!=47
+paths.lsrk	7	2	+	-	refused	2	var size=as_i64(base.len)+as_i64(leaf.len)
+paths.lsrk	8	1	sep	true	refused	5	if sep: size+=1
+paths.lsrk	8	1	sep	false	refused	3	if sep: size+=1
+paths.lsrk	8	3	1	2	refused	2	if sep: size+=1
+paths.lsrk	8	3	1	0	refused	2	if sep: size+=1
+paths.lsrk	9	1	size>as_i64(dst.len)	false	refused	2	if size>as_i64(dst.len): return -size
+paths.lsrk	9	1	>	>=	refused	5	if size>as_i64(dst.len): return -size
+paths.lsrk	9	1	size>as_i64(dst.len)	true	refused	2	if size>as_i64(dst.len): return -size
+paths.lsrk	9	2	-	+	refused	0	if size>as_i64(dst.len): return -size
+paths.lsrk	10	3	0	1	refused	2	var n=at_sources_write(base,0,edit dst:)
+paths.lsrk	11	1	sep	false	refused	2	if sep:
+paths.lsrk	11	1	sep	true	refused	2	if sep:
+paths.lsrk	12	3	47	48	refused	2	dst[n]=47
+paths.lsrk	12	3	47	46	refused	2	dst[n]=47
+paths.lsrk	13	3	1	0	refused	4	n+=1
+paths.lsrk	13	3	1	2	refused	2	n+=1
+paths.lsrk	30	1	dst.len<name.len	false	refused	3	if dst.len<name.len: return -as_i64(name.len)
+paths.lsrk	30	1	dst.len<name.len	true	refused	3	if dst.len<name.len: return -as_i64(name.len)
+paths.lsrk	30	1	<	<=	refused	2	if dst.len<name.len: return -as_i64(name.len)
+paths.lsrk	30	2	-	+	refused	0	if dst.len<name.len: return -as_i64(name.len)
+paths.lsrk	31	3	0	1	refused	4	return as_i64(at_sources_write(name,0,edit dst:))

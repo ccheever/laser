@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/tests/it/miswiring.rs,833,test,untouched,0,,preflight_cases
-contract/cli/tests/it/refusal_remedies.rs,422,test,untouched,0,,preflight_cases
-contract/cli/tests/preflight.rs,1472,test,untouched,0,,preflight_cases
-contract/cli/tests/preflight/regressions.rs,1070,test,untouched,0,,preflight_cases
+contract/cli/tests/it/miswiring.rs,832,test,partial,2,turn.lsrk oracle/lexical.lsrk,18 cases supplied lexical inputs. K schedules text compilation and orders ranked warnings. Rust still lowers and ranks. Stock template assertion fails.
+contract/cli/tests/it/refusal_remedies.rs,421,test,partial,2,turn.lsrk oracle/lexical.lsrk,12 cases supplied lexical inputs. K schedules text compilation. Rust produces type and analysis errors and plans.
+contract/cli/tests/preflight.rs,1471,test,partial,2,order.lsrk oracle/lexical.lsrk vendor/base/json.lsrk,34 cases supplied lexical inputs and manifest text. K orders diagnostic batches. Missing full targets and command producers.
+contract/cli/tests/preflight/regressions.rs,1069,test,partial,2,order.lsrk oracle/lexical.lsrk vendor/base/json.lsrk,21 cases supplied lexical inputs. K compares manifest JSON and orders batches. Missing saved admission and manifest producers.

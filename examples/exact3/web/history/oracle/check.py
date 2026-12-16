@@ -90,6 +90,14 @@ def rust():
     from control import boundaries
     env['BOUNDARIES']=boundaries(work,root)
     run('rustc','--edition=2021','-O','oracle/harvest.rs','-o',work/'harvest')
+    # The same Rust with overflow-checks on: panics are results (R12).
+    run('rustc','--edition=2021','-O','-C','overflow-checks=on','oracle/harvest.rs','-o',work/'harvest-checked')
+    checked=run(work/'harvest-checked',env=dict(env,HISTORY_CHECKED='1'))
+    panics=[l.split('\t')[4] for l in checked.splitlines() if l.split('\t')[3]=='-5']
+    assert panics and set(panics)=={'attempt to add with overflow'},checked
+    path=Path('oracle/checked.tsv')
+    if mode in ('harvest','capture'): path.write_text(checked)
+    assert checked==path.read_text(),'Rust drift (overflow-checks)'
     from tree import collect,generated_plans
     generate=mode in ('check','generated','differential')
     result=run(work/'harvest')+collect(run,generate)
@@ -152,6 +160,11 @@ def tests():
     code=Path('oracle/extra.lsrk').read_text()
     lines=Path('oracle/vectors.tsv').read_text().splitlines()
     refusals=Path('oracle/refusals.tsv').read_text().splitlines()
+    # oracle/checked.tsv: answers of Rust built with overflow-checks, a
+    # panic recorded as -5 with its message.
+    checked=Path('oracle/checked.tsv').read_text().splitlines()
+    lines=lines+[l for l in checked if not l.split('\t')[3].startswith('-')]
+    refusals=refusals+['\t'.join(l.split('\t')[:4]) for l in checked if l.split('\t')[3].startswith('-')]
     for i,line in enumerate(lines+refusals):
         name,m,data,want=line.split('\t')
         words=m.split(',') if m else []
@@ -215,6 +228,18 @@ def join():
     Path('join.json').write_text(json.dumps(log,indent=2)+'\n')
     return log
 
+def sweeps():
+    # An exhaustive sweep is not rerun by the check: its recorded inputs
+    # hash is compared with the current one (oracle/sweep.py).
+    from audit import fingerprint
+    out={}
+    for table in sorted(Path('.').glob('sweep-*.json')):
+        for name,row in json.loads(table.read_text()).items():
+            rows=[l for l in Path(table.stem+'.tsv').read_text().splitlines()[1:] if l.startswith(name+'.lsrk\t')]
+            results={r:sum(1 for l in rows if l.split('\t')[4]==r) for r in ('refused','equivalent','timeout','SURVIVED','pending')}
+            out[table.stem+'/'+name]=dict(pin=row['pin'],current=row['inputs']==fingerprint(name),complete=row['complete'],**results)
+    return out
+
 def mutations(body,code):
     if mode!='wasm-audit' and './check.sh seeds' not in phase['commands']: phase['commands'].append('./check.sh seeds')
     phase['refused']=[]
@@ -276,10 +301,31 @@ def whole(source):
         audit([])
         return report()
     def compare():
+        # The stock suites fail here too (stock.json). The gate is the
+        # failure set: the linked suites must fail exactly the tests the
+        # stock control fails, by name. Different text of a test failing in
+        # both is recorded, not gated.
         reference=json.loads(Path('stock.json').read_text())
         assert reference['pin']==evidence['rust_pin']
         assert reference['rustc']==linked['rustc']
-        return difference(reference,linked)
+        result=difference(reference,linked)
+        # Noise control: a test failing on one side only is rerun alone in
+        # alternating pairs (compare.rerun). It is noise only when the side
+        # that passed in the suite fails it at the same place and the side
+        # that failed passes it. Any other difference fails the gate.
+        from compare import rerun
+        unexplained=[]
+        for name,row in result.items():
+            control,trial=row['stock'],row['linked']
+            assert control[0]+control[1]==trial[0]+trial[1] and control[2]==trial[2],(name,control,trial)
+            row['reruns']={}
+            for test,failing in [(t,'linked') for t in row['linked_only']]+[(t,'stock') for t in row['stock_only']]:
+                r=rerun(work,name,test,failing)
+                row['reruns'][test]=r
+                print('rerun',name,test,r['failed'],'noise' if r['noise'] else 'difference',flush=True)
+                if not r['noise']: unexplained.append((name,test))
+        assert not unexplained,unexplained
+        return result
     with ThreadPoolExecutor(max_workers=2) as pool:
         sampling=pool.submit(sample)
         control=pool.submit(stock)
@@ -291,8 +337,8 @@ def whole(source):
         evidence['joined']=attempt('join',combined)
         attempt('replay',lambda:replay(source))
         phase['kmutate']=attempt('audit',sampling.result)
-        if attempt('control',control.result):
-            failed['stock']='stock test failures in stock.json'
+        phase['sweeps']=attempt('sweeps',sweeps)
+        attempt('control',control.result)
         evidence['control']='stock.json'
         attempt('linked',trial.result)
         if 'exact-web-routes-check' in linked:
@@ -323,6 +369,7 @@ if __name__=='__main__':
             mutations(source,code)
             audit([])
             phase['kmutate']=report()
+            phase['sweeps']=sweeps()
         elif mode=='check': whole(source)
         elif mode=='differential':
             from audit import audit,report

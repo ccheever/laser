@@ -1,0 +1,12 @@
+// Rust min/max select a numeric operand over NaN. Equal zeroes on
+// arm64 combine signs. Test the target rule against optimized Rust.
+pub fn cp_index_select(a, b: f64, high, arm: bool) -> f64:
+	facets no_gc
+	if a!=a: return b
+	if b!=b: return a
+	if a==b:
+		if not arm: return a
+		if high: return f64_from_bits(f64_to_bits(a)&f64_to_bits(b))
+		return f64_from_bits(f64_to_bits(a)|f64_to_bits(b))
+	if (a>b)==high: return a
+	return b

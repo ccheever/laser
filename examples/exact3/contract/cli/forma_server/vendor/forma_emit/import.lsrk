@@ -1,0 +1,171 @@
+// marks, source, sources and baseline arrive as JSON type tags.
+// 0 null or absent, 1 array, 2 any other non-null value.
+@export_abi
+pub fn cli_forma_marks_only(marks, source, sources, baseline: u32) -> bool:
+	return marks==1 and source==0 and sources==0 and baseline==0
+
+fn cli_fe_cond(edit dst: Slice[u8], p0: i64, s: Slice[u8], start, end: u32) -> i64:
+	facets fuel
+	if start>end or (end-start)%2!=0: return -2
+	var p=p0
+	p=cli_fe_put(edit dst:, p:, s: b"[")
+	var i=start
+	while i<end:
+		if i!=start:
+			p=cli_fe_put(edit dst:, p:, s: b",")
+		p=cli_fe_put(edit dst:, p:, s: b"{\"axis\":")
+		p=cli_fe_write(edit dst:, p:, s:, i: i, quote: true)
+		p=cli_fe_put(edit dst:, p:, s: b",\"value\":")
+		p=cli_fe_write(edit dst:, p:, s:, i: i+1, quote: true)
+		p=cli_fe_put(edit dst:, p:, s: b"}")
+		i+=2
+	p=cli_fe_put(edit dst:, p:, s: b"]")
+	return p
+
+fn cli_fe_strings(edit dst: Slice[u8], p0: i64, s: Slice[u8], start, end: u32) -> i64:
+	facets fuel
+	var p=p0
+	p=cli_fe_put(edit dst:, p:, s: b"[")
+	for i in start..<end:
+		if i>start:
+			p=cli_fe_put(edit dst:, p:, s: b",")
+		p=cli_fe_write(edit dst:, p:, s:, i: i, quote: true)
+	p=cli_fe_put(edit dst:, p:, s: b"]")
+	return p
+
+fn cli_fe_option(edit dst: Slice[u8], p: i64, s: Slice[u8], i, present: u32) -> i64:
+	facets fuel
+	if present==0: return cli_fe_put(edit dst:, p:, s: b"null")
+	return cli_fe_write(edit dst:, p:, s:, i:, quote: true)
+
+// Each alternate carries a value, optional comment, presence field,
+// then a decimal pair count and the axis/value pairs.
+fn cli_fe_add(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let n=s.read_u32_le(0)
+	let flags=s.read_u32_le(8)
+	let meta=flags>>3
+	if n<5 or meta>n-5: return -2
+	var p: i64=0
+	p=cli_fe_put(edit dst:, p:, s: b"{\"before\":")
+	p=cli_fe_option(edit dst:, p:, s:, i: 4, present: flags&4)
+	p=cli_fe_put(edit dst:, p:, s: b",\"comment\":")
+	p=cli_fe_option(edit dst:, p:, s:, i: 3, present: flags&2)
+	p=cli_fe_put(edit dst:, p:, s: b",\"kind\":")
+	p=cli_fe_option(edit dst:, p:, s:, i: 1, present: flags&1)
+	p=cli_fe_put(edit dst:, p:, s: b",\"meta\":")
+	p=cli_fe_strings(edit dst:, p0: p, s:, start: 5, end: 5+meta)
+	p=cli_fe_put(edit dst:, p:, s: b",\"name\":")
+	p=cli_fe_write(edit dst:, p:, s:, i: 0, quote: true)
+	p=cli_fe_put(edit dst:, p:, s: b",\"op\":\"add-token\",\"value\":")
+	p=cli_fe_write(edit dst:, p:, s:, i: 2, quote: true)
+	p=cli_fe_put(edit dst:, p:, s: b",\"whens\":[")
+	var i=5+meta
+	while i<n:
+		if n-i<4: return -2
+		let count=cli_fe_count(s:, i: i+3)
+		if count>(n-i-4)/2: return -2
+		let end=i+4+2*count
+		if i!=5+meta:
+			p=cli_fe_put(edit dst:, p:, s: b",")
+		let present=cli_fe_size(s:, i: i+2)
+		p=cli_fe_put(edit dst:, p:, s: b"{\"comment\":")
+		p=cli_fe_option(edit dst:, p:, s:, i: i+1, present:)
+		p=cli_fe_put(edit dst:, p:, s: b",\"value\":")
+		p=cli_fe_write(edit dst:, p:, s:, i: i, quote: true)
+		p=cli_fe_put(edit dst:, p:, s: b",\"when\":")
+		p=cli_fe_cond(edit dst:, p0: p, s:, start: i+4, end:)
+		p=cli_fe_put(edit dst:, p:, s: b"}")
+		i=end
+	p=cli_fe_put(edit dst:, p:, s: b"]}")
+	return p
+
+@export_abi
+pub fn cli_op_json(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not cli_fe_valid(s): return -2
+	let n=s.read_u32_le(0)
+	let tag=s.read_u32_le(4)
+	let flags=s.read_u32_le(8)
+	var p: i64=0
+	if tag==3: return cli_fe_add(s:, edit dst:)
+	if tag==11 and n==0:
+		p=cli_fe_put(edit dst:, p:, s: b"{\"op\":\"restore\"}")
+		return p
+	if n==0 or flags>1: return -2
+	if tag==0 and n==2:
+		p=cli_fe_put(edit dst:, p:, s: b"{\"name\":")
+		p=cli_fe_write(edit dst:, p:, s:, i: 0, quote: true)
+		p=cli_fe_put(edit dst:, p:, s: b",\"op\":\"set-dial\",\"value\":")
+		p=cli_fe_write(edit dst:, p:, s:, i: 1, quote: true)
+		p=cli_fe_put(edit dst:, p:, s: b"}")
+		return p
+	if tag==4 and n==2:
+		p=cli_fe_put(edit dst:, p:, s: b"{\"from\":")
+		p=cli_fe_write(edit dst:, p:, s:, i: 0, quote: true)
+		p=cli_fe_put(edit dst:, p:, s: b",\"op\":\"rename-token\",\"to\":")
+		p=cli_fe_write(edit dst:, p:, s:, i: 1, quote: true)
+		p=cli_fe_put(edit dst:, p:, s: b"}")
+		return p
+	if tag==5 and n==1:
+		p=cli_fe_put(edit dst:, p:, s: b"{\"name\":")
+		p=cli_fe_write(edit dst:, p:, s:, i: 0, quote: true)
+		p=cli_fe_put(edit dst:, p:, s: b",\"op\":\"remove-token\"}")
+		return p
+	if tag==8 and n==3:
+		p=cli_fe_put(edit dst:, p:, s: b"{\"axis\":")
+		p=cli_fe_write(edit dst:, p:, s:, i: 0, quote: true)
+		p=cli_fe_put(edit dst:, p:, s: b",\"before\":")
+		p=cli_fe_option(edit dst:, p:, s:, i: 2, present: flags)
+		p=cli_fe_put(edit dst:, p:, s: b",\"op\":\"add-axis-value\",\"value\":")
+		p=cli_fe_write(edit dst:, p:, s:, i: 1, quote: true)
+		p=cli_fe_put(edit dst:, p:, s: b"}")
+		return p
+	if tag==9 and n==2:
+		p=cli_fe_put(edit dst:, p:, s: b"{\"axis\":")
+		p=cli_fe_write(edit dst:, p:, s:, i: 0, quote: true)
+		p=cli_fe_put(edit dst:, p:, s: b",\"op\":\"remove-axis-value\",\"value\":")
+		p=cli_fe_write(edit dst:, p:, s:, i: 1, quote: true)
+		p=cli_fe_put(edit dst:, p:, s: b"}")
+		return p
+	if tag==10:
+		p=cli_fe_put(edit dst:, p:, s: b"{\"name\":")
+		p=cli_fe_write(edit dst:, p:, s:, i: 0, quote: true)
+		p=cli_fe_put(edit dst:, p:, s: b",\"op\":\"add-axis\",\"under\":")
+		if flags==0:
+			p=cli_fe_put(edit dst:, p:, s: b"null")
+		else:
+			p=cli_fe_put(edit dst:, p:, s: b"\"scheme=dark\"")
+		p=cli_fe_put(edit dst:, p:, s: b",\"values\":")
+		p=cli_fe_strings(edit dst:, p0: p, s:, start: 1, end: n)
+		p=cli_fe_put(edit dst:, p:, s: b"}")
+		return p
+	var start: u32=1
+	if tag==1 and n>=3:
+		p=cli_fe_put(edit dst:, p:, s: b"{\"comment\":")
+		p=cli_fe_option(edit dst:, p:, s:, i: 2, present: flags)
+		p=cli_fe_put(edit dst:, p:, s: b",\"name\":")
+		p=cli_fe_write(edit dst:, p:, s:, i: 0, quote: true)
+		p=cli_fe_put(edit dst:, p:, s: b",\"op\":\"set-token\",\"value\":")
+		p=cli_fe_write(edit dst:, p:, s:, i: 1, quote: true)
+		start=3
+	else if tag==2:
+		p=cli_fe_put(edit dst:, p:, s: b"{\"name\":")
+		p=cli_fe_write(edit dst:, p:, s:, i: 0, quote: true)
+		p=cli_fe_put(edit dst:, p:, s: b",\"op\":\"unset-token-when\"")
+	else if tag==6 and n>=2:
+		p=cli_fe_put(edit dst:, p:, s: b"{\"name\":")
+		p=cli_fe_write(edit dst:, p:, s:, i: 0, quote: true)
+		p=cli_fe_put(edit dst:, p:, s: b",\"op\":\"set-param\",\"value\":")
+		p=cli_fe_write(edit dst:, p:, s:, i: 1, quote: true)
+		start=2
+	else if tag==7:
+		p=cli_fe_put(edit dst:, p:, s: b"{\"name\":")
+		p=cli_fe_write(edit dst:, p:, s:, i: 0, quote: true)
+		p=cli_fe_put(edit dst:, p:, s: b",\"op\":\"unset-param\"")
+	else:
+		return -2
+	p=cli_fe_put(edit dst:, p:, s: b",\"when\":")
+	p=cli_fe_cond(edit dst:, p0: p, s:, start:, end: n)
+	p=cli_fe_put(edit dst:, p:, s: b"}")
+	return p

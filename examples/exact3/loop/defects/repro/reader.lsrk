@@ -1,0 +1,4 @@
+fn reading(step: Slice[u8], observe: fn(Slice[u8]) -> bool) -> bool:
+	return observe(step)
+pub fn invoke(step: Slice[u8], guard: u32) -> bool:
+	return reading(step, |s| guard!=0 and s.len>0)

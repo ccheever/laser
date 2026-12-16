@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/linked/wire_mask.lsrk	2	3	0	1	SURVIVED	2	return sc_mask(mode: 5,id: 0,edit words: dst)
+shared/linked/wire_mask.lsrk	2	3	5	4	refused	1	return sc_mask(mode: 5,id: 0,edit words: dst)
+shared/linked/wire_mask.lsrk	2	3	5	6	refused	1	return sc_mask(mode: 5,id: 0,edit words: dst)
+shared/linked/wire_mask.lsrk	7	1	words.len!=4 or reserved.len!=4	false	refused	1	if words.len!=4 or reserved.len!=4: return 12
+shared/linked/wire_mask.lsrk	7	1	words.len!=4 or reserved.len!=4	true	refused	1	if words.len!=4 or reserved.len!=4: return 12
+shared/linked/wire_mask.lsrk	7	1	!=	==	refused	1	if words.len!=4 or reserved.len!=4: return 12
+shared/linked/wire_mask.lsrk	7	1	or	and	refused	1	if words.len!=4 or reserved.len!=4: return 12
+shared/linked/wire_mask.lsrk	7	1	!=	==	refused	1	if words.len!=4 or reserved.len!=4: return 12
+shared/linked/wire_mask.lsrk	7	3	4	3	refused	1	if words.len!=4 or reserved.len!=4: return 12
+shared/linked/wire_mask.lsrk	7	3	4	5	refused	1	if words.len!=4 or reserved.len!=4: return 12
+shared/linked/wire_mask.lsrk	7	3	4	3	refused	1	if words.len!=4 or reserved.len!=4: return 12
+shared/linked/wire_mask.lsrk	7	3	4	5	refused	1	if words.len!=4 or reserved.len!=4: return 12
+shared/linked/wire_mask.lsrk	8	1	<	<=	refused	0	for j in 0..<4:
+shared/linked/wire_mask.lsrk	8	3	4	5	refused	1	for j in 0..<4:
+shared/linked/wire_mask.lsrk	8	3	4	3	refused	1	for j in 0..<4:
+shared/linked/wire_mask.lsrk	9	1	(words[j]&reserved[j])!=0	true	refused	1	if (words[j]&reserved[j])!=0: return 13
+shared/linked/wire_mask.lsrk	9	1	(words[j]&reserved[j])!=0	false	refused	1	if (words[j]&reserved[j])!=0: return 13
+shared/linked/wire_mask.lsrk	9	1	!=	==	refused	1	if (words[j]&reserved[j])!=0: return 13
+shared/linked/wire_mask.lsrk	9	2	&	|	refused	1	if (words[j]&reserved[j])!=0: return 13
+shared/linked/wire_mask.lsrk	9	3	13	14	refused	1	if (words[j]&reserved[j])!=0: return 13
+shared/linked/wire_mask.lsrk	9	3	0	1	refused	1	if (words[j]&reserved[j])!=0: return 13
+shared/linked/wire_mask.lsrk	9	3	13	12	refused	1	if (words[j]&reserved[j])!=0: return 13
+shared/linked/wire_mask.lsrk	14	1	reserved.len!=4	false	refused	1	if reserved.len!=4: return 12
+shared/linked/wire_mask.lsrk	14	1	reserved.len!=4	true	refused	1	if reserved.len!=4: return 12
+shared/linked/wire_mask.lsrk	14	1	!=	==	refused	1	if reserved.len!=4: return 12
+shared/linked/wire_mask.lsrk	14	3	4	5	refused	1	if reserved.len!=4: return 12
+shared/linked/wire_mask.lsrk	14	3	4	3	refused	1	if reserved.len!=4: return 12
+shared/linked/wire_mask.lsrk	14	3	12	13	refused	1	if reserved.len!=4: return 12
+shared/linked/wire_mask.lsrk	14	3	12	11	refused	1	if reserved.len!=4: return 12
+shared/linked/wire_mask.lsrk	15	1	false	true	SURVIVED	2	let status=ks_wire_decode(op: 8,id: 0,auto: false,linked: false,s:,edit dst:)
+shared/linked/wire_mask.lsrk	15	1	false	true	SURVIVED	2	let status=ks_wire_decode(op: 8,id: 0,auto: false,linked: false,s:,edit dst:)
+shared/linked/wire_mask.lsrk	15	3	8	7	refused	3	let status=ks_wire_decode(op: 8,id: 0,auto: false,linked: false,s:,edit dst:)
+shared/linked/wire_mask.lsrk	15	3	8	9	refused	3	let status=ks_wire_decode(op: 8,id: 0,auto: false,linked: false,s:,edit dst:)
+shared/linked/wire_mask.lsrk	15	3	0	1	SURVIVED	2	let status=ks_wire_decode(op: 8,id: 0,auto: false,linked: false,s:,edit dst:)
+shared/linked/wire_mask.lsrk	16	1	status!=0	true	refused	1	if status!=0: return status
+shared/linked/wire_mask.lsrk	16	1	status!=0	false	refused	1	if status!=0: return status
+shared/linked/wire_mask.lsrk	16	1	!=	==	refused	1	if status!=0: return status
+shared/linked/wire_mask.lsrk	17	3	3	2	refused	1	return ks_wire_patch_reserved_bits(words: dst.take(7).tail(3),reserved:)
+shared/linked/wire_mask.lsrk	17	3	7	6	refused	1	return ks_wire_patch_reserved_bits(words: dst.take(7).tail(3),reserved:)
+shared/linked/wire_mask.lsrk	17	3	3	4	refused	1	return ks_wire_patch_reserved_bits(words: dst.take(7).tail(3),reserved:)

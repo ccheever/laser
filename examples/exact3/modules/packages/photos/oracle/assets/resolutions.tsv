@@ -1,0 +1,12 @@
+file	line	was	became	resolution
+assets.lsrk	14	>=	>	compare.rs independently short row and ID loans during publication
+assets.lsrk	14	or	and	compare.rs independently short row and ID loans during publication
+assets.lsrk	14	>=	>	compare.rs independently short row and ID loans during publication
+assets.lsrk	24	count>as_u64(rows.len) or count>as_u64(ids.len/256)	false	compare.rs independently short row and ID loans during settlement
+assets.lsrk	24	or	and	compare.rs independently short row and ID loans during settlement
+assets.lsrk	30	>	>=	compare.rs full length ID in every 64th slot
+assets.lsrk	33	>	>=	mutation-survivors.tsv
+assets.lsrk	46	>	>=	compare.rs exact prefix capacity
+assets.lsrk	46	p>dst.len	false	mutation-survivors.tsv
+assets.lsrk	54	>	>=	compare.rs code at capacity and invalid UTF-8
+assets.lsrk	54	n>dst.len	false	compare.rs code at capacity and invalid UTF-8

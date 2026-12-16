@@ -1,0 +1,197 @@
+{
+  "commands": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "graph": "fda89e9ec9b69c670f761341e597f6c9ad3b7ff7b0e203bcdd066bd59cf3eb9e",
+    "results": {
+      "watch": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_swapped_cargo_directory_is_refused_and_frozen_cargo_home_ignores_swaps",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_watch": 101,
+          "AT_REPLACE_watch": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_watch": 0,
+          "AT_REPLACE_watch": 0
+        }
+      }
+    }
+  },
+  "complete_module": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "graph": "fda89e9ec9b69c670f761341e597f6c9ad3b7ff7b0e203bcdd066bd59cf3eb9e",
+    "results": {
+      "check_compiler_inputs": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0
+      },
+      "read_record": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0
+      },
+      "check_build_environment": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_cargo_records_reject_an_undeclared_environment_input",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0
+      },
+      "normalize": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0
+      },
+      "check_path": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0
+      },
+      "archive_fresh": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0
+      },
+      "cargo_configuration": {
+        "test": "device_inputs_tests.rs",
+        "case": "cargo_configuration_records_name_discovered_files",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "compile_archive": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_local_compile_keeps_cargo_intermediates_inside_its_build",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0
+      },
+      "force_build_directory": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_local_compile_keeps_cargo_intermediates_inside_its_build",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0
+      },
+      "publish_wrapper": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_changed_device_wrapper_rebuilds_through_the_snapshot_launcher",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "archive_command": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_changed_device_wrapper_rebuilds_through_the_snapshot_launcher",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "compile_resident_with": {
+        "test": "device_inputs_tests.rs",
+        "case": "verified_resident_intermediates_are_reused_under_their_key",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "read": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_swapped_cargo_directory_is_refused_and_frozen_cargo_home_ignores_swaps",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "configured": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_configuration_only_cargo_read_is_refused",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "unchanged": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_refused_resident_build_leaves_no_reusable_intermediates",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "watch_config_chain": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_swapped_cargo_directory_is_refused_and_frozen_cargo_home_ignores_swaps",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "ancestor_cargo_dir": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_swapped_cargo_directory_is_refused_and_frozen_cargo_home_ignores_swaps",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "freeze_cargo_home": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_swapped_cargo_directory_is_refused_and_frozen_cargo_home_ignores_swaps",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "watch": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_swapped_cargo_directory_is_refused_and_frozen_cargo_home_ignores_swaps",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "a_refused_resident_build_leaves_no_reusable_intermediates": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_refused_resident_build_leaves_no_reusable_intermediates",
+        "exit": 0,
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4"
+      },
+      "a_build_from_another_cache_waits_for_the_held_inputs": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_build_from_another_cache_waits_for_the_held_inputs",
+        "exit": 0,
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4"
+      },
+      "stale_mtime": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_miss_rebuilds_a_changed_source_with_an_old_timestamp",
+        "exit": 0,
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231"
+      }
+    },
+    "audit_adapter_sha256": "8602bbf1276e8d9cfbb59da02f1c083146d8f46712759759db4d5dc005504ac8"
+  },
+  "mutation_replays": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "file": "catalogue/watch.lsrk",
+    "first_run_sha256": "41eb820ec9a1545fde41e7a5f008a36bd07d8bb833aa3a283d3270c7dc26fca6",
+    "first_seeded": 223,
+    "first_refused": 220,
+    "rechecked": [
+      {
+        "line": 54,
+        "was": "1",
+        "became": "2",
+        "column": 13,
+        "result": "refused"
+      },
+      {
+        "line": 65,
+        "was": "phase==1 or phase==2",
+        "became": "true",
+        "column": 9,
+        "result": "refused"
+      },
+      {
+        "line": 84,
+        "was": "true",
+        "became": "false",
+        "column": 59,
+        "result": "refused"
+      }
+    ]
+  }
+}

@@ -1,0 +1,70 @@
+// Long strings are borrowed a page at a time. The caller retains the
+// original strings and supplies equally sized windows until either ends.
+@export_abi
+pub fn rc_page_compare(left,right: Slice[u8]) -> i32:
+  facets fuel
+  return base_compare(a: left, b: right)
+
+// A binary search cursor over ordered string loans. A negative result
+// requests a comparison at -(result+1). Zero means duplicate. A positive
+// result inserts at result-1. Bounds stay in the caller's two words.
+@export_abi
+pub fn rc_page_step(edit bounds: Slice[u64], order: i32) -> i64:
+  if bounds.len<2: return 0
+  let lo=bounds[0]
+  let hi=bounds[1]
+  let mid=lo+(hi-lo)/2
+  if order==0: return 0
+  if order==-1: bounds[1]=mid
+  if order==1: bounds[0]=mid+1
+  if bounds[0]==bounds[1]: return as_i64(bounds[0])+1
+  return -1-as_i64(bounds[0]+(bounds[1]-bounds[0])/2)
+
+// Compare four support columns and, for receipts, both full digest
+// columns. Missing or repeated rows keep the first matching loan.
+@export_abi
+pub fn rc_page_match(order: Slice[i32], expected,actual,pool: Slice[u8]) -> bool:
+  facets fuel
+  for i in 0..<order.len:
+    if order[i]!=0: return false
+  if order.len==4: return true
+  if order.len!=6: return false
+  if base_compare(a: expected,b: actual)!=0: return false
+  return (base_compare(a: expected,b: b"Unattended")==0)==(base_compare(a: pool,b: b"U")==0)
+
+// The roster observes only membership and the presence of each boolean
+// value per package/target. Keep one representative for each such bit.
+// -2 loans a shipped extra to the ordered index. -1 discards a foreign row.
+@export_abi
+pub fn rc_page_slot(kind: u32, package,target: Slice[u8], flag: bool) -> i32:
+  facets fuel
+  let i=rc_index(table: RC_NAMES,value: package)
+  if kind==0:
+    if i>=13: return -2
+    return as_i32(i)
+  let j=rc_index(table: RC_TARGETS,value: target)
+  if i>=13 or j>=3: return -1
+  var n=13+6*i+2*j
+  if flag: n=n+1
+  if kind==2: n=n+78
+  return as_i32(n)
+
+// Windows overlap by 19 bytes, one less than the longest needle. A
+// later window can introduce an earlier declaration of the same kind.
+// Replay all matched needles with NUL separators through rc_scan_output.
+@export_abi
+pub fn rc_page_mask(mask: u32, text: Slice[u8], asset: bool) -> u32:
+  facets fuel
+  return mask|rc_patterns(text:,asset:)
+
+@export_abi
+pub fn rc_page_text(mask: u32, edit dst: Slice[u8]) -> i64:
+  facets fuel
+  var p: u32=0
+  var at: u32=0
+  for i in 0..<15:
+    if (mask&(1<<i))!=0:
+      p=rc_copy(edit dst:,p:,s: RC_NEEDLES,at:)
+      p=rc_append(edit dst:,p:,value: b"\x00")
+    at=rc_skip(s: RC_NEEDLES,at:,count: 1)
+  return rc_size(p)

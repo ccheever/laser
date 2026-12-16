@@ -1,0 +1,14 @@
+// Each pass visits exactly the same immutable arguments. The sizing pass
+// never stores. A caller can retry a short loan without losing a prefix.
+fn at_capture_put(edit dst: Slice[u8], edit pos: i64, s: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	let end=pos+as_i64(s.len)
+	if end<=as_i64(dst.len):
+		let first=as_u32(pos)
+		for i in 0..<s.len:
+			dst[first+i]=s[i]
+	pos=end
+	return
+
+fn at_capture_bit(flags, bit: u32) -> u8:
+	return as_u8((flags>>bit)&1)

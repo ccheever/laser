@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+key.lsrk	10	1	or	and	refused	9	if hex.len<64 or base_validate(value)!=as_u64(value.len): return LO_RECEIPTS_BAD
+key.lsrk	10	1	<	<=	refused	112	if hex.len<64 or base_validate(value)!=as_u64(value.len): return LO_RECEIPTS_BAD
+key.lsrk	22	1	<=	<	refused	15	return start<=as_u64(size) and (word&0xffffffff)<=as_u64(size)-start
+key.lsrk	41	1	!=	==	refused	17	if source.len<2 or spans.len<2 or spans.len-2!=source.len or hex.len<384: return LO_RECEIPTS_BAD
+key.lsrk	41	1	source.len<2 or spans.len<2 or spans.len-2!=source.len or hex.len<384	false	refused	149	if source.len<2 or spans.len<2 or spans.len-2!=source.len or hex.len<384: return LO_RECEIPTS_BAD
+key.lsrk	55	1	>	>=	refused	120	if as_u64(text.len)>0xffffffff-as_u64(prefix) or prefix+text.len>data.len: return LO_RECEIPTS_BAD
+key.lsrk	55	1	as_u64(text.len)>0xffffffff-as_u64(prefix) or prefix+text.len>data.len	false	refused	215	if as_u64(text.len)>0xffffffff-as_u64(prefix) or prefix+text.len>data.len: return LO_RECEIPTS_BAD
+key.lsrk	72	1	lo_digest(parts: spans.tail(4), text: data, edit scratch: work, edit hex: hex.tail_mut(320))>=LO_RECEIPTS_BAD	false	refused	17	if lo_digest(parts: spans.tail(4), text: data, edit scratch: work, edit hex: hex.tail_mut(320))>=LO_RECEIPTS_BAD: return LO_RECEIPTS_BAD

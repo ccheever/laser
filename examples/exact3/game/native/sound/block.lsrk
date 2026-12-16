@@ -2,21 +2,21 @@ from "fields.lsrk" import NsBlock
 
 // The callback owns one block across fills. Its commands survive between
 // calls. Only the player and the shared cells belong to the host.
-pub fn ns_block(edit b:NsBlock,samples:u32,suspended,forced:bool) -> u32:
+pub fn ns_block(edit b:NsBlock,samples:u64,suspended,forced:bool) -> u32:
 	requires b.channels>0
-	b.frames=samples/b.channels
+	b.frames=samples/as_u64(b.channels)
 	b.step=1
 	if ns_action(suspended:,unsuspended:forced): b.step=2
 	return b.step
 
 // 1 receive, 2 silence, 3 push and return spent input, 4 render,
 // 5 store the player's refusal, 6 release credit, 7 publish statistics.
-pub fn ns_progress(edit b:NsBlock,has:bool,bytes:Slice[u8],arrived,next,held:u64,backlog,dropped,published:bool) -> u32:
+pub fn ns_progress(edit b:NsBlock,has:bool,commands:u64,arrived,next,held:u64,backlog,dropped,published:bool) -> u32:
 	requires b.step>=1 and b.step<=7
 	let step=b.step
 	if step==1:
 		if has:
-			b.taken+=ns_commands(bytes:)
+			b.taken+=commands
 			b.step=3
 		else:
 			b.stride=ns_stride(arrived:,next:,backlog:)

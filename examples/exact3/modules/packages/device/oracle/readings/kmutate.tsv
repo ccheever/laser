@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+readings.lsrk	14	2	&	|	refused	5	r.connection=as_u32(word&7)
+readings.lsrk	15	2	&	|	refused	2	r.reachable=as_u32((word>>3)&3)
+readings.lsrk	15	2	>>	<<	refused	4	r.reachable=as_u32((word>>3)&3)
+readings.lsrk	16	2	>>	<<	refused	1	r.save=as_u32((word>>5)&1)
+readings.lsrk	16	2	&	|	refused	3	r.save=as_u32((word>>5)&1)
+readings.lsrk	17	2	&	|	refused	5	r.expensive=as_u32((word>>6)&1)
+readings.lsrk	18	1	true	false	refused	2	return true
+readings.lsrk	24	1	>=	>	refused	1	requires s.len>=11
+readings.lsrk	26	1	op==10	true	refused	2	if op==10: return dev_decode(edit r:, word: arg)
+readings.lsrk	26	1	==	!=	refused	3	if op==10: return dev_decode(edit r:, word: arg)
+readings.lsrk	26	1	op==10	false	refused	3	if op==10: return dev_decode(edit r:, word: arg)
+readings.lsrk	29	1	==	!=	refused	2	if op==1:
+readings.lsrk	29	1	op==1	false	refused	3	if op==1:
+readings.lsrk	29	1	op==1	true	SURVIVED	1	if op==1:
+readings.lsrk	30	2	<<	>>	refused	2	value=as_u64(r.connection|(r.reachable<<3)|(r.save<<5)|(r.expensive<<6))
+readings.lsrk	30	2	<<	>>	refused	5	value=as_u64(r.connection|(r.reachable<<3)|(r.save<<5)|(r.expensive<<6))
+readings.lsrk	30	2	|	&	refused	4	value=as_u64(r.connection|(r.reachable<<3)|(r.save<<5)|(r.expensive<<6))
+readings.lsrk	31	1	op==2	true	refused	1	if op==2:
+readings.lsrk	31	1	==	!=	refused	1	if op==2:
+readings.lsrk	31	1	op==2	false	refused	1	if op==2:
+readings.lsrk	33	2	<<	>>	refused	5	flags=as_u64(r.charging|(r.low<<1))
+readings.lsrk	34	1	dev_monitor(edit s:, op:, now:, value:, flags:)==0	true	refused	4	if dev_monitor(edit s:, op:, now:, value:, flags:)==0: return false
+readings.lsrk	34	1	false	true	refused	2	if dev_monitor(edit s:, op:, now:, value:, flags:)==0: return false
+readings.lsrk	34	1	dev_monitor(edit s:, op:, now:, value:, flags:)==0	false	refused	3	if dev_monitor(edit s:, op:, now:, value:, flags:)==0: return false
+readings.lsrk	34	1	==	!=	refused	1	if dev_monitor(edit s:, op:, now:, value:, flags:)==0: return false
+readings.lsrk	35	1	op==3 or op==5	false	refused	2	if op==3 or op==5: return dev_decode(edit r:, word: s[4])
+readings.lsrk	35	1	==	!=	refused	2	if op==3 or op==5: return dev_decode(edit r:, word: s[4])
+readings.lsrk	35	1	or	and	refused	1	if op==3 or op==5: return dev_decode(edit r:, word: s[4])
+readings.lsrk	35	1	op==3 or op==5	true	refused	1	if op==3 or op==5: return dev_decode(edit r:, word: s[4])
+readings.lsrk	35	1	==	!=	refused	1	if op==3 or op==5: return dev_decode(edit r:, word: s[4])
+readings.lsrk	36	1	op==6	true	refused	5	if op==6:
+readings.lsrk	36	1	==	!=	refused	1	if op==6:
+readings.lsrk	36	1	op==6	false	refused	1	if op==6:
+readings.lsrk	38	2	&	|	refused	5	r.charging=as_u32(s[6]&1)
+readings.lsrk	39	2	>>	<<	refused	2	r.low=as_u32((s[6]>>1)&1)
+readings.lsrk	39	2	&	|	SURVIVED	7	r.low=as_u32((s[6]>>1)&1)
+readings.lsrk	40	1	op==7	true	SURVIVED	7	if op==7: r.deadline=s[8]
+readings.lsrk	40	1	op==7	false	refused	4	if op==7: r.deadline=s[8]
+readings.lsrk	40	1	==	!=	SURVIVED	5	if op==7: r.deadline=s[8]
+readings.lsrk	41	1	true	false	refused	3	return true

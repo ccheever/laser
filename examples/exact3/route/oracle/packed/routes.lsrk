@@ -1291,14 +1291,18 @@ fn rtExecute(t, req, op, a: u32, checked: bool, edit h: Slice[u8]) -> u32:
   facets no_gc, fuel
   if rtIs(a: op, s: b"tab_refs", h: h): return rtNameRefs(t: t, tabs: true, edit h: h)
   if rtIs(a: op, s: b"name_refs", h: h): return rtNameRefs(t: t, tabs: false, edit h: h)
-  if rtIs(a: op, s: b"lookup", h: h): return rtOptional(i: rtResolve(t: t, url: rtCanonical(a: a, edit h: h), fallback: false, edit h: h), edit h: h)
+  if rtIs(a: op, s: b"lookup", h: h):
+    // A direct request has no published trie. Reuse an existing one on route_again.
+    if rtAt(a: t, i: 8, h: h)==0:
+      let indexed=rtIndex(t: t, launch: false, edit h: h)
+    return rtOptional(i: rtResolve(t: t, url: rtCanonical(a: a, edit h: h), fallback: false, edit h: h), edit h: h)
   if rtIs(a: op, s: b"publish", h: h):
-    let pos2323=(6)*4
-    let val2323: u32=t
-    h[pos2323+0]=as_u8((val2323>>0)&255)
-    h[pos2323+1]=as_u8((val2323>>8)&255)
-    h[pos2323+2]=as_u8((val2323>>16)&255)
-    h[pos2323+3]=as_u8((val2323>>24)&255)
+    let pos2327=(6)*4
+    let val2327: u32=t
+    h[pos2327+0]=as_u8((val2327>>0)&255)
+    h[pos2327+1]=as_u8((val2327>>8)&255)
+    h[pos2327+2]=as_u8((val2327>>16)&255)
+    h[pos2327+3]=as_u8((val2327>>24)&255)
     return rtOptional(i: rtAt(a: t, i: 7, h: h), edit h: h)
   let r=rtRestore(r: rtGet(a: req, key: b"router", h: h), edit h: h)
   if rtIs(a: op, s: b"borrow", h: h): return rtBorrow(r: r, key: a, edit h: h)
@@ -1330,22 +1334,22 @@ pub fn route_again(src: Slice[u8], edit dst: Slice[u8], edit h: Slice[u8]) -> u3
   facets no_gc, fuel
   if (h.len/4)<16 or ((as_u32(h[(6)*4+0])<<0)|(as_u32(h[(6)*4+1])<<8)|(as_u32(h[(6)*4+2])<<16)|(as_u32(h[(6)*4+3])<<24))==0 or ((as_u32(h[(4)*4+0])<<0)|(as_u32(h[(4)*4+1])<<8)|(as_u32(h[(4)*4+2])<<16)|(as_u32(h[(4)*4+3])<<24))>(h.len/4): return 0
   let t=((as_u32(h[(6)*4+0])<<0)|(as_u32(h[(6)*4+1])<<8)|(as_u32(h[(6)*4+2])<<16)|(as_u32(h[(6)*4+3])<<24))
-  let pos2355=(8)*4
-  let val2355: u32=0
-  h[pos2355+0]=as_u8((val2355>>0)&255)
-  h[pos2355+1]=as_u8((val2355>>8)&255)
-  h[pos2355+2]=as_u8((val2355>>16)&255)
-  h[pos2355+3]=as_u8((val2355>>24)&255)
+  let pos2359=(8)*4
+  let val2359: u32=0
+  h[pos2359+0]=as_u8((val2359>>0)&255)
+  h[pos2359+1]=as_u8((val2359>>8)&255)
+  h[pos2359+2]=as_u8((val2359>>16)&255)
+  h[pos2359+3]=as_u8((val2359>>24)&255)
   let ignored73=rtSet(a: t, i: 10, v: 0, edit h: h)
   let req=rtParse(src: src, edit h: h)
   if ((as_u32(h[(5)*4+0])<<0)|(as_u32(h[(5)*4+1])<<8)|(as_u32(h[(5)*4+2])<<16)|(as_u32(h[(5)*4+3])<<24))!=0 or ((as_u32(h[(req)*4+0])<<0)|(as_u32(h[(req)*4+1])<<8)|(as_u32(h[(req)*4+2])<<16)|(as_u32(h[(req)*4+3])<<24))!=RT_MAP: return 0
   let value=rtExecute(t: t, req: req, op: rtGet(a: req, key: b"op", h: h), a: rtGet(a: req, key: b"arg", h: h), checked: true, edit h: h)
-  let pos2360=(7)*4
-  let val2360: u32=rtAt(a: t, i: 10, h: h)
-  h[pos2360+0]=as_u8((val2360>>0)&255)
-  h[pos2360+1]=as_u8((val2360>>8)&255)
-  h[pos2360+2]=as_u8((val2360>>16)&255)
-  h[pos2360+3]=as_u8((val2360>>24)&255)
+  let pos2364=(7)*4
+  let val2364: u32=rtAt(a: t, i: 10, h: h)
+  h[pos2364+0]=as_u8((val2364>>0)&255)
+  h[pos2364+1]=as_u8((val2364>>8)&255)
+  h[pos2364+2]=as_u8((val2364>>16)&255)
+  h[pos2364+3]=as_u8((val2364>>24)&255)
   return rtFinish(value: value, edit dst: dst, edit h: h)
 fn rtRequest(req: u32, edit h: Slice[u8]) -> u32:
   facets no_gc, fuel
@@ -1382,24 +1386,24 @@ fn rtRequest(req: u32, edit h: Slice[u8]) -> u32:
   let checked=rtFlag(a: req, key: b"checked", h: h) or rtFlag(a: req, key: b"indexed", h: h)
   if checked:
     let err=rtCheck(t: t, edit h: h)
-    let pos2397=(8)*4
-    let val2397: u32=rtAt(a: t, i: 9, h: h)
-    h[pos2397+0]=as_u8((val2397>>0)&255)
-    h[pos2397+1]=as_u8((val2397>>8)&255)
-    h[pos2397+2]=as_u8((val2397>>16)&255)
-    h[pos2397+3]=as_u8((val2397>>24)&255)
+    let pos2401=(8)*4
+    let val2401: u32=rtAt(a: t, i: 9, h: h)
+    h[pos2401+0]=as_u8((val2401>>0)&255)
+    h[pos2401+1]=as_u8((val2401>>8)&255)
+    h[pos2401+2]=as_u8((val2401>>16)&255)
+    h[pos2401+3]=as_u8((val2401>>24)&255)
     if err!=0: return err
   if rtFlag(a: req, key: b"indexed", h: h):
     let ignored26=rtIndex(t: t, launch: true, edit h: h)
   if rtFlag(a: req, key: b"pattern_index", h: h):
     let ignored28=rtIndex(t: t, launch: false, edit h: h)
   let result=rtExecute(t: t, req: req, op: op, a: a, checked: checked, edit h: h)
-  let pos2404=(7)*4
-  let val2404: u32=rtAt(a: t, i: 10, h: h)
-  h[pos2404+0]=as_u8((val2404>>0)&255)
-  h[pos2404+1]=as_u8((val2404>>8)&255)
-  h[pos2404+2]=as_u8((val2404>>16)&255)
-  h[pos2404+3]=as_u8((val2404>>24)&255)
+  let pos2408=(7)*4
+  let val2408: u32=rtAt(a: t, i: 10, h: h)
+  h[pos2408+0]=as_u8((val2408>>0)&255)
+  h[pos2408+1]=as_u8((val2408>>8)&255)
+  h[pos2408+2]=as_u8((val2408>>16)&255)
+  h[pos2408+3]=as_u8((val2408>>24)&255)
   return result
 
 @export_abi

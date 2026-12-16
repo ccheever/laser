@@ -19,6 +19,47 @@ mod k {
 use k as device_ffi;
 use std::sync::atomic::{AtomicUsize, Ordering};
 static RANK_CALLS: AtomicUsize = AtomicUsize::new(0);
+// Feed the original function and K the same ordered command outcomes.
+mod installations {
+    use super::*;
+    static OUTCOMES: AtomicUsize = AtomicUsize::new(0);
+    mod simulator {
+        use super::*;
+        pub fn simctl(args: &[&str]) -> std::result::Result<(), ()> {
+            assert_eq!(args[0], "get_app_container");
+            let bits = OUTCOMES.load(Ordering::Relaxed);
+            OUTCOMES.store(bits >> 1, Ordering::Relaxed);
+            (bits & 1 != 0).then_some(()).ok_or(())
+        }
+    }
+    include!("installed.inc");
+
+    pub fn verify(sims: &[HumanSimulator], bits: usize, out: &mut [u8]) {
+        OUTCOMES.store(bits, Ordering::Relaxed);
+        let expected = installed_on(sims, "org.test");
+        let mut bytes = Vec::new();
+        let mut hits = Vec::new();
+        for (i, sim) in sims.iter().enumerate() {
+            bytes.extend_from_slice(&(sim.udid.len() as u32).to_le_bytes());
+            bytes.extend_from_slice(sim.udid.as_bytes());
+            if bits & (1 << i) != 0 {
+                hits.push(i as u32);
+            }
+        }
+        let n = k::at_devices_installed_set(&bytes, cfg!(target_os = "macos"), &hits, out).unwrap();
+        let mut encoded = Vec::new();
+        for id in expected {
+            encoded.extend_from_slice(&(id.len() as u32).to_le_bytes());
+            encoded.extend_from_slice(id.as_bytes());
+        }
+        assert_eq!(
+            out.get(..n as usize),
+            Some(encoded.as_slice()),
+            "{sims:?} {bits}"
+        );
+    }
+}
+
 mod fixtures {
     include!("generated_fixtures.inc");
 }
@@ -175,6 +216,7 @@ fn main() {
         };
         let choices = [other.clone(), h.clone(), other];
         let sims = &choices[..i % 4];
+        installations::verify(sims, (x >> 16) as usize, &mut out);
         let remembered = (x & 4 != 0).then_some(h.udid.as_str());
         let query = match i % 9 {
             0 => Some(h.udid.as_str()),
@@ -303,6 +345,23 @@ fn main() {
             self::remembered(&memory).as_deref(),
             "{memory:?}"
         );
+        let mut spans = [0; 2];
+        let pair = format!("null{raw}");
+        let ends = [4, pair.len() as u32];
+        let read = k::at_devices_lease_read(raw.as_bytes(), &mut out).unwrap();
+        if let Err(e) = serde_json::from_str::<Value>(&raw) {
+            assert_eq!(&out[..read as usize], e.to_string().as_bytes(), "{raw:?}");
+        } else {
+            assert_eq!(read, 0, "{raw:?}");
+        }
+        let list = k::at_devices_lease_list(pair.as_bytes(), &ends, &mut spans, &mut out).unwrap();
+        match serde_json::from_str::<Value>(&raw) {
+            Ok(v) => {
+                check(&pair, list, &out, 0, &format!("[null,{v}]"));
+                assert_eq!(spans, [4, (4u64 << 32) | raw.len() as u64], "{raw:?}");
+            }
+            Err(_) => assert_eq!(list, u64::MAX, "{raw:?}"),
+        }
         let code = k::at_lease_json(raw.as_bytes(), &mut out).unwrap();
         match serde_json::from_str::<Value>(&raw) {
             Ok(v) => check(&raw, code, &out, 0, &v.to_string()),
@@ -388,7 +447,7 @@ fn main() {
     }
     println!(
         "{}",
-        json!({"rank_calls":RANK_CALLS.load(Ordering::Relaxed),"nested_leases":nested_leases(),"per_entry":counts[4],"invalid_utf8":counts[3],"pin_tags":&counts[..3],"seed":"f14dd38a","entries":["parse_launch_pid","start","parse_ios_version","is_booted","is_iphone","os_label","log_predicate","validate","parse_available_simulators","validate_booted","next","native_value","sort_candidates","select_simulator","available_rows","read_pool_udids","read_remembered","simctl_output","lease_json","shown_presses","qualify_with"]})
+        json!({"rank_calls":RANK_CALLS.load(Ordering::Relaxed),"nested_leases":nested_leases(),"per_entry":counts[4],"invalid_utf8":counts[3],"pin_tags":&counts[..3],"seed":"f14dd38a","entries":["parse_launch_pid","start","parse_ios_version","is_booted","is_iphone","os_label","log_predicate","validate","parse_available_simulators","validate_booted","next","native_value","sort_candidates","select_simulator","available_rows","read_pool_udids","installed_set","read_remembered","simctl_output","lease_json","lease_read","lease_list","shown_presses","qualify_with"]})
     );
 }
 

@@ -1,0 +1,83 @@
+// One row holds layout flags, early, job priority, seconds, build
+// seconds and evidence. Missing timing (2) is the estimate fallback.
+// Output per row: implicit reader, full run, measured run, measured
+// priority and shared writer. End with both compilation totals.
+@export_abi
+pub fn lo_replay_project_rows(rows: Slice[u64], edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let n=rows.len/6
+	if rows.len%6!=0: return 1
+	if dst.len<5*n+2: return 3
+	var compile: u64=0
+	var measured: u64=0
+	for i in 0..<n:
+		let at=i*6
+		let pos=i*5
+		if rows[at]>=32768 or rows[at+1]>1 or rows[at+5]>2: return 1
+		let flags=as_u32(rows[at])
+		let early=rows[at+1]!=0
+		let priority=rows[at+2]
+		let kind=rows[at+5]
+		var seconds=rows[at+3]
+		var build=rows[at+4]
+		if kind==2:
+			seconds=priority
+			build=0
+		dst[pos]=0
+		if not early and not lo_replay_product(flags) and (flags&128)==0 and lo_replay_artifact(flags):
+			dst[pos]=1
+		let shared=not early and (flags&32)==0
+		if shared:
+			compile=lo_replay_plus(left: compile,right: build)
+			if kind==0: measured=lo_replay_plus(left: measured,right: build)
+			build=0
+		var runtime=lo_replay_plus(left: seconds,right: build)
+		if (flags&16384)!=0: runtime=0
+		dst[pos+1]=runtime
+		dst[pos+2]=0
+		dst[pos+3]=0
+		if kind==0:
+			dst[pos+2]=runtime
+			dst[pos+3]=priority
+		dst[pos+4]=0
+		if (flags&4096)!=0: dst[pos+4]=1
+	dst[5*n]=compile
+	dst[5*n+1]=measured
+	return 0
+
+@export_abi
+pub fn lo_replay_durations(seconds: Slice[u64], compile: u64, cold: bool, edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if dst.len<=seconds.len: return false
+	for i in 0..<seconds.len: dst[i]=seconds[i]
+	dst[seconds.len]=0
+	if cold: dst[seconds.len]=compile
+	return true
+
+// The cold run wins equality. The timing index bounds both totals below
+// 2^52, so the rounded growth is representable on the reference machine.
+@export_abi
+pub fn lo_replay_overrun(warm, cold, limit: u64, edit growth: Slice[u64]) -> u32:
+	if growth.len==0: return 3
+	var peak=f64_from_bits(warm)
+	var tag: u32=1
+	if f64_from_bits(cold)>=peak:
+		peak=f64_from_bits(cold)
+		tag=2
+	growth[0]=0
+	if limit>=0x8000000000000000 or peak<=i64_to_f64(as_i64(limit)): return 0
+	if peak>=9223372036854775808.0: return 3
+	if peak<1.0:
+		growth[0]=1
+		return tag
+	let bits=f64_to_bits(peak)
+	let power=as_u32(bits>>52)-1023
+	let mantissa=(bits&0xfffffffffffff)|0x10000000000000
+	var whole=mantissa
+	if power<52:
+		whole=mantissa>>(52-power)
+	else:
+		whole=mantissa<<(power-52)
+	growth[0]=whole-limit
+	if i64_to_f64(as_i64(whole))<peak: growth[0]+=1
+	return tag

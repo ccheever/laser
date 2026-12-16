@@ -44,12 +44,15 @@ pub fn ce_eval_resume(steps: Slice[u64], plan, reply: Slice[u8], edit state: Sli
 	return result
 
 // The trap that status reported, with its location and display detail.
+// A field the Rust variant does not have is 0: op outside TypeMismatch,
+// pc for NoResult, Constraint and a source argument without pc, and
+// detail for every variant without a second field.
 pub fn ce_eval_trap(state: Slice[u64], status: u32) -> CeTrapInfo:
 	var t=CeTrapInfo(code: status, pc: 0, op: 0, detail: 0, refused: ce_refused(status))
-	if state.len>=13:
-		t.pc=state[10]
-		t.op=as_u32(state[11])
-		t.detail=state[12]
+	if state.len<13: return t
+	if status!=20 and status!=22 and status!=25: t.pc=state[10]
+	if status==4: t.op=as_u32(state[11])
+	if (status>=5 and status<=9) or status==15 or status==17 or status==21 or status==23 or status==25: t.detail=state[12]
 	return t
 
 // Trap::message (request false) or Trap::request_message (request true)

@@ -1,0 +1,40 @@
+use std::alloc::{GlobalAlloc, Layout, System};
+use std::sync::atomic::{AtomicUsize,Ordering::Relaxed};
+
+struct Meter;
+static BYTES: AtomicUsize = AtomicUsize::new(0);
+static CALLS: AtomicUsize = AtomicUsize::new(0);
+#[global_allocator]
+static ALLOC: Meter = Meter;
+unsafe impl GlobalAlloc for Meter {
+    unsafe fn alloc(&self,l:Layout)->*mut u8 {
+        BYTES.fetch_add(l.size(),Relaxed);
+        CALLS.fetch_add(1,Relaxed);
+        unsafe {System.alloc(l)}
+    }
+    unsafe fn dealloc(&self,p:*mut u8,l:Layout){unsafe {System.dealloc(p,l)}}
+}
+
+fn measure<T: PartialEq>(name:&str,count:u32,rust:&dyn Fn()->T,k:&dyn Fn()->T) {
+    use std::hint::black_box;
+    assert!(rust()==k());
+    println!("workload {name}, iterations {count}");
+    for (label,f) in [("rust",rust),("k",k)] {
+        BYTES.store(0,Relaxed);
+        CALLS.store(0,Relaxed);
+        black_box(f());
+        let costs=(BYTES.load(Relaxed),CALLS.load(Relaxed));
+        println!("{label} bytes {} allocs {}",costs.0,costs.1);
+    }
+    let sample=|f:&dyn Fn()->T|{
+        let start=std::time::Instant::now();
+        for _ in 0..count {black_box(black_box(f)());}
+        start.elapsed().as_nanos()
+    };
+    println!("pair,rust_ns,k_ns,rust_repeat_ns");
+    for i in 0..11 {
+        let (r,t)=if i%2==0 {(sample(rust),sample(k))}
+                  else {let t=sample(k);(sample(rust),t)};
+        println!("{i},{r},{t},{}",sample(rust));
+    }
+}

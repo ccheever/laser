@@ -18,3 +18,12 @@ path2d.lsrk	143	>	>=	When count is four the extra assignment stores four.
 svg.lsrk	67	not canvas_finite(x1) or not canvas_finite(y1)	false	A nonfinite numerator in the following squared ratios produces infinity or NaN. The nonfinite lambda guard rejects both before output.
 svg.lsrk	67	or	and	With either numerator nonfinite, lambda is nonfinite and the next guard rejects the arc.
 pixels.lsrk	69	>=	>	At exponent 1075 the alternative shifts the original bits right and left by zero. Both return the input unchanged.
+window.lsrk	9	1	0	info[1] is read only after a record header at a nonzero offset, and line 21 sets it there. Writing info[0] twice and leaving info[1] to the caller changes no value a caller reads (the replay fills info with 0xa5a5a5a5 before each call).
+window.lsrk	9	0	1	As above: the initial opcode word is overwritten at line 21 before any caller reads it.
+window.lsrk	9	1	2	info[2] is assigned again on the next line, and info[1] is read only after line 21 sets it.
+window.lsrk	29	>	>=	In mode 0 a record that ends exactly at the end of the list is the last one and is not text. The original returns the end offset and the caller's loop stops with no text; the mutant returns 0 with info[0]=0, also no text.
+window.lsrk	46	>	>=	w=-0 instead of +0: the product with the clamped h is a zero or NaN, and canvas_id maps both to 0.
+window.lsrk	46	not (w>0.0)	false	h is clamped to a nonnegative value or 0 on the next line, so a negative or NaN w gives a nonpositive or NaN product, which canvas_id maps to 0 as for w=0 (Rust takes max(0) of both).
+window.lsrk	47	not (h>0.0)	false	w is already clamped to a nonnegative value, so a negative or NaN h gives a nonpositive or NaN product, which canvas_id maps to 0.
+window.lsrk	47	>	>=	h=-0 instead of +0: the product is a zero or NaN, mapped to 0.
+window.lsrk	51	1	2	The caller tests info[3] only for nonzero.

@@ -1,0 +1,2 @@
+file	line	was	became	reason
+frame.lsrk	30	<	<=	At slot 5 the additional lookup is pure and the next statement replaces its result with voice 7 before the event write. Other slots follow identical branches.

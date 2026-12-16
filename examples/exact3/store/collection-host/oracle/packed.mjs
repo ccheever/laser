@@ -30,6 +30,14 @@ for(const events of JSON.parse(readFileSync("oracle/traces.json","utf8"))) {
                 assert.equal(cmd,op);
                 if(op<=8)assert.equal(slot(5),arg);
                 if(op<=7) {
+                    // A read with neither retries nor a held reply resets
+                    // the eight-read allowance. Sentinel 3 counts retries.
+                    const retries=m.getUint32(m.getUint32(nodes,true)+16*4,true);
+                    if(op===4 && !slot(7) && !retries)assert.equal(slot(13),0);
+                    if(arg<mem.length) {
+                        m.setUint32(data+4,arg+1,true);
+                        assert.equal(call("request",q,nodes,words,data),0);
+                    }
                     mem.fill(255);
                     m.setUint32(data+4,arg,true);
                     assert.equal(call("request",q,nodes,words,data),1);
