@@ -39,6 +39,12 @@ def check_calls(src):
     # Keep successful calls intact and corrupt one returned journal field.
     # This catches a host that ignores the answer and replays its own copy.
     replacements={
+        "la_tree_calculation":"result[0]^=16",
+        "la_tree_calc_read":"dst[0]=0x4045000000000000",
+        "la_tree_calc_resolve":"dst[0]^=1",
+        "la_tree_calc_pop":"header[0]^=1",
+        "la_tree_page_insert":"result[0]^=16",
+        "la_tree_page_write":"dst[0]=65",
         "la_tree_capture_hold":"dst[10]^=8",
         "la_tree_restore_ticket":"m[24+56*index as usize+11]^=1",
         "la_tree_remove_save":"h[5]^=8",

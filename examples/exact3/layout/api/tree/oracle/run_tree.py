@@ -52,12 +52,12 @@ def production():
     paths=Path("SOURCES").read_text().split()
     if not os.environ.get("TREE_PORTABLE"):
         paths[paths.index("portable.lsrk")]="session.lsrk"
-        paths.extend(["provider.lsrk","journal.lsrk"])
+        paths.extend(["provider.lsrk","journal.lsrk","pages.lsrk","calcs.lsrk"])
     return paths
 
 def siblings():
     if os.environ.get("TREE_PORTABLE"): return []
-    return ["tree.lsrk","styles.lsrk","leaves.lsrk","fields.lsrk"]
+    return ["tree.lsrk","styles.lsrk","leaves.lsrk","fields.lsrk","calculations.lsrk","paged_tree.lsrk"]
 
 def stage(folder):
     for name in siblings():
@@ -86,6 +86,11 @@ def sources():
     files=[api/n for n in core]
     files.append(here/"vendor/base/002/text.lsrk")
     files.extend(api/"lengths"/n for n in (api/"lengths/SOURCES").read_text().split())
+    if not os.environ.get("TREE_PORTABLE"):
+        for name in ["calc_values.lsrk","paged_text.lsrk"]:
+            path=api/"shared"/name
+            files.append(path)
+            evidence.setdefault("includes",{})[name]=hashlib.sha256(path.read_bytes()).hexdigest()
     stage(out)
     items=[implementation_file(f) for f in files+[here/p for p in production()]]
     # Import directives must precede all joined private declarations.

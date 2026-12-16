@@ -122,39 +122,26 @@ the shared job service above.
 
 ## For the lead
 
-The group check on 3214567e imports shared/tree.lsrk and uses the
-published LaTreeSlot on both the packed and integrated paths. The
-group's session.lsrk replaces portable.lsrk for that build. The current
-parent oracle/groups.py names() resolves calls only against declarations
-in SOURCES and disallows paths outside each group's directory. It does
-not stage the published modules next to combined.lsrk. The single-body
-join keeps the existing private slot operations in portable.lsrk for now.
+The tree group imports shared/calculations.lsrk and paged_tree.lsrk
+and includes calc_values.lsrk and paged_text.lsrk with the lengths and
+scan code. Please include tree/calcs.lsrk and tree/pages.lsrk in the
+module build. Keep tree/pages.lsrk in the joined body, distinct from
+the shared/pages.lsrk sibling. The calculation row loan still has a
+u32 word length, so it cannot address 2^32 expressions at seven words
+each. A page request for a seven-word row and a walker spanning pages
+are needed for that range. The fixed record slice has no dynamic take.
+The adapter encodes the bounded input with la_calcs_encode and passes
+the used prefix to la_calc_install.
 
-For the combined build please add tree/provider.lsrk and tree/journal.lsrk.
-Use tree/session.lsrk in place of
-tree/portable.lsrk. Stage shared/tree.lsrk, shared/styles.lsrk,
-shared/leaves.lsrk and shared/fields.lsrk as siblings, resolve their public declarations in
-names(), and collect the import directives before the body, once per
-sibling. Keep the 24-word header and 56-word row layout. The integrated
-slot owner needs a paged form of la_slot_insert, la_slot_take and
-la_slot_restore for the full u32 index range. One u32-length word loan
-holds only floor((2^32-1-24)/56) rows.
-
-For style.rs the missing CalcTable and CalcValue service must preserve
-the comparison program and referenced expression and grid spans through
-shared style insertion, replacement and rollback. The current Rust
-views still supply nested BoxStyle, TextStyle and their dependencies.
-The opaque measurement callback and borrowed NodeInfo require the same
-job-owned provider when these values cross a suspension.
-
-The tree library now links shared/styles.lsrk. The old 16-word transaction
-codec carries six payload words but no tree identity or original turn.
-It needs both, or a retained LaStyleHold, in the journal entry for
-independent validation. The integrated adapter carries the complete
-ticket. It moves displaced typed views on demand. A u32 LaStyleHold
-length cannot represent more than 4 GiB minus one byte. Please publish
-a paged StoredText handle with a u64 length for that case. The stock
-adapter keeps the full typed view and lends the first page for its ID.
+StoredText uses the original allocation, a complete LaPagedText ticket
+and K writes for all pages. The style heap keeps a separate small view
+ID. A direct LaPagedText reference on LaStyleHold is still needed for
+packed consumers of oversized text. The linked style snapshot retains
+the full ticket separately. Paged allocation, reuse and withdrawal no
+longer need a full slot loan. The remaining style.rs obstacle is a
+provider for borrowed nested BoxStyle, TextStyle and grid spans through
+change detection and ancestor updates. The linked Rust job still runs
+high-level structural changes and materializes these views.
 
 For the integrated job the provider imports shared/leaves.lsrk. Its
 K stack owns member depth and returns the transfer or retire action to

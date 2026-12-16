@@ -12,7 +12,7 @@ struct TreeHeap {
     views:alloc::collections::BTreeMap<u32,TreeView>,
 }
 type TreeHeapOwner=alloc::rc::Rc<core::cell::RefCell<TreeHeap>>;
-struct HeldFields { owner:TreeHeapOwner, wire:[u64;16] }
+struct HeldFields { _pages:Option<admission::PageLease>, owner:TreeHeapOwner, wire:[u64;16] }
 impl Drop for HeldFields {
     fn drop(&mut self){
         let mut heap=self.owner.borrow_mut();
@@ -24,6 +24,8 @@ impl Drop for HeldFields {
 }
 impl SimpleTree {
     fn prepare_fields(&mut self,k:NodeKey) {
+        let (header,page)=slot_page(&mut self.directory,k.index);
+        assert!(tree_k::la_tree_page_live(header,page,k.index,k.generation).unwrap());
         let n=self.slots[k.index as usize].1.as_ref().unwrap();
         let s=&n.style;
         let t=&n.text_style;
@@ -44,9 +46,9 @@ impl SimpleTree {
             t.white_space as u32,t.line_break as u32,t.word_break as u32,
             n.paragraph_limit.map_or(0,|p|p.get()),reason,member,n.unsupported_boxes];
         let text=n.text().as_bytes();
-        // LaStyleHold has a u32 span. Keep an oversized typed view intact
-        // and lend its first page for the nonempty block handle.
-        let bytes=if text.len()>u32::MAX as usize {&text[..16384]} else {text};
+        // The small style block supplies only a view ID. The page
+        // ticket owns the complete length, class and byte allocation.
+        let bytes=&text[..text.len().min(16384)];
         let version=n.text.as_ref().map_or(0,|t|t.version.0);
         let h=&mut heap.words;
         let need=h.first().copied().unwrap_or(0) as usize+256+bytes.len().div_ceil(8);
@@ -59,7 +61,8 @@ impl SimpleTree {
         let mut wire=[0;16];
         assert!(tree_k::la_tree_capture_hold(&self.directory,&mut self.heap.borrow_mut().words,
             k.index,k.generation,&mut wire).unwrap());
-        HeldFields{owner:self.heap.clone(),wire}
+        let pages=self.node(k).text.as_ref().map(|t|t.pages.clone());
+        HeldFields{_pages:pages,owner:self.heap.clone(),wire}
     }
     fn exchange_fields(&mut self,k:NodeKey,held:&mut HeldFields){
         self.prepare_fields(k);

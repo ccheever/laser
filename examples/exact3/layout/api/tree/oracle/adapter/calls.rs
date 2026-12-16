@@ -1,7 +1,7 @@
 use exact_layout::*;
 
 fn main() {
-    if std::env::args().len()==1 {contents_trace();leaf_trace();journal_trace();}
+    if std::env::args().len()==1 {calc_trace();contents_trace();leaf_trace();journal_trace();}
     let mut t=SimpleTree::default();
     let root=t.insert(None,BoxStyle::default());
     let a=t.insert(Some(root),BoxStyle::default());
@@ -182,4 +182,28 @@ fn journal_trace() {
             }
         }
     }
+}
+
+fn calc_trace(){
+    let mut table=CalcTable::default();
+    let half=CalcExpression{fraction:0.5,..Default::default()};
+    let two=CalcExpression{px:2.,..Default::default()};
+    let linear=table.insert(half);
+    let value=CalcValue::compare(CalcFunction::Min,vec![two.into(),half.into()]).unwrap();
+    let cmp=table.insert_length(value.clone()).unwrap();
+    for basis in [-259,127,998] {
+        for id in [linear,cmp] {
+            println!("calc {:?} {:?} {:?}",id,table.get(id),table.resolve(id,LayoutUnit::from_raw(basis),Rounding::NearestAway));
+        }
+    }
+    let mut job=LayoutReleases::default().into_job(1,1,SimpleTree::default(),SolverRegistry::new(|_,_|unreachable!()));
+    job.begin_txn();
+    println!("{:?}",job.intern_calc_value(value));
+    while job.rollback_txn(&mut Budget::new(1)).is_none(){}
+    for px in [0.,-0.,0.] {println!("{:?}",job.intern_calc(CalcExpression{px,..half}));}
+    let mut t=SimpleTree::default();
+    let n=t.insert(None,BoxStyle::default());
+    t.set_text(n,format!("{}🦀{}"," ".repeat(16383),"z".repeat(16500)));
+    println!("pages {} {:?}",t.text(n).len(),TextScan::default().step(&t,n));
+    println!("{}",t.text(n));
 }
