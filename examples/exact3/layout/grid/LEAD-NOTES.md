@@ -774,3 +774,66 @@ now uses the tree owner's wide checkpoint. The join includes the scan
 through la_text_scan_step. The separate page classifier belongs to
 tree admission. The [combined check](oracle/seam-runs/adopted.json)
 passed 65 grid and 192 enabled block tests with the three interfaces.
+
+## Independent overflow settings at 03cc742837
+
+All twelve assignments are ready and done. Keep the frozen declarations.
+No new layout is needed. This follow-up concerns R12 and is separate
+from the passing grid and block tests. The group ledgers still describe
+the standard profiles. The following failures prevent a broader claim.
+
+### tracks
+
+Keep tracks.rs only in tracks/coverage.csv. Both the inventory and the
+audit use the union of all group rows. Neither requires a schema change.
+
+In oracle/adapter/tracks.rs, share passes cfg!(debug_assertions) into
+gd_share_refusal. On the Rust pin, share(2, i128::MAX, 1) returns −2
+with `-Cdebug-assertions=yes -Coverflow-checks=no`. The adapter panics.
+With `-Cdebug-assertions=no -Coverflow-checks=yes` Rust panics and the
+adapter returns −2. Pass the overflow setting used by the build to
+gd_share_refusal. Keep debug-only budget arguments under their current
+cfg. Run all four flag combinations. Stable rustc 1.100.1 rejects
+`cfg!(overflow_checks)` with E0658, so select the K mode and the rustc
+overflow flag together in the builder.
+
+### sizing
+
+The existing 240-edit sample, column data and follow-ups are current.
+Keep the two Wasm modes in the group. The lead only stages the frame
+and test runner. Three changes are needed in the group's publication.
+
+1. Use the selected overflow setting for both check_products and edge
+   in oracle/adapter/sizing.rs. Never use that setting for the debug
+   budget. The first 4,096 simple_input cases with seed 6a09e667f3bcc909
+   disagree on 2,295 outcomes in each mixed profile. Case 0 is the first.
+2. Preserve the caller's tracks on a caught panic. The current test
+   drops ts on unwind, so it compares only the panic. With both flags
+   on, 2,165 of 2,295 caught panics left different rows. In case 0,
+   track 1 was (377, 0, false, false) in Rust and (377, 0, true, false)
+   through K. In finalize_simple_tracks reject the allocation sentinel
+   first, copy base, start and fr_frozen through read even on arithmetic
+   overflow, then raise the i64::MAX panic. In oracle/sweep.rs compare
+   both track vectors outside catch_unwind.
+3. In gd_sz_find_step in flex.lsrk move the checked minimum-weight
+   guard below the write to tracks[at] and the subtraction from
+   f.remaining. It must precede gd_sz_add_weight. Rust freezes the
+   track before negating i128::MIN. Changing only the adapter left
+   three differences. The first was case 1,188 at track 2, where
+   Rust had frozen the track and K had not. In scratch the reordered
+   owner and both adapter edits matched all 4,096 checked cases,
+   including the state after each of the 2,295 panics.
+
+### geometry
+
+The lead's parent evidence uses base snapshot 007, 23 helper tests
+including the missing-root case, 10,384 helper comparisons and 46,454
+full calls. Keep both assigned paths in the geometry ledger. The
+cross-file import check still covers all 30 records and 198 fields.
+
+### place
+
+The published owner now supplies the live endpoints and retirement
+counts. The lead uses its exact assembly and the updated 40 owner
+sample entries. Preserve the status distinction between an absent key
+and a present zero. No record changes are requested.
