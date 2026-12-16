@@ -61,7 +61,7 @@ receipt['rung2']['generated']=counts
 skips=Path('skipped').read_text().splitlines()
 bake_entries=["gc_content_describe_request","gc_authoring_look_bake"]
 queue_entries=["gc_content_offer","gc_content_latest","gc_content_take_due"]
-listing_entries=["gc_content_resource_sort","gc_content_list_entry","gc_content_eligible"]
+listing_entries=["gc_content_checked_tools","gc_content_description_shape","gc_content_build_intern","gc_content_build_export","gc_content_resource_sort","gc_content_list_entry","gc_content_eligible"]
 root_entries=["gc_content_setup_word","gc_content_owned_digest","gc_content_argument_words"]
 scope_entries=["gc_content_provider","gc_content_scope","gc_content_read_complete"]
 assert {"*","gc_content_registered","gc_content_ordinary",*root_entries,"gc_content_refusal",*scope_entries,"gc_history_apply_next","gc_content_part_next",*bake_entries,*queue_entries,*listing_entries}<=set(skips) and len(skips)>=29

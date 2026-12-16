@@ -1,4 +1,20 @@
 pub fn harvest() {
+    #[cfg(not(content_adapter))]
+    let wire = {
+        let mut writer = data::Writer::new();
+        <authoring::Description as data::Data>::shape().encode(&mut writer);
+        writer.into_bytes()
+    };
+    #[cfg(content_adapter)]
+    let wire = {
+        let mut dst = vec![0; 4096];
+        let n = crate::closed_game::gc_content_description_shape(
+            &mut vec![0; 8192], &mut vec![0; 8192], &mut dst).unwrap();
+        assert_ne!(n, 0);
+        dst.truncate(n as usize);
+        dst
+    };
+    println!("description_shape {}", crate::hex(&wire));
     for (n,tick) in [(1,0),(8,2),(127,4),(1024,5)] { capture_load(n,tick); }
     #[cfg(not(content_adapter))]
     let description = authoring::describe::<Supplied, ()>().unwrap();

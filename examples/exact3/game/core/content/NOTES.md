@@ -8,6 +8,16 @@ gc_initialised_install for codecs other than the supplied Blob
 (codec 11), plus typed setup, source and maker state and a way to
 publish the resulting slots into the same live World across calls.
 
+For authoring.rs, describe now owns interning and export with
+ordered asset declarations. The checked tool pass binds actual
+shape bytes to interned nodes through listing. gdr_core and pubshape
+publish the exact.authoring.description wire shape. An open game
+still needs its concrete Authored visitor, probe and decoder bindings,
+and the mappings from Shape and About to the nested Node graph.
+Please expose a registration per game with those bodies and the
+per-type publication name, node, codec and lifetime. The derived
+Core description alone supplies no game-specific field callbacks.
+
 Content consumes the argument and payload interfaces from shared/join.
 The independent module check links the published files as sibling
 inodes and imports each public type and operation from its owner.

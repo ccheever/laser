@@ -374,3 +374,10 @@ faults.extend([
     ([restore], 'item.digest=restored.item.digest', 'item.digest=0', 592),
     ([restore], 'dst[9]=live.session.work.resolutions', 'dst[9]=0', 592),
 ])
+
+faults.extend([
+    (['gc_content_build_intern'], 'item: as_u32(nodes[at+1])', 'item: 0', 596),
+    (['gc_content_build_export'], 'line: as_u32(assets[at+6])', 'line: 0', 596),
+    (['gc_content_description_shape'], 'codec: 1', 'codec: 0', 597),
+    (['gc_content_checked_tools'], 'node:, path:, probe:', 'node: 0, path:, probe:', 597),
+])

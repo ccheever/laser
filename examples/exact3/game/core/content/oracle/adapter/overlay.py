@@ -122,18 +122,14 @@ replace('content.rs','        let mut seen = crate::data::OrderedSet','\n    }\n
 sub('content.rs','if !trust && encoded.as_bytes() != &*bytes {','if k::gc_content_canonical(&bytes,encoded.as_bytes(),trust).unwrap()!=0 {')
 sub('look_rows.rs','if data::encode(&value) != bytes {','if k::gc_content_canonical(bytes,&data::encode(&value),false).unwrap()!=0 {')
 replace('authoring.rs','            let mut h = Hasher::new();','\n        }',"""
-            crate::content_k::gc_authoring_description_digest(&self.content_encoding(true)).unwrap()""")
+            crate::content_k::gc_authoring_description_digest(&self.content_bytes(true, false)).unwrap()""")
 replace('authoring.rs','            let mut bytes = data::encode(self);','\n        }',"""
-            let encoded=self.content_encoding(true);
-            let mut bytes=vec![0;encoded.len()+8];
-            let n=crate::content_k::gc_authoring_description_export(&encoded,&mut bytes).unwrap();
-            assert_eq!(n as usize,bytes.len());
-            bytes""")
+            self.content_bytes(true, true)""")
 sub('authoring.rs','Field, Fields, Hasher, Shape','Field, Fields, Shape')
 (src/'authoring/projection.rs').write_text((here/'description.rs').read_text()+(here/'encode.rs').read_text())
 sub('authoring.rs','mod command_value;', 'mod command_value;\n#[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]\nmod projection;')
 replace('authoring.rs','            let mut d = self.clone();','\n        }',"""
-            crate::content_k::gc_authoring_description_digest(&self.content_encoding(false)).unwrap()""")
+            crate::content_k::gc_authoring_description_digest(&self.content_bytes(false, false)).unwrap()""")
 
 replace('authoring.rs','    fn eligible(listed:', '    pub(super) fn describe', (here/'eligible.rs').read_text())
 sub('authoring.rs','pub use described::{','pub use described::{\n    describe_ordinary, describe_resources,')
@@ -161,13 +157,35 @@ replace('authoring.rs','            let found = self.nodes.iter().position','\n 
             p.project_nodes(self.nodes.iter().chain([&node]));
             let mut ends=vec![0;self.nodes.len()];
             let mut raw=vec![0;8*(p.nodes.len()+p.members.len()+p.names.len())+p.text.len()];
-            let i=crate::content_k::gc_content_node_index(&p.nodes,&p.names,&p.members,&p.text,&mut ends,&mut raw).unwrap();
+            let i=crate::content_k::gc_content_build_intern(&mut p.nodes,&p.names,&p.members,&p.text,&mut ends,&mut raw).unwrap();
             assert!(i as usize<=self.nodes.len());
             if i as usize==self.nodes.len(){self.nodes.push(node);}
             i""")
 
 replace('authoring.rs','            let path = path.into();','\n        }\n        Ok(d)',"""
             let paths=std::iter::once(path).chain(keys.iter().copied()).collect::<Vec<_>>();
+            if check && role as u32>=2 {
+                let mut wire=Writer::new();
+                shape.encode(&mut wire);
+                let wire=wire.into_bytes();
+                let mut text=String::new();
+                let spans=paths.iter().map(|path| {
+                    let at=u32::try_from(text.len()).unwrap();
+                    text.push_str(path);
+                    u64::from(at)|(u64::from(u32::try_from(path.len()).unwrap())<<32)
+                }).collect::<Vec<_>>();
+                let mut words=vec![0;paths.len()*3];
+                let n=crate::content_k::gc_content_checked_tools(role as u32,node,spans[0],&spans[1..],
+                    text.as_bytes(),&wire,&mut vec![0;32+8*wire.len()],&mut words).unwrap();
+                assert_eq!(n as usize,paths.len());
+                let roles=[Role::Args,Role::Input,Role::Params,Role::Row,Role::Look,Role::LookKey];
+                for record in words.chunks_exact(3) {
+                    let at=record[2] as u32 as usize;
+                    let path=text[at..][..(record[2]>>32) as usize].into();
+                    d.tools.push(Tool{role:roles[record[0] as usize],node:u32::try_from(record[1]).unwrap(),path});
+                }
+                continue;
+            }
             let handles=(1..paths.len() as u64).collect::<Vec<_>>();
             let mut words=vec![0;paths.len()*3];
             let n=crate::content_k::gc_content_tool_rows(&mut words,role as u32,node,0,&handles).unwrap();

@@ -3,14 +3,14 @@
     src=$(mktemp -d "$GROUP/.published.XXXXXXXX")
     trap 'rm -f "$src"/*.lsrk; rmdir "$src"' EXIT
     cd "$src"
-    for module in arguments payload seal parsed capture loadcontent initialised; do
+    for module in arguments payload seal parsed capture loadcontent initialised describe records shapes values gdr_core gdr_codec gdr_fields pubshape listing; do
         ln "$GROUP/../shared/$module.lsrk" .
     done
-    for generator in shape seal_provider save_provider capture_provider loadcontent_provider; do
+    for generator in shape seal_provider save_provider capture_provider loadcontent_provider describe_provider pubshape_provider listing_provider; do
         python3 "$GROUP/../oracle/base/$generator.py" "$GROUP/.."
     done
     entries=()
-    for unit in restore; do
+    for unit in restore builder catalog; do
         cat "$GROUP/oracle/$unit.imports" "$GROUP/$unit.lsrk" "$GROUP/oracle/${unit}_test.lsrk" > "$unit.lsrk"
         entries+=("$src/$unit.lsrk")
     done
