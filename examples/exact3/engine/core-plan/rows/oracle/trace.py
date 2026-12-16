@@ -22,6 +22,11 @@ def prepare(src,work):
     private+='\n'+base[base.index('pub(crate) enum Failure'):base.index('impl From<CoreFault>')]
     private+='\nimpl Rows{'+original(remade,'recharge')+'}\n'
     private+='\n'.join(original(app,n) for n in ('alias','lengths'))
+    private+='impl Rows{'+original(remade,'identities')+original(remade,'address')
+    private+='fn original_groups(&self,patch:&Patch,sites:&[String],expected:Vec<String>,nested:Vec<(String,usize,Vec<String>)>)->Result<bool,Failure>{'
+    private+=remade[remade.index('        let under = |address:'):remade.index('        if !own.is_empty()')]
+    private+='for (_,_,sub) in &mut inner {sub.dedup();} Ok(own==expected && inner==nested)}}'
+    private+=Path('oracle/groups.rs').read_text()
     (work/'private.rs').write_text(private.replace('pub(super) fn','fn'))
     (work/'stage.rs').write_text(stage[stage.index('struct Order'):stage.index('impl Patch {')]+
         'impl Rows{'+original(stage,'stage_order')+'}\n'+'''pub(super) fn strategy(r:&Rows,p:&Patch)->(usize,usize){

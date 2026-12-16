@@ -156,3 +156,12 @@ session overhead and temporary copies at renderer calls. The previous
 benchmark covers only run selection. A separate generated comparison
 now includes binary64 identities with both zero signs, subnormals,
 both infinities and two NaN payloads on either side.
+
+### Mounted site grouping
+
+K now indexes the own and nested sites by occurrence and child. An own
+hit overrides nested work. Each group drops only consecutive equal
+sites in its own subsequence. The adapter supplies string loans using
+indices from the result. A comparison against the private Rust grouping
+loop passed 4,096 generated batches. Mutation testing distinguished two
+occurrences with the same child index and two children on one occurrence.

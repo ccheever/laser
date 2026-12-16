@@ -125,6 +125,7 @@ fn scan(p:&Plan,code:&[u8],deriving:u32,n:usize,print:bool){
     if print{println!("{}",json!(["code",code,p.slots.len(),deriving,n,pages,flats,changes,index,own]));}
 }
 fn main(){
+    if std::env::args().nth(1).as_deref()==Some("groups"){println!("{}",check_groups());return}
     let plans=feeds();
     let page=&plans[0];
     if std::env::args().nth(1).is_some(){

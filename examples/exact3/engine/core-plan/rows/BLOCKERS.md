@@ -84,3 +84,16 @@ A private named operation works when both bodies are in the same
 module. Here the product supplies a borrowed program and hook. A
 shared K dispatch implementation for those loans would also solve it.
 The new owner retains the numeric data, reads, and slots independently.
+
+### rows/remade.rs — 471 lines
+
+Nested remake still needs the enclosing mounted frame across a call to
+a child turn. The Rust implementation re-enters template::within with
+the live graph and a new scope. The reduced call in repro/frames.lsrk
+fails with `$LASER check repro/frames.lsrk` on Update 7.
+
+    [LSR0105] Error line 2:1 (68..122): recursive call through `__kfn_6_within_child`
+
+A K work stack needs the provider's shared graph and enclosing frame
+handles to suspend and resume that scope. Site lookup and grouping
+already run separately from the frame.

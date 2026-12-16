@@ -105,10 +105,10 @@ def remade(s,body,replace):
         let result=abi::cp_rows_kept_under(fresh.is_some(),true,&paths,&matches).unwrap();
         let k=(result as u32).checked_sub(1)? as usize;
         let turned=(result>>32).checked_sub(1).map(|i|&patch.unwrap().nested[i as usize].2);''')
-    s=splice(s,'            let tail = site.strip_prefix','        };','            abi::cp_rows_under(address.as_bytes(),site.as_bytes(),47).unwrap()')
-    s=splice(s,'            let mut held = None;', '            match held {','''            let children:Vec<_>=kept.iter().flat_map(|k|k.nested.iter()).map(|n|u8::from(
-                abi::cp_rows_under(n.rows.path.as_bytes(),site.as_bytes(),58).unwrap())).collect();
-            let held=abi::cp_rows_remake_at(true,!stays,&children).unwrap().checked_sub(2).map(|v|v as usize);''')
+    from pathlib import Path
+    s=splice(s,'        let under = |address: String', '        if !own.is_empty()',Path(__file__).with_name('groups.rs').read_text())
+    s=replace(s,'for (id, k, mut sub_sites) in inner {\n            sub_sites.dedup();','for (id, k, sub_sites) in inner {')
+    s=splice(s,'                    addr.strip_prefix(n.rows.path.as_str())','                })','                    abi::cp_rows_under(n.rows.path.as_bytes(),addr.as_bytes(),58).unwrap()')
     return s
 
 def install(s,body,replace):
