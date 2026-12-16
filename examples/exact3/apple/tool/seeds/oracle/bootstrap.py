@@ -1,6 +1,6 @@
 from pathlib import Path
 import shutil,os
-w=Path(os.environ['CARGO_TARGET_DIR'])/'at_seeds'
+w=Path(os.environ['CARGO_TARGET_DIR'])/os.environ.get('SEEDS_WORK_NAME','at_seeds')
 tree=w/'tree'
 def prepare():
     samples=tree/'apple/tool/examples'
