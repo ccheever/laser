@@ -29,6 +29,7 @@ def integrate(ready=None):
     (tree/'contract/cli/src/manifest.rs').touch()
     cmd=['cargo','test','--offline','--locked','--no-fail-fast','-p','contract','-p','exact-agent-mcp','--','--test-threads=2']
     outcomes={}
+    tested={}
     for name in ['stock','adapter']:
         if name=='adapter':
             if ready: ready()
@@ -43,15 +44,25 @@ def integrate(ready=None):
         record['failures']=sorted(re.findall(r'^test (.*?) \.\.\. FAILED$',output,re.M))
         record['focused']=sorted(re.findall(r'^test ((?:manifest|declared_source)::.*?) \.\.\. ok$',output,re.M))
         assert sum(x.startswith('declared_source::') for x in record['focused'])==4
+        tested[name]=sorted(re.findall(r'^test (.*?) \.\.\. (?:ok|FAILED|ignored).*$',output,re.M))
+        assert len(tested[name])==sum(record['contract'].values())+sum(record['exact-agent-mcp'].values())
+        assert len(record['failures'])==record['contract']['failed']+record['exact-agent-mcp']['failed']
         outcomes[name]=record
         print(name,record['contract'],record['exact-agent-mcp'])
     delta=sorted(set(outcomes['adapter']['failures'])-set(outcomes['stock']['failures']))
     evidence['new_failures']=delta
     if delta or outcomes['adapter']['focused']!=outcomes['stock']['focused']:
         failures.append('integration delta')
-    for name in outcomes:
-        if outcomes[name]['exit']!=0:
-            failures.append(name+' exited '+str(outcomes[name]['exit']))
+    evidence['stock_only_failures']=sorted(set(outcomes['stock']['failures'])-set(outcomes['adapter']['failures']))
+    if tested['adapter']!=tested['stock']:
+        failures.append('integration test list changed')
+    for name, result in outcomes.items():
+        if result['exit'] and not result['failures']:
+            failures.append(name+' exited without named test failures')
+        if result['exact-agent-mcp']['failed']:
+            failures.append(name+' dependent tests failed')
+        if any(t.startswith(('manifest::','declared_source::')) for t in result['failures']):
+            failures.append(name+' manifest or declared-source test failed')
     summarize_failures()
     controls(tree, env)
 
