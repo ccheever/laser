@@ -1,4 +1,4 @@
-import os, shutil, re, subprocess
+import collections, json, os, shutil, re, subprocess
 from pathlib import Path
 
 def install(dest,folder):
@@ -22,11 +22,34 @@ filters=['historical_dispatcher_priority_is_keyed_by_command_and_preparation',
     'hourly_format_drift_refuses_growth_and_errors_but_accepts_shrinkage',
     'each_bun_invocation_is_judged_by_its_last_summary']
 
+def trace_calls(binding, path):
+    # Record actual K entries reached through the handwritten adapters.
+    # Include child binaries even when their launchers clear the environment.
+    def observer(match):
+        filename=json.dumps(str(path),ensure_ascii=False)
+        return match[0]+f"""
+    {{
+        use std::io::Write as _;
+        let mut trace = std::fs::OpenOptions::new().create(true).append(true)
+            .open({filename}).unwrap();
+        trace.write_all(b"{match[1]}\\n").unwrap();
+    }}"""
+    pattern=r'    let st = unsafe \{ laser_lo_cli_(\w+)\(.*?\) \};'
+    text,n=re.subn(pattern,observer,binding.read_text())
+    assert n
+    binding.write_text(text)
+
+
 def suites(cargo,overlay,folder):
     reports={}
     for name in ('stock','adapter'):
         dest=overlay(name)
         extra=install(dest,folder) if name=='adapter' else dict(CARGO_TARGET_DIR=str(dest.parent/'stock-build'))
+        trace=dest.parent/'focus-calls.log'
+        if name=='adapter':
+            trace.unlink(missing_ok=True)
+            trace_calls(dest/'loop/src/cli.rs',trace)
+        extra['CARGO_TARGET_DIR']=str(dest.parent/('focus-'+name+'-build'))
         reports[name]=[]
         groups=[['--bin','exact-loop','--test','operation','--'],['--lib','--',*filters]]
         for args in groups:
@@ -44,4 +67,7 @@ def suites(cargo,overlay,folder):
                 ignored=sum(r=='ignored' for _,r in found),failures=failed,cases=sorted(n for n,_ in found)))
             print(name,len(found),'tests, failures',failed,flush=True)
     assert reports['stock']==reports['adapter']
+    calls=collections.Counter(trace.read_text().splitlines())
+    assert {'step','rank','document','reading','measurement','selection','report'} <= set(calls), calls
+    reports['binding_calls']=dict(sorted(calls.items()))
     return reports

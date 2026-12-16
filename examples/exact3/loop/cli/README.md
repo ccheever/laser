@@ -19,15 +19,73 @@ start in the upper 32 bits and length in the lower 32. OS paths stay opaque.
 | main::main | lo_cli_finish | K selects diagnostic, stdout and exit status. Host performs I/O. |
 
 The binary has no public Rust functions. The two test files stay in Rust.
-The table specifies the intended split. [Coverage](coverage.csv) records
+The table identifies responsibilities by entry point. [Coverage](coverage.csv) records
 which parts have executable evidence. Queue and dispatch are separate
-producers. The Rust adapter will call their pinned operations until they land.
+producers. The adapter calls their pinned Rust operations.
+
+## Invocation and scratch
+
+Stage the eleven [fragments](order) as one module. Keep the base sources
+and the lead's declarations separate from the CLI. In a standalone build
+[stage.py](oracle/stage.py) joins the four unchanged base files into one
+provider. The combined driver uses the same names and a larger provider.
+There is no dependency on exact-piece-table in these four Rust files.
+
+Pass the same input, operation and state allocation through a call. Action
+0 starts, 1 resumes and 2 cancels. The first 16 words are the request and
+progress from [PLAN](../PLAN.md). Each operation issues at most one request
+at a time. Match sequence, handle and generation in the six completion
+words. A mismatch leaves the pending request in place. Inspect word 11 on
+a zero return. Status 4 still needs the original completion. Word 13 counts
+issued attempts, 12 counts bytes acknowledged by successful writes and 15
+retains the first refusal. Cancel discards unpublished scratch. The host
+finishes synchronous effects and owns their OS handles, including cleanup
+of children in process and dispatch. K holds no borrowed pointers across a
+return. The all-ones u64 is a missing private span. Writers count through
+short loans and publish only on fit. The largest supported output is
+0xfffffffe bytes, reserving 0xffffffff for overflow.
+
+| Operation | Input and private state | Host requests |
+| --- | --- | --- |
+| 1 parse, 5 execute | UTF-8 arguments, each terminated by NUL. Reserve 42 words plus one per argument. Words 16–22 hold phase, command, cursor, operation span, two budgets and mode flag. Words 23–33 hold root, cache, deny, base, range, remeasure, branch, owner, override, message and message file. Words 34–38 hold pruning, tier and presence, margin and presence. Word 39 counts list spans at 42. Words 40–41 hold the current key and value. | Execute requests current directory (17). Both request message reads (3) and tier lookup (20, tag 12). Execute requests one final callback (20, tags 1–11 in parse.lsrk). |
+| 2 measure | Little-endian u64 flags (check bit 0 and overflow checking bit 1), ID count and catalog count, ID spans, then five words per unit for ID, prepare, check, source and gate. Text follows. Words 16–20 track phase and cursors, 21–27 hold readings, maximum and budget. Words 28–35 track failures, recipient and file cursors, unique commands, current ID and overflow policy. Reserve one index per requested ID and one per catalog row at word 36. | Callback tags 20–23 request dependency setup, load, reading and implicit publication. Completion words 1 and 5 supply processor ms and success. Read tag 24 edits a row. Write tag 25 acknowledges the file byte count in word 5. |
+| 3 selections | Three u64 words give presence, requested and configured margin. Word 16 publishes the checked margin. | Tag 26 requests the unit budget projection. K orders row indices and renders selection JSON. |
+| 4 landing | Pure functions. Rank rows carry a span and three costs. Lend at least one hash slot and three total words per attempt, plus twelve output words. | No step call. K returns up to three indices with totals. The host looks up verdict data and prints the diagnostic bytes. |
+
+## Remaining Rust
+
+The adapter still loads Units, projects catalog rows, retains file and
+response buffers, implements OS path defaults, calls the missing gate,
+queue, dispatch, checks and artifact providers and handles I/O and time.
+Rust builds GateOptions and SubmitOptions, maps Tier and Pruning and
+serializes upstream verdicts, including summary filtering and the hourly
+record path. K writes measurement, selection and CLI error JSON. The
+Rust public APIs still require serde_json::Value. The document editor
+covers a subset of toml_edit. See [research](research.md) for limits.
+The standalone historical replay projects the immutable timing fixture.
+The unmodified historical Rust test exercises its original helper.
+
+The 1,123 production K lines exclude 680 handwritten Rust adapter lines
+and the oracle. The oracle contains 833 other Rust lines, 825 Python
+lines, 355 K fixture and test lines and 14 JavaScript lines. These physical
+counts omit generated bindings, captured data and vendored base code.
 
 ## Reproduction
 
-Run `bash check.sh` with the pinned compiler, checker, RUST_TREE,
-CARGO_TARGET_DIR and LASER_CACHE_DIR. For `bash check.sh bench` the
-workload is the 32-attempt confirmation case in main.rs. Compare complete
-rankings, including adapter allocation, alternating optimized Rust and
-K in one process. Record elapsed nanoseconds per batch and peak memory.
-This is a baseline only. A real dependent is absent at the pin.
+Run `bash check.sh` with LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN,
+RUST_TREE, CARGO_TARGET_DIR and LASER_CACHE_DIR set. Use the pinned Rust
+toolchain. The check builds Lean native and Wasm artifacts, regenerates
+the Rust answers in scratch, compares them to the committed vectors, tests
+all three arms and Wasm, verifies the mutation records and runs the binding
+controls and focused Rust suites. A changed source, dependency, compiler or
+replay invalidates the applicable sweep. See [evidence](evidence.json).
+
+`bash check.sh full` also runs the whole non-ignored exact-loop suite
+on indexed disposable stock and adapter copies. It records exit codes
+and failures in oracle/full.json and compares the failure sets. This
+expensive comparison is separate from the focused differential gate.
+There is no dependent at the pin. Neither suite establishes rung 3.
+
+`bash check.sh bench` times the 32-attempt confirmation case in main.rs
+including adapter allocation. Runs alternate optimized Rust and K in
+one process. Separate child runs supply peak process memory.

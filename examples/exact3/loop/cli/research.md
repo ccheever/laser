@@ -18,7 +18,7 @@ and Rust repeats are in oracle/bench.csv.
 
 ## Operation and measurement
 
-The first overlay built the 9 production fragments with 602 approvals
+The first overlay built the initial 9 production fragments with 602 approvals
 and the remaining runtime checks recorded in evidence.json. The stock
 and adapter runs each passed one binary case, five operation cases and
 six selected library cases. One library case (historical timing lookup)
@@ -31,9 +31,9 @@ A partial projection holds names and the prepare/check/source/gate
 columns rather than all fields of LoCatalogUnit. Rust still loads Units,
 builds GateOptions from K spans, looks up environment paths and calls the
 pinned external group bodies. K lends back the read/write sequence and
-the results of each accounting decision. toml_edit owns document nodes,
-sort execution and emission. Rust still assembles and serializes JSON
-values for non-error responses. This leaves both source rows partial.
+the results of each accounting decision. In this early overlay toml_edit owned document nodes,
+sort execution and emission. Rust assembled the non-error JSON values.
+The next two sections describe the subsequent replacement of that work.
 
 ## Byte-preserving edits
 
@@ -72,3 +72,48 @@ the original answer instead. A value comparison detects the first. An
 independent call count detects the second. These controls apply to the
 binding contracts. They do not prove each branch was reached by an
 unmodified end-to-end test.
+
+## What the check establishes
+
+On the host and pins recorded in evidence.json the differential has
+203 fixed observations in nine categories. The 190 test functions
+batch related assertions and add checks for private state and misuse.
+All passed on optimized native, ASan/UBSan, Pilot and the Node Wasm
+runner. Each Lean production build approved 1,300 sites with 937 residual.
+The Wasm build including the tests approved 4,428 with 1,081 residual.
+The generated workload also matched on four million native comparisons,
+including 606,559 argv refusals. It does not claim four million replays
+on each arm. The argument and sampling capture replaces host effects with
+deterministic answers. The binary rank test calls the pinned Rust body.
+Documents use the pinned edit statements and toml_edit. The drift oracle
+uses the pinned function. The quote oracle uses shlex.
+
+The 12 unmodified focused cases passed on both builds. The adapter copy
+records successful returns from the FFI boundary. This run observed 470
+calls across 14 functions. The focused suite did not reach empty, cost,
+miss, landing, millis or record. Separate contracts exercised all 20 and
+rejected 20 suppressed calls with default answers and 20 suppressed
+calls with reference answers. This is evidence for the measured subset.
+Neither the historical fixture alone nor this callback projection counts
+as a full dispatch or queue implementation.
+
+The 11 source sweeps seeded 40 changes each. They refused 436. Four
+equivalences are in mutation-survivors.tsv. A first sweep exposed missing
+cases for zero times, digit quoting, UTF-8 log tails, copied rows, catalog
+bounds and the private response header. An endless line-walk mutant
+timed out. The final replay bounds each Wasm test and rejects a failure to
+return. The final sweeps have no outer timeouts. Repeated declarations of
+the edit mode on slice arguments and naming a byte slice before indexing
+it avoid compiler errors. Importing the base reader separately lost its
+no_alloc proof. Joining its unchanged dependencies in the lead's order
+restored the proof.
+
+The top-level inventory check stopped at
+`AssertionError: ('inventory', 'rows in both ledgers')` in a disposable
+copy. The top-level ledger includes four CLI placeholders for the lead to
+retire. Running the lead's joined.combined with launch=False independently
+built schedule, process, inventory, policy, storage, units and cli with
+Lean for native and Wasm (7,134 approved and 6,642 residual on each).
+The combined probe passed all three arms and Wasm over 89 shared records,
+503 fields and seven group round trips. Its 978 scheduler observations
+are separate from the CLI test counts.

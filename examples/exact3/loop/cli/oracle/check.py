@@ -46,6 +46,8 @@ def build(folder):
     return builds
 
 def main(mode):
+    if not __debug__ or mode not in ('fault','record','bench','full','check'):
+        raise RuntimeError('Run with assertions and a supported check mode')
     vec=Path('oracle/rank.jsonl')
     with tempfile.TemporaryDirectory(dir=work) as tmp:
         folder=Path(tmp)
@@ -60,6 +62,8 @@ def main(mode):
         pin=run(['git','rev-parse','HEAD'],tree).strip() if (tree/'.git').exists() else env['EXACT3_PIN']
         evidence=dict(exact3=pin,laser=env['K_PIN'],host=platform.platform(),
                       rustc=run(['rustc','--version']).strip(),rung1=build(folder))
+        pinned=re.search(r'channel\s*=\s*"([^"]+)"',(tree/'rust-toolchain.toml').read_text())[1]
+        assert evidence['rustc'].startswith('rustc '+pinned+' ')
         if mode=='bench':
             from bench import bench
             return bench(run,folder,tree)
@@ -87,11 +91,16 @@ def main(mode):
         counts.update(ranking=len(fresh),args=len(argv),quote=len(quotes),documents=len(docs),drift=len(logs),milliseconds=len(times),sampling=len(json.loads(traces)[1]),historical=len(json.loads(historical(tree))[-1]))
         evidence['rung2']['vectors']=sum(counts.values())
         evidence['rung2']['wasm_command']='laser build fault.lsrk --release --lean --target=wasm32 -o check.wasm && node oracle/wasm.js check.wasm'
+        verify=[laser,'build','fault.lsrk','--release','--lean','--target=wasm32','-o','check.wasm','--json']
+        replay=json.loads(run(verify,folder))
+        assert replay['ok'] and replay['verification_mode']=='lean4'
+        evidence['rung1']['wasm_with_tests']=dict(command='laser '+' '.join(verify[1:]),
+            approved=replay['lean_approved'],residual=replay['lean_total']-replay['lean_approved'])
         evidence['rung2']['mutations']=mutations()
         evidence['rung2']['controls']=controls(folder,run)
         evidence['rung3']=dict(claimed=False,reason='No dependent at this pin')
         from integrate import suites
-        lib=work/'build'
+        lib=work/'focus-lib'
         lib.mkdir(exist_ok=True)
         shutil.copytree(folder/'abi',lib/'abi',dirs_exist_ok=True)
         shutil.copy(folder/'libcli.a',lib)
@@ -99,8 +108,15 @@ def main(mode):
         if mode=='full':
             from full import full
             evidence['rung3']['full']=full(tree,work,lib,cargo)
+        else:
+            evidence['rung3']['full_run']='Separate run in oracle/full.json. Use bash check.sh full to repeat.'
         print('Differential',counts,'checks',evidence['rung2']['passed'])
         print('Adapter controls',evidence['rung2']['controls']['counts'])
         Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+        if mode=='full':
+            results=evidence['rung3']['full']
+            assert not results['only_adapter'] and not results['only_stock'], 'Full suite failure sets differ'
+            for field in ('passed','ignored','targets'):
+                assert results['stock'][field]==results['adapter'][field]
 if __name__=='__main__':
     main(sys.argv[1] if len(sys.argv)>1 else 'check')
