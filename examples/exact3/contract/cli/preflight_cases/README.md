@@ -3,7 +3,7 @@
 Source the lane environment and run `./check.sh`. This group
 uses the [corpus observer](../corpus_cases/README.md). One template
 location assertion fails on the pin. The separate location probe
-records another 14 calls without bypassing the original assertion.
+records another 16 calls without bypassing the original assertion.
 
 | Original file | Cases | Source calls | Stock failures |
 |---|---:|---:|---:|
