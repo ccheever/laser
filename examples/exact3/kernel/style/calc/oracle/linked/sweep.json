@@ -1,0 +1,249 @@
+{
+  "first_replay_length": 7304,
+  "first_replay_sha256": "f9ec1fc1fa672c780a225559b25a94bcd12678e04cb29d4e24d3856ccdfa43ac",
+  "first_report": "53dec996cf35dc1b66748ef0553de154a7f7cb8d7aacd2d08fea13e3ba1c6685",
+  "inputs": {
+    "body": "96ca99518aab3424888ae97f63fd1b53c239c8be8f0f1ca1aaa0d71221868c11",
+    "compiler": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+    "files": {
+      "calc/SOURCES.txt": "972511558c1df13af1b81ad6f08d0d98a2221a63a69add72cace6073c58759e1",
+      "calc/actions.lsrk": "6abec6368bc09b7bad25fc221a9ebe02318d0066a284dad30e3380ad9c58ab52",
+      "calc/admit.lsrk": "8e494f88b47b078a9022b2ab049f6b74f23ee91b9a574e63946d3eda402358f7",
+      "calc/codec.lsrk": "ec21c5ee21eaab01a4955f0432b46084da93f3b44870351e19e1335b80af7817",
+      "calc/dimension.lsrk": "f9a3358785f9aa8ade1192c9fe6327d55f50ab4a83e412d64171dde6cf311696",
+      "calc/fold.lsrk": "de1aa6b8feae57816829823733f90ef41e6f33ba0d2c835ab527fada23425c6d",
+      "calc/index.lsrk": "43c0556b46ab3de84b3bcc48d631ef73ebccadfb0a481c1383278b4bc0ba6be2",
+      "calc/model.lsrk": "ecb198ea2bdabd95517c07e03b4d7258b8fd4b2833aa34085a3cbd14ac54a1f4",
+      "calc/oracle/actions/replay.lsrk": "90ad7ce4aed98d12b01aaf739b44eaa8d5fb910da903155aa0be45a5fc463347",
+      "calc/oracle/actions/sweep.py": "d6edb3334b2999694332d74ff640eb95917701232d59735fd5d73e2305f42647",
+      "calc/oracle/linked/replay.lsrk": "473cb5e68b6921aee156922f725f50ac98777d0afb4415765ec43dab7749a430",
+      "calc/oracle/replay.lsrk": "a4c079032c438e01e6392942a3dc7fe2d2581132c587ec49ffd2df742afcfa99",
+      "calc/oracle/run.py": "20a4c659891699b1b742e14d2edb132b8c437e9e06f3858f957237f3ee605e8f",
+      "calc/oracle/vectors.txt": "7026ea1713780688248091d4b2aa93e42d971d6a3331944d4c774379ba7ee437",
+      "calc/parse.lsrk": "d589add2d64ee903721834859ba66a6fb181a0bffed52034fefe0bc8f382e472",
+      "calc/projection.lsrk": "e7dff58a64ee701fe3361e858a7df46231479e74d27f07995d37a83e4f9fc3e0",
+      "calc/simplify.lsrk": "e5dbd9720dc8393267faa3dd34268e2b9b6d921552c56feea0dc00b3186756be",
+      "calc/substitute.lsrk": "d47ad30d7e48bcf94fc8a112d802f95e5b2e12429f4c5d80749d8d71e8add283",
+      "calc/syntax.lsrk": "bbfb412cb1c28a45182db5dc9a3715e3e6b38e685e7dad64a032e8e6cade04b6",
+      "calc/terms.lsrk": "d34638ae182fc5f0da3966f687267e471dd6daec2f3645ec9af9d0bf69447717",
+      "calc/text.lsrk": "8a7078f52406901d1631cdaadb31a7681bf7121d3ef1cd42957ccdb0e38a680e",
+      "calc/tokens.lsrk": "6165edde132ddc02c86f622e75861e5e027af575282729121e5f1176e6a7738f",
+      "calc/value.lsrk": "01e389e54283977f3178cbf8ce87ff8b7d18d894e9320663bacbb06e2dcc0fd7",
+      "oracle/focus.py": "fef962afa5de10975693f3c056b51c4dda46c1c7fb8a2491e7f925ef2165edb9",
+      "oracle/test_report.py": "19bd8fb61893c432585d07b60ed68b954982f72ebe5df3f07c7525b22f347147",
+      "oracle/wasm.mjs": "39be3286830c01a8e1b6b3eb4420ffa6153d89a03ca99fc44cc195a2da7337a2"
+    },
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "replay": "7ceeca61316e6d0e9cb9f65f0973f780cea759c9a8d1e43a31ffcae9fbfbe7ee",
+    "vendor": "ac425195ad4436c4708e5af91b248358acc2cf96c96a451616a0d0175135ae51"
+  },
+  "jobs": 2,
+  "seed": 1,
+  "trials": {
+    "refused": [
+      [
+        "14",
+        "==",
+        "!="
+      ],
+      [
+        "19",
+        "n==0xffffffff",
+        "true"
+      ],
+      [
+        "21",
+        "mode>=7",
+        "false"
+      ],
+      [
+        "24",
+        "not ks_calc_limits(nodes: tree,edit levels:)",
+        "true"
+      ],
+      [
+        "25",
+        "and",
+        "or"
+      ],
+      [
+        "25",
+        "mode==8 and ks_calc_as_dimension(tree).tag!=9",
+        "true"
+      ],
+      [
+        "46",
+        ">=",
+        ">"
+      ],
+      [
+        "51",
+        "!=",
+        "=="
+      ],
+      [
+        "51",
+        "unit!=17 and unit!=18",
+        "false"
+      ],
+      [
+        "62",
+        ">",
+        ">="
+      ],
+      [
+        "62",
+        "ctx.len<5 or tree.len>projection.len or (tree.len&1)!=0",
+        "true"
+      ],
+      [
+        "67",
+        "(header&255)==0",
+        "true"
+      ],
+      [
+        "70",
+        "not",
+        "(removed)"
+      ],
+      [
+        "74",
+        "true",
+        "false"
+      ],
+      [
+        "84",
+        "ks_calc_nan(b)",
+        "true"
+      ],
+      [
+        "89",
+        "and",
+        "or"
+      ],
+      [
+        "98",
+        "or",
+        "and"
+      ],
+      [
+        "101",
+        ">=",
+        ">"
+      ],
+      [
+        "129",
+        "==",
+        "!="
+      ],
+      [
+        "136",
+        "tag>=6",
+        "false"
+      ],
+      [
+        "156",
+        "==",
+        "!="
+      ],
+      [
+        "180",
+        "(ks_calc_dependencies(tree)&0xf00)!=0",
+        "true"
+      ],
+      [
+        "181",
+        "ks_calc_environment_lookup(tree:,fields:,edit projection:)!=1",
+        "true"
+      ],
+      [
+        "193",
+        "not ks_calc_nan(percent)",
+        "true"
+      ],
+      [
+        "194",
+        "tag==4",
+        "false"
+      ],
+      [
+        "194",
+        "==",
+        "!="
+      ],
+      [
+        "198",
+        "==",
+        "!="
+      ],
+      [
+        "205",
+        "(ctx[0]&8)==0",
+        "false"
+      ],
+      [
+        "225",
+        "==",
+        "!="
+      ],
+      [
+        "254",
+        "read==0xffffffff",
+        "false"
+      ],
+      [
+        "299",
+        "<",
+        "<="
+      ],
+      [
+        "300",
+        "true",
+        "false"
+      ],
+      [
+        "312",
+        "action==64",
+        "true"
+      ],
+      [
+        "325",
+        "rc==0xffffffff",
+        "false"
+      ],
+      [
+        "333",
+        "ks_calc_signed(row:,tag: 9,bits: 0,math: top!=0 and top!=9,finite: true,tree: words)!=0",
+        "false"
+      ],
+      [
+        "342",
+        "==",
+        "!="
+      ],
+      [
+        "374",
+        "or",
+        "and"
+      ],
+      [
+        "374",
+        "item.id!=id or item.refs!=1",
+        "true"
+      ],
+      [
+        "375",
+        "ks_intern_release(index:,id:,edit owners:)!=2",
+        "true"
+      ]
+    ],
+    "report": "23032fcbac3927cfc28d9c60af12f1b1fea27b7710dbf7c98e8106a05ea7f36b",
+    "survivors": [
+      [
+        "117",
+        "and",
+        "or"
+      ]
+    ]
+  }
+}

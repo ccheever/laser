@@ -118,3 +118,37 @@ fn test_ks_bound_owner() -> bool:
 	if (bound>>32)!=1 or tree[0]!=15361: return false
 	let bare=ks_calc_bound_owner(text:,bind: false,linked: true,edit raw: raw.as_mut_slice(),edit work: work.as_mut_slice(),edit tree: tree.as_mut_slice())
 	return (bare>>32)==1 and tree[0]==512 and tree[1]==0
+
+@export_abi
+fn test_ks_linked_basis() -> bool:
+	var ctx: FixedArray[u64,5]=fixed_new()
+	var fields: FixedArray[u32,40]=fixed_new()
+	var dst: FixedArray[u64,2]=fixed_new()
+	var stack: FixedArray[u64,1]=fixed_new()
+	var d=ks_dimension_new()
+	d.tag=8
+	d.aBits=0x42c80000
+	ctx[2]=0x40000000
+	if ks_calc_registered(value: d,data: ctx.as_slice().take(0),ctx: ctx.as_slice(),fields: fields.as_slice(),edit projection: dst.as_mut_slice(),edit stack: stack.as_mut_slice())!=1: return false
+	if stack[0]!=0x4000000000000000: return false
+	d.tag=3
+	ctx[0]=1
+	ctx[1]=0xfff8000000000032
+	if ks_calc_registered(value: d,data: ctx.as_slice().take(0),ctx: ctx.as_slice(),fields: fields.as_slice(),edit projection: dst.as_mut_slice(),edit stack: stack.as_mut_slice())!=1: return false
+	if stack[0]!=ctx[1]: return false
+	d.tag=7
+	d.aBits=0
+	fields[4]=1
+	fields[5]=1
+	if ks_calc_registered(value: d,data: ctx.as_slice().take(0),ctx: ctx.as_slice(),fields: fields.as_slice(),edit projection: dst.as_mut_slice(),edit stack: stack.as_mut_slice())!=0: return false
+	ctx[0]=8
+	return ks_calc_registered(value: d,data: ctx.as_slice().take(0),ctx: ctx.as_slice(),fields: fields.as_slice(),edit projection: dst.as_mut_slice(),edit stack: stack.as_mut_slice())==1
+
+@export_abi
+fn test_ks_linked_retry() -> bool:
+	facets fuel
+	var raw: FixedArray[u64,2]=fixed_new()
+	var work: FixedArray[u64,4]=fixed_new()
+	var tree: FixedArray[u64,2]=fixed_new()
+	var span: FixedArray[u32,3]=fixed_new()
+	return ks_calc_wire_text(text: b"min(2px,3%)",row: 0,noPercent: false,linked: true,edit raw: raw.as_mut_slice(),edit work: work.as_mut_slice(),edit tree: tree.as_mut_slice(),edit span: span.as_mut_slice())==0xffffffff

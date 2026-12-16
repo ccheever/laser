@@ -49,7 +49,7 @@ impl Gen {
 }
 fn main() {
     let mut g = Gen(497053);
-    let mut yes = [0; 19];
+    let mut yes = [0; 21];
     let n = 1_000_000;
     let mut b = vec![];
     let mut dst = vec![0; 128];
@@ -171,6 +171,7 @@ fn main() {
     expressions(n, &mut yes[4..]);
     declarations(n, &mut yes[9..]);
     admissions(n, &mut yes[15..]);
+    text_registrations(n, &mut yes[19..]);
     println!("{n} {yes:?}");
 }
 
@@ -639,5 +640,74 @@ fn admissions(n: usize, totals: &mut [usize]) {
             totals[mode as usize] += usize::from(status == 1);
         }
         totals[0] += usize::from(r[0] == 1);
+    }
+}
+
+// A rejected key can still advance the registry. Observe the actual
+// decoding between two fresh registrations, including row-specific
+// refusals that occur before the original-text comparison.
+fn text_registrations(n: usize, totals: &mut [usize]) {
+    use exact_kernel_style::generated::StyleId;
+    let mut g = Gen(0x7169);
+    let no_percent = StyleId::ALL
+        .into_iter()
+        .find(|r| r.refuses_percent())
+        .unwrap();
+    let mut raw = [0; 512];
+    let mut work = [0; 2048];
+    let mut tree = [0; 512];
+    for i in 0..n {
+        let v = g.roll(8192);
+        let x = match i % 10 {
+            0 => format!("env(titlebar-area-x, {v}px)"),
+            1 => format!("min({v}px, {}%)", g.roll(100)),
+            2 => format!("calc({v}px + var(--exact-keyboard-inset-bottom))"),
+            3 => format!("-{v}cqw"),
+            4 => format!("env(viewport-segment-right {} 0, {v}rem)", v % 257),
+            5 => format!("max({v}rem, min(5px, {v}vh))"),
+            6 => format!("calc({v}px + var(--exact-safe-area-inset-left, 0px))"),
+            7 => format!(
+                "{}env(titlebar-area-x, {v}px){}",
+                "calc(".repeat(v % 35),
+                ")".repeat(v % 35)
+            ),
+            8 => format!("env(unknown, calc({v}px + 2rem))"),
+            _ => g
+                .one(&["", "none", "auto", "env(", "calc(1px)", "min(,)"])
+                .to_owned(),
+        };
+        let text = format!(
+            "{}{}{}",
+            g.one(&["", "", "\r\n", "/**/", "\u{c}"]),
+            x,
+            g.one(&["", "", " ", "\t", "/**/", "\0"])
+        );
+        let stock = q::wire_ids(&text);
+        for (j, row) in [StyleId::Width, no_percent].into_iter().enumerate() {
+            let mut span = [0; 3];
+            let action = k::ks_calc_wire_text(
+                text.as_bytes(),
+                row as u32,
+                row.refuses_percent(),
+                true,
+                &mut raw,
+                &mut work,
+                &mut tree,
+                &mut span,
+            )
+            .unwrap();
+            let delta = match action {
+                0 => 1,
+                1 | 4 => 2,
+                2 | 3 => 3,
+                _ => panic!("capacity {i} {text:?}"),
+            };
+            assert_eq!(
+                stock[j],
+                (action == 1, delta),
+                "wire key {i} {row:?} {text:?} {action}"
+            );
+            totals[j] += usize::from(action == 1);
+        }
     }
 }
