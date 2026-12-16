@@ -48,12 +48,30 @@ def integrate(s,r,run,e):
         let result=crate::adapter::output(|dst|gp_k::gp_raster(&words,rule as u32,w,h,cfg!(debug_assertions),dst).unwrap()).unwrap();
         crate::adapter::mask(&result)""")
     file=src/'clip.rs'
-    file.write_text(file.read_text().replace('stack: Vec<ClipState>', 'stack: Vec<u32>').replace('stack: vec![],','stack: vec![0],'))
-    replace(file,'pub fn save(', '''let state=crate::pack::state_words(&self.current);
-        self.stack.resize(2+self.stack[0] as usize+state.len(),0);
-        assert!(gp_k::gp_save(&mut self.stack,&state).unwrap())''')
-    replace(file,'pub fn restore(', '''let state=crate::adapter::output(|dst|gp_k::gp_restore(&mut self.stack,dst).unwrap()).unwrap();
-        if !state.is_empty(){self.current=crate::adapter::state(&state)}''')
+    file.write_text(file.read_text().replace('stack: Vec<ClipState>', 'stack: Vec<(gp_k::gp_ClipFrame, Option<Rc<SparseStripMask>>)>, depth: u64').replace('stack: vec![],','stack: vec![], depth: 0,'))
+    replace(file,'pub fn save(', '''let mut saved=gp_k::gp_ClipFrame::default();
+        let mut rect=[0;5];
+        let (words,lease):(&[u32],_)=match &self.current {
+            ClipState::Unclipped => (&[0],None),
+            ClipState::ScissorRect(r) => {
+                rect.copy_from_slice(&[1,r.x,r.y,r.width,r.height]);
+                (&rect,None)
+            }
+            ClipState::Mask(m) => (&[2],Some(Rc::clone(m))),
+        };
+        let slot=gp_k::gp_save(&mut self.depth,words,&mut saved).unwrap();
+        assert_ne!(slot,u64::MAX);
+        self.stack.resize_with(self.depth as usize,Default::default);
+        self.stack[slot as usize]=(saved,lease)''')
+    replace(file,'pub fn restore(', '''let slot=gp_k::gp_restore(&mut self.depth).unwrap();
+        if slot==u64::MAX { return }
+        let (row,lease)=std::mem::take(&mut self.stack[slot as usize]);
+        self.current=match row.tag {
+            0 => ClipState::Unclipped,
+            1 => ClipState::ScissorRect(Rect{x:row.x,y:row.y,width:row.w,height:row.h}),
+            2 => ClipState::Mask(lease.unwrap()),
+            _ => unreachable!(),
+        }''')
     replace(file,'pub fn clip(', '''let current=crate::pack::state_words(&self.current);
         let src=crate::pack::path_words(path,t);
         let state=crate::adapter::output(|dst|

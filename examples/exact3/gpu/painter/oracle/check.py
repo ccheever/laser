@@ -167,7 +167,7 @@ for j,(old,new,idx) in enumerate([
     ("if column:","if not column:",181),
     ("src[52]&65535","src[52]&255",188),
     ("if mode==1: r=gp_intersect","if mode==0: r=gp_intersect",190),
-    ("stack[0]=start-1","stack[0]=0",195),
+    ("depth=depth-1","depth=0",195),
     ("factor=gp_lo(a: factor,b: side/sum)","factor=gp_one",197),
     ("return -gp_one","return gp_one",203),
     ("sine: c, cosine: -s","sine: c, cosine: s",229),

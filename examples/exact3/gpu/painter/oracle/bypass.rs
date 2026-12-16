@@ -1,6 +1,9 @@
 // These calls use the adapted crate's Rust API. The generated bindings
 // report a name only after the actual K invocation returned successfully.
 fn main() {
+    if let Some(depth) = std::env::args().nth(1) {
+        return clip_growth(depth.parse().unwrap());
+    }
     compare_atlas();
     compare_refusals();
     let red = Color {
@@ -54,6 +57,8 @@ fn main() {
     clip.save();
     clip.clip(&path, FillRule::NonZero, id);
     clip.restore();
+    assert!(matches!(clip.current, ClipState::Unclipped));
+    clip_growth(3);
     assert!(
         !stroke_within(
             path.flatten(id),
@@ -65,6 +70,10 @@ fn main() {
         .is_empty()
     );
     assert!(gaussian_weights(0.09).1[1] > 0.);
+    let (radius, weights) = gaussian_weights(f32::NAN);
+    assert_eq!(radius, 0);
+    assert_eq!(weights[0].to_bits(), 1f32.to_bits());
+    assert!(weights[1..].iter().all(|w| w.to_bits() == 0));
     assert_eq!(decode_exgl(&[]).unwrap_err(), "truncated exgl header");
     let doc = ExglDoc::default();
     let data = encode_exgl_v3(&doc);

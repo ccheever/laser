@@ -39,7 +39,7 @@ def verify(s,r,run,e):
     stock=work/'stock'
     shutil.copytree(r/'src',stock,dirs_exist_ok=True)
     with (stock/'lib.rs').open('a') as f:
-        f.write('\n'+Path('oracle/bypass.rs').read_text())
+        f.write('\n'+Path('oracle/bypass.rs').read_text()+Path('oracle/clip_growth.rs').read_text())
     run('rustc','--edition=2024','--crate-name=exact_gpu_painter',stock/'lib.rs',
         '--extern','exact_gpu_device='+str(artifacts.device()),'-L','dependency='+str(artifacts.device().parent),
         '-o',work/'stock_probe')
@@ -47,6 +47,11 @@ def verify(s,r,run,e):
         return [line for line in output.splitlines() if line.startswith('atlas ')]
     def refusal_rows(output):
         return [line for line in output.splitlines() if line.startswith('refusal ')]
+    run("cc","-O2","oracle/peak.c","-o",work/"peak")
+    def growth(exe,depth):
+        lines=run(work/'peak',exe,str(depth)).splitlines()
+        [result]=[line for line in lines if line.startswith("clip ")]
+        return result,int(lines[-1])
     stock_output=run(work/'stock_probe')
     messages=refusal_rows(stock_output)
     assert len(set(messages))==20
@@ -71,7 +76,7 @@ def verify(s,r,run,e):
             for name in ['blur','clip','stroke','gpu_blur','raster']:
                 shutil.copyfile(r/'src'/(name+'.rs'),src/(name+'.rs'))
         with (src/'lib.rs').open('a') as f:
-            f.write('\n'+Path('oracle/bypass.rs').read_text())
+            f.write('\n'+Path('oracle/bypass.rs').read_text()+Path('oracle/clip_growth.rs').read_text())
         exe=work/'probe'
         run('rustc','--edition=2024','--crate-name=exact_gpu_painter',src/'lib.rs',
             '--extern','exact_gpu_device='+str(artifacts.device()),'-L','dependency='+str(artifacts.device().parent),
@@ -94,6 +99,14 @@ def verify(s,r,run,e):
             assert missing==restored,('Rust reversion did not trip call check',missing)
             e['bypass']['rust_reversion_missing']=sorted(missing)
         else:
+            e['clip_growth']=[]
+            for depth in (2000,8000):
+                answer,stock_kib=growth(work/'stock_probe',depth)
+                actual,adapted_kib=growth(exe,depth)
+                assert actual==answer and int(actual.split()[2])>0
+                e['clip_growth'].append(dict(depth=depth,stock_kib=stock_kib,adapted_kib=adapted_kib,
+                    spans=int(actual.split()[2]),digest=actual.split()[3]))
+            print('Clip growth',e['clip_growth'])
             probe=found
             assert not missing,('Adapter skipped K',missing)
             e['bypass']=dict(called=sorted(calls),required=sorted(expected))
