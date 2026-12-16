@@ -12,9 +12,9 @@
 The parser supplies authored and synthetic attributes to K. The first
 replay caught an incorrect editor flag in the harness. The recovered
 flag comes from the query mode. A separate run with an editor-disabled
-loan is needed to distinguish false from a zero count.
+loan in oracle/limits.js distinguishes false from a zero count.
 
-[observed] The first 15 pairs in bench.json compare 100 projections
+[observed] The first 15 pairs in bench-first.json compare 100 projections
 of the same 32 input elements per sample. Shipping elements.rs runs
 with a small owner providing the original path. Both integrated paths
 walk the same parsed view and release a fresh output for each call.
@@ -46,3 +46,50 @@ type leases are incomplete. A K graph builder needs the same checked
 occurrence identity for navigation, editor types and refusal hints. A second
 parse or an inferred type after a failed check would change which edges exist.
 No compiler change proposed.
+
+## Reassessment on the joined build
+
+[observed] The second 15 pairs in bench.json measured a median −31.79%
+including packing, with ordered changes −41.44% to −28.84%. The Rust
+repeat was −5.15% with endpoints −12.67% and +3.27%. Peak resident bytes
+were 3,784,704 shipping and 3,735,552 including packing. Prepacked K
+was −40.06% and 3,571,712 bytes. The input packet was 6,216 bytes and the
+answer 10,172 bytes. The release builds used the same host, paths, inputs
+and bytes checks. The storage strategies differ. The Rust comparator
+allocates JSON values while K uses bounded writes and can retry on a
+short loan. The benchmark does not pay the live graph's raw-attribute
+cloning or the cost of the checker. Neither run qualifies the entire API.
+
+[observed] The randomized harness compares one million projections per
+entry on an optimized native build. The fixed vectors include boundaries
+where a one-byte-short output must refuse. A second pass with invalid
+row layouts and private writer state left four equivalent mutations out
+of 240, listed in mutation-survivors.tsv. The per-entry response controls
+exercise the projection boundary in isolation. They do not establish that
+every path reaches the binding in an arbitrary integrated build.
+
+[inferred] Prefer a direct loan of authored attribute rows when the parser
+publishes them. Retain the Rust implementation until equivalent end-to-end
+costs and correctness are established. The spellings borrowed here come
+from the syntax scope and tree groups, identifier validation from emit,
+and quoting, decimal and UTF-8 operations from base. No replacement
+library or language extension is proposed.
+
+## Integrated observations
+
+[observed] The paired Cargo builds produced identical outcomes for all
+2,413 named tests. Of those, 2,295 passed, 116 failed and two were
+ignored. This includes 19 passing exact-agent-mcp tests. The focused
+adapter run passed all 42 navigation tests and 14 of 16 field tests.
+The two field failures also occur on stock. Neither uses the navigation
+entry points during the integrated run. The separate capture build fed
+the 247 reached field inputs into the editor as an extra comparison.
+
+[inferred] The result supports replacing individual projections in a
+scratch build. It leaves the producer contract open. A packet containing
+a resolved graph is a temporary stand-in for the loader and typed AST.
+The original declaration index, effect walk, shape discovery, retry
+schedule and diagnostic choices can still mask bugs there. Full tests
+also fail before reaching some later assertions. Keep those test rows
+partial. The next comparison needs a live checking lease from driver
+and the same document generation for checked and expanded nodes.

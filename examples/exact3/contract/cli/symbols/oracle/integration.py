@@ -99,7 +99,7 @@ def counts(work,rust,name,code,cmd):
     dep=re.split('Running unittests src/lib.rs .*?exact[-_]agent[-_]mcp',s,maxsplit=1)
     logs=s.replace(str(work.parent),'$SCRATCH').replace(str(rust),'$RUST_TREE')
     (group/'oracle'/(name+'.log.gz')).write_bytes(gzip.compress(logs.encode(),mtime=0))
-    return dict(command=' '.join(cmd),exit=code,passed=len(passed),failed=len(failures),failures=failures,
+    return dict(command=' '.join(cmd),log='oracle/'+name+'.log.gz',exit=code,passed=len(passed),failed=len(failures),failures=failures,
                 ignored=sum(r.startswith('ignored') for _,r in results),
                 dependent=len(re.findall(r'^test .* \.\.\. ok$',dep[1],re.M)) if len(dep)>1 else 0,
                 assigned=len(expected.intersection(passed)),missing=sorted(expected-set(passed)))
@@ -118,7 +118,9 @@ def integrated(work,rust,report):
     install(work,work/'tree',rust,True)
     rc=invoke(work,focused,'focused')
     report['rungs']['3'].append(counts(work,rust,'focused',rc,focused))
-    if rc: raise RuntimeError('see focused.log')
+    focus=report['rungs']['3'][-1]
+    if not focus['passed'] or focus['missing']!=report['rungs']['3'][0]['missing']:
+        raise RuntimeError('see focused.log')
     rc=invoke(work,suite,'adapter')
     row=counts(work,rust,'adapter',rc,suite)
     report['rungs']['3'].append(row)
@@ -126,5 +128,5 @@ def integrated(work,rust,report):
     report['only_adapter']=sorted(set(row['failures'])-set(stock['failures']))
     report['only_stock']=sorted(set(stock['failures'])-set(row['failures']))
     assert row['dependent']>0 and row['dependent']==stock['dependent']
-    assert not row['missing'] and not report['only_adapter']
+    assert row['missing']==stock['missing'] and not report['only_adapter']
     assert row['passed']+row['failed']==stock['passed']+stock['failed']

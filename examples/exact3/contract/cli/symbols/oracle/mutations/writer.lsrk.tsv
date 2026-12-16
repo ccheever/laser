@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+writer.lsrk	14	1	!=	==	refused	2	if w.status!=0: return
+writer.lsrk	14	1	w.status!=0	true	refused	1	if w.status!=0: return
+writer.lsrk	15	1	>	>=	refused	2	if s.len>dst.len-w.pos:
+writer.lsrk	15	1	s.len>dst.len-w.pos	true	refused	2	if s.len>dst.len-w.pos:
+writer.lsrk	15	1	s.len>dst.len-w.pos	false	refused	2	if s.len>dst.len-w.pos:
+writer.lsrk	18	1	<	<=	refused	0	for i in 0..<s.len:
+writer.lsrk	23	1	n<0	false	SURVIVED	2	if n<0:
+writer.lsrk	30	1	w.status!=0	true	refused	2	if w.status!=0: return
+writer.lsrk	30	1	!=	==	refused	2	if w.status!=0: return
+writer.lsrk	30	1	w.status!=0	false	SURVIVED	2	if w.status!=0: return
+writer.lsrk	31	1	false	true	SURVIVED	2	let n=base_digits(bits: as_u64(x), is_signed: false, edit dst: dst.tail_mut(w.pos))
+writer.lsrk	36	1	<	<=	SURVIVED	2	if id>p.len or p.len-id<4: return false
+writer.lsrk	36	1	or	and	SURVIVED	2	if id>p.len or p.len-id<4: return false
+writer.lsrk	36	1	false	true	SURVIVED	2	if id>p.len or p.len-id<4: return false
+writer.lsrk	36	1	id>p.len or p.len-id<4	false	SURVIVED	2	if id>p.len or p.len-id<4: return false
+writer.lsrk	41	1	!=	==	refused	1	if w.status!=0: return
+writer.lsrk	41	1	w.status!=0	false	SURVIVED	2	if w.status!=0: return
+writer.lsrk	42	1	not	(removed)	refused	2	if not cli_sym_fits(p:, id:):
+writer.lsrk	42	1	not cli_sym_fits(p:, id:)	true	refused	2	if not cli_sym_fits(p:, id:):
+writer.lsrk	46	1	raw	true	refused	2	if raw:
+writer.lsrk	47	1	base_validate(s)!=as_u64(s.len)	false	SURVIVED	2	if base_validate(s)!=as_u64(s.len):
+writer.lsrk	47	1	base_validate(s)!=as_u64(s.len)	true	refused	2	if base_validate(s)!=as_u64(s.len):
+writer.lsrk	57	1	false	true	refused	2	cli_sym_text(edit w:, edit dst:, p:, id:, raw: false)
+writer.lsrk	60	1	w.status!=0	false	refused	1	if w.status!=0: return w.status
+writer.lsrk	67	1	and	or	refused	1	return a.line==b.line and a.col==b.col and a.end_col==b.end_col and a.source_id==b.source_id
+writer.lsrk	67	1	and	or	refused	1	return a.line==b.line and a.col==b.col and a.end_col==b.end_col and a.source_id==b.source_id
+writer.lsrk	67	1	==	!=	refused	2	return a.line==b.line and a.col==b.col and a.end_col==b.end_col and a.source_id==b.source_id
+writer.lsrk	67	1	==	!=	refused	2	return a.line==b.line and a.col==b.col and a.end_col==b.end_col and a.source_id==b.source_id
+writer.lsrk	67	1	and	or	refused	2	return a.line==b.line and a.col==b.col and a.end_col==b.end_col and a.source_id==b.source_id
+writer.lsrk	80	1	==	!=	refused	2	if a==CLI_SYM_NONE or b==CLI_SYM_NONE: return a==b
+writer.lsrk	80	1	==	!=	refused	2	if a==CLI_SYM_NONE or b==CLI_SYM_NONE: return a==b
+writer.lsrk	80	1	a==CLI_SYM_NONE or b==CLI_SYM_NONE	true	refused	2	if a==CLI_SYM_NONE or b==CLI_SYM_NONE: return a==b
+writer.lsrk	83	1	==	!=	refused	2	return n==p.read_u32_le(b) and p.eq_at(a+4,p.tail(b+4).take(n))
+writer.lsrk	87	1	not cli_sym_fits(p:, id:)	false	SURVIVED	2	if not cli_sym_fits(p:, id:): return false
+writer.lsrk	87	1	not cli_sym_fits(p:, id:)	true	refused	1	if not cli_sym_fits(p:, id:): return false
+writer.lsrk	88	1	and	or	refused	2	return p.read_u32_le(id)==key.len and p.eq_at(id+4,key)
+writer.lsrk	92	1	not cli_sym_fits(p:, id:)	true	refused	2	if not cli_sym_fits(p:, id:): return false
+writer.lsrk	92	1	not	(removed)	refused	2	if not cli_sym_fits(p:, id:): return false
+writer.lsrk	92	1	false	true	SURVIVED	2	if not cli_sym_fits(p:, id:): return false
+writer.lsrk	94	1	==	!=	refused	2	return base_validate(s)==as_u64(s.len)

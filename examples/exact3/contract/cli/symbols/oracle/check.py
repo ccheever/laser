@@ -68,8 +68,6 @@ def harvest():
     run(2,['rustc','@libs.args',root/'oracle/harvest.rs','-o','harvest'])
     raw=run(2,['./harvest',rust/'contract/cli/tests/it/symbols.rs']).encode()
     target=Path('oracle/elements.jsonl.gz')
-    if 'record' in sys.argv:
-        target.write_bytes(gzip.compress(raw,mtime=0))
     assert gzip.decompress(target.read_bytes())==raw
     return [json.loads(s) for s in raw.splitlines()]
 
@@ -90,10 +88,12 @@ def replay(src,cases):
     if not dst.as_slice().eq_at(0,want): return false
     return cli_{kind}(p:, edit dst: dst.as_mut_slice().take_mut({max(0,n-1)}))=={-1 if n else 0}
 ''')
-    (work/'replay.lsrk').write_text(src+'\n'+'\n'.join(tests).replace('    ', '\t'))
+    (work/'replay.lsrk').write_text(src+'\n'+Path('oracle/private.lsrk').read_text()+'\n'+'\n'.join(tests).replace('    ', '\t'))
     res=json.loads(run(2,[laser,'test','replay.lsrk','--json','--pilot-fuel','20000000']))
-    assert res['ok'] and res['passed']==len(tests) and not res['fuel_exhausted']
-    report.update(tests=res['passed'],vectors=len(cases))
+    assert res['ok'] and res['passed']==len(tests)+1 and not res['fuel_exhausted']
+    assert len(res['entries'])==1 and res['entries'][0]['status']=='complete'
+    from collections import Counter
+    report.update(tests=res['passed'],vectors=len(cases),arms=res['arms'],by_entry=Counter(x[0] for x in cases))
     (work/'cases.json').write_text(json.dumps(cases))
     report['wasm']=int(run(2,['node',root/'oracle/wasm.js']))
     assert report['wasm']==len(cases)
@@ -111,10 +111,20 @@ def main():
     assert extra==json.loads(Path('oracle/boundary.json').read_text())
     cases.extend(extra)
     replay(src,cases)
+    from gates import audit, suites, require_pass
+    audit(work,src,cases,run,report)
+    if 'vectors' not in sys.argv:
+        suites(work,rust,report)
+        require_pass(report)
     print('Lean',report['approved'],'residual',report['residual'],'passed',report['tests'])
 
 if __name__=='__main__':
     try:
         main()
+    except Exception as error:
+        report['failure']=str(error)
+        raise
     finally:
-        if 'bench' not in sys.argv: Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+        if 'bench' not in sys.argv:
+            dest=work/'vectors.json' if 'vectors' in sys.argv else Path('evidence.json')
+            dest.write_text(json.dumps(report,indent=2)+'\n')

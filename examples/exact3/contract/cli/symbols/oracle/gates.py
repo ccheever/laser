@@ -1,0 +1,53 @@
+import csv,gzip,hashlib,json,os
+from pathlib import Path
+from integration import capture,counts,integrated,stage,suite
+
+def audit(work,src,cases,run,report):
+    from native import native
+    from sweep import sweep
+    from guard import guards
+    native(work,Path(os.environ['RUST_TREE']).resolve(),run,report)
+    assert report['projection_calls']==len(cases)
+    sweep(work,src,report)
+    remaining=guards(work,src,report)
+    files=Path('order').read_text().split()
+    rows=[]
+    for name in files:
+        tsv=Path('oracle/mutations')/(name+'.tsv')
+        data=list(csv.DictReader(tsv.open(),delimiter='\t'))
+        assert data and all(r['file']==name and r['result'] in ('refused','SURVIVED') for r in data)
+        rows+=data
+    initial=[[r['file'],int(r['line']),r['was'],r['became']] for r in rows if r['result']=='SURVIVED']
+    retests=json.loads(Path('oracle/refusals.json').read_text())['results']
+    assert sorted(initial)==sorted(r[:4] for r in retests)
+    ledger=list(csv.reader(Path('mutation-survivors.tsv').open(),delimiter='\t'))[1:]
+    reasons=[[f,int(i),a,b] for f,i,a,b,reason in ledger if reason]
+    assert sorted(reasons)==sorted(remaining)
+    report['mutations']=dict(seeded=len(rows),initial_survivors=len(initial),refused=len(rows)-len(remaining),equivalent=len(remaining))
+
+def captured(work,rust,data,meta,report):
+    for name in ['capture','fields']:
+        raw=(work/(name+'.jsonl')).read_bytes()
+        assert gzip.decompress(Path('oracle/'+name+'.jsonl.gz').read_bytes())==raw,name
+    status=counts(work,rust,'capture',meta['exit'],meta['command'].split())
+    assert status['missing']==report['rungs']['3'][0]['missing']
+    report['rungs']['2'].append(dict(**meta,sha256=hashlib.sha256(data).hexdigest(),log=status['log']))
+
+def baseline(work,rust,code,report):
+    stock=counts(work,rust,'stock',code,suite)
+    report['rungs']['3'].append(stock)
+    assert stock['dependent'] and stock['assigned']
+    assert all(n.startswith('visible_fields::') for n in stock['missing'])
+
+def suites(work,rust,report):
+    baseline(work,rust,stage(work,rust),report)
+    data,meta=capture(work,rust)
+    captured(work,rust,data,meta,report)
+    integrated(work,rust,report)
+
+def require_pass(report):
+    stock,focused,adapter=report['rungs']['3']
+    if stock['failures']!=adapter['failures'] or stock['ignored']!=adapter['ignored']:
+        raise RuntimeError('stock and adapter have different test outcomes')
+    if any(item['exit'] or item['missing'] or item['failed'] for item in (stock,focused,adapter)):
+        raise RuntimeError('rung 3 blocked by Cargo failures, see oracle/*.log.gz')

@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/symbols.rs,1323,src,partial,1,graph.lsrk writer.lsrk,JSON selection and edge remapping. Rust loads and resolves graph.
-contract/cli/src/symbols/elements.rs,79,src,complete,1,elements.lsrk writer.lsrk,Raw authored attributes to ordered JSON. Mutation gate pending.
-contract/cli/src/symbols/hints.rs,377,src,partial,1,hints.lsrk,Action candidate search. Rust walks original and expanded trees and attaches related locations.
-contract/cli/src/symbols/partial.rs,224,src,partial,1,partial.lsrk,Shadow selection and hiding plus declaration selection and file eligibility. Rust owns checker retries and scope resets.
-contract/cli/src/symbols/types.rs,244,src,partial,1,types.lsrk,Aliases and signatures and ordered shape JSON. Rust owns type traversal and attachments.
-contract/cli/tests/it/symbols.rs,1464,test,partial,1,oracle/capture.jsonl.gz,Graph inputs of symbol queries. CLI flags and diagnostics remain Rust.
-contract/cli/tests/it/visible_fields.rs,631,test,partial,1,oracle/fields.jsonl.gz,Editor projection of reached input sources only. Compilation and runtime are Rust.
+contract/cli/src/symbols.rs,1323,src,partial,2,graph.lsrk writer.lsrk,JSON selection and edge remapping. Rust loads and resolves graph.
+contract/cli/src/symbols/elements.rs,79,src,complete,2,elements.lsrk writer.lsrk,Raw authored attributes to ordered JSON.
+contract/cli/src/symbols/hints.rs,377,src,partial,2,hints.lsrk,Action candidate search. Rust walks original and expanded trees and attaches related locations.
+contract/cli/src/symbols/partial.rs,224,src,partial,2,partial.lsrk,Shadow selection and hiding plus declaration selection and file eligibility. Rust owns checker retries and scope resets.
+contract/cli/src/symbols/types.rs,244,src,partial,2,types.lsrk,Aliases and signatures and ordered shape JSON. Rust owns type traversal and attachments.
+contract/cli/tests/it/symbols.rs,1464,test,partial,2,oracle/capture.jsonl.gz,Graph inputs of symbol queries. CLI flags and diagnostics remain Rust.
+contract/cli/tests/it/visible_fields.rs,631,test,partial,2,oracle/fields.jsonl.gz,Editor projection of reached input sources only. Compilation and runtime are Rust.

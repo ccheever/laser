@@ -78,7 +78,7 @@ def patch(name,t,live):
         })
 '''+t[b:]
         else:
-            t=t[:b]+'''                
+            t=t[:b]+'''
                 ;
         let which=out.map(|(_,k,i)| i+if k==0 {0} else {file.shapes.len()+if k==1 {0}else{file.fns.len()}});
         super::capture("symbol_declared",declaration_packet(&file,error.span),&[],&which.map(|i|i.to_string()).unwrap_or_default());

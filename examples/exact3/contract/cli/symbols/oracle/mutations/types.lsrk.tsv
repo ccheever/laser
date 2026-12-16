@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+types.lsrk	7	1	!=	==	refused	1	if i!=0: cli_sym_put(edit w:, edit dst:, s: b",")
+types.lsrk	11	1	!=	==	refused	2	if alias!=CLI_SYM_NONE:
+types.lsrk	22	1	w.status!=0	true	refused	2	if w.status!=0: return
+types.lsrk	27	1	and	or	refused	2	return cli_emit_parameter(s) and not cli_emit_word(s:, words: b"any bigint boolean never number object string symbol undefined unique unknown void")
+types.lsrk	31	1	not cli_sym_named(alias)	true	refused	2	if not cli_sym_named(alias): return true
+types.lsrk	31	1	not	(removed)	refused	3	if not cli_sym_named(alias): return true
+types.lsrk	33	1	true	false	refused	2	if cli_sym_key(p:, id: p.read_u32_le(8+4*i), key: alias): return true
+types.lsrk	35	1	<	<=	refused	0	for i in 0..<prior.len:
+types.lsrk	37	1	i-start==alias.len and prior.eq_at(start,alias)	false	refused	2	if i-start==alias.len and prior.eq_at(start,alias): return true
+types.lsrk	39	1	false	true	refused	1	return false
+types.lsrk	46	1	p.len<8	false	refused	2	if p.len<8: return -2
+types.lsrk	49	1	editor>1 or count>(p.len-8)/4	true	refused	2	if editor>1 or count>(p.len-8)/4: return -2
+types.lsrk	49	1	or	and	SURVIVED	2	if editor>1 or count>(p.len-8)/4: return -2
+types.lsrk	51	1	<	<=	refused	0	for i in 0..<count:
+types.lsrk	55	1	and	or	refused	2	if editor==1 and s.len!=0 and not cli_sym_named(s):
+types.lsrk	58	1	pos==dst.len	false	SURVIVED	2	if pos==dst.len: return -1
+types.lsrk	61	1	<	<=	refused	0	for j in 0..<s.len:
+types.lsrk	63	1	c>=128 and c<192	true	refused	2	if c>=128 and c<192: continue
+types.lsrk	63	1	<	<=	SURVIVED	2	if c>=128 and c<192: continue
+types.lsrk	64	1	pos==dst.len	false	SURVIVED	1	if pos==dst.len: return -1
+types.lsrk	64	1	==	!=	refused	2	if pos==dst.len: return -1
+types.lsrk	65	1	or	and	refused	1	if cli_emit_letter(c) or cli_emit_digit(c) or c==36:
+types.lsrk	65	1	cli_emit_letter(c) or cli_emit_digit(c) or c==36	true	refused	2	if cli_emit_letter(c) or cli_emit_digit(c) or c==36:
+types.lsrk	65	1	or	and	refused	2	if cli_emit_letter(c) or cli_emit_digit(c) or c==36:
+types.lsrk	65	1	==	!=	refused	1	if cli_emit_letter(c) or cli_emit_digit(c) or c==36:
+types.lsrk	65	1	cli_emit_letter(c) or cli_emit_digit(c) or c==36	false	refused	2	if cli_emit_letter(c) or cli_emit_digit(c) or c==36:
+types.lsrk	70	1	cli_sym_taken(p:, count:, prior: dst.take(start), alias: dst.tail(start).take(pos-start))	false	refused	2	while cli_sym_taken(p:, count:, prior: dst.take(start), alias: dst.tail(start).take(pos-start)):
+types.lsrk	71	1	pos==dst.len	true	refused	2	if pos==dst.len: return -1
+types.lsrk	74	1	pos==dst.len	true	refused	2	if pos==dst.len: return -1
+types.lsrk	83	1	<	<=	SURVIVED	3	if p.len<12: return -2
+types.lsrk	86	1	names>1 or count>(p.len-12)/8	true	refused	2	if names>1 or count>(p.len-12)/8: return -2
+types.lsrk	86	1	>	>=	SURVIVED	2	if names>1 or count>(p.len-12)/8: return -2
+types.lsrk	86	1	names>1 or count>(p.len-12)/8	false	SURVIVED	2	if names>1 or count>(p.len-12)/8: return -2
+types.lsrk	87	1	and	or	refused	2	let tuple=names==0 and count!=0
+types.lsrk	92	1	i!=0	false	refused	2	if i!=0: cli_sym_put(edit w:, edit dst:, s: b", ")
+types.lsrk	93	1	not tuple	false	refused	2	if not tuple:
+types.lsrk	96	1	true	false	refused	2	cli_sym_text(edit w:, edit dst:, p:, id: p.read_u32_le(16+i*8), raw: true)
+types.lsrk	97	1	!=	==	refused	2	if w.status!=0: return w.status
+types.lsrk	98	1	tuple	false	refused	2	if tuple: cli_sym_put(edit w:, edit dst:, s: b"]")
+types.lsrk	100	1	true	false	refused	2	cli_sym_text(edit w:, edit dst:, p:, id: p.read_u32_le(8), raw: true)

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+elements.lsrk	9	1	>	>=	refused	2	if written>1:
+elements.lsrk	9	1	written>1	true	refused	1	if written>1:
+elements.lsrk	9	1	written>1	false	SURVIVED	1	if written>1:
+elements.lsrk	13	1	written==0 or cli_sym_same(a: place, b: span)	false	refused	2	if written==0 or cli_sym_same(a: place, b: span): continue
+elements.lsrk	13	1	or	and	refused	1	if written==0 or cli_sym_same(a: place, b: span): continue
+elements.lsrk	13	1	==	!=	refused	1	if written==0 or cli_sym_same(a: place, b: span): continue
+elements.lsrk	13	1	written==0 or cli_sym_same(a: place, b: span)	true	refused	1	if written==0 or cli_sym_same(a: place, b: span): continue
+elements.lsrk	14	1	comma	true	refused	2	if comma: cli_sym_put(edit w:, edit dst:, s: b",")
+elements.lsrk	14	1	comma	false	refused	1	if comma: cli_sym_put(edit w:, edit dst:, s: b",")
+elements.lsrk	15	1	true	false	refused	2	comma=true
+elements.lsrk	20	1	!=	==	refused	1	if value!=CLI_SYM_NONE:
+elements.lsrk	20	1	value!=CLI_SYM_NONE	true	refused	2	if value!=CLI_SYM_NONE:
+elements.lsrk	20	1	value!=CLI_SYM_NONE	false	refused	1	if value!=CLI_SYM_NONE:
+elements.lsrk	27	1	w.status!=0	true	refused	1	if w.status!=0: return
+elements.lsrk	27	1	w.status!=0	false	SURVIVED	2	if w.status!=0: return
+elements.lsrk	27	1	!=	==	refused	1	if w.status!=0: return
+elements.lsrk	36	1	el.component!=CLI_SYM_NONE	true	SURVIVED	2	if el.component!=CLI_SYM_NONE:
+elements.lsrk	36	1	el.component!=CLI_SYM_NONE	false	refused	1	if el.component!=CLI_SYM_NONE:
+elements.lsrk	54	1	p.len<8	true	refused	2	if p.len<8: return -2
+elements.lsrk	54	1	p.len<8	false	refused	1	if p.len<8: return -2
+elements.lsrk	56	1	editor>1	false	SURVIVED	2	if editor>1: return -2
+elements.lsrk	56	1	>	>=	refused	1	if editor>1: return -2
+elements.lsrk	56	1	editor>1	true	refused	1	if editor>1: return -2
+elements.lsrk	57	1	editor==0	false	SURVIVED	2	if editor==0: return 0
+elements.lsrk	57	1	editor==0	true	refused	1	if editor==0: return 0
+elements.lsrk	57	1	==	!=	refused	1	if editor==0: return 0
+elements.lsrk	62	1	<	<=	refused	0	for i in 0..<total:
+elements.lsrk	63	1	<	<=	SURVIVED	1	if p.len-at<32: return -2
+elements.lsrk	63	1	p.len-at<32	true	refused	2	if p.len-at<32: return -2
+elements.lsrk	67	1	count>(p.len-el.attrs)/44	true	refused	2	if count>(p.len-el.attrs)/44: return -2
+elements.lsrk	67	1	count>(p.len-el.attrs)/44	false	SURVIVED	1	if count>(p.len-el.attrs)/44: return -2
+elements.lsrk	67	1	>	>=	refused	1	if count>(p.len-el.attrs)/44: return -2
+elements.lsrk	69	1	!=	==	refused	2	if last!=CLI_SYM_NONE:
+elements.lsrk	69	1	last!=CLI_SYM_NONE	false	refused	1	if last!=CLI_SYM_NONE:
+elements.lsrk	69	1	last!=CLI_SYM_NONE	true	refused	2	if last!=CLI_SYM_NONE:
+elements.lsrk	70	1	cli_sym_same(a: cli_sym_span(p:, at: last), b: cli_sym_span(p:, at: el.span))	false	refused	2	if cli_sym_same(a: cli_sym_span(p:, at: last), b: cli_sym_span(p:, at: el.span)): continue
+elements.lsrk	70	1	cli_sym_same(a: cli_sym_span(p:, at: last), b: cli_sym_span(p:, at: el.span))	true	refused	1	if cli_sym_same(a: cli_sym_span(p:, at: last), b: cli_sym_span(p:, at: el.span)): continue
+elements.lsrk	74	1	w.status!=0	false	SURVIVED	1	if w.status!=0: return w.status
+elements.lsrk	74	1	w.status!=0	true	refused	1	if w.status!=0: return w.status
+elements.lsrk	74	1	!=	==	refused	1	if w.status!=0: return w.status

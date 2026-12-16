@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+partial.lsrk	11	1	or	and	SURVIVED	2	if not cli_sym_valid(p:, id: h.name) or not cli_sym_valid(p:, id: name) or not cli_sym_valid(p:, id: kind): return -2
+partial.lsrk	12	1	h.component!=CLI_SYM_NONE and not cli_sym_valid(p:, id: h.component)	false	SURVIVED	1	if h.component!=CLI_SYM_NONE and not cli_sym_valid(p:, id: h.component): return -2
+partial.lsrk	12	1	h.component!=CLI_SYM_NONE and not cli_sym_valid(p:, id: h.component)	true	refused	1	if h.component!=CLI_SYM_NONE and not cli_sym_valid(p:, id: h.component): return -2
+partial.lsrk	12	1	and	or	refused	2	if h.component!=CLI_SYM_NONE and not cli_sym_valid(p:, id: h.component): return -2
+partial.lsrk	14	1	and	or	refused	2	var hide=cli_sym_equal(p:, a: h.name, b: name) and cli_sym_equal(p:, a: h.component, b: component)
+partial.lsrk	15	1	h.component==CLI_SYM_NONE and h.site!=CLI_SYM_NONE and h.site!=source	false	refused	2	if h.component==CLI_SYM_NONE and h.site!=CLI_SYM_NONE and h.site!=source: hide=false
+partial.lsrk	15	1	and	or	refused	1	if h.component==CLI_SYM_NONE and h.site!=CLI_SYM_NONE and h.site!=source: hide=false
+partial.lsrk	15	1	false	true	refused	2	if h.component==CLI_SYM_NONE and h.site!=CLI_SYM_NONE and h.site!=source: hide=false
+partial.lsrk	16	1	false	true	refused	1	if cli_sym_key(p:, id: kind, key: b"local") or cli_sym_key(p:, id: kind, key: b"parameter"): hide=false
+partial.lsrk	16	1	cli_sym_key(p:, id: kind, key: b"local") or cli_sym_key(p:, id: kind, key: b"parameter")	true	refused	2	if cli_sym_key(p:, id: kind, key: b"local") or cli_sym_key(p:, id: kind, key: b"parameter"): hide=false
+partial.lsrk	16	1	cli_sym_key(p:, id: kind, key: b"local") or cli_sym_key(p:, id: kind, key: b"parameter")	false	refused	2	if cli_sym_key(p:, id: kind, key: b"local") or cli_sym_key(p:, id: kind, key: b"parameter"): hide=false
+partial.lsrk	40	1	p.len<12	true	refused	1	if p.len<12: return -2
+partial.lsrk	45	1	dst.len==0	false	refused	1	if dst.len==0: return -1
+partial.lsrk	48	1	not cli_sym_valid(p:, id: written)	false	SURVIVED	2	if not cli_sym_valid(p:, id: written): return -2
+partial.lsrk	50	1	false	true	SURVIVED	1	var any=false
+partial.lsrk	59	1	n>(p.len-at)/4	true	refused	1	if n>(p.len-at)/4: return -2
+partial.lsrk	61	1	p.read_u32_le(at+j*4)==source	false	SURVIVED	1	if p.read_u32_le(at+j*4)==source: held=true
+partial.lsrk	61	1	true	false	refused	1	if p.read_u32_le(at+j*4)==source: held=true
+partial.lsrk	64	1	!=	==	SURVIVED	1	if identity!=CLI_SYM_NONE and not cli_sym_valid(p:, id: identity): return -2
+partial.lsrk	64	1	identity!=CLI_SYM_NONE and not cli_sym_valid(p:, id: identity)	false	SURVIVED	1	if identity!=CLI_SYM_NONE and not cli_sym_valid(p:, id: identity): return -2
+partial.lsrk	68	1	held	false	refused	2	if held:
+partial.lsrk	72	1	dst[i]==49 and any	true	refused	1	if dst[i]==49 and any: dst[i]=48
+partial.lsrk	72	1	dst[i]==49 and any	false	refused	2	if dst[i]==49 and any: dst[i]=48
+partial.lsrk	73	1	dst[i]==50	false	refused	1	if dst[i]==50: dst[i]=49
+partial.lsrk	81	1	p.len<20	true	refused	1	if p.len<20: return -2
+partial.lsrk	81	1	<	<=	refused	1	if p.len<20: return -2
+partial.lsrk	90	1	span.source_id!=error.source_id	true	refused	1	if span.source_id!=error.source_id: continue
+partial.lsrk	90	1	!=	==	refused	2	if span.source_id!=error.source_id: continue
+partial.lsrk	91	1	==	!=	SURVIVED	1	if span.line>error.line or (span.line==error.line and span.col>error.col): continue
+partial.lsrk	91	1	and	or	refused	2	if span.line>error.line or (span.line==error.line and span.col>error.col): continue
+partial.lsrk	91	1	span.line>error.line or (span.line==error.line and span.col>error.col)	false	refused	1	if span.line>error.line or (span.line==error.line and span.col>error.col): continue
+partial.lsrk	92	1	==	!=	SURVIVED	1	if span.line<line or (span.line==line and span.col<col): continue
+partial.lsrk	92	1	span.line<line or (span.line==line and span.col<col)	true	refused	2	if span.line<line or (span.line==line and span.col<col): continue
+partial.lsrk	96	1	found==CLI_SYM_NONE	true	refused	1	if found==CLI_SYM_NONE: return 0
+partial.lsrk	97	1	false	true	SURVIVED	1	return base_digits(bits: as_u64(found), is_signed: false, edit dst:)
+partial.lsrk	107	1	>	>=	refused	2	if count>dst.len: return -1
+partial.lsrk	112	1	ext!=CLI_SYM_NONE and not cli_sym_fits(p:, id: ext)	false	SURVIVED	1	if ext!=CLI_SYM_NONE and not cli_sym_fits(p:, id: ext): return -2
+partial.lsrk	114	1	cli_sym_key(p:, id: ext, key: b"json")	false	SURVIVED	2	if cli_sym_key(p:, id: ext, key: b"json"): continue
+partial.lsrk	115	1	false	true	refused	1	var duplicate=false
+partial.lsrk	117	1	cli_sym_equal(p:, a: id, b: p.read_u32_le(4+8*j))	false	SURVIVED	1	if cli_sym_equal(p:, a: id, b: p.read_u32_le(4+8*j)):

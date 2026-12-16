@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+hints.lsrk	5	1	<	<=	refused	0	for i in 0..<n:
+hints.lsrk	6	1	cli_sym_equal(p:, a: id, b: p.read_u32_le(at+4*i))	false	refused	1	if cli_sym_equal(p:, a: id, b: p.read_u32_le(at+4*i)): return true
+hints.lsrk	6	1	cli_sym_equal(p:, a: id, b: p.read_u32_le(at+4*i))	true	refused	2	if cli_sym_equal(p:, a: id, b: p.read_u32_le(at+4*i)): return true
+hints.lsrk	12	1	p.len<28	false	refused	2	if p.len<28: return -2
+hints.lsrk	20	1	or	and	SURVIVED	2	if timer>1 or call>1 or not cli_sym_valid(p:, id: name): return -2
+hints.lsrk	20	1	not	(removed)	refused	1	if timer>1 or call>1 or not cli_sym_valid(p:, id: name): return -2
+hints.lsrk	20	1	timer>1 or call>1 or not cli_sym_valid(p:, id: name)	true	refused	2	if timer>1 or call>1 or not cli_sym_valid(p:, id: name): return -2
+hints.lsrk	20	1	>	>=	refused	1	if timer>1 or call>1 or not cli_sym_valid(p:, id: name): return -2
+hints.lsrk	23	1	shadows>(p.len-locals)/4	true	refused	1	if shadows>(p.len-locals)/4: return -2
+hints.lsrk	25	1	>	>=	SURVIVED	2	if funcs>(p.len-fns)/4: return -2
+hints.lsrk	25	1	funcs>(p.len-fns)/4	false	SURVIVED	2	if funcs>(p.len-fns)/4: return -2
+hints.lsrk	27	1	shapes>(p.len-records)/4	true	refused	1	if shapes>(p.len-records)/4: return -2
+hints.lsrk	27	1	shapes>(p.len-records)/4	false	SURVIVED	2	if shapes>(p.len-records)/4: return -2
+hints.lsrk	29	1	>	>=	refused	2	if refused.len<3 or refused.len>64: return 0
+hints.lsrk	29	1	or	and	refused	2	if refused.len<3 or refused.len>64: return 0
+hints.lsrk	29	1	<	<=	refused	1	if refused.len<3 or refused.len>64: return 0
+hints.lsrk	31	1	<	<=	refused	0	for i in 0..<shapes:
+hints.lsrk	32	1	true	false	SURVIVED	2	if cli_sym_key(p:, id: p.read_u32_le(records+4*i), key: b"action"): named=true
+hints.lsrk	32	1	cli_sym_key(p:, id: p.read_u32_le(records+4*i), key: b"action")	false	SURVIVED	2	if cli_sym_key(p:, id: p.read_u32_le(records+4*i), key: b"action"): named=true
+hints.lsrk	32	1	cli_sym_key(p:, id: p.read_u32_le(records+4*i), key: b"action")	true	SURVIVED	1	if cli_sym_key(p:, id: p.read_u32_le(records+4*i), key: b"action"): named=true
+hints.lsrk	34	1	<	<=	refused	0	for i in 0..<count:
+hints.lsrk	37	1	>	>=	SURVIVED	2	if kind>3 or not cli_sym_valid(p:, id:): return -2
+hints.lsrk	37	1	not	(removed)	refused	2	if kind>3 or not cli_sym_valid(p:, id:): return -2
+hints.lsrk	37	1	kind>3 or not cli_sym_valid(p:, id:)	false	SURVIVED	1	if kind>3 or not cli_sym_valid(p:, id:): return -2
+hints.lsrk	38	1	==	!=	SURVIVED	2	if kind!=0 and (timer==1 or kind==3 or (kind==2 and named)): continue
+hints.lsrk	38	1	!=	==	refused	1	if kind!=0 and (timer==1 or kind==3 or (kind==2 and named)): continue
+hints.lsrk	38	1	and	or	SURVIVED	1	if kind!=0 and (timer==1 or kind==3 or (kind==2 and named)): continue
+hints.lsrk	38	1	kind!=0 and (timer==1 or kind==3 or (kind==2 and named))	true	refused	1	if kind!=0 and (timer==1 or kind==3 or (kind==2 and named)): continue
+hints.lsrk	39	1	cli_sym_contains(p:, at: locals, n: shadows, id:)	true	refused	1	if cli_sym_contains(p:, at: locals, n: shadows, id:): continue
+hints.lsrk	41	1	call==1	false	refused	2	if call==1:
+hints.lsrk	41	1	==	!=	refused	1	if call==1:
+hints.lsrk	42	1	cs_scope_status(candidate) or cli_sym_key(p:, id:, key: b"path")	true	refused	2	if cs_scope_status(candidate) or cli_sym_key(p:, id:, key: b"path"): continue
+hints.lsrk	42	1	or	and	refused	1	if cs_scope_status(candidate) or cli_sym_key(p:, id:, key: b"path"): continue
+hints.lsrk	44	1	not cs_one_spelling_edit(a: refused, b: candidate)	false	refused	2	if not cs_one_spelling_edit(a: refused, b: candidate): continue
+hints.lsrk	45	1	and	or	refused	2	if found!=CLI_SYM_NONE and not cli_sym_equal(p:, a: found, b: id): return 0
+hints.lsrk	45	1	found!=CLI_SYM_NONE and not cli_sym_equal(p:, a: found, b: id)	true	refused	2	if found!=CLI_SYM_NONE and not cli_sym_equal(p:, a: found, b: id): return 0
+hints.lsrk	45	1	not	(removed)	refused	2	if found!=CLI_SYM_NONE and not cli_sym_equal(p:, a: found, b: id): return 0
+hints.lsrk	47	1	==	!=	refused	2	if found==CLI_SYM_NONE: return 0
+hints.lsrk	47	1	found==CLI_SYM_NONE	true	refused	1	if found==CLI_SYM_NONE: return 0
+hints.lsrk	49	1	true	false	refused	2	cli_sym_text(edit w:, edit dst:, p:, id: found, raw: true)

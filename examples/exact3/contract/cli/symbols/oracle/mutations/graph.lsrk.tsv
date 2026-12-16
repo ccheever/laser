@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+graph.lsrk	7	1	id==CLI_SYM_NONE	true	refused	2	if id==CLI_SYM_NONE: return
+graph.lsrk	27	1	to!=CLI_SYM_NONE	false	refused	2	if to!=CLI_SYM_NONE:
+graph.lsrk	27	1	!=	==	refused	2	if to!=CLI_SYM_NONE:
+graph.lsrk	37	1	j!=0	true	refused	2	if j!=0: cli_sym_put(edit w:, edit dst:, s: b",")
+graph.lsrk	37	1	j!=0	false	refused	2	if j!=0: cli_sym_put(edit w:, edit dst:, s: b",")
+graph.lsrk	39	1	w.status!=0	true	refused	2	if w.status!=0: return
+graph.lsrk	46	1	!=	==	refused	3	if errors!=0:
+graph.lsrk	48	1	<	<=	refused	0	for i in 0..<errors:
+graph.lsrk	49	1	!=	==	refused	3	if i!=0: cli_sym_put(edit w:, edit dst:, s: b",")
+graph.lsrk	49	1	i!=0	false	refused	2	if i!=0: cli_sym_put(edit w:, edit dst:, s: b",")
+graph.lsrk	51	1	true	false	refused	2	cli_sym_text(edit w:, edit dst:, p:, id: p.read_u32_le(at+i*4), raw: true)
+graph.lsrk	52	1	w.status!=0	false	SURVIVED	3	if w.status!=0: return w.status
+graph.lsrk	61	1	<	<=	SURVIVED	3	if p.len<24: return -2
+graph.lsrk	68	1	and	or	refused	2	if name!=CLI_SYM_NONE and not cli_sym_valid(p:, id: name): return -2
+graph.lsrk	74	1	<	<=	refused	0	for i in 0..<defs:
+graph.lsrk	75	1	<	<=	SURVIVED	2	if p.len-at<44: return -2
+graph.lsrk	79	1	n!=CLI_SYM_NONE	true	refused	2	if n!=CLI_SYM_NONE:
+graph.lsrk	80	1	n>(p.len-at)/4	true	refused	3	if n>(p.len-at)/4: return -2
+graph.lsrk	80	1	n>(p.len-at)/4	false	SURVIVED	2	if n>(p.len-at)/4: return -2
+graph.lsrk	83	1	or	and	refused	3	if name==CLI_SYM_NONE or cli_sym_equal(p:, a: name, b: p.read_u32_le(def+4)):
+graph.lsrk	90	1	editor and name==CLI_SYM_NONE	false	refused	3	if editor and name==CLI_SYM_NONE:
+graph.lsrk	90	1	editor and name==CLI_SYM_NONE	true	refused	2	if editor and name==CLI_SYM_NONE:
+graph.lsrk	92	1	!=	==	refused	3	if w.status!=0: return w.status
+graph.lsrk	93	1	not cli_sym_fits(p:, id: elements)	true	refused	3	if not cli_sym_fits(p:, id: elements): return -2
+graph.lsrk	93	1	not	(removed)	refused	3	if not cli_sym_fits(p:, id: elements): return -2
+graph.lsrk	93	1	not cli_sym_fits(p:, id: elements)	false	SURVIVED	3	if not cli_sym_fits(p:, id: elements): return -2
+graph.lsrk	96	1	w.status!=0	false	SURVIVED	3	if w.status!=0: return w.status
+graph.lsrk	96	1	w.status!=0	true	refused	2	if w.status!=0: return w.status
+graph.lsrk	98	1	refs>(p.len-at)/24	true	refused	2	if refs>(p.len-at)/24: return -2
+graph.lsrk	104	1	>=	>	SURVIVED	2	if index>=selected.len: return -2
+graph.lsrk	104	1	index>=selected.len	true	refused	2	if index>=selected.len: return -2
+graph.lsrk	106	1	==	!=	refused	3	if row.to==CLI_SYM_NONE: continue
+graph.lsrk	107	1	comma	true	refused	2	if comma: cli_sym_put(edit w:, edit dst:, s: b",")
+graph.lsrk	107	1	comma	false	refused	2	if comma: cli_sym_put(edit w:, edit dst:, s: b",")
+graph.lsrk	108	1	true	false	refused	2	comma=true
+graph.lsrk	112	1	shapes>(p.len-at)/16	true	refused	2	if shapes>(p.len-at)/16: return -2
+graph.lsrk	112	1	>	>=	SURVIVED	2	if shapes>(p.len-at)/16: return -2
+graph.lsrk	113	1	editor	true	refused	3	if editor: cli_symbol_shapes(edit w:, edit dst:, p:, at:, count: shapes)
+graph.lsrk	115	1	w.status!=0	false	SURVIVED	2	if w.status!=0: return w.status
+graph.lsrk	126	1	true	false	refused	3	return cli_symbols_in(p:, editor: true, edit dst:)
