@@ -1,130 +1,114 @@
-# Wire observations
+# Wire and row JSON observations
 
-[design] A failed read commits exactly the fields that finished.
-The word carrying a truncation width excludes bytes already
-consumed. This matters for the second term of a calc, the two
-index bytes of a segment and the body of a length-prefixed
-string. The host computes available bytes from the committed
-cursor and original slice. Even when handed a longer prefix,
-K reports consumption of one value only.
+The [runner](oracle/lane.py) compares a private copy of the pinned Rust
+sources with K in the lead's production join. See [evidence](evidence.json)
+and the [per-file ledger](coverage.csv). The shared [plan](../PLAN.md)
+places the vendor snapshots and declarations at the parent. Wire selects
+intact declarations from the motion, num, color, base 007 and schema
+providers. No private copy, platform transcendental operation, or new
+external crate was required.
 
-[observed] On the first 4,062 records all three native test
-arms and the Node WebAssembly runner agreed with the reference.
-Adding structural motion inputs gave 7,489 records and 314
-tests on those arms. The integrated example matched every
-record. The seeded native comparison exercised 15 entries with
-one million inputs apiece. Its first mismatch message includes
-the seed iteration, input, operation and both results. Scalar
-vectors compare words and re-encoded bytes. String, field and
-structural errors compare the public discriminator, its data
-and the consumed prefix. The original error type still supplies
-its public text.
+## Reader progress and failure
 
-[design] Reader::animations and transitions report some errors
-after the last field. The structural comparison accepts a fully
-decoded sequence even if the evaluator returns InvalidAnimation
-or InvalidTransition. The adapter still runs the original
-semantic validation. Rust also owns typed assembly, lookup
-of payloads for textual colors, parsing of comparison trees
-and traversal of writer lists. The generated comparison tests
-tagged color text with malformed prefixes and invalid UTF-8.
-A separate private probe checks the valid text request.
-The valid comparison tag hands off to the calc reader. Its
-tree is outside the dimension generator. The test for that
-handoff checks the exact offset.
+[observed] A failed field read consumes exactly the earlier complete
+parts. The width in the truncation error excludes those bytes. The second
+term of a calculation, both segment indexes and a length-prefixed string
+all exercise this distinction. The absolute position may exceed 4 GiB.
+The bridge retains the Rust slice and absolute position. K advances a
+bounded KsReader within it and returns a committed prefix. The byte-copy
+bridge can send multiple windows. A scalar reservation that fails changes
+the required size but leaves the published prefix unchanged.
 
-[observed] For an ordinary safe-area inset the JSON offset
-uses a plus sign even for a negative value. A region or
-segment instead prints subtraction with an absolute value.
-The row serializer must promote a binary32 point to binary64
-before formatting it. A length line height uses Shortest32.
-The fixed set exercises both with 0.1, signed zeros, infinities
-and NaNs. The JSON emitter escapes every control below 0x20.
-It uses the short escape only for tab, line feed and carriage
-return among those controls.
+[observed] The first slice on compiler 3214567e matched 7,492 records in
+317 tests. The unmodified codec is an input to exact-schema's digest.
+Selecting k_codec.rs in the temporary module kept the source and test
+literal unchanged. The Rust const functions cannot call the generated
+runtime binding. The K-only cursor has its own equivalents. The adapter
+keeps the Rust borrowing and Vec interfaces, while K returns spans to
+callers that own storage.
 
-[observed] The first wire build could not resolve 335a4d45
-until the local merge. The parser rejected compound bitwise
-assignment in the word reader. An explicit bitwise or built.
-A misspelled edit argument ended in a second colon. The K
-diagnostic named its line and removing the extra colon fixed
-the call. The focused source initially lacked sc_len.
-Selecting the same vendored role catalogue as the joined
-build supplied the missing declaration.
+## Animation and transition tables
 
-[observed] On the final three units the random sweeps rejected
-117 of 120 changes in the initial tests. An earlier sweep
-of the field classifier alone rejected 40 of 40 changes.
-Omitting the zero fill on intrinsic size tag 26 survived because
-the normal Rust projection already passes zero. A private
-test now passes stale bits for every inactive numeric lane.
-The motion suite initially lacked a valid standalone spring
-and a second frame after a valid first one. The reference
-now includes the spring, two frames and their truncation.
-All three changed programs failed the added probes. See
-[the counts](oracle/sweeps.tsv). The instrumented example
-also rejected individual skips of all seven new K bindings.
+[observed] The earlier reference mapped semantic failures to success.
+The [reference](oracle/reference.inc) now compares InvalidAnimation and
+InvalidTransition, including the property, nonfinite field, spring error
+or easing error. K scans the entire grammar before any semantic refusal.
+It stages the motion provider's five-lane frame, six-lane value and
+eight-lane curve headers. The shared validation callback chooses the
+list error. Any refusal discards the temporary row prefix. No partially
+validated child is installed in a published Rust list.
 
-[observed] The final focused control ran 316 tests. The
-complete example has 7,492 records, including the three
-added motion inputs. The clean K build with the Rust tree
-variables unset matched the joined production source, the
-1,098,168-byte native archive and the 1,102,932-byte Wasm
-module byte for byte. All seven direct wire binding skips
-appear in the final audit. The schema digest test passed
-with the original codec source unchanged.
+[observed] In the first generated run, seed 8749237, case 275, mode 2,
+Rust re-encoded e4 ed f6 7f and K emitted 00 00 c0 7f. Integer-valued
+binary32 words preserve NaN payloads through standalone timing. The
+writer bridge projects raw words for arbitrary typed model inputs too.
+Constant folding in the optimized Rust probe turned the two test NaNs
+into 00 00 c0 7f. Supplying runtime input via black_box exercises the
+actual conversion. The [example](oracle/examples.rs) also checks signed
+zero and a UTF-8 split across two windows.
 
-[observed] The wire group check on 335a4d45 compared
-38,111 fixed records and 135,000,000 generated inputs across entries.
-All 1609 tests passed on native O3, forced ASan with UBSan,
-Pilot and Node Wasm. The check rejected 74 seeded changes
-and distinguished all 251 skipped binding calls.
-The stock and integrated builds each passed 153 style tests
-and 30 SVG tests. Native had 5,666 approved and 2,538 residual
-sites. Wasm had 5,666 approved and 2,538 residual sites.
+[observed] A fixed 13,056-double temporary value array made the wasm
+frame 141,984 bytes. Only Arena[u8] lent the needed view on this pin.
+The structural pass now counts output lanes. The second pass writes
+directly into unpublished output and borrows that range for validation.
+This removed 104,448 temporary bytes. Both the production library and
+the focused replay build with the default wasm stack. Naming the loop
+bound after an edit fixed two Lean cutpoint failures. Editorial changes
+to the test exposed a requirement to parenthesize shifted comparisons.
 
-## Cursor trial
+## Published interfaces
 
-[observed] The shared waiting-list assertion failed before the first
-benchmark. A wire runner adapted from calc/oracle/lane.py uses the lead
-workspace builder, join order and test report validator. The slice replay
-on 3214567e passed 317 tests including a short-capacity retry, overrun
-refusal, borrowed spans and a backpatch. It compared 7,492 unmodified
-reference records. Nine paired position-try runs measured process peak RSS
-and elapsed time after warmup. This lead workload does not time the wire
-codec. The separate wire workload will time seven encode, decode and
-JSON operations per iteration, 1,000 warmup iterations, 20,000 measured,
-nine rotated triples and a stock control. Neither establishes parity.
+[observed] The first lead check stopped on a stale StyleValue entry in
+SEAMS.tsv. The environment and calculation overlays also disagreed on
+the second argument to flattened. At 2eb275736a the lead supplied
+writers.join_cell_tree and a revised ledger. The new storage ledger
+is header-only. The [group join](oracle/join.py) reads the same group
+order and every manifest, including storage, and calls the lead's
+production and vendor module builders. Wire checks all the other
+group ledgers. No shared source has been modified.
 
-## Motion tables
+[observed] The codec requests grid checks at slots 37 and 39, distinguishes
+style parsing from public placement admission, projects typed dimensions
+and consults the environment hooks. A canonical calculation owns an
+immutable local comparison pool. Insert and lookup produce the view used
+by the calculation owner for encoding and CSS. K validates the registry
+tag and spelling and renders resource bytes. Platform, profile and wide
+registries still have to supply their live entries and intern operations.
+See [the exact missing operations](NOTES.md). The reserved mask is all
+zero on this pin. A synthetic nonzero mask checks every word.
 
-[observed] The earlier comparison masked InvalidTransition and
-InvalidAnimation. The current one compares the full semantic error,
-including the affected property, nonfinite field or easing code. K
-finishes structural validation of the whole list before validating
-entries. The vendor validator consumes K's five-lane frame headers,
-six-lane values and eight-lane curve headers directly. The adapter
-only translates those lists and error codes into Rust's types.
+## Row projections
 
-[observed] The first generated run failed on seed 8749237, case 275,
-mode 2. Rust re-encoded e4 ed f6 7f and K emitted 00 00 c0 7f. The
-standalone timing path now keeps raw binary32 payloads in integer-valued
-lanes and quiets signaling NaNs. The added fixed vector includes both
-signs. Repeating the run matched 15 million inputs. The group integration
-matched 7,556 records and passed 153 style and 30 SVG tests. Skipping
-or replacing each of eight direct bindings changed the output or failed.
-The first scratch integration lacked position_try in its focused K build.
-The first joined attempt found different signatures for flattened in
-the environment and calc adapters. A dependency-only overlay initially
-missed pt_pack.inc and the observer helpers. Installing the corresponding
-observe and access files as the group runner does fixed both.
+[observed] The serializer borrows a RowValue through a one-row property
+snapshot. It uses the declared dimension and line-height variants and
+a packed color. It resolves all 256 role codes against the schema ROM,
+including missing entries. The shared paint writer supplies a moving
+color's CSS from three signed channels and alpha. A component that owns
+its CSS lends the spelling. A missing registry value differs from a
+present empty spelling. Escaped text can span UTF-8 windows with a single
+pair of quotes.
 
-## Typed row projection
+[observed] Safe-area insets use a plus even for a negative offset.
+Regions and segments use subtraction and a magnitude. The serializer
+promotes a binary32 point before formatting it. A length line height
+uses Shortest32. The vectors include 0.1, both zero signs, infinities,
+NaNs and the JSON control escapes.
 
-[observed] K now selects the spelling from RowValue, reads role
-names in the schema ROM, uses the environment and viewport name
-providers, and applies the missing-registry fallback. The Rust
-boundary lends the CSS produced by each component. Only the shared
-color owner installs IDs. The 256 role projections include out-of-range
-IDs. The check covers invalid UTF-8 and exercises hypothetical reserved
-bits because the pinned schema assigns all 256 bits.
+## Measurement
+
+[observed] The [initial baseline](baseline.json) predates the latest
+shared imports. Each workload warms up with 7,000 calls and times
+140,000 in nine rotating stock, integrated and stock-control triples.
+Every example output and checksum must match. Process RSS includes
+runtime and adapter storage. Elapsed time includes the public ownership
+cycle and all FFI copies. Neither separates caller allocation from
+compiler or algorithm costs.
+
+[observed] On the wire workload the initial median durations were
+27.93 ms stock and 50.38 ms integrated. The median paired difference
+was +81.0%, with the second and eighth ordered differences +58.1%
+and +96.9%. The control median was +0.8% with corresponding endpoints
+−8.9% and +8.4%. Median peak process RSS was 2,277,376 and 2,293,760
+bytes. The lead position-try workload measured −37.0% with a −6.0%
+control. These are descriptive shared-machine observations. The wire
+slowdown precludes a shipping recommendation.

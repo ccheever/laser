@@ -34,8 +34,31 @@ The Rust bridge passes enum fields and converts returned fields
 and errors to the public types. It owns Rust allocations, borrows
 and their absolute positions, appends to the caller's String or
 Vec, and projects the component CSS and registry payloads. The
-public const helpers, buffer accessors and grid handoff remain
-in Rust. No generated binding or harness line counts as coverage.
+public const helpers, buffer accessors and live registry handoffs remain
+in Rust. K chooses the grid request and decides whether to admit the response. No generated binding or harness line counts as coverage.
+
+## Reproducing evidence
+
+The default run rebuilds the fixed oracle on the pinned toolchain and
+checks stock and integrated output, all three K test arms, Node wasm,
+two generated comparisons, runtime call faults and seeded changes.
+The example also exercises whole grid and comparison values, a moving
+color, large text and a noncanonical NaN. The typed generator compares
+the full results of a million calls per entry across five component
+paths. Temporary answers are streamed to the build directory.
+
+Set `KS_FORCE_FAULTS=1` to force the negative runs. The recorded
+controls and input hashes live under oracle. Run `python3 -B
+oracle/sweep.py` to use kmutate on the source manifest or set
+`KS_SWEEP_UNITS` to the edited file names. It uses two jobs. The
+sweep records identify the source and fixture used at the time.
+See [counts](oracle/sweeps.tsv) and [equivalent changes](mutation-survivors.tsv).
+
+The Rust bridge includes 201 codec, 19 dimension, 258 JSON and
+348 motion lines. The overlay script has 111 lines including inline
+replacements. Reference, private access, examples, generators and
+benchmark account for 1,300 Rust lines. These figures exclude the
+lead's common harness and generated bindings. No scaffold is credited.
 
 Raw scalar words preserve floating-point bits, including signed
 zero. Line and dimension validation rejects nonfinite values

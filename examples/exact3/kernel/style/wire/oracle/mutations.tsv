@@ -105,7 +105,7 @@ signedBits	if op==12: ok=ks_writer_i16	if op==13: ok=ks_writer_i16
 rawTable	let raw=kind==2 or mode>=256	let raw=kind==2 or mode>256
 quoteStart	if first: p=num_byte(edit dst:,pos: 0,c: 34)	if not first: p=num_byte(edit dst:,pos: 0,c: 34)
 quoteEnd	if last: p=num_byte(edit dst:,pos: p,c: 34)	if not last: p=num_byte(edit dst:,pos: p,c: 34)
-comparison	if view.key==0: return 0	if view.key!=0: return 0
+heldComparison	if view.key==0: return 0	if view.key!=0: return 0
 dimensionModel	v.kind=code-14	v.kind=code-13
 gridStatus	if step.status==5 or step.status==6	if step.status==5 and step.status==6
 gridSize	if step.status==1: return as_u64(step.value)	if step.status==1: return 0

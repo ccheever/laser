@@ -1,1 +1,11 @@
 file	line	change	reason
+mod.lsrk	18	false -> true	Both booleans are used only for dimensions (operation 5). This field has a different operation.
+mod.lsrk	52	false -> true	Both booleans are used only for dimensions (operation 5). This field has a different operation.
+mod.lsrk	76	false -> true	Both booleans are used only for dimensions (operation 5). This field has a different operation.
+mod.lsrk	82	false -> true	Both booleans are used only for dimensions (operation 5). This field has a different operation.
+mod.lsrk	88	false -> true	Both booleans are used only for dimensions (operation 5). This field has a different operation.
+mod.lsrk	100	false -> true	Both booleans are used only for dimensions (operation 5). This field has a different operation.
+mod.lsrk	118	false -> true	Both booleans are used only for dimensions (operation 5). This field has a different operation.
+mod.lsrk	124	false -> true	Both booleans are used only for dimensions (operation 5). This field has a different operation.
+mod.lsrk	127	false -> true	Both booleans are used only for dimensions (operation 5). This field has a different operation.
+mod.lsrk	164	false -> true	Every valid operation assigns ok before testing it. For an invalid operation the untouched writer still returns zero.
