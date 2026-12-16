@@ -354,21 +354,18 @@ pub(crate) fn diagnostic_source(
     path: &Path,
     captured: Option<&std::sync::Arc<str>>,
 ) -> Option<String> {
-    match captured {
-        None => read_for_diagnostics(policy, path),
-        Some(text) => drive(
-            7,
-            policy,
-            None,
-            Path::new(""),
-            path,
-            false,
-            0,
-            text.as_bytes(),
-        )
-        .ok()
-        .map(Reply::text),
-    }
+    drive(
+        6,
+        policy,
+        None,
+        Path::new(""),
+        path,
+        captured.is_some(),
+        0,
+        captured.map_or(&[][..], |text| text.as_bytes()),
+    )
+    .ok()
+    .map(Reply::text)
 }
 
 impl WorkspacePolicy {
@@ -390,7 +387,7 @@ impl WorkspacePolicy {
             0,
             &[],
         ))?;
-        let mut stack = vec![(r.directory.unwrap(), Vec::<String>::new())];
+        let mut stack = exact_filesystem::DirectoryWalk::from_open(r.directory.unwrap());
         let mut state = [0; 10];
         let mut frames = vec![0; 4];
         let mut prefix = vec![0; 64];
@@ -414,7 +411,6 @@ impl WorkspacePolicy {
                 &mut rows,
             )
             .unwrap();
-            let (dir, names) = stack.last_mut().unwrap();
             match code {
                 -1 => match state[9] {
                     1 => frames.resize(frames.len() * 2, 0),
@@ -423,41 +419,13 @@ impl WorkspacePolicy {
                     4 => rows.resize(rows.len() * 2, 0),
                     _ => unreachable!(),
                 },
-                1 => match dir.names_bounded(state[7] as usize) {
-                    Ok((batch, truncated)) => {
-                        *names = batch;
-                        status = if truncated { 2 } else { 0 };
-                    }
+                1..=5 => match stack.step(code, state[7], state[8], &mut name) {
+                    Ok(reply) => status = reply,
                     Err(e) => {
                         error = Some(e);
                         status = 1;
                     }
                 },
-                2 => match names.get(state[8] as usize) {
-                    Some(s) => {
-                        name.clone_from(s);
-                        status = 0;
-                    }
-                    None => status = 1,
-                },
-                3 => {
-                    status = match dir.kind(&name) {
-                        Ok(k) if k.regular => 2,
-                        Ok(k) if k.directory => 3,
-                        _ => 1,
-                    }
-                }
-                4 => match dir.child(&name, false) {
-                    Ok(d) => {
-                        stack.push((d, Vec::new()));
-                        status = 0;
-                    }
-                    Err(_) => status = 1,
-                },
-                5 => {
-                    stack.pop();
-                    status = 0;
-                }
                 6 => {
                     let files = rows[..2 * state[3] as usize]
                         .chunks_exact(2)

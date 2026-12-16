@@ -77,8 +77,15 @@ marker='let body = || std::str::from_utf8(&out[..state[2] as usize]).unwrap();'
 assert policy_adapter.count(call)==policy_adapter.count(marker)==1
 policy_adapter=policy_adapter.replace(call,'if mode==0 && crate::skip("skip_policy_call"){return Err(Io(io::Error::other("skipped")));}'+call)
 policy_adapter=policy_adapter.replace(marker,'if mode==0 && request==10 && crate::skip("replace_policy_answer"){state[3]=0;}'+marker)
+policy_adapter=policy_adapter.replace(call,'if mode==6 && crate::skip("skip_diagnostic_call"){return Err(Io(io::Error::other("skipped")));}'+call)
+policy_adapter=policy_adapter.replace(marker,'let request=if mode==6 && request==17 && crate::skip("replace_diagnostic_answer"){13}else{request};'+marker)
+walk='let code = cli_k::cli_walk_contract_dir('
+dispatch='1..=5 => match stack.step(code, state[7], state[8], &mut name)'
+assert policy_adapter.count(walk)==policy_adapter.count(dispatch)==1
+policy_adapter=policy_adapter.replace(walk,'if crate::skip("skip_walk_call"){return Err(io::Error::other("skipped"));}'+walk)
+policy_adapter=policy_adapter.replace(dispatch,dispatch.replace('state[8]', 'if crate::skip("replace_walk_answer"){u64::MAX}else{state[8]}'))
 Path('policy_fault.rs').write_text(policy_adapter)
-Path('entries.txt').write_text('\n'.join(early)+'\nskip_policy_call\nreplace_policy_answer\n')
+Path('entries.txt').write_text('\n'.join(early)+'\nskip_policy_call\nreplace_policy_answer\nskip_diagnostic_call\nreplace_diagnostic_answer\nskip_walk_call\nreplace_walk_answer\n')
 
 # Directory test double for enumerating success and failure completions
 # without a million kernel opens. The separate read_cases uses real files.
@@ -86,6 +93,7 @@ for original, name in [('policy_reference','virtual_ref'),('workspace_adapter','
     body = Path(original+'.rs').read_text().replace('use exact_filesystem::Directory;', 'use crate::Directory;')
     body = body.replace('crate::sources::','crate::virtual_sources::')
     if original=='workspace_adapter':
+        body = body.replace('exact_filesystem::DirectoryWalk', 'crate::DirectoryWalk')
         body += '''
 pub fn fixture(root:&str)->WorkspacePolicy{
     WorkspacePolicy{root:root.into(),max_file_bytes:16384,max_total_read_bytes:262144}

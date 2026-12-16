@@ -258,7 +258,7 @@ fn probe(entry: &str) {
             "read_relative_file" => {
                 observed(a.read_relative_file(shown, 6)) == observed(b.read_relative_file(shown, 6))
             }
-            "list_contract_files" => {
+            "list_contract_files" | "skip_walk_call" | "replace_walk_answer" => {
                 observed(a.list_contract_files(None, 5, 1, 7))
                     == observed(b.list_contract_files(None, 5, 1, 7))
             }
@@ -279,7 +279,7 @@ fn probe(entry: &str) {
             "read_for_diagnostics" => {
                 r::read_for_diagnostics(None, &path) == f::read_for_diagnostics(None, &path)
             }
-            "diagnostic_source" => {
+            "diagnostic_source" | "skip_diagnostic_call" | "replace_diagnostic_answer" => {
                 r::diagnostic_source(None, &path, captured.as_ref())
                     == f::diagnostic_source(None, &path, captured.as_ref())
             }

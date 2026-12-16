@@ -54,16 +54,25 @@ the resulting charge, even on a failed text conversion. For a successful new wor
 the canonical directory must have opened before state words 3 and 6
 publish the file and total limits. The driver uses policy_config.lsrk
 and active_policy.lsrk from shared for setup and budget consumption.
-Rust selects a captured or on-disk diagnostic input and holds the
-directory handles while the operation runs. The walk owns
-the depth stack, visited and emitted counts, truncation, prefix restoration
-and heap sort over stored byte ranges. The host retains directory handles
-and name batches until K asks to close them. All other scratch loans are
-private to a call and discarded on return. The adapter on Linux now
-drives the filesystem port with its original effect and completion
-log. Its only source change is a relative include for generated
-bindings. The reference keeps Rust Directory. The script checks
-for a nonempty trace when the K adapter runs on the real fixtures.
+K selects a captured or on-disk diagnostic input from an explicit
+presence bit. Empty captures take the same containment and credit
+checks as other captures. The K traversal owns depth, visited and
+emitted counts, truncation, prefix restoration and heap sort over
+stored byte ranges. The filesystem owner's
+[Directory module](../vendor/filesystem/shared/fs_directory.lsrk) owns
+descriptor transfers, the packed name batches and the request tickets.
+The adapter passes the already opened root as the first completion.
+Each child borrows only the suffix beyond its parent's name table.
+K selects a single file name by index. Closing a directory consumes
+its ticket even on error.
+
+The Linux host adapter uses the owner's original effect and completion
+log, with a relative include for generated bindings. The additional
+[walk driver](oracle/adapter/directory/walk.rs) supplies resizable
+backing and executes the requested calls. The reference keeps Rust
+Directory. The live comparison requires a nonempty trace. It also
+challenges both the diagnostic source and traversal calls by skipping
+them, then substituting their results in a separate run.
 
 The virtual host tests replay a scripted Directory in each arm. The
 separate live check compares the actual dependency on disk. It covers

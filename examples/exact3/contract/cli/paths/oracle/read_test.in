@@ -37,6 +37,7 @@ fn cli_charge(mode, status: u32, phase: u64, active, pinned: bool, raw, canon, r
 	state[4]=3
 	let code=cli_workspace_read(mode:, status:, active:, pinned:, root: b"/w", supplied: b"/s", raw:, canon:, reply:, file_limit: 7, total_limit: remaining+3, used: 3, requested: 5, edit state: state.as_mut_slice(), edit relative: relative.as_mut_slice(), edit output: output.as_mut_slice())
 	if code!=answer or state[4]!=used: return false
+	if phase==0 and state[6]!=0 and not active: return false
 	if answer==-2 and state[5]!=0: return false
 	if phase==0 and code==3:
 		if active and state[3]!=remaining: return false
@@ -90,6 +91,8 @@ fn cli_read_boundary(mode, status: u32, phase, rel: u64, root, raw, reply: Slice
 
 pub fn test_cli_read_boundary() -> bool:
 	facets no_gc, fuel
+	if not cli_read_boundary(mode: 9,status: 0,phase: 0,rel: 0,root: b"/",raw: b"a",reply: b"",code: -2,expected: b""): return false
+	if not cli_read_boundary(mode: 5,status: 0,phase: 3,rel: 0,root: b"/",raw: b"a",reply: b"",code: 6,expected: b"a"): return false
 	// A directory listing may name the root. A read may not.
 	if not cli_read_boundary(mode: 5,status: 0,phase: 3,rel: 0,root: b"/",raw: b"",reply: b"",code: 12,expected: b"entry must name a regular file"): return false
 	if not cli_read_boundary(mode: 8,status: 0,phase: 0,rel: 0,root: b"/",raw: b"",reply: b"",code: 3,expected: b"/"): return false

@@ -9,3 +9,4 @@ manifest.lsrk	96	<	<=	A decoded document has at least one seven-word node. Error
 manifest.lsrk	105	>=	>	meta[0] starts at zero, so storing a zero-length version and skipping that store publish identical lengths.
 manifest.lsrk	125	chosen<0	false	Mode two always supplies the default entry on absence. Input has a root node and an empty valid query. Capacity exceeds both the JSON length and the default entry.
 package.lsrk	301	entry<2	false	Mode two of cli_inspect_manifest checks the ./ prefix and requires a nonempty valid path. Earlier branches handle all errors, including the missing export, invalid target and JSON refusals. The checked loans meet its size contract.
+read.lsrk	16	<	<=	At equal inputs cli_min_bytes returns the same u64 from either branch. There are no side effects.

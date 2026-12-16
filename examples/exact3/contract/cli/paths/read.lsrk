@@ -7,6 +7,8 @@ from "text.lsrk" import base_validate, base_find
 // Workspace read modes: 0 new, 1 resolve, 2 read relative UTF-8,
 // 3 static data, 4 app manifest, 5 read under, 6 diagnostic, 7 captured,
 // 8 enter listing subdirectory. File and total limits are byte counts.
+// For mode 6, pinned is the presence bit of the captured text loan.
+// A present empty loan must not fall through to a filesystem read.
 const CLI_DEFAULT_MAX_FILE_BYTES: u64=16384
 const CLI_DEFAULT_MAX_TOTAL_READ_BYTES: u64=262144
 
@@ -106,7 +108,7 @@ pub fn cli_workspace_read(mode, status: u32, active, pinned: bool, root, supplie
 			let request=cli_policy_request(policies:,index: 0,supplied: 1,pinned: mode==5 and pinned,data: mode==3,requested:)
 			state[3]=request.limit
 			workspace=request.root==0
-		if mode==7:
+		if mode==7 or (mode==6 and pinned):
 			if active:
 				if cli_under(root:, path: raw)<0 or as_u64(reply.len)>state[3]:
 					return cli_read_action(action: 13, edit state:)
