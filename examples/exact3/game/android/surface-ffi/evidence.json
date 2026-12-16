@@ -91,7 +91,7 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "property_inputs": 1000000,
-  "vectors": "e3f081e7d27953d2f6bcb8d27a7feccba3e98e14001062713d4640c1517b4051",
+  "vectors": "8b91b32fd27bd8f84b4e00d57838ebe8de9aa8d78bb1bbe5ce7a3156a493c3bb",
   "three_arm": 44,
   "wasm": 44,
   "mutations": 5,

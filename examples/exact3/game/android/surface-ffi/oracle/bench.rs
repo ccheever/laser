@@ -1,8 +1,8 @@
 // One million SDK parses with alternating 28 and 34
 use std::ffi::CStr;
 fn one(use_k:bool,i:u32)->u64 {
-    let value=black_box(if i&1==0 {b"28\0"}else{b"34\0"});
-    if use_k {return k::as_sdk(value).unwrap() as u64}
+    let value=*black_box(if i&1==0 {b"28\0"}else{b"34\0"});
+    if use_k {return k::as_sdk(&value).unwrap() as u64}
     let n=
 // extract src/lib.rs |CStr::from_bytes_until_nul|}
     ;

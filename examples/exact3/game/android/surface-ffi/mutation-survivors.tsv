@@ -1,0 +1,2 @@
+file	line	change	reason
+aaudio.lsrk	43	<= to <	At zero frames the fallthrough returns zero samples too. No pull is issued.

@@ -72,7 +72,7 @@ fn main() {
         b":",
         b"/",
         b"000041",
-        &[49; 92],
+        &[48; 92],
     ];
     for i in 0..1_000_000 {
         state = state.wrapping_mul(1664525).wrapping_add(1013904223);
