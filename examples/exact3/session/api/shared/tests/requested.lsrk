@@ -107,3 +107,22 @@ pub fn test_sa_project_refuse() -> bool:
 	if sa_project_page(edit p:, edit stack: stack.as_mut_slice(), first: 0, page: w.as_slice())!=0: return false
 	p=sa_projection(words: 14, bytes: 0)
 	return sa_project_page(edit p:, edit stack: stack.as_mut_slice().take_mut(2), first: 0, page: w.as_slice())==0
+
+pub fn test_sa_page_limits() -> bool:
+	var w: FixedArray[u64,2]=fixed_new()
+	var stack: FixedArray[u64,72]=fixed_new()
+	var p=sa_projection(words: 4, bytes: 0)
+	if sa_project_page(edit p:, edit stack: stack.as_mut_slice(), first: 0, page: w.as_slice().take(0))!=0: return false
+	p=sa_projection(words: 1, bytes: 0)
+	if sa_project_page(edit p:, edit stack: stack.as_mut_slice(), first: 0, page: w.as_slice())!=0 or p.word!=0: return false
+	p=sa_projection(words: 4, bytes: 0)
+	p.start=1
+	if sa_project_page(edit p:, edit stack: stack.as_mut_slice(), first: 0, page: w.as_slice())!=0: return false
+	p=sa_projection(words: 4, bytes: 0)
+	p.depth=25
+	if sa_project_page(edit p:, edit stack: stack.as_mut_slice(), first: 0, page: w.as_slice())!=0: return false
+	p=sa_projection(words: 4, bytes: 0)
+	if not sap_field(edit p:, edit stack: stack.as_mut_slice(), t: 4): return false
+	if sap_child(edit p:, edit stack: stack.as_mut_slice(), value: 65535)!=2: return false
+	if not sap_field(edit p:, edit stack: stack.as_mut_slice(), t: 4): return false
+	return sap_child(edit p:, edit stack: stack.as_mut_slice(), value: 65536)==0

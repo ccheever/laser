@@ -1,0 +1,213 @@
+// Each slot owns a separate byte arena. Spans refer to its published
+// prefix only. Reacquire the slice after an edit, even a failed growth.
+pub record SaStore:
+	kind: u32
+	size: u32
+	version: u64
+
+pub record SaValue:
+	first: u32
+	stop: u32
+
+pub record SaVariant:
+	name: SaValue
+	payload: SaValue
+
+pub record SaRequest:
+	seq: u64
+	op: SaVariant
+
+pub record SaRefused:
+	code: u32
+	message: SaValue
+
+pub record SaReply:
+	seq: u64
+	checkpoint: SaValue
+	ok: bool
+	answer: SaVariant
+	refused: SaRefused
+
+pub record SaWorkHandle:
+	handle: SaValue
+	kind: SaValue
+	host: SaValue
+	url: SaValue
+	started_at_ms: u64
+	state: SaValue
+	stage: SaValue
+	stage_elapsed_ms: u64
+	verdict: SaValue
+
+pub record SaOpenVerdict:
+	result: SaValue
+	text: SaValue
+	findings: SaValue
+
+pub fn sa_store_new() -> SaStore:
+	return SaStore(kind: 0, size: 0, version: 0)
+
+fn sa_absent() -> SaValue:
+	return SaValue(first: 0, stop: 0)
+
+pub fn sa_present(v: SaValue) -> bool:
+	return v.first<v.stop
+
+pub fn sa_lend(slot: SaStore, kind: u32, version: u64) -> SaValue:
+	if slot.version!=version or slot.kind!=kind: return sa_absent()
+	return SaValue(first: 0, stop: slot.size)
+
+fn sa_publish(edit slot: SaStore, edit pool: Arena[u8], kind: u32, bytes: Slice[u8]) -> i64:
+	if slot.version==18446744073709551615 or bytes.len==0: return -4
+	for i in pool.len..<bytes.len:
+		if not pool.push(0): return -3
+	for i in 0..<bytes.len:
+		pool[i]=bytes[i]
+	let end=bytes.len
+	slot.size=end
+	slot.kind=kind
+	slot.version+=1
+	return as_i64(end)
+
+pub fn sa_store(edit slot: SaStore, edit pool: Arena[u8], kind: u32, s: Slice[u8], edit tape: Slice[u32], edit nodes: Slice[u64], edit text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if kind!=10 and kind!=11 and kind!=33 and kind!=35 and kind!=36 and kind!=37 and kind!=38 and kind!=40 and kind!=41: return -2
+	let n=sa_encode(kind:, s:, edit tape:, edit nodes:, edit text:, edit dst:)
+	if n<=0: return n
+	return sa_publish(edit slot:, edit pool:, kind:, bytes: dst.take(as_u32(n)))
+
+fn sa_span(s: Slice[u8], at: u32) -> SaValue:
+	facets no_gc, fuel
+	if at>=s.len: return sa_absent()
+	return SaValue(first: at, stop: sa_end(s:, pos: at))
+
+pub fn sa_pick(s: Slice[u8], parent: SaValue, key: Slice[u8]) -> SaValue:
+	facets no_gc, fuel
+	if parent.stop>s.len or parent.first>=parent.stop or s[parent.first]!=123: return sa_absent()
+	let input=s.take(parent.stop)
+	return sa_span(s: input, at: sa_field(s: input, obj: parent.first, name: key))
+
+pub fn sa_items_begin(s: Slice[u8], list: SaValue) -> SaValue:
+	facets no_gc, fuel
+	if list.stop>s.len or list.first>=list.stop or s[list.first]!=91: return sa_absent()
+	let input=s.take(list.stop)
+	return sa_span(s: input, at: sa_first(s: input, p: list.first))
+
+pub fn sa_items_next(s: Slice[u8], list, item: SaValue) -> SaValue:
+	facets no_gc, fuel
+	if list.stop>s.len or item.first<=list.first or item.stop>=list.stop or item.first>=item.stop: return sa_absent()
+	let input=s.take(list.stop)
+	return sa_span(s: input, at: sa_next_item(s: input, p: item.first))
+
+pub fn sa_decode_text(s: Slice[u8], v: SaValue, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if v.stop>s.len: return -2
+	var end: FixedArray[u32,1]=fixed_new()
+	return base_unquote(s: s.take(v.stop), start: v.first, edit next: end.as_mut_slice(), edit dst:)
+
+pub fn sa_variant(s: Slice[u8], v: SaValue) -> SaVariant:
+	facets no_gc, fuel
+	var tag=SaVariant(name: sa_absent(), payload: sa_absent())
+	if v.stop>s.len or v.first>=v.stop: return tag
+	if s[v.first]==34:
+		tag.name=v
+	else:
+		let input=s.take(v.stop)
+		let key=sa_first(s: input, p: v.first)
+		tag.name=sa_span(s: input, at: key)
+		tag.payload=sa_span(s: input, at: sa_value(s: input, key:))
+	return tag
+
+pub fn sa_case_is(s: Slice[u8], tag: SaVariant, name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if tag.name.stop>s.len: return false
+	return sa_is(s: s.take(tag.name.stop), pos: tag.name.first, word: name)
+
+fn sa_u64_field(s: Slice[u8], v: SaValue, key: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let field=sa_pick(s:, parent: v, key:)
+	if not sa_present(field): return 0
+	return sa_number(s:, pos: field.first)
+
+pub fn sa_request(s: Slice[u8], v: SaValue) -> SaRequest:
+	facets no_gc, fuel
+	let op=sa_variant(s:, v: sa_pick(s:, parent: v, key: b"op"))
+	return SaRequest(seq: sa_u64_field(s:, v:, key: b"seq"), op:)
+
+pub fn sa_code(s: Slice[u8], v: SaValue) -> u32:
+	facets no_gc, fuel
+	if v.stop>s.len or v.first>=v.stop: return SA_FAIL
+	let input=s.take(v.stop)
+	if sa_is(s: input, pos: v.first, word: b"closed"): return 0
+	if sa_is(s: input, pos: v.first, word: b"out-of-order"): return 1
+	if sa_is(s: input, pos: v.first, word: b"malformed"): return 2
+	if sa_is(s: input, pos: v.first, word: b"unknown-checkpoint"): return 3
+	if sa_is(s: input, pos: v.first, word: b"not-reproduced"): return 4
+	if sa_is(s: input, pos: v.first, word: b"missed"): return 5
+	if sa_is(s: input, pos: v.first, word: b"no-host"): return 6
+	if sa_is(s: input, pos: v.first, word: b"busy"): return 7
+	if sa_is(s: input, pos: v.first, word: b"edit-refused"): return 8
+	return SA_FAIL
+
+pub fn sa_read_refused(s: Slice[u8], v: SaValue) -> SaRefused:
+	facets no_gc, fuel
+	let code=sa_code(s:, v: sa_pick(s:, parent: v, key: b"code"))
+	return SaRefused(code:, message: sa_pick(s:, parent: v, key: b"message"))
+
+pub fn sa_reply(s: Slice[u8], v: SaValue) -> SaReply:
+	facets no_gc, fuel
+	let result=sa_variant(s:, v: sa_pick(s:, parent: v, key: b"result"))
+	let ok=sa_case_is(s:, tag: result, name: b"Ok")
+	var answer=sa_absent()
+	var failure=sa_absent()
+	if ok: answer=result.payload
+	if not ok: failure=result.payload
+	return SaReply(seq: sa_u64_field(s:, v:, key: b"seq"), checkpoint: sa_pick(s:, parent: v, key: b"checkpoint"), ok:, answer: sa_variant(s:, v: answer), refused: sa_read_refused(s:, v: failure))
+
+pub fn sa_work_handle(s: Slice[u8], v: SaValue) -> SaWorkHandle:
+	facets no_gc, fuel
+	var verdict=sa_pick(s:, parent: v, key: b"verdict")
+	if not sa_some(s:, p: verdict.first): verdict=sa_absent()
+	let start=sa_u64_field(s:, v:, key: b"started_at_ms")
+	let elapsed=sa_u64_field(s:, v:, key: b"stage_elapsed_ms")
+	let handle=sa_pick(s:, parent: v, key: b"handle")
+	let kind=sa_pick(s:, parent: v, key: b"kind")
+	let host=sa_pick(s:, parent: v, key: b"host")
+	let url=sa_pick(s:, parent: v, key: b"url")
+	let state=sa_pick(s:, parent: v, key: b"state")
+	let stage=sa_pick(s:, parent: v, key: b"stage")
+	return SaWorkHandle(handle:, kind:, host:, url:, started_at_ms: start, state:, stage:, stage_elapsed_ms: elapsed, verdict:)
+
+pub fn sa_open_verdict(s: Slice[u8], v: SaValue) -> SaOpenVerdict:
+	facets no_gc, fuel
+	return SaOpenVerdict(result: sa_pick(s:, parent: v, key: b"result"), text: sa_pick(s:, parent: v, key: b"text"), findings: sa_pick(s:, parent: v, key: b"findings"))
+
+// One complete frame, including its optional final LF. sa_fill and
+// sa_write drive partial I/O, retries and the final flush separately.
+pub fn sa_receive_one(edit slot: SaStore, edit pool: Arena[u8], kind: u32, line: Slice[u8], edit tape: Slice[u32], edit nodes: Slice[u64], edit text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if kind!=10 and kind!=35: return -2
+	let status=sa_frame_length(length: as_u64(line.len))
+	if status<0: return -5
+	if status==0: return 0
+	for i in 0..<line.len:
+		if line[i]==10 and i+1!=line.len: return -2
+	return sa_store(edit slot:, edit pool:, kind:, s: line, edit tape:, edit nodes:, edit text:, edit dst:)
+
+pub fn sa_send_one(slot: SaStore, version: u64, s: Slice[u8], edit line: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if slot.kind!=10 and slot.kind!=35: return -2
+	if slot.version!=version or slot.size>s.len or slot.size==0: return -4
+	return sa_send(value: s.take(slot.size), edit line:)
+
+pub fn sa_render_diagnostic(s: Slice[u8], item: SaValue, edit nodes: Slice[u64], edit text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if item.first>=item.stop or item.stop>s.len: return -2
+	if not dg_init(edit t: nodes): return -3
+	var p=dg_state()
+	var w=dg_writer()
+	let list=dg_catalog(edit p:, edit t: nodes, edit b: text, table: DG_ROWS)
+	if list==0: return -3
+	let root=dg_parse(edit p:, edit t: nodes, edit b: text, s: s.take(item.stop).tail(item.first), code: 10)
+	if p.err==1: return -3
+	if root==0 or p.err!=0: return -2
+	if not dg_render(t: nodes, b: text, list:, root:, edit w:, edit dst:): return -1
+	return as_i64(w.pos)

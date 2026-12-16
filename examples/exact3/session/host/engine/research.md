@@ -40,7 +40,7 @@ pop requests. Tests include a high byte in a filename, an empty stack,
 the .forma dotfile, ignored .exact directories and a nested directory
 whose own name ends in .forma. The revision path uses host_design,
 host_revision_request, host_read_failure and host_revision at run time.
-The carrier performs the OS reads and holds open handles. All peer files match aa4e82d684. The joined stage code uses
+The carrier performs the OS reads and holds open handles. All peer files match 6af607bf61. The joined stage code uses
 host/identity and base/007/ignore. The diagnostic SHA helper comes
 from the session host's own vendor tree.
 

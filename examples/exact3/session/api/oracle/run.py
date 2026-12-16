@@ -12,7 +12,7 @@ rel = "session/api" if api else "session/host/engine"
 package = "exact-" + rel.replace("/", "-")
 dep = "exact-session-host-engine" if api else "exact-session-host-conformance"
 target = Path(os.environ["CARGO_TARGET_DIR"]).absolute()
-assert sys.argv[1:] in ([], ["build"], ["bench"])
+assert sys.argv[1:] in ([], ["build"], ["bench"], ["shared"])
 work = target / package
 work.mkdir(parents=True, exist_ok=True)
 lock = (target / "session-port.lock").open("w")
@@ -224,6 +224,14 @@ def integrate():
         assert section[p]["passed"]>0
         print(p,section[p])
 
+if sys.argv[1:] != ["bench"]:
+    from shared import shared_checks, sample
+    section=report["shared"]={}
+    section.update(shared_checks(laser,work,run))
+    section.update(sample(compiler))
+    if sys.argv[1:]==["shared"]:
+        (work/"shared.json").write_text(json.dumps(report,indent=2)+"\n")
+        sys.exit(0)
 build()
 if sys.argv[1:]==["build"]:
     (work/"build.json").write_text(json.dumps(report,indent=2)+"\n")

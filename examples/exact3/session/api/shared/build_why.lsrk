@@ -1,0 +1,56 @@
+// Feed the successful build payload from web_build_record_why into
+// sa_build_why. The receipt and the answer have distinct schemas.
+pub record SaBuildRecord:
+	target: SaValue
+	key: SaValue
+	previous_key: SaValue
+	steps: SaValue
+	publication: SaValue
+
+pub fn sa_build_why(build: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let prefix=b"{\"build\":"
+	if dst.len<=prefix.len: return -1
+	var index: FixedArray[u32,1]=fixed_new()
+	var nodes: FixedArray[u64,1]=fixed_new()
+	var scratch: FixedArray[u8,1]=fixed_new()
+	let n=sa_encode(kind: 105, s: build, edit tape: index.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit text: scratch.as_mut_slice(), edit dst: dst.tail_mut(prefix.len))
+	if n<0: return n
+	if as_u32(n)>=dst.len-prefix.len: return -1
+	let start=sa_put(edit dst:, at: 0, text: prefix)
+	dst[start+as_u32(n)]=125
+	return n+as_i64(start)+1
+
+pub fn sa_build_record(why: Slice[u8]) -> SaBuildRecord:
+	facets no_gc, fuel
+	let root=SaValue(first: 0, stop: why.len)
+	let build=sa_pick(s: why, parent: root, key: b"build")
+	let target=sa_pick(s: why, parent: build, key: b"target")
+	let key=sa_pick(s: why, parent: build, key: b"key")
+	let prev=sa_pick(s: why, parent: build, key: b"previous_key")
+	let steps=sa_pick(s: why, parent: build, key: b"steps")
+	let publication=sa_pick(s: why, parent: build, key: b"publication")
+	return SaBuildRecord(target:, key:, previous_key: prev, steps:, publication:)
+
+// CLI Outcome.data uses Value (sorted object keys). The display string
+// remains separately available in text, for Outcome.text.
+pub fn sa_build_outcome(subject, why, text: Slice[u8], edit tape: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if tape.len<why.len: return -3
+	if not base_index(s: why, edit tape:): return -2
+	let begin=sa_put(edit dst:, at: 0, text: b"{\"subject\":")
+	if begin>dst.len: return -1
+	let a=base_quote(s: subject, edit dst: dst.tail_mut(begin))
+	if a<0: return a
+	let mid=sa_put(edit dst:, at: begin+as_u32(a), text: b",\"text\":")
+	if mid>dst.len: return -1
+	let b=base_quote(s: text, edit dst: dst.tail_mut(mid))
+	if b<0: return b
+	let end=sa_put(edit dst:, at: mid+as_u32(b), text: b",\"why\":")
+	if end>dst.len: return -1
+	let c=sa_value_bytes(s: why, tape:, edit dst: dst.tail_mut(end))
+	if c<0: return c
+	let pos=end+as_u32(c)
+	if pos>=dst.len: return -1
+	dst[pos]=125
+	return as_i64(pos)+1

@@ -12,7 +12,7 @@ performs stream calls and maps error values to and from io::Error.
 
 The join uses base snapshot 007 for UTF-8, numeric conversion, JSON,
 escaping and Value order. The other joined dependencies are unchanged
-copies from aa4e82d684. Only the temporary join strips imports and
+copies from 6af607bf61. Only the temporary join strips imports and
 normalizes the two-space indentation in the digest source. The shared private schema and display helpers use the same
 compilation unit. Public numeric records and editable loans can now
 cross K files. The directory and layout graph examples
@@ -373,3 +373,69 @@ The capacity calculation saturates at u32::MAX. An additional request
 then signals exhaustion. This preserves the representable range of the
 ABI. It cannot cover a serialized value plus LF larger than one slice,
 all allocation failures or the full native-width Rust Vec range.
+
+## Shared K interfaces for session and CLI
+
+The requests and waiting line counts are in SEAMS.tsv. These are counts
+from the consumers. No consumer file is credited as ported here. The K
+entry points and ownership rules are in EXPORTS.md. They supplement
+the existing visitor, formatter and transport adapters.
+
+Requested projects the archive's actual two channels. The reader retains
+a path stack across page boundaries. Its extents are u64 positions and
+lengths, including string bytes. Nested citation and handler fields use
+the archive and Studio tables. Versions protect one published slot at
+a time. The owner pins the pages for the returned backing ID. The
+test crossing 4 GiB uses sparse logical offsets and a short byte page.
+
+Each message slot owns one growable arena with a committed prefix.
+Views of foreign data are offsets into that prefix. An encode into a
+temporary output finishes before the prefix is touched. Replacements
+invalidate prior views of the same slot. A failed reserve can move the
+arena, so the caller takes a fresh slice for a saved span. The existing
+schema checks, Value ordering, source numeric tokens and diagnostic
+conversion are reused. The new reader can project a list of typed handles
+and walk findings without a fixed count. The diagnostic renderer uses
+the peer catalog. The wait slot stores raw plan bytes after the wire
+prefix, preserves name and path order and checks the held schema on a
+resume. StateRead accepts the positional pair and the named record.
+
+The web owner's receipt parser checks revision, app, directory identity,
+target and standalone publication. The CLI joins that lookup with
+Why::Build, the host display implementation and Value ordering for its
+output. The caller still supplies filesystem observations. The temporary
+join selects complete declarations from the unchanged peer copies,
+avoiding unrelated diagnostic ingestion and CLI entry points.
+
+The shared suite substitutes the arena publication operation into 75
+existing differential cases. Fourteen additional K tests cover views,
+failed edits, high offsets, suspension and CLI outcomes. A single
+reply contains a 5,000-byte string, the largest u64 and 64 findings.
+Wasm needs a larger test stack and a new view after arena growth.
+The three functions taking arena arguments are internal to that join.
+Native tests use the published visibility. The same code runs for all
+test arms. This gate does not establish an exported Wasm arena ABI.
+
+To repeat the shared sample, run the following in session/api with the
+compiler environment and a private scratch directory in TMPDIR.
+
+```bash
+for name in requested messages until build_why
+do
+  file="shared/$name.lsrk"
+  kmutate "$file" --root . --seed 1217 --jobs 2 --max 6 --timeout 3600 \
+    --fast '. "$LANE_ROOT/lane-env.sh" && python3 -B oracle/shared.py fast '"$file" \
+    --run '. "$LANE_ROOT/lane-env.sh" && python3 -B oracle/shared.py replay '"$file" \
+    --out "$TMPDIR/shared-$name.tsv" || grep -q SURVIVED "$TMPDIR/shared-$name.tsv" || exit 1
+done
+python3 -B oracle/shared.py sample "$TMPDIR"/shared-{requested,messages,until,build_why}.tsv
+```
+
+The check binds the sample to the joined source, tests, scripts, compiler
+pin and recorded table. Of 24 sampled mutations, 22 were refused. The
+other two are equivalent at their changed branches as explained in
+mutation-survivors.tsv. The tests now distinguish a stale read, a
+truncated build answer, an empty schema, and a 16-bit overflow. The
+earlier messages sample deleted the push inside a growth loop and spun.
+The final implementation uses a bounded range. All four samples were
+rerun after the fixes.
