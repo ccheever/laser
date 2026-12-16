@@ -306,7 +306,7 @@ under, as the compiler notes require.
 
 Totals in mutation-results.tsv: 419 faults, 407 refused, 12 survived;
 each survivor has a seed or a line in mutation-survivors.tsv. The
-negative suite has 180 seeds and the check requires all to be refused.
+negative suite has 186 seeds and the check requires all to be refused.
 
 ## Question 1: an adapter that uses K for some inputs and Rust for others
 
@@ -353,6 +353,22 @@ of `oracle/fonts.rs` use the lane's grammar, not the auditor's. The
 auditor's grammar found H2 at case 96,273, and its first 96,272 cases
 agreed.
 
+## The partial rows: the table of outstanding calls
+
+With the findings closed, the coordinator's next step was the files the
+table still marks partial. host.rs kept the outstanding calls in a Rust
+`HashMap<u64, Capability>`. K now owns that table (`lx_call_put`,
+`lx_call_take`, `lx_call_count` in host.lsrk): it decides where each
+call goes, whether an identity is already outstanding, when a mail
+answer frees it and how many calls are unanswered. Rust keeps only the
+opaque capability in the slot K names, because a capability is a native
+value with no K form. `test_lx_calls` covers the table, and seeds in the
+negative suite refuse faults in each function. host.rs now keeps 783 of
+971 lines natively (786 before). The typed and scroll maps stay in Rust:
+they are fields of the public `paint::View` type, which the
+application reads, so moving them means changing that type (lane
+BLOCKERS.md).
+
 ## Coverage after the fixes
 
 coverage.csv has one row per file of the crate (27 files, 6,306
@@ -365,7 +381,8 @@ reference lines). Rows the audit questioned:
 | remote.rs | complete/3 | complete/3 | nearest refuses where Rust panics; geometry.rs nearest stage |
 | pointer.rs | complete/3 | complete/3 | hit and scroller refuse edge overflow in Rust's order |
 | font.rs, keys.rs | complete/3 | complete/3 | notes now name what Rust still does |
-| host.rs, paint.rs | partial/3 | partial/3 | unchanged; Rust still owns the engine, the applied scene and their maps |
+| host.rs | partial/3 | partial/3 | K now owns the table of outstanding calls; Rust still owns the engine, the capabilities and the view maps |
+| paint.rs | partial/3 | partial/3 | unchanged; Rust walks the applied scene across the face callback |
 
 Totals by highest rung: rung 3, 22 files (9 complete implementation
 files, 1,459 lines; 2 partial, 1,420 lines; 11 replayed test and
@@ -374,22 +391,22 @@ platform files, 1,040 lines). No file is at rungs 1, 2 or 4.
 
 ## Check run
 
-Plain `./check.sh` from `git archive` of commit 2fabcf7db8 (crate and
+Plain `./check.sh` from `git archive` of commit e655eba78f (crate and
 base snapshot only), compiler 3214567e (laser binary sha256
 d4fa391d…), rustc 1.100.1, Exact3 fa6a2bcc, Linux x86-64, exit 0,
-36 minutes at a load average near 65. Raw log: lane `scratch/full8.log`;
+9 minutes. Raw log: lane `scratch/full9.log`;
 evidence: [evidence.json](evidence.json).
 
 | Stage | Result |
 |---|---|
 | Vendored base | 17 files match snapshot 007 |
-| Lean build of the joined library | 1,103 approved sites, 740 residual run-time checks |
+| Lean build of the joined library | 1,113 approved sites, 757 residual run-time checks |
 | Stock tests (unmodified crate) | 72 passed |
 | Harvest equals committed vectors | 2,060 rows |
 | Font vectors regenerated from the stock body | 390 rows (156 fonts, 234 limit rows) |
-| K replay, native-o3, ASan/UBSan, Pilot | 2,500 passed, 0 failed (2,060 vectors, 390 font rows, 49 private tests, 1 literal test) |
-| Wasm replay | 2,500 passed |
-| Negative suite | 180 of 180 seeded faults refused |
+| K replay, native-o3, ASan/UBSan, Pilot | 2,501 passed, 0 failed, 0 entry errors (2,060 vectors, 390 font rows, 50 private tests, 1 literal test) |
+| Wasm replay | 2,501 passed |
+| Negative suite | 186 of 186 seeded faults refused |
 | Generated text inputs | 1,000,000 per entry, 1,112,064 scalars, 499,968 malformed UTF-8, 3 metric refusals |
 | Generated BDF fragments | 1,000,000 (416,286 malformed), atlas 95 glyphs and 1,710 rows |
 | Generated fonts (stock build.rs body) | 1,000,000: 193,774 outputs and 806,226 refusals identical; 2,387,548 limit comparisons; 2 gigabyte rows; 2 fonts past 4 GiB refused with no larger loan |
@@ -397,9 +414,10 @@ evidence: [evidence.json](evidence.json).
 | libm | 4,096 inputs per function |
 | Build script | 6 outputs and 23 refusals byte-identical |
 | Integration (K-backed tree) | 72 Linux and 4 exact-windows tests passed |
-| Bypass | 109 bindings, each refused by a test when cut, 0 unexercised; `lx_compile_font_within` is oracle-only |
-| Result use | 108 bindings: 76 by a changed harvest row, 31 by a failing stock test, 1 constant (`lx_abandoned`); for the 12 direct bindings every row of their kind changed (1,541 binding and row pairs) |
+| Bypass | 112 bindings, each refused by a test when cut, 0 unexercised; `lx_compile_font_within` is oracle-only |
+| Result use | 111 bindings: 76 by a changed harvest row, 34 by a failing stock test, 1 constant (`lx_abandoned`); for the 12 direct bindings every row of their kind changed (1,541 binding and row pairs) |
 
-`./check.sh standalone` (Lean 1,103 / 740) and `./check.sh replay` also
-passed from a crate-only archive of the same commit with `RUST_TREE`
+`./check.sh standalone` (Lean 1,103 / 740 before the call table moved)
+and `./check.sh replay` also passed from a crate-only archive of commit
+2fabcf7db8 with `RUST_TREE`
 and `EXACT3_BASE` unset.

@@ -72,8 +72,10 @@ named in that row. The complete session and platform have no such claim.
   A pending revision blocks replacement. A missing receipt leaves it
   pending. A successful present takes one revision and clears stale.
   K requests each engine and mailbox operation and orders source refreshes.
-  Rust retains the live engine and applied scene, dispatches effects and
-  acknowledges the revision.
+  K also keeps the table of outstanding calls (lx_call_put, lx_call_take,
+  lx_call_count): which identities are unanswered and the slot of each.
+  Rust keeps the capability in the slot K names, retains the live engine
+  and applied scene, dispatches effects and acknowledges the revision.
 * A separate ten-word loan stores the pressed target, contact and slop.
   Pointer requests choose aim, activation, scroll, settle or no action.
   The adapter lends the presented controls, requests engine flags and

@@ -109,10 +109,10 @@
   ],
   "mode": "check",
   "laser_sha256": "d4fa391dc1bc7c57f716105df6ba000d13a7907238cd7c664e2e89dd0151e6ce",
-  "source_sha256": "117a87b69355ba6a75fbb6d5ec358cb646f8f6e45eb1ddd51a1eabc3c0a78a90",
+  "source_sha256": "a34d04cd4173be03db8ac0468f9b0eda4efaa382e3e8d5af34a523b0653f270a",
   "rung1": {
-    "approved": 1103,
-    "residual": 740
+    "approved": 1113,
+    "residual": 757
   },
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -192,7 +192,7 @@
   ],
   "rung2": {
     "ok": true,
-    "passed": 2500,
+    "passed": 2501,
     "failed": 0,
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
@@ -202,7 +202,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 70349.824,
+    "elapsed_ms": 30569.192,
     "test_report_version": 2,
     "entry_errors": 0,
     "entries": [
@@ -404,6 +404,10 @@
           },
           {
             "name": "test_lx_font_over_4gib",
+            "status": "passed"
+          },
+          {
+            "name": "test_lx_calls",
             "status": "passed"
           },
           {
@@ -10219,7 +10223,7 @@
   },
   "vectors": 2060,
   "mutations": {
-    "refused": 180,
+    "refused": 186,
     "seeds": [
       [
         "scroller",
@@ -10466,6 +10470,42 @@
         "if done==1: return 2",
         "if false: return 2",
         "test_lx_compile"
+      ],
+      [
+        "call_put",
+        "    if table[row]==0:\n      table[row]=id",
+        "    if false:\n      table[row]=id",
+        "test_lx_calls"
+      ],
+      [
+        "call_put",
+        "if n+1>=as_u64(table.len):",
+        "if n+1>as_u64(table.len):",
+        "test_lx_calls"
+      ],
+      [
+        "call_put",
+        "if n>=as_u64(table.len): return 8589934592",
+        "if false: return 8589934592",
+        "test_lx_calls"
+      ],
+      [
+        "call_take",
+        "while table[0]>0 and table[as_u32(table[0])]==0:",
+        "while false:",
+        "test_lx_calls"
+      ],
+      [
+        "call_take",
+        "if table[row]==id:",
+        "if table[row]!=0:",
+        "test_lx_calls"
+      ],
+      [
+        "call_count",
+        "if table[row]!=0: count+=1",
+        "count+=1",
+        "test_lx_calls"
       ],
       [
         "bdf_scan_within compile_font_within compile_font test_font_cap test_font",
@@ -11303,7 +11343,7 @@
       ]
     ]
   },
-  "wasm": 2500,
+  "wasm": 2501,
   "fonts": {
     "outputs": 193774,
     "refused": 806226,
@@ -11450,6 +11490,18 @@
       ]
     },
     "lx_button_action": {
+      "rows": 0,
+      "unchanged": []
+    },
+    "lx_call_count": {
+      "rows": 0,
+      "unchanged": []
+    },
+    "lx_call_put": {
+      "rows": 0,
+      "unchanged": []
+    },
+    "lx_call_take": {
       "rows": 0,
       "unchanged": []
     },
@@ -12153,7 +12205,7 @@
       1612
     ],
     "lx_activate": [
-      "pointer-9114555bf776d70d",
+      "native-f2581fc4ff5c8919",
       "lx_activate",
       "fail"
     ],
@@ -12176,8 +12228,23 @@
       "lx_boot:out"
     ],
     "lx_button_action": [
-      "regressions-c97eb7cb4fff0961",
+      "typing-f08b1a09aa19cdf3",
       "lx_button_action",
+      "fail"
+    ],
+    "lx_call_count": [
+      "answers-2f1e1dfaa80265f0",
+      "lx_call_count",
+      "fail"
+    ],
+    "lx_call_put": [
+      "answers-2f1e1dfaa80265f0",
+      "lx_call_put:out",
+      "fail"
+    ],
+    "lx_call_take": [
+      "answers-2f1e1dfaa80265f0",
+      "lx_call_take:out",
       "fail"
     ],
     "lx_center": [
@@ -12194,7 +12261,7 @@
       "lx_children:out"
     ],
     "lx_command": [
-      "session-640c6f11535db85e",
+      "remote-b15bd9f48e7c509d",
       "lx_command",
       "fail"
     ],
@@ -12216,7 +12283,7 @@
       "lx_control"
     ],
     "lx_declares": [
-      "regressions-c97eb7cb4fff0961",
+      "remote-b15bd9f48e7c509d",
       "lx_declares",
       "fail"
     ],
@@ -12307,7 +12374,7 @@
       "lx_key_event:out"
     ],
     "lx_keyboard": [
-      "pointer-9114555bf776d70d",
+      "keyboard-5ebe3f837dd335fe",
       "lx_keyboard:out",
       "fail"
     ],
@@ -12337,7 +12404,7 @@
       "lx_line_position"
     ],
     "lx_mail_slot": [
-      "pointer-9114555bf776d70d",
+      "answers-2f1e1dfaa80265f0",
       "lx_mail_slot:out",
       "fail"
     ],
@@ -12359,7 +12426,7 @@
       "lx_new:out"
     ],
     "lx_notify": [
-      "pointer-9114555bf776d70d",
+      "answers-2f1e1dfaa80265f0",
       "lx_notify",
       "fail"
     ],
@@ -12381,7 +12448,7 @@
       "lx_paint_actions"
     ],
     "lx_paint_offset": [
-      "regressions-c97eb7cb4fff0961",
+      "session-640c6f11535db85e",
       "lx_paint_offset",
       "fail"
     ],
@@ -12426,7 +12493,7 @@
       "lx_raster:out"
     ],
     "lx_rect": [
-      "regressions-c97eb7cb4fff0961",
+      "session-640c6f11535db85e",
       "lx_rect:out",
       "fail"
     ],
@@ -12450,7 +12517,7 @@
       "lx_resize:out"
     ],
     "lx_reveal": [
-      "regressions-c97eb7cb4fff0961",
+      "session-640c6f11535db85e",
       "lx_reveal",
       "fail"
     ],
@@ -12480,7 +12547,7 @@
       "lx_scaled_size"
     ],
     "lx_scroll": [
-      "regressions-c97eb7cb4fff0961",
+      "session-640c6f11535db85e",
       "lx_scroll",
       "fail"
     ],
@@ -12495,7 +12562,7 @@
       "fail"
     ],
     "lx_shortcut_allowed": [
-      "regressions-c97eb7cb4fff0961",
+      "remote-b15bd9f48e7c509d",
       "lx_shortcut_allowed",
       "fail"
     ],
@@ -12521,12 +12588,12 @@
       "lx_stale"
     ],
     "lx_stop": [
-      "regressions-c97eb7cb4fff0961",
+      "remote-b15bd9f48e7c509d",
       "lx_stop",
       "fail"
     ],
     "lx_strike": [
-      "session-640c6f11535db85e",
+      "remote-b15bd9f48e7c509d",
       "lx_strike",
       "fail"
     ],
@@ -12535,7 +12602,7 @@
       "lx_stroke"
     ],
     "lx_tab": [
-      "regressions-c97eb7cb4fff0961",
+      "typing-f08b1a09aa19cdf3",
       "lx_tab",
       "fail"
     ],
@@ -12570,25 +12637,28 @@
   },
   "bypass": {
     "refused": {
-      "base_roundf": "regressions",
+      "base_roundf": "session",
       "lx_abandoned": "answers",
-      "lx_activate": "pointer",
+      "lx_activate": "native",
       "lx_aim": "harvest",
-      "lx_answer": "pointer",
+      "lx_answer": "answers",
       "lx_ask": "answers",
       "lx_bit": "harvest",
       "lx_boot": "harvest",
-      "lx_button_action": "regressions",
-      "lx_center": "regressions",
+      "lx_button_action": "session",
+      "lx_call_count": "answers",
+      "lx_call_put": "answers",
+      "lx_call_take": "answers",
+      "lx_center": "session",
       "lx_changed": "harvest",
       "lx_children": "harvest",
       "lx_chord": "harvest",
-      "lx_command": "regressions",
+      "lx_command": "remote",
       "lx_consumed": "harvest",
       "lx_contact_boot": "harvest",
       "lx_contains_status": "harvest",
       "lx_control": "harvest",
-      "lx_declares": "regressions",
+      "lx_declares": "remote",
       "lx_device": "harvest",
       "lx_display": "harvest",
       "lx_draw_text": "harvest",
@@ -12614,7 +12684,7 @@
       "lx_key": "harvest",
       "lx_key_byte": "harvest",
       "lx_key_event": "harvest",
-      "lx_keyboard": "pointer",
+      "lx_keyboard": "keyboard",
       "lx_keypad": "typing",
       "lx_label_next": "harvest",
       "lx_label_part": "harvest",
@@ -12622,18 +12692,18 @@
       "lx_line_end": "harvest",
       "lx_line_position": "harvest",
       "lx_mail_slot": "harvest",
-      "lx_maximum": "regressions",
+      "lx_maximum": "session",
       "lx_measure": "harvest",
       "lx_name": "harvest",
       "lx_nearest": "harvest",
       "lx_new": "harvest",
-      "lx_notify": "pointer",
+      "lx_notify": "answers",
       "lx_opacity": "harvest",
       "lx_opaque": "harvest",
       "lx_pad": "harvest",
       "lx_page": "typing",
       "lx_paint_actions": "harvest",
-      "lx_paint_offset": "regressions",
+      "lx_paint_offset": "session",
       "lx_paragraph": "harvest",
       "lx_pending": "harvest",
       "lx_picture": "harvest",
@@ -12650,7 +12720,7 @@
       "lx_reply_next": "answers",
       "lx_reset_keys": "typing",
       "lx_resize": "harvest",
-      "lx_reveal": "regressions",
+      "lx_reveal": "session",
       "lx_revision": "harvest",
       "lx_round_edge": "session",
       "lx_run": "harvest",
@@ -12658,19 +12728,19 @@
       "lx_scaled": "harvest",
       "lx_scaled_count": "harvest",
       "lx_scaled_size": "harvest",
-      "lx_scroll": "regressions",
+      "lx_scroll": "session",
       "lx_scroller": "regressions",
       "lx_shortcut": "harvest",
-      "lx_shortcut_allowed": "regressions",
+      "lx_shortcut_allowed": "remote",
       "lx_show_focus": "harvest",
       "lx_size": "harvest",
       "lx_snap": "harvest",
       "lx_sources": "pictures",
       "lx_stale": "harvest",
-      "lx_stop": "regressions",
-      "lx_strike": "regressions",
+      "lx_stop": "remote",
+      "lx_strike": "remote",
       "lx_stroke": "harvest",
-      "lx_tab": "regressions",
+      "lx_tab": "typing",
       "lx_turn": "harvest",
       "lx_types": "harvest",
       "lx_visible_node": "harvest",

@@ -376,9 +376,21 @@ near 65. A 7-3 split is far from significant (two-sided sign test
 p = 0.34), and the previous run at 335a4d45 went the other way. The
 result is inconclusive and Rust stays.
 
-[Observed] Compiler 3214567e: Lean approves 1,103 sites with 740
-residual checks on the final source (1,100 and 734 on 335a4d45 before
-the round-2 changes). `laser test` now exits 1 when a test fails and
+[Observed] Partial rows. The table of outstanding calls moved from a
+Rust `HashMap<u64, Capability>` into K (`lx_call_put`, `lx_call_take`,
+`lx_call_count`). K decides where a call goes and when it is answered;
+Rust stores the opaque capability in the slot K names. The protocol
+took three return codes in one u64 (slot, refusal, grow-to), because a
+K export cannot return a record across the boundary and the table must
+grow from the Rust side. host.rs keeps 783 of 971 lines (786 before).
+The step is small. The rest of host.rs needs the engine boot, the
+application callbacks and the public `paint::View` maps, which are the
+blockers in the lane BLOCKERS.md, not missing time.
+
+[Observed] Compiler 3214567e: Lean approves 1,113 sites with 757
+residual checks on the final source (1,103 and 740 before the call
+table moved into K; 1,100 and 734 on 335a4d45 before the round-2
+changes). `laser test` now exits 1 when a test fails and
 reports entry errors separately. The check now fails on any entry
 error.
 
