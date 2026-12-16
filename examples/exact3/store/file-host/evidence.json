@@ -739,8 +739,8 @@
           "native-asan-ubsan",
           "pilot"
         ],
-        "passed": 34,
-        "sha256": "9f4b42d55904db7ae0671205c04f34a4f5044cd6cb7d8d1a78632fbc53d0fe2f",
+        "passed": 36,
+        "sha256": "9ce850d5575b6970272a48487bd8d571555fc5bf9856c414805d1c1ed3bc02e1",
         "modules": [
           "shared/name_journal.lsrk",
           "shared/name_ops.lsrk",
@@ -757,15 +757,16 @@
           "shared/name_session.lsrk",
           "shared/read_trace.lsrk",
           "shared/segment_map.lsrk",
-          "shared/volume_owner.lsrk"
+          "shared/volume_owner.lsrk",
+          "shared/work_counts.lsrk"
         ],
         "report_version": 2,
         "completed": "seams.lsrk"
       },
       "fixtures": {
-        "approved": 93,
-        "residual": 79,
-        "counterexamples": 25,
+        "approved": 94,
+        "residual": 82,
+        "counterexamples": 29,
         "unsupported_cross_module_probes": [
           "test_fh_directory_owner",
           "refuse_fh_native",
@@ -791,7 +792,11 @@
           "refuse_fh_frame",
           "test_fh_read_trace",
           "refuse_fh_root",
-          "refuse_fh_head"
+          "refuse_fh_head",
+          "test_fh_work_counts",
+          "refuse_fh_put",
+          "refuse_fh_take",
+          "refuse_fh_uninitialized"
         ]
       },
       "modules": {
@@ -854,6 +859,10 @@
         "volume_owner.lsrk": {
           "approved": 2,
           "residual": 0
+        },
+        "work_counts.lsrk": {
+          "approved": 5,
+          "residual": 0
         }
       },
       "reused_proofs": [
@@ -870,6 +879,7 @@
         "name_ops.lsrk",
         "name_session.lsrk",
         "read_trace.lsrk",
+        "segment_map.lsrk",
         "volume_owner.lsrk"
       ],
       "retirement": {
@@ -894,10 +904,10 @@
         "if false:"
       ],
       "wasm32": {
-        "passed": 1550,
+        "passed": 1552,
         "node": "v24.20.0",
-        "contracts": 18,
-        "sha256": "3f083ee47f6399d43f06b3f50eaf7ce92c4eed604b7cacc7637e304b6d0be74f",
+        "contracts": 21,
+        "sha256": "2608f5195adad8197f1bb4fe357021f2f06f30ed6a4dacb0fe8c53811c5126ba",
         "modules": [
           "types.lsrk",
           "shared/name_journal.lsrk",
@@ -914,7 +924,8 @@
           "shared/name_session.lsrk",
           "shared/read_trace.lsrk",
           "shared/segment_map.lsrk",
-          "shared/volume_owner.lsrk"
+          "shared/volume_owner.lsrk",
+          "shared/work_counts.lsrk"
         ],
         "build": "wasm32 --release --lean",
         "vectors": 46065,

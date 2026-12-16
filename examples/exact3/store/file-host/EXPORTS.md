@@ -112,3 +112,9 @@ Use made_add, made_rename and made_remove after successful publication effects. 
 [`shared/segment_map.lsrk`](shared/segment_map.lsrk) exports `NumberedSegment`, `segment_find`, `segment_install`, `segment_number`, `segment_drop`.
 
 Use segment_find and segment_install for the segment map. Use segment_number for the current or frozen slot. Retire the file returned by segment_drop only when the last reference disappears.
+
+### Work.by
+
+[`shared/work_counts.lsrk`](shared/work_counts.lsrk) exports `work_empty`, `work_start`, `work_put`, `work_take`.
+
+Use work_start to initialize the eight Work.by rows. Save an fh_tally result with work_put and consume it with work_take.
