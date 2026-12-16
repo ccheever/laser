@@ -2318,3 +2318,44 @@ and rejected a changed token selector. The walk still needs the
 caller's checked file, spans and expression leases. The slot filter
 has different precedence and remains a separate operation. Neither
 this projection nor the isolated target tests advance a Rust row.
+
+## Jobs, bindings and diagnostic providers at 31a620780c
+
+The adapter run using the 646-input archive passed 534 stock tests
+and 25 extra probes. It included 205 lower tests, 177 in the origin
+dependent, 25 in evaluation, 110 CLI library tests, 12 termination
+tests and five explicit runs of ignored cases. The initial sparse
+checkout omitted the syntax codec. Using the full tree fixed the
+installer. The run did not exercise the later shared services.
+
+The next shared run included 651 inputs. It exercised the origin
+lookup and named write callbacks with a checked file lease. The
+50 sibling services passed 178 cases per arm, 127 reserved or
+out-of-domain inputs and 50 capacity checks. All 143 record layouts
+and 647 fields passed again, plus the 83 CLI and three linked style
+tests, 690 Rust comparisons, four Plan wire cases and three checked
+calls. The three joined Wasm calls passed. The main module proved
+37,154 of 59,107 sites. Both release builds certified 39,242 of
+62,307 with the API. The three K sources, archive and Wasm matched
+an independent cold build at 7037607d8b. That build took 304.86 s.
+
+The dataset writer uses PlanAsm to publish NativeProps. The first
+flat build kept the writer public while enclosing a private PlanAsm
+and failed LSR0203. The assembler now gives the enclosing record
+matching visibility. The sibling interface stays public. The test
+that stages the two data attributes needed a bounded loop with an
+early break to pass the Lean cutpoint check. The 652-input cold
+build took 246.76 s. Both targets certified 39,273 of 62,343 sites.
+Three cases per arm, three contract refusals, one capacity check
+and all 40 seeded changes passed their checks.
+
+The hint provider compares eight vocabulary messages byte for byte
+with the pin's vocab::refusal. It also checks tag selection, class
+diagnostics and the migration precedence. The guard adds a ninth
+message for style, corrupt request flags, missing diagnostic IDs
+and migration target boundaries. Three cases per arm and all 40
+mutations passed their checks, seven after adding those probes.
+The 653-input cold build at 768a52aada took 222.67 s. Both targets
+certified 39,296 of 62,378 sites. All these builds disabled Rust and
+Node and ran the three Wasm calls separately after verification.
+The snapshots include lane commits on top of the integration base.
