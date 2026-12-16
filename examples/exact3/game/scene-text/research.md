@@ -638,3 +638,75 @@ for 10,000. The resident warm median was 223 µs for checking and
 1.289458 ms for baking. These timings include Rust work. The one-minute
 load average at the end of the command was 149.76. Contention varies
 and these figures describe this machine and run only.
+
+## Third audit and the description controls
+
+[Round three](AUDIT-RESPONSE.md) covers the sibling refresh and parser
+limit at 370d749233. The baseline receipt for that run is in e375cddc60.
+The later implementation at 3dec0da205 extends the partial describe.rs
+row. The earlier run counts in this file refer to the named revisions.
+The current receipts below refer to the extension.
+
+### Traversal and formatting
+
+The original visitor entered a field, parsed its effective value, walked
+its children, then printed the parent. K now chooses these operations
+using an editable StTraversal and a slice of StControlLevel records.
+It tracks the next index and count in each frame and carries the
+conjunction of all ancestor source flags. For a defaulted parent whose
+text contains an explicit child, the child has a value but no written
+source. The private inherited_controls case tests this distinction,
+a written child under a hidden root and a visible written child.
+
+The adapter lends the stack, holds pending text and parsed ranges,
+projects reflection rows, looks up tools, decodes numeric and composite
+defaults, selects effective text and calls the mixed parser. A complete
+control, its string packet and the descriptor projection must fit u32
+loans. Oversized packets can still fail in the Rust adapter. The
+describe.rs row remains partial. Only the stock tests contribute to
+its runtime coverage.
+
+The formatter renders numeric extents and steps using the vendored
+number formatter with the Rust display convention. Labels are JSON
+strings or null. The genmeta comparison uses seed 0x543f8db, three
+independent floating-point inputs per row and all eight combinations
+of extent, step and name rendering. Every fifth case uses generated
+IEEE bits. The remaining cases draw from signed zeros, subnormals,
+finite extrema, infinities and NaN. Nonfinite values here test rendering
+of a supplied description. They do not change the scene number grammar.
+The comparison checks the original hints function, name or field joins
+and the original enclosing object. All one million cases matched.
+There are 160 saved rows in [meta.hex](oracle/meta.hex).
+
+The separate [recursive model](oracle/limits/traversal.rs) made
+429,491,056 member visits on a million synthetic trees to depth 33.
+It checked selection, child requests, return order, sibling indexes,
+source propagation and root termination, reusing dirty storage on
+each new root. This stress test is independent of the Rust text oracle
+and adds no rows to the normal generated count.
+
+The [large lexer comparison](oracle/limits/over4g.py) ran on the same
+K-only build. Rust and the adapter agreed on all three tokens and no
+faults, including the 4,294,967,296 start offset. Peak resident memory
+for the separate run was 8,593,014,784 bytes.
+
+### Mutation coverage
+
+The new controls.lsrk was the only changed implementation file.
+[Seed 8](oracle/samples-8/inputs.json) records the compiler pin, command,
+70 input hashes and [the raw sample](oracle/samples-8/controls.tsv).
+The fast native replay refused 39 of 40 faults. The remaining fault
+at line 31 replaced the phase-3 guard by true. The old invalid phase
+probe happened to use an exhausted frame, which failed on a second
+guard regardless of phase. Both stages accepted the fault.
+
+Commit 3dec0da205 starts that probe on a live member, checks refusal
+without cursor movement, then finishes the same member with phase 3.
+The exact change now fails the first boundary check. The paired
+directed suite includes it, the propagation of source across an
+unwritten edge and a valid empty fragment. The first two fail
+test_st_field_next and the third fails st_meta. No new equivalence
+was needed. Older per-file samples retain their original pins above.
+The samples mode reports the extra test in oracle/transport.lsrk as
+a change since seed 8. It also reports the older seed 7 differences.
+Neither table supplies credit to the current directed run.
