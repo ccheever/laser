@@ -250,3 +250,27 @@ packets with lengths, props, required keys and events. K compares
 them and writes the retained read slot followed by published rows and
 the read that supplies left. Zero publication slots preserve both
 caller fields. The opaque snapshots must stay valid through bind.
+
+For cl_theme_document lend the syntax row, cell, range, kind, edge
+and UTF-8 arrays from the same projection. Reserve four header words,
+two per package and four per inline entry. Return CL_NONE on refusal.
+Otherwise the result counts emitted strings. The header carries app
+and theme row IDs, app source ID and package count. Package pairs
+hold source ID and library membership. Token rows hold one-based
+declaration ordinal, name range ID and half-open CSS byte bounds.
+The standalone caller reserves input text length plus 256 bytes per
+syntax row for CSS. Discard the output on refusal.
+
+For cl_theme_view_walk encode one kind and child count per provider
+row in breadth-first order including a list root. Reserve one output
+word per row. The result counts returned source ordinals in preorder,
+omitting lists and optionally all non-elements. cl_theme_class_rows
+uses one shared name interner for the class and explicit names. For n
+class entries lend n raw, 4n projection, n kept and n output words.
+The result counts surviving ordinals. CL_NONE refuses either request.
+
+A committing caller lends six intent words to cl_theme_retained_inputs.
+Keep the five-word offer or empty slice unchanged for cl_theme_commit_scan.
+Pass the action, bound result handle and three writable capture words.
+On success the result is the bound handle. Keep the original read and
+grouped payloads live across both calls. CL_NONE invalidates all output.
