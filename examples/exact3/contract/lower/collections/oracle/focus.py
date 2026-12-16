@@ -31,10 +31,11 @@ def focus(source, replay, module):
     data=[s for s in data if not s.startswith('const ') or re.search(r'\b'+s.split()[1].split(':')[0]+r'\b',body)]
     used=set(re.findall(r"\b\w+",body+"\n"+"\n".join(data)))
     if "ClCheckedJob" in used: used.update(["ClJob","ClTyping"])
+    if "ct_ty_find" in used: used.add("CtInferred")
     for line in reversed(imports):
         path, names = line.split(' import ')
         if not used.intersection(names.split(', ')): continue
-        chosen = [name for name in names.split(', ') if name in used or name.startswith(('Cl','Cs','Ct'))]
+        chosen = [name for name in names.split(', ') if name in used or name.startswith(('Cl','Cs'))]
         if chosen:
             data.insert(0,path+' import '+', '.join(chosen))
     return '\n'.join(data)+'\n'+body

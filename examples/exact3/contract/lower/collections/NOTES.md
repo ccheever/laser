@@ -144,15 +144,14 @@ It does not use a private copy of ClStore or change the shared schema.
 
 ### Parent integration
 
-The current join needs the thirteen files in sources.txt, including
-the imports from shared/. The parent installer can invoke install.py
-through runpy. It stages the additional lower fields, Asm append
-operation and Plan builder byte entry in the disposable overlay.
-The parent copied those four files byte-for-byte as in the standalone
-overlay in a scratch projection check.
+Use all sixteen entries from sources.txt. The parent installer can
+invoke install.py through runpy. The scratch overlay exposes the raw
+lexical frames in contract-types, adds the lowering generation to
+Lowerer and exposes the Asm append operation and Plan byte interner.
+The generated Rust syntax conversions use the frozen K declaration
+order in vendor/contract/syntax/shared.lsrk. No Rust file participates
+in the production join.
 
-At 3dfd1fda9d and e8e8008207 the parent assemble() stopped before our
-group with `unreviewed vendor difference` for controls/vendor/color/common.lsrk
-and vendor/color/common.lsrk. Please reconcile that pair in the parent
-vendor manifest. The earlier parent result at b6a8643bd7 covered the
-previous nine files. The standalone join now uses snapshot 007.
+The earlier vendor comparison for color/common.lsrk passed at
+03cc742837. The parent assembler included all sixteen entries in
+its 556-file manifest.
