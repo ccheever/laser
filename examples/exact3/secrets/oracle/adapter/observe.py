@@ -15,7 +15,9 @@ def instrument(work, root):
     assert required and len(required) == len(rows)
     seen = set()
     for stem, var, error in [('sec','SECRETS_RS','LaserError::ContractViolation'),
-                             ('records','RECORDS_RS','Error::Trap')]:
+                             ('records','RECORDS_RS','Error::Trap'),
+                             ('trail','TRAIL_RS','Error::Trap'),
+                             ('held','HELD_RS','Error::Trap')]:
         src = (work/'native'/(stem+'.rs')).read_text()
         def inject(m):
             name = m[2]
@@ -44,7 +46,7 @@ def instrument(work, root):
     }
     Ok(value)'''.replace('RESULT',m[4]).replace('REPLACEMENT',required[name]).replace('NAME',name)
         out = work/(stem+'_observed.rs')
-        pattern = (r'(pub fn (sec_\w+|r#(?:read|write|count))\([^\n]*\) -> Result<[^\n]*> \{)'
+        pattern = (r'(pub fn (sec_\w+|r#(?:read|write|count|note_hop|link_room|traced_path|trace_same|retain|held_marker|pending_action))\([^\n]*\) -> Result<[^\n]*> \{)'
                    r'(.*?)(?:\n +Ok\((out_ret|pair as u32)\))')
         out.write_text(re.sub(pattern,inject,src,flags=re.S))
         paths[var]=str(out)
@@ -94,7 +96,8 @@ def bypass(cases,required,root,env,work):
         # A trace can reach a binding without testing the particular
         # result. Try direct observations before longer filesystem walks.
         first={
-            'sec_pending':'seeded_stage_unlink_eio_preserves_refusal_and_retries_under_the_lease',
+            'r#pending_action':'seeded_stage_unlink_eio_preserves_refusal_and_retries_under_the_lease',
+            'sec_prune':'try_flight_checks_parent_and_leaf_hardening_and_prunes_superseded_revisions',
             'sec_binding':'seeded_moved_readiness_record_requires_flushing_the_destination_parent',
             'sec_protect':'seeded_exposure_marker_replaces_entries_another_writer_could_remove',
             'sec_private':'seeded_absent_ordinary_delete_preserves_private_permissions',

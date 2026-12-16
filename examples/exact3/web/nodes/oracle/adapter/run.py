@@ -18,6 +18,9 @@ def read(name):
 def setup():
     if root.exists(): shutil.rmtree(root)
     shutil.copytree(target,root,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+    refresh()
+
+def refresh():
     subprocess.run(['rustc','--crate-name','webnodes_k','--edition=2021','--crate-type=rlib','-O',
         work/'webnodes.rs','-L','native='+str(work),'-lstatic=nodes','-o',work/'libwebnodes_k.rlib'],check=True)
     patch()
@@ -64,14 +67,14 @@ def patch():
     props.write_text(text+'\n'+read('props'))
     ids=src/'idref.rs'
     text=ids.read_text()
-    text=text[:text.index('fn parent_arms(')]+text[text.index('pub(crate) fn site_scope'):]
+    text=text[:text.index('fn parent_arms(')]+text[text.index('pub(crate) fn repeated_site'):]
     text=text[:text.index('#[derive(PartialEq, serde::Deserialize)]')]+text[text.index('pub(crate) fn share_dialog_copies'):]
     text=text[:text.index('    for key_value in')]+read('keyed')+text[text.index('fn possible_id'):]
     text=text[:text.index('pub(crate) fn instance_id')]+read('idref')+text[text.index('fn route_owner'):]
     text=text[:text.index('    pub(crate) fn concat(left: Option')]+text[text.index('    fn could_be'):]
     text=text[:text.index('fn possible_id(')]+read('resolver')+text[text.index('/// A constant expansion'):]
-    text=text[:text.index('fn unique_constant(plan: &Plan')]+text[text.index('fn parent(plan: &Plan'):]
-    text=text[:text.index('fn route_owner(')]+text[text.index('fn id_binding('):]
+    text=text[:text.index('fn unique_constant(plan: &Plan')]+text[text.index('fn dialog_copy('):]
+    text=text[:text.index('fn route_owner(')]+text[text.index('fn id_scope('):]
     start=text.index('name.starts_with(prefix) && name.ends_with(suffix)')
     ids.write_text(text[:start]+'''crate::webnodes_k::ffi::web_nodes_edges(
         name.as_bytes(),prefix.as_bytes(),suffix.as_bytes(),false).unwrap()'''+text[text.index(',',start):])
@@ -87,6 +90,9 @@ def suites():
     if 'observe' in sys.argv: cases=cases[:1]
     tmp=Path(env['LANE_ROOT'])/'scratch/t' if 'LANE_ROOT' in env else work
     tmp.mkdir(parents=True,exist_ok=True)
+    # routes/check.rs writes URL comparisons relative to its manifest,
+    # independently of Cargo's configured build directory.
+    (root/'target').mkdir(exist_ok=True)
     for name,args in cases:
         if 'resume' in sys.argv and name not in sys.argv[2:]: continue
         calls=work/(name+'.trace')
@@ -126,7 +132,7 @@ def suites():
 if __name__=='__main__':
     if 'observe' in sys.argv or 'resume' in sys.argv: sys.exit(suites())
     if 'refresh' in sys.argv:
-        patch()
+        refresh()
     else:
         setup()
     if 'prepare' not in sys.argv: sys.exit(suites())

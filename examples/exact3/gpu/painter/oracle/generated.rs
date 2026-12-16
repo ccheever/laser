@@ -271,7 +271,53 @@ fn growth() {
     }
 }
 
+fn zero_bounds() {
+    let arm = cfg!(target_arch = "aarch64");
+    let mut matched = 0;
+    for a in [0f32, -0.] {
+        for b in [0f32, -0.] {
+            let (a, b) = std::hint::black_box((a, b));
+            for (low, expected) in [(true, a.min(b)), (false, a.max(b))] {
+                assert_eq!(
+                    gp_k::gp_target_bound(a, b, low, arm).unwrap(),
+                    expected.to_bits()
+                );
+                matched += 1;
+            }
+        }
+    }
+    println!("zero_bounds {matched}");
+}
+
+// Also compare the public f32 output to the untouched crate using the
+// host exp. Internal f64 differences must not leak into these results.
+fn gaussian() {
+    let mut seed = 0x34d4_2519;
+    let mut matched = 0;
+    for i in 0..200_000 {
+        let bits = next(&mut seed);
+        let sigma = match i {
+            0 => f32::NAN,
+            1 => f32::INFINITY,
+            2 => f32::NEG_INFINITY,
+            3 => -0.,
+            4 => 0.,
+            _ if i % 2 == 0 => (bits as f32) / 268435456.,
+            _ => f32::from_bits(bits),
+        };
+        let (radius, weights) = gaussian_weights(sigma);
+        let mut got = [0; 36];
+        let r = gp_k::gp_gaussian_weights(sigma, &mut got).unwrap();
+        assert_eq!(radius, r, "radius for {:08x}", sigma.to_bits());
+        assert_eq!(weights.map(f32::to_bits), got, "weights for {:08x}", sigma.to_bits());
+        matched += 1;
+    }
+    println!("gaussian {matched}");
+}
+
 fn main() {
+    zero_bounds();
+    gaussian();
     let mut seed = 0x9ca8_ba13;
     math_cases(&mut seed);
     growth();

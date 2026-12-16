@@ -9,6 +9,6 @@ resident.lsrk	11	<=	<	At n=16 the general expression gives 60-clz64(15) = 0, the
 resident.lsrk	63	>	>=	Reassigning the same high-water value under the exclusive loan leaves all 47 words unchanged.
 resident.lsrk	126	false	true	At completed=0 the request depends only on alignment. Acquired is first inspected after an acquire completion.
 text.lsrk	14	<	<=	base_digits always writes one or more decimal digits on success and returns a negative code on failure. Zero is unreachable.
-text.lsrk	49	>	>=	At q equal to one, assigning q and taking its integral ceiling leave lines at its initial value of one.
-text.lsrk	51	<	<=	At q equal to 8388608 the i32 truncation is exact and the increment is skipped. Both paths leave lines equal to q.
-text.lsrk	57	<	<=	Equal nonzero operands have identical bits. Zero ties are explicitly resolved below, overriding this selection. NaNs never compare equal.
+text.lsrk	52	>	>=	At q equal to one, assigning q and taking its integral ceiling leave lines at its initial value of one.
+text.lsrk	54	<	<=	At q equal to 8388608 the i32 truncation is exact and the increment is skipped. Both paths leave lines equal to q.
+text.lsrk	60	<	<=	Equal nonzero operands have identical bits. Zero ties are explicitly resolved below, overriding this selection. NaNs never compare equal.

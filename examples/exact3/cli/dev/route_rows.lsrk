@@ -1,0 +1,105 @@
+// Decode through the base Value index first. This gives sorted map
+// keys and last-value duplicate handling before typed conversion.
+// Each successful row publishes four spans and one optional status.
+// Span zero means absent. Otherwise the high word is one plus the
+// byte start, and the low word is the length.
+fn xdr_key(name: Slice[u8]) -> u32:
+	if xdw_eq(a: name,b: b"pattern") or xdw_eq(a: name,b: b"url"): return 0
+	if xdw_eq(a: name,b: b"document"): return 1
+	if xdw_eq(a: name,b: b"param_map"): return 2
+	if xdw_eq(a: name,b: b"status"): return 3
+	if xdw_eq(a: name,b: b"redirect"): return 4
+	return 5
+
+fn xdr_skip(s: Slice[u8],tag: u32,edit st: Slice[u32]) -> bool:
+	facets fuel
+	if tag!=1 and tag!=3: return tag>=6 and tag<=12
+	var depth: u32=1
+	while depth!=0:
+		let t=base_pull(s:,edit state: st)
+		if t==0 or t>12: return false
+		if t==1 or t==3: depth+=1
+		if t==2 or t==4: depth-=1
+	return true
+
+fn xdr_string(s: Slice[u8],start: u32,edit text: Slice[u8],edit p: u32) -> u64:
+	facets fuel
+	var next: FixedArray[u32,1]=fixed_new()
+	let n=base_unquote(s:,start:,edit next: next.as_mut_slice(),edit dst: text.tail_mut(p))
+	if n<0: return 0
+	let a=p
+	p+=as_u32(n)
+	return ((as_u64(a)+1)<<32)|as_u64(n)
+
+fn xdr_read(s: Slice[u8],op: u32,edit st: Slice[u32],edit text: Slice[u8],edit p: u32,edit row: Slice[u64]) -> bool:
+	facets fuel
+	for j in 0..<5:
+		row[j]=0
+	if op==5:
+		row[0]=xdr_string(s:,start: st[3],edit text:,edit p:)
+		let t=base_pull(s:,edit state: st)
+		if t!=6:
+			let _=xdr_skip(s:,tag: t,edit st:)
+			return false
+		row[1]=xdr_string(s:,start: st[3],edit text:,edit p:)
+		return row[0]!=0 and row[1]!=0
+	if op!=1 and op!=3:
+		let _=xdr_skip(s:,tag: op,edit st:)
+		return false
+	var valid=true
+	var pos: u32=0
+	var key: FixedArray[u8,16]=fixed_new()
+	var end: FixedArray[u32,1]=fixed_new()
+	while true:
+		var tag=base_pull(s:,edit state: st)
+		if tag==2 or tag==4: break
+		if tag==0 or tag>12: return false
+		var i=pos
+		if tag==5:
+			i=5
+			let n=base_unquote(s:,start: st[3],edit next: end.as_mut_slice(),edit dst: key.as_mut_slice())
+			if n>=0: i=xdr_key(name: key.as_slice().take(as_u32(n)))
+			tag=base_pull(s:,edit state: st)
+		else:
+			if pos>=5: valid=false
+			pos+=1
+		if i>=5:
+			if not xdr_skip(s:,tag:,edit st:): return false
+		else if i==3 and tag==9 and st[6]==0 and st[5]<=65535:
+			row[3]=as_u64(st[5])+1
+		else if tag==7 and (i==1 or i==3 or i==4):
+			row[i]=0
+		else if tag==6 and i!=3:
+			if i==0 and row[0]!=0: valid=false
+			row[i]=xdr_string(s:,start: st[3],edit text:,edit p:)
+			if row[i]==0: valid=false
+		else:
+			valid=false
+			if not xdr_skip(s:,tag:,edit st:): return false
+	if op==1 and pos!=5: return false
+	return valid and row[0]!=0 and (row[1]!=0 or row[4]!=0)
+
+@export_abi
+pub fn xcli_routes(src: Slice[u8],edit tape: Slice[u32],edit canon: Slice[u8],edit text: Slice[u8],edit rows: Slice[u64]) -> i64:
+	facets fuel
+	let n=base_json(s: src,edit tape:,edit dst: canon)
+	if n==-1: return -1
+	if n<0: return 0
+	if text.len<as_u32(n): return -1
+	let s=canon.take(as_u32(n))
+	var st: FixedArray[u32,135]=fixed_new()
+	let t=base_pull(s:,edit state: st.as_mut_slice())
+	if t!=1 and t!=3: return 0
+	var p: u32=0
+	var count: u32=0
+	var row: FixedArray[u64,5]=fixed_new()
+	while true:
+		let tag=base_pull(s:,edit state: st.as_mut_slice())
+		if tag==2 or tag==4: break
+		if tag==0 or tag>12: return 0
+		if xdr_read(s:,op: tag,edit st: st.as_mut_slice(),edit text:,edit p:,edit row: row.as_mut_slice()):
+			if count>=rows.len/5: return -1
+			for j in 0..<5:
+				rows[5*count+j]=row[j]
+			count+=1
+	return as_i64(count)

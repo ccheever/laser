@@ -403,4 +403,17 @@ fn launch_capture() {
             }
         }
     }
+    // The failed construction has no pipeline call. Only a loss reported
+    // by the compiler should still be visible on a later successful build.
+    for at in [2, 5] {
+        let cx = context(false);
+        COLD.set(true);
+        LOST.set(false);
+        let mut launch = warm::Launch::<()>::open(&cx).unwrap();
+        FAULT.set((at, -4));
+        let first = result(launch.warm(&cx));
+        FAULT.set((0, 0));
+        let retry = result(launch.warm(&cx));
+        writeln!(out, "retry {at} {first} {retry}").unwrap();
+    }
 }

@@ -19,7 +19,7 @@ def adapter():
     # A declared fixture may lend a static string outside the generator's vocabulary.
     decode=decode.replace('fn unpack(key:',"fn unpack(lent: Option<&'static str>, key:").replace('literal(x)', 'lent.unwrap_or_else(||literal(x))')
     decode=decode.replace('fn read(row:',"fn read(lent: Option<&'static str>, row:").replace('unpack(v[0]', 'unpack(lent,v[0]').replace('read(row, at)', 'read(lent,row, at)')
-    body=''.join((root/f).read_text()+'\n' for f in ['fields.rs','adapter.rs','rows.rs'])
+    body=''.join((root/f).read_text()+'\n' for f in ['fields.rs','adapter.rs','windows.rs','rows.rs'])
     return 'const LABELS:&str="'+''.join(labels())+'";\n'+body+'mod packed { use crate::property; '+pack+'}\nmod decode {'+decode+'}\n'
 
 def install(src,original):

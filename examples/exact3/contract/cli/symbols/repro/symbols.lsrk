@@ -1,0 +1,11 @@
+from "sources.lsrk" import CliGraphLoad, cli_load_partial_with_sources, cli_read_all_in
+from "checked.lsrk" import ct_checked_create, ct_checked_seal
+
+// A parsed root alone does not establish expanded declarations or effects.
+pub fn test_cli_symbols_needs_driver() -> bool:
+	let partial: CliGraphLoad=cli_load_partial_with_sources()
+	let alone: CliGraphLoad=cli_read_all_in()
+	if partial.stage!=1 or alone.stage!=1: return false
+	var file: FixedArray[u32,7]=fixed_new()
+	if not ct_checked_create(edit file: file.as_mut_slice(), generation: 1, authored: 0, expanded: 4294967295, types: 4294967295): return false
+	return not ct_checked_seal(edit file: file.as_mut_slice(), generation: 1)

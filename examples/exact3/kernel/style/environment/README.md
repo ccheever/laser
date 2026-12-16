@@ -9,12 +9,19 @@ comparison pool, calc evaluator, CSS escape and numeric readers.
 
 Use the parent project's pinned environment with LASER,
 LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR, K_PIN, EXACT3_PIN,
-RUSTUP_TOOLCHAIN and RUST_TREE. The lane environment supplies a default
-Rust tree. Build output goes in the target directory. Set KS_FAULT_JOBS
-to 1 or 2. Run the following in this directory.
+RUSTUP_TOOLCHAIN and RUST_TREE. Set RUST_TREE to the pinned reference
+checkout for comparisons. Select a writable target and cache outside
+the checkout. Set KS_FAULT_JOBS to 1 or 2. The check disables release
+LTO on both Cargo arms and verifies the compiler's own version against
+K_PIN. It needs no Git metadata. Run the following in this directory.
+
+Fresh JSON reports go under `$CARGO_TARGET_DIR/environment-run`.
+The linked copies here record the last published run. The [archive
+checks](archive.json) compare file contents and modification times
+before and after the commands.
 
 - `./check.sh build` builds the joined native archive and Wasm module
-  with Lean. It needs no Rust source tree.
+  with Lean and records [build.json](build.json). It runs with RUST_TREE unset.
 - `./check.sh` harvests Rust answers, checks the overlay byte for byte,
   runs the three-arm replay, executes Wasm in Node and runs a million
   generated cases. It compares the original style and SVG suites and
@@ -30,6 +37,8 @@ to 1 or 2. Run the following in this directory.
   answers and batch checksum, then records nine release pairs and a
   repeated Rust control in [baseline.json](baseline.json). It exercises
   snapshot updates, env and cell parsing, resolution and spacing.
+  Peak RSS uses the external time program from PATH with Darwin
+  or GNU flags. Measurements include process startup.
   Rerun the full check before repeating the dependent stage after bench.
 - In the parent's disposable build, KS_JOINED_CHECK=1 runs focused K
   controls and faults. The lead runs the shared Cargo and Wasm checks.
@@ -46,25 +55,36 @@ TMPDIR, selecting the changed units.
 for unit in "$@"
 do
     run='python3 -B environment/oracle/run.py'
-    case "$unit" in
-        cells|comparison|units|env) ;;
-        *) run="$run $unit" ;;
-    esac
-    kmutate "environment/$unit.lsrk" --max 40 --root . --out "$TMPDIR/$unit.tsv" --run "$run"
+    fast="$run $unit"
+    kmutate "environment/$unit.lsrk" --max 40 --jobs 2 --root . \
+        --out "$TMPDIR/$unit.tsv" --fast "$fast" --run "$run"
 done
 ```
 
 See the [samples](oracle/sweeps.tsv) and [equivalences](mutation-survivors.tsv).
 The Rust example and private accessors exercise unchanged reference
 bodies. The rounding oracle checks platform ceil against libm 0.2.16.
-Computed NaNs compare by class. All other results compare by bits,
-including the sign of zero.
+The [float generator](oracle/float.rs) carries both zeros, both
+infinities, subnormals and NaNs with explicit payloads through every
+float argument. For both the inlined calls and the callable method,
+compare NaN results by class. Compare other values by bits, including
+the sign of zero. Save all raw NaN bit differences for inspection.
+The test records the ceil comparison count, differences and maximum
+ULP distance on each arm. See [research](research.md).
+
+[Entry controls](oracle/entries.py) discover the methods in each
+generated overlay and match them to the stock bodies. In a separate
+build, each process selects one method. A changed K answer in that
+method must be observable. Substituting its original body must defeat
+that dependence check. Nested methods use separate scopes. The
+ordinary suites and timed build have no original-body switches.
 
 ## Adapter boundary
 
-The adapter packs public mutable Rust fields and borrows typed enum
-ordinals. K determines sizes, checks offsets, copies font bytes,
-publishes replacements and selects diagnostics. Rust supplies Vec,
+The adapter converts public mutable Rust fields to the declared K
+records. K selects the payload offsets and presence mask, edits
+the header, copies font bytes, publishes typed rectangle rows and
+selects diagnostics. Rust supplies Vec,
 String and array backing for the public interface, a mutex and the
 requested host operations. Drop releases the backing. K retains no
 borrow past return. Const strings and numeric constants come from
@@ -81,10 +101,10 @@ snapshot at both requested bases. The adapter supplies no samples.
 Only the two assigned source modules are replaced. Results apply
 to the group and the crate-wide flag stays false.
 
-The local scaffolding comprises 660 Rust adapter lines, 1,270 Rust
-example, accessor, grammar and benchmark lines, 534 Python lines
-including the 70-line overlay generator, 856 K replay lines and
-17 shell lines. These exclude generated bindings and the parent
+The local scaffolding comprises 712 Rust adapter lines, 1,565 Rust
+example, control, accessor, grammar and benchmark lines, 872 Python lines
+including the 71-line overlay generator, 1,084 K replay lines and
+23 shell lines. These exclude generated bindings and the parent
 drivers, grammar runner, Wasm runner and calc projection reused
 from their owners. No scaffolding is counted as ported Rust.
 
@@ -97,11 +117,11 @@ The [field inventory](../README.md) fixes the tag order and the
 |---|---|---|
 | Edge, Region, SegmentVar, TitleBarVar and ALL, name or prefix, from_index, from_name | ks_edge_*, ks_region_*, ks_segment_var_*, ks_title_bar_var_* | K ordinal and spelling tables |
 | SegmentVar::MAX_INDEX, TitleBarVar::PREFIX, ENV_NAMES, LOCAL_PREFIX, KEYBOARD_BOTTOM | ks_segment_var_max_index, ks_title_bar_var_prefix, ks_style_env_env_names, ks_style_env_local_prefix, ks_style_env_keyboard_bottom | K immutable constants |
-| Rect::new, is_finite, SegmentVar::of, TitleBarVar::of | KsRect, ks_rect_new, ks_rect_is_finite, ks_segment_var_of, ks_title_bar_var_of | K value |
-| Env, default, new and with_{segments,cell_borders,cell_spaces,screen,regions,titlebar_area,insets,viewport} | KsEnv, ks_environment_new, ks_env_publish, ks_env_replace, ks_env_with_* | K snapshot and exclusive payload words, caller retains backing through last read |
+| Rect::new, is_finite, SegmentVar::of, TitleBarVar::of | KsRect, ks_rect_new, ks_rect_is_finite, ks_env_target_side, ks_segment_var_of, ks_title_bar_var_of | K value |
+| Env, default, new and with_{segments,cell_borders,cell_spaces,screen,regions,titlebar_area,insets,viewport} | KsEnv, ks_environment_new, ks_env_project, ks_env_publish, ks_env_replace, ks_env_with_* | K snapshot and exclusive payload words, caller retains backing through last read |
 | Env::{inset,root_inset,local_inset,region_inset,is_finite,segments_consistent,segment,titlebar} | ks_env_* | K selects and validates snapshot data |
-| EnvRefusal::reason, parse, reads_local_region, css, browser_css | ks_env_refusal_reason, ks_env_term, ks_style_env_* | K grammar and output, calc supplies comparison text |
-| link, linked, enable_strict_local_insets | ks_style_env_* | K state transitions, host synchronization and diagnostic delivery |
+| EnvRefusal::reason, parse, reads_local_region, css, browser_css | ks_env_refusal_reason, ks_env_parse_term, ks_env_named_term, ks_style_env_* | K grammar and output, calc supplies comparison text |
+| link, linked, enable_strict_local_insets | ks_env_session, ks_env_notify | K state transitions, host synchronization and diagnostic delivery |
 | uses_env, root_font_readers | ks_env_scan, ks_env_grid_inputs, ks_style_env_uses_env, ks_style_env_root_font_readers | K mask scan, borrowed row and expression projections |
 | COLUMN, ROW, border, space, gap, parse, of | ks_style_cells_*, ks_cells_convert, ks_cells_gap_env | K constants, rounding, numeric parser and row policy |
 | Dimension::spaced | ks_cells_basis, ks_cells_request, ks_cells_evaluate, ks_cells_comparison, ks_dimension_spaced | K sampling and rounding, enclosing Dimension supplies resolution |

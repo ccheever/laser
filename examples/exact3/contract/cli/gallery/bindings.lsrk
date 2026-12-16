@@ -1,0 +1,88 @@
+from "actions.lsrk" import cli_inert_new, cli_inert_stem, cli_inert_declarations
+from "handler.lsrk" import cli_inert_handler
+from "gallery.lsrk" import cli_gallery_unique
+
+pub record CliReservation:
+	index: u32
+	start: u32
+	size: u32
+
+// The syntax projection is shared by all queries. Publish a packed
+// signature table, with one exclusive end per component/property pair.
+@export_abi
+pub fn cli_inert_collect(tree, offsets: Slice[u32], text: Slice[u8], queries: Slice[u32], edit pairs: Slice[u32], edit starts: Slice[u32]) -> i64:
+	if queries.len%2!=0: return -2
+	if starts.len<=queries.len/2: return -1
+	starts[0]=0
+	var pos: u32=0
+	var row: FixedArray[u32, 14]=fixed_new()
+	for i in 0..<(queries.len/2):
+		let n=cli_inert_handler(tree:, offsets:, text:, component: queries[i*2], prop: queries[i*2+1], edit signature: row.as_mut_slice())
+		if n<0 or n>as_i64(pairs.len-pos): return -1
+		for j in 0..<as_u32(n):
+			pairs[pos+j]=row[j]
+		pos+=as_u32(n)
+		starts[i+1]=pos
+	return as_i64(pos)
+
+fn cli_inert_reserve(pairs, starts, order: Slice[u32], taken, n: u32, edit names: Slice[u8], edit ends: Slice[u32], edit ids: Slice[u32], edit reservations: Arena[CliReservation]) -> i64:
+	requires taken<=ends.len
+	requires n<=order.len
+	var pos: u32=0
+	if taken>0: pos=ends[taken-1]
+	if pos>names.len: return -2
+	var stem: FixedArray[u8, 512]=fixed_new()
+	var buffer: FixedArray[u8, 1024]=fixed_new()
+	for i in 1..<starts.len:
+		let index=i-1
+		for j in 0..<n:
+			if order[j]!=index: continue
+			let sig=pairs.tail(starts[index]).take(starts[i]-starts[index])
+			let len=cli_inert_stem(signature: sig,edit dst: stem.as_mut_slice())
+			if len<0: return -2
+			let k=reservations.len
+			let size=cli_gallery_unique(want: stem.as_slice().take(as_u32(len)),names: names.take(pos),ends: ends.take(taken+k),edit dst: buffer.as_mut_slice())
+			if size<0: return -2
+			if size>as_i64(names.len-pos): return -1
+			let width=as_u32(size)
+			if not reservations.push(CliReservation(index: index,start: pos,size: width)): return -3
+			for b in 0..<width:
+				names[pos+b]=buffer[b]
+			pos+=width
+			ends[taken+k]=pos
+			ids[k]=index
+			break
+	return as_i64(pos)
+
+fn cli_inert_render(pairs, starts, order: Slice[u32], names: Slice[u8], reservations: Arena[CliReservation], edit dst: Slice[u8]) -> i64:
+	var buffer: FixedArray[u8, 1024]=fixed_new()
+	var written: u32=0
+	for j in 0..<reservations.len:
+		for i in 0..<reservations.len:
+			let item=reservations.at(i)
+			if item.index!=order[j]: continue
+			let a=starts[item.index]
+			let sig=pairs.tail(a).take(starts[item.index+1]-a)
+			let size=cli_inert_declarations(name: names.tail(item.start).take(item.size),signature: sig,edit dst: buffer.as_mut_slice())
+			if size<0: return -2
+			if size>as_i64(dst.len-written): return -1
+			for b in 0..<as_u32(size):
+				dst[written+b]=buffer[b]
+			written+=as_u32(size)
+			break
+	return (as_i64(reservations.len)<<32)|as_i64(written)
+
+// order is declaration order. Reserve in encounter order, before
+// emitting any declarations. Names includes the caller's taken prefix.
+@export_abi
+pub fn cli_inert_publish(pairs, starts: Slice[u32], taken: u32, edit names: Slice[u8], edit ends: Slice[u32], edit order: Slice[u32], edit ids: Slice[u32], edit dst: Slice[u8]) -> i64:
+	if taken>ends.len: return -2
+	let count=cli_inert_new(data: pairs, starts:, edit order:)
+	if count<0: return count
+	let n=as_u32(count)
+	if n>ends.len-taken or n>ids.len: return -1
+	if n>order.len: return -2
+	var rows: Arena[CliReservation]=arena_new(0)
+	let pos=cli_inert_reserve(pairs:,starts:,order: order.take(n),taken:,n:,edit names:,edit ends:,edit ids:,edit reservations: rows)
+	if pos<0: return pos
+	return cli_inert_render(pairs:,starts:,order: order.take(n),names: names.take(as_u32(pos)),reservations: rows,edit dst:)

@@ -1,11 +1,16 @@
 file	line	was	became	reason
-surface.lsrk	29	>	>=	This return is guarded by ns!=sub. With unequal nanoseconds strict and inclusive comparison have the same truth value.
-surface.lsrk	55	<	<=	The canonical object passed base_accept at line 44 and the array opener was checked at line 51. Each admitted item ends before the required closing bracket. The loop stops at that bracket or returns early on a bad item. Its index cannot equal the document length.
+surface.lsrk	41	>	>=	This return is guarded by ns!=sub. With unequal nanoseconds strict and inclusive comparison have the same truth value.
+surface.lsrk	67	<	<=	The canonical object passed base_accept at line 56 and the array opener was checked at line 63. Each admitted item ends before the required closing bracket. The loop stops at that bracket or returns early on a bad item. Its index cannot equal the document length.
 publication.lsrk	254	n!=32	false	The fixed SHA-256 selector and internal 32-byte digest array guarantee a return value of 32. The user loan is checked separately at line 251.
-surface.lsrk	83	==	<=	An array can open only at depth 3. Its matching close reports depth 2. Shallower or deeper opens return before the close.
-surface.lsrk	47	<	<=	The input is a validated canonical object. The cursor starts after the opening brace and stops at the closing brace. Every accepted member leaves that brace unconsumed.
-surface.lsrk	64	<	<=	After an array in a validated canonical object there is still a comma or the enclosing closing brace. The byte after the bracket is strictly inside the document.
-surface.lsrk	131	<	<=	The error formatter always emits at least the nonempty message and location suffix on success. It can return a negative status but never a zero length.
-surface.lsrk	177	false	true	The step-zero predicate tests only whether the source is recognized. Both literal flags give zero for unrelated sources and a positive code for the two recognized sources.
-surface.lsrk	242	<	<=	Here step is nonzero and ok is false. The formatter returns -1 or a message length biased by four. The zero callback status requires a different step or ok.
+surface.lsrk	95	==	<=	An array can open only at depth 3. Its matching close reports depth 2. Shallower or deeper opens return before the close.
+surface.lsrk	59	<	<=	The input is a validated canonical object. The cursor starts after the opening brace and stops at the closing brace. Every accepted member leaves that brace unconsumed.
+surface.lsrk	76	<	<=	After an array in a validated canonical object there is still a comma or the enclosing closing brace. The byte after the bracket is strictly inside the document.
+surface.lsrk	143	<	<=	The error formatter always emits at least the nonempty message and location suffix on success. It can return a negative status but never a zero length.
+surface.lsrk	189	false	true	The step-zero predicate tests only whether the source is recognized. Both literal flags give zero for unrelated sources and a positive code for the two recognized sources.
+surface.lsrk	254	<	<=	Here step is nonzero and ok is false. The formatter returns -1 or a message length biased by four. The zero callback status requires a different step or ok.
 publish_seams.lsrk	136	!=	==	Only wrote_notfound in the call-local map changes. cli_map_find reads sites and graph_base, then cli_declarations_begin reads only snapshot_input. Neither the map nor that flag escapes. This holds for all declaration stages, including omission and producer errors.
+reach.lsrk	47	16777619	16777613	The multiplier only chooses a starting bucket. Insert and lookup probe every bucket cyclically with the same hash and compare the full name. Buckets do not escape.
+json_view.lsrk	70	ev>=16 or ev==0	ev>=16	The second pull pass follows a syntax refusal. The first pass used the same input and zeroed state and stopped at an error before EOF. Rendering reuses the validated string and number readers, and a short loan returns -1. The repeated pull reaches that error before event zero.
+surface.lsrk	40	>	>=	Time in seconds already differs in this branch. Both comparisons therefore have the same truth value.
+surface.lsrk	76	i<doc.len and doc[i]==44	true	The validated canonical object's array is followed by a comma or the closing brace. Consuming the final brace exits at doc.len instead of stopping at the brace. The cursor is local and both paths emit the same closing brace.
+plan_edit.lsrk	9	true	false	The empty text belongs to the initial view. plan_decode_admitted starts a separate candidate, assigns the entire view on success, and the caller returns -2 on failure before reading any field. The initial lent bit is never read.

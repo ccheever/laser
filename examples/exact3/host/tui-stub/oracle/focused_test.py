@@ -30,4 +30,12 @@ for key in MODULES:
 if name == "reload":
     import reload_units
     data["units"] = reload_units.verify(tmp/"units")
+else:
+    import surface_units
+    data["units"] = surface_units.verify(tmp/"units")
+import unit_samples
+if name == "surface":
+    name = "controllers"
+    data["group"] = name
+data["mutation_samples"] = unit_samples.verify(name, reload_units if name == "reload" else surface_units)
 Path(name,"evidence.json").write_text(json.dumps(data,indent=2)+"\n")

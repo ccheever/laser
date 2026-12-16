@@ -1,0 +1,4 @@
+file	line	was	became	reason
+manifest.lsrk	49	split==xc.len	false	at_prebuilt_xcode returns a positive count only after emitting the digits followed by byte 48 and the zero-initialized NUL slot at pos+1. The count includes both slots. The local search always finds that slot before the end.
+oracle/stages.lsrk	31	false	true	The fixture always passes ten state words and 64 pending bytes. These lengths are the only two refusal conditions in at_prebuilt_hash.
+oracle/stages.lsrk	32	false	true	The fixture always passes ten state words and 64 bytes each for pending and output. These lengths satisfy all three guards in at_prebuilt_key.

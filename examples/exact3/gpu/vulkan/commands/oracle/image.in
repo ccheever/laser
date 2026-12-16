@@ -1,0 +1,96 @@
+use ash::vk;
+use exact_gpu_device::{arena,ByteRange,Format,Frame,Rect,Size};
+use std::cell::RefCell;
+mod resources {
+    use super::*;
+    pub struct Desc{pub size:Size,pub layers:u32,pub format:Format}
+    pub struct Texture{pub desc:Desc,pub raw:Raw,pub levels:u32}
+    pub struct Raw;
+    impl Raw{pub fn allocated(&self){}}
+    include!("range.rs");
+}
+use resources::{Texture,Raw,Desc};
+mod ffi {
+    use super::*;
+    pub type Error=String;
+    #[derive(Default)]
+    pub struct Encoder{pub cx:(),pub log:RefCell<Vec<(usize,vk::BufferImageCopy)>>}
+    impl Encoder{
+        pub fn write_image(&self,slot:usize,_:(),r:vk::BufferImageCopy){self.log.borrow_mut().push((slot,r));}
+    }
+}
+#[derive(Clone,Copy)]
+struct Span{offset:usize,index:usize}
+struct Belt;
+struct Counters;
+#[derive(Default)]
+struct Transfers(Vec<(usize,Vec<u8>)>);
+impl Transfers {
+    fn reserve(&mut self,_:&(),_:&mut Belt,n:usize,align:usize,_:&mut Counters)->Result<Span,String>{
+        let index=self.0.len();
+        self.0.push((align,vec![77;n]));
+        Ok(Span{index,offset:(1<<35)+index*256})
+    }
+    fn write(&mut self,s:Span)->&mut [u8]{&mut self.0[s.index].1}
+    fn buffer(&self,s:Span)->usize{s.index}
+    fn prepare(&mut self,_:Span,_:&ffi::Encoder,_:&mut Counters){}
+}
+#[derive(Default)]
+struct Recorder{transfers:Transfers}
+include!("images.rs");
+fn run(tag:u64,format:Format,w:u32,h:u32,layers:u32,levels:u32,padding:usize){
+    let texture=Texture{raw:Raw,desc:Desc{format,layers,size:Size{width:w,height:h}},levels};
+    let mut recorder=Recorder::default();
+    let enc=ffi::Encoder::default();
+    let mut frame=Frame{commands:vec![],bytes:vec![]};
+    let mut pitch=0;
+    let mut area=Rect{x:0,y:0,width:w,height:h};
+    let mut layer=0;
+    if tag==1{
+        recorder.zero_compressed_image(&enc,&texture,&mut Belt,&mut Counters).unwrap();
+    }else{
+        area.x=4;area.y=8;layer=2;
+        pitch=format.row_bytes(w) as usize+padding;
+        let n=pitch*format.block_rows(h) as usize-padding;
+        frame.bytes=(0..n).map(|i|(i as u8).wrapping_mul(71)).collect();
+        let bytes=ByteRange{offset:0,length:n as u32};
+        let m=if tag==11{0}else{3};
+        recorder.write(&enc,&texture,&area,&bytes,&(pitch as u32),&layer,m,&frame,&mut Belt,&mut Counters).unwrap();
+    }
+    let log=enc.log.borrow();
+    for (i,(align,data)) in recorder.transfers.0.iter().enumerate(){
+        let copies:Vec<_>=log.iter().filter(|(index,_)|*index==i).collect();
+        let r=copies[0].1;
+        let sub=r.image_subresource;
+        for (j,(_,c)) in copies.iter().enumerate(){
+            assert_eq!(c.image_subresource.base_array_layer,layer+j as u32);
+            assert_eq!((c.image_subresource.layer_count,c.image_offset.z,c.buffer_row_length,c.buffer_image_height),(1,0,0,0));
+            assert_eq!(c.buffer_offset,r.buffer_offset);
+        }
+        let mut q=vec![tag,format as u64,w as u64,h as u64,layers as u64,
+            if tag==1{i as u64}else{3},layer as u64,area.x as u64,area.y as u64,pitch as u64,(1<<35)+256*i as u64,frame.bytes.len() as u64];
+        q.resize(24,88);
+        q.extend(frame.bytes.iter().map(|&b|b as u64));
+        q.resize(q.len()+data.len(),99);
+        let mut out=q.clone();
+        out[12..24].copy_from_slice(&[data.len() as u64,*align as u64,r.buffer_offset,
+            sub.aspect_mask.as_raw() as u64,sub.mip_level as u64,sub.base_array_layer as u64,
+            copies.len() as u64,r.image_offset.x as u64,r.image_offset.y as u64,
+            r.image_extent.width as u64,r.image_extent.height as u64,r.image_extent.depth as u64]);
+        for (j,&b) in data.iter().enumerate(){out[24+frame.bytes.len()+j]=b as u64;}
+        compare!(gv_commands_image,q,out,0);
+    }
+}
+#[test]
+fn images(){
+    use Format::*;
+    for f in [Astc4x4Unorm,Astc8x8UnormSrgb,Bc7RgbaUnorm,Bc7RgbaUnormSrgb]{
+        run(1,f,9,5,3,4,0);
+        run(1,f,2,1,0,2,0);
+        run(27,f,8,8,4,4,16);
+    }
+    for f in [Rgba8Unorm,R8Unorm,Rgba16Float,Depth32Float]{
+        run(11,f,2,3,4,1,0);
+        run(27,f,3,2,4,4,8);
+    }
+}

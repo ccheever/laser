@@ -1,0 +1,1 @@
+image_control CompileError { pass: "syntax", id: "syntax-duplicate-attr", message: "attribute `height` appears twice on the same element", span: Span { line: 31, col: 15, end_col: 21, source_id: 0 }, file: None, related: [] }

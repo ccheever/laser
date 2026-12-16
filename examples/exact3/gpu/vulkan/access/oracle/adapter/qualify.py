@@ -1,9 +1,16 @@
 """Preserve every failed target and ignore count. A host failure cannot earn rung 3."""
-import hashlib,os,re,subprocess
+import hashlib,os,platform,re,subprocess
 from pathlib import Path
 from .install import install
 
 def qualify(S,rust):
+    # The pinned crate has a crate-wide cfg excluding macOS. Its stock
+    # test binaries there contain no access code, even with surface-tests.
+    if platform.system()=="Darwin":
+        cfg='#![cfg(any(target_os = "linux", target_os = "android", target_os = "windows"))]'
+        assert cfg in (rust/"gpu/vulkan/src/lib.rs").read_text()
+        return dict(passed=False,commands=[],skipped=["stock","overlay","dependent","frames",
+                    "indirect","surface","traces","seeded_traces"],reason="gpu/vulkan/src/lib.rs excludes macOS")
     tree=install(rust,S)
     env={**os.environ,"GV_ACCESS_LIB":str(S)}
     tests={}
@@ -48,5 +55,7 @@ def qualify(S,rust):
     surface=results.pop()
     case("traces",tree/"gpu","exact-gpu-vulkan","--features","surface-tests","--lib","--","--ignored","--exact","surfaces::validated_surface_barrier_traces")
     traces=results.pop()
-    return dict(traces=traces,surface=surface,test_sources=len(tests),sha256=hashlib.sha256(str(sorted(tests.items())).encode()).hexdigest(),
-                passed=traces["exit"]==0 and traces["passed"]>0 and surface["exit"]==0 and surface["passed"]>0 and all(r["exit"]==0 and r["passed"]>0 for r in results) and len(results[1]["access_tests"])>=6,commands=results)
+    case("seeded_traces",tree/"gpu","exact-gpu-vulkan","--features","surface-tests","--lib","--","--ignored","--exact","surfaces::validated_seeded_surface_barrier_traces")
+    seeded=results.pop()
+    return dict(traces=traces,seeded_traces=seeded,surface=surface,test_sources=len(tests),sha256=hashlib.sha256(str(sorted(tests.items())).encode()).hexdigest(),
+                passed=all(t["exit"]==0 and t["passed"]==1 for t in (traces,seeded)) and surface["exit"]==0 and surface["passed"]>0 and all(r["exit"]==0 and r["passed"]>0 for r in results) and len(results[1]["access_tests"])>=6,commands=results)

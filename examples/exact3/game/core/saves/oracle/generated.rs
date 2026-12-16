@@ -530,7 +530,8 @@ fn main() {
     }
     let mut rng = Rng(SEED);
     let mut done = 0;
-    let mut good = [0u32; 6];
+    let mut good = [0u32; 8];
+    let mut directory=[k::GcParsedEntry::default();100];
     let mut payloads = Rng(SEED + 1);
     let mut rows = [0; 300];
     let mut nodes = [0; 2048];
@@ -565,7 +566,42 @@ fn main() {
                 _ => unreachable!(),
             };
             assert_eq!(id, Sim::identity_of(&b));
+            let hook=k::GcLoadHook{installed:done%5!=0,logic:37,content:91,fault:done%12,..Default::default()};
+            let mode=done%3;
+            let paths=[h.logic^(done as u64%2),h.content];
+            let request=k::gc_saves_select(&hook,&paths,&b,mode).unwrap();
+            assert_eq!((request.code,request.report),(h.code,mode==1));
+            if let Ok(saved)=id {
+                good[7]+=1;
+                let found=hook.installed && paths==[saved.logic,saved.content];
+                assert_eq!((request.path,request.continued),(found as u32,found));
+                assert_eq!((request.logic,request.content),(saved.logic,saved.content));
+                assert_eq!(request.stage,if found || mode!=0 {1}else{2});
+                if request.stage==1 {
+                    let ready=k::gc_saves_prepared(&hook,&request,0,0).unwrap();
+                    assert_eq!(ready.stage,3);
+                    assert_eq!((ready.logic,ready.content),if found && hook.fault!=11 {(37,91)}else{(saved.logic,saved.content)});
+                }
+            } else {assert_eq!((request.stage,request.at),(0,h.at));}
             let p = k::gc_saves_parse(&b, false, &mut rows, &mut nodes).unwrap();
+            let catalog=k::gc_saves_catalog(&b,false,false,false,true,false,
+                &mut rows,&mut nodes,&mut scratch,&mut directory,&[],&mut []).unwrap();
+            assert_eq!(p,catalog);
+            if catalog.code==0 {
+                good[6]+=1;
+                for (i,d) in directory.iter().take((p.columns+p.resources+p.caps) as usize).enumerate() {
+                    let head=rows[i*3] as usize;
+                    let prefix=rows[i*3+2];
+                    assert_eq!((d.body,d.size),(prefix+4,blob(&b,prefix).len() as u32));
+                    if i<(p.columns+p.resources) as usize {
+                        assert_eq!((d.id,d.storage,d.header),(word(&b[head..]),b[head+8] as u32,head as u32+9));
+                        if d.storage==1 {assert_eq!(d.digest,word(&b[head+9..]));}
+                        else {assert_eq!(d.header+d.width,rows[i*3+1]);}
+                    } else {
+                        assert_eq!((d.storage,d.header,d.width),(3,head as u32+4,blob(&b,head as u32).len() as u32));
+                    }
+                }
+            }
             match compact_save(&b) {
                 Ok(bytes) => {
                     rewrite(&b, &p, &rows, &bytes);
@@ -632,6 +668,8 @@ fn main() {
         "inspect_capsule",
         "input",
         "digest",
+        "catalog",
+        "select",
     ]
     .into_iter()
     .zip(good)

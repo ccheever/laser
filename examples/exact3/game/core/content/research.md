@@ -1010,3 +1010,164 @@ digest uses those same files except the post-Cargo receipt writer
 which is never imported or invoked in a fault trial. The current
 checkout matches each replay digest. Changing the committed vectors
 in a separate checkout prevented reuse of the recorded count.
+
+## Independent audit of aa4e82d684
+
+[Observed] The audit used e91e8a5136 with World and the shared Store
+meter from aa4e82d684. Its LSR0102 reported GsPresentWork at lines
+9741 and 4852. The earlier lane change in 72de2976c9 already applied
+with_meter. I now check uniqueness of that record explicitly. I also
+changed the World layout in memory. The helper stopped with
+`Store meter and World disagree on GsPresentWork`. The current join
+has 11,079 lines, one meter declaration and one gd_describe. A
+second projection from the published manifests reproduced its bytes.
+
+[Observed] Stock Rust answered sixteen more cases in edge_command.
+I verified that all non-edge rows and the first 36 edge answers
+stayed byte-identical. With 52 edge payloads, the graph includes an
+enum whose last member refers to node 999 and another with two
+different members for the same tag. The child error names value.far.
+The duplicate-tag bool refusal names value.flag at byte four.
+Seeded changes 201, 202 and 220 through 224 each gave zero in
+optimized native, ASan/UBSan and Pilot. The complete unmutated
+replay passed 578 of 578 and all 231 targeted changes failed.
+The shortened enum table case also failed when bounds8 removed
+the guard for the whole member range.
+
+[Observed] I added an editable loan of GcContentQueued in seeds.lsrk.
+The first test driver reported LSR0107 on take for a row slice and
+LSR1003 for reacquiring write access after the read loan. The working
+test uses a fixed array for the retained rows and checks the prefix
+length before lending them. The Cargo adapter lends the vector once
+for compaction, then truncates it to the returned count. In the
+separate replay the adapted reference reproduced all 519 rows,
+including two resolutions with sharing and five without sharing.
+
+[Observed] The first seed-31 run reported `1 SURVIVED` in seeds.lsrk
+and `2 SURVIVED` in command_value.lsrk. The second swap originally
+never ran with three retained rows. Replacing count-1-j with
+count-1+j now fails on the four-row case with a spare fifth row.
+The invalid diagnostic frame now points to the incomplete second
+node of an eight-word table. It must return GC_CONTENT_NONE even
+when that node's first two words are available. The valid path is
+also tested with exact and one-byte-short output space. Both faults
+failed in all three engines. The guard on the return path at line
+124 is redundant after a successful push and pop. Its argument is
+in mutation-survivors.tsv. The repeat exited 1 for that one equivalent
+change, refused the other 35 and reported zero timeouts. Its fast
+stage rejected 12 root, eight command and ten display edits.
+
+[Observed] The first clone at cc72dea0c8 built both targets. I stopped
+that check after the Wasm build to include the new regressions and
+sample receipts in a fresh clone of 754620623b. The independent build
+with RUST_TREE unset reproduced the joined source and 237,915-byte
+Wasm from that second clone. Both targets approved 2,894 of 5,183
+sites and kept 2,289 residual checks. The eight generated comparisons
+reproduced their previous totals. The offline repository gate passed
+22 budget tests, issue formatting and 2,371 references in 337 LLP
+documents. See REPORT.md for the benchmark and coverage totals.
+
+[Observed] The fresh full check at 754620623b returned zero. The
+working tree remained clean. Its index hash and both compiler binary
+hashes were unchanged. An independent comparison reconstructed all
+102 production and provider files, ten shared modules, the wire writer
+and three History declarations. The resulting source and vector hashes
+match evidence.json. The original four Rust test files were identical
+to the pinned files. All 55 assigned tests reached K. Cargo reached
+60 bindings. The separate harness covered three more, and the union
+was exactly the set of 63 individual bypasses and 63 replacement
+controls. A separate run detected all five substitutions in
+repro/substitute.sh. The combined group ledger contained each of the
+nine assigned paths once, with matching status, kind, rung and line
+count. Each of the four partial files still needs its host interfaces.
+
+## Shared K providers on 9103dc16d5
+
+[Observed] The previous records comparison now passes. The lead's
+oracle/providers.py proceeds to shared/lerp.lsrk and reports a mismatch
+against game/math. Content's projection contains no lerp import. A
+second reconstruction from 110 files, 28 shared modules, the Wire and
+Reads generators and the three History declarations reproduced all
+15,424 lines of the verified join. Both targets approved 4,064 of
+7,513 sites and retained 3,449 checks. The group build with RUST_TREE
+unset reproduced the source, generated Rust ABI and 320,460-byte Wasm.
+
+[Observed] The owner calls the shared maker with its argument state
+and a detached slot. A supplied Blob uses the identity resolver. A
+mismatched digest leaves every observed word unchanged. On success
+the temporary bytes and the input can both be overwritten. The shared
+slot stores the canonical prefix with the value and its borrowed span
+excludes that prefix. An early attempt to call make from within the
+owner failed with LSR0102. A single seal entry handles both variants.
+
+[Observed] The first resource test rejected a valid declaration in all
+three arms. The shared decoder needs a header plus eight words per wire
+byte before it compacts the shape. I increased the bounded work array
+from 128 to 192 words for the longest 19-byte header. The lifecycle
+game's full description export and digest 6494627847387846465 matched.
+The caller identifies the bound list and passes body keys 2 and 3.
+A different list with a matching ID retains its registered operations.
+
+[Observed] The first Style test expected a short u32 to fail at zero.
+Game Data reports the end of the available bytes, so three bytes give
+offset three. The corrected test passed. The seeded corpus compared
+1,000,000 reads, of which 111,111 succeeded, with the original derived
+Rust implementation. Every input also tested replacement of a held
+entry and the exact canonical bytes. Erasing a successful Style answer
+initially went undetected. The frame still ran the same number of
+scopes. Requiring the stock law's one changed output detects that edit.
+
+[Observed] The look error bridge preserves both the formatted text
+and the tagged receipt from the original Fragment. The wire encodes a
+borrowed and owned string under the same tag. The host also checks the
+Rust variants against the recorded arguments. E0751 takes borrowed
+row and owned key, E0754 takes two borrowed type names. E0752 and E0753
+carry pairs of unsigned numbers. A comparison against the earlier
+vector file first reported a difference at line 391, the first added
+look diagnostic. Reharvesting from stock added nine error observations
+and one lifecycle description. Removing only those lines reproduced
+the previous 519 lines byte for byte.
+
+[Observed] The look recorder receives the active flag and actual debug
+fault bits. It examines the prior Look triples in the selected bank
+and suppresses duplicate acquisitions. Only a new triple is appended
+to the mixed dependency list in Rust. The direct import case covers
+outside and active reads, repeated and distinct keys, a short loan,
+no request and MissResource. The bridge currently projects existing
+Look entries on each read. Retaining a shared bank through the frame
+would remove that conversion.
+
+[Observed] A scratch replay run without a pin file passed the intermediate
+589 cases and detected its mutations, then stopped at exact3-pin during
+receipt generation. The clean group check provides both pins before
+compilation. The final replay includes the two additional look tests.
+The first edit of the standalone fast driver had a stray quote after the
+seeds branch. It was corrected before the sweep began.
+
+[Observed] Seed 37 first left three recorder edits undetected. A two-word
+loan failed both the size and divisibility conditions. The new cases
+also pass lengths zero, one, four and five. In particular four words
+expose the change from or to and. I included the same fault in the main
+replay. Repeating the five production files gave 38 refusals, 36 in the
+fast stage. Both remaining edits are equivalent for op 16 as documented
+in mutation-survivors.tsv. Both sweeps exited 1, with no timeouts.
+
+[Observed] The initial fresh clone of d93f22ea6c ran before the sweep
+receipts were committed. After its Rust and K tests the final hash
+verification stopped with FileNotFoundError for oracle/sample-11-inputs.tsv.
+I repeated the whole check with new caches in a clean sparse clone of
+9de89d5fd3 after integrating 31a620780c. The new check passed, including
+the receipt verification and 243 targeted mutations. The compiler and
+checker hashes and the index hash were unchanged across the run. The two
+runs produced identical production K, Rust ABI, Wasm and stock vectors.
+The extra ten answer corruption controls used the first build. They
+all failed the designated observations. The wider provider check still
+stops on the lead's lerp copy. All nine ledger rows and 3,711 newlines
+matched the assigned paths.
+
+[Observed] The closed owner is a separate build. The lifecycle metadata
+and Style constructor and reader execute in the harvested game. Only
+the new Look recorder and Fragment entries have independent Cargo test
+hits. No evidence supports moving a partial row to complete. Nine timed
+pairs for 20,000 content hashes had medians of 6,200,607 ns in Rust and
+7,778,295 ns in K with identical checksums. Peak RSS was 10,752 KiB.

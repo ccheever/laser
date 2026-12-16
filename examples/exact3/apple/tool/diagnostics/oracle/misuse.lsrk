@@ -99,19 +99,20 @@ pub fn test_at_diagnostics_sufficient_limit() -> bool:
 
 pub fn test_at_diagnostics_artifact_boundary() -> bool:
 	facets fuel
+	var st: FixedArray[u32,10]=fixed_new()
 	var d: FixedArray[u8,64]=fixed_new()
 	var r: FixedArray[u8,71]=fixed_new()
 	var size: FixedArray[u64,1]=fixed_new()
-	if at_artifact(root: b"/x", path: b"/y", data: b"", edit display: d.as_mut_slice(), edit revision: r.as_mut_slice(), edit size: size.as_mut_slice())!=2: return false
+	if at_artifact(root: b"/x", path: b"/y", data: b"", edit state: st.as_mut_slice(), edit display: d.as_mut_slice(), edit revision: r.as_mut_slice(), edit size: size.as_mut_slice())!=2: return false
 	if not d.as_slice().eq_at(0,b"/y"): return false
-	if at_artifact(root: b"/xx", path: b"/x", data: b"", edit display: d.as_mut_slice(), edit revision: r.as_mut_slice(), edit size: size.as_mut_slice())!=2: return false
-	if at_artifact(root: b"/x", path: b"/x", data: b"", edit display: d.as_mut_slice(), edit revision: r.as_mut_slice(), edit size: size.as_mut_slice())!=0: return false
-	if at_artifact(root: b"/x", path: b"/x//./abc", data: b"", edit display: d.as_mut_slice(), edit revision: r.as_mut_slice(), edit size: size.as_mut_slice())!=3: return false
+	if at_artifact(root: b"/xx", path: b"/x", data: b"", edit state: st.as_mut_slice(), edit display: d.as_mut_slice(), edit revision: r.as_mut_slice(), edit size: size.as_mut_slice())!=2: return false
+	if at_artifact(root: b"/x", path: b"/x", data: b"", edit state: st.as_mut_slice(), edit display: d.as_mut_slice(), edit revision: r.as_mut_slice(), edit size: size.as_mut_slice())!=0: return false
+	if at_artifact(root: b"/x", path: b"/x//./abc", data: b"", edit state: st.as_mut_slice(), edit display: d.as_mut_slice(), edit revision: r.as_mut_slice(), edit size: size.as_mut_slice())!=3: return false
 	if not d.as_slice().eq_at(0,b"abc"): return false
-	if at_artifact(root: b"/x", path: b"/x/.", data: b"", edit display: d.as_mut_slice(), edit revision: r.as_mut_slice(), edit size: size.as_mut_slice())!=0: return false
-	if at_artifact(root: b"/x", path: b"/x/.log", data: b"", edit display: d.as_mut_slice(), edit revision: r.as_mut_slice(), edit size: size.as_mut_slice())!=4: return false
+	if at_artifact(root: b"/x", path: b"/x/.", data: b"", edit state: st.as_mut_slice(), edit display: d.as_mut_slice(), edit revision: r.as_mut_slice(), edit size: size.as_mut_slice())!=0: return false
+	if at_artifact(root: b"/x", path: b"/x/.log", data: b"", edit state: st.as_mut_slice(), edit display: d.as_mut_slice(), edit revision: r.as_mut_slice(), edit size: size.as_mut_slice())!=4: return false
 	if not d.as_slice().eq_at(0,b".log"): return false
-	if at_artifact(root: b"/x", path: b"/xy", data: b"", edit display: d.as_mut_slice(), edit revision: r.as_mut_slice(), edit size: size.as_mut_slice())!=3: return false
+	if at_artifact(root: b"/x", path: b"/xy", data: b"", edit state: st.as_mut_slice(), edit display: d.as_mut_slice(), edit revision: r.as_mut_slice(), edit size: size.as_mut_slice())!=3: return false
 	return d.as_slice().eq_at(0,b"/xy")
 
 pub fn test_at_diagnostics_constructor() -> bool:
@@ -336,16 +337,17 @@ pub fn test_at_diagnostics_cli_read() -> bool:
 
 pub fn test_at_artifact_credits() -> bool:
 	facets fuel
+	var st: FixedArray[u32,10]=fixed_new()
 	var d: FixedArray[u8,4]=fixed_new()
 	var r: FixedArray[u8,71]=fixed_new()
 	var size: FixedArray[u64,1]=fixed_new()
 	size[0]=99
 	let path=b"/./x//y/\xffz"
-	if at_artifact(root: b"/x/y", path:, data: b"xx", edit display: d.as_mut_slice(), edit revision: r.as_mut_slice(), edit size: size.as_mut_slice().take_mut(0))!=OP_BAD: return false
-	if at_artifact(root: b"/x/y", path:, data: b"xx", edit display: d.as_mut_slice(), edit revision: r.as_mut_slice().take_mut(70), edit size: size.as_mut_slice())!=OP_BAD: return false
-	if at_artifact(root: b"/x/y", path:, data: b"xx", edit display: d.as_mut_slice().take_mut(3), edit revision: r.as_mut_slice(), edit size: size.as_mut_slice())!=OP_BAD: return false
+	if at_artifact(root: b"/x/y", path:, data: b"xx", edit state: st.as_mut_slice(), edit display: d.as_mut_slice(), edit revision: r.as_mut_slice(), edit size: size.as_mut_slice().take_mut(0))!=OP_BAD: return false
+	if at_artifact(root: b"/x/y", path:, data: b"xx", edit state: st.as_mut_slice(), edit display: d.as_mut_slice(), edit revision: r.as_mut_slice().take_mut(70), edit size: size.as_mut_slice())!=OP_BAD: return false
+	if at_artifact(root: b"/x/y", path:, data: b"xx", edit state: st.as_mut_slice(), edit display: d.as_mut_slice().take_mut(3), edit revision: r.as_mut_slice(), edit size: size.as_mut_slice())!=OP_BAD: return false
 	if size[0]!=99: return false
-	if at_artifact(root: b"/x/y", path:, data: b"xx", edit display: d.as_mut_slice(), edit revision: r.as_mut_slice(), edit size: size.as_mut_slice())!=4: return false
+	if at_artifact(root: b"/x/y", path:, data: b"xx", edit state: st.as_mut_slice(), edit display: d.as_mut_slice(), edit revision: r.as_mut_slice(), edit size: size.as_mut_slice())!=4: return false
 	return size[0]==2 and d.as_slice().eq_at(0,b"\xef\xbf\xbdz")
 
 pub fn test_at_command_credits() -> bool:
@@ -381,11 +383,61 @@ pub fn test_at_failure_list_endpoints() -> bool:
 	r[0]=4294967297
 	return at_failure_list(tag: 2, bytes: b"a", rows: r.as_slice(), render: true, edit d: d.as_mut_slice())==OP_BAD
 
-pub fn test_at_artifact_limit() -> bool:
-	var d: FixedArray[u8,64]=fixed_new()
-	if at_artifact_credit(size: 4294967295, edit d: d.as_mut_slice())!=1: return false
-	let refusal=b"artifact exceeds the 4294967295-byte digest limit"
-	if at_artifact_credit(size: 4294967296, edit d: d.as_mut_slice())!=refusal.len: return false
-	if base_compare(a: d.as_slice().take(refusal.len), b: refusal)!=0: return false
-	if at_artifact_credit(size: 4294967297, edit d: d.as_mut_slice().take_mut(refusal.len-1))!=OP_BAD: return false
-	return at_artifact_credit(size: 4294967297, edit d: d.as_mut_slice().take_mut(refusal.len))==refusal.len
+// Streaming SHA-256: known digests, every way to cut one message, and
+// both sides of each guard of at_digest_step and at_artifact.
+fn at_digest_hex(data: Slice[u8], piece: u32, edit r: Slice[u8]) -> u64:
+	facets fuel
+	var st: FixedArray[u32,10]=fixed_new()
+	var d: FixedArray[u8,8]=fixed_new()
+	var size: FixedArray[u64,1]=fixed_new()
+	var at: u32=0
+	while piece>0 and data.len-at>=piece:
+		if at_digest_step(edit state: st.as_mut_slice(), s: data.tail(at).take(piece))!=0: return 0xffffffffffffffff
+		at+=piece
+	if at_artifact(root: b"/x", path: b"/x/a", data: data.tail(at), edit state: st.as_mut_slice(), edit display: d.as_mut_slice(), edit revision: r, edit size: size.as_mut_slice())!=1: return 0xffffffffffffffff
+	return size[0]
+
+pub fn test_at_digest_known() -> bool:
+	facets fuel
+	var r: FixedArray[u8,71]=fixed_new()
+	if at_digest_hex(data: b"", piece: 0, edit r: r.as_mut_slice())!=0: return false
+	if not r.as_slice().eq_at(0,b"sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"): return false
+	if at_digest_hex(data: b"abc", piece: 0, edit r: r.as_mut_slice())!=3: return false
+	return r.as_slice().eq_at(0,b"sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+
+pub fn test_at_digest_pieces() -> bool:
+	facets fuel
+	var data: FixedArray[u8,200]=fixed_new()
+	for i in 0..<200:
+		data[i]=as_u8((i*37+11)&255)
+	var whole: FixedArray[u8,71]=fixed_new()
+	var cut: FixedArray[u8,71]=fixed_new()
+	for n in 0..<201:
+		let m=data.as_slice().take(n)
+		if at_digest_hex(data: m, piece: 0, edit r: whole.as_mut_slice())!=as_u64(n): return false
+		for k in 1..<4:
+			if at_digest_hex(data: m, piece: 64*k, edit r: cut.as_mut_slice())!=as_u64(n): return false
+			if base_compare(a: whole.as_slice(), b: cut.as_slice())!=0: return false
+	return true
+
+pub fn test_at_digest_guards() -> bool:
+	facets fuel
+	var st: FixedArray[u32,11]=fixed_new()
+	var block: FixedArray[u8,65]=fixed_new()
+	var d: FixedArray[u8,8]=fixed_new()
+	var r: FixedArray[u8,71]=fixed_new()
+	var size: FixedArray[u64,1]=fixed_new()
+	if at_digest_step(edit state: st.as_mut_slice().take_mut(9), s: block.as_slice().take(64))!=OP_BAD: return false
+	if at_digest_step(edit state: st.as_mut_slice(), s: block.as_slice().take(64))!=OP_BAD: return false
+	if at_digest_step(edit state: st.as_mut_slice().take_mut(10), s: block.as_slice().take(63))!=OP_BAD: return false
+	if at_digest_step(edit state: st.as_mut_slice().take_mut(10), s: block.as_slice())!=OP_BAD: return false
+	if st[8]!=0: return false
+	if at_digest_step(edit state: st.as_mut_slice().take_mut(10), s: block.as_slice().take(0))!=0: return false
+	if at_digest_step(edit state: st.as_mut_slice().take_mut(10), s: block.as_slice().take(64))!=0 or st[8]!=64: return false
+	st[8]=0xffffffc0
+	if at_digest_step(edit state: st.as_mut_slice().take_mut(10), s: block.as_slice().take(64))!=0 or st[8]!=0 or st[9]!=1: return false
+	if at_artifact(root: b"/x", path: b"/x/a", data: b"", edit state: st.as_mut_slice().take_mut(9), edit display: d.as_mut_slice(), edit revision: r.as_mut_slice(), edit size: size.as_mut_slice())!=OP_BAD: return false
+	if at_artifact(root: b"/x", path: b"/x/a", data: b"", edit state: st.as_mut_slice(), edit display: d.as_mut_slice(), edit revision: r.as_mut_slice(), edit size: size.as_mut_slice())!=OP_BAD: return false
+	if at_artifact(root: b"/x", path: b"/x/a", data: b"", edit state: st.as_mut_slice().take_mut(10), edit display: d.as_mut_slice(), edit revision: r.as_mut_slice().take_mut(70), edit size: size.as_mut_slice())!=OP_BAD: return false
+	if at_artifact(root: b"/x", path: b"/x/a", data: b"", edit state: st.as_mut_slice().take_mut(10), edit display: d.as_mut_slice(), edit revision: r.as_mut_slice(), edit size: size.as_mut_slice())!=1: return false
+	return size[0]==4294967296

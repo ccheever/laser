@@ -49,9 +49,26 @@ The entry points are ./check.sh and ./check.sh bench. Only executed
 checks in evidence.json count. Test harness and adapter code are
 scaffolding and receive no port credit.
 
+The [dev interface](dev/README.md) lists the owners of the terminal,
+watch, preview server, command and device selection state. Run python3 -B oracle/coverage.py to
+refresh the ledger from group sheets after a merge. This also uses
+the joined test outcomes recorded in evidence.json. Group-only runs
+cannot confirm cases that exercise more than one handler.
+
+Run ./check.sh join for the shared declarations and both target
+builds. [Current target evidence](joined-targets.json) contains the
+source list, commands and verification counts. The separate
+joined.json stores the last full group sweep at its own compiler pin.
+Run ./check.sh k for the group replays and ./check.sh all for the
+complete differential run and unmodified Cargo suites.
+
 ## Implemented sections
 
-The [feedback group](feedback/README.md) owns redaction and URL filtering.
+The [feedback group](feedback/README.md) owns the session ledger, audit,
+configuration, redaction, payload construction, consent policy,
+submission, receipt updates and host operation order. The Rust host
+retains OS handles and projects typed values. See the group study
+for the Contract parser dependency and remaining conversion costs.
 
 The [launch group](launch/README.md) controls startup, sibling tools, static web
 and the resident session. Launch adapters live in the scratch binary. The
@@ -141,19 +158,22 @@ Rust in its adapter subdirectory, including probes.
 
 | Directory | Harness lines | Adapter lines |
 |---|---:|---:|
-| Root | 1,683 | 319 |
+| Root | 1,898 | 319 |
 | parse | 1,495 | 352 |
-| catalog | 1,193 | 276 |
+| catalog | 1,508 | 297 |
 | fix | 4,244 | 1,256 |
-| admission | 5,051 | 1,412 |
+| admission | 5,575 | 1,392 |
 | release | 5,125 | 1,426 |
-| process | 1,710 | 710 |
+| process | 1,774 | 733 |
 | launch | 1,329 | 543 |
-| feedback | 1,513 | 579 |
+| feedback | 6,030 | 2,853 |
+| dev | 4,521 | 2,117 |
 | Shared tests and driver | 1,190 | 0 |
 
 The module
 schema provider supplies another 313 lines of borrowed adapter code.
 The delivery provider supplies 78 lines for the typed site loan.
+The Apple device provider supplies four unchanged Rust fragments
+totaling 435 lines before selection in the temporary join.
 These counts exclude generated bindings and
 vectors. None of this scaffolding earns source credit.

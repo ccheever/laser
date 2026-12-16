@@ -479,6 +479,30 @@ fn compare_messages(m: &[u64], b: &[u8], warnings: &[contract_lower::LowerError]
         at = m[at] as usize;
     }
     assert_eq!(at, 0);
+    compare_emit(m, b, warnings);
+}
+
+// The flattened delivery through the shared cl_emit_warnings agrees with
+// Rust and with the list it reads: one root span row, so every origin is 0.
+fn compare_emit(m: &[u64], b: &[u8], warnings: &[contract_lower::LowerError]) {
+    let n = warnings.len();
+    let (mut sites, mut words, mut text) = (vec![0; 1 + 4 * n], vec![0; 9 * n], vec![0; b.len() + 64 * n]);
+    assert_eq!(
+        k::cl_termination_emit(m, b, &[0; 6], &mut sites, &mut words, &mut text).unwrap(),
+        0
+    );
+    assert_eq!(sites[0] as usize, n);
+    let mut at = m[53] as usize;
+    for (i, w) in warnings.iter().enumerate() {
+        let (s, d) = (&sites[1 + 4 * i..5 + 4 * i], &words[9 * i..9 * i + 9]);
+        let r = m[at + 1] as usize;
+        let handler = if m[r + 1] == 3 { m[r + 3] } else { 0 };
+        assert_eq!(s[..3].iter().map(|&x| x as u64).collect::<Vec<_>>(), [m[r + 1], m[r + 2], handler]);
+        assert_eq!(w.id.as_bytes(), &text[d[0] as usize..d[1] as usize]);
+        assert_eq!(w.message.as_bytes(), &text[d[2] as usize..d[3] as usize]);
+        assert_eq!((s[3], &d[4..]), (0, &[0u32; 5][..]));
+        at = m[at] as usize;
+    }
 }
 
 // The first plans of the same sequence, recorded with Rust's answers in

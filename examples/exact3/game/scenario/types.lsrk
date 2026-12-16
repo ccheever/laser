@@ -1,43 +1,43 @@
 // Operations on these private values stay inside the source join.
-record ScRect:
+pub record ScRect:
 	left: f32
 	top: f32
 	right: f32
 	bottom: f32
 
-record ScWork:
+pub record ScWork:
 	written: u64
 	propagated: u64
 	copied: u64
 	uploaded: u64
 
-record ScTickSample:
+pub record ScTickSample:
 	tick: u64
 	work: ScWork
 
-record ScTextPair:
+pub record ScTextPair:
 	caption: u64
 	seen: u64
 
-record ScVerdict:
+pub record ScVerdict:
 	position: u64
 	status: u32
 	text: ScTextPair
 
-record ScInsets:
+pub record ScInsets:
 	top: u32
 	right: u32
 	bottom: u32
 	left: u32
 
-record ScScreen:
+pub record ScScreen:
 	id: u32
 	width: u32
 	height: u32
 	scale: u32
 	safe: ScInsets
 
-record ScOperands:
+pub record ScOperands:
 	a: u64
 	b: u64
 	c: u64
@@ -47,8 +47,40 @@ record ScOperands:
 	g: u64
 	h: u64
 
-record ScAuthored:
+pub record ScAuthored:
 	tag: u32
 	key_end: u32
 	blob_end: u32
 	args: ScOperands
+
+pub record ScBox:
+	x: u32
+	y: u32
+	width: u32
+	height: u32
+
+pub record ScAnchor:
+	name: u32
+	bytes: u64
+	rect: ScBox
+
+pub record ScStored:
+	line: ScAuthored
+	begin: u64
+	key_end: u64
+	end: u64
+
+pub record ScPinFacts:
+	position: u64
+	tick: u64
+	world: u64
+	emitted: u64
+
+pub record ScDriveItem:
+	op: u32
+	ticks: u64
+	inputs: u64
+
+pub record ScSource:
+	begin: u64
+	end: u64

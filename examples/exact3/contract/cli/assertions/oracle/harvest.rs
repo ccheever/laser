@@ -27,6 +27,7 @@ fn hex(bytes: &[u8]) -> String {
 }
 
 fn main() {
+    if std::env::args().nth(1).as_deref()==Some("links") {link_growth(); return;}
     if std::env::args().nth(1).as_deref()==Some("generated") {
         let count=std::env::args().nth(2).unwrap().parse().unwrap();
         SKIP.store(std::env::args().nth(3).unwrap_or_default().parse().unwrap_or(0),std::sync::atomic::Ordering::Relaxed);

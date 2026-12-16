@@ -1,0 +1,53 @@
+// Requests are terminated UTF-8 words. The host may consume the exact
+// returned prefix only on success. Inputs do not borrow output storage.
+fn at_forms_valid(s: Slice[u8]) -> bool:
+	facets fuel
+	return s.len!=0 and at_devices_arg(s)
+
+fn at_forms_sources(words: Slice[u8], edit d: Slice[u8], p: u32) -> u32:
+	facets fuel
+	var at: u32=0
+	for i in 0..<words.len:
+		if words[i]==0:
+			if not at_forms_valid(words.take(i).tail(at)): return at_devices_bad
+			at=i+1
+	if at==0 or at!=words.len: return at_devices_bad
+	return at_devices_put(edit d:, p:, s: words)
+
+@export_abi
+pub fn at_forms_bar_swift(sdk: Slice[u8], arm: bool, output,defines,files: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets fuel
+	if not at_forms_valid(sdk) or not at_forms_valid(output): return at_devices_bad
+	var p=at_devices_args(pattern: b"--sdk\x00iphonesimulator\x00swiftc\x00-parse-as-library\x00-swift-version\x005\x00-sdk\x00\x01\x00-target\x00", a: sdk, b: b"", c: b"", e: b"", edit d:)
+	if arm: p=at_devices_put(edit d:, p:, s: b"arm64")
+	else: p=at_devices_put(edit d:, p:, s: b"x86_64")
+	p=at_devices_put(edit d:, p:, s: b"-apple-ios17.0-simulator\x00-framework\x00UIKit\x00-framework\x00Foundation\x00")
+	var at: u32=0
+	for i in 0..<defines.len:
+		if defines[i]!=0: continue
+		if not at_forms_valid(defines.take(i).tail(at)): return at_devices_bad
+		p=at_devices_put(edit d:, p:, s: b"-D\x00")
+		p=at_devices_put(edit d:, p:, s: defines.take(i+1).tail(at))
+		at=i+1
+	if at!=defines.len: return at_devices_bad
+	p=at_forms_sources(words: files, edit d:, p:)
+	p=at_devices_put(edit d:, p:, s: b"-o\x00")
+	p=at_devices_put(edit d:, p:, s: output)
+	return at_devices_put(edit d:, p:, s: b"\x00")
+
+@export_abi
+pub fn at_forms_bar_product(root: Slice[u8], index: u32, edit d: Slice[u8]) -> u32:
+	facets fuel
+	if index>1 or not at_forms_valid(root): return at_devices_bad
+	var p=at_devices_put(edit d:, p: 0, s: b"true\x00")
+	if index==0: p=at_devices_put(edit d:, p:, s: b"false\x00")
+	else: p=at_devices_put(edit d:, p:, s: b"true\x00")
+	p=at_devices_put(edit d:, p:, s: b"false\x00test-identifiers\x00")
+	p=at_devices_put(edit d:, p:, s: root)
+	return at_devices_put(edit d:, p:, s: b"/apple/tool/tests/test_identifiers/app.contract\x00")
+
+@export_abi
+pub fn at_forms_bar_spawn(id,bin: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets fuel
+	if not at_forms_valid(id) or not at_forms_valid(bin): return at_devices_bad
+	return at_devices_args(pattern: b"simctl\x00spawn\x00\x01\x00\x02\x00", a: id, b: bin, c: b"", e: b"", edit d:)

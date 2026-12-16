@@ -1,4 +1,174 @@
 file	line	class	was	became	result	source
+dtcg/class.lsrk	5	1	mode	false	refused	if mode:
+dtcg/class.lsrk	5	1	mode	true	refused	if mode:
+dtcg/class.lsrk	6	1	forma_dt_mode(s:)==2	true	refused	if forma_dt_mode(s:)==2: return 1
+dtcg/class.lsrk	6	1	forma_dt_mode(s:)==2	false	refused	if forma_dt_mode(s:)==2: return 1
+dtcg/class.lsrk	6	1	==	!=	refused	if forma_dt_mode(s:)==2: return 1
+dtcg/class.lsrk	6	3	2	3	refused	if forma_dt_mode(s:)==2: return 1
+dtcg/class.lsrk	6	3	1	2	refused	if forma_dt_mode(s:)==2: return 1
+dtcg/class.lsrk	6	3	2	1	refused	if forma_dt_mode(s:)==2: return 1
+dtcg/class.lsrk	6	3	1	0	refused	if forma_dt_mode(s:)==2: return 1
+dtcg/class.lsrk	7	3	0	1	refused	return 0
+dtcg/colour.lsrk	2	1	>	>=	refused	if pos>dst.len: return FORMA_SHORT
+dtcg/colour.lsrk	3	1	s.read_u32_le(at)==6	true	refused	if s.read_u32_le(at)==6:
+dtcg/colour.lsrk	4	1	"s.read_u32_le(at+4)!=at+12 or not s.eq_at(at+8,b""none"")"	true	refused	"if s.read_u32_le(at+4)!=at+12 or not s.eq_at(at+8,b""none""): return 0"
+dtcg/colour.lsrk	4	1	"s.read_u32_le(at+4)!=at+12 or not s.eq_at(at+8,b""none"")"	false	refused	"if s.read_u32_le(at+4)!=at+12 or not s.eq_at(at+8,b""none""): return 0"
+dtcg/colour.lsrk	4	1	!=	==	refused	"if s.read_u32_le(at+4)!=at+12 or not s.eq_at(at+8,b""none""): return 0"
+dtcg/colour.lsrk	6	1	not forma_dt_numeric(s:,at:)	false	refused	if not forma_dt_numeric(s:,at:): return 0
+dtcg/colour.lsrk	7	1	false	true	refused	let n=base_display(bits: f64_to_bits(forma_dt_qty(s:,at:)),single: false,json: false,edit dst: dst.tail_mut(pos))
+dtcg/colour.lsrk	7	1	false	true	refused	let n=base_display(bits: f64_to_bits(forma_dt_qty(s:,at:)),single: false,json: false,edit dst: dst.tail_mut(pos))
+dtcg/colour.lsrk	17	1	start==0 or items==0 or s.read_u32_le(items)!=1	true	refused	if start==0 or items==0 or s.read_u32_le(items)!=1: return 0
+dtcg/colour.lsrk	20	1	"plan_semantics_words(s: space,words: b""oklch oklab lab lch hsl hwb"",fold: false)!=PLAN_NONE"	false	refused	"if plan_semantics_words(s: space,words: b""oklch oklab lab lch hsl hwb"",fold: false)!=PLAN_NONE:"
+dtcg/colour.lsrk	20	1	false	true	refused	"if plan_semantics_words(s: space,words: b""oklch oklab lab lch hsl hwb"",fold: false)!=PLAN_NONE:"
+dtcg/colour.lsrk	23	1	false	true	refused	"else if plan_semantics_words(s: space,words: b""srgb srgb-linear display-p3 a98-rgb prophoto-rgb rec2020 xyz-d50 xyz-d65"",fold: false)!=PLAN_NONE:"
+dtcg/colour.lsrk	23	1	"plan_semantics_words(s: space,words: b""srgb srgb-linear display-p3 a98-rgb prophoto-rgb rec2020 xyz-d50 xyz-d65"",fold: false)!=PLAN_NONE"	true	refused	"else if plan_semantics_words(s: space,words: b""srgb srgb-linear display-p3 a98-rgb prophoto-rgb rec2020 xyz-d50 xyz-d65"",fold: false)!=PLAN_NONE:"
+dtcg/colour.lsrk	30	1	!=	==	refused	"if cur!=items+8: p=forma_add(edit dst:,pos: p,s: b"" "")"
+dtcg/colour.lsrk	32	1	==	!=	refused	if p==0 or p==FORMA_SHORT: return p
+dtcg/colour.lsrk	32	1	or	and	refused	if p==0 or p==FORMA_SHORT: return p
+dtcg/colour.lsrk	32	1	p==0 or p==FORMA_SHORT	true	refused	if p==0 or p==FORMA_SHORT: return p
+dtcg/colour.lsrk	34	1	alpha!=0	true	refused	if alpha!=0:
+dtcg/colour.lsrk	38	1	==	!=	refused	if p==FORMA_SHORT: return p
+dtcg/colour.lsrk	43	1	tag==6	true	refused	if tag==6:
+dtcg/colour.lsrk	43	1	tag==6	false	refused	if tag==6:
+dtcg/colour.lsrk	44	1	hex	false	refused	if hex: return 0
+dtcg/colour.lsrk	46	1	==	!=	refused	if n==FORMA_SHORT: return n
+dtcg/colour.lsrk	48	1	tag!=3	true	refused	if tag!=3: return 0
+dtcg/colour.lsrk	50	1	not forma_dt_numeric(s:,at: alpha) or forma_dt_qty(s:,at: alpha)>=1.0	false	refused	if not forma_dt_numeric(s:,at: alpha) or forma_dt_qty(s:,at: alpha)>=1.0: alpha=0
+dtcg/colour.lsrk	50	1	not forma_dt_numeric(s:,at: alpha) or forma_dt_qty(s:,at: alpha)>=1.0	true	refused	if not forma_dt_numeric(s:,at: alpha) or forma_dt_qty(s:,at: alpha)>=1.0: alpha=0
+dtcg/colour.lsrk	50	1	>=	>	refused	if not forma_dt_numeric(s:,at: alpha) or forma_dt_qty(s:,at: alpha)>=1.0: alpha=0
+dtcg/colour.lsrk	53	1	start==0	false	refused	if start==0: return 0
+dtcg/colour.lsrk	55	1	!=	==	refused	if alpha!=0 and n!=7: return 0
+dtcg/colour.lsrk	55	1	!=	==	refused	if alpha!=0 and n!=7: return 0
+dtcg/colour.lsrk	57	1	==	!=	refused	if p==FORMA_SHORT: return p
+dtcg/colour.lsrk	57	1	p==FORMA_SHORT	true	refused	if p==FORMA_SHORT: return p
+dtcg/colour.lsrk	58	1	==	!=	refused	if alpha==0: return p+1
+dtcg/colour.lsrk	58	1	alpha==0	false	refused	if alpha==0: return p+1
+dtcg/colour.lsrk	59	1	<	<=	refused	if dst.len-p<2: return FORMA_SHORT
+dtcg/colour.lsrk	59	1	dst.len-p<2	false	refused	if dst.len-p<2: return FORMA_SHORT
+dtcg/colour.lsrk	59	1	dst.len-p<2	true	refused	if dst.len-p<2: return FORMA_SHORT
+dtcg/colour.lsrk	62	1	x>0.0	false	refused	if x>0.0: a=as_u32(f64_to_i32_sat(f64_round(x*255.0)))
+dtcg/colour.lsrk	62	1	>	>=	SURVIVED	if x>0.0: a=as_u32(f64_to_i32_sat(f64_round(x*255.0)))
+dtcg/colour.lsrk	62	1	x>0.0	true	refused	if x>0.0: a=as_u32(f64_to_i32_sat(f64_round(x*255.0)))
+dtcg/deref.lsrk	9	1	or	and	refused	while l!=0 or r!=0:
+dtcg/deref.lsrk	9	1	!=	==	refused	while l!=0 or r!=0:
+dtcg/deref.lsrk	9	1	!=	==	refused	while l!=0 or r!=0:
+dtcg/deref.lsrk	11	1	!=	==	refused	"if r!=0 and tree.read_u32_le(r+4)-r==12 and tree.eq_at(r+8,b""$ref""):"
+dtcg/deref.lsrk	11	1	and	or	refused	"if r!=0 and tree.read_u32_le(r+4)-r==12 and tree.eq_at(r+8,b""$ref""):"
+dtcg/deref.lsrk	11	1	"r!=0 and tree.read_u32_le(r+4)-r==12 and tree.eq_at(r+8,b""$ref"")"	true	refused	"if r!=0 and tree.read_u32_le(r+4)-r==12 and tree.eq_at(r+8,b""$ref""):"
+dtcg/deref.lsrk	11	1	"r!=0 and tree.read_u32_le(r+4)-r==12 and tree.eq_at(r+8,b""$ref"")"	false	refused	"if r!=0 and tree.read_u32_le(r+4)-r==12 and tree.eq_at(r+8,b""$ref""):"
+dtcg/deref.lsrk	16	1	choice!=1	true	refused	if choice!=1: l=forma_dt_advance(s: tree,group: left,entry: tree.read_u32_le(l+4))
+dtcg/deref.lsrk	16	1	choice!=1	false	refused	if choice!=1: l=forma_dt_advance(s: tree,group: left,entry: tree.read_u32_le(l+4))
+dtcg/deref.lsrk	23	1	p==FORMA_SHORT	false	refused	if p==FORMA_SHORT: return p
+dtcg/deref.lsrk	23	1	==	!=	refused	if p==FORMA_SHORT: return p
+dtcg/deref.lsrk	23	1	p==FORMA_SHORT	true	refused	if p==FORMA_SHORT: return p
+dtcg/deref.lsrk	24	1	==	!=	refused	if forma_write(edit dst: tree,pos: h,v: p)==FORMA_SHORT: return FORMA_SHORT
+dtcg/deref.lsrk	24	1	forma_write(edit dst: tree,pos: h,v: p)==FORMA_SHORT	false	refused	if forma_write(edit dst: tree,pos: h,v: p)==FORMA_SHORT: return FORMA_SHORT
+dtcg/deref.lsrk	36	1	true	false	refused	while true:
+dtcg/deref.lsrk	37	1	>	>=	refused	"if n>32: return forma_dt_why(forma_add(edit dst: err,pos: 0,s: b""references nest too deep""))"
+dtcg/deref.lsrk	37	1	n>32	false	refused	"if n>32: return forma_dt_why(forma_add(edit dst: err,pos: 0,s: b""references nest too deep""))"
+dtcg/deref.lsrk	38	1	forma_spend(edit state: budget,amount: 1)!=0	true	refused	if forma_spend(edit state: budget,amount: 1)!=0: return forma_dt_over(budget:,edit err:)
+dtcg/deref.lsrk	38	1	forma_spend(edit state: budget,amount: 1)!=0	false	refused	if forma_spend(edit state: budget,amount: 1)!=0: return forma_dt_over(budget:,edit err:)
+dtcg/deref.lsrk	40	1	or	and	refused	if r==0 or tree.read_u32_le(r)!=6:
+dtcg/deref.lsrk	40	1	==	!=	refused	if r==0 or tree.read_u32_le(r)!=6:
+dtcg/deref.lsrk	40	1	!=	==	refused	if r==0 or tree.read_u32_le(r)!=6:
+dtcg/deref.lsrk	40	1	r==0 or tree.read_u32_le(r)!=6	false	refused	if r==0 or tree.read_u32_le(r)!=6:
+dtcg/deref.lsrk	41	1	false	true	refused	if forma_spend(edit state: budget,amount: forma_dt_size(s: tree,at: found,members: false))!=0: return forma_dt_over(budget:,edit err:)
+dtcg/deref.lsrk	41	1	forma_spend(edit state: budget,amount: forma_dt_size(s: tree,at: found,members: false))!=0	false	refused	if forma_spend(edit state: budget,amount: forma_dt_size(s: tree,at: found,members: false))!=0: return forma_dt_over(budget:,edit err:)
+dtcg/deref.lsrk	43	1	!=	==	refused	"if forma_dt_get(s: tree,at: found,key: b""sources"")!=0:"
+dtcg/deref.lsrk	43	1	"forma_dt_get(s: tree,at: found,key: b""sources"")!=0"	false	refused	"if forma_dt_get(s: tree,at: found,key: b""sources"")!=0:"
+dtcg/deref.lsrk	43	1	"forma_dt_get(s: tree,at: found,key: b""sources"")!=0"	true	refused	"if forma_dt_get(s: tree,at: found,key: b""sources"")!=0:"
+dtcg/deref.lsrk	45	1	!=	==	refused	if forma_spend(edit state: budget,amount: 1)!=0: return forma_dt_over(budget:,edit err:)
+dtcg/deref.lsrk	45	1	forma_spend(edit state: budget,amount: 1)!=0	false	refused	if forma_spend(edit state: budget,amount: 1)!=0: return forma_dt_over(budget:,edit err:)
+dtcg/deref.lsrk	50	1	==	!=	refused	if k==FORMA_DT_SHORT or (k>>32)==1: return k
+dtcg/deref.lsrk	50	1	k==FORMA_DT_SHORT or (k>>32)==1	true	refused	if k==FORMA_DT_SHORT or (k>>32)==1: return k
+dtcg/deref.lsrk	54	1	n!=0	false	refused	while n!=0:
+dtcg/deref.lsrk	56	1	chain[n+1]!=0	true	refused	if chain[n+1]!=0: owner=chain[n+1]
+dtcg/deref.lsrk	56	1	!=	==	refused	if chain[n+1]!=0: owner=chain[n+1]
+dtcg/deref.lsrk	57	1	==	!=	refused	if tree.read_u32_le(found)==3:
+dtcg/deref.lsrk	60	1	tree.read_u32_le(tree.read_u32_le(first+4)+4)==tree.read_u32_le(over+4)	false	refused	if tree.read_u32_le(tree.read_u32_le(first+4)+4)==tree.read_u32_le(over+4): continue
+dtcg/deref.lsrk	60	1	tree.read_u32_le(tree.read_u32_le(first+4)+4)==tree.read_u32_le(over+4)	true	refused	if tree.read_u32_le(tree.read_u32_le(first+4)+4)==tree.read_u32_le(over+4): continue
+dtcg/deref.lsrk	62	1	found==FORMA_SHORT	true	refused	if found==FORMA_SHORT: return FORMA_DT_SHORT
+dtcg/deref.lsrk	62	1	==	!=	refused	if found==FORMA_SHORT: return FORMA_DT_SHORT
+dtcg/documents.lsrk	6	1	i!=0	false	refused	while i!=0:
+dtcg/documents.lsrk	6	1	!=	==	refused	while i!=0:
+dtcg/documents.lsrk	7	1	s[i-1]==sep	true	refused	if s[i-1]==sep: return i
+dtcg/documents.lsrk	13	1	>	>=	refused	"if s.len>5 and forma_vword(s: s.tail(s.len-5),word: b"".json""): return s.len-5"
+dtcg/documents.lsrk	13	1	"s.len>5 and forma_vword(s: s.tail(s.len-5),word: b"".json"")"	false	refused	"if s.len>5 and forma_vword(s: s.tail(s.len-5),word: b"".json""): return s.len-5"
+dtcg/documents.lsrk	13	1	and	or	refused	"if s.len>5 and forma_vword(s: s.tail(s.len-5),word: b"".json""): return s.len-5"
+dtcg/documents.lsrk	20	1	"forma_vword(s: word,word: b""light"")"	false	refused	"if forma_vword(s: word,word: b""light""): return 1"
+dtcg/documents.lsrk	20	1	"forma_vword(s: word,word: b""light"")"	true	refused	"if forma_vword(s: word,word: b""light""): return 1"
+dtcg/documents.lsrk	21	1	"forma_vword(s: word,word: b""dark"")"	true	refused	"if forma_vword(s: word,word: b""dark""): return 2"
+dtcg/documents.lsrk	32	1	base>1	false	refused	if base>1:
+dtcg/documents.lsrk	34	1	==	!=	refused	if p==FORMA_SHORT: return FORMA_DT_SHORT
+dtcg/documents.lsrk	34	1	p==FORMA_SHORT	true	refused	if p==FORMA_SHORT: return FORMA_DT_SHORT
+dtcg/documents.lsrk	36	1	<	<=	refused	for j in 0..<p:
+dtcg/documents.lsrk	37	1	dst[j]==47	true	refused	if dst[j]==47: parts+=1
+dtcg/documents.lsrk	37	1	dst[j]==47	false	refused	if dst[j]==47: parts+=1
+dtcg/documents.lsrk	37	1	==	!=	refused	if dst[j]==47: parts+=1
+dtcg/documents.lsrk	43	1	or	and	refused	"if seg.len==0 or forma_equal(a: seg,b: b"".""): continue"
+dtcg/documents.lsrk	43	1	==	!=	refused	"if seg.len==0 or forma_equal(a: seg,b: b"".""): continue"
+dtcg/documents.lsrk	43	1	"seg.len==0 or forma_equal(a: seg,b: b""."")"	true	refused	"if seg.len==0 or forma_equal(a: seg,b: b"".""): continue"
+dtcg/documents.lsrk	44	1	"forma_equal(a: seg,b: b"".."")"	true	refused	"if forma_equal(a: seg,b: b""..""):"
+dtcg/documents.lsrk	45	1	==	!=	refused	if parts==0:
+dtcg/documents.lsrk	51	1	!=	==	refused	if p!=0: p-=1
+dtcg/documents.lsrk	51	1	p!=0	true	refused	if p!=0: p-=1
+dtcg/documents.lsrk	51	1	p!=0	false	refused	if p!=0: p-=1
+dtcg/documents.lsrk	53	1	parts!=0	false	refused	"if parts!=0: p=forma_add(edit dst:,pos: p,s: b""/"")"
+dtcg/documents.lsrk	55	1	p==FORMA_SHORT	false	refused	if p==FORMA_SHORT: return FORMA_DT_SHORT
+dtcg/documents.lsrk	55	1	p==FORMA_SHORT	true	refused	if p==FORMA_SHORT: return FORMA_DT_SHORT
+dtcg/documents.lsrk	63	1	or	and	refused	"if h==r.len or r.len-h<7 or not r.eq_at(h,b""#/sets/""): return 0"
+dtcg/documents.lsrk	63	1	<	<=	refused	"if h==r.len or r.len-h<7 or not r.eq_at(h,b""#/sets/""): return 0"
+dtcg/documents.lsrk	63	1	not	(removed)	refused	"if h==r.len or r.len-h<7 or not r.eq_at(h,b""#/sets/""): return 0"
+dtcg/documents.lsrk	63	1	==	!=	refused	"if h==r.len or r.len-h<7 or not r.eq_at(h,b""#/sets/""): return 0"
+dtcg/documents.lsrk	64	1	forma_find(s: r,start: h+7,byte: 47)!=r.len	true	refused	if forma_find(s: r,start: h+7,byte: 47)!=r.len: return 0
+dtcg/documents.lsrk	65	1	h==0	true	refused	if h==0:
+dtcg/documents.lsrk	65	1	h==0	false	refused	if h==0:
+dtcg/documents.lsrk	69	1	==	!=	refused	if k==FORMA_DT_SHORT: return FORMA_SHORT
+dtcg/documents.lsrk	70	1	(k>>32)!=0 or not forma_equal(a: top,b: tmp.take(as_u32(k)))	false	refused	if (k>>32)!=0 or not forma_equal(a: top,b: tmp.take(as_u32(k))): return 0
+dtcg/documents.lsrk	70	1	or	and	refused	if (k>>32)!=0 or not forma_equal(a: top,b: tmp.take(as_u32(k))): return 0
+dtcg/documents.lsrk	70	1	(k>>32)!=0 or not forma_equal(a: top,b: tmp.take(as_u32(k)))	true	refused	if (k>>32)!=0 or not forma_equal(a: top,b: tmp.take(as_u32(k))): return 0
+dtcg/documents.lsrk	73	1	==	!=	refused	if n==FORMA_SHORT: return n
+dtcg/documents.lsrk	73	1	n==FORMA_SHORT	true	refused	if n==FORMA_SHORT: return n
+dtcg/expand.lsrk	5	1	<	<=	refused	for i in 0..<rows[0]:
+dtcg/expand.lsrk	6	1	rows[i+1]==node	true	refused	if rows[i+1]==node: return true
+dtcg/expand.lsrk	10	1	r==0	true	refused	if r==0: return true
+dtcg/expand.lsrk	15	1	n==FORMA_SHORT	false	refused	if n==FORMA_SHORT: return false
+dtcg/expand.lsrk	16	1	n==0	true	refused	if n==0: return true
+dtcg/expand.lsrk	19	1	==	!=	refused	if node==0 or forma_dt_reached(rows:,node:): return true
+dtcg/expand.lsrk	19	1	node==0 or forma_dt_reached(rows:,node:)	true	refused	if node==0 or forma_dt_reached(rows:,node:): return true
+dtcg/expand.lsrk	19	1	true	false	refused	if node==0 or forma_dt_reached(rows:,node:): return true
+dtcg/expand.lsrk	21	1	false	true	refused	if i>=rows.len: return false
+dtcg/expand.lsrk	21	1	i>=rows.len	false	refused	if i>=rows.len: return false
+dtcg/expand.lsrk	21	1	>=	>	refused	if i>=rows.len: return false
+dtcg/expand.lsrk	24	1	true	false	refused	return true
+dtcg/expand.lsrk	36	1	<	<=	refused	for i in 0..<len:
+dtcg/expand.lsrk	41	1	<	<=	refused	if i<m: v=s[g+4+i]
+dtcg/expand.lsrk	43	1	false	true	refused	if u!=v: return false
+dtcg/expand.lsrk	43	1	u!=v	false	refused	if u!=v: return false
+dtcg/expand.lsrk	44	1	true	false	refused	return true
+dtcg/expand.lsrk	55	1	true	false	refused	while true:
+dtcg/expand.lsrk	56	1	node!=0	false	refused	if node!=0:
+dtcg/expand.lsrk	57	1	b>96	true	refused	"if b>96: return forma_dt_why(forma_add(edit dst: err,pos: 0,s: b""sets nest too deep""))"
+dtcg/expand.lsrk	57	1	>	>=	refused	"if b>96: return forma_dt_why(forma_add(edit dst: err,pos: 0,s: b""sets nest too deep""))"
+dtcg/expand.lsrk	58	1	forma_spend(edit state: budget,amount: 1)!=0	false	refused	if forma_spend(edit state: budget,amount: 1)!=0: return forma_dt_over(budget:,edit err:)
+dtcg/expand.lsrk	60	1	r!=0	false	refused	if r!=0:
+dtcg/expand.lsrk	60	1	!=	==	refused	if r!=0:
+dtcg/expand.lsrk	62	1	<	<=	refused	while i<b:
+dtcg/expand.lsrk	62	1	i<b	false	refused	while i<b:
+dtcg/expand.lsrk	63	1	chain[i+1]!=0 and forma_dt_same_ref(s: tree,a: here,b: r,x: chain[i],y: chain[i+1])	true	refused	if chain[i+1]!=0 and forma_dt_same_ref(s: tree,a: here,b: r,x: chain[i],y: chain[i+1]):
+dtcg/expand.lsrk	68	1	not forma_dt_mark(s: tree,top:,doc: here,r:,edit rows:,edit file:,edit tmp:,edit err:)	true	refused	if not forma_dt_mark(s: tree,top:,doc: here,r:,edit rows:,edit file:,edit tmp:,edit err:): return FORMA_DT_SHORT
+dtcg/expand.lsrk	70	1	==	!=	refused	if k==FORMA_DT_SHORT or (k>>32)==1: return k
+dtcg/expand.lsrk	70	1	k==FORMA_DT_SHORT or (k>>32)==1	true	refused	if k==FORMA_DT_SHORT or (k>>32)==1: return k
+dtcg/expand.lsrk	70	1	or	and	refused	if k==FORMA_DT_SHORT or (k>>32)==1: return k
+dtcg/expand.lsrk	70	1	k==FORMA_DT_SHORT or (k>>32)==1	false	refused	if k==FORMA_DT_SHORT or (k>>32)==1: return k
+dtcg/expand.lsrk	76	1	sources!=0 and tree.read_u32_le(sources)==1	true	refused	if sources!=0 and tree.read_u32_le(sources)==1:
+dtcg/expand.lsrk	76	1	==	!=	refused	if sources!=0 and tree.read_u32_le(sources)==1:
+dtcg/expand.lsrk	88	1	==	!=	refused	if batch==FORMA_DT_SHORT or (batch>>32)==1: return batch
+dtcg/expand.lsrk	88	1	batch==FORMA_DT_SHORT or (batch>>32)==1	false	refused	if batch==FORMA_DT_SHORT or (batch>>32)==1: return batch
+dtcg/expand.lsrk	89	1	b==0	false	refused	if b==0: return as_u64(dst.read_u32_le(FORMA_DT_FREE))
+dtcg/expand.lsrk	89	1	==	!=	refused	if b==0: return as_u64(dst.read_u32_le(FORMA_DT_FREE))
+dtcg/expand.lsrk	89	1	b==0	true	refused	if b==0: return as_u64(dst.read_u32_le(FORMA_DT_FREE))
+dtcg/expand.lsrk	91	1	node==0	false	refused	if node==0:
 dtcg/extend.lsrk	15	1	kind==0	false	refused	"if kind==0: p=forma_add(edit dst: err,pos: p,s: b""a cycle of "")"
 dtcg/extend.lsrk	15	1	kind==0	true	refused	"if kind==0: p=forma_add(edit dst: err,pos: p,s: b""a cycle of "")"
 dtcg/extend.lsrk	17	1	step==0	false	refused	"if step==0: p=forma_add(edit dst: err,pos: p,s: b""$extends"")"
@@ -39,6 +209,246 @@ dtcg/extend.lsrk	78	1	p==FORMA_SHORT	false	refused	if p==FORMA_SHORT: return FOR
 dtcg/extend.lsrk	78	1	p==FORMA_SHORT	true	refused	if p==FORMA_SHORT: return FORMA_DT_SHORT
 dtcg/extend.lsrk	79	1	p==0	false	refused	if p==0: return forma_dt_over(budget:,edit err:)
 dtcg/extend.lsrk	79	1	p==0	true	refused	if p==0: return forma_dt_over(budget:,edit err:)
+dtcg/family.lsrk	9	1	false	true	refused	if c==FORMA_SHORT: return false
+dtcg/family.lsrk	10	1	==	!=	refused	if base_control(c) or (not css and (c==34 or c==92)): return false
+dtcg/family.lsrk	10	1	base_control(c) or (not css and (c==34 or c==92))	true	refused	if base_control(c) or (not css and (c==34 or c==92)): return false
+dtcg/family.lsrk	10	1	or	and	refused	if base_control(c) or (not css and (c==34 or c==92)): return false
+dtcg/family.lsrk	16	1	true	false	refused	var head=true
+dtcg/family.lsrk	21	1	==	!=	refused	if c==FORMA_SHORT: return false
+dtcg/family.lsrk	21	1	c==FORMA_SHORT	true	refused	if c==FORMA_SHORT: return false
+dtcg/family.lsrk	21	1	c==FORMA_SHORT	false	SURVIVED	if c==FORMA_SHORT: return false
+dtcg/family.lsrk	22	1	==	!=	refused	if c==32:
+dtcg/family.lsrk	22	1	c==32	true	refused	if c==32:
+dtcg/family.lsrk	23	1	false	true	refused	if head: return false
+dtcg/family.lsrk	23	1	head	false	refused	if head: return false
+dtcg/family.lsrk	26	1	and	or	refused	if head and c>=48 and c<=57: return false
+dtcg/family.lsrk	26	1	head and c>=48 and c<=57	true	refused	if head and c>=48 and c<=57: return false
+dtcg/family.lsrk	26	1	and	or	refused	if head and c>=48 and c<=57: return false
+dtcg/family.lsrk	26	1	false	true	refused	if head and c>=48 and c<=57: return false
+dtcg/family.lsrk	26	1	>=	>	refused	if head and c>=48 and c<=57: return false
+dtcg/family.lsrk	27	1	and	or	refused	if c!=45 and c!=95 and not base_alphanumeric(c): return false
+dtcg/family.lsrk	27	1	!=	==	refused	if c!=45 and c!=95 and not base_alphanumeric(c): return false
+dtcg/family.lsrk	27	1	c!=45 and c!=95 and not base_alphanumeric(c)	true	refused	if c!=45 and c!=95 and not base_alphanumeric(c): return false
+dtcg/family.lsrk	27	1	c!=45 and c!=95 and not base_alphanumeric(c)	false	refused	if c!=45 and c!=95 and not base_alphanumeric(c): return false
+dtcg/family.lsrk	28	1	false	true	refused	head=false
+dtcg/family.lsrk	30	1	not	(removed)	refused	return not head
+dtcg/family.lsrk	37	1	css or forma_dt_bare(s: name)	false	refused	if css or forma_dt_bare(s: name): return forma_add(edit dst:,pos:,s: name)
+dtcg/family.lsrk	45	1	and	or	refused	"if tag!=1 and tag!=6: return forma_dt_invalid(s:,at:,why: b""is no family"",edit stack:,edit err:)"
+dtcg/family.lsrk	45	1	!=	==	refused	"if tag!=1 and tag!=6: return forma_dt_invalid(s:,at:,why: b""is no family"",edit stack:,edit err:)"
+dtcg/family.lsrk	46	1	==	!=	refused	let list=tag==1
+dtcg/family.lsrk	47	1	and	or	refused	"let css=not list and forma_equal(a: ty,b: b""fontFamilies"")"
+dtcg/family.lsrk	47	1	not	(removed)	refused	"let css=not list and forma_equal(a: ty,b: b""fontFamilies"")"
+dtcg/family.lsrk	49	1	list	true	refused	if list: i+=8
+dtcg/family.lsrk	49	1	list	false	refused	if list: i+=8
+dtcg/family.lsrk	50	1	false	true	refused	var missing=false
+dtcg/family.lsrk	52	1	<	<=	refused	while i<s.read_u32_le(at+4):
+dtcg/family.lsrk	54	1	true	false	refused	if s.read_u32_le(i)!=6: missing=true
+dtcg/family.lsrk	54	1	!=	==	refused	if s.read_u32_le(i)!=6: missing=true
+dtcg/family.lsrk	56	1	not forma_dt_held(s: s.tail(i+8).take(end-i-8),css:)	false	refused	if not forma_dt_held(s: s.tail(i+8).take(end-i-8),css:):
+dtcg/family.lsrk	56	1	not	(removed)	refused	if not forma_dt_held(s: s.tail(i+8).take(end-i-8),css:):
+dtcg/family.lsrk	58	1	p!=pos	true	refused	"if p!=pos: p=forma_add(edit dst:,pos: p,s: b"", "")"
+dtcg/family.lsrk	58	1	!=	==	refused	"if p!=pos: p=forma_add(edit dst:,pos: p,s: b"", "")"
+dtcg/family.lsrk	61	1	missing	true	refused	"if missing: return forma_dt_invalid(s:,at:,why: b""is no list of family names"",edit stack:,edit err:)"
+dtcg/figma.lsrk	28	1	group!=1	false	refused	if group!=1: return group==2
+dtcg/figma.lsrk	30	1	mode!=1	true	refused	if mode!=1: return mode==2
+dtcg/figma.lsrk	30	1	mode!=1	false	refused	if mode!=1: return mode==2
+dtcg/figma.lsrk	31	1	>	>=	refused	return rows[a]>rows[b]
+dtcg/figma.lsrk	36	1	<	<=	refused	while i<n/2:
+dtcg/figma.lsrk	38	1	child+1<n and forma_dt_later(s:,rows:,a: rows[child+1],b: rows[child])	false	refused	if child+1<n and forma_dt_later(s:,rows:,a: rows[child+1],b: rows[child]): child+=1
+dtcg/figma.lsrk	38	1	<	<=	refused	if child+1<n and forma_dt_later(s:,rows:,a: rows[child+1],b: rows[child]): child+=1
+dtcg/figma.lsrk	38	1	and	or	refused	if child+1<n and forma_dt_later(s:,rows:,a: rows[child+1],b: rows[child]): child+=1
+dtcg/figma.lsrk	39	1	not	(removed)	refused	if not forma_dt_later(s:,rows:,a: rows[child],b: rows[i]): break
+dtcg/figma.lsrk	49	1	false	true	refused	if rows.len/10<n: return false
+dtcg/figma.lsrk	49	1	rows.len/10<n	true	refused	if rows.len/10<n: return false
+dtcg/figma.lsrk	55	1	j!=0	false	refused	while j!=0:
+dtcg/figma.lsrk	65	1	true	false	refused	return true
+dtcg/figma.lsrk	69	1	>	>=	refused	if len>err.len or err.len-len<2 or file.len>err.len-len-2: return FORMA_DT_SHORT
+dtcg/figma.lsrk	69	1	len>err.len or err.len-len<2 or file.len>err.len-len-2	false	refused	if len>err.len or err.len-len<2 or file.len>err.len-len-2: return FORMA_DT_SHORT
+dtcg/figma.lsrk	69	1	<	<=	refused	if len>err.len or err.len-len<2 or file.len>err.len-len-2: return FORMA_DT_SHORT
+dtcg/figma.lsrk	69	1	or	and	refused	if len>err.len or err.len-len<2 or file.len>err.len-len-2: return FORMA_DT_SHORT
+dtcg/figma.lsrk	71	1	i!=0	false	refused	while i!=0:
+dtcg/figma.lsrk	79	1	forma_add(edit dst: file,pos: 0,s: tree.tail(name).take(len))==FORMA_SHORT	true	refused	if forma_add(edit dst: file,pos: 0,s: tree.tail(name).take(len))==FORMA_SHORT: return FORMA_DT_SHORT
+dtcg/figma.lsrk	83	1	==	!=	refused	if (k>>32)==1: return forma_dt_qualify(file: file.take(len),len: as_u32(k),edit err:)
+dtcg/figma.lsrk	83	1	(k>>32)==1	false	refused	if (k>>32)==1: return forma_dt_qualify(file: file.take(len),len: as_u32(k),edit err:)
+dtcg/figma.lsrk	88	1	==	!=	refused	if rank==0: return forma_dt_scope(edit dst:,tag: 0,first: 0,second: 0)
+dtcg/figma.lsrk	88	1	rank==0	true	refused	if rank==0: return forma_dt_scope(edit dst:,tag: 0,first: 0,second: 0)
+dtcg/figma.lsrk	96	1	not forma_dt_order(s: tree,edit rows:)	false	refused	if not forma_dt_order(s: tree,edit rows:): return FORMA_DT_SHORT
+dtcg/figma.lsrk	96	1	not	(removed)	refused	if not forma_dt_order(s: tree,edit rows:): return FORMA_DT_SHORT
+dtcg/figma.lsrk	99	1	<	<=	refused	while i<n:
+dtcg/figma.lsrk	99	1	i<n	false	refused	while i<n:
+dtcg/figma.lsrk	102	1	<	<=	refused	while j<n and forma_dt_collection(s: tree,rows:,a: first,b: rows[j])==1: j+=1
+dtcg/figma.lsrk	102	1	and	or	refused	while j<n and forma_dt_collection(s: tree,rows:,a: first,b: rows[j])==1: j+=1
+dtcg/figma.lsrk	104	1	!=	==	refused	if rows[first+1]!=0 and j-i>1:
+dtcg/figma.lsrk	104	1	rows[first+1]!=0 and j-i>1	true	refused	if rows[first+1]!=0 and j-i>1:
+dtcg/figma.lsrk	104	1	and	or	refused	if rows[first+1]!=0 and j-i>1:
+dtcg/figma.lsrk	106	1	j-i==2	false	refused	if j-i==2:
+dtcg/figma.lsrk	119	1	==	!=	refused	if scopes==0: return FORMA_DT_SHORT
+dtcg/figma.lsrk	124	1	==	!=	refused	if k==FORMA_DT_SHORT or (k>>32)==1: return k
+dtcg/figma.lsrk	124	1	k==FORMA_DT_SHORT or (k>>32)==1	false	refused	if k==FORMA_DT_SHORT or (k>>32)==1: return k
+dtcg/figma.lsrk	130	1	rows[at+5]!=rank	false	refused	if rows[at+5]!=rank: continue
+dtcg/figma.lsrk	130	1	rows[at+5]!=rank	true	refused	if rows[at+5]!=rank: continue
+dtcg/figma.lsrk	131	1	not	(removed)	refused	if not forma_dt_layer(edit dst:,begin: rows[at+7],end: rows[at+8],scopes: rows[at+6],reason: 0): return FORMA_DT_SHORT
+dtcg/figma.lsrk	131	1	not forma_dt_layer(edit dst:,begin: rows[at+7],end: rows[at+8],scopes: rows[at+6],reason: 0)	false	refused	if not forma_dt_layer(edit dst:,begin: rows[at+7],end: rows[at+8],scopes: rows[at+6],reason: 0): return FORMA_DT_SHORT
+dtcg/files.lsrk	12	1	tree.len<4 or count>(tree.len-4)/8	true	refused	if tree.len<4 or count>(tree.len-4)/8: return FORMA_DT_SHORT
+dtcg/files.lsrk	12	1	>	>=	refused	if tree.len<4 or count>(tree.len-4)/8: return FORMA_DT_SHORT
+dtcg/files.lsrk	12	1	or	and	refused	if tree.len<4 or count>(tree.len-4)/8: return FORMA_DT_SHORT
+dtcg/files.lsrk	12	1	<	<=	refused	if tree.len<4 or count>(tree.len-4)/8: return FORMA_DT_SHORT
+dtcg/files.lsrk	16	1	<	<=	refused	for j in 0..<count:
+dtcg/files.lsrk	22	1	n==FORMA_SHORT	false	refused	if n==FORMA_SHORT: return FORMA_DT_SHORT
+dtcg/files.lsrk	22	1	==	!=	refused	if n==FORMA_SHORT: return FORMA_DT_SHORT
+dtcg/files.lsrk	23	1	!=	==	refused	if json.read_u32_le(0)!=0: return forma_dt_reason(file: name,reason: json.take(n).tail(4),edit err:)
+dtcg/files.lsrk	28	1	p==FORMA_SHORT	true	refused	if p==FORMA_SHORT: return FORMA_DT_SHORT
+dtcg/files.lsrk	28	1	p==FORMA_SHORT	false	refused	if p==FORMA_SHORT: return FORMA_DT_SHORT
+dtcg/files.lsrk	37	1	==	!=	refused	if s.read_u32_le(name)==path.len and s.eq_at(name+4,path): return doc
+dtcg/files.lsrk	37	1	s.read_u32_le(name)==path.len and s.eq_at(name+4,path)	false	refused	if s.read_u32_le(name)==path.len and s.eq_at(name+4,path): return doc
+dtcg/files.lsrk	37	1	s.read_u32_le(name)==path.len and s.eq_at(name+4,path)	true	refused	if s.read_u32_le(name)==path.len and s.eq_at(name+4,path): return doc
+dtcg/files.lsrk	37	1	and	or	refused	if s.read_u32_le(name)==path.len and s.eq_at(name+4,path): return doc
+dtcg/files.lsrk	42	1	file	false	refused	"if file: p=forma_add(edit dst: err,pos: p,s: b""no file `"")"
+dtcg/files.lsrk	45	1	file	false	refused	"if file: p=forma_add(edit dst: err,pos: p,s: b""` among the sources"")"
+dtcg/files.lsrk	55	1	i<path.len	false	refused	while i<path.len:
+dtcg/files.lsrk	55	1	<	<=	refused	while i<path.len:
+dtcg/files.lsrk	56	1	path[i]!=47	false	refused	if path[i]!=47: return 0
+dtcg/files.lsrk	56	1	!=	==	refused	if path[i]!=47: return 0
+dtcg/files.lsrk	59	1	n==FORMA_SHORT	false	refused	if n==FORMA_SHORT: return n
+dtcg/files.lsrk	59	1	==	!=	refused	if n==FORMA_SHORT: return n
+dtcg/files.lsrk	59	1	n==FORMA_SHORT	true	refused	if n==FORMA_SHORT: return n
+dtcg/files.lsrk	60	1	s.read_u32_le(at)==1	false	refused	if s.read_u32_le(at)==1: at=forma_dt_index(s:,at:,key: tmp.take(n))
+dtcg/files.lsrk	60	1	s.read_u32_le(at)==1	true	refused	if s.read_u32_le(at)==1: at=forma_dt_index(s:,at:,key: tmp.take(n))
+dtcg/files.lsrk	62	1	==	!=	refused	if at==0: return 0
+dtcg/files.lsrk	69	1	h!=0	true	refused	if h!=0:
+dtcg/files.lsrk	69	1	h!=0	false	refused	if h!=0:
+dtcg/files.lsrk	73	1	or	and	refused	if path==FORMA_DT_SHORT or (path>>32)==1: return path
+dtcg/files.lsrk	75	1	target==0	true	refused	if target==0: return forma_dt_absent(s: tmp.take(as_u32(path)),file: true,edit err:)
+dtcg/files.lsrk	75	1	true	false	refused	if target==0: return forma_dt_absent(s: tmp.take(as_u32(path)),file: true,edit err:)
+dtcg/files.lsrk	77	1	<	<=	refused	if h<r.len:
+dtcg/files.lsrk	77	1	h<r.len	true	refused	if h<r.len:
+dtcg/files.lsrk	79	1	node==FORMA_SHORT	true	refused	if node==FORMA_SHORT: return FORMA_DT_SHORT
+dtcg/files.lsrk	79	1	==	!=	refused	if node==FORMA_SHORT: return FORMA_DT_SHORT
+dtcg/files.lsrk	79	1	node==FORMA_SHORT	false	refused	if node==FORMA_SHORT: return FORMA_DT_SHORT
+dtcg/files.lsrk	80	1	node==0	false	refused	if node==0: return forma_dt_absent(s: r,file: false,edit err:)
+dtcg/files.lsrk	80	1	false	true	refused	if node==0: return forma_dt_absent(s: r,file: false,edit err:)
+dtcg/files.lsrk	80	1	==	!=	refused	if node==0: return forma_dt_absent(s: r,file: false,edit err:)
+dtcg/files.lsrk	80	1	node==0	true	refused	if node==0: return forma_dt_absent(s: r,file: false,edit err:)
+dtcg/kinds.lsrk	10	1	n==FORMA_SHORT	true	refused	if n==FORMA_SHORT: return FORMA_DT_SHORT
+dtcg/kinds.lsrk	10	1	n==FORMA_SHORT	false	refused	if n==FORMA_SHORT: return FORMA_DT_SHORT
+dtcg/kinds.lsrk	12	1	cursor==answers.len	true	refused	if cursor==answers.len: return FORMA_DT_REQUEST+as_u64(n-1)
+dtcg/kinds.lsrk	15	1	size==0	false	refused	if size==0: continue
+dtcg/kinds.lsrk	15	1	==	!=	refused	if size==0: continue
+dtcg/kinds.lsrk	15	1	size==0	true	refused	if size==0: continue
+dtcg/kinds.lsrk	23	1	!=	==	refused	"if s.read_u32_le(at)!=3: return forma_dt_invalid(s:,at:,why: b""is no shadow"",edit stack:,edit err: msg)"
+dtcg/kinds.lsrk	23	1	s.read_u32_le(at)!=3	false	refused	"if s.read_u32_le(at)!=3: return forma_dt_invalid(s:,at:,why: b""is no shadow"",edit stack:,edit err: msg)"
+dtcg/kinds.lsrk	27	1	==	!=	refused	"if (inset!=0 and s.read_u32_le(inset)==8) or forma_equal(a: s.tail(ty).take(forma_dt_len(s:,start: ty)),b: b""innerShadow""):"
+dtcg/kinds.lsrk	27	1	!=	==	refused	"if (inset!=0 and s.read_u32_le(inset)==8) or forma_equal(a: s.tail(ty).take(forma_dt_len(s:,start: ty)),b: b""innerShadow""):"
+dtcg/kinds.lsrk	27	1	or	and	refused	"if (inset!=0 and s.read_u32_le(inset)==8) or forma_equal(a: s.tail(ty).take(forma_dt_len(s:,start: ty)),b: b""innerShadow""):"
+dtcg/kinds.lsrk	36	1	n==0 and i==0	true	refused	"if n==0 and i==0: n=forma_dt_get(s:,at:,key: b""x"")"
+dtcg/kinds.lsrk	36	1	n==0 and i==0	false	refused	"if n==0 and i==0: n=forma_dt_get(s:,at:,key: b""x"")"
+dtcg/kinds.lsrk	36	1	==	!=	refused	"if n==0 and i==0: n=forma_dt_get(s:,at:,key: b""x"")"
+dtcg/kinds.lsrk	37	1	==	!=	refused	"if n==0 and i==1: n=forma_dt_get(s:,at:,key: b""y"")"
+dtcg/kinds.lsrk	37	1	n==0 and i==1	false	refused	"if n==0 and i==1: n=forma_dt_get(s:,at:,key: b""y"")"
+dtcg/kinds.lsrk	38	1	==	!=	refused	if n==0:
+dtcg/kinds.lsrk	39	1	i==3	true	refused	if i==3: break
+dtcg/kinds.lsrk	55	1	colour	true	refused	if colour: return forma_dt_colour(s:,answers:,at:,pos:,edit cursor:,edit msg:,edit dst:)
+dtcg/kinds.lsrk	57	1	kind==1	false	refused	if kind==1: return forma_dt_length(s:,at:,pos:,edit stack:,edit err: msg,edit dst:)
+dtcg/kinds.lsrk	58	1	kind==2	true	refused	if kind==2: return forma_dt_number(s:,ty:,at:,pos:,edit stack:,edit err: msg,edit dst:)
+dtcg/kinds.lsrk	59	1	kind==5	false	refused	if kind==5: return forma_dt_elapsed(s:,at:,pos:,edit stack:,edit err: msg,edit dst:)
+dtcg/kinds.lsrk	59	1	==	!=	refused	if kind==5: return forma_dt_elapsed(s:,at:,pos:,edit stack:,edit err: msg,edit dst:)
+dtcg/kinds.lsrk	60	1	kind==6	false	refused	if kind==6: return forma_dt_curve(s:,at:,pos:,edit stack:,edit err: msg,edit dst:)
+dtcg/kinds.lsrk	61	1	kind==7	false	refused	if kind==7: return forma_dt_type_text(s:,at:,pos:,edit stack:,edit err: msg,edit dst:)
+dtcg/kinds.lsrk	61	1	kind==7	true	refused	if kind==7: return forma_dt_type_text(s:,at:,pos:,edit stack:,edit err: msg,edit dst:)
+dtcg/kinds.lsrk	62	1	kind==8	false	refused	if kind==8: return forma_dt_family(s:,ty:,at:,pos:,edit stack:,edit err: msg,edit dst:)
+dtcg/kinds.lsrk	62	1	==	!=	refused	if kind==8: return forma_dt_family(s:,ty:,at:,pos:,edit stack:,edit err: msg,edit dst:)
+dtcg/kinds.lsrk	63	1	==	!=	refused	if kind==3:
+dtcg/kinds.lsrk	63	1	kind==3	false	refused	if kind==3:
+dtcg/kinds.lsrk	64	1	s.read_u32_le(at)!=1	true	refused	if s.read_u32_le(at)!=1: return forma_dt_shadow(s:,answers:,at:,pos:,edit cursor:,edit stack:,edit msg:,edit dst:)
+dtcg/kinds.lsrk	68	1	i!=at+8	true	refused	"if i!=at+8: p=forma_add(edit dst:,pos: p,s: b"", "")"
+dtcg/kinds.lsrk	70	1	>=	>	refused	if k>=FORMA_DT_SHORT: return k
+dtcg/kinds.lsrk	70	1	k>=FORMA_DT_SHORT	false	refused	if k>=FORMA_DT_SHORT: return k
+dtcg/kinds.lsrk	83	1	pos==FORMA_SHORT	false	refused	if pos==FORMA_SHORT: return pos
+dtcg/kinds.lsrk	83	1	pos==FORMA_SHORT	true	refused	if pos==FORMA_SHORT: return pos
+dtcg/kinds.lsrk	83	1	==	!=	refused	if pos==FORMA_SHORT: return pos
+dtcg/kinds.lsrk	85	1	==	!=	refused	if k==FORMA_DT_SHORT or (k>>32)==0: return as_u32(k)
+dtcg/kinds.lsrk	85	1	or	and	refused	if k==FORMA_DT_SHORT or (k>>32)==0: return as_u32(k)
+dtcg/kinds.lsrk	85	1	k==FORMA_DT_SHORT or (k>>32)==0	false	refused	if k==FORMA_DT_SHORT or (k>>32)==0: return as_u32(k)
+dtcg/layers.lsrk	25	1	size>dst.len-p	true	refused	if size>dst.len-p: return 0
+dtcg/layers.lsrk	27	1	<	<=	refused	for i in p..<end: dst[i]=0
+dtcg/layers.lsrk	36	1	axis	false	refused	if axis: b=forma_dt_segment(s:,axis: true,edit dst:,pos: a)
+dtcg/layers.lsrk	38	1	b==FORMA_SHORT	false	refused	if b==FORMA_SHORT: return 0
+dtcg/layers.lsrk	45	1	a==0	true	refused	if a==0: return 0
+dtcg/layers.lsrk	46	1	b==0	true	refused	if b==0: return 2
+dtcg/layers.lsrk	57	1	next==0	true	refused	if next==0:
+dtcg/layers.lsrk	75	1	==	!=	refused	if cmp==1: return true
+dtcg/layers.lsrk	76	1	==	!=	refused	if sorted and cmp==0: break
+dtcg/layers.lsrk	80	1	false	true	refused	if p==0: return false
+dtcg/layers.lsrk	80	1	p==0	true	refused	if p==0: return false
+dtcg/layers.lsrk	87	1	!=	==	refused	while p!=0:
+dtcg/layers.lsrk	92	1	==	!=	refused	if p==0: return false
+dtcg/layers.lsrk	100	1	!=	==	refused	while p!=0:
+dtcg/layers.lsrk	102	1	==	!=	refused	if cmp==1: cmp=forma_dt_cmp(s: dst,a: mode,b: dst.read_u32_le(p+8))
+dtcg/layers.lsrk	104	1	==	!=	refused	if cmp==0: break
+dtcg/layers.lsrk	108	1	==	!=	refused	if p==0: return false
+dtcg/layers.lsrk	111	1	true	false	SURVIVED	return forma_dt_distinct(edit dst:,list: p+12,text: raw,sorted: true)
+dtcg/layers.lsrk	115	1	p==0	false	refused	if p==0: return 0
+dtcg/layers.lsrk	115	1	==	!=	refused	if p==0: return 0
+dtcg/layers.lsrk	123	1	axis.len==0	false	refused	"if axis.len==0: a=forma_dt_text(edit dst:,s: b""theme"",axis: false)"
+dtcg/layers.lsrk	123	1	false	true	SURVIVED	"if axis.len==0: a=forma_dt_text(edit dst:,s: b""theme"",axis: false)"
+dtcg/layers.lsrk	127	1	false	true	refused	let right=forma_dt_text(edit dst:,s: value,axis: false)
+dtcg/layers.lsrk	128	1	or	and	SURVIVED	if a==0 or v==0 or left==0 or right==0: return 0
+dtcg/layers.lsrk	131	1	not forma_dt_spelling(edit dst:,axis: a,mode: v,raw: right)	false	refused	if not forma_dt_spelling(edit dst:,axis: a,mode: v,raw: right): return 0
+dtcg/layers.lsrk	136	1	false	true	refused	if tag!=s.read_u32_le(b): return false
+dtcg/layers.lsrk	136	1	tag!=s.read_u32_le(b)	false	refused	if tag!=s.read_u32_le(b): return false
+dtcg/layers.lsrk	137	1	tag==0	true	refused	if tag==0: return true
+dtcg/layers.lsrk	138	1	tag==1	false	refused	if tag==1: return s.read_u32_le(a+4)==s.read_u32_le(b+4)
+dtcg/layers.lsrk	139	1	!=	==	refused	if tag!=2: return a==b
+dtcg/layers.lsrk	139	1	==	!=	refused	if tag!=2: return a==b
+dtcg/layers.lsrk	144	1	scope==0 or list==0	false	refused	if scope==0 or list==0: return false
+dtcg/layers.lsrk	146	1	cur!=0	false	refused	while cur!=0:
+dtcg/layers.lsrk	147	1	true	false	refused	if forma_dt_scope_equal(s: dst,a: dst.read_u32_le(cur+4),b: scope): return true
+dtcg/layers.lsrk	152	1	true	false	refused	return true
+dtcg/layers.lsrk	169	1	entry==0	false	refused	if entry==0: return false
+dtcg/layers.lsrk	178	1	true	false	refused	if reason!=0: return true
+dtcg/layers.lsrk	181	1	layer==0	false	refused	if layer==0: return false
+dtcg/layers.lsrk	181	1	==	!=	refused	if layer==0: return false
+dtcg/layers.lsrk	188	1	false	true	refused	if end>dst.len: return false
+dtcg/memo.lsrk	8	1	target!=FORMA_SHORT	false	refused	if target!=FORMA_SHORT: name=w[2*target+1]
+dtcg/memo.lsrk	8	1	target!=FORMA_SHORT	true	refused	if target!=FORMA_SHORT: name=w[2*target+1]
+dtcg/memo.lsrk	8	1	!=	==	refused	if target!=FORMA_SHORT: name=w[2*target+1]
+dtcg/memo.lsrk	10	1	!=	==	refused	if name!=0: p=forma_string(edit dst:,pos: p,s: s.tail(name+4).take(s.read_u32_le(name)))
+dtcg/memo.lsrk	10	1	name!=0	true	refused	if name!=0: p=forma_string(edit dst:,pos: p,s: s.tail(name+4).take(s.read_u32_le(name)))
+dtcg/memo.lsrk	10	1	name!=0	false	refused	if name!=0: p=forma_string(edit dst:,pos: p,s: s.tail(name+4).take(s.read_u32_le(name)))
+dtcg/memo.lsrk	13	1	name==0	false	refused	if name==0: return forma_write(edit dst:,pos: p,v: 0)
+dtcg/memo.lsrk	13	1	==	!=	refused	if name==0: return forma_write(edit dst:,pos: p,v: 0)
+dtcg/memo.lsrk	23	1	s.read_u32_le(at)==6	true	refused	if s.read_u32_le(at)==6:
+dtcg/memo.lsrk	23	1	s.read_u32_le(at)==6	false	refused	if s.read_u32_le(at)==6:
+dtcg/memo.lsrk	23	1	==	!=	refused	if s.read_u32_le(at)==6:
+dtcg/memo.lsrk	25	1	color_parse(text).tag!=0	false	refused	"if color_parse(text).tag!=0: return forma_dt_why(forma_add(edit dst: err,pos: 0,s: b""a colour Forma does not fold yet""))"
+dtcg/memo.lsrk	25	1	!=	==	refused	"if color_parse(text).tag!=0: return forma_dt_why(forma_add(edit dst: err,pos: 0,s: b""a colour Forma does not fold yet""))"
+dtcg/memo.lsrk	35	1	==	!=	refused	if pos==0: pos=4
+dtcg/memo.lsrk	38	1	i!=0	false	refused	while i!=0:
+dtcg/memo.lsrk	41	1	reply<FORMA_DT_SHORT	true	refused	if reply<FORMA_DT_SHORT:
+dtcg/memo.lsrk	41	1	reply<FORMA_DT_SHORT	false	refused	if reply<FORMA_DT_SHORT:
+dtcg/memo.lsrk	43	1	==	!=	refused	if n==FORMA_SHORT: return n
+dtcg/memo.lsrk	43	1	n==FORMA_SHORT	true	refused	if n==FORMA_SHORT: return n
+dtcg/memo.lsrk	45	1	i==0	false	refused	else if i==0:
+dtcg/memo.lsrk	45	1	i==0	true	refused	else if i==0:
+dtcg/memo.lsrk	47	1	==	!=	refused	if n==FORMA_SHORT: return n
+dtcg/memo.lsrk	47	1	n==FORMA_SHORT	true	refused	if n==FORMA_SHORT: return n
+dtcg/memo.lsrk	47	1	n==FORMA_SHORT	false	refused	if n==FORMA_SHORT: return n
+dtcg/memo.lsrk	48	1	!=	==	refused	if forma_spend(edit state: budget,amount: 2*size)!=0:
+dtcg/memo.lsrk	48	1	forma_spend(edit state: budget,amount: 2*size)!=0	false	refused	if forma_spend(edit state: budget,amount: 2*size)!=0:
+dtcg/memo.lsrk	50	1	over==FORMA_DT_SHORT	true	refused	if over==FORMA_DT_SHORT: return FORMA_SHORT
+dtcg/memo.lsrk	50	1	over==FORMA_DT_SHORT	false	refused	if over==FORMA_DT_SHORT: return FORMA_SHORT
+dtcg/memo.lsrk	52	1	n==FORMA_SHORT	true	refused	if n==FORMA_SHORT: return n
+dtcg/memo.lsrk	52	1	n==FORMA_SHORT	false	refused	if n==FORMA_SHORT: return n
+dtcg/memo.lsrk	55	1	or	and	refused	if reply<FORMA_DT_SHORT or i==0:
+dtcg/memo.lsrk	55	1	reply<FORMA_DT_SHORT or i==0	true	refused	if reply<FORMA_DT_SHORT or i==0:
+dtcg/memo.lsrk	55	1	<	<=	SURVIVED	if reply<FORMA_DT_SHORT or i==0:
+dtcg/memo.lsrk	58	1	==	!=	refused	if q==FORMA_SHORT: return FORMA_DT_POOL_SHORT
+dtcg/memo.lsrk	58	1	q==FORMA_SHORT	true	refused	if q==FORMA_SHORT: return FORMA_DT_POOL_SHORT
+dtcg/memo.lsrk	58	1	q==FORMA_SHORT	false	refused	if q==FORMA_SHORT: return FORMA_DT_POOL_SHORT
+dtcg/memo.lsrk	63	1	<	<=	refused	for j in i..<chain.len:
+dtcg/memo.lsrk	64	1	!=	==	refused	if slots[j]!=0: cache[chain[j]]=slots[j]
+dtcg/memo.lsrk	64	1	slots[j]!=0	false	refused	if slots[j]!=0: cache[chain[j]]=slots[j]
+dtcg/memo.lsrk	64	1	slots[j]!=0	true	SURVIVED	if slots[j]!=0: cache[chain[j]]=slots[j]
 dtcg/merge.lsrk	6	1	members	false	refused	if members: pos+=8
 dtcg/merge.lsrk	12	1	!=	==	refused	if tag!=5: cost+=8
 dtcg/merge.lsrk	13	1	tag==5 or tag==6	true	refused	if tag==5 or tag==6: cost+=as_u64(next-pos-8)
@@ -79,6 +489,46 @@ dtcg/merge.lsrk	137	1	i<end	false	refused	while i<end:
 dtcg/merge.lsrk	137	1	<	<=	refused	while i<end:
 dtcg/merge.lsrk	143	1	tag!=1 and tag!=3	true	refused	if tag!=1 and tag!=3:
 dtcg/merge.lsrk	143	1	!=	==	refused	if tag!=1 and tag!=3:
+dtcg/motion.lsrk	2	1	true	false	refused	if s.read_u32_le(at)==6: return as_u64(forma_dt_member(s:,at:,pos:,css: true,edit dst:))
+dtcg/motion.lsrk	2	1	s.read_u32_le(at)==6	false	refused	if s.read_u32_le(at)==6: return as_u64(forma_dt_member(s:,at:,pos:,css: true,edit dst:))
+dtcg/motion.lsrk	2	1	==	!=	refused	if s.read_u32_le(at)==6: return as_u64(forma_dt_member(s:,at:,pos:,css: true,edit dst:))
+dtcg/motion.lsrk	2	1	s.read_u32_le(at)==6	true	refused	if s.read_u32_le(at)==6: return as_u64(forma_dt_member(s:,at:,pos:,css: true,edit dst:))
+dtcg/motion.lsrk	2	3	6	5	refused	if s.read_u32_le(at)==6: return as_u64(forma_dt_member(s:,at:,pos:,css: true,edit dst:))
+dtcg/motion.lsrk	5	1	and	or	refused	if unit!=0 and forma_dt_numeric(s:,at: n):
+dtcg/motion.lsrk	5	1	unit!=0 and forma_dt_numeric(s:,at: n)	true	refused	if unit!=0 and forma_dt_numeric(s:,at: n):
+dtcg/motion.lsrk	5	1	unit!=0 and forma_dt_numeric(s:,at: n)	false	refused	if unit!=0 and forma_dt_numeric(s:,at: n):
+dtcg/motion.lsrk	5	1	!=	==	refused	if unit!=0 and forma_dt_numeric(s:,at: n):
+dtcg/motion.lsrk	5	3	0	1	SURVIVED	if unit!=0 and forma_dt_numeric(s:,at: n):
+dtcg/motion.lsrk	8	1	"seconds or forma_equal(a: text,b: b""ms"")"	true	refused	"if seconds or forma_equal(a: text,b: b""ms""):"
+dtcg/motion.lsrk	8	1	"seconds or forma_equal(a: text,b: b""ms"")"	false	refused	"if seconds or forma_equal(a: text,b: b""ms""):"
+dtcg/motion.lsrk	8	1	or	and	refused	"if seconds or forma_equal(a: text,b: b""ms""):"
+dtcg/motion.lsrk	10	1	seconds	false	refused	if seconds: value=value*1000.0
+dtcg/motion.lsrk	10	1	seconds	true	refused	if seconds: value=value*1000.0
+dtcg/motion.lsrk	16	1	true	false	refused	if s.read_u32_le(at)==6: return as_u64(forma_dt_member(s:,at:,pos:,css: true,edit dst:))
+dtcg/motion.lsrk	16	1	==	!=	refused	if s.read_u32_le(at)==6: return as_u64(forma_dt_member(s:,at:,pos:,css: true,edit dst:))
+dtcg/motion.lsrk	16	1	s.read_u32_le(at)==6	true	refused	if s.read_u32_le(at)==6: return as_u64(forma_dt_member(s:,at:,pos:,css: true,edit dst:))
+dtcg/motion.lsrk	16	1	s.read_u32_le(at)==6	false	refused	if s.read_u32_le(at)==6: return as_u64(forma_dt_member(s:,at:,pos:,css: true,edit dst:))
+dtcg/motion.lsrk	16	3	6	5	refused	if s.read_u32_le(at)==6: return as_u64(forma_dt_member(s:,at:,pos:,css: true,edit dst:))
+dtcg/motion.lsrk	16	3	6	7	refused	if s.read_u32_le(at)==6: return as_u64(forma_dt_member(s:,at:,pos:,css: true,edit dst:))
+dtcg/motion.lsrk	17	1	s.read_u32_le(at)==1	false	refused	if s.read_u32_le(at)==1:
+dtcg/motion.lsrk	17	1	s.read_u32_le(at)==1	true	refused	if s.read_u32_le(at)==1:
+dtcg/motion.lsrk	17	1	==	!=	refused	if s.read_u32_le(at)==1:
+dtcg/motion.lsrk	17	3	1	0	refused	if s.read_u32_le(at)==1:
+dtcg/motion.lsrk	17	3	1	2	refused	if s.read_u32_le(at)==1:
+dtcg/motion.lsrk	20	1	<	<=	refused	for j in 0..<4:
+dtcg/motion.lsrk	20	3	4	5	refused	for j in 0..<4:
+dtcg/motion.lsrk	20	3	4	3	refused	for j in 0..<4:
+dtcg/motion.lsrk	21	1	not	(removed)	refused	"if not forma_dt_numeric(s:,at: cur): return forma_dt_invalid(s:,at:,why: b""is no curve"",edit stack:,edit err:)"
+dtcg/motion.lsrk	21	1	not forma_dt_numeric(s:,at: cur)	true	refused	"if not forma_dt_numeric(s:,at: cur): return forma_dt_invalid(s:,at:,why: b""is no curve"",edit stack:,edit err:)"
+dtcg/motion.lsrk	21	1	not forma_dt_numeric(s:,at: cur)	false	refused	"if not forma_dt_numeric(s:,at: cur): return forma_dt_invalid(s:,at:,why: b""is no curve"",edit stack:,edit err:)"
+dtcg/motion.lsrk	22	1	j!=0	true	refused	"if j!=0: p=forma_add(edit dst:,pos: p,s: b"", "")"
+dtcg/motion.lsrk	22	1	!=	==	refused	"if j!=0: p=forma_add(edit dst:,pos: p,s: b"", "")"
+dtcg/motion.lsrk	22	1	j!=0	false	refused	"if j!=0: p=forma_add(edit dst:,pos: p,s: b"", "")"
+dtcg/motion.lsrk	22	3	0	1	refused	"if j!=0: p=forma_add(edit dst:,pos: p,s: b"", "")"
+dtcg/motion.lsrk	25	1	cur==0	false	refused	"if cur==0: return as_u64(forma_add(edit dst:,pos: p,s: b"")""))"
+dtcg/motion.lsrk	25	1	cur==0	true	refused	"if cur==0: return as_u64(forma_add(edit dst:,pos: p,s: b"")""))"
+dtcg/motion.lsrk	25	1	==	!=	refused	"if cur==0: return as_u64(forma_add(edit dst:,pos: p,s: b"")""))"
+dtcg/motion.lsrk	25	3	0	1	refused	"if cur==0: return as_u64(forma_add(edit dst:,pos: p,s: b"")""))"
 dtcg/names.lsrk	9	1	<	<=	refused	while i<s.len:
 dtcg/names.lsrk	12	1	or	and	refused	if not (forma_valpha(c) or forma_vdigit(c) or c==95):
 dtcg/names.lsrk	12	1	not (forma_valpha(c) or forma_vdigit(c) or c==95)	false	refused	if not (forma_valpha(c) or forma_vdigit(c) or c==95):
@@ -159,3 +609,479 @@ dtcg/pointers.lsrk	151	1	op==2	false	refused	if op==2:
 dtcg/pointers.lsrk	151	1	==	!=	refused	if op==2:
 dtcg/pointers.lsrk	153	1	like==FORMA_SHORT	false	refused	if like==FORMA_SHORT: return like
 dtcg/pointers.lsrk	153	1	like==FORMA_SHORT	true	refused	if like==FORMA_SHORT: return like
+dtcg/quantity.lsrk	7	1	tag==3	true	refused	if tag==3:
+dtcg/quantity.lsrk	10	1	unit==0 or not forma_dt_numeric(s:,at: n)	false	refused	if unit==0 or not forma_dt_numeric(s:,at: n):
+dtcg/quantity.lsrk	10	1	or	and	refused	if unit==0 or not forma_dt_numeric(s:,at: n):
+dtcg/quantity.lsrk	14	1	forma_dt_numeric(s:,at:)	false	refused	if forma_dt_numeric(s:,at:): x=forma_dt_qty(s:,at:)
+dtcg/quantity.lsrk	15	1	tag==6	true	refused	else if tag==6:
+dtcg/quantity.lsrk	20	1	false	true	refused	let parsed=base_read_decimal(s: raw,single: false)
+dtcg/quantity.lsrk	21	1	!=	==	refused	if parsed.status!=0: return as_u64(forma_add(edit dst:,pos:,s: raw))
+dtcg/quantity.lsrk	21	1	parsed.status!=0	true	refused	if parsed.status!=0: return as_u64(forma_add(edit dst:,pos:,s: raw))
+dtcg/quantity.lsrk	32	1	not forma_valpha(s[i]) and not forma_vdigit(s[i])	false	refused	if not forma_valpha(s[i]) and not forma_vdigit(s[i]): continue
+dtcg/quantity.lsrk	32	1	and	or	refused	if not forma_valpha(s[i]) and not forma_vdigit(s[i]): continue
+dtcg/quantity.lsrk	33	1	p>=12	true	refused	if p>=12: return 0
+dtcg/quantity.lsrk	37	1	or	and	refused	"if forma_equal(a: word,b: b""thin"") or forma_equal(a: word,b: b""hairline""): return 100"
+dtcg/quantity.lsrk	37	1	"forma_equal(a: word,b: b""thin"") or forma_equal(a: word,b: b""hairline"")"	true	refused	"if forma_equal(a: word,b: b""thin"") or forma_equal(a: word,b: b""hairline""): return 100"
+dtcg/quantity.lsrk	38	1	or	and	refused	"if forma_equal(a: word,b: b""extralight"") or forma_equal(a: word,b: b""ultralight""): return 200"
+dtcg/quantity.lsrk	38	1	"forma_equal(a: word,b: b""extralight"") or forma_equal(a: word,b: b""ultralight"")"	false	refused	"if forma_equal(a: word,b: b""extralight"") or forma_equal(a: word,b: b""ultralight""): return 200"
+dtcg/quantity.lsrk	42	1	"forma_equal(a: word,b: b""semibold"") or forma_equal(a: word,b: b""demibold"")"	false	refused	"if forma_equal(a: word,b: b""semibold"") or forma_equal(a: word,b: b""demibold""): return 600"
+dtcg/quantity.lsrk	44	1	"forma_equal(a: word,b: b""extrabold"") or forma_equal(a: word,b: b""ultrabold"")"	true	refused	"if forma_equal(a: word,b: b""extrabold"") or forma_equal(a: word,b: b""ultrabold""): return 800"
+dtcg/quantity.lsrk	44	1	"forma_equal(a: word,b: b""extrabold"") or forma_equal(a: word,b: b""ultrabold"")"	false	refused	"if forma_equal(a: word,b: b""extrabold"") or forma_equal(a: word,b: b""ultrabold""): return 800"
+dtcg/quantity.lsrk	45	1	or	and	refused	"if forma_equal(a: word,b: b""black"") or forma_equal(a: word,b: b""heavy""): return 900"
+dtcg/quantity.lsrk	46	1	"forma_equal(a: word,b: b""extrablack"") or forma_equal(a: word,b: b""ultrablack"")"	true	refused	"if forma_equal(a: word,b: b""extrablack"") or forma_equal(a: word,b: b""ultrablack""): return 950"
+dtcg/quantity.lsrk	50	1	forma_dt_numeric(s:,at:)	true	refused	if forma_dt_numeric(s:,at:): return as_u64(forma_dt_amount(value: forma_dt_qty(s:,at:),pos:,edit dst:))
+dtcg/quantity.lsrk	50	1	forma_dt_numeric(s:,at:)	false	refused	if forma_dt_numeric(s:,at:): return as_u64(forma_dt_amount(value: forma_dt_qty(s:,at:),pos:,edit dst:))
+dtcg/quantity.lsrk	52	1	leading and s.read_u32_le(at)==3	true	refused	if leading and s.read_u32_le(at)==3:
+dtcg/quantity.lsrk	55	1	==	!=	refused	if forma_dt_numeric(s:,at: n) and forma_dt_len(s:,start: unit)==1 and s[unit]==37:
+dtcg/quantity.lsrk	55	1	==	!=	refused	if forma_dt_numeric(s:,at: n) and forma_dt_len(s:,start: unit)==1 and s[unit]==37:
+dtcg/quantity.lsrk	55	1	forma_dt_numeric(s:,at: n) and forma_dt_len(s:,start: unit)==1 and s[unit]==37	true	refused	if forma_dt_numeric(s:,at: n) and forma_dt_len(s:,start: unit)==1 and s[unit]==37:
+dtcg/quantity.lsrk	55	1	and	or	refused	if forma_dt_numeric(s:,at: n) and forma_dt_len(s:,start: unit)==1 and s[unit]==37:
+dtcg/quantity.lsrk	58	1	!=	==	refused	"if s.read_u32_le(at)!=6: return forma_dt_invalid(s:,at:,why: b""is no number"",edit stack:,edit err:)"
+dtcg/quantity.lsrk	58	1	s.read_u32_le(at)!=6	true	refused	"if s.read_u32_le(at)!=6: return forma_dt_invalid(s:,at:,why: b""is no number"",edit stack:,edit err:)"
+dtcg/quantity.lsrk	58	1	s.read_u32_le(at)!=6	false	refused	"if s.read_u32_le(at)!=6: return forma_dt_invalid(s:,at:,why: b""is no number"",edit stack:,edit err:)"
+dtcg/quantity.lsrk	63	1	false	true	refused	let parsed=base_read_decimal(s: raw,single: false)
+dtcg/quantity.lsrk	65	1	and	or	refused	if leading and b>a and s[b-1]==37:
+dtcg/quantity.lsrk	65	1	leading and b>a and s[b-1]==37	true	refused	if leading and b>a and s[b-1]==37:
+dtcg/quantity.lsrk	65	1	and	or	refused	if leading and b>a and s[b-1]==37:
+dtcg/quantity.lsrk	65	1	==	!=	refused	if leading and b>a and s[b-1]==37:
+dtcg/quantity.lsrk	67	1	false	true	refused	let pct=base_read_decimal(s: s.tail(a).take(stop-a),single: false)
+dtcg/quantity.lsrk	68	1	pct.status==0	false	refused	if pct.status==0: return as_u64(forma_dt_amount(value: f64_from_bits(pct.bits)/100.0,pos:,edit dst:))
+dtcg/quantity.lsrk	69	1	"ty.len>=10 and ty.eq_at(0,b""fontWeight"")"	false	refused	"if ty.len>=10 and ty.eq_at(0,b""fontWeight""):"
+dtcg/quantity.lsrk	69	1	"ty.len>=10 and ty.eq_at(0,b""fontWeight"")"	true	refused	"if ty.len>=10 and ty.eq_at(0,b""fontWeight""):"
+dtcg/quantity.lsrk	71	1	weight!=0	false	refused	if weight!=0: return as_u64(forma_check_count(edit dst:,pos:,n: as_u64(weight)))
+dtcg/raw.lsrk	5	1	pos>dst.len or n>dst.len-pos	false	refused	if pos>dst.len or n>dst.len-pos: return FORMA_SHORT
+dtcg/raw.lsrk	15	1	true	false	refused	while true:
+dtcg/raw.lsrk	19	1	or	and	refused	while a<b and (s[a]==34 or s[a]==39): a+=1
+dtcg/raw.lsrk	19	1	<	<=	refused	while a<b and (s[a]==34 or s[a]==39): a+=1
+dtcg/raw.lsrk	19	1	a<b and (s[a]==34 or s[a]==39)	false	refused	while a<b and (s[a]==34 or s[a]==39): a+=1
+dtcg/raw.lsrk	22	1	p==FORMA_SHORT	false	refused	if p==FORMA_SHORT: return p
+dtcg/raw.lsrk	22	1	p==FORMA_SHORT	true	refused	if p==FORMA_SHORT: return p
+dtcg/raw.lsrk	25	1	==	!=	refused	if p==FORMA_SHORT or end==s.len: break
+dtcg/raw.lsrk	25	1	p==FORMA_SHORT or end==s.len	true	refused	if p==FORMA_SHORT or end==s.len: break
+dtcg/raw.lsrk	33	1	true	false	refused	if visits[j]==row: return true
+dtcg/raw.lsrk	42	1	==	!=	refused	if row==FORMA_SHORT: return forma_dt_path_error(path:,cycle: false,edit err:)
+dtcg/raw.lsrk	43	1	==	!=	refused	if visits.len==0: return FORMA_DT_SHORT
+dtcg/raw.lsrk	48	1	true	false	refused	var raw=true
+dtcg/raw.lsrk	49	1	false	true	refused	var stack=false
+dtcg/raw.lsrk	57	1	active>256	true	refused	if active>256: return forma_dt_limit(edit err:)
+dtcg/raw.lsrk	57	1	>	>=	refused	if active>256: return forma_dt_limit(edit err:)
+dtcg/raw.lsrk	60	1	n==FORMA_SHORT	false	refused	if n==FORMA_SHORT: return FORMA_DT_SHORT
+dtcg/raw.lsrk	65	1	row==FORMA_SHORT	true	refused	if row==FORMA_SHORT: return forma_dt_path_error(path: tmp.tail(4).take(n-4),cycle: false,edit err:)
+dtcg/raw.lsrk	66	1	true	false	refused	if forma_dt_visited(visits: visits.take(active),row:): return forma_dt_path_error(path: tmp.tail(4).take(n-4),cycle: true,edit err:)
+dtcg/raw.lsrk	67	1	not raw	true	refused	if not raw:
+dtcg/raw.lsrk	69	1	ty==FORMA_SHORT	false	refused	if ty==FORMA_SHORT: return FORMA_DT_SHORT
+dtcg/raw.lsrk	69	1	==	!=	refused	if ty==FORMA_SHORT: return FORMA_DT_SHORT
+dtcg/raw.lsrk	71	1	active==visits.len	true	refused	if active==visits.len: return FORMA_DT_SHORT
+dtcg/raw.lsrk	77	1	depth>=FORMA_REFERENCE_DEPTH	true	refused	if depth>=FORMA_REFERENCE_DEPTH: return forma_dt_why(forma_add(edit dst: err,pos: 0,s: FORMA_REFERENCE_MESSAGE))
+dtcg/raw.lsrk	80	1	or	and	refused	if tag==1 or tag==3:
+dtcg/raw.lsrk	80	1	==	!=	refused	if tag==1 or tag==3:
+dtcg/raw.lsrk	80	1	==	!=	refused	if tag==1 or tag==3:
+dtcg/raw.lsrk	82	1	k+4>frames.len	true	refused	if k+4>frames.len: return FORMA_DT_SHORT
+dtcg/raw.lsrk	91	1	false	true	refused	if forma_spend(edit state: budget,amount: forma_dt_size(s:,at:,members: false))!=0: return forma_dt_over(budget:,edit err:)
+dtcg/raw.lsrk	91	1	forma_spend(edit state: budget,amount: forma_dt_size(s:,at:,members: false))!=0	true	refused	if forma_spend(edit state: budget,amount: forma_dt_size(s:,at:,members: false))!=0: return forma_dt_over(budget:,edit err:)
+dtcg/raw.lsrk	94	1	==	!=	refused	if p==FORMA_SHORT: return FORMA_DT_SHORT
+dtcg/raw.lsrk	98	1	==	!=	refused	if at==frames[k+1]:
+dtcg/raw.lsrk	98	1	at==frames[k+1]	false	refused	if at==frames[k+1]:
+dtcg/raw.lsrk	102	1	s.read_u32_le(at)==5	true	refused	if s.read_u32_le(at)==5:
+dtcg/raw.lsrk	102	1	s.read_u32_le(at)==5	false	refused	if s.read_u32_le(at)==5:
+dtcg/raw.lsrk	104	1	p==FORMA_SHORT	true	refused	if p==FORMA_SHORT: return FORMA_DT_SHORT
+dtcg/raw.lsrk	104	1	p==FORMA_SHORT	false	refused	if p==FORMA_SHORT: return FORMA_DT_SHORT
+dtcg/raw.lsrk	120	1	k==FORMA_DT_SHORT	false	refused	if k==FORMA_DT_SHORT: return FORMA_SHORT
+dtcg/raw.lsrk	125	1	==	!=	refused	if n==FORMA_SHORT: return n
+dtcg/raw.lsrk	125	1	n==FORMA_SHORT	true	refused	if n==FORMA_SHORT: return n
+dtcg/read.lsrk	7	1	state.len!=4 or not forma_dt_book(edit dst:,flat: 0)	true	refused	if state.len!=4 or not forma_dt_book(edit dst:,flat: 0): return FORMA_SHORT
+dtcg/read.lsrk	7	1	state.len!=4 or not forma_dt_book(edit dst:,flat: 0)	false	refused	if state.len!=4 or not forma_dt_book(edit dst:,flat: 0): return FORMA_SHORT
+dtcg/read.lsrk	7	1	or	and	refused	if state.len!=4 or not forma_dt_book(edit dst:,flat: 0): return FORMA_SHORT
+dtcg/read.lsrk	7	1	!=	==	refused	if state.len!=4 or not forma_dt_book(edit dst:,flat: 0): return FORMA_SHORT
+dtcg/read.lsrk	7	1	not	(removed)	refused	if state.len!=4 or not forma_dt_book(edit dst:,flat: 0): return FORMA_SHORT
+dtcg/read.lsrk	7	3	0	1	refused	if state.len!=4 or not forma_dt_book(edit dst:,flat: 0): return FORMA_SHORT
+dtcg/read.lsrk	7	3	4	5	refused	if state.len!=4 or not forma_dt_book(edit dst:,flat: 0): return FORMA_SHORT
+dtcg/read.lsrk	7	3	4	3	refused	if state.len!=4 or not forma_dt_book(edit dst:,flat: 0): return FORMA_SHORT
+dtcg/read.lsrk	8	3	4	5	refused	var budget: FixedArray[u64,4]=fixed_new()
+dtcg/read.lsrk	8	3	4	3	refused	var budget: FixedArray[u64,4]=fixed_new()
+dtcg/read.lsrk	9	1	<	<=	refused	for j in 0..<4: budget[j]=state[j]
+dtcg/read.lsrk	9	3	4	3	refused	for j in 0..<4: budget[j]=state[j]
+dtcg/read.lsrk	9	3	4	5	refused	for j in 0..<4: budget[j]=state[j]
+dtcg/read.lsrk	11	1	k<FORMA_DT_SHORT	true	refused	if k<FORMA_DT_SHORT:
+dtcg/read.lsrk	11	1	<	<=	refused	if k<FORMA_DT_SHORT:
+dtcg/read.lsrk	11	1	k<FORMA_DT_SHORT	false	refused	if k<FORMA_DT_SHORT:
+dtcg/read.lsrk	13	1	==	!=	refused	if k==FORMA_DT_SHORT: return FORMA_SHORT
+dtcg/read.lsrk	13	1	k==FORMA_DT_SHORT	true	refused	if k==FORMA_DT_SHORT: return FORMA_SHORT
+dtcg/read.lsrk	13	1	k==FORMA_DT_SHORT	false	refused	if k==FORMA_DT_SHORT: return FORMA_SHORT
+dtcg/read.lsrk	15	1	(k>>32)==1	false	refused	if (k>>32)==1:
+dtcg/read.lsrk	15	1	==	!=	refused	if (k>>32)==1:
+dtcg/read.lsrk	15	1	(k>>32)==1	true	refused	if (k>>32)==1:
+dtcg/read.lsrk	15	2	>>	<<	refused	if (k>>32)==1:
+dtcg/read.lsrk	15	3	1	0	refused	if (k>>32)==1:
+dtcg/read.lsrk	15	3	32	31	refused	if (k>>32)==1:
+dtcg/read.lsrk	15	3	32	33	refused	if (k>>32)==1:
+dtcg/read.lsrk	15	3	1	2	refused	if (k>>32)==1:
+dtcg/read.lsrk	16	3	1	0	refused	let h=forma_write(edit dst:,pos: 0,v: 1)
+dtcg/read.lsrk	16	3	1	2	refused	let h=forma_write(edit dst:,pos: 0,v: 1)
+dtcg/read.lsrk	16	3	0	1	refused	let h=forma_write(edit dst:,pos: 0,v: 1)
+dtcg/read.lsrk	18	1	n==FORMA_SHORT	true	refused	if n==FORMA_SHORT: return n
+dtcg/read.lsrk	18	1	n==FORMA_SHORT	false	refused	if n==FORMA_SHORT: return n
+dtcg/read.lsrk	18	1	==	!=	refused	if n==FORMA_SHORT: return n
+dtcg/read.lsrk	19	1	<	<=	refused	for j in 0..<4: state[j]=budget[j]
+dtcg/read.lsrk	19	3	4	3	refused	for j in 0..<4: state[j]=budget[j]
+dtcg/read.lsrk	19	3	4	5	refused	for j in 0..<4: state[j]=budget[j]
+dtcg/resolver.lsrk	6	1	kind==0	true	refused	"if kind==0: p=forma_add(edit dst: err,pos: p,s: b""` has no contexts"")"
+dtcg/resolver.lsrk	12	1	kind==3	true	refused	else if kind==3:
+dtcg/resolver.lsrk	12	1	kind==3	false	refused	else if kind==3:
+dtcg/resolver.lsrk	22	1	==	!=	refused	if scopes==0: return FORMA_DT_SHORT
+dtcg/resolver.lsrk	25	1	src!=0	false	refused	while src!=0:
+dtcg/resolver.lsrk	27	1	or	and	refused	if k==FORMA_DT_SHORT or (k>>32)==1: return k
+dtcg/resolver.lsrk	27	1	k==FORMA_DT_SHORT or (k>>32)==1	true	refused	if k==FORMA_DT_SHORT or (k>>32)==1: return k
+dtcg/resolver.lsrk	27	1	==	!=	refused	if k==FORMA_DT_SHORT or (k>>32)==1: return k
+dtcg/resolver.lsrk	30	1	not forma_dt_layer(edit dst:,begin:,end:,scopes:,reason: 0)	true	refused	if not forma_dt_layer(edit dst:,begin:,end:,scopes:,reason: 0): return FORMA_DT_SHORT
+dtcg/resolver.lsrk	36	1	==	!=	refused	if second==0: return false
+dtcg/resolver.lsrk	36	1	false	true	refused	if second==0: return false
+dtcg/resolver.lsrk	38	1	forma_dt_advance(s:,group: contexts,entry: b)!=0	false	refused	if forma_dt_advance(s:,group: contexts,entry: b)!=0: return false
+dtcg/resolver.lsrk	44	1	==	!=	refused	if k==FORMA_DT_SHORT or (k>>32)==1: return k
+dtcg/resolver.lsrk	48	1	not	(removed)	refused	if not forma_dt_mark(s: tree,top:,doc: top,r:,edit rows:,edit file:,edit tmp:,edit err:): return FORMA_DT_SHORT
+dtcg/resolver.lsrk	48	1	not forma_dt_mark(s: tree,top:,doc: top,r:,edit rows:,edit file:,edit tmp:,edit err:)	false	refused	if not forma_dt_mark(s: tree,top:,doc: top,r:,edit rows:,edit file:,edit tmp:,edit err:): return FORMA_DT_SHORT
+dtcg/resolver.lsrk	50	1	tree.read_u32_le(node+4)>free	true	refused	if tree.read_u32_le(node+4)>free: free=tree.read_u32_le(node+4)
+dtcg/resolver.lsrk	53	1	r!=0	true	refused	if r!=0:
+dtcg/resolver.lsrk	58	1	start==0	false	refused	else if start==0:
+dtcg/resolver.lsrk	62	1	free==FORMA_SHORT	true	refused	if free==FORMA_SHORT: return FORMA_DT_SHORT
+dtcg/resolver.lsrk	69	1	tree.read_u32_le(contexts)!=3 or forma_dt_first(s: tree,group: contexts)==0	true	refused	"if tree.read_u32_le(contexts)!=3 or forma_dt_first(s: tree,group: contexts)==0: return forma_dt_context_error(label: tree.tail(start).take(len),detail: b"""",kind: 0,edit err:)"
+dtcg/resolver.lsrk	74	1	def!=0	false	refused	if def!=0:
+dtcg/resolver.lsrk	74	1	def!=0	true	refused	if def!=0:
+dtcg/resolver.lsrk	75	1	!=	==	refused	"if tree.read_u32_le(def)!=6: return forma_dt_context_error(label: tree.tail(start).take(len),detail: b"""",kind: 1,edit err:)"
+dtcg/resolver.lsrk	86	1	(pass==0)!=(sources==preferred)	false	refused	if (pass==0)!=(sources==preferred): continue
+dtcg/resolver.lsrk	86	1	==	!=	refused	if (pass==0)!=(sources==preferred): continue
+dtcg/resolver.lsrk	86	1	==	!=	refused	if (pass==0)!=(sources==preferred): continue
+dtcg/resolver.lsrk	98	1	begin>dst.len or dst.len-begin<24	true	refused	if begin>dst.len or dst.len-begin<24: return FORMA_SHORT
+dtcg/resolver.lsrk	98	1	<	<=	SURVIVED	if begin>dst.len or dst.len-begin<24: return FORMA_SHORT
+dtcg/resolver.lsrk	104	1	p==FORMA_SHORT or dst.len-p<8 or dst.len-p-8<why.len	false	refused	if p==FORMA_SHORT or dst.len-p<8 or dst.len-p-8<why.len: return FORMA_SHORT
+dtcg/resolver.lsrk	122	1	tree.read_u32_le(order)!=1	false	refused	"if tree.read_u32_le(order)!=1: return forma_dt_why(forma_add(edit dst: err,pos: 0,s: b""`resolutionOrder` is a list""))"
+dtcg/resolver.lsrk	126	1	==	!=	refused	if k==FORMA_DT_SHORT: return k
+dtcg/resolver.lsrk	126	1	k==FORMA_DT_SHORT	true	refused	if k==FORMA_DT_SHORT: return k
+dtcg/resolver.lsrk	127	1	(k>>32)==1	true	refused	if (k>>32)==1: return forma_dt_qualify(file: tree.tail(name+4).take(len),len: as_u32(k),edit err:)
+dtcg/resolver.lsrk	132	1	key!=0	false	refused	while key!=0:
+dtcg/resolver.lsrk	136	1	forma_dt_reached(rows:,node:)	true	refused	if forma_dt_reached(rows:,node:): continue
+dtcg/resolver.lsrk	142	1	(k>>32)==1	false	refused	if (k>>32)==1:
+dtcg/resolver.lsrk	144	1	not forma_dt_keep(edit dst:,end:)	false	refused	if not forma_dt_keep(edit dst:,end:): return FORMA_DT_SHORT
+dtcg/resolver.lsrk	145	1	false	true	refused	"reason=forma_dt_text(edit dst:,s: b""a set the resolution order never reaches, which does not read"",axis: false)"
+dtcg/resolver.lsrk	148	1	not	(removed)	refused	if not forma_dt_layer(edit dst:,begin:,end:,scopes: 0,reason:): return FORMA_DT_SHORT
+dtcg/resolver.lsrk	148	1	not forma_dt_layer(edit dst:,begin:,end:,scopes: 0,reason:)	true	refused	if not forma_dt_layer(edit dst:,begin:,end:,scopes: 0,reason:): return FORMA_DT_SHORT
+dtcg/roots.lsrk	4	2	+	-	refused	let node=s.read_u32_le(doc+4)
+dtcg/roots.lsrk	5	1	or	and	refused	"return forma_dt_stem(s:,doc:,word: b""$themes"") or forma_dt_get(s:,at: node,key: b""$themes"")!=0 or forma_dt_get(s:,at: node,key: b""resolutionOrder"")!=0"
+dtcg/roots.lsrk	5	1	or	and	refused	"return forma_dt_stem(s:,doc:,word: b""$themes"") or forma_dt_get(s:,at: node,key: b""$themes"")!=0 or forma_dt_get(s:,at: node,key: b""resolutionOrder"")!=0"
+dtcg/roots.lsrk	5	1	!=	==	refused	"return forma_dt_stem(s:,doc:,word: b""$themes"") or forma_dt_get(s:,at: node,key: b""$themes"")!=0 or forma_dt_get(s:,at: node,key: b""resolutionOrder"")!=0"
+dtcg/roots.lsrk	5	1	!=	==	refused	"return forma_dt_stem(s:,doc:,word: b""$themes"") or forma_dt_get(s:,at: node,key: b""$themes"")!=0 or forma_dt_get(s:,at: node,key: b""resolutionOrder"")!=0"
+dtcg/roots.lsrk	11	1	<	<=	refused	for i in 0..<s.read_u32_le(0):
+dtcg/roots.lsrk	12	2	+	-	refused	let doc=4+8*i
+dtcg/roots.lsrk	13	1	forma_dt_root(s:,doc:)	true	refused	if forma_dt_root(s:,doc:):
+dtcg/roots.lsrk	13	1	forma_dt_root(s:,doc:)	false	refused	if forma_dt_root(s:,doc:):
+dtcg/roots.lsrk	16	1	count<2	true	refused	if count<2: return as_u64(selected)
+dtcg/roots.lsrk	16	1	count<2	false	refused	if count<2: return as_u64(selected)
+dtcg/roots.lsrk	16	1	<	<=	refused	if count<2: return as_u64(selected)
+dtcg/roots.lsrk	18	1	true	false	refused	var first=true
+dtcg/roots.lsrk	19	1	<	<=	refused	for i in 0..<s.read_u32_le(0):
+dtcg/roots.lsrk	20	2	+	-	refused	let doc=4+8*i
+dtcg/roots.lsrk	21	1	not forma_dt_root(s:,doc:)	false	refused	if not forma_dt_root(s:,doc:): continue
+dtcg/roots.lsrk	21	1	not forma_dt_root(s:,doc:)	true	refused	if not forma_dt_root(s:,doc:): continue
+dtcg/roots.lsrk	21	1	not	(removed)	refused	if not forma_dt_root(s:,doc:): continue
+dtcg/roots.lsrk	22	1	not first	true	refused	"if not first: pos=forma_add(edit dst: err,pos:,s: b"", "")"
+dtcg/roots.lsrk	22	1	not	(removed)	refused	"if not first: pos=forma_add(edit dst: err,pos:,s: b"", "")"
+dtcg/roots.lsrk	22	1	not first	false	refused	"if not first: pos=forma_add(edit dst: err,pos:,s: b"", "")"
+dtcg/roots.lsrk	23	1	false	true	refused	first=false
+dtcg/roots.lsrk	30	1	<	<=	refused	for i in 0..<s.read_u32_le(0):
+dtcg/roots.lsrk	31	2	+	-	refused	let doc=4+8*i
+dtcg/roots.lsrk	32	1	"forma_dt_stem(s:,doc:,word: b""$metadata"")"	false	refused	"if forma_dt_stem(s:,doc:,word: b""$metadata""): return s.read_u32_le(doc+4)"
+dtcg/roots.lsrk	32	1	"forma_dt_stem(s:,doc:,word: b""$metadata"")"	true	refused	"if forma_dt_stem(s:,doc:,word: b""$metadata""): return s.read_u32_le(doc+4)"
+dtcg/roots.lsrk	32	2	+	-	refused	"if forma_dt_stem(s:,doc:,word: b""$metadata""): return s.read_u32_le(doc+4)"
+dtcg/roots.lsrk	37	1	==	!=	refused	if chosen==FORMA_DT_SHORT or (chosen>>32)==1: return chosen
+dtcg/roots.lsrk	37	1	chosen==FORMA_DT_SHORT or (chosen>>32)==1	false	refused	if chosen==FORMA_DT_SHORT or (chosen>>32)==1: return chosen
+dtcg/roots.lsrk	37	1	==	!=	refused	if chosen==FORMA_DT_SHORT or (chosen>>32)==1: return chosen
+dtcg/roots.lsrk	37	1	chosen==FORMA_DT_SHORT or (chosen>>32)==1	true	refused	if chosen==FORMA_DT_SHORT or (chosen>>32)==1: return chosen
+dtcg/roots.lsrk	37	1	or	and	refused	if chosen==FORMA_DT_SHORT or (chosen>>32)==1: return chosen
+dtcg/roots.lsrk	38	1	==	!=	refused	if chosen==0:
+dtcg/roots.lsrk	38	1	chosen==0	true	refused	if chosen==0:
+dtcg/roots.lsrk	38	1	chosen==0	false	refused	if chosen==0:
+dtcg/roots.lsrk	43	1	themes!=0	false	refused	if themes!=0:
+dtcg/roots.lsrk	43	1	!=	==	refused	if themes!=0:
+dtcg/roots.lsrk	43	1	themes!=0	true	refused	if themes!=0:
+dtcg/roots.lsrk	46	1	"forma_dt_stem(s: tree,doc:,word: b""$themes"")"	true	refused	"if forma_dt_stem(s: tree,doc:,word: b""$themes""):"
+dtcg/roots.lsrk	46	1	"forma_dt_stem(s: tree,doc:,word: b""$themes"")"	false	refused	"if forma_dt_stem(s: tree,doc:,word: b""$themes""):"
+dtcg/seen.lsrk	7	1	row==FORMA_SHORT	true	refused	if row==FORMA_SHORT:
+dtcg/seen.lsrk	9	1	missing==FORMA_DT_SHORT	true	refused	if missing==FORMA_DT_SHORT: return FORMA_SHORT
+dtcg/seen.lsrk	9	1	missing==FORMA_DT_SHORT	false	refused	if missing==FORMA_DT_SHORT: return FORMA_SHORT
+dtcg/seen.lsrk	14	1	true	false	refused	while true:
+dtcg/seen.lsrk	16	1	prior!=0	false	refused	if prior!=0:
+dtcg/seen.lsrk	18	1	==	!=	refused	if depth==0: return forma_add(edit dst:,pos: 0,s: pool.tail(prior+4).take(len))
+dtcg/seen.lsrk	18	1	depth==0	true	refused	if depth==0: return forma_add(edit dst:,pos: 0,s: pool.tail(prior+4).take(len))
+dtcg/seen.lsrk	19	1	==	!=	refused	if pool.read_u32_le(prior+4)==1:
+dtcg/seen.lsrk	19	1	pool.read_u32_le(prior+4)==1	true	refused	if pool.read_u32_le(prior+4)==1:
+dtcg/seen.lsrk	26	1	forma_spend(edit state: budget,amount: 1)!=0	false	refused	if forma_spend(edit state: budget,amount: 1)!=0:
+dtcg/seen.lsrk	26	1	!=	==	refused	if forma_spend(edit state: budget,amount: 1)!=0:
+dtcg/seen.lsrk	28	1	==	!=	refused	if over==FORMA_DT_SHORT: return FORMA_SHORT
+dtcg/seen.lsrk	28	1	over==FORMA_DT_SHORT	false	refused	if over==FORMA_DT_SHORT: return FORMA_SHORT
+dtcg/seen.lsrk	30	1	or	and	refused	if depth>=chain.len or depth>=slots.len: return FORMA_SHORT
+dtcg/seen.lsrk	30	1	>=	>	refused	if depth>=chain.len or depth>=slots.len: return FORMA_SHORT
+dtcg/seen.lsrk	35	1	refusal!=0	true	refused	if refusal!=0:
+dtcg/seen.lsrk	35	1	refusal!=0	false	refused	if refusal!=0:
+dtcg/seen.lsrk	40	1	==	!=	refused	if n==FORMA_SHORT: return FORMA_SHORT
+dtcg/seen.lsrk	42	1	kind==2	true	refused	if kind==2:
+dtcg/seen.lsrk	42	1	kind==2	false	refused	if kind==2:
+dtcg/seen.lsrk	45	1	kind==1	true	refused	if kind==1:
+dtcg/seen.lsrk	45	1	==	!=	refused	if kind==1:
+dtcg/seen.lsrk	48	1	forma_dt_visited(visits: chain.take(depth),row:)	true	refused	if forma_dt_visited(visits: chain.take(depth),row:):
+dtcg/seen.lsrk	48	1	forma_dt_visited(visits: chain.take(depth),row:)	false	refused	if forma_dt_visited(visits: chain.take(depth),row:):
+dtcg/seen.lsrk	49	1	true	false	refused	reply=forma_dt_path_error(path: target,cycle: true,edit err:)
+dtcg/seen.lsrk	54	1	row==FORMA_SHORT	true	refused	if row==FORMA_SHORT:
+dtcg/seen.lsrk	60	1	reply==FORMA_DT_ABSENT	true	refused	if reply==FORMA_DT_ABSENT: reply=forma_dt_no_colour(s:,at:,edit err:)
+dtcg/seen.lsrk	60	1	==	!=	refused	if reply==FORMA_DT_ABSENT: reply=forma_dt_no_colour(s:,at:,edit err:)
+dtcg/seen.lsrk	61	1	>=	>	refused	if reply>=FORMA_DT_REQUEST:
+dtcg/seen.lsrk	61	1	reply>=FORMA_DT_REQUEST	true	refused	if reply>=FORMA_DT_REQUEST:
+dtcg/seen.lsrk	65	1	reply==FORMA_DT_SHORT	false	refused	if reply==FORMA_DT_SHORT: return FORMA_SHORT
+dtcg/seen.lsrk	65	1	==	!=	refused	if reply==FORMA_DT_SHORT: return FORMA_SHORT
+dtcg/seen.lsrk	65	1	reply==FORMA_DT_SHORT	true	refused	if reply==FORMA_DT_SHORT: return FORMA_SHORT
+dtcg/seen.lsrk	70	1	state.len!=4 or cache.len<w.len/2 or pool.len<4	false	refused	if state.len!=4 or cache.len<w.len/2 or pool.len<4: return FORMA_SHORT
+dtcg/seen.lsrk	70	1	state.len!=4 or cache.len<w.len/2 or pool.len<4	true	refused	if state.len!=4 or cache.len<w.len/2 or pool.len<4: return FORMA_SHORT
+dtcg/seen.lsrk	70	1	<	<=	refused	if state.len!=4 or cache.len<w.len/2 or pool.len<4: return FORMA_SHORT
+dtcg/seen.lsrk	72	1	<	<=	refused	for j in 0..<4: budget[j]=state[j]
+dtcg/seen.lsrk	74	1	>=	>	refused	if n>=FORMA_DT_POOL_SHORT or dst.read_u32_le(0)==2: return n
+dtcg/seen.lsrk	74	1	==	!=	refused	if n>=FORMA_DT_POOL_SHORT or dst.read_u32_le(0)==2: return n
+dtcg/seen.lsrk	75	1	<	<=	refused	for j in 0..<4: state[j]=budget[j]
+dtcg/sets.lsrk	10	1	rows.len-at<7	true	refused	if rows.len-at<7: return FORMA_SHORT
+dtcg/sets.lsrk	10	1	rows.len-at<7	false	refused	if rows.len-at<7: return FORMA_SHORT
+dtcg/sets.lsrk	25	1	!=	==	refused	if single!=0:
+dtcg/sets.lsrk	29	1	value-key==8 or s[key+8]!=36	true	refused	if value-key==8 or s[key+8]!=36:
+dtcg/sets.lsrk	29	1	!=	==	refused	if value-key==8 or s[key+8]!=36:
+dtcg/sets.lsrk	31	1	==	!=	refused	if at==FORMA_SHORT: return at
+dtcg/sets.lsrk	31	1	at==FORMA_SHORT	true	refused	if at==FORMA_SHORT: return at
+dtcg/sets.lsrk	34	1	<	<=	refused	for i in 0..<s.read_u32_le(0):
+dtcg/sets.lsrk	39	1	!=	==	refused	if last.len!=0 and last[0]==36: continue
+dtcg/sets.lsrk	39	1	and	or	refused	if last.len!=0 and last[0]==36: continue
+dtcg/sets.lsrk	39	1	last.len!=0 and last[0]==36	false	refused	if last.len!=0 and last[0]==36: continue
+dtcg/sets.lsrk	41	1	==	!=	refused	if at==FORMA_SHORT: return at
+dtcg/sets.lsrk	41	1	at==FORMA_SHORT	true	refused	if at==FORMA_SHORT: return at
+dtcg/sets.lsrk	41	1	at==FORMA_SHORT	false	refused	if at==FORMA_SHORT: return at
+dtcg/sets.lsrk	46	1	!=	==	refused	if order==0 or s.read_u32_le(order)!=1: return 0
+dtcg/sets.lsrk	46	1	==	!=	refused	if order==0 or s.read_u32_le(order)!=1: return 0
+dtcg/sets.lsrk	46	1	order==0 or s.read_u32_le(order)!=1	true	refused	if order==0 or s.read_u32_le(order)!=1: return 0
+dtcg/sets.lsrk	46	1	order==0 or s.read_u32_le(order)!=1	false	refused	if order==0 or s.read_u32_le(order)!=1: return 0
+dtcg/sets.lsrk	49	1	!=	==	refused	while cur!=0:
+dtcg/sets.lsrk	50	1	==	!=	refused	if s.read_u32_le(cur)==6:
+dtcg/sets.lsrk	55	1	at<rows.len	false	refused	while at<rows.len:
+dtcg/sets.lsrk	57	1	rows[at+4]==FORMA_SHORT and forma_equal(a: name,b: id)	true	refused	if rows[at+4]==FORMA_SHORT and forma_equal(a: name,b: id): rows[at+4]=rank
+dtcg/sets.lsrk	57	1	==	!=	refused	if rows[at+4]==FORMA_SHORT and forma_equal(a: name,b: id): rows[at+4]=rank
+dtcg/sets.lsrk	62	1	==	!=	refused	if hits==1 and rows[last+5]==FORMA_SHORT: rows[last+5]=rank
+dtcg/sets.lsrk	69	1	==	!=	refused	if rows[i+4]==FORMA_SHORT: rows[i+4]=rows[i+5]
+dtcg/sets.lsrk	69	1	rows[i+4]==FORMA_SHORT	false	refused	if rows[i+4]==FORMA_SHORT: rows[i+4]=rows[i+5]
+dtcg/sets.lsrk	73	1	rows[before+4]<=rows[i+4]	true	refused	if rows[before+4]<=rows[i+4]: break
+dtcg/sets.lsrk	73	1	rows[before+4]<=rows[i+4]	false	refused	if rows[before+4]<=rows[i+4]: break
+dtcg/sets.lsrk	73	1	<=	<	refused	if rows[before+4]<=rows[i+4]: break
+dtcg/sets.lsrk	83	1	count==FORMA_SHORT	true	refused	if count==FORMA_SHORT: return FORMA_DT_SHORT
+dtcg/sets.lsrk	83	1	==	!=	refused	if count==FORMA_SHORT: return FORMA_DT_SHORT
+dtcg/sets.lsrk	85	1	modes!=0	true	refused	if modes!=0: return modes
+dtcg/sets.lsrk	85	1	modes!=0	false	refused	if modes!=0: return modes
+dtcg/sets.lsrk	96	1	dst.read_u32_le(scopes)==0	true	refused	if dst.read_u32_le(scopes)==0:
+dtcg/sets.lsrk	96	1	dst.read_u32_le(scopes)==0	false	refused	if dst.read_u32_le(scopes)==0:
+dtcg/sets.lsrk	97	1	false	true	refused	"reason=forma_dt_text(edit dst:,s: b""in a set no theme turns on"",axis: false)"
+dtcg/sets.lsrk	98	1	reason==0	true	refused	if reason==0: return FORMA_DT_SHORT
+dtcg/sets.lsrk	98	1	reason==0	false	refused	if reason==0: return FORMA_DT_SHORT
+dtcg/sets.lsrk	99	1	not forma_dt_layer(edit dst:,begin:,end: as_u32(k),scopes:,reason:)	false	refused	if not forma_dt_layer(edit dst:,begin:,end: as_u32(k),scopes:,reason:): return FORMA_DT_SHORT
+dtcg/sets.lsrk	99	1	not	(removed)	refused	if not forma_dt_layer(edit dst:,begin:,end: as_u32(k),scopes:,reason:): return FORMA_DT_SHORT
+dtcg/studio.lsrk	5	1	or	and	refused	if field==0 or s.read_u32_le(field)!=6: return 0
+dtcg/studio.lsrk	5	1	field==0 or s.read_u32_le(field)!=6	true	refused	if field==0 or s.read_u32_le(field)!=6: return 0
+dtcg/studio.lsrk	5	1	field==0 or s.read_u32_le(field)!=6	false	refused	if field==0 or s.read_u32_le(field)!=6: return 0
+dtcg/studio.lsrk	23	1	kind==1	false	refused	if kind==1:
+dtcg/studio.lsrk	23	1	==	!=	refused	if kind==1:
+dtcg/studio.lsrk	29	1	==	!=	refused	"if kind==2: return forma_dt_why(forma_add(edit dst: err,pos: p,s: b"" has a theme with no name""))"
+dtcg/studio.lsrk	39	1	or	and	refused	if selected==0 or s.read_u32_le(selected)!=3: return true
+dtcg/studio.lsrk	39	1	!=	==	refused	if selected==0 or s.read_u32_le(selected)!=3: return true
+dtcg/studio.lsrk	39	1	selected==0 or s.read_u32_le(selected)!=3	true	refused	if selected==0 or s.read_u32_le(selected)!=3: return true
+dtcg/studio.lsrk	47	1	<	<=	refused	while at<sets.len:
+dtcg/studio.lsrk	47	1	at<sets.len	false	refused	while at<sets.len:
+dtcg/studio.lsrk	48	1	and	or	refused	if sets[at+1]==v-key-8 and s.eq_at(sets[at],s.tail(key+8).take(v-key-8)):
+dtcg/studio.lsrk	48	1	sets[at+1]==v-key-8 and s.eq_at(sets[at],s.tail(key+8).take(v-key-8))	false	refused	if sets[at+1]==v-key-8 and s.eq_at(sets[at],s.tail(key+8).take(v-key-8)):
+dtcg/studio.lsrk	49	1	not forma_dt_activate(edit dst:,list: sets[at+3],scope:)	true	refused	if not forma_dt_activate(edit dst:,list: sets[at+3],scope:): return false
+dtcg/studio.lsrk	57	1	>	>=	refused	"if n>FORMA_TUPLES: return forma_dt_studio_error(group:,mode: b"""",count: n,kind: 1,edit err:)"
+dtcg/studio.lsrk	59	1	<	<=	refused	for i in 0..<n:
+dtcg/studio.lsrk	62	1	==	!=	refused	if forma_skip(s: value,start: 0,stop: value.len)==value.len: return forma_dt_studio_error(group:,mode: value,count: n,kind: 2,edit err:)
+dtcg/studio.lsrk	62	1	forma_skip(s: value,start: 0,stop: value.len)==value.len	false	refused	if forma_skip(s: value,start: 0,stop: value.len)==value.len: return forma_dt_studio_error(group:,mode: value,count: n,kind: 2,edit err:)
+dtcg/studio.lsrk	63	1	<	<=	refused	for i in 0..<n:
+dtcg/studio.lsrk	68	1	false	true	refused	var scheme=false
+dtcg/studio.lsrk	69	1	==	!=	refused	if n==2:
+dtcg/studio.lsrk	69	1	n==2	true	refused	if n==2:
+dtcg/studio.lsrk	77	1	n==1	false	refused	if n==1: scope=forma_dt_scope(edit dst:,tag: 0,first: 0,second: 0)
+dtcg/studio.lsrk	78	1	scheme	false	refused	else if scheme: scope=forma_dt_scope(edit dst:,tag: 1,first: forma_dt_mode(s: mode)-1,second: 0)
+dtcg/studio.lsrk	78	1	scheme	true	refused	else if scheme: scope=forma_dt_scope(edit dst:,tag: 1,first: forma_dt_mode(s: mode)-1,second: 0)
+dtcg/studio.lsrk	80	1	scope==0 or not forma_dt_selected(s:,theme: members[2*i],scope:,sets:,edit dst:)	false	refused	if scope==0 or not forma_dt_selected(s:,theme: members[2*i],scope:,sets:,edit dst:): return FORMA_DT_SHORT
+dtcg/studio.lsrk	85	1	==	!=	refused	if themes==0 or s.read_u32_le(themes)!=1 or forma_dt_first(s:,group: themes)==0:
+dtcg/studio.lsrk	85	1	or	and	refused	if themes==0 or s.read_u32_le(themes)!=1 or forma_dt_first(s:,group: themes)==0:
+dtcg/studio.lsrk	85	1	or	and	refused	if themes==0 or s.read_u32_le(themes)!=1 or forma_dt_first(s:,group: themes)==0:
+dtcg/studio.lsrk	85	1	themes==0 or s.read_u32_le(themes)!=1 or forma_dt_first(s:,group: themes)==0	true	refused	if themes==0 or s.read_u32_le(themes)!=1 or forma_dt_first(s:,group: themes)==0:
+dtcg/studio.lsrk	88	1	at<sets.len	false	refused	while at<sets.len:
+dtcg/studio.lsrk	101	1	<	<=	SURVIVED	while i<n:
+dtcg/studio.lsrk	102	1	!=	==	refused	if groups[i]!=0:
+dtcg/studio.lsrk	106	1	j<n	false	refused	while j<n:
+dtcg/studio.lsrk	106	1	<	<=	refused	while j<n:
+dtcg/studio.lsrk	107	1	and	or	refused	if groups[j]!=0 and forma_dt_label_same(s:,a: axis,b: groups[j+1]):
+dtcg/studio.lsrk	108	1	groups.len-end<2	false	refused	if groups.len-end<2: return FORMA_DT_SHORT
+dtcg/studio.lsrk	116	1	k!=0	true	refused	if k!=0: return k
+dtcg/studio.lsrk	116	1	!=	==	refused	if k!=0: return k
+dtcg/studio.lsrk	116	1	k!=0	false	refused	if k!=0: return k
+dtcg/tokens.lsrk	17	1	legacy	false	refused	if legacy:
+dtcg/tokens.lsrk	17	1	legacy	true	refused	if legacy:
+dtcg/tokens.lsrk	19	1	t!=0 and s.read_u32_le(t)==6	true	refused	if t!=0 and s.read_u32_le(t)==6: return t
+dtcg/tokens.lsrk	19	1	t!=0 and s.read_u32_le(t)==6	false	refused	if t!=0 and s.read_u32_le(t)==6: return t
+dtcg/tokens.lsrk	19	1	and	or	refused	if t!=0 and s.read_u32_le(t)==6: return t
+dtcg/tokens.lsrk	24	1	or	and	refused	"if r==0 or s.read_u32_le(r)!=6 or forma_dt_get(s:,at: node,key: b""$value"")!=0: return 0"
+dtcg/tokens.lsrk	28	1	dest!=0 and s.read_u32_le(dest)==3	true	refused	if dest!=0 and s.read_u32_le(dest)==3:
+dtcg/tokens.lsrk	31	1	like==0	true	refused	if like==0: return 0
+dtcg/tokens.lsrk	51	1	<	<=	SURVIVED	if pos>dst.len or dst.len-pos<24: return FORMA_SHORT
+dtcg/tokens.lsrk	56	1	==	!=	refused	if p==FORMA_SHORT: return p
+dtcg/tokens.lsrk	57	1	forma_write(edit dst:,pos: path,v: p-first)!=first	true	refused	if forma_write(edit dst:,pos: path,v: p-first)!=first: return FORMA_SHORT
+dtcg/tokens.lsrk	57	1	!=	==	refused	if forma_write(edit dst:,pos: path,v: p-first)!=first: return FORMA_SHORT
+dtcg/tokens.lsrk	62	1	p==FORMA_SHORT	true	refused	if p==FORMA_SHORT: return p
+dtcg/tokens.lsrk	62	1	==	!=	refused	if p==FORMA_SHORT: return p
+dtcg/tokens.lsrk	62	1	p==FORMA_SHORT	false	refused	if p==FORMA_SHORT: return p
+dtcg/tokens.lsrk	65	1	dst.len-p<20	true	refused	if dst.len-p<20: return FORMA_SHORT
+dtcg/tokens.lsrk	74	1	alias	true	refused	if alias:
+dtcg/tokens.lsrk	74	1	alias	false	refused	if alias:
+dtcg/tokens.lsrk	75	1	forma_write(edit dst:,pos: data+4,v: p)==FORMA_SHORT	false	refused	if forma_write(edit dst:,pos: data+4,v: p)==FORMA_SHORT: return FORMA_SHORT
+dtcg/tokens.lsrk	76	1	forma_dt_modified(s:,node: trail[base])	false	refused	else if forma_dt_modified(s:,node: trail[base]):
+dtcg/tokens.lsrk	76	1	forma_dt_modified(s:,node: trail[base])	true	refused	else if forma_dt_modified(s:,node: trail[base]):
+dtcg/tokens.lsrk	110	1	and	or	refused	if v>key+8 and tree[key+8]==36:
+dtcg/tokens.lsrk	111	1	"v-key!=13 or not tree.eq_at(key+8,b""$root"")"	true	refused	"if v-key!=13 or not tree.eq_at(key+8,b""$root""): continue"
+dtcg/tokens.lsrk	120	1	b>256	true	refused	if b>256: return forma_dt_nesting(tree:,trail: trail.as_slice(),base: b,edit err:)
+dtcg/tokens.lsrk	123	1	r==FORMA_SHORT	false	refused	if r==FORMA_SHORT: return FORMA_DT_SHORT
+dtcg/tokens.lsrk	123	1	r==FORMA_SHORT	true	refused	if r==FORMA_SHORT: return FORMA_DT_SHORT
+dtcg/tokens.lsrk	125	1	r==0 and form==0	true	refused	if r==0 and form==0:
+dtcg/tokens.lsrk	125	1	r==0 and form==0	false	refused	if r==0 and form==0:
+dtcg/tokens.lsrk	127	1	group==FORMA_DT_SHORT or (group>>32)==1	true	refused	if group==FORMA_DT_SHORT or (group>>32)==1: return group
+dtcg/tokens.lsrk	127	1	==	!=	refused	if group==FORMA_DT_SHORT or (group>>32)==1: return group
+dtcg/tokens.lsrk	127	1	==	!=	refused	if group==FORMA_DT_SHORT or (group>>32)==1: return group
+dtcg/tokens.lsrk	133	1	and	or	refused	let ty=forma_dt_type(s: tree,at:,fallback: trail[b+2],legacy: r==0 and form==2)
+dtcg/tokens.lsrk	135	1	==	!=	refused	if r==0:
+dtcg/tokens.lsrk	135	1	r==0	true	refused	if r==0:
+dtcg/tokens.lsrk	136	1	form==1	false	refused	"if form==1: value=forma_dt_get(s: tree,at:,key: b""$value"")"
+dtcg/tokens.lsrk	142	1	!=	==	refused	p=forma_dt_definition(file:,s: tree,trail: trail.as_slice(),base: b,pos: p,ty:,value:,alias: r!=0,edit dst:)
+dtcg/tokens.lsrk	158	1	k==FORMA_DT_SHORT	true	refused	if k==FORMA_DT_SHORT: return FORMA_SHORT
+dtcg/tokens.lsrk	160	1	(k>>32)==1	false	refused	if (k>>32)==1:
+dtcg/tokens.lsrk	162	1	n==FORMA_SHORT	true	refused	if n==FORMA_SHORT: return n
+dtcg/tokens.lsrk	163	1	<	<=	refused	for j in 0..<4: state[j]=budget[j]
+dtcg/typography.lsrk	2	1	false	true	refused	if at==0 or s.read_u32_le(at)!=6: return false
+dtcg/typography.lsrk	2	1	at==0 or s.read_u32_le(at)!=6	true	refused	if at==0 or s.read_u32_le(at)!=6: return false
+dtcg/typography.lsrk	2	1	!=	==	refused	if at==0 or s.read_u32_le(at)!=6: return false
+dtcg/typography.lsrk	10	1	at==0	true	refused	if at==0: return true
+dtcg/typography.lsrk	10	1	true	false	refused	if at==0: return true
+dtcg/typography.lsrk	14	1	==	!=	refused	if forma_dt_numeric(s:,at:): return forma_dt_qty(s:,at:)==0.0
+dtcg/typography.lsrk	14	1	forma_dt_numeric(s:,at:)	true	refused	if forma_dt_numeric(s:,at:): return forma_dt_qty(s:,at:)==0.0
+dtcg/typography.lsrk	15	1	s.read_u32_le(at)!=6	false	SURVIVED	if s.read_u32_le(at)!=6: return false
+dtcg/typography.lsrk	16	1	"kind==0 and forma_dt_trim_is(s:,at:,word: b""normal"")"	false	refused	"if kind==0 and forma_dt_trim_is(s:,at:,word: b""normal""): return true"
+dtcg/typography.lsrk	16	1	==	!=	refused	"if kind==0 and forma_dt_trim_is(s:,at:,word: b""normal""): return true"
+dtcg/typography.lsrk	17	1	and	or	refused	"if kind>=3 and forma_dt_trim_is(s:,at:,word: b""none""): return true"
+dtcg/typography.lsrk	17	1	"kind>=3 and forma_dt_trim_is(s:,at:,word: b""none"")"	false	refused	"if kind>=3 and forma_dt_trim_is(s:,at:,word: b""none""): return true"
+dtcg/typography.lsrk	17	1	>=	>	refused	"if kind>=3 and forma_dt_trim_is(s:,at:,word: b""none""): return true"
+dtcg/typography.lsrk	21	1	or	and	refused	while b>a and (forma_valpha(s[b-1]) or s[b-1]==37): b-=1
+dtcg/typography.lsrk	22	1	false	true	refused	let n=base_read_decimal(s: s.tail(a).take(b-a),single: false)
+dtcg/typography.lsrk	23	1	==	!=	refused	return n.status==0 and (n.bits<<1)==0
+dtcg/typography.lsrk	29	1	<	<=	refused	for i in 0..<5:
+dtcg/typography.lsrk	34	1	forma_dt_quiet(s:,at: x,kind: i)	false	refused	if forma_dt_quiet(s:,at: x,kind: i): continue
+dtcg/typography.lsrk	41	1	==	!=	refused	"if style==0 or forma_dt_trim_is(s:,at: style-8,word: b""normal""): return 0"
+dtcg/typography.lsrk	41	1	or	and	refused	"if style==0 or forma_dt_trim_is(s:,at: style-8,word: b""normal""): return 0"
+dtcg/typography.lsrk	51	1	s.read_u32_le(at)!=3	true	refused	"if s.read_u32_le(at)!=3: return forma_dt_invalid(s:,at:,why: b""is no typography"",edit stack:,edit err:)"
+dtcg/typography.lsrk	51	1	s.read_u32_le(at)!=3	false	refused	"if s.read_u32_le(at)!=3: return forma_dt_invalid(s:,at:,why: b""is no typography"",edit stack:,edit err:)"
+dtcg/typography.lsrk	53	1	style>1	false	refused	if style>1: return style
+dtcg/typography.lsrk	55	1	==	!=	refused	"if style==1: p=forma_add(edit dst:,pos: p,s: b""italic "")"
+dtcg/typography.lsrk	55	1	style==1	true	refused	"if style==1: p=forma_add(edit dst:,pos: p,s: b""italic "")"
+dtcg/typography.lsrk	57	1	!=	==	refused	if weight!=0:
+dtcg/typography.lsrk	59	1	k>=FORMA_DT_SHORT	true	refused	if k>=FORMA_DT_SHORT: return k
+dtcg/typography.lsrk	59	1	k>=FORMA_DT_SHORT	false	refused	if k>=FORMA_DT_SHORT: return k
+dtcg/typography.lsrk	62	1	size==0	true	refused	"if size==0: return forma_dt_why(forma_add(edit dst: err,pos: 0,s: b""a typography with no `fontSize`""))"
+dtcg/typography.lsrk	64	1	>=	>	refused	if base>=FORMA_DT_SHORT: return base
+dtcg/typography.lsrk	64	1	base>=FORMA_DT_SHORT	false	refused	if base>=FORMA_DT_SHORT: return base
+dtcg/typography.lsrk	67	1	!=	==	refused	if line!=0:
+dtcg/typography.lsrk	72	1	not	(removed)	refused	if s.read_u32_le(line)==3 and not percent:
+dtcg/typography.lsrk	72	1	s.read_u32_le(line)==3 and not percent	true	refused	if s.read_u32_le(line)==3 and not percent:
+dtcg/typography.lsrk	74	1	"forma_dt_trim_is(s:,at: line,word: b""normal"")"	false	refused	"else if forma_dt_trim_is(s:,at: line,word: b""normal""): leading=as_u64(forma_add(edit dst:,pos: p,s: b""normal""))"
+dtcg/typography.lsrk	76	1	>=	>	refused	if leading>=FORMA_DT_SHORT: return leading
+dtcg/typography.lsrk	76	1	leading>=FORMA_DT_SHORT	false	refused	if leading>=FORMA_DT_SHORT: return leading
+dtcg/typography.lsrk	76	1	leading>=FORMA_DT_SHORT	true	refused	if leading>=FORMA_DT_SHORT: return leading
+dtcg/typography.lsrk	79	1	family==0	true	refused	if family==0: return as_u64(p)
+dtcg/typography.lsrk	79	1	family==0	false	refused	if family==0: return as_u64(p)
+dtcg/value.lsrk	5	1	false	true	refused	if at==0: return false
+dtcg/value.lsrk	5	1	at==0	false	refused	if at==0: return false
+dtcg/value.lsrk	7	1	or	and	refused	return tag==9 or tag==10 or tag==11
+dtcg/value.lsrk	12	1	==	!=	refused	if tag==11: return f64_from_bits(bits)
+dtcg/value.lsrk	12	1	tag==11	false	refused	if tag==11: return f64_from_bits(bits)
+dtcg/value.lsrk	13	1	==	!=	refused	if tag==10: return i64_to_f64(as_i64(bits))
+dtcg/value.lsrk	18	1	pos>dst.len	true	refused	if pos>dst.len: return FORMA_SHORT
+dtcg/value.lsrk	20	1	==	!=	refused	if n==FORMA_SHORT: return n
+dtcg/value.lsrk	24	1	pos>dst.len	true	refused	if pos>dst.len: return FORMA_SHORT
+dtcg/value.lsrk	24	1	pos>dst.len	false	refused	if pos>dst.len: return FORMA_SHORT
+dtcg/value.lsrk	26	1	tag==7	false	refused	"if tag==7: return forma_add(edit dst:,pos:,s: b""null"")"
+dtcg/value.lsrk	26	1	==	!=	refused	"if tag==7: return forma_add(edit dst:,pos:,s: b""null"")"
+dtcg/value.lsrk	26	1	tag==7	true	refused	"if tag==7: return forma_add(edit dst:,pos:,s: b""null"")"
+dtcg/value.lsrk	28	1	==	!=	refused	"if tag==12: return forma_add(edit dst:,pos:,s: b""false"")"
+dtcg/value.lsrk	30	1	tag==5 or tag==6	true	refused	if tag==5 or tag==6:
+dtcg/value.lsrk	30	1	==	!=	refused	if tag==5 or tag==6:
+dtcg/value.lsrk	30	1	==	!=	refused	if tag==5 or tag==6:
+dtcg/value.lsrk	32	1	tag==11	true	refused	else if tag==11: n=base_display(bits: s.read_u64_le(at+8),single: false,json: true,edit dst: dst.tail_mut(pos))
+dtcg/value.lsrk	32	1	false	true	refused	else if tag==11: n=base_display(bits: s.read_u64_le(at+8),single: false,json: true,edit dst: dst.tail_mut(pos))
+dtcg/value.lsrk	34	1	n<0	false	refused	if n<0: return FORMA_SHORT
+dtcg/value.lsrk	34	1	<	<=	SURVIVED	if n<0: return FORMA_SHORT
+dtcg/value.lsrk	44	1	false	true	refused	var sep=false
+dtcg/value.lsrk	45	1	true	false	refused	while true:
+dtcg/value.lsrk	47	1	depth!=0 and i==s.read_u32_le(stack[depth-1]+4)	false	refused	if depth!=0 and i==s.read_u32_le(stack[depth-1]+4):
+dtcg/value.lsrk	49	1	s.read_u32_le(stack[depth])==1	false	refused	"if s.read_u32_le(stack[depth])==1: p=forma_add(edit dst:,pos: p,s: b""]"")"
+dtcg/value.lsrk	49	1	==	!=	refused	"if s.read_u32_le(stack[depth])==1: p=forma_add(edit dst:,pos: p,s: b""]"")"
+dtcg/value.lsrk	52	1	true	false	refused	sep=true
+dtcg/value.lsrk	54	1	sep	false	refused	"if sep: p=forma_add(edit dst:,pos: p,s: b"","")"
+dtcg/value.lsrk	56	1	==	!=	refused	if tag==1 or tag==3:
+dtcg/value.lsrk	56	1	tag==1 or tag==3	true	refused	if tag==1 or tag==3:
+dtcg/value.lsrk	57	1	depth>=stack.len	true	refused	if depth>=stack.len: return FORMA_SHORT
+dtcg/value.lsrk	60	1	==	!=	refused	"if tag==1: p=forma_add(edit dst:,pos: p,s: b""["")"
+dtcg/value.lsrk	60	1	tag==1	true	refused	"if tag==1: p=forma_add(edit dst:,pos: p,s: b""["")"
+dtcg/value.lsrk	60	1	tag==1	false	refused	"if tag==1: p=forma_add(edit dst:,pos: p,s: b""["")"
+dtcg/value.lsrk	66	1	depth==0	false	refused	if depth==0: return p
+dtcg/value.lsrk	66	1	depth==0	true	refused	if depth==0: return p
+dtcg/value.lsrk	66	1	==	!=	refused	if depth==0: return p
+dtcg/value.lsrk	68	1	!=	==	refused	sep=tag!=5
+dtcg/value.lsrk	69	1	not sep	false	refused	"if not sep: p=forma_add(edit dst:,pos: p,s: b"":"")"
+dtcg/value.lsrk	69	1	not sep	true	refused	"if not sep: p=forma_add(edit dst:,pos: p,s: b"":"")"
+dtcg/winners.lsrk	8	1	a<b	false	refused	while a<b:
+dtcg/winners.lsrk	8	1	<	<=	refused	while a<b:
+dtcg/winners.lsrk	13	1	<	<=	refused	while j<len and j<path.len and s[at+4+j]==path[j]: j+=1
+dtcg/winners.lsrk	13	1	and	or	refused	while j<len and j<path.len and s[at+4+j]==path[j]: j+=1
+dtcg/winners.lsrk	13	1	and	or	refused	while j<len and j<path.len and s[at+4+j]==path[j]: j+=1
+dtcg/winners.lsrk	13	1	==	!=	refused	while j<len and j<path.len and s[at+4+j]==path[j]: j+=1
+dtcg/winners.lsrk	13	1	j<len and j<path.len and s[at+4+j]==path[j]	false	refused	while j<len and j<path.len and s[at+4+j]==path[j]: j+=1
+dtcg/winners.lsrk	14	1	and	or	refused	if j==len and j==path.len: return m
+dtcg/winners.lsrk	14	1	==	!=	refused	if j==len and j==path.len: return m
+dtcg/winners.lsrk	14	1	j==len and j==path.len	false	refused	if j==len and j==path.len: return m
+dtcg/winners.lsrk	15	1	and	or	refused	if j==len or (j<path.len and s[at+4+j]<path[j]): a=m+1
+dtcg/winners.lsrk	15	1	<	<=	SURVIVED	if j==len or (j<path.len and s[at+4+j]<path[j]): a=m+1
+dtcg/winners.lsrk	15	1	==	!=	refused	if j==len or (j<path.len and s[at+4+j]<path[j]): a=m+1
+dtcg/winners.lsrk	15	1	<	<=	refused	if j==len or (j<path.len and s[at+4+j]<path[j]): a=m+1
+dtcg/winners.lsrk	26	1	i!=FORMA_SHORT	false	refused	while i!=FORMA_SHORT:
+dtcg/winners.lsrk	27	1	!=	==	refused	if types[i]!=0:
+dtcg/winners.lsrk	27	1	types[i]!=0	false	refused	if types[i]!=0:
+dtcg/winners.lsrk	27	1	types[i]!=0	true	refused	if types[i]!=0:
+dtcg/winners.lsrk	28	1	!=	==	refused	if types[i]!=2: found=types[i]
+dtcg/winners.lsrk	28	1	types[i]!=2	true	refused	if types[i]!=2: found=types[i]
+dtcg/winners.lsrk	30	1	depth==walk.len	false	refused	if depth==walk.len:
+dtcg/winners.lsrk	30	1	depth==walk.len	true	refused	if depth==walk.len:
+dtcg/winners.lsrk	38	1	ty!=0	true	refused	if ty!=0:
+dtcg/winners.lsrk	38	1	!=	==	refused	if ty!=0:
+dtcg/winners.lsrk	38	1	ty!=0	false	refused	if ty!=0:
+dtcg/winners.lsrk	42	1	==	!=	refused	if k==FORMA_SHORT:
+dtcg/winners.lsrk	42	1	k==FORMA_SHORT	false	refused	if k==FORMA_SHORT:
+dtcg/winners.lsrk	45	1	tmp.read_u32_le(0)!=1	true	refused	if tmp.read_u32_le(0)!=1: break
+dtcg/winners.lsrk	45	1	!=	==	refused	if tmp.read_u32_le(0)!=1: break
+dtcg/winners.lsrk	45	1	tmp.read_u32_le(0)!=1	false	refused	if tmp.read_u32_le(0)!=1: break
+dtcg/winners.lsrk	47	1	depth!=0	false	refused	while depth!=0:
+dtcg/winners.lsrk	50	1	found==0	true	refused	if found==0: return FORMA_SHORT
+dtcg/winners.lsrk	50	1	found==0	false	refused	if found==0: return FORMA_SHORT
+dtcg/winners.lsrk	51	1	found==1	false	refused	if found==1: return 0
+dtcg/winners.lsrk	56	1	<	<=	refused	if types.len<w.len/2: return FORMA_SHORT
+dtcg/winners.lsrk	56	1	types.len<w.len/2	true	refused	if types.len<w.len/2: return FORMA_SHORT
+dtcg/winners.lsrk	62	1	cycle	false	refused	"if cycle: p=forma_add(edit dst: err,pos: p,s: b""a cycle of aliases through "")"
+dtcg/winners.lsrk	66	1	not	(removed)	refused	"if not cycle: p=forma_add(edit dst: err,pos: p,s: b"" is no token in this mode"")"
+dtcg/winners.lsrk	66	1	not cycle	false	refused	"if not cycle: p=forma_add(edit dst: err,pos: p,s: b"" is no token in this mode"")"
+dtcg/winners.lsrk	66	1	not cycle	true	refused	"if not cycle: p=forma_add(edit dst: err,pos: p,s: b"" is no token in this mode"")"

@@ -64,5 +64,8 @@ def compare(work,tree,abi,records):
     entries=set()
     for module in ('vocab','dataset','editor_grammar','style_hosts','part_colors'):
         entries.update(re.findall(r'cl_ffi::(\w+)',(lower/'src'/(module+'.rs')).read_text()))
+    expected_entries=Path('oracle/entries.txt').read_text().splitlines()
+    observed=['build '+name for name in build_entries]+['runtime '+name for name in sorted(entries)]
+    assert observed==expected_entries,sorted(set(observed)^set(expected_entries))
     runtime=skipped([work/'adapted'],expected.encode(),entries)
-    return len(expected.splitlines()),dict(build=build_entries,runtime=runtime)
+    return len(expected.splitlines()),dict(build=build_entries,runtime=runtime,skipped=len(build_entries)+len(runtime),discarded=len(build_entries)+len(runtime))

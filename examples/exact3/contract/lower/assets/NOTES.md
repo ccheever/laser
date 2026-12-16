@@ -13,14 +13,66 @@ image and font visits. `shared/theme.lsrk` uses `vendor/forma/types.lsrk`.
 The standalone join applies the same private visibility to shared
 functions as the lead join. A visit arena is local to the call. A
 profile or image cursor carries the generation across pages. K owns
-the shared visitor stack in `cl_assets_sources` and the transient hash chains
-in `cl_icons_kept`. Their callers lend only input and result arrays.
+the shared visitor stack in `cl_assets_sources` and transient
+ClAssetCatalog values. Callers lend input, scratch and result arrays.
 
 ## For the lead
 
-**Plan at aa4e82d684, compiler 3214567e.** The flat lower join already
+**Bundled watcher at 9103dc16d5.** K now selects image rows from
+the original seven-word visits. Aligned windows feed the same catalog
+across pages. Reads use the shared publication owner and UTF-8 failures
+retain a u64 byte offset. A ClAssetWindow indexes an existing loan.
+Please supply the inlined syntax file lease with pending child handles,
+a wide original-site index and a streaming exact_svg_file input. A
+single packed visit array and that parser's whole input still use u32.
+
+**Icon identity and publication at 9103dc16d5.** The group now
+uses the shared catalog for names, nonempty SF aliases, ordered
+exports, refusals, subsequent uses and retention. Its key projections
+consume 256 exclusive ends per window. Application and package payloads
+and app manifests all use the shared read owner. The separate
+read_confined API and leaves probe still drive the underlying confined
+protocol directly.
+
+Please keep a single interned text owner, ClResolved and ClTarget
+arenas, the two name lists, live catalog and scratch slots with LowerCx.
+The Rust owner exposes immutable string lists to each query. There is
+no field for a retained index or a revision key. Target filtering must
+still preserve all original target ordinals. Both manifest parsing and
+form indexing need source offsets beyond the packed u32 loan. Windowing
+the index alone cannot address those bytes.
+
+**Fonts and row checks at 9103dc16d5.** The font lookup now uses
+ClAssetCatalog kinds 5 through 8, updated after each insertion. Please
+lend a retained catalog and interned key owner through the Lowerer
+generation. The host still supplies an immutable map per query, and the
+first-spelling pass and cl_font_store_add both scan earlier entries.
+The shared ClRowCheck owner belongs to design_rows. For an outstanding
+8 or 9 pass the requested source and the actual use-list or error ID
+to cl_assets_row_fonts, then service its returned operation. Publish
+with cl_row_check_publish when terminal. The Rust font_use signature
+only has attributes and lookup providers. It has no ClRow, ancestor
+list, physical style IDs, quiet context or verdict store. The group
+checks the live K handoff independently. Do not fabricate a row during
+an ordinary font query. The scale and wide syntax requests below remain.
+
+The shared file service now owns ordinary font reads. The host spills
+private page ends between synchronous replies, and K checks and restores
+ClAssetPage on close before publication. The sfnt service lends at most
+the directory bound initially, then the precise command 15 range.
+
+**Asset windows at 9103dc16d5.** SVG result strings now pass through
+ClAssetWindow using released scalar-aligned prefixes. The remaining
+limit is svg_xml's single source, decoded bytes, event rows and absolute
+u32 offsets. Please expose resumable XML events with u64 source ranges,
+a retained element stack and paged decoded text, path and diagnostic
+sinks. The SVG parser has no target or used-name state. Its caller
+publishes identities after parsing.
+
+
+**Plan at 9103dc16d5, compiler 3214567e.** The flat lower join already
 includes Plan's row readers and records. `oracle/shared.py:builder_sources`
-currently selects roots only from `shared/admission.lsrk`. Please include
+selects roots from `shared/admission.lsrk` and `shared/cli_result.lsrk`. Please include
 the imports in `assets/builder.txt`'s files when computing that closure
 and join the files after `assets/sources.txt`. For fonts this adds
 `plan_builder_empty`, `plan_codec_empty_header`, `plan_builder_new`,
@@ -35,9 +87,18 @@ text from `groups.assemble()`. Pass the assets directory, that text and
 the whitespace-separated paths in `builder.txt` to `plan_sources` from
 `assets/oracle/plan.py`. Append the returned declarations and then
 `groups.joined` for each of those paths, separated by newlines.
-At aa4e82d684 that adds 258 Plan lines and 144 group lines to the
-592-input assembly. No changes to shared files are required for this
-check.
+At 9103dc16d5 that adds 201 Plan lines and 144 group lines to the
+641-input assembly. For this revision pass the augmented source
+through `collections/oracle/linked.py:parent` in scratch before
+`join.import_records` and stage `types.lsrk` next to the result.
+Without that collections step the parent assembly has no
+`plan_bindings_of`, `ks_scale_lookup` or kernel style value functions.
+The collections helper also imports `ks_scale_column` and
+`ks_scale_evaluate`. At this revision the flat source already supplies
+both functions. Omit just these two names from the generated
+`from "api.lsrk" import` line to avoid LSR0202 and LSR0203. Keep the
+two original definitions and the remaining imports. The asset group
+does not own those imports.
 
 Use `cl_assets_add_family` with the active job's mutable tables, cells,
 capacity, string pool, spans, text and index. It returns family and stack
@@ -65,12 +126,16 @@ string bytes. The surrounding owner keeps the strings and applies
 the row to its builder and kernel scope. The synchronous projection
 uses the wide path above a 64 KiB combined loan.
 
-**Sounds.** File field 4 and every path and authored source now
-come from cs_file_declaration, cs_ast_text and cs_ast_span. File reads
-and hash/parser windows already use u64 offsets. Please expose a paged
-text and declaration lease with u64 IDs so the duplicate index can
-revisit an earlier path across windows. Neither the current CsFile
-row count nor a packed table of path bytes can exceed u32.
+**Sounds at 9103dc16d5.** The declaration count and aggregate text
+no longer have to fit in one CsFile. The provider lends one source and
+site at a time. K requests prior spellings by u64 ordinal, checks exact
+bytes on a hash hit and links new entries. WAV and SHA-256 ranges now
+use ClAssetWindow. The shared read owns publication after close.
+One spelling still needs to fit the syntax text loan, portable path
+validator, diagnostic and Plan builder. Please supply paged text within
+a single string ID, with a matching range-based path validator, Plan
+interner and diagnostic sink. The read ledger also assigns a u32 page
+ID per nonempty read. It needs a segmented owner to exceed that count.
 
 **Bundled media.** The published CsFile visitor reads a component
 view, positions, attributes and nested templates. The checker receives
@@ -104,7 +169,10 @@ The local synchronous ABI supplies zero-filled u32 slots with room for
 twice the count plus one at these boundaries.
 
 * `cl_assets_visit` retains the table throughout one ordered visit list.
-* `cl_assets_sound_step` retains it from the first source through completion.
+* `cl_assets_sound_step` retains it for the current syntax loan.
+  `cl_assets_sound_key` holds u64 bucket heads across those loans.
+  Lend one previous spelling and its link on each requested collision.
+  Zero terminates a chain and all ones reports an exact duplicate.
 * `cl_icons_declare` retains it while forms are appended. After all
   declarations `cl_assets_icon_commit` clears and reuses that storage for
   the resolved names. Discard unpublished output on failure.
@@ -130,8 +198,8 @@ Two issues remain for a full K job.
    and generation change. Keep the first match for duplicates, including
    the original map iteration order on case-insensitive family lookup.
    In the interim Rust projects the enclosing stores on each query.
-2. Provide leases for paged text, rows and output from the syntax and
-   file providers with u64 logical offsets and u32 window sizes. The
+2. Connect the shared byte and row windows to paged syntax, XML and
+   output providers with u64 logical offsets. The
    current ABI cannot represent an arbitrarily large Rust string or a
    packed collection as one slice. The group retains checked conversions
    and records this as a gap in its ledger.

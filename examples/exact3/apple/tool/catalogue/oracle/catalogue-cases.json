@@ -1,0 +1,772 @@
+{
+  "archives": {
+    "build::catalogue::tests::capture_reuse_catalogue-device": {
+      "libexact_apple_image_reports.a": "f859752ac6001965837f5cb070613c43373d614dae27c2835e20690a899b0d9f",
+      "libexact_apple_images.a": "0bc80a725fbd0331686e37c508fedc18b59cb36edb40571df22893740f803a1e",
+      "libexact_apple_images_shown.a": "f33e45921eab8292ad2cf2a9f86688d804dc21106949ad9095488d8b3df4adfd",
+      "libexact_apple_inputs.a": "c9b3d52d4d5ce9bc84232eb2db8d0d0b6cece399e3a5c1084b097fb423f1185d",
+      "libexact_apple_session.a": "a6fd685daee58bd2d776f63b0496838f9b8a9425b10c7bb58de2f06bc05cfafd",
+      "libexact_apple_shown.a": "492f3c959b2ae61563bd582eae66fd438610401ab9980368f8c535dd0f1f5e86",
+      "libexact_apple_transport.a": "8925aa0b58c1881c94cfc4c8630d0c806c0a7f282a2bed32ed58427e2b7b6ca4"
+    }
+  },
+  "causes": {
+    "build::catalogue::tests::catalogue_keys_select_the_changed_archive_inputs": {
+      "reason": "aarch64-apple-ios library directory absent",
+      "locations": [
+        "apple/tool/src/build/catalogue_tests.rs:274:43"
+      ]
+    },
+    "build::catalogue::tests::catalogue_hashes_each_input_once_with_four_or_thirty_two_recipes": {
+      "reason": "aarch64-apple-ios library directory absent",
+      "locations": [
+        "apple/tool/src/build/catalogue_tests.rs:932:71"
+      ]
+    },
+    "build::catalogue::tests::catalogue_keys_replaced_target_library_bytes_with_the_same_size_and_mtime": {
+      "reason": "target key unchanged after replacement",
+      "locations": [
+        "apple/tool/src/build/catalogue_tests.rs:1475:5"
+      ]
+    },
+    "build::catalogue::publication_tests::guarded_catalogue_publishes_with_an_outside_loader": {
+      "reason": "aarch64-apple-ios E0463",
+      "locations": [
+        "apple/tool/src/build/catalogue_publication_tests.rs:223:9",
+        "apple/tool/src/build/catalogue_publication_tests.rs:250:6"
+      ]
+    },
+    "build::catalogue::publication_tests::catalogue_keeps_an_unkeyed_compiler_environment_read_private": {
+      "reason": "keyed stamp persisted for unkeyed environment read",
+      "locations": [
+        "apple/tool/src/build/catalogue_publication_tests.rs:337:9",
+        "apple/tool/src/build/catalogue_publication_tests.rs:309:9"
+      ]
+    },
+    "build::catalogue::tests::capture_reuse_catalogue": {
+      "reason": "aarch64-apple-ios library directory absent",
+      "locations": []
+    },
+    "device_catalogue": {
+      "reason": "aarch64-apple-ios library directory absent",
+      "locations": []
+    }
+  },
+  "stock": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "mode": "stock",
+    "graph": null,
+    "files": {
+      "tests": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+      "publication_tests": "59456aa9feb0733e16c17e90838f81ec6c89bc80cf15dba2c36fe01a10123a25",
+      "hourly": "82f64fa2a1e1ab68bbd55bc6f1bc22c5964aa0e8c343e5a4bc8c01254e23e8ba",
+      "helper": "77bd7c471e910d0221b8913baf9c2d5e5f08876cbad8d1ce4d187a3122267cbd"
+    },
+    "cases": {
+      "build::catalogue::tests::catalogue_snapshot_clones_only_committed_entries_and_keeps_writes_private": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_refuses_a_pre_store_stamp": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_stamp_refuses_an_incomplete_or_different_publication": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_store_reuses_and_repairs_an_archive": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_keys_select_the_changed_archive_inputs": {
+        "exit": 101,
+        "ignored": true,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_keys_select_the_changed_archive_inputs-device": {
+        "exit": 0,
+        "ignored": true,
+        "group": "tests",
+        "toolchain": "stable"
+      },
+      "build::catalogue::tests::catalogue_store_waits_for_one_builder_and_recovers_a_refusal": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_store_evicts_oldest_entries_at_its_byte_limit": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_store_recovers_after_the_builder_exits": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_store_compiles_only_missing_entries": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::the_tier_admits_a_declared_reader_and_the_catalogue_s_own_publisher": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_store_failure_keeps_the_local_build": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_configuration_is_keyed_by_position_and_contents": {
+        "exit": 0,
+        "ignored": true,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_configuration_is_keyed_by_position_and_contents-device": {
+        "exit": 0,
+        "ignored": true,
+        "group": "tests",
+        "toolchain": "stable"
+      },
+      "build::catalogue::tests::catalogue_cargo_records_reject_an_undeclared_environment_input": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_miss_rebuilds_a_changed_source_with_an_old_timestamp": {
+        "exit": 0,
+        "ignored": true,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_store_keeps_at_most_256_completed_entries": {
+        "exit": 0,
+        "ignored": true,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_snapshot_refusal_leaves_the_shared_store_unchanged": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_hashes_each_input_once_with_four_or_thirty_two_recipes": {
+        "exit": 101,
+        "ignored": true,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_hashes_each_input_once_with_four_or_thirty_two_recipes-device": {
+        "exit": 0,
+        "ignored": true,
+        "group": "tests",
+        "toolchain": "stable"
+      },
+      "build::catalogue::tests::catalogue_target_libraries_change_the_key_and_break_the_snapshot": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_target_libraries_detect_an_addition_with_restored_directory_mtime": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_target_libraries_detect_a_removal_with_restored_directory_mtime": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_target_libraries_detect_a_rename_with_restored_directory_mtime": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_target_libraries_refuse_a_directory_that_cannot_be_listed": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_second_publication_refuses_different_archive_bytes": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_miss_refuses_an_unkeyed_include_and_build_script_file": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_refuses_response_files_and_external_build_directories": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_local_compile_keeps_cargo_intermediates_inside_its_build": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_private_publication_cannot_be_found_by_its_key": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_store_refuses_a_valid_archive_filed_under_another_key": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_failed_activation_preserves_already_committed_archives": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_keys_replaced_target_library_bytes_with_the_same_size_and_mtime": {
+        "exit": 101,
+        "ignored": true,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::publication_tests::interrupted_catalogue_rebuilds_only_missing_archives": {
+        "exit": 0,
+        "ignored": true,
+        "group": "publication_tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::publication_tests::changed_input_refuses_only_the_unverified_archive_and_catalogue": {
+        "exit": 0,
+        "ignored": false,
+        "group": "publication_tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::publication_tests::guarded_catalogue_publishes_with_an_outside_loader": {
+        "exit": 101,
+        "ignored": true,
+        "group": "publication_tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::publication_tests::guarded_catalogue_publishes_with_an_outside_loader-device": {
+        "exit": 0,
+        "ignored": true,
+        "group": "publication_tests",
+        "toolchain": "stable"
+      },
+      "build::catalogue::publication_tests::catalogue_keeps_an_unkeyed_compiler_environment_read_private": {
+        "exit": 101,
+        "ignored": true,
+        "group": "publication_tests",
+        "toolchain": "1.100.1"
+      },
+      "declared_reader_refuses_unpublished_compiler_inputs": {
+        "exit": 0,
+        "ignored": true,
+        "group": "hourly",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::capture_reuse_catalogue": {
+        "exit": 101,
+        "ignored": true,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::capture_reuse_catalogue-device": {
+        "exit": 0,
+        "ignored": true,
+        "group": "tests",
+        "toolchain": "stable"
+      },
+      "resident_host": {
+        "exit": 0,
+        "ignored": true,
+        "group": "hourly",
+        "toolchain": "1.100.1"
+      },
+      "device_catalogue": {
+        "exit": 101,
+        "ignored": true,
+        "group": "hourly",
+        "toolchain": "1.100.1"
+      },
+      "simulator_catalogue": {
+        "exit": 0,
+        "ignored": true,
+        "group": "hourly",
+        "toolchain": "1.100.1"
+      },
+      "device_catalogue-device": {
+        "exit": 0,
+        "ignored": true,
+        "group": "hourly",
+        "toolchain": "stable"
+      }
+    },
+    "compiler": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "device": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+    "helper": {
+      "device-private": "ok",
+      "device-refused": "device catalogue reader has no cache:apple-device prerequisite; declare it in prebuilt",
+      "simulator-private": "ok",
+      "simulator-refused": "simulator catalogue reader has no cache:apple-simulator prerequisite; declare it in prebuilt"
+    }
+  },
+  "linked": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "mode": "linked",
+    "graph": "7b23117b7db79052f031b1615d8b2dba45862ab3ce7f2e9741ce3b71fdadfb98",
+    "files": {
+      "tests": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+      "publication_tests": "59456aa9feb0733e16c17e90838f81ec6c89bc80cf15dba2c36fe01a10123a25",
+      "hourly": "82f64fa2a1e1ab68bbd55bc6f1bc22c5964aa0e8c343e5a4bc8c01254e23e8ba",
+      "helper": "77bd7c471e910d0221b8913baf9c2d5e5f08876cbad8d1ce4d187a3122267cbd"
+    },
+    "cases": {
+      "build::catalogue::tests::catalogue_snapshot_clones_only_committed_entries_and_keeps_writes_private": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_refuses_a_pre_store_stamp": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_stamp_refuses_an_incomplete_or_different_publication": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_store_reuses_and_repairs_an_archive": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_keys_select_the_changed_archive_inputs": {
+        "exit": 101,
+        "ignored": true,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_keys_select_the_changed_archive_inputs-device": {
+        "exit": 0,
+        "ignored": true,
+        "group": "tests",
+        "toolchain": "stable"
+      },
+      "build::catalogue::tests::catalogue_store_waits_for_one_builder_and_recovers_a_refusal": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_store_evicts_oldest_entries_at_its_byte_limit": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_store_recovers_after_the_builder_exits": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_store_compiles_only_missing_entries": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::the_tier_admits_a_declared_reader_and_the_catalogue_s_own_publisher": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_store_failure_keeps_the_local_build": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_configuration_is_keyed_by_position_and_contents": {
+        "exit": 0,
+        "ignored": true,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_configuration_is_keyed_by_position_and_contents-device": {
+        "exit": 0,
+        "ignored": true,
+        "group": "tests",
+        "toolchain": "stable"
+      },
+      "build::catalogue::tests::catalogue_cargo_records_reject_an_undeclared_environment_input": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_miss_rebuilds_a_changed_source_with_an_old_timestamp": {
+        "exit": 0,
+        "ignored": true,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_store_keeps_at_most_256_completed_entries": {
+        "exit": 0,
+        "ignored": true,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_snapshot_refusal_leaves_the_shared_store_unchanged": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_hashes_each_input_once_with_four_or_thirty_two_recipes": {
+        "exit": 101,
+        "ignored": true,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_hashes_each_input_once_with_four_or_thirty_two_recipes-device": {
+        "exit": 0,
+        "ignored": true,
+        "group": "tests",
+        "toolchain": "stable"
+      },
+      "build::catalogue::tests::catalogue_target_libraries_change_the_key_and_break_the_snapshot": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_target_libraries_detect_an_addition_with_restored_directory_mtime": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_target_libraries_detect_a_removal_with_restored_directory_mtime": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_target_libraries_detect_a_rename_with_restored_directory_mtime": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_target_libraries_refuse_a_directory_that_cannot_be_listed": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_second_publication_refuses_different_archive_bytes": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_miss_refuses_an_unkeyed_include_and_build_script_file": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_refuses_response_files_and_external_build_directories": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_local_compile_keeps_cargo_intermediates_inside_its_build": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_private_publication_cannot_be_found_by_its_key": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_store_refuses_a_valid_archive_filed_under_another_key": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_failed_activation_preserves_already_committed_archives": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_keys_replaced_target_library_bytes_with_the_same_size_and_mtime": {
+        "exit": 101,
+        "ignored": true,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::publication_tests::interrupted_catalogue_rebuilds_only_missing_archives": {
+        "exit": 0,
+        "ignored": true,
+        "group": "publication_tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::publication_tests::changed_input_refuses_only_the_unverified_archive_and_catalogue": {
+        "exit": 0,
+        "ignored": false,
+        "group": "publication_tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::publication_tests::guarded_catalogue_publishes_with_an_outside_loader": {
+        "exit": 101,
+        "ignored": true,
+        "group": "publication_tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::publication_tests::guarded_catalogue_publishes_with_an_outside_loader-device": {
+        "exit": 0,
+        "ignored": true,
+        "group": "publication_tests",
+        "toolchain": "stable"
+      },
+      "build::catalogue::publication_tests::catalogue_keeps_an_unkeyed_compiler_environment_read_private": {
+        "exit": 101,
+        "ignored": true,
+        "group": "publication_tests",
+        "toolchain": "1.100.1"
+      },
+      "declared_reader_refuses_unpublished_compiler_inputs": {
+        "exit": 0,
+        "ignored": true,
+        "group": "hourly",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::capture_reuse_catalogue": {
+        "exit": 101,
+        "ignored": true,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::capture_reuse_catalogue-device": {
+        "exit": 0,
+        "ignored": true,
+        "group": "tests",
+        "toolchain": "stable"
+      },
+      "resident_host": {
+        "exit": 0,
+        "ignored": true,
+        "group": "hourly",
+        "toolchain": "1.100.1"
+      },
+      "device_catalogue": {
+        "exit": 101,
+        "ignored": true,
+        "group": "hourly",
+        "toolchain": "1.100.1"
+      },
+      "simulator_catalogue": {
+        "exit": 0,
+        "ignored": true,
+        "group": "hourly",
+        "toolchain": "1.100.1"
+      },
+      "device_catalogue-device": {
+        "exit": 0,
+        "ignored": true,
+        "group": "hourly",
+        "toolchain": "stable"
+      }
+    },
+    "compiler": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "device": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+    "helper": {
+      "device-private": "ok",
+      "device-refused": "device catalogue reader has no cache:apple-device prerequisite; declare it in prebuilt",
+      "simulator-private": "ok",
+      "simulator-refused": "simulator catalogue reader has no cache:apple-simulator prerequisite; declare it in prebuilt"
+    },
+    "catalogue_bodies": {
+      "original": 61,
+      "forwarded": [
+        "compile_resident",
+        "load",
+        "load_with",
+        "publish",
+        "run_catalogue_tool",
+        "watch",
+        "with_cargo_home"
+      ],
+      "folded": [
+        "recipe_directory"
+      ],
+      "sha256": "decab81f1b9101e3a59814766fe3a8d323d6c41033e6282e32b1484d76c7d6cc"
+    }
+  },
+  "tests": 39,
+  "invocations": 45,
+  "failed_cases": [
+    "build::catalogue::tests::catalogue_keys_select_the_changed_archive_inputs",
+    "build::catalogue::tests::catalogue_hashes_each_input_once_with_four_or_thirty_two_recipes",
+    "build::catalogue::tests::catalogue_keys_replaced_target_library_bytes_with_the_same_size_and_mtime",
+    "build::catalogue::publication_tests::guarded_catalogue_publishes_with_an_outside_loader",
+    "build::catalogue::publication_tests::catalogue_keeps_an_unkeyed_compiler_environment_read_private",
+    "build::catalogue::tests::capture_reuse_catalogue",
+    "device_catalogue"
+  ],
+  "private_archive_inputs": {
+    "031b29878bb877d6d929f71515c16581c3407c7a1a57c6cf1b4639359aa89697": "531f1ae0f16c913cf017a0a8b7279a56c883fdf8a7c8c1a076c88bbb154b1481",
+    "03753ed2d8cf5db9602a61223578018ec5960cc0c2c79988d10747738b077141": "9b78b9006e159094ae2263d6ef88993eca08cfbb59e0eee832a1cdb724050ad6",
+    "03a6699cfe46d36d1fc119abb63092637e8c4afde4f08dfade12047a8d7b8c82": "491138385cf64b1a1f51d88b24b74a04a0937eacc8dccb13c3122b94d6ee5815",
+    "053231e7c327d51ef0e6f657329d495a96d6f31d5d50ca44e8bf45b7debec290": "ad55ac987d6cd847e31eb964c9015851daecdcb916963ba9da1093549d7bde9b",
+    "053c538e93cd95b4947891d590fbbe3ac0579cc7152c81b4f4cbaa0361bbaf3c": "331ebad7be4e39f6d0e861896cef745d57395517f98ecbbe509d8a583e7351c0",
+    "0540511eac0a59e8e482018729ab84f0e763e1ca76052a9bacb4e8c85e599964": "d3ccac36765456e5e9c0bbd1f9bb5ff5bdb16093dc3c2a8ede58f016dac79da1",
+    "05ddbfa63018969c1de4e733bbae462331aacc3f184ea449bbd6b6250c9f0519": "a001fab7549d71e206d178ea0dab7beb271f42fe752094f66feb803d12a1fc5f",
+    "0d83f83d212d820552800d872ee8bc3c7bb9f9938b39a52114da2eddb8488582": "c722d344c7123023da48830a37bc20920e7500f87833a4c57dbbd28a477e5492",
+    "0fa62bcc64c098ed8d4653382a853dcef1c2156da693df2156f404a23c505fb6": "715279fdc20d8f423a3800643ef5316da725e9567be9df6254df043e0afe3d7f",
+    "10feffdf3230efb64168d3a1be8dee9b2d92a670318113c26427b14fa034fe23": "a6fd685daee58bd2d776f63b0496838f9b8a9425b10c7bb58de2f06bc05cfafd",
+    "17becbfaebb5578dfcb5a451ec89d3c3280df7b78c22efa3e7f16756c99f5769": "9452a865c743f5ce44fd9420065b1f4c4371582a891d565fb3e256e47a5f8b95",
+    "17fff3d33d380f1a176993d8207d937a960d6a8bb8935825366a68ab42bb0a90": "2ed6a649e422980284f8f9e1b36dc303e21ffd56970d6cbd5870abefb9943ba1",
+    "18c37adaecd47c3c09b943153be3fa3a5c48ad07cdd145b261b56a5e3446e56f": "66d37e64aa094b817a3a9f5ff602f9434d0018624265df797d0048ab7230f562",
+    "191b0327543d41391e0a18f7dcacaacf571ddf071c5b5c8a15842b7db23c4266": "f46c09941ce92caf082e2246344f857cc57dad42098cc3fbcccf7fc8c73b006e",
+    "1ae1787c2d5185b10e0317cbef618076538080a021bec992ada035f22d55d208": "78c5be57c40bc50bcd8cd5a1cedd400bb8823d7b386e59b4e913610e4e279d5a",
+    "2415c6568473493ff9cb6de6dff9a5b86f3ab4d962b737a7fef938c293bd7571": "a0b83c91b0f254656c0dcc731a165ffa1de7d279743e364b23b6da2a8ccd8f88",
+    "270e133a7985ebd6f2bee2d3f496b7ca223c2409e71e7cd9ae5a66d64b4efc94": "fba3ef6f621f2fb841b2254a45c2a002d72191a3c91dd1c39d2cead6e892c729",
+    "2a9efa75f34132d8c12e22b2775a8b2182933f95d7424bb7ce807ef836f9253d": "331ebad7be4e39f6d0e861896cef745d57395517f98ecbbe509d8a583e7351c0",
+    "2ba1efe77a5605015a67d11f3f8b7b1f438add4f65868dcd7f02438358f60df2": "cb5048d9dc1ed4ed7279098e8129c2d8911d48bd0fc7c7c371942a3f148e2a56",
+    "2d7c3dcd830738ca5efa6ced71d149a508ab5cf73f984106b0d31f8c2de90561": "f15adc2aa9c4ced3a3c486fcc04c1d1db5b9092b22db6797467dbfad5fe20572",
+    "2dfa725924c86d35181ef9e96017692d0d85026094955ed529e11af9352dacf3": "9e1a6ee14f23088e6fee0950505487a44c71a7d43dd2dab2f7f919f64e4f6411",
+    "308d8e73c15f2e7f6409c5373d358eab4c4b50454a8e294db0e2133966d61828": "07c5d1bbfc2eea568ffba3d6688ed92b0e0b83acf64767395ecc07c788735512",
+    "33f844ed62a33409a0785ada0a24527f0333845762e4066983320fa957a88fe3": "1c0921809632bcf010a6a232ee38a1421254054539221153658a727ae22b0afe",
+    "34153fc930682d13b172596532b5f9efe96d55e373175adfc979760c9ff782dd": "35a35c99d56a5e8b65c017facf218eb1be9b73bd473d62c9a8f21f7903a17b1f",
+    "369c8ec9d02069a6d2458eff97fcb44ac9dab9e4126a1005ed48dfaaaeee9795": "247354a78cbb0432623576c5ecbb0fe0d852d69815c39e8493d6729fb5fdb599",
+    "38c1f52861c9b1502a3370a3843bdadfe33c1685e2eafb33c3264694ec31d237": "b1622529eb13b3f7923580284a7a82f6bbe183b8de0fc6bdfa7fb0a719adbc7b",
+    "3abd14ce6d037e4240a164e91593786cc0bc2be29c3fce5685127c46d15e9196": "f859752ac6001965837f5cb070613c43373d614dae27c2835e20690a899b0d9f",
+    "3bc9e91f7272114762eff53e892073f35a01e0c1ddd1a096ca7ee8723c49e18a": "6febe00263bd4d69dc72826a8b3e932647904814ba58d10225967e7874bef094",
+    "403af45418bd397f86d2e44724472a024dd4a5d454d5a370f25e384101d53408": "1132e6c263f04d5aeabc24b32042b266ebf6becc6956bca4eb17dc28165427f3",
+    "40561e87571c5a33070e4ec43d692115bec779220c265d8183bd06ee46d6120b": "0aa37e1b3cf4b021982cd1b00095208d9564e0684084e98c3fc6a8fe5048be88",
+    "41bd7d5af474d1215ac7e7bdcb0201f8bd4b5643d04f5fceb41ce75ce9658b8e": "0aa37e1b3cf4b021982cd1b00095208d9564e0684084e98c3fc6a8fe5048be88",
+    "4311bf90de46c7f56b424e1d0fe7777874378a39b2bfeb25e1f14089584feb13": "773b3f6d172af0a10cacd4cb3ed3a0c242e956f64456dba1d9aed69db78e699b",
+    "43ff84d474f0a3ccce319a4224944dca6e3defb6b5200e18b6bf31f6ed482639": "0bc80a725fbd0331686e37c508fedc18b59cb36edb40571df22893740f803a1e",
+    "49fe32ce62a93fa707b6b0823049eeda9382e74c6f3f2842f5201f9af23b4c13": "82194abf3bb5223e0667202f9ec716255f1ad01358e6cc756692d587eeec599b",
+    "4c2eaf2b7e9009aa3916f55aad6ff866793a6e633bd18fff507cf486f1c96e62": "d4180af3d1960de165781eb89c42c83bec1dc5873c12f126088ea8793bd000b8",
+    "5c7c547db2d38b609d72cad361b2a49137e7892f02f07d8373d415e1e23fe069": "4c5d5361798f10c583bdc2c6490d68ad04d98b5e9c22371bdc2d39d92bbe997e",
+    "60c990c2cbded9d3c0a61abe4df6f98435f11195ba6e6ac6cad85c975eaea15a": "5faf127505ccfc67fc3b8522392f0750034bfa810efa6578593d8e5c2c90dcfd",
+    "643cb7989f07953a1fc8f336387ff7db20940431f6d1f54a05e375314fcf52b3": "4c5d5361798f10c583bdc2c6490d68ad04d98b5e9c22371bdc2d39d92bbe997e",
+    "6498fd640efaabb02401152ead24716814558f6c37bdae7c48c5ba67354e5aa2": "049b703ad3320f12217851038dafff039db771d316eacbccccd651eecaf5a632",
+    "65ddefbfe9533a996c80dfc08cc0bb12ca48bb17e1a27e95abe95e6b4ab551fb": "c30b41b5e90939ad375eb4d58b4bf3ee5b8dbafb0c73d97497ae63c5bddd63ec",
+    "6c1817ab473233be809053317697a75fc7e993d1d553ddfb86d9893ae25047fa": "9e1a6ee14f23088e6fee0950505487a44c71a7d43dd2dab2f7f919f64e4f6411",
+    "6e9c0c54a1abcdd050b73f146de1ab0a109a1b3fc9bc6a117181d87bfa21acfb": "ee7da2284d8c018cd6c1e271fceac050024d876b03fff9d9586c2581dc198b1d",
+    "6ec122b0ed0f0879a8ec5135d52a94d6c760678e458fe189e516774ad001bacd": "169f1a50e5793d666a0341eca0b0502bcc64507641d3aad803566843160897cf",
+    "73dbbe15086740fe16bf03b7932ab32d53bbb4219f47050c55936fff559fd2ca": "b440612bdff35f942ddf410f277c160389d0e7ff3cfe8c8216f954bec58a5e95",
+    "749971171b8864c3872e30f99e17d710366c5cd51cb45033b5ae995310000ab2": "d9fd2032d330adf578ee53f6b60904f86d43872cd3c1c8194738b7b9acf7baac",
+    "75b4b42d05411ae3976e17b544041c9633a30379cdbc46ef21183f7f00574834": "6febe00263bd4d69dc72826a8b3e932647904814ba58d10225967e7874bef094",
+    "7670eb3530092ccde21f9c662c13d93caaa2cf3c55ce9a833feab2e1785b54c1": "1132e6c263f04d5aeabc24b32042b266ebf6becc6956bca4eb17dc28165427f3",
+    "773aae283aa722cb89c92bbbf487d2db8bedd94151801d4d66f13500548a900e": "d709ff881894712ec2367c11ac3fb3d8c055bcb499282d69234dcffe20d92f5e",
+    "77481b6dae637d0fd3c261c41c81814d2855bc154ba6407998fb0323022e9871": "bde53896be1fac9dd8a25ccaa1b0b96519112e4231fd2f9c701f285978d3d62c",
+    "7a0efa19643147d3dda0df6d4cb00d225f49775ce4a0eccdb5f230bfe0fb7e76": "efcda55626ebde1142a92c629d5c0c8978b43842ef9eeb5775cec3b0a2a1cdf2",
+    "7c8f2acfeafe8e2d7ba721b5f6eb75f83310255625bd67be764dfb89cb28b044": "d3ccac36765456e5e9c0bbd1f9bb5ff5bdb16093dc3c2a8ede58f016dac79da1",
+    "81f520177f1b67608fe5c9bb6d36c176eb0007bdaef775e3e68ae2a7c9c05bcf": "603220082f3a2d784605a9aa84c3c9274e178d0f8cdf4e75b10686c481fe6a6e",
+    "84734593f3adcd4459e68f3a78a49b925ee8444a1b77630c9b44b0b2868b0031": "5faf127505ccfc67fc3b8522392f0750034bfa810efa6578593d8e5c2c90dcfd",
+    "85aeba7c1d925eddaa327ceab1f7696369f9089f12f9846a2e1ac66b2b7febcf": "f484dcd068b9c40fca75423a529f5811c932950956931af2e6b8c19db310ae80",
+    "8c771156ffc869882b9352ecf0b9d3b1ab2dfbbe43c5f8a400e3f6ff72978c0b": "f33e45921eab8292ad2cf2a9f86688d804dc21106949ad9095488d8b3df4adfd",
+    "90a7269c34dc45e00f2d660f69f4e94b3568354cc5ce7aca2feeca4feab813eb": "1316d251624e7c96cd1d747cfb755d64ac140d2662f06922fe86a39beba4f330",
+    "922a3fa71df7d140dbc265d6ca7e219afb9f8228154e53f508591045f125602f": "0f0955f15799794f295a129e86ea87295e6c7f09a7f0c94e93593bb2b384ff29",
+    "9769af1e25522e1f4c09a9d1ef463204e14e0da092ad9ba7f50a50a0f18b8e0d": "4f83aa5e7cac351d37146317655276c18fc29a965810aa6a50509f76256f5b88",
+    "9771f100cd3454d97a7dcd39da8b04fe1c1ff1694dbe3e6125532d616e483dfa": "6c3b983e41257a01de0126f7c44abb535201a077e087da4cf40d15363250b444",
+    "9e1cec7395ff163f9a14932c54efbf20234a50d8928b2d29b18b9a1e89321c66": "f46c09941ce92caf082e2246344f857cc57dad42098cc3fbcccf7fc8c73b006e",
+    "9e97d091263c274f6ca2bb72f720f04c845526eacb0fd95969dd0a1d1ca06118": "91748eb61b9524d0a574cc9a375961f106ffc55e3b685f502f6b99676ae51b8c",
+    "9f0ec9139aa2872afdad751533c4978d7cd2affde842c4b33db65f12ec0419e3": "c51732fb2d5de88eacf29578d852e9894e6afc8953258b704c5ac634131ded34",
+    "a028ae97f82c41193f67937b9ece4ac62061885861aa8683ba7d868fc6aa4d4c": "531f1ae0f16c913cf017a0a8b7279a56c883fdf8a7c8c1a076c88bbb154b1481",
+    "a1194044e31e797962de88cabaae85358ed9ece24a4dccc5faadfece5efd55a9": "d25413ff45a24881f1696e871940fe7d3907de930bf4233489f0693afa1c1875",
+    "a29f72bfa179165e90dd6ee98ff159b5181c8aadef94c78633358d099aea90af": "807535b412aa1c15362906447bbf5cfb40eba21e105b079c1dd8aeabbc0b2d72",
+    "a6d38a7e33f51aa929c78f4d294d125744304196fde515a768a0ec3dfb3586dd": "492f3c959b2ae61563bd582eae66fd438610401ab9980368f8c535dd0f1f5e86",
+    "b8821fedb443902f9875ad3d1845cb444111660ced3cdd76e3e4b26692ff3d2e": "66d37e64aa094b817a3a9f5ff602f9434d0018624265df797d0048ab7230f562",
+    "b9e43e81145c489986929af5059366b1e7f6be4568e0388f547a2fff7a544cc4": "e0b25db5a1e33b2d3ba477a95f3d7007940d496e9bf4cc6e89a9e0e47931cb37",
+    "bb3d2d36745a4949d951f6eb4f8768f85fd9852b38e310fafa3dc482a838be0e": "5f3859540a9f4b265ed82ac6ec1c3a28901a1939281d963c07b4208ec2bf3aaa",
+    "bbe18a9765deafeedb295ac4625f5ac8e50c3ded69ad971738d9fa8b59d81bdb": "3301571371a8a9eae56cf0f96e35255527d6a2ae6ab0917d952907931f51306b",
+    "bd5a323bec92b562ff2854bd8cae0305300b59f6361cfa5d20549583b5caf2b9": "8925aa0b58c1881c94cfc4c8630d0c806c0a7f282a2bed32ed58427e2b7b6ca4",
+    "c07dc71bb46d1a31fb4b4d450fbd4f63a7c707ddfb9e93a101d41fbe32c13c9e": "f484dcd068b9c40fca75423a529f5811c932950956931af2e6b8c19db310ae80",
+    "c0b68937c7c420e48403cbc30f26f98f06425262ce1c52dabf23bc82a37a1d37": "603220082f3a2d784605a9aa84c3c9274e178d0f8cdf4e75b10686c481fe6a6e",
+    "c1260ee6f3900ed89206af454aa51d79845bfd885be88da2c181a3a70c716398": "29d93b1ea55d2edfadf37c09590c85163d31b5fd241e9802a3f4c67934698344",
+    "c4e263e3800a3bfc1e080428057ff66334347d8879971007279a262eb6b77869": "b4851e7d9c68acc884a005ac5a63d0327bb0bb62712f21f19798183c013265ac",
+    "c5ec9806f17189972d21af948a36be93d2d6682d0aad4ad5b3c5e5f137a3c69f": "082d746180eea0e8df662e681fa60078e7b5ac4a574fcefcf8e199b2dd133547",
+    "c79900bb26e6f0b66b0c0439c3a08d928a41f6202cd6830fc034ef50bfb69132": "d7fc38181546fc94e70614f74d4c3c0291c132b7518593cd9eed957e6a58f33b",
+    "c8c7d7faa9ee5e7312ccfd4e5675df4b6bd980da4505fb0e03809af88eb2c0ae": "4f83aa5e7cac351d37146317655276c18fc29a965810aa6a50509f76256f5b88",
+    "ca0cdc6ab57b82fa70cb0eb1fc035204d46b58b496f975116aba5d0dc9a8431c": "d7fc38181546fc94e70614f74d4c3c0291c132b7518593cd9eed957e6a58f33b",
+    "cd1b1b742ce5de194e2ffb5ee62ff163b0fb39b06e0c6eabe806994af6f5d665": "d709ff881894712ec2367c11ac3fb3d8c055bcb499282d69234dcffe20d92f5e",
+    "cde862c16adcfd145e7c4b2b0e072988a61f26276d3144a57dbb45cc17051596": "58f4244de6ae3ef237579b6c4324328485bb0edb0cb4efd6c4476420760cdefc",
+    "cefad9b1690f002ba74f692b7758962efcdd002e780b3abbe78e0e02b18764cd": "b440612bdff35f942ddf410f277c160389d0e7ff3cfe8c8216f954bec58a5e95",
+    "d349f12378e637ae7b243b728f4f5953cdc6573fee0e11cf80f8a8862aaf9076": "c9b3d52d4d5ce9bc84232eb2db8d0d0b6cece399e3a5c1084b097fb423f1185d",
+    "dc5bf2b67e5baa1ee0eeb4d89cabbbe93a4783dbddbcebd0dbd26e1ee2903c03": "681143966f19a8edcf918ad1a15e8e621a77bbc545d15a3dc4e0363472e37427",
+    "dd09a45c2d049f5f755789d256549634e1432f72f903675ecaf3e675b8426b4e": "78c5be57c40bc50bcd8cd5a1cedd400bb8823d7b386e59b4e913610e4e279d5a",
+    "df11d0ff3fe24b1bd478fd345f0bbcc476ca3e7a40aea07af5e272c6ac86edc0": "3e799944ced94c0c83910ef4f4c74b8b1cf37b45ac36cead8d2640d7752947d7",
+    "e10e6d71b26e2ebad2afb45d45ff656955b31bf2aff7d99a8b98fa66fd5e04d9": "a270fb30c2e4fe057fee07aa83ecc6a7b53301b1ce408f98550efd6fd3a120a9",
+    "e34dbc312e7a3689a54052765ec1ff1c9d39b7fae586b49334427ca2e30d7ae0": "807535b412aa1c15362906447bbf5cfb40eba21e105b079c1dd8aeabbc0b2d72",
+    "e3b71f5795fb414fa5747b6787d207ac35978e1e92a96c9034c769e334969062": "925cf8dfe832c69dc19dc6152982280b0e9aa9522aa5419bc834903e6ff74ea3",
+    "e9d3a2a0048eed5adbc186a646b3d678ae7500838d371fb01a68ad28686da5a3": "169f1a50e5793d666a0341eca0b0502bcc64507641d3aad803566843160897cf",
+    "eb4bc03ad69f2a93727fe5f77df28f1939d4f58b6f9b6827d8a9cf63105e30d1": "f37e4fa34fa3ebb064aadf62f98b0ad10704a8e5ab034c3272488f59cc473df5",
+    "ede97dc98318368e64413967385e8fe5e072f9dec2052be5de2eab41f3c7210e": "b242a481f7e84fe0c6dbf01b1ac18e22600dacd027e420a78ef49a1cc70a73b5",
+    "ee894b7c9399f76973689310e82222fb1c6dba57986bbc0d9f4445ca80d8967c": "e0b25db5a1e33b2d3ba477a95f3d7007940d496e9bf4cc6e89a9e0e47931cb37",
+    "f11b3835323ebcccf51a27a3df34ae7df4e8404625ef6ea4704321f8627aa1ad": "f37e4fa34fa3ebb064aadf62f98b0ad10704a8e5ab034c3272488f59cc473df5",
+    "f61a14cdfda2cf2551683312d3921d42335b7b4c56ef541a4bda44dd43fe5892": "77fcb6b50faa1bbd102a3226a54f2b13bd1975caa10c0a0dcca6cd58dc4a37f1",
+    "f6f5dc98cae2c82c86540e893db755a330c067726b8db9f44e7b13c145a4def3": "1c0921809632bcf010a6a232ee38a1421254054539221153658a727ae22b0afe",
+    "f71a2516c271216e99d88dc26bdc30b071f70bd8764aa42499bbdf01aa3fb0b9": "f15adc2aa9c4ced3a3c486fcc04c1d1db5b9092b22db6797467dbfad5fe20572",
+    "f88410a4f99f8f7d0a7f5ab9a69550f4ed59d87e88b4dec70adf2e14ad205680": "991a83b06d19679c636595ebbdba6e31b7376ce08f02c4d9242e582837816195",
+    "fb69858baa00b6efa596cac935cb4a967c63009bfa355a2909eeb3b0e608998e": "08c69f63a19e17ddb4a14197f137994631c7bc2153d7e1f4f25573126cbc9d41",
+    "fdc4bf828dd5d41f4f8da3c6eef75e1248f4789434121df8d078a2732e855fae": "0db417d07139b98c339c00662d74528ccb371db56dc3b3ccc87412fd1e78276d"
+  }
+}

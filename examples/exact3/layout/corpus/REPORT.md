@@ -2,9 +2,13 @@
 
 [All sixteen groups](GROUPS.tsv) have implementations. Frames and generator
 have complete file coverage at rung 2. The lead is working on inline.
-Thirteen groups remain available to the coordinator. All fourteen unfinished
-groups have existing ports, coverage and documented blockers.
+The coordinator controls the thirteen open assignments. Captures,
+computed and ledger landed updated implementations in 9103dc16d5.
+All fourteen unfinished groups have ports, coverage and documented blockers.
 
+**The clean combined build passes on this lane. The full gate exits 1.**
+The captures and ledger checks need changes in their group directories.
+[LEAD-NOTES.md](LEAD-NOTES.md) gives the exact errors and tested fixes.
 The pinned corpus fails the paragraph checks in stock Rust and with K.
 That failure prevents rung 3. The tables below track the highest passing
 evidence for each file.
@@ -20,7 +24,7 @@ The record declarations were frozen in 5f1f9f83f before the plan in
 | 4 | 0 | 0 |
 | Total | 102 | 29,942 |
 
-Coverage by status includes 21 complete (5,002 lines), 79 partial (24,640 lines), 2 replayed (300 lines).
+Coverage by status includes 22 complete (5,065 lines), 78 partial (24,577 lines), 2 replayed (300 lines).
 
 Each source or test appears in one group only. The root coverage table
 contains frames. Every other table is under the named directory. Rung 2
@@ -31,15 +35,18 @@ on a partial row applies to the described behavior only.
 All 16 groups reached differential testing. Integration is blocked
 across the crate. For each partial file the coverage note identifies
 the tested behavior and the part still in Rust. The incomplete named
-solver-removal target stays at rung 0. The other 78 partial files have
+solver-removal target stays at rung 0. The other 77 partial files have
 rung 2 for the stated subset. No release change is proposed.
 
 ### Shared interfaces and completed rows
 
-All 26 interfaces are published. [SEAMS.tsv](SEAMS.tsv) orders them by
+All 27 interfaces are published. [SEAMS.tsv](SEAMS.tsv) orders them by
 the remaining Rust lines that depend on each. The original inventory in
-508ab9185 covered 82 distinct waiting files and 25,792 lines. Three groups
-now use the shared storage in place of their Rust constructors.
+508ab9185 covered 82 distinct waiting files and 25,792 lines. Eighteen interfaces now
+have production callers. The newest users include captures, computed
+and ledger. For observations, the lead also published a separate paged
+node and property writer. Its sibling tests exercise global indices
+above a single arena’s byte capacity.
 Inline also uses the shared digest selector for two partially ported files.
 The host lends the inputs. K chooses the page and key before hashing.
 
@@ -49,20 +56,21 @@ The host lends the inputs. K chooses the page and key before hashing.
 | `controls/viewport_direction.rs` | 56 | Case and name arenas, family, 24 ordered names and full trees | [Blocks](blocks/evidence.json) |
 | `controls/margins.rs` | 144 | Two families, 138 ordered names and full trees | [Blocks](blocks/evidence.json) |
 | `generate.rs` | 870 | Family labels, all 19,000 trees and 84 distinct-key counts | [Generator](generator/evidence.json) |
+| `main.rs` | 63 | Command order, arity and process status | [Ledger](ledger/evidence.json) |
 
 The adapters decode K output. Omitted calls and substituted answers
-fail the checks. These four changes move 1,164 lines to complete at rung 2.
-The 78 partial files with 24,628 lines still use at least one Rust boundary.
+fail the checks. These five changes move 1,227 lines to complete at rung 2.
+The 77 partial files with 24,565 lines still use at least one Rust boundary.
 A file can depend on several interfaces. Their waiting counts overlap.
 The separate 12-line solver removal test needs upstream source repairs.
 
 [EXPORTS.md](EXPORTS.md) lists the original 28 records, six additional
-records and 81 public operations. [LEAD-NOTES.md](LEAD-NOTES.md) maps
+records and 84 public operations. [LEAD-NOTES.md](LEAD-NOTES.md) maps
 imports to each group's remaining Rust work. [NEEDS.md](NEEDS.md) lists
 the APIs required from other owners. The [publication log](shared/gates.tsv)
 records each module's sibling tests and both joined library builds.
-The [latest joined check](shared/joined.json) includes all four producers
-and the inline digest selector.
+The [latest joined check](shared/joined.json) includes all sixteen groups
+and all twenty-seven shared modules.
 The paired Rust suites run separately as part of the full crate command.
 
 Two [layout API tests](providers.json) exercise acceptance and refusal
@@ -70,11 +78,105 @@ after an ordered pair of shaping replies. The consumer uses the owner's
 four unchanged modules. The provider replies are scripted. Live solver
 registration and exact raw fragment positions remain open in engine.rs.
 
-### Final crate check
+### Fleet build from a clean integration clone
 
-On December 15 at 20:13 Pacific, `./check.sh` passed on 3214567e
-at commit 061e9739e5. The recorded suite status remains 3. The earlier
-19:29 run also recorded exit 3 for the paired paragraph failures.
+The [first failed merge](research.md#first-broken-integration-merge)
+was 6b25f51216. Captures change 4c2f00fd7a exposed missing shared
+functions in the root build. Ledger merge 4be39f6400 added the use
+of LcCounts that produced the first diagnostic at 9103dc16d5.
+Applying only the check.sh and oracle/aggregate.py changes to that
+snapshot passed in 30.51 seconds. No K or group file changed in this
+control. Both Lean targets built all 189 portable sources.
+
+The integration branch at 31a620780c still failed in 0.51 seconds.
+The coordinator owns that branch. With only those same two files
+patched, a fresh clone passed in 32.92 seconds. A clean clone of a local
+integration copy fast-forwarded to 0376e23f04 passed in 28.69 seconds
+without a Rust tree. This version includes the additional shared page writer.
+The [offline check](oracle/verify_build.py) verified all three builds and
+rejected all nine deliberately damaged copies. The clean local integration
+checkout at 8089894bc7 rebuilt in 28.19 seconds. Its manifest, source
+and Wasm matched the 0376e23f04 run byte for byte.
+
+A further [clean local integration check](research.md#checking-the-contents-of-every-joined-source)
+at 0189ea2d7a passed in 47.67 seconds. The offline verifier now checks
+each source body and its position. All 14 negative controls were rejected.
+The 23:25 fetch still showed 31a620780c on the coordinator's branch.
+
+The native and Wasm targets compiled the same 190 portable sources.
+Both approved 11,120 of 15,154 sites and retained 4,034 runtime checks.
+The source, Wasm binary, module list and counts matched the independent
+`./check.sh joined` run. Three more builds checked LcMeasurements on
+native and the geometry and ranges imports. No test or Rust command ran.
+The separate shared-module suite passed 50 tests on each target.
+The 34 records retained all 195 fields. A native owner could directly
+import all 159 fields of the 28 frozen records. The other six publishers
+combine record declarations with functions. All 26 base files matched
+snapshot 007.
+
+### Earlier clean builds
+
+The stock `./check.sh build` at aa4e82d684f passed in 19.64 seconds. It
+built the Rust adapter's smaller K library. Inline and several shared
+modules were absent. I fast-forwarded a clean local clone of the integration
+branch to e2fed9d722 and repeated the command with a fresh output directory
+and no Rust checkout. It passed in 25.86 seconds and left the clone clean.
+The integration branch itself remains under coordinator control.
+
+All five commands were Lean-checked K builds. The two portable targets
+used the same 153 sources across all 16 groups and 26 shared modules.
+The other builds covered the native measurements owner and the geometry
+and ranges imports. The joined source and Wasm binary were byte-identical
+to those produced by `./check.sh joined`. The command ran no tests and
+built no Rust. In disposable copies, an invalid new group and a failing
+Wasm compiler each returned exit 1 and left no successful build report.
+Only the launcher, aggregation code and documentation changed. The K
+inputs and vectors were unchanged, so no new mutation sweep was due.
+
+The 21:06 integration fetch was current at aa4e82d684f. In a disposable
+copy I found that a new source omitted from inline/join.txt could escape
+the build. Commit d0dd113b23 checks the list against the production files
+before compiling. The clean clone passed in 19.24 seconds. Its source,
+build manifest and Wasm binary matched the previous run byte for byte.
+Both a missing entry and a listed file with an undefined call failed.
+The reproduction is in [research.md](research.md#source-list-completeness).
+
+### Local integration results
+
+The [190-source run](combined.json) finished at 22:29 Pacific on
+December 15. The joined source and Wasm matched the clean build. The
+aggregate, adapter, provider and shared evidence matched the 21:59 run
+byte for byte. All 15 group scripts ran and 13 passed. The exit was 1.
+Captures and ledger exited 1. Both library targets built after those
+failures. The passing scripts plus frames, shared and provider tests
+account for 9,779 checks per K arm and 9,777 on Wasm. Those totals
+exclude both affected groups, including the separate ledger probe.
+The lead's paired Rust suites retained status 3 because of the pinned paragraph mismatch. The parity consumer
+passed 161 tests and ignored 39 on both paths. Both release corpus
+runs passed 304, failed one and ignored 130. Both debug inline runs
+passed 30, failed two and ignored 13.
+
+* **Captures** passed 441 checks on each arm and Wasm before its cache
+  rejected changed drivers and four changed units. Those results cannot
+  stand in for a passing group gate.
+* **Ledger** could not run its isolated replay. The compiler rejected
+  the input because LC_CAPTURES_SAMPLE and LC_CAPTURES_ROTATIONS were
+  undefined. Joining captures/paths.lsrk first in scratch passed all 504
+  cases per K arm and Wasm. Its connected build also needs messages.lsrk.
+  That separate fix passed on both library targets. Three archived
+  sweep records have different compiler binary and input hashes.
+* **Computed** passed 1,071 cases on each arm and Wasm. It detected
+  36 targeted changes and excluded stale historical samples.
+
+The local repository check passed 22 caps tests, issue validation and
+2,475 reference checks across 74,412 files. No reference was unchecked.
+
+### Earlier crate check
+
+Before the three group updates, the full `./check.sh` passed on 3214567e at 21:20 Pacific on December 15.
+The run used the manifest check in d0dd113b23 and reproduced the evidence
+from 061e9739e5 without a diff. The paired suite status remains 3.
+The earlier 19:29 run also recorded exit 3 for the paragraph failures.
 The paired gate compares the stock and K failure names, counts, exit codes
 and diagnostics. Strict mode preserves exit 3 for a matched stock failure.
 [All fifteen group scripts](combined.json) returned zero. The frames replay passed, including both native owner checks.
@@ -95,7 +197,7 @@ evidence without a diff.
 | Release parity consumer | 161 / 0 / 39 | 161 / 0 / 39 |
 | Debug inline controls | 30 / 2 / 13 | 30 / 2 / 13 |
 
-On compiler 3214567e the joined library includes 153 distinct portable
+At that earlier checkpoint the joined library included 153 distinct portable
 sources. Both targets verified 8,773 of 11,666 sites with Lean and kept
 2,893 runtime checks. The expanded import probe checks all 195 fields of
 34 records on both targets. The [native owner check](shared/owner-imports.json)
@@ -109,28 +211,27 @@ writer ran 50 times in corpus and three times in parity. The debug
 measurement test passed all twelve work observations. All four skip
 checks and 19 original-answer substitutions were detected. The latter
 cover the 15 case producers, span, harness and two digest entry points.
-Reproduce the counts below with `python3 -B oracle/results.py` after the root check.
+Run `python3 -B oracle/results.py` after the root check to require a consistent full run.
 
-The repository check passed all 22 caps tests, issue validation and
+The earlier repository check passed all 22 caps tests, issue validation and
 LLP validation. It checked 2,371 references in 66,342 files, with no
-errors or unchecked references. The final evidence audit reproduced
-the table below. These checks do not override the suite failures.
+errors or unchecked references. That run verified 9,989 checks per K arm
+and 9,987 on Wasm before the three new group implementations.
 
-### Replay totals
+### Inventory of published results
 
-The three K test arms are optimized native, native with sanitizers and
-Pilot. Each runs the same tests. The two private measurement tests use
-a native owner. The targeted fault column counts separate changes
-that each caused at least one test to fail. It excludes sweep and
-skip trials. The [seeded index](oracle/seeded.json) binds 254 previous
-refusals to 3214567e and their exact programs and inputs. The new selector
-refused three more targeted substitutions and all five generated faults.
-The [supplementary sample](mutation-pins.tsv) covers 142 production files
-across multiple compiler revisions. Population and margin producers rejected
-ten sampled faults on 3214567e. The 26 shared modules and two prior producers
-account for 85 refusals in 87 trials on 335a4d45. The other 111 files retain
-their earlier samples. [Nine survivors](mutation-survivors.tsv) have
-equivalent results on the stated domains.
+These totals add the owner reports at their individual publication
+revisions. They include Linux results for the three new groups. They
+do not establish a passing combined run on this Mac. The three K arms
+are optimized native, native with sanitizers and Pilot. Two private
+measurements checks require the native owner. The fault column counts
+targeted changes, including three [selector probes](inline/oracle/selector.json).
+The last two columns are historical samples across revisions and compiler
+builds. The [source index](mutation-pins.tsv) covers 179 production files.
+The [17 surviving changes](mutation-survivors.tsv) have recorded domain
+arguments. The separate nonterminating search mutation was stopped and
+earns no credit. See [research.md](research.md#three-group-integration)
+and the [focused inputs](shared/audit/inputs.json).
 
 | Group | Per K arm | Wasm | Targeted faults caught | Sample caught | Sample tried |
 |---|---:|---:|---:|---:|---:|
@@ -138,9 +239,9 @@ equivalent results on the stated domains.
 | styles | 556 | 556 | 11 | 31 | 32 |
 | generator | 277 | 277 | 15 | 49 | 50 |
 | engine | 1102 | 1102 | 12 | 20 | 20 |
-| captures | 314 | 314 | 14 | 15 | 16 |
-| computed | 644 | 644 | 11 | 11 | 12 |
-| ledger | 326 | 326 | 13 | 12 | 12 |
+| captures | 441 | 441 | 44 | 51 | 52 |
+| computed | 1071 | 1071 | 36 | 46 | 48 |
+| ledger | 504 | 504 | 60 | 155 | 162 |
 | controls | 541 | 541 | 11 | 14 | 14 |
 | inline | 558 | 558 | 37 | 209 | 209 |
 | blocks | 452 | 452 | 47 | 31 | 31 |
@@ -150,9 +251,9 @@ equivalent results on the stated domains.
 | position | 1322 | 1322 | 8 | 6 | 6 |
 | replaced | 668 | 668 | 10 | 16 | 16 |
 | equivalence | 635 | 635 | 11 | 8 | 8 |
-| shared | 47 | 47 | 0 | 77 | 79 |
+| shared | 50 | 50 | 0 | 81 | 83 |
 | layout API borrower | 2 | 2 | 0 | 0 | 0 |
-| Total | 9,989 | 9,987 | 257 | 754 | 763 |
+| Total | 10,724 | 10,722 | 359 | 972 | 989 |
 
 ### Equivalence
 
@@ -243,32 +344,28 @@ See [control research](controls/research.md).
 
 ### Ledger
 
-K reproduced all three shape renderings across 19,000 seeds and the
-ordered candidate lists for 405 documents. Of a million generated floor
-inputs, 438,970 were accepted and 561,030 were refused. All command,
-line comparison, row and UTF-8 results matched. Rust still drives live
-reduction and retains the representative HTML parser and outcome summary.
-See [ledger research](ledger/research.md) for the full split.
+[Ledger](ledger/research.md) reports 504 checks per arm. K controls
+command completion, outcome and summary counters, candidate selection,
+representative HTML events and digest verdicts. The adapter retains live
+solver calls, file locks and child I/O. Three offline reduction cases
+ran. The fourth needs the pinned browser and font.
 
 ### Computed values
 
-All 644 replay checks passed on the three test arms. The native
-differential compares a million inputs each for agreement, browser rows,
-repetition, percentage and border formatting, plus a million suffix probes.
-Of the repeat inputs, 176,421 triggered matching panics. The supplementary
-sample refused 11 of 12 changes. The signed conversion survivor only sees
-widened u32 indices. Live observations and typed engine reads are partial.
+[Computed](computed/research.md) reports 1,071 checks per arm and 36
+targeted refusals. K builds both projection banks, the name offsets,
+declaration index and linked observations. Typed fields, line height,
+inverse percentage conversion and child I/O still require providers.
+Eighteen live cases need Chrome and Ahem.
 
 ### Captures
 
-The native differential checked 19,000 document digests, 9,500 development
-frame sequences and 952 sample rotations. One million inputs each covered
-stored frame fields, browser JSON, digest validation and pairs of stamped
-files. All six offline capture tests passed against the adapter. The
-seventh case calls the pinned browser. K decodes the frame itself. The
-outer message, file and child operations still use Rust. The supplemental
-sample refused 15 of 16 mutations. The unchanged-behavior case is listed
-in mutation-survivors.tsv.
+[Captures](captures/research.md) reports 441 checks per arm and 44
+targeted refusals. Six offline capture cases passed. A scripted peer
+exercised the unchanged rotation case with 608 documents in 30 batches.
+This does not establish live browser parity. The shared digest writer
+now accepts 32-byte spans. The group still needs to adopt that path for
+held-out data. Rust retains child and file operations.
 
 ### Engine
 
@@ -363,6 +460,9 @@ two-group builds. The latest joined build and per-group exit codes are in
 [combined.json](combined.json).
 
 ## Blockers
+
+The [group failures](#local-integration-results) above block the full
+gate. The following limits independently prevent a rung 3 claim.
 
 1. `controls::paragraph_edges::paragraph_edges_match_the_browser` fails in
    the unchanged reference. Eight nested RTL BreakSpaces rows appear

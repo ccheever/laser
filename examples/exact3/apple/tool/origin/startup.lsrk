@@ -1,0 +1,93 @@
+fn at_origin_prefix(text, prefix: Slice[u8]) -> bool:
+	return text.len>=prefix.len and text.eq_at(0,prefix)
+
+fn at_origin_registry(swift: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets fuel
+	var inside=false
+	var n: u64=0
+	var p: u32=0
+	while p<swift.len:
+		let first=p
+		while p<swift.len and swift[p]!=10: p+=1
+		var end=p
+		if p<swift.len:
+			if end>first and swift[end-1]==13: end-=1
+			p+=1
+		let line=swift.tail(first).take(end-first)
+		if inside or at_origin_prefix(text: line, prefix: b"@_cdecl(\"exact_apple_origin_product_links\")"):
+			inside=not at_origin_equal(a: line, b: b"}")
+			continue
+		if at_origin_prefix(text: line, prefix: b"let exact_session_open = "): continue
+		if at_origin_equal(a: line, b: b"let exact_session_identifiers = exact_origin_view_identifiers"):
+			n=ks_append(edit dst:, pos: n, word: b"let exact_session_identifiers = exact_account_view_identifiers")
+		else: n=ks_append(edit dst:, pos: n, word: line)
+		n=num_byte(edit dst:, pos: n, c: 10)
+	return n
+
+// Output 0 appends declarations. Output 1 replaces the Swift registry.
+// Outputs 2 and 3 are relative source names. A probe borrows its OS path.
+@export_abi
+pub fn at_origin_startup(part: u32, account, simulator, clock, probe: bool, swift, auth, path: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(swift)!=as_u64(swift.len) or base_validate(auth)!=as_u64(auth.len): return -9223372036854775807
+	// Parts 4 and 5 distinguish a missing slot, a workspace file
+	// and a probe borrowed by identity, including the empty path.
+	if part==4 or part==5:
+		if not account and not simulator and part==5: return 0
+		var tag: u32=1
+		if not account and probe and ((part==5 and simulator) or (part==4 and not simulator)): tag=2
+		return at_origin_size(n: num_byte(edit dst:, pos: 0, c: tag), cap: dst.len)
+	var n: u64=0
+	if part==0:
+		n=ks_append(edit dst:, pos: n, word: b"#include \"Origin.h\"\n")
+		if account: n=ks_append(edit dst:, pos: n, word: AT_ORIGIN_ACCOUNT_HEADER)
+		else:
+			if clock: n=ks_append(edit dst:, pos: n, word: AT_ORIGIN_CLOCK)
+			if simulator: n=ks_append(edit dst:, pos: n, word: b"#include \"Clock.h\"\n")
+			if probe: n=ks_append(edit dst:, pos: n, word: AT_ORIGIN_PROBE_HEADER)
+	else if part==1:
+		if account:
+			n=at_origin_registry(swift:, edit dst:)
+			n=ks_append(edit dst:, pos: n, word: AT_ORIGIN_HOOK_HEAD)
+			n=ks_debug_str(edit dst:, pos: n, value: auth)
+			n=ks_append(edit dst:, pos: n, word: AT_ORIGIN_HOOK_TAIL)
+		else:
+			n=ks_append(edit dst:, pos: n, word: swift)
+			n=ks_append(edit dst:, pos: n, word: AT_ORIGIN_STARTUP)
+			n=ks_append(edit dst:, pos: n, word: AT_ORIGIN_SESSION)
+			if clock: n=ks_append(edit dst:, pos: n, word: AT_ORIGIN_TIME)
+			if not simulator: n=ks_append(edit dst:, pos: n, word: AT_ORIGIN_WITNESS)
+			if not probe:
+				if simulator:
+					n=ks_append(edit dst:, pos: n, word: AT_ORIGIN_CONTROL)
+					n=ks_append(edit dst:, pos: n, word: AT_ORIGIN_DRAFT)
+					n=ks_append(edit dst:, pos: n, word: AT_ORIGIN_TOUCH)
+					n=ks_append(edit dst:, pos: n, word: AT_ORIGIN_BACKGROUND)
+				n=ks_append(edit dst:, pos: n, word: AT_ORIGIN_READING)
+	else if account:
+		if part==2: n=ks_append(edit dst:, pos: n, word: b"apple/account-origin/swift/AccountOriginHost.swift")
+		if part==3: n=ks_append(edit dst:, pos: n, word: b"apple/account-origin/swift/AccountOriginStartup.swift")
+	else if part==2 and simulator:
+		n=ks_append(edit dst:, pos: n, word: b"apple/tool/tests/origin/Observe.swift")
+	else if (part==3 and simulator) or (part==2 and not simulator):
+		if probe: n=ks_append(edit dst:, pos: n, word: path)
+		else: n=ks_append(edit dst:, pos: n, word: b"apple/swift/OriginStartup.swift")
+	return at_origin_size(n:, cap: dst.len)
+
+@export_abi
+pub fn at_origin_assets(key: u32, edit dst: Slice[u8]) -> i64:
+	var n: u64=0
+	if key==0: n=ks_append(edit dst:, pos: 0, word: AT_ORIGIN_ACCOUNT_HEADER)
+	if key==1: n=ks_append(edit dst:, pos: 0, word: AT_ORIGIN_DELIVERY)
+	if key==2: n=ks_append(edit dst:, pos: 0, word: b"origin.plan")
+	if key==3: n=ks_append(edit dst:, pos: 0, word: b"_exact_apple_origin_start")
+	if key==4: n=ks_append(edit dst:, pos: 0, word: b"_exact_account_origin_begin")
+	if key==5: n=ks_append(edit dst:, pos: 0, word: b"ExactIdentifierCursor *exact_origin_view_identifiers(void *, ExactIdentifierCursor *, void *, ExactIdentifierReceive);\n")
+	if key==6: n=ks_append(edit dst:, pos: 0, word: b"let exact_session_identifiers = exact_origin_view_identifiers\n")
+	if key==7: n=ks_append(edit dst:, pos: 0, word: b"exact_apple_origin")
+	if key==8: n=ks_append(edit dst:, pos: 0, word: b"account-origin")
+	if key==9: n=ks_append(edit dst:, pos: 0, word: b"apps/notebook/app.contract")
+	if key==10: n=ks_append(edit dst:, pos: 0, word: b"notebook")
+	if key==11: n=ks_append(edit dst:, pos: 0, word: b"No Apple app was built.")
+	if key==12: n=ks_append(edit dst:, pos: 0, word: b"Use an Apple toolchain that carries this collection on the selected product")
+	return at_origin_size(n:, cap: dst.len)

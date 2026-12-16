@@ -1,0 +1,132 @@
+from "root_ops.lsrk" import GcIdentity
+from "identity_ops.lsrk" import GcHistoryIdentityRead
+from "loadhook.lsrk" import GcLoadHook
+from "paths.lsrk" import GcMigrations, GcMigrationPath, gc_paths_new, gc_paths_commit
+from "identity.lsrk" import GcIdentityProvider, GcIdentityDecision, gc_identity_fits, gc_identity_bind, gc_identity_list, gc_identity_select, gc_identity_probe, gc_identity_read, gc_identity_write
+
+fn gc_identity_input(src: Slice[u64], i: u32) -> GcIdentity:
+	return GcIdentity(logic: src[30*i], content: src[30*i+1])
+
+fn gc_identity_registry(src: Slice[u64], mode: u32, edit directory: Arena[GcIdentity]) -> GcIdentityProvider:
+	facets no_gc, fuel
+	let target=gc_identity_input(src:, i: 2)
+	var m=gc_paths_new(logic: target.logic, content: target.content, named: 0)
+	var pairs: FixedArray[u64,6]=fixed_new()
+	var paths: Arena[GcMigrationPath]=arena_new(0)
+	if mode==0: m.hook.installed=false
+	else:
+		for i in 0..<mode+1:
+			let saved=gc_identity_input(src:, i: i%2)
+			if not gc_paths_commit(edit m:, edit paths:, edit ids: pairs.as_mut_slice(), logic: saved.logic, content: saved.content, current_logic: target.logic, current_content: target.content): m.used=7
+	let p=gc_identity_bind(binding: as_u64(mode)+1, limit: 4294967295, m:, pairs: pairs.as_slice(), edit directory:)
+	for i in 0..<6: pairs[i]=17
+	return p
+
+fn gc_identity_case(p: GcIdentityProvider, src: Slice[u64], i: u32, edit directory: Arena[GcIdentity], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	var header: FixedArray[u8,28]=fixed_new()
+	var wire: FixedArray[u8,16]=fixed_new()
+	for j in 0..<28: header[j]=as_u8(src[30*i+j+2])
+	let target=gc_identity_input(src:, i: 2)
+	let head=gc_identity_probe(p:, edit directory:, src: header.as_slice(), current: target)
+	if not head.known or dst.len!=37: return false
+	dst[0]=head.saved.logic
+	dst[1]=head.saved.content
+	if gc_identity_write(value: head.saved, edit dst: wire.as_mut_slice())!=16: return false
+	for j in 0..<16: dst[2+j]=as_u64(wire[j])
+	dst[18]=as_u64(head.continued)
+	dst[19]=head.target.logic
+	dst[20]=head.target.content
+	var value=GcIdentity(logic: 5, content: 3)
+	let r=gc_identity_read(src: wire.as_slice(), edit dst: value)
+	if r.code!=0 or r.at!=16: return false
+	for j in 0..<4:
+		let current=gc_identity_input(src:, i: j)
+		let info=gc_identity_select(p:, edit directory:, saved: value, current:)
+		if not info.known or info.changed!=(i!=j): return false
+		let at=21+4*j
+		dst[at]=as_u64(info.accepted)
+		// The empty games have exactly the same schema and no deltas.
+		var status: u64=1
+		var loaded=info.saved
+		if not info.accepted: status=3
+		else if p.code!=0: status=4
+		else:
+			if info.changed: status=2
+			if info.continued: loaded=info.target
+		dst[at+1]=status
+		dst[at+2]=loaded.logic
+		dst[at+3]=loaded.content
+	return true
+
+@export_abi
+pub fn gc_identity_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if src.len!=120 or dst.len!=457: return false
+	var directory: Arena[GcIdentity]=arena_new(0)
+	var pos: u32=0
+	for mode in 0..<3:
+		let p=gc_identity_registry(src:, mode:, edit directory:)
+		if p.binding!=as_u64(mode)+1 or p.count>3: return false
+		dst[pos]=as_u64(p.count)
+		pos+=1
+		for i in 0..<p.count:
+			var id=GcIdentity(logic: 7, content: 8)
+			if not gc_identity_list(p:, edit directory:, index: i, edit dst: id): return false
+			dst[pos]=id.logic
+			dst[pos+1]=id.content
+			pos+=2
+		for i in 0..<4:
+			if not gc_identity_case(p:, src:, i:, edit directory:, edit dst: dst.tail_mut(pos).take_mut(37)): return false
+			pos+=37
+	return pos==dst.len
+
+@export_abi
+pub fn test_gc_identity_retention() -> bool:
+	facets no_gc, fuel
+	var directory: Arena[GcIdentity]=arena_new(0)
+	var small: Arena[GcIdentity]=arena_new(1)
+	var pairs: FixedArray[u64,4]=fixed_new()
+	var data: FixedArray[u8,17]=fixed_new()
+	var m=gc_paths_new(logic: 11, content: 22, named: 0)
+	m.count=2
+	pairs[0]=8
+	pairs[1]=9
+	pairs[2]=7
+	pairs[3]=9
+	if gc_identity_bind(binding: 0, limit: 4294967295, m:, pairs: pairs.as_slice(), edit directory:).binding!=0: return false
+	if gc_identity_bind(binding: 3, limit: 4294967295, m:, pairs: pairs.as_slice().take(3), edit directory:).binding!=0: return false
+	if gc_identity_bind(binding: 3, limit: 4294967295, m:, pairs: pairs.as_slice(), edit directory: small).binding!=0: return false
+	m.used=1
+	if gc_identity_bind(binding: 3, limit: 4294967295, m:, pairs: pairs.as_slice(), edit directory:).binding!=0: return false
+	m.start=1
+	m.hook.installed=false
+	if gc_identity_bind(binding: 3, limit: 4294967295, m:, pairs: pairs.as_slice(), edit directory:).binding!=0: return false
+	m.hook.installed=true
+	if gc_identity_bind(binding: 3, limit: 1, m:, pairs: pairs.as_slice(), edit directory:).binding!=0: return false
+	if directory.len!=0: return false
+	let p=gc_identity_bind(binding: 3, limit: 2, m:, pairs: pairs.as_slice(), edit directory:)
+	if p.count!=2 or p.first!=0 or p.binding!=3: return false
+	if gc_identity_bind(binding: 4, limit: 1, m:, pairs: pairs.as_slice(), edit directory:).binding!=0: return false
+	if gc_identity_bind(binding: 5, limit: 3, m:, pairs: pairs.as_slice(), edit directory:).binding!=0: return false
+	if directory.len!=2: return false
+	var dst=GcIdentity(logic: 1, content: 2)
+	if gc_identity_list(p:, edit directory:, index: 2, edit dst:): return false
+	if gc_identity_read(src: data.as_slice(), edit dst:).code!=2: return false
+	if gc_identity_read(src: data.as_slice().take(15), edit dst:).code!=1: return false
+	if gc_identity_write(value: dst, edit dst: data.as_mut_slice().take_mut(15))!=4294967295: return false
+	if dst.logic!=1 or dst.content!=2: return false
+	let miss=gc_identity_probe(p:, edit directory:, src: b"", current: dst)
+	if miss.known or miss.changed or miss.accepted or miss.continued: return false
+	if not gc_identity_fits(used: 2, count: 0, limit: 2): return false
+	if not gc_identity_fits(used: 4294967293, count: 2, limit: 4294967295): return false
+	if gc_identity_fits(used: 4294967294, count: 2, limit: 4294967295): return false
+	for i in 0..<3:
+		var bad=p
+		if i==0: bad.binding=0
+		if i==1: bad.first=3
+		if i==2: bad.count=3
+		if gc_identity_list(p: bad, edit directory:, index: 0, edit dst:): return false
+		let failed=gc_identity_select(p: bad, edit directory:, saved: dst, current: dst)
+		if failed.known or failed.changed or failed.accepted or failed.continued: return false
+	return dst.logic==1 and dst.content==2

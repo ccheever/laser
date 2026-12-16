@@ -1,0 +1,61 @@
+// Runs of consecutive IDs share the same box and ordered child range.
+// Each leaf is still visited individually. These fixtures have integral
+// coordinates, default offsets, no authored inertness and no clip or slop.
+pub record SceneVisitRow:
+	last: u32
+	first_child: u32
+	children: u32
+	descending: u32
+	pressable: u32
+	y: u32
+	height: u32
+	width: u32
+
+record SceneVisitStep:
+	id: u32
+	next: u32
+	origin: u32
+
+// The fixture's sole visitor increments a counter on entry, before
+// checking coverage. Hit testing descends in reverse paint order and
+// tests the parent on the way out. Preorder descends in list order.
+fn scene_visit(rows: Slice[SceneVisitRow], root, covered, x, y: u32, hit: bool) -> u64:
+	facets no_gc, fuel
+	if rows.len==0: return 0
+	// A traversal can enter each addressable ID at most once.
+	let limit=as_u64(rows[rows.len-1].last)
+	var stack: FixedArray[SceneVisitStep, 8]=fixed_new()
+	stack[0]=SceneVisitStep(id: root, next: 0, origin: 0)
+	var depth: u32=1
+	var visits: u64=0
+	while depth!=0:
+		let step=stack[depth-1]
+		if step.next==0:
+			visits+=1
+			if visits>limit: return 0
+			if step.id==covered:
+				depth-=1
+				continue
+		var slot: u32=0
+		while slot<rows.len and rows[slot].last<step.id:
+			slot+=1
+		if slot==rows.len: return 0
+		let row=rows[slot]
+		let top=step.origin+row.y
+		if step.next<row.children:
+			if depth==8: return 0
+			var index=step.next
+			if hit: index=row.children-1-index
+			var child=row.first_child
+			if row.descending!=0:
+				child-=index
+			else:
+				child+=index
+			stack[depth-1]=SceneVisitStep(id: step.id, next: step.next+1, origin: step.origin)
+			stack[depth]=SceneVisitStep(id: child, next: 0, origin: top)
+			depth+=1
+		else:
+			if hit and row.pressable!=0 and x<row.width and y>=top and y-top<row.height:
+				return (visits<<32)|as_u64(step.id)
+			depth-=1
+	return visits<<32

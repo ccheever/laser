@@ -57,7 +57,9 @@ fn cs_tree_cell(id, field: u32, rows: Slice[u32], cells: Slice[u64]) -> u32:
   let r=cs_tree_read(id:, rows:)
   let p=r.cells
   if p.end>cells.len or p.start>=p.end or field>=p.end-p.start: return CS_NONE
-  return as_u32(cells[p.start+field])
+  let value=cells[p.start+field]
+  if value>4294967295: return CS_NONE
+  return as_u32(value)
 
 fn cs_tree_tag(id: u32, rows: Slice[u32]) -> u32:
   if id>=rows.len/4: return CS_NONE
@@ -78,7 +80,8 @@ fn cs_tree_check_field(t: CsTree, index: u32, value: u64, rows, ranges, edges: S
   let schema=CS_TREE_FIELDS
   let kind=as_u32(schema[index*2])
   let flags=schema[index*2+1]
-  if kind==6: return true
+  // Raw f64 bits and native usize values use the whole cell.
+  if kind==6 or kind==8: return true
   if value>4294967295: return false
   let id=as_u32(value)
   if (flags&1)!=0 and id==CS_NONE: return true

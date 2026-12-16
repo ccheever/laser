@@ -11,6 +11,8 @@ group=sys.argv[1]
 with tempfile.TemporaryDirectory() as tmp:
     tmp=Path(tmp)
     if group=='engine':
+        # names.lsrk is a table of wasmparser's; check.py regenerates it.
+        if Path('names.lsrk').read_text()!=Path(os.environ['TMPDIR'],'names.expected').read_text(): sys.exit(1)
         # First the R11 generator: a native build of the mutant engine
         # against wasmi on 200,000 seeded modules. It refuses most faults in
         # about a minute. A survivor then meets the full vm replay below.

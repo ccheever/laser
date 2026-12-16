@@ -1,0 +1,4 @@
+file	line	was	became	reason
+sky.lsrk	25	>	>=	Only x equal to one changes branch. Both branches return positive 1.0 with exactly the same bits.
+publication.lsrk	4	<=	<	The four constant diagnostics are all shorter than 64 bytes and the private writer only sees these strings.
+publication.lsrk	10	64	63	The two callers supply 64 bytes. This change only admits a buffer outside the stated contract.

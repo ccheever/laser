@@ -1,0 +1,46 @@
+// Consent tags agree with xcli_consent. The only input about the
+// collector credential is whether the host found one. No credential
+// or submitted data crosses this interface. Refusal precedes staging.
+@export_abi
+pub fn xcli_feedback_gate(mode: u32) -> u32:
+	if mode==1: return 3
+	if mode==3: return 2
+	if mode==0 or mode==2: return 1
+	return 0
+
+@export_abi
+pub fn xcli_feedback_policy(mode: u32,auto: Slice[u8],available,tty,sandbox,allow: bool,tier,matches,hits: u64) -> u32:
+	facets fuel
+	let gate=xcli_feedback_gate(mode:)
+	if gate!=1: return gate
+	if base_validate(s: auto)!=as_u64(auto.len): return 0
+	let span=xf_trim(s: auto)
+	let a=as_u32(span)
+	let v=auto.tail(a).take(as_u32(span>>32)-a)
+	let scan=matches>0 or hits>0
+	if xf_equal(s: v,w: b"1") or xf_equal(s: v,w: b"true"):
+		if not available: return 4
+		if scan: return 5
+		return 1
+	if sandbox: return 6
+	if mode==0:
+		if tty: return 9
+		return 7
+	if (tier>=2 and not allow) or scan:
+		if tty: return 9
+		return 8
+	return 1
+
+@export_abi
+pub fn xcli_policy_message(id: u32,edit d: Slice[u8]) -> i64:
+	var p: u32=0
+	var ok=false
+	if id==2: ok=xf_put(edit d:,edit p:,s: b"feedback is disabled (\x60never\x60)")
+	if id==3: ok=xf_put(edit d:,edit p:,s: b"project consent is \x60local\x60")
+	if id==4: ok=xf_put(edit d:,edit p:,s: b"EXACT3_FEEDBACK_AUTO_SEND=1 requires EXACT3_FEEDBACK_TOKEN \xe2\x80\x94 staged locally")
+	if id==5: ok=xf_put(edit d:,edit p:,s: b"unattended send failed closed on secret/high-entropy hit \xe2\x80\x94 staged locally")
+	if id==6: ok=xf_put(edit d:,edit p:,s: b"agent/sandbox marker detected without token-bound AUTO_SEND \xe2\x80\x94 staged locally")
+	if id==7: ok=xf_put(edit d:,edit p:,s: b"project consent is \x60ask\x60 on non-TTY \xe2\x80\x94 staged locally")
+	if id==8: ok=xf_put(edit d:,edit p:,s: b"unattended \x60always\x60 failed closed or lacked \x60--include-surface\x60 \xe2\x80\x94 staged locally")
+	if not ok: return -1
+	return as_i64(p)

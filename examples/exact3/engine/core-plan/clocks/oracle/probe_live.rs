@@ -14,6 +14,24 @@ fn cp_clock_probe_live() {
     };
     let live = LiveTimes::default();
     let ctx = TimeContext::default();
+    let mut other = ctx.clone();
+    println!("PROBE equal {}", ctx == other);
+    other.utc_offset = -0.;
+    println!("PROBE signed zero {}", ctx == other);
+    other.utc_offset = f64::NAN;
+    println!("PROBE nan {}", other == other);
+    let mut long = ctx.clone();
+    long.locale = "x".repeat(65536);
+    other = long.clone();
+    other.locale.push('x');
+    println!("PROBE long eq {} {}", long == long, long == other);
+    let mut slash = ctx.clone();
+    slash.locale = "x/y".into();
+    slash.time_zone = "z".into();
+    let mut split = slash.clone();
+    split.locale = "x".into();
+    split.time_zone = "y/z".into();
+    println!("PROBE split {} {}", slash == split, slash == slash);
     let request = TimeRequest {
         datetime: 0.,
         now: 0.,
@@ -87,7 +105,11 @@ fn cp_clock_probe_live() {
         let (s, changed) = core
             .turn(|turn| sample.stage(turn, &mut names, at, &wide))
             .unwrap();
-        println!("PROBE replaced {changed} {:?} {:?}", s.due(), s.has_text(id));
+        println!(
+            "PROBE replaced {changed} {:?} {:?}",
+            s.due(),
+            s.has_text(id)
+        );
         sample = s;
     }
     for (at, first, second, off1, off2) in [
@@ -113,6 +135,28 @@ fn cp_clock_probe_live() {
             ctx.utc_offset = off2;
         }
     }
+    let mut bad = ctx.clone();
+    bad.utc_offset = 1e30;
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        core.turn(|turn| {
+            turn.set_column(
+                &LINK,
+                id,
+                PropId::TimeFormat as u16,
+                columns::Kind::Str,
+                Some(Operand::Text("date-full")),
+            )?;
+            next.stage(turn, &mut names, 0., &bad)
+        })
+    }));
+    println!(
+        "PROBE after overflow {} {:?} {} {:?} {:?}",
+        result.is_err(),
+        next.due(),
+        next.has_text(id),
+        next.context,
+        names.role(id).is_some()
+    );
 }
 
 #[test]

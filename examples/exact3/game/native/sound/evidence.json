@@ -36,7 +36,7 @@
     {
       "command": "$LASER test suite.lsrk --json",
       "exit": 0,
-      "passed": 59,
+      "passed": 66,
       "failed": 0
     },
     {
@@ -50,79 +50,85 @@
     {
       "command": "$LASER test fault0.lsrk --json",
       "exit": 1,
-      "passed": 57,
+      "passed": 64,
       "failed": 2
     },
     {
       "command": "$LASER test fault1.lsrk --json",
       "exit": 1,
-      "passed": 55,
+      "passed": 62,
       "failed": 4
     },
     {
       "command": "$LASER test fault2.lsrk --json",
       "exit": 1,
-      "passed": 57,
+      "passed": 64,
       "failed": 2
     },
     {
       "command": "$LASER test fault3.lsrk --json",
       "exit": 1,
-      "passed": 57,
+      "passed": 64,
       "failed": 2
     },
     {
       "command": "$LASER test fault4.lsrk --json",
       "exit": 1,
-      "passed": 58,
+      "passed": 65,
       "failed": 1
     },
     {
       "command": "$LASER test fault5.lsrk --json",
       "exit": 1,
-      "passed": 58,
+      "passed": 65,
       "failed": 1
     },
     {
       "command": "$LASER test fault6.lsrk --json",
       "exit": 1,
-      "passed": 58,
+      "passed": 65,
       "failed": 1
     },
     {
       "command": "$LASER test fault7.lsrk --json",
       "exit": 1,
-      "passed": 58,
+      "passed": 65,
       "failed": 1
     },
     {
       "command": "$LASER test fault8.lsrk --json",
       "exit": 1,
-      "passed": 58,
+      "passed": 65,
       "failed": 1
     },
     {
       "command": "$LASER test fault9.lsrk --json",
       "exit": 1,
-      "passed": 58,
+      "passed": 65,
       "failed": 1
     },
     {
       "command": "$LASER test fault10.lsrk --json",
       "exit": 1,
-      "passed": 58,
+      "passed": 65,
       "failed": 1
     },
     {
       "command": "$LASER test fault11.lsrk --json",
       "exit": 1,
-      "passed": 58,
+      "passed": 65,
+      "failed": 1
+    },
+    {
+      "command": "$LASER test fault12.lsrk --json",
+      "exit": 1,
+      "passed": 65,
       "failed": 1
     },
     {
       "command": "cargo test --offline --locked -p exact-game-native-sound --lib generated::generated_",
       "exit": 0,
-      "passed": 3,
+      "passed": 4,
       "failed": 0,
       "ignored": 0,
       "failures": []
@@ -211,29 +217,186 @@
       ]
     }
   ],
-  "fields": "81778ae3742ed8443edde64e376e95731dd7207e1288b8a07bc7fe1badf3a274",
+  "fields": "e8a65bfa1095c7308dbbd0685d30078c002ad9761ddb8c163f9064712169d809",
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-  "source": "98b0444627e1be9bb357dc05279368b2b447b9a3037c5e088d41999e7332ec5a",
+  "base": {
+    "number.lsrk": "007",
+    "text.lsrk": "007"
+  },
+  "sweeps": {
+    "manifest": "92e43ec95cfb95b3dac74eedcaf5206fbcc78b54f4795560acb91848c158dd9d",
+    "sampled": 479,
+    "refused": 472
+  },
+  "source": "967abb80f44d265d9d210353f8bc9b05995cb39c407ed61d0f9eca9636644631",
   "lean": {
-    "approved": 319,
-    "residual": 173
+    "approved": 416,
+    "residual": 188
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rust_test_threads": 1,
   "alsa_runtime": "1.2.11",
   "vectors": "613662e81277863aab2f2a94474050179c6710d346d8c272c8fc55cb80031a63",
-  "three_arm": 59,
-  "wasm": 59,
-  "mutations": 12,
+  "three_arm": 66,
+  "wasm": 66,
+  "mutations": 13,
   "generated_cases": {
     "header": 1000000,
     "queue": 8192,
     "mix": 8192,
+    "numbers": 8192,
     "loss": 256,
     "turns": 1024,
     "ring": 8192,
     "platform": 8192
+  },
+  "source_controls": {
+    "entries": 28,
+    "refused": 28,
+    "builds": [
+      {
+        "entry": "src/device.rs/push#0",
+        "variant": "glue",
+        "command": "cargo build --offline --locked -p exact-game-native-sound --lib"
+      },
+      {
+        "entry": "src/device.rs/pop#0",
+        "variant": "glue",
+        "command": "cargo build --offline --locked -p exact-game-native-sound --lib"
+      },
+      {
+        "entry": "src/device.rs/complete#0",
+        "variant": "incompatible",
+        "command": "cargo build --offline --locked -p exact-game-native-sound --lib"
+      },
+      {
+        "entry": "src/device.rs/call#0",
+        "variant": "stock",
+        "command": "cargo build --offline --locked -p exact-game-native-sound --lib"
+      },
+      {
+        "entry": "src/device.rs/pause#0",
+        "variant": "stock",
+        "command": "cargo build --offline --locked -p exact-game-native-sound --lib"
+      },
+      {
+        "entry": "src/handoff.rs/commands#0",
+        "variant": "stock",
+        "command": "cargo build --offline --locked -p exact-game-native-sound --lib"
+      },
+      {
+        "entry": "src/handoff.rs/fill#0",
+        "variant": "incompatible",
+        "command": "cargo build --offline --locked -p exact-game-native-sound --lib"
+      },
+      {
+        "entry": "src/handoff.rs/player#1",
+        "variant": "stock",
+        "command": "cargo build --offline --locked -p exact-game-native-sound --lib"
+      },
+      {
+        "entry": "src/handoff.rs/callbacks#0",
+        "variant": "stock",
+        "command": "cargo build --offline --locked -p exact-game-native-sound --lib"
+      },
+      {
+        "entry": "src/handoff.rs/event#0",
+        "variant": "stock",
+        "command": "cargo build --offline --locked -p exact-game-native-sound --lib"
+      },
+      {
+        "entry": "src/handoff.rs/count#0",
+        "variant": "stock",
+        "command": "cargo build --offline --locked -p exact-game-native-sound --lib"
+      },
+      {
+        "entry": "src/handoff.rs/largest#0",
+        "variant": "stock",
+        "command": "cargo build --offline --locked -p exact-game-native-sound --lib"
+      },
+      {
+        "entry": "src/handoff.rs/mix_windows#0",
+        "variant": "glue",
+        "command": "cargo build --offline --locked -p exact-game-native-sound --lib"
+      },
+      {
+        "entry": "src/lib.rs/notice#0",
+        "variant": "glue",
+        "command": "cargo build --offline --locked -p exact-game-native-sound --lib"
+      },
+      {
+        "entry": "src/lib.rs/told#0",
+        "variant": "incompatible",
+        "command": "cargo build --offline --locked -p exact-game-native-sound --lib"
+      },
+      {
+        "entry": "src/lib.rs/hand#0",
+        "variant": "incompatible",
+        "command": "cargo build --offline --locked -p exact-game-native-sound --lib"
+      },
+      {
+        "entry": "src/lib.rs/silenced#0",
+        "variant": "incompatible",
+        "command": "cargo build --offline --locked -p exact-game-native-sound --lib"
+      },
+      {
+        "entry": "src/lib.rs/take#0",
+        "variant": "incompatible",
+        "command": "cargo build --offline --locked -p exact-game-native-sound --lib"
+      },
+      {
+        "entry": "src/lib.rs/suspend#0",
+        "variant": "stock",
+        "command": "cargo build --offline --locked -p exact-game-native-sound --lib"
+      },
+      {
+        "entry": "src/lib.rs/finish#0",
+        "variant": "incompatible",
+        "command": "cargo build --offline --locked -p exact-game-native-sound --lib"
+      },
+      {
+        "entry": "src/ring.rs/ring#0",
+        "variant": "stock",
+        "command": "cargo build --offline --locked -p exact-game-native-sound --lib"
+      },
+      {
+        "entry": "src/ring.rs/send_during#0",
+        "variant": "incompatible",
+        "command": "cargo build --offline --locked -p exact-game-native-sound --lib"
+      },
+      {
+        "entry": "src/ring.rs/recv#0",
+        "variant": "incompatible",
+        "command": "cargo build --offline --locked -p exact-game-native-sound --lib"
+      },
+      {
+        "entry": "src/system.rs/platform_message#0",
+        "variant": "glue",
+        "command": "cargo build --offline --locked -p exact-game-native-sound --lib"
+      },
+      {
+        "entry": "src/system.rs/drop#0",
+        "variant": "stock",
+        "command": "cargo build --offline --locked -p exact-game-native-sound --lib"
+      },
+      {
+        "entry": "src/system.rs/serve#0",
+        "variant": "stock",
+        "command": "cargo build --offline --locked -p exact-game-native-sound --lib"
+      },
+      {
+        "entry": "src/system.rs/start#0",
+        "variant": "incompatible",
+        "command": "cargo build --offline --locked -p exact-game-native-sound --lib"
+      },
+      {
+        "entry": "examples/sounding.rs/main#0",
+        "variant": "stock",
+        "command": "cargo build --offline --locked -p exact-game-native-sound --example sounding"
+      }
+    ],
+    "manifest": "6c8da86a1c0d50c2e579bb13d36657bd80ac2b14f9c0e657310ebe1d900c932c"
   },
   "held": "441f6fad72b036ac\nsound a2d1e411cb24e07c 480000 frames at 48000 Hz",
   "adapter_calls": [
@@ -252,7 +415,9 @@
     "ns_done",
     "ns_end",
     "ns_finish",
+    "ns_growth",
     "ns_hand",
+    "ns_header",
     "ns_keep",
     "ns_launch",
     "ns_loss",
@@ -260,7 +425,9 @@
     "ns_notice",
     "ns_offer",
     "ns_open",
+    "ns_page",
     "ns_pause_error",
+    "ns_planes",
     "ns_platform",
     "ns_platform_error",
     "ns_pop",

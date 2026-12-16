@@ -1,0 +1,75 @@
+from "scale_batch.lsrk" import ClScaleBatch, ClScaleInput, cl_scale_input, ClScaleValue, cl_scale_new, cl_scale_declare, cl_scale_lookup, cl_scale_by_column, cl_scale_distinct, cl_scale_location, cl_scale_message
+
+pub fn test_cl_scale_bases() -> bool:
+  facets fuel
+  var batch=cl_scale_new(generation: 17)
+  var data: FixedArray[u8,48]=fixed_new()
+  var dst: FixedArray[u8,32]=fixed_new()
+  if cl_scale_lookup(batch:, generation: 17, name: b"space.md", data: data.as_slice(), edit dst: dst.as_mut_slice())!=9: return false
+  if not dst.as_slice().eq_at(0,b"16px|10px"): return false
+  if not cl_scale_declare(edit batch:, generation: 17, name: b"space.md", edit data: data.as_mut_slice()): return false
+  if not cl_scale_declare(edit batch:, generation: 17, name: b"extra", edit data: data.as_mut_slice().take_mut(29)): return false
+  if batch.generation!=17 or batch.declared!=29 or batch.end!=29 or batch.count!=0: return false
+  if cl_scale_declare(edit batch:, generation: 17, name: b"\xff", edit data: data.as_mut_slice()): return false
+  if cl_scale_declare(edit batch:, generation: 17, name: b"a", edit data: data.as_mut_slice().take_mut(37)): return false
+  if batch.end!=29 or batch.declared!=29: return false
+  if cl_scale_lookup(batch:, generation: 17, name: b"space.md", data: data.as_slice().take(29), edit dst: dst.as_mut_slice())!=0: return false
+  if cl_scale_lookup(batch:, generation: 17, name: b"space.md", data: data.as_slice().take(28), edit dst: dst.as_mut_slice())!=4294967295: return false
+  let want=b"5.6px|5px|4px"
+  return cl_scale_lookup(batch:, generation: 17, name: b" radius.sm ", data: data.as_slice(), edit dst: dst.as_mut_slice())==want.len and dst.as_slice().eq_at(0,want)
+
+// The pin's scale::expanded, place and refusal over the same token.
+fn cl_scale_case(value: Slice[u8], kind, status, column: u32, expected, location, message: Slice[u8]) -> bool:
+  facets fuel
+  var batch=cl_scale_new(generation: 9)
+  var values: Arena[ClScaleValue]=arena_new(0)
+  var data: FixedArray[u8,512]=fixed_new()
+  var request: FixedArray[u8,64]=fixed_new()
+  var plan: FixedArray[u32,24]=fixed_new()
+  var replies: FixedArray[u32,6]=fixed_new()
+  var expr: FixedArray[u8,128]=fixed_new()
+  var scratch: FixedArray[u8,160]=fixed_new()
+  var css: FixedArray[u8,128]=fixed_new()
+  var dst: FixedArray[u8,256]=fixed_new()
+  var rows: FixedArray[u32,20]=fixed_new()
+  if not cl_scale_declare(edit batch:, generation: 9, name: b"extra", edit data: data.as_mut_slice()): return false
+  for i in 0..<2:
+    let item=cl_scale_input(generation: 9, span: i+7, kind:)
+    if not cl_scale_by_column(edit batch:, item:, value:, edit values:, edit data: data.as_mut_slice(), edit request: request.as_mut_slice(), edit plan: plan.as_mut_slice(), edit replies: replies.as_mut_slice(), edit expr: expr.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit css: css.as_mut_slice()): return false
+    if batch.count!=i+1 or values.len!=batch.count: return false
+    let row=values.at(i)
+    if row.item.span!=i+7 or row.item.kind!=kind or row.item.generation!=9: return false
+    if row.end!=batch.end or row.status!=status or row.column!=column: return false
+    if row.columns-row.source!=value.len or not data.as_slice().eq_at(row.source,value): return false
+    let size=cl_scale_message(batch:, row:, data: data.as_slice().take(batch.end), name: b"gap", edit paint: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())
+    if size!=message.len or not dst.as_slice().eq_at(0,message): return false
+  if cl_scale_declare(edit batch:, generation: 9, name: b"x", edit data: data.as_mut_slice()): return false
+  let n=cl_scale_distinct(batch:, generation: 9, data: data.as_slice().take(batch.end), edit rows: rows.as_mut_slice())
+  if n>5: return false
+  var pos: u32=0
+  for i in 0..<5:
+    if i>=n: break
+    let start=batch.declared+rows[i*2]
+    let end=batch.declared+rows[i*2+1]
+    if not expected.eq_at(pos,data.as_slice().take(end).tail(start)): return false
+    pos+=end-start
+    if pos>=expected.len or expected[pos]!=124: return false
+    pos+=1
+  if pos!=expected.len: return false
+  let size=cl_scale_location(batch:, generation: 9, data: data.as_slice().take(batch.end), px: b"4px", edit dst: dst.as_mut_slice())
+  return size==location.len and dst.as_slice().eq_at(0,location)
+
+pub fn test_cl_scale_lengths() -> bool:
+  facets fuel
+  if not cl_scale_case(value: b"  calc(space.md - 12px)  ", kind: 1, status: 0, column: 0, expected: b"4px|-2px|-4px|", location: b"on ios, neutral, material (`calc(space.md - 12px)`)", message: b""): return false
+  if not cl_scale_case(value: b"calc(space.md * space.lg)", kind: 1, status: 1, column: 0, expected: b"calc(space.md * space.lg)|", location: b"", message: b"`gap` is `calc(space.md * space.lg)`, which doesn't fold to a length on ios: past the kernel's `calc()` limits (32 values, 32 levels) or past the lengths a host holds"): return false
+  if not cl_scale_case(value: b"calc(space.md * space.lg)", kind: 0, status: 0, column: 0, expected: b"calc(space.md * space.lg)|", location: b"", message: b""): return false
+  if not cl_scale_case(value: b"calc(space.xs + 1px)", kind: 0, status: 0, column: 0, expected: b"6px|7px|5px|1px|", location: b"", message: b""): return false
+  return cl_scale_case(value: b"4px", kind: 1, status: 0, column: 0, expected: b"4px|", location: b"", message: b"")
+
+pub fn test_cl_scale_shadows() -> bool:
+  facets fuel
+  if not cl_scale_case(value: b"0px space.xs 4px #000", kind: 2, status: 0, column: 0, expected: b"0px 5px 4px #000|0px 6px 4px #000|0px 4px 4px #000|0px 0px 4px #000|", location: b"", message: b""): return false
+  if not cl_scale_case(value: b"0px 0px calc(space.md - 12px) red", kind: 3, status: 2, column: 1, expected: b"0px 0px 4px red|0px 0px -2px red|0px 0px -4px red|", location: b"", message: b"`gap` is `0px 0px calc(space.md - 12px) red`, the shadow `0px 0px -2px red` on mac, which no host draws: a blur radius is never negative"): return false
+  if not cl_scale_case(value: b"0 calc(space.md * space.lg) red", kind: 3, status: 1, column: 0, expected: b"", location: b"", message: b"`gap` is `0 calc(space.md * space.lg) red`, whose lengths don't fold on ios: past the kernel's `calc()` limits (32 values, 32 levels) or past the lengths a host holds"): return false
+  return cl_scale_case(value: b"  0 space.md #000  ", kind: 3, status: 0, column: 0, expected: b"0 16px #000|0 10px #000|0 8px #000|", location: b"", message: b"")

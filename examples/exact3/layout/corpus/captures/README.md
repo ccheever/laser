@@ -26,7 +26,7 @@ All names in the K column omit the common `lc_` prefix.
 | hex, is_digest | captures_hex, captures_is_digest | K owns SHA-256 truncation and lowercase validation. |
 | document_digest, frames_digest | captures_document_digest, captures_frames_digest | K selects the fixture, host observation, document key and compared projection. |
 | load_both, load, parse_both | captures_load, captures_parse_both | K requests both files, checks identity, seed order, generated document bindings and payloads before publication. |
-| parse_frames | captures_parse_frames, captures_diagnostic | K owns numeric decoding, list storage and error order. |
+| parse_frames | captures_parse_frames, captures_piece, captures_diagnostic | K owns numeric decoding, list storage and error order. |
 | render_frames, compared | captures_render_frames | K emits either stored or compared text. |
 | atomic_write | captures_atomic_write, file_complete | K requests staged write, rename and cleanup. The host supplies PID and I/O results. |
 | record | captures_step, captures_issue, captures_seal | K owns batch selection and paired file assembly. The host executes requests. |
@@ -49,6 +49,15 @@ positive parse_both result gives the length of the UTF-8 diagnostic, zero
 publishes both sets and a negative result discards all output. Capacity
 failure is -1. The caller must clear the draft or retry with more space.
 Script and observation bytes are borrowed inputs to each digest.
+
+The field adapter forwards at most 256 fields and 65,536 bytes per call.
+A single larger field goes through lc_captures_piece. Its ten u64 words
+keep byte positions, numeric and list state and box flags between calls.
+Fourteen i32 words hold the box, port and current rectangle. K emits a
+channel and four coordinates for each rectangle and selects the range of
+any bad part. Rust copies these events into the return type. The parser
+never narrows the length of the entire line to u32. File pairs and JSON
+messages still use the contiguous interfaces.
 
 The session state array stores job, sequence, operation, first, count
 and expected in that order. lc_captures_reply advances the corresponding
@@ -90,6 +99,7 @@ A new failure or a different diagnostic fails the comparison.
 
 ```sh
 ./check.sh
+env -u RUST_TREE ./check.sh build
 ./check.sh bench
 ./check.sh joined
 ./check.sh replay
@@ -97,35 +107,40 @@ A new failure or a different diagnostic fails the comparison.
 ./oracle/sweep.sh flow transfer rows admission
 ```
 
-The optional joined command builds the full corpus manifest, reads all
-19,000 rows through the combined Wasm library using its default stack,
-and records the results in oracle/portable.json.
+The build command compiles production K on native and Wasm without
+reading the Rust tree. The full command also checks the production Wasm
+with its default stack. It reads all 19,000 rows and issues one request
+per corpus. The joined command runs this probe on the combined corpus
+manifest and writes oracle/portable.json. Both probes read Rust fixtures.
+The replay uses a 24,000-word test index and a 1 MiB Wasm test stack.
 
-The separate kmutate sample uses seed 1186 with four faults per source.
-It returns a nonzero exit for a survivor. The sample and explanation
-are in oracle/mutation-sample.tsv and mutation-survivors.tsv. The replay
-uses the full 24,000-word test index, so its Wasm build reserves a 1 MiB
-stack. The production library builds with the default stack.
+The separate kmutate sample uses seed 1186, two jobs and four faults per
+changed source. The fast command tests the selected cases and reachable
+declarations. The fallback runs all fixed cases. A survivor produces a
+nonzero exit. Review the TSVs in `$CARGO_TARGET_DIR/captures-mutations`
+before replacing affected rows of oracle/mutation-sample.tsv. Record
+equivalent changes in mutation-survivors.tsv. After rerunning changed
+units, record the result of pins.fingerprints on the joined code and
+generated tests under `current` in oracle/mutation-pins.json. The full
+check compares the compiler, scripts, vendors, vectors, joined source,
+tests and sample before compiling. Replay and challenge are independent
+of these hashes so they can be used to measure a fault directly.
 
-The full check verifies oracle/mutation-pins.json against the compiler,
-vectors, vendors, scripts and reachable test code before reporting the
-new sample. Earlier rows from 4a1ceb9f6a in mutation-sample.tsv are
-historical. Only the files listed under rerun have current sweep credit.
-Use the sweep command above only for modules changed in this revision.
-
-The native probe compares the adapter with the original at each entry,
-then substitutes the Rust path and requires the missing ABI call to
-fail the witness. A separate check pins the installed Rust code and
-checks changed sources that skip or discard each forwarded call.
-This second check guards source changes. It does not execute a second
-build for each discarded answer. Review forwarding.json on adapter edits.
+The native probe compares all 27 entries with the original. It then
+tries skipping K and separately calls K and returns the stock result.
+A call counter and an armed stock entry hook detect the two substitutions
+at runtime. Each discard probe recompiles the diagnostic with one
+entry selected by rustc cfg. The skip probes share a binary.
+A separate source check pins the installed Rust code and rejects edits
+that skip or discard each forwarded call. Review forwarding.json on
+adapter edits.
 
 ## Size
 
-The 13 implementation files contain 1,559 K lines. The group has
-1,101 lines of Rust adapter code in oracle/adapter.rs, browser.rs, store.rs
+The 14 implementation files contain 1,673 K lines. The group has
+1,163 lines of Rust adapter code in oracle/adapter.rs, browser.rs, store.rs
 and adapter/*.rs, plus 31 injected lines from the lead's geometry adapter
-and its import. The remaining 2,449 lines under oracle are test drivers,
+and its import. The remaining 2,962 lines under oracle are test drivers,
 probes, overlay setup and K replay helpers. These physical counts exclude
 generated bindings, fixtures, vendor copies, the shared group driver and
 the linked styles, generator and frames adapters.

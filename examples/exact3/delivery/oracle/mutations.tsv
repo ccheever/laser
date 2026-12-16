@@ -22,7 +22,7 @@ store	if done==16 and a!=b	if done==16 and a==b
 boot	now-first<DEL_STABILITY	now-first<=DEL_STABILITY
 boot	armed and not os	armed and os
 boot	s[8]>=2	s[8]>=3
-boot	state[5]=1	state[5]=0
+boot	state[0].stable=1	state[0].stable=0
 boot	if bytes[8]!=1	if bytes[8]!=0
 boot	if not verified and not embedded	if not verified and embedded
 collection	if s.len!=64	if s.len==64
@@ -152,3 +152,33 @@ assets	if part==4 and ch>=128	if part==3 and ch>=128
 assets	op==1 and actual!=length	op==1 and actual==length
 assets	done==3 and not value	false
 assets	if done==2:	if true:
+store	rows[kept]=blob	rows[at]=blob
+store	if present and actual==blob.bytes	if present or actual==blob.bytes
+store	if automated and present:	if automated or present:
+store	pos: p,v: seq)	pos: p,v: epoch)
+store	digests: owner,slot: 0	digests: digest,slot: 0
+store	pos: p,v: entry)	pos: p,v: 0)
+store	if left[i]!=right[i]	if left[i]==right[i]
+handoff	rows[j[2]]=rows[j[1]]	rows[j[2]]=rows[j[2]]
+handoff	if done==1 and count==0	if done==1 and count!=0
+boot	s[16]==s[17]	s[16]!=s[17]
+boot	s[18]==s[19]	s[18]!=s[19]
+boot	action!=3 and action!=4	action!=3 or action!=4
+boot	if result==DEL_NEED_MARKER: next=3	if result==DEL_NEED_MARKER: next=4
+boot	dst[27+i]=suffix[i]	dst[27+i]=prefix[i]
+startup	if has_min: fields[1]=minimum	if not has_min: fields[1]=minimum
+startup	if has_id: fields[0]=1	if not has_id: fields[0]=1
+startup	dst[src.len]=58	dst[src.len]=59
+startup	if mode==1 and relative: op=2	if mode==1 or relative: op=2
+startup	if assets==0: op=4	if assets!=0: op=4
+startup	if has_min: state[1]=minimum	if not has_min: state[1]=minimum
+record	if owner[i]!=expected[i]	if owner[i]==expected[i]
+record	floor[0]=next	floor[0]=active
+record	if a.present!=b.present	if a.present==b.present
+record	a.envelope!=b.envelope	a.envelope==b.envelope
+record	hashes[start+k+128]	hashes[start+k]
+evolution	if staged<=b or staged>=count	if staged<b or staged>=count
+evolution	if a.digest!=b.digest	if a.digest==b.digest
+faults	rows[at]=item[0]	rows[at]=rows[at]
+faults	item[0]=rows[at]	item[0]=item[0]
+faults	q[4]=1	q[4]=0

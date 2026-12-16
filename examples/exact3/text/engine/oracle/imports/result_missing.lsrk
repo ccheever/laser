@@ -1,0 +1,4 @@
+from "provider.lsrk" import make_row
+pub fn demo() -> u32:
+	let r=make_row(3)
+	return r.value

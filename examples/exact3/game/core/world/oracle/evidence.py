@@ -736,7 +736,7 @@ bypasses = json.loads(Path('bypass/refused.json').read_text())
 assert bypasses and all(v for v in bypasses.values())
 assert {'gs_allocator_matches', 'gs_listed_slot'} <= bypasses.keys()
 assert {'gc_world_construct', 'gc_world_constructed'} <= bypasses.keys()
-assert digest('bypass/factories.txt') == digest('construct/factories.txt')
+assert digest('bypass/control-factories.txt') == digest('construct/factories.txt')
 assert bypasses['gc_staging_bounds']
 for operation in ('set','swap','cache'):
     assert bypasses[f'gc_cell_{operation}'] == 'resource_cells'

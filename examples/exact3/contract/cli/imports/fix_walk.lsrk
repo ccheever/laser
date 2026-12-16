@@ -1,0 +1,94 @@
+from "shared.lsrk" import CliRange
+from "workspace_policy.lsrk" import cli_under
+
+// One attempt owns the adjacency list of writable fixes. Link only
+// nonempty edits inside the app. A unit may have more than one fix.
+pub record CliFixEdges:
+	links: CliRange
+	previous: u32
+
+// Canonical paths are absolute in the loader. Relative inputs can also
+// begin with an explicit CurDir, which Path compares as a component.
+fn cli_fix_dot(path: Slice[u8]) -> bool:
+	return path.len>0 and path[0]==46 and (path.len==1 or path[1]==47)
+
+fn cli_fix_next(edit todo: Arena[u32],edit seen: Slice[u8],id: u32) -> bool:
+	requires id<seen.len
+	if seen[id]!=0: return true
+	if not todo.push(id): return false
+	seen[id]=1
+	return true
+
+fn cli_fix_visit(edit todo: Arena[u32],edit seen: Slice[u8],edges: Slice[u32],lo,hi,n: u32) -> i64:
+	facets no_gc, fuel
+	requires lo<=hi
+	requires hi<=edges.len
+	requires n<=seen.len
+	for j in lo..<hi:
+		let target=edges[j]
+		if target>=n: return -2
+		if not cli_fix_next(edit todo:,edit seen:,id: target): return -1
+	return 0
+
+// Written edges are grouped by unit. Each fix is (unit, line count,
+// exclusive path end, exclusive added-edge end). Retain all reached
+// units for collection checks, even those with no writable lines.
+// Write flags describe fixes in authored order. Only a successful
+// call publishes either result. Return the number of reached units.
+@export_abi
+pub fn cli_reached_with_fixes(reached: u32,root,app: Slice[u8],ends,edges: Slice[u32],paths: Slice[u8],fixes,added: Slice[u32],edit seen: Slice[u8],edit write: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if app.len!=ends.len or reached>ends.len or fixes.len%4!=0: return -2
+	let count=fixes.len/4
+	if seen.len<ends.len or write.len<count: return -1
+	var heads: Arena[u32]=arena_new(0)
+	var links: Arena[CliFixEdges]=arena_new(0)
+	var todo: Arena[u32]=arena_new(0)
+	var end: u32=0
+	for i in 0..<ends.len:
+		if app[i]>1 or ends[i]<end or ends[i]>edges.len: return -2
+		end=ends[i]
+		if not heads.push(4294967295): return -1
+		seen[i]=0
+	if end!=edges.len: return -2
+	for i in 0..<reached:
+		if not cli_fix_next(edit todo:,edit seen:,id: i): return -1
+	var path_at: u32=0
+	var at: u32=0
+	for i in 0..<count:
+		let id=fixes[i*4]
+		let size=fixes[i*4+1]
+		let hi=fixes[i*4+2]
+		let stop=fixes[i*4+3]
+		if id>=ends.len or hi<path_at or hi>paths.len or stop<at or stop>added.len: return -2
+		let path=paths.tail(path_at).take(hi-path_at)
+		write[i]=0
+		if app[id]==1 and size!=0 and (root.len==0 or (cli_fix_dot(root)==cli_fix_dot(path) and cli_under(root:,path:)>=0)):
+			let first=links.len
+			let range=CliRange(start: at,end: stop)
+			let row=CliFixEdges(links: range,previous: heads.at(id))
+			if not links.push(row): return -1
+			heads[id]=first
+			write[i]=1
+		path_at=hi
+		at=stop
+	if path_at!=paths.len or at!=added.len: return -2
+	var cursor: u32=0
+	while cursor<todo.len:
+		let id=todo.at(cursor)
+		cursor+=1
+		var lo: u32=0
+		if id>0: lo=ends[id-1]
+		let hi=ends[id]
+		let written=cli_fix_visit(edit todo:,edit seen:,edges:,lo:,hi:,n: ends.len)
+		if written<0: return written
+		var link=heads.at(id)
+		while link!=4294967295:
+			let row=links.at(link)
+			let range=row.links
+			let proposed=cli_fix_visit(edit todo:,edit seen:,edges: added,lo: range.start,hi: range.end,n: ends.len)
+			if proposed<0: return proposed
+			link=row.previous
+	for i in 0..<count:
+		if seen[fixes[i*4]]==0: write[i]=0
+	return as_i64(todo.len)

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+index.lsrk	27	1	i<s.len	false	refused	1	while i<s.len:
+index.lsrk	32	1	first==s.len	false	refused	1	if first==s.len: first=i
+index.lsrk	38	1	and	or	refused	1	return b.read_u32_le(id)==key.len and b.eq_at(id+4,key)
+index.lsrk	48	1	s[i]==sep	false	refused	1	if s[i]==sep: pos=i+1
+index.lsrk	48	1	==	!=	refused	1	if s[i]==sep: pos=i+1
+index.lsrk	61	1	!=	==	refused	1	if kind!=0: id=b.read_u32_le(id+12)
+index.lsrk	61	1	kind!=0	false	refused	1	if kind!=0: id=b.read_u32_le(id+12)
+index.lsrk	64	1	not	(removed)	refused	1	if name.len!=owner.len or not name.eq_at(0,owner): continue
+index.lsrk	64	1	or	and	refused	1	if name.len!=owner.len or not name.eq_at(0,owner): continue
+index.lsrk	64	1	name.len!=owner.len or not name.eq_at(0,owner)	true	refused	1	if name.len!=owner.len or not name.eq_at(0,owner): continue
+index.lsrk	64	1	name.len!=owner.len or not name.eq_at(0,owner)	false	refused	1	if name.len!=owner.len or not name.eq_at(0,owner): continue
+index.lsrk	65	1	!=	==	refused	1	if first!=CLI_FP_NONE and not cli_fp_same(b:,x: first,y: id): return false
+index.lsrk	80	1	==	!=	refused	1	if found==CLI_FP_NONE and key.len==short.len and short.eq_at(0,key): found=p
+index.lsrk	80	1	found==CLI_FP_NONE and key.len==short.len and short.eq_at(0,key)	false	refused	1	if found==CLI_FP_NONE and key.len==short.len and short.eq_at(0,key): found=p
+index.lsrk	80	1	and	or	refused	1	if found==CLI_FP_NONE and key.len==short.len and short.eq_at(0,key): found=p
+index.lsrk	80	1	==	!=	refused	1	if found==CLI_FP_NONE and key.len==short.len and short.eq_at(0,key): found=p
+index.lsrk	83	1	dot!=0 and cli_fp_unique(b:,owner: key.take(dot-1))	false	refused	1	if dot!=0 and cli_fp_unique(b:,owner: key.take(dot-1)): return found
+index.lsrk	83	1	and	or	refused	1	if dot!=0 and cli_fp_unique(b:,owner: key.take(dot-1)): return found
+index.lsrk	83	1	dot!=0 and cli_fp_unique(b:,owner: key.take(dot-1))	true	refused	1	if dot!=0 and cli_fp_unique(b:,owner: key.take(dot-1)): return found
+index.lsrk	90	1	<	<=	refused	0	for i in 0..<n:
+index.lsrk	94	1	!=	==	refused	1	if q!=CLI_FP_NONE and cli_fp_same(b:,x: b.read_u32_le(q),y: b.read_u32_le(p)): return line
+index.lsrk	94	1	q!=CLI_FP_NONE and cli_fp_same(b:,x: b.read_u32_le(q),y: b.read_u32_le(p))	false	refused	1	if q!=CLI_FP_NONE and cli_fp_same(b:,x: b.read_u32_le(q),y: b.read_u32_le(p)): return line
+index.lsrk	102	1	>=	>	refused	1	if pass==1 and (not alias or (key.len>=7 and key.eq_at(0,b"-exact-"))): break
+index.lsrk	102	1	pass==1 and (not alias or (key.len>=7 and key.eq_at(0,b"-exact-")))	true	refused	1	if pass==1 and (not alias or (key.len>=7 and key.eq_at(0,b"-exact-"))): break
+index.lsrk	107	1	<	<=	refused	1	if width<skip or width-skip!=key.len: continue
+index.lsrk	108	1	pass==1 and not base_ascii_eq(a: b.tail(id+4).take(7),b: b"-exact-")	true	refused	1	if pass==1 and not base_ascii_eq(a: b.tail(id+4).take(7),b: b"-exact-"): continue
+index.lsrk	109	1	base_ascii_eq(a: key,b: b.tail(id+4+skip).take(key.len))	true	refused	1	if base_ascii_eq(a: key,b: b.tail(id+4+skip).take(key.len)): return id
+index.lsrk	122	1	<	<=	refused	0	for k in 0..<2:
+index.lsrk	124	1	!=	==	refused	1	if found!=CLI_FP_NONE: return found
+index.lsrk	125	1	==	!=	refused	1	if role==CLI_FP_NONE: return CLI_FP_NONE
+index.lsrk	125	1	role==CLI_FP_NONE	true	refused	1	if role==CLI_FP_NONE: return CLI_FP_NONE
+index.lsrk	126	1	<	<=	refused	0	for k in 0..<2:
+index.lsrk	132	1	==	!=	refused	1	if cli_designs_role(b:,key: b.tail(id+4).take(b.read_u32_le(id)),alias: true)==role: return t
+index.lsrk	132	1	cli_designs_role(b:,key: b.tail(id+4).take(b.read_u32_le(id)),alias: true)==role	true	refused	1	if cli_designs_role(b:,key: b.tail(id+4).take(b.read_u32_le(id)),alias: true)==role: return t
+index.lsrk	143	1	<	<=	refused	0	for i in 0..<n:
+index.lsrk	146	1	line!=CLI_FP_NONE	true	refused	1	if line!=CLI_FP_NONE: return CliFpHit(line:,source:)
+index.lsrk	146	1	!=	==	refused	1	if line!=CLI_FP_NONE: return CliFpHit(line:,source:)
+index.lsrk	153	1	key.len==9 and key.eq_at(0,b"radius.")	false	refused	1	if key.len==9 and key.eq_at(0,b"radius."):
+index.lsrk	153	1	key.len==9 and key.eq_at(0,b"radius.")	true	refused	1	if key.len==9 and key.eq_at(0,b"radius."):
+index.lsrk	154	1	or	and	refused	1	return key.eq_at(7,b"sm") or key.eq_at(7,b"md") or key.eq_at(7,b"lg")

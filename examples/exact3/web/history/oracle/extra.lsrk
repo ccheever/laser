@@ -859,3 +859,50 @@ pub fn test_web_window_emit_9501() -> bool:
 	let n=web_test_far(params: 2, edit d: a.as_mut_slice())
 	if n<=0 or web_test_far(params: 1, edit d: b.as_mut_slice())!=n: return false
 	return web_history_equal(a: a.as_slice().take(as_u32(n)), b: b.as_slice().take(as_u32(n)))
+
+// Bit 1 of the selected word refuses a width sum past u32 with -5 at any
+// destination size, and changes nothing else.
+fn web_test_pair(flag, pw, cw: u32, edit d: Slice[u8]) -> i64:
+	var w: FixedArray[u32,27]=fixed_new()
+	w[0]=2
+	w[7]=0xffffffff
+	w[13]=flag
+	w[14]=1
+	w[16]=2
+	w[18]=pw
+	w[19]=600
+	w[22]=1
+	w[23]=cw
+	w[24]=900
+	return web_split_style(m: w.as_slice(), data: b"", edit dst: d)
+
+pub fn test_web_split_style_9500() -> bool:
+	var a: FixedArray[u8,4096]=fixed_new()
+	var b: FixedArray[u8,4096]=fixed_new()
+	if web_test_pair(flag: 3, pw: 0xffffffff, cw: 1, edit d: a.as_mut_slice())!= -5: return false
+	if web_test_pair(flag: 1, pw: 0xffffffff, cw: 1, edit d: a.as_mut_slice())<=0: return false
+	let n=web_test_pair(flag: 1, pw: 0xfffffffe, cw: 1, edit d: a.as_mut_slice())
+	if n<=0 or web_test_pair(flag: 3, pw: 0xfffffffe, cw: 1, edit d: b.as_mut_slice())!=n: return false
+	return web_history_equal(a: a.as_slice().take(as_u32(n)), b: b.as_slice().take(as_u32(n)))
+
+// Seek with first byte 256 (an empty key) stops at the first unquoted
+// byte, where Rust's code_replace makes no progress, and passes quotes.
+fn web_test_any(s: Slice[u8], used, carry: u32) -> bool:
+	var w: FixedArray[u32,5]=fixed_new()
+	w[1]=1
+	w[4]=256
+	var d: FixedArray[u8,8]=fixed_new()
+	if web_script_part(m: w.as_slice(), data: s, edit dst: d.as_mut_slice())!=8: return false
+	let u=as_u32(d[0])|(as_u32(d[1])<<8)|(as_u32(d[2])<<16)|(as_u32(d[3])<<24)
+	let c=as_u32(d[4])|(as_u32(d[5])<<8)|(as_u32(d[6])<<16)|(as_u32(d[7])<<24)
+	return u==used and c==carry
+
+pub fn test_web_script_part_9500() -> bool:
+	if not web_test_any(s: b"'ab' x", used: 4, carry: 1024): return false
+	if not web_test_any(s: b"'a\\'b`c'", used: 8, carry: 0): return false
+	if not web_test_any(s: b"`a", used: 2, carry: 96|512): return false
+	if not web_test_any(s: b"", used: 0, carry: 0): return false
+	var w: FixedArray[u32,5]=fixed_new()
+	w[4]=257
+	var d: FixedArray[u8,8]=fixed_new()
+	return web_script_part(m: w.as_slice(), data: b"x", edit dst: d.as_mut_slice())== -3

@@ -1,5 +1,13 @@
 file	line	was	became	source	reason
 admission.lsrk	20	<	<=	if align<256: align=256	At equality the additional assignment writes the existing value 256.
+draw.lsrk	33	0	1	var size: u64=0	A missing vertex slot supplies zero bytes. One byte is also smaller than every supported width (at least four), so no attribute fits.
+draw.lsrk	49	1	2	var fmt: FixedArray[u64,1]=fixed_new()	The format helper reads only word zero of every nonempty slice. The extra fixed-array element is unused.
+draw.lsrk	53	255	254	let width=as_u64(info&255)	Widths are 4, 8, 12 or 16. Clearing the low bit preserves every width.
+draw.lsrk	55	<=	<	if a[pos+1]<=size and width<=size-a[pos+1]:	At offset equal to size the remaining length is zero, so the positive width check already fails. The other comparison at this line is refused.
+draw.lsrk	59	<	<=	if held<vertices: vertices=held	Assigning the current minimum to itself on equality preserves the vertex count.
 draw.lsrk	60	<	<=	else if held<instances: instances=held	At equality the existing and candidate counts are identical.
+draw.lsrk	85	2	3	if indirect: bit=2	The partial flags are 0, 2 or 3. Bit zero is only set together with bit one, so testing either bit for indirect draws agrees with testing bit one.
+preflight.lsrk	63	i!=0	true	if i!=0:	On root insertion parent, side and index are zero. Assigning zero to the already zero left link preserves the root.
 diagnostics.lsrk	14	false	true	let n=base_padded(x: value, hex: false, upper: false, width: 0, at: 0, edit dst: digits.as_mut_slice())	Upper case applies only to hexadecimal digits. This changes upper with hex still false.
 diagnostics.lsrk	51	<	<=	if align<256: align=256	The extra assignment at equality preserves 256.
+maps.lsrk	55	>	>=	while end>at:	The extra iteration copies word at-1 to at+5. The next six stores overwrite it, at is at least nine and the reserved suffix includes at+5.

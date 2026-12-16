@@ -1,208 +1,208 @@
 file	line	class	was	became	result	seconds	source
-lib.lsrk	4	1	start>now	true	refused	36	if start>now: return 0
-lib.lsrk	13	1	s.len<13	false	refused	18	if s.len<13: return 5
-lib.lsrk	14	1	op==0	false	refused	8	if op==0:
+lib.lsrk	4	1	start>now	true	refused	5	if start>now: return 0
+lib.lsrk	13	1	s.len<13	false	refused	2	if s.len<13: return 5
+lib.lsrk	14	1	op==0	false	refused	3	if op==0:
 lib.lsrk	15	1	<	<=	refused	1	for i in 0..<13: s[i]=0
-lib.lsrk	18	1	now==0	true	refused	8	if now==0: s[6]=1
-lib.lsrk	22	1	op==3	true	refused	5	if op==3:
-lib.lsrk	26	1	s[0]!=0	false	refused	17	if s[0]!=0: return 1
+lib.lsrk	18	1	now==0	true	refused	4	if now==0: s[6]=1
+lib.lsrk	22	1	op==3	true	refused	1	if op==3:
+lib.lsrk	26	1	s[0]!=0	false	refused	4	if s[0]!=0: return 1
 lib.lsrk	28	1	s[1]!=0	true	refused	4	if s[1]!=0: return 2
-lib.lsrk	28	1	!=	==	refused	11	if s[1]!=0: return 2
-lib.lsrk	28	1	s[1]!=0	false	refused	6	if s[1]!=0: return 2
-lib.lsrk	29	1	==	!=	refused	7	if audio==0 and video==0: return 4
-lib.lsrk	29	1	==	!=	refused	10	if audio==0 and video==0: return 4
-lib.lsrk	46	1	<	<=	refused	9	if s.len<13: return 5
-lib.lsrk	46	1	s.len<13	true	refused	10	if s.len<13: return 5
-lib.lsrk	47	1	s[0]!=0	true	refused	16	if s[0]!=0: return 1
-lib.lsrk	49	1	>	>=	refused	5	if cap==0 or cap>4294967295 or s[7]>=cap or s[8]>cap: return 5
-lib.lsrk	49	1	or	and	refused	14	if cap==0 or cap>4294967295 or s[7]>=cap or s[8]>cap: return 5
-lib.lsrk	49	1	or	and	refused	12	if cap==0 or cap>4294967295 or s[7]>=cap or s[8]>cap: return 5
-lib.lsrk	49	1	>=	>	refused	8	if cap==0 or cap>4294967295 or s[7]>=cap or s[8]>cap: return 5
-lib.lsrk	49	1	==	!=	refused	7	if cap==0 or cap>4294967295 or s[7]>=cap or s[8]>cap: return 5
-lib.lsrk	51	1	slot>=as_u64((s.len-13)/6)	true	refused	10	if slot>=as_u64((s.len-13)/6): return 5
-lib.lsrk	51	1	>=	>	refused	12	if slot>=as_u64((s.len-13)/6): return 5
-lib.lsrk	51	1	slot>=as_u64((s.len-13)/6)	false	refused	10	if slot>=as_u64((s.len-13)/6): return 5
-lib.lsrk	53	1	s[8]==cap	false	refused	8	if s[8]==cap:
-lib.lsrk	54	1	==	!=	refused	8	if s[11]==0: s[11]=s[at]
-lib.lsrk	72	1	==	!=	refused	13	if s.len<13 or s[6]==0: return 4294967295
-lib.lsrk	72	1	<	<=	SURVIVED	5	if s.len<13 or s[6]==0: return 4294967295
-lib.lsrk	72	1	s.len<13 or s[6]==0	true	refused	11	if s.len<13 or s[6]==0: return 4294967295
-lib.lsrk	72	1	or	and	refused	9	if s.len<13 or s[6]==0: return 4294967295
-lib.lsrk	74	1	n==0	false	refused	7	if n==0: n=1
-lib.lsrk	74	1	n==0	true	refused	12	if n==0: n=1
-lib.lsrk	74	1	==	!=	refused	8	if n==0: n=1
-lib.lsrk	77	1	n>s[8]+gap	false	refused	11	if n>s[8]+gap: n=s[8]+gap
-lib.lsrk	83	1	i==0 and gap==1	true	refused	4	if i==0 and gap==1:
-lib.lsrk	90	1	slot>=as_u64((s.len-13)/6)	false	SURVIVED	6	if slot>=as_u64((s.len-13)/6): return 4294967295
-lib.lsrk	90	1	>=	>	SURVIVED	5	if slot>=as_u64((s.len-13)/6): return 4294967295
-lib.lsrk	102	1	which==4	false	refused	4	if which==4: return med_put(edit dst:, at: 0, v: b"recording requires at least audio or video track")
-lib.lsrk	102	1	which==4	true	refused	5	if which==4: return med_put(edit dst:, at: 0, v: b"recording requires at least audio or video track")
-lib.lsrk	110	1	fragmented	false	refused	19	if fragmented: return med_put(edit dst:, at: n, v: b",\"fragmentedMp4\":true}")
-lib.lsrk	110	1	fragmented	true	refused	23	if fragmented: return med_put(edit dst:, at: n, v: b",\"fragmentedMp4\":true}")
-native.lsrk	10	1	event==2	false	refused	10	if event==2:
-native.lsrk	14	1	event==3	true	refused	6	if event==3: return 3
-native.lsrk	15	1	event==4	true	refused	4	if event==4: return 4
+lib.lsrk	28	1	!=	==	refused	3	if s[1]!=0: return 2
+lib.lsrk	28	1	s[1]!=0	false	refused	2	if s[1]!=0: return 2
+lib.lsrk	29	1	==	!=	refused	1	if audio==0 and video==0: return 4
+lib.lsrk	29	1	==	!=	refused	3	if audio==0 and video==0: return 4
+lib.lsrk	46	1	<	<=	refused	3	if s.len<13: return 5
+lib.lsrk	46	1	s.len<13	true	refused	4	if s.len<13: return 5
+lib.lsrk	47	1	s[0]!=0	true	refused	3	if s[0]!=0: return 1
+lib.lsrk	49	1	>	>=	refused	2	if cap==0 or cap>4294967295 or s[7]>=cap or s[8]>cap: return 5
+lib.lsrk	49	1	or	and	refused	5	if cap==0 or cap>4294967295 or s[7]>=cap or s[8]>cap: return 5
+lib.lsrk	49	1	or	and	refused	3	if cap==0 or cap>4294967295 or s[7]>=cap or s[8]>cap: return 5
+lib.lsrk	49	1	>=	>	refused	3	if cap==0 or cap>4294967295 or s[7]>=cap or s[8]>cap: return 5
+lib.lsrk	49	1	==	!=	refused	4	if cap==0 or cap>4294967295 or s[7]>=cap or s[8]>cap: return 5
+lib.lsrk	51	1	slot>=as_u64((s.len-13)/6)	true	refused	4	if slot>=as_u64((s.len-13)/6): return 5
+lib.lsrk	51	1	>=	>	refused	6	if slot>=as_u64((s.len-13)/6): return 5
+lib.lsrk	51	1	slot>=as_u64((s.len-13)/6)	false	refused	5	if slot>=as_u64((s.len-13)/6): return 5
+lib.lsrk	53	1	s[8]==cap	false	refused	6	if s[8]==cap:
+lib.lsrk	54	1	==	!=	refused	4	if s[11]==0: s[11]=s[at]
+lib.lsrk	72	1	==	!=	refused	5	if s.len<13 or s[6]==0: return 4294967295
+lib.lsrk	72	1	<	<=	refused	5	if s.len<13 or s[6]==0: return 4294967295
+lib.lsrk	72	1	s.len<13 or s[6]==0	true	refused	4	if s.len<13 or s[6]==0: return 4294967295
+lib.lsrk	72	1	or	and	refused	6	if s.len<13 or s[6]==0: return 4294967295
+lib.lsrk	74	1	n==0	false	refused	4	if n==0: n=1
+lib.lsrk	74	1	n==0	true	refused	1	if n==0: n=1
+lib.lsrk	74	1	==	!=	refused	2	if n==0: n=1
+lib.lsrk	77	1	n>s[8]+gap	false	refused	3	if n>s[8]+gap: n=s[8]+gap
+lib.lsrk	83	1	i==0 and gap==1	true	refused	1	if i==0 and gap==1:
+lib.lsrk	90	1	slot>=as_u64((s.len-13)/6)	false	refused	2	if slot>=as_u64((s.len-13)/6): return 4294967295
+lib.lsrk	90	1	>=	>	refused	3	if slot>=as_u64((s.len-13)/6): return 4294967295
+lib.lsrk	102	1	which==4	false	refused	2	if which==4: return med_put(edit dst:, at: 0, v: b"recording requires at least audio or video track")
+lib.lsrk	102	1	which==4	true	refused	2	if which==4: return med_put(edit dst:, at: 0, v: b"recording requires at least audio or video track")
+lib.lsrk	110	1	fragmented	false	refused	4	if fragmented: return med_put(edit dst:, at: n, v: b",\"fragmentedMp4\":true}")
+lib.lsrk	110	1	fragmented	true	refused	7	if fragmented: return med_put(edit dst:, at: n, v: b",\"fragmentedMp4\":true}")
+native.lsrk	10	1	event==2	false	refused	2	if event==2:
+native.lsrk	14	1	event==3	true	refused	1	if event==3: return 3
+native.lsrk	15	1	event==4	true	refused	3	if event==4: return 4
 native.lsrk	53	1	<	<=	refused	0	for i in 0..<5:
-native.lsrk	94	1	==	!=	refused	5	if event==1:
-native.lsrk	97	1	event==2	true	refused	5	if event==2:
-native.lsrk	98	1	==	!=	refused	4	if op==1 and now>s[0]: s[0]=now
-native.lsrk	100	1	==	!=	refused	4	if event==3:
+native.lsrk	94	1	==	!=	refused	2	if event==1:
+native.lsrk	97	1	event==2	true	refused	2	if event==2:
+native.lsrk	98	1	==	!=	refused	5	if op==1 and now>s[0]: s[0]=now
+native.lsrk	100	1	==	!=	refused	3	if event==3:
 native.lsrk	101	1	==	!=	refused	3	if op==0: s[1]=1
-native.lsrk	102	1	op==2	false	refused	12	if op==2: s[2]=1
-native.lsrk	102	1	==	!=	refused	3	if op==2: s[2]=1
-native.lsrk	104	1	op==2	true	refused	6	if op==2: return 16
-native.lsrk	104	1	==	!=	refused	6	if op==2: return 16
-native.lsrk	110	1	error==4	true	refused	8	if error==4: return 15
-native.lsrk	110	1	error==4	false	refused	9	if error==4: return 15
-native.lsrk	121	1	code==6	false	refused	7	if code==6: return med_put(edit dst:, at: 0, v: b"no platform camera capture bridge bound")
-native.lsrk	128	1	code==16	true	refused	10	if code==16: return med_put(edit dst:, at: 0, v: b"CameraUnavailable")
-native.lsrk	129	1	==	!=	refused	14	if code==17: return med_put(edit dst:, at: 0, v: b"MediaError")
-native.lsrk	131	1	code==21	false	refused	6	if code==21: return med_put(edit dst:, at: 0, v: b"failed to allocate unique capture temp file after retries")
+native.lsrk	102	1	op==2	false	refused	2	if op==2: s[2]=1
+native.lsrk	102	1	==	!=	refused	1	if op==2: s[2]=1
+native.lsrk	104	1	op==2	true	refused	1	if op==2: return 16
+native.lsrk	104	1	==	!=	refused	1	if op==2: return 16
+native.lsrk	110	1	error==4	true	refused	2	if error==4: return 15
+native.lsrk	110	1	error==4	false	refused	1	if error==4: return 15
+native.lsrk	121	1	code==6	false	refused	5	if code==6: return med_put(edit dst:, at: 0, v: b"no platform camera capture bridge bound")
+native.lsrk	128	1	code==16	true	refused	1	if code==16: return med_put(edit dst:, at: 0, v: b"CameraUnavailable")
+native.lsrk	129	1	==	!=	refused	1	if code==17: return med_put(edit dst:, at: 0, v: b"MediaError")
+native.lsrk	131	1	code==21	false	refused	5	if code==21: return med_put(edit dst:, at: 0, v: b"failed to allocate unique capture temp file after retries")
 native.lsrk	132	1	code==22	false	refused	5	if code==22: return med_put(edit dst:, at: 0, v: b"audio recording already active in session")
-native.lsrk	133	1	code==23	true	refused	11	if code==23: return med_put(edit dst:, at: 0, v: b"no active audio recording in session")
-native.lsrk	133	1	==	!=	refused	8	if code==23: return med_put(edit dst:, at: 0, v: b"no active audio recording in session")
-native.lsrk	138	1	code==27	false	refused	7	if code==27: n=med_put(edit dst:, at: 0, v: b"temp create error: ")
-native.lsrk	138	1	code==27	true	refused	4	if code==27: n=med_put(edit dst:, at: 0, v: b"temp create error: ")
-native.lsrk	151	1	step==1	false	refused	2	if step==1: return 1
-native.lsrk	163	1	op==5	false	refused	4	if op==5: return as_u32(state[0])
+native.lsrk	133	1	code==23	true	refused	4	if code==23: return med_put(edit dst:, at: 0, v: b"no active audio recording in session")
+native.lsrk	133	1	==	!=	refused	4	if code==23: return med_put(edit dst:, at: 0, v: b"no active audio recording in session")
+native.lsrk	138	1	code==27	false	refused	3	if code==27: n=med_put(edit dst:, at: 0, v: b"temp create error: ")
+native.lsrk	138	1	code==27	true	refused	2	if code==27: n=med_put(edit dst:, at: 0, v: b"temp create error: ")
+native.lsrk	151	1	step==1	false	refused	1	if step==1: return 1
+native.lsrk	163	1	op==5	false	refused	1	if op==5: return as_u32(state[0])
 native.lsrk	164	1	==	!=	refused	3	if op==6 or op==7: return 0
-native.lsrk	172	1	status==14	true	refused	6	if status==14: return med_text(code: 23, arg: b"", edit dst:)
-native.lsrk	173	1	or	and	refused	4	if status==13 or status==15: return med_text(code: 29, arg: detail, edit dst:)
-native.lsrk	180	1	op==0	true	refused	5	if op==0: return true
-native.lsrk	190	1	<	<=	refused	6	if frame.len<3 or state.len<3: return 0
-native.lsrk	198	1	op==3	false	refused	5	if op==3: command=11
-native.lsrk	199	1	op==4	true	refused	9	if op==4: command=12
-native.lsrk	201	1	==	!=	refused	7	else if previous==1:
-native.lsrk	201	1	previous==1	true	refused	2	else if previous==1:
-native.lsrk	203	1	completion==1	false	refused	5	else if completion==1:
-native.lsrk	209	1	==	!=	refused	4	else if previous==2: command=10
-native.lsrk	210	1	previous>=3 and previous<=5	true	refused	6	else if previous>=3 and previous<=5:
-native.lsrk	217	1	==	!=	refused	8	else if previous==6 or previous==7:
-native.lsrk	219	1	!=	==	refused	6	if completion!=0: command=9
-pcm.lsrk	6	1	event!=9	false	refused	21	if event!=9: return fallback
-pcm.lsrk	15	1	>=	>	refused	14	if p>=s.len or s[p]!=91: return false
-pcm.lsrk	15	1	false	true	refused	13	if p>=s.len or s[p]!=91: return false
-pcm.lsrk	15	1	or	and	refused	15	if p>=s.len or s[p]!=91: return false
-pcm.lsrk	18	1	s.len-i>=6 and s.eq_at(i,b"\"moof\"")	true	refused	18	if s.len-i>=6 and s.eq_at(i,b"\"moof\""): return true
-pcm.lsrk	20	1	or	and	SURVIVED	20	if i>=s.len or s[i]!=44: break
-pcm.lsrk	20	1	!=	==	refused	12	if i>=s.len or s[i]!=44: break
-pcm.lsrk	20	1	i>=s.len or s[i]!=44	true	refused	11	if i>=s.len or s[i]!=44: break
+native.lsrk	172	1	status==14	true	refused	1	if status==14: return med_text(code: 23, arg: b"", edit dst:)
+native.lsrk	173	1	or	and	refused	2	if status==13 or status==15: return med_text(code: 29, arg: detail, edit dst:)
+native.lsrk	180	1	op==0	true	refused	2	if op==0: return true
+native.lsrk	190	1	<	<=	refused	1	if frame.len<3 or state.len<3: return 0
+native.lsrk	198	1	op==3	false	refused	1	if op==3: command=11
+native.lsrk	199	1	op==4	true	refused	6	if op==4: command=12
+native.lsrk	201	1	==	!=	refused	2	else if previous==1:
+native.lsrk	201	1	previous==1	true	refused	1	else if previous==1:
+native.lsrk	203	1	completion==1	false	refused	1	else if completion==1:
+native.lsrk	209	1	==	!=	refused	1	else if previous==2: command=10
+native.lsrk	210	1	previous>=3 and previous<=5	true	refused	1	else if previous>=3 and previous<=5:
+native.lsrk	217	1	==	!=	refused	2	else if previous==6 or previous==7:
+native.lsrk	219	1	!=	==	refused	1	if completion!=0: command=9
+pcm.lsrk	6	1	event!=9	false	refused	2	if event!=9: return fallback
+pcm.lsrk	15	1	>=	>	refused	2	if p>=s.len or s[p]!=91: return false
+pcm.lsrk	15	1	false	true	refused	2	if p>=s.len or s[p]!=91: return false
+pcm.lsrk	15	1	or	and	refused	6	if p>=s.len or s[p]!=91: return false
+pcm.lsrk	18	1	s.len-i>=6 and s.eq_at(i,b"\"moof\"")	true	refused	11	if s.len-i>=6 and s.eq_at(i,b"\"moof\""): return true
+pcm.lsrk	20	1	or	and	refused	18	if i>=s.len or s[i]!=44: break
+pcm.lsrk	20	1	!=	==	refused	8	if i>=s.len or s[i]!=44: break
+pcm.lsrk	20	1	i>=s.len or s[i]!=44	true	refused	6	if i>=s.len or s[i]!=44: break
 pcm.lsrk	46	1	<	<=	refused	0	for j in 0..<5:
-pcm.lsrk	49	1	end>=s.len	false	SURVIVED	15	if end>=s.len: return at
-pcm.lsrk	50	1	and	or	refused	13	if j<4 and s[end]!=44: return at
-pcm.lsrk	51	1	j==4 and s[end]!=93	true	refused	18	if j==4 and s[end]!=93: return at
-pcm.lsrk	64	1	or	and	refused	33	if channels>255 or duration>4294967295 or rate>4294967295 or peak>65535: return at
-pcm.lsrk	64	1	or	and	refused	15	if channels>255 or duration>4294967295 or rate>4294967295 or peak>65535: return at
-pcm.lsrk	64	1	>	>=	refused	17	if channels>255 or duration>4294967295 or rate>4294967295 or peak>65535: return at
-pcm.lsrk	65	1	and	or	refused	13	if seq==bad and med_uint(s:, pos: fields[0], fallback: 0)!=bad: return at
-pcm.lsrk	65	1	seq==bad and med_uint(s:, pos: fields[0], fallback: 0)!=bad	false	refused	8	if seq==bad and med_uint(s:, pos: fields[0], fallback: 0)!=bad: return at
-pcm.lsrk	65	1	!=	==	refused	12	if seq==bad and med_uint(s:, pos: fields[0], fallback: 0)!=bad: return at
-pcm.lsrk	68	1	comma	false	refused	15	if comma: n=med_put(edit dst:, at: n, v: b",")
-pcm.lsrk	91	1	gap<s.len and s[gap]==123	true	refused	11	if gap<s.len and s[gap]==123:
-pcm.lsrk	91	1	and	or	refused	16	if gap<s.len and s[gap]==123:
-pcm.lsrk	94	1	checked and last<first	false	refused	10	if checked and last<first: return 4294967291
-pcm.lsrk	95	1	==	!=	refused	15	if checked and first==0 and last==18446744073709551615: return 4294967292
-pcm.lsrk	95	1	checked and first==0 and last==18446744073709551615	false	refused	28	if checked and first==0 and last==18446744073709551615: return 4294967292
-pcm.lsrk	96	1	checked and next==18446744073709551615	false	refused	13	if checked and next==18446744073709551615: return 4294967292
-pcm.lsrk	101	1	!=	==	refused	9	while pos<s.len and s[pos]!=93:
-pcm.lsrk	103	1	!=	==	refused	9	if after!=n:
-pcm.lsrk	103	1	after!=n	false	refused	12	if after!=n:
-pcm.lsrk	104	1	==	!=	refused	13	if checked and next==18446744073709551615: return 4294967292
-pcm.lsrk	108	1	pos>=s.len or s[pos]!=44	true	refused	9	if pos>=s.len or s[pos]!=44: break
-pcm.lsrk	108	1	!=	==	refused	10	if pos>=s.len or s[pos]!=44: break
-pcm.lsrk	108	1	or	and	SURVIVED	12	if pos>=s.len or s[pos]!=44: break
-pcm.lsrk	126	1	==	!=	refused	16	if ring<s.len and s[ring]==91:
-pcm.lsrk	129	1	<	<=	SURVIVED	18	while end<s.len and s[end]!=93:
-pcm.lsrk	129	1	end<s.len and s[end]!=93	false	refused	22	while end<s.len and s[end]!=93:
-pcm.lsrk	132	1	or	and	refused	8	if end>=s.len or s[end]!=44: break
-pcm.lsrk	135	1	count>=cap	true	refused	11	if count>=cap:
-pcm.lsrk	148	1	count<cap	false	refused	4	if count<cap: return n
-pcm.lsrk	151	1	and	or	refused	11	if gap<s.len and s[gap]==123:
-pcm.lsrk	151	1	gap<s.len and s[gap]==123	true	refused	15	if gap<s.len and s[gap]==123:
-reducer.lsrk	19	1	!=	==	refused	3	if base_validate(name)!=as_u64(name.len): return 4294967294
-reducer.lsrk	19	1	base_validate(name)!=as_u64(name.len)	true	refused	17	if base_validate(name)!=as_u64(name.len): return 4294967294
-reducer.lsrk	20	1	not med_valid(session) or not med_valid(durable)	true	refused	14	if not med_valid(session) or not med_valid(durable): return 4294967294
-reducer.lsrk	20	1	not med_valid(session) or not med_valid(durable)	false	refused	11	if not med_valid(session) or not med_valid(durable): return 4294967294
+pcm.lsrk	49	1	end>=s.len	false	refused	2	if end>=s.len: return at
+pcm.lsrk	50	1	and	or	refused	2	if j<4 and s[end]!=44: return at
+pcm.lsrk	51	1	j==4 and s[end]!=93	true	refused	12	if j==4 and s[end]!=93: return at
+pcm.lsrk	64	1	or	and	refused	10	if channels>255 or duration>4294967295 or rate>4294967295 or peak>65535: return at
+pcm.lsrk	64	1	or	and	refused	11	if channels>255 or duration>4294967295 or rate>4294967295 or peak>65535: return at
+pcm.lsrk	64	1	>	>=	refused	9	if channels>255 or duration>4294967295 or rate>4294967295 or peak>65535: return at
+pcm.lsrk	65	1	and	or	refused	2	if seq==bad and med_uint(s:, pos: fields[0], fallback: 0)!=bad: return at
+pcm.lsrk	65	1	seq==bad and med_uint(s:, pos: fields[0], fallback: 0)!=bad	false	refused	2	if seq==bad and med_uint(s:, pos: fields[0], fallback: 0)!=bad: return at
+pcm.lsrk	65	1	!=	==	refused	5	if seq==bad and med_uint(s:, pos: fields[0], fallback: 0)!=bad: return at
+pcm.lsrk	68	1	comma	false	refused	3	if comma: n=med_put(edit dst:, at: n, v: b",")
+pcm.lsrk	91	1	gap<s.len and s[gap]==123	true	refused	3	if gap<s.len and s[gap]==123:
+pcm.lsrk	91	1	and	or	refused	10	if gap<s.len and s[gap]==123:
+pcm.lsrk	94	1	checked and last<first	false	refused	7	if checked and last<first: return 4294967291
+pcm.lsrk	95	1	==	!=	refused	4	if checked and first==0 and last==18446744073709551615: return 4294967292
+pcm.lsrk	95	1	checked and first==0 and last==18446744073709551615	false	refused	9	if checked and first==0 and last==18446744073709551615: return 4294967292
+pcm.lsrk	96	1	checked and next==18446744073709551615	false	refused	2	if checked and next==18446744073709551615: return 4294967292
+pcm.lsrk	101	1	!=	==	refused	13	while pos<s.len and s[pos]!=93:
+pcm.lsrk	103	1	!=	==	refused	2	if after!=n:
+pcm.lsrk	103	1	after!=n	false	refused	2	if after!=n:
+pcm.lsrk	104	1	==	!=	refused	12	if checked and next==18446744073709551615: return 4294967292
+pcm.lsrk	108	1	pos>=s.len or s[pos]!=44	true	refused	8	if pos>=s.len or s[pos]!=44: break
+pcm.lsrk	108	1	!=	==	refused	13	if pos>=s.len or s[pos]!=44: break
+pcm.lsrk	108	1	or	and	refused	6	if pos>=s.len or s[pos]!=44: break
+pcm.lsrk	126	1	==	!=	refused	4	if ring<s.len and s[ring]==91:
+pcm.lsrk	129	1	<	<=	refused	9	while end<s.len and s[end]!=93:
+pcm.lsrk	129	1	end<s.len and s[end]!=93	false	refused	8	while end<s.len and s[end]!=93:
+pcm.lsrk	132	1	or	and	refused	7	if end>=s.len or s[end]!=44: break
+pcm.lsrk	135	1	count>=cap	true	refused	7	if count>=cap:
+pcm.lsrk	148	1	count<cap	false	refused	9	if count<cap: return n
+pcm.lsrk	151	1	and	or	refused	10	if gap<s.len and s[gap]==123:
+pcm.lsrk	151	1	gap<s.len and s[gap]==123	true	refused	7	if gap<s.len and s[gap]==123:
+reducer.lsrk	19	1	!=	==	refused	2	if base_validate(name)!=as_u64(name.len): return 4294967294
+reducer.lsrk	19	1	base_validate(name)!=as_u64(name.len)	true	refused	6	if base_validate(name)!=as_u64(name.len): return 4294967294
+reducer.lsrk	20	1	not med_valid(session) or not med_valid(durable)	true	refused	5	if not med_valid(session) or not med_valid(durable): return 4294967294
+reducer.lsrk	20	1	not med_valid(session) or not med_valid(durable)	false	refused	2	if not med_valid(session) or not med_valid(durable): return 4294967294
 reducer.lsrk	21	1	not med_valid(payload) or base_validate(target)!=as_u64(target.len)	false	refused	6	if not med_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
-reducer.lsrk	21	1	not med_valid(payload) or base_validate(target)!=as_u64(target.len)	true	refused	8	if not med_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
-reducer.lsrk	25	1	==	!=	refused	21	let photo=tag==1 and base_compare(a: name, b: b"takePhoto")==0
-reducer.lsrk	26	1	and	or	refused	15	let boxes=tag==2 and base_compare(a: name, b: b"recordedBoxes")==0
-reducer.lsrk	27	1	==	!=	refused	14	let config=tag==2 and base_compare(a: name, b: b"configurePcmRing")==0
-reducer.lsrk	27	1	==	!=	refused	13	let config=tag==2 and base_compare(a: name, b: b"configurePcmRing")==0
-reducer.lsrk	31	1	>=	>	SURVIVED	10	let active=rec<s.len and s.len-rec>=4 and s.eq_at(rec,b"true")
-reducer.lsrk	34	1	denied or photo or not (start or stop or boxes or config or push or tick)	false	refused	3	if denied or photo or not (start or stop or boxes or config or push or tick):
-reducer.lsrk	34	1	or	and	refused	16	if denied or photo or not (start or stop or boxes or config or push or tick):
-reducer.lsrk	34	1	or	and	SURVIVED	6	if denied or photo or not (start or stop or boxes or config or push or tick):
-reducer.lsrk	37	1	and	or	refused	2	if not denied and not photo: return med_put(edit dst:, at: n, v: b"]]")
-reducer.lsrk	39	1	photo	true	refused	14	if photo: n=med_put(edit dst:, at: n, v: b"\"doc:/1/photo.jpg\"")
-reducer.lsrk	46	1	config and base_read_number(s: payload, start: p, edit state: words.as_mut_slice())!=9	true	refused	9	if config and base_read_number(s: payload, start: p, edit state: words.as_mut_slice())!=9:
-reducer.lsrk	49	1	==	!=	refused	11	if s.len==0: return 4294967294
-reducer.lsrk	49	1	s.len==0	true	refused	12	if s.len==0: return 4294967294
-reducer.lsrk	51	1	start	false	refused	9	if start: return 4294967293
-reducer.lsrk	53	1	config	true	refused	15	if config: return 4294967288
-reducer.lsrk	59	1	cap==0	false	SURVIVED	15	if cap==0: cap=1
-reducer.lsrk	67	1	tick	false	refused	11	if tick:
-reducer.lsrk	70	1	n>dst.len or dst.len-n<20	true	refused	20	if n>dst.len or dst.len-n<20: return 4294967295
-reducer.lsrk	72	1	push	false	refused	7	if push:
-reducer.lsrk	74	1	checked and producer==18446744073709551615	false	refused	9	if checked and producer==18446744073709551615: return 4294967292
-reducer.lsrk	78	1	==	!=	refused	12	if cap==0: cap=1
-reducer.lsrk	81	1	or	and	refused	25	if tick or push:
-reducer.lsrk	83	1	tick	false	refused	9	if tick:
-reducer.lsrk	85	1	gap<s.len and s[gap]==123	false	refused	15	if gap<s.len and s[gap]==123:
-reducer.lsrk	85	1	==	!=	refused	8	if gap<s.len and s[gap]==123:
+reducer.lsrk	21	1	not med_valid(payload) or base_validate(target)!=as_u64(target.len)	true	refused	2	if not med_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
+reducer.lsrk	25	1	==	!=	refused	7	let photo=tag==1 and base_compare(a: name, b: b"takePhoto")==0
+reducer.lsrk	26	1	and	or	refused	2	let boxes=tag==2 and base_compare(a: name, b: b"recordedBoxes")==0
+reducer.lsrk	27	1	==	!=	refused	6	let config=tag==2 and base_compare(a: name, b: b"configurePcmRing")==0
+reducer.lsrk	27	1	==	!=	refused	4	let config=tag==2 and base_compare(a: name, b: b"configurePcmRing")==0
+reducer.lsrk	31	1	>=	>	SURVIVED	7	let active=rec<s.len and s.len-rec>=4 and s.eq_at(rec,b"true")
+reducer.lsrk	34	1	denied or photo or not (start or stop or boxes or config or push or tick)	false	refused	2	if denied or photo or not (start or stop or boxes or config or push or tick):
+reducer.lsrk	34	1	or	and	refused	4	if denied or photo or not (start or stop or boxes or config or push or tick):
+reducer.lsrk	34	1	or	and	refused	11	if denied or photo or not (start or stop or boxes or config or push or tick):
+reducer.lsrk	37	1	and	or	refused	4	if not denied and not photo: return med_put(edit dst:, at: n, v: b"]]")
+reducer.lsrk	39	1	photo	true	refused	3	if photo: n=med_put(edit dst:, at: n, v: b"\"doc:/1/photo.jpg\"")
+reducer.lsrk	46	1	config and base_read_number(s: payload, start: p, edit state: words.as_mut_slice())!=9	true	refused	1	if config and base_read_number(s: payload, start: p, edit state: words.as_mut_slice())!=9:
+reducer.lsrk	49	1	==	!=	refused	2	if s.len==0: return 4294967294
+reducer.lsrk	49	1	s.len==0	true	refused	2	if s.len==0: return 4294967294
+reducer.lsrk	51	1	start	false	refused	3	if start: return 4294967293
+reducer.lsrk	53	1	config	true	refused	6	if config: return 4294967288
+reducer.lsrk	59	1	cap==0	false	refused	2	if cap==0: cap=1
+reducer.lsrk	67	1	tick	false	refused	13	if tick:
+reducer.lsrk	70	1	n>dst.len or dst.len-n<20	true	refused	5	if n>dst.len or dst.len-n<20: return 4294967295
+reducer.lsrk	72	1	push	false	refused	6	if push:
+reducer.lsrk	74	1	checked and producer==18446744073709551615	false	refused	7	if checked and producer==18446744073709551615: return 4294967292
+reducer.lsrk	78	1	==	!=	refused	3	if cap==0: cap=1
+reducer.lsrk	81	1	or	and	refused	2	if tick or push:
+reducer.lsrk	83	1	tick	false	refused	4	if tick:
+reducer.lsrk	85	1	gap<s.len and s[gap]==123	false	refused	5	if gap<s.len and s[gap]==123:
+reducer.lsrk	85	1	==	!=	refused	6	if gap<s.len and s[gap]==123:
 reducer.lsrk	91	1	or	and	refused	7	if start or boxes:
-reducer.lsrk	95	1	start or stop	true	refused	13	if start or stop:
-reducer.lsrk	95	1	start or stop	false	refused	8	if start or stop:
-reducer.lsrk	99	1	start	true	refused	8	if start:
-reducer.lsrk	106	1	false	true	refused	15	n=med_reply(edit dst:, at: n, id:, err: false)
-reducer.lsrk	112	1	==	!=	refused	13	if base_compare(a: target, b: b"web")==0:
-reducer.lsrk	112	1	base_compare(a: target, b: b"web")==0	true	refused	9	if base_compare(a: target, b: b"web")==0:
-reducer.lsrk	112	1	base_compare(a: target, b: b"web")==0	false	refused	10	if base_compare(a: target, b: b"web")==0:
+reducer.lsrk	95	1	start or stop	true	refused	4	if start or stop:
+reducer.lsrk	95	1	start or stop	false	refused	1	if start or stop:
+reducer.lsrk	99	1	start	true	refused	4	if start:
+reducer.lsrk	106	1	false	true	refused	6	n=med_reply(edit dst:, at: n, id:, err: false)
+reducer.lsrk	112	1	==	!=	refused	2	if base_compare(a: target, b: b"web")==0:
+reducer.lsrk	112	1	base_compare(a: target, b: b"web")==0	true	refused	5	if base_compare(a: target, b: b"web")==0:
+reducer.lsrk	112	1	base_compare(a: target, b: b"web")==0	false	refused	2	if base_compare(a: target, b: b"web")==0:
 reducer.lsrk	117	1	false	true	refused	10	n=med_reply(edit dst:, at: n, id:, err: false)
-schema.lsrk	7	3	0	1	refused	5	var n: u32=0
-schema.lsrk	8	1	not ms_put(edit dst:, edit n:, v: med_declaration)	true	refused	6	if not ms_put(edit dst:, edit n:, v: med_declaration): return -1
-schema.lsrk	8	1	not ms_put(edit dst:, edit n:, v: med_declaration)	false	refused	7	if not ms_put(edit dst:, edit n:, v: med_declaration): return -1
-schema.lsrk	8	1	not	(removed)	refused	6	if not ms_put(edit dst:, edit n:, v: med_declaration): return -1
+schema.lsrk	7	3	0	1	refused	2	var n: u32=0
+schema.lsrk	8	1	not ms_put(edit dst:, edit n:, v: med_declaration)	true	refused	2	if not ms_put(edit dst:, edit n:, v: med_declaration): return -1
+schema.lsrk	8	1	not ms_put(edit dst:, edit n:, v: med_declaration)	false	refused	1	if not ms_put(edit dst:, edit n:, v: med_declaration): return -1
+schema.lsrk	8	1	not	(removed)	refused	1	if not ms_put(edit dst:, edit n:, v: med_declaration): return -1
 schema.lsrk	8	2	-	+	refused	0	if not ms_put(edit dst:, edit n:, v: med_declaration): return -1
-schema.lsrk	8	3	1	0	refused	7	if not ms_put(edit dst:, edit n:, v: med_declaration): return -1
-schema.lsrk	8	3	1	2	refused	7	if not ms_put(edit dst:, edit n:, v: med_declaration): return -1
-wire.lsrk	11	1	quoted	true	refused	14	if quoted:
-wire.lsrk	12	1	escape	false	refused	8	if escape: escape=false
-wire.lsrk	14	1	c==34	true	refused	11	else if c==34:
-wire.lsrk	14	1	c==34	false	refused	9	else if c==34:
-wire.lsrk	16	1	depth==0	true	refused	8	if depth==0: return i+1
-wire.lsrk	16	1	depth==0	false	refused	14	if depth==0: return i+1
-wire.lsrk	17	1	true	false	refused	18	else if c==34: quoted=true
-wire.lsrk	19	1	==	!=	refused	7	else if c==93 or c==125:
-wire.lsrk	20	1	depth==0	false	refused	16	if depth==0: return i
-wire.lsrk	20	1	==	!=	refused	7	if depth==0: return i
-wire.lsrk	22	1	==	!=	refused	17	if depth==0: return i+1
-wire.lsrk	23	1	depth==0 and c==44	false	refused	10	else if depth==0 and c==44: return i
-wire.lsrk	29	1	or	and	refused	17	if start>=s.len or s[start]!=123: return s.len
-wire.lsrk	29	1	start>=s.len or s[start]!=123	true	refused	18	if start>=s.len or s[start]!=123: return s.len
-wire.lsrk	29	1	!=	==	refused	14	if start>=s.len or s[start]!=123: return s.len
-wire.lsrk	33	1	end>=s.len or s[end]!=58	false	refused	19	if end>=s.len or s[end]!=58: return s.len
-wire.lsrk	33	1	!=	==	refused	12	if end>=s.len or s[end]!=58: return s.len
-wire.lsrk	35	1	end>=i+2 and base_compare(a: t.take(end-i-2), b: key)==0	true	refused	12	if end>=i+2 and base_compare(a: t.take(end-i-2), b: key)==0: return end+1
-wire.lsrk	35	1	and	or	refused	11	if end>=i+2 and base_compare(a: t.take(end-i-2), b: key)==0: return end+1
-wire.lsrk	35	1	end>=i+2 and base_compare(a: t.take(end-i-2), b: key)==0	false	refused	13	if end>=i+2 and base_compare(a: t.take(end-i-2), b: key)==0: return end+1
-wire.lsrk	54	1	pos>=s.len	false	refused	5	if pos>=s.len: return med_put(edit dst:, at:, v: b"null")
-wire.lsrk	62	1	err	true	refused	16	if err: return med_put(edit dst:, at: n, v: b",\"result\":{\"Err\":")
-wire.lsrk	76	1	event==0	true	refused	9	if event==0: return true
-wire.lsrk	76	1	==	!=	refused	13	if event==0: return true
-wire.lsrk	77	1	event==35	true	SURVIVED	16	if event==35:
-wire.lsrk	78	1	base_validate(s)!=as_u64(s.len)	false	SURVIVED	9	if base_validate(s)!=as_u64(s.len): return false
-wire.lsrk	81	1	not frames.push(0)	true	refused	7	if not frames.push(0): return false
-wire.lsrk	84	1	event>=16	true	refused	21	if event>=16: return false
-wire.lsrk	95	1	==	!=	refused	9	while pos<s.len and s[pos]==34:
-wire.lsrk	95	1	and	or	refused	11	while pos<s.len and s[pos]==34:
-wire.lsrk	97	1	finish>=s.len or finish<pos+2	false	SURVIVED	16	if finish>=s.len or finish<pos+2: return 4294967295
-wire.lsrk	104	1	<	<=	refused	21	if pos<s.len and s[pos]==44: pos+=1
-wire.lsrk	104	1	==	!=	refused	12	if pos<s.len and s[pos]==44: pos+=1
-wire.lsrk	105	1	key.len!=0 and order==0	false	refused	14	if key.len!=0 and order==0: break
-wire.lsrk	105	1	==	!=	refused	11	if key.len!=0 and order==0: break
-wire.lsrk	106	1	>	>=	refused	15	if n>begin: n=med_put(edit dst:, at: n, v: b",")
-wire.lsrk	109	1	key.len==0	false	refused	16	if key.len==0: return n
-wire.lsrk	109	1	==	!=	refused	9	if key.len==0: return n
-wire.lsrk	109	1	key.len==0	true	refused	9	if key.len==0: return n
-wire.lsrk	110	1	n>begin	true	refused	9	if n>begin: n=med_put(edit dst:, at: n, v: b",")
+schema.lsrk	8	3	1	0	refused	2	if not ms_put(edit dst:, edit n:, v: med_declaration): return -1
+schema.lsrk	8	3	1	2	refused	1	if not ms_put(edit dst:, edit n:, v: med_declaration): return -1
+wire.lsrk	11	1	quoted	true	refused	2	if quoted:
+wire.lsrk	12	1	escape	false	refused	2	if escape: escape=false
+wire.lsrk	14	1	c==34	true	refused	2	else if c==34:
+wire.lsrk	14	1	c==34	false	refused	2	else if c==34:
+wire.lsrk	16	1	depth==0	true	refused	2	if depth==0: return i+1
+wire.lsrk	16	1	depth==0	false	refused	3	if depth==0: return i+1
+wire.lsrk	17	1	true	false	refused	2	else if c==34: quoted=true
+wire.lsrk	19	1	==	!=	refused	2	else if c==93 or c==125:
+wire.lsrk	20	1	depth==0	false	refused	2	if depth==0: return i
+wire.lsrk	20	1	==	!=	refused	2	if depth==0: return i
+wire.lsrk	22	1	==	!=	refused	2	if depth==0: return i+1
+wire.lsrk	23	1	depth==0 and c==44	false	refused	5	else if depth==0 and c==44: return i
+wire.lsrk	29	1	or	and	refused	1	if start>=s.len or s[start]!=123: return s.len
+wire.lsrk	29	1	start>=s.len or s[start]!=123	true	refused	3	if start>=s.len or s[start]!=123: return s.len
+wire.lsrk	29	1	!=	==	refused	4	if start>=s.len or s[start]!=123: return s.len
+wire.lsrk	33	1	end>=s.len or s[end]!=58	false	refused	2	if end>=s.len or s[end]!=58: return s.len
+wire.lsrk	33	1	!=	==	refused	2	if end>=s.len or s[end]!=58: return s.len
+wire.lsrk	35	1	end>=i+2 and base_compare(a: t.take(end-i-2), b: key)==0	true	refused	3	if end>=i+2 and base_compare(a: t.take(end-i-2), b: key)==0: return end+1
+wire.lsrk	35	1	and	or	refused	2	if end>=i+2 and base_compare(a: t.take(end-i-2), b: key)==0: return end+1
+wire.lsrk	35	1	end>=i+2 and base_compare(a: t.take(end-i-2), b: key)==0	false	refused	2	if end>=i+2 and base_compare(a: t.take(end-i-2), b: key)==0: return end+1
+wire.lsrk	54	1	pos>=s.len	false	refused	2	if pos>=s.len: return med_put(edit dst:, at:, v: b"null")
+wire.lsrk	62	1	err	true	refused	2	if err: return med_put(edit dst:, at: n, v: b",\"result\":{\"Err\":")
+wire.lsrk	76	1	event==0	true	refused	2	if event==0: return true
+wire.lsrk	76	1	==	!=	refused	6	if event==0: return true
+wire.lsrk	77	1	event==35	true	refused	2	if event==35:
+wire.lsrk	78	1	base_validate(s)!=as_u64(s.len)	false	refused	2	if base_validate(s)!=as_u64(s.len): return false
+wire.lsrk	81	1	not frames.push(0)	true	refused	2	if not frames.push(0): return false
+wire.lsrk	84	1	event>=16	true	refused	2	if event>=16: return false
+wire.lsrk	95	1	==	!=	refused	2	while pos<s.len and s[pos]==34:
+wire.lsrk	95	1	and	or	refused	6	while pos<s.len and s[pos]==34:
+wire.lsrk	97	1	finish>=s.len or finish<pos+2	false	refused	2	if finish>=s.len or finish<pos+2: return 4294967295
+wire.lsrk	104	1	<	<=	refused	2	if pos<s.len and s[pos]==44: pos+=1
+wire.lsrk	104	1	==	!=	refused	2	if pos<s.len and s[pos]==44: pos+=1
+wire.lsrk	105	1	key.len!=0 and order==0	false	refused	2	if key.len!=0 and order==0: break
+wire.lsrk	105	1	==	!=	refused	5	if key.len!=0 and order==0: break
+wire.lsrk	106	1	>	>=	refused	3	if n>begin: n=med_put(edit dst:, at: n, v: b",")
+wire.lsrk	109	1	key.len==0	false	refused	2	if key.len==0: return n
+wire.lsrk	109	1	==	!=	refused	4	if key.len==0: return n
+wire.lsrk	109	1	key.len==0	true	refused	3	if key.len==0: return n
+wire.lsrk	110	1	n>begin	true	refused	2	if n>begin: n=med_put(edit dst:, at: n, v: b",")

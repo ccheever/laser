@@ -1,0 +1,88 @@
+from "kind.lsrk" import GsRegistration
+from "kind.lsrk" import gs_kind_empty
+from "kind.lsrk" import gs_kind_install
+from "kind.lsrk" import gs_kind_copy
+from "kind.lsrk" import gs_kind_find
+
+@export_abi
+pub fn test_gs_kind_install() -> bool:
+	var item=gs_kind_empty()
+	if gs_kind_copy(item:)!=0: return false
+	var layout: FixedArray[u64, 3]=fixed_new()
+	layout[0]=8
+	layout[1]=64
+	layout[2]=320
+	if not gs_kind_install(edit item:, id: 701, stride: 4, rows: 64, class: 0, owned: 0, drops: 0, codec: 1, layout: layout.as_slice()): return false
+	if item.id!=701 or item.class!=0 or item.rows!=64 or item.stride!=4 or item.size!=320: return false
+	if item.alignment!=8 or item.offset!=64 or item.owned!=0 or item.drops!=0 or item.codec!=1: return false
+	if gs_kind_copy(item:)!=1: return false
+	layout[2]=2112
+	if not gs_kind_install(edit item:, id: 702, stride: 4, rows: 512, class: 1, owned: 1, drops: 1, codec: 0, layout: layout.as_slice()): return false
+	if item.id!=702 or item.class!=1 or item.rows!=512 or item.stride!=4 or item.size!=2112: return false
+	if item.owned!=1 or item.drops!=1 or item.codec!=0 or gs_kind_copy(item:)!=2: return false
+	item.owned=2
+	return gs_kind_copy(item:)==0
+
+@export_abi
+pub fn test_gs_kind_find() -> bool:
+	var entries: Arena[GsRegistration]=arena_new(0)
+	var item=gs_kind_empty()
+	if not entries.push(item): return false
+	item.id=42
+	item.class=1
+	item.rows=512
+	if not entries.push(item): return false
+	item.class=0
+	if not entries.push(item): return false
+	item.class=2
+	item.id=9
+	if not entries.push(item): return false
+	if gs_kind_find(edit items: entries, id: 42, saved: false)!=1: return false
+	if gs_kind_find(edit items: entries, id: 42, saved: true)!=2: return false
+	if gs_kind_find(edit items: entries, id: 9, saved: false)!=4294967295: return false
+	return gs_kind_find(edit items: entries, id: 0, saved: true)==4294967295
+
+fn gs_reject_kind(class, owned, drops, codec, rows: u32, stride, align, offset, size: u64) -> bool:
+	var item=gs_kind_empty()
+	item.id=42
+	var layout: FixedArray[u64, 3]=fixed_new()
+	layout[0]=align
+	layout[1]=offset
+	layout[2]=size
+	if gs_kind_install(edit item:, id: 91, stride:, rows:, class:, owned:, drops:, codec:, layout: layout.as_slice()): return false
+	return item.id==42 and item.rows==0
+
+@export_abi
+pub fn test_gs_kind_refusals() -> bool:
+	if not gs_reject_kind(class: 0, owned: 0, drops: 0, codec: 1, rows: 65, stride: 4, align: 8, offset: 64, size: 324): return false
+	if not gs_reject_kind(class: 0, owned: 2, drops: 0, codec: 1, rows: 64, stride: 4, align: 8, offset: 64, size: 320): return false
+	if not gs_reject_kind(class: 0, owned: 0, drops: 1, codec: 1, rows: 64, stride: 4, align: 8, offset: 64, size: 320): return false
+	if not gs_reject_kind(class: 0, owned: 0, drops: 0, codec: 2, rows: 64, stride: 4, align: 8, offset: 64, size: 320): return false
+	if not gs_reject_kind(class: 0, owned: 0, drops: 0, codec: 0, rows: 64, stride: 4, align: 8, offset: 64, size: 320): return false
+	if not gs_reject_kind(class: 2, owned: 0, drops: 0, codec: 1, rows: 64, stride: 4, align: 8, offset: 64, size: 320): return false
+	if not gs_reject_kind(class: 1, owned: 0, drops: 0, codec: 1, rows: 64, stride: 4, align: 8, offset: 64, size: 320): return false
+	if not gs_reject_kind(class: 0, owned: 0, drops: 0, codec: 1, rows: 64, stride: 4, align: 4, offset: 64, size: 320): return false
+	if not gs_reject_kind(class: 0, owned: 0, drops: 0, codec: 1, rows: 64, stride: 4, align: 9, offset: 64, size: 320): return false
+	if not gs_reject_kind(class: 0, owned: 0, drops: 0, codec: 1, rows: 64, stride: 4, align: 128, offset: 64, size: 320): return false
+	if not gs_reject_kind(class: 0, owned: 0, drops: 0, codec: 1, rows: 64, stride: 4, align: 8, offset: 63, size: 319): return false
+	if not gs_reject_kind(class: 0, owned: 0, drops: 0, codec: 1, rows: 64, stride: 4, align: 8, offset: 67, size: 323): return false
+	if not gs_reject_kind(class: 0, owned: 0, drops: 0, codec: 1, rows: 64, stride: 4, align: 8, offset: 64, size: 63): return false
+	if not gs_reject_kind(class: 0, owned: 0, drops: 0, codec: 1, rows: 64, stride: 4, align: 8, offset: 64, size: 321): return false
+	if not gs_reject_kind(class: 0, owned: 0, drops: 0, codec: 1, rows: 64, stride: 4, align: 8, offset: 64, size: 319): return false
+	if not gs_reject_kind(class: 0, owned: 0, drops: 0, codec: 1, rows: 64, stride: 18446744073709551615, align: 8, offset: 64, size: 320): return false
+	return true
+
+@export_abi
+pub fn test_gs_kind_extents() -> bool:
+	var item=gs_kind_empty()
+	var layout: FixedArray[u64, 3]=fixed_new()
+	layout[0]=128
+	layout[1]=128
+	layout[2]=128
+	if not gs_kind_install(edit item:, id: 5, stride: 0, rows: 512, class: 1, owned: 0, drops: 0, codec: 0, layout: layout.as_slice()): return false
+	if item.offset!=128 or item.size!=128 or item.alignment!=128: return false
+	layout[0]=8
+	layout[1]=64
+	layout[2]=18446744073709551168
+	if not gs_kind_install(edit item:, id: 6, stride: 36028797018963967, rows: 512, class: 1, owned: 0, drops: 0, codec: 0, layout: layout.as_slice()): return false
+	return item.size==18446744073709551168 and item.stride==36028797018963967
