@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+loop/src/receipt.rs,606,src,untouched,0,,Interface only.
+loop/src/receipt/history.rs,118,src,untouched,0,,Interface only.
+loop/src/tests/controls.rs,309,test,untouched,0,,Interface only.
+loop/src/tests/key_compatibility.rs,425,test,untouched,0,,Interface only.
+loop/src/tests/receipts.rs,719,test,untouched,0,,Interface only.
+loop/src/tests/receipt_audit.rs,28,test,untouched,0,,Interface only.
