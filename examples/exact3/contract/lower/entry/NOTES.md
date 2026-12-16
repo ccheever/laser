@@ -58,3 +58,12 @@ their operations. A trap invalidates all unpublished state.
 The disposable adapter uses a compiler wrapper for its generated Rust
 bindings. It uses a separate Cargo target
 to isolate adapters with overlapping dependencies.
+
+At 31a620780c the 642-file source from groups.assemble followed by
+import_records fails at collections/session.lsrk and metrics.lsrk.
+The first missing constructor is plan_builder_empty. The full diagnostic
+is in [the join log](oracle/combined-failure.log). In groups.build_join,
+after the identity check and before import_records, apply the existing
+collections/oracle/linked.py parent(source, work) helper. It selects the
+Plan builder and table declarations and stages the style API as a
+sibling. The same consumers are present without the entry group.
