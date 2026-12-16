@@ -92,3 +92,17 @@ pub fn gc_pages_selected(state: GcPagesFilter, keep: bool) -> GcPagesFilter:
 	else if s.next<s.rejected: s.command=3
 	else: s.command=0
 	return s
+
+// Update the persistent flag in the same call that chooses the next
+// user operation. An unwind may interrupt the driver before any reply.
+@export_abi
+pub fn gc_pages_open_turn(edit state: GcPagesControl, op, next: u32) -> GcPagesTurn:
+	let request=gc_pages_begin(state:, op:, next:)
+	state.poison=request.poison
+	return request
+
+@export_abi
+pub fn gc_pages_next_turn(edit state: GcPagesControl, turn: GcPagesTurn, present: bool, slot: u32) -> GcPagesTurn:
+	let request=gc_pages_resume(state:, turn:, present:, slot:)
+	state.poison=request.poison
+	return request

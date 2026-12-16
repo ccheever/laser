@@ -1,3 +1,5 @@
+from "shared.lsrk" import GmRequest, GmCompletion, GmIndirect, GmView, GmObject, GmBound, GmPipeline
+
 @export_abi
 pub fn gm_resources_word(h: u64, value: u32) -> u64:
 	return (((h<<5)|(h>>59))^as_u64(value))*%0x517cc1b727220a95
@@ -78,3 +80,255 @@ pub fn gm_resources_batch(edit s: Slice[u64], event, index: u32, ok, loaded: boo
 	if s[4]==0 and s[2]<s[0]: return 1
 	if s[3]<s[2]: return 4
 	return 5
+
+// Device wire tags. The host projects commands in bounded stack windows.
+@export_abi
+pub fn gm_indirect_count(tags: Slice[u8]) -> u32:
+	facets fuel
+	var draws: u32=0
+	for i in 0..<tags.len:
+		if tags[i]==22: draws+=1
+	return draws
+
+// Three parallel length slots, occupied count and cached pipeline flag.
+// The host mirrors only retains. Remove by moving the last retain to the
+// returned slot. No allocation charge or cache insertion on driver failure.
+@export_abi
+pub fn gm_indirect_acquire(edit pool: Slice[u64], bytes: u64, edit needed: Slice[u64]) -> u32:
+	requires pool.len==5 and needed.len==1
+	facets fuel
+	let count=as_u32(pool[3])
+	let slot=gm_resources_pool(lengths: pool.take(count), bytes:, recycle: false, edit needed:)
+	if slot<count:
+		let last=count-1
+		pool[slot]=pool[last]
+		pool[last]=0
+		pool[3]=as_u64(last)
+	return slot
+
+@export_abi
+pub fn gm_indirect_recycle(edit pool: Slice[u64], bytes: u64) -> u32:
+	requires pool.len==5
+	facets fuel
+	let count=as_u32(pool[3])
+	var unused: FixedArray[u64,1]=fixed_new()
+	let slot=gm_resources_pool(lengths: pool.take(count), bytes:, recycle: true, edit needed: unused.as_mut_slice())
+	if slot==3:
+		pool[count]=bytes
+		pool[3]=as_u64(count)+1
+	else if slot<3:
+		pool[slot]=bytes
+	return slot
+
+@export_abi
+pub fn gm_indirect_clear(edit pool: Slice[u64]) -> u32:
+	requires pool.len==5
+	let n=pool[3]
+	pool[0]=0
+	pool[1]=0
+	pool[2]=0
+	pool[3]=0
+	return as_u32(n)
+
+// 0 reuse, 1 request load, 2 publish and charge, 3 return driver error.
+@export_abi
+pub fn gm_indirect_pipeline(edit pool: Slice[u64], completed, ok: bool) -> u32:
+	requires pool.len==5
+	if pool[4]!=0: return 0
+	if not completed: return 1
+	if not ok: return 3
+	pool[4]=1
+	return 2
+
+// Each synchronous action completes before the next call. State carries
+// destination cursor, current limit, source ID and offset, then the exact
+// pair sent to the kernel. A rebind affects only subsequent draws.
+@export_abi
+pub fn gm_indirect_step(edit pass: Slice[u64], tag, source: u32, wide: bool, value: u64) -> bool:
+	requires pass.len==6
+	if tag==16: pass[1]=as_u64(gm_resources_limit(wide:, size: value))
+	if tag!=22: return false
+	pass[2]=as_u64(source)
+	pass[3]=value
+	pass[4]=pass[0]
+	pass[5]=pass[1]
+	pass[0]=pass[0]+1
+	return true
+
+// Stage a validated device kind. Flush before consuming a debug fault
+// budget. On a flush the same command is presented again with no pending
+// descriptors. Action 2 refuses at the current command.
+@export_abi
+pub fn gm_resources_stage(kind: u32, pending: bool, edit fault: Slice[u64]) -> u32:
+	requires fault.len==1
+	if pending and (fault[0]!=0 or (kind!=8 and kind!=4)): return 1
+	if fault[0]!=0 and (kind==0 or kind==1 or kind==3 or kind==8 or kind==9):
+		fault[0]=fault[0]-1
+		if fault[0]==0: return 2
+	return 0
+
+@export_abi
+pub fn gm_resources_flush(count: u32, failed: bool) -> bool:
+	return failed or count==8
+
+// The caller lends the original bindings. Return a permutation so the
+// native retains can be moved directly to their final slots.
+@export_abi
+pub fn gm_resources_bind(keys: Slice[u32], edit order: Slice[u32]) -> bool:
+	requires keys.len==order.len
+	facets fuel
+	for i in 0..<keys.len:
+		var j=i
+		while j>0:
+			let at=order[j-1]
+			if keys[at]<=keys[i]: break
+			order[j]=at
+			j-=1
+		order[j]=i
+	return true
+
+@export_abi
+pub fn gm_resources_mask(mask: u32) -> u32:
+	return ((mask&1)<<3)|((mask&2)<<1)|((mask&4)>>1)|((mask&8)>>3)
+
+@export_abi
+pub fn gm_resources_depth(write: bool, compare: u32) -> bool:
+	return write or compare!=7
+
+// Input tags here are Rust enum ordinals. The sampler and target SDK
+// values are observed on Apple in oracle/sdk.txt. SampleCount is the
+// one device enum here whose wire tag differs from its ordinal.
+@export_abi
+pub fn gm_resources_enum(group, tag: u32) -> u32:
+	if group==0:
+		let formats=b"\x46\x47\x50\x51\xfc\x0a\x73\x41\x35\x37\xcc\xba\xd4\xc2\x98\x99"
+		return as_u32(formats[tag])
+	if group==2 and tag>=10: return tag+1
+	if group==5: return 1<<tag
+	return tag
+
+@export_abi
+pub fn gm_resources_sampler(address, low, high, mip, compare, anisotropy: u32, edit values: Slice[u32]) -> bool:
+	requires values.len==6
+	values[0]=address
+	if address!=0: values[0]=address+1
+	values[1]=low
+	values[2]=high
+	values[3]=mip+1
+	values[4]=compare
+	if compare==0xffffffff: values[4]=0
+	values[5]=anisotropy
+	return true
+
+// Stack-local request identity. The owner issues a new ticket for each
+// effect, and only a matching response can release the previous one.
+// Local opcodes 1 acquire, 2 pipeline, 3 encoder, 4 bind destination,
+// 5 scan a command, 6 encode one clamp, 7 end. Zero means terminal.
+@export_abi
+pub fn gm_indirect_open(edit request: GmRequest, edit span: GmIndirect, generation, draws, commands: u32, cursor, capacity, slots: u64, bypass: bool, edit next: Slice[u64]) -> u32:
+	requires next.len==1
+	if bypass: return 0
+	var reply: FixedArray[u64,3]=fixed_new()
+	let plan=gm_resources_reserve(draws: as_u64(draws), cursor:, capacity:, edit reply: reply.as_mut_slice())
+	if plan==0: return 0
+	next[0]=reply[2]
+	span.buffer=slots
+	span.base_offset=reply[1]
+	span.count=draws
+	request.generation=generation
+	request.ticket=1
+	request.operation=1794
+	if plan==2:
+		span.buffer=slots+1
+		request.operation=1793
+	request.target=span.buffer
+	request.first=reply[0]
+	request.second=reply[1]
+	request.start=0
+	request.count=commands
+	return 1
+
+@export_abi
+pub fn gm_indirect_reply(edit request: GmRequest, reply: GmCompletion) -> u32:
+	let op=request.operation
+	if op==0 or reply.generation!=request.generation or reply.ticket!=request.ticket: return 4
+	if reply.status!=0:
+		request.operation=0
+		return 2
+	if op==1799:
+		request.operation=0
+		return 0
+	request.ticket=request.ticket+1
+	if op==1797:
+		request.start=request.start+1
+		if reply.count!=0:
+			request.operation=1798
+			return 1
+	if op<1796:
+		request.operation=op+1
+		return 1
+	request.operation=1797
+	if request.start==request.count: request.operation=1799
+	return 1
+
+@export_abi
+pub fn gm_resources_view(edit view: GmView, token: u64, texture, levels, usage, base, count: u32, mip: bool) -> bool:
+	view.native=token
+	view.texture=texture
+	view.base_mip=0
+	view.mip_count=levels
+	view.transient=(usage>>4)&1
+	if mip:
+		view.base_mip=base
+		view.mip_count=count
+	return mip
+
+// Map slots carry a row plus one opaque retain in a parallel registry.
+// Rebuilds publish a fresh token only after the destination slot exists.
+@export_abi
+pub fn gm_resources_commit(edit row: GmObject, key: u64, slot: u32) -> u64:
+	let displaced=row.native
+	row.kind=as_u32(key>>32)
+	row.index=as_u32(key&0xffffffff)
+	row.native=as_u64(slot)+1
+	row.data=slot
+	return displaced
+
+@export_abi
+pub fn gm_resources_abort(edit row: GmObject) -> u64:
+	let release=row.native
+	row.native=0
+	row.data=0xffffffff
+	return release
+
+@export_abi
+pub fn gm_resources_borrow(row: GmObject, key: u64) -> u32:
+	if row.native==0 or row.kind!=as_u32(key>>32) or row.index!=as_u32(key&0xffffffff): return 0xffffffff
+	return row.data
+
+// A bound token indexes the corresponding retained buffer, view or
+// sampler in this device generation. Only buffers have a byte range.
+@export_abi
+pub fn gm_resources_bound(edit item: GmBound, binding, kind, index: u32, offset, size: u64) -> u32:
+	item.binding=binding
+	item.kind=kind
+	item.native=as_u64(index)+1
+	item.offset=0
+	item.length=0
+	if kind==0:
+		item.offset=offset
+		item.length=size
+	return index
+
+// Render state, descriptors, stage lists and minima use the pipeline ID
+// within their respective tables. Workgroup rows belong to compute only.
+@export_abi
+pub fn gm_resources_pipeline(edit row: GmPipeline, id: u32, depth, archive: bool) -> bool:
+	row.state=as_u64(id)+1
+	row.depth=0
+	if depth: row.depth=row.state
+	row.desc=id
+	row.stages=id
+	row.minimums=id
+	row.workgroup=0xffffffff
+	return archive

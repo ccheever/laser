@@ -1,0 +1,107 @@
+from "data_shape.lsrk" import gd_fnv1a, gd_utf8
+
+// Session-owned LookRows. A registered one-u32 record such as Style has
+// the same typed value and canonical four little-endian bytes. The type
+// token distinguishes different concrete types with equal declared IDs.
+pub record GcHeldRow:
+	row: u64
+	key: u64
+	token: u64
+	start: u32
+	size: u32
+	value: u32
+
+pub record GcHeldDirectory:
+	count: u32
+	used: u32
+	searches: u64
+
+pub record GcHeldPlace:
+	index: u32
+	probes: u32
+	found: bool
+
+pub fn gc_held_empty() -> GcHeldDirectory:
+	return GcHeldDirectory(count: 0, used: 0, searches: 0)
+
+// Same comparison schedule as slice::binary_search_by_key, including
+// the final probe when the search has narrowed to a single candidate.
+pub fn gc_held_find(dir: GcHeldDirectory, edit rows: Arena[GcHeldRow], row, key: u64) -> GcHeldPlace:
+	facets no_gc, fuel
+	requires dir.count<=rows.len
+	var place=GcHeldPlace(index: 0, probes: 0, found: false)
+	var size=dir.count
+	if size==0: return place
+	for turn in 0..<32:
+		if size==1: break
+		let half=size/2
+		let mid=place.index+half
+		let entry=rows.at(mid)
+		place.probes+=1
+		if entry.row<row or (entry.row==row and entry.key<=key): place.index=mid
+		size-=half
+	let item=rows.at(place.index)
+	place.probes+=1
+	place.found=item.row==row and item.key==key
+	if item.row<row or (item.row==row and item.key<key): place.index+=1
+	return place
+
+// Plan the two prefixes before reserving either one. MAX is a valid
+// final byte extent. No new entry can follow a full row directory.
+pub fn gc_held_fits(dir: GcHeldDirectory, extra: u32) -> bool:
+	return dir.count!=4294967295 and extra<=4294967295-dir.used
+
+// Set on a detached directory. A failed reservation can only extend
+// unused storage. Hash collisions must not overwrite an installed row.
+pub fn gc_held_set(edit dir: GcHeldDirectory, edit rows: Arena[GcHeldRow], edit bytes: Arena[u8], row, token: u64, spelling: Slice[u8], value: u32) -> bool:
+	facets no_gc, fuel
+	requires dir.count<=rows.len
+	requires dir.used<=bytes.len
+	if not gd_utf8(src: spelling): return false
+	let key=gd_fnv1a(data: spelling)
+	let at=gc_held_find(dir:, edit rows:, row:, key:)
+	var item=GcHeldRow(row:, key:, token:, start: dir.used, size: spelling.len, value:)
+	if at.found:
+		let prior=rows.at(at.index)
+		if prior.size!=spelling.len: return false
+		for i in 0..<prior.size:
+			if bytes.at(prior.start+i)!=spelling[i]: return false
+		item.start=prior.start
+		rows[at.index]=item
+		return true
+	if not gc_held_fits(dir:, extra: spelling.len): return false
+	if dir.count==rows.len and not rows.push(item): return false
+	for i in 0..<spelling.len:
+		let dest=dir.used+i
+		if dest<bytes.len: bytes[dest]=spelling[i]
+		else if not bytes.push(spelling[i]): return false
+	for i in 0..<(dir.count-at.index):
+		let dest=dir.count-i
+		rows[dest]=rows.at(dest-1)
+	rows[at.index]=item
+	dir.count+=1
+	dir.used+=spelling.len
+	return true
+
+// The caller checks the authored key list before the lookup. A missing
+// or mistyped row returns a sentinel outside the value domain.
+pub fn gc_held_get(edit dir: GcHeldDirectory, edit rows: Arena[GcHeldRow], row, token: u64, spelling: Slice[u8], declared, debug: bool) -> u64:
+	facets no_gc, fuel
+	requires dir.count<=rows.len
+	if not declared or not gd_utf8(src: spelling): return 18446744073709551615
+	let at=gc_held_find(dir:, edit rows:, row:, key: gd_fnv1a(data: spelling))
+	if debug: dir.searches+=as_u64(at.probes)
+	if not at.found: return 18446744073709551615
+	let item=rows.at(at.index)
+	if token!=item.token: return 18446744073709551615
+	return as_u64(item.value)
+
+// New rows first, then removals from the previous directory. On first
+// install use the sorted baked records as the previous directory. Only
+// canonical bytes matter for an existing ID in the forward pass.
+pub fn gc_held_changed(item: GcHeldRow, other: GcHeldDirectory, edit rows: Arena[GcHeldRow], removal: bool) -> bool:
+	facets no_gc, fuel
+	requires other.count<=rows.len
+	let at=gc_held_find(dir: other, edit rows:, row: item.row, key: item.key)
+	if not at.found: return true
+	return not removal and rows.at(at.index).value!=item.value

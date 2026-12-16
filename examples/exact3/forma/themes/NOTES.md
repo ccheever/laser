@@ -135,3 +135,10 @@ The [source group evidence](oracle/origin-evidence.json) covers the
 Astryx row at commit 1346aa0c7f, before the sheet and shadcn changes.
 The full check writes a fresh themes/evidence.json for the current
 group. The earlier results have no bearing on the new callbacks.
+
+The injected errors `bare_success` and `axis_data` deliberately
+misalign variable-length fields. Pilot can trap before the Boolean
+wrapper reports a disagreement. The [standalone list](oracle/standalone.txt)
+runs each literal single change through the entire test program, with
+the same fuel and completion requirements. The check requires test
+failures and rejects a failed build, timeout or fuel exhaustion.

@@ -86,6 +86,61 @@ def owner_probe(out, lib):
     lib.write_text(source.replace(str(binding), str(target)))
 
 
+registered_tags = fields[:11] + ['text', 'message', 'key', 'cue']
+
+
+def registered_faults():
+    for tag, name in enumerate(registered_tags):
+        yield f'read_{name}', 'read', f'tag == {tag}'
+        if tag >= 12:
+            yield f'write_{name}', 'write', f'tag == {tag} && !dst.is_empty()'
+            yield f'size_{name}', 'write', f'tag == {tag} && dst.is_empty()'
+
+
+def registered_probe(out, lib):
+    # Fault only this separate example. The actual game suites run against
+    # the original generated binding. Check use of successful answers too.
+    binding = (out / 'integrated').resolve().parent / 'registered/abi/registered.rs'
+    code = binding.read_text()
+    for name, method, guard in registered_faults():
+        start = code.index('{', code.index(f'pub fn gc_registered_{method}(')) + 1
+        end = code.index('    Ok(out_ret)', start)
+        wrong = 'return Ok(out_ret + 1);'
+        if method == 'read':
+            field = 'text' if name == 'read_text' else 'bits'
+            wrong = f'let mut row = out_ret; row.{field} ^= 1; return Ok(row);'
+        code = code[:end] + f'''
+    if {guard} && std::env::var("GC_SKIP").as_deref() == Ok("replace_{name}") {{
+        eprintln!("replaced {name}");
+        {wrong}
+    }}
+''' + code[end:]
+        code = code[:start] + f'''
+    if {guard} && std::env::var("GC_SKIP").as_deref() == Ok("registered_{name}") {{
+        eprintln!("bypassed registered_{name}");
+        return Err(LaserError::Fail(931));
+    }}
+''' + code[start:]
+    target = out.resolve() / 'probed_registered.rs'
+    target.write_text(code)
+    source = lib.read_text()
+    assert source.count(str(binding)) == 1
+    lib.write_text(source.replace(str(binding), str(target)))
+
+
+def substitutions(out, binary):
+    results = []
+    for name, _, _ in registered_faults():
+        p = subprocess.run([binary], env=dict(os.environ, GC_SKIP='replace_' + name),
+                           capture_output=True, text=True, timeout=45)
+        if (not p.returncode or 'replaced ' + name not in p.stderr.splitlines()
+                or 'assertion `left == right` failed' not in p.stderr):
+            raise SystemExit(f'{name}: substituted answer escaped or unrelated failure {p.stderr}')
+        results.append(name)
+    (out / 'substitutions.json').write_text(json.dumps(results))
+    print(f'{len(results)} substituted Data results rejected')
+
+
 def rejected(binary, name, *args):
     p = subprocess.run([binary, *args], env=dict(os.environ, GC_SKIP=name),
                        capture_output=True, text=True, timeout=45)
@@ -99,6 +154,8 @@ def rejected(binary, name, *args):
 def run(out, binary):
     names = [name for entry in entries for name, _ in faults(entry)]
     names.extend(name for m in sorted(owner_methods) for name, _ in owner_faults(m))
+    names.extend('registered_' + name for name, _, _ in registered_faults())
+    substitutions(out, binary)
     for name in names:
         if not rejected(binary, name):
             raise SystemExit(f'{name} bypass did not fail the probe')

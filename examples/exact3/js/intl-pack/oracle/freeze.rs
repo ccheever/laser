@@ -34,6 +34,8 @@ impl BlobBuilder {
         m.3.push((locale.into(), attr.into(), bytes));
     }
     fn finish(self) -> Result<Vec<u8>, String> {
+        let mut hashes = std::collections::BTreeSet::new();
+        assert!(self.markers.iter().all(|m| hashes.insert(m.0)));
         postcard::to_allocvec(&self.markers).map_err(|e| e.to_string())
     }
 }

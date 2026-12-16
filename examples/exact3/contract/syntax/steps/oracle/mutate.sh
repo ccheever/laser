@@ -1,22 +1,31 @@
-# The default check verifies the recorded sweep against the inputs it used.
-# An explicit rerun rebuilds every mutated copy.
+# The working directory holds Rust-checked wire images for both corpora.
 set -eu
 export STEPS_WORK="$here"
 python3 "$dir/../oracle/join.py" "$here/mutation" lex tree members cursor
 cp "$here/mutation/joined.lsrk" "$here/prefix.lsrk"
 cd "$dir"
-for f in $(cat sources.txt); do
+sweep_file() {
+    local f=$1 count=2
     export STEPS_FILE="$f"
     cp "$f" "$here/"
-    count=1
-    run='python3 -B oracle/trial.py'
     case "$f" in
-        gestures.lsrk) count=2 ;;
-        entry.lsrk|state.lsrk) count=8; run="$run && node oracle/limits.js trial.wasm" ;;
+        json.lsrk|midi.lsrk|gestures.lsrk) count=4 ;;
+        entry.lsrk|state.lsrk) count=8 ;;
     esac
-    # kmutate also returns nonzero for an equivalent survivor. The audit
-    # requires the full result set and matches every survivor by source.
-    kmutate "$f" --root . --run "$run" --seed 1017 --max "$count" --out "$here/mutation/$f.tsv" || test -s "$here/mutation/$f.tsv"
+    # Require the entire TSV and match every survivor in audit.py.
+    kmutate "$f" --root . --run 'python3 -B oracle/trial.py' --seed 1017 --max "$count" --out "$here/mutation/$f.tsv" || test -s "$here/mutation/$f.tsv"
+}
+prev=
+for f in $(cat sources.txt); do
+    if [[ -z "$prev" ]]; then
+        sweep_file "$f" &
+        prev=$!
+    else
+        sweep_file "$f"
+        wait "$prev"
+        prev=
+    fi
 done
+if [[ -n "$prev" ]]; then wait "$prev"; fi
 cd "$here"
 python3 "$dir/oracle/audit.py" rerun

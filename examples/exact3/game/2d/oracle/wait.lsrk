@@ -1,3 +1,16 @@
 fn g2_check_wait(s: Slice[u8]) -> bool:
 	let bits=g2_w(s:, i: 0)
-	return g2_wait(ready: (bits&1)!=0, next: (bits&2)!=0, removed: (bits&4)!=0, present: (bits&8)!=0, count: g2_w(s:, i: 1))==g2_w(s:, i: 2)
+	let expected=g2_w(s:, i: 2)
+	for i in 0..<2:
+		let action=g2_wait(ready: (bits&1)!=0, next: (bits&2)!=0, removed: (bits&4)!=0, present: (bits&8)!=0, scope: i==1, count: g2_w(s:, i: 1))
+		if (action&15)!=expected: return false
+		let update=action>>4
+		if (expected&2)==0:
+			if update!=0: return false
+		else if i==0:
+			if update!=3: return false
+		else if (bits&8)!=0:
+			if update!=4: return false
+		else:
+			if update!=2: return false
+	return true

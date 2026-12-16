@@ -2,7 +2,7 @@
 import os, sys, tempfile, subprocess
 from pathlib import Path
 import json,laser_test
-from join import join
+from join import join,stage
 from run import tests
 
 files = sorted(Path.cwd().glob("*.lsrk"))
@@ -12,6 +12,9 @@ src = join(files) + tests(json.loads(Path('oracle/vectors.json').read_text()))
 import re
 which=Path(sys.argv[1]).stem
 groups={
+    'table':'table',
+    'plan_sites':'plan',
+    'fixtures':'filename inline ceiling fixture_guards',
     'build_fields':'fields',
     'sources':'sources',
     'carrier':'leaves',
@@ -44,10 +47,14 @@ if which in groups:
         n=pending.pop()
         keep.add(n)
         pending|=(set(re.findall(r"\b\w+\b",catalog[n]))&catalog.keys())-keep
+    imports=re.findall(r'^from "(.*?)" import (.*)$',src,re.M)
     src="\n".join(s for k,s in catalog.items() if k in keep)
+    for module,names in imports:
+        used=[name for name in names.split(', ') if re.search(r'\b'+name+r'\b',src)]
+        if used:src=f'from "{module}" import '+', '.join(used)+'\n'+src
 with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as d:
     unit = Path(d)/'mutant.lsrk'
-    unit.write_text(src)
+    stage(unit,src)
     if which=="single" and int(sys.argv[2])>=len(wasm_faults):
         p=subprocess.run(laser_test.command(os.environ['LASER'],unit,30000),capture_output=True,text=True,timeout=180)
         result=laser_test.report(p,unit)

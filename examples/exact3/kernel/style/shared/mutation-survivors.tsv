@@ -10,3 +10,4 @@ linked/computed.lsrk	78	dir>1 becomes false	If the direction lookup fails it ret
 environment.lsrk	12	cols==0 or rows==0 becomes cols==0 and rows==0	A single zero axis makes the product zero. Either a length mismatch returns zero or the function returns that zero product. The caller rejects zero before publication.
 environment.lsrk	21	first>arena.len becomes first>=arena.len	At equality no space remains. The available count must be positive to reach this test, so the following capacity comparison rejects the edit in both versions.
 environment.lsrk	38	env.segments>=arena.len becomes env.segments>arena.len	An admitted coordinate has two positive dimensions. At equality the remaining range is empty, so the following product check still refuses the read.
+linked/relative.lsrk	48	> becomes >=	The preceding branch already returned true for equal absent tags. Only tags below 8 or above 8 reach this comparison.

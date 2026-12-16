@@ -1,0 +1,26 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "commands": [
+    {
+      "command": "rustc -vV",
+      "exit": 0
+    },
+    {
+      "command": "rustc --print sysroot",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build exchange.lsrk --lean --target=wasm32 --release -o exchange.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs exchange.wasm $CRATE/geometry/oracle/vectors.txt p3_probe_geometry",
+      "exit": 0
+    }
+  ],
+  "sha256": "171f914967e957afdf0542e91dd23526b4d9d26840463be279cf27ef163be265",
+  "wasm_vectors": 1696
+}

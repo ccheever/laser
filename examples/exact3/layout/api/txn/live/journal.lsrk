@@ -1,0 +1,68 @@
+from "leaves.lsrk" import LaLeafSave, LaLeafValue, la_source_blank
+
+// A boxed Fields payload lends one reserved journal row. Its position
+// comes from the outer undo stack. The tree's compact provider stack
+// retains the measured view until restore or budgeted commit retirement.
+@export_abi
+pub fn la_txn_journal_push(m: Slice[u64], edit h: Slice[u64], index,generation: u32, transaction,ordinal: u64, edit stack: Slice[u64], edit refs: Slice[u32], edit journal: Slice[LaFieldSave], edit leaf: Slice[LaLeafSave], edit tickets: Slice[LaNodeTicket]) -> bool:
+	facets fuel
+	if m.len<24 or index>=(m.len-24)/56 or stack.len==0: return false
+	if journal.len!=1 or leaf.len!=1 or tickets.len!=1: return false
+	if journal[0].live!=0 or leaf[0].live!=0 or tickets[0].serial!=0: return false
+	let key=la_slot_key(identity: m[4], turn: m[0], index:, generation:)
+	let state=as_u32(m[la_tree_row(index)+12])
+	if state!=0 and stack[0]>=as_u64((stack.len-1)/4): return false
+	if stack[0]>=as_u64(refs.len): return false
+	let depth=as_u32(stack[0])
+	if refs[depth]!=0: return false
+	var owner=la_node_journal_new(job: m[4], transaction:)
+	var rows: Arena[LaNodeJournalRow]=arena_new(0)
+	var ticket=la_node_ticket_empty()
+	let value=LaLeafValue(state:, source: depth)
+	if state>=2: refs[depth]=1
+	let ok=la_node_journal_push(edit owner:, edit rows:, ordinal:, m:, edit h:, key:, depth:, leaf: value, edit refs:, edit ticket:)
+	if state>=2: refs[depth]=refs[depth]-1
+	if not ok: return false
+	let saved=rows.at(0).saved
+	var fields=saved.fields
+	fields.styles=saved.style
+	journal[0]=fields
+	leaf[0]=saved.leaf
+	tickets[0]=ticket
+	if state!=0:
+		let at=1+depth*4
+		stack[at]=saved.leaf.tree
+		stack[at+1]=saved.leaf.node
+		stack[at+2]=as_u64(saved.leaf.depth)
+		stack[at+3]=as_u64(saved.leaf.value.state)
+		stack[0]+=1
+	return true
+
+// The provider pops its compact source separately. On commit that
+// pop is deferred until every Fields and Remove payload has retired.
+@export_abi
+pub fn la_txn_journal_take(identity,transaction,ordinal: u64, index,generation,depth: u32, commit: bool, edit journal: Slice[LaFieldSave], edit leaf: Slice[LaLeafSave], edit tickets: Slice[LaNodeTicket]) -> bool:
+	facets fuel
+	if journal.len!=1 or leaf.len!=1 or tickets.len!=1: return false
+	let ticket=tickets[0]
+	if ticket.ordinal!=ordinal or ticket.serial!=1 or journal[0].live!=1: return false
+	var fields=journal[0]
+	let style=fields.styles
+	fields.styles=la_style_empty()
+	let key=la_slot_key(identity:, turn: style.key.turn, index:, generation:)
+	var owner=la_node_journal_new(job: identity, transaction:)
+	owner.count=1
+	owner.serial=ticket.serial
+	var rows: Arena[LaNodeJournalRow]=arena_new(0)
+	let entry=LaTxnNodeSave(fields:, style:, leaf: leaf[0])
+	if not rows.push(LaNodeJournalRow(ticket:, saved: entry)): return false
+	var saved=la_txn_blank_node()
+	var level=depth
+	if commit: level=entry.leaf.depth+as_u32(entry.leaf.value.state!=0)
+	if not la_node_journal_take(edit owner:, edit rows:, ticket:, key:, depth: level, retire: commit, edit saved:): return false
+	var moved=saved.fields
+	moved.styles=saved.style
+	journal[0]=moved
+	leaf[0]=la_source_blank()
+	tickets[0]=la_node_ticket_empty()
+	return true

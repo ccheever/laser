@@ -1,0 +1,46 @@
+{
+  "sources": {
+    "oracle/device_rows.lsrk": "ba9013ee1fc16365edba3561d06ffa1fbdf24c79cf6af7302f285c6109329f06",
+    "vendor/device/shared/command.lsrk": "e51002b3c1ab75a2d7863320011bde770d64bc74d4e188c337301d2e597c5448",
+    "vendor/device/shared/handle.lsrk": "d0f450c3a078ddb27528c1effa40e6cc4111cf5c976c2980b5f6f1f6d2f40e26",
+    "vendor/device/shared/shader_key.lsrk": "c38adaeac5c35fb3455c6e9749e05e5b4af644baa1841b83d271b7b4e0bb46d5",
+    "shared/shader.lsrk": "c97c97c652b34c32dc1b6da2b2f891db2b7e31be9620644967bf26c0c033b300",
+    "shared/objects.lsrk": "36a831a146040bedf5eb1c89e998366ced300cb0d4209a5a4425a4fa165d1a78",
+    "shared/format_properties.lsrk": "a87da0203695d501a840639252c02c995c2b4fe8b009d957e8442da5e031b29e"
+  },
+  "native64_lean": [
+    528,
+    662
+  ],
+  "wasm32_lean": [
+    528,
+    662
+  ],
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "tests": 2,
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "wasm": 2,
+  "commands": [
+    {
+      "command": "$LASER test device_rows.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build device_rows.lsrk --target=native64 --release --lean",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build device_rows.lsrk --target=wasm32 --release --lean",
+      "exit": 0
+    },
+    {
+      "command": "node wasm.cjs device_rows.wasm",
+      "exit": 0
+    }
+  ]
+}

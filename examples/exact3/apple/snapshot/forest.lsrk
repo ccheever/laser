@@ -98,7 +98,7 @@ pub fn apple_snapshot_walk(rows, hidden: Slice[u32], edit dst: Slice[u32]) -> u3
 		if seen>=n: return 4294967295
 		seen+=1
 		let slot=p/8-1
-		if slot>=hidden.len or hidden[slot]==0:
+		if slot>=hidden.len or (hidden[slot]&1)==0:
 			dst[count]=rows[p]
 			count+=1
 		let child=apple_snapshot_child(rows:, parent: p, rank: 0)
@@ -132,7 +132,7 @@ pub fn apple_snapshot_mask(tables: Slice[u32], template: u32) -> u64:
 @export_abi
 pub fn apple_snapshot_base(actual, supplied: u64, mode: u32) -> u64:
 	if mode==1: return actual
-	if mode==2: return supplied+1
+	if mode==2: return supplied+%1
 	return supplied
 
 @export_abi

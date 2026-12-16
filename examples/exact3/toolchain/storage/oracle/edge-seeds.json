@@ -1,0 +1,14 @@
+[
+ ["if op==0 or op>8 or count!=j[15]","if false"],
+ ["if action!=1 or reply.len!=3 or reply[0]!=j[1]: return 255\n\tlet token=j[3]", "if action!=1 and reply.len!=3 or reply[0]!=j[1]: return 255\n\tlet token=j[3]"],
+ ["edit dst: row.tail_mut(2*field)): return false","edit dst: row.tail_mut(2*field)): return true"],
+ ["if kind==9: j[19]=65536","if false: j[19]=65536"],
+ ["if off>as_u64(ids.len) or n>","if off>=as_u64(ids.len) or n>"],
+ ["if tag==6: at=xtc_storage_put","if true: at=xtc_storage_put"],
+ ["j[18]>=7 or op==8", "j[18]>7 or op==8"],
+ ["if op!=8 or result>job[9]", "if op!=8 and result>job[9]"],
+ ["result>job[9] or job[7]", "result>job[9] and job[7]"],
+ ["job[7]>job[8] or job[8]-job[7]", "job[7]>job[8] and job[8]-job[7]"],
+ ["if j[5]+2>as_u64(ids.len): return 255","if j[5]+2>=as_u64(ids.len): return 255"],
+ ["if j[5]>8192: return xtc_resolve_finish","if j[5]>=8192: return xtc_resolve_finish"]
+]

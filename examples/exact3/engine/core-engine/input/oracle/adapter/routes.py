@@ -67,6 +67,28 @@ def patch(text,body,span,part):
             2=>self.deliver_action_args(id,kind,&[Value::str(&key),record],writes),
             _=>self.deliver_action(id,kind,Some(Value::str(&key)),writes),
         }''','fn deliver_key(')
+    text=span(text,'        let Some(id) = self.live_native_slot(target, kind ==', '                let mut prior_commands', '''
+        let op=input_k::ce_input_dialog_action(kind as u32).unwrap();
+        if op==255 {return Verdict::Dropped}
+        let Some(id)=self.live_native_slot(target,op&256!=0) else{return Verdict::Dropped};
+        let event=exact_plan::EventKind::from_wire(op as u8).unwrap();
+        let session=self.session.as_mut().expect("displayed document");
+        let has=session.handler(id,event).is_some();
+        let (verdict,allowed)=if op&512==0 {
+            let verdict=if has {self.deliver_action(id,event,None,writes)} else {Verdict::Accepted};
+            (verdict,false)
+        } else {''','fn dispatch_native_dialog(')
+    for start,end,request,allowed in [
+        ('                if verdict == Verdict::Accepted {','                verdict\n            }','*request','0'),
+        ('                (verdict, allowed)','        verdict\n    }','request','u32::from(allowed)')]:
+        prefix='                (verdict,allowed)\n        };' if request=='request' else ''
+        text=span(text,start,end,prefix+f'''
+        let mut words=[0;3];
+        if input_k::ce_input_record_decision(verdict as u32,{request},target.node,
+            target.generation,{allowed},&mut words).unwrap(){{
+            self.view.native_decision=exact_scene::NativeDecision::new(
+                words[0],words[1] as u32,(words[1]>>32) as u32,words[2] as u32);
+        }}''','fn dispatch_native_dialog(' if prefix else 'kind: exact_scene::NativeEvent::Navigate,')
     text=span(text,'                let mut allowed = !dialog_cmds_added;', '                if !prior_commands.is_empty()', '''
                 let commands=session.drain_commands();
                 let tags:Vec<u8>=commands.iter().map(|c|u8::from(input_k::ce_input_haptic(c.0.as_bytes()).unwrap())).collect();

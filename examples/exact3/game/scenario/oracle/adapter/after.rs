@@ -31,9 +31,11 @@
                     }
                     6=>{
                         let counters=self.sim.counters();
-                        self.samples.push(Sample{tick:self.sim.tick(),rows_written:counters.rows_written(),
-                            rows_propagated:counters.rows_propagated(),pages_copied:counters.pages_copied(),
-                            bytes_uploaded:self.renderer.counters().bytes_uploaded-uploaded_before});
+                        self.samples.push(Default::default());
+                        let row=std::slice::from_mut(self.samples.last_mut().unwrap());
+                        assert!(scenario_k::sc_sample_put(row,0,self.sim.tick().0,counters.rows_written(),
+                            counters.rows_propagated(),counters.pages_copied(),uploaded_before,
+                            self.renderer.counters().bytes_uploaded).unwrap());
                     }
                     _=>unreachable!()
                 }

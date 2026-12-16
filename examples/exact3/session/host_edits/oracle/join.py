@@ -1,0 +1,40 @@
+"""Exercise the lead's assembly without publishing into the lead directory."""
+import os
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+here=Path.cwd()
+os.chdir("..")
+sys.path.insert(0,str(Path.cwd()/"oracle"))
+from combined import assemble
+
+laser=os.environ["LASER"]
+target=Path(os.environ["CARGO_TARGET_DIR"])
+groups=json.loads(Path("joined.json").read_text())["groups"]
+if "host_edits" not in groups:
+    groups.insert(groups.index("editing")+1,"host_edits")
+report=dict(groups=groups,compiler=os.environ["K_PIN"])
+with tempfile.TemporaryDirectory(dir=target) as tmp:
+    dest=Path(tmp)
+    assemble(groups,dest,report)
+    del report["modules"]
+    for arch in ("native64","wasm32"):
+        build=[laser,"build","session.lsrk","--release","--lean","--target="+arch]
+        if arch=="native64":
+            build.extend(["--emit-abi",".","--static-lib","libsession.a"])
+            output="libsession.a"
+        else:
+            build.extend(["-o","session.wasm"])
+            output="session.wasm"
+        p=subprocess.run(build,cwd=tmp,capture_output=True,text=True)
+        report[arch]=dict(command=" ".join(["$LASER"]+build[1:]),exit=p.returncode)
+        if p.returncode:
+            report[arch]["error"]=(p.stdout+p.stderr).replace(tmp,"$BUILD")[-2000:]
+        else:
+            report[arch]["bytes"]=(dest/output).stat().st_size
+        print(arch,report[arch],flush=True)
+        (here/"oracle/joined.json").write_text(json.dumps(report,indent=2)+"\n")
+assert all(report[arch]["exit"]==0 for arch in ("native64","wasm32"))

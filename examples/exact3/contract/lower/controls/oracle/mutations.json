@@ -1,49 +1,65 @@
 {
   "picker": {
     "inputs": {
-      "module": "01de93253bf0f452818118d7b207e11244a02013f213b9f2d3f2b1dc91f45a9d",
-      "tests": "e94b2bf821b930bff6dc699c721ae190074e48e9182165507e0ea93942dddd73"
+      "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+      "joined": "f59c43e28fb8c0fbd2e2ae69adef48ebb229f92a7b0143bd900c0205fe1f2fba",
+      "shared": "4a8a0c7619c7ef2c931059c7ef2b263ff15a06caf7db957d9c7e9f45a8fadc02",
+      "sources": "6bc4b8c745ca7e8b3296dcc19ce7c1f8a7e5a1456a83a0cc84d775ccbc6c7009",
+      "tests": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce",
+      "builder": "55b7dda146cf88d8e2cd460f8d0f9531b2afe476b7b5e3b7ed1170916fb1216b",
+      "kmutate": "4d66ececa7492bc811473cc0d94c3fa2a88a0bd07ce0923b5e787f980364a4fa",
+      "seed": 41,
+      "limit": 3,
+      "module": "c570b1e56658d40b8cd4510dc4f3089a53fb4a9c2bb71d222a061e0c5cd269c4"
     },
-    "compiler": "laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94",
+    "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "rows": [
       {
         "file": "picker.lsrk",
-        "line": "31",
+        "line": "11",
         "class": "1",
-        "was": "or",
-        "became": "and",
+        "was": "i<list.len",
+        "became": "false",
         "result": "refused",
         "seconds": "1",
-        "source": "return (c>=65 and c<=90) or (c>=97 and c<=122) or (c>=48 and c<=57) or c==46 or c==43 or c==45 or c==95"
+        "source": "while i<list.len:"
       },
       {
         "file": "picker.lsrk",
-        "line": "38",
+        "line": "66",
         "class": "1",
-        "was": "<",
-        "became": "<=",
+        "was": "i<list.len",
+        "became": "true",
         "result": "refused",
-        "seconds": "0",
-        "source": "for i in 6..<token.len:"
+        "seconds": "1",
+        "source": "if i<list.len: return i+1"
       },
       {
         "file": "picker.lsrk",
-        "line": "39",
+        "line": "66",
         "class": "1",
-        "was": "not",
-        "became": "(removed)",
+        "was": "i<list.len",
+        "became": "false",
         "result": "refused",
         "seconds": "1",
-        "source": "if token[i]!=42 and not cl_controls_type_char(token[i]): return false"
+        "source": "if i<list.len: return i+1"
       }
     ]
   },
   "menus": {
     "inputs": {
-      "module": "ee840f0fc6d0b21bb6a09946bad5a034b6f8a04cb7adeb91d280084ed674fb9e",
-      "tests": "94295009f60433f491fd2c35b8cc69ce677d86af1126afb675d8d04f868e597d"
+      "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+      "joined": "f59c43e28fb8c0fbd2e2ae69adef48ebb229f92a7b0143bd900c0205fe1f2fba",
+      "shared": "4a8a0c7619c7ef2c931059c7ef2b263ff15a06caf7db957d9c7e9f45a8fadc02",
+      "sources": "6bc4b8c745ca7e8b3296dcc19ce7c1f8a7e5a1456a83a0cc84d775ccbc6c7009",
+      "tests": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce",
+      "builder": "55b7dda146cf88d8e2cd460f8d0f9531b2afe476b7b5e3b7ed1170916fb1216b",
+      "kmutate": "4d66ececa7492bc811473cc0d94c3fa2a88a0bd07ce0923b5e787f980364a4fa",
+      "seed": 41,
+      "limit": 3,
+      "module": "ee840f0fc6d0b21bb6a09946bad5a034b6f8a04cb7adeb91d280084ed674fb9e"
     },
-    "compiler": "laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94",
+    "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "rows": [
       {
         "file": "menus.lsrk",
@@ -52,7 +68,7 @@
         "was": "not",
         "became": "(removed)",
         "result": "refused",
-        "seconds": "3",
+        "seconds": "5",
         "source": "if p==rest.len or dest!=0 or not cl_controls_destination(rest.take(p).tail(title)): return 1"
       },
       {
@@ -62,7 +78,7 @@
         "was": "plus or cl_same(a: key, b: b\"Plus\")",
         "became": "true",
         "result": "refused",
-        "seconds": "3",
+        "seconds": "5",
         "source": "if plus or cl_same(a: key, b: b\"Plus\"): return mods==0"
       },
       {
@@ -72,17 +88,25 @@
         "was": "or",
         "became": "and",
         "result": "refused",
-        "seconds": "3",
+        "seconds": "5",
         "source": "if seen or not cl_controls_starts(s: item, word: b\"close-window=\") or not cl_controls_chord(item.tail(13)): return false"
       }
     ]
   },
   "tips": {
     "inputs": {
-      "module": "20ad9ff5bf069b723087a72a8b35aa16080ff09dde5f05a7eff287e06ab2da67",
-      "tests": "f0bb28c154645eb874cca33be2f33ef6627ea5ea668f5719dacb2b7bf5908732"
+      "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+      "joined": "f59c43e28fb8c0fbd2e2ae69adef48ebb229f92a7b0143bd900c0205fe1f2fba",
+      "shared": "4a8a0c7619c7ef2c931059c7ef2b263ff15a06caf7db957d9c7e9f45a8fadc02",
+      "sources": "6bc4b8c745ca7e8b3296dcc19ce7c1f8a7e5a1456a83a0cc84d775ccbc6c7009",
+      "tests": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce",
+      "builder": "55b7dda146cf88d8e2cd460f8d0f9531b2afe476b7b5e3b7ed1170916fb1216b",
+      "kmutate": "4d66ececa7492bc811473cc0d94c3fa2a88a0bd07ce0923b5e787f980364a4fa",
+      "seed": 41,
+      "limit": 3,
+      "module": "20ad9ff5bf069b723087a72a8b35aa16080ff09dde5f05a7eff287e06ab2da67"
     },
-    "compiler": "laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94",
+    "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "rows": [
       {
         "file": "tips.lsrk",
@@ -91,7 +115,7 @@
         "was": "not cl_controls_find(q:, list: list, names: b\"id\", last: false)!=0",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "2",
         "source": "if not cl_controls_find(q:, list: list, names: b\"id\", last: false)!=0:"
       },
       {
@@ -101,7 +125,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "3",
         "source": "if image==0: return 0"
       },
       {
@@ -111,17 +135,25 @@
         "was": "as_u32(q[p+4])==1 and s.len>0 and not cl_controls_starts(s: s, word: b\"symbol:\")",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "2",
         "source": "if as_u32(q[p+4])==1 and s.len>0 and not cl_controls_starts(s: s, word: b\"symbol:\"):"
       }
     ]
   },
   "popover_surface": {
     "inputs": {
-      "module": "72e9c317109ed82bdee0e8fffc7c5ab03d9f039f629f755f1868b5bbbc9011ae",
-      "tests": "5a052723656ff41ef5f7513ead507015812f62240eb90301af4f67b0aa59b724"
+      "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+      "joined": "f59c43e28fb8c0fbd2e2ae69adef48ebb229f92a7b0143bd900c0205fe1f2fba",
+      "shared": "4a8a0c7619c7ef2c931059c7ef2b263ff15a06caf7db957d9c7e9f45a8fadc02",
+      "sources": "6bc4b8c745ca7e8b3296dcc19ce7c1f8a7e5a1456a83a0cc84d775ccbc6c7009",
+      "tests": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce",
+      "builder": "55b7dda146cf88d8e2cd460f8d0f9531b2afe476b7b5e3b7ed1170916fb1216b",
+      "kmutate": "4d66ececa7492bc811473cc0d94c3fa2a88a0bd07ce0923b5e787f980364a4fa",
+      "seed": 41,
+      "limit": 3,
+      "module": "72e9c317109ed82bdee0e8fffc7c5ab03d9f039f629f755f1868b5bbbc9011ae"
     },
-    "compiler": "laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94",
+    "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "rows": [
       {
         "file": "popover_surface.lsrk",
@@ -130,7 +162,7 @@
         "was": "cl_controls_starts(s: row, word: b\"background\")",
         "became": "true",
         "result": "refused",
-        "seconds": "3",
+        "seconds": "4",
         "source": "if cl_controls_starts(s: row, word: b\"background\"): return not cl_controls_one(s: row, words: b\"background-clip|background-attachment\")"
       },
       {
@@ -140,7 +172,7 @@
         "was": "p==0",
         "became": "true",
         "result": "refused",
-        "seconds": "4",
+        "seconds": "3",
         "source": "if p==0: return 0"
       },
       {
@@ -150,17 +182,25 @@
         "was": "or",
         "became": "and",
         "result": "refused",
-        "seconds": "4",
+        "seconds": "3",
         "source": "if not cl_controls_find(q:, list: list, names: b\"popover\", last: false)!=0 or cl_controls_authored(q:, list:): return 0"
       }
     ]
   },
   "alert_parts": {
     "inputs": {
-      "module": "fcfb893bcd826713b211713dc67dcb9ce3f7fa4d688094915cf13fed8b62563f",
-      "tests": "d16be1a763603d6641cbe5d7fde432cad7d4b4a40bc8693e6acead637a9a57f0"
+      "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+      "joined": "f59c43e28fb8c0fbd2e2ae69adef48ebb229f92a7b0143bd900c0205fe1f2fba",
+      "shared": "4a8a0c7619c7ef2c931059c7ef2b263ff15a06caf7db957d9c7e9f45a8fadc02",
+      "sources": "6bc4b8c745ca7e8b3296dcc19ce7c1f8a7e5a1456a83a0cc84d775ccbc6c7009",
+      "tests": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce",
+      "builder": "55b7dda146cf88d8e2cd460f8d0f9531b2afe476b7b5e3b7ed1170916fb1216b",
+      "kmutate": "4d66ececa7492bc811473cc0d94c3fa2a88a0bd07ce0923b5e787f980364a4fa",
+      "seed": 41,
+      "limit": 3,
+      "module": "fcfb893bcd826713b211713dc67dcb9ce3f7fa4d688094915cf13fed8b62563f"
     },
-    "compiler": "laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94",
+    "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "rows": [
       {
         "file": "alert_parts.lsrk",
@@ -169,7 +209,7 @@
         "was": "or",
         "became": "and",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "3",
         "source": "if cl_controls_one(s: s, words: b\"display|gap|row-gap|column-gap|flex-direction|flex-wrap|flex-flow\") or cl_controls_starts(s: s, word: b\"grid\"): return true"
       },
       {
@@ -179,7 +219,7 @@
         "was": "cl_controls_lays_out(q:, list: cl_controls_child(q:, p: p), parent: false)",
         "became": "true",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "4",
         "source": "if cl_controls_lays_out(q:, list: cl_controls_child(q:, p: p), parent: false): return 0"
       },
       {
@@ -189,17 +229,25 @@
         "was": "cl_controls_lays_out(q:, list: cl_controls_child(q:, p: p), parent: false)",
         "became": "false",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "3",
         "source": "if cl_controls_lays_out(q:, list: cl_controls_child(q:, p: p), parent: false): return 0"
       }
     ]
   },
   "controls": {
     "inputs": {
-      "module": "70b9fe28bf34814457f9f71833a74f26eb7bb658d8df2fd4cc6049149cbbea0c",
-      "tests": "1c273f21afbd79e444f5a7fd5fd0fd3178540a572a94ff7ec0ccfc41d26cb794"
+      "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+      "joined": "f59c43e28fb8c0fbd2e2ae69adef48ebb229f92a7b0143bd900c0205fe1f2fba",
+      "shared": "4a8a0c7619c7ef2c931059c7ef2b263ff15a06caf7db957d9c7e9f45a8fadc02",
+      "sources": "6bc4b8c745ca7e8b3296dcc19ce7c1f8a7e5a1456a83a0cc84d775ccbc6c7009",
+      "tests": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce",
+      "builder": "55b7dda146cf88d8e2cd460f8d0f9531b2afe476b7b5e3b7ed1170916fb1216b",
+      "kmutate": "4d66ececa7492bc811473cc0d94c3fa2a88a0bd07ce0923b5e787f980364a4fa",
+      "seed": 41,
+      "limit": 3,
+      "module": "70b9fe28bf34814457f9f71833a74f26eb7bb658d8df2fd4cc6049149cbbea0c"
     },
-    "compiler": "laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94",
+    "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "rows": [
       {
         "file": "controls.lsrk",
@@ -208,7 +256,7 @@
         "was": "bad",
         "became": "false",
         "result": "refused",
-        "seconds": "3",
+        "seconds": "5",
         "source": "if bad:"
       },
       {
@@ -218,7 +266,7 @@
         "was": "kind==5",
         "became": "true",
         "result": "refused",
-        "seconds": "3",
+        "seconds": "6",
         "source": "if kind==5: return cl_controls_file(q:, list:, edit dst:)"
       },
       {
@@ -228,17 +276,25 @@
         "was": "extra!=0",
         "became": "false",
         "result": "refused",
-        "seconds": "3",
+        "seconds": "6",
         "source": "if extra!=0:"
       }
     ]
   },
   "interactions": {
     "inputs": {
-      "module": "55576c09c413d452921291fd239cfef93b194d5956e333eaa0220b8c55a3981e",
-      "tests": "34488612a4703dededcc8a70c8db6e643bcd2ec85e1173d48b81beddef577012"
+      "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+      "joined": "f59c43e28fb8c0fbd2e2ae69adef48ebb229f92a7b0143bd900c0205fe1f2fba",
+      "shared": "4a8a0c7619c7ef2c931059c7ef2b263ff15a06caf7db957d9c7e9f45a8fadc02",
+      "sources": "6bc4b8c745ca7e8b3296dcc19ce7c1f8a7e5a1456a83a0cc84d775ccbc6c7009",
+      "tests": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce",
+      "builder": "55b7dda146cf88d8e2cd460f8d0f9531b2afe476b7b5e3b7ed1170916fb1216b",
+      "kmutate": "4d66ececa7492bc811473cc0d94c3fa2a88a0bd07ce0923b5e787f980364a4fa",
+      "seed": 41,
+      "limit": 3,
+      "module": "55576c09c413d452921291fd239cfef93b194d5956e333eaa0220b8c55a3981e"
     },
-    "compiler": "laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94",
+    "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "rows": [
       {
         "file": "interactions.lsrk",
@@ -247,7 +303,7 @@
         "was": "not cl_controls_type_char(s[i])",
         "became": "false",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "4",
         "source": "if not cl_controls_type_char(s[i]): return false"
       },
       {
@@ -257,7 +313,7 @@
         "was": "or",
         "became": "and",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "4",
         "source": "if cl_controls_count(q:, list:, name: b\"drop\")!=1 or cl_controls_count(q:, list:, name: b\"dropAccept\")!=1 or cl_controls_count(q:, list:, name: b\"dropReject\")>1:"
       },
       {
@@ -274,10 +330,18 @@
   },
   "menu_rows": {
     "inputs": {
-      "module": "8c4454d0efc32759c02b006f9f04e9fd83f1ad9a739d2736a54b4a542d5e4bca",
-      "tests": "809d55eb16a6a70115576d0f85df6b9f55e203ab669118c98502079ba2d35aaf"
+      "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+      "joined": "f59c43e28fb8c0fbd2e2ae69adef48ebb229f92a7b0143bd900c0205fe1f2fba",
+      "shared": "4a8a0c7619c7ef2c931059c7ef2b263ff15a06caf7db957d9c7e9f45a8fadc02",
+      "sources": "6bc4b8c745ca7e8b3296dcc19ce7c1f8a7e5a1456a83a0cc84d775ccbc6c7009",
+      "tests": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce",
+      "builder": "55b7dda146cf88d8e2cd460f8d0f9531b2afe476b7b5e3b7ed1170916fb1216b",
+      "kmutate": "4d66ececa7492bc811473cc0d94c3fa2a88a0bd07ce0923b5e787f980364a4fa",
+      "seed": 41,
+      "limit": 3,
+      "module": "8c4454d0efc32759c02b006f9f04e9fd83f1ad9a739d2736a54b4a542d5e4bca"
     },
-    "compiler": "laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94",
+    "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "rows": [
       {
         "file": "menu_rows.lsrk",
@@ -296,7 +360,7 @@
         "was": "action==0 or cl_controls_fold(s: q.tail(action+9).take(q.read_u32_le(action+5)), words: b\"hide\")",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "2",
         "source": "if action==0 or cl_controls_fold(s: q.tail(action+9).take(q.read_u32_le(action+5)), words: b\"hide\"): return 0"
       },
       {
@@ -306,17 +370,25 @@
         "was": "or",
         "became": "and",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "3",
         "source": "if action==0 or cl_controls_fold(s: q.tail(action+9).take(q.read_u32_le(action+5)), words: b\"hide\"): return 0"
       }
     ]
   },
   "headings": {
     "inputs": {
-      "module": "e247cfdb15cdc853030592f01c6fc6a0c0fe893234e744f0c5164292287c735d",
-      "tests": "0ea5fc58ca310a6a810513491205f71fccdda82e625c2e693b37e20bd5be18d2"
+      "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+      "joined": "f59c43e28fb8c0fbd2e2ae69adef48ebb229f92a7b0143bd900c0205fe1f2fba",
+      "shared": "4a8a0c7619c7ef2c931059c7ef2b263ff15a06caf7db957d9c7e9f45a8fadc02",
+      "sources": "6bc4b8c745ca7e8b3296dcc19ce7c1f8a7e5a1456a83a0cc84d775ccbc6c7009",
+      "tests": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce",
+      "builder": "55b7dda146cf88d8e2cd460f8d0f9531b2afe476b7b5e3b7ed1170916fb1216b",
+      "kmutate": "4d66ececa7492bc811473cc0d94c3fa2a88a0bd07ce0923b5e787f980364a4fa",
+      "seed": 41,
+      "limit": 3,
+      "module": "e247cfdb15cdc853030592f01c6fc6a0c0fe893234e744f0c5164292287c735d"
     },
-    "compiler": "laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94",
+    "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "rows": [
       {
         "file": "headings.lsrk",
@@ -325,7 +397,7 @@
         "was": "a==q.read_u32_le(list)",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "2",
         "source": "if a==q.read_u32_le(list): return 0"
       },
       {
@@ -335,7 +407,7 @@
         "was": "dst.len<4",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "3",
         "source": "if dst.len<4: return CL_NONE"
       },
       {
@@ -345,17 +417,25 @@
         "was": "n==first",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "3",
         "source": "if n==first:"
       }
     ]
   },
   "shapes": {
     "inputs": {
-      "module": "da501306b52efe457efe4e2c1cacff0d255ccc7f68b8d57d3198a19ae006f6f7",
-      "tests": "16c27bfe2bb927a179d3408a7980f61e174b05d2dc181a3ad67efef84cafd3d7"
+      "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+      "joined": "f59c43e28fb8c0fbd2e2ae69adef48ebb229f92a7b0143bd900c0205fe1f2fba",
+      "shared": "4a8a0c7619c7ef2c931059c7ef2b263ff15a06caf7db957d9c7e9f45a8fadc02",
+      "sources": "6bc4b8c745ca7e8b3296dcc19ce7c1f8a7e5a1456a83a0cc84d775ccbc6c7009",
+      "tests": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce",
+      "builder": "55b7dda146cf88d8e2cd460f8d0f9531b2afe476b7b5e3b7ed1170916fb1216b",
+      "kmutate": "4d66ececa7492bc811473cc0d94c3fa2a88a0bd07ce0923b5e787f980364a4fa",
+      "seed": 41,
+      "limit": 3,
+      "module": "da501306b52efe457efe4e2c1cacff0d255ccc7f68b8d57d3198a19ae006f6f7"
     },
-    "compiler": "laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94",
+    "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "rows": [
       {
         "file": "shapes.lsrk",
@@ -364,7 +444,7 @@
         "was": "kind==8 and end>repeat_end",
         "became": "false",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "3",
         "source": "if kind==8 and end>repeat_end: repeat_end=end"
       },
       {
@@ -391,10 +471,18 @@
   },
   "bindings": {
     "inputs": {
-      "module": "e36a9903f674d0a680849322b67c61151bd53fb89b24112d1c46793f0e3edb54",
-      "tests": "336a800277a25087a75f1ebd9af6ca38429f97725a50d4f69689f7f2dc6ce4c2"
+      "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+      "joined": "f59c43e28fb8c0fbd2e2ae69adef48ebb229f92a7b0143bd900c0205fe1f2fba",
+      "shared": "4a8a0c7619c7ef2c931059c7ef2b263ff15a06caf7db957d9c7e9f45a8fadc02",
+      "sources": "6bc4b8c745ca7e8b3296dcc19ce7c1f8a7e5a1456a83a0cc84d775ccbc6c7009",
+      "tests": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce",
+      "builder": "55b7dda146cf88d8e2cd460f8d0f9531b2afe476b7b5e3b7ed1170916fb1216b",
+      "kmutate": "4d66ececa7492bc811473cc0d94c3fa2a88a0bd07ce0923b5e787f980364a4fa",
+      "seed": 41,
+      "limit": 3,
+      "module": "e36a9903f674d0a680849322b67c61151bd53fb89b24112d1c46793f0e3edb54"
     },
-    "compiler": "laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94",
+    "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "rows": [
       {
         "file": "bindings.lsrk",
@@ -403,7 +491,7 @@
         "was": "not cl_same(a: q.tail(arg+9).take(q.read_u32_le(arg+5)), b: b\"checkbox\")",
         "became": "true",
         "result": "refused",
-        "seconds": "11",
+        "seconds": "9",
         "source": "if not cl_same(a: q.tail(arg+9).take(q.read_u32_le(arg+5)), b: b\"checkbox\"):"
       },
       {
@@ -413,7 +501,7 @@
         "was": "p<q.read_u32_le(bindings)",
         "became": "false",
         "result": "refused",
-        "seconds": "11",
+        "seconds": "9",
         "source": "while p<q.read_u32_le(bindings):"
       },
       {
@@ -423,17 +511,25 @@
         "was": "and",
         "became": "or",
         "result": "refused",
-        "seconds": "6",
+        "seconds": "11",
         "source": "if k!=1 and k!=4 and k!=5: return 0"
       }
     ]
   },
   "view": {
     "inputs": {
-      "module": "c5f274ec47e1f9fbc3c88af73e7867e819ef76b7c7cba9474c8726e8c2faeb11",
-      "tests": "b1ab1917f0d8b60ade4f86240f923ceddb889635bdeb82491cfb0ac2429f4766"
+      "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+      "joined": "f59c43e28fb8c0fbd2e2ae69adef48ebb229f92a7b0143bd900c0205fe1f2fba",
+      "shared": "4a8a0c7619c7ef2c931059c7ef2b263ff15a06caf7db957d9c7e9f45a8fadc02",
+      "sources": "6bc4b8c745ca7e8b3296dcc19ce7c1f8a7e5a1456a83a0cc84d775ccbc6c7009",
+      "tests": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce",
+      "builder": "55b7dda146cf88d8e2cd460f8d0f9531b2afe476b7b5e3b7ed1170916fb1216b",
+      "kmutate": "4d66ececa7492bc811473cc0d94c3fa2a88a0bd07ce0923b5e787f980364a4fa",
+      "seed": 41,
+      "limit": 3,
+      "module": "c5f274ec47e1f9fbc3c88af73e7867e819ef76b7c7cba9474c8726e8c2faeb11"
     },
-    "compiler": "laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94",
+    "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "rows": [
       {
         "file": "view.lsrk",
@@ -442,7 +538,7 @@
         "was": ">=",
         "became": ">",
         "result": "refused",
-        "seconds": "24",
+        "seconds": "22",
         "source": "if i-start>=s.len or cl_style_lower(s[i-start])!=words[i]: same=false"
       },
       {
@@ -452,7 +548,7 @@
         "was": "cl_controls_one(s: q.tail(p+9).take(q.read_u32_le(p+5)), words: names)",
         "became": "true",
         "result": "refused",
-        "seconds": "17",
+        "seconds": "20",
         "source": "if cl_controls_one(s: q.tail(p+9).take(q.read_u32_le(p+5)), words: names):"
       },
       {
@@ -462,17 +558,25 @@
         "was": "fmt[i]==2",
         "became": "false",
         "result": "refused",
-        "seconds": "23",
+        "seconds": "20",
         "source": "else if fmt[i]==2:"
       }
     ]
   },
   "fields": {
     "inputs": {
-      "module": "33eb03091fff25a672670fe8c94449e94d9a31acf7f3883443168201e6f2f095",
-      "tests": "0c692f923d62a06697f146e64205214fd32b6cca573591aab68e7d77a1dfaa19"
+      "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+      "joined": "f59c43e28fb8c0fbd2e2ae69adef48ebb229f92a7b0143bd900c0205fe1f2fba",
+      "shared": "4a8a0c7619c7ef2c931059c7ef2b263ff15a06caf7db957d9c7e9f45a8fadc02",
+      "sources": "6bc4b8c745ca7e8b3296dcc19ce7c1f8a7e5a1456a83a0cc84d775ccbc6c7009",
+      "tests": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce",
+      "builder": "55b7dda146cf88d8e2cd460f8d0f9531b2afe476b7b5e3b7ed1170916fb1216b",
+      "kmutate": "4d66ececa7492bc811473cc0d94c3fa2a88a0bd07ce0923b5e787f980364a4fa",
+      "seed": 41,
+      "limit": 3,
+      "module": "33eb03091fff25a672670fe8c94449e94d9a31acf7f3883443168201e6f2f095"
     },
-    "compiler": "laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94",
+    "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "rows": [
       {
         "file": "fields.lsrk",
@@ -481,7 +585,7 @@
         "was": "not reset",
         "became": "true",
         "result": "refused",
-        "seconds": "14",
+        "seconds": "10",
         "source": "if not reset: return CL_TAGS_OUTLINE"
       },
       {
@@ -491,7 +595,7 @@
         "was": "or",
         "became": "and",
         "result": "SURVIVED",
-        "seconds": "11",
+        "seconds": "10",
         "source": "if n==0 or n==CL_NONE: return CL_NONE"
       },
       {
@@ -508,10 +612,18 @@
   },
   "native_messages": {
     "inputs": {
-      "module": "2b1b8c835fe3a10878ff38b5e5aded76c6d146fe438bd0deab9bf554ff17d7cf",
-      "tests": "d1bfead8db26d9e18cbd4049700598a0b3b42dd32de9ddd08ac60fc919757ecd"
+      "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+      "joined": "f59c43e28fb8c0fbd2e2ae69adef48ebb229f92a7b0143bd900c0205fe1f2fba",
+      "shared": "4a8a0c7619c7ef2c931059c7ef2b263ff15a06caf7db957d9c7e9f45a8fadc02",
+      "sources": "6bc4b8c745ca7e8b3296dcc19ce7c1f8a7e5a1456a83a0cc84d775ccbc6c7009",
+      "tests": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce",
+      "builder": "55b7dda146cf88d8e2cd460f8d0f9531b2afe476b7b5e3b7ed1170916fb1216b",
+      "kmutate": "4d66ececa7492bc811473cc0d94c3fa2a88a0bd07ce0923b5e787f980364a4fa",
+      "seed": 41,
+      "limit": 3,
+      "module": "2b1b8c835fe3a10878ff38b5e5aded76c6d146fe438bd0deab9bf554ff17d7cf"
     },
-    "compiler": "laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94",
+    "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "rows": [
       {
         "file": "native_messages.lsrk",
@@ -520,7 +632,7 @@
         "was": "code==17",
         "became": "true",
         "result": "refused",
-        "seconds": "3",
+        "seconds": "7",
         "source": "if code==17: return cl_controls_error(edit dst:, at:, fmt: b\"lower-button-content\\x00a native button that shows only an image needs an `aria-label` that is never empty\", x:, y:)"
       },
       {
@@ -530,7 +642,7 @@
         "was": "code==33",
         "became": "true",
         "result": "refused",
-        "seconds": "3",
+        "seconds": "9",
         "source": "if code==33: return cl_controls_error(edit dst:, at:, fmt: b\"lower-button-style-attr\\x00a native button's title and image are fixed in number: no `for` inside it; write a custom `button` for repeated children\", x:, y:)"
       },
       {
@@ -540,17 +652,25 @@
         "was": "code==33",
         "became": "false",
         "result": "refused",
-        "seconds": "3",
+        "seconds": "10",
         "source": "if code==33: return cl_controls_error(edit dst:, at:, fmt: b\"lower-button-style-attr\\x00a native button's title and image are fixed in number: no `for` inside it; write a custom `button` for repeated children\", x:, y:)"
       }
     ]
   },
   "native": {
     "inputs": {
-      "module": "233bdd5c7f3695c98e383258d043f1d9cd9ade8299702cd3386d9f034454c4a5",
-      "tests": "41f61189d7ac5aa5f3bd7327904cd8e0865945df9a794610b4ddee920928ec56"
+      "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+      "joined": "f59c43e28fb8c0fbd2e2ae69adef48ebb229f92a7b0143bd900c0205fe1f2fba",
+      "shared": "4a8a0c7619c7ef2c931059c7ef2b263ff15a06caf7db957d9c7e9f45a8fadc02",
+      "sources": "6bc4b8c745ca7e8b3296dcc19ce7c1f8a7e5a1456a83a0cc84d775ccbc6c7009",
+      "tests": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce",
+      "builder": "55b7dda146cf88d8e2cd460f8d0f9531b2afe476b7b5e3b7ed1170916fb1216b",
+      "kmutate": "4d66ececa7492bc811473cc0d94c3fa2a88a0bd07ce0923b5e787f980364a4fa",
+      "seed": 41,
+      "limit": 3,
+      "module": "233bdd5c7f3695c98e383258d043f1d9cd9ade8299702cd3386d9f034454c4a5"
     },
-    "compiler": "laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94",
+    "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "rows": [
       {
         "file": "native.lsrk",
@@ -559,7 +679,7 @@
         "was": "and",
         "became": "or",
         "result": "refused",
-        "seconds": "3",
+        "seconds": "9",
         "source": "if image and cl_controls_one(s: name, words: b\"width|height\"):"
       },
       {
@@ -569,7 +689,7 @@
         "was": "symbol",
         "became": "true",
         "result": "refused",
-        "seconds": "3",
+        "seconds": "8",
         "source": "if symbol: return 24"
       },
       {
@@ -579,17 +699,25 @@
         "was": "symbol==0",
         "became": "true",
         "result": "refused",
-        "seconds": "3",
+        "seconds": "10",
         "source": "if symbol==0: return cl_controls_reason(edit dst:, at: p, code: 31, x: tag, y: b\"\")"
       }
     ]
   },
   "faces": {
     "inputs": {
-      "module": "8e10db9614a3b23983885d84062c7af03a941884c1fb8705ff0a1578e7793869",
-      "tests": "d1bfead8db26d9e18cbd4049700598a0b3b42dd32de9ddd08ac60fc919757ecd"
+      "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+      "joined": "f59c43e28fb8c0fbd2e2ae69adef48ebb229f92a7b0143bd900c0205fe1f2fba",
+      "shared": "4a8a0c7619c7ef2c931059c7ef2b263ff15a06caf7db957d9c7e9f45a8fadc02",
+      "sources": "6bc4b8c745ca7e8b3296dcc19ce7c1f8a7e5a1456a83a0cc84d775ccbc6c7009",
+      "tests": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce",
+      "builder": "55b7dda146cf88d8e2cd460f8d0f9531b2afe476b7b5e3b7ed1170916fb1216b",
+      "kmutate": "4d66ececa7492bc811473cc0d94c3fa2a88a0bd07ce0923b5e787f980364a4fa",
+      "seed": 41,
+      "limit": 3,
+      "module": "8e10db9614a3b23983885d84062c7af03a941884c1fb8705ff0a1578e7793869"
     },
-    "compiler": "laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94",
+    "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "rows": [
       {
         "file": "faces.lsrk",
@@ -598,7 +726,7 @@
         "was": "panel and cl_controls_is_badge(q:, p:)",
         "became": "false",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "9",
         "source": "if panel and cl_controls_is_badge(q:, p:):"
       },
       {
@@ -608,7 +736,7 @@
         "was": "badges",
         "became": "true",
         "result": "refused",
-        "seconds": "3",
+        "seconds": "6",
         "source": "if badges: accum+=1"
       },
       {
@@ -618,17 +746,25 @@
         "was": "and",
         "became": "or",
         "result": "refused",
-        "seconds": "3",
+        "seconds": "4",
         "source": "if cl_same(a: q.tail(p+9).take(q.read_u32_le(p+5)), b: b\"aria-label\") and cl_controls_empty(q:, v: cl_controls_child(q:, p: p))==2: labelled=true"
       }
     ]
   },
   "buttons": {
     "inputs": {
-      "module": "5dcb13de4a47dd7373da788c7e922e1efb4d80c6b2fad1943eaed40fd47887e9",
-      "tests": "2eeded0e9c5a06ef7a9dcb230d2f44e29ac577af2c5fe75cbc9a589bce146aab"
+      "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+      "joined": "f59c43e28fb8c0fbd2e2ae69adef48ebb229f92a7b0143bd900c0205fe1f2fba",
+      "shared": "4a8a0c7619c7ef2c931059c7ef2b263ff15a06caf7db957d9c7e9f45a8fadc02",
+      "sources": "6bc4b8c745ca7e8b3296dcc19ce7c1f8a7e5a1456a83a0cc84d775ccbc6c7009",
+      "tests": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce",
+      "builder": "55b7dda146cf88d8e2cd460f8d0f9531b2afe476b7b5e3b7ed1170916fb1216b",
+      "kmutate": "4d66ececa7492bc811473cc0d94c3fa2a88a0bd07ce0923b5e787f980364a4fa",
+      "seed": 41,
+      "limit": 3,
+      "module": "5dcb13de4a47dd7373da788c7e922e1efb4d80c6b2fad1943eaed40fd47887e9"
     },
-    "compiler": "laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94",
+    "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "rows": [
       {
         "file": "buttons.lsrk",
@@ -637,7 +773,7 @@
         "was": "or",
         "became": "and",
         "result": "refused",
-        "seconds": "3",
+        "seconds": "7",
         "source": "if not radio or cl_fields_disables(as_u32(rows[i])):"
       },
       {
@@ -647,7 +783,7 @@
         "was": "k<=6 or (radio and k!=9 and k!=10)",
         "became": "false",
         "result": "refused",
-        "seconds": "3",
+        "seconds": "5",
         "source": "else if k<=6 or (radio and k!=9 and k!=10):"
       },
       {
@@ -657,17 +793,25 @@
         "was": "cl_controls_one(s: id, words: b\"lower-button-content|lower-button-style-attr\")",
         "became": "false",
         "result": "refused",
-        "seconds": "3",
+        "seconds": "6",
         "source": "if cl_controls_one(s: id, words: b\"lower-button-content|lower-button-style-attr\"): kind=1"
       }
     ]
   },
   "dispatch": {
     "inputs": {
-      "module": "57a35238add07946a202e763e9a6a7182f4381ba232f2adeda8ef512db334128",
-      "tests": "b1ab1917f0d8b60ade4f86240f923ceddb889635bdeb82491cfb0ac2429f4766"
+      "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+      "joined": "f59c43e28fb8c0fbd2e2ae69adef48ebb229f92a7b0143bd900c0205fe1f2fba",
+      "shared": "4a8a0c7619c7ef2c931059c7ef2b263ff15a06caf7db957d9c7e9f45a8fadc02",
+      "sources": "6bc4b8c745ca7e8b3296dcc19ce7c1f8a7e5a1456a83a0cc84d775ccbc6c7009",
+      "tests": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce",
+      "builder": "55b7dda146cf88d8e2cd460f8d0f9531b2afe476b7b5e3b7ed1170916fb1216b",
+      "kmutate": "4d66ececa7492bc811473cc0d94c3fa2a88a0bd07ce0923b5e787f980364a4fa",
+      "seed": 41,
+      "limit": 3,
+      "module": "57a35238add07946a202e763e9a6a7182f4381ba232f2adeda8ef512db334128"
     },
-    "compiler": "laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94",
+    "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "rows": [
       {
         "file": "dispatch.lsrk",
@@ -676,7 +820,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "23",
+        "seconds": "29",
         "source": "while ends.len>0 and ends.at(ends.len-1)==p:"
       },
       {
@@ -686,7 +830,7 @@
         "was": "op==20",
         "became": "false",
         "result": "refused",
-        "seconds": "28",
+        "seconds": "27",
         "source": "if op==20: return cl_controls_reply(edit dst:, code: cl_controls_button_context(tag: q.tail(9).take(q.read_u32_le(5)), control: q.tail(arg+9).take(q.read_u32_le(arg+5)), menu_row: flag))"
       },
       {
@@ -696,7 +840,7 @@
         "was": "<",
         "became": "<=",
         "result": "refused",
-        "seconds": "22",
+        "seconds": "21",
         "source": "if op==36 and nodes<q.len:"
       }
     ]

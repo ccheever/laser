@@ -14,8 +14,8 @@ phase="rung1"
 
 
 def run(*args,cwd=dest,data=None,negative=False):
-    cmd=shlex.join(map(str,args)).replace(str(Path.cwd()),"$GROUP").replace(laser,"$LASER").replace(str(dest),"$BUILD").replace(str(tree),"$RUST_TREE")
-    if args[0]=="rustc" and "vectors.rs" in args:
+    cmd=shlex.join(map(str,args)).replace(str(Path.cwd()),"$GROUP").replace(str(Path("../../base").resolve()),"$BASE").replace(laser,"$LASER").replace(str(dest),"$BUILD").replace(str(tree),"$RUST_TREE")
+    if args[0]=="rustc" and "--extern" in args:
         cmd=cmd.split(" --extern")[0]+" $CARGO_ARTIFACT_FLAGS"
     report.setdefault(phase,{}).setdefault("commands",[]).append(cmd)
     print(cmd,flush=True)
@@ -27,10 +27,19 @@ def run(*args,cwd=dest,data=None,negative=False):
 
 
 def stage():
+    rows=Path("vendor/contract/development.lsrk").read_text()
+    assert rows.replace("pub fn ","fn ").replace('"shared.lsrk"','"contract/shared.lsrk"')==Path("table_rows.lsrk").read_text()
     shutil.copyfile(env.get("SES_TYPES","../types.lsrk"),dest/"types.lsrk")
+    shutil.copyfile("inspect_model.lsrk",dest/"inspect_model.lsrk")
     imports={}
     body=[]
-    for name in Path("sources.order").read_text().splitlines():
+    order=Path("sources.order").read_text().splitlines()
+    # The checkpoint is already borrowed from the transport owner. Pull
+    # the byte copy shared with its checkpoint reader into a solo build.
+    transport=Path("vendor/transport/client.lsrk").read_text()
+    start=transport.index("fn ses_transport_copy(")
+    body.append(transport[start:transport.index("\n\n",start)])
+    for name in order:
         f=Path(name)
         if name.startswith("vendor/studio/"):
             shutil.copyfile(f,dest/f.name)
@@ -41,15 +50,19 @@ def stage():
                 assert f.read_bytes()==(latest/f.name).read_bytes()
                 print(f,latest.name)
                 report.setdefault("base",{})[f.name]=latest.name
-            shutil.copyfile(f,dest/f.name)
+            # identity_quote needs the same private base_emit as the session root.
+            body.extend(re.sub(r"^(  )+",lambda m:"\t"*(len(m[0])//2),line) for line in f.read_text().splitlines() if not line.startswith("from ") and line!="@export_abi")
             continue
         for line in f.read_text().splitlines():
+            if name.startswith("vendor/transport/") and line=="@export_abi": continue
             if line.startswith("from "):
                 file,names=line.split(" import ")
+                # Archive already inlines the Studio provider in the joined library.
+                if file=='from "archive.lsrk"': file='from "board.lsrk"'
                 imports.setdefault(file,[]).extend(names.split(", "))
             else:
                 body.append(line)
-    imports=[f+" import "+", ".join(dict.fromkeys(names)) for f,names in imports.items()]
+    imports=[f+" import "+", ".join(dict.fromkeys(names)) for f,names in imports.items() if f in ('from "types.lsrk"','from "board.lsrk"','from "inspect_model.lsrk"')]
     return "\n".join(imports+body)+"\n"
 
 
@@ -69,7 +82,7 @@ def positions():
     cases=["","a","a:1","a:1:2",":0",":2:3","a::0","a:2:","a:bad:2","a:4:5:6",
            "a:+1:+2","a:4294967295:4294967295","a:4294967296:0","a:1:4294967296",
            "a:-1:2","a: 1","α:010","x:0:0","+:2:+","foo:18446744073709551616"]
-    for file in ("interfaces_cli","hosts_cli","support/interfaces"):
+    for file in ("interfaces_cli","hosts_cli","build_why","build_why_standalone","support/interfaces","support/walk"):
         text=(tree/f"session/tests/{file}.rs").read_text()
         cases.extend(re.findall(r'"([^"\n ]*\.contract(?::[0-9]+){0,2})"',text))
     cases=list(dict.fromkeys(cases))
@@ -113,6 +126,7 @@ def main():
     source=stage()
     Path(dest,"inspect.lsrk").write_text(source)
     if mode!="replay":
+        run("python3",Path("../../base/refresh.py").resolve(),Path("vendor/base").resolve())
         report["compiler"]=run(laser,"--version").strip()
         assert "git="+env["K_PIN"] in report["compiler"]
         report["rustc"]=run("rustc","--version").strip()
@@ -129,13 +143,19 @@ def main():
         if mode=="bench":
             Path("bench.json").write_text(json.dumps(report,indent=2)+"\n")
             return
-    if mode not in ("replay","k-only","bench"):
+    if mode not in ("k-only","replay"):
+        run("rustc","--edition=2021","-O",Path("oracle/unicode.rs").resolve(),"-o","unicode")
+        escape=run("./unicode")
+        table=re.search(r'const identity_NONPRINT: Slice\[u8\]=b"([^"]+)"',source)[1]
+        assert escape and escape==table
+        report[phase]["debug_table_verified"]=True
+    if mode=="capture":
         from reference import linked
         linked(run,tree,dest,report[phase],mode)
     tests=replay()
     (dest/"suite.lsrk").write_text(source+tests)
-    stats=json.loads(run(laser,"test","suite.lsrk","--json"))
-    assert stats["ok"] and stats["passed"]==tests.count("pub fn test_")
+    stats=json.loads(run(laser,"test","suite.lsrk","--pilot-fuel","300000000","--json"))
+    assert stats["ok"] and stats["passed"]==tests.count("pub fn test_"), (stats["passed"],tests.count("pub fn test_"))
     assert set(stats["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     assert [entry["status"] for entry in stats["entries"]]==["complete"]
     print(stats["passed"],stats["arms"],flush=True)
@@ -146,15 +166,31 @@ def main():
     report[phase]["wasm"]=n
     if mode in ("k-only","capture"): return
     report[phase].update(tests=stats["passed"],arms=stats["arms"])
-    for old,new in [("line<=4294967295","line<4294967295"),
-                    ("node>4294967295","node>=4294967295"),
+    for old,new in [('b"`; near names: "', 'b"`; Near names: "'),('b"  authored at "', 'b"  authoreD at "'),
+                    ('b" keys "', 'b" keyS "'),("line<=4294967295","line<4294967295"),
+                    ("found.matches>1","found.matches>2"),("node>4294967295","node>=4294967295"),
                     ('b"studio tick"','b"studio tock"')]:
         assert source.count(old)==1
         (dest/"fault.lsrk").write_text(source.replace(old,new)+tests)
-        fault=json.loads(run(laser,"test","fault.lsrk","--json",negative=True))
+        fault=json.loads(run(laser,"test","fault.lsrk","--pilot-fuel","300000000","--json",negative=True))
         assert fault["failed"]>0
         report[phase].setdefault("refused",[]).append(old)
-    Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+    if mode not in ("replay","k-only","bench"):
+        from reference import linked
+        linked(run,tree,dest,report[phase],mode)
+    from fingerprint import counts
+    report[phase]["sweeps"]=counts()
+    evidence=Path("evidence.json")
+    evidence.write_text(json.dumps(report,indent=2)+"\n")
+    if mode=="all":
+        from integration import integrate
+        phase="rung3"
+        report[phase]={}
+        try:
+            ok=integrate(run,tree,dest,report[phase])
+        finally:
+            evidence.write_text(json.dumps(report,indent=2)+"\n")
+        if not ok: raise SystemExit(1)
 
 
 if __name__=="__main__":

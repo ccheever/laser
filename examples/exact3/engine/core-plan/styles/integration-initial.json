@@ -1,0 +1,68 @@
+{
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER build styles.lsrk --release --lean --emit-abi abi --static-lib abi/libstyles.a",
+        "exit": 0,
+        "approved": 321,
+        "residual": 270
+      }
+    ],
+    "2": [],
+    "3": [
+      {
+        "command": "cargo test --locked --offline --no-fail-fast -p exact-core-plan -- --test-threads=1",
+        "arm": "stock",
+        "exit": 101,
+        "passed": 457,
+        "failed": 1,
+        "failures": [
+          "app_and_declared_fixture_plans"
+        ],
+        "diagnostic": "thread '<unnamed>' (1398245) panicked at engine/core-plan/tests/census.rs:344:9:\ncensus differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger\nthread 'app_and_declared_fixture_plans' (1398242) panicked at engine/core-plan/tests/census.rs:355:10:\nerror: test failed, to rerun pass `-p exact-core-plan --test census`\nerror: 1 target failed:",
+        "ignored": 0
+      },
+      {
+        "command": "cargo test --locked --offline --no-fail-fast -p exact-core-cost -- --test-threads=1",
+        "arm": "stock",
+        "exit": 0,
+        "passed": 35,
+        "failed": 0,
+        "failures": [],
+        "ignored": 17
+      },
+      {
+        "command": "cargo test --locked --offline --no-fail-fast -p exact-core-plan -- --test-threads=1",
+        "arm": "adapted",
+        "exit": 101,
+        "passed": 457,
+        "failed": 1,
+        "failures": [
+          "app_and_declared_fixture_plans"
+        ],
+        "diagnostic": "thread '<unnamed>' (2070102) panicked at engine/core-plan/tests/census.rs:344:9:\ncensus differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger\nthread 'app_and_declared_fixture_plans' (2070099) panicked at engine/core-plan/tests/census.rs:355:10:\nerror: test failed, to rerun pass `-p exact-core-plan --test census`\nerror: 1 target failed:",
+        "ignored": 0
+      },
+      {
+        "command": "cargo test --locked --offline --no-fail-fast -p exact-core-cost -- --test-threads=1",
+        "arm": "adapted",
+        "exit": 0,
+        "passed": 35,
+        "failed": 0,
+        "failures": [],
+        "ignored": 17
+      }
+    ]
+  },
+  "base": "007",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "integration_ok": false,
+  "revision": "996389dfd6",
+  "census": {
+    "stock": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
+    "adapted": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904"
+  }
+}
