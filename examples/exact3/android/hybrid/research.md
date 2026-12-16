@@ -1593,3 +1593,22 @@ added an absent target open and close. The turn sweep refused 101 of
 102 changes. The remaining edit only changes which equal timestamp is
 returned. The expanded stack sample refused 28 of 28. The unchanged
 reader, writer, root and command tests retain their existing archives.
+
+## Shared record imports on update 7
+
+The original probe constructs one instance per declaration in
+types.lsrk. A second consumer reads the fields through a typed
+parameter. All 31 passed the three arms. Each of the four sum names
+gave LSR0203 on a direct import. The identical readers and tests
+passed after joining the unchanged declaration file once.
+
+The state modules introduced after the original probe contain 39
+more records. The additional test in shared/oracle/imports.py imports
+all 35 defining modules in two consumers. The test constructors
+include true for boolean fields and distinct small integers for
+numeric fields. A nested AhPathFlags carries AhNodeRows. Reading
+every field passed in 39 three-arm cases and 39 Wasm calls.
+Both native and Wasm builds approved 172 of 461 sites with Lean.
+This experiment covers values passed between K modules. It makes
+no claim for a host ABI or a mutable slice of a boolean record.
+The 70 record layouts and all four sum layouts remain unchanged.

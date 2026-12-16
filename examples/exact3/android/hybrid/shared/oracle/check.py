@@ -1,5 +1,6 @@
 """Rebuild each shared module with its real sibling imports."""
 import csv
+import imports
 from labels import labels
 import json
 import os
@@ -18,8 +19,8 @@ work=Path(os.environ["TMPDIR"]).resolve()
 laser=os.environ["LASER"]
 commands=[]
 mode=sys.argv[1] if len(sys.argv)>1 else "check"
-if mode not in ("check","audit","probe"):
-    raise SystemExit("use shared/check.sh [audit|probe]")
+if mode not in ("check","audit","probe","imports"):
+    raise SystemExit("use shared/check.sh [audit|probe|imports]")
 
 
 def run(*cmd,env=None):
@@ -111,20 +112,39 @@ def build(kind,compare):
         header,body=src.split("\n",1)
         src=header+"\n"+labels(root)+body
     (work/"cases.lsrk").write_text(src+"\n"+(oracle/(kind+".lsrk")).read_text())
-    out=run(laser,"test","cases.lsrk")
-    passed,total=map(int,re.search(r"(\d+)/(\d+) passed",out).groups())
-    assert passed==total>0 and "Native -O3 == ASan/UBSan == Pilot" in out
+    verified = verify("cases.lsrk")
+    run("rustc","--edition=2021","-O",oracle/compare,"-L",".","-l","static=sets","-o","compare",
+        env=dict(os.environ,AH_ABI=str(work/"abi")))
+    return verified,list(map(int,run("./compare").split()))
+
+
+def verify(entry):
+    result = json.loads(run(laser, "test", entry, "--json"))
+    assert result["ok"] and result["passed"] > 0 and not result["entry_errors"]
+    assert result["arms"] == ["native-o3", "native-asan-ubsan", "pilot"]
+    one, = result["entries"]
+    assert one["path"] == entry and one["status"] == "complete"
+    assert all(t["status"] == "passed" for t in one["tests"])
+    passed = result["passed"]
+    assert len(one["tests"]) == passed
     lean={}
     for target,args in (("native",["--static-lib","libsets.a","--emit-abi","abi"]),
                         ("wasm32",["--target=wasm32","-o","cases.wasm"])):
-        out=run(laser,"build","cases.lsrk","--release","--lean",*args)
+        out=run(laser,"build",entry,"--release","--lean",*args)
         a,n=map(int,re.search(r"LEAN (\d+)/(\d+)",out).groups())
         lean[target]=dict(approved=a,residual=n-a)
     wasm=int(run("node",oracle/"tests.js"))
     assert wasm==passed
-    run("rustc","--edition=2021","-O",oracle/compare,"-L",".","-l","static=sets","-o","compare",
-        env=dict(os.environ,AH_ABI=str(work/"abi")))
-    return dict(tests=passed,wasm=wasm,lean=lean),list(map(int,run("./compare").split()))
+    return dict(tests=passed,wasm=wasm,lean=lean)
+
+
+headers = imports.generate(folder,work)
+cross_module = verify("headers.lsrk")
+assert cross_module["tests"] == len(headers)
+cross_module["names"] = headers
+if mode == "imports":
+    print(cross_module)
+    sys.exit(0)
 
 nodes,(n,short,clears,growths)=build("nodes","compare.rs")
 assert n>=1000000 and min(short,clears,growths)>0
@@ -240,5 +260,5 @@ reasons=trials(folder/"mutation-survivors.tsv")
 assert all(x["reason"].strip() for x in reasons)
 mechanical={file.name:audit(file,file.stem.split("_")[0]) for file in sorted(folder.glob("*.lsrk"))}
 report=dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],nodes=nodes,frame=frame,error=error,rows=rows,modal=modal,accent=accent,handle=handle,paragraph=paragraph,names=names,faces=faces,flags=flags,retained=retained,visits=visits,loans=loans,pending=pending,arm=arm,clock=clock,packets=packets,aborted=aborted,invokers=invokers,shaper=shaper,exchanges=exchanges,sequences=sequences,scripts=scripts,continuations=continuations,active=active,hook=hook,wakebox=wakebox,appslot=appslot,haptics=haptics,commits=commits,binding=binding,drive=drive,traversal=traversal,envguard=envguard,measurer=measurer,
-            mechanical=mechanical,fresh=mode=="audit",commands=commands)
+            imports=cross_module,mechanical=mechanical,fresh=mode=="audit",commands=commands)
 (work/"evidence.json").write_text(json.dumps(report,indent=2)+"\n")

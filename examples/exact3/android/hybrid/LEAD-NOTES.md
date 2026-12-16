@@ -1014,3 +1014,13 @@ lead/oracle/adapter/fields.rs, including the segmented string loans.
 Both the K boundary flag and Cargo test overflow checks are set to
 true. The standalone boundary test still exercises both settings.
 No change to the shared layout was requested.
+
+### All groups
+
+Update 7 confirmed all 31 records in types.lsrk and all 39 in shared/
+as by-value sibling imports. Use the defining file for both the
+producer and consumer, including flags.lsrk for AhPathFlags and
+rows_store.lsrk for its nested AhNodeRows. Keep the four sums in the
+same scratch module as their consumers. The group index in shared/
+lists the corresponding API for each ownership transfer. No names or
+layouts changed.

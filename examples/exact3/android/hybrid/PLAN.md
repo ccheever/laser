@@ -27,10 +27,15 @@ and check tags and ranges on admission. Keep representations with private
 invariants inside the writer. Use `Ah`, `ah_<module>_`, `AH_` prefixes
 and `test_ah_` in tests. See README for the public mapping.
 
-The cross-module probe passes all 31 records as typed arguments
-between two siblings. Each consumer imports the names it uses directly
-from the unchanged types.lsrk. Keep scalar and slice exports for the Rust
-ABI. All four sums fail as imports with LSR0203. For a graph using a
+The Update 7 probes pass all 70 shared records by value between
+siblings. For the 31 frozen headers copy types.lsrk unchanged.
+For the 39 state headers copy their modules from shared/ and their
+imported siblings unchanged. Import each record by name from its
+defining module in both callers and readers. This works for nested
+AhPathFlags and for individual headers with bool fields. A by-value
+test does not establish support for slices of those headers.
+Run ./shared/check.sh imports to exercise all state headers.
+Keep scalar and slice exports for the Rust ABI. All four sums fail as imports with LSR0203. For a graph using a
 sum, join its consumers with the original declarations once in scratch.
 Other graphs import only their records. Public record layouts and names
 remain frozen. The private scene helpers require a join with their users.

@@ -55,7 +55,10 @@ line counts together.
 ## Verification
 
 Run `./shared/check.sh` from the hybrid root with the pinned environment.
-The runner assembles the actual sibling imports for each module,
+Use `./shared/check.sh imports` to test just the 39 headers. The
+test builds a value in one consumer and reads each field in a
+second. Both import the original declarations by name. The full
+runner assembles the actual sibling imports for each module,
 checks optimized native, sanitizer, Pilot and wasm32 execution, and
 compares the native ABI with seeded Rust oracles. It checks every
 recorded edit against its current source line and matches each survivor
@@ -64,6 +67,6 @@ is under `$CARGO_TARGET_DIR/android_hybrid/shared/check/evidence.json`.
 The crate check also includes it under `combined.seams`.
 
 The shared implementation uses 2,442 K lines. The test and adapter
-scaffolding includes 2,030 K, 2,182 Rust, 399 Python,
+scaffolding includes 2,030 K, 2,182 Rust, 468 Python,
 153 JavaScript and 53 shell lines. These counts exclude
 vectors, mutation receipts, generated bindings and vendored sources.
