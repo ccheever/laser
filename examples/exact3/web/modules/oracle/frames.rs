@@ -1,6 +1,7 @@
 // Joining the original selection body with a projected node supplies only
 // the same literal, binding and handler lookups used on a lowered plan.
 mod kw {
+    include!("grow.rs");
     pub mod k {
         pub use crate::k::web_preview_admit;
     }

@@ -4,7 +4,7 @@ This experimental port of exact-game-replay still needs game/core to
 construct a playable world. [Coverage](coverage.csv) tracks the 34 files
 at the Exact3 pin. [Evidence](evidence.json) records the actual compiler,
 Rust toolchain, vector counts, negative controls and integration scope.
-[Audit response](AUDIT-RESPONSE.md) covers both independent reports.
+[Audit response](AUDIT-RESPONSE.md) covers all three independent reports.
 
 ## Interface and ownership
 
@@ -28,7 +28,7 @@ A handle belongs to its publisher until commit or explicit retirement.
 | Header fields identity, schema, input_shapes, tick_rate, seed, chance, initial_arguments, start_tick, end_tick, hash_every, checkpoint_every, chain_version | GrCapsule, schema, header_at, emit_next, replay_contract, shape_match | K selects fields and compares the contract. The adapter holds the original typed header and core description. |
 | Record fields tick, frames, hash, emitted, chain | GrRecordView, chain, record_order, interval_facts | K computes the chain and checks boundary facts. Rust retains the record graph. |
 | Capsule, header, records, end_tick, pending, crashed | GrCapsule, lookup, lookup_answer, pending_gate, input_gate, inspect_slot, validation, validate_record, validate_end, folded | K checks reserved topics, orders save inspections and checks sparse lookup and folds. Rust owns original bytes, payloads and core save inspection. |
-| Capsule::encode, decode, decode_trusting_counts in debug | GrParts, GrEmit, next, count, part, frame_open, checkpoints, write_part, emit_start, emit_next, encode | K selects parsing and emission actions, validates spans, sorts saves and seals the output. Rust projects typed parts and test options. |
+| Capsule::encode, decode, decode_trusting_counts in debug | GrParts, GrEmit, next, count, part, frame_open, GrBatch, GrEventRow, payload, checkpoints, write_part, emit_start, emit_next, encode | K selects parsing and emission actions, validates spans, sorts saves and seals the output. K reads event variants, scalars and spans. Rust constructs typed events and records and still reads typed header fields. |
 | Capsule::to_text, from_text | GrLine, GrTextPart, write_line, line, text_header, text_span, text_frame, identity, escape, unescape | K owns line syntax and budgets. The event walker uses fingerprint for the two input configurations and consumes the enum index and numeric atoms. The bridge supplies typed field conversions and event labels. |
 | HASH_INTERVAL_CEILING, MAX_CAPSULE_BYTES, MAX_CAPSULE_TEXT | GR_HASH_INTERVAL_CEILING, GR_MAX_CAPSULE_BYTES, GR_MAX_CAPSULE_TEXT | Immutable protocol limits. |
 | Recorder::start, under, hash_work, checkpoints_every, seed_unaccounted in debug | GrGrowth, record_period, record_length, measure, policy, grow | K decides period and charges. The core guard and debug counters remain in the Rust owner. |
@@ -85,8 +85,10 @@ copy. No mode writes to tracked files.
 
 [Generated inputs](oracle/generated.rs) exercise Capsule::decode and
 Capsule::from_text a million times each. The same driver checks a
-million inputs apiece to unhex, unname and the pending-input gate. Each
-pending list runs with delivery enabled and disabled. The harness compares serialised
+million inputs apiece to unhex, unname, the frame decoder and the pending-input gate. Each
+pending list runs with delivery enabled and disabled. The frame probe
+compares re-encoded bytes or the precise Data error against Rust. Two
+65-event inputs also cross multiple windows, one ending inside an event. The harness compares serialised
 bytes and the full debug representation of accepted capsules. For errors
 it compares both displayed text and the complete Fragment, including
 nested arguments. It also probes a capsule at the binary limit and one
@@ -99,6 +101,9 @@ missing call from disappearing from both the trace and the controls.
 The overlay also has a manifest of calls by Rust function. Each private
 text helper must reach its K function during the specific invocation
 under test. Returning the stock answer in that invocation must fail.
+The guard refuses the audit's discarded frame comparison. Two additional
+runs force successful frame comparisons to return true or false. The
+original changed-frame test must fail on each forced answer.
 
 The integration trace records successful entry points once per test
 thread. Neither the fault switch nor generic width conversion counts
@@ -119,12 +124,14 @@ The probe joins the copy under test and runs the reachable committed
 vector batches using the native entry point. The [results](oracle/independent.tsv)
 cover 40 mutations per implementation file, including partial files.
 [Equivalent changes](mutation-survivors.tsv) also include earlier samples.
-The separate 138 targeted controls in check.sh
+[Compiler versions](oracle/sweep-pins.tsv) accompany the independent sample.
+Only changed modules and modules with new vector tests are resampled.
+The separate 144 targeted controls in check.sh
 require a failed assertion in the named three-arm batch.
 
 ## Portability and scope
 
-The base files are unchanged copies from snapshot 006. Every mode
+The base files are unchanged copies from snapshot 007. Every mode
 checks them against the published snapshots in the checkout and the
 other vendors against game/core and game/data. Use the enclosing
 repository checkout so the original providers are available. The example
@@ -134,10 +141,10 @@ platform math. Parsed NaNs compare by class. All other parsed float
 bits must agree, including signed zeros. Emitted wire bytes and rendered
 text must match exactly. Cargo supplies its own artifact paths as JSON.
 
-The differential harness has 4,531 lines (2,388 Rust, 1,427 K tests,
-555 Python, 12 C, 11 JavaScript and 138 mutation specifications). The
-adapter has 2,705 lines (1,906 Rust and 799 Python). check.sh adds 31
-lines. The 1,657 vector rows, call manifests, mutation outcomes,
+The differential harness has 4,748 lines (2,518 Rust, 1,493 K tests,
+570 Python, 12 C, 11 JavaScript and 144 mutation specifications). The
+adapter has 2,892 lines (2,052 Rust and 840 Python). check.sh adds 31
+lines. The 1,682 vector rows, call manifests, mutation outcomes,
 generated bindings, overlay and harness are excluded from the port
-count. Only the 3,324 lines of replay K at this directory level are
+count. Only the 3,438 lines of replay K at this directory level are
 included. The provider files are shared.

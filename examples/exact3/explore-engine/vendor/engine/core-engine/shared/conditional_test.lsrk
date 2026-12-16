@@ -1,0 +1,54 @@
+from "types.lsrk" import CeKeptStore
+from "conditional.lsrk" import CeConditionalMap, CeConditional, ce_conditional_new, ce_conditional_find, ce_conditional_put, ce_conditional_take
+
+fn ce_ticket_entry(ticket, key: u64) -> CeConditional:
+	return CeConditional(ticket:,resource:4294967296,a:key,b:1,c:2,d:18446744073709551615)
+
+@export_abi
+fn test_ce_conditional_reissue() -> bool:
+	var rows: Arena[CeConditional]=arena_new(0)
+	var map=ce_conditional_new(image:2,rows:1)
+	if map.count!=0 or map.store.dirty!=0 or map.store.image!=2 or map.store.conditional!=1: return false
+	var old=ce_ticket_entry(ticket:0,key:17)
+	var detached=CeConditionalMap(store:CeKeptStore(image:0,dirty:0,conditional:0),count:0)
+	if ce_conditional_put(edit map:detached,edit rows:,item:old) or detached.count!=0 or rows.len!=0: return false
+	if ce_conditional_take(edit map:,edit rows:,ticket:0,edit old:) or old.a!=17: return false
+	if not ce_conditional_put(edit map:,edit rows:,item:ce_ticket_entry(ticket:4294967296,key:5)): return false
+	if not ce_conditional_put(edit map:,edit rows:,item:ce_ticket_entry(ticket:0,key:6)): return false
+	if not ce_conditional_put(edit map:,edit rows:,item:ce_ticket_entry(ticket:18446744073709551615,key:7)): return false
+	if not ce_conditional_put(edit map:,edit rows:,item:ce_ticket_entry(ticket:3,key:8)): return false
+	if not ce_conditional_put(edit map:,edit rows:,item:ce_ticket_entry(ticket:0,key:9)): return false
+	if not ce_conditional_put(edit map:,edit rows:,item:ce_ticket_entry(ticket:4294967296,key:10)): return false
+	if map.count!=4 or rows.len!=4: return false
+	if ce_conditional_find(map:,edit rows:,ticket:0)!=1: return false
+	if ce_conditional_find(map:,edit rows:,ticket:3)!=2: return false
+	if ce_conditional_find(map:,edit rows:,ticket:1)!=0: return false
+	if ce_conditional_take(edit map:,edit rows:,ticket:2,edit old:) or old.a!=17: return false
+	if not ce_conditional_take(edit map:,edit rows:,ticket:0,edit old:) or old.a!=9: return false
+	if not ce_conditional_take(edit map:,edit rows:,ticket:4294967296,edit old:) or old.a!=10: return false
+	if old.resource!=4294967296 or old.b!=1 or old.c!=2 or old.d!=18446744073709551615: return false
+	if ce_conditional_take(edit map:,edit rows:,ticket:4294967296,edit old:): return false
+	if not ce_conditional_put(edit map:,edit rows:,item:ce_ticket_entry(ticket:5,key:11)): return false
+	if map.count!=3 or rows.len!=4: return false
+	if not ce_conditional_take(edit map:,edit rows:,ticket:18446744073709551615,edit old:) or old.a!=7: return false
+	if ce_conditional_find(map:,edit rows:,ticket:18446744073709551615)!=0: return false
+	if not ce_conditional_take(edit map:,edit rows:,ticket:5,edit old:) or old.a!=11: return false
+	if not ce_conditional_take(edit map:,edit rows:,ticket:3,edit old:) or old.a!=8: return false
+	return map.count==0 and rows.len==4
+
+@export_abi
+fn ce_probe_map_contract(op: u32) -> u32:
+	var rows: Arena[CeConditional]=arena_new(0)
+	var map=ce_conditional_new(image:1,rows:op)
+	if op==0: return map.count
+	map.count=1
+	var old=ce_ticket_entry(ticket:1,key:1)
+	if op==1: return ce_conditional_find(map:,edit rows:,ticket:0)
+	if op==4:
+		if not rows.push(old): return 0
+		map.store=CeKeptStore(image:0,dirty:0,conditional:0)
+	if op==2 or op==4:
+		if ce_conditional_put(edit map:,edit rows:,item:old): return 1
+		return 0
+	if ce_conditional_take(edit map:,edit rows:,ticket:0,edit old:): return 1
+	return 0

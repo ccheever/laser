@@ -7,9 +7,7 @@ def joined(manifest):
     parts=[]
     for path in files:
         src=Path(path).read_text()
-        if path=='vendor/base/text.lsrk' and 'unicode18.lsrk' in files:
-            src=re.sub(r'^const BASE_(?:PAIRS|CONTEXT):.*$','',src,flags=re.M)
-        parts.append(re.sub(r'^from .+$','',src,flags=re.M))
+        parts.append(re.sub(r'^from .+$','',src,flags=re.M).replace("pub record ", "record "))
     return '\n'.join(parts)
 
 if __name__=='__main__':

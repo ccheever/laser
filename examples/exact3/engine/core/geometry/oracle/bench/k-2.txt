@@ -1,0 +1,8 @@
+size_of BoxStyle 424
+round 0 apply 1179.7 passes 13422.1 inspect 2567.3 sink 316667
+round 1 apply 1111.6 passes 9828.9 inspect 2533.6 sink 316667
+round 2 apply 900.1 passes 8896.8 inspect 2292.3 sink 316667
+round 3 apply 879.3 passes 6291.6 inspect 2196.7 sink 316667
+round 4 apply 955.4 passes 8740.8 inspect 2388.6 sink 316667
+round 5 apply 1145.0 passes 9251.9 inspect 2446.3 sink 316667
+round 6 apply 1139.4 passes 9657.4 inspect 2588.2 sink 316667

@@ -1,0 +1,80 @@
+// Each pair is a borrowed range, in command order. Sort indices so
+// remapping two equal or overlapping windows never changes visit order.
+@export_abi
+pub fn gb_compact(src: Slice[u8], edit ranges: Slice[u32], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if ranges.len%2!=0: return GM_BAD
+	var order: Arena[u32]=arena_new(0)
+	for i in 0..<ranges.len/2:
+		let p=i*2
+		if not order.push(p): return GM_SPACE
+		var j=i
+		while j>0:
+			let last=order[j-1]
+			if ranges[last]<=ranges[p]: break
+			order[j]=last
+			j-=1
+		order[j]=p
+	var copied: u32=0
+	var used: u32=0
+	for i in 0..<order.len:
+		let p=order[i]
+		let start=ranges[p]
+		let n=ranges[p+1]
+		if start>src.len or n>src.len-start: return GM_BAD
+		let end=start+n
+		var next=start
+		if copied>start: next=copied
+		ranges[p]=used-(next-start)
+		if next<end:
+			used=gm_copy(edit dst:, at: used, s: src, p: next, n: end-next)
+			if used==GM_NONE: return GM_SPACE
+			copied=end
+	return as_u64(used)
+
+// The driver retains the first I/O error. A collision (2) or the
+// destination itself (3) never gives us ownership of that path.
+@export_abi
+pub fn gb_publish(edit job: Slice[u32], completion: u32) -> u32:
+	facets no_gc
+	if job.len!=3: return 9
+	let op=job[0]
+	var next: u32=9
+	if op==0:
+		next=1
+	else if op==1:
+		if completion==0:
+			next=2
+		else if (completion==2 or completion==3) and job[1]!=4294967295:
+			job[1]+=1
+			next=1
+		else:
+			next=8
+	else if op==2 or op==3:
+		if completion!=0:
+			job[2]=op
+			next=4
+		else:
+			next=op+1
+	else if op==4:
+		next=5
+		if job[2]!=0: next=6
+	else if op==5:
+		next=7
+		if completion!=0: next=6
+	else if op==6:
+		next=8
+	job[0]=next
+	return next
+
+@export_abi
+pub fn gb_temp(pid, suffix: u32, metal: bool, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	if metal:
+		n=gm_add(edit dst:, at: 0, text: b"exact-gpu-bake-")
+	else:
+		n=gm_add(edit dst:, at: 0, text: b".metal-manifest-")
+	n=gm_number(edit dst:, at: n, v: pid)
+	n=gm_add(edit dst:, at: n, text: b"-")
+	return gm_number(edit dst:, at: n, v: suffix)

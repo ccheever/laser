@@ -1,0 +1,41 @@
+from "records.lsrk" import WireSpan
+
+// Each transition alternates the Unicode escape flag for str::Debug.
+fn wire_escape(x: u32) -> bool:
+	var lo: u32=0
+	var hi=WIRE_DEBUG.len/3
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if base_word24(data: WIRE_DEBUG, i: mid*3)<=x: lo=mid+1
+		else: hi=mid
+	return (lo&1)==1
+
+fn wire_debug(edit dst: Slice[u8], at: u32, s: Slice[u8], w: WireSpan) -> u32:
+	var p=wire_emit(edit dst:, at:, s: b"\"")
+	var i=w.lo
+	let digits=b"0123456789abcdef"
+	while i<w.hi:
+		let v=base_scalar(s:, at: i)
+		let x=as_u32(v)
+		let end=as_u32(v>>32)
+		if x==0: p=wire_emit(edit dst:, at: p, s: b"\\0")
+		else if x==34: p=wire_emit(edit dst:, at: p, s: b"\\\"")
+		else if x==92: p=wire_emit(edit dst:, at: p, s: b"\\\\")
+		else if x==9: p=wire_emit(edit dst:, at: p, s: b"\\t")
+		else if x==10: p=wire_emit(edit dst:, at: p, s: b"\\n")
+		else if x==13: p=wire_emit(edit dst:, at: p, s: b"\\r")
+		else if wire_escape(x):
+			p=wire_emit(edit dst:, at: p, s: b"\\u{")
+			var shift: u32=20
+			while shift>0 and (x>>shift)==0: shift-=4
+			for j in 0..<6:
+				if p>=dst.len: return dst.len
+				dst[p]=digits[(x>>shift)&15]
+				p+=1
+				if shift==0: break
+				shift-=4
+			p=wire_emit(edit dst:, at: p, s: b"}")
+		else:
+			p=wire_emit(edit dst:, at: p, s: s.tail(i).take(end-i))
+		i=end
+	return wire_emit(edit dst:, at: p, s: b"\"")

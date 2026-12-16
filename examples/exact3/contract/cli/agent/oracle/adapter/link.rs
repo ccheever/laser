@@ -18,4 +18,10 @@ mod routes;
 #[path="abi/agent_manifest.rs"]
 mod agent_manifest;
 pub use routes::cli_manifest_start;
-pub use agent_manifest::{cli_prepare_face,cli_append_tool,cli_manifest_finish};
+pub use agent_manifest::{cli_prepare_face,cli_manifest_finish};
+#[path="abi/commit.rs"]
+mod commit;
+pub use commit::cli_commit_tool;
+#[path="abi/web_rows.rs"]
+mod web_rows;
+pub use web_rows::cli_web_rows;

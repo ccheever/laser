@@ -84,6 +84,10 @@ def assemble(groups, order):
         working.add(key)
         body = []
         lines = re.sub(r'^(  )+', lambda m: '\t' * (len(m[0]) // 2), data.decode(), flags=re.M)
+        # The snapshot session is private. Keep the public CeProjection
+        # row from types.lsrk available to every group in the same graph.
+        if relative == 'snapshot/mount.lsrk':
+            lines = lines.replace('owner CeProjection:', 'owner CeSnapshotMount:')
         for line in lines.splitlines():
             match = re.fullmatch(r'from "([^"]+)" import (.+)', line)
             if match:
@@ -239,9 +243,12 @@ def group_result(name, code, evidence):
 def group_checks(c, groups, result):
     for group in groups:
         name = group['group']
-        if name == 'paint' or not Path(name).is_dir():
+        if not Path(name).is_dir():
             continue
         tests = Path(name) / 'check.sh'
+        if name == 'paint' and not tests.exists() and not Path('paint/coverage.csv').exists():
+            # Until the standalone handoff lands, check.py drives paint directly.
+            continue
         if not tests.is_file():
             result[name] = dict(passed=False, error='check.sh absent')
             continue

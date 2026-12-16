@@ -1,0 +1,294 @@
+from "types.lsrk" import AtSpan, AtSettings, AtInputs
+from "shared/cargo_metadata.lsrk" import AtCargoRange, AtCargoMetadata, at_cargo_range, at_metadata_new, at_metadata_include, at_metadata_publish, at_metadata_member
+from "shared/cargo_package.lsrk" import AtCargoPackage, at_cargo_package_new, at_cargo_package_append, at_cargo_package_local, at_cargo_package_find
+from "shared/cargo_target.lsrk" import AtCargoTarget, at_cargo_target_new, at_cargo_target_append, at_cargo_target_kind, at_cargo_target_probe, at_cargo_target_normalize
+from "shared/cargo_resolve.lsrk" import AtCargoResolve, at_cargo_resolve_new, at_cargo_resolve_add, at_cargo_resolve_publish, at_cargo_resolve_node
+from "shared/cargo_node.lsrk" import AtCargoNode, at_cargo_node_new, at_cargo_node_append, at_cargo_node_find
+from "shared/cargo_dependency.lsrk" import AtCargoDependency, at_cargo_dependency_new, at_cargo_dependency_append
+from "shared/cargo_kind.lsrk" import AtCargoKind, at_cargo_kind_new, at_cargo_kind_append, at_cargo_kind_used, at_cargo_kinds_used
+from "shared/input_names.lsrk" import AtInputName, at_input_name_new, at_input_name_put, at_input_name_find
+from "shared/archive_inputs.lsrk" import AtArchiveInputs, at_archive_inputs_new, at_archive_inputs_scope, at_archive_inputs_publish
+from "shared/covered_inputs.lsrk" import AtCoveredInput, at_covered_new, at_covered_include, at_covered_find, at_covered_matches
+from "shared/target_inputs.lsrk" import AtTargetInputs, at_target_inputs_new, at_target_inputs_publish, at_target_inputs_find
+from "shared/library_directories.lsrk" import AtLibraryDirectory, at_library_directory_capture, at_library_directory_find, at_library_directory_same
+from "shared/settings.lsrk" import at_settings_new, at_settings_bypass, at_settings_publish
+from "shared/input_rows.lsrk" import at_inputs_new
+from "shared/dispatcher.lsrk" import AtDispatcher, at_dispatcher_new, at_dispatcher_executable, at_dispatcher_publish, at_dispatcher_options
+from "shared/file_state.lsrk" import AtFileState, at_file_state_new, at_file_state_digest
+from "shared/snapshot_rows.lsrk" import AtWatchedInput
+from "shared/snapshot_files.lsrk" import at_snapshot_capture, at_snapshot_observation
+
+// A probe result of one requests the two realpath observations. MAX
+// represents a failed canonicalization, even when both paths fail.
+@export_abi
+pub fn at_catalogue_normalize(probe: bool, original, normalized, left, right: u32) -> bool:
+	if original==4294967295 or normalized==4294967295: return false
+	var row=at_cargo_target_new(kind: at_cargo_range(first: 0,count: 0),src_path: original)
+	if probe: return at_cargo_target_probe(target: row,normalized:)
+	return at_cargo_target_normalize(edit target: row,normalized:,original_real: left,normalized_real: right)
+
+// Input identifiers share a string table, including the exact dev ID.
+// Resolve and member ranges are job-local. Output columns preserve the
+// full order for framing and the last node for each graph ID.
+@export_abi
+pub fn at_catalogue_metadata(dev: u32, packages: Slice[AtCargoPackage], targets: Slice[AtCargoTarget], members: Slice[u32], nodes: Slice[AtCargoNode], deps: Slice[AtCargoDependency], kinds: Slice[AtCargoKind], roots: Slice[u32], text: Slice[u8], labels: Slice[AtSpan], edit package_flags, edit selected, edit schedule, edit frame: Slice[u8], edit root_slots, edit last, edit features, edit identities: Slice[u32]) -> bool:
+	facets fuel
+	if dev==4294967295 or package_flags.len!=packages.len or selected.len!=targets.len or schedule.len!=deps.len or frame.len!=kinds.len: return false
+	if roots.len!=root_slots.len or nodes.len!=last.len or features.len!=labels.len: return false
+	var bytes: Arena[u8]=arena_new(0)
+	for i in 0..<text.len:
+		if not bytes.push(text[i]): return false
+	for i in 0..<labels.len:
+		let span=labels[i]
+		if span.start>text.len or span.length>text.len-span.start: return false
+	if not at_ci_targets(targets:,labels:,text:,edit selected:): return false
+	if not at_ci_dependencies(dev:,kinds:,deps:,edit schedule:,edit frame:): return false
+	var ps: Arena[AtCargoPackage]=arena_new(0)
+	for i in 0..<packages.len:
+		let p=packages[i]
+		if p.id==4294967295: return false
+		let pkg=at_cargo_package_new(id: p.id,name: p.name,version: p.version,source: p.source,manifest_path: p.manifest_path,targets: p.targets)
+		if not at_cargo_package_append(edit rows: ps,row: pkg,targets: targets.len): return false
+	var ns: Arena[AtCargoNode]=arena_new(0)
+	var resolve=at_cargo_resolve_new(first: 0)
+	for i in 0..<nodes.len:
+		let n=nodes[i]
+		if n.id==4294967295: return false
+		let row=at_cargo_node_new(id: n.id,deps: n.deps,features: n.features)
+		if not at_cargo_node_append(edit rows: ns,row:,deps: deps.len,features: labels.len): return false
+		if not at_cargo_resolve_add(edit resolve:,node: i): return false
+	var rs: Arena[AtCargoResolve]=arena_new(0)
+	if not at_cargo_resolve_publish(edit rows: rs,resolve:,nodes: ns.len): return false
+	var ids: Arena[u32]=arena_new(0)
+	var m=at_metadata_new(packages: at_cargo_range(first: 0,count: ps.len),resolve: 0,first_member: 0)
+	for i in 0..<members.len:
+		if members[i]==4294967295: return false
+		if not at_metadata_include(edit metadata: m,edit members: ids,id: members[i]): return false
+	var jobs: Arena[AtCargoMetadata]=arena_new(0)
+	if not at_metadata_publish(edit rows: jobs,metadata: m,packages: ps.len,resolves: rs.len,members: ids.len): return false
+	let job=jobs.at(0)
+	if not at_ci_identities(rows: ps,scope: job.packages,nodes:,deps:,edit identities:): return false
+	for i in 0..<packages.len:
+		let p=ps.at(i)
+		var flags: u8=0
+		if at_cargo_package_local(row: p): flags=1
+		if at_metadata_member(metadata: job,members: ids,id: p.id): flags=flags|2
+		package_flags[i]=flags
+	for i in 0..<roots.len:
+		if roots[i]==4294967295: return false
+		root_slots[i]=at_cargo_package_find(rows: ps,packages: job.packages,key: roots[i],by_name: true)
+	for i in 0..<nodes.len:
+		let graph=rs.at(job.resolve)
+		let slot=at_cargo_resolve_node(resolve: graph,nodes: ns.len,index: i)
+		if slot>=ns.len: return false
+		let n=ns.at(slot)
+		last[i]=at_cargo_node_find(rows: ns,nodes: graph.nodes,id: n.id)
+		if not at_ci_features(n:,labels:,bytes:,edit features:): return false
+	return true
+
+// Every use of a Cargo ID addresses the same hash slot, including
+// aliases and repeated packages. Missing IDs must remain unresolved
+// until the caller knows whether the archive uses that edge.
+fn at_ci_identities(rows: Arena[AtCargoPackage], scope: AtCargoRange, nodes: Slice[AtCargoNode], deps: Slice[AtCargoDependency], edit identities: Slice[u32]) -> bool:
+	facets fuel
+	if rows.len>identities.len or nodes.len>identities.len-rows.len: return false
+	let start=rows.len+nodes.len
+	if deps.len!=identities.len-start: return false
+	for i in 0..<rows.len:
+		identities[i]=at_cargo_package_find(rows:,packages: scope,key: rows.at(i).id,by_name: false)
+	for i in 0..<nodes.len:
+		identities[rows.len+i]=at_cargo_package_find(rows:,packages: scope,key: nodes[i].id,by_name: false)
+	for i in 0..<deps.len:
+		identities[start+i]=at_cargo_package_find(rows:,packages: scope,key: deps[i].pkg,by_name: false)
+	return true
+
+fn at_ci_features(n: AtCargoNode, labels: Slice[AtSpan], bytes: Arena[u8], edit features: Slice[u32]) -> bool:
+	facets fuel
+	var sorted: Arena[AtInputName]=arena_new(0)
+	for j in 0..<n.features.count:
+		let k=n.features.first+j
+		let name=at_input_name_new(key: labels[k],value: k)
+		if not at_input_name_put(edit rows: sorted,bytes:,entry: name,values: labels.len): return false
+		features[k]=4294967295
+	for j in 0..<sorted.len: features[n.features.first+j]=sorted.at(j).value
+	return true
+
+// Keys are byte spans. Payloads are stable indices even if their
+// underlying digests are equal. Reborrow only during a lookup.
+fn at_ci_names(raw: Slice[u8], keys: Slice[AtSpan], edit data: Arena[u8], edit names: Arena[AtInputName]) -> bool:
+	facets fuel
+	for i in 0..<raw.len:
+		if not data.push(raw[i]): return false
+	for i in 0..<keys.len:
+		let entry=at_input_name_new(key: keys[i],value: i)
+		if not at_input_name_put(edit rows: names,bytes: data,entry:,values: keys.len): return false
+	return true
+
+@export_abi
+pub fn at_catalogue_archive_slot(raw: Slice[u8], keys: Slice[AtSpan], rows: Slice[AtArchiveInputs], paths: Slice[u32], roots, watch, query: u32, edit result: Slice[AtArchiveInputs]) -> bool:
+	facets fuel
+	if result.len!=1 or rows.len!=keys.len or paths.len!=keys.len or query>raw.len: return false
+	var names: Arena[AtInputName]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	if not at_ci_names(raw:,keys:,edit data:,edit names:): return false
+	var archives: Arena[AtArchiveInputs]=arena_new(0)
+	for i in 0..<rows.len:
+		let r=rows[i]
+		var a=at_archive_inputs_new(hash: i,roots: r.roots,watch: r.watch)
+		if not at_archive_inputs_scope(edit row: a,paths: paths[i],listing: r.listing): return false
+		if not at_archive_inputs_publish(edit rows: archives,row: a,roots:,watch:,listings: rows.len): return false
+	let slot=at_input_name_find(rows: names,bytes: data,key: AtSpan(start: query,length: raw.len-query))
+	if slot>=archives.len: return false
+	result[0]=archives.at(slot)
+	return true
+
+@export_abi
+pub fn at_catalogue_target_slot(raw: Slice[u8], keys: Slice[AtSpan], ids: Slice[u32], host, query: u32, edit result: Slice[AtTargetInputs]) -> bool:
+	facets fuel
+	if result.len!=1 or ids.len!=keys.len or query>raw.len or host==4294967295: return false
+	var names: Arena[AtInputName]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	for i in 0..<raw.len:
+		if not data.push(raw[i]): return false
+	var rows: Arena[AtTargetInputs]=arena_new(0)
+	for i in 0..<keys.len:
+		let key=keys[i]
+		if key.start>raw.len or key.length>raw.len-key.start or ids[i]==4294967295: return false
+		let row=at_target_inputs_new(target: ids[i],host:,common: 0,hash: i+1,directory: i)
+		if not at_target_inputs_publish(edit rows:,edit names:,bytes: data,key:,row:): return false
+	let slot=at_target_inputs_find(names:,bytes: data,key: AtSpan(start: query,length: raw.len-query))
+	if slot>=rows.len: return false
+	result[0]=rows.at(slot)
+	return true
+
+// Directory values are stable full path IDs. Retain sorted IDs and
+// compare against the next listing in the same identity space.
+@export_abi
+pub fn at_catalogue_directory(path: u32, raw: Slice[u8], keys: Slice[AtSpan], ids, prior: Slice[u32], compare: bool, edit order: Slice[u32]) -> i64:
+	facets fuel
+	if path==4294967295 or ids.len!=keys.len or order.len<keys.len: return -1
+	var names: Arena[AtInputName]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	for i in 0..<raw.len:
+		if not data.push(raw[i]): return -1
+	for i in 0..<keys.len:
+		if ids[i]==4294967295: return -1
+		let entry=at_input_name_new(key: keys[i],value: ids[i])
+		if not at_input_name_put(edit rows: names,bytes: data,entry:,values: 4294967295): return -1
+	var rows: Arena[AtLibraryDirectory]=arena_new(0)
+	var files: Arena[u32]=arena_new(0)
+	if not at_library_directory_capture(edit rows:,edit files:,path:,names:): return -1
+	let slot=at_library_directory_find(rows:,path:)
+	if slot>=rows.len: return -1
+	if compare:
+		var old: Arena[u32]=arena_new(0)
+		for i in 0..<prior.len:
+			if not old.push(prior[i]): return -1
+		if prior.len!=files.len or not at_library_directory_same(row: rows.at(slot),files: old,names:): return -2
+	for i in 0..<files.len: order[i]=files.at(i)
+	return as_i64(files.len)
+
+// One path bucket per interned path. Absent tracked paths contribute
+// watches, but the presence guard still applies to coverage.
+@export_abi
+pub fn at_catalogue_edges(path: u32, groups, package: Slice[u32], present: bool, edit edges: Slice[AtCoveredInput]) -> i64:
+	facets fuel
+	if path==4294967295 or edges.len<groups.len: return -1
+	var rows: Arena[AtCoveredInput]=arena_new(0)
+	for i in 0..<groups.len:
+		if groups[i]==4294967295: return -1
+		let edge=at_covered_new(path:,root: groups[i])
+		if not at_covered_include(edit rows:,edge:): return -1
+	if at_covered_find(rows:,path:,root: 4294967295)==4294967295: return 0
+	var roots: Arena[u32]=arena_new(0)
+	for i in 0..<package.len:
+		if not roots.push(package[i]): return -1
+	for i in 0..<rows.len: edges[i]=rows.at(i)
+	let range=at_cargo_range(first: 0,count: roots.len)
+	var n=as_i64(rows.len)
+	if at_covered_matches(rows:,path:,present:,roots:,package: range): n+=4294967296
+	return n
+
+@export_abi
+pub fn at_catalogue_stat(path: u32, stat, digest: Slice[u64], edit words: Slice[u64]) -> i64:
+	facets fuel
+	if path==4294967295 or (stat.len!=11 and stat.len!=0): return -1
+	if digest.len!=0 and (stat.len==0 or digest.len!=4): return -1
+	var row=at_file_state_new(dev: 0,ino: 0,changed: 0,changed_ns: 0,modified: 0,modified_ns: 0,size: 0,link_dev: 0,link_ino: 0,link_changed: 0,link_changed_ns: 0)
+	if stat.len==11:
+		row=at_file_state_new(dev: stat[0],ino: stat[1],changed: stat[2],changed_ns: stat[3],modified: stat[4],modified_ns: stat[5],size: stat[6],link_dev: stat[7],link_ino: stat[8],link_changed: stat[9],link_changed_ns: stat[10])
+		if digest.len==4: at_file_state_digest(edit row:,a: digest[0],b: digest[1],c: digest[2],d: digest[3])
+	var files: Arena[AtWatchedInput]=arena_new(0)
+	var states: Arena[AtFileState]=arena_new(0)
+	if not at_snapshot_capture(edit files:,edit states:,path:,present: stat.len!=0,row:): return -1
+	return at_snapshot_observation(files:,states:,path:,edit words:)
+
+@export_abi
+pub fn at_catalogue_options(guard, executable, parent, target, home: u32) -> u32:
+	facets fuel
+	var rows: Arena[AtDispatcher]=arena_new(0)
+	if guard!=4294967295:
+		var row=at_dispatcher_new(target: guard)
+		if not at_dispatcher_executable(edit row:,executable:,parent:): return 4294967295
+		if not at_dispatcher_publish(edit rows:,row:): return 4294967295
+	return at_dispatcher_options(rows:,slot: 0,target:,home:)
+
+@export_abi
+pub fn at_catalogue_settings(reasons: Slice[u32], publish: bool, edit dst: Slice[AtSettings]) -> bool:
+	facets fuel
+	if dst.len!=1: return false
+	var row=at_settings_new(wrapper: 0,sysroot: 0,host: 0)
+	for i in 0..<reasons.len:
+		if reasons[i]==4294967295: return false
+		if at_settings_bypass(edit row:,reason: reasons[i]): break
+	if publish:
+		var rows: Arena[AtSettings]=arena_new(0)
+		return at_ci_publish_settings(row:,edit rows:,edit dst:)
+	dst[0]=row
+	return true
+
+fn at_ci_publish_settings(row: AtSettings, edit rows: Arena[AtSettings], edit dst: Slice[AtSettings]) -> bool:
+	facets fuel
+	requires dst.len==1
+	let slot=rows.len
+	if not at_settings_publish(edit rows:,row:,hash: 0): return false
+	dst[0]=rows.at(slot)
+	return true
+
+@export_abi
+pub fn at_catalogue_discover(settings: Slice[AtSettings], edit dst: Slice[AtInputs]) -> bool:
+	if dst.len!=1 or settings.len!=1 or settings[0].hash==4294967295: return false
+	dst[0]=at_inputs_new(settings: settings[0],snapshot: 0,loader: 0,packages: 0,covered: 0,common_files: 0,shared_watch: 0,exempt: 0,targets: 0,source_roots: 0,source_owners: 0)
+	return true
+
+fn at_ci_targets(targets: Slice[AtCargoTarget], labels: Slice[AtSpan], text: Slice[u8], edit selected: Slice[u8]) -> bool:
+	facets fuel
+	var ts: Arena[AtCargoTarget]=arena_new(0)
+	for i in 0..<targets.len:
+		let t=targets[i]
+		if t.src_path==4294967295: return false
+		let target=at_cargo_target_new(kind: t.kind,src_path: t.src_path)
+		if not at_cargo_target_append(edit rows: ts,target:,kinds: labels.len): return false
+		selected[i]=0
+		for j in 0..<target.kind.count:
+			let label=labels[target.kind.first+j]
+			if at_cargo_target_kind(kind: text.tail(label.start).take(label.length)): selected[i]=1
+	return true
+
+fn at_ci_dependencies(dev: u32, kinds: Slice[AtCargoKind], deps: Slice[AtCargoDependency], edit schedule, edit frame: Slice[u8]) -> bool:
+	facets fuel
+	var ks: Arena[AtCargoKind]=arena_new(0)
+	for i in 0..<kinds.len:
+		let k=at_cargo_kind_new(kind: kinds[i].kind,target: kinds[i].target)
+		if not at_cargo_kind_append(edit rows: ks,row: k): return false
+		frame[i]=0
+		if at_cargo_kind_used(row: k,dev:): frame[i]=1
+	var ds: Arena[AtCargoDependency]=arena_new(0)
+	for i in 0..<deps.len:
+		let d=deps[i]
+		if d.name==4294967295 or d.pkg==4294967295: return false
+		let edge=at_cargo_dependency_new(name: d.name,pkg: d.pkg,dep_kinds: d.dep_kinds)
+		if not at_cargo_dependency_append(edit rows: ds,row: edge,kinds: ks.len): return false
+		schedule[i]=0
+		if at_cargo_kinds_used(rows: ks,kinds: edge.dep_kinds,dev:): schedule[i]=1
+	return true

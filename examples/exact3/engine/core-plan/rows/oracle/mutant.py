@@ -9,10 +9,31 @@ def literal(values,width=1):
 def main(name,seed=None):
     with tempfile.TemporaryDirectory(dir=os.environ['CARGO_TARGET_DIR']) as d:
         path=Path(d)
+        import owners
+        if name in owners.units:return owners.probe(path,name,seed)
         s=source()
         if name in ['index','readers','roots','owner']:
             tests=maps.suite(literal)
             s=s[:s.index('record CpRowsChain:')]+s[s.index('record CoreColumnRead:'):s.index('// Plan the transfer')]
+        elif any(name==helper for _,_,helper in owners.units.values()):
+            _,types,helper=next(unit for unit in owners.units.values() if unit[2]==name)
+            s=Path(types+'.lsrk').read_text()+'\n'+owners.inline(Path(helper+'.lsrk').read_text())
+            tests=Path('oracle',name+'.lsrk').read_text()
+        elif name=='page_views':
+            s=s[:s.index('record CpRowsChain:')]+''.join(Path(p).read_text() for p in ['vendor/data/projection.lsrk','vendor/regions/delivered.lsrk','append.lsrk','page_views.lsrk'])
+            tests=Path('oracle/page_views.lsrk').read_text()
+        elif name=='key':
+            s=s[:s.index('record CpRowsChain:')]+Path('key.lsrk').read_text()
+            tests=Path('oracle/key.lsrk').read_text()
+        elif name=='moves':
+            s=Path('runs.lsrk').read_text()+Path('install.lsrk').read_text()+Path('moves.lsrk').read_text()
+            tests=Path('oracle/moves.lsrk').read_text()
+        elif name=='grouping':
+            s=s[:s.index('record CpRowsChain:')]+s[s.index('fn cp_rows_pair'):s.index('fn cp_rows_blank')]+Path('remade.lsrk').read_text()+Path('site_types.lsrk').read_text()+owners.inline(Path('grouping.lsrk').read_text())
+            tests=Path('oracle/grouping.lsrk').read_text()
+        elif name=='sequence':
+            s=Path('runs.lsrk').read_text()+Path('sequence.lsrk').read_text()
+            tests=Path('oracle/sequence.lsrk').read_text()
         elif name=='walk':
             s=s[:s.index('record CpRowsChain:')]+Path('walk.lsrk').read_text()
             tests=Path('oracle/walk.lsrk').read_text()
@@ -20,6 +41,7 @@ def main(name,seed=None):
             tests=trace.suite(literal,name)
             spec=Path('oracle/decisions.lsrk').read_text()
             tests+=re.search(r'pub fn test_cp_rows_'+name+r'\(.*?(?=\npub fn|\Z)',spec,re.S)[0]
+            if name=="runs":tests+=Path("oracle/run_edges.lsrk").read_text()
             base=s[:s.index('record CpRowsChain:')]
             if name=='append':
                 s=base+'\n'.join(Path(p).read_text() for p in ['vendor/data/projection.lsrk','vendor/regions/delivered.lsrk','append.lsrk'])
@@ -44,6 +66,15 @@ def main(name,seed=None):
 
 
 seeds={
+    'page_views':('if action==1: return 2','if action==1: return 3'),
+    'key':('bits: true)==1','bits: false)==1'),
+    'patch':('if found!=0: return found','if found==0: return found'),
+    'patch_store':('if end<start','if end>start'),
+    'moves':('if a!=b: positions','if a==b: positions'),
+    'grouping':('if j!=i and candidate.name==prev:', 'if j!=i and candidate.name!=prev:'),
+    'sequence':('visits[3*i+1]=i','visits[3*i+1]=0'),
+    'payload':('return meta.key','return meta.body'),
+    'retained':('before>meta.body','before>=meta.body'),
     'roots':('root.epoch=slot.epoch+1','root.epoch=slot.epoch+2'),
     'readers':('if skip<size:', 'if skip<=size:'),
     'index':('return last.value','return last.value+1'),
@@ -62,7 +93,7 @@ def check(entries):
             main(name,pair)
         except subprocess.CalledProcessError as e:
             # Compile errors and timeouts cannot count as runtime detections.
-            assert e.cmd[0] in ('./audit','node'),e
+            assert e.cmd[0] in ('./audit','node') or e.cmd[0].endswith('_checks'),e
             assert b'panicked' in e.stderr or b'Error: laser_test_cp_rows' in e.stderr,e.stderr
             row=dict(command='python3 -B oracle/mutant.py '+name+' seed',
                      exit=e.returncode,mutation=list(pair),refused=True)

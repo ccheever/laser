@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/web.lsrk	67	1	session==0	true	refused	4	if session==0: return ce_web_fail(edit job:,error:1,detail:diagnostic)
+shared/web.lsrk	67	1	session==0	false	refused	4	if session==0: return ce_web_fail(edit job:,error:1,detail:diagnostic)
+shared/web.lsrk	77	1	==	!=	refused	4	requires job.phase==2 or job.phase==3
+shared/web.lsrk	78	1	and	or	refused	6	requires job.first<=job.end and job.end<=work.len
+shared/web.lsrk	78	1	<=	<	refused	4	requires job.first<=job.end and job.end<=work.len
+shared/web.lsrk	79	1	==	!=	refused	4	if job.phase==2:
+shared/web.lsrk	81	1	job.first==job.end	true	refused	5	if job.first==job.end:
+shared/web.lsrk	81	1	==	!=	refused	3	if job.first==job.end:
+shared/web.lsrk	87	1	job.first==job.end	false	refused	4	if job.first==job.end:
+shared/web.lsrk	87	1	==	!=	refused	3	if job.first==job.end:
+shared/web.lsrk	91	1	==	!=	refused	4	if item.get==1 and item.body_len==0:
+shared/web.lsrk	91	1	==	!=	refused	4	if item.get==1 and item.body_len==0:
+shared/web.lsrk	92	1	<	<=	refused	1	for i in 0..<replies.len:
+shared/web.lsrk	94	1	row.url!=item.url	false	refused	4	if row.url!=item.url: continue
+shared/web.lsrk	95	1	row.answered!=0	true	refused	4	if row.answered!=0: return ce_web_fail(edit job:,error:3,detail:item.url)
+shared/web.lsrk	95	1	row.answered!=0	false	refused	5	if row.answered!=0: return ce_web_fail(edit job:,error:3,detail:item.url)
+shared/web.lsrk	108	1	failures!=0	false	refused	4	if failures!=0: return ce_web_fail(edit job:,error:5,detail:failures)
+shared/web.lsrk	108	1	!=	==	refused	5	if failures!=0: return ce_web_fail(edit job:,error:5,detail:failures)
+shared/web.lsrk	117	1	job.slot<codes.len	false	refused	5	while job.slot<codes.len:
+shared/web.lsrk	131	1	!=	==	refused	4	if router_plus!=0:
+shared/web.lsrk	131	1	router_plus!=0	true	refused	4	if router_plus!=0:
+shared/web.lsrk	131	1	router_plus!=0	false	refused	4	if router_plus!=0:
+shared/web.lsrk	140	1	==	!=	refused	4	requires (job.phase==8 and job.slot<codes.len) or ((job.phase==6 or job.phase==7) and job.router>0 and job.router<=codes.len)
+shared/web.lsrk	140	1	and	or	refused	5	requires (job.phase==8 and job.slot<codes.len) or ((job.phase==6 or job.phase==7) and job.router>0 and job.router<=codes.len)
+shared/web.lsrk	141	1	job.phase==8	true	refused	3	if job.phase==8:
+shared/web.lsrk	142	1	value!=0	true	refused	4	if value!=0: values[job.slot]=value
+shared/web.lsrk	145	1	==	!=	refused	4	if value==0:
+shared/web.lsrk	155	1	<=	<	refused	4	requires job.phase==5 and row.parent<=views.len
+shared/web.lsrk	155	1	==	!=	refused	4	requires job.phase==5 and row.parent<=views.len
+shared/web.lsrk	160	1	and	or	refused	6	requires id>0 and id<=views.len
+shared/web.lsrk	161	1	!=	==	refused	4	if job.phase!=5 or row.parent!=views.at(id-1).parent: return false
+shared/web.lsrk	166	1	==	!=	refused	4	requires job.phase==5 and job.plan==builder.plan
+shared/web.lsrk	166	1	==	!=	refused	4	requires job.phase==5 and job.plan==builder.plan
+shared/web.lsrk	168	1	==	!=	refused	4	if id==0: return ce_web_fail(edit job:,error:8,detail:diagnostic)
+shared/web.lsrk	174	1	>	>=	refused	7	requires job.phase==9 and job.snapshot>0 and job.snapshot<=snapshots.len
+shared/web.lsrk	183	1	views.at(i).parent==parent	true	refused	4	if views.at(i).parent==parent: return i+1
+shared/web.lsrk	187	1	and	or	refused	7	requires job.phase==9 and id>0 and id<=views.len
+shared/web.lsrk	187	1	and	or	refused	7	requires job.phase==9 and id>0 and id<=views.len
+shared/web.lsrk	187	1	<=	<	refused	6	requires job.phase==9 and id>0 and id<=views.len
+shared/web.lsrk	192	1	<=	<	refused	4	requires job.phase==9 and job.snapshot>0 and job.snapshot<=snapshots.len

@@ -1,0 +1,108 @@
+// Dispatch the fourteen native methods. Every nonzero return is an
+// operation on this invocation's argument, root or event slots. The
+// stack frame survives a synchronous call into JS. The session does
+// not stay borrowed while the host executes a command.
+fn tui_dispatch_start(op: u32) -> u32:
+	if op==1: return 1
+	if op==2 or op==3 or op==5: return 20
+	if op==4: return 35
+	if op==6: return 40
+	if op==7 or op==8: return 51
+	if op==9: return 36
+	if op==10: return 70
+	if op==11: return 71
+	if op==12: return 43
+	if op==13: return 80
+	if op==14: return 50
+	return 0
+
+// 1 root both functions and coerce the key. 2 inspect the state bag.
+// 3 initialize, 4 migrate, 5 store, 6 replace, 7 reload, 8 pop, 9 error.
+// A migration returns the value reread after assignment, including
+// when the VM refused the replacement. Failed initialization propagates.
+fn tui_state_next(last,answer: u32) -> u32:
+	if last==1:
+		if answer==0: return 8
+		return 2
+	if last==2:
+		if answer==0: return 9
+		if answer==1: return 3
+		if answer==3: return 4
+		return 8
+	if last==3:
+		if answer==0: return 8
+		return 5
+	if last==4:
+		if answer==0: return 8
+		return 6
+	if last==6: return 7
+	if last==5 or last==7 or last==9: return 8
+	return 0
+
+// 20 validate the callback. 21..23 ask the session whether to
+// retain it, invoke now, or give back an inert unsubscribe function.
+fn tui_listener_next(op,last,answer: u32,index: f64) -> u32:
+	if last==20:
+		if op==2: return 21
+		if op==3: return 22
+		return 23
+	if last==21:
+		if answer==3: return 24
+		return 25
+	if last==22 and answer==2: return 26
+	if last==23:
+		if answer==0: return 29
+		return 27
+	if last==27: return 28
+	if last==36 and index>=0.0: return 37
+	return 0
+
+// Only send after the local status projection was edited. A failed
+// channel send still wakes the recipient, exactly as a successful send.
+fn tui_event_next(op,last,answer: u32) -> u32:
+	if last==40 and answer==14: return 41
+	if last==41: return 42
+	if last==42 or last==47: return 48
+	if last==43: return 44
+	if last==44: return 45
+	if last==45 and answer==15: return 46
+	if last==46: return 47
+	if last==50: return 51
+	if last==51:
+		if op==7: return 52
+		if op==8: return 53
+		return 54
+	// Pin the promise before enqueue. A disabled session settles the
+	// promise locally. The session returns 10 + kind, or 4 if disabled.
+	if last==52 or last==53 or last==54:
+		if answer==4: return 55
+		return 56
+	if last==56:
+		if answer==12: return 57
+		if answer==13: return 58
+		return 59
+	if last==57 or last==58 or last==59: return 60
+	if last==55 or last==60: return 61
+	return 0
+
+@export_abi
+pub fn tui_dispatch(op,last,answer: u32,index: f64) -> u32:
+	if last==0: return tui_dispatch_start(op)
+	if last<10: return tui_state_next(last:,answer:)
+	if last<40: return tui_listener_next(op:,last:,answer:,index:)
+	if last<70: return tui_event_next(op:,last:,answer:)
+	// Timer selection and the staging decision are captured before
+	// the external call. Keep the ID only when the stage requested it.
+	if last==70 or last==71:
+		if answer==0: return 72
+		return 73
+	if last==73 and answer==2: return 74
+	if last==80:
+		if answer!=0: return 81
+		return 82
+	if last==81: return 82
+	if last==82 or last==84: return 83
+	if last==83:
+		if answer!=0: return 84
+		return 85
+	return 0

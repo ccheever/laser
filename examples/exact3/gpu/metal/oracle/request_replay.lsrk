@@ -1,0 +1,36 @@
+from "requests.lsrk" import gm_clock_request, gm_buffer_requests, gm_pass_requests
+
+fn gm_request_trace(row: Slice[u8]) -> bool:
+	facets fuel
+	var packet: FixedArray[u64,14]=fixed_new()
+	for i in 0..<14:
+		packet[i]=0x123456789abcdef
+	let task=row.read_u64_le(0)
+	let a=row.read_u64_le(8)
+	let b=row.read_u64_le(16)
+	var n:u32=0
+	if task==1:
+		n=gm_clock_request(edit packet: packet.as_mut_slice())
+	else if task==2:
+		n=gm_buffer_requests(edit packet: packet.as_mut_slice(),samples: a)
+	else:
+		n=gm_pass_requests(edit packet: packet.as_mut_slice(),start: a,end: b,disabled: 0xffffffffffffffff)
+	if row.len!=24+8*n: return false
+	for i in 0..<14:
+		if i<n:
+			if packet[i]!=row.read_u64_le(24+8*i): return false
+		else if packet[i]!=0x123456789abcdef: return false
+	return true
+
+pub fn test_gm_exact_clock_request() -> bool:
+	var clock: FixedArray[u64,3]=fixed_new()
+	return gm_clock_request(edit packet: clock.as_mut_slice())==3
+
+pub fn test_gm_exact_buffer_requests() -> bool:
+	var setup: FixedArray[u64,10]=fixed_new()
+	return gm_buffer_requests(edit packet: setup.as_mut_slice(),samples: 4096)==10
+
+pub fn test_gm_alternate_disabled() -> bool:
+	var bind: FixedArray[u64,14]=fixed_new()
+	if gm_pass_requests(edit packet: bind.as_mut_slice(),start: 13,end: 19,disabled: 33)!=14: return false
+	return bind[7]==13 and bind[9]==33 and bind[11]==33 and bind[13]==19

@@ -13,3 +13,14 @@ def audit(source):
                 assert arg=='b',line
     assert 'Slice[i64]' not in source
     return source
+
+def parity(run,laser,program,expected):
+    import json
+    result=json.loads(run(laser,'test',program,'--json','--native-timeout-ms','3600000'))
+    assert result['test_report_version']==2 and result['ok'] and result['entry_errors']==0
+    entry,=result['entries']
+    assert entry['path']==str(program) and entry['status']=='complete'
+    assert all(t['status']=='passed' for t in entry['tests'])
+    assert result['passed']==len(entry['tests'])==expected>0 and result['failed']==0
+    print(program.name,result['passed'],'passed',result['arms'],flush=True)
+    return result['passed']

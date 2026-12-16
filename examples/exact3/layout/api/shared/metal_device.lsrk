@@ -1,0 +1,219 @@
+// Borrow the GPU device owner's decoded native preflight image, after
+// gd_step succeeds and before the next mutation. References are u32
+// offsets in this same image. Never retain one across a commit or cancel.
+pub record LaMetalHandle:
+	index: u32
+	generation: u32
+
+pub record LaMetalSpan:
+	offset: u32
+	length: u32
+
+pub record LaMetalBinding:
+	binding: u32
+	resource: u32
+	handle: LaMetalHandle
+	offset: u64
+	size: u64
+
+pub record LaMetalVertex:
+	stride: u64
+	step: u32
+	attributes: u32
+
+// kind is the original device command discriminant. Non-applicable
+// fields are zero. Optional index format has an independent presence
+// bit because Uint16 is zero. The same applies to the fragment entry.
+pub record LaMetalDeviceRow:
+	kind: u32
+	handle: LaMetalHandle
+	layout: LaMetalHandle
+	shader: LaMetalHandle
+	entry: LaMetalSpan
+	fragment: LaMetalSpan
+	has_fragment: bool
+	vertices: u32
+	targets: u32
+	depth: u32
+	topology: u32
+	has_index: bool
+	index_format: u32
+	samples: u32
+	cull: u32
+	front: u32
+	width: u32
+	height: u32
+	format: u32
+	usage: u32
+	layers: u32
+	base_mip: u32
+	mip_count: u32
+	texture: LaMetalHandle
+	bindings: u32
+	reads: u32
+	pass_id: u32
+	offset: u64
+	size: u64
+
+pub fn la_metal_blank() -> LaMetalDeviceRow:
+	let h=LaMetalHandle(index: 0, generation: 0)
+	let r=LaMetalSpan(offset: 0, length: 0)
+	return LaMetalDeviceRow(kind: 0, handle: h, layout: h, shader: h, entry: r, fragment: r, has_fragment: false, vertices: 0, targets: 0, depth: 0, topology: 0, has_index: false, index_format: 0, samples: 0, cull: 0, front: 0, width: 0, height: 0, format: 0, usage: 0, layers: 0, base_mip: 0, mip_count: 0, texture: h, bindings: 0, reads: 0, pass_id: 0, offset: 0, size: 0)
+
+fn la_metal_range(w: Slice[u32], p,n: u32) -> bool:
+	return p>=128 and p<=w.len and n<=w.len-p
+
+fn la_metal_handle(w: Slice[u32], p: u32) -> LaMetalHandle:
+	return LaMetalHandle(index: w[p], generation: w[p+1])
+
+fn la_metal_span(w: Slice[u32], p: u32) -> LaMetalSpan:
+	return LaMetalSpan(offset: w[p], length: w[p+1])
+
+fn la_metal_pair(w: Slice[u32], p: u32) -> u64:
+	return as_u64(w[p])|(as_u64(w[p+1])<<32)
+
+fn la_metal_list(w: Slice[u32], p: u32) -> bool:
+	return la_metal_range(w:, p:, n: 1) and w[p]<=w.len-p-1
+
+fn la_metal_live(w: Slice[u32]) -> bool:
+	return w.len>=128 and w[0]>=128 and w[0]<=w.len and w[45]==1 and w[21]!=0 and w[15]==0
+
+// Use on a returned vector (including a validated gd_inspect result).
+// The owner decides the element type. Zero means no such element.
+pub fn la_metal_at(w: Slice[u32], vector,index: u32) -> u32:
+	if not la_metal_live(w): return 0
+	let data=w.take(w[0])
+	if not la_metal_list(w: data, p: vector) or index>=data[vector]: return 0
+	return data[vector+1+index]
+
+pub fn la_metal_binding(w: Slice[u32], vector,index: u32, edit row: LaMetalBinding) -> bool:
+	let at=la_metal_at(w:, vector:, index:)
+	if at==0: return false
+	let data=w.take(w[0])
+	if not la_metal_range(w: data, p: at, n: 2): return false
+	let r=data[at+1]
+	if not la_metal_range(w: data, p: r, n: 2) or data[r]>2 or not la_metal_range(w: data, p: data[r+1], n: 2): return false
+	var offset: u64=0
+	var size: u64=0
+	if data[r]==0:
+		if not la_metal_range(w: data, p: r, n: 4): return false
+		if not la_metal_range(w: data, p: data[r+2], n: 2) or not la_metal_range(w: data, p: data[r+3], n: 2): return false
+		offset=la_metal_pair(w: data, p: data[r+2])
+		size=la_metal_pair(w: data, p: data[r+3])
+	row=LaMetalBinding(binding: data[at], resource: data[r], handle: la_metal_handle(w: data, p: data[r+1]), offset:, size:)
+	return true
+
+pub fn la_metal_vertex(w: Slice[u32], vector,index: u32, edit row: LaMetalVertex) -> bool:
+	let at=la_metal_at(w:, vector:, index:)
+	if at==0: return false
+	let data=w.take(w[0])
+	if not la_metal_range(w: data, p: at, n: 3): return false
+	if not la_metal_range(w: data, p: data[at], n: 2) or not la_metal_list(w: data, p: data[at+2]): return false
+	row=LaMetalVertex(stride: la_metal_pair(w: data, p: data[at]), step: data[at+1], attributes: data[at+2])
+	return true
+
+fn la_metal_pipeline(w: Slice[u32], d: u32, edit row: LaMetalDeviceRow) -> bool:
+	if not la_metal_range(w:, p: d, n: 3): return false
+	if not la_metal_range(w:, p: w[d], n: 2) or not la_metal_range(w:, p: w[d+1], n: 2) or not la_metal_range(w:, p: w[d+2], n: 2): return false
+	row.layout=la_metal_handle(w:, p: w[d])
+	row.shader=la_metal_handle(w:, p: w[d+1])
+	row.entry=la_metal_span(w:, p: w[d+2])
+	if row.kind==31: return true
+	if not la_metal_range(w:, p: d, n: 12): return false
+	let frag=w[d+3]
+	if frag!=0:
+		if not la_metal_range(w:, p: frag, n: 1) or not la_metal_range(w:, p: w[frag], n: 2): return false
+		row.fragment=la_metal_span(w:, p: w[frag])
+		row.has_fragment=true
+	if not la_metal_list(w:, p: w[d+4]) or not la_metal_list(w:, p: w[d+5]): return false
+	row.vertices=w[d+4]
+	row.targets=w[d+5]
+	if w[d+6]!=0:
+		if not la_metal_range(w:, p: w[d+6], n: 1) or not la_metal_range(w:, p: w[w[d+6]], n: 6): return false
+		row.depth=w[w[d+6]]
+	row.topology=w[d+7]
+	if w[d+8]!=0:
+		if not la_metal_range(w:, p: w[d+8], n: 1): return false
+		row.has_index=true
+		row.index_format=w[w[d+8]]
+	row.samples=w[d+9]
+	row.cull=w[d+10]
+	row.front=w[d+11]
+	return true
+
+fn la_metal_project(w: Slice[u32], c: u32, edit row: LaMetalDeviceRow) -> bool:
+	if not la_metal_range(w:, p: c, n: 2): return false
+	let kind=w[c]
+	row.kind=kind
+	if kind==12:
+		let pass=w[c+1]
+		if not la_metal_range(w:, p: pass, n: 4): return false
+		if not la_metal_list(w:, p: w[pass]) or not la_metal_list(w:, p: w[pass+2]): return false
+		row.targets=w[pass]
+		if w[pass+1]!=0:
+			if not la_metal_range(w:, p: w[pass+1], n: 1) or not la_metal_range(w:, p: w[w[pass+1]], n: 3): return false
+			row.depth=w[w[pass+1]]
+		row.reads=w[pass+2]
+		row.pass_id=w[pass+3]
+		return true
+	if not la_metal_range(w:, p: c, n: 3) or not la_metal_range(w:, p: w[c+1], n: 2): return false
+	row.handle=la_metal_handle(w:, p: w[c+1])
+	let d=w[c+2]
+	if kind==8 or kind==31: return la_metal_pipeline(w:, d:, edit row:)
+	if kind==1 or kind==26:
+		if not la_metal_range(w:, p: d, n: 5) or not la_metal_range(w:, p: w[d], n: 2): return false
+		row.width=w[w[d]]
+		row.height=w[w[d]+1]
+		row.format=w[d+1]
+		row.usage=w[d+2]
+		row.samples=w[d+3]
+		row.layers=w[d+4]
+		row.mip_count=1
+		if kind==26:
+			if not la_metal_range(w:, p: c, n: 4): return false
+			row.mip_count=w[c+3]
+		return true
+	if kind==2 or kind==39:
+		if not la_metal_range(w:, p: d, n: 2): return false
+		row.texture=la_metal_handle(w:, p: d)
+		if kind==39:
+			if not la_metal_range(w:, p: c, n: 5): return false
+			row.base_mip=w[c+3]
+			row.mip_count=w[c+4]
+		return true
+	if kind==6:
+		if not la_metal_range(w:, p: c, n: 4) or not la_metal_range(w:, p: d, n: 2) or not la_metal_list(w:, p: w[c+3]): return false
+		row.layout=la_metal_handle(w:, p: d)
+		row.bindings=w[c+3]
+		return true
+	if kind==16:
+		if not la_metal_range(w:, p: c, n: 5): return false
+		if not la_metal_range(w:, p: w[c+3], n: 2) or not la_metal_range(w:, p: w[c+4], n: 2): return false
+		row.index_format=d
+		row.has_index=true
+		row.offset=la_metal_pair(w:, p: w[c+3])
+		row.size=la_metal_pair(w:, p: w[c+4])
+		return true
+	return false
+
+pub fn la_metal_last(w: Slice[u32], edit row: LaMetalDeviceRow) -> bool:
+	if not la_metal_live(w) or w[16]==0: return false
+	let data=w.take(w[0])
+	if not la_metal_range(w: data, p: data[1], n: 1): return false
+	let command=la_metal_at(w:, vector: data[data[1]], index: w[16]-1)
+	var next=la_metal_blank()
+	if not la_metal_project(w: data, c: command, edit row: next): return false
+	row=next
+	return true
+
+// Default views derive their mip count from the live resource table.
+// Call gd_inspect with op 7 and this view's handle before this read.
+pub fn la_metal_mips(w: Slice[u32], edit row: LaMetalDeviceRow) -> bool:
+	if not la_metal_live(w) or (row.kind!=2 and row.kind!=39): return false
+	if w[58]!=row.handle.index or w[59]!=row.handle.generation: return false
+	if not la_metal_range(w: w.take(w[0]), p: w[60], n: 2): return false
+	let tex=la_metal_handle(w:, p: w[60])
+	if tex.index!=row.texture.index or tex.generation!=row.texture.generation: return false
+	row.base_mip=w[61]
+	row.mip_count=w[62]
+	return true
