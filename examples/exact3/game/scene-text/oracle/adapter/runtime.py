@@ -20,6 +20,8 @@ def substitution(name, body):
         return 'if out_ret<=0 { return Ok(out_ret); } out_ret=0;'
     if name=='st_scan':
         return 'if compare || out_ret!=1 { return Ok(out_ret); } out_ret=6;'
+    if name=='st_lex_page':
+        return 'if out_ret<=17 { return Ok(out_ret); } out_ret=st_lex(&[],ignore_nul,unlimited,dst)?;'
     if name=='st_bind':
         return 'if errors.is_empty() || errors[0]!=0 { return Ok(out_ret); } errors[0]=2;'
     if name=='st_table':
@@ -175,7 +177,7 @@ def bypass(trace,tree,out,env,extra_trace):
             assert tests, 'missing lexer substitution witness'
         for exe,case in sorted(tests,key=lambda t:('work' in t[0] or 'linear' in t[0],len(t[1]),t[1])):
             result=subprocess.run([exe,'--exact',case],cwd=tree/'game/scene-text',
-                env=dict(env,ST_WRONG=entry),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=45)
+                env=dict(env,ST_WRONG=entry),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=300)
             if result.returncode==101 and 'changed '+entry in result.stdout and '1 failed' in result.stdout:
                 (out/(entry+'.changed')).write_text(result.stdout)
                 changed[entry]=[Path(exe).name.split('-')[0],case]

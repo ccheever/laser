@@ -236,6 +236,7 @@ if mode!='replay':
     edit_total=sum(list(edit_counts.values())[:8])
     assert edit_total>=1000000 and edit_counts['written']==edit_counts['insertions']+edit_counts['replacements']
     limits=run('./probe','lex-limits','rust')
+    assert limits==run('./probe','lex-limits','single')
     assert limits==run('./probe','lex-limits','adapter')
     large_lex=limits.splitlines()
     assert large_lex==Path('oracle/lex_limits.tsv').read_text().splitlines()[1:] and large_lex

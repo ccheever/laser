@@ -49,6 +49,7 @@ st_is_key
 st_key_fix
 st_lease
 st_lex
+st_lex_page
 st_listed_path
 st_locate
 st_member
