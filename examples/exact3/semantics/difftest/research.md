@@ -84,7 +84,7 @@ checks also run under the sanitizers, Pilot and Wasm.
 | mirror | 109 packets across 82 traces | 87 | 18 |
 
 All 131 lead tests passed on each of four targets. The joined
-build has 2,155 Lean-approved and 1,610 residual sites.
+build has 2,156 Lean-approved and 1,632 residual sites.
 The 42 cross-module record tests also passed on each target, covering
 all 194 fields as parameters and returned values. Totals for isolated libraries
 overlap because they use some of the same dependencies. All 46 selected
@@ -393,7 +393,8 @@ For the 16 lead entries a third control executes the selected adapter
 and substitutes the original Rust answer. Independent copies of
 the RNG, mirror and census preserve the stock state. The original
 answer masks the altered K result. The harness detects a substitution
-because it requires the altered result to cause a mismatch. The other
+because it requires the altered result to cause a mismatch. The validation
+group also tests replacement at each of its five entries. The other
 groups test response use without generating an independent replacement
 body for every entry.
 
@@ -404,8 +405,7 @@ maximum escaped output could exceed a K slice. The probe forces short
 loans and checks the joined result against Contract. Lowering hex
 uses a separate two-byte output bound. The gate encoder caps its
 initial allocations and each retry. Aggregate record inputs, packed
-observations, category scratch space and other tables still have
-single-loan limits. No multi-gigabyte allocation is part of the proof.
+observations and other tables still have single-loan limits. No multi-gigabyte allocation is part of the proof.
 
 The [suite reader](oracle/parity.py) checks complete libtest counts,
 sorted case names, the failure and ignored lists and the process exit.
@@ -413,3 +413,19 @@ The negative controls change completeness, names, failures and exit
 independently. The raw results remain available even when both builds
 show the same failure. The dependent and both individual live Lean
 tests must pass. Matching failures leave rung 3 blocked.
+
+### Refresh at aa4e82d684
+
+The merge added the six-line NumAction declaration to the Exact Num
+record file. The consumer imports the owner's copy verbatim for number
+formatting and the Origin State provider probe. With that file refreshed,
+the initial joined build had 2,155 approved and 1,610 residual sites.
+The category parser added one approval and 22 residual sites. Both
+initial root runs were interrupted before validation so the complete
+runs could start with the revised parser already in the joined library.
+
+See [the validation study](validation/research.md) for the new split
+input comparison and the control that exposed a changed Rust slice.
+The live compiler and session requirements remain. The upstream
+`cp_live_times_due` selects a deadline from prepared clock rows.
+It cannot produce session events or execute the due work.
