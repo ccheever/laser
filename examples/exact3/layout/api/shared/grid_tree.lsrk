@@ -23,7 +23,7 @@ fn la_grid_tree_step(tree: LaGridTree, m,h: Slice[u64], edit walk: Slice[u32], e
 		let span=la_layout_tree_children(m:, node:)
 		let i=query[2]
 		if i>=span.count: return la_box_children_step(edit walk:, scan: 0, present: false, index: 0, generation: 0, display: 0, edit item:)
-		if span.start>=h.len or i>=h.len-span.start: return LA_TREE_GROW
+		if as_u64(span.start)+as_u64(i)>=as_u64(h.len): return LA_TREE_GROW
 		let child=la_tree_unpack(h[span.start+i])
 		if not la_grid_tree_has(m:, node: child): return LA_GRID_TREE_STALE
 		let display=as_u32(m[la_tree_row(child.index)+27])
@@ -32,14 +32,14 @@ fn la_grid_tree_step(tree: LaGridTree, m,h: Slice[u64], edit walk: Slice[u32], e
 	let source=la_layout_tree_text_source(m:, node:)
 	let span=source.bytes
 	let style=as_u32(m[la_tree_row(node.index)+6])
-	if style!=0 and (style>=h.len or LA_TREE_TEXT_STYLE_WORDS>h.len-style): return LA_TREE_GROW
+	if style!=0 and as_u64(style)+as_u64(LA_TREE_TEXT_STYLE_WORDS)>as_u64(h.len): return LA_TREE_GROW
 	let rule=la_layout_tree_text_style(m:, h:, node:).white_space
 	var next: FixedArray[u64, 9]=fixed_new()
 	for i in 0..<9: next[i]=checkpoint[i]
 	let n=la_tree_scan_open(edit checkpoint: next.as_mut_slice(), length: as_u64(span.count), identity: source.identity, index: node.index, generation: node.generation, address: as_u64(span.start), version: source.version.value, rule:, versioned: source.version.present)-1
 	if n>page.len: return LA_TREE_GROW
 	let offset=as_u32(next[0])
-	if n!=0 and (span.start>=h.len or (offset+n-1)/8>=h.len-span.start): return LA_TREE_GROW
+	if n!=0 and as_u64(span.start)+as_u64((offset+n-1)/8)>=as_u64(h.len): return LA_TREE_GROW
 	let count=la_tree_copy_text(h:, span:, start: offset, edit dst: page.take_mut(n))
 	let scan=la_tree_scan_apply(edit checkpoint: next.as_mut_slice(), bytes: page.take(count))
 	if scan>2: return LA_GRID_TREE_STALE

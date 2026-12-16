@@ -1730,3 +1730,11 @@ siblings and records their hashes. The local list helper is qualified
 in the generated entry. See shared/ancestors.lsrk for the job-owned
 walk spanning a rollback charge. The tree and transaction operations
 remain the only producers of ancestor edits and scheduler credit.
+
+### Transaction tickets
+
+Use shared/node_journal.lsrk with the existing txn owner operations.
+A LaNodeTicket selects the retained style and leaf save by job,
+transaction, ordinal and serial. Preserve the ticket through undo
+and keep the moved LaTxnNodeSave until its two providers finish.
+The old 16-word journal format is unchanged.

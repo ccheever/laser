@@ -2185,3 +2185,29 @@ four tests passed all three arms. The existing packed API is unchanged.
 The child sweep now detects 40 of 40 faults after adding a hinted but
 empty destination and an exactly sized source. The flow sweep also
 detected 40 of 40 without a timeout.
+
+### Published requests and node tickets
+
+The archived joined check on 001c0bfd0b exercised all eleven requests.
+The combined entry passed on both targets with 7,976 of 14,027 sites
+approved. The shared consumer passed 108 tests, 822 stock page
+operations and all 32 negative controls. Each target approved 6,201
+of 9,764 sites there. The replay matched 1,024 host cases, 480 forward
+cases, 24 batches, 41 private tests, 205 projection pairs and 13
+projection batches. The earlier duplicate manifest base text matched
+snapshots 001 and 002. The test now shares text's unchanged snapshot
+007 file. Three manifest tests passed again after the refresh.
+
+The first tree sweep caught 29 of 40 faults. Wider bound arithmetic,
+a header-only loan, an exactly sized style and a short text page
+raised this to 39 of 40. The remaining redundant scan error guard
+is explained in mutation-survivors.tsv. The ancestor sweep improved
+from 36 to 40 after exercising empty metadata, occupied save space,
+commit and wrong-job attempts. Device, manifest, questions, children,
+fragments, flow and ancestor sweeps each caught 40 of 40. The first
+checkpoint sweep caught 25 of 40. Boundary checks are in progress.
+
+The typed node ticket reuses the txn producer's two holds. The focused
+three-arm test covers a refused source after style capture, a posting
+over an absent source, order and depth checks, reused ordinals and
+final release of both style and source. No provider format changed.

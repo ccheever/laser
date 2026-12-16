@@ -96,6 +96,16 @@ def selection(path,*names):
     return "\n".join(parts)
 
 
+def node_journal(isolated=False):
+    parts=[selection("txn/owners/capture.lsrk","LaTxnNodeSave","la_txn_blank_node",
+                     "la_txn_drop_styles","la_txn_save_node"),
+           selection("txn/owners/unwind.lsrk","la_txn_finish_style"),
+           Path("shared/node_journal.lsrk").read_text()]
+    if isolated:
+        parts.append(selection("tree/heap.lsrk","la_tree_drop"))
+    return "\n".join(parts)
+
+
 def ancestor_storage(isolated=False):
     parts=[selection("tree/admission.lsrk","LaTreeRefusalWalk","la_tree_advance_refusal","la_tree_project_visible",
                      "la_tree_refusal_visit","la_tree_refusal_walk","la_tree_uses","la_tree_visible"),
@@ -253,6 +263,7 @@ def check():
     tests+="\n"+grid_flow()
     tests+="\n"+grid_tree()
     tests+="\n"+ancestor_storage()
+    tests+="\n"+node_journal()
     tests+="\n"+Path("shared/paged_text.lsrk").read_text()
     tests+="\n"+Path("shared/grid_questions.lsrk").read_text()
     tests+="\n"+chunk_storage()
@@ -356,6 +367,7 @@ def check():
              "value[0]=0xffffffff","test_la_stock_slots"),
             ("replace_equality", r"op: action, edit pair:, context: ctx.as_slice\(\), query:, equal: la_trace_key_eq",
              "op: action, edit pair:, context: ctx.as_slice(), query:, equal: la_trace_wrong_eq", "test_la_entry_mask_0"),
+            ("replace_node_serial",r"owner.serial\+=1\n\tticket=LaNodeTicket","owner.serial+=2\\n\\tticket=LaNodeTicket","test_la_node_journal_depth"),
             ("omit_grid_retire",r"if not la_grid_retire\(arena:, queue:,[^\n]+edit fifo: more.as_mut_slice\(\), value:,[^\n]*","if false: return false","test_la_grid_fragment_retry"),
             ("replace_grid_checkpoint",r"row\[38\]=0x8000000000000003","row[38]=3","test_la_grid_checkpoint_replaced"),
             ("replace_grid_flow",r"value.has_static_rect=\(i&1\)!=0","value.has_static_rect=false","test_la_grid_flow_options"),

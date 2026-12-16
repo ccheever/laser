@@ -541,7 +541,8 @@ directory reuse. Store growth preserves the entire allocated prefix.
 ## BakedMetalVariant for gpu/metal
 
 Include shared/metal_manifest.lsrk in the gpu/manifest entry through
-metal.lsrk, in the order in vendor/gpu/manifest/order. Keep one
+metal.lsrk, in the order in vendor/gpu/manifest/order. Include one
+copy of base snapshot 007 text.lsrk first. Keep one
 LaMetalVariant per retained, immutable record. The owner u64 identifies
 that slot and backing bytes uniquely. la_metal_variant_open uses op 18
 configuration, the original verifier and the same diagnostic convention.
@@ -668,3 +669,21 @@ original nine scan words. On release, 2 transfers the written prefix
 for disposal, 1 keeps it live and 0 refuses. Empty text uses the tree's
 existing absent-text case. Keep this hold alongside a style snapshot
 when the packed length cannot represent the complete object.
+
+## Node style and leaf journal
+
+Include shared/node_journal.lsrk with txn/owners/SOURCES and its tree,
+styles and leaves siblings. Use one la_node_journal_new and an empty
+Arena[LaNodeJournalRow] per job and transaction. Reserve space for
+the undo record and leaf provider first. Call la_node_journal_push
+with its increasing u64 ordinal and the depth before SAVE. Publish
+the returned LaNodeTicket alongside that record. It identifies the
+same style and source holds on every retry, even after an ordinal
+is reused. An absent source saves its depth without a leaf SAVE.
+
+Use la_node_journal_action to inspect the last live record before
+unwinding. Zero refuses. la_node_journal_take moves both holds once
+into a blank LaTxnNodeSave. Keep this value across provider retries.
+Apply la_txn_finish_leaf and la_txn_finish_style once each on success
+before taking the preceding record. A failed push rolls back the style
+retain and leaves the ticket and depth unchanged.

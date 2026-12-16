@@ -8,7 +8,7 @@ Shipping and all unported behavior stay in Rust.
 
 ## Landed group coverage
 
-At 7ed7c602af all 12 groups report coverage. Each writer records only
+At aa41a6cd9d all 12 groups report coverage. Each writer records only
 its own paths. The joined build checks the assignments, rejects duplicate
 claims and reports all 61 paths in combined.reported_coverage. The
 inventory counts the final empty segment in each file. Some group ledgers
@@ -16,19 +16,18 @@ use newline counts. The report uses the inventory totals throughout.
 
 | Highest rung | Complete | Partial | Replayed | Untouched |
 |---|---:|---:|---:|---:|
-| 3 | 36 | 7 | 8 | 0 |
-| 2 | 0 | 5 | 3 | 0 |
+| 3 | 32 | 9 | 9 | 0 |
+| 2 | 0 | 7 | 2 | 0 |
 | 1 | 0 | 0 | 0 | 0 |
 | 0 | 0 | 2 | 0 | 0 |
 
-These are the individual writers' claims. Core,
-[text](text/coverage.csv), [tree](tree/coverage.csv), [observe](observe/coverage.csv),
+Core, [text](text/coverage.csv), [lists](lists/coverage.csv),
+[tree](tree/coverage.csv), [scene](scene/coverage.csv),
 [jobs](jobs/coverage.csv) and [txn](txn/coverage.csv) retain partial
-rows. Text has reopened wide inputs and bypass checks.
-[Lengths](lengths/coverage.csv),
-[lists](lists/coverage.csv), [graph](graph/coverage.csv), [scene](scene/coverage.csv),
-[views](views/coverage.csv) and [leaf](leaf/coverage.csv) report
-complete sources and any assigned tests as replayed. See LEAD-NOTES.md
+rows. [Lengths](lengths/coverage.csv), [graph](graph/coverage.csv),
+[views](views/coverage.csv), [leaf](leaf/coverage.csv) and
+[observe](observe/coverage.csv) report complete sources and any
+assigned tests as replayed. See LEAD-NOTES.md
 for integration failures. The checked-in evidence names the exact production snapshot and
 records which suites ran. A group claim does not imply a passing
 combined rerun.
@@ -1546,13 +1545,13 @@ each row and the complete batch. See [research](research.md).
 |---|---:|
 | check.sh, oracle/wasm-cc.sh | 38 |
 | oracle/*.rs excluding bench.rs | 1266 |
-| oracle/*.py excluding bench.py | 2344 |
+| oracle/*.py excluding bench.py | 2356 |
 | oracle/*.lsrk and oracle/*.mjs excluding bench files | 2619 |
 | oracle/adapter sources | 1775 |
 | oracle/bench.rs, bench.py, bench.lsrk and bench.mjs | 218 |
 | oracle/storage sources | 3135 |
-| oracle/seam-sweep.sh | 109 |
-| shared/*_tests.lsrk | 3204 |
+| oracle/seam-sweep.sh | 115 |
+| shared/*_tests.lsrk | 3322 |
 | core/tests.lsrk | 638 |
 
 Generated bindings, vectors and CSV samples are data or build outputs.

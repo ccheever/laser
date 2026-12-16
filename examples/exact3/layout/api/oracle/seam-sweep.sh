@@ -15,6 +15,12 @@ elif [[ $1 = metal_manifest ]]; then
     cat "$testfile" > "$file"
     PYTHONPATH=oracle python3 -B -c 'from seams import metal_manifest; print(metal_manifest())' >> "$file"
     testfile=$file
+elif [[ $1 = node_journal ]]; then
+    file=$(mktemp shared/node_XXXXXXXX.lsrk)
+    trap 'rm -f "$file"' EXIT
+    cat "$testfile" > "$file"
+    PYTHONPATH=oracle python3 -B -c 'from seams import node_journal; print(node_journal(True))' >> "$file"
+    testfile=$file
 elif [[ $1 = ancestors ]]; then
     file=$(mktemp "$TMPDIR/ancestors_XXXXXXXX.lsrk")
     trap 'rm -f "$file"' EXIT
