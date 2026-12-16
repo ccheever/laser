@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+lib.lsrk	18	1	>	>=	SURVIVED	14	if start>end or end>as_u64(s.len): return false
+lib.lsrk	20	1	and	or	refused	17	return clause.len>=10 and clause.eq_at(0,b"export {") and clause.eq_at(clause.len-2,b"};")
+lib.lsrk	27	1	status!=0	true	refused	16	if status!=0: return status
+lib.lsrk	27	1	status!=0	false	refused	15	if status!=0: return status
+lib.lsrk	28	1	not jic_range(s:,start:,end:)	true	refused	16	if not jic_range(s:,start:,end:): return jic_fault(tag:7,text:JIC_INVALID,edit dst:)
+lib.lsrk	28	1	not	(removed)	refused	14	if not jic_range(s:,start:,end:): return jic_fault(tag:7,text:JIC_INVALID,edit dst:)
+lib.lsrk	31	1	<	<=	refused	7	if locals.len-p<4: return 1
+lib.lsrk	36	1	result!=0	true	refused	9	if result!=0: return result
+lib.lsrk	38	1	<	<=	refused	7	if dst.len<8: return 5
+lib.lsrk	38	1	dst.len<8	true	refused	19	if dst.len<8: return 5
+lib.lsrk	46	1	true	false	refused	6	if name.len>=3 and name.eq_at(name.len-3,b".ts"): return true
+lib.lsrk	47	1	false	true	refused	17	if name.len<4: return false
+lib.lsrk	48	1	or	and	refused	12	return name.eq_at(name.len-4,b".tsx") or name.eq_at(name.len-4,b".mts")
+lib.lsrk	54	1	not ja_utf8(name)	false	refused	17	if not ja_utf8(name): return 2
+lib.lsrk	55	1	opts.len<4	false	refused	18	if opts.len<4: return 1
+lib.lsrk	60	1	graph	true	refused	11	if graph: opts[3]=JIC_PACKAGE_MAX_FUNCTIONS
+lib.lsrk	74	1	!=	==	refused	13	if start!=as_u64(lo) or end!=as_u64(hi): return jic_fault(tag:7,text:JIC_INVALID,edit dst:)
+lib.lsrk	74	1	!=	==	refused	25	if start!=as_u64(lo) or end!=as_u64(hi): return jic_fault(tag:7,text:JIC_INVALID,edit dst:)
+lib.lsrk	74	1	or	and	refused	17	if start!=as_u64(lo) or end!=as_u64(hi): return jic_fault(tag:7,text:JIC_INVALID,edit dst:)
+lib.lsrk	93	1	not	(removed)	refused	11	if not ja_utf8(spec): return 2
+lib.lsrk	93	1	not ja_utf8(spec)	false	refused	5	if not ja_utf8(spec): return 2
+lib.lsrk	96	1	p<names.len	false	refused	19	while p<names.len:
+lib.lsrk	100	1	n>names.len-p	true	refused	20	if n>names.len-p: return 1
+lib.lsrk	100	1	n>names.len-p	false	refused	14	if n>names.len-p: return 1
+lib.lsrk	101	1	n==spec.len and names.eq_at(p,spec)	false	refused	18	if n==spec.len and names.eq_at(p,spec):
+lib.lsrk	101	1	n==spec.len and names.eq_at(p,spec)	true	refused	9	if n==spec.len and names.eq_at(p,spec):
+lib.lsrk	102	1	dst.len<6	true	refused	10	if dst.len<6: return 5
+lib.lsrk	109	1	>	>=	refused	17	if end>as_u64(dst.len): return 5
+lib.lsrk	109	1	end>as_u64(dst.len)	true	refused	5	if end>as_u64(dst.len): return 5
+lib.lsrk	117	1	not	(removed)	refused	17	if not ja_utf8(name): return 2
+lib.lsrk	118	1	ok	true	refused	14	if ok:
+lib.lsrk	118	1	ok	false	refused	23	if ok:
+lib.lsrk	119	1	>	>=	refused	10	if name.len>dst.len or data.len>dst.len-name.len: return 5
+lib.lsrk	124	1	not	(removed)	refused	17	if not ja_utf8(data): return 2
+lib.lsrk	124	1	not ja_utf8(data)	true	refused	15	if not ja_utf8(data): return 2
+lib.lsrk	129	1	>	>=	refused	10	if n>as_u64(dst.len): return 5
+lib.lsrk	129	1	n>as_u64(dst.len)	true	refused	8	if n>as_u64(dst.len): return 5
+lib.lsrk	140	1	>	>=	SURVIVED	19	if n>as_u64(tmp.len): return 5
+lib.lsrk	140	1	n>as_u64(tmp.len)	false	SURVIVED	19	if n>as_u64(tmp.len): return 5
+lib.lsrk	141	1	false	true	refused	15	return jic_finish(name:entry,ok:false,data:tmp.take(as_u32(n)),edit dst:)
