@@ -103,9 +103,11 @@ fn formats_and_mips(){
                 max_mip_levels:q[11] as u32,max_array_layers:q[12] as u32,sample_counts:vk::SampleCountFlags::from_raw(q[13] as u32),
                 max_resource_size:q[14]});
         }
-        let code=match p.texture(&d,q[4] as u32){
+        let result=p.texture(&d,q[4] as u32);
+        let code=match &result{
             Ok(())=>0,Err(e)=>1+["Vulkan transient attachment refuses","Vulkan transient attachment requires","Vulkan image format","Vulkan image limit","Vulkan image exceeds","Vulkan framebuffer","multisampled image"].iter().position(|s|e.starts_with(s)).unwrap() as u32
         };
         compare!(gv_admission_image,q,q,code);
+        if let Err(e)=result {crate::diagnostic(code as u64+10,&[q[14]],e);}
     }
 }

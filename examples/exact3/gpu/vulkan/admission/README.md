@@ -1,32 +1,64 @@
 # Vulkan admission
 
 This group owns the native checks between shared validation and the first
-Vulkan call. No item in the three production files is exported outside the
-Rust crate. The table includes scoped visibility and the test-only re-export.
-It describes the intended interface. See coverage.csv for what is implemented.
+Vulkan call. No item in these three production files is exported outside
+the Rust crate. This table includes scoped visibility and test support.
 
 | Rust item | K operation or record | Owner |
 |---|---|---|
-| Preflight, Preflight::new | GvPreflight, gv_preflight_begin | One frame borrows context, format snapshot, live objects, shader registry, surfaces and offscreen sizes. Its own overlays die on return. |
-| Preflight::command | gv_preflight_command | Frame owns presentation set, module, sampler, buffer and minimum overlays. First error stops validation. |
-| Rebound, Pass, Bound, Checked | gv_admission_rebind, GvPassBinding, GvBound, gv_admission_draw | Pass owns group generations, slices, index and held counts until reset. |
-| Formats, Formats::images, Formats::features, Formats::optimal, formats | gv_admission_formats, gv_admission_lookup | Device owns snapshot. Host answers format queries synchronously. |
-| check_shader_capabilities | gv_admission_shader | Borrowed SPIR-V and grants. |
+| Preflight, Preflight::new | gv_preflight_begin | K creates the frame arenas. The caller lends validated device inputs and resolves live objects, shader metadata and destinations. |
+| Preflight::command | gv_preflight_command | K keeps presented IDs, staged buffer sizes, sampler state, module presence and pass slots. The oracle resolves shader keys and minimums against a Rust view. |
+| Rebound, Pass, Bound, Checked | gv_admission_rebind, GvAdmissionPass, GvAdmissionEntry, gv_admission_draw | Pass owns group generations, slices, index and held counts until reset. |
+| Formats, Formats::images, Formats::features, Formats::optimal, formats | gv_admission_formats, gv_admission_snapshot | Device lends storage. K selects usages and owns table operations. Rust loops over ordinals and calls Vulkan synchronously. |
+| check_shader_capabilities | gv_admission_shader | K scans borrowed SPIR-V and checks grants. |
 | check_compute_workgroup_size | gv_admission_compute | Borrowed device limits and local size. |
 | check_transient_texture | gv_admission_transient | Creation descriptor and lazy-heap flag. |
-| Minimums, minimums | GvMinimum, gv_admission_minimums | Pipeline owns sorted per-slot maxima. |
+| Minimums, minimums | gv_admission_minimums | K sorts and coalesces per-slot maxima. The object interface still takes a Rust BTreeMap. |
 | footprint, binding | gv_admission_footprint, gv_admission_binding | Command borrows limits and receives size or refusal. |
 | layout_totals | gv_admission_layout | Call owns descriptor counters. |
 | vertex_alignment, vertex_width | gv_admission_vertex | Pure wire-format lookup. |
-| Preflight::texture, framebuffer_samples | gv_admission_image | Command reads image and framebuffer limits. |
-| Preflight::pipeline, pipeline_formats, compute_pipeline | gv_admission_pipeline | Pipeline owns checked reflection and minimums. |
-| Preflight::check_compute_dispatch | gv_admission_dispatch | Compute pass owns its checked bit and group slots. |
+| Preflight::texture, framebuffer_samples | gv_admission_image, gv_admission_pipeline | K checks limits using borrowed sample masks. Rust selects the image mask. |
+| Preflight::pipeline, pipeline_formats, compute_pipeline | gv_admission_pipeline | K checks reflection, layout digest, interfaces and device limits. Rust supplies immutable spans. |
+| Preflight::check_compute_dispatch | gv_preflight_command | Compute pass owns the checked bit and group slots. |
+| Limit and image refusal strings | gv_admission_explain | K writes UTF-8 bytes. Pipeline and command replay compares reason codes. |
 | held_to_the_whole_check, tests::keeps, tests::compare_with_the_whole_check | Rust controls | Test oracle keeps seeded stale state and whole-frame comparisons. |
 | device_frames::frames, Generated, COLOR, UINT, SAMPLE, SAMPLE_DEPTH, COLOR_FORMATS, SAMPLES, VERTEX_FORMATS | Rust fixtures | Oracle owns all input frames and byte storage. |
 
-Run ./check.sh with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR
-and RUST_TREE pointing at the port environment and pinned reference.
-The inherited oracle has 111 lines of Rust and 11 of local Python.
-The selected baseline is transfer footprint on identical format and extent
-tuples. Time optimized paired batches, checking results outside timing,
-and record peak resident memory. No performance gate.
+## Calling convention
+
+Read join.txt in order after the Vulkan root's vendor providers and core.
+The 14 ABI entries take one mutable u64 slice and return a u32. Use the
+typed fields specified at each function. These loans require valid enum
+tags, descriptor lengths, inner offsets and indices from shared validation.
+They are unsuitable for untrusted wire data. No pointer outlives the call.
+
+For gv_preflight_begin, start with two words. Set word 1 to the occupied
+length including the header. Each command adds its tag, payload length and
+payload, as in oracle/frames.in and oracle/adapter/pipeline.in. Word 0
+receives the number of successful commands. The first refusal stops the
+scan. Zero means success, 254 a bad outer frame and 255 exhausted arena
+space. Discard scratch on trap. The K helper processes one command inside
+that call. No command changes live resources. No asynchronous host opcode
+is issued. A snapshot loan lives until device close, with 14 header words
+and up to 22 + 16 × 34 rows of 12 words. Use operation 1 to publish a query
+and 0 to look up its format and usage. Word 1 starts at zero.
+
+## Reproduction
+
+Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, K_PIN,
+EXACT3_PIN, CARGO_TARGET_DIR and RUST_TREE set for the port. The lane
+environment supplies the Rust path by default. Keep kmutate, Node, Python,
+cc and the pinned Rust toolchain on PATH. The default compares the pinned
+oracle against oracle/expanded, runs all three K arms, Wasm32, both Rust
+workspaces on Linux and the mutation campaign, then writes evidence.json.
+Integration records failures even when both sets of outcomes agree.
+`./check.sh record` refreshes expanded from Rust. The inherited oracle/vectors
+remains the five-entry baseline. `./check.sh bench` prints raw paired samples.
+
+Production K totals 778 lines. Local scaffolding includes 868 lines of
+Rust oracle and benchmark fragments, 132 lines of reflection and draw
+marshalling for the oracle, 134 lines of runtime adapter fragments,
+246 lines of Python (including scratch patches and the C driver template),
+239 lines of K guards and 22 shell lines. These counts exclude shared lead
+tools, generated bindings, the extracted Rust source and data. See
+coverage.csv for status and research.md for limits of the evidence.

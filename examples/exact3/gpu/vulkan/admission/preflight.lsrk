@@ -8,6 +8,9 @@ record GvAdmissionPass:
 	index: u64
 	index_bytes: u64
 	compute: u64
+	vertices: u64
+	instances: u64
+	partial: u32
 	checked: u32
 	compute_checked: u32
 
@@ -91,6 +94,8 @@ fn gv_preflight_command(op: u32, a: Slice[u64], edit pass: GvAdmissionPass, edit
 	if op==7:
 		let err=gv_admission_descriptors(a)
 		if err!=0: return 29+err
+	if op==8 or op==31: return gv_admission_pipeline(a)
+	if op>=19 and op<=22: return gv_admission_draw(op:, a:, edit pass:, rows:, slots:)
 	if op==4: return 2
 	if op==28:
 		if a[1]==0: return 3
@@ -139,7 +144,8 @@ fn gv_preflight_command(op: u32, a: Slice[u64], edit pass: GvAdmissionPass, edit
 	if op==17 and not gv_admission_viewport(a): return 22
 	if op==18 and (a[0]+a[2]>pass.width or a[1]+a[3]>pass.height): return 23
 	if op==25:
-		if a[0]!=0: return 24
+		if a[0]==1: return 0
+		if a[0]==2: return 24
 		if gv_admission_find(rows:, space: 25, slot: a[1])<rows.len: return 25
 		if a[2]==0 or a[3]==0 or a[2]>a[5] or a[3]>a[6] or a[4]!=a[7]: return 26
 		return gv_admission_put(edit rows:, space: 25, id: a[1], first: 0, second: 0)
@@ -170,7 +176,7 @@ pub fn gv_preflight_begin(edit q: Slice[u64]) -> u32:
 	if q.len<2 or q[1]<2 or q[1]>as_u64(q.len): return 254
 	var rows: Arena[GvAdmissionEntry]=arena_new(0)
 	var slots: Arena[GvAdmissionEntry]=arena_new(0)
-	var pass=GvAdmissionPass(width: 0, height: 0, samples: 0, pipeline: 4294967296, index: 0, index_bytes: 0, compute: 4294967296, checked: 0, compute_checked: 0)
+	var pass=GvAdmissionPass(width: 0, height: 0, samples: 0, pipeline: 4294967296, index: 0, index_bytes: 0, compute: 4294967296, vertices: 0, instances: 0, partial: 0, checked: 0, compute_checked: 0)
 	let end=as_u32(q[1])
 	var at: u32=2
 	q[0]=0
