@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/facts_update.lsrk	16	1	or	and	refused	2	if job.phase!=0 or job.candidate==0 or job.callback==0: return 0
+shared/facts_update.lsrk	16	1	==	!=	refused	2	if job.phase!=0 or job.candidate==0 or job.callback==0: return 0
+shared/facts_update.lsrk	16	1	==	!=	refused	2	if job.phase!=0 or job.candidate==0 or job.callback==0: return 0
+shared/facts_update.lsrk	16	1	or	and	refused	2	if job.phase!=0 or job.candidate==0 or job.callback==0: return 0
+shared/facts_update.lsrk	16	1	job.phase!=0 or job.candidate==0 or job.callback==0	true	refused	2	if job.phase!=0 or job.candidate==0 or job.callback==0: return 0
+shared/facts_update.lsrk	16	1	job.phase!=0 or job.candidate==0 or job.callback==0	false	refused	2	if job.phase!=0 or job.candidate==0 or job.callback==0: return 0
+shared/facts_update.lsrk	16	1	!=	==	refused	2	if job.phase!=0 or job.candidate==0 or job.callback==0: return 0
+shared/facts_update.lsrk	16	3	0	1	refused	2	if job.phase!=0 or job.candidate==0 or job.callback==0: return 0
+shared/facts_update.lsrk	16	3	0	1	refused	2	if job.phase!=0 or job.candidate==0 or job.callback==0: return 0
+shared/facts_update.lsrk	16	3	0	1	refused	2	if job.phase!=0 or job.candidate==0 or job.callback==0: return 0
+shared/facts_update.lsrk	17	3	1	2	refused	2	job.phase=1
+shared/facts_update.lsrk	17	3	1	0	refused	3	job.phase=1
+shared/facts_update.lsrk	23	1	!=	==	refused	2	if job.phase!=1 or candidate!=job.candidate: return 0
+shared/facts_update.lsrk	23	1	or	and	refused	2	if job.phase!=1 or candidate!=job.candidate: return 0
+shared/facts_update.lsrk	23	1	job.phase!=1 or candidate!=job.candidate	true	refused	2	if job.phase!=1 or candidate!=job.candidate: return 0
+shared/facts_update.lsrk	23	1	job.phase!=1 or candidate!=job.candidate	false	refused	2	if job.phase!=1 or candidate!=job.candidate: return 0
+shared/facts_update.lsrk	23	1	!=	==	refused	2	if job.phase!=1 or candidate!=job.candidate: return 0
+shared/facts_update.lsrk	23	3	0	1	refused	2	if job.phase!=1 or candidate!=job.candidate: return 0
+shared/facts_update.lsrk	23	3	1	2	refused	2	if job.phase!=1 or candidate!=job.candidate: return 0
+shared/facts_update.lsrk	23	3	1	0	refused	3	if job.phase!=1 or candidate!=job.candidate: return 0
+shared/facts_update.lsrk	25	3	2	3	refused	2	job.phase=2
+shared/facts_update.lsrk	25	3	2	1	refused	3	job.phase=2
+shared/facts_update.lsrk	33	1	job.phase!=2 or candidate!=job.candidate	false	refused	2	if job.phase!=2 or candidate!=job.candidate: return 0
+shared/facts_update.lsrk	33	1	or	and	refused	2	if job.phase!=2 or candidate!=job.candidate: return 0
+shared/facts_update.lsrk	33	1	!=	==	refused	2	if job.phase!=2 or candidate!=job.candidate: return 0
+shared/facts_update.lsrk	33	1	!=	==	refused	2	if job.phase!=2 or candidate!=job.candidate: return 0
+shared/facts_update.lsrk	33	1	job.phase!=2 or candidate!=job.candidate	true	refused	2	if job.phase!=2 or candidate!=job.candidate: return 0
+shared/facts_update.lsrk	33	3	0	1	refused	2	if job.phase!=2 or candidate!=job.candidate: return 0
+shared/facts_update.lsrk	33	3	2	1	refused	2	if job.phase!=2 or candidate!=job.candidate: return 0
+shared/facts_update.lsrk	33	3	2	3	refused	2	if job.phase!=2 or candidate!=job.candidate: return 0
+shared/facts_update.lsrk	34	3	3	4	refused	3	job.phase=3
+shared/facts_update.lsrk	34	3	3	2	refused	3	job.phase=3
+shared/facts_update.lsrk	36	1	or	and	refused	2	if operation==44 or operation==45: return candidate
+shared/facts_update.lsrk	36	1	operation==44 or operation==45	true	refused	2	if operation==44 or operation==45: return candidate
+shared/facts_update.lsrk	36	1	operation==44 or operation==45	false	refused	2	if operation==44 or operation==45: return candidate
+shared/facts_update.lsrk	36	1	==	!=	refused	2	if operation==44 or operation==45: return candidate
+shared/facts_update.lsrk	36	1	==	!=	refused	2	if operation==44 or operation==45: return candidate
+shared/facts_update.lsrk	36	3	45	44	refused	3	if operation==44 or operation==45: return candidate
+shared/facts_update.lsrk	36	3	45	46	refused	2	if operation==44 or operation==45: return candidate
+shared/facts_update.lsrk	37	3	0	1	refused	3	return 0

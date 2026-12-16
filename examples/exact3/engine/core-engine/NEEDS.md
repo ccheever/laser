@@ -30,3 +30,35 @@ does not give a consumer ownership of live values.
 Host files and OS debug error strings in `engine/core-engine/build.rs`
 (55 lines) are a host boundary. There is no Exact3 crate that can publish
 those types. The outstanding buffer sizes are recorded in BLOCKERS.md.
+
+## Additional consumers at e8e8008207
+
+SEAMS.tsv lists every affected path and its group-ledger count. The
+requests below extend the earlier boot and paint requests to live turns.
+A loan includes the generation for which the rows are valid.
+
+| Owner | Requested interface | Consumers |
+| --- | --- | --- |
+| exact-core-plan | Session with action dispatch, changed slots, journal writes, route and surface effects, per-frame measure and settle, reveal_row, shown-base access and refusal. Expose ordered reader rows with their virtual keys. | data, input, routes, projection, publish, drawing |
+| exact-core-plan | Session.due, defer_due_mutation, run_due_at, reschedule_live_due and ticket, journal and transaction completions. Clone host_facts::HostFacts into an unpublished candidate, call Session.update_host_facts and release on refusal. Supply Session.set_intrinsic_sizes for an atomic image batch. | data, projection |
+| exact-core-plan | Site and paint::Reader loans for dynamic and authored rows, palettes and media. Resolve surface_resource_reads from the original argument expressions. | projection, drawing |
+| exact-core | scene_delta::ReaderProjection with TextNode and PendingChange, scene_names::HostRow, NodeNumbers, StagedNumbers and PublishedRows. Need lookup in both directions, clone, stage, transfer and discard with the generation. | projection, input, routes, publish, drawing |
+| exact-plan | Value equality, string and list access, encoding, literal and operand reads over the admitted Plan including Plan.str. Retain the handles until the candidate is retired. | input, drawing |
+| exact-scene | Tables, Sides, Revision, Header, Snapshot and Acknowledgement. Lend generation-aware node, side, child and root spans. Apply a revision or a folded sequence transactionally and expose the shown base for input. | projection, publish, input, routes, drawing |
+| exact-engine-api | Event, Turn and reply_authority::ReplyEpoch with the current stamp, refusal and capture checks. Expose the move and release paths for DrawIdentity, DrawList and DrawRequest. | input, routes, data, drawing |
+| exact-core-route | Routes with tab-order URL bytes, navigation dispatch and typed reply loan for a pending drop or pop. | routes, input |
+| exact-image-api | ImageSize rows tied to the image source and measured dimensions for the session transaction. | projection |
+
+The dialog flight uses the same three-part receipt as the host batch.
+The exact-engine-api owner must provide DialogCommand and its target
+Node loan with the original identity through acknowledgement. This
+affects dialogs.rs (366 group lines), input.rs (1,496) and publish.rs
+(620). The shared flight stores the receipt and count.
+
+## Stock integration fixture
+
+The exact-core-link owner needs to regenerate the tests/fixtures/body.expr
+initializer for exact-core-plan::Links at the reference pin. Both the
+unmodified and the adapted contract targets report E0063 for clipboard.
+The separate scratch diagnostic in oracle/adapter/run.py never changes
+the pinned fixture and cannot qualify the original target for rung 3.
