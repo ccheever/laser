@@ -2356,3 +2356,23 @@ function. The aggregate still matches the 80 paths in the group ledgers.
 The clean 1e3b39e8e9 joined build passed in 55.99 seconds. The
 repository check passed in 21.80 seconds across 337 documents and
 74,593 files with 2,475 references and no errors.
+
+## Ledger consistency after the last three group merges
+
+The published data index had 111 entries and 130 record links.
+Twenty-five totals still described the earlier handoff. Six totals
+in NEEDS.md also changed, including the completed substitution file.
+The refresh in oracle/ledger.py now takes those numbers from SEAMS.tsv
+after resolving paths against the individual group ledgers. The
+assignment, usage notes, record declarations and claim strengths
+are unchanged. An immediate repeat produced identical output.
+Simulated completions removed the finished file from both tables
+and required review of a provider losing its last caller. The check
+also refused a nonexistent record and an unrecognized index entry.
+
+All 122 vendored K files from schema, color, motion, num and svg-parse
+are byte-identical to the upstream copies at 31a620780c. The separate
+shared/oracle/consumers.py check replayed 244 role and admission cases
+and 96 CLI text cases on native O3, ASan plus UBSan, Pilot and Node
+Wasm. Lean approved 1,071 of 1,471 and 586 of 790 sites respectively.
+The three changed providers failed 37, 96 and 96 comparisons.

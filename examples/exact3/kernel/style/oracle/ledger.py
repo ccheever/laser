@@ -3,6 +3,7 @@ import csv
 from collections import Counter
 from pathlib import Path
 import os
+import re
 
 def rows():
     claims={}
@@ -20,6 +21,31 @@ def rows():
                 claims[name]=r
     assert len(claims)==80
     return [claims[p] for p in sorted(claims)]
+
+
+def export_index(entries):
+    """Keep manual usage notes, but derive ordering and counts from SEAMS.tsv."""
+    text=Path("EXPORTS.md").read_text()
+    marker="| Rust data | K declarations | Use | Lines waiting |\n|---|---|---|---:|\n"
+    head,body=text.split(marker)
+    table,tail=body.split("\n\n",1)
+    records={}
+    for path in ("shared/types.lsrk","shared/records.lsrk"):
+        records[path]=set(re.findall(r"^pub record (\w+):",Path(path).read_text(),re.M))
+    notes={}
+    for row in table.splitlines():
+        _,label,links,usage,_,_=row.split("|")
+        name=label.strip(" `")
+        assert name not in notes,name
+        targets=re.findall(r"\[(\w+)\]\(([^)]+)\)",links)
+        assert targets and all(t in records[p] for t,p in targets),(name,links)
+        notes[name]=f"|{label}|{links}|{usage}|"
+    rows=[]
+    for name,kind,_,count,state in entries:
+        if kind!="callback" and state=="published":
+            rows.append(f"{notes.pop(name)} {int(count):,} |")
+    assert not notes, f"review retired exports: {sorted(notes)}"
+    return head+marker+"\n".join(rows)+"\n\n"+tail
 
 
 def refresh_waiting(data):
@@ -58,9 +84,11 @@ def refresh_waiting(data):
             line=f"|{owner}|{typ}|{request}| {local} | {count:,} |\n"
         output.append(line)
     assert not providers, f"missing requests in NEEDS.md: {sorted(providers)}"
+    exports=export_index(entries)
     with open("SEAMS.tsv","w") as dest:
         csv.writer(dest,delimiter="\t",lineterminator="\n").writerows([header,*entries])
     notes.write_text("".join(output))
+    Path("EXPORTS.md").write_text(exports)
 
 
 if __name__=='__main__':

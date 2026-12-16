@@ -127,13 +127,14 @@ evidence. This shared-machine experiment makes no replacement decision.
 
 ## Import recipe on 3214567e
 
-All sixteen group directories have landed. Storage and tree each have
-a separate writer. The lead released the storage claim in 28fd386599.
-An open row with an existing directory remains with its writer.
+All sixteen group directories have landed. Separate branches supplied
+storage, environment and calc. The other thirteen have earlier lead
+implementations open for staffing. The lead released the storage claim
+in 28fd386599. Leave an open row with a directory to its writer.
 After a merge, run `python3 -B oracle/ledger.py` at this root to
-rebuild coverage and reconcile SEAMS.tsv and NEEDS.md. Review new
-requests and the last user of each shared operation before changing
-its state. The command keeps every published group path fixed.
+rebuild coverage and reconcile SEAMS.tsv, NEEDS.md and the type
+index in EXPORTS.md. Review new requests and the last user of each
+shared operation before changing its state. The command keeps every published group path fixed.
 
 The five-module client in oracle/layouts.py now exercises all 125
 frozen records and all 17 supplementary records. All 488 fields
