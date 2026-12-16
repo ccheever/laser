@@ -269,3 +269,15 @@ position, one column later and with the selected node absent.
 The additional mutation subjects are style and literal. The seeded
 generator compares Unix path prefixes, lossily displayed file names,
 entry restrictions, overlay order and style names on generated inputs.
+
+## Calls from unmodified Rust tests
+
+The full group runner also builds the original edit unit tests twice
+in a private Cargo tree. It first runs the stock crate, then installs
+the K adapter and a generated binding crate keyed by the native archive
+and Rust binding contents. Each successful binding return records its
+entry and test thread once, without changing the returned value or the
+output buffers. The runner compares the exact successful test names
+and records any test with no observed call. These filtered runs measure
+the adapter's reach. The unfiltered crate and dependent checks remain
+part of the session runner.

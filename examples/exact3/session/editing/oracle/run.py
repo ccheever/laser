@@ -90,6 +90,8 @@ def main():
     if mode=="all":
         from differential import compare
         report[phase].update(compare(run,tree,target,dest))
+        from integrated import exercise
+        report[phase]["original_edit_tests"]=exercise(run,tree,dest)
     tests=replay()
     suite=dest/"replay.lsrk"
     suite.write_text(source+"\n"+tests)
