@@ -1,3 +1,4 @@
+nested 1827 7703305144668223682
 name 65506 None
 name 65507 Some("publications: name is 65507 bytes; fix: shorten it to 65506 UTF-8 bytes")
 name 65507 Some("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"; fix: remove the leading byte order mark")

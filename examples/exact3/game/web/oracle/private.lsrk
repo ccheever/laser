@@ -151,6 +151,7 @@ pub fn test_ordering() -> bool:
 	if gw_index(keys: b"cabb", ends: ends.as_slice(), edit sorted: sorted.as_mut_slice(), count: 3, row: 4)!=3: return false
 	if gw_collision(old: b"x", name: b"y", was: true, has: true, equal: true)!=1: return false
 	if gw_collision(old: b"x", name: b"x", was: true, has: true, equal: false)!=2: return false
+	if gw_collision(old: b"x", name: b"x", was: true, has: false, equal: false)!=0: return false
 	return gw_collision(old: b"x", name: b"x", was: false, has: true, equal: false)==3
 
 pub fn test_payload() -> bool:
@@ -168,6 +169,7 @@ pub fn test_walk_edges() -> bool:
 	if gw_canvas(0)!=7 or gw_canvas(1)!=60 or gw_canvas(2)!=0x43414e5641533244: return false
 	if gw_walk(sprite: 0, left: true, right: false)!=0 or gw_walk(sprite: 7, left: false, right: true)!=7: return false
 	if gw_walk(sprite: 0x070104, left: true, right: true)!=0x070104: return false
+	if gw_walk(sprite: 0x070104, left: false, right: false)!=0x070104: return false
 	return gw_walk(sprite: 0x070104, left: true, right: false)==0x070003
 
 pub fn test_stamp_odd_nan() -> bool:

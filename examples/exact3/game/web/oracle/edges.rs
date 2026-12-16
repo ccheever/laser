@@ -11,6 +11,26 @@ mod abi {
 }
 
 fn main() {
+    if let Some(text) = std::env::args().nth(1) {
+        let mut s = Session::new(1, 0);
+        s.bytes = 7u64.to_le_bytes().to_vec();
+        assert_eq!(s.make::<game::Walk>(), 0);
+        s.bytes = data::encode(&exact_game_core::InputEvent {
+            at: exact_game_core::Tick(0),
+            player: exact_game_core::Player(0),
+            kind: exact_game_core::InputKind::Pressed("right".to_owned()),
+        });
+        assert_eq!(s.input(), 0);
+        assert_eq!(s.advance(2), 0);
+        s.bytes = text.into_bytes();
+        assert_eq!(s.reconcile_actions(), 0);
+        assert_eq!(s.advance(2), 0);
+        assert_eq!(s.holding_actions(), 0);
+        println!("held {:?}", s.output);
+        return;
+    }
+    let rendered = schema::render::<ordering::NestedFirst>(1).unwrap();
+    println!("nested {} {}", rendered.len(), data::fnv1a(rendered.as_bytes()));
     // At, past and across the BOM/length/control precedence boundaries.
     for (prefix, size) in [
         ("", 65506),
@@ -109,4 +129,22 @@ fn main() {
         std::panic::catch_unwind(|| schema::Bridge::new(&["a", "a"]).print::<game::Walk>(7));
     let error = result.unwrap_err();
     println!("print {}", error.downcast_ref::<String>().unwrap());
+}
+
+mod ordering {
+    use exact_game_core::*;
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Data)]
+    struct Inner { x: u32 }
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Data)]
+    struct Outer { inner: Inner }
+    components! { resources: [Outer, Inner] }
+    pub struct NestedFirst;
+    impl Game for NestedFirst {
+        type Args = ();
+        fn registration() -> Registration {
+            Registration::new().hz(60).list(list())
+        }
+        fn setup(_: &mut World, _: &()) {}
+        fn tick(_: &mut World, _: &Input, _: &()) {}
+    }
 }
