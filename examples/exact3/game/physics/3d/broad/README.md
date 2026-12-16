@@ -340,3 +340,16 @@ when that displacement is added to the original box.
 The initial predict.sweep.json lists 20 missed edits. The audit_pred
 seeds repeat each on the expanded vectors. The trace has two additions
 on one line, so both locations are exercised separately.
+
+## Generated fault checks
+
+From the crate directory, run `./broad/check.sh sweep family` to
+check family.lsrk or substitute another module name from broad/join.
+The runner selects at most 40 edits and uses one job. It runs the
+fixed Wasm vectors on a development build first and checks a release
+build for edits that remain undetected. Each pass stores its table,
+the input hashes, both pins and the command in
+`$P3_BUILD/passes/<module>/receipt.json`. The default P3_BUILD is
+`$CARGO_TARGET_DIR/broad`. A survivor makes the command fail on
+both fresh and cached runs. Timeouts and missing results require
+another run.

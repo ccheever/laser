@@ -19,6 +19,7 @@ assert base.count(before)==1
 code=base.replace(before,mutant)+'\n'+probe
 (build/'sweep.lsrk').write_text(code)
 wasm_linker()
-run(laser,'build','sweep.lsrk','--target=wasm32','--lean','--dev','-o','sweep.wasm')
+profile="--release" if sys.argv[3:]==["release"] else "--dev"
+run(laser,'build','sweep.lsrk','--target=wasm32','--lean',profile,'-o','sweep.wasm')
 vec=group/'oracle/vectors.txt'
 assert int(run('node',root/'oracle/group.mjs','sweep.wasm',vec.resolve(),'p3_probe_'+str(group)))==len(vec.read_text().splitlines())
