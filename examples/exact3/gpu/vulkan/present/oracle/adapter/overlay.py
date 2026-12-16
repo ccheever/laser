@@ -11,6 +11,8 @@ def overlay(source, controls):
         assert source.count(old)==1
         source=source.replace(old,"pub pictures: PackedPictures,")
         source=source.replace("for id in batch.pictures.keys()","for ref id in batch.pictures.keys()")
+        assert source.count("pub skipped: Vec<u32>,")==1
+        source=source.replace("pub skipped: Vec<u32>,","pub skipped: PackedSkips,")
         source+=Path("oracle/adapter/packed.in").read_text()
     for part in Path("oracle/adapter/bodies.in").read_text().split("// METHOD ")[1:]:
         signature,body=part.split("\n",1)

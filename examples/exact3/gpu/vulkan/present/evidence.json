@@ -184,6 +184,10 @@
       "exit": 101
     },
     {
+      "command": "GV_BYPASS=gv_present_notice $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/f978c9bceb18fce1/out/gv_policy-f978c9bceb18fce1 --test-threads=1 --exact present::notice_lookups",
+      "exit": 101
+    },
+    {
       "command": "GV_BYPASS=gv_present_batch $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/f978c9bceb18fce1/out/gv_policy-f978c9bceb18fce1 --test-threads=1 --exact present::ordered_pictures",
       "exit": 101
     },
@@ -280,6 +284,10 @@
       "exit": -6
     },
     {
+      "command": "GV_WRONG=gv_present_notice $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/03457c2412e0599a/out/presentation-03457c2412e0599a --test-threads=1 --nocapture --skip a_closed_diagnostic_pipe",
+      "exit": 101
+    },
+    {
       "command": "GV_WRONG=gv_present_picture $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/03457c2412e0599a/out/presentation-03457c2412e0599a --test-threads=1 --nocapture --skip a_closed_diagnostic_pipe",
       "exit": 101
     },
@@ -333,6 +341,10 @@
     },
     {
       "command": "GV_HITS=$S/policy/hits GV_ORIGINAL=gv_present_left $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/03457c2412e0599a/out/presentation-03457c2412e0599a --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "GV_HITS=$S/policy/hits GV_ORIGINAL=gv_present_notice $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/03457c2412e0599a/out/presentation-03457c2412e0599a --test-threads=1",
       "exit": 0
     },
     {
@@ -506,10 +518,10 @@
       "sha256": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a"
     },
     "lean": {
-      "approved": 822,
-      "total": 1343,
-      "residual": 521,
-      "sha256": "1761bb76d78c7b18563211d286c0de20bb357443bb3638ed11ca574efda07081"
+      "approved": 843,
+      "total": 1369,
+      "residual": 526,
+      "sha256": "6c4ea89803ad99add079bfaf9e58cc28c334a40f1209c6123154234f2cbe48b9"
     },
     "native": {
       "cases": [
@@ -535,6 +547,7 @@
         "present::generated_diagnostics",
         "present::generated_loader_lists",
         "present::loader_callbacks",
+        "present::notice_lookups",
         "present::ordered_pictures",
         "present::ordered_pictures_preflight",
         "present::ordered_views",
@@ -558,7 +571,7 @@
       "generated_diagnostics": 1000000,
       "table_steps": 323640,
       "projected_orders": 40440,
-      "comparisons": 1625,
+      "comparisons": 1743,
       "bypasses_refused": {
         "gv_present_account": "present::accounting_snapshots",
         "gv_acquire": "present::acquisition_order",
@@ -569,6 +582,7 @@
         "gv_present_answers": "present::fault_delivery",
         "gv_present_step": "present::frame_transitions",
         "gv_present_probe": "present::loader_callbacks",
+        "gv_present_notice": "present::notice_lookups",
         "gv_present_batch": "present::ordered_pictures",
         "gv_present_ready": "present::ordered_pictures_preflight",
         "gv_present_registry": "present::ordered_views",
@@ -596,13 +610,14 @@
         "ffi::idle_alone_cannot_release_a_chain_with_a_given_fence",
         "present::a_missing_window_system_extension_is_named_on_every_platform",
         "present::android_platform_enables_the_surface_extension_and_its_own",
+        "present::offscreen_notices_with_occupied_flights",
         "seeded_turn_the_executor_cannot_see_is_not_refused - should panic",
         "timing::tests::a_zero_actual_present_time_is_not_reported",
         "timing::tests::seeded_unbounded_timing_queue_is_refused - should panic",
         "timing::tests::seeded_zero_actual_present_time_is_a_shown_time - should panic",
         "timing::tests::the_eleventh_picture_evicts_the_oldest"
       ],
-      "adapter_cases": 14,
+      "adapter_cases": 15,
       "entries": {
         "gv_present_left": [
           "left"
@@ -648,6 +663,9 @@
         ],
         "gv_present_probe": [
           "listed"
+        ],
+        "gv_present_notice": [
+          "picture_receipt"
         ]
       },
       "wrong_results_detected": [
@@ -658,6 +676,7 @@
         "gv_present_effect",
         "gv_present_extent",
         "gv_present_left",
+        "gv_present_notice",
         "gv_present_picture",
         "gv_present_probe",
         "gv_present_ready",
@@ -673,6 +692,7 @@
         "gv_present_effect",
         "gv_present_extent",
         "gv_present_left",
+        "gv_present_notice",
         "gv_present_picture",
         "gv_present_probe",
         "gv_present_ready",
@@ -752,6 +772,7 @@
         "gv_present_effect",
         "gv_present_extent",
         "gv_present_left",
+        "gv_present_notice",
         "gv_present_picture",
         "gv_present_ready",
         "gv_present_reason",
@@ -806,21 +827,21 @@
       }
     },
     "frame.lsrk": {
-      "vectors": 116,
-      "tests": 13,
+      "vectors": 131,
+      "tests": 17,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "wasm": 13,
-      "vectors_sha256": "b332774116644e3197cff1c336e0046292f50fc1364183182abf900c32423545",
+      "wasm": 17,
+      "vectors_sha256": "fea566db7a39d1f16b65e72ee61d9072ad36381f08837d044dcce2d247c77aaa",
       "mutations": {
         "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "files": {
-          "frame.lsrk": "5c1fe75a2e768eb4ef354092db3412ef186db50e69ce06cfad50efb3033753b6",
+          "frame.lsrk": "1fb5709ef5d2263ebe5c331a0d6fdf6a85f73ef406dd0c1c61d4c9fb7dd5b59e",
           "prefix": "14894ad29e924dda2a46ac8c3c87fc90e6bda27e196a9d6423dfd5a437e34f75",
-          "tests": "d5dd7bfa0da6fc62b0dd8f4d65b031d2f174f1e6cfdad3a48ec3fa6361b4676a",
+          "tests": "25f621b59a3ef2191ace60e089b78a3c4943e5827171017c179db10d21a60541",
           "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
         },
         "command": [
@@ -843,7 +864,7 @@
           "--out",
           "../mutants.tsv"
         ],
-        "inputs_sha256": "98979af2eacfcf5c8e2fe813d0e0dc6d4ac2fc9562d7da73f6723bab22cc2158",
+        "inputs_sha256": "777a2bfec268cabf4c46c3885f25d32353af4ed60990cfeaf40af8bb9ab2f6e3",
         "seeded": 40,
         "refused": 40,
         "fast_refused": 40,
@@ -1292,9 +1313,9 @@
     }
   },
   "totals": {
-    "vectors": 1078,
-    "tests": 131,
-    "wasm": 131,
+    "vectors": 1093,
+    "tests": 135,
+    "wasm": 135,
     "seeded": 480,
     "refused": 478
   }

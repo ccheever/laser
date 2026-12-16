@@ -296,3 +296,20 @@ The group therefore checks the recorded digest in the root runner's
 exact scratch location. Everywhere else it requires the latest published
 bytes. I ran the root inventory and checked a temporary staged copy. A
 one-byte edit to that copy failed the digest check.
+
+## Offscreen notice order
+
+The new notice entry owns the count and ordered skipped IDs in a
+frame buffer. It checks the target there before asking the adapter
+to consult either the picture index or a timing queue. The original
+receipt method supplies the lookup counts for all 32 combinations
+of surface, skip, timing support, picture and queue availability.
+Absence of a lookup is an observable outcome.
+
+The portable overlay adds a projection of the Android offscreen
+cases. With three occupied flights, one to three targets exercise
+hidden, visible and plain modes. Both versions must leave the serial
+and flight count alone and return the same ordered presentation and
+per-surface notices. This projection starts at acquire_surfaces and
+does not execute VulkanFrameExecutor, submit a command buffer or
+claim to test the queue's physical waiting behavior.

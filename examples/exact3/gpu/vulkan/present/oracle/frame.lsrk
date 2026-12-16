@@ -39,3 +39,35 @@ pub fn test_gv_frame_unfenced() -> bool:
 	q[4]=1
 	q[5]=1
 	return gv_present_receipt(edit q: q.as_mut_slice())==0
+
+pub fn test_gv_notice_capacity() -> bool:
+	var short: FixedArray[u64,9]=fixed_new()
+	if gv_present_notice(edit q: short.as_mut_slice())!=3: return false
+	var q: FixedArray[u64,11]=fixed_new()
+	q[0]=3
+	if gv_present_notice(edit q: q.as_mut_slice())!=4: return false
+	q[0]=2
+	q[8]=4294967296
+	if gv_present_notice(edit q: q.as_mut_slice())!=4: return false
+	q[8]=4294967295
+	if gv_present_notice(edit q: q.as_mut_slice())!=0: return false
+	q[8]=0
+	if gv_present_notice(edit q: q.as_mut_slice())!=3 or q[10]!=4294967295: return false
+	q[9]=2
+	return gv_present_notice(edit q: q.as_mut_slice())==3
+
+pub fn test_gv_notice_unpaced() -> bool:
+	var q: FixedArray[u64,10]=fixed_new()
+	q[0]=1
+	q[3]=1
+	q[4]=2
+	q[5]=2
+	q[8]=4294967295
+	if gv_present_notice(edit q: q.as_mut_slice())!=0: return false
+	if q[6]!=0 or q[7]!=0: return false
+	q[2]=1
+	if gv_present_notice(edit q: q.as_mut_slice())!=5: return false
+	q[4]=1
+	if gv_present_notice(edit q: q.as_mut_slice())!=6: return false
+	q[5]=1
+	return gv_present_notice(edit q: q.as_mut_slice())==2 and q[6]==1 and q[7]==1

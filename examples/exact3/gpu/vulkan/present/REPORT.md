@@ -22,10 +22,10 @@ and the replay commands in README.md. The host was Darwin arm64 with
 rustc 1.100.1. Exact3 was fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
 The lane compiler reported 3214567e49a7c269f30b969994aa3e2fde1541a2.
 
-- `./check.sh` passed 1,078 vectors in 131 K tests on each of optimized
+- `./check.sh` passed 1,093 vectors in 135 K tests on each of optimized
   native, ASan/UBSan, Pilot and Wasm32. The joined group build including
-  providers had 822 of 1,343 sites approved by Lean and 521 residual.
-- The extended fixture passed 40 cases with 1,625 comparisons. The 40,440
+  providers had 843 of 1,369 sites approved by Lean and 526 residual.
+- The extended fixture passed 41 cases with 1,743 comparisons. The 40,440
   lifetime schedules checked 323,640 surface table transitions. The full
   resource lifetime assertions still need a device. The portable driver
   also exercised 64 resizes and paired fence closure after timeouts
@@ -36,10 +36,11 @@ The lane compiler reported 3214567e49a7c269f30b969994aa3e2fde1541a2.
   an equal-to-count image index to the shared holder.
 - With surface-tests enabled, Cargo passed 59 cases on stock and the same
   59 on the overlay. They include 46 admission, one confinement and 12
-  portable presentation cases. The separate portable runs added two Android
-  tests and passed 14 cases on both builds. The adapter substitutes
-  14 methods through 13 K entries. All 13 Rust restorations and
-  all 13 corrupted K responses were detected. The loader comparison
+  portable presentation cases. The separate portable runs added two original
+  Android tests and one offscreen projection. Both builds passed 15 cases.
+  The adapter substitutes
+  15 methods through 14 K entries. All 14 Rust restorations and
+  all 14 corrupted K responses were detected. The loader comparison
   passed 1,000,000 generated lists and the formatter matched
   1,000,000 generated diagnostics. Controls earn no port credit.
 - `./check.sh manifest` built 56 listed sources in 15 groups with 30

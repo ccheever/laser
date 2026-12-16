@@ -157,3 +157,55 @@ fn receipts() {
         compare!(gv_present_receipt,q,expected,status);
     }
 }
+
+// Observe the original lookup counters as well as the terminal reply.
+#[test]
+fn notice_lookups() {
+    for mask in 0..32u64 {
+        let mut d=PacedVulkanDevice::new();
+        d.attach_headless_surface(SurfaceId(1),SIZE,Format::Bgra8Unorm).unwrap();
+        let f=Frame{commands:vec![request(1,1)],bytes:vec![]};
+        let mut b=d.acquire_surfaces(&f).unwrap();
+        if mask&1==0 {b.pictures.clear();}
+        b.skipped.extend([0,u32::MAX]);
+        if mask&2!=0 {b.skipped.push(1);}
+        if mask&4!=0 {d.mode.queues.entry(1).or_default().tag();}
+        d.cx.timing.set(mask&8!=0);
+        let target=if mask&16!=0 {PresentTarget::Surface{surface:SurfaceId(1),texture:Handle::new(0,1)}}
+            else {PresentTarget::SharedTexture(Handle::new(0,1))};
+        let mut q=vec![0;13];
+        for (i,&view) in b.skipped.iter().enumerate() {
+            q[0]=2;q[8]=view as u64;
+            let mut expected=q.clone();
+            expected[9]=(i+1) as u64;
+            expected[10+i]=view as u64;
+            q=compare!(gv_present_notice,q,expected,0).1;
+        }
+        q[..9].copy_from_slice(&[(mask>>4)&1,0,1,(mask>>3)&1,2,2,0,0,1]);
+        d.picture_receipt(SubmissionId(12),&target,&b);
+        let trace=d.cx.trace.borrow();
+        let mut expected=q.clone();
+        if let PresentTarget::Surface{surface,..}=target {
+            expected[1]=b.skipped.contains(&surface.0) as u64;
+        }
+        if trace.receipt_picture_lookups!=0 {
+            q=compare!(gv_present_notice,q,expected.clone(),5).1;
+            q[4]=b.pictures.contains_key(&1) as u64;
+            expected=q.clone();
+        }
+        if trace.receipt_queue_lookups!=0 {
+            q=compare!(gv_present_notice,q,expected.clone(),6).1;
+            q[5]=d.mode.queues.contains_key(&1) as u64;
+            expected=q.clone();
+        }
+        expected[6]=trace.receipt_picture_lookups as u64;
+        expected[7]=trace.receipt_queue_lookups as u64;
+        let status=match d.replies.first().map(|r| &r.body) {
+            Some(ReplyBody::Presentation(exact_gpu_device::Presentation::PresentSkipped))=>1,
+            Some(ReplyBody::Presentation(exact_gpu_device::Presentation::NotReported))=>0,
+            None if d.pending_timings()==1=>2,
+            _=>panic!("unexpected receipt"),
+        };
+        compare!(gv_present_notice,q,expected,status);
+    }
+}

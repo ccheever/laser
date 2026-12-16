@@ -108,3 +108,30 @@ pub fn gv_present_receipt(edit q: Slice[u64]) -> u32:
 	q[7]+=1
 	if q[5]==0: return 0
 	return 2
+
+// Same first eight words as gv_present_receipt, then view ID, ordered
+// skip count and the skipped views. Operation 2 appends one notice.
+// For receipt operations 0 (shared) and 1 (surface), 2 in either lookup
+// input means unresolved. Status 5 requests a picture lookup, 6 a queue
+// lookup. Neither is needed on the hidden or unpaced paths.
+@export_abi
+pub fn gv_present_notice(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<10 or q[9]>as_u64(q.len-10): return 3
+	if q[0]>2 or q[8]>4294967295: return 4
+	let n=as_u32(q[9])
+	if q[0]==2:
+		if n==q.len-10: return 3
+		q[10+n]=q[8]
+		q[9]+=1
+		return 0
+	q[1]=0
+	if q[0]==1:
+		for i in 0..<n:
+			if q[10+i]==q[8]:
+				q[1]=1
+				break
+		if q[1]==0 and q[2]!=0 and q[3]!=0:
+			if q[4]==2: return 5
+			if q[4]!=0 and q[5]==2: return 6
+	return gv_present_receipt(edit q:)

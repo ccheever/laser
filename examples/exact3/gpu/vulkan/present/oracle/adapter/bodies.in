@@ -438,3 +438,40 @@
             _=>unreachable!()
         }
     }
+// METHOD     pub(super) fn picture_receipt(
+    use exact_gpu_device::Presentation::{NotReported,PresentSkipped};
+    let mut q=vec![0u64;10];
+    if let PresentTarget::Surface{surface,..}=target {
+        q[0]=1;
+        q[8]=surface.0 as u64;
+    }
+    q[2]=M::PACED as u64;
+    q[3]=self.cx.display_timing() as u64;
+    q[4]=2;q[5]=2;
+    q[9]=batch.skipped.len() as u64;
+    q.extend(batch.skipped.iter().map(|&id|id as u64));
+    let view=q[8] as u32;
+    let answer=loop {
+        match bridge::gv_present_notice(&mut q).unwrap() {
+            0=>break NotReported,
+            1=>break PresentSkipped,
+            2=>{
+                let pacing=self.mode.pacing();
+                let timing=pacing.queues.get_mut(&view).unwrap();
+                let oldest=timing.push(timing.latest_tag(),id,self.cx.timing_now());
+                pacing.pending.insert(view);
+                if let Some(old)=oldest {self.reply(old,ReplyBody::Presentation(NotReported));}
+                return;
+            }
+            5=>{
+                self.cx.trace.borrow_mut().receipt_picture_lookups+=1;
+                q[4]=batch.pictures.contains_key(&view) as u64;
+            }
+            6=>{
+                self.cx.trace.borrow_mut().receipt_queue_lookups+=1;
+                q[5]=self.mode.pacing().queues.contains_key(&view) as u64;
+            }
+            _=>unreachable!()
+        }
+    };
+    self.reply(id,ReplyBody::Presentation(answer));

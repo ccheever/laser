@@ -17,7 +17,7 @@ plan. A planned operation earns no credit until exercised.
 | surface_error, fault, queued, Queued | gv_present_step, gv_present_queued, gv_present_reason | K classifies raw results. The generation retains fault text through the serial barrier. |
 | rebuild_surface, resize_surface, resize_window, resize, read_surface, surface_lost, detach_surface | gv_surface_step | A view retains its requested size through a window race. Failed closure keeps ownership. |
 | picture, acquire_surface, acquire_surfaces, uncertain_surfaces, present | gv_present_picture, gv_acquire, gv_present_step | Visit each view once in first-command order. Uncertain submission records the serial. Only accepted submission consumes acquisition. |
-| picture_receipt, unreported, flush_timing, flush_all_timings, poll_timings, PacedVulkanDevice::timing_expiry, earliest_timing_expiry, pending_timings | gv_present_receipt, gv_present_timing, core gv_timing_step | Per-view queues retain submissions until report, expiry, eviction or drain. |
+| picture_receipt, unreported, flush_timing, flush_all_timings, poll_timings, PacedVulkanDevice::timing_expiry, earliest_timing_expiry, pending_timings | gv_present_notice, gv_present_receipt, gv_present_timing, core gv_timing_step | Per-view queues retain submissions until report, expiry, eviction or drain. |
 | answer_presents | gv_present_answers, gv_device_fault_publish | Publish skips before faults. Loss supersedes earlier faults. The queue owns delivery. |
 | accounting::Account and Surface::account, forget_credit, status_flags, handles, fence_masks | gv_present_account | Rust test instrumentation only. |
 
@@ -36,6 +36,9 @@ lengths and indices, full-width native identities and zero-extended
 VkResult bits. Native handles use zero for absence. Arena indices use
 UINT32_MAX. Keep the loan private through each transaction.
 
+* `gv_present_notice` appends skips to the frame in encounter order.
+  On a receipt query only, status 5 needs a picture lookup and status
+  6 needs the timing queue lookup. Resume with the Boolean result.
 * `gv_present_batch` takes a three-word header and one 14-word record
   per acquired view. Operation zero builds the sorted table and its
   permutation. Operation one returns a view's position or the count.
@@ -81,15 +84,15 @@ host dependencies and are reported separately in policy.repro.
 `./check.sh bench` prints paired times for 500,000 three-slot acquisition
 scans and retries. It includes ABI cost. See [research](research.md).
 
-The adapter is for the portable test driver. It replaces 14 methods
-through 13 direct entries. Rust still owns live queue integration,
-native object storage, skip and fault queues, dispatch, host refusal
+The adapter is for the portable test driver. It replaces 15 methods
+through 14 direct entries. Rust still owns live queue integration,
+native object storage, the fault queue, dispatch, host refusal
 bytes, closure deadlines and generation-wide teardown. The remaining
 methods have differential or partial coverage only. Native WSI and the
 Linux-only Vulkan path in gpu-census require a supported machine.
 
-The differential Rust fragments have 1,390 lines. The benchmark adds
-52 Rust lines. The adapter has 457 Rust lines and 37 Python lines.
-The other 543 Python lines cover staging, observation, benchmarks,
+The differential Rust fragments have 1,476 lines. The benchmark adds
+52 Rust lines. The adapter has 510 Rust lines and 39 Python lines.
+The other 545 Python lines cover staging, observation, benchmarks,
 manifests and integration. Generated bindings, vectors and pinned
 sources are excluded from these counts.

@@ -153,6 +153,7 @@ def native(focus=None):
     total=extra/"loader-total"
     total.unlink(missing_ok=True)
     filters = {
+        "frame.lsrk":["acquisition_order","frame_transitions","receipts","notice_lookups"],
         "effects.lsrk":["constructor_effects","closure_effects","paired_fence_closure","release_order"],
         "registry.lsrk":["ordered_views","lifetime_surface_projection"],
         "surface.lsrk":["admission_and_reads","remaining","replacement_and_closure",

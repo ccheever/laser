@@ -16,6 +16,7 @@ def check(g,extra):
     # Keep the original target and driver intact. Include both portable
     # Android tests verbatim in the scratch module for these runs only.
     original=src.read_text()+"\n"+(extra/"android.in").read_text()+"\n"
+    original+=Path("oracle/adapter/offscreen.in").read_text()
     src.write_text(original)
     binding=(extra/"abi/unit.rs").read_text()
     def capture(m):
