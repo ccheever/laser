@@ -8,6 +8,17 @@ def section(s,start,end,new):
 
 def inputs(s):
     s=replace(s,'struct Package {','struct Package {\n    #[serde(skip)] class:u8,')
+    for name in ('Package','Node','Dependency'):
+        key='struct '+name+' {'
+        s=replace(s,key,key+'\n    #[serde(skip)] identity:u32,')
+    s=replace(s,'let mut identities = BTreeMap::new();','let mut identities=vec![None;metadata.packages.len()];')
+    s=replace(s,'identities.insert(package.id.as_str(), Hash::from(hash.finalize()));',
+              'identities[package.identity as usize]=Some(Hash::from(hash.finalize()));')
+    s=replace(s,'let identity = |id| {','let identity = |slot:u32| {')
+    s=replace(s,'                    .get(id)\n                    .ok_or("resolved archive dependency lacks an identity")',
+              '                    .get(slot as usize).and_then(Option::as_ref)\n                    .ok_or("resolved archive dependency lacks an identity")')
+    s=replace(s,'identity(node.id.as_str())','identity(node.identity)')
+    s=replace(s,'identity(dep.pkg.as_str())','identity(dep.identity)')
     s=replace(s,'path != &normalized && path.canonicalize().ok() == normalized.canonicalize().ok()', 'normalized_path(path,&normalized)')
     s=replace(s,'metadata.workspace_members.contains(&package.id)','package.class & 2 != 0')
     s=s.replace('package.source.is_none()','package.class & 1 != 0').replace('package.source.is_some()','package.class & 1 == 0')

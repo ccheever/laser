@@ -148,6 +148,8 @@ fn at_ci_probe_payload(){
     assert_eq!(metadata.packages[1].class,3);
     assert_eq!(metadata.packages[1].targets.len(),1);
     let n=&metadata.resolve.nodes[0];
+    assert_eq!(n.identity,1);
+    assert_eq!(n.deps[0].identity,0);
     assert_eq!(n.features,["a","z","é"]);
     assert_eq!(n.deps.len(),1);
     assert_eq!(n.deps[0].dep_kinds.len(),1);

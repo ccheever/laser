@@ -71,6 +71,9 @@ The sixteen providers published through 03cc742837 are connected in
 payload.lsrk. AtCargoMetadata and the resolve range back the graph
 projection. Full node order is retained for lock hashing. The last row
 for a repeated node ID selects traversal edges. Aliases remain distinct.
+Exact package IDs, including external dependencies, use the first
+matching package slot. Repeated IDs write their hashes to the same
+slot in Cargo order. A missing slot is an error only if used.
 The adapter converts the serde DTO and retains borrowed strings and
 paths. Archive and target lookups use the shared name table. Coverage
 keeps absent paths in the watch set and gates matching on presence.

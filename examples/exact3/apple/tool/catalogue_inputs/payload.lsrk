@@ -31,7 +31,7 @@ pub fn at_catalogue_normalize(probe: bool, original, normalized, left, right: u3
 // Resolve and member ranges are job-local. Output columns preserve the
 // full order for framing and the last node for each graph ID.
 @export_abi
-pub fn at_catalogue_metadata(dev: u32, packages: Slice[AtCargoPackage], targets: Slice[AtCargoTarget], members: Slice[u32], nodes: Slice[AtCargoNode], deps: Slice[AtCargoDependency], kinds: Slice[AtCargoKind], roots: Slice[u32], text: Slice[u8], labels: Slice[AtSpan], edit package_flags, edit selected, edit schedule, edit frame: Slice[u8], edit root_slots, edit last, edit features: Slice[u32]) -> bool:
+pub fn at_catalogue_metadata(dev: u32, packages: Slice[AtCargoPackage], targets: Slice[AtCargoTarget], members: Slice[u32], nodes: Slice[AtCargoNode], deps: Slice[AtCargoDependency], kinds: Slice[AtCargoKind], roots: Slice[u32], text: Slice[u8], labels: Slice[AtSpan], edit package_flags, edit selected, edit schedule, edit frame: Slice[u8], edit root_slots, edit last, edit features, edit identities: Slice[u32]) -> bool:
 	facets fuel
 	if dev==4294967295 or package_flags.len!=packages.len or selected.len!=targets.len or schedule.len!=deps.len or frame.len!=kinds.len: return false
 	if roots.len!=root_slots.len or nodes.len!=last.len or features.len!=labels.len: return false
@@ -67,6 +67,7 @@ pub fn at_catalogue_metadata(dev: u32, packages: Slice[AtCargoPackage], targets:
 	var jobs: Arena[AtCargoMetadata]=arena_new(0)
 	if not at_metadata_publish(edit rows: jobs,metadata: m,packages: ps.len,resolves: rs.len,members: ids.len): return false
 	let job=jobs.at(0)
+	if not at_ci_identities(rows: ps,scope: job.packages,nodes:,deps:,edit identities:): return false
 	for i in 0..<packages.len:
 		let p=ps.at(i)
 		var flags: u8=0
@@ -83,6 +84,22 @@ pub fn at_catalogue_metadata(dev: u32, packages: Slice[AtCargoPackage], targets:
 		let n=ns.at(slot)
 		last[i]=at_cargo_node_find(rows: ns,nodes: graph.nodes,id: n.id)
 		if not at_ci_features(n:,labels:,bytes:,edit features:): return false
+	return true
+
+// Every use of a Cargo ID addresses the same hash slot, including
+// aliases and repeated packages. Missing IDs must remain unresolved
+// until the caller knows whether the archive uses that edge.
+fn at_ci_identities(rows: Arena[AtCargoPackage], scope: AtCargoRange, nodes: Slice[AtCargoNode], deps: Slice[AtCargoDependency], edit identities: Slice[u32]) -> bool:
+	facets fuel
+	if rows.len>identities.len or nodes.len>identities.len-rows.len: return false
+	let start=rows.len+nodes.len
+	if deps.len!=identities.len-start: return false
+	for i in 0..<rows.len:
+		identities[i]=at_cargo_package_find(rows:,packages: scope,key: rows.at(i).id,by_name: false)
+	for i in 0..<nodes.len:
+		identities[rows.len+i]=at_cargo_package_find(rows:,packages: scope,key: nodes[i].id,by_name: false)
+	for i in 0..<deps.len:
+		identities[start+i]=at_cargo_package_find(rows:,packages: scope,key: deps[i].pkg,by_name: false)
 	return true
 
 fn at_ci_features(n: AtCargoNode, labels: Slice[AtSpan], bytes: Arena[u8], edit features: Slice[u32]) -> bool:
@@ -226,9 +243,16 @@ pub fn at_catalogue_settings(reasons: Slice[u32], publish: bool, edit dst: Slice
 		if at_settings_bypass(edit row:,reason: reasons[i]): break
 	if publish:
 		var rows: Arena[AtSettings]=arena_new(0)
-		if not at_settings_publish(edit rows:,row:,hash: 0): return false
-		row=rows.at(0)
+		return at_ci_publish_settings(row:,edit rows:,edit dst:)
 	dst[0]=row
+	return true
+
+fn at_ci_publish_settings(row: AtSettings, edit rows: Arena[AtSettings], edit dst: Slice[AtSettings]) -> bool:
+	facets fuel
+	requires dst.len==1
+	let slot=rows.len
+	if not at_settings_publish(edit rows:,row:,hash: 0): return false
+	dst[0]=rows.at(slot)
 	return true
 
 @export_abi

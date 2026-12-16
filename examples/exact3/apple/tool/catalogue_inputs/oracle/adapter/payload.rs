@@ -54,22 +54,29 @@ fn project(metadata:&mut Metadata,roots:&[&str])->Result<(Vec<u32>,Vec<u32>)> {
     let mut slots=vec![u32::MAX;requested.len()];
     let mut last=vec![u32::MAX;nodes.len()];
     let mut features=vec![u32::MAX;labels.len()];
+    let mut identities=vec![u32::MAX;packages.len()+nodes.len()+deps.len()];
     if !ci::at_catalogue_metadata(dev,&packages,&targets,&members,&nodes,&deps,&kinds,&requested,&text,&labels,
-        &mut flags,&mut selected,&mut schedule,&mut frame,&mut slots,&mut last,&mut features).unwrap(){
+        &mut flags,&mut selected,&mut schedule,&mut frame,&mut slots,&mut last,&mut features,&mut identities).unwrap(){
         return Err("invalid Cargo metadata range".into())
     }
+    let (packages,node_deps)=identities.split_at(packages.len());
+    let (node_slots,dep_slots)=node_deps.split_at(nodes.len());
+    let mut edges=dep_slots.iter();
     let mut keep=selected.into_iter();
-    for (p,flag) in metadata.packages.iter_mut().zip(flags) {
+    for ((p,flag),&slot) in metadata.packages.iter_mut().zip(flags).zip(packages) {
+        p.identity=slot;
         p.class=flag;
         p.targets.retain(|_|keep.next().unwrap()!=0);
     }
     let mut keep=schedule.into_iter();
     let mut used=frame.into_iter();
-    for (n,row) in metadata.resolve.nodes.iter_mut().zip(nodes) {
+    for ((n,row),&slot) in metadata.resolve.nodes.iter_mut().zip(nodes).zip(node_slots) {
+        n.identity=slot;
         let start=row.features.first as usize;
         n.features=features[start..start+n.features.len()].iter().take_while(|&&i|i!=u32::MAX)
             .map(|&i|n.features[i as usize-start].clone()).collect();
         n.deps.retain_mut(|d|{
+            d.identity=*edges.next().unwrap();
             d.dep_kinds.retain(|_|used.next().unwrap()!=0);
             keep.next().unwrap()!=0
         });
