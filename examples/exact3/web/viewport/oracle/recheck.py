@@ -52,18 +52,16 @@ def replay(work,files):
     report['wasm']=run(units)
     assert report['wasm']
     equivalent={key(r) for r in table(Path('mutation-survivors.tsv')) if r['reason'].strip()}
-    for f in files or units:
-        faults=table(Path('oracle/audit')/(f+'.tsv'))
+    for f in files or Path('seams.order').read_text().splitlines():
+        base=Path('oracle/audit/seams')
+        faults=table(base/(f+'.tsv'))
+        repeat=base/'repeat'/(f+'.tsv')
+        if repeat.exists():
+            repeated=table(repeat)
+            assert [key(r) for r in repeated]==[key(r) for r in faults]
+            faults=repeated
         assert len(faults)==40
         report['trials'][f]=len(faults)
-        # Include the new survivors found after the ownership changes.
-        current=Path('oracle/audit/current')/(f+'.tsv')
-        if current.exists():
-            known={key(r) for r in faults if r['result']=='SURVIVED'}
-            for r in table(current):
-                if r['result']=='SURVIVED' and key(r) not in known:
-                    faults.append(r)
-                    known.add(key(r))
         for row in faults:
             if row['result']=='refused': continue
             assert row['result']=='SURVIVED' and row['file']==f
@@ -87,21 +85,9 @@ def replay(work,files):
                 report['retested'].append(entry)
             assert matched,row
     if not files:
-        review=[
-            ("topology.lsrk",253,'b"null"','b"undefined"'),
-            ("topology.lsrk",213,"i<2","i<=2"),
-            ("topology.lsrk",163,"row[3]==0","row[3]==1"),
-            ("topology.lsrk",141,"op>5","op>6"),
-            *(("viewport_fields.lsrk",i,"name.len==","name.len>=") for i in range(6,12)),
-        ]
-        report['review']=[]
-        for file,line,old,new in review:
-            lines=units[file].splitlines(keepends=True)
-            assert lines[line-1].count(old)==1
-            lines[line-1]=lines[line-1].replace(old,new)
-            assert run({**units,file:''.join(lines)},strict=True) is None,(file,line)
-            report['review'].append([file,line,old,new,'refused'])
-            print('audit change refused',file,line,flush=True)
+        previous=json.loads(Path('oracle/audit/335a4d45.json').read_text())
+        assert all(f not in report['trials'] for f,*_ in previous['review'])
+        report['historical_review']={'compiler':previous['compiler'],'review':previous['review']}
         Path('oracle/audit.json').write_text(json.dumps(report,indent=2)+'\n')
     assert all(t[-1]!='miss' for t in report['retested'])
     return report

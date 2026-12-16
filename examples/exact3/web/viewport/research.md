@@ -388,3 +388,75 @@ repeated after integration moved from snapshot 006 to 007. The five
 archives and Wasm bytes matched. AUDIT-RESPONSE.md gives the input
 pins and the limits of this comparison. The current evidence supports
 rung 2 and further experiments only.
+
+## Shared plan and walk on 3214567e
+
+[observed] The order for this pass was rows (794 Rust lines), pointer
+(515), then lists (346). The three production commits are 6e47d9d3ff,
+739abae536 and dabe319ae0. The published types are flat slices. Imports
+in peers.lsrk resolve to the lead's View and Code conventions, the
+active group's plan decoder and walker, windows selection predicates,
+and the bindings version sorter. oracle/stage.py stages them beside the
+joined viewport. The shared Rust adapter supplies the same word layout
+to the linked publisher. The root hash excludes the imports. The compare
+command separately checks the staged sources against the checkout.
+
+[observed] The older refresh test encoded Pop as Refresh. On the pinned
+plan wire those are 36 and 42 respectively. Both new action tests failed
+before the correction (oracle/failures/seam-refresh-before.json). The
+new gate check follows the ordered handler, timer and mutation targets.
+It decodes the direct action's valid prefix. The Rust predicate does
+not follow a resource or derive reached by that action. A gate uses
+web_active_resource_inputs with only its own argument interval, including
+when its row is detached from the current resource table.
+
+[observed] Visibility takes the shared node, region, binding and arm
+slices. The first-child query alone loses siblings. K visits all the rows
+and applies the baked-arm filter before queuing children. A component
+region is absent from the child index. An owner on either arm still
+precludes a passive branch. A LoadDerive is literal only if the body
+is unsettled and every reached instruction passes the same predicate.
+Malformed bytecode and a short work buffer have different outcomes.
+The linked host still owns the style patch, theme tracking and mutable
+plan application. See NOTES.md for the missing columns and operations.
+
+[observed] The list query climbs through arm owners and parent nodes
+and stops at the nearest List or ScrollView as the window policy requires.
+It checks the Virtualized property in the binding table. The bindings
+provider supplies ordered child spans and a pane bit. K keeps duplicate
+roots, traverses the active graph at pop time, and treats validated
+derives as leaves. It selects the version inputs including owned slots,
+live reader, router, resource page and mutation reads. Only derive calls
+and scope replies use the live providers for version terms. The bindings
+sorter preserves the distinct navigation entry even for equal bytes.
+The adapter still asks for validation, pitch, leaf and pagination facts,
+shape environment and a name interned in the live census.
+
+[observed] The nine new comparisons in oracle/seams.rs each run one
+million seeded cases. The opcode stream and literal checks call the
+pinned plan decoder and literal predicate. The smaller structural models
+cover a two-arm visibility decision and a list reached through an arm,
+including a duplicate span, a derive and a gate. They are constrained
+models, not one million arbitrary complete publications. The capture
+build checks the real Rust decisions where the tests reach them. For
+each of the nine generated workloads a separate process skips the K
+answer and must fail at the named assertion. oracle/seam_tests.lsrk adds
+private state, failure, capacity and ordering checks. The K-only replay
+with an absent Rust tree passed 1,095 tests plus 12 fixture tests on
+native O3, ASan/UBSan and Pilot. Both Wasm replays passed.
+
+[observed] The field workload still has 21 alternating pairs of 498,000
+lookups each on 166 inputs occupying 2,094 bytes. Median optimized Rust
+was 4.51 ns per lookup and K via the ABI was 23.62 ns. The paired median
+difference was +19.21 ns (95% bootstrap interval +18.16 to +43.31).
+The Rust control difference was -0.011 ns (-0.075 to +0.108). Neither
+lookup allocates. These numbers measure only field lookup. The native
+viewport archive was 386,808 bytes. The list and pointer experiments
+each materialize a View and sometimes a Code, even when a single query
+needs few columns. The list stack starts at roots plus 32 u64 words,
+with 384 instruction words. Visibility starts at 32 stack words and
+192 instruction words. Both double on short storage. The version sort
+also allocates a heap. Neither peak resident memory nor integrated
+latency has been measured. Retain Rust. A separate performance pass
+should measure lending each table once per plan generation and batching
+visibility reads against optimized Rust at the publication boundary.

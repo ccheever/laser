@@ -19,6 +19,23 @@ def panics(data):
     assert len(result)==data['failed'] and sorted(result)==sorted(data['failed_tests'])
     return result
 
+def peer_inputs():
+    # The root hash alone misses implementations outside the source join.
+    import tempfile
+    from stage import peers
+    work=Path(os.environ['TMPDIR'])
+    measured={}
+    with tempfile.TemporaryDirectory(dir=work) as tmp:
+        d=Path(tmp)
+        (d/'text.lsrk').write_bytes(Path('vendor/base/text.lsrk').read_bytes())
+        peers(d)
+        for path in sorted(d.glob('*.lsrk')):
+            assert (work/path.name).read_bytes()==path.read_bytes(),path
+            measured[path.name]=hashlib.sha256(path.read_bytes()).hexdigest()
+    adapter=Path('../shared/adapter/plan_view.rs')
+    measured[str(adapter)]=hashlib.sha256(adapter.read_bytes()).hexdigest()
+    return measured
+
 def main():
     evidence=load('evidence.json')
     audit=load('oracle/audit.json')
@@ -29,7 +46,7 @@ def main():
     assert evidence['compiler_pin']==audit['compiler']==os.environ['K_PIN']
     assert evidence['rust_pin']==os.environ['EXACT3_PIN']
     assert stock['all_ran'] and stock['cases']==stock['failed']
-    report=dict(sha256=sha,compiler=audit['compiler'],rust=evidence['rust_pin'])
+    report=dict(sha256=sha,peers=peer_inputs(),compiler=audit['compiler'],rust=evidence['rust_pin'])
     for suite,reference in [('exact-web-routes-check',evidence['rung2']['stock']['routes']),
                             ('exact-static-web',stock)]:
         actual=panics(evidence['rung3'][suite])
@@ -37,16 +54,16 @@ def main():
         report[suite]=dict(stock=len(expected),linked=len(actual),different=[
             k for k in sorted(set(actual)|set(expected)) if actual.get(k)!=expected.get(k)])
     from samples import samples
-    report['default']=samples()
+    report['default']=samples(audit)
     sample=evidence['rung2']['mutations']
     report['sample']=dict(seed=1879,total=len(sample),refused=sum(r['result']=='refused' for r in sample))
     from recheck import table,key
     equivalent={key(r) for r in table(Path('mutation-survivors.tsv')) if r['reason'].strip()}
     report['sample']['survived']=[key(r) for r in sample if r['result']=='SURVIVED']
-    assert len(sample)==27 and all(r['result']=='refused' or
+    assert len(sample)==3*len(Path('seams.order').read_text().splitlines()) and all(r['result']=='refused' or
         (r['result']=='SURVIVED' and key(r) in equivalent) for r in sample)
     assert all(t[-1] in ('refused','equivalent') for t in audit['retested'])
-    assert len(audit['review'])==10 and all(r[-1]=='refused' for r in audit['review'])
+    assert len(audit['historical_review']['review'])==10 and all(r[-1]=='refused' for r in audit['historical_review']['review'])
     Path('oracle/comparison.json').write_text(json.dumps(report,indent=2)+'\n')
     assert not any(report[k]['different'] for k in report if k.startswith('exact-')),report
 

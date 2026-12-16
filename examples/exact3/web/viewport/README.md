@@ -56,9 +56,9 @@ The external painted set crosses the boundary through the public read
 accessors. K selects the read set, comparison or media request, and
 whole-value fallback. Browser consumption is outside this evidence.
 
-Production viewport code has 1,589 lines excluding dependencies. Scaffolding
-has 680 lines of adapter Rust, 316 of other Rust, 1,421 of Python, JavaScript
-and shell together, and 668 of oracle K. These counts exclude reproducers,
+Production viewport code has 1,894 lines excluding dependencies. Scaffolding
+has 708 lines of adapter Rust, 506 of other Rust, 1,496 of Python, JavaScript
+and shell together, and 1,155 of oracle K. These counts exclude reproducers,
 the temporary decimal compatibility helper, generated files, evidence,
 vectors and dependency code under oracle/vendor or read from other groups.
 
@@ -71,7 +71,10 @@ from b6a8643bd. The audit_integration entry identifies that revision.
 These private dependencies
 stay out of the lead's source join. Base comes from the newest verified
 snapshot. The manifest lets the check reproduce the measured units after
-other groups land further edits.
+other groups land further edits. The shared view, active walk and
+version ordering function come from the checkout. See oracle/stage.py
+and NOTES.md for how to stage their modules. The compare step hashes
+the measured imports and verifies them against a fresh staging.
 
 ## Checks
 
@@ -90,20 +93,21 @@ never alternate linked and stock builds in one target directory.
   without a Rust tree. `./check.sh vectors` also regenerates the independent
   Rust fragments, runs the seeded input generator and skips each of the
   22 writer operations in turn to check that the comparison catches it.
-* `./check.sh mutations` samples three changes per production file with
-  seed 1879. Each trial builds the changed module for Wasm and compares
-  the byte corpus, repeated inputs, field inputs and 37 private tests.
-  The full run also changes individual rejection tags in scratch and checks
-  them with all 26 private tests and the same Wasm inputs. See
-  oracle/refusals.py for the scope and oracle/refusal-faults.json for
-  source, line, original tag, replacement and outcome.
-* `./check.sh audit` runs the default kmutate sample on all nine modules
-  with the strengthened private tests. `./check.sh recheck` replays the
-  original survivors from oracle/audit, including each equivalent change
-  in the original sample. It separately seeds the ten changes described
-  in AUDIT-RESPONSE.md. It also runs the private K cases and
-  three integration examples under repro on optimized, sanitizer, Pilot
-  and Wasm builds. See oracle/audit.json for results.
+* `./check.sh mutations` samples three changes per edited implementation
+  in seams.order with seed 1879. Each trial compares the byte corpus,
+  repeated inputs, field inputs and private tests on Wasm. The full run
+  also changes individual rejection tags in scratch under oracle/refusals.py.
+  See oracle/refusal-faults.json for source, line, tags and outcome.
+* `./check.sh audit` runs the default kmutate sweep on the four changed
+  implementations. `./check.sh recheck` replays surviving changes from
+  oracle/audit/seams after any identical-seed rerun. It runs the private
+  K cases and three integration examples under repro on optimized,
+  sanitizer, Pilot and Wasm builds. The ten review probes and default
+  results for unchanged modules remain historical on compiler 335a4d45.
+  See oracle/audit.json and oracle/audit/335a4d45.json.
+* `./check.sh stock-failures` reruns the failing web tests on stock Rust.
+  `./check.sh compare` compares failing names, panic locations and first
+  diagnostics and checks current and historical mutation records.
 * `./check.sh harvest` replaces the corpus using the differential Rust
   build in scratch. Compare the resulting changes before committing.
 * `./check.sh bench` times optimized field lookup on identical inputs,
