@@ -7,7 +7,7 @@ import sys
 import subprocess
 
 import section
-from run import commands, here, run, scratch, compiler_pin, test
+from run import commands, here, run, scratch, compiler_pin, test, laser
 
 root = here/'prepare'
 vectors = root/'oracle/vectors'
@@ -29,15 +29,25 @@ def cases(source, name, failure=False):
     # Each key includes the full joined mutant, recorded inputs and tests.
     digest = hashlib.sha256(source.encode())
     digest.update(compiler_pin().encode())
-    for script in [Path(__file__), here/'oracle/test_report.py', here/'oracle/run.py']:
+    for script in [Path(__file__), root/'oracle/wasm.mjs', here/'oracle/test_report.py', here/'oracle/run.py']:
         digest.update(script.read_bytes())
     key = digest.hexdigest()
     old = previous.get(name,{})
     if old.get('sha256')==key and old.get('failed',0)>0:
-        commands.append('verified saved laser test failure for '+name+' '+key)
+        commands.append('verified saved mutation rejection for '+name+' '+key)
         recorded[name]=old
         return old['failed']
-    failed=test(source,name,True)
+    # The unchanged replay has already passed on Wasm. Only continue to
+    # the slower three-arm run if the mutant survives that same stage.
+    (scratch/'seed.lsrk').write_text(source)
+    run(laser,'build','seed.lsrk','--target=wasm32','--lean','--release','-o','replay.wasm')
+    result=run('node',root/'oracle/wasm.mjs',probe=True)
+    if result.returncode:
+        assert 'AssertionError' in result.stdout and 'laser_test_te_' in result.stdout,result.stdout
+        failed=result.stdout.count('AssertionError [ERR_ASSERTION]')
+        assert failed>0
+    else:
+        failed=test(source,name,True)
     recorded[name]=dict(sha256=key,failed=failed)
     (scratch/'seed-progress.json').write_text(json.dumps(recorded,indent=2)+'\n')
     return failed
@@ -71,9 +81,12 @@ if mode=='full':
     cache.write_text(json.dumps(recorded,indent=2)+'\n')
     sweep=runpy.run_path(str(root/'oracle/sweep.py'))
     report['rungs']['2']['sweep']=dict(
-        commands=['./check.sh sweep','python3 oracle/sweep.py'],
+        commands=['./check.sh sweep (original sample at 15b28bdc85)','python3 oracle/sweep.py'],
         sha256=sweep['proof'],tried=len(sweep['rows']),survivors=len(sweep['survivors']))
     subprocess.run([sys.executable,'oracle/tables.py'],check=True)
     report['session_tables']=json.loads((scratch/'tables-result.json').read_text())
     report['session_tables']['note']='K fixture sessions only. Rust retains typed table storage in the Cargo adapter.'
+    for name in runpy.run_path(str(root/'oracle/stage.py'))['batches']:
+        subprocess.run([sys.executable,'oracle/batch.py',name],check=True)
+        report.setdefault('batches',{})[name]=json.loads((scratch/(name+'-result.json')).read_text())
     path.write_text(json.dumps(report,indent=2)+'\n')

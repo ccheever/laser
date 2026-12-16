@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import runpy
 
 from runtime_calls import verify
 
@@ -23,7 +24,7 @@ fn te_prepare_trace() {
         for &v in values {data.extend(v.to_le_bytes())}
     };
 """)
-        for name in ('views', 'filters', 'jobs'):
+        for name in ('views', 'filters', 'jobs', 'trace'):
             f.write('{\n'+(folder/(name+'.rs')).read_text()+'\n}\n')
         f.write('std::fs::write("trace.bin", data).unwrap();\n}\n')
 
@@ -58,6 +59,8 @@ def check(run, commands, staged, flags):
     stock = scratch/'stock'
     events = scratch/'called'
     expected = set((folder/'native.txt').read_text().split())
+    alter=runpy.run_path(str(folder/'alter.py'))
+    flags=alter['library'](run,scratch,expected,flags)
     outputs = {}
     originals = {}
     try:
@@ -86,6 +89,9 @@ def check(run, commands, staged, flags):
             add_trace(root)
             if root==staged:
                 with (root/'text/engine/src/lines/prepared.rs').open('a') as f:
+                    lifted=runpy.run_path(str(folder/'stage.py'))['lift']((stock/'text/engine/src/lines/prepare.rs').read_text())
+                    f.write(lifted[lifted.index('#[cfg(test)]\nfn te_tab'):lifted.index('#[cfg(test)]\nasync fn te_parts')])
+                    f.write((folder/'numeric.rs').read_text())
                     f.write((folder/'generated.rs').read_text())
             log = run('cargo','test','--locked','--offline','-p','exact-text','--lib',
                       '--no-run','--message-format=json',cwd=root,
@@ -96,6 +102,8 @@ def check(run, commands, staged, flags):
                 output=run(exe,'te_projection_generated','--nocapture',cwd=root)
                 comparisons=int(re.search(r'projections (\d+)',output)[1])
                 assert comparisons>=1000000
+                floats=int(re.search(r'float cases (\d+)',output)[1])
+                assert floats>0
             for fault in ([''] if root==stock else ['',*sorted(expected)]):
                 if root==staged:
                     for e in expected:
@@ -121,7 +129,8 @@ def check(run, commands, staged, flags):
                     if (scratch/"control_calls").exists(): shutil.rmtree(scratch/"control_calls")
                     shutil.copytree(events,scratch/"control_calls")
         assert len(set(outputs.values()))==1,outputs
-        return dict(generated_per_entry=comparisons,refused=sorted(expected),trace_sha256=outputs['stock'])
+        changed=alter['compare'](run,commands,exe,staged,expected,(stock/'trace.bin').read_bytes())
+        return dict(float_cases=floats,changed_results=changed,generated_per_entry=comparisons,refused=sorted(expected),trace_sha256=outputs['stock'])
     finally:
         for path,data in originals.items():
             path.write_bytes(data)

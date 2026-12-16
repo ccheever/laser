@@ -3,3 +3,5 @@ lifetime.lsrk	32	One u32 count yields at most 16777216 256-item pages including 
 prepare.lsrk	30	At equality the sum reaches u32::MAX exactly. Later nonnegative costs cannot change the saturated answer.
 glyphs.lsrk	13	For the validated Flow and its own cursor the ASCII fast path and the byte scan give the same index. Each ASCII byte is one scalar. Only performance differs.
 glyphs.lsrk	41	The end seek starts at the projected start. With end at least start it can only increment the scalar index. The last index cannot be less than the first.
+widths.lsrk	70	The local fixed array always lends 8 values. te_measure_cell returns false only below length 8. The altered error return is unreachable.
+widths.lsrk	79	A nonzero limit equals the current position. At position zero the empty scan has neither previous text nor a previous space. After that position an inactive range has zero limit. The relaxed adjacency cannot extend any extra range.

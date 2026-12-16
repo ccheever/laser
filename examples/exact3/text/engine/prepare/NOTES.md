@@ -20,3 +20,9 @@ The next integration needs te_settings_admit, te_itemize_steps and
 te_isolated_steps, plus the typed payload mapping. The bidi and CSS
 entry points are already available. The current session test consumes
 completed TeBreakEntry rows. Its owned arrays do not cross the Rust ABI.
+
+TePrepareScan, TePrepareMeasure and TePrepareOutput are local to
+widths.lsrk. The adapter passes at most 32 initialized rows at once.
+The loan ends on return. An outer job can keep the scan by value.
+The K reverse pass consumes the leading flags in contiguous suffixes.
+No new shared declarations are needed for that scan.

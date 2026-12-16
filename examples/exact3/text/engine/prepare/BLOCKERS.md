@@ -63,3 +63,24 @@ K session builds tables on the lead's completed break rows. The Rust
 future still chooses producer order, owns suspension across their calls
 and retains typed payloads. prepared.rs still exposes genuine Rc loans.
 Neither source row is complete.
+
+## Update 7 audit of prepare.rs
+
+The blocking capability is preserving a caller-supplied, stateful Shaper
+and its collector loan across suspension, then transferring or dropping
+that same value. The static named operation in update 6 cannot capture or
+store an open host implementation. The session requires the layout owner's
+typed request/reply and release mapping. The three producer gaps above
+are integration dependencies of that handoff.
+
+Running `"$LASER" check repro/shaper.lsrk` on 3214567e gives
+
+    [LSR0105] Error line 1:1 (0..76): function parameters require a private function. Export a wrapper with a concrete target
+
+The directly affected ranges at the Rust pin are 12–14, 22–54, 60–62,
+66–84, 98–145, 156–166, 276–361, 409–421, 435–448, 503–505, 515–526,
+584–599 and 703. These are 262 physical lines containing the job, shaper
+entry points, calls and their surrounding control flow. This is a
+dependency footprint. It does not count all other lines as ported.
+Numeric rows no longer depend on this capability. The public Rust
+tables still need the view migration described above.

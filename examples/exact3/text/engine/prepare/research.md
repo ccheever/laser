@@ -75,7 +75,7 @@ Shape input validation stays upstream. No libm calls are introduced.
 The generated test compares 1,048,576 span requests and as many glyph
 updates with Flow::index across 4,096 seeded paragraphs. The stock
 and adapted traces agree, including the saturated byte estimate and
-header flags for the footprint corpus. In bench.json the corpus
+header flags for the footprint corpus. In projection-bench.json the corpus
 K/Rust ratio is 0.977 (0.797–1.111). Switches cost 2.267 times Rust
 (2.259–2.281). Median times include the Rust runtime bridge.
 
@@ -133,3 +133,30 @@ for the argument at each site. No survivor counts as a rejection.
 checks linkage across groups. The Cargo comparison exercises only
 the entries in this group's adapter. This distinction matters for
 the open ownership and producer dependencies in BLOCKERS.md.
+
+## Batch scan in prepare.rs
+
+[observed] The full update 7 baseline reproduced 1,895 vectors and
+31 tests per build before any edit. The compiler pin was already
+3214567e. The new K scan now handles the two trim recurrences, identity
+elision, the pending BreakSpaces item, prefix sums, both edge sums and
+plain-text eligibility over batches of up to 32 cells. Rust converts
+typed input fields and copies rows to the public vectors. Work charges
+stay at their old positions. The last cell can finish a partial batch.
+The reverse scan writes directly into the Rust output slice. The batch
+limit does not cap the paragraph. The adapter carries a 32-row input
+buffer through suspension and creates a 32-row output buffer per call.
+
+[observed] The additional 28 Rust vectors and three tests brought the
+total to 1,923 vectors and 34 cases in each arm and Wasm. An initial
+33/40 rejections rose to 38/40 after testing identity, a one-sided edge
+and empty inline flags. The two equivalent edits are documented in
+mutation-survivors.tsv. All 24 successful result perturbations were
+observable in the trace or failed the test. The 66 floating cases
+matched bitwise. The generated projection count was 1,048,576 per
+entry. All previous scheduling and footprint tests still passed.
+
+[observed] The 21 release pairs in bench.json measured a corpus ratio
+of 1.063 (0.922–1.116) and a switch ratio of 2.262 (2.246–2.420).
+Retained Rust bytes were unchanged. These measurements give no evidence
+of parity. The binary comparisons include both row conversions.

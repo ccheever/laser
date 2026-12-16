@@ -78,3 +78,15 @@ caps tests and issue format. It then reported the following failure.
 Standalone `python3 ref-check` passed with 337 LLP documents, 2,475
 references in 74,445 files, zero errors and zero unchecked.
 The unchanged `npm run check` passed on retry in 37.83 seconds.
+
+## Update 7 follow-up on prepare.rs
+
+The rerun at 3214567e passed before editing. K now owns the batched
+width and trim scan and pending space ranges. The full check passed
+1,923 vectors and 34 tests per build. Lean approved 72 sites with 11
+residual in the main library on each target. The batch sweep rejected
+38 of 40 edits. Both survivors are documented. All 24 bypasses and
+24 changed native results were detected. All 66 floating cases matched.
+The release corpus ratio was 1.063 and filter switching took 2.262
+times Rust. The generic shaper dependency covers 262 lines. See
+BLOCKERS.md for the exact span list. The prepared.rs follow-up remains.

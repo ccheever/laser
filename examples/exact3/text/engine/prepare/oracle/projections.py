@@ -71,20 +71,6 @@ def stage(engine):
             cells as u32, has_edges, flow.has_place, flow.has_paint_positions
         ).unwrap();
 ''')
-    replace('            if c.is_text() {','            if !inline_trims {','''            let prev = i.saturating_sub(1);
-            let adjacent = break_space_items.last().is_some_and(|r| r.end == i);
-            match engine_k::te_prepare_spaces(
-                c.is_text(), styles[c_style].white_space == WhiteSpace::BreakSpaces,
-                c.is_forced_break(), adjacent, flow.cells[prev].is_text(),
-                flow.style(prev) == c_style, merged.level(prev) == merged.level(i),
-                flow.cells[prev].ch() == ' ', c.is_forced_break() && flow.same_text_item(prev, i)
-            ).unwrap() {
-                0 => (),
-                1 => break_space_items.push(i..i+1),
-                2 => break_space_items.last_mut().unwrap().end = i+1,
-                _ => unreachable!(),
-            }
-''','engine_k::te_measure_cell')
     replace('        let simple_header =','        let safe_at_byte =','''        let style = &owned_styles[0];
         let simple_header = engine_k::te_prepare_header(
             cells == 0, shaper_caps.unsafe_to_break, shaper_caps.unsafe_to_concat,

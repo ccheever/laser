@@ -27,7 +27,7 @@ for the smaller set of operations already substituted in the Rust tests.
 | Prepared::offer, set_filter, switch_to_min_intrinsic_step | te_prepare_offer, te_prepare_width with filter 2 for minimum | Update view only, leave budget and cursors alone |
 | Preparation::collect_items | flow item builder with release handle | Builder transfers to job |
 | Preparation::new, step | TePreparation, te_preparation_step | Job owns inputs and unpublished results until ready, refused or cancelled |
-| Prepared::prepare, prepare_editable, prepare_steps | te_part_end, te_prepare_span, te_prepare_glyph, te_measure_cell, te_trim_first, te_trim_last, te_prepare_exact_* | One charge before a scheduled poll. The final owner releases child tables |
+| Prepared::prepare, prepare_editable, prepare_steps | te_part_end, te_prepare_span, te_prepare_glyph, te_prepare_forward, te_prepare_backward, te_measure_cell, te_trim_first, te_trim_last, te_prepare_exact_* | One charge before a scheduled poll. The final owner releases child tables |
 
 Rust currently retains the typed job, style validation, shared Rc and table
 storage. Borrowed K rows expire on return. The K poll state persists by value. Publication
@@ -40,7 +40,12 @@ adapter loans validated Flow text and initialized numeric buffers. Run
 and glyph projection use one cursor per immutable flow. Raw public text
 enters through Items and the producer APIs. A rejected projection leaves
 both cursor and advances untouched. Cell widths, tab stops, edge sums and
-prefixes preserve the operation order in the pin.
+prefixes preserve the operation order in the pin. K stores the running
+widths, trim identity and pending BreakSpaces range in TePrepareScan.
+Each call borrows a batch of TePrepareMeasure rows and writes the
+corresponding TePrepareOutput rows. The adapter copies them to the
+published Vecs. The reverse pass writes directly to the leading table.
+Batch size limits scratch, independent of paragraph length.
 
 The adapter keeps the async body, style and calc admission, typed
 producer calls, run and metrics storage, shaper and layout callbacks,
@@ -59,24 +64,32 @@ The Rust adapters do not yet consume those session arrays.
   trace restores each entry's original enclosing method in turn.
   Multiple entries can share a method. Each bypass must preserve the
   stock digest and fail the native return audit for that entry.
+  A second control perturbs the successful value or output buffer of
+  each binding independently. The trace must change or the test must
+  fail. The generated floating inputs include both zeros, infinities,
+  a quiet NaN and the smallest positive subnormal. These single-special
+  cases compare all bits, including the quiet NaN used as input.
 * `./check.sh k` rebuilds and replays stored vectors with RUST_TREE
   pointing to a nonexistent directory. Both manifests use the frozen
   files in the parent engine directory.
-* `./check.sh sweep` and `./check.sh tables sweep` refresh the two
-  kmutate samples. Each uses two jobs and at most 40 faults per file.
-  The normal check verifies their input hashes. See mutation-survivors.tsv
-  for equivalent edits. The saved seeded failures in seeds.json are
-  keyed by joined mutant, vectors, test runner and compiler.
+* `./check.sh sweep` checks the seven original files against the
+  archived inputs at 15b28bdc85. Their per-file hashes were extracted
+  after verifying the original aggregate digest. The session sample
+  has its own pin and input digest. The full check validates both.
+  `./check.sh widths test` replays just the new scan cases.
+  `./check.sh widths sweep` samples only that module with two jobs
+  and at most 40 edits. It uses fixed-vector Wasm replay first.
+  See mutation-survivors.tsv for the equivalent edits.
 * `./check.sh bench` compares release examples using the same 271
   paragraphs, counting allocator, offers, checksums and live-byte
   measurements. Columns in bench.json are Rust, adapted K and Rust repeat.
 
 ## Size
 
-The eight K implementation files have 372 lines. Scaffolding under
-oracle comprises 69 lines of Rust adapter fragments, 321 lines of
-Rust probes and benchmarking, 768 lines of Python including the adapter
-stagers, 398 lines of K replay and 17 lines of JS. The parent harness,
+The nine K implementation files have 485 lines. Scaffolding under
+oracle comprises 111 lines of Rust adapter fragments, 411 lines of
+Rust probes and benchmarking, 872 lines of Python including the adapter
+stagers, 519 lines of K replay and 17 lines of JS. The parent harness,
 shared declarations, generated bindings and binary fixtures are excluded.
 Coverage uses the lead inventory's newline-split convention, which
 counts one terminal empty entry per Rust file.

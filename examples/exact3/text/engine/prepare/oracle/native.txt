@@ -1,6 +1,7 @@
 te_end_place
 te_filter_break
-te_measure_cell
+te_prepare_forward
+te_prepare_backward
 te_part_end
 te_retained
 te_trim_first
@@ -10,7 +11,6 @@ te_prepare_byte
 te_preparation_step
 te_prepare_inline
 te_prepare_tab
-te_prepare_spaces
 te_prepare_rare
 te_prepare_header
 te_prepare_exact_start

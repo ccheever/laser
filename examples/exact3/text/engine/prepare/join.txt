@@ -4,3 +4,4 @@ poll.lsrk
 analysis.lsrk
 query.lsrk
 glyphs.lsrk
+widths.lsrk

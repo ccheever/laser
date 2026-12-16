@@ -3,6 +3,7 @@
 #[test]
 fn te_projection_generated() {
     use engine_k::{TePrepareProjection,te_prepare_span,te_prepare_glyph};
+    println!("float cases {}",te_float_cases());
     let mut seed=1186004u32;
     let mut draw=|| {
         seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);

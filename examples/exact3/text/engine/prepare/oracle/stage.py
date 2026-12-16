@@ -3,11 +3,14 @@ import runpy
 folder=Path(__file__).parent
 support=["shared.lsrk","shared/retirement.lsrk","shared/prepared_refs.lsrk","shared/shape_wait.lsrk","prepare/lifetime.lsrk"]
 probes={"glyphs":"lines/prepare.rs","facts":"lines/prepare.rs","jobs":"lines/prepare.rs","views":"lines/prepared.rs","prep":"lines/prepare.rs","filters":"lines/prepared.rs"}
-bypassed=["Run projection and glyph advance scatter","Header and safety flags, tab stops, space ranges, optional tables, hanging and joining decisions, offer and base reads","Outer poll budget, transitions and cancellation handoff","Checked break offset and read-only offer width changes","Paragraph separator and cut discovery, space and edge prefix accumulation, trim recurrence and retained byte estimate","Layout and intrinsic break filters, inline trim and trailing place scan"]
+bypassed=["Batched width, trim and BreakSpaces tables","Run projection and glyph advance scatter","Header and safety flags, tab stops, space ranges, optional tables, hanging and joining decisions, offer and base reads","Outer poll budget, transitions and cancellation handoff","Checked break offset and read-only offer width changes","Paragraph separator and cut discovery, space and edge prefix accumulation, trim recurrence and retained byte estimate","Layout and intrinsic break filters, inline trim and trailing place scan"]
 mutations=[]
 def observe(engine):
     path=engine/"lines/prepare.rs"
     s=path.read_text()
+    path.write_text(s+lift(s))
+
+def lift(s):
     # Reuse the exact arithmetic expressions with the same grouping.
     block=s[s.index("            advances[i] += ew.0"):s.index("            if c.is_text() {",s.index("            advances[i] += ew.0"))]
     block=block[:block.index("                let removed =")]+block[block.index("                let previous = removed_edge_prefix"):]
@@ -17,7 +20,7 @@ def observe(engine):
     sep=s[s.index("            let mut offset = 0usize;"):s.index("        let style0 =")]
     sep=sep.replace("flow.text","text")
     facts=runpy.run_path(str(folder/"facts.py"))["lift"](s)
-    path.write_text(s+facts+"""
+    return (facts+"""
 #[cfg(test)]
 fn te_measure(input:[f64;8],text:bool,space:bool,removed:bool)->[f64;4]{
 let [base,l,r,letter,word,old,e,re]=input;
@@ -71,13 +74,13 @@ def stage(engine):
     replace("                let is_break =", "                    parts.push(i + ch", """                if engine_k::te_part_end(ch as u32,i+ch.len_utf8()==flow.text.len()).unwrap(){
 """)
     replace("        if start < flow.text.len()", "        let style0", "")
-    replace("            advances[i] += ew.0","            if c.is_text() {",(adapter/"prefix.rs").read_text())
-    replace("                advances[i] += styles", "            if c.is_forced_break()", "            }\n")
-    replace("            prefix.push(prefix[i]", "                if te !=","""            if !inline_trims {
-                let te=engine_k::te_trim_last(c.ch()as u32,trailing as u32,c.is_forced_break(),c.is_empty_inline(),c.is_undecorated_empty(),c.is_empty_inline()&&!flow.source(i).is_empty(),c.is_empty_inline()&&flow.opening_decorations_at(c.byte()).last()==Some(false),ew!=(0.,0.),(i+1)as u32,trim_end[i]).unwrap();
+    replace("        let mut trim_end_identity", "        let mut trim_start =", "")
+    replace("        let mut all_text_no_shy", "        for (i, &c)", """        let mut scan = engine_k::TePrepareScan::default();
+        let mut batch = [engine_k::TePrepareMeasure::default(); 32];
+        let mut used = 0;
 """)
-    replace("                let space =", "                if ts !=", """                let ts=engine_k::te_trim_first(c.ch()as u32,whitespace::collapses(styles[flow.style(i)].white_space),c.is_place(),settings.applies(PlaceRule::LeadingTrim),ew!=(0.,0.),i as u32,trim_start[i+1]).unwrap();
-""","let mut trim_start_identity")
+    replace("            all_text_no_shy &=", "            let c_style", "")
+    replace("            advances[i] += ew.0", "        let shaper_caps =", (adapter/"prefix.rs").read_text())
     begin=s.index("        let estimated_heap_bytes =")
     costs=s[begin:s.index("            .min(u32::MAX",begin)].splitlines()
     values=[costs[0].split(" = ")[1]]+[line.strip()[16:-1] for line in costs[1:]]
@@ -127,3 +130,5 @@ mutations.extend([
     ("glyph_order","while i>target:", "while i>target+1:"),
     ("glyph_sum","advances[index]+advance", "advances[index]-advance"),
 ])
+
+batches=['widths']
