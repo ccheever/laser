@@ -31,3 +31,5 @@ material.lsrk
 checked_values.lsrk
 packages.lsrk
 timing.lsrk
+vendor/kernel_flat.lsrk
+kernel.lsrk

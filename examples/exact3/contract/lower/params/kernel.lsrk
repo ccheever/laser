@@ -1,0 +1,47 @@
+from "kernel_api.lsrk" import KsScaleResult, ks_scale_column, ks_scale_evaluate
+from "kernel_api.lsrk" import KsShadowList, ks_shadow_link, ks_shadow_reason
+
+// The linked provider numbers columns in scale order, independent of
+// schema metric IDs. Return raw f32 bits including the sign of zero.
+@export_abi
+pub fn cl_scale_column(column: u32, edit dst: Slice[u8]) -> u32:
+  return as_u32(ks_scale_column(column:, edit dst:))
+
+fn cl_params_length(answer: KsScaleResult) -> u64:
+  if answer.status!=0: return 0
+  return 0x100000000|as_u64(answer.bits)
+
+@export_abi
+pub fn cl_scale_evaluate(expr: Slice[u8], column: u32, edit scratch: Slice[u8]) -> u64:
+  facets fuel
+  let answer=ks_scale_evaluate(expr:, column:)
+  if answer.status!=2: return cl_params_length(answer)
+  // cssparser closes open blocks at EOF. Retry only an incomplete
+  // function. A close outside a block remains a hard syntax error.
+  var depth: u32=0
+  for i in 0..<expr.len:
+    if expr[i]==40:
+      if depth==32: return 0
+      depth=depth+1
+    if expr[i]==41:
+      if depth==0: return 0
+      depth=depth-1
+  if depth==0 or scratch.len<expr.len or scratch.len-expr.len<depth: return 0
+  for i in 0..<expr.len: scratch[i]=expr[i]
+  for i in 0..<depth: scratch[expr.len+i]=41
+  return cl_params_length(ks_scale_evaluate(expr: scratch.take(expr.len+depth), column:))
+
+fn cl_params_shadow_message(list: KsShadowList, edit dst: Slice[u8]) -> u32:
+  if list.status==0: return 0
+  let n=ks_shadow_reason(code: list.status, edit dst:)
+  if n==0: return 0xffffffff
+  return as_u32(n)
+
+// Lower's tags 2 and 3 select box and text. The list borrows the
+// substituted text only while checking. No row outlives this call.
+@export_abi
+pub fn cl_scale_shadow_reason(tag: u32, text: Slice[u8], edit dst: Slice[u8]) -> u32:
+  if tag!=2 and tag!=3: return 0xffffffff
+  var rows: FixedArray[u32,80]=fixed_new()
+  let list=ks_shadow_link(kind: tag-1, text:, edit rows: rows.as_mut_slice())
+  return cl_params_shadow_message(list:, edit dst:)

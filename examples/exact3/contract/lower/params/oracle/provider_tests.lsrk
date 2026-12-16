@@ -73,12 +73,15 @@ pub fn test_cl_params_checked_values() -> bool:
   if cl_params_pick(answers: answers.as_slice(), h: 0, slots: slots.as_slice(), name: b"a", icon: false)!=CL_NONE: return false
   if cl_params_pick(answers: answers.as_slice(), h: 300, slots: slots.as_slice(), name: b"a", icon: false)!=CL_NONE: return false
   if cl_params_pick(answers: answers.as_slice().take(12), h:, slots: slots.as_slice(), name: b"a", icon: false)!=CL_NONE: return false
+  if cl_params_pick(answers: answers.as_slice().take(size-1), h:, slots: slots.as_slice(), name: b"a", icon: false)!=CL_NONE: return false
   var selected: FixedArray[u32,6]=fixed_new()
   var kinds: FixedArray[u32,3]=fixed_new()
   selected[3]=1
   selected[5]=CL_NONE
   if cl_var_tokens_kinds(answers: answers.as_slice(), h:, offsets: offsets.as_slice(), selected: selected.as_slice(), edit kinds: kinds.as_mut_slice())!=1: return false
   if kinds[0]!=5 or kinds[1]!=6 or kinds[2]!=CL_NONE: return false
+  if cl_var_tokens_kinds(answers: answers.as_slice().take(size-1), h:, offsets: offsets.as_slice(), selected: selected.as_slice(), edit kinds: kinds.as_mut_slice())!=0: return false
+  if cl_var_tokens_kinds(answers: answers.as_slice(), h:, offsets: offsets.as_slice(), selected: selected.as_slice().take(5), edit kinds: kinds.as_mut_slice().take_mut(2))!=0: return false
   selected[5]=3
   if cl_var_tokens_kinds(answers: answers.as_slice(), h:, offsets: offsets.as_slice(), selected: selected.as_slice(), edit kinds: kinds.as_mut_slice())!=0: return false
   selected[5]=2
@@ -92,6 +95,17 @@ pub fn test_cl_params_checked_values() -> bool:
   if bounds[0]!=52 or bounds[1]!=53 or bounds[2]!=57 or bounds[3]!=60: return false
   if not answers.as_slice().eq_at(bounds[6],b"linear") or not answers.as_slice().eq_at(bounds[10],b"4ms"): return false
   if cl_motion_timing(answers: answers.as_slice(), h:, selected: timing.as_slice().take(2), edit ranges: bounds.as_mut_slice().take_mut(8))!=0: return false
+  if cl_motion_timing(answers: answers.as_slice().take(size-1), h:, selected: timing.as_slice(), edit ranges: bounds.as_mut_slice())!=0: return false
+  if cl_motion_timing(answers: answers.as_slice(), h:, selected: timing.as_slice(), edit ranges: bounds.as_mut_slice().take_mut(11))!=0: return false
+  if cl_motion_timing(answers: answers.as_slice(), h:, selected: timing.as_slice(), edit ranges: bounds.as_mut_slice().take_mut(8))!=0: return false
+  if cl_motion_timing(answers: answers.as_slice(), h: 0, selected: timing.as_slice().take(0), edit ranges: bounds.as_mut_slice().take_mut(0))!=0: return false
+  if cl_motion_timing(answers: answers.as_slice().take(size), h:, selected: timing.as_slice(), edit ranges: bounds.as_mut_slice())!=1: return false
+  let empty=b"\x00\x00\x00\x00\x18\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+  if cl_motion_timing(answers: empty, h:, selected: timing.as_slice().take(0), edit ranges: bounds.as_mut_slice().take_mut(0))!=1: return false
+  if cl_motion_timing(answers: empty, h:, selected: timing.as_slice().take(1), edit ranges: bounds.as_mut_slice().take_mut(4))!=0: return false
+  if cl_motion_timing(answers: empty.take(23), h:, selected: timing.as_slice().take(0), edit ranges: bounds.as_mut_slice().take_mut(0))!=0: return false
+  if cl_motion_timing(answers: empty, h: 5, selected: timing.as_slice().take(0), edit ranges: bounds.as_mut_slice().take_mut(0))!=0: return false
+  if cl_motion_timing(answers: empty, h: 25, selected: timing.as_slice().take(0), edit ranges: bounds.as_mut_slice().take_mut(0))!=0: return false
   timing[1]=2
   if cl_motion_timing(answers: answers.as_slice(), h:, selected: timing.as_slice(), edit ranges: bounds.as_mut_slice())!=0: return false
   return cl_params_pick(answers: answers.as_slice().take(24), h:, slots: slots.as_slice(), name: b"a", icon: false)==CL_NONE
@@ -108,6 +122,22 @@ pub fn test_cl_var_tokens_package() -> bool:
   ends[1]=6
   ends[2]=8
   for i in 0..<8: coords[i]=i+1
+  var malformed: FixedArray[u8,155]=fixed_new()
+  for i in 0..<wire.len: malformed[i]=wire[i]
+  for i in 0..<5:
+    var pos: u32=4
+    if i==1: pos=27
+    if i==2: pos=43
+    if i==3: pos=46
+    if i==4: pos=63
+    malformed[pos]=97
+    if cl_var_tokens_admit(package: b"kit", wire: malformed.as_slice(), count: 3): return false
+    malformed[pos]=wire[pos]
+  ends[0]=0
+  if cl_var_tokens_package(app:, wire:, package: b"@test/kit", home: b"kit", band: 1, lines: 8, ends: ends.as_slice(), edit coords: coords.as_mut_slice(), edit data: data.as_mut_slice(), edit rows: rows.as_mut_slice())!=0: return false
+  ends[0]=3
+  if cl_var_tokens_package(app:, wire:, package: b"@test/kit", home: b"kit", band: 1, lines: 8, ends: ends.as_slice(), edit coords: coords.as_mut_slice(), edit data: data.as_mut_slice(), edit rows: rows.as_mut_slice())!=0: return false
+  ends[0]=2
   if cl_var_tokens_package(app:, wire:, package: b"@test/kit", home: b"kit", band: 256, lines: 8, ends: ends.as_slice(), edit coords: coords.as_mut_slice(), edit data: data.as_mut_slice(), edit rows: rows.as_mut_slice())!=2: return false
   if cl_var_tokens_package(app:, wire:, package: b"@test/kit", home: b"kit", band: 1, lines: 1048576, ends: ends.as_slice(), edit coords: coords.as_mut_slice(), edit data: data.as_mut_slice(), edit rows: rows.as_mut_slice())!=2: return false
   if cl_var_tokens_package(app:, wire:, package: b"wrong", home: b"kit", band: 1, lines: 8, ends: ends.as_slice(), edit coords: coords.as_mut_slice(), edit data: data.as_mut_slice(), edit rows: rows.as_mut_slice())!=2: return false

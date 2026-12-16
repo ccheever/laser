@@ -236,8 +236,14 @@ mod scaling {
         use crate::cl_ffi;
         include!(concat!(env!("CL_ADAPTER"), "/scale.rs"));
         pub fn witnesses() {
+            assert_eq!(column_names().collect::<Vec<_>>(),scale::COLUMNS.map(|c| c.0));
+            for kind in [forma::Kind::BoxShadow,forma::Kind::TextShadow] {
+                for s in ["0 space.md -1px red","space.md 0 1px 2px red","space.md 0","0 space.md red,0 0 blue"] {
+                    assert_eq!(refusal(kind,"id",s),super::refusal(kind,"id",s),"{s:?}");
+                }
+            }
             for (i,(_,c)) in scale::COLUMNS.into_iter().enumerate() {
-                for s in ["space.lg", "radius.sm", "calc(space.md - 12px)", "0px space.md red", "0px min(space.md, 8px) inset"] {
+                for s in ["space.lg", "radius.sm", "CaLc(radius.full", "calc(space.md - 12px)", "0px space.md red", "0px min(space.md, 8px) inset"] {
                     assert_eq!(evaluate(s,i),scale::evaluate(s,c),"{s:?} {i}");
                     assert_eq!(shadow(s,i),scale::fold_lengths(s, |n| scale::of(n,c).map(scale::css)),"{s:?} {i}");
                 }

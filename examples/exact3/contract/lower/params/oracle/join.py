@@ -37,6 +37,9 @@ if __name__=='__main__':
 
 def check_snapshots():
     """Require the published snapshot used by the shared foundation."""
+    import style
+    if style.flat.read_text() != style.qualified():
+        raise RuntimeError('Flat style module differs from sibling provider')
     snapshots = root.parents[2]/'base/snapshot'
     latest = max(p for p in snapshots.iterdir() if p.name.isdigit())
     result = {}
@@ -52,7 +55,7 @@ def check_snapshots():
     return result
 
 def test_source():
-    return '\n'.join((root/'oracle'/name).read_text() for name in ['replay.lsrk','document_tests.lsrk','document_bounds.lsrk','provider_tests.lsrk'])
+    return '\n'.join((root/'oracle'/name).read_text() for name in ['replay.lsrk','document_tests.lsrk','document_bounds.lsrk','provider_tests.lsrk','kernel_tests.lsrk'])
 
 def stage_services(work):
     """Exercise the sibling imports as well as the lead's flattened production build."""
@@ -87,6 +90,7 @@ def stage_services(work):
     scale=(root/'scale.lsrk').read_text()
     consumers.append(scale[scale.index('fn cl_params_scale_row'):scale.index('fn cl_params_tenths')])
     for name in parts:
+        if name=='kernel.lsrk': continue
         path=root/name
         lines=path.read_text().splitlines()
         if not lines[0].startswith('from '): continue
@@ -106,6 +110,9 @@ def stage_services(work):
         imports.add('from "forma_parser.lsrk" import '+name)
     imports.update(line for line in core.splitlines() if line.startswith('from '))
     body='\n'.join(line for line in core.splitlines() if not line.startswith('from '))
-    tests=test_source()
+    shutil.copyfile(root/'vendor/kernel_api.lsrk', work/'kernel_api.lsrk')
+    kernel=(root/'oracle/kernel_tests.lsrk').read_text()
+    (work/'kernel.lsrk').write_text((root/'kernel.lsrk').read_text()+kernel)
+    tests=test_source().removesuffix(kernel)
     tests=tests[tests.index('pub fn test_cl_params_probe_tables('):]
     (work/'consumer.lsrk').write_text('\n'.join([*sorted(imports),body,*consumers,tests]))

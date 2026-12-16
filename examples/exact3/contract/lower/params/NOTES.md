@@ -8,6 +8,22 @@ Use the original numeric sources only once per aggregate.
 
 ## For the lead
 
+* scale.rs imports the kernel style scale and shadows bundle as
+  kernel_api.lsrk. The separate module test uses the unmodified
+  provider. The lead's flat build strips imports and would collide
+  with base, num, schema and color definitions. oracle/style.py
+  qualifies the provider's internal symbols and makes functions
+  private for that build. The check compares this file byte for
+  byte with a fresh projection. Exclude both vendor files from
+  local mutation sampling. The adapter consumes K column names,
+  f32 bits and shadow errors. Please publish LowerCx.scale_declared
+  storage and a by_column batch with typed input values, column
+  spans and first-refusal status so the caller can keep these
+  across expanded, place and refusal without Rust tuple assembly.
+  The separate kernel evaluator rejects unterminated math blocks
+  that cssparser closes at EOF. cl_scale_evaluate retries those
+  in scratch storage up to the shared depth limit.
+
 * motion.rs shares the variable package merge and sealed Folded
   buffer. forma_folds_timing returns name and CSS ranges for the
   first tuple. Supply a checked fold producer for the merged design

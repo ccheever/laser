@@ -69,5 +69,8 @@ probe.rs	cl_params_material	contract-lower
 checked.rs	cl_params_checked	contract-lower
 checked.rs	cl_params_pick	contract-lower
 package.rs	cl_var_tokens_package
-declarations.rs	cl_var_tokens_kinds
+declarations.rs	cl_var_tokens_kinds	contract-lower
 fold.rs	cl_motion_timing
+columns.rs	cl_scale_column
+columns.rs	cl_scale_evaluate
+columns.rs	cl_scale_shadow_reason
