@@ -37,7 +37,10 @@ described here. No private shared-record definition is copied.
 
 | File | K owns | Supplied by the live Rust engine |
 | --- | --- | --- |
-| publication.lsrk, walk.lsrk, candidate.lsrk | ce_sites_new selects features and ordered roots. ce_project builds the inverse index, pending stack and outlet state. ce_projection_entries fills visits. ce_stage checks mounted rows. ce_projection_site, ce_projection_flags, ce_projection_columns, ce_projection_state, ce_projection_menu, ce_projection_row and ce_projection_image_paint select row facts. ce_projection_stage_edits compares and stages complete changed nodes in stable order. ce_projection_command writes menu bytes. | Plan decoding, control and parent lookup, number registration, text and side tables, payload construction, native extraction, staged installation, fault injection |
+| publication.lsrk, walk.lsrk, candidate.lsrk | ce_sites_new selects features and ordered roots. ce_project builds the inverse index, pending stack and outlet state. ce_projection_entries fills visits. ce_stage checks mounted rows. ce_projection_site, ce_projection_flags, ce_projection_columns, ce_projection_state, ce_projection_menu, ce_projection_row and ce_projection_image_paint select row facts. ce_projection_stage_edits compares and stages complete changed nodes in stable order. ce_projection_command writes menu bytes. | Plan decoding, control and parent lookup, number registration, text and side tables, payload construction, native extraction, typed installation, fault injection |
+| ledger.lsrk, visits.lsrk | CeProjectionEpoch retains the loans and child span pages. The routes index maintains CeRoutesVisit and inspector controls. ce_projection_visits reads the URL spans, matches navigation keys and emits bindings. ce_projection_install validates positions and sequences the four payload kinds. | Scene encoding, route stack inputs, storage for typed scene tables, rows, numbers, dialog entries and keys |
+| built.lsrk | ce_projection_bind_built uses the shared builder to resolve keyed rows in the candidate preorder. | Mounted slot resolution, side payload movement, numbering and acknowledgement |
+| media.lsrk | ce_projection_media_batch validates the current token and child ranges around the reader loan. | The live ReaderProjection and CoreSession layout transaction |
 | companion.lsrk | ce_projection_tint resolves pairs, roles and current ink. ce_projection_keeps, ce_projection_structure_keeps and ce_projection_update_inputs decide retention, neutral creation and when to detach the shared table. | Paint values, the typed retained table, copy on write, opaque palette and vector payloads |
 | order.lsrk, structure.lsrk, gaps.lsrk | ce_projection_stays selects the weighted subsequence. ce_projection_structure trims common ends. ce_projection_splice, ce_projection_index and ce_projection_holder build and search the held ranges. ce_projection_change orders edits. ce_projection_spans and ce_projection_apply validate and plan repair ranges. ce_projection_ancestors, ce_projection_guard and ce_projection_guards filter ancestors and navigation guards. ce_projection_gaps indexes children, weighs changes and emits cuts. ce_projection_schedule and ce_projection_retire_order sort numbering events and retirements. | Resolve cut boundaries to mounted rows, number new mounts, assemble native changes and menu deltas, apply changes to typed containers, transfer ownership to the publisher |
 | image_sizes.lsrk, intrinsics.lsrk, walk.lsrk | The WebView entry points decide target, authorization, source and dimensions. All three image batch entry points decide refusal, stale skips and ordered edits. CeProjectionSizes owns the persistent sorted dimension arena, accepts staged edits, and compacts on snapshot or delta. ce_projection_intrinsic shares its typed operations for bounded pages. ce_retire_image_sizes, ce_node_generation, ce_image_scroll_visible and ce_image_scroll check retirement and events. ce_project_tables, ce_project_companion_snapshot, ce_has_image_nodes and ce_image_and_vector_rows select snapshot work and media. | Resolve reader sources, commit layout updates, build typed tables and list IDs, append events and notify status |
@@ -47,10 +50,17 @@ high word with slot in the low word. Each row can be visited once. The
 bridge retains each original row until the ordered walk consumes it.
 An image batch uses a seven-word header and sixteen-word entries. Text
 uses checked spans into the call's pool. The consumer discards tentative
-edits on refusal. Each scratch engine holds one generated K session. The live Rust
+edits on refusal. Each scratch engine holds a dimension session and a projection session. The live Rust
 CoreSession must accept the entire layout change before the K owner
 commits the index. The binding borrows the generated session briefly
 for reads. The arena never leaves the K owner.
+
+The lead owns the records in ../types.lsrk and the operations in
+../shared/epochs.lsrk and ../shared/visit_store.lsrk. oracle/providers.py
+reads those files in place. Its scratch join uses the lead's constructor
+from state/state.lsrk and the routing and visit operations from routes.
+The native ledger has a separate symbol prefix. In the joined graph
+the lead supplies each shared declaration and route operation once.
 
 ## Reproduction
 
@@ -66,12 +76,12 @@ Use a separate output directory per concurrent invocation.
   The contract compile failure at this pin makes both commands exit 1.
 * `./check.sh k` runs the same K checks using the committed vectors and
   generated bindings. `./check.sh quick walk` runs one suite with laser test.
-* `./oracle/sweep.sh order structure walk publication companion image_sizes intrinsics candidate gaps`
+* `./oracle/sweep.sh order structure walk publication companion image_sizes intrinsics candidate gaps ledger visits built media`
   samples kmutate on the Wasm replay. Inspect the TSV under
   CARGO_TARGET_DIR/ce-projection/sweep. A timeout is inconclusive.
 * `./check.sh bench` prints paired timings and peak process RSS.
 
-The nine implementation files contain 1,212 lines. The adapter contains
-690 lines, and the remaining executable oracle and test sources contain
-1,625 lines, excluding check.sh, data, generated bindings and vendor code.
+The thirteen implementation files contain 1,502 lines. The adapter contains
+940 lines, and the remaining executable oracle and test sources contain
+1,979 lines, excluding check.sh, data, generated bindings and vendor code.
 These counts are separate from Rust file coverage.

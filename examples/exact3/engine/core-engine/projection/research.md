@@ -234,7 +234,7 @@ rejected on replay and four equivalent survivors. Every TSV source
 line was checked against its file. oracle/mutations/pins.tsv gives the
 compiler and Wasm build mode for each sample.
 
-At 3214567e49 the benchmark in oracle/bench.tsv measured median times
+Before integrating the shared owners at 3214567e49 the median times were
 of 7,936,029 ns for Rust and 11,083,219 ns for K. Median process peaks
 were 2,723,840 and 2,748,416 bytes. These are five alternating pairs
 under shared-machine load. The new combined join at e8e8008207 passed
@@ -252,3 +252,82 @@ leaves the original Rust Splice.depth field unread. The adapter keeps
 the Rust type intact. All six scratch-only bypasses failed tests with
 Cargo exit 101. The unchanged full-package failure has the same source
 location and diagnostic as stock Rust. The group check exits 1.
+
+## Shared publication state at 03cc742837
+
+The previous run held 476 approvals and 430 residual checks per
+target. This run imports the lead's record layout and epoch and visit
+operations. oracle/providers.py flattens the relevant modules in scratch
+and selects the original state constructor and the routes functions
+that supply the visit index. No competing record layout is compiled.
+The standalone Rust producer borrows the projected stacks from
+exact_route and passes them to ce_routes_index. In the aggregate build
+the producer already calls the route group's index.
+
+A generated session owns the view, a monotonically indexed list of
+projection loans and two reusable preorder span pages. A whole walk
+builds the inactive page, offers it and finishes at the encoder's
+result. The same token identifies the accepted payloads in their
+respective domains. The Rust call site moves the typed payloads together
+on success. A subsequent host refusal never calls finish again.
+Each successful structural install refreshes those spans. The sealed
+descriptor log grows with the number of offers. The page storage grows
+with peak preorder size. The host payloads live outside those arenas.
+Structural refresh currently needs to read all child counts. It has
+linear cost even for a short splice. If allocation fails there, the
+typed structural change may already have been accepted.
+
+The publication read uses the route provider's occupied prefix.
+Origin zero produces an empty span. For other rows the original origin
+selects a checked range in tab order, including after duplicate visit
+replacement. The typed visits carry pushed. On the standalone native
+path neither a pushed set nor a second route map is retained. The final
+scene still requires Rows<Entry>. The adapter converts the accepted
+bindings to that typed payload once. The joined native adapter also
+needs a transient ID slice for its own ABI. Attachment and expiration
+use the provider's inspector controls.
+
+The structural candidate now borrows the sorted changed prefix and the
+previous key index. K indexes fresh placements and suppresses overridden
+keys. It compares the same position, splice and offset tuple as the Rust
+builder. A split placeholder can fill more than one visit. This removes
+the Rust fresh-position and changed-by-key maps in the binding step.
+The initial sweep missed empty and exact prefixes, maximum old position
+and the equal-position tie. The additional vectors exercise those cases.
+
+For a size batch the engine borrows the current token twice around
+the reader call. The K owner uses ce_projection_active and ce_children_at.
+The media kernel checks both tokens and borrowed widths before selecting
+the primary or companion policy. If no projection is held, it requires
+an empty child loan. A companion's generation can differ from the
+engine's. The ABI driver compares 16,384 offer and finish sequences
+with Rust buffers and 16,384 visit projections with an independent
+first-match search. These are component comparisons. The whole engine
+still requires the provider operations listed in NOTES.md.
+
+The original link of the two generated archives failed with duplicate
+symbols laser_ce_built_begin, laser_ce_fence_store and laser_ce_fence_read.
+The distinct epoch prefix fixed the collision. The focused adapted
+routing run then passed 25 cases. The lead also reported a portable
+E0599 for LayoutOutput::pinned_bottom. The non-native adapter now clears
+that fact, and the native adapter assigns it inside its configuration
+block. The retained paint comparison borrows held.as_deref().
+
+The repeated child order benchmark in oracle/bench.tsv used the same
+five pairs on the new archive. Rust had median time 8,166,552 ns
+and peak RSS 2,723,840 bytes. K had median time 16,691,379 ns and
+peak RSS 2,752,512 bytes. Timings varied widely on this host. The
+benchmark still measures only weighted ordering. It does not measure
+the cost of the new owner or the additional child range reads.
+
+Four new files were sampled on 3214567e49. The epoch and visit
+sweeps each rejected 40 of 40. The builder's first sample left five
+survivors and its expanded replay rejected all 40. The media sample
+initially left four. A header exactly seven words long must reach the
+empty batch case, so I added that boundary. The rerun rejected 37 of
+40. Two remaining mutations still reject overflowing child spans.
+The third skips a redundant delegation on the companion tag. The
+previous nine files kept their original pins and samples. In total,
+511 of 520 failed directly and two on retry, leaving seven equivalent
+survivors. The final media and builder suites were replayed on all
+four arms with both deliberate changes per file after expansion.

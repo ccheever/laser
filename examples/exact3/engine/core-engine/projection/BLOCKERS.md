@@ -87,16 +87,39 @@ also rejected an output parameter named `out` with “invalid lowered Beam
 `edit result: Slice[u32]`. None of these spelling or lifetime limits
 prevents computing the decisions from borrowed inputs.
 
+### Record prefix and archive integration
+
+The provider indexes a prefix of a record slice. In the test,
+`rows.as_slice().take(3)` failed with LSR0107, unknown method take.
+I used an exact-sized fixed array and copied the three live test rows.
+The production adapter truncates to the count returned by K.
+
+Flattening shared functions into a scratch file initially exposed a
+borrowed arena at the Wasm ABI. The lead's join removes the public
+modifier for those internal calls. The standalone join does the same.
+The first native link reported duplicate symbols for laser_ce_built_begin,
+laser_ce_fence_store and laser_ce_fence_read. The second owner archive
+now uses `--symbol-prefix ce_projection_epoch_`. A joint native owner
+build could expose both sessions with a single copy of the helpers.
+
+The full production manifest at 03cc742837 fails before the projection
+group is added. The lead assembly reports the following error.
+
+```text
+ValueError: CeProjection declared in types.lsrk and snapshot/mount.lsrk
+```
+
+The snapshot owner has the same name as the shared record. Both are
+outside this group's paths. The 225-input diagnostic assembly without
+snapshot passed. This gives no full-join credit.
+
 ## Remaining ownership by file
 
-These counts give the lines withheld from whole-file credit in the
-brief, including implemented subsets. The minimal files show why a
-direct expression of the missing interface fails. The lead can also
-provide these operations through checked handles. The production
-graph includes routes, publish and shared/projection_store.lsrk. The
-latter provides builder and style snapshot storage. It does not
-resolve the live projection tables for these consumers. See NOTES.md.
-All four reproductions were checked again at 3214567e49.
+The following line counts include implemented subsets and denote whole
+files withheld from complete credit. The small examples show limits on
+direct representation. Shared handles work for the new descriptors.
+Their backing scene data and engine transactions still need providers.
+See NOTES.md and the open dependencies in ../SEAMS.tsv.
 
 ### publication.rs (1,497 assigned lines)
 
@@ -104,7 +127,8 @@ The outstanding capability is a persistent, typed scene-row loan across
 publication and acknowledgement. Staged::install and the publisher use
 the same items, including their child lists. The K staging arena now
 keeps the entire changed node and its child descriptor until transfer.
-The lead's CeStaged and CeProjection expose table handles. No landed
+The K owner now holds the descriptor and span pages. CeStaged and
+CeProjection expose handles. No landed
 owner resolves those handles for native, dialog and publisher consumers
 across calls. A direct public record with borrowed children cannot
 provide that lifetime. The proposed lead API uses owned handles instead.
@@ -136,8 +160,9 @@ check structure.lsrk: FAILED (2.81 ms, 1 diags, 0/0 checks deleted)
 structure_move.lsrk: K line 2: expected parameter or edit parameter
 ```
 
-The K planner owns the candidate order and sends ranges and indices
-back to the existing published table owner. Host code still gathers
+The K planner uses CeBuilt to select keyed bindings and sends ranges
+and indices back to the existing published table owner. CeBuilt has
+no staged numbering handle. Host code still gathers
 the live mounts and applies transfers, staged numbers and typed native
 updates. A shared K owner accepting pool handles could close this gap
 without arena-valued exports. Its absence holds the entire row below
@@ -148,7 +173,8 @@ complete, including the algorithms already ported.
 The missing capability is one checked transaction on the live
 CoreSession. Its resolver must lend the current source and mount and
 accept the complete set of slot, width, height and clear operations,
-or leave layout unchanged. K now owns the ordered dimension rows,
+or leave layout unchanged. K checks the active projection token and preorder child ranges
+and owns the ordered dimension rows,
 their generation checks, retirement and the local batch commit. Rust
 still resolves the live reader and calls set_intrinsic_sizes before
 that commit. The K owner cannot capture a foreign session in a stored
