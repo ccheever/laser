@@ -19,7 +19,7 @@ def assigned(rust,tree,stage):
     for name,flags in [('portable',''),('native',native)]:
         for label,args in [('scene',['--test','declarative_scene_1209']),('unit',['--lib','routing_tests::'])]:
             logs.append(cargo(tree,'adapted_'+name+'_'+label,[engine,*args],stage,flags,True))
-    cargo(tree,'dialog_order',[engine,'--lib','dialog_commands_follow_action_order'],stage,native,True)
+    cargo(tree,'dialog_order',[engine,'--lib','dialog_commands_follow_action_order_across_closes_and_reopens'],stage,native,True)
     cargo(tree,'development',[engine,'--features','development','--lib','a_hundred_refused'],stage,'',True)
     cases={}
     for file,names in tests(rust):
@@ -83,9 +83,9 @@ def bypass(tree,stage):
         ('ce_routes_cover','0','a_scrolls_answer_is_the_whole_rule_over_the_live_scene',''),
         ('ce_routes_judge','0','a_scroll_is_judged_by_the_route_and_not_by_the_presented_scene',''),
         ('ce_routes_scan','2','a_clean_scroll_reads_the_same_entries_whatever_was_visited',''),
-        ('ce_routes_receive','1','dialog_commands_follow_action_order',native),
-        ('ce_routes_slot','0','dialog_commands_follow_action_order',native),
-        ('ce_routes_dispatch','false','dialog_commands_follow_action_order',native),
+        ('ce_routes_receive','1','dialog_commands_follow_action_order_across_closes_and_reopens',native),
+        ('ce_routes_slot','0','dialog_commands_follow_action_order_across_closes_and_reopens',native),
+        ('ce_routes_dispatch','false','dialog_commands_follow_action_order_across_closes_and_reopens',native),
         ('ce_routes_guard','0','navigation_back_guard_runs_without_modal_dialogs',native)]
     probes.extend(decision_probes())
     code=original
