@@ -615,3 +615,24 @@ u64 output words per input. The returned count selects the prefix of
 ascending unique resource and merged tag pairs. Status 0xffffffff
 rejects invalid tags, inconsistent sizes or short storage before
 writing any pair. All buffers belong to the caller.
+
+## Split panes and modal bounds
+
+Copy `shared/pane_types.lsrk` and `shared/panes.lsrk` alongside
+`types.lsrk`. The session owns a CpPaneStyleState and two arenas of
+CpPaneRow. Start with `cp_pane_empty` and both arenas empty.
+`cp_pane_find` looks up a packed core SlotId and returns an index
+or 0xffffffff. `cp_pane_bounds` takes the modal group and returns
+a width and height in the high and low words, or zero. Saved panes
+precede groups. The pane key swaps the id words so the order is by
+slot and then generation. `cp_pane_key` also inverts that transform.
+
+Before a turn call `cp_pane_begin` with the current and empty backup
+arenas. Use `cp_pane_save` on the current arena for installation,
+replacement or withdrawal and `cp_pane_modal` to install a positive
+pair or clear with zero. Use `cp_pane_blank` for a new row. The
+style provider keeps CpSavedPane handles immutable while either
+arena can reference them. At `cp_pane_finish` pass the winning arena
+as live and the other as discarded. On refusal the backup becomes
+live and the edited arena becomes empty. On acceptance retain the
+edited arena. Release retired style loans after finish.

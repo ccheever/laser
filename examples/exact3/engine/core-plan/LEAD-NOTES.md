@@ -1050,3 +1050,11 @@ distinguishes a graph alias to cell zero from a computed slot.
 ActionHook providers can borrow the slot snapshot during a marked
 call. Keep one independent commit cursor per settlement, including
 turns without an action. See EXPORTS.md for the two callback paths.
+
+## styles and data
+
+The pane map uses the original CpSavedPane record. The state owns
+the arena pair. Keep property snapshots immutable through publication
+or rollback. The route guard scanner and settled set are available to
+data. Leave route construction in the router. See EXPORTS.md for
+the ordered calls, provider loans and refusal values.
