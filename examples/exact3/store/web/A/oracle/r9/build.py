@@ -28,7 +28,7 @@ def catalog(src,has_crc):
         if group=="cpu":
             names.remove("available") # CPU feature query
             names.remove("stream")    # private ABI driver
-        rows=[l.split("\t",2) for l in (here/(group+".tsv")).read_text().splitlines() if not l.startswith("#")]
+        rows=[l.split("\t") for l in (here/(group+".tsv")).read_text().splitlines() if not l.startswith("#")]
         assert Counter(names)==Counter(n.removesuffix('2') if n=="update2" else n for n,_,_ in rows), (group,names)
         for name,symbol,expr in rows:
             key=group+"."+name
