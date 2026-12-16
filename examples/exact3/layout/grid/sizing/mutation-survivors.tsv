@@ -27,8 +27,8 @@ axis.lsrk	325	first: 0	first: 1	The simple path never reads s.first: it has no l
 axis.lsrk	331	arena_new(0)	arena_new(1)	The simple path never pushes a flex item, so the budget of this arena is not reached.
 flex.lsrk	23	x<0	x<1	Same as the <= case above: only x equal to zero differs, and its product is zero.
 flex.lsrk	34	x<0	x<1	Same as the <= case above: x equal to zero gives a zero product and never reaches this comparison.
-flex.lsrk	52	lu_wide(0)	lu_wide(1)	gd_sz_fraction raises the denominator to ONE_FR either way.
-flex.lsrk	100	lu_wide(0)	lu_wide(1)	gd_sz_fraction raises the denominator to ONE_FR either way.
+flex.lsrk	68	d: lu_wide(0)	d: lu_wide(1)	gd_sz_fraction raises the denominator to ONE_FR either way.
+flex.lsrk	139	lu_wide(0)	lu_wide(1)	gd_sz_fraction raises the denominator to ONE_FR either way.
 groups.lsrk	44	full: 0, flex: 0, unfixed: 0, fixed: 0	1 in any one field	These prefix fields are only compared between two endpoints or subtracted (groups.lsrk 22, 27, 28, 130, 132, 134). A common offset in the first slot cancels.
 groups.lsrk	73	p.intrinsic+1	p.intrinsic+2	The intrinsic prefix is compared between endpoints and with zero. Doubling every step preserves both.
 groups.lsrk	74	p.full+1	p.full+2	The full prefix is only compared between endpoints.
@@ -45,3 +45,4 @@ spread.lsrk	70	entry.weight=lu_wide(1)	lu_wide(2)	For a nonflexible spread all w
 spread.lsrk	73	entry.room=0	entry.room=1	gd_sz_prepare resets room before distribution reads it. gd_sz_round does not read it.
 axis.lsrk	76	empty_group: false	empty_group: true	Only gd_sz_begin reads the initial value, and only when s.serial is nonzero. serial is raised only in gd_sz_begin after it has cleared empty_group, so the initial value is never read.
 axis.lsrk	76	trapped: false	trapped: true	The owner clears trapped before every step and reads it only after the step. The kernel only sets it, and the simple path never reads it.
+flex.lsrk	68	held: lu_wide(0)	held: lu_wide(1)	held is read only at line 77 under pending!=0, and both places that set pending (106-107 and 128-129) assign held first.
