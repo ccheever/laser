@@ -18,9 +18,9 @@ splice. SesHostVisit lends a batch of journal points and links to K.
 | Held::shift_selection | ses_host_shift | K gates changes on growth and identity difference. Rust applies the authored shift and appends the optional identity to Held. |
 | protocol_refusal, protocol_error, edit_refused | ses_host_refusal, kind 5 | K writes the protocol message. Rust supplies Debug of Answered, builds Diagnostic and Fix, preserves revisions and serializes Answer into Said. |
 | AcceptedEdit with point, id, source, head and previous, AcceptedEdit::saved, Held::undo_head | SesHostVisit, ses_host_saved, ses_host_head | K checks availability and computes the head through an inverse or barrier. Held retains the edit vector, IDs, payloads and predecessor indices until truncation or close. |
-| UndoEdit::Splice, Barrier, SavedSplice with splice, undid and argument, new, style, argument, design | SesHostLink, ses_host_saved_link, ses_host_path, ses_host_design, ses_host_splice, ses_host_saved | K selects an inside path spelling, finds the UTF-8 cut, hashes the file and fills three separate loans and sets argument and inverse links. Rust canonicalizes paths and retains the SourceSplice strings. |
+| UndoEdit::Splice, Barrier, SavedSplice with splice, undid and argument, new, style, argument, design | SesHostLink, ses_host_saved_link, ses_host_path, ses_host_design, ses_host_splice, ses_host_saved, and for paged inputs ses_host_scan, ses_host_hash, ses_host_write | K selects an inside path spelling, finds the UTF-8 cut, hashes the file and fills three separate loans and sets argument and inverse links. Rust canonicalizes paths and retains the SourceSplice strings. |
 | argument_splice | ses_host_visit, ses_host_argument | K searches the prefix in order. The adapter projects up to 64 SesHostVisit rows per call and borrows the chosen splice from Held. Hosting calls ses_host_argument over the shared SesAcceptedEdit rows it retains, with the argument slot set only for a saved argument splice. |
-| Running::undo, undo_with, Held::undo | ses_host_undo, ses_host_expect, ses_host_inverse, ses_host_offer, ses_host_complete, ses_host_shift | K checks eligibility and expected ID, validates the saved digest, generates the inverse and signed lines, and dispatches replies. Rust borrows the head, record and carrier, executes the writer and commit, increments sent on growth and builds Said. |
+| Running::undo, undo_with, Held::undo | ses_host_undo, ses_host_expect, ses_host_inverse, ses_host_offer, ses_host_complete, ses_host_shift, and for paged inputs ses_host_window, ses_host_scan, ses_host_write, ses_host_hash | K checks eligibility and expected ID, validates the saved digest, generates the inverse and signed lines, and dispatches replies. Rust borrows the head, record and carrier, executes the writer and commit, increments sent on growth and builds Said. |
 | InverseInputs::journal and file, UndoInputs | input loans to ses_host_inverse and the offer | Rust implements both reads. The probe counts visits including refused attempts. |
 | source_moved, nothing_to_undo | ses_host_refusal, kinds 4 and 1 | K writes the message and recovery suffix into a caller loan. Rust supplies typed fix commands and diagnostics. |
 
@@ -29,7 +29,7 @@ in a single SesHostEditOffer updated on completion. The adapter uses one local s
 It cannot resume an offer in another process. A stale completion returns
 zero without advancing the request. [Splice](splice.lsrk) publishes a
 digest, cut and replacement only on success. Discard scratch output
-after a negative status. Text loans and offsets are limited to u32. Journal points and links use u64. Some
+after a negative status. Each direct text loan and offset is limited to u32, and larger inputs go through the paged exports. Journal points and links use u64. Some
 Rust conversions still assume a representable size and a valid saved
 journal. The full host must enforce these invariants before handoff.
 
@@ -53,7 +53,7 @@ two assigned implementation bodies. Both original test files stay intact.
 
 The [evidence](evidence.json) distinguishes a match with stock from
 a clean integrated result. Only a clean run can support rung 3. Each
-of the 18 adapter bindings is checked for omission, corrupted return
+of the 22 adapter bindings is checked for omission, corrupted return
 and substitution of the original Rust method. Each of seven text
 operations receives a million generated comparisons. The generator
 uses the pinned splice_range, plan_digest and changed_lines bodies.
@@ -71,9 +71,9 @@ names, review the scratch TSVs against mutation-survivors.tsv, copy
 the reviewed results to oracle and refresh the manifest with
 python3 oracle/sweep_inputs.py in the original sweep workspace.
 
-The K group contains 370 implementation lines excluding vendors.
-The oracle contains 1,824 lines of Rust, Python, JavaScript and K
-outside oracle/adapter and 566 lines of adapter and injection code
+The K group contains 589 implementation lines excluding vendors.
+The oracle contains 2,154 lines of Rust, Python, JavaScript and K
+outside oracle/adapter and 750 lines of adapter and injection code
 inside it. These counts exclude recorded data, generated bindings,
 reproducers and check.sh.
 
@@ -89,4 +89,15 @@ the privileged system ps used to inspect lease owners. Expect fixture
 creation and lease failures on this machine. The focused filters and
 the dependent avoid those hard-coded fixture paths and run directly.
 The browser tests require Bun, the pinned Playwright package and the
-resident Chromium carrier. The harness does not install them.
+resident Chromium carrier. The harness does not install them. When the
+pinned package is in the local Bun cache, ../checks/oracle/adapter/browser.py
+links it into the scratch tree and the nine ignored undo cases run
+unchanged with --ignored. Their per-test K returns are recorded in
+evidence.json as rung3.browser_trace.
+
+Text and diffs above 1 MiB use the paged exports in
+[parts.lsrk](parts.lsrk): ses_host_scan, ses_host_write, ses_host_window
+and ses_host_hash. Each loan is at most 1 MiB and absolute positions
+are u64, so no single input is limited to u32::MAX bytes. The adapter
+chooses this path by size. SES_PAGES=1 forces it in the binding
+controls.
