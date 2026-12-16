@@ -60,13 +60,20 @@ return at_measure_debt(present: {str(p).lower()},interim: {str(i).lower()},owed:
             lo=start-(2 if code==2 else 0)
             hi=len(s)-(len(expected)-start-len(row))
             assert expected==s[:lo]+("\n\n" if code==2 else "")+row+s[hi:]
+        check=f"return tag=={code} and span[0]=={lo} and span[1]=={hi}"
+        if code<3:
+            check=f"""if tag!={code} or span[0]!={lo} or span[1]!={hi}: return false
+var dst: FixedArray[u8,{len(expected)}]=fixed_new()
+let n=at_measure_splice(s: {b(s)},row: {b(row)},mode: tag,start: span[0],end: span[1],edit dst: dst.as_mut_slice())
+if n!={len(expected)} or not dst.as_slice().eq_at(0,{b(expected)}): return false
+return at_measure_write(valid: true,old: {b(s)},revised: dst.as_slice())=={str(expected!=s).lower()}"""
         return f"""var old: FixedArray[u32,{16*(len(s)+2)}]=fixed_new()
 var fresh: FixedArray[u32,{16*(len(row)+2)}]=fixed_new()
 var text: FixedArray[u8,{len(s)}]=fixed_new()
 var keys: FixedArray[u8,{len(row)}]=fixed_new()
 var span: FixedArray[u32,2]=fixed_new()
 let tag=at_measure_record_device_product(s: {b(s)},after: {b(after)},app: {b(app)},row: {b(row)},edit old: old.as_mut_slice(),edit old_keys: text.as_mut_slice(),edit fresh: fresh.as_mut_slice(),edit new_keys: keys.as_mut_slice(),edit span: span.as_mut_slice())
-return tag=={code} and span[0]=={lo} and span[1]=={hi}"""
+{check}"""
     if op in ("name","template"):
         call=f"at_measure_read(index: {a[0]},nonce: {a[1]}," if op=="name" else f"at_measure_template(tag: {a[0]},"
         return f"""var dst: FixedArray[u8,128]=fixed_new()
@@ -74,4 +81,26 @@ let n={call}edit dst: dst.as_mut_slice())
 return n=={len(a[-1])} and dst.as_slice().eq_at(0,{b(a[-1])})"""
     if op=="end":
         return f"return at_measure_end(first_error: 0,count: {a[0]},status: {a[1]},whole: {str(a[2]).lower()})=={a[3]}"
+    if op in ("config","limits","interim"):
+        s=a[0]
+        n=len(s.encode())
+        prefix=f"""var e: FixedArray[u32,{16*min(n+2,128)}]=fixed_new()
+var text: FixedArray[u8,{max(1,n)}]=fixed_new()
+"""
+        if op=="limits":
+            expected=bytes(a[2])
+            return prefix+f"""var buf: FixedArray[u8,{len(expected)}]=fixed_new()
+let k=at_measure_limits(s: {b(s)},edit events: e.as_mut_slice(),edit text: text.as_mut_slice(),edit dst: buf.as_mut_slice())
+"""+("return k== -4294967298" if a[1] else f"return k=={len(expected)} and buf.as_slice().eq_at(0,{b(expected)})")
+        args=f"s: {b(s)},edit e: e.as_mut_slice(),edit text: text.as_mut_slice()"
+        if op=="interim":
+            return prefix+f"return at_measure_interim({args})=={a[1]}"
+        return prefix+f"""var dst: FixedArray[u64,4]=fixed_new()
+let k=at_measure_config({args},edit dst: dst.as_mut_slice())
+"""+("return k==1" if a[1] is None else "return k==0"+"".join(f" and dst[{j}]=={v}" for j,v in enumerate(a[1])))
+    if op=="output":
+        app,data,exe,bundle,row=a
+        return f"""var dst: FixedArray[u8,{len(row)}]=fixed_new()
+let n=at_measure_row(app: {b(app)},ledger: {b(bytes(data))},executable: {exe},bundle: {bundle},edit dst: dst.as_mut_slice())
+return n=={len(row)} and dst.as_slice().eq_at(0,{b(row)})"""
     raise ValueError(op)

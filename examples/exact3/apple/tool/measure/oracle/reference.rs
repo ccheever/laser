@@ -6,6 +6,7 @@ use serde_json::json;
 
 fn main() {
     sizing::harvest();
+    sizing::documents();
     readings();
     phone::harvest();
     phone::driver();

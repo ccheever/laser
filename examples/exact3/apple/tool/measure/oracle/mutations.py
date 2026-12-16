@@ -14,7 +14,7 @@ def sweep(work,version):
     digest=hashlib.sha256(version.encode())
     for path in ["order","check.sh","oracle/check.py","oracle/cases.py","oracle/private.lsrk",
                  "oracle/mutations.py","oracle/wasm.js","oracle/vectors.jsonl","../types.lsrk",
-                 *Path("order").read_text().splitlines(),*sorted(Path("vendor/symbols").glob("*.lsrk"))]:
+                 *Path("order").read_text().splitlines(),*sorted(Path("vendor").rglob("*.lsrk"))]:
         digest.update(Path(path).read_bytes())
     key=digest.hexdigest()
     for path in Path("order").read_text().splitlines():

@@ -50,3 +50,14 @@ The first 72 sampled mutations exposed a missing truncated array and an
 equivalent guard on a two-byte section. Two infinite loops were stopped by
 their individual child PIDs. These initial results are superseded by the
 bounded replay. No stopped process counts as evidence for the final sweep.
+
+The sorted TOML projection now decodes ledger totals, component keys and
+the nested hello debt. It rejects negative limits and unknown configuration
+fields and collects all alignment errors in key order. It keeps interim
+presence distinct from its value. The first Wasm test frame for 1,500 bytes
+of comments was 100,656 bytes. Reserving 128 event rows for this fixture
+preserves the input and passes. K renders the recorded component rows using
+the base writer, orders Swift totals via symbols and publishes a splice only
+after checking ranges and capacity. The 370 Rust vectors and five initial
+private checks matched on all arms. Malformed typed TOML error prose and
+arbitrary non-integer Table equality remain outside this comparison.

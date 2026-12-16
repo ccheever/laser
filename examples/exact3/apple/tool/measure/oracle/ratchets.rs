@@ -56,4 +56,51 @@ pub fn harvest() {
     assert_eq!(evidence["ratchets"]["pass"],mask==0);
     println!("{}",json!(["check",0,totals[0],totals[1],r.applier_lines,r.swift_lines,mask]));
     sample::rows();
+    sample::outputs();
+}
+
+fn put_word(buf:&mut Vec<u8>,s:&str) {
+    buf.extend((s.len() as u32).to_le_bytes());
+    buf.extend(s.as_bytes());
+}
+pub fn documents() {
+    let template="[hello]\nexecutable_bytes = 32768\nbundle_bytes = 36864\n";
+    for input in ["".into(),template.into(),format!("{template}empty = 0\nsmall = 15360\nboundary = 16384\nlarge = 20480\n"),
+        format!("{template}small = 15361\nlarge = 17408\n"),
+        format!("[z]\nexecutable_bytes=0\nbundle_bytes=1\n{template}x=11\n"),
+        format!("[z]\nexecutable_bytes=16384\nbundle_bytes=4096\n{template}\"rust:abc\"=1024\n"),
+        "[hello]".into(), "invalid".into(), "foo=1".into(), "[x]\nexecutable_bytes=0\n".into(),
+        format!("{template}n=-1"),format!("{template}n='not a number'"),format!("{template}n=4294967296")] {
+        let mut buf=vec![0u8];
+        let invalid=match parse_device_limits(&input).map_err(String::from){
+            Ok(rows)=>{
+                for (name,row) in rows {
+                    put_word(&mut buf,&name);
+                    buf.extend(row.executable_bytes.to_le_bytes());
+                    buf.extend(row.bundle_bytes.to_le_bytes());
+                    buf.extend((row.groups.len() as u32).to_le_bytes());
+                    for (k,v) in row.groups {put_word(&mut buf,&k);buf.extend(v.to_le_bytes());}
+                }
+                false
+            },
+            Err(e) if e.contains("must align")=>{buf[0]=1;buf.extend(e.as_bytes());false},
+            Err(_)=>true,
+        };
+        println!("{}",json!(["limits",input,invalid,buf]));
+    }
+    let header="applier_lines = 6500\nswift_lines = 8500\n[device.hello]";
+    for s in [include_str!("../../ratchets.toml"),header,&format!("{header}\nowed = 12"),
+              &format!("{header}\nowed = -1"),&format!("{header}\nextra = 1"),&format!("{header}\na=1\nb=2"),
+              "","applier_lines=0\nswift_lines=0\n[device]","applier_lines=1\nswift_lines=1\n[device.other]"] {
+        let result=toml::from_str::<Ratchets>(s).ok().map(|r|[r.applier_lines as u64,r.swift_lines as u64,
+            r.device.hello.owed.is_some() as u64,r.device.hello.owed.unwrap_or_default()]);
+        println!("{}",json!(["config",s,result]));
+    }
+    for s in ["[[piece]]\npath='engine'","[[piece]]\npath='engine'\ninterim=false",
+              "[[piece]]\npath='a'\ninterim='x'\n[[piece]]\npath='engine'\ninterim='y'",
+              "piece=[]","piece=[{path='other',interim=''}]","[[piece]]\npath='Engine'\ninterim=42"] {
+        let pieces:toml::Value=toml::from_str(s).unwrap();
+        let interim=pieces["piece"].as_array().unwrap().iter().any(|p|p["path"].as_str()==Some("engine")&&p.get("interim").is_some());
+        println!("{}",json!(["interim",s,interim as u32]));
+    }
 }

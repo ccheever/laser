@@ -66,7 +66,10 @@ def replace_between(s,start,end,body):
 
 def adapted(path):
     text=path.read_text()
-    header,*parts=(Path("oracle/adapter")/path.name).read_text().split("// -- ")
+    names={"ratchets.rs":["ratchets.rs","limits.rs"],"ledger.rs":["symbols.rs"]}.get(path.name,[path.name])
+    files=[(Path("oracle/adapter")/name).read_text().split("// -- ") for name in names]
+    header="\n".join(f[0] for f in files)
+    parts=[part for f in files for part in f[1:]]
     for part in parts:
         sig,body=part.split("\n",1)
         i=text.index("{",text.index(sig))
@@ -111,8 +114,11 @@ def install(work,root):
     s=replace_between(s,"    fs::create_dir_all(directory).map_err","    let [core, current]",Path("oracle/adapter/stage.rs").read_text())
     path.write_text(s)
     path=src/"ratchets.rs"
-    s=adapted(path).replace('ceiling == 0 || ceiling % step != 0','!k::at_measure_aligned(if step==EXECUTABLE_PAGE {0}else{1},ceiling).unwrap()')
-    s=s.replace('(ceiling % step != 0).then_some','(!k::at_measure_aligned(2,ceiling).unwrap()).then_some')
+    s=adapted(path)
+    s=replace_between(s,"    let limits: Ratchets = toml::from_str","    let recorded =","""    let limits=settings(include_str!("../../ratchets.toml"))?;
+""")
+    s=replace_between(s,"    let pieces: toml::Value", "    match byte_debt(", """    let interim=engine_interim(&std::fs::read_to_string(root().join("pieces.toml")).map_err(|e|e.to_string())?)?;
+""")
     s=replace_between(s,"        .filter(|path| path.extension()", "    for (name, files, limit)","""        .filter(|p| k::at_measure_scope(p.file_name().unwrap().as_encoded_bytes()).unwrap()!=0)
         .collect();
     let applier_files:Vec<_>=swift_files.iter().filter(|p|k::at_measure_scope(p.file_name().unwrap().as_encoded_bytes()).unwrap()==2).cloned().collect();
@@ -122,4 +128,6 @@ def install(work,root):
     s=s.replace('"pass": failures.is_empty()', '"pass": k::at_ratchets_check(failures.len() as u64,0,0,0,0).unwrap()==0')
     path.write_text(s)
     path=src/"ratchets/recording.rs"
+    path.write_text(adapted(path))
+    path=src/"ledger.rs"
     path.write_text(adapted(path))

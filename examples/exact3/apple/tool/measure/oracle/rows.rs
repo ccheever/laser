@@ -17,3 +17,23 @@ pub fn rows() {
         println!("{}",json!(["row",s,after,app,next,code,result.unwrap_or_default()]));
     }
 }
+
+pub fn outputs() {
+    let app="hello";
+    for (exe,bundle,entries) in [
+        (0,0,vec![]),
+        (16384,32768,vec![("swift:a",8192),("swift:b",8192),("resource:plan",16384)]),
+        (16385,32769,vec![("swift",123),("swift:other",11),("a\"b",3584),("a\\b",0)]),
+        (1024,1025,vec![("A",1),("group",1023),("resource:plan",1)]),
+    ] {
+        let live:Ledger=entries.into_iter().map(|(name,n)|(name.to_string(),n)).collect();
+        let mut input=vec![];
+        for (key,n) in &live {
+            super::put_word(&mut input,key);
+            input.extend(n.to_le_bytes());
+        }
+        let product=(exe,bundle);
+        let row=render(app,&live,product);
+        println!("{}",json!(["output",app,input,exe,bundle,row]));
+    }
+}

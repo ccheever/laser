@@ -11,3 +11,8 @@ phone.lsrk
 ratchets.lsrk
 recording.lsrk
 driver.lsrk
+limits.lsrk
+vendor/toml/position.lsrk
+vendor/toml/diagnostic.lsrk
+vendor/toml/render.lsrk
+publish.lsrk

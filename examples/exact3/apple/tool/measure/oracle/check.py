@@ -49,6 +49,10 @@ def harvest():
     for f in ["applier_scope.rs","ledger.toml","ratchets.toml"]: shutil.copy(tree/"apple"/f,work/"apple")
     (out/"ratchets.rs").write_text((src/"src/ratchets.rs").read_text()+'\n#[path="rows.rs"] mod sample;\n'+Path("oracle/ratchets.rs").read_text())
     (out/"rows.rs").write_text((src/"src/ratchets/recording.rs").read_text()+'\n'+Path("oracle/rows.rs").read_text())
+    recording=(src/"src/ratchets/recording.rs").read_text()
+    render=recording[recording.index("let mut row ="):recording.index("    let file =")]
+    with (out/"rows.rs").open("a") as f:
+        f.write("fn render(app:&str,live:&Ledger,product:(u64,u64))->String{"+render.replace("product.executable_bytes","product.0").replace("product.bundle_bytes","product.1")+"row}\n")
     launch=(src/"src/launch.rs").read_text()
     def section(start,end):
         return launch[launch.index(start):launch.index(end,launch.index(start))]
@@ -71,7 +75,7 @@ def joined():
         if snapshot.exists(): assert snapshot.read_bytes()==item.read_bytes()
 
     shutil.copy(os.getenv("MEASURE_TYPES","../types.lsrk"),work/"types.lsrk")
-    vendors=["vendor/symbols/"+f+".lsrk" for f in ("names","io","ledger")]
+    vendors=["vendor/symbols/"+f+".lsrk" for f in ("names","io","ledger","escape","live")]
     lines=[l for p in vendors+Path("order").read_text().splitlines() for l in Path(p).read_text().splitlines()]
     return "\n".join(sorted([l for l in lines if not l.startswith("from ") or l.startswith('from "types.lsrk"')],key=lambda l:not l.startswith("from ")))+"\n"
 def main():

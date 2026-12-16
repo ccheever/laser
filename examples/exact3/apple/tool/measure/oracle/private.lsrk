@@ -57,3 +57,18 @@ pub fn test_measure_cli_order() -> bool:
 	if at_measure_run(tag: 0,count: 4,verb: b"stage",device: b"device",core: b"core",first: b"",second: b"")!=0: return false
 	if at_measure_run(tag: 1,count: 5,verb: b"launch",device: b"device",core: b"core",first: b"a.b",second: b"a.b")!=3: return false
 	return at_measure_run(tag: 1,count: 5,verb: b"launch",device: b"device",core: b"core",first: b"a.b",second: b"c.d")==0
+
+@export_abi
+pub fn test_measure_publish_refusal() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,1]=fixed_new()
+	dst[0]=33
+	if at_measure_splice(s: b"abc",row: b"x",mode: 3,start: 1,end: 2,edit dst: dst.as_mut_slice())!= -4294967296: return false
+	if at_measure_splice(s: b"abc",row: b"x",mode: 2,start: 1,end: 2,edit dst: dst.as_mut_slice())!= -4294967296: return false
+	if at_measure_splice(s: b"abc",row: b"x",mode: 1,start: 2,end: 1,edit dst: dst.as_mut_slice())!= -4294967296: return false
+	if at_measure_splice(s: b"abc",row: b"x",mode: 1,start: 1,end: 4,edit dst: dst.as_mut_slice())!= -4294967296: return false
+	if at_measure_splice(s: b"abc",row: b"x",mode: 2,start: 1,end: 1,edit dst: dst.as_mut_slice())!= -6: return false
+	if at_measure_row(app: b"\xff",ledger: b"",executable: 0,bundle: 0,edit dst: dst.as_mut_slice())!= -4294967296: return false
+	if at_measure_row(app: b"x",ledger: b"x",executable: 0,bundle: 0,edit dst: dst.as_mut_slice())!= -4294967296: return false
+	if at_measure_write(valid: false,old: b"x",revised: b"y"): return false
+	return dst[0]==33
