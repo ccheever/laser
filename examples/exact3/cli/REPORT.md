@@ -2,6 +2,17 @@
 
 The CLI port remains experimental. Shipping Rust remains in place.
 
+## December 15, 22:15 Pacific
+
+After the TOML fix both table captures matched. The stock and adapted
+logs matched all 167 named CLI outcomes and 33 verifier outcomes.
+Each CLI passed 166 with the existing fixture failure. Each verifier
+passed 24, failed the two Notes cases and ignored seven. See the
+failures below. The six publisher tests and seven Studio tests
+passed unchanged with the K watcher and K command path respectively.
+Both test files have replay credit. This snapshot still used the
+original server and dev.rs. Rung 3 requires passing suites.
+
 ## December 15, 22:05 Pacific
 
 The full feedback rerun matched 1,653 cases per backend, made
@@ -265,9 +276,9 @@ reader changes. This is not a shipping replacement.
 
 | Rung | Rust files | Rust lines | Evidence |
 |---|---:|---:|---|
-| 0 | 10 | 5,546 | 2 source files and 8 Rust test files |
+| 0 | 8 | 4,762 | 2 source files and 6 Rust test files |
 | 1 | 1 | 343 | Partial build script |
-| 2 | 53 | 13,170 | Twenty-six complete sources, eleven partial sources and sixteen replayed test files |
+| 2 | 55 | 13,954 | Twenty-six complete sources, eleven partial sources and eighteen replayed test files |
 | 3 | 0 | 0 | Three existing integration failures |
 | 4 | 0 | 0 | No independent review |
 | Total | 64 | 19,059 | Each original file appears in one group |

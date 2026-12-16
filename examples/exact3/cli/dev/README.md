@@ -45,5 +45,5 @@ A pending frame stays on the caller's stack during a build callback,
 so a nested observe can replace the union without invalidating a loan.
 
 The current adapter is tested with Unix paths. See research.md for
-the provider and path limitations. The watcher does not claim the
-publication tests until those inputs run with the integrated server.
+the provider and path limitations. All six publication tests passed with the K watcher
+and the original server in the integrated run.
