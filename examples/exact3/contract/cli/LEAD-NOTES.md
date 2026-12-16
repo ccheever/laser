@@ -26,6 +26,28 @@ any findings here. The incoming grants integration reported exit 101
 on both suites with no difference in failed test names. The incoming
 render evidence listed no failed steps.
 
+The combined Cargo run at 566a11f06f joined render, paths, agent
+and grants. Both stock and adapted runs had 2,275 passing CLI tests,
+116 failures and four ignored. All 69 required cases and all 19
+exact-agent-mcp cases passed on each side. The two failure sets
+and all 116 panic locations matched. The first message differed
+only in the measured duration at forma_rows_check.rs line 478.
+Both suite exits were 101. Keep the two failures visible in the
+lead evidence. At 534d2ba39d the next merge left CLI sources intact.
+
+### Render lane follow-up
+
+The scratch run of `./check.sh --lead` at 566a11f06f failed at
+`render/oracle/cases.py` during `cases_capture`. The unmodified
+`unsaved::run` in the assembled cases.rs line 474 unwrapped a
+BrokenPipe on stdin. The last captured reply was the duplicate
+`symbols app.contract --stdin --stdin` refusal. The next invocation
+in the source is `build app.contract --stdin --stdin`, which can
+exit before reading the offered text. The harness must still check
+exit code 2 and its response. The five adapter controls all refused
+the changed implementations. No render sources or evidence in this
+branch were edited to address the subprocess failure.
+
 ## Published interfaces
 
 At f81c6e78ee all 67 requested interfaces are available. There are 50
