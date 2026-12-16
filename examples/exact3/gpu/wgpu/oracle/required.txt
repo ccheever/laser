@@ -11,6 +11,7 @@ wg_bias
 wg_binding
 wg_buffer_usage
 wg_cancel
+wg_candidate
 wg_canvas
 wg_change
 wg_chunk_size
@@ -50,6 +51,7 @@ wg_next
 wg_open
 wg_pending
 wg_picture
+wg_pipelines
 wg_pitch
 wg_position
 wg_pre_poll
@@ -59,6 +61,7 @@ wg_read_limit
 wg_readback
 wg_receipt
 wg_receive
+wg_record_pass
 wg_recover
 wg_samples
 wg_scope

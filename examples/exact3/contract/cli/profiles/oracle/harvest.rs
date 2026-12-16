@@ -150,6 +150,17 @@ fn main() {
 }
 
 fn picker_cases() {
+    // Test the subtype alphabet with no manifest declaration to mask a miss.
+    for token in [
+        "image/x_y", "video/a_b", "image/_", "video/*.+-_", "image/x^y",
+        "video/a`b", "image/x_y, video/a_b", "image/x_y, image/x^y",
+    ] {
+        check(
+            2,
+            &format!("component A\n  view\n    input type=\"file\" accept=\"{token}\"\n"),
+            Manifest::default(),
+        );
+    }
     check(2, "component App\n  action pick\n    if true\n      showPicker(\"other\")\n    else\n      showPicker(\"again\")\n  view\n    column\n", Manifest::default());
     let src="component A\n  action open\n    showPicker(\"pick\")\n  view\n    input type=\"FiLe\" id=\"pick\" accept=\" IMAGE/png,video/*, .txt, ,audio/wav, */*, image/x@,video/, .PDF \"\n";
     for handlers in [
@@ -192,6 +203,8 @@ fn picker_cases() {
     );
     for action in [
         "/",
+        "/?q",
+        "/#x",
         "/share",
         "/share/?foo",
         "/share/#a",
@@ -209,11 +222,38 @@ fn picker_cases() {
             ..Default::default()
         };
         check(2,&format!("routes nav\n  tab home \"/\"\n  tab share \"/share\"\n  tab item \"/items/:id\"\n{src}"),m.clone());
+        if matches!(action, "/" | "/?q" | "/#x") {
+            check(
+                2,
+                &format!("routes nav\n  tab share \"/share\"\n{src}"),
+                m.clone(),
+            );
+        }
         check(2, &src.replace("id=\"pick\"", ""), m);
     }
 }
 
+// Equal source text at distinct spans must survive. Reusing the same
+// syntax node must coalesce the diagnostics with identical span and text.
+fn repeated_watch(node: &str, id: &str) {
+    let src = format!("component A\n  view\n    {node}\n    {node}\n");
+    let mut file = contract_syntax::parse(&src).unwrap();
+    for same_span in [false, true] {
+        if same_span {
+            let nodes = &mut file.components[0].view;
+            nodes[1] = nodes[0].clone();
+        }
+        let v = View::file(&file, 4);
+        let errors = contract::watch::check(&file).unwrap_err();
+        assert_eq!(errors.len(), if same_span { 1 } else { 2 }, "{id}");
+        assert!(errors.iter().all(|e| e.id == id));
+        println!("4\t{}\t\t{}", hex(&v.data), hex(&result(&v, Err(errors))));
+    }
+}
+
 fn watches() {
+    repeated_watch(r#"image "https://example.com/a.png""#, "watch-image");
+    repeated_watch(r#"column class="Bad""#, "watch-class");
     check(4, "style Shared\n  width=10\nstyle hatch\n  width=20\ncomponent A\n  view\n    column class=Shared\n", Manifest::default());
     check(
         4,

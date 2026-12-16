@@ -379,3 +379,46 @@ The compiler moved from 335a4d45 to 3214567e during the full rerun.
 The first paired suites had already reproduced the reference failures.
 I stopped that aggregate in the engine group and restarted the full
 command on the new pin. No mixed-compiler aggregate is used as evidence.
+
+## Compiler 3214567e
+
+The joined library gained one Lean approval on each target, from 8,590
+to 8,591 of 11,405. The root producer gained the same site, from 7,325
+to 7,326 of 9,596. The standalone ranges import moved from 128 to 129
+of 195. The 28-record probe still checks all 159 fields. The shared
+sibling graph verifies 359 of 558 sites. The separate layout API consumer
+verifies 99 of 147. Both counts agree across targets.
+
+All `laser test` calls use one explicit file. The runner now checks
+version 2, the requested path, the complete entry status, the individual
+case states and both totals. It requires a successful command and a true
+`ok` result for the unmodified code. A mutant must run to completion
+and fail at least one test. A rejected file with no selected tests was
+refused in a separate smoke check. Native executables have a one-hour
+timeout on the shared host.
+
+The initial root checks on this pin started before the report validator
+was updated. A separate rerun of `builds`, `replay_all` and `challenge`
+in a fresh output directory checked all 32 root test entries with the new
+validator. Every count and every fault result agreed with evidence.json.
+The separate counter fault uses the native owner ABI. The sibling checks,
+layout API tests and group scripts ran with the new validator too.
+
+The standalone styles, engine, captures, computed, ledger, controls and
+equivalence builds each gained one approval on native and Wasm. None
+of the other standalone builds lost an approval. The comparison uses
+the completed viewport producer for blocks and the 33fccc41a4 archive
+for the other group producers. All 15 group scripts returned zero.
+The full command retained exit 3 for the paired paragraph failures.
+See [the final comparison](REPORT.md) and [combined.json](combined.json).
+
+## Population generation on Update 7
+
+The first generator differential exercised a K set with Rust keys.
+The integrated generator now takes only a corpus, a set and caller-owned
+buffers. The same K call produces each ordered tree and renders all three
+keys before inserting them into the shared byte map. A one-seed comparison
+checks exact bytes per family before the population totals can conceal
+a projection error. The recorder keeps the previous vector prefix and
+adds 19 single trees, 19 prefixes and all 28 sets. See
+[generator findings](generator/research.md) for retry and ownership rules.

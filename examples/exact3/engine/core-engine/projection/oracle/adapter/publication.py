@@ -55,7 +55,7 @@ def adapt(text):
         updates.iter().all(|row|{
             let held=last.stacking_inputs.as_ref().and_then(|m|m.get(&row.id));
             let site=if active && held.is_some(){self.site(core,row.id)}else{None};
-            let equal=site.zip(held).is_some_and(|((kind,site),prev)|Self::stacking_inputs(core,row,kind,site)==*prev);
+            let equal=site.zip(held.as_deref()).is_some_and(|((kind,site),prev)|Self::stacking_inputs(core,row,kind,site)==*prev);
             ce_bindings::ce_projection_keeps(active,held.is_some(),site.is_some(),equal).unwrap()
         })''')
     text=body(text,'structure_keeps_stacking',read('stack'))

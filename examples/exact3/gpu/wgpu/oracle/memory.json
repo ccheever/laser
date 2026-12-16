@@ -3,11 +3,11 @@
   "masks": 1000000,
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rust": {
-    "median_ns": 926459,
+    "median_ns": 518916,
     "process_peak_bytes": 6930432
   },
   "k": {
-    "median_ns": 804542,
-    "process_peak_bytes": 6897664
+    "median_ns": 937625,
+    "process_peak_bytes": 6930432
   }
 }

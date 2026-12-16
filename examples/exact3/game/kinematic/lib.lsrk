@@ -1,3 +1,4 @@
+from "checkpoint.lsrk" import KinMark
 // Restore flags are requests to core. A fork without a revision cannot
 // inherit marks from its parent. Never rebuild a shared index eagerly.
 @export_abi

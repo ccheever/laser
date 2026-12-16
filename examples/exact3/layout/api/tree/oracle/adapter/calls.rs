@@ -1,7 +1,7 @@
 use exact_layout::*;
 
 fn main() {
-    if std::env::args().len()==1 {contents_trace();leaf_trace();}
+    if std::env::args().len()==1 {contents_trace();leaf_trace();journal_trace();}
     let mut t=SimpleTree::default();
     let root=t.insert(None,BoxStyle::default());
     let a=t.insert(Some(root),BoxStyle::default());
@@ -78,6 +78,7 @@ fn main() {
     job.txn_set_style(a,BoxStyle{display:Display::Flex,..Default::default()});
     job.txn_set_text_style(a,TextStyle{white_space:WhiteSpace::Pre,..Default::default()});
     job.txn_set_text(a,String::new());
+    job.txn_insert(Some(a),BoxStyle::default());
     job.txn_reparent(b,a,0);
     for _ in 0..32 {
         if job.rollback_txn(&mut Budget::new(1)).is_some(){break}
@@ -148,6 +149,36 @@ fn leaf_trace() {
                 let present=job.tree().leaf_source(node).unwrap();
                 println!("leaf {commit} {poll} {} {}",present.is_some_and(|s|std::rc::Rc::ptr_eq(s,&source)),std::rc::Rc::strong_count(&source));
                 break
+            }
+        }
+    }
+}
+
+fn journal_trace() {
+    for count in [0,1,63,64,65,129] {
+        for commit in [false,true] {
+            let mut t=SimpleTree::default();
+            let root=t.insert(None,BoxStyle::default());
+            t.insert(Some(root),BoxStyle::default());
+            let k=t.insert(Some(root),BoxStyle::default());
+            t.insert(Some(root),BoxStyle::default());
+            t.begin_turn();
+            let children:Vec<_>=(0..count).map(|_|t.insert(Some(k),BoxStyle::default())).collect();
+            t.set_paragraph_limit(k,core::num::NonZeroU32::new(u32::MAX));
+            let mut job=LayoutReleases::default().into_job(1,1,t,SolverRegistry::new(|_,_|unreachable!()));
+            job.begin_txn();
+            job.txn_set_paragraph_limit(k,None);
+            job.txn_remove_begin(k);
+            let steps=(1..=4).find(|_|job.txn_remove_step()).unwrap();
+            let polls=(1..=32).find(|_|if commit {job.commit_txn(&mut Budget::new(1))}
+                else {job.rollback_txn(&mut Budget::new(1)).is_some()}).unwrap();
+            let t=job.tree();
+            println!("journal {count} {commit} {steps} {polls} {:?} {:?}",t.epoch(root),t.children(root));
+            if !commit {
+                println!("own {:?} {:?} {:?} {:?}",t.epoch(k),t.style_epoch(k),t.paragraph_limit(k),t.has_measured_leaf(k));
+            }
+            for child in children {
+                println!("child {:?} {:?} {:?}",t.parent(child),t.child_index(child),t.epoch(child));
             }
         }
     }

@@ -2,8 +2,10 @@
 import csv
 import json
 from pathlib import Path
+from laser_test import report as test_report
 import re
 import shutil
+import reload_units
 from sources import SURFACE, implementation
 
 
@@ -50,7 +52,7 @@ def imports(run, tmp, laser):
     (root / "pass.lsrk").write_text("\n".join(declarations + functions) + "\n")
     entry = root / "records.lsrk"
     entry.write_text("\n".join(declarations + calls + tests) + "\n")
-    result = json.loads(run(laser, "test", entry, "--json"))
+    result = test_report(run(laser, "test", entry, "--json"), entry)
     wasm = root / "records.wasm"
     run(laser, "build", entry, "--release", "--lean", "--target=wasm32", "-o", wasm)
     n = int(run("node", "oracle/wasm.js", wasm))
@@ -142,6 +144,7 @@ def joined(run, tmp, laser, lead, root):
     # Lead modules are also linked into the scratch Rust package. Other
     # owners keep their own adapters and checks, with one cross-group link.
     parts = [lead]
+    files.extend(reload_units.sources())
     seen = {p.read_bytes() for p in Path("vendor").rglob("*.lsrk")}
     seen.add(Path("types.lsrk").read_bytes())
     for path in files:
@@ -151,8 +154,7 @@ def joined(run, tmp, laser, lead, root):
             seen.add(raw)
     for helper in ("serve/policy", "serve/effects", "build/payload"):
         parts.append(Path(helper+".lsrk").read_text())
-    for name in ("text","artifact"):
-        shutil.copyfile(f"shared/{name}.lsrk", tmp/f"{name}.lsrk")
+    reload_units.stage(tmp)
 
     entry = tmp / "joined.lsrk"
     entry.write_text(combine(parts))
@@ -162,6 +164,7 @@ def joined(run, tmp, laser, lead, root):
     # Resolve each row via its defining sibling, and run every test together.
     probes = [entry.read_text(), Path("serve/oracle/helper-tests.lsrk").read_text(),
               Path("shared/text_test.lsrk").read_text()]
+    probes.extend(reload_units.tests(key) for key in reload_units.UNITS)
     payload_test = Path("build/oracle/payload_test.lsrk").read_text()
     probes.append(payload_test[payload_test.index("\n"):])
     with open("shared/catalog.tsv") as src:
@@ -172,7 +175,7 @@ def joined(run, tmp, laser, lead, root):
         probes.append(Path(f"shared/tests/{name}_test.lsrk").read_text())
     checks_wasm=tmp/"combined.lsrk"
     checks_wasm.write_text(combine(probes))
-    native=json.loads(run(laser,"test",checks_wasm,"--json"))
+    native=test_report(run(laser,"test",checks_wasm,"--json"), checks_wasm)
     assert native["ok"] and not native["fuel_exhausted"]
     assert set(native["arms"])=={"pilot","native-o3","native-asan-ubsan"}
     wasm=tmp/"combined.wasm"

@@ -1,0 +1,80 @@
+record GhView:
+	x: f32
+	y: f32
+	scale: f32
+	top: f32
+	right: f32
+	bottom: f32
+	left: f32
+
+record GhPixels:
+	width: u32
+	height: u32
+
+record GhWorldHaptic:
+	kind: u8
+	intensity: f32
+	sharpness: f32
+
+record GhOpen:
+	request: u32
+	retry: bool
+
+record GhScaled:
+	facts: GhView
+	size: GhPixels
+
+record GhWorldAnchor:
+	id: u32
+	screen_x: f32
+	screen_y: f32
+	depth: f32
+	visible: bool
+
+record GhAnchorTable:
+	frame_index: u64
+	count: u32
+	valid: bool
+
+record GhOrigin:
+	rank: u32
+	body: u32
+
+record GhOccupancy:
+	entries: u32
+	post_bytes: u64
+
+record GhRun:
+	began: u64
+	hz: u32
+	k: u32
+	offset: u32
+	start: u32
+	end: u32
+	admitted: u32
+	clamped: u32
+	pending: u32
+	error: u32
+
+record GhBoundedText:
+	used: u32
+	capacity: u32
+	full: bool
+
+record GhRecord:
+	has_fields: bool
+	fields: u64
+	sequence: u64
+	length: u32
+
+record GhMessage:
+	stamp: u64
+	tag: u32
+	released: bool
+	event: u64
+	start: u32
+	length: u32
+
+record GhCounts:
+	admitted: u32
+	clamped: u32

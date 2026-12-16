@@ -1,0 +1,107 @@
+// For a key or a replacement larger than a loan the caller cannot pack
+// all three strings. Return ranges of the original source. A candidate
+// is verified in pieces, with no edit published until K accepts it.
+// Scanner state is the quote byte, an escape bit and the preceding
+// identifier bit. Bit 10 requests a comparison at the returned offset.
+fn web_history_seek(m: Slice[u32], s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if m.len!=5 or m[1]>1 or m[2]>1023 or m[3]>1 or m[4]>255: return -3
+	if base_validate(s)!=as_u64(s.len): return -2
+	var quote=as_u8(m[2]&255)
+	var escaped=(m[2]&256)!=0
+	var ident=m[2]&512
+	var i: u32=0
+	while i<s.len:
+		let ch=s[i]
+		if m[1]==1 and quote!=0:
+			if escaped: escaped=false
+			else if ch==92: escaped=true
+			else if ch==quote: quote=0
+		else if m[1]==1 and (ch==39 or ch==34 or ch==96):
+			quote=ch
+		else if (i!=0 or m[3]==0) and as_u32(ch)==m[4]:
+			if m[1]==0 or ident==0 or not web_history_ident(s:, at: i):
+				return web_history_progress(edit dst:, used: i, carry: 1024, size: 0)
+		ident=0
+		if m[1]==1 and web_history_ident(s:, at: i): ident=512
+		i=as_u32(base_scalar(s:, at: i)>>32)
+	var state=as_u32(quote)|ident
+	if escaped: state=state|256
+	return web_history_progress(edit dst:, used: i, carry: state, size: 0)
+
+// A compare loan is a whole-scalar piece of the key followed by source
+// bytes and up to four bytes of lookahead. State 0 rejects, 1 continues,
+// 2 accepts, 514 accepts with an identifier at the end of the key.
+fn web_history_verify(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if m.len!=4 or m[1]>1 or m[2]>1 or m[3]==0 or m[3]>data.len: return -3
+	let key=data.take(m[3])
+	let text=data.tail(m[3])
+	if base_validate(key)!=as_u64(key.len): return -2
+	var result: u32=0
+	if web_history_matches(s: text, at: 0, word: key):
+		result=1
+		if m[2]==1:
+			result=2
+			if m[1]==1 and web_history_before(s: key, at: key.len):
+				result=514
+				if web_history_ident(s: text, at: key.len): result=0
+	return web_history_progress(edit dst:, used: key.len, carry: result, size: 0)
+
+// A hook occurs exactly once. On failure emit the Debug spelling of its
+// key one scalar-aligned piece at a time: the opening quote with the
+// first piece and the closing quote with the last.
+fn web_history_hook_part(m: Slice[u32], key: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if m.len!=5 or m[1]>1 or m[2]>1 or m[3]>1 or m[4]>2: return -3
+	if base_validate(key)!=as_u64(key.len): return -2
+	if dst.len==0: return -1
+	var n: i64=1
+	if m[4]==1:
+		dst[0]=0
+		if m[3]==1: n=web_history_add(edit dst:, pos: n, s: b"keptFinish();")
+		return web_history_add(edit dst:, pos: n, s: b"for(const key of routeLocals.keys())if(!routeSeen.has(key))routeLocals.delete(key);")
+	dst[0]=1
+	if m[1]==1: n=web_history_add(edit dst:, pos: n, s: b"event attachment needs exactly one \"")
+	n=web_history_escape(s: key, edit dst:, pos: n)
+	if m[2]==0: return n
+	return web_history_add(edit dst:, pos: n, s: b"\" hook; restore the DOM attachment seam")
+
+// K selects the same ordered literal passes as the one-slice writers.
+// Fields are prefix, suffix, then old and fresh for each pass. Delimiters
+// separate only compiler-owned literals. Source bytes remain out of band.
+fn web_history_pass(edit dst: Slice[u8], pos: i64, old, fresh: Slice[u8]) -> i64:
+	var n=web_history_add(edit dst:, pos:, s: b"\x00")
+	n=web_history_add(edit dst:, pos: n, s: old)
+	n=web_history_add(edit dst:, pos: n, s: b"\x00")
+	return web_history_add(edit dst:, pos: n, s: fresh)
+
+fn web_history_passes(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if m[0]==3:
+		if m.len!=3 or data.len!=0: return -3
+		if m[1]!=2:
+			if m[1]!=1 and m[1]!=10 and m[1]!=13 and m[1]!=15: return -3
+			return web_instance_edit(m: m.tail(1), data: b"\x00", edit dst:)
+		var n=web_history_add(edit dst:, pos: 0, s: b"\x00")
+		n=web_history_pass(edit dst:, pos: n, old: WEB_HISTORY_SCRIPT_OLD_0, fresh: WEB_HISTORY_SCRIPT_NEW_0)
+		return web_history_pass(edit dst:, pos: n, old: WEB_HISTORY_SCRIPT_OLD_1, fresh: WEB_HISTORY_SCRIPT_NEW_1)
+	if m.len<4 or data.len!=12: return -3
+	let start=web_keep_wire(m: m.tail(1), data:, edit dst:)
+	var n=web_history_add(edit dst:, pos: start, s: b"\x00")
+	if m.len==4 or (m[1]==1 and m[2]==0): return n
+	if m[1]==1: return web_history_pass(edit dst:, pos: n, old: WEB_HISTORY_SCRIPT_OLD_2, fresh: WEB_HISTORY_SCRIPT_NEW_2)
+	if m[3]==1: n=web_history_pass(edit dst:, pos: n, old: WEB_HISTORY_SCRIPT_OLD_3, fresh: WEB_HISTORY_SCRIPT_NEW_3)
+	n=web_history_pass(edit dst:, pos: n, old: WEB_HISTORY_SCRIPT_OLD_4, fresh: WEB_HISTORY_SCRIPT_NEW_4)
+	n=web_history_pass(edit dst:, pos: n, old: WEB_HISTORY_SCRIPT_OLD_5, fresh: WEB_HISTORY_SCRIPT_NEW_5)
+	return web_history_pass(edit dst:, pos: n, old: WEB_HISTORY_SCRIPT_OLD_6, fresh: WEB_HISTORY_SCRIPT_NEW_6)
+
+@export_abi
+pub fn web_script_part(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if m.len==0: return -3
+	if m[0]==0: return web_history_seek(m:, s: data, edit dst:)
+	if m[0]==1: return web_history_verify(m:, data:, edit dst:)
+	if m[0]==3 or m[0]==4: return web_history_passes(m:, data:, edit dst:)
+	if m[0]==2: return web_history_hook_part(m:, key: data, edit dst:)
+	return -3

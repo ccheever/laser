@@ -14,6 +14,14 @@ fn main() {
         seed_patches::names::paged(None, names.len(), |i| names[i], 1).1,
         names.into_iter().collect()
     );
+    assert!(!seed_patches::wide::valid(b"abc\xff", 4));
+    assert!(seed_patches::wide::valid("abc🧩".as_bytes(), 4));
+    assert_eq!(
+        seed_patches::wide::apply(&reg, "Head.swift", head.as_bytes(), SeedSelection::All, 11)
+            .unwrap(),
+        reg.apply_to_source("Head.swift", &head, SeedSelection::All)
+            .unwrap()
+    );
     assert!(reg.contains_seed("head-drops-title"));
     assert!(reg.files().contains("Head.swift"));
     let patched = reg

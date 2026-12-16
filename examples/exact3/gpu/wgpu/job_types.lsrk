@@ -1,0 +1,3 @@
+// The command owns the descriptor and handle. Keep its index across workers.
+pub record WgPipeline:
+	command: u32

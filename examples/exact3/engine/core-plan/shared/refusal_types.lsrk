@@ -1,0 +1,8 @@
+// Key is the caller's ordinal in the sorted union of construct names.
+// A listed row can have an empty set. Uses counts occurrences, not ids.
+pub record CpRefusal:
+	key: u32
+	uses: u64
+	listed: bool
+	first: u32
+	count: u32

@@ -142,6 +142,15 @@ impl Rows {
             // This is the opaque image supplied by the caller. Only the
             // current command can restore. Waited turn inputs are presses.
             15 if matches!(input, Command::RestoreFrom(_)) => input.clone(),
+            15 => {
+                let text: Vec<u8> = self[owner as usize..][..k]
+                    .iter()
+                    .map(|&v| v as u8)
+                    .collect();
+                Command::RestoreFrom(Box::new(
+                    DurableState::from_text(std::str::from_utf8(&text).unwrap()).unwrap(),
+                ))
+            }
             _ => unreachable!("invalid command tag"),
         }
     }
@@ -350,6 +359,42 @@ impl Session {
     }
     pub fn observe(&self) -> Observation {
         observation(&self.clone().invoke(11, "", 0, 0))
+    }
+    pub fn publish(&mut self, response: &mut Response, missing: &[u64]) {
+        let waits: Vec<_> = response.waited.iter().map(|w| w.verdict as u64).collect();
+        assert!(
+            crate::ffi::ee_publish(&mut self.0, missing, &waits, response.verdict as _).unwrap()
+        );
+        let record = self.0.current(&response.records.last().unwrap().input);
+        for (w, projected) in response.waited.iter_mut().zip(&record.waited) {
+            w.records[0].clone_from(projected);
+        }
+        response.records[0] = record;
+    }
+    fn materialize(&self, cursor: &[u64], key: bool) -> (Rows, Vec<u8>) {
+        let mut size = self.0.len();
+        loop {
+            let mut copy = self.0.clone();
+            copy.resize(size, 0);
+            let mut dst = vec![0; if key { size } else { 0 }];
+            let n =
+                crate::ffi::ee_history(&mut copy, cursor, key, &mut vec![0; dst.len()], &mut dst)
+                    .unwrap();
+            assert_ne!(n, u32::MAX);
+            if n != 0 {
+                dst.truncate(n as usize - 1);
+                return (copy, dst);
+            }
+            size = size.checked_mul(2).unwrap();
+        }
+    }
+    pub fn history(&self, cursor: &[u64]) -> Vec<Record> {
+        self.materialize(cursor, false)
+            .0
+            .get_records(34, &Command::Drain)
+    }
+    pub fn key(&self, cursor: &[u64]) -> Vec<u8> {
+        self.materialize(cursor, true).1
     }
     pub fn step(&mut self, c: Command) -> Response {
         let snapshots = self.invoke(2, &c.to_text(), 0, 0);

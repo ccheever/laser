@@ -1,0 +1,27 @@
+pub record GcxWalk:
+	pos: u64
+	low: u64
+	high: u64
+	back: bool
+	crossed: bool
+	fresh: bool
+	start: u64
+	finish: u64
+	up: bool
+	include_start: bool
+	include_end: bool
+	seam: bool
+	active: bool
+
+pub record GcxEmit:
+	low: u32
+	high: u32
+	first: u32
+	past: u32
+	index: u32
+	action: u32
+
+pub record GcxDelta:
+	x: f32
+	y: f32
+	z: f32

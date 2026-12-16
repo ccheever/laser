@@ -1,0 +1,39 @@
+// A handler on a node outside any arm does not make the forest stateful.
+pub record CrArmedNode:
+	arm: u32
+	handlers: u32
+
+// Each span has an exclusive end above a start. Build the ends from
+// counts, then walk backwards so equal owners retain source order.
+// lower contains the slots sent to the lowerer in declaration order.
+// order contains indices into that foreign program pool, grouped by arm.
+// Discard all three destinations on error. Bit 32 means stateful.
+@export_abi
+pub fn cr_schedule(owners: Slice[u32], nodes: Slice[CrArmedNode], edit spans: Slice[u64], edit lower, edit order: Slice[u32]) -> u64:
+	facets fuel
+	if lower.len<owners.len or order.len<owners.len: return 18446744073709551615
+	for i in 0..<spans.len:
+		spans[i]=0
+	for i in 0..<owners.len:
+		let arm=owners[i]
+		if arm==4294967295: continue
+		if arm>=spans.len: return 18446744073709551615
+		spans[arm]+=1
+	var end: u64=0
+	for i in 0..<spans.len:
+		end+=spans[i]
+		spans[i]=(end<<32)|end
+	var n=as_u32(end)
+	for i in 0..<owners.len:
+		let slot=owners.len-1-i
+		let arm=owners[slot]
+		if arm==4294967295: continue
+		n-=1
+		lower[n]=slot
+		let span=spans[arm]-1
+		spans[arm]=span
+		order[as_u32(span)]=n
+	if end!=0: return end|4294967296
+	for i in 0..<nodes.len:
+		if nodes[i].arm!=4294967295 and nodes[i].handlers!=0: return 4294967296
+	return 0

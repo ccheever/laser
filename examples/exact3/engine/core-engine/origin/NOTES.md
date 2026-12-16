@@ -33,3 +33,44 @@ Apply this after the shell rewrite so the new terminal carry path updates
 the same CeEngine and the accessors use self.shell. The standalone
 adapter reconstructs only the three shell fields it consumes. The lead
 driver needs to opt into this transform for combined Rust runs.
+
+### Reader and queue loans
+
+The new CeOriginMount rows are an origin-only view of the existing
+ReaderProjection. The group builds rows in node_at rank order with
+slot keys, child spans, host numbers and declaration types. Please
+expose this loan in shared/ when the engine can lend one reader epoch
+without going through Rust. The queue loan needs tag, node, generation,
+observation kind and a single resolution of the live target. CeOriginEvent
+is local until that provider exists. For retained hooks the host needs
+a registration with an explicit lifetime and a typed completion on
+invocation. A private named operation covers only the closed visitors.
+
+### Terminal reader and publication
+
+The catalogue borrows converted rows from one style reader epoch.
+Please provide a shared K reader for the carried property ranges, role
+names, handlers, paints and scroll bounds, and a publication loan that
+keeps the node and UTF-8 output slices alive for host/terminal.
+CeOriginEntry uses the shared CeTerminalNodeMeta without redefining it.
+The existing Rust boundary still needs to return owned BTreeMap values.
+
+### Terminal reload
+
+Please provide a K loan for a sibling shell created by build_shell with
+the same link selection and fresh window and host inputs. The core-plan
+types CpTerminalCarry and CpCarryReport already name the payloads. The
+missing operations are extracting the live carry from the old session,
+booting with that loan and releasing both typed candidates across calls
+to route projection. The local CeOriginReload owns the two candidate
+positions, phase, URL choice and publication decision. The provider
+retains the actual sessions and Value rows.
+
+### Aggregate assembly at 03cc742837
+
+The lead assembler reports duplicate CeProjection definitions in types.lsrk
+and snapshot/mount.lsrk. The 13 groups required by origin, including
+origin itself, pass together. The shell installer followed by install_source
+on scratch sources produces one ce_shell_open and one ce_shell_exchange_closed
+in terminal_reload and uses self.shell in the origin accessors. The aggregate
+Rust installation still needs the lead to select this transform.

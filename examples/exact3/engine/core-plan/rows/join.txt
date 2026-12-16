@@ -1,3 +1,4 @@
+vendor/plan/rows_page.lsrk
 runs.lsrk
 vendor/read.lsrk
 vendor/core/ordered.lsrk
@@ -12,3 +13,15 @@ vendor/regions/delivered.lsrk
 append.lsrk
 turn.lsrk
 walk.lsrk
+retained_types.lsrk
+retained.lsrk
+payload.lsrk
+sequence.lsrk
+site_types.lsrk
+grouping.lsrk
+moves.lsrk
+patch_types.lsrk
+patch_store.lsrk
+patch.lsrk
+key.lsrk
+page_views.lsrk
