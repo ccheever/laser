@@ -76,9 +76,9 @@ pub fn lo_checks_includes(s: Slice[u8], edit rows: Slice[u64]) -> i64:
 					rows[3*n+1]=as_u64(mode)
 					rows[3*n+2]=span
 				n+=1
-				while i<end:
-					if s[i]==10: line+=1
-					i+=1
+				for j in i..<end:
+					if s[j]==10: line+=1
+				i=end
 				continue
 		if s[i]==10: line+=1
 		i+=1

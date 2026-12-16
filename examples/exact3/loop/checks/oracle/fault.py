@@ -1,7 +1,9 @@
 """Use a checked Wasm replay for fault rejection without rebuilding Rust."""
 import os,re,subprocess,tempfile
 from pathlib import Path
-from check import stage,laser,root
+from vectors import stage
+laser=os.environ['LASER']
+root=Path.cwd()
 
 def probe(d, change=None):
     stage(d)

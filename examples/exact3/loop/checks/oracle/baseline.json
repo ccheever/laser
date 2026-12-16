@@ -3,86 +3,86 @@
   "pairs": [
     {
       "rust": {
-        "ns": 103381564,
+        "ns": 92098880,
         "checksum": 40640000,
-        "peak_kib": 11640
+        "peak_kib": 12608
       },
       "k": {
-        "ns": 60470733,
+        "ns": 84585928,
         "checksum": 40640000,
-        "peak_kib": 11640
+        "peak_kib": 12616
       }
     },
     {
       "k": {
-        "ns": 88992215,
+        "ns": 71935441,
         "checksum": 40640000,
-        "peak_kib": 11640
+        "peak_kib": 12616
       },
       "rust": {
-        "ns": 146535712,
+        "ns": 95521840,
         "checksum": 40640000,
-        "peak_kib": 11640
+        "peak_kib": 12616
       }
     },
     {
       "rust": {
-        "ns": 112448981,
+        "ns": 80272123,
         "checksum": 40640000,
-        "peak_kib": 11640
+        "peak_kib": 12616
       },
       "k": {
-        "ns": 80926533,
+        "ns": 65840956,
         "checksum": 40640000,
-        "peak_kib": 11640
+        "peak_kib": 12616
       }
     },
     {
       "k": {
-        "ns": 116808582,
+        "ns": 64266344,
         "checksum": 40640000,
-        "peak_kib": 11640
+        "peak_kib": 12616
       },
       "rust": {
-        "ns": 114196778,
+        "ns": 121381275,
         "checksum": 40640000,
-        "peak_kib": 11640
+        "peak_kib": 12616
       }
     },
     {
       "rust": {
-        "ns": 157210643,
+        "ns": 137086870,
         "checksum": 40640000,
-        "peak_kib": 11640
+        "peak_kib": 12616
       },
       "k": {
-        "ns": 101033968,
+        "ns": 74559637,
         "checksum": 40640000,
-        "peak_kib": 11640
+        "peak_kib": 12616
       }
     },
     {
       "k": {
-        "ns": 68268652,
+        "ns": 66932550,
         "checksum": 40640000,
-        "peak_kib": 11640
+        "peak_kib": 12616
       },
       "rust": {
-        "ns": 118194609,
+        "ns": 81082528,
         "checksum": 40640000,
-        "peak_kib": 11640
+        "peak_kib": 12616
       }
     },
     {
       "rust": {
-        "ns": 94007960,
+        "ns": 152050549,
         "checksum": 40640000,
-        "peak_kib": 11640
+        "peak_kib": 12616
       },
       "k": {
-        "ns": 72671274,
+        "ns": 117703637,
         "checksum": 40640000,
-        "peak_kib": 11640
+        "peak_kib": 12616
       }
     }
   ],

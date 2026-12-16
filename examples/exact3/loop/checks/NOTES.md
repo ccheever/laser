@@ -12,3 +12,8 @@ temporary handle generation and 17 the pending finish status. Reply to
 mkdir (18), open temporary (2), write (4), persist (8) and close (5).
 A failed persist returns the handle for close. Cancellation waits for the
 outstanding reply. A successful rename publishes even on late cancellation.
+
+The combined check after merging 31a620780c stops at the inventory assertion
+before building a graph. Remove the ten checks paths from the lead ledger
+on adoption and reconcile inventory's duplicate rows too. The inventory
+assertion and the dependent restriction are independent.

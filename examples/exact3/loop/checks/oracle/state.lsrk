@@ -117,3 +117,28 @@ pub fn test_lo_checks_abort() -> bool:
 		if cause==1 and s[15]!=9: return false
 		if (cause==0 or cause==2) and s[15]!=0xffffffff: return false
 	return true
+
+pub fn test_lo_checks_nonadjacent_hunk() -> bool:
+	var added: FixedArray[u64, 3]=fixed_new()
+	var hits: FixedArray[u8, 3]=fixed_new()
+	added[0]=2
+	added[1]=4
+	added[2]=5
+	if lo_checks_format(swift: true, diff: b"@@ -2,3 +2,1 @@\n", added: added.as_slice(), edit hits: hits.as_mut_slice())!=2: return false
+	return hits[0]==1 and hits[1]==1 and hits[2]==0
+
+pub fn test_lo_checks_final_block() -> bool:
+	var flags: FixedArray[u32, 5]=fixed_new()
+	flags[1]=8
+	flags[2]=4
+	flags[3]=4
+	flags[4]=8
+	if lo_checks_trailer_start(flags.as_slice())!=2: return false
+	flags[1]=4
+	if lo_checks_trailer_start(flags.as_slice())!=0xffffffff: return false
+	flags[1]=8
+	flags[3]=0
+	if lo_checks_trailer_start(flags.as_slice())!=0xffffffff: return false
+	var dst: FixedArray[u8, 1]=fixed_new()
+	if lo_checks_privacy(line: b"xx", edit scratch: dst.as_mut_slice())!=0xffffffff: return false
+	return lo_checks_privacy(line: b"\xff", edit scratch: dst.as_mut_slice())==0xffffffff

@@ -30,6 +30,7 @@ fn harvest_extra() {
     for (file,dir) in [("a/b","a"),("ab","a"),("a","a"),("x",""),("x","."),("a/","a/")] {
         rows.push(json!(["under",file,dir,under(file,dir)]));
     }
+    // PRIVACY_ROWS
     declared::harvest_paths(&mut rows);
     format::harvest_hunks(&mut rows);
     file_cache::harvest_names(&mut rows);

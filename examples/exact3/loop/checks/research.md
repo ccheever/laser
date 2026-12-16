@@ -34,3 +34,22 @@ The Wasm probe calls all the same tests. See oracle/baseline.json for seven
 paired samples. The matching output sink omits final report construction.
 Peak RSS includes startup and the process running the sample. It cannot
 isolate scanner memory. Load varied substantially across samples.
+
+## Matching and controls
+
+K now scans internal hosts and the private IPv4 ranges. The matching
+alphabet preserves non-ASCII word boundaries and the two non-ASCII case
+folds of the ASCII letter class. The legal and trailer rules distinguish
+literal spaces from Unicode whitespace. The Rust adapter retains the
+other four built-in expressions, external categories, URL and colour
+masking. No shared regex engine exists at this revision. The generated
+comparison builds the four Rust expressions directly from the pin and
+compares flags and author endpoints for one million synthetic lines.
+
+An initial fault that removed the old-line count scan passed. Contiguous
+additions collapse to one refusal both ways. Added lines 2, 4 and 5 with
+a three-line old range starting at 2 now require two refusals. Removing
+the include match cursor loop timed out. A counted traversal now accounts
+for line breaks and a separate cursor assignment commits the whole span.
+The rewrite moved native and Wasm approvals from 592 to 591 while the
+residual count stayed at 286. This is a smaller graph.

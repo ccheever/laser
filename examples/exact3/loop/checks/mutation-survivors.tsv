@@ -1,0 +1,3 @@
+file	line	change	disposition
+format.lsrk	117	while condition to false	Initial survivor killed by test_lo_checks_nonadjacent_hunk on rerun
+declared.lsrk	79	while condition to false	Initial timeout. Counted traversal and independent cursor assignment, no timeout on rerun

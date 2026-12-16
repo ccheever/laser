@@ -1,0 +1,188 @@
+{
+  "inputs": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": {
+      "common.lsrk": "dc9aeca1171ccc6f50d2c4c227798cecd3a1b9302e2e29c50cb2d098fd311d6a",
+      "declared.lsrk": "cb9665c919040623086a1e7b614b7f00239d7c1771466acc05ecdcdc1f52ff0f",
+      "exemptions.lsrk": "bc863868b39e78a8a30fb96da344f1968eef88a699285634e341f7aaa71c7947",
+      "file_cache.lsrk": "4b0146c50f9f380626786366b5664e869cbe9cd2c0b63227d0091b0bf28a1208",
+      "format.lsrk": "d953489da403f7ae5de9a6be0cf2abd80b056619fe4878151cc393f5316985dd",
+      "inspect.lsrk": "6b81ecd1ae009118c9f73aea28416036de137c665b26a362d1efc76f1ac82e71",
+      "oracle/extra.jsonl": "159d2a67ea32d99a82c40e9591fd6ea08dd093f2c0895633245dc26a30f3f11c",
+      "oracle/fault.py": "7fb061d9e4140c063ffdd81b1d3d0e2810b2d7a72b6f0794c175214f2d6dd907",
+      "oracle/probe.cjs": "215f1e2d7bc93a543084f83eb253c8a429b5f97415793637397e95e4cc3c5387",
+      "oracle/replay.py": "36cbea61e2b89d335bd61c267c20f4bb126fc66d9e72d910f145de35dcb80762",
+      "oracle/state.lsrk": "a1321f2cc75517bf02714e7a4339a7f676a950755cb2b5dbf04885a2160354c9",
+      "oracle/substitutes.jsonl": "efea6e3d7e507e56cf0fa2da58410add4e8f242a192ee19e8e3a97b07454cce0",
+      "oracle/vectors.py": "24fb637711f84a470ad77de9bdb8609bb5ac88dd02a592d3bd0f0265d844b47a",
+      "order": "42318b6a80f2d31d6ee8367b0f15caa68bd66f9bcbbb57044688cf745da180aa",
+      "privacy.lsrk": "4c01a233dd3b311312a369c294f353ef074522226441da2775c35db669b12c8a",
+      "substitutes.lsrk": "dae73318cb20689e3dafd8381a8dd32170ff0dbe9a38133b2aa5d97087f790ad",
+      "vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "word.lsrk": "ca6aa3b73949d76b78d20eceae661d5e576b65d0db6a03ef928c2755501cb890"
+    }
+  },
+  "results": {
+    "common.lsrk": {
+      "command": [
+        "kmutate",
+        "common.lsrk",
+        "--root",
+        ".",
+        "--run",
+        "python3 -B oracle/fault.py",
+        "--max",
+        "4",
+        "--jobs",
+        "1",
+        "--timeout",
+        "300",
+        "--out",
+        "oracle/sweeps/common.tsv"
+      ],
+      "sha256": "1d25aa7115869066ebd7c4115de8cedba7ec5735cf8fca455aa40ebb84e40603",
+      "refused": 4
+    },
+    "substitutes.lsrk": {
+      "command": [
+        "kmutate",
+        "substitutes.lsrk",
+        "--root",
+        ".",
+        "--run",
+        "python3 -B oracle/fault.py",
+        "--max",
+        "4",
+        "--jobs",
+        "1",
+        "--timeout",
+        "300",
+        "--out",
+        "oracle/sweeps/substitutes.tsv"
+      ],
+      "sha256": "530dffc5fe02c01e36540a8d47e803ac6a6c8127bc4e8b83ac9e3bf045f925c9",
+      "refused": 4
+    },
+    "inspect.lsrk": {
+      "command": [
+        "kmutate",
+        "inspect.lsrk",
+        "--root",
+        ".",
+        "--run",
+        "python3 -B oracle/fault.py",
+        "--max",
+        "4",
+        "--jobs",
+        "1",
+        "--timeout",
+        "300",
+        "--out",
+        "oracle/sweeps/inspect.tsv"
+      ],
+      "sha256": "7f01ebf41144d654748b5bc1329dd86d117419dac84da1787ec4f4d66e2b2752",
+      "refused": 4
+    },
+    "format.lsrk": {
+      "command": [
+        "kmutate",
+        "format.lsrk",
+        "--root",
+        ".",
+        "--run",
+        "python3 -B oracle/fault.py",
+        "--max",
+        "4",
+        "--jobs",
+        "1",
+        "--timeout",
+        "300",
+        "--out",
+        "oracle/sweeps/format.tsv"
+      ],
+      "sha256": "e3b6d89484c937cc8d94cb11ea0b0f67b2def78ade0484e78eb8bcc1a388084a",
+      "refused": 4
+    },
+    "declared.lsrk": {
+      "command": [
+        "kmutate",
+        "declared.lsrk",
+        "--root",
+        ".",
+        "--run",
+        "python3 -B oracle/fault.py",
+        "--max",
+        "4",
+        "--jobs",
+        "1",
+        "--timeout",
+        "300",
+        "--out",
+        "oracle/sweeps/declared.tsv"
+      ],
+      "sha256": "4e4ec8e0f0e60e263be23af7d6aea1e2e9bca18d7da9b46e13fff8f612ebe634",
+      "refused": 4
+    },
+    "file_cache.lsrk": {
+      "command": [
+        "kmutate",
+        "file_cache.lsrk",
+        "--root",
+        ".",
+        "--run",
+        "python3 -B oracle/fault.py",
+        "--max",
+        "4",
+        "--jobs",
+        "1",
+        "--timeout",
+        "300",
+        "--out",
+        "oracle/sweeps/file_cache.tsv"
+      ],
+      "sha256": "4fe491d10e7d191037af50365bcea6c130dcab6c9e3b076f63f7d61a9b9fda69",
+      "refused": 4
+    },
+    "exemptions.lsrk": {
+      "command": [
+        "kmutate",
+        "exemptions.lsrk",
+        "--root",
+        ".",
+        "--run",
+        "python3 -B oracle/fault.py",
+        "--max",
+        "4",
+        "--jobs",
+        "1",
+        "--timeout",
+        "300",
+        "--out",
+        "oracle/sweeps/exemptions.tsv"
+      ],
+      "sha256": "051ad9a465aa2f058b589719634a38a5ca234bd7b76da6f128e8312cf86190f4",
+      "refused": 4
+    },
+    "privacy.lsrk": {
+      "command": [
+        "kmutate",
+        "privacy.lsrk",
+        "--root",
+        ".",
+        "--run",
+        "python3 -B oracle/fault.py",
+        "--max",
+        "4",
+        "--jobs",
+        "1",
+        "--timeout",
+        "300",
+        "--out",
+        "oracle/sweeps/privacy.tsv"
+      ],
+      "sha256": "1e1cc58328c3bc6b1c5474e97eb8cd6e879bbb7d5e2ff84ff4060dfe13944e5c",
+      "refused": 4
+    }
+  }
+}

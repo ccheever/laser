@@ -40,6 +40,9 @@ def extra(literal):
             for j in range(8): body.append(f"\twords[{j}]={j+1}")
             require(f"lo_checks_format(swift: {flag(s)}, diff: {b(rest[0])}, added: words.as_slice().take(8), edit hits: dst.as_mut_slice())=={sum(rest[1])}")
             for j,value in enumerate(rest[1]): require(f"dst[{j}]=={value}")
+        elif tag=="privacy":
+            require(f"lo_checks_privacy(line: {b(s)}, edit scratch: dst.as_mut_slice())=={rest[0]}")
+            require(f"lo_checks_author({b(s)})=={rest[1]}")
         elif tag=="hash":
             require(f"lo_checks_hash(data: {b(s)}, edit hex: dst.as_mut_slice())")
             require(f"dst.as_slice().eq_at(0,{b(rest[0])})")

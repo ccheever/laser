@@ -22,6 +22,8 @@ def overlay():
             (dest/p.name).symlink_to(p)
     if not (dest/"loop").exists():
         shutil.copytree(tree/"loop",dest/"loop",symlinks=True)
+    for file in ["tests.rs","tests/conflicts.rs","tests/file_cache.rs","tests/format.rs"]:
+        assert (dest/"loop/src/checks"/file).read_bytes()==(tree/"loop/src/checks"/file).read_bytes()
     return dest
 
 def harvest():
@@ -32,6 +34,7 @@ def harvest():
         extra=Path("oracle/"+fixture+".rs").read_text()
         if fixture=="harvest":
             extra+="\n"+Path("oracle/extra.rs").read_text()
+            extra=extra.replace("// PRIVACY_ROWS",Path("oracle/scan.rs").read_text())
         if fixture=="paths":
             expr=original[original.index("let include ="):original.index("let mut findings")]
             extra=extra.replace("// INCLUDE_EXPRESSION",expr)
@@ -41,7 +44,7 @@ def harvest():
         wanted=original+"\n"+extra
         if (dest/rel).read_text()!=wanted: (dest/rel).write_text(wanted)
     cmd = cargo+["--","--exact","checks::harvest","checks::harvest_extra"]
-    output = run(cmd,dest,env=dict(os.environ, CHECKS_VECTOR_DIR=str(work),CARGO_PROFILE_TEST_DEBUG="0"))
+    output = run(cmd,dest,env=dict(os.environ, CHECKS_VECTOR_DIR=str(work),CARGO_PROFILE_TEST_DEBUG="0",CARGO_TARGET_DIR=str(work/"oracle-target")))
     assert "2 passed" in output
     for name in ["word.lsrk","substitutes.jsonl","extra.jsonl"]:
         path = Path("oracle",name) if name.endswith("jsonl") else Path(name)
@@ -54,43 +57,7 @@ if __name__=="__main__" and "record" in args:
     print(harvest())
     sys.exit()
 
-def literal(b):
-    return 'b"'+''.join(chr(x) if 32<=x<127 and x not in [34,92] else f'\\x{x:02x}' for x in b)+'"'
-
-def tests():
-    rows = [json.loads(s) for s in Path("oracle/substitutes.jsonl").read_text().splitlines()]
-    body = []
-    for i, (p,t,lines) in enumerate(rows):
-        if i%12==0:
-            if i: body.append("\treturn true")
-            body.extend([f"pub fn test_lo_checks_sub_{i}() -> bool:", "\tvar dst: FixedArray[u32, 32]=fixed_new()"])
-        body.append(f'\tif lo_checks_substitutes(file: {literal(p.encode())}, text: {literal(t.encode())}, edit lines: dst.as_mut_slice())!={len(lines)}: return false')
-        for j,n in enumerate(lines):
-            body.append(f'\tif dst[{j}]!={n}: return false')
-    body.append("\treturn true")
-    body.append(r'''pub fn test_lo_checks_sub_loan() -> bool:
-	var dst: FixedArray[u32, 1]=fixed_new()
-	if lo_checks_substitutes(file: b"web/", text: b"AgentClip\nAgentClip", edit lines: dst.as_mut_slice())!=2 or dst[0]!=1: return false
-	if lo_checks_substitutes(file: b"web/\xff", text: b"", edit lines: dst.as_mut_slice())!=-1: return false
-	return lo_checks_substitutes(file: b"web/", text: b"\xff", edit lines: dst.as_mut_slice())==-1''')
-    return "\n".join(body)+"\n", len(rows)
-
-def stage(d):
-    for p in Path('vendor/base').glob("*.lsrk"):
-        shutil.copy(p,d)
-    source="".join(Path(name).read_text()+"\n" for name in Path("order").read_text().splitlines())
-    source="".join(line for option in (True,False) for line in source.splitlines(True) if line.startswith("from ")==option)
-    (d/"checks.lsrk").write_text(source)
-    t,n=tests()
-    if Path("oracle/extra.jsonl").exists():
-        from replay import extra
-        part,m=extra(literal)
-        t+=part
-        n+=m
-    else:
-        t+=Path("oracle/state.lsrk").read_text()
-    (d/"replay.lsrk").write_text(source+t)
-    return n
+from vectors import stage
 
 def check(d):
     count=stage(d)
@@ -112,25 +79,42 @@ def build(d):
     print(builds,flush=True)
     return builds
 
-if __name__=="__main__":
-    if args==["fault"]:
-        with tempfile.TemporaryDirectory() as d:
-            check(Path(d))
-        sys.exit()
+def main():
+    if not __debug__:
+        raise RuntimeError("Python assertions required")
+    import report, fault, sweep, integration, generated, workspace
+    if args not in ([],["bench"],["dev"]):
+        raise SystemExit("usage: bash check.sh [bench|sweep|fault|dev|record]")
     d=work/"stage"
     d.mkdir(exist_ok=True)
+    if args!=["dev"]:
+        assert (tree/"loop/src/checks.rs").is_file()
     results=check(d)
     builds=build(d)
-    if args==["dev"]: sys.exit()
+    if args==["dev"]: return
     if args==["bench"]:
         from bench import bench
         Path("oracle/baseline.json").write_text(json.dumps(bench(tree,work,d,run),indent=2)+"\n")
-        sys.exit()
-    for p in Path("vendor/base").glob("*.lsrk"):
-        snapshot=max(Path("../../base/snapshot").iterdir())
-        assert p.read_bytes()==(snapshot/p.name).read_bytes()
-        print(p.name,snapshot.name)
-    results["oracle"]=harvest()
-    evidence=dict(exact3=os.environ["EXACT3_PIN"],compiler=os.environ["K_PIN"],host=platform.platform(),
-                  rustc=run(["rustc","--version"]).strip(),lean=builds,differential=results,passed=True)
-    Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+        return
+    ev=report.pins(tree,run)
+    try:
+        ev.update(lean=builds,differential=results)
+        ev["wasm_replay"]=dict(command="bash check.sh fault",passed=fault.probe(d))
+        assert ev["wasm_replay"]["passed"]==results["tests"]
+        # Ensure Cargo cannot reuse a different overlay at a matching package ID.
+        dest=overlay()
+        (dest/"loop/build.rs").touch()
+        results["oracle"]=harvest()
+        ev["generated"]=generated.compare(tree,d,run)
+        ev["mutations"]=sweep.run()
+        dest=workspace.indexed(tree,work/"indexed")
+        workspace.restore(tree,dest)
+        stock=integration.execute(dest,work,tree,"stock")
+        ev["stock"]=stock
+        adapter=integration.adapt(dest,work,tree,d)
+        report.compare(ev,stock,adapter,work,tree)
+    finally:
+        report.publish(ev)
+
+if __name__=="__main__":
+    main()
