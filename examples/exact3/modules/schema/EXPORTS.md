@@ -1,5 +1,96 @@
 # Stable schema exports
 
+## CLI local release and inspection
+
+| Needed by cli | Files to vendor | Stable v1 K interface |
+| --- | --- | --- |
+| local Release, inspection result and structured manifest errors for module.rs and release.rs | [shared/local_release.lsrk](shared/local_release.lsrk), [shared/provider.lsrk](shared/provider.lsrk) and the core including [shared/module_schema.lsrk](shared/module_schema.lsrk) | MsReleaseLoan, MsInspection, MsManifestError, schema_release_read, schema_receipt, schema_local_inspect, schema_local_release, schema_inspection_display, schema_manifest_error, schema_manifest_failure |
+
+Join [oracle/order](oracle/order) then [oracle/cli-order](oracle/cli-order)
+with [the existing joiner](oracle/replay.py). Keep each declaration once.
+The provider and Apple orders overlap. When using both, append just
+shared/local_release.lsrk to the Apple join. A CLI with its own vendored
+validator, printer and base can link the schema library separately and
+pass slices across the generated bindings. The new file uses internal
+schema helpers and is not a standalone import.
+
+### Reading a native receipt
+
+Pass one JSON document to schema_release_read(raw, edit index, edit stage,
+edit dst). The first two buffers are scratch. Success returns the byte
+length of an immutable tag 32 local::Release in dst, suitable as the
+native argument of xcli_push_receipt. Empty maps default only for
+swift_pins and protocol_routes. The reader rejects unknown root fields,
+checks known field duplication, orders and deduplicates the entry and
+grant sets and retains the last value of each sorted map key. A -2
+means no native match. Preserve the CLI's separate JSON syntax, trailing
+input and State-first checks. The reader takes a single complete object.
+
+Open that exact slice with schema_receipt. MsReleaseLoan holds six u32
+fields in order, target ordinal followed by offsets of surface, grants,
+implementations, swift_pins and protocol_routes. The missing target
+sentinel is 4294967295. Read children with schema_child. Release rows
+are immutable. To check an update, lend the installed and candidate
+rows inside one tag 7 tuple to ms_release_check. This is the same
+representation used by the vendored validator. ms_release_json takes
+the compact JSON, not the typed row.
+
+### Inspecting an app
+
+1. Pass the existing ms_inspect input to schema_local_inspect(s, optional,
+   edit work, edit dst). The tag 7 tuple contains the extension groups
+   (modules, views, module_events, each a list of extension/package text
+   pairs) and a missing row or the raw app.json row, tag 99. With
+   optional=false an empty candidate is still inspectable. With true,
+   zero means no selected local packages and no receipt. On read:app.json
+   retry with the manifest. A positive result is the artifact ID followed
+   by the distinct sorted local IDs. Each string has an eight-digit hex
+   byte count. This framing is only for this planning step.
+2. Pass the ms_release_for completion frame to schema_local_release(s,
+   edit work, edit compact, edit receipt, edit display). It is a tuple
+   of target, artifact ID, packages, protocol routes and a pair of
+   resolved units and optional Swift pins. Each unit contains schema,
+   defaults, origins, optional implementation hash and optional Apple
+   approvals. Follow unit:, hash:, access: and pins: requests in order,
+   appending the result before retrying. See [the completion loop](oracle/adapter/release.rs).
+   K owns request selection and builds the closure. The host supplies
+   filesystem observations and the plan.
+3. MsInspection has fields status (i64), receipt and display (u32).
+   A positive status gives the compact JSON byte count. The other
+   fields give the byte counts of the typed release and display loan.
+   Pass compact and display directly to xcli_module_inspect as release
+   and row. To reconstruct just the display from a successful typed
+   release use schema_inspection_display(s, edit dst). It writes the
+   artifact ID, entries with command lists, protocol routes and grant
+   JSON in CLI order, with little-endian u32 counts and string lengths.
+4. For a negative status discard both result loans. On -1 grow the
+   disjoint buffers and retry, on -2 reject invalid input. Smaller codes
+   give the length of the request or refusal in compact as -3 minus the
+   status. The same convention applies to dst in step 1.
+
+### Manifest errors
+
+Use schema_manifest_error(raw, operation, edit dst) for syntax and
+schema_manifest_failure(detail, operation, edit dst) for a UTF-8
+diagnostic without a source span. Operation 1 denotes inspection and
+2 denotes creation. MsManifestError has status (i64), then message,
+location and operation (u32). A zero status means no syntax error.
+Positive status is the exact loan length. Copy the last three fields
+directly to XcliManifestError and pass that length of dst plus the
+original source length to xcli_manifest_error. Negative -1 and -2
+denote capacity and invalid arguments.
+
+Offsets are byte positions in dst with four reserved bytes at the front.
+Text uses a little-endian u32 byte count. Nonzero location points to
+four little-endian words holding the app.json subject offset, message
+offset and the same terminal source byte cursor twice. No source span
+uses location zero. The producer keeps no references. Retain each
+borrowed buffer unchanged while reading its offsets.
+
+Run ./check.sh cli with the CLI tree present to regenerate the Rust
+answers, link the CLI's own consumers, and run the comparisons. See
+[oracle/cli_cases.py](oracle/cli_cases.py) for the call sequence.
+
 ## Apple build consumers
 
 For the local Apple build, vendor all three files below and the core

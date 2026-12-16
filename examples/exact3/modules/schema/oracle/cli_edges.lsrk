@@ -1,0 +1,23 @@
+@export_abi
+pub fn test_cli_limits() -> bool:
+  facets no_gc, fuel
+  var b: FixedArray[u8,128]=fixed_new()
+  let detail=b"missing app.id"
+  let failure=schema_manifest_failure(detail:, operation: 2, edit dst: b.as_mut_slice())
+  if failure.status!=22 or failure.location!=0 or failure.message!=4 or failure.operation!=2: return false
+  if b.as_slice().read_u32_le(4)!=14 or not b.as_slice().eq_at(8,b"missing app.id"): return false
+  for i in 0..<22:
+    let short=schema_manifest_failure(detail:, operation: 1, edit dst: b.as_mut_slice().take_mut(i))
+    if short.status!=-1 or short.message!=0: return false
+  let invalid=schema_manifest_failure(detail: b"\xff", operation: 1, edit dst: b.as_mut_slice())
+  if invalid.status!=-2: return false
+  let bad=schema_manifest_error(raw: b"[]", operation: 3, edit dst: b.as_mut_slice())
+  if bad.status!=-2: return false
+  let bad_op=schema_manifest_failure(detail:, operation: 0, edit dst: b.as_mut_slice())
+  if bad_op.status!=-2: return false
+  let syntax=schema_manifest_error(raw: b"{", operation: 2, edit dst: b.as_mut_slice())
+  if syntax.status<=0 or syntax.operation!=2: return false
+  for i in 0..<as_u32(syntax.status):
+    let short=schema_manifest_error(raw: b"{", operation: 2, edit dst: b.as_mut_slice().take_mut(i))
+    if short.status!=-1 or short.location!=0: return false
+  return schema_inspection_display(s: b"", edit dst: b.as_mut_slice())==-2
