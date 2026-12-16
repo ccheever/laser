@@ -75,7 +75,7 @@
       "cmd": "$LASER test $S/limits_tests.lsrk --json",
       "cwd": ".",
       "exit": 0,
-      "passed": 29
+      "passed": 31
     },
     {
       "rung": 2,
@@ -645,7 +645,7 @@
   "native": {
     "time_tests": 72,
     "state_tests": 20,
-    "limits_tests": 29,
+    "limits_tests": 31,
     "fold_tests": 47
   },
   "wasm": {
@@ -672,10 +672,10 @@
       "passed": 67
     },
     "boundary_tests": {
-      "approved": 1862,
-      "residual": 2059,
-      "bytes": 161289,
-      "passed": 29
+      "approved": 1905,
+      "residual": 2091,
+      "bytes": 164280,
+      "passed": 31
     }
   },
   "integrated": {
