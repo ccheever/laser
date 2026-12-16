@@ -605,6 +605,53 @@
         "approved": 1138,
         "residual": 906
       }
+    },
+    "tier2": {
+      "groups": [
+        "effects",
+        "text",
+        "flight",
+        "session"
+      ],
+      "stock_and_adapter": {
+        "passed": 30,
+        "failed": 0,
+        "ignored": 0,
+        "command": "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules,tier2-text --test apps --test session --test ibex_carrier",
+        "names": [
+          "a_box_with_a_press_handler_accepts_input_until_disabled",
+          "a_disabled_control_is_published_disabled_and_refused",
+          "a_launch_get_with_its_own_headers_is_not_preloaded",
+          "a_native_button_measures_its_title_again_when_pressed",
+          "a_window_names_which_step_refused_it",
+          "an_opaque_sibling_covers_the_live_controls_beneath_it",
+          "android_http_headers_aborts_open_pump_launch_requests_and_body_ceiling_1240_001",
+          "android_scene_commit_image_pipeline_and_disk_cache_invariants_hold_1240_003",
+          "apk_contract_build_selects_android_package_admission",
+          "boots_preloads_delivers_and_publishes_incremental_deltas",
+          "capability_door::a_mismatched_ticket_cannot_settle_the_active_publication",
+          "capability_door::a_refused_press_cannot_publish_a_scene_or_start_a_request",
+          "capability_door::back_retires_the_old_request_even_when_the_same_detail_reopens",
+          "closing_press_checks_the_live_button_and_publishes_the_edits",
+          "declarative_modal_and_reset_routes_publish_and_toggle_inert_entries",
+          "http_requests_round_trip_through_their_frame_and_a_damaged_frame_is_refused",
+          "hybrid_build_script_handles_relative_out_paths_and_isolates_rustflags",
+          "ibex_runtime_tests::corrupt_empty_or_missing_ibc_fails_closed_at_boot",
+          "ibex_runtime_tests::http_to_ibex_to_http_chain_pumps_without_extra_events",
+          "ibex_runtime_tests::ibex_delivery_syncs_sibling_window_auth_epoch",
+          "ibex_runtime_tests::session_drives_precompiled_ibex_calls_on_boot_and_events_end_to_end",
+          "non_ibc_boot_and_stub_isolation_contracts_hold",
+          "notes_checks_refuse_their_seeds",
+          "notes_list_detail_save_and_back_through_the_wire",
+          "notes_takes_the_safe_area_and_a_cover_plan_the_window",
+          "seeded_hybrid_host_classes_reject_stale_or_damaged_products",
+          "shop::shop_boots_on_tier2_emitting_glyph_lines_on_balanced_headings_and_product_cards",
+          "shop::shop_checks_refuse_their_seeds",
+          "shop::shop_home_product_collection_scroll_and_cart_through_the_wire",
+          "shop_product_links_carry_the_native_tables_only_in_the_device_selection"
+        ],
+        "rustflags": "--cfg exact_android_canvas --cfg exact_native --cfg exact_scene_admission --cfg exact_typography --cfg exact_canvas_images --cfg exact_vectors --cfg exact_vector_images --cfg exact_video --cfg exact_transforms --cfg exact_hrefs --cfg exact_dynamic_colours --cfg exact_dialogs --cfg exact_tier2_text"
+      }
     }
   },
   "rung3": {

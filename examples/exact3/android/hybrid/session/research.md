@@ -173,3 +173,13 @@ operation. The Rust capture shares projections with the adapter.
 A missing field in that projection could affect both. The unmodified
 suite and targeted bypasses provide a second check on visible
 behavior. See the lead's NEEDS.md for the provider contracts.
+
+[observed] A separate run of the Tier 2 comparison in
+oracle/matrix.py enabled tier2-text and exact_tier2_text throughout
+the dependency graph. The four joined K input modules in scratch
+and group.wasm were byte-identical to those from the full suite.
+Stock and installed runs passed the same 30 cases (17 apps, five
+Ibex and eight session) with none ignored. The Shop case rendered
+glyph lines via a mock Android bridge. It leaves device shaping and
+real VM handles untested. The default check now includes this
+comparison after the hostless suite.
