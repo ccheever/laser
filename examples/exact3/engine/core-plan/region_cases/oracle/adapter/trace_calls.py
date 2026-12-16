@@ -60,7 +60,11 @@ def instrument(path, owner=None):
     assert entries and len(set(entries))==len(entries), path
     cases = json.loads((Path(__file__).resolve().parents[1]/'cases.json').read_text())
     names = [('tests::' if key.startswith('unit::') else '')+key.split('::',1)[1] for key in cases]
-    path.write_text(text+FILTER.replace('CASES',json.dumps(names)))
+    for module in ('ffi','host') if owner else ('ffi',):
+        head = 'pub mod '+module+' {'
+        assert text.count(head)==1
+        text = text.replace(head,head+FILTER.replace('CASES',json.dumps(names)))
+    path.write_text(text)
     return entries
 
 
