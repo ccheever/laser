@@ -14,7 +14,7 @@ if mode == 'replay':
     temp = tempfile.TemporaryDirectory(dir=work)
     work = Path(temp.name)
 env['TMPDIR'] = str(work)
-modules = ['words','index','levels','answers','queries','params','uses','reads','sites','components','policy','spans','plan_reads','instances','diagnostic','projection']
+modules = ['words','index','levels','answers','queries','params','uses','reads','sites','components','policy','spans','plan_reads','instances','diagnostic','projection','visitors']
 info = dict(host=platform.platform(), rungs={'1':[], '2':[], '3':[]})
 
 def run(cmd, cwd=work, rung=2, data=None):
@@ -62,7 +62,7 @@ def harvest():
     assert raw==vectors.read_text(),'Oracle output changed'
     info['vectors']=len(raw.splitlines())
     from levels import collect
-    (work/'snapshot_libs.json').write_text(json.dumps({k:str(libs[k]) for k in ['sha2', 'exact_plan_kernel_helpers', 'libc']}))
+    (work/'snapshot_libs.json').write_text(json.dumps({k:str(libs[k]) for k in ['sha2', 'exact_plan_kernel_helpers', 'libc', 'contract_syntax']}))
     info["designs"]=collect(rust,work,oracle,libs,args,run,mode)
 
 def literal(b):
@@ -103,8 +103,8 @@ def stage():
     assert 'approved' in info['rungs']['1'][-1]
 
 def replay():
-    import extra,bytecode,sites,components,policy,spans,plan,nodes,diagnostic,projection
-    s=(work/'forma.lsrk').read_text()+'\n'+cases()+'\n'+extra.tests(oracle,literal)+"\n"+bytecode.tests(oracle,literal)+sites.tests(oracle,literal)+components.tests(oracle,literal)+policy.tests(oracle,literal)+spans.tests(oracle,literal)+plan.tests(oracle,literal)+nodes.tests(oracle,literal)+diagnostic.tests(oracle,literal)+projection.tests(oracle,literal)
+    import extra,bytecode,sites,components,policy,spans,plan,nodes,diagnostic,projection,visitors
+    s=(work/'forma.lsrk').read_text()+'\n'+cases()+'\n'+extra.tests(oracle,literal)+"\n"+bytecode.tests(oracle,literal)+sites.tests(oracle,literal)+components.tests(oracle,literal)+policy.tests(oracle,literal)+spans.tests(oracle,literal)+plan.tests(oracle,literal)+nodes.tests(oracle,literal)+diagnostic.tests(oracle,literal)+projection.tests(oracle,literal)+visitors.tests(oracle,literal)
     (work/'cases.lsrk').write_text(s)
     expected=re.findall(r'^pub fn (test_\w+)\(',s,re.M)
     p=json.loads(run([laser,'test','cases.lsrk','--pilot-fuel','200000000','--json']))

@@ -1,0 +1,103 @@
+// Preorder from Expr::walk with the arity of Expr::operands. The host
+// sends every operand, including condition and subject. 1 string,
+// 2 template, 3 ternary, 4 match, 5 list, 0 other.
+pub record CliFpOperand:
+	tag: u32
+	arity: u32
+	parts: u32
+
+record CliFpFrame:
+	left: u32
+	skip: u32
+	enabled: u32
+
+// The motion visitor returns source ordinals. The icon visitor returns
+// end offsets into the concatenated UTF-8 output, including empty strings.
+@export_abi
+pub fn cli_fp_visit(rows: Slice[CliFpOperand], b: Slice[u8], motion: bool, edit ids: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var pending: Arena[CliFpFrame]=arena_new(0)
+	var count: u32=0
+	var n: u64=0
+	for i in 0..<rows.len:
+		let row=rows[i]
+		var live=true
+		if i!=0:
+			if pending.len==0: return -2
+			let at=pending.len-1
+			var top=pending.at(at)
+			live=top.enabled==1 and top.skip==0
+			top.skip=0
+			top.left-=1
+			if top.left==0: pending.pop()
+			else: pending[at]=top
+		if row.arity!=0:
+			var frame=CliFpFrame(left: row.arity,skip: 0,enabled: 0)
+			if live:
+				if row.tag==5: frame.enabled=1
+				if row.tag==3 or row.tag==4:
+					frame.enabled=1
+					frame.skip=1
+			if not pending.push(frame): return -3
+		if row.tag!=1 and row.tag!=2: continue
+		if motion:
+			if count==ids.len: return -1
+			ids[count]=i
+		else:
+			if not live or row.arity!=0: continue
+			if count==ids.len: return -1
+			let list=row.parts
+			for j in 0..<b.read_u32_le(list):
+				let s=cli_fp_at(b:,list:,i: j)
+				cli_fp_put(edit dst:,edit n:,s: b.tail(s+4).take(b.read_u32_le(s)))
+			if n>as_u64(dst.len): return -1
+			ids[count]=as_u32(n)
+		count+=1
+	if pending.len!=0: return -2
+	return as_i64(count)
+
+// The last complete row for a source file supplied the Rust map value.
+pub record CliFpDigest:
+	file: u32
+	digest: u32
+
+// An open slot ends the probe. Equal paths replace the previous row.
+// Bound the search by the table size even if every slot is occupied.
+fn cli_fp_probe(b: Slice[u8], table: Arena[CliFpDigest], path: u32) -> u32:
+	facets fuel
+	requires table.len>0
+	var h: u64=0
+	for i in 0..<b.read_u32_le(path):
+		h=(h*257+as_u64(b[path+4+i]))%4294967296
+	var slot=as_u32(h%as_u64(table.len))
+	for i in 0..<table.len:
+		let file=table.at(slot).file
+		if file==CLI_FP_NONE or cli_fp_same(b:,x: file,y: path): return slot
+		slot+=1
+		if slot==table.len: slot=0
+	return CLI_FP_NONE
+
+@export_abi
+pub fn cli_fp_changed(b: Slice[u8], compiled, loaded: Slice[CliFpDigest]) -> u32:
+	facets fuel
+	if compiled.len==0: return CLI_FP_NONE
+	var table: Arena[CliFpDigest]=arena_new(0)
+	for i in 0..<compiled.len:
+		if not table.push(CliFpDigest(file: CLI_FP_NONE,digest: 0)): return CLI_FP_NONE-1
+	for i in 0..<compiled.len:
+		let slot=cli_fp_probe(b:,table:,path: compiled[i].file)
+		table[slot]=compiled[i]
+	for i in 0..<loaded.len:
+		let slot=cli_fp_probe(b:,table:,path: loaded[i].file)
+		if slot==CLI_FP_NONE: continue
+		let old=table.at(slot)
+		if old.file!=CLI_FP_NONE and not cli_fp_same(b:,x: loaded[i].digest,y: old.digest): return i
+	return CLI_FP_NONE
+
+@export_abi
+pub fn cli_fp_changed_text(file: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var n: u64=0
+	cli_fp_put(edit dst:,edit n:,s: file)
+	cli_fp_put(edit dst:,edit n:,s: b" changed while it was read: ask again")
+	return cli_fp_finish(n:,capacity: dst.len)

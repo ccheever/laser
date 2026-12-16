@@ -65,6 +65,9 @@ def source_controls(root,rust):
 # Each expression is one valid ABI boundary. Public text comparisons
 # and arbitrary codes have separate generated Rust differential runs.
 probes={
+'fp_visit':'&[],&[],false,&mut u,&mut dst',
+'fp_changed':'&[],&[],&[]',
+'fp_changed_text':'b"file",&mut dst',
 'fp_short':'b"dir#Name",b"x",4,&mut dst',
 'fp_projection':'&z,0,0,&mut u,&mut w,&mut a,&mut h',
 'fp_package_text':'&z,0,&[1,2],2,4,b"msg",&mut u,&mut dst',

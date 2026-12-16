@@ -1,7 +1,7 @@
 # Forma parameter index
 
 The table specifies the interface. See coverage.csv for the operations actually
-implemented. The app lease pins the graph, checked designs and spelling tables.
+implemented. The app lease pins the graph and checked designs.
 An answer borrows this generation, owns its temporary indexes and releases them
 on success or refusal. Callers discard unpublished output after a failed call.
 The CLI's shared.lsrk defines the named records. Indices and byte offsets
@@ -64,20 +64,22 @@ only the K operations within each partial Rust file.
   designs, packs the current lease and applies the answers to Value.
   `CliStep` is shared. The packet stands in for a live `CliDesigns`
   store and first-match scans stand in for the `CliNames` caches.
-* `params`, `components` and `policy` handle load status, revision
+* `params`, `components`, `policy`, `projection` and `diagnostic` handle load status, revision
   invalidation, spelling, diagnostics, library inclusion, hiding, group
   order, short names, branch pinning, fold ordering and edit recovery.
-  K builds and queries the spelling index. The adapter retains its
-  initialized storage in the Rust app revision. Graph, loader, checker,
+  K builds and queries a per-call spelling index. It returns member
+  order and folded token and icon indices in caller buffers. Graph, loader, checker,
   actual folding, edit application, file I/O, publication, component
   metadata and final IR objects are Rust. The admission and edit
   controllers expect synchronous completions from those owners.
-* `uses`, `reads`, `sites` and `spans` select aliases, icon and motion
-  reads, track bytecode provenance, close slot and derive reads, select
-  instance IDs and format paths. Rust still walks source expressions,
-  verifies digests, resolves style roles and admissible rows, looks up
-  state parts, reads ancestor manifests, decodes the map, walks nested
-  JSON and materializes the resulting sites.
+* `uses`, `reads`, `sites`, `spans`, `plan_reads`, `instances` and
+  `visitors` select aliases, icon and motion reads, track bytecode
+  provenance, close slot and derive reads, select state parts and
+  instances, visit expression operands, compare digests and format
+  paths. `flow_rows` and `node_ids` supply the typed arena rows.
+  Rust supplies all operands in syntax order, resolves style roles and
+  admissible rows, reads ancestor manifests, decodes the map, traverses
+  nested JSON and materializes the selected sites.
 
 ## Joining and release
 
@@ -112,7 +114,9 @@ run and never edits the given source tree.
 
 * `./check.sh` rebuilds native and Wasm, checks fresh Rust answers against
   committed vectors, runs optimized, sanitizer, Pilot and Wasm tests,
-  verifies mutation records, runs both Cargo suites and traces each
+  compares generated inputs and supplemental fixtures, exercises the
+  adapter controls, verifies mutation records, runs both Cargo suites
+  and traces each
   assigned case in isolation. See evidence.json and oracle/integration.json.
   The comparison gate rejects new named failures, missing assigned cases
   and missing calls in the design fixtures. A baseline failure still
@@ -123,14 +127,10 @@ run and never edits the given source tree.
   differential evidence only. `./check.sh capture` refreshes the vectors.
 * `./check.sh sweep` refreshes stale mutation records using kmutate.
   The verification key includes the compiler, the exact joined inputs
-  and executable test bytes. For each of 40 faults per file, first
+  and executable test bytes. For each of up to 40 faults per file, first
   compare on Wasm and use all three other arms on survivors. The
   equivalence ledger must match the surviving changes.
 * `./check.sh bench` prints seven alternating paired samples and writes
   oracle/bench.json. The workload is whole-name and bare-name checks.
 
-The twelve implementation files total 1,235 K lines. Scaffolding is
-excluded from coverage. The oracle has 1,462 lines of Rust, K, Python
-and JavaScript outside adapter/. The adapter has 884 lines including
-744 Rust lines. The shell entry point has 15 lines. Data, vendor copies,
-generated bindings and the provider groups are excluded from these counts.
+See REPORT.md for the code and scaffolding counts.

@@ -249,3 +249,16 @@ instructions against a ceiling of 33,762,858. Running the adapted test
 again with FP_TRACE enabled yielded 34,025,145 and no completed call
 into this group's K bindings. This does not establish the cause.
 The failure stays in the evidence for that commit.
+
+## Typed expression visitors
+
+The syntax provider supplies all operands in preorder. The generated
+CliFpOperand ABI carries the tag, child count and template parts. K uses
+a stack of frames to skip conditions, match subjects and nonliteral
+templates when selecting image names. The motion visitor preserves
+literal spans in all operands. The generated tests call the two original
+private Rust visitors on the same expressions. They include interpolation
+and templates made of several text pieces. Rust supplies source paths
+and digests. The K table probes to the next free slot, overwrites earlier
+values for a repeated path and compares in the order the loader supplies.
+Probes are bounded even in a full table.

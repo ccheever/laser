@@ -218,6 +218,14 @@
         ],
         "stock": "motion_sites"
       },
+      "elements": {
+        "sha": "286dc827bf19cc29cf268fde9e10d3edf3b6bd392e01fca55303a756b03a51ae",
+        "bindings": [
+          "cli_fp_changed",
+          "cli_fp_changed_text"
+        ],
+        "stock": "elements"
+      },
       "shown": {
         "sha": "9261169ddecd3438da92babec68f305161ce6695151c905b738def094ac6da00",
         "bindings": [],
@@ -229,6 +237,23 @@
           "cli_relative_files"
         ],
         "stock": "relative"
+      },
+      "fp_visit": {
+        "sha": "66bd0658f3bf909893110cecf1d3ca204647af8d137bc3fb616b93f8a2287492",
+        "bindings": [
+          "cli_fp_visit"
+        ],
+        "stock": null
+      },
+      "strings": {
+        "sha": "f3f23ed74546e5dd416cb65e3b2b8055969dd55732cb52301a3c8e0b197012f5",
+        "bindings": [],
+        "stock": "strings"
+      },
+      "literal_spans": {
+        "sha": "4027101163e20fcd1f94b620b9ab97aaa8ac598705290af6ff311d6d329bb3eb",
+        "bindings": [],
+        "stock": "literal_spans"
       },
       "by_span": {
         "sha": "97cd61675288cba0c9b764287475db23698b60e94b7c1b8172e4b5b998b60253",
@@ -269,7 +294,7 @@
         "stock": null
       }
     },
-    "sha": "ce63962eca2b2dcc4df15aa7050fea8a7e2ae5edc2f30cd6d44001c19da0faf7"
+    "sha": "4aa50709b7a6692c1f3f99443908ab4656698e89718e5b70124007c6557e2c34"
   },
   "fp": {
     "sha": "5af704dfdfa40ff550015de3dec46b61b54951c02fa79f5a99088cf3de751d28"

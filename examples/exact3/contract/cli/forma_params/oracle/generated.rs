@@ -93,6 +93,80 @@ fn instruction(buf: &mut Vec<u8>, tag: u8, seed: &mut u64, n: u32) {
     }
 }
 
+mod stock_expr {
+    include!("stock_expr.rs");
+    pub fn resolve(e: &contract_syntax::Expr) -> (Vec<String>, Vec<contract_syntax::Span>) {
+        let mut names = Vec::new();
+        let mut spans = Vec::new();
+        strings(e, &mut names);
+        literal_spans(e, &mut spans);
+        (names, spans)
+    }
+}
+use k as cli_k;
+use loans as fp;
+include!("visitor.rs");
+
+fn compare_expr(text: &str, serial: usize) {
+    use contract_syntax::{Expr as E, Span, TemplatePart as T};
+    let at = |n| Span::at(n, 2, 3, 4);
+    let lit = |n| E::Str(text.to_owned(), at(n));
+    let tpl = |n| E::Template(vec![T::Text("pre".into()), T::Text(text.into())], at(n));
+    let dyn_tpl = || E::Template(vec![T::Text(text.into()), T::Expr(lit(4))], at(5));
+    let item = match serial % 6 {
+        0 => lit(1),
+        1 => E::Ternary(Box::new(lit(1)), Box::new(tpl(2)), Box::new(lit(3)), at(6)),
+        2 => E::Match {
+            subject: Box::new(dyn_tpl()),
+            some: Box::new(lit(7)),
+            none: Box::new(tpl(8)),
+            var: "x".into(),
+            span: at(9),
+        },
+        3 => E::List(vec![], at(10)),
+        4 => E::None(at(11)),
+        _ => dyn_tpl(),
+    };
+    let expr = if serial % 5 == 0 {
+        E::List(vec![dyn_tpl(), item, tpl(13)], at(14))
+    } else {
+        item
+    };
+    let (stock_names, stock_spans) = stock_expr::resolve(&expr);
+    let mut names = Vec::new();
+    let mut spans = Vec::new();
+    strings(&expr, &mut names);
+    literal_spans(&expr, &mut spans);
+    assert_eq!(names, stock_names, "names at {serial}");
+    let place = |s: &Span| (s.line, s.col, s.end_col, s.source_id);
+    assert!(
+        spans.iter().map(place).eq(stock_spans.iter().map(place)),
+        "spans at {serial}"
+    );
+    let mut b = fp::Packet::new(0);
+    let digest = |b: &mut fp::Packet, path: &str, hash: &str| k::CliFpDigest {
+        file: b.string(path),
+        digest: b.string(hash),
+    };
+    let table = [("x", "first"), ("x", text), ("y", "")];
+    let rows = table.map(|(path, hash)| digest(&mut b, path, hash));
+    let compiled: std::collections::HashMap<_, _> = table.into_iter().collect();
+    let fresh = [
+        (text, "first"),
+        ("x", if serial % 2 == 0 { text } else { "first" }),
+        ("y", if serial % 3 == 0 { "same" } else { "" }),
+    ];
+    let loaded = fresh.map(|(path, hash)| digest(&mut b, path, hash));
+    let index = fresh
+        .iter()
+        .position(|(path, hash)| compiled.get(path).is_some_and(|d| d != hash));
+    assert_eq!(
+        k::cli_fp_changed(&b.0, &rows, &loaded).unwrap(),
+        index.map_or(u32::MAX, |i| i as u32),
+        "digest {serial}"
+    );
+}
+
 fn main() {
     let total = std::env::args().nth(1).unwrap().parse::<usize>().unwrap();
     let p = contract::compile("component App\n  view\n    text \"x\" color=\"#112233\"\n").unwrap();
@@ -202,6 +276,7 @@ fn main() {
         if i % 128 == 1 {
             text.push_str(&format!(", line {}", next(&mut seed)))
         }
+        compare_expr(&text, i);
         let mut raw = text.as_bytes().to_owned();
         if i % 16 == 0 {
             raw.push([0xff, 0x80, 0xc0, 0xed][(i >> 4) % 4]);
