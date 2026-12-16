@@ -16,3 +16,5 @@ api_dg.lsrk	68	false	true	Op 10 reads only the immutable DG_ROWS. Its row count 
 ingest.lsrk	38	r.bad	false	A failed first dg_part returns span 0. dg_integer rejects its empty slice before any allocation or observable write.
 shared/diagnostic.lsrk	130	false	true	Every dx_text caller ignores the helper result and checks the sticky bad flag. The mutation preserves that flag.
 shared/diagnostic.lsrk	153	>	>=	Every u64 fits in 20 decimal digits. The break after the last digit always precedes a test with i zero.
+ingest.lsrk	16	<	<=	The reader always emits at least the 16-word root or a negative failure code. Late conversion offsets are encoded above u32::MAX.
+ingest.lsrk	27	>=	>	Equality would require an overflowing value at byte zero. A TOML document requires a key and an assignment before a numeric value.

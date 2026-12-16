@@ -153,3 +153,28 @@ hashing alone on a shared machine.
 | 27381584 | 45218375 |
 | 29811334 | 41823500 |
 | 32012500 | 43593750 |
+
+## Update 7
+
+The public diagnostic type used by web is in shared/diagnostic.lsrk.
+Its separate importer creates and edits fixed arrays of nested records.
+A seeded oracle compares one million lists in web order against Rust
+`exact_diag::render`. It includes equal keys with distinct payloads, an
+absent actual versus an empty actual, non-ASCII text, the u64 byte limit
+and custom documentation links. The K title table is checked against
+the regenerated catalogue. The compiler needs every nested public record
+imported explicitly. A live prefix length allows users to lend a fixed
+array with unused capacity without taking a subslice of record storage.
+
+The Rust serde derives still implement arbitrary external calls.
+The adapter transports no JSON for typed arguments or builder results.
+A serializer supplied by the caller cannot be exported as a K function
+argument. The small reproducer returns LSR0105 on 3214567e.
+
+Build failures use the original table declarations in the oracle.
+New cases include positional rows, missing fields, wide integers, dates
+as map values, nested errors, repeated fields and competing semantic
+refusals. K emits the complete parse diagnostic and issues filesystem
+requests. The host uses std::fs and environment variables, executes the
+issued requests and writes returned source bytes. The build script has
+no cancellation API.
