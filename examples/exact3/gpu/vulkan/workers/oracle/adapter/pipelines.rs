@@ -118,6 +118,9 @@ impl Compiler {
     fn lock(&self) -> std::sync::MutexGuard<'_, State> {
         self.state.lock().unwrap()
     }
+    pub(crate) fn with_session<T>(&self, f: impl FnOnce(&mut Session) -> T) -> T {
+        f(&mut self.lock().rows.0)
+    }
     pub fn create(self: &Arc<Self>, info: vk::GraphicsPipelineCreateInfo<'_>) -> Result<Made> {
         self.call(info, 0)
     }
@@ -171,12 +174,24 @@ impl Compiler {
             match self.raw.create_graphics_pipelines(cache, &[info], None) {
                 Ok(p) => {
                     let mut s = self.lock();
-                    let code = s.rows.0.reply(0, ticket, p[0].as_raw(), 0).unwrap().try_into().unwrap();
+                    let code = s
+                        .rows
+                        .0
+                        .reply(0, ticket, p[0].as_raw(), 0)
+                        .unwrap()
+                        .try_into()
+                        .unwrap();
                     (s.step(&mut q, 1, code, 0), s)
                 }
                 Err((partial, e)) => {
                     let mut s = self.lock();
-                    let code = s.rows.0.reply(0, ticket, 0, e.as_raw()).unwrap().try_into().unwrap();
+                    let code = s
+                        .rows
+                        .0
+                        .reply(0, ticket, 0, e.as_raw())
+                        .unwrap()
+                        .try_into()
+                        .unwrap();
                     let mut op = s.step(&mut q, 1, code, partial.len() as _);
                     let mut handles = partial.into_iter();
                     while op == 3 {
@@ -215,15 +230,7 @@ impl Compiler {
         assert!(
             s.rows
                 .0
-                .finish(
-                    0,
-                    ticket,
-                    thread,
-                    nanos,
-                    begin,
-                    end,
-                    &mut receipt
-                )
+                .finish(0, ticket, thread, nanos, begin, end, &mut receipt)
                 .unwrap()
         );
         s.rows.0.observe(0, warm, receipt[1] as i32).unwrap();

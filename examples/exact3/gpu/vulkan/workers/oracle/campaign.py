@@ -7,10 +7,10 @@ import os
 def key(name, folder, args):
     paths = [Path(name+".lsrk")]
     if name=="compiler_owner":
-        paths.extend(map(Path,["compiler.lsrk","handoff.lsrk","oracle/initial.in","oracle/owner_check.rs","oracle/owner.py"]))
+        paths.extend(map(Path,["compiler.lsrk","handoff.lsrk","warm_queue.lsrk","oracle/initial.in","oracle/owner_check.rs","oracle/owner.py"]))
     elif name!="messages":
         paths.append(folder/(name+".tests"))
-    if name.startswith("compiler") or name=="handoff":
+    if name.startswith("compiler") or name in ("handoff","warm_queue"):
         paths.extend(folder/(stem+".lsrk") for stem in
                      ("shared","context","prepared","native_result","compile_turn"))
     if name in ("cache","messages"):

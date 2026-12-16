@@ -340,6 +340,26 @@
       "exit": 0
     },
     {
+      "command": "GV_ENTRY=dispatch GV_CONTROL=stock GV_CHANGE= $W/flow_stock_launch --exact gv_flow --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "GV_ENTRY=dispatch GV_CONTROL=normal GV_CHANGE= $W/flow_overlay_launch --exact gv_flow --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "GV_ENTRY=dispatch GV_CONTROL=skip GV_CHANGE= $W/flow_overlay_launch --exact gv_flow --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "GV_ENTRY=dispatch GV_CONTROL=change GV_CHANGE=dispatch $W/flow_overlay_launch --exact gv_flow --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "GV_ENTRY=dispatch GV_CONTROL=replace GV_CHANGE=dispatch $W/flow_overlay_launch --exact gv_flow --nocapture",
+      "exit": 0
+    },
+    {
       "command": "GV_ENTRY=gv_launch_register GV_CONTROL=stock GV_CHANGE= $W/flow_stock_launch --exact gv_flow --nocapture",
       "exit": 0
     },
@@ -417,6 +437,26 @@
     },
     {
       "command": "GV_ENTRY=gv_warming_words GV_CONTROL=replace GV_CHANGE=gv_warming_words $W/flow_overlay_launch --exact gv_flow --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "GV_ENTRY=schedule GV_CONTROL=stock GV_CHANGE= $W/flow_stock_launch --exact gv_flow --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "GV_ENTRY=schedule GV_CONTROL=normal GV_CHANGE= $W/flow_overlay_launch --exact gv_flow --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "GV_ENTRY=schedule GV_CONTROL=skip GV_CHANGE= $W/flow_overlay_launch --exact gv_flow --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "GV_ENTRY=schedule GV_CONTROL=change GV_CHANGE=schedule $W/flow_overlay_launch --exact gv_flow --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "GV_ENTRY=schedule GV_CONTROL=replace GV_CHANGE=schedule $W/flow_overlay_launch --exact gv_flow --nocapture",
       "exit": 0
     },
     {
@@ -888,6 +928,10 @@
       "exit": 0
     },
     {
+      "command": "$LASER test $W/warm_queue.lsrk --json",
+      "exit": 0
+    },
+    {
       "command": "$LASER build $W/replay32.lsrk --target=wasm32 --lean --release -o $W/replay32.wasm",
       "exit": 0
     },
@@ -909,6 +953,14 @@
     },
     {
       "command": "node ../oracle/wasm.cjs $W/handoff32.wasm",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $W/warm_queue32.lsrk --target=wasm32 --lean --release -o $W/warm_queue32.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ../oracle/wasm.cjs $W/warm_queue32.wasm",
       "exit": 0
     },
     {
@@ -960,6 +1012,10 @@
       "exit": 0
     },
     {
+      "command": "kmutate warm_queue.lsrk --root . --jobs 2 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cp \"$S\"/shared.lsrk \"$S\"/context.lsrk \"$S\"/compile_turn.lsrk \"$S\"/native_result.lsrk \"$S\"/prepared.lsrk . && cat warm_queue.lsrk \"$S/warm_queue.tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json --out $W/warm_queue.tsv",
+      "exit": 0
+    },
+    {
       "command": "kmutate compiler_owner.lsrk --root . --jobs 2 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/owner.py --out $W/compiler_owner.tsv",
       "exit": 0
     },
@@ -979,9 +1035,9 @@
     "approved": 646,
     "total": 728,
     "residual": 82,
-    "sha256": "3018b89e17d96b7ba1b1884921b1ad3cdde3b2699d6f328ec0319bc06e5e39cc",
+    "sha256": "200614e32fd41a524017408a66593f90bd97b4545c995c241d413aa17282b748",
     "compiler_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
-    "owner_sha256": "349feb3280e0ab430dc93d7f87de73c8aa098a19d1cb66f02e9dba2ee9a7e9db"
+    "owner_sha256": "2ce7d164ba60a7c0807fbc4331b70ba06f966a5d2e63f75977f1a6ba933fcfd1"
   },
   "rung2": {
     "warm": 212,
@@ -1012,6 +1068,14 @@
         "pilot"
       ]
     },
+    "warm_queue": {
+      "tests": 1,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
     "wasm32": {
       "replay": {
         "tests": 125,
@@ -1030,6 +1094,12 @@
         "approved": 53,
         "total": 61,
         "residual": 8
+      },
+      "warm_queue": {
+        "tests": 1,
+        "approved": 37,
+        "total": 51,
+        "residual": 14
       }
     }
   },
@@ -1081,10 +1151,11 @@
     "cache_and_launch_tests": 13,
     "pipeline_capture": 1,
     "meter_capture": 1,
+    "queue_thread_handoff": 1,
     "compiler_overlap_per_side": 1,
     "adapter_captures": 2,
     "adapter_flow": {
-      "entries": 33,
+      "entries": 35,
       "checks": {
         "gv_cache_length": {
           "group": "cache",
@@ -1135,6 +1206,13 @@
           "challenge": true,
           "replacement_refused": true
         },
+        "dispatch": {
+          "group": "launch",
+          "completed": true,
+          "skip_refused": true,
+          "challenge": true,
+          "replacement_refused": true
+        },
         "gv_launch_register": {
           "group": "launch",
           "completed": true,
@@ -1157,6 +1235,13 @@
           "replacement_refused": true
         },
         "gv_warming_words": {
+          "group": "launch",
+          "completed": true,
+          "skip_refused": true,
+          "challenge": true,
+          "replacement_refused": true
+        },
+        "schedule": {
           "group": "launch",
           "completed": true,
           "skip_refused": true,
@@ -1318,8 +1403,8 @@
           "replacement_refused": true
         }
       },
-      "skips_refused": 33,
-      "replacements_refused": 33
+      "skips_refused": 35,
+      "replacements_refused": 35
     },
     "early_returns_refused": [
       "gv_workers_step",
@@ -1392,7 +1477,7 @@
       "refused": 40,
       "equivalent": [],
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "cache_key": "gv-workers-4553e13502801259dcca2e2572bc2ee488e2b7f54e85134b8fca08a31f71472d"
+      "cache_key": "gv-workers-62f71371398d67b67b2cdd831c7e817cb16b9ae6d430d02cd9f717d800070499"
     },
     "pipelines": {
       "seeded": 40,
@@ -1415,12 +1500,19 @@
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "cache_key": "gv-workers-99015f2fd43b9027f6cbb43cd5033e57f41d1ad7a00002dc24ae13b099fe6a37"
     },
+    "warm_queue": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": [],
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "cache_key": "gv-workers-d1d6d58a0285afde796fc1b0d6dbbbe093ea97d03d1add7ca44cd30c8530a39a"
+    },
     "compiler_owner": {
       "seeded": 40,
       "refused": 40,
       "equivalent": [],
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "cache_key": "gv-workers-464c0cfe09b3814b2d90aeb7f67a4bcca46f3ea5c5041a21bcc69e6532d95dd1"
+      "cache_key": "gv-workers-df3afb86ff16e50ac5211eeddf04f57c9949bbcb984832f49779fcc9e3453afd"
     }
   },
   "integration": {

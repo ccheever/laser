@@ -6,6 +6,7 @@ import re
 
 # Use valid alternatives. A trap, panic or timeout cannot pass a challenge.
 AFTER = {
+    "dispatch":"if arg_run==1 {arg_dst[3]=90;}",
     "gv_workers_step":"if op==15 {out_ret+=1;}",
     "gv_join_step":"if event==4 {out_ret=7;}",
     "gv_cache_room":"out_ret^=1;",
@@ -34,7 +35,7 @@ AFTER = {
 }
 # These effects publish state. Change a single input to that K transition.
 BEFORE = {
-    "reply":("code","-4"), "batch":("uncached","0"), "deal":("nth","2"), "observe":("warm","0"),
+    "schedule":("handles","&alternate"), "reply":("code","-4"), "batch":("uncached","0"), "deal":("nth","2"), "observe":("warm","0"),
     "signal":("batch","0"), "meet":("count","0"), "begin":("warm","1"),
 }
 
@@ -47,12 +48,15 @@ def inventory():
                  "cache":"cache","pipelines":"pipeline"}[file.stem]
         source=file.read_text()
         names=set(re.findall(r"\bgv_\w+",source))
+        if file.stem=="warm":
+            names.update(re.findall(r"\brows\.(\w+)\(",source))
         if file.stem=="pipelines":
             names.update(re.findall(r"\.rows\s*\.0\s*\.(\w+)\(",source))
-            assert names & methods == methods-{"nanos"}, names ^ methods
+
         for name in sorted(names):
             assert name not in groups
             groups[name]=group
+    assert set(groups)&methods==methods-{"nanos"}
     assert set(groups)==AFTER.keys()|BEFORE.keys(),set(groups)^(AFTER.keys()|BEFORE.keys())
     return groups
 
@@ -76,6 +80,8 @@ def instrument(s,binding):
         if name not in groups:
             return m[0]
         code=sig+'\n'+arm(name)+'\n'
+        if name=="schedule":
+            code+="let alternate=[arg_handles[0],arg_handles[1],arg_handles[2],91u64];\n"
         if name in BEFORE:
             arg,value=BEFORE[name]
             code+=f'let arg_{arg}=if change {{{value}}} else {{arg_{arg}}};\n'

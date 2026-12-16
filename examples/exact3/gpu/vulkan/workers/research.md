@@ -124,7 +124,7 @@ build. The regression test for recovery failed on all three builds
 before allowing a repeated end and a transfer after collection. The
 updated capture matched 212 launch rows, including a second successful
 join in all 16 registration schedules. The K-only replay passed 120
-tests per build. [Seven matched samples](baseline.json) show enough
+tests per build. The original seven samples showed enough
 host noise to reverse the timing order. The memory reading is VmHWM
 for the whole fresh process and includes the harness.
 
@@ -226,7 +226,7 @@ envelopes use the lead's unchanged manifest hash and base 006 radix
 providers. The local unsigned time conversion in compiler.lsrk keeps a
 sticky low bit for values outside the signed conversion domain.
 
-The seven baseline pairs in baseline.json measured 2,048 seal and open
+The first seven baseline pairs measured 2,048 seal and open
 operations on 4,096-byte payloads. Median elapsed time was 220.99 ms
 for Rust and 154.50 ms for K. Median process peak RSS was 3,052 KiB
 and 3,048 KiB respectively. Startup, allocator effects and competing
@@ -340,3 +340,62 @@ The prefix matches the historical campaign byte for byte. The radix
 file matches both 006 and the latest 007. The checker resolves the
 latest snapshot by content. The new comparison and owner campaigns
 retain their own pins and test input digests.
+
+## Warm tasks through collection
+
+The previous worker closure retained a decoded Prepared including
+stage vectors and names. The new closure holds the compiler and one
+ticket. K allocates a GvPreparedJob in a per-compiler pending arena.
+Its layout and stages refer to a parallel private K table of borrowed
+module and layout identities. Only the generation owns the Vulkan
+objects. The job and module rows are removed together before invoking
+the native compiler or when the host drops a refused task. Moving
+the last row repairs both indices. The warm job then enters the same
+compiler owner as frame work, including native outcomes, per-thread
+probes, batch controls and sticky context loss.
+
+The queue tests include two allocation refusals, duplicate and stale
+tickets, a short loan, cancellation, out-of-order removal and handles
+larger than 32 bits. The launch comparison uses a synchronous host.
+An additional test sends half of 64 pending jobs to another thread in
+reverse order while canceling the other half. It checks all four handle
+words and rejects all 64 spent tickets. The mutex belongs to the actual
+pipeline adapter in this test. The first challenge fixture accidentally
+emitted a pass marker in the ordinary launch comparison, producing
+[2, 3, 4, 100, 5] where Rust recorded [2, 3, 4, 5]. Restricting that
+extra observation to the two queue probes restored the original
+212-row capture byte for byte.
+
+## Verification after both handoffs
+
+The pipeline commit passed the differential check with 172 K tests
+and 33 adapter entries. The warm queue added one test and two entries.
+All 173 tests passed on native O3, native ASan/UBSan, Pilot and wasm32.
+The 1,391 observations still match. Each of the 35 final probes rejected
+a skip and a substitution with the Rust result. The 12 earlier bypass
+controls also failed as expected. The full cache run matched one million
+seal/open pairs and one million reads with 78 additional reader faults.
+Registration matched on all 240 profile and input combinations.
+
+A fresh scratch copy of the merged Vulkan tree passed the lead's joined
+build and all 31 shared tests on the four targets. Lean approved 1,485
+of 1,797 sites in the combined native library. With the uninstrumented
+generated binding and the worker owner linked separately, 12 thread
+tests, 13 cache and launch tests, three pipeline and meter tests, one
+launch adapter test and three pipeline adapter tests passed. The five
+captures matched. These tests exercise scripted driver behavior. They
+do not qualify live-device operation.
+
+The final check refused 240 of 240 mutations across the six changed
+units. The four historical units had 158 refusals and two equivalent
+changes. Both Linux trees returned the same layer and validator
+diagnostics. The overlay reached eight worker entries in Vulkan and
+none in the default dependent run. Neither requested source row moved
+above rung 2. Both corpus rows remain at rung 0.
+
+The first refresh of the baseline stopped while writing the bridge
+log with "OSError: [Errno 28] No space left on device". After removing
+superseded scratch executables, the seven fresh cache pairs in
+[baseline.json](baseline.json) gave median times of 376.56 ms for Rust
+and 632.01 ms for K. Median process peak RSS was 3,076 KiB for Rust
+and 3,052 KiB for K. This workload includes the native length check.

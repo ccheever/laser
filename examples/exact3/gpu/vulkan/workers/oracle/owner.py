@@ -18,7 +18,7 @@ def assemble(s, base, test=False):
     # Owner mode permits schema-only siblings. Keep the executable shared
     # providers private to the archive so the joint ABI cannot define them twice.
     parts = [(s/(name+".lsrk")).read_text() for name in MODULES]
-    parts += [Path(name+".lsrk").read_text() for name in ("compiler","handoff","compiler_owner")]
+    parts += [Path(name+".lsrk").read_text() for name in ("compiler","handoff","warm_queue","compiler_owner")]
     text = re.sub(r'^from ".*" import .*$', '', "\n".join(parts), flags=re.M)
     text = re.sub(r"^pub fn ", "fn ", text, flags=re.M)
     if test:

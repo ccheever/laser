@@ -73,20 +73,25 @@ pub(crate) struct Kit {
     pass: Option<ffi::Owned<vk::RenderPass>>,
 }
 impl Kit {
-    fn words(&self) -> [u64; 28] {
-        let handles = [
+    fn handles(&self) -> [u64; 4] {
+        [
             self.vertex.as_ref().map_or(0, |v| v.raw.as_raw()),
             self.fragment.as_ref().map_or(0, |v| v.raw.as_raw()),
             self.layout.as_ref().map_or(0, |v| v.raw.as_raw()),
             self.pass.as_ref().map_or(0, |v| v.raw.as_raw()),
-        ];
+        ]
+    }
+    fn words(handles: [u64; 4]) -> [u64; 28] {
         let mut d = [0; 28];
         assert_eq!(gv_warming_job(&handles, &mut d).unwrap(), 28);
         d
     }
     fn create(&mut self, cx: &Rc<ffi::Context>, op: i32) -> ffi::Result<()> {
         match op {
-            1 => self.pass = Some(legacy::PassKey::pipeline(&desc(&self.words())).alone(cx)?),
+            1 => {
+                self.pass =
+                    Some(legacy::PassKey::pipeline(&desc(&Self::words(self.handles()))).alone(cx)?)
+            }
             2 | 3 => {
                 let code = warming_words(op == 3);
                 let module = cx.shader(&vk::ShaderModuleCreateInfo::default().code(&code))?;
@@ -133,7 +138,10 @@ impl Kit {
         Self::build(cx, &mut q, op)
     }
     pub(super) fn job(&self) -> Prepared {
-        let d = self.words();
+        Self::decode(self.handles())
+    }
+    fn decode(handles: [u64; 4]) -> Prepared {
+        let d = Self::words(handles);
         let stage = |i: usize| {
             let bytes = d[i + 2].to_le_bytes();
             (
@@ -157,8 +165,41 @@ impl Kit {
         }
     }
     pub fn task(&self, compiler: &Arc<ffi::Compiler>) -> kept::Task {
-        let (job, compiler) = (self.job(), compiler.clone());
-        Box::new(move || job.warm(&compiler))
+        let ticket = compiler.with_session(|rows| rows.schedule(0, &self.handles()).unwrap());
+        assert_ne!(ticket, 0, "cannot reserve warming job");
+        let queued = Queued {
+            ticket: Some(ticket),
+            compiler: compiler.clone(),
+        };
+        Box::new(move || queued.run())
+    }
+}
+
+// A refused start drops the closure without running it. In that case
+// remove the original reservation while the device is still retained.
+struct Queued {
+    ticket: Option<u64>,
+    compiler: Arc<ffi::Compiler>,
+}
+impl Queued {
+    fn run(mut self) {
+        let ticket = self.ticket.take().unwrap();
+        let mut handles = [0; 4];
+        assert!(
+            self.compiler
+                .with_session(|rows| rows.dispatch(0, ticket, 1, &mut handles).unwrap())
+        );
+        Kit::decode(handles).warm(&self.compiler);
+    }
+}
+impl Drop for Queued {
+    fn drop(&mut self) {
+        if let Some(ticket) = self.ticket.take() {
+            assert!(
+                self.compiler
+                    .with_session(|rows| rows.dispatch(0, ticket, 0, &mut []).unwrap())
+            );
+        }
     }
 }
 impl Prepared {

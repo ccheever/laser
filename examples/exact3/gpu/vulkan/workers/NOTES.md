@@ -26,3 +26,11 @@ GvCompileTurn for batch turns and the completed log. The lead's device
 context still owns idle waits and device teardown. The compiler holds
 the native device dispatch table through Arc. The shared helpers require
 no extension for this division.
+
+The same GvWorkersCompiler session retains queued warming work in
+warm_queue.lsrk. schedule copies four raw identities into K storage.
+dispatch consumes a ticket for execution or cancellation. No new
+public exchange type is needed. The compiler owner build includes
+compiler, handoff, warm_queue and compiler_owner in that order. The
+standalone replay files import the published records and helpers by
+module, retaining the shared declarations in one location.

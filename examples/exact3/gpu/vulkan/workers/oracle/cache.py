@@ -55,6 +55,8 @@ impl Compiler {
     for name in ("gv_pipeline","gv_hotpipe"):
         with (crate/f"tests/{name}.rs").open("a") as f:
             f.write((oracle/"concurrent.rs").read_text())
+            if name=="gv_hotpipe":
+                f.write((oracle/"queued.rs").read_text())
     from registration import compare, libraries
     def test_binary(name):
         args=["cargo","rustc","--offline","--locked","--release","--manifest-path",folder/"Cargo.toml",
@@ -113,6 +115,8 @@ impl Compiler {
         if kind=="pipeline":
             assert "test compiler_overlap ... ok" in out
             overlap.append(out.count("test compiler_overlap ... ok"))
+            stats["queue_thread_handoff"]=out.count("test queued_across_threads ... ok")
+            assert stats["queue_thread_handoff"]>0
         assert "test "+kind+"_capture ... ok" in out
         assert (s/(kind+"-adapter")).read_bytes()==(s/(kind+"-vectors")).read_bytes()
         captures.append(kind)

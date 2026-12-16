@@ -4,6 +4,7 @@ use compiler::host::Session;
 
 fn main() {
     allocation_refusals();
+    queued_tasks();
     let mut s = Session::new(1).unwrap();
     s.create(0).unwrap();
     assert!(s.initial(0).unwrap());
@@ -120,4 +121,29 @@ fn allocation_refusals() {
         assert_eq!(empty.begin(0,7,0,probe).unwrap(),0);
         assert!(empty.balanced(0,0).unwrap());
     }
+}
+
+fn queued_tasks() {
+    let mut s = Session::new(1).unwrap();
+    s.create(0).unwrap();
+    let mut out = [0; 4];
+    let one = [1u64<<44,2,3,4];
+    let two = [5,6,7,0];
+    assert_eq!(s.schedule(0,&one[..3]).unwrap(),0);
+    assert_eq!(s.schedule(0,&one).unwrap(),1);
+    assert_eq!(s.schedule(0,&two).unwrap(),2);
+    assert!(!s.dispatch(0,3,1,&mut out).unwrap());
+    assert!(!s.dispatch(0,2,2,&mut out).unwrap());
+    assert!(!s.dispatch(0,2,1,&mut out[..3]).unwrap());
+    assert!(s.dispatch(0,1,0,&mut []).unwrap());
+    assert!(!s.dispatch(0,1,1,&mut out).unwrap());
+    assert!(s.dispatch(0,2,1,&mut out).unwrap());
+    assert_eq!(out,two);
+    assert!(!s.dispatch(0,2,1,&mut out).unwrap());
+    assert_eq!(s.begin(0,7,0,1).unwrap(),3);
+    assert_eq!(s.schedule(0,&one).unwrap(),4);
+    assert!(s.dispatch(0,4,1,&mut out).unwrap());
+    assert_eq!(out,one);
+    assert!(s.exhaust(0).unwrap());
+    assert_eq!(s.schedule(0,&one).unwrap(),0);
 }

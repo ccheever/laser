@@ -148,10 +148,10 @@ def mutations(only=None):
     from sweeps import previous
     import campaign
     counts={}
-    for name in ("thread_join","kept","cache","messages","warm","pipelines","compiler","handoff","compiler_owner"):
+    for name in ("thread_join","kept","cache","messages","warm","pipelines","compiler","handoff","warm_queue","compiler_owner"):
         if only and name not in only:
             continue
-        saved=None if name.startswith("compiler") or name=="handoff" else previous("workers",name)
+        saved=None if name.startswith("compiler") or name in ("handoff","warm_queue") else previous("workers",name)
         if saved:
             saved=campaign.historical(name,S,saved)
         if saved:
@@ -164,7 +164,7 @@ def mutations(only=None):
         command=('if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; '
                  f'cat {inputs} > mutated.lsrk && "$LASER" test mutated.lsrk --json')
         shell='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; '
-        if name in ("compiler","handoff"):
+        if name in ("compiler","handoff","warm_queue"):
             command=shell+('cp "$S"/shared.lsrk "$S"/context.lsrk "$S"/compile_turn.lsrk '
                            '"$S"/native_result.lsrk "$S"/prepared.lsrk . && '
                            f'cat {name}.lsrk "$S/{name}.tests" > mutated.lsrk && "$LASER" test mutated.lsrk --json')
@@ -234,8 +234,9 @@ if __name__=="__main__":
     stats=replay()
     stats["meter"]=owner.replay(S,run)
     stats["handoff"]=unit("handoff")
+    stats["warm_queue"]=unit("warm_queue")
     stats["wasm32"]={src:portable.wasm(S,run,src,n) for src,n in
-                     [("replay",stats["tests"]),("meter",stats["meter"]["tests"]),("handoff",stats["handoff"]["tests"])]}
+                     [("replay",stats["tests"]),("meter",stats["meter"]["tests"]),("handoff",stats["handoff"]["tests"]),("warm_queue",stats["warm_queue"]["tests"])]}
     print(lean,integrated,stats,flush=True)
     if mode in ("check","mutations"):
         if mode=="mutations":

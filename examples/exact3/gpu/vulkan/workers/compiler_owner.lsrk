@@ -3,6 +3,8 @@ owner GvWorkersCompiler:
 	lease: GvContextLease=GvContextLease(generation: 1, instance: 0, physical: 0, device: 0, queue: 0, family: 0, profile: 0, properties: 0, compiler: 0, memory: 0, idle: 0, lost: 0)
 	deals: Arena[GvWorkersDeal]=arena_new(0)
 	jobs: Arena[GvPreparedJob]=arena_new(0)
+	pending: Arena[GvPreparedJob]=arena_new(0)
+	modules: Arena[GvWorkersModules]=arena_new(0)
 	products: Arena[GvWorkersProduct]=arena_new(0)
 	log: Arena[GvCompileTurn]=arena_new(0)
 
@@ -29,6 +31,17 @@ owner GvWorkersCompiler:
 
 	fn current() -> u64:
 		return m.batch
+
+	fn schedule(handles: Slice[u64]) -> u64:
+		facets fuel
+		if m.next==0xffffffffffffffff: return 0
+		if not gv_workers_schedule(edit pending:, edit modules:, ticket: m.next+1, handles:): return 0
+		m.next+=1
+		return m.next
+
+	fn dispatch(ticket: u64, run: u32, edit dst: Slice[u64]) -> bool:
+		facets fuel
+		return gv_workers_dispatch(edit pending:, edit modules:, ticket:, run:, edit dst:)
 
 	fn begin(pass: u64, warm, probe: u32) -> u64:
 		let ticket=gv_workers_begin(edit m:, edit jobs:, edit log:, pass:, warm:, probe:)

@@ -23,7 +23,7 @@ The names below include crate-private and test-only APIs.
 | Kept::grow, count, warming, whole, run, leave, end, end_by, wait_for_closure, tally, refuse_join_spawn, Drop and Tally::read | gv_workers_step owns counters, FIFO offsets, cancellation and pending starts. Atomic views publish the five counters. The join fault goes through gv_join_step. |
 | ThreadJoin::new, refuse_spawn and collect | Zeroed join state and gv_join_step. A timeout retains the helper receiver. A start failure restores the handle. |
 | Launch::open, warm, registered, keep, end, abandon, kept and kit | gv_launch_step and gv_launch_register own the registration threshold, displaced kit mask, join and abandonment decisions. Rust binds each requested object to its native owner. |
-| Kit::new, job, task and Prepared::warm | gv_launch_step, gv_warming_words, gv_warming_job and gv_pipeline_step. Only the generation owns the shader handles. Tasks borrow them through collection. |
+| Kit::new, job, task and Prepared::warm | gv_launch_step, gv_warming_words, gv_warming_job, GvWorkersCompiler::schedule and dispatch, and gv_pipeline_step. Only the generation owns the shader handles. Tasks borrow them through collection. |
 | Compiler::new, create, warm, live, turn and Made::drop | gv_pipeline_step and GvWorkersCompiler own dispatch, ordered partial releases, loss, counters and the turn barrier. Rust holds the device entry points and Arc lifetime. |
 | Dealt (fault, panics, feedback, turn), Turn, Returned::drop, Context::compiler, deal_pipeline and spawn_fault | The test trace supplies scripted values. The K compiler starts each batch, directs injection, waits and signals. Rust supplies unwind and yield primitives. |
 | Calls::begin and end, meet, made, Call (thread, nanos, cpus, beside, warm), cpu, Context::pipeline_calls, pipeline_call_ms, meet_pipeline_calls | The compiler owner records calls in completion order and counts overlap and frame time. Rust supplies opaque thread identities, CPU observations and monotonic clock readings. |
@@ -48,7 +48,8 @@ with a generation and a fresh ticket before issuing an external operation.
   legacy in flag bits 0 and 1. Operation 1 explicitly warms a cold device.
   Answer requests 1 through 6 with operation 2 and the exact request
   number. Each completed partial release precedes the next request. Use
-  gv_launch_register for a native registration count, 4 for retrying growth, 5 for checking the whole pool,
+  gv_launch_register for a native registration count. Use 4 to retry
+  growth, 5 to check the whole pool,
   6 and 7 to end it, 8 to transfer it to the abandoning generation and
   9 to release a joined kit. Recovery may repeat the end or abandon a
   joined kit before release. Use 10 to observe sticky loss and 11 before
@@ -74,6 +75,11 @@ with a generation and a fresh ticket before issuing an external operation.
   dispatch. Read completed probes with count and read. The driver runs
   outside the mutex. No K loan escapes a call. Generation identity is the
   compiler instance, kept alive by Arc through the last job.
+  To enqueue a warming task, schedule a four-word loan of vertex,
+  fragment, layout and optional pass handles. Return the K-issued ticket
+  to dispatch with run set to 1 and four output words. On cancellation
+  pass run 0 and an empty output. A ticket expires in either case. The
+  same compiler issues unique tickets for the queue and driver jobs.
   The six units in join.txt retain the portable host ABI.
 * gv_cache_read takes five u64 words per open file. A reply at the limit
   still needs a probe. gv_cache_seal and gv_cache_open take four identity
@@ -113,7 +119,8 @@ the requested validation layer. See REPORT.md for the attempted runs.
 
 ## Physical size
 
-The eight local production K files total 865 lines. The adapter has
-1,155 Rust lines including the cache fragment. The remaining oracle has
-1,386 Rust lines, 588 K test lines, 705 Python lines and 22 shell lines.
-These figures exclude captures, generated bindings and shared providers.
+The ten local production K files total 1,024 lines. The adapter has
+1,225 Rust lines including the cache fragment. The remaining oracle has
+1,735 Rust lines, 697 K test lines, 1,031 Python lines and 22 shell lines.
+These figures exclude captures, generated bindings, the nine-line host
+diagnostic reader and shared providers.
