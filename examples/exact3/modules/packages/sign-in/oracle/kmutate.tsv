@@ -1,168 +1,168 @@
 file	line	class	was	became	result	seconds	source
-native.lsrk	15	1	!=	==	refused	68	while users[link]!=0:
-native.lsrk	23	1	users.len<8 or users[0]==0	false	refused	9	if users.len<8 or users[0]==0: return false
-native.lsrk	25	1	<	<=	refused	6	for i in 0..<id.len:
-native.lsrk	28	1	node==0	true	refused	5	if node==0: return false
-native.lsrk	41	1	<	<=	refused	5	if users.len<8: return 4294967295
-native.lsrk	44	1	>	>=	refused	2	if id.len>(users.len-8)/4: return 4294967295
-native.lsrk	49	1	at<id.len	false	refused	11	while at<id.len:
-native.lsrk	94	1	==	!=	refused	3	if op==2 and si_revoked(users:, id:): return 3
-native.lsrk	100	1	code==0	true	refused	2	if code==0: return si_put(edit dst:, at: 0, v: b"authorized")
-native.lsrk	103	1	==	!=	refused	8	if code==3: return si_put(edit dst:, at: 0, v: b"transferred")
-native.lsrk	104	1	==	!=	refused	8	if code==5: return si_put(edit dst:, at: 0, v: b"apple-sheet")
-native.lsrk	106	1	==	!=	refused	3	if code==7: return si_put(edit dst:, at: 0, v: b"no platform Apple sign-in bridge bound")
-native.lsrk	112	1	code==14	false	refused	5	if code==14: return si_put(edit dst:, at: 0, v: b"UnsupportedOnTarget")
-native.lsrk	114	1	code==16	true	refused	12	if code==16: return si_put(edit dst:, at: 0, v: b"fresh-google-nonce-0123456789")
-native.lsrk	116	1	==	!=	refused	10	if code==18: return si_put(edit dst:, at: 0, v: b"signInWithApple")
-native.lsrk	117	1	code==19	true	refused	3	if code==19: return si_put(edit dst:, at: 0, v: b"signInWithGoogle")
-native.lsrk	145	1	failed	true	refused	10	if failed: return 9
-native.lsrk	146	1	completed==0	false	refused	8	if completed==0: return 1
-native.lsrk	146	1	completed==0	true	refused	4	if completed==0: return 1
-native.lsrk	146	1	==	!=	refused	5	if completed==0: return 1
-native.lsrk	147	1	completed==1	true	refused	7	if completed==1:
-native.lsrk	151	1	completed==4	true	refused	5	if completed==4: return 5
-native.lsrk	151	1	completed==4	false	refused	4	if completed==4: return 5
-native.lsrk	157	1	step==0	false	refused	8	if step==0:
-native.lsrk	160	1	step==1	true	refused	3	if step==1:
-native.lsrk	163	1	step==2	false	refused	4	if step==2:
-native.lsrk	194	1	<	<=	refused	5	if frame.len<3: return 0
-native.lsrk	198	1	>	>=	refused	5	if op>4: return 0
-native.lsrk	202	1	op==3	true	refused	6	if op==3: request=11
-native.lsrk	204	1	previous==1	false	refused	6	else if previous==1:
-native.lsrk	210	1	==	!=	refused	6	if action==2: request=3
-native.lsrk	211	1	action==3	false	refused	7	if action==3: request=4
-native.lsrk	212	1	action>=5	false	refused	5	if action>=5: request=5
-native.lsrk	215	1	completion!=0	false	refused	5	if completion!=0:
-native.lsrk	215	1	!=	==	refused	9	if completion!=0:
-native.lsrk	216	1	error>=5	false	refused	6	if error>=5: return 0
-native.lsrk	219	1	previous==3	true	refused	4	else if previous==3: request=4
-native.lsrk	222	1	completion!=0	true	refused	4	if completion!=0: request=8
-native.lsrk	223	1	previous==5	false	refused	9	else if previous==5: request=10
-native.lsrk	225	1	==	!=	refused	3	else if previous==11: request=12
-lib.lsrk	6	1	or	and	refused	8	if raw.len<16 or raw.len>256 or base_validate(raw)!=as_u64(raw.len): return 3
-lib.lsrk	6	1	!=	==	refused	10	if raw.len<16 or raw.len>256 or base_validate(raw)!=as_u64(raw.len): return 3
-lib.lsrk	6	1	raw.len<16 or raw.len>256 or base_validate(raw)!=as_u64(raw.len)	false	refused	7	if raw.len<16 or raw.len>256 or base_validate(raw)!=as_u64(raw.len): return 3
-lib.lsrk	6	1	raw.len<16 or raw.len>256 or base_validate(raw)!=as_u64(raw.len)	true	refused	8	if raw.len<16 or raw.len>256 or base_validate(raw)!=as_u64(raw.len): return 3
-lib.lsrk	6	1	>	>=	refused	12	if raw.len<16 or raw.len>256 or base_validate(raw)!=as_u64(raw.len): return 3
-lib.lsrk	7	1	dst.len<64	false	refused	6	if dst.len<64: return 5
-lib.lsrk	7	1	<	<=	refused	19	if dst.len<64: return 5
-lib.lsrk	10	1	<	<=	refused	1	for i in 0..<32:
-lib.lsrk	12	1	false	true	refused	9	dst[i*2]=base_hex_digit(n: x>>4, upper: false)
-lib.lsrk	13	1	false	true	refused	5	dst[i*2+1]=base_hex_digit(n: x&15, upper: false)
-lib.lsrk	20	1	at<data.len	false	refused	9	while at<data.len:
-lib.lsrk	20	1	<	<=	SURVIVED	4	while at<data.len:
-lib.lsrk	22	1	end==0	true	refused	7	if end==0: return data.len
-lib.lsrk	22	1	end==0	false	refused	10	if end==0: return data.len
-lib.lsrk	22	1	==	!=	refused	14	if end==0: return data.len
-lib.lsrk	24	1	base_compare(a: t.take(end-at-4), b: id)==0	false	refused	8	if base_compare(a: t.take(end-at-4), b: id)==0: return at
-lib.lsrk	24	1	==	!=	refused	15	if base_compare(a: t.take(end-at-4), b: id)==0: return at
+lib.lsrk	6	1	or	and	refused	1	if raw.len<16 or raw.len>256 or base_validate(raw)!=as_u64(raw.len): return 3
+lib.lsrk	6	1	!=	==	refused	1	if raw.len<16 or raw.len>256 or base_validate(raw)!=as_u64(raw.len): return 3
+lib.lsrk	6	1	raw.len<16 or raw.len>256 or base_validate(raw)!=as_u64(raw.len)	false	refused	1	if raw.len<16 or raw.len>256 or base_validate(raw)!=as_u64(raw.len): return 3
+lib.lsrk	6	1	raw.len<16 or raw.len>256 or base_validate(raw)!=as_u64(raw.len)	true	refused	1	if raw.len<16 or raw.len>256 or base_validate(raw)!=as_u64(raw.len): return 3
+lib.lsrk	6	1	>	>=	refused	1	if raw.len<16 or raw.len>256 or base_validate(raw)!=as_u64(raw.len): return 3
+lib.lsrk	7	1	dst.len<64	false	refused	1	if dst.len<64: return 5
+lib.lsrk	7	1	<	<=	refused	2	if dst.len<64: return 5
+lib.lsrk	10	1	<	<=	refused	0	for i in 0..<32:
+lib.lsrk	12	1	false	true	refused	1	dst[i*2]=base_hex_digit(n: x>>4, upper: false)
+lib.lsrk	13	1	false	true	refused	1	dst[i*2+1]=base_hex_digit(n: x&15, upper: false)
+lib.lsrk	20	1	at<data.len	false	refused	2	while at<data.len:
+lib.lsrk	20	1	<	<=	SURVIVED	2	while at<data.len:
+lib.lsrk	22	1	end==0	true	refused	1	if end==0: return data.len
+lib.lsrk	22	1	end==0	false	refused	1	if end==0: return data.len
+lib.lsrk	22	1	==	!=	refused	1	if end==0: return data.len
+lib.lsrk	24	1	base_compare(a: t.take(end-at-4), b: id)==0	false	refused	1	if base_compare(a: t.take(end-at-4), b: id)==0: return at
+lib.lsrk	24	1	==	!=	refused	2	if base_compare(a: t.take(end-at-4), b: id)==0: return at
 lib.lsrk	31	1	or	and	refused	3	let apple=provider==0 and (target<=2 or target==4)
-lib.lsrk	31	1	==	!=	refused	5	let apple=provider==0 and (target<=2 or target==4)
-lib.lsrk	31	1	==	!=	refused	9	let apple=provider==0 and (target<=2 or target==4)
-lib.lsrk	31	1	<=	<	refused	46	let apple=provider==0 and (target<=2 or target==4)
-lib.lsrk	31	1	and	or	refused	9	let apple=provider==0 and (target<=2 or target==4)
-lib.lsrk	32	1	and	or	refused	5	let google=provider==1 and (target==0 or target==3 or target==4)
-lib.lsrk	32	1	==	!=	refused	4	let google=provider==1 and (target==0 or target==3 or target==4)
-lib.lsrk	32	1	or	and	refused	22	let google=provider==1 and (target==0 or target==3 or target==4)
-lib.lsrk	33	1	and	or	refused	4	if not apple and not google: return 1
-lib.lsrk	33	1	not apple and not google	false	refused	4	if not apple and not google: return 1
-lib.lsrk	33	1	not apple and not google	true	refused	14	if not apple and not google: return 1
-lib.lsrk	34	1	==	!=	refused	9	if client.len==0 or si_member(data: grants, id: client)==grants.len: return 2
-lib.lsrk	34	1	or	and	refused	8	if client.len==0 or si_member(data: grants, id: client)==grants.len: return 2
-lib.lsrk	34	1	client.len==0 or si_member(data: grants, id: client)==grants.len	true	refused	13	if client.len==0 or si_member(data: grants, id: client)==grants.len: return 2
-lib.lsrk	34	1	client.len==0 or si_member(data: grants, id: client)==grants.len	false	refused	11	if client.len==0 or si_member(data: grants, id: client)==grants.len: return 2
-lib.lsrk	43	1	base_compare(a: buf.as_slice(), b: expected)!=0	false	refused	7	if base_compare(a: buf.as_slice(), b: expected)!=0: return 4
-lib.lsrk	43	1	base_compare(a: buf.as_slice(), b: expected)!=0	true	refused	7	if base_compare(a: buf.as_slice(), b: expected)!=0: return 4
-lib.lsrk	43	1	!=	==	refused	11	if base_compare(a: buf.as_slice(), b: expected)!=0: return 4
-lib.lsrk	50	1	==	!=	refused	3	if which==0: return si_put(edit dst:, at: 0, v: b"google.serverClientId")
+lib.lsrk	31	1	==	!=	refused	2	let apple=provider==0 and (target<=2 or target==4)
+lib.lsrk	31	1	==	!=	refused	1	let apple=provider==0 and (target<=2 or target==4)
+lib.lsrk	31	1	<=	<	refused	1	let apple=provider==0 and (target<=2 or target==4)
+lib.lsrk	31	1	and	or	refused	1	let apple=provider==0 and (target<=2 or target==4)
+lib.lsrk	32	1	and	or	refused	1	let google=provider==1 and (target==0 or target==3 or target==4)
+lib.lsrk	32	1	==	!=	refused	1	let google=provider==1 and (target==0 or target==3 or target==4)
+lib.lsrk	32	1	or	and	refused	2	let google=provider==1 and (target==0 or target==3 or target==4)
+lib.lsrk	33	1	and	or	refused	1	if not apple and not google: return 1
+lib.lsrk	33	1	not apple and not google	false	refused	1	if not apple and not google: return 1
+lib.lsrk	33	1	not apple and not google	true	refused	1	if not apple and not google: return 1
+lib.lsrk	34	1	==	!=	refused	1	if client.len==0 or si_member(data: grants, id: client)==grants.len: return 2
+lib.lsrk	34	1	or	and	refused	1	if client.len==0 or si_member(data: grants, id: client)==grants.len: return 2
+lib.lsrk	34	1	client.len==0 or si_member(data: grants, id: client)==grants.len	true	refused	1	if client.len==0 or si_member(data: grants, id: client)==grants.len: return 2
+lib.lsrk	34	1	client.len==0 or si_member(data: grants, id: client)==grants.len	false	refused	1	if client.len==0 or si_member(data: grants, id: client)==grants.len: return 2
+lib.lsrk	43	1	base_compare(a: buf.as_slice(), b: expected)!=0	false	refused	2	if base_compare(a: buf.as_slice(), b: expected)!=0: return 4
+lib.lsrk	43	1	base_compare(a: buf.as_slice(), b: expected)!=0	true	refused	1	if base_compare(a: buf.as_slice(), b: expected)!=0: return 4
+lib.lsrk	43	1	!=	==	refused	1	if base_compare(a: buf.as_slice(), b: expected)!=0: return 4
+lib.lsrk	50	1	==	!=	refused	1	if which==0: return si_put(edit dst:, at: 0, v: b"google.serverClientId")
 lib.lsrk	50	1	which==0	false	refused	1	if which==0: return si_put(edit dst:, at: 0, v: b"google.serverClientId")
-lib.lsrk	51	1	==	!=	refused	5	if which==1: return si_put(edit dst:, at: 0, v: b"google.iosClientId")
-lib.lsrk	51	1	which==1	false	refused	4	if which==1: return si_put(edit dst:, at: 0, v: b"google.iosClientId")
-lib.lsrk	51	1	which==1	true	refused	12	if which==1: return si_put(edit dst:, at: 0, v: b"google.iosClientId")
-reducer.lsrk	11	1	base_validate(name)!=as_u64(name.len)	true	refused	14	if base_validate(name)!=as_u64(name.len): return 4294967294
-reducer.lsrk	11	1	base_validate(name)!=as_u64(name.len)	false	refused	7	if base_validate(name)!=as_u64(name.len): return 4294967294
-reducer.lsrk	11	1	!=	==	refused	17	if base_validate(name)!=as_u64(name.len): return 4294967294
-reducer.lsrk	11	3	4294967294	4294967293	refused	5	if base_validate(name)!=as_u64(name.len): return 4294967294
-reducer.lsrk	11	3	4294967294	4294967295	refused	15	if base_validate(name)!=as_u64(name.len): return 4294967294
-reducer.lsrk	12	1	not	(removed)	refused	8	if not si_valid(session) or not si_valid(durable): return 4294967294
-reducer.lsrk	12	1	not si_valid(session) or not si_valid(durable)	false	refused	8	if not si_valid(session) or not si_valid(durable): return 4294967294
-reducer.lsrk	12	1	not si_valid(session) or not si_valid(durable)	true	refused	8	if not si_valid(session) or not si_valid(durable): return 4294967294
-reducer.lsrk	12	1	or	and	refused	14	if not si_valid(session) or not si_valid(durable): return 4294967294
-reducer.lsrk	12	1	not	(removed)	refused	11	if not si_valid(session) or not si_valid(durable): return 4294967294
-reducer.lsrk	12	3	4294967294	4294967293	refused	5	if not si_valid(session) or not si_valid(durable): return 4294967294
-reducer.lsrk	12	3	4294967294	4294967295	refused	12	if not si_valid(session) or not si_valid(durable): return 4294967294
-reducer.lsrk	13	1	not	(removed)	refused	10	if not si_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
-reducer.lsrk	13	1	!=	==	refused	10	if not si_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
-reducer.lsrk	13	1	not si_valid(payload) or base_validate(target)!=as_u64(target.len)	false	refused	9	if not si_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
-reducer.lsrk	13	1	or	and	refused	4	if not si_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
-reducer.lsrk	13	1	not si_valid(payload) or base_validate(target)!=as_u64(target.len)	true	refused	10	if not si_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
-reducer.lsrk	13	3	4294967294	4294967295	refused	9	if not si_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
-reducer.lsrk	13	3	4294967294	4294967293	refused	15	if not si_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
-reducer.lsrk	14	3	0	1	refused	15	var n=si_put(edit dst:, at: 0, v: b"[")
-reducer.lsrk	17	1	==	!=	refused	11	if tag==1:
-reducer.lsrk	17	1	tag==1	false	refused	10	if tag==1:
-reducer.lsrk	17	1	tag==1	true	refused	8	if tag==1:
-reducer.lsrk	17	3	1	0	refused	8	if tag==1:
-reducer.lsrk	17	3	1	2	refused	7	if tag==1:
-reducer.lsrk	18	1	base_compare(a: name, b: b"signInWithApple")==0	false	refused	9	if base_compare(a: name, b: b"signInWithApple")==0:
-reducer.lsrk	18	1	base_compare(a: name, b: b"signInWithApple")==0	true	refused	14	if base_compare(a: name, b: b"signInWithApple")==0:
-reducer.lsrk	18	1	==	!=	refused	9	if base_compare(a: name, b: b"signInWithApple")==0:
-reducer.lsrk	18	3	0	1	refused	8	if base_compare(a: name, b: b"signInWithApple")==0:
-reducer.lsrk	19	1	false	true	refused	4	n=si_reply(edit dst:, at: n, id:, err: false)
-reducer.lsrk	22	1	==	!=	refused	20	if base_compare(a: name, b: b"getAppleCredentialState")==0:
-reducer.lsrk	22	1	base_compare(a: name, b: b"getAppleCredentialState")==0	true	refused	9	if base_compare(a: name, b: b"getAppleCredentialState")==0:
-reducer.lsrk	22	1	base_compare(a: name, b: b"getAppleCredentialState")==0	false	refused	9	if base_compare(a: name, b: b"getAppleCredentialState")==0:
-reducer.lsrk	22	3	0	1	refused	12	if base_compare(a: name, b: b"getAppleCredentialState")==0:
-reducer.lsrk	23	1	false	true	refused	10	n=si_reply(edit dst:, at: n, id:, err: false)
-reducer.lsrk	24	3	0	1	refused	15	n=si_copy(edit dst:, at: n, s: durable, pos: si_field(s: durable, start: 0, key: b"appleState"))
-reducer.lsrk	26	1	base_compare(a: name, b: b"signInWithGoogle")==0	true	refused	8	if base_compare(a: name, b: b"signInWithGoogle")==0:
-reducer.lsrk	26	1	base_compare(a: name, b: b"signInWithGoogle")==0	false	refused	8	if base_compare(a: name, b: b"signInWithGoogle")==0:
-reducer.lsrk	26	1	==	!=	refused	10	if base_compare(a: name, b: b"signInWithGoogle")==0:
-reducer.lsrk	27	1	false	true	refused	8	n=si_reply(edit dst:, at: n, id:, err: false)
-schema.lsrk	7	3	0	1	refused	8	var n: u32=0
-schema.lsrk	8	1	not ms_put(edit dst:, edit n:, v: si_declaration)	true	refused	7	if not ms_put(edit dst:, edit n:, v: si_declaration): return -1
-schema.lsrk	8	1	not ms_put(edit dst:, edit n:, v: si_declaration)	false	refused	6	if not ms_put(edit dst:, edit n:, v: si_declaration): return -1
-schema.lsrk	8	1	not	(removed)	refused	6	if not ms_put(edit dst:, edit n:, v: si_declaration): return -1
+lib.lsrk	51	1	==	!=	refused	3	if which==1: return si_put(edit dst:, at: 0, v: b"google.iosClientId")
+lib.lsrk	51	1	which==1	false	refused	1	if which==1: return si_put(edit dst:, at: 0, v: b"google.iosClientId")
+lib.lsrk	51	1	which==1	true	refused	1	if which==1: return si_put(edit dst:, at: 0, v: b"google.iosClientId")
+native.lsrk	15	1	!=	==	refused	61	while users[link]!=0:
+native.lsrk	23	1	users.len<8 or users[0]==0	false	refused	1	if users.len<8 or users[0]==0: return false
+native.lsrk	25	1	<	<=	refused	0	for i in 0..<id.len:
+native.lsrk	28	1	node==0	true	refused	2	if node==0: return false
+native.lsrk	41	1	<	<=	refused	4	if users.len<8: return 4294967295
+native.lsrk	44	1	>	>=	refused	3	if id.len>(users.len-8)/4: return 4294967295
+native.lsrk	49	1	at<id.len	false	refused	1	while at<id.len:
+native.lsrk	94	1	==	!=	refused	1	if op==2 and si_revoked(users:, id:): return 3
+native.lsrk	100	1	code==0	true	refused	1	if code==0: return si_put(edit dst:, at: 0, v: b"authorized")
+native.lsrk	103	1	==	!=	refused	1	if code==3: return si_put(edit dst:, at: 0, v: b"transferred")
+native.lsrk	104	1	==	!=	refused	1	if code==5: return si_put(edit dst:, at: 0, v: b"apple-sheet")
+native.lsrk	106	1	==	!=	refused	1	if code==7: return si_put(edit dst:, at: 0, v: b"no platform Apple sign-in bridge bound")
+native.lsrk	112	1	code==14	false	refused	1	if code==14: return si_put(edit dst:, at: 0, v: b"UnsupportedOnTarget")
+native.lsrk	114	1	code==16	true	refused	1	if code==16: return si_put(edit dst:, at: 0, v: b"fresh-google-nonce-0123456789")
+native.lsrk	116	1	==	!=	refused	1	if code==18: return si_put(edit dst:, at: 0, v: b"signInWithApple")
+native.lsrk	117	1	code==19	true	refused	1	if code==19: return si_put(edit dst:, at: 0, v: b"signInWithGoogle")
+native.lsrk	146	1	failed	true	refused	1	if failed: return 9
+native.lsrk	147	1	completed==0	false	refused	1	if completed==0: return 1
+native.lsrk	147	1	completed==0	true	refused	1	if completed==0: return 1
+native.lsrk	147	1	==	!=	refused	1	if completed==0: return 1
+native.lsrk	148	1	completed==1	true	refused	1	if completed==1:
+native.lsrk	152	1	completed==4	true	refused	1	if completed==4: return 5
+native.lsrk	152	1	completed==4	false	refused	1	if completed==4: return 5
+native.lsrk	158	1	step==0	false	refused	1	if step==0:
+native.lsrk	161	1	step==1	true	refused	3	if step==1:
+native.lsrk	164	1	step==2	false	refused	1	if step==2:
+native.lsrk	195	1	<	<=	refused	1	if frame.len<3: return 0
+native.lsrk	199	1	>	>=	refused	1	if op>4: return 0
+native.lsrk	203	1	op==3	true	refused	1	if op==3: request=11
+native.lsrk	205	1	previous==1	false	refused	1	else if previous==1:
+native.lsrk	211	1	==	!=	refused	1	if action==2: request=3
+native.lsrk	212	1	action==3	false	refused	2	if action==3: request=4
+native.lsrk	213	1	action>=5	false	refused	1	if action>=5: request=5
+native.lsrk	216	1	completion!=0	false	refused	1	if completion!=0:
+native.lsrk	216	1	!=	==	refused	1	if completion!=0:
+native.lsrk	217	1	error>=5	false	refused	1	if error>=5: return 0
+native.lsrk	220	1	previous==3	true	refused	1	else if previous==3: request=4
+native.lsrk	223	1	completion!=0	true	refused	1	if completion!=0: request=8
+native.lsrk	224	1	previous==5	false	refused	1	else if previous==5: request=10
+native.lsrk	226	1	==	!=	refused	1	else if previous==11: request=12
+reducer.lsrk	11	1	base_validate(name)!=as_u64(name.len)	true	refused	1	if base_validate(name)!=as_u64(name.len): return 4294967294
+reducer.lsrk	11	1	base_validate(name)!=as_u64(name.len)	false	refused	1	if base_validate(name)!=as_u64(name.len): return 4294967294
+reducer.lsrk	11	1	!=	==	refused	3	if base_validate(name)!=as_u64(name.len): return 4294967294
+reducer.lsrk	11	3	4294967294	4294967293	refused	1	if base_validate(name)!=as_u64(name.len): return 4294967294
+reducer.lsrk	11	3	4294967294	4294967295	refused	1	if base_validate(name)!=as_u64(name.len): return 4294967294
+reducer.lsrk	12	1	not	(removed)	refused	1	if not si_valid(session) or not si_valid(durable): return 4294967294
+reducer.lsrk	12	1	not si_valid(session) or not si_valid(durable)	false	refused	1	if not si_valid(session) or not si_valid(durable): return 4294967294
+reducer.lsrk	12	1	not si_valid(session) or not si_valid(durable)	true	refused	1	if not si_valid(session) or not si_valid(durable): return 4294967294
+reducer.lsrk	12	1	or	and	refused	2	if not si_valid(session) or not si_valid(durable): return 4294967294
+reducer.lsrk	12	1	not	(removed)	refused	1	if not si_valid(session) or not si_valid(durable): return 4294967294
+reducer.lsrk	12	3	4294967294	4294967293	refused	1	if not si_valid(session) or not si_valid(durable): return 4294967294
+reducer.lsrk	12	3	4294967294	4294967295	refused	1	if not si_valid(session) or not si_valid(durable): return 4294967294
+reducer.lsrk	13	1	not	(removed)	refused	3	if not si_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
+reducer.lsrk	13	1	!=	==	refused	1	if not si_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
+reducer.lsrk	13	1	not si_valid(payload) or base_validate(target)!=as_u64(target.len)	false	refused	1	if not si_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
+reducer.lsrk	13	1	or	and	refused	1	if not si_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
+reducer.lsrk	13	1	not si_valid(payload) or base_validate(target)!=as_u64(target.len)	true	refused	2	if not si_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
+reducer.lsrk	13	3	4294967294	4294967295	refused	2	if not si_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
+reducer.lsrk	13	3	4294967294	4294967293	refused	1	if not si_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
+reducer.lsrk	14	3	0	1	refused	1	var n=si_put(edit dst:, at: 0, v: b"[")
+reducer.lsrk	17	1	==	!=	refused	1	if tag==1:
+reducer.lsrk	17	1	tag==1	false	refused	1	if tag==1:
+reducer.lsrk	17	1	tag==1	true	refused	1	if tag==1:
+reducer.lsrk	17	3	1	0	refused	1	if tag==1:
+reducer.lsrk	17	3	1	2	refused	1	if tag==1:
+reducer.lsrk	18	1	base_compare(a: name, b: b"signInWithApple")==0	false	refused	2	if base_compare(a: name, b: b"signInWithApple")==0:
+reducer.lsrk	18	1	base_compare(a: name, b: b"signInWithApple")==0	true	refused	2	if base_compare(a: name, b: b"signInWithApple")==0:
+reducer.lsrk	18	1	==	!=	refused	2	if base_compare(a: name, b: b"signInWithApple")==0:
+reducer.lsrk	18	3	0	1	refused	4	if base_compare(a: name, b: b"signInWithApple")==0:
+reducer.lsrk	19	1	false	true	refused	3	n=si_reply(edit dst:, at: n, id:, err: false)
+reducer.lsrk	22	1	==	!=	refused	1	if base_compare(a: name, b: b"getAppleCredentialState")==0:
+reducer.lsrk	22	1	base_compare(a: name, b: b"getAppleCredentialState")==0	true	refused	1	if base_compare(a: name, b: b"getAppleCredentialState")==0:
+reducer.lsrk	22	1	base_compare(a: name, b: b"getAppleCredentialState")==0	false	refused	1	if base_compare(a: name, b: b"getAppleCredentialState")==0:
+reducer.lsrk	22	3	0	1	refused	1	if base_compare(a: name, b: b"getAppleCredentialState")==0:
+reducer.lsrk	23	1	false	true	refused	1	n=si_reply(edit dst:, at: n, id:, err: false)
+reducer.lsrk	24	3	0	1	refused	1	n=si_copy(edit dst:, at: n, s: durable, pos: si_field(s: durable, start: 0, key: b"appleState"))
+reducer.lsrk	26	1	base_compare(a: name, b: b"signInWithGoogle")==0	true	refused	2	if base_compare(a: name, b: b"signInWithGoogle")==0:
+reducer.lsrk	26	1	base_compare(a: name, b: b"signInWithGoogle")==0	false	refused	2	if base_compare(a: name, b: b"signInWithGoogle")==0:
+reducer.lsrk	26	1	==	!=	refused	1	if base_compare(a: name, b: b"signInWithGoogle")==0:
+reducer.lsrk	27	1	false	true	refused	1	n=si_reply(edit dst:, at: n, id:, err: false)
+schema.lsrk	7	3	0	1	refused	2	var n: u32=0
+schema.lsrk	8	1	not ms_put(edit dst:, edit n:, v: si_declaration)	true	refused	1	if not ms_put(edit dst:, edit n:, v: si_declaration): return -1
+schema.lsrk	8	1	not ms_put(edit dst:, edit n:, v: si_declaration)	false	refused	1	if not ms_put(edit dst:, edit n:, v: si_declaration): return -1
+schema.lsrk	8	1	not	(removed)	refused	1	if not ms_put(edit dst:, edit n:, v: si_declaration): return -1
 schema.lsrk	8	2	-	+	refused	0	if not ms_put(edit dst:, edit n:, v: si_declaration): return -1
-schema.lsrk	8	3	1	0	refused	6	if not ms_put(edit dst:, edit n:, v: si_declaration): return -1
-schema.lsrk	8	3	1	2	refused	14	if not ms_put(edit dst:, edit n:, v: si_declaration): return -1
-wire.lsrk	7	1	false	true	refused	7	var escape=false
-wire.lsrk	12	1	escape	false	refused	7	if escape: escape=false
-wire.lsrk	13	1	c==92	true	refused	8	else if c==92: escape=true
-wire.lsrk	14	1	c==34	true	refused	7	else if c==34:
-wire.lsrk	15	1	false	true	refused	6	quoted=false
-wire.lsrk	17	1	c==34	false	refused	11	else if c==34: quoted=true
-wire.lsrk	18	1	==	!=	refused	11	else if c==91 or c==123: depth+=1
-wire.lsrk	18	1	or	and	refused	5	else if c==91 or c==123: depth+=1
-wire.lsrk	18	1	c==91 or c==123	false	refused	6	else if c==91 or c==123: depth+=1
-wire.lsrk	18	1	==	!=	refused	4	else if c==91 or c==123: depth+=1
-wire.lsrk	19	1	c==93 or c==125	false	refused	18	else if c==93 or c==125:
-wire.lsrk	22	1	==	!=	refused	17	if depth==0: return i+1
-wire.lsrk	22	1	depth==0	false	refused	9	if depth==0: return i+1
-wire.lsrk	23	1	==	!=	refused	11	else if depth==0 and c==44: return i
-wire.lsrk	23	1	and	or	refused	2	else if depth==0 and c==44: return i
-wire.lsrk	23	1	depth==0 and c==44	false	refused	5	else if depth==0 and c==44: return i
-wire.lsrk	31	1	i<s.len and s[i]==34	false	refused	8	while i<s.len and s[i]==34:
-wire.lsrk	31	1	and	or	refused	4	while i<s.len and s[i]==34:
-wire.lsrk	33	1	or	and	refused	8	if end>=s.len or s[end]!=58: return s.len
-wire.lsrk	33	1	>=	>	refused	11	if end>=s.len or s[end]!=58: return s.len
-wire.lsrk	35	1	>=	>	refused	10	if end>=i+2 and base_compare(a: t.take(end-i-2), b: key)==0: return end+1
-wire.lsrk	35	1	end>=i+2 and base_compare(a: t.take(end-i-2), b: key)==0	true	refused	15	if end>=i+2 and base_compare(a: t.take(end-i-2), b: key)==0: return end+1
-wire.lsrk	37	1	i>=s.len or s[i]!=44	true	refused	12	if i>=s.len or s[i]!=44: break
-wire.lsrk	37	1	>=	>	refused	11	if i>=s.len or s[i]!=44: break
-wire.lsrk	37	1	or	and	refused	6	if i>=s.len or s[i]!=44: break
-wire.lsrk	45	1	not	(removed)	refused	22	if not ms_put(edit dst:, edit n:, v:): return 4294967295
-wire.lsrk	45	1	not ms_put(edit dst:, edit n:, v:)	true	refused	9	if not ms_put(edit dst:, edit n:, v:): return 4294967295
-wire.lsrk	45	1	not ms_put(edit dst:, edit n:, v:)	false	refused	12	if not ms_put(edit dst:, edit n:, v:): return 4294967295
-wire.lsrk	54	1	>=	>	refused	6	if pos>=s.len: return si_put(edit dst:, at:, v: b"null")
-wire.lsrk	74	1	true	false	refused	4	while true:
-wire.lsrk	76	1	event==0	false	refused	66	if event==0: return true
-wire.lsrk	78	1	!=	==	refused	4	if base_validate(s)!=as_u64(s.len): return false
-wire.lsrk	78	1	false	true	refused	10	if base_validate(s)!=as_u64(s.len): return false
-wire.lsrk	81	1	not	(removed)	refused	18	if not frames.push(0): return false
-wire.lsrk	81	1	not frames.push(0)	true	refused	8	if not frames.push(0): return false
-wire.lsrk	81	1	false	true	SURVIVED	10	if not frames.push(0): return false
-wire.lsrk	81	1	not frames.push(0)	false	refused	15	if not frames.push(0): return false
-wire.lsrk	83	1	==	!=	refused	5	return end==as_i64(s.len)
-wire.lsrk	84	1	false	true	refused	8	if event>=16: return false
-wire.lsrk	84	1	event>=16	false	refused	71	if event>=16: return false
+schema.lsrk	8	3	1	0	refused	1	if not ms_put(edit dst:, edit n:, v: si_declaration): return -1
+schema.lsrk	8	3	1	2	refused	2	if not ms_put(edit dst:, edit n:, v: si_declaration): return -1
+wire.lsrk	7	1	false	true	refused	1	var escape=false
+wire.lsrk	12	1	escape	false	refused	3	if escape: escape=false
+wire.lsrk	13	1	c==92	true	refused	2	else if c==92: escape=true
+wire.lsrk	14	1	c==34	true	refused	3	else if c==34:
+wire.lsrk	15	1	false	true	refused	3	quoted=false
+wire.lsrk	17	1	c==34	false	refused	1	else if c==34: quoted=true
+wire.lsrk	18	1	==	!=	refused	1	else if c==91 or c==123: depth+=1
+wire.lsrk	18	1	or	and	refused	2	else if c==91 or c==123: depth+=1
+wire.lsrk	18	1	c==91 or c==123	false	refused	4	else if c==91 or c==123: depth+=1
+wire.lsrk	18	1	==	!=	refused	1	else if c==91 or c==123: depth+=1
+wire.lsrk	19	1	c==93 or c==125	false	refused	1	else if c==93 or c==125:
+wire.lsrk	22	1	==	!=	refused	1	if depth==0: return i+1
+wire.lsrk	22	1	depth==0	false	refused	3	if depth==0: return i+1
+wire.lsrk	23	1	==	!=	refused	1	else if depth==0 and c==44: return i
+wire.lsrk	23	1	and	or	refused	3	else if depth==0 and c==44: return i
+wire.lsrk	23	1	depth==0 and c==44	false	refused	2	else if depth==0 and c==44: return i
+wire.lsrk	31	1	i<s.len and s[i]==34	false	refused	2	while i<s.len and s[i]==34:
+wire.lsrk	31	1	and	or	refused	1	while i<s.len and s[i]==34:
+wire.lsrk	33	1	or	and	refused	2	if end>=s.len or s[end]!=58: return s.len
+wire.lsrk	33	1	>=	>	refused	1	if end>=s.len or s[end]!=58: return s.len
+wire.lsrk	35	1	>=	>	refused	1	if end>=i+2 and base_compare(a: t.take(end-i-2), b: key)==0: return end+1
+wire.lsrk	35	1	end>=i+2 and base_compare(a: t.take(end-i-2), b: key)==0	true	refused	2	if end>=i+2 and base_compare(a: t.take(end-i-2), b: key)==0: return end+1
+wire.lsrk	37	1	i>=s.len or s[i]!=44	true	refused	5	if i>=s.len or s[i]!=44: break
+wire.lsrk	37	1	>=	>	refused	1	if i>=s.len or s[i]!=44: break
+wire.lsrk	37	1	or	and	refused	1	if i>=s.len or s[i]!=44: break
+wire.lsrk	45	1	not	(removed)	refused	3	if not ms_put(edit dst:, edit n:, v:): return 4294967295
+wire.lsrk	45	1	not ms_put(edit dst:, edit n:, v:)	true	refused	3	if not ms_put(edit dst:, edit n:, v:): return 4294967295
+wire.lsrk	45	1	not ms_put(edit dst:, edit n:, v:)	false	refused	4	if not ms_put(edit dst:, edit n:, v:): return 4294967295
+wire.lsrk	54	1	>=	>	refused	2	if pos>=s.len: return si_put(edit dst:, at:, v: b"null")
+wire.lsrk	74	1	true	false	refused	2	while true:
+wire.lsrk	76	1	event==0	false	refused	63	if event==0: return true
+wire.lsrk	78	1	!=	==	refused	2	if base_validate(s)!=as_u64(s.len): return false
+wire.lsrk	78	1	false	true	refused	2	if base_validate(s)!=as_u64(s.len): return false
+wire.lsrk	81	1	not	(removed)	refused	1	if not frames.push(0): return false
+wire.lsrk	81	1	not frames.push(0)	true	refused	1	if not frames.push(0): return false
+wire.lsrk	81	1	false	true	SURVIVED	5	if not frames.push(0): return false
+wire.lsrk	81	1	not frames.push(0)	false	refused	2	if not frames.push(0): return false
+wire.lsrk	83	1	==	!=	refused	4	return end==as_i64(s.len)
+wire.lsrk	84	1	false	true	refused	3	if event>=16: return false
+wire.lsrk	84	1	event>=16	false	refused	61	if event>=16: return false
