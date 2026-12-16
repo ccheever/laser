@@ -13,6 +13,25 @@ fn main() {
         lc::lc_main_run(1, b"check", b"", true, &mut [], &mut []).unwrap(),
         -1
     );
+    let limit = u32::MAX as usize;
+    for scale in [1, 2, 4, 6, 8, 12, 16, 64] {
+        let n = limit / scale;
+        assert_eq!(adapter::capacity(0, scale, n), n * scale);
+        assert_eq!(adapter::capacity(1, scale, n.saturating_add(1)), limit);
+        assert_eq!(adapter::capacity(1, scale, usize::MAX), limit);
+    }
+    assert_eq!(adapter::grow(1 << 31), limit);
+    let mut checked_scalars = 0;
+    for start in (0..0x110000).step_by(512) {
+        let s: String = (start..start + 512).filter_map(char::from_u32).collect();
+        checked_scalars += s.chars().count();
+        let reading = engine::Reading::Refused(s.clone());
+        assert_eq!(
+            adapter::rejected(3, &s),
+            format!("the engine now reads {reading:?}"),
+            "Unicode block {start}"
+        );
+    }
     let mut x = 0xfa6a2bcc0b306238u64;
     let mut next = || {
         x ^= x << 13;
@@ -75,6 +94,8 @@ fn main() {
     }
     let mut counts = [0; 10];
     for i in 0..1000000 {
+        let pid = i as u32;
+        assert_eq!(adapter::io_message(0, pid, "", ""), format!("tmp-{pid}"));
         let mut a = String::new();
         for _ in 0..next() % 12 {
             a.push_str(
@@ -219,6 +240,6 @@ fn main() {
     assert!(counts.iter().all(|&n| n > 0));
     println!(
         "{}",
-        serde_json::json!({"cluster_rows":reduce::outputs(),"declarations": ranges::CORPORA.iter().copied().map(representatives::compare_table).collect::<Vec<_>>(), "html_cluster_rejected_accepted":grammar(1000000),"trees":19000,"observations":19000,"witness_contexts":19000,"candidate_sets":405,"text_edits":1000000,"runs_floors_verdicts":65536,"unchanged_changed":counts[..2],"bad_good_fields":counts[2..4],"bad_good_cli":counts[4..6],"invalid_valid_utf8":counts[6..8],"floor_invalid_valid":counts[8..]})
+        serde_json::json!({"debug_scalars":checked_scalars,"temporary_paths":1000000,"cluster_rows":reduce::outputs(),"declarations": ranges::CORPORA.iter().copied().map(representatives::compare_table).collect::<Vec<_>>(), "html_cluster_rejected_accepted":grammar(1000000),"trees":19000,"observations":19000,"witness_contexts":19000,"candidate_sets":405,"text_edits":1000000,"runs_floors_verdicts":65536,"unchanged_changed":counts[..2],"bad_good_fields":counts[2..4],"bad_good_cli":counts[4..6],"invalid_valid_utf8":counts[6..8],"floor_invalid_valid":counts[8..]})
     );
 }

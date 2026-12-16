@@ -9,7 +9,14 @@ pub fn simpler(p: &property::Property) -> u32 {
 
 fn assess(t: &Tree, ids: &[u32], witness: &[u32]) -> Option<[u32; 4]> {
     let mut stack = vec![0; ids.len()];
-    let mut dst = vec![0; 256 + t.nodes.len() * 8 + t.props.len() * 8 + t.text.len() * 4];
+    let mut dst = vec![
+        0;
+        capacity(
+            capacity(capacity(256, 8, t.nodes.len()), 8, t.props.len()),
+            4,
+            t.text.len()
+        )
+    ];
     let mut score = [0; 4];
     loop {
         match k::lc_reduce_assess(
@@ -46,7 +53,14 @@ pub fn candidates(doc: &document::Node, ids: &[u32], witness: &[u32]) -> Vec<doc
     let mut keys = vec![];
     let mut drafts = vec![];
     let mut info = vec![0; 2 * ids.len() + src.props.len() / 6];
-    let mut edits = vec![0; 8 + ids.len() * 8 + src.text.len() * 4 + src.props.len() * 4];
+    let mut edits = vec![
+        0;
+        capacity(
+            capacity(capacity(8, 8, ids.len()), 4, src.text.len()),
+            4,
+            src.props.len()
+        )
+    ];
     let mut tmp = vec![0; edits.len()];
     let used = loop {
         let n = k::lc_reduce_plan(

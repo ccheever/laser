@@ -21,13 +21,13 @@
     "engine/vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
     "generator/vendor/base/table.lsrk": "59dc63374a7259c14ccacf67f4a3920ae7355d2788279fb4199f419591913aaa",
     "inline/vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
-    "ledger/ledger_batch.lsrk": "40ef034f3e470d0d6527de37a9fd02ad48d2386f76341f6360ec88c07fcc4950",
+    "ledger/ledger_batch.lsrk": "96663963ac2f78f41d4e3778e0807cf2821c6a07b8b112ae2a924fb2630ae669",
     "ledger/oracle/inputs.py": "92e5ca39c06d362141c200a5ffa201a051707dd0fb54691080acfb7f3c9f9fe9",
-    "ledger/oracle/ledger_batch_checks.lsrk": "97c211dd1524bf645e629f3d1a3c86d0ff2d79cd4b7600939a18e298bde172b3",
+    "ledger/oracle/ledger_batch_checks.lsrk": "ada0d6c439b746d5f6d60bb8bbf9e5f9f22e635d4eee5bf67811d0cb9ded3255",
     "ledger/oracle/provenance.py": "ac1e952b783dcfa4255a2b5e7a9be454350d39deed811fc7ad684f79aa929cca",
     "ledger/oracle/sweep.py": "dc0c5a4b3cec411cc344b44a2aba117a81c6945b5781317d83f5041db4c4b4e0",
     "ledger/oracle/sweep.sh": "e1dc6e0cf7040563983c7fc9165731063afea5ce97eceb9ea2e1951866e54e99",
-    "ledger/oracle/sweeps/ledger_batch.tsv": "999185315bcc1e4af900d492ccc957ae2cda77edb9eaaa957a1b4154ab6c5a00",
+    "ledger/oracle/sweeps/ledger_batch.tsv": "358a651c84322c076393124e8b724de88acfbc5b022c9a2e5057831b57836fe0",
     "ledger/shape.lsrk": "5c57b609154b5c93ead7b52e04f47207989f21d7dfd693fbaef27abb4923def2",
     "ledger/strata.lsrk": "b2a8c8a33f7dc576e5e47587c67ab1a80e21e885d9d3db79b372bfa96dddcfef",
     "oracle/check.py": "c94e262b7a411f58538f48875dbed2889c97761cb66880a7cf2ec0d4632141f4",
@@ -71,5 +71,5 @@
     "vendor/text/engine/shared.lsrk": "2629930db772add5220f78b6e9ef71854e52c7aff0ce3e4db29a33b898ee92db"
   },
   "sampled": 40,
-  "refused": 38
+  "refused": 37
 }

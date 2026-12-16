@@ -29,10 +29,10 @@ pub fn parse_table(html: &str, rows: &Declarations) -> Result<document::Node, St
         extra,
     } = rows;
     let mut nodes = vec![0; 8 * (1 + html.len() / 10)];
-    let mut props = vec![0; 6 * (1 + html.len() / 2)];
+    let mut props = vec![0; capacity(6, 6, html.len() / 2)];
     let mut bytes = vec![0; html.len()];
     let capacity = nodes.len() / 8;
-    let mut dst = vec![0; html.len() * 4 + 512];
+    let mut dst = vec![0; self::capacity(512, 4, html.len())];
     let count = k::lc_representatives_parse(
         html.as_bytes(),
         &keys,
@@ -125,16 +125,16 @@ pub fn declarations(corpus: Corpus) -> Declarations {
     t.extra.resize(t.extra.len() + 5, 0);
     let mut cap = 1024;
     loop {
-        let mut keys = vec![0; 64 * cap];
+        let mut keys = vec![0; capacity(0, 64, cap)];
         let mut ends = vec![0; cap];
-        let mut values = vec![0; 6 * cap];
+        let mut values = vec![0; capacity(0, 6, cap)];
         let n = k::lc_representatives_declarations(
             &t.props,
             &boundaries,
             &mut t.extra,
             &mut vec![0; cap],
-            &mut vec![0; 64 * cap],
-            &mut vec![0; 4 * cap],
+            &mut vec![0; capacity(0, 64, cap)],
+            &mut vec![0; capacity(0, 4, cap)],
             &mut keys,
             &mut ends,
             &mut values,

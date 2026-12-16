@@ -75,24 +75,25 @@ pub fn refresh(corpora: &[Corpus]) -> Result<(), String> {
         let j = state[3] as usize;
         let set = Set::BOTH[j];
         let file = || data_path(&corpora[i].file(path(set)));
-        let temp = || file().with_extension(format!("tmp-{}", std::process::id()));
-        let write = |e| format!("write {}: {e}", file().display());
+        let temp =
+            || file().with_extension(crate::lc_ledger::io_message(0, std::process::id(), "", ""));
+        let failure_text = |path: &std::path::Path, e: std::io::Error| {
+            crate::lc_ledger::io_message(op as u32, 0, &path.to_string_lossy(), &e.to_string())
+        };
+        let write = |e| failure_text(&file(), e);
         let reply = match op {
             1 => run(corpora[i]).map(|v| runs.push(v)),
             8 => fs::File::open(&directory)
                 .map(|f| lock = Some(f))
-                .map_err(|e| format!("open {}: {e}", directory.display())),
+                .map_err(|e| failure_text(&directory, e)),
             14 => lock
                 .as_ref()
                 .unwrap()
                 .lock()
-                .map_err(|e| format!("lock {}: {e}", directory.display())),
-            2 => fs::read_to_string(file()).map(|s| stored = s).map_err(|e| {
-                format!(
-                    "read {}: {e}; a refresh needs the floor it replaces",
-                    file().display()
-                )
-            }),
+                .map_err(|e| failure_text(&directory, e)),
+            2 => fs::read_to_string(file())
+                .map(|s| stored = s)
+                .map_err(write),
             3 => matched_seeds(corpora[i], set, &stored)
                 .and_then(|before| check_floor(set, &before, &runs[i][j].matched, true)),
             10 => fs::write(temp(), &runs[i][j].ledger).map_err(write),

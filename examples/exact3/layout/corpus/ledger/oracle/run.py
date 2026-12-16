@@ -68,6 +68,11 @@ def extra():
     return stats
 
 faults={
+    'bad_floor':('b": invalid floor seed "','b": invalid seed "'),
+    'quote':('if x==34 or x==92:', 'if x==34 and x==92:'),
+    'temp':('b"tmp-"','b"tmp_"'),
+    'read_error':('b"read "','b"open "'),
+    'refused_debug':('b"the engine now reads Refused("','b"the engine now reads Trapped("'),
     'context':('if display==14: context=parent','if display==13: context=parent'),
     'notice':('b"read clusters: "', 'b"read cluster: "'),
     'observe':('row[2]=bits', 'row[2]=0'),

@@ -71,6 +71,26 @@ fn main() {
     let c = CORPORA[1];
     let set = Set::Development;
     let input = "# seed\tfamily\toutcome\tfirst difference or diagnostic\n6000\tx\tmatched\n";
+    check(
+        "floor_error",
+        "ledger_floor_error",
+        ledger::matched(c, set, "").unwrap_err(),
+        || adapter::floor_error(1, set, 1, ""),
+    );
+    let error = std::io::Error::from(std::io::ErrorKind::NotFound);
+    check(
+        "io_message",
+        "ledger_io",
+        format!("open data: {error}"),
+        || adapter::io_message(8, 0, "data", &error.to_string()),
+    );
+    let refused = Reading::Refused("bad".to_owned());
+    check(
+        "rejected",
+        "ledger_rejected",
+        format!("the engine now reads {refused:?}"),
+        || adapter::rejected(3, "bad"),
+    );
     let argv = vec![String::from("check")];
     let line = "1\ta\tb\tc\td\te\tf\tg";
     check("shape", "shape_key", ledger::shape(&doc, false), || {

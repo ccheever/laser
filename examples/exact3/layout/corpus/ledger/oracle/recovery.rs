@@ -8,7 +8,7 @@ pub fn recoverable(corpus: Corpus, stored: &[Vec<crate::captures::Capture>; 2]) 
     for (seed, expected) in &stored[0] {
         if let Expected::Frames(f) = expected {
             let words = tape(f);
-            size = size.max(words.len() * 16);
+            size = size.max(capacity(0, 16, words.len()));
             seeds.push(*seed);
             frames.extend(words);
             ends.push(frames.len().try_into().unwrap());
@@ -37,7 +37,7 @@ pub fn recoverable(corpus: Corpus, stored: &[Vec<crate::captures::Capture>; 2]) 
         &spans,
         &data,
         &mut vec![0; size],
-        &mut vec![0; size + 33],
+        &mut vec![0; capacity(33, 1, size)],
         &mut hits,
     )
     .unwrap();

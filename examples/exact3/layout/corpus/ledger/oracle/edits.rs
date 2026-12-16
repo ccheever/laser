@@ -14,7 +14,17 @@ fn choices(node: &Node, target: usize) -> Vec<[u32; 3]> {
         .iter()
         .map(crate::lc_ledger::simpler)
         .collect();
-    let mut buf = vec![0; 3 * (4 + children.len() + simpler.len() + node.text.len())];
+    let mut buf = vec![
+        0;
+        crate::lc_ledger::capacity(
+            12,
+            3,
+            children
+                .len()
+                .saturating_add(simpler.len())
+                .saturating_add(node.text.len())
+        )
+    ];
     loop {
         let n = crate::lc::lc_reduce_edits(
             &children,

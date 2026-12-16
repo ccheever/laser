@@ -25,8 +25,7 @@ after applying styles. The declaration map replaces a repeated spelling
 without changing its row ID. K collects and sorts the generated and
 simpler declarations. Rust marshals the generator trees, parses the
 seed and calls the capture reader and engine. Both representative and
-reducer comparisons use the same K reading classifier. Debug formatting
-of a rejected Reading and malformed ledger fields remains in Rust.
+reducer comparisons use the same K reading classifier. The ledger formats errors for malformed fields in K.
 
 Each ledger summary has 35 shared counter rows for families, strata,
 scenarios and the total. The three variety projections reuse cleared
@@ -89,9 +88,11 @@ step in the partial files.
 
 Lengths cross the binding as u32, seeds as u64. Writers use negative
 statuses for invalid input or short output. Failed prefixes are private.
-Some Rust staging paths still multiply lengths before allocation and
-use infallible conversions, and no transport chunks a tape beyond the
-u32 limit. R12 remains open for those live paths. No wide-input or
+The adapter caps doubling and scaled size hints at u32::MAX. Its
+capacity checks exercise eight scale factors through usize::MAX
+without allocating those lengths. Some staging paths still use
+infallible conversions. No transport chunks a tape beyond the u32
+limit. R12 remains open for those live paths. No wide-input or
 exhaustive boundary claim is made.
 
 ## Cost and compiler feedback
@@ -144,3 +145,16 @@ selected node keeps its persistent ID. One call constructs the typed
 difference and returns the witness fields, including the signed delta.
 The differential compares them against the original visitor over
 19,000 trees. A trailing partial node row now has a refusal test.
+
+K spells malformed seed diagnostics and the temporary extension and
+formats open, lock, read and write errors. The host supplies the process
+ID, the platform path and OS error text. Both field and reading errors
+use Rust string Debug escaping. The only generated data is a table
+of transitions between escaped and literal non-ASCII scalar ranges in
+ledger_batch.lsrk. The program in oracle/debug_ranges.rs prints the
+constant using the pinned toolchain. Building K needs no Rust source.
+The native differential checks the printed string against Debug for
+all 1,112,064 Unicode scalars, including combining marks in context,
+and checks a million temporary extensions. A short-output test covers
+each byte boundary inside a hex escape. Two seeded changes would
+otherwise silently continue after a failed append.

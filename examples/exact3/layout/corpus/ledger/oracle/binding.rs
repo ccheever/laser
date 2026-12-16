@@ -1,5 +1,5 @@
 pub fn binding(ledger: &str, reducer: &str, rules: &str, captures: &str) -> Result<String, String> {
-    let mut dst = vec![0; captures.len() + 256];
+    let mut dst = vec![0; capacity(256, 1, captures.len())];
     let n = k::lc_reduce_binding(
         ledger.as_bytes(),
         reducer.as_bytes(),
@@ -16,7 +16,7 @@ pub fn binding(ledger: &str, reducer: &str, rules: &str, captures: &str) -> Resu
 }
 pub fn verify_clusters(file: &str, ledger: &str, binding: &str) -> Result<(), String> {
     let mut slots = vec![0; 4 * (ledger.len() / 10 + 1)];
-    let mut work = vec![0; binding.len() + 128];
+    let mut work = vec![0; capacity(128, 1, binding.len())];
     let msg = text(512, |dst| {
         k::lc_reduce_verify_clusters(
             file.as_bytes(),

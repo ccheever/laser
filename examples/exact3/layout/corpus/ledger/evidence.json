@@ -4,7 +4,7 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
-  "source_sha256": "96c6282e6dc0b71644fd50dafd83430b5d854fa48e453ff6bc63ae41e608f438",
+  "source_sha256": "868a5c74d9119f6552085277eca21628607c37861be559d2f4aefdb69b31a082",
   "records": 392,
   "commands": [
     "cargo test --target-dir $CARGO_TARGET_DIR/layout-corpus-oracle --no-run --bin exact-layout-corpus --release --locked --offline -p exact-layout-corpus --message-format=json",
@@ -50,6 +50,9 @@
     "$TMPDIR/ledger_guard",
     "$TMPDIR/ledger_guard observe",
     "$TMPDIR/ledger_guard notice",
+    "$TMPDIR/ledger_guard floor_error",
+    "$TMPDIR/ledger_guard io_message",
+    "$TMPDIR/ledger_guard rejected",
     "$TMPDIR/ledger_guard shape",
     "$TMPDIR/ledger_guard difference",
     "$TMPDIR/ledger_guard runs",
@@ -83,20 +86,20 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 497,
+    "passed": 501,
     "failed": 0
   },
   "native": {
-    "approved": 2711,
-    "total": 3995,
-    "residual": 1284
+    "approved": 2793,
+    "total": 4090,
+    "residual": 1297
   },
   "wasm32": {
-    "approved": 3734,
-    "total": 5081,
-    "residual": 1347
+    "approved": 3909,
+    "total": 5269,
+    "residual": 1360
   },
-  "wasm_tests": 497,
+  "wasm_tests": 501,
   "differential": {
     "bad_good_cli": [
       750511,
@@ -108,6 +111,7 @@
     ],
     "candidate_sets": 405,
     "cluster_rows": 18,
+    "debug_scalars": 1112064,
     "declarations": [
       556,
       609,
@@ -144,6 +148,7 @@
     ],
     "observations": 19000,
     "runs_floors_verdicts": 65536,
+    "temporary_paths": 1000000,
     "text_edits": 1000000,
     "trees": 19000,
     "unchanged_changed": [
@@ -154,6 +159,36 @@
     "bypass_refused": true
   },
   "mutations": {
+    "bad_floor": {
+      "was": "b\": invalid floor seed \"",
+      "became": "b\": invalid seed \"",
+      "failed": 1,
+      "tests": 1
+    },
+    "quote": {
+      "was": "if x==34 or x==92:",
+      "became": "if x==34 and x==92:",
+      "failed": 1,
+      "tests": 3
+    },
+    "temp": {
+      "was": "b\"tmp-\"",
+      "became": "b\"tmp_\"",
+      "failed": 1,
+      "tests": 1
+    },
+    "read_error": {
+      "was": "b\"read \"",
+      "became": "b\"open \"",
+      "failed": 1,
+      "tests": 1
+    },
+    "refused_debug": {
+      "was": "b\"the engine now reads Refused(\"",
+      "became": "b\"the engine now reads Trapped(\"",
+      "failed": 1,
+      "tests": 1
+    },
     "context": {
       "was": "if display==14: context=parent",
       "became": "if display==13: context=parent",
@@ -602,7 +637,7 @@
     "ledger_batch": {
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "sampled": 40,
-      "refused": 38
+      "refused": 37
     },
     "witness_context": {
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -796,16 +831,16 @@
       "captures",
       "ledger"
     ],
-    "sha256": "074e7daaf06fb75cdc5b8e57a98a70fa3bf5b0604ac445149199d4cf7318a099",
+    "sha256": "846b3175fe9364287f8e49c09d3ba31856dcd30de88b95eb6b56bc3ecab118d2",
     "native": {
-      "approved": 4893,
-      "total": 7143,
-      "residual": 2250
+      "approved": 4975,
+      "total": 7238,
+      "residual": 2263
     },
     "wasm32": {
-      "approved": 4893,
-      "total": 7143,
-      "residual": 2250
+      "approved": 4975,
+      "total": 7238,
+      "residual": 2263
     }
   },
   "process": {
@@ -837,10 +872,13 @@
   },
   "rung3_passed": false,
   "adapter_controls": {
-    "entries": 27,
+    "entries": 30,
     "refused": [
       "observe",
       "notice",
+      "floor_error",
+      "io_message",
+      "rejected",
       "shape",
       "difference",
       "runs",

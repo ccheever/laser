@@ -62,8 +62,8 @@ pub fn score(
         Reading::Trapped(s) => (3, 0, 0, vec![], s.as_str()),
     };
     let mut result = [0; 8];
-    let mut buf = vec![0; 16 * got.len().max(want.len()) + 1];
-    let mut scratch = vec![0; buf.len() + document.len() + 1];
+    let mut buf = vec![0; capacity(1, 16, got.len().max(want.len()))];
+    let mut scratch = vec![0; capacity(capacity(1, 1, buf.len()), 1, document.len())];
     let code = k::lc_ledger_from_reading(
         id,
         tag,
