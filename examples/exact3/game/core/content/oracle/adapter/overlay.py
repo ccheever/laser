@@ -75,6 +75,20 @@ sub('look_rows.rs','let id = fnv1a(T::NAME.as_bytes());','let id = k::gd_fnv1a(T
 replace('content.rs','macro_rules! refusals {','pub(crate) fn raise(',(here/'refusals.rs').read_text())
 replace('content.rs','refusals! {\n    insertion(resource: &\'static str) = "E0498":','pub(crate) fn display(', '')
 sub('content.rs','format!("offset 0 does not hold {what}")','refusal_text(121,"",0,0)')
+# The load bridge lends the two canonical words before the stock game
+# decoders run. Keep both game callbacks, their order and the seeded fault.
+replace('save.rs','        let args = (calls.args)(p.args, &wire)?;', '        #[cfg(debug_assertions)]\n        let content_args =',"""
+        let mut words = [0u8; 8];
+        let (sealed, current) = if p.content_args.len()==4 && p.args.len()==4 {
+            assert!(crate::content_k::gc_content_argument_words(p.content_args,p.args,&mut words).unwrap());
+            words.split_at(4)
+        } else {
+            (p.content_args, p.args)
+        };
+        let args = (calls.args)(current, &wire)?;
+        let content_args = (calls.args)(sealed, &wire)?;
+""")
+sub('content.rs','    hash(bytes.as_bytes())','    k::gc_content_owned_digest(R::ID,bytes.as_bytes()).unwrap()')
 sub('content.rs','Hasher, OrderedMap','OrderedMap')
 sub('content.rs','Rc<RefCell<OrderedMap<u64, Rc<[u8]>>>>','Rc<RefCell<Source>>')
 sub('content.rs','RefCell::new(OrderedMap::new())','RefCell::new(Source::default())')

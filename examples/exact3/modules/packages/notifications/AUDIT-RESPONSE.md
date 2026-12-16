@@ -1,6 +1,18 @@
 # notifications audit response
 
-## N1–N6 and live state
+## Round 2
+
+The reviewer verified the four rows and refused N7–N9. The core now keeps the exact action strings produced by nt_action in an nt_table queue. nt_batch and the vendored door stream code control admission, closure and whole-batch delivery. The Rust adapter turns the returned fields into public strings. packed_action_batches covers a full queue, repeated drains, reuse and closure. Silent wakes and door calls still lend arbitrary JSON and typed results. The three platform source checks and two ignored Swift cases retain their earlier status.
+
+## Current verification
+
+The read-only archive at 3dc90a07ba built native64 and wasm32 with no Rust tree supplied. The full check and benchmark used Laser 3214567e, snapshot 007 and rustc 1.100.1 on macOS arm64. All 178 Rust vectors and 21 private tests passed on optimized native, native ASan and UBSan, Pilot and Wasm. The check refused 30 directed faults and 18 bypasses. All 12 enabled crate tests and 10 dependent tests passed. The seeded release comparison checked 5,112,064 cases.
+
+oracle/kmutate-pins.tsv identifies the actual compiler and input hashes for each file. Unchanged implementation files retain the 335a4d45 sweep. The edited files use 3214567e. Each copied tree replayed committed vectors and private tests in Wasm. The ledger includes 159 refused mutations, 0 timeouts and 1 equivalents. See mutation-survivors.tsv for the reasons. Timeouts are counted separately from refusals.
+
+## Round 1
+
+### N1–N6 and live state
 
 N6 previously required the scalar comparison. test_nt_trim_next_line now checks 132, 133 and 134 and the check injects a whitespace fault. N1, N3, N4 and N5 are covered by queue, rank, reminder ID and trim cases. N2 is equivalent on a sorted unique map. An equal old pair is dropped either way. Inserting before the next larger key or at the end yields the same sequence. The private tests exercise insertion, replacement and removal.
 
@@ -8,12 +20,6 @@ K table images now own channel and delivery membership, subscription presence, r
 
 Both source rows stay partial. Three tests inspect platform source only. Two ignored Swift cases fail on the stock fixture and adapter at ExactNotifications.swift line 72 because Some is unresolved. See oracle/swiftstock.log and oracle/swift.log. The test rows therefore remain partial and untouched respectively.
 
-## F3. Compiler identity and clean replay
+### F3. Compiler identity
 
-oracle/run.py checks the git revision printed by the actual Laser executable against the selected pin, records its full version and SHA-256 and rechecks identity before publishing results. Setting K_PIN to 91ed8193ec878057442a32463ff2c33e4a7b57be with the new binary made ./check.sh k exit 1 with “compiler pin mismatch”.
-
-The read-only archive at 596f6c0a4 built native64 and wasm32 with no Rust tree supplied. The full check and benchmark used Laser 335a4d45, snapshot 006 and Rust 1.100.1 on macOS arm64. The reviewer ran the previous revision on Linux x86-64. The current run checks 178 Rust vectors and 21 private tests on optimized native, native ASan and UBSan, Pilot and Wasm. It refused 30 directed faults and 18 bypasses. All 12 enabled crate tests and 10 dependent tests passed. The release comparison checked 5,112,064 cases.
-
-kmutate sampled 160 changes across 5 implementation files with seed 1 and up to 40 per file. The copied tree ran the committed vectors and private tests in Wasm. New private witnesses ran against isolated copies of surviving functions and their callers with an unchanged control. oracle/kmutate.tsv records 159 refusals, 0 timeouts and 1 equivalents. mutation-survivors.tsv gives each equivalence argument.
-
-The ABI uses u32 slice lengths on both targets. Length conversions are checked. A field or packed image above that limit cannot cross this interface. The audit inferred that limit and this pass did not allocate a 4 GiB case.
+oracle/run.py checks the git revision reported by Laser against the selected pin and records both the complete version and binary SHA-256. It checks again before publishing. Setting K_PIN to the previous revision made ./check.sh k exit 1 with “compiler pin mismatch”. Slice lengths remain u32 on both targets.

@@ -1,7 +1,7 @@
 # Contract CLI assertion study
 
 The earlier verification and independent audit sections form a
-development log. The update 6 sections and [evidence](evidence.json)
+development log. The shared CLI integration sections and [evidence](evidence.json)
 record the current check.
 
 ## Route segments
@@ -15,7 +15,7 @@ UTF-8 refusal, precedence, URL dot forms and a deterministic LCG stream.
 The segment cases run independently of the page publication tests.
 
 The validator borrows bytes and returns a scalar status. Base snapshot
-006 supplies base_validate. A preliminary separator scan with a deferred
+007 supplies base_validate. A preliminary separator scan with a deferred
 control error preserves the diagnostic for a control followed by a slash.
 Testing the decoded dot spelling directly avoids allocating a lowercase
 string. A real failure still needs its index and provenance from the
@@ -24,8 +24,8 @@ the index after an encoded dot. These remain checked at runtime.
 
 [Raw pairs](baseline.json) cover 410,000 calls per sample including
 validation. Checksums all equal 734000. Across five pairs,
-Rust had a median of 13.31 ms (range 13.03–14.47 ms), peak RSS 9,984 KiB.
-K had a median of 9.09 ms (range 8.77–11.16 ms), peak RSS 9,216 KiB.
+Rust had a median of 26.21 ms (range 13.97–29.28 ms), peak RSS 9,216 KiB.
+K had a median of 22.20 ms (range 10.70–28.77 ms), peak RSS 9,216 KiB.
 RSS includes startup and fixture compilation. This measures only the segment
 validator on a busy shared host. The first link attempt using
 release/deps produced E0463 "can't find crate". Reading Cargo's JSON
@@ -92,7 +92,7 @@ value paired with infinity.
 
 ## Previews and dependencies
 
-The preview writer uses base 006 JSON string quoting and decimal output.
+The preview writer uses base 007 JSON string quoting and decimal output.
 The syntax adapter lends a header, option and node sequence. K checks
 ranges, applies last-wins replacement, sorts keys by UTF-8 bytes and
 selects components in walk order. Rust retains the syntax walk and
@@ -526,3 +526,74 @@ panic line for the forma_rows_check write budget differed, measuring
 that failed before the storage changes passed on both final runs.
 The adapter still warned about unused icu_casemap. No common cause
 for the 116 failures was established.
+
+## Shared CLI integration
+
+The lead published the seven requested operations across the shared
+schema, diagnostics, scenario, scenario_scope, pure_scope, pure_cache,
+context and source_table. The check stages the originals from the
+checkout for imports. The six vendored base files match snapshot 007.
+The integration branch advanced to compiler 3214567e. The current
+measurements use this pin, including the segment results above.
+
+The first consumer was the scenario evaluator. The shared arenas now
+own allowed writes, cached derive lookup, binding by name and publication
+after the last successful derive. They dispatch all six scope operations
+while Rust supplies the evaluator, code and type checks. The action
+uses one byte bank for all K-selected handles. An abort retains the
+previous values. The shared cell includes a bool, which the compiler
+rejects in an exported numeric slice. Restoring arenas from numeric
+state on each callback is linear in the plan rows. This works around
+the boundary at the cost of extra allocations. The cut test caught
+a checked overflow from adding the slot count to the absent region ID.
+The corrected implementation computes a new handle only for an
+in-range store. A 64-bit program counter survives the dispatch.
+
+The next consumer was vnext. Each pure constant scope receives its own
+memo arena and byte bank. Cache misses request code and failed nested
+evaluations cannot publish. Overlay publication retains the two aliases,
+uses the canonical result first, and preserves the same loan through
+partial recovery. The source table selects the unit, maps the primary
+file even if already present, and fills only absent related paths.
+The adapter still converts selected aliases to CompileCx for the
+existing Rust loader. The first adapter build returned PathBuf for a
+boxed primary path and failed E0308. The adapter now converts that
+path at the ABI boundary.
+
+The route consumer uses the same constant scope and memo. All three
+consumers publish through cli_diagnostic_push and cli_diagnostic_write
+in fresh suffixes of an ordered header buffer. Route messages keep the
+ID and text produced by K on one lease. Prior lowering errors and the
+external table error stay at their original return sites. The host
+converts the completed headers to public errors.
+
+The generated stream includes the original private scope, overlay
+lookup and source resolution methods harvested from the Rust pin.
+These run on the first 128 rounds and then every 256th round, along
+with the two-slot scenario replay through the new dispatch. The
+existing value, page and action comparisons run every round.
+Focused Cargo tests detected changed IDs after successful K returns
+for all three consumers. The tests compared the new strings directly.
+The failure sites were llp1223_002.rs lines 53 and 741 and the invalid
+segment case in static_data_pages.rs.
+
+## Verification of the shared operations on update 7
+
+Every Laser test invocation in the group names one file. The driver
+requires the successful process exit and the three-arm result. Mutant
+runs need an actual failed test marker, so a missing entry or build
+error cannot count as a targeted catch. The local numeric array probe
+that reported LSR0107 on 335a4d45 now passes 1/1. Its version 2 report
+has one complete entry and zero entry errors. LSR1003 still applies to
+the Boolean allowed field of CliScenarioCell. The adapter therefore
+still needs the numeric state loan.
+
+The first new sweep caught 34/40. Five survivors exposed missing
+coverage of reads before recomputation, invalid store handles, a memo
+with no entries, missing paths, and allocation failure for the span
+table. I replayed each edit after adding the boundary tests. Only the
+overwritten temporary flag still survived. A second sample caught
+36/40 and identified the absent name, derive allocation and overlay
+allocation cases. The new private functions accept bounded scratch
+arenas for these tests. Their public callers keep the automatic growth
+policy. The three non-equivalent edits all failed on direct replay.

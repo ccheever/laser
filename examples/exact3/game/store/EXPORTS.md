@@ -1,6 +1,6 @@
 # Shared store interface
 
-Copy the provider unchanged beside the importing K file. Import each function and record by name. The provider files have no crate-local imports. Their tests use the same import graph as a downstream caller. New layouts will have new names.
+Copy the provider unchanged beside the importing K file. Import each function and record by name. The three base providers have no crate-local imports. Their tests use the same import graph as a downstream caller. New layouts will have new names.
 
 ## Table row loans
 
@@ -32,3 +32,95 @@ A successful find is required before a typed view can be formed. Keep the addres
 | gs_slot_address | Check a row against a native page layout. Return its byte offset or u64 maximum. A zero-sized row can begin at the allocation end. |
 
 The [slot client](shared/slot_test.lsrk) checks rollback, adjacent pages, corrupt descriptors and page limits. The integrated page address operation also uses this provider. Generic Rust pages retain native alignment and pointer provenance.
+
+## Component registration
+
+Import [shared/kind.lsrk](shared/kind.lsrk). The [standalone client](shared/kind_test.lsrk) checks the two lookup modes, transfer tags and installation failures. GsRegistration holds numeric ownership metadata. The host binds each installed descriptor to its matching concrete type and supplies the static name and typed operations.
+
+| Public symbol | Contract |
+|---|---|
+| GsRegistration | Fields in order are id (u64), class and rows (u32), stride, alignment, offset and size (u64), then owned, drops and codec (u32). |
+| gs_kind_empty | Create the unregistered value with zero rows. |
+| gs_kind_install | Edit a descriptor using the three-word result from gs_page_layout. Require 64 or 512 rows, a saved or derived class, a matching codec flag, and an owned component if a destructor is needed. Failure leaves the prior descriptor intact. |
+| gs_kind_find | Search the caller's K arena in declaration order for the first matching id. The saved flag selects only persistent components. The missing result is u32 maximum. |
+| gs_kind_copy | A registered descriptor selects 1 for an allocation copy or 2 for an element-wise clone. Zero rejects an unregistered descriptor or invalid policy. |
+
+## Interfaces for game/core
+
+Vendor the listed K sources unchanged into one directory. Each module is tested alone with its imports and as part of the cumulative [client program](shared/core/evidence.json). Run `./check.sh providers` to test that graph on optimized native, ASan/UBSan, Pilot and freestanding Wasm. A normal `./check.sh` also runs it. A published interface is available to the consumer. The consumer owns its integration and evidence. Arena rows are scoped to their K owner and the current Wasm invocation.
+
+The [restore and read scenario](oracle/clients.lsrk) exercises these six interfaces together. It starts with a retained directory and an initialized value arena, then stages a saved u32, restores it, looks up the published version, intersects a restore mark with membership and fetches the value. Finally it reads a presentation snapshot and releases the baseline. The graph also checks compatibility with the existing K store operations in index/prepared, save/capture, save/staged, save/column_codec, query/dense, marks/words, base/work and base/present_work.
+
+| Interface requested by game/core | Vendor file | Waiting lines |
+|---|---|---:|
+| `PreparedMap<K,V>` | [shared/core/banks.lsrk](shared/core/banks.lsrk) | 4,197 |
+| `Capture / Column` | [shared/core/versions.lsrk](shared/core/versions.lsrk) | 3,532 |
+| `Staged / Kind` | [shared/core/detached.lsrk](shared/core/detached.lsrk) | 3,359 |
+| `Fetch / Query / Holds` | [shared/core/fetch.lsrk](shared/core/fetch.lsrk) | 3,225 |
+| `Marks / ChangedPages` | [shared/core/effective.lsrk](shared/core/effective.lsrk) | 2,648 |
+| `Work / PresentWork` | [shared/core/meter.lsrk](shared/core/meter.lsrk) | 2,353 |
+
+## PreparedMap for game/core
+
+Vendor [shared/core/banks.lsrk](shared/core/banks.lsrk) beside the consumer. The [client](shared/core/banks_test.lsrk) shows both banks, the batch arena and the key pool. Use this implementation for concrete projected keys and values in place of the host maps behind index/prepared.lsrk. Do not also drive gs_prepared on this state.
+
+| Export | Use |
+|---|---|
+| GsMapKey | Sort by tag (u32), first and second (u64), canonical byte tail (start and length are u32), then member (u64). Use declaration order as the dependency tag and its payload as first and second. The scope index goes in member. For instances, first and second hold the scope tuple, then the canonical key bytes, then the component id. |
+| GsMapValue, GsMapEdit | A value carries a u64 slot and version. A row holds key, value and remove (0 for put, 1 for erase). Unit values use zeroes. Keep referenced payloads and immutable key bytes live through settlement of both banks. Never use a hash as the only identity. |
+| GsPreparedBanks, gs_banks_new, gs_banks_blank | Create an empty state, a fresh Arena[GsMapEdit] and a separate edit arena. The blank constructor zeroes all row fields. Never reuse one bank's cells with another state. |
+| gs_banks_reserve | Reserve triples of committed, spare and journal rows, subject to a caller limit. Existing offsets survive growth. |
+| gs_banks_batch, gs_banks_find | Edit an epoch in submission order. Invalid edits or capacity failure discard the editing epoch. The planned flag selects the spare only for the matching open epoch. Find returns an arena offset or u32 maximum. |
+| gs_banks_commit, gs_banks_abort, gs_banks_settle | Commit swaps bank roles without allocating. Abort leaves committed rows visible. Settle replays the journal or rebuilds after an abandoned edit or journal overflow. The state includes peak occupancy and cumulative replay work. |
+
+Both banks stay allocated. Enumerate committed rows at 3 × i + active for i below held. The spare uses 1 minus active and staged. Re-read offsets after each edit. A sorted array shifts rows on insertion. This is a concrete K implementation for ordered scalar projections and immutable byte keys. Other comparators and ownership of values stored by handle remain with their defining modules.
+
+## Capture and Column for game/core
+
+Vendor [shared/core/versions.lsrk](shared/core/versions.lsrk). The [client](shared/core/versions_test.lsrk) uses typed row and page arenas, a u32 link arena and two retained directories. Use the existing gs_capture_match on the registry and fallbacks before assigning a shared schema identity. The final two columns are generation and live state.
+
+* GsColumnValue stores presence, generation, two 64-bit payload words and a range of immutable bytes. gs_column_zero creates an absent value. Preserve the backing byte pool for every retained version. GsColumnPage stores a registered kind, column and page numbers, version, row extent and reference count.
+* gs_column_allocate reserves a disjoint 64 or 512 row extent and returns an arena id, or u32 maximum on failure. gs_column_write requires a single owner and advances its version. gs_column_run returns a GsColumnRun with the next contiguous local span. Resume at first plus count. Zero count ends the page. gs_version_equal compares live page identities and versions.
+* Initialize GsCaptureState with gs_capture_empty. Each allocated page contributes its first reference to a directory. Append ids in strictly increasing (column, page) order, set first and count, copy len, free and retired, then set held to one. gs_capture_pin duplicates a directory and rolls back its prefix on refusal. A zero held field means failure.
+* Pass a separately pinned candidate to gs_capture_restore. It preflights the schema, widths and both directories. It swaps the allocator and columns, advances the live revision, preserves its cumulative copies and returns the number of changed component page slots. A u64 maximum refuses before mutation. The displaced directory moves to candidate. Use gs_capture_release exactly once after the rest of the restore has installed, or to discard a detached candidate.
+
+The owner maintains unique extents, kind bindings, immutable directories and the lifetimes of referenced storage. Zero references retire a page. The arena retains its space until the owner releases it. A raw Rust allocation with arbitrary alignment or drop glue cannot be substituted for these value records.
+
+## Staged and Kind for game/core
+
+Vendor [shared/core/detached.lsrk](shared/core/detached.lsrk), [shared/core/versions.lsrk](shared/core/versions.lsrk) and [shared/kind.lsrk](shared/kind.lsrk) side by side. The [client](shared/core/detached_test.lsrk) stages the registered kind for an existing upcoming entity plan. The caller binds each registration to the codec that produced the save.
+
+* gs_stage_begin creates a GsDetached batch for one owner and entity count. Supply an empty Arena[GsStagedRow] and keep it private until rollback or installation.
+* gs_stage_scalar decodes one exact little-endian value. Tags 0 through 5 are unit, u8, bool, u32, u64 and an entity index and generation pair. Invalid input or trailing bytes yield an absent GsColumnValue. For compound codecs pass the typed result from game/data and its final cursor. An absent result or a cursor short of or past the input refuses staging.
+* gs_stage_put checks the saved registration, owner, ordinal, row and uniqueness before inserting in entity and column order. Supply the actual page at the given id. Populate the generation from the upcoming entity plan. Page coordinates come from the plan, independently of the ordinal.
+* gs_stage_install checks all versions, ownership and destination holes before publishing any values. Rejection keeps the journal open. Success installs rows, advances each touched page version once and clears the journal. gs_stage_rollback discards the journal without modifying the page arenas. Release any external handles the journal held when rolling back.
+
+The provider handles fixed projections and already decoded compound values. It does not define a game/data codec or a caller's destructor.
+
+## Fetch, Query and Holds for game/core
+
+Vendor [shared/core/fetch.lsrk](shared/core/fetch.lsrk) with [shared/core/versions.lsrk](shared/core/versions.lsrk). The [client](shared/core/fetch_test.lsrk) binds the selected page of each upstream query term, including fallback choices. Run once per page in the order planned by the query. Split runs where the selected backing changes.
+
+* Build GsFetchTerm values with gs_fetch_term using the id and version of each selected page. Use one Arena[GsFetchTerm] as the live hold stack per store. gs_fetch_empty returns a closed GsFetchScope.
+* gs_fetch_open reports data columns followed by filters into the observer loan, before acquisition. This follows Cursor::start even on a hold conflict. Invoke the registered observer on those ids in order. A read-only scope refuses writers. Writers also require private backing. Failure leaves the stack unchanged.
+* gs_fetch_run consumes the upstream membership mask and returns the next ascending GsFetchRun. Resume at start plus count. gs_fetch_find revalidates the live backing and returns a value arena index, or u32 maximum. Term and row are page-local. Keep the scope unique and never reuse a closed token or an arena offset after page replacement.
+* gs_fetch_close releases a scope in stack order. For a read visitor that can unwind, use gs_fetch_collect. It copies the selected typed values in row then term order, releases before calling out, and rolls back the result on failure. For a live mutable host visitor, attach gs_fetch_close to the host's scope guard before invoking user code. Never expose mutable references across a reallocation or allow a writer outside this hold stack.
+
+K cannot catch a foreign panic. The detached read path needs no foreign cleanup. Projection into caller-defined references and the guard for a live foreign callback belong to the host.
+
+## Marks and ChangedPages for game/core
+
+Vendor [shared/core/effective.lsrk](shared/core/effective.lsrk). The [client](shared/core/effective_test.lsrk) shows how to combine a sparse member list and two source columns. GsMarkWindow holds the two recent masks, start and prior cutoffs, restore floor and presence. Use gs_window_empty and fill the fields from the side for this word.
+
+* Call gs_visits_new once per scan. gs_marks_page charges GsMarkVisits.pages once per side examined when the column has newer marks, twice with ExcessMarkScan. For a qualifying side, call gs_marks_probe for each 64-row stamp loan. ProbeEveryMark forces the full scan. A newer restore floor returns the whole word without charging any row probes. The remaining cases charge the actual sparse or dense reads, following marks/words.lsrk.
+* gs_marks_sparse advances a one-word cursor over sorted absolute ids, counting each consumed id once. Use consecutive aligned word bases. gs_marks_merge unions primary and fallback changes and their current presence. Supply the current presence of both sides even when one side had no changes. GsEffectiveWord.changed includes removals, present holds the effective live subset and selected intersects with the membership word.
+* gs_marks_next consumes the selected bits in order. Set present_only for the live subset. The sentinel is 64. Each returned row increments hits. Add the word base to get the absolute index. Use the scan's page and row totals once in gs_meter_pass when metering a presentation.
+
+## Work and PresentWork for game/core
+
+Vendor [shared/core/meter.lsrk](shared/core/meter.lsrk). Its GsPresentWork is the public form of the frozen types.lsrk record used by base/present_work.lsrk. Import that name from only one module. The [client](shared/core/meter_test.lsrk) checks all 54 counter slots, all 77 fault tags, overflow and two stores in one arena.
+
+* gs_meter_open allocates a GsWorkBank in a caller-owned Arena[u64]. Counted 0 is an unmetered release, 1 enables development counters and 2 refuses a reservation. Each bank has its own mask, seed and range. Keep it with its store.
+* gs_meter_add and gs_meter_get take the Count tag from types.lsrk for slots 0 through 38, including pages copied, bytes copied and pages allocated at 18, 19 and 20. Slots 39 through 53 follow GsPresentWork field order. gs_meter_present returns the snapshot used by the presentation driver.
+* gs_meter_pass adds one scan's actual page and row probes to Count and PresentWork together, then the presentation's visited, copied, allocated, lookups and replayed deltas. Pass the search delta from the consumer's index and the replay delta from GsPreparedBanks. Charge each event once. Temporary list entries and candidate slots have different units from page copies and allocations. Overflow refuses the entire pass.
+* gs_meter_reset clears presentation counters or all counters. It preserves fault and permutation controls. gs_meter_fault, gs_meter_inject and gs_meter_permute implement the two-limb mask and ordering seed from base/work.lsrk. Privileged injection belongs only to the unsafe test boundary. Unmetered banks report zero and reject fault injection.

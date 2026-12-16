@@ -12,15 +12,23 @@ let separate = self.pending_replies.iter().map(|(_c, _)| {
     private as u8
 }).collect::<Vec<_>>();
 let mut keep = vec![0; queued.len() + replies.len() + cancelled.len()];
-assert!(crate::k::ai_retire(&queued, &replies, &separate, &cancelled, &mut keep).unwrap());
-let mut retained = keep.into_iter().map(|b| b != 0);
-self.work_queue.retain(|_| retained.next().unwrap());
-self.pending_replies.retain(|_| retained.next().unwrap());
-self.cancelled_queue.extend(cancelled.into_iter().filter(|_| retained.next().unwrap()));
+let mut slots=vec![0;2+queued.len()+replies.len()];
+let n=self.cancelled_queue.len();
+self.cancelled_queue.resize(n+cancelled.len(),0);
+let used=crate::k::ai_route(&queued,&replies,&separate,&cancelled,&mut keep,&mut slots,
+                           &mut self.cancelled_queue,u32::try_from(n).unwrap()).unwrap();
+self.cancelled_queue.truncate(usize::try_from(used).unwrap());
+fn transfer<T>(queue:&mut VecDeque<T>,slots:&[u32]) {
+    let mut handles:Vec<_>=queue.drain(..).map(Some).collect();
+    for &slot in slots {queue.push_back(handles[usize::try_from(slot).unwrap()].take().unwrap())}
+}
+let mid=2+usize::try_from(slots[0]).unwrap();
+transfer(&mut self.work_queue,&slots[2..mid]);
+transfer(&mut self.pending_replies,&slots[mid..mid+usize::try_from(slots[1]).unwrap()]);
 // @retry_replies
 if crate::k::ai_retry(!self.pending_replies.is_empty(),self.worker.is_some()).unwrap() {
     if let Err(error) = self.worker.as_ref().unwrap().deliver_pending(&mut self.pending_replies) {
-        self.error = format!("response delivery refused: {error:?}");
+        self.error = crate::session_k::diagnostic(8,error);
     }
 }
 // @exact_worker_carrier_poll
@@ -30,9 +38,11 @@ if let Some(ref worker) = s.worker {
     s.receive_requests(work, cancelled);
 }
 loop {
-    match crate::k::ai_poll(s.cancelled_queue.len() as u64,s.work_queue.len() as u64).unwrap() {
-        0 => return,
-        1 => abort(context, s.cancelled_queue.pop_front().unwrap()),
+    let mut ticket=[0];
+    let has=crate::k::ai_abort_next(&s.cancelled_queue,&mut s.abort_cursor,&mut ticket).unwrap();
+    match crate::k::ai_poll(u64::from(has),s.work_queue.len() as u64).unwrap() {
+        0 => {s.cancelled_queue.clear();s.abort_cursor=[0];return},
+        1 => abort(context,ticket[0]),
         2 => start(context, Box::into_raw(Box::new(s.work_queue.pop_front().unwrap())).cast()),
         _ => unreachable!(),
     }
@@ -123,7 +133,7 @@ s.output=match crate::k::ai_delivery(s.worker.is_some(),false,false).unwrap() {
         let result=s.worker.as_ref().unwrap().deliver_pending(&mut s.pending_replies);
         match crate::k::ai_delivery(true,true,result.is_ok()).unwrap() {
             2=>"Accepted".into(),
-            3=>{s.pending_replies.pop_back();format!("{:?}",result.unwrap_err())}
+            3=>{s.pending_replies.pop_back();crate::session_k::diagnostic(0,result.unwrap_err())}
             _=>unreachable!()
         }
     }

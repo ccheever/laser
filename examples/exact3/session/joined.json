@@ -8,7 +8,7 @@
     "jobs",
     "editing"
   ],
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "commands": [
     "$LASER test records.lsrk --json",
     "$LASER build records.lsrk --lean --release --target=wasm32 -o records.wasm",
@@ -313,15 +313,15 @@
   },
   "sha256": "726010bc167065a266599ee15547c665e0c5650ac9208a1009848406e6cf20b9",
   "native64": {
-    "approved": 3349,
-    "residual": 2257
+    "approved": 3352,
+    "residual": 2254
   },
   "wasm32": {
-    "approved": 3349,
-    "residual": 2257
+    "approved": 3352,
+    "residual": 2254
   },
   "artifacts": {
-    "libsession.a": 460792,
-    "session.wasm": 385625
+    "libsession.a": 460832,
+    "session.wasm": 385545
   }
 }

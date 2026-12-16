@@ -6,7 +6,8 @@ import struct
 
 from projection import projections
 from session import fixtures, private_names
-from run import LASER, OUT, run
+from laser_tests import laser_test
+from run import OUT
 
 
 def check(wire, combined):
@@ -44,12 +45,12 @@ def check(wire, combined):
             batches+=1
     path=OUT/"peers.lsrk"
     path.write_text("\n".join(source))
-    result=json.loads(run(LASER,"test",path,"--target=native64","--json",capture=True))
+    result=laser_test(path)
     assert result["ok"] and result["passed"]==batches+private+projection_batches and result["failed"]==0,result
     assert set(result["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     combined["calls"]={**counts,"batches":batches,"private_session_tests":private,
                        "projection_pairs":pairs,"projection_batches":projection_batches,"arms":result["arms"]}
-    combined["commands"].append("laser test peers.lsrk --target=native64 --json")
+    combined["commands"].append("laser test peers.lsrk --target=native64 --native-timeout-ms 3600000 --json")
     print("joined replay",combined["calls"],flush=True)
 
 

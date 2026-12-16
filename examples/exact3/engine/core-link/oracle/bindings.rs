@@ -18,6 +18,7 @@ impl Random {
     }
 }
 fn main() {
+    let mut challenged = 0;
     let mut p = contract::compile("component App:\n  view:\n    text \"hi\"\n").unwrap();
     let strings = [
         "",
@@ -142,6 +143,19 @@ fn main() {
                     p.code
                 );
                 assert!(cl_abi::CALLS.load(std::sync::atomic::Ordering::Relaxed) > before);
+                if matches!(
+                    $label,
+                    "plan_needs_tier2_text" | "plan_tier2_text_promotions" | "promotions_skipping"
+                ) {
+                    cl_abi::arm($label);
+                    let changed = $right;
+                    assert!(
+                        cl_abi::finish() && changed != want,
+                        "unused K reply {} case={i}",
+                        $label
+                    );
+                    challenged += 1;
+                }
                 checks += 1;
             }};
         }
@@ -158,13 +172,13 @@ fn main() {
             plan_needs_tier2_text
         );
         pair!(
-            "promotions",
+            "plan_tier2_text_promotions",
             r::plan_tier2_text_promotions(&p),
             k::plan_tier2_text_promotions(&p)
         );
         let excluded = if i % 2 == 0 { &empty } else { &skipped };
         pair!(
-            "skipping",
+            "promotions_skipping",
             r::tier2::promotions_skipping(&p, Some(excluded)),
             k::tier2::promotions_skipping(&p, Some(excluded))
         );
@@ -191,5 +205,6 @@ fn main() {
         active += usize::from(r::plan_uses_press_feedback(&p));
         plans += 1;
     }
-    println!("plans={plans} comparisons={checks} press_hits={active}");
+    assert_eq!(challenged, 3 * plans);
+    println!("tier_challenges={challenged} plans={plans} comparisons={checks} press_hits={active}");
 }

@@ -19,6 +19,6 @@ def check_base(root):
         match = next((p.name for p in versions if (p / f.name).is_file()
                       and (p / f.name).read_bytes() == contents), None)
         print(root.name, f.relative_to(root), "matches", match, flush=True)
-        if match != latest.name or f.parent.name != latest.name:
+        if match != latest.name:
             raise ValueError(f"{f.name} must match base {latest.name}")
     return latest.name

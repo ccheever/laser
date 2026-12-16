@@ -33,6 +33,8 @@ def rust_counts(log):
     return [int(n) for n in re.findall(r'test result: ok. (\d+) passed; 0 failed; 0 ignored;',log)]
 
 entries, routes = numbers("routes.log", r'(\d+) ABI entries, (\d+) runtime routes verified and Rust fallbacks rejected')
+flow, covered = numbers("routes.log", r'(\d+) result probes across (\d+) routes')
+assert covered == routes
 generated, invalid = numbers("generated.log", r'(\d+) generated cases per text entry, (\d+) invalid bytes')
 base = dict(re.findall(r'^(\S+) matches base snapshot (\d+)$', Path("base.log").read_text(), re.M))
 assert base and digest(os.environ["LASER"]) == Path("laser.sha256").read_text().strip()
@@ -61,6 +63,11 @@ with Path("mutations.tsv").open("w") as f:
     writer.writeheader()
     writer.writerows(records)
 
+from record import manifest
+os.environ["CS_AUDIT"] = str(Path.cwd())
+pins = {Path(n).stem:Path(n).with_suffix(".pin").read_text().strip() for n in sweep}
+assert all(re.fullmatch("[0-9a-f]{40}", p) for p in pins.values())
+manifest(pins.__getitem__)
 reference = sum(rust_counts(Path('harvest.log').read_text()))
 integrated = rust_counts(Path('integrated.log').read_text())
 assert sum(integrated)>reference>0
@@ -82,10 +89,11 @@ data = dict(
                 supplemental_schema_rows=len(lines)-len(Path("answers.tsv").read_bytes().splitlines())),
     mutations=dict(command="./check.sh (laser test negative.lsrk)", targeted_refused=faults,
                    negative_tests=negative,sweep_command="./check.sh sweep (kmutate --max 12 --seed 41)",
-                   sweep_refused=sweep,survived=0),
+                   sweep_pins=pins,sweep_refused=sweep,survived=0),
     integrated=dict(rung=3,command="./check.sh (cargo test --offline --locked -p contract-syntax -p contract-validate)",
                     layouts=layouts,step_kinds=kinds,panic_checks=probes,
                     abi_entries=entries,runtime_routes=routes,stock_fallbacks_rejected=routes,
+                    result_probes=flow,probed_routes=covered,
                     contract_syntax=reference,contract_validate=sum(integrated)-reference,
                     adapter_driver="CS_ROUTES=adapted.routes ./adapted > adapted.tsv && cmp answers.tsv adapted.tsv && python3 oracle/routes.py verify",
                     answers_sha256=digest("answers.tsv")))

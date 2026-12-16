@@ -24,7 +24,9 @@ for name in files:
         if r['result']=='refused':continue
         assert r['result']=='SURVIVED'
         seen.add((name,r['line'],r['was'],r['became']))
-assert equivalents==seen
+audit_equivalent=('grouped.lsrk','248','>','>=')
+assert 'role.len>3' in (src/'grouped.lsrk').read_text().splitlines()[247]
+assert equivalents==seen|{audit_equivalent}
 evidence['sampled_mutations']=dict(command='./check.sh mutate',basis='checked-in campaign ledger',seed=371,per_file=2,
     compiler_pins=sorted({r['compiler'] for r in rows}),implementation_files=len(files),sample=len(rows),refused=len(rows)-len(seen),
     equivalent=len(seen),ledger='oracle/mutations.tsv',reasons='mutation-survivors.tsv')
@@ -39,5 +41,7 @@ assert seen_ids==expected,('missing runtime calls',expected-seen_ids,'extra',see
 evidence['binding_traces']=traces
 evidence['live_fixtures']=dict(command='python3 -B oracle/live.py',**live)
 for op in (37,44):assert f'op {op} case ' in (work/f'survivor-{op}.log').read_text()
-evidence['regressions']=dict(command='./check.sh regressions',refused=[37,44])
+audit={'M3':6,'M5':9,'M8':10}
+for label,op in audit.items():assert f'op {op} case ' in (work/(label+'.log')).read_text()
+evidence['regressions']=dict(command='./check.sh regressions',refused=[37,44],audit_refused=audit,audit_equivalent=['M10'])
 report.write_text(json.dumps(evidence,indent=2)+'\n')
