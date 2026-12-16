@@ -261,3 +261,38 @@ pub fn test_trust_candidate() -> bool:
     r[19]=2
     if trust_candidate(key:,sig:,msg: m,answers: b"\x01",edit r:,edit dst: dst.as_mut_slice())!=99: return false
   return true
+
+// Field limbs built by hand. (2^255-1)+2^272 needs all three carry passes
+// and is 18+19*2^17 mod p; p+7 reduces to 7; a value whose top limb is
+// below 2^17-1 is already canonical; two values that differ only in the
+// top limb are not equal.
+pub fn test_trust_field_limbs() -> bool:
+  facets no_gc, fuel
+  var f: FixedArray[u64,405]=fixed_new()
+  for i in 0..<14:
+    f[i]=131071
+  f[14]=17179869184+131071
+  let _=trust_reduce(edit f:,at: 0)
+  if f[0]!=18 or f[1]!=19: return false
+  for i in 2..<15:
+    if f[i]!=0: return false
+  f[15]=131060
+  for i in 16..<30:
+    f[i]=131071
+  let _=trust_reduce(edit f:,at: 15)
+  if f[15]!=7: return false
+  for i in 16..<30:
+    if f[i]!=0: return false
+  f[30]=131060
+  for i in 31..<44:
+    f[i]=131071
+  f[44]=5
+  let _=trust_reduce(edit f:,at: 30)
+  if f[30]!=131060 or f[44]!=5: return false
+  for i in 31..<44:
+    if f[i]!=131071: return false
+  for i in 0..<15:
+    f[45+i]=f[30+i]
+  if not trust_fe_equal(f:,a: 30,b: 45): return false
+  f[59]=6
+  return not trust_fe_equal(f:,a: 30,b: 45)
