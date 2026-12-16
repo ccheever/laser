@@ -6,6 +6,7 @@ def literal(x):
 def tests(report):
     rows=P('oracle/vectors').read_text().splitlines()
     rows.extend(P('oracle/schedules').read_text().splitlines())
+    rows.extend(P('oracle/local-cases').read_text().splitlines())
     report['vectors']=len(rows)
     for i,line in enumerate(rows):
         kind,*args=line.split(' ')
@@ -23,6 +24,14 @@ def tests(report):
             yield collisions(i,args,expected)
             continue
         a=literal(args[0])
+        if kind=='local_case' and expected=='-':expected=''
+        if kind=='local_panic':
+            yield f"""pub fn test_web_output_{i}() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if web_output_replay_parts(script: {a}, edit dst: dst.as_mut_slice())!={-3-int(expected)}: return false
+	return web_local_delivery_check(script: {a}, edit dst: dst.as_mut_slice())=={-3-int(expected)}
+"""
+            continue
         if kind=='result':
             count,policy=map(int,args)
             prefix="""	var ends: FixedArray[u32,3]=fixed_new()
@@ -54,7 +63,7 @@ def tests(report):
             call=f'web_open_document(data: {literal(data)}, offsets: idx.as_slice(), flags: {flags}, scripts: 8'
         elif kind=='script':call=f'web_covering_script_if(needed: {args[0]}, tabs: {args[1]}'
         elif kind=='css':call=f'web_covering_css(tabs: {args[0]}'
-        elif kind=='local':call=f'web_local_delivery_check(script: {a}'
+        elif kind in ('local','local_case'):call=f'web_local_delivery_check(script: {a}'
         elif kind=='sha':call=f'web_output_revision(data: {a}'
         elif kind=='fold':call=f'web_output_folded(name: {a}'
         elif kind=='scheme':call=f'web_append_scheme(scheme: {a}'
@@ -62,6 +71,10 @@ def tests(report):
         elif kind=='html':call=f'web_delivery_attach_prepared(name: {a}, data: {literal(args[1])}'
         else: raise ValueError(kind)
         n=len(expected)//2
+        if kind in ('local','local_case'):
+            prefix=f"""	var small: FixedArray[u8,{max(1,n)}]=fixed_new()
+	if web_output_replay_parts(script: {a}, edit dst: small.as_mut_slice())!={n} or not small.as_slice().eq_at(0,{literal(expected)}): return false
+"""
         yield f'''pub fn test_web_output_{i}() -> bool:
 {prefix}	var dst: FixedArray[u8,{max(1,n)}]=fixed_new()
 	let n={call}, edit dst: dst.as_mut_slice())
