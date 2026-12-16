@@ -86,4 +86,24 @@ assert.equal(Buffer.from(k.memory.buffer,dst+28,18).toString(),'x.JsOn{}a/y.json
 walk(4,0,'','',2,0);
 walk(6,0,'a/b\\c','x',0);
 assert.equal(Buffer.from(k.memory.buffer,dst+20,4).toString(),'b\\cx');
+// Scalar offsets are u64 even on wasm32.
+function parts() {
+    const q=state+128;
+    new BigUint64Array(k.memory.buffer,q,6).fill(0n);
+    new Uint8Array(k.memory.buffer,src,2).set([98,97]);
+    const view=new DataView(k.memory.buffer);
+    [src,1,src+1,1,q,6].forEach((v,i)=>view.setUint32(frame+4*i,v,true));
+    assert.equal(k.laser_cli_fe_part(4294967295n,4294967296n,frame,ret),0);
+    assert.equal(new DataView(k.memory.buffer).getBigInt64(ret,true),4294967296n);
+    count++;
+    assert.equal(k.laser_cli_fe_prune(15n,frame,frame+8,ret),0);
+    assert.equal(new DataView(k.memory.buffer).getUint32(ret,true),2);
+    count++;
+    for (const op of [3n,2n,1n,4n,0n]) {
+        assert.equal(k.laser_cli_fe_order(2n,0,frame,frame+8,1,1,frame+16,ret),0);
+        assert.equal(new DataView(k.memory.buffer).getBigInt64(ret,true),op);
+        count++;
+    }
+}
+parts();
 console.log(count+' wasm comparisons');

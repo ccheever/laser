@@ -28,6 +28,10 @@ for (name,text) in [(".json","ignore"),("z.JSON","{}"),("nested0\\leaf\\Ω.json"
     std::fs::write(dir.join(std::ffi::OsStr::from_bytes(b"a\xff.json")),"ok").unwrap();
 }
 compare(&dir);
+let common="é".repeat(crate::fe::PART+3);
+std::fs::write(dir.join("nested0/leaf/extra.json"),common.clone()+"1").unwrap();
+std::fs::write(dir.join("nested0\\leaf\\extra.json"),common+"2").unwrap();
+compare(&dir);
 std::fs::write(dir.join("invalid.json"),[0xff]).unwrap();
 compare(&dir);
 std::fs::remove_dir_all(dir).unwrap();

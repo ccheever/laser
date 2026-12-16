@@ -20,7 +20,12 @@ def source(name):
         parts.append(pick('oracle/misuse.lsrk',['limits','bad_digest','entry_bounds','commit_guard']))
         group='export'
     else:
-        return Path(name+'.lsrk').read_text()+'\n'+parts[0]
+        writer=Path('writer.lsrk').read_text()
+        export=Path('export.lsrk').read_text()
+        return '\n'.join(['from "text.lsrk" import base_validate, base_compare',
+            writer[writer.index('fn cli_fe_eq('):writer.index('// Private packet')],
+            export[export.index('pub fn cli_fe_retained('):export.index('// Entries are')],
+            Path(name+'.lsrk').read_text(),parts[0]])
     tests='\n'.join(vectors.replay(Path.cwd(),lit,{},group))
     if name=='sort':
         tests=tests[tests.index('pub fn test_cli_fe_plan_fe_sources_'):]

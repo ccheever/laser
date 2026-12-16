@@ -1,0 +1,80 @@
+pub fn test_cli_fe_part_bounds() -> bool:
+	facets fuel
+	if cli_fe_part(at: 0, total: 0, text: b"")!=0: return false
+	if cli_fe_part(at: 1, total: 0, text: b"")!=-2: return false
+	if cli_fe_part(at: 0, total: 1, text: b"x")!=1: return false
+	if cli_fe_part(at: 0, total: 2, text: b"x")!=1: return false
+	if cli_fe_part(at: 0, total: 1, text: b"xy")!=-2: return false
+	if cli_fe_part(at: 0, total: 2, text: b"\xff")!=-2: return false
+	if cli_fe_part(at: 0xffffffff, total: 0x100000001, text: b"\xc3\xa9")!=0x100000001: return false
+	if cli_fe_part(at: 0x100000000, total: 0x100000001, text: b"y")!=0x100000001: return false
+	if cli_fe_part(at: 0x7ffffffffffffffe, total: 0x7fffffffffffffff, text: b"a")!=0x7fffffffffffffff: return false
+	return cli_fe_part(at: 0, total: 0x8000000000000000, text: b"") == -2
+
+pub fn test_cli_fe_pin_rank() -> bool:
+	if cli_fe_prune(rank: 0, name: b"a", pin: b"a")!=0: return false
+	if cli_fe_prune(rank: 14, name: b"a", pin: b"ab")!=1: return false
+	if cli_fe_prune(rank: 15, name: b"ab", pin: b"a")!=2: return false
+	if cli_fe_prune(rank: 0x100000000, name: b"a", pin: b"a")!=0: return false
+	return cli_fe_prune(rank: 0x100000000, name: b"a", pin: b"b")==2
+
+pub fn test_cli_fe_order_windows() -> bool:
+	facets fuel
+	var q: FixedArray[u64,6]=fixed_new()
+	if cli_fe_order(n: 2, descending: false, a: b"", b: b"", end_a: true, end_b: true, edit q: q.as_mut_slice().take_mut(5))!=-2: return false
+	if cli_fe_order(n: 0x8000000000000000, descending: false, a: b"", b: b"", end_a: true, end_b: true, edit q: q.as_mut_slice())!=-2: return false
+	if cli_fe_order(n: 2, descending: false, a: b"", b: b"", end_a: true, end_b: true, edit q: q.as_mut_slice())!=3: return false
+	if q[0]!=1 or q[1]!=0 or q[2]!=0 or q[3]!=1 or q[4]!=0 or q[5]!=0: return false
+	if cli_fe_order(n: 2, descending: false, a: b"", b: b"", end_a: false, end_b: false, edit q: q.as_mut_slice())!=-2: return false
+	if cli_fe_order(n: 2, descending: false, a: b"a", b: b"a", end_a: true, end_b: true, edit q: q.as_mut_slice())!=3 or q[4]!=1: return false
+	q[5]=0xffffffff
+	if cli_fe_order(n: 2, descending: false, a: b"xy", b: b"xy", end_a: false, end_b: false, edit q: q.as_mut_slice())!=3 or q[5]!=0x100000001: return false
+	q[5]=0x7ffffffffffffffe
+	if cli_fe_order(n: 2, descending: false, a: b"x", b: b"x", end_a: false, end_b: false, edit q: q.as_mut_slice())!=3: return false
+	if cli_fe_order(n: 2, descending: false, a: b"x", b: b"x", end_a: false, end_b: false, edit q: q.as_mut_slice())!=-2: return false
+	if cli_fe_order(n: 2, descending: false, a: b"x", b: b"x", end_a: false, end_b: true, edit q: q.as_mut_slice())!=2: return false
+	if q[2]!=0 or q[3]!=2 or q[4]!=0 or q[5]!=0: return false
+	if cli_fe_order(n: 2, descending: false, a: b"x", b: b"", end_a: true, end_b: true, edit q: q.as_mut_slice())!=1: return false
+	if cli_fe_order(n: 2, descending: false, a: b"", b: b"", end_a: true, end_b: true, edit q: q.as_mut_slice())!=4: return false
+	if q[0]!=2 or q[1]!=0 or q[2]!=0 or q[3]!=2: return false
+	return cli_fe_order(n: 2, descending: false, a: b"", b: b"", end_a: true, end_b: true, edit q: q.as_mut_slice())==0
+
+pub fn test_cli_fe_order_ranges() -> bool:
+	facets fuel
+	var q: FixedArray[u64,6]=fixed_new()
+	if cli_fe_order(n: 0x7fffffffffffffff, descending: true, a: b"", b: b"", end_a: true, end_b: true, edit q: q.as_mut_slice())!=3: return false
+	if cli_fe_order(n: 1, descending: true, a: b"", b: b"", end_a: true, end_b: true, edit q: q.as_mut_slice())!=0: return false
+	q[1]=2
+	if cli_fe_order(n: 2, descending: true, a: b"", b: b"", end_a: true, end_b: true, edit q: q.as_mut_slice())!=-2: return false
+	q[1]=0
+	q[4]=2
+	if cli_fe_order(n: 2, descending: true, a: b"", b: b"", end_a: true, end_b: true, edit q: q.as_mut_slice())!=-2: return false
+	q[4]=0
+	q[2]=2
+	if cli_fe_order(n: 2, descending: true, a: b"", b: b"", end_a: true, end_b: true, edit q: q.as_mut_slice())!=-2: return false
+	q[2]=0
+	q[3]=0
+	if cli_fe_order(n: 2, descending: true, a: b"", b: b"", end_a: true, end_b: true, edit q: q.as_mut_slice())!=-2: return false
+	q[3]=3
+	if cli_fe_order(n: 2, descending: true, a: b"", b: b"", end_a: true, end_b: true, edit q: q.as_mut_slice())!=-2: return false
+	q[3]=1
+	if cli_fe_order(n: 3, descending: true, a: b"x", b: b"x", end_a: true, end_b: false, edit q: q.as_mut_slice())!=2: return false
+	if cli_fe_order(n: 3, descending: true, a: b"x", b: b"", end_a: true, end_b: true, edit q: q.as_mut_slice())!=1: return false
+	if cli_fe_order(n: 3, descending: true, a: b"", b: b"", end_a: true, end_b: true, edit q: q.as_mut_slice())!=3: return false
+	if q[1]!=2 or q[2]!=2 or q[3]!=3: return false
+	q[2]=1
+	if cli_fe_order(n: 3, descending: true, a: b"", b: b"", end_a: true, end_b: true, edit q: q.as_mut_slice())!=-2: return false
+	q[2]=2
+	if cli_fe_order(n: 3, descending: true, a: b"", b: b"", end_a: true, end_b: true, edit q: q.as_mut_slice())!=1: return false
+	if cli_fe_order(n: 3, descending: true, a: b"", b: b"", end_a: true, end_b: true, edit q: q.as_mut_slice())!=4: return false
+	if cli_fe_order(n: 3, descending: true, a: b"b", b: b"a", end_a: true, end_b: true, edit q: q.as_mut_slice())!=1: return false
+	if cli_fe_order(n: 3, descending: true, a: b"a", b: b"b", end_a: true, end_b: true, edit q: q.as_mut_slice())!=2: return false
+	if cli_fe_order(n: 3, descending: true, a: b"a", b: b"", end_a: true, end_b: true, edit q: q.as_mut_slice())!=1: return false
+	if cli_fe_order(n: 3, descending: true, a: b"", b: b"", end_a: true, end_b: true, edit q: q.as_mut_slice())!=4: return false
+	if cli_fe_order(n: 3, descending: true, a: b"", b: b"", end_a: true, end_b: true, edit q: q.as_mut_slice())!=0: return false
+	q[0]=1
+	q[3]=1
+	q[4]=1
+	if cli_fe_order(n: 2, descending: false, a: b"a", b: b"a", end_a: true, end_b: true, edit q: q.as_mut_slice())!=1: return false
+	if cli_fe_order(n: 2, descending: false, a: b"", b: b"", end_a: true, end_b: true, edit q: q.as_mut_slice())!=2: return false
+	return q[2]==1 and q[3]==2
