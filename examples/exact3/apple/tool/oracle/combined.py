@@ -315,7 +315,8 @@ def main():
     try:
         results["records"] = records.verify(WORK / "records")
         print("Cross-module record checks", results["records"], flush=True)
-        results["shared_interfaces"] = shared_checks.all_checks()
+        previous = os.environ.get("AT_PREVIOUS_TARGETS", "") if mode == ["targets"] else None
+        results["shared_interfaces"] = shared_checks.all_checks(previous)
         results["recipe_vectors"] = batch_probe.verify()
         results["entry_vectors"] = entry_probe.verify(compare=mode not in (["build"], ["targets"]))
         results["world_lock_vectors"] = world_lock_probe.verify(compare=mode not in (["build"], ["targets"]))

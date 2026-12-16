@@ -501,3 +501,22 @@ builds remain documented in the lane blocker log and report.
 ## Verifying the Update 7 package change
 
 The 376-source rerun used the package writer’s current verification entry point. It cleared the package failure from the 371-source run. The Swift line ceiling still fails in the reference tree and in the linked tree. After the combined build returned, I checked the joined source digest and reused its library with a fresh Rust copy for the seven linked selections and field probes. All 169 tests and 111 refusal checks passed. Keeping these results separate from the combined exit prevents the reference failure from being masked.
+
+## Rechecking unchanged interface reports
+
+The 391-source targets run spent about 139 seconds on the native stage of
+48 interface suites. The suites run independently with an explicit list
+of input files. I separated that list from the driver so a newly added
+suite does not change how an earlier one is tested. An optional earlier
+targets directory supplies reports only for unchanged native suites.
+The key covers the full K input map, toolchain, checker implementation,
+host and relevant settings. The previous targets run must have succeeded.
+Recheck the exact native report including the three arms. Reject changed
+bytes, invalid entries and mismatched counts. Always rebuild and run every
+Wasm suite and rebuild both joined targets. No evidence for a new suite
+comes from this path. The default build and mutation commands remain fresh.
+
+The nine native report and reuse tests pass, including changed sources,
+changed pin, changed SDK, tampering, missing arms, wrong file, mismatched
+counts and an unsuccessful prior join. Run them from `oracle/` with
+`python3 -B -m unittest native_reuse_tests native_report_tests`.

@@ -1201,3 +1201,17 @@ Published `catalogue_inputs::load_from(resolve)` for the same 1,487-line catalog
 ## Snapshot watch requests
 
 Published `catalogue_inputs::watch(path)` for the same 1,487-line catalogue_inputs.rs row. 1 case per target, 57 mutations refused. The combined `./check.sh targets` joined 391 files on native and wasm32, with 14018 Lean approvals and 7878 residuals on each. Five joined Wasm calls passed. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
+
+## Catalogue input handoff and incremental checks
+
+All listed catalogue_inputs interfaces are now available. Use the adoption
+instructions under `catalogue_inputs` in `LEAD-NOTES.md`. The 1,487 lines
+are one waiting source row. Publishing overlapping interfaces adds no
+completed lines. At 391 joined sources the ledger has 38 published, 19
+adopted and 52 open entries. The repository check passed 22 of 22.
+
+For subsequent local targets runs, `native_reused` identifies unchanged
+standalone suites whose earlier three-arm native reports passed validation
+again. Each newly published suite runs fresh on both targets. The Wasm
+suites, vector and record checks, and joined native and Wasm builds always
+run anew. Nine checks of the native report handling passed.
