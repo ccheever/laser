@@ -186,3 +186,93 @@ The linked CLI was checked for live K symbols and driven through a
 shared-declaration lookup, selection of the second use, inspection,
 provenance, two style reads, a stable checkpoint, deselection and refusal.
 Passing that path cannot compensate for unported bodies or failing tests.
+
+## Second pass on compiler 3214567e
+
+The unchanged baseline ran before editing. All 192 cases passed on the
+three native and interpreter arms and on Wasm. The earlier integration
+gate exited 1 on the same sixteen package failures as stock. The updated
+gate compares failure names, totals and exit kinds for each invocation.
+It checks that replacing a failure name without changing the counts is
+detected. A compiler error or an empty run cannot establish agreement.
+
+The largest two files are command tests. The host suite includes a binary
+snapshot test that never issues an inspection. Four ignored interface cases
+require a real web publication. The two build explanation files test CLI
+and standalone dispatch. The port can check both binaries on all those
+inputs without claiming an inspection result for every case.
+
+The largest source change removed Rust's DevelopmentTable reader, nodes_at,
+candidate iterator and per-node calls from the live adapter. Contract's K
+reader validates XST v1 against the plan digest, publishes an ordered index
+and materializes CliDevelopmentEntry records. The position query preserves
+every narrowest hit. The mounted query checks the published revision and
+optional component use, then folds matching node locations in K. Repeating
+a lookup borrows a fresh envelope. A failed lookup publishes no offsets.
+The adapter still gets plan bytes, the XST envelope and component owners
+from the Rust compiler. In particular, mapping public names and looking
+up design bindings in SourceMap::json remain Rust.
+
+A standalone ABI build imports SesInspection and SesInspectMount from
+inspect_model.lsrk. The shared session still owns SesSubject. A transport
+update replaced the public checkpoint reader with an owner method.
+Inspection borrows the confirmed bytes and uses the transport copy helper.
+The byte-for-byte transport source is under vendor/transport. The
+standalone staging code selects its copy function. The merged module
+supplies it directly. The Contract development rows required private
+visibility for three Wasm functions. The staging check ensures the bodies
+are exactly those of the vendored provider.
+
+Selection delegates identity validation to the K host functions. A packed
+split point preserves the distinction between a missing and an empty
+test ID. The native generator adds negative zero, both infinities, NaN
+and the least positive subnormal on each coordinate. The two finite
+coordinates are compared by bits. There is no f32 min or max here.
+Signed casts in the Studio option projection follow Rust's casts.
+The moved selectors have no arithmetic controlled by overflow-checks.
+
+The style adapter walks borrowed enum references without recursion. A K
+arena schedules token link reads after each nested binding, so an earlier
+bad source still wins. The independent Rust trace renderer checks the
+complete resulting text. Serialization of the typed inputs remains Rust.
+K formats ordered compact JSON loans for Studio and provenance. The pretty
+writer assumes compact serialized input, preserves field order and quoted
+punctuation, and is not a general JSON validator. The CLI still uses serde
+to turn the scenario file into typed inputs and typed replies into bytes.
+
+## Current evidence
+
+* Standalone verification on each target approved 1,745 sites and left
+  843 residual. The ten-group provider check approved 5,129 and left
+  3,128 on each target. Both ran 198 inspection cases on native release,
+  ASan and UBSan, Pilot and Wasm. The larger production assembly at
+  aa4e82d684 stops at origin/policy.lsrk line 44 where the new transport
+  root scan needs a mutable state. The renderer and full assembly are
+  separate checks.
+* The native differential used 92 position observations, 119 linked
+  observations and 16 schema names. It compared a million generated
+  cases for each address parser, each of two development-table queries,
+  property admission, trace rendering and ordered JSON formatting,
+  plus 1,000,010 target queries. The two table queries share each input.
+  The join oracle extracts the pinned Rust body with a projection of the
+  plan and map. It also calls Contract's actual Rust table reader.
+* Seven fixed K faults and seven missing generated bindings were caught.
+  The five edited implementation files had 27 refusals and three
+  equivalent changes out of 30 samples. See mutation-survivors.tsv.
+  The first sweep missed a change to the optional revision check and
+  another to a quoted JSON delimiter. New cases caught both. The
+  other two files retain their historical six samples each. Their input
+  hashes differ after the vendor change and they are excluded from
+  the current sample count.
+* On the refreshed nine pairs of 460,000 position calls the median
+  was 10,409,750 ns for Rust and 21,531,167 ns for K. Both peaked at
+  1,703,936 RSS bytes. The machines are shared and the timings describe
+  only this boundary.
+
+The entry-control builder takes the staged adapter's own Rust functions,
+compiles a variant with the stock body and a variant that calls the K
+adapter then discards its result for each one. Helpers behind text
+and studio are covered through those callers. The digest comparison
+detects unreviewed body changes even for an identical Rust answer.
+It does not prove every conditional branch ran through the live CLI.
+The separate generated binding omissions are executable runtime checks.
