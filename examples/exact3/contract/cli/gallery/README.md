@@ -69,7 +69,7 @@ An identical failing baseline still precludes rung 3.
 ./check.sh bench
 ```
 
-The oracle has 1,638 lines of Python, Rust and include files outside
+The oracle has 1,649 lines of Python, Rust and include files outside
 the adapter, plus 630 in the adapter directory. Counts exclude vectors,
 fixtures, the shell launcher, shared harness files and generated bindings.
 All are scaffolding. The adapter modifies a separate scratch tree only.
@@ -94,3 +94,9 @@ isolated cell. Return an owned string, a Boolean, an owned path and an
 ordered request log plus refusal bitmap respectively. Compare 11 pairs
 as above, using Rust repeats to detect host noise. The retry comparison
 excludes the external compiler. Record these as section baselines only.
+
+The visual observation target runs the original nine tests with a
+recording module for Rust compile calls. Accepted rows record acceptance.
+Rejected rows retain the ID, line and diagnostic text. The original
+assertions still check baked styles and capabilities. These inputs await
+the driver and are excluded from K test counts.

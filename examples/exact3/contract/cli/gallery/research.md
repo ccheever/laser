@@ -241,3 +241,12 @@ cost, and no performance conclusion relies on it. Allocation requests
 exclude stack and memory retained by the external compiler. Neither
 standalone script timings nor debug test durations establish integrated
 release performance.
+
+[observed] The final group command passed. The joined helpers rejected
+all 27 edits including the two final-spelling changes. Across 11 local
+files the sweep rejected 372 of 387 changes with no timeouts and 15
+entries in the [equivalence ledger](mutation-survivors.tsv). Direct
+verification of nine modules approved 312 of 626 sites. Runtime checks
+remain at the other 314. Each of 284 K tests passed on optimized native,
+checked native, Pilot and Wasm. The [focused result](oracle/focused.json)
+keeps the test names and counts observed at the scope call.
