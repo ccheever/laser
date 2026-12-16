@@ -113,12 +113,12 @@ export RUST_TREE="$LANE_ROOT/rust"
 python3 -B oracle/ratios.py "$CARGO_TARGET_DIR/core-data-oracle"
 ```
 
-- `./check.sh build` verifies and builds all three release libraries from
+- `./check.sh build` verifies and builds the three release libraries and the shared client from
   committed K alone. It does not require a Rust tree or lane variables.
 - `./check.sh` compares regenerated outputs to the committed vectors,
-  checks all three libraries, runs the three test arms, seeded mutations,
+  checks these libraries and the standalone imports, runs the three test arms, seeded mutations,
   portable and full Wasm replay and Rust integration, and writes evidence.json.
-- `./check.sh bench` writes the two paired CSVs. The `all` mode runs
+- `./check.sh bench` writes three paired CSVs. The `all` mode runs
   benchmarks and checks in one copy. All modes write generated outputs
   under `$CARGO_TARGET_DIR/core-data-oracle`. The `refresh` mode stages
   regenerated vectors there for comparison. Copy desired results into
@@ -138,6 +138,11 @@ present the runner verifies each base file against the latest snapshot
 and compares other K dependencies to upstream. A standalone export
 uses the committed base digest manifest.
 
+The shared client imports core_data.lsrk as a sibling. The check
+regenerates its Rust fixture, compares it with the committed test,
+runs that importer in three arms and Wasm and runs the fixture again
+through the existing K decoder and viewport operations. The shared
+benchmark stages a second importer beside a byte copy of that module.
 The directory owner imports its shared types directly. The Book owner joins the Core evaluator's UTF-8 decoder declarations,
 types, due, tickets, charges and owner separately. On Darwin native tests
 use the compiler and linker selected by xcrun. The SDK linker avoids
@@ -199,7 +204,10 @@ oracle/audit.txt for the fixed observations required of both builds.
 
 ## Mutation audit
 
-The check seeds 84 permanent edits from oracle/mutations.tsv. The
+The check seeds 84 permanent edits from oracle/mutations.tsv and 12
+from oracle/shared_edits.tsv. Only the single-module Wasm edits drop
+the shared implementation’s public function visibility. A Wasm ABI
+cannot expose an arena. The untouched importer tests retain it. The
 unchanged replay runs under Pilot, sanitized native, optimized native
 and Wasm. For the edits, seeded.py copies only the changed function
 and its callers under distinct names. Each batch of 21 edits shares
@@ -226,18 +234,23 @@ The fast stage compares the file's fixed cases under Wasm. The full
 command uses the dependency closure of the tests and runs all three
 arms. Book and Directory have separate binding probes in owner_probe.py
 and directory_probe.py. Break a stalled clock loop with the CPU limit
-in focus.py. The four fresh samples cover cancellations, transitions,
-kept and modules. See [pins](oracle/mutation-pins.tsv), the raw tables
-in oracle/mutations/ and [replay](oracle/mutation-replay.tsv). The raw
-tool output omits column numbers. Replay tests every matching occurrence,
-including both greater-than operators on kept.lsrk line 132.
+in focus.py. The first four 40-edit samples cover cancellations,
+transitions, kept and modules. The fifth covers the shared data module.
+To reproduce the fifth sample, use the same kmutate command with
+f=shared/core_data.lsrk, the output name core_data.tsv and these runners.
 
-Of 160 new edits, 146 were refused immediately. The 14 survivors gave
-15 token positions. Seven positions failed new cases, eight preserve
-the observable answer. The 31 retained files keep their original pins,
-including two declaration-only files with zero edits. All 35 samples
-together contain 392 edits, 369 immediate refusals, 12 failed positions
-on replay and 12 equivalent positions. [Equivalences](mutation-survivors.tsv)
+```sh
+fast='. "$LANE_ROOT/lane-env.sh" && python3 -B oracle/shared_probe.py fast'
+run='. "$LANE_ROOT/lane-env.sh" && python3 -B oracle/shared_probe.py'
+```
+
+See [pins](oracle/mutation-pins.tsv), the raw tables in oracle/mutations/
+and [replay](oracle/mutation-replay.tsv). The raw tool output omits
+columns. The six new survivors expanded into 13 operator positions.
+Eleven failed the added tests and two still refuse the same inputs.
+Across the 36 samples, including two declaration-only files, 403 of
+432 edits were refused immediately. Replaying the ambiguous survivors
+gave 23 failed and 14 equivalent positions. [Equivalences](mutation-survivors.tsv)
 also includes the independent NM11 poll change outside those totals.
 
 The [manifest](oracle/sweep-hashes.json) records the results, compiler
@@ -250,10 +263,10 @@ vectors, replay and equivalences, record the inventory with
 
 ## Inventory
 
-There are 3,982 lines in 35 local implementation and shared type files.
-The 178 vendored K files are separate. Scaffolding includes 2,815 Rust,
-1,034 Python and 40 JavaScript lines directly in oracle/, plus 1,289 Rust
+There are 4,381 lines in 36 local implementation and shared type files.
+The 178 vendored K files are separate. Scaffolding includes 2,984 Rust,
+1,161 Python and 40 JavaScript lines directly in oracle/, plus 1,289 Rust
 and 753 Python lines under oracle/adapter/. The 12-line shell driver,
-4,405 K test and helper lines (including 1,890 generated public vector
+4,759 K test and helper lines (including 1,892 generated public vector
 lines), 96 private trace lines and 38 audit observations earn no port
 credit. Counts use wc -l and exclude generated bindings.

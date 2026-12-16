@@ -4,7 +4,7 @@
 **Status:** Draft
 **Systems:** Exact3, Language, Interop
 **Author:** Codex
-**Date:** 2026-12-15
+**Date:** 2026-12-16
 
 [confirmed] The lane brief limits the experiment to the crate directory,
 excludes independent review, and keeps production Rust in place. Astra 6.3,
@@ -12,7 +12,7 @@ Fable and Neon seats remain open.
 
 The sections through Snapshots and cache bytes are a chronological
 record of experiments. They include superseded interfaces, failures and
-intermediate counts. For the current results see Third audit and retained terminal samples
+intermediate counts. For the current results see Shared boot data
 at the end of this file. Earlier tables are historical.
 
 ## Timing rule
@@ -1003,3 +1003,100 @@ and an integrated comparison before adoption. A crossing interval
 leaves the result open. Compare logical retained bytes and process
 high-water memory separately. The consumer experiment cannot establish
 the cost of a whole mounted engine.
+
+### Ownership and syntax
+
+[observed] The new [module](shared/core_data.lsrk) is independent of
+the joined implementation. A descriptor holds one generation and
+zero-based arena spans. A typed facts copy can change its delivery
+metadata, locale, window, activities and surfaces without mutating
+the previous version. Surface updates copy the sorted descriptors.
+A sealed image owns the resource names, keys, canonical Value bytes
+and trimmed validators. Selection checks account, name and key.
+Boot refuses foreign generations and unfinished images. A nonzero
+environment selects Core's sample. Without a new environment, resize
+keeps that handle. An accepted exclusive resize overwrites 34 words.
+A speculative resize appends 136 bytes to keep the old loan usable.
+
+[observed] The defaults require 16 text bytes. Each interpreted string
+adds eight descriptor bytes and its content when appending at the tail.
+A branched update copies prior descriptors as needed. Each retained
+surface version costs 16 bytes per live name plus newly saved bytes.
+The table fixture holds 52 bytes of account, name, key, value and
+validators plus a 40-byte entry. Adding the default facts and a viewport
+brings live arena data to 244 bytes before allocator capacity, arena
+headers and mounted descriptors. Rejected individual writes rewind
+their own suffix. The caller must rewind a larger discarded draft
+when it owns that suffix exclusively. Accepted append-only changes
+accumulate until the owner releases the arenas. An owner number cannot
+prove the caller paired the right arenas with a descriptor.
+
+[observed] Direct imports support nested records. The importer needed
+CdDataSpan and the delivery record even where signatures alone used
+them. Importing an unused surface type failed the hygiene check.
+[The example](shared/core_data_test.lsrk) contains the complete import
+list. The Wasm mutation builder initially rejected exported arena
+arguments. The synthetic single-file runner now internalizes helpers,
+while the unmodified public module is imported and exercised separately.
+Named private operations and checked arena indices suffice for these
+consumers. The remaining live Rust interfaces still motivate the
+existing [owner](owner-borrows.rfc.md) and
+[operation](operation-borrows.rfc.md) proposals. This section proposes
+no additional language change. The lane excludes independent agents,
+reviewers and network commands. Astra 6.3, Fable and Neon remain open.
+
+### Consumer checks
+
+[observed] The Rust executable builds an account-scoped image from
+a declared resource with negative zero and padded ETag. It decodes
+the bytes through the unmodified crate. The importing K test checks
+the exact bytes, trimmed fields and Rust defaults. A second replay
+feeds that same fixture through cd_decode_for_account, the new table,
+boot and the existing viewport functions. Five importing tests and
+one linked replay passed on Pilot, optimized native and sanitized
+native. All five importing tests passed on Wasm. The new permanent
+set refused 12 edits. Of 40 sampled faults, 34 failed immediately.
+The six ambiguous survivors covered 13 token positions. Eleven failed
+the added tests. The two stricter minimum lengths at the name and
+value prefixes can only affect inputs already refused for a missing
+key or empty value. See [the replay](oracle/mutation-replay.tsv).
+
+[observed] Two supplementary scratch checks used unchanged files from
+6af607bf61. One imported core-plan/types.lsrk and shared/{state_types,
+mounted_state}.lsrk alongside core_data.lsrk. It stored a mounted data
+row in an arena indexed by CpState.data, looked up the seed, rejected
+one resize, accepted the next and dropped the mounted state. The
+other substituted core-engine's vendored kept.lsrk and image.lsrk
+in the linked replay. Both passed all three arms. These checks were
+local compatibility probes. They neither change the dependent trees
+nor count as their unmodified Rust suites.
+
+### Paired costs and limits
+
+[observed] The archived [shared.csv](oracle/shared.csv) contains 15
+paired rounds per workload. The first measures 20,000 create, match
+and release operations per round. The second measures 500 mounts each
+with 256 commits. Both use one generated binding call per owner.
+The 95% ranges below use oracle/ratios.py. Ratios above one mean
+that K took longer.
+
+| Workload | K / Rust spans | K / Rust public types | Rust spans repeat / first |
+| --- | --- | --- | --- |
+| Construct and match once | 1.876 [1.847, 2.121] | 2.420 [2.379, 2.603] | 1.002 [0.998, 1.005] |
+| Mounted lookup and resize | 10.529 [9.470, 12.146] | 10.948 [9.927, 11.630] | 1.060 [1.007, 1.280] |
+
+[inferred] The measurements do not support adoption. The Rust span
+model uses Vec and binary search over a single validated row. The
+public-type path constructs the real KeptImage and HostFacts and
+looks up the BTreeMap directly. Both Rust paths use a flat sample
+copy. Neither calls the Plan-dependent entry_by_key, decodes wire
+data or drives a whole Core turn. All paths consume the same key and
+observe the sign byte, first sample word, environment and locale.
+The Rust compiler can eliminate unobserved copies and hoist repeated
+work. Rust also has no external binding call and no generation or
+arena budget machinery in this model. The ratios cannot separate those
+costs or predict larger tables. A separate integrated profiling pass
+should first vary hit rate, key position and all observed viewport
+words, then isolate byte comparisons from copying and allocation.
+The open Rust ownership and transaction dependencies still prevent
+a full integrated timing.
