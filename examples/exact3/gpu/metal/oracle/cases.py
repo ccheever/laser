@@ -56,7 +56,7 @@ def capture(work, tree, cargo, run, mixed):
 def build_device(work, run):
     # The device provider publishes a single-file graph. Copy its production
     # order, exposing only the three existing functions used by this replay.
-    parts = ("vendor/base/003/checksum vendor/base/003/radix schema types lifecycle pacing "
+    parts = ("vendor/base/007/checksum vendor/base/007/radix schema types lifecycle pacing "
              "shader wire table commands bindings compute render errors validate recorder view "
              "javascript frames").split()
     source = "\n".join(Path("vendor/device", name+".lsrk").read_text() for name in parts)

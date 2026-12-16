@@ -3,9 +3,12 @@
 Reports is done. Archive, validation and native contain integrated K and
 have remaining Rust owners. Their [archive](archive/BLOCKERS.md),
 [validation](validation/BLOCKERS.md) and [native](native/BLOCKERS.md)
-notes give file-level reproducers. The manifest permits a lead to take
-an open group only when every prerequisite is done. The remaining seven
-groups keep their published state.
+notes give file-level reproducers. Pacing is the current lead group. The coordinator can staff every
+other unfinished group against the frozen interfaces. The list below
+describes remaining dependencies for completion. It does not prevent
+work on a group. Device now supplies typed command writers, descriptor
+rows, handles and shader keys. The read-side transaction and native
+payloads are still outstanding.
 
 ## Reproduce the dependency boundary
 
@@ -53,8 +56,6 @@ metal_reference() {
 | queue | transfers | `metal_reference --lib fourth_frame_refuses_without_publishing_until_completion_is_observed` | Flight publication, reply ordering, retirement and recovery |
 | executor | queue, pacing | `metal_reference --test m3_m4 m4_background_loss_recovers_onto_the_same_paced_layer` | Binding handoff, link teardown, replacement device and recovered registration |
 
-See [NEEDS.md](NEEDS.md) for the exact external type loans. The device
-and manifest copies provide word-oriented operations and a serialized
-entry point. Neither gives the live Rust transaction or the persistent
+See [NEEDS.md](NEEDS.md) for the exact external type loans. The device writer and manifest entry point are now available. Neither gives the live Rust transaction or the persistent
 native descriptor graph to the Metal adapter. The existing interface and
 group checks remain usable for the implemented subsets.

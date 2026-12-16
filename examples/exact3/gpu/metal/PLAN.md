@@ -15,10 +15,15 @@ New public records live in [shared/](shared/) and have one declaration
 site per type as listed in [EXPORTS.md](EXPORTS.md). Stage it unchanged beside a consumer in scratch and use
 `from "shared.lsrk" import GmCalibration`. The cross-module check constructs each of the 50 frozen records, sends
 it by value through another module and verifies all 261 fields on return.
-It passed with 2f0700f0 on all three builds. Direct imports are the normal
+It passed with 2f0700f0 and 3214567e on all three builds. Direct imports are the normal
 build. No record here needs to be redeclared or textually joined. Use
 explicit edit arguments for mutations and requires for loan bounds.
 Keep the host ABI on fixed-width values and call-local loans.
+
+Stage handle.lsrk, shader_key.lsrk and command.lsrk from
+vendor/device/shared as siblings for typed device consumers. Use the
+device declarations directly. Only the full device wire replay and the
+private digest compressor need their provider source joined in scratch.
 
 List production paths in each group's join.txt in dependency order.
 Stage unique module names, shared.lsrk once, and the necessary unchanged

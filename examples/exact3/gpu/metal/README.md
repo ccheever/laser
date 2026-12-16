@@ -117,7 +117,7 @@ CARGO_TARGET_DIR, K_PIN, EXACT3_PIN and RUST_TREE set. RUST_TREE names
 the pinned Exact3 root. Use its pinned toolchain and the locked offline
 GPU workspace. Only scratch copies receive the test sibling, generated
 bindings and adapter. The original crate and all upstream test files
-stay unchanged. The script checks the file inventory and the 45 vendored
+stay unchanged. The script checks the file inventory and the 48 vendored
 blobs. It records the host, pins, commands, counts, Lean results and
 negative controls in [evidence.json](evidence.json) after success.
 

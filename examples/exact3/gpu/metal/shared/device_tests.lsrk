@@ -1,0 +1,23 @@
+from "handle.lsrk" import GdHandle, gd_handle_new
+from "shader_key.lsrk" import GdShaderKey, gd_shader_key_from
+from "command.lsrk" import GdStream, gd_stream_new, gd_cmd_create_baked_shader_module
+from "gm_keys.lsrk" import gm_library_key
+from "gm_visitors.lsrk" import gm_variant_find
+
+// Use the device command's actual shader bytes as the Metal lookup input.
+pub fn test_shared_device_shader() -> bool:
+	facets fuel
+	let shader=b"0123456789abcdefABCDEFGHIJKLMNOP"
+	let layout=b"ZyxwvutsrqponmlkJIHGFEDCBA987654"
+	let key=gd_shader_key_from(bytes: shader)
+	let h=gd_handle_new(kind: 4,index: 0xffffffff,generation: 0x80000000)
+	var s=gd_stream_new()
+	var cmd: FixedArray[u8,48]=fixed_new()
+	if gd_cmd_create_baked_shader_module(edit s:,edit cmds: cmd.as_mut_slice(),h:,key:,requires: 3)!=0: return false
+	if s.commands!=1 or s.used!=48: return false
+	let bytes=cmd.as_slice()
+	if bytes.read_u32_le(4)!=h.index or bytes.read_u32_le(8)!=h.generation: return false
+	var keys: FixedArray[u8,64]=fixed_new()
+	if gm_library_key(shader: bytes.tail(12).take(32),layout:,edit dst: keys.as_mut_slice())!=64: return false
+	if gm_variant_find(keys: keys.as_slice(),shader:,layout: shader)!=1: return false
+	return gm_variant_find(keys: keys.as_slice(),shader:,layout:)==0

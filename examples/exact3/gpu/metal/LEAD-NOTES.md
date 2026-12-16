@@ -1,14 +1,35 @@
 # Metal group handoff
 
-Reports is done at rung 3. The lead has taken archive, validation and
-native in [GROUPS.tsv](GROUPS.tsv). Their blocker files identify missing
-provider loans and host work. Seven open groups have incomplete
-prerequisites. Their existing directories contain partial implementations. Preserve these and run the group check before
-using the combined driver. The original inventory in [SEAMS.tsv](SEAMS.tsv)
+Reports is done at rung 3. The lead owns pacing for the surfaces and
+executor consumers. All nine other groups are open for staffing and
+can start against the published interfaces. All directories already
+contain lead work. Keep the existing implementations, vectors and
+controls. No group NOTES.md request was present at merge aa4e82d684.
+The original inventory in [SEAMS.tsv](SEAMS.tsv)
 comes from the blocker log and the eleven coverage tables.
 Line counts overlap. The order covers the original waiting population,
 including rows since freed. The window consumer was added to the two
 layer entries after the first resource-map inventory.
+
+## New device imports at aa4e82d684
+
+Stage the three files from vendor/device/shared beside each other.
+Use direct imports. No declarations in shared.lsrk have changed.
+
+* Queue, resources, validation, passes and transfers can use GdHandle
+  and gd_handle_check from handle.lsrk for typed generation checks.
+  Preserve the generation until the device table has validated it.
+  The Metal map then addresses a resource by kind and index.
+* Archive, queue, validation and resources can consume GdShaderKey and
+  gd_shader_key_from from shader_key.lsrk. Keep the shader bytes in
+  device order for gm_library_key and gm_variant_find.
+* Resources, passes, transfers, surfaces, native and validation can
+  import descriptor and binding rows from command.lsrk. Its command
+  functions write a frame. An existing frame still needs a reader and
+  a live transaction from the device owner. See [NEEDS.md](NEEDS.md).
+
+The shared device test checks a baked-shader command with high index
+and generation bits, an exact Metal layout hit and a layout miss.
 
 ## Linking
 
