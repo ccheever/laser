@@ -143,3 +143,11 @@ methods use nine distinct K entry points. A control restores all methods
 of one entry at once. Synchronous requests use call-local tickets because
 the fixture never suspends across a Rust call. A live asynchronous host
 must keep the ticket and generation with its retained loan.
+
+## Crate check
+
+Both stock and overlay passed 59 enabled cases under release Cargo
+with surface-tests. Of these, 12 are in presentation, 46 in admission
+and one in confinement. The other targets selected zero tests. The
+macOS build of exact-gpu-census depends on Metal and wgpu. Its Vulkan
+dependency is Linux-only. The Android check failed with E0463 for core.

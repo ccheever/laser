@@ -201,6 +201,7 @@ def main():
     policy = dict(lean=build(), native=native())
     import integrate
     policy["portable"]=integrate.check(g,extra)
+    policy["crate"]=integrate.suite(g,extra,policy["portable"]["entries"])
     for filename in modules:
         policy[filename]=replay(filename,old.get(filename,{}))
     if g.mode!="test":

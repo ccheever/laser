@@ -54,3 +54,32 @@ def check(g,extra):
         assert stock==cases and entry not in observed and observed!=active
         refused.append(entry)
     return dict(stock=stock,adapter_cases=len(stock),entries=entries,original_body_bypasses_detected=refused)
+
+
+def suite(g,extra,entries):
+    """Use the pristine workspace for the stock and overlay crate suites."""
+    tree=extra/"suite"
+    if tree.exists():
+        shutil.rmtree(tree)
+    shutil.copytree(g.rust/"gpu",tree,ignore=shutil.ignore_patterns("target",".git"))
+    src=tree/"vulkan/src/present.rs"
+    args=["cargo","test","--release","--offline","--locked","--manifest-path",
+          tree/"Cargo.toml","-p","exact-gpu-vulkan","--features","surface-tests",
+          "--","--test-threads=1"]
+    def run(name,env):
+        log=g.run(args,name,env=env)
+        cases=re.findall(r"^test (.*?) \.\.\. ok$",log,re.M)
+        passed=sum(map(int,re.findall(r"test result: ok\. (\d+) passed",log)))
+        assert cases and passed==len(cases)
+        return cases
+    stock=run("crate-stock",{})
+    body,_=overlay(src.read_text(),False)
+    src.write_text(body)
+    hits=extra/"crate-hits"
+    if hits.exists():
+        shutil.rmtree(hits)
+    hits.mkdir()
+    tests=run("crate-overlay",{"CARGO_ENCODED_RUSTFLAGS":f"--extern=bridge={extra}/liblive.rlib",
+                              "GV_HITS":str(hits)})
+    assert tests==stock and {p.name for p in hits.iterdir()}==set(entries)
+    return dict(passed_per_side=len(stock),cases=tests,entries=sorted(entries))
