@@ -36,3 +36,12 @@ shared/lock_projection.lsrk	17	16	15	The owner must supply a complete parsed tap
 shared/lock_projection.lsrk	24	8	9	Tables in the sorted tape have zero children exactly when their search tree root is null. The map updates both links and count on removal.
 shared/lock_projection.lsrk	30	<	<=	A package handle is zero or a child offset on this tape. No valid handle equals the word count, so widening the requires clause has no effect on that domain.
 shared/lock_projection.lsrk	50	<	<=	The caller renders the root or an existing child. Neither can start at the end of the parsed tape. The wider precondition leaves every such call unchanged.
+shared/root_manifest.lsrk	15	false	true	The argument is widened from u32. Bit 63 is zero, so base_digits never selects its signed negative branch.
+shared/root_manifest.lsrk	16	<	<=	base_digits starts at one digit and returns either -1 or a positive count. Zero is impossible.
+shared/root_manifest.lsrk	16	0	1	base_digits starts at one digit and returns either -1 or a positive count. Zero is impossible.
+shared/root_manifest.lsrk	19	false	true	The argument is widened from u32. Bit 63 is zero, so base_digits never selects its signed negative branch.
+shared/root_manifest.lsrk	20	<	<=	base_digits starts at one digit and returns either -1 or a positive count. Zero is impossible.
+shared/root_manifest.lsrk	20	0	1	base_digits starts at one digit and returns either -1 or a positive count. Zero is impossible.
+shared/root_manifest.lsrk	35	<	<=	A successful sorted tape includes at least the 16-word root. Parse and scratch errors are strictly negative.
+shared/root_manifest.lsrk	35	0	1	A successful sorted tape includes at least the 16-word root. Parse and scratch errors are strictly negative.
+shared/root_manifest.lsrk	42	4	5	Kind 5 is an array. base_toml_remove rejects parents above kind 4 before editing, and these three return values are intentionally ignored.

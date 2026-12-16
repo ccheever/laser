@@ -45,18 +45,18 @@ def prepare(folder):
     folder.mkdir(exist_ok=True,parents=True)
     for name in files:
         shutil.copyfile(root/name,folder/Path(name).name)
-    if suite=="projection":
+    if suite in ("projection", "rootmanifest"):
         # Each certify no_alloc needs its complete provider in scope.
         deps=["text","fields","number","position","diagnostic","reader","render","map"]
         bodies=[(folder/(name+".lsrk")).read_text() for name in deps]
         provider="\n".join(re.sub(r"^from .*\n","",b,flags=re.M) for b in bodies)
         (folder/"toml_provider.lsrk").write_text(provider)
-        for filename in ("lock_projection.lsrk",entry):
+        for filename in (Path(files[1]).name, entry):
             p=folder/filename
             source=p.read_text()
-            imports=re.findall(r'^from "(?:reader|render|map)\.lsrk" import (.*)$',source,re.M)
-            assert imports
-            rest=re.sub(r'^from "(?:reader|render|map)\.lsrk" import .*\n',"",source,flags=re.M)
+            imports=re.findall(r'^from "(?:reader|render|map|diagnostic|number|text)\.lsrk" import (.*)$',source,re.M)
+            if not imports: continue
+            rest=re.sub(r'^from "(?:reader|render|map|diagnostic|number|text)\.lsrk" import .*\n',"",source,flags=re.M)
             p.write_text('from "toml_provider.lsrk" import '+", ".join(imports)+"\n"+rest)
     if suite=="command":
         # Keep the exact TOML bodies together, as in the world provider.

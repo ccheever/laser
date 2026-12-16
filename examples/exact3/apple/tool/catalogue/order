@@ -61,3 +61,4 @@ stream.lsrk
 ../shared/snapshot_slice.lsrk
 ../shared/discovery_bytes.lsrk
 ../shared/lock_projection.lsrk
+../shared/root_manifest.lsrk

@@ -301,3 +301,7 @@ order files owned by the two writers.
 ## Lockfile table projection
 
 `shared/lock_projection.lsrk` exports `AtLockRecord`, `at_lock_project_common`, `at_lock_project_package` and `at_lock_document`. Operate on one private parsed TOML tape. A zero array handle indicates absent or non-array package. Package status 1 is a non-table, 2 a bad name, 3 a bad version and 4 a bad source. Zero accepts the record. Render only after removing dependencies. A short buffer returns the required count.
+
+## Root Cargo manifest projection
+
+`shared/root_manifest.lsrk` exports `at_catalogue_manifest(s, events, text, dst)`. Supply separate writable TOML event words, text scratch and output. A nonnegative result gives the canonical length. Negative results give the negated error length except -4294967297, which requests larger scratch. Grow short output to the absolute length and retry with the original bytes. No output loan escapes.
