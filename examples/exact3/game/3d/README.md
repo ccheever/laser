@@ -201,6 +201,7 @@ the installed SDK 26 unless the caller already supplied SDKROOT.
 | `./check.sh replay` | Run the Wasm replay on committed vectors, used by kmutate |
 | `./check.sh harvest` | Deliberately refresh vectors from stock Rust and rerun the differential |
 | `./check.sh integrate` | Run just the build and disposable integration |
+| `./check.sh development` | Compare unfiltered 3D and sky test names and outcomes on stock Rust and the K overlay |
 | `./check.sh bench` | Print 11 raw timing pairs, peak RSS and summary for lit.wgsl |
 | `./geometry/check.sh` | Compare vertex words, bounds, winding, sampled heights and ordered geometry |
 | `./visibility/check.sh` | Compare culling and placement decisions, pane pipelines and both shader variants |
@@ -263,6 +264,6 @@ and unchanged provider copies. None contributes to the ported totals.
 
 | Component | Rust | Python | K | JavaScript | Shell |
 |---|---:|---:|---:|---:|---:|
-| Oracles and replay clients | 8,317 | 3,525 | 6,038 | 181 | 0 |
-| Adapters, templates and observers | 7,063 | 1,595 | 0 | 0 | 0 |
+| Oracles and replay clients | 8,317 | 3,590 | 6,038 | 181 | 0 |
+| Adapters, templates and observers | 7,081 | 1,642 | 0 | 0 | 0 |
 | Fourteen check scripts | 0 | 0 | 0 | 0 | 106 |

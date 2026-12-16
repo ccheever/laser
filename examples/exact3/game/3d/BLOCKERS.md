@@ -9,6 +9,29 @@ and explicitly ignored runs expose the two reference failures below.
 The typed renderer callbacks run in the disposable workspace.
 The release and development results are reported separately.
 
+## Reproduce both failures
+
+Source the lane environment and run these commands from the original
+game workspace. The first runs both complete development packages.
+The second selects the one ignored case separately. Both commands
+exit 101 here.
+
+```sh
+source /Users/ccheever/k-port/lanes/game-3d-lead/lane-env.sh
+cd "$LANE_ROOT/rust/game"
+cargo test --jobs 1 --offline --locked --no-fail-fast \
+  -p exact-game-3d -p exact-game-sky -- --test-threads=2
+cargo test --offline --locked -p exact-game-3d --test suite -- \
+  --ignored --exact animation_states::a_moved_paused_owner_and_its_palette_use_the_same_frame_phase \
+  --test-threads=1
+```
+
+To compare the affected cases against K, set
+`RUST_TREE="$LANE_ROOT/rust"` in the environment and run
+`./check.sh` in `laser/examples/exact3/game/3d`. Its disposable
+overlay retains the original assertions. Run `./check.sh development`
+to regenerate the full [paired development comparison](oracle/development.json).
+
 ## Development suite
 
 With compiler 3214567e the unfiltered [development run](oracle/development.json)

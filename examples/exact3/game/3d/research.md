@@ -30,6 +30,23 @@ capacities apiece. The 449 native early-return probes check that
 independent clients can detect a bypassed export. They do not prove
 every path through each export.
 
+A direct probe can still pass after a Rust caller stops using K.
+The [caller manifest](oracle/adapter/consumers.tsv) names a test or
+client and a trace for each of 371 bindings observed across 19 traces.
+The gate requires the completed call from that caller. It removes
+one distinct call at a time in memory, leaving all other callers
+intact, and requires each omission to fail. The other 78 bindings
+have direct probes only in this comparison. A trace records that a
+call returned. The separate substitutions test how clients use results.
+
+The model shader adapter now saturates its output buffer growth at
+the native slice limit. An insufficient buffer at that size stops
+the retry. Compile-time checks cover zero, both sides of the doubling
+boundary and the maximum. Replacing the saturating operation with
+multiplication in an isolated build produced E0080 at 2,147,483,648.
+The boundary check exercises the length calculation without allocating
+a four-gigabyte shader.
+
 The unfiltered development run on the same archive passed 354 tests,
 ignored 44 and failed only the registration program. The installed
 Bun predates the workspace requirement. The separately selected

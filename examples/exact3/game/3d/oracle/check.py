@@ -243,8 +243,8 @@ if mode in ('shared-replay','shared-check'):
     print(seams.verify(work,run,laser,replay=mode=='shared-replay'))
     shutil.rmtree(work)
     sys.exit()
-if mode not in ('build','replay','check','harvest','integrate','bench'):
-    sys.exit('usage: check.sh [build|replay|harvest|integrate|bench]')
+if mode not in ('build','replay','check','harvest','integrate','bench','development'):
+    sys.exit('usage: check.sh [build|replay|harvest|integrate|bench|development]')
 if mode=='check' and not focus:
     receipts=groups.checks(run,info)
 if mode in ('harvest','check'):
@@ -263,6 +263,11 @@ if not focus:
     info['seams']=seams.audit()
     info['shared']=seams.verify(work,run,laser)
 if mode=='build': sys.exit()
+if mode=='development':
+    sys.path.insert(0,str(root))
+    from development import compare
+    compare(run,work,tree,info)
+    sys.exit()
 if mode=='bench':
     from bench import measure
     if focus=='sun':
