@@ -57,6 +57,12 @@ def replace(s, before, after):
 
 def lower(s):
     s=replace(s,'use super::*;', 'use super::*;\nuse cli_k::lowered as k;')
+    if 'holes' in modules:
+        s=insert(s,'type TypedHoles =', '#[derive(Default)]', (here/'holes.rs').read_text())
+        s=insert(s,'                for (sp, info) in holes {','                res\n', '''
+                out.publish(holes.into_iter().map(|(sp,info)| {
+                    ((sp.source_id, sp.line, sp.col, sp.end_col),info)
+                }));''')
     s=insert(s,'let boundary = if source_dir.starts_with', '    let source = sources::read_entry_source', '''
     let boundary=match k::cli_compile_publication_in(0,1,source_dir.starts_with(&root),
                                                      app.is_some(),written_inside,false).unwrap() {

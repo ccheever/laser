@@ -197,3 +197,24 @@ the lib.rs source path fixed the test harness. The rerun exercised all
 20 entries. The [report](REPORT.md) records the 116 matched failures,
 two ignored cases, process abort and assigned tests. The whole check
 reports failure even when the failure sets agree.
+
+## Compiler 3214567e follow-up
+
+[observed] The pre-change rerun used the same compiler as the earlier
+measurements. The original and adapted Cargo suites each had 2,275
+passes, 116 failures, 2 ignored and one abort after recovery. Both
+passed 19 dependent tests. The old gate failed both groups solely for
+their nonzero exits. Preserve the suite outcomes and gate on additional
+failures by name, including attributed aborts. The recorded mutation
+tables from the five original roots are unchanged.
+
+[observed] The largest open row is lowered.rs. The K hole index uses
+the lead's CliSpan and contract-types' CtHoleInfo. Binary search and
+insertion into a K arena implement the source, line, column, end-column
+map including last-write replacement across expression occurrences.
+A K lookup consumes the ordered row IDs. Rust still lends HoleInfo
+objects, source texts and the caller-visible reply. Five native tests
+and 1,024 generated comparisons passed. Shifting rows can cost quadratic
+time on reverse input. Do not infer a gain from the earlier reducer
+timing. The shared record and arena support sufficed without a language
+change.
