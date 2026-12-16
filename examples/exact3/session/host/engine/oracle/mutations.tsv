@@ -59,3 +59,13 @@ if tag==21: return 0	if tag==20: return 0
 state[2]=0	state[2]=1
 state[1]=SE_NONE	state[1]=0
 session==other_session	session==other_owner
+if item.key.kind>3:	if item.key.kind>=3:
+if item.tag==0: return item.detail<=65535	if item.tag==0: return item.detail<65535
+if (item.tag&1)!=0 and base_validate(body)	if false and base_validate(body)
+h=prev.headers.first+prev.headers.count	h=prev.headers.first
+bytes[first+i]=src[i]	bytes[first+i]=0
+if pos>=fields.len or end>bytes.len:	if pos>fields.len or end>bytes.len:
+count: row.headers.count+1	count: row.headers.count
+same_kind: want.kind==live.kind	same_kind: true
+if step==0: return next-1	if step==0: return next
+base_compare(a: before, b: after)!=0	base_compare(a: before, b: after)==0

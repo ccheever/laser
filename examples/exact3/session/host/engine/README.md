@@ -9,7 +9,7 @@ K decides the next request, what to retain, when to publish and how to fail.
 |---|---|---|
 | Interim, Interim::launch | se_start, se_capture, se_directory, se_read, se_design, se_digest, se_copy | K launch sequencing, host lends client and app resources |
 | Host::about | se_about | K initializes state, caller borrows foreign descriptor |
-| Host::send, Host::send_journaled | se_act, se_checkpoint, se_finish, se_append, se_present, se_reopen | K dispatches records, commits journal and advances revisions. Host holds opaque foreign payloads |
+| Host::send, Host::send_journaled | se_act, se_checkpoint, se_finish, se_append, se_present, se_reopen | K dispatches records, commits journal and advances revisions. Host converts foreign values and lends storage |
 | Host::replay_copy, CandidateStyle::replay_candidate | se_probe, se_copy | K selects checks and restoration, host owns returned carrier |
 | StagedStyle::staged_style | se_style, se_spawn, se_walk, se_find | K sequences candidate, cleanup, callback and live replay. Host executes each request |
 
@@ -34,9 +34,9 @@ The storage header tracks row count, byte length and foreign slot count.
 Each six-word row holds a tag, a verdict, a scalar or foreign index and
 three text spans. K computes required growth and refuses short buffers
 before copying. On success se_append returns zero for local data or a
-one-based transfer slot. All ones signals refusal. Clearing releases
+one-based payload slot. All ones signals refusal. Clearing releases
 the whole prefix, including every external slot. The adapter supplies the
-backing allocations and stores foreign Reply payloads. Scroll uses
+backing allocations for generated reply rows and raw bytes. Scroll uses
 the test ID and a one-byte motion tag in two text spans. The scalar
 stores raw bits for By or Offset. Only an old untyped tag 7 with no
 motion span still requests a foreign slot. The installed probe checks
@@ -64,9 +64,14 @@ first token preimage. The adapter exposes paths through Unix OsStr bytes.
 
 The replay cursor packs the journal index and next operation into a u64.
 After each act, K compares the returned verdict before requesting
-presentation. A failed operation stops the walk. For reminting, se_find
-requests one live item at a time until se_live accepts a match or the
-list ends. Selection transfers the matched capability to the replay.
+presentation. A failed operation stops the walk. For reminting, se_remint scans the released
+SesCapability rows using se_find and se_live. The host converts the
+selected foreign value. se_changed compares the checkpoints from the
+client. The adapter supplies the loan, then the K append publishes a
+reply slot only after the bytes and all header pairs have been copied.
+replies.lsrk imports the immutable session lead types directly from
+vendor/session/types.lsrk. Duplicate fields and their order survive.
+Binary payloads are distinct from UTF-8 messages.
 
 Run ./check.sh pair to install both this adapter and the sibling session
 API into one scratch workspace. The runner gives each static library a
