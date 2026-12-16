@@ -268,7 +268,9 @@ fn cmap(d: &[u8], cp: u32, v: Option<&mut Vec<u8>>) {
         v.extend(d);
     }
 }
+include!("wide.rs");
 fn main() {
+    table_limits();
     let mut a = vec![0; 6147];
     let mut v = vec![];
     let rows = tables();
