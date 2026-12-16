@@ -118,3 +118,40 @@ fn at_fields_fixture(name: Slice[u8], node, kind, role, slop: u32, label: Slice[
 	if at_devices_same(a: name, b: b"native-button"): return node==1 and kind==3
 	if at_devices_same(a: name, b: b"authored-hit-slop"): return node==1 and slop==20
 	return at_devices_same(a: name, b: b"first-window-identity") and node==17 and kind==0 and role==2 and at_devices_same(a: label, b: b"First-read synthesized heading")
+
+// Visit every ordered pair for one first operation, then the singleton.
+// Log cells are the sequence count, ordered digest and per-operation visits.
+fn at_fields_visit(first, second: u32, edit log: Slice[u64]) -> bool:
+	if log.len!=2: return false
+	log[0]+=1
+	log[1]=log[1]*%65537+%as_u64(first)+%1
+	if second!=0xffffffff:
+		log[1]=log[1]*%65537+%as_u64(second)+%1
+	log[1]=log[1]*%65537
+	return true
+
+fn at_fields_for_pairs(n: u32, edit counts: Arena[u64], visit: fn(first: u32, second: u32, edit log: Slice[u64]) -> bool) -> bool:
+	facets fuel
+	if counts.len<2 or n!=counts.len-2: return false
+	var log: FixedArray[u64,2]=fixed_new()
+	for i in 0..<n:
+		for j in 0..<n:
+			if not visit(first: i, second: j, edit log: log.as_mut_slice()): return false
+			counts[i+2]=counts.at(i+2)+1
+			counts[j+2]=counts.at(j+2)+1
+		if not visit(first: i, second: 0xffffffff, edit log: log.as_mut_slice()): return false
+		counts[i+2]=counts.at(i+2)+1
+	counts[0]=log[0]
+	counts[1]=log[1]
+	return true
+
+fn at_fields_sequences(n: u32, expected: Slice[u64]) -> bool:
+	facets fuel
+	if expected.len<2 or n!=expected.len-2: return false
+	var counts: Arena[u64]=arena_new(0)
+	for i in 0..<expected.len:
+		if not counts.push(0): return false
+	if not at_fields_for_pairs(n:, edit counts:, visit: at_fields_visit): return false
+	for i in 0..<expected.len:
+		if counts.at(i)!=expected[i]: return false
+	return true
