@@ -228,6 +228,7 @@ keep their coverage status until their adapters invoke the shared owners.
 | Rust path | Import | Change at the call site |
 |---|---|---|
 | `src/native/log.rs` | [`shared/log_owner.lsrk`](shared/log_owner.lsrk) | Use log_blank or log_loaded at construction. Transition from the scan through log_resume or log_pending and call log_barrier on completion. Keep web stream tokens alive throughout. |
+| `src/native/log.rs` | [`shared/segment_map.lsrk`](shared/segment_map.lsrk) | Use segment_find and segment_install for the segment map. Use segment_number for the current or frozen slot. Retire the file returned by segment_drop only when the last reference disappears. |
 
 ### segments
 
@@ -238,6 +239,7 @@ keep their coverage status until their adapters invoke the shared owners.
 | `src/native/segments.rs` | [`shared/log_owner.lsrk`](shared/log_owner.lsrk) | Use log_blank or log_loaded at construction. Transition from the scan through log_resume or log_pending and call log_barrier on completion. Keep web stream tokens alive throughout. |
 | `src/native/segments.rs` | [`shared/fill_owner.lsrk`](shared/fill_owner.lsrk) | Use fill_admitted and fill_schedule for the eligibility and due bits. Apply fill_written after the successful barrier and fill_finish after the optional resize. |
 | `src/native/segments.rs` | [`shared/name_journal.lsrk`](shared/name_journal.lsrk) | Use name_removed after successful unlink and name_barrier on a successful matching directory sync. Use name_held for the outstanding total and name_row for observation. The retirement driver already uses this journal. |
+| `src/native/segments.rs` | [`shared/segment_map.lsrk`](shared/segment_map.lsrk) | Use segment_find and segment_install for the segment map. Use segment_number for the current or frozen slot. Retire the file returned by segment_drop only when the last reference disappears. |
 
 ### recovery
 
@@ -248,6 +250,7 @@ keep their coverage status until their adapters invoke the shared owners.
 | `src/native/open.rs` | [`shared/entry_map.lsrk`](shared/entry_map.lsrk) | Replace files.get, insert and remove with entry_find, entry_put and entry_forget over FhEntry. Use entry_truncated after a successful length change. Contents tokens index the run or log owner. |
 | `src/native/open.rs` | [`shared/log_owner.lsrk`](shared/log_owner.lsrk) | Use log_blank or log_loaded at construction. Transition from the scan through log_resume or log_pending and call log_barrier on completion. Keep web stream tokens alive throughout. |
 | `src/native/open.rs` | [`shared/name_journal.lsrk`](shared/name_journal.lsrk) | Use name_removed after successful unlink and name_barrier on a successful matching directory sync. Use name_held for the outstanding total and name_row for observation. The retirement driver already uses this journal. |
+| `src/native/open.rs` | [`shared/segment_map.lsrk`](shared/segment_map.lsrk) | Use segment_find and segment_install for the segment map. Use segment_number for the current or frozen slot. Retire the file returned by segment_drop only when the last reference disappears. |
 
 ### fill
 
@@ -258,6 +261,7 @@ keep their coverage status until their adapters invoke the shared owners.
 | `src/native/fill.rs`, `src/native/witness.rs` | [`shared/log_owner.lsrk`](shared/log_owner.lsrk) | Use log_blank or log_loaded at construction. Transition from the scan through log_resume or log_pending and call log_barrier on completion. Keep web stream tokens alive throughout. |
 | `src/native/fill.rs` | [`shared/fill_owner.lsrk`](shared/fill_owner.lsrk) | Use fill_admitted and fill_schedule for the eligibility and due bits. Apply fill_written after the successful barrier and fill_finish after the optional resize. |
 | `src/native/witness.rs` | [`shared/name_journal.lsrk`](shared/name_journal.lsrk) | Use name_removed after successful unlink and name_barrier on a successful matching directory sync. Use name_held for the outstanding total and name_row for observation. The retirement driver already uses this journal. |
+| `src/native/witness.rs` | [`shared/segment_map.lsrk`](shared/segment_map.lsrk) | Use segment_find and segment_install for the segment map. Use segment_number for the current or frozen slot. Retire the file returned by segment_drop only when the last reference disappears. |
 
 ### volume
 
@@ -272,6 +276,7 @@ keep their coverage status until their adapters invoke the shared owners.
 | `src/native/volume.rs` | [`shared/fill_owner.lsrk`](shared/fill_owner.lsrk) | Use fill_admitted and fill_schedule for the eligibility and due bits. Apply fill_written after the successful barrier and fill_finish after the optional resize. |
 | `src/native/volume.rs` | [`shared/name_journal.lsrk`](shared/name_journal.lsrk) | Use name_removed after successful unlink and name_barrier on a successful matching directory sync. Use name_held for the outstanding total and name_row for observation. The retirement driver already uses this journal. |
 | `src/native/volume.rs` | [`shared/made_names.lsrk`](shared/made_names.lsrk) | Use made_add, made_rename and made_remove after successful publication effects. Intern path tokens by fh_same_path. A rename may leave duplicates. |
+| `src/native/volume.rs` | [`shared/segment_map.lsrk`](shared/segment_map.lsrk) | Use segment_find and segment_install for the segment map. Use segment_number for the current or frozen slot. Retire the file returned by segment_drop only when the last reference disappears. |
 
 ### native
 

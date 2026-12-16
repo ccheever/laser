@@ -106,3 +106,9 @@ Use handle_open and handle_find for per-generation state. Use handle_charge for 
 [`shared/made_names.lsrk`](shared/made_names.lsrk) exports `made_add`, `made_rename`, `made_remove`.
 
 Use made_add, made_rename and made_remove after successful publication effects. Intern path tokens by fh_same_path. A rename may leave duplicates.
+
+### Volume.segs (Seg)
+
+[`shared/segment_map.lsrk`](shared/segment_map.lsrk) exports `NumberedSegment`, `segment_find`, `segment_install`, `segment_number`, `segment_drop`.
+
+Use segment_find and segment_install for the segment map. Use segment_number for the current or frozen slot. Retire the file returned by segment_drop only when the last reference disappears.

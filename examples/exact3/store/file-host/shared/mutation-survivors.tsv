@@ -3,3 +3,4 @@ handles/directory.lsrk	13	false	true	The initial same flag is overwritten on eve
 handles/directory.lsrk	14	event==4	true	Event 4 still compares the actual paths. Other events pass two empty loans and never inspect same.
 shared/entry_map.lsrk	23	<	<=	entry_find handles every equal number before sorted insertion. Only distinct numbers reach the shift loop.
 shared/handle_owner.lsrk	14	>	>=	At equality the additional assignment writes the existing peak value back into its own field.
+shared/segment_map.lsrk	25	<	<=	segment_install updates an equal key and returns before shifting any rows. The insertion loop sees only distinct keys.
