@@ -26,9 +26,10 @@
     "sample_sha256": "cfa0c4a0a715d2b4011a1c20e9e0c0f8684347ed96f57c98826315768dd08266"
   },
   "range.lsrk": {
-    "inputs_sha256": "865048bba866afcdf1b14f81ca905f00cae3d6ce72b1ac1058e08dba3dcdd1f0",
+    "fast_sha256": "8b69cd15c31c67478f000ae055242b86abe9e40e708fa88d4d39e98d4dba1435",
+    "inputs_sha256": "d159de9ea2e0255d873bb0a7b20dfc902f7d9f0d914daae3932ce1fbfa4b33d2",
     "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-    "sample_sha256": "0479a1785c0236a8a3bb1049d59a76395b8a4a4484cf002a9ab5ff9a5ba3db58"
+    "sample_sha256": "00ab69672897a6c428b8f6fe6194d1fb82ce640ee3076324c65a7f2abf6abb78"
   },
   "retained.lsrk": {
     "inputs_sha256": "0ce10ad545747ce37728ce303eff883350250fa6cab9dffb4a927e60a3aa2961",
