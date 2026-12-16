@@ -6,6 +6,7 @@
   "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
+    "request_graph": "(2 modules): OK (7431.45 ms, 0 diags, 481/998 checks deleted)",
     "base": [
       "vendor/base/fields.lsrk matches 003,004,005,006,007",
       "vendor/base/number.lsrk matches 006,007",
@@ -15,11 +16,12 @@
     ],
     "commands": [
       "python3 oracle/vendor.py",
+      "bash oracle/graph.sh",
       "laser build library.lsrk --release --lean --emit-abi abi",
       "laser build library.lsrk --release --lean --target=wasm32 -o library.wasm"
     ],
-    "lean": "980/1426 CheckIr sites approved by Lean, 446 residual, output writes completed",
-    "wasm": "built library (wasm32 freestanding, -O3, 221563 bytes, 9033.14 ms, elided=430, emitted=429, LEAN 980/1426)"
+    "lean": "1206/1682 CheckIr sites approved by Lean, 476 residual, output writes completed",
+    "wasm": "built library (wasm32 freestanding, -O3, 242589 bytes, 11817.99 ms, elided=539, emitted=457, LEAN 1206/1682)"
   },
   "rung2": {
     "audit_mutants": [
@@ -39,9 +41,10 @@
       "bash oracle/generated.sh",
       "bash oracle/integrate.sh",
       "bash oracle/observe.sh reference",
-      "laser test replay.lsrk",
+      "laser test replay.lsrk --json",
       "laser build wtests.lsrk --target=wasm32 --release --lean",
-      "node oracle/wasm.js tests.wasm"
+      "node oracle/wasm.js tests.wasm",
+      "python3 oracle/validate.py"
     ],
     "build_effects": 44,
     "launches": 12,
@@ -51,6 +54,7 @@
     "source": 46,
     "generated": [
       "generated Unicode counters 1000000",
+      "generated held label queues 1000000",
       "generated text 1000000",
       "generated row options 1000000",
       "mode 1 refusals 23438",
@@ -63,11 +67,12 @@
       "mode 8 refusals 39063",
       "generated 8000000",
       "single-node frames 8192 historical ids 4096 map rebuilds 14",
-      "floating result comparisons 98",
+      "floating result comparisons by bits 706524, f64 inputs 78, f32 inputs 78",
       "Unicode whitespace scalars 1112064",
       "bulk intervals 3 vs libm. Platform differences and max ULP for log10 and powf [0, 0] [0, 0]",
       "generated schedule names, phase labels and launch arguments 1000000 each. Schedule refusals 702596"
     ],
+    "portable_facts": 128,
     "vectors": {
       "row": 216,
       "result": 31,
@@ -238,8 +243,8 @@
       }
     },
     "grid_mutant": "FAIL test_cc_grid0: pilot=Ok(0) arm1=`test_cc_grid0 0 0` arm2=`test_cc_grid0 0 0` (/home/ccheever/k-port/lanes/engine-core-cost/scratch/target/cc-audit/fault.lsrk)",
-    "tests": "193/193 passed (Native -O3 == ASan/UBSan == Pilot) in 15869.03 ms",
-    "wasm": "193 wasm replays"
+    "tests": "226/226 passed (native-o3, native-asan-ubsan, pilot)",
+    "wasm": "226 wasm replays"
   },
   "rung3": {
     "commands": [
@@ -259,7 +264,7 @@
           "failed": 0,
           "ignored": 6,
           "supplemental": {
-            "passed": 9,
+            "passed": 10,
             "failed": 0,
             "ignored": 9
           }
@@ -275,11 +280,11 @@
           "launch_core passed"
         ],
         "profile": [
-          "HELD press-head 37264 times",
-          "HELD reply-one-head 196 times",
-          "HELD insert-tail 220 times",
-          "HELD move-head-to-tail 74 times",
-          "HELD notes-type 43939 times"
+          "HELD press-head 68021 times",
+          "HELD reply-one-head 244 times",
+          "HELD insert-tail 225 times",
+          "HELD move-head-to-tail 92 times",
+          "HELD notes-type 55454 times"
         ],
         "debug_edges": [
           "LAW core x input 0.25 judged [(10, 100, 0.25, 1.25), (10, 1000, 0.25, 1.25), (10, 10000, 0.25, 1.25)]",
@@ -339,7 +344,7 @@
           "output": [
             "    notes_counted_work",
             "    rows_counted_work",
-            "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.88s"
+            "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.79s"
           ]
         },
         "table": {
@@ -365,7 +370,7 @@
             " right: 1",
             "    table_work_obeys_its_laws",
             "    the_laws_refuse_a_region_rendered_whole",
-            "test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 1 filtered out; finished in 38.68s",
+            "test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 1 filtered out; finished in 36.12s",
             "error: test failed, to rerun pass `-p exact-core-cost --test table`",
             "error: 1 target failed:"
           ]
@@ -394,7 +399,7 @@
             "PHASE {\"core_live\":82540630,\"core_peak\":82546017,\"n\":10000,\"phase\":\"type\"}",
             "PHASE {\"core_live\":82531506,\"core_peak\":82567064,\"n\":10000,\"phase\":\"back\"}",
             "CORE a note after typing: 8232 bytes, list-reply peak: 9223 bytes/note",
-            "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.77s"
+            "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.76s"
           ]
         }
       },
@@ -404,7 +409,7 @@
           "failed": 0,
           "ignored": 6,
           "supplemental": {
-            "passed": 9,
+            "passed": 10,
             "failed": 0,
             "ignored": 9
           }
@@ -420,11 +425,11 @@
           "launch_core passed"
         ],
         "profile": [
-          "HELD press-head 31860 times",
-          "HELD reply-one-head 413 times",
-          "HELD insert-tail 344 times",
-          "HELD move-head-to-tail 71 times",
-          "HELD notes-type 34176 times"
+          "HELD press-head 55932 times",
+          "HELD reply-one-head 517 times",
+          "HELD insert-tail 475 times",
+          "HELD move-head-to-tail 119 times",
+          "HELD notes-type 57334 times"
         ],
         "debug_edges": [
           "LAW core x input 0.25 judged [(10, 100, 0.25, 1.25), (10, 1000, 0.25, 1.25), (10, 10000, 0.25, 1.25)]",
@@ -484,7 +489,7 @@
           "output": [
             "    notes_counted_work",
             "    rows_counted_work",
-            "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.60s"
+            "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.06s"
           ]
         },
         "table": {
@@ -510,7 +515,7 @@
             " right: 1",
             "    table_work_obeys_its_laws",
             "    the_laws_refuse_a_region_rendered_whole",
-            "test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 1 filtered out; finished in 35.20s",
+            "test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 1 filtered out; finished in 31.58s",
             "error: test failed, to rerun pass `-p exact-core-cost --test table`",
             "error: 1 target failed:"
           ]
@@ -539,7 +544,7 @@
             "PHASE {\"core_live\":82540630,\"core_peak\":82546017,\"n\":10000,\"phase\":\"type\"}",
             "PHASE {\"core_live\":82531506,\"core_peak\":82567064,\"n\":10000,\"phase\":\"back\"}",
             "CORE a note after typing: 8232 bytes, list-reply peak: 9219 bytes/note",
-            "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.64s"
+            "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.72s"
           ]
         }
       }
@@ -604,7 +609,7 @@
     "matched_counted_lines": 40,
     "matched_table_lines": 191,
     "negative_control": [
-      "119 generated runtime bindings replaced",
+      "135 generated runtime bindings replaced",
       "cc_vectors rejected bypass defaults",
       "suite rejected bypass Fail(9165)",
       "hello_core rejected bypass Fail(9165)",
@@ -616,7 +621,22 @@
       "rows_core rejected bypass Fail(9165)",
       "launch_core rejected bypass Fail(9165)",
       "build rejected bypass-build Fail(9166)",
-      "source rejected bypass-source Fail(9167)"
+      "source rejected bypass-source Fail(9167)",
+      "cc_enqueue rejected bypass Fail(9165)",
+      "cc_oldest rejected bypass Fail(9165)",
+      "cc_release rejected bypass Fail(9165)",
+      "cc_note rejected bypass Fail(9165)",
+      "cc_structure rejected bypass Fail(9165)",
+      "cc_side rejected bypass Fail(9165)",
+      "cc_probes rejected bypass Fail(9165)",
+      "cc_first_hit rejected bypass Fail(9165)",
+      "cc_plan rejected bypass Fail(9165)",
+      "cc_advance rejected bypass Fail(9165)",
+      "cc_capture_event rejected bypass Fail(9165)",
+      "cc_root rejected bypass Fail(9165)",
+      "cc_missing rejected bypass Fail(9165)",
+      "cc_counts rejected bypass Fail(9165)",
+      "cc_launch_core rejected bypass Fail(9165)"
     ],
     "dependents": 0,
     "consumer_manifests": [],
