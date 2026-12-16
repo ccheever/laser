@@ -1357,3 +1357,10 @@ journal parsing, recovery, commit, argument parsing and selected
 design decisions. The method bodies do not yet have end-to-end K
 replays. Both sources are partial and all seven test rows stay
 untouched.
+
+The next verification at 93e102dbbf passed 2,159 comparisons per
+target across 12 modules, including startup, history, snapshots,
+retention and transaction decisions. The mutation audit refused
+477 out of 480 changes. Three were equivalent and none timed out.
+Lean counted 7,624 approved and 3,482 residual sites. This remains
+partial file coverage.
