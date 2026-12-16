@@ -7,6 +7,10 @@
   "rungs": {
     "1": [
       {
+        "command": "python3 -B $PORT/oracle/coverage_check.py",
+        "exit": 0
+      },
+      {
         "command": "$LASER build cohort.lsrk --release --lean --owner CpRowsBatch --symbol-prefix cp_CpRowsBatch_ --emit-abi abi --static-lib abi/libcohort.a",
         "exit": 0
       },
@@ -25,8 +29,8 @@
       {
         "command": "$LASER build rows.lsrk --release --lean --emit-abi abi --static-lib abi/libcprows.a",
         "exit": 0,
-        "approved": 533,
-        "residual": 589
+        "approved": 547,
+        "residual": 600
       },
       {
         "command": "$LASER build kept_tests.lsrk --release --lean --target=wasm32 -o kept.wasm",
@@ -37,14 +41,14 @@
       {
         "command": "$LASER verify suite.lsrk --lean",
         "exit": 0,
-        "approved": 1296,
-        "residual": 810
+        "approved": 1505,
+        "residual": 874
       },
       {
         "command": "$LASER build suite.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o suite.wasm",
         "exit": 0,
-        "approved": 1296,
-        "residual": 810
+        "approved": 1505,
+        "residual": 874
       }
     ],
     "2": [
@@ -76,7 +80,7 @@
       {
         "command": "./maps",
         "exit": 0,
-        "vectors": 94
+        "vectors": 100
       },
       {
         "command": "rustc --edition=2021 -O -Cdebug-assertions=yes trace.rs -L abi -lstatic=cprows -lstatic=patch -lstatic=rowstore -lstatic=cohort $CARGO_ARTIFACTS",
@@ -93,9 +97,24 @@
         "compared": 4096
       },
       {
+        "call_checks": [
+          "new",
+          "view",
+          "map_old",
+          "index_of",
+          "identities",
+          "structure_runs",
+          "identity",
+          "stands",
+          "same_item",
+          "at",
+          "unique_len",
+          "identity_index"
+        ],
+        "rust_lookup_refused": true,
         "command": "CP_ROWS_METHOD=$method ./trace transfers",
         "exit": 0,
-        "bypasses_refused": 11,
+        "bypasses_refused": 12,
         "methods": [
           "new",
           "view",
@@ -105,6 +124,7 @@
           "structure_runs",
           "identity",
           "stands",
+          "same_item",
           "at",
           "unique_len",
           "identity_index"
@@ -123,13 +143,13 @@
       {
         "command": "$LASER test suite.lsrk --pilot-fuel 200000000 --json",
         "exit": 0,
-        "passed": 49,
-        "total": 49
+        "passed": 54,
+        "total": 54
       },
       {
         "command": "node $PORT/oracle/wasm.js",
         "exit": 0,
-        "passed": 49
+        "passed": 54
       },
       {
         "command": "$LASER test fault.lsrk",
@@ -152,6 +172,10 @@
         "passed": 1,
         "total": 2,
         "refused": true
+      },
+      {
+        "command": "python3 -B $PORT/oracle/gate.py",
+        "exit": 0
       },
       {
         "command": "rustc --edition=2021 cohort_checks.rs -L ../abi -lstatic=cohort && ./cohort_checks",
@@ -198,11 +222,12 @@
       {
         "command": "rustc --edition=2021 audit.rs -L ../abi -lstatic=rowstore && ./audit",
         "exit": 0,
-        "bypasses_refused": 7,
+        "bypasses_refused": 8,
         "bindings": [
           "r#change",
           "r#count",
           "r#fork",
+          "r#idle",
           "r#next_cell",
           "r#position",
           "r#reader",
@@ -300,8 +325,8 @@
         "command": "python3 -B oracle/mutant.py patch_store seed",
         "exit": 1,
         "mutation": [
-          "if end<start",
-          "if end>start"
+          "if end<as_u64(start)",
+          "if end>as_u64(start)"
         ],
         "refused": true
       },
@@ -327,7 +352,7 @@
         "command": "python3 -B oracle/mutant.py sequence seed",
         "exit": 1,
         "mutation": [
-          "visits[3*i+1]=i",
+          "visits[3*i+1]=as_u64(i)",
           "visits[3*i+1]=0"
         ],
         "refused": true
@@ -372,8 +397,8 @@
         "command": "python3 -B oracle/mutant.py index seed",
         "exit": 1,
         "mutation": [
-          "return last.value",
-          "return last.value+1"
+          "return last\n",
+          "return absent\n"
         ],
         "refused": true
       },
@@ -439,6 +464,14 @@
           "selected=head"
         ],
         "refused": true
+      },
+      {
+        "command": "verify cached mutation inputs and results",
+        "exit": 0,
+        "sha256": "67b02641416015aaad4ceb2c1fea2cf65b5ec26a503ba7f94801bfe1bd226428",
+        "files": 20,
+        "refused": 540,
+        "equivalent": 6
       }
     ],
     "3": [
@@ -491,6 +524,7 @@
         "exit": 0,
         "same_tests": true,
         "same_census": true,
+        "cargo_completed": true,
         "tests": 637
       }
     ]

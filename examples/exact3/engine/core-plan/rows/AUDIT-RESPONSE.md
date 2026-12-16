@@ -55,7 +55,10 @@ bindings, logs and benchmark also stay outside the checkout. The
 committed reports are explicitly copied after review. The K sources
 and fixed inputs are committed. The standalone mutation probes use a
 committed walk fixture checked against the Rust original on every full
-run. No local checkout path is embedded in the harness.
+run. No local checkout path is embedded in the harness. A clean clone
+of 2507d1a665 finished `./check.sh` with exit 0 and an empty
+`git status --porcelain`. All 637 named outcomes and both census
+files matched. Each Cargo invocation reported the one stock failure.
 
 ## Other observations
 

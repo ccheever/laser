@@ -11,10 +11,13 @@ of each affected source file.
 | 2 | 3 | 296 | 4 | 2,401 |
 | All other rungs | 0 | 0 | 0 | 0 |
 
-No additional rows were raised in the kept batch pass. Index, readers
-and runs remain complete at rung 2. All five paths in the published
-seam were reviewed in descending line count. The four remaining partial
-paths and their missing operations are listed below.
+The audit regressions were committed before the fix. All three
+affected paths were temporarily partial. Positions, cells, patch spans
+and lookups now retain their full width and the adapters use checked
+conversions to narrow fields. Index, readers and runs are claimed at
+rung 2 pending coordinator review. The [audit response](AUDIT-RESPONSE.md)
+maps each finding to code and tests. The four partial paths still need
+the provider operations listed below.
 
 ## Shared kept batch
 
@@ -35,28 +38,36 @@ paths and their missing operations are listed below.
 
 ## Checks
 
-The harness replayed 47 weighted selections, 94 map operations and
+The harness replayed 47 weighted selections, 100 map operations and
 159 trace records. It compared 4,096 generated site batches and
 4,096 run and installation transitions with original Rust. One million
 generator iterations included 1,125,000 kept-value comparisons and
 4,608 frame and replacement cases. Raw-bit inputs cover both zeros,
 subnormals, infinities and two NaN payloads, including in nested keys.
 
-- 49 local and two shared kept tests passed on optimized native,
+- 54 local and two shared kept tests passed on optimized native,
   forced checks with sanitizers, Pilot and wasm32. Lean approved
-  1,296 of 2,106 suite sites and 533 of 1,122 library sites. The
-  remaining 810 and 589 sites retain runtime checks. The shared kept
-  Wasm build had 518 approved sites and 195 residual checks.
+  1,505 of 2,379 suite sites and 547 of 1,147 library sites. The
+  remaining 874 and 600 sites retain runtime checks. The shared kept
+  Wasm build had 518 approved sites and 195 residual checks. The K-only
+  command passed in a fresh build directory with RUST_TREE unset.
 - Both tie changes and 20 named faults failed at runtime. Checks
-  refused all 72 generated binding skips, 15 direct map skips and
-  11 direct run method skips.
-- Only cohort.lsrk changed in K. All 12 sampled changes were caught.
-  The pinned sweep now accounts for 310 refusals in 313 samples.
-  The three equivalent survivors are documented in mutation-survivors.tsv.
-- The previous seven alternating benchmark pairs agreed on checksums
-  for 188,000 selections per arm. Median times were 40.34 ms Rust
-  and 47.60 ms K. Median peak RSS was 11,520 KiB Rust and 10,752 KiB K.
-  This measures run selection only. It excludes batch conversion costs.
+  refused all 73 generated binding skips, 16 direct map skips and
+  12 direct run method skips. The method guards require the specific
+  K call even when the answer is correct. The 29 masked observations
+  failed as expected, as did a direct substitution of the original
+  Rust map_old function.
+- The sweep uses two workers at most, 40 faults at most per changed
+  implementation and a fast fixed-vector check first. Unchanged
+  samples retain their original pin. The manifest includes scripts,
+  fixtures, providers and the result and survivor tables. The 20 units
+  account for 546 samples. Tests refused 540. Each of the six
+  equivalent survivors has a reason in mutation-survivors.tsv.
+- All seven alternating benchmark pairs agreed on checksums
+  for 188,000 selections per arm. Median times were 43.87 ms Rust
+  and 36.03 ms K. Median peak RSS was 10,752 KiB for each arm.
+  This measures run selection only. It excludes batch conversion costs
+  and per-map Session allocation. Pair times varied with machine load.
 
 ## Repository and parent checks
 
@@ -68,16 +79,22 @@ passed 100 of 110 steps. Mixed indentation in admission/direct.lsrk
 blocked the joined library and owners. The diagnostic 19-group run
 without admission passed 112 steps, including the supplemental
 whole-archive link of CpRowsBatch with all other owners. Lean proved
-10,204 of 17,721 joined sites. Both runs are in the combined evidence.
+10,218 of 17,746 joined sites. Both runs are in the combined evidence.
 
 ## Integration
+
+A clean local clone of 2507d1a665 ran `./check.sh` with the supplied
+compiler, Rust tree and Cargo target. It created a new overlay and
+returned 0. Its `git status --porcelain` output was empty after the run.
+The two JSON reports were copied from the build directory after review.
 
 The final stock and adapted runs matched on all 637 named outcomes.
 The two census files are byte-identical. Each build passed 457
 core-plan tests. The dependent exact-engine-origin passed 177 tests
-including its doc test and
-ignored two. Stock and adapted Cargo each returned 101. The default
-check exits 1 and preserves the failure. The pinned
+including its doc test and ignored two. Stock and adapted Cargo each
+returned 101. The default check now gates on named outcomes,
+completed runs and census equality.
+The individual Cargo failures remain in the report. The pinned
 app_and_declared_fixture_plans assertion in tests/census.rs reports
 
     census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger
