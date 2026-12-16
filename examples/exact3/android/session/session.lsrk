@@ -70,3 +70,17 @@ pub fn and_input(s:Slice[u8],state:Slice[u64]) -> u64:
 	if s[0]!=0 or s.len!=5: return 12884901888
 	if state[2]!=0: return 8589934592
 	return as_u64(s.read_u32_le(1))
+
+// The host serializes both requests with the same lock. A close
+// publishes the tombstone before releasing either the worker or loans.
+@export_abi
+pub fn and_wake(edit closed:Slice[u8],close:bool) -> bool:
+	if close: closed[0]=1
+	return closed[0]==0
+
+@export_abi
+pub fn and_shown(found:bool,revision:u64,generation:u32,edit event:Slice[u64]) -> bool:
+	if not found: return false
+	event[0]=revision
+	event[1]=as_u64(generation)
+	return true

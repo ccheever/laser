@@ -2,7 +2,7 @@
 set -euo pipefail
 export PYTHONDONTWRITEBYTECODE=1 CARGO_PROFILE_RELEASE_LTO=false
 for key in RUST_TREE CARGO_TARGET_DIR LASER_CACHE_DIR LASER LASER_LEAN_CHECK; do
-    if [[ -n ${!key:-} && ${!key} != /* && ${!key} == */* ]]; then
+    if [[ -n ${!key:-} && ${!key} != /* && ( ${!key} == */* || $key == *_DIR || $key == RUST_TREE ) ]]; then
         export "$key=$PWD/${!key}"
     fi
 done

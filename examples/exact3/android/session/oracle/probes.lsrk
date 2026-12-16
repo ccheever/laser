@@ -46,6 +46,16 @@ fn test_admission() -> bool:
 	if and_present(live:true,stage:0)!=1 or and_present(live:false,stage:0)!=2: return false
 	return and_present(live:false,stage:1)==3 and and_present(live:false,stage:2)==4
 
+@export_abi
+fn test_wake_and_shown() -> bool:
+	var closed:FixedArray[u8,1]=fixed_new()
+	if not and_wake(edit closed:closed.as_mut_slice(),close:false): return false
+	if and_wake(edit closed:closed.as_mut_slice(),close:true) or and_wake(edit closed:closed.as_mut_slice(),close:false): return false
+	var shown:FixedArray[u64,2]=fixed_new()
+	if and_shown(found:false,revision:10,generation:20,edit event:shown.as_mut_slice()): return false
+	if not and_shown(found:true,revision:9,generation:4,edit event:shown.as_mut_slice()): return false
+	return shown[0]==9 and shown[1]==4
+
 // handles
 @export_abi
 fn test_handles() -> bool:
@@ -104,7 +114,24 @@ fn test_batch() -> bool:
 	if and_digest(manifest:ok,blob:ok,both:true,edit id:id.as_mut_slice(),edit digest:blob.as_mut_slice())!=0: return false
 	return blob[31]==170 and id[0]==170
 
+@export_abi
+fn test_shutdown() -> bool:
+	facets no_gc, fuel
+	var buf:FixedArray[u8,3]=fixed_new()
+	if and_release(staged:true,seq:0,digest:b"",edit dst:buf.as_mut_slice())!=0xffffffff: return false
+	if and_release(staged:false,seq:0,digest:b"",edit dst:buf.as_mut_slice())!=0xffffffff: return false
+	if del_prior(0) or not del_prior(1): return false
+	if and_shutdown(done:0,worker:false)!=1 or and_shutdown(done:1,worker:true)!=2: return false
+	return and_shutdown(done:1,worker:false)==0 and and_shutdown(done:2,worker:true)==0
+
 // gestures
+@export_abi
+fn test_seed() -> bool:
+	facets no_gc, fuel
+	if and_seed(start:0,observed:0)!=0 or and_seed(start:1,observed:7)!=3: return false
+	if and_seed(start:0,observed:15)!=4 or and_seed(start:4,observed:0)!=4: return false
+	return and_seed_value(0)==0.0 and and_seed_value(1)==1.0 and and_seed_value(2)==0.0 and and_seed_value(3)==1.0
+
 @export_abi
 fn test_events() -> bool:
 	facets no_gc, fuel
@@ -185,3 +212,35 @@ fn test_measure_control() -> bool:
 	if and_notice(kind:3,code:0,sequence:0,text:b"",fix:b"",unrun:ids.as_slice().take(0),edit dst:d.as_mut_slice())!=10: return false
 	if and_control(has:true,lo:0,hi:0,notices:0,diagnostic:b"",edit dst:d.as_mut_slice())!=33: return false
 	return d[0]==99
+
+// messages
+@export_abi
+fn test_refusal_text() -> bool:
+	facets no_gc, fuel
+	var d:FixedArray[u8,128]=fixed_new()
+	if and_message(code:1,edit dst:d.as_mut_slice())!=38 or not d.as_slice().eq_at(0,b"use the session on its creating thread"): return false
+	if and_message(code:2,edit dst:d.as_mut_slice())!=53 or not d.as_slice().eq_at(0,b"acknowledge the recovery whole before pressing a node"): return false
+	if and_message(code:3,edit dst:d.as_mut_slice())!=55 or not d.as_slice().eq_at(0,b"send Press with four node bytes or Back without payload"): return false
+	if and_message(code:4,edit dst:d.as_mut_slice())!=37 or not d.as_slice().eq_at(0,b"send input kind 0 (Press) or 1 (Back)"): return false
+	if and_message(code:5,edit dst:d.as_mut_slice())!=36 or not d.as_slice().eq_at(0,b"press a node in the applied revision"): return false
+	if and_message(code:6,edit dst:d.as_mut_slice())!=44 or not d.as_slice().eq_at(0,b"create a new session; this session is closed"): return false
+	if and_message(code:7,edit dst:d.as_mut_slice())!=55 or not d.as_slice().eq_at(0,b"supply positive finite viewport, density and font scale"): return false
+	if and_message(code:8,edit dst:d.as_mut_slice())!=54 or not d.as_slice().eq_at(0,b"this Android session cannot deliver capability replies"): return false
+	if and_message(code:9,edit dst:d.as_mut_slice())!=51 or not d.as_slice().eq_at(0,b"acknowledge the live revision before taking another"): return false
+	if and_message(code:10,edit dst:d.as_mut_slice())!=61 or not d.as_slice().eq_at(0,b"use the live revision handle returned by this session's drain"): return false
+	if and_message(code:11,edit dst:d.as_mut_slice())!=62 or not d.as_slice().eq_at(0,b"acknowledge the live revision and generation returned by drain"): return false
+	if and_message(code:12,edit dst:d.as_mut_slice())!=57 or not d.as_slice().eq_at(0,b"use a handle of the requested kind on its creating thread"): return false
+	if and_message(code:13,edit dst:d.as_mut_slice())!=34 or not d.as_slice().eq_at(0,b"use a handle of the requested kind"): return false
+	if and_message(code:14,edit dst:d.as_mut_slice())!=42 or not d.as_slice().eq_at(0,b"create a new handle; this handle is closed"): return false
+	if and_message(code:15,edit dst:d.as_mut_slice())!=48 or not d.as_slice().eq_at(0,b"finish the active call before reusing its handle"): return false
+	if and_message(code:16,edit dst:d.as_mut_slice())!=27 or not d.as_slice().eq_at(0,b"invalid manifest_sha256 hex"): return false
+	if and_message(code:17,edit dst:d.as_mut_slice())!=23 or not d.as_slice().eq_at(0,b"invalid blob digest hex"): return false
+	if and_message(code:18,edit dst:d.as_mut_slice())!=17 or not d.as_slice().eq_at(0,b"missing ibc asset"): return false
+	if and_message(code:19,edit dst:d.as_mut_slice())!=18 or not d.as_slice().eq_at(0,b"missing plan asset"): return false
+	if and_message(code:20,edit dst:d.as_mut_slice())!=33 or not d.as_slice().eq_at(0,b"Android delivery worker is closed"): return false
+	if and_message(code:21,edit dst:d.as_mut_slice())!=37 or not d.as_slice().eq_at(0,b"Android delivery worker dropped reply"): return false
+	if and_message(code:22,edit dst:d.as_mut_slice())!=22 or not d.as_slice().eq_at(0,b"exact-android-delivery"): return false
+	if and_message(code:23,edit dst:d.as_mut_slice())!=18 or not d.as_slice().eq_at(0,b"exact-android-ibex"): return false
+	if and_message(code:24,edit dst:d.as_mut_slice())!=14 or not d.as_slice().eq_at(0,b"exact-delivery"): return false
+	if and_message(code:25,edit dst:d.as_mut_slice())!=27 or not d.as_slice().eq_at(0,b"load the app's baked plan: "): return false
+	return and_message(code:0,edit dst:d.as_mut_slice())==0

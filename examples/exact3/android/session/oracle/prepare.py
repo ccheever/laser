@@ -1,6 +1,8 @@
 import shutil
 from pathlib import Path
 def prepare(crate,rust):
+    import worker
+    worker.restore(crate.parents[1],rust)
     if (crate/'build.rs').is_file(): (crate/'build.rs').unlink()
     shutil.copytree(rust/'android/session',crate,dirs_exist_ok=True)
     examples=crate/'examples'
@@ -18,4 +20,23 @@ def prepare(crate,rust):
 '''
     (examples/'bomb.inc').write_text('{\n'+bomb+'}\n')
     errors=Path('oracle/adapter/tape.rs').read_text().split('const ERRORS:')[1]
-    (examples/'harvest.rs').write_text(Path('oracle/harvest.rs').read_text()+'\nconst ERRORS:'+errors)
+    (examples/'harvest.rs').write_text(Path('oracle/harvest.rs').read_text()+Path('oracle/state.rs').read_text()+'\nconst ERRORS:'+errors)
+
+def generated(run,work,crate):
+    import os,json
+    examples=crate/'examples'
+    src=examples/'generate.rs'
+    shutil.copyfile('oracle/generate.rs',src)
+    errors=Path('oracle/adapter/tape.rs').read_text().split('const ERRORS:')[1]
+    (examples/'errors.inc').write_text('const ERRORS:'+errors)
+    data=next(line.split('\t')[1] for line in Path('oracle/vectors.tsv').read_text().splitlines() if line.startswith('wire\t') and line.endswith('\t0'))
+    (examples/'chart.bin').write_bytes(bytes.fromhex(data))
+    os.environ['ANDROID_BINDINGS']=str(work/'abi/android_session.rs')
+    try:
+        output=run('cargo','rustc','--offline','--locked','-p','exact-android-session','--all-features','--example','generate','--message-format=json','--','-C','opt-level=3','-L',work,'-l','static=android_session',cwd=work/'workspace')
+        exe=next(r['executable'] for r in map(json.loads,output.splitlines()) if r.get('executable') and r['target']['name']=='generate')
+        counts=json.loads(run(exe,cwd=work/'workspace'))
+        assert min(counts)>=1000000
+        return dict(zip(['targets','vector','digest','input'],counts))
+    finally:
+        src.unlink(missing_ok=True)

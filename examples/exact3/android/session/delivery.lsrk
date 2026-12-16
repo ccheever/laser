@@ -38,3 +38,18 @@ fn sha256_compress(edit h:FixedArray[u32,8],block:FixedArray[u8,64]) -> u32:
 
 fn sha256_init_state() -> FixedArray[u32,8]:
 	return base_sha256_init_state()
+
+// Stage 0 sends shutdown even when a previous send failed. A missing
+// worker consumes the request without waiting for a join completion.
+@export_abi
+pub fn and_shutdown(done:u32,worker:bool) -> u32:
+	if done==0: return 1
+	if done==1 and worker: return 2
+	return 0
+
+@export_abi
+pub fn and_release(staged:bool,seq:u64,digest:Slice[u8],edit dst:Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var hash:FixedArray[u8,64]=fixed_new()
+	if staged and del_hex(s:digest,edit dst:hash.as_mut_slice())!=64: return 0xffffffff
+	return del_release_json(status:false,staged:,boot:false,pixel:false,healthy:false,id:0,first:0,seq:,digest:hash.as_slice(),edit dst:)

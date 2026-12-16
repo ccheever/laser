@@ -7,6 +7,7 @@ def replay(stem):
     base=Path('vendor/base')
     if stem in ['targets','boot']:
         parts.append(base/'text.lsrk')
+    if stem=='session':parts.append(Path('messages.lsrk'))
     if stem=='boot':parts.append(base/'libm/integral.lsrk')
     if stem=='targets':parts.extend([base/'fields.lsrk',base/'number.lsrk'])
     if stem=='delivery':parts.extend([base/'digest.lsrk',*Path('vendor/delivery').rglob('*.lsrk')])
@@ -14,7 +15,7 @@ def replay(stem):
     source=re.sub('^from .*$', '',source,flags=re.M)
     blocks=re.split('^// (\\w+)\n',Path('oracle/probes.lsrk').read_text(),flags=re.M)
     source+='\n'+dict(zip(blocks[1::2],blocks[2::2])).get(stem,'')
-    kinds=dict(scrub=['scrub'],ranges=['range'],targets=['targets'],control=['control'],delivery=['hex'],gestures=['haptic','slop'])
+    kinds=dict(session=['viewport','input','settle'],scrub=['scrub'],ranges=['range'],targets=['targets'],control=['control'],delivery=['hex','release'],gestures=['haptic','slop'])
     if stem in kinds:source+='\n'+'\n'.join(tests(kinds[stem]))
     with tempfile.TemporaryDirectory(dir=work) as directory:
         p=Path(directory)/'mutation.lsrk'
@@ -23,10 +24,19 @@ def replay(stem):
         if result.returncode:print(result.stdout[-550:],result.stderr[-550:]);sys.exit(1)
         data=json.loads(result.stdout)
         assert data['ok'] and data['passed']>0
-def sweep(stems):
-    for stem in stems:
-        print(stem,flush=True)
-        subprocess.run(['kmutate',stem+'.lsrk','--root','.','--run','python3 -B oracle/mutations.py replay '+stem,'--seed','1','--max','6','--out',str(work/(stem+'.tsv'))],check=False)
+def sweep(run):
+    result={}
+    for source in sorted(Path('.').glob('*.lsrk'))+[Path('native/app.lsrk')]:
+        stem=source.stem
+        runner='python3 -B oracle/owner.py' if stem=='app' else 'python3 -B oracle/mutations.py replay '+stem
+        report=work/(stem+'.tsv')
+        run('kmutate',source,'--root','.','--run',runner,'--seed','1','--max','6','--out',report)
+        with report.open() as f:
+            rows=list(csv.DictReader(f,delimiter='\t'))
+        assert len(rows)==6 and all(x['result']=='refused' for x in rows),rows
+        result[str(source)]=len(rows)
+    return result
+
 if __name__=='__main__':
     if sys.argv[1]=='replay':replay(sys.argv[2])
-    else: sweep(sys.argv[2:] or sorted(p.stem for p in Path('.').glob('*.lsrk')))
+    else:print(sweep(lambda *cmd:subprocess.run(cmd,check=True)))

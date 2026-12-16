@@ -1,14 +1,19 @@
 from pathlib import Path
 import os, shutil,re
 def install(crate,work):
+    import worker
+    worker.install(work/"workspace",work,Path(os.environ["RUST_TREE"]).resolve())
     src=crate/'src'
     (crate/"examples/harvest.rs").unlink(missing_ok=True)
+    os.environ['ANDROID_OWNER']=str(work/'appabi/app.rs')
     abi=work/'abi/android_session.rs'
-    os.environ['ANDROID_BINDINGS']=str(abi)
+    from adapter.trace import trace
+    os.environ['ANDROID_BINDINGS']=str(trace(abi,work))
     os.environ['ANDROID_LIB']=str(work)
     (crate/'build.rs').write_text("""fn main() {
     println!("cargo:rustc-link-search=native={}",std::env::var("ANDROID_LIB").unwrap());
     println!("cargo:rustc-link-lib=static=android_session");
+    println!("cargo:rustc-link-lib=static=app");
     println!("cargo:rerun-if-env-changed=ANDROID_LIB");
     println!("cargo:rerun-if-changed={}/libandroid_session.a",std::env::var("ANDROID_LIB").unwrap());
 }""")
@@ -72,4 +77,19 @@ def install(crate,work):
             let node=request as u32;
 ''')
     s=s.replace('[1] => Event::Back,','1 => Event::Back,\n        2 => return Err("acknowledge the recovery whole before pressing a node".into()),').replace('[0 | 1, ..] =>','3 =>')
+    s=s.replace('Arc<Mutex<bool>>','Arc<Mutex<[u8;1]>>').replace('Mutex::new(false)','Mutex::new([0])')
+    s=s.replace('*self.closed.lock().unwrap() = true;', 'ffi::and_wake(&mut *self.closed.lock().unwrap(),true).unwrap();')
+    s=s.replace('let closed = gate.lock().unwrap();','let mut closed = gate.lock().unwrap();').replace('if !*closed {','if ffi::and_wake(&mut *closed,false).unwrap() {')
+    s=chunk(s,'            let shown =','                input: Box::new(Event::Press',"""            let shown=state.snapshot.item(node);
+            let mut event=[0;2];
+            if !ffi::and_shown(shown.is_some(),state.snapshot.header.revision,
+                shown.map_or(0,|s|s.node.generation),&mut event).unwrap(){
+                return Err(crate::message(5));
+            }
+            Event::Shown {
+                revision:event[0],
+                generation:event[1] as u32,
+""")
     save('session.rs',s)
+    from adapter.bridges import bridges
+    bridges(read,save,chunk,code)

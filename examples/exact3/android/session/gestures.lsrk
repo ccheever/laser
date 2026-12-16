@@ -57,3 +57,19 @@ pub fn and_events(edit nodes:Slice[u64],edit slots:Slice[u32],count,op:u32,node:
 		slots[n]=slots[i]
 		n+=1
 	return n
+
+// Visit transform properties in Android seed order. Skip observations
+// already held by the engine. The last request installs the spring.
+@export_abi
+pub fn and_seed(start,observed:u32) -> u32:
+	facets no_gc, fuel
+	var p=start
+	while p<4:
+		if (observed&(1<<p))==0: return p
+		p+=1
+	return 4
+
+@export_abi
+pub fn and_seed_value(slot:u32) -> f64:
+	if slot==1 or slot==3: return 1.0
+	return 0.0

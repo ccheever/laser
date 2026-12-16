@@ -2,7 +2,9 @@ import os,sys,platform,subprocess,json,shutil,re,collections,tempfile
 from pathlib import Path
 from join import join,audit
 from replay import tests
-from prepare import prepare
+from prepare import prepare,generated
+from owner import owner
+from mutations import sweep
 from adapter.install import install
 env=os.environ
 work=Path(env['TMPDIR'])
@@ -15,7 +17,7 @@ commands=[]
 
 def run(*args,cwd=None):
     cmd=list(map(str,args))
-    name=' '.join(cmd).replace(laser,'$LASER').replace(str(work),'$BUILD')
+    name=' '.join(cmd).replace(laser,'$LASER').replace(str(work),'$BUILD').replace(env['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR')
     commands.append(name)
     print(name[:190],flush=True)
     p=subprocess.run(cmd,cwd=cwd,text=True,capture_output=True)
@@ -36,11 +38,25 @@ def setup():
 
 def suite(package):
     flags=['--all-features'] if package=='exact-android-session' else []
+    log=work/(package+'.tsv')
+    log.unlink(missing_ok=True)
+    env['ANDROID_TRACE']=str(log)
     output=run('cargo','test','--offline','--locked','-p',package,*flags,cwd=tree)
     (work/(package+'.log')).write_text(output)
     counts=re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored',output)
     assert counts and sum(int(a) for a,b in counts)>0
-    return dict(passed=sum(int(a) for a,b in counts),ignored=sum(int(b) for a,b in counts))
+    hits=collections.defaultdict(set)
+    for row in log.read_text().splitlines():
+        case,entry=row.split('\t')
+        hits[case].add(entry)
+    entries=set.union(*hits.values())
+    if flags:
+        required={'and_input','and_range','and_step','and_targets','and_draw','and_gate','and_start','and_slop','and_digest','and_control','and_handle','and_sample','ew_step'}
+        assert required<=entries,required-entries
+    else:
+        chart=set.union(*(v for k,v in hits.items() if 'notes_assistant_ffi_streams_x3wd_chart_and_x3rs_islands_end_to_end' in k))
+        assert {'and_targets','and_draw','and_step','vector_decode_runtime'}<=chart,chart
+    return dict(entries=sorted(entries),passed=sum(int(a) for a,b in counts),ignored=sum(int(b) for a,b in counts))
 
 def check():
     if mode=="bench":
@@ -60,6 +76,8 @@ def check():
         a=proof['lean_approved_sites']
         proofs[target]=dict(approved=a,residual=proof['lean_total_sites']-a)
     run(laser,'build',k,'--release','--lean','--emit-abi',work/'abi','--static-lib',work/'libandroid_session.a')
+    assert owner(run,work)=='owner lifecycle passed'
+    proofs['owner']=['native lifecycle','quota refusal and retry']
     if mode not in ('k','integrate'): setup()
     program=work/'replay.lsrk'
     report=replay(program)
@@ -74,6 +92,8 @@ def check():
         host=platform.platform(),commands=commands,snapshot=snapshot,rung1=proofs,
         differential=dict(tests=report['passed'],arms=report['arms'],wasm=n,
             vectors=collections.Counter(r.split('\t')[0] for r in vectors.read_text().splitlines())))
+    if mode=='all':
+        result['generated_native']=generated(run,work,crate)
     if mode!='harvest':
         rust=Path(env['RUST_TREE']).resolve()
         shutil.copytree(rust/'android/session',crate,dirs_exist_ok=True)
@@ -82,6 +102,8 @@ def check():
             files=[rust/root] if root.endswith('.rs') else (rust/root).rglob('*.rs')
             for f in files: assert f.read_bytes()==(tree/f.relative_to(rust)).read_bytes()
         result['integration']={p:suite(p) for p in ['exact-android-session','exact-sdui-server']}
+    if mode!='all':return
+    result['mutations_refused']=sweep(run)
     Path('evidence.json').write_text(json.dumps(result,indent=2)+'\n')
     print(result.get('integration'))
 

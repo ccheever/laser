@@ -21,7 +21,32 @@ def control(kind,extra,want):
     yield f'return p=={len(want)//2} and buf.as_slice().eq_at(0,{lit(want)})'
 
 def case(kind,v):
-    if kind=='control':
+    if kind=='release':
+        staged,seq,digest,want=v
+        yield 'var dst:FixedArray[u8,192]=fixed_new()'
+        yield f'let n=and_release(staged:{staged},seq:{seq},digest:{lit(digest)},edit dst:dst.as_mut_slice())'
+        yield f'return n=={len(want)//2} and dst.as_slice().eq_at(0,{lit(want)})'
+    elif kind=='viewport':
+        w,h,d,f,ok=v
+        yield 'var dst:FixedArray[u32,3]=fixed_new()'
+        yield f'return and_viewport(width:f32_from_bits({w}),height:f32_from_bits({h}),density:f32_from_bits({d}),scale:f32_from_bits({f}),edit dst:dst.as_mut_slice())=={ok}'
+    elif kind=='settle':
+        rev,g,lo,hi,want,epoch,ok,live=v
+        yield 'var state:FixedArray[u64,3]=fixed_new()'
+        yield f'let valid=and_revision(state:state.as_slice(),live:true,revision:{rev},low:{lo},high:{hi})'
+        yield f'let action=and_settle(revision:{rev},generation:{g},want:{want},epoch:{epoch},ok:false)'
+        yield 'var released=false'
+        yield 'if valid and action!=0: released=and_posted(edit state:state.as_mut_slice(),success:true,ok:action==1,whole:true)'
+        yield f'return released=={ok} and (not released)=={live}'
+    elif kind=='input':
+        recover,h,want=v
+        yield 'var state:FixedArray[u64,3]=fixed_new()'
+        yield f'state[2]={recover}'
+        yield f'var code=as_u32(and_input(s:{lit(h)},state:state.as_slice())>>32)'
+        yield 'if code==0: code=5'
+        yield 'var dst:FixedArray[u8,128]=fixed_new()'
+        yield f'return and_message(code:,edit dst:dst.as_mut_slice())=={len(want)//2} and dst.as_slice().eq_at(0,{lit(want)})'
+    elif kind=='control':
         yield from control(*v)
     elif kind=='range':
         yield f'return and_range(array:{v[0]},count:{v[1]})=={v[2]}'

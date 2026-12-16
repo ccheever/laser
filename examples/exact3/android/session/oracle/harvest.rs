@@ -10,6 +10,7 @@ fn scrub(scene: &HwuiVectorScene, x: f32) {
 }
 
 fn main() {
+    session_vectors();
     extra();
     include!("bomb.inc");
     let scene = include!("chart.inc");
@@ -92,6 +93,12 @@ fn targets(s: &str) {
     println!("targets\t{}\t{}",hex(s.as_bytes()),data.join(";"));
 }
 fn extra(){
+    use exact_delivery::{ActiveRelease,ReleaseId,host::HostSession};
+    for (staged,sequence,hash) in [(false,0,0),(true,0,0),(true,u64::MAX,255),(true,921,0xa4)] {
+        let manifest_sha256=[hash;32];
+        let release=if staged {ActiveRelease::Staged(ReleaseId{sequence,manifest_sha256})}else{ActiveRelease::Embedded};
+        println!("release\t{staged}\t{sequence}\t{}\t{}",hex(&manifest_sha256),hex(HostSession::active_release_json(release).as_bytes()));
+    }
     ranges();
     controls();
     for s in ["","\n","-0|+0|+1|2|a\r\n0|1|2|1|b|c\n-1|2|3|4|é","0|0|1|1|\n0|0|0|1|x\n0|1|3|0|z",
