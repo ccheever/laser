@@ -6,13 +6,16 @@ import maps,trace,re,shutil
 def literal(values,width=1):
     return 'b"'+''.join('\\x%02x'%x for v in values for x in v.to_bytes(width,'little'))+'"'
 
-def main(name):
+def main(name,seed=None):
     with tempfile.TemporaryDirectory(dir=os.environ['CARGO_TARGET_DIR']) as d:
         path=Path(d)
         s=source()
         if name in ['index','readers','roots','owner']:
             tests=maps.suite(literal)
             s=s[:s.index('record CpRowsChain:')]+s[s.index('record CoreColumnRead:'):s.index('// Plan the transfer')]
+        elif name=='walk':
+            s=s[:s.index('record CpRowsChain:')]+Path('walk.lsrk').read_text()
+            tests=Path('oracle/walk.lsrk').read_text()
         else:
             tests=trace.suite(literal,name)
             spec=Path('oracle/decisions.lsrk').read_text()
@@ -24,14 +27,49 @@ def main(name):
                 s=base+s[s.index('fn cp_rows_pair'):s.index('fn cp_rows_blank')]+Path('remade.lsrk').read_text()
             else:
                 s=s[:s.index('record CoreColumnRead:')]+Path('install.lsrk').read_text()+Path('turn.lsrk').read_text()
+        if name=='owner':s+=Path('owner.lsrk').read_text()
+        if seed:
+            assert s.count(seed[0])==1,seed
+            s=s.replace(*seed)
         if name=='owner':
-            (path/'store.lsrk').write_text(s+Path('owner.lsrk').read_text())
+            (path/'store.lsrk').write_text(s)
             shutil.copy('oracle/adapter/audit.rs',path)
             subprocess.run([os.environ['LASER'],'build','store.lsrk','--release','--lean','--owner','CpRowsIndex','--emit-abi','abi','--static-lib','abi/librowstore.a'],cwd=d,check=True)
             subprocess.run(['rustc','--edition=2021','audit.rs','-L','abi','-lstatic=rowstore'],cwd=d,check=True)
-            subprocess.run(['./audit'],cwd=d,check=True,timeout=8)
+            subprocess.run(['./audit'],cwd=d,check=True,timeout=8,stderr=subprocess.PIPE if seed else None)
             return
         (path/'test.lsrk').write_text(s+tests)
         subprocess.run([os.environ['LASER'],'build','test.lsrk','--release','--lean','--target=wasm32','--wasm-ld-arg','-zstack-size=2097152','-o','suite.wasm'],cwd=d,check=True)
-        subprocess.run(['node',Path('oracle/wasm.js').resolve()],cwd=d,check=True,timeout=8)
-if __name__=='__main__':main(sys.argv[1])
+        subprocess.run(['node',Path('oracle/wasm.js').resolve()],cwd=d,check=True,timeout=8,stderr=subprocess.PIPE if seed else None)
+
+
+seeds={
+    'roots':('root.epoch=slot.epoch+1','root.epoch=slot.epoch+2'),
+    'readers':('if skip<size:', 'if skip<=size:'),
+    'index':('return last.value','return last.value+1'),
+    'owner':('return cp_rows_count(tree: root.tree, nodes:, cell:)','return 0'),
+    'runs':('cursor[3]=length-added-1','cursor[3]=length-added'),
+    'install':('capacity>=length','capacity>length'),
+    'remade':('if total>limit:', 'if total>=limit:'),
+    'append':('if id>deriving or','if id>=deriving or'),
+    'turn':('if values[at]<v:', 'if values[at]>v:'),
+    'walk':('selected=end-1','selected=head'),
+}
+
+def check(entries):
+    for name,pair in seeds.items():
+        try:
+            main(name,pair)
+        except subprocess.CalledProcessError as e:
+            # Compile errors and timeouts cannot count as runtime detections.
+            assert e.cmd[0] in ('./audit','node'),e
+            assert b'panicked' in e.stderr or b'Error: laser_test_cp_rows' in e.stderr,e.stderr
+            row=dict(command='python3 -B oracle/mutant.py '+name+' seed',
+                     exit=e.returncode,mutation=list(pair),refused=True)
+            print(row,flush=True)
+            entries.append(row)
+        else:
+            raise AssertionError((name,pair))
+
+if __name__=='__main__':
+    main(sys.argv[1],seeds[sys.argv[1]] if sys.argv[2:]==['seed'] else None)

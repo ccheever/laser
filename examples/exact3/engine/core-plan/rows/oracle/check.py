@@ -95,7 +95,7 @@ def main():
         generated=int(run(2,'./trace','generate'))
         assert generated>=1000000
         evidence['rungs']['2'][-1].update(generated=generated)
-    suite=source+replay()+maps.suite(literal)+trace.suite(literal)+Path('oracle/decisions.lsrk').read_text()
+    suite=source+replay()+maps.suite(literal)+trace.suite(literal)+Path('oracle/decisions.lsrk').read_text()+Path('oracle/walk.lsrk').read_text()
     total=suite.count('pub fn test_cp_rows')
     (work/'suite.lsrk').write_text(suite)
     run(1,laser,'verify','suite.lsrk','--lean')
@@ -113,6 +113,8 @@ def main():
 
     import bypass
     bypass.audit(work,evidence['rungs']['2'])
+    import mutant
+    mutant.check(evidence['rungs']['2'])
     import integration
     integration.check(work,rust,evidence['rungs']['3'])
 

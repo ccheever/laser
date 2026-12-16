@@ -3,6 +3,10 @@ def splice(s,a,b,new):
     return s[:start]+new+'\n'+s[s.index(b,start+1):]
 
 def turn(s,body,replace):
+    from pathlib import Path
+    s+=Path(__file__).with_name('walk.rs').read_text()
+    s=body(s,'find','walk_slots(turn,parent,slots,Some(path),&mut Vec::new())')
+    s=body(s,'subtree','walk_slots(turn,id,&[id],None,out);')
     s=body(s,'reads_index','''let mut found=false;
     p.each_code(&mut |c| found |= abi::cp_rows_reads_index(p.code(c)).unwrap());
     found''')
@@ -89,6 +93,8 @@ def turn(s,body,replace):
     return splice(s,'/// For each entry, whether','#[cfg(test)]\npub(super) fn subtree_size','')
 
 def remade(s,body,replace):
+    s=body(s,'slots_under','subtree(turn,id,out)')
+    s=body(s,'placed_under','nested_placed(turn,parent,slots,nested)')
     s=body(s,'address','prefix(&self.path,identity)')
     s=body(s,'recharge','self.charged(patch,&[])')
     s=replace(s,'if writes.is_empty() && !n.rows.reads_any(changed.iter()) {','if abi::cp_rows_turn_nested(!writes.is_empty(),n.rows.reads_any(changed.iter()),n.parent.is_some(),true,true).unwrap()==0 {')

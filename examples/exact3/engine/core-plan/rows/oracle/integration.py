@@ -33,10 +33,11 @@ def check(work,rust,entries):
     outcomes=[]
     for mode in ('stock','adapter'):
         overlay.execute(mode,rust,work)
-        row,cases=report(work,mode)
+        row,cases=report(work/'logs',mode)
         entries.append(row)
         outcomes.append(cases)
     same=outcomes[0]==outcomes[1] and bool(outcomes[0])
+    work=work/'logs'
     tables=all((work/(m+'.tsv')).exists() for m in ['stock','adapter']) and (work/'stock.tsv').read_bytes()==(work/'adapter.tsv').read_bytes()
     entries.append(dict(command='compare every test outcome and census bytes',exit=int(not(same and tables)),same_tests=same,same_census=tables,tests=len(outcomes[0])))
     print(entries[-1],flush=True)

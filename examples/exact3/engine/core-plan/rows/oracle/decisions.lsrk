@@ -102,6 +102,9 @@ pub fn test_cp_rows_remade() -> u32:
 pub fn test_cp_rows_turn() -> u32:
 	facets fuel
 	var state: FixedArray[u64,4]=fixed_new()
+	var raw: FixedArray[u32,1]=fixed_new()
+	var mask: FixedArray[u8,2]=fixed_new()
+	if cp_rows_increasing(values: raw.as_slice(), edit flags: mask.as_mut_slice())!=1: return 24
 	if cp_rows_whole(identity: b"d1", width: 2, bytes: 67108863, edit state: state.as_mut_slice())!=0: return 1
 	if state[1]!=2 or state[2]!=1 or state[3]!=1: return 2
 	if cp_rows_whole(identity: b"", width: 2, bytes: 1, edit state: state.as_mut_slice())!=0 or state[0]!=67108864 or state[1]!=2: return 3
@@ -163,4 +166,29 @@ pub fn test_cp_rows_runs() -> u32:
 	for i in 0..<4:
 		let result=cp_rows_recurring(op: 3, present: false, same: false, own: false, single: i!=0, duplicate: i==1, positions: true, appending: i!=2)
 		if result!=as_u32(i==3): return 11
+	var pair: FixedArray[u32,6]=fixed_new()
+	pair[2]=1
+	pair[3]=1
+	pair[5]=1
+	if cp_rows_identities(runs: pair.as_slice(), inserted: add.as_slice().take(0), old_len: 2, edit selectors: ids.as_mut_slice().take_mut(1))!=1: return 12
+	add[0]=2
+	if cp_rows_identities(runs: r.as_slice().take(0), inserted: add.as_slice().take(1), old_len: 0, edit selectors: ids.as_mut_slice())!=1: return 13
+	cp_rows_sift(edit r: pair.as_mut_slice(), field: 1, start: 0, end: 2)
+	if pair[0]!=0: return 14
+	var counts: FixedArray[u32,4]=fixed_new()
+	if cp_rows_coalesce(old_len: 2, length: 2, fresh: 0, n: 2, edit sorted: pair.as_mut_slice(), edit info: counts.as_mut_slice())!=1: return 15
+	var a: FixedArray[u32,3]=fixed_new()
+	var b: FixedArray[u32,3]=fixed_new()
+	var fresh: FixedArray[u32,2]=fixed_new()
+	var gaps: FixedArray[u32,4]=fixed_new()
+	var flags: FixedArray[u8,1]=fixed_new()
+	add[0]=0
+	add[1]=CP_ROWS_NONE
+	for i in 0..<2:
+		let status=cp_rows_structure_runs(old_len: 0, length: 1, runs: r.as_slice().take(0), keyed: add.as_slice(), edit sorted: a.as_mut_slice(), edit by_old: b.as_mut_slice(), edit inserted: fresh.as_mut_slice(), edit gone: gaps.as_mut_slice(), edit flags: flags.as_mut_slice(), edit counts: counts.as_mut_slice())
+		if status!=i: return 16
+		add[0]=1
+	var cursor: FixedArray[u32,5]=fixed_new()
+	if cp_rows_edit(runs: a.as_slice(), gone: gaps.as_slice(), flags: flags.as_slice(), length: 1, added: 2, edit cursor: cursor.as_mut_slice())!=3: return 17
+	if cp_rows_edit(runs: a.as_slice(), gone: gaps.as_slice(), flags: flags.as_slice(), length: 1, added: 1, edit cursor: cursor.as_mut_slice().take_mut(4))!=3: return 18
 	return 0

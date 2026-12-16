@@ -11,3 +11,4 @@ vendor/data/projection.lsrk
 vendor/regions/delivered.lsrk
 append.lsrk
 turn.lsrk
+walk.lsrk

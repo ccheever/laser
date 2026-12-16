@@ -71,16 +71,18 @@ def install(rust,work):
 
 def execute(mode,rust,work):
     dest=install(rust,work) if mode=='adapter' else rust
-    ledger=work/(mode+'.tsv')
+    logs=work/'logs'
+    logs.mkdir(exist_ok=True)
+    ledger=logs/(mode+'.tsv')
     ledger.unlink(missing_ok=True)
     if mode=='adapter':
         shutil.copytree(work/'abi',work/'frozen',dirs_exist_ok=True)
     env=dict(os.environ,EXACT_CORE_PLAN_CENSUS_OUTPUT=str(ledger),CP_ROWS_ABI=str(work/'frozen'))
     if mode=='adapter':
         env.update(CARGO_PROFILE_TEST_DEBUG='0',CARGO_TARGET_DIR=str(work/'adapted-target'))
-    with (work/(mode+'.log')).open('w') as stream:
+    with (logs/(mode+'.log')).open('w') as stream:
         r=subprocess.run(cmd,cwd=dest,env=env,stdout=stream,stderr=subprocess.STDOUT)
-    (work/(mode+'.exit')).write_text(str(r.returncode))
+    (logs/(mode+'.exit')).write_text(str(r.returncode))
     return r.returncode
 
 if __name__=='__main__':
