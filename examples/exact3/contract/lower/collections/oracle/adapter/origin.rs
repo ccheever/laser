@@ -681,12 +681,8 @@ impl Lowerer<'_> {
         if size == 0 {
             return None;
         }
-        assert_eq!(code[0], Opcode::LoadSlot as u8);
-        asm.load_slot(SlotsId(u32::from_le_bytes(code[1..5].try_into().unwrap())));
-        if size == 7 {
-            assert_eq!(&code[5..7], &[Opcode::None as u8, Opcode::Ne as u8]);
-            asm.simple(Opcode::None).simple(Opcode::Ne);
-        }
+        assert!(matches!(size, 5 | 7));
+        asm.collection_append(&code[..size as usize]);
         Some(if code[7] == 1 {
             failure_type()
         } else {
@@ -953,15 +949,10 @@ impl Lowerer<'_> {
             .unwrap(),
             0
         );
-        for &byte in &site[7..] {
-            asm.simple(match byte {
-                3 => Opcode::None,
-                4 => Opcode::Unit,
-                36 => Opcode::Pop,
-                37 => Opcode::BindLocal,
-                _ => unreachable!(),
-            });
-        }
+        asm.collection_append(&[
+            u8::try_from(site[7]).unwrap(),
+            u8::try_from(site[8]).unwrap(),
+        ]);
         let slot = |v| (v != NONE).then_some(SlotsId(v));
         o.sites.push(WriteSite {
             action: ActionsId(site[0]),
