@@ -1,0 +1,96 @@
+// Count the union of local status and committed diff paths. Paths
+// are compared after the same lossy UTF-8 decoding used by the CLI.
+fn xf_git_path(s: Slice[u8],edit text: Slice[u8],edit used: u32) -> bool:
+	facets fuel
+	var at: u32=0
+	while at<s.len:
+		let next=base_validate(s: s.tail(at))
+		let n=as_u32(next)
+		if not xf_put(edit d: text,edit p: used,s: s.tail(at).take(n)): return false
+		at+=n
+		if at==s.len: break
+		if not xf_put(edit d: text,edit p: used,s: b"\xef\xbf\xbd"): return false
+		let bad=as_u32(next>>32)
+		if bad==0: break
+		at+=bad
+	return true
+
+// Two words per slot. Empty paths never enter the set. Roll back
+// the arena cursor after a duplicate. The previous spans stay live.
+fn xf_git_add(edit slots: Slice[u32],text: Slice[u8],start,end: u32) -> i64:
+	facets fuel
+	let n=end-start
+	let key=text.tail(start).take(n)
+	var h: u32=2166136261
+	for i in 0..<n:
+		h=as_u32(as_u64(h^as_u32(key[i]))*16777619)
+	let cap=slots.len/2
+	if cap==0: return -1
+	var j=h%cap
+	for i in 0..<cap:
+		let p=j*2
+		if slots[p+1]==0:
+			slots[p]=start
+			slots[p+1]=n
+			return 1
+		if slots[p+1]==n and text.eq_at(slots[p],key): return 0
+		j+=1
+		if j==cap: j=0
+	return -1
+
+fn xf_git_list(s: Slice[u8],status: bool,edit slots: Slice[u32],edit text: Slice[u8],edit used: u32) -> i64:
+	facets fuel
+	var at: u32=0
+	var skip=false
+	var count: i64=0
+	while at<s.len:
+		var a=at
+		while at<s.len and s[at]!=0: at+=1
+		let b=at
+		at=xf_git_next(at:,size: s.len)
+		if skip:
+			skip=false
+			continue
+		if status:
+			if b-a<4 or s[a+2]!=32: continue
+			skip=s[a]==82 or s[a]==67 or s[a+1]==82 or s[a+1]==67
+			a+=3
+		if b==a or (b-a>=8 and s.eq_at(a,b".exact3/")): continue
+		let start=used
+		if not xf_git_path(s: s.tail(a).take(b-a),edit text:,edit used:): return -1
+		let added=xf_git_add(edit slots:,text:,start:,end: used)
+		if added<0: return -1
+		if added==0: used=start
+		count+=added
+	return count
+
+@export_abi
+pub fn xcli_changed(status,diff: Slice[u8],edit slots: Slice[u32],edit text: Slice[u8]) -> i64:
+	facets fuel
+	for i in 0..<slots.len: slots[i]=0
+	var used: u32=0
+	let a=xf_git_list(s: status,status: true,edit slots:,edit text:,edit used:)
+	if a<0: return -1
+	let b=xf_git_list(s: diff,status: false,edit slots:,edit text:,edit used:)
+	if b<0: return -1
+	return a+b
+
+// 1 repository, 2 status, 3 diff, 4 count, 5 empty. A failed
+// status command still permits a diff when the session has a base.
+@export_abi
+pub fn xcli_git_query(op: u32,root,has_base: bool) -> u32:
+	if op==0: return 1
+	if op==1:
+		if root: return 2
+		return 5
+	if op==2:
+		if has_base: return 3
+		return 4
+	if op==3: return 4
+	return 0
+
+// A final unterminated name ends at size. Advancing one byte past
+// it would overflow when the supplied buffer fills the u32 range.
+fn xf_git_next(at,size: u32) -> u32:
+	if at<size: return at+1
+	return at

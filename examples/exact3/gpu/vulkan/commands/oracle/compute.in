@@ -1,0 +1,152 @@
+use ash::vk::{self, Handle as _};
+use exact_gpu_device::*;
+use std::{cell::RefCell,rc::Rc,collections::BTreeMap};
+use Command::*;
+type Stage=vk::PipelineStageFlags2;
+type Access=vk::AccessFlags2;
+type Layout=vk::ImageLayout;
+#[derive(Clone,Copy,Debug,PartialEq)]
+struct Scope(Stage,Access);
+const COMPUTE_SAMPLED:Scope=Scope(Stage::COMPUTE_SHADER,Access::SHADER_SAMPLED_READ);
+const COMPUTE_STORAGE_WRITE:Scope=Scope(Stage::COMPUTE_SHADER,Access::SHADER_STORAGE_WRITE);
+type Log=Rc<RefCell<Vec<u64>>>;
+fn emit(log:&Log,v:&[u64]){let mut a=[0;7];a[..v.len()].copy_from_slice(v); log.borrow_mut().extend(a);}
+struct Accesses<'a>(&'a Log);
+impl Accesses<'_>{
+    fn define(&mut self,_:&ffi::Encoder,_:&mut Counters,id:u32,_:&Image,r:[u64;3]){
+        emit(self.0,&[45,id as u64,r[0],r[1],r[2]]);
+    }
+    fn image(&mut self,id:u32,_:&Image,r:[u64;3],l:Layout,s:Scope,w:bool){
+        let t=match (l,s,w) {
+            (Layout::GENERAL,COMPUTE_STORAGE_WRITE,true)=>43,
+            (Layout::SHADER_READ_ONLY_OPTIMAL,COMPUTE_SAMPLED,false)=>42,
+            _=>unreachable!()
+        };
+        emit(self.0,&[t,id as u64,r[0],r[1],r[2]]);
+    }
+    fn buffer(&mut self,id:u32,b:&ffi::Buffer,s:Scope,w:bool){
+        assert_eq!(id,b.0);emit(self.0,&[40,id as u64,s.0.as_raw(),s.1.as_raw(),w as u64]);
+    }
+    fn flush(&mut self,_:&ffi::Encoder,_:&mut Counters){emit(self.0,&[44]);}
+}
+#[derive(Default)]
+struct Counters([u64;5]);
+impl Counters{
+    fn passes(&mut self,n:u64){self.0[0]+=n}
+    fn pipeline_binds(&mut self,n:u64){self.0[1]+=n}
+    fn descriptor_binds(&mut self,n:u64){self.0[2]+=n}
+    fn draws(&mut self,n:u64){self.0[3]+=n}
+    fn group_lookups(&mut self,n:u64){self.0[4]+=n}
+}
+struct View{texture_index:u32,base_mip:u32,mip_count:u32}
+struct Desc{layers:u32}
+struct Image{desc:Desc}
+impl Image {
+    fn range(&self,a:u32,b:u32,c:u32,d:u32)->[u64;3]{assert_eq!(c,0);[a as u64,b as u64,d as u64]}
+}
+struct Binding{texture:u32,base_mip:u32,mip_count:u32,storage:bool}
+struct Group{set:vk::DescriptorSet,buffers:Vec<(u32,Scope,bool)>,images:Vec<Binding>}
+struct Raw<T>{raw:T}
+struct PipelineLayout{raw:Raw<vk::PipelineLayout>}
+mod resources{
+    use super::*;
+    pub struct ComputeState{pub raw:Raw<vk::Pipeline>,pub layout:PipelineLayout,pub slots:usize}
+    impl ComputeState{pub fn groups(&self)->usize{self.slots}}
+}
+struct Resources<'a>(&'a [resources::ComputeState],Vec<Group>,Vec<ffi::Buffer>);
+impl Resources<'_>{
+    fn compute_pipeline(&self,i:u32)->&resources::ComputeState{&self.0[i as usize]}
+    fn view(&self,i:u32)->View{View{texture_index:i,base_mip:i+1,mip_count:i+2}}
+    fn texture(&self,i:u32)->&Image{if i==0 {&Image{desc:Desc{layers:0}}}else{&Image{desc:Desc{layers:3}}}}
+    fn group(&self,i:u32)->&Group{&self.1[i as usize]}
+    fn buffer(&self,i:u32)->&ffi::Buffer{&self.2[i as usize]}
+}
+mod ffi {
+    use super::*;
+    pub type Error=vk::Result;
+    type Result<T>=std::result::Result<T,Error>;
+    pub struct Buffer(pub u32);
+    impl Buffer { fn raw(&self)->u32{self.0} }
+    pub struct Owned<T>(pub T);
+    impl<T> Owned<T> { fn new(p:T,_:&Rc<Context>)->Self{Self(p)} }
+    pub struct Context{pub raw:Sink,pub cache:u32}
+    pub struct Encoder{pub cx:Rc<Context>,pub cmd:u32}
+    #[derive(Default)]
+    pub struct Sink{pub log:Log,pub result:i32,pub handles:Vec<vk::Pipeline>}
+    impl Sink{
+        fn create_compute_pipelines(&self,cache:u32,infos:&[vk::ComputePipelineCreateInfo],_:Option<()>)->std::result::Result<Vec<vk::Pipeline>,(Vec<vk::Pipeline>,Error)>{
+            assert_eq!((cache,infos.len()),(9,1));
+            if self.result==0 {Ok(self.handles.clone())} else { Err((self.handles.clone(),Error::from_raw(self.result))) }
+        }
+        fn destroy_pipeline(&self,p:vk::Pipeline,_:Option<()>){self.log.borrow_mut().push(p.as_raw());}
+        fn cmd_bind_pipeline(&self,_:u32,t:vk::PipelineBindPoint,p:vk::Pipeline){emit(&self.log,&[33,p.as_raw(),t.as_raw() as u64]);}
+        fn cmd_bind_descriptor_sets(&self,_:u32,t:vk::PipelineBindPoint,l:vk::PipelineLayout,s:u32,sets:&[vk::DescriptorSet],off:&[u32]){
+            assert_eq!((sets.len(),off.len()),(1,0));emit(&self.log,&[34,l.as_raw(),s as u64,sets[0].as_raw(),t.as_raw() as u64]);
+        }
+        fn cmd_dispatch(&self,_:u32,x:u32,y:u32,z:u32){emit(&self.log,&[35,x as u64,y as u64,z as u64]);}
+        fn cmd_dispatch_indirect(&self,_:u32,b:u32,o:u64){emit(&self.log,&[36,b as u64,o]);}
+    }
+    include!("compute_ffi.rs");
+}
+macro_rules! lap {($($t:tt)*)=>{}}
+include!("compute_pass.rs");
+include!("compute_rows.rs");
+
+#[test]
+fn pipeline(){
+    for (status,handles) in [(0,vec![u64::MAX]),(-1,vec![0]),(-4,vec![1<<56]),(-3,vec![0,12,0,13])] {
+        let raw=ffi::Sink{result:status,handles:handles.iter().copied().map(vk::Pipeline::from_raw).collect(),..Default::default()};
+        let cx=Rc::new(ffi::Context{raw,cache:9});
+        let made=cx.compute_pipeline(&Default::default());
+        let mut q=vec![status as u32 as u64,55,66];
+        q.extend(handles);
+        let mut out=q.clone();
+        let destroyed=cx.raw.log.borrow();
+        out[2]=destroyed.len() as u64;
+        out[3..3+destroyed.len()].copy_from_slice(&destroyed);
+        out[1]=made.map(|p|p.0.as_raw()).unwrap_or_else(|e|{assert_eq!(e.as_raw(),status);0});
+        compare!(gv_commands_pipeline,q,out,if status==0{0}else{2});
+    }
+}
+#[test]
+fn dispatches(){
+    let pipelines:Vec<_>=(0..4).map(|i| resources::ComputeState{
+        raw:Raw{raw:vk::Pipeline::from_raw(u64::MAX-i)},layout:PipelineLayout{raw:Raw{raw:vk::PipelineLayout::from_raw((1<<40)+i/2)}},
+        slots:if i==3 {0}else{2}
+    }).collect();
+    let groups=(0..3).map(|i|Group{
+        set:vk::DescriptorSet::from_raw((1<<36)+i as u64),
+        buffers:vec![(i,Scope(Stage::COMPUTE_SHADER,Access::SHADER_STORAGE_READ),false),
+                     (i+1,COMPUTE_STORAGE_WRITE,true)],
+        images:vec![Binding{texture:i,base_mip:2,mip_count:3,storage:true},
+                    Binding{texture:2,base_mip:1,mip_count:1,storage:false}],
+    }).collect();
+    let r=Resources(&pipelines,groups,(0..6).map(ffi::Buffer).collect());
+    let p=|i|SetComputePipeline(Handle::new(i,1));
+    let g=|s,i|SetComputeBindGroup(s,Handle::new(i,1));
+    let d=DispatchWorkgroups(2,3,4);
+    let b=DispatchWorkgroupsIndirect(Handle::new(5,1),1<<34);
+    for cmds in [vec![],vec![p(3),b.clone(),d.clone()],vec![p(0),p(0),g(1,1),g(0,0),d.clone(),b.clone(),p(1),d.clone(),g(0,2),b.clone(),p(2),d.clone()]] {
+        for views in [false,true] {
+            let mut rest=cmds.clone();
+            rest.extend([EndComputePass,EndRenderPass]);
+            let desc=ComputePassDesc{reads:if views{vec![Handle::new(0,1)]}else{vec![]},
+                writes:if views{vec![Handle::new(1,1)]}else{vec![]},pass:7};
+            let log=Log::default();
+            let raw=ffi::Sink{log:log.clone(),..Default::default()};
+            let enc=ffi::Encoder{cx:Rc::new(ffi::Context{raw,cache:9}),cmd:1};
+            let mut counts=Counters::default();
+            let n=pass(&enc,&mut Accesses(&log),&r,&desc,&rest,&mut counts).unwrap();
+            let mut q=rows(&r,&desc,&rest);
+            let end=q.len();
+            let trace=log.borrow();
+            q.resize(end+trace.len(),0);
+            let mut out=q.clone();
+            out[1]=(trace.len()/7) as u64;
+            [out[11],out[2],out[3],out[6],out[10]]=counts.0;
+            out[7]=n as u64;
+            out[end..].copy_from_slice(&trace);
+            compare!(gv_commands_compute,q,out,0);
+        }
+    }
+}

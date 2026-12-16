@@ -151,19 +151,27 @@ def replay(data):
     return tests+'  return true\n',counts
 
 snapshot=max((root.parents[2]/'base/snapshot').glob('[0-9][0-9][0-9]'))
-modules=['fields','text','checksum','radix','cursor']+(root/'base.txt').read_text().splitlines()
+extra=(root/'base.txt').read_text().splitlines()
+# The combined lower library already includes the lead's num records.
+# Check the shared prefix, then use the full upstream copy in this group.
+extra.remove('../num/records')
+records=root/'vendor/num/records.lsrk'
+assert records.read_bytes()==(root.parents[2]/'num/records.lsrk').read_bytes()
+assert records.read_bytes().startswith((root.parent/'vendor/num/records.lsrk').read_bytes())
+modules=['fields','text','checksum','radix','cursor']+extra
 for module in modules:
     filename=module+'.lsrk'
     assert (root.parent/'vendor/base'/filename).read_bytes()==(snapshot/filename).read_bytes(),filename
 print('base snapshot',snapshot.name,','.join(modules),flush=True)
 parts=(root/'sources.txt').read_text().splitlines()
-prefix=library(extra=(root/'base.txt').read_text().splitlines())+'\n'
+parts.insert(parts.index('vendor/num/decimal.lsrk'),'vendor/num/records.lsrk')
+prefix=library(extra=extra)+'\n'
 body='\n'.join(joined(root/p).expandtabs(2) for p in parts)
 names=re.findall(r'^(?:pub )?(?:fn|record|const) (\w+)',prefix+body,re.M)
 assert len(names)==len(set(names)),[name for name in set(names) if names.count(name)>1]
 source=import_records(prefix+body)
 shutil.copy(root.parent/'types.lsrk',work/'types.lsrk')
-from services import stage,test_visits,mutations as visit_mutations
+from services import stage,test_visits
 graph=stage(root,work,source)
 stored=oracle/'vectors.tsv'
 if mode in [['full'],['harvest'],['core'],['bench']]:
@@ -174,26 +182,12 @@ if mode in [['full'],['harvest'],['core'],['bench']]:
     assert data==stored.read_text(), 'Rust vector drift. Inspect harvest.log'
 tests,counts=replay(stored.read_text())
 (work/'parity.lsrk').write_text(prefix+body+'\n'+tests)
-from mutate import shapes,static,assertions,tagged,statements
-if mode==['statements']:
-    print(statements(root,work,tests,parts,library(extra=['table'])+'\n'))
+from mutate import mutations,FOCUS
+if mode[0] in FOCUS or mode==['mutate']:
+    mutations(root,work,graph,mode[0])
     sys.exit(0)
-if mode==['tagged']:
-    print(tagged(root,work,tests,parts,library(extra=['table'])+'\n'))
-    sys.exit(0)
-if mode==['assertions']:
-    print(assertions(root,work,tests))
-    sys.exit(0)
-if mode==['static']:
-    print(static(root,work,tests,parts,library(extra=['table'])+'\n'))
-    sys.exit(0)
-if mode==['shapes']:
-    print(shapes(root,work,tests))
-    sys.exit(0)
-if mode==['mutate']:
-    results=visit_mutations(root,work,graph)
-    (work/'results.json').write_text(json.dumps(results))
-    sys.exit(0)
+if mode==['full']:
+    prior=mutations(root,work,graph,'full')
 log=run('parity',laser,'test','parity.lsrk')
 print(log[-240:],flush=True)
 passed,total=map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
@@ -242,27 +236,14 @@ faults.extend([
     ('if body>=rows.len/5 or rows[body*5]<32:', 'if body>=rows.len/5 or rows[body*5]<=32:'),
 ])
 assert all(body.count(old)==1 for old,_ in faults)
+for i,(old,new) in enumerate(faults):
+    (work/'fault.lsrk').write_text(prefix+body.replace(old,new)+'\n'+tests)
+    p=subprocess.run([laser,'test','fault.lsrk'],cwd=work,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    (work/f'fault{i}.log').write_text(p.stdout)
+    assert p.returncode and 'FAIL test_cl_expressions_' in p.stdout,p.stdout[-300:]
+    print('rejected',i+1,old.strip(),flush=True)
 if mode==['full']:
-    # Two mutation replays beside the two Cargo jobs. All edits are in
-    # kmutate's own copy. Neither workload writes the other's inputs.
-    released=work/'cargo-finished'
-    released.unlink(missing_ok=True)
-    mutations=subprocess.Popen([sys.executable,'-B',str(oracle/'check.py'),'mutate'],
-                               env=dict(env,CL_EXPRESSIONS_RELEASED=str(released)))
-
-try:
-    for i,(old,new) in enumerate(faults):
-        (work/'fault.lsrk').write_text(prefix+body.replace(old,new)+'\n'+tests)
-        p=subprocess.run([laser,'test','fault.lsrk'],cwd=work,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
-        (work/f'fault{i}.log').write_text(p.stdout)
-        assert p.returncode and 'FAIL test_cl_expressions_' in p.stdout,p.stdout[-300:]
-        print('rejected',i+1,old.strip(),flush=True)
-    if mode==['full']:
-        integrated=integrate(work,run)
-finally:
-    if mode==['full']:
-        released.touch()
-        result=mutations.wait()
+    integrated=integrate(work,run)
 ev=dict(base_snapshot=snapshot.name,base_checked=modules,unique_declarations=len(names),host=platform.platform(),pins=dict(exact3=env['EXACT3_PIN'],compiler=env['K_PIN']),
         rust=run('rust','rustc','--version').strip(),
         compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
@@ -274,11 +255,9 @@ ev['rung2']['generated_static_values']=dict(command='rustc -O oracle/generated.r
 print(ev['rung1'],counts,flush=True)
 if mode==['full']:
     ev['rung3']=integrated
-    assert result==0,'unaccounted mutations'
-    ev['rung2']['kmutate']=json.loads((work/'samples/results.json').read_text())
-    ev['rung2']['commands'].append('./check.sh mutate')
-    prior=json.loads((oracle/'prior-mutations.json').read_text())
-    ev['rung2']['retained_mutations']=dict(commit=prior['commit'],compiler=prior['compiler'],samples=list(prior['results']))
+    ev['rung2']['kmutate']={k:{name:v for name,v in row.items() if name!='edits'} for k,row in prior['results'].items()}
+    ev['rung2']['retained_mutations']=dict(compiler=prior['compiler'],samples=list(prior['results']),
+        manifest_sha256=hashlib.sha256((oracle/'prior-mutations.json').read_bytes()).hexdigest())
 report=json.dumps(ev,indent=2)+'\n'
 (work/'evidence.json').write_text(report)
 print('Evidence:',work/'evidence.json')

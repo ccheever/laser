@@ -58,7 +58,7 @@ def main(e):
     from session import check as session_check
     e["combined"]["session"]=session_check()
     e["combined"]["commands"].extend([
-        "laser test session_test.lsrk --target=native64 --native-timeout-ms 3600000 --json for the control and each isolated answer seed",
+        "laser test session_test.lsrk --target=native64 --native-timeout-ms 3600000 --json for the control and each uncached isolated answer seed",
         "laser build session_test.lsrk --target=wasm32 --release --lean -o session_test.wasm --json",
         "node oracle/session.mjs session_test.wasm <test names>"])
     check_pin(e)
@@ -108,7 +108,7 @@ def core(e):
     assert e["typed_pages"]["sha256"]==e["combined"]["accepted_roots"]["sha256"]
     e["combined"]["commands"].extend([
         "rustc with the stock generator flags against oracle/storage/typed.rs -o typed_stock",
-        "compare ./typed_stock stdout with typed.bin and replay the control and each typed page seed in Wasm"])
+        "compare ./typed_stock stdout with typed.bin and replay the control and each uncached typed page seed in Wasm"])
     from storage.marks import tests as mark_tests
     run("rustc",*rust(),API/"oracle/storage/session.rs","-o",OUT/"session",cwd=RUST)
     run(OUT/"session",OUT)
@@ -139,8 +139,8 @@ def core(e):
             "rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 --extern exact_layout=<rlib> oracle/check.rs -o make",
             "LA_QUERIES=lookups.txt ./make cases.bin inputs.txt",
             "laser test replay.lsrk --target=native64 --native-timeout-ms 3600000 --json",
-            "oracle/mutate.py rebuilds each vector seed with laser build --target=native64 --release --lean --static-lib liblayout.a, then ./read cases.bin",
-            "laser test mutant/layout.lsrk --target=native64 --native-timeout-ms 3600000 --json for private seeds",
+            "oracle/mutate.py rebuilds each uncached vector seed with laser build --target=native64 --release --lean --static-lib liblayout.a, then ./read cases.bin",
+            "laser test mutant/layout.lsrk --target=native64 --native-timeout-ms 3600000 --json for uncached private seeds",
             "rustc --edition=2024 -Copt-level=3 -Lnative=. -lstatic=layout oracle/read.rs -o read",
             "rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 --extern exact_layout=<rlib> oracle/storage/session.rs -o session",
             "rustc with the same flags against oracle/storage/maps.rs -o map_stock","./map_stock maps.bin maps.in","./session .", "./read cases.bin marks.bin pages.bin maps.bin", "node oracle/check.mjs layout.wasm cases.bin marks.bin pages.bin maps.bin",
@@ -212,7 +212,7 @@ def core(e):
                 hashes.wasm(e["rung2"]["hash_stream"])
                 e["rung2"]["hash_stream"]["wasm_forced" if force else "wasm_release"]=True
             e["rung2"]["cross_target"][target+("_forced" if force else "_release")]={"vectors":total,"marks":operations,"pages":directory["operations"],"maps":map_count}
-    killed=mutations(wire)
+    killed=mutations(wire, e["rung2"].setdefault("sweeps", {}))
     e["rung2"].update(mutations_rejected=len(killed),mutations=killed)
     e["rung1"]["joined"]=build_adapter()
     e["rung1"]["commands"].extend([
@@ -225,7 +225,7 @@ def core(e):
         "./roots roots.bin",
         "laser test roots.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "node oracle/roots.mjs joined.wasm roots.bin",
-        "laser test mutant-roots.lsrk --target=native64 --native-timeout-ms 3600000 --json for both host seeds"])
+        "laser test mutant-roots.lsrk --target=native64 --native-timeout-ms 3600000 --json for uncached host seeds"])
     runs=integrated()
     assert runs[0]["passed"]==stock["passed"] and not any(r["ignored"] for r in runs)
     e["rung3"]={

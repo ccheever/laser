@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+checks.lsrk	9	1	==	!=	refused	4	requires cursor.len==12
+checks.lsrk	31	1	==	!=	refused	5	if generation==0 or context==CL_NONE or ordinal>=verdicts.len or ordinal>=passed.len or cursor.len!=12 or within.len==CL_NONE: return CL_NONE
+checks.lsrk	31	1	or	and	refused	5	if generation==0 or context==CL_NONE or ordinal>=verdicts.len or ordinal>=passed.len or cursor.len!=12 or within.len==CL_NONE: return CL_NONE
+checks.lsrk	32	1	verdicts[ordinal]!=CL_NONE	false	refused	5	if verdicts[ordinal]!=CL_NONE: return CL_NONE
+checks.lsrk	43	1	reply.len!=5 or cursor[0]!=generation or cursor[1]!=as_u64(context) or cursor[2]!=as_u64(ordinal)	true	refused	5	if reply.len!=5 or cursor[0]!=generation or cursor[1]!=as_u64(context) or cursor[2]!=as_u64(ordinal): return CL_NONE
+checks.lsrk	45	1	reply[0]!=cursor[8] or reply[1]!=cursor[3] or reply[2]>4294967295 or reply[3]>4294967295 or reply[4]>4294967295	true	refused	5	if reply[0]!=cursor[8] or reply[1]!=cursor[3] or reply[2]>4294967295 or reply[3]>4294967295 or reply[4]>4294967295: return CL_NONE
+checks.lsrk	53	1	!=	==	refused	5	if s.serial!=walked: return CL_NONE
+checks.lsrk	57	1	s.phase==0	true	refused	5	if s.phase==0:

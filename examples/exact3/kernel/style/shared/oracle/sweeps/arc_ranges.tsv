@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/linked/arc_ranges.lsrk	2	1	probe.len==0	true	refused	1	if probe.len==0: return 3
+shared/linked/arc_ranges.lsrk	2	1	probe.len==0	false	refused	1	if probe.len==0: return 3
+shared/linked/arc_ranges.lsrk	2	1	==	!=	refused	1	if probe.len==0: return 3
+shared/linked/arc_ranges.lsrk	3	1	!=	==	refused	1	if probe.len!=4: return 0xffffffff
+shared/linked/arc_ranges.lsrk	3	1	probe.len!=4	true	refused	1	if probe.len!=4: return 0xffffffff
+shared/linked/arc_ranges.lsrk	3	1	probe.len!=4	false	refused	1	if probe.len!=4: return 0xffffffff
+shared/linked/arc_ranges.lsrk	5	1	<	<=	refused	0	for i in 0..<4:
+shared/linked/arc_ranges.lsrk	6	1	(probe[i]&0x7fffffffffffffff)!=0	true	refused	1	if (probe[i]&0x7fffffffffffffff)!=0: return 0xffffffff
+shared/linked/arc_ranges.lsrk	6	1	(probe[i]&0x7fffffffffffffff)!=0	false	refused	1	if (probe[i]&0x7fffffffffffffff)!=0: return 0xffffffff
+shared/linked/arc_ranges.lsrk	6	1	!=	==	refused	1	if (probe[i]&0x7fffffffffffffff)!=0: return 0xffffffff
+shared/linked/arc_ranges.lsrk	12	1	v.len<5	true	refused	1	if v.len<5: return false
+shared/linked/arc_ranges.lsrk	12	1	false	true	refused	2	if v.len<5: return false
+shared/linked/arc_ranges.lsrk	12	1	<	<=	refused	1	if v.len<5: return false
+shared/linked/arc_ranges.lsrk	12	1	v.len<5	false	refused	1	if v.len<5: return false
+shared/linked/arc_ranges.lsrk	22	1	>	>=	refused	2	if signs>15 or present>3: return false
+shared/linked/arc_ranges.lsrk	22	1	>	>=	refused	2	if signs>15 or present>3: return false
+shared/linked/arc_ranges.lsrk	22	1	or	and	refused	1	if signs>15 or present>3: return false
+shared/linked/arc_ranges.lsrk	22	1	false	true	refused	2	if signs>15 or present>3: return false
+shared/linked/arc_ranges.lsrk	22	1	signs>15 or present>3	true	refused	2	if signs>15 or present>3: return false
+shared/linked/arc_ranges.lsrk	22	1	signs>15 or present>3	false	refused	1	if signs>15 or present>3: return false
+shared/linked/arc_ranges.lsrk	30	1	whole.len<2 or available>3	false	refused	2	if whole.len<2 or available>3: return 0xffffffff
+shared/linked/arc_ranges.lsrk	30	1	>	>=	refused	1	if whole.len<2 or available>3: return 0xffffffff
+shared/linked/arc_ranges.lsrk	30	1	whole.len<2 or available>3	true	refused	1	if whole.len<2 or available>3: return 0xffffffff
+shared/linked/arc_ranges.lsrk	37	1	<	<=	refused	0	for edge in 0..<2:
+shared/linked/arc_ranges.lsrk	39	1	key==0	false	refused	2	if key==0: continue
+shared/linked/arc_ranges.lsrk	39	1	key==0	true	refused	1	if key==0: continue
+shared/linked/arc_ranges.lsrk	39	1	==	!=	refused	1	if key==0: continue
+shared/linked/arc_ranges.lsrk	40	1	>	>=	refused	1	if key>6: return 0xffffffff
+shared/linked/arc_ranges.lsrk	40	1	key>6	true	refused	1	if key>6: return 0xffffffff
+shared/linked/arc_ranges.lsrk	42	1	(available&(1<<calls))!=0	true	refused	2	if (available&(1<<calls))!=0:
+shared/linked/arc_ranges.lsrk	42	1	(available&(1<<calls))!=0	false	refused	2	if (available&(1<<calls))!=0:
+shared/linked/arc_ranges.lsrk	44	1	<	<=	refused	1	if measurements.len<at+5: return 0xffffffff
+shared/linked/arc_ranges.lsrk	44	1	measurements.len<at+5	false	refused	2	if measurements.len<at+5: return 0xffffffff
+shared/linked/arc_ranges.lsrk	44	1	measurements.len<at+5	true	refused	1	if measurements.len<at+5: return 0xffffffff
+shared/linked/arc_ranges.lsrk	45	1	not ks_range_name_offsets(key:,signs:,inputs: measurements.tail(at),edit dst: basis.as_mut_slice().tail_mut(2+2*edge))	false	refused	1	if not ks_range_name_offsets(key:,signs:,inputs: measurements.tail(at),edit dst: basis.as_mut_slice().tail_mut(2+2*edge)): return 0xffffffff
+shared/linked/arc_ranges.lsrk	45	1	not ks_range_name_offsets(key:,signs:,inputs: measurements.tail(at),edit dst: basis.as_mut_slice().tail_mut(2+2*edge))	true	refused	1	if not ks_range_name_offsets(key:,signs:,inputs: measurements.tail(at),edit dst: basis.as_mut_slice().tail_mut(2+2*edge)): return 0xffffffff
+shared/linked/arc_ranges.lsrk	45	1	not	(removed)	refused	1	if not ks_range_name_offsets(key:,signs:,inputs: measurements.tail(at),edit dst: basis.as_mut_slice().tail_mut(2+2*edge)): return 0xffffffff
+shared/linked/arc_ranges.lsrk	48	1	not	(removed)	refused	1	if not ks_range_replies(v:,basis: basis.as_slice(),present:,signs:,edit dst:): return 0xffffffff
+shared/linked/arc_ranges.lsrk	48	1	not ks_range_replies(v:,basis: basis.as_slice(),present:,signs:,edit dst:)	false	refused	2	if not ks_range_replies(v:,basis: basis.as_slice(),present:,signs:,edit dst:): return 0xffffffff
+shared/linked/arc_ranges.lsrk	48	1	not ks_range_replies(v:,basis: basis.as_slice(),present:,signs:,edit dst:)	true	refused	2	if not ks_range_replies(v:,basis: basis.as_slice(),present:,signs:,edit dst:): return 0xffffffff

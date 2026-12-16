@@ -1,81 +1,65 @@
-# Navigation input coverage
+# Navigation test interface
 
-Rust retains the original tests and assertions for the 18 paths in
-[coverage.csv](coverage.csv). K reads borrowed columns, byte slices
-and scalar handles, then emits NUL-terminated request words. The caller
-publishes only the reported prefix on success and releases the buffer.
-The refusal value 0xffffffff discards the entire unpublished buffer.
-The host owns the actual device, compiler processes, file descriptors
-and decoded pixels. Recorded paths are relative to the test workspace.
+The group owns 18 Rust test files and no exported library items. The
+tests, assertions and fixture files stay in Rust. Only applier_helpers.rs
+has every original input replayed. The other rows in coverage.csv list
+the behavior exercised so far and the missing observation for each file.
 
-| Test or helper | K boundary | Decision |
-| --- | --- | --- |
-| applier_helpers.rs | at_navigation_extract | Locate Swift animation, departure and scene spans |
-| modal_sheet_bounds.rs | at_navigation_sheet, at_navigation_sheet_run | Choose compiler, signing and observation requests |
-| navigation.rs | at_navigation_controller, at_navigation_tabs, at_navigation_header, selection and bytecode providers | Choose controller and tab launches, count bindings, inspect held press plans and seed the first header |
-| late_scroll.rs | at_navigation_scroll, at_navigation_stage, at_navigation_reply_step, at_navigation_fixture, at_navigation_route | Bind the origin, order replies, release acquired directories and construct route mutations |
-| inset_work.rs | at_navigation_insets | Select the route and launch scenario |
-| navigation_phase.rs | at_navigation_phase, at_navigation_frame, at_navigation_shards, forms providers | Order cold URLs, actions, captures and checkpoints, filter excluded names |
-| dismissal.rs and viewport_work.rs | at_navigation_phase | Choose requests for each borrowed publication handle |
-| paint_capture.rs | at_navigation_capture, at_navigation_near, at_navigation_sample | Interpret capture order, permit, timeout, background and ink |
-| Eight painted modules | at_navigation_phase and selection providers | Emit the walk and capture requests and check painted scroll appearance |
-| wake_pair.rs | at_navigation_wakes | Compare revisions, labels and wake counter observations |
-| tab_observation.rs | at_navigation_tab | Sequence resident messages using a borrowed engine capability |
+| Public or parent-visible Rust item | K entry | Ownership and remaining work |
+|---|---|---|
+| applier_helpers::extract_applier_animation_helpers | at_navigation_animation | K finds both delimiters and writes the import and body into a caller loan. |
+| extract_applier_departing_methods | at_navigation_departing | K retains the method start and constructs the SessionView extension. |
+| extract_scene_content | at_navigation_scene | K retains the class start and adds the bindLinkDestination declaration. |
+| modal_sheet_bounds::ModalBoundsSim, acquire, delete, Drop | at_navigation_probe (proposed) | Rust retains the lease or ephemeral ID through release, including cleanup on error. |
+| run_probe_record | at_navigation_launch, at_simulator_launch | K renders argument bytes. Rust still owns the child, polling, retirement and device cleanup. |
+| paint_capture::walk | at_navigation_capture | K selects retry, permit, settlement or timeout from four observations. Rust retains the clock, permit file, capture count and frame. |
+| paint_capture::rgb, near | at_navigation_rgb, at_navigation_near | K checks each component and the inclusive tolerance. Rust parses JSON. |
+| root_paint_is_ready, read_presented_pixels | at_navigation_label, at_navigation_near | K computes the background and visible ink for a clipped rectangle. Rust retains label matching, readiness and JSON publication. |
+| Screenshot, open, at_point, pixel | at_navigation_pixel | Rust decodes PNG, converts coordinates and owns storage. K checks bounds and borrows RGB or RGBA rows for one call. |
+| painted_backing::samples, near, appearance | at_navigation_pixel, at_navigation_near | Rust controls sample order, coordinate conversion and device appearance. |
+| wake_pair::check_wake_pair | at_navigation_wake | K emits ordered failure bits. Rust supplies label visibility, parses counters and formats messages. |
 
-## Reproduction
+The five files in order contain 187 lines of K. Private cases also use
+at_navigation_attributes for UTF-8 splicing, at_navigation_work for four
+cost limits, at_navigation_deltas for monotone counters and
+at_navigation_margins for seven points. K preflights the Swift and
+attribute output loans. Swift returns the byte length or -1 for a missing
+start, -2 for a missing end, -3 for invalid text or -4 for short storage.
+An invalid launch returns 0xffffffff and the caller discards the private
+argument buffer. No loan escapes a call.
 
-Run from this directory with the lane environment loaded. Use a dedicated
-AT_WORK directory for scratch builds. The default run recreates a private
-Rust workspace and compares its results with retained inputs. The
-integration command replaces that disposable workspace.
+The test join uses the frozen AtOwnerPolicy declaration, a local policy
+trial, the selection and devices providers, base snapshot 007 and the
+vendored route implementation. Rust supplies compiled plan tables and
+the header search and element scroll queries. The K router owns tab and
+stack state for a trace. Product creation, simulator actions, resident
+traffic and frame observations remain outside this replay. See NOTES.md.
 
-* `./check.sh` runs the stock navigation, navigation_phase and
-  tab_observation targets, regenerates the projections and checks
-  [evidence.json](evidence.json) by running the K suites. Each mutation
-  ledger is reusable only with matching source, tests, tools and providers.
-* `./check.sh build` replays the recorded inputs without a Rust source tree.
-  The compiler and Rust ABI client still use the installed toolchains.
-  The receipt is written to AT_WORK/navigation-build.json.
-* `./check.sh integrate` expects AT_TARGETS to point to the output of
-  the parent directory's `./check.sh targets`. It verifies the graph digest,
-  reruns the size ratchet on stock and linked builds, and runs all three
-  unchanged navigation targets and the exact-macos library against the
-  existing selection and hook adapters. The two size failures keep this
-  command red. [The receipt](oracle/linked-navigation.json) includes their output.
-* `./check.sh libraries` uses the same graph and also installs the catalogue
-  store adapter. It runs the stock and linked Apple tool libraries with the
-  signal test excluded. That test targets PID 1 and a second unowned PID.
-  It saves the results, selection audit and tool diagnostics in
-  AT_WORK/linked-libraries.json even when a test fails.
-* `./check.sh bench` runs the paired extraction measurement below.
+## Verification
 
-The harness uses Rust test slices to construct inputs, project plan
-columns and record file operations. Rust still compiles Contract, supplies
-the hostless engine and decodes test PNGs. Python assembles the tests,
-maps cases to input slots and compares bytes and counts. Navigation adds
-539 lines of Rust scaffolding and 1,476 lines of Python. It uses the
-existing joined adapter and generated ABI bindings. None of those lines
-count as ported Rust.
+Run from this directory after sourcing the lane environment. RUST_TREE
+defaults to the lane's rust directory. Other checkouts provide RUST_TREE,
+LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR, K_PIN,
+EXACT3_PIN and the pinned Rust toolchain. Use a dedicated scratch target.
+The checker stages a disposable reference tree there for Cargo and
+never installs the adapter in RUST_TREE.
 
-Of 18 rows, 16 have replayed inputs. The two partial rows are
-navigation.rs and paint_capture.rs. Four supplied reference heights
-exercise adjacent 1/64-point edits on the pinned source. No measured
-UIKit height was available. The paint suite uses generated RGB and
-RGBA images and a logical clock. It covers signed 1/64-point frames
-and integer scales 1 to 4. The host supplies label selection and
-readiness. No real screen, runtime scaling, lease or socket outcome was
-observed. The shortened inspector schedule is a derived control.
-The Swift recorder checks distinct source hashes and compiler requests
-using an SDK token. It does not compile or sign an app.
+* `./check.sh` harvests the Rust answers, compares committed vectors,
+  verifies the mutation receipts, builds with Lean, runs all three K arms
+  and Wasm, seeds live faults, runs integration and checks the lead join.
+  It writes evidence.json and integration.json.
+* `./check.sh replay` uses committed inputs for the three K arms without
+  opening Rust sources.
+* `./check.sh survey` regenerates the five 40-fault kmutate samples.
+  Review survivors in mutation-survivors.tsv before the default check.
+* `./check.sh integration` runs the three assigned test binaries and
+  exact-macos stock and linked, then restores each of the five Rust
+  selection bodies individually as a control. No ignored case is enabled.
+* `./check.sh bench` times nine alternating pairs of optimized RGB
+  comparisons, checks the result of every loop and writes raw samples
+  and shared process memory to oracle/baseline.json.
 
-## Swift extraction benchmark
-
-Run `./check.sh bench` with RUST_TREE set. Compare all three pinned
-Swift spans in sequence, 100 sequences per timed sample. Both paths
-produce an owned byte vector and release it during the timed call.
-The K caller lends fresh output sized from the exact preflight result
-and removes its trailing separator. This gives K a size advantage.
-Both paths check the same bytes before measurement. Record 21 alternating
-pairs, an additional Rust control, elapsed nanoseconds, allocation requests
-and requested bytes. Use median paired change as a descriptive baseline
-only. This omits the compiler and UI and establishes no shipping parity.
+Scaffolding totals 1,284 lines excluding data, borrowed providers and
+generated files. That includes 119 adapter lines, 190 K test and
+stand-in lines, 8 shell lines and 967 lines of Rust, Python and JS for
+the oracle, checker and benchmark. None count as ported Rust.

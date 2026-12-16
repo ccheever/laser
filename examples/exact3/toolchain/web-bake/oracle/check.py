@@ -113,6 +113,21 @@ def vectors(name,*args):
     return data
 
 run(1,'python3',root/'../../base/refresh.py',root/'vendor/base/006')
+def names_table():
+    # names.lsrk mirrors wasmparser's operator visit names and proposal
+    # groups: regenerate it from the source of the wasmparser that wasmi
+    # uses and compare bytes. kmutate's engine group compares with this copy.
+    out=run(2,'cargo','metadata','--format-version','1','--offline','--locked',cwd=rust,quiet=True)
+    meta=json.loads(next(line for line in out.splitlines() if line.startswith('{')))
+    pkgs={p['id']:p for p in meta['packages']}
+    wasmi=next(n for n in meta['resolve']['nodes'] if pkgs[n['id']]['name']=='wasmi')
+    parser=next(pkgs[d['pkg']] for d in wasmi['deps'] if pkgs[d['pkg']]['name']=='wasmparser')
+    src=Path(parser['manifest_path']).parent/'src'
+    table=run(2,'python3',oracle/'visit_names.py',src/'binary_reader.rs',src/'lib.rs',quiet=True)
+    assert table==(root/'names.lsrk').read_text(),'names.lsrk differs from wasmparser '+parser['version']
+    Path('names.expected').write_text(table)
+    evidence['names_table']=dict(wasmparser=parser['version'],sha256=hashlib.sha256(table.encode()).hexdigest())
+
 def vm_section():
     # Vectors that run out of 10M fuel need more Pilot steps than the default.
     vm=join(sections['interp']+['oracle/evaluate','oracle/limits'])+vectors('modules','vm')
@@ -129,9 +144,14 @@ if mode[:1]==['vm']:
     # The engine section alone: stock-crate vectors and the 3-arm replay.
     libs,paths=libraries()
     compile_rs('vectors',oracle/'vectors.rs','exact_web_bake exact_plan wat serde_json exact_static_web')
+    names_table()
     vm_section()
     print(json.dumps(evidence['tests']),json.dumps(evidence['mutations']))
     sys.exit()
+# The port caps each source file at 1,500 lines; the integration refuses more.
+long=[(str(f.relative_to(root)),n) for f in sorted(root.rglob('*')) if f.is_file()
+      and f.suffix in ('.lsrk','.rs','.py','.js','.sh','.md') and (n:=f.read_text().count('\n'))>1500]
+assert not long,long
 core=join(dict.fromkeys(sections['interp']+sections['cli']))
 # Check the exact release join, including unchanged vendor code. The
 # pinned compiler also rejects unknown calls and oversized Wasm frames.
@@ -302,6 +322,7 @@ if mode==['bench']:
     (root/'bench.csv').write_text('pair,rust_ns,k_ns,length,rust_buffer,k_buffer\n'+log)
     print(log)
     sys.exit()
+names_table()
 compile_rs('debug_table',root/'../../plan/oracle/debug_table.rs','',['-O'])
 assert run(2,'./debug_table',quiet=True)==(root/'vendor/plan/debug.lsrk').read_text()
 compile_rs('generate',oracle/'generate.rs','exact_web_bake exact_plan serde_json',['-O','-L.','-lstatic=wb'])

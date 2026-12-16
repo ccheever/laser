@@ -1,0 +1,185 @@
+fn loader_add(a, b: u64) -> u64:
+	if b>18446744073709551615-a: return 18446744073709551615
+	return a+b
+
+fn loader_sub(a, b: u64) -> u64:
+	if b>a: return 0
+	return a-b
+
+// Rows carry two text spans, remaining uses, delay, park, action,
+// hit count and armed flag. Missing method and unlimited count use MAX.
+fn loader_same_row(rows: Slice[u64], blob: Slice[u8], a, b: u32) -> bool:
+	facets no_gc, fuel
+	if rows[a+1]!=rows[b+1] or rows[a+3]!=rows[b+3]: return false
+	for i in 0..<2:
+		let x=a+2*i
+		let y=b+2*i
+		let n=as_u32(rows[x+1])
+		if n!=4294967295:
+			if not loader_eq(s: blob.tail(as_u32(rows[x])).take(n), pat: blob.tail(as_u32(rows[y])).take(n)): return false
+	return true
+
+@export_abi
+pub fn loader_faults(edit rows: Slice[u64], blob: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if rows.len%10!=0 or base_validate(blob)!=as_u64(blob.len): return 3
+	let count=rows.len/10
+	for i in 0..<count:
+		let p=i*10
+		if rows[p+1]==0: return 1
+		if rows[p+4]==0: return 2
+		for j in 0..<2:
+			let a=p+2*j
+			if rows[a+1]!=4294967295:
+				if rows[a]>as_u64(blob.len) or rows[a+1]>as_u64(blob.len)-rows[a]: return 3
+		rows[p+9]=1
+		for j in 0..<i:
+			if loader_same_row(rows:, blob:, a: p, b: j*10): rows[j*10+9]=0
+	var n: u32=0
+	for i in 0..<count:
+		let p=i*10
+		if rows[p+9]==1:
+			for j in 0..<10:
+				rows[n+j]=rows[p+j]
+			n+=10
+	return n+4
+
+@export_abi
+pub fn loader_pass(edit rows: Slice[u64], blob, prefix: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var found=false
+	let count=rows.len/10
+	for i in 0..<count:
+		let p=i*10
+		if loader_eq(s: blob.tail(as_u32(rows[p])).take(as_u32(rows[p+1])), pat: prefix):
+			rows[p+9]=0
+			found=true
+	return found
+
+@export_abi
+pub fn loader_fault_start(edit rows: Slice[u64], blob, url, method: Slice[u8], now: u64, edit pending: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if pending.len<3: return 2
+	if base_validate(url)!=as_u64(url.len) or base_validate(method)!=as_u64(method.len): return 2
+	let count=rows.len/10
+	var best: u32=0
+	var chosen=rows.len
+	for i in 0..<count:
+		let p=i*10
+		if rows[p+9]==0 or rows[p+4]==0: continue
+		let n=as_u32(rows[p+1])
+		if n<best or n>url.len: continue
+		if not loader_eq(s: blob.tail(as_u32(rows[p])).take(n), pat: url.take(n)): continue
+		if rows[p+3]!=4294967295:
+			if not loader_eq(s: blob.tail(as_u32(rows[p+2])).take(as_u32(rows[p+3])), pat: method): continue
+		best=n
+		chosen=p
+	if chosen==rows.len: return 0
+	rows[chosen+8]+=1
+	if rows[chosen+4]!=18446744073709551615: rows[chosen+4]-=1
+	pending[0]=as_u64(chosen/10)
+	pending[1]=loader_add(a: now, b: rows[chosen+5])
+	pending[2]=rows[chosen+6]
+	return as_u32(rows[chosen+7])
+
+// 0 wait, 1 retire, 2 report parked, 3 transfer, 4 transfer teardown,
+// 5 release refused, 6 release after end. The caller moves opaque handles.
+@export_abi
+pub fn loader_fault_settle(due, now: u64, park, live, failed, release: bool) -> u32:
+	if release:
+		if not park: return 5
+		if not live: return 6
+		return 3
+	if failed: return 4
+	if not live: return 1
+	if park: return 2
+	if due<=now: return 3
+	return 0
+
+// A single ordered queue holds all three output streams. Slot numbers
+// refer to opaque engine payloads. Compaction never moves a payload.
+// Cells are kind, identity, payload, row, due and park.
+@export_abi
+pub fn loader_enqueue(edit q: Slice[u64], kind, key, slot: u64, pending: Slice[u64]) -> bool:
+	if q.len<1 or pending.len<3 or q[0]>=as_u64((q.len-1)/6): return false
+	let p=1+6*as_u32(q[0])
+	q[p]=kind
+	q[p+1]=key
+	q[p+2]=slot
+	q[p+3]=pending[0]
+	q[p+4]=pending[1]
+	q[p+5]=pending[2]
+	q[0]+=1
+	return true
+
+// Select the next ticket without exposing a mutable cursor across calls.
+// op 1,2 drain starts/aborts, 3 settles, 4 releases, 5 forgets, 6 aborts.
+@export_abi
+pub fn loader_queue(q: Slice[u64], cursor, op: u32, key: u64) -> u32:
+	facets no_gc, fuel
+	let end=as_u32(q[0])
+	for i in cursor..<end:
+		let p=1+6*i
+		let k=q[p]
+		if op<=3 and k==as_u64(op): return i
+		if op>3 and q[p+1]==key:
+			if op==6 and k==1: return i
+			if k==3 and (op!=4 or q[p+5]!=0): return i
+	return end
+
+@export_abi
+pub fn loader_transfer(edit q: Slice[u64], i, op: u32, now: u64, live, failed, unpark: bool) -> u32:
+	facets no_gc, fuel
+	let p=1+6*i
+	var action: u32=3
+	if op==3 or op==4:
+		action=loader_fault_settle(due: q[p+4], now:, park: q[p+5]!=0 and (op==4 or not unpark), live:, failed:, release: op==4)
+	if op>=5: action=1
+	if action==1 or action==3 or action==4:
+		q[0]-=1
+		let end=1+6*as_u32(q[0])
+		for j in p..<end:
+			q[j]=q[j+6]
+	return action
+
+// Fault clock and opaque handle allocator. Kind zero represents Pass.
+@export_abi
+pub fn loader_fault_clock(edit state: Slice[u64], now: u64) -> bool:
+	state[0]=now
+	return true
+
+@export_abi
+pub fn loader_fault_slot(edit state: Slice[u64]) -> u64:
+	state[1]+=1
+	return state[1]
+
+@export_abi
+pub fn loader_fault_action(action: u32, actions: Slice[u64], edit selection: Slice[u64]) -> u32:
+	if action<3 or action-3>=actions.len/4: return 0
+	let p=4*(action-3)
+	let tag=as_u32(actions[p])
+	if tag==1 or tag==3: selection[0]=actions[p+1]
+	if tag==3:
+		selection[1]=actions[p+2]
+		selection[2]=actions[p+3]
+	return tag
+
+// The caller passes the URL or headers rendered by loader_debug_headers.
+@export_abi
+pub fn loader_fault_message(tag: u32, status: u64, text: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if tag==1: return loader_copy(edit dst:, at: 0, s: b"fault prefix is empty: supply a URL prefix")
+	if tag==2: return loader_copy(edit dst:, at: 0, s: b"fault times is zero: supply a positive count")
+	if tag==5: return loader_copy(edit dst:, at: 0, s: b"exchange is not parked: select a token reported by settle")
+	if tag==6: return loader_copy(edit dst:, at: 0, s: b"exchange ended: issue a new request")
+	if tag==7:
+		let start=loader_copy(edit dst:, at: 0, s: b"unreachable server: ")
+		let end=loader_copy(edit dst:, at: start, s: text)
+		return loader_copy(edit dst:, at: end, s: b"; retry when reachable")
+	if tag==8:
+		let a=loader_copy(edit dst:, at: 0, s: b"connection dropped after headers: status ")
+		let b=loader_decimal(edit dst:, at: a, n: status)
+		let c=loader_copy(edit dst:, at: b, s: b", headers ")
+		let e=loader_copy(edit dst:, at: c, s: text)
+		return loader_copy(edit dst:, at: e, s: b"; retry the exchange")
+	return loader_copy(edit dst:, at: 0, s: b"invalid fault table")

@@ -1,6 +1,6 @@
 from "shared.lsrk" import GmPipeline, GmArchiveEntry
 from "rows.lsrk" import GmPrepared, GmPipelineWork, GmTargetKey
-from "gm_resource_registry.lsrk" import gm_resources_key_part, GmResourceBatch, GmResourceProbe, GmResourceChoice, gm_resources_enqueue, gm_resources_begin, gm_resources_reply, gm_resources_choose, gm_resources_probe, gm_resources_reason, gm_resources_digest
+from "gm_resource_registry.lsrk" import gm_resources_admit, gm_resources_width, gm_resources_key_part, GmResourceBatch, GmResourceProbe, GmResourceChoice, gm_resources_enqueue, gm_resources_begin, gm_resources_reply, gm_resources_choose, gm_resources_probe, gm_resources_reason, gm_resources_digest
 
 fn gm_reason_case(tag, byte: u32, expected: Slice[u8]) -> bool:
 	facets fuel
@@ -125,3 +125,31 @@ pub fn test_gm_resources_key_parts() -> bool:
 			if dst[7]!=4: return false
 		if size!=1040+extra or dst[extra+7]!=2 or dst[extra+15]!=15 or dst[size-1]!=6: return false
 	return true
+
+fn gm_width_case(value: u64, valid: bool, expected: u32) -> bool:
+	facets fuel
+	var narrow: FixedArray[u32,1]=fixed_new()
+	narrow[0]=42
+	if gm_resources_width(value:,edit narrow: narrow.as_mut_slice())!=valid: return false
+	return narrow[0]==expected
+
+pub fn test_gm_resources_width_reason() -> bool:
+	facets fuel
+	return gm_reason_case(tag: 13,byte: 0,expected: b"Metal resource index or count exceeds u32::MAX")
+
+pub fn test_gm_resources_admit_order() -> bool:
+	facets fuel
+	var fault: FixedArray[u64,1]=fixed_new()
+	var command: FixedArray[u32,1]=fixed_new()
+	fault[0]=1
+	command[0]=0xffffffff
+	if gm_resources_admit(kind: 8,pending: true,index: 4294967296,edit fault: fault.as_mut_slice(),edit command: command.as_mut_slice())!=1: return false
+	if fault[0]!=1 or command[0]!=0xffffffff: return false
+	if gm_resources_admit(kind: 8,pending: false,index: 4294967296,edit fault: fault.as_mut_slice(),edit command: command.as_mut_slice())!=2: return false
+	if fault[0]!=0 or command[0]!=0xffffffff: return false
+	if gm_resources_admit(kind: 8,pending: false,index: 4294967296,edit fault: fault.as_mut_slice(),edit command: command.as_mut_slice())!=3: return false
+	if command[0]!=0xffffffff: return false
+	if gm_resources_admit(kind: 8,pending: false,index: 4294967295,edit fault: fault.as_mut_slice(),edit command: command.as_mut_slice())!=0: return false
+	fault[0]=1
+	if gm_resources_admit(kind: 0,pending: false,index: 7,edit fault: fault.as_mut_slice(),edit command: command.as_mut_slice())!=2: return false
+	return fault[0]==0 and command[0]==7

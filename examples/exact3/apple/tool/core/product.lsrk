@@ -1,0 +1,103 @@
+fn at_core_name(edit w: AtCoreWriter, edit dst: Slice[u8], tag: u32) -> unit:
+	facets no_gc, fuel
+	if tag==0: at_core_put(edit w:, edit dst:, s: b"core")
+	else if tag==1: at_core_put(edit w:, edit dst:, s: b"core-seed")
+	else if tag==2: at_core_put(edit w:, edit dst:, s: b"tier2")
+	else if tag==3: at_core_put(edit w:, edit dst:, s: b"dev-device")
+
+@export_abi
+pub fn at_core_suffix(state: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let s=at_core_selected(state)
+	if s.own==0xffffffff: return 0
+	var w=at_core_writer()
+	at_core_put(edit w:, edit dst:, s: b"-")
+	at_core_name(edit w:, edit dst:, tag: s.own)
+	if s.observed!=0 and s.own!=3: at_core_put(edit w:, edit dst:, s: b"-observed")
+	return at_core_size(w:, cap: dst.len)
+
+@export_abi
+pub fn at_core_mark(state: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let flags=at_core_traits(state)
+	var w=at_core_writer()
+	if (flags&8)!=0: at_core_arg(edit w:, edit dst:, s: b"apple/swift/LaunchMark.swift")
+	if (flags&2)!=0: at_core_arg(edit w:, edit dst:, s: b"apple/swift/GlyphTextView.swift")
+	if (flags&32)!=0: at_core_arg(edit w:, edit dst:, s: b"apple/tests/swift/Tier2StressLab.swift")
+	return at_core_size(w:, cap: dst.len)
+
+@export_abi
+pub fn at_core_frameworks(state: u32, canvas, engine: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let s=at_core_selected(state)
+	var w=at_core_writer()
+	if s.own==2:
+		at_core_arg(edit w:, edit dst:, s: b"-framework")
+		at_core_arg(edit w:, edit dst:, s: b"CoreText")
+		at_core_arg(edit w:, edit dst:, s: b"-framework")
+		at_core_arg(edit w:, edit dst:, s: b"CoreFoundation")
+	if engine and (canvas or s.worlds!=0):
+		at_core_arg(edit w:, edit dst:, s: b"-Xlinker")
+		at_core_arg(edit w:, edit dst:, s: b"-u")
+		at_core_arg(edit w:, edit dst:, s: b"-Xlinker")
+		at_core_arg(edit w:, edit dst:, s: b"_exact_snapshot_admits_canvas")
+	return at_core_size(w:, cap: dst.len)
+
+@export_abi
+pub fn at_core_named(state: u32, plist: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(plist)!=as_u64(plist.len): return 0
+	let s=at_core_selected(state)
+	var w=at_core_writer()
+	var start: u32=0
+	if s.own!=0xffffffff and s.observed!=0:
+		for i in 0..<plist.len:
+			if i<start or plist.len-i<15 or not plist.eq_at(i,b"</dict></plist>"): continue
+			at_core_put(edit w:, edit dst:, s: plist.tail(start).take(i-start))
+			at_core_put(edit w:, edit dst:, s: b"<key>ExactObserved</key><string>")
+			at_core_name(edit w:, edit dst:, tag: s.own)
+			at_core_put(edit w:, edit dst:, s: b"</string></dict></plist>")
+			start=i+15
+	at_core_put(edit w:, edit dst:, s: plist.tail(start))
+	return at_core_size(w:, cap: dst.len)
+
+// Requests 0..7 are in README order. Only request 7 can continue with
+// a second product. The host lends the source for build_app_core_from.
+@export_abi
+pub fn at_core_product(request, completed: u32, reference: bool, app, source: Slice[u8], edit job: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if request>7 or job.len<3 or completed>1 or (completed==1 and request!=7): return 0
+	if base_validate(app)!=as_u64(app.len): return 0
+	var tag: u32=0
+	if request==1 or request==5 or completed==1: tag=1
+	if request==2: tag=2
+	if request==6: tag=3
+	var w=at_core_writer()
+	if reference and request<6:
+		at_core_put(edit w:, edit dst:, s: b"reference builds the engine-free reference app, which has no engine for ")
+		at_core_name(edit w:, edit dst:, tag:)
+		at_core_put(edit w:, edit dst:, s: b" to choose; name reference or ")
+		at_core_name(edit w:, edit dst:, tag:)
+		at_core_put(edit w:, edit dst:, s: b", not both")
+	else:
+		if request==2: at_core_arg(edit w:, edit dst:, s: b"tier2-text")
+		else if request<2 or request>=6: at_core_arg(edit w:, edit dst:, s: b"hello")
+		else: at_core_arg(edit w:, edit dst:, s: app)
+		if request==4: at_core_arg(edit w:, edit dst:, s: source)
+		else:
+			at_core_begin(edit w:)
+			at_core_put(edit w:, edit dst:, s: b"apps/")
+			if request==2: at_core_put(edit w:, edit dst:, s: b"tier2-text")
+			else if request<2 or request>=6: at_core_put(edit w:, edit dst:, s: b"hello")
+			else: at_core_put(edit w:, edit dst:, s: app)
+			at_core_put(edit w:, edit dst:, s: b"/app.contract")
+			at_core_end(w:, edit dst:)
+	if w.n>as_i64(dst.len): return -w.n
+	job[0]=at_core_initial(tag:, observed: request==7, development: request==6)
+	job[1]=0
+	if reference and request<6: job[1]=1
+	if request==6: job[1]=2
+	if request==7: job[1]=3
+	job[2]=0
+	if request==7 and completed==0: job[2]=1
+	return w.n

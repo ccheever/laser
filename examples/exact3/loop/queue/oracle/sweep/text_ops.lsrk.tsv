@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+text_ops.lsrk	10	1	<=	<	refused	1	if end<=as_u64(dst.len):
+text_ops.lsrk	10	1	end<=as_u64(dst.len)	false	refused	1	if end<=as_u64(dst.len):
+text_ops.lsrk	26	1	divisor>0	false	refused	1	while divisor>0:
+text_ops.lsrk	45	1	!=	==	refused	1	return lo%2!=0
+text_ops.lsrk	52	1	i<s.len	false	refused	1	while i<s.len:
+text_ops.lsrk	57	1	or	and	refused	1	if c==10 or c==13 or c==9 or c==0 or c==34 or c==92:
+text_ops.lsrk	60	1	c==10	false	refused	1	if c==10: letter=110
+text_ops.lsrk	60	1	c==10	true	refused	1	if c==10: letter=110
+text_ops.lsrk	62	1	==	!=	refused	1	if c==13: letter=114
+text_ops.lsrk	62	1	c==13	false	refused	1	if c==13: letter=114
+text_ops.lsrk	63	1	c==0	true	refused	1	if c==0: letter=48
+text_ops.lsrk	84	1	not base_whitespace(as_u32(next))	false	refused	0	if not base_whitespace(as_u32(next)):

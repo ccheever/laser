@@ -1,5 +1,23 @@
 // Emit Rust declarations only for the ABI adapter. The K catalogue
 // itself uses the validated table, independently of these source files.
+// Rust literals use \xNN for ASCII control characters. Only the public
+// fixture name rewrites backslashes. include_bytes! needs the OS spelling.
+fn dg_rust_literal(slash: bool, edit w: DgWriter, edit dst: Slice[u8], b: Slice[u8], a: u64) -> bool:
+	facets no_gc, fuel
+	let hex=b"0123456789abcdef"
+	if not dg_byte(edit w:, edit dst:, x: 34): return false
+	for i in 0..<dg_len(a):
+		var x=b[as_u32(a)+i]
+		if slash and x==92: x=47
+		if x==92 or x==34:
+			if not dg_byte(edit w:, edit dst:, x: 92): return false
+		else if x<32 or x==127:
+			if not dg_put(edit w:, edit dst:, v: b"\\x"): return false
+			if not dg_byte(edit w:, edit dst:, x: hex[as_u32(x)>>4]): return false
+			x=hex[as_u32(x)&15]
+		if not dg_byte(edit w:, edit dst:, x:): return false
+	return dg_byte(edit w:, edit dst:, x: 34)
+
 fn dg_constant(b: Slice[u8], id: u64, edit w: DgWriter, edit dst: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	let size=dg_len(id)
@@ -23,13 +41,13 @@ fn dg_declarations(t: Slice[u64], b: Slice[u8], list: u32, edit w: DgWriter, edi
 		if not dg_put(edit w:, edit dst:, v: b"pub const "): return false
 		if not dg_constant(b:, id: t[n+7], edit w:, edit dst:): return false
 		if not dg_put(edit w:, edit dst:, v: b":Id=Id{name:"): return false
-		if not dg_quote(edit w:, edit dst:, b:, a: t[n+7]): return false
+		if not dg_rust_literal(slash: false, edit w:, edit dst:, b:, a: t[n+7]): return false
 		if not dg_put(edit w:, edit dst:, v: b",class:Class::"): return false
 		if not dg_variant(b:, word: t[n+8], edit w:, edit dst:): return false
 		if not dg_put(edit w:, edit dst:, v: b",severity:Severity::"): return false
 		if not dg_variant(b:, word: t[n+9], edit w:, edit dst:): return false
 		if not dg_put(edit w:, edit dst:, v: b",title:"): return false
-		if not dg_quote(edit w:, edit dst:, b:, a: t[n+10]): return false
+		if not dg_rust_literal(slash: false, edit w:, edit dst:, b:, a: t[n+10]): return false
 		if not dg_put(edit w:, edit dst:, v: b"};\n"): return false
 		n=dg_next(t:, n:)
 	if not dg_put(edit w:, edit dst:, v: b"pub const ALL:&[Id]=&["): return false
@@ -43,7 +61,7 @@ fn dg_declarations(t: Slice[u64], b: Slice[u8], list: u32, edit w: DgWriter, edi
 fn dg_include(b: Slice[u8], id: u64, edit w: DgWriter, edit dst: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	if not dg_put(edit w:, edit dst:, v: b"concat!(env!(\"CARGO_MANIFEST_DIR\"),\"/fixtures/\","): return false
-	return dg_quote(edit w:, edit dst:, b:, a: id)
+	return dg_rust_literal(slash: false, edit w:, edit dst:, b:, a: id)
 
 fn dg_tree_source(b: Slice[u8], id: u64, dir, tree: Slice[u8], edit w: DgWriter, edit dst: Slice[u8]) -> bool:
 	facets no_gc, fuel
@@ -54,11 +72,11 @@ fn dg_tree_source(b: Slice[u8], id: u64, dir, tree: Slice[u8], edit w: DgWriter,
 		let bytes=dg_part(s: tree, edit r:)
 		if r.bad: return false
 		if not dg_put(edit w:, edit dst:, v: b"FixtureFile{path:"): return false
-		if not dg_quote(edit w:, edit dst:, b: tree, a: path): return false
+		if not dg_rust_literal(slash: true, edit w:, edit dst:, b: tree, a: path): return false
 		if not dg_put(edit w:, edit dst:, v: b",bytes:include_bytes!("): return false
 		if not dg_include(b:, id:, edit w:, edit dst:): return false
 		if not dg_put(edit w:, edit dst:, v: dir): return false
-		if not dg_quote(edit w:, edit dst:, b: tree, a: path): return false
+		if not dg_rust_literal(slash: false, edit w:, edit dst:, b: tree, a: path): return false
 		if not dg_put(edit w:, edit dst:, v: b"))},"): return false
 	return dg_byte(edit w:, edit dst:, x: 93)
 
@@ -68,9 +86,9 @@ fn dg_entry_source(t: Slice[u64], b: Slice[u8], n: u32, input, repaired: Slice[u
 	if not dg_put(edit w:, edit dst:, v: b"Entry{id:crate::ids::"): return false
 	if not dg_constant(b:, id:, edit w:, edit dst:): return false
 	if not dg_put(edit w:, edit dst:, v: b",layer:"): return false
-	if not dg_quote(edit w:, edit dst:, b:, a: t[n+11]): return false
+	if not dg_rust_literal(slash: false, edit w:, edit dst:, b:, a: t[n+11]): return false
 	if not dg_put(edit w:, edit dst:, v: b",rule:"): return false
-	if not dg_quote(edit w:, edit dst:, b:, a: t[n+12]): return false
+	if not dg_rust_literal(slash: false, edit w:, edit dst:, b:, a: t[n+12]): return false
 	if not dg_put(edit w:, edit dst:, v: b",input:"): return false
 	if not dg_tree_source(b:, id:, dir: b",\"/input/\",", tree: input, edit w:, edit dst:): return false
 	if not dg_put(edit w:, edit dst:, v: b",record:include_str!("): return false

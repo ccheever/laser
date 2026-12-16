@@ -119,7 +119,11 @@ locked. The default check rebuilds the production library, replays the
 vectors, regenerates them with the original Rust implementation,
 runs generated comparisons, checks binding bypasses, runs the mutation
 sweep, and exercises the linked and stock publisher. It writes
-evidence.json even on failure. A completed run with a red package or dependent exits 3.
+evidence.json even on failure. The full check and report compare
+linked failures with stock Rust by test name, count and panic site.
+They require identical assigned publication and size diagnostics too.
+An unmatched failure exits 3. An identical failure set is recorded as
+"matches stock failures" and does not earn a rung 3 promotion.
 An earlier assertion or driver failure exits 1.
 
 * `./check.sh rung2` runs the same steps through the adapter oracle
@@ -129,7 +133,9 @@ An earlier assertion or driver failure exits 1.
 
 * `./check.sh test` runs the three K paths without Cargo.
 * `./check.sh harvest` compares freshly recorded Rust vectors with
-  oracle/vectors.jsonl. The harness extends tests in scratch only.
+  oracle/vectors.jsonl. Separate normal and EXACT_CONTROL_AUDIT=1
+  builds produce the ordinary and audit-only rows. The harness
+  extends tests in scratch only.
 * `./check.sh proof` runs the K and binding checks with the Cargo
   dependencies from harvest. `./check.sh bench` rebuilds the production
   archive and records the raw pairs.
@@ -143,14 +149,16 @@ An earlier assertion or driver failure exits 1.
 * `./check.sh mutations` copies sources to scratch. The per-file driver
   `oracle/audit.sh` also accepts one or more source filenames. The
   ledger lists every accepted equivalent change from the last sweep.
-  Per the compiler team's Update 7 guidance, oracle/sweep.py retains a
-  result only when the K source, projected replay including reachable
-  helpers, wasm runner and output table match its recorded hashes.
-  Each table retains its own compiler pin in oracle/kmutate/inputs.json.
-  To force a fresh sweep use oracle/audit.sh with the source filename,
-  then rerun the gate to refresh the affected result.
-  The proof stage also seeds M1 through M10 from the independent audit.
-  Each must reach a named failing assertion in the wasm32 replay.
+  The measured inputs include the compiler pin, source, selected
+  replay and reachable helpers, shared and vendored sources, runners
+  and result table. Cached measurements must match all inputs. To
+  refresh stale results run `./check.sh mutations`. Both report modes
+  reject stale measurements. Each sweep uses at most two jobs and
+  40 faults per file. The fast stage runs the affected K cases in
+  wasm32. Only survivors go to the three other test arms.
+  The proof stage also requires a named failing wasm32 assertion
+  for each of the 20 independent audit mutations and five extra
+  audit-only template changes. See [the response](AUDIT-RESPONSE.md).
 * `./check.sh integration` uses the staged library. The linked web
   package replaces only the eight assigned production modules and
   adds library discovery in its private build script. The dependent is
@@ -171,21 +179,27 @@ An earlier assertion or driver failure exits 1.
 ## Scope of the recorded run
 
 The 22 production K files contain 2,661 lines. The oracle contains
-1,700 Rust lines, 1,438 K test lines, 1,194 Python lines, 32 shell lines
+1,887 Rust lines, 1,438 K test lines, 1,365 Python lines, 25 shell lines
 and 14 JavaScript lines, plus the check launcher and the vectors.
-The adapter has 1,531 additional Rust lines. The provider examples
+The adapter has 1,561 additional Rust lines. The provider examples
 under repro contain 54 K lines. Generated bindings, dependencies and
 scaffolding are excluded from coverage.
 
-Use `./check.sh census` for the two census consumers. After staging
+Use `./check.sh census` for the two census consumers. Their three
+imports and staging signature are checked against the provider's
+production files. Both modules import one JSON writer. After staging
 the library and linked suite, `./check.sh direct` runs original and
 K-backed functions side by side. It requires binding calls within
 each comparison, then injects one fault at a time. All 25 public
 event functions are replaced individually with the original Rust
 implementation. The direct test requires a missing-call failure
-even on a byte match. The direct binary also compares generated
-route plans, control names and gesture bytecode. The separate test
-build uses a distinct build-script target. `./check.sh repro` runs the provider examples with the regions and windows
+even on a byte match. Every tested entry also has a control that
+changes the binding result after K returns. Both normal and audit
+builds compare generated runtime helpers, row_wire results and
+argument spellings. Other generated inputs include route plans,
+control names and gesture bytecode. The separate test build uses
+a distinct build-script target. `./check.sh repro` runs the provider
+examples with the regions and windows
 sources and the actual assigned thread trace. It reports the cases
 that never entered a binding. The trace examples describe coverage.
 They do not count as differential observations.
@@ -194,4 +208,4 @@ The default command runs these stages from scratch. The individual
 modes allow focused retests during a long full package run. After a
 split run, `./check.sh report` verifies the recorded Rust and compiler
 pins, host, rustc and production fingerprint before merging results.
-A package failure or an unexplained mutant still fails that command.
+An unmatched package failure or an unexplained mutant fails that command.

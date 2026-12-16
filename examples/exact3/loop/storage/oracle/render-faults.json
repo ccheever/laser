@@ -1,0 +1,433 @@
+{
+  "inputs": {
+    "render.lsrk": "20eb3a37c8f852ca873d55c5e646dff30d0eabbcd4a48d0898d4f8dfd0792158",
+    "names.lsrk": "c2244c99e1593eed4876d59e89607231aed5aa0fe8765a7e079f6ab779c31e77",
+    "walk.lsrk": "2c5b1af320ab71c22908d498a9c401d80d05eb2459f07a4114d574ab27c8478c",
+    "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "debug_table.lsrk": "ebca0637fb7928e63c75454682de7b4b9ba71f108e4a30f1f08d17e7ab55e4a1",
+    "oracle/render_test.lsrk": "f8d774b8ff7601551d169a0c23dc9c8569e8b6635668c2f0ed4acfde28e5083c",
+    "oracle/piece.py": "df17875b92f130ff9bb04127d192ce8a016f6d6cd3f3059e75684e7e4a48a4d4",
+    "oracle/probe.cjs": "4de791d82058dc6dc439011f1ded2d107b540fc733ff90a13c44a7a59ad13083",
+    "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666"
+  },
+  "command": [
+    "kmutate",
+    "render.lsrk",
+    "--root",
+    ".",
+    "--max",
+    "40",
+    "--jobs",
+    "2",
+    "--seed",
+    "147",
+    "--fast",
+    "python3 -B oracle/piece.py render",
+    "--run",
+    "python3 -B oracle/piece.py render all",
+    "--out",
+    "RESULT.tsv"
+  ],
+  "rows": [
+    {
+      "file": "render.lsrk",
+      "line": "8",
+      "class": "1",
+      "was": "lo<hi",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "while lo<hi:"
+    },
+    {
+      "file": "render.lsrk",
+      "line": "8",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "163",
+      "source": "while lo<hi:"
+    },
+    {
+      "file": "render.lsrk",
+      "line": "10",
+      "class": "1",
+      "was": "table.read_u32_le(mid*4)<=code",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if table.read_u32_le(mid*4)<=code: lo=mid+1"
+    },
+    {
+      "file": "render.lsrk",
+      "line": "12",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "3",
+      "source": "return (lo&1)!=0"
+    },
+    {
+      "file": "render.lsrk",
+      "line": "30",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if code==0xffffffff: return lo_storage_quote_byte(c: raw[0], upper: not cstr, edit buf:)"
+    },
+    {
+      "file": "render.lsrk",
+      "line": "30",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if code==0xffffffff: return lo_storage_quote_byte(c: raw[0], upper: not cstr, edit buf:)"
+    },
+    {
+      "file": "render.lsrk",
+      "line": "31",
+      "class": "1",
+      "was": "code==34 or code==92 or code==9 or code==10 or code==13 or code==0 or (code==39 and cstr)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if code==34 or code==92 or code==9 or code==10 or code==13 or code==0 or (code==39 and cstr):"
+    },
+    {
+      "file": "render.lsrk",
+      "line": "31",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if code==34 or code==92 or code==9 or code==10 or code==13 or code==0 or (code==39 and cstr):"
+    },
+    {
+      "file": "render.lsrk",
+      "line": "31",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if code==34 or code==92 or code==9 or code==10 or code==13 or code==0 or (code==39 and cstr):"
+    },
+    {
+      "file": "render.lsrk",
+      "line": "31",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if code==34 or code==92 or code==9 or code==10 or code==13 or code==0 or (code==39 and cstr):"
+    },
+    {
+      "file": "render.lsrk",
+      "line": "31",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if code==34 or code==92 or code==9 or code==10 or code==13 or code==0 or (code==39 and cstr):"
+    },
+    {
+      "file": "render.lsrk",
+      "line": "31",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "8",
+      "source": "if code==34 or code==92 or code==9 or code==10 or code==13 or code==0 or (code==39 and cstr):"
+    },
+    {
+      "file": "render.lsrk",
+      "line": "31",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if code==34 or code==92 or code==9 or code==10 or code==13 or code==0 or (code==39 and cstr):"
+    },
+    {
+      "file": "render.lsrk",
+      "line": "34",
+      "class": "1",
+      "was": "code==9",
+      "became": "false",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if code==9: buf[1]=116"
+    },
+    {
+      "file": "render.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": "code==10",
+      "became": "true",
+      "result": "refused",
+      "seconds": "10",
+      "source": "if code==10: buf[1]=110"
+    },
+    {
+      "file": "render.lsrk",
+      "line": "36",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if code==13: buf[1]=114"
+    },
+    {
+      "file": "render.lsrk",
+      "line": "36",
+      "class": "1",
+      "was": "code==13",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if code==13: buf[1]=114"
+    },
+    {
+      "file": "render.lsrk",
+      "line": "37",
+      "class": "1",
+      "was": "code==0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if code==0: buf[1]=48"
+    },
+    {
+      "file": "render.lsrk",
+      "line": "37",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if code==0: buf[1]=48"
+    },
+    {
+      "file": "render.lsrk",
+      "line": "39",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if cstr and (code<32 or code==127): return lo_storage_quote_byte(c: raw[0], upper: false, edit buf:)"
+    },
+    {
+      "file": "render.lsrk",
+      "line": "39",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if cstr and (code<32 or code==127): return lo_storage_quote_byte(c: raw[0], upper: false, edit buf:)"
+    },
+    {
+      "file": "render.lsrk",
+      "line": "39",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if cstr and (code<32 or code==127): return lo_storage_quote_byte(c: raw[0], upper: false, edit buf:)"
+    },
+    {
+      "file": "render.lsrk",
+      "line": "40",
+      "class": "1",
+      "was": "code<32 or (code>=127 and lo_storage_nonprint(code))",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if code<32 or (code>=127 and lo_storage_nonprint(code)):"
+    },
+    {
+      "file": "render.lsrk",
+      "line": "40",
+      "class": "1",
+      "was": ">=",
+      "became": ">",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if code<32 or (code>=127 and lo_storage_nonprint(code)):"
+    },
+    {
+      "file": "render.lsrk",
+      "line": "44",
+      "class": "1",
+      "was": "shift>0 and (code>>shift)==0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "3",
+      "source": "while shift>0 and (code>>shift)==0: shift-=4"
+    },
+    {
+      "file": "render.lsrk",
+      "line": "45",
+      "class": "1",
+      "was": "true",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "while true:"
+    },
+    {
+      "file": "render.lsrk",
+      "line": "48",
+      "class": "1",
+      "was": "shift==0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if shift==0: break"
+    },
+    {
+      "file": "render.lsrk",
+      "line": "48",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if shift==0: break"
+    },
+    {
+      "file": "render.lsrk",
+      "line": "65",
+      "class": "1",
+      "was": "mode>2",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if mode>2: return 0"
+    },
+    {
+      "file": "render.lsrk",
+      "line": "65",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if mode>2: return 0"
+    },
+    {
+      "file": "render.lsrk",
+      "line": "73",
+      "class": "1",
+      "was": "p<raw.len",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "while p<raw.len:"
+    },
+    {
+      "file": "render.lsrk",
+      "line": "75",
+      "class": "1",
+      "was": "mode==2",
+      "became": "false",
+      "result": "refused",
+      "seconds": "10",
+      "source": "if mode==2:"
+    },
+    {
+      "file": "render.lsrk",
+      "line": "79",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if end==raw.len: return 0"
+    },
+    {
+      "file": "render.lsrk",
+      "line": "80",
+      "class": "1",
+      "was": "tag!=46 and tag!=55",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if tag!=46 and tag!=55:"
+    },
+    {
+      "file": "render.lsrk",
+      "line": "80",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if tag!=46 and tag!=55:"
+    },
+    {
+      "file": "render.lsrk",
+      "line": "80",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if tag!=46 and tag!=55:"
+    },
+    {
+      "file": "render.lsrk",
+      "line": "83",
+      "class": "1",
+      "was": "n>1",
+      "became": "true",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if n>1: n=lo_storage_piece(edit dst:, pos: n, bytes: b\", \")"
+    },
+    {
+      "file": "render.lsrk",
+      "line": "83",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if n>1: n=lo_storage_piece(edit dst:, pos: n, bytes: b\", \")"
+    },
+    {
+      "file": "render.lsrk",
+      "line": "89",
+      "class": "1",
+      "was": "code==0xffffffff",
+      "became": "false",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if code==0xffffffff: next=p+1"
+    },
+    {
+      "file": "render.lsrk",
+      "line": "96",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if mode==2: return lo_storage_piece(edit dst:, pos: n, bytes: b\"]\")"
+    }
+  ]
+}

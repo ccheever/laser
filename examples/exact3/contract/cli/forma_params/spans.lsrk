@@ -1,0 +1,106 @@
+// Path components are supplied by the filesystem lease. Only a host
+// prefix operation can preserve a non-UTF8 path through symlinks.
+// Candidates 0..2 hold stripped suffixes, 3 the package and suffix,
+// 4 an outside basename. -4 asks for the next ancestor.
+@export_abi
+pub fn cli_shown(b: Slice[u8], mode: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var n: u64=0
+	var id=CLI_FP_NONE
+	if mode==0:
+		for i in 0..<3:
+			id=b.read_u32_le(i*4)
+			if id!=CLI_FP_NONE: break
+		if id==CLI_FP_NONE: return -4
+	else if mode==1:
+		let name=b.read_u32_le(0)
+		if name==CLI_FP_NONE: return -4
+		cli_fp_put(edit dst:,edit n:,s: b.tail(name+4).take(b.read_u32_le(name)))
+		cli_fp_byte(edit dst:,edit n:,c: 47)
+		id=b.read_u32_le(4)
+	else if mode==2:
+		cli_fp_put(edit dst:,edit n:,s: b"<outside>/")
+		id=b.read_u32_le(0)
+	else: return -2
+	let s=b.tail(id+4).take(b.read_u32_le(id))
+	for i in 0..<s.len:
+		var c=s[i]
+		if c==92 and mode!=2: c=47
+		cli_fp_byte(edit dst:,edit n:,c:)
+	return cli_fp_finish(n:,capacity: dst.len)
+
+@export_abi
+pub fn cli_relative_files(key: Slice[u8], string: bool) -> bool:
+	return string and key.len==4 and key.eq_at(0,b"file")
+
+fn cli_fp_u64(b: Slice[u8], p: u32) -> u64:
+	return as_u64(b.read_u32_le(p))|(as_u64(b.read_u32_le(p+4))<<32)
+
+fn cli_fp_family(b: Slice[u8], a, c: u32) -> bool:
+	facets fuel
+	if c==CLI_FP_NONE: return false
+	let x=b.tail(a+4).take(b.read_u32_le(a))
+	let y=b.tail(c+4).take(b.read_u32_le(c))
+	var i: u32=0
+	while i<x.len and x[i]!=95:
+		if i>=y.len or x[i]!=y[i]: return false
+		i+=1
+	return i==y.len or y[i]==95
+
+fn cli_fp_attr(b: Slice[u8], row, attr: u32) -> bool:
+	facets fuel
+	if attr==CLI_FP_NONE: return false
+	let size=b.read_u32_le(row)
+	if size!=b.read_u32_le(attr): return false
+	for i in 0..<size:
+		var c=b[row+4+i]
+		if c==95: c=45
+		if b[attr+4+i]!=c: return false
+	return true
+
+// Literal spans are half open. Path priority precedes declaration
+// order. An element without a matching binding never falls through
+// to the style lookup. Return node ordinals in source-map order.
+@export_abi
+pub fn cli_motion_instances(b: Slice[u8], paths, row: u32, line, col: u64, edit dst: Slice[u32]) -> i64:
+	facets fuel
+	if row==CLI_FP_NONE: return 0
+	let held=b.read_u32_le(0)
+	let nodes=b.read_u32_le(4)
+	let size=b.read_u32_le(held)
+	let np=b.read_u32_le(paths)
+	var element=CLI_FP_NONE
+	for i in 0..<np:
+		let path=cli_fp_at(b:,list: paths,i:)
+		for j in 0..<size:
+			let h=cli_fp_at(b:,list: held,i: j)
+			if b.read_u32_le(h+4)!=as_u32(line) or not cli_fp_same(b:,x: path,y: b.read_u32_le(h)): continue
+			if as_u64(b.read_u32_le(h+8))<=col and col<as_u64(b.read_u32_le(h+12)):
+				element=h+16
+				break
+		if element!=CLI_FP_NONE: break
+	let n=b.read_u32_le(nodes)
+	var count: u32=0
+	for i in 0..<n:
+		let node=cli_fp_at(b:,list: nodes,i:)
+		if element!=CLI_FP_NONE:
+			let file=b.read_u32_le(node)
+			if file==CLI_FP_NONE or not cli_fp_same(b:,x: file,y: b.read_u32_le(element)): continue
+			if cli_fp_u64(b:,p: node+4)!=as_u64(b.read_u32_le(element+4)): continue
+			if cli_fp_u64(b:,p: node+12)!=as_u64(b.read_u32_le(element+8)): continue
+		let bindings=b.read_u32_le(node+20)
+		let nb=b.read_u32_le(bindings)
+		for j in 0..<nb:
+			let v=cli_fp_at(b:,list: bindings,i: j)
+			if element!=CLI_FP_NONE:
+				if not cli_fp_family(b:,a: row,c: b.read_u32_le(v)): continue
+			else:
+				if not cli_fp_attr(b:,row:,attr: b.read_u32_le(v+4)): continue
+				let file=b.read_u32_le(v+8)
+				if file==CLI_FP_NONE or not cli_fp_contains(b:,list: paths,needle: file): continue
+				if cli_fp_u64(b:,p: v+12)!=line or cli_fp_u64(b:,p: v+20)>col: continue
+			if count>=dst.len: return -1
+			dst[count]=i
+			count+=1
+			break
+	return as_i64(count)

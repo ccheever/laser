@@ -2,8 +2,7 @@
                 let place=if let Sent::Styled(_,_,p)=event {p.as_ref()} else {None};
                 let splice=match event {
                     Sent::Inverse(_,index)=>Some(&self.edits[*index].saved().splice),
-                    _ if place.is_some()=>k::ses_hosting_splice(&self.k_points.edits,i as u32).unwrap().checked_sub(1)
-                        .and_then(|slot|undo::argument_splice(std::slice::from_ref(&self.edits[slot as usize]),i)),
+                    _ if place.is_some()=>self.k_points.splice(i+1).map(|slot|&self.edits[slot].saved().splice),
                     _=>None,
                 };
                 let dispatch=|changed| k::ses_host_replay_step(tag,verb,true,changed,place.is_some(),splice.is_some()).unwrap();

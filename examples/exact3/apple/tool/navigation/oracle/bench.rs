@@ -1,76 +1,51 @@
-mod applier_helpers;
-#[path = "abi/forms.rs"]
-mod k;
-use std::alloc::{GlobalAlloc, Layout, System};
-use std::hint::black_box;
-use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
-use std::time::Instant;
-
-struct Count;
-static CALLS: AtomicU64 = AtomicU64::new(0);
-static BYTES: AtomicU64 = AtomicU64::new(0);
-
-unsafe impl GlobalAlloc for Count {
-    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
-        CALLS.fetch_add(1, Relaxed);
-        BYTES.fetch_add(layout.size() as u64, Relaxed);
-        unsafe { System.alloc(layout) }
-    }
-    unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
-        unsafe { System.dealloc(ptr, layout) }
-    }
+use std::{hint::black_box, time::Instant};
+mod reference {
+    include!("near.inc");
 }
-#[global_allocator]
-static HEAP: Count = Count;
-
-fn extract(source: &str, mode: usize, capacity: usize, laser: bool) -> Vec<u8> {
-    if laser {
-        let mut bytes = vec![0; capacity];
-        let n = k::at_navigation_extract(source.as_bytes(), mode as u32, &mut bytes).unwrap();
-        assert_eq!(n as usize, capacity);
-        assert_eq!(bytes.pop(), Some(0));
-        bytes
-    } else {
-        use applier_helpers::*;
-        [
-            extract_applier_animation_helpers,
-            extract_applier_departing_methods,
-            extract_scene_content,
-        ][mode](source)
-        .into_bytes()
-    }
+use reference::near;
+mod k {
+    include!("abi/navigation.rs");
 }
-
-fn main() {
-    let applier = std::fs::read_to_string("Applier.swift").unwrap();
-    let app = std::fs::read_to_string("App.swift").unwrap();
-    let inputs = [&applier, &applier, &app];
-    let mut sizes = [0; 3];
-    for (i, input) in inputs.iter().enumerate() {
-        let reference = extract(input, i, 0, false);
-        sizes[i] = reference.len() + 1;
-        assert_eq!(reference, extract(input, i, sizes[i], true));
-    }
-    let sample = |laser| {
-        CALLS.store(0, Relaxed);
-        BYTES.store(0, Relaxed);
-        let start = Instant::now();
-        for _ in 0..100 {
-            for (i, source) in inputs.iter().enumerate() {
-                black_box(extract(black_box(source), i, sizes[i], laser));
-            }
+fn run(laser: bool, inputs: &[(u32, u32)]) -> (u128, usize) {
+    let now = Instant::now();
+    let mut count = 0;
+    for _ in 0..1024 {
+        for &(a, b) in black_box(inputs) {
+            let hit = if laser {
+                k::at_navigation_near(a, b, 20).unwrap()
+            } else {
+                near(
+                    a.to_le_bytes()[..3].try_into().unwrap(),
+                    b.to_le_bytes()[..3].try_into().unwrap(),
+                )
+            };
+            count += usize::from(hit);
         }
-        (start.elapsed().as_nanos(), CALLS.load(Relaxed), BYTES.load(Relaxed))
-    };
-    println!("pair,rust_ns,k_ns,control_ns,rust_allocs,k_allocs,rust_bytes,k_bytes");
-    for pair in 0..21 {
-        let (r, k) = if pair % 2 == 0 {
-            (sample(false), sample(true))
-        } else {
-            let k = sample(true);
-            (sample(false), k)
-        };
-        let c = sample(false);
-        println!("{pair},{},{},{},{},{},{},{}", r.0, k.0, c.0, r.1, k.1, r.2, k.2);
+    }
+    (now.elapsed().as_nanos(), black_box(count))
+}
+fn main() {
+    let mut inputs = [(0u32, 0u32); 1024];
+    let mut seed = 0x7ff4ab31u32;
+    for pair in &mut inputs {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        *pair = (seed & 0xffffff, (seed ^ 0x00110b18) & 0xffffff);
+    }
+    let reference = run(false, &inputs).1;
+    assert_eq!(run(true, &inputs).1, reference);
+    for i in 0..9 {
+        let mut result = [0u128; 2];
+        for mode in [i % 2, 1 - i % 2] {
+            let (ns, answer) = run(mode != 0, &inputs);
+            assert_eq!(reference, answer);
+            result[mode] = ns;
+        }
+        println!(
+            "{} {} {} {}",
+            result[0],
+            result[1],
+            reference,
+            std::mem::size_of_val(&inputs)
+        );
     }
 }

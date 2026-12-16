@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+owner/trace_store.lsrk	22	1	phase>2	true	refused	0	if phase>2: return false
+owner/trace_store.lsrk	22	1	false	true	refused	0	if phase>2: return false
+owner/trace_store.lsrk	24	1	not	(removed)	refused	0	if not names.push(bytes[i]):
+owner/trace_store.lsrk	24	1	not names.push(bytes[i])	true	refused	0	if not names.push(bytes[i]):
+owner/trace_store.lsrk	24	1	not names.push(bytes[i])	false	refused	0	if not names.push(bytes[i]):
+owner/trace_store.lsrk	26	1	false	true	refused	0	return false
+owner/trace_store.lsrk	31	1	>	>=	refused	0	if phase!=0 or id>names.len or command>names.len-id: return false
+owner/trace_store.lsrk	33	1	and	or	refused	0	if not some and at!=names.len: return false
+owner/trace_store.lsrk	33	1	not	(removed)	refused	0	if not some and at!=names.len: return false
+owner/trace_store.lsrk	35	1	not	(removed)	refused	0	if not headers.push(LoSpan(start:0,count:id)): return false
+owner/trace_store.lsrk	36	1	not	(removed)	refused	0	if not headers.push(LoSpan(start:id,count:command)): return false
+owner/trace_store.lsrk	37	1	some	false	refused	0	if some:
+owner/trace_store.lsrk	37	1	some	true	refused	0	if some:
+owner/trace_store.lsrk	40	1	not headers.push(LoSpan(start:0xffffffff,count:0xffffffff))	true	refused	0	if not headers.push(LoSpan(start:0xffffffff,count:0xffffffff)): return false
+owner/trace_store.lsrk	40	1	not headers.push(LoSpan(start:0xffffffff,count:0xffffffff))	false	refused	0	if not headers.push(LoSpan(start:0xffffffff,count:0xffffffff)): return false
+owner/trace_store.lsrk	47	1	phase!=1 and phase!=2	false	refused	0	if phase!=1 and phase!=2: return false
+owner/trace_store.lsrk	47	1	false	true	refused	0	if phase!=1 and phase!=2: return false
+owner/trace_store.lsrk	47	1	phase!=1 and phase!=2	true	refused	0	if phase!=1 and phase!=2: return false
+owner/trace_store.lsrk	49	1	not stats.push(LoTraceStat(name:span,seconds:,nanos:,size:))	true	refused	0	if not stats.push(LoTraceStat(name:span,seconds:,nanos:,size:)):
+owner/trace_store.lsrk	49	1	not	(removed)	refused	0	if not stats.push(LoTraceStat(name:span,seconds:,nanos:,size:)):
+owner/trace_store.lsrk	57	1	!=	==	refused	0	if phase!=1 or committed!=names.len: return false
+owner/trace_store.lsrk	57	1	false	true	refused	0	if phase!=1 or committed!=names.len: return false
+owner/trace_store.lsrk	57	1	phase!=1 or committed!=names.len	true	refused	0	if phase!=1 or committed!=names.len: return false
+owner/trace_store.lsrk	57	1	!=	==	refused	0	if phase!=1 or committed!=names.len: return false
+owner/trace_store.lsrk	57	1	or	and	refused	0	if phase!=1 or committed!=names.len: return false
+owner/trace_store.lsrk	60	1	true	false	refused	0	return true
+owner/trace_store.lsrk	68	1	phase!=2	true	refused	0	if phase!=2: return 0
+owner/trace_store.lsrk	68	1	phase!=2	false	refused	0	if phase!=2: return 0
+owner/trace_store.lsrk	74	1	or	and	refused	0	if phase!=2 or words.len<4 or committed!=names.len: return false
+owner/trace_store.lsrk	85	1	!=	==	refused	0	if phase!=3 or offset>stats.len or words.len%4!=0: return false
+owner/trace_store.lsrk	85	1	!=	==	refused	0	if phase!=3 or offset>stats.len or words.len%4!=0: return false
+owner/trace_store.lsrk	85	1	or	and	refused	0	if phase!=3 or offset>stats.len or words.len%4!=0: return false
+owner/trace_store.lsrk	85	1	phase!=3 or offset>stats.len or words.len%4!=0	false	refused	0	if phase!=3 or offset>stats.len or words.len%4!=0: return false
+owner/trace_store.lsrk	86	1	words.len/4>stats.len-offset	false	refused	0	if words.len/4>stats.len-offset: return false
+owner/trace_store.lsrk	86	1	>	>=	refused	0	if words.len/4>stats.len-offset: return false
+owner/trace_store.lsrk	87	1	<	<=	refused	0	for i in 0..<words.len/4:
+owner/trace_store.lsrk	99	1	>	>=	refused	0	if offset>names.len or text.len>names.len-offset: return false
+owner/trace_store.lsrk	99	1	>	>=	refused	0	if offset>names.len or text.len>names.len-offset: return false
+owner/trace_store.lsrk	99	1	offset>names.len or text.len>names.len-offset	false	refused	0	if offset>names.len or text.len>names.len-offset: return false
+owner/trace_store.lsrk	102	1	true	false	refused	0	return true

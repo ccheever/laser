@@ -1,0 +1,326 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "rung1_2": {
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 856,
+    "modules": {
+      "fixture": {
+        "passed": 69,
+        "wasm": 69,
+        "verify": {
+          "approved": 333,
+          "residual": 6
+        },
+        "native_build": {
+          "approved": 396,
+          "residual": 47
+        },
+        "wasm_build": {
+          "approved": 396,
+          "residual": 47
+        }
+      },
+      "repairs": {
+        "passed": 10,
+        "wasm": 10,
+        "verify": {
+          "approved": 234,
+          "residual": 26
+        },
+        "native_build": {
+          "approved": 439,
+          "residual": 84
+        },
+        "wasm_build": {
+          "approved": 439,
+          "residual": 84
+        }
+      },
+      "reports": {
+        "passed": 189,
+        "wasm": 189,
+        "verify": {
+          "approved": 1498,
+          "residual": 522
+        },
+        "native_build": {
+          "approved": 1498,
+          "residual": 522
+        },
+        "wasm_build": {
+          "approved": 1498,
+          "residual": 522
+        }
+      },
+      "scans": {
+        "passed": 329,
+        "wasm": 329,
+        "verify": {
+          "approved": 840,
+          "residual": 93
+        },
+        "native_build": {
+          "approved": 926,
+          "residual": 145
+        },
+        "wasm_build": {
+          "approved": 926,
+          "residual": 145
+        }
+      },
+      "trees": {
+        "passed": 259,
+        "wasm": 259,
+        "verify": {
+          "approved": 2397,
+          "residual": 604
+        },
+        "native_build": {
+          "approved": 2628,
+          "residual": 796
+        },
+        "wasm_build": {
+          "approved": 2628,
+          "residual": 796
+        }
+      }
+    }
+  },
+  "corpus": {
+    "sha256": "1b27563c586a812e686d6f564d0160f9ede7d7e16225a71ccb0b6808bddcabe5",
+    "observations": 561,
+    "unique_sources": 325,
+    "operations": {
+      "compile": 154,
+      "text_of": 53,
+      "parse": 5,
+      "previews_json": 1,
+      "why_json": 1,
+      "view_id": 10,
+      "companion": 9,
+      "compile_path": 14,
+      "check_path_source": 4,
+      "compile_path_source_all": 2,
+      "check_path": 5,
+      "machine_pass": 8,
+      "check_and_fix_path": 6,
+      "why_path_json": 5,
+      "verify_previews_path_json": 5,
+      "canonical": 5,
+      "parse_cst": 259,
+      "compile_warned": 6,
+      "geometry": 1,
+      "wrapped": 1,
+      "slipped": 1,
+      "widget_overlay": 1,
+      "session": 1,
+      "query": 4
+    }
+  },
+  "generator": {
+    "inputs": 1000020,
+    "invalid": 21740,
+    "tokens": 6894446,
+    "paged_inputs": 1000020,
+    "deep_templates": 10,
+    "view_id": 1000000,
+    "text_of": 1000000,
+    "query": 1000000,
+    "apply": 1000000,
+    "stale": 54476,
+    "cst_query": 1000000
+  },
+  "mutations": {
+    "fixture": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "ledger_sha256": "fa61b175ae3a9748f5a73843766eff8b14f255055cf181cbd78599975cbde796",
+      "total": 40,
+      "refused": 40,
+      "survivors": []
+    },
+    "repairs": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "ledger_sha256": "8ac20fe0f407f08044b750541bed0570758c6477b956f3603c0da939634bfd04",
+      "total": 40,
+      "refused": 39,
+      "survivors": [
+        "10"
+      ]
+    },
+    "scan": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "ledger_sha256": "6b6958bb69a38bd8452c2f5134433ea6141b44f7640e41742526dbc2fb33b49c",
+      "total": 29,
+      "refused": 29,
+      "survivors": []
+    },
+    "window": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "ledger_sha256": "e7e03ea879d34a08c4999924923c7553b189e25392e110969f06946cde887cd4",
+      "total": 40,
+      "refused": 40,
+      "survivors": []
+    }
+  },
+  "adapter_controls": {
+    "entries": [
+      "scan_raw"
+    ],
+    "entry_count": 1,
+    "poison_reached": true,
+    "rejected": [
+      "skipped",
+      "discarded"
+    ],
+    "refused": 2
+  },
+  "integration": {
+    "scope": "raw scanner only",
+    "stock_matches_adapter": true,
+    "linked": {
+      "vnext": [
+        "tests/vnext/main.rs"
+      ],
+      "it": [
+        "tests/it/main.rs"
+      ],
+      "dependent": [
+        "tests/dev_preflight.rs",
+        "tests/eval.rs",
+        "tests/hardening_and_reads.rs",
+        "tests/mcp.rs"
+      ]
+    },
+    "suites": {
+      "vnext": {
+        "command": "cargo test --locked --offline -p contract --test vnext -- --test-threads=1",
+        "exit": 101,
+        "passed": 17,
+        "failures": [
+          "llp1223_001::llp1223_first_class_typed_ast",
+          "llp1223_001::llp1223_zero_silent_drop_styles_and_media",
+          "llp1223_003::llp1223_real_app_vnext_dogfooding",
+          "style_chrome_a11y_api_query"
+        ],
+        "run": [
+          "algebraic_options_and_outcomes",
+          "compile_assert_holes_previews_capabilities",
+          "llp1223_001::llp1223_first_class_typed_ast",
+          "llp1223_001::llp1223_honest_list_grid_chrome_a11y",
+          "llp1223_001::llp1223_hygienic_outcome_and_exhaustive_match",
+          "llp1223_001::llp1223_shared_let_and_no_out",
+          "llp1223_001::llp1223_zero_silent_drop_styles_and_media",
+          "llp1223_002::llp1223_canonical_core_eval_asserts",
+          "llp1223_002::llp1223_pure_component_state_asserts",
+          "llp1223_002::llp1223_sealed_enforcement_seams",
+          "llp1223_002::llp1223_sound_interval_refinements",
+          "llp1223_003::heading_suggestion_preserves_the_label_and_level_in_both_forms",
+          "llp1223_003::llp1223_bidirectional_typed_holes",
+          "llp1223_003::llp1223_multifile_check_and_machine_fixes",
+          "llp1223_003::llp1223_multifile_why_and_verified_previews",
+          "llp1223_003::llp1223_real_app_vnext_dogfooding",
+          "llp1223_grammar_aware_lossless_cst",
+          "style_chrome_a11y_api_query",
+          "syntax_fragments_slots_and_cst",
+          "typed_component_contracts",
+          "zero_bloat_hello_parity"
+        ]
+      },
+      "it": {
+        "command": "cargo test --locked --offline -p contract --test it -- --test-threads=1 llp1259:: llp1261::",
+        "exit": 0,
+        "passed": 9,
+        "failures": [],
+        "run": [
+          "llp1259::llp1259_builtin_host_shapes",
+          "llp1259::llp1259_control_bind_and_fail_closed",
+          "llp1259::llp1259_list_helpers_bounded",
+          "llp1259::llp1259_scalar_text_coercion",
+          "llp1259::llp1259_string_match_exhaustive_and_fail_closed",
+          "llp1259::llp1259_view_match_optional_none_and_option_predicates",
+          "llp1261::llp1261_logical_shorthands",
+          "llp1261::llp1261_styling_flex_on_block_implied_bare_button",
+          "llp1261::llp1261_styling_on_accent_fill_and_same_light_dark"
+        ]
+      },
+      "dependent": {
+        "command": "cargo test --locked --offline -p exact-agent-mcp -- --test-threads=1",
+        "exit": 0,
+        "passed": 19,
+        "failures": [],
+        "run": [
+          "a_bounded_import_refusal_names_the_local_check_even_in_a_truncated_response",
+          "dev_preflight_check_and_check_source_canonical_schema",
+          "dev_preflight_complete_payload_fits_max_bytes_and_session_budget_holds",
+          "dev_preflight_normalizes_all_paths_including_related_and_messages",
+          "dev_preflight_refuses_dotdot_and_symlink_escape",
+          "dev_preflight_requires_initialize_before_notifications_initialized_and_rejects_huge_u64",
+          "workspace_policy_bounds_aggregate_read_bytes",
+          "workspace_policy_stops_ancestor_package_walk",
+          "seeded_eval_harness_verifies_workflow_and_byte_budgets",
+          "seeded_approval_request_carries_verified_diffs",
+          "seeded_commit_audit_isolation_session_budgets_and_unbounded_replay",
+          "seeded_context_resource_validates_p10_route",
+          "seeded_drift_reports_actionable_context_without_replacement_receipt",
+          "seeded_query_enforces_policy_and_byte_bounds",
+          "seeded_redacted_fields_never_leak_to_agent",
+          "seeded_constant_tool_surface_and_bounded_describe",
+          "seeded_handoff_url_and_bounded_audit_ring",
+          "seeded_invoke_refuses_drifted_receipt_and_preserves_store",
+          "seeded_malformed_and_oversized_frames_fail_closed"
+        ]
+      }
+    }
+  },
+  "rung3": false,
+  "commands": [
+    "$LASER --version",
+    "cargo test --locked --offline -p contract --test it --test vnext --no-run --message-format=json",
+    "rustc --edition=2024 --test main.rs <Cargo dependencies> -o collect",
+    "$TMPDIR/collect --test-threads=1",
+    "$LASER test fixture.lsrk repairs.lsrk reports.lsrk scans.lsrk trees.lsrk --json --pilot-fuel 300000000",
+    "$LASER verify fixture.lsrk --lean",
+    "$LASER build fixture.lsrk --lean --release --static-lib libfixture.a --emit-abi abi",
+    "$LASER build fixture.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o fixture.wasm  <all test names>",
+    "node ./oracle/wasm.js fixture.wasm <all test names>",
+    "$LASER verify repairs.lsrk --lean",
+    "$LASER build repairs.lsrk --lean --release --static-lib librepairs.a --emit-abi abi",
+    "$LASER build repairs.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o repairs.wasm  <all test names>",
+    "node ./oracle/wasm.js repairs.wasm test_cli_vnext_cases_repair_limits test_cli_vnext_cases_repair_precedence test_cli_vnext_cases_pass_149 test_cli_vnext_cases_pass_150 test_cli_vnext_cases_pass_153 test_cli_vnext_cases_pass_156 test_cli_vnext_cases_pass_157 test_cli_vnext_cases_pass_160 test_cli_vnext_cases_pass_165 test_cli_vnext_cases_pass_169",
+    "$LASER verify reports.lsrk --lean",
+    "$LASER build reports.lsrk --lean --release --static-lib libreports.a --emit-abi abi",
+    "$LASER build reports.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o reports.wasm  <all test names>",
+    "node ./oracle/wasm.js reports.wasm <all test names>",
+    "$LASER verify scans.lsrk --lean",
+    "$LASER build scans.lsrk --lean --release --static-lib libscans.a --emit-abi abi",
+    "$LASER build scans.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o scans.wasm  <all test names>",
+    "node ./oracle/wasm.js scans.wasm <all test names>",
+    "$LASER verify trees.lsrk --lean",
+    "$LASER build trees.lsrk --lean --release --static-lib libtrees.a --emit-abi abi",
+    "$LASER build trees.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o trees.wasm  <all test names>",
+    "node ./oracle/wasm.js trees.wasm <all test names>",
+    "$LASER build scanner.lsrk --release --lean --static-lib libscanner.a --emit-abi abi",
+    "$LASER build edits.lsrk --release --lean --static-lib libedits.a --emit-abi abi",
+    "rustc --edition=2024 -O generate.rs <Cargo dependencies> -L native=. -lstatic=scanner -o generate",
+    "./generate",
+    "rustc --edition=2024 -O property_inputs.rs <Cargo dependencies> -L native=. -lstatic=fixture -o property_inputs",
+    "./property_inputs",
+    "rustc --edition=2024 -O edit_inputs.rs <Cargo dependencies> -L native=. -lstatic=edits -o edit_inputs",
+    "./edit_inputs",
+    "rustc --edition=2024 -O tree_inputs.rs <Cargo dependencies> -L native=. -lstatic=trees -o tree_inputs",
+    "./tree_inputs",
+    "$LASER build changed.lsrk --release --lean --static-lib libchanged.a --emit-abi changed",
+    "rustc --edition=2024 probe.rs <Cargo dependencies> -L native=. -lstatic=changed -o probe",
+    "rustc --edition=2024 probe.rs <Cargo dependencies> -L native=. -lstatic=changed -o probe",
+    "rustc --edition=2024 probe.rs <Cargo dependencies> -L native=. -lstatic=changed -o probe",
+    "rustc --version"
+  ]
+}

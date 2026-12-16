@@ -1,24 +1,22 @@
-"""Time preflight-checked, owned Swift extraction on both release builds."""
-from stock import *
-import replay
-import compiler_guard
-import shutil
-import statistics
+from pathlib import Path
+import os, shutil, json, subprocess, resource
 
-pin=compiler_guard.identity()
-replay.group=group
-reference=Path(os.environ["RUST_TREE"])/"apple"
-for path in [here/"bench.rs",reference/"tool/tests/navigation/applier_helpers.rs",
-             reference/"swift/Applier.swift",reference/"swift/App.swift"]:
-    shutil.copyfile(path,work/path.name)
-(work/"forms.lsrk").write_text(replay.source())
-replay.run(os.environ["LASER"],"build","forms.lsrk","--release","--lean","--static-lib","libforms.a","--emit-abi","abi")
-replay.run("rustc","--edition=2021","-O","bench.rs","-L",".","-lstatic=forms","-o","bench")
-output=subprocess.check_output([work/"bench"],cwd=work,text=True)
-compiler_guard.verify(pin)
-rows=list(csv.DictReader(output.splitlines()))
-assert len(rows)==21
-print(output,end="")
-for key in ("k_ns","control_ns"):
-    print(key,statistics.median(100*(int(r[key])/int(r["rust_ns"])-1) for r in rows))
-(work/"navigation-pairs.csv").write_text(output)
+def bench(run,work):
+    path=Path(os.environ['RUST_TREE'])/'apple/tool/tests/navigation/paint_capture.rs'
+    src=path.read_text()
+    idx=src.index('pub(super) fn near(')
+    (work/'near.inc').write_text(src[idx:src.index('\n}',idx)+2])
+    shutil.copyfile('oracle/bench.rs',work/'bench.rs')
+    run('rustc','--edition=2021','-O','bench.rs','-L','.','-l','static=navigation','-o','bench')
+    p=subprocess.Popen(['./bench'],cwd=work,stdout=subprocess.PIPE,text=True)
+    _,status,usage=os.wait4(p.pid,0)
+    p.returncode=os.waitstatus_to_exitcode(status)
+    assert p.returncode==0
+    samples=[list(map(int,line.split())) for line in p.stdout]
+    assert len(samples)==9 and len(set(tuple(row[2:]) for row in samples))==1
+    result=dict(workload='RGB tolerance 20',pairs_ns_rust_k=[row[:2] for row in samples],
+                count=1048576,accepted=samples[0][2],shared_input_bytes=samples[0][3],
+                peak_combined_rss=usage.ru_maxrss,unit='bytes' if os.uname().sysname=='Darwin' else 'KiB',
+                heap_allocations_in_loop=0,order="alternating starting Rust after one warmup each")
+    print(json.dumps(result))
+    Path('oracle/baseline.json').write_text(json.dumps(result,indent=2)+'\n')

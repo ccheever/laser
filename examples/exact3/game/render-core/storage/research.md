@@ -297,3 +297,139 @@ One operation per chunk could reduce order probes once the records
 owner supplies stable handles. A single K operation could combine
 scope packing with owner comparison. A callback still requires an
 explicit handoff. Keep that loan short and preserve failure order.
+
+## Continuation from the lead
+
+[observed] The original joined implementation passed 46 three-arm and
+Wasm cases here. The first continuation replaces Rust's construction
+of held tokens with rc_pose_issue. The unmodified allocator supplied
+three exact grant vectors. The 48-case smoke run included the highest
+representable exclusive end, zero successor, zero length and overflow.
+The caller still advances the generation before asking for a run.
+The comparison covers native churn, including the four stale variants.
+There is no new external library. The lead supplies game-data and math.
+
+## Notification lifetime
+
+[observed] Slot reuse is independent of notification delivery. An
+18-operation Rust trace releases the final user before a drain, reuses
+the same physical slot, then acquires the old name again. The K queue
+preserves the first and new deliveries in order. With the new tests
+the 50-case smoke run passed in three arms and on Wasm. The earlier
+owner digest still compares all 32 rounds. A single link serves either
+the free list or the FIFO, never both. Only a drained, unused row may
+be reclaimed. The adapter retains the exact external Rc value at the
+K-selected id until that release.
+
+## Order edits
+
+[observed] K now edits the live directory, stack of reusable owner
+indices and the actual RcOrderEntry loans. The adapter can retain an
+Entry slice for bucket and touch without retaining pointers inside K.
+The 4,000-operation native comparison still agrees. Nine additional
+oracle steps compare every slot, owner, part and sort value. The
+first automatic sweep missed a boundary when a chunk was exactly
+full. Two 513-row Wasm loans check both sides of that boundary. The
+55-case smoke run passed in three arms and on Wasm.
+
+[inferred] Rebuilding an observer projection at every edit can cost
+more than moving a suffix in place. Measure that bridge separately.
+The spontaneous alternatives of moving Rust Rc bytes through the ABI
+or ordering by payload address would violate the ownership contract.
+
+## Timing with K rows and retained claims
+
+[observed] These runs supersede the routing samples for this revision.
+The same five workloads ran with three warmups, 21 rotating rounds and
+equal checksums across five arms. Each percentage is a median of paired
+elapsed changes with a 95% bootstrap interval from 10,000 resamples,
+seed 401. Run `python3 oracle/summary.py` to reproduce the summaries.
+The section arm uses the original Rust mirror on the list and pose paths.
+Comparable Rust uses the contiguous mirror specialization, batched list
+writes or the compact run and key directories. The duplicate control is
+another call to shipping Rust in the same round.
+
+| Raw samples | Shipping ns | Comparable ns | Section ns | Integrated ns | Control ns |
+|---|---:|---:|---:|---:|---:|
+| [Mirror](oracle/mirror-claims.csv) | 895694 | 302033 | 4061006 | 4308807 | 900352 |
+| [Order](oracle/order-claims.csv) | 6122921 | 2151419 | 8149222 | 8294249 | 6116260 |
+| [Fragmented](oracle/fragmented-claims.csv) | 1330317 | 255704 | 418168 | 418178 | 1331739 |
+| [Settlement](oracle/settlement-claims.csv) | 433290 | 409975 | 583355 | 1070096 | 702034 |
+| [Owners](oracle/owners-claims.csv) | 4088306 | 4488186 | 5952845 | 5775058 | 4114466 |
+
+| Workload | Section vs comparable | Integrated vs shipping | Integrated vs comparable | Control vs shipping |
+|---|---:|---:|---:|---:|
+| Mirror | +1251.21 [1245.14,1255.57] | +379.87 [378.52,381.52] | +1327.19 [1319.59,1331.75] | +0.25 [0.06,0.44] |
+| Order | +264.33 [248.98,289.35] | +37.59 [33.15,63.19] | +277.59 [256.36,295.09] | −0.37 [−5.13,1.65] |
+| Fragmented | +66.32 [62.87,76.49] | −68.20 [−69.52,−67.67] | +65.61 [62.07,70.60] | +2.01 [−0.88,3.70] |
+| Settlement | +54.60 [43.65,58.94] | +136.10 [117.48,170.12] | +159.59 [139.64,178.89] | +60.95 [53.36,73.08] |
+| Owners | +32.05 [31.78,34.08] | +41.30 [39.99,43.35] | +28.88 [27.60,30.16] | +0.75 [−0.04,1.24] |
+
+[observed] The first Linux wait4 sample returned the same 15,728,640
+bytes in all 20 processes, consistent with inheriting the Python
+launcher peak. The [replacement profile](oracle/profile-claims.csv)
+reads VmHWM inside each instrumented process after the workload. Peaks
+include the allocator, runtime and bindings. The Rust arms made zero
+binding calls. All 20 digests agree with the timing runs for their trace.
+
+| Workload | Shipping B | Comparable B | Section B | Integrated B | Integrated calls |
+|---|---:|---:|---:|---:|---:|
+| Mirror | 2277376 | 2273280 | 2285568 | 2273280 | 130003 |
+| Order | 2576384 | 2580480 | 2535424 | 2539520 | 294968 |
+| Fragmented | 2506752 | 2445312 | 2461696 | 2441216 | 9216 |
+| Settlement | 2465792 | 2473984 | 2482176 | 2461696 | 11742 |
+| Owners | 2580480 | 2592768 | 2629632 | 2605056 | 178188 |
+
+[observed] List plus Chunks grows from 128 to 168 bytes. Per physical
+chunk the adapter retains up to 512 Rust entries of 48 bytes and adds
+512 K rows of 24 bytes, plus a separate payload vector, free ids and
+directory. Shipping and integrated Poses headers are 1592 and 1616
+bytes. Runs falls from 120 to 40. The mirror descriptor is 40 bytes
+within the 112-byte bridge, versus 120 for shipping.
+
+[inferred] Keep shipping Rust. Even the faster fragmented path loses
+to the compact Rust version. The order projection and retained claims
+add work, and the many small mirror calls remain costly. The settlement
+control differs by about 61% on this shared machine. These samples
+cannot separate allocator reuse, scheduling and implementation effects.
+A single peak per arm also cannot establish a memory improvement.
+
+## Current verification and misses
+
+[observed] The lead's game-data index and game-math pose definitions
+remain the only providers in the storage production build. The separate
+retention test stages the published game-core and instance_rows modules.
+For 36 Rust pairs with equal sort and two instance keys it holds each
+claim, drops the source, compares scope and canonical bytes, releases
+both and checks zero pool usage. Both K comparators agree with Rust.
+No look id participates. Arena parameters still yield C-only bindings.
+The observer, Users and encoder limitations are in [BLOCKERS.md](BLOCKERS.md).
+
+[observed] At 3214567e the production build has 782/871 Lean sites
+approved on both targets. The 89 residuals include 78 in providers,
+four in rc_owner_retire, three each in rc_owner_drain and rc_order_rows,
+and one in rc_owner_bind. These sites retain dynamic checks. The
+test-only Wasm joins report 1780/1967 for storage and 116/153 for the
+retained contract. Verification covers portable K under the entry
+assumptions. It does not certify the Rust projections or native code.
+
+[observed] There are 876 rows across 19 direct vector files, plus five
+native stream summaries. The differential run compares the entire
+adapted trace before the K replays. All 55 storage tests and 36
+provider tests pass under native O3, ASan/UBSan, Pilot and Wasm.
+The 170 selected changes each produced a failing Wasm assertion, with
+46 distinct positive controls. The 17-file automated sweep tried 667
+changes and refused 605. [The other 62](mutation-survivors.tsv) have
+individual equivalence arguments. The dirty count boundary assumes
+only the published prefix is observable. No allocation of a 32 GiB
+loan was attempted. The automated sweep samples up to 40 edits per
+file and tests reachable functions on Wasm. Its results do not prove
+that all possible changes are detected.
+
+[observed] On Linux both original Cargo suites exit 101 with the
+four matching SwiftShader diagnostics recorded in BLOCKERS.md. The
+stock comparison gate requires matching package counts, names and
+diagnostics and all 33 storage cases to pass. Two pose endpoint
+readbacks actually ran. A binding bypass returns an error before a
+K call in a fresh test process. This tests that the call is required.
+The value comparisons and seeded wrong answers test the semantics.

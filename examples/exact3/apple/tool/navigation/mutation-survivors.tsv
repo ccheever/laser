@@ -1,8 +1,8 @@
-file	line	was	became	reason
-extract.lsrk	10	<	<=	A closing marker cannot start at zero. Either the opening marker was consumed or its first byte differs from the closing newline.
-extract.lsrk	10	0	1	The search returns minus one or a strictly positive closing offset in all three modes.
-wakes.lsrk	19	<	<=	Equal wake counters subtract to zero, which already fails the required delta of two.
-scroll.lsrk	53	>=	>	A second placeholder can never begin at offset zero because the first match has nonzero length.
-paint.lsrk	9	>=	>	An exact upper bound converts to the same u32 whether returned immediately or by the final conversion.
-paint.lsrk	34	>	>=	When x1 equals x0 plus two, assigning x1 minus two leaves the column at x0.
-paint.lsrk	39	<	<=	Allowing equal endpoints enters a half-open empty pixel loop and cannot increment ink.
+file	line	was	became	equivalence
+applier.lsrk	12	<	<=	The animation scan skips a nonempty start. Both retained starts begin with a space while their ends start with LF. No end can match at zero.
+attributes.lsrk	11	>=	>	The second scan starts after a nonempty anchor. Its minimum successful offset is one.
+attributes.lsrk	12	<=	<	When dst and src have equal lengths the next guard compares zero with an unsigned length and always refuses.
+paint.lsrk	13	>	>=	Equal channels subtract to zero in either direction.
+paint.lsrk	30	>=	>	At x0 equal to width the background x is still width so pixel refuses. At y0 equal to height this edit is tested by the tall frame.
+paint.lsrk	32	>	>=	At x1 equal to two the saturated candidate is zero and cannot exceed x0. At x1 minus two equal to x0 the assignment is idempotent.
+paint.lsrk	38	<	<=	The newly admitted equal endpoints still define an empty half-open loop and contribute zero ink.

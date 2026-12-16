@@ -1,0 +1,83 @@
+from "payload.lsrk" import GcPayload, GcPayloadPool, GcPayloadCell, gc_payload_empty, gc_payload_share
+from "instance.lsrk" import GcInstanceKey, gc_instance_empty, gc_instance_intern, gc_instance_token, gc_instance_order, gc_instance_drop
+
+// Tag 1 holds the entity's index and generation in the scope word.
+// Tag 2 owns one claim in the job family's immutable instance pool.
+pub record GcRenderOwner:
+	tag: u32
+	key: GcInstanceKey
+
+pub record GcOwnerKey:
+	view: bool
+	id: u32
+	tag: u32
+	scope: u64
+	token: u64
+
+pub fn gc_owner_empty() -> GcRenderOwner:
+	return GcRenderOwner(tag: 0, key: gc_instance_empty(namespace: 0, index: 0))
+
+pub fn gc_owner_entity(index, generation: u32) -> GcRenderOwner:
+	return GcRenderOwner(tag: 1, key: gc_instance_empty(namespace: index, index: generation))
+
+pub fn gc_owner_instance(edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], edit dst: GcRenderOwner, namespace, index: u32, value: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	requires pool.used<=pool.limit
+	requires pool.used<=bytes.len
+	if dst.tag!=0: return false
+	var key=gc_instance_empty(namespace:, index:)
+	if not gc_instance_intern(edit pool:, edit cells:, edit bytes:, edit dst: key, key: value): return false
+	dst=GcRenderOwner(tag: 2, key:)
+	return true
+
+pub fn gc_owner_live(edit cells: Arena[GcPayloadCell], owner: GcRenderOwner) -> bool:
+	if owner.tag==1: return true
+	return owner.tag==2 and gc_instance_token(edit cells:, key: owner.key)!=0
+
+// The lookup key is borrowed. Hold a clone for as long as it is indexed.
+// A world key carries no ViewId, including when a caller reuses its id.
+pub fn gc_owner_key(edit cells: Arena[GcPayloadCell], owner: GcRenderOwner, view: bool, id: u32) -> GcOwnerKey:
+	if not gc_owner_live(edit cells:, owner:):
+		return GcOwnerKey(view: false, id: 0, tag: 0, scope: 0, token: 0)
+	var token: u64=0
+	if owner.tag==2: token=gc_instance_token(edit cells:, key: owner.key)
+	var label: u32=0
+	if view: label=id
+	return GcOwnerKey(view:, id: label, tag: owner.tag, scope: owner.key.claim.kind, token:)
+
+pub fn gc_owner_clone(edit cells: Arena[GcPayloadCell], source: GcRenderOwner, edit dst: GcRenderOwner) -> bool:
+	if dst.tag!=0 or not gc_owner_live(edit cells:, owner: source): return false
+	if source.tag==2:
+		var claim=gc_payload_empty(source.key.claim.kind)
+		if not gc_payload_share(edit cells:, source: source.key.claim, edit dst: claim): return false
+	dst=source
+	return true
+
+pub fn gc_owner_release(edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], edit owner: GcRenderOwner) -> bool:
+	facets no_gc, fuel
+	requires pool.used<=bytes.len
+	if not gc_owner_live(edit cells:, owner:): return false
+	if owner.tag==2:
+		var key=owner.key
+		if not gc_instance_drop(edit pool:, edit cells:, edit bytes:, edit key:): return false
+	owner=gc_owner_empty()
+	return true
+
+// Rust derives Ord over the variant first, then its fields. Only equality
+// can use a token. Allocation order never decides key byte ordering.
+pub fn gc_owner_order(edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], left, right: GcRenderOwner) -> u32:
+	facets no_gc, fuel
+	if not gc_owner_live(edit cells:, owner: left) or not gc_owner_live(edit cells:, owner: right): return 0
+	if left.tag<right.tag: return 1
+	if left.tag>right.tag: return 3
+	if left.tag==2: return gc_instance_order(edit cells:, edit bytes:, left: left.key, right: right.key)
+	if left.key.claim.kind<right.key.claim.kind: return 1
+	if left.key.claim.kind>right.key.claim.kind: return 3
+	return 2
+
+pub fn gc_owner_equal(edit cells: Arena[GcPayloadCell], left, right: GcRenderOwner) -> bool:
+	if left.tag!=right.tag or left.key.claim.kind!=right.key.claim.kind: return false
+	if left.tag==1: return true
+	if left.tag!=2: return false
+	let token=gc_instance_token(edit cells:, key: left.key)
+	return token!=0 and token==gc_instance_token(edit cells:, key: right.key)

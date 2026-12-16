@@ -99,7 +99,9 @@ fn probe_constants(out: &mut Vec<serde_json::Value>) {
         }
     }
     // Both operands NaN, an infinity boundary and a subnormal.
-    for (a, b) in [(q, s), (s, q), (q, q ^ 1), (s, s ^ 2),
+    // (q,s) lives in target-pairs.json because the expected bytes differ.
+    // The native 405-pair matrix still compares it through the real adapter.
+    for (a, b) in [(s, q), (q, q ^ 1), (s, s ^ 2),
                    (f64::INFINITY.to_bits(), 1), (f64::NEG_INFINITY.to_bits(), 0x8000000000000000)] {
         let mut bytes = vec![0];
         bytes.extend(a.to_le_bytes());

@@ -1,19 +1,19 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/tests/navigation.rs,868,test,partial,2,fixtures.lsrk controller.lsrk probe.lsrk sheet.lsrk ../selection/properties.lsrk ../selection/native.lsrk ../vendor/engine/core_plan/bytecode/queries.lsrk,"All 13 case families including selection, held press, 44 launches, modal seeds and shards. Four synthetic reference heights. Actual UIKit reference height unavailable."
-apple/tool/tests/navigation/applier_helpers.rs,49,test,replayed,2,extract.lsrk,All three Swift extractions from the pinned inputs. Missing markers and invalid text refuse publication.
-apple/tool/tests/navigation/dismissal.rs,103,test,replayed,2,phase.lsrk ../forms/walk.lsrk,"1 original case. Publication, steps, launch and checkpoint inputs replayed. Device observations unverified."
-apple/tool/tests/navigation/inset_work.rs,254,test,replayed,2,scroll.lsrk,"Twelve control, extra-write and abort launches across three routes. No live inset measurements."
-apple/tool/tests/navigation/late_scroll.rs,402,test,replayed,2,scroll.lsrk fixtures.lsrk,"All six cases. K stages two origins, orders three launch loops and held replies, handles duplicate creation and cleanup, and produces six route compiler inputs. Rust compiles Contract. No live frames."
-apple/tool/tests/navigation/modal_sheet_bounds.rs,750,test,replayed,2,extract.lsrk sheet.lsrk,All 13 bounds builds and 19 observation requests. Swift source hashes checked. Signing and UIKit unobserved.
-apple/tool/tests/navigation/paint_capture.rs,189,test,partial,2,phase.lsrk paint.lsrk,"Immediate and delayed walks. K samples decoded RGB and RGBA, counts ink and orders permits against a logical clock. Host lends label selection and readiness. Live screen completions unavailable."
-apple/tool/tests/navigation/painted_back_transition.rs,68,test,replayed,2,phase.lsrk ../forms/walk.lsrk,"1 original case. Publication, steps, launch and checkpoint inputs replayed. Device observations unverified."
-apple/tool/tests/navigation/painted_backing.rs,119,test,replayed,2,phase.lsrk ../forms/walk.lsrk,"1 original case. Publication, steps, launch and checkpoint inputs replayed. Device observations unverified."
-apple/tool/tests/navigation/painted_focus.rs,73,test,replayed,2,phase.lsrk ../forms/walk.lsrk,"1 original case. Publication, steps, launch and checkpoint inputs replayed. Device observations unverified."
-apple/tool/tests/navigation/painted_margins.rs,82,test,replayed,2,phase.lsrk ../forms/walk.lsrk,"1 original case. Publication, steps, launch and checkpoint inputs replayed. Device observations unverified."
-apple/tool/tests/navigation/painted_repairs.rs,84,test,replayed,2,phase.lsrk ../forms/walk.lsrk ../selection/styles.lsrk,Both cases including original painted scroll plan appearance. UI containment unobserved.
-apple/tool/tests/navigation/painted_sheet.rs,74,test,replayed,2,phase.lsrk ../forms/walk.lsrk,"1 original case. Publication, steps, launch and checkpoint inputs replayed. Device observations unverified."
-apple/tool/tests/navigation/painted_updates.rs,298,test,replayed,2,phase.lsrk ../forms/walk.lsrk,"3 original cases. Publication, steps, launch and checkpoint inputs replayed. Device observations unverified."
-apple/tool/tests/navigation/viewport_work.rs,156,test,replayed,2,phase.lsrk ../forms/walk.lsrk,"1 original case. Publication, steps, launch and checkpoint inputs replayed. Device observations unverified."
-apple/tool/tests/navigation/wake_pair.rs,43,test,replayed,2,wakes.lsrk,64 two-state inputs through the original helper. Visibility and number presence projected from the borrowed record. No device timings.
-apple/tool/tests/navigation_phase.rs,1498,test,replayed,2,phase.lsrk probe.lsrk ../forms/walk.lsrk ../forms/replace.lsrk,All 13 input loops including 48 hostless walks and 36 ignored names. K compares shard exclusions. Live observations and test enumeration stay Rust.
-apple/tool/tests/tab_observation.rs,113,test,replayed,2,tab.lsrk,25 wire messages on the original tab loop with a hostless engine capability. Resident launch and socket outcomes unobserved.
+apple/tool/tests/navigation.rs,868,test,untouched,0,oracle/owner.lsrk launch.lsrk,Navigation and tab policy plus dialog commands and five linked selection queries. Missing UIKit gestures and modal and clearance measurements.
+apple/tool/tests/navigation/applier_helpers.rs,49,test,replayed,2,applier.lsrk,All three original Swift inputs and outputs plus marker failures and UTF-8 and capacity guards.
+apple/tool/tests/navigation/dismissal.rs,103,test,untouched,0,oracle/owner.lsrk,Visit dialog policy only. Pending dismissal and retirement require UIKit.
+apple/tool/tests/navigation/inset_work.rs,254,test,untouched,0,observations.lsrk oracle/owner.lsrk,Policy and counter deltas including decreasing input. No mounted scroll views.
+apple/tool/tests/navigation/late_scroll.rs,402,test,untouched,0,oracle/owner.lsrk,Three plan inputs. Rust retains HTTP origin and cleanup and diagnostic. Missing first and reselected UIKit frames.
+apple/tool/tests/navigation/modal_sheet_bounds.rs,750,test,untouched,0,launch.lsrk applier.lsrk,All 19 probe arguments and Swift extraction. Missing device acquisition and sheet bounds and lease cleanup.
+apple/tool/tests/navigation/paint_capture.rs,189,test,untouched,0,paint.lsrk launch.lsrk,RGB and RGBA label background and ink and deadline decisions. Missing PNG and live checkpoint reads.
+apple/tool/tests/navigation/painted_back_transition.rs,68,test,untouched,0,oracle/owner.lsrk,Fixture policy only. Missing entering controller pixels on Back.
+apple/tool/tests/navigation/painted_backing.rs,119,test,untouched,0,paint.lsrk oracle/owner.lsrk,Policy and 16-unit tolerance. No appearance change or device pixels.
+apple/tool/tests/navigation/painted_focus.rs,73,test,untouched,0,oracle/owner.lsrk,Fixture policy only. Missing keyboard and first responder observations.
+apple/tool/tests/navigation/painted_margins.rs,82,test,untouched,0,observations.lsrk oracle/owner.lsrk,Seven margin points on three frames plus policy. Missing light and dark screenshots.
+apple/tool/tests/navigation/painted_repairs.rs,84,test,untouched,0,oracle/owner.lsrk,Painted scroll policy and linked selection. No UIKit containment or hit order.
+apple/tool/tests/navigation/painted_sheet.rs,74,test,untouched,0,oracle/owner.lsrk,Policy and dialog flag. No presented sheet subtree.
+apple/tool/tests/navigation/painted_updates.rs,298,test,untouched,0,oracle/owner.lsrk launch.lsrk,Toggle and scroll policies and walk arguments. No live paint or refusal observations.
+apple/tool/tests/navigation/viewport_work.rs,156,test,untouched,0,oracle/owner.lsrk launch.lsrk,Six generated plans and cover arguments. Missing UIKit read counts.
+apple/tool/tests/navigation/wake_pair.rs,43,test,untouched,0,observations.lsrk,Synthetic wake counters and visibility only. Missing live field_turn records.
+apple/tool/tests/navigation_phase.rs,1498,test,untouched,0,attributes.lsrk observations.lsrk launch.lsrk oracle/trace.lsrk oracle/owner.lsrk,41 hostless traces plus attribute and cost checks. Missing UIKit observations and both iOS SDK product builds.
+apple/tool/tests/tab_observation.rs,113,test,untouched,0,launch.lsrk oracle/owner.lsrk,Resident arguments and tab fixture policy. Missing resident build and live socket observations.

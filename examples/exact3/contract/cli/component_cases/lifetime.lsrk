@@ -1,0 +1,30 @@
+// Counter fixtures have nonnegative integer initializers. A negative
+// value means no instance. A rejected press never publishes its edit.
+@export_abi
+pub fn cli_component_turn(current: i64, visible: bool, initial: u32, pressed, accepted: bool) -> i64:
+	if not accepted: return current
+	if not visible: return -1
+	if current<0: return as_i64(initial)
+	if pressed:
+		if current==9223372036854775807: return -2
+		return current+1
+	return current
+
+// Each addressed slot is initially absent. A zero-filled row holds no
+// published value. Refused input and overflow leave the row unchanged.
+record CliComponentCounter:
+	live: u32
+	value: i64
+
+fn cli_component_step(edit rows: Slice[CliComponentCounter], slot: u32, visible: bool, initial: u32, pressed, accepted: bool) -> i64:
+	if slot>=rows.len: return -3
+	let old=rows[slot]
+	var current: i64=-1
+	if old.live!=0: current=old.value
+	let value=cli_component_turn(current:,visible:,initial:,pressed:,accepted:)
+	if value==-2: return -2
+	if value<0:
+		rows[slot]=CliComponentCounter(live: 0,value: 0)
+	else:
+		rows[slot]=CliComponentCounter(live: 1,value:)
+	return value

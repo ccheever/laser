@@ -14,7 +14,7 @@ fn session() -> Session {
 
 fn insert(s: &mut Session, item: [u32;8], limit: u32) -> bool {
     let [kind,key,lo,hi,style,node,generation,paint] = item;
-    s.insert(0,&[kind,key,node,generation,paint,0,0,0,0,0,0,0],
+    s.insert(0,&[kind,key,node,generation,paint,0,0,0,0,0,0,0],&[],
              lo.into(),hi.into(),style.into(),limit).unwrap()
 }
 
@@ -127,22 +127,22 @@ fn main() {
     assert!(!s.detail(0,0,&mut d).unwrap());
     assert!(!s.spans(0,0,&mut []).unwrap());
     let mut s=session();
-    assert!(!s.insert(0,&[0;11],0,0,0,1).unwrap());
+    assert!(!s.insert(0,&[0;11],&[],0,0,0,1).unwrap());
     assert!(!s.spans(0,1,&mut []).unwrap());
     assert!(!s.spans(0,0,&mut [0;3]).unwrap());
     assert!(!s.spans(0,0,&mut [0;2]).unwrap());
     assert!(!s.detail(0,0,&mut d).unwrap());
     for (tag,value) in [(14,0),(13,5),(11,1),(8,1),(0,1)] {
         assert_eq!(s.add_atomic(0,1,1,0,0,0,tag,value,false).unwrap(),-1);
-        assert!(!s.insert(0,&[1,0,0,0,0,0,0,0,0,0,tag,value],0,0,0,1).unwrap());
+        assert!(!s.insert(0,&[1,0,0,0,0,0,0,0,0,0,tag,value],&[],0,0,0,1).unwrap());
     }
     let mut edge=[1,0,9,8,1,1,1,11,12,13,13,4];
     for i in 4..7 {
         edge[i]=2;
-        assert!(!s.insert(0,&edge,0,0,0,1).unwrap());
+        assert!(!s.insert(0,&edge,&[],0,0,0,1).unwrap());
         edge[i]=1;
     }
-    assert!(s.insert(0,&edge,u64::MAX,9,u64::MAX,1).unwrap());
+    assert!(s.insert(0,&edge,&[],u64::MAX,9,u64::MAX,1).unwrap());
     assert!(!s.detail(0,0,&mut [0;9]).unwrap());
     assert!(s.detail(0,0,&mut d).unwrap());
     assert_eq!(d,[9,8,1,1,1,11,12,13,13,4]);
@@ -157,5 +157,30 @@ fn main() {
                       u64::MAX-1,u64::MAX,4,u64::MAX,0,4]);
     assert_eq!(s.append(0,b"b",u64::MAX,4,4,true,false).unwrap(),-1);
     assert_eq!(s.count(0).unwrap(),-1);
+    let mut s=session();
+    let mut tag=[0;12];
+    tag[0]=5;
+    for bad in [&b"x"[..],b"\n\n",b"\xff"] {
+        assert!(!s.insert(0,&tag,bad,0,1,0,2).unwrap());
+    }
+    assert!(!s.insert(0,&tag,b"\n",0,1,0,0).unwrap());
+    assert!(s.insert(0,&tag,b"\n",0,1,0,1).unwrap());
+    assert_eq!(s.count(0).unwrap(),1);
+    assert_eq!(s.length(0).unwrap(),1);
+    let mut lone=[0;1];
+    assert!(s.text(0,0,&mut lone).unwrap());
+    assert_eq!(&lone,b"\n");
+    tag[0]=0;
+    assert!(!s.insert(0,&tag,b"x\n",0,1,0,4).unwrap());
+    assert!(s.insert(0,&tag,b"ab",9,3,0,3).unwrap());
+    for (kind,payload) in [(1,0),(2,0),(3,2),(4,0),(6,0),(8,63),(9,0)] {
+        tag[0]=kind;
+        tag[1]=payload;
+        assert!(!s.insert(0,&tag,b"x",9,3,0,4).unwrap());
+    }
+    tag[0]=6;
+    tag[1]=0;
+    assert!(!s.insert(0,&tag,b"\t\t",0,0,0,5).unwrap());
+    assert!(s.insert(0,&tag,b"\t",0,0,0,4).unwrap());
     println!("6");
 }

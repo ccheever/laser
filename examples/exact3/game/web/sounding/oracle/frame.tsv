@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+frame.lsrk	5	1	panic_at==0	false	refused	18	if panic_at==0: return 0
+frame.lsrk	5	1	==	!=	refused	18	if panic_at==0: return 0
+frame.lsrk	5	1	panic_at==0	true	refused	22	if panic_at==0: return 0
+frame.lsrk	6	1	checked and tick==18446744073709551615	true	refused	27	if checked and tick==18446744073709551615: return 2
+frame.lsrk	6	1	and	or	refused	20	if checked and tick==18446744073709551615: return 2
+frame.lsrk	6	1	checked and tick==18446744073709551615	false	refused	20	if checked and tick==18446744073709551615: return 2
+frame.lsrk	6	1	==	!=	refused	21	if checked and tick==18446744073709551615: return 2
+frame.lsrk	7	1	sounding_panic(tick:,panic_at:)	true	refused	22	if sounding_panic(tick:,panic_at:): return 1
+frame.lsrk	7	1	sounding_panic(tick:,panic_at:)	false	refused	35	if sounding_panic(tick:,panic_at:): return 1
+frame.lsrk	12	1	==	!=	refused	20	requires rows.len==5
+frame.lsrk	14	1	<	<=	refused	3	for i in 0..<5:
+frame.lsrk	17	1	i>=3	true	refused	29	if i>=3: kind=i-2
+frame.lsrk	17	1	>=	>	refused	26	if i>=3: kind=i-2
+frame.lsrk	17	1	i>=3	false	refused	20	if i>=3: kind=i-2
+frame.lsrk	17	2	-	+	refused	34	if i>=3: kind=i-2
+frame.lsrk	23	1	>=	>	refused	20	requires events.len>=8
+frame.lsrk	23	3	8	9	refused	22	requires events.len>=8
+frame.lsrk	24	3	2	1	refused	26	var point:FixedArray[f32,2]=fixed_new()
+frame.lsrk	27	1	<	<=	refused	3	for slot in 0..<8:
+frame.lsrk	27	3	8	7	refused	25	for slot in 0..<8:
+frame.lsrk	28	1	(bits&(1<<slot))!=0	false	refused	22	if (bits&(1<<slot))!=0:
+frame.lsrk	28	1	(bits&(1<<slot))!=0	true	refused	23	if (bits&(1<<slot))!=0:
+frame.lsrk	28	1	!=	==	refused	19	if (bits&(1<<slot))!=0:
+frame.lsrk	28	2	<<	>>	refused	25	if (bits&(1<<slot))!=0:
+frame.lsrk	28	2	&	|	refused	21	if (bits&(1<<slot))!=0:
+frame.lsrk	30	1	<	<=	SURVIVED	96	if slot<5: gain=sounding_voice(slot)
+frame.lsrk	30	1	slot<5	false	refused	38	if slot<5: gain=sounding_voice(slot)
+frame.lsrk	30	1	slot<5	true	refused	23	if slot<5: gain=sounding_voice(slot)
+frame.lsrk	31	1	slot==5	false	refused	18	if slot==5: gain=sounding_voice(7)
+frame.lsrk	31	1	slot==5	true	refused	18	if slot==5: gain=sounding_voice(7)
+frame.lsrk	31	1	==	!=	refused	21	if slot==5: gain=sounding_voice(7)
+frame.lsrk	31	3	5	6	refused	26	if slot==5: gain=sounding_voice(7)
+frame.lsrk	32	1	==	!=	refused	24	if slot==6: gain=sounding_voice(8)
+frame.lsrk	32	1	slot==6	false	refused	23	if slot==6: gain=sounding_voice(8)
+frame.lsrk	32	1	slot==6	true	refused	20	if slot==6: gain=sounding_voice(8)
+frame.lsrk	32	3	8	7	refused	24	if slot==6: gain=sounding_voice(8)
+frame.lsrk	32	3	8	9	refused	21	if slot==6: gain=sounding_voice(8)
+frame.lsrk	34	2	+	-	refused	25	n=n+1
+frame.lsrk	34	3	1	2	refused	22	n=n+1
+frame.lsrk	35	3	1	0	refused	19	return SoundFrame(period:sounding_period(tick),x:point[0],z:point[1],count:n)

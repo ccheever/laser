@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+clip.lsrk	5	1	n>0 and n<text.len	false	refused	1	while n>0 and n<text.len:
+clip.lsrk	5	1	and	or	refused	1	while n>0 and n<text.len:
+clip.lsrk	5	1	<	<=	refused	1	while n>0 and n<text.len:
+clip.lsrk	6	1	!=	==	refused	1	if (text[n]&192)!=128: break
+clip.lsrk	6	1	(text[n]&192)!=128	false	refused	1	if (text[n]&192)!=128: break
+clip.lsrk	6	1	(text[n]&192)!=128	true	refused	1	if (text[n]&192)!=128: break
+clip.lsrk	12	1	>	>=	SURVIVED	1	if end-start>768: end=gc_tools_floor(text:, pos: start+768)
+clip.lsrk	12	1	end-start>768	false	refused	1	if end-start>768: end=gc_tools_floor(text:, pos: start+768)
+clip.lsrk	12	1	end-start>768	true	refused	1	if end-start>768: end=gc_tools_floor(text:, pos: start+768)
+clip.lsrk	14	1	start>0	false	refused	3	if start>0: cursor=gd_copy(edit dst:, at: 0, src: b"\xe2\x80\xa6")
+clip.lsrk	14	1	>	>=	refused	1	if start>0: cursor=gd_copy(edit dst:, at: 0, src: b"\xe2\x80\xa6")
+clip.lsrk	14	1	start>0	true	refused	1	if start>0: cursor=gd_copy(edit dst:, at: 0, src: b"\xe2\x80\xa6")
+clip.lsrk	17	1	<	<=	refused	1	if end<text.len: cursor=gd_copy(edit dst:, at: cursor, src: b"\xe2\x80\xa6")
+clip.lsrk	17	1	end<text.len	false	refused	1	if end<text.len: cursor=gd_copy(edit dst:, at: cursor, src: b"\xe2\x80\xa6")
+clip.lsrk	17	1	end<text.len	true	refused	1	if end<text.len: cursor=gd_copy(edit dst:, at: cursor, src: b"\xe2\x80\xa6")
+clip.lsrk	23	1	not	(removed)	refused	1	if not gd_utf8(a) or not gd_utf8(b): return 0xffffffffffffffff
+clip.lsrk	23	1	not	(removed)	refused	1	if not gd_utf8(a) or not gd_utf8(b): return 0xffffffffffffffff
+clip.lsrk	23	1	not gd_utf8(a) or not gd_utf8(b)	true	refused	1	if not gd_utf8(a) or not gd_utf8(b): return 0xffffffffffffffff
+clip.lsrk	23	1	not gd_utf8(a) or not gd_utf8(b)	false	refused	1	if not gd_utf8(a) or not gd_utf8(b): return 0xffffffffffffffff
+clip.lsrk	23	1	or	and	refused	1	if not gd_utf8(a) or not gd_utf8(b): return 0xffffffffffffffff
+clip.lsrk	25	1	a.len>768 or b.len>768	true	refused	1	if a.len>768 or b.len>768:
+clip.lsrk	25	1	>	>=	refused	1	if a.len>768 or b.len>768:
+clip.lsrk	25	1	or	and	refused	1	if a.len>768 or b.len>768:
+clip.lsrk	25	1	a.len>768 or b.len>768	false	refused	1	if a.len>768 or b.len>768:
+clip.lsrk	25	1	>	>=	refused	1	if a.len>768 or b.len>768:
+clip.lsrk	27	1	<	<=	refused	1	while common<a.len and common<b.len:
+clip.lsrk	27	1	common<a.len and common<b.len	false	refused	1	while common<a.len and common<b.len:
+clip.lsrk	27	1	and	or	refused	1	while common<a.len and common<b.len:
+clip.lsrk	27	1	<	<=	refused	1	while common<a.len and common<b.len:
+clip.lsrk	28	1	a[common]!=b[common]	true	refused	1	if a[common]!=b[common]: break
+clip.lsrk	28	1	!=	==	refused	3	if a[common]!=b[common]: break
+clip.lsrk	28	1	a[common]!=b[common]	false	refused	1	if a[common]!=b[common]: break
+clip.lsrk	30	1	common>64	false	refused	3	if common>64: start=gc_tools_floor(text: a, pos: common-64)
+clip.lsrk	30	1	common>64	true	refused	1	if common>64: start=gc_tools_floor(text: a, pos: common-64)
+clip.lsrk	30	1	>	>=	SURVIVED	1	if common>64: start=gc_tools_floor(text: a, pos: common-64)
+clip.lsrk	33	1	==	!=	refused	1	if x==GD_NONE or y==GD_NONE: return 0xffffffffffffffff
+clip.lsrk	33	1	or	and	refused	1	if x==GD_NONE or y==GD_NONE: return 0xffffffffffffffff
+clip.lsrk	33	1	x==GD_NONE or y==GD_NONE	true	refused	1	if x==GD_NONE or y==GD_NONE: return 0xffffffffffffffff
+clip.lsrk	33	1	x==GD_NONE or y==GD_NONE	false	refused	1	if x==GD_NONE or y==GD_NONE: return 0xffffffffffffffff
+clip.lsrk	33	1	==	!=	refused	1	if x==GD_NONE or y==GD_NONE: return 0xffffffffffffffff

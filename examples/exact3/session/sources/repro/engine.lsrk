@@ -1,0 +1,4 @@
+// The snapshot provider is supplied by the host at the ABI boundary.
+@export_abi
+pub fn ses_src_lookup(turn: u64, read: fn(u64) -> u32) -> u32:
+	return read(turn)

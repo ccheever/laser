@@ -1,0 +1,206 @@
+const CL_PARAMS_PREFIX: Slice[u8]=b"param."
+const CL_PARAMS_LINE: u32=536870912
+
+fn cl_params_file_hash(file: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var h: u32=0x811c9dc5
+  for i in 0..<file.len:
+    h=(h^as_u32(file[i]))*%0x01000193
+  return h
+
+// Zero means the separator is absent. Otherwise return the suffix start.
+fn cl_params_after(s: Slice[u8], sep: u8) -> u32:
+  facets no_gc, fuel
+  var i=s.len
+  while i>0:
+    if s[i-1]==sep: return i
+    i=i-1
+  return 0
+
+@export_abi
+pub fn cl_params_token_name(identity, param: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(identity) or not cl_text(param): return CL_NONE
+  let start=cl_params_after(s: identity, sep: 35)
+  var end: u32=0
+  if start!=0: end=start-1
+  let h=cl_params_file_hash(identity.take(end))
+  var n=cl_put(edit dst:, pos: 0, part: b"param.f")
+  if base_padded(x: as_u64(h), hex: true, upper: false, width: 8, at: n, edit dst:)<0: return CL_NONE
+  n=cl_put(edit dst:, pos: 15, part: b".")
+  n=cl_put(edit dst:, pos: n, part: identity.tail(start))
+  n=cl_put(edit dst:, pos: n, part: b".")
+  return cl_put(edit dst:, pos: n, part: param)
+
+@export_abi
+pub fn cl_params_full_name(identity, param: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(identity) or not cl_text(param): return CL_NONE
+  var n=cl_put(edit dst:, pos: 0, part: identity)
+  n=cl_put(edit dst:, pos: n, part: b".")
+  return cl_put(edit dst:, pos: n, part: param)
+
+// A single marker needs one table scan. For two or more markers,
+// build the same index as Shown once, even for one-shot diagnostics.
+// Never scan replacement text. A short token can consume part of param.
+@export_abi
+pub fn cl_params_shown(message, names: Slice[u8], edit slots: Slice[u32], edit lengths: Slice[u32], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(message): return CL_NONE
+  let found=base_find(s: message, needle: CL_PARAMS_PREFIX, start: 0)
+  if found>=0:
+    let i=as_u32(found)
+    if base_find(s: message, needle: CL_PARAMS_PREFIX, start: i+6)>=0:
+      let count=cl_params_shown_new(data: names, edit slots:, edit lengths:)
+      if count==CL_NONE: return CL_NONE
+      return cl_params_shown_text(message:, data: names, slots:, lengths: lengths.take(count), local: false, edit dst:)
+    if not cl_params_table(names): return CL_NONE
+    let p=cl_params_lookup(data: names, key: message.tail(i), prefix: true)
+    if p.end!=0:
+      let head=cl_put(edit dst:, pos: 0, part: message.take(i))
+      let n=cl_put(edit dst:, pos: head, part: names.tail(p.value).take(p.end-p.value))
+      return cl_put(edit dst:, pos: n, part: message.tail(i+(p.value-p.key)))
+  else if not cl_params_table(names): return CL_NONE
+  return cl_put(edit dst:, pos: 0, part: message)
+
+fn cl_params_file_end(s: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let i=cl_params_after(s:, sep: 35)
+  if i==0: return 0
+  return i-1
+
+// The first 2N words are hash buckets. Each of the N pairs after
+// them holds its own byte offset, or the offset and ordinal of the
+// earlier colliding file. A collision never replaces a hash owner.
+fn cl_params_collision_index(ids: Slice[u8], count: u32, edit rows: Slice[u32]) -> unit:
+  facets no_gc, fuel
+  let capacity=count*2
+  for i in 0..<capacity: rows[i]=CL_NONE
+  var pos: u32=0
+  for i in 0..<count:
+    let p=cl_params_pair(data: ids, pos:)
+    let id=ids.tail(p.key).take(p.value-p.key)
+    let file=id.take(cl_params_file_end(id))
+    let h=cl_params_file_hash(file)
+    let record=capacity+2*i
+    rows[record]=pos
+    rows[record+1]=CL_NONE
+    var slot=h%capacity
+    while rows[slot]!=CL_NONE:
+      let owner=rows[slot]
+      let offset=rows[capacity+2*owner]
+      let earlier=cl_params_pair(data: ids, pos: offset)
+      let candidate=ids.tail(earlier.key).take(earlier.value-earlier.key)
+      let old=candidate.take(cl_params_file_end(candidate))
+      if cl_params_file_hash(old)==h:
+        if not cl_same(a: old, b: file):
+          rows[record]=offset
+          rows[record+1]=owner
+        break
+      slot=slot+1
+      if slot==capacity: slot=0
+    if rows[slot]==CL_NONE: rows[slot]=i
+    pos=p.end
+
+// Four words per rejection. Emit forward over the spent buckets.
+// After iteration i, 4*(i+1) <= 2*count+2*(i+1), protecting unread rows.
+// A caller lending only space for rejections retains the compact scan.
+@export_abi
+pub fn cl_params_collisions(ids: Slice[u8], edit rows: Slice[u32], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var count: u32=0
+  var i: u32=0
+  while i<ids.len:
+    let p=cl_params_pair(data: ids, pos: i)
+    if p.end==0: return CL_NONE
+    count=count+1
+    i=p.end
+  let indexed=count<=rows.len/4
+  if indexed: cl_params_collision_index(ids:, count:, edit rows:)
+  var pos: u32=0
+  var n: u32=0
+  i=0
+  for ordinal in 0..<count:
+    let p=cl_params_pair(data: ids, pos: i)
+    let id=ids.tail(p.key).take(p.value-p.key)
+    let file=id.take(cl_params_file_end(id))
+    var j: u32=0
+    var other: u32=0
+    if indexed:
+      let record=2*count+2*ordinal
+      j=rows[record]
+      other=rows[record+1]
+    else:
+      let h=cl_params_file_hash(file)
+      while j<i:
+        let earlier=cl_params_pair(data: ids, pos: j)
+        let candidate=ids.tail(earlier.key).take(earlier.value-earlier.key)
+        let old=candidate.take(cl_params_file_end(candidate))
+        if cl_params_file_hash(old)==h:
+          if cl_same(a: old, b: file): j=i
+          break
+        j=earlier.end
+        other=other+1
+    if j<i:
+      let earlier=cl_params_pair(data: ids, pos: j)
+      let candidate=ids.tail(earlier.key).take(earlier.value-earlier.key)
+      let old=candidate.take(cl_params_file_end(candidate))
+      if rows.len-n<4: return CL_NONE
+      rows[n]=ordinal
+      rows[n+1]=other
+      rows[n+2]=pos
+      pos=cl_put(edit dst:, pos:, part: b"`")
+      pos=cl_put(edit dst:, pos:, part: file)
+      pos=cl_put(edit dst:, pos:, part: b"` and `")
+      pos=cl_put(edit dst:, pos:, part: old)
+      pos=cl_put(edit dst:, pos:, part: b"` would give their params one token name below the IR: rename either file")
+      if pos==CL_NONE: return CL_NONE
+      rows[n+3]=pos
+      n=n+4
+    i=p.end
+  return n/4
+
+// Tag zero carries the original numeric payload, tag one a string.
+// Preserve NaN payloads of numeric attributes even across a Wasm call.
+@export_abi
+pub fn cl_params_number(tag: u32, bits: u64, text: Slice[u8], edit result: Slice[u64]) -> u32:
+  facets no_gc, fuel
+  if tag>1 or not cl_text(text): return 5
+  if result.len==0: return 2
+  if tag==0:
+    result[0]=bits
+    return 0
+  let r=cl_params_trim(text)
+  let value=num_parse_f64(text.tail(r.start).take(r.length))
+  if value.status!=0: return 1
+  result[0]=value.bits
+  return 0
+
+// The caller supplies the first range attribute's spelling. An absent
+// attribute and an invalid range have distinct results.
+@export_abi
+pub fn cl_params_range(present: bool, text: Slice[u8], edit values: Slice[u64], edit why: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not present: return 3
+  if not cl_text(text): return 5
+  if values.len<3: return 2
+  let i=base_find(s: text, needle: b"..", start: 0)
+  if i>=0:
+    let at=as_u32(i)
+    let left=text.take(at)
+    let right=text.tail(at+2)
+    let a=cl_params_trim(left)
+    let b=cl_params_trim(right)
+    let lo=num_parse_f64(left.tail(a.start).take(a.length))
+    let hi=num_parse_f64(right.tail(b.start).take(b.length))
+    if lo.status==0 and hi.status==0 and f64_from_bits(lo.bits)<=f64_from_bits(hi.bits):
+      values[0]=lo.bits
+      values[1]=hi.bits
+      values[2]=0
+      return 0
+  var n=cl_put(edit dst: why, pos: 0, part: b"`range=\x22")
+  n=cl_put(edit dst: why, pos: n, part: text)
+  n=cl_put(edit dst: why, pos: n, part: b"\x22` is `low..high`, two numbers, low first")
+  if n==CL_NONE: return 2
+  values[2]=as_u64(n)
+  return 1

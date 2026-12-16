@@ -1,0 +1,45 @@
+{
+  "sha256": "f58264c3005e4c231b5d8548fdd889b06acd0c1a13f05208c99b6b0059c2ddc8",
+  "rows": [
+    {
+      "file": "index/host/geometry.lsrk",
+      "line": "19",
+      "class": "1",
+      "was": "p!=0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if p!=0: first=ends[2*p-2]"
+    },
+    {
+      "file": "index/host/geometry.lsrk",
+      "line": "21",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if end<first or end>size: return ~0"
+    },
+    {
+      "file": "index/host/geometry.lsrk",
+      "line": "21",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if end<first or end>size: return ~0"
+    },
+    {
+      "file": "index/host/geometry.lsrk",
+      "line": "21",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if end<first or end>size: return ~0"
+    }
+  ]
+}

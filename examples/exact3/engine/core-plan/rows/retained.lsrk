@@ -2,7 +2,7 @@ from "retained_types.lsrk" import CpRowsSlot, CpRowsCharge
 
 // Store an ordered read set and the initial body/key charges once.
 // A refused import leaves an empty owner that may be retried.
-fn cp_rows_receive(edit meta: CpRowsCharge, edit reads: Arena[u32], key, body: u64, own: bool, cells: Slice[u32]) -> bool:
+fn cp_rows_receive(edit meta: CpRowsCharge, edit reads: Arena[u64], key, body: u64, own: bool, cells: Slice[u64]) -> bool:
 	facets no_gc, fuel
 	if meta.ready!=0: return false
 	for i in 0..<cells.len:

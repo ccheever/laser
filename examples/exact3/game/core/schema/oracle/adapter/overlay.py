@@ -44,13 +44,28 @@ def replace(text, signature, body, indent=4):
 
 # Retain the constructor's clone decision even for Clone without Drop.
 page = copy/'game/store/src/page.rs'
-body = page.read_text().replace('pub struct Kind {','pub struct Kind {\n    schema_owned: bool,')
-body = body.replace('drops: row.drops,','drops: row.drops, schema_owned: false,')
+body = page.read_text().replace('pub struct Kind {','pub struct Kind {\n    schema_owned: bool, schema_align: usize,')
+body = body.replace('drops: row.drops,','drops: row.drops, schema_owned: false, schema_align: row.layout.align(),')
 assert body.count('clone_rows::<C>)') == 2
 body = body.replace('clone_rows::<C>)','clone_rows::<C>).schema_owned()')
 page.write_text(body + """
 impl Kind {
     fn schema_owned(mut self) -> Self { self.schema_owned = true; self }
+    pub fn schema_spec(&self) -> [u64; 6] {
+        [self.id, self.size as u64, self.schema_align as u64, (self.class != Class::Saved) as u64,
+         self.schema_owned as u64, self.drops as u64]
+    }
+    pub fn schema_install(&mut self, words: &[u64], slot: usize) {
+        // The unsafe typed operations may only use the matching allocation.
+        let layout = Layout::from_size_align(words[3].try_into().unwrap(), words[1].try_into().unwrap()).unwrap();
+        assert_eq!(self.layout, layout);
+        assert_eq!(self.id, words[0]);
+        assert_eq!(self.offset as u64, words[2]);
+        assert_eq!(words[4], if self.codec.is_some() { slot as u64 } else { u32::MAX as u64 });
+        self.layout = layout;
+        self.offset = words[2] as usize;
+        self.id = words[0];
+    }
     pub fn schema_layout(&self) -> (u64, u32, u32, u32, u32, u32, [u64; 3]) {
         (self.size as u64, self.rows as u32, (self.class != Class::Saved) as u32,
          self.schema_owned as u32, self.drops as u32, self.codec.is_some() as u32,
@@ -172,3 +187,57 @@ s = s.replace(before, '''        let input = scratch.as_bytes();
         };''')
 assert s.count('hash.finish()') == 2
 path.write_text(s.replace('hash.finish()', 'digest'))
+
+# Borrow the current recorder bank only for the K step. A debug site
+# travels beside a newly accepted outside key in the staging bank.
+path=src/'read.rs'
+s=path.read_text()
+a=s.index("impl Recorder<'_> {")
+b=s.index('impl exact_game_store::ReadObserver',a)
+s=s[:a]+(here/'record.rs').read_text()+s[b:]
+s=s.replace("pub outside: RefCell<Dependencies>,", "pub outside: SchemaOutside,")
+s=s.replace('r.record(Dependency::Resource(slot));',
+            'r.schema_step(4,[slot as u64,0,0],Some(std::panic::Location::caller()));')
+s=replace(s,'pub fn before(&self, tick:', '''        let now=self.world.tick();
+        if let Some(r)=self.recorder {
+            r.schema_step(6,[now.0,tick.0,0],None);
+        }
+        now<tick''')
+path.write_text(s)
+path=src/'present.rs'
+path.write_text(path.read_text().replace('    pub outside_tick: Option<crate::Tick>,','''    pub outside_tick: Option<crate::Tick>,
+    #[cfg(debug_assertions)]
+    pub schema_site: Option<exact_game_store::At>,
+    #[cfg(debug_assertions)]
+    schema_sites: Vec<(Dep,exact_game_store::At)>,
+    #[cfg(debug_assertions)]
+    schema_site_staging: Vec<(Dep,exact_game_store::At)>,'''))
+path=src/'present/driver.rs'
+s=path.read_text().replace('    scopes.epoch += 1;', '''    #[cfg(debug_assertions)]
+    {
+        scopes.schema_site=outside.and_then(|key| scopes.schema_sites.iter()
+            .find_map(|&(dep,site)| (dep==key).then_some(site)));
+    }
+    scopes.epoch += 1;''')
+s=s.replace('outside: std::cell::RefCell::new(outside_reads),','''outside: crate::read::SchemaOutside {
+            bank: std::cell::RefCell::new(outside_reads),
+            #[cfg(debug_assertions)]
+            sites: {
+                scopes.schema_site_staging.clear();
+                std::cell::RefCell::new(std::mem::take(&mut scopes.schema_site_staging))
+            },
+        },''')
+s=s.replace('recorder.outside.borrow()', 'recorder.outside.bank.borrow()')
+s=s.replace('recorder.outside.take());','''recorder.outside.bank.take());
+    #[cfg(debug_assertions)]
+    {
+        scopes.schema_site_staging=std::mem::replace(&mut scopes.schema_sites,recorder.outside.sites.take());
+        exact_game_store::contract(&mut scopes.schema_site_staging,scopes.schema_sites.len());
+    }''')
+path.write_text(s)
+path=src/'warn.rs'
+path.write_text(path.read_text().replace('''                WarningKind::PresentOutside,
+                std::panic::Location::caller(),''','''                WarningKind::PresentOutside,
+                sim.scopes.schema_site.unwrap_or_else(|| std::panic::Location::caller()),'''))
+path=src/'present/publish.rs'
+path.write_text(path.read_text().replace('.outside\n                .borrow()', '.outside.bank\n                .borrow()'))

@@ -1,31 +1,31 @@
-grow@tree	25*(id+1)	25*id
+grow@tree	return as_u64(id)+1	return as_u64(id)
 stale@tree	if stale or not tree.listed:	if not tree.listed:
-drop@tree	8*t.moved>=t.slots	8*t.moved>t.slots
-slot@tree	if s[at+8]==old:	if s[at+8]!=old:
-height@tree	if s[y+9]>height:	if false:
-lowest@tree	if s[y+10]<first:	if false:
+drop@tree	8*as_u64(t.moved)>=as_u64(t.slots)	8*as_u64(t.moved)>as_u64(t.slots)
+slot@tree	if upper.right==old:	if upper.right!=old:
+height@tree	if y.height>height:	if false:
+lowest@tree	if y.first<first:	if false:
 balance@tree	if ha>hb+1 or hb>ha+1:	if false:
-rotation@tree	if p3_tree_nearer(s:, a: r, b: l, short:):	if false:
-leaf_removed@tree	if leaf==0xffffffff: return tree	if true: return tree
-root_removed@tree	t.root=0xffffffff	t.root=leaf
-reuse@tree	if tree.free>0: return s[p3_tree_at(tree.free-1)+11]	if false: return s[p3_tree_at(tree.free-1)+11]
+rotation@tree	if p3_tree_nearer(edit s:, a: r, b: l, short:):	if false:
+leaf_removed@tree	if leaf==0xffffffffffffffff: return tree	if true: return tree
+root_removed@tree	t.root=0xffffffffffffffff	t.root=leaf
+reuse@tree:0	if tree.free>0:	if false:
 sibling@tree	if x<y or (x==y	if x>y or (x==y
-capacity@tree	if id>=s.len/25:	if id>s.len/25:
+capacity@tree	if id>=s.len:	if id>s.len:
 margin@tree	gm_v3_splat(0.05)	gm_v3_splat(0.0)
-contain@tree	if old!=0xffffffff and p3_tree_contains	if false and p3_tree_contains
+contain@tree	if old!=0xffffffffffffffff and p3_tree_contains	if false and p3_tree_contains
 suspend@query	r.count<ids.len	r.count<=ids.len
 prune@query	r.prior==parent and p3_mesh_overlaps	r.prior==parent and not p3_mesh_overlaps
-resume@query	r.prior==left and s[at+9]!=0	false
-admission@query	other<id and p3_tree_gone	other>id and p3_tree_gone
-retain@query	if not p3_tree_gone(s: moves, n:, id: a) and	if true and
+resume@query	r.prior==left and row.height!=0	false
+admission@query	other<id and p3_move_gone	other>id and p3_move_gone
+retain@query	if not p3_move_gone(moves:, n:, id: a) and	if true and
 unique@query	if count==0 or value!=s[(count-1)]:	if true:
 partial@query	t.partial=t.partial+1	t.partial=t.partial+2
 relist@query	t.listed=kept<=bound	t.listed=kept<bound
 bound@query	if seed: return limit	if false: return limit
 stack@list	stack.len<512	stack.len<=512
-split@list	if s[left+9]>=s[right+9]:	if s[left+9]>s[right+9]:
+split@list	if left.height>=right.height:	if left.height>right.height:
 order@list	depth: x, a:, b:)	depth: x, a: b, b: a)
-replay@list	first: pairs[2*r.skip]	first: pairs[2*r.skip+1]
+replay@list	index: r.skip	index: r.skip+1
 cache@list	if r.t.pairs<=r.bound:	if r.t.pairs<r.bound:
 publish@list	r.t.listed=r.t.pairs<=r.bound	r.t.listed=r.t.pairs<r.bound
 both_masks@predict	(a.on&b.touches)!=0 and (b.on&a.touches)!=0	(a.on&b.touches)!=0 or (b.on&a.touches)!=0
@@ -69,13 +69,13 @@ slot_origin@slots	ids[n]=next	ids[n]=n
 slot_start@slots	start=next+1	start=next
 slot_count@slots	count: n, extent:	count: 0, extent:
 node_height@nodes	if row.height==0:	if row.height!=0:
-node_parent@nodes	var next=row.parent	var next=0xffffffff
+node_parent@nodes	var next=row.parent	var next: u64=0xffffffffffffffff
 node_left@nodes	else: next=row.left	else: next=row.right
 node_right@nodes	row.height!=0: next=row.right	row.height!=0: next=row.left
 node_leaf@nodes	other: row.first	other: 0
 node_charge@nodes	r.visits=r.visits+1	r.visits=r.visits+2
 node_failure@nodes	refused.count=0xffffffff	refused.count=0
-node_end@nodes	if r.at!=0xffffffff: r.count=0xffffffff	if false: r.count=0xffffffff
+node_end@nodes	if r.at!=0xffffffffffffffff: r.count=0xffffffff	if false: r.count=0xffffffff
 hit_cursor@nodes	slot: r.count	slot: 0
 hit_count@nodes	r.count=p3_hit_id	let dropped=p3_hit_id
 hit_self@../shared/tree_hits	other==id or	false or
@@ -89,7 +89,7 @@ incidence_lower@incidence	if b>top:	if b<top:
 incidence_shrink@incidence	if top<current:	if top>current:
 incidence_extent@incidence	return top+1	return top
 incidence_max@incidence	if top==0xffffffff:	if false:
-incidence_size@incidence	words.len<6 or count>	words.len<6 or count>=
+incidence_size@incidence	start: count*6	start: count*7
 incidence_side@incidence	words[0]!=owner and	words[0]!=owner or
 incidence_other@incidence	words[at]!=owner and	words[at]!=owner or
 incidence_order@incidence	if i>0 and	if false and
@@ -101,15 +101,15 @@ slot_failed_count@slots	status: 1, count: 0	status: 1, count: 1
 slot_failed_extent@slots	count: 0, extent: 0	count: 0, extent: 1
 slot_presence@slots	row.proxy.present>1	row.proxy.present>=1
 slot_present@slots	row.proxy.present>1	row.proxy.present>0
-node_two@nodes	3*nodes.len	2*nodes.len
-node_four@nodes	3*nodes.len	4*nodes.len
-node_stop@nodes	r.at==0xffffffff	r.at==0xfffffffe
-node_exhaust@nodes	if r.at!=0xffffffff:	if true:
-node_finish@nodes	if r.at!=0xffffffff:	if r.at!=0xfffffffe:
-pair_first@list	pairs[2*slot]=row.first	pairs[2*slot]=row.second
-pair_second@list	pairs[2*slot+1]=row.second	pairs[2*slot+1]=row.first
-pair_slot@list	let slot=base+k	let slot=k
-pair_replay_short@list:0	if r.t.pairs>pairs.len/2:	if false:
+node_two@nodes	3*count	2*count
+node_four@nodes	3*count	4*count
+node_stop@nodes	r.at==0xffffffffffffffff	r.at==0xfffffffffffffffe
+node_exhaust@nodes	if r.at!=0xffffffffffffffff:	if true:
+node_finish@nodes	if r.at!=0xffffffffffffffff:	if r.at!=0xfffffffffffffffe:
+pair_first@list	index: row.first	index: row.second
+pair_second@list	generation: row.second	generation: row.first
+pair_slot@list	let slot=base+as_u64(k)	let slot=as_u64(k)
+pair_replay_short@list:0	if r.t.pairs>capacity:	if false:
 pair_skip@list	r.skip=r.skip+1	r.skip=r.skip+2
 pair_output	dst[2*kept]=first	dst[2*kept]=second
 pair_other	dst[2*kept+1]=second	dst[2*kept+1]=first
@@ -156,3 +156,358 @@ expand_short@expand	saved.len>ids.len-r.count	false
 expand_stack@expand	if descend and live.len>walk.len:	if descend and live.len>=walk.len:
 expand_finish@expand	r.cursor!=r.roots	r.cursor==r.roots
 expand_unique@expand	return p3_tree_unique(edit s: ids, n: r.count)	return r.count
+retry_clear@refresh	if clear:	if false:
+retry_copy@refresh	dst[k]=after.at(k).index	dst[k]=source[0]
+retry_limit@refresh	source.len>dst.len	source.len>=dst.len
+retry_snapshot@refresh	if not p3_work_snapshot	if p3_work_snapshot
+retry_rebuild@refresh	if rebuild:	if false:
+retry_held@refresh	generation: item.generation	generation: 0
+retry_remove@refresh	!=removed.len	==removed.len
+retry_fit@refresh	keep.len>dst.len	keep.len>=dst.len
+retry_repair@refresh	if repair or shapes	if shapes
+retry_shapes@refresh	repair or shapes or wake	repair or wake
+retry_wake@refresh	or wake or not root	or not root
+retry_root@refresh	or not root:	or root:
+retry_motion@refresh	if motion!=1	if motion==1
+retry_target@refresh	or target or active	or active
+retry_active@refresh	active!=1	active==1
+retry_pose@refresh	q: pc_canonical_quat(pose.q)	q: pose.q
+retry_same@refresh	return gm_pose_eq(a: checked, b: prior)	return true
+heap_base@query	let i=n/2-1-step	let i=n/2-step
+heap_size@query	let end=n-1-step	let end=n-step
+heap_skips_id@query	if value<id: lo=mid+1	if value<id: lo=mid+2
+heap_mid@query	let mid=lo+(hi-lo)/2	let mid=lo+(hi+lo)/2
+query_start@query	count: 0, visits: 0	count: 1, visits: 0
+query_leaf@query	var child=2*root+1	var child=root+1
+query_right@query	child+1<end	child+1<=end
+query_ratio@query	16*as_u64(t.slots)+64	15*as_u64(t.slots)+64
+query_failed@query	if kept>=capacity:	if false:
+query_retry@query	t.listed=false	t.listed=true
+node_loan@nodes	if count>as_u64(words.len)*2:	if count>as_u64(words.len):
+node_index@nodes	s: words, i: r.at	s: words, i: 0
+neighbor_ordinal@neighbors	index: as_u32(packed&0xffffffff)	index: 0
+neighbor_generation@neighbors	generation: as_u32(packed>>32)	generation: 0
+neighbor_mode@neighbors	if mode>2:	if mode>=2:
+neighbor_reverse@neighbors	mode:, id:, other:, marked:	mode:, id: other, other: id, marked:
+neighbor_frontier@neighbors	other:, marked:)	other:, marked: not marked)
+neighbor_admit@neighbors	if not p3_proxy_candidate	if p3_proxy_candidate
+neighbor_identical@neighbors	if not pc_pair_new	if pc_pair_new
+neighbor_order@neighbors	low: keys[0]	low: keys[1]
+neighbor_high@neighbors	high: keys[1]	high: keys[0]
+neighbor_refuse@neighbors	found: 0, low: 0	found: 1, low: 0
+neighbor_none@neighbors	found: 1, low: keys	found: 0, low: keys
+cold_missing@cold	if not live or key!=actual	if key!=actual
+cold_generation@cold	key!=actual	key==actual
+cold_cache@cold	page.source==key	true
+cold_reuse@cold	count: page.count, listed: 0	count: 0, listed: 0
+cold_page@cold	phase: 1, count: 0, listed: 0	phase: 1, count: 0, listed: 1
+cold_invalid@cold	if page.phase!=1 or page.listed	if page.phase==1 or page.listed
+cold_source@cold	or page.source!=a.key	or false
+cold_overflow@cold	or page.listed==0xffffffff	or false
+cold_work@cold	r.listed=page.listed+1	r.listed=page.listed
+cold_removed@cold	if live and pc_cold_keep	if pc_cold_keep
+cold_limit@cold	end: upper	end: 0xffffffff
+cold_admit@cold	if seed or p3_proxy_candidate	if seed and p3_proxy_candidate
+cold_room@cold	if page.count>=ids.len	if page.count>ids.len
+cold_store@cold	ids[page.count]=index	ids[page.count]=0
+cold_count@cold	r.count=page.count+1	r.count=page.count
+cold_finish@cold	if page.phase!=1 or page.count>ids.len	if page.count>ids.len
+cold_extent@cold	if page.phase!=1 or page.count>ids.len	if page.phase!=1
+cold_unique@cold	r.count=p3_tree_unique(edit s: ids, n: page.count)	r.count=page.count
+cold_ready@cold	if page.phase!=2 or page.count>ids.len	if page.count>ids.len
+cold_prefix@cold	ids: ids.take(page.count)	ids: ids
+cold_seek@cold	high: start	high: 0
+cold_absent@cold	if at==page.count	if at>page.count
+cold_next@cold	if at+1<page.count	if at+1<=page.count
+cold_index@cold	r.index=ids[at]	r.index=0
+cold_more@cold	r.more=1	r.more=0
+cold_follow@cold	r.following=ids[(at+1)]	r.following=ids[at]
+cold_stale@cold	high: as_u64(index)	high: b.key
+cold_spent@cold	columns: 0, visits: 1	columns: 0, visits: 2
+cold_recheck@cold	if seed and not p3_proxy_candidate	if false and not p3_proxy_candidate
+cold_rows@cold	rows:, columns:, visits: 2	rows: columns, columns:, visits: 2
+cold_columns@cold	rows:, columns:, visits: 2	rows:, columns: rows, visits: 2
+joint_same@joints	if row.first==row.second:	if false:
+joint_order@joints	if (row.second>>32)>top	if (row.second>>32)<top
+joint_limit@joints	if top>=as_u64(limit)	if top>as_u64(limit)
+joint_size@joints	required: top+1	required: top
+joint_removed@joints:0	if row.present==0: continue	if false: continue
+joint_checked@joints	if not known:	if known:
+joint_low@joints	low: keys[0]	low: keys[1]
+joint_high@joints	high: keys[1]	high: keys[0]
+joint_low_part@joints	low_part: 0xfffffffe	low_part: 0xffffffff
+joint_high_part@joints	high_part: as_u32(row.entity>>32)	high_part: row.slot
+joint_mode@joints	mode>2	mode>3
+joint_before@joints	before>end	before>=end
+joint_end@joints	end>rows.len	end>=rows.len
+joint_unread@joints	if mode==0 and end!=before	if mode==1 and end!=before
+joint_previous@joints	if old.present!=1	if old.present==1
+joint_duplicate@joints	>=(old.entity>>32)	>(old.entity>>32)
+joint_full@joints	if mode==1:	if mode==2:
+joint_bad_tag@joints	if row.present>1	if row.present>2
+joint_clear@joints	mode==1 and row.present==0	mode==0 and row.present==0
+joint_changes@joints	>=as_u64(id)	>as_u64(id)
+joint_replaced@joints	if at<list.len:	if false:
+joint_remove@joints	row: prior, add: 0	row: prior, add: 1
+joint_insert@joints	row: link, add: 1	row: link, add: 0
+joint_missing@joints:1	if row.present==0: continue	if false: continue
+joint_loan@joints	list.len>order.len	list.len>=order.len
+joint_actions@joints	log.len>events.len	log.len>=events.len
+joint_index@joints	order[i]=list.at(i).slot	order[i]=i
+joint_sequence@joints	events[k]=log.at(k)	events[k]=log.at(0)
+incidence_push@incidence	if not rows.push(row): return 0xffffffff	if not rows.push(row): return 0xfffffffe
+incidence_commit@incidence	row: change, live:): return 0xffffffff	row: change, live:): return 0xfffffffe
+incidence_span@incidence	length-start>=6	length+start>=6
+incidence_min@incidence	length-start>=6	length-start>=5
+incidence_beyond@incidence	if start>length:	if start<length:
+joint_compare_first@marked	a.row.first!=b.row.first	false
+joint_compare_second@marked	a.row.second!=b.row.second	false
+joint_compare_ax@marked	a.ax!=b.ax	false
+joint_compare_ay@marked	a.ay!=b.ay	false
+joint_compare_az@marked	a.az!=b.az	false
+joint_compare_bx@marked	a.bx!=b.bx	false
+joint_compare_by@marked	a.by!=b.by	false
+joint_compare_bz@marked	a.bz!=b.bz	false
+joint_compare_rest@marked	a.rest==b.rest	true
+joint_compare_hertz@marked	a.hertz==b.hertz	true
+joint_compare_damping@marked	a.damping==b.damping	true
+joint_test_true@marked	if override==2	if override==1
+joint_test_false@marked	override==0 and same	override!=0 and same
+joint_test_tag@marked	override>2	override>3
+joint_identity@marked	entity: next.row.entity	entity: 0
+joint_current@marked	index:, current:, present:	index:, current: true, present:
+joint_changed@marked	changed[n]=index	changed[n]=n
+joint_changed_room@marked	count>changed.len	count>=changed.len
+joint_old_endpoint@marked:1	if at<rows.len:	if at>rows.len:
+joint_owed_ends@marked	if row.present==1:	if row.present==0:
+joint_owed_room@marked	count>owed.len/4	count>owed.len/3
+joint_owed_a@marked	previous.first>>32	previous.second>>32
+joint_owed_b@marked	previous.second>>32	previous.first>>32
+joint_owed_c@marked	owed[n]=as_u32(row.first>>32)	owed[n]=as_u32(row.second>>32)
+joint_owed_d@marked	owed[n+1]=as_u32(row.second>>32)	owed[n+1]=as_u32(row.first>>32)
+dirty_stack@dirty	if links.len>pending.len	if links.len<pending.len
+dirty_poses@dirty	poses.len>pending.len-links.len	poses.len>pending.len
+dirty_links@dirty	pending[i]=links[i]	pending[i]=links[0]
+dirty_pose@dirty	pending[links.len+j]=poses[j]	pending[j]=poses[j]
+dirty_depth@dirty	r.depth=links.len+poses.len	r.depth=links.len
+dirty_select@dirty	return pending[state.depth-1]	return pending[0]
+dirty_empty@dirty	state.depth==0	state.depth!=0
+dirty_live@dirty	if live:	if not live:
+dirty_output@dirty	if r.count==ids.len	if r.count>ids.len
+dirty_subtree@dirty	children.len>pending.len-r.depth	children.len>pending.len
+dirty_record@dirty	ids[r.count]=pending[r.depth]	ids[r.count]=pending[0]
+dirty_child@dirty	pending[r.depth+i]=children[i]	pending[r.depth+i]=children[0]
+dirty_size@dirty	r.count+=1	r.count+=0
+dirty_descend@dirty	r.depth+=children.len	r.depth+=0
+ancestor_test@dirty	if seed==2:	if seed==1:
+ancestor_revision@dirty	or not current or not present	or not present
+ancestor_missing@dirty	or not present or indexed	or indexed
+ancestor_rigid@dirty	if rigid: return 0	if false: return 0
+ancestor_shape@dirty	if collider: return 2	if false: return 2
+ancestor_owner@dirty	or not owned or child	or owned or child
+ancestor_generation@dirty	child!=previous	child!=child
+ancestor_parent@dirty	root!=retained	root!=root
+ancestor_local@dirty	return gm_pose_eq(a: local, b: relative)	return true
+joint_read_limit@dirty	if extent>as_u64(limit)	if extent>=as_u64(limit)
+joint_read_unread@dirty	if not marked:	if marked:
+joint_read_marked@dirty	if seed: return 3	if seed: return 2
+dirty_sorted@dirty	return p3_tree_unique(edit s: ids, n: count)	return count
+population_child@population	return key!=root	return key==root
+population_adding@population	if insert: return n+1	if insert: return n
+population_removing@population	return n-1	return n
+population_colliders@population	if collider:	if not collider:
+population_swept@population	(ccd&0xffffff7f)==1	ccd==1
+population_replace@population	prior!=key	prior==key
+population_missing@population	existed!=collider	existed==collider
+population_repair@population	not repair and not rebuild	not rebuild
+population_rebuild@population	not repair and not rebuild	not repair
+population_target@population	not target and motion	motion
+population_active@population	active==1	active==0
+population_drop@population	drop: changed and existed	drop: false
+population_put@population	put: changed and collider	put: false
+population_wake@population	incremental and not held	incremental and held
+population_held@population	hold: command and key==root	hold: command
+population_rest@population	rest: command and held and incremental	rest: command and held
+population_awake@population	mover: awake	mover: not awake
+population_support@population	support: moves	support: not moves
+population_max@population	if root>high:	if root<high:
+population_size@population	let n=as_u64(high)+1	let n=as_u64(high)
+population_capacity@population	if pc_capacity	if not pc_capacity
+population_flags@population	(flags&1)!=0	(flags&2)!=0
+population_requested@population	prior or (requested	prior and (requested
+population_reread@population	or incident or rigid or collider	or incident or rigid
+population_retain@population:1	return indexed or incident	return indexed
+repair_digest@repair	previous!=digest	previous==digest
+repair_recorded@repair	recorded and accepted	accepted
+repair_accepted@repair	accepted!=digest	accepted==digest
+repair_guard@repair	repair and configured	configured
+repair_configuration@repair	repair and configured	repair
+repair_slop@repair	old_slop!=slop	old_slop==slop
+repair_dt@repair	old_dt!=dt	old_dt==dt
+repair_priority@repair	else if old_dt	if old_dt
+repair_table@repair	not rebuild and (refresh or changed)	refresh or changed
+repair_previous@repair	(refresh or changed)	changed
+repair_changed@repair	(refresh or changed)	refresh
+repair_marks@repair	marked: repair and not rebuild	marked: repair
+repair_count@repair	count>shapes.len	count>=shapes.len
+repair_mode@repair	plan.settings>2	plan.settings>1
+repair_present@repair	row.present>1	row.present>0
+repair_capacity@repair	if need>as_u64(result.len)	if need<as_u64(result.len)
+repair_existing@repair	result[i]=existing[i]	result[i]=77
+repair_shape@repair	result[n]=r.index	result[n]=r.root
+repair_owner@repair	if r.present!=0:	if r.present==0:
+repair_mark_id@repair	result[n]=marks[k]	result[n]=77
+repair_index@repair	result[n]=indexed[i]	result[n]=77
+repair_mover@repair	result[n]=movers[j]	result[n]=77
+repair_unique@repair	return p3_tree_unique(edit s: result, n:)	return n
+repair_hold_id@repair	index: as_u32(k>>32)	index: 0
+repair_generation@repair	generation: as_u32(k&0xffffffff)	generation: 0
+repair_hold_capacity@repair	if rows.len>result.len:	if rows.len>=result.len:
+support_missing@support	not p3_proxy_retain(indexed: row.indexed!=0, incident: row.incident!=0)	row.indexed==0
+support_orphan@support	not p3_proxy_retain(indexed: row.indexed!=0, incident: row.incident!=0)	row.incident==0
+support_held@support	or row.held==0	or row.held!=0
+support_index@support	index: as_u32(row.root>>32)	index: row.id
+support_generation@support	generation: as_u32(row.root&0xffffffff)	generation: 1
+support_found@support	id:)==commands.len	id:)!=commands.len
+support_count@support	count>rows.len	count>=rows.len
+support_repair@support	not repair and not rebuild	not rebuild
+support_rebuild@support	not repair and not rebuild	not repair
+support_root@support	index: as_u32(k>>32)	index: 1
+support_key@support	generation: as_u32(k&0xffffffff)	generation: 0
+support_second@support	0..<holds.len	1..<holds.len
+support_emit@support	retained.push(row.id)	retained.push(0)
+support_room@support	retained.len>dst.len	retained.len>=dst.len
+support_copy@support	dst[j]=retained.at(j)	dst[j]=retained.at(0)
+input_current@indexed	not current or not found	not found
+input_found@indexed	not found or not live	not live
+input_live@indexed	not live or prior!=entity	prior!=entity
+input_generation@indexed	prior!=entity	(prior>>32)!=(entity>>32)
+input_false@indexed	seed==1	seed==0
+input_true@indexed	seed==2	seed==0
+input_body@indexed:0	pc_input_root(entity:, body:)	true
+input_root@indexed:1	pc_input_root(entity:, body:)	false
+input_row@indexed	column!=PC_ROW_VELOCITY3D and	column!=PC_ROW_VELOCITY3D or
+input_read@indexed	read: prior.len!=0	read: prior.len==0
+input_pose@indexed	raw: p3_input_transform(cells: prior)	raw: placed
+input_canonical@indexed	w: f32_from_bits(cells[6])	w: 0.0
+input_axis@indexed	x: f32_from_bits(cells[3])	x: 0.0
+input_scale@indexed	s: p3_input_v(cells:, i: 7)	s: gm_v3_one()
+input_width@indexed	now.len>10	now.len>=10
+input_prior@indexed	prior.len>10	prior.len>=10
+input_bound@indexed	column==33 or column==34	column==33
+input_collider@indexed	stored: prior.len!=0	stored: prior.len==0
+input_kind@indexed	c.kind=cells[0]	c.kind=0
+input_offset@indexed	c.offset=p3_input_v(cells:, i: 4)	c.offset=gm_v3_zero()
+input_layers@indexed	c.layers=cells[7]	c.layers=0
+input_touches@indexed	c.touches=cells[8]	c.touches=0
+input_sensor@indexed	c.sensor=cells[9]!=0	c.sensor=false
+input_old@indexed	y[i]=as_u64(prior[i])	y[i]=0
+input_now@indexed	x[i]=as_u64(now[i])	x[i]=0
+select_rebuild@selection	if rebuild:	if not rebuild:
+select_accepted@selection	not accepted or not current	not current
+select_current@selection	not accepted or not current	not accepted
+select_digest@selection	digest!=previous	digest==previous
+select_table@selection	return 2	return 1
+select_mode@selection	mode>3	mode>=3
+select_width@selection	need>as_u64(dst.len)	need<as_u64(dst.len)
+select_extra@selection:1	if mode>=2:	if mode>2:
+select_first@selection	dst[i]=first[i]	dst[i]=77
+select_second@selection	dst[n]=second[j]	dst[n]=88
+select_retry@selection	dst[n]=extra[k]	dst[n]=42
+select_unique@selection	return p3_tree_unique(edit s: dst, n:)	return n
+select_live@selection	present and (rigid or collider)	rigid or collider
+select_rigid@selection	rigid or collider	collider
+select_collider@selection	rigid or collider	rigid
+saved_before@saved	not before: return 1	before: return 1
+saved_reduced@saved	if reduced:	if not reduced:
+saved_incremental@saved	return 2	return 1
+saved_order@saved	row.phase<phase	row.phase<=phase
+saved_map@saved	row.phase>5	row.phase>=5
+saved_available@saved	row.live>1	row.live>0
+saved_change@saved	(phase&1)!=0	(phase&1)==0
+saved_delta@saved	(scan&2)==0	(scan&1)==0
+saved_complete@saved	(scan&1)==0	(scan&2)==0
+saved_deleted@saved	if row.live!=0:	if row.live==0:
+saved_endpoints@saved	low: row.low, high: row.high	low: row.high, high: row.low
+saved_limit@saved	slots: limit	slots: 0
+saved_invalid@saved	status: 1, count: 0	status: 2, count: 0
+saved_extent@saved	required:, status: 2	required: 0, status: 2
+saved_baseline@saved	phase>=4	phase>4
+saved_prior@saved	before and not changed	not changed
+saved_touch@saved	if phase<2:	if phase<1:
+saved_part@saved	row.first=0xffffffff	row.first=0
+saved_feature@saved	row.second=0	row.second=1
+saved_full@saved	pending.len>edits.len	pending.len>=edits.len
+saved_delivery@saved	edits[j]=pending.at(j)	edits[j]=pending.at(0)
+saved_count@saved	count: pending.len	count: 0
+wide_slot@tree	return as_u32(i/2)	return as_u32(i/3)
+wide_parity@tree	if (i&1)==0: return slot.even	if (i&1)!=0: return slot.even
+wide_free@tree	if (i&1)==0: slot.first=node	if (i&1)!=0: slot.first=node
+wide_leaf@tree	slot.leaf=node	slot.leaf=0
+wide_move@tree	as_u64(n)+7	as_u64(n)+6
+wide_links@tree	row.parent=parent	row.parent=0xffffffffffffffff
+wide_height@tree	upper.parent=parent	upper.parent=0xffffffffffffffff
+block_offset@list	if offset==15: return block.p15	if offset==15: return block.p16
+block_last@list	else: block.p16=value	else: block.p15=value
+block_high@list	as_u32(value>>32)	as_u32(value>>33)
+block_width@list	as_u32(index/17)	as_u32(index/16)
+block_ceil@list	return capacity/17+1	return capacity/17
+block_fits@list	if capacity%17==0:	if false:
+block_active@list	if cap<tree.pairs:	if false:
+block_batch@list	if remaining>0xffffffff:	if false:
+block_short@list	capacity<need or	false or
+block_beyond@list:0	capacity>17*as_u64(pairs.len)	false
+block_limit@list	cap=bound+1	cap=bound
+block_delta@query	if kept>bound:	if kept>=bound:
+reserve_node@storage	if need>0xffffffff:	if need>=1:
+reserve_short@storage	while s.len>start: s.pop()	while s.len>start+1: s.pop()
+reserve_pair@storage	while pairs.len>start: pairs.pop()	while pairs.len>start+1: pairs.pop()
+reserve_move@storage	while moves.len>start: moves.pop()	while moves.len>start+1: moves.pop()
+reserve_missed@storage	while moves.len<need:	while moves.len<=need:
+reserve_round@storage	while as_u64(pairs.len)<blocks:	while as_u64(pairs.len)<=blocks:
+radix_sign@storage	bit: u32=0x80000000	bit: u32=0x40000000
+radix_restore@storage	lo=starts[depth]	lo=ends[depth]
+radix_dedup@storage	if value!=moves[(count-1)]:	if true:
+radix_match@storage	if moves[at]==id: return true	if moves[at]==id: return false
+radix_left@storage	lo=at+1	lo=at+2
+clone_parent@resident	parent: src[at+6]	parent: src[at+7]
+clone_hi@resident	row.box.hi.y	row.box.lo.y
+clone_link@resident	dst[24]=row.leaf	dst[24]=row.second
+clone_first@resident	first: src[22]	first: src[23]
+clone_short@resident	if dst.len<25:	if dst.len<=25:
+clone_range@resident	dst.len-at<11	dst.len-at<10
+clone_pairs@resident	dst[5]=t.pairs	dst[5]=t.free
+clone_stale@resident	listed: src[6]!=0	listed: src[6]==0
+clone_bound@resident	if dst.len<9:	if dst.len<=9:
+clone_block@resident	p15: src[15]	p15: src[16]
+change_request@change	if wake and	if true and
+change_asleep@change	(row.flags&1)!=0	(row.flags&1)==0
+change_sticky@change	row.wake=true	row.wake=false
+change_forecast@change	f: row	f: f
+change_failure@change	status: next.status	status: 0
+change_rollback@change	area: prior	area: next.area
+change_refuse@change	install: false	install: true
+change_publish@change	install: true	install: false
+change_slot@change	install: true, id:)	install: true, id: 0)
+change_area@change	area: next.area	area: prior
+audit_pred_0_0@predict	let inf=gm_v3_splat(f32_from_bits(0x7f800000))	let inf=gm_v3_splat(f32_from_bits(0x7f800001))
+audit_pred_1_0@predict	let inf=gm_v3_splat(f32_from_bits(0x7f800000))	let inf=gm_v3_splat(f32_from_bits(0x7f7fffff))
+audit_pred_2_0@predict	let count=points.len/3	let count=points.len/2
+audit_pred_3_0@predict	let count=points.len/3	let count=points.len/4
+audit_pred_4_0@predict	let p=p3_mesh_vec(s: points, at: i*3)	let p=p3_mesh_vec(s: points, at: i*4)
+audit_pred_5_0@predict	let p=p3_mesh_vec(s: points, at: i*3)	let p=p3_mesh_vec(s: points, at: i*2)
+audit_pred_6_0@predict	if not b.has_target or not present or p3_moving_prescription(b): return false	if not b.has_target or not present or p3_moving_prescription(b): return true
+audit_pred_7_0@predict	if not b.has_target or not present or p3_moving_prescription(b): return false	if b.has_target or not present or p3_moving_prescription(b): return false
+audit_pred_8_0@predict	if not b.has_target or not present or p3_moving_prescription(b): return false	if not b.has_target or present or p3_moving_prescription(b): return false
+audit_pred_9_0@predict	if not b.has_target or not present or p3_moving_prescription(b): return false	if false: return false
+audit_pred_10_0@predict	if not b.has_target or not present or p3_moving_prescription(b): return false	if true: return false
+audit_pred_11_0@predict	if not b.has_target or not present or p3_moving_prescription(b): return false	if not b.has_target and not present or p3_moving_prescription(b): return false
+audit_pred_12_0@predict	if not b.has_target or not present or p3_moving_prescription(b): return false	if not b.has_target or not present and p3_moving_prescription(b): return false
+audit_pred_13_0@predict	return not gm_v3_eq(a: a.lo, b: now.lo) or not gm_v3_eq(a: a.hi, b: now.hi)	return not gm_v3_eq(a: a.lo, b: now.lo) and not gm_v3_eq(a: a.hi, b: now.hi)
+audit_pred_14_0@predict	return not gm_v3_eq(a: a.lo, b: now.lo) or not gm_v3_eq(a: a.hi, b: now.hi)	return gm_v3_eq(a: a.lo, b: now.lo) or not gm_v3_eq(a: a.hi, b: now.hi)
+audit_pred_15_0@predict	return not gm_v3_eq(a: a.lo, b: now.lo) or not gm_v3_eq(a: a.hi, b: now.hi)	return not gm_v3_eq(a: a.lo, b: now.lo) or gm_v3_eq(a: a.hi, b: now.hi)
+audit_pred_16_0@predict	if not gm_finite3(accel): return P3Prediction(status: 1, area: start)	if false: return P3Prediction(status: 1, area: start)
+audit_pred_17_0@predict	if not gm_finite3(v): return P3Prediction(status: 1, area: start)	if false: return P3Prediction(status: 1, area: start)
+audit_pred_18_0@predict	let trace=i.xx+i.yy+i.zz	let trace=i.xx-i.yy+i.zz
+audit_pred_18_1@predict	let trace=i.xx+i.yy+i.zz	let trace=i.xx+i.yy-i.zz
+audit_pred_19_0@predict	if not gm_finite3(box.lo) or not gm_finite3(box.hi): return P3Prediction(status: 1, area: box)	if not gm_finite3(box.lo) and not gm_finite3(box.hi): return P3Prediction(status: 1, area: box)

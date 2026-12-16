@@ -1,0 +1,6 @@
+// Each invocation requires a live iOS 26+ UIKit session on the same device.
+extern fn simctl_spawn_scroll(lease: u64, binary: u64) -> u32
+
+@export_abi
+pub fn at_scroll_observation(lease: u64, binary: u64) -> u32:
+	return simctl_spawn_scroll(lease: lease, binary: binary)

@@ -1,0 +1,71 @@
+// A single counted fetch with the Rust failure_line and unmet output.
+pub fn test_ses_handoff() -> bool:
+	var t: FixedArray[u32,80]=fixed_new()
+	var pool: FixedArray[u8,1]=fixed_new()
+	var rows: FixedArray[u32,24]=fixed_new()
+	var data: FixedArray[u8,96]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	var ids: FixedArray[u32,1]=fixed_new()
+	var ends: FixedArray[u32,2]=fixed_new()
+	var tmp: FixedArray[u8,128]=fixed_new()
+	var log: FixedArray[u64,3]=fixed_new()
+	var hits: FixedArray[u64,2]=fixed_new()
+	var send: FixedArray[u64,2]=fixed_new()
+	var door=ses_door_new(ticket: 0)
+	let p=ses_fault_arm(edit t: t.as_mut_slice(),edit pool: pool.as_mut_slice(),op: 10,name: b"x",restricted: false,method: b"",kind: SES_NONE,bounded: true,times: 1,line: 7,slot: 0)
+	if p<=1: return false
+	if ses_checks_save(edit t: t.as_mut_slice(),p: as_u32(p),edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice(),key: b"x",status: 0,body: b"",lengths: ids.as_slice(),edit tmp: tmp.as_mut_slice())!= -2: return false
+	if ses_checks_save(edit t: t.as_mut_slice(),p: as_u32(p),edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice(),key: b"x",status: 0,body: b"",lengths: ids.as_slice().take(0),edit tmp: tmp.as_mut_slice().take_mut(1))!= -3: return false
+	let slot=ses_checks_save(edit t: t.as_mut_slice(),p: as_u32(p),edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice(),key: b"x",status: 0,body: b"",lengths: ids.as_slice().take(0),edit tmp: tmp.as_mut_slice())
+	if slot!=3: return false
+	if ses_checks_unmet(t: t.as_slice(),rows: rows.as_slice(),data: data.as_slice(),edit dst: dst.as_mut_slice(),edit ends: ends.as_mut_slice(),edit ids: ids.as_mut_slice())!=1: return false
+	let want=b"line 7: `fail fetch \x22x\x22 times 1` matched no release"
+	if ends[1]!=want.len or ids[0]!=0 or not dst.as_slice().eq_at(0,want): return false
+	if ses_checks_unmet(t: t.as_slice(),rows: rows.as_slice(),data: data.as_slice(),edit dst: dst.as_mut_slice().take_mut(want.len-1),edit ends: ends.as_mut_slice(),edit ids: ids.as_mut_slice())!= -3: return false
+	if ses_checks_unmet(t: t.as_slice(),rows: rows.as_slice(),data: data.as_slice(),edit dst: dst.as_mut_slice(),edit ends: ends.as_mut_slice().take_mut(1),edit ids: ids.as_mut_slice())!= -1: return false
+	if ses_checks_begin(edit t: t.as_mut_slice(),pool: pool.as_slice(),name: b"xy",fetch: true,method: b"",ticket: 17,edit door:,edit send: send.as_mut_slice().take_mut(1))!= -1: return false
+	if t[4]!=0: return false
+	if ses_checks_begin(edit t: t.as_mut_slice(),pool: pool.as_slice(),name: b"xy",fetch: true,method: b"",ticket: 17,edit door:,edit send: send.as_mut_slice())!=1: return false
+	if send[0]!=17 or send[1]!=3 or door.phase!=1: return false
+	if ses_checks_end(edit t: t.as_mut_slice(),edit door:,ticket: 18,accepted: true,why: b"",rows: rows.as_slice(),data: data.as_slice(),edit tmp: tmp.as_mut_slice(),edit errors: log.as_mut_slice(),edit bytes: dst.as_mut_slice(),edit hits: hits.as_mut_slice())!= -2: return false
+	if ses_checks_end(edit t: t.as_mut_slice(),edit door:,ticket: 17,accepted: false,why: b"no",rows: rows.as_slice(),data: data.as_slice(),edit tmp: tmp.as_mut_slice().take_mut(1),edit errors: log.as_mut_slice(),edit bytes: dst.as_mut_slice(),edit hits: hits.as_mut_slice())!= -3: return false
+	if ses_checks_end(edit t: t.as_mut_slice(),edit door:,ticket: 17,accepted: false,why: b"no",rows: rows.as_slice(),data: data.as_slice(),edit tmp: tmp.as_mut_slice(),edit errors: log.as_mut_slice(),edit bytes: dst.as_mut_slice().take_mut(0),edit hits: hits.as_mut_slice())!= -1: return false
+	if door.phase!=1 or log[0]!=0 or t[4]!=as_u32(p): return false
+	if ses_checks_end(edit t: t.as_mut_slice(),edit door:,ticket: 17,accepted: false,why: b"no",rows: rows.as_slice(),data: data.as_slice(),edit tmp: tmp.as_mut_slice(),edit errors: log.as_mut_slice(),edit bytes: dst.as_mut_slice(),edit hits: hits.as_mut_slice())!=0: return false
+	if door.phase!=3 or log[0]!=1 or t[6]!=0 or not dst.as_slice().eq_at(0,b"fail fetch \x22x\x22 times 1: no"): return false
+	door=ses_door_new(ticket: 0)
+	if ses_checks_begin(edit t: t.as_mut_slice(),pool: pool.as_slice(),name: b"x",fetch: true,method: b"",ticket: 21,edit door:,edit send: send.as_mut_slice())!=1: return false
+	hits[0]=1
+	if ses_checks_end(edit t: t.as_mut_slice(),edit door:,ticket: 21,accepted: true,why: b"",rows: rows.as_slice(),data: data.as_slice(),edit tmp: tmp.as_mut_slice(),edit errors: log.as_mut_slice(),edit bytes: dst.as_mut_slice(),edit hits: hits.as_mut_slice())!= -2: return false
+	hits[0]=0
+	// A drained directory starts again at event one.
+	t[6]=1
+	if ses_checks_end(edit t: t.as_mut_slice(),edit door:,ticket: 21,accepted: true,why: b"",rows: rows.as_slice(),data: data.as_slice(),edit tmp: tmp.as_mut_slice(),edit errors: log.as_mut_slice(),edit bytes: dst.as_mut_slice(),edit hits: hits.as_mut_slice().take_mut(1))!= -4: return false
+	if door.phase!=1 or t[6]!=1 or t[as_u32(p)+5]!=1: return false
+	if ses_checks_end(edit t: t.as_mut_slice(),edit door:,ticket: 21,accepted: true,why: b"",rows: rows.as_slice(),data: data.as_slice(),edit tmp: tmp.as_mut_slice(),edit errors: log.as_mut_slice(),edit bytes: dst.as_mut_slice(),edit hits: hits.as_mut_slice())!=1: return false
+	if door.phase!=2 or t[6]!=1 or hits[0]!=1 or hits[1]!=4294967297: return false
+	return ses_checks_unmet(t: t.as_slice(),rows: rows.as_slice(),data: data.as_slice(),edit dst: dst.as_mut_slice(),edit ends: ends.as_mut_slice(),edit ids: ids.as_mut_slice())==0
+
+pub fn test_ses_retire_retry() -> bool:
+	var t: FixedArray[u32,80]=fixed_new()
+	var pool: FixedArray[u8,1]=fixed_new()
+	var rows: FixedArray[u32,24]=fixed_new()
+	var data: FixedArray[u8,48]=fixed_new()
+	var dst: FixedArray[u8,72]=fixed_new()
+	var tmp: FixedArray[u8,72]=fixed_new()
+	var log: FixedArray[u64,2]=fixed_new()
+	let p=ses_fault_arm(edit t: t.as_mut_slice(),edit pool: pool.as_mut_slice(),op: 10,name: b"x",restricted: false,method: b"",kind: SES_NONE,bounded: true,times: 1,line: 7,slot: 0)
+	if p<=1: return false
+	let slot=ses_fault_save(edit t: t.as_mut_slice(),p: as_u32(p),edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice(),word: b"x",status: 0,body: b"",count: 0,header_bytes: 0)
+	if slot!=3: return false
+	if ses_checks_message(t: t.as_slice(),p: as_u32(p),rows: rows.as_slice(),data: data.as_slice().take(1),refusal: true,why: b"",edit dst: tmp.as_mut_slice())!=3: return false
+	if ses_checks_message(t: t.as_slice(),p: as_u32(p),rows: rows.as_slice(),data: data.as_slice().take(0),refusal: true,why: b"",edit dst: tmp.as_mut_slice())!= -2: return false
+	rows[10]=0
+	if ses_checks_message(t: t.as_slice(),p: as_u32(p),rows: rows.as_slice(),data: data.as_slice().take(0),refusal: true,why: b"",edit dst: tmp.as_mut_slice())!=2: return false
+	rows[10]=1
+	if ses_fault_arm(edit t: t.as_mut_slice(),edit pool: pool.as_mut_slice(),op: 12,name: b"x",restricted: false,method: b"",kind: 0,bounded: false,times: 0,line: 8,slot: 0)!=1: return false
+	if ses_checks_retire(edit t: t.as_mut_slice(),edit rows: rows.as_mut_slice(),data: data.as_slice(),edit tmp: tmp.as_mut_slice(),edit log: log.as_mut_slice().take_mut(1),edit bytes: dst.as_mut_slice())!= -1: return false
+	if t[5]!=as_u32(p) or rows[2]!=0 or log[0]!=0: return false
+	if ses_checks_retire(edit t: t.as_mut_slice(),edit rows: rows.as_mut_slice(),data: data.as_slice(),edit tmp: tmp.as_mut_slice(),edit log: log.as_mut_slice(),edit bytes: dst.as_mut_slice())!=1: return false
+	if t[5]!=0 or rows[2]!=3 or log[0]!=1: return false
+	return dst.as_slice().eq_at(0,b"line 7: `x` matched no release")

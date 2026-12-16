@@ -2,6 +2,7 @@
 import copy, re
 from pathlib import Path
 import json
+import group_stage
 
 def default_pair(lead):
     stock,adapted=lead['stock'],lead['adapted']
@@ -19,15 +20,38 @@ def default_pair(lead):
 def failed_names(result):
     return sorted(re.findall(r'^test (\S+) \.\.\. FAILED$',result.get('diagnostics',''),re.M))
 
+def joined(report):
+    build=report.get('fleet',{})
+    try: group_stage.check_archives(report['groups'],report['compiler'])
+    except (KeyError,ValueError,TypeError): return False
+    count=sum(len(g['archives']) for g in report['groups'].values())
+    return (build.get('units')==count==report.get('link',{}).get('archives') and
+            all(build.get(arch,{}).get('verification')=='lean4' and build[arch].get('bytes',0)>0
+                for arch in ('native64','wasm32')))
+
 def parity(report,lead):
+    if not joined(report):return False
     if report['failed']!=['gestures','lead','native']:return False
     if not default_pair(lead) or lead['differential']!='passed':return False
     if not lead['bypass'] or set(lead['bypass'])!=set(lead['result_controls']):return False
     if not all(r['discard_refused'] for r in lead['result_controls'].values()):return False
-    if report['link']['smoke']!='passed' or report['link']['archives']!=13:return False
+    if report['link']['smoke']!='passed':return False
     if report['coverage']['recorded']!=47 or report['coverage']['unreported']:return False
     if any(row.get('exit')!=(1 if name in ('lead','gestures') else 0)
            for name,row in report['groups'].items()):return False
+    shot=report['groups']['snapshot']['observations']
+    if not shot['adapter_calls'] or not all(shot['adapter_calls'].values()):return False
+    if not set(shot['bypass'])==set(shot['replace'])==set(shot['fallback'])==set(shot['adapter_calls']):return False
+    if any(v not in ('vectors','exit') for k in ('bypass','replace') for v in shot[k].values()):return False
+    if set(shot['fallback'].values())!={'no observed dependence'}:return False
+    if shot['stock_full']!=shot['adapted_full'] or not shot['mutations']['trials'] or not shot['faults']['refused']:return False
+    if sorted(shot['stock_full']['failed'])!=sorted(lead['stock']['failures']):return False
+    if not all(shot['controls'][k]==len(shot[k]) for k in ('adapter_calls','bypass','replace','fallback')):return False
+    for name in ('canvas','text'):
+        group=report['groups'][name]['observations']
+        for test in (('extended',) if name=='canvas' else ('wire','portable','ascii','bucket_guards')):
+            profile=group[test]
+            if not profile['wasm'] or profile['wasm']!=profile.get('passed',profile.get('count')):return False
     native=report['native']
     stock=native['stock_full']
     if stock!=native['adapted_full'] or stock['exit']!=101 or not stock['errors']:return False
@@ -62,10 +86,18 @@ def controls(report,lead):
     altered=copy.deepcopy(report)
     altered['groups']['gestures']['integration']['inputs']['diagnostics']+='\ntest unexpected ... FAILED'
     assert not parity(altered,lead)
-    return ['default test name','discarded result','image source location','additional gesture failure']
+    altered=copy.deepcopy(report)
+    altered['groups']['snapshot']['observations']['fallback']['apple_snapshot_install']='changed'
+    assert not parity(altered,lead)
+    for arch in ('native64','wasm32'):
+        altered=copy.deepcopy(report)
+        del altered['fleet'][arch]
+        assert not parity(altered,lead)
+    return ['default test name','discarded result','image source location','additional gesture failure',
+            'discarded snapshot publication','missing native build','missing wasm32 build']
 
 def classify(report,root):
-    if not report['failed']:
+    if not report['failed'] and joined(report):
         report['comparison']='passed'
         return 0
     try:

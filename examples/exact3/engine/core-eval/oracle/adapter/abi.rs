@@ -1,6 +1,19 @@
 use exact_core_eval::{self as ce, Scope, Step, Trap};
 use exact_plan::{builder::PlanBuilder, Plan, SlotsId, TypeKind, Value};
 
+// R12: the reference's `n + 1`, `pc as u32 + 1` and `MAX - used` panic
+// when the build checks integer overflow, a setting independent of
+// debug_assertions. oracle/adapter/settings.sh runs this file with the two
+// set independently on both sides.
+fn overflow_checks() -> bool {
+    let x = std::hint::black_box(u8::MAX);
+    let hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
+    let panicked = std::panic::catch_unwind(|| std::hint::black_box(x + 1)).is_err();
+    std::panic::set_hook(hook);
+    panicked
+}
+
 struct Host(Value);
 impl Scope for Host {
     fn slot(&mut self, _: SlotsId, _: usize) -> Result<Value, Trap> {
@@ -409,8 +422,9 @@ fn failure_order_and_bad_indices() {
         shallow.add(deep, 42),
         Err(Trap::ValueTooDeep { pc: 42 })
     ));
-    #[cfg(debug_assertions)]
-    assert!(std::panic::catch_unwind(|| shallow.remaining()).is_err());
+    if overflow_checks() {
+        assert!(std::panic::catch_unwind(|| shallow.remaining()).is_err());
+    }
     let mut host = Host(Value::Unit);
     let bytes = [3, 37, 40];
     assert!(matches!(
@@ -592,10 +606,11 @@ fn audit_leaf_budget() {
         size.add_value(&leaf, 0),
         Err(Trap::ValueTooLarge { pc: 0 })
     ));
-    #[cfg(debug_assertions)]
-    assert!(std::panic::catch_unwind(|| size.remaining()).is_err());
-    #[cfg(not(debug_assertions))]
-    assert_eq!(size.remaining(), (16777214, usize::MAX));
+    if overflow_checks() {
+        assert!(std::panic::catch_unwind(|| size.remaining()).is_err());
+    } else {
+        assert_eq!(size.remaining(), (16777214, usize::MAX));
+    }
 }
 
 #[test]
@@ -924,7 +939,7 @@ fn audit_callback_positions() {
     let outcome = field_result(|| run(&steps));
     assert_eq!(
         outcome,
-        if cfg!(debug_assertions) {
+        if overflow_checks() {
             "<panic>"
         } else {
             "Err(NoResult)"
@@ -975,4 +990,139 @@ fn audit_debug_forms() {
         format!("{:?}", Some(Trap::SlotValue { slot: 1, typed: true })),
         "Some(SlotValue { slot: 1, typed: true })"
     );
+}
+
+// Round 4, R9 per adapter entry: the call roster and handler tables are
+// facade entries of their own. Skipping either must change an answer here.
+#[test]
+fn audit_call_tables() {
+    use exact_plan::{Opcode, Stdlib};
+    let unsupported: Vec<&str> = Stdlib::ALL
+        .iter()
+        .filter(|id| !ce::calls::supports(**id))
+        .map(|id| id.name())
+        .collect();
+    assert_eq!(
+        unsupported,
+        [
+            "t",
+            "map",
+            "filter",
+            "elementFromPoint",
+            "elementsFromPoint",
+            "querySelectorAll",
+            "rangeFrame",
+            "sharedFiles"
+        ]
+    );
+    for id in Stdlib::ALL {
+        assert_eq!(ce::calls::handler(id).is_some(), ce::calls::supports(id), "{id:?}");
+    }
+    type H = for<'a, 'b, 'c> fn(&'a mut ce::Frame<'b>, &'c Step) -> Result<(), Trap>;
+    let pairs: [(Stdlib, H); 4] = [
+        (Stdlib::Length, ce::calls::length),
+        (Stdlib::Concat, ce::calls::concat),
+        (Stdlib::Top, ce::calls::top),
+        (Stdlib::EscapeHtml, ce::calls::escape_html),
+    ];
+    for (id, want) in pairs {
+        let got = ce::calls::handler(id).unwrap();
+        assert!(std::ptr::fn_addr_eq(got, want), "{id:?}");
+        for (other, _) in pairs.iter().filter(|(o, _)| *o != id) {
+            assert!(!std::ptr::fn_addr_eq(ce::calls::handler(*other).unwrap(), want));
+        }
+    }
+    // Every opcode has a handler in the reference, so supported_opcode is
+    // true on its whole domain (entries.tsv records why its skip survives).
+    assert!(Opcode::ALL.iter().all(|op| ce::supported_opcode(*op)));
+}
+
+// Round 4, R12 for markers and question arguments: the reference panics in
+// `step.pc + 1` and `n + 1` exactly when the build checks overflow.
+#[test]
+fn audit_overflow_panics() {
+    use ce::QuestionSite as Q;
+    let wire = [3, 40];
+    let mut steps = ce::lower(&wire).unwrap();
+    steps[0].pc = usize::MAX;
+    let p = Plan::default();
+    let marked = field_result(|| {
+        ce::run_marked(&steps, &wire, &p, &mut Host(Value::Unit), &[u32::MAX], |_, _, _, b| {
+            assert!(!b);
+            Ok(None)
+        })
+    });
+    if overflow_checks() {
+        assert_eq!(marked, "<panic>");
+    } else {
+        assert_eq!(marked, "Ok(Option(None))");
+    }
+    let plan = exact_plan::Plan::default();
+    let source = Trap::NonFiniteSourceArgument {
+        pc: None,
+        argument: usize::MAX,
+    };
+    let asked = Trap::Question {
+        site: Q::Argument(usize::MAX),
+        cause: Box::new(source.clone()),
+    };
+    for (name, text) in [
+        ("message", field_result(|| source.message(&plan))),
+        ("request", field_result(|| source.request_message(&plan))),
+        ("question", field_result(|| asked.message(&plan))),
+    ] {
+        assert_eq!(text == "<panic>", overflow_checks(), "{name}: {text}");
+    }
+}
+
+// Round 4, R9 per binding: a derive evaluated at read time enters a child
+// frame whose slot reads check the owner's cut, and leaves it on success.
+struct Nested {
+    p: Plan,
+    region: u16,
+}
+impl Scope for Nested {
+    fn slot(&mut self, _: SlotsId, _: usize) -> Result<Value, Trap> {
+        Ok(Value::Number(7.0))
+    }
+    fn executable(&self, id: u32) -> Option<std::rc::Rc<[Step]>> {
+        let body = self.p.code(self.p.derives[id as usize].body);
+        Some(ce::lower(body).unwrap().into())
+    }
+    fn cut(&self, region: Option<u32>) -> Option<u16> {
+        match region {
+            None => Some(1),
+            Some(5) => Some(self.region),
+            Some(_) => None,
+        }
+    }
+}
+
+#[test]
+fn audit_nested_derive_cut() {
+    let mut p = contract::compile(
+        "component Home:\n  state n = 1\n  derive d = n\n  view:\n    text \"x\"\n",
+    )
+    .unwrap();
+    p.arms.push(exact_plan::ArmsRow {
+        region: exact_plan::RegionsId(5),
+    });
+    let arm = exact_plan::ArmsId(p.arms.len() as u32 - 1);
+    p.slots[0].owner = Some(arm);
+    p.derives[0].unsettled = true;
+    p.derives[0].owner = None;
+    let top = ce::lower(&[exact_plan::Opcode::LoadDerive as u8, 0, 0, 0, 0, 40]).unwrap();
+    let body = ce::lower(p.code(p.derives[0].body)).unwrap();
+    let pc = body[0].pc;
+    for (region, expected) in [
+        (1, Ok(Value::Number(7.0))),
+        (2, Ok(Value::Number(7.0))),
+        (0, Err(Trap::BadScope { pc, depth: 0 })),
+    ] {
+        let plan = p.clone();
+        let mut scope = Nested { p: p.clone(), region };
+        assert_eq!(ce::run(&top, &plan, &mut scope), expected, "region cut {region}");
+        // The same read at the root frame does not check the cut.
+        assert_eq!(ce::run(&body, &plan, &mut scope), Ok(Value::Number(7.0)));
+    }
 }

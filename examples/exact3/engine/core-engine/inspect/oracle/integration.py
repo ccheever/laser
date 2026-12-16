@@ -74,16 +74,58 @@ def harvest(rust,work,run,stage,record):
     from bypass import controls
     controls(tree,work,run,stage)
 
+def outcomes(log,tree,work):
+    """Each test's result by binary and name, and each compile error by place."""
+    rows=[]
+    binary='?'
+    located=True
+    for line in log.splitlines():
+        if line.startswith('warning') or line.startswith('error'): located=True
+        m=re.match(r'\s+Running (\S+)',line) or re.match(r'\s+Doc-tests (\S+)',line)
+        if m: binary=m[1].split('(')[0]
+        m=re.match(r'test (\S+) \.\.\. (ok|FAILED|ignored)',line)
+        if m: rows.append(f'{binary} {m[1]} {m[2]}')
+        m=re.match(r'(error(\[E\d+\])?): (.*)',line)
+        if m and not line.startswith('error: could not compile') and not line.startswith('error: test failed'):
+            rows.append(f'compile {m[1]} {m[3]}')
+            located=False
+        m=re.match(r'\s+--> (\S+)',line)
+        # Only the first location of an error block names the error.
+        if m and not located:
+            located=True
+            place=m[1]
+            for path,short in [(tree,'$TREE'),(work.parent,'$TARGET')]:
+                place=place.replace(str(path.resolve()),short).replace(str(path),short)
+            rows[-1]+=' at '+place
+    return sorted(rows)
+
 def integrated(rust,work,stage):
     tree=work/'tree'
     engine=['exact-core-engine','--features','development']
-    suite(tree,work,stage,'engine',engine)
+    logs={}
+    logs['engine']=suite(tree,work,stage,'engine',engine)
     if stage['engine']['exit']:
         args=engine+['--lib']
         for target in sorted((rust/pkg/'tests').glob('*.rs')):
             if target.stem!='contract': args+=['--test',target.stem]
-        suite(tree,work,stage,'other_targets',args)
-    suite(tree,work,stage,'dependent',['exact-engine-origin-development'])
-    suite(tree,work,stage,'exact_state',['exact-session-verify','--test','exact_state'])
-
-    stage['passed']=all(not r['exit'] and r['passed'] for r in stage.values())
+        logs['other_targets']=suite(tree,work,stage,'other_targets',args)
+    logs['dependent']=suite(tree,work,stage,'dependent',['exact-engine-origin-development'])
+    logs['exact_state']=suite(tree,work,stage,'exact_state',['exact-session-verify','--test','exact_state'])
+    names=list(logs)
+    stage['clean']=all(not stage[n]['exit'] and stage[n]['passed'] for n in names)
+    # A suite that fails is run again on the stock tree. It is accepted only
+    # when the stock crate gives the same outcome for every test and every
+    # compile error; a test K makes fail, or one only K makes pass, refuses.
+    failed=[n for n in names if stage[n]['exit']]
+    if failed:
+        reset(rust,work)
+        stage['stock_compared']={}
+        for n in failed:
+            stock=suite(tree,work,stage,'stock_'+n,stage[n]['command'].split()[5:])
+            mine,theirs=outcomes(logs[n],tree,work),outcomes(stock,tree,work)
+            assert mine and theirs,(n,'no outcomes parsed')
+            stage['stock_compared'][n]=dict(outcomes=len(mine),equal=mine==theirs,
+                only_adapted=sorted(set(mine)-set(theirs))[:20],only_stock=sorted(set(theirs)-set(mine))[:20],
+                stock_failures=[r for r in theirs if not r.endswith(' ok') and not r.endswith(' ignored')])
+    compared=stage.get('stock_compared',{})
+    stage['passed']=all(compared[n]['equal'] if stage[n]['exit'] else stage[n]['passed']>0 for n in names)

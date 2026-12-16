@@ -46,6 +46,17 @@ fn sample(mode: usize) -> (u128, usize) {
     (now.elapsed().as_nanos(), sum)
 }
 mod scaling { include!("harvest/scaling.rs"); }
+// The adapter's read replay, included unchanged so the bench times the
+// same paging and merge the unchanged suites run through.
+mod regions_k { pub use super::ffi; }
+#[allow(dead_code)]
+mod reads {
+    use std::collections::BTreeSet;
+    use super::regions_k;
+    include!(concat!(env!("REGIONS_ADAPTER"), "/reads.rs"));
+    pub fn replay(cells: &mut BTreeSet<usize>, mine: &[u64]) { replay_reads(cells, mine) }
+    pub fn ids(cells: &BTreeSet<usize>) -> Vec<u64> { cell_ids(cells) }
+}
 fn main() {
     println!("round,rust_ns,noise_ns,checked_ns,k_ns,sum");
     for i in 0..17 {
@@ -172,6 +183,21 @@ fn props(k:bool) -> u64 {
     sum
 }
 
+// A child's reads rejoin its caller's set. Shipping Rust swaps the sets
+// and extends; the adapter projects both and merges in K by pages.
+fn merged(k:bool,prior:&std::collections::BTreeSet<usize>,child:&std::collections::BTreeSet<usize>)->u64 {
+    let mut cells=child.clone();
+    if k {
+        let mine=std::mem::replace(&mut cells,prior.clone());
+        reads::replay(&mut cells,&reads::ids(&mine));
+    } else {
+        let mine=std::mem::replace(&mut cells,prior.clone());
+        cells.extend(&mine);
+    }
+    let cells=black_box(cells);
+    cells.iter().map(|&id|id as u64).sum::<u64>()+cells.len() as u64
+}
+
 fn charges(k:bool)->u64 {
     let mut spent=0;
     let mut sum=0;
@@ -201,8 +227,12 @@ fn storage_samples() {
         p.slots.push(SlotsRow{name:StrId(0),ty:TypesId(0),init:Code::default(),
             owner:(i%5!=0).then_some(ArmsId(i*17%128)),late:false,persist:false});
     }
+    let small:(std::collections::BTreeSet<usize>,std::collections::BTreeSet<usize>)=
+        ((0..64).map(|i|i*3).collect(),(0..32).map(|i|i*5).collect());
+    let large:(std::collections::BTreeSet<usize>,std::collections::BTreeSet<usize>)=
+        ((0..100_000).map(|i|i*2).collect(),(0..100_000).map(|i|i*3).collect());
     println!("workload,round,rust_ns,k_ns,checksum");
-    for (name,repeats) in [("schedule",20),("slots",40),("properties",40),("debits",80)] {
+    for (name,repeats) in [("schedule",20),("slots",40),("properties",40),("debits",80),("reads",400),("paged_reads",2)] {
         for i in 0..17 {
             let mut samples=[(0,0);2];
             for j in 0..2 {
@@ -215,6 +245,8 @@ fn storage_samples() {
                         "schedule"=>programs(black_box(&p),k),
                         "slots"=>slots(k),
                         "properties"=>props(k),
+                        "reads"=>merged(k,black_box(&small.0),black_box(&small.1)),
+                        "paged_reads"=>merged(k,black_box(&large.0),black_box(&large.1)),
                         _=>charges(k),
                     };
                     result=result.wrapping_add(black_box(n));

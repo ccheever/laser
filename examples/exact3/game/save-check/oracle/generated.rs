@@ -9,6 +9,8 @@ use exact_game_core::{
     *,
 };
 use exact_game_save_check as stock;
+mod continued;
+use continued::Continued;
 struct Plain;
 impl Game for Plain {
     type Args = u32;
@@ -18,7 +20,30 @@ impl Game for Plain {
     fn setup(_: &mut World, _: &u32) {}
     fn tick(_: &mut World, _: &Input, _: &u32) {}
 }
+fn compare(fs: &[stock::Fixture<'_>]) -> Result<(), String> {
+    let original = stock::check::<Continued>(fs, None);
+    let fixtures: Vec<_> = fs
+        .iter()
+        .map(|f| adapter::Fixture {
+            save: f.save,
+            report: f.report.clone(),
+            drive: f.drive,
+            hash: f.hash,
+        })
+        .collect();
+    let port = adapter::check::<Continued>(&fixtures, None);
+    assert_eq!(
+        port,
+        original,
+        "continued identities {:?}",
+        fs.iter()
+            .map(|f| Sim::identity_of(f.save))
+            .collect::<Vec<_>>()
+    );
+    original
+}
 fn main() {
+    continued::cases(compare);
     let sim = Sim::new::<Plain>(
         5,
         0,
@@ -98,9 +123,30 @@ fn main() {
             None,
         );
         assert_eq!(port, original, "input {i} {raw:02x?}");
+        // Keep a valid version and vary each identity word independently.
+        // Exact matches fall through to ordinary load on a truncated save.
+        let mut header: [u8; 28] = save[..28].try_into().unwrap();
+        header[12..28].copy_from_slice(&bytes[12..28]);
+        if i % 2 == 0 {
+            header[12..20].copy_from_slice(&1u64.to_le_bytes());
+        }
+        if i % 2 == 1 || i % 64 == 0 {
+            header[20..28].copy_from_slice(&1u64.to_le_bytes());
+        }
+        let err = compare(&[stock::Fixture {
+            save: &header,
+            report: LoadReport {
+                records: vec![],
+                fields: vec![],
+            },
+            drive: |_| {},
+            hash,
+        }])
+        .unwrap_err();
+        assert_eq!(err.starts_with("ordinary load refused"), i % 64 == 0);
         accepted += u32::from(h.code == 0);
         count += 1;
     }
     assert!(accepted > 0 && accepted < count);
-    println!("{{\"identity_of\":{count},\"check\":{count}}}");
+    println!("{{\"identity_of\":{count},\"check\":{count},\"check_continued\":{count}}}");
 }

@@ -1,0 +1,168 @@
+from "json.lsrk" import base_quote
+from "radix.lsrk" import base_hex_digit, base_padded
+from "tree_digest.lsrk" import lo_digest
+from "types.lsrk" import LoSpan, LoObservation
+from "unit_catalog.lsrk" import lo_catalog_span, lo_catalog_word
+
+fn lo_trace_span(start, count: u32) -> u64:
+	return lo_catalog_word(LoSpan(start:, count:))
+
+fn lo_trace_fits(s: LoSpan, size: u32) -> bool:
+	return s.start<=size and s.count<=size-s.start
+
+fn lo_trace_equal(a,b: Slice[u8]) -> bool:
+	return a.len==b.len and a.eq_at(0,b)
+
+fn lo_trace_key(name: Slice[u8]) -> u32:
+	if lo_trace_equal(a: name,b: b"id"): return 0
+	if lo_trace_equal(a: name,b: b"command"): return 1
+	if lo_trace_equal(a: name,b: b"build_prepare"): return 2
+	if lo_trace_equal(a: name,b: b"recording"): return 3
+	if lo_trace_equal(a: name,b: b"provisional"): return 4
+	if lo_trace_equal(a: name,b: b"writes"): return 5
+	if lo_trace_equal(a: name,b: b"simctl"): return 6
+	if lo_trace_equal(a: name,b: b"slots"): return 7
+	return 8
+
+fn lo_trace_decimal(edit dst: Slice[u8], at: u32, x: u64) -> u32:
+	facets no_gc, fuel
+	if at>dst.len: return LO_TRACE_NONE
+	let end=base_padded(x:, hex: false, upper: false, width: 0, at:, edit dst:)
+	if end<0: return LO_TRACE_NONE
+	return as_u32(end)
+
+fn lo_trace_json(edit dst: Slice[u8], at: u32, s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if at>dst.len: return LO_TRACE_NONE
+	let n=base_quote(s:,edit dst: dst.tail_mut(at))
+	if n<0: return LO_TRACE_NONE
+	return at+as_u32(n)
+
+// A projection starts with eight LoObservation words. A text ID points
+// to its packed LoSpan. List IDs point to a span of packed text spans.
+fn lo_trace_read(w: Slice[u64]) -> LoObservation:
+	return LoObservation(id: as_u32(w[0]), command: as_u32(w[1]), build_prepare: as_u32(w[2]), recording: as_u32(w[3]), provisional: as_u32(w[4]), writes: as_u32(w[5]), simctl: as_u32(w[6]), slots: as_u32(w[7]))
+
+fn lo_trace_string(w: Slice[u64], text: Slice[u8], index: u32, edit dst: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	if index>=w.len: return LO_TRACE_NONE
+	let s=lo_catalog_span(w[index])
+	if not lo_trace_fits(s:, size: text.len): return LO_TRACE_NONE
+	return lo_trace_json(edit dst:, at:, s: text.tail(s.start).take(s.count))
+
+fn lo_trace_list(w: Slice[u64], text: Slice[u8], index: u32, pretty: bool, edit dst: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	if index>=w.len: return LO_TRACE_NONE
+	let s=lo_catalog_span(w[index])
+	if not lo_trace_fits(s:, size: w.len): return LO_TRACE_NONE
+	var p=lo_trace_byte(edit dst:,at:,c: 91)
+	for i in 0..<s.count:
+		if i!=0: p=lo_trace_byte(edit dst:,at: p,c: 44)
+		if pretty: p=lo_trace_put(edit dst:, at: p, data: b"\n      ")
+		p=lo_trace_string(w:,text:,index: s.start+i,edit dst:,at: p)
+		if p==LO_TRACE_NONE: return p
+	if pretty and s.count!=0: p=lo_trace_put(edit dst:, at: p, data: b"\n    ")
+	return lo_trace_byte(edit dst:,at: p,c: 93)
+
+fn lo_trace_option(w: Slice[u64], text: Slice[u8], index, kind: u32, edit dst: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	if index==LO_TRACE_NONE: return lo_trace_put(edit dst:,at:,data: b"null")
+	if index>=w.len: return LO_TRACE_NONE
+	if kind==2: return lo_trace_string(w:,text:,index:,edit dst:,at:)
+	if kind==6: return lo_trace_list(w:,text:,index:,pretty: false,edit dst:,at:)
+	return lo_trace_decimal(edit dst:,at:,x: w[index])
+
+@export_abi
+pub fn lo_trace_recording(w: Slice[u64], text: Slice[u8], edit scratch: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if w.len<8 or dst.len<64: return 0
+	for j in 0..<8:
+		if w[j]>0xffffffff: return 0
+	let row=lo_trace_read(w)
+	if row.provisional>1: return 0
+	var p=lo_trace_put(edit dst: scratch,at: 8,data: b"[[")
+	p=lo_trace_string(w:,text:,index: row.command,edit dst: scratch,at: p)
+	p=lo_trace_byte(edit dst: scratch,at: p,c: 44)
+	p=lo_trace_option(w:,text:,index: row.build_prepare,kind: 2,edit dst: scratch,at: p)
+	p=lo_trace_put(edit dst: scratch,at: p,data: b"],")
+	p=lo_trace_list(w:,text:,index: row.writes,pretty: false,edit dst: scratch,at: p)
+	p=lo_trace_byte(edit dst: scratch,at: p,c: 44)
+	p=lo_trace_option(w:,text:,index: row.simctl,kind: 6,edit dst: scratch,at: p)
+	p=lo_trace_byte(edit dst: scratch,at: p,c: 44)
+	p=lo_trace_option(w:,text:,index: row.slots,kind: 7,edit dst: scratch,at: p)
+	p=lo_trace_byte(edit dst: scratch,at: p,c: 93)
+	if p==LO_TRACE_NONE: return 0
+	var part:FixedArray[u64,1]=fixed_new()
+	part[0]=lo_trace_span(start:8,count:p-8)
+	var message:Arena[u8]=arena_new(0)
+	for i in 0..<p:
+		if not message.push(0): return 0
+	if lo_digest(parts:part.as_slice(),text:scratch.take(p),edit scratch:message.as_mut_slice(),edit hex:dst)!=as_u64(p): return 0
+	return 64
+
+@export_abi
+pub fn lo_trace_pretty(w: Slice[u64], text: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if w.len<8: return LO_TRACE_NONE
+	for i in 0..<8:
+		if w[i]>0xffffffff: return LO_TRACE_NONE
+	if w[4]>1 or w[3]>=as_u64(w.len): return LO_TRACE_NONE
+	var p=lo_trace_put(edit dst:,at:0,data:b"  {")
+	for i in 0..<8:
+		let k=as_u32(w[i])
+		if (i==2 or i==6 or i==7) and k==LO_TRACE_NONE: continue
+		if i==4 and k==0: continue
+		if i==3 and as_u32(w[k])==0: continue
+		if i!=0: p=lo_trace_byte(edit dst:,at:p,c:44)
+		p=lo_trace_put(edit dst:,at:p,data:b"\n    \"")
+		p=lo_trace_field(edit dst:,at:p,key:i)
+		p=lo_trace_put(edit dst:,at:p,data:b"\": ")
+		if i<4:
+			p=lo_trace_string(w:,text:,index:k,edit dst:,at:p)
+		else if i==4:
+			p=lo_trace_put(edit dst:,at:p,data:b"true")
+		else if i<7:
+			p=lo_trace_list(w:,text:,index:k,pretty:true,edit dst:,at:p)
+		else:
+			if k>=w.len: return LO_TRACE_NONE
+			p=lo_trace_decimal(edit dst:,at:p,x:w[k])
+	return lo_trace_put(edit dst:,at:p,data:b"\n  }")
+
+fn lo_trace_identity(text:Slice[u8], command,prepare:LoSpan, other:Slice[u8], check,build:LoSpan) -> bool:
+	facets no_gc
+	if command.count!=check.count or prepare.count!=build.count: return false
+	if not lo_trace_fits(s: command,size:text.len) or not lo_trace_fits(s:check,size:other.len): return false
+	if not text.eq_at(command.start,other.tail(check.start).take(check.count)): return false
+	if prepare.count==0xffffffff: return prepare.start==0xffffffff and build.start==0xffffffff
+	if not lo_trace_fits(s:prepare,size:text.len) or not lo_trace_fits(s:build,size:other.len): return false
+	return text.eq_at(prepare.start,other.tail(build.start).take(build.count))
+
+fn lo_trace_optional(w:Slice[u64], index:u32) -> LoSpan:
+	if index==LO_TRACE_NONE: return LoSpan(start:LO_TRACE_NONE,count:LO_TRACE_NONE)
+	return lo_catalog_span(w[index])
+
+@export_abi
+pub fn lo_trace_recorded_for(w:Slice[u64], text:Slice[u8], other:Slice[u8], check,build:u64, edit scratch:Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if w.len<8 or w[1]>=as_u64(w.len) or w[3]>=as_u64(w.len): return 2
+	if w[2]!=0xffffffff and w[2]>=as_u64(w.len): return 2
+	let row=lo_trace_read(w)
+	let id=lo_trace_identity(text:,command:lo_catalog_span(w[row.command]),prepare:lo_trace_optional(w:,index:row.build_prepare),other:,check:lo_catalog_span(check),build:lo_catalog_span(build))
+	if not id: return 0
+	var hash:FixedArray[u8,64]=fixed_new()
+	if lo_trace_recording(w:,text:,edit scratch:,edit dst:hash.as_mut_slice())!=64: return 2
+	let sig=lo_catalog_span(w[row.recording])
+	if sig.count!=64 or not lo_trace_fits(s:sig,size:text.len): return 0
+	if text.eq_at(sig.start,hash.as_slice()): return 1
+	return 0
+
+// Separator before row i, or the closing delimiter at i == count.
+// File output includes a trailing newline even for an empty table.
+@export_abi
+pub fn lo_trace_frame(i,count:u32, edit dst:Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if i>count: return LO_TRACE_NONE
+	if count==0: return lo_trace_put(edit dst:,at:0,data:b"[]\n")
+	if i==count: return lo_trace_put(edit dst:,at:0,data:b"\n]\n")
+	if i==0: return lo_trace_put(edit dst:,at:0,data:b"[\n")
+	return lo_trace_put(edit dst:,at:0,data:b",\n")
