@@ -25,7 +25,7 @@ Names.events and trace	storage	store/file-host/powercut/guest.rs,store/file-host
 Volume.pending	storage	store/file-host/src/native/segments.rs,store/file-host/src/native/volume.rs,store/file-host/src/native/witness.rs	2089	published
 open_next_when admission	callback	store/file-host/src/lib.rs,store/file-host/src/native/mod.rs	2016	published
 Resolution	object	store/file-host/src/native/heads.rs,store/file-host/src/native/open.rs,store/file-host/src/native/volume.rs	1940	published
-Volume.opening	callback	store/file-host/src/native/handles.rs,store/file-host/src/native/retire.rs,store/file-host/src/native/volume.rs	1870	open
+Volume.opening	callback	store/file-host/src/native/handles.rs,store/file-host/src/native/retire.rs,store/file-host/src/native/volume.rs	1870	published
 Medium	object	store/file-host/src/native/mod.rs,store/file-host/src/native/names.rs	1650	open
 publication pending and seen paths	storage	store/file-host/src/native/mod.rs,store/file-host/src/native/publication.rs	1397	open
 Seg.image and repair	payload	store/file-host/src/native/log.rs,store/file-host/src/native/open.rs,store/file-host/src/native/segments.rs	1374	open

@@ -229,6 +229,7 @@ keep their coverage status until their adapters invoke the shared owners.
 | `src/native/handles.rs`, `src/native/retire.rs` | [`shared/work_counts.lsrk`](shared/work_counts.lsrk) | Use work_start to initialize the eight Work.by rows. Save an fh_tally result with work_put and consume it with work_take. |
 | `src/native/handles.rs` | [`shared/use_order.lsrk`](shared/use_order.lsrk) | Use use_place and use_forget for Handles.open in increasing use order. Pass the call boundary to use_victim during each close pass. |
 | `src/native/handles.rs` | [`shared/descriptor_owner.lsrk`](shared/descriptor_owner.lsrk) | Use descriptor_close to detach a file and retain its device and inode. Use descriptor_install to validate a reopened descriptor before transferring ownership. |
+| `src/native/handles.rs`, `src/native/retire.rs` | [`shared/opening.lsrk`](shared/opening.lsrk) | Use opening_new and opening_request to preserve the selected operation. Call opening_result after each attempt and run descriptor relief only when requested. |
 
 ### log
 
@@ -300,6 +301,7 @@ keep their coverage status until their adapters invoke the shared owners.
 | `src/native/volume.rs` | [`shared/manifests.lsrk`](shared/manifests.lsrk) | Use manifest_write to stage an immutable byte range and manifest_read to copy it back. Use manifest_show to replace both visible slots with one generation. |
 | `src/native/volume.rs` | [`shared/pending.lsrk`](shared/pending.lsrk) | Use pending_insert, pending_find and pending_remove for file numbers waiting for their first write. Keep the set ordered independently of the file table. |
 | `src/native/volume.rs` | [`shared/resolution.lsrk`](shared/resolution.lsrk) | Use resolve_class to capture the two indices and layout. Use resolve_take to borrow them during publication and resolve_complete to restore the class on failure. |
+| `src/native/volume.rs` | [`shared/opening.lsrk`](shared/opening.lsrk) | Use opening_new and opening_request to preserve the selected operation. Call opening_result after each attempt and run descriptor relief only when requested. |
 
 ### native
 
