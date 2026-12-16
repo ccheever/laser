@@ -15,6 +15,12 @@ lib.write_text(adapter+"""
 #[doc(hidden)]
 pub mod views_word;
 #[allow(unsafe_code, unused_imports, dead_code)]
+mod reading {
+    #[link(name = "reading", kind = "static")]
+    extern "C" {}
+    include!(concat!(env!("TMPDIR"), "/reading-tracked.rs"));
+}
+#[allow(unsafe_code, unused_imports, dead_code)]
 mod pending {
     #[link(name = "pending", kind = "static")]
     extern "C" {}
@@ -70,10 +76,18 @@ def sub(text,a,b):
 (src/'views_word.rs').write_text((here/'token.rs').read_text())
 with (src/'looks.rs').open('a') as f:
     f.write('\n'+(here/'layer.rs').read_text())
+    f.write('\n'+(here/'reading.rs').read_text())
     f.write("\n"+(here/"difference.rs").read_text())
 looks=src/'looks.rs'
 s=method(looks.read_text(),'pub fn ordered_ordinal(', 'ordinal.rs')
-looks.write_text(s)
+s=sub(s,"#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]\npub enum Owner","#[derive(Clone, Debug)]\npub enum Owner")
+s=sub(s,"key: Rc<[u8]>,","key: ViewsKey,")
+s=s.replace("key: Rc::from([]),","key: ViewsKey::from(&[][..]),")
+looks.write_text(s+"\n"+(here/"pieces.rs").read_text())
+scopes=src/"present/scopes.rs"
+s=sub(scopes.read_text(),"key: self.writer.as_bytes().into(),","key: crate::looks::ViewsKey::capture(scope,self.writer.as_bytes()),")
+s=sub(s,"&**key == self.writer.as_bytes()","*key == crate::looks::ViewsKey::capture(scope,self.writer.as_bytes())")
+scopes.write_text(s)
 with (src/'sim.rs').open('a') as f:
     f.write("""
 impl Sim {
@@ -142,9 +156,28 @@ for dim,a,b in [('width','left','right'),('height','top','bottom')]:
 # A generated K record holds all three clocks and the pending cut.
 s=sub(s,'    published: Option<Tick>,\n    configured: Option<Tick>,','''    clock: crate::kv::GcViewsTimeline,
     key: crate::kv::GcViewsKey,
-    key_anchor: Option<AnchorRevision>,''')
+    slot: ViewsSlot,
+    key_anchor: crate::kv::GcAnchorRevision,''')
 s=sub(s,'    moving: bool,\n    tick: Option<Tick>,\n    lifetime: Option<Lifetime>,\n    cut: bool,','    lifetime: Option<Lifetime>,')
 s=sub(s,'type ReframeKey = (Size, Rect, f32, Revision, Settings, Option<AnchorRevision>);','')
+s=replace(s,'#[derive(Clone)]\nstruct AnchorRevision(', 'trait RigSlot:', (here/'slot.rs').read_text()+'\n')
+s=sub(s,'anchor_revision: Option<AnchorRevision>,','anchor_revision: crate::kv::GcAnchorRevision,')
+s=sub(s,'            rig.cut();',"""            if self.kept.slot.0.kind==0 {
+                rig.cut();
+            } else {
+                let slot=&mut self.kept.slot.0;
+                assert!(crate::kv::gc_rigslot_cut(slot).unwrap());
+                let (_,position,_)=crate::views_word::closed::project(rig.any()).unwrap();
+                *position=f32::from_bits(slot.position);
+            }""")
+s=sub(s,'        self.view.kept.rig = None;', '        self.view.kept.slot=ViewsSlot::default();\n        self.view.kept.rig = None;')
+s=sub(s,'        kept.rig.as_mut().unwrap().any().downcast_mut().unwrap()',"""        let raw=kept.rig.as_mut().unwrap().any();
+        if let Some((kind,_,_))=crate::views_word::closed::project(raw) {
+            assert!(crate::kv::gc_rigslot_install(&mut kept.slot.0,kind).unwrap());
+        } else if kept.slot.0.kind!=0 {
+            kept.slot=ViewsSlot::default();
+        }
+        raw.downcast_mut().unwrap()""")
 s=sub(s,'    fn reframe_key(&mut self) -> &mut Option<ReframeKey>;','')
 s=sub(s,'struct StoredRig<T>(T, Option<ReframeKey>);','struct StoredRig<T>(T);')
 s=replace(s,'    fn reframe_key(&mut self)', '    fn any(&mut self)', '')
@@ -155,7 +188,7 @@ s=sub(s,'impl KeptView {','''impl KeptView {
             self.before=None;
         }
         self.shot=None;
-        self.key_anchor=None;
+        self.key_anchor=Default::default();
     }
 ''')
 s=replace(s,'        if !unchecked {\n            if kept.id', '        #[cfg(all(test, debug_assertions))]\n        if self.fault == Some(tests::Fault::UnstampedPutBack)', '''
@@ -186,6 +219,8 @@ s=sub(s,'self.kept.moving\n','self.kept.clock.moving\n')
 s=sub(s,'self.kept.configured.is_some()', 'self.kept.clock.configured')
 s=s.replace('kept.configured = None;', 'kept.clock.configured = false;')
 s=sub(s,'self.kept.tick = None;', 'self.kept.clock.stepped = false;')
+s=sub(s,"        self.kept = kept;", "        self.reading=None;\n        self.kept = kept;")
+s=sub(s,"        self.kept.lifetime = Some(sim.lifetime().clone());","        self.reading=None;\n        self.kept.lifetime = Some(sim.lifetime().clone());")
 s=sub(s,'if self.kept.lifetime.as_ref() == Some(sim.lifetime()) && !stale {','''let action=crate::kv::gc_views_attachment(self.kept.lifetime.as_ref()==Some(sim.lifetime()),stale,ready).unwrap();
         if action!=2 {''')
 s=sub(s,'return !ready;','return action==1;')
@@ -230,8 +265,8 @@ s=sub(s,'kept.tick = None;\n            kept.shot = None;', 'kept.forget_project
 s=sub(s,'self.view.kept.tick = None;\n        self.view.kept.shot = None;', 'self.view.kept.forget_projection(false);')
 s=sub(s,"self.ordered.wrapping_add(1)","crate::kv::gc_views_ordinal(self.ordered).unwrap()")
 s=sub(s,"std::mem::replace(&mut self.unfinished, true) && !keeps","crate::kv::gc_views_recover(std::mem::replace(&mut self.unfinished,true),keeps).unwrap()")
-s=sub(s,'    looks: Looks,','    looks: Looks,\n    layer: Option<crate::layer::host::Session>,\n    scene: Option<crate::scene::host::Session>,\n    codec: Option<crate::looks::ViewsScalar>,')
-s=sub(s,'            self.rows.clear();','            self.rows.clear();\n            self.layer=None;')
+s=sub(s,'    looks: Looks,','    looks: Looks,\n    reading: Option<crate::reading::host::Session>,\n    layer: Option<crate::layer::host::Session>,\n    scene: Option<crate::scene::host::Session>,\n    codec: Option<crate::looks::ViewsScalar>,')
+s=sub(s,'            self.rows.clear();','            self.rows.clear();\n            self.layer=None; self.reading=None;')
 s=replace(s,'        let mut delta = Delta::default();','\n    }\n}', '''
         self.looks.begin(Vec::new());
         let layer=self.layer.get_or_insert_with(|| {
@@ -239,7 +274,14 @@ s=replace(s,'        let mut delta = Delta::default();','\n    }\n}', '''
             layer.create(0).unwrap();
             layer
         });
-        let (keys,report)=self.looks.views_replace(layer,self.codec.as_ref(),&self.rows,run.rows);
+        let (keys,report,births)=self.looks.views_replace(layer,self.codec.as_ref(),&self.rows,run.rows);
+        let session=self.reading.get_or_insert_with(|| {
+            let mut session=crate::reading::host::Session::new(1).unwrap();
+            session.create(0).unwrap();
+            session
+        });
+        self.looks.views_read(session,self.id.0,self.kept.clock.configuration,
+            &mut self.kept.camera,&mut self.kept.before,self.codec.as_ref(),births);
         self.rows=keys;
         self.unfinished=false;
         report''')
