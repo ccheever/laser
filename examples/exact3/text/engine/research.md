@@ -2010,3 +2010,25 @@ added 6,274 bytes and cost 3.85% more with bounds of +3.11% to
 The eager path took 28.19% less time on those cases, with bounds
 of −29.95% to −26.57%. Neither path reaches the Rust baseline.
 The [previous profile](six-owners-cow-profile.json) remains separate.
+
+### Return coverage with the new producers
+
+The [first combined run](BLOCKERS.md#integration-at-6af607bf61) on
+this graph passed both 99-test suites and missed two native returns.
+A [supplemental test](oracle/call_probe.rs) now covers an edit across
+a full page boundary. In particular, after popping row 256, the tail
+is empty, so last returns None even with a full earlier page. The
+next pop uses that earlier page. Both implementations agreed.
+
+The [initial negative run](BLOCKERS.md#cancellation-in-drop) took
+240.74 seconds and stopped at a cancellation. Session and shape
+destructors discard the result on purpose. The [repeat](oracle/skip.py)
+took 93.60 seconds in separate scratch. The normal suites and
+supplementary Rust cases rejected 160 dispatch omissions. Both
+destructors returned safely with their respective skip marker.
+Two independent [cancellation tests](oracle/cancel_probe.rs) then
+caught the missing state transitions, bringing the total to 162.
+The tests also detected seven wrong answers and 15 omissions in
+individual Unicode cases. Keep the state tests separate from the
+count of unmodified Rust tests. A passing destructor by itself
+does not demonstrate that the job was cancelled.

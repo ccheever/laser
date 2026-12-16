@@ -1057,3 +1057,23 @@ an empty list, edits the final and preceding pages, empties the tail
 and then pops from the earlier page. A direct rerun on the stock and
 linked workspaces observed all 162 required entries, preserved all
 325 compared values and passed both additional Itemize tests.
+
+## Cancellation in Drop
+
+The separate negative run first reported this output.
+
+```text
+te_itemize_cancel 0
+test itemize::fallback_tests::a_one_byte_fallback_window_accepts_ascii ... ok
+RuntimeError: undetected early return at te_itemize_cancel in itemize::fallback_tests::a_one_byte_fallback_window_accepts_ascii
+```
+
+The two [session](itemize/oracle/adapter/runs.rs) and
+[shape](itemize/oracle/adapter/isolated.rs) destructors intentionally
+ignore the cancellation result. Neither may panic during unwinding.
+The negative harness now verifies the skip marker and normal return
+from the corresponding Rust case. Independently, [two state tests](oracle/cancel_probe.rs)
+require a stage change, cleared output and rejection of a second
+cancellation without further changes. Both tests passed with the
+native bindings and failed individually on a skipped call. These
+state tests are separate from the unmodified Rust suites.
