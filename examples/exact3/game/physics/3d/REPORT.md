@@ -980,3 +980,19 @@ The first Broad overlap sweep stopped at `pair_skip` with
 Advancing the cursor twice could skip the end of a retained list.
 The replay now compares progress with the number of delivered pairs
 and rejects a cursor past the end. The timeout earned no credit.
+
+## Shared span and map sweeps
+
+Shape spans rejected 89 of 94 edits in the automatic sweep. The
+new lookup at ordinal four in a four-entry table refused both
+remaining guard changes in separate Wasm runs (`1 !== 0`).
+Three equivalent range checks are in shared/mutation-survivors.tsv.
+The new direct check passed on three arms and Wasm. Each target
+approved 24 sites with seven residuals.
+
+The automatic map sweeps timed out after 600 seconds at ledger
+line 50 and adjacent line 63. I also stopped two zero-increment
+Wasm loops at ledger line 123 and adjacent line 33 after more
+than 120 seconds. The sweep driver reported these two as refused.
+I count all four as timeouts. The initial summary writer stopped on
+the timeout records with `AssertionError`.

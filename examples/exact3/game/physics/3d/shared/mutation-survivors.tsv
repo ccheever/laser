@@ -14,3 +14,6 @@ shared/tree_nodes.lsrk	18	<=	<	node start	The second conjunct requires eleven av
 shared/tree_hits.lsrk	11	<	<=	moved predecessor	The first disjunct always skips the identical id before inspecting the moved predecessor.
 shared/tree_hits.lsrk	22	false	true	collect moved	p3_hit_collect uses only other, slot and the destination. The moved indicator only affects the relist sink.
 shared/tree_hits.lsrk	22	0	1	collect id	p3_hit_collect emits other, independent of the query id, which only the relist sink reads.
+shared/shape_spans.lsrk	17	>	>=	row.start>total	A row starting at total cannot fit a positive length. The adjacent length checks already refuse it.
+shared/shape_spans.lsrk	22	>	>=	previous range overflow	An end of 0xffffffff would require the next positive length row to start there and end outside total.
+shared/shape_spans.lsrk	22	0xffffffff	0xfffffffe	previous range overflow	Every previously admitted row has a positive length so its start is at most 0xfffffffe. The only changed end, 0xffffffff, cannot be followed by another nonempty row.
