@@ -131,7 +131,7 @@ if not bench:
     count = vectors.count('pub fn test_')
     assert count>0
     report['source_sha256'] = sha(body)
-    two = report['rung2'] = dict(vectors=(oracle/'vectors.txt').read_text().count('pub fn test_'),sha256=sha(vectors),commands=[],refused=[])
+    two = report['rung2'] = dict(vectors=(oracle/'vectors.txt').read_text().count('pub fn test_'),sha256=sha(vectors),commands=[],refused=[],refused_sha256=[],failed_tests=[])
     two['supplemental'] = count - two['vectors']
     commands = two['commands']
     test = d/'replay.lsrk'
@@ -147,8 +147,11 @@ if not bench:
             assert old in body,old
             m=d/'mutant.lsrk'
             m.write_text(body.replace(old,new,1)+'\n'+vectors)
-            run(laser,'test',m,'--json',mutant=True)
+            result=json.loads(run(laser,'test',m,'--json',mutant=True))
             two['refused'].append(line)
+            two['refused_sha256'].append(hashlib.sha256(m.read_bytes()).hexdigest())
+            two['failed_tests'].append([t['name'] for t in result['entries'][0]['tests']
+                                        if t['status']=='failed'])
         assert two['refused']
     one = report['rung1'] = dict(commands=[])
     commands = one['commands']
@@ -173,15 +176,52 @@ def differential():
     # Only the comparison harness varies the loan size to force rollover.
     adapter=adapter.replace("    page_words: u32,", "    pub(super) page_words: u32,")
     (mod/'mod.rs').write_text(adapter.replace('fn from_bytes(', 'pub(super) fn from_bytes('))
-    shutil.copyfile(d/'port.rs',mod/'k.rs')
+    instrumented = watch((d/'port.rs').read_text(), sampled=True)
+    (mod/'k.rs').write_text(instrumented)
+    shutil.copyfile(oracle/'sample.rs',dest/'sample.rs')
     src = oracle/'differential.rs'
     shutil.copyfile(src,dest/(stem+'.rs'))
-    cargo('rustc','--release','-p',pkg,'--example',stem,'--','-Lnative='+str(d),'-lstatic=port')
-    out = run(target/'release/examples'/stem,'7315309')
+    compile_args = ('rustc','--release','-p',pkg,'--example',stem,'--','-Lnative='+str(d),'-lstatic=port')
+    exe = target/'release/examples'/stem
+    # Negative control in a temporary adapter. Require the named missed
+    # call, never a build failure, wrong ordinary answer or unrelated panic.
+    path = mod/'mod.rs'
+    clean = path.read_text()
+    start = clean.index('{', clean.index('pub fn dispatch_open_url')) + 1
+    fault = clean[:start] + """
+    if url.len() > 8 {
+        use exact_builtins_parity as r;
+        return r::dispatch_open_url(url, schemes, host).map_err(|e| match e {
+            r::OpenUrlError::InvalidUrl(s) => OpenUrlError::InvalidUrl(s),
+            r::OpenUrlError::SchemeNotGranted(s) => OpenUrlError::SchemeNotGranted(s),
+            r::OpenUrlError::NoHandler(s) => OpenUrlError::NoHandler(s),
+        });
+    }""" + clean[start:]
+    try:
+        path.write_text(fault)
+        cargo(*compile_args)
+        commands.append('$CARGO_TARGET_DIR/release/examples/'+stem+' 7315309 (partial Rust fallback)')
+        result = subprocess.run([exe,'7315309'],cwd=d,capture_output=True,text=True)
+        reason = 'missing K call bi_scheme in open'
+        assert result.returncode != 0 and reason in result.stderr, result.stderr[-2000:]
+        print('Refused generated fallback:',reason,flush=True)
+    finally:
+        path.write_text(clean)
+    cargo(*compile_args)
+    out = run(exe,'7315309')
     print(out,flush=True)
-    counts = {label:int(n) for label,n in map(str.split,out.splitlines())}
+    counts, sampled = {}, {}
+    for line in out.splitlines():
+        label, n = line.removeprefix('watch ').split()
+        table = sampled if line.startswith('watch ') else counts
+        assert label not in table
+        table[label] = int(n)
+    assert set(sampled)==set(counts) and min(sampled.values())>0
     assert set(counts)==set('open share wake backend payload'.split()) and min(counts.values())>=1_000_000
-    return dict(seed=7315309,counts=counts,sha256=sha(src.read_text()))
+    return dict(seed=7315309,counts=counts,sha256=sha(src.read_text()),
+                generated_dependencies=sampled, sample_sha256=sha((oracle/'sample.rs').read_text()),
+                fallback_refused=dict(reason=reason,sha256=sha(fault)),
+                bindings_sha256=binding_digest(instrumented))
 
 
 # Only the test build changes a successful ABI return. The public
@@ -206,18 +246,36 @@ changes = {
 }
 
 
-def watch(bindings):
+sample_changes = {
+    'bi_active': 'out_ret = !out_ret;',
+    'bi_parse_backend': 'out_ret = (out_ret + 1) % 5;',
+    'bi_share': 'out_ret = if out_ret == 0 { 1 } else { 0 };',
+    'bi_scheme': 'out_ret = if out_ret == 1 { 2 } else { 1 };',
+    'bi_transfer': 'out_ret = 4;',
+}
+
+
+def binding_digest(text):
+    # The generator records the absolute path in its command comment.
+    return sha(text.replace(str(src), '$SOURCE'))
+
+
+def watch(bindings, sampled=False):
+    edits = sample_changes if sampled else changes
     result=[]
     patched=set()
     for line in bindings.splitlines(True):
         if line.startswith('pub fn '):
             entry=line.split('(')[0].split()[-1]
         result.append(line)
-        if line.strip()=='LaserError::from_status(st)?;' and entry in changes:
+        if line.strip()=='LaserError::from_status(st)?;' and entry in edits:
             patched.add(entry)
+            if sampled:
+                result.append(f'    if crate::sample::hit("{entry}") {{ {edits[entry]} }}\n')
+                continue
             result.append(f'    #[cfg(test)] if crate::calls::hit("{entry}") '
                           f'{{ {changes[entry]} }}\n')
-    assert patched==set(changes)
+    assert patched==set(edits)
     return ''.join(result)
 
 
@@ -302,7 +360,8 @@ def integrate():
         assert failed==passed, result
         print('Rust bypasses refused and changed K answers observed',len(passed),flush=True)
         info['result_dependencies']=passed
-        info['instrumented_sha256']=sha(k.read_text())
+        info['instrumented_raw_sha256']=sha(k.read_text())
+        info['instrumented_sha256']=binding_digest(k.read_text())
         info['k_calls']=passed
     finally:
         (source/'calls.rs').unlink(missing_ok=True)

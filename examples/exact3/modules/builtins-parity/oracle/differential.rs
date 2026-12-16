@@ -1,5 +1,6 @@
 // Run in the registry, which depends on the original crate and serde_json.
 mod audit_port;
+mod sample;
 use audit_port as k;
 use exact_builtins_parity as r;
 use serde_json::{from_slice, to_vec};
@@ -61,11 +62,10 @@ fn main() {
                 Err(i.to_string())
             }
         };
-        assert_eq!(
-            format!("{:?}", r::dispatch_open_url(&url, &grants, host)),
-            format!("{:?}", k::dispatch_open_url(&url, &grants, host)),
-            "{i} {url:?}"
-        );
+        let open = || format!("{:?}", k::dispatch_open_url(&url, &grants, host));
+        let expected = format!("{:?}", r::dispatch_open_url(&url, &grants, host));
+        assert_eq!(expected, open(), "{i} {url:?}");
+        sample::probe(i, "open", "bi_scheme", &expected, open);
         macro_rules! share {
             ($m:ident) => {
                 format!(
@@ -79,7 +79,9 @@ fn main() {
                 )
             };
         }
-        assert_eq!(share!(r), share!(k), "{i} {x}");
+        let expected = share!(r);
+        assert_eq!(expected, share!(k), "{i} {x}");
+        sample::probe(i, "share", "bi_share", &expected, || share!(k));
         if i < 50000 || (i >= 100000 && x & 3 < 2) {
             let t = a.acquire();
             assert_eq!(t, b.acquire(), "{i}");
@@ -103,6 +105,9 @@ fn main() {
             paged.is_os_lock_active(),
             "{i} paged"
         );
+        sample::probe(i, "wake", "bi_active", &a.is_os_lock_active(), || {
+            b.is_os_lock_active()
+        });
         let label = [
             "apple-idle-timer",
             "android-keep-screen-on",
@@ -129,7 +134,11 @@ fn main() {
                     .map_err(|e| e.to_string())
             };
         }
-        assert_eq!(backend!(r), backend!(k), "{i} {tag:?}");
+        let expected = backend!(r);
+        assert_eq!(expected, backend!(k), "{i} {tag:?}");
+        if expected.is_ok() {
+            sample::probe(i, "backend", "bi_parse_backend", &expected, || backend!(k));
+        }
         let v = x & 255;
         let mut wire = match (x >> 12) % 10 {
             0 => format!(r#"["{i}",null,"a\n",[0,{v}]]"#),
@@ -157,13 +166,18 @@ fn main() {
                     .map_err(|e| e.to_string())
             };
         }
-        assert_eq!(structured!(r), structured!(k), "{i} {wire:?}");
+        let expected = structured!(r);
+        assert_eq!(expected, structured!(k), "{i} {wire:?}");
+        if expected.is_ok() {
+            sample::probe(i, "payload", "bi_transfer", &expected, || structured!(k));
+        }
         let exp = from_slice::<r::SharePayload>(&wire)
             .ok()
             .map(|p| to_vec(&p).unwrap());
         assert_eq!(exp, payload(&wire), "{i} {wire:?}");
         count += 1;
     }
+    sample::report();
     for label in ["open", "share", "wake", "backend", "payload"] {
         println!("{label} {count}")
     }
