@@ -1638,3 +1638,33 @@ The shortened loan in the existing adapter remains supported. The
 nine K provider cases passed optimized native, ASan/UBSan, Pilot and
 Wasm with 251 of 474 Wasm sites approved. The combined check runs
 these cases using oracle/ce_providers.py.
+
+## Core-route update at 9103dc16d5
+
+The upstream declaration prefix now includes location/index,
+location/input and location/hooks. The prefix also selects
+vendor/base/007/text. Its bytes match our existing 006 text provider.
+oracle/ce_providers.py selects that provider once for the standalone
+replay and reuses the already staged definition in the production
+and URL archives. The updated core types depend on the stamp records
+in core/shared/journal.lsrk. The lead copies those owner files intact.
+
+[The isolated URL check](shared/urls-evidence.json) ran stock.artifacts
+and urls.test with seed 0x71d89b55. A million candidates matched the
+pinned core-route answer, including every refusal reason, detail and
+fix. There were 53,659 accepted URLs and 946,341 refusals. The same
+inputs reached all six admission outcomes. Both targets had 2,513
+Lean approvals and 455 residual checks. The 33 tests passed on all
+three arms and Wasm. All three fixed substitutions failed.
+
+## Journal handoff at 9103dc16d5
+
+The origin adapter implements DerefMut for a contiguous API payload
+loan. A function accepting &mut Vec<Turn> can silently bypass the
+handle update when passed &mut OriginTurns. The data installer copies
+the state recording function before origin changes its parameter.
+Three callback and timer tests failed on the next append with handle
+zero. In the combined adapter the copied function also accepts
+&mut OriginTurns. This preserves the journal's live prefix across
+ordinary and timed writes. The clock driver separately indexes the
+new suffix. The dependent passed all 41 tests after the change.

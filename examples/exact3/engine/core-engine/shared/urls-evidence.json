@@ -1,0 +1,113 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "passed": true,
+  "rungs": {
+    "1": {
+      "urls": {
+        "commands": [
+          "laser verify urls.lsrk --lean --target=native64 --json",
+          "laser build urls.lsrk --lean --target=native64 --release --emit-abi abi --static-lib abi/liburls.a",
+          "laser verify urls.lsrk --lean --target=wasm32 --json",
+          "laser build urls.lsrk --lean --target=wasm32 --release -o urls.wasm"
+        ],
+        "native64": {
+          "approved": 2513,
+          "residual": 455
+        },
+        "wasm32": {
+          "approved": 2513,
+          "residual": 455
+        }
+      }
+    },
+    "2": {
+      "urls": {
+        "commands": [
+          "laser test urls_test.lsrk",
+          "repeat for each source mutation",
+          "laser build urls_test.lsrk --lean --target=wasm32 --release -o urls_test.wasm",
+          "node oracle/wasm_test.js urls_test.wasm",
+          "rustc -O --cfg generated oracle/urls.rs against stock artifacts and liburls.a then urls"
+        ],
+        "tests": 33,
+        "arms": [
+          "Native -O3",
+          "forced ASan/UBSan",
+          "Pilot"
+        ],
+        "refused": [
+          "strict URL",
+          "fragment",
+          "path selection"
+        ],
+        "wasm_tests": 33,
+        "table_checks": 8,
+        "generated": {
+          "seed": "71d89b55",
+          "accepted": 53659,
+          "refusals": [
+            0,
+            532757,
+            154389,
+            114532,
+            95387,
+            20598,
+            25916,
+            0,
+            2762,
+            0,
+            0
+          ],
+          "admission": [
+            329201,
+            489182,
+            6866,
+            7065,
+            83838,
+            83848
+          ]
+        }
+      }
+    }
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+  "commands": [
+    "rustc --version",
+    "read compiler-pin and exact3-pin",
+    "sha256sum $LASER"
+  ],
+  "coverage": {
+    "0": {
+      "files": 5,
+      "lines": 2473
+    },
+    "1": {
+      "files": 0,
+      "lines": 0
+    },
+    "2": {
+      "files": 111,
+      "lines": 58927
+    },
+    "3": {
+      "files": 0,
+      "lines": 0
+    },
+    "4": {
+      "files": 0,
+      "lines": 0
+    }
+  },
+  "source_sha256": "579d3f9fa765317c1731ea69e321018d612f4702db58ff56cf3e490d8a3993e3",
+  "files": 116,
+  "mode": "urls",
+  "sha256": {
+    "urls.lsrk": "1f9476a1a83cfc6f6569172ed1ea760dc4b662ff1315b9ae4ee355ebe3bd4110",
+    "urls_test.lsrk": "374253945296180130df03275e2dde181618a12745310372abf7a6851cd74931",
+    "urls.rs": "dc10eae75a1bd352be48c46f7f0132c043347fa1472a6fe74e3c8fd429a5e4d0",
+    "url_generated.rs": "2fedebc3d445a9de3496af833f0cd36fa371861ac50f7086a371cc08f80bfdb5"
+  }
+}
