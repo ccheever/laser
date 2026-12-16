@@ -1,5 +1,5 @@
 {
-  "sha256": "0862a324cdd64df7d249feae3ba519aa5b98ac106c9a00667ba5ee2493dc8b01",
+  "sha256": "d8628e14d105cac566a22b64b9573a6a219d69a960ef3784d5416c77d6f59355",
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "inputs": {
     "../vendor/api/utf8.lsrk": "1874fe962a979d18e6b3658bfd55ec76a5b1df56e45ba49b1b13c1b28986cf09",
@@ -26,7 +26,7 @@
     "oracle/vectors.lsrk": "5f82849bf7fa54da6e957467754ef12c2233fa76a190f82badc42f966957c225",
     "oracle/mutant.py": "247fe1fa7b32672f14122503245d90017424f5d76fbde047817e1745aada0612",
     "oracle/wasm.js": "8c22479ea7d850bf2a6626ff619e1b35198d611df20da5519298686dcf85d2d0",
-    "oracle/seeds.py": "3a1279c8a6c25e614aad348fac6fa8aa79097c50a04697981672fea19f84caa9"
+    "oracle/seeds.py": "210fd2c75eb543f075dd1ab66364f5655d3c58998401ee09f6457e540d57a11f"
   },
   "refused": [
     "room_floor",

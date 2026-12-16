@@ -64,8 +64,7 @@ def sweep(d, files):
     for name in ["rows", "order"]:
         path = Path(f"oracle/{name}.tsv")
         cached = previous.get("results", {}).get(name, {})
-        runner = ('if [ -n "$LANE_ROOT" ] && [ -f "$LANE_ROOT/lane-env.sh" ]; '
-                  'then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B oracle/mutant.py')
+        runner = "python3 -B oracle/mutant.py"
         command = ["kmutate", name+".lsrk", "--root", ".", "--fast", runner+" --fast",
                    "--run", runner, "--max", "40", "--jobs", "2", "--timeout", "60",
                    "--out", str(d / path.name)]
