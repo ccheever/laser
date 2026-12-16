@@ -536,6 +536,14 @@ pub fn test_cp_resize_masks() -> bool:
 
 pub fn test_cp_host_invalid() -> bool:
 	facets no_gc, fuel
+	for i in 0..<4:
+		if i<2:
+			if cp_session_host_change(kind: i, data: false, book: true, live: true, request: i+1, yes: true)!=0: return false
+			if cp_session_host_change(kind: i, data: true, book: false, live: true, request: i+1, yes: true)!=0: return false
+		else:
+			if cp_session_host_change(kind: i, data: i==2, book: i==3, live: true, request: 10, yes: true)!=0: return false
+		if cp_session_host_change(kind: 4, data: true, book: true, live: true, request: i+1, yes: true)!=0: return false
+	if cp_session_host_change(kind: 1, data: true, book: true, live: false, request: 14, yes: true)!=0: return false
 	if cp_session_host_change(kind: 5, data: true, book: true, live: true, request: 0, yes: false)!=0: return false
 	for i in 0..<5:
 		if cp_session_host_change(kind: i, data: true, book: true, live: true, request: 0, yes: true)!=0: return false
@@ -574,6 +582,9 @@ pub fn test_cp_bound_bad_rows() -> bool:
 	facets no_gc, fuel
 	var words: FixedArray[u64,6]=fixed_new()
 	var msg: FixedArray[u64,7]=fixed_new()
+	var idle=cp_pane_empty()
+	var rows: Arena[CpPaneRow]=arena_new(0)
+	if cp_session_bound_publish(edit state: idle, edit rows:, group: 1, edit words: words.as_mut_slice(), edit msg: msg.as_mut_slice())!=6: return false
 	if cp_session_bound_reply(applied: true, edit msg: msg.as_mut_slice())!=8: return false
 	msg[0]=1
 	msg[5]=1
@@ -582,6 +593,18 @@ pub fn test_cp_bound_bad_rows() -> bool:
 	for i in 0..<3:
 		words[2*i]=as_u64(i+1)
 		words[2*i+1]=0x100000001
+	var short: FixedArray[u64,6]=fixed_new()
+	short[0]=1
+	short[5]=1
+	if cp_session_bound_reply(applied: false, edit msg: short.as_mut_slice())!=8: return false
+	if cp_session_bound_map(mounted: true, edit words: words.as_mut_slice(), edit msg: short.as_mut_slice())!=8: return false
+	msg[0]=0x100000000
+	if cp_session_bound_map(mounted: true, edit words: words.as_mut_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	msg[0]=1
+	msg[1]=0
+	msg[6]=2
+	if cp_session_bound_map(mounted: true, edit words: words.as_mut_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	if msg[6]!=2 or msg[0]!=0: return false
 	msg[6]=3
 	if cp_session_bound_map(mounted: true, edit words: words.as_mut_slice(), edit msg: msg.as_mut_slice())!=8: return false
 	msg[6]=2
@@ -642,6 +665,7 @@ pub fn test_cp_time_turn_reply() -> bool:
 			if status!=7 or turn[0]!=0 or turn[1]!=0: return false
 			if cp_session_time_reply(accepted: true, changed: true, edit msg: turn.as_mut_slice())!=8: return false
 	turn[0]=1
+	turn[1]=0
 	if cp_session_time_open(live: true, tick: true, old_epoch: 0, new_epoch: 0, old_offset: 0, new_offset: 0, old_locale: b"", new_locale: b"", old_zone: b"", new_zone: b"", now: 1, edit msg: turn.as_mut_slice())!=8: return false
 	if cp_session_time_reply(accepted: true, changed: false, edit msg: turn.as_mut_slice())!=0: return false
 	return turn[0]==0 and turn[1]==0
@@ -747,6 +771,37 @@ fn cp_mutation_step_trace(edit msg: Slice[u64]) -> u32:
 pub fn test_cp_mutation_step_invalid() -> bool:
 	facets no_gc, fuel
 	var m: FixedArray[u64,4]=fixed_new()
+	var short: FixedArray[u64,3]=fixed_new()
+	if cp_session_mutation_step(data: true, book: true, submitted: 1, reply: 0, edit msg: short.as_mut_slice())!=8: return false
+	if cp_session_mutation_step(data: true, book: true, submitted: 0x100000000, reply: 0, edit msg: m.as_mut_slice())!=8: return false
+	for i in 1..<4:
+		m[i]=1
+		if cp_session_mutation_step(data: true, book: true, submitted: 1, reply: 0, edit msg: m.as_mut_slice())!=8: return false
+		m[i]=0
+	m[0]=1
+	m[1]=1
+	if cp_session_mutation_step(data: true, book: false, submitted: 1, reply: 1, edit msg: m.as_mut_slice())!=8: return false
+	if cp_session_mutation_step(data: true, book: true, submitted: 2, reply: 1, edit msg: m.as_mut_slice())!=8: return false
+	m[0]=2
+	if cp_session_mutation_step(data: true, book: true, submitted: 1, reply: 0, edit msg: m.as_mut_slice())!=8: return false
+	for i in 3..<5:
+		m[0]=as_u64(i)
+		m[1]=1
+		if cp_session_mutation_step(data: true, book: true, submitted: 2, reply: 0, edit msg: m.as_mut_slice())!=8: return false
+		m[1]=3
+		if cp_session_mutation_step(data: true, book: true, submitted: 1, reply: 0, edit msg: m.as_mut_slice())!=8: return false
+	m[0]=3
+	m[1]=0x100000000
+	if cp_session_mutation_step(data: true, book: true, submitted: 0xffffffff, reply: 0, edit msg: m.as_mut_slice())!=8: return false
+	m[1]=0xffffffff
+	if cp_session_mutation_step(data: true, book: true, submitted: 0xffffffff, reply: 1, edit msg: m.as_mut_slice())!=8: return false
+	if cp_session_mutation_step(data: true, book: true, submitted: 0xffffffff, reply: 0, edit msg: m.as_mut_slice())!=0: return false
+	if m[0]!=4 or m[1]!=0xffffffff: return false
+	if cp_session_mutation_step(data: true, book: true, submitted: 0xffffffff, reply: 4, edit msg: m.as_mut_slice())!=8: return false
+	m[0]=5
+	if cp_session_mutation_step(data: true, book: true, submitted: 0xffffffff, reply: 0, edit msg: m.as_mut_slice())!=8: return false
+	m[0]=0
+	m[1]=0
 	if cp_session_mutation_step(data: true, book: true, submitted: 0xffffffff, reply: 0, edit msg: m.as_mut_slice())!=0: return false
 	if cp_session_mutation_step(data: true, book: true, submitted: 0xffffffff, reply: 2, edit msg: m.as_mut_slice())!=6: return false
 	if cp_session_mutation_step(data: false, book: true, submitted: 0xffffffff, reply: 0, edit msg: m.as_mut_slice())!=8: return false
@@ -765,6 +820,8 @@ pub fn test_cp_mutation_step_invalid() -> bool:
 	var tags: FixedArray[u8,2]=fixed_new()
 	var keys: FixedArray[u64,2]=fixed_new()
 	var order: FixedArray[u32,2]=fixed_new()
+	if cp_session_mutation_demands(prior: 3, keys: keys.as_slice(), edit tags: tags.as_mut_slice(), edit order: order.as_mut_slice(), edit dst: m.as_mut_slice())!=0xffffffff: return false
+	if cp_session_mutation_demands(prior: 0, keys: keys.as_slice(), edit tags: tags.as_mut_slice().take_mut(1), edit order: order.as_mut_slice(), edit dst: m.as_mut_slice())!=0xffffffff: return false
 	return cp_session_mutation_demands(prior: 2, keys: keys.as_slice(), edit tags: tags.as_mut_slice(), edit order: order.as_mut_slice(), edit dst: m.as_mut_slice())==0xffffffff
 
 pub fn test_cp_format_borrow() -> bool:

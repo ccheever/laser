@@ -2287,3 +2287,19 @@ and forces negative or fractional precision, a digit above each
 maximum and the exact boundary. Replaying a text input through
 toString also verifies that the original loan survives. A fresh
 equal byte string would fail that identity check.
+
+## Refusing malformed turn replies
+
+The price of an independently callable continuation is testing
+states the normal provider never emits. The clock request now
+separates a busy phase from a nonzero timestamp. The modal tests
+use a six-word loan, an exact seven-word loan, the first invalid
+group, a no-op retaining its original row count and a rejected
+pane edit before staging. The host checks withhold each Book or
+DATA flag independently on outstanding calls. The mutation checks
+also isolate each control word, width and phase mismatch.
+
+A successful command used to visit Image::command while building
+the route /i/7. With decimal formatting available it takes five
+K loans and emits the same two arguments directly. A separate
+oversized action is needed to continue testing Image::command.

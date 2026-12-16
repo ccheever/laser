@@ -21,6 +21,10 @@ pub fn cp_session_bound_map(mounted: bool, edit words: Slice[u64], edit msg: Sli
 	let status=cp_session_bounds(mounted:, edit msg:)
 	msg[6]=as_u64(count)
 	if status!=0 or msg[0]==0: return status
+	return cp_session_bound_publish(edit state:, edit rows:, group:, edit words:, edit msg:)
+
+fn cp_session_bound_publish(edit state: CpPaneStyleState, edit rows: Arena[CpPaneRow], group: u32, edit words: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
 	let next=msg[1]
 	if not cp_pane_modal(edit state:, edit rows:, group:, pair: next): return 6
 	for i in 0..<rows.len:

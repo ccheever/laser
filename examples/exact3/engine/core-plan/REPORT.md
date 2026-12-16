@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 4,854 production K lines. The index handoff preserves 1,770
+with 4,858 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,585 production lines.
 Eighteen collaborator directories have landed through aa4e82d684. The
@@ -2224,3 +2224,37 @@ the previous 3,050,000 numerical, text, list and scalar calls.
 The expanded adapter now requires 241 public value calls and
 443 stores, preserving the six command checks. Integration of
 the expanded evaluator is still pending.
+
+## Integrated mutation checks through 9a214aacbd
+
+The native comparison matched 33,651 session operations and 29
+live observations. All 40 injected faults were detected. Both
+core-plan runs passed 457 cases and failed only
+app_and_declared_fixture_plans at tests/census.rs:344. Both
+reported "census differs at line 1" and produced identical bytes
+(SHA-256 7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904).
+Both cost runs passed 25 and ignored six. The overlay held
+154,648 bytes at one row and 81,682,732 at 10,000 rows, 8,153
+per added row. The harness ended with "2 integration runs failed
+or diverged." The stock baseline runs were reused at the same pin.
+
+## Turn boundary audit and formatting integration
+
+Independent kmutate sweeps ran on focused wasm32 suites with the
+committed stock observations. The first clock, host, modal and
+mutation runs left 1/65, 10/236, 12/111 and 40/247 changes alive.
+Router admission rejected 79/79. After new boundary checks, the
+clock rejected 65/65 and host exchange 236/236. Modal edits went
+from 99/111 to 108/111 to 110/111. The sole equivalent change is
+documented in session/mutation-survivors.tsv. No timeout occurred.
+The new mutation tests passed the full 747/747 session replay on
+both targets together with the staged packing work.
+
+The formatting overlay through 59a8a7a1b3 passed 457 core-plan
+tests and failed the pinned census again, with 25 cost tests
+passing and six ignored. The first revision held 154,648 bytes
+at one row and 81,682,732 at 10,000 rows. The adapter stopped
+before fault injection with "missing write, send, command or
+demand Counter({('0', '0'): 307, ('3', '0'): 10, ('1', '0'): 2})".
+The route /i/7 now ran wholly in the K action interpreter. The
+new probe exercises the missing generic command callback separately.
