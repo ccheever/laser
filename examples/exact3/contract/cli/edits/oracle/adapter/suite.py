@@ -24,6 +24,8 @@ def install(modules):
     run(3,'link',args)
     replace('edits.rs','pub fn span_byte_range','/// Unambiguous','span.rs')
 
+    if 'css' in modules:
+        shutil.copyfile(adapter/'css.rs',src/'migrate_styles/css.rs')
     if 'replacements' in modules:
         replace('edits.rs','pub fn sha256_revision','/// Convert a 1-based','sha.rs')
         replace('edits.rs','    pub fn error_count','    /// Serialize to JSON','count.rs')

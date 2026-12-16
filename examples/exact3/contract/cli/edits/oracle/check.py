@@ -67,14 +67,17 @@ def sweep(name):
 
 def main():
     stage()
-    import scan,legacy,batch
+    import scan,legacy,batch,style
     scan.stage(repo,work)
+    css=(rust/'contract/cli/src/migrate_styles/css.rs').read_text()
+    (work/'original_css.rs').write_text(css.split('\n',1)[1])
     evidence['rustc_version']=run(2,'rustc',['rustc','--version'],cwd=rust).strip()
     assert evidence['rustc_version'].split()[1]==re.search(r'channel = "([^"]+)"',(rust/'rust-toolchain.toml').read_text())[1]
     assert evidence['compiler_pin'] in run(1,'pin',[laser,'--version'])
     run(2,'cargo',['cargo','build','--offline','--locked','--release','-p','contract','--lib','--bin','contract','--message-format=json'],cwd=rust)
     import replay,command
     modules={'span':spans,'formatting':lambda:replay.formatting(answers,lit),'migrate':lambda:command.tests(answers,lit),'slate':lambda:legacy.tests(answers,lit),'replacements':lambda:batch.tests(answers,lit)}
+    modules.update(css_tokens=lambda:style.tokens(answers,lit),css=lambda:style.css(answers,lit))
     if sys.argv[1:]==['bench']: modules={'span':spans}
     for name,generate in modules.items():
         run(1,'verify_'+name,[laser,'verify',name+'.lsrk','--lean'])
@@ -101,7 +104,6 @@ def main():
     else:
         for name in modules: sweep(name)
 
-if sys.argv[1:]==['bench']:
-    main()
-else:
-    finish(main)
+if __name__=='__main__':
+    if sys.argv[1:]==['bench']: main()
+    else: finish(main)

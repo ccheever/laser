@@ -4,7 +4,7 @@ contract/cli/src/edits/slate_legacy.rs,190,src,complete,2,edits/slate.lsrk,Legac
 contract/cli/src/formatting.rs,46,src,complete,2,edits/formatting.lsrk,Formatter routing and callback decisions over provider completions
 contract/cli/src/migrate.rs,45,src,complete,2,edits/migrate.lsrk,Command effects and publication with session provider
 contract/cli/src/migrate_styles.rs,395,src,untouched,0,,edits
-contract/cli/src/migrate_styles/css.rs,144,src,untouched,0,,edits
+contract/cli/src/migrate_styles/css.rs,144,src,complete,2,edits/css.lsrk edits/css_tokens.lsrk,CSS value stack scopes read sets and refusal budget
 contract/cli/tests/it/button_migration.rs,194,test,untouched,0,,edits
 contract/cli/tests/it/diagnostic_edits.rs,341,test,untouched,0,,edits
 contract/cli/tests/it/migrate.rs,503,test,untouched,0,,edits

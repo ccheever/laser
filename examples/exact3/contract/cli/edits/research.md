@@ -69,3 +69,21 @@ and base 007 SHA-256 and hex routines replace sha2. Stable insertion
 sort can be quadratic for descending batches, unlike Rust's adaptive
 sort. No speed claim is made. The adapter still flattens the reports and
 Rust owns the per-file grouping and disk loop.
+
+## CSS values
+
+The private Rust resolver is included from the pin for direct comparison.
+Its declaration values, changes, unresolved read order, boundary token
+classes, exact errors and remaining substitution credit are compared.
+The tokenizer oracle queries cssparser 0.37 for the complete 23 by 23
+separator matrix after merging categories with identical transitions.
+K scans CSS with a bounded delimiter stack, checks discarded fallbacks,
+compares escaped identifiers by decoded scalar, and maintains a sorted
+set of reads and the scoped substitution budget. The caller retains
+table bytes and offsets across each attempt. Native and Wasm repeat
+the same tests. Scope construction still lives in the parent editor.
+The adapter translates the ordered reads back to Rust's BTreeSet.
+The sampling set cannot establish full cssparser lexical equivalence.
+In particular the standalone tokenizer is deliberately limited to
+the distinctions needed by migration, including one whitespace byte
+per token. The reader never exposes standalone CSS tokens to clients.
