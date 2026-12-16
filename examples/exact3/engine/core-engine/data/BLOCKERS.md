@@ -137,4 +137,4 @@ the previous file moved to conditional_map.lsrk and the shared map.
 The client no longer compiles those bodies. Restoring just the previous
 kept.lsrk in scratch with compiler 3214567e produced 46 approvals out of
 95 again. The decrease reflects the smaller input. The main library
-includes the new map and grew from 220 to 275 approvals per target.
+includes the new map and grew from 220 to 275 and then 300 approvals per target.
