@@ -719,6 +719,7 @@ export/offers.lsrk	94	1	not joint and unchanged	false	refused	if not joint and u
 export/offers.lsrk	94	1	not joint and unchanged	true	refused	if not joint and unchanged: return forma_write(edit dst:,pos: 0,v: 2)
 export/offers.lsrk	97	1	joint	false	refused	"if joint: return forma_add(edit dst:,pos: p,s: b""the dials it moves are refused together"")"
 export/offers.lsrk	97	1	joint	true	refused	"if joint: return forma_add(edit dst:,pos: p,s: b""the dials it moves are refused together"")"
+export/operands.lsrk	6	1	and	or	refused	return forma_equal(a: left,b: right) and forma_numeric_equal(a: x,b: y)
 export/pretty.lsrk	6	1	<	<=	refused	"for i in 0..<depth: p=forma_add(edit dst:,pos: p,s: b""  "")"
 export/pretty.lsrk	10	1	>	>=	SURVIVED	if pos>dst.len: return FORMA_SHORT
 export/pretty.lsrk	10	1	pos>dst.len	true	refused	if pos>dst.len: return FORMA_SHORT
@@ -1119,6 +1120,46 @@ export/verify.lsrk	71	1	replace and first!=0	false	refused	if replace and first!
 export/verify.lsrk	71	1	and	or	refused	if replace and first!=0: v=first
 export/verify.lsrk	71	1	!=	==	refused	if replace and first!=0: v=first
 export/verify.lsrk	71	1	replace and first!=0	true	refused	if replace and first!=0: v=first
+export/workflow.lsrk	7	1	job.len<5	true	refused	if job.len<5: return FORMA_SHORT
+export/workflow.lsrk	7	1	<	<=	refused	if job.len<5: return FORMA_SHORT
+export/workflow.lsrk	7	1	job.len<5	false	refused	if job.len<5: return FORMA_SHORT
+export/workflow.lsrk	8	1	reply==0	true	refused	if reply==0:
+export/workflow.lsrk	8	1	==	!=	refused	if reply==0:
+export/workflow.lsrk	13	1	and	or	refused	else if job[4]==1 and reply<=4:
+export/workflow.lsrk	13	1	job[4]==1 and reply<=4	false	refused	else if job[4]==1 and reply<=4:
+export/workflow.lsrk	13	1	<=	<	refused	else if job[4]==1 and reply<=4:
+export/workflow.lsrk	13	1	job[4]==1 and reply<=4	true	refused	else if job[4]==1 and reply<=4:
+export/workflow.lsrk	13	1	==	!=	refused	else if job[4]==1 and reply<=4:
+export/workflow.lsrk	17	1	>=	>	refused	if bits>=2: job[3]=1
+export/workflow.lsrk	17	1	bits>=2	true	refused	if bits>=2: job[3]=1
+export/workflow.lsrk	18	1	==	!=	refused	else if job[4]==2 and reply==5:
+export/workflow.lsrk	18	1	job[4]==2 and reply==5	true	refused	else if job[4]==2 and reply==5:
+export/workflow.lsrk	18	1	==	!=	refused	else if job[4]==2 and reply==5:
+export/workflow.lsrk	19	1	job[2]!=width	false	refused	if job[2]!=width: job[3]=1
+export/workflow.lsrk	24	1	job[0]==contexts	false	refused	if job[0]==contexts:
+export/workflow.lsrk	24	1	job[0]==contexts	true	refused	if job[0]==contexts:
+export/workflow.lsrk	27	1	==	!=	refused	if job[1]==width:
+export/workflow.lsrk	27	1	job[1]==width	true	refused	if job[1]==width:
+export/workflow.lsrk	41	1	i<wanted	false	refused	while i<wanted:
+export/workflow.lsrk	41	1	<	<=	refused	while i<wanted:
+export/workflow.lsrk	42	1	forma_ex_subtree(s:,a: i,b: wanted)	false	refused	if forma_ex_subtree(s:,a: i,b: wanted): return id
+export/workflow.lsrk	42	1	forma_ex_subtree(s:,a: i,b: wanted)	true	refused	if forma_ex_subtree(s:,a: i,b: wanted): return id
+export/workflow.lsrk	55	1	<	<=	refused	while i<forma_ex_end(s:,at: 4):
+export/workflow.lsrk	55	1	i<forma_ex_end(s:,at: 4)	false	refused	while i<forma_ex_end(s:,at: 4):
+export/workflow.lsrk	57	1	!=	==	refused	"if name!=0 and s.read_u32_le(name)==6 and forma_ex_is(s:,at: forma_dt_get(s:,at: i,key: b""under""),t: b""dark""):"
+export/workflow.lsrk	57	1	"name!=0 and s.read_u32_le(name)==6 and forma_ex_is(s:,at: forma_dt_get(s:,at: i,key: b""under""),t: b""dark"")"	true	refused	"if name!=0 and s.read_u32_le(name)==6 and forma_ex_is(s:,at: forma_dt_get(s:,at: i,key: b""under""),t: b""dark""):"
+export/workflow.lsrk	57	1	and	or	refused	"if name!=0 and s.read_u32_le(name)==6 and forma_ex_is(s:,at: forma_dt_get(s:,at: i,key: b""under""),t: b""dark""):"
+export/workflow.lsrk	57	1	and	or	refused	"if name!=0 and s.read_u32_le(name)==6 and forma_ex_is(s:,at: forma_dt_get(s:,at: i,key: b""under""),t: b""dark""):"
+export/workflow.lsrk	57	1	"name!=0 and s.read_u32_le(name)==6 and forma_ex_is(s:,at: forma_dt_get(s:,at: i,key: b""under""),t: b""dark"")"	false	refused	"if name!=0 and s.read_u32_le(name)==6 and forma_ex_is(s:,at: forma_dt_get(s:,at: i,key: b""under""),t: b""dark""):"
+export/workflow.lsrk	57	1	==	!=	refused	"if name!=0 and s.read_u32_le(name)==6 and forma_ex_is(s:,at: forma_dt_get(s:,at: i,key: b""under""),t: b""dark""):"
+export/workflow.lsrk	58	1	n==ids.len	false	refused	if n==ids.len: return FORMA_SHORT
+export/workflow.lsrk	58	1	n==ids.len	true	refused	if n==ids.len: return FORMA_SHORT
+export/workflow.lsrk	68	1	not incoming	false	refused	if not incoming: return 0
+export/workflow.lsrk	68	1	not incoming	true	refused	if not incoming: return 0
+export/workflow.lsrk	68	1	not	(removed)	refused	if not incoming: return 0
+export/workflow.lsrk	69	1	base and equal	true	refused	if base and equal: return 1
+export/workflow.lsrk	69	1	base and equal	false	refused	if base and equal: return 1
+export/workflow.lsrk	69	1	and	or	refused	if base and equal: return 1
 export/written.lsrk	4	1	or	and	refused	if pos>dst.len or dst.len-pos<16: return FORMA_SHORT
 export/written.lsrk	34	1	s.read_u32_le(at)==7	true	refused	"if s.read_u32_le(at)==7: return forma_ex_string(edit dst:,pos:,s: b""system-ui"")"
 export/written.lsrk	40	1	i<n	false	refused	while i<n:

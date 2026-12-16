@@ -26,7 +26,7 @@ fn impacts(cur:&Folding,current:&str,changes:&mut [DialChange],vocab:&Vocab){
         for (t,&id) in cur.tokens.iter().zip(&ids){
             let moved=id.checked_sub(1).map_or(&[][..],|n|after.tokens[n].values.as_slice());
             equal.extend((t.values.len().min(moved.len()) as u32).to_le_bytes());
-            equal.extend(t.values.iter().zip(moved).map(|(a,b)|(a==b) as u8));
+            equal.extend(t.values.iter().zip(moved).map(|(a,b)|equality::value(a,b) as u8));
         }
         let out=receive(|dst|k::forma_export_impacts(&equal,dst).unwrap());
         let mut r=View(&out);

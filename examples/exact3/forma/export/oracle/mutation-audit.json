@@ -65,6 +65,9 @@
   "export/offers.lsrk": {
     "refused": 40
   },
+  "export/operands.lsrk": {
+    "refused": 1
+  },
   "export/pretty.lsrk": {
     "refused": 37,
     "SURVIVED": 3
@@ -100,6 +103,9 @@
   "export/verify.lsrk": {
     "refused": 39,
     "SURVIVED": 1
+  },
+  "export/workflow.lsrk": {
+    "refused": 40
   },
   "export/written.lsrk": {
     "refused": 39,

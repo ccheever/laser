@@ -14,7 +14,7 @@ pub(crate) fn dials(cur:&Folding,current:&str,candidates:Vec<Candidate>,literal:
         let mut why=String::from_utf8(v.0.to_owned()).unwrap();
         if status==1{
             let result=crate::apply_all(current,std::slice::from_ref(&op),vocab);
-            let same=result.as_ref().is_ok_and(|e|crate::check(&e.text,vocab).is_ok_and(|f|f.tokens==cur.tokens));
+            let same=result.as_ref().is_ok_and(|e|crate::check(&e.text,vocab).is_ok_and(|f|equality::checked(&f.tokens,&cur.tokens)));
             let first=result.as_ref().err().and_then(|ds|ds.first()).map_or(String::new(),|d|format!("{}: {}",d.id,d.message));
             let b=receive(|dst|k::forma_export_movement(false,result.is_ok(),same,c.dial.as_bytes(),c.value.as_bytes(),first.as_bytes(),dst).unwrap());
             let mut v=View(&b);

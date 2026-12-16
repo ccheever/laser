@@ -80,7 +80,7 @@ def bypass(c,src,group):
     s=s[:s.index("/// Within a space")]+(a/"colour.rs").read_text().replace("// half codec",half)+s[s.index("/// Put `token`"):]
     s=s[:s.index("/// Put `token`")]+(a/"tree.rs").read_text()+s[s.index("/// The export of a checked design"):]
     s=s[:s.index("    // A name another one")]+s[s.index("    let mut errors = Vec::new();"):]
-    s=s[:s.index("        let mut tree = Map::new();")]+(a/"token.rs").read_text()+s[s.index("    if !errors.is_empty() {"):]
+    s=s[:s.index("    for c in &contexts {",s.index("pub fn dtcg("))]+(a/"token.rs").read_text()+s[s.index("    let digest = serde_json::from_str"):]
     s=s[:s.index("    let digest = serde_json::from_str")]+"""
     let ir=crate::import::read_json(&f.ir(),false);
     let ir=if ir[..4]==[0;4]{crate::import::json_at(&ir,&mut 4)}else{Value::Null};
@@ -99,7 +99,10 @@ fn written_colour(value:&Value)->Option<String>{
     if answer.is_empty(){colour(value)}else{Some(String::from_utf8(answer).unwrap())}
 }
 """+s[s.index("/// A colour value as the colour it reads as"):]
-    s+=(a/"proposal_input.rs").read_text()
+    s+=(a/"lookups.rs").read_text()
+    proposal=(a/"proposal_input.rs").read_text()
+    proposal=proposal[:proposal.index("        let v=value.trim();")]+"        let [a,b]=source_sides(value);\n"+proposal[proposal.index("        json!([pairs"):]
+    s+=proposal.replace("tuples.iter().find(|(p,_)|*p==base)", "mode_id(tuples.iter().map(|(p,_)|p),&base).map(|i|&tuples[i])")
     c.write(p,s.replace("mod refs;","pub(crate) mod refs;"))
     p=src/"export_dials.rs"
     s=p.read_text()
@@ -115,6 +118,8 @@ fn written_colour(value:&Value)->Option<String>{
     codec=Path("check/oracle/design.rs").read_text().split("pub(crate) fn design(")[0]+(a/"dial_packet.rs").read_text()
     offer=(a/"offers.rs").read_text().replace("// codec",codec)
     text=s[:s.index("pub(crate) fn candidate(")]+offer+s[s.index("pub(crate) struct Dialed"):s.index("impl Dialed {")]
+    parts=Path("check/oracle/adapter/compare.rs").read_text().split("impl Loans")[0]
+    text+=(a/"equality.rs").read_text().replace("// checker shape codec",parts)
     text+=(a/"group.rs").read_text()+(a/"marks.rs").read_text()
     text+=s[s.index("use crate::export::label;"):s.index("pub(crate) fn last_by_name(")]
     c.write(p,text+(a/"directory.rs").read_text()+s[s.index("#[cfg(test)]"):])
@@ -154,8 +159,19 @@ fn written_colour(value:&Value)->Option<String>{
     c.write(p,s)
     s=s[:s.index("        let mut token_ops:")]+(a/"proposals.rs").read_text()+s[s.index("        for modes in narrow {"):]
     c.write(p,s)
-    s=s[:s.index("    let defaults:")]+s[s.index("    let theirs = tokens_by_context"):]
+    s=s[:s.index("    let under: Vec<&str> = axes")]+"""    let under=dark_axes(&axes);
+"""+s[s.index("    let theirs = tokens_by_context"):]
     s=s[:s.index("    let base_of =")]+(a/"base_modes.rs").read_text()+s[s.index("    let tuple_of ="):]
+    s=s.replace("tuples.iter().find(|(m, _)| m == modes)", "mode_id(tuples.iter().map(|(m,_)|m),modes).map(|i|&tuples[i])")
+    s=s[:s.index("    let modes_of =")]+(a/"context_ids.rs").read_text()+s[s.index("    let all=theirs.values()"):]
+    s=s.replace("contexts.iter().any(|(n, _, d)| n == context && *d)", "contexts[context_id(context)?].2")
+    s=s[:s.index("        let text_of =")]+"""        let side_text=|b:Option<usize>,dark:bool|{
+            let text=b.map_or(&decl.value.value,|i|&decl.whens[i].value.value);
+            source_sides(text)[usize::from(dark)].clone()
+        };
+"""+s[s.index("        let side_of ="):]
+    s=s[:s.index("                    if !token_ops")]+"""                    if mode_id(token_ops.iter().filter_map(|op|match op{Op::SetToken{when,..}=>Some(when),_=>None}),&when).is_none(){
+"""+s[s.index("                        token_ops.push(Op::SetToken",s.index("                    if !token_ops")):]
     s=s[:s.index("        let line =")]+(a/"line.rs").read_text()+s[s.index("        let candidate = crate::export_dials"):]
     s=s[:s.index("        if taken.unchanged {")]+(a/"verify.rs").read_text()+s[s.index("    };",s.index("        Planned::Pins(pins)")):]
     c.write(p,s)

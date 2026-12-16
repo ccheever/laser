@@ -57,7 +57,7 @@ fn settle(set:&[usize],names:&[String],planned:&mut [Planned],cur:&Folding,curre
                 let unchanged=laser_forma::forma_export_unchanged(current.as_bytes(),at.text.as_bytes(),&lines,&made,a,b,x,y).unwrap();
                 again(&names[i],Taken{folding:&at.folding,unchanged,rounds:states[k][0]})
             };
-            let equal=matches!((&*p,&answer),(Planned::Kind(_,a),Planned::Kind(_,b)) if a==b);
+            let equal=matches!((&*p,&answer),(Planned::Kind(_,a),Planned::Kind(_,b)) if matching(a,b));
             let action=laser_forma::forma_export_settle(tag(p),tag(&answer),equal,&mut states[k]).unwrap();
             match (action,p,answer){
                 (0,_,_)=>{},
@@ -80,4 +80,14 @@ fn split(src:&str)->Vec<u32>{
 }
 fn bounds(t:&crate::syntax::Token)->(u32,u32){
     (t.name.line,t.whens.last().map_or(t.name.line,|w|w.line))
+}
+
+// Kind plans contain only SetToken requests, with the insertion slot
+// and comment unset. Keep every field so an added annotation counts too.
+fn matching(a:&[Op],b:&[Op])->bool{
+    let packet=|ops:&[Op]|serde_json::Value::Array(ops.iter().map(|op|{
+        let Op::SetToken{name,when,value,at,comment}=op else{unreachable!()};
+        serde_json::json!([name,when,value,at,comment])
+    }).collect());
+    crate::export_kinds::alike(&packet(a),&packet(b))
 }
