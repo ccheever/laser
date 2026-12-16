@@ -1,13 +1,10 @@
-// The cache is a prefix of a private loan. Clear releases the whole
-// allocation. Forget retains its tab interval across revision changes.
-@export_abi
-pub fn ce_routes_clear() -> u32:
-	return 0
+from "../shared/shown.lsrk" import CeCoverStore, ce_cover_forget
 
+// Release the entire cache after movement, only the change and keys
+// after a revision. The backing buffer may outlive either event.
 @export_abi
-pub fn ce_routes_forget(size: u32) -> u32:
-	if size>2: return 2
-	return size
+pub fn ce_routes_invalidate(moved: bool, edit cache: CeCoverStore) -> unit:
+	ce_cover_forget(edit cache:,moved:)
 
 @export_abi
 pub fn ce_routes_is_held(size: u32) -> bool:

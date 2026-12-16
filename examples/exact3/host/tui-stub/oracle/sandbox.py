@@ -17,6 +17,9 @@ def prepare():
     (crate / 'examples').mkdir(exist_ok=True)
     harvest = Path("oracle/harvest.rs").read_text() + "\n" + Path("surface/oracle/harvest.rs").read_text()
     harvest += "\n" + Path("surface/oracle/args.rs").read_text()
+    harvest += "\n" + Path("oracle/retire.rs").read_text()
+    assert harvest.count("    native_errors();") == 1
+    harvest = harvest.replace("    native_errors();","    native_errors();\n    retirement_trace();")
     (crate / "examples/harvest.rs").write_text(harvest)
 if __name__ == "__main__":
     prepare()

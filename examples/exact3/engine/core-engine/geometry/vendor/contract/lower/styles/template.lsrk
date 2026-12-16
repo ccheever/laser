@@ -1,0 +1,122 @@
+// Template parts are a kind byte, u32 length and UTF-8 payload. A
+// computed or numeric interpolation has no text. Markers in the private
+// buffer cannot be confused with bytes of a validated scalar.
+fn cl_styles_template_token(s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if s.len==0: return false
+  var i: u32=0
+  while i<s.len:
+    let scalar=base_scalar(s:, at: i)
+    let c=as_u32(scalar)
+    if c==40 or c==41 or base_whitespace(c): return false
+    i=as_u32(scalar>>32)
+  return true
+
+fn cl_styles_flatten(parts: Slice[u8], edit flat: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var p: u32=0
+  var end: u32=0
+  var depth: u32=0
+  var valid=true
+  while p<parts.len:
+    if parts.len-p<5: return CL_TAGS_BAD
+    let kind=parts[p]
+    let size=parts.read_u32_le(p+1)
+    p+=5
+    if size>parts.len-p or kind>3: return CL_TAGS_BAD
+    if kind>1 and size!=0: return CL_TAGS_BAD
+    let text=parts.take(p+size).tail(p)
+    if not cl_text(text): return CL_TAGS_BAD
+    if kind==0:
+      if base_find(s: text, needle: b"\xee\x80\x80", start: 0)>=0: valid=false
+      for i in 0..<text.len:
+        if text[i]==40: depth+=1
+        if text[i]==41:
+          if depth==0:
+            valid=false
+          else:
+            depth-=1
+      end=cl_put(edit dst: flat, pos: end, part: text)
+      if end==CL_NONE: return CL_TAGS_BAD
+    else:
+      if depth!=0: valid=false
+      if kind==1 and not cl_styles_template_token(text): valid=false
+      if end>=flat.len: return CL_TAGS_BAD
+      flat[end]=254
+      if kind==3: flat[end]=255
+      end+=1
+    p+=size
+  if not valid: return 0
+  return (as_u64(1)<<32)|as_u64(end)
+
+fn cl_styles_chunk(edit dst: Slice[u8], at: u32, tag: u8, data: u32) -> u32:
+  facets no_gc, fuel
+  if at>=dst.len: return CL_NONE
+  dst[at]=tag
+  var state: FixedArray[u32,2]=fixed_new()
+  state[0]=at+1
+  if not base_write_le(edit dst:, edit state: state.as_mut_slice(), x: as_u64(data), n: 4): return CL_NONE
+  return state[0]
+
+// The high word gives the next interpolation index plus one.
+// Zero means a computed-only value that could disappear.
+fn cl_styles_template_word(word: Slice[u8], first, begin: u32, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if begin>=dst.len: return CL_TAGS_BAD
+  var end=begin+1
+  var index=first
+  var i: u32=0
+  var has_text=false
+  var dynamic=false
+  dst[begin]=1
+  while i<word.len:
+    if word[i]>=254:
+      if word[i]==255: dynamic=true
+      dst[begin]=3
+      end=cl_styles_chunk(edit dst:, at: end, tag: 2, data: index)
+      index+=1
+      i+=1
+    else:
+      let start=i
+      while i<word.len:
+        if word[i]>=254: break
+        i+=1
+      has_text=true
+      end=cl_styles_chunk(edit dst:, at: end, tag: 1, data: i-start)
+      end=cl_put(edit dst:, pos: end, part: word.take(i).tail(start))
+    if end==CL_NONE: return CL_TAGS_BAD
+  if dynamic and not has_text: return 0
+  if end>=dst.len: return CL_TAGS_BAD
+  dst[end]=0
+  return (as_u64(index+1)<<32)|as_u64(end+1)
+
+fn cl_styles_template_split(flat: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var i: u32=0
+  var index: u32=0
+  var end: u32=0
+  var count: u32=0
+  while i<flat.len:
+    let start=i
+    var depth: u32=0
+    while i<flat.len:
+      let c=flat[i]
+      if c==40: depth+=1
+      if c==41 and depth!=0: depth-=1
+      if depth==0 and (c==32 or c==9 or c==10 or c==12 or c==13): break
+      i+=1
+    if i>start:
+      let code=cl_styles_template_word(word: flat.take(i).tail(start), first: index, begin: end, edit dst:)
+      if code==0 or code==CL_TAGS_BAD: return code
+      index=as_u32(code>>32)-1
+      end=as_u32(code)
+      count+=1
+    if i<flat.len: i+=1
+  return (as_u64(count+1)<<32)|as_u64(end)
+
+@export_abi
+pub fn cl_styles_template_words(parts: Slice[u8], edit flat: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  let status=cl_styles_flatten(parts:, edit flat:)
+  if status==CL_TAGS_BAD or status==0: return status
+  return cl_styles_template_split(flat: flat.take(as_u32(status)), edit dst:)

@@ -1,0 +1,72 @@
+from "links.lsrk" import P3ChildLink, P3JointLink, p3_child, p3_child_append, p3_child_next, p3_child_remove, p3_joint, p3_joint_find, p3_joint_store, p3_joint_remove
+
+pub fn test_child_order() -> bool:
+	facets fuel
+	var a: Arena[P3ChildLink]=arena_new(0)
+	let x=p3_child(root: 1, child: 3)
+	let y=p3_child(root: 3, child: 1)
+	let z=p3_child(root: 1, child: 2)
+	if p3_child_append(edit links: a, link: x, limit: 3): return false
+	if p3_child_append(edit links: a, link: y, limit: 3): return false
+	if not p3_child_append(edit links: a, link: x, limit: 4): return false
+	if not p3_child_append(edit links: a, link: y, limit: 4): return false
+	if not p3_child_append(edit links: a, link: z, limit: 4): return false
+	if not p3_child_append(edit links: a, link: x, limit: 4): return false
+	if p3_child_next(links: a, start: 0, root: 1)!=0 or p3_child_next(links: a, start: 1, root: 1)!=2: return false
+	if p3_child_next(links: a, start: 4, root: 1)!=4 or p3_child_next(links: a, start: 0, root: 4)!=4: return false
+	if p3_child_remove(edit links: a, root: 3, child: 3)!=0: return false
+	if p3_child_remove(edit links: a, root: 1, child: 3)!=2 or a.len!=2: return false
+	return a.at(0).child==1 and a.at(0).root==3 and a.at(1).child==2
+
+pub fn test_joint_identity() -> bool:
+	facets fuel
+	var a: Arena[P3JointLink]=arena_new(0)
+	var x=p3_joint(entity: 8589934593, first: 1, second: 4294967299, slot: 7)
+	if p3_joint_store(edit joints: a, link: x, limit: 1): return false
+	if not p3_joint_store(edit joints: a, link: x, limit: 2): return false
+	var y=p3_joint(entity: 8589934594, first: 4294967299, second: 1, slot: 9)
+	if p3_joint_store(edit joints: a, link: y, limit: 1): return false
+	if not p3_joint_store(edit joints: a, link: y, limit: 2): return false
+	if p3_joint_find(joints: a, entity: x.entity)!=0 or p3_joint_find(joints: a, entity: y.entity)!=1: return false
+	x.slot=11
+	if not p3_joint_store(edit joints: a, link: x, limit: 2) or a.len!=2 or a.at(0).slot!=11: return false
+	y.second=y.first
+	if p3_joint_store(edit joints: a, link: y, limit: 2) or a.at(1).second!=1: return false
+	if not p3_joint_remove(edit joints: a, entity: x.entity) or a.len!=1: return false
+	if p3_joint_remove(edit joints: a, entity: x.entity): return false
+	return a.at(0).entity==y.entity and a.at(0).first==4294967299 and a.at(0).slot==9
+
+pub fn test_link_refusal() -> bool:
+	facets fuel
+	var a: Arena[P3ChildLink]=arena_new(1)
+	var b: Arena[P3JointLink]=arena_new(1)
+	if p3_child_append(edit links: a, link: p3_child(root: 0, child: 1), limit: 2): return false
+	if p3_joint_store(edit joints: b, link: p3_joint(entity: 1, first: 0, second: 1, slot: 0), limit: 1): return false
+	return a.len==0 and b.len==0
+
+@export_abi
+pub fn p3_replay() -> u32:
+	facets fuel
+	if not test_child_order(): return 1
+	if not test_joint_identity(): return 2
+	if not test_link_refusal(): return 3
+	return 0
+
+@export_abi
+pub fn p3_guard_child_next(start: u32) -> u32:
+	facets fuel
+	var a: Arena[P3ChildLink]=arena_new(0)
+	return p3_child_next(links: a, start:, root: 0)
+
+@export_abi
+pub fn p3_guard_joint_slot(slot: u32) -> u32:
+	return p3_joint(entity: 2, first: 0, second: 1, slot:).slot
+
+@export_abi
+pub fn p3_guard_joint_store(slot: u32) -> u32:
+	facets fuel
+	var a: Arena[P3JointLink]=arena_new(0)
+	var x=p3_joint(entity: 2, first: 0, second: 1, slot: 0)
+	x.slot=slot
+	if p3_joint_store(edit joints: a, link: x, limit: 1): return 1
+	return 0

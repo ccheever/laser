@@ -1,0 +1,22 @@
+pub record CeInputEffect:
+	op:u32
+	arg:u32
+
+pub record CeInputHold:
+	node:u32
+	generation:u32
+	interaction:u32
+	start:u32
+	size:u32
+
+pub record CeInputIndex:
+	key:u64
+	row:u32
+
+pub record CeInputSymbol:
+	first:u32
+	duplicate:u32
+
+pub record CeInputWalk:
+	key:u64
+	depth:u32

@@ -6,7 +6,7 @@ network3_0	: b"cellular"	: b"wifi"
 routes	if event==2:	if event==9:
 routes	incoming>now	incoming<now
 fifo	q[2+i+head*2]	q[2+i]
-take_once	if old!=0: return old	if old!=0: return next
+take_once	if old!=0: return old	if old!=0: return 0
 checkpoint	event>=16: return false	event>=16: return true
 disarm	s[9]=0	s[9]=1
 clock1	if s[1]!=0 and s[i]==0	if s[i]==0
@@ -35,3 +35,8 @@ fragment_ends	i>=s.len or s[i]!=44: break	i>=s.len and s[i]!=44: break
 input_order	not dev_valid(durable)	false
 input_order	base_validate(target)!=as_u64(target.len)	false
 unrecognized	base_compare(a: name, b: b"getInfo")==0	true
+take_once:dev_publish	slots[2+i*2]=taken	slots[2+i*2]=last
+suspended:dev_batch	0..<n: batch	0..<n-2: batch
+retry_request:dev_request	if completion==2: cmd=7	if false: cmd=7
+retry_request:dev_request	if op==4: return 11	if false: return 11
+retry_request:dev_batch	live.len==0 or live[0]==0	live.len==0 and live[0]==0

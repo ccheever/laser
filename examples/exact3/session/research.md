@@ -683,3 +683,111 @@ leave additional bounded scans on absence. They are explained in
 editing/mutation-survivors.tsv. The K reader has no end-to-end
 adapter credit. The Rust parser, Plan bindings and edit proof still
 own parts of edit_component.rs.
+
+## Joining transport and the archive page loan
+
+Transport added 101 portable tests and 443 captured client calls to
+the group replay. The named test entry constructs the same line,
+answer, error and send-failure cases as the group renderer and harvest.
+The generated Rust adapter now installs the transport driver against
+the joined bindings. Each wasm32 export can grow memory, so the Node
+test reads a fresh view after each return. The larger stack used by
+archive tests cannot use the borrowed arena link path. Only the test
+assembly inlines the unchanged page operations with private visibility.
+The production module still imports the provider.
+
+The client log separates aggregate u64 ordinals from page-local u32
+indices. Changing the first out-of-range ordinal from inclusive to
+exclusive initially survived. Holding a snapshot across a later append
+on the same page exposed the difference. All twelve sampled changes
+then failed. Another twelve failed for the canonical root operation.
+
+## Session image projection
+
+The engine API defines ImageSize. The consumer, core-engine, validates
+a seven-word header and 16 words per report. The API reader packs two
+f32 values into its sixth word. The consumer needs their raw bits in
+separate words and nine more words from the scene. The new session
+projection packs the reported identity and retains a separate resolved
+slot. A scene node and a layout slot can both be zero and can have
+different generations. Reusing the reported identity as the slot would
+write to the wrong layout object.
+
+The test builds the unchanged engine API in scratch with its own
+assembler and uses the projection owner's image_sizes.lsrk and
+image.jsonl. It recovers API reports from all 50 captured batches,
+compares each staged row to ea_image_row, checks the entire reconstructed
+packet and calls the original primary or companion scene entry.
+Accepted operations carry the expected dimension bits and resolve
+by input ordinal to distinct fixture slots. For a clear the raw report
+retains signed zeros and the accepted optional dimension becomes absent.
+The test does not run core-plan's layout turn or change another owner's
+coverage. See [the report](oracle/image_projection.json).
+
+An unneeded search limit was removed after the first mutation sample.
+A duplicate ordinal test now uses the same operation tag twice so a
+clear versus set mismatch cannot mask an ordering bug. The final
+sample left only the eight-word header equivalence documented in
+shared/mutation-survivors.tsv.
+
+## Recovering the authored declaration for replay
+
+The edit.rs lookup takes a byte prefix of UTF-8 source. A valid start
+on the third byte of a line is column three even if the first two
+bytes encode one character. I placed an element at the intervening
+column as well. A coordinate query finds that element, while the
+offset query must reject the split encoding. The source loan begins
+two bytes into the pool and includes a CRLF and an ordinary LF.
+
+The fixture uses the syntax owner's unmodified document schema and
+opens a real CsAstLease. It publishes two components and a members
+component. A use and a later element at the same coordinates check
+the node tag, and a duplicate member distinguishes the walk order.
+The visitor's depth and failure must be checked separately. Running
+out of frame storage must stop the walk before another component can
+claim the same coordinates. A successful lookup returns the original
+node ID so that cs_ast_span can recover its exact authored span.
+The separate consumer has three portable tests and a bad rank call.
+These cases exercise the K lookup on supplied trees. They do not
+establish end-to-end parsing or complete edit.rs.
+
+Removing the failure check after cs_visit_next survived the first
+mutation sample. I broke a child range in the earlier component while
+leaving a later matching element in the second. The new case rejects
+a search that continues after visitor failure. The repeated sample
+caught 23 of 24 changes. An absent members component is already
+rejected by cs_component_view. Both member-free cases pass with the
+extra provider call. The original early exit remains.
+
+## Editing through the joined archive
+
+The group now stages the Contract lexer, the Plan bytecode reader and
+the num and kernel/style Debug writers from their owners. Each joined
+duplicate is checked against the copy held by waits or checks. The
+private writer selection follows session/verify. No changes were made
+to the provider files. The joined production build imports the shared
+arena APIs. The large-stack replay embeds those same bodies in the
+test module to keep the archive workload's linker stack setting.
+
+The compiler refusal comparison initially differed in four cases.
+When the input is an ancestor of the app, PathBuf joins an empty
+child and retains the trailing separator. Both captured and ordinary
+hosts produce the public outside-app message. The corrected writer
+retains that separator. The compiler is asked for canonicalization
+only after K classifies the error as an unreadable input.
+
+The header lookahead starts at the beginning of the token sequence.
+Synthetic newlines can share a span with the supplied head. A case at
+that newline separates strict and inclusive skip conditions. Quoted
+punctuation and a colon before a continuation separate the final
+delimiter rule from a text comparison. The first header sample caught
+11 changes. The repeat caught 14. Both remaining changes leave the
+same empty token iteration, documented in editing/mutation-survivors.tsv.
+
+The compiled map and Plan references exercise actual reference methods.
+The single-value check covers all 61 opcodes and compares f64 bit
+patterns. Alias chains cover settled and unsettled rows, malformed
+bodies and both sides of the 64-hop bound. The original component
+program supplies the file, node order, authored coordinates and missing
+queries for the mapped lookup. The live adapter keeps the source map
+and Plan borrowed from the same compilation.

@@ -230,10 +230,10 @@ slots per distinct key. The absent handle is 4294967295.
 
 From this crate run `python3 -B oracle/cli.py "$LANE_ROOT/scratch/lower-cli"`
 with a new destination directory. Vendor the resulting sibling files
-unchanged. All three services share the same frozen [types.lsrk](types.lsrk)
+unchanged. All four services share the same frozen [types.lsrk](types.lsrk)
 and [fields.lsrk](vendor/base/fields.lsrk). Add `--check` to compile
-one consumer of all four CLI modules and run 20 direct tests plus
-662 comparisons to Rust in 46 groups on native and Wasm. With
+one consumer of all five CLI modules and run 23 direct tests plus
+690 comparisons to Rust in 48 groups on native and Wasm. With
 this flag omit `suite.*` and build outputs when vendoring.
 The generator selects entire K declarations from the producing
 groups and their dependencies. Never concatenate the generated helpers
@@ -243,6 +243,7 @@ into the aggregate lower build, which includes those bodies already.
 |---|---|---|
 | Plan lowering | [shared/cli_plan.lsrk](shared/cli_plan.lsrk), [shared/cli_app.lsrk](shared/cli_app.lsrk), generated `lower_ops.lsrk` | `ClPlanLowering`, `ClCliApp`, `cl_cli_app_*`, `cl_cli_plan_begin`, `cl_cli_plan_reply`, `cl_cli_plan_finish`, `cl_cli_plan_find`, `cl_cli_plan_warnings`, `cl_cli_eval_*`, `cl_cli_routes`, `cl_cli_delete`, `cl_cli_row_identity` |
 | rows::Row | [shared/cli_rows.lsrk](shared/cli_rows.lsrk), generated `rows_ops.lsrk`, [table.lsrk](vendor/base/table.lsrk) | `ClRow`, `ClPlace`, `ClCliRowKey`, `ClCliRow`, `ClCliPlace`, `cl_cli_row_add`, `cl_cli_row_find`, `cl_cli_row_error`, `cl_cli_row_styles`, `cl_cli_row_controls` |
+| Sites | [shared/cli_sites.lsrk](shared/cli_sites.lsrk), generated `sites_ops.lsrk`, [document.lsrk](vendor/contract/syntax/shared/document.lsrk) | `ClCliSites`, `ClCliNode`, `ClCliStyle`, `ClCliLink`, `cl_cli_sites_begin`, `cl_cli_sites_node`, `cl_cli_sites_style`, `cl_cli_sites_link`, `cl_cli_sites_publish`, `cl_cli_sites_find`, `cl_cli_sites_lookup` |
 | params::Resolver | [shared/cli_params.lsrk](shared/cli_params.lsrk), generated `params_ops.lsrk` | `ClParamToken`, `ClCliResolver`, `ClCliFold`, `cl_cli_params_new`, `cl_cli_params_resolve`, `cl_cli_params_names`, `cl_cli_params_lines`, `cl_cli_params_fold` |
 
 Import each named record directly from its defining file, including
@@ -325,6 +326,55 @@ It emits one byte per physical StyleId. `cl_cli_row_controls` uses the
 Supply attribute, leaf, class, element, target and role slices with
 5, 3, 4, 7, 6 and 3 words per row respectively. Output triples hold
 warning kind, source span ID and cumulative message byte end.
+
+### Mapped sites
+
+For [the sites lease](shared/cli_sites_test.lsrk), keep one lowering
+generation's immutable `ClSites`, source table, syntax spans, origin
+payloads and compiled plan alive until the last reader releases it.
+Use the same interned span indices for the nodes, links and extents.
+The span table is an `Arena[CsAstSpan]` from the unchanged syntax
+document module. Source zero is valid. The app design can be present
+even for a source without a home path.
+
+* `cl_cli_sites_begin` takes the generation, sites and source table
+  handles, source count, optional app design source ID and the
+  `ClCaptureSites` mode of the job. A reserved mask means the lease
+  cannot be published. Begin with empty node, style and link arenas.
+* `cl_cli_sites_node` appends a frozen `ClNodeSite` in plan order.
+  Keep its instance, caller, component, button, look and other handles
+  on the original sites table. Use `cl_cli_sites_style` for each winning
+  physical row of that node in order, then its omitted triples.
+  Supply the recursive origin handle, outermost-first tag path and
+  optional authored span and spelling. Omitted triples take the applying
+  span as written and the dial name as name. The origin and path are
+  ignored for these triples. Start at `first` and read `bound` styles
+  followed by `omitted` triples. Kinds 3, 4 and 5 mean authored,
+  class and default. Kind 0 identifies an omission. A folded base can
+  supply a written span while retaining kind 5. The class application
+  location is the owning node's span and end.
+* `cl_cli_sites_link` adds source-linked span pairs. Use kind 1 for
+  writes keyed by action and instruction, 2 for regions, 6 for theme
+  links keyed by token and link ordinal, 8 for component uses, 9 for
+  declaration extents keyed by first span and 10 for folded tokens
+  keyed by declaration and use ordinal. Pack the first of two IDs in
+  the high 32 bits. Use dense plan indices for regions and uses.
+  Keep one link per kind, key and source. Both endpoints must belong
+  to that source. The checked producer supplies the token traversal
+  and folds. This map retains their locations and original order.
+* On an admitted mapped job pass the result of `cl_cli_plan_find`
+  to `cl_cli_sites_publish` together with the generation, plan node,
+  use and region counts and the recorded region owner count. Zero
+  seals the lease. A positive diagnostic length comes from
+  `cl_sites_check_regions`. The reserved result means an invalid job,
+  mismatched table or short diagnostic buffer. Verification mode
+  suppresses caller records even if the plan contains uses.
+* Check `cl_cli_sites_find` against the generation and plan before
+  borrowing any published arena or reading the returned sites ID.
+  `cl_cli_sites_lookup` returns the first matching link index by kind,
+  full key and source ID. A missing or stale result is reserved.
+  Discard the private job on failed construction. No append is
+  accepted after publication.
 
 ### Parameter batches
 
@@ -650,3 +700,167 @@ two document arenas live and unchanged while borrowing a revision.
    arena after committing. Use a new checked generation before checking
    an edited document again. Retire the borrowed index and outstanding
    visitors before releasing a document.
+
+## Anatomy projections
+
+Import ClControlPart and ClSlotChain from types. Use anatomy_store.lsrk
+with anatomy_ops.lsrk staged by oracle/shared.py stage_anatomy from
+the anatomy group's parts and snapshot modules.
+
+* cl_parts_register takes the declared part IDs, the group's authored
+  mark triples and the current declaration's group bits, one per group.
+  The caller also supplies the component, mark span, button identity
+  and whether earlier component diagnostics flagged this mark. Only
+  eligible parts enter the job's arena. Keep span equality IDs separate
+  from expression visit IDs.
+* cl_parts_decide takes an editable loan of the active library button
+  pairs in node, error order. A remaining count of 0xffffffff refuses
+  malformed input. Retain the returned prefix after swap removal. Emit
+  pending if present, then format conflict 1 (control drawn bare) or
+  2 (non-control drawn native) at the retained mark, using the instance's
+  actual reason. The first matching declaration wins.
+* cl_chains_project takes IR entry triples and token keys in anatomy's
+  snapshot format. Supply a component and ordered node range ID per
+  entry. It creates ClSlotChain rows in an empty arena. The high word
+  counts chains, the low word counts token/chain pairs. On all ones
+  discard both scratch slices. On success retain the index prefix for
+  cl_anatomy_slot_check_slots, including chains with no keys.
+
+## Role overrides and vocabulary
+
+Use role_store.lsrk and the role_ops sibling selected by
+oracle/shared.py stage_roles from design, vocabulary and kernel schema.
+The spelling table determines the ID. Caller-supplied aliases and
+canonical names use the same resolver.
+
+* Use one ClRoleOverride and byte arena pair per design generation.
+  After admission and successful folding call cl_roles_add. The high
+  word is the schema ID and the low word the canonical spelling size
+  in dst. High all ones with zero size means an ordinary token. Both
+  words all ones means failure. Neither publishes a row.
+* Iterate all overrides in bind order, or call cl_roles_find from zero
+  and then each hit plus one. cl_roles_read copies the declaration
+  name without the Exact prefix and leaves CSS system names intact.
+  Use the span on the matching row, including duplicate overrides.
+* For a checked StyleId call cl_roles_words once for Exact and once
+  for CSS. Each returns a byte count of NUL-terminated schema names,
+  zero for an ineligible row, or all ones for a short buffer.
+
+## Package and inline source locations
+
+Import ClThemeOrigin from types and ClSourceMap, cl_source_map_open,
+cl_source_map_line and cl_source_map_span from source_map.lsrk.
+oracle/shared.py stage_source_map selects the design group's real
+packages, origins and bind declarations as origin_ops.lsrk.
+
+Open a map with the job generation, File (0) or Inline (1), the
+source or span range ID and exact counts of package sources,
+parameter defaults and inline spans. Keep these loans unchanged.
+Each saved span row has six words, the original ID followed by source,
+line, column, end column and expression. For a merged line, encode
+with cl_source_map_line. A missing band or spill returns 0xffffffff.
+
+cl_source_map_span writes the five words for cl_messages_add.
+Its high word is 0 for default, 1 for a file point, 2 for a parameter
+default and 3 for an inline span. The low word retains the original
+span ID for 2 and 3. For 0 and 1 allocate the new point in the job's
+span store. All ones refuses the request without writing to dst.
+For line references in a message call cl_package_unband from origin_ops.
+
+## Region, SVG and thunk publication
+
+Stage publish_ops.lsrk using oracle/shared.py stage_publish. It selects
+the components and graphics decisions. Keep each private builder and
+all of its loans on one generation.
+
+* cl_publication_region starts a when, each or match schedule, kinds
+  0 through 2. Read action and issue the corresponding provider
+  request in [components](components/README.md). Reply with its handle
+  via cl_publication_reply. Use a valid unit handle for a completed
+  effect. All ones aborts the transaction. Only action zero publishes
+  the handles. A rejected stale reply makes no change.
+* cl_publication_svg consumes expansion and thunk owner triples and
+  bucket lengths in registry format. Order needs one word per owner,
+  registry one more. The first registry word is the maximum bucket
+  size. The remaining initialized words are the sorted distinct arm
+  tags used by the [graphics visitor](graphics/README.md). Keep
+  replies on this same tree. On status 3 evaluate dst[0] once and
+  retry with its reply. Status 1 publishes the count and payload,
+  0 declines hoisting, 2 needs scratch and 5 rejects the projection.
+* cl_publication_thunk uses the components cache and depth stack.
+  Provide one type slot per thunk, four state words and a new arena
+  of ClThunkReceipt per builder. Enter with op 0. Status 3 requests
+  compilation with the installed owner and instance. Use op 1 only
+  after the private builder admits the code, derive, unsettled arm
+  and optional site. On error cancel with op 2. Status 1 makes
+  state[3] the zero-based receipt ID. Status 0 declines sharing or
+  acknowledges cancellation. Retry or cancel an active body on 2.
+  Discard an invalid transaction on 5.
+
+## Builder admission for expressions and bindings
+
+Use [shared/admission.lsrk](shared/admission.lsrk) with
+[checked_job](shared/checked_job.lsrk), [typed](shared/typed.lsrk),
+[bindings](shared/bindings.lsrk) and the published Plan modules
+[records](vendor/plan/shared/records.lsrk),
+[builder](vendor/plan/shared/builder.lsrk),
+[rows](vendor/plan/shared/rows.lsrk) and
+[tables](vendor/plan/shared/tables.lsrk). Stage the four Plan files
+unchanged under their basenames. After stage_bindings and
+stage_expressions, run stage_admission from [oracle/shared.py](oracle/shared.py)
+to import the identical Plan records in the assembler and use Plan's
+row and table siblings for bindings. See the [direct consumer](shared/admission_test.lsrk).
+
+* `cl_admit_code` takes the checked body arena, emitted bytes, generation,
+  scope, visit and body ID, then the active builder's mutable byte pool,
+  body index and links. Use Plan's `Arena[PlanText]` for the index.
+  A completed body goes through `plan_builder_code` once. The result
+  is a PlanCode and its offset becomes the committed code ID. Identical
+  bodies share an offset. Fragments, stale keys and repeat commits
+  return the reserved offset.
+* For a body emitted by `cl_checked_emit`, call `cl_admit_pending`
+  with the checked job, regions, bodies and bytes, generation, builder,
+  region, visit, body and the same three builder stores. It checks the
+  active scope and releases the pending body only after successful
+  interning. This completes admission. Do not commit the body again.
+* `cl_admit_bindings` reads one ClBindingBatch and its private cells,
+  checks the generation and code ranges against the builder pool and
+  calls `plan_builder_bindings` with the ordered PlanBindingsRow values.
+  Pass the mutable tables, cells and capacity from `plan_builder_new`.
+  Use the returned PlanRange exactly once to attach that range.
+  Do not append those bindings again through a node constructor.
+  A reserved start signals failure. Discard the private builder after
+  a builder failure since Plan may have appended a prefix.
+
+Use the same generation for all stores. Plan owns string and type
+reservation and final validation. See [Plan's interface](../../plan/EXPORTS.md)
+for `plan_builder_str`, the type constructors and `plan_builder_save`.
+
+## Forma inputs to the design owner
+
+Use [stage_forma](oracle/shared.py) to stage the vendored
+[parser](vendor/forma/shared/forma_parser.lsrk) and the Forma
+[design](vendor/forma/shared/design.lsrk),
+[fold results](vendor/forma/shared/folding.lsrk) and
+[materializer](vendor/forma/shared/materialize.lsrk) in a single
+`forma_inputs.lsrk` sibling. Copy [Forma types](vendor/forma/types.lsrk)
+as `forma_types.lsrk`. This keeps the lower and Forma modules named
+`design.lsrk` distinct. See the [provider contract](../../forma/EXPORTS.md)
+for scratch dimensions and row layouts.
+
+1. Parse the application first and materialize it into a fresh design
+   arena. Append admitted packages with their source IDs and line bands.
+   Resolve component aliases in the input book. Supply the original
+   and merged indices to `cl_design_prepare`.
+2. Select overrides in the same book. On a zero materialization result
+   keep the previous byte end and arena length. On success use the new
+   parameter and token offsets for `cl_design_probe`. Preserve the source
+   book and the materialized bytes for the lifetime of those indices.
+3. For each checked design and probe, write values or diagnostics to a
+   separate folds buffer. Pass the checker outputs to `forma_probe_fold`.
+   On admission use the appended folding index for `cl_design_motion`
+   or the corresponding probe response. A refusal has no folding index.
+
+[The consumer](shared/design_test.lsrk) checks package line bands,
+app precedence, an override's source, short storage and reuse. Its
+duration value is a supplied checker response.

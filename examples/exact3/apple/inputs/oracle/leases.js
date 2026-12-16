@@ -28,6 +28,7 @@ function checkStamp(a,seed){
   for(let j=0;j<10;j++)assert.equal(v.getUint32(a+4*j,true),seed+j)
 }
 function push(id,start=true,stream=false,short=false){
+  const before=new Uint8Array(k.memory.buffer,stamps,800).slice()
   const seed=calls*11+1
   for(let j=0;j<10;j++)v.setUint32(src+j*4,seed+j,true)
   assert.equal(k.laser_ai_start_module(p,p+8,p+16,p+24,id,src,+start,+stream,out),0)
@@ -44,6 +45,7 @@ function push(id,start=true,stream=false,short=false){
     else queue.push([id,start])
   }
   assert.equal(v.getBigInt64(out,true),BigInt(index))
+  if(short)assert.deepEqual(new Uint8Array(k.memory.buffer,stamps,800),before)
   check()
 }
 function answer(id,finish,body,short=false){
@@ -59,7 +61,8 @@ function answer(id,finish,body,short=false){
 for (const [i,n] of [[0,1],[3,0],[1,0],[2,0]]){
   length(i,n);push(0n,true,false,true);length(i,[2,60,60,20][i])
 }
-push(3n);push(4n,true,true);push(5n);push(3n,true,true)
+length(1,3);length(3,1);push(3n)
+length(1,60);length(3,20);push(4n,true,true);push(5n);push(3n,true,true)
 push(4n,false);push(9n,false)
 for(const [i,n] of [[0,1],[3,1],[4,0]]){
   length(i,n);answer(3n,true,true,true);length(i,[2,60,60,20,1][i])

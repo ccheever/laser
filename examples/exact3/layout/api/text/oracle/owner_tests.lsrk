@@ -1,4 +1,8 @@
 	// These methods are appended only to the private test owner.
+	fn first_size() -> u32:
+		return store[1]
+	fn high() -> u32:
+		return store[0]
 	fn words() -> u32:
 		return store.len
 	fn nodes() -> u32:
@@ -70,6 +74,10 @@ pub fn test_la_text_owned_limits() -> bool:
 	let count=a.load(text: b"x", limit: 4)
 	let length=a.copy(start: 1, edit dst: short.as_mut_slice().tail_mut(1))
 	if count!=1 or length!=1: return false
+	var tail: LaTextStorage=LaTextStorage()
+	let initial=tail.synthetic_offsets(high: 0xfffffff8, next: 5)
+	let over=tail.offer(data: data.as_slice(), count: 1, hash: 0, supplied: false, edit s: s.as_mut_slice())
+	if not initial or over: return false
 	var huge: LaTextStorage=LaTextStorage()
 	let init=huge.synthetic_offsets(high: 0xfffffff9, next: 0xffffffee)
 	if not init: return false
@@ -97,3 +105,35 @@ pub fn test_la_text_owned_reuse() -> bool:
 	let reused=a.offer(data: data.as_slice(), count: 1, hash: 0, supplied: false, edit s: s.as_mut_slice())
 	let size=a.words()
 	return reused and s[0]==1 and size==53
+
+pub fn test_la_text_owned_finish() -> bool:
+	facets fuel
+	var table: LaTextStorage=LaTextStorage()
+	var data: FixedArray[u32, 171]=fixed_new()
+	var s: FixedArray[u32, 22]=fixed_new()
+	let absent=table.finish(op: 3, id: 0, refs: 1, edit s: s.as_mut_slice())
+	if absent!=LA_LINE_NONE: return false
+	for i in 0..<3:
+		let added=table.offer(data: data.as_slice(), count: 9, hash: 0, supplied: false, edit s: s.as_mut_slice())
+		if not added or s[0]!=1: return false
+		s[19]=99
+		if i==2: s[19]=0
+		let status=table.poll(edit s: s.as_mut_slice(), arena: 11)
+		if i==2:
+			if status!=0: return false
+			let cancelled=table.finish(op: 5, id: 0, refs: 0, edit s: s.as_mut_slice())
+			if cancelled!=1 or s[0]!=0: return false
+			let high=table.high()
+			return high==1
+		if status!=1: return false
+		let id=s[21]
+		let taken=table.finish(op: 5, id: 0, refs: 0, edit s: s.as_mut_slice())
+		let size=table.first_size()
+		if taken!=1 or size!=178: return false
+		let held=table.line_op(op: 2, id:, edit s: s.as_mut_slice())
+		let keep=table.finish(op: 3, id:, refs: 2, edit s: s.as_mut_slice())
+		if held!=1 or keep!=0: return false
+		let last=table.finish(op: 3, id:, refs: as_u64(i+1), edit s: s.as_mut_slice())
+		let slot=table.records(id:)
+		if last!=i+1 or slot!=0: return false
+	return false

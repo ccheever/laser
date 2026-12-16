@@ -1,0 +1,55 @@
+from "shared.lsrk" import CliCompileSession
+from "context.lsrk" import CliDesignOverlay
+from "session_state.lsrk" import cli_session_design
+
+pub record CliCssAdmission:
+	text: u32
+	svgs: u32
+	app: u32
+	path: u32
+	op: u32
+
+sum CliAdmissionOp:
+	Standalone
+	Overlay
+	Invalid
+
+fn cli_admission_op(op: u32) -> CliAdmissionOp:
+	if op==1: return CliAdmissionOp.Standalone
+	if op==2: return CliAdmissionOp.Overlay
+	return CliAdmissionOp.Invalid
+
+// Ask the filesystem only when the app needs a build. The fresh
+// session belongs to this admission until its compile completes.
+pub fn cli_css_admit(text, svgs, app, path, tokens, packages: u32, failed: bool) -> CliCssAdmission:
+	var op: u32=1
+	if tokens>0 or failed or packages>0: op=0
+	if text==4294967295 or svgs==4294967295: op=5
+	return CliCssAdmission(text: text,svgs: svgs,app: app,path: path,op: op)
+
+pub fn cli_css_file(edit call: CliCssAdmission, is_file: bool) -> bool:
+	if call.op!=0: return false
+	call.op=1
+	if is_file: call.op=2
+	return true
+
+// Result 1 calls the standalone reader with text and SVGs. Result 2
+// calls compile_path_all(app, false) after installing the design.
+pub fn cli_css_dispatch(edit call: CliCssAdmission, edit session: CliCompileSession, edit designs: Arena[CliDesignOverlay], empty_path: bool) -> u32:
+	facets no_gc
+	requires session.contract_overlays!=4294967295
+	let op=call.op
+	match cli_admission_op(op):
+		CliAdmissionOp.Standalone: call.op=3
+		CliAdmissionOp.Overlay:
+			if session.design_overlay!=4294967295 or call.app==4294967295: return 0
+			if not empty_path:
+				if not cli_session_design(edit designs:,edit session:,key: call.path,text: call.text): return 0
+			call.op=3
+		CliAdmissionOp.Invalid: return 0
+	return op
+
+pub fn cli_css_finish(edit call: CliCssAdmission) -> bool:
+	if call.op!=3: return false
+	call.op=4
+	return true

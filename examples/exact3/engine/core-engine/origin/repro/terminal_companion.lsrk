@@ -1,0 +1,5 @@
+pub record Label:
+	text:Slice[u8]
+
+pub fn title(item:Label) -> u32:
+	return item.text.len

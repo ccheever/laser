@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+native.lsrk	7	1	mode==0	true	refused	11	if mode==0: return at_packages_join_leaf(s:, leaf: b"modules/apple", edit dst:)
+native.lsrk	7	1	mode==0	false	refused	12	if mode==0: return at_packages_join_leaf(s:, leaf: b"modules/apple", edit dst:)
+native.lsrk	11	1	==	!=	refused	11	if mode==2:
+native.lsrk	14	1	mode!=3 or s.len!=3	false	refused	15	if mode!=3 or s.len!=3: return AT_PACKAGES_INVALID

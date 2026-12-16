@@ -28,7 +28,7 @@ The native host uses three u64 cells for active launch, request ID and publicati
 
 The adapter retains generic Serialize and Deserialize for AuthSessionRequest and AuthSessionResult. This leaves lib.rs partial. The compiler probe is in repro/serde.lsrk. The descriptor and concrete replies originate in K. Rust converts wire bytes to the consumer's ModuleSchema and JSON values. Inputs use disjoint, initialized buffers. Borrowed data must stay live through the last access. Discard unpublished work on a trap.
 
-The request checks activation, state, URL and grants in order. The redirect checks callback identity before duplicate fields and compares state last. Combined-invalid inputs pin this order. The adapter checks cumulative grant ends and byte-buffer sizes before allocating. The redirect reserves three output bytes per input byte for lossy UTF-8. The JSON and debug writers reserve six plus their framing. The audit uses synthetic sizes at and beyond u32 capacity.
+The request checks activation, state, URL and grants in order. The redirect checks callback identity before duplicate fields and compares state last. Combined-invalid inputs pin this order. The adapter checks cumulative grant ends and byte-buffer sizes before allocating. Decoded redirect values fit within the original URL byte count. A malformed subpart consumes at least one three-byte escape. K frames JSON and debug output across scalar-aligned chunks of up to 65,536 bytes per field. The audit uses synthetic sizes at and beyond u32 capacity.
 
 The generated bindings check borrowed slice lengths against u32. An unrepresentable extent at an infallible host interface fails explicitly before conversion. The checks cover the ABI limits with synthetic lengths. They make no claim about Rust parity on objects whose storage exceeds the K addressable range.
 
@@ -38,27 +38,27 @@ Use the shared environment with `LASER`, `LASER_LEAN_CHECK`, `K_PIN` (or `LASER_
 
 The checkout can be read-only. The full check writes `evidence.json` and the benchmark writes `baseline.json` under `$CARGO_TARGET_DIR/oracle-auth-session`. The driver prints the result path. The committed records are snapshots of successful runs. To rebuild the K library and run all fixed and private checks independently, use `./check.sh k-only`. This clears both Rust source variables and reads the committed K files, including vendored dependencies. All modes except isolated mutation replay compare every vendored base file with the latest published snapshot.
 
-The optimized generator links the original crate and the adapter side by side. It reports the seed-dependent input on a difference. Fixed vectors then run with Lean on native release, forced ASan/UBSan, Pilot and Wasm. The integration pass replaces the two package implementation files only in the mirror and checks the original test bytes, package tests and exact-module-registry. A second test binary forces an early return before each package binding independently and must fail for that binding. The original integration counts exclude this extra binary.
+The optimized generator links the original crate and the adapter side by side. It reports the seed-dependent input on a difference. Lean checks the release library and Wasm build. The version 2 test report must name the complete replay file and every expected test. It must report success on native release, ASan/UBSan and Pilot. Node runs the same cases on Wasm. The integration pass replaces the two package implementation files only in the mirror and checks the original test bytes, package tests and exact-module-registry. A second test binary first runs unchanged. For each exported package binding it then injects an early error and separately corrupts a successful return after K writes the buffers. Both trials must fail a test that reached that binding. A timeout or missing diagnostic fails the check. The original integration counts exclude this extra binary.
 
-The mutation runner copies the K implementation, linked vendor inputs, vectors and private checks to a standalone test directory. Each fault runs `./check.sh replay` against that copy on Wasm. The benchmark runs one warmup pair followed by seven alternating measured pairs.
+The mutation runner copies the K implementation, linked vendor inputs, vectors and private checks to a standalone test directory. Each fault runs `./check.sh replay` against that copy on Wasm. The driver retains each recorded sample with its original compiler pin while its source and replay fingerprints match. A changed replay triggers a fresh sweep. Set `RESWEEP=1` to force it. The benchmark runs one warmup pair followed by seven alternating measured pairs.
 
 ## Scaffolding
 
 File | Lines
 ---|---:
 check.sh | 9
-oracle/main.rs | 384
-oracle/adapter/lib.rs | 369
-oracle/adapter/native.rs | 280
+oracle/main.rs | 401
+oracle/adapter/lib.rs | 392
+oracle/adapter/native.rs | 310
 oracle/generate.rs | 272
-oracle/audit.rs | 85
+oracle/audit.rs | 145
 oracle/debug.rs | 19
-oracle/run.py | 363
+oracle/run.py | 416
 oracle/wasm.cjs | 17
 oracle/bench.rs | 17
-oracle/private.lsrk | 333
-oracle/vectors.txt | 149
-oracle/mutations.txt | 40
+oracle/private.lsrk | 374
+oracle/vectors.txt | 166
+oracle/mutations.txt | 44
 repro/serde.lsrk | 4
 
 These counts are excluded from the port. Generated bindings, binaries and the scratch workspace stay outside source control.

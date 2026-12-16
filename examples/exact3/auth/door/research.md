@@ -1,6 +1,132 @@
 # Account door observations
 
-## State names
+## Update 7 implementation
+
+The earlier sections below describe successive versions of this port.
+The [coverage table](coverage.csv) and [interface](README.md) describe
+the current boundaries. The latest integrated dependency snapshot is
+`e8e8008207`. All thirteen vendored K files match that checkout,
+including the three files from base 007. The origin-start path and
+refusal modules changed since the earlier snapshot. I copied both and
+the matching upstream Unix adapter unchanged, stopped the first
+archive run during fixed fault 29 and started again.
+
+### Ownership changes
+
+| Rust module | Now in K | Host boundary |
+|---|---|---|
+| door | One typed record holds login, verified and opened revisions and contention. K computes stable moves over borrowed rows for calls and work. | The engine getter returns a mutable reference into the stage. Rust retains the stage and moves opaque payloads. Source-name packets are still narrow. |
+| refresh | A flight produces a detached ticket with the door ID, attempt, revision and turn. The receiving operation verifies both tickets. | Dropping the last worker without replying is observable through a weak reference. Rust retains that lifetime, parked values and clocks. |
+| sign_in | The active attempt emits a typed ticket. K compares the door ID, generation and attempt on receipt. | A Rust controller can retain the mailbox after the call. Rust supplies the shared owner, typed response, URL and transport. |
+| shared | A typed reservation replaces the word array. Pending rotation accepts wide counts. Growth checks the individual element limit before requesting more cells. | The mutex spans calls by separate owners. Rust supplies the backend, lock and storage for non-copyable completions. |
+| fence | The stamp stores the original generation, revision and handle epoch. A fresh callback state records consumption and whether to publish. A second eligible visit clears a prior result. An ineligible visit leaves it alone. | Caller-owned atomic loads and the Committed, engine, directory, writer and store operations. The callback runs inside the actual lease. No extra state machine runs in the adapter. |
+| work | Grant selection requests a row and bounded windows, then the OAuth name. K owns both cursors and the choice of reader. Header and drain counts are wide. | Borrowed outgoing payloads, Debug, readers and the leased carrier remain Rust. Classification still takes one slice per header field and handle. |
+| lib | No logic to translate. | The crate reexports upstream identities. Redeclaring Rust traits in K would change that interface. |
+
+The signed-in and signed-out labels must outlive all calls. The ABI
+build stores the four constant spellings from K in immutable slots by
+length. The build checks that lengths are unique. There is no Rust tag
+table or cache. Every call uses the count returned by K to borrow
+storage and checks its entire contents against K’s emitted bytes.
+
+### Verification changes and limits
+
+The before-edit check on compiler `3214567e` reproduced 312 tests per
+target, 52 failing fixed faults, 257 linked rows, 10 million seeded
+comparisons and all 90 early-return failures. It reused the reviewed
+sample at `91ed8193` after comparing source digests and counts.
+Before and after the compiler change the old source had 558 approved
+sites and 169 residual checks.
+
+The first native build for typed tickets reported `error[E0308]`,
+`expected &AdRefresh, found AdRefresh` and `expected &AdSignIn, found
+AdSignIn`. Generated Rust takes borrowed input records. Passing
+references fixed both calls. The same tests passed without changes.
+
+The first full run after the origin-start sync passed all 13 million
+generated comparisons. Integration then failed with `error[E0425]:
+cannot find function ad_reader in this scope`. Cargo rebuilt the
+temporary comparison example against the production bindings. Only
+the comparison library exposes that legacy packet symbol. The driver
+now removes its temporary example from the disposable tree after the
+last assertion. All stock examples, tests, packet comparisons and
+production skip controls remain unchanged.
+
+The per-module samples use seed 1 and two workers. Of 240 new faults
+239 failed. At the only survivor, a limit of four and a valid full
+allocation imply fewer than four used cells. Both paths compute four
+minus used. The 160 retained faults include five equivalent changes.
+The [ledger](mutation-results.tsv) hashes implementations, imported
+records and each module’s replay inputs. The runner checks the v2
+entry status, every test name, counts, fuel and arms for the baseline
+and every fixed fault. For the old packet fixtures only, the generated
+comparison build appends [the original decoder](oracle/packed.lsrk).
+The linked tests use the production archive without that decoder.
+
+The generated fence cases vary generation before each of zero through
+three callbacks and exercise success and all three lease errors.
+They compare invocation count, result and passage with the original
+public Rust method. Compaction compares order with Rust’s stable
+retain. The viewport comparison carries width, height and font through
+the opener as raw f32 words. Each position sees both zeros, both
+infinities, two NaN encodings and signed subnormal values. The Rust
+reference here is the field copy in Product, with no arithmetic.
+This comparison isolates the copy and does not start a million engines.
+
+### Update 7 clean run
+
+The full check passed from an archive of `b18af17c25`. All generated
+outputs went to scratch. The new joined source and updated dependencies
+changed the set of sites submitted for proof. The current counts are
+for that whole library.
+
+- Lean approved 533 sites and kept 177 runtime checks. A separate
+  build with both Rust paths unset matched both K sources, the
+  generated Rust and C interfaces and the label storage. All 13
+  vendored K files and the upstream adapter matched the integration
+  tree, including base 007. The full run preserved the contents,
+  sizes and modification times of all 89 archived crate files.
+- All 322 tests passed on each of native O3, native ASan/UBSan,
+  Pilot and wasm32. The three-arm replay rejected all 59 fixed
+  faults. The linked example matched all 257 reference rows.
+- Thirteen million generated comparisons, nine packet and window
+  cases and 36 counter comparisons passed. The 4 GiB header and
+  account subject matched. The 2 GiB and 4 GiB expansions grew by
+  one byte each. Viewport checks included signed zero, infinities,
+  NaN payloads and subnormals in every position.
+- Door passed 65 tests with 60 named K traces and 90 exports.
+  Apple account origin passed 43 with 32 named traces and 86 exports.
+  The linked example reached 79. Together they covered all 93
+  door exports. Each isolated skip failed with `Fail(987654)`.
+  The eight test files and both embedded test sections matched Rust
+  byte for byte.
+
+### Update 7 timing
+
+The archive benchmark ran in a separate target while the replay
+was running on this shared machine. Each row gives the pair index,
+Rust and K nanoseconds per million calls, and accumulated bytes.
+The first row is warmup. The substantial outliers make these
+samples unsuitable for a throughput claim. Maximum RSS is for the
+whole process. This workload covers only the label copy and includes
+the native boundary.
+
+```
+state_name	0	4820042	2708083	9000000
+state_name	1	2662792	5211541	9000000
+state_name	2	2462833	1412459	9000000
+state_name	3	15195584	1412334	9000000
+state_name	4	12973459	1613417	9000000
+state_name	5	2596083	1611792	9000000
+state_name	6	6884875	1346000	9000000
+state_name	7	2479291	1346417	9000000
+state_name	8	2555875	11933458	9000000
+             5931008  maximum resident set size
+```
+
+## History through update 5
+
+### State names
 
 The first crossing copies the four public UTF-8 labels into caller storage.
 Short storage and invalid tags return zero before publication. Rust returns
@@ -393,7 +519,7 @@ without debug assertions do not count visits. The profile probe uses
 the exact installed helpers and tests the counter operations in isolation.
 It does not drive an entire door for 2^64 attempts.
 
-## Final integration and timing
+## Update 5 integration and timing
 
 The linked build matched all 257 rows from the unmodified Rust capture.
 The door passed 65 cases. All 60 runtime cases had at least one completed
