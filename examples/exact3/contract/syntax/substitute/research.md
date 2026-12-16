@@ -41,3 +41,21 @@ exclusive branches from short circuits. The 57-tree replay and a
 separate 168-case adapter run passed. The adapter constructs component
 projections, while K decides which of the supplied fields count as reads.
 The graph remains quadratic even for long sparse chains.
+
+## Call expansion
+
+The local pass reads a snapshot of the original actions, selecting the
+first declaration on duplicate names. The lifted pass follows the marked
+call path, tracking captures, curried reads and the outermost occurrence
+of a repeated action. The collection search maintains separate block
+and callee stacks. Both stages return their diagnostic list in first
+encounter order. The host translates known static IDs and constructs
+Cow, user-visible vectors and maps.
+
+The four-file scratch replacement passed the syntax suite and validation
+regression. A second run tapped eight group boundaries on both the stock
+and adapted copies, leaving the tests unchanged. The 32,177 records
+matched byte for byte. With calls to write during debug formatting the
+stock unit tests took 174 seconds and the adapter unit tests took 117
+seconds on this machine. The harness now formats a record in memory
+before writing. These times measure tracing overhead and shared load.

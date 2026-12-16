@@ -49,6 +49,27 @@ pub fn cs_su_run(edit p: Slice[u32], edit r: Slice[u32], edit c: Slice[u64], edi
   if x.fault>=51 and x.fault<=54:
     ok=cs_su_derive_error(edit x:, edit g:, edit h:, edit b:)
     result=CS_NONE
+  if op==9:
+    let counts=cs_su_size(body: root, actions: CS_NONE, local: false, hygiene: false, edit x:, r:, c:, g:, e:, b:, edit w:)
+    result=counts.size
+    ok=true
+  if op==10: ok=cs_su_hygiene(actions: root, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:)
+  if op==11:
+    result=cs_ambiguous(file: root, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:)
+    ok=result!=CS_NONE
+  if op==12:
+    result=cs_su_message(id: root, edit x:, r:, c:, edit g:, edit h:, edit b:)
+    ok=result!=CS_NONE
+  if op==13 or op==14:
+    var cx=cs_su_calls(local: op==13, writes: p[7])
+    if op==13: ok=cs_expand_file(file: root, edit cx:, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:)
+    if op==14: ok=cs_su_resolve(actions: root, edit cx:, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:)
+    if not ok: return 0
+    p[21]=0
+    if cx.changed: p[21]=1
+    p[22]=cs_su_finish(head: cx.errors, edit x:, r:, c:, edit g:, edit h:, edit e:)
+    p[23]=cs_su_finish(head: cx.curried, edit x:, r:, c:, edit g:, edit h:, edit e:)
+    if p[22]==CS_NONE or p[23]==CS_NONE: return 0
   if not ok or x.fault==CS_STACK_FULL: return 0
   p[0]=x.rows
   p[1]=x.cells
