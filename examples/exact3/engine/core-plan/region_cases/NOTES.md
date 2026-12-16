@@ -12,3 +12,11 @@ the original type with `pub use exact_core::vm::action::ValueError;`.
 The standalone mirror fails at the argument and write boundaries even
 though its three variants are identical. The scratch adapter preserves
 the K value check.
+
+An eager scope.routes() loan in the core-eval facade marks item-only
+keys as external dependencies. The debug check in core-regions at
+template/delivered.rs:262 fails. See demand_routes in this group's
+oracle/adapter/providers.py for a test-only way to request the loan
+at the reached K call. The evaluator adapter's full-width scratch
+allocations also affect byte budgets in the plan list tests. Keep
+these measurements separate from the session-only overlay.
