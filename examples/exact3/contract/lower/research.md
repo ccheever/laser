@@ -2130,3 +2130,23 @@ refusals, 29 equivalents and no timeouts. Each result applies to its
 recorded source and compiler. The three recent publications bring
 the ledger to 45 published, 12 adopted and 24 open requests across
 81 entries. File coverage and group states are unchanged.
+
+## Joined production build on 616 inputs
+
+A clean local integration clone fast-forwarded through 5546229b70
+passed `./check.sh build` on all 616 sources in 247.99 s from a cold
+cache. Peak RSS was 1,500,872 KiB. Both targets certified 34,514 of
+54,954 sites, retaining 20,440 runtime checks. Source reconstruction
+and the four recorded hashes matched. A separate Node invocation
+passed three calls against the production Wasm. See `fleet-616` and
+`joined_smoke_616` in [the evidence](evidence.json).
+
+The [mutation input manifest](oracle/mutation-inputs.tsv) covers
+the three recent services. The shared driver follows their imports
+and compares all 26 identities, including the generated params and
+token_ops siblings. A changed token_ops in a private copy correctly
+failed verification. The initial campaigns rejected 96 mutations in
+their fast stages. With the final fault runner, the same staged K
+and three successful controls, 22 of the other 24 variants failed.
+Two were the documented equivalents. No unchanged file was swept
+again. These 24 replays are included in the original totals.

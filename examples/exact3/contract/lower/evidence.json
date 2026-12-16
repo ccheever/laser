@@ -72169,6 +72169,28 @@
           "oracle/groups.py": "c87c18d66f243dc187e76c43ef1c82637b2214dbc023c852a4c988a75cc25c10",
           "oracle/join.py": "4d2b6d115a29249fcd17d2b7484810d167e0cd4172c1e91b6b907948ed0f4b50"
         }
+      },
+      "fleet-616": {
+        "base": "aa4e82d684f3c2e1ef9e4f829c033dfd7fc66653",
+        "commit": "5546229b70d60d82fcda9d017d1c597aecdbc16f",
+        "inputs": 616,
+        "cold": true,
+        "seconds": 247.99,
+        "maximum_rss_kib": 1500872,
+        "approved": 34514,
+        "sites": 54954,
+        "sha256": {
+          "types.lsrk": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638",
+          "combined.lsrk": "2fc93ff9ad596fe3e9a4edfd1026f26dc02bb6b4bbc303a6fa81cbe3df84e838",
+          "libcombined.a": "b0becb943c3257511addb9561b0ee14e9d9c5d8d5ef72b54007ff18e6dd87358",
+          "combined.wasm": "9c67b2996efb791675bc647a377b9a29bb5d923a67c4c3de74eece64446e3505"
+        },
+        "drivers": {
+          "check.sh": "02be6ec732ae7d72aa92558bdb850f8b6310108b6d3bd25bf0d6fb325f4f1e2d",
+          "oracle/build.py": "1c1404ad832bc359f01b2387dc8c87f94d9383419c1bf010c3b94cc26abc5d42",
+          "oracle/groups.py": "c87c18d66f243dc187e76c43ef1c82637b2214dbc023c852a4c988a75cc25c10",
+          "oracle/join.py": "4d2b6d115a29249fcd17d2b7484810d167e0cd4172c1e91b6b907948ed0f4b50"
+        }
       }
     },
     "scope": "Production native archive and wasm32 only. Clean local integration clones with lane commits applied. Cold runs block Cargo, rustc, rustdoc and Node. The 612-file cold run uses a tracked crate archive.",
@@ -73681,5 +73703,66 @@
       "residual": 20376
     },
     "scope": "Shared sibling tests and joined native and Wasm builds. No Rust suites."
+  },
+  "shared_sweep_verification_3214567e": {
+    "inputs": "oracle/mutation-inputs.tsv",
+    "sha256": "e952ec036eb0a6387c2ba4caec7831c5e25d2fe2367e5ee76194bc7bb0b7edf5",
+    "identities": 26,
+    "stale_dependency_rejected": true,
+    "runner_sha256": "63affbbb720c9e20ebaa83707c567969761e16e6f66c5fcab676b09099a2b26f",
+    "checks": {
+      "param_folded": {
+        "fast_refused": 35,
+        "guard_replay": [
+          6,
+          7,
+          18,
+          28,
+          30
+        ],
+        "equivalent": [
+          18
+        ]
+      },
+      "file_tokens": {
+        "fast_refused": 31,
+        "guard_replay": [
+          8,
+          9,
+          13,
+          23,
+          24,
+          27,
+          28,
+          30,
+          32
+        ],
+        "equivalent": [
+          32
+        ]
+      },
+      "element_attrs": {
+        "fast_refused": 30,
+        "guard_replay": [
+          7,
+          8,
+          15,
+          16,
+          17,
+          18,
+          20,
+          31,
+          35,
+          38
+        ],
+        "equivalent": []
+      }
+    },
+    "scope": "The fast cases use the recorded sweeps. Guard-only replays use the staged 616-input dependencies and current fault runner for all 24 variants that needed the second stage."
+  },
+  "joined_smoke_616": {
+    "command": "node oracle/combined.js",
+    "calls": 3,
+    "module": "9c67b2996efb791675bc647a377b9a29bb5d923a67c4c3de74eece64446e3505"
   }
 }

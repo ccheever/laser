@@ -223,6 +223,40 @@ CHECKED_MODULES = ['contract/syntax/shared/'+name for name in ('document','expan
     ('lexical','inferred','checked','checked_shapes','ternaries')]
 
 
+def verify_sweep_inputs(src, work):
+    # Check the staged modules, including generated sibling selections,
+    # without reading test results back from evidence.json.
+    from tool_identity import identity
+    tool=identity()
+    values={'compiler':tool['pins']['laser'], 'laser':tool['compiler_sha256'],
+            'checker':tool['checker_sha256']}
+    lines=(src/'oracle/mutation-inputs.tsv').read_text().splitlines()
+    if not lines or lines[0]!='input\tidentity':
+        raise ValueError('invalid mutation input manifest')
+    expected=dict(line.split('\t') for line in lines[1:])
+    if len(expected)!=len(lines)-1:
+        raise ValueError('duplicate mutation input')
+    pending=['oracle/shared_wasm.js','oracle/service_faults.js','oracle/service_faults.py',
+             'staged/fields.lsrk']
+    for name in ('param_folded','file_tokens','element_attrs'):
+        pending.extend((f'staged/{name}.lsrk',f'staged/{name}_test.lsrk',
+                        f'oracle/{name}_faults.lsrk'))
+    while pending:
+        key=pending.pop()
+        if key in values:
+            continue
+        path=work/key[7:] if key.startswith('staged/') else src/key
+        data=path.read_bytes()
+        values[key]=hashlib.sha256(data).hexdigest()
+        if key.endswith('.lsrk'):
+            pending.extend('staged/'+file for file in
+                           re.findall(r'^from "([^"]+)" import ',data.decode(),re.M))
+    changed=[key for key in values.keys()|expected.keys() if values.get(key)!=expected.get(key)]
+    if changed:
+        raise SystemExit('Shared mutation inputs changed: '+', '.join(sorted(changed)))
+    print('Shared mutation inputs matched',len(values),'identities',flush=True)
+
+
 def shared_checks(run, src, work, laser):
     for key in CHECKED_MODULES:
         module=src/'vendor'/(key+'.lsrk')
@@ -261,6 +295,7 @@ def shared_checks(run, src, work, laser):
     stage_cli(src,work)
     params=runpy.run_path(str(src/'params/oracle/join.py'))['library']()
     (work/'params.lsrk').write_text(reachable(import_records(params),['cl_motion_tokens_and_var_tokens']))
+    verify_sweep_inputs(src, work)
     results={}
     for path in sorted(folder.glob('*_test.lsrk')):
         text=path.read_text()

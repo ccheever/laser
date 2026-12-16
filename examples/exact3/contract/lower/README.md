@@ -24,6 +24,14 @@ Run `./check.sh shared` for direct sibling imports, the frozen records,
 the joined native and Wasm builds and the joined Wasm callback probe.
 This mode does not run the Rust suites. `./check.sh adapter` adds them.
 
+The shared check compares the [mutation inputs](oracle/mutation-inputs.tsv)
+for param_folded, file_tokens and element_attrs against the current
+compiler pin, binaries, staged K dependencies, tests and guard drivers.
+A change identifies the affected input before the test run. Keep the
+original seed results for unchanged modules. When changing a module
+or its vectors, record its new sweep and the matching input hashes.
+The production build skips this test-only step.
+
 For the [CLI exports](EXPORTS.md#contractcli), run
 `python3 -B oracle/cli.py "$OUTPUT" --check` with a fresh output directory.
 This also checks that the names, imports and base records work together
