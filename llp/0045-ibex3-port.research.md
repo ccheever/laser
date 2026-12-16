@@ -131,3 +131,28 @@ there before claiming a decoder speedup. Preserve Rust in production.
 
 [observed] The [language survey](0045.000-reading-port-code.research.md)
 compares this decoder with the larger existing port corpus.
+
+## Native storage and instruction control
+
+[observed] On the arm64 release build at 4d86ca4d5, `query layout`
+and the native ABI both give 40 bytes per Instruction. The generated
+`decode_all` entry checks that the mutable row span fits `INT32_MAX`
+bytes. This limits one native destination to 53,687,091 rows. The
+differential driver's one-row-per-byte reservation therefore limits it
+to at most that many input bytes even when the actual instruction count
+is smaller. The single-instruction input length remains u32. These are
+interface limits, not tested capacities or memory availability guarantees.
+
+[observed] The pre-link arm64 object for the revised decoder has a call
+from the batch loop to the single instruction function, a stack result,
+and a copy to the caller's rows. A scratch build with a private helper
+still contained a call. Reproduce with `laser build decode.lsrk --release
+--lean --emit-object-listing view --static-lib ./libdecode.a` and inspect
+`view/listing.txt`. The listing does not assign time to individual
+instructions or characterize the linked engine.
+
+[inferred] A candidate low-level implementation could write the complete
+row directly after the same input and capacity checks. Preserve the
+portable implementation, exact errors, initialized fields, valid-prefix
+semantics and inability to overwrite the untouched tail. Compare against
+both the portable form and the matched Rust table before choosing it.
