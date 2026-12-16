@@ -54,8 +54,8 @@ def check_operations():
                 refused=sum(row['result']=='refused' for row in rows))
 
 
-def check_place(work, run, digest):
-    """Read the macro constants from stock Rust without changing its workspace."""
+def stock_libraries(run):
+    """Locate the pinned Rust crates for the native witness clients."""
     game = Path(os.environ['LANE_ROOT'])/'rust/game'
     output = run('cargo', 'build', '--locked', '--offline', '-p', 'exact-game-render-core',
                  '--message-format=json', cwd=game)
@@ -70,9 +70,14 @@ def check_place(work, run, digest):
             name = item['target']['name']
             if name in ('exact_game_core', 'exact_game_render_core', 'exact_game_store'):
                 libraries[name], = [Path(p) for p in item['filenames'] if p.endswith('.rlib')]
+    return ['-Ldependency='+str(p) for p in sorted(paths)], libraries
+
+
+def check_place(work, run, digest):
+    """Read the macro constants from stock Rust without changing its workspace."""
+    deps, libraries = stock_libraries(run)
     source = Path('oracle/listed.rs')
     exe = work/'listed-place'
-    deps = ['-Ldependency='+str(p) for p in sorted(paths)]
     run('rustc', '--edition=2021', source, *deps,
         '--extern', 'exact_game_core='+str(libraries['exact_game_core']),
         '--extern', 'exact_game_render_core='+str(libraries['exact_game_render_core']), '-o', exe)
@@ -128,3 +133,25 @@ def check_callbacks(run):
                 'oracle/Cargo.toml','--bin','store-callbacks').strip()
     assert value.isdecimal() and ('\treturn hash=='+value) in Path('shared/groups/callbacks_test.lsrk').read_text().splitlines()
     return dict(stock=value, verified_mutations=len(rows), audit_sha256=sha(audit))
+
+
+def check_columns(work, run):
+    """Check the live native owner against the original Rust column table."""
+    import runpy
+    from faults import sha
+    root = Path('oracle/identity')
+    slots = Path('holds/oracle/slot_check.py')
+    runpy.run_path(str(slots))['check'](work, run)
+    deps, libraries = stock_libraries(run)
+    args = [*deps, '--extern', 'exact_game_store='+str(libraries['exact_game_store'])]
+    exe = work/'hold-client'
+    run('env', 'STORE_OWNER='+str(work/'loans/holds.rs'), 'rustc', '--edition=2021',
+        root/'hold_client.rs', *args, '-L', work, '-l', 'static=holds', '-o', exe)
+    assert run(exe).strip() == 'column roots passed at 64 and 512'
+    error = run('rustc', '--edition=2021', root/'escape.rs', *args, '--crate-type=lib',
+                '--emit=metadata', '-o', work/'escape.rmeta', reject=True)
+    assert 'E0515' in error and 'root' in error, error
+    inputs = [slots, slots.parent/'adapter/slots.rs', root/'columns.rs',
+              root/'hold_client.rs', root/'escape.rs']
+    return dict(slot_projection='passed', page_rows=[64, 512], escape='E0515',
+                inputs={str(p):sha(p) for p in inputs})

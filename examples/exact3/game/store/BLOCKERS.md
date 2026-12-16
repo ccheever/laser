@@ -60,6 +60,12 @@ A zero-length FixedArray is rejected. The shared publication operation takes a t
 
 ## Friction
 
+### Lifetime of a column lookup
+
+The [typed lookup](oracle/identity/columns.rs) can return the original via, term or fallback reference within a shared Store borrow. The [minimal escaping client](oracle/identity/escape.rs) tries to return the result of `root.probe(2)` from a function that drops root. Rust rejects it with E0515. The combined check compiles this control against the pinned store with `--emit=metadata` and checks the diagnostic.
+
+The current hold stack lives in a column. Retaining a borrowed view of its own store across calls still needs a lifetime that the stack can express. Rebuilding a pointer from a numeric K column ID would not supply that lifetime. The live adapter keeps the caller's original roots. The [K loan reproducer](#loan) shows the separate restriction on returning a view.
+
 ### Owner imports on 3214567e
 
 The new native identity client failed with `operations.lsrk: owner dependencies must contain only public records and imports`. A normal client imports these operations directly. See the minimal [provider](oracle/repro/owner_import/offset.lsrk) and [owner](oracle/repro/owner_import/table.lsrk). Run from this crate with a scratch output directory.

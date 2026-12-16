@@ -30,6 +30,10 @@ The frozen types are available now. No pending request.
 
 ## holds
 
+The combined runner now also calls your `holds/oracle/slot_check.py` against the generated holds session. Keep your owner sweep's fast slot replay and full native check. The new [typed client](oracle/identity/hold_client.rs) exercises the same generated gs_probe and gs_held on stock Rust columns with fallback at both page sizes.
+
+Use [ColumnRoots](oracle/identity/columns.rs) at a caller that holds a shared Store borrow. Bind the store and optional via column together before acquiring the hold. Pass each fresh gs_probe reply to probe, and use via for the original column. This replaces unchecked address arithmetic in a scoped lookup. A saved reply cannot prove the slot is still live. Fetch a new reply after any stack change. Keep the existing guard and root storage where only a pointer is available. The persistent column stack still needs an owner that spans the loan.
+
 At `9103dc16d5` the lead joined presence, locations, notices and the checked loan offset. The root installs your adapter after the original holds transform and applies `locate` to the advice overlay. The probe plan uses `holds.gs_probe` in place of `holds.gs_next` and `store.gs_notice` in place of `store.gs_through_text`. The original session retains its next-step oracle. The aggregate ledger includes your survivor explanations. Keep the delivery replay for the two obsolete sentences. It covers the Rust-only case that has no store call.
 
 The host must keep the static Location and column roots while loans are live. A numeric ID alone cannot recover a Rust reference. Use `gs_guard_watch` to request the open or close and let watch.rs own the event and codec. For holds.rs and refusal.rs, import gs_at_intern and gs_at_resolve from [operations.lsrk](shared/groups/operations.lsrk) with GsAt and GsSpan from fields.lsrk. Use the [witness table](oracle/identity/witness.rs) alongside the location arena for the original static Location. See [the native client](oracle/identity/client.rs). Use the resolved file span in gs_at_text. Keep live via and term column references in scope as before. For guard.rs delegate gs_watch_select and gs_wrote_publish to watch.rs. This keeps the codec and event in one place. The panic and web trap still require host delivery.
@@ -43,6 +47,8 @@ Keep stack.lsrk, owner.lsrk and bounded.lsrk separate. The lead checks them alon
 The inherited stack audit timed out after 90 seconds with the comparison at stack.lsrk line 60 changed from `pass==1` to `pass!=1`. Reaching the end on pass 2 restarts pass 2 forever. The scan now counts at most two complete passes and its restart fault is detected.
 
 ## store
+
+The [column lookup client](oracle/identity/hold_client.rs) binds original column references to a shared Store borrow. It rejects a via column from another store even with the same ID and layout. Use it for call-scoped lookups where whole-store checks are permitted. The private column table still needs its original lifetime when no store borrow is available.
 
 For lib.rs import gs_type_bind and gs_type_resolve from [operations.lsrk](shared/groups/operations.lsrk) with GsComponent. Supply one key per concrete TypeId using [witness.rs](oracle/identity/witness.rs). This table accepts the duplicate IDs and lists that gs_listed_register refuses. Use the macro constants from the concrete type at registration. Keep the original ordered bases and the typed column check. In column.rs use the same gs_at_intern and gs_at_resolve registry as holds. The registry outlives the event queue. Pass the watch data to marks as described [below](#marks).
 
@@ -93,6 +99,8 @@ Import [shared/loan.lsrk](shared/loan.lsrk) for GsRowLoan. In column/derive.rs, 
 The existing word and span calls are included in the combined build. No pending request.
 
 ## query
+
+For a term lookup under a shared Store borrow, see [ColumnRoots](oracle/identity/columns.rs) and the [probe contract](EXPORTS.md#borrowed-column-references). Keep the complete set of page guards across a dense callback. Resolving a column does not give a mutable row loan.
 
 Import [callbacks.lsrk](shared/groups/callbacks.lsrk). For projected scalar reductions feed gs_best_key or gs_nearest_position into the base reduction. The fetch hold must protect the row through selection.
 
