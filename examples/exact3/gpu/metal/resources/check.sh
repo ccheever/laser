@@ -17,16 +17,10 @@ if [[ $(uname -s) == Darwin && -z ${SDKROOT:-} ]]; then
     done
 fi
 case ${1:-check} in
-    sweep) source oracle/sweep.sh; exit ;;
-    sweep-flight|sweep-tables|sweep-effects)
-        name=${1#sweep-}
-        python3 oracle/seams.py "$name" stage
-        cd "$TMPDIR/$name"
-        kmutate "gm_resource_$name.lsrk" --root . --run '"$LASER" test '"$name"'.lsrk --json' --out "$TMPDIR/$name-mutations.tsv"
-        exit ;;
+    sweep-*) source oracle/sweep.sh; exit ;;
     build)
         python3 ../oracle/group.py build
-        for name in tables flight effects; do
+        for name in tables flight effects registry; do
             python3 oracle/seams.py "$name" stage
             "$LASER" build "$TMPDIR/$name/gm_resource_$name.lsrk" --release --lean --emit-abi "$TMPDIR/$name/abi" --static-lib "$TMPDIR/$name/libseam.a"
         done
@@ -34,7 +28,7 @@ case ${1:-check} in
         exit ;;
     replay)
         python3 ../oracle/group.py replay
-        for name in tables flight effects; do
+        for name in tables flight effects registry; do
             python3 oracle/seams.py "$name" stage
             "$LASER" test "$TMPDIR/$name/$name.lsrk" --json
         done
@@ -50,7 +44,7 @@ case ${1:-check} in
     check|record)
         if [[ $(uname -s) == Darwin ]]; then python3 oracle/frames.py "${1:-check}"; fi ;;
 esac
-python3 ../oracle/group.py "$@"
+python3 oracle/sweeps.py "$@"
 if [[ ${1:-check} == check || ${1:-check} == record ]]; then
     python3 oracle/integrate.py
 fi

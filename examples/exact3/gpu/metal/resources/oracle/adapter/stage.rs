@@ -20,7 +20,7 @@
                         if self.seed == tests::Seed::KeepStagedBuffer {
                             self.resources.extend(staged.objects);
                         }
-                        return Err(fail("injected allocation failure".into()));
+                        return Err(fail(resource_failure(0)));
                     }
                     _ => unreachable!(),
                 }

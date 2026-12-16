@@ -18,17 +18,17 @@
                     1 => (Stages::Vertex, d.vertex_entry),
                     _ => (Stages::Fragment, d.fragment_entry.unwrap()),
                 };
-                let held = variant.stage(arena(frame, range)?, stage).ok_or("missing Metal stage map")?;
-                let (slots, library) = (held.slots, &libraries[held.library]);
+                let slot = stage_index(variant, arena(frame, range)?, stage).ok_or_else(|| resource_failure(6))?;
+                let (slots, library) = (&variant.stages[slot], &libraries[slot]);
                 if !gm_resource_plan::gm_resources_slots(
                     stage == Stages::Vertex,
                     slots.vertex_buffer_slots.len().try_into().unwrap(),
                     d.vertices.len().try_into().unwrap(),
                 ).unwrap() {
-                    return Err("Metal vertex slot map differs from the baked layout; fix: rebake the variant".into());
+                    return Err(resource_failure(7));
                 }
                 let function = library.newFunctionWithName(&*ffi::shader_name(&slots.entry_msl)?)
-                    .ok_or("missing function in Metal library")?;
+                    .ok_or_else(|| resource_failure(8))?;
                 match action {
                     1 => desc.setVertexFunction(Some(&function)),
                     _ => desc.setFragmentFunction(Some(&function)),
@@ -60,7 +60,7 @@
                 ds.setDepthWriteEnabled(state.write);
                 count.allocations(1);
                 depth = Some(device.newDepthStencilStateWithDescriptor(&ds)
-                    .ok_or("Metal depth state allocation failed")?);
+                    .ok_or_else(|| resource_failure(9))?);
             }
             _ => unreachable!(),
         }

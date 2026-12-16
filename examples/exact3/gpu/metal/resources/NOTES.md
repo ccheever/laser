@@ -10,27 +10,23 @@ original crate or the lead's files.
 
 ## For the lead
 
-* Libraries and pipeline stages need a device-owned registry loan. Give
-  staging the registered shader and layout bytes, stage entry UTF-8 spans,
-  library retain indices, vertex slot indices, workgroup dimensions and
-  the variant seal in the same registration order. GmPrepared.stages,
-  GmPipeline.stages and GmComputeState.slots are indices. No accessor
-  maps them to the queue's borrowed BakedMetalVariant or native library.
-  The vendored manifest accepts encoded records. The current staging
-  input is a borrowed Rust object. A vertex-layout digest operation over
-  device vertex rows is needed alongside that loan.
-* GmStaged.objects and .archive and GmPipelineWork.prepared refer to
-  invocation-local arenas. Export a queue-owned commit and abort interface
-  for both staged spans, the prepared descriptor and its error text and
-  pending receiver by token. The caller currently retains typed payloads
-  and receivers between synchronous K calls. The group cannot return an
-  Arena to the host or keep a borrowed descriptor alive across callbacks.
-  GmArchiveState carries no file lifetime or registration epoch. Collection
-  invalidation and the loaded archive remain with the archive owner.
-* gm_order_find and gm_collection_key address one u32 byte slice. A
-  segmented key loan would let registrations or packed archive keys larger
-  than u32::MAX bytes be searched without a single aggregate allocation.
-  These sizes and allocation failure during projection remain unverified.
+Please expose a generation-scoped registry owned by the queue, shared with
+validation and resource staging. Registration should return a variant token.
+Given that token and the library index, lend the stage binding and size-field
+rows, name spans, vertex slots, workgroup dimensions, descriptor and native
+library token. Link GmPrepared.stages, GmPipeline.stages and GmComputeState.slots
+to those spans through publication. An aborted stage releases its loan.
+An accepted pipeline holds its loan through retirement, including replacement
+of the registered variant and device loss. A separate byte column and numeric
+offsets would work without changing K's public-record field rules.
+
+The resource module now computes the layout digest and matches stages and
+reflections. It consumes validated binding minima through gm_directory_edit,
+orders archive keys across bounded spans and owns job insertion, flush and
+completion slots. K selects the retained value by index. Rust still holds
+PipelineDesc, MetalStageSlots, validation payloads and BakedMetalVariant values
+while the directory rows name them. The Apple descriptor, dispatch receiver
+and synchronous SDK calls remain native.
 
 ## Indirect transfer loan
 

@@ -256,9 +256,9 @@ loading, outside either mutated call. The [effect sweep](oracle/effects-mutation
 refused all 40 changes including edits to the selector packets. Both
 tables of raw results include syntax and contract rejections.
 
-## Combined run and coverage
+## Pre-registry run and coverage
 
-The final check passed on macOS arm64. The joined graph has 38 listed
+The pre-change check passed on macOS arm64. The joined graph had 38 listed
 providers and 50 frozen records. Lean approved 729 of 1,258 sites across
 the graph on both native and wasm32. Imported modules overlap across
 the individual build reports, so their totals cannot be added. Release
@@ -293,10 +293,112 @@ host skips the capacity query on an empty scan or bypass. Hardware testing
 of multi-billion-command passes remains impractical. The rollover tests
 start immediately before the boundary.
 
-The 570-line resources.rs stays partial at rung 3. K owns the ordered
-tables and decisions above. The adapter still projects the registry,
-calls upstream stage and layout methods, retains typed prepared values
-across driver completion and moves archive payloads. A combined key
-projection must fit one u32 slice. The [lead handoff](NOTES.md) details
-the missing operations. The two Rust test files remain replayed at rung
-3. No higher rung is claimed.
+## Registration and preparation on compiler 3214567e
+
+The pre-change gate on the same pin reproduced the counts above. The
+39th provider, [gm_resource_registry.lsrk](gm_resource_registry.lsrk),
+takes registration windows, owns the selection state and issues a
+one-based token for the host loan. An exact shader/layout pair wins
+even if a previous window yielded a compute fallback. The two stage
+passes preserve first-match order across both the baked slot list and
+reflection. Entry spellings are byte strings. They may contain NULs or
+span windows. Archive insertion compares pieces of two keys without
+concatenating the collection.
+
+The vertex digest has a 104-byte continuation. Its private round,
+padding and constant definitions come from the lead's vendored
+[manifest hash source](../vendor/manifest/hash.lsrk). That provider's
+compression functions are private to a different textual build graph.
+The new layout path feeds lengths, enum tags, offsets and locations
+directly in little-endian order. The continuation holds the chaining
+words, unfinished block and byte position. No packed layout allocation
+is needed. The adapter borrows names in spans of at most 1,024 bytes
+when encoding an archive key. K reuses the shared key encoder on
+16-target windows. Comparisons lend at most 4,096 bytes per side.
+
+The caller lends eight GmPipelineWork and GmPrepared rows and eight
+slots for native loans. K fills and drains the prefix and pairs a
+successful completion with the optional archive entry. The host uses
+K's issue and completion indices to reach the descriptor and receiver.
+It no longer builds a pending tuple list or maintains a second FIFO.
+Incoming render and compute minimum maps are projected once, then
+consumed through the lead's directory. K formats the twelve resource
+errors and the private missing-vertex diagnostic. Driver messages still
+come from the native API.
+
+The new Rust oracle compiles the original manifest stage and hash
+bodies and the archive comparison type. It takes message expressions
+from resources.rs and checks both empty and nonempty layouts, all six
+vertex formats, both step tags, mixed byte lengths, missing reflection,
+invalid input bytes, exact and fallback queries, and long archive keys.
+No new K parameter is floating point. Vertex formats are integer tags.
+The reduced native comparison used 2,000 inputs per category. The full
+run used a million per category. Fixed tests exercise offsets at and above
+the 32-bit boundary via synthetic continuation state. Physical multi-GiB
+registries and memory exhaustion have not been tested.
+
+During initial fixture construction the K compiler reported LSR0102
+for missing replay helpers, LSR0108 for unnamed arguments and LSR0203
+for a shared-record import with a remainder precondition. The latter
+check now runs inside gm_resources_choose. Reusing a mutable prefix
+gave LSR0105 and LSR1003. A separate 65-byte input tests the malformed
+key path. All reduced checks subsequently passed.
+
+The [first sweep](oracle/registry-initial.tsv) exited 1. Four changes
+weakened a requires clause on lines 14, 216 and 295. Eleven new wasm32
+ABI vectors supply malformed job counts, digest lengths and tags, and
+key windows. Each must return ContractViolation. The [second sweep](oracle/registry-mutations.tsv)
+rejected 40 of 40 at its fast stage, with no timeouts. The current six
+provider results total 233 of 240. The seven older equivalent changes
+remain documented. The initial registry sweep is historical. The normal
+gate verifies [input hashes](oracle/sweeps.json) for the pin, providers,
+joined dependencies, tests, vectors, sweep results and vendor files.
+The 62 targeted refusals are from the pre-change gate, preserved for
+the five unchanged providers. A stale result stops the check.
+
+For the negative controls a test must pass and show that its selected
+binding returned from K. A second build runs the corresponding stock
+Rust tests with no K instrumentation. The latter pass their own tests
+and fail the binding check. The controls share an execution for entries
+reached by the same case. The hash and error controls add private probes
+for otherwise inaccessible branches. An injected early return must also
+fail the named test with the selected diagnostic. The reviewed adapter
+digests protect uses of a result after the call. A change to a sibling
+overlay affecting either file requires another review.
+
+The remaining 570-line resources.rs row is partial. It still holds typed
+payloads from the device registration and stage descriptors across SDK
+completion. A registry token must name data valid through retirement.
+[NOTES.md](NOTES.md) specifies the interface requested from the lead.
+The two upstream test files remain replayed and indirect.rs remains
+complete. No row was promoted in this pass.
+
+## Final registry check
+
+On macOS arm64 the default gate passed with 39 providers from 11 groups
+and 227 exports. Lean approved 860 of 1,447 checks on each joined target,
+leaving 587 residual. The registry graph alone including imports approved
+425 of 591. The portable smoke test checked 17 thread products. Native O3,
+ASan/UBSan, Pilot and wasm32 passed 147 tests apiece on 1,247 vectors.
+The optimized comparison ran 15 sets of one million inputs. Build and
+replay passed with RUST_TREE pointing to an absent directory.
+
+Metal passed 247 tests with five ignored. Painter passed 60 with seven
+ignored. This includes all eight indexed_indirect and seven spike cases.
+All 24 Metal integration sources and 27 Painter Rust files in the joined
+tree matched the originals byte for byte. All 47 bindings rejected both
+the injected early return and a passing stock result without a K return.
+Nine simulated stale inputs covering source, tests, vectors, shared and
+vendor dependencies, recorded output, the wasm32 runner and the pin
+were rejected. Both base files matched snapshot 007 byte for byte.
+
+The first repository gate stopped with
+`LLP references and metadata: spawnSync python3 ETIMEDOUT` and
+`Gate exceeded its 60-second budget.` Its four components passed
+separately. A zsh wrapper tried to assign the read-only variable
+`status` after the component run. The captured output showed success,
+and a separate ref-check confirmed exit zero, 337 LLP documents,
+2,371 references and zero unchecked. All seven budget categories,
+22 caps tests and the issue format check passed.
+
+The complete `npm run check` retry passed in 18.92 seconds.

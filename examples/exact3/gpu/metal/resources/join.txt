@@ -3,3 +3,4 @@ gm_resource_plan.lsrk
 gm_resource_tables.lsrk
 gm_resource_flight.lsrk
 gm_resource_effects.lsrk
+gm_resource_registry.lsrk

@@ -13,7 +13,7 @@
                     assert!(create < 2);
                     let raw = if create == 1 {
                         ffi::mip_view(&tex.raw, metadata.base_mip, metadata.mip_count)
-                            .ok_or_else(|| fail("Metal mip texture view allocation failed; fix: check mip range".into()))?
+                            .ok_or_else(|| fail(resource_failure(3)))?
                     } else {
                         tex.raw.clone()
                     };

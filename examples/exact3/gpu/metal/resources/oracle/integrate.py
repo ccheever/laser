@@ -86,7 +86,7 @@ os.chdir(folder)
 try:
     plan.verify(work,run,report)
     import seams
-    for name in ("tables","flight","effects"):
+    for name in ("tables","flight","effects","registry"):
         seams.execute(work.parent/name,name,run,report)
 finally:
     os.chdir(folder.parent)
@@ -103,6 +103,7 @@ report["rung2"]["descriptor_oracle"]="rustc --edition=2024 -Aunused -O $TMPDIR/p
 report["rung2"]["descriptor_arms"]=len((folder/"oracle/plan.vectors").read_text().splitlines())
 if platform.system()=="Darwin":
     report["rung3"]["early_returns_refused"]=sum(map(len,report["rung3"]["early_return"].values()))
+    report["rung3"]["stock_answers_refused"]=report["rung3"]["early_returns_refused"]
     report["rung2"]["sdk"]=counts((work.parent/"sdk.log").read_text())
     report["rung2"]["frames"]=len((folder/"oracle/frames.tsv").read_text().splitlines())
 (folder/"evidence.json").write_text(json.dumps(report,indent=2)+"\n")

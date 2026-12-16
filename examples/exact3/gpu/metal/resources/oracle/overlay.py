@@ -30,8 +30,23 @@ def overlay(tree):
         return Path(f"resources/oracle/adapter/{name}.rs").read_text()
     section(p,"            if !pending.is_empty() &&", "            let r = Resources", read("stage"))
     replace(p,"const PIPELINE_BATCH: usize = 8;","")
-    replace(p,"failed || pending.len() == PIPELINE_BATCH",
-            "gm_resources::gm_resources_flush(pending.len() as u32, failed).unwrap()")
+    replace(p,"type PipelineBatch = Vec<(u32, u32, Result<PreparedPipeline, String>)>;",read("pending"))
+    replace(p,"mut minimums: BTreeMap", "minimums: BTreeMap")
+    replace(p,"mut compute_minimums: BTreeMap", "compute_minimums: BTreeMap")
+    replace(p,"let mut staged = StagedResources::default();","""let mut staged = StagedResources::default();
+        let mut minimums = Slots::from_validation(minimums);
+        let mut compute_minimums = Slots::from_validation(compute_minimums);""")
+    replace(p,"minimums.remove(&id).unwrap_or_default()", "minimums.take_minima(id)",2)
+    replace(p,"PipelineBatch::new()", "PipelineBatch::default()")
+    section(p,"                    let failed = prepared.is_err();", "                        self.finish_pipelines(", read("enqueue"))
+    replace(p,"vertex_layouts_digest(", "layout_digest(",2)
+    replace(p,'"Metal buffer allocation failed; fix: reduce size".into()', "resource_failure(1)")
+    replace(p,'"Metal texture allocation failed; fix: reduce dimensions".into()', "resource_failure(2)")
+    replace(p,'"Metal sampler allocation failed".into()', "resource_failure(4)",2)
+    replace(p,'format!("missing Metal variant {key:?}; fix: bake this vertex layout")',
+            'diagnostic(10, &key.0.0, &key.1)')
+    section(p, "                            fail(format!(", "                        })?;",
+            "                            fail(diagnostic(11, &shader_key.0, &empty_layouts))")
     section(p,"                    let mut list:", "                    Object::Group(list.into_boxed_slice())", read("group"))
     section(p, "    let address = match d.address", "    device.newSamplerState",read("sampler"))
     section(p,"    let desc = ffi::pipeline_descriptor()?", "    Ok(PreparedPipeline {",read("prepare"))
@@ -42,7 +57,7 @@ def overlay(tree):
             "                    let prepared = lookup(&self.shaders, &key, false)")
     section(p, "                    let entry = self\n                        .shaders", "                        .ok_or_else(",
             "                    let entry = lookup(&self.shaders, &(shader_key, empty_layouts), true)")
-    section(p,"pub(super) fn samples(",binding("objects"),read("enum")+binding("resource_plan")+binding("keys")+binding("callbacks")+binding("resource_tables")+read("tables")+read("variant"))
+    section(p,"pub(super) fn samples(",binding("objects"),read("enum")+binding("resource_plan")+binding("keys")+binding("callbacks")+binding("resource_tables")+binding("resource_registry")+read("registry")+read("key")+read("tables")+read("variant"))
     # Same slots as the shared directory. Exchange an object row before
     # touching the retained value, including rebuilds and early returns.
     replace(p, "    keys: Vec<u64>,", "    keys: Vec<u64>,\n    rows: Vec<gm_resources::GmObject>,")
@@ -67,8 +82,8 @@ impl std::ops::Deref for ViewData {
 }""")
     replace(root/"transfer.rs","let ordinary = !vd.transient;", "let ordinary = vd.transient == 0;")
     section(p,"                Command::CreateTextureView(_, t)", "                Command::CreateSampler(_, d)",read("view"))
-    replace(p,"pub(super) struct Pipeline {","pub(super) struct Pipeline {\n    metadata: gm_resource_tables::GmPipeline,")
-    replace(p, "        id: u32,\n        prepared: PreparedPipeline,", "        item: gm_resource_tables::GmPrepared,\n        prepared: PreparedPipeline,")
+    replace(p,"pub(super) struct Pipeline {","pub(super) struct Pipeline {\n    metadata: gm_resource_registry::GmPipeline,")
+    replace(p, "        id: u32,\n        prepared: PreparedPipeline,", "        metadata: gm_resource_registry::GmPipeline,\n        entry: gm_resource_registry::GmArchiveEntry,\n        prepared: PreparedPipeline,")
     section(p, "        if let Some((seal, key)) = prepared.archive_key {", "        self.objects.insert(", read("publish"))
     replace(p, "archive_key: Option<([u8; 32], archive::PipelineKey)>,", "seal: [u8; 32],")
     replace(p, "archive_key: None,", "seal: variant.manifest_sha256,")
@@ -181,7 +196,7 @@ fn gm_compare_map_hash(){
     ])+controls(tree,cargo,run,"objects",[
         ("resources.rs","        let at = resolved as u32", "        let resolved = u64::MAX;","surface","layer_presents_on_the_frame_command_buffer")])
     return hashes+directory+memory+objects+controls(tree,cargo,run,"pipeline",[
-        ("resources.rs","        let mut op = gm_resources::gm_resources_batch",
+        ("resources.rs","        let mut op = gm_resource_registry::gm_resources_begin",
          '        return Err(Refusal{command_index:0,reason:"skip pipeline".into()});',"registration","archive_does_not_publish_a_pipeline_from_an_aborted_batch")])+controls(tree,cargo,run,"resources",[
         ("indirect.rs",anchor,early,"indexed_indirect",test) for anchor,early,test in [
             ("        let mut slot = gm_resource_flight::gm_flight_acquire", '        return Err("skip acquire".into());', "steady_indexed_indirect_frames_make_zero_allocations"),

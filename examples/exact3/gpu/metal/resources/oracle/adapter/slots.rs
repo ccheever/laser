@@ -34,3 +34,19 @@ impl<T> Slots<T> {
         self.handles.get(at as usize)?.as_ref()
     }
 }
+
+// Validation owns the incoming maps. Project their rows once at the
+// boundary. All consuming lookups use the same K directory as objects.
+impl Slots<validate::BindingSizes> {
+    fn from_validation(rows: BTreeMap<u32, validate::BindingSizes>) -> Self {
+        let mut table = Self::default();
+        for (id, rows) in rows {
+            table.put(id as u64, rows);
+        }
+        table
+    }
+    fn take_minima(&mut self, id: u32) -> validate::BindingSizes {
+        let slot = self.edit(id as u64, true);
+        self.detach(slot).unwrap_or_default()
+    }
+}

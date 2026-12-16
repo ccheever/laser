@@ -11,10 +11,10 @@ Shared provider names refer to the [Metal graph](../PLAN.md).
 | Resources.buffer, texture, view_data, view, sampler, shader, group, pipeline, compute_pipeline | gm_object_resolve, gm_resources_object, GmObject | Each accessor lends the typed payload in the returned slot. A view lends its raw texture. |
 | Object, TextureData (raw, desc, levels), ViewData (raw, texture, base_mip, mip_count, transient) | GmObject, gm_texture_open, gm_texture_end, gm_resources_project_view, GmView | Texture descriptors and native objects travel together. The staging owner holds them through refusal or publication. |
 | Bound, GroupEntries | GmBound, GmGroupEntries, gm_resources_group, gm_resources_bind, gm_resources_bound | K orders entries by binding. The group retains the selected buffer range, texture view or sampler. |
-| Pipeline (state, depth, desc, stages, minimums), ComputeState (state, slots, workgroup_size, minimums) | GmPipeline, gm_resources_publish, gm_resources_library, gm_resources_compute, gm_resources_minima, GmComputeState | Each pipeline owns its retained state and validated binding information. The device owns the library registry. |
-| StagedResources.objects and .archive, MetalDevice.stage | GmStaged, gm_resources_key, gm_resources_collect, gm_resources_stage, gm_resources_charge, gm_resources_flush, gm_resources_commit, gm_resources_abort | K chooses flushes, allocation failure and staging. Queue acceptance transfers objects to live slots and descriptors to the archive. Queue retirement owns destroyed objects until completion. |
-| PreparedPipeline, PipelineBatch, insert_pipeline, finish_pipelines | GmPrepared, GmPipelineWork, gm_resources_work, gm_resources_batch, gm_signal_open, gm_signal_finish | K selects serial or parallel creation, drains issued work and keeps the earliest error. Each receiver owns one outstanding result. |
-| sampler, prepare_pipeline, samples, pixel_format, compare, factor, blend_op, primitive | gm_resources_prepare, gm_resources_slots, gm_resources_sampler, gm_resources_mask, gm_resources_depth, gm_resources_enum | K selects SDK values. Each descriptor lives through the corresponding native call. |
+| Pipeline (state, depth, desc, stages, minimums), ComputeState (state, slots, workgroup_size, minimums) | GmPipeline, gm_resources_reply, gm_resources_choose, gm_resources_library, gm_resources_compute, gm_resources_minima, GmComputeState | Each pipeline owns its retained state and validated binding information. The device owns the library registry. |
+| StagedResources.objects and .archive, MetalDevice.stage | GmStaged, gm_resources_key_part, gm_resources_probe, gm_resources_stage, gm_resources_charge, gm_resources_flush, gm_resources_commit, gm_resources_abort | K chooses flushes, allocation failure and staging. Queue acceptance transfers objects to live slots and descriptors to the archive. Queue retirement owns destroyed objects until completion. |
+| PreparedPipeline, PipelineBatch, insert_pipeline, finish_pipelines | GmPrepared, GmPipelineWork, gm_resources_enqueue, gm_resources_begin, gm_resources_work, gm_resources_batch, gm_signal_open, gm_signal_finish | K selects serial or parallel creation, drains issued work and keeps the earliest error. Each receiver owns one outstanding result. |
+| sampler, prepare_pipeline, samples, pixel_format, compare, factor, blend_op, primitive | gm_resources_digest, gm_resources_probe, gm_resources_reason, gm_resources_prepare, gm_resources_slots, gm_resources_sampler, gm_resources_mask, gm_resources_depth, gm_resources_enum | K selects SDK values. Each descriptor lives through the corresponding native call. |
 | INDIRECT_ARGS_BYTES, PassIndirect.buffer, base_offset, count | gm_resources_reserve, GmIndirect | Each record occupies 20 bytes. Transfers retain scratch until flight completion. The render pass borrows the selected range. |
 | IndirectClamp.pipeline | GmClamp, gm_flight_cache, gm_indirect_pipeline | Cache a successful load on the device. A failed load leaves it empty. |
 | IndirectClamp.acquire, recycle, clear, idle_bytes | gm_flight_acquire, gm_flight_recycle, gm_resources_pool, gm_flight_clear, gm_account_reply | K chooses each loan, eviction and release. The host retains buffers and reports allocated sizes. Clearing idle buffers preserves the pipeline. |
@@ -28,16 +28,15 @@ The comparison includes the foreign call. It makes no claim about frame time.
 
 ## Boundary
 
-The resource group imports the shared schema, row and arena operations
-from the lead. The adapter projects the device library keys in registry
-order. K checks exact and fallback matches. It also reduces reflected
-minima into ordered GmMinimum rows and constructs complete archive keys.
-The descriptor collection keeps its retains in K-selected insertion order.
-GmPrepared and GmPipelineWork are valid for one batch. The host owns
-pending receivers, typed descriptor and stage values, the original device
-registry, error payloads and native library handles. Staging still asks
-the upstream Rust types for stage lookup and vertex layout digests.
-[NOTES.md](NOTES.md) lists the missing operations for the lead.
+K owns the pending prefix of eight GmPipelineWork and GmPrepared
+rows. The host retains the descriptor and receiver at the chosen index.
+K consumes validation minima through the shared directory and looks up
+shader keys in windows of 64 registered pairs. It hashes vertex layouts
+through a 104-byte continuation and searches the slot list followed by
+reflection. Names and ordered archive keys cross the ABI in chunks.
+All resource diagnostics are produced in K except foreign SDK errors.
+The queue still supplies Rust registration payloads, descriptors and
+stage values. [NOTES.md](NOTES.md) describes the remaining interface.
 
 The indirect adapter projects Rust commands in 256-entry stack windows.
 GmResourceScan keeps 64-bit totals and the absolute position between
@@ -68,25 +67,28 @@ the native group.
 ## Reproduction
 
 The default check harvests the two upstream suites in scratch, checks
-committed vectors, runs Lean, three native/Pilot arms, wasm32 and seeded
-mutations, then links the combined Metal archive. On macOS it also runs
-Metal and painter before testing early returns at each local adapter
-binding in a separate build. The two indirect error messages have a separate control against the original Rust literals. The hash trait has a dedicated test because
-the live K directory no longer needs a Rust hasher. Other hosts replay
-the Apple fixtures and explicitly skip SDK observations and integration.
-Use the pins and tools from the lane environment. Set RUST_TREE to the
-Exact3 checkout when running outside a lane.
+committed vectors, runs Lean, three native/Pilot arms and wasm32 and links
+the combined Metal archive. macOS also runs Metal and Painter. For each
+direct binding it requires a successful K return in a passing test, rejects
+the same passing test run on the stock implementation without a K return,
+and checks an injected early return causes the named test to fail.
+The two overlaid Rust files have reviewed digests so discarding an answer
+after calling K also changes a checked input. Recheck those files before
+updating oracle/adapter-digests.json. Other hosts replay the Apple fixtures
+and skip SDK observations and integration. Use the lane environment and set
+RUST_TREE to the Exact3 checkout outside a lane.
 
-The original two sweeps run with `./check.sh sweep`. For the additional
-modules use `./check.sh sweep-tables`, `./check.sh sweep-flight` and
-`./check.sh sweep-effects`. Each command preserves the exit status from
-kmutate. [Equivalent changes](mutation-survivors.tsv) are recorded
-separately. The default check also injects targeted faults. Each must
-fail at least one test after all three builds ran. Use `./check.sh record`
-only when updating the reference vectors.
+The check verifies the input hashes and results in oracle/sweeps.json.
+Run only the changed provider with `./check.sh sweep-registry`, replacing
+registry with resources, plan, tables, flight or effects as needed. The
+fast command runs the fixed wasm32 vectors. The native suite runs only for
+survivors. Preserve the raw TSV from the printed target directory and review
+each survivor before refreshing its input hashes. The [equivalence
+table](mutation-survivors.tsv) covers the unchanged sweeps.
+Use `./check.sh record` only to refresh the reference vectors.
 
-Scaffolding comprises 887 Rust lines of observations, mocks and benchmark
-code and 540 Rust lines of adapter fragments. The 189-line overlay also
-contains inline replacements and bypass controls. The parent owns shared
-adapter fragments and the group driver. Generated bindings are build
-output. None of these lines count as K coverage.
+There are 1,020 Rust lines of observations, mocks and benchmarks, 640
+lines of adapter fragments and 204 Python lines in the overlay including
+bypass controls. The lead owns shared adapter fragments and the group
+driver. Generated bindings are build output. These lines do not contribute
+to K coverage.

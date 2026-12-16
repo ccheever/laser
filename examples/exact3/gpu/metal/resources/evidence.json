@@ -28,146 +28,6 @@
       "exit": 0
     },
     {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
       "command": "rustc --version",
       "exit": 0
     },
@@ -224,26 +84,6 @@
       "exit": 0
     },
     {
-      "command": "$LASER test $TMPDIR/plan/plan.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/plan/plan.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/plan/plan.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/plan/plan.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/plan/plan.lsrk --json",
-      "exit": 1
-    },
-    {
       "command": "$LASER build $TMPDIR/tables/gm_resource_tables.lsrk --release --lean --emit-abi $TMPDIR/tables/abi --static-lib $TMPDIR/tables/libseam.a",
       "exit": 0
     },
@@ -270,46 +110,6 @@
     {
       "command": "node oracle/wasm.mjs $TMPDIR/tables/tables.wasm 10",
       "exit": 0
-    },
-    {
-      "command": "$LASER test $TMPDIR/tables/tables.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/tables/tables.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/tables/tables.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/tables/tables.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/tables/tables.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/tables/tables.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/tables/tables.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/tables/tables.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/tables/tables.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/tables/tables.lsrk --json",
-      "exit": 1
     },
     {
       "command": "$LASER build $TMPDIR/flight/gm_resource_flight.lsrk --release --lean --emit-abi $TMPDIR/flight/abi --static-lib $TMPDIR/flight/libseam.a",
@@ -352,38 +152,6 @@
       "exit": 0
     },
     {
-      "command": "$LASER test $TMPDIR/flight/flight.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/flight/flight.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/flight/flight.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/flight/flight.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/flight/flight.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/flight/flight.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/flight/flight.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/flight/flight.lsrk --json",
-      "exit": 1
-    },
-    {
       "command": "$LASER build $TMPDIR/effects/gm_resource_effects.lsrk --release --lean --emit-abi $TMPDIR/effects/abi --static-lib $TMPDIR/effects/libseam.a",
       "exit": 0
     },
@@ -412,20 +180,32 @@
       "exit": 0
     },
     {
-      "command": "$LASER test $TMPDIR/effects/effects.lsrk --json",
-      "exit": 1
+      "command": "$LASER build $TMPDIR/registry/gm_resource_registry.lsrk --release --lean --emit-abi $TMPDIR/registry/abi --static-lib $TMPDIR/registry/libseam.a",
+      "exit": 0
     },
     {
-      "command": "$LASER test $TMPDIR/effects/effects.lsrk --json",
-      "exit": 1
+      "command": "rustc --edition=2024 -O $TMPDIR/registry/oracle.rs -L $TMPDIR/registry -lstatic=seam -o $TMPDIR/registry/rust",
+      "exit": 0
     },
     {
-      "command": "$LASER test $TMPDIR/effects/effects.lsrk --json",
-      "exit": 1
+      "command": "$TMPDIR/registry/rust",
+      "exit": 0
     },
     {
-      "command": "$LASER test $TMPDIR/effects/effects.lsrk --json",
-      "exit": 1
+      "command": "$TMPDIR/registry/rust generated",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $TMPDIR/registry/registry.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $TMPDIR/registry/registry.lsrk --release --target=wasm32 --lean -o $TMPDIR/registry/registry.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/wasm.mjs $TMPDIR/registry/registry.wasm 9",
+      "exit": 0
     },
     {
       "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --no-fail-fast",
@@ -440,7 +220,15 @@
       "exit": 0
     },
     {
-      "command": "$GM_WORK/target/debug/build/exact-gpu-metal/c7f3e105499739b3/out/indexed_indirect-c7f3e105499739b3 parity_compute_written_indexed_indirect_buffer",
+      "command": "cargo test --offline --locked --manifest-path $TMPDIR/stock-answers/Cargo.toml -p exact-gpu-metal --lib --test spike --test indexed_indirect --test parity --test registration --no-run --message-format=json --target-dir $TMPDIR/stock_target",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target/debug/build/exact-gpu-metal/c7f3e105499739b3/out/indexed_indirect-c7f3e105499739b3 parity_compute_written_indexed_indirect_buffer --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/stock_target/debug/build/exact-gpu-metal/c7f3e105499739b3/out/indexed_indirect-c7f3e105499739b3 parity_compute_written_indexed_indirect_buffer --nocapture",
       "exit": 0
     },
     {
@@ -448,7 +236,11 @@
       "exit": 101
     },
     {
-      "command": "$GM_WORK/target/debug/build/exact-gpu-metal/c1e77ca32b2cb909/out/spike-c1e77ca32b2cb909 simulated_device_loss_and_recovery_reproduces_bytes",
+      "command": "$GM_WORK/target/debug/build/exact-gpu-metal/c1e77ca32b2cb909/out/spike-c1e77ca32b2cb909 simulated_device_loss_and_recovery_reproduces_bytes --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/stock_target/debug/build/exact-gpu-metal/c1e77ca32b2cb909/out/spike-c1e77ca32b2cb909 simulated_device_loss_and_recovery_reproduces_bytes --nocapture",
       "exit": 0
     },
     {
@@ -488,7 +280,11 @@
       "exit": 101
     },
     {
-      "command": "$GM_WORK/target/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 gm_control_failure",
+      "command": "$GM_WORK/target/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 gm_control_failure --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/stock_target/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 gm_control_failure --nocapture",
       "exit": 0
     },
     {
@@ -500,7 +296,11 @@
       "exit": 101
     },
     {
-      "command": "$GM_WORK/target/debug/build/exact-gpu-metal/c7f3e105499739b3/out/indexed_indirect-c7f3e105499739b3 steady_indexed_indirect_frames_make_zero_allocations",
+      "command": "$GM_WORK/target/debug/build/exact-gpu-metal/c7f3e105499739b3/out/indexed_indirect-c7f3e105499739b3 steady_indexed_indirect_frames_make_zero_allocations --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/stock_target/debug/build/exact-gpu-metal/c7f3e105499739b3/out/indexed_indirect-c7f3e105499739b3 steady_indexed_indirect_frames_make_zero_allocations --nocapture",
       "exit": 0
     },
     {
@@ -536,7 +336,15 @@
       "exit": 101
     },
     {
-      "command": "$GM_WORK/target/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 gm_control_hash",
+      "command": "GM_REFUSE=gm_resources_begin $GM_WORK/target/debug/build/exact-gpu-metal/c7f3e105499739b3/out/indexed_indirect-c7f3e105499739b3 parity_compute_written_indexed_indirect_buffer",
+      "exit": 101
+    },
+    {
+      "command": "$GM_WORK/target/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 gm_control_hash --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/stock_target/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 gm_control_hash --nocapture",
       "exit": 0
     },
     {
@@ -548,11 +356,7 @@
       "exit": 101
     },
     {
-      "command": "$GM_WORK/target/debug/build/exact-gpu-metal/254edc16786c3d86/out/registration-254edc16786c3d86 archive_does_not_publish_a_pipeline_from_an_aborted_batch",
-      "exit": 0
-    },
-    {
-      "command": "GM_REFUSE=gm_resources_collect $GM_WORK/target/debug/build/exact-gpu-metal/254edc16786c3d86/out/registration-254edc16786c3d86 archive_does_not_publish_a_pipeline_from_an_aborted_batch",
+      "command": "GM_REFUSE=gm_resources_choose $GM_WORK/target/debug/build/exact-gpu-metal/c7f3e105499739b3/out/indexed_indirect-c7f3e105499739b3 parity_compute_written_indexed_indirect_buffer",
       "exit": 101
     },
     {
@@ -564,7 +368,11 @@
       "exit": 101
     },
     {
-      "command": "$GM_WORK/target/debug/build/exact-gpu-metal/79bd71fd0381a6fa/out/parity-79bd71fd0381a6fa switching_to_disabled_depth_clears_the_encoder_state",
+      "command": "$GM_WORK/target/debug/build/exact-gpu-metal/79bd71fd0381a6fa/out/parity-79bd71fd0381a6fa switching_to_disabled_depth_clears_the_encoder_state --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/stock_target/debug/build/exact-gpu-metal/79bd71fd0381a6fa/out/parity-79bd71fd0381a6fa switching_to_disabled_depth_clears_the_encoder_state --nocapture",
       "exit": 0
     },
     {
@@ -572,11 +380,15 @@
       "exit": 101
     },
     {
-      "command": "GM_REFUSE=gm_resources_enum $GM_WORK/target/debug/build/exact-gpu-metal/c7f3e105499739b3/out/indexed_indirect-c7f3e105499739b3 parity_compute_written_indexed_indirect_buffer",
+      "command": "GM_REFUSE=gm_resources_digest $GM_WORK/target/debug/build/exact-gpu-metal/c7f3e105499739b3/out/indexed_indirect-c7f3e105499739b3 parity_compute_written_indexed_indirect_buffer",
       "exit": 101
     },
     {
-      "command": "GM_REFUSE=gm_resources_flush $GM_WORK/target/debug/build/exact-gpu-metal/c7f3e105499739b3/out/indexed_indirect-c7f3e105499739b3 parity_compute_written_indexed_indirect_buffer",
+      "command": "GM_REFUSE=gm_resources_enqueue $GM_WORK/target/debug/build/exact-gpu-metal/c7f3e105499739b3/out/indexed_indirect-c7f3e105499739b3 parity_compute_written_indexed_indirect_buffer",
+      "exit": 101
+    },
+    {
+      "command": "GM_REFUSE=gm_resources_enum $GM_WORK/target/debug/build/exact-gpu-metal/c7f3e105499739b3/out/indexed_indirect-c7f3e105499739b3 parity_compute_written_indexed_indirect_buffer",
       "exit": 101
     },
     {
@@ -584,11 +396,15 @@
       "exit": 101
     },
     {
-      "command": "GM_REFUSE=gm_resources_key $GM_WORK/target/debug/build/exact-gpu-metal/254edc16786c3d86/out/registration-254edc16786c3d86 archive_does_not_publish_a_pipeline_from_an_aborted_batch",
-      "exit": 101
+      "command": "$GM_WORK/target/debug/build/exact-gpu-metal/254edc16786c3d86/out/registration-254edc16786c3d86 archive_does_not_publish_a_pipeline_from_an_aborted_batch --nocapture",
+      "exit": 0
     },
     {
-      "command": "GM_REFUSE=gm_resources_library $GM_WORK/target/debug/build/exact-gpu-metal/c7f3e105499739b3/out/indexed_indirect-c7f3e105499739b3 parity_compute_written_indexed_indirect_buffer",
+      "command": "$TMPDIR/stock_target/debug/build/exact-gpu-metal/254edc16786c3d86/out/registration-254edc16786c3d86 archive_does_not_publish_a_pipeline_from_an_aborted_batch --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "GM_REFUSE=gm_resources_key_part $GM_WORK/target/debug/build/exact-gpu-metal/254edc16786c3d86/out/registration-254edc16786c3d86 archive_does_not_publish_a_pipeline_from_an_aborted_batch",
       "exit": 101
     },
     {
@@ -608,15 +424,35 @@
       "exit": 101
     },
     {
+      "command": "GM_REFUSE=gm_resources_probe $GM_WORK/target/debug/build/exact-gpu-metal/c7f3e105499739b3/out/indexed_indirect-c7f3e105499739b3 parity_compute_written_indexed_indirect_buffer",
+      "exit": 101
+    },
+    {
       "command": "GM_REFUSE=gm_resources_project_view $GM_WORK/target/debug/build/exact-gpu-metal/c7f3e105499739b3/out/indexed_indirect-c7f3e105499739b3 parity_compute_written_indexed_indirect_buffer",
       "exit": 101
     },
     {
-      "command": "GM_REFUSE=gm_resources_publish $GM_WORK/target/debug/build/exact-gpu-metal/c7f3e105499739b3/out/indexed_indirect-c7f3e105499739b3 parity_compute_written_indexed_indirect_buffer",
+      "command": "$GM_WORK/target/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 gm_control_reason --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/stock_target/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 gm_control_reason --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "GM_REFUSE=gm_resources_reason $GM_WORK/target/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 gm_control_reason",
       "exit": 101
     },
     {
-      "command": "$GM_WORK/target/debug/build/exact-gpu-metal/79bd71fd0381a6fa/out/parity-79bd71fd0381a6fa parity_texture_arrays_mips_and_samplers",
+      "command": "GM_REFUSE=gm_resources_reply $GM_WORK/target/debug/build/exact-gpu-metal/c7f3e105499739b3/out/indexed_indirect-c7f3e105499739b3 parity_compute_written_indexed_indirect_buffer",
+      "exit": 101
+    },
+    {
+      "command": "$GM_WORK/target/debug/build/exact-gpu-metal/79bd71fd0381a6fa/out/parity-79bd71fd0381a6fa parity_texture_arrays_mips_and_samplers --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/stock_target/debug/build/exact-gpu-metal/79bd71fd0381a6fa/out/parity-79bd71fd0381a6fa parity_texture_arrays_mips_and_samplers --nocapture",
       "exit": 0
     },
     {
@@ -633,10 +469,6 @@
     },
     {
       "command": "GM_REFUSE=gm_resources_word $GM_WORK/target/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 gm_control_hash",
-      "exit": 101
-    },
-    {
-      "command": "GM_REFUSE=gm_resources_work $GM_WORK/target/debug/build/exact-gpu-metal/c7f3e105499739b3/out/indexed_indirect-c7f3e105499739b3 parity_compute_written_indexed_indirect_buffer",
       "exit": 101
     },
     {
@@ -669,6 +501,11 @@
       "approved": 14,
       "residual": 0,
       "includes_imports": true
+    },
+    "registry": {
+      "approved": 425,
+      "residual": 166,
+      "includes_imports": true
     }
   },
   "rung2": {
@@ -677,7 +514,8 @@
       "descriptors": 70,
       "tables": 40,
       "flight": 42,
-      "effects": 4
+      "effects": 4,
+      "registry": 36
     },
     "generated": {
       "byte_sequences": 1000000,
@@ -688,82 +526,120 @@
       "archive_keys": 1000000,
       "archive_insertions": 1000000,
       "command_windows_checked": 1000000,
-      "command_windows_wrapping": 1000000
+      "command_windows_wrapping": 1000000,
+      "archive_key_windows": 1000000,
+      "vertex_layouts": 1000000,
+      "stage_queries": 1000000,
+      "archive_probes": 1000000,
+      "library_windows": 1000000,
+      "resource_messages": 1000000
     },
     "refused": {
-      "h>>59 -> h>>58": 4,
       "0..<data.len -> 0..<data.len-1": 4,
-      "lengths[i]>=n -> lengths[i]>n": 24,
-      "bytes>lengths[smallest] -> bytes>=lengths[smallest]": 5,
+      "address!=0 -> address==0": 3,
       "bytes<=capacity-cursor -> bytes<capacity-cursor": 2,
-      "stride=4 -> stride=3": 4,
       "bytes>0xfffffffffffff000 -> bytes>=0xfffffffffffff000": 1,
-      "reply[1]=0 -> reply[2]=0": 2,
+      "bytes>lengths[smallest] -> bytes>=lengths[smallest]": 5,
+      "compare!=7 -> compare==7": 1,
+      "count==8 -> count==7": 1,
       "count>1 and not loaded -> count>1 or not loaded": 9,
-      "key<s[4] -> key>s[4]": 8,
-      "s[3]<s[2] -> s[3]>s[2]": 9,
-      "tags[i]==22 -> tags[i]==16": 2,
-      "pool[slot]=pool[last] -> pool[slot]=0": 19,
-      "pool[count]=bytes -> pool[count]=0": 33,
-      "pool[3]=0 -> pool[3]=1": 44,
+      "cursor[0]<targets -> cursor[0]<=targets": 6,
+      "effects if overflow: -> if not overflow:": 1,
+      "effects output[i]=msg[i] -> output[i]=0": 1,
+      "effects packet[3]=1 -> packet[3]=2": 1,
+      "effects packet[4]=5 -> packet[4]=4": 1,
+      "flight end<scan.commands -> end<=scan.commands": 1,
+      "flight event==1,ok: -> event==0,ok:": 1,
+      "flight if plan==2 -> if plan==1": 2,
+      "flight op==1793 -> op==1794": 3,
+      "flight pool[0]=pool[last] -> pool[0]=0": 1,
+      "flight scan.commands+as_u64 -> scan.commands-as_u64": 1,
+      "flight scan.draws+as_u64 -> scan.draws-as_u64": 1,
+      "flight status!=1: return status\n\tif op -> status==1: return status\n\tif op": 5,
+      "h>>59 -> h>>58": 4,
       "if pool[4]!=0 -> if pool[4]==0": 3,
       "if tag!=22 -> if tag!=16": 2,
-      "pass[4]=pass[0] -> pass[4]=pass[1]": 2,
-      "kind!=8 and kind!=4 -> kind!=8 or kind!=4": 2,
-      "or kind==3 -> or kind==2": 2,
-      "count==8 -> count==7": 1,
-      "keys[at]<=keys[i] -> keys[at]>=keys[i]": 3,
-      "mask&4 -> mask&2": 4,
-      "compare!=7 -> compare==7": 1,
-      "tag>=10 -> tag>10": 1,
-      "values[3]=mip+1 -> values[3]=mip": 3,
-      "address!=0 -> address==0": 3,
-      "request.operation=1798 -> request.operation=1799": 1,
-      "reply.ticket!=request.ticket -> reply.ticket==request.ticket": 1,
-      "view.transient=(usage>>4) -> view.transient=(usage>>3)": 2,
-      "row.native=0 -> row.native=1": 1,
-      "row.data=slot -> row.data=0": 1,
-      "row.index!=as_u32 -> row.index==as_u32": 1,
       "item.length=size -> item.length=0": 2,
-      "row.depth=row.state -> row.depth=0": 1,
-      "previous==1 and fragment -> previous==1 or fragment": 6,
-      "cursor[0]<targets -> cursor[0]<=targets": 6,
-      "not vertex or -> vertex or": 6,
+      "key<s[4] -> key>s[4]": 8,
+      "keys[at]<=keys[i] -> keys[at]>=keys[i]": 3,
+      "kind!=8 and kind!=4 -> kind!=8 or kind!=4": 2,
       "kind==3 -> kind==2": 1,
+      "lengths[i]>=n -> lengths[i]>n": 24,
+      "mask&4 -> mask&2": 4,
+      "not vertex or -> vertex or": 6,
+      "or kind==3 -> or kind==2": 2,
+      "pass[4]=pass[0] -> pass[4]=pass[1]": 2,
+      "pool[3]=0 -> pool[3]=1": 44,
+      "pool[count]=bytes -> pool[count]=0": 33,
+      "pool[slot]=pool[last] -> pool[slot]=0": 19,
+      "previous==1 and fragment -> previous==1 or fragment": 6,
+      "reply.ticket!=request.ticket -> reply.ticket==request.ticket": 1,
+      "reply[1]=0 -> reply[2]=0": 2,
+      "request.operation=1798 -> request.operation=1799": 1,
+      "row.data=slot -> row.data=0": 1,
+      "row.depth=row.state -> row.depth=0": 1,
+      "row.index!=as_u32 -> row.index==as_u32": 1,
+      "row.native=0 -> row.native=1": 1,
+      "s[3]<s[2] -> s[3]>s[2]": 9,
       "slot==count -> slot!=count": 1,
-      "tables old.value>entry.bytes -> old.value<entry.bytes": 1,
+      "stride=4 -> stride=3": 4,
+      "tables archive.kind==1 -> archive.kind==2": 1,
+      "tables if old.found: -> if not old.found:": 1,
       "tables key.count=32 -> key.count=64": 3,
       "tables keys[order[i]] -> keys[i]": 1,
-      "tables target.mask&15 -> target.mask&1": 1,
-      "tables if old.found: -> if not old.found:": 1,
-      "tables row.error!=0 -> row.error==0": 1,
-      "tables archive.kind==1 -> archive.kind==2": 1,
-      "tables work_z: z -> work_z: y": 1,
-      "tables view.texture=stored.texture -> view.texture=stored.base_mip": 1,
       "tables kind: as_u32(key>>32) -> kind: as_u32(key>>33)": 1,
-      "flight scan.draws+as_u64 -> scan.draws-as_u64": 1,
-      "flight scan.commands+as_u64 -> scan.commands-as_u64": 1,
-      "flight end<scan.commands -> end<=scan.commands": 1,
-      "flight op==1793 -> op==1794": 3,
-      "flight if plan==2 -> if plan==1": 2,
-      "flight status!=1: return status\n\tif op -> status==1: return status\n\tif op": 5,
-      "flight pool[0]=pool[last] -> pool[0]=0": 1,
-      "flight event==1,ok: -> event==0,ok:": 1,
-      "effects packet[4]=5 -> packet[4]=4": 1,
-      "effects packet[3]=1 -> packet[3]=2": 1,
-      "effects if overflow: -> if not overflow:": 1,
-      "effects output[i]=msg[i] -> output[i]=0": 1
+      "tables old.value>entry.bytes -> old.value<entry.bytes": 1,
+      "tables row.error!=0 -> row.error==0": 1,
+      "tables target.mask&15 -> target.mask&1": 1,
+      "tables view.texture=stored.texture -> view.texture=stored.base_mip": 1,
+      "tables work_z: z -> work_z: y": 1,
+      "tag>=10 -> tag>10": 1,
+      "tags[i]==22 -> tags[i]==16": 2,
+      "values[3]=mip+1 -> values[3]=mip": 3,
+      "view.transient=(usage>>4) -> view.transient=(usage>>3)": 2
     },
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 138,
+    "passed": 147,
     "failed": 0,
+    "recorded_mutations": {
+      "inputs": "oracle/sweeps.json",
+      "sha256": "498b9fa0248b3de330f94b1bc687bd5250d76e6e717b8bb3ab02ca1ddc35615e",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "seeded_refusals": 62,
+      "per_provider": {
+        "effects": {
+          "faults": 40,
+          "refused": 40
+        },
+        "flight": {
+          "faults": 40,
+          "refused": 35
+        },
+        "plan": {
+          "faults": 40,
+          "refused": 40
+        },
+        "registry": {
+          "faults": 40,
+          "refused": 40
+        },
+        "resources": {
+          "faults": 40,
+          "refused": 39
+        },
+        "tables": {
+          "faults": 40,
+          "refused": 39
+        }
+      }
+    },
     "wasm32": {
-      "passed": 138,
-      "bytes": 168486
+      "passed": 147,
+      "bytes": 235011
     },
     "observed_cases": {
       "passed": 15,
@@ -828,23 +704,24 @@
       "gm_resource_tables",
       "gm_resource_flight",
       "gm_resource_effects",
+      "gm_resource_registry",
       "gm_passes",
       "gm_transfers",
       "gm_queue",
       "gm_executor"
     ],
-    "exports": 219,
-    "approved": 729,
-    "residual": 529,
+    "exports": 227,
+    "approved": 860,
+    "residual": 587,
     "schema": {
       "records": 50,
       "fields": 261,
       "sha256": "5070707f3ed5734825a2fd2d97bd985b833090ef31d2173e4e6a314fdebd7b47"
     },
     "wasm32": {
-      "approved": 729,
-      "residual": 529,
-      "size": 88783
+      "approved": 860,
+      "residual": 587,
+      "size": 101935
     },
     "portable": {
       "joined": true,
@@ -882,22 +759,24 @@
         "gm_object_resolve",
         "gm_resources_abort",
         "gm_resources_batch",
+        "gm_resources_begin",
         "gm_resources_charge",
+        "gm_resources_choose",
         "gm_resources_commit",
         "gm_resources_compute",
+        "gm_resources_digest",
+        "gm_resources_enqueue",
         "gm_resources_enum",
-        "gm_resources_flush",
         "gm_resources_group",
-        "gm_resources_library",
         "gm_resources_mask",
         "gm_resources_minima",
         "gm_resources_object",
         "gm_resources_prepare",
+        "gm_resources_probe",
         "gm_resources_project_view",
-        "gm_resources_publish",
+        "gm_resources_reply",
         "gm_resources_slots",
         "gm_resources_stage",
-        "gm_resources_work",
         "gm_texture_open"
       ],
       "spike/simulated_device_loss_and_recovery_reproduces_bytes": [
@@ -914,20 +793,23 @@
         "gm_resources_bytes",
         "gm_resources_word"
       ],
+      "parity/switching_to_disabled_depth_clears_the_encoder_state": [
+        "gm_resources_depth"
+      ],
       "registration/archive_does_not_publish_a_pipeline_from_an_aborted_batch": [
-        "gm_resources_collect",
-        "gm_resources_key",
+        "gm_resources_key_part",
         "gm_signal_finish",
         "gm_signal_open"
       ],
-      "parity/switching_to_disabled_depth_clears_the_encoder_state": [
-        "gm_resources_depth"
+      "lib/gm_control_reason": [
+        "gm_resources_reason"
       ],
       "parity/parity_texture_arrays_mips_and_samplers": [
         "gm_resources_sampler"
       ]
     },
-    "early_returns_refused": 45
+    "early_returns_refused": 47,
+    "stock_answers_refused": 47
   },
   "rust_test_threads": 2
 }

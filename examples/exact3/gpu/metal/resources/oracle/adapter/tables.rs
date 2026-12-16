@@ -8,12 +8,12 @@ pub(super) fn minimums(mut rows: Vec<Minimum>) -> Vec<Minimum> {
 }
 
 fn archive_key(seal: &[u8; 32], stages: &[MetalStageSlots], d: &PipelineDesc) -> Vec<u8> {
-    let name = |stage| stages.iter().find(|s| s.stage == stage).map(|s| s.entry_msl.as_bytes());
-    let vertex = name(Stages::Vertex).expect("prepared vertex function");
-    let fragment = name(Stages::Fragment);
+    // Preparation emits vertex then optional fragment in K order.
+    let vertex = stages.first().unwrap_or_else(|| panic!("{}", resource_failure(12))).entry_msl.as_bytes();
+    let fragment = stages.get(1).map(|s| s.entry_msl.as_bytes());
     let depth = d.depth.as_ref().map(|s| pixel_format(s.format).0 as u64);
     let targets = d.targets.iter().map(|t| {
-        let mut row = gm_resource_tables::GmTargetKey {
+        let mut row = gm_resource_registry::GmTargetKey {
             format: pixel_format(t.format).0 as u64, mask: t.write_mask, ..Default::default()
         };
         if let Some(b) = &t.blend {
@@ -27,26 +27,17 @@ fn archive_key(seal: &[u8; 32], stages: &[MetalStageSlots], d: &PipelineDesc) ->
         }
         row
     }).collect::<Vec<_>>();
-    let mut bytes = vec![0; 52 + 2 * (vertex.len() + fragment.unwrap_or_default().len()) + 65 * targets.len()];
-    let n = gm_resource_tables::gm_resources_key(
-        seal, vertex, fragment.unwrap_or_default(), fragment.is_some(), samples(d.samples) as u64,
-        depth.is_some(), depth.unwrap_or_default(), &targets, &mut bytes,
-    ).unwrap();
-    assert_ne!(n, 0);
-    bytes.truncate(n as usize);
-    bytes
+    ordered_key(seal, vertex, fragment, samples(d.samples) as u64, depth, &targets)
 }
 
 pub(super) fn collect(entries: &mut Vec<archive::Entry>, input: archive::Entry) {
-    let mut keys = Vec::new();
-    let mut offsets = vec![0];
-    for (_, key, _) in entries.iter().chain(std::iter::once(&input)) {
-        keys.extend_from_slice(key);
-        offsets.push(keys.len().try_into().unwrap());
+    let mut cursor = gm_resource_registry::GmResourceProbe::default();
+    loop {
+        let row = entries.get(cursor.index as usize).map(|e| (0, e.1.as_slice()));
+        if probe(&mut cursor, true, row, 0, &input.1) { break; }
     }
-    let at = gm_resource_tables::gm_resources_collect(&keys, &offsets).unwrap();
-    if at != u32::MAX {
-        entries.insert(at as usize, input);
+    if let Some(at) = (cursor.token as usize).checked_sub(1) {
+        entries.insert(at, input);
     }
 }
 

@@ -27,6 +27,9 @@ def stage(path, name):
 def rust(path,name):
     src=Path(f"oracle/{name}.rs").read_text()
     metal=Path(os.environ["RUST_TREE"])/"gpu/metal/src"
+    if name=="registry":
+        from registry import reference
+        src=reference(src,metal)
     if name=="tables":
         ref=(metal/"archive.rs").read_text()
         part=ref[ref.index("#[derive(PartialEq, Eq, PartialOrd, Ord)]\npub(super) struct PipelineKey"):ref.index("impl PipelineKey {")]
@@ -63,7 +66,7 @@ def execute(path,name,run,report=None):
             run(["rustc","--edition=2024","-O","-C","overflow-checks="+setting,path/"oracle.rs","-L",path,"-lstatic=seam","-o",path/label],name+"-"+label+"-build.log")
             generated.update(json.loads(run([path/label,label],name+"-"+label+".log")))
     else:
-        generated=json.loads(run([path/"rust","generated"],name+"-generated.log"))
+        generated=json.loads(run([path/"rust","2000" if "quick" in sys.argv and report is None else "generated"],name+"-generated.log"))
     suite=path/(name+".lsrk")
     from test_report import completed
     def test(negative=False):
@@ -80,8 +83,7 @@ def execute(path,name,run,report=None):
     outcome=dict(passed=n,vectors=len(observed.splitlines()),generated=generated,
                  graph_approved=approved,graph_residual=total-approved)
     print(name,outcome,flush=True)
-    if report is None and "faults" not in sys.argv:return
-    if report is None:report={"rung1":{},"rung2":{"vectors":{},"generated":{},"passed":0,"wasm32":{"passed":0,"bytes":0},"refused":{}}}
+    if report is None: return
     report["rung1"][name]=dict(approved=approved,residual=total-approved,includes_imports=True)
     r=report["rung2"]
     r["vectors"][name]=outcome["vectors"]
@@ -89,31 +91,6 @@ def execute(path,name,run,report=None):
     r["passed"]+=n
     r["wasm32"]["passed"]+=n
     r["wasm32"]["bytes"]+=wasm.stat().st_size
-    text=src.read_text()
-    for before,after in FAULTS[name]:
-        assert text.count(before)==1,before
-        try:
-            src.write_text(text.replace(before,after))
-            r["refused"][name+" "+before+" -> "+after]=test(True)
-        finally:
-            src.write_text(text)
-
-FAULTS={"effects":[("packet[4]=5","packet[4]=4"),("packet[3]=1","packet[3]=2"),
-                   ("if overflow:","if not overflow:"),("output[i]=msg[i]","output[i]=0")],
-        "flight":[("scan.draws+as_u64","scan.draws-as_u64"),("scan.commands+as_u64","scan.commands-as_u64"),
-                  ("end<scan.commands","end<=scan.commands"),("op==1793","op==1794"),
-                  ("if plan==2","if plan==1"),("status!=1: return status\n\tif op","status==1: return status\n\tif op"),
-                  ("pool[0]=pool[last]","pool[0]=0"),("event==1,ok:","event==0,ok:")],
-        "tables":[("old.value>entry.bytes","old.value<entry.bytes"),
-                  ("key.count=32","key.count=64"),
-                  ("keys[order[i]]","keys[i]"),
-                  ("target.mask&15","target.mask&1"),
-                  ("if old.found:","if not old.found:"),
-                  ("row.error!=0","row.error==0"),
-                  ("archive.kind==1","archive.kind==2"),
-                  ("work_z: z","work_z: y"),
-                  ("view.texture=stored.texture","view.texture=stored.base_mip"),
-                  ("kind: as_u32(key>>32)","kind: as_u32(key>>33)")]}
 if __name__=="__main__":
     sys.path.insert(0,str(Path("../oracle").resolve()))
     path=Path(os.environ["TMPDIR"])/sys.argv[1]

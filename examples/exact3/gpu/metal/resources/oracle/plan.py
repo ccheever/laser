@@ -81,13 +81,3 @@ def verify(work, run, report):
     r2["wasm32"]["bytes"]+=wasm.stat().st_size
     r2["passed"]+=n
     r2["vectors"]["descriptors"]=total
-    initial=path.read_text()
-    for a,b in [("previous==1 and fragment","previous==1 or fragment"),
-                ("cursor[0]<targets","cursor[0]<=targets"),
-                ("not vertex or","vertex or"),("kind==3","kind==2"),("slot==count","slot!=count")]:
-        assert initial.count(a)==1
-        try:
-            path.write_text(initial.replace(a,b))
-            r2["refused"][a+" -> "+b]=test(True)
-        finally:
-            path.write_text(initial)
