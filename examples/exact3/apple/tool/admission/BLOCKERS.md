@@ -55,3 +55,7 @@ The third run passed budgets, cap tests and issues before the reference step tim
 ### Floating-point friction
 
 On arm64, adding an inset with bits 0x7ff2cecbcba31b0e to a finite coordinate yielded 0x7ff8000000000000 from K and 0x7ffacecbcba31b0e from Rust. The first 4,096-frame run stopped on this case. The K test now retains the payload and quiets the operand using integer masks before doing arithmetic. I would prefer a target-native floating addition and subtraction that can retain the payload. This only affects the offline check. The minimal file also checks infinities and competing NaNs.
+
+### Colour observations
+
+* `tests/scene_admission/colour.rs` (162 lines) needs output from the installed UIKit colour decoder and inset renderer. `repro/colour.lsrk` rejects a missing verdict and a missing edge. Run `python3 -B oracle/observe.py quick colour`. Only observed RGBA bytes and typed verdict strings can be compared offline.
