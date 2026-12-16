@@ -98,7 +98,23 @@ def mutations(work):
             dest.write_text(json.dumps(report,indent=2)+'\n')
         assert result['seeded']>1 and result['seeded']==result['refused']+result['survived']
     assert set(report['results'])=={p.name for p in files}
-    assert all(not r['survived'] for r in report['results'].values()),'unresolved survivors'
+    # Only a specific documented equivalence may remain. Stale ledger
+    # entries fail too, even when all recorded faults are refused.
+    fields=('file','line','was','became')
+    def identity(row):return tuple(row[key] for key in fields)
+    ledger=(root/'mutation-survivors.tsv').read_text()
+    documented=list(csv.DictReader(io.StringIO(ledger),delimiter='\t'))
+    assert all(r['reason'].strip() for r in documented)
+    unresolved=[]
+    for name,result in report['results'].items():
+        records=list(csv.DictReader(io.StringIO(result['log']),delimiter='\t'))
+        assert len(records)==result['seeded'] and all(r['file']==name for r in records)
+        assert sum(r['result']=='refused' for r in records)==result['refused']
+        assert sum(r['result']=='SURVIVED' for r in records)==result['survived']
+        unresolved.extend(identity(r) for r in records if r['result']=='SURVIVED')
+    assert sorted(unresolved)==sorted(map(identity,documented)),unresolved
+    report['equivalent']=documented
+    dest.write_text(json.dumps(report,indent=2)+'\n')
     return report
 
 def diagnostic_faults(work,laser,raw,source):

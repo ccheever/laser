@@ -3,7 +3,7 @@ from join_wn import root,library,lower,Path
 env=os.environ
 src=root/'oracle'
 mode=sys.argv[1] if len(sys.argv)>1 else ''
-if mode in ('','integrate','bench','record') and not env.get('RUST_TREE'):
+if mode in ('','integrate','bench','record','focused') and not env.get('RUST_TREE'):
     sys.exit('Set RUST_TREE to the pinned Exact3 checkout')
 tree=Path(env['RUST_TREE']).resolve() if env.get('RUST_TREE') else None
 laser=str(Path(shutil.which(env['LASER'])).resolve())
@@ -128,7 +128,7 @@ if mode=='mutate':
 if mode=='build':
     print(run('native',*build));sys.exit()
 if mode not in ('','record','replay','k','stock','probe'):
-    sys.exit('expected build, record, replay, k, stock, probe, mutate, integrate, bench or no argument')
+    sys.exit('expected build, focused, record, replay, k, stock, probe, mutate, integrate, bench or no argument')
 if mode in ('','record'):
     import capture, unicode_tables
     scalars=unicode_tables.check(run)

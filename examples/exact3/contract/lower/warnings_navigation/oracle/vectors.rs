@@ -115,6 +115,14 @@ pub(super) fn run() {
     let file = contract_syntax::parse("component App:\n  view:\n    column\n").unwrap();
     let mut c = contract_types::check(&file, crate::tags::style).unwrap();
     audit_headers(&mut c);
+    // A projected root may have no trailing authored declarations.
+    let mut bare = contract_types::check(&file, crate::tags::style).unwrap();
+    let empty = contract_syntax::File::default();
+    bare.file = &empty;
+    bare.expanded.root.view.clear();
+    check_case(&bare, 9);
+    bare.expanded.root.view.push(element(1,"column",&[],vec![]));
+    check_case(&bare, 9);
     for (id, tid) in [
         ("back", ""),
         ("Back", ""),
@@ -294,6 +302,8 @@ pub(super) fn run() {
     assert!(prefix.last().unwrap().message.contains("lib5"));
     let mut pending = false;
     let mut window = false;
+    let mut links = false;
+    let mut non_action = false;
     for source in include!("programs.rs") {
         let Ok(file) = contract_syntax::parse(source) else {
             continue;
@@ -304,8 +314,29 @@ pub(super) fn run() {
         for op in 3..=10 {
             check_case(&checked, op)
         }
+        if source.contains("nav = select(push(nav,") {
+            let root = &mut checked.expanded.root;
+            let select = root.actions.iter().flat_map(|a| &a.body).find_map(|stmt| {
+                if let Stmt::Assign {expr, ..} = stmt { Some(expr.clone()) } else { None }
+            }).unwrap();
+            let actions = std::mem::take(&mut root.actions);
+            root.derives.push(Binding {name:"preview".into(), expr:select, span:Span::point(34, 3)});
+            check_case(&checked, 10);
+            checked.expanded.root.derives.pop();
+            checked.expanded.root.actions = actions;
+            non_action = true;
+        }
+        if source.contains("nav = replace(nav, \"/other\")") && source.contains("press=goThere\n") {
+            let view = checked.expanded.root.view.clone();
+            for child in ["link", "text"] {
+                assert!(add_button_child(&mut checked.expanded.root.view, child));
+                check_case(&checked, 10);
+                checked.expanded.root.view = view.clone();
+            }
+            links = true;
+        }
         let app = &mut checked.expanded.root;
-        if !pending && !app.resources.is_empty() {
+        if !pending && !app.resources.is_empty() && !source.contains("state page =") {
             // Rust slices identity before examining the first argument.
             // The adapter must turn K's refusal into the same panic outcome.
             let r = &mut app.resources[0];
@@ -341,7 +372,17 @@ pub(super) fn run() {
             let app = &mut checked.expanded.root;
             app.states.pop();
             app.derives.push(d.clone());
-            app.provides.push(d);
+            app.provides.push(d.clone());
+            check_case(&checked, 8);
+            let app = &mut checked.expanded.root;
+            app.derives.pop();
+            app.provides.pop();
+            let conditional = Node::When {
+                tag: 1, cond: d.expr, then: vec![], otherwise: vec![], span: Span::point(122,1),
+            };
+            app.view = vec![conditional.clone()];
+            check_case(&checked, 8);
+            checked.expanded.root.view = vec![element(121, "column", &[], vec![conditional])];
             check_case(&checked, 8);
             pending = true;
         } else if !window && checked.file.routes.is_some() && !app.actions.is_empty() {
@@ -364,8 +405,23 @@ pub(super) fn run() {
             window = true;
         }
     }
-    assert!(pending && window);
+    assert!(pending && window && links && non_action);
 }
+fn add_button_child(nodes: &mut [Node], kind: &str) -> bool {
+    for node in nodes {
+        if let Node::Element { tag, children, .. } = node {
+            if tag == "button" {
+                children.push(element(22, kind, &[], vec![]));
+                return true;
+            }
+        }
+        for list in node.child_lists_mut() {
+            if add_button_child(list, kind) { return true; }
+        }
+    }
+    false
+}
+
 fn labelled(n: u32, tag: &str, text: &str, attrs: &[(&str, &str)]) -> Node {
     let mut node = element(n, tag, attrs, vec![]);
     if let Node::Element { positional, .. } = &mut node {
@@ -413,6 +469,63 @@ fn audit_headers(c: &mut Checked<'_>) {
             c.expanded.root.view = vec![element(1, "header", &[], body)];
             check_case(c, 5);
         }
+    }
+    // A disabled button is placed even without a press action. Literal
+    // false is the exception. Only the first pressable with a press
+    // handler and a nested heading lends that heading to the bar.
+    let heading = |n| labelled(n, "text", "T", &[("role","heading")]);
+    for disabled in [Some(true), Some(false), None] {
+        let mut button = element(2, "button", &[("disabled", "?")], vec![]);
+        if let (Some(value), Node::Element { attrs, .. }) = (disabled, &mut button) {
+            attrs[0].value = Expr::Bool(value, Span::point(2, 9));
+        }
+        c.expanded.root.view = vec![element(1,"header",&[],vec![button,heading(3)])];
+        check_case(c,5);
+    }
+    for (tag, attrs) in [("link", vec![]), ("button",vec![("press","?")]),
+                         ("view",vec![("role","status")])] {
+        for content in [heading(3), labelled(3,"text","badge",&[])] {
+            let wrapper = element(2,tag,&attrs,vec![content]);
+            c.expanded.root.view = vec![element(1,"header",&[],vec![wrapper,heading(4)])];
+            check_case(c,5);
+        }
+    }
+    for tag in ["section","column"] {
+        for n in [1.0,2.0] {
+            let number = |line, value| {
+                let mut node = heading(line);
+                if let Node::Element { positional, .. } = &mut node {
+                    positional[0] = Expr::Number(value,Span::point(line,9));
+                }
+                node
+            };
+            c.expanded.root.view = vec![
+                element(1,"header",&[],vec![number(2,1.0)]),
+                element(3,tag,&[],vec![number(4,n)]),
+            ];
+            check_case(c,5);
+        }
+    }
+    for other in [vec![],vec![heading(4)],vec![heading(4),heading(5)]] {
+        let branch = Node::When {
+            cond: Expr::Ident("active".into(),Span::point(2,4)),
+            tag: 1, then: vec![heading(3)], otherwise: other, span: Span::point(2,1),
+        };
+        c.expanded.root.view = vec![element(1, "header", &[], vec![branch])];
+        check_case(c, 6);
+    }
+    for tag in ["row","section","article","list"] {
+        let inner = element(2, tag, &[], vec![element(3, "header", &[], vec![heading(4)])]);
+        c.expanded.root.view = vec![element(1, "main", &[], vec![inner])];
+        check_case(c, 4);
+        check_case(c, 6);
+    }
+    for ids in [["Back","BACK"],["Back","Back"],["Back","bak"],["bak","backk"]] {
+        let kids = ids.iter().enumerate().map(|(i,id)| {
+            element(u32::try_from(i).unwrap()+2, "button", &[("id",id)], vec![])
+        }).collect();
+        c.expanded.root.view = vec![element(1,"main",&[("navigationKey","root"),("navigationBack","back")],kids)];
+        check_case(c,3);
     }
     for with_children in [false, true] {
         let kids = if with_children {vec![Node::Children{span: Span::point(2,1)}]} else {vec![]};
