@@ -1344,3 +1344,16 @@ tokens. One original TypeScript publication case returned early
 because its native tool pack was absent. The probe replayed the five
 fixture writes independently. This gives no evidence of a live
 tool-pack run. The command adapter is still pending.
+
+## Forma server partial verification
+
+The first seven modules passed 1,480 comparisons on each target.
+The native runs check optimized, sanitizer and Pilot results. The
+audits refused 278 of 280 changes, with two documented equivalences
+and no timeouts. Lean counted 5,456 approved and 2,692 residual sites
+across the builds. The observer checked 729 observations in 79 cases,
+including 293 wire requests. The checks cover framing, dispatch,
+journal parsing, recovery, commit, argument parsing and selected
+design decisions. The method bodies do not yet have end-to-end K
+replays. Both sources are partial and all seven test rows stay
+untouched.
