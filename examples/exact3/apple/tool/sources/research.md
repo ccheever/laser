@@ -37,3 +37,16 @@ No change to the language is proposed for this section.
 measured +135.8% for the K ABI relative to optimized
 Rust. Combined peak RSS was 3866624 bytes. This loss
 includes call and lookup costs. See benchmark.json for raw samples.
+
+## Image hooks reassessment
+
+[observed] The 221-case run includes the callback fixture, all 92 event
+ordinals, kind collisions, style boundaries, the real application plans,
+all callback emissions and both path sequences. The handler scan and
+two-flag selection allocate nothing after projection. A short destination
+preserves every byte. The 33-byte node and 12-byte binding layouts agree
+with selection. The overlay projects these on each call, which can dominate
+the work for a small plan. The first apple-images event trial measured
+−61.4% against the Rust source with existing columns, excluding projection.
+The Rust iterator uses dev-built dependencies. This cannot establish
+integrated parity. The record and scalar handoff needed no language change.

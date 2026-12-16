@@ -50,6 +50,9 @@ def compile_oracle(name):
     for lib in ['exact_apple_tool','exact_scene','exact_scene_images','exact_plan','exact_schema','contract','serde_json']:
         args.extend(['--extern',lib+'='+str(deps[lib])])
     shutil.copyfile('oracle/adapter/catalogue.rs',folder/'catalogue.in')
+    shutil.copyfile('oracle/images.in',folder/'images.in')
+    views=Path('../selection/oracle/adapter/views.rs').read_text().split('// cp_ancestor')[0]
+    (folder/'views.in').write_text(views)
     text=Path('oracle/'+name+'.rs').read_text().replace('../src/build/',str(tree/'apple/tool/src/build')+'/')
     (folder/(name+'.rs')).write_text(text)
     if name=='bench': args.extend(['-L','native=.','-l','static=sources'])
@@ -64,6 +67,9 @@ def harvest():
 def join():
     files=Path('order').read_text().splitlines()
     code='\n'.join(Path(x).read_text() for x in files)
+    shutil.copyfile('../types.lsrk',folder/'types.lsrk')
+    imports=re.findall('^from .*$',code,re.M)
+    code='\n'.join(imports)+'\n'+re.sub('^from .*$', '',code,flags=re.M)
     (folder/'sources.lsrk').write_text(code)
     return code
 

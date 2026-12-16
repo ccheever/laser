@@ -15,5 +15,43 @@ def tests(rows):
             names='scene_admission vectors native_hints typography images tier2_text'.split()
             inputs=', '.join(f'{x}: {flag(flags & (1<<i))}' for i,x in enumerate(names))
             yield case(f'scene_{n}',[f'return at_scene_headers({inputs})=={index}'])
+        elif key=='plan':
+            nodes,bindings,events,mask,paint,edges=args
+            inputs=f'nodes: {lit(nodes)}, events: {lit(events)}'
+            yield case(f'plan_{n}',[
+                f'if at_sources_select({inputs}, images: true, all: false)!={mask}: return false',
+                f'if at_plan_uses_image_load({inputs})!={bit(mask)}: return false',
+                f'if at_sources_symbol_paint({lit(bindings)})!={bit(paint)}: return false',
+                f'return at_sources_edges({lit(bindings)})=={bit(edges)}'])
+        elif key=='select':
+            nodes,events,images,all_,mask=args
+            yield case(f'select_{n}',[f'return at_sources_select(nodes: {lit(nodes)}, events: {lit(events)}, images: {bit(images)}, all: {bit(all_)})=={mask}'])
+        elif key in ['edges','paths','emit']:
+            if key=='edges': call='at_sources_image_edges('
+            if key=='paths': call=f'at_sources_attach(image_load: {bit(args[0])}, '
+            if key=='emit':
+                mask=int(args[0])
+                call=f'at_sources_emit(load: {flag(mask&1)}, error: {flag(mask&2)}, '
+            yield writer(f'{key}_{n}',call,args[-1])
         else:
             raise ValueError(key)
+
+
+def bit(n):
+    return flag(int(n))
+
+
+def lit(x):
+    data=bytes.fromhex(x) if x!='-' else b''
+    return 'b"'+''.join(f'\\x{b:02x}' for b in data)+'"'
+
+
+def writer(name,call,expected):
+    n=len(expected)//2
+    body=[f'var buf: FixedArray[u8, {n+1}]=fixed_new()',f'buf[{n}]=91']
+    if n:
+        body.extend([f'if {call}edit dst: buf.as_mut_slice().take_mut({n-1}))!=-{n}: return false',
+                     f'for i in 0..<{n}:', '\tif buf[i]!=0: return false'])
+    body.extend([f'if {call}edit dst: buf.as_mut_slice().take_mut({n}))!={n}: return false',
+                 f'return buf[{n}]==91 and buf.as_slice().eq_at(0, {lit(expected)})'])
+    return case(name,body)

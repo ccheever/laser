@@ -1,3 +1,5 @@
+#![allow(dead_code)]
+include!("images.in");
 use std::{hint::black_box, time::Instant};
 
 include!("catalogue.in");
@@ -35,6 +37,15 @@ fn sample(name: &str, mut trial: impl FnMut(bool) -> u128) {
 
 fn main() {
     for flags in 0..64 { assert_eq!(scene(flags,false),scene(flags,true)); }
+    let p=contract::compile_path(&root().join("apps/apple-images/app.contract")).unwrap();
+    let v=views::project(&p);
+    assert_eq!(images::plan_uses_image_load(&p),k::at_plan_uses_image_load(&v.nodes,&v.events).unwrap());
+    sample("events", |port| timed(|| {
+        let value=if port {
+            k::at_plan_uses_image_load(black_box(&v.nodes),black_box(&v.events)).unwrap()
+        } else { images::plan_uses_image_load(black_box(&p)) };
+        black_box(value);
+    },32768));
     sample("scene", |port| timed(|| {
         for flags in 0..64 { black_box(scene(black_box(flags),port)); }
     },4096));

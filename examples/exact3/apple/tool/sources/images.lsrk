@@ -1,0 +1,91 @@
+from "types.lsrk" import AtImageEvents
+
+// Format 7, validated by the plan owner before projection.
+@export_abi
+pub fn at_sources_symbol_paint(bindings: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<bindings.len/12:
+		let p=i*12
+		if bindings[p]!=1: continue
+		let id=bindings.read_u16_le(p+1)
+		if id==162 or id==75 or id==86: return true
+	return false
+
+@export_abi
+pub fn at_sources_edges(bindings: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return at_selection_has_prop(bindings:, id: 313)
+
+fn at_sources_events(nodes, events: Slice[u8], images, all: bool) -> AtImageEvents:
+	facets no_gc, fuel
+	var hooks=AtImageEvents(load: 0, error: 0)
+	if not images: return hooks
+	if all: return AtImageEvents(load: 1, error: 1)
+	for i in 0..<nodes.len/33:
+		let p=i*33
+		if nodes[p]!=2: continue
+		let start=nodes.read_u32_le(p+21)
+		let count=nodes.read_u32_le(p+25)
+		for j in 0..<count:
+			let event=events[start+j]
+			if event==7: hooks.load=1
+			if event==32: hooks.error=1
+	return hooks
+
+@export_abi
+pub fn at_sources_select(nodes, events: Slice[u8], images, all: bool) -> u32:
+	facets no_gc, fuel
+	let hooks=at_sources_events(nodes:, events:, images:, all:)
+	return as_u32(hooks.load) | (as_u32(hooks.error)<<1)
+
+@export_abi
+pub fn at_sources_any(load, error: bool) -> bool:
+	return load or error
+
+@export_abi
+pub fn at_plan_uses_image_load(nodes, events: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let h=at_sources_events(nodes:, events:, images: true, all: false)
+	return at_sources_any(load: h.load!=0, error: h.error!=0)
+
+fn at_sources_write(s: Slice[u8], start: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<s.len: dst[start+i]=s[i]
+	return start+s.len
+
+const AT_SOURCES_IMAGE_LOAD_HOOKS: Slice[u8]=b"@MainActor @inline(__always) func syncImageLoadSourceHook(_ view: SessionView, _ id: UInt32, _ generation: UInt32, _ kind: UInt32, _ source: String) { ImageLoadHost.syncSource(view, id: id, generation: generation, kind: kind, source: source) }\n@MainActor @inline(__always) func resetImageLoadHook(_ view: SessionView, _ id: UInt32) { ImageLoadHost.reset(view, id: id) }\n@MainActor @inline(__always) func resumeImageLoadHost(_ view: SessionView) { ImageLoadHost.resume(view) }\n@MainActor @inline(__always) func closeImageLoadHost(_ view: SessionView) { ImageLoadHost.detach(from: view) }\n"
+const AT_SOURCES_IMAGE_LOADED: Slice[u8]=b"@MainActor @inline(__always) func notifyImageLoadedHook(_ view: SessionView, _ id: UInt32, _ generation: UInt32, _ kind: UInt32, _ source: String, _ imageView: UIView?) { ImageLoadHost.notify(view, id: id, generation: generation, kind: kind, source: source, view: imageView, event: .load) }\n"
+const AT_SOURCES_IMAGE_FAILED: Slice[u8]=b"@MainActor @inline(__always) func notifyImageFailedHook(_ view: SessionView, _ id: UInt32, _ generation: UInt32, _ kind: UInt32, _ source: String, _ imageView: UIView?) { ImageLoadHost.notify(view, id: id, generation: generation, kind: kind, source: source, view: imageView, event: .imageerror) }\n"
+const AT_SOURCES_IMAGE_EDGES: Slice[u8]=b"// LLP 1263.001 D2. This hook is linked only for images requesting extended paint.\n#if os(macOS)\n  import AppKit\n  typealias EdgeView = NSView\n  typealias EdgePhoto = NSView\n#else\n  import UIKit\n  typealias EdgeView = UIView\n  typealias EdgePhoto = UIImageView\n\n  // Symbol alignment guides belong to text layout. Pin the actual image bounds.\n  private final class SharpPhoto: UIImageView {\n    override var alignmentRectInsets: UIEdgeInsets { .zero }\n  }\n#endif\n\n// Measure the bands in the nearest scrolling or controller coordinate space.\n// Only the background grows. The native content view follows the sharp box.\n@MainActor\nfunc mountImageEdges(_ box: SceneImageView, _ edges: UInt32) -> (EdgeView, EdgePhoto)? {\n  guard #available(iOS 26, tvOS 26, visionOS 26, macOS 26, *),\n    edges != 0, box.window != nil, var owner = box.superview\n  else { return nil }\n  #if os(macOS)\n    while !(owner is NSScrollView), !(owner.nextResponder is NSViewController),\n      owner !== box.window?.contentView, let parent = owner.superview\n    {\n      owner = parent\n    }\n    let background = NSBackgroundExtensionView()\n    let photo = NSView()\n    photo.wantsLayer = true\n    photo.layer?.masksToBounds = true\n    photo.setAccessibilityElement(false)\n    background.setAccessibilityElement(false)\n    let top = owner.topAnchor\n    let right = owner.rightAnchor\n    let bottom = owner.bottomAnchor\n    let left = owner.leftAnchor\n  #else\n    while !(owner is UIScrollView), !(owner.next is UIViewController),\n      let parent = owner.superview\n    {\n      owner = parent\n    }\n    let background = UIBackgroundExtensionView()\n    background.isUserInteractionEnabled = false\n    background.accessibilityElementsHidden = true\n    let photo = SharpPhoto()\n    photo.clipsToBounds = true\n    let frame = (owner as? UIScrollView)?.frameLayoutGuide\n    let top = frame?.topAnchor ?? owner.topAnchor\n    let right = frame?.rightAnchor ?? owner.rightAnchor\n    let bottom = frame?.bottomAnchor ?? owner.bottomAnchor\n    let left = frame?.leftAnchor ?? owner.leftAnchor\n  #endif\n  background.automaticallyPlacesContentView = false\n  background.contentView = photo\n  background.translatesAutoresizingMaskIntoConstraints = false\n  photo.translatesAutoresizingMaskIntoConstraints = false\n  box.addSubview(background)\n  let safe = owner.safeAreaLayoutGuide\n  func band(_ bit: UInt32, _ gap: NSLayoutDimension, _ inset: NSLayoutDimension)\n    -> NSLayoutConstraint\n  {\n    guard edges & bit != 0 else { return gap.constraint(equalToConstant: 0) }\n    let constraint = gap.constraint(equalTo: inset)\n    // Reparenting an ancestor detaches all constraints crossing the old owner.\n    // Any one requested band lets the image detect this on the next layout.\n    box.edgeBinding = constraint\n    return constraint\n  }\n  NSLayoutConstraint.activate([\n    band(\n      1, background.topAnchor.anchorWithOffset(to: box.topAnchor),\n      top.anchorWithOffset(to: safe.topAnchor)),\n    band(\n      2, box.rightAnchor.anchorWithOffset(to: background.rightAnchor),\n      safe.rightAnchor.anchorWithOffset(to: right)),\n    band(\n      4, box.bottomAnchor.anchorWithOffset(to: background.bottomAnchor),\n      safe.bottomAnchor.anchorWithOffset(to: bottom)),\n    band(\n      8, background.leftAnchor.anchorWithOffset(to: box.leftAnchor),\n      left.anchorWithOffset(to: safe.leftAnchor)),\n    photo.topAnchor.constraint(equalTo: box.topAnchor),\n    photo.rightAnchor.constraint(equalTo: box.rightAnchor),\n    photo.bottomAnchor.constraint(equalTo: box.bottomAnchor),\n    photo.leftAnchor.constraint(equalTo: box.leftAnchor),\n  ])\n  return (background, photo)\n}\n"
+
+@export_abi
+pub fn at_sources_emit(load, error: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not at_sources_any(load:, error:): return 0
+	var n=AT_SOURCES_IMAGE_LOAD_HOOKS.len
+	if load: n+=AT_SOURCES_IMAGE_LOADED.len
+	if error: n+=AT_SOURCES_IMAGE_FAILED.len
+	if n>dst.len: return -as_i64(n)
+	var pos=at_sources_write(AT_SOURCES_IMAGE_LOAD_HOOKS, 0, edit dst:)
+	if load: pos=at_sources_write(AT_SOURCES_IMAGE_LOADED, pos, edit dst:)
+	if error: pos=at_sources_write(AT_SOURCES_IMAGE_FAILED, pos, edit dst:)
+	return as_i64(pos)
+
+@export_abi
+pub fn at_sources_image_edges(edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if dst.len<AT_SOURCES_IMAGE_EDGES.len: return -as_i64(AT_SOURCES_IMAGE_EDGES.len)
+	return as_i64(at_sources_write(AT_SOURCES_IMAGE_EDGES, 0, edit dst:))
+
+const AT_SOURCES_SWIFT: Slice[u8]=b"apple/swift/ImageLoader.swift\x00apple/swift/ImageView.swift\x00apple/swift/ImageHost.swift\x00apple/image-pipeline/ImageDecodeScheduler.swift\x00apple/image-pipeline/ImageDiskCache.swift\x00apple/image-pipeline/ImagePixels.swift\x00"
+const AT_SOURCES_LOAD: Slice[u8]=b"apple/swift/ImageLoad.swift\x00"
+
+@export_abi
+pub fn at_sources_attach(image_load: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n=AT_SOURCES_SWIFT.len
+	if image_load: n+=AT_SOURCES_LOAD.len
+	if dst.len<n: return -as_i64(n)
+	let end=at_sources_write(AT_SOURCES_SWIFT, 0, edit dst:)
+	if image_load: return as_i64(at_sources_write(AT_SOURCES_LOAD, end, edit dst:))
+	return as_i64(end)

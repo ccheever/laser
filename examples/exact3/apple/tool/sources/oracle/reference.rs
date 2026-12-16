@@ -1,3 +1,5 @@
+#![allow(dead_code)]
+include!("images.in");
 include!("catalogue.in");
 fn main() {
     for flags in 0u8..64 {
@@ -8,4 +10,5 @@ fn main() {
         assert!(slots.next().is_none(), "indistinguishable header pairs");
         println!("scene {flags} {index}");
     }
+    image_cases();
 }
