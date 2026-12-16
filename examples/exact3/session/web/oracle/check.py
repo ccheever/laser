@@ -64,6 +64,7 @@ def rust(output):
     shutil.copyfile('oracle/fuzz_extra.rs',work/'fuzz_extra.rs')
     shutil.copyfile('oracle/fuzz_controls.rs',work/'fuzz_controls.rs')
     shutil.copyfile('oracle/fuzz_wire.rs',work/'fuzz_wire.rs')
+    shutil.copyfile('oracle/adapter/receive.rs',work/'receive.rs')
     shutil.copyfile('oracle/fuzz_payload.rs',work/'fuzz_payload.rs')
     shutil.copyfile('oracle/fuzz_paths.rs',work/'fuzz_paths.rs')
     shutil.copyfile('oracle/adapter/paths.rs',work/'paths.rs')

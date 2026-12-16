@@ -54,8 +54,11 @@ reply buffer, cleared by sw_fields on every parse. sw_payload also
 fills the 112-byte generated SwPayload record and decodes the URL,
 refusal and error into a byte loan the length of the line. K distinguishes
 absent numbers from zero and projects closed, revisions and relaunched
-answers only when their two revision numbers are present. Rust reads
-the generated fields and handles the remaining typed messages. An offer ID is spent
+answers only when their two revision numbers are present. The adapter keeps the original line for nested payloads. Valid control
+messages and unit answers require no Rust JSON tree. The million-case
+native comparison runs the same receiver with its generic decoder
+disabled. Rust still renders diagnostics, parses editReloaded and
+Reopened and decodes other Answer payloads. An offer ID is spent
 before claiming a write. Only the matching offer can publish the parked
 revisions. The driver holds the corresponding source, token or replacement
 in a single typed slot. sw_adopt orders the transfers from that slot.
@@ -125,7 +128,7 @@ failures when build and lookup are bypassed.
 * `./check.sh audit` validates the receipts and runs missing or stale samples.
 
 There are 1,129 authored K implementation lines and two lines of generated
-role data. The harness has 2,895 lines directly under oracle. The local
-adapter has 1,800 lines and the vendored session sources adapter adds 577. The four
+role data. The harness has 2,941 lines directly under oracle. The local
+adapter has 1,837 lines and the vendored session sources adapter adds 577. The four
 [executable boundary examples](repro/) add 34 lines. Harness, adapter
 and example lines receive no Rust coverage credit.

@@ -49,6 +49,7 @@ fn main() {
     result["generated_manifest_shapes"]=manifest_shapes(count).into();
     result["generated_payload"]=count.into();
     result["unit_answers"]=payload_cases(count).into();
+    result["direct_reply_without_json_tree"]=count.into();
     result["generated_overlay_paths"]=count.into();
     result["source_overlays"]=paths::exercise(count).into();
     result["wide_changes"]=wide_changes();

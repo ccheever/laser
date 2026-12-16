@@ -609,3 +609,18 @@ The receipt benchmark used the same join and pins. The median of 11
 pairs of 100,000 results was 3,454,375 ns for Rust and 2,928,334 ns
 through K. Output capacities remained 64, 64, 69 and 69 bytes in both
 arms, with 96 more bytes of staging in K.
+
+## Direct control replies
+
+The post-audit lib.rs pass removes construction of a Rust JSON tree on
+every successful read. The carrier retains the validated byte line until
+a nested host type or canonical error rendering actually needs it.
+The generated reply comparator includes the real adapter with a local
+serde_json::from_slice that panics if it is invoked. Each case starts
+from an empty SwPayload and an independent text buffer. The test checks
+the returned raw line, numeric fields, decoded spans and the three unit
+Answer variants against the normal K call and Rust reference. Complex
+Answer, Reopened, editReloaded and outgoing Record types still need
+host serialization. The checked web token policy returns a decision
+code but cannot create a checked publication. Both source rows remain
+partial. No K mutation input changed in this adapter-only pass.

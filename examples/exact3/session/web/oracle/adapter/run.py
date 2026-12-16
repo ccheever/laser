@@ -47,7 +47,7 @@ def compare(work,src,args,run,expected):
         let mut payload=k::SwPayload::default();
         assert!(k::sw_payload(bytes.as_bytes(), &mut [0;15], &mut vec![0;bytes.len()], &mut payload).unwrap());
         assert_ne!(payload.answer,0);
-        let typed=sw_answer(payload,value).unwrap();
+        let typed=sw_answer(payload,bytes.as_bytes()).unwrap();
     """)
     (overlay/'trace.rs').write_text(code+'\n'+probes)
     run(*args,'--extern','sw_abi='+str(work/'libsw_abi.rlib'),overlay/'trace.rs','-o',work/'trace')
