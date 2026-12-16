@@ -59,6 +59,7 @@ const BACKENDS: [WakeLockBackend; 5] = [
     WakeLockBackend::WindowsExecutionState,
     WakeLockBackend::LinuxXdgInhibitPortal,
 ];
+#[cfg(test)]
 impl WakeLockBackend {
     fn label(self) -> String {
         let mut bytes = vec![0; 32];
@@ -67,19 +68,24 @@ impl WakeLockBackend {
         String::from_utf8(bytes).unwrap()
     }
 }
-fn labels() -> &'static [&'static str; 5] {
-    static LABELS: std::sync::OnceLock<[&str; 5]> = std::sync::OnceLock::new();
-    static NAMES: std::sync::OnceLock<[String; 5]> = std::sync::OnceLock::new();
-    LABELS.get_or_init(|| {
-        NAMES
-            .get_or_init(|| BACKENDS.map(|b| b.label()))
-            .each_ref()
-            .map(String::as_str)
-    })
+// Serde requires static tokens in its public trait. The identifiers are
+// projected here in declaration order and checked against K by runtime.rs.
+const LABELS: &[&str] = &[
+    "apple-idle-timer",
+    "android-keep-screen-on",
+    "web-screen-wake-lock",
+    "windows-execution-state",
+    "linux-xdg-inhibit-portal",
+];
+fn expected(what: u32) -> String {
+    let mut bytes = [0; 48];
+    let n = k::bi_expected(what, &mut bytes).unwrap();
+    String::from_utf8(bytes[..n as usize].to_vec()).unwrap()
 }
 impl Serialize for WakeLockBackend {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        s.serialize_unit_variant("WakeLockBackend", *self as u32, labels()[*self as usize])
+        let tag = k::bi_variant(*self as u64).unwrap();
+        s.serialize_unit_variant("WakeLockBackend", tag, LABELS[tag as usize])
     }
 }
 struct BackendName(WakeLockBackend);
@@ -89,19 +95,15 @@ impl<'de> Deserialize<'de> for BackendName {
         impl serde::de::Visitor<'_> for Name {
             type Value = BackendName;
             fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-                f.write_str("variant identifier")
+                f.write_str(expected(0).as_str())
             }
             fn visit_u64<E: serde::de::Error>(self, i: u64) -> Result<BackendName, E> {
                 BACKENDS
-                    .get(i as usize)
-                    .filter(|_| i < 5)
+                    .get(k::bi_variant(i).unwrap() as usize)
                     .copied()
                     .map(BackendName)
                     .ok_or_else(|| {
-                        E::invalid_value(
-                            serde::de::Unexpected::Unsigned(i),
-                            &"variant index 0 <= i < 5",
-                        )
+                        E::invalid_value(serde::de::Unexpected::Unsigned(i), &expected(1).as_str())
                     })
             }
             fn visit_bytes<E: serde::de::Error>(self, s: &[u8]) -> Result<BackendName, E> {
@@ -112,7 +114,7 @@ impl<'de> Deserialize<'de> for BackendName {
                     .get(k::bi_parse_backend(s.as_bytes()).unwrap() as usize)
                     .copied()
                     .map(BackendName)
-                    .ok_or_else(|| E::unknown_variant(s, labels()))
+                    .ok_or_else(|| E::unknown_variant(s, LABELS))
             }
         }
         d.deserialize_identifier(Name)
@@ -124,7 +126,7 @@ impl<'de> Deserialize<'de> for WakeLockBackend {
         impl<'de> serde::de::Visitor<'de> for Backend {
             type Value = WakeLockBackend;
             fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-                f.write_str("enum WakeLockBackend")
+                f.write_str(expected(2).as_str())
             }
             fn visit_enum<A: serde::de::EnumAccess<'de>>(
                 self,
@@ -135,7 +137,7 @@ impl<'de> Deserialize<'de> for WakeLockBackend {
                 Ok(tag)
             }
         }
-        d.deserialize_enum("WakeLockBackend", labels(), Backend)
+        d.deserialize_enum("WakeLockBackend", LABELS, Backend)
     }
 }
 pub struct WakeLockSession(Vec<u64>);
@@ -156,18 +158,19 @@ impl WakeLockSession {
         self.query(2) != 0
     }
     pub fn acquire(&mut self) -> Option<u64> {
-        let mut t = k::bi_wake(&mut self.0, 3, 0).unwrap();
-        if t == 0 && k::bi_exhausted(&self.0).unwrap() {
-            panic!("attempt to add with overflow");
+        let mut token = [0];
+        match k::bi_acquire(&mut self.0, &mut token).unwrap() {
+            0 => None,
+            1 => Some(token[0]),
+            2 => panic!("attempt to add with overflow"),
+            3 => panic!("wake storage exceeds K capacity"),
+            size => {
+                let mut next = vec![0; size as usize];
+                let value = k::bi_retry(&self.0, &mut next).unwrap();
+                self.0 = next;
+                Some(value)
+            }
         }
-        if t == 0 && k::bi_grow(&self.0).unwrap() {
-            let size = u32::try_from(self.0.len() * 2).expect("wake storage exceeds K capacity");
-            let mut next = vec![0; size as usize];
-            assert!(k::bi_rehash(&self.0, &mut next).unwrap());
-            self.0 = next;
-            t = k::bi_wake(&mut self.0, 3, 0).unwrap();
-        }
-        std::num::NonZeroU64::new(t).map(|x| x.get())
     }
     pub fn release(&mut self, token: u64) -> bool {
         k::bi_wake(&mut self.0, 4, token).unwrap() != 0
@@ -183,35 +186,22 @@ pub struct SharePayload {
     pub url: Option<String>,
     pub png_bytes: Option<Vec<u8>>,
 }
-// Serde needs static field names. The same K operation supplies names
-// to both the structured visitor and the K JSON decoder.
-fn payload_fields() -> &'static [&'static str; 4] {
-    static NAMES: std::sync::OnceLock<[String; 4]> = std::sync::OnceLock::new();
-    static FIELDS: std::sync::OnceLock<[&str; 4]> = std::sync::OnceLock::new();
-    FIELDS.get_or_init(|| {
-        NAMES
-            .get_or_init(|| {
-                std::array::from_fn(|i| {
-                    let mut name = [0; 16];
-                    let n = k::bi_field_name(i as u32, &mut name).unwrap();
-                    std::str::from_utf8(&name[..n as usize]).unwrap().to_owned()
-                })
-            })
-            .each_ref()
-            .map(String::as_str)
-    })
-}
-
+const FIELDS: &[&str] = &["title", "text", "url", "png_bytes"];
 impl Serialize for SharePayload {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         use serde::ser::SerializeStruct;
-        let names = payload_fields();
-        let mut dst = s.serialize_struct("SharePayload", names.len())?;
-        dst.serialize_field(names[0], &self.title)?;
-        dst.serialize_field(names[1], &self.text)?;
-        dst.serialize_field(names[2], &self.url)?;
-        dst.serialize_field(names[3], &self.png_bytes)?;
-        dst.end()
+        let mut dst = s.serialize_struct("SharePayload", FIELDS.len())?;
+        let mut seen = [0];
+        loop {
+            match k::bi_transfer(&mut seen).unwrap() {
+                0 => dst.serialize_field(FIELDS[0], &self.title)?,
+                1 => dst.serialize_field(FIELDS[1], &self.text)?,
+                2 => dst.serialize_field(FIELDS[2], &self.url)?,
+                3 => dst.serialize_field(FIELDS[3], &self.png_bytes)?,
+                4 => return dst.end(),
+                _ => unreachable!(),
+            }
+        }
     }
 }
 struct Field(u64);
@@ -221,7 +211,7 @@ impl<'de> Deserialize<'de> for Field {
         impl serde::de::Visitor<'_> for Id {
             type Value = Field;
             fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-                f.write_str("field identifier")
+                f.write_str(expected(3).as_str())
             }
             fn visit_u64<E: serde::de::Error>(self, i: u64) -> Result<Field, E> {
                 Ok(Field(i))
@@ -243,25 +233,32 @@ impl<'de> Deserialize<'de> for SharePayload {
         impl<'de> serde::de::Visitor<'de> for Payload {
             type Value = SharePayload;
             fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-                f.write_str("struct SharePayload")
+                f.write_str(expected(4).as_str())
             }
             fn visit_seq<A: serde::de::SeqAccess<'de>>(
                 self,
                 mut a: A,
             ) -> Result<SharePayload, A::Error> {
-                macro_rules! next {
-                    ($i:expr) => {
-                        a.next_element()?.ok_or_else(|| {
-                            A::Error::invalid_length($i, &"struct SharePayload with 4 elements")
-                        })?
-                    };
+                let mut v = SharePayload {
+                    title: None,
+                    text: None,
+                    url: None,
+                    png_bytes: None,
+                };
+                let mut seen = [0];
+                loop {
+                    let request = k::bi_transfer(&mut seen).unwrap();
+                    let short =
+                        || A::Error::invalid_length(request as usize, &expected(5).as_str());
+                    match request {
+                        0 => v.title = a.next_element()?.ok_or_else(short)?,
+                        1 => v.text = a.next_element()?.ok_or_else(short)?,
+                        2 => v.url = a.next_element()?.ok_or_else(short)?,
+                        3 => v.png_bytes = a.next_element()?.ok_or_else(short)?,
+                        4 => return Ok(v),
+                        _ => unreachable!(),
+                    }
                 }
-                Ok(SharePayload {
-                    title: next!(0),
-                    text: next!(1),
-                    url: next!(2),
-                    png_bytes: next!(3),
-                })
             }
             fn visit_map<A: serde::de::MapAccess<'de>>(
                 self,
@@ -285,14 +282,14 @@ impl<'de> Deserialize<'de> for SharePayload {
                         4 => {
                             a.next_value::<serde::de::IgnoredAny>()?;
                         }
-                        5 => return Err(A::Error::duplicate_field(payload_fields()[i as usize])),
+                        5 => return Err(A::Error::duplicate_field(FIELDS[i as usize])),
                         _ => unreachable!(),
                     }
                 }
                 Ok(v)
             }
         }
-        d.deserialize_struct("SharePayload", payload_fields(), Payload)
+        d.deserialize_struct("SharePayload", FIELDS, Payload)
     }
 }
 

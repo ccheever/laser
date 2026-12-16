@@ -4,11 +4,17 @@ use super::*;
 fn codecs_and_callbacks() {
     for backend in BACKENDS {
         let name = backend.label();
+        assert_eq!(name, LABELS[backend as usize]);
         assert_eq!(
             BACKENDS[k::bi_parse_backend(name.as_bytes()).unwrap() as usize],
             backend
         );
         assert_eq!(WakeLockSession::new(backend).backend(), backend);
+    }
+    for (i, field) in FIELDS.iter().enumerate() {
+        let mut buf = [0; 32];
+        let n = k::bi_field_name(i as u32, &mut buf).unwrap();
+        assert_eq!(&buf[..n as usize], field.as_bytes());
     }
     let mut dst = [0; 128];
     let n = k::bi_pack(b"T", b"x", b"", b"\xff", 14, &mut dst).unwrap();
