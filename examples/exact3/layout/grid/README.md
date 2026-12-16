@@ -163,6 +163,23 @@ counts and vector hashes before publishing [evidence](evidence.json).
 The `fixed_reused` field identifies each group and count. Run
 `python3 oracle/test_sweeps.py` to test the invalidation rules in scratch.
 
+The [fixed runner](oracle/fixed.py) maps each seed to the file it edits
+and the cases it uses. It counts faults for the same file across groups.
+When every seed in a stale group has a changed target or corpus, the
+[native probe](oracle/seed_probe.py) first checks the original witness.
+A wrong K answer ends that fault's run. A passing answer, unsupported
+entry or timeout goes to the provider's original check. The
+`fixed_fast` field lists groups measured with this procedure.
+
+An invalidated result can also have unchanged targets. For example,
+a compiler change invalidates every result without changing the cases.
+Providers publish a single result per group. If a refresh would sweep
+untouched files, the check lists them and stops before starting any
+fixed pass. It cannot certify the old results on the new inputs.
+The coordinator can use `GRID_FREEZE_FIXED=1 ./check.sh` for the
+one full fixed pass at the freeze. That setting retains the file and
+worker limits. It does not launch kmutate.
+
 After changing one names or shared module or its cases, run
 `python3 oracle/sweep.py sample names/resolve.lsrk` with the changed path.
 The [driver](oracle/sweep.py) asks kmutate for at most 40 faults and
@@ -186,7 +203,7 @@ seven lines of C and the owner probes add 30. No scaffolding counts as ported co
 
 | Directory | Rust harness | Python | K harness | JS | Rust adapters |
 |---|---|---|---|---|---|
-| oracle | 1353 | 3510 | 271 | 41 | 335 |
+| oracle | 1353 | 3794 | 271 | 41 | 335 |
 | geometry/oracle | 1911 | 582 | 783 | 71 | 1295 |
 | tracks/oracle | 1330 | 679 | 543 | 15 | 455 |
 | place/oracle | 2193 | 866 | 394 | 59 | 470 |

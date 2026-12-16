@@ -2338,3 +2338,32 @@ unchanged inputs. Only a measured result enters the index with a
 compiler, command, dependency hashes and raw outcome table. The
 earlier 1,444 sampled edits remain historical. The original samples
 had 1,404 refusals and 40 documented equivalents.
+
+## Changed fixed cases after 3ac7c20ba1
+
+[observed] Losing a hash match used to send the whole provider to
+its fixed loop. A different compiler alone would have selected all
+585 edits. The [eligibility check](oracle/fixed.py) now associates
+each edit with its target and corpus. The first count found four
+extra occurrences in helpers or a separate owner. Excluding all
+helpers then missed gd_geo_error in the geometry Wasm entry.
+The check now follows the provider's actual source set. It counts
+three placement boundaries in repeat.lsrk and one in lines.lsrk.
+Each of the 585 edits has one target. There are 68 files, with a
+maximum of 27 edits in sizing/groups.lsrk. The cross-provider count
+includes edits to shared math.
+
+[observed] All 11 disposable group runners compiled after staging
+the [native probe](oracle/seed_probe.py). Unchanged witnesses ran
+through Laser for names, frame, sizing, place and tracks. These
+included boolean cases and a sizing case that returns a u32 error
+code. The [eight driver tests](oracle/test_sweeps.py) checked the
+replay plan, separate corpora, bounds, invalidation and full fallback.
+The synthetic mismatch test used controlled subprocess replies. It
+earned no K refusal credit. No production K or vector changed.
+
+[observed] Staging the matched results with the previous and revised
+drivers produced identical hashes for 287 provider source and runner
+files and the same named-line results. This comparison used the
+combined check's ordinary path. It did not exercise a new fixed pass
+or the coordinator's full freeze.

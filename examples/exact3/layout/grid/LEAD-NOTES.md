@@ -903,6 +903,12 @@ add a refusing vector. The lead checks [fixed results](oracle/fixed-inputs.json)
 before using them in a scratch runner. A new host, compiler or changed
 join invalidates the corresponding evidence.
 
+The lead counts fixed edits by their actual production source and
+witness. A stale script or pin alone cannot start a sweep. Split
+new fixed checks by target and keep each input list with its results.
+A group-wide capture that mixes stale and unchanged files needs a
+matching capture or the coordinator's freeze before it can pass again.
+
 ### geometry
 
 The full sample script still loops over every module and gives kmutate
