@@ -14,7 +14,11 @@ in Rust and 4.588 ms through K. Whole-process ru_maxrss on Darwin was
 1,785,856 and 1,884,160 bytes respectively. Both memory probes first
 check one answer using both implementations. Startup, allocator reuse and
 a large first timing preclude a claim about the shipping binary. Raw pairs
-and Rust repeats are in oracle/bench.csv.
+and Rust repeats are in oracle/initial-bench.csv. Repeating the same
+workload after the remaining CLI code landed gave 7.756 ms for Rust,
+6.159 ms for K and 7.196 ms for repeat Rust. Peak bytes were 1,785,856
+for Rust and 1,867,776 for K (oracle/bench.csv). The machine was shared
+during both runs.
 
 ## Operation and measurement
 
@@ -81,7 +85,7 @@ batch related assertions and add checks for private state and misuse.
 All passed on optimized native, ASan/UBSan, Pilot and the Node Wasm
 runner. Each Lean production build approved 1,300 sites with 937 residual.
 The Wasm build including the tests approved 4,428 with 1,081 residual.
-The generated workload also matched on four million native comparisons,
+The generated workload matched on four million native comparisons,
 including 606,559 argv refusals. It does not claim four million replays
 on each arm. The argument and sampling capture replaces host effects with
 deterministic answers. The binary rank test calls the pinned Rust body.
@@ -117,3 +121,20 @@ Lean for native and Wasm (7,134 approved and 6,642 residual on each).
 The combined probe passed all three arms and Wasm over 89 shared records,
 503 fields and seven group round trips. Its 978 scheduler observations
 are separate from the CLI test counts.
+
+For the six entries missing from the focused trace, diagnostics.py
+extracts the two output branches and executes them on the same values.
+The Rust branch uses the pinned QueueVerdict, GateReport and BudgetMiss
+predicate. The adapter branch calls the K library with those projections.
+The generator captures stream order, text and the requested exit code in
+memory. All 4,096 queue cases, 146 exit and record cases and nine empty
+hourly outcomes agreed. The latter compare the pinned branch to the K
+empty-response formatter. This adds no live queue or Linux execution.
+
+The first stock suite used an existing Cargo target for a different copy
+of the same tree. Its test executable retained the previous manifest path
+and failed the git inventory probe. Top-level totals for that invalid
+baseline were 558 passed, 67 failed and 12 ignored. Dedicated build roots
+separate the focused overlays and each indexed workspace. Full-suite
+counts use the last libtest summary per Cargo target because subprocesses
+also print their own libtest reports.

@@ -48,6 +48,11 @@
     "passed": 190,
     "generated": {
       "argv": 1000000,
+      "diagnostics": {
+        "finish": 146,
+        "hourly": 9,
+        "queue": 4096
+      },
       "document": 1000000,
       "drift": 1000000,
       "quote": 1000000,

@@ -66,7 +66,7 @@ The standalone historical replay projects the immutable timing fixture.
 The unmodified historical Rust test exercises its original helper.
 
 The 1,123 production K lines exclude 680 handwritten Rust adapter lines
-and the oracle. The oracle contains 833 other Rust lines, 825 Python
+and the oracle. The oracle contains 945 other Rust lines, 857 Python
 lines, 355 K fixture and test lines and 14 JavaScript lines. These physical
 counts omit generated bindings, captured data and vendored base code.
 

@@ -14,7 +14,7 @@ def install(dest,folder):
     main=src/'main.rs'
     stock=main.read_text()
     main.write_text(Path('oracle/adapter/main.rs').read_text()+'\n'+stock[stock.index('#[derive(Default)]'):stock.index('fn main()')])
-    return dict(CARGO_TARGET_DIR=str(dest.parent/'adapter-build'),RUSTFLAGS='--cfg cli_checked -L native='+str(folder)+' -l static=cli')
+    return dict(RUSTFLAGS='--cfg cli_checked -L native='+str(folder)+' -l static=cli')
 
 filters=['historical_dispatcher_priority_is_keyed_by_command_and_preparation',
     'prepare_command_classification','selection_cli_prices_and_renders_with_one_projection',
@@ -44,7 +44,7 @@ def suites(cargo,overlay,folder):
     reports={}
     for name in ('stock','adapter'):
         dest=overlay(name)
-        extra=install(dest,folder) if name=='adapter' else dict(CARGO_TARGET_DIR=str(dest.parent/'stock-build'))
+        extra=install(dest,folder) if name=='adapter' else {}
         trace=dest.parent/'focus-calls.log'
         if name=='adapter':
             trace.unlink(missing_ok=True)

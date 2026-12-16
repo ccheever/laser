@@ -75,6 +75,7 @@ def main(mode):
             if mode=='record': path.write_text(content+'\n')
             assert path.read_text()==content+'\n',path
         assert all(stats[n]>=1_000_000 for n in ('argv','drift','document','quote'))
+        assert all(stats['diagnostics'][key]>0 for key in ('finish','hourly','queue'))
         from audit import inventory,mutations
         from bypass import controls
         evidence['inventory']=inventory(tree,run)
@@ -84,7 +85,7 @@ def main(mode):
         assert fresh==vec.read_text().splitlines()
         evidence['rung2']=dict(vectors=len(fresh),capture=' '.join(cargo+['--bin','exact-loop','--','--nocapture','--test-threads=1']),**test(folder,source))
         evidence['rung2'].update(generated=stats,generate='cargo rustc --release --offline --locked -p exact-loop --example generate --message-format=json -- -L $BUILD -lstatic=cli && generate',wasm=execute(folder,source,vectors('all')))
-        evidence['rung2']['vectors_by_source']={n:len(json.loads(Path('oracle/'+n+'.json').read_text())) for n in ('responses',)}
+        evidence['rung2']['vectors_by_source']=dict(responses=len(json.loads(responses)))
         argv,quotes=json.loads(Path('oracle/args.json').read_text())
         docs,logs,times=json.loads(Path('oracle/measurements.json').read_text())
         counts=evidence['rung2']['vectors_by_source']

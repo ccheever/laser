@@ -68,4 +68,4 @@ def full(tree,work,lib,cargo):
 
 if __name__=='__main__':
     from check import tree,work,cargo
-    full(tree,work,work/'build',cargo)
+    full(tree,work,work/'focus-lib',cargo)

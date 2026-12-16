@@ -278,6 +278,6 @@ fn main() {
     }
     println!(
         "{}",
-        json!({"document":measurements,"drift":measurements,"argv":trials,"refusals":refusals,"quote":trials,"seed":48291273})
+        json!({"diagnostics":output_checks::compare(),"document":measurements,"drift":measurements,"argv":trials,"refusals":refusals,"quote":trials,"seed":48291273})
     );
 }
