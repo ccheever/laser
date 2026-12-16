@@ -7,3 +7,8 @@ the accompanying handoff. Stage each beside an unmodified copy of
 imports until the producer is available. These probes describe missing
 interfaces. They do not identify language errors. The implementation
 and the green tests do not depend on these files.
+
+For members_test.lsrk the producer would be the syntax format group's
+fmt.lsrk. Its intended cs_format is missing. The probe uses the
+members-only input from the one formatter test and proposes a byte
+loan for the formatted output.
