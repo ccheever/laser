@@ -64,3 +64,35 @@ The reference median was 2.143 ms and the adapter took 2.083 ms.
 The paired change of −2.18% has a 95% interval of [−4.49, +0.92].
 The same-code control was +9.69% [+1.07, +29.26]. Peak RSS was
 6,881,280 and 6,766,592 bytes respectively. Parity remains unresolved.
+
+## Output effects
+
+Each implementation received the same 800 combinations of envelopes,
+format and two independent writers. The harness compared every byte,
+write and flush count and exit code. The emitters agree on retries,
+zero progress, failed writes, reader closure, interrupted flush and
+errors while reporting the first failure. We compared 100 full JSON
+envelopes. The 48 three-arm cases and 1,224 Wasm calls passed, as
+did 31 directed faults. The expanded probe passed 1,332 Wasm calls.
+
+The initial automatic samples rejected 38 of 40 changes to stream and
+31 of 40 to envelope. The new probes reject nine more, including
+a stale request, an inconsistent destination, truncated artifact
+counts and an exact-length argument array. The two comparisons that
+include zero are equivalent. The first artifact probe put its length
+word over the path size and failed with 0 instead of 1. It now puts
+that word inside the borrowed byte count.
+
+The [JSON](oracle/json-timing.json) and [terminal](oracle/emit-timing.json)
+measurements each use 15 paired triples of 24 emit calls with memory
+writers. These include formatting, stream effects and allocation.
+
+| Format | Rust µs | Adapter µs | Paired % [95% interval] | Control % [95% interval] | Rust / adapter RSS |
+|---|---:|---:|---|---|---|
+| JSON | 48.33 | 81.42 | +55.38 [+38.63, +84.21] | −5.86 [−14.51, +4.30] | 8,568,832 / 8,552,448 |
+| Terminal | 100.33 | 68.54 | −31.93 [−43.23, −20.49] | +2.62 [−17.82, +14.20] | 8,765,440 / 8,519,680 |
+
+JSON regressed. It still uses separate compact and indented buffers.
+Profile these passes and the copied result before changing the writer.
+Retain Rust. The controller uses only the existing loan and effect
+protocol. Each mutable parameter needs an explicit edit marker.

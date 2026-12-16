@@ -60,3 +60,5 @@ fix/shape.lsrk	114	>	>=	At exact exhaustion ms_debug must append the opening quo
 fix/shape.lsrk	122	false	true	The only caller passes the already oversized p to xc_error after a true result. Both branches return -1 without another store.
 process/fields.lsrk	12	<	<=	base_quote emits at least the two enclosing quotes or returns a negative status. Zero cannot reach this comparison.
 process/render.lsrk	152	<	<=	xcli_render_field returns a negative error or a complete serialized Value. Even an empty string needs two bytes.
+process/envelope.lsrk	14	<	<=	Base quoting always emits at least two bytes or a negative status. It cannot return zero.
+process/envelope.lsrk	109	<	<=	Even the empty findings forest requires both array delimiters. The other results are negative statuses.

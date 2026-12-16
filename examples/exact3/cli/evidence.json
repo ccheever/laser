@@ -179,7 +179,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 15557.748,
+    "elapsed_ms": 13268.131,
     "test_report_version": 2,
     "entry_errors": 0,
     "entries": [
@@ -643,8 +643,8 @@
     "seed": "4938004218644201785"
   },
   "integrated_lean": {
-    "approved": 7282,
-    "residual": 4232,
+    "approved": 7453,
+    "residual": 4292,
     "sources": [
       "manual/grammar.lsrk",
       "manual/words.lsrk",
@@ -794,6 +794,8 @@
       "release/android.lsrk",
       "release/stderr.lsrk",
       "release/files.lsrk",
+      "process/fields.lsrk",
+      "process/render.lsrk",
       "shared/admission_context.lsrk",
       "shared/admission_guidance.lsrk",
       "shared/admission_ranges.lsrk",

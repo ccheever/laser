@@ -20,3 +20,30 @@ pub fn envelope(e: &Envelope) -> String {
         b.resize(b.len() * 2, 0);
     }
 }
+
+pub(crate) fn extra(e: &Envelope) -> Vec<u8> {
+    let mut r = Loan(vec![]);
+    r.word(e.envelope);
+    r.opt(&e.verb, |w, s| w.string(s));
+    r.value(&e.result);
+    r.0
+}
+
+pub(crate) fn json(e: &Envelope) -> Vec<u8> {
+    let Loan(g) = Loan::envelope(e);
+    let extra = extra(e);
+    let mut stack = vec![0; 192];
+    let mut tmp = vec![0; 2 * (g.len() + extra.len()) + 1024];
+    let mut dst = vec![0; 2 * tmp.len()];
+    loop {
+        let n = k::xcli_process_json(&g, &extra, &mut stack, &mut tmp, &mut dst).unwrap();
+        if n != -1 {
+            let n = usize::try_from(n).expect("typed envelope");
+            dst.truncate(n);
+            return dst;
+        }
+        stack.resize(stack.len() * 2, 0);
+        tmp.resize(tmp.len() * 2, 0);
+        dst.resize(dst.len() * 2, 0);
+    }
+}

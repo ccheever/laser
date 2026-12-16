@@ -52,7 +52,7 @@ scaffolding and receive no port credit.
 ## Implemented sections
 
 The [process group](process/README.md) owns terminal envelope rendering,
-including the receipt input and diagnostic tree. K also constructs the panic and stream failure records. Rust still controls invocation and output.
+including the receipt input and diagnostic tree. K also constructs the panic and stream failure records. K controls printing through flush and failure. Rust still controls invocation.
 
 The lead ports spec.rs, help.rs and reference.rs in manual/, and
 parse.rs and ops/mod.rs in [parse/](parse/README.md). [Catalog](catalog/README.md) covers version, help, operation listing, both schemas, diagnostic explanation and table generation.
@@ -135,13 +135,13 @@ Rust in its adapter subdirectory, including probes.
 
 | Directory | Harness lines | Adapter lines |
 |---|---:|---:|
-| Root | 1,638 | 319 |
+| Root | 1,640 | 319 |
 | parse | 1,495 | 350 |
 | catalog | 1,193 | 276 |
 | fix | 4,244 | 1,256 |
 | admission | 5,051 | 1,412 |
 | release | 5,125 | 1,426 |
-| process | 673 | 236 |
+| process | 1,000 | 336 |
 | Shared tests and driver | 1,190 | 0 |
 
 The module

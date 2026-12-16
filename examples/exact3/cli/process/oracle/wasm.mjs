@@ -149,4 +149,112 @@ for(const [kind,message,place,present,line,col,answer] of JSON.parse(fs.readFile
 assert.equal(k.laser_xcli_process_record(4,view(0,0),view(1,0),0,0,0,view(5,0),base+64),0)
 assert.equal(mem.readUInt32LE(base+64),0)
 calls++
+const pretty=fs.readFileSync(new URL('pretty.bin',import.meta.url))
+let at=0
+function take(){
+    const n=pretty.readUInt32LE(at)
+    at+=4+n
+    return pretty.subarray(at-n,at)
+}
+while(at<pretty.length){
+    const g=take(),extra=take(),want=take(),n=want.length
+    g.copy(mem,addrs[0])
+    extra.copy(mem,addrs[1])
+    const check=(cap,t=8192,s=192,a=g.length,e=extra.length)=>{
+        mem[addrs[5]+cap]=246
+        const rc=k.laser_xcli_process_json(view(0,a),view(1,e),view(3,s),view(4,t),view(5,cap),base+64)
+        assert.equal(rc,0)
+        assert.equal(mem[addrs[5]+cap],246)
+        calls++
+        return Number(mem.readBigInt64LE(base+64))
+    }
+    assert.equal(check(n,0,192,48),-1)
+    if(!extra.readUInt32LE(4)){
+        assert.equal(check(n,0,192,g.length,8),-1)
+        assert.equal(check(n,0,192,g.length,7),-2)
+        const result=want.indexOf(Buffer.from('"result": '))+10
+        const prefix=want.subarray(0,result).toString().replace(/\s/g,'')
+        mem.writeUInt32LE(79,addrs[1]+8)
+        assert.equal(check(n,prefix.length),-2)
+        extra.copy(mem,addrs[1])
+    }
+    assert.equal(check(n),n)
+    assert.deepEqual(mem.subarray(addrs[5],addrs[5]+n),want)
+    for(const cap of [0,1,2,3,n>>1,n-1])assert.equal(check(cap),-1)
+    assert.equal(check(n,8192,1),-1)
+    assert.equal(check(n,8192,192,47),-2)
+    assert.equal(check(n,8192,192,g.length,7),-2)
+    for(const t of [0,2,12,73,150,200])assert.equal(check(n,t),-1)
+    let low=200, high=8192
+    while(high-low>1){
+        const mid=(low+high)>>1
+        const result=check(n,mid)
+        assert.ok(result===n||result===-1)
+        if(result<0)low=mid
+        else high=mid
+    }
+    assert.equal(check(n,high),n)
+    assert.equal(check(n,low),-1)
+}
+const state=i=>mem.readUInt32LE(addrs[3]+i*4)
+for(const json of [0,1])for(const code of [0,2,4])for(const first of [2,3,4,5,6]){
+    mem.fill(0,addrs[3],addrs[3]+24)
+    function step(reply,n,want,op=state(0),length=6){
+        const before=Buffer.from(mem.subarray(addrs[3],addrs[3]+24))
+        assert.equal(k.laser_xcli_emit(json,code,op,reply,n,view(3,length),base+64),0)
+        if(want===0)assert.deepEqual(mem.subarray(addrs[3],addrs[3]+24),before)
+        calls++
+        assert.equal(mem.readUInt32LE(base+64),want)
+    }
+    const write=json||code===0?3:4
+    step(0,0,0,0,5)
+    step(0,0,0,1)
+    step(1,0,0)
+    step(0,1,0)
+    step(0,0,json?1:2)
+    step(0,0,0)
+    step(1,8,write)
+    step(2,9,0)
+    step(2,1,0,write===3?4:3)
+    mem.writeUInt32LE(7-write,addrs[3]+20)
+    step(2,1,0)
+    mem.writeUInt32LE(write,addrs[3]+20)
+    step(1,0,0)
+    step(3,0,0)
+    step(2,1,write)
+    step(5,0,write)
+    assert.equal(state(1),1)
+    if(first===4){
+        step(4,0,9)
+        assert.equal(state(3),code)
+    }else{
+        if(first===2)step(2,0,write+4)
+        else{
+            step(2,7,write+2)
+            step(3,1,0)
+            step(first,0,first===3?9:write+4)
+        }
+        if(first!==3){
+            assert.equal(state(4),first===2?2:1)
+            step(1,6,4)
+            if(first===5)step(6,0,9)
+            else{step(2,6,6);step(first===2?3:6,0,9)}
+            assert.equal(state(3),3)
+        }else assert.equal(state(3),code)
+    }
+    step(0,0,0)
+    step(1,0,0)
+}
+for(const zero of [0,1]){
+    const message=Buffer.from('failed to write whole buffer')
+    const expected=zero?message:Buffer.from('failed')
+    message.copy(mem,addrs[0])
+    assert.equal(k.laser_xcli_emit_detail(zero,view(0,6),view(5,expected.length),base+64),0)
+    calls++
+    assert.equal(mem.readUInt32LE(base+64),expected.length)
+    assert.deepEqual(mem.subarray(addrs[5],addrs[5]+expected.length),expected)
+}
+assert.equal(k.laser_xp_private_checks(base+64),0)
+assert.equal(mem[base+64],1)
+calls++
 console.log(calls)

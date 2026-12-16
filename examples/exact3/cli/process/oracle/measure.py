@@ -1,7 +1,7 @@
 """Time the envelope API including the adapter. Alternate the two Rust controls."""
 import random,json,os,statistics,sys
 
-def measure(w,oracle,report,tasks=('terminal','diagnostics','records')):
+def measure(w,oracle,report,tasks=('terminal','diagnostics','records','json','emit')):
     results={k:report[k] for k in ('host','compiler','rustc','exact3')}
     rng=random.Random(20261215)
     for name in tasks:

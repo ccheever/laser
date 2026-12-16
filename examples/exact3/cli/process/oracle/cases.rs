@@ -4,7 +4,10 @@ mod bridge {
         include!(env!("XCLI_BINDINGS"));
     }
 }
+mod emit;
 mod render;
+mod streams;
+use exact_cli::{operation, output_failed};
 include!("loan.rs");
 use exact_diag::Applicability;
 use exact_op::{Artifact, Next, Outcome, Receipt, Verdict};
@@ -77,6 +80,22 @@ fn main() {
     if let Some(task) = std::env::args().nth(1) {
         let start = if task.ends_with("-diagnostics") { 7 } else { 1 };
         let rows: Vec<_> = (0..24).map(|i| case(start + 16 * (i % 4))).collect();
+        if task.ends_with("-json") || task.ends_with("-emit") {
+            let stock = task.starts_with("rust");
+            let json = task.ends_with("-json");
+            let now = std::time::Instant::now();
+            for e in &rows {
+                let (mut out, mut err) = (Vec::new(), Vec::new());
+                let code = if stock {
+                    exact_cli::emit(e, json, &mut out, &mut err)
+                } else {
+                    emit::emit(e, json, &mut out, &mut err)
+                };
+                std::hint::black_box((out, err, code));
+            }
+            println!("{} {}", now.elapsed().as_nanos(), rows.len());
+            return;
+        }
         let now = std::time::Instant::now();
         for e in &rows {
             let text = if task.starts_with("rust") {
@@ -90,9 +109,27 @@ fn main() {
         return;
     }
     let mut raw = Loan(vec![]);
+    let mut json_rows = Loan(vec![]);
     for i in 0..100 {
         let e = case(i);
         let answer = exact_cli::render::envelope(&e);
+        let mut j = e.clone();
+        if i % 2 == 0 {
+            j.verb = None;
+        }
+        j.result = json!({"line":"\t\n[{}]:,\\\"🎲","array":[-1.0,1e38,i,{"value":null},{"nested":[true,false,{},[]]}]});
+        let pretty = serde_json::to_string_pretty(&j).unwrap() + "\n";
+        assert_eq!(
+            String::from_utf8(render::json(&j)).unwrap(),
+            pretty,
+            "JSON {i}"
+        );
+        if [0, 1, 2, 7, 15, 31, 32, 63].contains(&i) {
+            for row in [Loan::envelope(&j).0, render::extra(&j), pretty.into_bytes()] {
+                json_rows.len(row.len());
+                json_rows.0.extend(row);
+            }
+        }
         assert_eq!(render::envelope(&e), answer, "row {i}");
         if [0, 1, 2, 3, 4, 8, 15, 16, 19, 31, 32, 63].contains(&i) {
             let g = Loan::envelope(&e).0;
@@ -101,6 +138,8 @@ fn main() {
             raw.string(&answer);
         }
     }
+    std::fs::write("pretty.bin", json_rows.0).unwrap();
     std::fs::write("render.bin", raw.0).unwrap();
+    streams::check();
     println!("100");
 }

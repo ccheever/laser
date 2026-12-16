@@ -35,3 +35,18 @@ panic payload type and optional source fields. K determines the
 public path, title, text, expected and actual values and command.
 The result length includes every field even when the loan is short.
 Discard short output. A zero record length signals an unknown operation.
+
+## Printing
+
+emit uses xcli_process_json for the versioned envelope and xcli_emit
+for stream selection, progress, flush, retry and final status. The
+additional JSON loan carries envelope version, optional verb and the
+result Value. K formats the declared fields in order. It quotes strings,
+preserves number types and emits exactly one final newline.
+
+The six-word stream loan retains the operation, next byte, extent,
+exit bits, reporting mode and selected destination. Results 1 and 2
+request JSON and terminal output. Results 3 and 4 request writes,
+5 and 6 flushes, and 7 and 8 report failed output on stderr.
+Result 9 publishes the exit code. Zero rejects a completion.
+xcli_emit_detail provides the zero-progress write message.

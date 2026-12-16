@@ -95,6 +95,8 @@ def install(oracle, work, dest):
     stop=text.index('/// The record emitted when code signing',start)
     text=text[:start]+"mod process_records;\npub use process_records::{public_location,internal,output_failed,panic_record};\n"+text[stop:]
     text=text[:text.index('/// The record of output')]+text[text.index('/// Arguments the OS gave'):]
+    text=text[:text.index('/// Prints an envelope')]+"mod process_emit;\npub use process_emit::emit;\n"+text[text.index('fn emit_std('):]
+    shutil.copy(process/'emit.rs',src/'process_emit.rs')
     main.write_text(text)
     shutil.copy(process/'panic.rs',src/'process_records.rs')
     shutil.copy(process/'render.rs',src/'render.rs')

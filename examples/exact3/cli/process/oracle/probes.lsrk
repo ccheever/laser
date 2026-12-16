@@ -12,3 +12,28 @@ pub fn xr_private_checks(edit t: Slice[u64],edit b: Slice[u8]) -> bool:
 	if p!=9 or at!=4 or not dst.as_slice().eq_at(0,b"\"finding\""): return false
 	p=65
 	return xr_scalar(g: b"",code: 5,edit at:,edit dst: dst.as_mut_slice(),edit p:)== -1
+
+@export_abi
+pub fn xp_private_checks() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	var r=dg_reader()
+	var p: u32=128
+	if xp_put_string(g: b"\x01\x00\x00\x00\xff",edit r:,edit dst: dst.as_mut_slice(),edit p:): return false
+	if not r.bad: return false
+	p=126
+	r=dg_reader()
+	if not xp_put_args(g: b"\x00\x00\x00\x00",edit r:,edit dst: dst.as_mut_slice(),edit p:): return false
+	if p!=128 or r.bad: return false
+	p=127
+	r=dg_reader()
+	if xp_put_args(g: b"\x01\x00\x00\x00\x00\x00\x00\x00",edit r:,edit dst: dst.as_mut_slice(),edit p:): return false
+	// The byte count exactly fits. The missing revision fails next.
+	var data: FixedArray[u8,32]=fixed_new()
+	data[28]=16
+	data[16]=1
+	r=dg_reader()
+	r.i=12
+	p=0
+	if xp_collections(g: data.as_slice(),edit r:,edit dst: dst.as_mut_slice(),edit p:): return false
+	return r.bad and r.i==32

@@ -6,7 +6,7 @@ explanation, part of the table generator, fix and formatter controllers and part
 remains in place. No other CLI group implementation was available to
 join at the last local integration check.
 
-## December 15, 18:11 Pacific
+## December 15, 18:23 Pacific
 
 Manual, parse and fix are done at rung 2. Process is the lead group. The six open groups
 have published shared types and can start independently. Catalog,
@@ -35,7 +35,18 @@ three K builds, 226 Wasm calls and 12 directed mutations. Its
 nested diagnostic case regresses. The process checks now include all three panic payload types, 100,000 generated paths,
 37 cases per backend, 323 Wasm calls and 19 directed changes. The
 expanded boundary probes ran 471 Wasm calls. See process/research.md
-for the manual timeout on one loop mutant. Next is stream control.
+for the manual timeout on one loop mutant. K now owns stream control. The output comparison passed 800 paired writers
+and 100 JSON envelopes. The 48 tests on all three backends, 1,224
+Wasm calls and 31 directed mutations passed. The expanded Wasm
+probe passed 1,332 calls. JSON output regressed. The renderer
+integration matched all 200 named outcomes. Three tests in render.rs
+call the separate governs provider directly. Leave the test file
+unclaimed. Next are the OS argument loan and dispatch.
+
+The repo gate hit its 60-second limit on the LLP check after all
+seven budgets, 22 cap tests and issue formatting passed. The standalone
+ref-check passed with 2,305 references in 61,038 files and no errors
+or unchecked references.
 
 ## File accounting
 
