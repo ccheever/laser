@@ -124,7 +124,7 @@ def generated():
         "--bin","generated","--","-Lnative="+str(work),"-lstatic=sec",cwd=rust,env=env)
     result=json.loads(run(target/"release/generated"))
     assert result["iterations"]>=1_000_000
-    result["entries"]=["name","app_name","named","target","prune","backup","next","slot","stamp","marker","populated","aside"]
+    result["entries"]=["name","app_name","named","target","prune","backup","next","slot","stamp","marker","populated","aside","line","slot_text"]
     report["generated"]=result
     print("generated",result,flush=True)
 

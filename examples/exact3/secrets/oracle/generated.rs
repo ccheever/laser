@@ -199,6 +199,8 @@ fn target(g: &mut Gen, i: usize) {
     match scope.canonical_target_name(&key) {
         Ok(s) => assert_eq!(out.get(..got), Some(s.as_bytes()), "{i} {scope:?} {key:?}"),
         Err(SecretStoreError::InvalidKey { reason }) => {
+            let n=k::sec_slot_text(got as u32,b"",0,0,0,&mut out).unwrap();
+            assert_eq!(out.get(..n as usize),Some(reason.as_bytes()));
             assert!((1..=4).contains(&got), "{i} {scope:?} {key:?}");
             assert_eq!(
                 reason,
@@ -212,6 +214,11 @@ fn target(g: &mut Gen, i: usize) {
         _ => unreachable!(),
     }
     let rev = g.next();
+    let name=if i&1==0 {"secrets.slot0.json"} else {"secrets.slot1.json"};
+    let pid=rev as u32;
+    let attempt=(i%64) as u32;
+    let n=k::sec_slot_text(0,name.as_bytes(),pid,rev,attempt,&mut out).unwrap() as usize;
+    assert_eq!(&out[..n],format!(".{name}.{pid}.{rev}.{attempt}.tmp").as_bytes());
     let old = g.choose(&[
         "",
         "0",
@@ -298,6 +305,12 @@ fn event(g: &mut Gen, i: usize) {
         let pos = g.next() as usize % raw.len();
         raw[pos] = (i / 5) as u8;
     }
+    for width in [i % (raw.len()+1),raw.len()] {
+        let chunk=&raw[..width];
+        let last=width==raw.len();
+        let expected=chunk.iter().position(|b|*b==10).map(|at|at+1).unwrap_or(if last {width} else {0});
+        assert_eq!(k::sec_line(chunk,last).unwrap() as usize,expected,"{i} {chunk:?}");
+    }
     let mut event = vec![0; raw.len()];
     let mut hash = vec![0; raw.len()];
     let mut sizes = [0; 3];
@@ -383,7 +396,7 @@ fn slot(g: &mut Gen, i: usize) {
         .ok()
         .filter(|s| s.verify());
     let mut result = [0; 2];
-    let size = k::sec_slot_size(raw.len() as u32, key.len() as u32, v.len() as u32).unwrap();
+    let size = k::sec_slot_size(raw.len() as u32, key.as_bytes(), v.as_bytes(), 2).unwrap();
     assert!(size > 0, "{i} {raw:?}");
     let mut out = vec![0; size as usize];
     let mut call = |op| {

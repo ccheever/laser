@@ -335,3 +335,21 @@ the same 86 secrets and 3 local-auth tests. The adapted build also
 passed 3 probes. All 58 required bindings had a failing skip and a
 failing successful-value change in those suites. The separate compiled
 control callers rejected 58 omitted calls and 58 ignored results.
+
+### Desktop
+
+K grows the slot index when it receives an entry. Insertion borrows
+the key and value separately from the decoded input. Sizing counts
+actual escapes and saturates at the ABI limit. The Linux adapter lends
+a window for K to find a full journal line and uses another window for
+the next line. K formats publication names and component and file errors.
+The release comparison used 2,500 iterations while editing. The component
+error is compared to SecretScope and the temporary name to Rust's
+format expression.
+
+The initial 40-fault sample missed slot.lsrk lines 58, 170, 225 and
+324. test_sec_slot_edges covers shared prefixes, missing or zero-padded
+numbers, a missing map after the digest and output exhaustion. The
+repeat refused all 40 at the fast stage. The older audit's equivalent
+EOF mutation at line 201 now corresponds to line 206. Its old raw
+counts are historical.

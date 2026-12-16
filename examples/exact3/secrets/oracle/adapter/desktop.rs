@@ -6,6 +6,14 @@ fn trap(e: impl std::fmt::Debug) -> SecretStoreError {
     }
 }
 
+fn slot_text(kind:u32,name:&str,pid:u32,seq:u64,attempt:u32)->Result<String,SecretStoreError> {
+    let mut dst=vec![0;name.len()+64];
+    let n=k::sec_slot_text(kind,name.as_bytes(),pid,seq,attempt,&mut dst).map_err(trap)? as usize;
+    if n==0 || n>dst.len() {return Err(trap(n))}
+    dst.truncate(n);
+    String::from_utf8(dst).map_err(trap)
+}
+
 impl SecretScope {
     pub fn canonical_target_name(&self, key: &str) -> Result<String, SecretStoreError> {
         let group = self.app_group.as_deref().unwrap_or("");
@@ -22,9 +30,8 @@ impl SecretScope {
         )
         .map_err(trap)?;
         if (1..=4).contains(&n) {
-            let label = ["app_id", "app_group", "drive_scope", "secret key"][n as usize - 1];
             return Err(SecretStoreError::InvalidKey {
-                reason: format!("{label} must be non-empty without control characters"),
+                reason: slot_text(n,"",0,0,0)?,
             });
         }
         if n as usize > dst.len() {
@@ -81,8 +88,7 @@ fn slot(
 ) -> Result<(u32, u64, Vec<u8>), SecretStoreError> {
     let capacity = k::sec_slot_size(
         s.len().try_into().map_err(trap)?,
-        key.len().try_into().map_err(trap)?,
-        value.len().try_into().map_err(trap)?,
+        key.as_bytes(), value.as_bytes(), op,
     ).map_err(trap)? as usize;
     if capacity == 0 {
         return Err(trap("slot capacity"));
@@ -182,11 +188,7 @@ impl JournaledFileFallback {
                         .map(|()| nonce = self.next_tmp.fetch_add(1, Ordering::Relaxed))
                 }
                 32..=95 => {
-                    tmp = format!(
-                        ".{slot_name}.{}.{nonce}.{}.tmp",
-                        std::process::id(),
-                        step - 32
-                    );
+                    tmp = slot_text(0,slot_name,std::process::id(),nonce,step-32)?;
                     match rustix::fs::openat(&fd, &tmp, flags, mode) {
                         Ok(f) => {
                             file = Some(File::from(f));

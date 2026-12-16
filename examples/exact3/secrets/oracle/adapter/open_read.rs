@@ -17,7 +17,7 @@
         2 => Err(SecretStoreError::SymlinkRefused { path: dir.join(name) }),
         3 => Err(io_err(std::io::Error::from(error.unwrap()))),
         4 => Err(SecretStoreError::Io {
-            message: format!("{} is not a regular file", dir.join(name).display()),
+            message: slot_text(5,&dir.join(name).to_string_lossy(),0,0,0)?,
         }),
         _ => Err(trap(status)),
     }
