@@ -665,3 +665,10 @@ file was marked complete.
 The direct module passed 3 tests on all three arms. Both
 release targets approved 14 sites and retained 13.
 Wasm refused 4 invalid inputs. Coverage stays unchanged.
+
+## Shapes3D.meshes publication
+
+`shared/shape_spans.lsrk` serves 7 paths (3,653 overlapping lines).
+The direct module passed 3 tests on all three arms. Both
+release targets approved 24 sites and retained 7.
+Wasm refused 4 invalid inputs. Coverage stays unchanged.

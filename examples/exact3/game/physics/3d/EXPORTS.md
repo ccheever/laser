@@ -180,3 +180,17 @@ the free list and root. A stale row in a free slot is unreachable.
 | `p3_node_find(nodes, slot, parent)` | Require parent equality to match. Return the length for a miss. |
 | `p3_node_parent(edit nodes, slot, old, parent)` | Require a live index. Reparent only when the old parent matches. |
 | `p3_node_load(edit nodes, words, count)` | Require an empty arena. Import the packed storage in index order, two nodes per 25 words. Leave the arena empty on refusal. |
+
+## Shape table ranges
+
+Import `P3ShapeSpan` and these operations from
+`shared/shape_spans.lsrk`. A span addresses one sealed table in
+words. The table must outlive every borrower. Hulls (1) precede
+meshes (2). Each list has zero-based ordinals.
+
+| Operation | Contract |
+|---|---|
+| `p3_shape_span(kind, ordinal, start, length)` | Require a valid kind and positive length. |
+| `p3_shape_append(edit rows, row, total)` | Require a valid kind. Check ranges, order and adjacency starting after the three header words. Return false on rejection or allocation failure. |
+| `p3_shape_find(rows, hulls, kind, ordinal)` | Require a hull count within the row count. Return the matching index or the row count. Oversized ordinals are misses. |
+| `p3_shape_reset(edit rows)` | Clear the directory and return the previous count. The table owner manages the underlying bytes. |

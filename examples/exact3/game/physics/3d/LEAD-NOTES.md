@@ -571,3 +571,39 @@ updates succeed. Rebuild the snapshot on rollback.
 
 For `src/step.rs` (1,063), keep the snapshot live until the final
 visitor batch and its visit charge have been consumed.
+
+## Shapes3D.meshes
+
+Import `P3ShapeSpan` and its functions from
+`shared/shape_spans.lsrk`. These ranges are relative to one
+immutable Shapes3D store. The external `game/data` owner still
+retains and releases shared handles.
+
+### bodies
+
+In `src/authored.rs` (273), resolve a shape with `p3_shape_find`
+before taking the requested subrange. Keep the full ordinal until
+after the range check.
+
+### broad
+
+For `src/broadphase.rs` (1,092), keep the table revision alongside
+the proxy. Re-resolve spans on replacement.
+
+### geometry
+
+In `src/geometry/mod.rs` (755), use `p3_shape_span` and
+`p3_shape_append` to validate every range before publishing the
+directory. In `src/geometry/query_shapes.rs` (109), use the kind
+and ordinal to find the sealed range for the query.
+
+### mesh
+
+For `src/geometry/mesh.rs` (1,155), borrow the selected range
+during traversal. Keep its owner alive across callbacks.
+
+### terrain
+
+For `src/geometry/mesh_window.rs` (40) and `src/mesh_windows.rs`
+(229), select the represented mesh by the table ordinal before
+applying the window to its local triangles.
