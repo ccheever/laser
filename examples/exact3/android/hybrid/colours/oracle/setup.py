@@ -4,27 +4,49 @@ def install(pkg,oracle):
     load=lambda n:(oracle/"adapter"/(n+".rs")).read_text()
     p=pkg/"src/material.rs"
     s=p.read_text()
-    p.write_text(s[:s.index("/// Snapshot one node")]+"use crate::ah_k as k;\n"+load("store")+load("material"))
+    p.write_text(s[:s.index("/// Snapshot one node")]+"use crate::ah_k as k;\n"+load("store")+load("traversal")+load("material"))
     lib=pkg/"src/lib.rs"
     s=lib.read_text()
     assert "sent_scopes: HashMap<u32, material::ScopeKey>" in s
     lib.write_text(s.replace("sent_scopes: HashMap<u32, material::ScopeKey>","sent_scopes: material::ScopeStore").replace("sent_scopes: HashMap::new()", "sent_scopes: material::ScopeStore::new()"))
     p=pkg/"src/dynamic_colours.rs"
     s=p.read_text()
-    s=(s[:s.index("impl Session {")]+load("palette")
-       +s[s.index("pub(crate) struct PaintChannels"):s.index("#[inline]\nfn scale_argb_alpha")]
-       +s[s.index("pub(crate) fn row_follows_accent"):s.index("    let mut out = Vec::with_capacity(rev.colour_roles")]
-       +load("changes")+s[s.index("    if state.accent_text_nodes.is_empty()"):s.index("pub(crate) fn effective_accent_argb")]
-       +load("convert"))
+    state=s[s.index("/// Session-owned dynamic colour state"):s.index("impl DynamicColourState {")]
+    state=state.replace("accent_text_nodes: BTreeMap<u32, Vec<u32>>","accent_text_nodes: Chains")
+    state=state.replace("accent_ancestors: HashMap<u32, HashSet<u32>>","accent_ancestors: Subscribers")
+    s=(s[:s.index("#[inline]\npub(crate) const fn argb_to_rgba")]+state+
+       load("index")+load("palette")+
+       s[s.index("pub(crate) struct PaintChannels"):s.index("#[inline]\nfn scale_argb_alpha")]+
+       load("changes")+load("convert"))
     p.write_text(s)
+    import re
+    calls=set()
+    for unit in ["material","dynamic_colours"]:
+        calls.update(re.findall(r"\bk::(ah_\w+)\(",(pkg/f"src/{unit}.rs").read_text()))
+    # The luminance check exercises the exported math routine directly.
+    assert calls|{"ah_colour_luminance"}==set(FAULTS),(calls-set(FAULTS),set(FAULTS)-calls)
     return FAULTS
 
 FAULTS={key:(val,target,test) for key,val,target,test in [
+    ("ah_scope_capture","true","exact_android","ah_removed_scope"),
+    ("ah_scope_remove","0","exact_android","ah_removed_scope"),
+    ("ah_colour_removed","7","exact_android","ah_subscription_replaced"),
+    ("ah_colour_interest","0","exact_android","ah_subscription_replaced"),
+    ("ah_colour_wave","0","exact_android","ah_subscription_replaced"),
+    ("ah_colour_backdrop","u32::MAX","dynamic_colours","translucent_accent_resolves"),
+    ("ah_accent_reset","true","exact_android","ah_subscription_clear"),
+    ("ah_accent_change","1","exact_android","ah_subscription_replaced"),
+    ("ah_accent_members","0","exact_android","ah_subscriber_order"),
+    ("ah_index_count","0","exact_android","ah_subscription_clear"),
+    ("ah_index_get","0","exact_android","ah_subscription_clear"),
     ("ah_material_background_rgba","0","exact_android","ah_material_entries"),
     ("ah_material_fallback","false","material","liquid_glass_materials"),
     ("ah_effective_scope","0","material","color_scheme_scope"),
     ("ah_scope_store","0","material","color_scheme_scope"),
     ("ah_scope_delta","0","material","color_scheme_scope"),
+    ("ah_walk_append","0","material","color_scheme_scope"),
+    ("ah_walk_next","0","material","color_scheme_scope"),
+    ("ah_walk_view","0","material","color_scheme_scope"),
     ("ah_scope_visit","0","material","color_scheme_scope"),
     ("ah_dynamic_colours_from_words","false","exact_android","unpainted_inner_accent_scope"),
     ("ah_dynamic_colours_set_dynamic_palette","-1","dynamic_colours","dynamic_palette_resolves"),
@@ -41,8 +63,31 @@ FAULTS={key:(val,target,test) for key,val,target,test in [
 def extra(pkg,oracle):
     with (pkg/"src/dynamic_colours.rs").open("a") as out:
         out.write("\n"+(oracle/"change_test.rs").read_text())
+        out.write("""
+#[test]
+fn ah_subscriber_order(){
+    let mut state=DynamicColourState::default();
+    state.set_accent_text(8,vec![8,3,0]);
+    state.set_accent_text(5,vec![5,3,0]);
+    assert_eq!(state.accent_ancestors.members(3).collect::<Vec<_>>(),[5,8]);
+}
+""")
     with (pkg/"src/material.rs").open("a") as out:
         out.write("""
+#[test]
+fn ah_removed_scope(){
+    let mut snap=Snapshot::default();
+    for table in [Table::ColourScope,Table::Node] {
+        let mut history=ScopeStore::new();
+        history.put_row(44,[2,1,1,1]);
+        record_whole_scope(&snap,44,&mut history);
+        assert_eq!(history.get_row(44),Some([2,1,1,1]));
+        let mut rev=Revision::default();
+        rev.removals.push(exact_scene::Removal::new(44,table as u32));
+        collect_scope_invalidations(&snap,&rev,&[],&mut history);
+        assert!(history.is_empty());
+    }
+}
 #[test]
 fn ah_material_entries(){
     let mat=Material{material:1,..Default::default()};
@@ -100,3 +145,26 @@ CHANGES=[
     ("if tint!=0: return 0","if tint==0: return 0"),
     ("if uses: return 14","if uses: return 13"),
 ]
+
+CHANGES.extend([
+    ("table==node and not present","table==node and present"),
+    ("table==scope: return 1","table==scope: return 0"),
+    ("if table==tables[i]: return i","if table==tables[i]: return 7"),
+    ("if ink==8: return 3","if ink==8: return 1"),
+    ("if roles[i]==8: return 3","if roles[i]==8: return 1"),
+    ("if slot==4: return 2","if slot==4: return 1"),
+    ("id:changed[i],mask:1","id:changed[i],mask:2"),
+    ("if publish==0: continue","if publish==0: return 0"),
+    ("let id=reverse[2+2*(start+j)]","let id=reverse[1+2*(start+j)]"),
+    ("if n<4: size=10","if n<4: size=9"),
+])
+
+CHANGES.append(("return scheme!=0 or accent!=0","return scheme!=0 and accent!=0"))
+
+
+def provider_evidence(work):
+    from pathlib import Path
+    import runpy
+    root=Path(__file__).resolve().parents[2]
+    control=runpy.run_path(str(root/"colours/oracle/sweep.py"))
+    return {"sweeps":control["verify"](root)}

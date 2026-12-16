@@ -23,7 +23,10 @@ fn update(sent: &mut impl ScopeRows, id: u32, row: [u32; 4], op: u32, live: bool
     action
 }
 pub(crate) fn record_whole_scope(snap: &Snapshot, id: u32, sent: &mut impl ScopeRows) {
-    update(sent, id, scope(snap, id), 4, true);
+    let row = scope(snap, id);
+    if k::ah_scope_capture(row[0], row[1]).unwrap() {
+        update(sent, id, row, 4, true);
+    }
 }
 pub(crate) fn collect_scope_invalidations(
     snap: &Snapshot,
@@ -31,39 +34,39 @@ pub(crate) fn collect_scope_invalidations(
     moved: &[u32],
     sent: &mut impl ScopeRows,
 ) -> ScopeInvalidations {
-    let mut scheme = Vec::new();
-    let mut accent = Vec::new();
+    let mut scheme = Traversal::default();
+    let mut accent = Traversal::default();
     let mut notify = |id, op, row, live| {
         let action = update(sent, id, row, op, live);
-        if action & 1 != 0 {
-            scheme.push(id)
-        }
-        if action & 2 != 0 {
-            accent.push(id)
-        }
+        scheme.append(&[id], action, 1);
+        accent.append(&[id], action, 2);
     };
     for &id in moved {
         notify(id, 0, scope(snap, id), true)
     }
     for r in &rev.removals {
         let id = r.key as u32;
-        if r.table == Table::ColourScope as u32 {
-            notify(id, 1, [0; 4], true)
-        }
-        if r.table == Table::Node as u32 && snap.row::<ColourScope>(id).is_none() {
-            notify(id, 2, [0; 4], snap.item(id).is_some())
+        let op = k::ah_scope_remove(
+            r.table,
+            Table::ColourScope as u32,
+            Table::Node as u32,
+            snap.row::<ColourScope>(id).is_some(),
+        )
+        .unwrap();
+        if op != 0 {
+            notify(id, op, [0; 4], snap.item(id).is_some());
         }
     }
     for r in &rev.scopes {
         notify(r.node, 3, [r.scheme, r.accent, r.light, r.dark], true)
     }
-    let walk = |mut work: Vec<u32>, accent: bool| {
+    let walk = |mut work: Traversal, accent: bool| {
         let mut roots = ScopeStore::new();
-        for &id in &work {
+        for &id in work.values() {
             roots.put_row(id, [0; 4]);
         }
         let mut visited = ScopeStore::new();
-        let mut published = Vec::new();
+        let mut published = Traversal::default();
         while let Some(id) = work.pop() {
             let item = snap.item(id);
             let result = k::ah_scope_visit(
@@ -78,14 +81,10 @@ pub(crate) fn collect_scope_invalidations(
             if result & 1 != 0 {
                 visited.put_row(id, [0; 4]);
             }
-            if result & 2 != 0 {
-                published.push(id);
-            }
-            if result & 4 != 0 {
-                work.extend_from_slice(&item.unwrap().children)
-            }
+            published.append(&[id], result, 2);
+            work.append(item.map_or(&[][..], |v| v.children.as_slice()), result, 4);
         }
-        published
+        published.values().to_vec()
     };
     ScopeInvalidations {
         scheme: walk(scheme, false),

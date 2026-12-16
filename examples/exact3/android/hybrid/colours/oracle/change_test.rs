@@ -45,3 +45,14 @@ fn ah_subscription_replaced() {
     collect_role_invalidations(&snap, &remove, &[], &[], &mut state);
     assert!(state.accent_text_nodes.is_empty() && state.accent_ancestors.is_empty());
 }
+
+#[test]
+fn ah_subscription_clear() {
+    let mut state = DynamicColourState::default();
+    state.set_accent_text(8, vec![8, 3, 0]);
+    state.set_accent_text(5, vec![5, 3, 0]);
+    assert!(!state.accent_text_nodes.is_empty());
+    assert_eq!(state.accent_text_nodes[&8], [8, 3, 0]);
+    state.clear_accent_text();
+    assert!(state.accent_text_nodes.is_empty() && state.accent_ancestors.is_empty());
+}

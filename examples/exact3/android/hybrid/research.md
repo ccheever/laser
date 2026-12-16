@@ -1857,3 +1857,27 @@ compared 35 million cases. They refused 293 bypasses, 251 directed
 faults and 2,401 of 2,434 sampled edits. The separate shared suite
 passed 117 three-arm and Wasm tests and 36 million comparisons.
 The shared probes passed all 31 imported records and four joined sums.
+
+## Colour event replay
+
+The first smoke build reported LSR1003 for writes through ids.
+The edit qualifier applied to the first of two parameters. Each
+mutable loan now has its own qualifier. In the first sweep of
+colours/events.lsrk three of 40 changes survived. Removing the
+empty-input return could reset existing scratch or allocate on an
+empty update. The new tests check both effects. The repeat refused
+38 of 40 changes. At four words the two growth expressions both give
+ten. With a shorter scratch header, the store refuses every access
+before the first write and the caller requests the same capacity.
+The two equivalent edits are listed in colours/mutation-survivors.tsv.
+The 74 input hashes in colours/oracle/sweep.json match the actual
+sweep directory. The other three colour implementations are unchanged.
+
+The colour fixture gained 352 distinct role and symbol combinations
+and 112 overlapping sets of ancestors. The original 507 vectors
+remain in their original relative order. No sorting is applied to
+direct role updates. Only the Rust HashSet suffix is compared by
+membership and count. The new stateful million delivered 1,087,720
+notifications on 735,714 revisions, reset 7,805 times and grew
+storage 58 times. Checks compare both recipients and the retained
+chain against the original Rust state after each revision.

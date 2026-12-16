@@ -1096,3 +1096,24 @@ The native-view group now owns its retained flags through
 `shared/flags_api.lsrk`. Missing rows return zero. A retained row
 with neither property set returns four. The scene remains responsible
 for parent and child links, inherited inertness and payload bytes.
+
+## Colour subscriptions
+
+### Colours
+
+The release order in colours/join.txt imports the shared traversal,
+node rows and accent operations before the palette, scope and event
+bodies. The K store holds the forward chain in scene order and a
+unique reverse edge per subscriber. It replaces both Rust indices.
+The walk and the two invalidation streams use the same traversal API.
+
+### Delta and flight
+
+Use `ah_scope_capture` for a whole frame. A missing or inherited
+scope leaves the cache alone in this operation. Use `ah_scope_remove`
+for removals, including node replacement. Keep the two roles of
+the same ID independent in `ah_colour_wave`. An ancestor that has
+already been visited can still be a notification recipient.
+Retry with the requested buffers before publishing any chain. The
+session reset forwards to `ah_accent_reset`, clearing both indexes
+even after a partially written draft.
