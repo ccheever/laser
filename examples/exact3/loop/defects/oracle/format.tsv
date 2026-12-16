@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+format.lsrk	8	1	x<LO_DEFECTS_ESCAPES.read_u32_le(mid*4)	false	refused	7	if x<LO_DEFECTS_ESCAPES.read_u32_le(mid*4):
+format.lsrk	12	1	!=	==	refused	7	return (low&1)!=0
+format.lsrk	19	1	==	!=	refused	8	if x==34 or x==92: return as_u8(x)
+format.lsrk	39	1	lo_defects_unicode_escape(x: code)	false	refused	7	else if lo_defects_unicode_escape(x: code):
+format.lsrk	74	1	false	true	refused	8	let count=lo_defects_debug(path:s,write:false,edit dst:)
+format.lsrk	76	1	<=	<	refused	7	if start+count<=as_u64(dst.len):
+format.lsrk	76	1	start+count<=as_u64(dst.len)	true	refused	8	if start+count<=as_u64(dst.len):
+format.lsrk	96	1	==	!=	refused	8	if code==0: return lo_defects_put(edit dst:,pos:0,s:b"defects/defects.toml")
+format.lsrk	97	1	==	!=	refused	8	if code==1: return lo_defects_put(edit dst:,pos:0,s:LO_DEFECTS_ACTIVE)
+format.lsrk	117	1	true	false	refused	8	while true:

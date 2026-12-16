@@ -1,0 +1,58 @@
+// serde_json's compact string escaping. Keep the original UTF-8 bytes.
+fn lo_defects_string(edit dst:Slice[u8],pos:u64,s:Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let hex=b"0123456789abcdef"
+	var n=lo_defects_put(edit dst:,pos:,s:b"\x22")
+	var start:u32=0
+	for i in 0..<s.len:
+		let x=as_u32(s[i])
+		if x>=32 and x!=34 and x!=92: continue
+		n=lo_defects_put(edit dst:,pos:n,s:s.tail(start).take(i-start))
+		start=i+1
+		var short=lo_defects_short_escape(x)
+		if x==8: short=98
+		if x==12: short=102
+		if x==0 or short==0:
+			n=lo_defects_put(edit dst:,pos:n,s:b"\x5cu00")
+			if n+2<=as_u64(dst.len):
+				dst[as_u32(n)]=hex[x>>4]
+				dst[as_u32(n)+1]=hex[x&15]
+			n+=2
+		else:
+			if n+2<=as_u64(dst.len):
+				dst[as_u32(n)]=92
+				dst[as_u32(n)+1]=short
+			n+=2
+	n=lo_defects_put(edit dst:,pos:n,s:s.tail(start))
+	return lo_defects_put(edit dst:,pos:n,s:b"\x22")
+
+fn lo_defects_key(edit dst:Slice[u8],pos:u64,i:u32) -> u64:
+	facets no_gc, fuel
+	if i==0: return lo_defects_put(edit dst:,pos:,s:b"{\x22id\x22:")
+	if i==1: return lo_defects_put(edit dst:,pos:,s:b",\x22unit\x22:")
+	if i==2: return lo_defects_put(edit dst:,pos:,s:b",\x22seed\x22:")
+	if i==3: return lo_defects_put(edit dst:,pos:,s:b",\x22platform\x22:")
+	if i==4: return lo_defects_put(edit dst:,pos:,s:b",\x22status\x22:")
+	if i==5: return lo_defects_put(edit dst:,pos:,s:b",\x22witness\x22:")
+	if i==6: return lo_defects_put(edit dst:,pos:,s:b",\x22exit\x22:")
+	if i==7: return lo_defects_put(edit dst:,pos:,s:b",\x22revision\x22:")
+	if i==8: return lo_defects_put(edit dst:,pos:,s:b",\x22tree\x22:")
+	return lo_defects_put(edit dst:,pos:,s:b",\x22output_sha256\x22:")
+
+@export_abi
+pub fn lo_defects_record(fields:Slice[u64],text:Slice[u8],edit dst:Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if fields.len!=10: return LO_DEFECTS_ABSENT
+	var n:u64=0
+	for i in 0..<10:
+		let word=fields[i]
+		n=lo_defects_key(edit dst:,pos:n,i:)
+		if (i==5 or i==6 or i==9) and word==LO_DEFECTS_ABSENT:
+			n=lo_defects_put(edit dst:,pos:n,s:b"null")
+		else if i==6:
+			if word>0xffffffff: return LO_DEFECTS_ABSENT
+			n=lo_defects_number(edit dst:,pos:n,value:as_i32(as_u32(word)))
+		else:
+			if not lo_defects_valid(text:,span:word): return LO_DEFECTS_ABSENT
+			n=lo_defects_string(edit dst:,pos:n,s:text.tail(lo_defects_start(word)).take(as_u32(word)))
+	return lo_defects_put(edit dst:,pos:n,s:b"}\x0a")

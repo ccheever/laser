@@ -1,0 +1,84 @@
+// Operation 3 consumes the execution plan as one little-endian first-use
+// index per selected row. 20.1 executes, 20.2 reuses and 20.3 records a
+// skipped row. The completion carries status in result, optional unavailable
+// code in transferred (all ones for None). Only the publisher owns the file.
+fn lo_defects_finish(edit state:Slice[u64],status:u64) -> u32:
+	state[0]=0
+	state[11]=status
+	return 0
+
+fn lo_defects_request(edit state:Slice[u64],op,flag:u32) -> u32:
+	state[0]=as_u64(op)
+	state[1]+=1
+	state[4]=as_u64(flag)
+	state[11]=4
+	state[13]+=1
+	return op
+
+fn lo_defects_publish(edit state:Slice[u64],failed:bool) -> u32:
+	facets no_gc, fuel
+	let last=state[0]
+	if failed and state[15]==0: state[15]=last
+	if state[15]!=0 or state[22]!=0:
+		if state[23]!=0 and last!=9: return lo_defects_request(edit state:,op:9,flag:0)
+		if state[22]!=0: return lo_defects_finish(edit state:,status:2)
+		return lo_defects_finish(edit state:,status:1)
+	if last==0 and state[21]==1: return lo_defects_request(edit state:,op:18,flag:0)
+	if last==0 or last==18: return lo_defects_request(edit state:,op:2,flag:0)
+	if last==2:
+		state[23]=1
+		return lo_defects_request(edit state:,op:4,flag:0)
+	if last==4: return lo_defects_request(edit state:,op:8,flag:as_u32(state[21]))
+	state[23]=0
+	state[12]=state[6]
+	return lo_defects_finish(edit state:,status:0)
+
+@export_abi
+pub fn lo_defects_step(action:u32,operation:u32,input:Slice[u8],edit state:Slice[u64],edit bytes:Slice[u8],reply:Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if state.len<24: return 0
+	if action==0:
+		for i in 0..<24:
+			state[i]=0
+		state[16]=as_u64(operation)
+		state[3]=1
+		state[20]=LO_DEFECTS_ABSENT
+		if operation==4:
+			if input.len!=16 or input.read_u64_le(0)>1 or input.read_u64_le(8)>0xffffffff: return lo_defects_finish(edit state:,status:1)
+			state[21]=input.read_u64_le(0)
+			state[6]=input.read_u64_le(8)
+			return lo_defects_publish(edit state:,failed:false)
+		if operation!=3 or input.len%4!=0: return lo_defects_finish(edit state:,status:1)
+		state[14]=as_u64(input.len/4)
+		for j in 0..<input.len/4:
+			let first=input.read_u32_le(j*4)
+			if first>j or input.read_u32_le(first*4)!=first: return lo_defects_finish(edit state:,status:1)
+	else:
+		if state[0]==0 or state[16]!=as_u64(operation): return 0
+		if action==2:
+			if operation==4:
+				state[22]=1
+				return lo_defects_publish(edit state:,failed:false)
+			return lo_defects_finish(edit state:,status:2)
+		if action!=1 or reply.len!=6 or reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]: return 0
+		if operation==4: return lo_defects_publish(edit state:,failed:reply[2]!=0)
+		if reply[2]!=0:
+			state[15]=reply[2]
+			return lo_defects_finish(edit state:,status:1)
+		if state[4]==4: return lo_defects_finish(edit state:,status:0)
+		if reply[1]<4 or reply[1]>8: return lo_defects_finish(edit state:,status:1)
+		if reply[1]==6: state[18]=1
+		if reply[1]==4: state[19]=1
+		if state[17]==0: state[20]=reply[5]
+		if reply[1]!=7 or state[20]!=reply[5]: state[20]=LO_DEFECTS_ABSENT
+		state[17]+=1
+		state[14]-=1
+	if state[14]==0:
+		if state[18]==0 or state[19]!=0: return lo_defects_request(edit state:,op:20,flag:4)
+		return lo_defects_finish(edit state:,status:0)
+	let i=as_u32(state[17])
+	let first=input.read_u32_le(i*4)
+	state[5]=as_u64(first)
+	if first!=i: return lo_defects_request(edit state:,op:20,flag:2)
+	if state[18]!=0: return lo_defects_request(edit state:,op:20,flag:3)
+	return lo_defects_request(edit state:,op:20,flag:1)

@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+observation.lsrk	6	1	base_validate(prefix)!=as_u64(prefix.len) or base_validate(expect)!=as_u64(expect.len)	true	refused	7	if base_validate(prefix)!=as_u64(prefix.len) or base_validate(expect)!=as_u64(expect.len): return LO_DEFECTS_ABSENT
+observation.lsrk	6	1	!=	==	refused	7	if base_validate(prefix)!=as_u64(prefix.len) or base_validate(expect)!=as_u64(expect.len): return LO_DEFECTS_ABSENT
+observation.lsrk	32	1	>	>=	refused	8	if info.len<2 or flags>15: return 0
+observation.lsrk	43	1	==	!=	refused	8	if line==LO_DEFECTS_ABSENT:
+observation.lsrk	61	1	!=	==	refused	8	while i!=0 and n<2000:
+observation.lsrk	63	1	(log[i]&192)!=128	true	refused	8	if (log[i]&192)!=128: n+=1
+observation.lsrk	80	1	(flags&8)!=0 or (log.len>=11 and log.eq_at(0,b"interrupted"))	true	refused	7	if (flags&8)!=0 or (log.len>=11 and log.eq_at(0,b"interrupted")): return 3
+observation.lsrk	88	1	(flags&16)!=0 and lo_defects_eq(a:phase,b:b"check")	true	refused	7	if (flags&16)!=0 and lo_defects_eq(a:phase,b:b"check"): bits=bits|16
+observation.lsrk	95	1	and	or	refused	7	if (flags&32)!=0 and code==unavailable: bits=bits|4
+observation.lsrk	107	1	dst.len<64	false	refused	8	if dst.len<64: return 64

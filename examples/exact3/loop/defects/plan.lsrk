@@ -1,0 +1,133 @@
+from "types.lsrk" import LoSpan
+from "unit_catalog.lsrk" import LoCatalogUnit, LoCatalogPackage, LoCatalogCopy, lo_catalog_load, lo_catalog_find, lo_catalog_compare, lo_catalog_span
+
+const LO_DEFECTS_OVERHEAD:u64=600
+
+fn lo_defects_starts(s,prefix:Slice[u8]) -> bool:
+	return prefix.len<=s.len and s.eq_at(0,prefix)
+
+@export_abi
+pub fn lo_defects_options(args: Slice[u64],text:Slice[u8],edit options:Slice[u32],edit dst:Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if options.len<3: return LO_DEFECTS_ABSENT
+	for i in 0..<args.len:
+		if not lo_defects_valid(text:,span:args[i]): return LO_DEFECTS_ABSENT
+	for i in 0..<3:
+		options[i]=LO_DEFECTS_NONE
+	var i:u32=0
+	while i<args.len:
+		let word=args[i]
+		let key=text.tail(lo_defects_start(word)).take(as_u32(word))
+		if i+1==args.len:
+			let size=lo_defects_put(edit dst:,pos:0,s:key)
+			return lo_defects_put(edit dst:,pos:size,s:b" needs a value")
+		var slot:u32=0
+		if lo_defects_eq(a:key,b:b"--id"): slot=1
+		else if lo_defects_eq(a:key,b:b"--record"): slot=2
+		else if not lo_defects_eq(a:key,b:b"--platform"):
+			let size=lo_defects_put(edit dst:,pos:0,s:b"unknown defects option ")
+			return lo_defects_put(edit dst:,pos:size,s:key)
+		let v=args[i+1]
+		let value=text.tail(lo_defects_start(v)).take(as_u32(v))
+		if options[slot]!=LO_DEFECTS_NONE or lo_defects_starts(s:value,prefix:b"--"):
+			let size=lo_defects_put(edit dst:,pos:0,s:key)
+			return lo_defects_put(edit dst:,pos:size,s:b" takes one value")
+		options[slot]=i+1
+		i+=2
+	if options[0]!=LO_DEFECTS_NONE:
+		let p=args[options[0]]
+		let name=text.tail(lo_defects_start(p)).take(as_u32(p))
+		if lo_defects_platform(name)==0:
+			let size=lo_defects_put(edit dst:,pos:0,s:b"unknown defects platform ")
+			return lo_defects_put(edit dst:,pos:size,s:name)
+	return 0
+
+// Each selected row carries its first execution index. Wrapper accounting
+// needs only the distinct nonblank active unit names, ordered like BTreeSet.
+@export_abi
+pub fn lo_defects_select(rows: Slice[u64],text: Slice[u8],platform,id:u64,wrapper:bool,edit selected: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let count=rows.len/7
+	if rows.len%7!=0 or selected.len/2<count: return LO_DEFECTS_NONE
+	if platform!=LO_DEFECTS_ABSENT and not lo_defects_valid(text:,span:platform): return LO_DEFECTS_NONE
+	if id!=LO_DEFECTS_ABSENT and not lo_defects_valid(text:,span:id): return LO_DEFECTS_NONE
+	var n:u32=0
+	for i in 0..<count:
+		let at=i*7
+		for j in 0..<7:
+			if j==6 and rows[at+j]==LO_DEFECTS_ABSENT: continue
+			if not lo_defects_valid(text:,span:rows[at+j]): return LO_DEFECTS_NONE
+		if platform!=LO_DEFECTS_ABSENT and not lo_defects_same(text:,a:platform,b:rows[at+2]): continue
+		if id!=LO_DEFECTS_ABSENT:
+			if not lo_defects_same(text:,a:id,b:rows[at]): continue
+		else if rows[at+6]!=LO_DEFECTS_ABSENT: continue
+		let name=rows[at+3]
+		if wrapper and lo_defects_blank(text:,span:name): continue
+		var first=n
+		for j in 0..<n:
+			let prev=selected[2*j]*7
+			if lo_defects_same(text:,a:name,b:rows[prev+3]) and lo_defects_same(text:,a:rows[at+2],b:rows[prev+2]):
+				first=j
+				break
+		var pos=n
+		if wrapper:
+			if first!=n: continue
+			while pos>0:
+				let prev=selected[2*(pos-1)]
+				if lo_catalog_compare(text:,a:lo_catalog_span(rows[prev*7+3]),b:lo_catalog_span(name))!=2: break
+				selected[2*pos]=prev
+				selected[2*pos+1]=pos
+				pos-=1
+			first=pos
+		selected[2*pos]=i
+		selected[2*pos+1]=first
+		n+=1
+	return n
+
+// A missing/default unit and a recursive runner have distinct refusals.
+// Wrappers include runner-named units for deadline pricing.
+@export_abi
+pub fn lo_defects_candidate(catalog: Slice[u64],text,name: Slice[u8],wrapper:bool,edit index:Slice[u32],edit dst: Slice[u8]) -> u64:
+	if index.len==0 or base_validate(name)!=as_u64(name.len): return LO_DEFECTS_ABSENT
+	var units:Arena[LoCatalogUnit]=arena_new(0)
+	var packages:Arena[LoCatalogPackage]=arena_new(0)
+	var copies:Arena[LoCatalogCopy]=arena_new(0)
+	var labels:Arena[LoSpan]=arena_new(0)
+	var numbers:Arena[u64]=arena_new(0)
+	if lo_catalog_load(w:catalog,text:,edit units:,edit packages:,edit copies:,edit labels:,edit numbers:)!=0: return LO_DEFECTS_ABSENT
+	let found=lo_catalog_find(units:,text:,id:name)
+	index[0]=LO_DEFECTS_NONE
+	if found==LO_DEFECTS_NONE or lo_defects_starts(s:name,prefix:b"default:"):
+		let n=lo_defects_put(edit dst:,pos:0,s:b"name a declared candidate unit instead of ")
+		return lo_defects_quote(edit dst:,pos:n,s:name)
+	if not wrapper and lo_defects_starts(s:name,prefix:b"defects-") and lo_defects_platform(name.tail(8))!=0:
+		return lo_defects_put(edit dst:,pos:0,s:b"name the seeded unit instead of its defects runner")
+	index[0]=found
+	return 0
+
+// Each limits row supplies run s/ns, prepare s/ns, requires and build flags.
+// Some(overhead) survives a nonempty selection with no declared candidates.
+@export_abi
+pub fn lo_defects_allowance(candidates:u32,limits:Slice[u64],edit duration:Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if duration.len<2 or limits.len%6!=0 or limits.len/6>candidates: return 2
+	if candidates==0: return 0
+	var secs=LO_DEFECTS_OVERHEAD
+	var nanos:u64=0
+	for i in 0..<limits.len/6:
+		let at=i*6
+		if limits[at+4]>1 or limits[at+5]>1: return 2
+		for j in 0..<2:
+			if j==1 and limits[at+4]==0 and limits[at+5]==0: break
+			let ix=at+2*j
+			if limits[ix+1]>=1000000000: return 2
+			nanos+=limits[ix+1]
+			if limits[ix]>LO_DEFECTS_ABSENT-secs: return 3
+			secs+=limits[ix]
+			if nanos>=1000000000:
+				if secs==LO_DEFECTS_ABSENT: return 3
+				secs+=1
+				nanos-=1000000000
+	duration[0]=secs
+	duration[1]=nanos
+	return 1

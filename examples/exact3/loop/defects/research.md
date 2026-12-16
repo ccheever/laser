@@ -30,3 +30,12 @@ harness records the table, witness, classification and judgment arguments
 in a scratch copy of the Rust module. It retains one vector per distinct
 call, including stopped and unavailable runs. A separate stock run has no
 probes. The SHA-256 archive uses the unmodified base snapshot.
+
+The generated native comparison matched 1,000,000 seeded rows and
+1,000,000 composed byte streams against the linked Defect method and the
+private witness function copied verbatim into the oracle. The adapter run
+using the catalog, step calls and record encoder retained the stock 53/54
+result. An initial sweep accepted eight changes, including Unicode debug
+escaping and an unavailable exit mismatch. Tests now exercise the short
+write, literal, combined flag and escape cases. The new sweep refused
+all 40 sampled changes across rows, observation, shape and format.

@@ -42,18 +42,23 @@ def harvest():
     shutil.copytree(tree/'loop',dst/'loop')
     (dst/'loop/examples').mkdir(exist_ok=True)
     shutil.copy('oracle/rows.rs',dst/'loop/examples/rows.rs')
+    shutil.copy("oracle/more.rs",dst/"loop/examples/more.rs")
+    assert run(["cargo","run","--quiet",*cargo,"--example","more"],dst)==Path("oracle/more.jsonl").read_text()
     return run(['cargo','run','--quiet',*cargo,'--example','rows'],dst)
 if mode=='capture':
     Path('oracle/rows.jsonl').write_text(harvest())
     sys.exit()
 
-import replay
+import replay, more
 
 def compile_k(folder):
     for file in Path('vendor/base').glob('*.lsrk'):
         shutil.copy(file,folder)
     shutil.copy('../types.lsrk',folder)
+    shutil.copy("../shared/unit_catalog.lsrk",folder)
     source='\n'.join(Path(x).read_text() for x in Path('order').read_text().splitlines())
+    lines=source.splitlines()
+    source="\n".join([l for l in lines if l.startswith("from ")]+[l for l in lines if not l.startswith("from ")])+"\n"
     (folder/'defects.lsrk').write_text(source)
     return source
 
@@ -73,7 +78,7 @@ def verify(folder):
     return builds
 
 def test(folder,source):
-    tests=list(replay.tests())
+    tests=list(replay.tests())+list(more.tests())
     (folder/'tests.lsrk').write_text(source+'\n'+'\n'.join(tests))
     cmd=['test','tests.lsrk','--json']
     j=json.loads(run([laser,*cmd],folder))
@@ -105,7 +110,7 @@ def main():
         shutil.copytree(tree/"loop",dst/"loop")
         integration.suite(dst,integration.install(dst,folder))
         return
-    if mode=='bench':
+    if mode in ('bench','compare','check'):
         dst=work/'bench'
         if dst.exists(): shutil.rmtree(dst)
         dst.mkdir()
@@ -115,15 +120,25 @@ def main():
         shutil.copytree(tree/'loop',dst/'loop')
         (dst/'loop/examples').mkdir(exist_ok=True)
         shutil.copy('oracle/bench.rs',dst/'loop/examples/defects_bench.rs')
-        cmd=['cargo','rustc',*cargo,'--release','--example','defects_bench',
+        example=dst/'loop/examples/defects_bench.rs'
+        body=example.read_text().replace('    for d in rows { assert_eq!', '    if std::env::args().nth(1).as_deref()==Some("compare"){ compare(rows); return; }\n    for d in rows { assert_eq!')
+        ref=(tree/'loop/src/defects.rs').read_text()
+        example.write_text(body+'\n'+Path('oracle/generated.rs').read_text().replace('include!("reference.rs");',ref[ref.index('fn witness('):ref.index('fn write_records(')]))
+        cmd=['cargo','rustc' ,*cargo,'--release','--example','defects_bench',
              '--message-format=json','--','-L',str(folder),'-lstatic=defects']
         log=run(cmd,dst,BINDINGS=str(folder/'abi/defects.rs'))
         exe,=[x['executable'] for x in (json.loads(l) for l in log.splitlines() if l.startswith('{'))
               if x.get('executable') and x.get('target',{}).get('name')=='defects_bench']
-        result=run([exe])
-        print(result)
-        Path('oracle/bench.csv').write_text(result)
-        return
+        if mode=='bench':
+            result=run([exe])
+            print(result)
+            Path('oracle/bench.csv').write_text(result)
+            return
+        generated=int(run([exe,'compare']))
+        assert generated>=1000000
+        data['generated']=dict(command='cargo rustc --offline --locked -p exact-loop --release --example defects_bench && defects_bench compare',per_entry=generated,entries=['misshapen','witness'])
+        print(data['generated'],flush=True)
+        if mode=='compare': return
     data['replay']=test(folder,source)
     assert harvest()==Path('oracle/rows.jsonl').read_text()
     data['capture']='cargo run --quiet --offline --locked -p exact-loop --example rows'

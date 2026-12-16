@@ -52,6 +52,13 @@ def install(dst,folder):
     replace('fn classify_run(', '/// Hourly')
     replace('fn witness(', 'fn write_records(')
     replace('use sha2::','use std::')
+    replace('pub(super) fn wrapper_run_allowance(', 'pub fn run(')
+    replace('    let mut platform = None;', '    // Held for', '    let [platform,id,record]=options(args)?;')
+    replace('    let rows: Vec<_>', '    if rows.is_empty()', '    let rows=selected(&table,platform,id,false);')
+    replace('    let mut executed:', '    let path = record', '    let (records,failures,interrupted,unavailable)=run_selected(root,&table,&rows,&units,&recorded,&interrupts,&revision,&tree)?;')
+    replace('    // Hourly skips', '    Ok(json!')
+    replace("fn candidate<'a>", '/// The revision')
+    replace('fn write_records(', '#[cfg(test)]')
     src.write_text(orig+'\n'+'\n'.join(path.read_text() for path in sorted(Path('oracle/adapter').glob('*.rs'))))
     build=dst/'loop/build.rs'
     build.write_text(build.read_text().replace('fn main() {','''fn main() {
