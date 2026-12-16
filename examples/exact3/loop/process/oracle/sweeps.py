@@ -10,7 +10,7 @@ from pathlib import Path
 
 def inputs():
     names=[n for listing in ('order','services') for n in Path(listing).read_text().splitlines()]
-    names+=['../types.lsrk','vendor/base/digest.lsrk','oracle/fixture.lsrk','oracle/vectors.json',
+    names+=['../types.lsrk','../shared/process_output.lsrk','vendor/base/digest.lsrk','oracle/fixture.lsrk','oracle/vectors.json',
             'oracle/check.py','check.sh']
     names+=sorted(str(p) for p in Path('oracle').glob('*_tests.lsrk'))
     return {n:hashlib.sha256(Path(n).read_bytes()).hexdigest() for n in sorted(set(names))}

@@ -129,6 +129,17 @@ fn lo_generated_process() {
         let want=stopped(&reason) as u32+command_output(Err(reason.clone())).is_ok() as u32;
         let got=k::lo_process_reason(reason.as_bytes()).unwrap();
         check("reason",i,reason.as_bytes(),true,&want.to_le_bytes(),&got.to_le_bytes());
+        // command_output against K's shared Output row (span 0 is the error).
+        let want=match command_output(Err(reason.clone())) {
+            Ok(o)=>format!("{:?}",(o.success,o.timed_out,o.code,o.log==reason,o.elapsed_ms,o.cpu_ms)),
+            Err(e)=>format!("err {}",e==reason),
+        };
+        let mut row=[7u64;6];
+        let got=match k::lo_process_command_output(reason.as_bytes(),&mut row).unwrap() {
+            0=>format!("err {}",row==[7;6]),
+            _=>format!("{:?}",(row[0]!=0,row[1]!=0,(row[2]!=u32::MAX as u64).then_some(row[2] as i32),row[3]==0,row[4],row[5])),
+        };
+        check("command_output",i,reason.as_bytes(),want.starts_with('('),want.as_bytes(),got.as_bytes());
         let path=match i%9 {
             0=>format!(" /tools/{n}/bin/cargo\n"),1=>format!("/tools/{n}/./bin//cargo"),
             2=>format!("rel/{n}/bin/cargo"),3=>format!("/{n}/cargo"),

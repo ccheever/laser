@@ -1,3 +1,5 @@
+from "types.lsrk" import LoOutput
+from "process_output.lsrk" import lo_output_finish, lo_output_put
 // Capture and run share ownership. The first two words describe whether
 // stderr shares stdout and whether malformed output may be repaired.
 // Slot 1 owns registrations, 2 and 3 logs, 4 watch, 5 candidate, 6 command.
@@ -155,7 +157,9 @@ fn lo_process_run(edit s: Slice[u64], b: Slice[u8], r: Slice[u64]) -> u32:
 	s[29]=value
 	s[12]=s[34]+s[30]
 	s[14]=as_u64(b.len)-s[30]
-	if s[27]==0: s[33]=1
+	// The shared Output row: words 36 to 41, the log being span 0.
+	let o=lo_output_finish(timed_out: s[26]!=0, status: as_u32(s[27]), log: 0, elapsed_ms: s[29], cpu_ms: s[28])
+	let next=lo_output_put(o:, edit w: s.tail_mut(36), row: 0)
 	return lo_process_cleanup(edit s:)
 
 // Convert malformed sequences as one replacement per Rust Utf8Error.

@@ -85,9 +85,10 @@ fn lo_process_test_run(input, stdout, stderr, expected: Slice[u8], stop_at, expi
 		if s[11]!=1 or s[12]!=0: return 9
 		if (stop_at==1 or stop_at==2 or expire_at==1 or expire_at==2) and spawned: return 10
 		return 0
-	if s[11]!=0 or s[26]!=timed or s[33]!=success or s[28]!=2 or s[29]!=14: return 11
-	if timed==0 and s[27]!=code: return 12
-	if timed!=0 and s[27]!=4294967295: return 13
+	// The shared Output row, words 36 to 41, against Rust's Output.
+	if s[11]!=0 or s[26]!=timed or s[36]!=success or s[37]!=timed or s[39]!=0 or s[40]!=14 or s[41]!=2: return 11
+	if timed==0 and (s[27]!=code or s[38]!=code): return 12
+	if timed!=0 and (s[27]!=4294967295 or s[38]!=4294967295): return 13
 	if not lo_process_test_lossy(src: b.take(as_u32(s[12])), expected:): return 14
 	return 0
 

@@ -24,6 +24,8 @@ report=[]
 with tempfile.TemporaryDirectory(dir=os.environ['CARGO_TARGET_DIR']) as tmp:
     copy=Path(tmp)/'process'
     shutil.copy('../types.lsrk',tmp)
+    (Path(tmp)/'shared').mkdir()
+    shutil.copy('../shared/process_output.lsrk',Path(tmp)/'shared')
     shutil.copytree('.',copy)
     control=replay(copy)
     if control.returncode: raise RuntimeError(control.stdout)

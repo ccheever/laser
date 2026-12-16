@@ -138,7 +138,7 @@ fn lo_process_window_run(lossy: u64, bad, cut: u32) -> u32:
 	if lossy==0 and (bad<20000 or cut!=0):
 		if s[11]!=1 or s[15]!=131: return 4
 		return 0
-	if s[11]!=0 or s[15]!=0 or s[12]!=20000 or s[33]!=1: return 5
+	if s[11]!=0 or s[15]!=0 or s[12]!=20000 or s[36]!=1 or s[37]!=0 or s[38]!=0: return 5
 	if cut==0 and bad>=20000 and s[34]!=16383: return 6
 	for i in 0..<20000:
 		if w[i]!=lo_process_window_byte(pos: i, bad:, cut:): return 7
@@ -272,4 +272,18 @@ pub fn test_lo_process_step_guards() -> u32:
 	w[4]=159
 	let _=lo_process_step(action: 2, operation: 2, input:, edit state: w, edit bytes: bytes.as_mut_slice(), reply: r)
 	if w[17]!=1: return 12
+	return 0
+
+// command_output: only a budget-exceeded error becomes the shared
+// timed-out row (no code, no time, log span 0); six words are needed.
+pub fn test_lo_process_command_output() -> u32:
+	facets no_gc, fuel
+	var words: FixedArray[u64,6]=fixed_new()
+	let w=words.as_mut_slice()
+	w.fill(0,6,as_u64(7))
+	if lo_process_command_output(error: b"budget-exceede", edit w:)!=0 or w[0]!=7 or w[5]!=7: return 1
+	if lo_process_command_output(error: b"interrupted", edit w:)!=0 or w[1]!=7: return 2
+	if lo_process_command_output(error: b"budget-exceeded", edit w: w.take_mut(5))!=0 or w[0]!=7: return 3
+	if lo_process_command_output(error: b"budget-exceeded: no time to start a command", edit w:)!=1: return 4
+	if w[0]!=0 or w[1]!=1 or w[2]!=4294967295 or w[3]!=0 or w[4]!=0 or w[5]!=0: return 5
 	return 0
