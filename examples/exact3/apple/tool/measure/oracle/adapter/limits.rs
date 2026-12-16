@@ -24,7 +24,7 @@ fn engine_interim(s:&str)->Result<bool>{
         0=>Ok(false),1=>Ok(true),_=>Err("invalid pieces.toml".into())
     }
 }
-// -- fn parse_device_limits(
+fn measure_limits(text:&str)->Result<Vec<u8>>{
 let mut events=vec![0;16*(text.len()+2)];
 let mut keys=vec![0;text.len()];
 let mut buf=vec![0;text.len()];
@@ -39,6 +39,10 @@ loop{
     break
 }
 if buf[0]==1{return Err(String::from_utf8(buf[1..].into()).unwrap().into())}
+Ok(buf)
+}
+// -- fn parse_device_limits(
+let buf=measure_limits(text)?;
 let mut input=Input(&buf[1..]);
 let mut products=BTreeMap::new();
 while !input.0.is_empty(){

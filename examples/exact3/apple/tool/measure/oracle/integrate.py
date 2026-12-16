@@ -114,6 +114,8 @@ def install(work,root):
     s=adapted(path)
     s=replace_between(s,"    let limits: Ratchets = toml::from_str","    let recorded =","""    let limits=settings(include_str!("../../ratchets.toml"))?;
 """)
+    s=s.replace("let recorded = device_limits()?;",'let recorded=measure_limits(include_str!("../../ledger.toml"))?;')
+    s=replace_between(s,"    for &app in products {","    let swift_files:",Path("oracle/adapter/products.rs").read_text())
     s=replace_between(s,"    let pieces: toml::Value", "    match byte_debt(", """    let interim=engine_interim(&std::fs::read_to_string(root().join("pieces.toml")).map_err(|e|e.to_string())?)?;
 """)
     s=replace_between(s,"        .filter(|path| path.extension()", "    for (name, files, limit)","""        .filter(|p| k::at_measure_scope(p.file_name().unwrap().as_encoded_bytes()).unwrap()!=0)
@@ -142,6 +144,12 @@ def normalized(r):
     return re.sub(r"finished in [0-9.]+s","finished",r.get("output",""))
 
 def integration(work,tree,identity,force):
+    import fcntl
+    with (work/"pair.lock").open("a") as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX)
+        return paired(work,tree,identity,force)
+
+def paired(work,tree,identity,force):
     key=integration_key(work,tree,identity)
     cache=work/"comparison.json"
     if force or not cache.exists() or json.loads(cache.read_text())["key"]!=key:

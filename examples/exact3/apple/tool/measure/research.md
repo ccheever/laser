@@ -217,3 +217,23 @@ Lean approved 1,911 of 3,080 sites. The 144 production mutation samples
 include 139 rejections and five documented equivalents. The launch
 source remains partial because the Rust-facing callback, process IO and
 Value interface are still required.
+
+## Update 7 product checks
+
+The sorted limit index now lives in Arena[AtMeasureLimit]. K checks a
+batch in product order and renders the individual failures and guidance.
+Rust still extracts borrowed product JSON fields, including as_u64.
+The public path no longer builds deserialized Sizes and Ledger objects
+to do those checks. Malformed input and the retained test-only map
+conversion keep this row partial. The first seal check refused the
+changed adapter pending source review. The reviewed bodies are hashed.
+The integration workspace now takes a file lock across each pair.
+
+The first sample missed a non-increasing key, a rightward search and a
+short buffer on a late failure. Direct arena and publication tests
+brought the new sample to 12/12 refused. Overall 151 of 156 production
+faults were refused and five are explained. The whole check passed
+432 cases per arm, six separate probe cases, 33 bypass controls, 234
+float edges and seven groups of one million generated cases. Lean
+approved 1,989 of 3,179 sites. Both integration runs gave 561 passes,
+five failures, 126 ignored and one excluded test.
