@@ -757,8 +757,9 @@
       "wasm32": 538,
       "mutations_refused": 35,
       "mutations_sha256": "a675bbf5b7bf036f441c9745599673e8d68b9723cd944855510b157021e2916b",
-      "mutation_inputs_sha256": "eb8666d4ce9f65000c5e1f8e8f5b1f2ff3d6e59fd28deb0733032018031f0ca6",
+      "mutation_inputs_sha256": "1b86b77832ea151e0c1f5971d94070d8c17c900a1cd1034e9d0dc5db831dd90e",
       "mutation_commands_sha256": "99c43a2c3f0b34800dcd871f7cd44e447d03ff6c536eb9827985af4bd9b30205",
+      "cached_mutations": 35,
       "passed": true
     },
     "3": {
@@ -822,7 +823,7 @@
             "xtc_backup_receipt": 1,
             "xtc_bootstrap": 22,
             "xtc_bundle_reason": 1,
-            "xtc_bundle_step": 88,
+            "xtc_bundle_step": 58,
             "xtc_cache_difference": 5,
             "xtc_cache_digest": 26,
             "xtc_cache_fast": 23,
@@ -923,9 +924,9 @@
             "xtc_transport_ca": 176,
             "xtc_transport_name": 193,
             "xtc_transport_policy": 131,
-            "xtc_transport_remaining": 502,
+            "xtc_transport_remaining": 492,
             "xtc_transport_route": 234,
-            "xtc_transport_step": 1066,
+            "xtc_transport_step": 1046,
             "xtc_transport_timeout": 80,
             "xtc_transport_url": 62,
             "xtc_trust_bridge_decode": 16,
@@ -3044,12 +3045,12 @@
               "calls": {
                 "http::tests::ca_bundle_fifo_reader_returns_by_its_deadline": {
                   "xtc_bundle_reason": 1,
-                  "xtc_bundle_step": 88,
+                  "xtc_bundle_step": 61,
                   "xtc_http_reason": 1,
                   "xtc_pem_certificates": 1,
                   "xtc_pem_error": 1,
-                  "xtc_transport_remaining": 27,
-                  "xtc_transport_step": 54
+                  "xtc_transport_remaining": 18,
+                  "xtc_transport_step": 36
                 },
                 "http::tests::timeout_overflow_refuses_without_panicking": {
                   "xtc_http_attempt": 3,
@@ -3514,7 +3515,7 @@
           "controls": 163,
           "output": "/k-port/lanes/toolchain-lead/scratch/target/debug/build/exact-cli/96863fe0daac400f/out/output-96863fe0daac400f)\n     Running tests/panic.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/1870f9067975e627/out/panic-1870f9067975e627)\n     Running tests/process.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/cf261540923b7980/out/process-cf261540923b7980)\n     Running tests/render.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/cdb242f3f7e12519/out/render-cdb242f3f7e12519)\n     Running tests/static_web.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/d62285c55ce025c1/out/static_web-d62285c55ce025c1)\n     Running tests/studio.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/05e062d6869d1738/out/studio-05e062d6869d1738)\n     Running tests/table.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/0998d257e55a73a8/out/table-0998d257e55a73a8)\n     Running tests/update_releases.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/cd00e35a08b4b712/out/update_releases-cd00e35a08b4b712)\n     Running tests/web_author_commands.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/4e0bafdc4f6c1217/out/web_author_commands-4e0bafdc4f6c1217)\n   Doc-tests exact_cli\nerror: 1 target failed:\n    `-p exact-cli --test fixtures`\n",
           "sample": [
-            "thread 'every_cli_id_is_produced_by_its_fixture' (40658895) panicked at cli/tests/fixtures.rs:237:5:",
+            "thread 'every_cli_id_is_produced_by_its_fixture' (41507472) panicked at cli/tests/fixtures.rs:237:5:",
             "error: test failed, to rerun pass `-p exact-cli --test fixtures`",
             "error: 1 target failed:"
           ]
@@ -3615,7 +3616,7 @@
   },
   "payload": {
     "file": "payload/evidence.json",
-    "sha256": "332536abcebbeb81b0a0b5c0716270d3ca56da2957ff7a5d22232d532a6c239b",
+    "sha256": "17894964b90ab0ff62f0947f137238e346d3ebfc24a96a95bd6f41d7348b37d3",
     "passed": true,
     "coverage_sha256": "fe391c6a0b750ee0db0e302dee5af42c398115c1bd3d37fe21ab08df9e67d92a"
   },
@@ -3663,7 +3664,7 @@
   },
   "rotation": {
     "file": "rotation/evidence.json",
-    "sha256": "98a64a79b9a692da042ef7c035b60162cd9738b3fcdb803e3e76c9b401b131c1",
+    "sha256": "ce6664fbf2303589d538a3180acd7c2007674ccd25dd1625451c5abed7dd0e80",
     "passed": true,
     "coverage_sha256": "095dcb706d2b75eb3b4fd0f6fd7e362cded9c218878a26cc8e2283ea6b6c2090"
   },

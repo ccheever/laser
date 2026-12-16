@@ -2590,3 +2590,23 @@ The walker sample moved from input digest
 523bf8fd5969670257370e79bbcdbecabd3c98a04459cf3aa919923cb31f6d20 to
 the [new digest](oracle/sweep-inputs.json) with the same compiler,
 K, vectors and 40 results. No K source or vector changed for this build.
+
+### Integration after the build change
+
+[observed] The separate full check took 25 minutes 13 seconds. All ten
+groups passed. The nine production groups verified 8,302 fixed cases,
+103 million generated comparisons and 1,437 cached refusals. The joined
+replay verified 35 cached payload refusals. The rotation check linked
+the same whole-crate input digest as the cold build and passed seven
+original cases, 433 fixed traces, 433 live traces and seven fresh edits.
+
+Stock and overlay each passed 96 original toolchain tests. The overlay
+logged 92,845 calls to 137 of the 162 required bindings. Running those
+96 cases separately reached the same symbols in 92,851 calls. The
+additional calls were three xtc_bundle_step, one xtc_transport_remaining
+and two xtc_transport_step. The optional-parts deadline case passed in
+both modes. Both CLI runs passed 166 tests and failed only
+every_cli_id_is_produced_by_its_fixture. The overlay logged 31 calls.
+The [combined check](combined.json) and the saved-report review both
+returned 1. The 25 uncalled bindings listed in [the lead notes](LEAD-NOTES.md)
+still block rung 3. No coverage row changed.
