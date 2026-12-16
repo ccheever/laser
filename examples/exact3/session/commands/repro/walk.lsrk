@@ -1,0 +1,8 @@
+// The first guard in support/walk.rs::passes, with the checkpoint
+// and verdict captured for app.contract:80 in oracle/notes_cli.jsonl.
+fn ses_cli_passes(verdict: Slice[u8], turns: u64) -> bool:
+	return verdict.len==4 and verdict.eq_at(0,b"pass") and turns==13
+
+pub fn test_ses_cli_unmounted_guard() -> bool:
+	if not ses_cli_passes(verdict: b"pass",turns: 13): return false
+	return not ses_cli_passes(verdict: b"findings",turns: 13)

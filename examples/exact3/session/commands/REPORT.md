@@ -15,14 +15,27 @@ Rung 2 includes all 1,453 lines of cli.rs as a partial file. This
 accounting does not imply 1,453 lines of logic have been replaced.
 The 591 replayed test lines are notes_cli.rs and support/interfaces.rs.
 
+## Changes on compiler 3214567e
+
+No coverage row advanced. In cli.rs, K now folds pages of projected
+turns, selects the first refusal and capability, indexes tickets, chooses
+host difference or engine intersection, handles delivery verdicts and
+assembles ordered diagnostic rows. It writes the rule titles, test
+summaries and additional refusal messages. The generated inputs caught
+an optimized no-op that changed a signaling NaN. The revised clock
+matches the native reference by bits. Rust retains the live payloads,
+JSON and callback invocation, so this row stays partial.
+
 ## Verification
 
-* Both Lean targets approved 158 sites with 19 residual. The group has
-  648 Rust vectors and 760 passing tests on each of optimized native,
-  ASan/UBSan, Pilot and wasm32. The six-group build passes 763 on each.
-* Seven million generated comparisons passed. The checks refused 94 of
-  94 sampled K mutations, 33 early binding returns, 33 substituted
-  binding results and 78 transcript changes.
+* Both Lean targets approved 218 sites with 30 residual. The group has
+  648 Rust vectors and 944 passing tests on each of optimized native,
+  ASan/UBSan, Pilot and wasm32. The six-group build passes 947 on each.
+* One million generated inputs per category passed for the seven
+  original categories and eleven additional comparisons. The check
+  rejected 136 of 138 sampled K mutations. Two were equivalent on this
+  host. It rejected 43 skipped calls, 43 substituted binding results
+  and 78 transcript changes.
 * The two native builds matched on 253 Notes and 1,045 interface actions.
   In a separate continuation after the known failure, the final 36
   engine actions and their checks agreed.
@@ -33,8 +46,8 @@ The 591 replayed test lines are notes_cli.rs and support/interfaces.rs.
   hourly hosts, and 2 passed and 1 failed in the selected web tests.
   These counts overlap the default run. No new failing test name appeared.
 * The clock benchmark processed 200,000 walks per sample. Medians were
-  11.62 ms in Rust, 29.44 ms through K and 11.68 ms for the Rust control.
-  Median peak process memory was 2,360 KiB for Rust and 2,362 KiB for K.
+  5.50 ms in Rust, 17.10 ms through K and 5.58 ms for the Rust control.
+  Median peak process memory was 2,362 KiB for Rust and 2,348 KiB for K.
   The shared-machine timings vary substantially. Shipping Rust remains.
 * Repository checks passed, including 22 budget tests, issue formatting
   and LLP validation.
