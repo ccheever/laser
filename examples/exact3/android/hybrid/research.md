@@ -1283,3 +1283,26 @@ an empty one, without an intervening release.
 The new sweep rejected 112 of 114 edits. The two remaining
 changes weaken a precondition already checked by the caller
 or alter an unused tolerance in the numeric view.
+
+## Isolated trial for clock — Pauseable clock and verdict continuation
+
+The host samples one raw duration relative to its Instant.
+K converts milliseconds, computes the low 64 bits of elapsed
+nanoseconds and applies the pause, resume and manual clock policy.
+K also classifies original engine verdicts. The clock callback
+keeps its storage alive through a reference counted loan.
+The stale-token fixture verifies that the opaque construction
+is still live after a stale wake and released at pause.
+
+The stock capture passed 85 with one ignored and retained
+all 385 previous vectors. It added two new deadline events.
+The replacement passed 77 with one ignored. Skipping release,
+the duration conversion or verdict classification was refused.
+Two shared tests passed three-arm and wasm32 execution. One
+million native samples matched Duration for both representations,
+including 166,682 durations with the high seconds bit set and
+333,334 durations below a day. The verdict checks included
+681,980 replies in the catch-all refusal class.
+The sweep rejected 75 of 78 edits. Two weakened preconditions
+are guarded at entry. The remaining change sends one more
+integer to the high-bit conversion with identical rounding.

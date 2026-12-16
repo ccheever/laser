@@ -662,3 +662,25 @@ scene generation.
 Import `shared/arm_api.lsrk` in jni.rs. Keep the scheduled
 token as its full u64 bit pattern until it is handed back on
 wake. No Java object owns the provider construction.
+
+## Pauseable clock
+
+### Effects
+
+Import `shared/clock_api.lsrk` in deadlines.rs. Supply seconds
+and subsecond nanoseconds from the sampled Instant. Use the
+two results from `ah_clock_sample` for live reads and pause
+transitions. Pass the engine's original verdict ordinal to
+`ah_clock_verdict` before `ah_deadline_step`.
+
+### Session
+
+Import `shared/clock.lsrk` for lib.rs. Hold the origin with the
+host. Keep the K schedule words alive while the engine has a
+clock callback. A stale wake preserves the original loan.
+
+### JNI
+
+Import `shared/clock_api.lsrk` in jni.rs. Forward lifecycle
+transitions to the existing K pause operation and supply the
+same clock's current duration. No Java clock offset is required.

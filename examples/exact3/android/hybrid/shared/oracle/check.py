@@ -149,11 +149,14 @@ pending["native"]=dict(comparisons=n,cancelled=cancelled,frames=frames,empty=emp
 arm,(n,missing,stale,released,nan)=build("arm","arm_compare.rs")
 assert n>=1000000 and min(missing,stale,released,nan)>0
 arm["native"]=dict(comparisons=n,missing=missing,stale=stale,released=released,nan=nan)
+clock,(n,wide,recent,other)=build("clock","clock_compare.rs")
+assert n>=1000000 and min(wide,recent,other)>0
+clock["native"]=dict(comparisons=n,wide=wide,recent=recent,other=other)
 if mode=="probe":
     sys.exit(0)
 reasons=trials(folder/"mutation-survivors.tsv")
 assert all(x["reason"].strip() for x in reasons)
 mechanical={file.name:audit(file,file.stem.split("_")[0]) for file in sorted(folder.glob("*.lsrk"))}
-report=dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],nodes=nodes,frame=frame,error=error,rows=rows,modal=modal,accent=accent,handle=handle,paragraph=paragraph,names=names,faces=faces,flags=flags,retained=retained,visits=visits,loans=loans,pending=pending,arm=arm,
+report=dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],nodes=nodes,frame=frame,error=error,rows=rows,modal=modal,accent=accent,handle=handle,paragraph=paragraph,names=names,faces=faces,flags=flags,retained=retained,visits=visits,loans=loans,pending=pending,arm=arm,clock=clock,
             mechanical=mechanical,fresh=mode=="audit",commands=commands)
 (work/"evidence.json").write_text(json.dumps(report,indent=2)+"\n")

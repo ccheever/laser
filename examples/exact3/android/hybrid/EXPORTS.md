@@ -355,3 +355,17 @@ words using the provider's EaDeadline declaration.
 `ah_alarm_post` validates the token and returns the owner and
 three original time words. `ah_alarm_release` directs the caller
 to end the construction loan when the schedule is no longer live.
+
+## Clock samples
+
+[shared/clock.lsrk](shared/clock.lsrk) exports
+`AhClockSample(seconds: u64, nanos: u32)`, `ah_clock_create`,
+`ah_clock_observe`, `ah_clock_find` and `ah_clock_ms`. Observe
+accepts a subsecond value below one billion. Find returns the
+elapsed nanoseconds truncated to u64 as in the pause path.
+
+The [ABI](shared/clock_api.lsrk) exposes `ah_clock_sample` on
+a raw duration. The two output words hold milliseconds as f64
+bits and the elapsed nanoseconds. `ah_clock_verdict` maps
+exact-model verdict ordinals to the deadline continuation's
+response classes. Sample each raw duration once.
