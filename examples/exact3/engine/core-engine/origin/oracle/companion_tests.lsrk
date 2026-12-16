@@ -117,3 +117,84 @@ pub fn test_ce_origin_commands() -> bool:
 	for i in 7..<11:
 		if ce_drain_terminal_commands(selected:true,tag:i,scheme:0)!=0: return false
 	return ce_drain_terminal_commands(selected:true,tag:11,scheme:0)==10
+
+@export_abi
+pub fn test_ce_origin_typed_catalog() -> bool:
+	var a:FixedArray[CeOriginEntry,3]=fixed_new()
+	let meta=ce_origin_node(strings:0,flags:0,styled:false,border:0,style:0,decoration:0,slant:0,white:0,overflow:0,painted:false,paint:0,scroll:false,bottom:0)
+	a[0]=CeOriginEntry(number:9,meta:)
+	a[1]=CeOriginEntry(number:2,meta:)
+	a[2]=CeOriginEntry(number:9,meta:)
+	var src:FixedArray[CeOriginText,27]=fixed_new()
+	src[0]=CeOriginText(first:0,count:1,present:1)
+	src[9]=CeOriginText(first:1,count:1,present:1)
+	src[10]=CeOriginText(first:5,count:0,present:1)
+	src[12]=CeOriginText(first:777,count:4,present:0)
+	src[11]=CeOriginText(first:0,count:0,present:1)
+	src[17]=CeOriginText(first:1,count:1,present:1)
+	src[18]=CeOriginText(first:2,count:1,present:1)
+	src[20]=CeOriginText(first:0,count:2,present:1)
+	src[25]=CeOriginText(first:0,count:1,present:1)
+	src[26]=CeOriginText(first:3,count:2,present:1)
+	var order:FixedArray[u64,3]=fixed_new()
+	var blank:FixedArray[CeOriginText,26]=fixed_new()
+	var pair:FixedArray[CeOriginEntry,2]=fixed_new()
+	var dst:FixedArray[CeOriginEntry,2]=fixed_new()
+	var fields:FixedArray[CeOriginText,16]=fixed_new()
+	var text:FixedArray[u8,7]=fixed_new()
+	if ce_origin_catalog(source:a.as_slice(),fields:src.as_slice(),bytes:b"abc\xc3\xa9",edit order:order.as_mut_slice(),edit rows:dst.as_mut_slice(),edit labels:fields.as_mut_slice(),edit text:text.as_mut_slice())!=2: return false
+	if dst[0].number!=2 or dst[1].number!=9 or dst[1].meta.strings!=2: return false
+	if fields[1].count!=0 or fields[1].present!=1 or fields[2].present!=0: return false
+	if fields[9].count!=2 or fields[9].first!=2 or fields[10].count!=2 or fields[15].first!=6: return false
+	if not text.as_slice().eq_at(0,b"bc\xc3\xa9aba"): return false
+	if ce_origin_catalog(source:a.as_slice(),fields:src.as_slice(),bytes:b"abc\xc3\xff",edit order:order.as_mut_slice(),edit rows:dst.as_mut_slice(),edit labels:fields.as_mut_slice(),edit text:text.as_mut_slice())!=8589934592: return false
+	if ce_origin_catalog(source:a.as_slice(),fields:src.as_slice(),bytes:b"abc",edit order:order.as_mut_slice(),edit rows:dst.as_mut_slice(),edit labels:fields.as_mut_slice(),edit text:text.as_mut_slice())!=8589934592: return false
+	if ce_origin_catalog(source:a.as_slice(),fields:src.as_slice(),bytes:b"ab",edit order:order.as_mut_slice(),edit rows:dst.as_mut_slice(),edit labels:fields.as_mut_slice(),edit text:text.as_mut_slice())!=8589934592: return false
+	var tiny:FixedArray[u8,6]=fixed_new()
+	if ce_origin_catalog(source:a.as_slice(),fields:src.as_slice(),bytes:b"abcde",edit order:order.as_mut_slice(),edit rows:dst.as_mut_slice(),edit labels:fields.as_mut_slice(),edit text:tiny.as_mut_slice())!=4294967296: return false
+	if ce_origin_catalog(source:a.as_slice(),fields:blank.as_slice(),bytes:b"abcde",edit order:order.as_mut_slice(),edit rows:dst.as_mut_slice(),edit labels:fields.as_mut_slice(),edit text:text.as_mut_slice())!=8589934592: return false
+	if ce_origin_catalog(source:pair.as_slice(),fields:src.as_slice(),bytes:b"abcde",edit order:order.as_mut_slice(),edit rows:dst.as_mut_slice(),edit labels:fields.as_mut_slice(),edit text:text.as_mut_slice())!=8589934592: return false
+	var shortorder:FixedArray[u64,2]=fixed_new()
+	if ce_origin_catalog(source:a.as_slice(),fields:src.as_slice(),bytes:b"abcde",edit order:shortorder.as_mut_slice(),edit rows:dst.as_mut_slice(),edit labels:fields.as_mut_slice(),edit text:text.as_mut_slice())!=4294967296: return false
+	var shortrows:FixedArray[CeOriginEntry,1]=fixed_new()
+	if ce_origin_catalog(source:a.as_slice(),fields:src.as_slice(),bytes:b"abcde",edit order:order.as_mut_slice(),edit rows:shortrows.as_mut_slice(),edit labels:fields.as_mut_slice(),edit text:text.as_mut_slice())!=4294967296: return false
+	var shortfields:FixedArray[CeOriginText,15]=fixed_new()
+	return ce_origin_catalog(source:a.as_slice(),fields:src.as_slice(),bytes:b"abcde",edit order:order.as_mut_slice(),edit rows:dst.as_mut_slice(),edit labels:shortfields.as_mut_slice(),edit text:text.as_mut_slice())==4294967296
+
+@export_abi
+pub fn test_ce_origin_prior() -> bool:
+	var rows:FixedArray[CeOriginPrior,3]=fixed_new()
+	rows[0]=CeOriginPrior(number:0,opacity:0,negative:0)
+	rows[1]=CeOriginPrior(number:17,opacity:2147483648,negative:1)
+	rows[2]=CeOriginPrior(number:4294967294,opacity:19,negative:0)
+	if ce_origin_prior(rows:rows.as_slice(),held:true,number:4294967295,negative:false)!=0: return false
+	if ce_origin_prior(rows:rows.as_slice(),held:true,number:0,negative:false)!=1: return false
+	if ce_origin_prior(rows:rows.as_slice(),held:false,number:0,negative:false)!=0: return false
+	if ce_origin_prior(rows:rows.as_slice(),held:true,number:17,negative:false)!=2: return false
+	if ce_origin_prior(rows:rows.as_slice(),held:true,number:17,negative:true)!=9223372036854775809: return false
+	if ce_origin_prior(rows:rows.as_slice(),held:true,number:19,negative:true)!=0: return false
+	return ce_origin_prior(rows:rows.as_slice(),held:true,number:4294967294,negative:false)==81604378625
+
+fn ce_origin_expected(code:u32, name,arg:Slice[u8]) -> bool:
+	var dst:FixedArray[u8,16]=fixed_new()
+	let n=ce_origin_command(code:,edit dst:dst.as_mut_slice())
+	return (n>>8)==arg.len and (n&255)==name.len and dst.as_slice().eq_at(0,name) and dst.as_slice().eq_at(name.len,arg)
+
+@export_abi
+pub fn test_ce_origin_command() -> bool:
+	if not ce_origin_expected(code:0,name:b"",arg:b""): return false
+	if not ce_origin_expected(code:1,name:b"setScheme",arg:b"light"): return false
+	if not ce_origin_expected(code:2,name:b"setScheme",arg:b"dark"): return false
+	if not ce_origin_expected(code:3,name:b"setScheme",arg:b"system"): return false
+	if not ce_origin_expected(code:4,name:b"focus",arg:b""): return false
+	if not ce_origin_expected(code:5,name:b"blur",arg:b""): return false
+	if not ce_origin_expected(code:6,name:b"focus",arg:b""): return false
+	if not ce_origin_expected(code:7,name:b"hideWindow",arg:b""): return false
+	if not ce_origin_expected(code:8,name:b"setWindowOpacity",arg:b""): return false
+	if not ce_origin_expected(code:9,name:b"exitFullscreen",arg:b""): return false
+	if not ce_origin_expected(code:10,name:b"openURL",arg:b""): return false
+	if not ce_origin_expected(code:11,name:b"",arg:b""): return false
+	var short:FixedArray[u8,13]=fixed_new()
+	if ce_origin_command(code:1,edit dst:short.as_mut_slice())!=0 or short[0]!=0: return false
+	if ce_origin_command(code:8,edit dst:short.as_mut_slice())!=0 or short[0]!=0: return false
+	return ce_origin_command(code:2,edit dst:short.as_mut_slice())==1033

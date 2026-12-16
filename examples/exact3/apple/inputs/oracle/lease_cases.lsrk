@@ -1,0 +1,16 @@
+pub fn test_ai_stamps() -> bool:
+	facets fuel
+	var state: FixedArray[u32,2]=fixed_new()
+	var live: FixedArray[u64,6]=fixed_new()
+	var queue: FixedArray[u64,9]=fixed_new()
+	var stamps: FixedArray[EaCapabilityInfo,2]=fixed_new()
+	var dst: FixedArray[EaCapabilityInfo,1]=fixed_new()
+	let first=EaCapabilityInfo(ticket: 7, session: 11, generation: 12, owner: 13, kind: 2, recovery: 1)
+	let next=EaCapabilityInfo(ticket: 17, session: 21, generation: 22, owner: 23, kind: 1, recovery: 0)
+	if ai_start_module(edit state: state.as_mut_slice(), edit live: live.as_mut_slice(), edit notices: queue.as_mut_slice(), edit stamps: stamps.as_mut_slice(), id: 8, stamp: first, start: true, stream: false)!=0: return false
+	if ai_start_module(edit state: state.as_mut_slice(), edit live: live.as_mut_slice(), edit notices: queue.as_mut_slice(), edit stamps: stamps.as_mut_slice(), id: 9, stamp: next, start: true, stream: true)!=1: return false
+	if ai_start_module(edit state: state.as_mut_slice(), edit live: live.as_mut_slice(), edit notices: queue.as_mut_slice(), edit stamps: stamps.as_mut_slice(), id: 10, stamp: next, start: true, stream: false)!=-1: return false
+	if not ai_reply_module(edit state: state.as_mut_slice(), edit live: live.as_mut_slice(), edit stamps: stamps.as_mut_slice(), id: 8, finish: true, body: false, edit dst: dst.as_mut_slice()): return false
+	if dst[0].ticket!=7 or dst[0].recovery!=1 or stamps[0].owner!=23 or live[1]!=0: return false
+	if not ai_reply_module(edit state: state.as_mut_slice(), edit live: live.as_mut_slice(), edit stamps: stamps.as_mut_slice(), id: 9, finish: false, body: true, edit dst: dst.as_mut_slice()): return false
+	return dst[0].ticket==17 and state[0]==1 and state[1]==2

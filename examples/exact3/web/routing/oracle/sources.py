@@ -11,6 +11,8 @@ def stage(w,stage):
         assert snapshots[-1].name in matches, f
         stage['base'][f.name]=matches[-1]
         shutil.copy(f,w)
+    shutil.copy(Path('..')/'shared/plan_view.lsrk',w)
+    shutil.copy('vendor/route/routing_route.lsrk',w)
     imports, lines = [], [Path('../history/route_moves.lsrk').read_text()]
     for name in sorted(Path('.').glob('*.lsrk')):
         for line in name.read_text().splitlines():

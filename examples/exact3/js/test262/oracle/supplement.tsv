@@ -1,0 +1,33 @@
+file	line	class	was	became	result	seconds	source
+cli.lsrk	13	1	or	and	refused	6	if n>dst.len or s.len>dst.len-n: return 0xffffffff
+cli.lsrk	63	1	t262_eq(a:first,b:b"verify")	false	refused	6	if t262_eq(a:first,b:b"verify"): return 1
+cli.lsrk	120	1	i>2	false	refused	6	if i>2: i=2
+cli.lsrk	120	1	>	>=	SURVIVED	8	if i>2: i=2
+totals.lsrk	9	1	<	<=	refused	6	if second-first<4 or not s.eq_at(second-3,b".js"): hi=second
+totals.lsrk	36	1	tag>=5	true	refused	7	if tag>=5: return as_i64(t262_right(s: dst,lo: 0,hi: n))
+totals.lsrk	115	1	counts.len!=7 or tag>=7	false	refused	8	if counts.len!=7 or tag>=7: return 3
+totals.lsrk	212	1	>=	>	SURVIVED	7	if shift>=58: return 0
+lib.lsrk	7	1	step==1 and (trapped or retired)	false	refused	7	if step==1 and (trapped or retired): return 0
+lib.lsrk	7	1	==	!=	refused	5	if step==1 and (trapped or retired): return 0
+lib.lsrk	8	1	==	!=	refused	7	if step==1 and images: return 2
+lib.lsrk	10	1	and	or	refused	7	if step==3 and images: return t262_checkpoint(retired)
+suite.lsrk	4	1	not path.eq_at(0,b"test/")	false	refused	6	if not path.eq_at(0,b"test/"): return false
+suite.lsrk	50	1	>=	>	refused	6	return t262_digit(c) or (c>=65 and c<=90) or (c>=97 and c<=122)
+suite.lsrk	68	1	i==1	false	refused	7	if i==1:
+suite.lsrk	108	1	>=	>	refused	6	if i%128==0 or phase>=2: return owed+1
+ibex3.lsrk	7	1	not	(removed)	refused	4	if not es: return t262_put(edit dst:,pos:0,s:b"Atomics cross-realm IsHTMLDDA host-gc-required Temporal")
+ibex3.lsrk	12	1	field==3	false	refused	5	if field==3: return t262_put(edit dst:,pos:0,s:b"eval Function")
+ibex3.lsrk	37	1	asset	false	refused	5	if asset:
+ibex3.lsrk	99	1	==	!=	refused	5	if kind==4: return as_u64(prelude)
+run.lsrk	7	1	modu	false	refused	8	if modu: return 4
+run.lsrk	76	1	end==3	false	refused	7	if end==3: return as_u64(4)<<32
+run.lsrk	94	1	or	and	refused	8	if phase==1 or phase==2:
+run.lsrk	144	1	not raw	true	refused	9	if not raw:
+meta.lsrk	88	1	==	!=	refused	5	if c==z: continue
+meta.lsrk	148	1	status==-2	false	refused	5	if status==-2: return t262_put(edit dst:,pos:0,s:b"unterminated metadata block")
+meta.lsrk	149	1	==	!=	refused	5	if status==-3: return t262_put(edit dst:,pos:0,s:b"negative phase None")
+meta.lsrk	191	1	or	and	refused	6	if lo>hi or hi>s.len: return -1
+vm_api.lsrk	18	1	or	and	refused	8	if seed.len!=32 or locale.len!=2 or zone.len!=3: return false
+vm_api.lsrk	20	1	and	or	refused	9	return t262_put(edit dst:locale,pos:0,s:b"en")==2 and t262_put(edit dst:zone,pos:0,s:b"UTC")==3
+vm_api.lsrk	30	1	request==1	true	refused	7	if request==1: return JV_NULL
+vm_api.lsrk	36	1	false	true	refused	7	if tag>7: return false

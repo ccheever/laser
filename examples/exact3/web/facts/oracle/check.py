@@ -101,11 +101,20 @@ def compare():
         stage['skip_refused'].append(name)
 
 
+def complete(result):
+    """Update 7: the one named file ran to the end (no entry error and no
+    native timeout). Otherwise it is neither a pass nor a refusal."""
+    entries = result.get('entries', [])
+    assert result.get('test_report_version')==2 and not result.get('entry_errors'), result
+    assert len(entries)==1 and entries[0]['status']=='complete', entries
+    return result
+
+
 def tests(src):
     cases = replay(Path('.'))
     path = work/'testfacts.lsrk'
     path.write_text(src+cases)
-    result = json.loads(run(laser,'test',path,'--json'))
+    result = complete(json.loads(run(laser,'test',path,'--json','--native-timeout-ms','3600000')))
     assert result['ok'] and result['passed']==cases.count('pub fn test_')
     assert result['arms']==['native-o3','native-asan-ubsan','pilot']
     stage.update(passed=result['passed'], arms=result['arms'])
@@ -180,7 +189,7 @@ def tests(src):
         ops = next((o for prefix, o in SCOPES if label.startswith(prefix)), None)
         stage.setdefault('scopes', {})[label] = sorted(ops) if ops else 'all'
         path.write_text(src.replace(good,bad)+(replay(Path('.'), ops) if ops else cases))
-        refused = json.loads(run(laser,'test',path,'--json', reject=True))
+        refused = complete(json.loads(run(laser,'test',path,'--json','--native-timeout-ms','3600000', reject=True)))
         assert not refused['ok'] and refused['failed']>0
         stage['refused'].append(label)
 

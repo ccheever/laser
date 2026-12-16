@@ -1,0 +1,8 @@
+pub fn test_ce_drawing_surface_capacity() -> bool:
+	facets no_gc, fuel
+	var s:CeInputsTight=CeInputsTight()
+	for i in 1..<3:
+		if not s.append(slot:i,kind:1,data:b"chart"): return false
+		if not s.append(slot:i,kind:2,data:b""): return false
+		if s.surface_save(slot:i,node:7,count:0)!=(i==1): return false
+	return true

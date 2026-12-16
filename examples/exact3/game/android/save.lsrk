@@ -1,0 +1,130 @@
+const ga_magic: Slice[u8]=b"\x89EXSAVE\n"
+
+fn ga_none() -> GaSeq:
+	return GaSeq(mount: 0, serial: 0, valid: false)
+
+@export_abi
+pub fn ga_header(bytes: Slice[u8]) -> GaSeq:
+	if bytes.len<24: return ga_none()
+	if not bytes.eq_at(0,ga_magic): return ga_none()
+	return GaSeq(mount: bytes.read_u64_le(8), serial: bytes.read_u64_le(16), valid: true)
+
+@export_abi
+pub fn ga_encode(seq: GaSeq, edit dst: Slice[u8]) -> bool:
+	facets fuel
+	if dst.len<24: return false
+	for i in 0..<8:
+		dst[i]=ga_magic[i]
+		dst[i+8]=as_u8(seq.mount>>(8*i))
+		dst[i+16]=as_u8(seq.serial>>(8*i))
+	return true
+
+@export_abi
+pub fn ga_number(bytes: Slice[u8], pair: bool) -> GaSeq:
+	facets fuel
+	let n=bytes.len
+	if n==0 or bytes[n-1]!=10: return ga_none()
+	let line=bytes.take(n-1)
+	var end=line.len
+	for i in 0..<line.len:
+		if line[i]==58:
+			end=i
+			break
+	if pair!=(end<line.len): return ga_none()
+	var tmp: FixedArray[u64,1]=fixed_new()
+	if base_integer(s: line.take(end), is_signed: false, edit dst: tmp.as_mut_slice())!=0: return ga_none()
+	let mount=tmp[0]
+	var serial: u64=0
+	if pair:
+		if base_integer(s: line.tail(end+1), is_signed: false, edit dst: tmp.as_mut_slice())!=0: return ga_none()
+		serial=tmp[0]
+	return GaSeq(mount:, serial:, valid: true)
+
+fn ga_newer(left,right: GaSeq) -> bool:
+	if not right.valid: return left.valid
+	if left.mount!=right.mount: return left.mount>right.mount
+	return left.serial>right.serial
+
+// Modes: 0 read/migrate under an existing lock, 1 reserve a mount,
+// 2 publish, 3 set aside, 4 open. The driver releases the lock on every exit.
+@export_abi
+pub fn ga_begin(mode: u32, local,offer: GaSeq) -> GaSave:
+	var request: u32=1
+	if mode==0: request=2
+	if mode==4: request=17
+	return GaSave(request:, mode:, error: 0, latest: ga_none(), offer:, local:, reservation: 0)
+
+fn ga_persisted(state: GaSave) -> GaSave:
+	var s=state
+	s.request=0
+	if s.mode==1: s.request=9
+	if s.mode==2:
+		if ga_newer(left: s.local, right: s.latest): s.latest=s.local
+		if ga_newer(left: s.offer, right: s.latest): s.request=13
+		else: s.error=20
+	return s
+
+// Replies: 0 success, 1 absent, 2 I/O failure, 3 interrupted lock.
+// Request 0 terminates. The current request identifies any failing effect.
+@export_abi
+pub fn ga_save(state: GaSave, reply: u32, value: GaSeq) -> GaSave:
+	var s=state
+	let q=s.request
+	s.request=0
+	if q==1 and reply==3:
+		s.request=1
+		return s
+	if reply==2:
+		s.error=q
+		return s
+	if q==17: s.request=1
+	else if q==1:
+		s.request=2
+		if s.mode==3: s.request=15
+	else if q==2:
+		if reply==0 and not value.valid:
+			s.error=21
+			return s
+		s.latest=value
+		s.request=3
+	else if q==3:
+		if reply==1:
+			s.request=4
+			return s
+		if not value.valid:
+			s.error=22
+			return s
+		s.request=7
+		if ga_newer(left: value, right: s.latest):
+			s.latest=value
+			s.request=5
+	else if q==4:
+		if reply==1: return ga_persisted(s)
+		s.request=7
+		if not s.latest.valid:
+			s.latest=GaSeq(mount: 0, serial: 0, valid: true)
+			s.request=5
+	else if q==5: s.request=6
+	else if q==6: s.request=18
+	else if q==18: s.request=7
+	else if q==7: s.request=8
+	else if q==8: return ga_persisted(s)
+	else if q==9: s.request=10
+	else if q==10:
+		if reply==0 and not value.valid:
+			s.error=23
+			return s
+		var highest=s.latest.mount
+		if value.mount>highest: highest=value.mount
+		if highest==0xffffffffffffffff:
+			s.error=24
+			return s
+		s.reservation=highest+1
+		s.request=11
+	else if q==11: s.request=12
+	else if q==13: s.request=14
+	else if q==14:
+		s.latest=s.offer
+		s.local=s.offer
+	else if q==15: s.request=16
+	return s

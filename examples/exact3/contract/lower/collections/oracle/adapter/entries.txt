@@ -9,8 +9,10 @@ cl_col_attr
 cl_col_binding
 cl_col_body
 cl_col_class
+cl_col_coerce
 cl_col_commit
 cl_col_descriptor_bound
+cl_col_document
 cl_col_draft
 cl_col_filter_visits
 cl_col_finalize
@@ -23,7 +25,9 @@ cl_col_inset
 cl_col_inset_order
 cl_col_inset_value
 cl_col_instruction
+cl_col_key
 cl_col_locals
+cl_col_lookup
 cl_col_mapping
 cl_col_margin
 cl_col_margin_claim
@@ -46,6 +50,7 @@ cl_col_rescan
 cl_col_row_field
 cl_col_schema
 cl_col_served
+cl_col_shape
 cl_col_slot
 cl_col_slot_owner
 cl_col_string

@@ -51,6 +51,8 @@ def consumer(source, packets):
 
 
 def compare(c, stock):
+    import transfers
+    transfers.compare(c,stock)
     packets = materialized(c)
     rows = []
     for checkout in (stock, c.work / "integrated"):

@@ -1,0 +1,5 @@
+p.serial<serial	p.serial<=serial
+h^as_u64(b)	h+%as_u64(b)
+if has_graph:	if not has_graph:
+value=value>>8	value=value>>7
+return rows[count-1]	return rows[0]

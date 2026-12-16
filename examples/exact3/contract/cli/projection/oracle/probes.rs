@@ -89,6 +89,13 @@ fn alias(mode: u32) {
             let name = ["scope::", "scope::x", "scope:"][(mode - 11) as usize];
             p.strings.set(p.derives[id as usize].name.0 as usize, name);
         }
+        // A bound Option cannot discharge a List constructor, or vice versa.
+        14 => body.extend([5, 40]),
+        15 => {
+            kind = RegionKind::Match;
+            probe[0] = 11;
+            body.extend([14, 1, 0, 0, 0, 40]);
+        }
         _ => probe = vec![],
     }
     let code = append(&mut p, &probe);
@@ -106,7 +113,7 @@ fn alias(mode: u32) {
         want,
         "alias mode {mode}"
     );
-    if mode >= 11 {
+    if (11..=13).contains(&mode) {
         assert_eq!(
             want.map(|(s, _)| s),
             [Some(""), Some("x"), None][(mode - 11) as usize]
@@ -184,7 +191,7 @@ pub fn cases() {
         assert_eq!(r.resolve(NodesId(0), None).is_some(), visible);
         mount(&plan);
     }
-    for mode in 0..=13 {
+    for mode in 0..=15 {
         alias(mode)
     }
     let plan = reference::compile("component App\n  view\n    text \"v\" testId=\"a\"\n").unwrap();
