@@ -84,17 +84,16 @@ impl CollatorCatalogue {
             slot = prepare(&mut self.keys)?;
         }
         if (1..=4).contains(&slot) {
-            let mut msg = vec![0; locale_tag.len() + 96];
-            let n = k::jp_locale_error(true, locale_tag.as_bytes(), slot, &mut msg)
-                .map_err(abi_error)?;
-            msg.truncate(n as usize);
-            return Err(String::from_utf8_lossy(&msg).into_owned());
+            return Err(format_parts(locale_tag, "", |a, _, dst| {
+                k::jp_locale_error(true, a, slot, dst)
+            })
+            .ok_or("invalid locale diagnostic")?);
         }
         if (8..=16).contains(&slot) || (900..=928).contains(&slot) {
-            let mut msg = vec![0; locale_tag.len() + 256];
-            let n = k::jc_missing(locale_tag.as_bytes(), slot, &mut msg).map_err(abi_error)?;
-            msg.truncate(n as usize);
-            return Err(String::from_utf8_lossy(&msg).into_owned());
+            return Err(
+                format_parts(locale_tag, "", |a, _, dst| k::jc_missing(a, slot, dst))
+                    .ok_or("invalid collation diagnostic")?,
+            );
         }
         if !(20..852).contains(&slot) {
             return Err(format!("invalid formatter slot {slot}"));

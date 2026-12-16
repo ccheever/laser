@@ -337,6 +337,10 @@ fn main() {
         let tag = grammar.case(i);
         check(&tag, "a2", "a10", 3, false);
     }
+    for n in [65536, 65537, 131075] {
+        let tag = format!("{}🦀", "a".repeat(n - 4));
+        check(&tag, "a", "b", 3, false);
+    }
     // Just beyond the former i32::MAX / 16 cutoff. A shared prefix
     // needs very little scratch even when the borrowed input is large.
     let large = "a".repeat((1 << 27) + 1);

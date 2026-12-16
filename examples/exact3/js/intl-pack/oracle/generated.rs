@@ -111,6 +111,11 @@ fn main() {
             batch.clear();
         }
     }
+    for n in [65536, 65537, 131075] {
+        let tag = format!("{}🦀", "a".repeat(n - 4));
+        assert!(!compare(calls, &[&tag], &[]));
+        calls += 1;
+    }
     assert_eq!(accepted, parsed);
     println!("locale {checked} {parsed}");
     println!("pack_base {calls} {successes}");

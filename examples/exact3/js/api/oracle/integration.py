@@ -2,6 +2,7 @@ phase='rung3'
 dest=stage(work/'integration')
 adapter=Path('oracle/adapter')
 header='mod k {include!(env!("K_ABI"));}\n'
+header+=Path(__file__).with_name("fragments.rs").read_text()
 link_library(dest,'bridge' if short=='ja' else short)
 exec((adapter/'install.py').read_text())
 dep='exact-js-intl-pack' if short=='jc' else 'exact-js-ibex'

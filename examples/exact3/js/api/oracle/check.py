@@ -129,11 +129,11 @@ def example(kind):
     if short=='jc' and kind!='vectors':
         text=(ref.parent/'intl-collator/src/lib.rs').read_text()
         decls=text[text.index('#[derive'):text.index('impl Default')]
-        (examples/'collator.inc').write_text(decls+Path('oracle/adapter/catalogue.rs').read_text())
+        (examples/'collator.inc').write_text(decls+Path(__file__).with_name('fragments.rs').read_text()+Path('oracle/adapter/catalogue.rs').read_text())
         seeded=(ref/'tests/seeded.rs').read_text()
         (examples/'regions.inc').write_text(seeded.split('let regions = ')[1].split(';')[0])
     if short=='jp' and kind!='vectors':
-        shutil.copyfile('oracle/adapter/pack.rs',examples/'pack.inc')
+        (examples/'pack.inc').write_text(Path(__file__).with_name('fragments.rs').read_text()+Path('oracle/adapter/pack.rs').read_text())
     if kind=='generated' and short!='ja':
         shutil.copyfile('../intl-pack/oracle/locale_cases.rs',examples/'locale_cases.inc')
     progress(kind)
