@@ -1124,3 +1124,32 @@ coverage writer. Input may test or edit individual SlotIds. Use the
 slot in the low word and generation in the high word. This replaces
 the separate covered_headers set, independently of the visible window.
 See EXPORTS.md for grant sizes and all refusal cases.
+
+## Joined adapter at 67c60a0718
+
+### Drawing and projection
+
+The drawing resource module uses `use draw_k as k`. After rebinding
+this alias, k::ledger::host::Session still referred to projection and
+Rust reported E0599 at draw_resources.rs line 20 on lookup. The lead
+rewrites that path to k::drawing_ledger::host::Session. Both native
+binding builds type-checked the resource module after this change.
+The joined trace also compiles and opens it in the default build.
+Keep the separate owner prefixes in the standalone builds.
+
+### Data
+
+The joint adapter now calls ce_conditional_bind and ce_conditional_consume
+in place of the arena copies. A probe checks the two paths on all 640
+operations, including the returned row, map and retired capacity. Keep
+the same ticket and return value conventions when adopting those
+operations in the group. Retire the duplicate copy there when ready.
+
+### Publish and input
+
+The joint adapter now feeds the resolved IDs through ce_publish_headers
+and installs its ordered prefix with ce_headers_replace. Input borrows
+that prefix before ce_input_coverage and erases each leaving key through
+ce_headers_edit. One portable test compares both sets of differences
+and drives the scroll and reset paths. The routing membership index uses
+the same packed keys but sorts by the entire unsigned word.

@@ -147,6 +147,45 @@ test subjects need their assigned writers before crate-wide replay.
 
 ## Friction
 
+### Shortening a record slice at 3214567e
+
+I wanted to exercise a zero-capacity ticket grant using the same
+fixed record array as the nonempty cases. With the following file,
+`laser check shorten.lsrk` reports LSR0107 at line 9 for as_mut_slice
+and an unsupported call target.
+
+```text
+record Item:
+	key: u64
+
+fn accept(edit rows: Slice[Item]) -> u32:
+	return rows.len
+
+pub fn shorten() -> u32:
+	var rows: FixedArray[Item,2]=fixed_new()
+	return accept(edit rows:rows.as_mut_slice().take_mut(0))
+```
+
+Removing just `.take_mut(0)` passes. Moving the slice operation
+into the callee still produces LSR0107, unknown method take_mut
+at line 8 of this file.
+
+```text
+record Item:
+	key: u64
+
+fn accept(edit rows: Slice[Item]) -> u32:
+	return rows.len
+
+pub fn shorter(edit rows: Slice[Item]) -> u32:
+	return accept(edit rows:rows.take_mut(0))
+```
+
+The K sibling lends the full fixed array. The joined Rust comparison
+supplies mutable slices of lengths zero through four to the same
+K functions. A scalar u64 array permits the shorter loan directly,
+as exercised by the header tests.
+
 ### Resolved at 2f0700f0
 
 Every frozen record now passes into and returns from a sibling function.

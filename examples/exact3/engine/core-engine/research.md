@@ -1585,3 +1585,34 @@ failing fixture. The harness rejected the apparent success. Updating
 the copied sources' times before compiling the reference restored
 E0063. The trace and scroll reset helper also invalidates the previously
 instrumented library on each run.
+
+## Joining the session and retained stores at aa4e82d684
+
+The first ordinary native build emitted calls involving CeEvalState,
+CeEvalResource, CeEvalMutation, CeTailCell and CeEvaluation without
+the necessary session definitions. Selecting CeSnapshotMount for the
+archive brought those rows into the binding generation. The Rust adapter
+now uses the generated session in the same archive. The shared record
+import experiment remains independent of that selection.
+
+The next joined trace compiled after the consumer transforms were
+reconciled, then stopped at a second mutable RefCell borrow. Two
+command-count reads shared the lifetime of an array initializer. Each
+count now returns through a method so its borrow ends before the next
+read. The trace matched all 551 rows. The library then passed 91 tests
+and ignored four on that 253-input build.
+
+Two separate native sessions supplied modules called ledger. Only the
+drawing module is feature gated. Compiling its Resources source against
+the joined crate gave E0599 on lookup. The scratch bridge now binds the
+alias to drawing_ledger and uses the original ledger for projection.
+The source compiled against both generated Rust libraries.
+
+Two additional shared modules exercise the actual retained stores.
+The joined archive's direct ticket operations matched the data provider
+on 640 calls across five capacities. The header probe compared ordered
+membership differences against ce_publish_headers and used the input
+path to select the scroll removals. A test deliberately repeats an
+index in two generations. The shared store sorts by slot before
+generation and retains both. These comparisons do not supply a live
+reader, scene or session from another crate.
