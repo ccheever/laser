@@ -1,7 +1,11 @@
 ## For the lead
 
 Remove the eight artifacts placeholders from loop/coverage.csv when
-integrating this directory. No shared record edits requested.
+integrating this directory. Keep LoPlan and LoGuard unchanged. Please publish a dispatch
+snapshot lease keyed by LoPlan.snapshots, with generation, retain
+on for_command, release after the last in-flight command and drop
+on cancellation. A backing table of LoLease rows and a final
+unlink request would allow removal of the Rust Arc<TempPath> owner.
 The merge at 9103dc16d5 also has placeholders for inventory, policy and
 storage. The first reported overlapping group is inventory. The lead
 driver now handles the digest and BaseJsonStep staging.

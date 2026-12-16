@@ -6,6 +6,9 @@ fn artifact_binding_contract() {
     assert_eq!(lo_artifacts_private_targets(b"a",&[1,0,0,0],&mut [0;2]).unwrap(),2);
     assert_eq!(lo_artifacts_package(b"leaf",b"id",&artifact_frame(&["le?*@1"]),&[],false).unwrap(),1);
     let mut data=vec![0;4096];
+    assert_eq!(lo_artifacts_metadata(br#"{"packages":[]}"#,&[],&[],false,&mut data).unwrap(),0);
+    assert_eq!(artifact_json_error(b"",19),"EOF while parsing a value at line 1 column 0");
+    assert_eq!(lo_artifacts_products(b"{}",b"",false,false,&mut [0;2],&mut [],&mut data,&mut [0;3]).unwrap(),0);
     let mut rows=vec![0;4096];
     assert_eq!(libtest_count("running 7 tests"),7);
     assert_eq!(relative_manifest("a/../Cargo.toml").unwrap(),Path::new("Cargo.toml"));
@@ -16,6 +19,7 @@ fn artifact_binding_contract() {
     refuse_empty_tests("cargo test --lib",&mut result,true,&Targets::default());
     assert!(!result.success && result.log.starts_with("\ntest-filter-empty:"));
     assert_eq!(option_values(&["-pabc"],"--package","-p"),["abc"]);
+    assert!(parse("cargo test").is_some());
     let unit:crate::units::Unit=toml::from_str("check = 'cargo test'\ngate = false\n").unwrap();
     assert!(!undeclared(&unit));
     assert_eq!(Plan::key("cargo test",None).unwrap(),r#"[null,["cargo","test"],{},[]]"#);

@@ -1,5 +1,5 @@
 from pathlib import Path
-import shutil
+import shutil, re
 
 src = Path('oracle/adapter')
 
@@ -12,7 +12,10 @@ def splice(file, first, next_item, body):
 def install(root,work):
     hourly=root/'loop/src/hourly'
     abi=hourly/'art_abi.rs'
-    shutil.copyfile(work/'abi/artifacts.rs',abi)
+    bindings=(work/'abi/artifacts.rs').read_text()
+    def reached(m):
+        return m[0]+'\n    #[cfg(test)] super::artifact_reached("'+m[1]+'");'
+    abi.write_text(re.sub(r'pub fn (lo_artifacts_\w+)\([^\n]*\{',reached,bindings)+(src/'reach.rs').read_text())
     path=hourly/'artifacts.rs'
     path.write_text(path.read_text()+'\n#[path="art_abi.rs"] mod art_abi;\n')
     shutil.copyfile(src/'evidence.rs',hourly/'artifacts/evidence.rs')
@@ -125,21 +128,20 @@ fn artifact_guard_script(kind: u32, root: &str, directory: &str, real: &str, dec
         command.args(argv).envs(&cargo.env);
 ''')
     path.write_text(path.read_text().replace('!cargo.words.iter().any(|w| w == "--doc")','flags&4==0').replace('if cargo.words.iter().any(|w| w == "--doc") {','if flags&4!=0 {'))
-    splice(path,'        let defaults = if cargo.words.', '        let packages: Vec<_>', '''
-        let defaults=if flags&16!=0 {"workspace_members"} else {"workspace_default_members"};
-        let specs=artifact_frame(&named);
-        let omit=artifact_frame(&excluded);
-        let selected=|p:&serde_json::Value|{
-            let member=metadata[defaults].as_array().is_some_and(|ids|ids.contains(&p["id"]));
-            let answer=art_abi::lo_artifacts_package(p["name"].as_str().unwrap_or("").as_bytes(),
-                p["id"].as_str().unwrap_or("").as_bytes(),&specs,&omit,member).unwrap();
-            assert!(answer<2);
-            answer==1
-        };''')
+    splice(path,'        let metadata: serde_json::Value', '        if !cargo.run && !cargo.build_only', (src/'metadata.rs').read_text())
+    splice(path,'        let mut binaries = Env::new();','        Ok(result)',(src/'products.rs').read_text())
+    path.write_text(path.read_text().replace('type Env = BTreeMap<String, String>;', 'type Env = Vec<(String,String)>;')
+        .replace('binaries: Env,','binaries: String,')
+        .replace('.envs(&cargo.env)', '.envs(cargo.env.iter().map(|(k,v)|(k,v)))')
+        .replace('.envs(env).args(&self.args)', '.envs(env.iter().map(|(k,v)|(k,v))).args(&self.args)')
+        .replace('serde_json::to_string(&plan.binaries).map_err(|e| e.to_string())?', 'plan.binaries')
+        .replace('.get("RUSTUP_TOOLCHAIN")','.iter().rev().find(|p|p.0=="RUSTUP_TOOLCHAIN").map(|p|&p.1)')
+        .replace('env.get("RUST_TEST_THREADS")','env.iter().rev().find(|p|p.0=="RUST_TEST_THREADS").map(|p|&p.1)')
+        +'\n'+(src/'diagnostic.rs').read_text())
     splice(path,'        if !cargo.run && !cargo.build_only && !has_target_selector(', '            let docs = PhaseError::output', '''
         if flags&8!=0 && has_doctests {
             let mut docs=Self::cargo(root,target);
-            docs.envs(&cargo.env).args(artifact_plan(text,workspace.is_some(),target.is_some(),true).1);''')
+            docs.envs(cargo.env.iter().map(|(k,v)|(k,v))).args(artifact_plan(text,workspace.is_some(),target.is_some(),true).1);''')
     splice(path,'        parse(text).is_some_and(|c| c.words[1] == "build"', '    pub fn prepare(', '''
         artifact_plan(text,false,true,false).0&32!=0
     }''')

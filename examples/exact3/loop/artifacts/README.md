@@ -11,14 +11,14 @@ entry in the owner column is still required on the adapter path.
 | Plan, Default, Clone, runs, build_cpu | plan, accumulate | K chooses build and documentation argv and folds execution statistics. Rust retains the plan, tools, executable snapshots, CPU charge and per-run environment. |
 | Plan::key, check_key | key | K parses, sorts assignments and serializes JSON. Rust suppresses the key on workspace mismatch. |
 | Plan::cacheable, for_command | parse | Rust checks documentation, clones snapshots, replaces args from K and zeros CPU. |
-| Plan::build | plan, package, script | K decides workspace admissibility, Cargo arguments, default member set, name and ID matching and exclusion. Rust supplies metadata, doctest target discovery, compiler artifact parsing, environment and snapshot acquisition. |
+| Plan::build | plan, metadata, products, diagnostic, script | K decodes Cargo JSON, selects packages and executables, writes headers, package variables and sorted tool JSON. Rust supplies commands, path lists, toolchain lookup and snapshot acquisition. |
 | Plan::execute | accumulate, documentation | K folds shared LoOutput rows, stops at timeout and filters JSON. Rust launches the snapshots, applies deadlines, retains the log and appends headers. |
 | option_values | option | K returns the subspan, next-word marker or absence. Rust steps through the caller's borrowed words. |
 | undeclared, shared_writer, guard_declared | policy | K decides three bits. Rust projects facts about the unit and its commands. |
 | Guard, new, directory, own_target | script, step (4) | K writes the private Cargo, wrapper and simulator programs and orders release. Rust owns the temporary directory, modes, PATH and target leases. |
 | inherited_target, shared_build_directory, native_cache, reserve_caches | cache | K classifies resources. Rust retains fields and sets the environment. |
 | prebuilt, publishes, shared_products, simulator, simctl_trace | Guard fields | Rust retains the product and trace paths. |
-| Guard::is_private_workspace_build, prepare | plan bit 32 | K decides private preparation. Rust invokes the plan or shell and publishes the tools JSON. |
+| Guard::is_private_workspace_build, prepare | plan bit 32 | K decides private preparation and emits the tools JSON. Rust invokes the plan or shell and publishes the result. |
 | Guard::counts, shell_command, shell, finish, Drop | counts, step (6, 4) | K reads audit lines, constructs shell argv and requests spawn and drain. Rust implements the separate shell_command entry, applies environment, supplies process results and owns the Drop latch. |
 | Step, joined, assignments, words, steps | steps | K builds an ordered token table including nested shell assignments. Rust materializes Step values. |
 | chained_bun_steps | chain | K quotes the commands and returns end offsets. |
@@ -81,20 +81,38 @@ unpublished until success. The effect protocol is in NOTES.md.
   tier rows in targets.lsrk and emits sorted name/ID pairs with an
   absent ID introducing each name, even when no unit uses it.
 
+* metadata reads Cargo JSON and framed specs. Values 0, 1 and 2 mean
+  empty, selected and selected with doctests. A JSON error stores
+  its cursor in the high word and code in the low word. diagnostic
+  renders its public message. products emits run count, binary count
+  and byte count. Each run has framed executable, working directory
+  and header fields, then key/value frames and an empty key. Sorted
+  binary pairs and one framed tools JSON object finish the output.
+
+## Generated comparisons and mutation records
+
+The default check runs a seeded million iterations against the pinned
+crate. The private Rust harness includes original Plan expressions
+from the scratch copy. JSON test construction and environment
+canonicalization belong only to the oracle. For a short development
+run after building, use bash check.sh generate 2000. The first 128
+product answers also feed a Wasm replay. The contract probe checks
+missing calls, changed successful returns and substitution of the
+unchallenged return sequence. A named-thread trace records direct
+calls in each original test. A worker without that name gives the
+test no credit.
+
+The historical sample is bound to oracle/sweep/order and original.json.
+For a changed products file run python3 -B oracle/change.py sweep products
+with TMPDIR in scratch. Review the raw TSV, run oracle/edges.py and
+oracle/late.py, and refresh oracle/changed/ from the target. The ledger
+checks signatures and replays the unchanged program. Run the separate
+joined graph with python3 -B oracle/graph.py.
+
 ## Source accounting
 
-The fourteen implementation files total 1,526 lines before vendoring.
-The Rust adapter fragments use 424 lines including the 35-line contract,
-with 147 lines of Python installation code. The separate Rust oracle and
-benchmark total 150 lines. Additional harness code includes 884 lines of
-Python, 67 lines of K protocol tests and 352 lines of JavaScript. These counts exclude
-compiler output and fixture data. No test or adapter code contributes
-to coverage.
-
-For a fresh bounded sweep, use python3 -B oracle/sweep.py from this
-directory with TMPDIR under the scratch target. Results go to
-$CARGO_TARGET_DIR/artifacts/sweep2. Inspect the unchanged-copy controls,
-all TSV files and the fingerprint before refreshing oracle/sweep.
-The default check verifies the signature and checks surviving faults
-with oracle/boundary.js and the length probe in oracle/capacity.py. Run the optional joined graph
-with python3 -B oracle/graph.py in the same environment.
+The 15 K files contain 1,917 lines before vendoring. The adapter uses
+512 Rust lines including controls and observation, plus 149 Python
+lines for installation. The oracle has 421 Rust lines, 1,171 Python
+lines, 425 JavaScript lines and 95 K lines. Counts exclude fixtures,
+vendored files, reproducers and generated bindings.

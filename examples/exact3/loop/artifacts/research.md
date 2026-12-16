@@ -275,3 +275,28 @@ failure remains in the group result. See oracle/stock-admission-retry.log.
 
 The adapted admission case also passed on its full run. A timeout
 followed by a pass does not establish any relative performance claim.
+
+## Cargo products under compiler 3214567e
+
+The parser gives each well-formed token one arena row with a shared
+LoSpan into a decoded byte loan and the index just after its subtree.
+This permits a direct jump over unrelated objects, including nested
+arrays. Lookup retains the last key, matching serde_json::Value.
+The depth stack holds 128 indices. The shared JSON reader rejects a
+128th nested container itself. Diagnostics retain its byte cursor.
+
+K decides the default member set, doctests, executable selection,
+library and integration headers, version components and crate names.
+Binary rows are sorted by name with last publication winning. K
+uses those rows twice, for the environment and for EXACT_TEST_TOOLS.
+A host retry discards unpublished bytes and repeats no process or
+file operation. The host still calls std::env::join_paths, tempfile,
+copy and Command, holds snapshot owners and applies the emitted values.
+
+Cost remains open. The two pure phases parse metadata separately to
+preserve the order of docs and toolchain effects. Arena nodes have
+four u32 fields. Two decoded loans use one byte per source byte.
+The final output grows up to the ABI limit and the adapter still
+copies strings at publication. Package lookup is linear per selected
+run and sorted binary insertion can be quadratic. No whole-plan
+timing or adoption claim follows from a line scanner benchmark.

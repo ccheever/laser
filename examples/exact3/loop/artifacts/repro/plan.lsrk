@@ -1,0 +1,3 @@
+// A cloned Plan retains the last handle on a temporary executable.
+pub record LoArtifactsSnapshots:
+	owners: Arena[u32]

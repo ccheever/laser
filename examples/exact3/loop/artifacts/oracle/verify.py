@@ -3,7 +3,7 @@ import csv, hashlib, json, os, re, subprocess
 from pathlib import Path
 
 def sources(tree):
-    snapshot=Path('vendor/base/SNAPSHOT').read_text().strip()
+    snapshot=max(p.name for p in Path('../../base/snapshot').iterdir() if p.is_dir() and p.name.isdigit())
     for f in Path('vendor/base').glob('*.lsrk'):
         assert (Path('../../base/snapshot')/snapshot/f.name).read_bytes()==f.read_bytes(),f
     print('base snapshot',snapshot,flush=True)
@@ -14,7 +14,7 @@ def sources(tree):
         assert original.read_bytes()==f.read_bytes(),f
     with open('coverage.csv') as stream:
         rows=list(csv.DictReader(stream))
-    assert len(rows)==8
+    assert len(rows)==len({r['rust_path'] for r in rows})==8
     assert all(len((tree/r['rust_path']).read_bytes().splitlines())==int(r['rust_lines']) for r in rows)
     return snapshot
 
@@ -57,17 +57,29 @@ def keep_failure(path,name):
         Path('oracle',name+'-failures.log').write_text(failure)
 
 def cached_sweep(folder):
-    from quick import files,fingerprint
-    expected=fingerprint()
-    assert (folder/'fingerprint').read_text().strip()==expected,'rerun oracle/sweep.py with this compiler and sources'
+    # Historical eight-site sweep. Bind the exact original join, driver,
+    # tests, compiler, dependencies and raw TSVs. New modules are swept
+    # independently and never counted as part of this run.
+    saved=json.loads((folder/'original.json').read_text())
+    expected=saved['signature']
+    assert expected==(folder/'fingerprint').read_text().strip()
+    files=[Path(k) for k in (folder/'order').read_text().splitlines()]
+    assert [f for f in Path('order').read_text().splitlines() if Path(f) in files]==list(map(str,files))
+    h=hashlib.sha256((saved['compiler']+'\n').encode())
+    for p in files+sorted(Path('oracle').glob('*.txt'))+sorted(Path('vendor').rglob('*.lsrk'))+list(map(Path,['order','oracle/stage.py','oracle/vectors.jsonl','oracle/quick.py','oracle/wasm.js','oracle/regression.js','oracle/sweep.py','oracle/protocol.lsrk','oracle/mutations.py'])):
+        content=folder/'order' if p==Path('order') else p
+        h.update(str(p).encode()+b'\0'+hashlib.sha256(content.read_bytes()).digest())
+    assert h.hexdigest()==expected,'stale historical sweep'
     stats={}
-    for f in files():
+    for f in files:
+        name=f.stem+'.tsv'
+        assert hashlib.sha256((folder/name).read_bytes()).hexdigest()==saved['sources'][name]
         with (folder/(f.stem+'.tsv')).open() as stream:
             rows=list(csv.DictReader(stream,delimiter='\t'))
         assert len(rows)==8 and all(r['file']==str(f) for r in rows)
         stats[f.name]=dict(seeded=len(rows),refused=sum(r['result']=='refused' for r in rows),
                            survivors=[r['line'] for r in rows if r['result']!='refused'])
-    return dict(signature=expected,command="kmutate FILE --root . --max 8 --jobs 1 --run 'python3 -B oracle/quick.py'",files=stats)
+    return dict(compiler=saved['compiler'],followup=saved['followup'],signature=expected,command="kmutate FILE --root . --max 8 --jobs 1 --run 'python3 -B oracle/quick.py'",files=stats)
 
 def signature(tree):
     from quick import fingerprint
@@ -99,6 +111,15 @@ def compare(work,tree,e,overlay):
         log=work/(kind+'.log')
         e['rung3'][kind]=summary(log)
         keep_failure(log,kind)
+    calls={}
+    for item in (work/'reached.tsv').read_text().splitlines():
+        case,entry=item.split('\t')
+        calls.setdefault(case,set()).add(entry)
+    cases=re.findall(r'^test (\S+) \.\.\. (?:ok|FAILED)$',(work/'adapted.log').read_text(),re.M)
+    seen={k:sorted(calls[k]) for k in cases if k in calls}
+    assert seen
+    e['rung3']['reached']=seen
+    e['rung3']['no_named_call']=[k for k in cases if k not in seen]
     e['rung3']['command']=' '.join(command())
     regressions=set(e['rung3']['adapted']['failed'])-set(e['rung3']['stock']['failed'])
     e['rung3']['regressions']=sorted(regressions)

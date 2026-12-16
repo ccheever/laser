@@ -1,19 +1,19 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "signature": "136b29034ced2ea1e353294749d6cb36b3a4e72c534dbba3ac9eea0494d9700b",
+  "signature": "38c827182bbb7628789b1ed4ee18ce524ec62afe3b7d4f89202f0d45fa135c7b",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "rung1": {
     "native": {
       "command": "laser build artifacts.lsrk --release --lean --json --emit-abi abi --static-lib libart.a",
-      "approved": 1332,
-      "residual": 1098
+      "approved": 1462,
+      "residual": 1255
     },
     "wasm": {
       "command": "laser build artifacts.lsrk --release --lean --json --target=wasm32 -o art.wasm",
-      "approved": 1332,
-      "residual": 1098
+      "approved": 1462,
+      "residual": 1255
     }
   },
   "rung2": {
@@ -116,6 +116,31 @@
       ]
     ],
     "watchdog_retries": 0,
+    "generated": {
+      "calls": {
+        "cache": 1000000,
+        "chain": 1000000,
+        "count": 1000000,
+        "counts": 1000000,
+        "diagnostic": 1000000,
+        "directory": 1000000,
+        "documentation": 1000000,
+        "evidence": 1000000,
+        "key": 1000000,
+        "metadata": 2000000,
+        "option": 1000000,
+        "package": 1000000,
+        "parse": 1000000,
+        "plan": 1000000,
+        "products": 1000000,
+        "relative": 1000000,
+        "steps": 1000000
+      },
+      "invalid_json": 416304,
+      "seed": 1981752218,
+      "tag_bytes": 256,
+      "valid_json": 583696
+    },
     "counterexamples": [
       "stock",
       "adapted"
@@ -125,8 +150,11 @@
   "rung3": {
     "claimed": false,
     "dependents": [],
-    "bypass_command": "ART_SKIP=$ENTRY exact_loop_tests artifact_binding_contract",
+    "bypass_command": "ART_MODE=skip,challenge,replace ART_ENTRY=$ENTRY exact_loop_tests artifact_binding_contract --nocapture",
     "bypasses_rejected": [
+      "lo_artifacts_metadata",
+      "lo_artifacts_products",
+      "lo_artifacts_diagnostic",
       "lo_artifacts_count",
       "lo_artifacts_relative",
       "lo_artifacts_directory",
@@ -149,11 +177,16 @@
       "lo_artifacts_plan",
       "lo_artifacts_private_targets"
     ],
+    "return_controls": {
+      "entries": 24,
+      "skips": 24,
+      "changed_returns": 24,
+      "blind_substitutions": 24
+    },
     "stock": {
-      "passed": 48,
+      "passed": 49,
       "failed": [
         "hourly::artifact_tests::artifacts_keep_filters_cwd_environment_bins_and_no_shared_cargo",
-        "hourly::artifact_tests::undeclared_builds_run_with_private_ownership_and_keep_their_verdict",
         "units::table_checks::tool_paths::unit_commands_open_only_declared_tool_paths"
       ]
     },
@@ -164,10 +197,484 @@
         "units::table_checks::tool_paths::unit_commands_open_only_declared_tool_paths"
       ]
     },
+    "reached": {
+      "hourly::artifact_tests::artifacts_keep_filters_cwd_environment_bins_and_no_shared_cargo": [
+        "lo_artifacts_key",
+        "lo_artifacts_option",
+        "lo_artifacts_parse",
+        "lo_artifacts_policy",
+        "lo_artifacts_steps"
+      ],
+      "hourly::artifact_tests::binary_and_integration_only_packages_keep_their_test_verdict": [
+        "lo_artifacts_key",
+        "lo_artifacts_option",
+        "lo_artifacts_parse",
+        "lo_artifacts_policy",
+        "lo_artifacts_steps"
+      ],
+      "hourly::artifact_tests::blocking_doctest_rows_keep_their_passing_evidence": [
+        "lo_artifacts_key",
+        "lo_artifacts_option",
+        "lo_artifacts_parse",
+        "lo_artifacts_policy",
+        "lo_artifacts_steps"
+      ],
+      "hourly::artifact_tests::build_preparation_precedes_artifact_execution_and_keeps_failures": [
+        "lo_artifacts_key",
+        "lo_artifacts_option",
+        "lo_artifacts_parse",
+        "lo_artifacts_policy",
+        "lo_artifacts_steps"
+      ],
+      "hourly::artifact_tests::declared_relinker_excludes_its_readers_and_missing_ownership_falls_back": [
+        "lo_artifacts_key",
+        "lo_artifacts_option",
+        "lo_artifacts_parse",
+        "lo_artifacts_policy",
+        "lo_artifacts_steps"
+      ],
+      "hourly::artifact_tests::dispatcher_law_counts_a_single_case": [
+        "lo_artifacts_key",
+        "lo_artifacts_option",
+        "lo_artifacts_parse",
+        "lo_artifacts_policy",
+        "lo_artifacts_steps"
+      ],
+      "hourly::artifact_tests::dispatcher_law_counts_commands_and_artifacts_at_eightfold_sizes": [
+        "lo_artifacts_key",
+        "lo_artifacts_option",
+        "lo_artifacts_parse",
+        "lo_artifacts_policy",
+        "lo_artifacts_steps"
+      ],
+      "hourly::artifact_tests::doctest_failures_and_declared_clippy_flags_are_not_lost": [
+        "lo_artifacts_key",
+        "lo_artifacts_option",
+        "lo_artifacts_parse",
+        "lo_artifacts_policy",
+        "lo_artifacts_steps"
+      ],
+      "hourly::artifact_tests::dynamic_library_products_keep_shared_directory_ownership": [
+        "lo_artifacts_key",
+        "lo_artifacts_option",
+        "lo_artifacts_parse",
+        "lo_artifacts_policy",
+        "lo_artifacts_steps"
+      ],
+      "hourly::artifact_tests::preparations_stay_with_the_generated_input_they_check": [
+        "lo_artifacts_key",
+        "lo_artifacts_parse",
+        "lo_artifacts_plan",
+        "lo_artifacts_policy"
+      ],
+      "hourly::artifact_tests::processor_budgets_require_quiet_readings_on_the_calibrated_class": [
+        "lo_artifacts_count",
+        "lo_artifacts_evidence",
+        "lo_artifacts_key",
+        "lo_artifacts_option",
+        "lo_artifacts_parse",
+        "lo_artifacts_policy",
+        "lo_artifacts_steps"
+      ],
+      "hourly::artifact_tests::undeclared_builds_run_with_private_ownership_and_keep_their_verdict": [
+        "lo_artifacts_key",
+        "lo_artifacts_option",
+        "lo_artifacts_parse",
+        "lo_artifacts_policy",
+        "lo_artifacts_steps"
+      ],
+      "hourly::artifacts::evidence_tests::a_printed_failed_summary_and_count_line_stay_in_their_harness": [
+        "lo_artifacts_evidence",
+        "lo_artifacts_refusal"
+      ],
+      "hourly::artifacts::evidence_tests::bun_counts_only_its_own_pass_lines": [
+        "lo_artifacts_evidence",
+        "lo_artifacts_refusal"
+      ],
+      "hourly::artifacts::evidence_tests::custom_path_binaries_and_examples_are_read_from_cargo_metadata": [
+        "lo_artifacts_evidence",
+        "lo_artifacts_refusal"
+      ],
+      "hourly::artifacts::evidence_tests::each_bun_invocation_is_judged_by_its_last_summary": [
+        "lo_artifacts_chain",
+        "lo_artifacts_evidence",
+        "lo_artifacts_refusal"
+      ],
+      "hourly::artifacts::evidence_tests::every_substring_filter_needs_its_own_passing_test": [
+        "lo_artifacts_evidence",
+        "lo_artifacts_refusal"
+      ],
+      "hourly::artifacts::evidence_tests::inline_harness_names_select_their_own_summary": [
+        "lo_artifacts_evidence",
+        "lo_artifacts_refusal"
+      ],
+      "hourly::artifacts::evidence_tests::named_harnesses_need_a_pass_without_a_filter": [
+        "lo_artifacts_evidence",
+        "lo_artifacts_refusal"
+      ],
+      "hourly::artifacts::evidence_tests::only_explicitly_named_harnesses_need_their_own_pass": [
+        "lo_artifacts_evidence",
+        "lo_artifacts_refusal"
+      ],
+      "hourly::artifacts::evidence_tests::printed_output_cannot_stand_for_libtest_or_bun_summaries": [
+        "lo_artifacts_evidence",
+        "lo_artifacts_refusal"
+      ],
+      "hourly::artifacts::evidence_tests::shell_wrapped_cargo_tests_need_the_evidence_a_bare_one_does": [
+        "lo_artifacts_evidence",
+        "lo_artifacts_refusal",
+        "lo_artifacts_steps"
+      ],
+      "hourly::artifacts::evidence_tests::skip_ignored_and_inline_harness_checks_need_a_pass": [
+        "lo_artifacts_evidence",
+        "lo_artifacts_refusal"
+      ],
+      "hourly::artifacts::workspace_tests::workspace_plans_admit_only_plain_tests": [
+        "lo_artifacts_identify",
+        "lo_artifacts_key",
+        "lo_artifacts_option",
+        "lo_artifacts_parse",
+        "lo_artifacts_policy",
+        "lo_artifacts_step",
+        "lo_artifacts_steps"
+      ],
+      "hourly::artifacts::workspace_tests::workspace_plans_build_once_and_run_from_workspace_targets": [
+        "lo_artifacts_directory",
+        "lo_artifacts_identify",
+        "lo_artifacts_key",
+        "lo_artifacts_option",
+        "lo_artifacts_parse",
+        "lo_artifacts_policy",
+        "lo_artifacts_private_targets",
+        "lo_artifacts_step",
+        "lo_artifacts_steps"
+      ],
+      "hourly::artifacts::workspace_tests::workspace_plans_keep_one_target_across_shell_preparation_and_check": [
+        "lo_artifacts_identify",
+        "lo_artifacts_key",
+        "lo_artifacts_option",
+        "lo_artifacts_parse",
+        "lo_artifacts_plan",
+        "lo_artifacts_policy",
+        "lo_artifacts_step",
+        "lo_artifacts_steps"
+      ],
+      "hourly::artifacts::workspace_tests::workspace_plans_load_standalone_declarations": [
+        "lo_artifacts_key",
+        "lo_artifacts_option",
+        "lo_artifacts_parse",
+        "lo_artifacts_policy",
+        "lo_artifacts_steps"
+      ],
+      "hourly::artifacts::workspace_tests::workspace_plans_refuse_nonliteral_untracked_and_opaque_commands": [
+        "lo_artifacts_identify",
+        "lo_artifacts_key",
+        "lo_artifacts_option",
+        "lo_artifacts_parse",
+        "lo_artifacts_policy",
+        "lo_artifacts_step",
+        "lo_artifacts_steps"
+      ],
+      "hourly::artifacts::workspace_tests::workspace_plans_refuse_preparation_in_a_different_workspace": [
+        "lo_artifacts_identify",
+        "lo_artifacts_key",
+        "lo_artifacts_option",
+        "lo_artifacts_parse",
+        "lo_artifacts_plan",
+        "lo_artifacts_policy",
+        "lo_artifacts_step",
+        "lo_artifacts_steps"
+      ],
+      "hourly::artifacts::workspace_tests::workspace_plans_report_a_broken_tracked_manifest": [
+        "lo_artifacts_parse",
+        "lo_artifacts_step"
+      ],
+      "hourly::artifacts::workspace_tests::workspace_shell_preparation_preserves_a_declared_cargo_target": [
+        "lo_artifacts_key",
+        "lo_artifacts_option",
+        "lo_artifacts_parse",
+        "lo_artifacts_plan",
+        "lo_artifacts_policy",
+        "lo_artifacts_steps"
+      ],
+      "hourly::regressions_tests::cargo_admission::admitted_device_wrapper_is_the_wrapper_cargo_runs": [
+        "lo_artifacts_cache",
+        "lo_artifacts_directory",
+        "lo_artifacts_identify",
+        "lo_artifacts_key",
+        "lo_artifacts_option",
+        "lo_artifacts_parse",
+        "lo_artifacts_plan",
+        "lo_artifacts_policy",
+        "lo_artifacts_relative",
+        "lo_artifacts_script",
+        "lo_artifacts_step",
+        "lo_artifacts_steps"
+      ],
+      "hourly::regressions_tests::cargo_admission::an_inherited_target_directory_holds_shared_device_snapshots": [
+        "lo_artifacts_cache",
+        "lo_artifacts_directory",
+        "lo_artifacts_identify",
+        "lo_artifacts_key",
+        "lo_artifacts_option",
+        "lo_artifacts_parse",
+        "lo_artifacts_plan",
+        "lo_artifacts_policy",
+        "lo_artifacts_relative",
+        "lo_artifacts_script",
+        "lo_artifacts_step",
+        "lo_artifacts_steps"
+      ],
+      "hourly::regressions_tests::cargo_admission::cargo_output_selectors_used_by_hourly_rows_are_admitted": [
+        "lo_artifacts_cache",
+        "lo_artifacts_directory",
+        "lo_artifacts_identify",
+        "lo_artifacts_key",
+        "lo_artifacts_option",
+        "lo_artifacts_parse",
+        "lo_artifacts_plan",
+        "lo_artifacts_policy",
+        "lo_artifacts_relative",
+        "lo_artifacts_script",
+        "lo_artifacts_step",
+        "lo_artifacts_steps"
+      ],
+      "hourly::regressions_tests::cargo_admission::catalogue_release_config_follows_an_isolated_checkout_with_its_own_target": [
+        "lo_artifacts_script",
+        "lo_artifacts_step"
+      ],
+      "hourly::regressions_tests::cargo_admission::device_wrapper_refusals_name_their_cause": [
+        "lo_artifacts_cache",
+        "lo_artifacts_directory",
+        "lo_artifacts_identify",
+        "lo_artifacts_key",
+        "lo_artifacts_option",
+        "lo_artifacts_parse",
+        "lo_artifacts_plan",
+        "lo_artifacts_policy",
+        "lo_artifacts_relative",
+        "lo_artifacts_script",
+        "lo_artifacts_step",
+        "lo_artifacts_steps"
+      ],
+      "hourly::regressions_tests::cargo_admission::isolated_checkout_requires_its_own_wrapper_snapshot": [
+        "lo_artifacts_script",
+        "lo_artifacts_step"
+      ],
+      "hourly::regressions_tests::cargo_admission::the_account_origin_row_builds_its_archive_with_the_device_recipe": [
+        "lo_artifacts_cache",
+        "lo_artifacts_directory",
+        "lo_artifacts_identify",
+        "lo_artifacts_key",
+        "lo_artifacts_option",
+        "lo_artifacts_parse",
+        "lo_artifacts_plan",
+        "lo_artifacts_policy",
+        "lo_artifacts_relative",
+        "lo_artifacts_script",
+        "lo_artifacts_step",
+        "lo_artifacts_steps"
+      ],
+      "hourly::regressions_tests::cargo_admission::the_account_simulator_row_builds_its_archive_with_the_device_recipe": [
+        "lo_artifacts_cache",
+        "lo_artifacts_directory",
+        "lo_artifacts_identify",
+        "lo_artifacts_key",
+        "lo_artifacts_option",
+        "lo_artifacts_parse",
+        "lo_artifacts_plan",
+        "lo_artifacts_policy",
+        "lo_artifacts_relative",
+        "lo_artifacts_script",
+        "lo_artifacts_step",
+        "lo_artifacts_steps"
+      ],
+      "hourly::regressions_tests::cargo_admission::the_sign_in_row_builds_its_archive_with_the_device_recipe": [
+        "lo_artifacts_cache",
+        "lo_artifacts_directory",
+        "lo_artifacts_identify",
+        "lo_artifacts_key",
+        "lo_artifacts_option",
+        "lo_artifacts_parse",
+        "lo_artifacts_plan",
+        "lo_artifacts_policy",
+        "lo_artifacts_relative",
+        "lo_artifacts_script",
+        "lo_artifacts_step",
+        "lo_artifacts_steps"
+      ],
+      "hourly::regressions_tests::cargo_admission::verifier_can_build_the_carrier_for_an_app_outside_the_checkout": [
+        "lo_artifacts_cache",
+        "lo_artifacts_directory",
+        "lo_artifacts_identify",
+        "lo_artifacts_key",
+        "lo_artifacts_option",
+        "lo_artifacts_parse",
+        "lo_artifacts_plan",
+        "lo_artifacts_policy",
+        "lo_artifacts_relative",
+        "lo_artifacts_script",
+        "lo_artifacts_step",
+        "lo_artifacts_steps"
+      ],
+      "units::table_checks::tool_paths::fixed_lookup_in_another_package_selects_the_hourly_audit": [
+        "lo_artifacts_identify",
+        "lo_artifacts_key",
+        "lo_artifacts_option",
+        "lo_artifacts_parse",
+        "lo_artifacts_plan",
+        "lo_artifacts_policy",
+        "lo_artifacts_relative",
+        "lo_artifacts_step",
+        "lo_artifacts_steps"
+      ],
+      "units::table_checks::tool_paths::tool_path_audit_refuses_an_extra_lookup_in_an_excepted_file": [
+        "lo_artifacts_option",
+        "lo_artifacts_steps"
+      ],
+      "units::table_checks::tool_paths::tool_path_audit_refuses_every_profile_seed_through_the_inventory": [
+        "lo_artifacts_key",
+        "lo_artifacts_option",
+        "lo_artifacts_parse",
+        "lo_artifacts_policy",
+        "lo_artifacts_steps"
+      ],
+      "units::table_checks::tool_paths::tool_path_audit_refuses_exception_growth_before_main_has_the_table": [
+        "lo_artifacts_option",
+        "lo_artifacts_steps"
+      ],
+      "units::table_checks::tool_paths::unit_commands_open_only_declared_tool_paths": [
+        "lo_artifacts_identify",
+        "lo_artifacts_key",
+        "lo_artifacts_option",
+        "lo_artifacts_parse",
+        "lo_artifacts_plan",
+        "lo_artifacts_policy",
+        "lo_artifacts_relative",
+        "lo_artifacts_step",
+        "lo_artifacts_steps"
+      ]
+    },
+    "no_named_call": [
+      "hourly::artifact_tests::artifacts_restore_toolchain_selection_without_parent_rustup",
+      "hourly::artifact_tests::worker_and_test_thread_settings_reach_the_real_record",
+      "units::table_checks::tool_paths::a_published_document_and_a_mode_label_are_no_build_products",
+      "units::table_checks::tool_paths::fixed_tool_audit_accepts_cargo_artifact_paths",
+      "units::table_checks::tool_paths::writing_fixture_names_does_not_open_build_products"
+    ],
     "command": "cargo test --offline --locked -p exact-loop --lib -- hourly::artifacts:: hourly::artifact_tests:: ::cargo_admission:: ::tool_paths:: --include-ignored --test-threads=1",
     "regressions": []
   },
   "sweep": {
+    "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+    "followup": {
+      "equivalent": [
+        [
+          "guard.lsrk",
+          "49",
+          "n==LO_ARTIFACTS_NONE",
+          "false"
+        ],
+        [
+          "guard.lsrk",
+          "55",
+          "n==LO_ARTIFACTS_NONE",
+          "false"
+        ]
+      ],
+      "nonprogress": [
+        [
+          "count.lsrk",
+          70,
+          "start<log.len"
+        ],
+        [
+          "evidence.lsrk",
+          10,
+          "i<log.len"
+        ],
+        [
+          "workspaces.lsrk",
+          16,
+          "i<text.len"
+        ]
+      ],
+      "refused": [
+        [
+          "lifetime.lsrk",
+          76,
+          "pos<log.len",
+          "true",
+          1
+        ],
+        [
+          "workspaces.lsrk",
+          39,
+          "path.len>0xffffffff-25",
+          "false",
+          1
+        ]
+      ],
+      "script_sha256": "b59e19e1882f4452ebfc07e8751637729ab03db382756ff9b4ded8461e7e087e",
+      "slow_rechecked": [
+        [
+          "chain.lsrk",
+          12,
+          ">",
+          ">=",
+          1
+        ],
+        [
+          "chain.lsrk",
+          65,
+          "==",
+          "!=",
+          1
+        ],
+        [
+          "evidence.lsrk",
+          19,
+          "!=",
+          "==",
+          1
+        ],
+        [
+          "evidence.lsrk",
+          28,
+          "n!=LO_ARTIFACTS_NONE",
+          "false",
+          1
+        ],
+        [
+          "evidence.lsrk",
+          63,
+          "or",
+          "and",
+          1
+        ],
+        [
+          "evidence.lsrk",
+          72,
+          "not",
+          "(removed)",
+          1
+        ],
+        [
+          "evidence.lsrk",
+          75,
+          "==",
+          "!=",
+          1
+        ],
+        [
+          "runs.lsrk",
+          154,
+          "false",
+          "true",
+          1
+        ]
+      ]
+    },
     "signature": "0fc319509ed19cc8689cf51015ab1e977eb3902827725b7dd4a3f948cc146de5",
     "command": "kmutate FILE --root . --max 8 --jobs 1 --run 'python3 -B oracle/quick.py'",
     "files": {
@@ -249,119 +756,40 @@
         "survivors": []
       }
     },
-    "followup": {
-      "slow_rechecked": [
-        [
-          "chain.lsrk",
-          12,
-          ">",
-          ">=",
-          1
-        ],
-        [
-          "chain.lsrk",
-          65,
-          "==",
-          "!=",
-          1
-        ],
-        [
-          "evidence.lsrk",
-          19,
-          "!=",
-          "==",
-          1
-        ],
-        [
-          "evidence.lsrk",
-          28,
-          "n!=LO_ARTIFACTS_NONE",
-          "false",
-          1
-        ],
-        [
-          "evidence.lsrk",
-          63,
-          "or",
-          "and",
-          1
-        ],
-        [
-          "evidence.lsrk",
-          72,
-          "not",
-          "(removed)",
-          1
-        ],
-        [
-          "evidence.lsrk",
-          75,
-          "==",
-          "!=",
-          1
-        ],
-        [
-          "runs.lsrk",
-          154,
-          "false",
-          "true",
-          1
-        ]
-      ],
-      "nonprogress": [
-        [
-          "count.lsrk",
-          70,
-          "start<log.len"
-        ],
-        [
-          "evidence.lsrk",
-          10,
-          "i<log.len"
-        ],
-        [
-          "workspaces.lsrk",
-          16,
-          "i<text.len"
-        ]
-      ],
-      "equivalent": [
-        [
-          "guard.lsrk",
-          "49",
-          "n==LO_ARTIFACTS_NONE",
-          "false"
-        ],
-        [
-          "guard.lsrk",
-          "55",
-          "n==LO_ARTIFACTS_NONE",
-          "false"
-        ]
-      ],
-      "script_sha256": "b59e19e1882f4452ebfc07e8751637729ab03db382756ff9b4ded8461e7e087e",
-      "refused": [
-        [
-          "lifetime.lsrk",
-          76,
-          "pos<log.len",
-          "true",
-          1
-        ],
-        [
-          "workspaces.lsrk",
-          39,
-          "path.len>0xffffffff-25",
-          "false",
-          1
-        ]
-      ]
-    },
     "totals": {
       "seeded": 112,
       "nonprogress": 3,
       "equivalent": 2,
       "refused": 107
+    }
+  },
+  "new_sweeps": {
+    "products": {
+      "seeded": 40,
+      "initial_survivors": 13,
+      "refused": 39,
+      "equivalent": [
+        [
+          324,
+          "<",
+          "<="
+        ]
+      ],
+      "command": [
+        "kmutate",
+        "products.lsrk",
+        "--root",
+        ".",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--fast",
+        "python3 -B oracle/change.py fast products",
+        "--run",
+        "python3 -B oracle/change.py extended products"
+      ],
+      "pin": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666"
     }
   },
   "passed": true
