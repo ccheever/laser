@@ -18,7 +18,9 @@ def wake(work, rust, oracle, laser, compile_rs, run, record, lit):
     for f in (oracle.parent/'vendor/base').glob('*.lsrk'):
         shutil.copy(f,directory)
     src='from "shared.lsrk" import CliStoreRow\nfrom "number.lsrk" import base_display\n'
-    for module in ('quote','layouts','tests_json'):
+    src+='from "text.lsrk" import base_scalar, base_validate\n'
+    src+=(oracle/'vendor/loader/unicode.lsrk').read_text()+'\n'
+    for module in ('quote','layouts','debug_layouts','debug','tests_json'):
         src+=(oracle/'vendor/projection'/(module+'.lsrk')).read_text()+'\n'
     test='\npub fn test_cli_profiles_wake_json() -> bool:\n\tfacets fuel\n'
     for key,width,values in [('edges',32,edges),('rows',32,rows),('cells',64,cells)]:
