@@ -358,3 +358,32 @@ CSS byte strings for ASCII, an accented character and supplementary
 characters. The separate regression run confirms the two repaired
 cases on all three arms. Refresh still requires a transaction context.
 The general evaluator and layout interfaces remain open.
+
+### Mutation reruns and extra Wasm checks
+
+I retained the recorded results for 14 unchanged implementation files
+at 335a4d45 and reran the five affected files at 3214567e. The three
+complete files together account for 173 faults, of which 171 were
+refused. The partial files account for 228 samples. Scope, page, the
+expression reader and the new plan inputs have 42 samples each. The
+remaining twelve have five each. The combined ledger records 392
+refusals, nine equivalents and no timeouts. The manual hook change is
+listed separately and excluded from the count.
+
+The new scope and page checks caught all three audit mutations and
+all 84 sampled changes. For the plan, the only survivor accepts a
+zero-length handler expansion. The shared helper always writes the
+body before any arguments, so its shortest success has one word.
+
+Ten expression changes survived the first sample. The rerun rejected
+eight more with checks for exact buffer use, unequal arm locals, an
+untagged derive, helper and scalar bits, and packed output including
+a folded value. The two remaining changes affect zero-length results
+from writers that always emit a number or a disposition tag on success.
+The mutation build includes a private copy and packing test in
+oracle/reader_probe.lsrk. The joined program independently compares
+the resulting paint output against Rust.
+
+The supplementary ./check.sh wasm run used both full-check binaries
+with the extended tests. It passed 2,739 standalone and 3,277 joined
+calls. The artifact and probe hashes are in oracle/wasm-replay.json.
