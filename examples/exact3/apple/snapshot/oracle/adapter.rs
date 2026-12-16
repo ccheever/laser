@@ -71,14 +71,6 @@ impl Pixels {
         out
     }
 }
-impl Held {
-    pub(super) fn probes(&self, node:u32, offsets:&[u32], clip:&[u32]) -> Vec<u32> {
-        let mut xy=vec![0;82];
-        let len=k::apple_snapshot_observe(&self.shot.rows,&self.shot.geom,offsets,node,clip,&mut xy).unwrap();
-        xy.truncate(len as usize);
-        xy
-    }
-}
 fn uikit_presentation(r:&Revision) -> Result<(), String> {
     let desktop=cfg!(exact_host_appkit);
     let (_,rects,roles,_)=columns(r);

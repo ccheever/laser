@@ -24,7 +24,7 @@ The table gives the interface plan. The ledger records the tested subset.
 | node_table_mask, title, admits_canvas | mask, title, admits_canvas | Catalogue supplies eligibility, title borrows scene bytes |
 | scroll_extent | extent | Reader lends path scratch and receives f32 words |
 | visit_reorders | next, visit_reorders, visit, finish | One pending request per synchronous row and full string loan |
-| observe | offsets, observe, paint, hit, document, publish | Observer owns scratch until complete JSON fits the output loan |
+| observe | view, offsets, observe, paint, hit, document, publish | Observer owns scratch until complete JSON fits the output loan |
 
 ## What runs in K
 
@@ -41,10 +41,11 @@ copies the emitted row and payload, and issues operation 310. Its ticket
 selects the next row after completion. The caller returns a matching
 completion before advancing. Failure also consumes the matching ticket.
 
-Observation parses offsets with base 007, produces ordered frame and clip
-probes, stably sorts siblings by paint rank, resolves hits, filters
-accessibility, and builds the document in
-a K byte arena before copying it. A short destination stays unchanged.
+Observation matches the AppleHeld scene handle, roots and revision
+identity against the typed header. It derives a separate preorder without
+changing either cache. K parses offsets with base 007, stably sorts
+siblings by paint rank, filters accessibility and streams each frame
+and clip probe and hit directly into a byte arena before copying it. A short destination stays unchanged.
 The adapter lends the generated Sides JSON as one field.
 
 ## Remaining Rust
@@ -95,11 +96,11 @@ None of these lines count toward Rust coverage.
 
 | Files under oracle | Lines | Purpose |
 |---|---:|---|
-| adapter.rs, adapter/held.rs, adapter/document.rs, observe_inputs.rs, points.rs, projection.rs | 228 | ABI, staging, projection and typed side loans |
+| adapter.rs, adapter/held.rs, adapter/document.rs, adapter/visit.rs, observe_inputs.rs, projection.rs | 239 | ABI, staging, projection and typed side loans |
 | vectors.rs, document.rs, native.rs, offsets.rs, bench.rs | 377 | Harvest, native probe, offset differential and timing |
-| overlay.py | 101 | Install the adapter in scratch only |
-| Other Python scripts | 649 | Stage sources, derive cases, run suites and seed faults |
-| private.lsrk | 232 | Check private state, invalid loans and resource limits |
+| overlay.py | 81 | Install the adapter in scratch only |
+| Other Python scripts | 701 | Stage sources, derive cases, run suites and seed faults |
+| private.lsrk | 280 | Check private state, invalid loans and resource limits |
 
 [Default evidence](evidence.json) includes both pin identities, the Lean
 counts, compared Cargo outcomes, native and Wasm counts and focused

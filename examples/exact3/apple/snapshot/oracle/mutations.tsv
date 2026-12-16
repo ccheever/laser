@@ -11,18 +11,18 @@ admission.lsrk	28	1	==	!=	refused	8	if role: return value==17 or value==69 or (a
 admission.lsrk	28	1	or	and	refused	8	if role: return value==17 or value==69 or (admission and value==59)
 admission.lsrk	37	1	!=	==	refused	6	if (rects.len%5)!=0 or (roles.len%2)!=0: return 1
 admission.lsrk	44	1	not apple_snapshot_profile(role: true, raw: roles[2*i+1], canvas_kind:, desktop:, canvas:, native:, admission:)	false	refused	7	if not apple_snapshot_profile(role: true, raw: roles[2*i+1], canvas_kind:, desktop:, canvas:, native:, admission:):
-document.lsrk	30	1	or	and	refused	5	if c==34 or c==92 or c<32:
-document.lsrk	48	1	not	(removed)	refused	5	if not apple_snapshot_bytes(edit data:, value: b"{\"base\":"): return false
-document.lsrk	54	1	false	true	refused	5	if not apple_snapshot_bytes(edit data:, value: b",\"roots\":"): return false
-document.lsrk	68	1	false	true	refused	6	if not apple_snapshot_bytes(edit data:, value: b"{\"children_count\":"): return false
-document.lsrk	76	1	not apple_snapshot_bytes(edit data:, value: b",\"height\":")	true	refused	5	if not apple_snapshot_bytes(edit data:, value: b",\"height\":"): return false
-document.lsrk	78	1	false	true	refused	5	if not apple_snapshot_bytes(edit data:, value: b",\"kind\":"): return false
-document.lsrk	137	1	not data.push(44) or not apple_snapshot_real(edit data:, bits: f32_to_bits(y))	false	refused	6	if not data.push(44) or not apple_snapshot_real(edit data:, bits: f32_to_bits(y)): return false
-document.lsrk	145	1	false	true	refused	4	if not apple_snapshot_bytes(edit data:, value: b",\"name\":"): return false
-document.lsrk	164	1	true	false	refused	4	return true
-document.lsrk	182	1	not apple_snapshot_real(edit data:, bits: as_u32(points[3*i]))	false	refused	6	if not apple_snapshot_real(edit data:, bits: as_u32(points[3*i])): return -1
-document.lsrk	193	1	not	(removed)	refused	6	if not apple_snapshot_bytes(edit data:, value: sides): return -1
-document.lsrk	194	1	not data.push(125)	true	refused	4	if not data.push(125): return -1
+document.lsrk	33	1	not	(removed)	refused	6	if not data.push(tmp[j]): return false
+document.lsrk	52	1	not	(removed)	refused	5	if not apple_snapshot_bytes(edit data:, value: b",\"revision\":"): return false
+document.lsrk	79	1	not apple_snapshot_number(edit data:, n: as_u64(info[j]))	true	refused	4	if not apple_snapshot_number(edit data:, n: as_u64(info[j])): return false
+document.lsrk	124	1	labels	false	refused	4	if labels:
+document.lsrk	137	1	not	(removed)	refused	5	if not data.push(44) or not apple_snapshot_real(edit data:, bits: f32_to_bits(y)): return false
+document.lsrk	139	1	not	(removed)	refused	4	if not data.push(44) or not apple_snapshot_real(edit data:, bits: geom[g+3]): return false
+document.lsrk	144	1	not apple_snapshot_bytes(edit data:, value: b"false")	true	refused	6	if not apple_snapshot_bytes(edit data:, value: b"false"): return false
+document.lsrk	149	1	not labels	false	refused	4	if not labels:
+document.lsrk	192	1	or	and	refused	7	if n!=order.len or n!=paint.len or n>inputs.len/10: return false
+document.lsrk	209	1	id_at < -1	false	refused	6	if id_at < -1: return false
+document.lsrk	227	1	or	and	refused	5	if header.len!=8 or order.len>info.len/11 or order.len!=rows[5] or order.len>visible.len or order.len>geom.len/5: return -1
+document.lsrk	231	1	not	(removed)	refused	5	if not apple_snapshot_bytes(edit data:, value: b"],\"header\":"): return -1
 forest.lsrk	11	1	<	<=	refused	7	if wire.len<56 or wire.read_u32_le(40)!=rects.len/5 or (rects.len%5)!=0: return 7
 forest.lsrk	12	1	>	>=	refused	7	if held.len<8 or held[5]>prior.len/5: return 25
 forest.lsrk	17	1	n>geom.len/5	false	refused	6	if n>geom.len/5: return 25

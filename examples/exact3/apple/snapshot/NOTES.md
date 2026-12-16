@@ -18,3 +18,11 @@ invalidation epoch for typed rows, UTF-8 text, entries, name and error.
 Please provide accessors that keep those spans live until the next apply
 or release, with the name span also expiring on the next name request.
 The native callback must still cross the C ABI in the host.
+
+For observation.rs, please expose read-only row and string spans in a
+given held scene for Text, resolved name, role, tier, Effect, ClipRect,
+Slop and PaintOrder, plus a typed enumeration of every enabled Sides
+table with its serialized field names and value layouts. The current
+held handle lets K check identity and compute both orders. It has no
+path to enumerate these generated tables or to encode their contents
+independently of the original scene. No shared declarations were copied.

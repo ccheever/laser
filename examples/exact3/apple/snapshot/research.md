@@ -56,7 +56,7 @@ labels and text. A two-node vector compares the complete document bytes
 with a quoted Unicode label, newline, hidden text, node zero and fractional
 coordinates. A short output leaves the entire caller buffer untouched.
 A length query still builds the document. Peak storage includes the
-temporary byte arena, field spans and point triples as well as the output.
+temporary byte arena, field spans and a fixed probe buffer as well as the output.
 
 The Rust adapter supplies typed side values, name, role, tier, native
 effect eligibility and a serialized Sides field. The local K admission
@@ -86,7 +86,8 @@ open. Focused test sets overlap the full suites.
 
 The seed-1 sample ran kmutate on each of 13 implementation files, at
 most 12 faults per file. The row helper had five. The final per-file
-results reject 148 of 149 with no timeouts. A valid n-node forest has
+results reject 147 of 149 with no timeouts. The two equivalent
+changes are explained here and in the shared snapshot section. A valid n-node forest has
 at most n-1 children at any node. The child search breaks on the first
 missing child before rank n, so allowing rank n is equivalent. See
 [the exception](mutation-survivors.tsv) and [raw trials](oracle/mutations.tsv).
@@ -124,17 +125,17 @@ scene construction, process RSS and adapter storage. See [samples](oracle/bench.
 
 ## Recorded run
 
-The release build verified 1,023 sites and left 1,039 residual checks.
+The release build verified 1,056 sites and left 1,059 residual checks.
 The 253 stock records comprise 202 admission decisions, 36 scene turns,
 seven point sequences, six foreign rows, one document and one stacking
 case. Replay groups consecutive turns into one test. The 255 tests,
 including private probes, passed on native O3, ASan/UBSan, Pilot and
 Wasm. All 17 focused changes were rejected. The separate native profile
 passed 11 session cases and the image ABI case in both builds. Disabling
-any of its eight selected calls caused an exit or changed a returned
-value. In the default profile, suppressing the two cache operations
-changed only the call trace. Those two controls show execution, while
-the private ready-bit probes check the state transitions directly.
+any of its nine selected calls caused an exit or changed a returned
+value. The initial cache controls changed only the call trace.
+Combining lookup, fill and length publication in one K list operation
+made both the skipped call and a substituted length observable.
 
 ## Shared snapshot interfaces
 
@@ -165,3 +166,24 @@ and handoff rejected 34 of 36. In addition to the bounded child search,
 a title comparison was equivalent. The first pass requests an order on
 a tie and ignores the provisional ID. Two different active IDs in the
 complete second pass always have distinct positions.
+
+## Read-only observation
+
+The observer now checks the current AppleHeld scene, root count and the
+revision fields of the retained rows against the supplied header before
+walking a private order. The read loan uses the lead's shared revision
+registry. It is released on a mismatch as well as on success. The view
+leaves both cached lists untouched. K uses one 82-word coordinate buffer
+per scene, iterating it for each node and writing each hit directly into
+the document. This removes the Rust point vector and its per-node probe
+allocation. The Rust projection still supplies the generated side field
+and each resolved label, role, tier and native effect flag.
+
+The first new sample exposed missing one-short column checks, an early
+path guard that masked hit failure, and missing allocation tests for
+the first coordinate and delimiter. The short path now reaches the
+existing hit refusal, which the writer propagates without publishing
+bytes. The read also checks that the revision registry is empty after
+release. The final document sweep rejected all 12 changes. Only the four
+edited K files were resampled. The other nine retain their previous
+per-file results.

@@ -1,6 +1,9 @@
     let scene=&held.scene;
-    let tables=scene.tables();
-    let ids:Vec<_>=tables.items.iter().map(|i| i.node.node).collect();
+    let h=&scene.header;
+    let header=[h.session,h.revision,h.base,h.tables,h.schema.into(),h.generation.into(),h.whole.into(),h.roots.into()];
+    let mut ids=vec![0;held.shot.rows[5] as usize];
+    assert!(snapshot::k::apple_snapshot_view(&held.state.get(),held.shot.rows.as_ptr() as u64,
+        &header,&held.shot.rows,&mut ids).unwrap());
     let mut offsets=vec![0;ids.len()*3];
     assert_eq!(snapshot::k::apple_snapshot_offsets(slice::from_raw_parts(bytes,len),&ids,&mut offsets).unwrap(),0,"fixture offsets");
     let ranks:Vec<_>=held.shot.rows[8..].chunks_exact(8).map(|row|
@@ -9,7 +12,7 @@
     assert!(snapshot::k::apple_snapshot_paint(&held.shot.rows,&ranks,
         &mut vec![0;held.shot.rows.len()],&mut paint).unwrap());
     let mut path=vec![0;ids.len()];
-    let sides:Vec<_>=held.shot.rows[8..].chunks_exact(8).flat_map(|row| {
+    let inputs:Vec<_>=held.shot.rows[8..].chunks_exact(8).flat_map(|row| {
         let id=row[0];
         let c=scene.row::<exact_scene::ClipRect>(id);
         let clip=c.map(|v|v.0).unwrap_or_default();
