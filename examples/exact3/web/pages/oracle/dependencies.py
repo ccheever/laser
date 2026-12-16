@@ -3,7 +3,7 @@ import os
 
 def route(work, run):
     # Same private join as exact-route, using the current base snapshot.
-    text=Path("vendor/base/006/text.lsrk").read_text()
+    text=Path("vendor/base/007/text.lsrk").read_text()
     body=text[text.index("pub fn base_scalar("):text.index("// Case data")]
     parts=[body.replace("pub fn ","fn ").replace("@export_abi\n","").expandtabs(2)]
     for name in "geometry values codec vendor/location/store vendor/location/url location table index chain router project runner api".split():

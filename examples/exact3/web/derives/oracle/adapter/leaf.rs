@@ -34,21 +34,38 @@ fn tables(plan: &Plan, access: bool) -> (u32, Vec<u8>, Vec<u32>, Vec<u32>) {
                 + 8 * (access && active::writable(plan).contains(&(i as u32))) as u8
         })
         .collect();
-    let mut nodes = vec![];
-    for (i, node) in plan.nodes.iter().enumerate() {
-        let at = Some(NodesId(i as u32));
-        let control = node.node_type == exact_kernel_style::NodeType::Control as u8;
-        let flags = props::has_prop(plan, i, PropId::Virtualized) as u32
-            + 2 * plan.nodes_at(at, node.arm).next().is_some() as u32
-            + 4 * plan.regions_at(at, node.arm).next().is_some() as u32
-            + 8 * control as u32
-            + 16 * (control && crate::projection::nodes::needs_control(plan, i, &node)) as u32;
-        nodes.extend([
-            node.parent.map_or(0, |x| x.0 + 1),
-            node.arm.map_or(0, |x| x.0 + 1),
-            flags,
-        ]);
-    }
+    let table = crate::shared_plan_view::view(plan);
+    let baked = crate::shared_plan_view::baked(
+        plan.regions.len(),
+        plan.baked_arms().iter().map(|(r, &i)| (r.0 as usize, i)),
+    );
+    let component: Vec<_> = (0..plan.regions.len())
+        .map(|i| plan.is_component_region(exact_plan::RegionsId(i as u32)) as u8)
+        .collect();
+    let controls: Vec<_> = plan
+        .nodes
+        .iter()
+        .enumerate()
+        .map(|(i, node)| {
+            let control = node.node_type == exact_kernel_style::NodeType::Control as u8;
+            8 * control as u8
+                + 16 * (control && crate::projection::nodes::needs_control(plan, i, &node)) as u8
+        })
+        .collect();
+    let mut nodes = vec![0; plan.nodes.len() * 3];
+    let n = web_derives_children(
+        &table.nodes,
+        &table.bindings,
+        &table.regions,
+        &table.arms,
+        &baked,
+        &component,
+        &controls,
+        PropId::Virtualized as u32,
+        &mut nodes,
+    )
+    .unwrap();
+    assert_eq!(n, plan.nodes.len() as i64);
     let mut arms = vec![];
     for arm in &plan.arms {
         let r = plan.region(arm.region);
@@ -127,7 +144,8 @@ fn positions(plan: &Plan, reads: &[u32]) -> Vec<usize> {
         selected[id as usize] = 1;
     }
     let mut dst = vec![0; reads.len()];
-    let n = web_derives_leaf_reads(&selected, reads, crate::resource::slots(plan), &mut dst).unwrap();
+    let n =
+        web_derives_leaf_reads(&selected, reads, crate::resource::slots(plan), &mut dst).unwrap();
     dst.truncate(usize::try_from(n).expect("a read scalar is reached"));
     dst.into_iter().map(|i| i as usize).collect()
 }

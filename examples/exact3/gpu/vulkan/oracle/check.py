@@ -32,6 +32,9 @@ def run(args, log, diagnostic=False, allowed=(0,), **kw):
     if p.returncode not in allowed:
         print(p.stdout[-2500:], file=sys.stderr)
         raise SystemExit(p.returncode)
+    if args[:2]==[laser,"test"]:
+        import laser_report
+        laser_report.check(json.loads(p.stdout),args[2])
     return p.stdout
 
 def portable_profile_tests(tests):

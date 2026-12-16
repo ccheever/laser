@@ -2,6 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 source oracle/env.sh balance
+export PYTHONDONTWRITEBYTECODE=1
 if [ "${1:-}" != k-only ]; then
     : "${RUST_TREE:?}"
     rustc -Vv | tee "$d/rustc.log"
@@ -29,6 +30,7 @@ if [ "${1:-}" != bench ]; then
     done
     "$LASER" build replay.lsrk --target=wasm32 --release --lean -o replay.wasm
     node "$src/oracle/wasm.cjs" replay.wasm | tee wasm.log
+    python3 "$src/oracle/results.py" replay.lsrk
 fi
 "$LASER" build balance.lsrk --target=native64 --release --lean --emit-abi "$K_ABI" --static-lib "$K_ABI/libbalance.a" > native.log
 if [ "${1:-}" = k-only ]; then exit 0; fi
@@ -40,6 +42,7 @@ if [ "${1:-}" = bench ]; then
     "$CARGO_TARGET_DIR/release/balance-oracle" bench
     exit
 fi
+python3 "$src/oracle/reach.py" balance | tee reach.log
 python3 "$src/oracle/mutate.py" | tee mutations.log
 bash "$src/oracle/integrate.sh" | tee integration.log
 python3 "$src/oracle/evidence.py" "$src"

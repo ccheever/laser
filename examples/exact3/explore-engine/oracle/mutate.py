@@ -15,6 +15,9 @@ def source(raw, vectors, row):
     return text
 
 def select(raw,vectors,prefix):
+    if raw:
+        # A selected subgraph can omit consumers of an imported type.
+        raw=Path('fields.lsrk').read_text()+'\n'+re.sub(r'(?m)^from "fields.lsrk" import .*$', '',raw)
     data=raw+'\n'+vectors
     parts=re.split(r'(?m)(?=^(?:(?:pub )?fn |const |sum |(?:pub )?record ))',data.replace('@export_abi\n',''))
     funcs={}
@@ -40,7 +43,7 @@ def run_all(laser,work,raw,vectors,execute):
     for row in Path('oracle/mutations.tsv').read_text().splitlines():
         mutant.write_text(source(raw,vectors,row))
         result=json.loads(execute(laser,'test',mutant,'--json',refuse=True))
-        assert result['failed']>0,row
+        assert result['failed']>0 and [e['status'] for e in result['entries']]==['complete'],row
         results.append(row.split('\t')[:2]+[result['failed']])
         print('refused',row.split('\t')[0],flush=True)
     return results

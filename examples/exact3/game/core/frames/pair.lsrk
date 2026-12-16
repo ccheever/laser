@@ -1,0 +1,21 @@
+from "payload.lsrk" import GcPayload, GcPayloadCell, GcPayloadPool, gc_payload_pool
+from "instance.lsrk" import GcInstanceKey, gc_instance_empty, gc_instance_intern, gc_instance_order, gc_instance_drop
+
+// The linked caller lends canonical writer bytes for the two adjacent
+// declarations. A pool is local to this comparison. Long-lived owner
+// claims in the closed store instead use gc_frames_claim across frames.
+@export_abi
+pub fn gc_frames_pair(limit, left_namespace, left_index: u32, left: Slice[u8], right_namespace, right_index: u32, right: Slice[u8]) -> u32:
+	facets fuel
+	var pool=gc_payload_pool(limit)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var a=gc_instance_empty(namespace: left_namespace, index: left_index)
+	var b=gc_instance_empty(namespace: right_namespace, index: right_index)
+	if not gc_instance_intern(edit pool:, edit cells:, edit bytes:, edit dst: a, key: left): return 0
+	if not gc_instance_intern(edit pool:, edit cells:, edit bytes:, edit dst: b, key: right): return 0
+	let order=gc_instance_order(edit cells:, edit bytes:, left: a, right: b)
+	if not gc_instance_drop(edit pool:, edit cells:, edit bytes:, edit key: b): return 0
+	if not gc_instance_drop(edit pool:, edit cells:, edit bytes:, edit key: a): return 0
+	if pool.used!=0: return 0
+	return order

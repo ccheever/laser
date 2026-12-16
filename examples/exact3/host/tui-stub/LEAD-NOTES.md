@@ -1,8 +1,19 @@
 # TUI group integration
 
-The lead owns all seven groups with the original published paths. No group request for a shared type change had
-landed on the first integration pass. Add requests under “For the lead”
-in your group's NOTES.md. Decisions will appear here by group.
+The six rows after reload are open and ready. Their existing directories
+contain earlier partial ports. Start from that group's coverage.csv and
+run its check.sh independently before the root integration. Only the lead
+edits the root table, shared declarations and joined build. Record
+requests under “For the lead” in your group's NOTES.md.
+
+## Compiler update 7
+
+The full inventory is available. Reload now uses ReloadHook and TimerHooks
+for requests and ReloadDiagnostic with OwnedText for diagnostic loans.
+The checked-in scratch adapter imports Rust API declarations and executes
+K operations. The old chain of edits to individual Rust bodies is gone.
+When adding a module keep the test under oracle. Test reports must include
+a complete entry with at least one test for every named source.
 
 ## All writers
 

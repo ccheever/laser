@@ -1,0 +1,5 @@
+// The two actual fields after removing their identical prefix through "example ".
+pub fn test_ses_resident_fixture() -> bool:
+	let expected=b"`items.slice(0, 1)`."
+	let received=b"`items.slice(0, 1)`. Or declare a bounded list type on the state slot, for example `state items: Item[256] = ...`."
+	return expected.len==received.len and received.eq_at(0,expected)

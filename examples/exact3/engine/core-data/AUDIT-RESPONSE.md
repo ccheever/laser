@@ -21,6 +21,29 @@ assertions with [the new tests](oracle/third.lsrk). They also run as
 permanent seeds in [the gate](oracle/mutations.tsv). Long common prefixes
 still make the object key check expensive. Keep Rust for shipping.
 
+## Additional checks and ownership
+
+The current [mutation inventory](oracle/mutation-pins.tsv) separates the
+four newly sampled files from 25 inherited results. All 32 new edits
+were refused. The combined sample has 224 edits. Four remain equivalent
+after replay. NM11 is from a separate campaign.
+
+The runtime probes change a successful result for each terminal owner
+operation, the default, the schema and the projector. Each must reach
+a failed assertion through the installed caller. The existing early
+return controls remain separate. Digest checks run before probe injection.
+The unmodified dependent still reaches only cd_failure_new. This leaves
+the 14 source rows partial and three test files replayed, all at rung 2.
+
+K owns the terminal row IDs, membership, sample bytes and replacement.
+The stored runtime callback and a stable borrowed slice remain in Rust.
+The generated host refuses slices larger than i32::MAX. The separate
+owner test checks invalid UTF-8, untouched output on refusal, high
+counters, field boundaries, repeated and shrinking replacements and
+session isolation. See [the measurements](research.md) for the memory
+cost and the time comparison. Earlier audit sections below describe
+the revisions examined at the time.
+
 # Core data response to the second independent audit
 
 The second audit examined f871cbfb9. The current coverage remains 14 partial

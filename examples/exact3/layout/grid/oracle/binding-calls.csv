@@ -18,6 +18,7 @@ joined-append,simple,gd_simple_begin,264
 joined-append,simple,gd_simple_root,528
 joined-append,simple,gd_try_answer_cold_grid,264
 joined-append,sizing,append,726
+joined-append,sizing,check_products,264
 joined-append,sizing,create,264
 joined-append,sizing,finish,264
 joined-append,sizing,new,264
@@ -37,9 +38,13 @@ joined-append,updates,gd_update_repeat,264
 joined-append,updates,gd_update_route,264
 joined-append,updates,gd_update_step,16077
 joined-append,updates,gd_update_tracks,264
+joined-append,walk,gd_child_walk,16
+joined-dense,baselines,create,130
+joined-dense,baselines,lookup,5128
+joined-dense,baselines,new,130
 joined-dense,cells,advance,13275
+joined-dense,cells,coverage,1542
 joined-dense,cells,create,65
-joined-dense,cells,delta,130
 joined-dense,cells,init,65
 joined-dense,cells,item,2564
 joined-dense,cells,new,65
@@ -59,7 +64,6 @@ joined-dense,frame,gd_frame_measure,5128
 joined-dense,frame,gd_frame_new,16
 joined-dense,frame,gd_frame_publish,65
 joined-dense,frame,gd_frame_question,2564
-joined-dense,frame,gd_frame_shared,5128
 joined-dense,frame,gd_frame_slot,2564
 joined-dense,frame,gd_frame_solve,2564
 joined-dense,frame,gd_frame_start,130
@@ -96,6 +100,7 @@ joined-dense,simple,gd_try_answer_cold_grid,264
 joined-dense,sizing,another,130
 joined-dense,sizing,append,1024
 joined-dense,sizing,area,5128
+joined-dense,sizing,check_products,386
 joined-dense,sizing,create,386
 joined-dense,sizing,edges,130
 joined-dense,sizing,finish,256
@@ -110,6 +115,11 @@ joined-dense,support,gd_recycle_grid_frame,57
 joined-dense,support,gd_solve_empty_grid_item,402
 joined-dense,tracks,gd_track_resolve,2968
 joined-dense,tracks,gd_track_select_wide,2968
+joined-dense,walk,gd_child_begin,65
+joined-dense,walk,gd_child_walk,16
+joined-dense,walk,la_box_children_request,2759
+joined-dense,walk,la_box_children_step,2694
+joined-dense,walk,la_text_scan_step,65
 joined-fixed,frame,gd_frame_allows_cold_inline_dispatch,128
 joined-fixed,frame,gd_frame_new,128
 joined-fixed,frame,gd_register_grid,128
@@ -128,6 +138,7 @@ joined-fixed,simple,gd_simple_start,64
 joined-fixed,simple,gd_simple_step,69328
 joined-fixed,simple,gd_try_answer_cold_grid,64
 joined-fixed,sizing,append,1936
+joined-fixed,sizing,check_products,128
 joined-fixed,sizing,create,128
 joined-fixed,sizing,finish,128
 joined-fixed,sizing,new,128
@@ -137,6 +148,7 @@ joined-fixed,support,gd_simple_columns,6720
 joined-fixed,support,gd_solve_empty_grid_item,13440
 joined-fixed,tracks,gd_track_resolve,1936
 joined-fixed,tracks,gd_track_select_wide,1936
+joined-fixed,walk,gd_child_walk,128
 joined-flex,frame,gd_frame_allows_cold_inline_dispatch,128
 joined-flex,frame,gd_frame_new,128
 joined-flex,frame,gd_register_grid,128
@@ -155,6 +167,7 @@ joined-flex,simple,gd_simple_start,64
 joined-flex,simple,gd_simple_step,82944
 joined-flex,simple,gd_try_answer_cold_grid,64
 joined-flex,sizing,append,2112
+joined-flex,sizing,check_products,128
 joined-flex,sizing,create,128
 joined-flex,sizing,finish,128
 joined-flex,sizing,new,128
@@ -165,7 +178,9 @@ joined-flex,support,gd_simple_columns,6720
 joined-flex,support,gd_solve_empty_grid_item,13440
 joined-flex,tracks,gd_track_resolve,2112
 joined-flex,tracks,gd_track_select_wide,2112
+joined-flex,walk,gd_child_walk,128
 joined-position,cells,advance,2944
+joined-position,cells,coverage,1024
 joined-position,cells,create,128
 joined-position,cells,init,128
 joined-position,cells,new,128
@@ -206,6 +221,7 @@ joined-position,simple,gd_simple_begin,128
 joined-position,simple,gd_simple_root,192
 joined-position,simple,gd_try_answer_cold_grid,128
 joined-position,sizing,another,256
+joined-position,sizing,check_products,256
 joined-position,sizing,create,256
 joined-position,sizing,edge,8192
 joined-position,sizing,edges,256
@@ -217,6 +233,11 @@ joined-position,sizing,step,4352
 joined-position,support,gd_prepare_grid_frame_for_pool,256
 joined-position,tracks,gd_track_resolve,1024
 joined-position,tracks,gd_track_select_wide,1024
+joined-position,walk,gd_child_begin,128
+joined-position,walk,gd_child_walk,256
+joined-position,walk,la_box_children_request,2432
+joined-position,walk,la_box_children_step,2304
+joined-position,walk,la_text_scan_step,128
 joined-resize,frame,gd_frame_allows_cold_inline_dispatch,270
 joined-resize,frame,gd_frame_new,16
 joined-resize,frame,gd_register_grid,16
@@ -236,6 +257,7 @@ joined-resize,simple,gd_simple_begin,262
 joined-resize,simple,gd_simple_root,524
 joined-resize,simple,gd_try_answer_cold_grid,262
 joined-resize,sizing,append,719
+joined-resize,sizing,check_products,262
 joined-resize,sizing,create,262
 joined-resize,sizing,finish,262
 joined-resize,sizing,new,262
@@ -255,7 +277,12 @@ joined-resize,updates,gd_update_repeat,262
 joined-resize,updates,gd_update_route,262
 joined-resize,updates,gd_update_step,40892
 joined-resize,updates,gd_update_tracks,262
+joined-resize,walk,gd_child_walk,16
+joined-solve,baselines,create,256
+joined-solve,baselines,lookup,4096
+joined-solve,baselines,new,256
 joined-solve,cells,advance,11136
+joined-solve,cells,coverage,1024
 joined-solve,cells,create,128
 joined-solve,cells,init,128
 joined-solve,cells,item,2048
@@ -275,7 +302,6 @@ joined-solve,frame,gd_frame_measure,4096
 joined-solve,frame,gd_frame_new,256
 joined-solve,frame,gd_frame_publish,128
 joined-solve,frame,gd_frame_question,4096
-joined-solve,frame,gd_frame_shared,4096
 joined-solve,frame,gd_frame_slot,2048
 joined-solve,frame,gd_frame_solve,4096
 joined-solve,frame,gd_frame_start,256
@@ -295,6 +321,7 @@ joined-solve,simple,gd_simple_root,256
 joined-solve,simple,gd_try_answer_cold_grid,128
 joined-solve,sizing,another,256
 joined-solve,sizing,area,4096
+joined-solve,sizing,check_products,256
 joined-solve,sizing,create,256
 joined-solve,sizing,edges,256
 joined-solve,sizing,init,256
@@ -305,6 +332,11 @@ joined-solve,sizing,step,4352
 joined-solve,support,gd_prepare_grid_frame_for_pool,256
 joined-solve,tracks,gd_track_resolve,1024
 joined-solve,tracks,gd_track_select_wide,1024
+joined-solve,walk,gd_child_begin,128
+joined-solve,walk,gd_child_walk,256
+joined-solve,walk,la_box_children_request,2432
+joined-solve,walk,la_box_children_step,2304
+joined-solve,walk,la_text_scan_step,128
 joined-sparse,frame,gd_frame_allows_cold_inline_dispatch,160
 joined-sparse,frame,gd_frame_new,16
 joined-sparse,frame,gd_register_grid,16
@@ -340,6 +372,7 @@ joined-sparse,simple,gd_simple_start,8
 joined-sparse,simple,gd_simple_step,8666
 joined-sparse,simple,gd_try_answer_cold_grid,152
 joined-sparse,sizing,append,818
+joined-sparse,sizing,check_products,160
 joined-sparse,sizing,create,160
 joined-sparse,sizing,finish,160
 joined-sparse,sizing,new,160
@@ -349,6 +382,7 @@ joined-sparse,support,gd_simple_columns,840
 joined-sparse,support,gd_solve_empty_grid_item,2457
 joined-sparse,tracks,gd_track_resolve,962
 joined-sparse,tracks,gd_track_select_wide,962
+joined-sparse,walk,gd_child_walk,16
 lane-cold,frame,gd_frame_allows_cold_inline_dispatch,256
 lane-cold,frame,gd_frame_new,256
 lane-cold,frame,gd_register_grid,256
@@ -368,6 +402,7 @@ lane-cold,simple,gd_simple_begin,128
 lane-cold,simple,gd_simple_root,256
 lane-cold,simple,gd_try_answer_cold_grid,128
 lane-cold,sizing,append,512
+lane-cold,sizing,check_products,128
 lane-cold,sizing,create,128
 lane-cold,sizing,finish,128
 lane-cold,sizing,new,128
@@ -386,6 +421,7 @@ lane-cold,updates,gd_update_repeat,128
 lane-cold,updates,gd_update_route,128
 lane-cold,updates,gd_update_step,6528
 lane-cold,updates,gd_update_tracks,128
+lane-cold,walk,gd_child_walk,256
 lane-resume,cells,advance,14336
 lane-resume,cells,create,2048
 lane-resume,cells,init,2048
@@ -418,6 +454,7 @@ lane-resume,place,gd_repeat_plan_fit_range,4096
 lane-resume,place,gd_repeat_plan_track,512
 lane-resume,sizing,another,4096
 lane-resume,sizing,append,512
+lane-resume,sizing,check_products,4224
 lane-resume,sizing,create,4224
 lane-resume,sizing,edges,4096
 lane-resume,sizing,finish,128
@@ -431,6 +468,11 @@ lane-resume,support,gd_prepare_grid_frame_for_pool,2176
 lane-resume,support,gd_recycle_grid_frame,1920
 lane-resume,tracks,gd_track_resolve,512
 lane-resume,tracks,gd_track_select_wide,512
+lane-resume,walk,gd_child_begin,2176
+lane-resume,walk,gd_child_walk,256
+lane-resume,walk,la_box_children_request,8576
+lane-resume,walk,la_box_children_step,6400
+lane-resume,walk,la_text_scan_step,2176
 lane-resume,waterfall,create,128
 lane-resume,waterfall,destroy,128
 lane-resume,waterfall,drive,5248

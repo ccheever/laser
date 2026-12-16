@@ -111,3 +111,33 @@ fn cli_order(data, rows: Slice[u8], split: u32, keep: bool, want: Slice[u8]) -> 
     count=cl_cli_plan_finish(edit state: job, generation: 2, data:, errors: active, assets: split, edit order: order.as_mut_slice())
     if (job.phase==15)!=(count==0): return false
   return cli_equal_words(rows: order.as_slice(), count:, want:)
+
+fn cli_capture(tag, payload, expected: u32, mapped, callers: bool) -> bool:
+  let lease=cl_cli_sites_begin(generation: 8, sites: 1, sources: 2, count: 1, design: 4294967295, capture: ClCaptureSites(tag:, payload:))
+  if not mapped: return lease.mask==4294967295
+  return lease.mask==expected and ((lease.mask&2)!=0)==callers
+
+fn cli_written(path: Slice[u8], index: u32) -> bool:
+  facets fuel
+  var spans: Arena[CsAstSpan]=arena_new(0)
+  var nodes: Arena[ClCliNode]=arena_new(0)
+  var styles: Arena[ClCliStyle]=arena_new(0)
+  if path.len==0 or not cli_sites_test_spans(edit spans:): return false
+  var lease=cl_cli_sites_begin(generation: 8, sites: 1, sources: 2, count: 2, design: 4294967295, capture: ClCaptureSites(tag: 1, payload: 0))
+  if not cl_cli_sites_node(edit lease:, generation: 8, spans:, edit nodes:, site: cli_sites_test_node(parent: 4294967295)): return false
+  let origin=ClOrigin(tag: as_u32(path[0]), payload: 0)
+  if not cl_cli_sites_style(edit lease:, generation: 8, spans:, edit nodes:, edit styles:, row: 1, origin:, path:, written: 2, name: 7, omitted: false): return false
+  if index==4294967295: return styles.at(0).span==0
+  return styles.at(0).span==2
+
+fn cli_region(n, owners: u64, spans: u32, expected: Slice[u8]) -> bool:
+  facets fuel
+  var data: Arena[CsAstSpan]=arena_new(0)
+  var links: Arena[ClCliLink]=arena_new(0)
+  var dst: FixedArray[u8,256]=fixed_new()
+  if not cli_sites_test_spans(edit spans: data): return false
+  var lease=cl_cli_sites_begin(generation: 8, sites: 1, sources: 2, count: 2, design: 4294967295, capture: ClCaptureSites(tag: 1, payload: 0))
+  for i in 0..<spans:
+    if not cl_cli_sites_link(edit lease:, generation: 8, spans: data, edit links:, kind: 2, id: as_u64(i), span: 0, end: 1): return false
+  let status=cl_cli_sites_publish(edit lease:, generation: 8, plan: 1, nodes: 0, uses: 0, regions: n, owners:, edit dst: dst.as_mut_slice())
+  return status==expected.len and dst.as_slice().eq_at(0, expected) and (status==0)==(lease.plan==1)

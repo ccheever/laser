@@ -65,7 +65,7 @@ for g in ("lengths","text","lists","tree","graph","scene","views","leaf","observ
     for f in (API/g/"SOURCES").read_text().split():
         path=API/g/f
         if path.name=="text.lsrk" and "vendor" in path.parts and any(p.read_bytes()==path.read_bytes() for p in paths if p.name=="text.lsrk"): continue
-        paths.append(path)
+        if path!=API/"tree/portable.lsrk": paths.append(path)
 paths.extend(map(Path,Path("SOURCES").read_text().split()))
 paths.extend([API/"projection.lsrk",API/"boundary.lsrk",API/"journal.lsrk"])
 src=work/"txn.lsrk"
@@ -81,6 +81,11 @@ owner_tests=[Path("oracle")/p for p in owners]
 answers=Path("owners/answers.lsrk")
 answer_tests=Path("oracle")/answers
 answer_replay=loans.join("",[answers,answer_tests])
+# The jobs driver imports frames.la_child_empty. Qualify only the
+# unrelated private child-list constructor in the disposable flat join.
+code=code.replace("la_child_empty(", "la_txn_placed_empty(")
+consumers=[API/"jobs"/f for f in (API/"jobs/CONSUMERS").read_text().split()]
+code=loans.join(code,[API/"tree/session.lsrk",API/"tree/provider.lsrk",*consumers])
 test_code=loans.join(code,[p for p in owners if p!=answers])
 code=loans.join(code,owners)
 from root_cases import root_cases
@@ -211,7 +216,7 @@ e["rung2"]["targeted"]=[
     reject(test_code+"\n"+products.replay(),"seed_product","install: argc>8","install: argc>=8"),
     reject(test_code+"\n"+style_cases,"seed_style","if property!=0: return property","if false: return property")]
 suites,adapted=integrate()
-e["rung3"]={"suites":suites,"products":adapted,"scope":"K drives example programs, review decisions, publication requests, undo and end cursors, frame slots, scheduling, shape and observation effects, dirty ranges, accepted-root and ancestor-count tables, link transfers and isolated answer delivery. Rust retains provider payloads, solver callbacks, live cache writes, tree restoration, ancestor walks and async validation orchestration. The standalone validation cursor is replay-only."}
+e["rung3"]={"suites":suites,"products":adapted,"scope":"K drives example programs, review decisions, publication requests, undo and end cursors, frame slots, scheduling, shape and observation effects, dirty ranges, accepted-root and ancestor-count tables, link transfers and isolated answer delivery. The tree session holds shared field and removal tickets. K restores fields, moves child batches, takes the freed slot and retires holds. Rust retains typed provider views, solver callbacks, cache writes, parent reattachment, ancestor walks and async validation orchestration. The standalone validation cursor is replay-only."}
 status=audit.wait()
 if not (work/"mutation.json").is_file(): raise RuntimeError(f"mutation audit exited {status} without a report")
 mutations=json.loads((work/"mutation.json").read_text())

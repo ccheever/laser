@@ -5,6 +5,12 @@ import shutil
 
 
 PROBES = {
+    "advice": ("advice", {"target":"ct_handler_target", "parameter":"ct_handler_parameter",
+                         "record":"ct_advice_record","display":"ct_advice_display"},
+                ("inferred","lexical","checked","component_lookup","advice")),
+    "component_lookup": ("components", {"component_begin":"ct_component_begin",
+                              "component_infer":"ct_infer_occurrence"},
+                         ("inferred","lexical","checked","component_lookup")),
     "refusals": ("refusals", {"refusal_read":"ct_refusal_find",
                               "refusal_write":"ct_refusal_edit"}, ("refusals",)),
     "checked_shapes": ("shapes", {"shapes":"ct_shape_edit"}, ("checked", "checked_shapes")),

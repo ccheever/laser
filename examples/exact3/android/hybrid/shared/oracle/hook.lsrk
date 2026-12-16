@@ -1,0 +1,22 @@
+@export_abi
+pub fn test_ah_hook_modes() -> bool:
+	if ah_window_hook_begin(tag:0,primary:true,rooted:false)!=0: return false
+	if ah_window_hook_begin(tag:1,primary:true,rooted:false)!=9: return false
+	if ah_window_hook_begin(tag:1,primary:true,rooted:true)!=1: return false
+	if ah_window_hook_begin(tag:2,primary:true,rooted:false)!=2: return false
+	if ah_window_hook_begin(tag:3,primary:true,rooted:false)!=11: return false
+	if ah_window_hook_begin(tag:3,primary:false,rooted:false)!=3: return false
+	return ah_window_hook_begin(tag:4,primary:false,rooted:true)==0
+
+@export_abi
+pub fn test_ah_hook_once() -> bool:
+	if ah_window_hook_complete(request:1,reply:1)!=1: return false
+	if ah_window_hook_complete(request:9,reply:1)!=3: return false
+	if ah_window_hook_complete(request:1,reply:0)!=0: return false
+	if ah_window_hook_complete(request:2,reply:0)!=1: return false
+	if ah_window_hook_complete(request:11,reply:0)!=3: return false
+	if ah_window_hook_complete(request:11,reply:2)!=0: return false
+	if ah_window_hook_complete(request:0,reply:0)!=0: return false
+	var s=ah_hook_create(tag:2,primary:false,rooted:false)
+	if ah_hook_reply(edit s:,reply:0)!=1: return false
+	return ah_hook_reply(edit s:,reply:0)==0 and ah_hook_find(s:)==0

@@ -124,8 +124,11 @@ def abi_trace(ws,binary,reference,profile):
     import lzma
     path=ws.OUT/f'abi-{profile}'
     path.write_bytes(b'')
+    # The debug sample grows memory eight words at a time, so K's
+    # allocations meet a full memory and the adapter retries them.
+    growth={'LISTS_GROWTH':'8'} if profile=='debug' else {}
     p=subprocess.run([binary,'sample' if profile=='release' else 'sample-debug'],cwd=ws.OUT,stdout=subprocess.PIPE,check=True,
-                     env=dict(os.environ,LISTS_ABI_TRACE=str(path)))
+                     env=dict(os.environ,LISTS_ABI_TRACE=str(path),**growth))
     lines=p.stdout.splitlines(keepends=True)
     rest=iter(reference)
     assert lines and all(any(x==y for y in rest) for x in lines), 'sampled lines are not in the full run'
