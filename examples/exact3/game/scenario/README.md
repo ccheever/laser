@@ -18,7 +18,7 @@ share this interface. No independent copy of game types is permitted.
 | Condition new, name and ConditionValue new | sc_payload, sc_condition | Builder stores name and callback index. Host supplies each read-only observation. |
 | JournalRange, BudgetKind (Display), Budget | sc_range, sc_budget_name, sc_budget | Observer borrows tick samples and journal, never advances. |
 | LookTarget instance, instance_parts, Display and Look entity, inside_view, inside_safe_area, at_least | ScTarget, sc_target, sc_target_matches, sc_look_edit, sc_look, sc_observe_value, sc_observe_text | Builder owns key bytes, query reads renderer results. |
-| Pin, RollbackInput new | sc_payload, sc_pin, sc_rollback | Builder owns expected save and dated event. Runner owns speculative captures until restore, publishes confirmed output once. |
+| Pin, RollbackInput new | sc_payload, sc_pin, sc_rollback, sc_resim_tick | Builder owns expected save and dated event. Runner owns speculative captures until restore, publishes confirmed output once. |
 | Step press, release, hold, pointer, message, axis, advance, wait, checkpoint_restore, rollback, rollback_with, save_load, record_replay | sc_shape, sc_payload, sc_step | Each step owns input payloads. Runner charges only ticks advanced, collects even after a failed advance. |
 | Expect world, cue, message, look, budget, pin and Line | sc_payload, ScLine, sc_caption, sc_look, sc_matches, sc_pin | Scenario stores expectations. Observer publishes one verdict and optional pin per line. |
 | Anchor and ViewStart new, safe_area, anchor | sc_view_data, sc_view_request, sc_unit, sc_dimensions, sc_point | Start holds sizes, scale, insets and ordered named rectangles. |
@@ -104,6 +104,9 @@ binary SHA-256 and the output of `rustc --version`. Use Rust 1.100.1
 with the wasm32-unknown-unknown target, an offline Cargo cache, Python
 3.9 or newer, Node, clang, llvm-ar and wasm-ld. NATIVE_CLANG and
 WASM_CLANG can select separate drivers. Native macOS uses the stock linker.
+The Wasm driver selects wasm-ld by absolute path when available. On a
+Linux system without a linker on PATH, the check also looks alongside
+rustc’s target libraries for its gcc-ld wrapper.
 
 ```sh
 env -u RUST_TREE ./check.sh build
@@ -116,7 +119,8 @@ env -u RUST_TREE ./check.sh build
 The check compares every vendored base source with the published snapshots
 under ../../base/snapshot. Set BASE_SNAPSHOTS to that directory when
 copying this crate away from the repository. An edited or outdated copy
-fails. The newest snapshot in the reviewed checkout is 006. The build
+fails. The reviewed copy is 007. Each file must match the latest
+published bytes. An identical release with a new number passes. The build
 also checks [the reviewed Lean counts](lean-baseline.json). A different
 compiler requires a new explicit review of both targets.
 
@@ -124,7 +128,9 @@ The build command verifies and builds native64 and wasm32 from the
 committed K modules alone. The default command builds stock Rust,
 harvests fresh vectors, tests both targets, builds private workspaces,
 runs the JS example and its fault controls, and requires each manual
-mutation to fail a named test. It compares a million generated inputs
+mutation to fail a named test. The driver checks Laser test report
+version 2 for the complete list of names, path and verdicts. It rejects
+invalidated entries and compiler errors. It compares a million generated inputs
 per parser against Rust and seeds bypasses of the K bindings. See the
 [audit response](AUDIT-RESPONSE.md) for inputs and result checks. Cargo's JSON messages supply artifact paths. Builds use
 `--offline --locked`. The benchmark runs optimized paired samples.
@@ -149,10 +155,20 @@ timeout or failing baseline fails the sweep. [Survivor notes](mutation-survivors
 describe equivalent changes. The all command runs the default and sweep
 checks in order.
 
+For a compiler transition, [the incremental check](oracle/previous.py)
+takes a previous copy of this crate including its mutation-evidence.json.
+Use the two commands recorded in the [mutation evidence](mutation-evidence.json)
+from the crate root with TMPDIR set to the scenario-port output
+directory, the same compiler environment as check.sh and the previous
+copy in place of PREVIOUS_CRATE. The report checks the previous join,
+vectors, suite hashes and test selection code. It keeps the original
+pin and binary digest only when the file and its selected tests match
+byte for byte. It runs the entire control suite on the current pin.
+
 The source counts below exclude checked-in vectors, raw timings, mutation
 data, the binding list and generated artifacts. Count each file once, including comments and
-blank lines. The 2,288 lines of scenario K exclude every vendor and oracle
-file. The harness in oracle/ is 3,468 lines, the adapter in oracle/adapter/
+blank lines. The 2,293 lines of scenario K exclude every vendor and oracle
+file. The harness in oracle/ is 3,581 lines, the adapter in oracle/adapter/
 is 2,242 lines. The reference frame encoder lives with the harness.
 All scaffolding is excluded from port credit.
 

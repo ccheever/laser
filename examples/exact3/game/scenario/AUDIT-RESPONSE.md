@@ -1,4 +1,72 @@
-# Second audit response
+# Third audit response
+
+The independent review of 549c1a092f confirmed the claims in coverage.csv
+and reported two evidence gaps. The reviewer found no differing result
+on the unmodified code. I merged 03cc742837 and reran the work on macOS
+arm64 with compiler Update 7. The independent Linux rerun had stopped
+before the Wasm and manual mutation stages finished.
+
+## F1. Snapshot identity at integration
+
+I reproduced the failure on the merged tree before updating the vendor
+directory. The build stopped with `AssertionError: vendor/base/006/cursor.lsrk`.
+All five K files had the bytes of 007. Only INDEX.md differed. I copied
+the published selection into vendor/base/007, updated the manifest, and
+refreshed the game dependencies from the merge. I compared all 406 files
+against their upstream sources. No private edits were made to the copies.
+
+[The snapshot check](oracle/base.py) now requires the bytes to match
+the latest published snapshot. An identical release with a new directory
+name is valid. A scratch release numbered 008 with the same bytes passed.
+Substitution of 004 text and a private edit each failed with
+`edited or stale base`. The clean run used the repository's actual
+snapshot directory without an override.
+
+## F2. Shrink horizon, mutant N6
+
+The old shrink replay passed 1/1 on the auditor's incorrect change from
+`>=` to `>`. I extended [the Rust harness](oracle/shrink.rs) to record
+one input at each tick 0 through 5 and first failure at each step 1
+through 4. Each pair runs with both zero and one as the limit, since
+Rust always performs an initial evaluation. These 48 additional vectors
+include the exact cutoff, the preceding tick and the next tick. They
+capture the probe log, shrunk horizon, number of inputs, their identities
+and the failing hash. No second evaluation can mask the wrong first cut.
+
+The original K passed both batches. N6 failed both
+`test_sc_shrink_0` and `test_sc_shrink_32` on all native paths. The
+[manual list](oracle/mutations.tsv) keeps the exact mutation. The K
+comparison already matched Rust and remains unchanged.
+
+## Resimulation input clock
+
+The reviewer also found one wrapping addition left in the Rust delivery
+adapter. Both speculative and committed deliveries now ask
+[sc_resim_tick](run/rollback.lsrk) for the tick. The adapter only supplies
+the starting tick and K's offset. The [test](oracle/protocols.lsrk)
+checks offset zero, the last unwrapped value, wrap to zero, and the next
+value. Checked addition failed `test_sc_resim_tick` with overflow at
+18446744073709551616. The binding is required in the actual scenario
+trace and is subject to a separate bypass test.
+
+## Verification changes
+
+[The parity gate](oracle/results.py) now checks Update 7's JSON report,
+including the path, entry status, exact test names and terminal statuses.
+An invalidated entry, missing test or compiler error cannot count as a
+refused mutation. The driver passes a one-hour native timeout. On hosts
+with an unversioned wasm-ld on PATH, the clang driver selects that linker
+explicitly. I could not rerun the reviewer's Linux installation here.
+
+[The incremental sweep](oracle/previous.py) compares the previous source,
+vector and suite hashes, the test selector, the implementation bytes and
+the exact K source selected for each file. A retained result carries the
+compiler commit and binary digest from its own run. The normal sweep still
+rebuilds all results without a previous checkout.
+
+---
+
+# Second audit response (historical, compiler Update 5)
 
 The review of 513a16a27 on Linux x86-64 confirmed the earlier five
 repairs. This response covers the new findings. The implementation and

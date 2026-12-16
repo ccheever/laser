@@ -670,3 +670,65 @@ budgets, 22/22 caps tests, issue format and 2,089 references across
 the nine integration test files with their original bytes, reconciled
 the runtime binding list with the scenario log and checked the six
 remaining ownership rows against the lane's diagnostic files.
+
+## Third audit and Update 7
+
+The third reviewer confirmed the coverage table on Linux, including
+the partial drive row. The reviewer compared 600,000 generated feedback
+cases, 24 edges and a million-key scale run with stock. Those are the
+reviewer's results. My fresh run used the merged 03cc742837 sources on
+macOS arm64. [The response](AUDIT-RESPONSE.md) records the two gaps.
+
+### Dependency and compiler checks
+
+I could reproduce the immediate failure on the integration tree with
+the Rust-free build. The final line was
+`AssertionError: vendor/base/006/cursor.lsrk`. All five K files were
+already identical to 007. I copied 007 and its updated index, refreshed
+the five peer trees and checked 406 files byte for byte. The production
+join still hashed to 1e73e7c9 before the tick change. The snapshot gate
+now accepts an identical new release and requires the actual contents
+of the latest version. I tried both a stale text file and an extra
+comment after simulating another identical snapshot. Each refusal ended
+with `AssertionError: ('edited or stale base', PosixPath('vendor/base/007/text.lsrk'))`.
+
+Three upstream files trip git's blank-line-at-EOF check. They are
+vendor/data/shared/diagnostics.lsrk, shapes.lsrk and values.lsrk. I
+kept the upstream bytes. None of those files enters the production join.
+
+The previous Lean result was 1,396 approved and 649 residual sites.
+With the resimulation change, Update 7 gave 1,401 approved and 644
+residual on each target. The new wrapping operation adds no checked
+addition. I reviewed every laser test call. Each existing invocation
+had one file and no parameterized test. I made the check examine
+version 2 JSON results, including the path and state of every entry.
+The one-hour timeout accommodates the shared host. The initial
+archive command was relative to the crate and git reported a missing
+pathspec. I reran it from the repository root. No build used a partial
+archive.
+
+### Rust horizon vectors and resimulation
+
+The changed operator in N6 passed the old selected replay (1/1).
+The new Rust vectors add 24 tick and step pairs under two budgets.
+The first failing step k ranges from 1 through 4. Times 0 through 5
+include a prior input, an input at k, and an input after k for every
+step. A separate Rust assertion compares the actual reduced schedule
+to the expected singleton or empty list. Both batches failed on the
+mutant (0/2) and passed on the original (2/2). Resimulation now uses K
+for the wrapping addition. The checked change failed the tick test
+with integer overflow at 18446744073709551616. The old and new Rust
+harnesses differ only in the added shrink vectors.
+
+### Incremental mutation checks
+
+I exported 2a0a13dbd3 as the previous crate and compared each selected
+test source. The new shrink vectors and resimulation test changed the
+selected joins for shrink, run/rollback, drive and report. The other
+13 files retained the earlier compiler pin and results. The comparison
+checks the previous complete source, vector and suite digests, the bytes
+of each implementation and the selected K source including the vector
+literals. The current control still includes every test. Run
+`./check.sh sweep` to regenerate all receipts independently. For a
+pin change the two Python commands in mutation-evidence.json specify the
+selected rerun and the previous crate path argument.
