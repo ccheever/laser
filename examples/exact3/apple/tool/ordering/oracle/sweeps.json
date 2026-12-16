@@ -1,0 +1,92 @@
+{
+  "parse": {
+    "attempted": 12,
+    "refused": 12,
+    "equivalent": 0,
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sha256": "185e153f1ab6148743aefc131075e43aa874e3e9af9d869e74e7ae440af495fe",
+    "survivors": []
+  },
+  "escape": {
+    "attempted": 0,
+    "refused": 0,
+    "equivalent": 0,
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sha256": "87b4c8185f51aff4391c9c2c5cd245c40850150696401d61e446a758cd67077d",
+    "survivors": []
+  },
+  "args": {
+    "attempted": 12,
+    "refused": 11,
+    "equivalent": 1,
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sha256": "1bd762401a16fab00973c38249caa24631f427c4c36d03edd0db7f37ab9ef3d5",
+    "survivors": [
+      [
+        "42",
+        "n<0",
+        "false"
+      ]
+    ]
+  },
+  "oracle/manifest": {
+    "attempted": 4,
+    "refused": 3,
+    "equivalent": 1,
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sha256": "89cc623b0a2cc0b5876690d8e5d3cd95d437f45957c81d1654d4752ced9d79bb",
+    "survivors": [
+      [
+        "178",
+        "<",
+        "<="
+      ]
+    ]
+  },
+  "oracle/options": {
+    "attempted": 4,
+    "refused": 4,
+    "equivalent": 0,
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sha256": "c6da8a270599888ae4b6b7317a8b17fd086491273ecc9dd6561cb154012bafae",
+    "survivors": []
+  },
+  "oracle/hooks": {
+    "attempted": 4,
+    "refused": 4,
+    "equivalent": 0,
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sha256": "6b6517899bcee58f6d9f35448632b867b0e3112e766640fc4cd690edf905afe3",
+    "survivors": []
+  },
+  "map": {
+    "attempted": 24,
+    "refused": 23,
+    "equivalent": 1,
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "838277e1260a5c054281fdd4f81843232b27031b1a84582fb9aa6884c3ea4b1d",
+    "survivors": [
+      [
+        "160",
+        "i==data.len and not last",
+        "false"
+      ]
+    ]
+  },
+  "stage": {
+    "attempted": 12,
+    "refused": 12,
+    "equivalent": 0,
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "f9fb835a5b641049205fc773cd1f582b52237c8365812d429ae6ba0c2951bbe6",
+    "survivors": []
+  },
+  "format": {
+    "attempted": 12,
+    "refused": 12,
+    "equivalent": 0,
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "d9f8e0f6e466568effab90a837a66095bb6f093b52b1b56b7552633ac873da8d",
+    "survivors": []
+  }
+}

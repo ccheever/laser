@@ -150,3 +150,77 @@ fn ce_publish_release(native: bool, edit held: Slice[u64]) -> u64:
 	let released=held[0]
 	held[0]=held[1]
 	return released
+
+// Apply a receipt result exactly once. Low byte holds the verdict,
+// the next byte the refusal effects. The third word carries the visit
+// charge. An unsuccessful receipt leaves all three words alone.
+@export_abi
+fn ce_publish_finish(present, receipt, scene, native, hosted, submit, captured, views, commands, matches: bool, edit held: Slice[u64]) -> u32:
+	requires held.len==3
+	var effects: u32=0
+	if present:
+		let verdict=ce_acknowledge(receipt_ok:receipt,scene_ok:scene)
+		if verdict!=0: return verdict
+	else:
+		effects=ce_refuse(receipt_ok:receipt,native:,hosted:,submit:,captured:,views:,commands:,matches:)
+		if effects==0: return 13
+	let visits=ce_publish_release(native:,edit held:held.take_mut(2))
+	held[2]=visits
+	return effects<<8
+
+// Resolve aliases before testing for changes. Inputs are in projection
+// order, which need not be SlotId order. Only the prefix of length
+// counts[2] is live. Previous is the last ordered set from the view.
+@export_abi
+fn ce_publish_headers(previous, resolved: Slice[u64], edit ordered: Slice[u64], edit leaving: Slice[u32], edit entering: Slice[u32], edit counts: Slice[u32]) -> bool:
+	if ordered.len<resolved.len or counts.len<3: return false
+	if leaving.len<previous.len or entering.len<resolved.len: return false
+	var n: u32=0
+	for i in 0..<resolved.len:
+		let key=resolved[i]
+		var lo: u32=0
+		var hi=n
+		while lo<hi:
+			let mid=lo+(hi-lo)/2
+			if ce_publish_before(a:ordered[mid],b:key):
+				lo=mid+1
+			else:
+				hi=mid
+		if lo<n and ordered[lo]==key: continue
+		var j=n
+		while j>lo:
+			ordered[j]=ordered[j-1]
+			j-=1
+		ordered[lo]=key
+		n+=1
+	counts[2]=n
+	return ce_publish_covered(previous:,next:ordered.take(n),edit leaving:,edit entering:,edit counts:)
+
+// Source for a pair lookup. 1 uses the projection's own row positions,
+// 2 is the producer's acknowledged copy with independent numbering.
+@export_abi
+fn ce_publish_pair_source(windows, configured, revision: bool, whole: u32, removals, cached, last: bool) -> u32:
+	if not revision or not ce_publish_attach(windows:,configured:,whole:,removals:,parents:true): return 0
+	if cached: return 2
+	if last: return 1
+	return 0
+
+// Whole projection charges. A native walk copies the source twice.
+// The hostless diff only compares against the previous projection.
+@export_abi
+fn ce_publish_work(native, based, cached, last: bool, entries, bytes, held, previous: u64, edit counts: Slice[u64]) -> bool:
+	if counts.len<3: return false
+	var base: u64=0
+	if native:
+		base=held
+		if based and not cached: base=previous
+		if bytes>9223372036854775807: return false
+	else:
+		if last: base=previous
+	if entries>18446744073709551615-base: return false
+	counts[0]=entries+base
+	counts[1]=0
+	counts[2]=0
+	if native: counts[1]=2*bytes
+	else if based and last: counts[2]=1
+	return true

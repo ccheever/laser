@@ -27,6 +27,11 @@ def build(stage):
         for d in [work,profile/'deps',*sorted(profile.glob('build/*/*/out'))]:
             args.extend(['-L','dependency='+str(d)])
         args.extend(['-L','native='+str(work)])
+    # Use the lowering crate from the same profile and dependency graph.
+    dirs=[Path(arg[11:]) for arg in args if arg.startswith("dependency=")]
+    lower=[p for d in dirs for p in d.glob("libcontract_lower-*.rlib")]
+    assert len(lower)==1,lower
+    args.extend(['--extern','contract_lower='+str(lower[0])])
     path=work/(exe.name+'.args')
     path.write_text('\n'.join(args)+'\n')
     subprocess.run(['rustc','@'+str(path)],cwd=tree,check=True)

@@ -54,7 +54,18 @@ mod timing {
         use crate::cl_ffi;
         include!(concat!(env!("CL_ADAPTER"), "/motion.rs"));
         include!(concat!(env!("CL_ADAPTER"), "/template.rs"));
-        include!("timing_k.rs");
+        include!(concat!(env!("CL_ADAPTER"), "/motion_job.rs"));
+        pub fn phase(i:usize) {
+            let (app,ok,pkg,has,params,inline,success)=(i&1!=0,i&2!=0,i&4!=0,i&8!=0,i&16!=0,i&32!=0,i&64!=0);
+            let merged=has && (!app||ok);
+            let inputs=[app,ok,pkg,merged,params,inline];
+            let expected=if app&&!ok {3} else if merged {1} else if params {2} else {3};
+            assert_eq!(motion_phase(inputs,None),expected,"{inputs:?}");
+            if expected!=3 {
+                let reuse=success && merged && !params && (app||!inline);
+                assert_eq!(motion_phase(inputs,Some(success)),if reuse{4}else{3},"{inputs:?}");
+            }
+        }
         pub fn compare(
             s: &str,
             g: (bool, bool),
@@ -101,7 +112,7 @@ mod timing {
             );
         }
     }
-    pub use k::compare;
+    pub use k::{compare,phase};
 }
 mod theme {
     include!("role.rs");
@@ -506,7 +517,7 @@ fn main() {
         assert!(OBSERVED[i].get().is_some(), "missing K receipt for {name}");
     }
     println!("invalid_utf8 {invalid}");
-    for entry in "variable_selection motion_selection unused expanded place found written param_words call_name helper_literal grouped scoped source symbolic motion_text motion_template folded row layout var_text refusal whole_var reads_owner host_property completed scale_substitute scale_shadow columns ranged unfolded shadow_columns scale_refusal values px token_name full_name shown shown_index resolve names_a_param identities tokens declared unknown collisions folds fallback_warning number range byte_tag".split_whitespace(){
+    for entry in "motion_phase class_sources occurrence_ids variable_cache carried_ids probe_stem probe_tables variable_selection motion_selection unused expanded place found written param_words call_name helper_literal grouped scoped source symbolic motion_text motion_template folded row layout var_text refusal whole_var reads_owner host_property completed scale_substitute scale_shadow columns ranged unfolded shadow_columns scale_refusal values px token_name full_name shown shown_index resolve names_a_param identities tokens declared unknown collisions folds fallback_warning number range byte_tag".split_whitespace(){
  println!("{entry} {count}");
  }
 }
@@ -812,7 +823,67 @@ fn declarations(
     );
 }
 
+mod style_rows {
+    use crate::cl_ffi;
+    include!(concat!(env!("CL_ADAPTER"),"/source_ids.rs"));
+    pub fn compare(i:usize) {
+        let k=(i%4) as u32;
+        let other=(i%3) as u32;
+        let (own,attrs,hits)=class_sources(&[k,1,2,k,1,3,4,2,3],&[1,0,0],&[k,1,k,other,4,2],&[1,2,3]);
+        let sole=if other==1{1}else{u32::MAX};
+        assert_eq!(own,[sole,sole,2]);
+        assert_eq!(attrs,[1,0,0]);
+        assert_eq!(hits,[0,2,u32::MAX]);
+        let (flags,ids)=occurrence_ids(&[u32::MAX,1,k,0,2,other,1,2,1],&[2,2,1,2]);
+        let value=k&1!=0 && other&1!=0;
+        let quote=k&2!=0 || other&2!=0;
+        let result=value as u32 + 2*quote as u32;
+        assert_eq!(flags,[k,result,result]);
+        assert_eq!(ids,[2,1]);
+    }
+}
+mod storage {
+    use crate::{cl_ffi,Span};
+    include!(concat!(env!("CL_ADAPTER"),"/storage.rs"));
+    pub fn compare(i:usize) {
+        let (app,packages,theme,ok)=(i&1!=0,i&2!=0,i&4!=0,i&8!=0);
+        let mut job=note_sources(app,packages,theme);
+        assert_eq!(job[0],if app {0} else {u32::MAX});
+        assert_eq!(cache_step(&mut job,1,[false;3],false),1);
+        assert_eq!(cache_step(&mut job,2,[false;3],ok),2);
+        assert_eq!(cache_step(&mut job,1,[false;3],false),2);
+        assert_eq!(&job[4..],&[0,(app||packages||theme) as u32,(!app||ok) as u32]);
+        let a=Span::at(1,2,3,4);
+        let b=Span::at(1,2,3,5);
+        let c=Span::at(1,2,4,4);
+        let own=[a,a,if app {b} else {a}];
+        let extra=[c,b,if theme {b} else {a}];
+        let mut expected=vec![0];
+        if packages && !own.contains(&b) && own.contains(&extra[2]) {expected.push(1);}
+        assert_eq!(carried_ids(&own,&extra,&[1,4,4,packages as u32,5,6]),expected,"{i}");
+    }
+}
+mod probes {
+    use crate::cl_ffi;
+    include!(concat!(env!("CL_ADAPTER"), "/probe.rs"));
+    pub fn compare(s:&str,i:usize) {
+        let candidate=format!("exact.probe{}{}",i%8,s);
+        let names=["exact.probe0","exact.probe1.dial2","exact.probe03",s,&candidate];
+        let expected=(0..).map(|n|format!("exact.probe{n}"))
+            .find(|stem| !names.iter().any(|n| n==stem || n.starts_with(&format!("{stem}.")))).unwrap();
+        assert_eq!(probe_stem(names.into_iter()),expected,"{names:?}");
+        let changes=[(i%7) as u32,3,(i%5) as u32];
+        let mut want=[u32::MAX;9];
+        want[..2].fill(1);
+        for (ordinal,&index) in changes.iter().enumerate() {want[2+index as usize]=ordinal as u32;}
+        assert_eq!(probe_plan(7,&changes),want,"{changes:?}");
+    }
+}
 fn selections(s: &str, i: usize) {
+    probes::compare(s,i);
+    storage::compare(i);
+    style_rows::compare(i);
+    timing::phase(i);
     let declarations = [s, "param.x", "ink", "duration.fast"];
     let table = cl_ffi::pairs(declarations.iter().map(|&n| (n, "")));
     let mut rows = [0; 8];

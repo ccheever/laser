@@ -140,6 +140,9 @@ def frame_bench():
     compile_frame(overlay,'integrated_timed',harness)
     print('Displayed tick enabled')
     compare_frames('ship_timed','integrated_timed')
+    import interfaces
+    args=(work,rust,overlay,target,compile_frame,compare_frames)
+    interfaces.compile_pair(*args,'deadline',interfaces.deadline(template))
     from delivery import compare
     compare(run, compile_frame, oracle, work, overlay)
 

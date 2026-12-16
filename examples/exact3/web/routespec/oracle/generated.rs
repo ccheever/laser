@@ -16,7 +16,7 @@ fn routespec_generated() {
     for i in 0..1_000_000 {
         let start = pool.len();
         for _ in 0..next() % 9 {
-            let which = next() % 21;
+            let which = next() % 25;
             match which {
                 0 => pool.extend([33, next() as u8]),
                 1 => pool.extend([33, (next() % 63) as u8]),
@@ -46,6 +46,10 @@ fn routespec_generated() {
                     pool.extend([33, (next() % 63) as u8]);
                 }
                 19 => pool.push(255),
+                20 => pool.extend([46, (next() % 5) as u8, 0, 0, 0]),
+                21 => pool.extend([35, 0, 0, 0, 0, (next() % 5) as u8, 0]),
+                22 => pool.extend([41, 0, 0, 0, 0, 0, 0, 0, 0, (next() % 5) as u8, 0]),
+                23 => pool.extend([48 + (next() % 2) as u8, 0, 0, 0, 0]),
                 _ => pool.push(36),
             }
         }
@@ -103,7 +107,7 @@ fn routespec_generated_links() {
     };
     let pool = raw.code.to_mut();
     let mut spans = Vec::new();
-    for _ in 0..1_000_000 {
+    for i in 0..1_000_000 {
         let start = pool.len();
         for _ in 0..next() % 10 {
             match next() % 10 {
@@ -119,6 +123,10 @@ fn routespec_generated_links() {
                 _ => pool.extend([0, 0, 0, 0, 0, 0, 0, 0, 0]),
             }
         }
+        if i < 256 {
+            pool.truncate(start);
+            pool.push(i as u8);
+        }
         spans.push(Code {
             offset: start as u32,
             len: (pool.len() - start) as u32,
@@ -128,18 +136,24 @@ fn routespec_generated_links() {
     let mut packet = inputs(&plan, Some((Code::default(), None)), true);
     let prefix = packet.0.len() - 28;
     for (i, c) in spans.iter().copied().enumerate() {
-        let expected = original_inputs::link(&plan, c);
+        let expected = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            original_inputs::link(&plan, c)
+        }));
         packet.0.truncate(prefix);
         packet.row(40, i as u32 + 1, 2, 0, "", "", plan.code(c));
         let mut dst = [0; 4];
         let result = routespec_ffi::web_routespec_hrefs(&packet.0, &mut dst);
         assert_eq!(
             result,
-            Ok(if expected { 4 } else { 0 }),
+            Ok(match expected {
+                Ok(true) => 4,
+                Ok(false) => 0,
+                Err(_) => -4,
+            }),
             "link {i} {:?}",
             plan.code(c)
         );
-        if expected {
+        if matches!(expected, Ok(true)) {
             assert_eq!(
                 u32::from_le_bytes(dst),
                 i as u32,

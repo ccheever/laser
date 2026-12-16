@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+shared/durable/xtc_durable.lsrk	14	1	and	or	refused	2	requires row.pending>=1 and row.pending<=9
+shared/durable/xtc_durable.lsrk	17	1	not ok	false	refused	2	if not ok:
+shared/durable/xtc_durable.lsrk	17	1	not ok	true	refused	2	if not ok:
+shared/durable/xtc_durable.lsrk	20	1	==	!=	refused	1	else if op==3 or op==6:
+shared/durable/xtc_durable.lsrk	27	1	and	or	refused	2	requires row.pending>=1 and row.pending<=9
+shared/durable/xtc_durable.lsrk	29	1	row.pending!=7 or row.failed!=0	true	refused	2	if row.pending!=7 or row.failed!=0: return false

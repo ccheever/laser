@@ -22,6 +22,6 @@ CARGO_PKG_NAME=exact-game-core rustc --edition 2021 -O -C overflow-checks=yes "$
     "${libs[@]}" -o "$TMPDIR/record"
 CARGO_PKG_NAME=exact-game-core rustc --edition 2021 --cfg reference "$VIEWS/oracle/adapter/probe.rs" \
     --extern exact_game_core="$CARGO_TARGET_DIR/release/libexact_game_core.rlib" "${libs[@]}" -o "$TMPDIR/reference"
-"$TMPDIR/reference" 2> "$TMPDIR/reference.log" || { cat "$TMPDIR/reference.log"; exit 1; }
+"$TMPDIR/reference" > "$TMPDIR/turns.rust" 2> "$TMPDIR/reference.log" || { cat "$TMPDIR/reference.log"; exit 1; }
 cd "$TMPDIR"
 ./record > vectors

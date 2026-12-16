@@ -1,0 +1,59 @@
+from "ts_nodes.lsrk" import CliTsType, CliTsNode, cli_ts_plan_node, cli_ts_checked_node, cli_ts_note, cli_ts_lookup
+
+fn cli_ts_input(kind: u32) -> CliTsType:
+	return CliTsType(kind: kind,elem: 14,first: 7,count: 2,name: 6,alias: 22,present: true)
+
+pub fn test_cli_ts_cases() -> bool:
+	facets no_gc, fuel
+	for i in 0..<13:
+		let row=cli_ts_input(i)
+		let p=cli_ts_plan_node(row)
+		let c=cli_ts_checked_node(row)
+		if i<7:
+			if p.kind!=i or c.kind!=i: return false
+		else:
+			if p.kind!=8: return false
+			if i==7 and c.kind!=0: return false
+			if (i==8 or i==9) and c.kind!=2: return false
+			if i==10 and c.kind!=6: return false
+			if i>=11 and c.kind!=8: return false
+		if i==4 or i==5:
+			if p.elem!=14 or c.elem!=14: return false
+		else if p.elem!=4294967295 or c.elem!=4294967295: return false
+		if i==2 or i==6:
+			if p.first!=7 or p.count!=2: return false
+		else if p.first!=0 or p.count!=0: return false
+		if i==6 or i==9 or i==10:
+			if c.first!=7 or c.count!=2: return false
+		else if c.first!=0 or c.count!=0: return false
+		if i==6 and p.name!=6: return false
+		if i!=6 and p.name!=4294967295: return false
+		if c.anonymous!=(i==10) or p.anonymous: return false
+		if i==6 or i==10:
+			if c.name!=22: return false
+		else if c.name!=4294967295: return false
+	var row=cli_ts_input(6)
+	row.alias=4294967295
+	if cli_ts_checked_node(row).name!=6: return false
+	row.name=4294967295
+	if cli_ts_checked_node(row).kind!=8: return false
+	row.elem=4294967295
+	row.kind=4
+	if cli_ts_plan_node(row).kind!=8: return false
+	row.kind=5
+	return cli_ts_checked_node(row).kind==8
+
+pub fn test_cli_ts_retry() -> bool:
+	facets no_gc
+	var nodes: Arena[CliTsNode]=arena_new(0)
+	var row=cli_ts_input(1)
+	let done=cli_ts_checked_node(row)
+	row.present=false
+	let pending=cli_ts_checked_node(row)
+	if pending.kind!=7 or cli_ts_lookup(nodes:,id: 0).kind!=7: return false
+	if cli_ts_note(edit nodes:,id: 1,node: done): return false
+	if not cli_ts_note(edit nodes:,id: 0,node: pending): return false
+	if cli_ts_note(edit nodes:,id: 0,node: pending): return false
+	if not cli_ts_note(edit nodes:,id: 0,node: done): return false
+	if cli_ts_note(edit nodes:,id: 0,node: done): return false
+	return cli_ts_lookup(nodes:,id: 0).kind==1 and nodes.len==1

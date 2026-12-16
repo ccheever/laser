@@ -1,0 +1,97 @@
+from "occurrences.lsrk" import ClOccurrence, cl_occ_find
+from "expressions.lsrk" import cl_expr_code, cl_expr_fragment
+
+// A private range in the lowering job. Code and Ty remain handles in
+// the producer's tables. Only a complete body may get a builder ID.
+pub record ClTypedBody:
+  generation: u64
+  scope: u32
+  occurrence: u32
+  type_id: u32
+  start: u32
+  length: u32
+  fragment: u32
+  code_id: u32
+
+fn cl_typed_complete(rows, edges: Slice[u32], edit code: Slice[u8], expr, scope, locals: u32) -> u32:
+  facets fuel
+  return cl_expr_code(rows:, edges:, edit code:, expr:, scope:, locals:)
+
+fn cl_typed_instruction(rows, edges: Slice[u32], edit code: Slice[u8], expr, scope, locals: u32) -> u32:
+  facets fuel
+  let at=expr*5
+  return cl_expr_fragment(tag: rows[at], lo: rows[at+3], hi: rows[at+4], n: rows[at+2], edit code:)
+
+fn cl_typed_dispatch(rows, edges: Slice[u32], edit code: Slice[u8], expr, scope, locals: u32, emit: fn(rows: Slice[u32], edges: Slice[u32], edit code: Slice[u8], expr: u32, scope: u32, locals: u32) -> u32) -> u32:
+  facets fuel
+  if rows.len%5!=0 or expr>=rows.len/5: return 4294967295
+  let size=emit(rows:, edges:, edit code:, expr:, scope:, locals:)
+  if size>code.len: return 4294967295
+  return size
+
+sum ClTypedMode:
+  Body
+  Instruction
+
+fn cl_typed_mode(fragment: bool) -> ClTypedMode:
+  if fragment: return ClTypedMode.Instruction
+  return ClTypedMode.Body
+
+// Projected rows use the expressions group's five-word representation.
+// The node ID belongs to this postorder projection. Require a checked
+// root type and check a resolved load against its occurrence before emit.
+pub fn cl_typed_emit(visits: Arena[ClOccurrence], generation: u64, scope, id, type_id, locals: u32, fragment: bool, rows, edges: Slice[u32], edit scratch: Slice[u8], edit bodies: Arena[ClTypedBody], edit bytes: Arena[u8]) -> u32:
+  facets fuel
+  requires scope<4294967295 and type_id<4294967295 and locals<=65535
+  if cl_occ_find(rows: visits, generation:, scope:, id:)==4294967295: return 4294967295
+  if bodies.len!=0 and bodies.at(0).generation!=generation: return 4294967295
+  let visit=visits.at(id)
+  let expr=visit.node
+  if expr>=rows.len/5: return 4294967295
+  let at=expr*5
+  if rows[at]==7:
+    if visit.ref_kind!=rows[at+4] or visit.ref_id!=rows[at+3] or visit.type_id!=type_id: return 4294967295
+  var length: u32=0
+  let mode=cl_typed_mode(fragment:)
+  match mode:
+    ClTypedMode.Body:
+      length=cl_typed_dispatch(rows:, edges:, edit code: scratch, expr:, scope:, locals:, emit: cl_typed_complete)
+    ClTypedMode.Instruction:
+      length=cl_typed_dispatch(rows:, edges:, edit code: scratch, expr:, scope:, locals:, emit: cl_typed_instruction)
+  if length==4294967295: return 4294967295
+  return cl_typed_append(edit bodies:, edit bytes:, code: scratch.take(length), generation:, scope:, id:, type_id:, fragment:)
+
+fn cl_typed_rewind(edit bytes: Arena[u8], start: u32) -> u32:
+  facets fuel
+  while bytes.len>start: bytes.pop()
+  return 4294967295
+
+fn cl_typed_append(edit bodies: Arena[ClTypedBody], edit bytes: Arena[u8], code: Slice[u8], generation: u64, scope, id, type_id: u32, fragment: bool) -> u32:
+  facets fuel
+  let length=code.len
+  let start=bytes.len
+  let body=bodies.len
+  if length>4294967295-start: return 4294967295
+  for i in 0..<length:
+    if not bytes.push(code[i]):
+      return cl_typed_rewind(edit bytes:, start:)
+  let row=ClTypedBody(generation:, scope:, occurrence: id, type_id:, start:, length:, fragment: as_u32(fragment), code_id: 4294967295)
+  if not bodies.push(row):
+    return cl_typed_rewind(edit bytes:, start:)
+  return body
+
+pub fn cl_typed_find(bodies: Arena[ClTypedBody], generation: u64, scope, id, body: u32) -> u32:
+  requires scope<4294967295
+  if body>=bodies.len: return 4294967295
+  let row=bodies.at(body)
+  if row.generation!=generation or row.scope!=scope or row.occurrence!=id: return 4294967295
+  return body
+
+pub fn cl_typed_commit(edit bodies: Arena[ClTypedBody], generation: u64, scope, id, body, code_id: u32) -> bool:
+  requires scope<4294967295 and code_id<4294967295
+  if cl_typed_find(bodies:, generation:, scope:, id:, body:)==4294967295: return false
+  var row=bodies.at(body)
+  if row.fragment!=0 or row.code_id!=4294967295: return false
+  row.code_id=code_id
+  bodies[body]=row
+  return true

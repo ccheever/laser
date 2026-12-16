@@ -48,7 +48,7 @@ def render(rows,lit):
 def check(ctx):
     replay.check(ctx,"records",MODULES,"rec_mutations",render,
                  {"ctor":100,"field":56,"call":40,"nominal":40,"update":6},
-                 providers=("frame",),harvester=harvest)
+                 providers=("type_rows","frame"),harvester=harvest)
 
 def bench(ctx,args):
     s=(ctx.src/"records.rs").read_text()

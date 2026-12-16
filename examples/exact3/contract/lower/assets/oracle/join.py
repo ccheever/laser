@@ -7,7 +7,8 @@ vendors = ['plan/types','plan/semantics/paths','num/records','num/decimal',
            'num/writer','num/lib','num/digits','num/text']
 shared = ['../vendor/base/'+x+'.lsrk' for x in base]
 shared += ['../vendor/'+x+'.lsrk' for x in vendors]
-shared += ['../types.lsrk','../foundation/bytes.lsrk']
+shared += ['../types.lsrk','../foundation/bytes.lsrk','../shared/occurrences.lsrk',
+           '../vendor/forma/types.lsrk','../shared/theme.lsrk']
 
 def read(p):
     return ''.join(line.expandtabs(2) for line in (src/p).read_text().splitlines(True)
@@ -24,7 +25,7 @@ def check_base():
         data=(src.parent/'vendor/base'/name).read_bytes()
         assert hashlib.sha256(data).hexdigest()==digest,name
         if latest: assert data==(latest/name).read_bytes(),name
-        print(name,"matches snapshot",latest.name if latest else "006 digest",file=sys.stderr)
+        print(name,"matches snapshot",latest.name if latest else "007 digest",file=sys.stderr)
 
 def join(body=False):
     check_base()
