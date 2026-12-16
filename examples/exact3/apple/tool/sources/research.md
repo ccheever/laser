@@ -55,7 +55,8 @@ integrated parity. The record and scalar handoff needed no language change.
 
 [observed] The API scan checks the 36 pinned exports in source order,
 then visits semicolon-terminated lines. It indexes candidate offsets in
-one local Arena of u32 values, released on return. Shifted pointers,
+one local Arena of u32 values. A second byte arena holds one renamed
+C line until pointer qualification. Both are released on return. Shifted pointers,
 CRLF, comments, duplicate counts, a missing opening parenthesis and
 the exact Session.h output are compared as bytes. Error emission
 suppresses earlier declarations. The dry pass protects a short loan
@@ -64,7 +65,7 @@ The only input for the shipping entry is the pinned valid header.
 The job holds three u32 cells through synchronous file completions.
 The resident provider still owns canonicalization and recursive copy.
 Generation and sequence checks reject stale completions before progress.
-The bridge still performs path joins. No compiler change proposed.
+At this stage the bridge still performed path joins. No compiler change proposed.
 
 ## Vector and raw path reassessment
 
@@ -110,3 +111,53 @@ returned Vec of strings. The adapter currently copies plan fields that
 the image scan does not read. The difference between both event
 workloads warrants a separate integrated pass with a plan loan reused
 over the whole build. Keep Rust in production.
+
+## Header boundaries and failure propagation
+
+[observed] The C path needs two ordered replacements. A declaration can
+contain a pointer with the already renamed symbol in a parameter. The
+original single-pass code missed its nonnull qualifier. Keeping the
+renamed line in its own arena preserves both occurrences. The regression
+vector starts with an asterisk and also contains a different image symbol.
+A generated corpus using seed c73b445a compared both output modes on one
+million inputs. Of those, 1,486 succeeded and 748,658 returned the same
+Rust diagnostic. The remaining 249,856 were invalid UTF-8. Rust rejects
+those before its str entry point, and K reported invalid input. Most
+generated cases exercise early refusals. The corpus is weak evidence for
+header throughput and for large valid declarations.
+
+[observed] Pilot trapped on a short eq_at suffix while optimized and
+sanitized native code returned false. The bounded form checks both
+lengths before matching. See the minimal example in the lane blockers.
+Named arguments catch swapped byte loans. K requires parameter order
+even when the names are explicit. The byte loop and release of temporary
+storage are expressible today. No syntax change or new language RFC
+is proposed. The cross-engine bounds difference needs a compiler fix.
+
+[observed] Temporary line storage can fail during sizing or publication.
+The implementation takes two internal workspace limits and uses the full
+u32 range for both in production. Tests exhaust the prefix, replacement,
+suffix and tail and verify status and publication. Lengths beyond the
+single-slice ABI and actual allocator exhaustion remain unmeasured.
+The host supplies validated plans, filesystem paths and argv words.
+Embedded NUL in a process argument is outside that provider contract.
+
+## Verification boundaries
+
+[observed] The source probe records 138 plans, 64 scene selections,
+21 API comparisons, 21 raw joins, 20 Swift argument lists, 16 event
+flag combinations, eight asset traces, four event bodies, two path
+lists, two catalogues, an edge literal and an SDK name. The independently
+compiled API and vector module probes use explicit provider doubles for
+resident copy and SDK requests. The integrated overlay uses the ordinary
+providers. The byte-control constructor failed before a plan was available.
+Its exact Rust refusal stays separate from the vectors.
+
+[observed] For every adapter entry the driver first compares stock Rust
+with the linked K result. A second K build changes observable answers.
+Fourteen independent Rust builds then call that changed K but substitute
+the original Rust result at one entry. Each substitution conceals at
+least that entry's changed answer, which the checker rejects. The
+immutable image-edge literal has its own byte comparison. This experiment
+shows that the probes observe K results. It does not imply that each
+untouched acceptance test reaches every one of those entries.

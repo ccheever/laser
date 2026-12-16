@@ -26,3 +26,10 @@ pub fn test_at_sources_api_work() -> bool:
 		if status[0]!=2 or buf[0]!=97: return false
 	if at_sources_api_work(source: input.as_slice(), swift: false, dry_limit: 8192, write_limit: 0, edit status: status.as_mut_slice(), edit dst: buf.as_mut_slice())!=0: return false
 	return status[0]==2 and buf[0]==97
+
+@export_abi
+pub fn test_at_sources_api_prefix_exhaustion() -> bool:
+	var buf: FixedArray[u8, 64]=fixed_new()
+	var w=AtSourcesWriter(n: 0, write: true)
+	if at_sources_declare(line: b"void exact_snapshot_example();", name: b"exact_snapshot_example", swift: false, limit: 1, edit w:, edit dst: buf.as_mut_slice()): return false
+	return w.n==0 and buf[0]==0

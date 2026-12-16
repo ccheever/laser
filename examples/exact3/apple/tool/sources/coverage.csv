@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/src/build/images.rs,238,src,complete,1,sources/images.lsrk sources/assets.lsrk sources/api.lsrk sources/writer.lsrk sources/paths.lsrk,K selects hooks and paths checks exports and orders resident copy. Pending revised declaration sweep.
-apple/tool/src/build/scene_headers.rs,193,src,complete,2,sources/scene_headers.lsrk,All 64 catalogue inputs and both header byte strings. Integration pending.
-apple/tool/src/build/vectors.rs,108,src,complete,2,sources/recipes.lsrk sources/vectors.lsrk sources/writer.lsrk sources/paths.lsrk,K builds 48 recipe lists and Swift commands. Includes empty cache flags and OS paths.
+apple/tool/src/build/images.rs,238,src,complete,1,images.lsrk assets.lsrk api.lsrk writer.lsrk paths.lsrk,K selects hooks and paths checks exports and orders resident copy. Final declaration survey running.
+apple/tool/src/build/scene_headers.rs,193,src,complete,2,scene_headers.lsrk,All 64 catalogue inputs and both header byte strings. Linked results match the stock control.
+apple/tool/src/build/vectors.rs,108,src,complete,2,recipes.lsrk vectors.lsrk writer.lsrk paths.lsrk,K builds 48 recipe lists and Swift commands. Includes empty cache flags and OS paths.
 apple/tool/tests/image_load.rs,932,test,untouched,0,,Ignored UIKit coordinator and 6 seed builds require a simulator.
 apple/tool/tests/image_resident.rs,244,test,untouched,0,,CLI and simulator acceptance plus excluded network module. Cleanup and observation helpers do not call these selectors.
 apple/tool/tests/images.rs,272,test,untouched,0,,Ignored loader builds require a simulator and URLSession loopback server. Child modules listed separately.

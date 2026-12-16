@@ -1,1 +1,2 @@
 file	line	was	became	source	reason
+api.lsrk	49	<	<=	if line.len-i<prefix.len or not line.eq_at(i,prefix): continue	With exactly the pointer prefix left, no bytes remain for the nonempty snapshot or revision suffix. The next guard always rejects it.
