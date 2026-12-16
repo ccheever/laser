@@ -72,3 +72,19 @@ three images. Enabled views and fences vary independently. A sparse
 closure loan carries one word per slot and image after its 16-word header.
 The first mutation sweep missed zero-handle cancellation, initial state
 and the two-ticket image budget. New misuse tests refused all three.
+
+## Accounting and lifetime
+
+surface_accounting.rs defines five test helpers and no standalone
+cases. Its account, handles, status flags, fence masks and credit
+revocation run unchanged on 13 state loans. K reads the native identities,
+masks, slot semaphore and serial pairs, flags, and pending image, including
+a populated retired chain. The mask limit follows this u64 test format
+only. A sweep missed three bounds edits and the sparse retired mask.
+A 64th-bit probe with spare capacity rejects all four.
+
+The lifetime check reuses Step and permutations from surface_lifetimes.
+Each of 40,440 schedules is projected onto attachment, eligible presentation
+and detach in the portable driver. Every detach and touched result crosses
+K. This drops object lifetime assertions, seeded defects and named bindings,
+so that file stays partial. No K claim rests on the platform gate.

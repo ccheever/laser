@@ -1,0 +1,138 @@
+fn account_loan(s:&Surface, revoke:bool)->Vec<u64> {
+    use ash::vk::Handle as _;
+    let mut q=vec![0u64;20];
+    q[2]=s.status as u64;
+    q[8]=revoke as u64;
+    if let Some(c)=&s.chain {
+        q[0]=c.chain.handle().as_raw();
+        q[3]=c.last;
+        q[4]=c.readable as u64;
+        if let Some((slot,image))=c.pending {
+            q[5]=1;q[6]=slot as u64;q[7]=image as u64;
+        }
+        for (i,slot) in c.slots.iter().enumerate() {
+            q[11+3*i]=slot.semaphore.raw.as_raw();
+            q[12+3*i]=slot.last;
+            q[13+3*i]=slot.acquired as u64;
+        }
+        q[9]=c.images.len() as u64;
+    }
+    if let Some(c)=&s.retired {
+        q[1]=c.chain.handle().as_raw();
+        q[10]=c.images.len() as u64;
+    }
+    for c in s.chain.iter().chain(&s.retired) {
+        for image in &c.images {
+            q.push(image.finished.raw.as_raw());
+            q.push(image.fence_pending as u64);
+        }
+    }
+    q.resize(q.len()+17+q[9] as usize,0);
+    q
+}
+
+fn inspect(s:&mut Surface, revoke:bool) {
+    use ash::vk::Handle as _;
+    let q=account_loan(s,revoke);
+    if revoke {s.forget_credit();}
+    let mut a=account_loan(s,revoke);
+    let p=20+2*(a[9]+a[10]) as usize;
+    let (rebuild,lost)=s.status_flags();
+    a[p]=rebuild as u64;
+    a[p+1]=lost as u64;
+    for i in 0..2 {
+        a[p+5+i]=s.fence_masks()[i].unwrap_or(0);
+        a[p+7+i]=s.handles()[i].map_or(0,|c|c.as_raw());
+    }
+    let account=s.account();
+    if let Some(c)=&account {
+        assert_eq!(Some(c.chain),s.handles()[0]);
+        a[p+2]=c.acquire_fence as u64;
+        if let Some((sem,image))=c.pending {
+            a[p+3]=sem.as_raw();
+            a[p+4]=image as u64;
+        }
+        a[p+9]=c.last;
+        a[p+10]=c.readable as u64;
+        assert_eq!((c.rebuild,c.lost),(rebuild,lost));
+        for (i,(sem,last)) in c.slots.iter().enumerate() {
+            a[p+11+2*i]=sem.as_raw();a[p+12+2*i]=*last;
+        }
+        for (i,sem) in c.finished.iter().enumerate() {a[p+17+i]=sem.as_raw();}
+    }
+    compare!(gv_present_account,q,a,account.is_some() as u32);
+}
+
+#[test]
+fn accounting_snapshots() {
+    let mut d=VulkanDevice::new();
+    let mut bare=Surface::unbuilt(d.cx.headless().unwrap(),SIZE,Format::Bgra8Unorm);
+    inspect(&mut bare,true);
+    on(&mut d,0);
+    inspect(d.surfaces.get_mut(&0).unwrap(),false);
+    for i in 0..3 {
+        d.cx.ledger.borrow_mut().next_image=Some(i);
+        d.show(0).unwrap();
+        inspect(d.surfaces.get_mut(&0).unwrap(),false);
+    }
+    d.resize_surface(SurfaceId(0),SIZE).unwrap();
+    inspect(d.surfaces.get_mut(&0).unwrap(),false);
+    for i in 0..3 {
+        d.cx.ledger.borrow_mut().next_image=Some(2-i);
+        d.picture(0,8).unwrap();
+        let s=d.surfaces.get_mut(&0).unwrap();
+        s.chain.as_mut().unwrap().readable=i==1;
+        inspect(s,false);
+        inspect(s,true);
+    }
+    let s=d.surfaces.get_mut(&0).unwrap();
+    s.status=SurfaceStatus::Lost;
+    inspect(s,true);
+}
+
+mod orders {
+    use super::*;
+    // INSERT_ORDERS
+
+    #[test]
+    fn lifetime_surface_projection() {
+        let mut count=0;
+        let mut unique=std::collections::BTreeSet::new();
+        let mut run=|order:&[Step],prefill:bool|{
+            count+=1;
+            let mut d=VulkanDevice::new();
+            let mut texture=false;
+            let mut view=false;
+            let mut owner=std::rc::Weak::new();
+            let start:&[Step]=if prefill {&[Texture,View,Attach,DrawPresent]}else{&[]};
+            for step in start.iter().chain(order) {
+                match step {
+                    Texture=>texture=true,
+                    View=>view=texture,
+                    DestroyTexture=>texture=false,
+                    DestroyView=>view=false,
+                    Attach=>{on(&mut d,0);owner=Rc::downgrade(&d.surfaces[&0].native);}
+                    Detach=>{
+                        let q=surface_words(&d,6,SIZE);
+                        let code=if d.detach_surface(SurfaceId(0)).is_ok(){0}else{10};
+                        let a=surface_words(&d,6,SIZE);
+                        let mut k=q;
+                        assert_eq!((bridge::gv_surface_step(&mut k).unwrap(),k),(code,a));
+                        if unique.insert(q) {compare!(gv_surface_step,q,a,code);}
+                    }
+                    DrawPresent if texture && view && owner.strong_count()>0=>d.show(0).unwrap(),
+                    _=>()
+                }
+                assert_eq!(owner.strong_count()!=0,d.surfaces.contains_key(&0));
+                if let Some(s)=d.surfaces.get(&0) {
+                    let mut q=surface_words(&d,7,SIZE);
+                    assert_eq!(bridge::gv_surface_step(&mut q).unwrap(),s.touched() as u32);
+                }
+            }
+        };
+        permutations(&mut [Texture,View,Attach,DrawPresent,DestroyTexture,DestroyView,Detach,Complete],0,&mut |s|run(s,false));
+        permutations(&mut [DrawPresent,DestroyTexture,DestroyView,Detach,Complete],0,&mut |s|run(s,true));
+        assert_eq!(count,40_320+120);
+        std::fs::write(std::env::var_os("GV_ORDERS").unwrap(),count.to_string()).unwrap();
+    }
+}

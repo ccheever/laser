@@ -3,5 +3,5 @@ gpu/vulkan/src/present.rs,1057,src,partial,2,present.lsrk platform.lsrk frame.ls
 gpu/vulkan/tests/support/surface_android.rs,1454,test,partial,2,platform.lsrk,"Two extension cases supply the probe matrix. Android WSI fixtures need native callbacks, images and a working platform build."
 gpu/vulkan/tests/support/surface_fences.rs,429,test,partial,2,frame.lsrk effects.lsrk,Present result and prior fault matrices replayed. Physical fence suite requires native acquire and present completion.
 gpu/vulkan/tests/support/surface_recreation.rs,628,test,partial,2,frame.lsrk surface.lsrk,Replacement and closure failures. Unqueued retry transitions replayed. Full recreation tests need surface replacement and platform handles.
-gpu/vulkan/tests/support/surface_lifetimes.rs,466,test,untouched,0,,Lifetime suite requires actual device releases and image completion.
-gpu/vulkan/tests/support/surface_accounting.rs,63,test,untouched,0,,Accounting requires a complete physical surface trace.
+gpu/vulkan/tests/support/surface_lifetimes.rs,466,test,partial,2,surface.lsrk,Surface-only projections of 40440 orders. Texture and view retention plus named bindings need the physical executor.
+gpu/vulkan/tests/support/surface_accounting.rs,63,test,replayed,2,ownership.lsrk,All five test helpers called on scripted chain states including credit revocation and retired fences. No standalone tests.

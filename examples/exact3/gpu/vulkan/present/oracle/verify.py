@@ -23,6 +23,8 @@ def exports(src):
 
 
 def providers(filename):
+    if filename=="ownership.lsrk":
+        return b'from "shared.lsrk" import GvAcquireSlot\n'
     if filename=="effects.lsrk":
         return b'from "shared.lsrk" import GvRequest, GvCompletion\n'
     if filename=="frame.lsrk":
@@ -33,7 +35,7 @@ def providers(filename):
 def build():
     src = "\n".join(Path(n).read_text() for n in ["present.lsrk", *modules])
     shutil.copyfile("../shared.lsrk",extra/"shared.lsrk")
-    src=providers("effects.lsrk").decode()+src
+    src=providers("effects.lsrk").decode().replace("GvCompletion","GvCompletion, GvAcquireSlot")+src
     (extra / "unit.lsrk").write_text(src)
     result = g.run([g.laser, "build", extra/"unit.lsrk", "--release", "--lean",
                     "--emit-abi", extra/"abi", "--static-lib", extra/"libpolicy.a"], "policy")
@@ -49,9 +51,12 @@ def native():
     shutil.copyfile(g.rust/"gpu/vulkan/src/present.rs", src)
     body=src.read_text()
     left=body[body.index("pub(super) fn left("):body.index("/// The host call a refusal")]
+    lifetime=(crate/"tests/support/surface_lifetimes.rs").read_text()
+    orders=lifetime[lifetime.index("#[derive(Clone, Copy, Debug)]"):lifetime.index("#[derive(Default)]")]
+    orders+=lifetime[lifetime.index("fn permutations("):lifetime.index("struct Order {")]
     with src.open("a") as handle:
         for filename in modules:
-            handle.write("\n" + Path("oracle", Path(filename).stem+".in").read_text().replace("// INSERT_LEFT",left))
+            handle.write("\n" + Path("oracle", Path(filename).stem+".in").read_text().replace("// INSERT_LEFT",left).replace("// INSERT_ORDERS",orders))
     # Only the fixture changes. Supply a clock and display-timing capability
     # that the portable WSI driver normally keeps disabled.
     driver=crate/"tests/presentation/driver.rs"
@@ -87,11 +92,13 @@ def native():
     capture, calls = extra/"capture", extra/"calls"
     for path in (capture, calls):
         path.unlink(missing_ok=True)
-    log = g.run(args, "policy-native", env={"GV_CAPTURE":str(capture), "GV_CALLED":str(calls)})
+    orders_path=extra/"orders"
+    orders_path.unlink(missing_ok=True)
+    log = g.run(args, "policy-native", env={"GV_ORDERS":str(orders_path),"GV_CAPTURE":str(capture), "GV_CALLED":str(calls)})
     cases = re.findall(r"^test (.*?) \.\.\. ok$", log, re.M)
     assert len(calls.read_text().splitlines()) == len(capture.read_text().splitlines())
     pairs = list(zip(calls.read_text().splitlines(), capture.read_text().splitlines()))
-    seen = {json.loads(row)[0]:case for case,row in pairs}
+    seen = {json.loads(row)[0]:case for case,row in pairs if "lifetime_surface_projection" not in case}
     for entry, case in seen.items():
         result = g.run([*args, "--exact", case], "bypass-"+entry, (101,), {"GV_BYPASS":entry})
         assert "differential "+entry in result and " ... FAILED" in result
@@ -104,7 +111,7 @@ def native():
         if g.mode=="record":
             saved.write_text(data)
         assert saved.read_text()==data, saved
-    return dict(cases=cases, comparisons=len(pairs), bypasses_refused=seen)
+    return dict(cases=cases, projected_orders=int(orders_path.read_text()), comparisons=len(pairs), bypasses_refused=seen)
 
 
 def replay(filename, prior):
