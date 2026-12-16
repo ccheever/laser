@@ -181,11 +181,12 @@ def main(package, abi):
     elif name == 'publish':
         owner = abi / 'behind.lsrk'
         import run
-        source = run.source_code()
+        # Scalar exports already belong to the combined archive.
+        source = run.source_code().replace('@export_abi\n', '')
         owner.write_text(source)
         link(abi, package, 'behind', owner, 'ce_behind_', 'CePublishQueue')
         view = abi / 'view.lsrk'
-        view.write_text(source.replace('@export_abi\n', ''))
+        view.write_text(source)
         link(abi, package, 'view', view, 'ce_view_', 'CePublishView')
         transforms = {k: (lambda s, k=k: install.patch(k, s)) for k in ('state','publisher', 'publish')}
     else:

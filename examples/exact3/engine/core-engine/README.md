@@ -157,7 +157,7 @@ module has one implementation. Associated types describe handle domains.
 | `Lifecycle as Draws` | `acknowledge_canvas`, `refuse_canvas` | `ce_lifecycle_acknowledge_canvas`, `ce_lifecycle_refuse_canvas` | drawing · `drawing.rs` |
 | `Lifecycle` | `acknowledge_canvas_dialogs` | `ce_lifecycle_acknowledge_canvas_dialogs` | drawing · `drawing.rs` |
 | `ibex_carrier` | `drive_ibex_calls`, `drive_ibex_calls_with_fence` | `ce_drive_ibex_calls`, `ce_drive_ibex_calls_with_fence` | data · `ibex_carrier.rs` |
-| `CoreEngine` | `open_ibex_carrier` | `ce_open_ibex_carrier` | data · `ibex_carrier.rs` |
+| `CoreEngine` | `open_ibex_carrier` | External JS constructor | js-ibex · data borrows the resulting carrier |
 | `CoreEngine` | `webview_policy`, `webview_grant`, `webview_size_for_source`, `webview_size` | `ce_webview_policy`, `ce_webview_grant`, `ce_webview_size_for_source`, `ce_webview_size` | projection · `image_sizes.rs` |
 | `CoreEngine` | `has_image_nodes`, `project_tables`, `project_companion_snapshot`, `image_and_vector_rows` | `ce_has_image_nodes`, `ce_project_tables`, `ce_project_companion_snapshot`, `ce_image_and_vector_rows` | projection · `image_sizes.rs` |
 | `CoreEngine` | `image_sizes`, `image_sizes_for_scene`, `image_sizes_raw`, `node_generation` | `ce_image_sizes`, `ce_image_sizes_for_scene`, `ce_image_sizes_raw`, `ce_node_generation` | projection · `image_sizes.rs` |
