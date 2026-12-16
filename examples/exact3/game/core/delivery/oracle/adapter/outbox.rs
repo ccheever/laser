@@ -1,13 +1,28 @@
 use crate::gc;
 
 pub(super) fn checked(r: gc::GDReader) -> Result<gc::GDReader, DecodeError> {
-    let at = r.at as usize;
     match r.code {
-        0 => Ok(r),
+        0..=2 => decode_status(r.code, r.at, r.why).map(|_| r),
+        5 => Err(DecodeError::UnknownVariant {
+            ty: r.ty,
+            tag: r.tag,
+        }),
+        6 => Err(DecodeError::TooLong {
+            capacity: r.at as usize,
+            len: r.why as usize,
+        }),
+        code => panic!("delivery status {code}"),
+    }
+}
+
+fn decode_status(code: u32, at: u32, why: u32) -> Result<(), DecodeError> {
+    let at = at as usize;
+    match code {
+        0 => Ok(()),
         1 => Err(DecodeError::End { at }),
         2 => Err(DecodeError::Invalid {
             at,
-            what: match r.why {
+            what: match why {
                 1 => "a bool",
                 2 => "a length within the bytes",
                 3 => "a count within the bytes",
@@ -17,15 +32,7 @@ pub(super) fn checked(r: gc::GDReader) -> Result<gc::GDReader, DecodeError> {
                 _ => "valid shape",
             },
         }),
-        5 => Err(DecodeError::UnknownVariant {
-            ty: r.ty,
-            tag: r.tag,
-        }),
-        6 => Err(DecodeError::TooLong {
-            capacity: at,
-            len: r.why as usize,
-        }),
-        code => panic!("delivery status {code}"),
+        code => panic!("delivery decode status {code}"),
     }
 }
 

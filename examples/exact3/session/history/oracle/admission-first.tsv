@@ -1,0 +1,37 @@
+file	line	class	was	became	result	seconds	source
+admission.lsrk	17	3	0	1	refused	2	return SesHistoryAdmission(ticket:,loan: SesDelivery(capability: 1,reply: 0),phase: 0,verdict: 0)
+admission.lsrk	17	3	1	0	refused	2	return SesHistoryAdmission(ticket:,loan: SesDelivery(capability: 1,reply: 0),phase: 0,verdict: 0)
+admission.lsrk	17	3	0	1	refused	2	return SesHistoryAdmission(ticket:,loan: SesDelivery(capability: 1,reply: 0),phase: 0,verdict: 0)
+admission.lsrk	17	3	0	1	SURVIVED	2	return SesHistoryAdmission(ticket:,loan: SesDelivery(capability: 1,reply: 0),phase: 0,verdict: 0)
+admission.lsrk	17	3	1	2	refused	2	return SesHistoryAdmission(ticket:,loan: SesDelivery(capability: 1,reply: 0),phase: 0,verdict: 0)
+admission.lsrk	21	1	step.phase!=0 or slot==0	false	refused	2	if step.phase!=0 or slot==0: return false
+admission.lsrk	21	1	==	!=	refused	2	if step.phase!=0 or slot==0: return false
+admission.lsrk	21	1	or	and	refused	2	if step.phase!=0 or slot==0: return false
+admission.lsrk	21	1	false	true	refused	2	if step.phase!=0 or slot==0: return false
+admission.lsrk	21	1	step.phase!=0 or slot==0	true	refused	2	if step.phase!=0 or slot==0: return false
+admission.lsrk	21	1	!=	==	refused	2	if step.phase!=0 or slot==0: return false
+admission.lsrk	21	3	0	1	refused	2	if step.phase!=0 or slot==0: return false
+admission.lsrk	21	3	0	1	refused	2	if step.phase!=0 or slot==0: return false
+admission.lsrk	23	3	1	0	refused	1	step.phase=1
+admission.lsrk	23	3	1	2	refused	2	step.phase=1
+admission.lsrk	24	1	true	false	refused	2	return true
+admission.lsrk	28	1	step.phase==2	true	refused	2	if step.phase==2: return 4
+admission.lsrk	28	1	==	!=	refused	2	if step.phase==2: return 4
+admission.lsrk	28	1	step.phase==2	false	refused	2	if step.phase==2: return 4
+admission.lsrk	28	3	2	1	refused	2	if step.phase==2: return 4
+admission.lsrk	28	3	2	3	refused	2	if step.phase==2: return 4
+admission.lsrk	28	3	4	5	refused	2	if step.phase==2: return 4
+admission.lsrk	28	3	4	3	refused	2	if step.phase==2: return 4
+admission.lsrk	29	1	!=	==	refused	2	let action=ses_history_land(admitted: ok,saved: step.loan.reply!=0,next:,turns:)
+admission.lsrk	29	3	0	1	refused	1	let action=ses_history_land(admitted: ok,saved: step.loan.reply!=0,next:,turns:)
+admission.lsrk	30	3	2	1	refused	2	step.phase=2
+admission.lsrk	30	3	2	3	refused	2	step.phase=2
+admission.lsrk	37	1	<	<=	refused	0	for i in 0..<turns.len:
+admission.lsrk	39	1	ses_history_match(ticket:,candidate: t.ticket,delivery: t.delivery!=0)	false	refused	2	if ses_history_match(ticket:,candidate: t.ticket,delivery: t.delivery!=0): return i+1
+admission.lsrk	39	1	ses_history_match(ticket:,candidate: t.ticket,delivery: t.delivery!=0)	true	refused	2	if ses_history_match(ticket:,candidate: t.ticket,delivery: t.delivery!=0): return i+1
+admission.lsrk	39	1	!=	==	refused	2	if ses_history_match(ticket:,candidate: t.ticket,delivery: t.delivery!=0): return i+1
+admission.lsrk	39	2	+	-	refused	2	if ses_history_match(ticket:,candidate: t.ticket,delivery: t.delivery!=0): return i+1
+admission.lsrk	39	3	1	2	refused	2	if ses_history_match(ticket:,candidate: t.ticket,delivery: t.delivery!=0): return i+1
+admission.lsrk	39	3	0	1	refused	2	if ses_history_match(ticket:,candidate: t.ticket,delivery: t.delivery!=0): return i+1
+admission.lsrk	39	3	1	0	refused	2	if ses_history_match(ticket:,candidate: t.ticket,delivery: t.delivery!=0): return i+1
+admission.lsrk	40	3	0	1	refused	2	return 0

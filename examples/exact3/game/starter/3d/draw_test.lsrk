@@ -1,0 +1,31 @@
+pub fn test_draw() -> bool:
+	var a=CtDraw(cursor:0,shape:0,material:0,length:0,r:0.0,g:0.0,b:0.0,gain:0.0,radius:0.0)
+	var name:FixedArray[u8,16]=fixed_new()
+	var p:FixedArray[f32,8]=fixed_new()
+	var g:FixedArray[f32,6]=fixed_new()
+	g[0]=1.0
+	g[1]=2.0
+	g[2]=3.0
+	g[3]=4.0
+	g[4]=5.0
+	g[5]=6.0
+	if ct_draw(edit item:a,glow:g.as_slice().take(5),edit pose:p.as_mut_slice(),edit name:name.as_mut_slice())!=0: return false
+	if ct_draw(edit item:a,glow:g.as_slice(),edit pose:p.as_mut_slice().take_mut(7),edit name:name.as_mut_slice())!=0: return false
+	if ct_draw(edit item:a,glow:g.as_slice(),edit pose:p.as_mut_slice(),edit name:name.as_mut_slice().take_mut(15))!=0: return false
+	for i in 0..<57:
+		let op=ct_draw(edit item:a,glow:g.as_slice(),edit pose:p.as_mut_slice(),edit name:name.as_mut_slice())
+		if a.cursor!=i+1: return false
+		if i==20:
+			if op!=3 or a.length!=12 or a.r!=1.0 or a.g!=0.64 or a.b!=0.26 or a.gain!=5.0 or a.radius!=11.0: return false
+		else if i==14:
+			if op!=2 or a.r!=4.0 or a.g!=6.0 or a.b!=3.0 or a.material!=13 or a.shape!=6: return false
+		else if i==19:
+			if op!=2 or a.r!=1.0 or a.g!=2.0 or a.b!=3.0 or a.shape!=15: return false
+		else if op!=1: return false
+	return ct_draw(edit item:a,glow:g.as_slice(),edit pose:p.as_mut_slice(),edit name:name.as_mut_slice())==4 and a.cursor==57
+
+pub fn test_rover_draw() -> bool:
+	var ids:FixedArray[u32,2]=fixed_new()
+	if ct_rover_draw(edit ids:ids.as_mut_slice().take_mut(1)): return false
+	if not ct_rover_draw(edit ids:ids.as_mut_slice()): return false
+	return ids[0]==16 and ids[1]==12

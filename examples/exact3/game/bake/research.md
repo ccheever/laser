@@ -24,3 +24,10 @@ The full check runs the fixed edits in oracle/mutations.json. The separate kmuta
 | report.lsrk | 40 | 40 | 0 |
 | capture.lsrk | 40 | 40 | 0 |
 | verify.lsrk | 40 | 40 | 0 |
+catalog.lsrk had 38 refusals in 40 attempts. The original mutation observations used Laser 3214567e49a7c269f30b969994aa3e2fde1541a2.
+
+## Capture storage
+
+The two GbStore instances use the same insertion code. K locates duplicates, asks for reflection on a source miss, requests additional storage, copies bytes and keys and publishes each row. Grouping by module preserves the first appearance of each distinct layout, including an empty compute layout. Rust supplies initialized loans, projects vertex fields without padding and reconstructs the public output only after finalization. A missing trailer and an out-of-range record are checked independently. The repeated lookup is linear and a large catalog can still take quadratic time.
+
+The unmodified accumulator agreed on 1024 generated insertions. The native oracle also ran a million name parses and a million EXGSKEY1 framing comparisons. The latter covers truncation, invalid UTF-8, numeric order and impossible lengths. An instrumented native build records successful K returns in the candidate run, separately from the oracle. The check requires the catalog calls to have occurred. There is still no validator here. The four stock and candidate failures are preserved in evidence.json.

@@ -7,4 +7,9 @@ report.lsrk	50	1	>=	>	Labels always writes both brackets on success and leaves a
 report.lsrk	63	1	>=	>	The decision starts with a nonempty literal and ends with a closing brace and comma. Successful writes advance the cursor and failures stick below zero.
 rows.lsrk	37	1	>=	>	The text record always emits the nonempty node._control prefix or retains a failed negative cursor. The final cursor cannot be zero.
 rows.lsrk	52	1	false	true	The inline path requires split to be false. That implies early is false. Only the early branch of web_controls_text_record inspects retained.
-writer.lsrk	19	1	>	>=	Every u32 has at most ten decimal digits. Division by ten gives zero by the tenth step and breaks before the loop can retest at zero. The maximum u32 has a location test.
+writer.lsrk	19	1	>	>=	Every u64 has at most twenty decimal digits. Division by ten gives zero by the twentieth step and breaks before the loop can retest at zero. The wide reader test supplies u64::MAX.
+reader.lsrk	17	1	>	>=	Only a=255 takes a different branch. Its low byte is 255 and reader_choose rejects x>4 with the same tag 255.
+reader.lsrk	18	1	>	>=	Only b=255 takes a different branch. Its low byte is 255 and reader_choose rejects y>4 with the same tag 255.
+rows.lsrk	22	1	>=	>	The helper emits String(row.attrs.value) on every success. Failure sets a negative cursor. Its callers also discard the Boolean.
+rows.lsrk	189	1	>	>=	Only 255 takes the other branch. Its tag is also 255 and web_control_reader_value returns the same -3 refusal without writing.
+facts.lsrk	40	1	parent<0	false	Refused by the separate native regression in oracle/limit.py. At u32::MAX rows an armed first node would jump to the last row and be accepted. The wasm trial cannot map a full u32 table.

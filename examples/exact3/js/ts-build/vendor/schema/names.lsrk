@@ -1,0 +1,216 @@
+// Interleaved names and origins are private until all collisions have
+// been reported. The first producer of a name owns every later diagnostic.
+fn ms_gen_field(s, fmt: Slice[u8], a, b, c: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	let start=n
+	if dst.len-n<8: return false
+	n+=8
+	if not ms_gen(s:, fmt:, a:, b:, c:, d: 0, edit dst:, edit n:): return false
+	let done=ms_finish(edit dst:, start:, n:)
+	return true
+
+fn ms_type_origins(s: Slice[u8], schema: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	var index: u32=0
+	for i in 0..<2:
+		let list=ms_at(s:, p: schema, i: 7-i)
+		var p=list+5
+		let end=ms_next(s:, p: list)
+		while p<end:
+			if dst[index]==49:
+				if not ms_value(s:, p: p+5, edit dst:, edit n:): return false
+				if i==0:
+					if not ms_gen_field(s:, fmt: b"enum \x60$0\x60", a: p+5, b: 0, c: 0, edit dst:, edit n:): return false
+				else:
+					if not ms_gen_field(s:, fmt: b"shape \x60$0\x60", a: p+5, b: 0, c: 0, edit dst:, edit n:): return false
+			index+=1
+			p=ms_next(s:, p:)
+	return true
+
+fn ms_slice_origins(s: Slice[u8], schema, slice, lang: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	let pkg=schema+5
+	let ops=ms_at(s:, p: schema, i: 10)
+	var p=ops+5
+	let end=ms_next(s:, p: ops)
+	while p<end:
+		let op=p
+		p=ms_next(s:, p:)
+		let name=op+5
+		if not ms_equal(s:, a: ms_next(s:, p: name), b: slice): continue
+		if lang==3:
+			if not ms_gen_field(s:, fmt: b"@0Args", a: name, b: 0, c: 0, edit dst:, edit n:): return false
+		else:
+			if not ms_gen_field(s:, fmt: b"!0_@1Args", a: pkg, b: name, c: 0, edit dst:, edit n:): return false
+		if not ms_gen_field(s:, fmt: b"slice \x60$0\x60 operation \x60$1\x60 arguments", a: slice, b: name, c: 0, edit dst:, edit n:): return false
+		if lang==3: continue
+		let list=ms_at(s:, p: op, i: 11)
+		let stop=ms_next(s:, p: list)
+		var cb=list+5
+		while cb<stop:
+			if not ms_gen_field(s:, fmt: b"!0_@1_@2Callback", a: pkg, b: name, c: cb+5, edit dst:, edit n:): return false
+			if not ms_gen_field(s:, fmt: b"slice \x60$0\x60 operation \x60$1\x60 callback \x60$2\x60", a: slice, b: name, c: cb+5, edit dst:, edit n:): return false
+			cb=ms_next(s:, p: cb)
+	if lang==3:
+		if not ms_gen_field(s:, fmt: b"?0?1Shim", a: pkg, b: slice, c: 0, edit dst:, edit n:): return false
+		return ms_gen_field(s:, fmt: b"slice \x60$0\x60 trait", a: slice, b: 0, c: 0, edit dst:, edit n:)
+	if not ms_gen_field(s:, fmt: b"!0!1Slice", a: pkg, b: slice, c: 0, edit dst:, edit n:): return false
+	return ms_gen_field(s:, fmt: b"slice \x60$0\x60 interface", a: slice, b: 0, c: 0, edit dst:, edit n:)
+
+fn ms_file_origin(s: Slice[u8], pkg, slice, lang: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	let start=n
+	if dst.len-n<8: return false
+	n+=8
+	if not ms_path(s:, pkg:, slice:, lang:, edit dst:, edit n:): return false
+	let done=ms_finish(edit dst:, start:, n:)
+	if slice==MS_NONE: return ms_gen_field(s:, fmt: b"the shared types file", a: 0, b: 0, c: 0, edit dst:, edit n:)
+	return ms_gen_field(s:, fmt: b"slice \x60$0\x60", a: slice, b: 0, c: 0, edit dst:, edit n:)
+
+fn ms_field_stop(s: Slice[u8], p: u32) -> u32:
+	facets no_gc, fuel
+	return p+8+ms_field_len(s:, p:)
+
+fn ms_prior(s: Slice[u8], start, item: u32) -> u32:
+	facets no_gc, fuel
+	let size=ms_field_len(s:, p: item)
+	var p=start
+	while p<item:
+		let source=ms_field_stop(s:, p:)
+		if source-p==8+size and base_compare(a: s.tail(p+8).take(size), b: s.tail(item+8).take(size))==0: return source
+		p=ms_field_stop(s:, p: source)
+	return MS_NONE
+
+fn ms_repeat_field(edit dst: Slice[u8], p: u32, edit n: u32) -> bool:
+	facets no_gc, fuel
+	let size=ms_field_len(s: dst, p:)
+	if size>dst.len-n: return false
+	for i in 0..<size:
+		dst[n+i]=dst[p+8+i]
+	n+=size
+	return true
+
+fn ms_distinct(s: Slice[u8], pkg, start, end: u32, paths: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n=end
+	var p=start
+	while p<end:
+		let source=ms_field_stop(s: dst, p:)
+		let prior=ms_prior(s: dst, start:, item: p)
+		if prior!=MS_NONE:
+			if n==end:
+				if not ms_fmt(s:, fmt: b"$0: ", a: pkg, b: 0, c: 0, d: 0, edit dst:, edit n:): return -1
+			else:
+				if not ms_put(edit dst:, edit n:, v: b"; "): return -1
+			if not ms_repeat_field(edit dst:, p: prior, edit n:): return -1
+			if not ms_put(edit dst:, edit n:, v: b" and "): return -1
+			if not ms_repeat_field(edit dst:, p: source, edit n:): return -1
+			if paths:
+				if not ms_put(edit dst:, edit n:, v: b" both generate the file \x60"): return -1
+			else:
+				if not ms_put(edit dst:, edit n:, v: b" both generate the declaration \x60"): return -1
+			if not ms_repeat_field(edit dst:, p:, edit n:): return -1
+			if not ms_put(edit dst:, edit n:, v: b"\x60"): return -1
+		p=ms_field_stop(s: dst, p: source)
+	if n==end: return 0
+	if not ms_put(edit dst:, edit n:, v: b"; rename one of each pair"): return -1
+	return ms_publish(edit dst:, start: end, n:, error: true)
+
+fn ms_declared_slices(s: Slice[u8], schema, slices: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let pkg=schema+5
+	let list=ms_at(s:, p: schema, i: 8)
+	var p=slices+5
+	let end=ms_next(s:, p: slices)
+	var n: u32=0
+	if p==end:
+		if not ms_fmt(s:, fmt: b"$0: name at least one slice to generate", a: pkg, b: 0, c: 0, d: 0, edit dst:, edit n:): return -1
+		return -3-as_i64(n)
+	while p<end:
+		if ms_find(s:, list:, key: p, field: 0)==MS_NONE:
+			if not ms_fmt(s:, fmt: b"$0 declares no slice \x60$1\x60; its slices are: ", a: pkg, b: p, c: 0, d: 0, edit dst:, edit n:): return -1
+			var q=list+5
+			let stop=ms_next(s:, p: list)
+			while q<stop:
+				if q!=list+5:
+					if not ms_put(edit dst:, edit n:, v: b", "): return -1
+				if not ms_write(edit dst:, edit n:, s:, p: q+5): return -1
+				q=ms_next(s:, p: q)
+			return -3-as_i64(n)
+		if ms_find(s:, list: slices, key: p, field: MS_NONE)!=p:
+			if not ms_fmt(s:, fmt: b"$0: slice \x60$1\x60 is named twice", a: pkg, b: p, c: 0, d: 0, edit dst:, edit n:): return -1
+			return -3-as_i64(n)
+		p=ms_next(s:, p:)
+	return 0
+
+fn ms_native(s: Slice[u8], lang: u32, package: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s): return -2
+	let schema: u32=5
+	let slices=ms_next(s:, p: schema)
+	let alias=ms_next(s:, p: slices)
+	let valid=ms_declared_slices(s:, schema:, slices:, edit dst:)
+	if valid!=0: return valid
+	let size=ms_reach(s:, schema:, slices:, edit bits: dst)
+	if size<0: return size
+	let start=as_u32(size)
+	var types=false
+	for i in 0..<start:
+		if dst[i]==49: types=true
+	var n=start
+	if not ms_type_origins(s:, schema:, edit dst:, edit n:): return -1
+	var p=slices+5
+	while p<alias:
+		if not ms_slice_origins(s:, schema:, slice: p, lang:, edit dst:, edit n:): return -1
+		p=ms_next(s:, p:)
+	let names=ms_distinct(s:, pkg: schema+5, start:, end: n, paths: false, edit dst:)
+	if names!=0: return names
+	n=start
+	if package:
+		if types:
+			if not ms_file_origin(s:, pkg: schema+5, slice: MS_NONE, lang:, edit dst:, edit n:): return -1
+		p=slices+5
+		while p<alias:
+			if not ms_file_origin(s:, pkg: schema+5, slice: p, lang:, edit dst:, edit n:): return -1
+			p=ms_next(s:, p:)
+		let files=ms_distinct(s:, pkg: schema+5, start:, end: n, paths: true, edit dst:)
+		if files!=0: return files
+		n=start
+		if types:
+			if not ms_emit_file(s:, schema:, slices:, slice: MS_NONE, lang:, alias:, types: true, edit dst:, edit n:): return -1
+	p=slices+5
+	while p<alias:
+		if not ms_emit_file(s:, schema:, slices:, slice: p, lang:, alias:, types: not package, edit dst:, edit n:): return -1
+		p=ms_next(s:, p:)
+	return ms_publish(edit dst:, start:, n:, error: false)
+
+@export_abi
+pub fn ms_reachable_types_is_empty(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s): return -2
+	return ms_bool(edit dst:, value: ms_num(s:, p: 5)==0 and ms_num(s:, p: ms_next(s:, p: 5))==0)
+
+@export_abi
+pub fn ms_generate_swift6(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return ms_native(s:, lang: 1, package: false, edit dst:)
+
+@export_abi
+pub fn ms_generate_swift6_package(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return ms_native(s:, lang: 1, package: true, edit dst:)
+
+@export_abi
+pub fn ms_generate_kotlin(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return ms_native(s:, lang: 2, package: false, edit dst:)
+
+@export_abi
+pub fn ms_generate_kotlin_package(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return ms_native(s:, lang: 2, package: true, edit dst:)
+
+@export_abi
+pub fn ms_generate_rust(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return ms_native(s:, lang: 3, package: false, edit dst:)

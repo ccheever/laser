@@ -1,7 +1,7 @@
 {
   "portable": [
     "advice",
-    "guardops"
+    "guardops", "presence"
   ],
   "owners": [
     "holds"

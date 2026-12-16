@@ -1,0 +1,91 @@
+// The order of the component table is the BTreeSet order of (unit,
+// index). Each pending component is marked at enqueue, bounding the
+// work list by the component count even on cyclic imports.
+record CliPfComponent:
+	unit: u32
+	index: u32
+	name: u32
+	scope: u32
+	uses: u32
+	state: u32
+
+fn cli_pf_scoped(s: Slice[u8], scope,name: u32) -> u32:
+	let binding=cli_pf_get(s:,obj: scope,key: name)
+	if binding==MS_NONE: return name
+	return binding
+
+fn cli_pf_enqueue(s: Slice[u8], edit components: Arena[CliPfComponent],edit pending: Arena[u32],scope, names,state: u32) -> bool:
+	var p=cli_pf_first(s,names)
+	while p!=MS_NONE:
+		if cli_pf_tag(s,p)!=1: return false
+		let key=cli_pf_scoped(s:,scope:,name: p)
+		// Rust collects into a map. Its last definition wins.
+		var i=components.len
+		while i!=0:
+			i-=1
+			var c=components.at(i)
+			if not ms_equal(s:,a: c.name,b: key): continue
+			if c.state==0:
+				if not pending.push(i): return false
+				c.state=state
+				components[i]=c
+			break
+		p=cli_pf_next(s:,list: names,item: p)
+	return true
+
+fn cli_pf_set(components: Arena[CliPfComponent], roots: bool,count: u32,edit dst: Slice[u8],edit n: u32) -> bool:
+	if not cli_targets_word(edit dst:,edit n:,value: count): return false
+	for i in 0..<components.len:
+		let c=components.at(i)
+		if c.state==0 or (roots and c.state!=1): continue
+		if not cli_targets_word(edit dst:,edit n:,value: c.unit): return false
+		if not cli_targets_word(edit dst:,edit n:,value: c.index): return false
+	return true
+
+@export_abi
+pub fn cli_targets_reached(s: Slice[u8],edit dst: Slice[u8]) -> i64:
+	if not cli_pf_valid(s): return -2
+	let primary=cli_pf_first(s,0)
+	let names=cli_pf_second(s,0)
+	let units=cli_pf_field(s:,p: 0,i: 2)
+	if cli_pf_tag(s,primary)!=3 or cli_pf_tag(s,names)!=6 or cli_pf_tag(s,units)!=6: return -2
+	var components: Arena[CliPfComponent]=arena_new(0)
+	var pending: Arena[u32]=arena_new(0)
+	var unit: u32=0
+	var u=cli_pf_first(s,units)
+	var entry=MS_NONE
+	while u!=MS_NONE:
+		let list=cli_pf_first(s,u)
+		let unique=cli_pf_second(s,u)
+		let scope=cli_pf_field(s:,p: u,i: 2)
+		if cli_pf_tag(s,list)!=6 or cli_pf_tag(s,unique)!=7 or cli_pf_tag(s,scope)!=7: return -2
+		if unit==0: entry=scope
+		var index: u32=0
+		var row=cli_pf_first(s,list)
+		while row!=MS_NONE:
+			let raw=cli_pf_first(s,row)
+			let uses=cli_pf_second(s,row)
+			if cli_pf_tag(s,raw)!=1 or cli_pf_tag(s,uses)!=6: return -2
+			let name=cli_pf_scoped(s:,scope: unique,name: raw)
+			let c=CliPfComponent(unit: unit,index: index,name: name,scope: scope,uses: uses,state: 0)
+			if not components.push(c): return -1
+			index+=1
+			row=cli_pf_next(s:,list:,item: row)
+		unit+=1
+		u=cli_pf_next(s:,list: units,item: u)
+	if cli_pf_true(s,primary) and components.len>0:
+		var root=components.at(0)
+		root.state=1
+		components[0]=root
+		if not pending.push(0): return -1
+	if not cli_pf_enqueue(s:,edit components:,edit pending:,scope: entry,names:,state: 1): return -1
+	let roots=pending.len
+	var cursor: u32=0
+	while cursor<pending.len:
+		let c=components.at(pending.at(cursor))
+		if not cli_pf_enqueue(s:,edit components:,edit pending:,scope: c.scope,names: c.uses,state: 2): return -1
+		cursor+=1
+	var n: u32=0
+	if not cli_pf_set(components:,roots: true,count: roots,edit dst:,edit n:): return -1
+	if not cli_pf_set(components:,roots: false,count: cursor,edit dst:,edit n:): return -1
+	return as_i64(n)

@@ -1,0 +1,20 @@
+impl crate::flat::Flat for $name {
+    fn pack(&self,w:&mut Vec<u32>)->u32{
+        let tagged=matches!(stringify!($name),"BindingResource"|"ColorLoad"|"DepthLoad"|"Presentation"|"PresentTarget"|"Command"|"ReplyBody");
+        match self {
+            $(Self::$variant $(($($field),*))? $({$($key),*})? => {
+                let fields=&[$tag,$($(crate::flat::Flat::pack($field,w)),*)? $($(crate::flat::Flat::pack($key,w)),*)?];
+                if tagged {crate::flat::append(w,fields)}else{$tag}
+            }),*
+        }
+    }
+    #[allow(unused_variables,unused_mut)]
+    fn read(w:&[u32],p:u32)->Self{
+        let tagged=matches!(stringify!($name),"BindingResource"|"ColorLoad"|"DepthLoad"|"Presentation"|"PresentTarget"|"Command"|"ReplyBody");
+        let (tag,mut it)=if tagged{(w[p as usize],w[p as usize+1..].iter())}else{(p,w.iter())};
+        match tag{
+            $($tag=>Self::$variant $(($(<$ty as crate::flat::Flat>::read(w,*it.next().unwrap())),*))? $({$($key:<$kind as crate::flat::Flat>::read(w,*it.next().unwrap())),*})?),*,
+            _=>unreachable!()
+        }
+    }
+}

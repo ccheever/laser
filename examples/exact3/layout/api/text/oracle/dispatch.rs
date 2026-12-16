@@ -132,7 +132,9 @@ fn probes() {
     let req = probe!("request", "call", 13, input.request());
     probe!("valid", "validate", 5, req.is_valid());
     let mut s = probe!("shaper", "call", 3, DeterministicShaper::default());
-    let run = probe!("shape", "call", 8, s.shape(&req));
+    let run = probe!("shape", "shape_window", 0, s.shape(&req));
+    let mut nonfinite = DeterministicShaper { em: f32::INFINITY };
+    probe!("direct_shape", "shape_window", 0, nonfinite.shape(&req));
     probe!("accept", "validate", 6, req.accepts(&run));
     probe!(
         "glyph",
@@ -270,14 +272,19 @@ fn probes() {
     let cache = InlineCacheSlot::default();
     probe!(
         "miss",
-        "cache",
+        "owned_cache",
         0,
         cache.with_if_present(|v: &mut Cache| v.0)
     );
-    probe!("init", "cache", 1, cache.with_or_init(|| Cache(7), |v| v.0));
+    probe!(
+        "init",
+        "owned_cache",
+        1,
+        cache.with_or_init(|| Cache(7), |v| v.0)
+    );
     probe!(
         "hit",
-        "cache",
+        "owned_cache",
         2,
         cache.with_if_present(|v: &mut Cache| v.0)
     );

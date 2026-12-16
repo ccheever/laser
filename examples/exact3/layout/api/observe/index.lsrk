@@ -141,10 +141,11 @@ pub fn la_obs_range(edit r: Slice[u64], start, stop: u64) -> bool:
 
 @export_abi
 pub fn la_obs_child_range(present: bool, index: u64, edit r: Slice[u64]) -> bool:
-	if not present or index==LA_OBS_MAX or r.len<2: return false
+	if not present or r.len<2: return false
 	r[0]=index
-	r[1]=index+1
-	return true
+	r[1]=index+%1
+	// The host applies the caller's overflow policy before committing.
+	return index!=LA_OBS_MAX
 
 fn la_obs_chunk(i: u64) -> u64:
 	let chunk=i/32
@@ -196,3 +197,28 @@ pub fn la_obs_poll(edit c: Slice[u64], t: Slice[u64]) -> u32:
 	else: c[6]=c[6]-cost
 	c[5]=i+1
 	return 2
+
+// Fold an additional radix loan into the two lower bounds needed by
+// la_obs_poll. The same two keys suffice when a poll switches ranges.
+// For a cold view pass the same needle twice to get one exact successor.
+@export_abi
+pub fn la_obs_window(edit best: Slice[u64], page: Slice[u64], first,second: u64) -> bool:
+	facets fuel
+	if best.len<16: return false
+	var keys: FixedArray[u64, 2]=fixed_new()
+	var count: u32=0
+	for i in 0..<2:
+		var needle=first
+		if i==1: needle=second
+		let prior=la_obs_lower_leaf(t: best, key: needle)
+		let next=la_obs_lower_leaf(t: page, key: needle)
+		if prior==0 and next==0: continue
+		if next!=0 and (prior==0 or page[next+1]<best[prior+1]):
+			keys[count]=page[next+1]
+		else:
+			keys[count]=best[prior+1]
+		count=count+1
+	for i in 0..<4: best[i]=0
+	for i in 0..<count:
+		if la_obs_put(edit t: best, key: keys[i], value: 1)==0: return false
+	return true

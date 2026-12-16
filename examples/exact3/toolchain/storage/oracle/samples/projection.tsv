@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+storage/projection.lsrk	9	1	>	>=	refused	1	if order.len>stamps.len/8: return 0xffffffffffffffff
+storage/projection.lsrk	9	1	order.len>stamps.len/8	false	refused	1	if order.len>stamps.len/8: return 0xffffffffffffffff
+storage/projection.lsrk	9	1	order.len>stamps.len/8	true	refused	1	if order.len>stamps.len/8: return 0xffffffffffffffff
+storage/projection.lsrk	11	1	<	<=	refused	0	for i in 0..<order.len:
+storage/projection.lsrk	13	1	slot>=rows.len/10	true	refused	1	if slot>=rows.len/10: return 0xffffffffffffffff
+storage/projection.lsrk	15	1	rows[r]>as_u64(keys.len) or rows[r+1]>as_u64(keys.len)-rows[r]	false	refused	1	if rows[r]>as_u64(keys.len) or rows[r+1]>as_u64(keys.len)-rows[r]: return 0xffffffffffffffff
+storage/projection.lsrk	15	1	>	>=	refused	1	if rows[r]>as_u64(keys.len) or rows[r+1]>as_u64(keys.len)-rows[r]: return 0xffffffffffffffff
+storage/projection.lsrk	15	1	or	and	refused	1	if rows[r]>as_u64(keys.len) or rows[r+1]>as_u64(keys.len)-rows[r]: return 0xffffffffffffffff
+storage/projection.lsrk	15	1	rows[r]>as_u64(keys.len) or rows[r+1]>as_u64(keys.len)-rows[r]	true	refused	1	if rows[r]>as_u64(keys.len) or rows[r+1]>as_u64(keys.len)-rows[r]: return 0xffffffffffffffff
+storage/projection.lsrk	17	1	names.len-p<4 or key.length>names.len-p-4	false	refused	1	if names.len-p<4 or key.length>names.len-p-4: return 0xffffffffffffffff
+storage/projection.lsrk	17	1	>	>=	refused	1	if names.len-p<4 or key.length>names.len-p-4: return 0xffffffffffffffff
+storage/projection.lsrk	17	1	or	and	refused	1	if names.len-p<4 or key.length>names.len-p-4: return 0xffffffffffffffff
+storage/projection.lsrk	17	1	names.len-p<4 or key.length>names.len-p-4	true	refused	1	if names.len-p<4 or key.length>names.len-p-4: return 0xffffffffffffffff
+storage/projection.lsrk	17	1	<	<=	refused	1	if names.len-p<4 or key.length>names.len-p-4: return 0xffffffffffffffff
+storage/projection.lsrk	22	1	<	<=	refused	0	for j in 0..<8: stamps[i*8+j]=rows[r+2+j]
+storage/projection.lsrk	30	1	!=	==	refused	1	if meta.len!=4 or pairs.len%2!=0: return false
+storage/projection.lsrk	30	1	or	and	refused	1	if meta.len!=4 or pairs.len%2!=0: return false
+storage/projection.lsrk	30	1	meta.len!=4 or pairs.len%2!=0	false	refused	1	if meta.len!=4 or pairs.len%2!=0: return false
+storage/projection.lsrk	30	1	!=	==	refused	1	if meta.len!=4 or pairs.len%2!=0: return false
+storage/projection.lsrk	30	1	false	true	refused	1	if meta.len!=4 or pairs.len%2!=0: return false
+storage/projection.lsrk	36	1	<	<=	refused	0	for i in 0..<pairs.len/2:
+storage/projection.lsrk	37	1	<	<=	refused	1	if keys.len-p<4: return false
+storage/projection.lsrk	37	1	keys.len-p<4	false	refused	1	if keys.len-p<4: return false
+storage/projection.lsrk	37	1	keys.len-p<4	true	refused	1	if keys.len-p<4: return false
+storage/projection.lsrk	37	1	false	true	refused	1	if keys.len-p<4: return false
+storage/projection.lsrk	39	1	<	<=	refused	0	for j in 0..<4: n=n|(as_u32(keys[p+j])<<(8*j))
+storage/projection.lsrk	40	1	false	true	refused	1	if n>keys.len-p-4: return false
+storage/projection.lsrk	40	1	>	>=	refused	1	if n>keys.len-p-4: return false
+storage/projection.lsrk	40	1	n>keys.len-p-4	false	refused	1	if n>keys.len-p-4: return false
+storage/projection.lsrk	40	1	n>keys.len-p-4	true	refused	1	if n>keys.len-p-4: return false
+storage/projection.lsrk	41	1	n==13 and keys.eq_at(p+4,b"manifest.json")	false	refused	1	if n==13 and keys.eq_at(p+4,b"manifest.json"):
+storage/projection.lsrk	41	1	n==13 and keys.eq_at(p+4,b"manifest.json")	true	refused	1	if n==13 and keys.eq_at(p+4,b"manifest.json"):
+storage/projection.lsrk	41	1	==	!=	refused	1	if n==13 and keys.eq_at(p+4,b"manifest.json"):
+storage/projection.lsrk	41	1	and	or	refused	1	if n==13 and keys.eq_at(p+4,b"manifest.json"):
+storage/projection.lsrk	45	1	<	<=	refused	0	for j in 0..<n+4: keys[cursor+j]=keys[p+j]
+storage/projection.lsrk	51	1	p!=keys.len	true	refused	1	if p!=keys.len: return false
+storage/projection.lsrk	51	1	!=	==	refused	1	if p!=keys.len: return false
+storage/projection.lsrk	51	1	p!=keys.len	false	refused	1	if p!=keys.len: return false
+storage/projection.lsrk	51	1	false	true	refused	1	if p!=keys.len: return false
+storage/projection.lsrk	54	1	true	false	refused	1	return true

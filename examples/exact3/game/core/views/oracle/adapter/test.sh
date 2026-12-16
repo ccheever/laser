@@ -3,10 +3,11 @@ set -euo pipefail
 cd "$TMPDIR"
 source "$VIEWS/oracle/adapter/provider.sh"
 python3 "$VIEWS/oracle/adapter/overlay.py"
-python3 "$VIEWS/oracle/adapter/track.py"
 bun --version > "$TMPDIR/bun-version"
 export VIEWS_ABI="$TMPDIR/tracked.rs" VIEWS_TRACK="$VIEWS/oracle/adapter/track.rs" RUSTFLAGS="-Lnative=$TMPDIR"
 export CARGO_TARGET_DIR="$TMPDIR/integrated-target" CARGO_PROFILE_DEV_DEBUG=0 RUST_TEST_THREADS=2
+python3 "$VIEWS/oracle/adapter/discard.py" | tee discarded
+python3 "$VIEWS/oracle/adapter/track.py"
 cd "$TMPDIR/integrated/game"
 cargo build --offline --locked -p exact-game-core --message-format=json > "$TMPDIR/adapter.jsonl" || {
     python3 -c 'import json,sys; [print(a["message"]["rendered"]) for a in map(json.loads,sys.stdin) if "message" in a]' < "$TMPDIR/adapter.jsonl"

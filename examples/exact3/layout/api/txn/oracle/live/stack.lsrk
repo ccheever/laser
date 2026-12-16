@@ -1,0 +1,19 @@
+pub fn test_la_txn_stack_block() -> bool:
+	facets fuel
+	var block: FixedArray[LaTxnUndo, 29]=fixed_new()
+	var item: FixedArray[LaTxnUndo, 1]=fixed_new()
+	var wrong: FixedArray[LaTxnUndo, 2]=fixed_new()
+	if la_txn_stack(undo: false, op: 0, top: 0, edit block: block.as_mut_slice(), edit item: wrong.as_mut_slice())!=0xffffffff: return false
+	for i in 0..<29:
+		item[0]=la_undo_new(tag: 3, key: as_u64(i)+0x100000000)
+		if la_txn_stack(undo: true, op: 0, top: i, edit block: block.as_mut_slice(), edit item: item.as_mut_slice())!=i+1: return false
+	if la_txn_stack(undo: true, op: 0, top: 29, edit block: block.as_mut_slice(), edit item: item.as_mut_slice())!=0xffffffff: return false
+	if la_txn_stack(undo: true, op: 2, top: 29, edit block: block.as_mut_slice(), edit item: item.as_mut_slice())!=0xffffffff: return false
+	for i in 0..<29:
+		let n=28-i
+		if la_txn_stack(undo: true, op: 1, top: n+1, edit block: block.as_mut_slice(), edit item: item.as_mut_slice())!=n: return false
+		if item[0].key!=as_u64(n)+0x100000000 or block[n].tag!=0: return false
+	if la_txn_stack(undo: true, op: 1, top: 0, edit block: block.as_mut_slice(), edit item: item.as_mut_slice())!=0xffffffff: return false
+	if la_txn_stack(undo: false, op: 0, top: 0, edit block: block.as_mut_slice(), edit item: item.as_mut_slice())!=0xffffffff: return false
+	item[0]=la_undo_new(tag: 0, key: 0x900000004)
+	return la_txn_stack(undo: false, op: 0, top: 0, edit block: block.as_mut_slice(), edit item: item.as_mut_slice())==1 and block[0].key==0x900000004

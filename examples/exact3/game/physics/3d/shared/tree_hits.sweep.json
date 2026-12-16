@@ -1,0 +1,36 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "file": "shared/tree_hits.lsrk",
+  "sha256": "f18a30da98bf2bf0f09775f66a3fc2e627bdeb763e5140427b1d50daa4bee9ca",
+  "command": [
+    "kmutate",
+    "shared/tree_hits.lsrk",
+    "--root",
+    ".",
+    "--run",
+    "./shared/check.sh audit tree_hits",
+    "--max",
+    "150"
+  ],
+  "tried": 40,
+  "refused": 37,
+  "timed_out": 0,
+  "survivors": [
+    {
+      "line": "11",
+      "was": "<",
+      "became": "<="
+    },
+    {
+      "line": "22",
+      "was": "false",
+      "became": "true"
+    },
+    {
+      "line": "22",
+      "was": "0",
+      "became": "1"
+    }
+  ]
+}

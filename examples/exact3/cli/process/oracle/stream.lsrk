@@ -1,0 +1,27 @@
+fn xp_request(edit s: Slice[u32],reply,n: u32) -> u32:
+	let request=s[0]
+	return xcli_emit(json: true,code: 4,request:,reply:,n:,edit s:)
+
+pub fn test_xcli_stream_0() -> bool:
+	var s: FixedArray[u32,6]=fixed_new()
+	if xp_request(edit s: s.as_mut_slice(),reply: 0,n: 0)!=1: return false
+	if xp_request(edit s: s.as_mut_slice(),reply: 1,n: 6)!=3: return false
+	if xp_request(edit s: s.as_mut_slice(),reply: 2,n: 2)!=3 or s[1]!=2: return false
+	if xp_request(edit s: s.as_mut_slice(),reply: 5,n: 0)!=3 or s[1]!=2: return false
+	if xp_request(edit s: s.as_mut_slice(),reply: 2,n: 4)!=5: return false
+	return xp_request(edit s: s.as_mut_slice(),reply: 3,n: 0)==9 and s[3]==4
+
+pub fn test_xcli_stream_1() -> bool:
+	var s: FixedArray[u32,6]=fixed_new()
+	if xp_request(edit s: s.as_mut_slice(),reply: 0,n: 0)!=1: return false
+	if xp_request(edit s: s.as_mut_slice(),reply: 1,n: 4)!=3: return false
+	if xp_request(edit s: s.as_mut_slice(),reply: 2,n: 0)!=7 or s[4]!=2: return false
+	if xp_request(edit s: s.as_mut_slice(),reply: 1,n: 7)!=4: return false
+	return xp_request(edit s: s.as_mut_slice(),reply: 6,n: 0)==9 and s[3]==3
+
+pub fn test_xcli_stream_2() -> bool:
+	var s: FixedArray[u32,6]=fixed_new()
+	if xcli_emit(json: false,code: 4,request: 0,reply: 0,n: 0,edit s: s.as_mut_slice())!=2: return false
+	if xp_request(edit s: s.as_mut_slice(),reply: 1,n: 3)!=4: return false
+	if xp_request(edit s: s.as_mut_slice(),reply: 2,n: 4)!=0: return false
+	return xp_request(edit s: s.as_mut_slice(),reply: 4,n: 0)==9 and s[3]==4

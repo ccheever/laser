@@ -1,0 +1,2 @@
+# The final field of a zero-byte answer is empty. Keep its delimiter.
+*.tsv whitespace=-blank-at-eol

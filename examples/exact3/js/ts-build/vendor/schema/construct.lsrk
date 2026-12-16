@@ -1,0 +1,115 @@
+// Builders for the same child ranges as typed loans. Reserve the extent,
+// write children, then seal the row. No open row crosses the ABI.
+fn ms_open(tag: u8, edit dst: Slice[u8], edit n: u32) -> bool:
+	if n>dst.len or dst.len-n<5: return false
+	dst[n+4]=tag
+	n+=5
+	return true
+
+fn ms_close(edit dst: Slice[u8], start, n: u32) -> unit:
+	facets no_gc, fuel
+	let done=ms_patch32(edit dst:, p: start, value: n-start-4)
+	return
+
+fn ms_str(v: Slice[u8], edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	let start=n
+	if not ms_open(tag: 1, edit dst:, edit n:): return false
+	if not ms_put(edit dst:, edit n:, v:): return false
+	let done=ms_close(edit dst:, start:, n:)
+	return true
+
+fn ms_integer(tag: u8, value: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	let start=n
+	if not ms_open(tag:, edit dst:, edit n:): return false
+	if dst.len-n<8: return false
+	let low=ms_patch32(edit dst:, p: n, value:)
+	let high=ms_patch32(edit dst:, p: n+4, value: 0)
+	n+=8
+	let done=ms_close(edit dst:, start:, n:)
+	return true
+
+// 0, s, l, f, t stand for null, empty string, empty list, false and true.
+fn ms_defaults(kinds: Slice[u8], edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<kinds.len:
+		let c=kinds[i]
+		var tag: u8=0
+		if c==115: tag=1
+		if c==108: tag=6
+		if c==102 or c==116: tag=3
+		let start=n
+		if not ms_open(tag:, edit dst:, edit n:): return false
+		if tag==3:
+			if n==dst.len: return false
+			dst[n]=0
+			if c==116: dst[n]=1
+			n+=1
+		let done=ms_close(edit dst:, start:, n:)
+	return true
+
+fn ms_copy_row(s: Slice[u8], p: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	return ms_put(edit dst:, edit n:, v: s.tail(p).take(s.read_u32_le(p)+4))
+
+fn ms_space(s: Slice[u8], i: u32) -> u32:
+	facets no_gc, fuel
+	var p=i
+	while p<s.len:
+		let r=base_scalar(s:, at: p)
+		let j=as_u32(r>>32)
+		if not ms_blank(s.tail(p).take(j-p)): break
+		p=j
+	return p
+
+fn ms_rtrim(s: Slice[u8], i: u32) -> u32:
+	facets no_gc, fuel
+	var p=i
+	while p>0:
+		var j=p-1
+		while j>0 and s[j]>=128 and s[j]<192:
+			j-=1
+		if not ms_blank(s.tail(j).take(p-j)): break
+		p=j
+	return p
+
+fn ms_char(s: Slice[u8], i: u32, c: u8) -> u32:
+	facets no_gc, fuel
+	var p=i
+	while p<s.len and s[p]!=c:
+		p+=1
+	return p
+
+fn ms_is_text(a, b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return a.len==b.len and base_compare(a:, b:)==0
+
+fn ms_uint32(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var v: u64=0
+	for i in 0..<s.len:
+		if i==0 and s[i]==43: continue
+		if not ms_digit(s[i]): return 0
+		v=v*10+as_u64(s[i])-48
+		if v>4294967295: return 0
+	return as_u32(v)
+
+fn ms_parse_fail(msg: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return ms_error(edit dst:, prefix: msg, why: b"")
+
+fn ms_parse_detail(msg, v: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return ms_error(edit dst:, prefix: msg, why: v)
+
+fn ms_line_fail(msg: Slice[u8], code: i64, line: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if code>=-2: return code
+	var n: u32=0
+	if line!=0:
+		if not ms_put(edit dst:, edit n:, v: b"line "): return -1
+		if not ms_dec(edit dst:, edit n:, value: as_u64(line)): return -1
+		if not ms_put(edit dst:, edit n:, v: b": "): return -1
+	if not ms_put(edit dst:, edit n:, v: msg.take(as_u32(-3-code))): return -1
+	return -3-as_i64(n)

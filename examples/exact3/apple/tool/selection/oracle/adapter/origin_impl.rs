@@ -40,7 +40,7 @@
                 self as u32,opened.declaration().name.as_bytes(),&mut dst).unwrap();
             match n {
                 0=>return Ok(self),
-                -1=>dst.resize(2*dst.len(),0),
+                -1=>dst.resize(at_views::larger(dst.len()),0),
                 size if size>0=>{
                     dst.truncate(size as usize);
                     return Err(String::from_utf8(dst).unwrap().into())

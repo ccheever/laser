@@ -1,0 +1,37 @@
+from "border_types.lsrk" import ClBorderSide, ClEdgeInk
+
+fn cl_border_edit(edit sides: Slice[ClBorderSide], side, tag, facts: u32) -> bool:
+	requires side<sides.len
+	let old=sides[side]
+	if tag==0:
+		sides[side]=ClBorderSide(draw: 1-(facts&1),inset: facts&2,zero: old.zero,ink: old.ink)
+	else if tag==1:
+		sides[side]=ClBorderSide(draw: old.draw,inset: old.inset,zero: facts&1,ink: old.ink)
+	else:
+		let ink=ClEdgeInk(fixed: facts&3,current: facts&4,free: facts&8)
+		sides[side]=ClBorderSide(draw: old.draw,inset: old.inset,zero: old.zero,ink:)
+	return true
+
+@export_abi
+pub fn cl_border_roles(edits: Slice[u32]) -> bool:
+	facets fuel
+	var sides: FixedArray[ClBorderSide,4]=fixed_new()
+	// An omitted colour uses inherited ink. It is safe on an inset.
+	let empty=ClEdgeInk(fixed: 0,current: 4,free: 8)
+	for i in 0..<4:
+		sides[i]=ClBorderSide(draw: 0,inset: 0,zero: 0,ink: empty)
+	var text=false
+	for i in 0..<edits.len:
+		let word=edits[i]
+		let tag=word&3
+		if tag==3: text=(word&16)!=0
+		else:
+			let updated=cl_border_edit(edit sides: sides.as_mut_slice(),side: (word>>2)&3,tag:,facts: word>>4)
+	for i in 0..<4:
+		let s=sides[i]
+		if s.draw==0 or s.zero!=0: continue
+		if s.inset!=0:
+			if s.ink.free==0: return true
+		else if s.ink.fixed!=3 and (not text or s.ink.current==0):
+			return true
+	return false

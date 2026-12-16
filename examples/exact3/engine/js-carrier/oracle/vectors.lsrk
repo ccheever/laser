@@ -1,0 +1,589 @@
+@export_abi
+pub fn test_jc_defaults() -> bool:
+	if jc_default(0)!=0: return false
+	if jc_default(1)!=30: return false
+	if jc_default(2)!=67108864: return false
+	if jc_default(3)!=2000: return false
+	if jc_default(4)!=1048576: return false
+	if jc_default(5)!=1: return false
+	if jc_default(6)!=1: return false
+	return true
+@export_abi
+pub fn test_jc_options_0_0() -> bool:
+	if jc_admit(mode: 0,runaway: 0,seconds: 0,ns: 0,freeze: false,disable: false)!=1: return false
+	if jc_admit(mode: 0,runaway: 0,seconds: 1,ns: 0,freeze: false,disable: false)!=1: return false
+	if jc_admit(mode: 0,runaway: 1,seconds: 0,ns: 0,freeze: false,disable: false)!=2: return false
+	if jc_admit(mode: 0,runaway: 1,seconds: 0,ns: 1,freeze: false,disable: false)!=0: return false
+	if jc_admit(mode: 0,runaway: 500,seconds: 30,ns: 0,freeze: false,disable: false)!=0: return false
+	if jc_admit(mode: 0,runaway: 10000,seconds: 60,ns: 0,freeze: false,disable: false)!=0: return false
+	if jc_admit(mode: 0,runaway: 18446744073709551615,seconds: 18446744073709551615,ns: 999999999,freeze: false,disable: false)!=0: return false
+	return true
+@export_abi
+pub fn test_jc_options_0_1() -> bool:
+	if jc_admit(mode: 0,runaway: 0,seconds: 0,ns: 0,freeze: true,disable: false)!=1: return false
+	if jc_admit(mode: 0,runaway: 0,seconds: 1,ns: 0,freeze: true,disable: false)!=1: return false
+	if jc_admit(mode: 0,runaway: 1,seconds: 0,ns: 0,freeze: true,disable: false)!=2: return false
+	if jc_admit(mode: 0,runaway: 1,seconds: 0,ns: 1,freeze: true,disable: false)!=0: return false
+	if jc_admit(mode: 0,runaway: 500,seconds: 30,ns: 0,freeze: true,disable: false)!=0: return false
+	if jc_admit(mode: 0,runaway: 10000,seconds: 60,ns: 0,freeze: true,disable: false)!=0: return false
+	if jc_admit(mode: 0,runaway: 18446744073709551615,seconds: 18446744073709551615,ns: 999999999,freeze: true,disable: false)!=0: return false
+	return true
+@export_abi
+pub fn test_jc_options_0_2() -> bool:
+	if jc_admit(mode: 0,runaway: 0,seconds: 0,ns: 0,freeze: false,disable: true)!=1: return false
+	if jc_admit(mode: 0,runaway: 0,seconds: 1,ns: 0,freeze: false,disable: true)!=1: return false
+	if jc_admit(mode: 0,runaway: 1,seconds: 0,ns: 0,freeze: false,disable: true)!=2: return false
+	if jc_admit(mode: 0,runaway: 1,seconds: 0,ns: 1,freeze: false,disable: true)!=0: return false
+	if jc_admit(mode: 0,runaway: 500,seconds: 30,ns: 0,freeze: false,disable: true)!=0: return false
+	if jc_admit(mode: 0,runaway: 10000,seconds: 60,ns: 0,freeze: false,disable: true)!=0: return false
+	if jc_admit(mode: 0,runaway: 18446744073709551615,seconds: 18446744073709551615,ns: 999999999,freeze: false,disable: true)!=0: return false
+	return true
+@export_abi
+pub fn test_jc_options_0_3() -> bool:
+	if jc_admit(mode: 0,runaway: 0,seconds: 0,ns: 0,freeze: true,disable: true)!=1: return false
+	if jc_admit(mode: 0,runaway: 0,seconds: 1,ns: 0,freeze: true,disable: true)!=1: return false
+	if jc_admit(mode: 0,runaway: 1,seconds: 0,ns: 0,freeze: true,disable: true)!=2: return false
+	if jc_admit(mode: 0,runaway: 1,seconds: 0,ns: 1,freeze: true,disable: true)!=0: return false
+	if jc_admit(mode: 0,runaway: 500,seconds: 30,ns: 0,freeze: true,disable: true)!=0: return false
+	if jc_admit(mode: 0,runaway: 10000,seconds: 60,ns: 0,freeze: true,disable: true)!=0: return false
+	if jc_admit(mode: 0,runaway: 18446744073709551615,seconds: 18446744073709551615,ns: 999999999,freeze: true,disable: true)!=0: return false
+	return true
+@export_abi
+pub fn test_jc_options_1_0() -> bool:
+	if jc_admit(mode: 1,runaway: 0,seconds: 0,ns: 0,freeze: false,disable: false)!=1: return false
+	if jc_admit(mode: 1,runaway: 0,seconds: 1,ns: 0,freeze: false,disable: false)!=1: return false
+	if jc_admit(mode: 1,runaway: 1,seconds: 0,ns: 0,freeze: false,disable: false)!=2: return false
+	if jc_admit(mode: 1,runaway: 1,seconds: 0,ns: 1,freeze: false,disable: false)!=0: return false
+	if jc_admit(mode: 1,runaway: 500,seconds: 30,ns: 0,freeze: false,disable: false)!=0: return false
+	if jc_admit(mode: 1,runaway: 10000,seconds: 60,ns: 0,freeze: false,disable: false)!=0: return false
+	if jc_admit(mode: 1,runaway: 18446744073709551615,seconds: 18446744073709551615,ns: 999999999,freeze: false,disable: false)!=0: return false
+	return true
+@export_abi
+pub fn test_jc_options_1_1() -> bool:
+	if jc_admit(mode: 1,runaway: 0,seconds: 0,ns: 0,freeze: true,disable: false)!=1: return false
+	if jc_admit(mode: 1,runaway: 0,seconds: 1,ns: 0,freeze: true,disable: false)!=1: return false
+	if jc_admit(mode: 1,runaway: 1,seconds: 0,ns: 0,freeze: true,disable: false)!=2: return false
+	if jc_admit(mode: 1,runaway: 1,seconds: 0,ns: 1,freeze: true,disable: false)!=0: return false
+	if jc_admit(mode: 1,runaway: 500,seconds: 30,ns: 0,freeze: true,disable: false)!=0: return false
+	if jc_admit(mode: 1,runaway: 10000,seconds: 60,ns: 0,freeze: true,disable: false)!=0: return false
+	if jc_admit(mode: 1,runaway: 18446744073709551615,seconds: 18446744073709551615,ns: 999999999,freeze: true,disable: false)!=0: return false
+	return true
+@export_abi
+pub fn test_jc_options_1_2() -> bool:
+	if jc_admit(mode: 1,runaway: 0,seconds: 0,ns: 0,freeze: false,disable: true)!=1: return false
+	if jc_admit(mode: 1,runaway: 0,seconds: 1,ns: 0,freeze: false,disable: true)!=1: return false
+	if jc_admit(mode: 1,runaway: 1,seconds: 0,ns: 0,freeze: false,disable: true)!=2: return false
+	if jc_admit(mode: 1,runaway: 1,seconds: 0,ns: 1,freeze: false,disable: true)!=0: return false
+	if jc_admit(mode: 1,runaway: 500,seconds: 30,ns: 0,freeze: false,disable: true)!=0: return false
+	if jc_admit(mode: 1,runaway: 10000,seconds: 60,ns: 0,freeze: false,disable: true)!=0: return false
+	if jc_admit(mode: 1,runaway: 18446744073709551615,seconds: 18446744073709551615,ns: 999999999,freeze: false,disable: true)!=0: return false
+	return true
+@export_abi
+pub fn test_jc_options_1_3() -> bool:
+	if jc_admit(mode: 1,runaway: 0,seconds: 0,ns: 0,freeze: true,disable: true)!=1: return false
+	if jc_admit(mode: 1,runaway: 0,seconds: 1,ns: 0,freeze: true,disable: true)!=1: return false
+	if jc_admit(mode: 1,runaway: 1,seconds: 0,ns: 0,freeze: true,disable: true)!=2: return false
+	if jc_admit(mode: 1,runaway: 1,seconds: 0,ns: 1,freeze: true,disable: true)!=0: return false
+	if jc_admit(mode: 1,runaway: 500,seconds: 30,ns: 0,freeze: true,disable: true)!=0: return false
+	if jc_admit(mode: 1,runaway: 10000,seconds: 60,ns: 0,freeze: true,disable: true)!=0: return false
+	if jc_admit(mode: 1,runaway: 18446744073709551615,seconds: 18446744073709551615,ns: 999999999,freeze: true,disable: true)!=0: return false
+	return true
+@export_abi
+pub fn test_jc_options_2_0() -> bool:
+	if jc_admit(mode: 2,runaway: 0,seconds: 0,ns: 0,freeze: false,disable: false)!=1: return false
+	if jc_admit(mode: 2,runaway: 0,seconds: 1,ns: 0,freeze: false,disable: false)!=1: return false
+	if jc_admit(mode: 2,runaway: 1,seconds: 0,ns: 0,freeze: false,disable: false)!=2: return false
+	if jc_admit(mode: 2,runaway: 1,seconds: 0,ns: 1,freeze: false,disable: false)!=3: return false
+	if jc_admit(mode: 2,runaway: 500,seconds: 30,ns: 0,freeze: false,disable: false)!=3: return false
+	if jc_admit(mode: 2,runaway: 10000,seconds: 60,ns: 0,freeze: false,disable: false)!=3: return false
+	if jc_admit(mode: 2,runaway: 18446744073709551615,seconds: 18446744073709551615,ns: 999999999,freeze: false,disable: false)!=3: return false
+	return true
+@export_abi
+pub fn test_jc_options_2_1() -> bool:
+	if jc_admit(mode: 2,runaway: 0,seconds: 0,ns: 0,freeze: true,disable: false)!=1: return false
+	if jc_admit(mode: 2,runaway: 0,seconds: 1,ns: 0,freeze: true,disable: false)!=1: return false
+	if jc_admit(mode: 2,runaway: 1,seconds: 0,ns: 0,freeze: true,disable: false)!=2: return false
+	if jc_admit(mode: 2,runaway: 1,seconds: 0,ns: 1,freeze: true,disable: false)!=3: return false
+	if jc_admit(mode: 2,runaway: 500,seconds: 30,ns: 0,freeze: true,disable: false)!=3: return false
+	if jc_admit(mode: 2,runaway: 10000,seconds: 60,ns: 0,freeze: true,disable: false)!=3: return false
+	if jc_admit(mode: 2,runaway: 18446744073709551615,seconds: 18446744073709551615,ns: 999999999,freeze: true,disable: false)!=3: return false
+	return true
+@export_abi
+pub fn test_jc_options_2_2() -> bool:
+	if jc_admit(mode: 2,runaway: 0,seconds: 0,ns: 0,freeze: false,disable: true)!=1: return false
+	if jc_admit(mode: 2,runaway: 0,seconds: 1,ns: 0,freeze: false,disable: true)!=1: return false
+	if jc_admit(mode: 2,runaway: 1,seconds: 0,ns: 0,freeze: false,disable: true)!=2: return false
+	if jc_admit(mode: 2,runaway: 1,seconds: 0,ns: 1,freeze: false,disable: true)!=3: return false
+	if jc_admit(mode: 2,runaway: 500,seconds: 30,ns: 0,freeze: false,disable: true)!=3: return false
+	if jc_admit(mode: 2,runaway: 10000,seconds: 60,ns: 0,freeze: false,disable: true)!=3: return false
+	if jc_admit(mode: 2,runaway: 18446744073709551615,seconds: 18446744073709551615,ns: 999999999,freeze: false,disable: true)!=3: return false
+	return true
+@export_abi
+pub fn test_jc_options_2_3() -> bool:
+	if jc_admit(mode: 2,runaway: 0,seconds: 0,ns: 0,freeze: true,disable: true)!=1: return false
+	if jc_admit(mode: 2,runaway: 0,seconds: 1,ns: 0,freeze: true,disable: true)!=1: return false
+	if jc_admit(mode: 2,runaway: 1,seconds: 0,ns: 0,freeze: true,disable: true)!=2: return false
+	if jc_admit(mode: 2,runaway: 1,seconds: 0,ns: 1,freeze: true,disable: true)!=0: return false
+	if jc_admit(mode: 2,runaway: 500,seconds: 30,ns: 0,freeze: true,disable: true)!=0: return false
+	if jc_admit(mode: 2,runaway: 10000,seconds: 60,ns: 0,freeze: true,disable: true)!=0: return false
+	if jc_admit(mode: 2,runaway: 18446744073709551615,seconds: 18446744073709551615,ns: 999999999,freeze: true,disable: true)!=0: return false
+	return true
+@export_abi
+pub fn test_jc_identity_0() -> bool:
+	var a: FixedArray[u64,4]=fixed_new()
+	var b: FixedArray[u64,4]=fixed_new()
+	if not jc_scope(hi: 15818805793745617578,lo: 2627938279963934037,generation: 15818805793745617578,login: 2627938279963934037,edit dst: a.as_mut_slice()): return false
+	if not jc_scope(hi: 15818805793745617578,lo: 2627938279963934037,generation: 15818805793745617578,login: 2627938279963934037,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=true: return false
+	if not jc_scope(hi: 15818805793745617578,lo: 2627938279963934036,generation: 15818805793745617578,login: 2627938279963934037,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	if not jc_scope(hi: 6595433756890841770,lo: 2627938279963934037,generation: 15818805793745617578,login: 2627938279963934037,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	if not jc_scope(hi: 15818805793745617578,lo: 2627938279963934037,generation: 2627938279963934037,login: 2627938279963934037,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	if not jc_scope(hi: 15818805793745617578,lo: 2627938279963934037,generation: 15818805793745617578,login: 15818805793745617578,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	return true
+@export_abi
+pub fn test_jc_identity_1() -> bool:
+	var a: FixedArray[u64,4]=fixed_new()
+	var b: FixedArray[u64,4]=fixed_new()
+	if not jc_scope(hi: 1359452375059074531,lo: 17087291698650477084,generation: 1359452375059074531,login: 17087291698650477084,edit dst: a.as_mut_slice()): return false
+	if not jc_scope(hi: 1359452375059074531,lo: 17087291698650477084,generation: 1359452375059074531,login: 17087291698650477084,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=true: return false
+	if not jc_scope(hi: 1359452375059074531,lo: 17087291698650477085,generation: 1359452375059074531,login: 17087291698650477084,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	if not jc_scope(hi: 10582824411913850339,lo: 17087291698650477084,generation: 1359452375059074531,login: 17087291698650477084,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	if not jc_scope(hi: 1359452375059074531,lo: 17087291698650477084,generation: 17087291698650477084,login: 17087291698650477084,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	if not jc_scope(hi: 1359452375059074531,lo: 17087291698650477084,generation: 1359452375059074531,login: 1359452375059074531,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	return true
+@export_abi
+pub fn test_jc_identity_2() -> bool:
+	var a: FixedArray[u64,4]=fixed_new()
+	var b: FixedArray[u64,4]=fixed_new()
+	if not jc_scope(hi: 10556680343062449640,lo: 7890063730647101975,generation: 10556680343062449640,login: 7890063730647101975,edit dst: a.as_mut_slice()): return false
+	if not jc_scope(hi: 10556680343062449640,lo: 7890063730647101975,generation: 10556680343062449640,login: 7890063730647101975,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=true: return false
+	if not jc_scope(hi: 10556680343062449640,lo: 7890063730647101974,generation: 10556680343062449640,login: 7890063730647101975,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	if not jc_scope(hi: 1333308306207673832,lo: 7890063730647101975,generation: 10556680343062449640,login: 7890063730647101975,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	if not jc_scope(hi: 10556680343062449640,lo: 7890063730647101975,generation: 7890063730647101975,login: 7890063730647101975,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	if not jc_scope(hi: 10556680343062449640,lo: 7890063730647101975,generation: 10556680343062449640,login: 10556680343062449640,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	return true
+@export_abi
+pub fn test_jc_identity_3() -> bool:
+	var a: FixedArray[u64,4]=fixed_new()
+	var b: FixedArray[u64,4]=fixed_new()
+	if not jc_scope(hi: 14831772745927133641,lo: 3614971327782417974,generation: 14831772745927133641,login: 3614971327782417974,edit dst: a.as_mut_slice()): return false
+	if not jc_scope(hi: 14831772745927133641,lo: 3614971327782417974,generation: 14831772745927133641,login: 3614971327782417974,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=true: return false
+	if not jc_scope(hi: 14831772745927133641,lo: 3614971327782417975,generation: 14831772745927133641,login: 3614971327782417974,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	if not jc_scope(hi: 5608400709072357833,lo: 3614971327782417974,generation: 14831772745927133641,login: 3614971327782417974,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	if not jc_scope(hi: 14831772745927133641,lo: 3614971327782417974,generation: 3614971327782417974,login: 3614971327782417974,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	if not jc_scope(hi: 14831772745927133641,lo: 3614971327782417974,generation: 14831772745927133641,login: 14831772745927133641,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	return true
+@export_abi
+pub fn test_jc_identity_4() -> bool:
+	var a: FixedArray[u64,4]=fixed_new()
+	var b: FixedArray[u64,4]=fixed_new()
+	if not jc_scope(hi: 8534633560003702614,lo: 9912110513705849001,generation: 8534633560003702614,login: 9912110513705849001,edit dst: a.as_mut_slice()): return false
+	if not jc_scope(hi: 8534633560003702614,lo: 9912110513705849001,generation: 8534633560003702614,login: 9912110513705849001,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=true: return false
+	if not jc_scope(hi: 8534633560003702614,lo: 9912110513705849000,generation: 8534633560003702614,login: 9912110513705849001,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	if not jc_scope(hi: 17758005596858478422,lo: 9912110513705849001,generation: 8534633560003702614,login: 9912110513705849001,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	if not jc_scope(hi: 8534633560003702614,lo: 9912110513705849001,generation: 9912110513705849001,login: 9912110513705849001,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	if not jc_scope(hi: 8534633560003702614,lo: 9912110513705849001,generation: 8534633560003702614,login: 8534633560003702614,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	return true
+@export_abi
+pub fn test_jc_identity_5() -> bool:
+	var a: FixedArray[u64,4]=fixed_new()
+	var b: FixedArray[u64,4]=fixed_new()
+	if not jc_scope(hi: 12247678160190356511,lo: 6199065913519195104,generation: 12247678160190356511,login: 6199065913519195104,edit dst: a.as_mut_slice()): return false
+	if not jc_scope(hi: 12247678160190356511,lo: 6199065913519195104,generation: 12247678160190356511,login: 6199065913519195104,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=true: return false
+	if not jc_scope(hi: 12247678160190356511,lo: 6199065913519195105,generation: 12247678160190356511,login: 6199065913519195104,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	if not jc_scope(hi: 3024306123335580703,lo: 6199065913519195104,generation: 12247678160190356511,login: 6199065913519195104,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	if not jc_scope(hi: 12247678160190356511,lo: 6199065913519195104,generation: 6199065913519195104,login: 6199065913519195104,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	if not jc_scope(hi: 12247678160190356511,lo: 6199065913519195104,generation: 12247678160190356511,login: 12247678160190356511,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	return true
+@export_abi
+pub fn test_jc_identity_6() -> bool:
+	var a: FixedArray[u64,4]=fixed_new()
+	var b: FixedArray[u64,4]=fixed_new()
+	if not jc_scope(hi: 15706536218053538420,lo: 2740207855656013195,generation: 15706536218053538420,login: 2740207855656013195,edit dst: a.as_mut_slice()): return false
+	if not jc_scope(hi: 15706536218053538420,lo: 2740207855656013195,generation: 15706536218053538420,login: 2740207855656013195,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=true: return false
+	if not jc_scope(hi: 15706536218053538420,lo: 2740207855656013194,generation: 15706536218053538420,login: 2740207855656013195,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	if not jc_scope(hi: 6483164181198762612,lo: 2740207855656013195,generation: 15706536218053538420,login: 2740207855656013195,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	if not jc_scope(hi: 15706536218053538420,lo: 2740207855656013195,generation: 2740207855656013195,login: 2740207855656013195,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	if not jc_scope(hi: 15706536218053538420,lo: 2740207855656013195,generation: 15706536218053538420,login: 15706536218053538420,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	return true
+@export_abi
+pub fn test_jc_identity_7() -> bool:
+	var a: FixedArray[u64,4]=fixed_new()
+	var b: FixedArray[u64,4]=fixed_new()
+	if not jc_scope(hi: 12960691533258336869,lo: 5486052540451214746,generation: 12960691533258336869,login: 5486052540451214746,edit dst: a.as_mut_slice()): return false
+	if not jc_scope(hi: 12960691533258336869,lo: 5486052540451214746,generation: 12960691533258336869,login: 5486052540451214746,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=true: return false
+	if not jc_scope(hi: 12960691533258336869,lo: 5486052540451214747,generation: 12960691533258336869,login: 5486052540451214746,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	if not jc_scope(hi: 3737319496403561061,lo: 5486052540451214746,generation: 12960691533258336869,login: 5486052540451214746,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	if not jc_scope(hi: 12960691533258336869,lo: 5486052540451214746,generation: 5486052540451214746,login: 5486052540451214746,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	if not jc_scope(hi: 12960691533258336869,lo: 5486052540451214746,generation: 12960691533258336869,login: 12960691533258336869,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	return true
+@export_abi
+pub fn test_jc_identity_8() -> bool:
+	var a: FixedArray[u64,4]=fixed_new()
+	var b: FixedArray[u64,4]=fixed_new()
+	if not jc_scope(hi: 2419084852096470722,lo: 16027659221613080893,generation: 2419084852096470722,login: 16027659221613080893,edit dst: a.as_mut_slice()): return false
+	if not jc_scope(hi: 2419084852096470722,lo: 16027659221613080893,generation: 2419084852096470722,login: 16027659221613080893,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=true: return false
+	if not jc_scope(hi: 2419084852096470722,lo: 16027659221613080892,generation: 2419084852096470722,login: 16027659221613080893,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	if not jc_scope(hi: 11642456888951246530,lo: 16027659221613080893,generation: 2419084852096470722,login: 16027659221613080893,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	if not jc_scope(hi: 2419084852096470722,lo: 16027659221613080893,generation: 16027659221613080893,login: 16027659221613080893,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	if not jc_scope(hi: 2419084852096470722,lo: 16027659221613080893,generation: 2419084852096470722,login: 2419084852096470722,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	return true
+@export_abi
+pub fn test_jc_identity_9() -> bool:
+	var a: FixedArray[u64,4]=fixed_new()
+	var b: FixedArray[u64,4]=fixed_new()
+	if not jc_scope(hi: 12520975906505217563,lo: 5925768167204334052,generation: 12520975906505217563,login: 5925768167204334052,edit dst: a.as_mut_slice()): return false
+	if not jc_scope(hi: 12520975906505217563,lo: 5925768167204334052,generation: 12520975906505217563,login: 5925768167204334052,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=true: return false
+	if not jc_scope(hi: 12520975906505217563,lo: 5925768167204334053,generation: 12520975906505217563,login: 5925768167204334052,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	if not jc_scope(hi: 3297603869650441755,lo: 5925768167204334052,generation: 12520975906505217563,login: 5925768167204334052,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	if not jc_scope(hi: 12520975906505217563,lo: 5925768167204334052,generation: 5925768167204334052,login: 5925768167204334052,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	if not jc_scope(hi: 12520975906505217563,lo: 5925768167204334052,generation: 12520975906505217563,login: 12520975906505217563,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	return true
+@export_abi
+pub fn test_jc_identity_10() -> bool:
+	var a: FixedArray[u64,4]=fixed_new()
+	var b: FixedArray[u64,4]=fixed_new()
+	if not jc_scope(hi: 7142087746117371840,lo: 11304656327592179775,generation: 7142087746117371840,login: 11304656327592179775,edit dst: a.as_mut_slice()): return false
+	if not jc_scope(hi: 7142087746117371840,lo: 11304656327592179775,generation: 7142087746117371840,login: 11304656327592179775,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=true: return false
+	if not jc_scope(hi: 7142087746117371840,lo: 11304656327592179774,generation: 7142087746117371840,login: 11304656327592179775,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	if not jc_scope(hi: 16365459782972147648,lo: 11304656327592179775,generation: 7142087746117371840,login: 11304656327592179775,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	if not jc_scope(hi: 7142087746117371840,lo: 11304656327592179775,generation: 11304656327592179775,login: 11304656327592179775,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	if not jc_scope(hi: 7142087746117371840,lo: 11304656327592179775,generation: 7142087746117371840,login: 7142087746117371840,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	return true
+@export_abi
+pub fn test_jc_identity_11() -> bool:
+	var a: FixedArray[u64,4]=fixed_new()
+	var b: FixedArray[u64,4]=fixed_new()
+	if not jc_scope(hi: 7757857105598258369,lo: 10688886968111293246,generation: 7757857105598258369,login: 10688886968111293246,edit dst: a.as_mut_slice()): return false
+	if not jc_scope(hi: 7757857105598258369,lo: 10688886968111293246,generation: 7757857105598258369,login: 10688886968111293246,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=true: return false
+	if not jc_scope(hi: 7757857105598258369,lo: 10688886968111293247,generation: 7757857105598258369,login: 10688886968111293246,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	if not jc_scope(hi: 16981229142453034177,lo: 10688886968111293246,generation: 7757857105598258369,login: 10688886968111293246,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	if not jc_scope(hi: 7757857105598258369,lo: 10688886968111293246,generation: 10688886968111293246,login: 10688886968111293246,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	if not jc_scope(hi: 7757857105598258369,lo: 10688886968111293246,generation: 7757857105598258369,login: 7757857105598258369,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	return true
+@export_abi
+pub fn test_jc_identity_12() -> bool:
+	var a: FixedArray[u64,4]=fixed_new()
+	var b: FixedArray[u64,4]=fixed_new()
+	if not jc_scope(hi: 18428416510313647342,lo: 18327563395904273,generation: 18428416510313647342,login: 18327563395904273,edit dst: a.as_mut_slice()): return false
+	if not jc_scope(hi: 18428416510313647342,lo: 18327563395904273,generation: 18428416510313647342,login: 18327563395904273,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=true: return false
+	if not jc_scope(hi: 18428416510313647342,lo: 18327563395904272,generation: 18428416510313647342,login: 18327563395904273,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	if not jc_scope(hi: 9205044473458871534,lo: 18327563395904273,generation: 18428416510313647342,login: 18327563395904273,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	if not jc_scope(hi: 18428416510313647342,lo: 18327563395904273,generation: 18327563395904273,login: 18327563395904273,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	if not jc_scope(hi: 18428416510313647342,lo: 18327563395904273,generation: 18428416510313647342,login: 18428416510313647342,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	return true
+@export_abi
+pub fn test_jc_identity_13() -> bool:
+	var a: FixedArray[u64,4]=fixed_new()
+	var b: FixedArray[u64,4]=fixed_new()
+	if not jc_scope(hi: 7702095755341567959,lo: 10744648318367983656,generation: 7702095755341567959,login: 10744648318367983656,edit dst: a.as_mut_slice()): return false
+	if not jc_scope(hi: 7702095755341567959,lo: 10744648318367983656,generation: 7702095755341567959,login: 10744648318367983656,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=true: return false
+	if not jc_scope(hi: 7702095755341567959,lo: 10744648318367983657,generation: 7702095755341567959,login: 10744648318367983656,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	if not jc_scope(hi: 16925467792196343767,lo: 10744648318367983656,generation: 7702095755341567959,login: 10744648318367983656,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	if not jc_scope(hi: 7702095755341567959,lo: 10744648318367983656,generation: 10744648318367983656,login: 10744648318367983656,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	if not jc_scope(hi: 7702095755341567959,lo: 10744648318367983656,generation: 7702095755341567959,login: 7702095755341567959,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	return true
+@export_abi
+pub fn test_jc_identity_14() -> bool:
+	var a: FixedArray[u64,4]=fixed_new()
+	var b: FixedArray[u64,4]=fixed_new()
+	if not jc_scope(hi: 3836530856935709132,lo: 14610213216773842483,generation: 3836530856935709132,login: 14610213216773842483,edit dst: a.as_mut_slice()): return false
+	if not jc_scope(hi: 3836530856935709132,lo: 14610213216773842483,generation: 3836530856935709132,login: 14610213216773842483,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=true: return false
+	if not jc_scope(hi: 3836530856935709132,lo: 14610213216773842482,generation: 3836530856935709132,login: 14610213216773842483,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	if not jc_scope(hi: 13059902893790484940,lo: 14610213216773842483,generation: 3836530856935709132,login: 14610213216773842483,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	if not jc_scope(hi: 3836530856935709132,lo: 14610213216773842483,generation: 14610213216773842483,login: 14610213216773842483,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	if not jc_scope(hi: 3836530856935709132,lo: 14610213216773842483,generation: 3836530856935709132,login: 3836530856935709132,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	return true
+@export_abi
+pub fn test_jc_identity_15() -> bool:
+	var a: FixedArray[u64,4]=fixed_new()
+	var b: FixedArray[u64,4]=fixed_new()
+	if not jc_scope(hi: 8253604530697665757,lo: 10193139543011885858,generation: 8253604530697665757,login: 10193139543011885858,edit dst: a.as_mut_slice()): return false
+	if not jc_scope(hi: 8253604530697665757,lo: 10193139543011885858,generation: 8253604530697665757,login: 10193139543011885858,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=true: return false
+	if not jc_scope(hi: 8253604530697665757,lo: 10193139543011885859,generation: 8253604530697665757,login: 10193139543011885858,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	if not jc_scope(hi: 17476976567552441565,lo: 10193139543011885858,generation: 8253604530697665757,login: 10193139543011885858,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	if not jc_scope(hi: 8253604530697665757,lo: 10193139543011885858,generation: 10193139543011885858,login: 10193139543011885858,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	if not jc_scope(hi: 8253604530697665757,lo: 10193139543011885858,generation: 8253604530697665757,login: 8253604530697665757,edit dst: b.as_mut_slice()): return false
+	if jc_same(a: a.as_slice(),b: b.as_slice())!=false: return false
+	return true
+@export_abi
+pub fn test_jc_sources() -> bool:
+	if jc_source(name: b"",module_row: false,fetch: false)!=true: return false
+	if jc_source(name: b"\x61\x70\x70\x53\x6f\x75\x72\x63\x65",module_row: false,fetch: false)!=true: return false
+	if jc_source(name: b"\x62\x72\x6f\x6b\x65\x6e",module_row: false,fetch: false)!=true: return false
+	if jc_source(name: b"\x63\x6f\x6d\x70\x75\x74\x65",module_row: false,fetch: false)!=true: return false
+	if jc_source(name: b"\x65\x78\x61\x63\x74\x41\x63\x63\x6f\x75\x6e\x74",module_row: false,fetch: false)!=false: return false
+	if jc_source(name: b"\x65\x78\x61\x63\x74\x41\x63\x63\x6f\x75\x6e\x74\x58",module_row: false,fetch: false)!=true: return false
+	if jc_source(name: b"\x65\x78\x61\x63\x74\x44\x65\x6c\x69\x76\x65\x72\x79",module_row: false,fetch: false)!=false: return false
+	if jc_source(name: b"\x65\x78\x61\x63\x74\x53\x69\x67\x6e\x49\x6e",module_row: false,fetch: false)!=false: return false
+	if jc_source(name: b"\x65\x78\x61\x63\x74\x53\x69\x67\x6e\x4f\x75\x74",module_row: false,fetch: false)!=false: return false
+	if jc_source(name: b"\x65\x78\x61\x63\x74\x54\x69\x6d\x65",module_row: false,fetch: false)!=false: return false
+	if jc_source(name: b"\x65\x78\x61\x63\x74\x56\x69\x65\x77\x70\x6f\x72\x74",module_row: false,fetch: false)!=false: return false
+	if jc_source(name: b"\x67\x72\x61\x6e\x74\x73",module_row: false,fetch: false)!=true: return false
+	if jc_source(name: b"\x68\x65\x61\x64\x69\x6e\x67",module_row: false,fetch: false)!=true: return false
+	if jc_source(name: b"\x6c\x61\x62\x65\x6c",module_row: false,fetch: false)!=true: return false
+	if jc_source(name: b"\x6c\x6f\x6f\x6b\x75\x70",module_row: false,fetch: false)!=true: return false
+	if jc_source(name: b"\x70\x65\x65\x6b\x4c\x61\x73\x74\x53\x65\x65\x6e",module_row: false,fetch: false)!=true: return false
+	if jc_source(name: b"\x70\x72\x65\x70\x61\x72\x65\x4e\x6f\x74\x65",module_row: false,fetch: false)!=true: return false
+	if jc_source(name: b"\x73\x63\x61\x6c\x65",module_row: false,fetch: false)!=true: return false
+	if jc_source(name: b"\x73\x6c\x6f\x77\x4e\x6f\x74\x65",module_row: false,fetch: false)!=true: return false
+	if jc_source(name: b"\xcf\x80",module_row: false,fetch: false)!=true: return false
+	return true
+@export_abi
+pub fn test_jc_wire_1_0() -> bool:
+	return jc_check_frame(kind: 1,key: 18446744073709551615,grant: 18446744073709551615,split: 0,packed: b"\x06\x01\x00\x00\x00\x02\x00\x00\x00\x00",encoded: b"\x02\x00\x06\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00\x0a\x00\x00\x00\x06\x01\x00\x00\x00\x02\x00\x00\x00\x00")
+@export_abi
+pub fn test_jc_wire_3_0() -> bool:
+	return jc_check_frame(kind: 3,key: 18446744073709551615,grant: 1,split: 10,packed: b"\x06\x01\x00\x00\x00\x02\x00\x00\x00\x00",encoded: b"\x02\x00\x07\xff\xff\xff\xff\xff\xff\xff\xff\x01\x0a\x00\x00\x00\x06\x01\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00")
+@export_abi
+pub fn test_jc_wire_4_0() -> bool:
+	return jc_check_frame(kind: 4,key: 18446744073709551615,grant: 0,split: 0,packed: b"",encoded: b"\x02\x00\x07\xff\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00\x00\x00\x00\x00\x00")
+@export_abi
+pub fn test_jc_wire_1_1() -> bool:
+	return jc_check_frame(kind: 1,key: 18446744073709551614,grant: 18446744073709551614,split: 9,packed: b"\x61\x70\x70\x53\x6f\x75\x72\x63\x65\x06\x01\x00\x00\x00\x02\x09\x00\x00\x00\x61\x70\x70\x53\x6f\x75\x72\x63\x65",encoded: b"\x02\x00\x06\xfe\xff\xff\xff\xff\xff\xff\xff\xfe\xff\xff\xff\xff\xff\xff\xff\x09\x00\x00\x00\x61\x70\x70\x53\x6f\x75\x72\x63\x65\x13\x00\x00\x00\x06\x01\x00\x00\x00\x02\x09\x00\x00\x00\x61\x70\x70\x53\x6f\x75\x72\x63\x65")
+@export_abi
+pub fn test_jc_wire_3_1() -> bool:
+	return jc_check_frame(kind: 3,key: 18446744073709551614,grant: 1,split: 19,packed: b"\x06\x01\x00\x00\x00\x02\x09\x00\x00\x00\x61\x70\x70\x53\x6f\x75\x72\x63\x65",encoded: b"\x02\x00\x07\xfe\xff\xff\xff\xff\xff\xff\xff\x01\x13\x00\x00\x00\x06\x01\x00\x00\x00\x02\x09\x00\x00\x00\x61\x70\x70\x53\x6f\x75\x72\x63\x65\x00\x00\x00\x00")
+@export_abi
+pub fn test_jc_wire_4_1() -> bool:
+	return jc_check_frame(kind: 4,key: 18446744073709551614,grant: 0,split: 0,packed: b"\x61\x70\x70\x53\x6f\x75\x72\x63\x65",encoded: b"\x02\x00\x07\xfe\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00\x00\x09\x00\x00\x00\x61\x70\x70\x53\x6f\x75\x72\x63\x65")
+@export_abi
+pub fn test_jc_wire_1_2() -> bool:
+	return jc_check_frame(kind: 1,key: 18446744073709551613,grant: 18446744073709551613,split: 6,packed: b"\x62\x72\x6f\x6b\x65\x6e\x06\x01\x00\x00\x00\x02\x06\x00\x00\x00\x62\x72\x6f\x6b\x65\x6e",encoded: b"\x02\x00\x06\xfd\xff\xff\xff\xff\xff\xff\xff\xfd\xff\xff\xff\xff\xff\xff\xff\x06\x00\x00\x00\x62\x72\x6f\x6b\x65\x6e\x10\x00\x00\x00\x06\x01\x00\x00\x00\x02\x06\x00\x00\x00\x62\x72\x6f\x6b\x65\x6e")
+@export_abi
+pub fn test_jc_wire_3_2() -> bool:
+	return jc_check_frame(kind: 3,key: 18446744073709551613,grant: 1,split: 16,packed: b"\x06\x01\x00\x00\x00\x02\x06\x00\x00\x00\x62\x72\x6f\x6b\x65\x6e",encoded: b"\x02\x00\x07\xfd\xff\xff\xff\xff\xff\xff\xff\x01\x10\x00\x00\x00\x06\x01\x00\x00\x00\x02\x06\x00\x00\x00\x62\x72\x6f\x6b\x65\x6e\x00\x00\x00\x00")
+@export_abi
+pub fn test_jc_wire_4_2() -> bool:
+	return jc_check_frame(kind: 4,key: 18446744073709551613,grant: 0,split: 0,packed: b"\x62\x72\x6f\x6b\x65\x6e",encoded: b"\x02\x00\x07\xfd\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00\x00\x06\x00\x00\x00\x62\x72\x6f\x6b\x65\x6e")
+@export_abi
+pub fn test_jc_wire_1_3() -> bool:
+	return jc_check_frame(kind: 1,key: 18446744073709551612,grant: 18446744073709551612,split: 7,packed: b"\x63\x6f\x6d\x70\x75\x74\x65\x06\x01\x00\x00\x00\x02\x07\x00\x00\x00\x63\x6f\x6d\x70\x75\x74\x65",encoded: b"\x02\x00\x06\xfc\xff\xff\xff\xff\xff\xff\xff\xfc\xff\xff\xff\xff\xff\xff\xff\x07\x00\x00\x00\x63\x6f\x6d\x70\x75\x74\x65\x11\x00\x00\x00\x06\x01\x00\x00\x00\x02\x07\x00\x00\x00\x63\x6f\x6d\x70\x75\x74\x65")
+@export_abi
+pub fn test_jc_wire_3_3() -> bool:
+	return jc_check_frame(kind: 3,key: 18446744073709551612,grant: 1,split: 17,packed: b"\x06\x01\x00\x00\x00\x02\x07\x00\x00\x00\x63\x6f\x6d\x70\x75\x74\x65",encoded: b"\x02\x00\x07\xfc\xff\xff\xff\xff\xff\xff\xff\x01\x11\x00\x00\x00\x06\x01\x00\x00\x00\x02\x07\x00\x00\x00\x63\x6f\x6d\x70\x75\x74\x65\x00\x00\x00\x00")
+@export_abi
+pub fn test_jc_wire_4_3() -> bool:
+	return jc_check_frame(kind: 4,key: 18446744073709551612,grant: 0,split: 0,packed: b"\x63\x6f\x6d\x70\x75\x74\x65",encoded: b"\x02\x00\x07\xfc\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00\x00\x07\x00\x00\x00\x63\x6f\x6d\x70\x75\x74\x65")
+@export_abi
+pub fn test_jc_wire_1_4() -> bool:
+	return jc_check_frame(kind: 1,key: 18446744073709551611,grant: 18446744073709551611,split: 12,packed: b"\x65\x78\x61\x63\x74\x41\x63\x63\x6f\x75\x6e\x74\x06\x01\x00\x00\x00\x02\x0c\x00\x00\x00\x65\x78\x61\x63\x74\x41\x63\x63\x6f\x75\x6e\x74",encoded: b"\x02\x00\x06\xfb\xff\xff\xff\xff\xff\xff\xff\xfb\xff\xff\xff\xff\xff\xff\xff\x0c\x00\x00\x00\x65\x78\x61\x63\x74\x41\x63\x63\x6f\x75\x6e\x74\x16\x00\x00\x00\x06\x01\x00\x00\x00\x02\x0c\x00\x00\x00\x65\x78\x61\x63\x74\x41\x63\x63\x6f\x75\x6e\x74")
+@export_abi
+pub fn test_jc_wire_3_4() -> bool:
+	return jc_check_frame(kind: 3,key: 18446744073709551611,grant: 1,split: 22,packed: b"\x06\x01\x00\x00\x00\x02\x0c\x00\x00\x00\x65\x78\x61\x63\x74\x41\x63\x63\x6f\x75\x6e\x74",encoded: b"\x02\x00\x07\xfb\xff\xff\xff\xff\xff\xff\xff\x01\x16\x00\x00\x00\x06\x01\x00\x00\x00\x02\x0c\x00\x00\x00\x65\x78\x61\x63\x74\x41\x63\x63\x6f\x75\x6e\x74\x00\x00\x00\x00")
+@export_abi
+pub fn test_jc_wire_4_4() -> bool:
+	return jc_check_frame(kind: 4,key: 18446744073709551611,grant: 0,split: 0,packed: b"\x65\x78\x61\x63\x74\x41\x63\x63\x6f\x75\x6e\x74",encoded: b"\x02\x00\x07\xfb\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00\x00\x0c\x00\x00\x00\x65\x78\x61\x63\x74\x41\x63\x63\x6f\x75\x6e\x74")
+@export_abi
+pub fn test_jc_wire_1_5() -> bool:
+	return jc_check_frame(kind: 1,key: 18446744073709551610,grant: 18446744073709551610,split: 13,packed: b"\x65\x78\x61\x63\x74\x41\x63\x63\x6f\x75\x6e\x74\x58\x06\x01\x00\x00\x00\x02\x0d\x00\x00\x00\x65\x78\x61\x63\x74\x41\x63\x63\x6f\x75\x6e\x74\x58",encoded: b"\x02\x00\x06\xfa\xff\xff\xff\xff\xff\xff\xff\xfa\xff\xff\xff\xff\xff\xff\xff\x0d\x00\x00\x00\x65\x78\x61\x63\x74\x41\x63\x63\x6f\x75\x6e\x74\x58\x17\x00\x00\x00\x06\x01\x00\x00\x00\x02\x0d\x00\x00\x00\x65\x78\x61\x63\x74\x41\x63\x63\x6f\x75\x6e\x74\x58")
+@export_abi
+pub fn test_jc_wire_3_5() -> bool:
+	return jc_check_frame(kind: 3,key: 18446744073709551610,grant: 1,split: 23,packed: b"\x06\x01\x00\x00\x00\x02\x0d\x00\x00\x00\x65\x78\x61\x63\x74\x41\x63\x63\x6f\x75\x6e\x74\x58",encoded: b"\x02\x00\x07\xfa\xff\xff\xff\xff\xff\xff\xff\x01\x17\x00\x00\x00\x06\x01\x00\x00\x00\x02\x0d\x00\x00\x00\x65\x78\x61\x63\x74\x41\x63\x63\x6f\x75\x6e\x74\x58\x00\x00\x00\x00")
+@export_abi
+pub fn test_jc_wire_4_5() -> bool:
+	return jc_check_frame(kind: 4,key: 18446744073709551610,grant: 0,split: 0,packed: b"\x65\x78\x61\x63\x74\x41\x63\x63\x6f\x75\x6e\x74\x58",encoded: b"\x02\x00\x07\xfa\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00\x00\x0d\x00\x00\x00\x65\x78\x61\x63\x74\x41\x63\x63\x6f\x75\x6e\x74\x58")
+@export_abi
+pub fn test_jc_wire_1_6() -> bool:
+	return jc_check_frame(kind: 1,key: 18446744073709551609,grant: 18446744073709551609,split: 13,packed: b"\x65\x78\x61\x63\x74\x44\x65\x6c\x69\x76\x65\x72\x79\x06\x01\x00\x00\x00\x02\x0d\x00\x00\x00\x65\x78\x61\x63\x74\x44\x65\x6c\x69\x76\x65\x72\x79",encoded: b"\x02\x00\x06\xf9\xff\xff\xff\xff\xff\xff\xff\xf9\xff\xff\xff\xff\xff\xff\xff\x0d\x00\x00\x00\x65\x78\x61\x63\x74\x44\x65\x6c\x69\x76\x65\x72\x79\x17\x00\x00\x00\x06\x01\x00\x00\x00\x02\x0d\x00\x00\x00\x65\x78\x61\x63\x74\x44\x65\x6c\x69\x76\x65\x72\x79")
+@export_abi
+pub fn test_jc_wire_3_6() -> bool:
+	return jc_check_frame(kind: 3,key: 18446744073709551609,grant: 1,split: 23,packed: b"\x06\x01\x00\x00\x00\x02\x0d\x00\x00\x00\x65\x78\x61\x63\x74\x44\x65\x6c\x69\x76\x65\x72\x79",encoded: b"\x02\x00\x07\xf9\xff\xff\xff\xff\xff\xff\xff\x01\x17\x00\x00\x00\x06\x01\x00\x00\x00\x02\x0d\x00\x00\x00\x65\x78\x61\x63\x74\x44\x65\x6c\x69\x76\x65\x72\x79\x00\x00\x00\x00")
+@export_abi
+pub fn test_jc_wire_4_6() -> bool:
+	return jc_check_frame(kind: 4,key: 18446744073709551609,grant: 0,split: 0,packed: b"\x65\x78\x61\x63\x74\x44\x65\x6c\x69\x76\x65\x72\x79",encoded: b"\x02\x00\x07\xf9\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00\x00\x0d\x00\x00\x00\x65\x78\x61\x63\x74\x44\x65\x6c\x69\x76\x65\x72\x79")
+@export_abi
+pub fn test_jc_wire_1_7() -> bool:
+	return jc_check_frame(kind: 1,key: 18446744073709551608,grant: 18446744073709551608,split: 11,packed: b"\x65\x78\x61\x63\x74\x53\x69\x67\x6e\x49\x6e\x06\x01\x00\x00\x00\x02\x0b\x00\x00\x00\x65\x78\x61\x63\x74\x53\x69\x67\x6e\x49\x6e",encoded: b"\x02\x00\x06\xf8\xff\xff\xff\xff\xff\xff\xff\xf8\xff\xff\xff\xff\xff\xff\xff\x0b\x00\x00\x00\x65\x78\x61\x63\x74\x53\x69\x67\x6e\x49\x6e\x15\x00\x00\x00\x06\x01\x00\x00\x00\x02\x0b\x00\x00\x00\x65\x78\x61\x63\x74\x53\x69\x67\x6e\x49\x6e")
+@export_abi
+pub fn test_jc_wire_3_7() -> bool:
+	return jc_check_frame(kind: 3,key: 18446744073709551608,grant: 1,split: 21,packed: b"\x06\x01\x00\x00\x00\x02\x0b\x00\x00\x00\x65\x78\x61\x63\x74\x53\x69\x67\x6e\x49\x6e",encoded: b"\x02\x00\x07\xf8\xff\xff\xff\xff\xff\xff\xff\x01\x15\x00\x00\x00\x06\x01\x00\x00\x00\x02\x0b\x00\x00\x00\x65\x78\x61\x63\x74\x53\x69\x67\x6e\x49\x6e\x00\x00\x00\x00")
+@export_abi
+pub fn test_jc_wire_4_7() -> bool:
+	return jc_check_frame(kind: 4,key: 18446744073709551608,grant: 0,split: 0,packed: b"\x65\x78\x61\x63\x74\x53\x69\x67\x6e\x49\x6e",encoded: b"\x02\x00\x07\xf8\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00\x00\x0b\x00\x00\x00\x65\x78\x61\x63\x74\x53\x69\x67\x6e\x49\x6e")
+@export_abi
+pub fn test_jc_wire_1_8() -> bool:
+	return jc_check_frame(kind: 1,key: 18446744073709551607,grant: 18446744073709551607,split: 12,packed: b"\x65\x78\x61\x63\x74\x53\x69\x67\x6e\x4f\x75\x74\x06\x01\x00\x00\x00\x02\x0c\x00\x00\x00\x65\x78\x61\x63\x74\x53\x69\x67\x6e\x4f\x75\x74",encoded: b"\x02\x00\x06\xf7\xff\xff\xff\xff\xff\xff\xff\xf7\xff\xff\xff\xff\xff\xff\xff\x0c\x00\x00\x00\x65\x78\x61\x63\x74\x53\x69\x67\x6e\x4f\x75\x74\x16\x00\x00\x00\x06\x01\x00\x00\x00\x02\x0c\x00\x00\x00\x65\x78\x61\x63\x74\x53\x69\x67\x6e\x4f\x75\x74")
+@export_abi
+pub fn test_jc_wire_3_8() -> bool:
+	return jc_check_frame(kind: 3,key: 18446744073709551607,grant: 1,split: 22,packed: b"\x06\x01\x00\x00\x00\x02\x0c\x00\x00\x00\x65\x78\x61\x63\x74\x53\x69\x67\x6e\x4f\x75\x74",encoded: b"\x02\x00\x07\xf7\xff\xff\xff\xff\xff\xff\xff\x01\x16\x00\x00\x00\x06\x01\x00\x00\x00\x02\x0c\x00\x00\x00\x65\x78\x61\x63\x74\x53\x69\x67\x6e\x4f\x75\x74\x00\x00\x00\x00")
+@export_abi
+pub fn test_jc_wire_4_8() -> bool:
+	return jc_check_frame(kind: 4,key: 18446744073709551607,grant: 0,split: 0,packed: b"\x65\x78\x61\x63\x74\x53\x69\x67\x6e\x4f\x75\x74",encoded: b"\x02\x00\x07\xf7\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00\x00\x0c\x00\x00\x00\x65\x78\x61\x63\x74\x53\x69\x67\x6e\x4f\x75\x74")
+@export_abi
+pub fn test_jc_wire_1_9() -> bool:
+	return jc_check_frame(kind: 1,key: 18446744073709551606,grant: 18446744073709551606,split: 9,packed: b"\x65\x78\x61\x63\x74\x54\x69\x6d\x65\x06\x01\x00\x00\x00\x02\x09\x00\x00\x00\x65\x78\x61\x63\x74\x54\x69\x6d\x65",encoded: b"\x02\x00\x06\xf6\xff\xff\xff\xff\xff\xff\xff\xf6\xff\xff\xff\xff\xff\xff\xff\x09\x00\x00\x00\x65\x78\x61\x63\x74\x54\x69\x6d\x65\x13\x00\x00\x00\x06\x01\x00\x00\x00\x02\x09\x00\x00\x00\x65\x78\x61\x63\x74\x54\x69\x6d\x65")
+@export_abi
+pub fn test_jc_wire_3_9() -> bool:
+	return jc_check_frame(kind: 3,key: 18446744073709551606,grant: 1,split: 19,packed: b"\x06\x01\x00\x00\x00\x02\x09\x00\x00\x00\x65\x78\x61\x63\x74\x54\x69\x6d\x65",encoded: b"\x02\x00\x07\xf6\xff\xff\xff\xff\xff\xff\xff\x01\x13\x00\x00\x00\x06\x01\x00\x00\x00\x02\x09\x00\x00\x00\x65\x78\x61\x63\x74\x54\x69\x6d\x65\x00\x00\x00\x00")
+@export_abi
+pub fn test_jc_wire_4_9() -> bool:
+	return jc_check_frame(kind: 4,key: 18446744073709551606,grant: 0,split: 0,packed: b"\x65\x78\x61\x63\x74\x54\x69\x6d\x65",encoded: b"\x02\x00\x07\xf6\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00\x00\x09\x00\x00\x00\x65\x78\x61\x63\x74\x54\x69\x6d\x65")
+@export_abi
+pub fn test_jc_wire_1_10() -> bool:
+	return jc_check_frame(kind: 1,key: 18446744073709551605,grant: 18446744073709551605,split: 13,packed: b"\x65\x78\x61\x63\x74\x56\x69\x65\x77\x70\x6f\x72\x74\x06\x01\x00\x00\x00\x02\x0d\x00\x00\x00\x65\x78\x61\x63\x74\x56\x69\x65\x77\x70\x6f\x72\x74",encoded: b"\x02\x00\x06\xf5\xff\xff\xff\xff\xff\xff\xff\xf5\xff\xff\xff\xff\xff\xff\xff\x0d\x00\x00\x00\x65\x78\x61\x63\x74\x56\x69\x65\x77\x70\x6f\x72\x74\x17\x00\x00\x00\x06\x01\x00\x00\x00\x02\x0d\x00\x00\x00\x65\x78\x61\x63\x74\x56\x69\x65\x77\x70\x6f\x72\x74")
+@export_abi
+pub fn test_jc_wire_3_10() -> bool:
+	return jc_check_frame(kind: 3,key: 18446744073709551605,grant: 1,split: 23,packed: b"\x06\x01\x00\x00\x00\x02\x0d\x00\x00\x00\x65\x78\x61\x63\x74\x56\x69\x65\x77\x70\x6f\x72\x74",encoded: b"\x02\x00\x07\xf5\xff\xff\xff\xff\xff\xff\xff\x01\x17\x00\x00\x00\x06\x01\x00\x00\x00\x02\x0d\x00\x00\x00\x65\x78\x61\x63\x74\x56\x69\x65\x77\x70\x6f\x72\x74\x00\x00\x00\x00")
+@export_abi
+pub fn test_jc_wire_4_10() -> bool:
+	return jc_check_frame(kind: 4,key: 18446744073709551605,grant: 0,split: 0,packed: b"\x65\x78\x61\x63\x74\x56\x69\x65\x77\x70\x6f\x72\x74",encoded: b"\x02\x00\x07\xf5\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00\x00\x0d\x00\x00\x00\x65\x78\x61\x63\x74\x56\x69\x65\x77\x70\x6f\x72\x74")
+@export_abi
+pub fn test_jc_wire_1_11() -> bool:
+	return jc_check_frame(kind: 1,key: 18446744073709551604,grant: 18446744073709551604,split: 6,packed: b"\x67\x72\x61\x6e\x74\x73\x06\x01\x00\x00\x00\x02\x06\x00\x00\x00\x67\x72\x61\x6e\x74\x73",encoded: b"\x02\x00\x06\xf4\xff\xff\xff\xff\xff\xff\xff\xf4\xff\xff\xff\xff\xff\xff\xff\x06\x00\x00\x00\x67\x72\x61\x6e\x74\x73\x10\x00\x00\x00\x06\x01\x00\x00\x00\x02\x06\x00\x00\x00\x67\x72\x61\x6e\x74\x73")
+@export_abi
+pub fn test_jc_wire_3_11() -> bool:
+	return jc_check_frame(kind: 3,key: 18446744073709551604,grant: 1,split: 16,packed: b"\x06\x01\x00\x00\x00\x02\x06\x00\x00\x00\x67\x72\x61\x6e\x74\x73",encoded: b"\x02\x00\x07\xf4\xff\xff\xff\xff\xff\xff\xff\x01\x10\x00\x00\x00\x06\x01\x00\x00\x00\x02\x06\x00\x00\x00\x67\x72\x61\x6e\x74\x73\x00\x00\x00\x00")
+@export_abi
+pub fn test_jc_wire_4_11() -> bool:
+	return jc_check_frame(kind: 4,key: 18446744073709551604,grant: 0,split: 0,packed: b"\x67\x72\x61\x6e\x74\x73",encoded: b"\x02\x00\x07\xf4\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00\x00\x06\x00\x00\x00\x67\x72\x61\x6e\x74\x73")
+@export_abi
+pub fn test_jc_wire_1_12() -> bool:
+	return jc_check_frame(kind: 1,key: 18446744073709551603,grant: 18446744073709551603,split: 7,packed: b"\x68\x65\x61\x64\x69\x6e\x67\x06\x01\x00\x00\x00\x02\x07\x00\x00\x00\x68\x65\x61\x64\x69\x6e\x67",encoded: b"\x02\x00\x06\xf3\xff\xff\xff\xff\xff\xff\xff\xf3\xff\xff\xff\xff\xff\xff\xff\x07\x00\x00\x00\x68\x65\x61\x64\x69\x6e\x67\x11\x00\x00\x00\x06\x01\x00\x00\x00\x02\x07\x00\x00\x00\x68\x65\x61\x64\x69\x6e\x67")
+@export_abi
+pub fn test_jc_wire_3_12() -> bool:
+	return jc_check_frame(kind: 3,key: 18446744073709551603,grant: 1,split: 17,packed: b"\x06\x01\x00\x00\x00\x02\x07\x00\x00\x00\x68\x65\x61\x64\x69\x6e\x67",encoded: b"\x02\x00\x07\xf3\xff\xff\xff\xff\xff\xff\xff\x01\x11\x00\x00\x00\x06\x01\x00\x00\x00\x02\x07\x00\x00\x00\x68\x65\x61\x64\x69\x6e\x67\x00\x00\x00\x00")
+@export_abi
+pub fn test_jc_wire_4_12() -> bool:
+	return jc_check_frame(kind: 4,key: 18446744073709551603,grant: 0,split: 0,packed: b"\x68\x65\x61\x64\x69\x6e\x67",encoded: b"\x02\x00\x07\xf3\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00\x00\x07\x00\x00\x00\x68\x65\x61\x64\x69\x6e\x67")
+@export_abi
+pub fn test_jc_wire_1_13() -> bool:
+	return jc_check_frame(kind: 1,key: 18446744073709551602,grant: 18446744073709551602,split: 5,packed: b"\x6c\x61\x62\x65\x6c\x06\x01\x00\x00\x00\x02\x05\x00\x00\x00\x6c\x61\x62\x65\x6c",encoded: b"\x02\x00\x06\xf2\xff\xff\xff\xff\xff\xff\xff\xf2\xff\xff\xff\xff\xff\xff\xff\x05\x00\x00\x00\x6c\x61\x62\x65\x6c\x0f\x00\x00\x00\x06\x01\x00\x00\x00\x02\x05\x00\x00\x00\x6c\x61\x62\x65\x6c")
+@export_abi
+pub fn test_jc_wire_3_13() -> bool:
+	return jc_check_frame(kind: 3,key: 18446744073709551602,grant: 1,split: 15,packed: b"\x06\x01\x00\x00\x00\x02\x05\x00\x00\x00\x6c\x61\x62\x65\x6c",encoded: b"\x02\x00\x07\xf2\xff\xff\xff\xff\xff\xff\xff\x01\x0f\x00\x00\x00\x06\x01\x00\x00\x00\x02\x05\x00\x00\x00\x6c\x61\x62\x65\x6c\x00\x00\x00\x00")
+@export_abi
+pub fn test_jc_wire_4_13() -> bool:
+	return jc_check_frame(kind: 4,key: 18446744073709551602,grant: 0,split: 0,packed: b"\x6c\x61\x62\x65\x6c",encoded: b"\x02\x00\x07\xf2\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00\x00\x05\x00\x00\x00\x6c\x61\x62\x65\x6c")
+@export_abi
+pub fn test_jc_wire_1_14() -> bool:
+	return jc_check_frame(kind: 1,key: 18446744073709551601,grant: 18446744073709551601,split: 6,packed: b"\x6c\x6f\x6f\x6b\x75\x70\x06\x01\x00\x00\x00\x02\x06\x00\x00\x00\x6c\x6f\x6f\x6b\x75\x70",encoded: b"\x02\x00\x06\xf1\xff\xff\xff\xff\xff\xff\xff\xf1\xff\xff\xff\xff\xff\xff\xff\x06\x00\x00\x00\x6c\x6f\x6f\x6b\x75\x70\x10\x00\x00\x00\x06\x01\x00\x00\x00\x02\x06\x00\x00\x00\x6c\x6f\x6f\x6b\x75\x70")
+@export_abi
+pub fn test_jc_wire_3_14() -> bool:
+	return jc_check_frame(kind: 3,key: 18446744073709551601,grant: 1,split: 16,packed: b"\x06\x01\x00\x00\x00\x02\x06\x00\x00\x00\x6c\x6f\x6f\x6b\x75\x70",encoded: b"\x02\x00\x07\xf1\xff\xff\xff\xff\xff\xff\xff\x01\x10\x00\x00\x00\x06\x01\x00\x00\x00\x02\x06\x00\x00\x00\x6c\x6f\x6f\x6b\x75\x70\x00\x00\x00\x00")
+@export_abi
+pub fn test_jc_wire_4_14() -> bool:
+	return jc_check_frame(kind: 4,key: 18446744073709551601,grant: 0,split: 0,packed: b"\x6c\x6f\x6f\x6b\x75\x70",encoded: b"\x02\x00\x07\xf1\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00\x00\x06\x00\x00\x00\x6c\x6f\x6f\x6b\x75\x70")
+@export_abi
+pub fn test_jc_wire_1_15() -> bool:
+	return jc_check_frame(kind: 1,key: 18446744073709551600,grant: 18446744073709551600,split: 12,packed: b"\x70\x65\x65\x6b\x4c\x61\x73\x74\x53\x65\x65\x6e\x06\x01\x00\x00\x00\x02\x0c\x00\x00\x00\x70\x65\x65\x6b\x4c\x61\x73\x74\x53\x65\x65\x6e",encoded: b"\x02\x00\x06\xf0\xff\xff\xff\xff\xff\xff\xff\xf0\xff\xff\xff\xff\xff\xff\xff\x0c\x00\x00\x00\x70\x65\x65\x6b\x4c\x61\x73\x74\x53\x65\x65\x6e\x16\x00\x00\x00\x06\x01\x00\x00\x00\x02\x0c\x00\x00\x00\x70\x65\x65\x6b\x4c\x61\x73\x74\x53\x65\x65\x6e")
+@export_abi
+pub fn test_jc_wire_3_15() -> bool:
+	return jc_check_frame(kind: 3,key: 18446744073709551600,grant: 1,split: 22,packed: b"\x06\x01\x00\x00\x00\x02\x0c\x00\x00\x00\x70\x65\x65\x6b\x4c\x61\x73\x74\x53\x65\x65\x6e",encoded: b"\x02\x00\x07\xf0\xff\xff\xff\xff\xff\xff\xff\x01\x16\x00\x00\x00\x06\x01\x00\x00\x00\x02\x0c\x00\x00\x00\x70\x65\x65\x6b\x4c\x61\x73\x74\x53\x65\x65\x6e\x00\x00\x00\x00")
+@export_abi
+pub fn test_jc_wire_4_15() -> bool:
+	return jc_check_frame(kind: 4,key: 18446744073709551600,grant: 0,split: 0,packed: b"\x70\x65\x65\x6b\x4c\x61\x73\x74\x53\x65\x65\x6e",encoded: b"\x02\x00\x07\xf0\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00\x00\x0c\x00\x00\x00\x70\x65\x65\x6b\x4c\x61\x73\x74\x53\x65\x65\x6e")
+@export_abi
+pub fn test_jc_wire_1_16() -> bool:
+	return jc_check_frame(kind: 1,key: 18446744073709551599,grant: 18446744073709551599,split: 11,packed: b"\x70\x72\x65\x70\x61\x72\x65\x4e\x6f\x74\x65\x06\x01\x00\x00\x00\x02\x0b\x00\x00\x00\x70\x72\x65\x70\x61\x72\x65\x4e\x6f\x74\x65",encoded: b"\x02\x00\x06\xef\xff\xff\xff\xff\xff\xff\xff\xef\xff\xff\xff\xff\xff\xff\xff\x0b\x00\x00\x00\x70\x72\x65\x70\x61\x72\x65\x4e\x6f\x74\x65\x15\x00\x00\x00\x06\x01\x00\x00\x00\x02\x0b\x00\x00\x00\x70\x72\x65\x70\x61\x72\x65\x4e\x6f\x74\x65")
+@export_abi
+pub fn test_jc_wire_3_16() -> bool:
+	return jc_check_frame(kind: 3,key: 18446744073709551599,grant: 1,split: 21,packed: b"\x06\x01\x00\x00\x00\x02\x0b\x00\x00\x00\x70\x72\x65\x70\x61\x72\x65\x4e\x6f\x74\x65",encoded: b"\x02\x00\x07\xef\xff\xff\xff\xff\xff\xff\xff\x01\x15\x00\x00\x00\x06\x01\x00\x00\x00\x02\x0b\x00\x00\x00\x70\x72\x65\x70\x61\x72\x65\x4e\x6f\x74\x65\x00\x00\x00\x00")
+@export_abi
+pub fn test_jc_wire_4_16() -> bool:
+	return jc_check_frame(kind: 4,key: 18446744073709551599,grant: 0,split: 0,packed: b"\x70\x72\x65\x70\x61\x72\x65\x4e\x6f\x74\x65",encoded: b"\x02\x00\x07\xef\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00\x00\x0b\x00\x00\x00\x70\x72\x65\x70\x61\x72\x65\x4e\x6f\x74\x65")
+@export_abi
+pub fn test_jc_wire_1_17() -> bool:
+	return jc_check_frame(kind: 1,key: 18446744073709551598,grant: 18446744073709551598,split: 5,packed: b"\x73\x63\x61\x6c\x65\x06\x01\x00\x00\x00\x02\x05\x00\x00\x00\x73\x63\x61\x6c\x65",encoded: b"\x02\x00\x06\xee\xff\xff\xff\xff\xff\xff\xff\xee\xff\xff\xff\xff\xff\xff\xff\x05\x00\x00\x00\x73\x63\x61\x6c\x65\x0f\x00\x00\x00\x06\x01\x00\x00\x00\x02\x05\x00\x00\x00\x73\x63\x61\x6c\x65")
+@export_abi
+pub fn test_jc_wire_3_17() -> bool:
+	return jc_check_frame(kind: 3,key: 18446744073709551598,grant: 1,split: 15,packed: b"\x06\x01\x00\x00\x00\x02\x05\x00\x00\x00\x73\x63\x61\x6c\x65",encoded: b"\x02\x00\x07\xee\xff\xff\xff\xff\xff\xff\xff\x01\x0f\x00\x00\x00\x06\x01\x00\x00\x00\x02\x05\x00\x00\x00\x73\x63\x61\x6c\x65\x00\x00\x00\x00")
+@export_abi
+pub fn test_jc_wire_4_17() -> bool:
+	return jc_check_frame(kind: 4,key: 18446744073709551598,grant: 0,split: 0,packed: b"\x73\x63\x61\x6c\x65",encoded: b"\x02\x00\x07\xee\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00\x00\x05\x00\x00\x00\x73\x63\x61\x6c\x65")
+@export_abi
+pub fn test_jc_wire_1_18() -> bool:
+	return jc_check_frame(kind: 1,key: 18446744073709551597,grant: 18446744073709551597,split: 8,packed: b"\x73\x6c\x6f\x77\x4e\x6f\x74\x65\x06\x01\x00\x00\x00\x02\x08\x00\x00\x00\x73\x6c\x6f\x77\x4e\x6f\x74\x65",encoded: b"\x02\x00\x06\xed\xff\xff\xff\xff\xff\xff\xff\xed\xff\xff\xff\xff\xff\xff\xff\x08\x00\x00\x00\x73\x6c\x6f\x77\x4e\x6f\x74\x65\x12\x00\x00\x00\x06\x01\x00\x00\x00\x02\x08\x00\x00\x00\x73\x6c\x6f\x77\x4e\x6f\x74\x65")
+@export_abi
+pub fn test_jc_wire_3_18() -> bool:
+	return jc_check_frame(kind: 3,key: 18446744073709551597,grant: 1,split: 18,packed: b"\x06\x01\x00\x00\x00\x02\x08\x00\x00\x00\x73\x6c\x6f\x77\x4e\x6f\x74\x65",encoded: b"\x02\x00\x07\xed\xff\xff\xff\xff\xff\xff\xff\x01\x12\x00\x00\x00\x06\x01\x00\x00\x00\x02\x08\x00\x00\x00\x73\x6c\x6f\x77\x4e\x6f\x74\x65\x00\x00\x00\x00")
+@export_abi
+pub fn test_jc_wire_4_18() -> bool:
+	return jc_check_frame(kind: 4,key: 18446744073709551597,grant: 0,split: 0,packed: b"\x73\x6c\x6f\x77\x4e\x6f\x74\x65",encoded: b"\x02\x00\x07\xed\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00\x00\x08\x00\x00\x00\x73\x6c\x6f\x77\x4e\x6f\x74\x65")
+@export_abi
+pub fn test_jc_wire_1_19() -> bool:
+	return jc_check_frame(kind: 1,key: 18446744073709551596,grant: 18446744073709551596,split: 2,packed: b"\xcf\x80\x06\x01\x00\x00\x00\x02\x02\x00\x00\x00\xcf\x80",encoded: b"\x02\x00\x06\xec\xff\xff\xff\xff\xff\xff\xff\xec\xff\xff\xff\xff\xff\xff\xff\x02\x00\x00\x00\xcf\x80\x0c\x00\x00\x00\x06\x01\x00\x00\x00\x02\x02\x00\x00\x00\xcf\x80")
+@export_abi
+pub fn test_jc_wire_3_19() -> bool:
+	return jc_check_frame(kind: 3,key: 18446744073709551596,grant: 1,split: 12,packed: b"\x06\x01\x00\x00\x00\x02\x02\x00\x00\x00\xcf\x80",encoded: b"\x02\x00\x07\xec\xff\xff\xff\xff\xff\xff\xff\x01\x0c\x00\x00\x00\x06\x01\x00\x00\x00\x02\x02\x00\x00\x00\xcf\x80\x00\x00\x00\x00")
+@export_abi
+pub fn test_jc_wire_4_19() -> bool:
+	return jc_check_frame(kind: 4,key: 18446744073709551596,grant: 0,split: 0,packed: b"\xcf\x80",encoded: b"\x02\x00\x07\xec\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00\x00\x02\x00\x00\x00\xcf\x80")

@@ -1,0 +1,243 @@
+"""Replace isolated body regions in the scratch control. Never edit tests."""
+import hashlib, os, subprocess, sys
+from pathlib import Path
+
+work=Path.cwd()
+tree=work/'tree'
+assert (tree/'.cli-scratch-copy').is_file()
+source=Path(os.environ['RUST_TREE'])/'contract/cli/src/sources'
+dest=tree/'contract/cli/src/sources'
+here=Path(__file__).parent
+if len(sys.argv)==1:
+    (work/'combined.rs').write_text('include!("abi/imports.rs"); pub mod binding { include!("abi/binding.rs"); }')
+subprocess.run(['rustc','--edition=2024','-O','--crate-name','cli_k','--crate-type','rlib',
+                (sys.argv[1] if len(sys.argv)>1 else 'combined.rs'),'-L','native=.','-l','static=imports','-l','static=binding','-o','libcli_k.rlib'],check=True)
+digest=hashlib.sha256((work/'libcli_k.rlib').read_bytes()).hexdigest()
+
+def original(name):
+    return (source/(name+'.rs')).read_text()
+
+def fragment(name):
+    return (here/(name+'.rs')).read_text()
+
+def save(name,body):
+    raw=original(name)
+    if '#[cfg(' in raw:
+        assert body.endswith(raw[raw.index('#[cfg('):])
+    (dest/(name+'.rs')).write_text(body+'\n// K library '+digest+'\n')
+
+def cut(text,start,end,new):
+    i=text.index(start)
+    j=text.index(end,i+len(start))
+    return text[:i]+new+text[j:]
+
+save('refused',original('refused').split('impl Refused')[0]+fragment('refused'))
+
+s=original('members')
+s=cut(s,'let relative =','            let message','if !cli_k::cli_link_members(written.as_bytes()).unwrap() {\n')
+s=cut(s,'        let mut listed: HashMap','        if !errors.is_empty()',fragment('members'))
+s=cut(s,'        let mut first: HashMap','                    let message',"""
+        let flat:Vec<_>=files.iter().flatten().collect();
+        let mut pool=HashMap::new();
+        let mut names=vec![];
+        let mut sources=vec![];
+        for (name,_,span) in &flat {
+            let next=pool.len() as u32;
+            names.push(*pool.entry(name.as_str()).or_insert(next));
+            sources.push(span.source_id);
+        }
+        let mut pair=[0;2];
+        match cli_k::cli_member_duplicate(&names,&sources,&mut pair).unwrap(){
+            0=>(),
+            1=>{
+                let prior=&flat[pair[0] as usize].2;
+                let (name,_,span)=flat[pair[1] as usize];
+""")
+s=cut(s,'                Some(_) => {}','        // A block',"""            _=>unreachable!()
+        }
+""")
+s=cut(s,'        let mut listed = vec!',"    /// Each file's local",'''
+        let mut links=vec![];
+        for (h,u) in self.units.iter().enumerate(){
+            for part in &u.parts {links.extend([part.unit as u32,h as u32]);}
+        }
+        let mut owners=vec![0;self.units.len()];
+        assert!(cli_k::cli_listed_by(owners.len() as u32,&links,&mut owners).unwrap());
+        owners.into_iter().map(|id|(id!=u32::MAX).then_some(id as usize)).collect()
+    }
+
+''')
+s=cut(s,'let action = own.contains','                    let error',"""if cli_k::cli_member_deferred(own.contains(&d.name),d.in_block,
+                    component.contains(&d.name),d.if_action).unwrap(){
+""")
+s=s.replace('use contract_syntax::members::{declared, splice};','use contract_syntax::members::declared;')
+s=cut(s,'        let names = |skip:','        let outer = names(0);',"""
+        let mut ends=vec![];
+        let mut total=0;
+        for f in &files {total+=f.len(); ends.push(total.try_into().unwrap());}
+        let prop_ids:Vec<_>=props.iter().filter_map(|p|pool.get(p.as_str()).copied()).collect();
+        let name_ids=names;
+        let names=|skip:usize|->Vec<(String,bool)>{
+            let mut order=vec![0;flat.len()];
+            let n=cli_k::binding::cli_member_outer(skip as u32,&ends,&name_ids,&prop_ids,&mut order).unwrap();
+            order[..usize::try_from(n).unwrap()].iter().map(|&i|{
+                let (name,callable,_)=flat[i as usize];
+                (name.clone(),*callable)
+            }).collect()
+        };
+""")
+s=cut(s,'            let mut parts = parts.clone();','                let block = self.units',"""
+            let lines:Vec<_>=parts.iter().map(|p|p.line.try_into().unwrap()).collect();
+            let mut order=vec![0;parts.len()];
+            assert!(cli_k::binding::cli_splice_members(&lines,&mut order).unwrap());
+            for i in order {
+                let part=parts[i as usize];
+""")
+s=s.split('pub(crate) fn standalone_members')[0]+fragment('binding')
+save('members',s)
+
+s=original('helpers')
+s=cut(s,'    exact_plan::Stdlib','\n}', '    cli_k::cli_compiler_call(name.as_bytes(),exact_plan::Stdlib::from_name(name).is_some()).unwrap()')
+s=s.replace('Kind, Scope, STATUS_CALLS','Kind, Scope')
+s=cut(s,'    let names = u','\n}',"""
+    let mut names=vec![];
+    let mut ends=vec![];
+    for n in &u.names {
+        names.extend_from_slice(n.name.as_bytes());
+        ends.push(names.len().try_into().unwrap());
+    }
+    let mut dst=vec![0;names.len()+u.path.len()+2*ends.len()+14];
+    let size=cli_k::cli_described(u.path.as_bytes(),&names,&ends,&mut dst).unwrap();
+    dst.truncate(size.try_into().unwrap());
+    String::from_utf8(dst).unwrap()""")
+s=cut(s,'    CompileError {\n        pass:','\n}',"""
+    let mut row=[u32::MAX;6];
+    assert!(cli_k::cli_name_error(1,2,3,&mut row).unwrap());
+    assert_eq!(row,[0,1,2,3,u32::MAX,0]);
+    CompileError {pass:["use"][row[0] as usize],id:id.into(),message,span,
+        file:None,related:Box::new([])}""")
+save('helpers',s)
+
+s=original('entry_file')
+s=cut(s,'        let text = match cx','        Ok(EntrySource',"""
+        let op=cli_k::cli_read_entry_source(cx.contract_overlays.contains_key(&key),
+            cx.contract_overlays.contains_key(path),cx.policy.is_some()).unwrap();
+        let text=match op {
+            1=>Ok(cx.held_contract_text(&key).unwrap()),
+            2=>Ok(cx.held_contract_text(path).unwrap()),
+            3=>crate::workspace_policy::read_bounded_under(cx.policy.as_mut(),root,&key,false),
+            4=>read_relative(directory,relative),
+            _=>unreachable!()
+        }.map_err(|e|entry_error(path,"contract-use-unreadable",e.to_string()))?;
+""")
+s=s.replace('!key.starts_with(root)','!cli_k::cli_entry_inside(root.as_os_str().as_encoded_bytes(),key.as_os_str().as_encoded_bytes()).unwrap()')
+s=cut(s,'pub(crate) fn read_relative','#[cfg(',fragment('entry')+'\n')
+save('entry_file',s)
+
+s=original('home')
+s=s.replace('    let named = |dir:', '''    let raw_root=root.unwrap_or(Path::new("")).as_os_str().as_encoded_bytes();
+    let named = |dir:''')
+s=s.replace('!path.starts_with(&app) && !root.is_some_and(|root| path.starts_with(root))',
+    '!cli_k::cli_home_manifest(path.as_os_str().as_encoded_bytes(),app.as_os_str().as_encoded_bytes(),raw_root,root.is_some()).unwrap()')
+s=cut(s,'        let ours = root','        if let (Some(name)',"""
+        let op=cli_k::cli_named_home(dir.as_os_str().as_encoded_bytes(),
+            app.as_os_str().as_encoded_bytes(),raw_root,root.is_some()).unwrap();
+        if op==0 {break;}
+""")
+s=s.replace('root == Some(dir)','op==2')
+s=s.replace('let home = format!("{name}/{rest}");','let home = render(&name,&rest,true);')
+s=s.replace('Some((rest, None))','Some((render("",&rest,false), None))')
+s=s.replace(r"""p.to_string_lossy().replace('\\', "/")""",'p.to_string_lossy().into_owned()',1)
+s+='''
+fn render(name:&str,rest:&str,named:bool)->String{
+    let mut bytes=vec![0;name.len()+rest.len()+1];
+    let n=cli_k::cli_home(name.as_bytes(),rest.as_bytes(),named,&mut bytes).unwrap();
+    bytes.truncate(n.try_into().unwrap());
+    String::from_utf8(bytes).unwrap()
+}
+'''
+save('home',s)
+
+s=original('library')
+s=s.replace('json["private"] != serde_json::Value::Bool(true) || !ships','!cli_k::cli_library_read(json["private"]==serde_json::Value::Bool(true),ships).unwrap()')
+s=cut(s,'        let base = match','            Some(sub) =>',"""
+        let at=cli_k::cli_library_target(self.name.as_bytes(),used.as_bytes()).unwrap();
+        let base=match (at>=0).then(||&used[at as usize..]) {
+""").replace("None if used.starts_with('.')",'None if at == -1')
+s=cut(s,'        let owner = self','        if owner !=',"""
+        let mut bytes=vec![];
+        let mut ends=vec![];
+        for root in self.roots {
+            bytes.extend_from_slice(root.as_os_str().as_encoded_bytes());
+            ends.push(bytes.len().try_into().unwrap());
+        }
+        let at=cli_k::cli_library_owner(target.as_os_str().as_encoded_bytes(),&bytes,&ends).unwrap();
+        if at == -1 {return None;}
+        let owner=&self.roots[at as usize];
+""")
+save('library',s)
+
+s=original('packages')
+s=cut(s,'    let mut seen = Vec','    (all, read)',"""
+    let mut pool=std::collections::HashMap::new();
+    let roots: Vec<_>=all.iter().map(|p|{
+        let next=pool.len() as u32;
+        *pool.entry(&p.root).or_insert(next)
+    }).collect();
+    let mut kept=vec![0;roots.len()];
+    let n=cli_k::cli_packages(&roots,&mut kept).unwrap();
+    let all=kept[..usize::try_from(n).unwrap()].iter().map(|&i|all[i as usize].clone()).collect();
+""")
+s=cut(s,'        let optional_absent','            return Err(refusal(','''
+        let root=package.root.as_os_str().as_encoded_bytes();
+        let raw=path.as_os_str().as_encoded_bytes();
+        let file=design.named || path.is_file();
+        let op=cli_k::cli_import_read(root,raw,&[],design.named,file,false,false).unwrap();
+        probe(&path,op==0);
+        if op==0 {continue;}
+        let exists=op==1 && path.exists();
+        let real=exists.then(||path.canonicalize().ok()).flatten();
+        let target=real.as_deref().unwrap_or(Path::new("")).as_os_str().as_encoded_bytes();
+        if cli_k::cli_import_read(root,raw,target,design.named,file,exists,real.is_some()).unwrap()==2 {
+''')
+s=s.replace('d.package.as_deref().map(namespace) == Some(ns)','d.package.as_ref().is_some_and(|s|cli_k::cli_import_namespace_conflict(s.as_bytes(),design.name.as_bytes()).unwrap())')
+save('packages',s)
+
+s=original('uses')
+s=cut(s,'pub(crate) fn apply','fn root_loader',fragment('apply')+'\n')
+s=cut(s,'        let mut seen = vec![false;', '\n    }','''
+        let mut edges=vec![];
+        let mut ends=vec![];
+        for (i,u) in self.units.iter().enumerate(){
+            edges.extend(u.loads().map(|j|j as u32));
+            edges.extend(self.proposed.iter().filter(|(a,_)|*a==i).map(|(_,b)|*b as u32));
+            ends.push(edges.len().try_into().unwrap());
+        }
+        match cli_k::cli_import_reaches(from as u32,to as u32,&ends,&edges).unwrap(){
+            0=>false,1=>true,_=>unreachable!()
+        }''')
+s=s.replace('        self.sources.imports.clear();\n        for index in 0..self.units.len() {','''
+        self.sources.imports.clear();
+        let mut edges=vec![];
+        let mut ends=vec![];
+        for (index,unit) in self.units.iter().enumerate(){
+            for (u,&target) in unit.file.uses.iter().zip(&unit.targets) {
+                if !self.declaration_shapes(index,target,u) {edges.push(target as u32);}
+            }
+            ends.push(edges.len().try_into().unwrap());
+        }
+        let mut order=vec![0;ends.len()];
+        let count=cli_k::cli_import_scopes(&ends,&edges,&mut order).unwrap();
+        assert_eq!(count,self.units.len() as i64);
+        for index in order.into_iter().map(|i|i as usize) {''')
+s=cut(s,'        for (u, &target) in uses.iter().zip(&targets) {','        let mut names = unique[index]','')
+s=cut(s,'                        match names.get(&key)','                            return Err(name_error(','''
+                        let prior=names.get(&key);
+                        match cli_k::cli_scope_of(prior.is_some(),prior==Some(&to),unique[index].contains_key(&key)).unwrap() {
+                        1=>{}
+                        2=>{
+''')
+s=s.replace('                        Some(prior) => {','                        3=>{ let prior=prior.unwrap();')
+s=s.replace('                        None => {\n                            names.insert(key','                        0 => {\n                            names.insert(key')
+s=s.replace('names.insert(key, to.clone());\n                        }','names.insert(key, to.clone());\n                        }\n                        _=>unreachable!()')
+save('uses',s)

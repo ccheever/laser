@@ -111,7 +111,11 @@ fn gc_events_test_admit_row(edit held: Slice[GcEventsHeldRow], count: u32, playe
 	var one: FixedArray[GcEventsHeldRow, 1]=fixed_new()
 	one[0]=GcEventsHeldRow(player:, slot:, x:, y: 1, width: 2, height: 3, view:, phase:, ray: 0, ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: 0, ax: 99, ay: 99, owned: 0)
 	let r=gc_events_rows_admit(edit held:, count:, sample: one.as_slice(), owned:)
-	return r.status==0 and r.at==seen and r.held==after
+	return r.status==0 and r.at==seen and r.primary==0 and r.held==after
+
+// A refusal reports its status and nothing else.
+fn gc_events_test_refusal(r: GcEventsRows, status: u32) -> bool:
+	return r.status==status and r.at==0 and r.primary==0 and r.held==0
 
 // Insert, move, lift and ignore, the spare row and refused samples.
 pub fn test_gc_events_rows_admit_bounds() -> bool:
@@ -119,17 +123,17 @@ pub fn test_gc_events_rows_admit_bounds() -> bool:
 	var one: FixedArray[GcEventsHeldRow, 1]=fixed_new()
 	var two: FixedArray[GcEventsHeldRow, 2]=fixed_new()
 	one[0]=GcEventsHeldRow(player: 3, slot: 0, x: 1, y: 2, width: 3, height: 4, view: 7, phase: 0, ray: 0, ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: 0, ax: 0, ay: 0, owned: 0)
-	if gc_events_rows_admit(edit held: held.as_mut_slice(), count: 4, sample: one.as_slice(), owned: true).status!=9: return false
-	if gc_events_rows_admit(edit held: held.as_mut_slice(), count: 0, sample: two.as_slice(), owned: true).status!=9: return false
+	if not gc_events_test_refusal(r: gc_events_rows_admit(edit held: held.as_mut_slice(), count: 4, sample: one.as_slice(), owned: true), status: 9): return false
+	if not gc_events_test_refusal(r: gc_events_rows_admit(edit held: held.as_mut_slice(), count: 0, sample: two.as_slice(), owned: true), status: 9): return false
 	one[0].slot=2
-	if gc_events_rows_admit(edit held: held.as_mut_slice(), count: 0, sample: one.as_slice(), owned: true).status!=5: return false
+	if not gc_events_test_refusal(r: gc_events_rows_admit(edit held: held.as_mut_slice(), count: 0, sample: one.as_slice(), owned: true), status: 5): return false
 	one[0].slot=1
 	one[0].phase=4
-	if gc_events_rows_admit(edit held: held.as_mut_slice(), count: 0, sample: one.as_slice(), owned: true).status!=6: return false
+	if not gc_events_test_refusal(r: gc_events_rows_admit(edit held: held.as_mut_slice(), count: 0, sample: one.as_slice(), owned: true), status: 6): return false
 	one[0].phase=3
 	let bad: u8=2
 	one[0].ray=bad
-	if gc_events_rows_admit(edit held: held.as_mut_slice(), count: 0, sample: one.as_slice(), owned: true).status!=6: return false
+	if not gc_events_test_refusal(r: gc_events_rows_admit(edit held: held.as_mut_slice(), count: 0, sample: one.as_slice(), owned: true), status: 6): return false
 	// A down inserts with its own anchor and owner; a second down is ignored.
 	if not gc_events_test_admit_row(edit held: held.as_mut_slice(), count: 0, player: 3, slot: 0, view: 7, phase: 0, x: 5, owned: true, seen: 1, after: 1): return false
 	if held[0].ax!=5 or held[0].ay!=1 or held[0].owned!=1: return false
@@ -145,7 +149,7 @@ pub fn test_gc_events_rows_admit_bounds() -> bool:
 	if held[0].player!=2 or held[1].slot!=0 or held[2].slot!=1 or held[2].owned!=0: return false
 	// No spare row: the down is refused and nothing moves.
 	one[0]=GcEventsHeldRow(player: 4, slot: 0, x: 1, y: 2, width: 3, height: 4, view: 7, phase: 0, ray: 0, ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: 0, ax: 0, ay: 0, owned: 0)
-	if gc_events_rows_admit(edit held: held.as_mut_slice(), count: 3, sample: one.as_slice(), owned: true).status!=9: return false
+	if not gc_events_test_refusal(r: gc_events_rows_admit(edit held: held.as_mut_slice(), count: 3, sample: one.as_slice(), owned: true), status: 9): return false
 	if held[2].slot!=1 or held[2].player!=3: return false
 	// Lifts remove the row and report its owner: middle, then last, then first.
 	if not gc_events_test_admit_row(edit held: held.as_mut_slice(), count: 3, player: 3, slot: 0, view: 7, phase: 2, x: 0, owned: false, seen: 1, after: 2): return false
@@ -232,4 +236,73 @@ fn gc_events_test_anchors_short(p: Slice[GcEventsAnchorRow], primaries: u32, h: 
 	for cap in 0..<n:
 		if cap<=2048:
 			if gc_events_rows_text(primary: p, primaries:, held: h, helds:, kind: 2, index: 1, pretty: true, edit dst: dst.as_mut_slice().take_mut(cap))!=GC_EVENTS_BAD: return false
+	return true
+
+fn gc_events_test_same_row(a: GcEventsHeldRow, b: GcEventsHeldRow) -> bool:
+	if a.player!=b.player or a.slot!=b.slot or a.x!=b.x or a.y!=b.y or a.width!=b.width or a.height!=b.height: return false
+	if a.view!=b.view or a.phase!=b.phase or a.ray!=b.ray or a.ox!=b.ox or a.oy!=b.oy or a.oz!=b.oz: return false
+	return a.dx==b.dx and a.dy==b.dy and a.dz==b.dz and a.ax==b.ax and a.ay==b.ay and a.owned==b.owned
+
+// Every field survives a write and a read. A row without a ray reads back
+// with zero ray fields whatever it held, as the derived equality of the
+// adapter's rows needs (Rust's HeldContact has no ray to compare).
+pub fn test_gc_events_rows_read_fields() -> bool:
+	var held: FixedArray[GcEventsHeldRow, 2]=fixed_new()
+	var back: FixedArray[GcEventsHeldRow, 2]=fixed_new()
+	var none: FixedArray[GcEventsAnchorRow, 1]=fixed_new()
+	var bytes: FixedArray[u8, 256]=fixed_new()
+	held[0]=GcEventsHeldRow(player: 2, slot: 1, x: -5, y: 6, width: 7, height: 8, view: 9, phase: 1, ray: 1, ox: 10, oy: -11, oz: 12, dx: -13, dy: 14, dz: -15, ax: 16, ay: -17, owned: 1)
+	held[1]=GcEventsHeldRow(player: 3, slot: 0, x: 31, y: -32, width: 33, height: 34, view: 35, phase: 0, ray: 0, ox: 21, oy: 22, oz: 23, dx: 24, dy: 25, dz: 26, ax: -36, ay: 37, owned: 0)
+	let n=gc_events_rows_write(rows: none.as_slice(), primary: 0, slots: held.as_slice(), held: 2, mode: 0, edit dst: bytes.as_mut_slice())
+	if n==GC_EVENTS_BAD: return false
+	let r=gc_events_rows_read(src: bytes.as_slice().take(n), at: 0, slots: true, lists: false, edit primary: none.as_mut_slice(), edit held: back.as_mut_slice())
+	if r.status!=0 or r.at!=n or r.primary!=0 or r.held!=2: return false
+	if not gc_events_test_same_row(a: back[0], b: held[0]): return false
+	let canonical=GcEventsHeldRow(player: 3, slot: 0, x: 31, y: -32, width: 33, height: 34, view: 35, phase: 0, ray: 0, ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: 0, ax: -36, ay: 37, owned: 0)
+	return gc_events_test_same_row(a: back[1], b: canonical)
+
+// One player's contacts in several views: the search orders by view
+// before slot, and a move finds its own row.
+pub fn test_gc_events_rows_views() -> bool:
+	var held: FixedArray[GcEventsHeldRow, 4]=fixed_new()
+	var one: FixedArray[GcEventsHeldRow, 1]=fixed_new()
+	held[0]=GcEventsHeldRow(player: 2, slot: 1, x: 0, y: 0, width: 0, height: 0, view: 1, phase: 0, ray: 0, ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: 0, ax: 0, ay: 0, owned: 0)
+	held[1]=GcEventsHeldRow(player: 2, slot: 0, x: 0, y: 0, width: 0, height: 0, view: 2, phase: 0, ray: 0, ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: 0, ax: 0, ay: 0, owned: 0)
+	held[2]=GcEventsHeldRow(player: 2, slot: 1, x: 0, y: 0, width: 0, height: 0, view: 2, phase: 0, ray: 0, ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: 0, ax: 0, ay: 0, owned: 0)
+	held[3]=GcEventsHeldRow(player: 2, slot: 0, x: 0, y: 0, width: 0, height: 0, view: 3, phase: 0, ray: 0, ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: 0, ax: 0, ay: 0, owned: 0)
+	if not gc_events_test_views_find(h: held.as_slice()): return false
+	one[0]=GcEventsHeldRow(player: 2, slot: 0, x: 40, y: 41, width: 0, height: 0, view: 3, phase: 1, ray: 0, ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: 0, ax: 0, ay: 0, owned: 0)
+	let r=gc_events_rows_admit(edit held: held.as_mut_slice(), count: 4, sample: one.as_slice(), owned: true)
+	if r.status!=0 or r.at!=0 or r.primary!=0 or r.held!=4: return false
+	if held[3].x!=40 or held[3].view!=3 or held[0].x!=0 or held[1].x!=0 or held[2].x!=0: return false
+	one[0].view=1
+	one[0].slot=1
+	one[0].x=50
+	let m=gc_events_rows_admit(edit held: held.as_mut_slice(), count: 4, sample: one.as_slice(), owned: true)
+	if m.status!=0 or m.held!=4: return false
+	return held[0].x==50 and held[3].x==40
+
+// The other two phases, as Rust prints them.
+pub fn test_gc_events_rows_phase_text() -> bool:
+	var dst: FixedArray[u8, 1024]=fixed_new()
+	var primary: FixedArray[GcEventsAnchorRow, 1]=fixed_new()
+	var down: FixedArray[GcEventsHeldRow, 2]=fixed_new()
+	var up: FixedArray[GcEventsHeldRow, 2]=fixed_new()
+	down[1]=GcEventsHeldRow(player: 0, slot: 0, x: 0, y: 0, width: 0, height: 0, view: 0, phase: 0, ray: 0, ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: 0, ax: 0, ay: 0, owned: 0)
+	up[1]=GcEventsHeldRow(player: 0, slot: 0, x: 0, y: 0, width: 0, height: 0, view: 0, phase: 2, ray: 0, ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: 0, ax: 0, ay: 0, owned: 0)
+	let p=primary.as_slice()
+	let g=gc_events_rows_text(primary: p, primaries: 1, held: down.as_slice(), helds: 2, kind: 1, index: 1, pretty: false, edit dst: dst.as_mut_slice())
+	if not gc_events_test_bytes(got: dst.as_slice(), want: b"\x48\x65\x6c\x64\x43\x6f\x6e\x74\x61\x63\x74\x20\x7b\x20\x70\x6c\x61\x79\x65\x72\x3a\x20\x50\x6c\x61\x79\x65\x72\x28\x30\x29\x2c\x20\x73\x6c\x6f\x74\x3a\x20\x46\x69\x72\x73\x74\x2c\x20\x70\x6f\x69\x6e\x74\x65\x72\x3a\x20\x50\x6f\x69\x6e\x74\x65\x72\x20\x7b\x20\x70\x6f\x73\x69\x74\x69\x6f\x6e\x3a\x20\x5b\x30\x2c\x20\x30\x5d\x2c\x20\x76\x69\x65\x77\x5f\x73\x69\x7a\x65\x3a\x20\x5b\x30\x2c\x20\x30\x5d\x2c\x20\x76\x69\x65\x77\x3a\x20\x30\x2c\x20\x70\x68\x61\x73\x65\x3a\x20\x44\x6f\x77\x6e\x2c\x20\x72\x61\x79\x3a\x20\x4e\x6f\x6e\x65\x20\x7d\x2c\x20\x61\x6e\x63\x68\x6f\x72\x3a\x20\x5b\x30\x2c\x20\x30\x5d\x2c\x20\x6f\x77\x6e\x65\x64\x3a\x20\x66\x61\x6c\x73\x65\x20\x7d", n: g): return false
+	let k=gc_events_rows_text(primary: p, primaries: 1, held: up.as_slice(), helds: 2, kind: 1, index: 1, pretty: false, edit dst: dst.as_mut_slice())
+	if not gc_events_test_bytes(got: dst.as_slice(), want: b"\x48\x65\x6c\x64\x43\x6f\x6e\x74\x61\x63\x74\x20\x7b\x20\x70\x6c\x61\x79\x65\x72\x3a\x20\x50\x6c\x61\x79\x65\x72\x28\x30\x29\x2c\x20\x73\x6c\x6f\x74\x3a\x20\x46\x69\x72\x73\x74\x2c\x20\x70\x6f\x69\x6e\x74\x65\x72\x3a\x20\x50\x6f\x69\x6e\x74\x65\x72\x20\x7b\x20\x70\x6f\x73\x69\x74\x69\x6f\x6e\x3a\x20\x5b\x30\x2c\x20\x30\x5d\x2c\x20\x76\x69\x65\x77\x5f\x73\x69\x7a\x65\x3a\x20\x5b\x30\x2c\x20\x30\x5d\x2c\x20\x76\x69\x65\x77\x3a\x20\x30\x2c\x20\x70\x68\x61\x73\x65\x3a\x20\x55\x70\x2c\x20\x72\x61\x79\x3a\x20\x4e\x6f\x6e\x65\x20\x7d\x2c\x20\x61\x6e\x63\x68\x6f\x72\x3a\x20\x5b\x30\x2c\x20\x30\x5d\x2c\x20\x6f\x77\x6e\x65\x64\x3a\x20\x66\x61\x6c\x73\x65\x20\x7d", n: k): return false
+	return true
+
+fn gc_events_test_views_find(h: Slice[GcEventsHeldRow]) -> bool:
+	if gc_events_rows_find(held: h, count: 4, player: 2, view: 1, slot: 1)!=0: return false
+	if gc_events_rows_find(held: h, count: 4, player: 2, view: 2, slot: 0)!=1: return false
+	if gc_events_rows_find(held: h, count: 4, player: 2, view: 2, slot: 1)!=2: return false
+	if gc_events_rows_find(held: h, count: 4, player: 2, view: 3, slot: 0)!=3: return false
+	if gc_events_rows_find(held: h, count: 4, player: 2, view: 1, slot: 0)!=GC_EVENTS_BAD: return false
+	if gc_events_rows_find(held: h, count: 4, player: 2, view: 3, slot: 1)!=GC_EVENTS_BAD: return false
+	if gc_events_rows_find(held: h, count: 4, player: 2, view: 0, slot: 1)!=GC_EVENTS_BAD: return false
 	return true

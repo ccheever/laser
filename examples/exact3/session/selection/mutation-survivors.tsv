@@ -1,0 +1,6 @@
+file	line	change	reason
+history.lsrk	56	>= to >	Equal lengths skip the zero-iteration loop and return the same count either way.
+style.lsrk	38	start<text.len and (text[start]&192)==128 to false	A nonempty matched valid UTF-8 string cannot start with a continuation byte. Empty matches have start equal to end and the next guard checks end.
+reply.lsrk	14	32 to 31	The longest Studio code is not-reproduced (14 bytes). The remaining private buffer is never read.
+reply.lsrk	14	32 to 33	The largest name still uses only 14 bytes. Extra scratch capacity is never observed.
+mount.lsrk	21	< to <=	host_identity either fails with a negative status or writes a nonempty Identity record, so zero cannot reach this comparison.

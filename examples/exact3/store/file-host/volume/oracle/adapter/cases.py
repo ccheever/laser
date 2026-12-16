@@ -64,3 +64,54 @@ case('fh_volume_settle',f,settle,'stop.is_some(),result.is_err()',p(b,b),
 ''')
 case('fh_sweep_once',f,'!self.swept && !self.seeded("NoSweep")','self.swept,self.seeded("NoSweep")',
      p(b,b),answer='!swept && !disabled')
+
+# Verify the staged web code.
+runpy.run_path(str(oracle/"web_slots.py"))
+# Compare the actual provider predicate to the Rust version reached by load.
+web=(run.reference/'web/src/native/mod.rs').read_text()
+start=web.index('pub fn slots_length(')
+support.append('''
+const UNIT:usize=4096;
+const SLOTS:usize=7;
+const VERSION:u8=4;
+enum Refusal { UnsupportedFormat{version:u32}, Damaged }
+fn damage(message:&str)->Refusal {
+    assert_eq!(message,"invalid slots file length");
+    Refusal::Damaged
+}
+'''+web[start:web.index('\n}',start)+2])
+lengths=[0,1,4095,4096,4097,24575,24576,24577,28671,28672,28673,2**32,top]
+case('fh_load_span',f,'length.min((SLOTS * UNIT) as u64)','length',[(n,) for n in lengths])
+raw=extract(f,'        if !v.seeded("VersionUnchecked")', '        let slots = read_slots(')
+case('fh_load_layout',f,raw,'length,version.is_err()',p(lengths,b),
+     answer='''if version_failed {return 1;}
+        match slots_length(length) {
+            Ok(())=>0,
+            Err(Refusal::UnsupportedFormat{version})=>65536+version,
+            Err(Refusal::Damaged)=>131083,
+        }''',
+     replace='''        let version=if v.seeded("VersionUnchecked") {Ok(())}
+                    else {exact_store_web::native::slots_version(&bytes)};
+        match CALL {
+            0=>(),
+            1=>return Err(version.unwrap_err()),
+            131083=>return Err(damage("invalid slots file length")),
+            code=>return Err(Refusal::UnsupportedFormat{version:(code-65536).into()}),
+        }
+''')
+epochs=[0,1,2,2**32,top-2,top-1,top]
+epoch=extract(f,'        v.epoch = match requested.into()', '        (v.root, v.layout')
+args='root.epoch,requested.is_some(),requested.unwrap_or(0)'
+case('fh_load_epoch',f,None,'',p(epochs,b,epochs),
+     answer='supplied.then_some(requested).unwrap_or_else(||recorded.saturating_add(1))')
+case('fh_load_epoch_check',f,epoch,args,p(epochs,b,epochs),
+     answer='match supplied.then_some(requested) {Some(e) if e<recorded=>1,Some(_)=>0,None=>2}',
+     replace='''        let requested=requested.into();
+        let value=crate::fh_calls::fh_load_epoch('''+args+''');
+        match CALL {
+            1=>return Err(Refusal::Superseded{requested:value,recorded:root.epoch}),
+            2=>validate_epoch(value)?,
+            _=>(),
+        }
+        v.epoch=value;
+''')

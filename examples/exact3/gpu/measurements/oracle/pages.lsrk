@@ -1,0 +1,23 @@
+pub fn test_page_split() -> bool:
+	var d: FixedArray[u8, 64]=fixed_new()
+	let a=gm_page(s: b"\x0a# ignored long comment", state: 0, last: false, edit d: d.as_mut_slice())
+	if a.state!=2 or a.written!=0 or a.consumed!=23: return false
+	let b=gm_page(s: b"tail\x0a# com", state: a.state, last: false, edit d: d.as_mut_slice())
+	if b.state!=0 or b.written!=0 or b.consumed!=5: return false
+	let c=gm_page(s: b"# complete\x091\x0a# cores\x0a", state: b.state, last: true, edit d: d.as_mut_slice())
+	return c.state==0 and c.written==c.consumed and d.as_slice().eq_at(0,b"# complete\x091\x0a# cores\x0a")
+
+pub fn test_page_names() -> bool:
+	var d: FixedArray[u8, 64]=fixed_new()
+	let s=b"# counters\x091\x09cycles opened\x0a# complete\x0d\x0a# block\x091\x09long"
+	let a=gm_page(s:, state: 0, last: false, edit d: d.as_mut_slice().take_mut(s.len))
+	if a.state!=1 or a.written!=s.len or not d.as_slice().eq_at(0,s): return false
+	let b=gm_page(s: b"# comment\x0a# x\x0a", state: 1, last: true, edit d: d.as_mut_slice())
+	return b.written==14 and b.state==0
+
+pub fn test_plan() -> bool:
+	var pieces: FixedArray[u32, 5]=fixed_new()
+	if gm_said_plan(counted: false, edit pieces: pieces.as_mut_slice())!=5: return false
+	for i in 0..<5:
+		if pieces[i]!=i: return false
+	return gm_said_plan(counted: true, edit pieces: pieces.as_mut_slice())==4

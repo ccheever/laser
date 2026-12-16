@@ -1,0 +1,103 @@
+from "format_properties.lsrk" import GvFormatSnapshot, gv_format_properties_find, gv_format_properties_store, gv_format_properties_allows
+from "context.lsrk" import GvContextLease, gv_context_find, gv_context_store
+from "adapter.lsrk" import GvAdapterCandidate, gv_adapter_find, gv_adapter_store
+
+// One synchronous host query per step. Start zeroed. Pass the optimal
+// feature mask in word 5 after a feature request. All combinations and
+// their order are selected in K. The cursor survives a failed image query.
+@export_abi
+pub fn gv_admission_probe(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<6 or q[0]>2 or q[1]>=22: return 3
+	var plan: FixedArray[u64,37]=fixed_new()
+	plan[0]=q[1]
+	if q[0]!=0:
+		plan[1]=q[5]
+		let n=gv_admission_formats(edit q: plan.as_mut_slice())
+		if q[2]>as_u64(n): return 3
+		if q[2]<as_u64(n):
+			q[4]=plan[3+as_u32(q[2])]
+			q[2]+=1
+			q[0]=2
+			return 2
+		q[1]+=1
+		if q[1]==22:
+			q[0]=3
+			return 0
+		plan[0]=q[1]
+	let _=gv_admission_formats(edit q: plan.as_mut_slice())
+	q[0]=1
+	q[2]=0
+	q[3]=plan[2]
+	q[4]=0
+	q[5]=0
+	return 1
+
+fn gv_admission_property_at(q: Slice[u64], i: u32) -> GvFormatSnapshot:
+	return GvFormatSnapshot(format: as_i32(q[i]), usage: as_u32(q[i+1]), linear: as_u32(q[i+2]), optimal: as_u32(q[i+3]), buffer: as_u32(q[i+4]), samples: as_u32(q[i+5]), max_width: as_u32(q[i+6]), max_height: as_u32(q[i+7]), max_layers: as_u32(q[i+8]), max_levels: as_u32(q[i+9]), bytes: q[i+10], supported: as_u32(q[i+11]))
+
+// Reconstitute only initialized records. A short loan is retryable,
+// including at capacity when a key is being replaced.
+@export_abi
+pub fn gv_admission_property(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<14 or q[1]>as_u64((q.len-14)/12) or q[0]>2: return 3
+	var rows: Arena[GvFormatSnapshot]=arena_new(0)
+	let n=as_u32(q[1])
+	for i in 0..<n:
+		let row=gv_admission_property_at(q:, i: 14+12*i)
+		if not rows.push(row): return 3
+	let key=gv_format_properties_find(rows:, format: as_i32(q[2]), usage: as_u32(q[3]))
+	if q[0]==2:
+		if key<n and gv_format_properties_allows(row: rows.at(key), required: as_u32(q[5]), sample: as_u32(q[7])): return 1
+		return 0
+	if q[0]==1:
+		if q[13]==0: return 0
+		if q[13]!=1 or q.len-(14+key*12)<12: return 3
+		if not gv_format_properties_store(edit rows:, item: gv_admission_property_at(q:, i: 2)): return 3
+	if key==rows.len: return 0
+	var base: u32=2
+	if q[0]==1:
+		base=14+key*12
+		q[1]=as_u64(rows.len)
+	let held=rows.at(key)
+	q[base]=as_u64(held.format)
+	q[base+1]=as_u64(held.usage)
+	q[base+2]=as_u64(held.linear)
+	q[base+3]=as_u64(held.optimal)
+	q[base+4]=as_u64(held.buffer)
+	q[base+5]=as_u64(held.samples)
+	q[base+6]=as_u64(held.max_width)
+	q[base+7]=as_u64(held.max_height)
+	q[base+8]=as_u64(held.max_layers)
+	q[base+9]=as_u64(held.max_levels)
+	q[base+10]=held.bytes
+	q[base+11]=as_u64(held.supported)
+	return 1
+
+// The context and its selected candidate are borrowed. Device identity
+// remains opaque and full width. Only the matching device sets the limit.
+// generation, physical, action (0 create, 1 read), byte size, out,
+// followed by (physical, max_buffer) pairs for already granted devices.
+@export_abi
+pub fn gv_admission_buffer(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<5 or q.len%2==0 or q[2]>1: return 3
+	var leases: Arena[GvContextLease]=arena_new(0)
+	var choices: Arena[GvAdapterCandidate]=arena_new(0)
+	let generation=as_u32(q[0])
+	let lease=GvContextLease(generation:, instance: 0, physical: q[1], device: 0, queue: 0, family: 0, profile: 0, properties: 0, compiler: 0, memory: 0, idle: 0, lost: 0)
+	if not gv_context_store(edit rows: leases, item: lease): return 3
+	for i in 0..<((q.len-5)/2):
+		let candidate=GvAdapterCandidate(physical: q[5+2*i], family: 0, fences: 0, properties: 0, extensions: 0, profile: 0, driver: 0, max_buffer: q[6+2*i], rank: i, granted: 1)
+		if not gv_adapter_store(edit rows: choices, item: candidate): return 3
+	let at=gv_context_find(rows: leases, generation:)
+	let index=gv_adapter_find(rows: choices, physical: leases.at(at).physical)
+	if index==choices.len: return 4
+	var size=q[3]
+	if q[2]==0:
+		if size>18446744073709551612: return 1
+		size=(size+3)&18446744073709551612
+	if size>choices.at(index).max_buffer: return 1
+	q[4]=size
+	return 0

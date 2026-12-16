@@ -1,4 +1,8 @@
+from "types.lsrk" import AoArrival
 owner AoQueue:
+	messages: Arena[u8]=arena_new(0)
+	first_end: u32=0
+	mark: u32=0
 	rows: Arena[AoArrival]=arena_new(0)
 	data: Arena[u8]=arena_new(0)
 	head: u32=0
@@ -35,3 +39,39 @@ owner AoQueue:
 
 	fn base() -> u64:
 		return base_bits
+
+	fn note(text: Slice[u8]) -> bool:
+		facets fuel
+		return ao_note(edit messages:, mark:, text:)
+
+	fn error_size() -> u32:
+		return messages.len-mark
+
+	fn read_error(consume: bool, edit dst: Slice[u8]) -> bool:
+		facets fuel
+		return ao_copy_error(edit messages:, mark:, consume:, edit dst:)
+
+	// Before posting, keep a failed clock turn or drop a stale error.
+	// Afterwards a failed clock wins even when the post also failed.
+	fn checkpoint(action: u32) -> bool:
+		facets fuel
+		if action==0:
+			ao_truncate(edit messages:, mark:)
+			return true
+		if action==1:
+			mark=messages.len
+			return true
+		if action==2:
+			ao_truncate(edit messages:, mark:)
+			mark=first_end
+			return true
+		if action==3:
+			first_end=messages.len
+			mark=first_end
+			return true
+		if action==4:
+			ao_truncate(edit messages:, mark: first_end)
+			first_end=0
+			mark=0
+			return true
+		return false
