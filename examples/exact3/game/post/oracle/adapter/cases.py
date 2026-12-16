@@ -27,4 +27,5 @@ assert len(cases)==sum(map(int,re.findall(r'test result: ok\. (\d+) passed;',log
 assert any(c['calls'] and c['source'].startswith('sky/') for c in cases.values())
 assert any(c['calls'] and c['source'].startswith('post/') for c in cases.values())
 (work/'trace.json').write_text(json.dumps(summary,indent=2)+'\n')
-Path('oracle/cases.json').write_text(json.dumps(cases,indent=2,sort_keys=True)+'\n')
+rows=[json.dumps(name)+': '+json.dumps(cases[name],sort_keys=True) for name in sorted(cases)]
+Path('oracle/cases.json').write_text('{\n  '+',\n  '.join(rows)+'\n}\n')

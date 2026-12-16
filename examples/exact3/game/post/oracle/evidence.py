@@ -107,6 +107,18 @@ evidence['rung2']['wasm_plan_and_frame_checks']=extra
 evidence['rung2']['wasm_rows']+=extra['post']+extra['scale']
 evidence['rung2']['linked_rows']+=extra['post']+extra['scale']
 evidence['rung2']['commands'].append('node oracle/wasm-frame.mjs "$W"')
+observer, wrong=load('observer.json'), load('fault-observer.json')
+assert observer['ok'] and observer['passed']==3 and not wrong['ok'] and wrong['failed']==3
+for trial in (observer,wrong):
+    assert trial['arms']==tests['arms'] and len(trial['entries'])==1
+    assert trial['entries'][0]['status']=='complete'
+assert {x['test'] for x in wrong['failures']}=={'test_gp_render_tokens','test_gp_render_time','test_gp_render_target'}
+assert (work/'renderer.hex').read_bytes()==Path('oracle/renderer.hex').read_bytes()
+evidence['rung2']['renderer_only']={
+    'command':'bash oracle/renderer.sh','tests':3,'refused_faults':3,
+    'cases':['linear::an_attributes_name_and_a_longer_identifier_are_not_a_helpers',
+             'cinematic_post::shader_assemble_with_time_exposes_exact_globals_time',
+             'lit::registration_names_the_producer_with_a_wrong_declared_target']}
 if Path('oracle/mutation-sample.json').exists():
     count=int(version('python3','oracle/mutation_record.py'))
     sample=json.loads(Path('oracle/mutation-sample.json').read_text())

@@ -88,6 +88,161 @@
       "scale": 192,
       "frames": 16,
       "stages": 10
+    },
+    "renderer_only": {
+      "command": "bash oracle/renderer.sh",
+      "tests": 3,
+      "refused_faults": 3,
+      "cases": [
+        "linear::an_attributes_name_and_a_longer_identifier_are_not_a_helpers",
+        "cinematic_post::shader_assemble_with_time_exposes_exact_globals_time",
+        "lit::registration_names_the_producer_with_a_wrong_declared_target"
+      ]
+    },
+    "sample": {
+      "command": "bash oracle/mutations.sh",
+      "files": 14,
+      "max_per_file": 1,
+      "refused": 11,
+      "seed": 7
+    }
+  },
+  "rung3": {
+    "command": "cargo test --offline --locked -p exact-game-post -p exact-game-sky --no-fail-fast",
+    "exit": 0,
+    "standard": {
+      "passed": 122,
+      "failed": 0,
+      "ignored": 6,
+      "targets": 7
+    },
+    "extra_command": "POST_CALLS=1 cargo test --offline --locked -p exact-game-post -p exact-game-sky --no-fail-fast -- --include-ignored --show-output --test-threads=1",
+    "including_ignored": {
+      "passed": 128,
+      "failed": 0,
+      "ignored": 0,
+      "targets": 7
+    },
+    "tests_by_source": {
+      "post/src/presets/tests.rs": {
+        "cases": 3,
+        "with_k": 3,
+        "unobserved": []
+      },
+      "post/src/tests.rs": {
+        "cases": 8,
+        "with_k": 7,
+        "unobserved": [
+          "tests::seeded_leaked_registration_name_is_refused"
+        ]
+      },
+      "post/tests/bloom.rs": {
+        "cases": 9,
+        "with_k": 9,
+        "unobserved": []
+      },
+      "post/tests/bloom/live.rs": {
+        "cases": 1,
+        "with_k": 1,
+        "unobserved": []
+      },
+      "post/tests/cinematic_post.rs": {
+        "cases": 5,
+        "with_k": 4,
+        "unobserved": [
+          "cinematic_post::shader_assemble_with_time_exposes_exact_globals_time"
+        ]
+      },
+      "post/tests/contact_shadows.rs": {
+        "cases": 1,
+        "with_k": 1,
+        "unobserved": []
+      },
+      "post/tests/declaration.rs": {
+        "cases": 7,
+        "with_k": 7,
+        "unobserved": []
+      },
+      "post/tests/linear.rs": {
+        "cases": 16,
+        "with_k": 15,
+        "unobserved": [
+          "linear::an_attributes_name_and_a_longer_identifier_are_not_a_helpers"
+        ]
+      },
+      "post/tests/lit.rs": {
+        "cases": 12,
+        "with_k": 11,
+        "unobserved": [
+          "lit::registration_names_the_producer_with_a_wrong_declared_target"
+        ]
+      },
+      "post/tests/lit_cost.rs": {
+        "cases": 2,
+        "with_k": 2,
+        "unobserved": []
+      },
+      "post/tests/lit_cull.rs": {
+        "cases": 2,
+        "with_k": 2,
+        "unobserved": []
+      },
+      "post/tests/lit_regressions.rs": {
+        "cases": 11,
+        "with_k": 11,
+        "unobserved": []
+      },
+      "post/tests/multipass_depth.rs": {
+        "cases": 1,
+        "with_k": 1,
+        "unobserved": []
+      },
+      "post/tests/no_naga_or_wgsl.rs": {
+        "cases": 3,
+        "with_k": 0,
+        "unobserved": [
+          "no_naga_or_wgsl::release_post_binary_links_zero_naga_and_zero_wgsl",
+          "no_naga_or_wgsl::seeded_binary_with_wgsl_source_is_refused",
+          "no_naga_or_wgsl::seeded_link_map_with_naga_is_refused"
+        ]
+      },
+      "post/tests/pictures.rs": {
+        "cases": 30,
+        "with_k": 30,
+        "unobserved": []
+      },
+      "post/tests/scale.rs": {
+        "cases": 9,
+        "with_k": 9,
+        "unobserved": []
+      },
+      "post/tests/scratch.rs": {
+        "cases": 2,
+        "with_k": 2,
+        "unobserved": []
+      },
+      "post/tests/suite.rs": {
+        "cases": 1,
+        "with_k": 0,
+        "unobserved": [
+          "every_test_file_is_registered"
+        ]
+      },
+      "sky/src/sky.rs": {
+        "cases": 1,
+        "with_k": 0,
+        "unobserved": [
+          "sky::sky_shader_version_pins_source_digest"
+        ]
+      },
+      "sky/tests/sky_and_vortex.rs": {
+        "cases": 4,
+        "with_k": 2,
+        "unobserved": [
+          "seeded_invalid_storm_sky_parameters_are_refused",
+          "seeded_invalid_vortex_parameters_are_refused"
+        ]
+      }
     }
   }
 }

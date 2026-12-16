@@ -1,0 +1,35 @@
+pub fn test_gp_render_time() -> bool:
+	var dst: FixedArray[u8,8192]=fixed_new()
+	dst[0]=255
+	let short=rc_assemble(text: gp_time_source,timed: true,edit dst: dst.as_mut_slice().take_mut(gp_time_result.len-1))
+	if short!=as_u64(gp_time_result.len) or dst[0]!=255: return false
+	let n=rc_assemble(text: gp_time_source,timed: true,edit dst: dst.as_mut_slice())
+	return n==as_u64(gp_time_result.len) and dst.as_slice().eq_at(0,gp_time_result)
+
+pub fn test_gp_render_tokens() -> bool:
+	var dst: FixedArray[u8,1024]=fixed_new()
+	var flags: FixedArray[u8,512]=fixed_new()
+	var tokens: FixedArray[u64,512]=fixed_new()
+	var at: u32=0
+	var count: u32=0
+	for i in 0..<512:
+		let t=rc_next_token(src: gp_attr_source,pos: at)
+		if t==0: break
+		at=as_u32(t)
+		tokens[i]=t
+		count+=1
+	let n=rc_scope(s: gp_attr_source,ns: b"post_2",t: tokens.as_slice().take(count),unscoped: false,edit flags: flags.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return n==as_u64(gp_attr_result.len) and dst.as_slice().eq_at(0,gp_attr_result)
+
+pub fn test_gp_render_target() -> bool:
+	var rows: FixedArray[RcPipeline,1]=fixed_new()
+	var book=rc_pipeline_book(producer: 1,epoch: 1)
+	let issuer=RcRegistrar(producer: 1,epoch: 1)
+	for i in 0..<gp_wrong.len:
+		var p=rc_pipeline_new(role: 0,vertex: 1,layout: 0,samples: 0)
+		p.has_fragment=1
+		p.fragment=2
+		p.linear=gp_wrong[i]
+		let code=rc_pipeline_register(edit book:,edit rows: rows.as_mut_slice(),issuer:,p:,targeted: true,linear: p.linear==0)
+		if code!=4294967297 or book.used!=0: return false
+	return gp_wrong.len==2

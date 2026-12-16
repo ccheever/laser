@@ -174,3 +174,52 @@ Bun version error. The 116 enabled post cases other than registration
 passed, including the baked binary check. The dependent had one unit
 test and four integration tests and passed them all. Those results are
 for the earlier adapter. The current counts are in evidence.json.
+
+## Integrated replay and residual work
+
+The second run used the Bun version pinned in package.json. The original
+post library, picture and suite binaries passed 11, 30 and 76 enabled
+cases respectively. The sky library and integration binaries passed 1
+and 4. Neither package has doctests. A separate serial run including
+ignored cases passed all 128 tests. The script byte-compares tests with
+the reference before running Cargo. For this run the generated bindings
+emit a marker on the first successful return per method per test thread.
+oracle/cases.json records the observed method names and libtest source
+locations. Its scope is the caller thread. It does not see other processes
+or the inside of K. A marker alone does not establish full ownership.
+
+115 of 123 post cases and 2 of 5 sky cases returned from a K binding.
+Three additional post cases call only the renderer. The supplemental
+observer extracts their original expressions, links the unmodified Rust
+renderer, and checks its bytes and refusal decisions with the K renderer
+on all three builds. Its own dependencies in oracle/vendor are unchanged
+copies from render-core keys and shared/contracts. The three files using
+this mixed evidence are capped at rung 2. The remaining five cases are a
+source-text guard, a registration check and three build-product checks.
+They passed in Rust and do not qualify as K replay. Three fixture modules
+have no standalone cases. They ran through the integrated tests and the
+16-frame control.
+
+The first observer build said "LSR0105 type mismatch: expected u8, found
+u32" on the linear flag. The frozen RcPipeline field accepts the raw
+byte. A fault run said "invalid native K module name" for the hyphenated
+observer with imports. The corrected run used an underscore and required
+a complete test entry. The timed shader sizing mutation originally passed
+with an oversized buffer. The extra one-byte-short call now checks both
+the required size and nonpublication. All three observer faults failed.
+
+The final independent kmutate sample uses seed 7 and a maximum of one
+fault per file. Of 14 files, shaders, catalog and types had no candidate.
+All 11 faults were refused with no timeouts. oracle/mutation-sample.json
+records each result with hashes of the sweep inputs. This is a sample,
+not a claim that every possible mutation was tried. The group trials also
+check that each expected test fails and that test entries completed.
+
+The evidence separates integration from ownership. The producer is still
+hybrid. Rust holds user-defined Effect and component registrations,
+the active renderer object mirror, boxed hook dispatch, some materialization
+and the baked name fallback. No K test claims ownership of Naga or GPU
+execution. The K owner has no persistent wasm interface. The example
+frames are checked on the host and in Node without a browser pointer.
+The pinned compiler rejects an exported runtime function parameter
+with LSR0105. The lane blocker file includes both minimal reproducers.

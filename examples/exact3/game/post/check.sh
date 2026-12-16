@@ -39,6 +39,7 @@ bash oracle/adapter/constants.sh
 bash oracle/adapter/compare.sh
 bash oracle/direct.sh
 bash oracle/plans.sh
+bash oracle/renderer.sh
 bash oracle/adapter/skip.sh
 bash oracle/trials.sh
 bash oracle/refusals.sh

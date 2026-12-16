@@ -56,7 +56,7 @@ claim follows from the kernel tests.
 ## Scaffolding
 
 The oracle Rust programs total 396 lines. The adapter generator and its
-scripts and constants bridge total 587 lines plus a 245-line schema.
+scripts and constants bridge total 588 lines plus a 245-line schema.
 These counts exclude generated bindings and the copied Rust workspace.
 No scaffolding is ported source. The portable library joins the modules
 named by `modules` with the shared code in oracle/join.sh. Catalog literals supply static ABI names. The stage
@@ -73,3 +73,20 @@ scale kernels. The standard Cargo run leaves trace output disabled.
 A separate run enables the generated bindings' per-thread return markers
 and includes the ignored cases. Test locations come from libtest JSON.
 A successful test without a marker is insufficient to claim K replay.
+
+## Evidence boundaries
+
+The combined check first runs 711 numeric, metadata and declaration
+vectors and 1,472 plans. It also checks the example, stage text, owner
+and renderer-only fixtures. The full run adds the two Cargo packages,
+then repeats them with ignored tests enabled. K call observations are in
+oracle/cases.json. See coverage.csv before using a result as evidence
+for a whole Rust file. Integrated partial rows cover only the K decisions
+listed there. The registration checker, build-product inspections and
+a Rust source scan are host controls.
+
+oracle/renderer.py extracts the original renderer-only expressions.
+Its Rust source is generated in the build directory. The separate
+oracle/vendor sources are used only for the three corresponding K replays.
+The mutation sample has an input and compiler fingerprint. Rerun
+`bash oracle/mutations.sh` if those inputs change.
