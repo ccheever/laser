@@ -49,7 +49,7 @@ pub fn test_name_{mask}() -> bool:
 def faults(src):
     import mutate
     cases=mutate.tests()
-    sweep=mutate.sweep(src,cases)
+    sweep=mutate.sweep(src,cases,force=mode==['mutations'])
     assert sweep['sha256']==mutate.identity(src,cases)
     expected={name for name in Path('order').read_text().splitlines() if not name.startswith('vendor/')}
     assert set(sweep['files'])==expected
@@ -82,7 +82,6 @@ def main():
         raise SystemExit('usage: ./check.sh [build|bench|mutations]')
     src=source()
     if mode==['mutations']:
-        (work/'mutations.json').unlink(missing_ok=True)
         result=faults(src)
         print(result)
         return int(not result['explained'])
