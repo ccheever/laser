@@ -66,10 +66,8 @@ fn chain_ids(r: crate::ks::GcSavesRoute) -> (Identity,Identity) {
 ''')
     s=replace(s,'        saved == current','    }\n    /// The earlier identities','''
         let def=self.load_hook.as_ref().map(|m|m.definition());
-        let build=def.map_or(current,|m|m.current);
-        let invalid=def.is_some_and(|m|m.invalid.is_some() || m.invalid_chain.is_some());
-        crate::ks::gc_saves_accepts(&def.map(path_ids).unwrap_or_default(), invalid, saved.logic,saved.content,
-            current.logic,current.content,build.logic,build.content).unwrap()
+        crate::ks::gc_saves_accept_hook(&load_hook(def),&def.map(path_ids).unwrap_or_default(),
+            saved.logic,saved.content,current.logic,current.content).unwrap()
 ''')
     s=replace(s,'        self.load_hook\n            .as_ref()\n            .map(|m| m.definition())\n            .filter','    }\n    /// Breaks migration','''
         let m=self.load_hook.as_ref()?.definition();
@@ -77,11 +75,22 @@ fn chain_ids(r: crate::ks::GcSavesRoute) -> (Identity,Identity) {
             m.invalid.is_some() || m.invalid_chain.is_some()).unwrap();
         (index!=0).then_some(m.current)
 ''')
-    s=s.replace('let steps = definition.and_then(|m| m.paths.iter().find(|p| p.0 == identity));','''
-    let steps=definition.and_then(|m| {
-        let index=crate::ks::gc_saves_target(&path_ids(m),identity.logic,identity.content,false).unwrap();
-        index.checked_sub(1).map(|i|&m.paths[i as usize])
-    });''')
+    s=replace(s,'type PrepareLoad = fn(', 'macro_rules! refusals',Path(__file__).with_name('continuation.rs').read_text())
+    s=replace(s,'type Prepare =','#[derive(Clone)]','')
+    s=replace(s,'            load: |bytes, calls, schema, fault, hier, source|','            accepts: |sim, saved, current|','')
+    s=s.replace('    pub(super) load: PrepareLoad,','')
+    s=s.replace('Some((prepare::<false>, &mut work))','Some((2, &mut work))')
+    s=s.replace('Some((prepare::<true>, &mut report))','Some((1, &mut report))')
+    s=s.replace('if let Some((old, current)) = m.invalid {','''
+                let code=crate::ks::gc_saves_check_hook(&load_hook(Some(m))).unwrap();
+                if code==138 {
+                    let (old,current)=m.invalid.unwrap();''')
+    s=s.replace('if let Some((from, to)) = m.invalid_chain {','''if code==139 {
+                    let (from,to)=m.invalid_chain.unwrap();''')
+    s=s.replace('    fault: u8,\n) -> Result<Vec<u8>, LoadError>', '''    fault: u8,
+    hook:&crate::ks::GcLoadHook,
+    request:&crate::ks::GcLoadStep,
+) -> Result<Vec<u8>, LoadError>''')
     return s
 
 

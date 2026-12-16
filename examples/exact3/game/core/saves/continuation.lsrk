@@ -1,0 +1,38 @@
+// The registration owns the flattened path order across selection,
+// typed preparation and publication. A zero-length path is still live.
+@export_abi
+pub fn gc_saves_check_hook(hook: GcLoadHook) -> u32:
+	return gc_load_check(hook:)
+
+@export_abi
+pub fn gc_saves_accept_hook(hook: GcLoadHook, paths: Slice[u64], logic, content, current_logic, current_content: u64) -> bool:
+	return gc_load_accepts(hook:, paths:, logic:, content:, current_logic:, current_content:)
+
+@export_abi
+pub fn gc_saves_select(hook: GcLoadHook, paths: Slice[u64], src: Slice[u8], mode: u32) -> GcLoadStep:
+	return gc_load_select(hook:, paths:, src:, mode:)
+
+@export_abi
+pub fn gc_saves_prepared(hook: GcLoadHook, request: GcLoadStep, code, at: u32) -> GcLoadStep:
+	var step=request
+	if not gc_load_prepared(hook:, edit step:, code:, at:):
+		step.stage=0
+		step.code=8
+	return step
+
+// Return the registered shape wire. Only the tool projection needs
+// the names, short name and field form. Never infer a maker from wire.
+@export_abi
+pub fn gc_saves_registered_shape(body: u32, id: u64, edit dst: Slice[u8], edit short: Slice[u8]) -> u32:
+	var graph=gds_graph()
+	var words: FixedArray[u64, 256]=fixed_new()
+	var bytes: FixedArray[u8, 128]=fixed_new()
+	let s=gc_resource_shape(edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), body:, id:)
+	if s.code!=0: return 0
+	let info=gc_resource_about(body:)
+	if info.short_len>short.len: return 0
+	let shape=gds_shape_read(graph:, words: words.as_slice(), shape: s.shape)
+	let at=shape.types+info.root.name
+	for i in 0..<info.short_len: short[i]=bytes[at+i]
+	let n=gds_shape_encode(graph:, words: words.as_slice(), shape: s.shape, edit dst:)
+	return n

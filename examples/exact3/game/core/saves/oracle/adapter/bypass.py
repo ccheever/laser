@@ -17,6 +17,7 @@ RESULT_FAULTS = {
     **{k:('decisions',v) for k,v in results.DECISIONS.items()},
     **{k:('transcript',v) for k,(_,v) in results.TRANSCRIPTS.items()},
     **results.UNIT,
+    'gc_saves_check_hook': ('save_evolution_017::chained_migration_routes','if out_ret==139 { out_ret=0; }'),
     'gc_saves_nested': ('save_evolution_017::nested_record_load_report','out_ret=0;'),
     'gc_saves_rewrite': ('save_evolution_017::chained_migration_routes','out_ret=4;'),
     'gc_events_hash_moves': ('held::held_moves_hash_canonically', 'out_ret=0;'),

@@ -530,7 +530,7 @@ fn main() {
     }
     let mut rng = Rng(SEED);
     let mut done = 0;
-    let mut good = [0u32; 7];
+    let mut good = [0u32; 8];
     let mut directory=[k::GcParsedEntry::default();100];
     let mut payloads = Rng(SEED + 1);
     let mut rows = [0; 300];
@@ -566,6 +566,23 @@ fn main() {
                 _ => unreachable!(),
             };
             assert_eq!(id, Sim::identity_of(&b));
+            let hook=k::GcLoadHook{installed:done%5!=0,logic:37,content:91,fault:done%12,..Default::default()};
+            let mode=done%3;
+            let paths=[h.logic^(done as u64%2),h.content];
+            let request=k::gc_saves_select(&hook,&paths,&b,mode).unwrap();
+            assert_eq!((request.code,request.report),(h.code,mode==1));
+            if let Ok(saved)=id {
+                good[7]+=1;
+                let found=hook.installed && paths==[saved.logic,saved.content];
+                assert_eq!((request.path,request.continued),(found as u32,found));
+                assert_eq!((request.logic,request.content),(saved.logic,saved.content));
+                assert_eq!(request.stage,if found || mode!=0 {1}else{2});
+                if request.stage==1 {
+                    let ready=k::gc_saves_prepared(&hook,&request,0,0).unwrap();
+                    assert_eq!(ready.stage,3);
+                    assert_eq!((ready.logic,ready.content),if found && hook.fault!=11 {(37,91)}else{(saved.logic,saved.content)});
+                }
+            } else {assert_eq!((request.stage,request.at),(0,h.at));}
             let p = k::gc_saves_parse(&b, false, &mut rows, &mut nodes).unwrap();
             let catalog=k::gc_saves_catalog(&b,false,false,false,true,false,
                 &mut rows,&mut nodes,&mut scratch,&mut directory,&[],&mut []).unwrap();
@@ -652,6 +669,7 @@ fn main() {
         "input",
         "digest",
         "catalog",
+        "select",
     ]
     .into_iter()
     .zip(good)

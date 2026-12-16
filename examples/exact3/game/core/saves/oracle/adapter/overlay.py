@@ -77,6 +77,9 @@ a=s.index('        self.whole();',s.index('pub(crate) fn save_retained'))
 b=s.index('\n    }',a)
 s=s[:a]+(here/'retained.rs').read_text()+s[b:]
 s=admission(s)
+s=replace(s,'        if let Some(hook) = &schema.registration.load_hook {','    }\n    #[allow(clippy::too_many_arguments)]\n    fn load_ready', '''
+        migration::migrated_load(bytes,calls,schema,fault,hier,source,None)
+''')
 s=replace(s,'        let p = Parsed::read(bytes)?;\n        let (pending, moves, anchors) = Pending::read','        Ok(SaveHeader {','''
         let p=Parsed::read_sections_k::<false>(bytes,&mut ||{},Some(capsule),None)?;
 ''')
@@ -119,5 +122,6 @@ migration=migration.replace('Calls::of::<G>()','saved_calls::<G>()')
 migration=migration.replace('.check_layouts((calls.args_shape)())','.check_layouts(active_shape(calls,&schema))')
 migration=migration.replace('args.finish::<REPORT>((calls.args_shape)())','args.finish::<REPORT>(active_shape(calls,schema))')
 assert '(calls.args_shape)()' not in migration
+migration=migration.replace('.map(|r| (r.shape)())','.map(|r|registered_target(r))')
 install(src/'save/migration.rs',evolution(migration))
 install(src/'save/adopt.rs',adopt((stock/'save/adopt.rs').read_text()))

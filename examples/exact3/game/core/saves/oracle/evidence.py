@@ -53,7 +53,7 @@ for line in Path('generated.log').read_text().splitlines():
     assert int(total)>=1000000 and int(total)==int(ok)+int(err)
     assert int(ok)>0 and (name in ('write','arrange','description') or int(err)>0)
     generated[name]=dict(inputs=int(total),accepted=int(ok),refused=int(err))
-assert set(generated)=={'head','parse','inspect','inspect_capsule','input','write','digest','bindings','content_digest','arrange','description','words','queue','value','unpack','registered','scalar','scalar_bytes','members','events','hooks','loaded','observe','column','wire','typed','convert','fragment','resource','materialize','root','anchors','catalog'}
+assert set(generated)=={'head','parse','inspect','inspect_capsule','input','write','digest','bindings','content_digest','arrange','description','words','queue','value','unpack','registered','scalar','scalar_bytes','members','events','hooks','loaded','observe','column','wire','typed','convert','fragment','resource','materialize','root','anchors','catalog','select'}
 standalone=tests('standalone.log')
 assert Path('standalone-wasm.log').read_text().strip()==f'standalone Wasm passed {standalone} imported tests'
 providers={}

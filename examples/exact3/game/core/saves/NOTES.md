@@ -6,6 +6,15 @@ History supplies the Data wire helpers and owns sealed captures. The saves manif
 
 ## For the lead
 
+For src/save/migration.rs and src/save.rs the shared GcLoadHook
+selects flattened routes and directs preparation and publication.
+Please expose ownership of the ordered typed steps and paths, with
+old/new constructors, typed defaults, game callbacks and installation
+of rewritten columns and resources. The published hook carries a path
+index but no transformation or typed storage. Resource shape and
+about are closed to Table, Seen and Blob. Add registration keys and
+constructors for game-defined resource shapes and compound fields.
+
 The December 16 providers are in the save join. For src/save.rs the
 directory owns the section layout, content indices and compact reads.
 Frozen images in save/frozen.rs still require Entry and Cow slices, and

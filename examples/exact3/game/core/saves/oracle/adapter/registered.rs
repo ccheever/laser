@@ -2,6 +2,7 @@
 // codecs still own construction of their Rust object. No wire tag picks
 // a game body, and a different declaration keeps its original codec.
 fn resource_body(res:&crate::registry::ResourceEntry, shape:&Shape)->u32 {
+    if crate::data::fnv1a(res.name.as_bytes())!=res.id {return 0}
     let Shape::Record(r)=shape else {return 0};
     if r.id!=res.id || r.fields.len()!=1 || r.fields[0].tag!=0 || r.name!=res.name {
         return 0
@@ -43,7 +44,7 @@ fn read_resource_bytes<'a>(body:u32,id:u64,raw:&'a [u8],dst:&'a mut [u8])->Resul
 // if it differs from the original source key.
 fn resolved_digest(schema:&Schema,slot:usize,source:Option<&crate::Content>,saved:u64,current:u64)->u64 {
     let res=schema.resources[slot];
-    if saved!=current || res.name!="content-lifecycle.Blob" ||
+    if saved!=current || resource_body(&res,&(res.shape)())!=2 ||
         !schema.registration.initialisers.iter().any(|r|r.id==res.id && r.supplied) {
         return current
     }

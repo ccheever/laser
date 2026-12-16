@@ -1,11 +1,12 @@
 gc_events_hash_moves
 gc_events_pending
-gc_saves_accepts
+gc_saves_accept_hook
 gc_saves_anchors
 gc_saves_arrange
 gc_saves_bind
 gc_saves_catalog
 gc_saves_change
+gc_saves_check_hook
 gc_saves_classes
 gc_saves_column
 gc_saves_content_digest
@@ -34,10 +35,12 @@ gc_saves_observe
 gc_saves_payload
 gc_saves_plan
 gc_saves_prepare
+gc_saves_prepared
 gc_saves_queue
 gc_saves_rate
 gc_saves_refusal
 gc_saves_registered
+gc_saves_registered_shape
 gc_saves_removed
 gc_saves_resource
 gc_saves_restore
@@ -46,6 +49,7 @@ gc_saves_root
 gc_saves_routes
 gc_saves_scalar
 gc_saves_scalar_bytes
+gc_saves_select
 gc_saves_slot
 gc_saves_step
 gc_saves_target

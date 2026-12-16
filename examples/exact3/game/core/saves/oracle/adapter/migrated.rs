@@ -1,7 +1,6 @@
-    let identity=schema.registration.load_hook.as_ref().map(|m|m.definition()).filter(|m|
-        crate::ks::gc_saves_target(&path_ids(m),p.identity.logic,p.identity.content,false).unwrap()!=0
-    ).map_or(p.identity,|m|m.current);
-    let identity=if fault==11 {p.identity} else {identity};
+    let ready=crate::ks::gc_saves_prepared(hook,request,0,0).unwrap();
+    assert_eq!(ready.stage,3);
+    let identity=Identity{logic:ready.logic,content:ready.content};
     let mut args_shape=Writer::new();
     args.now.encode(&mut args_shape);
     let n=to.rows.len();

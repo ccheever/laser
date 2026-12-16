@@ -9,6 +9,7 @@ def admission(edit):
 
 
 DECISIONS = {
+    'gc_saves_select': 'if out_ret.stage==2 { out_ret.stage=0; out_ret.code=1; }',
     'gc_saves_classes': admission('out_ret.code=1; out_ret.index=0;'),
     'gc_saves_digest': 'if out_ret.code==0 { out_ret.value^=1; }',
     'gc_saves_catalog': 'if !inspect && out_ret.code==0 { out_ret.tick^=1; }',
@@ -26,12 +27,14 @@ CLASS_VARIANTS = {
 # These transcripts are compared byte for byte with stock Rust before each
 # substitution. The changed answer must be visible to an ordinary caller.
 TRANSCRIPTS = {
+    'gc_saves_prepared': ('published','if out_ret.stage==3 { out_ret.logic^=1; }'),
+    'gc_saves_registered_shape': ('published','if body==3 && out_ret>1 { dst[1]^=1; }'),
     'gc_saves_anchors': ('published', 'if out_ret==17 { dst[9]^=1; }'),
     'gc_saves_resource': ('published', 'if !saving && body==3 && out_ret.code==0 { dst[1]^=1; }'),
     'gc_saves_root': ('published', 'if out_ret.code==0 { out_ret.digest^=1; }'),
     'gc_events_pending': ('probe', 'dst[0]^=1;'),
     'gc_saves_materialize': ('pages', 'if !dst.is_empty() { let n=dst.len(); dst[n-1]^=1; }'),
-    'gc_saves_accepts': ('probe', 'out_ret=!out_ret;'),
+    'gc_saves_accept_hook': ('probe', 'out_ret=!out_ret;'),
     'gc_saves_change': ('probe', 'out_ret=!out_ret;'),
     'gc_saves_defaulted': ('routes', 'rows[at as usize*6+4]+=1;'),
     'gc_saves_diagnostic': ('messages', 'dst[0]=88;'),
@@ -86,6 +89,7 @@ def decision(out,name):
         expected[3]='inspect 6 2'
     else:
         expected[4]={
+            'gc_saves_select':'error NotASave',
             'gc_saves_classes':f'unknown {a}',
             'classes_index':f'unknown {b}',
             'classes_name':f'class {a} {x} false',
