@@ -45,7 +45,10 @@ The unchanged Rust test
 altered address with the source-place diagnostic, and must pass on
 both ordinary builds. The live fixture separately checks the changed
 selection message and lookup result. A build failure cannot satisfy
-the control.
+the control. The test must also identify the current staged source.
+The check requires a fresh compiler record and four linked K symbols.
+An initial rerun had reused a focused control from Cargo's cache.
+Its old path was detected and the evidence was discarded.
 
 The 23 original-body substitutions and 23 calls that discard the K
 answer are compiled and checked against reviewed caller hashes. These

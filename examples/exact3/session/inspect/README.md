@@ -138,7 +138,9 @@ returned values are equal. This is a source integrity check. The
 separate runtime omission tests in oracle/reference.py perturb the
 generated bindings used by the differential program.
 
-The runtime control builds a third CLI with two K edits. It runs the
+The runtime control builds a third CLI with two K edits. It requires a
+new compiler record from the current overlay, the expected symbols and
+the current test path in the failure diagnostic. It runs the
 unchanged shared-declaration test and requires a failure naming the
 altered address and the source-place diagnostic. The same test must
 pass on stock and on the ordinary linked CLI. An independent live
@@ -169,5 +171,5 @@ errors. See NOTES.md for the exact integration requests. No sibling source
 is edited by either command.
 
 The scaffolding includes 929 source lines under oracle/adapter and
-2,934 lines in the other Rust, Python, JavaScript and K harness files,
+2,945 lines in the other Rust, Python, JavaScript and K harness files,
 excluding vectors and build products. None contributes to ported lines.

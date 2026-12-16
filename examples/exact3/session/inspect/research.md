@@ -285,6 +285,14 @@ must then fail on its lookup assertion, and the CLI must expose the
 altered selection message. These checks leave other branches dependent
 on the reviewed caller bodies.
 
+A focused control used the same Cargo target and codegen profile as an
+early full run. Cargo reused that earlier test executable even though
+the staging path differed. The failure message exposed the old path.
+The control now uses a separate profile, clears its compile marker,
+requires the current wrapper to recreate it, verifies four K symbols
+in the binary and checks the test source path before crediting a
+failure. The report records the digest of the deliberately changed K.
+
 A style row's metadata still fits in one u32 slice. Variable text no
 longer shares its capacity. A K field reference selects one external
 byte string, and K emits that text in bounded pieces. The host handles
