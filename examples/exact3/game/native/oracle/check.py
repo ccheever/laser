@@ -202,7 +202,7 @@ else:
      ('publication','if (bits&0x7f800000)!=0x7f800000','if (bits&0x7f800000)==0x7f800000'),
      ('publication','key.len>=4','key.len>4'),
      ('publication','if entries>4096: return 4096','if entries>4096: return 4097'),
-     ('publication','r>0.0 and b>0.0','r>=0.0 and b>0.0'),
+     ('publication','r>zero and b>zero','r>=zero and b>zero'),
      ('publication','(flags&24)==24','(flags&24)!=0'),
      ('publication','if not ok: return 10','if not ok: return 7'),
      ('reload','v.len>=5','v.len>5'),
