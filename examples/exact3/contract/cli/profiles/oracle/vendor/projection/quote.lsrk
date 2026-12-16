@@ -1,4 +1,3 @@
-from "text.lsrk" import base_validate
 const CLI_JSON_HEX: Slice[u8]=b"0123456789abcdef"
 
 // The driver has two escape conventions. Only the HTTP response object

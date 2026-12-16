@@ -1,0 +1,168 @@
+// One ordered stream per caller generation. Row ids start at one.
+// A path may refer to a completed row, never to a host string or pointer.
+pub record FsPins:
+	session: u64
+	generation: u64
+	sequence: u64
+	used: u32
+	count: u32
+	pending: u32
+	open: u32
+	depth: u32
+	best: u32
+
+pub record FsPinResult:
+	session: u64
+	generation: u64
+	sequence: u64
+	op: u32
+	status: u32
+	error: u32
+	kind: u32
+	size: u64
+	seconds: u64
+	nanos: u32
+
+pub record FsPinned:
+	result: FsPinResult
+	parent: u32
+	path: u32
+	length: u32
+	data: u32
+	bytes: u32
+
+pub fn fs_pins(session, generation, sequence: u64) -> FsPins:
+	return FsPins(session:, generation:, sequence:, used: 0, count: 0, pending: 0, open: 0, depth: 0, best: 0)
+
+fn fs_pin_copy(edit dst: Slice[u8], at: u32, src: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<src.len: dst[at+i]=src[i]
+	return at+src.len
+
+// 44 and 48 metadata, 45 open, 46 next, 47 is_dir, 49 retain,
+// 50 close, 51 read, 52 write. Only a write lends request bytes.
+// Reserve the row and pin the request before invoking the host.
+pub fn fs_pin_begin(edit s: FsPins, edit rows: Slice[FsPinned], edit dst: Slice[u8], op, source: u32, path, payload: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if s.pending!=0 or op<44 or op>52 or s.sequence==18446744073709551615: return 1
+	if op!=52 and payload.len!=0: return 1
+	// Do not admit an operation that would strand an open iterator.
+	if op!=50 and s.sequence>=18446744073709551615-as_u64(s.depth)-as_u64(as_u32(op==45)): return 1
+	if s.count>=rows.len: return 2
+	if op!=50 and as_u64(s.count)+as_u64(s.depth)+as_u64(as_u32(op==45))>=as_u64(rows.len): return 2
+	var id=source
+	if op==46 or op==50:
+		if id!=0 or s.open==0: return 1
+		id=s.open
+	if id>s.count or (id!=0 and path.len!=0): return 1
+	var at=s.used
+	var length=path.len
+	if id!=0:
+		let prior=rows[id-1]
+		at=prior.path
+		length=prior.length
+	if s.used>dst.len or path.len>dst.len-s.used: return 3
+	let data=s.used+path.len
+	if payload.len>dst.len-data: return 3
+	let copied=fs_pin_copy(edit dst:, at: s.used, src: path)
+	let end=fs_pin_copy(edit dst:, at: copied, src: payload)
+	let seq=s.sequence+1
+	let result=FsPinResult(session: s.session, generation: s.generation, sequence: seq, op:, status: 0, error: 0, kind: 0, size: 0, seconds: 0, nanos: 0)
+	rows[s.count]=FsPinned(result:, parent: s.open, path: at, length:, data:, bytes: payload.len)
+	s.used=end
+	s.sequence=seq
+	s.pending=op
+	return 0
+
+// Host names are single Unix path components. Retain the original bytes,
+// including non-UTF8 names, until a caller explicitly requests text.
+fn fs_pin_leaf(name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if name.len==0: return false
+	if name.len==1 and name[0]==46: return false
+	if name.len==2 and name.eq_at(0,b".."): return false
+	for i in 0..<name.len:
+		if name[i]==47 or name[i]==0: return false
+	return true
+
+// A directory entry keeps both its path and its leaf without storing
+// the leaf twice. A new copy of the parent path cannot overlap its source.
+fn fs_pin_entry(edit row: FsPinned, edit dst: Slice[u8], used: u32, leaf: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not fs_pin_leaf(leaf): return 1
+	let n=row.length
+	var sep: u32=0
+	if n!=0 and dst[row.path+n-1]!=47: sep=1
+	let need=as_u64(n)+as_u64(sep)+as_u64(leaf.len)
+	if need>as_u64(dst.len-used): return 3
+	for i in 0..<n: dst[used+i]=dst[row.path+i]
+	if sep!=0: dst[used+n]=47
+	row.path=used
+	row.length=as_u32(need)
+	row.data=used+n+sep
+	row.bytes=leaf.len
+	let copied=fs_pin_copy(edit dst:, at: row.data, src: leaf)
+	return 0
+
+// 0 accepts one completion, including an OS failure. 1 rejects a
+// mismatched receipt. 2 and 3 need more rows or bytes respectively.
+// A short loan is retryable with the same result and no second syscall.
+pub fn fs_pin_finish(edit s: FsPins, edit rows: Slice[FsPinned], edit dst: Slice[u8], reply: FsPinResult, data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let op=s.pending
+	if op==0 or reply.op!=op or reply.session!=s.session or reply.generation!=s.generation or reply.sequence!=s.sequence: return 1
+	if s.count>=rows.len: return 2
+	if s.used>dst.len: return 3
+	// A cancelled close leaves its frame live. Keep the final ticket
+	// pending for the actual close if cancellation would strand it.
+	if op==50 and reply.status==5:
+		if s.sequence>18446744073709551615-as_u64(s.depth): return 1
+		if as_u64(s.count)+as_u64(s.depth)>=as_u64(rows.len): return 2
+	if reply.status>2 and reply.status!=5: return 1
+	if reply.status==0 and reply.nanos>=1000000000: return 1
+	var row=rows[s.count]
+	var end=s.used
+	if op==46 and reply.status==0:
+		let code=fs_pin_entry(edit row:, edit dst:, used: s.used, leaf: data)
+		if code!=0: return code
+		end=row.data+row.bytes
+	else if op==51:
+		if reply.size!=as_u64(data.len) or (reply.status==5 and data.len!=0): return 1
+		if data.len>dst.len-s.used: return 3
+		row.data=s.used
+		row.bytes=data.len
+		end=fs_pin_copy(edit dst:, at: s.used, src: data)
+	else:
+		if data.len!=0: return 1
+		if op==52 and (reply.size>as_u64(row.bytes) or (reply.status==5 and reply.size!=0)): return 1
+	row.result=reply
+	rows[s.count]=row
+	s.count+=1
+	s.used=end
+	s.pending=0
+	if op==45 and reply.status==0:
+		s.open=s.count
+		s.depth+=1
+	if op==50 and reply.status!=5:
+		s.open=rows[row.parent-1].parent
+		s.depth-=1
+	if op==49 and reply.status==0: s.best=s.count
+	return 0
+
+// Project a completed row to the nine-word cli_surface_scan reply.
+pub fn fs_pin_surface(s: FsPins, edit rows: Slice[FsPinned], id: u32, edit reply: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if id==0 or id>s.count or id>rows.len or reply.len<9: return false
+	let r=rows[id-1].result
+	if r.op>50: return false
+	reply[0]=r.session
+	reply[1]=r.generation
+	reply[2]=r.sequence
+	reply[3]=as_u64(r.status)
+	for i in 4..<9: reply[i]=0
+	if r.status==0:
+		if r.op==44 or r.op==48:
+			reply[4]=r.seconds
+			reply[5]=as_u64(r.nanos)
+		if r.op==47: reply[4]=as_u64(as_u32(r.kind==1))
+	return true

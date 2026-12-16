@@ -1,11 +1,12 @@
 # Web shapes handoff
 
 Use the lead's lexical assembly, the frozen WebSpan and the unchanged
-base 006 text, number and fields modules. Only web_shapes_emit crosses
-the ABI. It dispatches to web_shapes_read, web_component_factories_emit,
+base 006 JSON modules from web/vendor. Import web/shared/plan_view.lsrk
+and include its published host converter. web_shapes_emit is the main ABI. It dispatches to web_shapes_read, web_component_factories_emit,
 web_markup_row and the other writers described in [README](README.md).
 The host retains no K pointer. K Markdown shares one native library and text module
-with web. Its published Piece adapter forwards to that same library. The lead's assembler joins chunks, bindings,
+with web. Its Piece adapter also links the published mw and mx K archives
+for wide inputs. The lead's assembler joins chunks, bindings,
 sanitize and shapes. The sanitizer supplies ct_admit_url_scheme. The linked adapter uses web_bindings_style
 for the numeric style bit. Plain relative paths, fragments and queries resolve in K. The URL parser handles possible schemes, authorities and preprocessing. The joined test feeds K declarations into
 web_check_chunk_ratchets. The binding-group reader does not currently
@@ -15,13 +16,30 @@ shapes join still lacks those plan projections and full expression scopes.
 
 ## For the lead
 
-No change to shared types requested. The next owner wiring needs these
-immutable inputs from the current plan or census generation.
-
-* Shapes::select needs binding-graph readiness, region inclusion, ordered
-  children, handlers, literal and written facts, runtime binding IDs,
-  loaded slot positions, action ownership and leaf-update indices. Supply
-  stable value identities with a separate absent bit for each property.
+* shapes.rs now takes the shared plan view. It uses baked ordinals and
+  component flags for children, authored Press handlers, dialog exclusions
+  and exact arity. The shared parameter query detects missing arguments.
+  The K caller checks excess arguments against the shared action row.
+  JSON literals, signature bytes, column records and the nested group array
+  are K-owned. The test-only index view does not feed publication.
+* Still needed for shapes.rs are the same-generation outputs of
+  bytecode::is_literal and expr::expr (including refusal), binding_graph,
+  regions::eligible/included, bindings::runtime_id, resource::slots and
+  leaf_updates::indices. The shared view lacks node surface flags, census
+  selections, the router and type/field/variant rows used by in_list.
+  The remaining action check needs derive and slot owners for each
+  instruction visited by active::walk. A handler count or text literal
+  query alone cannot recover those facts.
+* markup-row.rs consumes exact_plan::Value. The plan owner has now
+  published shared/records.lsrk and shared/values.lsrk. We use both
+  unchanged in row/project.lsrk. The bindings vendor declares PlanBytes
+  privately. Importing plan records into webjoined.lsrk currently fails
+  with a duplicate PlanBytes. The adapter links a second native K module.
+  Please unify the bindings plan records, or support this second module
+  in the web assembly. A live Value loan is needed for a runner answer
+  deeper than the cache reader's 64-level limit. The shared reader
+  rejects non-finite numbers. This group maps the rejected leaf to Unit
+  only for this projection, where both yield null.
 * The row reader needs authored node and region source spans, paths,
   per-node property and child ranges, ordered field instructions,
   resource answers, activation handles and writes. Keep the original

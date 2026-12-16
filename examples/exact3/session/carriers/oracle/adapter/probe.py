@@ -4,7 +4,8 @@ import os, re, subprocess
 from .install import overlay
 
 def probe(tree,d,run):
-    s=overlay((tree/"session/src/carried.rs").read_text())
+    stock=(tree/"session/src/carried.rs").read_text()
+    s=overlay(stock)
     pre=Path("oracle/trace.rs").read_text().split('include!("body.rs")')[0]
     pre=pre[:pre.index("struct CapabilityInfo")]+"""
 enum Kind {OneShot,Subscription,Durable(Recovery)}
@@ -15,10 +16,21 @@ fn cap(ticket:u64)->CapabilityInfo {
 }
 """
     body=s[s.index("/// Development observation"):s.index("    /// Open a hostless")]+"}\n"
+    pre+='use std::path::Path;\ntype Carrying=Arc<dyn Fn(&Path)->Result<Starts,String>+Send+Sync>;\n'
+    pre+='mod exact_engine_carrier {pub fn built(app:&std::path::Path)->Result<std::path::PathBuf,String>{Ok(app.to_owned())}}\n'
+    body+=s[s.index("pub fn built()"):s.index("/// The app-source carriers")]
+    scenario=Path("oracle/factory.rs").read_text()
+    reference=stock[stock.index("/// Development observation"):stock.index("    /// Open a hostless")]+"}\n"
+    reference+=stock[stock.index("pub fn built()"):stock.index("/// The app-source carriers")]
+    reference+="fn registered(f:Carrying)->Carrying {f}\n"
+    (d/"baseline.rs").write_text(pre+reference+scenario+"fn main(){factory_trace()}\n")
+    run("rustc","--edition=2021","-Awarnings","baseline.rs",cwd=d)
+    expected=run("./baseline",cwd=d)
+    assert expected and expected==Path("oracle/factory.txt").read_text()
     names=[]
     def inject(match):
         name=match[1]
-        value={"u32":"0","u64":"0","bool":"false"}[match[2]]
+        value={"u32":"0","u64":"0","bool":"false","SesCarrying":"Default::default()","SesLaunch":"Default::default()","SesRequest":"Default::default()"}[match[2]]
         names.append(name)
         return match[0]+f'''
         if std::env::var("OMIT").as_deref()==Ok("{name}") {{
@@ -27,11 +39,26 @@ fn cap(ticket:u64)->CapabilityInfo {
         }}
 '''
     source=(d/"channel.rs").read_text()
-    skipped=re.sub(r"pub fn (ses_carrier_\w+)\([^\n]*?\) -> Result<(bool|u32|u64), LaserError> \{",inject,source)
-    assert names
+    skipped=re.sub(r"pub fn (ses_carrier_\w+)\([^\n]*?\) -> Result<(bool|u32|u64|SesCarrying|SesLaunch|SesRequest), LaserError> \{",inject,source)
+    assert names and set(names)==set(re.findall(r"pub fn (ses_carrier_\w+)\(",source))
     (d/"faults.rs").write_text(skipped)
-    (d/"smoke.rs").write_text(pre+'mod ses_bindings {include!("faults.rs");}\n'+body+'''
+    (d/"smoke.rs").write_text(pre+'mod ses_bindings {include!("faults.rs");}\n'+body+scenario+'''
 fn main(){
+    factory_trace();
+    let app=Path::new("exe");
+    let factory=built()(app).unwrap();
+    assert_eq!(factory().get_program(),app.as_os_str());
+    let refused=registered(Arc::new(|_| Err("missing".into())))(app);
+    let mut denied=Carried::<CapabilityInfo>::new(refused,CarrierStarts::default());
+    for key in 0..2 {
+        let replies=denied.ask(key,cap(key),"source".into(),vec![]);
+        let Reply::Called(Err(f))=&replies[0].1 else {panic!()};
+        assert_eq!(f.message,"source: missing");
+    }
+    let mut h=[0;16];
+    assert!(ses_carrier_new(&mut h,false).unwrap());
+    assert_eq!(ses_carrier_ask(&mut h,1,true).unwrap(),1);
+    assert!(ses_carrier_started(&mut h,1,false).unwrap());
     let mut c=CarrierChannel::new(Box::new(||Command::new("ok")));
     assert!(!c.is_pending());
     let seen=Arc::new(std::sync::atomic::AtomicBool::new(false));
@@ -68,8 +95,8 @@ fn main(){
 }
 ''')
     run("rustc","--edition=2021","-Awarnings","smoke.rs","-L.","-lstatic=carrier",cwd=d)
-    run("./smoke",cwd=d)
+    assert run("./smoke",cwd=d)==expected
     for name in names:
         result=subprocess.run(["./smoke"],cwd=d,capture_output=True,text=True,env=dict(os.environ,OMIT=name))
-        assert result.returncode and "skipped "+name in result.stderr, (name,result)
+        assert (result.returncode or result.stdout!=expected) and "skipped "+name in result.stderr, (name,result)
     return names

@@ -1,3 +1,5 @@
 file	line	was	became	reason
 records.lsrk	42	4	5	Only the ascent sentinel changes. At the root array its parent link is zero, ending the same walk.
 request.lsrk	57	>=	>	At equality a read can only see the closing quote. Consuming it advances past end and the final equality still fails.
+debug.lsrk	24	>=	>	At equality the second disjunct tests zero remaining bytes against two, also true.
+debug.lsrk	39	>	>=	NUL is already handled. The full scalar is nonzero at shift zero.

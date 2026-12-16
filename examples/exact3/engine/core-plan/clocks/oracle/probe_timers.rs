@@ -21,19 +21,55 @@ fn cp_clock_probe_timers() {
         row_interval(&p.timers[0]),
         beat_after(1., 2., 3.)
     );
-    let mut session =
-        boot_linked::<true, { u32::MAX }>(&p, 1, Constraints::new(320, 240), "/", 0., DYNAMIC)
-            .unwrap();
+    let mut session = match boot_linked::<true, { u32::MAX }>(
+        &p,
+        1,
+        Constraints::new(320, 240),
+        "/",
+        0.,
+        DYNAMIC,
+    ) {
+        Ok(session) => session,
+        Err(err) => {
+            println!("PROBE boot refused {err:?}");
+            return;
+        }
+    };
     let s = session.state.as_ref().unwrap();
     println!("PROBE due {:?}", due(&s.timers, &p));
     if let Some(first) = s.timers.first().filter(|slot| slot.armed) {
-        let mut slot = first.clone();
-        reschedule_live(&p.timers[0], &mut slot, 100., 320., 320.);
-        println!("PROBE reschedule {:?}", slot.next_ms);
+        assert!(first.armed);
         step(&mut session, 0, false, 100.).unwrap();
         println!(
             "PROBE stepped {:?}",
             session.state.as_ref().unwrap().timers[0].next_ms
         );
     }
+
+    let s = session.state.as_mut().unwrap();
+    if let Some(slot) = s.timers.first_mut() {
+        reschedule_live(&p.timers[0], slot, 100., 320., 320.);
+        println!("PROBE reschedule {:?}", slot.next_ms);
+    }
+    let empty = BTreeMap::new();
+    let staged = BTreeMap::from([(1usize, Value::Bool(false))]);
+    for changes in [&empty, &staged] {
+        let mut image = Image::<true>::new(s, changes);
+        let value = image.slot(SlotsId(1), 0);
+        let clock = image.clock();
+        println!("PROBE image {value:?} {clock:?} {:?}", image.reads());
+    }
+    s.pending_direct_slots
+        .push((SlotsId(1), Value::Bool(false)));
+    let mut image = Image::<true>::new(s, &empty);
+    println!("PROBE pending {:?}", image.slot(SlotsId(1), 0));
+    s.pending_direct_slots.clear();
+    if !s.timers.is_empty() {
+        let batch = gate_step::<true>(&p, s, &staged, None, s.now_ms).unwrap();
+        drop(batch);
+        println!("PROBE discard {:?}", due(&s.timers, &p));
+    }
+    s.run = None;
+    let err = init::<true>(&p, exact_core_eval::lower, s, &BTreeMap::new()).err();
+    println!("PROBE boot error {err:?}");
 }

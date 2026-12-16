@@ -1,0 +1,71 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "tests": {
+    "ok": true,
+    "passed": 194,
+    "failed": 0,
+    "test_report_version": 2,
+    "entry_errors": 0,
+    "path": "project_test.lsrk",
+    "status": "complete",
+    "names_sha256": "379c22bcf7762c5530846dcde58909345e22784c17bbc2dbecd51169c967443c"
+  },
+  "native64": {
+    "approved": 526,
+    "residual": 218
+  },
+  "wasm32": {
+    "approved": 526,
+    "residual": 218
+  },
+  "wasm_vectors": 192,
+  "differential": 1000000,
+  "bypass_refused": true,
+  "answer_fault_refused": true,
+  "audit": {
+    "sampled": 40,
+    "refused": 32,
+    "supplemental": [
+      [
+        17,
+        "false",
+        "true"
+      ],
+      [
+        36,
+        "false",
+        "true"
+      ],
+      [
+        42,
+        "<",
+        "<="
+      ],
+      [
+        42,
+        "and",
+        "or"
+      ],
+      [
+        51,
+        "false",
+        "true"
+      ],
+      [
+        55,
+        "false",
+        "true"
+      ],
+      [
+        83,
+        "false",
+        "true"
+      ],
+      [
+        111,
+        "or",
+        "and"
+      ]
+    ]
+  }
+}

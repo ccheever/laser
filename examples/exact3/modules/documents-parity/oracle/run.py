@@ -175,13 +175,19 @@ def differential():
     out = run(target/'release/examples'/stem,'7315309')
     print(out,flush=True)
     counts = {label:int(n) for label,n in map(str.split,out.splitlines())}
-    assert set(counts)==set('saf multipart manifest policy'.split()) and min(counts.values())>=1_000_000
+    assert set(counts)==set('saf multipart manifest policy protection identity entry'.split()) and min(counts.values())>=1_000_000
     return dict(seed=7315309,counts=counts,sha256=sha(src.read_text()))
 
 
 # Only the test build changes a successful ABI return. The public
 # operation must observe the altered status, output bytes or state.
 changes = {
+    'doc_key': 'out_ret = u32::MAX;',
+    'doc_variant': 'out_ret = 1;',
+    'doc_fields': 'out_ret = 5;',
+    'doc_serde_expect': 'out_ret = 0;',
+    'doc_view_change': 'out_ret = 1 << 32;',
+    'doc_frame': 'out_ret = 2;',
     'doc_protection_tag': 'out_ret = 3;',
     'doc_saf': 'out_ret = 2;',
     'doc_write': 'out_ret = 9;',

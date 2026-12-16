@@ -187,7 +187,7 @@ impl Context {
                 }
             }
         }
-        Ok(commands::publish(&self.h, &self.images))
+        Ok(commands::publish(&mut self.h, &self.images))
     }
     pub fn translate(&mut self, lists: &[&[u8]]) -> Result<PaintList, CanvasError> {
         #[cfg(test)]

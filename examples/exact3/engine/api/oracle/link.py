@@ -17,7 +17,7 @@ for line in (s/log).read_text().splitlines():
             dirs.add(path.parent)
         if path.suffix=='.rlib': libs[obj['target']['name']]=path
 args=['rustc','-Cpanic=abort','--edition=2021','-O','oracle/'+src+'.rs','-o',s/out]
-if src=="probe": args+=["--cfg","exact_canvas_draw","--cfg","exact_native"]
+if src in ("probe","fixtures"): args+=["--cfg","exact_canvas_draw","--cfg","exact_native"]
 for p in sorted(dirs): args+=['-L','dependency='+str(p)]
 for crate in crates: args+=['--extern',crate+'='+str(libs[crate])]
 if src in ('main','generated'): args+=['-C','link-arg='+str(s/'api.o')]

@@ -3,10 +3,27 @@ import json
 from pathlib import Path
 import shutil
 
-def wiring(c):
+def verify_sources(c, harvest):
     shutil.copy(Path(__file__).with_name("constants.rs"), c.work/"constants.rs")
-    c.run(3, "rustc", "--edition=2024", "constants.rs", "-Lnative=abi", "-lstatic=links", "-o", "constants")
-    rows,nxt,*tags=c.run(3, "./constants", source_rows=640, transitions=4480).splitlines()
+    c.run(2, "rustc", "--edition=2024", "constants.rs", "-Lnative=abi", "-lstatic=links", "-o", "constants")
+    table,*tags=c.run(2,"./constants").splitlines()
+    rows=json.loads(table)
+    rust=harvest.split("BEGIN_TABLE\n",1)[1].split("END_TABLE\n",1)[0]
+    expected=[json.loads(row) for row in rust.splitlines()]
+    assert len(rows)==5*128 and len(expected)==8*len(rows)
+    transitions=0
+    for i,row in enumerate(rows):
+        assert len(row)==18 and row[:11]==expected[8*i], (i,row,expected[8*i])
+        for op,child in enumerate(row[11:]):
+            assert 0<=child<len(rows), (i,op,child)
+            want=expected[8*i+1+op]
+            assert rows[child][:11]==want, (i,op,child,rows[child][:11],want)
+            transitions+=1
+    c.rungs["2"][-1].update(source_rows=len(rows),transitions=transitions)
+    return f"const SOURCE_ROWS: [[u32; 18]; {len(rows)}] = {table};\n",tags
+
+def wiring(c):
+    rows,tags=c.source_constants
     normal,tab,desc,shape=map(json.loads,tags)
     columns=""
     for name,row in [("COLUMNS",normal),("TAB_COLUMNS",tab)]:
@@ -39,4 +56,4 @@ def wiring(c):
     pub(crate) const fn with_rows<const ROWS: u32>(self) -> Self {{ Self {{ {edit(shape)}, ..self }} }}
 }}
 """
-    return columns, regions, rows+"\n"+nxt+"\n"
+    return columns, regions, rows

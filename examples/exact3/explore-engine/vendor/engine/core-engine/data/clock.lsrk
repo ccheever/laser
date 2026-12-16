@@ -1,0 +1,84 @@
+@export_abi
+pub fn ce_issued_deadline(data: bool, selection: u32) -> bool:
+	return data or (selection&262145)!=0
+
+// Negative one means no seek. Clock domain is nonnegative, inclusive.
+@export_abi
+pub fn ce_clock_due(at_ms, now, delta: f64, by, live: bool) -> f64:
+	if not by and live: return -1.0
+	var end=now
+	if by: end=now+delta
+	else:
+		if at_ms>now or now!=now: end=at_ms
+	if (f64_to_bits(end)&0x7fffffffffffffff)>=0x7ff0000000000000: return -1.0
+	if end<now or end>CE_STATE_MAX_CLOCK: return -1.0
+	return end
+
+@export_abi
+pub fn ce_data_seek(at_ms, end, sample: f64) -> f64:
+	var through=end
+	if sample>=end or end!=end: through=sample
+	if at_ms>through: return -1.0
+	return through
+
+@export_abi
+pub fn ce_data_accept_live(uncaptured, selected: bool, due: u32, at_ms, arrival: f64) -> bool:
+	if uncaptured and not selected and due>=2: return false
+	return arrival>=at_ms and arrival<=CE_STATE_MAX_CLOCK
+
+@export_abi
+pub fn ce_live_due(arrival, sample, now: f64) -> f64:
+	let sampled=ce_clamp_clock(sample:, floor: now)
+	if sampled<=arrival or arrival!=arrival: return sampled
+	return arrival
+
+@export_abi
+pub fn ce_clock_due_armed(end, sample: f64, live: bool) -> f64:
+	if live and (sample<=end or end!=end): return sample
+	return end
+
+@export_abi
+pub fn ce_data_limit_total(live, armed: bool) -> bool:
+	return live or not armed
+
+@export_abi
+pub fn ce_data_advance(target, now: f64) -> f64:
+	if target>now: return target-now
+	return 0.0
+
+@export_abi
+pub fn ce_data_firing(at_ms, sample: f64, sampled: bool) -> f64:
+	if sampled: return sample
+	return at_ms
+
+// Batch words hold the first error, a timer refusal, routing and reset.
+// A failed timer stops trailing advance even when the visitor completed.
+@export_abi
+pub fn ce_data_due_result(edit batch: Slice[u32], due, verdict: u32, routed, reset: bool) -> u32:
+	if batch.len<4 or due>4 or verdict>EA_REPLY_REFUSED: return 2
+	if verdict!=EA_ACCEPTED:
+		if due==2: batch[1]=1
+		if batch[0]==EA_ACCEPTED: batch[0]=verdict
+		return 0
+	if routed: batch[2]=1
+	if reset: batch[3]=1
+	return 0
+
+@export_abi
+pub fn ce_data_due_finish(batch: Slice[u32], completed: bool) -> u32:
+	if batch.len<4: return 0xffffffff
+	var result=batch[0]
+	if not completed and result==EA_ACCEPTED: result=EA_COMMIT_REFUSED
+	if not completed or batch[1]!=0: result=result|256
+	return result
+
+@export_abi
+pub fn ce_data_replay_clock(live: bool, samples: u32, due, scheduled: bool, at_ms, cutoff, expected: f64) -> u32:
+	if live and samples<2: return EA_STALE_GENERATION
+	let present=due and at_ms<=cutoff
+	if present!=scheduled or (present and expected!=at_ms): return EA_STALE_GENERATION
+	return EA_ACCEPTED
+
+@export_abi
+pub fn ce_data_due_around_reply(at_ms, cutoff: f64, due: u32) -> bool:
+	return at_ms<=cutoff and due>=2 and due<=4

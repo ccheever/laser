@@ -1,0 +1,23 @@
+from "traversal.lsrk" import AhTraversal, ah_traversal_create, ah_traversal_find, ah_traversal_push, ah_traversal_pop
+
+@export_abi
+pub fn ah_walk_view(count,space: u32) -> u64:
+	return ah_traversal_find(s:AhTraversal(count:),space:)
+
+@export_abi
+pub fn ah_walk_append(edit st: Slice[u32],edit bank: Slice[u32],ids: Slice[u32],action,mask: u32) -> u64:
+	facets fuel
+	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+	var s=ah_traversal_create()
+	s.count=st[0]
+	let need=ah_traversal_push(edit s:,edit bank:,ids:,action:,mask:)
+	st[0]=s.count
+	return need
+
+@export_abi
+pub fn ah_walk_next(edit st: Slice[u32],bank: Slice[u32]) -> u64:
+	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+	var s=AhTraversal(count:st[0])
+	let next=ah_traversal_pop(edit s:,bank:)
+	st[0]=s.count
+	return next
