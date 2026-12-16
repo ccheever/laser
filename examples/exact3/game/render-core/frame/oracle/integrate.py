@@ -59,6 +59,11 @@ def failures(log):
     return sorted(re.findall(r'^test (.+?) \.\.\. FAILED$',log,re.M))
 
 
+def diagnostics(log):
+    messages = dict(re.findall(r"^thread '(.+?)' [^\n]*panicked at [^\n]*\n([^\n]+)",log,re.M))
+    return {case:messages[case] for case in failures(log)}
+
+
 def cases(log, program):
     part = log.split('Running tests/'+program+'.rs (',1)[1].split('test result:',1)[0]
     return re.findall(r'^test (.+?)(?: - should panic)? \.\.\. ok$',part,re.M)
@@ -80,6 +85,10 @@ def check():
         assert int(row['rust_lines'])==len((rust/row['rust_path']).read_bytes().splitlines())
     graph = join.join(groups)
     base = os.environ.copy()
+    exports = {name for unit in join.sources(Path.cwd())
+               for name in re.findall(r'@export_abi\npub fn (\w+)',unit.read_text())}
+    from faults import inject
+    inject(exports,work/'joined-abi/joined.rs')
     tree, digest = overlay.prepare(run,work,rust,target,laser,trace=True)
     os.environ['CARGO_TARGET_DIR'] = str(target/'frame-integrated')
     cmd = ['cargo','test','--offline','--locked','--no-fail-fast','-p','exact-game-render-core',
@@ -95,6 +104,7 @@ def check():
                          for t in ['native64','wasm32']})
     contracts, = work.glob('contract.*')
     summary['contracts'] = dict(
+        controls=json.loads((contracts/"controls.json").read_text()),
         archive_sha256=hashlib.sha256((contracts/'libborrowed.a').read_bytes()).hexdigest(),
         source_sha256=hashlib.sha256((contracts/'borrowed.lsrk').read_bytes()).hexdigest(),
         build=(contracts/'laser.log').read_text().splitlines()[0],
@@ -106,6 +116,8 @@ def check():
         summary.update(stock=programs(stock), stock_failures=failures(stock))
         skipped_names = lambda text: sorted(re.findall(r'^NOT RUN: (.+?): this machine',text,re.M))
         assert skipped_names(stock)==skipped_names(log)
+        assert diagnostics(stock)==diagnostics(log), (diagnostics(stock),diagnostics(log))
+        summary['matching_panic_messages']=len(diagnostics(log))
         assert summary['stock']==counts and failures(stock)==failures(log), summary
     dependent = run('cargo','test','--offline','--locked','-p','exact-game-scenario',
                     '--','--show-output','--test-threads=2', cwd=tree/'game',
@@ -127,30 +139,60 @@ def check():
     assert {'draw_builder_example','scheduled_pass_builder_example','every_test_file_is_registered'}<=set(tested['suite'])
     exe = re.search(r'Running tests/suite.rs \((.+)\)',log)[1]
     trace = run(exe,'--test-threads=1','--show-output','hostless::','arena::','defects::',
-                'passes::','producer_time::','draw_builder_example',cwd=tree/'game/render-core',
+                'passes::','producer_time::','draw_builder_example','mips::','lazy_pipelines::',
+                'scopes3::','schedule2::an_empty_colour_reopen','frame_buffers::reports_and_',
+                'frame_buffers::synthetic','frame_buffers::scheduled_ranges','schedule2::retiring_a',
+                cwd=tree/'game/render-core',
                 env=dict(os.environ,RC_CHECK_CALL='trace'),label='trace.log',suite=True)
     positive = set(re.findall(r'^test ([\w:]+) \.\.\. ok$',trace,re.M))
     entered = {}
+    partial=set()
     for case,body in re.findall(r'^---- ([\w:]+) stdout ----\n(.*?)(?=^---- |^successes:|^failures:|\Z)',trace,re.M|re.S):
         if case not in positive: continue
+        if 'NOT RUN:' in body: partial.add(case)
         for name in re.findall('ENTERED (rc_\\w+)',body):
             entered.setdefault(name,[]).append(case)
-    witnesses = {}
-    for unit in join.sources(Path.cwd()):
-        for name in re.findall(r'@export_abi\npub fn (\w+)',unit.read_text()):
-            for case in entered.get(name,[]):
+    consumers=set(summary['contracts']['controls']['entries'])
+    summary['contracts']['trace']={name:entered[name][0] for name in sorted(consumers) if name in entered}
+    def witnesses(prefix, marker):
+        seen={}
+        for name in sorted(exports|consumers):
+            cases_for_call=list(dict.fromkeys(entered.get(name,[])))
+            if name in ('rc_frame_geometry','rc_plan_emits'):
+                cases_for_call.sort(key=lambda c:not c.startswith('scopes3::a_view_settled'))
+            preferred={'rc_frame_plan_draws':'schedule2::an_empty_colour_reopen',
+                       'rc_frame_blend':'frame_buffers::scheduled_ranges',
+                       'rc_retire_action':'schedule2::retiring_a',
+                       'rc_renderer_report':'frame_buffers::reports_and_',
+                       'rc_placed_new':'hostless::a_camera_is_drawn'}
+            if name in preferred:
+                cases_for_call.sort(key=lambda c:not c.startswith(preferred[name]))
+            # Prefer cases that ran to completion. Record pre-device
+            # witnesses separately, with no credit for a skipped readback.
+            cases_for_call.sort(key=lambda c:c in partial)
+            for case in cases_for_call:
                 fault = run(exe,'--exact',case,cwd=tree/'game/render-core',
-                            env=dict(os.environ,RC_CHECK_CALL=name),label='skip-'+name+'.log',suite=True)
-                if 'BYPASSED '+name in fault and 'test result: FAILED' in fault:
-                    witnesses[name] = case
+                            env=dict(os.environ,RC_CHECK_CALL=prefix+name),
+                            label=('change-' if prefix else 'skip-')+name+'.log',suite=True)
+                if marker+name in fault and 'test result: FAILED' in fault:
+                    seen[name]=case
                     break
-    exports = {name for unit in join.sources(Path.cwd())
-               for name in re.findall(r'@export_abi\npub fn (\w+)',unit.read_text())}
-    assert exports==witnesses.keys(), sorted(exports-witnesses.keys())
-    summary['refused_bypasses'] = witnesses
+        return seen
+    bypassed=witnesses('', 'BYPASSED ')
+    assert (exports|consumers)==bypassed.keys(), sorted((exports|consumers)-bypassed.keys())
+    summary['refused_bypasses']=bypassed
+    summary['unwitnessed_bypasses']=sorted((exports|consumers)-bypassed.keys())
+    replacements=witnesses('replace_', 'REPLACED ')
+    summary['pre_device_only']={
+        key:[n for n,case in calls.items() if case in partial]
+        for key,calls in [('bypass',bypassed),('replace',replacements)]}
+    summary['refused_replacements']=replacements
+    summary['unwitnessed_replacements']=sorted((exports|consumers)-replacements.keys())
+    print(len(replacements),'successful replies changed and refused, gaps',summary['unwitnessed_replacements'],flush=True)
+    assert not summary['unwitnessed_replacements'], summary['unwitnessed_replacements']
     summary['not_run_messages'] = dict(stock=stock.count('NOT RUN:'),adapter=log.count('NOT RUN:')) if 'stock' in summary else {}
     summary['failure_output'] = [line for line in log.splitlines() if line.startswith('test result: FAILED')]
-    print(len(witnesses),'K bypasses refused',flush=True)
+    print(len(bypassed),'K bypasses refused',flush=True)
     measure = run('cargo','test','--offline','--locked','--release','-p','exact-game-render-core',
                   '--test','measure','--','--ignored','--show-output','--test-threads=1',
                   cwd=tree/'game',label='measure.log')

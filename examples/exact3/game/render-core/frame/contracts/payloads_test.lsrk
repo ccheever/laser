@@ -1,0 +1,15 @@
+from "types.lsrk" import RcMirror, RcPayloadId
+from "payloads.lsrk" import rc_frame_payload
+
+pub fn test_rc_frame_payload_prefix() -> bool:
+	var m=RcMirror(root:7,stride:4,elements:8,bytes:32,dirty:2)
+	var id=RcPayloadId(index:0,len:5,owner:3,renderer:2,generation:1)
+	if rc_frame_payload(present:false,id:,mirror:m)!=0: return false
+	if rc_frame_payload(present:true,id:,mirror:m)!=4: return false
+	id.index=7
+	if rc_frame_payload(present:true,id:,mirror:m)!=0x1c00000020: return false
+	m.elements=7
+	if rc_frame_payload(present:true,id:,mirror:m)!=0xffffffffffffffff: return false
+	id.index=0xffffffff
+	if rc_frame_payload(present:true,id:,mirror:m)!=0xffffffffffffffff: return false
+	return rc_frame_payload(present:false,id:,mirror:m)==0

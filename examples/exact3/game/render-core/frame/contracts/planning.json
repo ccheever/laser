@@ -1,0 +1,13 @@
+{
+  "inputs": {
+    "planning_test.lsrk": "eba4173355d0e9c774e9ffe89b6dda64aeee1f817734d2592980037e48474922",
+    "types.lsrk": "aa03b4811e6f1109d80c5d7819b3ab17f24d35cdf233d6c7fa98db75ad318de8",
+    "declarations.lsrk": "d2f3b2a1f9441313211b3b4047fd6b7e86949401eaf94fa28f7d7256a5940965",
+    "planning.lsrk": "e5eabf481ca1b0c22d27739386ff9efdf12a482760b0e93dd69a93f286f817ec",
+    "passes.lsrk": "d0543805a29f68070aa10f37ae9bdc832f84e6e7ad557d6ee26888dafd1d0aab",
+    "wasm.js": "aa196b4682ce65bccae80ff6a04291886f92dda602d3cba98bc94655f1174690",
+    "local.py": "8c2bdbd121f87dde3b8413bde494207ce89541e3263f5ca614561a0325b5cdb2"
+  },
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "results": "9754559db0a09a1bb46ffe93562237409d601eac34dcffa1cf87eaa61cf2d44d"
+}

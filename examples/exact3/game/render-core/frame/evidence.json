@@ -560,6 +560,44 @@
         "instance",
         "all_reads"
       ],
+      "consumers": {
+        "payloads": {
+          "tests": 1,
+          "wasm": 1,
+          "arms": 3,
+          "refused": 4,
+          "survivors": 0,
+          "cache": "baeb438cad8413d44eee88803fd28eff50b7fc37cb0d3ea6afb5008ffff529a9",
+          "lean": "built payloads_test (wasm32 freestanding, -O3, 6924 bytes, 972.73 ms, elided=84, emitted=0, LEAN 95/95)"
+        },
+        "planning": {
+          "tests": 3,
+          "wasm": 3,
+          "arms": 3,
+          "refused": 39,
+          "survivors": 1,
+          "cache": "c88f135d92e15638f1edd623e2be4764b51b2cd919d5120efe1f0f338a50f8ff",
+          "lean": "built planning_test (wasm32 freestanding, -O3, 6660 bytes, 1195.56 ms, elided=36, emitted=28, LEAN 40/69)"
+        },
+        "reporting": {
+          "tests": 1,
+          "wasm": 1,
+          "arms": 3,
+          "refused": 36,
+          "survivors": 0,
+          "cache": "a686691872da296126e26f69bfbbd60581f8006723b6f1d90ed1b2adea351faf",
+          "lean": "built reporting_test (wasm32 freestanding, -O3, 3472 bytes, 909.58 ms, elided=8, emitted=8, LEAN 12/20)"
+        },
+        "state": {
+          "tests": 5,
+          "wasm": 5,
+          "arms": 3,
+          "refused": 40,
+          "survivors": 0,
+          "cache": "22ed1d3788c7308e30dae2ee0da7510af6f9915725654b3c46dbf4d57c9ae640",
+          "lean": "built state_test (wasm32 freestanding, -O3, 11027 bytes, 1065.98 ms, elided=20, emitted=16, LEAN 24/41)"
+        }
+      },
       "sweep": {
         "results": "360905651840366ddc05d631287f5ccb925ba2b40303b87737817b2e4d7b105e",
         "identity": "67252f026dc49c8bdc1606cf5ba505f9a4a5a38b03e118b04506e49285f75730",
@@ -573,12 +611,12 @@
     "3": {
       "commands": [
         {
-          "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_91a63f10be1e27d9 $work/witness.rs -Lnative=$work -lstatic=joined -o $CARGO_TARGET_DIR/rc-ffi/librc_ffi_91a63f10be1e27d9.rlib",
+          "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_f609663caf2c2897 $work/witness.rs -Lnative=$work -lstatic=joined -o $CARGO_TARGET_DIR/rc-ffi/librc_ffi_f609663caf2c2897.rlib",
           "exit": 0,
           "log": null
         },
         {
-          "command": "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/rc-ffi/librc_ffi_91a63f10be1e27d9.rlib $work/constant.rs -o $work/constant",
+          "command": "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/rc-ffi/librc_ffi_f609663caf2c2897.rlib $work/constant.rs -o $work/constant",
           "exit": 0,
           "log": null
         },
@@ -603,199 +641,1259 @@
           "log": "scenario.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --test-threads=1 --show-output hostless:: arena:: defects:: passes:: producer_time:: draw_builder_example",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --test-threads=1 --show-output hostless:: arena:: defects:: passes:: producer_time:: draw_builder_example mips:: lazy_pipelines:: scopes3:: schedule2::an_empty_colour_reopen frame_buffers::reports_and_ frame_buffers::synthetic frame_buffers::scheduled_ranges schedule2::retiring_a",
           "exit": 101,
           "log": "trace.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
-          "exit": 101,
-          "log": "skip-rc_draw_new.log"
-        },
-        {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
-          "exit": 101,
-          "log": "skip-rc_draw_words.log"
-        },
-        {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
-          "exit": 101,
-          "log": "skip-rc_depth_ops.log"
-        },
-        {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
           "exit": 101,
           "log": "skip-rc_depth_live.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact frame_buffers::scheduled_ranges_follow_resize_and_retry",
           "exit": 101,
-          "log": "skip-rc_plan_emits.log"
+          "log": "skip-rc_depth_ops.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::a_steady_frame_does_not_reallocate_its_arena",
           "exit": 101,
-          "log": "skip-rc_plan_read.log"
+          "log": "skip-rc_draw_new.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::a_steady_frame_does_not_reallocate_its_arena",
           "exit": 101,
-          "log": "skip-rc_frame_copy.log"
+          "log": "skip-rc_draw_words.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::a_steady_frame_does_not_reallocate_its_arena",
           "exit": 101,
-          "log": "skip-rc_frame_msaa.log"
+          "log": "skip-rc_frame_actions.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
-          "exit": 101,
-          "log": "skip-rc_frame_no_depth.log"
-        },
-        {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
-          "exit": 101,
-          "log": "skip-rc_frame_stamp.log"
-        },
-        {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact defects::a_view_that_was_never_drawn_wants_a_frame_whatever_another_shows",
-          "exit": 101,
-          "log": "skip-rc_frame_wants.log"
-        },
-        {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact passes::attachments::a_pixel_grid_the_view_cannot_fit_is_refused_and_keeps_the_working_grid",
-          "exit": 101,
-          "log": "skip-rc_virtual_rect.log"
-        },
-        {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact producer_time::seeded_early_producer_deadline_is_refused",
-          "exit": 101,
-          "log": "skip-rc_report_tick.log"
-        },
-        {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact passes::a_strip_of_two_bones_is_drawn_between_its_last_two_ticks",
-          "exit": 101,
-          "log": "skip-rc_report_bone.log"
-        },
-        {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
-          "exit": 101,
-          "log": "skip-rc_report_visit.log"
-        },
-        {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact defects::nothing_accumulates_across_a_thousand_targets_made_and_retired",
-          "exit": 101,
-          "log": "skip-rc_retire_action.log"
-        },
-        {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
-          "exit": 101,
-          "log": "skip-rc_placed_new.log"
-        },
-        {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
-          "exit": 101,
-          "log": "skip-rc_placed_layer.log"
-        },
-        {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
-          "exit": 101,
-          "log": "skip-rc_placed_tint.log"
-        },
-        {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
-          "exit": 101,
-          "log": "skip-rc_plan_target.log"
-        },
-        {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
-          "exit": 101,
-          "log": "skip-rc_plan_clear.log"
-        },
-        {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
-          "exit": 101,
-          "log": "skip-rc_plan_step.log"
-        },
-        {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
-          "exit": 101,
-          "log": "skip-rc_plan_pipeline.log"
-        },
-        {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
-          "exit": 101,
-          "log": "skip-rc_plan_sample.log"
-        },
-        {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
-          "exit": 101,
-          "log": "skip-rc_plan_colours.log"
-        },
-        {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
-          "exit": 101,
-          "log": "skip-rc_report_schedule.log"
-        },
-        {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
-          "exit": 101,
-          "log": "skip-rc_renderer_report.log"
-        },
-        {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
-          "exit": 101,
-          "log": "skip-rc_report_next.log"
-        },
-        {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact defects::nothing_accumulates_across_a_thousand_targets_made_and_retired",
-          "exit": 101,
-          "log": "skip-rc_retire_stamp.log"
-        },
-        {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::a_steady_frame_does_not_reallocate_its_arena",
           "exit": 101,
           "log": "skip-rc_frame_admit.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact frame_buffers::scheduled_ranges_follow_resize_and_retry",
           "exit": 101,
-          "log": "skip-rc_frame_phase.log"
+          "log": "skip-rc_frame_batch.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
-          "exit": 101,
-          "log": "skip-rc_renderer_frame.log"
-        },
-        {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
-          "exit": 101,
-          "log": "skip-rc_renderer_frame_scheduled.log"
-        },
-        {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
-          "exit": 101,
-          "log": "skip-rc_frame_dimensions.log"
-        },
-        {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact frame_buffers::scheduled_ranges_follow_resize_and_retry",
           "exit": 101,
           "log": "skip-rc_frame_blend.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 101,
+          "log": "skip-rc_frame_copy.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 101,
+          "log": "skip-rc_frame_dimensions.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::a_view_that_is_forgotten_frees_its_records_its_payloads_and_its_pose_slots",
+          "exit": 101,
+          "log": "skip-rc_frame_forget.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact scopes3::a_view_settled_before_tracking_begins_wakes_only_for_geometry_it_drew",
           "exit": 101,
           "log": "skip-rc_frame_geometry.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 101,
+          "log": "skip-rc_frame_globals.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 101,
+          "log": "skip-rc_frame_inputs.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+          "exit": 101,
+          "log": "skip-rc_frame_install_layers.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+          "exit": 101,
+          "log": "skip-rc_frame_install_post.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 101,
+          "log": "skip-rc_frame_msaa.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 101,
+          "log": "skip-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+          "exit": 101,
+          "log": "skip-rc_frame_payload.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 101,
+          "log": "skip-rc_frame_phase.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact schedule2::an_empty_colour_reopen_keeps_the_camera_sampling_its_pixels",
+          "exit": 101,
+          "log": "skip-rc_frame_plan_draws.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 101,
+          "log": "skip-rc_frame_prepare.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 101,
+          "log": "skip-rc_frame_publish.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+          "exit": 101,
+          "log": "skip-rc_frame_report_open.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 101,
+          "log": "skip-rc_frame_reserve.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 101,
+          "log": "skip-rc_frame_stamp.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 101,
+          "log": "skip-rc_frame_take.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::a_steady_frame_does_not_reallocate_its_arena",
           "exit": 101,
           "log": "skip-rc_frame_upload.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::a_steady_frame_does_not_reallocate_its_arena",
           "exit": 101,
-          "log": "skip-rc_frame_globals.log"
+          "log": "skip-rc_frame_visible.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::a_view_that_was_never_drawn_wants_a_frame_whatever_another_shows",
+          "exit": 101,
+          "log": "skip-rc_frame_wants.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+          "exit": 101,
+          "log": "skip-rc_placed_layer.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact hostless::a_camera_is_drawn_between_its_last_two_ticks_through_a_perspective_lens",
+          "exit": 101,
+          "log": "skip-rc_placed_new.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+          "exit": 101,
+          "log": "skip-rc_placed_tint.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact frame_buffers::scheduled_ranges_follow_resize_and_retry",
+          "exit": 101,
+          "log": "skip-rc_plan_clear.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact frame_buffers::scheduled_ranges_follow_resize_and_retry",
+          "exit": 101,
+          "log": "skip-rc_plan_colours.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact scopes3::a_view_settled_before_tracking_begins_wakes_only_for_geometry_it_drew",
+          "exit": 101,
+          "log": "skip-rc_plan_emits.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 101,
+          "log": "skip-rc_plan_pipeline.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+          "exit": 101,
+          "log": "skip-rc_plan_read.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+          "exit": 101,
+          "log": "skip-rc_plan_sample.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 101,
+          "log": "skip-rc_plan_step.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact frame_buffers::scheduled_ranges_follow_resize_and_retry",
+          "exit": 101,
+          "log": "skip-rc_plan_target.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 101,
+          "log": "skip-rc_renderer_frame.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact frame_buffers::scheduled_ranges_follow_resize_and_retry",
+          "exit": 101,
+          "log": "skip-rc_renderer_frame_scheduled.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact frame_buffers::reports_and_submissions_follow_each_view_without_a_tick",
+          "exit": 101,
+          "log": "skip-rc_renderer_report.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact passes::a_strip_that_is_removed_frees_its_bones_for_the_next",
+          "exit": 101,
+          "log": "skip-rc_report_bone.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+          "exit": 101,
+          "log": "skip-rc_report_next.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+          "exit": 101,
+          "log": "skip-rc_report_schedule.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact producer_time::seeded_early_producer_deadline_is_refused",
+          "exit": 101,
+          "log": "skip-rc_report_tick.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+          "exit": 101,
+          "log": "skip-rc_report_visit.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact schedule2::retiring_a_multisampled_view_releases_its_colour_and_depth_beside_a_single_sampled_one",
+          "exit": 101,
+          "log": "skip-rc_retire_action.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::nothing_accumulates_across_a_thousand_targets_made_and_retired",
+          "exit": 101,
+          "log": "skip-rc_retire_stamp.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact passes::attachments::a_pixel_grid_the_view_cannot_fit_is_refused_and_keeps_the_working_grid",
+          "exit": 101,
+          "log": "skip-rc_virtual_rect.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+          "exit": 101,
+          "log": "change-rc_depth_live.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact frame_buffers::scheduled_ranges_follow_resize_and_retry",
+          "exit": 0,
+          "log": "change-rc_depth_ops.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+          "exit": 0,
+          "log": "change-rc_depth_ops.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact passes::attachments::a_pixel_grid_the_view_cannot_fit_is_refused_and_keeps_the_working_grid",
+          "exit": 0,
+          "log": "change-rc_depth_ops.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact passes::attachments::lit_scene_keeps_its_samples_when_nothing_draws_in_the_encoded_pass",
+          "exit": 101,
+          "log": "change-rc_depth_ops.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 101,
+          "log": "change-rc_draw_new.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 101,
+          "log": "change-rc_draw_words.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 101,
+          "log": "change-rc_frame_actions.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 101,
+          "log": "change-rc_frame_admit.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact frame_buffers::scheduled_ranges_follow_resize_and_retry",
+          "exit": 101,
+          "log": "change-rc_frame_batch.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact frame_buffers::scheduled_ranges_follow_resize_and_retry",
+          "exit": 101,
+          "log": "change-rc_frame_blend.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 101,
+          "log": "change-rc_frame_copy.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 101,
+          "log": "change-rc_frame_dimensions.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::a_view_that_is_forgotten_frees_its_records_its_payloads_and_its_pose_slots",
+          "exit": 101,
+          "log": "change-rc_frame_forget.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact scopes3::a_view_settled_before_tracking_begins_wakes_only_for_geometry_it_drew",
+          "exit": 101,
+          "log": "change-rc_frame_geometry.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 101,
+          "log": "change-rc_frame_globals.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 101,
+          "log": "change-rc_frame_inputs.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+          "exit": 101,
+          "log": "change-rc_frame_install_layers.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+          "exit": 101,
+          "log": "change-rc_frame_install_post.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 101,
+          "log": "change-rc_frame_msaa.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 0,
+          "log": "change-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::seeded_an_unreserved_arena_is_refused",
+          "exit": 0,
+          "log": "change-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::seeded_one_reservation_for_every_view_is_refused",
+          "exit": 0,
+          "log": "change-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+          "exit": 0,
+          "log": "change-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::a_view_that_was_never_drawn_wants_a_frame_whatever_another_shows",
+          "exit": 0,
+          "log": "change-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::an_advance_of_no_ticks_changes_nothing_and_uploads_nothing",
+          "exit": 0,
+          "log": "change-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::an_unchanged_overlay_uploads_nothing_and_ten_changed_looks_cost_ten_at_two_sizes",
+          "exit": 0,
+          "log": "change-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::nothing_accumulates_across_a_thousand_targets_made_and_retired",
+          "exit": 0,
+          "log": "change-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::one_advance_and_a_frame_of_each_view_draw_two_moving_cameras",
+          "exit": 0,
+          "log": "change-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::one_change_to_the_draw_order_uploads_at_most_its_chunks_at_two_sizes",
+          "exit": 0,
+          "log": "change-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::seeded_a_removed_pose_that_stays_in_its_slot_is_refused",
+          "exit": 0,
+          "log": "change-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::seeded_a_retired_target_that_keeps_its_view_is_refused",
+          "exit": 0,
+          "log": "change-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::seeded_an_advance_that_runs_each_view_once_is_refused",
+          "exit": 0,
+          "log": "change-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::seeded_an_order_rewritten_from_the_changed_place_to_its_end_is_refused",
+          "exit": 0,
+          "log": "change-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::seeded_an_overlay_read_whole_at_every_sync_is_refused",
+          "exit": 0,
+          "log": "change-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::seeded_generations_that_turn_at_every_present_are_refused",
+          "exit": 0,
+          "log": "change-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::seeded_views_taken_for_one_view_are_refused",
+          "exit": 0,
+          "log": "change-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::seeded_whole_frame_uploads_are_refused",
+          "exit": 0,
+          "log": "change-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact frame_buffers::reports_and_submissions_follow_each_view_without_a_tick",
+          "exit": 0,
+          "log": "change-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact frame_buffers::scheduled_ranges_follow_resize_and_retry",
+          "exit": 0,
+          "log": "change-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact frame_buffers::synthetic_frame_contract",
+          "exit": 0,
+          "log": "change-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact hostless::a_camera_is_drawn_between_its_last_two_ticks_through_a_perspective_lens",
+          "exit": 0,
+          "log": "change-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact hostless::a_look_instance_is_reported_and_gone_the_tick_it_is_not_declared",
+          "exit": 0,
+          "log": "change-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact hostless::a_sync_uploads_what_moved_and_a_world_at_rest_uploads_nothing_at_two_sizes",
+          "exit": 0,
+          "log": "change-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact hostless::seeded_a_frame_that_holds_an_address_is_refused",
+          "exit": 0,
+          "log": "change-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact hostless::seeded_a_sync_that_uploads_the_pose_buffer_whole_is_refused",
+          "exit": 0,
+          "log": "change-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact hostless::seeded_an_instance_that_takes_an_entitys_slot_is_refused",
+          "exit": 0,
+          "log": "change-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact hostless::seeded_an_overlay_that_reaches_the_other_view_is_refused",
+          "exit": 0,
+          "log": "change-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact hostless::two_runs_of_one_script_encode_the_same_frames_and_the_last_is_pinned",
+          "exit": 0,
+          "log": "change-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact hostless::two_views_draw_one_world_from_their_own_cameras_with_their_own_overlays",
+          "exit": 0,
+          "log": "change-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact lazy_pipelines::a_drawn_lazy_pipeline_is_found_in_one_lookup_beside_unused_ones",
+          "exit": 0,
+          "log": "change-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact lazy_pipelines::hints_are_ordered_and_leave_unused_handles_pending",
+          "exit": 0,
+          "log": "change-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact lazy_pipelines::seeded_a_scan_of_waiting_lazy_pipelines_is_refused",
+          "exit": 0,
+          "log": "change-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact mips::drift_atlas_still_uses_one_plain_texture_write",
+          "exit": 0,
+          "log": "change-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact mips::narrow_partial_chains_upload_each_row_once_and_leave_the_layer_queue_empty",
+          "exit": 0,
+          "log": "change-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact mips::plain_textures_do_not_displace_a_mip_chain_or_streamed_layers",
+          "exit": 0,
+          "log": "change-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+          "exit": 0,
+          "log": "change-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact passes::attachments::a_pixel_grid_the_view_cannot_fit_is_refused_and_keeps_the_working_grid",
+          "exit": 0,
+          "log": "change-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact passes::attachments::a_rebuild_to_an_earlier_generation_cannot_retarget_a_held_one",
+          "exit": 0,
+          "log": "change-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact passes::attachments::lit_scene_keeps_its_samples_when_nothing_draws_in_the_encoded_pass",
+          "exit": 0,
+          "log": "change-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact passes::attachments::pixel_clear_depth_passes_raster_like_the_pass_that_loads_their_depth",
+          "exit": 0,
+          "log": "change-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact passes::attachments::pixel_clear_prepasses_split_by_a_rewritten_read_keep_the_scene_depth",
+          "exit": 0,
+          "log": "change-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact passes::attachments::seeded_rescan_of_the_encoded_pass_is_refused",
+          "exit": 0,
+          "log": "change-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact passes::attachments::seeded_retarget_in_place_is_refused",
+          "exit": 0,
+          "log": "change-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact passes::attachments::warm_frames_ask_no_pipeline_whether_it_draws_in_the_encoded_pass",
+          "exit": 0,
+          "log": "change-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact passes::pixel_clear_caches_separate_pipelines_for_passes_with_and_without_depth",
+          "exit": 0,
+          "log": "change-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact passes::pixel_clear_multisampled_color_only_pass_allocates_no_depth",
+          "exit": 101,
+          "log": "change-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+          "exit": 101,
+          "log": "change-rc_frame_payload.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 101,
+          "log": "change-rc_frame_phase.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact schedule2::an_empty_colour_reopen_keeps_the_camera_sampling_its_pixels",
+          "exit": 101,
+          "log": "change-rc_frame_plan_draws.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 0,
+          "log": "change-rc_frame_prepare.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::seeded_an_unreserved_arena_is_refused",
+          "exit": 0,
+          "log": "change-rc_frame_prepare.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::seeded_one_reservation_for_every_view_is_refused",
+          "exit": 0,
+          "log": "change-rc_frame_prepare.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+          "exit": 0,
+          "log": "change-rc_frame_prepare.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::a_view_that_was_never_drawn_wants_a_frame_whatever_another_shows",
+          "exit": 0,
+          "log": "change-rc_frame_prepare.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::an_advance_of_no_ticks_changes_nothing_and_uploads_nothing",
+          "exit": 0,
+          "log": "change-rc_frame_prepare.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::an_unchanged_overlay_uploads_nothing_and_ten_changed_looks_cost_ten_at_two_sizes",
+          "exit": 0,
+          "log": "change-rc_frame_prepare.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::nothing_accumulates_across_a_thousand_targets_made_and_retired",
+          "exit": 0,
+          "log": "change-rc_frame_prepare.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::one_advance_and_a_frame_of_each_view_draw_two_moving_cameras",
+          "exit": 0,
+          "log": "change-rc_frame_prepare.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::one_change_to_the_draw_order_uploads_at_most_its_chunks_at_two_sizes",
+          "exit": 0,
+          "log": "change-rc_frame_prepare.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::seeded_a_removed_pose_that_stays_in_its_slot_is_refused",
+          "exit": 0,
+          "log": "change-rc_frame_prepare.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::seeded_a_retired_target_that_keeps_its_view_is_refused",
+          "exit": 0,
+          "log": "change-rc_frame_prepare.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::seeded_an_advance_that_runs_each_view_once_is_refused",
+          "exit": 0,
+          "log": "change-rc_frame_prepare.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::seeded_an_order_rewritten_from_the_changed_place_to_its_end_is_refused",
+          "exit": 0,
+          "log": "change-rc_frame_prepare.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::seeded_an_overlay_read_whole_at_every_sync_is_refused",
+          "exit": 0,
+          "log": "change-rc_frame_prepare.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::seeded_generations_that_turn_at_every_present_are_refused",
+          "exit": 0,
+          "log": "change-rc_frame_prepare.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::seeded_views_taken_for_one_view_are_refused",
+          "exit": 0,
+          "log": "change-rc_frame_prepare.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::seeded_whole_frame_uploads_are_refused",
+          "exit": 0,
+          "log": "change-rc_frame_prepare.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact frame_buffers::reports_and_submissions_follow_each_view_without_a_tick",
+          "exit": 0,
+          "log": "change-rc_frame_prepare.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact frame_buffers::scheduled_ranges_follow_resize_and_retry",
+          "exit": 0,
+          "log": "change-rc_frame_prepare.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact hostless::a_camera_is_drawn_between_its_last_two_ticks_through_a_perspective_lens",
+          "exit": 0,
+          "log": "change-rc_frame_prepare.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact hostless::a_look_instance_is_reported_and_gone_the_tick_it_is_not_declared",
+          "exit": 0,
+          "log": "change-rc_frame_prepare.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact hostless::a_sync_uploads_what_moved_and_a_world_at_rest_uploads_nothing_at_two_sizes",
+          "exit": 0,
+          "log": "change-rc_frame_prepare.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact hostless::seeded_a_frame_that_holds_an_address_is_refused",
+          "exit": 0,
+          "log": "change-rc_frame_prepare.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact hostless::seeded_a_sync_that_uploads_the_pose_buffer_whole_is_refused",
+          "exit": 0,
+          "log": "change-rc_frame_prepare.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact hostless::seeded_an_instance_that_takes_an_entitys_slot_is_refused",
+          "exit": 0,
+          "log": "change-rc_frame_prepare.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact hostless::seeded_an_overlay_that_reaches_the_other_view_is_refused",
+          "exit": 0,
+          "log": "change-rc_frame_prepare.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact hostless::two_runs_of_one_script_encode_the_same_frames_and_the_last_is_pinned",
+          "exit": 0,
+          "log": "change-rc_frame_prepare.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact hostless::two_views_draw_one_world_from_their_own_cameras_with_their_own_overlays",
+          "exit": 0,
+          "log": "change-rc_frame_prepare.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact lazy_pipelines::a_drawn_lazy_pipeline_is_found_in_one_lookup_beside_unused_ones",
+          "exit": 101,
+          "log": "change-rc_frame_prepare.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 101,
+          "log": "change-rc_frame_publish.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+          "exit": 101,
+          "log": "change-rc_frame_report_open.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 101,
+          "log": "change-rc_frame_reserve.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 0,
+          "log": "change-rc_frame_stamp.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::seeded_an_unreserved_arena_is_refused",
+          "exit": 0,
+          "log": "change-rc_frame_stamp.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::seeded_one_reservation_for_every_view_is_refused",
+          "exit": 0,
+          "log": "change-rc_frame_stamp.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+          "exit": 0,
+          "log": "change-rc_frame_stamp.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::a_view_that_was_never_drawn_wants_a_frame_whatever_another_shows",
+          "exit": 101,
+          "log": "change-rc_frame_stamp.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 101,
+          "log": "change-rc_frame_take.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 0,
+          "log": "change-rc_frame_upload.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::seeded_an_unreserved_arena_is_refused",
+          "exit": 0,
+          "log": "change-rc_frame_upload.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::seeded_one_reservation_for_every_view_is_refused",
+          "exit": 0,
+          "log": "change-rc_frame_upload.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+          "exit": 101,
+          "log": "change-rc_frame_upload.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 101,
+          "log": "change-rc_frame_visible.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::a_view_that_was_never_drawn_wants_a_frame_whatever_another_shows",
+          "exit": 101,
+          "log": "change-rc_frame_wants.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+          "exit": 101,
+          "log": "change-rc_placed_layer.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact hostless::a_camera_is_drawn_between_its_last_two_ticks_through_a_perspective_lens",
+          "exit": 101,
+          "log": "change-rc_placed_new.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+          "exit": 101,
+          "log": "change-rc_placed_tint.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact frame_buffers::scheduled_ranges_follow_resize_and_retry",
+          "exit": 101,
+          "log": "change-rc_plan_clear.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact frame_buffers::scheduled_ranges_follow_resize_and_retry",
+          "exit": 101,
+          "log": "change-rc_plan_colours.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact scopes3::a_view_settled_before_tracking_begins_wakes_only_for_geometry_it_drew",
+          "exit": 101,
+          "log": "change-rc_plan_emits.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 101,
+          "log": "change-rc_plan_pipeline.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+          "exit": 101,
+          "log": "change-rc_plan_read.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+          "exit": 101,
+          "log": "change-rc_plan_sample.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 0,
+          "log": "change-rc_plan_step.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::seeded_an_unreserved_arena_is_refused",
+          "exit": 0,
+          "log": "change-rc_plan_step.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::seeded_one_reservation_for_every_view_is_refused",
+          "exit": 0,
+          "log": "change-rc_plan_step.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+          "exit": 0,
+          "log": "change-rc_plan_step.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::a_view_that_was_never_drawn_wants_a_frame_whatever_another_shows",
+          "exit": 0,
+          "log": "change-rc_plan_step.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::an_advance_of_no_ticks_changes_nothing_and_uploads_nothing",
+          "exit": 0,
+          "log": "change-rc_plan_step.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::an_unchanged_overlay_uploads_nothing_and_ten_changed_looks_cost_ten_at_two_sizes",
+          "exit": 0,
+          "log": "change-rc_plan_step.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::nothing_accumulates_across_a_thousand_targets_made_and_retired",
+          "exit": 0,
+          "log": "change-rc_plan_step.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::one_advance_and_a_frame_of_each_view_draw_two_moving_cameras",
+          "exit": 0,
+          "log": "change-rc_plan_step.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::one_change_to_the_draw_order_uploads_at_most_its_chunks_at_two_sizes",
+          "exit": 0,
+          "log": "change-rc_plan_step.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::seeded_a_removed_pose_that_stays_in_its_slot_is_refused",
+          "exit": 0,
+          "log": "change-rc_plan_step.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::seeded_a_retired_target_that_keeps_its_view_is_refused",
+          "exit": 0,
+          "log": "change-rc_plan_step.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::seeded_an_advance_that_runs_each_view_once_is_refused",
+          "exit": 0,
+          "log": "change-rc_plan_step.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::seeded_an_order_rewritten_from_the_changed_place_to_its_end_is_refused",
+          "exit": 0,
+          "log": "change-rc_plan_step.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::seeded_an_overlay_read_whole_at_every_sync_is_refused",
+          "exit": 0,
+          "log": "change-rc_plan_step.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::seeded_generations_that_turn_at_every_present_are_refused",
+          "exit": 0,
+          "log": "change-rc_plan_step.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::seeded_views_taken_for_one_view_are_refused",
+          "exit": 0,
+          "log": "change-rc_plan_step.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::seeded_whole_frame_uploads_are_refused",
+          "exit": 0,
+          "log": "change-rc_plan_step.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact frame_buffers::reports_and_submissions_follow_each_view_without_a_tick",
+          "exit": 0,
+          "log": "change-rc_plan_step.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact frame_buffers::scheduled_ranges_follow_resize_and_retry",
+          "exit": 0,
+          "log": "change-rc_plan_step.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact hostless::a_camera_is_drawn_between_its_last_two_ticks_through_a_perspective_lens",
+          "exit": 0,
+          "log": "change-rc_plan_step.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact hostless::a_look_instance_is_reported_and_gone_the_tick_it_is_not_declared",
+          "exit": 0,
+          "log": "change-rc_plan_step.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact hostless::a_sync_uploads_what_moved_and_a_world_at_rest_uploads_nothing_at_two_sizes",
+          "exit": 0,
+          "log": "change-rc_plan_step.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact hostless::seeded_a_frame_that_holds_an_address_is_refused",
+          "exit": 0,
+          "log": "change-rc_plan_step.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact hostless::seeded_a_sync_that_uploads_the_pose_buffer_whole_is_refused",
+          "exit": 0,
+          "log": "change-rc_plan_step.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact hostless::seeded_an_instance_that_takes_an_entitys_slot_is_refused",
+          "exit": 0,
+          "log": "change-rc_plan_step.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact hostless::seeded_an_overlay_that_reaches_the_other_view_is_refused",
+          "exit": 0,
+          "log": "change-rc_plan_step.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact hostless::two_runs_of_one_script_encode_the_same_frames_and_the_last_is_pinned",
+          "exit": 0,
+          "log": "change-rc_plan_step.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact hostless::two_views_draw_one_world_from_their_own_cameras_with_their_own_overlays",
+          "exit": 0,
+          "log": "change-rc_plan_step.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact lazy_pipelines::a_drawn_lazy_pipeline_is_found_in_one_lookup_beside_unused_ones",
+          "exit": 0,
+          "log": "change-rc_plan_step.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact lazy_pipelines::hints_are_ordered_and_leave_unused_handles_pending",
+          "exit": 0,
+          "log": "change-rc_plan_step.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact lazy_pipelines::seeded_a_scan_of_waiting_lazy_pipelines_is_refused",
+          "exit": 0,
+          "log": "change-rc_plan_step.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+          "exit": 0,
+          "log": "change-rc_plan_step.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact passes::attachments::a_pixel_grid_the_view_cannot_fit_is_refused_and_keeps_the_working_grid",
+          "exit": 0,
+          "log": "change-rc_plan_step.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact passes::attachments::a_rebuild_to_an_earlier_generation_cannot_retarget_a_held_one",
+          "exit": 0,
+          "log": "change-rc_plan_step.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact passes::attachments::lit_scene_keeps_its_samples_when_nothing_draws_in_the_encoded_pass",
+          "exit": 0,
+          "log": "change-rc_plan_step.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact passes::attachments::pixel_clear_depth_passes_raster_like_the_pass_that_loads_their_depth",
+          "exit": 101,
+          "log": "change-rc_plan_step.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact frame_buffers::scheduled_ranges_follow_resize_and_retry",
+          "exit": 0,
+          "log": "change-rc_plan_target.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+          "exit": 101,
+          "log": "change-rc_plan_target.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 101,
+          "log": "change-rc_renderer_frame.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact frame_buffers::scheduled_ranges_follow_resize_and_retry",
+          "exit": 0,
+          "log": "change-rc_renderer_frame_scheduled.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+          "exit": 0,
+          "log": "change-rc_renderer_frame_scheduled.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact passes::attachments::a_pixel_grid_the_view_cannot_fit_is_refused_and_keeps_the_working_grid",
+          "exit": 0,
+          "log": "change-rc_renderer_frame_scheduled.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact passes::attachments::lit_scene_keeps_its_samples_when_nothing_draws_in_the_encoded_pass",
+          "exit": 0,
+          "log": "change-rc_renderer_frame_scheduled.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact passes::attachments::pixel_clear_depth_passes_raster_like_the_pass_that_loads_their_depth",
+          "exit": 0,
+          "log": "change-rc_renderer_frame_scheduled.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact passes::attachments::pixel_clear_prepasses_split_by_a_rewritten_read_keep_the_scene_depth",
+          "exit": 0,
+          "log": "change-rc_renderer_frame_scheduled.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact passes::attachments::seeded_rescan_of_the_encoded_pass_is_refused",
+          "exit": 0,
+          "log": "change-rc_renderer_frame_scheduled.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact passes::attachments::warm_frames_ask_no_pipeline_whether_it_draws_in_the_encoded_pass",
+          "exit": 0,
+          "log": "change-rc_renderer_frame_scheduled.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact passes::pixel_clear_caches_separate_pipelines_for_passes_with_and_without_depth",
+          "exit": 0,
+          "log": "change-rc_renderer_frame_scheduled.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact passes::pixel_clear_multisampled_color_only_pass_allocates_no_depth",
+          "exit": 0,
+          "log": "change-rc_renderer_frame_scheduled.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact passes::pixel_clear_refuses_pipeline_format_before_preparing_uploads",
+          "exit": 101,
+          "log": "change-rc_renderer_frame_scheduled.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact frame_buffers::reports_and_submissions_follow_each_view_without_a_tick",
+          "exit": 101,
+          "log": "change-rc_renderer_report.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact passes::a_strip_that_is_removed_frees_its_bones_for_the_next",
+          "exit": 101,
+          "log": "change-rc_report_bone.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+          "exit": 101,
+          "log": "change-rc_report_next.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+          "exit": 0,
+          "log": "change-rc_report_schedule.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::a_restored_simulation_its_host_presented_advances",
+          "exit": 0,
+          "log": "change-rc_report_schedule.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::a_view_that_is_forgotten_frees_its_records_its_payloads_and_its_pose_slots",
+          "exit": 0,
+          "log": "change-rc_report_schedule.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::an_advance_of_no_ticks_changes_nothing_and_uploads_nothing",
+          "exit": 0,
+          "log": "change-rc_report_schedule.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::an_unchanged_overlay_uploads_nothing_and_ten_changed_looks_cost_ten_at_two_sizes",
+          "exit": 0,
+          "log": "change-rc_report_schedule.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::one_advance_and_a_frame_of_each_view_draw_two_moving_cameras",
+          "exit": 0,
+          "log": "change-rc_report_schedule.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::one_change_to_the_draw_order_uploads_at_most_its_chunks_at_two_sizes",
+          "exit": 0,
+          "log": "change-rc_report_schedule.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::seeded_a_forgotten_view_that_keeps_its_records_is_refused",
+          "exit": 0,
+          "log": "change-rc_report_schedule.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::seeded_a_removed_pose_that_stays_in_its_slot_is_refused",
+          "exit": 0,
+          "log": "change-rc_report_schedule.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::seeded_an_advance_that_runs_each_view_once_is_refused",
+          "exit": 0,
+          "log": "change-rc_report_schedule.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::seeded_an_advance_that_steps_a_restored_simulation_unread_is_refused",
+          "exit": 0,
+          "log": "change-rc_report_schedule.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::seeded_an_overlay_read_whole_at_every_sync_is_refused",
+          "exit": 0,
+          "log": "change-rc_report_schedule.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::seeded_generations_that_turn_at_every_present_are_refused",
+          "exit": 0,
+          "log": "change-rc_report_schedule.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::the_first_tick_after_a_restore_is_drawn_between_the_restored_pose_and_the_next",
+          "exit": 0,
+          "log": "change-rc_report_schedule.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact frame_buffers::reports_and_submissions_follow_each_view_without_a_tick",
+          "exit": 101,
+          "log": "change-rc_report_schedule.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact producer_time::seeded_early_producer_deadline_is_refused",
+          "exit": 101,
+          "log": "change-rc_report_tick.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+          "exit": 101,
+          "log": "change-rc_report_visit.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact schedule2::retiring_a_multisampled_view_releases_its_colour_and_depth_beside_a_single_sampled_one",
+          "exit": 101,
+          "log": "change-rc_retire_action.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact defects::nothing_accumulates_across_a_thousand_targets_made_and_retired",
+          "exit": 101,
+          "log": "change-rc_retire_stamp.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/49fd5544844ecc5c/out/suite-49fd5544844ecc5c --exact passes::attachments::a_pixel_grid_the_view_cannot_fit_is_refused_and_keeps_the_working_grid",
+          "exit": 101,
+          "log": "change-rc_virtual_rect.log"
         },
         {
           "command": "cargo test --offline --locked --release -p exact-game-render-core --test measure -- --ignored --show-output --test-threads=1",
@@ -803,8 +1901,8 @@
           "log": "measure.log"
         }
       ],
-      "source_sha256": "ca69e058458ef38afaac2942194d439c7c2a0885b93b0b008727a7244280050b",
-      "archive_sha256": "3f148f50915a01dc2de4dac0871cbe464e384c3b6e247b810b88afe7cc08cd24",
+      "source_sha256": "8259c54193fcc2ace6bbb0071501ed76d67609957f9b1ca3250aef6aa2def404",
+      "archive_sha256": "e716d4aedb439824fedb6220004f70760ce54845ced2ebd7b9833e41615d47dd",
       "packages": {
         "exact_game_2d": {
           "programs": 31,
@@ -882,23 +1980,60 @@
       ],
       "lean": {
         "native64": {
-          "verified_fns": 398,
-          "lean_approved_sites": 2292,
-          "lean_total_sites": 3072,
-          "residual_sites": 780
+          "verified_fns": 403,
+          "lean_approved_sites": 2358,
+          "lean_total_sites": 3149,
+          "residual_sites": 791
         },
         "wasm32": {
-          "verified_fns": 398,
-          "lean_approved_sites": 2292,
-          "lean_total_sites": 3072,
-          "residual_sites": 780
+          "verified_fns": 403,
+          "lean_approved_sites": 2358,
+          "lean_total_sites": 3149,
+          "residual_sites": 791
         }
       },
       "contracts": {
-        "archive_sha256": "c3e25d849173de78406e4b3b04e7add2917deceb7f2801fa39383573f013ab28",
-        "source_sha256": "1e3d4e28ee2dabc8841596a7913029be9fa2317dc96a3d8e7e45a92a9f31f448",
-        "build": "built 2 modules (-O3, 2/2 CAS hits, 178.56 ms, elided=2, emitted=12, cache=9259 KiB, LEAN 5/18)",
-        "command": "$LASER build borrowed.lsrk --release --lean --emit-abi abi --static-lib libborrowed.a"
+        "controls": {
+          "rounds": 1000000,
+          "skipped": 14,
+          "replaced": 14,
+          "entries": [
+            "rc_frame_payload",
+            "rc_frame_batch",
+            "rc_frame_inputs",
+            "rc_frame_prepare",
+            "rc_frame_report_open",
+            "rc_frame_reserve",
+            "rc_frame_take",
+            "rc_frame_publish",
+            "rc_frame_visible",
+            "rc_frame_forget",
+            "rc_frame_install_post",
+            "rc_frame_install_layers",
+            "rc_frame_actions",
+            "rc_frame_plan_draws"
+          ]
+        },
+        "archive_sha256": "fdefdeb4d84bbf3e1de3bb2487363f06306ef859e196587655c0611a99b9c80d",
+        "source_sha256": "81501d6cfd2f25433fbe21222551adbbd66aaa99b5a1f16461cee7e11b72f479",
+        "build": "built 7 modules (-O3, 7/7 CAS hits, 175.57 ms, elided=110, emitted=30, cache=14622 KiB, LEAN 126/158)",
+        "command": "$LASER build borrowed.lsrk --release --lean --emit-abi abi --static-lib libborrowed.a",
+        "trace": {
+          "rc_frame_actions": "arena::a_steady_frame_does_not_reallocate_its_arena",
+          "rc_frame_batch": "frame_buffers::scheduled_ranges_follow_resize_and_retry",
+          "rc_frame_forget": "defects::a_view_that_is_forgotten_frees_its_records_its_payloads_and_its_pose_slots",
+          "rc_frame_inputs": "arena::a_steady_frame_does_not_reallocate_its_arena",
+          "rc_frame_install_layers": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+          "rc_frame_install_post": "passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+          "rc_frame_payload": "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+          "rc_frame_plan_draws": "frame_buffers::scheduled_ranges_follow_resize_and_retry",
+          "rc_frame_prepare": "arena::a_steady_frame_does_not_reallocate_its_arena",
+          "rc_frame_publish": "arena::a_steady_frame_does_not_reallocate_its_arena",
+          "rc_frame_report_open": "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+          "rc_frame_reserve": "arena::a_steady_frame_does_not_reallocate_its_arena",
+          "rc_frame_take": "arena::a_steady_frame_does_not_reallocate_its_arena",
+          "rc_frame_visible": "arena::a_steady_frame_does_not_reallocate_its_arena"
+        }
       },
       "stock": {
         "exact_game_2d": {
@@ -975,11 +2110,12 @@
         "shelf_ready::pictures::late_sprite_pixels_keep_the_middle_order_and_nonidentity_pose",
         "soft_dot_and_animated_atlas_cells_match_their_pixels"
       ],
+      "matching_panic_messages": 59,
       "scenario": 68,
       "cases": {
         "arena": [
-          "arena::seeded_an_unreserved_arena_is_refused",
           "arena::a_steady_frame_does_not_reallocate_its_arena",
+          "arena::seeded_an_unreserved_arena_is_refused",
           "arena::seeded_one_reservation_for_every_view_is_refused"
         ],
         "defects": [
@@ -1045,19 +2181,19 @@
           "parented_movers_allocate_nothing_after_warmup",
           "resource_driven_present_allocates_nothing_after_warmup",
           "seeded_allocating_hier_sort_is_refused_by_the_same_acceptance",
-          "seeded_allocating_memo_and_equal_declarations_are_refused",
           "seeded_allocating_pose_sets_are_refused_by_the_moving_acceptance",
-          "seeded_allocating_present_sort_is_refused_by_the_same_acceptance",
+          "seeded_allocating_memo_and_equal_declarations_are_refused",
           "seeded_allocating_renderer_sort_is_refused_by_the_same_acceptance",
           "seeded_allocating_resource_walk_is_refused",
+          "seeded_allocating_present_sort_is_refused_by_the_same_acceptance",
           "seeded_an_identity_made_with_the_world_is_refused",
           "seeded_discarded_gather_scratch_is_refused_during_membership_changes",
-          "tick_and_sync_sorts_allocate_nothing_after_warmup",
-          "y_ordered_sprites_moving_in_y_allocate_nothing_after_warmup"
+          "y_ordered_sprites_moving_in_y_allocate_nothing_after_warmup",
+          "tick_and_sync_sorts_allocate_nothing_after_warmup"
         ],
         "steady_alloc_all": [
-          "all_moving_steady_sync_allocates_nothing_after_warmup",
-          "seeded_allocating_pose_sets_are_refused_in_all_moving_steady_sync"
+          "seeded_allocating_pose_sets_are_refused_in_all_moving_steady_sync",
+          "all_moving_steady_sync_allocates_nothing_after_warmup"
         ],
         "measure": [
           "the_time_of_a_sync_and_of_a_frame_with_every_entity_moving",
@@ -1078,91 +2214,165 @@
         "round2_mesh::seeded_shared_change_that_leaves_views_asleep_is_refused"
       ],
       "refused_bypasses": {
+        "rc_depth_live": "passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+        "rc_depth_ops": "frame_buffers::scheduled_ranges_follow_resize_and_retry",
         "rc_draw_new": "arena::a_steady_frame_does_not_reallocate_its_arena",
         "rc_draw_words": "arena::a_steady_frame_does_not_reallocate_its_arena",
-        "rc_depth_ops": "passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
-        "rc_depth_live": "passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
-        "rc_plan_emits": "arena::a_steady_frame_does_not_reallocate_its_arena",
-        "rc_plan_read": "passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+        "rc_frame_actions": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_frame_admit": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_frame_batch": "frame_buffers::scheduled_ranges_follow_resize_and_retry",
+        "rc_frame_blend": "frame_buffers::scheduled_ranges_follow_resize_and_retry",
         "rc_frame_copy": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_frame_dimensions": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_frame_forget": "defects::a_view_that_is_forgotten_frees_its_records_its_payloads_and_its_pose_slots",
+        "rc_frame_geometry": "scopes3::a_view_settled_before_tracking_begins_wakes_only_for_geometry_it_drew",
+        "rc_frame_globals": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_frame_inputs": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_frame_install_layers": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_frame_install_post": "passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
         "rc_frame_msaa": "arena::a_steady_frame_does_not_reallocate_its_arena",
         "rc_frame_no_depth": "arena::a_steady_frame_does_not_reallocate_its_arena",
-        "rc_frame_stamp": "arena::a_steady_frame_does_not_reallocate_its_arena",
-        "rc_frame_wants": "defects::a_view_that_was_never_drawn_wants_a_frame_whatever_another_shows",
-        "rc_virtual_rect": "passes::attachments::a_pixel_grid_the_view_cannot_fit_is_refused_and_keeps_the_working_grid",
-        "rc_report_tick": "producer_time::seeded_early_producer_deadline_is_refused",
-        "rc_report_bone": "passes::a_strip_of_two_bones_is_drawn_between_its_last_two_ticks",
-        "rc_report_visit": "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
-        "rc_retire_action": "defects::nothing_accumulates_across_a_thousand_targets_made_and_retired",
-        "rc_placed_new": "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
-        "rc_placed_layer": "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
-        "rc_placed_tint": "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
-        "rc_plan_target": "passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
-        "rc_plan_clear": "passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
-        "rc_plan_step": "arena::a_steady_frame_does_not_reallocate_its_arena",
-        "rc_plan_pipeline": "arena::a_steady_frame_does_not_reallocate_its_arena",
-        "rc_plan_sample": "passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
-        "rc_plan_colours": "passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
-        "rc_report_schedule": "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
-        "rc_renderer_report": "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
-        "rc_report_next": "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
-        "rc_retire_stamp": "defects::nothing_accumulates_across_a_thousand_targets_made_and_retired",
-        "rc_frame_admit": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_frame_payload": "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
         "rc_frame_phase": "arena::a_steady_frame_does_not_reallocate_its_arena",
-        "rc_renderer_frame": "arena::a_steady_frame_does_not_reallocate_its_arena",
-        "rc_renderer_frame_scheduled": "passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
-        "rc_frame_dimensions": "arena::a_steady_frame_does_not_reallocate_its_arena",
-        "rc_frame_blend": "arena::a_steady_frame_does_not_reallocate_its_arena",
-        "rc_frame_geometry": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_frame_plan_draws": "schedule2::an_empty_colour_reopen_keeps_the_camera_sampling_its_pixels",
+        "rc_frame_prepare": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_frame_publish": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_frame_report_open": "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+        "rc_frame_reserve": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_frame_stamp": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_frame_take": "arena::a_steady_frame_does_not_reallocate_its_arena",
         "rc_frame_upload": "arena::a_steady_frame_does_not_reallocate_its_arena",
-        "rc_frame_globals": "arena::a_steady_frame_does_not_reallocate_its_arena"
+        "rc_frame_visible": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_frame_wants": "defects::a_view_that_was_never_drawn_wants_a_frame_whatever_another_shows",
+        "rc_placed_layer": "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+        "rc_placed_new": "hostless::a_camera_is_drawn_between_its_last_two_ticks_through_a_perspective_lens",
+        "rc_placed_tint": "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+        "rc_plan_clear": "frame_buffers::scheduled_ranges_follow_resize_and_retry",
+        "rc_plan_colours": "frame_buffers::scheduled_ranges_follow_resize_and_retry",
+        "rc_plan_emits": "scopes3::a_view_settled_before_tracking_begins_wakes_only_for_geometry_it_drew",
+        "rc_plan_pipeline": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_plan_read": "passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+        "rc_plan_sample": "passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+        "rc_plan_step": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_plan_target": "frame_buffers::scheduled_ranges_follow_resize_and_retry",
+        "rc_renderer_frame": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_renderer_frame_scheduled": "frame_buffers::scheduled_ranges_follow_resize_and_retry",
+        "rc_renderer_report": "frame_buffers::reports_and_submissions_follow_each_view_without_a_tick",
+        "rc_report_bone": "passes::a_strip_that_is_removed_frees_its_bones_for_the_next",
+        "rc_report_next": "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+        "rc_report_schedule": "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+        "rc_report_tick": "producer_time::seeded_early_producer_deadline_is_refused",
+        "rc_report_visit": "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+        "rc_retire_action": "schedule2::retiring_a_multisampled_view_releases_its_colour_and_depth_beside_a_single_sampled_one",
+        "rc_retire_stamp": "defects::nothing_accumulates_across_a_thousand_targets_made_and_retired",
+        "rc_virtual_rect": "passes::attachments::a_pixel_grid_the_view_cannot_fit_is_refused_and_keeps_the_working_grid"
       },
+      "unwitnessed_bypasses": [],
+      "pre_device_only": {
+        "bypass": [],
+        "replace": []
+      },
+      "refused_replacements": {
+        "rc_depth_live": "passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+        "rc_depth_ops": "passes::attachments::lit_scene_keeps_its_samples_when_nothing_draws_in_the_encoded_pass",
+        "rc_draw_new": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_draw_words": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_frame_actions": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_frame_admit": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_frame_batch": "frame_buffers::scheduled_ranges_follow_resize_and_retry",
+        "rc_frame_blend": "frame_buffers::scheduled_ranges_follow_resize_and_retry",
+        "rc_frame_copy": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_frame_dimensions": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_frame_forget": "defects::a_view_that_is_forgotten_frees_its_records_its_payloads_and_its_pose_slots",
+        "rc_frame_geometry": "scopes3::a_view_settled_before_tracking_begins_wakes_only_for_geometry_it_drew",
+        "rc_frame_globals": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_frame_inputs": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_frame_install_layers": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_frame_install_post": "passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+        "rc_frame_msaa": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_frame_no_depth": "passes::pixel_clear_multisampled_color_only_pass_allocates_no_depth",
+        "rc_frame_payload": "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+        "rc_frame_phase": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_frame_plan_draws": "schedule2::an_empty_colour_reopen_keeps_the_camera_sampling_its_pixels",
+        "rc_frame_prepare": "lazy_pipelines::a_drawn_lazy_pipeline_is_found_in_one_lookup_beside_unused_ones",
+        "rc_frame_publish": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_frame_report_open": "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+        "rc_frame_reserve": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_frame_stamp": "defects::a_view_that_was_never_drawn_wants_a_frame_whatever_another_shows",
+        "rc_frame_take": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_frame_upload": "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+        "rc_frame_visible": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_frame_wants": "defects::a_view_that_was_never_drawn_wants_a_frame_whatever_another_shows",
+        "rc_placed_layer": "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+        "rc_placed_new": "hostless::a_camera_is_drawn_between_its_last_two_ticks_through_a_perspective_lens",
+        "rc_placed_tint": "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+        "rc_plan_clear": "frame_buffers::scheduled_ranges_follow_resize_and_retry",
+        "rc_plan_colours": "frame_buffers::scheduled_ranges_follow_resize_and_retry",
+        "rc_plan_emits": "scopes3::a_view_settled_before_tracking_begins_wakes_only_for_geometry_it_drew",
+        "rc_plan_pipeline": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_plan_read": "passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+        "rc_plan_sample": "passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+        "rc_plan_step": "passes::attachments::pixel_clear_depth_passes_raster_like_the_pass_that_loads_their_depth",
+        "rc_plan_target": "passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+        "rc_renderer_frame": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_renderer_frame_scheduled": "passes::pixel_clear_refuses_pipeline_format_before_preparing_uploads",
+        "rc_renderer_report": "frame_buffers::reports_and_submissions_follow_each_view_without_a_tick",
+        "rc_report_bone": "passes::a_strip_that_is_removed_frees_its_bones_for_the_next",
+        "rc_report_next": "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+        "rc_report_schedule": "frame_buffers::reports_and_submissions_follow_each_view_without_a_tick",
+        "rc_report_tick": "producer_time::seeded_early_producer_deadline_is_refused",
+        "rc_report_visit": "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+        "rc_retire_action": "schedule2::retiring_a_multisampled_view_releases_its_colour_and_depth_beside_a_single_sampled_one",
+        "rc_retire_stamp": "defects::nothing_accumulates_across_a_thousand_targets_made_and_retired",
+        "rc_virtual_rect": "passes::attachments::a_pixel_grid_the_view_cannot_fit_is_refused_and_keeps_the_working_grid"
+      },
+      "unwitnessed_replacements": [],
       "not_run_messages": {
         "stock": 185,
         "adapter": 185
       },
       "failure_output": [
-        "test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s",
-        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
-        "test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
-        "test result: FAILED. 4 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.37s",
-        "test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
-        "test result: FAILED. 1 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
-        "test result: FAILED. 2 passed; 16 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s",
-        "test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
-        "test result: FAILED. 11 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
-        "test result: FAILED. 9 passed; 7 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
-        "test result: FAILED. 3 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
-        "test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
-        "test result: FAILED. 398 passed; 17 failed; 5 ignored; 0 measured; 0 filtered out; finished in 16.23s"
+        "test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s",
+        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+        "test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+        "test result: FAILED. 4 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.89s",
+        "test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: FAILED. 1 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s",
+        "test result: FAILED. 2 passed; 16 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s",
+        "test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+        "test result: FAILED. 11 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s",
+        "test result: FAILED. 9 passed; 7 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s",
+        "test result: FAILED. 3 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+        "test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s",
+        "test result: FAILED. 398 passed; 17 failed; 5 ignored; 0 measured; 0 filtered out; finished in 39.62s"
       ],
       "readback_credit": false,
       "full_suite_passed": false,
       "measurements": [
         "verdict N=1000 cell=all: sync=no bar",
-        "cell=all, bar sync=Noneus: N = 1000, 1000 moving: sync 22.844\u00b5s (40000 bytes marked, 1000 poses written), frame 5.899\u00b5s; the first frame 418.498\u00b5s (152708 bytes written)",
+        "cell=all, bar sync=Noneus: N = 1000, 1000 moving: sync 21.712\u00b5s (40000 bytes marked, 1000 poses written), frame 5.698\u00b5s; the first frame 457.957\u00b5s (152708 bytes written)",
         "verdict N=64000 cell=all: sync=MISSED",
-        "cell=all, bar sync=Some(1000)us: N = 64000, 64000 moving: sync 1.561314ms (2560000 bytes marked, 64000 poses written), frame 422.955\u00b5s; the first frame 10.460052ms (9728612 bytes written)",
+        "cell=all, bar sync=Some(1000)us: N = 64000, 64000 moving: sync 1.47862ms (2560000 bytes marked, 64000 poses written), frame 304.147\u00b5s; the first frame 10.416961ms (9728612 bytes written)",
         "verdict N=128000 cell=all: sync=MISSED",
-        "cell=all, bar sync=Some(2200)us: N = 128000, 128000 moving: sync 3.220094ms (5120000 bytes marked, 128000 poses written), frame 909.856\u00b5s; the first frame 30.298271ms (19456612 bytes written)",
+        "cell=all, bar sync=Some(2200)us: N = 128000, 128000 moving: sync 6.053519ms (5120000 bytes marked, 128000 poses written), frame 701.773\u00b5s; the first frame 73.201947ms (19456612 bytes written)",
         "verdict N=1000 cell=all/y-x: sync=no bar",
-        "cell=all/y-x, bar sync=Noneus: N = 1000, 1000 moving: sync 63.996\u00b5s (40000 bytes marked, 1000 poses written), frame 6.3\u00b5s; the first frame 85.348\u00b5s (154756 bytes written)",
+        "cell=all/y-x, bar sync=Noneus: N = 1000, 1000 moving: sync 57.397\u00b5s (40000 bytes marked, 1000 poses written), frame 8.142\u00b5s; the first frame 73.981\u00b5s (154756 bytes written)",
         "verdict N=64000 cell=all/y-x: sync=no bar",
-        "cell=all/y-x, bar sync=Noneus: N = 64000, 64000 moving: sync 4.050631ms (2560000 bytes marked, 64000 poses written), frame 433.271\u00b5s; the first frame 1.435224ms (9982564 bytes written)",
+        "cell=all/y-x, bar sync=Noneus: N = 64000, 64000 moving: sync 4.172544ms (2560000 bytes marked, 64000 poses written), frame 293.752\u00b5s; the first frame 1.421985ms (9982564 bytes written)",
         "verdict N=128000 cell=all/y-x: sync=no bar",
-        "cell=all/y-x, bar sync=Noneus: N = 128000, 128000 moving: sync 8.129603ms (5120000 bytes marked, 128000 poses written), frame 567.331\u00b5s; the first frame 24.202359ms (19966564 bytes written)",
+        "cell=all/y-x, bar sync=Noneus: N = 128000, 128000 moving: sync 17.792995ms (5120000 bytes marked, 128000 poses written), frame 666.931\u00b5s; the first frame 42.22038ms (19966564 bytes written)",
         "verdict N=1000 cell=key: sync=no bar frame=met",
-        "cell=key, bar sync=67us at 64000, frame=17.5us: N = 1000, 10 moving: sync 3.546\u00b5s (400 bytes marked), frame 3.796\u00b5s; the first frame 190.365\u00b5s (152708 bytes written)",
+        "cell=key, bar sync=67us at 64000, frame=17.5us: N = 1000, 10 moving: sync 3.315\u00b5s (400 bytes marked), frame 3.866\u00b5s; the first frame 214.602\u00b5s (152708 bytes written)",
         "verdict N=64000 cell=key: sync=MISSED frame=MISSED",
-        "cell=key, bar sync=67us at 64000, frame=17.5us: N = 64000, 640 moving: sync 209.464\u00b5s (25600 bytes marked), frame 76.675\u00b5s; the first frame 8.437506ms (9728612 bytes written)",
+        "cell=key, bar sync=67us at 64000, frame=17.5us: N = 64000, 640 moving: sync 198.458\u00b5s (25600 bytes marked), frame 73.791\u00b5s; the first frame 8.54529ms (9728612 bytes written)",
         "verdict N=1000 cell=y/x: sync=no bar frame=met",
-        "cell=y/x, bar sync=90us at 64000, frame=17.5us: N = 1000, 10 moving: sync 4.086\u00b5s (400 bytes marked), frame 4.086\u00b5s; the first frame 65.488\u00b5s (154756 bytes written)",
+        "cell=y/x, bar sync=90us at 64000, frame=17.5us: N = 1000, 10 moving: sync 4.106\u00b5s (400 bytes marked), frame 4.497\u00b5s; the first frame 71.998\u00b5s (154756 bytes written)",
         "verdict N=64000 cell=y/x: sync=MISSED frame=MISSED",
-        "cell=y/x, bar sync=90us at 64000, frame=17.5us: N = 64000, 640 moving: sync 252.509\u00b5s (25600 bytes marked), frame 91.949\u00b5s; the first frame 10.542866ms (9982564 bytes written)",
+        "cell=y/x, bar sync=90us at 64000, frame=17.5us: N = 64000, 640 moving: sync 234.101\u00b5s (25600 bytes marked), frame 86.66\u00b5s; the first frame 8.825791ms (9982564 bytes written)",
         "verdict N=1000 cell=y/y: sync=no bar frame=met",
-        "cell=y/y, bar sync=160us at 64000, frame=17.5us: N = 1000, 10 moving: sync 8.813\u00b5s (400 bytes marked), frame 4.567\u00b5s; the first frame 61.442\u00b5s (154756 bytes written)",
+        "cell=y/y, bar sync=160us at 64000, frame=17.5us: N = 1000, 10 moving: sync 15.944\u00b5s (400 bytes marked), frame 4.657\u00b5s; the first frame 64.257\u00b5s (154756 bytes written)",
         "verdict N=64000 cell=y/y: sync=MISSED frame=MISSED",
-        "cell=y/y, bar sync=160us at 64000, frame=17.5us: N = 64000, 640 moving: sync 652.079\u00b5s (25600 bytes marked), frame 95.143\u00b5s; the first frame 1.487813ms (9982564 bytes written)"
+        "cell=y/y, bar sync=160us at 64000, frame=17.5us: N = 64000, 640 moving: sync 5.407018ms (25600 bytes marked), frame 143.896\u00b5s; the first frame 1.780734ms (9982564 bytes written)"
       ]
     }
   }

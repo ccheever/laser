@@ -1,0 +1,3 @@
+@export_abi
+pub fn rc_place_each(emit: fn(u32) -> bool, at: u32) -> bool:
+	return emit(at)

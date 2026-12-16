@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+payloads.lsrk	10	1	not present	true	refused	2	if not present: return 0
+payloads.lsrk	10	1	not present	false	refused	2	if not present: return 0
+payloads.lsrk	10	1	not	(removed)	refused	2	if not present: return 0
+payloads.lsrk	10	3	0	1	refused	1	if not present: return 0

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+planning.lsrk	10	1	==	!=	refused	2	if plan.count==0: next=rc_plan_new(producer:,batches:first)
+planning.lsrk	10	1	plan.count==0	false	refused	2	if plan.count==0: next=rc_plan_new(producer:,batches:first)
+planning.lsrk	10	1	plan.count==0	true	refused	1	if plan.count==0: next=rc_plan_new(producer:,batches:first)
+planning.lsrk	11	1	!=	==	refused	1	if next.producer!=producer or next.batches!=first: return false
+planning.lsrk	11	1	or	and	refused	2	if next.producer!=producer or next.batches!=first: return false
+planning.lsrk	11	1	next.producer!=producer or next.batches!=first	false	refused	2	if next.producer!=producer or next.batches!=first: return false
+planning.lsrk	11	1	!=	==	refused	2	if next.producer!=producer or next.batches!=first: return false
+planning.lsrk	11	1	false	true	refused	1	if next.producer!=producer or next.batches!=first: return false
+planning.lsrk	11	1	next.producer!=producer or next.batches!=first	true	refused	1	if next.producer!=producer or next.batches!=first: return false
+planning.lsrk	12	1	not rc_plan_push(edit plan:next,edit rows:,value:,spans:,clips:)	false	refused	1	if not rc_plan_push(edit plan:next,edit rows:,value:,spans:,clips:): return false
+planning.lsrk	12	1	false	true	refused	2	if not rc_plan_push(edit plan:next,edit rows:,value:,spans:,clips:): return false
+planning.lsrk	12	1	not	(removed)	refused	2	if not rc_plan_push(edit plan:next,edit rows:,value:,spans:,clips:): return false
+planning.lsrk	12	1	not rc_plan_push(edit plan:next,edit rows:,value:,spans:,clips:)	true	refused	0	if not rc_plan_push(edit plan:next,edit rows:,value:,spans:,clips:): return false
+planning.lsrk	14	1	true	false	refused	2	return true
+planning.lsrk	19	1	<=	<	refused	2	requires n<=ids.len
+planning.lsrk	21	1	<	<=	refused	1	for level in 0..<32:
+planning.lsrk	22	1	at>=n/2	true	refused	2	if at>=n/2: break
+planning.lsrk	22	1	at>=n/2	false	refused	1	if at>=n/2: break
+planning.lsrk	22	1	>=	>	refused	2	if at>=n/2: break
+planning.lsrk	24	1	<	<=	SURVIVED	5	if child+1<n and ids[child]<ids[child+1]: child+=1
+planning.lsrk	24	1	child+1<n and ids[child]<ids[child+1]	true	refused	2	if child+1<n and ids[child]<ids[child+1]: child+=1
+planning.lsrk	24	1	child+1<n and ids[child]<ids[child+1]	false	refused	2	if child+1<n and ids[child]<ids[child+1]: child+=1
+planning.lsrk	24	1	and	or	refused	2	if child+1<n and ids[child]<ids[child+1]: child+=1
+planning.lsrk	24	1	<	<=	refused	1	if child+1<n and ids[child]<ids[child+1]: child+=1
+planning.lsrk	26	1	top>=ids[child]	false	refused	2	if top>=ids[child]: break
+planning.lsrk	26	1	top>=ids[child]	true	refused	2	if top>=ids[child]: break
+planning.lsrk	35	1	<	<=	refused	1	for i in 0..<n/2:
+planning.lsrk	37	1	<	<=	refused	1	for step in 0..<n:
+planning.lsrk	44	1	<	<=	refused	1	for i in 0..<n:
+planning.lsrk	46	1	or	and	refused	2	if count==0 or ids[count-1]!=value:
+planning.lsrk	46	1	count==0 or ids[count-1]!=value	false	refused	1	if count==0 or ids[count-1]!=value:
+planning.lsrk	46	1	==	!=	refused	2	if count==0 or ids[count-1]!=value:
+planning.lsrk	55	1	spans	false	refused	2	if spans:
+planning.lsrk	55	1	spans	true	refused	2	if spans:
+planning.lsrk	57	1	variant	false	refused	2	if variant: request=2
+planning.lsrk	57	1	variant	true	refused	2	if variant: request=2
+planning.lsrk	58	1	not fixed and p.sample_count!=0	true	refused	2	if not fixed and p.sample_count!=0: request+=4
+planning.lsrk	58	1	!=	==	refused	1	if not fixed and p.sample_count!=0: request+=4
+planning.lsrk	58	1	not	(removed)	refused	2	if not fixed and p.sample_count!=0: request+=4
+planning.lsrk	58	1	not fixed and p.sample_count!=0	false	refused	1	if not fixed and p.sample_count!=0: request+=4

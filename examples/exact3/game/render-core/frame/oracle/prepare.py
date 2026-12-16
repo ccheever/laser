@@ -18,6 +18,8 @@ def draw(s):
         self.words=[d.words0,d.words1];''')
 
 def plan(s):
+    s=s.replace('for (producer, slot) in self.slots.iter().enumerate() {','''for slot in &self.slots {
+                let producer = slot.registered.header.owner as usize;''')
     # Scalar flags stand in for borrowed PassTarget equality. The caller's
     # closure may substitute the post attachment for the declared source.
     s=splice(s,'    let pass = &passes[n];','fn check_depth','''    let mut local=[0u8;32];
@@ -59,6 +61,7 @@ def adapter(name):
     return (Path(__file__).parent/'adapter'/(name+'.rs')).read_text().replace('k::Rc','crate::rc_native::Rc')
 
 def present(s):
+    s=splice(s,'                let mut pipelines = Vec::new();','                for texture in self.gpu.reads(i)',adapter('inputs'))
     s=splice(s,'    #[inline(never)]\n    pub fn push', '    /// Writes the runs', adapter('writer')+'\n')
     s=s.replace('let offset = (base + start) as u64 * stride;', 'let offset = k::rc_frame_upload(base,start,stride).unwrap();')
     s=splice(s,'        let same = self.lifetime','        let facts = Facts',adapter('seat'))
@@ -111,6 +114,11 @@ def present(s):
 
 def report(s):
     from pathlib import Path
+    import re
+    pattern=r'let payload = record\s+\.payload\s+\.map\(\|(\w+)\| self.store.payloads.mirror.get\(\1.index\)\)(?:\s+\.unwrap_or\(&\[\]\))?;'
+    s,n=re.subn(pattern,'let payload = self.store.payloads.mirror.report_payload(record.payload);',s)
+    assert n==3 and s.count('payload: payload.unwrap_or(&[])')==2
+    s=s.replace('payload: payload.unwrap_or(&[])','payload')
     placed = (Path(__file__).parent/'adapter/placed.rs').read_text()
     s=splice(s,'    pub fn new(rect:', '\n}\n\n/// One record a view draws', placed)
     s=s.replace('k::RcPlaced','crate::rc_native::RcPlaced')
@@ -122,6 +130,9 @@ def report(s):
     return s.replace('self.tick.0.saturating_sub(1)','k::rc_report_tick(self.tick.0).unwrap()')
 
 def look(s):
+    from pathlib import Path
+    import runpy
+    s=runpy.run_path(str(Path(__file__).parent/'adapter/reporting.py'))['adapt'](s)
     s=splice(s,'        let Some((virtual_size, viewport))', '    }\n}\n\n/// The totals', '''        let mut words=rect.map(f32::to_bits);
         let grid=self.pixel_grid.map(|([w,h],[x,y,sw,sh])|[w,h,x,y,sw,sh]);
         assert!(k::rc_virtual_rect(grid.as_ref().map_or(&[][..],|g|&g[..]),&mut words).unwrap());
@@ -139,7 +150,7 @@ def look(s):
         k::rc_frame_wants(&prior,self.epoch,seat.epoch,scheduled,force,paused,deadline,seat.rig_moving,
             !deadline && !seat.rig_moving && !(force&&scheduled) && self.writing()).unwrap()
 ''')
-    s=splice(s,'        let passes = schedule.unwrap_or','        let phased =', """        let passes = match k::rc_report_schedule(schedule.is_some(),!seat.schedule.is_empty()).unwrap() {
+    s=splice(s,'        let passes = schedule.unwrap_or','        let id = self.id(view);', """        let passes = match k::rc_report_schedule(schedule.is_some(),!seat.schedule.is_empty()).unwrap() {
             0 => &SCHEDULE[..], 1 => &seat.schedule, 2 => schedule.unwrap(), _ => unreachable!(),
         };
 """)
@@ -172,3 +183,6 @@ def install(src):
         result=adapt(text)
         assert result!=text
         p.write_text(result if name=='producer/sync' else result.replace('k::rc_','crate::rc_native::rc_').replace('k::RcStamp','crate::rc_native::RcStamp'))
+    runpy.run_path(str(Path(__file__).parent/'adapter/lifecycle.py'))['install'](src)
+    with (src/'mirror.rs').open('a') as out:
+        out.write((Path(__file__).parent/'adapter/payload.rs').read_text())

@@ -1,0 +1,19 @@
+from "types.lsrk" import RcLookReport, RcSeat
+from "passes.lsrk" import RcPassHooks, rc_post_actions
+from "seats.lsrk" import RcSeatSlot, rc_seat_visible
+
+// Return the operation for each eligible pass. A culling provider owns
+// the count when present. Its last bit selects phased traversal.
+// The caller has lent a single output set, indexed by zero.
+@export_abi
+pub fn rc_frame_report_open(edit report:RcLookReport, row:RcSeatSlot, view,generation:u32, serial:u64, hooks:RcPassHooks, explicit,blended,culling:bool, tick:u64, phase,width,height:u32, grid:bool) -> u32:
+	if not rc_seat_visible(row:,view:,generation:,serial:): return 0
+	var pixel:u32=0
+	if grid: pixel=1
+	report=RcLookReport(tick:,phase:,width:,height:,pixel_grid:pixel,seen:0,particles:0,rejected:0,capacities:0,effects:0,totals:0)
+	let phased=blended and (explicit or (rc_post_actions(hooks:)&1)!=0)
+	if culling:
+		if phased: return 5
+		return 4
+	if phased: return 2
+	return 1

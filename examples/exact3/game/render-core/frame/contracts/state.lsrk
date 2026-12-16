@@ -1,0 +1,89 @@
+from "types.lsrk" import RcSeat, RcWriter, RcPlan, RcCheckedBatch
+from "writer.lsrk" import rc_writer_append, rc_writer_buffer
+from "seats.lsrk" import RcSeatSlot, rc_seat_take, rc_seat_visible, rc_seat_publish, rc_seat_forget
+from "passes.lsrk" import RcPassHooks, rc_post_install, rc_post_actions, rc_layer_install, rc_plan_draws
+
+// The two prefixes live until the host submits or discards the frame.
+// 0 command, 1 uncharged bytes, 2 buffer, 3 texture or buffer continuation.
+// Window boundaries do not split the device command or reset the charge.
+@export_abi
+pub fn rc_frame_reserve(edit w:RcWriter, kind,size:u32) -> u64:
+	if kind>3 or (kind==0 and size!=0): return 4294967296
+	var candidate=w
+	if size>0xffffffff-candidate.length: candidate.length=0
+	if candidate.count==0xffffffff and (kind==0 or (kind==2 and size!=0)): candidate.count=0
+	var offset:u64=0
+	if kind==2:
+		offset=rc_writer_buffer(edit writer:candidate,command_limit:0xffffffff,byte_limit:0xffffffff,size:)
+	else:
+		offset=rc_writer_append(edit writer:candidate,command_limit:0xffffffff,byte_limit:0xffffffff,size:,emit:kind==0,upload:kind==3)
+	if offset==4294967296: return offset
+	w=candidate
+	return offset
+
+// The high half of a ticket is a generation. Zero requests a new seat.
+// On a full table the caller lends one more row and retries. The table
+// grows with concurrent seats, never with the numeric value of a view.
+@export_abi
+pub fn rc_frame_take(edit slots:Slice[RcSeatSlot], view:u32, ticket:u64) -> u64:
+	var at=as_u32(ticket&0xffffffff)
+	var generation=as_u32(ticket>>32)
+	if ticket==0:
+		at=slots.len
+		for i in 0..<slots.len:
+			if slots[i].phase==0 and slots[i].seat.generation!=0xffffffff:
+				at=i
+				generation=slots[i].seat.generation
+				break
+		if at==slots.len: return 0
+	else:
+		if at>=slots.len or slots[at].phase!=2: return 0xffffffffffffffff
+	var row=slots[at]
+	if not rc_seat_take(edit row:,view:,generation:): return 0xffffffffffffffff
+	slots[at]=row
+	return (as_u64(row.seat.generation)<<32)|as_u64(at)
+
+@export_abi
+pub fn rc_frame_publish(edit slots:Slice[RcSeatSlot], ticket:u64, action:u32, serial,epoch:u64) -> bool:
+	let at=as_u32(ticket&0xffffffff)
+	if at>=slots.len: return false
+	var row=slots[at]
+	if not rc_seat_publish(edit row:,generation:as_u32(ticket>>32),action:,serial:,epoch:): return false
+	slots[at]=row
+	return true
+
+@export_abi
+pub fn rc_frame_visible(slots:Slice[RcSeatSlot], ticket:u64, view:u32, serial:u64) -> bool:
+	let at=as_u32(ticket&0xffffffff)
+	if at>=slots.len: return false
+	return rc_seat_visible(row:slots[at],view:,generation:as_u32(ticket>>32),serial:)
+
+@export_abi
+pub fn rc_frame_forget(edit slots:Slice[RcSeatSlot], ticket:u64, view:u32) -> bool:
+	if ticket==0: return true
+	let at=as_u32(ticket&0xffffffff)
+	if at>=slots.len: return false
+	var row=slots[at]
+	if not rc_seat_forget(edit row:,view:,generation:as_u32(ticket>>32)): return false
+	slots[at]=row
+	return true
+
+@export_abi
+pub fn rc_frame_install_post(edit hooks:RcPassHooks, lit,multi:bool) -> u32:
+	return rc_post_install(edit hooks:,lit:,multi:)
+
+@export_abi
+pub fn rc_frame_install_layers(edit hooks:RcPassHooks, mips:bool) -> bool:
+	let first=hooks.layers==0
+	let tag=rc_layer_install(edit hooks:,mips:)
+	return first or (mips and tag==2)
+
+@export_abi
+pub fn rc_frame_actions(hooks:RcPassHooks) -> u32:
+	return rc_post_actions(hooks:)
+
+@export_abi
+pub fn rc_frame_plan_draws(plan:RcPlan, rows:Slice[RcCheckedBatch]) -> bool:
+	requires plan.batches<=rows.len
+	requires plan.count<=rows.len-plan.batches
+	return rc_plan_draws(plan:,rows:)

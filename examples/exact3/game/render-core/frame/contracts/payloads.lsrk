@@ -1,0 +1,11 @@
+from "types.lsrk" import RcMirror, RcPayloadId
+from "mirror.lsrk" import rc_mirror_get
+
+// Reports borrow one record at the allocation's start. A missing id
+// produces empty bytes. A present id past the active mirror uses fill,
+// even when the lease table still has an entry at that index.
+@export_abi
+pub fn rc_frame_payload(present: bool, id: RcPayloadId, mirror: RcMirror) -> u64:
+	facets no_gc
+	if not present: return 0
+	return rc_mirror_get(m:mirror, index:id.index)
