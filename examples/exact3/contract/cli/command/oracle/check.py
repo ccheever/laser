@@ -73,7 +73,7 @@ def options():
         return
     output = run(2,'options_vectors',['./options'])
     vectors('options',output)
-    code = 'from "options.lsrk" import cli_build_options\n'
+    code = 'from "options.lsrk" import cli_build_options, cli_arg_end\n'
     for n,row in enumerate(output.splitlines()):
         args,expected = map(json.loads,row.split('\t'))
         code += f'pub fn test_cli_options_{n}() -> bool:\n\tvar dst: FixedArray[u32,8]=fixed_new()\n'
@@ -104,9 +104,17 @@ def main():
     run(2,'cargo',['cargo','build','--offline','--locked','--release','-p','contract',
                    '--bin','contract','--lib','--message-format=json'],cwd=rust)
     options()
+    if "bench" not in sys.argv:
+        from audits import sweep
+        from verification import verify
+        verify(build,replay,vectors,literal,packed)
+        sweep("options")
+        sweep("verify")
 
 
-if 'bench' in sys.argv:
+if __name__!='__main__':
+    pass
+elif 'bench' in sys.argv:
     main()
 else:
     finish(main)

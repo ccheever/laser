@@ -29,10 +29,34 @@
       {
         "name": "build_options_wasm",
         "cwd": "$WORK",
-        "command": "$LASER build options_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_options_0 --wasm-export laser_test_cli_options_1 --wasm-export laser_test_cli_options_2 --wasm-export laser_test_cli_options_3 --wasm-export laser_test_cli_options_4 --wasm-export laser_test_cli_options_5 --wasm-export laser_test_cli_options_6 --wasm-export laser_test_cli_options_7 --wasm-export laser_test_cli_options_8 --wasm-export laser_test_cli_options_9 --wasm-export laser_test_cli_options_10 --wasm-export laser_test_cli_options_11 --wasm-export laser_test_cli_options_12 --wasm-export laser_test_cli_options_13 --wasm-export laser_test_cli_options_14 --wasm-export laser_test_cli_options_15 --wasm-export laser_test_cli_options_16 --wasm-export laser_test_cli_options_17 --wasm-export laser_test_cli_options_18 --wasm-export laser_test_cli_options_19 --wasm-export laser_test_cli_options_20 --wasm-export laser_test_cli_options_21 --wasm-export laser_test_cli_options_22 --wasm-export laser_test_cli_options_23 --wasm-export laser_test_cli_options_24 --wasm-export laser_test_cli_options_25 --wasm-export laser_test_cli_options_26 --wasm-export laser_test_cli_options_27 --wasm-export laser_test_cli_options_28 --wasm-export laser_test_cli_options_29 --wasm-export laser_test_cli_options_30 --wasm-export laser_test_cli_options_31 --wasm-export laser_test_cli_options_32 --wasm-export laser_test_cli_options_33 --wasm-export laser_test_cli_options_34 --wasm-export laser_test_cli_options_35 --wasm-export laser_test_cli_options_36 --wasm-export laser_test_cli_options_37 --wasm-export laser_test_cli_options_38 --wasm-export laser_test_cli_options_39 --wasm-export laser_test_cli_options_40 --wasm-export laser_test_cli_options_41 --wasm-export laser_test_cli_options_42 --wasm-export laser_test_cli_options_43 --wasm-export laser_test_cli_options_44 --wasm-export laser_test_cli_options_45 --wasm-export laser_test_cli_options_46 --wasm-export laser_test_cli_options_47 --wasm-export laser_test_cli_options_48 --wasm-export laser_test_cli_options_49 --wasm-export laser_test_cli_options_50 --wasm-export laser_test_cli_options_51 --wasm-export laser_test_cli_options_52 --wasm-export laser_test_cli_options_53 --wasm-export laser_test_cli_options_54 --wasm-export laser_test_cli_options_55 --wasm-export laser_test_cli_options_56 --wasm-export laser_test_cli_options_57 --wasm-export laser_test_cli_options_58 --wasm-export laser_test_cli_options_59 --wasm-export laser_test_cli_options_60 --wasm-export laser_test_cli_options_61 --wasm-export laser_test_cli_options_62 --wasm-export laser_test_cli_options_63 --wasm-export laser_test_cli_options_64 --wasm-export laser_test_cli_options_bounds -o options_wasm.wasm",
+        "command": "$LASER build options_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_options_0 --wasm-export laser_test_cli_options_1 --wasm-export laser_test_cli_options_2 --wasm-export laser_test_cli_options_3 --wasm-export laser_test_cli_options_4 --wasm-export laser_test_cli_options_5 --wasm-export laser_test_cli_options_6 --wasm-export laser_test_cli_options_7 --wasm-export laser_test_cli_options_8 --wasm-export laser_test_cli_options_9 --wasm-export laser_test_cli_options_10 --wasm-export laser_test_cli_options_11 --wasm-export laser_test_cli_options_12 --wasm-export laser_test_cli_options_13 --wasm-export laser_test_cli_options_14 --wasm-export laser_test_cli_options_15 --wasm-export laser_test_cli_options_16 --wasm-export laser_test_cli_options_17 --wasm-export laser_test_cli_options_18 --wasm-export laser_test_cli_options_19 --wasm-export laser_test_cli_options_20 --wasm-export laser_test_cli_options_21 --wasm-export laser_test_cli_options_22 --wasm-export laser_test_cli_options_23 --wasm-export laser_test_cli_options_24 --wasm-export laser_test_cli_options_25 --wasm-export laser_test_cli_options_26 --wasm-export laser_test_cli_options_27 --wasm-export laser_test_cli_options_28 --wasm-export laser_test_cli_options_29 --wasm-export laser_test_cli_options_30 --wasm-export laser_test_cli_options_31 --wasm-export laser_test_cli_options_32 --wasm-export laser_test_cli_options_33 --wasm-export laser_test_cli_options_34 --wasm-export laser_test_cli_options_35 --wasm-export laser_test_cli_options_36 --wasm-export laser_test_cli_options_37 --wasm-export laser_test_cli_options_38 --wasm-export laser_test_cli_options_39 --wasm-export laser_test_cli_options_40 --wasm-export laser_test_cli_options_41 --wasm-export laser_test_cli_options_42 --wasm-export laser_test_cli_options_43 --wasm-export laser_test_cli_options_44 --wasm-export laser_test_cli_options_45 --wasm-export laser_test_cli_options_46 --wasm-export laser_test_cli_options_47 --wasm-export laser_test_cli_options_48 --wasm-export laser_test_cli_options_49 --wasm-export laser_test_cli_options_50 --wasm-export laser_test_cli_options_51 --wasm-export laser_test_cli_options_52 --wasm-export laser_test_cli_options_53 --wasm-export laser_test_cli_options_54 --wasm-export laser_test_cli_options_55 --wasm-export laser_test_cli_options_56 --wasm-export laser_test_cli_options_57 --wasm-export laser_test_cli_options_58 --wasm-export laser_test_cli_options_59 --wasm-export laser_test_cli_options_60 --wasm-export laser_test_cli_options_61 --wasm-export laser_test_cli_options_62 --wasm-export laser_test_cli_options_63 --wasm-export laser_test_cli_options_64 --wasm-export laser_test_cli_options_bounds --wasm-export laser_test_cli_arg_end_boundary -o options_wasm.wasm",
         "exit": 0,
         "approved": 621,
         "residual": 60
+      },
+      {
+        "name": "verify_verify",
+        "cwd": "$WORK",
+        "command": "$LASER verify verify.lsrk --lean",
+        "exit": 0,
+        "approved": 67,
+        "residual": 19
+      },
+      {
+        "name": "build_verify",
+        "cwd": "$WORK",
+        "command": "$LASER build verify.lsrk --release --lean --static-lib libverify.a --emit-abi abi",
+        "exit": 0,
+        "approved": 163,
+        "residual": 79
+      },
+      {
+        "name": "build_verify_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build verify_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_verify_0 --wasm-export laser_test_cli_verify_1 --wasm-export laser_test_cli_verify_2 --wasm-export laser_test_cli_verify_3 --wasm-export laser_test_cli_verify_4 --wasm-export laser_test_cli_verify_5 --wasm-export laser_test_cli_verify_6 --wasm-export laser_test_cli_verify_7 --wasm-export laser_test_cli_verify_8 --wasm-export laser_test_cli_verify_9 --wasm-export laser_test_cli_verify_10 --wasm-export laser_test_cli_verify_11 --wasm-export laser_test_cli_verify_12 --wasm-export laser_test_cli_verify_13 --wasm-export laser_test_cli_verify_14 --wasm-export laser_test_cli_verify_15 --wasm-export laser_test_cli_verify_16 --wasm-export laser_test_cli_verify_17 --wasm-export laser_test_cli_verify_18 --wasm-export laser_test_cli_verify_19 --wasm-export laser_test_cli_verify_20 --wasm-export laser_test_cli_verify_21 --wasm-export laser_test_cli_verify_22 --wasm-export laser_test_cli_verify_23 --wasm-export laser_test_cli_verify_24 --wasm-export laser_test_cli_verify_25 --wasm-export laser_test_cli_verify_26 --wasm-export laser_test_cli_verify_27 --wasm-export laser_test_cli_verify_28 --wasm-export laser_test_cli_verify_29 --wasm-export laser_test_cli_verify_30 --wasm-export laser_test_cli_verify_31 --wasm-export laser_test_cli_verify_32 --wasm-export laser_test_cli_verify_33 --wasm-export laser_test_cli_verify_34 --wasm-export laser_test_cli_verify_35 --wasm-export laser_test_cli_verify_36 --wasm-export laser_test_cli_verify_37 --wasm-export laser_test_cli_verify_38 --wasm-export laser_test_cli_verify_39 --wasm-export laser_test_cli_verify_40 --wasm-export laser_test_cli_verify_41 --wasm-export laser_test_cli_verify_42 --wasm-export laser_test_cli_verify_43 --wasm-export laser_test_cli_verify_44 --wasm-export laser_test_cli_verify_45 --wasm-export laser_test_cli_verify_46 --wasm-export laser_test_cli_verify_47 --wasm-export laser_test_cli_verify_48 --wasm-export laser_test_cli_verify_49 --wasm-export laser_test_cli_verify_50 --wasm-export laser_test_cli_verify_51 --wasm-export laser_test_cli_verify_52 --wasm-export laser_test_cli_verify_53 --wasm-export laser_test_cli_verify_54 --wasm-export laser_test_cli_verify_55 --wasm-export laser_test_cli_verify_56 --wasm-export laser_test_cli_verify_57 --wasm-export laser_test_cli_verify_58 --wasm-export laser_test_cli_verify_59 --wasm-export laser_test_cli_verify_60 --wasm-export laser_test_cli_verify_61 --wasm-export laser_test_cli_verify_62 --wasm-export laser_test_cli_verify_63 --wasm-export laser_test_cli_verify_64 --wasm-export laser_test_cli_verify_65 --wasm-export laser_test_cli_verify_66 --wasm-export laser_test_cli_verify_67 --wasm-export laser_test_cli_verify_68 --wasm-export laser_test_cli_verify_69 --wasm-export laser_test_cli_verify_70 --wasm-export laser_test_cli_verify_71 --wasm-export laser_test_cli_verify_tickets -o verify_wasm.wasm",
+        "exit": 0,
+        "approved": 1424,
+        "residual": 84
       }
     ],
     "2": [
@@ -60,16 +84,16 @@
         "cwd": "$WORK",
         "command": "$LASER test options_test.lsrk",
         "exit": 0,
-        "passed": 66,
-        "tests": 66
+        "passed": 67,
+        "tests": 67
       },
       {
         "name": "wasm_options_wasm",
         "cwd": "$WORK",
-        "command": "node $CLI/shared/oracle/wasm.js options_wasm.wasm test_cli_options_0 test_cli_options_1 test_cli_options_2 test_cli_options_3 test_cli_options_4 test_cli_options_5 test_cli_options_6 test_cli_options_7 test_cli_options_8 test_cli_options_9 test_cli_options_10 test_cli_options_11 test_cli_options_12 test_cli_options_13 test_cli_options_14 test_cli_options_15 test_cli_options_16 test_cli_options_17 test_cli_options_18 test_cli_options_19 test_cli_options_20 test_cli_options_21 test_cli_options_22 test_cli_options_23 test_cli_options_24 test_cli_options_25 test_cli_options_26 test_cli_options_27 test_cli_options_28 test_cli_options_29 test_cli_options_30 test_cli_options_31 test_cli_options_32 test_cli_options_33 test_cli_options_34 test_cli_options_35 test_cli_options_36 test_cli_options_37 test_cli_options_38 test_cli_options_39 test_cli_options_40 test_cli_options_41 test_cli_options_42 test_cli_options_43 test_cli_options_44 test_cli_options_45 test_cli_options_46 test_cli_options_47 test_cli_options_48 test_cli_options_49 test_cli_options_50 test_cli_options_51 test_cli_options_52 test_cli_options_53 test_cli_options_54 test_cli_options_55 test_cli_options_56 test_cli_options_57 test_cli_options_58 test_cli_options_59 test_cli_options_60 test_cli_options_61 test_cli_options_62 test_cli_options_63 test_cli_options_64 test_cli_options_bounds",
+        "command": "node $CLI/shared/oracle/wasm.js options_wasm.wasm test_cli_options_0 test_cli_options_1 test_cli_options_2 test_cli_options_3 test_cli_options_4 test_cli_options_5 test_cli_options_6 test_cli_options_7 test_cli_options_8 test_cli_options_9 test_cli_options_10 test_cli_options_11 test_cli_options_12 test_cli_options_13 test_cli_options_14 test_cli_options_15 test_cli_options_16 test_cli_options_17 test_cli_options_18 test_cli_options_19 test_cli_options_20 test_cli_options_21 test_cli_options_22 test_cli_options_23 test_cli_options_24 test_cli_options_25 test_cli_options_26 test_cli_options_27 test_cli_options_28 test_cli_options_29 test_cli_options_30 test_cli_options_31 test_cli_options_32 test_cli_options_33 test_cli_options_34 test_cli_options_35 test_cli_options_36 test_cli_options_37 test_cli_options_38 test_cli_options_39 test_cli_options_40 test_cli_options_41 test_cli_options_42 test_cli_options_43 test_cli_options_44 test_cli_options_45 test_cli_options_46 test_cli_options_47 test_cli_options_48 test_cli_options_49 test_cli_options_50 test_cli_options_51 test_cli_options_52 test_cli_options_53 test_cli_options_54 test_cli_options_55 test_cli_options_56 test_cli_options_57 test_cli_options_58 test_cli_options_59 test_cli_options_60 test_cli_options_61 test_cli_options_62 test_cli_options_63 test_cli_options_64 test_cli_options_bounds test_cli_arg_end_boundary",
         "exit": 0,
-        "passed": 66,
-        "tests": 66,
+        "passed": 67,
+        "tests": 67,
         "target": "wasm32"
       },
       {
@@ -79,6 +103,95 @@
         "exit": 0,
         "cases": 1000000,
         "accepted": 101307
+      },
+      {
+        "name": "compile_capture_verify",
+        "cwd": "$WORK",
+        "command": "rustc @capture_verify.args",
+        "exit": 0
+      },
+      {
+        "name": "verify_rows",
+        "cwd": "$WORK",
+        "command": "./capture_verify $CARGO_TARGET_DIR/release/contract",
+        "exit": 0,
+        "cases": 29
+      },
+      {
+        "name": "test_verify",
+        "cwd": "$WORK",
+        "command": "$LASER test verify_test.lsrk",
+        "exit": 0,
+        "passed": 73,
+        "tests": 73
+      },
+      {
+        "name": "wasm_verify_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js verify_wasm.wasm test_cli_verify_0 test_cli_verify_1 test_cli_verify_2 test_cli_verify_3 test_cli_verify_4 test_cli_verify_5 test_cli_verify_6 test_cli_verify_7 test_cli_verify_8 test_cli_verify_9 test_cli_verify_10 test_cli_verify_11 test_cli_verify_12 test_cli_verify_13 test_cli_verify_14 test_cli_verify_15 test_cli_verify_16 test_cli_verify_17 test_cli_verify_18 test_cli_verify_19 test_cli_verify_20 test_cli_verify_21 test_cli_verify_22 test_cli_verify_23 test_cli_verify_24 test_cli_verify_25 test_cli_verify_26 test_cli_verify_27 test_cli_verify_28 test_cli_verify_29 test_cli_verify_30 test_cli_verify_31 test_cli_verify_32 test_cli_verify_33 test_cli_verify_34 test_cli_verify_35 test_cli_verify_36 test_cli_verify_37 test_cli_verify_38 test_cli_verify_39 test_cli_verify_40 test_cli_verify_41 test_cli_verify_42 test_cli_verify_43 test_cli_verify_44 test_cli_verify_45 test_cli_verify_46 test_cli_verify_47 test_cli_verify_48 test_cli_verify_49 test_cli_verify_50 test_cli_verify_51 test_cli_verify_52 test_cli_verify_53 test_cli_verify_54 test_cli_verify_55 test_cli_verify_56 test_cli_verify_57 test_cli_verify_58 test_cli_verify_59 test_cli_verify_60 test_cli_verify_61 test_cli_verify_62 test_cli_verify_63 test_cli_verify_64 test_cli_verify_65 test_cli_verify_66 test_cli_verify_67 test_cli_verify_68 test_cli_verify_69 test_cli_verify_70 test_cli_verify_71 test_cli_verify_tickets",
+        "exit": 0,
+        "passed": 73,
+        "tests": 73,
+        "target": "wasm32"
+      },
+      {
+        "name": "audit_options",
+        "cwd": "$WORK/audit",
+        "command": "kmutate options.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/options-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test options_test.lsrk'",
+        "exit": 0,
+        "reused": true,
+        "inputs_sha256": "d75f3905004195577dc4c48598bd311f07b81111a2dbe1318cc472ebe38ac684",
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "possible": 284,
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "timeouts": []
+      },
+      {
+        "name": "audit_verify",
+        "cwd": "$WORK/audit",
+        "command": "kmutate verify.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/verify-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test verify_test.lsrk'",
+        "exit": 1,
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "839bf9dbfc596b4540e51f4e282cb186c049ac041f7e5af95fe56ef928ba9c4f",
+        "replay_sha256": "d87759dc5b968a2e223e6b3890d4c7cd5be23ccfffc51069c888336e7d8b0c53",
+        "possible": 295,
+        "seeded": 40,
+        "refused": 37,
+        "survivors": [
+          {
+            "file": "verify.lsrk",
+            "line": "67",
+            "class": "1",
+            "was": "meta.len<10",
+            "became": "false",
+            "result": "SURVIVED",
+            "seconds": "5",
+            "source": "if meta.len<10: return -1"
+          },
+          {
+            "file": "verify.lsrk",
+            "line": "95",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "SURVIVED",
+            "seconds": "4",
+            "source": "if log[p+4]<0 or log[p+4]>4294967295: return -2"
+          },
+          {
+            "file": "verify.lsrk",
+            "line": "128",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "SURVIVED",
+            "seconds": "5",
+            "source": "if pos>4294967295: return -3"
+          }
+        ],
+        "timeouts": []
       }
     ],
     "3": []
@@ -88,5 +201,7 @@
     "TMPDIR": "$WORK"
   },
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "failed_steps": []
+  "failed_steps": [
+    "audit_verify"
+  ]
 }

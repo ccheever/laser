@@ -46,3 +46,30 @@ reserves 32 output bytes. K also needs the flat argv. Both inputs were
 already packed. Rust string validity is given and K checks UTF-8.
 This is a loss on the section, with no evidence of integrated parity.
 Retain shipping Rust. No language change proposed.
+
+[observed] Median paired K/Rust time was 11.16× (range 2.61–31.69×).
+The Rust repeat median was 672,167 ns vs 674,292 ns for the first arm.
+The first audit reported "40 seeded, 39 refused, 0 timed out, 1 SURVIVED"
+for cli_arg_end with < changed to <=. A direct empty and unterminated
+slice check raised the total to 67 cases and refused all 40 changes.
+
+## Verify
+
+[observed] The pinned contract binary invokes the harness as its Cargo
+program. The harness observes cwd and argv, including repeated flags
+and values identical to the selected file. A harness build initially
+failed with E0283 at ExitCode::from(...parse()). The child now parses
+a u8. Paths under scratch are normalized to /sdk and mycargo in the
+transcript. The original command unit supplies the fallback invocation.
+K replays canonicalization, marker and process requests, stderr/stdout,
+signal fallback, saturation and short loans. The 73 initial replays pass
+native, sanitizers, Pilot and Wasm. A separate million-case generated
+run compares the verbatim Rust parsing prefix up to canonicalization.
+It selects 59,324 paths. The generated arm captures output macros and
+does not perform I/O.
+
+[inferred] Replaying up to three completions avoids a retained OS handle
+or interior view. It also repeats the UTF-8 scan and reparses flags.
+A typed value for history would remove packing, but no language change
+is indicated. K requires a 40-byte ticket buffer, up to 120 bytes of
+history, an output loan and borrowed path bytes. No timing parity claimed.

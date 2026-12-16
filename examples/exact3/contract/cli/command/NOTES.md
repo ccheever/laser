@@ -17,3 +17,17 @@ and admission. Edits owns revision-stable fixes, overlays and formatting.
 Symbols and gallery own partial reports, preview validation and gallery
 cells. Forma server owns request execution and native owns package binding.
 None of these groups supplied executable modules at interface freeze.
+
+### Verify
+
+Stage options and verify with shared.lsrk and base text. Each call
+replays immutable history from the same session and generation. A
+completion uses five i64 cells for session, generation, zero-based
+sequence, result and errno. Unused filesystem fields are zero. Meta
+words 0–7 follow CliRequest, word 8 is zero and 9 holds the exit code.
+Ops 21, 22 and 23 canonicalize the file, probe the SDK marker, and run
+the NUL-separated cwd, executable and argv. A failure is -1 with the
+OS error display, child termination by signal is -2. On op 0, handle
+0 is silent, 1 is stdout and 2 stderr. Child stdio is inherited.
+A short loan leaves the previous ticket intact. Cancellation drops
+one synchronous call's loans, with no open handle across requests.
