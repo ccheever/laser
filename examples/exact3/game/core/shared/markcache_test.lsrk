@@ -1,0 +1,127 @@
+from "effective.lsrk" import GsMarkVisits, GsMarkWindow, gs_visits_new, gs_window_empty
+from "markcache.lsrk" import GcMarkRead, GcMarkCache, GcMarkWord, GcMarkCursor, GcMarkHit, GcMarkSpan, gc_marks_new, gc_marks_live, gc_marks_append, gc_marks_seal, gc_marks_at, gc_marks_begin, gc_marks_next, gc_marks_page
+
+fn gc_marks_fill(edit cache: GcMarkCache, edit words: Arena[GcMarkWord], edit visits: GsMarkVisits, base: u32, x, y, left, right: u64) -> bool:
+	var a: FixedArray[u64,64]=fixed_new()
+	var b: FixedArray[u64,64]=fixed_new()
+	var primary=gs_window_empty()
+	var fallback=gs_window_empty()
+	primary.now=x
+	primary.presence=left
+	fallback.now=y
+	fallback.presence=right
+	for i in 0..<64:
+		let bit=as_u64(1)<<i
+		if (x&bit)!=0: a[i]=8
+		if (y&bit)!=0: b[i]=9
+	return gc_marks_append(edit cache:, edit words:, edit visits:, base:, primary:, fallback:, a: a.as_slice(), b: b.as_slice())
+
+fn gc_marks_enumerate(cache: GcMarkCache, read: GcMarkRead, edit words: Arena[GcMarkWord], width: u32, src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	for pass in 0..<2:
+		var cursor=gc_marks_begin()
+		var count: u64=0
+		var h: u64=0
+		for i in 0..<577:
+			let hit=gc_marks_next(cache:, read:, edit words:, edit cursor:, present_only: pass==1)
+			if hit.code==3: return false
+			if hit.code==0: break
+			count+=1
+			h=h*%65599+%as_u64(hit.index)
+			if pass==0: h=h*%65599+%as_u64(hit.code-1)
+		dst[2*pass]=count
+		dst[2*pass+1]=h
+	var page=gc_marks_begin()
+	var pages: u64=0
+	var spans: u64=0
+	for i in 0..<10:
+		let next=gc_marks_page(cache:, read:, edit words:, edit cursor: page, width:)
+		if next.code==0: break
+		if next.code!=1: return false
+		pages+=1
+		spans=((spans*%65599+%as_u64(next.page))*%65599+%as_u64(next.first))*%65599+%as_u64(next.end)
+	dst[4]=pages
+	dst[5]=spans
+	var probes: u64=0
+	for i in 0..<9:
+		for j in 0..<5:
+			let index=as_u32(src[5*i])+((as_u32(1)<<j)-1)
+			var key=index
+			if j==4: key=as_u32(src[5*i])+63
+			probes=probes*%65599+%as_u64(gc_marks_at(cache:, read:, edit words:, index: key))
+	dst[6]=probes
+	return true
+
+@export_abi
+pub fn gc_markcache_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if src.len!=45 or dst.len!=42: return false
+	var words: Arena[GcMarkWord]=arena_new(0)
+	for mode in 0..<3:
+		let read=GcMarkRead(epoch: 77, column: mode, since: 7, revision: 9)
+		var cache=gc_marks_new(read)
+		var visits=gs_visits_new()
+		for i in 0..<9:
+			let at=i*5
+			var x=src[at+1]
+			var y=src[at+2]
+			var left=src[at+3]
+			var right=src[at+4]
+			if mode==0:
+				y=0
+				right=0
+			if mode==2:
+				x=src[at+2]
+				y=src[at+1]
+				left=src[at+4]
+				right=src[at+3]
+			if not gc_marks_fill(edit cache:, edit words:, edit visits:, base: as_u32(src[at]), x:, y:, left:, right:): return false
+		if not gc_marks_seal(edit cache:): return false
+		for j in 0..<2:
+			var width: u32=64
+			if j!=0: width=512
+			if not gc_marks_enumerate(cache:, read:, edit words:, width:, src:, edit dst: dst.tail_mut(14*mode+7*j)): return false
+	return true
+
+@export_abi
+pub fn test_gc_marks_controls() -> bool:
+	facets no_gc, fuel
+	var words: Arena[GcMarkWord]=arena_new(0)
+	var tiny: Arena[GcMarkWord]=arena_new(1)
+	let read=GcMarkRead(epoch: 3, column: 8, since: 7, revision: 9)
+	var cache=gc_marks_new(read)
+	var visits=gs_visits_new()
+	if gc_marks_live(cache:, read:) or gc_marks_at(cache:, read:, edit words:, index: 0)!=3: return false
+	var a: FixedArray[u64,64]=fixed_new()
+	let blank=gs_window_empty()
+	if gc_marks_append(edit cache:, edit words:, edit visits:, base: 0, primary: blank, fallback: blank, a: a.as_slice().tail(1), b: a.as_slice()): return false
+	if gc_marks_append(edit cache:, edit words:, edit visits:, base: 0, primary: blank, fallback: blank, a: a.as_slice(), b: a.as_slice().tail(1)): return false
+	if cache.count!=0 or cache.started or visits.rows!=0: return false
+	if gc_marks_fill(edit cache:, edit words: tiny, edit visits:, base: 0, x: 7, y: 1, left: 0, right: 2): return false
+	if cache.count!=0 or cache.started or visits.rows!=0: return false
+	if gc_marks_fill(edit cache:, edit words:, edit visits:, base: 3, x: 7, y: 1, left: 0, right: 2): return false
+	if not gc_marks_fill(edit cache:, edit words:, edit visits:, base: 64, x: 7, y: 1, left: 0, right: 2): return false
+	if visits.rows!=4 or cache.count!=1 or cache.last!=64 or not cache.started: return false
+	if gc_marks_fill(edit cache:, edit words:, edit visits:, base: 64, x: 4, y: 7, left: 0, right: 2): return false
+	if gc_marks_fill(edit cache:, edit words:, edit visits:, base: 0, x: 4, y: 7, left: 0, right: 2): return false
+	if not gc_marks_fill(edit cache:, edit words:, edit visits:, base: 128, x: 0, y: 0, left: 0, right: 2): return false
+	if cache.count!=1 or cache.last!=128: return false
+	if not gc_marks_seal(edit cache:) or gc_marks_seal(edit cache:): return false
+	if gc_marks_fill(edit cache:, edit words:, edit visits:, base: 192, x: 1, y: 1, left: 0, right: 2): return false
+	for i in 0..<4:
+		var other=read
+		if i==0: other.epoch+=1
+		if i==1: other.column+=1
+		if i==2: other.since+=1
+		if i==3: other.revision+=1
+		if gc_marks_live(cache:, read: other): return false
+		var cursor=gc_marks_begin()
+		if gc_marks_next(cache:, read: other, edit words:, edit cursor:, present_only: false).code!=3: return false
+		if gc_marks_page(cache:, read: other, edit words:, edit cursor:, width: 64).code!=3: return false
+		if gc_marks_at(cache:, read: other, edit words:, index: 65)!=3: return false
+	var c=gc_marks_begin()
+	if gc_marks_page(cache:, read:, edit words:, edit cursor: c, width: 65).code!=3: return false
+	if gc_marks_next(cache:, read:, edit words:, edit cursor: c, present_only: false).code!=1: return false
+	if c.word!=0 or c.rest!=6: return false
+	if gc_marks_page(cache:, read:, edit words:, edit cursor: c, width: 64).code!=3: return false
+	let hit=gc_marks_next(cache:, read:, edit words:, edit cursor: c, present_only: true)
+	return hit.code==2 and hit.index==65 and c.word==1 and c.rest==0

@@ -1,0 +1,3 @@
+@export_abi
+pub fn xcli_probe_catalog(dst: Slice[u8]) -> bool:
+	return dst.len>=4294967296

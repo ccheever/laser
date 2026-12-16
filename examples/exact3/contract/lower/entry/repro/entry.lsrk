@@ -1,0 +1,7 @@
+// Exact input and encoded Plan SHA-256 from oracle/fixtures.tsv.
+// Supply a Web lowering operation returning the lowercase hex digest.
+fn cl_repro_entry(lower: fn(source: Slice[u8], mapped: bool, edit digest: Slice[u8]) -> bool) -> bool:
+  facets fuel
+  var digest: FixedArray[u8,64]=fixed_new()
+  if not lower(source: b"component App\n  state busy = false\n  action go\n    busy = !busy\n  view\n    column\n      column popover=\"auto\"\n        column role=\"group\"\n          button appearance=\"auto\" press=go\n            text \"Section item\"\n", mapped: false, edit digest: digest.as_mut_slice()): return false
+  return digest.as_slice().eq_at(0,b"d2c50fa9d6fe60d9d805608524a3f54e3b0eff345ac58275ab4ad03f6feb9336")

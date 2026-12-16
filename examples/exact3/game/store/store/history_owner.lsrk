@@ -1,0 +1,98 @@
+from "fields.lsrk" import GsRecent
+from "fields.lsrk" import GsSpan
+from "column.lsrk" import gs_column_turn
+from "column.lsrk" import gs_column_mark
+from "column.lsrk" import gs_column_publish
+
+// The first sixteen words are the two recent windows. Stamps follow.
+// Each ready page owns one history. No pointer into its arena escapes.
+fn gs_publish_page(edit data: Arena[u64], edit stamps: Slice[u64], words: Slice[u64], edit clock: Slice[u64], revision: u64, each, skip: bool) -> u32:
+	facets no_gc, fuel
+	requires data.len==16+stamps.len
+	var bits: FixedArray[u64,8]=fixed_new()
+	for i in 0..<8: bits[i]=data.at(i)
+	for i in 0..<stamps.len: stamps[i]=data.at(16+i)
+	let action=gs_column_publish(edit stamps:, edit recent: bits.as_mut_slice(), words:, edit clock:, revision:, each:, skip:)
+	// Overflow keeps the completed prefix and the whole candidate mask.
+	for i in 0..<8: data[i]=bits[i]
+	for i in 0..<stamps.len: data[16+i]=stamps[i]
+	return action
+
+owner GsHistory:
+	data: Arena[u64]=arena_new(0)
+	window: Arena[GsRecent]=arena_new(0)
+
+	fn gs_history_init(width: u32) -> bool:
+		facets no_gc, fuel
+		if width!=64 and width!=512: return false
+		if window.len!=0: return false
+		for i in 0..<(16+width):
+			if not data.push(0):
+				for j in 0..<i: data.pop()
+				return false
+		let empty=GsRecent(words: GsSpan(first: 0, count: 16), start: 0, prior: 0)
+		if window.push(empty): return true
+		for i in 0..<(16+width): data.pop()
+		return false
+
+	fn gs_history_turn(watermark, revision: u64) -> bool:
+		facets no_gc, fuel
+		if window.len==0: return false
+		var ring=window.at(0)
+		var starts: FixedArray[u64,2]=fixed_new()
+		starts[0]=ring.start
+		starts[1]=ring.prior
+		var bits: FixedArray[u64,16]=fixed_new()
+		for i in 0..<ring.words.count: bits[i]=data.at(i)
+		if gs_column_turn(edit starts: starts.as_mut_slice(), edit bits: bits.as_mut_slice(), watermark:, revision:):
+			for i in 0..<ring.words.count: data[i]=bits[i]
+			ring.start=starts[0]
+			ring.prior=starts[1]
+			window[0]=ring
+		return true
+
+	// Derived writes announce a mask before entering any user code.
+	fn gs_history_announce(word: u32, mask: u64) -> bool:
+		facets no_gc
+		if window.len==0 or word>=(data.len-16)/64: return false
+		data[word]=data.at(word)|mask
+		return true
+
+	fn gs_history_mark(row: u32, revision: u64) -> u64:
+		facets no_gc
+		if window.len==0 or row>=data.len-16: return 0
+		let word=row>>6
+		var bits: FixedArray[u64,8]=fixed_new()
+		var stamps: FixedArray[u64,64]=fixed_new()
+		bits[0]=data.at(word)
+		let next=gs_column_mark(edit stamps: stamps.as_mut_slice(), edit recent: bits.as_mut_slice(), row: row&63, revision:)
+		if next!=0:
+			data[word]=bits[0]
+			data[16+row]=next
+		return next
+
+	fn gs_history_publish(words: Slice[u64], edit clock: Slice[u64], revision: u64, each, skip: bool) -> u32:
+		facets no_gc, fuel
+		if window.len==0 or clock.len!=2 or words.len!=(data.len-16)/64: return 3
+		if words.len==1:
+			var short: FixedArray[u64,64]=fixed_new()
+			return gs_publish_page(edit data:, edit stamps: short.as_mut_slice(), words:, edit clock:, revision:, each:, skip:)
+		var wide: FixedArray[u64,512]=fixed_new()
+		return gs_publish_page(edit data:, edit stamps: wide.as_mut_slice(), words:, edit clock:, revision:, each:, skip:)
+
+	// One row stamp or the four window fields and 64 consecutive stamps.
+	fn gs_history_read(at: u32, edit dst: Slice[u64]) -> bool:
+		facets no_gc, fuel
+		if window.len==0: return false
+		if dst.len==1:
+			if at>=data.len-16: return false
+			dst[0]=data.at(16+at)
+			return true
+		if dst.len!=68 or at>=(data.len-16)/64: return false
+		let ring=window.at(0)
+		dst[0]=data.at(at)
+		dst[1]=data.at(8+at)
+		dst[2]=ring.start
+		dst[3]=ring.prior
+		for i in 0..<64: dst[4+i]=data.at(16+at*64+i)
+		return true

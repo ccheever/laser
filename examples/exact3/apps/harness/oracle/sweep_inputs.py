@@ -2,8 +2,9 @@
 
 oracle/kmutate/inputs.tsv holds, per K file, the compiler the sweep ran
 under and a SHA-256 of everything its replay command read: the K file, the
-other K files and vendored files joined with it, the K tests and the
-vectors. A sweep whose inputs have changed since is not evidence, so the
+other K files and vendored files joined with it, the K tests, the vector
+lines the replay runs ('#adapter' lines are read only through the adapter)
+and replay.py. A sweep whose inputs have changed since is not evidence, so the
 check refuses it until the file is swept again."""
 import hashlib
 from pathlib import Path
@@ -16,7 +17,11 @@ def inputs(name):
     files += [Path('oracle')/x for x in ('test.lsrk', 'edges.lsrk', 'vectors.txt', 'replay.py')]
     for path in files:
         if path.is_file():
-            digest.update(str(path).encode()+b'\0'+path.read_bytes()+b'\0')
+            data = path.read_bytes()
+            if path.name == 'vectors.txt':
+                # The replay skips '#adapter' lines, which only the adapter reads.
+                data = b''.join(l for l in data.splitlines(True) if not l.startswith(b'#'))
+            digest.update(str(path).encode()+b'\0'+data+b'\0')
     return digest.hexdigest()
 
 def verify():

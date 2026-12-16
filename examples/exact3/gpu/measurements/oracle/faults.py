@@ -4,6 +4,29 @@ import json,os,re
 from arms import assemble
 
 JUDGE=[
+    ("cr_separator","gm_decimal_page","b<=13","b<13"),
+    ("span_panic_order","gm_bad_line","r: c[i])<0.0","r: c[i])<=0.0"),
+    ("span_panic_order","gm_bad_line",">gm_number(s:, r: c[6])",">=gm_number(s:, r: c[6])"),
+    ("work_mode","gm_admit","mode==2 or mode==5","mode!=2 or mode==5"),
+    ("work_mode","gm_admit","n==GM_SHORT or mode==2","n==GM_SHORT and mode==2"),
+    ("last_report_loan","gm_publish","if c==GM_SHORT:","if false:"),
+    ("trailing_space","gm_split","end>start","end>=start"),
+    ("bare_cr","gm_line","if end<s.len:","if end<=s.len:"),
+    ("bare_cr","gm_line","if end<s.len:","if true:"),
+    ("unsigned_counts","gm_num","is_signed: false","is_signed: true"),
+    ("decimal_growth","gm_fixed","if exp<1075:","if true:"),
+    ("decimal_growth","gm_fixed","carry!=0","carry==0"),
+    ("decimal_carry","gm_fixed","if i==n:","if false:"),
+    ("decimal_carry","gm_fixed","p>d.len or d.len-p<n+1","false"),
+    ("negative_median","gm_order gm_middle","(bits>>63)!=0","false"),
+    ("launch_count","gm_launch gm_parse_time gm_readings","n!=6 and n!=8","false"),
+    ("frame_tag","gm_parse_time gm_readings","n==12 and","n==12 or"),
+    ("exact_reasons","gm_report","n>reasons.len-off","n>=reasons.len-off"),
+    ("invalid_before_unread","gm_report","p>=GM_SHORT-1","p>GM_SHORT-1"),
+    ("span_limit","gm_launch gm_parse_time gm_readings","submission+device>whole","submission+device>=whole"),
+    ("max_submission","gm_number gm_launch gm_parse_time gm_readings","x<=1.7976931348623157e308","x<1.7976931348623157e308"),
+    ("load_infinity","gm_number gm_triple gm_parse_time gm_readings","x>=0.0 and","x>=0.0 or"),
+    ("decimal_ties","gm_fixed","a[0]%2==1","a[0]%2==0"),
     ("load_retry","gm_report","n==GM_SHORT","false"),
     ("invalid_numbers","gm_number gm_launch gm_parse_time gm_readings","x>=0.0 and","x>=0.0 or"),
     ("verdict_buffer","gm_verdict","j>=3","true"),
@@ -43,8 +66,10 @@ FIXTURE=[
 def suite(work,run,group):
     fixture=group=="fixture"
     body=assemble("fixture.order" if fixture else "order")
-    if not fixture: body+=Path("wide.lsrk").read_text()
-    files=["session_tests","samples","chunk_tests","wire_pages","overflow"] if fixture else ["edges","wide"]
+    if not fixture:
+        for name in ("wide","pages","admit","stream"):
+            body+=Path(name+".lsrk").read_text().replace("pub record ","record ")
+    files=["session_tests","samples","chunk_tests","wire_pages","overflow"] if fixture else ["edges","wide","limits","regress","stream_regress"]
     tests="".join(Path("oracle/"+f+".lsrk").read_text() for f in files)
     if fixture: body+=tests.split("pub fn test_")[0]
     functions={m[1]:m[0] for m in re.finditer(r"^fn (\w+)\([^\n]*\n(?:\t[^\n]*\n)*",re.sub(r"(?m)^pub fn ","fn ",body+tests),re.M)}

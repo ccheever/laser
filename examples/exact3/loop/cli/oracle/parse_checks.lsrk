@@ -1,0 +1,10 @@
+pub fn test_lo_cli_malformed() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64, 44]=fixed_new()
+	var dst: FixedArray[u8, 1]=fixed_new()
+	var reply: FixedArray[u64, 6]=fixed_new()
+	if lo_cli_step(action: 0, operation: 1, input: b"gate", edit state: s.as_mut_slice(), edit bytes: dst.as_mut_slice(), reply: reply.as_slice())!=0 or s[15]!=15: return false
+	if lo_cli_step(action: 0, operation: 1, input: b"\xff\x00", edit state: s.as_mut_slice(), edit bytes: dst.as_mut_slice(), reply: reply.as_slice())!=0 or s[15]!=15: return false
+	if lo_cli_reason(code: 12, input: b"bad", op: 1, arg: 4, edit dst: dst.as_mut_slice())!=0: return false
+	if lo_cli_reason(code: 12, input: b"bad", op: 4, arg: 1, edit dst: dst.as_mut_slice())!=0: return false
+	return lo_cli_reason(code: 99, input: b"bad", op: 3, arg: 1, edit dst: dst.as_mut_slice())==0

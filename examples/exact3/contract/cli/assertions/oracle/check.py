@@ -41,7 +41,17 @@ def run(level,name,args,cwd=work,mutant=False,env=None):
         entry.update(passed=int(m[1]),total=int(m[2]))
     ok=p.returncode==0
     if mutant:
-        ok=not ok and 'FAIL test_cli_' in s
+        failure=re.search(r'AssertionError \[ERR_ASSERTION\]: (test_cli_\w+)',s)
+        ok=p.returncode==1 and failure is not None
+        if failure: entry['failing_case']=failure[1]
+        elif p.returncode==1 and s.startswith('{'):
+            replay=json.loads(s)
+            for item in replay['entries']:
+                for test in item.get('tests',[]):
+                    if item['status']=='complete' and test['status']=='failed':
+                        entry['failing_case']=test['name']
+                        ok=True
+                        break
         entry['refused']=ok
     if name.startswith(('skip_cli_','skip_cl_')):
         skipped=name[len('skip_'):]
@@ -85,13 +95,16 @@ def prepare():
     latest=max((root/'../../../base/snapshot').glob('[0-9][0-9][0-9]'))
     report['base_snapshot']=latest.name
     print(clean(vendor))
+    (work/'vendor/base').mkdir(parents=True,exist_ok=True)
     for p in (root/'vendor/base').glob('*.lsrk'):
         assert p.read_bytes()==(latest/p.name).read_bytes(),p.name
         shutil.copyfile(p,work/p.name)
+        shutil.copyfile(p,work/'vendor/base'/p.name)
     from join import stage_shared
     stage_shared(root,work)
     shutil.copyfile(root/'payload_rows.lsrk',work/'payload_rows.lsrk')
-    for p in ('provenance_cases.rs','provenance_test.lsrk','shared_cases.rs','seams_test.lsrk','leases_test.lsrk','links_test.lsrk','adapter/payload.rs','payload.js','payload_test.lsrk','selection_test.lsrk','matches_test.lsrk','adapter/refs_input.rs','turns_test.lsrk','flow_test.lsrk','pass_test.lsrk','pass_cases.py','generated.rs','join.py','audit_run.py','replay.py','pages_test.lsrk','values_test.lsrk','scenario_test.lsrk','preview_test.lsrk','why_test.lsrk','messages_test.lsrk','errors_test.lsrk','harvest_scenarios.rs','harvest_preview.rs','harvest_why.rs','adapter/edges.rs','adapter/preview_input.rs','wasm.js','harvest.rs','harvest_pages.rs','harvest_values.rs','adapter/slot_bytes.rs','adapter/value.rs'):
+    shutil.copyfile(root.parent/'shared/oracle/wasm.js',work/'fast.js')
+    for p in ('adapter/links.rs','provenance_cases.rs','provenance_test.lsrk','shared_cases.rs','seams_test.lsrk','leases_test.lsrk','links_test.lsrk','adapter/payload.rs','payload.js','payload_test.lsrk','selection_test.lsrk','matches_test.lsrk','adapter/refs_input.rs','turns_test.lsrk','flow_test.lsrk','pass_test.lsrk','pass_cases.py','generated.rs','join.py','audit_run.py','replay.py','pages_test.lsrk','values_test.lsrk','scenario_test.lsrk','preview_test.lsrk','why_test.lsrk','messages_test.lsrk','errors_test.lsrk','harvest_scenarios.rs','harvest_preview.rs','harvest_why.rs','adapter/edges.rs','adapter/preview_input.rs','wasm.js','harvest.rs','harvest_pages.rs','harvest_values.rs','adapter/slot_bytes.rs','adapter/value.rs'):
         shutil.copyfile(root/'oracle'/p,work/Path(p).name)
     for name in modules:
         (work/name).parent.mkdir(exist_ok=True,parents=True)
@@ -272,6 +285,12 @@ def replay():
         report['failed_steps'].append('missing K replay')
 def differential(source):
     replay()
+    growth=run(2,'link_growth',['./harvest','links'])
+    fields=('components','builds','answers','rust_ns','k_ns')
+    samples=[dict(zip(fields,map(int,row.split()))) for row in growth.splitlines() if re.fullmatch(r'\d+( \d+){4}',row)]
+    report['rungs']['2'][-1]['samples']=samples
+    if [(x['components'],x['builds']) for x in samples]!=[(1000,2),(4000,2),(16000,2)]:
+        report['failed_steps'].append('missing or repeated link builds')
     generated=run(2,'generated',['./harvest','generated','1000000'])
     match=re.search(r'seed (\w+) generated (\d+) short (\d+)',generated)
     if not match or int(match[2])<1000000:
@@ -284,20 +303,8 @@ def differential(source):
     for number,name in enumerate(REPLACEMENTS,1001):
         run(2,'replace_'+name,['./harvest','generated','128',str(number)])
     wasm(source)
-    from values_mutations import mutations
-    for name,before,after in mutations:
-        match=[m for m in modules if '/' not in m and before in (root/m).read_text()]
-        if name=='preview': match=['previews.lsrk']
-        if name=='lower_select': match=['vendor/lower/asserts.lsrk']
-        assert len(match)==1,(name,match)
-        module=match[0]
-        body=(root/module).read_text()
-        assert body.count(before)==1,before
-        try:
-            (work/module).write_text(body.replace(before,after))
-            run(2,'mutant_'+name,['python3','audit_run.py',module],mutant=True)
-        finally:
-            (work/module).write_text(body)
+    from targeted import targeted
+    targeted(root,work,run,report,modules)
 
 def wasm(source):
     exports=re.findall(r'@export_abi\npub fn (cli?_\w+)\(',source)

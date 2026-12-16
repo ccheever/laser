@@ -1,0 +1,122 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "file": "broad/predict.lsrk",
+  "sha256": "d1d022a5d7ff332f195b1401913f55e796f24c071b0089fb2cbbe83a81b04133",
+  "command": [
+    "kmutate",
+    "broad/predict.lsrk",
+    "--root",
+    ".",
+    "--run",
+    "python3 -B \"$P3_RUNNER\" \"$P3_SNAPSHOT\" broad/predict.lsrk",
+    "--max",
+    "150"
+  ],
+  "tried": 86,
+  "refused": 66,
+  "timed_out": 0,
+  "survivors": [
+    {
+      "line": "23",
+      "was": "0x7f800000",
+      "became": "0x7f800001"
+    },
+    {
+      "line": "23",
+      "was": "0x7f800000",
+      "became": "0x7f7fffff"
+    },
+    {
+      "line": "26",
+      "was": "3",
+      "became": "2"
+    },
+    {
+      "line": "26",
+      "was": "3",
+      "became": "4"
+    },
+    {
+      "line": "28",
+      "was": "3",
+      "became": "4"
+    },
+    {
+      "line": "28",
+      "was": "3",
+      "became": "2"
+    },
+    {
+      "line": "49",
+      "was": "false",
+      "became": "true"
+    },
+    {
+      "line": "49",
+      "was": "not",
+      "became": "(removed)"
+    },
+    {
+      "line": "49",
+      "was": "not",
+      "became": "(removed)"
+    },
+    {
+      "line": "49",
+      "was": "not b.has_target or not present or p3_moving_prescription(b)",
+      "became": "false"
+    },
+    {
+      "line": "49",
+      "was": "not b.has_target or not present or p3_moving_prescription(b)",
+      "became": "true"
+    },
+    {
+      "line": "49",
+      "was": "or",
+      "became": "and"
+    },
+    {
+      "line": "49",
+      "was": "or",
+      "became": "and"
+    },
+    {
+      "line": "52",
+      "was": "or",
+      "became": "and"
+    },
+    {
+      "line": "52",
+      "was": "not",
+      "became": "(removed)"
+    },
+    {
+      "line": "52",
+      "was": "not",
+      "became": "(removed)"
+    },
+    {
+      "line": "61",
+      "was": "not gm_finite3(accel)",
+      "became": "false"
+    },
+    {
+      "line": "65",
+      "was": "not gm_finite3(v)",
+      "became": "false"
+    },
+    {
+      "line": "67",
+      "was": "+",
+      "became": "-"
+    },
+    {
+      "line": "88",
+      "was": "or",
+      "became": "and"
+    }
+  ],
+  "snapshot": "P3_SNAPSHOT holds the unchanged group. The sweep root holds the named file. P3_RUNNER is oracle/sweep.py."
+}

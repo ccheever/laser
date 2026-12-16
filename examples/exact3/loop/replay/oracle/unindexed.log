@@ -1,0 +1,12 @@
+failures:
+
+---- hourly::schedule::checks::replay::replay_records_merge_both_ways stdout ----
+
+thread 'hourly::schedule::checks::replay::replay_records_merge_both_ways' (1060351763) panicked at loop/src/hourly/replay_tests.rs:690:50:
+called `Result::unwrap()` on an `Err` value: "git ls-files -z --cached --others --exclude-standard --deduplicate: fatal: not a git repository (or any of the parent directories): .git"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- hourly::schedule::checks::replay::seeded_linux_rows_measured_past_the_ceiling_are_refused_back_in_place stdout ----
+
+thread 'hourly::schedule::checks::replay::seeded_linux_rows_measured_past_the_ceiling_are_refused_back_in_place' (1060355460) panicked at loop/src/hourly/replay_tests.rs:226:50:
+called `Result::unwrap()` on an `Err` value: "git ls-files -z --cached --others --exclude-standard --deduplicate: fatal: not a git repository (or any of the parent directories): .git"

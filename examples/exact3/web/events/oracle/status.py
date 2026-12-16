@@ -1,5 +1,5 @@
 """Summarize Cargo's outer harness only. Subprocess tests also print a summary."""
-import csv, re, json
+import csv, os, re, json
 from pathlib import Path
 
 def totals(text):
@@ -21,6 +21,7 @@ def mutations():
     for src in sorted(Path().glob('*.lsrk')):
         path=Path('oracle/kmutate')/(src.name+'.tsv')
         entry=inputs[src.name]
+        assert entry['compiler_pin']==os.environ['K_PIN'],src
         assert entry['tsv_sha256']==hash_file(path),src
         with path.open() as f:
             rows=list(csv.DictReader(f,delimiter='\t'))
@@ -47,3 +48,21 @@ def assigned_messages(report):
     control['publication_lines']=sum('publication changed;' in s for s in actual)
     control['draft_lines']=[s for s in actual if s.startswith('draft.raw = ')]
     control['same_messages']=bool(actual) and actual==expected
+
+
+def compare_failures(report):
+    """Keep raw failures. Only matching named stock failures can be discounted."""
+    failed=[]
+    for name,linked in report['rung3'].items():
+        control=report.get('controls',{}).get(name)
+        if not linked['exit'] and not linked['failed'] and linked['passed'] and not control:
+            continue
+        matches=(control and linked['passed'] and linked['failed'] and
+                 linked['exit']==control['exit']==101 and
+                 linked['failed']==control['failed']==len(control['linked_failures']) and
+                 control['linked_failures']==control['stock_failures'] and
+                 not control['site_difference'] and
+                 (name!='assigned' or control['same_messages']))
+        if not matches:
+            failed.append(name)
+    return failed

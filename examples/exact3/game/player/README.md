@@ -73,7 +73,7 @@ The owner of each row is specified by its module above. Public fields and cases 
 | output | AudioRenderNode::realtime_skips | host atomic counter for ply_callback busy action |
 | output | AudioRenderNode::rendered_frames | host atomic counter for ply_callback publish action |
 | output | AudioRenderNode::player_counter | ply_all behind mixer lock |
-| output | AudioPull::{configure,active_sample_rate,set_pause_bit,pause_bits,render_interleaved_realtime,render_planar_realtime} | ply_control, ply_pause, ply_configure, ply_stream, ply_callback, ply_consume, ply_fetch, ply_chunk, ply_stereo, ply_channel, ply_silence_tail and host atomics |
+| output | AudioPull::{configure,active_sample_rate,set_pause_bit,pause_bits,render_interleaved_realtime,render_planar_realtime} | ply_control, ply_pause, ply_configure, ply_stream, ply_callback, ply_consume, ply_fetch, ply_chunk, ply_layout, ply_stereo, ply_channel, ply_tail, ply_silence_tail and host atomics |
 
 ## Reproduction
 
@@ -81,10 +81,10 @@ Set `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR` and `CARGO_TARGET_DIR` to the
 
 - `./check.sh build` joins the committed files listed in `modules`, verifies both targets with Lean and builds the native ABI and freestanding Wasm without reading Rust. It also builds the Audio join and joined_audio.wasm.
 - `./check.sh` runs the stock crate tests, records Rust vectors, checks optimized, sanitizer and Pilot results, runs Wasm and rejects seeded mutations. It runs the original tests and one dependent in a separate Cargo workspace under `$CARGO_TARGET_DIR/exact3/player`. It checks the regenerated Rust vectors against the committed fixture and writes `evidence.json` and `vectors.txt` under `$CARGO_TARGET_DIR/exact3/player`. The tracked files are read-only inputs.
-- `./check.sh replay` replays the committed vectors and private checks in all three native arms. The per-file sample uses `kmutate FILE.lsrk --root . --max 40 --seed 1 --run "unset SDKROOT && ./check.sh mutant"` on each top-level implementation file. The mutant command joins the copied modules, runs every committed vector and private case, and fails on the first mismatch. See `oracle/kmutate.tsv` and `mutation-survivors.tsv`.
+- `./check.sh replay` replays the committed vectors and private checks in all three native arms. For the changed file the command was `kmutate output.lsrk --root . --max 40 --jobs 2 --fast "K_FOCUS=1 ./check.sh mutant" --run "./check.sh mutant"`. The fast stage selects that file’s cases. The second stage checks all committed cases. `oracle/sweep.json` records current input hashes. The remaining rows of `oracle/kmutate.tsv` carry their own historical pins. See `mutation-survivors.tsv` for equivalences.
 - `./check.sh bench` checks paired checksums and writes timing and process memory samples to `$CARGO_TARGET_DIR/exact3/player/bench.txt`.
 
-The oracle contains 1,114 source lines and the adapter contains 761 more, counting Python, Rust, JavaScript, C and K under `oracle/`. These counts exclude fixtures, logs, generated bindings and vendor snapshots. The separate vendored Audio adapter contains 1,778 source lines, including its const bridge and dispatch probe. None of this scaffolding contributes to the port.
+The oracle contains 1,226 source lines and the adapter contains 884 more, counting Python, Rust, JavaScript, C and K under `oracle/`. These counts exclude fixtures, logs, generated bindings and vendor snapshots. The separate vendored Audio adapter contains 1,778 source lines, including its const bridge and dispatch probe. None of this scaffolding contributes to the port.
 
 The overlay checks the original tests byte for byte and records successful K calls by test thread and function. The test rows describe native execution. A trace shows which cases reached K and which functions ran across each suite. It cannot establish that every assertion depends on K. See `research.md` for the scope of the standalone comparisons and the mixed services.
 
@@ -94,12 +94,18 @@ The comparisons use bytes, integer values and digests. No arithmetic NaN payload
 
 K writes and retrieves realtime packets in one initialized store, enqueues packed batches, moves the sample FIFO and applies the fade before advancing the clock. The combined Audio and Player module also builds for Wasm. Host code binds the scheduler, stream factory, mutexes, atomics and typed storage.
 
-Laser `3214567e49a7c269f30b969994aa3e2fde1541a2`, `rustc 1.100.1 (20ddd0171 2026-11-25)` and Exact3 `fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f` ran on macOS-27.2.1-arm64-arm-64bit. All 188 comparisons ran on optimized native, ASan/UBSan, Pilot and Node Wasm. The generated native comparison checked 4,000,000 input/function pairs.
+Laser `3214567e49a7c269f30b969994aa3e2fde1541a2`, `rustc 1.100.1 (20ddd0171 2026-11-25)` and Exact3 `fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f` ran on macOS-27.2.1-arm64-arm-64bit. All 191 comparisons ran on optimized native, ASan/UBSan, Pilot and Node Wasm. The generated native comparison checked 4,000,000 input/function pairs.
 
-The native harness requires 1,483 test and function pairs in `oracle/adapter/calls.json`. The original tests reached 53 of 71 local exports. Supplemental checks and examples exercise the remainder. The harness corrupts 7 individual results and checks the observable failure. The earlier review is in [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md).
+The native harness requires 1,483 test and function pairs in `oracle/adapter/calls.json`. The original tests reached 53 of 71 local exports. Supplemental checks and examples exercise the remainder. The harness corrupts 7 individual results and checks the observable failure. The audit response is in [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md).
 
 The following files retain a Rust boundary.
 
 - `src/handoff.rs` — K admits, copies and publishes each batch in one call, drains packets, supplies payloads and drives music requests. Rust owns Arc and Mutex, resizes loans, invokes scheduler and stream factory callbacks and binds u32 music slices.
 - `src/lib.rs` — K moves the sample FIFO, appends and fades a batch, advances the clock and counts, and drives playback, bank decoding and ledger requests. Rust retains typed Audio handles, owned ledger keys and backing allocations. Individual output slices are u32 bounded.
-- `src/output.rs` — K writes and reads the flat realtime packet store, owns generation, admission, draining, pause, stereo order, silence and diagnostics. Rust initializes the loan and calls host stream, Mutex and atomic operations.
+- `src/output.rs` — K writes and reads the flat realtime packet store, owns generation, admission, draining, pause, stereo order, 64-bit realtime destination windows, silence and diagnostics. Rust initializes the loan and calls host stream, Mutex and atomic operations.
+
+### Return paths
+
+The harness checks the generated consumers against the reviewed sources in `oracle/adapter/consumers.json`. The source checks rejected both restoring the stock body and retaining the K call before returning the stock body in 43 changed methods with matching Rust names and occurrence counts. These variants stop before Rust typechecking. Extra helpers and methods with changed multiplicity have no individual stock substitution. The complete generated modules are still checked.
+
+In a fresh test process for each of 71 local bindings reached by the original and supplemental test binaries, the wrapper calls K, traces success and replaces the returned value with an error. Each run must fail the selected test with that error. The separate value controls alter successful results and check specific Rust assertions. The evidence lists these three checks separately.

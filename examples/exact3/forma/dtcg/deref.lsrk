@@ -1,0 +1,64 @@
+// Resolver siblings replace entire members. This is a shallow
+// overlay, unlike the token group's recursive inheritance merge.
+fn forma_dt_overlay(edit tree: Slice[u8],left,right,pos: u32) -> u32:
+	facets no_gc, fuel
+	var l=forma_dt_first(s: tree,group: left)
+	var r=forma_dt_first(s: tree,group: right)
+	let h=forma_write(edit dst: tree,pos:,v: 3)
+	var p=forma_write(edit dst: tree,pos: h,v: 0)
+	while l!=0 or r!=0:
+		if p==FORMA_SHORT: return p
+		if r!=0 and tree.read_u32_le(r+4)-r==12 and tree.eq_at(r+8,b"$ref"):
+			r=forma_dt_advance(s: tree,group: right,entry: tree.read_u32_le(r+4))
+			continue
+		let choice=forma_dt_choose(s: tree,left: l,right: r)
+		var key=l
+		if choice!=1: l=forma_dt_advance(s: tree,group: left,entry: tree.read_u32_le(l+4))
+		if choice!=0:
+			key=r
+			r=forma_dt_advance(s: tree,group: right,entry: tree.read_u32_le(r+4))
+		let value=tree.read_u32_le(key+4)
+		p=forma_dt_copy(edit tree:,at: key,pos: p)
+		p=forma_dt_copy(edit tree:,at: value,pos: p)
+	if p==FORMA_SHORT: return p
+	if forma_write(edit dst: tree,pos: h,v: p)==FORMA_SHORT: return FORMA_SHORT
+	return pos
+
+// Resolve first, then apply siblings from the innermost reference
+// outwards. A local sources field uses the referring file as owner,
+// including when the resolved value itself is not an object.
+fn forma_dt_deref(edit tree: Slice[u8],doc,node,pos: u32,edit tmp: Slice[u8],edit budget: Slice[u64],edit err: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var chain: FixedArray[u32,34]=fixed_new()
+	var n: u32=0
+	var owner=doc
+	var found=node
+	while true:
+		if n>32: return forma_dt_why(forma_add(edit dst: err,pos: 0,s: b"references nest too deep"))
+		if forma_spend(edit state: budget,amount: 1)!=0: return forma_dt_over(budget:,edit err:)
+		let r=forma_dt_get(s: tree,at: found,key: b"$ref")
+		if r==0 or tree.read_u32_le(r)!=6:
+			if forma_spend(edit state: budget,amount: forma_dt_size(s: tree,at: found,members: false))!=0: return forma_dt_over(budget:,edit err:)
+			break
+		if forma_dt_get(s: tree,at: found,key: b"sources")!=0:
+			chain[n+1]=owner
+			if forma_spend(edit state: budget,amount: 1)!=0: return forma_dt_over(budget:,edit err:)
+		chain[n]=found
+		n+=2
+		let refname=tree.tail(r+8).take(tree.read_u32_le(r+4)-r-8)
+		let k=forma_dt_follow(s: tree,doc: owner,r: refname,edit tmp:,edit err:)
+		if k==FORMA_DT_SHORT or (k>>32)==1: return k
+		owner=as_u32(k>>32)
+		found=as_u32(k)
+	var p=pos
+	while n!=0:
+		n-=2
+		if chain[n+1]!=0: owner=chain[n+1]
+		if tree.read_u32_le(found)==3:
+			let over=chain[n]
+			let first=forma_dt_first(s: tree,group: over)
+			if tree.read_u32_le(tree.read_u32_le(first+4)+4)==tree.read_u32_le(over+4): continue
+			found=forma_dt_overlay(edit tree:,left: found,right: over,pos: p)
+			if found==FORMA_SHORT: return FORMA_DT_SHORT
+			p=tree.read_u32_le(found+4)
+	return (as_u64(owner)<<32)|as_u64(found)

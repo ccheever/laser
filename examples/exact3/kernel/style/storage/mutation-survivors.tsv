@@ -2,3 +2,4 @@ file	line	change	reason
 patch.lsrk	11	id>36 becomes id>=36	The preceding if handles 36 unconditionally. Only IDs unequal to 36 can reach the else-if.
 snapshot.lsrk	103	view.first>a.len becomes view.first>=a.len	When first equals the length, the next guard rejects zero remaining rows before any read. The same holds for b.
 relative.lsrk	7	entries.len>256 becomes false	Strictly increasing distinct row IDs in 0..255 admit at most 256 entries. A longer sequence fails a row bound or order check by entry 257, before any write.
+../ratio.lsrk	83	w>=0x7f800000 becomes w>0x7f800000	Only positive infinity newly reaches the division. For every admitted height the quotient is infinite or NaN and the result guard rejects both.

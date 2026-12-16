@@ -6,7 +6,6 @@ lib.lsrk	19	<=	<	For n fitting u32 the high word is zero and the sticky adjustme
 lib.lsrk	23	>=	>	Only high word 0x100000 differs. Integers there fit f64 exactly. Rounding boundaries for f32 are multiples of 2^28. The sticky change preserves exact boundaries and keeps other values strictly inside the same interval.	kmutate
 lib.lsrk	27	>	>=	Only signed zeros enter the extra path. Saturating conversion gives integer zero for either sign.	kmutate
 lib.lsrk	28	>=	>	For x at or above 2^64 the fallback saturates x minus 2^63 to i64 max, then sets the high bit, giving u64 max.	kmutate
-lib.lsrk	28	x>=18446744073709551616.0	false	For x at or above 2^64 the fallback saturates x minus 2^63 to i64 max, then sets the high bit, giving u64 max.	kmutate
 lib.lsrk	33	>	>=	Only equal unsigned operands switch branches. The maximum stays the same.	kmutate
 lib.lsrk	37	<	<=	Only equal unsigned operands switch branches. The minimum stays the same.	kmutate
 lib.lsrk	45	>	>=	At a equal to u64 max minus b the exact sum already equals the saturation result.	kmutate

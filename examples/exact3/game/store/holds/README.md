@@ -23,11 +23,17 @@ All five shared game/data copies match commit 51cdc1130d. See
 | Command | Evidence |
 | --- | --- |
 | `./check.sh` | [Differential, Lean, native owner, Wasm and Rust integration](evidence.json), delivery and [case traces](oracle/adapter/traces.json) |
+| `./check.sh lending` | [Eight outcomes](oracle/review/lending.json) from the unchanged Rust owner and K for zero and one terms under both fault settings |
 | `./check.sh delivery` | [Last-receipt publication, overflow and two obsolete sentences](oracle/delivery/evidence.json) |
 | `./check.sh traces` | Repeat assigned tests individually using executables from the main check |
-| `./check.sh audit` | Use kmutate --fast with seed 1 and at most 40 faults per edited file. The [archive](oracle/review/history.json) keeps earlier results separate. See [equivalences](mutation-survivors.tsv) |
+| `./check.sh audit` | Use kmutate --fast with seed 1 and at most 40 faults per edited file. The [report](audit.json) binds all eight files to their inputs. See [equivalences](mutation-survivors.tsv) |
 | `./check.sh join` | [All store declarations and committed K replay families](oracle/join.json) without Rust builds |
 | `./check.sh bench` | [Optimized matched public operations](bench.json) with raw nanoseconds, checksum and peak RSS |
+
+The [audit response](AUDIT-RESPONSE.md) covers the fixed 17-entry inventory,
+the owner lending and release boundaries, and the current sweeps.
+The default check refuses all missing entries before the main Cargo
+comparison. The K-only join and saved sweep validation need no Rust tree.
 
 The lead invokes `./check.sh --joined REPORT` to attribute its own run.
 The independent check compares stock and adapted Cargo results. It also
@@ -58,10 +64,10 @@ columns still require both releases.
 
 ## Scaffolding
 
-Local oracle, owner test and benchmark Rust total 321 lines. The adapter
+Local oracle, owner test and benchmark Rust total 413 lines. The adapter
 adds 165 Rust lines. The overlay generator uses 93 Python lines and the
-control, integration and trace scripts use 360. Other local Python
-drivers total 532 lines and K replay helpers total 278. Shared harness
+control, integration and trace scripts use 401. Other local Python
+drivers total 677 lines and K replay helpers total 331. Shared harness
 sources used directly include 135 lines of hold and advice overlay
 generators, 412 Rust lines for hold, advice, session and byte comparisons,
 and 207 K replay lines in [the lead's oracle](../oracle). Generated ABI

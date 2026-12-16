@@ -174,3 +174,61 @@ pub fn del_upgrade_keys(known: bool,data: Slice[u8],ends: Slice[u32],edit order:
     order[pos]=i
     n+=1
   return n
+
+// Fields = requested source, minimum schema, output length. Lend the
+// requested string in consecutive windows. One spare byte after the
+// final domain window holds the separator, even for an empty domain.
+// 1 explicit id, 2 domain, 3 channel, 4 finished, 5 invalid.
+@export_abi
+pub fn del_host_config(edit fields: Slice[u32],schema,minimum: u32,has_min,has_id: bool,done: u32,last: bool,src: Slice[u8],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if fields.len!=3 or fields[0]!=done or done>3: return 5
+  if done==0:
+    fields[1]=schema
+    if has_min: fields[1]=minimum
+    fields[2]=0
+    fields[0]=2
+    if has_id: fields[0]=1
+    return fields[0]
+  if src.len>dst.len or (done==2 and last and src.len==dst.len): return 5
+  for i in 0..<src.len:
+    dst[i]=src[i]
+  fields[2]=src.len
+  if last:
+    fields[0]=4
+    if done==2:
+      dst[src.len]=58
+      fields[2]+=1
+      fields[0]=3
+  return fields[0]
+
+// Host launch requests. Modes 0/1 read HostConfig with an optional base
+// directory. Mode 2 reads assets first and verifies an offline bootstrap.
+// 1 decode config, 2 join paths, 3 decode assets, 4 decode empty object,
+// 5 parse bootstrap, 6 materialize config, 7 launch, 8 success, 9 failure.
+@export_abi
+pub fn del_launch_input(edit state: Slice[u32],mode,done: u32,failed,relative: bool,assets: u64,schema,minimum: u32,has_min: bool) -> u32:
+  facets no_gc
+  if state.len!=4 or mode>2 or done>7 or state[0]!=done: return 10
+  var op: u32=7
+  if failed:
+    op=9
+  else if done==0:
+    op=1
+    if mode==2:
+      op=3
+      if assets==0: op=4
+  else if done==1:
+    if mode==1 and relative: op=2
+  else if done==3 or done==4:
+    op=5
+  else if done==5:
+    state[1]=schema
+    if has_min: state[1]=minimum
+    state[2]=schema
+    state[3]=schema
+    op=6
+  else if done==7:
+    op=8
+  state[0]=op
+  return op

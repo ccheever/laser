@@ -1,0 +1,57 @@
+{
+  "inputs": {
+    "program": "a99a6e541d08973b56c52d59ea33eea638121e7bd98038a1ca3904d0096acac0",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "dataset_job.lsrk": "be799eff9a97788500ec42d64c9884ddf8f7203fac82e7c53fbbd5905c747d54",
+    "oracle/job.py": "46b9f1770466a3c578bdce4747ec8acfb92c6954e8d3733b9545765a940d99c8",
+    "oracle/job_mutant.py": "f683908c443ef6fb73edc3cffbb429def12d4a22547fe6b2a383c53659d60ee2",
+    "oracle/job_tests.lsrk": "bb5cf6b4861b367748458c6f10e9a89b07ded612f3d26327b0b45a038f843853",
+    "oracle/overlay.lsrk": "97007ce3f3ce238bdbea9858fa5888d1412480c998283560c49022fef256ffad",
+    "oracle/wasm.js": "3667a11b8b64ccc7e4d0f4467cae097c732f3dff66f5af50772a504450d50a32"
+  },
+  "tools": {
+    "pins": {
+      "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
+    },
+    "compiler_sha256": "4ddf376a188259dc9e37f3d015c5338e0a55510a6a1b0b646e5bbfadb9dbdaf4",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2"
+  },
+  "dependencies": {
+    "vendor/plan/types.lsrk": "56c6fa004b608f50f6f913f11d860621bbcc18fe888dd2f83e8439497d016ce6",
+    "vendor/plan/schema/wire.lsrk": "d340a6d9d0631a1a8fb8e8d9988ac050ed9e32138c58bd2b720acf5143965e78",
+    "vendor/plan/schema/rows.lsrk": "3635f7eb1fc335f9209a8c878122dad0763b7d4c77bb04176dfd5ee753bb3d25",
+    "vendor/plan/generated/typed.lsrk": "f12f384b44545dc0f623beecd69584da8d08018bcfb3bd26f0e92c340762fc7d",
+    "vendor/plan/shared/builder.lsrk": "4120400470599c9bf19431f774b7813fcee9f38fdbecf2c04aa48b84885661d8",
+    "vendor/plan/shared/records.lsrk": "edccd41388fe3712e96ccc75bbe9d61dfc047dc91a3acd0e4b904272122097fe",
+    "shared/admission.lsrk": "4bb3361cc0a6f4ad2370731fc09c999eb03892a1e97bb2bbb31511b828872be5",
+    "shared/bindings.lsrk": "b71290bb7bb66957111677f25bd94a20be9df33024813c54a718ccd272e3eee8",
+    "oracle/join.py": "4d2b6d115a29249fcd17d2b7484810d167e0cd4172c1e91b6b907948ed0f4b50",
+    "oracle/shared.py": "e9098925b9f6bef5a212cb2ba3dc8b8eddae561236a6a37b49f901a3e7156eaf",
+    "oracle/cli.py": "9e86fee6415f4283e260d97293a48e8e97209e555a74be51dcad1dcc99e885da",
+    "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "vendor/base/checksum.lsrk": "74e8fd528a477fc9f764e8014199b36aa470b99ad691cfe9b21c1e5cf126cdc1",
+    "vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "vendor/base/cursor.lsrk": "c0ad61adc6590d8657d73cf2a868f70bb95a8f10b03e5ef155556e4dff8272f2",
+    "foundation/identity.lsrk": "bfd520d61ddb80d6b21452af2e2140cf4b1af4724bc740dcea4bc0210bb4d068",
+    "foundation/operand.lsrk": "f907a0afb3ab02b3d911fff9adf0f024fa3c317d04e6f17211f5643ad9f4acf7",
+    "foundation/bytes.lsrk": "fd1d96f1a7d6db597b3863ca7a1422dc5fabbee1302f9cb68a406fe50ee4bb0e",
+    "foundation/error.lsrk": "94f132ee0fb28b6e3fe383f7837a78a659a70de685b78c7463dee200bf036399",
+    "foundation/warning_rank.lsrk": "6798a9001e7f05df1ec92d032d2ac5a5b3d3a85af1b85e5393b213d02803dd1c",
+    "foundation/style_table.lsrk": "2d53b16006dde8a49b39117544e25906d280d53a44e63af701fe06ad7ac9865e",
+    "foundation/style_names.lsrk": "6d2425e1681fe6969f37216dbdf7d523f936f9ecd4a03118d51453bc8ea8f05f",
+    "vendor/contract/syntax/shared.lsrk": "ee6e01624f2f38e40ccf0cca577c817d43750ff862b67d976f1d12de05ee8999",
+    "vendor/contract/syntax/lex/lib.lsrk": "ae889e55dd180a2092331b900868373a1bdc81e85f7ab62dde6df56e3789e91e",
+    "vendor/contract/syntax/lex/text.lsrk": "e079e664953d443ad853ac376012043fd066687ec3fb567ebb05db9627b81b9d",
+    "vendor/contract/syntax/lex/grammar_table.lsrk": "4c86e93ceb11284b756e4b5b78920b4ddebca44d9e9f9f06e2fb04228bf534f4",
+    "vendor/contract/syntax/tree/state.lsrk": "58eff3131493443b858d7e240e29b2219567b761f32da34e0c6769d513725962",
+    "types.lsrk": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638",
+    "vocabulary/dataset.lsrk": "36c930a4f4efef181a3f0112b831a59e15f0b61c2f00dbaa6fe11412498ac3d9"
+  },
+  "results": "983b5c6a478d94c67b3f70a268a9be73e64633b511b600e7a59c7ca876af1847",
+  "command": "./check.sh sweep dataset_job.lsrk",
+  "sampled": 40,
+  "refused": 38
+}

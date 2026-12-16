@@ -81,10 +81,10 @@ fn audit_reply_flag_use() {
 fn audit_reply_checkpoint() {
     let dir=tempfile::tempdir().unwrap();
     let path=dir.path().join("checkpoint");
-    write_checkpoint(&path,&7u64,b"1").unwrap();
-    let reply=document::<u64>(1,&path,1024,None,None,|_|[0;32]).unwrap();
+    write_checkpoint(&path,b"7",b"1").unwrap();
+    let reply=document::<u64>(1,&path,1024,None,None).unwrap();
     assert_eq!(reply.decoded,Some(7));
-    assert!(write_checkpoint(&path,&"a".repeat(CHECKPOINT_BYTES),b"1").is_err());
+    assert!(write_checkpoint(&path,&serde_json::to_vec(&"a".repeat(CHECKPOINT_BYTES)).unwrap(),b"1").is_err());
 }
 // module boot
 #[test]
@@ -109,6 +109,23 @@ fn audit_reply_termination() {
     assert!(!exact_trust::valid_origin_url("",true));
 }
 // module integration
+#[test]
+fn audit_reply_launch_input() {
+    let f=Fixture::new();
+    let b:DeliveryBootstrap=serde_json::from_value(bootstrap_value(&f)).unwrap();
+    let base=f.dir.path();
+    let root=base.join("from-bootstrap");
+    let cfg=b.into_host_config("from-config".into(),f.embedded.directory.clone(),common::schema(),BTreeMap::new());
+    let json=serde_json::to_vec(&cfg).unwrap();
+    let session=HostSession::launch_json_in(&json,base,PriorTermination::Unknown).unwrap();
+    assert_eq!(session.active_release(),ActiveRelease::Embedded);
+    assert!(base.join("from-config/record.json").exists());
+    drop(session);
+    let b=serde_json::to_vec(&b).unwrap();
+    let s=HostSession::launch_bootstrap_assets_json(&b,root.clone(),f.embedded.directory.clone(),b"",PriorTermination::Unknown).unwrap();
+    assert_eq!(s.active_release(),ActiveRelease::Embedded);
+    assert!(root.join("record.json").exists());
+}
 #[test]
 fn audit_reply_signed_bundle() {
     let fixture=Fixture::new();

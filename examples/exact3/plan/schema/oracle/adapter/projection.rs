@@ -72,8 +72,8 @@ impl<'a> Loan<'a> {
     }
 }
 
-fn generate_source(input: &[u8]) -> (Vec<u8>, Arguments) {
-    let mut n = input.len() + 64;
+fn generate_source(input: &[u8]) -> Result<(Vec<u8>, Arguments), (u32, String)> {
+    let mut n = input.len().saturating_add(64).min(u32::MAX as usize);
     loop {
         let mut source = vec![0; n];
         let mut words = vec![0; n];
@@ -88,12 +88,29 @@ fn generate_source(input: &[u8]) -> (Vec<u8>, Arguments) {
             &mut pool,
         )
         .unwrap();
-        if size == -1 {
-            n = n.checked_mul(2).expect("schema output size overflow");
+        if size < -1 {
+            let mut stage = [0];
+            let count = k::plan_schema_reason(
+                input,
+                &mut stage,
+                &mut vec![0; n],
+                &mut vec![0; n],
+                &mut source,
+            )
+            .unwrap();
+            if count != -1 {
+                assert!(count > 0);
+                source.truncate(count as usize);
+                return Err((stage[0], String::from_utf8(source).unwrap()));
+            }
+        }
+        if size < 0 {
+            assert!(n < u32::MAX as usize, "schema output size overflow");
+            n = n.saturating_mul(2).min(u32::MAX as usize);
             continue;
         }
-        assert!(size > 0, "schema refusal {size}");
+        assert!(size > 0);
         source.truncate(size as usize);
-        return (source, Loan::new(&words, &pool).arguments());
+        return Ok((source, Loan::new(&words, &pool).arguments()));
     }
 }

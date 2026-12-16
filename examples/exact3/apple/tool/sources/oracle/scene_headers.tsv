@@ -1,0 +1,26 @@
+file	line	class	was	became	result	seconds	source
+scene_headers.lsrk	7	3	0	1	refused	2	var slot: u32=0
+scene_headers.lsrk	8	1	scene_admission	true	refused	2	if scene_admission:
+scene_headers.lsrk	8	1	scene_admission	false	refused	2	if scene_admission:
+scene_headers.lsrk	9	3	3	4	refused	2	slot=3
+scene_headers.lsrk	9	3	3	2	refused	2	slot=3
+scene_headers.lsrk	10	1	native_hints	false	refused	2	else if native_hints:
+scene_headers.lsrk	10	1	native_hints	true	refused	2	else if native_hints:
+scene_headers.lsrk	11	3	2	3	refused	2	slot=2
+scene_headers.lsrk	11	3	2	1	refused	3	slot=2
+scene_headers.lsrk	12	1	typography	false	refused	2	else if typography:
+scene_headers.lsrk	12	1	typography	true	refused	2	else if typography:
+scene_headers.lsrk	13	3	1	2	refused	2	slot=1
+scene_headers.lsrk	13	3	1	0	refused	4	slot=1
+scene_headers.lsrk	14	1	images	false	refused	1	if images: slot+=4
+scene_headers.lsrk	14	1	images	true	refused	2	if images: slot+=4
+scene_headers.lsrk	14	3	4	3	refused	3	if images: slot+=4
+scene_headers.lsrk	14	3	4	5	refused	3	if images: slot+=4
+scene_headers.lsrk	15	1	vectors	true	refused	2	if vectors: slot+=8
+scene_headers.lsrk	15	1	vectors	false	refused	2	if vectors: slot+=8
+scene_headers.lsrk	15	3	8	9	refused	2	if vectors: slot+=8
+scene_headers.lsrk	15	3	8	7	refused	1	if vectors: slot+=8
+scene_headers.lsrk	16	1	tier2_text	false	refused	2	if tier2_text: slot+=16
+scene_headers.lsrk	16	1	tier2_text	true	refused	2	if tier2_text: slot+=16
+scene_headers.lsrk	16	3	16	15	refused	2	if tier2_text: slot+=16
+scene_headers.lsrk	16	3	16	17	refused	1	if tier2_text: slot+=16

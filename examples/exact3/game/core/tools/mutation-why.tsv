@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+why.lsrk	28	1	and	or	refused	0	return marked==0 and input==0 and messages_new==0 and messages_ready==0 and cues_new==0 and cues_ready==0 and tracks==0 and arguments==0
+why.lsrk	28	1	==	!=	refused	0	return marked==0 and input==0 and messages_new==0 and messages_ready==0 and cues_new==0 and cues_ready==0 and tracks==0 and arguments==0
+why.lsrk	28	1	==	!=	refused	0	return marked==0 and input==0 and messages_new==0 and messages_ready==0 and cues_new==0 and cues_ready==0 and tracks==0 and arguments==0
+why.lsrk	28	1	==	!=	refused	0	return marked==0 and input==0 and messages_new==0 and messages_ready==0 and cues_new==0 and cues_ready==0 and tracks==0 and arguments==0
+why.lsrk	28	1	and	or	refused	1	return marked==0 and input==0 and messages_new==0 and messages_ready==0 and cues_new==0 and cues_ready==0 and tracks==0 and arguments==0
+why.lsrk	28	1	and	or	refused	0	return marked==0 and input==0 and messages_new==0 and messages_ready==0 and cues_new==0 and cues_ready==0 and tracks==0 and arguments==0
+why.lsrk	28	1	and	or	refused	0	return marked==0 and input==0 and messages_new==0 and messages_ready==0 and cues_new==0 and cues_ready==0 and tracks==0 and arguments==0
+why.lsrk	28	1	==	!=	refused	1	return marked==0 and input==0 and messages_new==0 and messages_ready==0 and cues_new==0 and cues_ready==0 and tracks==0 and arguments==0
+why.lsrk	28	1	and	or	refused	0	return marked==0 and input==0 and messages_new==0 and messages_ready==0 and cues_new==0 and cues_ready==0 and tracks==0 and arguments==0
+why.lsrk	28	1	and	or	refused	0	return marked==0 and input==0 and messages_new==0 and messages_ready==0 and cues_new==0 and cues_ready==0 and tracks==0 and arguments==0
+why.lsrk	28	1	==	!=	refused	1	return marked==0 and input==0 and messages_new==0 and messages_ready==0 and cues_new==0 and cues_ready==0 and tracks==0 and arguments==0
+why.lsrk	28	1	==	!=	refused	0	return marked==0 and input==0 and messages_new==0 and messages_ready==0 and cues_new==0 and cues_ready==0 and tracks==0 and arguments==0
+why.lsrk	28	1	and	or	refused	0	return marked==0 and input==0 and messages_new==0 and messages_ready==0 and cues_new==0 and cues_ready==0 and tracks==0 and arguments==0
+why.lsrk	28	1	==	!=	refused	0	return marked==0 and input==0 and messages_new==0 and messages_ready==0 and cues_new==0 and cues_ready==0 and tracks==0 and arguments==0
+why.lsrk	32	1	>	>=	refused	0	if flags.len>0: flags[0]=as_u8(walk)
+why.lsrk	32	1	flags.len>0	true	refused	0	if flags.len>0: flags[0]=as_u8(walk)
+why.lsrk	32	1	flags.len>0	false	refused	0	if flags.len>0: flags[0]=as_u8(walk)
+why.lsrk	33	1	stale and began<presented	false	refused	0	if stale and began<presented: return began
+why.lsrk	33	1	and	or	refused	0	if stale and began<presented: return began
+why.lsrk	33	1	<	<=	SURVIVED	0	if stale and began<presented: return began
+why.lsrk	33	1	stale and began<presented	true	refused	0	if stale and began<presented: return began
+why.lsrk	38	1	<	<=	refused	0	for i in 0..<ticks.len:
+why.lsrk	39	1	<	<=	refused	0	if ticks[i]<confirmed: ready+=1
+why.lsrk	39	1	ticks[i]<confirmed	false	refused	0	if ticks[i]<confirmed: ready+=1
+why.lsrk	39	1	ticks[i]<confirmed	true	refused	1	if ticks[i]<confirmed: ready+=1
+why.lsrk	49	1	!=	==	refused	1	if ticks.len!=arguments.len:
+why.lsrk	49	1	ticks.len!=arguments.len	true	refused	0	if ticks.len!=arguments.len:
+why.lsrk	53	1	<	<=	refused	0	for i in 0..<ticks.len:
+why.lsrk	54	1	!=	==	refused	1	if arguments[i]!=0: continue
+why.lsrk	54	1	arguments[i]!=0	false	refused	0	if arguments[i]!=0: continue
+why.lsrk	54	1	arguments[i]!=0	true	refused	0	if arguments[i]!=0: continue
+why.lsrk	55	1	n>0 and at[n-1]==ticks[i]	false	refused	1	if n>0 and at[n-1]==ticks[i]:
+why.lsrk	55	1	and	or	refused	1	if n>0 and at[n-1]==ticks[i]:
+why.lsrk	55	1	n>0 and at[n-1]==ticks[i]	true	refused	0	if n>0 and at[n-1]==ticks[i]:
+why.lsrk	55	1	>	>=	refused	0	if n>0 and at[n-1]==ticks[i]:
+why.lsrk	58	1	>=	>	refused	1	if n>=at.len or n>=counts.len: return result
+why.lsrk	58	1	n>=at.len or n>=counts.len	false	refused	1	if n>=at.len or n>=counts.len: return result
+why.lsrk	58	1	>=	>	refused	1	if n>=at.len or n>=counts.len: return result
+why.lsrk	58	1	n>=at.len or n>=counts.len	true	refused	0	if n>=at.len or n>=counts.len: return result
+why.lsrk	58	1	or	and	refused	1	if n>=at.len or n>=counts.len: return result

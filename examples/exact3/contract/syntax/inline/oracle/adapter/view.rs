@@ -5,13 +5,13 @@ let compiled=ctx.compiled.map(|s|s.iter().cloned().collect::<Vec<_>>());
 let force=vnext::FORCE_ALL_ARM_GATES.with(|f|f.get());
 #[cfg(not(test))]
 let force=false;
-let values=[ctx.instance.into(),ctx.next_tag.into(),ctx.capture_callers.into(),d.put(&compiled),d.put(&sites),force.into()];
+let values=[ctx.caller().into(),ctx.next_tag.into(),ctx.capture_callers.into(),d.put(&compiled),d.put(&sites),force.into()];
 let config=d.row(0,0,&values);
 let visit=ctx.route_entry.as_ref().map_or(0,|v|{
-    let p=[d.text(&v.route),d.text(&v.entry),v.parent_instance.into(),v.depth as u64];
+    let p=[d.text(&v.route),d.text(&v.entry),v.parent_instance.into(),u64::from(u32::try_from(v.depth).unwrap())];
     d.row(0,0,&p)
 });
-let frame=[ctx.site_depth as u64,ctx.tabs.into(),d.list(&ctx.arms),d.list(&ctx.gates),d.list(&ctx.binders),visit];
+let frame=[u64::from(u32::try_from(ctx.site_depth).unwrap()),ctx.tabs.into(),d.list(&ctx.arms),d.list(&ctx.gates),d.list(&ctx.binders),visit];
 let saved=d.row(0,0,&frame);
 let state=d.run(35,x,config,saved);
 let errors=d.list(&ctx.errors);
@@ -49,13 +49,11 @@ loop{
     ctx.next_tag=d.get(d.at(config,1));
     ctx.errors=d.get(d.at(state,5));
     for &pair in &d.fields(d.at(state,3))[regions..]{
-        ctx.region_instances.insert(d.get(d.at(pair,0)),d.get(d.at(pair,1)));
+        ctx.output.record(ctx.stage,1,&d.get::<u32>(d.at(pair,0)),&d.get::<u32>(d.at(pair,1)),&0u32);
         regions+=1;
     }
     for &item in &d.fields(d.at(state,4))[instances..]{
-        ctx.instances.push(Instance{
-            component:d.get(d.at(item,0)),parent:Some(d.get(d.at(d.at(item,1),0))),span:d.get(d.at(item,2))
-        });
+        ctx.output.record(ctx.stage,0,&d.get::<Instance>(item),&0u32,&0u32);
         instances+=1;
     }
     if request==0{

@@ -30,7 +30,7 @@ pub fn shape(n: &document::Node, mode: u32, d: Option<Difference>) -> String {
                 &t.props,
                 &t.extra,
                 mode,
-                d.node.try_into().unwrap(),
+                d.node as u64,
                 d.edge.as_bytes(),
                 d.expected.is_some() && d.actual.is_some(),
                 d.expected.unwrap_or_default(),
@@ -53,11 +53,9 @@ pub fn runs(seeds: &BTreeSet<u64>) -> String {
         k::lc_ledger_write_seed_runs(&a, o).unwrap()
     })
 }
-pub fn check_floor(s: Set, a: &BTreeSet<u64>, b: &BTreeSet<u64>, r: bool) -> Result<(), String> {
-    let a: Vec<_> = a.iter().copied().collect();
-    let b: Vec<_> = b.iter().copied().collect();
+pub fn check_floor(s: Set, a: &[u64], b: &[u64], r: bool) -> Result<(), String> {
     let msg = text(128, |o| {
-        k::lc_ledger_check_floor(&a, &b, s as u32, r, o).unwrap()
+        k::lc_ledger_check_floor(a, b, s as u32, r, o).unwrap()
     });
     if msg.is_empty() { Ok(()) } else { Err(msg) }
 }
@@ -119,11 +117,14 @@ pub fn verdict(
     if msg.is_empty() { Ok(()) } else { Err(msg) }
 }
 
-pub fn matched(
-    corpus: crate::ranges::Corpus,
-    set: Set,
-    ledger: &str,
-) -> Result<BTreeSet<u64>, String> {
+pub fn members(corpus: u32, set: Set, flags: &[u8]) -> Vec<u64> {
+    let mut seeds = vec![0; flags.len()];
+    let used = k::lc_ledger_members(corpus, set as u32, flags, &mut seeds).unwrap();
+    seeds.truncate(used.try_into().unwrap());
+    seeds
+}
+
+pub fn matched(corpus: crate::ranges::Corpus, set: Set, ledger: &str) -> Result<Vec<u64>, String> {
     let id = crate::ranges::CORPORA
         .iter()
         .position(|c| *c == corpus)
@@ -140,11 +141,7 @@ pub fn matched(
     .unwrap();
     let item = &ledger[span[0] as usize..span[1] as usize];
     match status {
-        0 => Ok(corpus
-            .seeds(set)
-            .zip(flags)
-            .filter_map(|(n, f)| (f == 1).then_some(n))
-            .collect()),
+        0 => Ok(members(id as u32, set, &flags)),
         1..=4 => Err(floor_error(id as u32, set, status as u32, item)),
         _ => panic!("bad reverse bridge {status}"),
     }

@@ -1,5 +1,8 @@
 file	line	change	reason
 device.lsrk	16	< to <=	At equality the same frame and channel counts are multiplied on both paths.
-handoff.lsrk	5	true to false	The count flag selects the reader error reason. This function discards that local reason and returns zero on either error.
-handoff.lsrk	12	<= to <	Equal cursors give a zero difference and stride one. At a difference of two the fallthrough computes 2 minus 1, also one.
 platform.lsrk	17	0 to 1	Every valid message assigns the first copy result before reading n. An unknown stage returns immediately.
+growth.lsrk	5	4294967296 to 4294967295	At u32::MAX the early return and the narrowed value are both exactly u32::MAX.
+handoff.lsrk	7	size < to <=	At total size 32 there is no payload. A positive advertised count fails the remaining length check and a zero count already returns zero.
+handoff.lsrk	15	< to <=	Equal taken and held counts subtract to zero on the original path.
+handoff.lsrk	19	<= to <	Equal cursors give a zero difference and stride one. At a difference of two the fallthrough also gives stride one.
+growth.lsrk	13	> to >=	At equality the calculated size already equals the page limit. Both branches return that same size.

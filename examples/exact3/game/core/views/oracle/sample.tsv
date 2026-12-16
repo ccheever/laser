@@ -718,3 +718,83 @@ difference.lsrk	51	1	phase==1 and left[9]!=0 and gc_looks_before_visible(changed
 difference.lsrk	51	1	and	or	refused
 difference.lsrk	51	1	and	or	refused
 difference.lsrk	51	1	==	!=	refused
+directory.lsrk	6	3	0	1	refused
+directory.lsrk	7	3	0	1	refused
+directory.lsrk	8	3	0	1	refused
+directory.lsrk	11	1	not	(removed)	refused
+directory.lsrk	11	1	==	!=	refused
+directory.lsrk	11	1	roots.len==0 and not roots.push(gc_held_empty())	false	refused
+directory.lsrk	11	1	roots.len==0 and not roots.push(gc_held_empty())	true	refused
+directory.lsrk	11	1	and	or	refused
+directory.lsrk	11	3	0	1	refused
+directory.lsrk	12	3	0	1	refused
+directory.lsrk	13	1	not gc_held_set(edit dir:, edit rows:, edit bytes: names, row:, token:, spelling:, value: word)	false	refused
+directory.lsrk	13	1	not gc_held_set(edit dir:, edit rows:, edit bytes: names, row:, token:, spelling:, value: word)	true	refused
+directory.lsrk	13	1	not	(removed)	refused
+directory.lsrk	13	3	0	1	refused
+directory.lsrk	15	3	1	0	refused
+directory.lsrk	20	1	<	<=	refused
+directory.lsrk	20	1	result.len<2	true	refused
+directory.lsrk	20	1	result.len<2	false	refused
+directory.lsrk	20	3	2	1	refused
+directory.lsrk	20	3	0	1	refused
+directory.lsrk	20	3	2	3	refused
+directory.lsrk	21	3	0	1	refused
+directory.lsrk	21	3	1	2	refused
+directory.lsrk	22	1	roots.len==0	false	refused
+directory.lsrk	22	1	roots.len==0	true	refused
+directory.lsrk	22	1	==	!=	refused
+directory.lsrk	22	3	0	1	refused
+directory.lsrk	22	3	2	3	refused
+directory.lsrk	23	3	0	1	refused
+directory.lsrk	26	3	0	1	refused
+directory.lsrk	27	2	-	+	refused
+directory.lsrk	27	3	1	2	refused
+directory.lsrk	28	1	value==18446744073709551615	true	refused
+directory.lsrk	28	1	value==18446744073709551615	false	refused
+directory.lsrk	28	1	==	!=	refused
+directory.lsrk	28	3	18446744073709551615	18446744073709551614	refused
+directory.lsrk	28	3	2	1	refused
+directory.lsrk	29	3	0	1	refused
+directory.lsrk	30	3	1	2	refused
+directory.lsrk	30	3	1	0	refused
+pending.lsrk	8	3	0	1	refused
+pending.lsrk	9	3	0	1	refused
+pending.lsrk	13	1	roots.len==0 and not roots.push(gc_breaks_empty())	true	refused
+pending.lsrk	13	1	and	or	refused
+pending.lsrk	13	1	==	!=	refused
+pending.lsrk	13	1	roots.len==0 and not roots.push(gc_breaks_empty())	false	refused
+pending.lsrk	13	1	not	(removed)	refused
+pending.lsrk	13	3	0	1	refused
+pending.lsrk	16	1	indexed	true	refused
+pending.lsrk	16	1	indexed	false	refused
+pending.lsrk	17	1	not gc_breaks_push(edit state:, edit links:, edit pairs:, edit rows:, entity:)	false	refused
+pending.lsrk	17	1	not	(removed)	refused
+pending.lsrk	17	1	not gc_breaks_push(edit state:, edit links:, edit pairs:, edit rows:, entity:)	true	refused
+pending.lsrk	22	1	state.count<rows.len	true	refused
+pending.lsrk	22	1	<	<=	refused
+pending.lsrk	22	1	state.count<rows.len	false	refused
+pending.lsrk	23	1	not	(removed)	refused
+pending.lsrk	23	1	not rows.push(entity)	true	refused
+pending.lsrk	23	1	not rows.push(entity)	false	refused
+pending.lsrk	23	3	0	1	refused
+pending.lsrk	29	1	==	!=	refused
+pending.lsrk	29	1	roots.len==0	true	refused
+pending.lsrk	29	1	roots.len==0	false	refused
+pending.lsrk	34	1	roots.len==0	true	refused
+pending.lsrk	34	1	==	!=	refused
+pending.lsrk	34	1	roots.len==0	false	refused
+pending.lsrk	34	3	0	1	refused
+pending.lsrk	35	1	dst.len!=0	false	refused
+pending.lsrk	35	1	!=	==	refused
+pending.lsrk	35	1	dst.len!=0	true	refused
+pending.lsrk	35	3	0	1	refused
+pending.lsrk	36	3	1	0	refused
+pending.lsrk	37	3	0	1	refused
+pending.lsrk	38	1	dst.len>state.count	false	refused
+pending.lsrk	38	1	>	>=	refused
+pending.lsrk	38	1	dst.len>state.count	true	refused
+pending.lsrk	40	1	copied!=as_u64(dst.len)	false	refused
+pending.lsrk	40	1	copied!=as_u64(dst.len)	true	refused
+pending.lsrk	40	1	!=	==	refused
+pending.lsrk	40	3	0	1	refused

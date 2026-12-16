@@ -1,0 +1,50 @@
+// Expression rows are encoded as a kind and a payload length in bytes.
+// A ternary contains three rows. A template contains one row per part.
+// Opaque expressions stay possible. Conditions never contribute names.
+fn ses_edit_template(parts, id: Slice[u8]) -> i64:
+	facets fuel
+	var i: u32=0
+	while i<parts.len:
+		if parts.len-i<5: return -1
+		let tag=parts[i]
+		let size=parts.read_u32_le(i+1)
+		if size>parts.len-i-5: return -1
+		let end=i+5+size
+		if tag==1 and (i==0 or end==parts.len):
+			if size>id.len: return 0
+			let text=parts.tail(i+5).take(size)
+			if i==0 and not id.eq_at(0,text): return 0
+			if end==parts.len and not id.eq_at(id.len-size,text): return 0
+		i=end
+	return 2
+
+// Return 1 for the exact authored string, 2 for a possible computed
+// name and 0 for exclusion. A truncated loan returns -1.
+@export_abi
+pub fn ses_edit_may_name(expr, id: Slice[u8]) -> i64:
+	facets fuel
+	if expr.len<5 or expr.read_u32_le(1)!=expr.len-5: return -1
+	var i: u32=0
+	while i<expr.len:
+		if expr.len-i<5: return -1
+		let tag=expr[i]
+		let size=expr.read_u32_le(i+1)
+		if size>expr.len-i-5: return -1
+		if tag==0: return 2
+		if tag==1:
+			if id.len==size and expr.eq_at(i+5,id):
+				if i==0: return 1
+				return 2
+		else if tag==2:
+			let candidate=ses_edit_template(parts: expr.tail(i+5).take(size),id:)
+			if candidate!=0: return candidate
+		else if tag==3:
+			if size<15: return -1
+			let condition=expr.read_u32_le(i+6)
+			if condition>size-15: return -1
+			i+=10+condition
+			continue
+		else:
+			return -1
+		i+=size+5
+	return 0

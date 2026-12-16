@@ -1,0 +1,6 @@
+// Slot offsets are valid only for the graph loan that supplied them.
+pub record CliFvAsset:
+	id: u32
+	name: u32
+	first: u32
+	length: u32

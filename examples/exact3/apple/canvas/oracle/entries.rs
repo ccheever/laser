@@ -1,5 +1,6 @@
 #[path="../canvas/commands.rs"] mod reference;
 #[path="probe/commands.rs"] mod translated;
+#[path="probe/admission.rs"] mod admission;
 
 fn entry_checks() {
     use k_canvas::*;
@@ -17,6 +18,8 @@ fn entry_checks() {
         assert_eq!(a[0].at(0),b[0].at(0));
         assert_eq!(reference::validate(&a[0]),translated::validate(&b[0]));
     }
+    let refused=[good.clone(),bad];
+    assert_eq!(translated::preflight(&refused),reference::lower(&refused).map(drop));
     let lists=[good.clone()];
     let lowered=translated::lower(&lists).unwrap();
     let stock=reference::lower(&lists).unwrap();
@@ -31,6 +34,7 @@ fn entry_checks() {
     let mut text=[0;4];
     assert_eq!(apple_canvas_roster(br#"["tile"]"#,&mut names,&mut text).unwrap(),1);
     assert!(apple_canvas_registered(&names,&text,b"tile",false).unwrap());
+    assert_eq!(admission::surfaces(b".C.C",b'C',&names,&text,false,|i|["","tile","","bad"][i]),Some("bad"));
     assert_eq!(apple_canvas_backing(65536,0,0,0).unwrap(),1);
     assert_eq!(apple_canvas_segment(b" abc",false,false,false,0).unwrap(),1);
     assert!(apple_canvas_wrap(0).unwrap());

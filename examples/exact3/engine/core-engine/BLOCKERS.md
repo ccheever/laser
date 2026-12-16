@@ -52,7 +52,10 @@ insertion index (is 1094713344) should be <= len (is 0)
 
 The affected tests were a_direct_action_matches_lean_after_commit_and_after_refusal,
 programs_match_ledger and seeded_observation. This is separate from the
-default product and the contract compilation error.
+default product and the contract compilation error. The fresh
+3214567e native run had the same three test names and insertion
+indices with stock Rust and with the adapter. The latter diagnostic
+passed 279 tests and ignored two after fixture regeneration.
 
 ## Other product selections
 
@@ -485,3 +488,28 @@ loop passed all 14 K tests but lost the entire function mask in Lean.
 Extracting the two loops as ce_refresh_errors and ce_refresh_emits
 certified both targets. A failing loop location would help distinguish
 an unproved loop entry from a rejected back edge.
+
+## Resolved fields vectors at 9103dc16d5
+
+The updated file matches all 464 harvested rows with the same signed-zero
+policy. The failure below describes the earlier aa4e82d684 snapshot.
+
+The fields check failed in oracle/check.py at line 277 with
+`AssertionError: stale vectors`. Rust emits eight additional keyframe
+rows at lines 442 through 449 of verified.tsv. The extra rows are the
+only difference after mixed-zero selection. A separate scratch replay
+with those rows passed all 60 effects tests on three arms and Wasm.
+The fields writer has the exact insertion point in LEAD-NOTES.md.
+
+## Native location dependency at 31a620780c
+
+The aggregate hit native/oracle/audit.py line 54 before its replay.
+
+```text
+AssertionError: (PosixPath('vendor/location/url.lsrk'), PosixPath('../../../location/url.lsrk'))
+```
+
+The upstream location provider extracted loc_lossy. Native's private
+copy predates that change. LEAD-NOTES.md gives the original and new
+digests and the exact refresh request. The lead retained the group
+file unchanged. The diagnostic uses a different scratch tree.

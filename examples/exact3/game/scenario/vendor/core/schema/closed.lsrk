@@ -1,0 +1,64 @@
+// The compiled catalog has four words per list: ID and the numbers of
+// columns, looks and resources. Resolve the whole bound prefix before
+// the caller may borrow any member. A zero count publishes nothing.
+record GcSchemaGame:
+	count: u32
+	hz: u32
+	page_rows: u32
+	written: u32
+	first: u32
+	second: u32
+
+@export_abi
+pub fn gc_schema_game(game: u32, name: Slice[u8], catalog: Slice[u64], edit shape: Slice[u8]) -> GcSchemaGame:
+	facets no_gc, fuel
+	let bad=GcSchemaGame(count: 0, hz: 0, page_rows: 0, written: 0, first: 0, second: 0)
+	var reg=gc_game_register_new(game)
+	var lists: Arena[GcRegisteredList]=arena_new(0)
+	if not gc_game_register_bind(edit reg:, edit lists:, name:): return bad
+	if catalog.len!=reg.count*4: return bad
+	var bound=GcSchemaGame(count: reg.count, hz: reg.hz, page_rows: reg.page_rows, written: 0, first: 0, second: 0)
+	var item=GcRegisteredList(id: 0, columns: 0, looks: 0, resources: 0)
+	for i in 0..<reg.count:
+		if not gc_game_register_list(reg:, edit lists:, index: i, edit result: item): return bad
+		var found=false
+		for j in 0..<reg.count:
+			let at=j*4
+			if catalog[at]!=item.id: continue
+			if catalog[at+1]!=as_u64(item.columns): return bad
+			if catalog[at+2]!=as_u64(item.looks): return bad
+			if catalog[at+3]!=as_u64(item.resources): return bad
+			if i==0: bound.first=j
+			else: bound.second=j
+			found=true
+			break
+		if not found: return bad
+	if reg.count==2 and bound.first==bound.second: return bad
+	bound.written=gc_game_register_shape(game:, edit dst: shape)
+	if bound.written==4294967295: return bad
+	return bound
+
+// Immutable source triples are (packed entity, flags, frame index).
+// Publish only live cells. Saved has no callback and preserves its
+// destination, unlike an empty derived callback which publishes zero.
+@export_abi
+pub fn gc_schema_rebuild(body: u32, src: Slice[u64], edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if src.len%3!=0: return 4294967295
+	var rows: Arena[GcRebuildSource]=arena_new(0)
+	var cells: Arena[GcRebuildCell]=arena_new(0)
+	var col=gc_rebuild_new(body:, limit: dst.len/2)
+	for i in 0..<src.len/3:
+		let at=i*3
+		let bits=src[at+1]
+		let row=GcRebuildSource(entity: src[at], transform: (bits&1)!=0, parented: (bits&2)!=0, posed: (bits&4)!=0, matrix: (bits&8)!=0, frame: src[at+2])
+		if not rows.push(row): return 4294967295
+	let n=rows.len
+	if gc_rebuild_run(edit col:, edit cells:, edit rows:, n:)!=1: return 4294967295
+	if col.body==0: return 4294967294
+	var cell=GcRebuildCell(entity: 0, value: 0)
+	for i in 0..<col.count:
+		if not gc_rebuild_get(col:, edit cells:, at: i, edit result: cell): return 4294967295
+		dst[i*2]=cell.entity
+		dst[i*2+1]=cell.value
+	return col.count

@@ -186,3 +186,30 @@ pub fn test_cli_source_malformed() -> bool:
         payload='b"'+''.join(f'\\x{c:02x}' for c in wire)+'"'
         src+=f'\npub fn test_cli_source_{i}() -> bool:\n\treturn cli_source_case(hatches: {str(hatches).lower()},count: {count},s: {payload},expected: {literal(expected)})\n'
     return src
+
+def typed(data,literal):
+    import json
+    src=(Path(__file__).parent/'values.in').read_text()
+    for i,line in enumerate(data.splitlines()):
+        mode,wire,p,answer=json.loads(line)
+        payload='b"'+''.join(f'\\x{b:02x}' for b in wire)+'"'
+        src+=f'''
+pub fn test_cli_value_{i}() -> bool:
+	let s={payload}
+	var rows: FixedArray[u32,48]=fixed_new()
+	var detail: FixedArray[u8,1024]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	let n=cli_native_manifest(mode: {mode},s:,platform: {literal(p)},edit rows: rows.as_mut_slice(),edit detail: detail.as_mut_slice(),edit dst: dst.as_mut_slice())
+'''
+        if 'Err' in answer:
+            e=answer['Err']
+            src+=f'\treturn n=={-10-len(e.encode())} and dst.as_slice().eq_at(0,{literal(e)})\n'
+        else:
+            src+=f"\tif n!={len(answer['Ok'])}: return false\n"
+            for j,w in enumerate(answer['Ok']):
+                if mode==4:
+                    w,mask=w.split('=')
+                    src+=f'\tif rows[{j*3+2}]!={mask}: return false\n'
+                src+=f'\tif rows[{j*3+1}]!={len(w.encode())} or not s.eq_at(rows[{j*3}],{literal(w)}): return false\n'
+            src+='\treturn true\n'
+    return src

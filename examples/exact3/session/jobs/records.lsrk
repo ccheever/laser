@@ -1,0 +1,72 @@
+// Input is a borrowed serde_json::Value. The host walks a child only
+// when requested. Keep no foreign reference after selecting the edit.
+pub record SesJobsEdit:
+	tag: u32
+	fields: u32
+	range: u32
+	pair: u32
+
+// Kinds: null, string, object, array, other. Counts saturate at four.
+// Actions: 0 ignore, 1..3 visit children, 4..8 lend a string, 9 refuse.
+// Parent 1 is the externally tagged enum, 2 its payload and 3 DialRange.
+@export_abi
+pub fn ses_jobs_field(edit rows: Slice[SesJobsEdit], parent, index, kind, count: u32, key: Slice[u8]) -> u32:
+	if rows.len!=1: return 9
+	if parent==0:
+		if kind!=2 or count!=1: return 9
+		return 1
+	var r=rows[0]
+	if parent==1:
+		if base_compare(a: key,b: b"set_style")==0: r.tag=1
+		else if base_compare(a: key,b: b"set_token")==0: r.tag=2
+		else: return 9
+		if kind!=2: return 9
+		rows[0]=r
+		return 2
+	if parent==3:
+		if r.pair!=0:
+			if index==0:
+				if kind!=1: return 9
+				r.range=2
+				rows[0]=r
+				return 7
+		else:
+			if base_compare(a: key,b: b"bounds")==0:
+				if kind!=1: return 9
+				r.range=2
+				rows[0]=r
+				return 7
+			if base_compare(a: key,b: b"step")!=0: return 0
+		if kind==0: return 0
+		if kind!=1: return 9
+		return 8
+	if parent!=2: return 9
+	var field: u32=0
+	if r.tag==1 and base_compare(a: key,b: b"test_id")==0: field=1
+	else if r.tag==1 and base_compare(a: key,b: b"property")==0: field=2
+	else if r.tag==2 and base_compare(a: key,b: b"name")==0: field=1
+	else if base_compare(a: key,b: b"value")==0: field=3
+	else if r.tag==2 and base_compare(a: key,b: b"range")==0: field=4
+	else: return 0
+	if field==4:
+		if kind==0: return 0
+		if kind==3:
+			if count!=2: return 9
+			r.pair=1
+		else if kind!=2: return 9
+		r.range=1
+		rows[0]=r
+		return 3
+	if kind!=1 and (field!=3 or r.tag!=1 or kind!=0): return 9
+	if field==1: r.fields=r.fields|1
+	else if field==2: r.fields=r.fields|2
+	else: r.fields=r.fields|4
+	rows[0]=r
+	if kind==0: return 0
+	return field+3
+
+@export_abi
+pub fn ses_jobs_edit(row: SesJobsEdit) -> u32:
+	if row.tag==1 and row.fields==7: return 1
+	if row.tag==2 and row.fields==5 and row.range!=1: return 2
+	return 0

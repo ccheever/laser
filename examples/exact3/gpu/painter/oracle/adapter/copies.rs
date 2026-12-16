@@ -16,7 +16,7 @@ fn cut(spans: &[RowSpan], fractional: bool) -> Vec<u32> {
         .iter()
         .flat_map(|s| [s.x, s.y, s.width, s.bytes.len() as u32])
         .collect();
-    let mut pieces = vec![0; 5 * spans.len()];
+    let mut pieces = vec![0; spans.len().saturating_mul(5).min(u32::MAX as usize)];
     loop {
         let mut tmp = vec![0; pieces.len()];
         let n = gp_copy::gp_copy_cut(&src, fractional, &mut pieces, &mut tmp).unwrap();
@@ -24,7 +24,7 @@ fn cut(spans: &[RowSpan], fractional: bool) -> Vec<u32> {
             pieces.truncate(n as usize);
             return pieces;
         }
-        pieces.resize(2 * pieces.len() + 5, 0);
+        pieces.resize(crate::adapter::next_words(pieces.len(), 5), 0);
     }
 }
 fn restore(spans: &[RowSpan], pieces: &[u32], a: u32, b: u32) -> std::vec::IntoIter<RowSpan> {

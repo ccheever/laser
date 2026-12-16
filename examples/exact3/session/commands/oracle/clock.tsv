@@ -1,0 +1,15 @@
+file	line	class	was	became	result	seconds	source
+clock.lsrk	5	1	==	!=	refused	3	if kind==2: return ms
+clock.lsrk	5	1	kind==2	false	refused	2	if kind==2: return ms
+clock.lsrk	5	1	kind==2	true	refused	2	if kind==2: return ms
+clock.lsrk	5	3	2	1	refused	3	if kind==2: return ms
+clock.lsrk	5	3	2	3	refused	3	if kind==2: return ms
+clock.lsrk	6	1	and	or	refused	3	if kind==1 and verdict==0: return now+ms
+clock.lsrk	6	1	kind==1 and verdict==0	false	refused	3	if kind==1 and verdict==0: return now+ms
+clock.lsrk	6	1	==	!=	refused	3	if kind==1 and verdict==0: return now+ms
+clock.lsrk	6	1	kind==1 and verdict==0	true	refused	3	if kind==1 and verdict==0: return now+ms
+clock.lsrk	6	1	==	!=	refused	3	if kind==1 and verdict==0: return now+ms
+clock.lsrk	6	2	+	-	refused	3	if kind==1 and verdict==0: return now+ms
+clock.lsrk	6	3	0	1	refused	3	if kind==1 and verdict==0: return now+ms
+clock.lsrk	6	3	1	2	refused	3	if kind==1 and verdict==0: return now+ms
+clock.lsrk	6	3	1	0	refused	2	if kind==1 and verdict==0: return now+ms

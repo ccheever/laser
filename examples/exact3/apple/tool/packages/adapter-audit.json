@@ -17,6 +17,8 @@
     "at_packages_views",
     "at_packages_route_source",
     "at_packages_url_schemes",
+    "at_packages_job",
+    "at_packages_requested",
     "at_packages_providers",
     "at_packages_compile",
     "at_packages_attach",
@@ -38,6 +40,8 @@
     "at_packages_reuse",
     "at_discover_swift_sources",
     "at_packages_entries",
+    "at_packages_visit",
+    "at_packages_order",
     "at_packages_interfaces"
   ]
 }

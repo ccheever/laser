@@ -1,0 +1,48 @@
+// LoRequest and LoProgress are the first 16 words. Flags identify the
+// resume point. Only one effect may be in flight. A handle is a slot in
+// the job's private host table, never a process ID supplied by a caller.
+fn lo_process_request(edit s: Slice[u64], op, stage, slot: u32) -> u32:
+	s[0]=as_u64(op)
+	s[1]+=1
+	s[2]=as_u64(slot)
+	s[3]=s[19]
+	s[4]=as_u64(stage)
+	for i in 5..<11: s[i]=0
+	s[11]=4
+	s[13]+=1
+	return op
+
+fn lo_process_error(edit s: Slice[u64], code: u64) -> unit:
+	if s[15]==0: s[15]=code
+
+fn lo_process_done(edit s: Slice[u64]) -> u32:
+	s[0]=0
+	s[11]=0
+	if s[15]!=0: s[11]=1
+	if s[17]!=0: s[11]=2
+	return 0
+
+fn lo_process_put(edit dst: Slice[u8], at: u32, src: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for j in 0..<src.len: dst[at+j]=src[j]
+	return at+src.len
+
+fn lo_process_dec(edit dst: Slice[u8], at: u32, value: u64) -> u32:
+	facets no_gc, fuel
+	var n=value
+	var end=at+1
+	while n>=10:
+		n=n/10
+		end+=1
+	n=value
+	var i=end
+	while i>at:
+		i-=1
+		dst[i]=as_u8(n%10)+48
+		n=n/10
+	return end
+
+fn lo_process_add(a,b: u64) -> u64:
+	let total=a+%b
+	if total<a: return 0xffffffffffffffff
+	return total

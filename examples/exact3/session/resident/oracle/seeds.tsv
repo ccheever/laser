@@ -38,11 +38,11 @@ if outstanding:	if not outstanding:
 if n>as_u64(dst.len): return 4294967296+n	if n>=as_u64(dst.len): return 4294967296+n
 if node[0]>4294967295	if node[0]>=4294967295
 property.len==7	property.len==8
-if at.ticket<ticket: left=mid+1	if at.ticket>ticket: left=mid+1
-if prior.ticket==ticket: return as_u64(prior.slot)	if prior.ticket!=ticket: return as_u64(prior.slot)
+if (ticket&node.mask)==0: refid=node.left	if (ticket&node.mask)!=0: refid=node.left
+if prior.ticket==ticket: return as_u64(found)	if prior.ticket!=ticket: return as_u64(found)
 if row.ticket!=ticket: return 0	if row.ticket==ticket: return 0
-if old.ticket!=ticket: return 0	if old.ticket==ticket: return 0
-rows[count]=old	rows[count]=rows.at(0)
+if old.ticket!=ticket: return miss	if old.ticket==ticket: return miss
+spare.slot=slot	spare.slot=released
 if read<keep.len and keep[read]==row.ticket:	if read<keep.len and keep[read]!=row.ticket:
 if keep[i-1]>=keep[i]: return 4294967296	if keep[i-1]>keep[i]: return 4294967296
 pending.clear()	if false: pending.clear()
@@ -53,3 +53,7 @@ if a.address<b.address: return -1	if a.address<b.address: return 1
 if x.count<y.count: return -1	if x.count<y.count: return 0
 if d!=0: return d	if d!=0: return 0
 if next<cut: old=true	if next>=cut: old=true
+if r.live==1: slot=2	if r.live==1: slot=1
+if code==0: engines.actor=actor	if code!=0: engines.actor=actor
+if result.status!=0: return 0	if result.status==0: return 0
+if request.op!=49: return false	if request.op==49: return false

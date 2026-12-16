@@ -1,0 +1,55 @@
+pub fn ks_css_link(group: u32,web: bool,edit state: KsGrammar) -> bool:
+	if group<2 or group>7 or (group!=5 and not web): return false
+	let bit=as_u64(1)<<group
+	if (state.flags&bit)!=0: return false
+	state.flags=state.flags|bit
+	return true
+
+fn ks_css_linked(group: u32,web: bool,state: KsGrammar) -> bool:
+	if not web and group!=5: return true
+	return ((state.flags>>group)&1)!=0
+
+pub fn ks_shadow_parsers(state: KsGrammar,web,glyph: bool,css: Slice[u8],edit rows: Slice[u32]) -> KsShadowList:
+	facets fuel
+	var kind: u32=1
+	if glyph: kind=2
+	if not ks_css_linked(group: 2,web:,state:): return KsShadowList(kind:,status: 22,count: 0,at: 0)
+	return ks_shadow_link(kind:,text: css,edit rows:)
+
+pub fn ks_space_parsers(state: KsGrammar,web,axis: bool,css: Slice[u8],edit dst: Slice[u32]) -> bool:
+	facets fuel
+	if not ks_css_linked(group: 3,web:,state:): return false
+	var kind: u32=2
+	if axis: kind=3
+	return ks_fx_space(kind:,s: css,edit dst:)
+
+pub fn ks_corner_linked(state: KsGrammar,web: bool,css: Slice[u8],edit dst: Slice[u64]) -> u32:
+	facets fuel
+	if not ks_css_linked(group: 4,web:,state:): return 0xffffffff
+	return ks_corner_shape_check(s: css,edit values: dst)
+
+pub fn ks_corner_kind(values: Slice[u64]) -> u32:
+	return ks_corner_shape_kind(values)
+
+pub fn ks_backdrop_parse(state: KsGrammar,css: Slice[u8],edit dst: Slice[u32]) -> u32:
+	facets fuel
+	if not ks_css_linked(group: 5,web: false,state:): return 0xffffffff
+	return ks_fx_backdrop(s: css,edit dst:)
+
+// The caller can resolve theme and profile colors through the same
+// paint registry as the rest of the artifact. Only a successful
+// continuation admits the span and allows the parser to advance.
+pub fn ks_symbols_linked(state: KsGrammar,web: bool,css: Slice[u8],event: u32,edit words: Slice[u32]) -> u32:
+	facets fuel
+	if not ks_css_linked(group: 6,web:,state:): return 0xffffffff
+	return ks_fx_paint(kind: 4,s: css,event:,edit v: words)
+
+pub fn ks_stroke_parse(state: KsGrammar,web: bool,css: Slice[u8],event: u32,edit words: Slice[u32]) -> u32:
+	facets fuel
+	if not ks_css_linked(group: 7,web:,state:): return 0xffffffff
+	return ks_fx_paint(kind: 3,s: css,event:,edit v: words)
+
+pub fn ks_css_paint_response(css: Slice[u8],words: Slice[u32]) -> KsPackedColor:
+	facets fuel
+	if words.len<14 or words[11]>words[12] or words[12]>css.len: return KsPackedColor(tag: 7,bits: 0)
+	return ks_shadow_color(css.take(words[12]).tail(words[11]))

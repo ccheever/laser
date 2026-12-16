@@ -1,3 +1,76 @@
+# Response to the audit of the complete build row
+
+The four assignments keep their audited rungs. The [coverage note](coverage.csv)
+now distinguishes the diagnostic and generated-source comparisons.
+The [clean run](evidence.json) passed 100 commands on 3214567e.
+The 18 million generated comparisons included 410,401 schema refusals.
+After the extra cases the new diagnostic sweep refused 38 of 40 edits.
+In total, 712 of 729 were refused and 17 have equivalence arguments.
+The current [research](research.md) also records the separate repository
+wrapper timeouts and the results of running each component directly.
+Prior audit responses follow this one.
+
+## G1 — preserve refusal causes
+
+[observed] The first stock/overlay driver comparison failed on field_bad
+with “format: unknown codec `bad`” versus “schema refusal -5”.
+[The K diagnostic](reason.lsrk) now decodes rejected names and emits
+the original cause in validation order. The adapter relays the UTF-8
+and the operation selected by K. The 129-table codec limit comes after
+the three collection writes. A new file comparison first found all
+three missing on the hosted side. The repaired path matches stock.
+
+[The driver](oracle/probes.py) compares panic causes, Cargo events and
+published files against the real build binaries. It also omits the K
+diagnostic or changes its bytes and requires a different result.
+[The replay](oracle/diagnostic.py) uses 109 stock answers including
+the mixed-error regressions. The native harness probes exact space
+and one byte short. A separate check runs the small cases on all
+three backends. [The generated comparison](oracle/grammar.rs) checks
+the cause on one million inputs including success with no message.
+
+The contract compares the message that build.rs supplies. It removes
+compiler locations, backtraces, assertion value dumps and library
+suffixes after the three read, parse and shape expect messages.
+The read failure comes from the host call. The 29 source sites do
+not imply 29 separately reachable errors. For example, split always
+produces at least one substring for the “a type” expect. Typed schema
+validation already established the array for “format declares tables”.
+
+## G2 — compare the generated format module
+
+[The product checker](oracle/products.py) examines the actual format.rs
+files assembled with the Rust companions. The pin has 546 public
+items in stock and 538 in the overlay. The comparison accounts for
+nine stock Rows items supplied through the separate bridge and the
+additional Opcode::name. It matches public kinds, names, multiplicity,
+88 typed constant values and 137 struct and enum definitions on the
+pin. The same tests run on all ten accepted cases among 86 real
+build variants. The digest changes across variants. Source bytes,
+comments and method bodies differ. The unmodified Rust suites exercise
+the pinned implementation. Faults changing FORMAT_DIGEST, renaming
+each_code and changing a field's type must all fail. The optimized
+build comparison also checks those products outside the timed interval.
+
+## G3 — bind the fault records to the running compiler
+
+The historical TSV contains 609 edits for the 17 files called out
+in the audit. I repeated all 609 on 3214567e. The same 594 were
+refused. The 15 others have individual [equivalence arguments](mutation-survivors.tsv).
+Driver and handoff keep their separately hashed 80 refusals on the same
+compiler. The first reason sweep left seven changes. I added cases for a valid
+header reference preceding a bad codec, numeric and literal defaults,
+an object in place of a list, the u32 version limit and a malformed
+enum container with a bad version. Two conditions are equivalent.
+The first extension must have its flag set, and the general failure
+pass repeats the same ordered checks as the later error groups. The runners
+use a fast K stage, two workers at most and at most 40 edits per file.
+[The gate](oracle/check.py) checks the source pin and SHA-256 of the
+running binary before accepting local records. A platform change
+requires a matching local sweep and comparison of every stable TSV
+field. Timing is excluded. A missing or stale record cannot pass
+as a current one.
+
 # Response to the closed third audit
 
 The independent audit of 3b5476346 found the previous six issues fixed.

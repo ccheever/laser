@@ -1,0 +1,101 @@
+// A Studio package can embed all its sets or supply each as a named
+// source. Keep full names for selection even when order uses a basename.
+fn forma_dt_stem(s: Slice[u8],doc: u32,word: Slice[u8]) -> bool:
+	let name=s.read_u32_le(doc)
+	let raw=s.tail(name+4).take(s.read_u32_le(name))
+	let last=raw.tail(forma_dt_after(s: raw,sep: 47))
+	return forma_equal(a: last.take(forma_dt_id(s: last)),b: word)
+
+fn forma_dt_set(edit rows: Slice[u32],at,start,len,root: u32,edit dst: Slice[u8]) -> u32:
+	if rows.len-at<7: return FORMA_SHORT
+	let scopes=forma_dt_alloc(edit dst:,size: 12)
+	if scopes==0: return FORMA_SHORT
+	rows[at]=start
+	rows[at+1]=len
+	rows[at+2]=root
+	rows[at+3]=scopes
+	rows[at+4]=FORMA_SHORT
+	rows[at+5]=FORMA_SHORT
+	rows[at+6]=at
+	return at+7
+
+fn forma_dt_studio_files(s: Slice[u8],single: u32,edit rows: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var at: u32=0
+	if single!=0:
+		var key=forma_dt_first(s:,group: single)
+		while key!=0:
+			let value=s.read_u32_le(key+4)
+			if value-key==8 or s[key+8]!=36:
+				at=forma_dt_set(edit rows:,at:,start: key+8,len: value-key-8,root: value,edit dst:)
+				if at==FORMA_SHORT: return at
+			key=forma_dt_advance(s:,group: single,entry: value)
+		return at
+	for i in 0..<s.read_u32_le(0):
+		let doc=4+8*i
+		let name=s.read_u32_le(doc)
+		let raw=s.tail(name+4).take(s.read_u32_le(name))
+		let last=raw.tail(forma_dt_after(s: raw,sep: 47))
+		if last.len!=0 and last[0]==36: continue
+		at=forma_dt_set(edit rows:,at:,start: name+4,len: forma_dt_id(s: raw),root: s.read_u32_le(doc+4),edit dst:)
+		if at==FORMA_SHORT: return at
+	return at
+
+fn forma_dt_precedence(s: Slice[u8],order: u32,edit rows: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if order==0 or s.read_u32_le(order)!=1: return 0
+	var cur=forma_dt_first(s:,group: order)
+	var rank: u32=0
+	while cur!=0:
+		if s.read_u32_le(cur)==6:
+			let id=s.tail(cur+8).take(s.read_u32_le(cur+4)-cur-8)
+			var at: u32=0
+			var last=FORMA_SHORT
+			var hits: u32=0
+			while at<rows.len:
+				let name=s.tail(rows[at]).take(rows[at+1])
+				if rows[at+4]==FORMA_SHORT and forma_equal(a: name,b: id): rows[at+4]=rank
+				if forma_equal(a: name.tail(forma_dt_after(s: name,sep: 47)),b: id):
+					last=at
+					hits+=1
+				at+=7
+			if hits==1 and rows[last+5]==FORMA_SHORT: rows[last+5]=rank
+			rank+=1
+		cur=forma_dt_advance(s:,group: order,entry: cur)
+	// Stable insertion by the first exact position, then by the first
+	// unique ending if no exact position exists. Unnamed sets go last.
+	var i: u32=0
+	while i<rows.len:
+		if rows[i+4]==FORMA_SHORT: rows[i+4]=rows[i+5]
+		var j=i
+		while j>0:
+			let before=rows[j-1]
+			if rows[before+4]<=rows[i+4]: break
+			rows[j+6]=before
+			j-=7
+		rows[j+6]=i
+		i+=7
+	return rank
+
+fn forma_dt_studio(edit tree: Slice[u8],space,single,themes,meta: u32,edit rows: Slice[u32],edit file: Slice[u8],edit stack: Slice[u32],edit tmp: Slice[u8],edit err: Slice[u8],edit budget: Slice[u64],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let count=forma_dt_studio_files(s: tree,single:,edit rows:,edit dst:)
+	if count==FORMA_SHORT: return FORMA_DT_SHORT
+	let modes=forma_dt_studio_modes(s: tree,themes:,sets: rows.take(count),edit groups: stack,edit err:,edit dst:)
+	if modes!=0: return modes
+	let order=forma_dt_get(s: tree,at: meta,key: b"tokenSetOrder")
+	let ranked=forma_dt_precedence(s: tree,order:,edit rows: rows.take_mut(count))
+	var i: u32=0
+	while i<count:
+		let at=rows[i+6]
+		let scopes=rows[at+3]
+		let begin=dst.read_u32_le(FORMA_DT_FREE)
+		let k=forma_dt_batch(edit tree:,root: rows[at+2],space:,name: rows[at],len: rows[at+1],edit file:,edit stack:,edit tmp:,edit err:,edit budget:,edit dst:)
+		if k==FORMA_DT_SHORT or (k>>32)==1: return k
+		var reason: u32=0
+		if dst.read_u32_le(scopes)==0:
+			reason=forma_dt_text(edit dst:,s: b"in a set no theme turns on",axis: false)
+			if reason==0: return FORMA_DT_SHORT
+		if not forma_dt_layer(edit dst:,begin:,end: as_u32(k),scopes:,reason:): return FORMA_DT_SHORT
+		i+=7
+	return as_u64(dst.read_u32_le(FORMA_DT_FREE))

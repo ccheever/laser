@@ -7,14 +7,17 @@
           "$LASER verify $CARGO_TARGET_DIR/delivery-audit/faults.lsrk --lean --json",
           "$LASER build $CARGO_TARGET_DIR/delivery-audit/faults.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/delivery-audit/abi_faults --static-lib $CARGO_TARGET_DIR/delivery-audit/libfaults.a"
         ],
-        "approved": 154,
-        "residual": 106,
-        "sha256": "ca93330f12917e61289bb482755862c41b74ccf591d7083d2831c64c2cc1d5ec"
+        "approved": 163,
+        "residual": 110,
+        "sha256": "578ac55598f64634693a452ea824251b89e68a4f149ef02f4f722eaed342aa25"
       },
       "rung2": {
         "commands": [
           "$CARGO_TARGET_DIR/delivery-audit/vectors faults",
           "$LASER test $CARGO_TARGET_DIR/delivery-audit/faults_suite.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/faults_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/faults_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/faults_mutant.lsrk --json",
           "$LASER test $CARGO_TARGET_DIR/delivery-audit/faults_mutant.lsrk --json",
           "$LASER test $CARGO_TARGET_DIR/delivery-audit/faults_mutant.lsrk --json",
           "$LASER test $CARGO_TARGET_DIR/delivery-audit/faults_mutant.lsrk --json",
@@ -66,17 +69,32 @@
             "DelFaultClass.Panic: return 3",
             "DelFaultClass.Panic: return 4",
             1
+          ],
+          [
+            "rows[at]=item[0]",
+            "rows[at]=rows[at]",
+            19
+          ],
+          [
+            "item[0]=rows[at]",
+            "item[0]=item[0]",
+            13
+          ],
+          [
+            "q[4]=1",
+            "q[4]=0",
+            1
           ]
         ],
         "vectors": 83,
-        "tests": 88,
+        "tests": 90,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
         ],
         "vectors_sha256": "5e5f4248368ae43a64f041637d3efb8262454d746bc3cc8ca94d257b79079bb3",
-        "wasm32": 88
+        "wasm32": 90
       }
     },
     "evolution": {
@@ -85,14 +103,16 @@
           "$LASER verify $CARGO_TARGET_DIR/delivery-audit/evolution.lsrk --lean --json",
           "$LASER build $CARGO_TARGET_DIR/delivery-audit/evolution.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/delivery-audit/abi_evolution --symbol-prefix devolution --static-lib $CARGO_TARGET_DIR/delivery-audit/libevolution.a"
         ],
-        "approved": 232,
-        "residual": 172,
-        "sha256": "65b84ddf7d00113348ebccfac86aaafd80357f787d8cf828ed531febc1993a0b"
+        "approved": 219,
+        "residual": 143,
+        "sha256": "c34cac3e57ae4fb5f6fba92601b849622613193a93fd5b669046e87cde87d056"
       },
       "rung2": {
         "commands": [
           "$CARGO_TARGET_DIR/delivery-audit/vectors evolution",
           "$LASER test $CARGO_TARGET_DIR/delivery-audit/evolution_suite.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/evolution_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/evolution_mutant.lsrk --json",
           "$LASER test $CARGO_TARGET_DIR/delivery-audit/evolution_mutant.lsrk --json",
           "$LASER test $CARGO_TARGET_DIR/delivery-audit/evolution_mutant.lsrk --json",
           "$LASER test $CARGO_TARGET_DIR/delivery-audit/evolution_mutant.lsrk --json",
@@ -112,7 +132,7 @@
           [
             "lo>=1",
             "lo>=0",
-            8
+            9
           ],
           [
             "if beta and",
@@ -142,7 +162,7 @@
           [
             "if staged!=0:",
             "if false:",
-            2
+            3
           ],
           [
             "if i<end and s[i]==43:",
@@ -168,17 +188,27 @@
             "if c==13: letter=114",
             "if c==13: letter=110",
             1
+          ],
+          [
+            "if staged<=b or staged>=count",
+            "if staged<b or staged>=count",
+            1
+          ],
+          [
+            "if a.digest!=b.digest",
+            "if a.digest==b.digest",
+            2
           ]
         ],
         "vectors": 65,
-        "tests": 69,
+        "tests": 71,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
         ],
         "vectors_sha256": "38c1c229dcc30eae7fe8d658f2381955c000d604f02cdc34766076003b8f6151",
-        "wasm32": 69
+        "wasm32": 71
       }
     },
     "transfer": {
@@ -296,14 +326,19 @@
           "$LASER verify $CARGO_TARGET_DIR/delivery-audit/record.lsrk --lean --json",
           "$LASER build $CARGO_TARGET_DIR/delivery-audit/record.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/delivery-audit/abi_record --static-lib $CARGO_TARGET_DIR/delivery-audit/librecord.a"
         ],
-        "approved": 36,
-        "residual": 3,
-        "sha256": "f802d82ba42603b974bcab88d0cd5e8ff11a37cb160d307d6e8d831d2c08822a"
+        "approved": 48,
+        "residual": 8,
+        "sha256": "1358a950ecc264216d894155dcdad1c83e837bf655eada127e6d2edf44c9093e"
       },
       "rung2": {
         "commands": [
           "$CARGO_TARGET_DIR/delivery-audit/vectors record",
           "$LASER test $CARGO_TARGET_DIR/delivery-audit/record_suite.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/record_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/record_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/record_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/record_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/record_mutant.lsrk --json",
           "$LASER test $CARGO_TARGET_DIR/delivery-audit/record_mutant.lsrk --json",
           "$LASER test $CARGO_TARGET_DIR/delivery-audit/record_mutant.lsrk --json",
           "$LASER test $CARGO_TARGET_DIR/delivery-audit/record_mutant.lsrk --json",
@@ -319,7 +354,7 @@
           [
             "dst[383]=44",
             "dst[383]=45",
-            3
+            4
           ],
           [
             "if op==DEL_RENAME: j[4]=1",
@@ -344,7 +379,7 @@
           [
             "if active>prior",
             "if active<prior",
-            1
+            2
           ],
           [
             "present and not embedded_only",
@@ -355,42 +390,77 @@
             "present and actual==expected",
             "present or actual==expected",
             1
+          ],
+          [
+            "if owner[i]!=expected[i]",
+            "if owner[i]==expected[i]",
+            2
+          ],
+          [
+            "floor[0]=next",
+            "floor[0]=active",
+            1
+          ],
+          [
+            "if a.present!=b.present",
+            "if a.present==b.present",
+            1
+          ],
+          [
+            "a.envelope!=b.envelope",
+            "a.envelope==b.envelope",
+            1
+          ],
+          [
+            "hashes[start+k+128]",
+            "hashes[start+k]",
+            1
           ]
         ],
-        "vectors": 5,
-        "tests": 9,
+        "vectors": 9,
+        "tests": 16,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
         ],
-        "vectors_sha256": "c8838d6baa6061985a0b20ad5a91999f43213e5bd1375feafaf024ebd6165296",
-        "wasm32": 9
+        "vectors_sha256": "145a10d5de46358f1d915f727254bba7645d7606486f363f8e3e8905dd6c9a8e",
+        "wasm32": 16
       }
     },
     "store": {
       "rung1": {
         "commands": [
-          "$LASER verify $CARGO_TARGET_DIR/delivery-audit/store.lsrk --lean --json",
-          "$LASER build $CARGO_TARGET_DIR/delivery-audit/store.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/delivery-audit/abi_store --static-lib $CARGO_TARGET_DIR/delivery-audit/libstore.a"
+          "$LASER verify $CARGO_TARGET_DIR/delivery-audit/rows_store/store.lsrk --lean --json",
+          "$LASER build $CARGO_TARGET_DIR/delivery-audit/rows_store/store.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/delivery-audit/abi_store --static-lib $CARGO_TARGET_DIR/delivery-audit/libstore.a"
         ],
-        "approved": 40,
-        "residual": 8,
-        "sha256": "9751e26b35fb99d44986871cde3febfed535957ed7bc28b0ea1060599814e61b"
+        "imports": {
+          "blob_rows.lsrk": "3fa43630e57e13ebf1554d50e47f7c804f56a89bace19a57ceb29ca7c47e69c6"
+        },
+        "approved": 104,
+        "residual": 50,
+        "sha256": "c870560d155a82cc0abbd122bbbd7fc376ea07efd41385ae7302cf9b842bd7c9"
       },
       "rung2": {
         "commands": [
           "$CARGO_TARGET_DIR/delivery-audit/vectors store",
-          "$LASER test $CARGO_TARGET_DIR/delivery-audit/store_suite.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-audit/store_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-audit/store_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-audit/store_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-audit/store_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-audit/store_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-audit/store_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-audit/store_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-audit/store_mutant.lsrk --json",
-          "$LASER build $CARGO_TARGET_DIR/delivery-audit/store_suite.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/delivery-audit/store.wasm",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/rows_store/store_suite.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/rows_store/store_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/rows_store/store_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/rows_store/store_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/rows_store/store_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/rows_store/store_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/rows_store/store_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/rows_store/store_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/rows_store/store_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/rows_store/store_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/rows_store/store_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/rows_store/store_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/rows_store/store_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/rows_store/store_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/rows_store/store_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/rows_store/store_mutant.lsrk --json",
+          "$LASER build $CARGO_TARGET_DIR/delivery-audit/rows_store/store_suite.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/delivery-audit/store.wasm",
           "node oracle/wasm.js $CARGO_TARGET_DIR/delivery-audit/store.wasm"
         ],
         "rejected": [
@@ -402,7 +472,7 @@
           [
             "if b>epoch",
             "if b<epoch",
-            3
+            4
           ],
           [
             "if a!=0: next=DEL_MISSING",
@@ -433,17 +503,52 @@
             "if compat and (status==1",
             "if compat or (status==1",
             1
+          ],
+          [
+            "rows[kept]=blob",
+            "rows[at]=blob",
+            2
+          ],
+          [
+            "if present and actual==blob.bytes",
+            "if present or actual==blob.bytes",
+            4
+          ],
+          [
+            "if automated and present:",
+            "if automated or present:",
+            6
+          ],
+          [
+            "pos: p,v: seq)",
+            "pos: p,v: epoch)",
+            7
+          ],
+          [
+            "digests: owner,slot: 0",
+            "digests: digest,slot: 0",
+            6
+          ],
+          [
+            "pos: p,v: entry)",
+            "pos: p,v: 0)",
+            5
+          ],
+          [
+            "if left[i]!=right[i]",
+            "if left[i]==right[i]",
+            7
           ]
         ],
-        "vectors": 8,
-        "tests": 13,
+        "vectors": 37,
+        "tests": 46,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
         ],
-        "vectors_sha256": "adb4085591089e8a632f78884d8569ce7b524bffc3a32ba38849e572d986a0bf",
-        "wasm32": 13
+        "vectors_sha256": "e660db1047224d80d23b71ca3336471fe709b493adb8230c1a747e521426ef09",
+        "wasm32": 46
       }
     },
     "boot": {
@@ -452,14 +557,19 @@
           "$LASER verify $CARGO_TARGET_DIR/delivery-audit/boot.lsrk --lean --json",
           "$LASER build $CARGO_TARGET_DIR/delivery-audit/boot.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/delivery-audit/abi_boot --static-lib $CARGO_TARGET_DIR/delivery-audit/libboot.a"
         ],
-        "approved": 64,
-        "residual": 5,
-        "sha256": "6f2ea368b495fdfd8681f6034e5f00d824c59f256872b2e8bb858e36c52902a6"
+        "approved": 89,
+        "residual": 11,
+        "sha256": "d7b2eb23240cf6cb52133e1e6da653b94f86fd0208bf60200f56a8fc1e417dd1"
       },
       "rung2": {
         "commands": [
           "$CARGO_TARGET_DIR/delivery-audit/vectors boot",
           "$LASER test $CARGO_TARGET_DIR/delivery-audit/boot_suite.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/boot_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/boot_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/boot_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/boot_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/boot_mutant.lsrk --json",
           "$LASER test $CARGO_TARGET_DIR/delivery-audit/boot_mutant.lsrk --json",
           "$LASER test $CARGO_TARGET_DIR/delivery-audit/boot_mutant.lsrk --json",
           "$LASER test $CARGO_TARGET_DIR/delivery-audit/boot_mutant.lsrk --json",
@@ -486,8 +596,8 @@
             2
           ],
           [
-            "state[5]=1",
-            "state[5]=0",
+            "state[0].stable=1",
+            "state[0].stable=0",
             1
           ],
           [
@@ -499,17 +609,42 @@
             "if not verified and not embedded",
             "if not verified and embedded",
             2
+          ],
+          [
+            "s[16]==s[17]",
+            "s[16]!=s[17]",
+            2
+          ],
+          [
+            "s[18]==s[19]",
+            "s[18]!=s[19]",
+            2
+          ],
+          [
+            "action!=3 and action!=4",
+            "action!=3 or action!=4",
+            16
+          ],
+          [
+            "if result==DEL_NEED_MARKER: next=3",
+            "if result==DEL_NEED_MARKER: next=4",
+            5
+          ],
+          [
+            "dst[27+i]=suffix[i]",
+            "dst[27+i]=prefix[i]",
+            7
           ]
         ],
-        "vectors": 32,
-        "tests": 37,
+        "vectors": 43,
+        "tests": 52,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
         ],
-        "vectors_sha256": "a6b8273600f6dcd556bbe543bed49f9b3674cc799f54d66041df972ed3e6efae",
-        "wasm32": 37
+        "vectors_sha256": "3282e354f5237cffe1b74ac661167eab2b86b0b4bc7b11177db38838ac1d95bb",
+        "wasm32": 52
       }
     },
     "collection": {
@@ -647,26 +782,31 @@
     "handoff": {
       "rung1": {
         "commands": [
-          "$LASER verify $CARGO_TARGET_DIR/delivery-audit/handoff.lsrk --lean --json",
-          "$LASER build $CARGO_TARGET_DIR/delivery-audit/handoff.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/delivery-audit/abi_handoff --static-lib $CARGO_TARGET_DIR/delivery-audit/libhandoff.a"
+          "$LASER verify $CARGO_TARGET_DIR/delivery-audit/rows_handoff/handoff.lsrk --lean --json",
+          "$LASER build $CARGO_TARGET_DIR/delivery-audit/rows_handoff/handoff.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/delivery-audit/abi_handoff --static-lib $CARGO_TARGET_DIR/delivery-audit/libhandoff.a"
         ],
-        "approved": 39,
-        "residual": 51,
-        "sha256": "8c692d18876485126791f15a83ae1b3f063930780284cad6a64d87367b73013c"
+        "imports": {
+          "blob_rows.lsrk": "3fa43630e57e13ebf1554d50e47f7c804f56a89bace19a57ceb29ca7c47e69c6"
+        },
+        "approved": 46,
+        "residual": 55,
+        "sha256": "8984f8470b2cde312328dda79e11aa770c0093688b5db914bcdaf18d117a679e"
       },
       "rung2": {
         "commands": [
           "$CARGO_TARGET_DIR/delivery-audit/vectors handoff",
-          "$LASER test $CARGO_TARGET_DIR/delivery-audit/handoff_suite.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-audit/handoff_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-audit/handoff_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-audit/handoff_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-audit/handoff_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-audit/handoff_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-audit/handoff_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-audit/handoff_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-audit/handoff_mutant.lsrk --json",
-          "$LASER build $CARGO_TARGET_DIR/delivery-audit/handoff_suite.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/delivery-audit/handoff.wasm",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/rows_handoff/handoff_suite.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/rows_handoff/handoff_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/rows_handoff/handoff_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/rows_handoff/handoff_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/rows_handoff/handoff_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/rows_handoff/handoff_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/rows_handoff/handoff_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/rows_handoff/handoff_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/rows_handoff/handoff_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/rows_handoff/handoff_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/rows_handoff/handoff_mutant.lsrk --json",
+          "$LASER build $CARGO_TARGET_DIR/delivery-audit/rows_handoff/handoff_suite.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/delivery-audit/handoff.wasm",
           "node oracle/wasm.js $CARGO_TARGET_DIR/delivery-audit/handoff.wasm"
         ],
         "rejected": [
@@ -693,7 +833,7 @@
           [
             "done==2 and status==1",
             "done==2 and status==0",
-            1
+            5
           ],
           [
             "installed==stage",
@@ -709,17 +849,27 @@
             "done==2 and not attempt",
             "done==2 and attempt",
             2
+          ],
+          [
+            "rows[j[2]]=rows[j[1]]",
+            "rows[j[2]]=rows[j[2]]",
+            3
+          ],
+          [
+            "if done==1 and count==0",
+            "if done==1 and count!=0",
+            7
           ]
         ],
-        "vectors": 6,
-        "tests": 9,
+        "vectors": 11,
+        "tests": 16,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
         ],
-        "vectors_sha256": "5a0ed5cdda0cf3978d276d2bd9c851e07415ea02d5273384294320929082aebe",
-        "wasm32": 9
+        "vectors_sha256": "69446d00f7493ecc9e269ff7f49bc4ea3e2b7a9fd543f49787c38fa81cf455f2",
+        "wasm32": 16
       }
     },
     "lifecycle": {
@@ -800,14 +950,20 @@
           "$LASER verify $CARGO_TARGET_DIR/delivery-audit/startup.lsrk --lean --json",
           "$LASER build $CARGO_TARGET_DIR/delivery-audit/startup.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/delivery-audit/abi_startup --static-lib $CARGO_TARGET_DIR/delivery-audit/libstartup.a"
         ],
-        "approved": 47,
-        "residual": 23,
-        "sha256": "56dd388d823a0ca85a4a5813af09a89c9d222b7505ff9050820096c293a6e4f0"
+        "approved": 68,
+        "residual": 25,
+        "sha256": "8b4fcb35894e1f8c77138dfee6704861554788ab575f4e1a69d5bca10bbd6a0e"
       },
       "rung2": {
         "commands": [
           "$CARGO_TARGET_DIR/delivery-audit/vectors startup",
           "$LASER test $CARGO_TARGET_DIR/delivery-audit/startup_suite.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/startup_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/startup_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/startup_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/startup_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/startup_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/startup_mutant.lsrk --json",
           "$LASER test $CARGO_TARGET_DIR/delivery-audit/startup_mutant.lsrk --json",
           "$LASER test $CARGO_TARGET_DIR/delivery-audit/startup_mutant.lsrk --json",
           "$LASER test $CARGO_TARGET_DIR/delivery-audit/startup_mutant.lsrk --json",
@@ -859,17 +1015,47 @@
             "if dup: continue",
             "if not dup: continue",
             1
+          ],
+          [
+            "if has_min: fields[1]=minimum",
+            "if not has_min: fields[1]=minimum",
+            27
+          ],
+          [
+            "if has_id: fields[0]=1",
+            "if not has_id: fields[0]=1",
+            27
+          ],
+          [
+            "dst[src.len]=58",
+            "dst[src.len]=59",
+            10
+          ],
+          [
+            "if mode==1 and relative: op=2",
+            "if mode==1 or relative: op=2",
+            2
+          ],
+          [
+            "if assets==0: op=4",
+            "if assets!=0: op=4",
+            3
+          ],
+          [
+            "if has_min: state[1]=minimum",
+            "if not has_min: state[1]=minimum",
+            1
           ]
         ],
-        "vectors": 27,
-        "tests": 31,
+        "vectors": 60,
+        "tests": 68,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
         ],
-        "vectors_sha256": "d2a4ed2efe4fd01acacb2327f1d5a82071236309face742c5e2d9c4bfbfc031d",
-        "wasm32": 31
+        "vectors_sha256": "37b99dbb9d065bda9a76d78f894e2ffef887aa41146556642fc1a6f65d7474fe",
+        "wasm32": 68
       }
     },
     "files": {
@@ -1470,25 +1656,25 @@
     "commands": [
       "cargo test --offline --locked -p exact-delivery -p exact-apple-delivery -- --test-threads=1",
       "rustc --edition=2021 --crate-type=rlib -Lnative=$CARGO_TARGET_DIR/delivery-audit $CARGO_TARGET_DIR/delivery-audit/delivery_k.rs -o $CARGO_TARGET_DIR/delivery-audit/libdelivery_k.rlib",
-      "rustc --edition=2021 -Cpanic=abort -Copt-level=3 -Ldependency=$CARGO_TARGET_DIR/delivery-audit/deps -Lnative=$CARGO_TARGET_DIR/delivery-audit --extern exact_delivery=$CARGO_TARGET_DIR/release/libexact_delivery.rlib --extern delivery_k=$CARGO_TARGET_DIR/delivery-audit/libdelivery_k.rlib ./oracle/adapter/generated.rs -o $CARGO_TARGET_DIR/delivery-audit/generated",
+      "rustc --edition=2021 -Cpanic=abort -Copt-level=3 -Ldependency=$CARGO_TARGET_DIR/delivery-audit/deps -Lnative=$CARGO_TARGET_DIR/delivery-audit --extern exact_delivery=$CARGO_TARGET_DIR/release/libexact_delivery.rlib --extern delivery_k=$CARGO_TARGET_DIR/delivery-audit/libdelivery_k.rlib --extern serde=$CARGO_TARGET_DIR/delivery-audit/deps/libserde-3838f516151834ae.rlib --extern serde_json=$CARGO_TARGET_DIR/delivery-audit/deps/libserde_json-04e0ed77d81a9328.rlib ./oracle/adapter/generated.rs -o $CARGO_TARGET_DIR/delivery-audit/generated",
       "$CARGO_TARGET_DIR/delivery-audit/generated",
       "cargo test --offline --locked -p exact-delivery -p exact-apple-delivery -- --test-threads=1",
       "cargo test --offline --locked -p exact-delivery -p exact-apple-delivery --no-run --message-format=json",
-      "$CARGO_TARGET_DIR/debug/build/exact-delivery/375f3a7064fecf4a/out/host-375f3a7064fecf4a --list",
-      "$CARGO_TARGET_DIR/debug/build/exact-delivery/43b827f88ba82a3d/out/exact_delivery-43b827f88ba82a3d --list",
-      "$CARGO_TARGET_DIR/debug/build/exact-delivery/fe6af544234a8e2e/out/clean_machine-fe6af544234a8e2e --list",
-      "$CARGO_TARGET_DIR/debug/build/exact-apple-delivery/8020266bc6ed4c4b/out/delivery_host-8020266bc6ed4c4b --list",
-      "$CARGO_TARGET_DIR/debug/build/exact-delivery/1a9ee9647cd14de1/out/format7_admission-1a9ee9647cd14de1 --list",
-      "$CARGO_TARGET_DIR/debug/build/exact-delivery/573fe731572fbe87/out/seeds-573fe731572fbe87 --list",
-      "$CARGO_TARGET_DIR/debug/build/exact-delivery/df1723003f6b4706/out/acceptance-df1723003f6b4706 --list",
-      "$CARGO_TARGET_DIR/debug/build/exact-delivery/d38c7fd9bddc4ddc/out/faults-d38c7fd9bddc4ddc --list",
-      "$CARGO_TARGET_DIR/debug/build/exact-delivery/3ca132c4639eb7d1/out/launch_work-3ca132c4639eb7d1 --list",
-      "$CARGO_TARGET_DIR/debug/build/exact-delivery/2d47b26da3fceb50/out/evolution-2d47b26da3fceb50 --list",
-      "$CARGO_TARGET_DIR/debug/build/exact-apple-delivery/6d72800bc2f08e38/out/exact_apple_delivery-6d72800bc2f08e38 --list",
+      "$CARGO_TARGET_DIR/debug/build/exact-delivery/bd1cadf443dd42e3/out/faults-bd1cadf443dd42e3 --list",
+      "$CARGO_TARGET_DIR/debug/build/exact-delivery/a2108aa8affed1a5/out/launch_work-a2108aa8affed1a5 --list",
+      "$CARGO_TARGET_DIR/debug/build/exact-apple-delivery/bc8c99c501f057ee/out/delivery_host-bc8c99c501f057ee --list",
+      "$CARGO_TARGET_DIR/debug/build/exact-delivery/1e9e8604313315cd/out/evolution-1e9e8604313315cd --list",
+      "$CARGO_TARGET_DIR/debug/build/exact-delivery/30f05ed8687d0f80/out/host-30f05ed8687d0f80 --list",
+      "$CARGO_TARGET_DIR/debug/build/exact-delivery/3212d773c8b31009/out/exact_delivery-3212d773c8b31009 --list",
+      "$CARGO_TARGET_DIR/debug/build/exact-delivery/9d1770667da73dcb/out/clean_machine-9d1770667da73dcb --list",
+      "$CARGO_TARGET_DIR/debug/build/exact-delivery/428a0a230584f2c5/out/format7_admission-428a0a230584f2c5 --list",
+      "$CARGO_TARGET_DIR/debug/build/exact-delivery/1d80cd625b678730/out/seeds-1d80cd625b678730 --list",
+      "$CARGO_TARGET_DIR/debug/build/exact-delivery/601e950c1aeb7772/out/acceptance-601e950c1aeb7772 --list",
+      "$CARGO_TARGET_DIR/debug/build/exact-apple-delivery/4eed5dcef13bb657/out/exact_apple_delivery-4eed5dcef13bb657 --list",
       "cargo test --offline --locked -p exact-delivery --lib --test audit_sites audit_reply_ -- --test-threads=1",
       "cargo test --offline --locked -p exact-delivery --lib --test audit_sites --no-run --message-format=json",
-      "$CARGO_TARGET_DIR/debug/build/exact-delivery/35b1f0e1959d12da/out/exact_delivery-35b1f0e1959d12da --list",
-      "$CARGO_TARGET_DIR/debug/build/exact-delivery/8160d5ed06d38020/out/audit_sites-8160d5ed06d38020 --list",
+      "$CARGO_TARGET_DIR/debug/build/exact-delivery/7947acb72ddfde4a/out/audit_sites-7947acb72ddfde4a --list",
+      "$CARGO_TARGET_DIR/debug/build/exact-delivery/b2f60715af3a4f49/out/exact_delivery-b2f60715af3a4f49 --list",
       "cargo build --offline --locked -p exact-delivery --example journey --message-format=json",
       "nm $CARGO_TARGET_DIR/delivery-audit/hybrid",
       "cargo build --offline --locked -p exact-delivery --example journey --message-format=json",
@@ -1640,67 +1826,67 @@
         "boot::audit_reply_stability",
         1
       ],
-      "boot.rs:147:del_begin": [
+      "boot.rs:152:del_begin": [
         "repair::store_evidence_prevents_bootstrap_after_partial_loss",
         1
       ],
-      "boot.rs:215:del_boot_change": [
+      "boot.rs:223:del_boot_change": [
         "closure::unhealthy_reports_require_first_pixel_and_an_open_monotonic_window",
         1
       ],
-      "boot.rs:218:del_boot_change": [
-        "overlapping_launches_leave_the_original_attempt_in_charge",
-        1
+      "boot.rs:270:del_launch_name": [
+        "store::tests::failed_boot_write_leaves_the_suspension_retryable",
+        2
       ],
-      "boot.rs:272:del_arm": [
+      "boot.rs:306:del_arm": [
         "marker_installed_before_pixel_classifies_a_signal_across_the_transition",
         1
       ],
-      "boot.rs:314:del_suspend": [
+      "boot.rs:344:del_suspend": [
         "store::tests::failed_boot_write_leaves_the_suspension_retryable",
         1
       ],
-      "boot.rs:328:del_owner": [
+      "boot.rs:358:del_owner": [
         "closure::unhealthy_reports_require_first_pixel_and_an_open_monotonic_window",
         1
       ],
-      "boot.rs:350:del_resume": [
+      "boot.rs:380:del_resume": [
         "store::tests::failed_boot_write_leaves_the_suspension_retryable",
         1
       ],
-      "boot.rs:424:del_report": [
+      "boot.rs:454:del_report": [
         "closure::unhealthy_reports_require_first_pixel_and_an_open_monotonic_window",
         1
       ],
-      "boot.rs:479:del_demote": [
+      "boot.rs:496:del_demote": [
         "automatic_recovery_keeps_the_only_schema_compatible_release",
         1
       ],
-      "boot.rs:505:del_abnormal": [
+      "boot.rs:522:del_abnormal": [
         "automatic_recovery_keeps_the_only_schema_compatible_release",
         1
       ],
-      "boot.rs:515:del_abnormal": [
+      "boot.rs:532:del_abnormal": [
         "overlapping_launches_leave_the_original_attempt_in_charge",
         2
       ],
-      "boot.rs:526:del_read_marker": [
+      "boot.rs:543:del_read_marker": [
         "repair::busy_backgrounding_preserves_the_live_launch_lease",
         1
       ],
-      "boot.rs:532:del_marker": [
+      "boot.rs:549:del_marker": [
         "marker_installed_before_pixel_classifies_a_signal_across_the_transition",
         1
       ],
-      "boot.rs:544:del_read_attempt": [
+      "boot.rs:561:del_read_attempt": [
         "closure::unhealthy_reports_require_first_pixel_and_an_open_monotonic_window",
         1
       ],
-      "boot.rs:561:del_marker_access": [
+      "boot.rs:579:del_marker_access": [
         "marker_installed_before_pixel_classifies_a_signal_across_the_transition",
         1
       ],
-      "boot.rs:589:del_encode_boot": [
+      "boot.rs:607:del_encode_boot": [
         "closure::gc_refuses_a_symlinked_transfer_directory",
         1
       ],
@@ -1816,11 +2002,11 @@
         "seeded_format7_unadmitted_table_and_digest_mismatch_refuse_before_activation",
         2
       ],
-      "evolution.rs:162:del_evolution": [
+      "evolution.rs:180:del_evolution": [
         "beta_ota_accepts_unchanged_sourced_collection_shape_and_ops",
         1
       ],
-      "evolution.rs:165:del_surface": [
+      "evolution.rs:183:del_surface": [
         "beta_and_ga_evolution_refuse_removed_or_added_game_save_and_outbox_ops",
         1
       ],
@@ -1836,35 +2022,35 @@
         "faults::audit_reply_del_tag",
         1
       ],
-      "faults.rs:211:del_queue": [
+      "faults.rs:215:del_queue": [
         "offline_symbolicate_resolves_contract_ibex_rust_game_and_rollback_records",
         3
       ],
-      "faults.rs:215:del_queue": [
+      "faults.rs:223:del_queue": [
         "offline_symbolicate_resolves_contract_ibex_rust_game_and_rollback_records",
         1
       ],
-      "faults.rs:222:del_queue": [
+      "faults.rs:243:del_queue": [
         "offline_symbolicate_resolves_contract_ibex_rust_game_and_rollback_records",
         1
       ],
-      "faults.rs:248:del_identity": [
+      "faults.rs:326:del_identity": [
         "faults::audit_reply_rendering",
         1
       ],
-      "faults.rs:257:del_fault_request": [
+      "faults.rs:335:del_fault_request": [
         "faults::audit_reply_rendering",
         1
       ],
-      "faults.rs:260:del_sites": [
+      "faults.rs:338:del_sites": [
         "faults::audit_reply_rendering",
         1
       ],
-      "faults.rs:263:del_unknown": [
+      "faults.rs:341:del_unknown": [
         "faults::audit_reply_rendering",
         1
       ],
-      "faults.rs:267:del_summary": [
+      "faults.rs:345:del_summary": [
         "faults::audit_reply_rendering",
         1
       ],
@@ -1896,28 +2082,32 @@
         "host_session::metadata_over_the_limit_or_without_a_clock_is_refused_before_parsing",
         1
       ],
-      "host.rs:356:del_missing_json": [
+      "host.rs:337:del_missing_json": [
         "metadata_expiring_during_recovery_verification_is_refused_at_activation",
         1
       ],
-      "host.rs:449:del_host_input": [
+      "host.rs:430:del_host_input": [
         "host_session::metadata_over_the_limit_or_without_a_clock_is_refused_before_parsing",
         1
       ],
-      "host.rs:513:del_bundle": [
+      "host.rs:494:del_bundle": [
         "host_session::audit_reply_signed_bundle",
         1
       ],
-      "host.rs:534:del_lookup": [
+      "host.rs:515:del_lookup": [
         "host_session::audit_reply_signed_bundle",
         2
       ],
-      "host.rs:541:del_lookup": [
+      "host.rs:522:del_lookup": [
         "host_session::audit_reply_signed_bundle",
         1
       ],
-      "host.rs:559:del_host_input": [
+      "host.rs:540:del_host_input": [
         "host_session::bundle_json_enforces_size_limit_and_lowercase_hex_before_verification",
+        1
+      ],
+      "host.rs:585:del_launch_input": [
+        "host_session::launch_accepts_an_expired_embedded_root_offline",
         1
       ],
       "lib.rs:145:del_hex": [
@@ -1936,12 +2126,12 @@
         "host_session::launch_refuses_a_forged_misaligned_unsafe_or_oversized_bootstrap",
         1
       ],
-      "lib.rs:419:del_head": [
-        "portable_verification_reports_both_trust_commits_before_manifest_refusal",
+      "lib.rs:377:del_host_config": [
+        "host_session::launch_accepts_an_expired_embedded_root_offline",
         1
       ],
-      "lib.rs:440:del_hash_ok": [
-        "an_authenticated_root_prefix_revokes_keys_even_if_the_chain_later_fails",
+      "lib.rs:438:del_head": [
+        "portable_verification_reports_both_trust_commits_before_manifest_refusal",
         1
       ],
       "lib.rs:444:trust_ed25519": [
@@ -1960,7 +2150,7 @@
         "asset_reader_stops_at_the_verified_length_after_append",
         1
       ],
-      "lib.rs:459:del_envelope": [
+      "lib.rs:459:del_hash_ok": [
         "an_authenticated_root_prefix_revokes_keys_even_if_the_chain_later_fails",
         1
       ],
@@ -1972,19 +2162,23 @@
         "host_session::launch_refuses_a_forged_misaligned_unsafe_or_oversized_bootstrap",
         1
       ],
-      "lib.rs:505:del_insert": [
+      "lib.rs:478:del_envelope": [
+        "an_authenticated_root_prefix_revokes_keys_even_if_the_chain_later_fails",
+        1
+      ],
+      "lib.rs:524:del_insert": [
         "closure::gc_refuses_a_symlinked_transfer_directory",
         1
       ],
-      "lib.rs:520:del_path": [
+      "lib.rs:539:del_path": [
         "audit_reply_del_path",
         1
       ],
-      "lib.rs:525:del_path_window": [
+      "lib.rs:544:del_path_window": [
         "audit_reply_large_path",
         1
       ],
-      "lib.rs:549:del_transfer": [
+      "lib.rs:568:del_transfer": [
         "host_session::launch_accepts_an_expired_embedded_root_offline",
         1
       ],
@@ -2016,27 +2210,35 @@
         "host_session::launch_refuses_a_forged_misaligned_unsafe_or_oversized_bootstrap",
         1
       ],
-      "record.rs:173:del_frame": [
+      "record.rs:102:del_next_attempt": [
+        "activation_commits_the_reverified_clock_floor",
+        1
+      ],
+      "record.rs:178:del_frame": [
         "record::audit_reply_checkpoint",
         1
       ],
-      "record.rs:204:del_document": [
+      "record.rs:210:del_document": [
         "record::audit_reply_checkpoint",
         1
       ],
-      "record.rs:229:del_checkpoint": [
+      "record.rs:235:del_checkpoint": [
         "record::audit_reply_checkpoint",
         1
       ],
-      "record.rs:317:del_replace": [
+      "record.rs:249:del_restore_boot": [
+        "an_authenticated_root_prefix_revokes_keys_even_if_the_chain_later_fails",
+        1
+      ],
+      "record.rs:325:del_replace": [
         "record::audit_reply_checkpoint",
         1
       ],
-      "record.rs:362:del_lease": [
+      "record.rs:370:del_lease": [
         "store::tests::store_locks_exclude_other_descriptors_and_release_on_drop",
         1
       ],
-      "record.rs:381:del_lease": [
+      "record.rs:389:del_lease": [
         "store::tests::store_locks_exclude_other_descriptors_and_release_on_drop",
         1
       ],
@@ -2044,31 +2246,27 @@
         "an_authenticated_root_prefix_revokes_keys_even_if_the_chain_later_fails",
         1
       ],
-      "record.rs:84:del_record_floor": [
+      "record.rs:95:del_match_recovery": [
+        "an_authenticated_root_prefix_revokes_keys_even_if_the_chain_later_fails",
+        2
+      ],
+      "record.rs:96:del_recovery": [
         "an_authenticated_root_prefix_revokes_keys_even_if_the_chain_later_fails",
         1
       ],
-      "record.rs:89:del_recovery": [
-        "an_authenticated_root_prefix_revokes_keys_even_if_the_chain_later_fails",
-        1
-      ],
-      "record.rs:96:del_next_attempt": [
-        "activation_commits_the_reverified_clock_floor",
-        1
-      ],
-      "store.rs:1003:del_stage_trust": [
+      "store.rs:1004:del_stage_trust": [
         "store::tests::staging_cannot_publish_over_trust_accepted_during_verification",
         1
       ],
-      "store.rs:1016:del_stage_visible": [
+      "store.rs:1017:del_stage_visible": [
         "newer_accepted_metadata_blocks_an_already_staged_older_release",
         1
       ],
-      "store.rs:1042:del_receipt_error": [
+      "store.rs:1043:del_receipt_error": [
         "stored_manifest_matches_signed_digest_at_each_use",
         1
       ],
-      "store.rs:1075:del_receipt_error": [
+      "store.rs:1076:del_receipt_error": [
         "compact_receipt_remains_bound_to_the_activated_manifest",
         1
       ],
@@ -2076,11 +2274,11 @@
         "store::tests::staging_cannot_publish_over_trust_accepted_during_verification",
         1
       ],
-      "store.rs:1123:del_presence": [
+      "store.rs:1122:del_presence": [
         "repair::trust_change_without_a_replacement_stage_aborts_blob_publication",
         1
       ],
-      "store.rs:1148:del_verify_recovery": [
+      "store.rs:1147:del_verify_recovery": [
         "first_activation_checks_all_metadata_expiries_and_allows_offline_recovery",
         1
       ],
@@ -2088,16 +2286,24 @@
         "repair::bootstrap_refuses_an_embedded_path_named_for_a_reserved_store_entry",
         1
       ],
-      "store.rs:1188:del_migrate": [
+      "store.rs:1187:del_migrate": [
         "an_authenticated_root_prefix_revokes_keys_even_if_the_chain_later_fails",
         1
       ],
-      "store.rs:1234:del_generation": [
+      "store.rs:1220:del_quarantine_name": [
+        "repair::oversized_quarantine_record_refuses_before_json",
+        2
+      ],
+      "store.rs:1236:del_generation": [
         "host_session::metadata_over_the_limit_or_without_a_clock_is_refused_before_parsing",
         1
       ],
-      "store.rs:1297:del_quarantine": [
+      "store.rs:1299:del_quarantine": [
         "an_authenticated_root_prefix_revokes_keys_even_if_the_chain_later_fails",
+        1
+      ],
+      "store.rs:1337:del_release_equal": [
+        "repair::oversized_quarantine_record_refuses_before_json",
         1
       ],
       "store.rs:196:del_reserved": [
@@ -2116,67 +2322,79 @@
         "closure::restaging_the_active_head_repairs_blobs_without_a_new_boot",
         3
       ],
-      "store.rs:400:del_missing": [
+      "store.rs:370:del_stage_header": [
+        "repair::oversized_quarantine_record_refuses_before_json",
+        1
+      ],
+      "store.rs:376:del_signed_stage": [
+        "repair::oversized_quarantine_record_refuses_before_json",
+        1
+      ],
+      "store.rs:399:del_missing": [
         "repair::oversized_local_checkpoints_refuse_before_json",
         1
       ],
-      "store.rs:430:del_stage_blob": [
+      "store.rs:429:del_stage_blob": [
         "repair::trust_change_without_a_replacement_stage_aborts_blob_publication",
         1
       ],
-      "store.rs:480:del_import": [
+      "store.rs:479:del_import": [
         "host_session::first_ota_reuses_unchanged_embedded_assets_without_redownload",
         1
       ],
-      "store.rs:514:del_reuse": [
+      "store.rs:513:del_reuse": [
         "host_session::audit_reply_signed_bundle",
         1
       ],
-      "store.rs:568:del_activate": [
+      "store.rs:567:del_activate": [
         "newer_accepted_metadata_blocks_an_already_staged_older_release",
         1
       ],
-      "store.rs:601:trust_sha256_bytes": [
+      "store.rs:600:trust_sha256_bytes": [
         "newer_accepted_metadata_blocks_an_already_staged_older_release",
         3
       ],
-      "store.rs:699:del_record_selection": [
+      "store.rs:698:del_record_selection": [
         "repair::interrupted_bootstrap_requires_matching_trust_with_a_nonzero_time_floor",
         1
       ],
-      "store.rs:716:del_binary": [
+      "store.rs:715:del_binary": [
         "repair::store_evidence_prevents_bootstrap_after_partial_loss",
         1
       ],
-      "store.rs:770:del_boot_frame": [
+      "store.rs:769:del_boot_frame": [
         "repair::store_evidence_prevents_bootstrap_after_partial_loss",
         1
       ],
-      "store.rs:783:del_store_trust": [
+      "store.rs:782:del_store_trust": [
         "an_authenticated_root_prefix_revokes_keys_even_if_the_chain_later_fails",
         1
       ],
-      "store.rs:796:del_upgrade": [
+      "store.rs:795:del_upgrade": [
         "an_authenticated_root_prefix_revokes_keys_even_if_the_chain_later_fails",
         1
       ],
-      "store.rs:827:del_upgrade_keys": [
+      "store.rs:826:del_upgrade_keys": [
         "repair::binary_upgrade_persists_the_higher_bootstrap_clock_floor",
         1
       ],
-      "store.rs:850:del_store_trust": [
+      "store.rs:849:del_store_trust": [
         "repair::store_evidence_prevents_bootstrap_after_partial_loss",
         1
       ],
-      "store.rs:910:del_commit_trust": [
+      "store.rs:897:del_trust_header": [
+        "repair::oversized_quarantine_record_refuses_before_json",
+        1
+      ],
+      "store.rs:911:del_commit_trust": [
         "an_authenticated_root_prefix_revokes_keys_even_if_the_chain_later_fails",
         1
       ],
-      "store.rs:938:del_accept": [
+      "store.rs:939:del_accept": [
         "an_authenticated_root_prefix_revokes_keys_even_if_the_chain_later_fails",
         1
       ],
-      "store.rs:962:del_checkpoints": [
+      "store.rs:963:del_checkpoints": [
         "repair::oversized_local_checkpoints_refuse_before_json",
         1
       ]
@@ -2212,22 +2430,22 @@
       "assets.rs:515:del_seek": "miss-failed",
       "assets.rs:78:del_reserve": "miss-pass",
       "boot.rs:107:del_window": "miss-pass",
-      "boot.rs:147:del_begin": "miss-pass",
-      "boot.rs:215:del_boot_change": "miss-pass",
-      "boot.rs:218:del_boot_change": "miss-pass",
-      "boot.rs:272:del_arm": "miss-pass",
-      "boot.rs:314:del_suspend": "miss-pass",
-      "boot.rs:328:del_owner": "miss-pass",
-      "boot.rs:350:del_resume": "miss-pass",
-      "boot.rs:424:del_report": "miss-pass",
-      "boot.rs:479:del_demote": "miss-pass",
-      "boot.rs:505:del_abnormal": "miss-pass",
-      "boot.rs:515:del_abnormal": "miss-pass",
-      "boot.rs:526:del_read_marker": "miss-pass",
-      "boot.rs:532:del_marker": "miss-pass",
-      "boot.rs:544:del_read_attempt": "miss-pass",
-      "boot.rs:561:del_marker_access": "miss-pass",
-      "boot.rs:589:del_encode_boot": "miss-pass",
+      "boot.rs:152:del_begin": "miss-pass",
+      "boot.rs:223:del_boot_change": "miss-pass",
+      "boot.rs:270:del_launch_name": "miss-pass",
+      "boot.rs:306:del_arm": "miss-pass",
+      "boot.rs:344:del_suspend": "miss-pass",
+      "boot.rs:358:del_owner": "miss-pass",
+      "boot.rs:380:del_resume": "miss-pass",
+      "boot.rs:454:del_report": "miss-pass",
+      "boot.rs:496:del_demote": "miss-pass",
+      "boot.rs:522:del_abnormal": "miss-pass",
+      "boot.rs:532:del_abnormal": "miss-pass",
+      "boot.rs:543:del_read_marker": "miss-pass",
+      "boot.rs:549:del_marker": "miss-pass",
+      "boot.rs:561:del_read_attempt": "miss-pass",
+      "boot.rs:579:del_marker_access": "miss-pass",
+      "boot.rs:607:del_encode_boot": "miss-pass",
       "boot.rs:91:del_stamp": "miss-pass",
       "boot.rs:99:del_mark_write": "miss-pass",
       "collection.rs:105:del_roots": "miss-pass",
@@ -2256,19 +2474,19 @@
       "evolution.rs:141:del_safe_mode": "miss-pass",
       "evolution.rs:149:del_plan": "miss-pass",
       "evolution.rs:155:del_plan_text": "miss-pass",
-      "evolution.rs:162:del_evolution": "miss-pass",
-      "evolution.rs:165:del_surface": "miss-pass",
+      "evolution.rs:180:del_evolution": "miss-pass",
+      "evolution.rs:183:del_surface": "miss-pass",
       "evolution.rs:46:del_range_valid": "miss-failed",
       "evolution.rs:50:del_range_reads": "miss-pass",
       "faults.rs:118:del_tag": "miss-failed",
-      "faults.rs:211:del_queue": "miss-pass",
       "faults.rs:215:del_queue": "miss-pass",
-      "faults.rs:222:del_queue": "miss-pass",
-      "faults.rs:248:del_identity": "miss-pass",
-      "faults.rs:257:del_fault_request": "miss-pass",
-      "faults.rs:260:del_sites": "miss-pass",
-      "faults.rs:263:del_unknown": "miss-pass",
-      "faults.rs:267:del_summary": "miss-pass",
+      "faults.rs:223:del_queue": "miss-pass",
+      "faults.rs:243:del_queue": "miss-pass",
+      "faults.rs:326:del_identity": "miss-pass",
+      "faults.rs:335:del_fault_request": "miss-pass",
+      "faults.rs:338:del_sites": "miss-pass",
+      "faults.rs:341:del_unknown": "miss-pass",
+      "faults.rs:345:del_summary": "miss-pass",
       "faults.rs:80:del_ibex": "miss-pass",
       "host.rs:126:del_slot": "miss-pass",
       "host.rs:176:del_host_input": "miss-pass",
@@ -2276,29 +2494,31 @@
       "host.rs:19:del_prior": "miss-pass",
       "host.rs:252:del_release_json": "miss-pass",
       "host.rs:270:del_launch_host": "miss-pass",
-      "host.rs:356:del_missing_json": "miss-pass",
-      "host.rs:449:del_host_input": "miss-pass",
-      "host.rs:513:del_bundle": "miss-pass",
-      "host.rs:534:del_lookup": "miss-pass",
-      "host.rs:541:del_lookup": "miss-pass",
-      "host.rs:559:del_host_input": "miss-pass",
+      "host.rs:337:del_missing_json": "miss-pass",
+      "host.rs:430:del_host_input": "miss-pass",
+      "host.rs:494:del_bundle": "miss-pass",
+      "host.rs:515:del_lookup": "miss-pass",
+      "host.rs:522:del_lookup": "miss-pass",
+      "host.rs:540:del_host_input": "miss-pass",
+      "host.rs:585:del_launch_input": "miss-pass",
       "lib.rs:145:del_hex": "miss-pass",
       "lib.rs:159:del_unhex": "miss-pass",
       "lib.rs:283:trust_valid_origin_url": "miss-pass",
       "lib.rs:320:del_bootstrap": "miss-pass",
-      "lib.rs:419:del_head": "miss-pass",
-      "lib.rs:440:del_hash_ok": "miss-pass",
+      "lib.rs:377:del_host_config": "miss-pass",
+      "lib.rs:438:del_head": "miss-pass",
       "lib.rs:444:trust_ed25519": "miss-pass",
       "lib.rs:448:trust_valid_origin_url": "miss-pass",
       "lib.rs:452:trust_sha256_bytes": "miss-pass",
       "lib.rs:457:trust_sha256_hex": "miss-pass",
-      "lib.rs:459:del_envelope": "miss-pass",
+      "lib.rs:459:del_hash_ok": "miss-pass",
       "lib.rs:462:trust_key_id": "miss-pass",
       "lib.rs:467:trust_encode": "miss-pass",
-      "lib.rs:505:del_insert": "miss-pass",
-      "lib.rs:520:del_path": "miss-failed",
-      "lib.rs:525:del_path_window": "miss-pass",
-      "lib.rs:549:del_transfer": "miss-pass",
+      "lib.rs:478:del_envelope": "miss-pass",
+      "lib.rs:524:del_insert": "miss-pass",
+      "lib.rs:539:del_path": "miss-failed",
+      "lib.rs:544:del_path_window": "miss-pass",
+      "lib.rs:568:del_transfer": "miss-pass",
       "lib.rs:570:trust_parse": "miss-pass",
       "lib.rs:726:trust_serialize_root": "miss-pass",
       "lib.rs:748:trust_serialize_targets": "miss-pass",
@@ -2306,47 +2526,53 @@
       "lib.rs:762:trust_serialize_timestamp": "miss-pass",
       "lib.rs:773:trust_encode_rows": "miss-pass",
       "lib.rs:822:trust_dispatch": "miss-pass",
-      "record.rs:173:del_frame": "miss-pass",
-      "record.rs:204:del_document": "miss-pass",
-      "record.rs:229:del_checkpoint": "miss-pass",
-      "record.rs:317:del_replace": "miss-pass",
-      "record.rs:362:del_lease": "miss-pass",
-      "record.rs:381:del_lease": "miss-pass",
+      "record.rs:102:del_next_attempt": "miss-pass",
+      "record.rs:178:del_frame": "miss-pass",
+      "record.rs:210:del_document": "miss-pass",
+      "record.rs:235:del_checkpoint": "miss-pass",
+      "record.rs:249:del_restore_boot": "miss-pass",
+      "record.rs:325:del_replace": "miss-pass",
+      "record.rs:370:del_lease": "miss-pass",
+      "record.rs:389:del_lease": "miss-pass",
       "record.rs:77:del_record_selection": "miss-pass",
-      "record.rs:84:del_record_floor": "miss-pass",
-      "record.rs:89:del_recovery": "miss-pass",
-      "record.rs:96:del_next_attempt": "miss-pass",
-      "store.rs:1003:del_stage_trust": "miss-pass",
-      "store.rs:1016:del_stage_visible": "miss-pass",
-      "store.rs:1042:del_receipt_error": "miss-pass",
-      "store.rs:1075:del_receipt_error": "miss-pass",
+      "record.rs:95:del_match_recovery": "miss-pass",
+      "record.rs:96:del_recovery": "miss-pass",
+      "store.rs:1004:del_stage_trust": "miss-pass",
+      "store.rs:1017:del_stage_visible": "miss-pass",
+      "store.rs:1043:del_receipt_error": "miss-pass",
+      "store.rs:1076:del_receipt_error": "miss-pass",
       "store.rs:1091:del_inspect": "miss-pass",
-      "store.rs:1123:del_presence": "miss-pass",
-      "store.rs:1148:del_verify_recovery": "miss-pass",
+      "store.rs:1122:del_presence": "miss-pass",
+      "store.rs:1147:del_verify_recovery": "miss-pass",
       "store.rs:114:del_open": "miss-pass",
-      "store.rs:1188:del_migrate": "miss-pass",
-      "store.rs:1234:del_generation": "miss-pass",
-      "store.rs:1297:del_quarantine": "miss-pass",
+      "store.rs:1187:del_migrate": "miss-pass",
+      "store.rs:1220:del_quarantine_name": "miss-pass",
+      "store.rs:1236:del_generation": "miss-pass",
+      "store.rs:1299:del_quarantine": "miss-pass",
+      "store.rs:1337:del_release_equal": "miss-pass",
       "store.rs:196:del_reserved": "miss-pass",
       "store.rs:212:del_reserved": "miss-pass",
       "store.rs:271:del_stage": "miss-pass",
       "store.rs:305:trust_sha256_bytes": "miss-pass",
-      "store.rs:400:del_missing": "miss-pass",
-      "store.rs:430:del_stage_blob": "miss-pass",
-      "store.rs:480:del_import": "miss-pass",
-      "store.rs:514:del_reuse": "miss-pass",
-      "store.rs:568:del_activate": "miss-pass",
-      "store.rs:601:trust_sha256_bytes": "miss-pass",
-      "store.rs:699:del_record_selection": "miss-pass",
-      "store.rs:716:del_binary": "miss-pass",
-      "store.rs:770:del_boot_frame": "miss-pass",
-      "store.rs:783:del_store_trust": "miss-pass",
-      "store.rs:796:del_upgrade": "miss-pass",
-      "store.rs:827:del_upgrade_keys": "miss-pass",
-      "store.rs:850:del_store_trust": "miss-pass",
-      "store.rs:910:del_commit_trust": "miss-pass",
-      "store.rs:938:del_accept": "miss-pass",
-      "store.rs:962:del_checkpoints": "miss-pass"
+      "store.rs:370:del_stage_header": "miss-pass",
+      "store.rs:376:del_signed_stage": "miss-pass",
+      "store.rs:399:del_missing": "miss-pass",
+      "store.rs:429:del_stage_blob": "miss-pass",
+      "store.rs:479:del_import": "miss-pass",
+      "store.rs:513:del_reuse": "miss-pass",
+      "store.rs:567:del_activate": "miss-pass",
+      "store.rs:600:trust_sha256_bytes": "miss-pass",
+      "store.rs:698:del_record_selection": "miss-pass",
+      "store.rs:715:del_binary": "miss-pass",
+      "store.rs:769:del_boot_frame": "miss-pass",
+      "store.rs:782:del_store_trust": "miss-pass",
+      "store.rs:795:del_upgrade": "miss-pass",
+      "store.rs:826:del_upgrade_keys": "miss-pass",
+      "store.rs:849:del_store_trust": "miss-pass",
+      "store.rs:897:del_trust_header": "miss-pass",
+      "store.rs:911:del_commit_trust": "miss-pass",
+      "store.rs:939:del_accept": "miss-pass",
+      "store.rs:963:del_checkpoints": "miss-pass"
     },
     "reply_controls": [
       "del_checkpoint_equal",
@@ -2370,6 +2596,7 @@
         "del_hex",
         "del_host_input",
         "del_launch_host",
+        "del_launch_input",
         "del_lease",
         "del_open",
         "del_prior",
@@ -2380,6 +2607,7 @@
         "del_session",
         "del_source_handle",
         "del_store_trust",
+        "del_trust_header",
         "trust_sha256_bytes"
       ],
       "apple_delivery_c_abi_lifecycle_crash_marker_rollback_and_seeded_refusals": [
@@ -2414,10 +2642,13 @@
         "del_hash_ok",
         "del_head",
         "del_hex",
+        "del_host_config",
         "del_host_input",
         "del_insert",
         "del_inspect",
         "del_launch_host",
+        "del_launch_input",
+        "del_launch_name",
         "del_leaf",
         "del_lease",
         "del_length",
@@ -2426,6 +2657,7 @@
         "del_mark_write",
         "del_marker",
         "del_marker_access",
+        "del_match_recovery",
         "del_migrate",
         "del_missing",
         "del_missing_json",
@@ -2438,27 +2670,31 @@
         "del_presence",
         "del_prior",
         "del_quarantine",
+        "del_quarantine_name",
         "del_read_attempt",
         "del_read_marker",
         "del_reads",
         "del_receipt",
-        "del_record_floor",
         "del_record_selection",
         "del_recovery",
         "del_regular",
+        "del_release_equal",
         "del_release_json",
         "del_replace",
         "del_report",
         "del_reserve",
         "del_reserved",
+        "del_restore_boot",
         "del_resume",
         "del_reuse",
         "del_session",
+        "del_signed_stage",
         "del_slot",
         "del_snapshot",
         "del_source_handle",
         "del_stage",
         "del_stage_blob",
+        "del_stage_header",
         "del_stage_trust",
         "del_stage_visible",
         "del_stamp",
@@ -2466,6 +2702,7 @@
         "del_suspend",
         "del_temp_name",
         "del_transfer",
+        "del_trust_header",
         "del_unhex",
         "del_upgrade",
         "del_verify_recovery",
@@ -2506,6 +2743,8 @@
         "del_insert",
         "del_inspect",
         "del_launch_host",
+        "del_launch_input",
+        "del_launch_name",
         "del_leaf",
         "del_lease",
         "del_length",
@@ -2513,6 +2752,7 @@
         "del_lookup",
         "del_marker",
         "del_marker_access",
+        "del_match_recovery",
         "del_migrate",
         "del_missing",
         "del_missing_json",
@@ -2529,27 +2769,31 @@
         "del_read_marker",
         "del_reads",
         "del_receipt",
-        "del_record_floor",
         "del_record_selection",
         "del_recovery",
         "del_regular",
+        "del_release_equal",
         "del_release_json",
         "del_replace",
         "del_reserve",
         "del_reserved",
+        "del_restore_boot",
         "del_reuse",
         "del_session",
+        "del_signed_stage",
         "del_slot",
         "del_snapshot",
         "del_source_handle",
         "del_stage",
         "del_stage_blob",
+        "del_stage_header",
         "del_stage_trust",
         "del_stage_visible",
         "del_store_trust",
         "del_suspend",
         "del_temp_name",
         "del_transfer",
+        "del_trust_header",
         "del_unhex",
         "del_upgrade",
         "del_verify_recovery",
@@ -2596,6 +2840,7 @@
       "del_hash_ok",
       "del_head",
       "del_hex",
+      "del_host_config",
       "del_host_input",
       "del_ibex",
       "del_identity",
@@ -2604,6 +2849,8 @@
       "del_inspect",
       "del_invalid",
       "del_launch_host",
+      "del_launch_input",
+      "del_launch_name",
       "del_leaf",
       "del_lease",
       "del_length",
@@ -2611,6 +2858,7 @@
       "del_mark_write",
       "del_marker",
       "del_marker_access",
+      "del_match_recovery",
       "del_migrate",
       "del_missing",
       "del_names",
@@ -2624,20 +2872,22 @@
       "del_presence",
       "del_prune",
       "del_quarantine",
+      "del_quarantine_name",
       "del_queue",
       "del_read_attempt",
       "del_read_marker",
       "del_reads",
       "del_receipt",
       "del_receipt_error",
-      "del_record_floor",
       "del_record_selection",
       "del_recovery",
       "del_regular",
+      "del_release_equal",
       "del_replace",
       "del_report",
       "del_reserve",
       "del_reserved",
+      "del_restore_boot",
       "del_resume",
       "del_retain",
       "del_retire",
@@ -2646,12 +2896,14 @@
       "del_safe_mode",
       "del_seek",
       "del_session",
+      "del_signed_stage",
       "del_sites",
       "del_slot",
       "del_snapshot",
       "del_source_handle",
       "del_stage",
       "del_stage_blob",
+      "del_stage_header",
       "del_stage_trust",
       "del_stage_visible",
       "del_stamp",
@@ -2665,6 +2917,7 @@
       "del_temp_name",
       "del_temps",
       "del_transfer",
+      "del_trust_header",
       "del_unhex",
       "del_union",
       "del_unreferenced",
@@ -2702,7 +2955,31 @@
       "asset_lookup": 1000000,
       "unreferenced": 1000000,
       "path_windows": 1000000,
-      "receipt_length": 1000000
+      "receipt_length": 1000000,
+      "stage_repairs": 1000000,
+      "missing_blobs": 1000000,
+      "signed_stage": 1000000,
+      "stage_header": 1000000,
+      "trust_header": 1000000,
+      "quarantine_name": 1000000,
+      "release_equal": 1000000,
+      "first_pixel": 1000000,
+      "abnormal_exit": 1000000,
+      "clean_exit": 1000000,
+      "backgrounded": 1000000,
+      "healthy": 1000000,
+      "launch_name": 1000000,
+      "launch_owner": 1000000,
+      "host_config": 1000000,
+      "launch_json": 1000000,
+      "launch_json_in": 1000000,
+      "launch_bootstrap_assets_json": 1000000,
+      "match_recovery": 1000000,
+      "restore_boot": 1000000,
+      "beta_evolution": 1000000,
+      "ga_evolution": 1000000,
+      "fault_records": 1000000,
+      "telemetry_samples": 1000000
     },
     "accepted": {
       "decode_hex": 265625,
@@ -2724,35 +3001,35 @@
     "index_timings_ns": [
       [
         2000,
-        162034,
-        1006541,
-        314612,
-        699881,
-        391498
+        72449,
+        491878,
+        165188,
+        494513,
+        126300
       ],
       [
         4000,
-        218157,
-        2284710,
-        663136,
-        1407213,
-        599370
+        104697,
+        1097558,
+        329995,
+        1000663,
+        461733
       ],
       [
         8000,
-        395554,
-        4799656,
-        1324208,
-        2879893,
-        1059531
+        213591,
+        2366082,
+        648494,
+        2038470,
+        673311
       ],
       [
         16000,
-        572620,
-        10049237,
-        2127724,
-        5935240,
-        1966453
+        380522,
+        5116132,
+        1304258,
+        4232085,
+        1452250
       ]
     ],
     "stock_substitution_rejected": true,
@@ -2814,10 +3091,11 @@
       }
     },
     "boot.lsrk": {
-      "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-      "sample_sha256": "2ffeaf941660409981a84fe1d92a2da836f83a32e074195387cfca46dd9ed26d",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sample_sha256": "2a611f263178b1111d93895bef23c6b675bb4436e26ebdd11882d07422aefdda",
       "counts": {
-        "refused": 40
+        "refused": 39,
+        "SURVIVED": 1
       }
     },
     "boot_bytes.lsrk": {
@@ -2843,17 +3121,17 @@
     },
     "evolution.lsrk": {
       "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "sample_sha256": "503a5a8cbd46c168640a54ff8af8aa4b08783fef44d587add80f279d4174815e",
+      "sample_sha256": "f6c91f702254d6876b5c1696c7b8662fa57113361a19938063615b8d19938c24",
       "counts": {
         "refused": 40
       }
     },
     "faults.lsrk": {
       "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "sample_sha256": "1e6ed57b2a8913674fe81e1d35ca0ae4f00270388f1a9ab32f1c6b0597af485d",
+      "sample_sha256": "e2e2f228b69987630affc8b7411d043408e52977951964147d1b72f9ee684679",
       "counts": {
-        "refused": 39,
-        "SURVIVED": 1
+        "refused": 37,
+        "SURVIVED": 3
       }
     },
     "files.lsrk": {
@@ -2864,8 +3142,8 @@
       }
     },
     "handoff.lsrk": {
-      "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-      "sample_sha256": "0d40377b2982fa636d1ec22766cc18555b451e1d6729119eed4f32cc8676e4bf",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sample_sha256": "9caed7df3c33b10f5182a3855f30a681af6f5bfd26ae3e0886a81ffc90a00074",
       "counts": {
         "refused": 40
       }
@@ -2893,25 +3171,24 @@
       }
     },
     "record.lsrk": {
-      "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-      "sample_sha256": "9382d42d3c0f741d1b81c01da2e60be1fb8d68ecf56da9fb9b1e76e72034844c",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sample_sha256": "40ecd74be9627aad179b3699098d06fdaf633abf91a460751f27c8f798bd6c9f",
       "counts": {
         "refused": 40
       }
     },
     "startup.lsrk": {
-      "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-      "sample_sha256": "7aa19f1297b6ed155d7d1358b1977486dfa118cede8e5290312283052168cbef",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sample_sha256": "9974a6ef7920e9ebd902c34a6430ef0a6d2008fb0dc7a9960d5d77df01083a70",
       "counts": {
         "refused": 40
       }
     },
     "store.lsrk": {
-      "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-      "sample_sha256": "8b816f16fff71574002e26e1942c503551e53da307b814bb4b2bba9238ef398b",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sample_sha256": "9528d4a5be3592fde9f8be351c83fa8045203b1e15df76b9bc1b061e5be983a1",
       "counts": {
-        "refused": 39,
-        "SURVIVED": 1
+        "refused": 40
       }
     },
     "transfer.lsrk": {
