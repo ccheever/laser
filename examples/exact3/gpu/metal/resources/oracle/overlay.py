@@ -36,15 +36,14 @@ def overlay(tree):
     }""")
     p.write_text(p.read_text()+binding("resources"))
     p=root/"indirect.rs"
-    replace(p,"    free: Vec<Obj<dyn MTLBuffer>>,","    pub(super) free: Vec<Obj<dyn MTLBuffer>>,")
+    replace(p,"    free: Vec<Obj<dyn MTLBuffer>>,","    pool: [u64; 5],\n    pub(super) free: Vec<Obj<dyn MTLBuffer>>,")
     def read(name):
         return Path(f"resources/oracle/adapter/{name}.rs").read_text()
-    section(p,"    pub fn acquire(", "    pub fn clear(",read("pool"))
+    section(p,"    pub fn pipeline(", "/// Counts",read("pool")+"}\n")
     section(p,"    if draw_count == 0", "    let pipeline = device",read("reserve"))
     section(p,"fn count_indexed_indirect(", "fn index_bytes(", read("count"))
     section(p,"fn index_bytes(", "/// Scans",binding("resources"))
-    replace(p,"(*size / index_bytes(*format)).min(u32::MAX as u64) as u32",
-            "gm_resources::gm_resources_limit(*format==IndexFormat::Uint32,*size).unwrap()")
+    section(p,"    let mut max_indices:", "    enc.end();", read("dispatch"))
 
 
 def bypass(tree,cargo,run):
@@ -98,6 +97,6 @@ fn gm_compare_map_hash(){
         ("resources.rs","        let mut op=gm_resources::gm_resources_batch",
          '        return Err(Refusal{command_index:0,reason:"skip pipeline".into()});',"registration","archive_does_not_publish_a_pipeline_from_an_aborted_batch")])+controls(tree,cargo,run,"resources",[
         ("indirect.rs",anchor,early,"indexed_indirect",test) for anchor,early,test in [
-            ("        let mut lengths=[0;POOL_SLOTS]", "        return (3,4096);", "steady_indexed_indirect_frames_make_zero_allocations"),
+            ("        let slot = gm_resources::gm_indirect_acquire", '        return Err("skip acquire".into());', "steady_indexed_indirect_frames_make_zero_allocations"),
             ("    let plan=gm_resources::gm_resources_reserve", "    return Ok(None);", "parity_sub_slice_oob_indexed_indirect_bounds_match_wgpu"),
-            ("                max_indices = gm_resources::gm_resources_limit", "                continue;", "parity_valid_indexed_indirect_u16_and_u32_with_offsets_and_base")]])
+            ("        if gm_resources::gm_indirect_step", "        return Err(String::new());", "parity_valid_indexed_indirect_u16_and_u32_with_offsets_and_base")]])

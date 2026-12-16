@@ -23,3 +23,16 @@ The directory and layout graph examples guided the split of retained values
 from slots and the reserve-before-publish rule. No private copies of those
 algorithms replace the shared Metal directory. See LLP 0041, Parallel handoff,
 and LLP 0037, Results and decisions, for the case for separate output oracles.
+
+## Indirect passes
+
+A five-word K loan holds three lengths, the live count and the lazy pipeline
+flag. A successful removal moves the last length just as the retain loan
+moves the last native buffer. A release clears idle storage without
+invalidating a loaded pipeline. The resources owner needs no pointer or
+stored closure. The dispatch scan has six words. Its two output words match
+the repr(C) parameters observed by a spy on the original command loop.
+The standalone oracle substitutes load success and retained identities
+for the SDK. The native suite also checks actual readback, bypass, pool
+reuse and timing. The first integrated slice passed all 15 assigned cases,
+247 Metal and 60 painter tests in total with 5 and 7 ignored respectively.

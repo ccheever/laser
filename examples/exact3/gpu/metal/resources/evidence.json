@@ -78,6 +78,38 @@
     {
       "command": "rustc --version",
       "exit": 0
+    },
+    {
+      "command": "python3 oracle/frames.py check",
+      "exit": 0
+    },
+    {
+      "command": "$LASER check $GM_WORK/graph/shared.lsrk",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $GM_WORK/graph/schema_test.lsrk --release --lean --static-lib $GM_WORK/graph/libschema.a",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $GM_WORK/graph/metal_joined.lsrk --release --lean --emit-abi $GM_WORK/graph/abi --static-lib $GM_WORK/libgm_joined.a",
+      "exit": 0
+    },
+    {
+      "command": "nm -g $GM_WORK/libgm_joined.a",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $GM_WORK/graph/metal_joined.lsrk --target=wasm32 --release --lean -o $GM_WORK/metal_joined.wasm",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --no-fail-fast",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-painter --no-fail-fast",
+      "exit": 0
     }
   ],
   "rung1": {
@@ -112,6 +144,88 @@
       "pilot"
     ],
     "passed": 47,
-    "failed": 0
+    "failed": 0,
+    "observed_cases": {
+      "passed": 15,
+      "failed": 0,
+      "ignored": 0
+    }
+  },
+  "joined": {
+    "order": [
+      "reports",
+      "archive",
+      "validation",
+      "native",
+      "pacing",
+      "surfaces",
+      "resources",
+      "passes",
+      "transfers",
+      "queue",
+      "executor"
+    ],
+    "modules": [
+      "gm_accounting",
+      "gm_callbacks",
+      "gm_counts",
+      "gm_directory",
+      "gm_keys",
+      "gm_layers",
+      "gm_objects",
+      "gm_order",
+      "gm_owners",
+      "gm_surface",
+      "gm_visitors",
+      "ticks",
+      "duration",
+      "feedback",
+      "memory",
+      "sampling",
+      "counter",
+      "probe",
+      "gm_archive",
+      "gm_validation",
+      "native_limits",
+      "native_encoding",
+      "native_errors",
+      "native_present",
+      "native_host",
+      "native_draw",
+      "gm_pacing",
+      "gm_surfaces",
+      "gm_resources",
+      "gm_passes",
+      "gm_transfers",
+      "gm_queue",
+      "gm_executor"
+    ],
+    "exports": 173,
+    "approved": 586,
+    "residual": 478,
+    "schema": {
+      "records": 50,
+      "fields": 261,
+      "sha256": "5070707f3ed5734825a2fd2d97bd985b833090ef31d2173e4e6a314fdebd7b47"
+    },
+    "wasm32": {
+      "approved": 586,
+      "residual": 478,
+      "size": 49035
+    }
+  },
+  "rung3": {
+    "metal": {
+      "passed": 247,
+      "failed": 0,
+      "ignored": 5
+    },
+    "painter": {
+      "passed": 60,
+      "failed": 0,
+      "ignored": 7
+    },
+    "indexed_indirect": 8,
+    "spike": 7
   }
 }

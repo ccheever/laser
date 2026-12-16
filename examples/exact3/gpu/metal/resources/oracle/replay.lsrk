@@ -1,4 +1,4 @@
-from "gm_resources.lsrk" import gm_resources_word, gm_resources_bytes, gm_resources_pool, gm_resources_reserve, gm_resources_limit, gm_resources_batch, gm_indirect_count
+from "gm_resources.lsrk" import gm_resources_word, gm_resources_bytes, gm_resources_pool, gm_resources_reserve, gm_resources_limit, gm_resources_batch, gm_indirect_count, gm_indirect_acquire, gm_indirect_recycle, gm_indirect_clear, gm_indirect_pipeline, gm_indirect_step
 fn gm_test_reserve(n, cursor, cap: u64, a: u32, bytes, base, next: u64) -> bool:
 	var r: FixedArray[u64, 3]=fixed_new()
 	if a==1 or a==2: r[1]=89
@@ -53,3 +53,41 @@ fn gm_test_batch(loaded: bool, n, bits: u32, first: u64, kind, published: u32, t
 					if serial: error=2
 				drained=drained+1
 	return false
+
+fn gm_test_dispatch(cursor, limit: u64, tag: u32, wide: bool, source: u32, value: u64, issued: bool, next, bound, buffer, offset, dst, maximum: u64) -> bool:
+	var pass: FixedArray[u64,6]=fixed_new()
+	pass[0]=cursor
+	pass[1]=limit
+	let got=gm_indirect_step(edit pass: pass.as_mut_slice(), tag:, source:, wide:, value:)
+	return got==issued and pass[0]==next and pass[1]==bound and pass[2]==buffer and pass[3]==offset and pass[4]==dst and pass[5]==maximum
+
+fn gm_test_lazy(success, stop: u32, ok: bool, charged: u64) -> bool:
+	facets fuel
+	var pool: FixedArray[u64,5]=fixed_new()
+	var loads: u64=0
+	var result=false
+	for i in 0..<stop+1:
+		var action=gm_indirect_pipeline(edit pool: pool.as_mut_slice(), completed: false, ok: false)
+		if action==1:
+			action=gm_indirect_pipeline(edit pool: pool.as_mut_slice(), completed: true, ok: i==success)
+			if action==2: loads+=1
+		result=action==0 or action==2
+	return ok==result and charged==loads and pool[4]==loads
+
+fn gm_test_loan(x, y, z, count, bytes: u64, recycle: bool, slot: u32, a, b, c, n, cleared: u64) -> bool:
+	facets fuel
+	var pool: FixedArray[u64,5]=fixed_new()
+	var required: FixedArray[u64,1]=fixed_new()
+	if count>=1: pool[0]=x
+	if count>=2: pool[1]=y
+	if count>=3: pool[2]=z
+	pool[3]=count
+	pool[4]=1
+	var got: u32=0
+	if recycle:
+		got=gm_indirect_recycle(edit pool: pool.as_mut_slice(), bytes:)
+	else:
+		got=gm_indirect_acquire(edit pool: pool.as_mut_slice(), bytes:, edit needed: required.as_mut_slice())
+	if got!=slot or pool[0]!=a or pool[1]!=b or pool[2]!=c or pool[3]!=n: return false
+	let drops=gm_indirect_clear(edit pool: pool.as_mut_slice())
+	return as_u64(drops)==n and pool[3]==cleared and pool[0]==0 and pool[1]==0 and pool[2]==0 and pool[4]==1

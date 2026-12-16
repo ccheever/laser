@@ -87,3 +87,68 @@ pub fn gm_indirect_count(tags: Slice[u8]) -> u32:
 	for i in 0..<tags.len:
 		if tags[i]==22: draws+=1
 	return draws
+
+// Three parallel length slots, occupied count and cached pipeline flag.
+// The host mirrors only retains. Remove by moving the last retain to the
+// returned slot. No allocation charge or cache insertion on driver failure.
+@export_abi
+pub fn gm_indirect_acquire(edit pool: Slice[u64], bytes: u64, edit needed: Slice[u64]) -> u32:
+	requires pool.len==5 and needed.len==1
+	facets fuel
+	let count=as_u32(pool[3])
+	let slot=gm_resources_pool(lengths: pool.take(count), bytes:, recycle: false, edit needed:)
+	if slot<count:
+		let last=count-1
+		pool[slot]=pool[last]
+		pool[last]=0
+		pool[3]=as_u64(last)
+	return slot
+
+@export_abi
+pub fn gm_indirect_recycle(edit pool: Slice[u64], bytes: u64) -> u32:
+	requires pool.len==5
+	facets fuel
+	let count=as_u32(pool[3])
+	var unused: FixedArray[u64,1]=fixed_new()
+	let slot=gm_resources_pool(lengths: pool.take(count), bytes:, recycle: true, edit needed: unused.as_mut_slice())
+	if slot==3:
+		pool[count]=bytes
+		pool[3]=as_u64(count)+1
+	else if slot<3:
+		pool[slot]=bytes
+	return slot
+
+@export_abi
+pub fn gm_indirect_clear(edit pool: Slice[u64]) -> u32:
+	requires pool.len==5
+	let n=pool[3]
+	pool[0]=0
+	pool[1]=0
+	pool[2]=0
+	pool[3]=0
+	return as_u32(n)
+
+// 0 reuse, 1 request load, 2 publish and charge, 3 return driver error.
+@export_abi
+pub fn gm_indirect_pipeline(edit pool: Slice[u64], completed, ok: bool) -> u32:
+	requires pool.len==5
+	if pool[4]!=0: return 0
+	if not completed: return 1
+	if not ok: return 3
+	pool[4]=1
+	return 2
+
+// Each synchronous action completes before the next call. State carries
+// destination cursor, current limit, source ID and offset, then the exact
+// pair sent to the kernel. A rebind affects only subsequent draws.
+@export_abi
+pub fn gm_indirect_step(edit pass: Slice[u64], tag, source: u32, wide: bool, value: u64) -> bool:
+	requires pass.len==6
+	if tag==16: pass[1]=as_u64(gm_resources_limit(wide:, size: value))
+	if tag!=22: return false
+	pass[2]=as_u64(source)
+	pass[3]=value
+	pass[4]=pass[0]
+	pass[5]=pass[1]
+	pass[0]=pass[0]+1
+	return true

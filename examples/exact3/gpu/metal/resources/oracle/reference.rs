@@ -104,6 +104,8 @@ mod rust {
             }
         }
         batch::run();
+        dispatch::run();
+        lazy::run();
         for row in std::fs::read_to_string("oracle/frames.tsv").unwrap().lines() {
             println!("{}", row.split_once('\t').unwrap().1);
         }
@@ -213,6 +215,18 @@ mod rust {
                         .map_or(4, |j| if j == count { 3 } else { j });
                     let mut q = pool();
                     let got = q.acquire(&device.raw, bytes, &mut device.count).unwrap();
+                    let snapshot = |q: &IndirectClamp| {
+                        let mut lengths = [0; 3];
+                        for (l, b) in lengths.iter_mut().zip(&q.free) { *l = b.length(); }
+                        [lengths[0],lengths[1],lengths[2],q.free.len()]
+                    };
+                    for (recycle, trial) in [(true,&mut p),(false,&mut q)] {
+                        let [a,b,c,n]=snapshot(trial);
+                        trial.clear();
+                        let cleared=trial.free.len();
+                        let slot=if recycle {pos} else {got.1};
+                        println!("gm_test_loan(x: {x}, y: {y}, z: {z}, count: {count}, bytes: {bytes}, recycle: {recycle}, slot: {slot}, a: {a}, b: {b}, c: {c}, n: {n}, cleared: {cleared})");
+                    }
                     let needed = IndirectClamp { free: vec![] }
                         .acquire(&device.raw, bytes, &mut device.count)
                         .unwrap()

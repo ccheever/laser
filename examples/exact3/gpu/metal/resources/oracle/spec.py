@@ -6,9 +6,25 @@ def source(root):
         i=s.index(a)
         return s[i:s.index(b,i)]
     from pathlib import Path
-    return ("mod batch {"+Path("oracle/batch.rs").read_text()+"impl PipelineDevice {"+r[r.index("    fn finish_pipelines("):r.index("fn sampler(")]+"}"+r[r.index("#[derive(Default)]"):r.index("pub(super) type Map")] +
+    dispatch=Path("oracle/dispatch.rs").read_text()
+    body=part("    let mut max_indices:", "    debug_assert_eq!")
+    observe="""
+        let state=enc.take();
+        let (tag,wide,src,value)=match c {
+            Command::SetIndexBuffer(_,fmt,_,size)=>(16,matches!(fmt,IndexFormat::Uint32),0,*size),
+            Command::DrawIndexedIndirect(h,offset)=>(22,false,h.index,*offset),
+            _=>(0,false,0,0),
+        };
+        println!("gm_test_dispatch(cursor: {before}, limit: {old}, tag: {tag}, wide: {wide}, source: {src}, value: {value}, issued: {}, next: {k}, bound: {max_indices}, buffer: {}, offset: {}, dst: {}, maximum: {})",state.dispatched,state.source,state.offset,state.dst,state.limit);
+    }
+    """
+    body=body.replace("match c {","let before=k; let old=max_indices; match c {")
+    dispatch=dispatch.replace("// INSERT LOOP",body[:body.rindex("}")]+observe)
+    dispatch=dispatch.replace("    pub fn run()",part("#[repr(C)]","/// Prepared")+"    pub fn run()")
+    lazy=Path("oracle/lazy.rs").read_text()+part("    pub fn pipeline(", "    pub fn acquire(").replace("ProtocolObject<dyn MTLDevice>","bool").replace("Obj<dyn MTLComputePipelineState>","u64")+"}}"
+    return (dispatch+lazy+"mod batch {"+Path("oracle/batch.rs").read_text()+"impl PipelineDevice {"+r[r.index("    fn finish_pipelines("):r.index("fn sampler(")]+"}"+r[r.index("#[derive(Default)]"):r.index("pub(super) type Map")] +
             part("pub(super) const INDIRECT_ARGS_BYTES","const CLAMP_METALLIB")+
-            "impl IndirectClamp {"+part("    pub fn acquire(", "    pub fn clear(")+"}"+
+            "impl IndirectClamp {"+part("    pub fn acquire(", "    #[cfg(debug_assertions)]")+"}"+
             part("fn index_bytes(","/// Scans")+
             "fn limit(format:&IndexFormat,size:&u64)->u32 { let max_indices;"+
             part("max_indices = (*size", "            }")+"max_indices}"+
@@ -22,3 +38,6 @@ faults += [("bytes>0xfffffffffffff000","bytes>=0xfffffffffffff000"),("reply[1]=0
 
 faults += [("count>1 and not loaded","count>1 or not loaded"),("key<s[4]","key>s[4]"),("s[3]<s[2]","s[3]>s[2]")]
 faults.append(("tags[i]==22","tags[i]==16"))
+faults += [("pool[slot]=pool[last]", "pool[slot]=0"),("pool[count]=bytes","pool[count]=0"),
+           ("pool[3]=0","pool[3]=1"),("if pool[4]!=0", "if pool[4]==0"),
+           ("if tag!=22", "if tag!=16"),("pass[4]=pass[0]","pass[4]=pass[1]")]
