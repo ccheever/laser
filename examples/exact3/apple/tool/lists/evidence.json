@@ -1,0 +1,41 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung1": {
+    "command": [
+      "laser",
+      "build",
+      "lists.lsrk",
+      "--lean",
+      "--release",
+      "--static-lib",
+      "liblists.a",
+      "--emit-abi",
+      "abi"
+    ],
+    "approved": 8,
+    "residual": 6
+  },
+  "rung2": {
+    "oracle": "rustc --edition=2021 -O cadence.rs && ./cadence",
+    "command": [
+      "laser",
+      "test",
+      "tests.lsrk",
+      "--json"
+    ],
+    "passed": 35,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "claimed": false
+  },
+  "rung3": {
+    "claimed": false
+  }
+}
