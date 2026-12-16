@@ -13,6 +13,16 @@ def section(name,work):
     harness=Path(__file__).parent/(name+'.rs')
     command=['rustc','--edition=2021','-O','-C','codegen-units=1','-C','overflow-checks=yes',
              harness.resolve(),'-Lnative='+str(work),'-lstatic=joined','-o',work/name]
+    if name=='msaa_section':
+        src=(game/'render-core/src/gpu/msaa.rs').read_text()
+        (work/'release_body.rs').write_text(src[src.index('fn release('):src.index('/// Lets go of the colour')])
+        (work/'release_reference.rs').write_bytes((harness.parents[1]/'device/oracle/release_reference.rs').read_bytes())
+    if name=='cache_section':
+        src=(game/'render-core/src/buffers.rs').read_text()
+        pair=src[src.index('#[derive(Default)]\npub struct FramePosePair'):src.index("/// A producer's view-local")]
+        (work/'pinned_pair.rs').write_text(pair.replace('crate::poses::','poses::'))
+        fixture=(harness.parents[1]/'device/oracle/pair_reference.rs').read_text()
+        (work/'cache_sink.rs').write_text(fixture.split('pub fn trace(')[0])
     if name=='emit_section':
         src=(game/'render-core/src/gpu/emit.rs').read_text()
         body=src[src.index('    #[inline(never)]\n    pub fn batch_clipped'):]
@@ -21,12 +31,12 @@ def section(name,work):
         src=(game/'render-core/src/zero_base.rs').read_text()
         find=src[src.index('    pub(crate) fn find('):src.index('    pub(crate) fn release_groups(')]
         (work/'stock_lookup.rs').write_text('impl Stock {\n'+find+'}\n')
-    if name in ('slot_section','zero_section'):
+    if name in ('slot_section','zero_section','msaa_section'):
         build=subprocess.check_output(['cargo','build','--offline','--locked','--release',
             '--message-format=json','-p','exact-game-render-core'],cwd=game,text=True)
         files=[f for row in build.splitlines() if row.startswith('{')
                for f in json.loads(row).get('filenames',[])]
-        crate='exact_gpu_device' if name=='zero_section' else 'exact_game_core'
+        crate='exact_gpu_device' if name in ('zero_section','msaa_section') else 'exact_game_core'
         rlib=next(f for f in files if 'lib'+crate+'-' in f and f.endswith('.rlib'))
         command+=['--extern',crate+'='+rlib]
         command+=['-Ldependency='+p for p in sorted({str(Path(f).parent) for f in files})]

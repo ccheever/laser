@@ -1,0 +1,43 @@
+// The packed key is a pair of dimensions or a view number. Slot ids
+// belong to the tree. Keep one detached slot on each free node so that
+// deleting an internal node cannot invalidate a live resource loan.
+@export_abi
+pub fn rc_device_row(t: GDTree, nodes: Slice[u64], key: u64) -> u32:
+	facets no_gc, fuel
+	if t.len==0 or t.used>nodes.len: return 0xffffffff
+	var local=t
+	let at=gd_lookup(edit t: local,nodes:,key:,mode: 0)
+	if at==0xffffffff: return 0xffffffff
+	return as_u32(nodes[at+1])
+
+// Use rc_index_new and rc_index_need for backing allocation. As in
+// rc_index_edit, old gives the insert slot or the slot just retired.
+@export_abi
+pub fn rc_device_slot(t: GDTree, edit nodes: Slice[u64], key: u64, insert: bool) -> GDTree:
+	facets no_gc, fuel
+	var state=t
+	state.code=12
+	if t.used>nodes.len: return state
+	var result: FixedArray[u64,1]=fixed_new()
+	if insert:
+		let at=rc_device_row(t:,nodes:,key:)
+		if at!=0xffffffff:
+			state.old=as_u64(at)
+			state.found=true
+			state.code=0
+			return state
+		let need=rc_index_need(t:)
+		if need==0xffffffffffffffff or (need>>32)>as_u64(nodes.len): return state
+		var slot=(need&0xffffffff)-%1
+		if t.free!=0xffffffff:
+			let free=t.free
+			if as_u64(free)+6>as_u64(t.used): return state
+			slot=nodes[free+1]
+		state=gd_op(tree: t,edit nodes:,edit result: result.as_mut_slice(),op: 0,key:,value: slot)
+		state.old=slot
+		return state
+	state=gd_op(tree: t,edit nodes:,edit result: result.as_mut_slice(),op: 1,key:,value: 0)
+	if state.found:
+		// gd_remove already cleared the detached payload word.
+		nodes[state.free+1]=state.old
+	return state

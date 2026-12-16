@@ -19,6 +19,10 @@ def source(group):
         from providers import gpu_rows
         pieces.extend(linked_source(p) for p in sources(root/'shared'))
         pieces.extend([gpu_rows(),receipts(True)])
+    if group.name=='device':
+        from providers import index_data
+        pieces.extend([index_data(),(root/'storage/index.lsrk').read_text(),
+                       (root/'shared/contracts/attachments.lsrk').read_text()])
     if group.name=='assets':
         from providers import gpu_rows
         pieces.append(gpu_rows())
@@ -153,7 +157,7 @@ def main(mode):
         tables[name].append(b''.join(int(i).to_bytes(4,'little') for i in data))
     suite='\n'+(oracle/'replay.lsrk').read_text()
     if group.name=='device':
-        suite+='\n'+(oracle/'zero_test.lsrk').read_text()+'\n'+(oracle/'emission_test.lsrk').read_text()
+        suite+='\n'+(oracle/'zero_test.lsrk').read_text()+'\n'+(oracle/'emission_test.lsrk').read_text()+'\n'+(oracle/'view_test.lsrk').read_text()+'\n'+(oracle/'resource_test.lsrk').read_text()+'\n'+(oracle/'multisample_test.lsrk').read_text()+'\n'+(oracle/'sample_mode_test.lsrk').read_text()
     for name,rows in tables.items():
         assert re.fullmatch('[a-z0-9_]+',name)
         if group.name!='values':
@@ -180,6 +184,9 @@ pub fn rc_replay_{name}(v: Slice[u8]) -> bool:
     if mode not in ('smoke','record'):
         for line in (oracle/'seeds.tsv').read_text().splitlines():
             name,a,b=line.split('\t')
+            if group.name=='device':
+                # A trailing newline distinguishes a block from a one-line guard.
+                a,b=(part.replace(r'\n','\n') for part in (a,b))
             assert src.count(a)==1, (name,a)
             (work/'tests.lsrk').write_text(src.replace(a,b)+suite)
             try: wasm(run,laser,root)

@@ -4,6 +4,8 @@ def splice(s,start,end,body):
     return s[:i]+body+s[s.index(end,i):]
 
 def gpu(s):
+    from pathlib import Path
+    s+='\n'+Path(__file__).with_name('resource_map.rs').read_text()
     set_mode='gpu.zero_base.prepare = self.zero_base.prepare;'
     assert s.count(set_mode)==1
     s=s.replace(set_mode,'gpu.zero_base.set_enabled(self.zero_base.state.enabled != 0);')
@@ -27,26 +29,9 @@ def gpu(s):
 ''')
 
 def buffers(s):
-    s=splice(s,'        let mut counts','        d.rows.push','''        let mut words=[0;30];
-        if !k::rc_frame_declare(pack(&d.rows,&mut words),binding,bytes,stage_code(stage)).unwrap(){
-            crate::refusal::frame_buffer();
-        }
-''')
-    s=splice(s,'        let row = self.rows','        self.writer.write','''        let mut words=[0;30];
-        let action=k::rc_frame_data_write(pack(self.rows,&mut words),binding,offset,bytes.len() as u64).unwrap();
-        if action==0{crate::refusal::frame_write();}
-        let n=action as usize-1;
-''')
-    return s+'''
-fn stage_code(s:Stages)->u32{match s{Stages::Vertex=>1,Stages::Fragment=>2,_=>3}}
-// At most three vertex-only and seven fragment-only declarations can be live.
-fn pack<'a>(rows:&[(u32,u64,Stages)],words:&'a mut [u64;30])->&'a [u64]{
-    for (out,&(binding,n,stage)) in words.chunks_exact_mut(3).zip(rows){
-        out.copy_from_slice(&[binding as u64,n,stage_code(stage) as u64]);
-    }
-    &words[..rows.len()*3]
-}
-'''
+    from pathlib import Path
+    assert 'pub struct FrameData' in s and 'fn step(' in s
+    return Path(__file__).with_name('buffers.rs').read_text()
 
 def emit(s):
     s=s.replace('bound: (false, None, None),\n            bound_zero: false,','bound: [0;4],')
@@ -84,14 +69,21 @@ def named(s):
 ''')
 
 def msaa(s):
-    s=s.replace('row[at.expect("the attachment found or made")].views += 1;', '''let views=&mut row[at.expect("the attachment found or made")].views;
-    *views=u32::try_from(k::rc_msaa_views(*views,true).unwrap()).unwrap();''')
-    s=s.replace('row[at].views -= 1;', 'row[at].views=u32::try_from(k::rc_msaa_views(row[at].views,false).unwrap()).unwrap();')
-    s=s.replace('at.is_none_or(|at| at == *size)','k::rc_msaa_release(at.is_none(),at.unwrap_or_default()[0],at.unwrap_or_default()[1],size[0],size[1]).unwrap()')
-    return splice(s,'        Some((size, format)) == drawing','    };\n    held.iter()','''        k::rc_msaa_keep(Some((size,format))==drawing,format==Format::Depth32Float,
-            format==gpu.target_format,presented(size),named.is_some_and(|targets|
-            targets.values().any(|t|t.size==size && t.format==format))).unwrap()
-''')
+    from pathlib import Path
+    body=Path(__file__).with_name('multisample.rs').read_text()
+    s=splice(s,'/// A multisampled attachment,','/// Releases what a view acquired','')
+    s=s.replace('KeyMap<[u32; 2], Vec<Sampled>>','ResourceIndex<Bucket>')
+    s=s.replace('KeyMap<u32, Vec<Acquired>>','ResourceIndex<Acquisitions>')
+    s=s.replace('KeyMap::new()', 'ResourceIndex::default()')
+    s=s.replace('Msaa::new(msaa.samples, msaa.ops)','Msaa::new(k::rc_sample_mode(msaa.mode.count).unwrap(),msaa.ops)')
+    s=s.replace('samples: SampleCount,', 'mode: k::RcSampleMode,')
+    s=s.replace('            samples,','            mode,')
+    s=splice(s,'    /// Attachments and acquisitions examined,','\n}', '')
+    s=s.replace('            #[cfg(debug_assertions)]\n            visits: 0,','')
+    s=s.replace('self.msaa = (samples != SampleCount::One).then(|| Msaa::new(samples, &OPS));',
+                'let mode=k::rc_sample_mode(match samples { SampleCount::One=>1, SampleCount::Four=>4, #[cfg(not(target_arch="wasm32"))] SampleCount::Two=>2 }).unwrap(); self.msaa=(mode.count!=0).then(||Msaa::new(mode,&OPS));')
+    s=s.replace('|m| m.samples)', '|m| samples(&m.mode))').replace('|msaa| msaa.visits)', '|msaa| msaa.mode.visits)')
+    return splice(s,'    fn holds(&self,','impl Gpu {','}\n'+body+'\n')
 
 def pipelines(s):
     s=splice(s,'        if pipeline.role == Role::DepthOnly','            SampleCount::One','''        if k::rc_single_sample(pipeline.role==Role::DepthOnly,registered.name=="post",Self::NO_POST,

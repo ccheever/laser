@@ -14,7 +14,7 @@ base	if not indexed: delta=as_u64(base)	if indexed: delta=as_u64(base)
 reset	if start==0 and state[3]!=0	if start==1 and state[3]!=0
 empty	if clip!=0 and not visible	if clip!=0 and visible
 span	if a!=0 and a<b	if a!=0 and a<=b
-dedup	if not found:	if found:
+dedup	if not found:\n	if found:\n
 offset	(n+255)&0xffffffffffffff00	(n+256)&0xffffffffffffff00
 capacity	var room: u64=256	var room: u64=128
 reuse	fmt==f	fmt!=f
@@ -47,3 +47,34 @@ emit_scissor	return batch.ignore==0 and clip!=0	return batch.ignore==0 or clip!=
 emit_current	if action==3: batch.current=clip	if action==3: batch.current=0
 emit_count	batch.draws+=1	batch.draws+=2
 emit_token	if first!=0: tag+=4	if first==0: tag+=4
+declared_bytes	words[used+1]=bytes	words[used+1]=0
+frame_overlap	if pixel and words.len!=0	if pixel or words.len!=0
+view_erase	rows[13*i]=4294967296	rows[13*i]=0
+view_pick	return rows[13*i+1]	return rows[13*i+2]
+view_route	if shared: key=1	if shared: key=2
+view_compact	rows[13*pos+j]=rows[13*i+j]	rows[13*pos+j]=0
+view_release	cursor.release=i	cursor.release=0
+view_replace	rows[13*cursor.selected+2]!=payload	rows[13*cursor.selected+2]==payload
+view_publish	row[2]=payload	row[2]=group
+view_length	return stride*as_u64(count)	return stride
+view_motion	moving and not ignored	moving and ignored
+view_raw	if raw and not retained	if raw or not retained
+view_first	if aa: a=1	if aa: a=2
+view_second	if bb: b=2	if bb: b=1
+view_retain	keys[40+i]=now[i]	keys[40+i]=before[i]
+resource_read	return as_u32(nodes[at+1])	return as_u32(nodes[at])
+resource_lookup	state.old=as_u64(at)	state.old=0
+resource_reuse	slot=nodes[free+1]	slot=0
+resource_remove	nodes[state.free+1]=state.old	nodes[state.free+1]=0
+msaa_size	(as_u64(width)<<32)|as_u64(height)	(as_u64(height)<<32)|as_u64(width)
+msaa_probe	if index<size.live: visits+=1	if index<=size.live: visits+=1
+msaa_lookup	rows[i].texture==texture: return i	rows[i].texture!=texture: return i
+msaa_charge	(as_u64(i+1)<<1)|1	(as_u64(i)<<1)|1
+msaa_held	if owner==view:	if owner!=view:
+msaa_mark	width:,height:,format:,texture:)	width: height,height: width,format:,texture:)
+msaa_depth	if depth_seed and depth: return 1	if depth_seed or depth: return 1
+msaa_stale	if not alive: return 1	if alive: return 1
+msaa_shift	held[used]=held[pos]	held[pos]=held[used]
+msaa_reset	count==2 or count==4	count==2 and count==4
+msaa_visits	mode.visits+=touched	mode.visits+=0
+msaa_revisit	if not used: action+=2	if used: action+=2

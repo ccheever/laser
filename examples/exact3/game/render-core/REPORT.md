@@ -781,3 +781,48 @@ unmodified zero-base test rejected each of three substituted batch,
 cursor and draw decisions. The combined check exercised all ten emitter
 entries and moved the 215-line file to complete. Each of 21 wrong
 answers failed in the expected original test.
+
+## View-buffer and sample-cache experiments
+
+The current integrated baseline above remains the emitter run while
+the combined check runs. The expanded device oracle includes 40
+pose reader and 128 retirement traces. The [section and frame
+experiments](research.md#view-buffers-and-multisampling-on-3214567e)
+used the same joined source and archive as the new run.
+
+The first isolated suite invocation passed 414 of 415. Its registration
+test could not see the sibling binaries. A direct probe with incomplete
+traces also missed emitter calls. Building all test targets and running
+the render, 2D and 3D traces gave 415 suite successes, six screen
+cases and the retained-pose lighting test. The direct probe then
+rejected 25 bypasses. The combined check includes the sibling builds.
+
+The first multisampling run crashed in the tracing harness with
+SIGSEGV on the clear-only retirement case. Its local mode shadowed
+the mutable parameter. After reserving the tracing names, nine of
+33 cases failed. The device reported `ungranted SampleCountTwo`.
+Passing the Four enum discriminant had requested two samples.
+Explicit physical counts fixed all 33 cases. Three incorrect answers
+independently failed the visit and final retirement tests.
+
+The first resource index sweep rejected 28 of 40 changes. Removing
+redundant guards and checking malformed input raised that to 38.
+An exhausted backing loan still concealed the free-slot guard.
+Exercising a detached slot with room available caught the final two.
+The 32 sample-mode results needed a header before aggregation. The
+ledger now includes the first mutation and matches the raw run.
+The replay initially returned LSR0010 twice on mixed bitwise and
+comparison operators. Explicit grouping fixed it.
+
+The repository gate reported `Gate exceeded its 60-second budget`
+after the budgets passed. The cap tests timed out and the remaining
+checks inherited the expired timer. No timeout was changed.
+
+The four constituent checks passed individually. All seven budgets
+and 22 cap tests passed, as did issue formatting. The reference
+checker verified 2,372 references in 337 LLP documents across
+66,498 files with zero errors and zero unchecked references.
+
+The expanded device group passed 42 tests per arm and rejected all
+80 directed faults. The archived benchmark, profile and combined
+run share source 10244761ed66 and archive 009086f96723.

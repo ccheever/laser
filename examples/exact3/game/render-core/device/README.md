@@ -1,6 +1,6 @@
 # Device and command decisions
 
-The 1,696 rows use the pinned renderer functions with an isolated
+The 1,864 rows use the pinned renderer functions with an isolated
 writer for draw commands. Harness-only checks additionally cover
 invalid loans, exhaustion, binding masks, clip restoration and
 invalid ranges. The host stages the native archive in a copy of
@@ -38,3 +38,16 @@ exhaustion. A missing scissor can consume a span without producing a
 draw. rc_emit_submit updates the active clip only on a committed draw.
 The adapter issues each requested command using typed handles. The
 recording emitter covers 256 cases in addition to the fallback traces.
+
+## Buffers and samples
+
+The 40 additional reader traces check admitted endpoint identity as
+well as serial counts. The 128 retirement traces use the pinned Rust
+partition with a recording release sink. The per-view table stores
+both binding tokens and the payload it was made against. A view can
+release an old group without losing its buffers. A sample bucket
+can retire before a stale view mark is removed. The two owners use
+different tokens. The Rust bridge keeps access to the typed producer
+and device. It lends backing storage to the K cursor and issues each
+requested creation, binding or retirement. See the shared interface
+notes in ../EXPORTS.md and the paired trials in ../research.md.

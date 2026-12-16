@@ -1,0 +1,78 @@
+// Opaque texture tokens include their generation. A size can retire
+// before every acquisition referring to it has been visited.
+pub record RcAcquisition:
+	width: u32
+	height: u32
+	format: u32
+	texture: u64
+
+@export_abi
+pub fn rc_msaa_size(width,height: u32) -> u64:
+	return (as_u64(width)<<32)|as_u64(height)
+
+@export_abi
+pub fn rc_msaa_target(size: RcAttachmentSize, rows: Slice[RcSampleTarget], format: u32) -> u64:
+	requires size.live<=rows.len
+	let index=rc_sample_find(size:,rows:,format:)
+	var visits=index
+	if index<size.live: visits+=1
+	return (as_u64(visits)<<32)|as_u64(index)
+
+@export_abi
+pub fn rc_msaa_slot(size: RcAttachmentSize, rows: Slice[RcSampleTarget], texture: u64) -> u32:
+	requires size.live<=rows.len
+	for i in 0..<size.live:
+		if rows[i].texture==texture: return i
+	return size.live
+
+// Register a new format or add exactly one view to a live target.
+@export_abi
+pub fn rc_msaa_pin(edit size: RcAttachmentSize, edit rows: Slice[RcSampleTarget], entry: RcAcquisition, view: u64) -> bool:
+	requires size.live<=rows.len
+	return rc_sample_pin(edit size:,edit rows:,format: entry.format,texture: entry.texture,view:)
+
+@export_abi
+pub fn rc_msaa_drop(edit size: RcAttachmentSize, edit rows: Slice[RcSampleTarget], texture: u64) -> u32:
+	requires size.live<=rows.len
+	return rc_sample_drop(edit size:,edit rows:,texture:)
+
+// Normal use examines only one view's row. The scan fault visits each
+// earlier view and charges its entire length without claiming a hit.
+@export_abi
+pub fn rc_msaa_seen(held: Slice[RcAcquisition], owner,view: u32, texture: u64) -> u64:
+	if owner==view:
+		for i in 0..<held.len:
+			if held[i].texture==texture: return (as_u64(i+1)<<1)|1
+	return as_u64(held.len)<<1
+
+// Only keep a live texture. A stale mark is removed even when retirement
+// by size was suppressed. A depth seed removes the mark but leaks the pin.
+// 0 keep, 1 forget, 2 forget and drop one resource reference.
+@export_abi
+pub fn rc_msaa_action(retiring,all,depth_seed,depth,matched,alive,targeted: bool) -> u32:
+	if retiring:
+		if all or not matched: return 0
+		if depth_seed and depth: return 1
+		return 2
+	if not all and not targeted: return 2
+	if not alive: return 1
+	return 0
+
+@export_abi
+pub fn rc_msaa_append(edit held: Slice[RcAcquisition], used: u32, width,height,format: u32, texture: u64) -> bool:
+	if used>=held.len or texture==0: return false
+	held[used]=RcAcquisition(width:,height:,format:,texture:)
+	return true
+
+// Compact an acquisition in place. Higher bits return the new live
+// count and bit zero requests a texture release after reading its token.
+@export_abi
+pub fn rc_msaa_compact(edit held: Slice[RcAcquisition], pos,used,action: u32) -> u64:
+	requires pos<held.len
+	requires used<=pos
+	requires action<=2
+	if action==0:
+		held[used]=held[pos]
+		return as_u64(used+1)<<1
+	if action==2: return (as_u64(used)<<1)|1
+	return as_u64(used)<<1

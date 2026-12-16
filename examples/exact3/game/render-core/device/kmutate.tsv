@@ -1,0 +1,33 @@
+file	line	was	became	result
+device/sample_mode.lsrk	9	0	1	refused
+device/sample_mode.lsrk	10	count==2 or count==4	false	refused
+device/sample_mode.lsrk	10	count==2 or count==4	true	refused
+device/sample_mode.lsrk	10	==	!=	refused
+device/sample_mode.lsrk	10	==	!=	refused
+device/sample_mode.lsrk	10	or	and	refused
+device/sample_mode.lsrk	10	2	1	refused
+device/sample_mode.lsrk	10	2	3	refused
+device/sample_mode.lsrk	10	4	5	refused
+device/sample_mode.lsrk	10	4	3	refused
+device/sample_mode.lsrk	11	0	1	refused
+device/sample_mode.lsrk	15	or	and	refused
+device/sample_mode.lsrk	15	false	true	refused
+device/sample_mode.lsrk	15	>	>=	refused
+device/sample_mode.lsrk	15	mode.count==0 or touched>0xffffffffffffffff-mode.visits	true	refused
+device/sample_mode.lsrk	15	mode.count==0 or touched>0xffffffffffffffff-mode.visits	false	refused
+device/sample_mode.lsrk	15	==	!=	refused
+device/sample_mode.lsrk	15	-	+	refused
+device/sample_mode.lsrk	15	0xffffffffffffffff	0xfffffffffffffffe	refused
+device/sample_mode.lsrk	15	0	1	refused
+device/sample_mode.lsrk	15	0xffffffffffffffff	0x10000000000000000	refused
+device/sample_mode.lsrk	17	true	false	refused
+device/sample_mode.lsrk	24	0	1	refused
+device/sample_mode.lsrk	25	named	false	refused
+device/sample_mode.lsrk	25	named	true	refused
+device/sample_mode.lsrk	25	1	2	refused
+device/sample_mode.lsrk	25	1	0	refused
+device/sample_mode.lsrk	26	not used	true	refused
+device/sample_mode.lsrk	26	not	(removed)	refused
+device/sample_mode.lsrk	26	not used	false	refused
+device/sample_mode.lsrk	26	2	1	refused
+device/sample_mode.lsrk	26	2	3	refused

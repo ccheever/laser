@@ -10,7 +10,7 @@ def compile_pair(work, stock, overlay, target, compile_frame, compare_frames, na
     def build(workspace, binary):
         before=os.environ.get('CARGO_PKG_NAME')
         try:
-            if name in ('payload','zero'):
+            if name in ('payload','zero','buffers','msaa'):
                 os.environ['CARGO_PKG_NAME']='exact-game-render-core'
             compile_frame(workspace,binary,source)
         finally:
@@ -188,3 +188,47 @@ fn main(){
     println!("{} {hash} {sum} {bytes}",start.elapsed().as_nanos());
 }
 """
+
+
+def buffers(stock):
+    fixture=(stock/'game/render-core/tests/frame_buffers.rs').read_text()
+    scene=fixture[:fixture.index('fn check(fault:')]
+    # Exercise both reading APIs. The cache belongs to the producer and
+    # crosses views. The same comparison runs in optimized Rust and K.
+    scene=scene.replace('struct Probe {','struct Probe {\n    cache: FramePosePair,')
+    read='self.reading.borrow_mut().pair = out.pair(None, self.owner.as_ref().unwrap(), 0);'
+    assert scene.count(read)==1
+    scene=scene.replace(read,read+'''
+        let cached=out.retained_pair(None,self.owner.as_ref().unwrap(),0,&mut self.cache);
+        assert_eq!(cached,self.reading.borrow().pair);''')
+    start=fixture[fixture.index('    let mut sim ='):fixture.index('    let first = draw(')]
+    start=start.replace('    let _ = fault;', '').replace('r.add(Probe {','r.add(Probe { cache: FramePosePair::default(),')
+    return scene+'''
+use std::{hint::black_box,time::Instant};
+fn main() {
+'''+start+'''
+    let mut hash=14695981039346656037u64;
+    let mut bytes=0;
+    for i in 0..12 {
+        let frame=draw(&mut r,if i%2==0{&a}else{&b},0.5);
+        let pair=read.borrow().pair.unwrap();
+        assert_eq!((pair.0.translation.x,pair.1.translation.x),(1.0,2.0));
+        let packet=exact_gpu_device::encode(&frame);
+        bytes+=packet.len();
+        hash=packet.iter().fold(hash,|h,b|(h ^ u64::from(*b)).wrapping_mul(1099511628211));
+    }
+    let start=Instant::now();
+    let mut sum=0;
+    for i in 0..1000 {
+        let f=black_box(draw(&mut r,if i%2==0{&a}else{&b},0.5));
+        sum+=f.commands.len()+f.bytes.len();
+    }
+    println!("{} {hash} {sum} {bytes}",start.elapsed().as_nanos());
+}
+'''
+
+def msaa(stock):
+    s=zero(stock)
+    old='renderer.set_zero_base_instance(true);'
+    assert s.count(old)==1
+    return s.replace(old,old+'\n    renderer.msaa(exact_gpu_device::SampleCount::Four);')

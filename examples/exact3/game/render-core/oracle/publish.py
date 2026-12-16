@@ -57,6 +57,11 @@ def publish(work):
         expected[name]='seeded baseline without zero_base must emit a nonzero first_instance span'
     expected['rc_emit_request']='zero_base must emit first_instance == 0'
     expected['rc_zero_publish']='scratch offset must be 256-byte aligned'
+    expected['rc_view_cached']='right: [[0, 1], [0, 1]]'
+    expected.update(rc_view_begin='view buffers',rc_view_pair='pose pair',rc_view_motion='motion')
+    expected['rc_msaa_action']='fresh views left'
+    for name in ('rc_msaa_seen','rc_msaa_target'):
+        expected[name]='visits in 8 frames'
     expected['rc_device_retarget']='generation 3 is no later than 2'
     expected['rc_slot_find']='producer was not synced'
     expected.update(rc_payload_issue='which it does not hold',
@@ -84,7 +89,7 @@ def publish(work):
             def owner(k):
                 if k.startswith('rc_slot_'): return 'sync'
                 if k.startswith('rc_payload_'): return 'records'
-                if k.startswith(('rc_device_', 'rc_zero_', 'rc_emit_')): return 'device'
+                if k.startswith(('rc_device_', 'rc_zero_', 'rc_emit_', 'rc_view_', 'rc_msaa_')): return 'device'
                 return 'producer'
             affected={k:v for k,v in expected.items() if owner(k)==group}
             proof['diagnostics'] = affected

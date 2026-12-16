@@ -7,3 +7,7 @@ msaa.lsrk
 pipelines.lsrk
 zero_resources.lsrk
 emission.lsrk
+view_buffers.lsrk
+resource_map.lsrk
+multisample.lsrk
+sample_mode.lsrk

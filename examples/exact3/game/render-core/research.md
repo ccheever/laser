@@ -1137,3 +1137,82 @@ successful write or skip a failed one. Compare with the same protocol
 expressed using today's records before proposing new syntax. The
 ABI call count, generated copies and residual guards all matter.
 Astra 6.3, Fable and Neon remain unavailable under the lane rules.
+
+## View buffers and multisampling on 3214567e
+
+[observed] A declaration uses up to 30 u64 words, three per binding.
+The per-view prefix holds 13 words per row, including ten inline
+buffer tokens. RcViewSweep returns each retired row to the issuer
+before overwriting it, then chooses the surviving or new row.
+A payload change rebuilds the group while preserving the buffers.
+The pinned pose reader supplied 40 traces, varying one byte at a time
+across nine reads. The renderer must reuse admitted endpoints when
+the two encoded keys have not changed. The 3D lighting case with
+64 lights and one mover admits one endpoint and none at the next
+phase. Losing this cache would change work even with identical pixels.
+
+The [pose comparison](oracle/integrated/seam16/cache_section.csv)
+does 65,536 paired reads and demands 8,193 admissions. The K path
+retains 80 key bytes and an optional pair. With synthetic 44-byte
+poses the reader takes 172 bytes in K and the same-layout control,
+176 bytes in pinned Rust. The K path took 126.54% longer than
+pinned Rust (+126.23% to +127.32%) and 138.91% longer than the Rust
+control (+137.22% to +139.08%). Both comparisons use optimized Rust.
+The control and K both encode the two full keys on every call.
+
+[observed] The sample cache keys each size by two u32 dimensions and
+each owner by view. Six AVL words per allocated node keep generation
+tokens independent of moves during deletion. Returning the detached
+payload slot to the free node preserves references to the other rows.
+A held acquisition takes 24 bytes compared with Rust's 20. A target
+takes 24 bytes. These figures exclude the vector and tree backing.
+The 128 traces of the pinned release compare both the destruction
+sequence and the retained order across sizes, depth and leak seeds.
+
+The [retirement comparison](oracle/integrated/seam16/msaa_section.csv)
+cycles 16,384 times over six acquisitions and three sizes or the whole
+view. Each arm constructs the row and folds the retained and destroyed
+tokens. The K compaction path took 12.63% less time than the pinned
+partition (−13.33% to −12.13%) and 68.19% more time than optimized
+Rust compacting the same layout (+62.66% to +68.48%). The latter
+control separates the data structure change from the boundary cost.
+
+The [integrated samples](oracle/integrated/seam16/) use 21 rotated
+triples after three warmups. The repeats use the same binaries.
+The intervals are the middle 95% of 10,000 resampled paired medians.
+Percentages measure changes from shipping Rust. Peak RSS is in bytes
+for the first comparison. The buffer scene alternates views and checks
+direct and retained pairs for equality. The MSAA scene uses the same
+two bands as the fallback with four samples enabled. Both verify
+packet digests before measuring 1,000 frames.
+
+| Scene | Integrated change [95% interval] | Repeat [95% interval] | Rust RSS | K RSS |
+|---|---:|---:|---:|---:|
+| frame | +19.30% [-30.65, +62.24] | +50.07% [+12.84, +89.78] | 3,538,944 | 3,620,864 |
+| timed | +40.64% [-14.09, +84.38] | +68.06% [+46.86, +74.48] | 3,538,944 | 3,670,016 |
+| deadline | +57.27% [+10.24, +366.48] | +28.76% [+15.74, +57.15] | 3,538,944 | 3,620,864 |
+| payload | -42.07% [-54.29, -5.73] | -33.06% [-58.44, +4.17] | 4,653,056 | 4,505,600 |
+| device | +32.49% [+8.76, +43.40] | +31.40% [+29.24, +61.56] | 2,686,976 | 2,719,744 |
+| zero | +35.83% [+8.01, +185.28] | +39.01% [+10.32, +109.36] | 3,686,400 | 3,768,320 |
+| buffers | +37.02% [+5.27, +96.62] | +33.58% [+14.20, +63.85] | 3,325,952 | 3,407,872 |
+| msaa | +32.62% [-10.32, +43.01] | +35.38% [+18.35, +50.20] | 3,653,632 | 3,768,320 |
+
+The [ordinary frame profile](oracle/integrated/seam16/profile.csv)
+counts 190,226 calls across 70 of 353 entry points. It covers neither
+the retained reader nor multisample retirement. Frame medians vary
+substantially on this shared host. The repeat intervals for both new
+workloads exclude parity. Keep shipping Rust.
+
+### RFC candidate for selected rows in two borrowed tables
+
+[inferred] A release touches a compact acquisition prefix and a bucket
+in a separate table. Express a checked split of the held row and its
+destination under a single owner. Make the selected size row a second
+independent loan. Return an initialized prefix of destruction tokens,
+plus a resume position on exhaustion. Require the same first failure,
+token order, visit counts and stale-generation behavior before timing.
+Compare with a handwritten pair of explicit slices in K and Rust.
+Test whether one call per view reduces the overhead before adding new
+syntax. A separate profile should drive both active paths. No review
+was convened under the lane restriction. Astra 6.3, Fable and Neon
+remain open.

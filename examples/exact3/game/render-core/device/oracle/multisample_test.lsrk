@@ -1,0 +1,46 @@
+pub fn test_rc_acquisition() -> bool:
+	var held: FixedArray[RcAcquisition,3]=fixed_new()
+	var rows: FixedArray[RcSampleTarget,3]=fixed_new()
+	var size=rc_size_new()
+	if rc_msaa_append(edit held: held.as_mut_slice(),used: 3,width: 1,height: 1,format: 7,texture: 1): return false
+	if rc_msaa_append(edit held: held.as_mut_slice(),used: 0,width: 1,height: 1,format: 7,texture: 0): return false
+	for i in 0..<3:
+		let texture=4294967296+as_u64(i)
+		let format=i+4
+		let width=i+30
+		let height=i+50
+		if rc_msaa_size(width:,height:)!=as_u64(width)*4294967296+as_u64(height): return false
+		if rc_msaa_target(size:,rows: rows.as_slice(),format:)!=as_u64(i)*4294967297: return false
+		if rc_msaa_slot(size:,rows: rows.as_slice(),texture:)!=i: return false
+		if not rc_msaa_append(edit held: held.as_mut_slice(),used: i,width:,height:,format:,texture:): return false
+		let entry=held[i]
+		if entry.width!=width or entry.height!=height or entry.format!=format or entry.texture!=texture: return false
+		if not rc_msaa_pin(edit size:,edit rows: rows.as_mut_slice(),entry:,view: texture+4): return false
+		if rc_msaa_target(size:,rows: rows.as_slice(),format:)!=as_u64(i)*4294967297+4294967296: return false
+		if rc_msaa_seen(held: held.as_slice(),owner: 9,view: 9,texture:)!=as_u64(2*i+3): return false
+		if rc_msaa_seen(held: held.as_slice(),owner: 8,view: 9,texture:)!=6: return false
+	if rc_msaa_seen(held: held.as_slice(),owner: 9,view: 9,texture: 1)!=6: return false
+	if rc_msaa_drop(edit size:,edit rows: rows.as_mut_slice(),texture: 1)!=0: return false
+	if rc_msaa_drop(edit size:,edit rows: rows.as_mut_slice(),texture: 4294967296)!=2: return false
+	if rc_msaa_slot(size:,rows: rows.as_slice(),texture: 4294967298)!=0: return false
+	if rc_msaa_slot(size:,rows: rows.as_slice(),texture: 4294967297)!=1: return false
+	if rc_msaa_slot(size:,rows: rows.as_slice(),texture: 4294967296)!=2: return false
+	if rc_msaa_compact(edit held: held.as_mut_slice(),pos: 0,used: 0,action: 2)!=1: return false
+	if rc_msaa_compact(edit held: held.as_mut_slice(),pos: 1,used: 0,action: 0)!=2: return false
+	if rc_msaa_compact(edit held: held.as_mut_slice(),pos: 2,used: 1,action: 1)!=2: return false
+	if rc_msaa_compact(edit held: held.as_mut_slice(),pos: 2,used: 1,action: 2)!=3: return false
+	return held[0].texture==4294967297 and held[1].texture==4294967297
+
+pub fn test_rc_msaa_retire() -> bool:
+	for i in 0..<128:
+		var expected=0
+		if (i&1)!=0:
+			if (i&18)==16:
+				expected=2
+				if (i&12)==12: expected=1
+		else:
+			if (i&32)==0: expected=1
+			if (i&66)==0: expected=2
+		let action=rc_msaa_action(retiring: (i&1)!=0,all: (i&2)!=0,depth_seed: (i&4)!=0,depth: (i&8)!=0,matched: (i&16)!=0,alive: (i&32)!=0,targeted: (i&64)!=0)
+		if action!=expected: return false
+	return true

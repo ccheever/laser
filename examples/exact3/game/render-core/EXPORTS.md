@@ -349,3 +349,24 @@ rc_emit_queue first, stopping at zero. rc_emit_batch initializes
 the cursor. For each rc_emit_pull result, resolve only requested
 scissors, apply rc_emit_clip and commit with rc_emit_submit. A
 successful request may require a temporary zero-base group.
+
+### Device view buffers and sample cache
+
+device/view_buffers.lsrk supplies buffer declarations and Step decisions.
+For each rc_view_begin, a zero rc_view_sweep action exposes one old row
+for destruction. The terminal actions 1, 2 and 3 request new buffers,
+a replacement group or reuse. Lend a complete 13-word row to
+rc_view_commit. Forgetting invalidates the key without freeing handles
+during a read. The next sweep drains those handles.
+
+device/sample_mode.lsrk accepts physical sample counts 1, 2 and 4.
+Pass actual counts at the boundary. A Rust enum discriminant can differ.
+Use rc_index_need before inserting through device/resource_map.lsrk.
+It preserves a retired payload slot on the detached AVL node. The high
+word of rc_msaa_target charges inspected formats. Its low word selects
+the retained slot or the current live count for a miss. rc_msaa_seen
+checks the acquisition within one view. rc_msaa_action and
+rc_msaa_compact implement targeted retirement, stale marks and the
+seeded faults. Issue a release on bit zero. A last reference returns
+the retired view and texture just after the new live prefix. Destroy
+in that order. Rebuild with the selected sample mode and empty roots.

@@ -98,4 +98,11 @@ let presented=|_|present;
     (work/'emission_body.rs').write_text(e[e.index('impl Gpu {'):].replace('Handle<BindGroup>', 'u32'))
     (work/'emission_reference.rs').write_bytes(Path(__file__).with_name('emission_reference.rs').read_bytes())
     original+='mod emission_trace { include!(concat!(env!("OUT_DIR"),"/emission_reference.rs")); }\n'
+    pair=cut(b,'#[derive(Default)]\npub struct FramePosePair', "/// A producer's view-local")
+    (work/'pinned_pair.rs').write_text(pair.replace('crate::poses::','poses::'))
+    (work/'pair_reference.rs').write_bytes(Path(__file__).with_name('pair_reference.rs').read_bytes())
+    original+='mod cache_trace { include!(concat!(env!("OUT_DIR"),"/pair_reference.rs")); }\n'
+    (work/'release_body.rs').write_text(cut(m,'fn release(', '/// Lets go of the colour'))
+    (work/'release_reference.rs').write_bytes(Path(__file__).with_name('release_reference.rs').read_bytes())
+    original+='mod retire_trace { include!(concat!(env!("OUT_DIR"),"/release_reference.rs")); }\n'
     (work/'original.rs').write_text(original)

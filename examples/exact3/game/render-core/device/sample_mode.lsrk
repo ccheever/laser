@@ -1,0 +1,27 @@
+// Sampling belongs to the renderer. Rebuilding the device carries the
+// selected count into an empty cache and resets work accounting.
+pub record RcSampleMode:
+	count: u32
+	visits: u64
+
+@export_abi
+pub fn rc_sample_mode(count: u32) -> RcSampleMode:
+	var enabled: u32=0
+	if count==2 or count==4: enabled=count
+	return RcSampleMode(count: enabled,visits: 0)
+
+@export_abi
+pub fn rc_sample_account(edit mode: RcSampleMode, touched: u64) -> bool:
+	if mode.count==0 or touched>0xffffffffffffffff-mode.visits: return false
+	mode.visits+=touched
+	return true
+
+// A named target release first revisits the losing view. After that,
+// a size with no presentation or named users releases every remaining
+// attachment, even if a former user still holds an acquisition token.
+@export_abi
+pub fn rc_sample_retire(named,used: bool) -> u32:
+	var action=0
+	if named: action=1
+	if not used: action+=2
+	return action

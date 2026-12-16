@@ -415,3 +415,17 @@ Values gets the listed Place witness from the simulation's registered
 schema. Frame and device share the handle transaction and command
 stream. Keep the original Rust control until the consumer has an
 independent replay and the full join has passed.
+
+## Per-view buffers and multisampling
+
+Use one RcViewSweep per producer and view. Lend the 13-word rows to
+rc_view_sweep until a final action. Consume each retirement before
+lending the updated prefix again. After an allocation or replacement,
+commit the issued handles before invoking the producer. Copy both
+encoded pose keys into the cache in one rc_view_cached call.
+
+The attachment owner pairs RcSampleMode with two GDTree roots.
+Acquire only after a miss in this view. During release read the
+token before compaction. A depth leak seed removes the acquisition
+without decrementing the reference. A size retirement may invalidate
+an old mark. Never match the index without the generation.

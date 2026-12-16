@@ -185,3 +185,43 @@ shared/epoch.lsrk	26	not	(removed)	refused	-
 shared/epoch.lsrk	26	2	3	refused	-
 shared/epoch.lsrk	26	2	1	refused	-
 shared/epoch.lsrk	27	0	1	refused	-
+shared/contracts/attachments.lsrk	19	<=	<	refused	-
+shared/contracts/attachments.lsrk	20	<	<=	refused	-
+shared/contracts/attachments.lsrk	21	rows[i].format==format	true	refused	-
+shared/contracts/attachments.lsrk	25	<=	<	refused	-
+shared/contracts/attachments.lsrk	26	or	and	refused	-
+shared/contracts/attachments.lsrk	26	==	!=	refused	-
+shared/contracts/attachments.lsrk	26	texture==0 or view==0	true	refused	-
+shared/contracts/attachments.lsrk	26	texture==0 or view==0	false	refused	-
+shared/contracts/attachments.lsrk	26	false	true	refused	-
+shared/contracts/attachments.lsrk	27	<	<=	refused	-
+shared/contracts/attachments.lsrk	28	==	!=	refused	-
+shared/contracts/attachments.lsrk	28	rows[i].format==format	true	refused	-
+shared/contracts/attachments.lsrk	29	!=	==	refused	-
+shared/contracts/attachments.lsrk	29	==	!=	refused	-
+shared/contracts/attachments.lsrk	29	rows[i].texture!=texture or rows[i].view!=view or rows[i].views==0xffffffff	true	refused	-
+shared/contracts/attachments.lsrk	34	==	!=	refused	-
+shared/contracts/attachments.lsrk	34	or	and	refused	-
+shared/contracts/attachments.lsrk	34	rows[i].texture==texture or rows[i].view==view	true	refused	-
+shared/contracts/attachments.lsrk	34	rows[i].texture==texture or rows[i].view==view	false	refused	-
+shared/contracts/attachments.lsrk	35	size.live==rows.len	true	refused	-
+shared/contracts/attachments.lsrk	35	==	!=	refused	-
+shared/contracts/attachments.lsrk	35	false	true	refused	-
+shared/contracts/attachments.lsrk	38	true	false	refused	-
+shared/contracts/attachments.lsrk	45	<	<=	refused	-
+shared/contracts/attachments.lsrk	46	rows[i].texture!=texture	false	refused	-
+shared/contracts/attachments.lsrk	46	rows[i].texture!=texture	true	refused	-
+shared/contracts/attachments.lsrk	47	rows[i].views==0	false	refused	-
+shared/contracts/attachments.lsrk	51	rows[i].views>0	true	refused	-
+shared/contracts/attachments.lsrk	60	false	true	refused	-
+shared/contracts/attachments.lsrk	60	==	!=	refused	-
+shared/contracts/attachments.lsrk	60	==	!=	refused	-
+shared/contracts/attachments.lsrk	63	true	false	refused	-
+shared/contracts/attachments.lsrk	67	and	or	refused	-
+shared/contracts/attachments.lsrk	67	action!=2 and action!=3	false	refused	-
+shared/contracts/attachments.lsrk	67	action!=2 and action!=3	true	refused	-
+shared/contracts/attachments.lsrk	67	!=	==	refused	-
+shared/contracts/attachments.lsrk	68	size.depth_view==0	true	refused	-
+shared/contracts/attachments.lsrk	68	==	!=	refused	-
+shared/contracts/attachments.lsrk	68	false	true	refused	-
+shared/contracts/attachments.lsrk	71	true	false	refused	-

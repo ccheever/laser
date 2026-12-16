@@ -1,0 +1,16 @@
+pub fn test_rc_sample_mode() -> bool:
+	for i in 0..<9:
+		var mode=rc_sample_mode(count: i)
+		if mode.visits!=0: return false
+		if i==2 or i==4:
+			if mode.count!=i: return false
+			if not rc_sample_account(edit mode:,touched: 5): return false
+			if rc_sample_account(edit mode:,touched: 0xfffffffffffffffb): return false
+			if mode.visits!=5: return false
+			if not rc_sample_account(edit mode:,touched: 0xfffffffffffffffa): return false
+			if mode.visits!=0xffffffffffffffff: return false
+		else:
+			if mode.count!=0 or rc_sample_account(edit mode:,touched: 1): return false
+	for i in 0..<4:
+		if rc_sample_retire(named: (i&1)!=0,used: i<2)!=i: return false
+	return true

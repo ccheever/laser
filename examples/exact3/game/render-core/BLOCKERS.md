@@ -654,14 +654,14 @@ The live contract is listed in NEEDS.md.
 
 ## Remaining owners after the shared changes
 
-The largest unmet external need is the live game/core Owner. The
-new immutable look buffer is for one-word closed values. Typed look
-boxes, staged look declarations and resource byte loans do not supply
-the shared instance identity, ordering, lifetime and clone/drop
-contract of an Owner. The game/store loans likewise describe
-ranges of bytes without the Component::LISTED type witness.
-See NEEDS.md for the consumers and line counts. No local replica
-of an externally owned type was introduced.
+The provider gap reported at 03cc742837 has closed. At aa4e82d684
+all ten contracts have checked snapshots. See NEEDS.md for consumer
+weights and shared/providers.json for the independent tests. Producer
+and sync still need a shared pool of actual owners, a live simulation
+loan and a type registry supplied by the caller. The provider cannot
+keep a Rust-owned payload alive unless the caller transfers its claim.
+The renderer also needs to commit and cancel the command stream across
+the whole frame before the Rust command queue can be removed.
 
 The frame::Writer contract crosses gpu/device on every
 command. In frame.rs Writer::write submits Command::WriteBuffer
@@ -734,3 +734,30 @@ In a new guard `action>>32!=1` returned LSR0010. Writing
 `(action>>32)!=1` made the grouping explicit. No compiler change
 is needed. One scratch append, including padding, must fit a single
 u32 byte loan. The final frame itself uses u32 byte ranges.
+
+### View and multisample integration on 3214567e
+
+The native and wasm32 join at 10244761ed66 has 1,900 of 2,476 sites
+approved. Against the emitter join all previously residual counts were
+unchanged. The 54 new checks remain live. Six are in resource_map.lsrk
+(rc_device_slot four, rc_device_row two). Two more are in the
+accounting guard in rc_sample_account. The main remaining costs include
+16 sites in rc_view_sweep and eight in rc_sample_drop. See
+device/resource_map.lsrk and device/oracle/resource_test.lsrk for the
+exact test. A valid AVL tree bounds the returned node position, but
+the caller sees only the scalar offset after lookup. A checked slot
+loan would carry that bound into the payload access.
+
+The initial standalone map build showed 1,907 approvals from 2,475
+sites before changing the map checks and adding sample-mode tests.
+The graph changed between builds. The lower count is recorded here
+as a source comparison. Rebuild with ./check.sh build to see the
+remaining guards in the current graph.
+
+In the release replay, comparing a masked value with zero without
+parentheses produced LSR0010. Grouping the arithmetic alone failed
+again. Parenthesizing each bitwise result fixed the replay. The Rust
+witness used a local mode value that shadowed the generated mutable
+parameter of the same name. A scalar-to-pointer cast then compiled
+and crashed with SIGSEGV. The harness now reserves its internal names
+and rejects a collision before compiling. This was a harness defect.

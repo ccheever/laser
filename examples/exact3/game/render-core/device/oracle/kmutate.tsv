@@ -322,3 +322,123 @@ device/emission.lsrk	70	indexed	false	refused
 device/emission.lsrk	71	first!=0	false	refused
 device/emission.lsrk	71	!=	==	refused
 device/emission.lsrk	71	first!=0	true	refused
+device/view_buffers.lsrk	5	>	>=	refused
+device/view_buffers.lsrk	5	used>27 or used%3!=0 or words.len<30	false	refused
+device/view_buffers.lsrk	5	<	<=	refused
+device/view_buffers.lsrk	5	used>27 or used%3!=0 or words.len<30	true	refused
+device/view_buffers.lsrk	15	words[3*i]==as_u64(other)	false	refused
+device/view_buffers.lsrk	26	rows[13*i]==as_u64(view)	true	refused
+device/view_buffers.lsrk	34	<	<=	refused
+device/view_buffers.lsrk	35	==	!=	refused
+device/view_buffers.lsrk	35	rows[13*i]==as_u64(view)	false	refused
+device/view_buffers.lsrk	48	shared	false	refused
+device/view_buffers.lsrk	55	==	!=	refused
+device/view_buffers.lsrk	58	or	and	refused
+device/view_buffers.lsrk	58	==	!=	refused
+device/view_buffers.lsrk	59	<	<=	refused
+device/view_buffers.lsrk	59	cursor.at<rows.len/13	false	refused
+device/view_buffers.lsrk	62	==	!=	refused
+device/view_buffers.lsrk	62	rows[13*i]==4294967296	true	refused
+device/view_buffers.lsrk	66	and	or	refused
+device/view_buffers.lsrk	66	==	!=	refused
+device/view_buffers.lsrk	67	!=	==	refused
+device/view_buffers.lsrk	68	<	<=	refused
+device/view_buffers.lsrk	70	cursor.selected==0xffffffff	false	refused
+device/view_buffers.lsrk	70	==	!=	refused
+device/view_buffers.lsrk	74	!=	==	refused
+device/view_buffers.lsrk	79	!=	==	refused
+device/view_buffers.lsrk	79	or	and	refused
+device/view_buffers.lsrk	79	row.len!=13 or group==0 or payload==0	true	refused
+device/view_buffers.lsrk	92	and	or	refused
+device/view_buffers.lsrk	99	raw and not retained	false	refused
+device/view_buffers.lsrk	104	==	!=	refused
+device/view_buffers.lsrk	108	keys[start+i]!=bits[i]	false	refused
+device/view_buffers.lsrk	109	true	false	refused
+device/view_buffers.lsrk	116	==	!=	refused
+device/view_buffers.lsrk	125	<	<=	refused
+device/view_buffers.lsrk	126	!=	==	refused
+device/view_buffers.lsrk	127	keys[40+i]!=before[i]	false	refused
+device/view_buffers.lsrk	129	keys[40+i]!=now[i]	true	refused
+device/view_buffers.lsrk	132	bb	true	refused
+device/view_buffers.lsrk	133	ba	true	refused
+device/view_buffers.lsrk	134	rc_cached_end(keys: before,start: 0,bits: now)	false	refused
+device/resource_map.lsrk	7	>	>=	refused
+device/resource_map.lsrk	7	or	and	refused
+device/resource_map.lsrk	7	t.len==0 or t.used>nodes.len	false	refused
+device/resource_map.lsrk	7	==	!=	refused
+device/resource_map.lsrk	7	t.len==0 or t.used>nodes.len	true	refused
+device/resource_map.lsrk	10	==	!=	refused
+device/resource_map.lsrk	10	at==0xffffffff	true	refused
+device/resource_map.lsrk	10	at==0xffffffff	false	refused
+device/resource_map.lsrk	11	+	-	refused
+device/resource_map.lsrk	20	t.used>nodes.len	true	refused
+device/resource_map.lsrk	20	t.used>nodes.len	false	refused
+device/resource_map.lsrk	20	>	>=	refused
+device/resource_map.lsrk	22	insert	false	refused
+device/resource_map.lsrk	22	insert	true	refused
+device/resource_map.lsrk	24	at!=0xffffffff	true	refused
+device/resource_map.lsrk	24	at!=0xffffffff	false	refused
+device/resource_map.lsrk	24	!=	==	refused
+device/resource_map.lsrk	26	true	false	refused
+device/resource_map.lsrk	30	or	and	refused
+device/resource_map.lsrk	30	need==0xffffffffffffffff or (need>>32)>as_u64(nodes.len)	false	refused
+device/resource_map.lsrk	30	>	>=	refused
+device/resource_map.lsrk	30	need==0xffffffffffffffff or (need>>32)>as_u64(nodes.len)	true	refused
+device/resource_map.lsrk	30	==	!=	refused
+device/resource_map.lsrk	30	>>	<<	refused
+device/resource_map.lsrk	30	32	31	refused
+device/resource_map.lsrk	31	&	|	refused
+device/resource_map.lsrk	31	-%	+%	refused
+device/resource_map.lsrk	32	t.free!=0xffffffff	true	refused
+device/resource_map.lsrk	32	t.free!=0xffffffff	false	refused
+device/resource_map.lsrk	32	!=	==	refused
+device/resource_map.lsrk	32	0xffffffff	0xfffffffe	refused
+device/resource_map.lsrk	34	as_u64(free)+6>as_u64(t.used)	true	refused
+device/resource_map.lsrk	34	>	>=	refused
+device/resource_map.lsrk	34	as_u64(free)+6>as_u64(t.used)	false	refused
+device/resource_map.lsrk	34	+	-	refused
+device/resource_map.lsrk	35	+	-	refused
+device/resource_map.lsrk	40	state.found	false	refused
+device/resource_map.lsrk	40	state.found	true	refused
+device/resource_map.lsrk	42	+	-	refused
+device/resource_map.lsrk	42	1	2	refused
+device/multisample.lsrk	15	<=	<	refused
+device/multisample.lsrk	18	index<size.live	true	refused
+device/multisample.lsrk	18	<	<=	refused
+device/multisample.lsrk	24	<	<=	refused
+device/multisample.lsrk	25	rows[i].texture==texture	true	refused
+device/multisample.lsrk	25	==	!=	refused
+device/multisample.lsrk	36	<=	<	refused
+device/multisample.lsrk	43	owner==view	false	refused
+device/multisample.lsrk	43	==	!=	refused
+device/multisample.lsrk	44	<	<=	refused
+device/multisample.lsrk	45	==	!=	refused
+device/multisample.lsrk	45	held[i].texture==texture	false	refused
+device/multisample.lsrk	45	held[i].texture==texture	true	refused
+device/multisample.lsrk	53	retiring	true	refused
+device/multisample.lsrk	54	not	(removed)	refused
+device/multisample.lsrk	54	or	and	refused
+device/multisample.lsrk	54	all or not matched	false	refused
+device/multisample.lsrk	54	all or not matched	true	refused
+device/multisample.lsrk	55	depth_seed and depth	true	refused
+device/multisample.lsrk	55	and	or	refused
+device/multisample.lsrk	55	depth_seed and depth	false	refused
+device/multisample.lsrk	57	not	(removed)	refused
+device/multisample.lsrk	57	not all and not targeted	false	refused
+device/multisample.lsrk	57	and	or	refused
+device/multisample.lsrk	57	not	(removed)	refused
+device/multisample.lsrk	58	not alive	true	refused
+device/multisample.lsrk	58	not alive	false	refused
+device/multisample.lsrk	63	used>=held.len or texture==0	false	refused
+device/multisample.lsrk	63	false	true	refused
+device/multisample.lsrk	63	>=	>	refused
+device/multisample.lsrk	63	or	and	refused
+device/multisample.lsrk	63	==	!=	refused
+device/multisample.lsrk	63	used>=held.len or texture==0	true	refused
+device/multisample.lsrk	65	true	false	refused
+device/multisample.lsrk	72	<=	<	refused
+device/multisample.lsrk	73	<=	<	refused
+device/multisample.lsrk	74	action==0	true	refused
+device/multisample.lsrk	77	action==2	true	refused
+device/multisample.lsrk	77	==	!=	refused
+device/multisample.lsrk	77	action==2	false	refused

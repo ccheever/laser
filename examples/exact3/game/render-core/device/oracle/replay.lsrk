@@ -311,3 +311,59 @@ fn rc_case_emission(v: Slice[u8]) -> bool:
 		if rc_emit_pull(edit batch: cursor)!=0xffffffffffffffff: return false
 		if b==0 and (cursor.draws!=as_u64(v.read_u32_le(4)) or cursor.current!=v.read_u32_le(8)): return false
 	return at==v.len and calls==v.read_u32_le(12) and picks==v.read_u32_le(16)
+
+fn rc_case_cache(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var keys: FixedArray[u8,80]=fixed_new()
+	var a: FixedArray[u8,40]=fixed_new()
+	var b: FixedArray[u8,40]=fixed_new()
+	var old: FixedArray[u32,2]=fixed_new()
+	let i=v.read_u32_le(0)
+	var serial: u32=0
+	for j in 0..<9:
+		let at=4+20*j
+		a[i]=as_u8(v.read_u32_le(at))
+		b[i]=as_u8(v.read_u32_le(at+4))
+		let plan=rc_view_cached(edit keys: keys.as_mut_slice(),valid: j!=0,before: a.as_slice(),now: b.as_slice())
+		let first=plan&3
+		let second=plan>>2
+		var left: u32=0
+		if first==0:
+			serial+=1
+			left=serial
+		else:
+			left=old[first-1]
+		var right=left
+		if second==0:
+			serial+=1
+			right=serial
+		else:
+			if second!=3: right=old[second-1]
+		if left!=v.read_u32_le(at+8) or right!=v.read_u32_le(at+12) or serial!=v.read_u32_le(at+16): return false
+		old[0]=left
+		old[1]=right
+	return true
+
+fn rc_case_retire(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var held: FixedArray[RcAcquisition,7]=fixed_new()
+	let mask=v.read_u32_le(0)
+	let n=mask>>4
+	let at=mask&3
+	var released: u32=0
+	var used: u32=0
+	for i in 0..<n:
+		let texture=4294967296+as_u64(i)
+		if not rc_msaa_append(edit held: held.as_mut_slice(),used: i,width: i%3,height: 45,format: i%2,texture:): return false
+	for i in 0..<n:
+		let row=held[i]
+		let action=rc_msaa_action(retiring: true,all: (mask&4)!=0,depth_seed: (mask&8)!=0,depth: row.format==1,matched: at==3 or at==row.width,alive: true,targeted: true)
+		let result=rc_msaa_compact(edit held: held.as_mut_slice(),pos: i,used:,action:)
+		used=as_u32(result>>1)
+		if (result&1)!=0:
+			if as_u32(row.texture)!=v.read_u32_le(8+(released*4)): return false
+			released+=1
+	if released!=v.read_u32_le(4) or used!=v.read_u32_le(8+(released*4)): return false
+	for i in 0..<used:
+		if as_u32(held[i].texture)!=v.read_u32_le(12+((released+i)*4)): return false
+	return true

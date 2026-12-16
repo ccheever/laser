@@ -1,0 +1,106 @@
+pub fn test_rc_declaration_storage() -> bool:
+	var words: FixedArray[u64,30]=fixed_new()
+	for i in 0..<10:
+		let stage=i%4+1
+		let binding=2+i
+		let used=rc_frame_push(edit words: words.as_mut_slice(),used: i*3,binding:,bytes: 8589934592,stage:)
+		if used!=i*3+3 or words[used-3]!=as_u64(binding) or words[used-2]!=8589934592 or words[used-1]!=as_u64(stage): return false
+		if not rc_frame_conflict(words: words.as_slice().take(used),pixel: false,other: binding): return false
+		if rc_frame_conflict(words: words.as_slice().take(used),pixel: false,other: binding+1): return false
+	if not rc_frame_conflict(words: words.as_slice(),pixel: true,other: 0): return false
+	if rc_frame_conflict(words: words.as_slice().take(0),pixel: true,other: 0): return false
+	if rc_frame_push(edit words: words.as_mut_slice(),used: 30,binding: 1,bytes: 0,stage: 1)!=0: return false
+	if rc_frame_push(edit words: words.as_mut_slice(),used: 1,binding: 1,bytes: 0,stage: 1)!=0: return false
+	if rc_frame_push(edit words: words.as_mut_slice().take_mut(29),used: 0,binding: 1,bytes: 0,stage: 1)!=0: return false
+	return words[0]==2 and words[29]==2
+
+pub fn test_rc_view_flags() -> bool:
+	for i in 0..<16:
+		let found=(i&1)!=0
+		let retained=(i&2)!=0
+		let raw=(i&4)!=0
+		let now_only=(i&8)!=0
+		let result=rc_view_pair(found:,retained:,raw:,now_only:)
+		var expect=2
+		if now_only: expect=3
+		if raw and not retained: expect=1
+		if not found: expect=0
+		if result!=expect: return false
+		if rc_view_motion(previous: found,moving: retained,ignored: raw)!=(found or (i&6)==2): return false
+	if rc_view_bytes(stride: 0xffffffffffffffff,count: 0)!=0: return false
+	if rc_view_bytes(stride: 0xffffffffffffffff,count: 1)!=0xffffffffffffffff: return false
+	return rc_view_bytes(stride: 0x100000001,count: 0xffffffff)==0xffffffffffffffff
+
+pub fn test_rc_view_lifetime() -> bool:
+	var slots: FixedArray[u64,52]=fixed_new()
+	for i in 0..<4:
+		let payload=as_u64(i)+9
+		let group=as_u64(i)+19
+		var cursor=rc_view_begin(view: i,shared: false)
+		if cursor.at!=0 or cursor.kept!=0 or cursor.selected!=0xffffffff or cursor.key!=i: return false
+		if rc_view_sweep(edit cursor:,edit rows: slots.as_mut_slice().take_mut(i*13),payload:)!=1: return false
+		if cursor.kept!=i+1 or cursor.selected!=i: return false
+		if not rc_view_commit(edit row: slots.as_mut_slice().tail_mut(i*13).take_mut(13),key: i,group:,payload:): return false
+		for j in 3..<13: slots[i*13+j]=as_u64(i*100+j)
+		if rc_view_pick(rows: slots.as_slice().take((i+1)*13),view: i)!=group: return false
+	if rc_view_commit(edit row: slots.as_mut_slice(),key: 9,group: 1,payload: 1): return false
+	if rc_view_commit(edit row: slots.as_mut_slice().take_mut(13),key: 9,group: 0,payload: 1): return false
+	if rc_view_commit(edit row: slots.as_mut_slice().take_mut(13),key: 9,group: 1,payload: 0): return false
+	if rc_view_forget(edit rows: slots.as_mut_slice(),view: 0)!=1: return false
+	if rc_view_forget(edit rows: slots.as_mut_slice(),view: 0)!=0: return false
+	if rc_view_forget(edit rows: slots.as_mut_slice(),view: 2)!=1: return false
+	if rc_view_pick(rows: slots.as_slice(),view: 2)!=0: return false
+	var cursor=rc_view_begin(view: 3,shared: false)
+	for i in 0..<2:
+		if rc_view_sweep(edit cursor:,edit rows: slots.as_mut_slice(),payload: 12)!=0: return false
+		if cursor.release!=2*i or cursor.at!=2*i+1 or cursor.kept!=i: return false
+		if slots[13*cursor.release+1]!=as_u64(19+2*i): return false
+	if rc_view_sweep(edit cursor:,edit rows: slots.as_mut_slice(),payload: 12)!=3: return false
+	if cursor.kept!=2 or cursor.selected!=1: return false
+	for i in 0..<2:
+		let base=i*13
+		if slots[base]!=as_u64(2*i+1) or slots[base+1]!=as_u64(20+2*i) or slots[base+2]!=as_u64(10+2*i): return false
+		for j in 3..<13:
+			if slots[base+j]!=as_u64((2*i+1)*100+j): return false
+	cursor=rc_view_begin(view: 2,shared: true)
+	if rc_view_sweep(edit cursor:,edit rows: slots.as_mut_slice().take_mut(26),payload: 12)!=2: return false
+	if cursor.key!=1 or cursor.selected!=0 or cursor.kept!=2: return false
+	cursor=rc_view_begin(view: 2,shared: false)
+	if rc_view_sweep(edit cursor:,edit rows: slots.as_mut_slice().take_mut(26),payload: 12)!=1: return false
+	return cursor.key==2 and cursor.selected==2 and cursor.kept==3
+
+pub fn test_rc_cache_slots() -> bool:
+	var keys: FixedArray[u8,80]=fixed_new()
+	var before: FixedArray[u8,40]=fixed_new()
+	var now: FixedArray[u8,40]=fixed_new()
+	for j in 0..<40:
+		for i in 0..<16:
+			for k in 0..<40:
+				keys[k]=1
+				keys[40+k]=1
+				before[k]=1
+				now[k]=1
+			keys[j]=2
+			keys[j+40]=3
+			before[j]=as_u8(1+i%4)
+			now[j]=as_u8(1+i/4)
+			let choice=rc_view_cached(edit keys: keys.as_mut_slice(),valid: true,before: before.as_slice(),now: now.as_slice())
+			var a=i%4
+			var b=i/4
+			if a==3: a=0
+			if b==3: b=0
+			if i%4==i/4: b=3
+			if choice!=a+4*b: return false
+			for k in 0..<40:
+				if keys[k]!=before[k] or keys[k+40]!=now[k]: return false
+		before[j]=3
+		now[j]=1
+		keys[j]=3
+		keys[j+40]=1
+		if rc_view_cached(edit keys: keys.as_mut_slice(),valid: false,before: before.as_slice(),now: now.as_slice())!=0: return false
+	for k in 0..<40:
+		keys[k]=2
+		keys[40+k]=2
+		before[k]=2
+		now[k]=2
+	return rc_view_cached(edit keys: keys.as_mut_slice(),valid: true,before: before.as_slice(),now: now.as_slice())==13
