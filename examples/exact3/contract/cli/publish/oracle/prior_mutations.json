@@ -264,5 +264,33 @@
         "equivalent": "The validated canonical object's array is followed by a comma or the closing brace. Consuming the final brace exits at doc.len instead of stopping at the brace. The cursor is local and both paths emit the same closing brace."
       }
     ]
+  },
+  "plan_edit": {
+    "name": "audit_plan_edit",
+    "command": "kmutate plan_edit.lsrk --root . --fast 'if [ -n \"$PUBLISH_SHELL_INIT\" ]; then . \"$PUBLISH_SHELL_INIT\"; fi; python3 oracle/edits.py plan_edit' --run 'if [ -n \"$PUBLISH_SHELL_INIT\" ]; then . \"$PUBLISH_SHELL_INIT\"; fi; python3 oracle/edits.py' --max 40 --jobs 2 --out $WORK/plan_edit.tsv",
+    "exit": 1,
+    "cwd": "$GROUP",
+    "inputs": {
+      "oracle/edit_cases.lsrk": "1dac6d133ac54af3e541c2b9206c8c1caf4943478402fac811dd0b7d27e6d121",
+      "oracle/edit_limits.lsrk": "80c3ef9ae18244e1f4934474321fa173f5eaf7de66a3d4745814d0763ab27c3a",
+      "oracle/edits.py": "48ddfca2f3fd940010ca8b3d2b520bb72cef1b1d2ed7faaac540f5fb6be525bd",
+      "plan_edit.lsrk": "e749a59ae95fa64a181bad051f32f3132be79210ec7a21e63d4744f88b06975e",
+      "../vendor/plan/shared/plan.lsrk": "8f09540c721409c51ad7b69208f7c932deffdb224f7faef61f1479903e7fdbb6",
+      "../vendor/plan/shared/records.lsrk": "a29afebf026845efa38452fba69c17c809f4ea4744db639f49259e61b37c9b18",
+      "../vendor/plan/shared/tables.lsrk": "fe44ed49fb826b8f180a6e1a922751bd9b0068fa0038d2111efe5e852cdd2fbf"
+    },
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "seeded": 40,
+    "refused": 39,
+    "survivors": [
+      {
+        "line": "9",
+        "was": "true",
+        "became": "false",
+        "result": "SURVIVED",
+        "source": "let empty=PlanText(offset: 0, len: 0, lent: true)",
+        "equivalent": "The empty text belongs to the initial view. plan_decode_admitted starts a separate candidate, assigns the entire view on success, and the caller returns -2 on failure before reading any field. The initial lent bit is never read."
+      }
+    ]
   }
 }
