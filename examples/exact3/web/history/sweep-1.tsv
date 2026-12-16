@@ -750,18 +750,18 @@ settings_shape.lsrk	6	>	>=	refused	if pos+4>as_i64(dst.len): return -1
 settings_shape.lsrk	7	<	<=	refused	for i in 0..<4: dst[as_u32(pos)+i]=as_u8(x>>(8*i))
 settings_shape.lsrk	15	==	!=	refused	return m[p+2]==key.len and web_history_matches(s: data, at: m[p+1], word: key)
 settings_shape.lsrk	15	and	or	refused	return m[p+2]==key.len and web_history_matches(s: data, at: m[p+1], word: key)
-settings_shape.lsrk	18	m[p]!=2	false	SURVIVED	if m[p]!=2: return 0x100000000
+settings_shape.lsrk	18	m[p]!=2	false	refused	if m[p]!=2: return 0x100000000
 settings_shape.lsrk	18	m[p]!=2	true	refused	if m[p]!=2: return 0x100000000
 settings_shape.lsrk	18	!=	==	refused	if m[p]!=2: return 0x100000000
 settings_shape.lsrk	20	<	<=	refused	for i in 0..<m[p+2]:
-settings_shape.lsrk	22	b<48 or b>57	false	SURVIVED	if b<48 or b>57: return 0x100000000
+settings_shape.lsrk	22	b<48 or b>57	false	refused	if b<48 or b>57: return 0x100000000
 settings_shape.lsrk	22	b<48 or b>57	true	refused	if b<48 or b>57: return 0x100000000
-settings_shape.lsrk	22	<	<=	SURVIVED	if b<48 or b>57: return 0x100000000
-settings_shape.lsrk	22	or	and	SURVIVED	if b<48 or b>57: return 0x100000000
+settings_shape.lsrk	22	<	<=	refused	if b<48 or b>57: return 0x100000000
+settings_shape.lsrk	22	or	and	refused	if b<48 or b>57: return 0x100000000
 settings_shape.lsrk	22	>	>=	refused	if b<48 or b>57: return 0x100000000
-settings_shape.lsrk	24	x>0xffffffff	false	SURVIVED	if x>0xffffffff: break
+settings_shape.lsrk	24	x>0xffffffff	false	refused	if x>0xffffffff: break
 settings_shape.lsrk	24	x>0xffffffff	true	refused	if x>0xffffffff: break
-settings_shape.lsrk	24	>	>=	SURVIVED	if x>0xffffffff: break
+settings_shape.lsrk	24	>	>=	refused	if x>0xffffffff: break
 settings_shape.lsrk	31	kind==2 and (tag==2 or tag==3)	false	refused	if kind==2 and (tag==2 or tag==3):
 settings_shape.lsrk	31	kind==2 and (tag==2 or tag==3)	true	refused	if kind==2 and (tag==2 or tag==3):
 settings_shape.lsrk	31	==	!=	refused	if kind==2 and (tag==2 or tag==3):
@@ -819,7 +819,7 @@ settings_shape.lsrk	55	kind==7	false	refused	if kind==7: return web_history_add(
 settings_shape.lsrk	55	kind==7	true	refused	if kind==7: return web_history_add(edit dst:, pos: n, s: b"a sequence")
 settings_shape.lsrk	55	==	!=	refused	if kind==7: return web_history_add(edit dst:, pos: n, s: b"a sequence")
 settings_shape.lsrk	56	kind==8	false	refused	if kind==8: return web_history_add(edit dst:, pos: n, s: b"a string")
-settings_shape.lsrk	56	kind==8	true	SURVIVED	if kind==8: return web_history_add(edit dst:, pos: n, s: b"a string")
+settings_shape.lsrk	56	kind==8	true	equivalent	if kind==8: return web_history_add(edit dst:, pos: n, s: b"a string")
 settings_shape.lsrk	56	==	!=	refused	if kind==8: return web_history_add(edit dst:, pos: n, s: b"a string")
 settings_shape.lsrk	60	kind==3	false	refused	if kind==3: return 4
 settings_shape.lsrk	60	kind==3	true	refused	if kind==3: return 4
@@ -858,7 +858,7 @@ settings_shape.lsrk	73	named	true	refused	if named:
 settings_shape.lsrk	74	web_history_label(m:, data:, p:, key: b"from")	false	refused	if web_history_label(m:, data:, p:, key: b"from"): return 5
 settings_shape.lsrk	74	web_history_label(m:, data:, p:, key: b"from")	true	refused	if web_history_label(m:, data:, p:, key: b"from"): return 5
 settings_shape.lsrk	76	index==0	false	refused	if index==0: return 5
-settings_shape.lsrk	76	index==0	true	SURVIVED	if index==0: return 5
+settings_shape.lsrk	76	index==0	true	refused	if index==0: return 5
 settings_shape.lsrk	76	==	!=	refused	if index==0: return 5
 settings_shape.lsrk	77	kind==6	false	refused	if kind==6:
 settings_shape.lsrk	77	kind==6	true	refused	if kind==6:
@@ -882,9 +882,9 @@ settings_shape.lsrk	90	kind==1	true	refused	if kind==1: return web_history_add(e
 settings_shape.lsrk	90	==	!=	refused	if kind==1: return web_history_add(edit dst:, pos: s, s: b", expected struct Settings with 3 elements")
 settings_shape.lsrk	104	true	false	refused	while true:
 settings_shape.lsrk	104	true	false	refused	while true:
-settings_shape.lsrk	105	p>=m.len	false	SURVIVED	if p>=m.len: return -3
+settings_shape.lsrk	105	p>=m.len	false	refused	if p>=m.len: return -3
 settings_shape.lsrk	105	p>=m.len	true	refused	if p>=m.len: return -3
-settings_shape.lsrk	105	>=	>	SURVIVED	if p>=m.len: return -3
+settings_shape.lsrk	105	>=	>	refused	if p>=m.len: return -3
 settings_shape.lsrk	107	==	!=	refused	var ok=tag==7 or tag==6
 settings_shape.lsrk	107	or	and	refused	var ok=tag==7 or tag==6
 settings_shape.lsrk	107	==	!=	refused	var ok=tag==7 or tag==6
@@ -914,9 +914,9 @@ settings_shape.lsrk	114	not ok	true	refused	if not ok: return web_history_type_e
 settings_shape.lsrk	115	tag>=6	false	refused	if tag>=6:
 settings_shape.lsrk	115	tag>=6	true	equivalent	if tag>=6:
 settings_shape.lsrk	115	>=	>	refused	if tag>=6:
-settings_shape.lsrk	116	depth>=8	false	SURVIVED	if depth>=8: return -3
+settings_shape.lsrk	116	depth>=8	false	equivalent	if depth>=8: return -3
 settings_shape.lsrk	116	depth>=8	true	refused	if depth>=8: return -3
-settings_shape.lsrk	116	>=	>	SURVIVED	if depth>=8: return -3
+settings_shape.lsrk	116	>=	>	equivalent	if depth>=8: return -3
 settings_shape.lsrk	123	true	false	refused	while true:
 settings_shape.lsrk	123	true	false	refused	while true:
 settings_shape.lsrk	124	depth==0	false	refused	if depth==0: return 0
@@ -926,7 +926,7 @@ settings_shape.lsrk	127	==	!=	refused	let named=m[head]==7
 settings_shape.lsrk	130	used[d]==count	false	refused	if used[d]==count:
 settings_shape.lsrk	130	used[d]==count	true	refused	if used[d]==count:
 settings_shape.lsrk	130	==	!=	refused	if used[d]==count:
-settings_shape.lsrk	131	p!=m[head+3]	false	SURVIVED	if p!=m[head+3]: return -3
+settings_shape.lsrk	131	p!=m[head+3]	false	refused	if p!=m[head+3]: return -3
 settings_shape.lsrk	131	p!=m[head+3]	true	refused	if p!=m[head+3]: return -3
 settings_shape.lsrk	131	!=	==	refused	if p!=m[head+3]: return -3
 settings_shape.lsrk	132	parent==1 and (mask[d]&12)!=12	false	refused	if parent==1 and (mask[d]&12)!=12:
@@ -956,115 +956,115 @@ settings_shape.lsrk	138	not	(removed)	refused	if not named: return web_history_l
 settings_shape.lsrk	138	not named	false	refused	if not named: return web_history_length(edit dst:, count:, kind: parent, long: false)
 settings_shape.lsrk	138	not named	true	refused	if not named: return web_history_length(edit dst:, count:, kind: parent, long: false)
 settings_shape.lsrk	138	false	true	refused	if not named: return web_history_length(edit dst:, count:, kind: parent, long: false)
-settings_shape.lsrk	142	p>=m.len	false	SURVIVED	if p>=m.len: return -3
+settings_shape.lsrk	142	p>=m.len	false	refused	if p>=m.len: return -3
 settings_shape.lsrk	142	p>=m.len	true	refused	if p>=m.len: return -3
-settings_shape.lsrk	142	>=	>	SURVIVED	if p>=m.len: return -3
-settings_shape.lsrk	143	named and m[p]!=5	false	pending	if named and m[p]!=5: return -3
-settings_shape.lsrk	143	named and m[p]!=5	true	pending	if named and m[p]!=5: return -3
+settings_shape.lsrk	142	>=	>	refused	if p>=m.len: return -3
+settings_shape.lsrk	143	named and m[p]!=5	false	refused	if named and m[p]!=5: return -3
+settings_shape.lsrk	143	named and m[p]!=5	true	refused	if named and m[p]!=5: return -3
 settings_shape.lsrk	143	and	or	refused	if named and m[p]!=5: return -3
 settings_shape.lsrk	143	!=	==	refused	if named and m[p]!=5: return -3
-settings_shape.lsrk	145	kind==0	false	pending	if kind==0:
-settings_shape.lsrk	145	kind==0	true	pending	if kind==0:
+settings_shape.lsrk	145	kind==0	false	refused	if kind==0:
+settings_shape.lsrk	145	kind==0	true	refused	if kind==0:
 settings_shape.lsrk	145	==	!=	refused	if kind==0:
 settings_shape.lsrk	146	not	(removed)	refused	if not named: return web_history_length(edit dst:, count:, kind: parent, long: true)
-settings_shape.lsrk	146	not named	false	pending	if not named: return web_history_length(edit dst:, count:, kind: parent, long: true)
-settings_shape.lsrk	146	not named	true	pending	if not named: return web_history_length(edit dst:, count:, kind: parent, long: true)
+settings_shape.lsrk	146	not named	false	refused	if not named: return web_history_length(edit dst:, count:, kind: parent, long: true)
+settings_shape.lsrk	146	not named	true	refused	if not named: return web_history_length(edit dst:, count:, kind: parent, long: true)
 settings_shape.lsrk	146	true	false	refused	if not named: return web_history_length(edit dst:, count:, kind: parent, long: true)
-settings_shape.lsrk	149	parent==1	false	pending	if parent==1: return web_history_add(edit dst:, pos: n, s: b"`, expected one of `namespace`, `version`, `slots`")
-settings_shape.lsrk	149	parent==1	true	pending	if parent==1: return web_history_add(edit dst:, pos: n, s: b"`, expected one of `namespace`, `version`, `slots`")
+settings_shape.lsrk	149	parent==1	false	refused	if parent==1: return web_history_add(edit dst:, pos: n, s: b"`, expected one of `namespace`, `version`, `slots`")
+settings_shape.lsrk	149	parent==1	true	refused	if parent==1: return web_history_add(edit dst:, pos: n, s: b"`, expected one of `namespace`, `version`, `slots`")
 settings_shape.lsrk	149	==	!=	refused	if parent==1: return web_history_add(edit dst:, pos: n, s: b"`, expected one of `namespace`, `version`, `slots`")
-settings_shape.lsrk	150	parent==4	false	pending	if parent==4: return web_history_add(edit dst:, pos: n, s: b"`, expected `from`")
-settings_shape.lsrk	150	parent==4	true	pending	if parent==4: return web_history_add(edit dst:, pos: n, s: b"`, expected `from`")
+settings_shape.lsrk	150	parent==4	false	refused	if parent==4: return web_history_add(edit dst:, pos: n, s: b"`, expected `from`")
+settings_shape.lsrk	150	parent==4	true	refused	if parent==4: return web_history_add(edit dst:, pos: n, s: b"`, expected `from`")
 settings_shape.lsrk	150	==	!=	refused	if parent==4: return web_history_add(edit dst:, pos: n, s: b"`, expected `from`")
-settings_shape.lsrk	154	named	false	pending	if named: p+=5
-settings_shape.lsrk	154	named	true	pending	if named: p+=5
+settings_shape.lsrk	154	named	false	refused	if named: p+=5
+settings_shape.lsrk	154	named	true	refused	if named: p+=5
 settings_shape.lsrk	162	<	<=	refused	for i in 0..<m[parent+4]:
-settings_shape.lsrk	163	m[parent]==7	false	pending	if m[parent]==7:
-settings_shape.lsrk	163	m[parent]==7	true	pending	if m[parent]==7:
+settings_shape.lsrk	163	m[parent]==7	false	refused	if m[parent]==7:
+settings_shape.lsrk	163	m[parent]==7	true	refused	if m[parent]==7:
 settings_shape.lsrk	163	==	!=	refused	if m[parent]==7:
-settings_shape.lsrk	164	web_history_label(m:, data:, p: at, key:)	false	pending	if web_history_label(m:, data:, p: at, key:): return at+5
-settings_shape.lsrk	164	web_history_label(m:, data:, p: at, key:)	true	pending	if web_history_label(m:, data:, p: at, key:): return at+5
-settings_shape.lsrk	166	i==index	false	pending	else if i==index: return at
-settings_shape.lsrk	166	i==index	true	pending	else if i==index: return at
+settings_shape.lsrk	164	web_history_label(m:, data:, p: at, key:)	false	refused	if web_history_label(m:, data:, p: at, key:): return at+5
+settings_shape.lsrk	164	web_history_label(m:, data:, p: at, key:)	true	refused	if web_history_label(m:, data:, p: at, key:): return at+5
+settings_shape.lsrk	166	i==index	false	refused	else if i==index: return at
+settings_shape.lsrk	166	i==index	true	refused	else if i==index: return at
 settings_shape.lsrk	166	==	!=	refused	else if i==index: return at
-settings_shape.lsrk	173	m.len<7 or (m.len-2)%5!=0 or m[5]!=m.len	false	pending	if m.len<7 or (m.len-2)%5!=0 or m[5]!=m.len: return -3
-settings_shape.lsrk	173	m.len<7 or (m.len-2)%5!=0 or m[5]!=m.len	true	pending	if m.len<7 or (m.len-2)%5!=0 or m[5]!=m.len: return -3
+settings_shape.lsrk	173	m.len<7 or (m.len-2)%5!=0 or m[5]!=m.len	false	refused	if m.len<7 or (m.len-2)%5!=0 or m[5]!=m.len: return -3
+settings_shape.lsrk	173	m.len<7 or (m.len-2)%5!=0 or m[5]!=m.len	true	refused	if m.len<7 or (m.len-2)%5!=0 or m[5]!=m.len: return -3
 settings_shape.lsrk	173	<	<=	refused	if m.len<7 or (m.len-2)%5!=0 or m[5]!=m.len: return -3
 settings_shape.lsrk	173	or	and	refused	if m.len<7 or (m.len-2)%5!=0 or m[5]!=m.len: return -3
 settings_shape.lsrk	173	!=	==	refused	if m.len<7 or (m.len-2)%5!=0 or m[5]!=m.len: return -3
-settings_shape.lsrk	173	or	and	SURVIVED	if m.len<7 or (m.len-2)%5!=0 or m[5]!=m.len: return -3
+settings_shape.lsrk	173	or	and	refused	if m.len<7 or (m.len-2)%5!=0 or m[5]!=m.len: return -3
 settings_shape.lsrk	173	!=	==	refused	if m.len<7 or (m.len-2)%5!=0 or m[5]!=m.len: return -3
 settings_shape.lsrk	174	not	(removed)	refused	if not web_history_span(m:, at: 0, data:): return -2
-settings_shape.lsrk	174	not web_history_span(m:, at: 0, data:)	false	pending	if not web_history_span(m:, at: 0, data:): return -2
-settings_shape.lsrk	174	not web_history_span(m:, at: 0, data:)	true	pending	if not web_history_span(m:, at: 0, data:): return -2
+settings_shape.lsrk	174	not web_history_span(m:, at: 0, data:)	false	refused	if not web_history_span(m:, at: 0, data:): return -2
+settings_shape.lsrk	174	not web_history_span(m:, at: 0, data:)	true	refused	if not web_history_span(m:, at: 0, data:): return -2
 settings_shape.lsrk	175	<	<=	refused	for i in 0..<(m.len-2)/5:
-settings_shape.lsrk	177	m[p]>7 or m[p+3]<p+5 or m[p+3]>m.len	false	pending	if m[p]>7 or m[p+3]<p+5 or m[p+3]>m.len: return -3
-settings_shape.lsrk	177	m[p]>7 or m[p+3]<p+5 or m[p+3]>m.len	true	pending	if m[p]>7 or m[p+3]<p+5 or m[p+3]>m.len: return -3
+settings_shape.lsrk	177	m[p]>7 or m[p+3]<p+5 or m[p+3]>m.len	false	refused	if m[p]>7 or m[p+3]<p+5 or m[p+3]>m.len: return -3
+settings_shape.lsrk	177	m[p]>7 or m[p+3]<p+5 or m[p+3]>m.len	true	refused	if m[p]>7 or m[p+3]<p+5 or m[p+3]>m.len: return -3
 settings_shape.lsrk	177	>	>=	refused	if m[p]>7 or m[p+3]<p+5 or m[p+3]>m.len: return -3
 settings_shape.lsrk	177	or	and	refused	if m[p]>7 or m[p+3]<p+5 or m[p+3]>m.len: return -3
 settings_shape.lsrk	177	<	<=	refused	if m[p]>7 or m[p+3]<p+5 or m[p+3]>m.len: return -3
-settings_shape.lsrk	177	or	and	SURVIVED	if m[p]>7 or m[p+3]<p+5 or m[p+3]>m.len: return -3
+settings_shape.lsrk	177	or	and	refused	if m[p]>7 or m[p+3]<p+5 or m[p+3]>m.len: return -3
 settings_shape.lsrk	177	>	>=	refused	if m[p]>7 or m[p+3]<p+5 or m[p+3]>m.len: return -3
-settings_shape.lsrk	178	m[p]<6 and (m[p+3]!=p+5 or m[p+4]!=0)	false	pending	if m[p]<6 and (m[p+3]!=p+5 or m[p+4]!=0): return -3
-settings_shape.lsrk	178	m[p]<6 and (m[p+3]!=p+5 or m[p+4]!=0)	true	pending	if m[p]<6 and (m[p+3]!=p+5 or m[p+4]!=0): return -3
+settings_shape.lsrk	178	m[p]<6 and (m[p+3]!=p+5 or m[p+4]!=0)	false	refused	if m[p]<6 and (m[p+3]!=p+5 or m[p+4]!=0): return -3
+settings_shape.lsrk	178	m[p]<6 and (m[p+3]!=p+5 or m[p+4]!=0)	true	refused	if m[p]<6 and (m[p+3]!=p+5 or m[p+4]!=0): return -3
 settings_shape.lsrk	178	<	<=	refused	if m[p]<6 and (m[p+3]!=p+5 or m[p+4]!=0): return -3
 settings_shape.lsrk	178	and	or	refused	if m[p]<6 and (m[p+3]!=p+5 or m[p+4]!=0): return -3
 settings_shape.lsrk	178	!=	==	refused	if m[p]<6 and (m[p+3]!=p+5 or m[p+4]!=0): return -3
-settings_shape.lsrk	178	or	and	SURVIVED	if m[p]<6 and (m[p+3]!=p+5 or m[p+4]!=0): return -3
+settings_shape.lsrk	178	or	and	refused	if m[p]<6 and (m[p+3]!=p+5 or m[p+4]!=0): return -3
 settings_shape.lsrk	178	!=	==	refused	if m[p]<6 and (m[p+3]!=p+5 or m[p+4]!=0): return -3
 settings_shape.lsrk	179	not	(removed)	refused	if not web_history_span(m:, at: p+1, data:): return -2
-settings_shape.lsrk	179	not web_history_span(m:, at: p+1, data:)	false	pending	if not web_history_span(m:, at: p+1, data:): return -2
-settings_shape.lsrk	179	not web_history_span(m:, at: p+1, data:)	true	pending	if not web_history_span(m:, at: p+1, data:): return -2
-settings_shape.lsrk	180	dst.len==0	false	pending	if dst.len==0: return -1
-settings_shape.lsrk	180	dst.len==0	true	pending	if dst.len==0: return -1
+settings_shape.lsrk	179	not web_history_span(m:, at: p+1, data:)	false	refused	if not web_history_span(m:, at: p+1, data:): return -2
+settings_shape.lsrk	179	not web_history_span(m:, at: p+1, data:)	true	refused	if not web_history_span(m:, at: p+1, data:): return -2
+settings_shape.lsrk	180	dst.len==0	false	refused	if dst.len==0: return -1
+settings_shape.lsrk	180	dst.len==0	true	refused	if dst.len==0: return -1
 settings_shape.lsrk	180	==	!=	refused	if dst.len==0: return -1
-settings_shape.lsrk	183	result!=0	false	pending	if result!=0: return result
-settings_shape.lsrk	183	result!=0	true	pending	if result!=0: return result
+settings_shape.lsrk	183	result!=0	false	refused	if result!=0: return result
+settings_shape.lsrk	183	result!=0	true	refused	if result!=0: return result
 settings_shape.lsrk	183	!=	==	refused	if result!=0: return result
-settings_shape.lsrk	188	m[2]==7	false	pending	if m[2]==7:
-settings_shape.lsrk	188	m[2]==7	true	pending	if m[2]==7:
+settings_shape.lsrk	188	m[2]==7	false	refused	if m[2]==7:
+settings_shape.lsrk	188	m[2]==7	true	refused	if m[2]==7:
 settings_shape.lsrk	188	==	!=	refused	if m[2]==7:
-settings_shape.lsrk	190	field!=0	false	pending	if field!=0: ns=field+1
-settings_shape.lsrk	190	field!=0	true	pending	if field!=0: ns=field+1
+settings_shape.lsrk	190	field!=0	false	refused	if field!=0: ns=field+1
+settings_shape.lsrk	190	field!=0	true	refused	if field!=0: ns=field+1
 settings_shape.lsrk	190	!=	==	refused	if field!=0: ns=field+1
 settings_shape.lsrk	195	<	<=	refused	for i in 0..<m[slots+4]:
-settings_shape.lsrk	200	imports!=0	false	pending	if imports!=0: count=m[imports+4]
-settings_shape.lsrk	200	imports!=0	true	pending	if imports!=0: count=m[imports+4]
+settings_shape.lsrk	200	imports!=0	false	refused	if imports!=0: count=m[imports+4]
+settings_shape.lsrk	200	imports!=0	true	refused	if imports!=0: count=m[imports+4]
 settings_shape.lsrk	200	!=	==	refused	if imports!=0: count=m[imports+4]
 settings_shape.lsrk	203	<	<=	refused	for j in 0..<count:
-settings_shape.lsrk	208	path!=0	false	pending	if path!=0: parts=m[path+4]
-settings_shape.lsrk	208	path!=0	true	pending	if path!=0: parts=m[path+4]
+settings_shape.lsrk	208	path!=0	false	refused	if path!=0: parts=m[path+4]
+settings_shape.lsrk	208	path!=0	true	refused	if path!=0: parts=m[path+4]
 settings_shape.lsrk	208	!=	==	refused	if path!=0: parts=m[path+4]
 settings_shape.lsrk	210	<	<=	refused	for k in 0..<parts:
-settings_shape.lsrk	222	low<high	false	pending	while low<high:
+settings_shape.lsrk	222	low<high	false	refused	while low<high:
 settings_shape.lsrk	222	<	<=	timeout	while low<high:
-settings_shape.lsrk	226	bound<=x	false	pending	if bound<=x: low=mid+1
-settings_shape.lsrk	226	bound<=x	true	pending	if bound<=x: low=mid+1
+settings_shape.lsrk	226	bound<=x	false	refused	if bound<=x: low=mid+1
+settings_shape.lsrk	226	bound<=x	true	refused	if bound<=x: low=mid+1
 settings_shape.lsrk	226	<=	<	refused	if bound<=x: low=mid+1
 settings_shape.lsrk	228	==	!=	refused	return low%2==1
-settings_shape.lsrk	241	i<s.len	false	pending	while i<s.len:
+settings_shape.lsrk	241	i<s.len	false	refused	while i<s.len:
 settings_shape.lsrk	241	<	<=	timeout	while i<s.len:
-settings_shape.lsrk	245	x==0	false	pending	if x==0: n=web_history_add(edit dst:, pos: n, s: b"\\0")
-settings_shape.lsrk	245	x==0	true	pending	if x==0: n=web_history_add(edit dst:, pos: n, s: b"\\0")
+settings_shape.lsrk	245	x==0	false	refused	if x==0: n=web_history_add(edit dst:, pos: n, s: b"\\0")
+settings_shape.lsrk	245	x==0	true	refused	if x==0: n=web_history_add(edit dst:, pos: n, s: b"\\0")
 settings_shape.lsrk	245	==	!=	refused	if x==0: n=web_history_add(edit dst:, pos: n, s: b"\\0")
-settings_shape.lsrk	246	x==9	false	pending	else if x==9: n=web_history_add(edit dst:, pos: n, s: b"\\t")
-settings_shape.lsrk	246	x==9	true	pending	else if x==9: n=web_history_add(edit dst:, pos: n, s: b"\\t")
+settings_shape.lsrk	246	x==9	false	refused	else if x==9: n=web_history_add(edit dst:, pos: n, s: b"\\t")
+settings_shape.lsrk	246	x==9	true	refused	else if x==9: n=web_history_add(edit dst:, pos: n, s: b"\\t")
 settings_shape.lsrk	246	==	!=	refused	else if x==9: n=web_history_add(edit dst:, pos: n, s: b"\\t")
-settings_shape.lsrk	247	x==10	false	pending	else if x==10: n=web_history_add(edit dst:, pos: n, s: b"\\n")
-settings_shape.lsrk	247	x==10	true	pending	else if x==10: n=web_history_add(edit dst:, pos: n, s: b"\\n")
+settings_shape.lsrk	247	x==10	false	refused	else if x==10: n=web_history_add(edit dst:, pos: n, s: b"\\n")
+settings_shape.lsrk	247	x==10	true	refused	else if x==10: n=web_history_add(edit dst:, pos: n, s: b"\\n")
 settings_shape.lsrk	247	==	!=	refused	else if x==10: n=web_history_add(edit dst:, pos: n, s: b"\\n")
-settings_shape.lsrk	248	x==13	false	pending	else if x==13: n=web_history_add(edit dst:, pos: n, s: b"\\r")
-settings_shape.lsrk	248	x==13	true	pending	else if x==13: n=web_history_add(edit dst:, pos: n, s: b"\\r")
+settings_shape.lsrk	248	x==13	false	refused	else if x==13: n=web_history_add(edit dst:, pos: n, s: b"\\r")
+settings_shape.lsrk	248	x==13	true	refused	else if x==13: n=web_history_add(edit dst:, pos: n, s: b"\\r")
 settings_shape.lsrk	248	==	!=	refused	else if x==13: n=web_history_add(edit dst:, pos: n, s: b"\\r")
-settings_shape.lsrk	249	x==34	false	pending	else if x==34: n=web_history_add(edit dst:, pos: n, s: b"\\\"")
-settings_shape.lsrk	249	x==34	true	pending	else if x==34: n=web_history_add(edit dst:, pos: n, s: b"\\\"")
+settings_shape.lsrk	249	x==34	false	refused	else if x==34: n=web_history_add(edit dst:, pos: n, s: b"\\\"")
+settings_shape.lsrk	249	x==34	true	refused	else if x==34: n=web_history_add(edit dst:, pos: n, s: b"\\\"")
 settings_shape.lsrk	249	==	!=	refused	else if x==34: n=web_history_add(edit dst:, pos: n, s: b"\\\"")
-settings_shape.lsrk	250	x==92	false	pending	else if x==92: n=web_history_add(edit dst:, pos: n, s: b"\\\\")
-settings_shape.lsrk	250	x==92	true	pending	else if x==92: n=web_history_add(edit dst:, pos: n, s: b"\\\\")
+settings_shape.lsrk	250	x==92	false	refused	else if x==92: n=web_history_add(edit dst:, pos: n, s: b"\\\\")
+settings_shape.lsrk	250	x==92	true	refused	else if x==92: n=web_history_add(edit dst:, pos: n, s: b"\\\\")
 settings_shape.lsrk	250	==	!=	refused	else if x==92: n=web_history_add(edit dst:, pos: n, s: b"\\\\")
-settings_shape.lsrk	251	web_history_escaped(x:)	false	pending	else if web_history_escaped(x:):
-settings_shape.lsrk	251	web_history_escaped(x:)	true	pending	else if web_history_escaped(x:):
-settings_shape.lsrk	256	v>0	false	pending	while v>0:
+settings_shape.lsrk	251	web_history_escaped(x:)	false	refused	else if web_history_escaped(x:):
+settings_shape.lsrk	251	web_history_escaped(x:)	true	refused	else if web_history_escaped(x:):
+settings_shape.lsrk	256	v>0	false	refused	while v>0:
 settings_shape.lsrk	256	>	>=	refused	while v>0:
 settings_shape.lsrk	258	false	true	refused	digits[j]=base_hex_digit(n: v&15, upper: false)
 tab_keys.lsrk	8	m.len!=2 or m[0]>1 or m[1]>1	false	refused	if m.len!=2 or m[0]>1 or m[1]>1: return -3
