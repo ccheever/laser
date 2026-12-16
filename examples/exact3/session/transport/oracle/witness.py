@@ -36,7 +36,7 @@ def bypasses(code):
         reset='std::fs::remove_file(root.join(".gitignore")).unwrap();' if name=="ignore_session_root" else ""
         return header+'''
     let fault=std::env::args().nth(2).unwrap_or_default();
-    if fault=="all" || fault=="skip_NAME" { return STOCK; }
+    if fault=="skip_NAME" { return STOCK; }
     let result=(|| {BODY
     })();
     if fault=="replace_NAME" { RESET STOCK } else { result }
@@ -46,7 +46,17 @@ def bypasses(code):
     return changed
 
 
-def prove(run,exe,code,dest):
+def original_adapter(dest, standalone):
+    original=(dest/"directories.rs").read_text()
+    if standalone:
+        digest=(dest/"reference.rs").read_text().split("\n",1)[1].split("\n}",1)[0]+"\n}"
+        original=original.replace("use super::digest;",digest)
+    original+="\npub(super) fn absolute(p: &Path) -> io::Result<PathBuf> { std::path::absolute(p) }\n"
+    assert "ses_" not in original
+    return original
+
+
+def prove(run,exe,stock,code,dest):
     names=entries(code)
     observed=run(exe,"proof",cwd=dest).stdout
     assert sorted(re.findall("^observed (\\w+)$",observed,re.M))==sorted(names)
@@ -58,7 +68,7 @@ def prove(run,exe,code,dest):
             assert p.returncode and "bypassed "+name in p.stderr,(seed,p.stderr[-500:])
             rejected.append(seed)
     for mode in ("host","generated"):
-        p=run(exe,mode,"all",cwd=dest,check=False)
+        p=run(stock,mode,cwd=dest,check=False)
         assert p.returncode and "bypassed socket" in p.stderr,(mode,p.stderr[-500:])
         rejected.append(mode+"_all")
     print(len(names),"directory entries observed,",len(rejected),"Rust substitutions rejected",flush=True)
@@ -79,7 +89,7 @@ def installed(run,work,dest):
         shutil.copyfile(dest/"directories.rs",test/"directories.rs")
         shutil.copyfile(dest/"reference.rs",test/"mod.rs")
         binding.write_text(instrument(original))
-        source.write_text(code+'''
+        extra=('''
 #[cfg(test)]
 mod transport_witness {
     use crate::directories as adapted;
@@ -89,12 +99,19 @@ mod transport_witness {
     fn depends_on_k() { compare(); }
 '''+
                           Path("oracle/witness.rs").read_text()+"\n}\n")
+        source.write_text(code+extra)
         case="directories::transport_witness::depends_on_k"
         p=run("cargo","test","--offline","--locked","-p","exact-session","--lib","--",case,
               "--exact","--nocapture","--test-threads=1",cwd=work)
         seen=re.findall(r"observed (\w+)",p.stdout)
         assert sorted(seen)==sorted(entries(code)) and "1 passed; 0 failed" in p.stdout,p.stdout[-1000:]
-        return seen
+        source.write_text(original_adapter(dest,False)+extra)
+        negative=run("cargo","test","--offline","--locked","-p","exact-session","--lib","--",case,
+                     "--exact","--nocapture","--test-threads=1",cwd=work,check=False)
+        assert negative.returncode==101 and "bypassed socket" in negative.stdout+negative.stderr
+        assert "0 passed; 1 failed" in negative.stdout
+        print("Installed directory entries observed",len(seen),"Rust-only replacement rejected",flush=True)
+        return dict(entries=seen,stock_rejected=True)
     finally:
         binding.write_text(original)
         source.write_text(code)

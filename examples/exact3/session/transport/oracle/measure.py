@@ -37,7 +37,10 @@ def measure(run,dest,bench):
         try:
             adapter.write_text(witness.bypasses(code))
             build(bad)
-            proof=witness.prove(run,bad,code,dest)
+            stock=dest/"measure_stock"
+            adapter.write_text(witness.original_adapter(dest,True))
+            build(stock)
+            proof=witness.prove(run,bad,stock,code,dest)
         finally:
             adapter.write_text(code)
         # Rebuild with the exact socket mutation the audit's generator missed.
