@@ -68,8 +68,10 @@ def projected(src):
     for name in ["is_grid_like","is_grid_lanes"]:
         s=ws.method(s,name,body=f"tree_k::la_display_{name}(self as u32).unwrap()")
     s=ws.method(s,"begin_turn",body="""
-        let mut a=[self.turn.0];
-        assert!(tree_k::la_tree_mutations_begin_turn(&mut a).unwrap(),"turn counter exhausted");
+        if self.directory.is_empty() {self.directory.resize(24,0)}
+        let a=&mut self.directory[..1];
+        a[0]=self.turn.0;
+        assert!(tree_k::la_tree_mutations_begin_turn(a).unwrap(),"turn counter exhausted");
         self.turn=Epoch(a[0]);
         self.turn""")
     s=ws.method(s,"turn",body="Epoch(tree_k::la_tree_mutations_turn(&[self.turn.0]).unwrap())")

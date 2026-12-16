@@ -11,7 +11,7 @@ struct TreeHeap {
     views:alloc::collections::BTreeMap<u32,TreeView>,
 }
 type TreeHeapOwner=alloc::rc::Rc<core::cell::RefCell<TreeHeap>>;
-struct HeldFields { owner:TreeHeapOwner, wire:[u64;9] }
+struct HeldFields { owner:TreeHeapOwner, turn:Epoch, wire:[u64;9] }
 impl Drop for HeldFields {
     fn drop(&mut self){
         let mut heap=self.owner.borrow_mut();
@@ -46,14 +46,20 @@ impl SimpleTree {
         let mut wire=[0;9];
         assert!(tree_k::la_tree_capture_hold(&self.directory,&mut self.heap.borrow_mut().words,
             k.index,k.generation,&mut wire).unwrap());
-        HeldFields{owner:self.heap.clone(),wire}
+        HeldFields{owner:self.heap.clone(),turn:self.turn,wire}
     }
     fn exchange_fields(&mut self,k:NodeKey,mut held:HeldFields){
         self.prepare_fields(k);
         let mut heap=self.heap.borrow_mut();
         let mut views=[0;3];
-        assert!(tree_k::la_tree_exchange_hold(&mut self.directory,&heap.words,k.index,k.generation,
-            &mut held.wire,&mut views).unwrap());
+        // Revalidation may have advanced the tree between journal entries.
+        // Lend the original transaction epoch alongside the independent K
+        // ticket. The public counter remains monotone during rollback.
+        let current=core::mem::replace(&mut self.directory[0],held.turn.0);
+        let exchanged=tree_k::la_tree_exchange_hold(&mut self.directory,&heap.words,k.index,k.generation,
+            &mut held.wire,&mut views).unwrap();
+        self.directory[0]=current;
+        assert!(exchanged);
         let n=self.slots[k.index as usize].1.as_mut().unwrap();
         for v in views {
             match v {
