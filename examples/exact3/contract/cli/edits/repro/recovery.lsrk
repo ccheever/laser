@@ -1,0 +1,5 @@
+// Needs all diagnostics after suppressing consequences of prior errors.
+from "driver.lsrk" import cli_compile_path_all_in
+
+pub record CliProbeAllErrors:
+	entry_snapshot: u32
