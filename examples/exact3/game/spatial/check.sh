@@ -59,6 +59,7 @@ bash -eu -o pipefail oracle/table.sh
 source oracle/large.sh
 bash -eu -o pipefail oracle/fallback.sh
 bash -eu -o pipefail oracle/selection.sh
+bash -eu -o pipefail oracle/caller.sh
 source oracle/swarm.sh
 bash -eu -o pipefail oracle/runs.sh
 bash -eu -o pipefail oracle/run_native.sh

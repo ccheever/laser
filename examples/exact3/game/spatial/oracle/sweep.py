@@ -6,6 +6,7 @@ from shlex import quote
 os.environ.setdefault('HOST_CLANG', shutil.which('clang') or 'clang')
 out = Path(os.environ['CARGO_TARGET_DIR']).resolve() / 'spatial-run'
 cases = {
+    'oracle/caller': 'caller_check',
     'capability': 'live_check',
     'axis': 'live_check',
     'contacts': 'live_check',
@@ -56,6 +57,8 @@ for name in files:
            '"$LASER" test bounds.lsrk --target=native64 >bounds.log 2>&1 && '
            f'cat {quote(str(folder / "before"))} {quote(str(module))} {quote(str(folder / "after"))} >probe.lsrk && '
            '"$LASER" test probe.lsrk --target=native64 >probe.log 2>&1')
+    if name == 'oracle/caller':
+        cmd=cmd.replace('test probe.lsrk', 'test probe.lsrk --pilot-fuel 40000000')
     result = subprocess.run(['kmutate',module,'--root','.', '--max','3','--seed',os.environ.get('MUTATION_SEED','2'),
                              '--run',cmd,'--out',folder / 'result.tsv'])
     status |= result.returncode
