@@ -41,7 +41,9 @@ links the K modules and stages the integrated Rust callers. The
 per-group coverage tables name the behavior exercised at each rung.
 The planned interface below is wider than the current bindings.
 See each group's oracle/native.txt for the measured engine exports.
-The joined source includes all six owners. The full check also
+Itemize lists two additional public calls in
+[itemize/oracle/supplement.txt](itemize/oracle/supplement.txt).
+The joined source includes all seven owners. The full check also
 builds each native owner binding separately for the Rust callers.
 
 The [record transport test](oracle/row_probe.py) writes and reads all
@@ -58,7 +60,7 @@ borrowed operations and full-width edges with the Rust implementation.
 | Core | Grapheme and line scans, pause, publication, work and page decisions | Module root, typed queues, future polling and projection to public vectors |
 | Flow | Run splitting, inline stack, borrowed edge search, decoration, whitespace, UTF-16 and byte indexes, cell and side-table construction | Typed payloads and borrowed views |
 | Bidi | Direction, sequence and isolate storage, level and visual operations, CSS projection and break decisions | Polling, typed output and external segmentation metadata |
-| Itemize | Script and shaping decisions | Shaper calls, glyph responses and range storage |
+| Itemize | Script, context, fallback, cache and isolated shape decisions, validation and glyph storage | Typed input and result loans, shaper calls and polling |
 | Prepare | Paragraph splitting, intrinsic breaks and preparation decisions | Suspended preparation and typed caches |
 | Paint | Piece placement, extents, end scans and cluster sums | Emission, shape replies and line construction |
 | Selection | Widths, tab stops, hyphen and balance decisions | Selector, exclusion provider, prefix tables and pending measurements |
@@ -429,12 +431,13 @@ the locked offline registry. The full check records the commands,
 input digests, both pins and the tiny-arena probe in [evidence.json](evidence.json).
 
 Scaffolding counts exclude generated bindings, locks and copied tests.
-The oracle directories contain 1,622 lines of Rust under adapter/
-and 4,935 other Rust lines, including the timing harnesses. There
-are 5,393 Python lines including staging templates, 2,612 K replay
-and probe lines, 139 native export names, 38 C header lines, 11 C
-lines and 34 JavaScript lines. The nine check scripts total 176
-lines. Each full run records fresh little-endian
+The oracle directories contain 1,964 lines of Rust under adapter/
+and 5,784 other Rust lines, including the timing harnesses. There
+are 6,403 Python lines including staging templates, plus 436 lines
+of [frozen group runners](oracle/group_fixtures/README.md). They also
+include 3,179 K replay and probe lines, 162 native export names,
+38 C header lines, 11 C lines and 34 JavaScript lines. The nine
+check scripts total 188 lines. Each full run records fresh little-endian
 vectors in scratch from the pin, with their digests in evidence.json.
 The six local Unicode conformance tests run through the K window
 scanner and direction owner. [Case-specific faults](skips.json)

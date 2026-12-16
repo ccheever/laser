@@ -882,10 +882,11 @@ field error. These affect fallback_window on dyn Shaper and the
 suspended IsolatedShape request. The Rust host still owns the glyph
 reply and typed ranges across waits. Reproduce the lifetime requirement
 with the unchanged test an_edit_that_cannot_fit_a_scalar_keeps_the_accepted_paragraph
-in itemize/check.sh. Neither partial row covers transferring the
-paragraph's style, box, context and cache owners to K. The scratch
-adapter projects the script and safety arrays and restricts offsets
-to u32. The Rust surface uses usize.
+in itemize/check.sh. The new [Itemize owner](itemize/README.md)
+holds retained glyphs and releases them on drop. K decides the
+request, cancellation, fallback, cache and publication steps.
+The public adapter still polls the host and converts typed loans.
+The loan uses u32 offsets. The Rust surface uses usize.
 
 ## Preparation
 
@@ -971,3 +972,42 @@ like the diagnostic to name the failing loop edge and its obligations.
 The first edit run also reported six failing batches. Native trace
 comparison isolated 100 wrong expectations for window growth in the
 replay. It now first requests the initial three lines of lookahead.
+
+## Lead branch verification at f76ba96023
+
+The guarded build passed in 21.15 seconds and reproduced the clean
+clone results. The final report-only change had three wrapper runs
+reach the reference deadline. The cap and issue checks passed.
+Standalone reference validation passed in 53.69 seconds with 2,475
+references and zero errors or unchecked references.
+
+```text
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+
+2 check(s) failed in 60.00s.
+```
+
+```text
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+
+2 check(s) failed in 60.01s.
+```
+
+The third run repeated the 60.01-second result above.
+
+## Joined build at 2eb275736a
+
+A clean integration clone reached the independent source inventory in
+0.34 seconds and stopped with this diagnostic.
+
+```text
+ValueError: production sources missing from joined program: ['itemize/buffer.lsrk']
+```
+
+The [join](oracle/groups.py) now registers TeItemizeBuffer. The native
+and wasm32 builds with Lean passed in 16.35 seconds on the lane and
+17.46 seconds in the clean clone after applying 64126cc3b3. The source,
+native object and Wasm bytes matched. The guard allowed only verify
+and build for the joined program and denied Cargo and rustc.

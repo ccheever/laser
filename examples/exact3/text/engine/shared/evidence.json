@@ -110,6 +110,12 @@
       "bidi/css_owner.lsrk",
       "itemize/scripts.lsrk",
       "itemize/shaping.lsrk",
+      "itemize/itemize.lsrk",
+      "itemize/cache.lsrk",
+      "itemize/isolated.lsrk",
+      "itemize/boxes.lsrk",
+      "itemize/storage.lsrk",
+      "itemize/buffer.lsrk",
       "prepare/prepared.lsrk",
       "prepare/prepare.lsrk",
       "paint/pieces.lsrk",
@@ -124,13 +130,13 @@
       "edit/source.lsrk",
       "edit/edit.lsrk"
     ],
-    "symbols": 1507,
-    "sha256": "d389c20cc0366b498558e768856882d4e314e470fb383388c139f81b9f3bacb5",
-    "approved": 2027,
-    "residual": 1125,
+    "symbols": 1571,
+    "sha256": "fc0b43c2e7b9bf57d34131f2ed9ada4e4e7435a9e37c6e352bdb8ebab459082a",
+    "approved": 2199,
+    "residual": 1225,
     "wasm32": {
-      "approved": 2027,
-      "residual": 1125
+      "approved": 2199,
+      "residual": 1225
     }
   }
 }
