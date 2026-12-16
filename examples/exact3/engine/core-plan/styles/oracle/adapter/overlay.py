@@ -67,7 +67,21 @@ def write(tree,rust,abi):
             2 => Some("style.font-calculation-unlinked"),
             _ => unreachable!(),
         }"""+t[t.index("\n    }",i):]
-    put("computed",t)
+    i=t.index("        (if paint { self.paint?.bind }")
+    t=t[:i]+"""        let binding=b.expr.offset;
+        let kind=if paint {2} else {1};
+        let request=crate::styles::ffi::cp_styles_prepare_request(binding,kind).unwrap();
+        let bind=match request {
+            1=>self.bind, 2=>self.paint.and_then(|unit|unit.bind), _=>unreachable!()
+        };
+        let loan=bind.and_then(|f|f(p,b,self.parse));
+        let status=crate::styles::ffi::cp_bind_selected_style(binding,kind,true,false,true,loan.is_some()).unwrap();
+        match status {
+            3=>Some(Box::new(PreparedStyle{binding,kind,status,loan:loan.unwrap()})),
+            9=>None,
+            _=>unreachable!()
+        }"""+t[t.index("\n    }",i):]
+    put("computed",t+(here/"bound.rs").read_text())
     put("field",read("field").split("/// Publish")[0]+(here/"field.rs").read_text())
     t=replace(read("translate"),"fn href(","    crate::styles::ffi::cp_styles_href(s.as_bytes(),cfg!(exact_native)).unwrap()")
     t=t.replace("    vm::LayoutProgram,","")

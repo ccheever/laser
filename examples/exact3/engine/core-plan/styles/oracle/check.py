@@ -70,6 +70,8 @@ def implementation():
             text+="\n"+Path("vendor/num/decimal.lsrk").read_text()+"\n"+Path("vendor/num/lib.lsrk").read_text()+"\n"
         else:
             text+="\n"+re.sub(r"^from .*\n","",Path(file).read_text(),flags=re.M)+"\n"
+    if mode in ("integration","check","adapter"):
+        text+="\n"+Path("oracle/adapter/request.lsrk").read_text()
     return text
 
 
@@ -122,7 +124,7 @@ def main():
     report["source_sha256"]=hashlib.sha256(src.encode()).hexdigest()
     (work/"styles.lsrk").write_text(src)
     run(1,laser,"build","styles.lsrk","--release","--lean","--emit-abi","abi","--static-lib","abi/libstyles.a")
-    if mode=="build": return
+    if mode in ("build","adapter"): print(work, flush=True); return
     report.update(rustc=run(0,"rustc","--version").strip(),exact3=os.environ["EXACT3_PIN"])
     assert report["rustc"].split()[1]=="1.100.1"
     if mode=="integration":
@@ -178,5 +180,6 @@ except Exception as exc:
 else:
     if mode=="replay": shutil.rmtree(work)
 finally:
+    if mode=="adapter": (work/"build.json").write_text(json.dumps(report,indent=2)+"\n")
     if mode in ("check","differential"):
         Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
