@@ -6,6 +6,9 @@ The coordinator controls the thirteen open assignments. Captures,
 computed and ledger landed updated implementations in 9103dc16d5.
 All fourteen unfinished groups have ports, coverage and documented blockers.
 
+**The clean combined build passes on this lane. The full gate exits 1.**
+The captures and ledger checks need changes in their group directories.
+[LEAD-NOTES.md](LEAD-NOTES.md) gives the exact errors and tested fixes.
 The pinned corpus fails the paragraph checks in stock Rust and with K.
 That failure prevents rung 3. The tables below track the highest passing
 evidence for each file.
@@ -84,6 +87,9 @@ lc_capture_relocate and lc_browser_session. I fast-forwarded this local
 checkout to 7d92e6f7d8 and repeated the command without a Rust tree.
 All five Lean builds passed in 44.30 seconds. The clone remained clean.
 The coordinator controls when these commits reach the integration branch.
+At 21:39 Pacific I merged 31a620780c. No corpus or relevant provider
+files changed. The local fast-forward of the clean clone to 898822b7ca
+passed in 33.09 seconds with a byte-identical build report.
 
 The native and Wasm targets compiled the same 190 portable sources.
 Both approved 11,120 of 15,154 sites and retained 4,034 runtime checks.
@@ -123,7 +129,31 @@ build manifest and Wasm binary matched the previous run byte for byte.
 Both a missing entry and a listed file with an undefined call failed.
 The reproduction is in [research.md](research.md#source-list-completeness).
 
-### Paired suite and earlier crate check
+### Local integration results
+
+The full check run after the three groups landed completed all 15 group
+scripts. Thirteen passed. Captures and ledger exited 1. Both library
+targets built after those failures. The lead's paired Rust suites retained
+status 3 because of the pinned paragraph mismatch. The unmodified
+consumer and adapter each passed 161 tests and ignored 39. The release
+and debug outcomes are in the table below.
+
+* **Captures** passed 441 checks on each arm and Wasm before its cache
+  rejected changed drivers and four changed units. Those results cannot
+  stand in for a passing group gate.
+* **Ledger** could not run its isolated replay. The compiler rejected
+  the input because LC_CAPTURES_SAMPLE and LC_CAPTURES_ROTATIONS were
+  undefined. Joining captures/paths.lsrk first in scratch passed all 504
+  cases per K arm and Wasm. Its connected build also needs messages.lsrk.
+  That separate fix passed on both library targets. Three archived
+  sweep records have different compiler binary and input hashes.
+* **Computed** passed 1,071 cases on each arm and Wasm. It detected
+  36 targeted changes and excluded stale historical samples.
+
+The local repository check passed 22 caps tests, issue validation and
+2,475 reference checks across 74,377 files. No reference was unchecked.
+
+### Earlier crate check
 
 Before the three group updates, the full `./check.sh` passed on 3214567e at 21:20 Pacific on December 15.
 The run used the manifest check in d0dd113b23 and reproduced the evidence
@@ -412,6 +442,9 @@ two-group builds. The latest joined build and per-group exit codes are in
 [combined.json](combined.json).
 
 ## Blockers
+
+The [group failures](#local-integration-results) above block the full
+gate. The following limits independently prevent a rung 3 claim.
 
 1. `controls::paragraph_edges::paragraph_edges_match_the_browser` fails in
    the unchanged reference. Eight nested RTL BreakSpaces rows appear
