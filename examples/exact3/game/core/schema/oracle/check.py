@@ -60,8 +60,8 @@ evidence['payload_import'] = dict(native=count, wasm_build=True, sha256=sha256(p
 from providers import imports, compare_games, sessions, declarations
 evidence['closed_import'] = imports(root,'closed',['registration.lsrk','rebuild.lsrk'],'shape.py')
 evidence['scalar_import'] = imports(root,'scalar',['argwire.lsrk'],'wire_provider.py')
-evidence['makers_import'] = imports(root,'makers',['capability.lsrk','boundary.lsrk','capwire.lsrk'],'wire_provider.py')
-evidence['declared_import'] = imports(root,'declared',['kind.lsrk','versions.lsrk','detached.lsrk','records.lsrk','shapes.lsrk','values.lsrk'],None)
+evidence['makers_import'] = imports(root,'makers',['capability.lsrk','boundary.lsrk','capwire.lsrk','factory.lsrk'],'wire_provider.py')
+evidence['declared_import'] = imports(root,'declared',['kind.lsrk','versions.lsrk','detached.lsrk','page_layout.lsrk','columnkind.lsrk','rowread.lsrk','gdr_fields.lsrk','gdr_codec.lsrk','gdr_construct.lsrk','gdr_core.lsrk','records.lsrk','shapes.lsrk','values.lsrk'],None)
 evidence['windows_import'] = imports(root,'windows',['versions.lsrk','fetch.lsrk','effective.lsrk','loan.lsrk','slot.lsrk'],None)
 evidence['retained_import'] = imports(root,'retained',['versions.lsrk','records.lsrk','shapes.lsrk','values.lsrk'],None)
 evidence['catalog_import'] = imports(root,'catalog',['kind.lsrk','page_layout.lsrk','columnkind.lsrk','payload.lsrk','resourcewire.lsrk','records.lsrk','shapes.lsrk','resourceinfo.lsrk'],'wire_provider.py')

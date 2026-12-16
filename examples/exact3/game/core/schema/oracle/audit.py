@@ -36,7 +36,7 @@ def join(core, root):
     shared = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(shared)
     base += runpy.run_path(str(core/'oracle/base/wire_provider.py'))['source'](core, False)
-    for name in ('payload','registration','rebuild','argwire','capability','boundary','capwire','kind','versions','detached','records','shapes','values','fetch','effective','loan','slot','page_layout','columnkind','resourcewire','resourceinfo'):
+    for name in ('payload','registration','rebuild','argwire','capability','boundary','capwire','kind','versions','detached','records','shapes','values','fetch','effective','loan','slot','page_layout','columnkind','resourcewire','resourceinfo','factory','gdr_fields','gdr_codec','gdr_construct','gdr_core','rowread'):
         base += shared.internal((core/'shared'/(name+'.lsrk')).resolve())
     reads = runpy.run_path(str(core/'oracle/base/recording_provider.py'))['source'](core)
     base += reads[reads.index('pub fn gc_read_before('):].replace('pub record ', 'record ').replace('pub fn ', 'fn ')
@@ -104,11 +104,10 @@ def fixtures(root):
     begin = wire.index('fn gd_number(')
     add = wire.index('@export_abi\npub fn gd_wire_add(')
     describe = wire.index('@export_abi\npub fn gd_describe(')
-    live = (core/'history/vendor/game/data/wire.lsrk').read_text()
-    start = live.index('fn gd_number(')
-    stop = live.index('@export_abi\npub fn gd_wire_add(')
-    end = live.index('@export_abi\npub fn gd_describe(')
-    assert live[start:stop] + live[end:] in prelude
+    history = runpy.run_path(str(core/'history/oracle/wire.py'))
+    history['verify']()
+    projection = runpy.run_path(str(core/'oracle/base/wire_provider.py'))['source'](core, False)
+    assert projection in prelude and wire[describe:].strip() in prelude
     private += wire[:begin] + wire[add:describe]
     private += ''.join((vendor/(name+'.lsrk')).read_text()+'\n' for name in ['fixed','slots','escape','view'])
     private += (pinned/'description.lsrk').read_text()

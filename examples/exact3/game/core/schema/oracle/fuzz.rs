@@ -163,6 +163,7 @@ impl Plan {
                 &[8, 64, 64 + self.payload],
                 n,
                 &mut vec![0; 12 + 8 * self.header.len()],
+                &mut vec![0; src.len()],
                 &mut bytes,
             )
             .unwrap();

@@ -36,6 +36,24 @@ The production group needs no additional frozen declarations.
 
 ## For the lead
 
+**Registry at 2eb275736a.** The current projection and the original
+gd_describe wrapper now pass the fixture check. The earlier stale
+Math and Data copies were refreshed by the lead. The closed session
+uses a gate per registration and world. Its six concrete bodies
+have no list and never lend state outside one dispatch. For live
+World calls expose the stable maker id, optional list and world
+epoch at registration and supply a typed state image and abort
+operation for each additional hook. Poison and visible effects
+remain with the caller. Core Identity uses the published derive
+graph. The provider needs the game-specific manifests, including
+Plant, Gesture, Pack, Fighter and their constructors. The bounded
+row decoder needs an exact end for each row. A multi-row run has
+no such offsets. Please provide a prefix entry taking the actual
+reader position and returning the next position without rejecting
+a suffix. Custom readers and the final Store installation still
+need their registered bodies and ownership transfer.
+
+
 **Joined check at 31a620780c.** The stock provider gate reports
 shared/lerp.lsrk differs from its provider. Game Math has changed
 tie handling. A separate byte comparison also finds differences in
