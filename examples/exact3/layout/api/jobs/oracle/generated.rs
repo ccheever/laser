@@ -241,5 +241,52 @@ fn main() {
         counts[6] += 1;
         counts[7] += u64::from(accept);
     }
-    println!("{seed} {}", counts.map(|n| n.to_string()).join(" "));
+    println!("{seed} {} 1000000 {}", counts.map(|n| n.to_string()).join(" "),compare_text_frames());
+}
+
+// Reconstruct real TextFrame inputs with high node generations, mixed
+// signs, fractional widths, invalid replies and saturated dimensions.
+// The Rust arm uses the pinned unit implementation and iterator order.
+fn compare_text_frames() -> usize {
+    let mut rng = Stream(0xdd87a10417e39055);
+    let mut advances = Vec::new();
+    let mut refused = 0;
+    for case in 0..1_000_000 {
+        let node = (u64::from(rng.next()) << 32) | u64::from(rng.next());
+        let size = u64::from(rng.next());
+        let failed = rng.next() % 8 == 0;
+        let px = f64::from(rng.next() as i32) / 65536.;
+        advances.clear();
+        for _ in 0..rng.next() % 9 {
+            let a = if rng.next() % 16 == 0 {
+                rng.number()
+            } else {
+                (rng.next() as i32 as f32) / 65536.
+            };
+            advances.push(a);
+        }
+        let mut state = [0; 11];
+        assert_eq!(k::la_jobs_text_frame(&mut state,node,size,false,0,&[],px).unwrap(),1);
+        assert_eq!(k::la_jobs_text_frame(&mut state,node,size,false,0,&[],px).unwrap(),3);
+        assert_eq!(&state[1..7], &[node,0,size,size,4,1]);
+        let status = if failed { 2 } else { 1 };
+        let action = k::la_jobs_text_frame(&mut state,node,size,false,status,&advances,px).unwrap();
+        let total = if failed { 0. } else { advances.iter().copied().map(f64::from).sum() };
+        let height = LayoutUnit::from_f64(px,Rounding::Trunc).unwrap();
+        match LayoutUnit::from_f64(total,Rounding::Ceil) {
+            Ok(width) => {
+                assert_eq!(action,4,"case={case} total={total:?}");
+                assert_eq!(state[7] as i32,width.raw());
+                assert_eq!(state[8] as i32,height.raw());
+                assert_eq!(state[9],u64::from(failed));
+                assert_eq!(state[10],2);
+            }
+            Err(_) => {
+                assert_eq!(action,6,"case={case} total={total:?}");
+                assert_eq!(state[0],2);
+                refused += 1;
+            }
+        }
+    }
+    refused
 }

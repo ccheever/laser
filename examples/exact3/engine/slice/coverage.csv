@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/slice/src/lib.rs,479,src,partial,2,outcome.lsrk driver.lsrk toml.lsrk labels.lsrk observe.lsrk,K owns 006 TOML traversal and field tags and label storage and checks and request policy. Rust retains typed Slice and Step conversion and generic Engine loop and capability state
+engine/slice/src/lib.rs,479,src,partial,2,outcome.lsrk driver.lsrk toml.lsrk labels.lsrk observe.lsrk,K owns 007 TOML traversal and field tags and label storage and checks and request policy. Rust retains typed Slice and Step conversion and generic Engine loop and capability state
 engine/slice/tests/outcome.rs,47,test,replayed,3,outcome.lsrk,All six calls replayed and five original tests plus 41 worker tests pass with K report bodies

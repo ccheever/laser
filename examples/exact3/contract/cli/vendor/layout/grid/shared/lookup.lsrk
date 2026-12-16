@@ -1,0 +1,10 @@
+// Joined with placement's private cursor implementation. Keep the
+// existing hash buckets and entries alive until the release queue drains.
+fn gd_coverage_find(table: Arena[u32],values: Arena[GdCursorValue],key: GdCoverageLine,edit dst: Slice[i64]) -> u32:
+	facets fuel
+	if key.axis>1 or dst.len==0: return 0
+	let cursor=gd_cursor_line(kind: key.axis,line: key.line)
+	let p=gd_cursor_find(table:,values:,key: cursor)
+	if p==0: return gd_coverage_reply(found: false,value: 0,edit dst:)
+	let row=values.at(p-1)
+	return gd_coverage_reply(found: true,value: row.minor,edit dst:)

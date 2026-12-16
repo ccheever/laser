@@ -1,0 +1,41 @@
+from "api.lsrk" import KsThemeScope, KsThemeContext, KsThemeBinding, ks_theme_new, ks_theme_bind, ks_theme_find, ks_theme_restore
+
+@export_abi
+pub fn test_theme_restore() -> bool:
+	let owner: u64=0x100000003
+	var context=ks_theme_new(owner)
+	let outer=ks_theme_bind(edit context:,thread: owner,table: 0)
+	if outer.token==0 or outer.scope.previous!=0xffffffff: return false
+	let child=ks_theme_bind(edit context:,thread: owner,table: 55)
+	if ks_theme_find(context:,thread: owner)!=55 or ks_theme_find(context:,thread: 3)!=0xffffffff: return false
+	if ks_theme_restore(edit context:,thread: owner,binding: outer): return false
+	if ks_theme_restore(edit context:,thread: 3,binding: child): return false
+	if ks_theme_bind(edit context:,thread: 3,table: 2).token!=0: return false
+	if context.table!=55 or not ks_theme_restore(edit context:,thread: owner,binding: child): return false
+	if ks_theme_find(context:,thread: owner)!=0: return false
+	let sibling=ks_theme_bind(edit context:,thread: owner,table: 55)
+	if ks_theme_restore(edit context:,thread: owner,binding: child): return false
+	if not ks_theme_restore(edit context:,thread: owner,binding: sibling): return false
+	if not ks_theme_restore(edit context:,thread: owner,binding: outer): return false
+	if ks_theme_restore(edit context:,thread: owner,binding: outer): return false
+	if ks_theme_bind(edit context:,thread: owner,table: 0xffffffff).token!=0: return false
+	context.last=0xffffffffffffffff
+	return ks_theme_bind(edit context:,thread: owner,table: 9).token==0 and context.table==0xffffffff
+
+@export_abi
+pub fn test_theme_emitter_ownership() -> bool:
+	var a=ks_theme_new(3)
+	var b=ks_theme_new(4)
+	if a.last!=0 or a.top!=0 or a.thread!=3 or a.table!=0xffffffff: return false
+	let saved=ks_theme_bind(edit context: a,thread: 3,table: 8)
+	let other=ks_theme_bind(edit context: b,thread: 4,table: 9)
+	if saved.token!=1 or saved.parent!=0 or saved.scope.thread!=3: return false
+	if ks_theme_restore(edit context: a,thread: 3,binding: other): return false
+	if ks_theme_restore(edit context: a,thread: 4,binding: other): return false
+	if a.last!=1 or a.top!=1 or a.table!=8: return false
+	if not ks_theme_restore(edit context: a,thread: 3,binding: saved): return false
+	a.last=0xfffffffffffffffe
+	let last=ks_theme_bind(edit context: a,thread: 3,table: 11)
+	if last.token!=0xffffffffffffffff: return false
+	if not ks_theme_restore(edit context: a,thread: 3,binding: last): return false
+	return ks_theme_bind(edit context: a,thread: 3,table: 11).token==0

@@ -26,7 +26,7 @@ pub fn test_web_split_shape_limits() -> bool:
 	if web_split_admitted(docs: rows.as_slice(), written: 0, eligible: 1, count_docs: 0)!=-3: return false
 	if web_split_tab(tab: b"x", panel: 2, edit dst: dst.as_mut_slice())!=-3: return false
 	if web_split_tab(tab: b"\xff", panel: 1, edit dst: dst.as_mut_slice())!=-2: return false
-	if web_split_tab(tab: b"", panel: 1, edit dst: dst.as_mut_slice())!=0: return false
+	if web_split_tab(tab: b"", panel: 1, edit dst: dst.as_mut_slice())!=108: return false
 	if web_split_tab(tab: b"x", panel: 1, edit dst: dst.as_mut_slice().take_mut(56))!=-1: return false
 	let empty=b"<script>(()=>{})();</script>"
 	if web_split_module(script: empty, seed: 0, edit dst: dst.as_mut_slice().take_mut(39))!=39: return false

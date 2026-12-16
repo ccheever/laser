@@ -19,3 +19,4 @@ if old.generation==generation and old.interaction==interaction: return 2	if old.
 if pictures[i]!=0 and row.duplicate!=0: dst[i]=0	if pictures[i]==0 and row.duplicate!=0: dst[i]=0
 if entry.key!=key: return 0	if entry.key==key: return 0
 if op==39: arg=cursor[2]	if op==39: arg=0
+if not sc_ci(a:control,b:b"range"): return 0	if sc_ci(a:control,b:b"range"): return 0

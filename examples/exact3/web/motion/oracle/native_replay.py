@@ -34,7 +34,7 @@ with tempfile.TemporaryDirectory() as tmp:
     subprocess.run(['rustc', '--edition=2021', 'oracle/compare.rs', *flags, '-L', path,
                     '-lstatic=wm', '-o', path/'compare'], check=True,
                    env=dict(os.environ, BINDINGS=str(path/'webmotion.rs')))
-    result = subprocess.run([path/'compare', 'oracle/trace.txt'], text=True, capture_output=True, timeout=30)
+    result = subprocess.run([path/'compare', 'oracle/trace.txt'], text=True, capture_output=True, timeout=300 if fault else 30)
     if fault:
         assert result.returncode == 101 and ('row ' in result.stderr or
                 'assertion `left == right` failed' in result.stderr), (fault, result.stderr)

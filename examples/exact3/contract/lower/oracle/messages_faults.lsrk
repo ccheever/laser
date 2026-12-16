@@ -1,0 +1,25 @@
+from "types.lsrk" import ClDiagnostic
+from "messages.lsrk" import ClMessage, cl_messages_add
+
+@export_abi
+pub fn cl_messages_guard(op, value: u32) -> bool:
+  facets fuel
+  var rows: Arena[ClMessage]=arena_new(0)
+  var data: Arena[u8]=arena_new(0)
+  var span: FixedArray[u32,5]=fixed_new()
+  return cl_messages_add(edit rows:, edit data:, generation: 1, origin: value, span: span.as_slice(), id: b"id", message: b"text")==op
+
+@export_abi
+pub fn cl_messages_capacity() -> bool:
+  facets fuel
+  var rows: Arena[ClMessage]=arena_new(0)
+  var data: Arena[u8]=arena_new(0)
+  var span: FixedArray[u32,5]=fixed_new()
+  let none: u32=4294967295
+  if cl_messages_add(edit rows:, edit data:, generation: 1, origin: 1, span: span.as_slice(), id: b"x", message: b"ok")!=0: return false
+  if cl_messages_add(edit rows:, edit data:, generation: 1, origin: 2, span: span.as_slice(), id: b"id", message: b"m*")!=none: return false
+  if cl_messages_add(edit rows:, edit data:, generation: 1, origin: 3, span: span.as_slice(), id: b"i*", message: b"m")!=none: return false
+  if cl_messages_add(edit rows:, edit data:, generation: 1, origin: 42, span: span.as_slice(), id: b"id", message: b"msg")!=none: return false
+  for i in 43..<45:
+    if cl_messages_add(edit rows:, edit data:, generation: 1, origin: i, span: span.as_slice(), id: b"id", message: b"msg")!=none: return false
+  return rows.len==1 and data.len==3 and data.at(2)==107

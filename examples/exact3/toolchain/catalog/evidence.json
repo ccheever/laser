@@ -5,12 +5,15 @@
     "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
     "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
     "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
-    "trust_origin.lsrk": "90497340e17a01668e8488a6faa813b132cda0b688056342e8e2750af590e5ac"
+    "trust_origin.lsrk": "90497340e17a01668e8488a6faa813b132cda0b688056342e8e2750af590e5ac",
+    "types.lsrk": "0cff4257244216019660fb3ee9b1ca1f90f4122d4e640c8b0f0dd3315179b225",
+    "xtc_signatures.lsrk": "edc95da33f364b5ce9fdfe1422173edbddeda4092b20d8ed78014e2a4cc1c14f",
+    "xtc_verified.lsrk": "241fab12964ca85773d3a252caffdbb1b80539c0ad5584a4a7a029873d8c7353"
   },
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "source_sha256": "f37010c58182d2efa5c52b27883b5ec13dacab87cc4dd6d69f7b2add72adaadb",
+  "source_sha256": "19f5f292ae1daf02d3204128d1044a0b27505143723115d449f119ce1519ca1e",
   "rungs": {
     "1": {
       "commands": [
@@ -562,11 +565,19 @@
           "seed": 106
         }
       ],
-      "approved": 545,
-      "residual": 315
+      "approved": 591,
+      "residual": 359
     },
     "2": {
       "commands": [
+        {
+          "command": "$CRATE/shared/signatures/check.sh",
+          "exit": 0
+        },
+        {
+          "command": "$CRATE/shared/verified/check.sh",
+          "exit": 0
+        },
         {
           "command": "rustc --version",
           "exit": 0
@@ -1339,6 +1350,18 @@
           "ok": 52632,
           "refused": 947368,
           "seed": 7161132844275689249
+        },
+        {
+          "kind": "signatures",
+          "ok": 471030,
+          "refused": 528970,
+          "seed": 7161132844275689249
+        },
+        {
+          "kind": "verified",
+          "ok": 500394,
+          "refused": 499606,
+          "seed": 7161132844275689249
         }
       ],
       "vectors": 724,
@@ -1356,6 +1379,8 @@
       "status": "see the combined overlay"
     }
   },
+  "signatures_sha256": "8d37307401ac4e2a3a12eedb5071fb571000f012e7ada4580959b26e10fa0185",
+  "verified_sha256": "991d97760200d9f20256e5ea73313d6226c3f87fc6c8bfaa868bf53bfaad55ad",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "passed": true
 }

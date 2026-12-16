@@ -46,6 +46,38 @@ pub fn test_sf_subject_terminals() -> bool:
 	if sf_advance(edit r: frame.as_mut_slice(),answer: a.as_slice())!=9: return false
 	return true
 
+// Rust's explore stops with Input at "{index}/before" when a step is not
+// valid where it stands (explorer.rs drive), and with Strict when an image
+// cut during repair does not reopen with the recovered rows (explorer.rs
+// check). A subject whose opens depend only on file contents cannot reach the
+// second: each repair-point image is also an image of the refusal attempt at
+// the same call, which the explorer checks first.
+pub fn test_sf_invalid_step_and_repaired_image() -> bool:
+	facets no_gc, fuel
+	var frame: FixedArray[u64,55]=fixed_new()
+	var a: FixedArray[u64,8]=fixed_new()
+	for i in 0..<55: frame[i]=0
+	for i in 0..<8: a[i]=0
+	frame[0]=3
+	frame[2]=1
+	frame[7]=2
+	a[0]=2
+	a[3]=1
+	if sf_advance(edit r: frame.as_mut_slice(),answer: a.as_slice())!=0 or frame[46]!=5 or frame[53]!=2 or frame[47]!=0: return false
+	for i in 0..<8: a[i]=0
+	frame[0]=46
+	a[0]=1
+	a[1]=1
+	if sf_advance(edit r: frame.as_mut_slice(),answer: a.as_slice())!=0 or frame[46]!=1 or frame[47]!=2 or frame[53]!=0: return false
+	frame[0]=46
+	a[0]=0
+	a[1]=0
+	if sf_advance(edit r: frame.as_mut_slice(),answer: a.as_slice())!=0 or frame[46]!=1 or frame[47]!=2: return false
+	frame[0]=46
+	frame[46]=0
+	a[1]=1
+	return sf_advance(edit r: frame.as_mut_slice(),answer: a.as_slice())==20 and frame[0]==47 and frame[46]==0
+
 pub fn test_sf_corruption_boundary() -> bool:
 	facets no_gc, fuel
 	var a: FixedArray[u64,8]=fixed_new()
@@ -140,3 +172,50 @@ pub fn test_sf_request_targets() -> bool:
 	if sf_subject_args(request: 13,r: r.as_slice())!=0: return false
 	r[10]=3
 	return sf_subject_args(request: 14,r: r.as_slice())==16
+
+fn sf_test_is(dst: Slice[u8], n: u32, want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if n!=want.len or n>dst.len: return false
+	for i in 0..<n:
+		if dst[i]!=want[i]: return false
+	return true
+
+// Crash point names as explorer.rs points() and explore() spell them:
+// "{phase}/{call}/{kind:?}", "{index}/before", "{index}/after", and
+// "refuse/" before a refused point (kmutate, subject.lsrk sf_label, sf_decimal).
+pub fn test_sf_point_names() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 64]=fixed_new()
+	let n1=sf_route(level: 0, index: 0, call: 12, kind: 3, refusal: false, parent: b"", path: b"", edit dst: dst.as_mut_slice())
+	if not sf_test_is(dst: dst.as_slice(), n: n1, want: b"initial/12/Write"): return false
+	let n2=sf_route(level: 0, index: 3, call: 0, kind: 7, refusal: false, parent: b"", path: b"", edit dst: dst.as_mut_slice())
+	if not sf_test_is(dst: dst.as_slice(), n: n2, want: b"2/before"): return false
+	let n3=sf_route(level: 0, index: 11, call: 0, kind: 8, refusal: false, parent: b"", path: b"", edit dst: dst.as_mut_slice())
+	if not sf_test_is(dst: dst.as_slice(), n: n3, want: b"10/after"): return false
+	let n4=sf_route(level: 1, index: 0, call: 5, kind: 4, refusal: true, parent: b"", path: b"", edit dst: dst.as_mut_slice())
+	if not sf_test_is(dst: dst.as_slice(), n: n4, want: b"refuse/repair/5/Truncate"): return false
+	let n5=sf_route(level: 1, index: 0, call: 100, kind: 5, refusal: false, parent: b"", path: b"", edit dst: dst.as_mut_slice())
+	if not sf_test_is(dst: dst.as_slice(), n: n5, want: b"repair/100/Flush"): return false
+	let n6=sf_route(level: 1, index: 0, call: 9, kind: 6, refusal: false, parent: b"", path: b"", edit dst: dst.as_mut_slice())
+	if not sf_test_is(dst: dst.as_slice(), n: n6, want: b"repair/9/InsideFlush"): return false
+	let n7=sf_route(level: 0, index: 0, call: 4, kind: 0, refusal: false, parent: b"", path: b"", edit dst: dst.as_mut_slice())
+	return sf_test_is(dst: dst.as_slice(), n: n7, want: b"initial/4/ReadOnly")
+
+// The subject transports refuse what the adapter never sends: a saved-image
+// table whose record runs past it, a key list cut short, a request row of
+// fewer than 55 words. An empty image fits a table with exactly its 4-byte
+// length left; equal-length different bytes are not equal (kmutate, subject.lsrk).
+pub fn test_sf_subject_transport() -> bool:
+	facets no_gc, fuel
+	if sf_bytes_equal(a: b"ab", b: b"ac") or not sf_bytes_equal(a: b"ab", b: b"ab"): return false
+	var four: FixedArray[u8, 4]=fixed_new()
+	if sf_remember(image: b"", used: 0, edit saved: four.as_mut_slice())!=4: return false
+	var saved: FixedArray[u8, 16]=fixed_new()
+	for i in 0..<16: saved[i]=0
+	saved[0]=9
+	if sf_remember(image: b"x", used: 6, edit saved: saved.as_mut_slice())!=4294967295: return false
+	if sf_probe_key(keys: b"\x09\x00\x00\x00\x00\x00\x00\x00")!=18446744073709551615: return false
+	if sf_probe_key(keys: b"\x08\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00")!=1: return false
+	var row: FixedArray[u64, 55]=fixed_new()
+	for i in 0..<55: row[i]=0
+	return sf_subject_args(request: 0, r: row.as_slice().take(54))==4294967295

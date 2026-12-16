@@ -215,3 +215,56 @@ an existing one-based ID. It returns zero on failure. cs_occurrence_read
 takes a live nonzero ID. cs_occurrence_close returns the count after
 keeping or discarding rows appended after the mark. An interpolation
 must only append or update its own new rows until it closes.
+
+## Writing parser and lexer diagnostics
+
+Vendor **shared/diagnostics.lsrk** alongside **shared/document.lsrk**.
+Call cs_error_record before publishing a File. Supply the live lease,
+its entry and link arenas, the same six buffers, a CsAstSpan, a
+nonempty UTF-8 code and the UTF-8 message. The two strings must be
+valid UTF-8 from the grammar or lexer. The operation retains their
+bytes in the document. Reserve eight row words, eight cells, four
+range words, two range kinds and room for both strings.
+
+A successful call returns a type-145 row ID for cs_file_collect,
+cs_file_finish or cs_file_publish. Read it with cs_file_diagnostic
+after publication. On 0xffffffff the old prefixes stay published.
+A short buffer can grow and retry. As with cs_ast_extend, retire
+scratch storage after a failed arena append. The cursor chooses
+the retained error set, including the special treatment for
+retired spellings. The File interface orders that set stably.
+
+Run bash shared/diagnostics-check.sh to replay the storage checks
+and the 69 ordinary statement refusals from the Rust capture.
+
+## File or Partial on the parser session
+
+Vendor **shared/partial.lsrk**, **shared/document.lsrk** and
+**shared/session.lsrk**. The first module closes a raw or normalized
+session after its grammar has run. The parser chooses the retained
+error set, including lexical suppression and the refusal limit.
+Use shared/diagnostics.lsrk if the errors do not already have IDs.
+
+* Before File publication, use cs_hidden_add to store CsHiddenView.
+  The name, kind and optional component are text range IDs. The
+  first and last component lines form an inclusive interval. Use
+  0xffffffff for both when the scope is not restricted to lines.
+  cs_hidden_read returns these fields by hidden row ID. A bounded
+  component needs eight row words and six cells. Other declarations
+  use four row words and four cells.
+* Publish the retained File, or an error-only result when recovery
+  cannot keep a root. Call cs_parse_finish with the current session,
+  lease, entry and link arenas, ordered hidden IDs, final token
+  position and the counts of margins and edits. It consumes a
+  successful reply once. A zero generation refuses the operation
+  and leaves the session open. An accepted reply with errors is a
+  Partial. Lexical refusals withhold the File. Keep the edit stream.
+* CsParseReply is a K value containing generation, file, first_error,
+  errors, first_hidden and hidden, all u32. Error and hidden ranges
+  index the link arena of this lease. Use cs_partial_error and
+  cs_partial_hidden to retrieve their original IDs. The File can
+  still be read and edited on the same lease. Retire the reply with
+  that lease. The tree store does not allocate parser result type 146.
+
+Run bash shared/partial-check.sh for completion, recovery, short
+buffer and duplicate response probes.

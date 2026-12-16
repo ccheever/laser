@@ -1,0 +1,89 @@
+// One owner per file generation. Dense IDs are stable across growth.
+// The three reserved IDs are absent, failed inference and invalid use.
+pub record CtInferred:
+	generation: u32
+	status: u32
+	ty: u32
+	tag: u32
+	first: u32
+	count: u32
+	aux: u32
+
+pub fn ct_ty_create(edit types: Slice[u32], generation: u32) -> bool:
+	requires types.len>=3
+	if generation==4294967295: return false
+	types[0]=generation
+	types[1]=0
+	types[2]=0
+	return true
+
+fn ct_ty_state(generation, status: u32) -> CtInferred:
+	var ty: u32=4294967295
+	if status==1: ty=4294967294
+	if status==3: ty=4294967293
+	return CtInferred(generation:, status:, ty:, tag: 4294967295, first: 4294967295, count: 0, aux: 0)
+
+pub fn ct_ty_find(types: Slice[u32], generation, ty: u32) -> CtInferred:
+	requires types.len>=3
+	if types[0]!=generation or generation==4294967295 or types[1]>(types.len-3)/4: return ct_ty_state(generation:, status: 3)
+	if ty==4294967295: return ct_ty_state(generation:, status: 0)
+	if ty==4294967294: return ct_ty_state(generation:, status: 1)
+	if ty>=types[1]: return ct_ty_state(generation:, status: 3)
+	let at=3+ty*4
+	return CtInferred(generation:, status: 2, ty:, tag: types[at], first: types[at+1], count: types[at+2], aux: types[at+3])
+
+// Intern in declaration order. Entity and member names are IDs in the
+// owner's spelling table. Children must already belong to this store.
+// For actions first=all ones means wildcard and first=0 means known.
+pub fn ct_ty_intern(edit types, edit edges: Slice[u32], generation, tag, first, aux: u32, items: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	requires types.len>=3
+	let size=types[1]
+	let used=types[2]
+	if types[0]!=generation or generation==4294967295 or tag>12: return 4294967293
+	if size>(types.len-3)/4 or used>edges.len: return 4294967293
+	let vector=tag==0 or (tag==11 and first==0)
+	if not vector and items.len!=0: return 4294967293
+	if tag==11 and first!=0 and first!=4294967295: return 4294967293
+	if tag==1 and aux>1: return 4294967293
+	if tag!=1 and tag!=9 and aux!=0: return 4294967293
+	if tag==1 or tag==2 or tag==10:
+		if first==4294967295: return 4294967293
+	else if tag>=7 and tag<=9:
+		if first>=size: return 4294967293
+	else if tag!=11 and first!=0: return 4294967293
+	for j in 0..<items.len:
+		if items[j]==4294967295 or (tag==11 and items[j]>=size): return 4294967293
+	for i in 0..<size:
+		let at=3+i*4
+		if types[at]!=tag or types[at+2]!=items.len or types[at+3]!=aux: continue
+		let old=types[at+1]
+		if vector:
+			if old==4294967295: continue
+			if old>used or items.len>used-old: return 4294967293
+			var same=true
+			for j in 0..<items.len:
+				if edges[old+j]!=items[j]: same=false
+			if same: return i
+		else if old==first: return i
+	if size==(types.len-3)/4 or items.len>edges.len-used: return 4294967295
+	let pos=3+size*4
+	types[pos]=tag
+	types[pos+1]=first
+	if vector:
+		types[pos+1]=used
+		for j in 0..<items.len:
+			edges[used+j]=items[j]
+	types[pos+2]=items.len
+	types[pos+3]=aux
+	types[2]=used+items.len
+	types[1]=size+1
+	return size
+
+// The conversion is directional. It never authorizes an assignment.
+pub fn ct_ty_coercion(have, want: CtInferred) -> u32:
+	if have.generation!=want.generation or have.status>2 or want.status>2: return 3
+	if have.status==1 or want.status==1: return 2
+	if have.status==0 or want.status==0: return 4
+	if have.tag==1 and want.tag==1 and have.first==want.first and have.aux==1 and want.aux==0: return 1
+	return 0

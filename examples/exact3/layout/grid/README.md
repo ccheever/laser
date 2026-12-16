@@ -94,7 +94,8 @@ tree. The names unit uses the same UTF-8 and integer functions in both.
 The root check exercises both arena and bounded Wasm storage for
 tracks and sizing. Only the tracks harness still expects the older
 compiler failure. The runner adapts its disposable copy. The sizing
-harness runs unchanged. See [the lead notes](LEAD-NOTES.md)
+runner carries the private free-space helper with its one-case
+mutation test in scratch. All K sources stay byte-identical. See [the lead notes](LEAD-NOTES.md)
 and the group results under `group_evidence` in [evidence.json](evidence.json).
 For the two section timings, run `./tracks/check.sh bench` and
 `./sizing/check.sh bench` in a disposable copy with `RUST_TREE` and
@@ -145,7 +146,7 @@ seven lines of C. No scaffolding counts as ported code.
 
 | Directory | Rust harness | Python | K harness | JS | Rust adapters |
 |---|---|---|---|---|---|
-| oracle | 1138 | 2343 | 220 | 41 | 347 |
+| oracle | 1138 | 2369 | 220 | 41 | 347 |
 | geometry/oracle | 1911 | 582 | 783 | 71 | 1295 |
 | tracks/oracle | 1330 | 679 | 543 | 15 | 455 |
 | place/oracle | 2066 | 801 | 394 | 59 | 472 |

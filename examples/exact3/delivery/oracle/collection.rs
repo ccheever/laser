@@ -3,6 +3,12 @@ use super::common::*;
 use super::literal;
 
 pub fn replay(){
+    for values in [&[1u8,2,3][..], &[3,1,2], &[0,2,1,4,3], &[4,3,1,1,2,4,5,0]] {
+        let packed:Vec<[u8;32]>=values.iter().map(|&v| {let mut d=[0;32]; d[31]=v; d}).collect();
+        let sorted:std::collections::BTreeSet<_>=packed.iter().copied().collect();
+        let expected:Vec<_>=sorted.into_iter().flatten().collect();
+        println!("del_expect_heap(input: {},ordered: {})",literal(&packed.concat()),literal(&expected));
+    }
     for last in ['0','9',':','A','a','f','g','/','`'] {
         let s=format!("{}{}", "0123456789abcdef".repeat(4).get(..63).unwrap(), last);
         println!("del_digest_name({})=={}",literal(s.as_bytes()),digest_name(&s));

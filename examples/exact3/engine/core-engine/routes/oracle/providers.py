@@ -24,7 +24,7 @@ def verify():
             original=P('../../core-route')/file.relative_to('vendor/core-route')
             if original.exists(): assert original.read_bytes()==file.read_bytes(),file
             continue
-        folder={'engine':P('../engine'),'base':latest,'route':P('../../../route'),'state':P('../state'),'windows':P('../windows')}[owner]
+        folder={'location':P('../../../location'),'engine':P('../engine'),'base':latest,'route':P('../../../route'),'state':P('../state'),'windows':P('../windows')}[owner]
         original=folder/(file.relative_to('vendor/route') if owner=='route' else file.name)
         if original.exists() or owner in ('base','route'):
             assert file.read_bytes()==original.read_bytes(),file
@@ -36,9 +36,15 @@ def route():
     names='geometry values codec vendor/location/store vendor/location/url location table index chain router project runner api'
     return scalar.replace('@export_abi','').replace('pub fn ','fn ').expandtabs(2)+'\n'.join(P('vendor/route',n+'.lsrk').read_text() for n in names.split())+'\n'+P('packet.lsrk').read_text().expandtabs(2)
 
+def spelling():
+    return take('vendor/location/study.lsrk','loc_reason','loc_reason_id','loc_display')+P('spelling.lsrk').read_text().expandtabs(2)
+
+def bundle():
+    return route()+'\n'+spelling()
+
 def compile_route(run,laser,work,abi):
     path=work/'route.lsrk'
-    path.write_text(route())
+    path.write_text(bundle())
     run(laser,'build',path,'--lean','--release','--target=native64','--symbol-prefix','ce_route_provider_','--emit-abi',abi,'--static-lib',abi/'libprovider.a')
     run(laser,'build',path,'--lean','--release','--target=wasm32','-o',work/'provider.wasm')
 

@@ -9,6 +9,10 @@ covers the ten files in lead/. Other writers keep one coverage.csv in
 each group directory. See [REPORT.md](REPORT.md) for aggregate counts.
 Only implemented rows backed by evidence count. Keep shipping Rust.
 
+See [EXPORTS.md](EXPORTS.md) for the files to vendor and the stable
+interfaces for lower and CLI. [NEEDS.md](NEEDS.md) tracks the inputs
+that the driver still needs from other crates.
+
 ## Public API contract
 
 Each row gives the K name reserved for the Rust item and the owner of
@@ -181,8 +185,8 @@ prefix and releases its loans. Discard the output on a trap.
 
 ### Frames
 
-Stage lead/frame.lsrk and lead/frames.lsrk beside the same schema and
-text provider. K decides storage size, row layout, lookup and insertion.
+Stage lead/frame.lsrk and lead/frames.lsrk beside shared/type_rows.lsrk,
+the same schema and text provider. K decides storage size, row layout, lookup and insertion.
 The branch lends a private u32 buffer of ct_frame_space(count) words.
 Zero means too large. Preserve the old words and supply enough room
 for count + 1 before pushing. The first five words are the CtFrame
@@ -214,6 +218,17 @@ frame whose type words point into concatenated field frames. It returns
 a u64 with position high and type ID low, using the same two sentinels
 at 64 bits. Both operations borrow their inputs.
 
+For typed byte frames, the fourth binding word is the offset of a
+little-endian length followed by one encoded [type](shared/type_rows.lsrk).
+`ct_frame_retype` edits that offset. `ct_frame_binding` accepts a
+position and two separate output loans. The four metadata words give
+the name's byte offset and length followed by reference kind and
+slot. A successful result counts initialized type words. All ones
+indicates an invalid binding and all ones minus one asks for more
+room. Release both views before changing the frame. The adapter
+invalidates a borrowed Rust projection on every successful append
+or edit. A cloned branch shares no writable projection.
+
 ### Diagnostics and surface arguments
 
 ct_sink_push takes an editable u32 loan beginning with a row count,
@@ -221,8 +236,11 @@ a UTF-8 pool and a ten-word candidate. Each row contains ID offset
 and length, message offset and length, a CtSpan and the payload ID.
 K controls admission, duplicate suppression, order and the count.
 ct_sink_keep and ct_sink_keep_unit also accept successful results.
-The driver retains payloads. In the overlay it packs current errors
-before each operation because other passes mutate the list directly.
+The K store keeps the accepted prefix across calls. A split returns
+the removed suffix before the next edit. The holder publishes a
+read-only Rust view on demand and discards it after edits. Hole
+sites use the ordered directory in [the sink API](EXPORTS.md#diagnostic-sink).
+A lookup for a fallback runs before its payload is created.
 
 Surface words start with row count and used bytes, initially zero.
 Each eight-word row contains instance, the four span coordinates,
@@ -394,9 +412,9 @@ and the shadow Cargo workspace stay separate from the Rust reference.
 
 | Scaffolding excluded from coverage | Lines |
 |---|---:|
-| Rust harvesters | 2183 |
-| Rust adapter including 37 lines for constant extraction | 1598 |
-| Rust benchmarks and allocator meter | 794 |
-| Python runners | 1756 |
-| K replay helpers and private state tests | 882 |
+| Rust harvesters | 2293 |
+| Rust adapter including 37 lines for constant extraction | 1863 |
+| Rust benchmarks and allocator meter | 796 |
+| Python runners | 1909 |
+| K replay helpers and private state tests | 1003 |
 | Shell entry and Node Wasm runners | 23 + 158 |
