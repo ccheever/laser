@@ -125,3 +125,36 @@ pub fn t262_judge(phase: u32, expect: Slice[u8], raw,async_run: bool, end,actual
 		return t262_fail(t262_put(edit dst:,pos: n,s: b", completed"))
 	if async_run: return t262_async(s: log,edit dst:)
 	return 0
+
+@export_abi
+pub fn t262_harness(index,includes: u32,raw,async_run: bool) -> u32:
+	if raw: return 0
+	if index==0: return 1
+	if index==1: return 2
+	var base: u32=2
+	if async_run:
+		if index==2: return 3
+		base=3
+	if index-base>=includes: return 0
+	return 4+(index-base)
+
+@export_abi
+pub fn t262_program(kind: u32,raw,async_run: bool,prelude,source: Slice[u8],edit dst: Slice[u8]) -> u64:
+	var n: u32=0
+	if not raw:
+		if kind==2: n=t262_put(edit dst:,pos:0,s:b"\x22use strict\x22;\x0a")
+		n=t262_put(edit dst:,pos:n,s:prelude)
+		if async_run: n=t262_put(edit dst:,pos:n,s:b"globalThis.$DONE = $DONE;\x0a")
+		n=t262_put(edit dst:,pos:n,s:b"print('Test262:HarnessLoaded');\x0a")
+	let total=t262_put(edit dst:,pos:n,s:source)
+	return (as_u64(n)<<32)|as_u64(total)
+
+@export_abi
+pub fn t262_attribution(kind: u32,raw: bool,at: u64,ends: Slice[u64]) -> u32:
+	var p=at
+	if kind==2 and not raw:
+		p=0
+		if at>14: p=at-14
+	for i in 0..<ends.len:
+		if p<ends[i]: return i
+	return ends.len

@@ -22,7 +22,7 @@ def replay(code):
     focus=env.get('T262_FOCUS','')
     cases=Path('oracle/engine.txt').read_text()+Path('oracle/vectors.txt').read_text()+Path('oracle/private.txt').read_text()
     if focus:
-        expr={'run':'judge|mask|verdict','meta':'meta|refuse','suite':'line|resolve|hash|sample','totals':'report','cli':'wire','ibex3':'engine','vm_api':'limits'}.get(focus,'.*')
+        expr={'lib':'realm','run':'judge|mask|verdict','meta':'meta|refuse','suite':'line|resolve|hash|sample','totals':'report','main':'wire','cli':'wire','ibex3':'engine','vm_api':'limits'}.get(focus,'.*')
         cases=''.join(t for t in re.split('(?=pub fn test_)',cases) if re.match('pub fn test_('+expr+')',t))
     code+=cases
     lines = Path('oracle/paths.tsv').read_text().splitlines()

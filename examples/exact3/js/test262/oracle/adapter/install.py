@@ -110,3 +110,11 @@ pub(crate) fn defaults(runner:bool,images:bool)->Limits {
             1=>LimitKind::Heap,2=>LimitKind::Fuel,_=>return None
         };''')
     replace('ibex3','let queued = vm.roots.microtasks.len() > before;', '    if queued', '''let queued=!crate::ffi::t262_pending(before as u64,vm.roots.microtasks.len() as u64).unwrap();''')
+    replace('run','    let mut prelude = String::new();','    Ok(Made {',adapter('execute'))
+    replace('run','    let mut host = Refusing;', '/// With this variable',adapter('realm'))
+    replace('run','    let judged_before_run =', '    let source_type =', '''    let phase=meta.negative.as_ref().map_or(0,|n|n.phase as u32+1);
+    if !crate::ffi::t262_scan(phase,names.is_empty()).unwrap(){return None;}''')
+    replace('run','path.starts_with(**p)',')\n    {','crate::ffi::t262_prefix(path.as_bytes(),p.as_bytes()).unwrap()')
+    replace('cli','pub fn main_for', '        1 => suite::root()',adapter('main'))
+    for name,es in [('test262-ibex3','false'),('test262-ibex3-es2024','true')]:
+        (src/'bin'/(name+'.rs')).write_text(f'fn main() {{ exact_js_test262::cli::launch({es}) }}\n')

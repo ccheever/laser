@@ -96,3 +96,13 @@ values, promise probes and exception introspection. These are partial rows.
 The existing Exact3 js/ibex carrier does not implement Oxc or ibex-vm.
 This runner passes Shape and Value through the trait and borrows the
 returned log. It makes no independent K claim on either dependency.
+
+## Engine requests and CLI entry
+
+The K program builder decides which harness file comes next, which
+directive and marker to emit, and where the test starts. The realm
+state machine requests the run, optional image round trips, task, log
+and failure handling in order. The generated bindings pass slices and
+scalar tags, so shared record imports do not improve this boundary.
+K decides the engine and command. Two Rust main functions forward to
+the same adapter. These tests retain the full Rust engine.

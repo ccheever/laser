@@ -119,3 +119,54 @@ pub fn test_report_counters() -> bool:
 	if t262_tokens(s:b"# ignore",edit spans:spans.as_mut_slice())!=0: return false
 	if t262_tokens(s:b" a b  c ",edit spans:spans.as_mut_slice())!=6: return false
 	return spans[0]==1 and spans[5]==7
+
+pub fn test_engine_message() -> bool:
+	var d: FixedArray[u8,32]=fixed_new()
+	let n=t262_one_line(s:b"\x0a\x09one  two   ",edit dst:d.as_mut_slice())
+	return n==7 and d.as_slice().eq_at(0,b"one two")
+
+pub fn test_realm_requests() -> bool:
+	if t262_realm(step:0,retired:false,images:true,trapped:false,completed:true,failed:false)!=1: return false
+	if t262_realm(step:1,retired:true,images:true,trapped:false,completed:true,failed:false)!=0: return false
+	if t262_realm(step:1,retired:false,images:true,trapped:true,completed:false,failed:false)!=0: return false
+	if t262_realm(step:1,retired:false,images:true,trapped:false,completed:true,failed:false)!=2: return false
+	if t262_realm(step:1,retired:false,images:false,trapped:false,completed:true,failed:false)!=3: return false
+	if t262_realm(step:2,retired:false,images:true,trapped:false,completed:true,failed:false)!=3: return false
+	if t262_realm(step:3,retired:false,images:true,trapped:false,completed:true,failed:false)!=4: return false
+	if t262_realm(step:3,retired:true,images:true,trapped:false,completed:true,failed:true)!=6: return false
+	if t262_realm(step:3,retired:false,images:false,trapped:false,completed:true,failed:true)!=5: return false
+	if t262_realm(step:4,retired:false,images:true,trapped:false,completed:true,failed:true)!=5: return false
+	if t262_realm(step:5,retired:false,images:true,trapped:false,completed:false,failed:true)!=0: return false
+	return t262_realm(step:5,retired:false,images:false,trapped:false,completed:true,failed:true)==6
+
+pub fn test_realm_scan() -> bool:
+	if t262_kind(modu:true,strict:false)!=4 or t262_kind(modu:false,strict:true)!=2 or t262_kind(modu:false,strict:false)!=1: return false
+	if t262_scan(phase:0,empty:true) or t262_scan(phase:1,empty:false) or t262_scan(phase:2,empty:false): return false
+	if not t262_scan(phase:0,empty:false) or not t262_scan(phase:3,empty:false): return false
+	return t262_prefix(path:b"test/intl402/a",prefix:b"test/intl402/") and not t262_prefix(path:b"test",prefix:b"test/")
+
+pub fn test_mask_harness() -> bool:
+	if t262_harness(index:0,includes:1,raw:true,async_run:true)!=0: return false
+	if t262_harness(index:0,includes:0,raw:false,async_run:false)!=1: return false
+	if t262_harness(index:1,includes:0,raw:false,async_run:false)!=2: return false
+	if t262_harness(index:2,includes:1,raw:false,async_run:true)!=3: return false
+	if t262_harness(index:2,includes:1,raw:false,async_run:false)!=4: return false
+	if t262_harness(index:3,includes:1,raw:false,async_run:false)!=0: return false
+	var ends: FixedArray[u64,2]=fixed_new()
+	ends[0]=5
+	ends[1]=10
+	if t262_attribution(kind:2,raw:false,at:18,ends:ends.as_slice())!=0: return false
+	if t262_attribution(kind:2,raw:false,at:19,ends:ends.as_slice())!=1: return false
+	return t262_attribution(kind:2,raw:false,at:24,ends:ends.as_slice())==2
+
+pub fn test_limits_short_seed() -> bool:
+	var seed: FixedArray[u8,32]=fixed_new()
+	var lang: FixedArray[u8,2]=fixed_new()
+	var tz: FixedArray[u8,3]=fixed_new()
+	if t262_session(edit seed:seed.as_mut_slice().take_mut(31),edit locale:lang.as_mut_slice(),edit zone:tz.as_mut_slice()): return false
+	if t262_session(edit seed:seed.as_mut_slice(),edit locale:lang.as_mut_slice().take_mut(1),edit zone:tz.as_mut_slice()): return false
+	return not t262_session(edit seed:seed.as_mut_slice(),edit locale:lang.as_mut_slice(),edit zone:tz.as_mut_slice().take_mut(2))
+
+pub fn test_wire_entry() -> bool:
+	if t262_ibex3_main(first:b"sample",second:b"--jobs",present:true)!=5: return false
+	return t262_es2024_main(first:b"worker",second:b"root",present:true)==259
