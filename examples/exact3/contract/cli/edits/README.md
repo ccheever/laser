@@ -45,3 +45,60 @@ Run `./check.sh` with the environment in [PORTING.md](../../../PORTING.md).
 The benchmark workload is clamping byte spans on the same source snapshots.
 Compare alternating optimized runs with matching result checksums and retain
 raw times and peak process memory. These samples establish a baseline only.
+
+## Implemented boundary
+
+The six source rows have runnable K. The two partial rows retain these
+provider dependencies.
+
+* In edits.rs K owns span clamping, revision hashing, replacement planning
+  and application, the two-pass counter, severity counts and spelling.
+  cli_edits_calls, cli_edits_renames, cli_slate_legacy_fix and
+  cli_edits_suggest write the replacement and title with the original
+  byte range. K writes the JSON for fixes, typed holes and the report
+  envelope. Rust still constructs the report, transports the serialized
+  diagnostics, converts K output into serde_json::Value, handles
+  missing-use and sibling discovery, selects retired syntax edits and
+  owns the driver, filesystem and policy calls. The table's check_path
+  family and diagnostic writer describe the pending interface.
+* In migrate_styles.rs K decides the parse gate, classifies attributes,
+  orders declarations, computes comment-safe removals and original
+  source locations, quotes CSS strings and drives session retries. Rust
+  owns parse trees, expression and node traversal, scope construction,
+  conversion of numbers, final splicing, reparsing and the compiler
+  providers. Rust calls the K CSS resolver, including for declaration
+  dependencies. The tokenizer implements the distinctions this resolver
+  observes. It returns an end offset only for valid tokens.
+* The complete command and formatter rows own dispatch and completion
+  decisions. Operations such as reading files, formatting syntax and
+  checking a source still need their providers. The Slate scanner uses
+  the syntax port. Every K attempt borrows disjoint scratch. A short
+  result discards all writes and repeats with more backing. A single
+  loan cannot exceed the u32 address space.
+
+## Build and checks
+
+Stage the frozen CLI declarations, the vendored base snapshot, raw lexer,
+position scanner, method predicate and lower tag vocabulary as specified
+by oracle/scan.py. The driver in oracle/check.py supplies the module
+order, compiler checks, native archive and Wasm exports. No Rust tables
+are generated during a K build. The harness and adapter use the lead's
+group runner, scratch-tree installer and compiler wrapper.
+
+Run `./check.sh` to compare Rust answers with the registered vectors,
+verify with Lean, run all three native modes and Wasm, execute seeded
+native comparisons and audit implementation mutations. The default
+continues with both stock and adapted suites. `./check.sh --group` limits
+a development iteration to the differential checks. `./check.sh bench`
+prints the paired span samples. The benchmark leaves evidence intact.
+
+The integration comparison rejects additional named failures and missing
+assigned cases. Every Cargo exit and failed test name is recorded. A
+successful comparison with a failing stock suite leaves rung 3 false.
+The integrity gate checks installed source hashes and builds one negative
+probe per replaced entry. That gate detects changed bridge text. It
+does not establish that an individual integration case reached a bridge.
+
+There are 1,577 lines of differential scaffolding in oracle/*.py, *.rs
+and *.in, and 871 adapter lines in oracle/adapter/*.py and *.rs. These
+counts exclude data, generated bindings and shared lead utilities.

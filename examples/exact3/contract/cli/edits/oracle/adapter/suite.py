@@ -44,6 +44,19 @@ def install(modules):
             start=text.index(a)
             text=text[:start]+text[text.index(b,start):]
         p.write_text(text)
+    if 'wire' in modules:
+        replace('edits.rs','impl DiagnosticFix {','/// One diagnostic','wire.rs')
+        replace('edits.rs','pub fn hole_info_json','/// Multi-file check report','hole.rs')
+        replace('edits.rs','    /// Serialize to JSON for `contract check','/// Compute `"sha256', 'report.rs')
+    if 'suggest' in modules:
+        p=src/'edits.rs'
+        text=p.read_text()
+        for a,b in [('    if error.id == "lower-level-without-heading"', '    // 8b. '),
+                    ('fn ident_at(', '/// When a symbol is unresolved')]:
+            start=text.index(a)
+            text=text[:start]+text[text.index(b,start):]
+        p.write_text(text)
+        replace('edits.rs','    // 9. ','/// Compute a `MachineApplicable` fix', 'suggest.rs')
     if 'machine' in modules:
         replace('edits.rs','pub fn apply_machine_fixes','/// Apply disjoint','machine.rs')
         replace('edits.rs','pub fn check_and_fix_path','/// Helper used','recheck.rs')
@@ -56,7 +69,7 @@ def install(modules):
         p=src/'edits.rs'
         p.write_text(p.read_text().replace('use sha2::{Digest, Sha256};',''))
         replace('edits.rs','pub fn sha256_revision','/// Convert a 1-based','sha.rs')
-        replace('edits.rs','    pub fn error_count','    /// Serialize to JSON','count.rs')
+        replace('edits.rs','    pub fn error_count','    pub fn to_json_value','count.rs')
         replace('edits.rs','    pub fn as_str','\n}\n','label.rs')
         replace('edits.rs','pub(crate) fn apply_replacements','/// Run','replacements.rs')
     shutil.copyfile(adapter/'slate_legacy.rs',src/'edits/slate_legacy.rs')

@@ -79,10 +79,12 @@ def main():
     assert evidence['rustc_version'].split()[1]==re.search(r'channel = "([^"]+)"',(rust/'rust-toolchain.toml').read_text())[1]
     assert evidence['compiler_pin'] in run(1,'pin',[laser,'--version'])
     run(2,'cargo',['cargo','build','--offline','--locked','--release','-p','contract','--lib','--bin','contract','--message-format=json'],cwd=rust)
-    import replay,command,fixes,machine
+    import replay,command,fixes,machine,wire
     modules={'span':spans,'formatting':lambda:replay.formatting(answers,lit),'migrate':lambda:command.tests(answers,lit),'slate':lambda:legacy.tests(answers,lit),'replacements':lambda:batch.tests(answers,lit)}
     modules.update(css_tokens=lambda:style.tokens(answers,lit),css=lambda:style.css(answers,lit),styles=lambda:migration.tests(answers,lit),order=lambda:migration.order(answers,lit))
     modules.update(calls=lambda:fixes.tests(answers,lit,"calls"),renames=lambda:fixes.tests(answers,lit,"renames"))
+    modules["suggest"]=lambda:fixes.tests(answers,lit,"suggest")
+    modules["wire"]=lambda:wire.tests(answers,lit)
     modules["location"]=lambda:location.tests(answers,lit)
     modules["machine"]=lambda:machine.tests(answers,lit)
     if sys.argv[1:]==['bench']: modules={'span':spans}

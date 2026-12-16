@@ -23,4 +23,8 @@ def install(src,replace,modules,adapter):
     if 'order' in modules:
         text=text[:text.index("fn define<'a>")]+(adapter/'order.rs').read_text()
         text=text.replace('use std::collections::{BTreeMap, BTreeSet};','')
+    if 'wire' in modules:
+        quote='serde_json::to_string(&value.text).expect("string is JSON")'
+        assert text.count(quote)==1
+        text=text.replace(quote,'quote_style(&value.text)')+'\n'+(adapter/'quote.rs').read_text()
     (src/file).write_text(text)

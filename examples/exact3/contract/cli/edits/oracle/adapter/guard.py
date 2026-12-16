@@ -10,12 +10,15 @@ from group_runner import evidence,work,rust,run
 from adapter.suite import adapter,src
 
 def functions(text):
-    # Start and end at the same indentation. These modules have no
-    # duplicate fn names among the bodies replaced by this group.
+    # Methods start and end at the same indentation. Qualify JSON
+    # methods by their enclosing type to disambiguate the three writers.
     pattern=r'^( *)(?:pub(?:\([^)]*\))? )?fn (\w+)(?:<[^>]+>)?\('
     for match in re.finditer(pattern,text,re.M):
         end=text.index('\n'+match[1]+'}',match.end())+len(match[1])+2
-        yield match[2],text[match.start():end]
+        name=match[2]
+        if name=='to_json_value':
+            name=text[:match.start()].rsplit('impl ',1)[1].split()[0]+'_'+name
+        yield name,text[match.start():end]
 
 def entries():
     for relative in ('formatting.rs','migrate.rs','migrate_styles.rs','migrate_styles/css.rs',
@@ -26,7 +29,7 @@ def entries():
         for name,body in functions(current):
             if name in ('attr_flags','replacement'): continue # internal glue
             if name not in old or body==old[name]: continue
-            if 'cli_k::' in body or name in ('slate_legacy_fix','record_copy_replacement','node','inline'):
+            if 'cli_k::' in body or name in ('slate_legacy_fix','record_copy_replacement','node','inline','expression'):
                 yield relative,name,body,old[name]
 
 def hashes():

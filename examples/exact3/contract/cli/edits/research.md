@@ -128,3 +128,33 @@ The revised scanner and the additional vectors cover these inputs.
 The generator also compares spans, hashes, raw migration scans, Slate
 record copies and diagnostic fixes directly through the native ABI.
 Invalid single-byte UTF-8 inputs have separate refusal checks.
+
+## Source locations, suggestions and JSON
+
+The scanner emits a five-word record for each token. K compares kind
+and spelling and uses an ordinal only for repeated custom declarations
+with equal counts. Ambiguous matches retain the converted coordinates
+in the message and point at the start of the file. The harness calls
+the original Rust helper, including for zero-width and maximum-column
+spans. An initial mutation of the token-kind check survived until a
+byte order mark at different offsets distinguished the two token kinds.
+
+The suggestions stay separate from automatic edits. K owns the position
+and indentation of missing match arms, capability and heading insertion,
+clamp expressions, out/derive and the single-candidate projection of
+contract_types::HoleInfo::from_message. The structured candidate takes
+precedence. The typed-hole projection is local because the type provider
+has no corresponding K call in the integrated tree. The first suggestion
+audit timed out at 180 s when it advanced past a final whitespace scalar.
+The scanner now guards both the end of the expression and the source.
+An intermediate compile of the widened match-arm cursor rejected an
+assignment to immutable p. Each cursor now advances as u64.
+
+K emits compact JSON in the pinned field order using base_quote and
+base_digits. Test both exact-fit and short outputs, malformed offsets,
+large replacement coordinates and controls. A bridge allocates the
+Rust serde_json::Value from those bytes for the surrounding API. The
+error object's own JSON is still produced by Rust. The first wire
+audit missed a changed unsigned width and early-error handling. An
+additional maximum-usize edit and short malformed file cover those
+paths. The oracle rejects an unregistered change to the Rust output.
