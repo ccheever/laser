@@ -54,7 +54,7 @@ checks exact and short loans separately. With an empty detail, the
 implementation uses only the first three job words, so a seven-word
 loan exposes the weakened guard without an unrelated bounds trap.
 
-The [repeat](oracle/category-mutations.tsv) at bfac112872 on compiler
+The repeat at bfac112872 on compiler
 3214567e49a7c269f30b969994aa3e2fde1541a2 rejected 39 of 40 with no
 timeouts. The command exited 1 because line 110 survived. Changing
 `seen<6` to `seen<=6` can retain a seventh non-space byte in the
@@ -67,12 +67,16 @@ end of the pass makes the same reset. Thus the interim accumulator
 may differ, while the returned category is identical for every
 chunking. The survivor is excluded from the refusal count.
 
-Run the following from the crate root to reproduce the sample.
+The [current sample](oracle/category-mutations.tsv) repeated those
+40 edits with the fast stage. Wasm caught 39. The three other arms
+ran on the remaining edit and also accepted it. The [manifest](oracle/category-mutations.json)
+records the command, both pins, the inputs and the result hash.
+Run the following from the crate root to reproduce it.
 
 ```bash
 export TMPDIR="$CARGO_TARGET_DIR/dt/tmp"
 mkdir -p "$TMPDIR"
-kmutate validation/verdict.lsrk --root . --run './validation/check.sh mutate' --max 40 --timeout 90 --out "$TMPDIR/category-mutations.tsv"
+DT_REFRESH_SWEEPS=1 python3 -B oracle/category_sample.py
 ```
 
 The previous [sample](oracle/verdict-mutations.tsv) concerns the

@@ -369,7 +369,7 @@ insufficient length, exact fit, a full buffer with no further arguments
 and a full buffer with an outstanding argument.
 
 The same sample then rejected 40 of 40 changes. This sample is separate
-from the 28 fixed generator faults checked on every full run.
+from the 28 fixed generator faults verified on every full run.
 
 ### Checking adapter results
 
@@ -394,9 +394,9 @@ and substitutes the original Rust answer. Independent copies of
 the RNG, mirror and census preserve the stock state. The original
 answer masks the altered K result. The harness detects a substitution
 because it requires the altered result to cause a mismatch. The validation
-group also tests replacement at each of its five entries. The other
-groups test response use without generating an independent replacement
-body for every entry.
+group also tests replacement at each of its five entries. See the
+later sections for the other groups and the distinction between
+direct Rust calls and results observed through their callers.
 
 ### Limits and suite results
 
@@ -450,3 +450,31 @@ and cursor. For property frames it rebuilds steps from the original
 lines. These controls live only in the probe, outside the installed
 adapter. The verification input drawer uses the same fixed fixture
 as the two callers in its probe.
+
+For the other 57 entries see the [generator](generate/research.md)
+and [comparison](compare/research.md) controls. They check the effect
+of each changed reply at the Rust operation that consumes it. Internal
+loan counts and offsets need not exist in Rust. For those helpers the
+control uses the corresponding Rust expressions or restores the enclosing
+operation's answer. The evidence counts selected entries. It does not
+count 113 independent implementations of the underlying ABI in Rust.
+
+### Repeating the mutation checks
+
+The [runner](oracle/sweeps.py) stores a [receipt](oracle/seeded)
+for each fixed replay. It checks the SHA-256 hashes of the actual
+assembled test and every transitive K import, the scripts and the
+Rust vectors. The record includes both pins, every replacement and
+the first failing Wasm test with its status and result. The ordinary
+unmodified replay must still pass all four builds before any reuse.
+A changed input runs the faults again. A build error, signal or
+unrecognized Node error cannot provide a rejection witness.
+
+Use `DT_REFRESH_SWEEPS=1 ./check.sh k` to replace all the records at
+freeze. The validation sample runs a separate fast stage and compares
+its survivor list to the explanations in mutation-survivors.tsv.
+The ordinary root check also regenerates the Rust answers. Earlier
+exploratory sweeps remain tied to their original source revisions.
+To check that changed inputs and corrupt results invalidate reuse, run
+`TMPDIR="$CARGO_TARGET_DIR/dt/tmp" python3 -B oracle/test_sweeps.py`
+after creating that scratch directory.
