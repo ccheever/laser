@@ -39,6 +39,35 @@ lib.lsrk	153	1	!=	==	refused	if tags.len!=5 or (positional and size!=5): return 
 lib.lsrk	153	1	!=	==	refused	if tags.len!=5 or (positional and size!=5): return false
 lib.lsrk	154	1	!=	==	refused	if tags[0]!=2 or tags[1]!=2 or tags[2]!=3: return false
 lib.lsrk	155	1	!=	==	refused	return tags[3]<=2 and tags[4]!=0
+messages.lsrk	5	1	==	!=	refused	if code==2:
+messages.lsrk	5	1	code==2	false	refused	if code==2:
+messages.lsrk	5	1	code==2	true	refused	if code==2:
+messages.lsrk	5	3	2	1	refused	if code==2:
+messages.lsrk	5	3	2	3	refused	if code==2:
+messages.lsrk	7	1	code==3	false	refused	if code==3:
+messages.lsrk	7	1	code==3	true	refused	if code==3:
+messages.lsrk	7	1	==	!=	refused	if code==3:
+messages.lsrk	7	3	3	2	refused	if code==3:
+messages.lsrk	7	3	3	4	refused	if code==3:
+messages.lsrk	8	3	0	1	refused	var p=nt_append(edit dst:, p: 0, value: b"unknown channel ")
+messages.lsrk	11	1	code==4	false	refused	if code==4:
+messages.lsrk	11	1	code==4	true	refused	if code==4:
+messages.lsrk	11	1	==	!=	refused	if code==4:
+messages.lsrk	11	3	4	5	refused	if code==4:
+messages.lsrk	11	3	4	3	refused	if code==4:
+messages.lsrk	13	1	==	!=	refused	if code==5:
+messages.lsrk	13	1	code==5	true	refused	if code==5:
+messages.lsrk	13	1	code==5	false	refused	if code==5:
+messages.lsrk	13	3	5	4	refused	if code==5:
+messages.lsrk	13	3	5	6	refused	if code==5:
+messages.lsrk	15	1	code==8	false	refused	if code==8:
+messages.lsrk	15	1	code==8	true	refused	if code==8:
+messages.lsrk	15	1	==	!=	refused	if code==8:
+messages.lsrk	15	3	8	7	refused	if code==8:
+messages.lsrk	15	3	8	9	refused	if code==8:
+messages.lsrk	17	2	-	+	refused	return -2
+messages.lsrk	17	3	2	1	refused	return -2
+messages.lsrk	17	3	2	3	refused	return -2
 native.lsrk	24	1	j<n and b[j]==91	false	refused	while j<n and b[j]==91: j=j+1
 native.lsrk	26	1	j<n and b[n-1]==93	false	refused	while j<n and b[n-1]==93: n=n-1
 native.lsrk	32	1	host and list.len==0	false	refused	if host and list.len==0: return true
