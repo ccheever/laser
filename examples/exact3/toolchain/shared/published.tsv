@@ -5,3 +5,6 @@ app_exchange::committed	committed
 publish::host_dispatch	host
 Objects	objects
 signer::keypair	keypair
+TrustBridgeArgs	pending
+publish::Pending	pending
+StagedAt	staged_at

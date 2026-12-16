@@ -477,3 +477,21 @@ identity and ticket. It returns 0 for an unrelated reply, 1 for a
 failed operation or wrong length, and 2 for a completed 64-byte loan.
 `xtc_pair_release` hands the slot back once when idle. Retire the
 generation before reuse. No private key bytes cross this interface.
+
+## shared/pending/xtc_pending.lsrk
+
+Use `xtc_trust_bridge_args_make` for three retained path slots.
+`xtc_bridge_path` maps 1 through 3 to root, targets and timestamp.
+`xtc_pending_make` keeps a path, stage, full byte count and the
+inspection result. Use 0 for absence, 1 for other bytes and 2 for
+another object. `xtc_pending_installed` consumes the matching stage
+on either outcome. Only success returns a notice. A stale completion
+returns 255 without consuming anything.
+
+## shared/staged_at/xtc_staged_at.lsrk
+
+`xtc_staged_at_make` pairs a borrowed directory with a retained temporary
+name. Pass active 1 after successful creation. `xtc_staged_at_take`
+disarms once and yields the name slot. On drop, unlink only a nonzero
+result. During install, transfer the name before calling the linker.
+An install failure leaves cleanup with that operation.

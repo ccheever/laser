@@ -877,3 +877,15 @@ Signing, catalog and publish can import XtcKeyPair from shared/keypair.
 Keep the service slot while building each signed envelope and the trust
 ledger. The service still owes PKCS#8 parsing and signing as described
 in NEEDS.md. The probe covers request ownership only.
+
+## Publish trust bridge path loans and immutable replacement notices
+
+Publish can import XtcTrustBridgeArgs and XtcPending from shared/pending.
+Keep each pending row under its Objects slot. Skip the row entirely
+for byte-identical input. Keep all three bridge paths through prepare.
+
+## Publish single transfer of the immutable root stage
+
+Origin can import XtcStagedAt from shared/staged_at for the immutable
+root stage in trust_publish_origin.rs. Keep the directory through unlink
+or transfer. An exposed root must survive later errors.
