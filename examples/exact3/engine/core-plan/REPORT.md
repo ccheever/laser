@@ -2920,3 +2920,11 @@ program_step.lsrk:151. Native three-arm passed 1,429/1,429 in
 85,062 ms. Wasm32 replay passed 1,429/1,429 after a 57,109 ms
 build with LEAN 11,918/16,470. Adapter metadata passed with 15 warnings.
 The preceding initializer overlay passed the unchanged allocation test.
+
+### Design scan mutation sweep
+
+The first independent run rejected 199/227, with 28 survivors and zero
+timeouts. Added cursor reuse, invalid phase, site and binding boundaries
+and maximum count tests. The rerun rejected 223/227, with no timeouts.
+One equivalent advance and three masks hidden by literal precedence
+are documented in session/mutation-survivors.tsv.
