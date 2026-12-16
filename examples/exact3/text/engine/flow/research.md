@@ -1,0 +1,27 @@
+# Flow port study
+
+## Single-line collapse
+
+The stock recorder invokes the two functions of collapse_normal.rs
+through a recording call. Each record carries input and output bytes
+and the Cow variant. The first three-arm replay passed 185 input
+records including the 31 test strings. An already-normalized input
+takes one K call and no result allocation. With an empty destination
+a dirty string first reports insufficient room. The adapter retries
+with input length bytes and passes the produced prefix through
+String::from_utf8. Allocation is a cost of preserving the Rust return
+type. See the lane blocker for the escaping loan diagnostic.
+
+The dependency order and seven-word item rows follow PLAN. The parent
+supplies base 007, layout and core. The owner examples informed the
+use of a private arena and explicit retirement. No example code was
+copied. No host math is used.
+
+The initial run on 3214567e passed 223 tests per arm and refused 65
+directed mutations. The 21 pairs in bench.json use four iterations of
+271 strings per timed block. Median stock and K times were 445,333 and
+1,570,250 ns clean, 559,959 and 13,510,708 ns dirty. Peak requested
+bytes were zero clean and 6,274 dirty for both. The duplicate Rust
+column controls for noise and the eager column allocates even for clean
+strings. This measures the public Cow adapter, including retry, on a
+shared host. It gives no evidence for replacing shipping Rust.

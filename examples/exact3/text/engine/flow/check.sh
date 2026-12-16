@@ -15,5 +15,6 @@ fi
 mkdir -p "$TMPDIR"
 export CLANG_MODULE_CACHE_PATH="$TMPDIR/clang"
 export PYTHONDONTWRITEBYTECODE=1
+export RUST_TEST_THREADS=2
 cd "$(dirname "$0")"
 exec python3 oracle/check.py "$@"

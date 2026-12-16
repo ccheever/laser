@@ -16,6 +16,7 @@ from workspace import dependency_paths, prepare
 from groups import fragment, members
 import paragraph
 import item_cases
+import linked
 
 oracle = here / "oracle"
 root = here.parent
@@ -103,6 +104,8 @@ def main():
     evidence = here / "evidence.json"
     evidence.write_text('{"ok":false}\n')
     pin = compiler_pin()
+    version = run(laser, "--version").strip()
+    assert "git="+pin in version, version
     rustc = run("rustc", "--version").strip()
     assert rustc.startswith("rustc 1.100.1 ")
     record()
@@ -176,10 +179,19 @@ def main():
     rungs = {"1": dict(commands=build_commands, lean=proof, wasm=wasm),
              "2": dict(commands=replay+commands, vectors=counts, passed_per_arm=passed, mutations_refused=refused,
                        sha256={k:hashlib.sha256((scratch / (k+".bin")).read_bytes()).hexdigest() for k in counts})}
-    evidence.write_text(json.dumps(dict(ok=True, compiler_pin=pin, rust_pin=rust_pin, rustc=rustc,
+    commands.clear()
+    results = linked.integrated()
+    rungs["3"] = dict(commands=commands, suites=results)
+    assert pin == compiler_pin()
+    evidence.write_text(json.dumps(dict(ok=True, compiler_pin=pin, compiler=version, rust_pin=rust_pin, rustc=rustc,
                                         host=platform.platform(), rungs=rungs), indent=2)+"\n")
     print(counts, passed, len(refused))
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] == ["bench"]:
+        linked.bench(sources())
+    elif sys.argv[1:]:
+        raise SystemExit("usage: check.sh [bench]")
+    else:
+        main()
