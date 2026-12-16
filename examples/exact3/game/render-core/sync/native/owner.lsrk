@@ -1,6 +1,15 @@
 owner RcSyncSession:
 	seats: Arena[RcSeatSlot]=arena_new(0)
 	hooks: RcPassHooks=RcPassHooks(post: 0,layers: 0)
+	entities: Arena[RcSyncPose]=arena_new(0)
+	instances: Arena[RcSyncPose]=arena_new(0)
+	counts: RcSyncCounts=RcSyncCounts(total: 0,free: 0)
+	users: Arena[RcSyncUser]=arena_new(0)
+	pool: GcPayloadPool=GcPayloadPool(used: 0,limit: 4294967295)
+	cells: Arena[GcPayloadCell]=arena_new(0)
+	bytes: Arena[u8]=arena_new(0)
+	moves: Arena[RcSyncMove]=arena_new(0)
+	queued: u32=0
 
 	fn take(view: u32, token: u64) -> u64:
 		facets no_gc, fuel
@@ -20,3 +29,67 @@ owner RcSyncSession:
 
 	fn layer(mips: bool) -> bool:
 		return rc_sync_layer(edit hooks:,mips:)
+
+	fn get(slot: u32, edit dst: Slice[u32]) -> bool:
+		if slot<0x80000000: return rc_sync_read_pose(rows: entities,index: slot,edit dst:)
+		return rc_sync_read_pose(rows: instances,index: slot&0x7fffffff,edit dst:)
+
+	fn set(slot: u32, pose: Slice[u32]) -> bool:
+		facets no_gc, fuel
+		if slot<0x80000000: return rc_sync_write(edit rows: entities,index: slot,pose:)
+		return rc_sync_write(edit rows: instances,index: slot&0x7fffffff,pose:)
+
+	fn headers(slot: u32, edit dst: Slice[u32]) -> u32:
+		if slot<0x80000000: return rc_sync_headers(rows: entities,index: slot,edit dst:)
+		return rc_sync_headers(rows: instances,index: slot&0x7fffffff,edit dst:)
+
+	fn commit_inline(slot: u32, words: Slice[u32]) -> bool:
+		return rc_sync_inline(edit rows: entities,edit counts:,index: slot,words:)
+
+	fn extent() -> u32:
+		return entities.len
+
+	fn subscriptions() -> u64:
+		return counts.total
+
+	fn clear_entities() -> bool:
+		facets no_gc, fuel
+		return rc_sync_clear(edit rows: entities)
+
+	fn change(slot,producer: u32, scope: u64, instance: bool, hi,lo: u32, key: Slice[u8], kind,item: u32, add: bool) -> u32:
+		facets no_gc, fuel
+		if slot<0x80000000:
+			return rc_sync_change(edit rows: entities,edit users:,edit counts:,edit pool:,edit cells:,edit bytes:,index: slot,producer:,scope:,instance:,hi:,lo:,key:,kind:,item:,add:)
+		return rc_sync_change(edit rows: instances,edit users:,edit counts:,edit pool:,edit cells:,edit bytes:,index: slot&0x7fffffff,producer:,scope:,instance:,hi:,lo:,key:,kind:,item:,add:)
+
+	fn user(link: u32, edit dst: Slice[u64]) -> bool:
+		return rc_sync_user(users:,link:,edit dst:)
+
+	fn queue(link: u32) -> bool:
+		facets no_gc, fuel
+		return rc_sync_queue(edit moves:,edit count: queued,users:,edit cells:,edit bytes:,link:)
+
+	fn span(producer: u32, scope: u64, all: bool) -> u64:
+		facets no_gc, fuel
+		var first=scope
+		var last=scope
+		if all:
+			first=0
+			last=4294967296
+		let start=rc_sync_bound(moves:,count: queued,producer:,scope: first,upper: false)
+		let end=rc_sync_bound(moves:,count: queued,producer:,scope: last,upper: true)
+		return (as_u64(end)<<32)|as_u64(start)
+
+	fn moved(index: u32, edit dst: Slice[u32]) -> bool:
+		return rc_sync_owner(moves:,count: queued,index:,edit cells:,edit dst:)
+
+	fn key(index: u32, edit dst: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		if index>=queued: return false
+		let row=moves.at(index)
+		if row.owner.tag!=2: return false
+		return gc_payload_read(edit cells:,edit bytes:,root: row.owner.key.claim,edit dst:)
+
+	fn drain(first,end: u32) -> bool:
+		facets no_gc, fuel
+		return rc_sync_drain(edit moves:,edit count: queued,edit pool:,edit cells:,edit bytes:,first:,end:)

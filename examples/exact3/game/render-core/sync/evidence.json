@@ -318,11 +318,11 @@
       "archive_sha256": "b0d08bd4210a7de17d61c3bf287a41a772c4c0f392a707aa28cffe069f62a63c",
       "joined": "63be438426d97aae8d3b893ff10cedec4cb0615f70367637ccc1fdeac72c6481",
       "commands": [
-        "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_789301b50f6a60a8 $work/witness.rs -Lnative=$work -lstatic=joined -o $CARGO_TARGET_DIR/rc-ffi/librc_ffi_789301b50f6a60a8.rlib",
-        "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/rc-ffi/librc_ffi_789301b50f6a60a8.rlib $work/constant.rs -o $work/constant",
+        "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_d3f2b649df7e8a8e $work/witness.rs -Lnative=$work -lstatic=joined -o $CARGO_TARGET_DIR/rc-ffi/librc_ffi_d3f2b649df7e8a8e.rlib",
+        "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/rc-ffi/librc_ffi_d3f2b649df7e8a8e.rlib $work/constant.rs -o $work/constant",
         "./constant",
         "cargo test --offline --locked --no-fail-fast -p exact-game-render-core -p exact-game-2d -- --test-threads=2",
-        "$CARGO_TARGET_DIR/sync-adapter/debug/build/exact-game-render-core/3dcd7e1533e7c6d4/out/suite-3dcd7e1533e7c6d4 --show-output --test-threads=1"
+        "$CARGO_TARGET_DIR/sync-adapter/debug/build/exact-game-render-core/b074fd2cc18cc7ab/out/suite-b074fd2cc18cc7ab --show-output --test-threads=1"
       ],
       "programs": 38,
       "packages": {
@@ -337,8 +337,8 @@
       },
       "cases": {
         "lifetime_and_unwind": [
-          "refused_read_world_preserves_known_looks_across_restore",
           "refused_read_view_preserves_seat_for_forget_and_resync",
+          "refused_read_world_preserves_known_looks_across_restore",
           "view_overlay_pose_subscribers_reset_across_sim_lifetime_change"
         ],
         "marked2": [
@@ -416,22 +416,26 @@
     }
   },
   "owner": {
-    "sha256": "7fc26eb0aa51395043aefe51bcf31c1cf2f169cf780bbc95586f43c9fb28d526",
+    "sha256": "ecdee8778468f68dd25d33574b0e50e0e2a4dfb48bec4a43b4c987654e0f00bb",
+    "vectors": 146,
     "native64": {
-      "verified_fns": 33,
-      "lean_total_sites": 118,
-      "lean_approved_sites": 68,
-      "residual_sites": 50
+      "verified_fns": 39,
+      "lean_total_sites": 243,
+      "lean_approved_sites": 156,
+      "residual_sites": 87
     },
     "wasm32": {
-      "verified_fns": 33,
-      "lean_total_sites": 118,
-      "lean_approved_sites": 68,
-      "residual_sites": 50
+      "verified_fns": 39,
+      "lean_total_sites": 243,
+      "lean_approved_sites": 156,
+      "residual_sites": 87
     },
-    "native": 3,
-    "wasm": 3,
+    "native": 8,
+    "wasm": 8,
     "commands": [
+      "cargo build --manifest-path $RUST_TREE/game/Cargo.toml --offline --locked --release -p exact-game-render-core --message-format=json",
+      "rustc --edition=2021 -O -C overflow-checks=yes extra.rs",
+      "./extra",
       "$LASER verify operations.lsrk --lean --json --target=native64",
       "$LASER verify operations.lsrk --lean --json --target=wasm32",
       "$LASER test tests.lsrk --json --native-timeout-ms 3600000",

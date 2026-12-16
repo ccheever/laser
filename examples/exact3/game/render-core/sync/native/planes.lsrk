@@ -1,0 +1,92 @@
+// Numeric pose payloads are never converted to floats while stored.
+record RcSyncLogical:
+	x: u32
+	y: u32
+	z: u32
+	qx: u32
+	qy: u32
+	qz: u32
+	qw: u32
+	sx: u32
+	sy: u32
+	sz: u32
+
+record RcSyncPose:
+	value: RcSyncLogical
+	producer: u32
+	item: u32
+	refs: u32
+	head: u32
+
+record RcSyncCounts:
+	total: u64
+	free: u32
+
+fn rc_sync_identity() -> RcSyncLogical:
+	let one: u32=1065353216
+	return RcSyncLogical(x: 0,y: 0,z: 0,qx: 0,qy: 0,qz: 0,qw: one,sx: one,sy: one,sz: one)
+
+fn rc_sync_blank() -> RcSyncPose:
+	return RcSyncPose(value: rc_sync_identity(),producer: 0,item: 0,refs: 0,head: 0)
+
+fn rc_sync_write(edit rows: Arena[RcSyncPose], index: u32, pose: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if pose.len!=10: return false
+	let value=RcSyncLogical(x: pose[0],y: pose[1],z: pose[2],qx: pose[3],qy: pose[4],qz: pose[5],qw: pose[6],sx: pose[7],sy: pose[8],sz: pose[9])
+	if index>=rows.len:
+		let end=index+1
+		for i in rows.len..<end:
+			if not rows.push(rc_sync_blank()): return false
+	rows[index].value=value
+	return true
+
+fn rc_sync_read_pose(rows: Arena[RcSyncPose], index: u32, edit dst: Slice[u32]) -> bool:
+	if dst.len!=10: return false
+	var value=rc_sync_identity()
+	if index<rows.len: value=rows.at(index).value
+	dst[0]=value.x
+	dst[1]=value.y
+	dst[2]=value.z
+	dst[3]=value.qx
+	dst[4]=value.qy
+	dst[5]=value.qz
+	dst[6]=value.qw
+	dst[7]=value.sx
+	dst[8]=value.sy
+	dst[9]=value.sz
+	return true
+
+fn rc_sync_headers(rows: Arena[RcSyncPose], index: u32, edit dst: Slice[u32]) -> u32:
+	if dst.len!=3: return 0
+	var row=rc_sync_blank()
+	if index<rows.len: row=rows.at(index)
+	dst[0]=row.producer
+	dst[1]=row.item
+	dst[2]=row.refs
+	return row.head
+
+// The inline transition comes from rc_subscription. Rows cannot appear
+// before the logical pose is initialized. Commit its count with the row.
+fn rc_sync_inline(edit rows: Arena[RcSyncPose], edit counts: RcSyncCounts, index: u32, words: Slice[u32]) -> bool:
+	if words.len!=3 or index>=rows.len: return false
+	var row=rows.at(index)
+	if row.refs==0:
+		if words[2]!=1 or row.head!=0: return false
+		counts.total+=1
+	else:
+		if row.producer!=words[0] or row.item!=words[1]: return false
+		if words[2]==0:
+			if row.refs!=1: return false
+			counts.total-=1
+	row.producer=words[0]
+	row.item=words[1]
+	row.refs=words[2]
+	rows[index]=row
+	return true
+
+fn rc_sync_clear(edit rows: Arena[RcSyncPose]) -> bool:
+	facets no_gc, fuel
+	let identity=rc_sync_identity()
+	for i in 0..<rows.len:
+		rows[i].value=identity
+	return true

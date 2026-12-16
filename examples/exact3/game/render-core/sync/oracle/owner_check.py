@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import session
+import extra
 
 group = session.group
 root = session.root
@@ -18,8 +19,16 @@ report={'sha256':session.build(work)}
 laser=session.laser
 commands=[]
 def run(*args):
-    commands.append(' '.join(map(str,args)).replace(str(root),'$root').replace(laser,'$LASER'))
-    return subprocess.check_output(args,cwd=work,text=True)
+    cmd=' '.join(map(str,args)).replace(str(root),'$root').replace(laser,'$LASER')
+    cmd=cmd.replace(os.environ['RUST_TREE'],'$RUST_TREE').replace(os.environ['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR')
+    commands.append(cmd.split(' --extern')[0])
+    result=subprocess.run(args,cwd=work,text=True,stdout=subprocess.PIPE)
+    if result.returncode: raise SystemExit(result.stdout[-3000:])
+    return result.stdout
+report['vectors'],literal=extra.harvest(work,group,'record' in sys.argv,run)
+(work/'owner.rs').write_bytes((group/'oracle/owner.rs').read_bytes())
+run('rustc','--edition=2021','-O','owner.rs','-Lnative=.','-lstatic=rcsync','-o','probe')
+run('./probe')
 src=session.source(False)
 (work/'operations.lsrk').write_text(src)
 for target in ('native64','wasm32'):
@@ -27,7 +36,7 @@ for target in ('native64','wasm32'):
     assert proof['ok'] and proof['lean_certify_ok']
     report[target]={key:proof[key] for key in ('verified_fns','lean_total_sites','lean_approved_sites')}
     report[target]['residual_sites']=len(proof['lean_residuals'])
-(work/'tests.lsrk').write_text(src+(group/'oracle/owner_test.lsrk').read_text())
+(work/'tests.lsrk').write_text(src+'\nconst RC_SYNC_EXTRA: Slice[u8]='+literal+'\n'+(group/'oracle/owner_test.lsrk').read_text())
 report['native']=validate(run(laser,'test','tests.lsrk',*OPTIONS),'tests.lsrk')
 run(laser,'build','tests.lsrk','--release','--lean','--target=wasm32','-o','tests.wasm')
 report['wasm']=int(run('node',root/'oracle/schedule/wasm.js'))

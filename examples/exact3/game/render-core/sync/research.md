@@ -55,3 +55,27 @@ The native session has no Wasm ABI. Test the same helpers on local
 arenas on Wasm, Pilot and both native arms. The linked Rust overlay
 exercises the persistent generated API. The producer's callback can
 panic while the Rust guard holds a K lease. No K call is active then.
+
+## Logical poses and notifications
+
+RcSyncSession holds two logical pose planes and separate free-linked user
+rows. New subscriptions initialize from the latest endpoint. Removing a
+user does not drop a pending movement. K retains a separate owner in an
+ordered queue and releases its claim when the matching producer and scope
+drain. Owner comparisons use the exact game/core/shared/owner.lsrk copy
+and the lead's matching instance and payload modules. Repeated entity
+indices with distinct generations and unequal byte prefixes exercise
+both branches. The reference extracts the extra list update and moved
+insertion from the pinned methods. The seeded sequence checks 128 edits,
+18 emitted owners, and that the key pool drains completely.
+
+Native and both portable builds share the operations on arenas.
+Only native hosts have the generated persistent session interface. The
+adapter reconstructs a Rust Owner on delivery to Changes, including
+allocating an Rc for instance bytes. This can cost more than retaining
+an existing Rc. The game/core interner scans its cell table and compacts
+on final release. The ordered queue shifts a suffix on insertion. No
+large-instance performance claim follows from the marked-page timing.
+The first sweep deleted an arena push while the loop depended on that
+arena growing. I stopped that runaway mutant, changed the loop to a
+bounded range and repeated the sweep. The aborted pass earns no credit.

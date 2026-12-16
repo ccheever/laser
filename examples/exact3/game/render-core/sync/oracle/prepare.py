@@ -1,9 +1,11 @@
+from pathlib import Path
 """Keep opaque simulation borrows and producer methods on the host."""
 def splice(s,a,b,body):
     i=s.index(a)
     return s[:i]+body+s[s.index(b,i):]
 
 def renderer(s):
+    s=s.replace("    moved: Vec<(Scope, Owner)>,","").replace("            moved: Vec::new(),","")
     s=splice(s,'        if format != current','        self.target_format_fixed = true;', '''        match k::rc_target_change(format==current,matches!(format,Format::Rgba8Unorm|Format::Bgra8Unorm),
             self.target_format_fixed,self.gpu.made_any()).unwrap(){
             0=>(),
@@ -24,6 +26,17 @@ def renderer(s):
     return splice(s,'        match self.fault(RenderFault::AllViewsOne)', '\n    }','''        ViewId(k::rc_view_key(view.id().0,self.fault(RenderFault::AllViewsOne)).unwrap())''')
 
 def read(s):
+    s=s.replace('slot.moved.clear();','self.state.drain(self.state.span(slot.registered.owner,None,true));')
+    s=s.replace('!slot.moved.is_empty()','!self.state.span(producer as u32,None,true).is_empty()')
+    s=splice(s,'                let start = slot.moved.partition_point','                if cfg!(debug_assertions)',"""
+                let pending=self.state.span(producer as u32,scope,false);
+                for index in pending.clone() {
+                    let owner=self.state.moved_owner(index);
+                    let now=pose(&owner);
+                    moved.push((owner,now));
+                }
+                self.state.drain(pending);
+""")
     s=splice(s,'        if cfg!(panic = "unwind")', '        self.renderer.seats.set', '''        match k::rc_seat_finish(cfg!(panic="unwind"),self.read,self.had_seat,!seat.known.is_empty(),
             !seat.schedule.is_empty(),seat.serial.is_some()).unwrap(){
             0=>return,1=>(),2=>{seat.presentation=self.presentation.take();seat.serial=None;},_=>unreachable!()
@@ -47,32 +60,23 @@ def read(s):
             if step==2{''')
 
 def pose_map(s):
-    s=splice(s,'        (r == 0 && self.world_sub','\n    }','''        k::rc_subscription_used(slot,self.world_sub.get(i).map_or(0,|s|s.2),
-            self.extra[r].get(i).is_some_and(|u|!u.is_empty())).unwrap()''')
-    s=splice(s,'            if equal {','            if cfg!(debug_assertions)', '''            let y_only=s[p].registered.pose_order_y;
-            let old_y=if y_only && !equal{self.get(slot).translation.y.to_bits()}else{0};
-            if !k::rc_notify_order(equal,y_only,old_y,pose.translation.y.to_bits(),has(RenderFault::PoseOrderEveryMove)).unwrap(){
-                return;
-            }
-''')
-    s=splice(s,'                if (*rec == PoseUse::Sync','                if cfg!(debug_assertions)', '''                if !k::rc_notify_extra(*rec==PoseUse::Sync,*rec==PoseUse::Break,equal,slots[*p].registered.wants_poses).unwrap(){
-                    continue;
-                }
-''')
-    return splice(s,'                let empty = cur.2','            self.extra[r].resize_with', '''                let mut row=[cur.0,cur.1,cur.2];
-                let code=k::rc_subscription(&mut row,producer as u32,rec,added,
-                    self.extra[0].get(i).is_some_and(|v|!v.is_empty())).unwrap();
-                if code!=0{
-                    assert!(code<4);
-                    self.world_sub.resize(self.world_sub.len().max(i+1),(0,0,0));
-                    self.world_sub[i]=(row[0],row[1],row[2]);
-                    self.sub_count=self.sub_count+usize::from(code==2)-usize::from(code==3);
-                    continue;
-                }
-            }
-''')
+    folder=Path(__file__).resolve().parent
+    transport=(folder.parents[1]/'storage/oracle/adapter/endpoints.rs').read_text().split('pub(crate) fn encode(')[0]
+    return (folder/'adapter/pose.rs').read_text()+transport
+
 
 def world(s):
+    s=splice(s,'        let notify = self.state.sub_count','        let (state, slots, counters)',"""        let notify=self.state.subscribed() && at<self.state.extent();
+""")
+    s=s.replace('state.logical[0][at + k] == *pose','state.get(slot) == *pose')
+    s=s.replace('state.logical[0][at + k] = *pose;', 'state.set(slot,*pose);')
+    s=s.replace('self.state.sub_count > 0','self.state.subscribed()')
+    s=s.replace('self.state.logical[0].len()', 'self.state.extent()')
+    s=s.replace('self.state.logical[0][i]', 'self.state.get(i as u32)')
+    s=s.replace('self.state.logical[0].fill(Pose::IDENTITY);','self.state.clear_entities();')
+    s=s.replace('s.moved.binary_search_by_key(&Some(id), |m| m.0).is_ok()',
+                '!self.state.span(s.registered.owner,Some(id),false).is_empty()')
+    s=s.replace('slot.moved.is_empty()', 'self.state.span(slot.registered.owner,None,true).is_empty()')
     s=splice(s,'                let dense = !slot_by_slot','                let mut visit', '''                let dense=k::rc_dense_page(&words,whole,slot_by_slot).unwrap();
 ''')
     s=splice(s,'                            let mut run = 0..0;', '\n                        }\n                    }\n                }','''                            let mut runs=[0;256];
