@@ -2494,3 +2494,20 @@ logged 945 completed K calls including 31 to xtc_payload_step. See
 oracle/deadline-pairs.json. The isolated results do not determine
 whether the miss came from load, expiry or cleanup ordering. Neither
 the original test nor its deadline changed.
+
+[observed] A new root check in the lane checkout used the same
+800 ms deadline and test threads. Stock and overlay each passed
+all 96 original cases. All 96 separate case logs were nonempty.
+The ordinary suite and isolated cases each recorded 92,905 completed
+calls and the suite reached 137 of 162 required bindings. The
+separate deadline case logged 913 calls. The earlier failure remains
+unexplained. Neither a change to the fixture nor an automatic retry
+is part of the check.
+
+[observed] The separate checkout build with RUST_TREE unset approved
+6,512 sites and retained 3,116 runtime checks. The independent
+payload and joined builds each agreed with PathBuf order over 16,384
+synthetic trees, 1,048,576 stat requests and 1,032,192 reads. Another
+256 cases rejected links or reparse points. The combined build also
+rejected all five public entry controls that called K and discarded
+its answer.

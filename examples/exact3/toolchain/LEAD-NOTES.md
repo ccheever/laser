@@ -26,7 +26,9 @@ Stock passed 96 cases. The overlay passed 95 and failed one. See the
 [captured failure](oracle/deadline-failure.txt) and
 [ten immediate reruns](oracle/deadline-pairs.json). Both binaries
 passed all five pairs with the same deadline. Each overlay retry
-recorded 945 K calls, including 31 to xtc_payload_step.
+recorded 945 K calls, including 31 to xtc_payload_step. A second
+complete run in the checkout passed 96 of 96 on both builds with
+the original budget. The isolated archive case passed there too.
 
 Trace the first part's install and publication relative to the
 shared 800 ms deadline in the original optional-parts test. The
