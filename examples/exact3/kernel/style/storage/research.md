@@ -123,3 +123,31 @@ changes was -12.15% for the integrated executable and -4.17% for the
 control. Median process peak RSS was 1.50 MiB, 2.25 MiB and 1.50 MiB
 respectively. Shared-machine noise and the narrow workload limit the
 inference. These figures support no shipping decision.
+
+## Result at compiler 3214567e
+
+The joined native and Wasm production builds each had 7,174 approved
+and 3,158 residual sites in 1,282 functions. A separate build with
+RUST_TREE set to a nonexistent directory produced a 1,401,270-byte
+native archive and the same 1,250,549-byte Wasm module. The combined
+build uses the existing code at crate root and all published groups.
+These counts belong to the combined artifact. There is no independent
+author credit for the existing definitions.
+
+| Replay | Native and Wasm approved | Residual | Three-arm tests | Wasm tests | Seeded faults rejected |
+|---|---:|---:|---:|---:|---:|
+| Foundations | 1,695 | 725 | 296 | 296 | 221 |
+| Storage and facade | 38 | 29 | 22 | 22 | 24 |
+
+The foundational count includes 3,971 runtime, 1,588 generator and
+five host records. The group compared 598 further records and directly
+checked 768 grouped predicates and nine time strings. The smaller lead
+runner passed 20 tests and rejected 22 faults in a scratch copy. Those
+are a subset of the storage and facade results. A repeat sweep after
+the width correction rejected all 20 basis mutants.
+
+The three unresolved files account for 548 lines. The eight complete
+files account for 1,545 lines. The 138-line test file remains Rust.
+All 12 rows reached rung 3 for the portions in the ledger. A partial
+row indicates remaining Rust work even where a K call was essential
+to passing integrated tests. The evidence makes no crate-wide claim.
