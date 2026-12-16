@@ -25,8 +25,12 @@ def instrument(m):
         edit = 'a[0] = 123 as _;'
     elif name.endswith('_text') or name.endswith('_encode') or name in ('gm_typed','gm_joined','gm_default_bytes'):
         edit = 'dst[0] ^= 1;'
-    elif name == 'gm_window':
-        edit = 'if write {dst[0] ^= 1;} else {out_ret.used += 1;}'
+    elif name == 'gm_shader_set':
+        edit = 'for s in [out_ret.mix,out_ret.sampling,out_ret.ramp,out_ret.pose] {dst[s.start as usize] ^= 1;}'
+    elif name == 'gm_stream':
+        edit = 'if write {dst[0] ^= 1;} else {out_ret.total += 1;}'
+    elif name == 'gm_part':
+        edit = 'if write {dst[0] ^= 1;} else {out_ret.size += 1;}'
     elif name == 'gm_decode':
         edit = 'words[0] ^= 0x0080_0000;'
     else:
