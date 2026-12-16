@@ -166,8 +166,7 @@ pub fn breadth() {
         }
         lines.push(PropertyLine{span,form:PropertyForm::OnlyWrites(vec!["saved".into(),"n".into()])});
         let ps=[PropertyDecl{name:"read".into(),kind:PropertyKind::Always,span,lines}];
-        let mut d=Doc::expanded(&f,&e);
-        d.add_properties(&ps);
+        let d=super::property_doc(&f,&e,&ps);
         emit(11,&d,ca::check_properties(&e.root,&f.fns,&ps));
     }
     let mut inputs=vec![];

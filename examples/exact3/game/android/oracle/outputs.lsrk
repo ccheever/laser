@@ -1,0 +1,20 @@
+pub fn test_ga_output_slots() -> bool:
+	facets fuel
+	let d=ga_host_data
+	var state=GaOutputs(start: 0, count: 0, dropped: 0)
+	var slots: FixedArray[u32,32]=fixed_new()
+	for i in 0..<d.len/12:
+		let p=i*12
+		if i==64:
+			let before=ga_drain(edit order: state)
+			if before.count!=32 or before.dropped!=32 or state.start!=0: return false
+		if as_u32(d[p])!=state.count or as_u64(d[p+1])!=state.dropped: return false
+		let slot=ga_keep(edit order: state)
+		if slot>=32 or state.dropped!=as_u64(d[p+2]): return false
+		slots[slot]=i
+		for j in 0..<state.count:
+			let read=ga_slot(order: state, index: j)
+			if read>=32 or slots[read]!=i+1-state.count+j: return false
+		if ga_slot(order: state, index: state.count)!=32: return false
+	let before=ga_drain(edit order: state)
+	return before.start==9 and before.count==32 and state.count==0 and state.start==0 and state.dropped==41

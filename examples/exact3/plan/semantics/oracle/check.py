@@ -294,13 +294,23 @@ def full():
     from shared_join import imported
     linked=codec(code,sys.argv[1:]!=['build'])
     build('sem',linked)
-    (work/'direct.lsrk').write_text(imported(src.parent,work,linked))
+    graph=linked
+    if sys.argv[1:]==['build']:
+        graph+=join('oracle/layouts','oracle/adapter/components')
+    (work/'direct.lsrk').write_text(imported(src.parent,work,graph))
     log=run(1,laser,'build','direct.lsrk','--release','--lean','--emit-abi','directabi','--static-lib','libdirect.a')
     approved,total=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
     result['shared_modules']=dict(approved=approved,residual=total-approved)
     run(1,'python3',src.parent/'oracle/records.py',work/'sem.lsrk')
     run(1,laser,'build','imported.lsrk','--release','--lean','--static-lib','libimported.a')
     if sys.argv[1:]==['build']: return
+    import plan_checks
+    (work/'plan_opstest.lsrk').write_text(plan_checks.test_source(work))
+    run(2,laser,'test','plan_opstest.lsrk','--json')
+    (work/'projectiontest.lsrk').write_text(code+join('oracle/guard_projection'))
+    run(2,laser,'test','projectiontest.lsrk','--json')
+    result['shared_plan_mutation']=plan_checks.verify_sweep(work,result['compiler_pin'])
+    result['shared_plan_skips']=plan_checks.bypass(work/'skips',laser)
     (work/'publicationtest.lsrk').write_text(join('../types','../vendor/base/text','../reader','../writer','publication','oracle/guard_publication'))
     run(2,laser,'test','publicationtest.lsrk','--json')
     narrow=lead+rows+join('paths','components')+prepare_tables()+join('oracle/adapter/components')

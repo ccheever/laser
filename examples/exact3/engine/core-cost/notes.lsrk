@@ -1,3 +1,4 @@
+from "requests.lsrk" import CCHeld
 // Each byte is a driver request. Open at root (o), detail (d), missing (m).
 // Press row 1/2, home or save (1,2,h,s), back (b), type (t,T).
 // Reply to list (l,x,D,?), detail (a,A,c), or fail (f,F,E).
@@ -47,3 +48,99 @@ pub fn cc_notes(step, count: u32, success: bool) -> u32:
 		return 1
 	if (step==1 or step==2) and not success: return 5
 	return step+1
+
+// Labels stay packed between turns. Capabilities are opaque handles in
+// a dense host buffer. Their positions need not be in release order.
+@export_abi
+pub fn cc_enqueue(method, url: Slice[u8], edit rows: Slice[CCHeld], edit labels: Slice[u8]) -> u32:
+	facets fuel
+	requires rows.len>0
+	let last=rows.len-1
+	var start: u32=0
+	if last>0: start=rows[last-1].end
+	var p=ec_put(edit dst: labels, pos: start, s: method)
+	p=ec_put(edit dst: labels, pos: p, s: b" ")
+	p=ec_put(edit dst: labels, pos: p, s: url)
+	if p==EC_SHORT: return EC_SHORT
+	rows[last].start=start
+	rows[last].end=p
+	rows[last].slot=last
+	return p
+
+@export_abi
+pub fn cc_oldest(rows: Slice[CCHeld], labels, suffix: Slice[u8]) -> u32:
+	facets fuel
+	if base_validate(suffix)!=as_u64(suffix.len): return EC_SHORT
+	for i in 0..<rows.len:
+		let start=rows[i].start
+		let end=rows[i].end
+		if end<start or end>labels.len: return EC_SHORT
+		if end-start>=suffix.len and labels.eq_at(end-suffix.len,suffix): return i
+	return EC_SHORT
+
+// Release only after delivery. Move the last handle into the freed
+// slot, preserving FIFO order for every remaining label.
+@export_abi
+pub fn cc_release(at: u32, again: bool, edit rows: Slice[CCHeld], edit labels: Slice[u8]) -> u64:
+	facets fuel
+	requires at<rows.len
+	if again: return 0xffffffffffffffff
+	let slot=rows[at].slot
+	let start=rows[at].start
+	let end=rows[at].end
+	let removed=end-start
+	let last=rows.len-1
+	for j in end..<labels.len: labels[j-removed]=labels[j]
+	for i in 0..<rows.len:
+		if i!=at:
+			var dest=i
+			var shift: u32=0
+			if i>at:
+				dest=i-1
+				shift=removed
+			let a=rows[i].start-shift
+			let b=rows[i].end-shift
+			var handle=rows[i].slot
+			if handle==last: handle=slot
+			rows[dest].start=a
+			rows[dest].end=b
+			rows[dest].slot=handle
+	return (as_u64(labels.len-removed)<<32)|as_u64(slot)
+
+// Only the engine's Debug/Display fragments cross the host boundary.
+@export_abi
+pub fn cc_note(tag: u32, a,b,c,d: Slice[u8], number: u64, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var p: u32=0
+	if tag==0: p=ec_put(edit dst:, pos: p, s: b"take refused: ")
+	if tag==1: p=ec_put(edit dst:, pos: p, s: b"scene refused: ")
+	if tag==2: p=ec_put(edit dst:, pos: p, s: b"acknowledge: ")
+	if tag==3: p=ec_put(edit dst:, pos: p, s: b"work ")
+	if tag==4:
+		if number==0: return 0
+		p=ec_put(edit dst:, pos: p, s: b"cancelled ")
+		return ec_uint(edit dst:,pos: p,x: number)
+	if tag==5: p=ec_put(edit dst:, pos: p, s: b"url ")
+	if tag==6: p=ec_put(edit dst:, pos: p, s: b"open ")
+	if tag==7: p=ec_put(edit dst:, pos: p, s: b"find ")
+	if tag==8 or tag==11: p=ec_put(edit dst:, pos: p, s: b"press ")
+	if tag==9: p=ec_put(edit dst:, pos: p, s: b"back")
+	if tag==10 or tag==12: p=ec_put(edit dst:, pos: p, s: b"type ")
+	if tag>=13 and tag<=15: p=ec_put(edit dst:, pos: p, s: b"reply ")
+	if tag==16: p=ec_put(edit dst:, pos: p, s: b"texts ")
+	if tag==17: return ec_put(edit dst:, pos: p, s: b"schedule failure")
+	p=ec_put(edit dst:, pos: p, s: a)
+	if tag==11 or tag==12: return ec_put(edit dst:, pos: p, s: b": no node")
+	if tag==13: return ec_put(edit dst:, pos: p, s: b": nothing held")
+	if tag==3 or tag==14 or tag==15: p=ec_put(edit dst:, pos: p, s: b" ")
+	if tag>=6 and tag<=10: p=ec_put(edit dst:, pos: p, s: b": ")
+	if tag==14:
+		p=ec_uint(edit dst:, pos: p, x: number)
+		p=ec_put(edit dst:, pos: p, s: b" bytes")
+	else:
+		p=ec_put(edit dst:, pos: p, s: b)
+	if tag==14 or tag==15: p=ec_put(edit dst:, pos: p, s: b": ")
+	if tag>=8 and tag<=10: p=ec_put(edit dst:, pos: p, s: b" ")
+	p=ec_put(edit dst:, pos: p, s: c)
+	if tag>=8 and tag<=10: p=ec_put(edit dst:, pos: p, s: b" ")
+	return ec_put(edit dst:, pos: p, s: d)

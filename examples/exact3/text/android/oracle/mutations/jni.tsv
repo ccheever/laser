@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-jni/bridge.lsrk	6	1	>	>=	refused	4	if (bits&0x7fffffff)>0x7f800000: return bits|0x400000
-jni/bridge.lsrk	18	1	job==1	false	refused	4	if job==1:
-jni/bridge.lsrk	21	1	not reply.push(0)	true	refused	3	if not reply.push(0): return 0
-jni/bridge.lsrk	31	1	>=	>	refused	3	else if raw.len>=4:
-jni/bridge.lsrk	36	1	not	(removed)	refused	3	if not reply.push(a) or not reply.push(d) or not reply.push(g) or not reply.push(x): return 0
-jni/bridge.lsrk	36	1	or	and	refused	3	if not reply.push(a) or not reply.push(d) or not reply.push(g) or not reply.push(x): return 0
-jni/bridge.lsrk	37	1	or	and	refused	3	if not reply.push(0) or not reply.push(d^0x80000000) or not reply.push(a): return 0
-jni/bridge.lsrk	37	1	not reply.push(0) or not reply.push(d^0x80000000) or not reply.push(a)	false	refused	3	if not reply.push(0) or not reply.push(d^0x80000000) or not reply.push(a): return 0
-jni/bridge.lsrk	41	1	and	or	refused	3	if raw[i]<0x80000000 and not reply.push(raw[i]): return 0
-jni/bridge.lsrk	41	1	raw[i]<0x80000000 and not reply.push(raw[i])	false	refused	3	if raw[i]<0x80000000 and not reply.push(raw[i]): return 0
+jni/bridge.lsrk	6	1	>	>=	refused	2	if (bits&0x7fffffff)>0x7f800000: return bits|0x400000
+jni/bridge.lsrk	18	1	job==1	false	refused	2	if job==1:
+jni/bridge.lsrk	21	1	not reply.push(0)	true	refused	2	if not reply.push(0): return 0
+jni/bridge.lsrk	31	1	>=	>	refused	2	else if raw.len>=4:
+jni/bridge.lsrk	36	1	not	(removed)	refused	2	if not reply.push(a) or not reply.push(d) or not reply.push(g) or not reply.push(x): return 0
+jni/bridge.lsrk	36	1	or	and	refused	2	if not reply.push(a) or not reply.push(d) or not reply.push(g) or not reply.push(x): return 0
+jni/bridge.lsrk	37	1	or	and	refused	2	if not reply.push(0) or not reply.push(d^0x80000000) or not reply.push(a): return 0
+jni/bridge.lsrk	37	1	not reply.push(0) or not reply.push(d^0x80000000) or not reply.push(a)	false	refused	2	if not reply.push(0) or not reply.push(d^0x80000000) or not reply.push(a): return 0
+jni/bridge.lsrk	41	1	and	or	refused	2	if raw[i]<0x80000000 and not reply.push(raw[i]): return 0
+jni/bridge.lsrk	41	1	raw[i]<0x80000000 and not reply.push(raw[i])	false	refused	2	if raw[i]<0x80000000 and not reply.push(raw[i]): return 0
 jni/bridge.lsrk	101	1	c==0xffffffff	false	refused	3	if c==0xffffffff: return 0xffffffff
-jni/bridge.lsrk	121	1	vm==0 or env==0 or local==0	true	refused	5	if vm==0 or env==0 or local==0: return 0
-jni/bridge.lsrk	134	1	checking==1	false	refused	3	if checking==1:
-jni/bridge.lsrk	134	1	checking==1	true	refused	3	if checking==1:
-jni/bridge.lsrk	135	1	answer!=0	true	refused	4	if answer!=0:
-jni/bridge.lsrk	140	1	checking==2	true	refused	3	else if checking==2:
+jni/bridge.lsrk	121	1	vm==0 or env==0 or local==0	true	refused	2	if vm==0 or env==0 or local==0: return 0
+jni/bridge.lsrk	134	1	checking==1	false	refused	2	if checking==1:
+jni/bridge.lsrk	134	1	checking==1	true	refused	2	if checking==1:
+jni/bridge.lsrk	135	1	answer!=0	true	refused	2	if answer!=0:
+jni/bridge.lsrk	140	1	checking==2	true	refused	2	else if checking==2:
 jni/bridge.lsrk	143	1	==	!=	refused	3	else if stage==6 or ((stage==1 or stage==2 or stage==4) and answer!=0):
-jni/bridge.lsrk	143	1	or	and	refused	4	else if stage==6 or ((stage==1 or stage==2 or stage==4) and answer!=0):
-jni/bridge.lsrk	148	1	==	!=	refused	4	if value==0: return 0
-jni/bridge.lsrk	154	1	stage==2	true	refused	2	if stage==2:
-jni/bridge.lsrk	156	1	at==1	true	refused	3	if at==1: metrics_id=value
-jni/bridge.lsrk	163	1	stage==3	false	refused	3	if stage==3:
-jni/bridge.lsrk	172	1	stage==5	true	refused	3	if stage==5:
-jni/bridge.lsrk	172	1	==	!=	refused	4	if stage==5:
-jni/bridge.lsrk	173	1	code!=0 or value==0	false	refused	3	if code!=0 or value==0: return 0
-jni/bridge.lsrk	176	1	job==4	true	refused	4	if job==4:
-jni/bridge.lsrk	191	1	==	!=	refused	3	if stage==6:
+jni/bridge.lsrk	143	1	or	and	refused	2	else if stage==6 or ((stage==1 or stage==2 or stage==4) and answer!=0):
+jni/bridge.lsrk	148	1	==	!=	refused	2	if value==0: return 0
+jni/bridge.lsrk	154	1	stage==2	true	refused	3	if stage==2:
+jni/bridge.lsrk	156	1	at==1	true	refused	2	if at==1: metrics_id=value
+jni/bridge.lsrk	163	1	stage==3	false	refused	2	if stage==3:
+jni/bridge.lsrk	172	1	stage==5	true	refused	2	if stage==5:
+jni/bridge.lsrk	172	1	==	!=	refused	2	if stage==5:
+jni/bridge.lsrk	173	1	code!=0 or value==0	false	refused	2	if code!=0 or value==0: return 0
+jni/bridge.lsrk	176	1	job==4	true	refused	2	if job==4:
+jni/bridge.lsrk	191	1	==	!=	refused	2	if stage==6:
 jni/bridge.lsrk	192	1	at==0	false	refused	3	if at==0: first=value
 jni/bridge.lsrk	194	1	at==2	false	refused	3	if at==2: third=value
 jni/bridge.lsrk	194	1	==	!=	refused	3	if at==2: third=value
-jni/bridge.lsrk	196	1	at<count	true	refused	3	if at<count:
-jni/bridge.lsrk	222	1	==	!=	refused	3	if stage==7:
-jni/bridge.lsrk	225	1	==	!=	refused	3	if stage==8:
+jni/bridge.lsrk	196	1	at<count	true	refused	2	if at<count:
+jni/bridge.lsrk	222	1	==	!=	refused	2	if stage==7:
+jni/bridge.lsrk	225	1	==	!=	refused	2	if stage==8:
 jni/bridge.lsrk	229	1	at==2	true	refused	3	if at==2: ref=third
-jni/bridge.lsrk	240	1	stage==9	true	refused	3	if stage==9:
-jni/bridge.lsrk	251	1	len>=4	false	refused	4	if len>=4:
-jni/bridge.lsrk	258	1	==	!=	refused	5	if stage==11:
-jni/bridge.lsrk	261	1	==	!=	refused	3	if stage==14: return 0
-jni/bridge.lsrk	261	1	stage==14	false	refused	4	if stage==14: return 0
-jni/bridge.lsrk	270	1	!=	==	refused	2	if dst.len!=reply.len: return false
+jni/bridge.lsrk	240	1	stage==9	true	refused	2	if stage==9:
+jni/bridge.lsrk	251	1	len>=4	false	refused	2	if len>=4:
+jni/bridge.lsrk	258	1	==	!=	refused	2	if stage==11:
+jni/bridge.lsrk	261	1	==	!=	refused	2	if stage==14: return 0
+jni/bridge.lsrk	261	1	stage==14	false	refused	2	if stage==14: return 0
+jni/bridge.lsrk	270	1	!=	==	refused	3	if dst.len!=reply.len: return false

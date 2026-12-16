@@ -1,0 +1,27 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "command": "bash oracle/sweep.sh \"$CARGO_TARGET_DIR/sweep\" delivery/registered.lsrk",
+  "results": {
+    "delivery/registered.lsrk": {
+      "sha256": "d70b97d0495f094dad10daccf25a7b60824fd5e377651dce3cb69b409aacf978",
+      "seeded": 40,
+      "refused": 38,
+      "equivalent": 2
+    }
+  },
+  "inputs": {
+    "delivery/registered.lsrk": "d70b97d0495f094dad10daccf25a7b60824fd5e377651dce3cb69b409aacf978",
+    "shared/records.lsrk": "da915295b0491b1f97febc7494aac0cbd3925136a7639c8bfbbb836e0d5e058d",
+    "shared/shapes.lsrk": "a8b67a107d00be9ddaef64a6bf4b96bb3ca52b5b629d02ca8996130cfa954e3d",
+    "shared/values.lsrk": "4156314b27f2ff30300c471ab5f237405c6bdf344b28b0f157b659a4e172ce3d",
+    "delivery/oracle/registered_cases.lsrk": "804246f535253cf683947883884b2ef62a21622019a429de8799e401f76da047",
+    "delivery/oracle/fault.sh": "2cf036d21489af455aaa93a54f01993beae6cd12c1ce994118a2ece671b72550",
+    "delivery/oracle/fault.mjs": "532d710b377203bab31adce8e445c59012d03bf4a8f7074a77fb1f40f61df1fd",
+    "delivery/oracle/sweep.sh": "dd5ad1c8825942235b7ae18d524373dbae5b32fe9fb216fec4cac5046c416020"
+  },
+  "totals": {
+    "seeded": 40,
+    "refused": 38,
+    "equivalent": 2
+  }
+}

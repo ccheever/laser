@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 if [[ -z ${RUST_TREE:-} && -n ${LANE_ROOT:-} ]]; then export RUST_TREE="$LANE_ROOT/rust"; fi
 export PYTHONDONTWRITEBYTECODE=1
 mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
-export S="$(cd "$CARGO_TARGET_DIR" && pwd)/vulkan_admission"
+export S="$(cd "$CARGO_TARGET_DIR" && pwd)/vulkan_admission_wide"
 mkdir -p "$S"
 export TMPDIR="$S"
 # ld64.lld cannot read the arm64e.x1 stubs in SDK 27. Honor explicit SDKs.
@@ -19,4 +19,5 @@ if [[ $(uname -s) == Darwin && -z ${SDKROOT:-} ]]; then
         done
     fi
 fi
-exec python3 ../oracle/group.py "$@"
+if [[ ${1:-} == joined ]]; then exec python3 oracle/joined.py; fi
+exec python3 oracle/check.py "$@"

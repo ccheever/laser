@@ -3,7 +3,7 @@ import os,subprocess,hashlib,json
 from pathlib import Path
 
 def sweep(work,body):
-    private='\n'.join(Path('oracle/'+name+'.lsrk').read_text() for name in ['private','limits','seam_tests'])
+    private='\n'.join(Path('oracle/'+name+'.lsrk').read_text() for name in ['private','limits','seam_tests','parts_tests','round2_regressions'])
     private=private.replace('pub fn test_', '@export_abi\npub fn test_')
     count=str(private.count('@export_abi'))
     src=work/'tagged.lsrk'
@@ -22,7 +22,7 @@ def sweep(work,body):
     parts=[Path(p).read_text() for p in files]
     assert '\n'.join(parts)==body
     for i,p in enumerate(files):
-        if p not in Path('seams.order').read_text().splitlines(): continue
+        if p not in Path('round2.order').read_text().splitlines(): continue
         lines=parts[i].splitlines(keepends=True)
         for j,line in enumerate(lines):
             line=line.rstrip()

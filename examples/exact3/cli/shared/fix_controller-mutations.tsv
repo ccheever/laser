@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/fix_controller.lsrk	13	1	<	<=	refused	4	if selection.len<5 or selection[0]!=0: return none
+shared/fix_controller.lsrk	13	1	selection.len<5 or selection[0]!=0	true	refused	4	if selection.len<5 or selection[0]!=0: return none
+shared/fix_controller.lsrk	13	1	!=	==	refused	5	if selection.len<5 or selection[0]!=0: return none
+shared/fix_controller.lsrk	13	1	or	and	refused	7	if selection.len<5 or selection[0]!=0: return none
+shared/fix_controller.lsrk	13	1	selection.len<5 or selection[0]!=0	false	refused	2	if selection.len<5 or selection[0]!=0: return none
+shared/fix_controller.lsrk	18	1	or	and	refused	4	if first>=end or end>size or end-first<2: return none
+shared/fix_controller.lsrk	18	1	first>=end or end>size or end-first<2	true	refused	4	if first>=end or end>size or end-first<2: return none
+shared/fix_controller.lsrk	18	1	or	and	refused	4	if first>=end or end>size or end-first<2: return none
+shared/fix_controller.lsrk	18	1	<	<=	refused	8	if first>=end or end>size or end-first<2: return none
+shared/fix_controller.lsrk	18	1	>	>=	refused	6	if first>=end or end>size or end-first<2: return none
+shared/fix_controller.lsrk	18	1	>=	>	SURVIVED	4	if first>=end or end>size or end-first<2: return none
+shared/fix_controller.lsrk	18	1	first>=end or end>size or end-first<2	false	refused	4	if first>=end or end>size or end-first<2: return none
+shared/fix_controller.lsrk	19	1	stop==0	false	refused	4	if stop==0:
+shared/fix_controller.lsrk	19	1	==	!=	refused	8	if stop==0:
+shared/fix_controller.lsrk	19	1	stop==0	true	refused	1	if stop==0:
+shared/fix_controller.lsrk	20	1	argv!=0	false	refused	6	if argv!=0: return none
+shared/fix_controller.lsrk	20	1	argv!=0	true	refused	7	if argv!=0: return none
+shared/fix_controller.lsrk	22	1	<	<=	refused	3	if argv>=stop or stop>size or stop-argv<2: return none
+shared/fix_controller.lsrk	22	1	or	and	refused	3	if argv>=stop or stop>size or stop-argv<2: return none
+shared/fix_controller.lsrk	22	1	>	>=	refused	5	if argv>=stop or stop>size or stop-argv<2: return none
+shared/fix_controller.lsrk	22	1	or	and	refused	6	if argv>=stop or stop>size or stop-argv<2: return none
+shared/fix_controller.lsrk	22	1	argv>=stop or stop>size or stop-argv<2	true	refused	4	if argv>=stop or stop>size or stop-argv<2: return none
+shared/fix_controller.lsrk	23	1	stop>first and end>argv	true	refused	3	if stop>first and end>argv: return none
+shared/fix_controller.lsrk	23	1	>	>=	refused	5	if stop>first and end>argv: return none
+shared/fix_controller.lsrk	23	1	and	or	refused	4	if stop>first and end>argv: return none
+shared/fix_controller.lsrk	23	1	stop>first and end>argv	false	refused	5	if stop>first and end>argv: return none
+shared/fix_controller.lsrk	35	1	<	<=	refused	3	if packet.len<8: return XcliFixDecisions(groups: 0,done: 0,at: 0)
+shared/fix_controller.lsrk	35	1	packet.len<8	false	refused	6	if packet.len<8: return XcliFixDecisions(groups: 0,done: 0,at: 0)
+shared/fix_controller.lsrk	35	1	packet.len<8	true	refused	3	if packet.len<8: return XcliFixDecisions(groups: 0,done: 0,at: 0)
+shared/fix_controller.lsrk	40	1	s.at==0 or completed!=s.done or s.done>=s.groups	false	refused	5	if s.at==0 or completed!=s.done or s.done>=s.groups: return none
+shared/fix_controller.lsrk	40	1	!=	==	refused	3	if s.at==0 or completed!=s.done or s.done>=s.groups: return none
+shared/fix_controller.lsrk	40	1	or	and	refused	3	if s.at==0 or completed!=s.done or s.done>=s.groups: return none
+shared/fix_controller.lsrk	40	1	s.at==0 or completed!=s.done or s.done>=s.groups	true	refused	3	if s.at==0 or completed!=s.done or s.done>=s.groups: return none
+shared/fix_controller.lsrk	40	1	==	!=	refused	5	if s.at==0 or completed!=s.done or s.done>=s.groups: return none
+shared/fix_controller.lsrk	40	1	or	and	refused	3	if s.at==0 or completed!=s.done or s.done>=s.groups: return none
+shared/fix_controller.lsrk	42	1	==	!=	refused	4	if row.count==0 or packet.len-row.end<4: return none
+shared/fix_controller.lsrk	42	1	or	and	refused	4	if row.count==0 or packet.len-row.end<4: return none
+shared/fix_controller.lsrk	42	1	row.count==0 or packet.len-row.end<4	false	refused	5	if row.count==0 or packet.len-row.end<4: return none
+shared/fix_controller.lsrk	42	1	row.count==0 or packet.len-row.end<4	true	refused	6	if row.count==0 or packet.len-row.end<4: return none
+shared/fix_controller.lsrk	42	1	<	<=	refused	3	if row.count==0 or packet.len-row.end<4: return none

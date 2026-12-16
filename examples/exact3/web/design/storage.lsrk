@@ -1,26 +1,40 @@
 // A retained script table in a K owner. Input bytes are borrowed only
 // during one method. A comparison table keeps names and verdicts only.
-fn web_design_log_find(data: Arena[u8], rows: Arena[WebDesignRoute], key: Slice[u8]) -> u32:
+fn web_design_log_find(data: Arena[u8], rows: Arena[WebDesignRoute], slots: Arena[u32], key: Slice[u8]) -> u32:
 	facets fuel
-	for i in 0..<rows.len:
-		let r=rows.at(i)
+	if slots.len==0: return rows.len
+	var pos=web_design_hash(key)%slots.len
+	for step in 0..<slots.len:
+		let id=slots.at(pos)
+		if id==0: break
+		let r=rows.at(id-1)
 		if r.file==key.len:
 			var equal=true
 			for j in 0..<key.len:
 				if data.at(r.start+j)!=key[j]:
 					equal=false
 					break
-			if equal: return i
+			if equal: return id-1
+		pos+=1
+		if pos==slots.len: pos=0
 	return rows.len
 
 fn web_design_log_row(fields: Slice[u32]) -> WebDesignRoute:
-	return WebDesignRoute(start: 0, file: fields[0], a: fields[1], b: fields[2], c: fields[3], d: fields[4], e: fields[5], policy: as_u8(fields[6]), same: 0)
+	return WebDesignRoute(hash: 0, start: 0, file: fields[0], a: fields[1], b: fields[2], c: fields[3], d: fields[4], e: fields[5], policy: as_u8(fields[6]), same: 0)
+
+fn web_design_log_room(used, old, incoming: u32) -> bool:
+	return incoming<=0xffffffff-(used-old)
 
 owner WebDesignLog:
 	data: Arena[u8]=arena_new(0)
 	rows: Arena[WebDesignRoute]=arena_new(0)
+	slots: Arena[u32]=arena_new(0)
+	used: u32=0
 	bytes: u64=0
 	mode: u32=0
+
+	fn allocated() -> u32:
+		return data.len
 
 	fn count() -> u32:
 		return rows.len
@@ -36,16 +50,38 @@ owner WebDesignLog:
 		let added=web_design_parts(item)
 		if added+as_u64(item.file)!=as_u64(text.len): return 2
 		if not web_design_valid_route(text:, r: item): return 2
-		let slot=web_design_log_find(data:, rows:, key: text.take(item.file))
-		if text.len>0xffffffff-data.len: return 1
-		item.start=data.len
-		for j in 0..<text.len:
-			if not data.push(text[j]): return 1
+		let slot=web_design_log_find(data:, rows:, slots:, key: text.take(item.file))
+		item.hash=web_design_hash(text.take(item.file))
+		item.start=used
+		var old: u32=0
 		if slot<rows.len:
+			let row=rows.at(slot)
+			old=row.file+as_u32(web_design_parts(row))
+			item.start=row.start
+		if not web_design_log_room(used:, old:, incoming: text.len): return 1
+		let size=used-old+text.len
+		// Retain the high water mark of live bytes. Move the suffix only
+		// for size changes, and in reverse when expanding a middle row.
+		if data.len<size:
+			for unused in data.len..<size:
+				if not data.push(0): return 1
+		if slot<rows.len:
+			if old!=text.len:
+				let tail=used-item.start-old
+				for j in 0..<tail:
+					var at=j
+					if text.len>old: at=tail-1-j
+					data[item.start+text.len+at]=data.at(item.start+old+at)
+				for i in slot+1..<rows.len:
+					var moved=rows.at(i)
+					moved.start=moved.start-old+text.len
+					rows[i]=moved
 			bytes-=web_design_parts(rows.at(slot))
 			rows[slot]=item
 		else:
-			if not rows.push(item): return 1
+			if not web_design_append(edit slots:, edit rows:, item:): return 1
+		for j in 0..<text.len: data[item.start+j]=text[j]
+		used=size
 		bytes+=added
 		mode=1
 		return 0
@@ -58,7 +94,7 @@ owner WebDesignLog:
 		let cost=web_design_parts(item)
 		if cost+as_u64(item.file)!=as_u64(text.len): return -1
 		if not web_design_valid_route(text:, r: item): return -1
-		let slot=web_design_log_find(data:, rows:, key: text.take(item.file))
+		let slot=web_design_log_find(data:, rows:, slots:, key: text.take(item.file))
 		let no=as_i64(cost)*2
 		if slot==rows.len: return no
 		let old=rows.at(slot)
@@ -73,13 +109,13 @@ owner WebDesignLog:
 		if mode==1 or same>1: return 2
 		if base_validate(key)!=as_u64(key.len): return 2
 		if cost>0xffffffffffffffff-bytes: return 1
-		let slot=web_design_log_find(data:, rows:, key:)
+		let slot=web_design_log_find(data:, rows:, slots:, key:)
 		if slot==rows.len:
-			if key.len>0xffffffff-data.len: return 1
-			let item=WebDesignRoute(start: data.len, file: key.len, a: 0, b: 0, c: 0, d: 0, e: 0, policy: 0, same:)
+			if not web_design_log_room(used: data.len, old: 0, incoming: key.len): return 1
+			let item=WebDesignRoute(hash: web_design_hash(key), start: data.len, file: key.len, a: 0, b: 0, c: 0, d: 0, e: 0, policy: 0, same:)
 			for i in 0..<key.len:
 				if not data.push(key[i]): return 1
-			if not rows.push(item): return 1
+			if not web_design_append(edit slots:, edit rows:, item:): return 1
 		else:
 			var row=rows.at(slot)
 			row.same=same

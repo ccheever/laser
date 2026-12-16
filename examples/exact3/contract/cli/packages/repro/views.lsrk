@@ -1,0 +1,11 @@
+from "reader.lsrk" import cli_package_query
+
+// A standard tag lookup says nothing about layout classification.
+// declared_view must reject this width before merging the tag.
+pub fn test_cli_package_layout_gap() -> bool:
+	facets fuel
+	var d: FixedArray[u64,512]=fixed_new()
+	var b: FixedArray[u8,256]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	let n=cli_package_query(op: 3, src: b"{\"kind\":\"interface\",\"views\":{\"a-b\":{\"props\":{\"width\":\"number\"}}}}", arg: b"a-b", edit d: d.as_mut_slice(), edit b: b.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return n==5 and dst.as_slice().eq_at(0,b"\x00true")

@@ -8,6 +8,9 @@ use crate::{
 use exact_plan::{Code, NodesRow};
 use serde_json::Value;
 use std::{collections::BTreeMap, path::Path};
+// shared/adapter/file_map.rs: the publication-files crossing.
+#[path = "draw_files.rs"]
+mod files;
 
 #[derive(Clone, Copy)]
 pub(crate) enum Transport {
@@ -44,26 +47,12 @@ fn step(name: &str, detail: &str, step: u32, flags: u32, pages: u64) -> Result<(
 fn file(
     slot: usize,
     name: &str,
-    row: &Value,
+    manifest: &[u8],
     app: &Path,
     resolve: &mut crate::ResolveInput<'_>,
 ) -> Result<(String, Vec<u8>, u64), String> {
-    let mut fields = Vec::new();
-    if let Some(object) = row.as_object() {
-        for (key, value) in object {
-            wire::bytes(&mut fields, key.as_bytes());
-            if let Some(string) = value.as_str() {
-                fields.push(1);
-                wire::bytes(&mut fields, string.as_bytes());
-            } else if let Some(number) = value.as_u64() {
-                fields.push(2);
-                fields.extend(number.to_le_bytes());
-            } else {
-                fields.push(0);
-            }
-        }
-    }
-    let (path, [mut flags, lo, hi]) = result(|info, dst| k::web_draw_manifest(&fields, info, dst));
+    let (path, [mut flags, lo, hi]) =
+        result(|info, dst| k::web_draw_manifest_row(manifest, name.as_bytes(), info, dst));
     let path = text(path);
     let pages = u64::from(lo) | (u64::from(hi) << 32);
     let mut job = [1, slot as u64, 0, 0];
@@ -152,13 +141,20 @@ impl Drawings {
         let Some(manifest) = manifest else {
             return Ok(Self::default());
         };
-        step("", "", 0, manifest.is_object() as u32, 0)?;
-        let rows = manifest.as_object().unwrap();
-        let layouts = Layout::selected(plan, map, rows.keys().map(String::as_str))?;
+        // serde_json writes the caller's Value; K reads it (json-value).
+        let manifest = serde_json::to_vec(manifest).unwrap();
+        let (keys, [object, ..]) = result(|info, dst| k::web_draw_manifest_names(&manifest, info, dst));
+        step("", "", 0, object, 0)?;
+        let mut rows = Vec::new();
+        let mut keys = keys.as_slice();
+        while !keys.is_empty() {
+            rows.push(text(take(&mut keys).to_vec()));
+        }
+        let layouts = Layout::selected(plan, map, rows.iter().map(String::as_str))?;
         let mut data = Vec::new();
         for (slot, (name, layout)) in layouts.into_iter().enumerate() {
             let name = name.as_str();
-            let (key, bytes, pages) = file(slot, name, &rows[name], app, resolve)?;
+            let (key, bytes, pages) = file(slot, name, &manifest, app, resolve)?;
             // This external dependency is tracked as residual Rust in coverage.csv.
             if bytes.starts_with(b"\0asm\x01\0\0\0") {
                 wasmparser::Validator::new()
@@ -178,22 +174,23 @@ impl Drawings {
             if meta[0] != 0 {
                 return Err(selected_text(name.as_bytes(), &served, 5, 0));
             }
-            inputs.insert(key, bytes);
+            let held = files::flat(inputs);
+            let map = result(|_, dst| k::web_draw_publish_input(&held, key.as_bytes(), &bytes, dst)).0;
+            *inputs = files::unflat(&map);
             wire::bytes(&mut data, name.as_bytes());
             wire::bytes(&mut data, &layout.raw);
             wire::bytes(&mut data, &served);
             data.push(meta[1] as u8);
         }
-        let bundle = result(|_, dst| k::web_drawing_emit(&data, transport as u8, dst)).0;
-        if bundle.is_empty() {
+        let held = files::flat(assets);
+        let published = result(|_, dst| k::web_drawing_publish(&data, transport as u8, &held, dst)).0;
+        if published.is_empty() {
             return Ok(Self::default());
         }
-        let mut input = bundle.as_slice();
+        let mut input = published.as_slice();
         let carrier = take(&mut input).to_vec();
         let names = take(&mut input).to_vec();
-        while !input.is_empty() {
-            assets.insert(text(take(&mut input).to_vec()), take(&mut input).to_vec());
-        }
+        *assets = files::unflat(input);
         Ok(Self { names, carrier })
     }
     pub(crate) fn enabled(&self) -> bool {

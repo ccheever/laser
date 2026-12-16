@@ -1,0 +1,40 @@
+
+// A generated session of 128 slots is one window. No owner borrow
+// remains live during platform.measure, which may reenter.
+owner AppleBucket:
+	rows: Arena[AppleLabel]=arena_new(0)
+	data: Arena[u8]=arena_new(0)
+	answers: Arena[AppleMetrics]=arena_new(0)
+	keys: Arena[u32]=arena_new(0)
+
+	fn hit(text: Slice[u8], key: Slice[u32], offer, width: u32, edit dst: Slice[u32]) -> bool:
+		facets fuel
+		return apple_text_hit(rows:, data:, answers:, keys:, text:, key:, offer:, width:, edit dst:)
+
+	fn commit(text: Slice[u8], key: Slice[u32], offer, width, w, h, b: u32) -> bool:
+		facets fuel
+		let answer=AppleMetrics(width: w, height: h, baseline: b)
+		return apple_text_commit(edit rows:, edit data:, edit answers:, edit keys:, text:, key:, offer:, width:, answer:)
+
+	// Request the keyed host hash only after checking the complete request.
+	// An eligible size cannot have all bits set because NaN is unequal to itself.
+	fn candidate(runs, bytes: u64, style, key: Slice[u32], inline: bool, start, end, height: u32, exclusions, kinds, faces: u64, kind, width: u32) -> u64:
+		facets fuel
+		let miss=~as_u64(0)
+		if runs!=1 or bytes>256 or inline or kind>2: return miss
+		if (start&0x7fffffff)!=0 or (end&0x7fffffff)!=0: return miss
+		if height!=2 or exclusions!=0 or kinds!=0 or faces!=0: return miss
+		if not apple_text_key_shape(key) or style.len!=key.len-12: return miss
+		let axes_end=14+key[12]*2
+		for i in 0..<style.len:
+			if i==0 or i==3 or i==7 or i==8 or (i>=14 and i<axes_end and i%2==1):
+				if f32_from_bits(style[i])!=f32_from_bits(key[i]): return miss
+			else:
+				if style[i]!=key[i]: return miss
+		var offer=width
+		if kind==1: offer=0xffffffff
+		if kind==2: offer=0xfffffffe
+		return (as_u64(style[0])<<32)|as_u64(offer)
+
+	fn window_slot(hash: u64) -> u32:
+		return as_u32(hash%128)

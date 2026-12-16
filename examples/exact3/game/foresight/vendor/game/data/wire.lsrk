@@ -33,7 +33,7 @@ fn gd_wire_record(edit r: GDReader, edit rows: Slice[u64], ty: u64, fields: Slic
 	return true
 
 @export_abi
-pub fn gd_field_bytes(nodes: Slice[u64], src: Slice[u8], edit ends: Slice[u32]) -> GDReader:
+pub fn gd_field_bytes(nodes: Slice[u64], src: Slice[u8], edit ends: Slice[u32], edit stack: Slice[u32]) -> GDReader:
 	facets no_gc, fuel
 	var r=gd_reader()
 	let count=as_u32(nodes[2])
@@ -42,31 +42,32 @@ pub fn gd_field_bytes(nodes: Slice[u64], src: Slice[u8], edit ends: Slice[u32]) 
 		return r
 	var p: u32=8
 	for i in 0..<count:
-		if not gd_skip(edit r:, src:, nodes:, root: p): return r
+		if not gd_traverse(edit r:, src:, nodes:, root: p, edit stack:): return r
 		ends[i]=r.pos
 		p=as_u32(nodes[p+4])
 	return r
 
-fn gd_number(edit dst: Slice[u8], at, x: u32) -> u32:
+fn gd_number(edit dst: Slice[u8], at: u32, x: u64) -> u32:
 	var digits: FixedArray[u8, 20]=fixed_new()
-	let n=gd_decimal(edit dst: digits.as_mut_slice(), n: as_u64(x))
+	let n=gd_decimal(edit dst: digits.as_mut_slice(), n: x)
 	let bytes=digits.as_slice()
 	return gd_copy(edit dst:, at:, src: bytes.take(n))
 
-fn gd_error_text(r: GDReader, what: Slice[u8], edit dst: Slice[u8]) -> u32:
+@export_abi
+pub fn gd_describe(r: GDReader, offset, length: u64, what: Slice[u8], edit dst: Slice[u8]) -> u32:
 	if r.code==1:
 		let at=gd_copy(edit dst:, at: 0, src: b"the bytes end at offset ")
-		let n=gd_number(edit dst:, at:, x: r.at)
+		let n=gd_number(edit dst:, at:, x: offset)
 		return gd_copy(edit dst:, at: n, src: b", inside a value")
 	if r.code==2:
 		let at=gd_copy(edit dst:, at: 0, src: b"offset ")
-		let n=gd_number(edit dst:, at:, x: r.at)
+		let n=gd_number(edit dst:, at:, x: offset)
 		let p=gd_copy(edit dst:, at: n, src: b" does not hold ")
 		return gd_text(edit dst:, at: p, part: what)
 	if r.code==6:
-		let n=gd_number(edit dst:, at: 0, x: r.why)
+		let n=gd_number(edit dst:, at: 0, x: length)
 		let p=gd_copy(edit dst:, at: n, src: b" items do not fit a fixed capacity of ")
-		return gd_number(edit dst:, at: p, x: r.at)
+		return gd_number(edit dst:, at: p, x: offset)
 	var hex: FixedArray[u8, 16]=fixed_new()
 	let size=gd_hex16(edit dst: hex.as_mut_slice(), n: r.ty)
 	var at: u32=0
@@ -79,7 +80,7 @@ fn gd_error_text(r: GDReader, what: Slice[u8], edit dst: Slice[u8]) -> u32:
 	if r.code==3: at=gd_copy(edit dst:, at:, src: b" was saved with field tag ")
 	if r.code==4: at=gd_copy(edit dst:, at:, src: b" was saved without field tag ")
 	if r.code==5: at=gd_copy(edit dst:, at:, src: b" was saved with variant tag ")
-	at=gd_number(edit dst:, at:, x: r.tag)
+	at=gd_number(edit dst:, at:, x: as_u64(r.tag))
 	if r.code==3: return gd_copy(edit dst:, at:, src: b", which it no longer declares; keep the field or register a migration")
 	if r.code==4: return gd_copy(edit dst:, at:, src: b"; mark the field `#[data(default)]` or register a migration")
 	if r.code==5: return gd_copy(edit dst:, at:, src: b", which it does not declare")
@@ -105,7 +106,3 @@ pub fn gd_wire_lookup(rows: Slice[u64], ty: u64) -> u32:
 		if p==offset: return i
 		p+=2+2*as_u32(rows[p+1])
 	return GD_NONE
-
-@export_abi
-pub fn gd_describe(error: GDReader, what: Slice[u8], edit dst: Slice[u8]) -> u32:
-	return gd_error_text(r: error, what:, edit dst:)

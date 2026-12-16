@@ -1,0 +1,46 @@
+// Pack two zero-padded generations and a 32-bit step mask.
+// Return the missing requirement before touching any caller bytes.
+@export_abi
+pub fn rc_snippet_pack(slots: u32, steps: Slice[u8], before,now: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let fields=steps.len
+	if as_u64(before.len)!=as_u64(fields)*4 or now.len!=before.len: return 1
+	if fields>slots: return 2
+	if fields>32: return 3
+	if as_u64(slots)*32+4>as_u64(dst.len): return 4
+	var mask: u32=0
+	for i in 0..<fields:
+		if steps[i]!=0: mask=mask|(as_u32(1)<<i)
+	let size=slots*16
+	let lanes=slots*4
+	for i in 0..<lanes:
+		var a: u64=0
+		var b: u64=0
+		if i<before.len:
+			a=as_u64(before[i])
+			b=as_u64(now[i])
+		let _=gd_put(edit dst:,at: i*4,kind: 3,bits: a)
+		let _=gd_put(edit dst:,at: size+i*4,kind: 3,bits: b)
+	let _=gd_put(edit dst:,at: size*2,kind: 3,bits: as_u64(mask))
+	return 0
+
+@export_abi
+pub fn rc_snippet_blend(slots, phase: u32, steps,src: Slice[u8], edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if steps.len==0: return true
+	if as_u64(slots)*16+as_u64(steps.len)*16>as_u64(src.len): return false
+	if as_u64(steps.len)*4>as_u64(dst.len): return false
+	let t=f32_from_bits(phase)
+	let one: f32=1.0
+	let lanes=steps.len*4
+	for i in 0..<lanes:
+		let a=src.read_u32_le(i*4)
+		let b=src.read_u32_le(slots*16+i*4)
+		if steps[i/4]==0:
+			let x=f32_from_bits(a)
+			let y=f32_from_bits(b)
+			dst[i]=f32_to_bits(x+(y-x)*t)
+		else:
+			dst[i]=b
+			if t<one: dst[i]=a
+	return true

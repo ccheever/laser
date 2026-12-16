@@ -1,0 +1,36 @@
+// Ancestors arrive nearest first. Stop *before* the app unless the
+// linked package owns that ancestor. Inspect the package root once.
+@export_abi
+pub fn cli_named_home(dir,app,root: Slice[u8],package: bool) -> u32:
+	let ours=package and cli_under(root:,path: dir)>=0
+	if not ours and cli_under(root: dir,path: app)>=0: return 0
+	if ours and cli_under(root: dir,path: root)>=0: return 2
+	return 1
+
+@export_abi
+pub fn cli_home_manifest(manifest,app,root: Slice[u8],package: bool) -> bool:
+	return cli_under(root: app,path: manifest)>=0 or (package and cli_under(root:,path: manifest)>=0)
+
+// The display loan already contains the host's lossy path spelling.
+// Package names are data and must never be slash-normalized.
+@export_abi
+pub fn cli_home(name,rest: Slice[u8],named: bool,edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(name)!=as_u64(name.len) or base_validate(rest)!=as_u64(rest.len): return -2
+	var size=as_u64(rest.len)
+	if named: size+=as_u64(name.len)+1
+	if size>4294967295: return -3
+	if size>as_u64(dst.len): return -1
+	var pos: u32=0
+	if named:
+		for j in 0..<name.len:
+			dst[pos]=name[j]
+			pos+=1
+		dst[pos]=47
+		pos+=1
+	for i in 0..<rest.len:
+		var byte=rest[i]
+		if byte==92: byte=47
+		dst[pos]=byte
+		pos+=1
+	return as_i64(pos)

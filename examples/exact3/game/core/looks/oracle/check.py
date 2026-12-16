@@ -1,4 +1,4 @@
-import private
+import private, parity, observer, scalar, shared
 from publications import projection
 from rows import rows
 from limits import limit
@@ -22,20 +22,47 @@ def fingerprint():
         if installed.exists() and installed.read_text().strip()!=pin:
             raise RuntimeError('stale compiler revision for shared installation')
     return (pin, *(hashlib.sha256(path.read_bytes()).hexdigest() for path in (binary,checker)))
+def provenance():
+    # A portable source archive can run without a .git directory.
+    revision=None
+    if (core.parents[3]/'.git').exists():
+        def git(*args):
+            return subprocess.check_output(['git',*args],cwd=core,text=True).strip()
+        if not git('status','--porcelain','--','.'):
+            revision=git('rev-parse','HEAD')
+    h=hashlib.sha256()
+    for path in sorted([group/'check.sh',group/'join',group/'coverage.csv',
+                        *group.glob('*.lsrk'),*(group/'oracle').rglob('*')]):
+        if path.is_file() and '__pycache__' not in path.parts:
+            h.update(str(path.relative_to(group)).encode()+b'\0'+hashlib.sha256(path.read_bytes()).digest())
+    return dict(revision=revision,looks_inputs_sha256=h.hexdigest())
+source=provenance()
 identity=fingerprint()
 print('compiler',*identity,flush=True)
 mode=sys.argv[1]
 if mode not in ('build','test','check','bench','scan'): raise SystemExit('usage: ./check.sh [build|test|bench|scan]')
 def run(*args, cwd=work, **kwargs):
     return subprocess.run(args,cwd=cwd,check=True,text=True,**kwargs)
-def join(directory, manifest):
-    return ''.join((directory/name).read_text()+'\n' for name in manifest.read_text().splitlines())
+def source_text(path):
+    if path == core/'world/vendor/game/store/types.lsrk':
+        return shared.with_meter(path.read_text())
+    return path.read_text()
+def join(directory, manifest, exclude=()):
+    return ''.join(source_text(directory/name)+'\n' for name in manifest.read_text().splitlines()
+                   if str((directory/name).relative_to(core)) not in exclude)
 base=join(core,core/'base/join')
-# Content now calls Schema, Delivery and World. Delivery includes base/data.join.
-lib=base+''.join(join(core/name,core/name/'join') for name in ('delivery','schema','motion','world','content','looks'))
+# Include the current traversal helper once, in PLAN's provider order.
+data=(core/'base/data.join').read_text().splitlines()
+from base import wire_provider
+lib=base+join(core,core/'base/data.join')+wire_provider.source(core,False)
+lib+=''.join(shared.internal(core/'shared'/(part+'.lsrk'))+'\n'
+             for part in ('arguments','calls','registration','rebuild','argwire'))
+lib+=scalar.providers()+scalar.dispatch()+scalar.index()+scalar.codec()
+lib+=''.join(join(core/name,core/name/'join',data) for name in ('delivery','schema','motion','world','content','looks'))
 declared=re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',lib,re.M)
 assert len(declared)==len(set(declared))
-assert not set(re.findall(r'\b((?:gd|gc)_\w+)\(',lib))-set(declared)
+missing=set(re.findall(r'\b((?:gd|gc)_\w+)\(',lib))-set(declared)
+assert not missing,sorted(missing)
 (work/'looks.lsrk').write_text(lib)
 commands=[]
 lean={}
@@ -59,10 +86,7 @@ if mode=='build': sys.exit()
 # layouts through a real module boundary.
 for path in (here/'graph.lsrk',group/'lifecycle.lsrk'):
     shutil.copyfile(path,work/path.name)
-graph=run(laser,'test','graph.lsrk',stdout=subprocess.PIPE,stderr=subprocess.STDOUT).stdout
-print(graph,flush=True)
-graph_count,graph_total=map(int,re.search(r'(\d+)/(\d+) passed',graph).groups())
-assert graph_count==graph_total and graph_count>0
+graph_count=parity.check(laser,work,'graph.lsrk')
 tree=Path(os.environ['RUST_TREE']).resolve()
 game=tree/'game'
 with (group/'coverage.csv').open() as stream:
@@ -128,21 +152,16 @@ replay+=(here/'row_tests.lsrk').read_text()+'\n'.join(rows(raw))+'\n'
 replay+='\n'.join(projection(raw))+'\n'
 import generated, refusals
 refusal_cases=refusals.check(game,work,rlib,deps)
+observer_cases=observer.check(game,work,rlib,deps)
 differential=generated.check(game,work,rlib,deps)
 records,private_cases=private.harvest(game,work)
 assert records==(here/'private.txt').read_text()
 replay+=(here/'incremental.lsrk').read_text()+(here/'proof_tests.lsrk').read_text()+(here/'summary_tests.lsrk').read_text()+'\n'.join(private.replay(records))+'\n'
 def test(body):
     (work/'testlooks.lsrk').write_text(body+replay)
-    p=subprocess.run([laser,'test','testlooks.lsrk'],cwd=work,text=True,capture_output=True)
-    msg=p.stdout+p.stderr
-    print(msg[-1600:],flush=True)
-    if p.returncode: raise ValueError('unexpected test result')
-    passed,total=re.search(r'(\d+)/(\d+) passed',msg).groups()
-    assert passed==total
-    return int(passed)
+    return parity.check(laser,work,'testlooks.lsrk')
 # ProbeScene additionally exercises the frame owner and its dependency recorder.
-replay_lib=base+(core/'motion/sampling.lsrk').read_text()+'\n'+join(group,group/'join')
+replay_lib=base+scalar.providers()+scalar.dispatch()+scalar.index()+scalar.codec()+(core/'motion/sampling.lsrk').read_text()+'\n'+join(group,group/'join')
 replay_lib+=(core/"reads/recorder.lsrk").read_text()+"\n"
 replay_lib+="".join((core/"frames"/name).read_text()+"\n" for name in (core/"frames/join").read_text().splitlines() if name!="keys.lsrk")
 (work/'replay_lib.lsrk').write_text(replay_lib)
@@ -167,13 +186,16 @@ with subprocess.Popen([sys.executable,here/'adapter/overlay.py',work],cwd=work) 
 if fingerprint()!=identity: raise RuntimeError('compiler changed during check')
 exact=os.getenv('EXACT3_PIN')
 if not exact: exact=run('git','rev-parse','HEAD',cwd=game,stdout=subprocess.PIPE).stdout.strip()
-evidence=dict(compiler_pin=identity[0],compiler_sha256=identity[1],lean_checker_sha256=identity[2],rustc=run('rustc','--version',cwd=game,stdout=subprocess.PIPE).stdout.strip(),
+if provenance()!=source: raise RuntimeError('source changed during check')
+source['fixture_sha256']=hashlib.sha256((work/'fixture-clean.lsrk').read_bytes()).hexdigest()
+source['replay_sha256']=hashlib.sha256((work/'testlooks.lsrk').read_bytes()).hexdigest()
+evidence=dict(source=source,compiler_pin=identity[0],compiler_sha256=identity[1],lean_checker_sha256=identity[2],rustc=run('rustc','--version',cwd=game,stdout=subprocess.PIPE).stdout.strip(),
     exact3_pin=exact,host=platform.platform(),
     library_sha256=hashlib.sha256(lib.encode()).hexdigest(),rungs={
     '3':json.loads((work/'adapter.json').read_text()),
     '1':dict(commands=commands,**lean),
-    '2':dict(commands=['laser test graph.lsrk','cargo build --offline --locked -p exact-game-core','rustc oracle/record.rs (see oracle/check.py)','./record','rustc oracle/refusals.rs (see refusals.py)','./refusals','rustc -O oracle/generated.rs (see generated.py)','./generated',' '.join(private.cmd),'laser test testlooks.lsrk',
+    '2':dict(commands=['laser test graph.lsrk','cargo build --offline --locked -p exact-game-core','rustc oracle/record.rs (see oracle/check.py)','./record','rustc oracle/refusals.rs (see refusals.py)','./refusals','rustc oracle/observer.rs (see observer.py)','./candidate compare and challenge, ./shadow compare and challenge','rustc -O oracle/generated.rs (see generated.py)','./generated',' '.join(private.cmd),'laser test testlooks.lsrk',
                 'laser build replay.lsrk --target=wasm32 --release --lean -o replay.wasm','node oracle/wasm.mjs','laser test mutant.lsrk (oracle/mutations.py)'],
-             fixtures=extra,import_tests=graph_count,tests=count,wasm_tests=count,panic_cases=refusal_cases,generated=differential,private_rust_cases=private_cases,private_records=len(records.splitlines()),vectors=len(raw.splitlines()),mutations=seeds)})
+             fixtures=extra,import_tests=graph_count,tests=count,wasm_tests=count,panic_cases=refusal_cases,observer=observer_cases,generated=differential,private_rust_cases=private_cases,private_records=len(records.splitlines()),vectors=len(raw.splitlines()),mutations=seeds)})
 (work/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 print('Evidence in',work/'evidence.json',flush=True)

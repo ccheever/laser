@@ -41,15 +41,37 @@ fn gc_history_number(edit dst: Slice[u8], pos: u32, n: u64) -> u32:
 // and tags 11 to 17 carry the typed DecodeError alternative.
 @export_abi
 pub fn gc_history_display(edit dst: Slice[u8], tag: u32, a, b: u64, text: Slice[u8]) -> u32:
+	return gc_history_display_piece(edit dst:, tag:, a:, b:, text:, first: true, last: true)
+
+// A host can lend a UTF-8 string in scalar-aligned parts. Each call
+// emits only the bytes belonging to this part, including punctuation
+// once at either end. Ignore non-text fields after the first part.
+@export_abi
+pub fn gc_history_display_piece(edit dst: Slice[u8], tag: u32, a, b: u64, text: Slice[u8], first, last: bool) -> u32:
 	if not gd_utf8(text): return GD_NONE
 	if tag==0: return gd_copy(edit dst:, at: 0, src: text)
 	if tag==1:
 		if a>255: return GD_NONE
-		var p=gd_copy(edit dst:, at: 0, src: b"player ")
-		p=gc_history_number(edit dst:, pos: p, n: a)
-		p=gd_copy(edit dst:, at: p, src: b" action `")
+		var p: u32=0
+		if first:
+			p=gd_copy(edit dst:, at: 0, src: b"player ")
+			p=gc_history_number(edit dst:, pos: p, n: a)
+			p=gd_copy(edit dst:, at: p, src: b" action `")
 		p=gd_copy(edit dst:, at: p, src: text)
+		if not last: return p
 		return gd_copy(edit dst:, at: p, src: b"` exceeds 256 buffered actions; consume presses or bind fewer actions")
+	if tag==9:
+		var p: u32=0
+		if first:
+			p=gd_copy(edit dst:, at: 0, src: b"a fork would copy ")
+			p=gc_history_number(edit dst:, pos: p, n: a)
+			p=gd_copy(edit dst:, at: p, src: b" bytes of the capability `")
+		p=gd_copy(edit dst:, at: p, src: text)
+		if not last: return p
+		p=gd_copy(edit dst:, at: p, src: b"`, past its budget of ")
+		p=gc_history_number(edit dst:, pos: p, n: b)
+		return gd_copy(edit dst:, at: p, src: b"; raise `ForkBudget::bytes`, or fork a world without it")
+	if not first and tag!=12: return 0
 	if tag==2:
 		var p=gd_copy(edit dst:, at: 0, src: b"an input for tick ")
 		p=gc_history_number(edit dst:, pos: p, n: a)
@@ -72,20 +94,17 @@ pub fn gc_history_display(edit dst: Slice[u8], tag: u32, a, b: u64, text: Slice[
 		return gd_copy(edit dst:, at: p, src: b"), so it cannot be confirmed")
 	if tag==7: return gd_copy(edit dst:, at: 0, src: b"the delivery was made for another history: make one with `Delivery::new` for this simulation's lifetime")
 	if tag>=11 and tag<=17:
-		var p=gd_copy(edit dst:, at: 0, src: b"an event of arguments does not decode as the game's `Args` (")
-		if p>dst.len: return GD_NONE
-		let size=gc_history_error(edit dst: dst.tail_mut(p), code: tag-10, a:, b:, text:)
-		if size==GD_NONE: return GD_NONE
-		p+=size
+		var p: u32=0
+		if first:
+			p=gd_copy(edit dst:, at: 0, src: b"an event of arguments does not decode as the game's `Args` (")
+			if p>dst.len: return GD_NONE
+			let size=gc_history_error(edit dst: dst.tail_mut(p), code: tag-10, a:, b:, text:)
+			if size==GD_NONE: return GD_NONE
+			p+=size
+		else:
+			p=gd_copy(edit dst:, at: 0, src: text)
+		if tag==12 and not last: return p
 		return gd_copy(edit dst:, at: p, src: b"): queue the bytes `data::encode` gives for a value of that type, or call `set_args`")
-	if tag==9:
-		var p=gd_copy(edit dst:, at: 0, src: b"a fork would copy ")
-		p=gc_history_number(edit dst:, pos: p, n: a)
-		p=gd_copy(edit dst:, at: p, src: b" bytes of the capability `")
-		p=gd_copy(edit dst:, at: p, src: text)
-		p=gd_copy(edit dst:, at: p, src: b"`, past its budget of ")
-		p=gc_history_number(edit dst:, pos: p, n: b)
-		return gd_copy(edit dst:, at: p, src: b"; raise `ForkBudget::bytes`, or fork a world without it")
 	if tag==10: return gd_copy(edit dst:, at: 0, src: b"Lifetime")
 	return GD_NONE
 
@@ -116,26 +135,15 @@ pub fn gc_history_identity_write(edit dst: Slice[u8], logic, content: u64) -> u3
 	let p=gd_put(edit dst:, at: 0, kind: 4, bits: logic)
 	return gd_put(edit dst:, at: p, kind: 4, bits: content)
 
-// A DecodeError offset and a fixed sequence bound are usize in Rust.
-// The common data reader covers u32 positions. Format the wide cases
-// before constructing that reader to preserve all native bits.
+// The provider accepts native offsets and capacity bounds. Only
+// schema tags must fit the u32 field of GDReader.
 fn gc_history_error(edit dst: Slice[u8], code: u32, a, b: u64, text: Slice[u8]) -> u32:
-	if code==1:
-		var n=gd_copy(edit dst:, at: 0, src: b"the bytes end at offset ")
-		n=gc_history_number(edit dst:, pos: n, n: a)
-		return gd_copy(edit dst:, at: n, src: b", inside a value")
-	if code==2:
-		var n=gd_copy(edit dst:, at: 0, src: b"offset ")
-		n=gc_history_number(edit dst:, pos: n, n: a)
-		n=gd_copy(edit dst:, at: n, src: b" does not hold ")
-		return gd_copy(edit dst:, at: n, src: text)
-	if code==6:
-		var n=gc_history_number(edit dst:, pos: 0, n: b)
-		n=gd_copy(edit dst:, at: n, src: b" items do not fit a fixed capacity of ")
-		return gc_history_number(edit dst:, pos: n, n: a)
-	if code<3 or code>7 or (code!=7 and b>4294967295): return GD_NONE
+	if code<1 or code>7: return GD_NONE
 	var r=gd_reader()
 	r.code=code
 	r.ty=a
-	if code!=7: r.tag=as_u32(b)
-	return gd_error_text(r:, what: text, edit dst:)
+	if code>=3 and code<=5:
+		if b>4294967295: return GD_NONE
+		r.tag=as_u32(b)
+	var f=gds_fragment_empty()
+	return gc_history_decode_note(edit f:, edit dst:, r:, a:, b:, text:)

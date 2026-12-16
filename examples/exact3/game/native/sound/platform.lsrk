@@ -1,0 +1,36 @@
+from "fields.lsrk" import NsLoss
+
+// There can be several backend errors before the cancelled stream drops.
+pub fn ns_loss(edit loss:NsLoss) -> bool:
+	if loss.reported: return false
+	loss.reported=true
+	return true
+
+// The CPAL adapter projects SampleFormat onto these two predicates.
+// The request selects a concrete stream builder, or refuses the format.
+pub fn ns_builder(float32,signed16:bool) -> u32:
+	if float32: return 1
+	if signed16: return 2
+	return 0
+
+pub fn ns_platform_error(stage:u32,detail:Slice[u8],edit dst:Slice[u8]) -> u32:
+	var n:u32=0
+	if stage==1:
+		n=gd_copy(edit dst:,at:0,src:b"no thread for the sound output")
+	else:
+		if stage==2:
+			n=gd_copy(edit dst:,at:0,src:b"the default sound output's format cannot be read (")
+		else if stage==3:
+			n=gd_copy(edit dst:,at:0,src:b"the default sound output takes ")
+		else if stage==4:
+			n=gd_copy(edit dst:,at:0,src:b"the default sound output did not open (")
+		else if stage==5:
+			n=gd_copy(edit dst:,at:0,src:b"the default sound output did not start (")
+		else:
+			return GD_NONE
+		n=gd_copy(edit dst:,at:n,src:detail)
+		if stage==3:
+			n=gd_copy(edit dst:,at:n,src:b" samples, and the window writes f32 or i16")
+		else:
+			n=gd_copy(edit dst:,at:n,src:b")")
+	return gd_copy(edit dst:,at:n,src:b"; fix: choose another output in the system's sound settings")

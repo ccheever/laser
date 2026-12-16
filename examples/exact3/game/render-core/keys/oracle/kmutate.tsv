@@ -1,121 +1,124 @@
 file	line	was	became	result	reason
-keys/keys.lsrk	10	dst.len<32	false	refused	-
-keys/keys.lsrk	10	<	<=	refused	-
-keys/keys.lsrk	10	false	true	refused	-
-keys/keys.lsrk	12	true	false	refused	-
-keys/keys.lsrk	18	not present	true	refused	-
-keys/keys.lsrk	18	not	(removed)	refused	-
-keys/keys.lsrk	19	baked	true	refused	-
-keys/keys.lsrk	19	baked	false	refused	-
-keys/keys.lsrk	20	!=	==	refused	-
-keys/keys.lsrk	20	and	or	refused	-
-keys/keys.lsrk	20	dev and digest!=rc_text_digest(text)	false	refused	-
-keys/keys.lsrk	23	not	(removed)	refused	-
-keys/keys.lsrk	24	base_compare(a: key,b: wanted.as_slice())!=0	true	refused	-
-keys/keys.lsrk	29	<	<=	refused	-
-keys/keys.lsrk	29	dst.len<12	true	refused	-
-keys/keys.lsrk	29	dst.len<12	false	refused	-
-keys/keys.lsrk	37	or	and	refused	-
-keys/keys.lsrk	37	>	>=	refused	-
-keys/keys.lsrk	37	!=	==	refused	-
-keys/keys.lsrk	37	need>as_u64(dst.len) or key.len!=32 or not gd_utf8(name)	true	refused	-
-keys/keys.lsrk	37	not	(removed)	refused	-
-keys/keys.lsrk	41	<	<=	refused	-
-keys/keys.lsrk	48	pos>s.len or s.len-pos<48	true	refused	-
-keys/keys.lsrk	50	>	>=	refused	-
-keys/keys.lsrk	50	n>s.len-pos-48	true	refused	-
-keys/keys.lsrk	54	>	>=	refused	-
-keys/keys.lsrk	64	!=	==	refused	-
-keys/keys.lsrk	64	cmp!=0	false	refused	-
-keys/keys.lsrk	70	i>=n	false	refused	-
-keys/keys.lsrk	70	i>=n	true	refused	-
-keys/keys.lsrk	73	x!=y	true	refused	-
-keys/keys.lsrk	74	<	<=	refused	-
-keys/keys.lsrk	79	"s.len<12 or not s.eq_at(0,b""EXGSKEY1"")"	false	refused	-
-keys/keys.lsrk	79	not	(removed)	refused	-
-keys/keys.lsrk	83	<	<=	refused	-
-keys/keys.lsrk	85	key==0	false	refused	-
-keys/keys.lsrk	86	i!=0 and not rc_key_less(s:,left: prior,right: pos)	false	refused	-
-keys/keys.lsrk	86	!=	==	refused	-
-keys/keys.lsrk	86	i!=0 and not rc_key_less(s:,left: prior,right: pos)	true	refused	-
-keys/keys.lsrk	95	key==0	true	refused	-
+keys/keys.lsrk	12	false	true	refused	-
+keys/keys.lsrk	12	<	<=	refused	-
+keys/keys.lsrk	12	dst.len<32	false	refused	-
+keys/keys.lsrk	14	true	false	refused	-
+keys/keys.lsrk	20	not present	false	refused	-
+keys/keys.lsrk	21	baked	true	refused	-
+keys/keys.lsrk	22	!=	==	refused	-
+keys/keys.lsrk	22	and	or	refused	-
+keys/keys.lsrk	23	native	false	refused	-
+keys/keys.lsrk	25	not rc_text_key(text:,edit dst: wanted.as_mut_slice())	true	refused	-
+keys/keys.lsrk	25	not rc_text_key(text:,edit dst: wanted.as_mut_slice())	false	refused	-
+keys/keys.lsrk	26	base_compare(a: key,b: wanted.as_slice())!=0	false	refused	-
+keys/keys.lsrk	31	dst.len<12	false	refused	-
+keys/keys.lsrk	31	<	<=	refused	-
+keys/keys.lsrk	38	>	>=	refused	-
+keys/keys.lsrk	40	!=	==	refused	-
+keys/keys.lsrk	40	>	>=	refused	-
+keys/keys.lsrk	44	<	<=	refused	-
+keys/keys.lsrk	51	pos>s.len or s.len-pos<48	true	refused	-
+keys/keys.lsrk	51	or	and	refused	-
+keys/keys.lsrk	53	>	>=	refused	-
+keys/keys.lsrk	53	n>s.len-pos-48	false	refused	-
+keys/keys.lsrk	57	count>(s.len-a-44)/4	false	refused	-
+keys/keys.lsrk	67	!=	==	refused	-
+keys/keys.lsrk	67	cmp!=0	false	refused	-
+keys/keys.lsrk	67	cmp!=0	true	refused	-
+keys/keys.lsrk	73	false	true	refused	-
+keys/keys.lsrk	76	x!=y	false	refused	-
+keys/keys.lsrk	76	!=	==	refused	-
+keys/keys.lsrk	76	x!=y	true	refused	-
+keys/keys.lsrk	77	<	<=	refused	-
+keys/keys.lsrk	82	not	(removed)	refused	-
+keys/keys.lsrk	86	<	<=	refused	-
+keys/keys.lsrk	88	key==0	false	refused	-
+keys/keys.lsrk	89	not	(removed)	refused	-
+keys/keys.lsrk	89	i!=0 and not rc_key_less(s:,left: prior,right: pos)	false	refused	-
+keys/keys.lsrk	89	i!=0 and not rc_key_less(s:,left: prior,right: pos)	true	refused	-
+keys/keys.lsrk	89	!=	==	refused	-
+keys/keys.lsrk	98	key==0	false	refused	-
+keys/keys.lsrk	98	key==0	true	refused	-
 keys/shader.lsrk	7	<	<=	refused	-
 keys/shader.lsrk	8	text[i]==10	false	refused	-
 keys/shader.lsrk	8	==	!=	refused	-
 keys/shader.lsrk	8	text[i]==10	true	refused	-
-keys/shader.lsrk	9	<	<=	SURVIVED	At equality whole minus base is exactly zero, identical to the saturated result.
+keys/shader.lsrk	9	<	<=	SURVIVED	At equality the subtraction is zero, equal to the saturated answer.
 keys/shader.lsrk	9	whole<base	true	refused	-
 keys/shader.lsrk	9	whole<base	false	refused	-
-keys/shader.lsrk	10	-	+	refused	-
-keys/shader.lsrk	18	+	-	refused	-
-keys/shader.lsrk	19	timed	false	refused	-
 keys/shader.lsrk	19	timed	true	refused	-
-keys/shader.lsrk	20	total>as_u64(dst.len)	true	refused	-
+keys/shader.lsrk	19	timed	false	refused	-
 keys/shader.lsrk	20	total>as_u64(dst.len)	false	refused	-
-keys/shader.lsrk	20	>	>=	refused	-
+keys/shader.lsrk	20	total>as_u64(dst.len)	true	refused	-
 keys/shader.lsrk	22	timed	false	refused	-
-keys/shader.lsrk	22	timed	true	SURVIVED	Without a time field the prefix and remainder are copied consecutively. The split location cannot change any byte or length.
+keys/shader.lsrk	22	timed	true	SURVIVED	Without time the adjacent prefix and tail copies still reproduce the entire constant prelude.
 keys/shader.lsrk	23	<	<=	refused	-
+keys/shader.lsrk	24	src.len-i>=4 and src.eq_at(i,b">,\n}")	false	refused	-
 keys/shader.lsrk	24	and	or	refused	-
-keys/shader.lsrk	24	"src.len-i>=4 and src.eq_at(i,b"">,\n}"")"	false	refused	-
-keys/shader.lsrk	24	"src.len-i>=4 and src.eq_at(i,b"">,\n}"")"	true	refused	-
-keys/shader.lsrk	24	>=	>	SURVIVED	The checked prelude is constant. The first match starts at byte 336 of 4720, with 4384 bytes remaining. Neither the guard nor the stopping point changes.
-keys/shader.lsrk	24	-	+	SURVIVED	The checked prelude is constant. The first match starts at byte 336 of 4720, with 4384 bytes remaining. Neither the guard nor the stopping point changes.
-keys/shader.lsrk	25	+	-	refused	-
+keys/shader.lsrk	24	>=	>	SURVIVED	The first fixed prelude match starts at offset 336 with 4384 bytes remaining. Both bounds admit that match.
+keys/shader.lsrk	24	src.len-i>=4 and src.eq_at(i,b">,\n}")	true	refused	-
 keys/shader.lsrk	28	timed	false	refused	-
 keys/shader.lsrk	28	timed	true	refused	-
 keys/shader.lsrk	35	!=	==	refused	-
-keys/shader.lsrk	35	base_compare(a: held,b: source)!=0	false	refused	-
 keys/shader.lsrk	35	base_compare(a: held,b: source)!=0	true	refused	-
-keys/shader.lsrk	35	-	+	refused	-
+keys/shader.lsrk	35	base_compare(a: held,b: source)!=0	false	refused	-
+keys/shader.lsrk	36	suffix.len>source.len	false	refused	-
 keys/shader.lsrk	36	>	>=	refused	-
 keys/shader.lsrk	36	suffix.len>source.len	true	refused	-
-keys/shader.lsrk	36	suffix.len>source.len	false	refused	-
-keys/shader.lsrk	38	not source.eq_at(at,suffix)	false	refused	-
 keys/shader.lsrk	38	not	(removed)	refused	-
 keys/shader.lsrk	38	not source.eq_at(at,suffix)	true	refused	-
-keys/shader.lsrk	38	-	+	refused	-
+keys/shader.lsrk	38	not source.eq_at(at,suffix)	false	refused	-
 keys/shader.lsrk	40	<	<=	refused	-
-keys/shader.lsrk	41	source[i]==10	true	refused	-
 keys/shader.lsrk	41	==	!=	refused	-
 keys/shader.lsrk	41	source[i]==10	false	refused	-
-keys/keyed.lsrk	4	and	or	refused	-
-keys/keyed.lsrk	4	==	!=	refused	-
-keys/keyed.lsrk	4	==	!=	refused	-
-keys/keyed.lsrk	8	not record	true	refused	-
-keys/keyed.lsrk	8	not	(removed)	refused	-
-keys/keyed.lsrk	8	not record	false	refused	-
-keys/keyed.lsrk	8	1	2	refused	-
-keys/keyed.lsrk	8	1	0	refused	-
-keys/keyed.lsrk	9	pixel	true	refused	-
-keys/keyed.lsrk	9	pixel	false	refused	-
-keys/keyed.lsrk	9	2	3	refused	-
-keys/keyed.lsrk	9	2	1	refused	-
-keys/keyed.lsrk	10	not declared	false	refused	-
-keys/keyed.lsrk	10	not declared	true	refused	-
-keys/keyed.lsrk	10	not	(removed)	refused	-
-keys/keyed.lsrk	10	3	2	refused	-
-keys/keyed.lsrk	10	3	4	refused	-
-keys/keyed.lsrk	11	0	1	refused	-
-keys/keyed.lsrk	15	==	!=	refused	-
-keys/keyed.lsrk	15	0	1	refused	-
-keys/keyed.lsrk	19	not	(removed)	refused	-
-keys/keyed.lsrk	25	timed	false	refused	-
-keys/keyed.lsrk	25	timed	true	refused	-
-keys/keyed.lsrk	25	2	3	refused	-
-keys/keyed.lsrk	25	2	1	refused	-
-keys/keyed.lsrk	26	n>as_u64(dst.len)	true	refused	-
-keys/keyed.lsrk	26	n>as_u64(dst.len)	false	refused	-
-keys/keyed.lsrk	26	>	>=	refused	-
-keys/keyed.lsrk	27	<	<=	refused	-
-keys/keyed.lsrk	29	timed	false	refused	-
-keys/keyed.lsrk	29	timed	true	refused	-
-keys/keyed.lsrk	30	0xffffffff	0x100000000	refused	-
-keys/keyed.lsrk	30	0xffffffff	0xfffffffe	refused	-
-keys/keyed.lsrk	31	+	-	refused	-
-keys/keyed.lsrk	31	1	0	refused	-
-keys/keyed.lsrk	31	0	1	refused	-
-keys/keyed.lsrk	31	1	2	refused	-
+keys/shader.lsrk	47	not gd_utf8(text)	false	refused	-
+keys/shader.lsrk	47	not gd_utf8(text)	true	refused	-
+keys/shader.lsrk	47	not	(removed)	refused	-
+keys/shader.lsrk	48	false	true	refused	-
+keys/shader.lsrk	52	not gd_utf8(text)	true	refused	-
+keys/shader.lsrk	52	not gd_utf8(text)	false	refused	-
+keys/shader.lsrk	52	not	(removed)	refused	-
+keys/shader.lsrk	53	true	false	refused	-
+keys/keyed.lsrk	12	committed!=headers.len or uniform.mode>1	false	refused	-
+keys/keyed.lsrk	12	false	true	refused	-
+keys/keyed.lsrk	12	!=	==	refused	-
+keys/keyed.lsrk	12	committed!=headers.len or uniform.mode>1	true	refused	-
+keys/keyed.lsrk	12	>	>=	refused	-
+keys/keyed.lsrk	12	or	and	refused	-
+keys/keyed.lsrk	17	false	true	refused	-
+keys/keyed.lsrk	17	row.flags>31	true	refused	-
+keys/keyed.lsrk	18	rc_registration_has(row:,field: 0) and not timed	true	refused	-
+keys/keyed.lsrk	18	and	or	refused	-
+keys/keyed.lsrk	18	not	(removed)	refused	-
+keys/keyed.lsrk	18	false	true	refused	-
+keys/keyed.lsrk	18	rc_registration_has(row:,field: 0) and not timed	false	refused	-
+keys/keyed.lsrk	19	not rc_slot_commit(edit table: candidate,header: row)	false	refused	-
+keys/keyed.lsrk	19	false	true	refused	-
+keys/keyed.lsrk	21	true	false	refused	-
+keys/keyed.lsrk	26	and	or	refused	-
+keys/keyed.lsrk	26	==	!=	refused	-
+keys/keyed.lsrk	26	==	!=	refused	-
+keys/keyed.lsrk	30	not record	false	refused	-
+keys/keyed.lsrk	30	not record	true	refused	-
+keys/keyed.lsrk	30	not	(removed)	refused	-
+keys/keyed.lsrk	31	pixel	true	refused	-
+keys/keyed.lsrk	32	not declared	true	refused	-
+keys/keyed.lsrk	32	not	(removed)	refused	-
+keys/keyed.lsrk	32	not declared	false	refused	-
+keys/keyed.lsrk	37	==	!=	refused	-
+keys/keyed.lsrk	41	not	(removed)	refused	-
+keys/keyed.lsrk	46	selection.words>src.len or selection.count>src.len-selection.words	true	refused	-
+keys/keyed.lsrk	46	>	>=	refused	-
+keys/keyed.lsrk	46	selection.words>src.len or selection.count>src.len-selection.words	false	refused	-
+keys/keyed.lsrk	46	or	and	refused	-
+keys/keyed.lsrk	48	timed	false	refused	-
+keys/keyed.lsrk	48	timed	true	refused	-
+keys/keyed.lsrk	49	n>as_u64(dst.len)	true	refused	-
+keys/keyed.lsrk	49	n>as_u64(dst.len)	false	refused	-
+keys/keyed.lsrk	49	>	>=	refused	-
+keys/keyed.lsrk	50	<	<=	refused	-
+keys/keyed.lsrk	52	timed	true	refused	-
+keys/keyed.lsrk	52	timed	false	refused	-
 keys/snippet.lsrk	7	!=	==	refused	-
 keys/snippet.lsrk	7	as_u64(before.len)!=as_u64(fields)*4 or now.len!=before.len	true	refused	-
 keys/snippet.lsrk	7	as_u64(before.len)!=as_u64(fields)*4 or now.len!=before.len	false	refused	-
@@ -170,9 +173,9 @@ keys/tokens.lsrk	11	<=	<	refused	-
 keys/tokens.lsrk	11	>=	>	refused	-
 keys/tokens.lsrk	11	==	!=	refused	-
 keys/tokens.lsrk	11	or	and	refused	-
-keys/tokens.lsrk	19	"src.len-at>=2 and src.eq_at(at,b""//"")"	true	refused	-
+keys/tokens.lsrk	19	src.len-at>=2 and src.eq_at(at,b"//")	true	refused	-
 keys/tokens.lsrk	19	and	or	refused	-
-keys/tokens.lsrk	21	<	<=	SURVIVED	At EOF base_scalar returns the invalid-scalar sentinel. That path and falling out of the comment scan both return token zero without advancing.
+keys/tokens.lsrk	21	<	<=	SURVIVED	At EOF base_scalar returns its invalid sentinel. Both paths return token zero without advancing.
 keys/tokens.lsrk	21	at<src.len	false	refused	-
 keys/tokens.lsrk	24	rc_line_break(as_u32(ch))	true	refused	-
 keys/tokens.lsrk	24	rc_line_break(as_u32(ch))	false	refused	-
@@ -180,7 +183,7 @@ keys/tokens.lsrk	27	and	or	refused	-
 keys/tokens.lsrk	27	>=	>	refused	-
 keys/tokens.lsrk	31	at==src.len	true	refused	-
 keys/tokens.lsrk	31	==	!=	refused	-
-keys/tokens.lsrk	32	"src.len-at>=2 and src.eq_at(at,b""/*"")"	true	refused	-
+keys/tokens.lsrk	32	src.len-at>=2 and src.eq_at(at,b"/*")	true	refused	Inner replay reached the 30 s limit with a nonterminating scan.
 keys/tokens.lsrk	32	and	or	refused	-
 keys/tokens.lsrk	36	and	or	refused	-
 keys/tokens.lsrk	45	==	!=	refused	-
@@ -196,43 +199,263 @@ keys/tokens.lsrk	54	not rc_wgsl_word(x) and not (number and x==46)	false	refused
 keys/tokens.lsrk	54	and	or	refused	-
 keys/tokens.lsrk	54	not rc_wgsl_word(x) and not (number and x==46)	true	refused	-
 keys/tokens.lsrk	54	not	(removed)	refused	-
-keys/scope.lsrk	5	or	and	refused	-
-keys/scope.lsrk	5	>	>=	refused	-
-keys/scope.lsrk	5	or	and	refused	-
-keys/scope.lsrk	12	"rc_token_is(s:,t:,at: i,word: b"">"")"	false	refused	-
-keys/scope.lsrk	20	flags.len<t.len	true	refused	-
-keys/scope.lsrk	21	<	<=	refused	-
-keys/scope.lsrk	29	or	and	refused	-
-keys/scope.lsrk	29	<	<=	refused	-
-keys/scope.lsrk	29	<=	<	refused	-
-keys/scope.lsrk	31	"rc_token_is(s:,t:,at: i,word: b""{"")"	false	refused	-
-keys/scope.lsrk	31	"rc_token_is(s:,t:,at: i,word: b""{"")"	true	refused	-
-keys/scope.lsrk	33	depth==0 or unscoped	true	refused	-
-keys/scope.lsrk	34	or	and	refused	-
-keys/scope.lsrk	35	or	and	refused	-
-keys/scope.lsrk	35	or	and	refused	-
-keys/scope.lsrk	36	def or binding	true	refused	-
-keys/scope.lsrk	36	def or binding	false	refused	-
-keys/scope.lsrk	38	j<t.len	true	refused	-
-keys/scope.lsrk	52	"rc_token_is(s:,t:,at: i,word: b""@"")"	false	refused	-
-keys/scope.lsrk	59	"rc_token_is(s:,t:,at: i,word: b""{"")"	true	refused	-
-keys/scope.lsrk	61	or	and	refused	-
-keys/scope.lsrk	62	depth==0	false	refused	-
-keys/scope.lsrk	66	"rc_token_is(s:,t:,at: i,word: b""struct"")"	false	refused	-
-keys/scope.lsrk	67	or	and	refused	-
-keys/scope.lsrk	70	<	<=	refused	-
-keys/scope.lsrk	71	!=	==	refused	-
-keys/scope.lsrk	71	(flags[j]&1)!=0 and rc_token_is(s:,t:,at: j,word: token)	false	refused	-
-keys/scope.lsrk	72	true	false	refused	-
-keys/scope.lsrk	75	not unscoped	true	refused	-
-keys/scope.lsrk	77	==	!=	refused	-
-keys/scope.lsrk	77	and	or	refused	-
-keys/scope.lsrk	78	and	or	refused	-
-keys/scope.lsrk	78	<	<=	refused	-
-keys/scope.lsrk	78	==	!=	refused	-
-keys/scope.lsrk	78	==	!=	refused	-
-keys/scope.lsrk	79	"i>0 and (rc_token_is(s:,t:,at: i-1,word: b""."") or rc_token_is(s:,t:,at: i-1,word: b""@""))"	true	refused	-
-keys/scope.lsrk	82	total>as_u64(dst.len)	true	refused	-
-keys/scope.lsrk	85	<	<=	refused	-
-keys/scope.lsrk	86	(flags[i]&2)==0	false	refused	-
-keys/scope.lsrk	86	==	!=	refused	-
+keys/scope.lsrk	2	at>=t.len	true	refused	-
+keys/scope.lsrk	5	false	true	refused	-
+keys/scope.lsrk	10	rc_token_is(s:,t:,at: at+1,word: b"<")	false	refused	-
+keys/scope.lsrk	19	<	<=	refused	-
+keys/scope.lsrk	22	false	true	refused	-
+keys/scope.lsrk	24	<	<=	refused	-
+keys/scope.lsrk	27	a<end or b<=a or b>s.len	true	refused	-
+keys/scope.lsrk	27	a<end or b<=a or b>s.len	false	refused	-
+keys/scope.lsrk	31	depth==0 or unscoped	true	refused	-
+keys/scope.lsrk	31	depth==0 or unscoped	false	refused	-
+keys/scope.lsrk	32	or	and	refused	-
+keys/scope.lsrk	36	j<t.len	false	refused	-
+keys/scope.lsrk	38	rc_token_is(s:,t:,at: j,word: b"effect")	false	refused	-
+keys/scope.lsrk	38	true	false	refused	-
+keys/scope.lsrk	39	not	(removed)	refused	-
+keys/scope.lsrk	39	not effect	false	refused	-
+keys/scope.lsrk	46	<	<=	refused	-
+keys/scope.lsrk	50	rc_token_is(s:,t:,at: i,word: b"@")	true	refused	-
+keys/scope.lsrk	60	depth==0	true	refused	-
+keys/scope.lsrk	63	rc_token_is(s:,t:,at: i,word: b"fn")	false	refused	-
+keys/scope.lsrk	65	or	and	refused	-
+keys/scope.lsrk	65	variable or rc_token_is(s:,t:,at: i,word: b"alias") or rc_token_is(s:,t:,at: i,word: b"override")	true	refused	-
+keys/scope.lsrk	66	depth>0 and (variable or rc_token_is(s:,t:,at: i,word: b"let"))	false	refused	-
+keys/scope.lsrk	66	or	and	refused	-
+keys/scope.lsrk	69	(flags[j]&1)!=0 and rc_token_is(s:,t:,at: j,word: token)	true	refused	-
+keys/scope.lsrk	73	not unscoped	false	refused	-
+keys/scope.lsrk	75	i==local or (depth==0 and parens>0 and item==1 and colon)	false	refused	-
+keys/scope.lsrk	75	or	and	refused	-
+keys/scope.lsrk	76	and	or	refused	-
+keys/scope.lsrk	76	==	!=	refused	-
+keys/scope.lsrk	76	==	!=	refused	-
+keys/scope.lsrk	76	i<enumerants or (depth==1 and item==2 and colon)	true	refused	-
+keys/scope.lsrk	77	>	>=	refused	-
+keys/scope.lsrk	77	or	and	refused	-
+keys/scope.lsrk	80	total>as_u64(dst.len)	true	refused	-
+keys/scope.lsrk	97	==	!=	refused	-
+keys/scope.lsrk	103	==	!=	refused	-
+keys/scope.lsrk	104	not	(removed)	refused	-
+keys/scope.lsrk	107	and	or	refused	-
+keys/scope.lsrk	107	(result>>63)!=0 and as_u32(result)<t.len	true	refused	-
+keys/table.lsrk	7	4	5	refused	-
+keys/table.lsrk	8	names!=0	true	refused	-
+keys/table.lsrk	8	names!=0	false	refused	-
+keys/table.lsrk	8	!=	==	refused	-
+keys/table.lsrk	9	+	-	refused	-
+keys/table.lsrk	10	+	-	refused	-
+keys/table.lsrk	13	<	<=	refused	-
+keys/table.lsrk	14	i>=n	false	refused	-
+keys/table.lsrk	14	>=	>	refused	-
+keys/table.lsrk	14	i>=n	true	refused	-
+keys/table.lsrk	15	+	-	refused	-
+keys/table.lsrk	16	+	-	refused	-
+keys/table.lsrk	17	<	<=	refused	-
+keys/table.lsrk	17	l<r	false	refused	-
+keys/table.lsrk	17	l<r	true	refused	-
+keys/table.lsrk	17	-	+	refused	-
+keys/table.lsrk	17	1	0	refused	-
+keys/table.lsrk	18	>	>=	refused	-
+keys/table.lsrk	18	l>r	false	refused	-
+keys/table.lsrk	18	l>r	true	refused	-
+keys/table.lsrk	19	m<n	false	refused	-
+keys/table.lsrk	19	m<n	true	refused	-
+keys/table.lsrk	19	<	<=	refused	-
+keys/table.lsrk	19	-	+	refused	-
+keys/table.lsrk	27	==	!=	refused	-
+keys/table.lsrk	27	or	and	refused	-
+keys/table.lsrk	27	==	!=	refused	-
+keys/table.lsrk	27	or	and	refused	-
+keys/table.lsrk	27	end==0 or rc_bundle_end(query)==0 or query.read_u32_le(8)!=1	true	refused	-
+keys/table.lsrk	27	end==0 or rc_bundle_end(query)==0 or query.read_u32_le(8)!=1	false	refused	-
+keys/table.lsrk	27	!=	==	refused	-
+keys/table.lsrk	29	pos<end	false	refused	-
+keys/table.lsrk	29	<	<=	refused	-
+keys/table.lsrk	31	order>0	false	SURVIVED	rc_bundle_end requires strictly increasing rows. Scanning past a greater row cannot find the query.
+keys/table.lsrk	31	>	>=	refused	-
+keys/table.lsrk	31	order>0	true	refused	-
+keys/table.lsrk	33	order==0	false	refused	-
+keys/table.lsrk	33	order==0	true	refused	-
+keys/table.lsrk	33	==	!=	refused	-
+keys/table.lsrk	34	+	-	refused	-
+keys/builder.lsrk	9	not bytes.push(part[i])	false	refused	-
+keys/builder.lsrk	15	false	true	refused	-
+keys/builder.lsrk	15	not bytes.push(as_u8(n>>(i*8)))	true	refused	-
+keys/builder.lsrk	15	not bytes.push(as_u8(n>>(i*8)))	false	refused	-
+keys/builder.lsrk	27	>	>=	refused	-
+keys/builder.lsrk	27	>	>=	refused	-
+keys/builder.lsrk	30	not	(removed)	refused	-
+keys/builder.lsrk	32	true	false	refused	-
+keys/builder.lsrk	42	and	or	refused	-
+keys/builder.lsrk	42	false	true	refused	-
+keys/builder.lsrk	49	false	true	refused	-
+keys/builder.lsrk	51	not rc_keys_copy(edit bytes:,part: b" is given two keys, by ")	true	refused	-
+keys/builder.lsrk	52	not rc_keys_copy(edit bytes:,part: prior)	false	refused	-
+keys/builder.lsrk	52	not	(removed)	refused	-
+keys/builder.lsrk	53	false	true	refused	-
+keys/builder.lsrk	54	false	true	refused	-
+keys/builder.lsrk	55	not rc_keys_copy(edit bytes:,part: b": one selection assembles two texts; fix: record what selects the text (Registrar::shader_part)")	true	refused	-
+keys/builder.lsrk	55	false	true	refused	-
+keys/builder.lsrk	65	<	<=	refused	-
+keys/builder.lsrk	66	image.len-at<4	true	refused	-
+keys/builder.lsrk	69	n>image.len-at or not gd_utf8(image.tail(at).take(n))	false	refused	-
+keys/builder.lsrk	71	!=	==	refused	-
+keys/builder.lsrk	71	at!=image.len	true	refused	-
+keys/builder.lsrk	78	true	false	refused	-
+keys/builder.lsrk	87	end==0 or incoming.len==0 or rc_bundle_end(incoming)!=incoming.len or not gd_utf8(origin)	true	refused	-
+keys/builder.lsrk	96	<	<=	refused	-
+keys/builder.lsrk	96	a<end or b<incoming.len	false	refused	-
+keys/builder.lsrk	98	a<end	false	refused	-
+keys/builder.lsrk	98	<	<=	refused	-
+keys/builder.lsrk	107	not rc_table_builder_insert(old: image.tail(a),fresh: incoming.tail(b),old_key: key-a,new_key: other-b,prior:,origin:,edit errors:)	false	refused	-
+keys/builder.lsrk	109	not rc_keys_copy(edit bytes: rows,part: image.tail(a).take(key+40-a))	true	refused	-
+keys/builder.lsrk	109	not rc_keys_copy(edit bytes: rows,part: image.tail(a).take(key+40-a))	false	refused	-
+keys/builder.lsrk	110	not rc_keys_copy(edit bytes: sources,part: image.tail(from_at).take(n+4))	true	refused	-
+keys/builder.lsrk	110	not	(removed)	refused	-
+keys/builder.lsrk	110	not rc_keys_copy(edit bytes: sources,part: image.tail(from_at).take(n+4))	false	refused	-
+keys/builder.lsrk	117	not	(removed)	refused	-
+keys/builder.lsrk	117	not rc_keys_copy(edit bytes: sources,part: origin)	false	refused	-
+keys/builder.lsrk	123	<=	<	refused	-
+keys/builder.lsrk	123	total<=as_u64(dst.len) and errors.len<=refused.len	true	refused	-
+keys/builder.lsrk	123	<=	<	refused	-
+keys/layout.lsrk	8	shape==0	false	refused	-
+keys/layout.lsrk	8	==	!=	refused	-
+keys/layout.lsrk	8	shape==0	true	refused	-
+keys/layout.lsrk	9	shape>2	true	refused	-
+keys/layout.lsrk	9	>	>=	refused	-
+keys/layout.lsrk	9	shape>2	false	refused	-
+keys/layout.lsrk	9	2	3	refused	-
+keys/layout.lsrk	10	!=	==	refused	-
+keys/layout.lsrk	10	and	or	refused	-
+keys/layout.lsrk	10	==	!=	refused	-
+keys/layout.lsrk	10	shape==1 and base_compare(a: expected,b: declared)!=0	true	refused	-
+keys/layout.lsrk	10	shape==1 and base_compare(a: expected,b: declared)!=0	false	refused	-
+keys/layout.lsrk	11	0	1	refused	-
+keys/layout.lsrk	12	<	<=	refused	-
+keys/layout.lsrk	13	steps[i]>1 or declared.len-at<4	false	refused	-
+keys/layout.lsrk	13	steps[i]>1 or declared.len-at<4	true	refused	-
+keys/layout.lsrk	13	or	and	refused	-
+keys/layout.lsrk	13	<	<=	refused	-
+keys/layout.lsrk	13	>	>=	refused	-
+keys/layout.lsrk	13	-	+	refused	-
+keys/layout.lsrk	13	3	2	refused	-
+keys/layout.lsrk	16	>	>=	refused	-
+keys/layout.lsrk	16	not	(removed)	refused	-
+keys/layout.lsrk	16	n>declared.len-at or not gd_utf8(declared.tail(at).take(n))	true	refused	-
+keys/layout.lsrk	16	or	and	refused	-
+keys/layout.lsrk	16	n>declared.len-at or not gd_utf8(declared.tail(at).take(n))	false	refused	-
+keys/layout.lsrk	16	-	+	refused	-
+keys/layout.lsrk	18	at!=declared.len	false	refused	-
+keys/layout.lsrk	18	at!=declared.len	true	refused	-
+keys/layout.lsrk	18	!=	==	refused	-
+keys/layout.lsrk	25	code!=0	true	refused	-
+keys/layout.lsrk	25	code!=0	false	refused	-
+keys/layout.lsrk	25	!=	==	refused	-
+keys/layout.lsrk	26	not gd_utf8(src)	false	refused	-
+keys/layout.lsrk	26	not gd_utf8(src)	true	refused	-
+keys/layout.lsrk	26	not	(removed)	refused	-
+keys/layout.lsrk	26	3	2	refused	-
+keys/layout.lsrk	27	keyed	true	refused	-
+keys/layout.lsrk	27	keyed	false	refused	-
+keys/layout.lsrk	33	0	1	refused	-
+keys/prepared.lsrk	13	==	!=	refused	-
+keys/prepared.lsrk	13	and	or	refused	-
+keys/prepared.lsrk	13	and	or	refused	-
+keys/prepared.lsrk	13	table.read_u32_le(pos)==RC_PIXEL_CLEAR.len and table.eq_at(pos+4,RC_PIXEL_CLEAR) and table.read_u32_le(key-4)==0 and key==pos+8+RC_PIXEL_CLEAR.len	true	refused	-
+keys/prepared.lsrk	23	table.len==0 or rc_bundle_end(table)!=table.len	true	refused	-
+keys/prepared.lsrk	23	table.len==0 or rc_bundle_end(table)!=table.len	false	refused	-
+keys/prepared.lsrk	23	!=	==	refused	-
+keys/prepared.lsrk	27	<	<=	refused	-
+keys/prepared.lsrk	28	<	<=	SURVIVED	Four remaining bytes only hold the length. Neither a 32-byte key nor a nonempty error fits. Both versions return RC_KEYS_FULL without writes.
+keys/prepared.lsrk	31	==	!=	refused	-
+keys/prepared.lsrk	31	n==0	false	refused	-
+keys/prepared.lsrk	33	not	(removed)	refused	-
+keys/prepared.lsrk	33	not rc_keys_copy(edit bytes: found,part: answers.tail(at).take(32))	true	refused	-
+keys/prepared.lsrk	36	n>answers.len-at	true	refused	-
+keys/prepared.lsrk	36	>	>=	refused	-
+keys/prepared.lsrk	38	not gd_utf8(message)	true	refused	-
+keys/prepared.lsrk	39	errors.len!=0 and not errors.push(10)	true	refused	-
+keys/prepared.lsrk	39	not	(removed)	refused	-
+keys/prepared.lsrk	40	not rc_keys_copy(edit bytes: errors,part: message)	true	refused	-
+keys/prepared.lsrk	40	not rc_keys_copy(edit bytes: errors,part: message)	false	refused	-
+keys/prepared.lsrk	42	!=	==	refused	-
+keys/prepared.lsrk	42	at!=answers.len	false	refused	-
+keys/prepared.lsrk	43	!=	==	refused	-
+keys/prepared.lsrk	44	errors.len<=dst.len	true	SURVIVED	gd_copy also checks capacity before writing. Its ignored short-buffer return leaves the destination and required length unchanged.
+keys/prepared.lsrk	44	errors.len<=dst.len	false	refused	-
+keys/prepared.lsrk	44	<=	<	refused	-
+keys/prepared.lsrk	48	total>as_u64(dst.len)	true	refused	-
+keys/prepared.lsrk	48	>	>=	refused	-
+keys/prepared.lsrk	59	false	true	refused	-
+keys/prepared.lsrk	59	not	(removed)	refused	-
+keys/prepared.lsrk	61	!=	==	refused	-
+keys/prepared.lsrk	61	end==0 or state.keys!=0 or state.found!=end	false	refused	-
+keys/prepared.lsrk	61	or	and	refused	-
+keys/prepared.lsrk	61	==	!=	refused	-
+keys/prepared.lsrk	61	end==0 or state.keys!=0 or state.found!=end	true	refused	-
+keys/prepared.lsrk	62	state.pixel!=rc_keys_pixel(image)	false	refused	-
+keys/prepared.lsrk	62	!=	==	refused	-
+keys/prepared.lsrk	63	false	true	refused	-
+keys/prepared.lsrk	63	as_u64(image.len-end)!=as_u64(slots)*32 or dst.len!=image.len-end	true	refused	-
+keys/prepared.lsrk	63	or	and	refused	-
+keys/diagnostic.lsrk	6	rc_bundle_end(query)==0 or query.read_u32_le(8)!=1	true	refused	-
+keys/diagnostic.lsrk	6	==	!=	refused	-
+keys/diagnostic.lsrk	6	!=	==	refused	-
+keys/diagnostic.lsrk	6	or	and	refused	-
+keys/diagnostic.lsrk	6	rc_bundle_end(query)==0 or query.read_u32_le(8)!=1	false	refused	-
+keys/diagnostic.lsrk	6	1	2	refused	-
+keys/diagnostic.lsrk	9	==	!=	refused	-
+keys/diagnostic.lsrk	9	code==2	true	refused	-
+keys/diagnostic.lsrk	9	code==2	false	refused	-
+keys/diagnostic.lsrk	10	not rc_keys_copy(edit bytes:,part: row.tail(4).take(row.read_u32_le(0)))	true	refused	-
+keys/diagnostic.lsrk	10	not rc_keys_copy(edit bytes:,part: row.tail(4).take(row.read_u32_le(0)))	false	refused	-
+keys/diagnostic.lsrk	10	not	(removed)	refused	-
+keys/diagnostic.lsrk	10	4	3	refused	-
+keys/diagnostic.lsrk	11	not rc_keys_copy(edit bytes:,part: b" was baked from other text than this build assembles: the game's shader bundle is stale; fix: rebuild it")	true	refused	-
+keys/diagnostic.lsrk	11	not rc_keys_copy(edit bytes:,part: b" was baked from other text than this build assembles: the game's shader bundle is stale; fix: rebuild it")	false	refused	-
+keys/diagnostic.lsrk	11	not	(removed)	refused	-
+keys/diagnostic.lsrk	13	not rc_keys_named(edit bytes:,row:)	false	refused	-
+keys/diagnostic.lsrk	13	not	(removed)	refused	-
+keys/diagnostic.lsrk	13	not rc_keys_named(edit bytes:,row:)	true	refused	-
+keys/diagnostic.lsrk	14	==	!=	refused	-
+keys/diagnostic.lsrk	14	code==1	true	refused	-
+keys/diagnostic.lsrk	14	code==1	false	refused	-
+keys/diagnostic.lsrk	15	not rc_keys_copy(edit bytes:,part: b" is not in the game's shader bundle, and this executor runs only baked shaders; fix: rebuild the game's shader bundle")	false	refused	-
+keys/diagnostic.lsrk	15	not	(removed)	refused	-
+keys/diagnostic.lsrk	15	not rc_keys_copy(edit bytes:,part: b" is not in the game's shader bundle, and this executor runs only baked shaders; fix: rebuild the game's shader bundle")	true	refused	-
+keys/diagnostic.lsrk	15	0	1	refused	-
+keys/diagnostic.lsrk	17	code!=3	false	refused	-
+keys/diagnostic.lsrk	17	code!=3	true	refused	-
+keys/diagnostic.lsrk	17	!=	==	refused	-
+keys/diagnostic.lsrk	17	0	1	refused	-
+keys/diagnostic.lsrk	17	3	2	refused	-
+keys/diagnostic.lsrk	18	not rc_keys_copy(edit bytes:,part: b" is keyed for another text than this build assembles: the game's shader bundle is stale or altered; fix: rebuild it")	true	refused	-
+keys/diagnostic.lsrk	18	not	(removed)	refused	-
+keys/diagnostic.lsrk	18	not rc_keys_copy(edit bytes:,part: b" is keyed for another text than this build assembles: the game's shader bundle is stale or altered; fix: rebuild it")	false	refused	-
+keys/diagnostic.lsrk	19	not rc_keys_copy(edit bytes:,part: b" (gpu/census README, \"A game's shader bundle\")")	false	refused	-
+keys/diagnostic.lsrk	19	not rc_keys_copy(edit bytes:,part: b" (gpu/census README, \"A game's shader bundle\")")	true	refused	-
+keys/diagnostic.lsrk	19	not	(removed)	refused	-
+keys/diagnostic.lsrk	20	bytes.len>dst.len	true	refused	-
+keys/diagnostic.lsrk	20	>	>=	refused	-
+keys/diagnostic.lsrk	20	bytes.len>dst.len	false	refused	-
+keys/api.lsrk	9	end!=0	false	refused	-
+keys/api.lsrk	9	!=	==	refused	-
+keys/api.lsrk	9	end!=0	true	refused	-
+keys/api.lsrk	9	0	1	refused	-
+keys/api.lsrk	10	12	11	refused	-
+keys/api.lsrk	10	12	13	refused	-
+keys/api.lsrk	11	8	7	refused	-
+keys/api.lsrk	11	8	9	refused	-
+keys/api.lsrk	17	end>dst.len	true	refused	-
+keys/api.lsrk	17	end>dst.len	false	refused	-
+keys/api.lsrk	17	>	>=	refused	-
+keys/api.lsrk	18	0	1	refused	-
+keys/api.lsrk	28	<	<=	refused	-
+keys/api.lsrk	29	steps[i]>1	true	refused	-
+keys/api.lsrk	29	steps[i]>1	false	refused	-
+keys/api.lsrk	29	>	>=	refused	-
+keys/api.lsrk	29	5	6	refused	-
+keys/api.lsrk	29	1	2	refused	-
+keys/api.lsrk	29	5	4	refused	-
+keys/api.lsrk	29	1	0	refused	-

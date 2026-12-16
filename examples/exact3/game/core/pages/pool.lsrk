@@ -137,7 +137,22 @@ pub fn gc_paged_map_first_key(p: Slice[u64], h: u64) -> GcPagesRead:
 @export_abi
 pub fn gc_pages_capacity(words, pages: u32) -> u32:
 	let n=as_u64(words)
-	let minimum=n+4+as_u64(pages)*%72
+	var prefix=n
+	if prefix<4: prefix=4
+	let minimum=prefix+as_u64(pages)*%72
 	if minimum>4294967295: return 0
-	if minimum<=n+n and n<=2147483647: return words+words
+	if n>2147483647: return 4294967295
+	if minimum<=n+n: return words+words
 	return as_u32(minimum)
+
+// A typed loan is held by one private owner until Drop. The descriptor
+// offset is unique among all live owners, and a released handle cannot
+// be presented again. Never call this on the public raw handle pool.
+@export_abi
+pub fn gc_pages_clone_loan(edit p: Slice[u64], h: u64) -> u64:
+	if p.len<4: return 0
+	if p[3]!=4294967295: return gc_paged_map_clone(edit p:, h:)
+	p[3]=0
+	let fresh=gc_paged_map_clone(edit p:, h:)
+	if fresh==0: p[3]=4294967295
+	return fresh

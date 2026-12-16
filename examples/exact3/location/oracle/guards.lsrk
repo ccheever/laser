@@ -238,9 +238,11 @@ fn loc_guard_depth_boundary(edit a: Slice[u32]) -> bool:
   let _=loc_reset_error(edit a: a)
   if loc_read_node(edit a: a, s: s, parent: 0, edge: 0, depth: 8)!=0 or a[2]!=11 or not loc_is(a: a, s: a[3], b: b"stored nesting"): return false
   let _=loc_reset_error(edit a: a)
+  // A typed value past 64 destinations is still read: Rust meets the limit
+  // in preorder, after the refusals of earlier nodes (loc_validate below).
   a[29]=57
-  if loc_read_dest(edit a: a, s: s)!=0 or not loc_is(a: a, s: a[3], b: b"location tree"): return false
-  let _=loc_reset_error(edit a: a)
+  a[12]=0
+  if loc_read_dest(edit a: a, s: s)==0 or a[2]!=0 or a[13]<=64: return false
   let nodes=loc_buf(edit a: a, n: 1)
   let _=loc_add(edit a: a, s: nodes, c: v)
   a[v+7]=8

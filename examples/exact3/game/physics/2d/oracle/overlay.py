@@ -17,10 +17,25 @@ def copy_source(name):
 def add(path,text):
     with path.open('a') as f:f.write('\n'+text+'\n')
 
-def integration(run,latest=False):
-    from adapter import adapt
-    from results import counts,failures
-    import json,hashlib
+def trace_workspace():
+    # Cargo resolves the dependency graph in a fresh test workspace.
+    # Only physics/2d is rewritten. Its siblings are read-only inputs.
+    ws=s/'instrumented'
+    local=ws/'game'
+    for path,child in [(game,'physics'),(game/'physics','2d')]:
+        copy=local/path.relative_to(game)
+        copy.mkdir(parents=True,exist_ok=True)
+        for part in path.iterdir():
+            if part.name==child or part.name=='target':continue
+            dst=copy/part.name
+            if not dst.is_symlink():dst.symlink_to(part,target_is_directory=part.is_dir())
+    for part in ('gpu','android','apple'):
+        dst=ws/part
+        if not dst.is_symlink():dst.symlink_to(game.parent/part,target_is_directory=True)
+    shutil.copytree(game/'physics/2d',local/'physics/2d',dirs_exist_ok=True)
+    return ws
+
+def workspace():
     ws=s/'integrated'
     if not (ws/'game').exists():
         shutil.copytree(game,ws/'game',symlinks=True)
@@ -29,6 +44,14 @@ def integration(run,latest=False):
     base=ws/'game/physics/2d'
     for name in ['physics/2d','fixtures/wharf']:
         shutil.copytree(game/name,ws/'game'/name,dirs_exist_ok=True)
+    return ws
+
+def integration(run,latest=False):
+    from adapter import adapt
+    from results import counts,failures
+    import json,hashlib
+    ws=workspace()
+    base=ws/'game/physics/2d'
     if latest:
         from contact_tests import install
         install(base/'src',True,True)

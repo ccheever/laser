@@ -1239,6 +1239,8 @@ pub fn test_web_routing_zero_names() -> bool:
 	strs[3]=2
 	if web_routing_resolve(initial: 1, name: b"a", text: b"a/b", strs: strs.as_slice(), rows: rows.as_slice(), policies: policies.as_slice(), edit packet: packet.as_mut_slice(), edit heap: heap.as_mut_slice(), edit all: all.as_mut_slice(), edit own: own.as_mut_slice(), edit result: result.as_mut_slice())!=1: return false
 	if result[0]!=0: return false
+	// Scanning a longer, unselected name still needs enough decode space.
+	if web_routing_places(all: b"[\"ab\"]", own: b"[\"a\"]", edit scratch: packet.as_mut_slice().take_mut(1), edit places: result.as_mut_slice())!=-1: return false
 	// Empty names are real tokens. A missing place is skipped by filter_map.
 	let n=web_routing_places(all: b"[\"\",\"p\",\"x\"]", own: b"[\"x\",\"\",\"absent\",\"p\"]", edit scratch: packet.as_mut_slice(), edit places: result.as_mut_slice())
 	return n==3 and result[0]==2 and result[1]==0 and result[2]==1

@@ -1,0 +1,139 @@
+// Absent attributes borrow an empty slice. Presence of the role is a
+// separate flag in the schema tree interface.
+fn at_admission_start(at: u32) -> u32:
+	if at==AT_ADMISSION_NONE: return 0
+	return at+4
+
+fn at_admission_facts(p: Slice[u8], id: u32) -> u32:
+	let role=at_admission_constant(p:, id:, prop: 21)
+	let kind=at_admission_constant(p:, id:, prop: 15)
+	let tag=at_admission_constant(p:, id:, prop: 33)
+	var flags: u32=0
+	if role!=AT_ADMISSION_NONE: flags=1
+	if at_admission_has(p:, id:, prop: 45): flags+=16
+	if at_admission_event(p:, id:, event: 0): flags+=256
+	if at_admission_has(p:, id:, prop: 46) or at_admission_has(p:, id:, prop: 69): flags+=512
+	let r=p.tail(at_admission_start(role)).take(at_admission_length(p:, at: role))
+	let k=p.tail(at_admission_start(kind)).take(at_admission_length(p:, at: kind))
+	let t=p.tail(at_admission_start(tag)).take(at_admission_length(p:, at: tag))
+	return sc_facts(node: at_admission_type(p:, id:), present: flags, level: 0, role: r, kind: k, tag: t, id: b"", bar: b"", back: b"")
+
+fn at_admission_fixed(p: Slice[u8], id,root: u32) -> bool:
+	if at_admission_arm(p:, id:)!=at_admission_arm(p:, id: root) or not at_admission_visible(p:, id:): return false
+	let props=b"\x0f\x21\x15\x45\x2e"
+	for k in 0..<props.len:
+		let b=at_admission_last(p:, id:, prop: as_u32(props[k]))
+		if b!=AT_ADMISSION_NONE and at_admission_single(p:, b:)==AT_ADMISSION_NONE: return false
+	return true
+
+fn at_admission_opener(p: Slice[u8], id,root,name: u32) -> bool:
+	facets fuel
+	if not at_admission_button(p:, id:) or not at_admission_is(p:, id:, prop: 21, word: b"button"): return false
+	if not at_admission_same(p:, a: name, b: at_admission_constant(p:, id:, prop: 46)): return false
+	if at_admission_has(p:, id:, prop: 47) or at_admission_event(p:, id:, event: AT_ADMISSION_NONE): return false
+	if at_admission_has(p:, id:, prop: 44):
+		let other=at_admission_constant(p:, id:, prop: 44)
+		for j in 0..<p.read_u32_le(16):
+			let b=at_admission_binding(p:, id: j)
+			if p.read_u32_le(b)==0 and p.read_u32_le(b+4)==52 and not at_admission_all(p:, b:, rule: 6, other:): return false
+	return at_admission_distance(p:, id:, root:, same_top: true)==0
+
+fn at_admission_actions(p: Slice[u8], root,route,name: u32) -> bool:
+	facets fuel
+	if not at_admission_has(p:, id: route, prop: 51): return false
+	if at_admission_has(p:, id: route, prop: 259) and not at_admission_every(p:, id: route, prop: 259, rule: 4): return false
+	var count: u32=0
+	var any=false
+	for id in 0..<p.read_u32_le(0):
+		if at_admission_under(p:, id:, parent: route) and at_admission_same(p:, a: at_admission_constant(p:, id:, prop: 44), b: name): count+=1
+		if at_admission_context(p:, id:):
+			let owner=at_admission_route(p:, id:)
+			if owner==route or owner==AT_ADMISSION_NONE or not at_admission_link(p:, id:):
+				let target=at_admission_constant(p:, id:, prop: 238)
+				if target==AT_ADMISSION_NONE or at_admission_same(p:, a: target, b: name): return false
+		if not at_admission_under(p:, id:, parent: root): continue
+		if not at_admission_item(p:, id:, image: false) or not at_admission_hide(p:, id:): return false
+		if not at_admission_same(p:, a: at_admission_constant(p:, id:, prop: 46), b: name): return false
+		if not at_admission_event(p:, id:, event: 0): return false
+		any=true
+	return any and count==1
+
+// Build the schema's preorder projection without recursion. ends holds
+// the next child scan position until a subtree has been closed.
+fn at_admission_flat(p: Slice[u8], root,route,name: u32, edit f: Slice[u32], edit ends: Slice[u32], edit shape: Slice[u32], edit accepted: Arena[u8]) -> bool:
+	facets fuel
+	if not at_admission_actions(p:, root:, route:, name:): return true
+	var ids: Arena[u32]=arena_new(0)
+	var parent: Arena[u32]=arena_new(0)
+	if not ids.push(route) or not parent.push(AT_ADMISSION_NONE): return false
+	var top: u32=0
+	ends[0]=0
+	f[0]=at_admission_facts(p:, id: route)
+	while top!=AT_ADMISSION_NONE:
+		var j=ends[top]
+		while j<f.len and not at_admission_under(p:, id: j, parent: ids.at(top)): j+=1
+		if j==f.len:
+			ends[top]=ids.len
+			top=parent.at(top)
+		else:
+			if ids.len>=f.len: return true
+			ends[top]=j+1
+			if not parent.push(top) or not ids.push(j): return false
+			top=ids.len-1
+			ends[top]=0
+			f[top]=at_admission_facts(p:, id: j)
+	let status=sc_header(f:, ends:, root: 0, platform: true, filtered: true, edit dst: shape)
+	if status!=1: return status==0
+	let h=shape[0]
+	var i=h
+	while i<ends[h]:
+		let id=ids.at(i)
+		if at_admission_type(p:, id:)==13:
+			i=ends[i]
+			continue
+		if not at_admission_fixed(p:, id:, root:): return true
+		i+=1
+	var found=false
+	for side in 0..<2:
+		for j in 0..<shape[7+side]:
+			let id=ids.at(shape[10+side*f.len+j])
+			if at_admission_opener(p:, id:, root:, name:):
+				accepted[id]=1
+				found=true
+	if found:
+		accepted[root]=1
+		for j in 0..<f.len:
+			if at_admission_under(p:, id: j, parent: root): accepted[j]=1
+	return true
+
+fn at_admission_menus(p: Slice[u8], edit f: Slice[u32], edit ends: Slice[u32], edit shape: Slice[u32], edit accepted: Arena[u8]) -> bool:
+	facets fuel
+	let n=p.read_u32_le(0)
+	for i in 0..<n:
+		if not accepted.push(0): return false
+	if (p.read_u32_le(8)&1)==0: return true
+	if f.len!=n or ends.len!=n or shape.len<10 or n>(shape.len-10)/3: return false
+	for root in 0..<n:
+		if not at_admission_root(p:, id: root): continue
+		let route=at_admission_route(p:, id: root)
+		if route!=AT_ADMISSION_NONE:
+			let inner=at_admission_nested(p:, root:)
+			if inner!=AT_ADMISSION_NONE:
+				let valid=at_admission_submenu(p:, root:, inner:, route:, edit accepted:)
+				continue
+		let parent=at_admission_parent(p:, id: root)
+		let name=at_admission_constant(p:, id: root, prop: 44)
+		if parent==AT_ADMISSION_NONE or name==AT_ADMISSION_NONE: continue
+		if not at_admission_flat(p:, root:, route: parent, name:, edit f:, edit ends:, edit shape:, edit accepted:): return false
+	return true
+
+@export_abi
+pub fn at_bar_menu_nodes(p: Slice[u8], edit f: Slice[u32], edit ends: Slice[u32], edit shape: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var accepted: Arena[u8]=arena_new(0)
+	if not at_admission_menus(p:, edit f:, edit ends:, edit shape:, edit accepted:): return -2
+	var buf: Arena[u8]=arena_new(0)
+	if not buf.push(0): return -2
+	for id in 0..<accepted.len:
+		if accepted.at(id)!=0: at_admission_put(edit buf:, n: id)
+	return at_admission_publish(buf: buf.as_slice(), edit dst:)

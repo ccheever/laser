@@ -1,0 +1,60 @@
+// Instance creation and destruction. A provider returns a raw handle and
+// the live entry supplies the dispatch table. Preserve diagnostic storage
+// until the last instance call returns. Word 17 carries a completed handle.
+fn gv_dispatch_fits(bytes: u64, words: u32) -> bool:
+	return bytes<=4294967295 and bytes<=as_u64(words)*8
+
+@export_abi
+pub fn gv_dispatch_next(edit q: Slice[u64], status: u32, code: i32) -> u32:
+	facets fuel
+	if q.len<18: return 0
+	let op=q[0]
+	var next: u32=0
+	if op==3:
+		if not gv_dispatch_fits(bytes: q[3], words: q.len-5): return 0
+		q[4]=1
+		if gv_rules_contains(q:, pattern: b"BestPractices-vkCreateInstance-specialuse-extension-debugging"): q[4]=0
+		next=90
+	else if op==1:
+		if q[5]!=0 or q[1]>1 or q[2]>1: return 0
+		q[3]=0
+		q[4]=0
+		q[6]=0
+		if q[2]!=0: next=12
+		else: next=11
+	else if op==11 or op==12:
+		if status!=0: next=91
+		else if op==12 and q[17]==0: next=92
+		else:
+			q[3]=q[17]
+			if op==12: next=13
+			else: next=14
+	else if op==13: next=14
+	else if op==14:
+		if q[1]!=0: next=15
+		else:
+			q[5]=1
+			next=90
+	else if op==15:
+		if status!=0:
+			q[6]=1
+			next=17
+		else:
+			q[4]=q[17]
+			q[5]=1
+			next=90
+	else if op==2:
+		if q[5]==0: return 0
+		q[5]=0
+		if q[1]!=0: next=16
+		else: next=17
+	else if op==16:
+		q[4]=0
+		next=17
+	else if op==17:
+		q[3]=0
+		if q[6]!=0: next=93
+		else: next=94
+	else: return 0
+	q[0]=as_u64(next)
+	return next

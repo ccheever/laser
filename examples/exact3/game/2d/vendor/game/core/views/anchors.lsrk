@@ -1,0 +1,64 @@
+// Retained native pages. The backing loans may be larger than their
+// published prefixes. A long name gets consecutive exclusive pages.
+pub record GcViewsAnchorRow:
+	first: u32
+	count: u32
+	x: u32
+	y: u32
+	width: u32
+	height: u32
+
+pub record GcViewsPage:
+	rows: u32
+	used: u32
+	exclusive: bool
+	more: bool
+
+pub record GcViewsScan:
+	missed: bool
+
+fn gc_views_page_space(page: GcViewsPage, count: u32, split: bool) -> u32:
+	if count>65536: return 2
+	if page.exclusive or (page.rows!=0 and split): return 1
+	if page.rows>=256 or page.used>65536-count: return 1
+	return 0
+
+// 0 accepts one row, 1 needs a fresh page, 2 rejects a short loan,
+// 3 rejects invalid UTF-8. Never publish a partial row on refusal.
+@export_abi
+pub fn gc_views_page_store(edit page: GcViewsPage, edit row: GcViewsAnchorRow, edit bytes: Slice[u8], name: Slice[u8], split, more: bool, rect: GcRect) -> u32:
+	facets fuel
+	if not gd_utf8(name): return 3
+	let status=gc_views_page_space(page:, count: name.len, split:)
+	if status!=0: return status
+	let first=page.used
+	if first>bytes.len or name.len>bytes.len-first: return 2
+	for i in 0..<name.len: bytes[first+i]=name[i]
+	row=GcViewsAnchorRow(first:, count: name.len, x: f32_to_bits(rect.x), y: f32_to_bits(rect.y), width: f32_to_bits(rect.width), height: f32_to_bits(rect.height))
+	page.rows+=1
+	page.used=first+name.len
+	page.exclusive=split
+	page.more=more
+	return 0
+
+fn gc_views_page_valid(page: GcViewsPage, rows, used: u32) -> bool:
+	return page.rows<=256 and page.rows<=rows and page.used<=used
+
+// 0 restarts the query, 1 advances to its next piece. Larger results
+// denote a complete match at the returned row index minus two.
+@export_abi
+pub fn gc_views_page_find(edit scan: GcViewsScan, page: GcViewsPage, rows: Slice[GcViewsAnchorRow], bytes, name: Slice[u8], more: bool) -> u32:
+	facets fuel
+	var result: u32=0
+	if not scan.missed and page.more==more and gc_views_page_valid(page:, rows: rows.len, used: bytes.len) and gd_utf8(name):
+		for i in 0..<page.rows:
+			let row=rows[i]
+			if row.first>page.used or row.count>page.used-row.first: continue
+			if row.count==name.len and gc_views_match(bytes:, first: row.first, needle: name):
+				result=i+2
+				break
+	if page.more:
+		scan.missed=result==0
+		return 1
+	scan.missed=false
+	return result

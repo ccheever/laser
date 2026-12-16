@@ -26,7 +26,7 @@
                             1 | 2 => (names[a as usize].as_bytes(), names[b as usize].as_bytes()),
                             _ => (&[], &[]),
                         };
-                        step = gn::gn_store_order(step,names.len().try_into().unwrap(),x,y,&mut s).unwrap();
+                        step = gn::gn_store_order(step,u32::try_from(names.len()).map_err(|_|Refusal::Unavailable)?,x,y,&mut s).unwrap();
                         match step {
                             0 => break,
                             1 | 2 => (),

@@ -1,12 +1,15 @@
 """Run the joined toolchain and a dependent from a disposable overlay."""
-import os, subprocess, sys, re, json
+import os, subprocess, sys, re, json, tempfile
 from pathlib import Path
 work = Path.cwd()
 original = Path(os.environ['RUST_TREE']).resolve()
 tree = work/('overlay-'+sys.argv[1])
-from prepare import prepare
-from baseline import compare,outcome,reference
+from prepare import prepare,indexed_copy
+from baseline import compare,outcome,reference,run_suite,outer_results
 base=prepare(original,tree,work)
+stock_tmp=tempfile.TemporaryDirectory(dir=work/'tmp')
+stock_root=Path(stock_tmp.name)/'reference'
+indexed_copy(original,stock_root)
 from audit import instrument,audit
 required,fingerprint=instrument(work/'xtc.rs',base/'src')
 retention=['rustc','--edition=2021','src/xtc_retention.rs','-L',str(work),'-l','static=xtc','-o',str(work/'xtc-retention')]
@@ -43,11 +46,13 @@ for crate in ['exact-toolchain',dependent]:
     compression.write_text('')
     env['XTC_COMPRESS_CALLS']=str(compression)
     cmd=['cargo','test','--offline','--locked','--no-fail-fast','-p',crate]+extra
-    stock=reference(work,original,cmd,crate,env)
+    # Cargo can reuse a binary whose CARGO_MANIFEST_DIR still names a
+    # different checkout. The stock workspace and target live together.
+    stock_env=dict(env,CARGO_TARGET_DIR=str(Path(stock_tmp.name)/'target'))
+    stock=reference(work,stock_root,cmd,crate,stock_env)
     log=work/(crate+'.log')
-    with log.open('w') as stream:
-        result=subprocess.run(cmd,cwd=tree,env=env,stdout=stream,stderr=subprocess.STDOUT)
-    text=log.read_text(errors='replace')
+    result=run_suite(log,tree,cmd,env)
+    text=outer_results(log.read_text(errors='replace'))
     tests=re.findall(r'test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored',text)
     hits=calls.read_text().splitlines()
     store_hits=storage.read_text().splitlines()
@@ -101,4 +106,5 @@ for crate in ['exact-toolchain',dependent]:
         status=1
     if not summary['matches_stock'] or not tests or (crate=='exact-toolchain' and (not hits or not store_hits or len(summary['payload_cases'])<9)):
         status=1
+stock_tmp.cleanup()
 sys.exit(status)

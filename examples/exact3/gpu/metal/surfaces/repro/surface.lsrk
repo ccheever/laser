@@ -1,0 +1,2 @@
+record PendingPresentation:
+	completion: fn(u32) -> bool
