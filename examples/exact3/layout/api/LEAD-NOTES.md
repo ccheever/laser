@@ -1488,3 +1488,33 @@ records. The remaining nine groups can import every shared record
 they use with the PLAN.md recipe. Retain the preamble for any private
 functions, sums or constants they reference. All 130 eligible layouts
 passed construction and cross-module reads on both targets.
+
+## CalcTable and CalcValue on 3214567e
+
+### txn
+
+Import LaCalculationStore, LaCalcBits, la_calcs_new, la_calcs_read,
+la_calcs_linear and la_calcs_pop from calculations.lsrk. These replace
+the Rust expression vector's insertion, intern and rollback operations.
+Pass the same seven-u32 loan and count to la_txn_find_calc. Save the
+count at the checkpoint. Pop once per rollback credit, including
+comparison children. Discard rolled-back handles before reusing ids.
+
+### tree
+
+Use the same owner and include shared/calc_values.lsrk in the entry
+containing lengths/calculation.lsrk. Import LaCalculationStore,
+LaCalcInstruction and la_calcs_encode from calculations.lsrk there.
+Feed la_calcs_view(store) and the original row loan to la_tree_import_calc.
+Read the resulting LaCalcTable with la_layout_tree_calc_table. This
+replaces a Rust CalcTable backing a SimpleTree. See the executable
+loan sequence in oracle/storage/calculations_tests.lsrk.
+
+### lengths
+
+The private evaluator stays in one entry. Use LaCalcInstruction,
+LaCalcBits, la_calcs_zero and la_calcs_put from calculations.lsrk
+for CalcValue instead of an allocated Rust tree. Include the same
+calc_values.lsrk entry helper described above. la_calcs_install
+calls la_calc_install with the encoded expression. There is one
+validator and one copy of the long-lived rows.

@@ -1956,3 +1956,28 @@ The version 2 test reader caught an extra requested path and a rejected
 entry in separate trials. A two-file negative trial completed both files
 and reported four successes and one genuine failure. The harness requires
 a complete result for every entry even in a negative trial.
+
+## Calculation values and their owner
+
+The lengths evaluator uses a prefix program with eight u32 words per
+instruction. The entry encodes numeric LaCalcInstruction rows with
+a nested LaCalcBits. An owned seven-word row retains all literal bits
+or one comparison term. The store shares its count and comparison
+flag with tree. A raw equality check for intern matches the transaction
+lookup even for signed zeros and NaN payloads. Popping one instruction's
+stored row per undo credit retains the comparison function.
+
+A stock CalcTable supplied 39 id, basis and result triples for min, max
+and clamp. The test constructs each expression, imports the table with
+tree's codec, checks its view and matches txn's search in the same live
+prefix. All 39 resolved raw values matched in the three laser test arms
+and Wasm. Substituting a constant basis failed the test. The first
+version of the replay hit a Lean cutpoint failure. Moving construction
+of the two binary comparisons into a helper cleared both affected
+functions. The shared run passed 71 tests and 19 consumer substitutions.
+
+The numeric row sweep detected 40/40. The first adapter sweep detected
+15/22. Additional witnesses check refused ids, error priority on an
+exact seven-word loan and the dimension error when adding two maximum
+size operands. The latter uses a 129-row Wasm loan, above the local
+fixed array byte limit. These additions leave the original cases intact.

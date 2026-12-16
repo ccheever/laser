@@ -79,6 +79,23 @@ def entry_tests():
     return "\n".join(body)+"\n",sum(map(len,cases))//32
 
 
+def calculation_files():
+    files=Path("lengths/SOURCES").read_text().split()
+    return ["lengths/"+f for f in files[:files.index("calculation.lsrk")+1]]+["shared/calc_values.lsrk"]
+
+
+def calculation_test():
+    text=Path("oracle/storage/calculations.txt").read_text().splitlines()
+    rows=[list(map(int,row.split())) for row in text]
+    assert rows and all(len(r)==3 for r in rows)
+    words=[v for r in rows for v in r]
+    lines=[Path("oracle/storage/calculations_tests.lsrk").read_text(),
+           "pub fn test_la_shared_calculations() -> bool:",
+           f"\tvar trace: FixedArray[i32, {len(words)}]=fixed_new()"]
+    lines.extend(f"\ttrace[{i}]={v}" for i,v in enumerate(words))
+    return "\n".join(lines+["\treturn la_shared_calc_trace(trace.as_slice())",""]),len(rows)
+
+
 def check():
     folder=OUT/"shared"
     folder.mkdir(exist_ok=True)
@@ -113,12 +130,16 @@ def check():
     tests+="\n"+Path("shared/constructors.lsrk").read_text()
     entry_source,entry_count=entry_tests()
     tests+="\n"+entry_source
+    calc_source,calc_count=calculation_test()
+    tests+="\n"+calc_source
     tests+="\n"+cli_test()
     # Read unmodified producer declarations. The production join checks
     # their full modules. Focus the consumer here on the borrowed rows.
     reads=[Path("tree/job_tree.lsrk").read_text().split("@export_abi",1)[0]]
     reads.extend(Path(path).read_text() for path in ["tree/heap.lsrk","tree/storage.lsrk","leaf/table.lsrk"])
     for path,names in [
+            ("tree/style",("la_calc_expression_at","la_tree_expression","la_tree_import_calc","la_calc_table_get","la_calc_table_resolve")),
+            ("tree/tree",("la_tree_calc_span","la_layout_tree_calc_table")),
             ("tree/order",("la_tree_child",)),
             ("tree/undo",("LaRemovedNode","la_simple_tree_orphan_children","la_simple_tree_restore_children",
                           "la_tree_orphan_end","la_tree_rewind_start")),
@@ -134,7 +155,7 @@ def check():
             ("graph/lifetime",("LA_GRAPH_NONE","LA_GRAPH_FRAGMENT","la_graph_pair","la_graph_find","la_graph_allocate",
                                "la_fragment_arena_retain","la_graph_room","la_graph_append","la_fragment_arena_release")),
             ("graph/cache",("la_graph_match","LaGraphHit","la_node_cache_lookup")),
-            ("txn/incremental",("LA_TXN_CHAIN","LA_TXN_PATCH")),
+            ("txn/incremental",("LA_TXN_CHAIN","LA_TXN_PATCH","la_txn_find_calc")),
             ("txn/undo",("la_txn_patch_request",)),
             ("graph/values",("LA_NO_LEAF_UNIT","la_leaf_memo_empty","la_graph_bit")),
             ("leaf/metrics",("LaLeafReply","la_leaf_fixed_pair"))]:
@@ -142,7 +163,7 @@ def check():
         for name in names:
             block,=re.findall(r"^(?:pub fn|fn|const|record) "+name+r"\b[^\n]*\n(?:\t[^\n]*\n)*",producer,re.M)
             reads.append(block)
-    source.write_text(tests+"\n"+"\n".join(reads)+"\n"+join(["leaf/memo.lsrk","observe/observe.lsrk","observe/index.lsrk",
+    source.write_text(tests+"\n"+"\n".join(reads)+"\n"+join(calculation_files()+["leaf/memo.lsrk","observe/observe.lsrk","observe/index.lsrk",
         "oracle/storage/slots.lsrk","oracle/storage/bookmarks.lsrk"]))
     names=re.findall(r"^pub fn (test_la_\w+)\(",tests,re.M)
     control=laser_test(source)
@@ -159,6 +180,7 @@ def check():
         "oracle/storage/slots.rs","-o",folder/"reader",env={**os.environ,"LA_SLOT_BINDING":str(folder/"published.rs")})
     assert int(run(folder/"reader",trace,capture=True))==count>0
     result["stock_pages"]=count
+    result["stock_calculations"]=calc_count
     result["stock_entries"]=entry_count
     result["stock_cli_frames"]=len(Path("oracle/storage/layout_cli.txt").read_text().splitlines())
     result["stock_tree"]=len(Path("oracle/storage/tree.txt").read_text().splitlines())
@@ -178,6 +200,8 @@ def check():
              "value[0]=0xffffffff","test_la_stock_slots"),
             ("replace_equality", r"op: action, edit pair:, context: ctx.as_slice\(\), query:, equal: la_trace_key_eq",
              "op: action, edit pair:, context: ctx.as_slice(), query:, equal: la_trace_wrong_eq", "test_la_entry_mask_0"),
+            ("replace_basis", r"basis: trace\[at\+1\], round: LU_NEAREST",
+             "basis: 0, round: LU_NEAREST", "test_la_shared_calculations"),
             ("skip_make",r"make: la_make_slot\)", "make: la_page_declined)", "test_la_stock_slots"),
             ("skip_orphan",r"restore: pass>=2", "restore: true", "test_la_shared_removed"),
             ("replace_generation", r"if key.index!=trace", "key.generation=0\n\t\tif key.index!=trace", "test_la_stock_tree_keys"),

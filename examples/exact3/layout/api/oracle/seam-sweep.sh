@@ -3,7 +3,13 @@ set -euo pipefail
 ulimit -c 0
 export LA_WASM_CLANG=clang LASER_WASM_CC="$PWD/oracle/wasm-cc.sh"
 testfile="shared/${1}_tests.lsrk"
-if [[ $1 = entries ]]; then
+if [[ $1 = calc_values ]]; then
+    file=$(mktemp shared/calc_XXXXXXXX.lsrk)
+    trap 'rm -f "$file"' EXIT
+    cat "$testfile" > "$file"
+    PYTHONPATH=oracle python3 -B -c 'from seams import calculation_files; from run import join; print(join(calculation_files()))' >> "$file"
+    testfile=$file
+elif [[ $1 = entries ]]; then
     file=$(mktemp "$TMPDIR/entries_XXXXXXXX.lsrk")
     trap 'rm -f "$file"' EXIT
     cat vendor/base/table.lsrk core/map.lsrk shared/entries.lsrk "$testfile" > "$file"
@@ -20,7 +26,7 @@ elif [[ $1 = layout_callbacks ]]; then
     testfile=$file
 fi
 python3 -B oracle/laser_tests.py "$testfile"
-if [[ $1 = pages || $1 = cache || $1 = patches || $1 = tree || $1 = frames || $1 = solvers || $1 = styles || $1 = factories || $1 = receipts || $1 = layout_job || $1 = fields ]]; then
+if [[ $1 = pages || $1 = cache || $1 = patches || $1 = tree || $1 = frames || $1 = solvers || $1 = styles || $1 = factories || $1 = receipts || $1 = layout_job || $1 = fields || $1 = calculations || $1 = calc_values ]]; then
     "$LASER" build "$testfile" --target=wasm32 --release --lean -o "$TMPDIR/guards.wasm"
     node oracle/guards.mjs "$TMPDIR/guards.wasm" "$1"
 fi

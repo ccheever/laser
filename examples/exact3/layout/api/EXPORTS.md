@@ -325,3 +325,32 @@ Return 2 transfers the query key and input value to the table. The
 low word is the one-based token on 1 or 2 and requested capacity on
 3. Keep the entries arena, extend the metadata with zeros and call
 la_map_rebuild with new zeroed buckets before retrying.
+
+## shared/calculations.lsrk and shared/calc_values.lsrk
+
+Use calculations.lsrk as a sibling. Import LaCalculationStore,
+LaCalcBits, LaCalcInstruction and the la_calcs_ functions used by
+the caller. Include calc_values.lsrk once with the private evaluator
+in lengths/SOURCES through calculation.lsrk. That entry uses
+LaCalculationStore, LaCalcInstruction and la_calcs_encode directly.
+Keep the existing shared preamble and unit dependencies.
+
+* Start with la_calcs_new(session) and a loan of seven u32 words
+  per expression. The count bounds the live prefix. Grow the loan
+  without changing that prefix. An id is a zero-based row index.
+* la_calcs_zero returns a zero literal. Use the raw f64 encodings
+  for px and fraction and the original decimal coefficient bits and
+  signed exponent. la_calcs_linear appends, or first searches for
+  identical bits when intern is true. Refusal returns 0xffffffff.
+  la_calcs_read borrows a live row by id.
+* la_calcs_put writes one LaCalcInstruction at a time in prefix
+  order. Tags 0 and 1 are length and number literals. Tags 2, 3 and
+  4 are min, max and clamp. Tags 5 through 8 are add, subtract,
+  multiply and divide. Supply the arity on operations, zero on
+  literals. la_calcs_install returns the lengths group's LaCalcResult.
+  Set length for insert_length. The evaluator checks the whole tree
+  before publishing its rows. la_calcs_view returns LaCalcTable.
+* Store the count before a transaction. Each la_calcs_pop rolls back
+  one row toward that checkpoint. Retain exclusive access during
+  rollback. The comparison evaluator remains installed. Discard ids
+  from the removed suffix before reusing its space.
