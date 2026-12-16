@@ -26,7 +26,8 @@ def install(src):
     s=p.read_text()
     i=s.index('    let design = match')
     j=s.index('    // Folded with',i)
-    p.write_text(s[:i]+'''    let design=match crate::ffi::cl_theme_design(file.design.is_some(),file.theme.is_some()).unwrap(){
+    p.write_text(s[:i]+'''    let packet=super::design_doc::sources(file);
+    let design=match crate::ffi::cl_theme_design(packet[0]!=u32::MAX,packet[1]!=u32::MAX).unwrap(){
         1=>inline_design(file.theme.as_ref().unwrap()),
         2|3=>match forma::parse(&file.design.as_ref().unwrap().text) {
             Ok(d)=>d,

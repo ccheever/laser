@@ -81,6 +81,7 @@ so entry must retain the rendered CSS pool through that last request.
 
 ### Scheme handoff
 
+The scheme caller reads the same indexed File fields as the app.
 The K job uses the app prefix and first package position in the
 merged token list. It selects aliases and modes with the original
 alpha bits and returns both name and CSS IDs from the shared store.
