@@ -1,6 +1,10 @@
 """One fault per test family. Require each family to reject its own fault."""
 import re
 faults={
+    'uses':('if rows.at(cursor).kind==1 and data[7*cursor+2]==name','if rows.at(cursor).kind==0 and data[7*cursor+2]==name'),
+    'placement':('if kind==1: return 3\n  if kind==2: return 2','if kind==1: return 0\n  if kind==2: return 2'),
+    'elements':('if rows.at(cursor).kind!=0: continue','if rows.at(cursor).kind==0: continue'),
+    'label':('if found!=CL_NONE: return 0','if found==CL_NONE: return 0'),
     'viewport':('if kind<=4: first=1','if kind<=4: first=0'),
     'classes':('if keep==1 or attrs[p]==0','if keep==1 and attrs[p]==0'),
     'visits':('if tag==4:\n        first=0','if tag==3:\n        first=0'),

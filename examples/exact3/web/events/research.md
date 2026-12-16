@@ -7,7 +7,7 @@
 **Date:** 2026-12-15
 
 This is a chronological experiment log. Earlier measurements and
-integration attempts remain at commit 2f4614404. The Update 6 section
+integration attempts remain at commit 2f4614404. The Update 7 section
 and REPORT.md describe the current executable and evidence.
 
 ## Dispositions
@@ -378,3 +378,88 @@ a plan-level borrowed cue table and reserved page space with the same
 lazy cache, sticky emission and refusal tests. No shipping comparison
 or parity claim follows from a faster tooltip or disposition loop.
 Keep Rust in place.
+
+## Update 7 and the web plan view
+
+[observed] The compiler pin is 3214567e. The group joins active's
+walk and plan cursor, calls the shared plan view and uses the same
+Rust row converters as the facts group. No local duplicate of a plan
+type or query is needed. The active recipe also requires a private
+lookup from auth.lsrk. The isolated group build uses that function
+and selects the bytecode part of the plan reader. Including the
+unrelated reader for length-prefixed strings failed its no_alloc proof
+at the imported base_validate. The lead checks its own assembly.
+
+[inferred] The slice ABI makes argument ownership apparent. It also
+forces a choice between rebuilding flat buffers per query and keeping
+them under a shared lifetime. The first choice is easy to compare but
+can repeatedly copy the string pool. Cache one immutable view with the
+publisher when that owner can expose a generation-bound borrow. Keep
+the distinction between raw plan handlers, detached handlers and
+route-remapped handlers. A global change to the event reader would
+change the result for at least one of those three callers.
+
+[observed] Splitting command selection into slot access, root iteration
+and an instruction fold resolved a Lean cutpoint failure. The command
+test distinguishes one root with both navigation and showModal from two
+independent roots. It also distinguishes a synchronous activation
+from an otherwise identical asynchronous command. The reader tests
+include bytecode truncation, later dataset bindings, a fourth malformed
+range opcode, cyclic paths, a nested parent through an arm, and a
+computed ancestor style. A plain plan literal and an expression that
+can lower to a JSON string need different treatment.
+
+[inferred] Current K supports these decisions. The unresolved questions
+concern scoped calls and ownership across publisher modules. No new
+syntax is proposed. A borrowed view should be measured against the
+same Rust roots and alias map, accounting for conversion, retained bytes
+and the full publication transaction. Keep mutation input hashes per
+file so experiments on one traversal do not invalidate unrelated runs.
+
+### Paired measurements on 3214567e
+
+[observed] The paired publisher test used 15 alternating pairs after
+three warmups. Each sample includes 512 operations. The web crate
+used opt-level 3 with test dependencies. The same compiled plans,
+application manifest and hooks fed each implementation. Each pair
+has a repeated Rust control. Durations below are medians per operation,
+rounded to nanoseconds. Relative changes are medians of paired ratios.
+Bounds use the fourth and twelfth ordered changes.
+
+| Path | Rust ns | K with adapter ns | Change | Bounds | Rust control |
+|---|---:|---:|---:|---:|---:|
+| Press rows | 789 | 1,051 | +27.98% | +25.38% to +139.20% | -0.32% |
+| Haptic | 1,801 | 26,384 | +1171.00% | +973.94% to +1722.20% | -0.40% |
+| Shortcuts | 907 | 2,283 | +152.92% | +151.74% to +160.74% | -0.40% |
+| Tooltip | 11,710 | 2,570 | -77.96% | -88.52% to -77.23% | -0.94% |
+| Event runtime | 793 | 5,653 | +610.26% | +597.59% to +676.51% | -0.87% |
+| Five paths together | 16,382 | 42,661 | +91.35% | +50.00% to +226.08% | -16.58% |
+| Reach focus command | 508 | 1,141 | +101.52% | +100.10% to +552.58% | +0.44% |
+| Validate focus target | 2,116 | 716 | -67.28% | -68.03% to -66.76% | -0.29% |
+| Read destructive ink | 221 | 683 | +209.34% | +207.56% to +227.60% | -0.10% |
+
+[observed] The combined benchmark process peaked at 34,095,104 bytes.
+The three individual plan queries use the simple button fixture and
+are excluded from the combined publication sample. The control drift
+of −16.58% on the combined sample and the broad interval make it
+unsafe to infer a precise ratio. The isolated 1,840,000-disposition
+loop showed −12.07% (−14.15% to −11.18%, Rust control +0.05%).
+It peaked at 2,539,520 bytes with zero loop allocations. That loop
+excludes the conversion of static strings. Neither measurement
+isolates incremental K memory or measures a shipping release end to end.
+
+[inferred] Retain Rust. Event runtime and ink ask for the whole plan
+even when they use only a few tables. Profile conversion and output
+buffer retries separately in the integrated publisher. Test a reusable
+borrowed view with the same scope, handler order and publication checks.
+
+### Linked and stock checks on 3214567e
+
+[observed] The linked run failed 44 web cases. Stock Rust reproduced
+43 by name and panic location, plus all five dependent failures and
+all four assigned failures. The remaining case paired native-readonly
+with design-mode and reported a TextColor error. The identical linked
+binary passed that case on repeat, as did stock Rust. This leaves its
+cause open. The initial failure counts against rung 3. The checkpoint
+report returned the same JSON values in a different key order. See
+REPORT.md for totals and oracle/matrix-repeat.txt for the repeat.

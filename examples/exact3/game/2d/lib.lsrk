@@ -33,3 +33,18 @@ pub fn g2_draw(single: bool, key: u64) -> u32:
 	if not single: return 0x030201
 	if key<g2_band(blend: 1): return 1
 	return 2
+
+// Pose subscription chooses one of three renderer callbacks. The
+// sampler bit is independent. Build the geometry in renderer byte order.
+@export_abi
+pub fn g2_registration(debug: bool, faults: u32, edit quad: Slice[u8]) -> u32:
+	if quad.len!=48: return 0xffffffff
+	var words: FixedArray[u32, 12]=fixed_new()
+	for j in 0..<12: words[j]=g2_quad(vertex: j/2, axis: j%2)
+	if not g2_encode_payload(words: words.as_slice(), edit dst: quad): return 0xffffffff
+	var flags: u32=0
+	if g2_fault(debug:, flags: faults, bit: 1) or g2_fault(debug:, flags: faults, bit: 2): flags=1
+	else:
+		if g2_fault(debug:, flags: faults, bit: 0): flags=2
+	if g2_fault(debug:, flags: faults, bit: 23): flags=flags|4
+	return flags

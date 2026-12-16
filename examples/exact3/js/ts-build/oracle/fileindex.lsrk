@@ -1,0 +1,14 @@
+
+fn test_file_index()->bool:
+  facets no_gc, fuel
+  var ends:FixedArray[u32,2]=fixed_new()
+  ends[0]=5
+  ends[1]=11
+  var tmp:FixedArray[u8,128]=fixed_new()
+  var mappings:FixedArray[u8,128]=fixed_new()
+  var sources:FixedArray[u32,2]=fixed_new()
+  var files:FixedArray[u32,2]=fixed_new()
+  var rows:FixedArray[u32,5]=fixed_new()
+  let s=b"{\"version\":3,\"sources\":[\"app.ts\"],\"mappings\":\"AAAA\"}"
+  let ok=ts_map(s:,bundle:b"x",paths:b"otherapp.ts",ends:ends.as_slice(),edit tmp:tmp.as_mut_slice(),edit mappings:mappings.as_mut_slice(),edit sources:sources.as_mut_slice(),edit files:files.as_mut_slice(),edit rows:rows.as_mut_slice())
+  return ok and rows[2]==2

@@ -1,0 +1,113 @@
+// Each decision is an error flag and the byte lengths of label and owner.
+// Adjacent identical decisions coalesce only for the unit path.
+record LoPolicyOutput:
+	pos: u32
+	count: u32
+	last: u32
+
+fn lo_policy_publish(edit result: LoPolicyOutput, edit records: Slice[u32], dst: Slice[u8], w: PtWriter, error: bool, owner: u32, dedup: bool) -> bool:
+	facets no_gc, fuel
+	if w.full: return false
+	let len=w.pos-result.pos
+	let j=result.count*3
+	var tag: u32=0
+	if error: tag=1
+	if dedup and j>0 and records[j-3]==tag and records[j-1]==owner and result.pos-result.last==len:
+		if dst.eq_at(result.last,dst.tail(result.pos).take(len)): return true
+	if result.count>=records.len/3: return false
+	records[j]=tag
+	records[j+1]=len-owner
+	records[j+2]=owner
+	result.count+=1
+	result.last=result.pos
+	result.pos=w.pos
+	return true
+
+fn lo_policy_permission(edit result: LoPolicyOutput, edit records: Slice[u32], edit dst: Slice[u8], table: Slice[u64], text, file, array, path: Slice[u8], unit: bool) -> bool:
+	facets no_gc, fuel
+	var w=pt_writer()
+	w.pos=result.pos
+	let name=pt_put(edit w:, edit dst:, v: file)
+	if array.len!=0:
+		let hash=pt_byte(edit w:, edit dst:, x: 35)
+		let section=pt_put(edit w:, edit dst:, v: array)
+		let open=pt_byte(edit w:, edit dst:, x: 91)
+		let field=pt_put(edit w:, edit dst:, v: path)
+		let close=pt_byte(edit w:, edit dst:, x: 93)
+	let sep=pt_put(edit w:, edit dst:, v: b": ")
+	let size=as_u32(table[0])
+	let row=lo_policy_row(paths: table.tail(2).take(size), text:, path:)
+	var length: u32=0
+	if row==LO_POLICY_NONE:
+		let missing=lo_policy_missing(path:, edit w:, edit dst:)
+	else:
+		let p=lo_policy_span(table[2+row])
+		let o=lo_policy_span(table[2+size+row])
+		let prefix=pt_put(edit w:, edit dst:, v: b"owners.toml row ")
+		let allowed=pt_put(edit w:, edit dst:, v: text.tail(p.start).take(p.count))
+		let join=pt_put(edit w:, edit dst:, v: b" allows ")
+		let owner=text.tail(o.start).take(o.count)
+		let label=pt_put(edit w:, edit dst:, v: owner)
+		let data=pt_put(edit w:, edit dst:, v: owner)
+		length=o.count
+	return lo_policy_publish(edit result:, edit records:, dst:, w:, error: false, owner: length, dedup: unit)
+
+fn lo_policy_error(edit result: LoPolicyOutput, edit records: Slice[u32], edit dst: Slice[u8], reason: Slice[u8], dedup: bool) -> bool:
+	facets no_gc, fuel
+	var w=pt_writer()
+	w.pos=result.pos
+	let msg=pt_put(edit w:, edit dst:, v: reason)
+	return lo_policy_publish(edit result:, edit records:, dst:, w:, error: true, owner: 0, dedup:)
+
+fn lo_policy_map(table: Slice[u64], text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if table.len<2 or table[0]>as_u64(table.len/3) or table[1]>as_u64(table.len/3): return false
+	if (table[0]+table[1])*3+2!=as_u64(table.len): return false
+	let count=as_u32(table[0])
+	for i in 0..<table.len-2:
+		if i>=2*count and i<3*count:
+			if table[i+2]>1: return false
+		else if not lo_policy_valid(data: text, word: table[i+2]): return false
+	return true
+
+fn lo_policy_nonunit(spec: u32, main: Slice[u64], text, file: Slice[u8], args: Slice[u64], data: Slice[u8], edit t: Slice[u64], edit b: Slice[u8], edit events: Slice[u32], edit raw: Slice[u8], edit records: Slice[u32], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var result=LoPolicyOutput(pos: 0, count: 0, last: 0)
+	for i in 0..<2:
+		if args[2*i]!=0:
+			let msg=lo_policy_span(args[2*i+1])
+			if not lo_policy_error(edit result:, edit records:, edit dst:, reason: data.tail(msg.start).take(msg.count), dedup: false): return ~0
+	if result.count!=0: return as_u64(result.count)
+	if spec!=LO_POLICY_NONE:
+		if not pt_init(edit t:): return ~0
+		var p=pt_state()
+		let start=2+3*(as_u32(main[0])+spec)
+		let a=lo_policy_span(main[start+1])
+		let k=lo_policy_span(main[start+2])
+		let old=lo_policy_span(args[1])
+		let new=lo_policy_span(args[3])
+		let array=text.tail(a.start).take(a.count)
+		var n=lo_policy_changes(edit p:, edit t:, edit b:, edit events:, edit raw:, before: data.tail(old.start).take(old.count), after: data.tail(new.start).take(new.count), array:, key: text.tail(k.start).take(k.count))
+		if p.err!=0: return ~0
+		if n!=LO_POLICY_NONE:
+			while n!=0:
+				let path=b.tail(as_u32(t[n+1])).take(pt_len(t[n+1]))
+				if not lo_policy_permission(edit result:, edit records:, edit dst:, table: main, text:, file:, array:, path:, unit: false): return ~0
+				n=as_u32(t[n+12])
+			return as_u64(result.count)
+	if not lo_policy_permission(edit result:, edit records:, edit dst:, table: main, text:, file:, array: b"", path: file, unit: false): return ~0
+	return 1
+
+@export_abi
+pub fn lo_policy_authorize(main, merged: Slice[u64], text, file: Slice[u8], args: Slice[u64], data: Slice[u8], edit t: Slice[u64], edit b: Slice[u8], edit events: Slice[u32], edit raw: Slice[u8], edit rows: Slice[u32], edit buf: Slice[u8], edit records: Slice[u32], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not lo_policy_map(table: main, text:): return LO_POLICY_ERROR
+	if merged.len!=0 and not lo_policy_map(table: merged, text:): return LO_POLICY_ERROR
+	if args.len!=10 or not pt_utf(file): return LO_POLICY_ERROR
+	for i in 0..<5:
+		if args[2*i]>2 or not lo_policy_valid(data:, word: args[2*i+1]): return LO_POLICY_ERROR
+	if args[0]>1 or args[2]>1: return LO_POLICY_ERROR
+	let spec=lo_policy_shared(specs: main.tail(2+3*as_u32(main[0])), text:, file:)
+	if spec==LO_POLICY_MISSING:
+		return lo_policy_units(main:, merged:, text:, file:, args:, data:, edit t:, edit b:, edit events:, edit raw:, edit rows:, edit buf:, edit records:, edit dst:)
+	return lo_policy_nonunit(spec:, main:, text:, file:, args:, data:, edit t:, edit b:, edit events:, edit raw:, edit records:, edit dst:)

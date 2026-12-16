@@ -1,0 +1,118 @@
+from "load_routes.lsrk" import GcSavesHead, gc_saves_head
+from "loadhook.lsrk" import GcLoadHook, GcLoadStep, gc_load_check, gc_load_accepts, gc_load_select, gc_load_prepared
+
+fn gc_load_test_hook(kind: u32) -> GcLoadHook:
+	return GcLoadHook(installed: kind!=0, logic: 3, content: 7, invalid: kind==3 or kind==5, invalid_chain: kind==4 or kind==5, fault: 0)
+
+@export_abi
+pub fn gc_loadhook_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if dst.len!=450: return false
+	var header: FixedArray[u8, 28]=fixed_new()
+	var paths: FixedArray[u64, 8]=fixed_new()
+	var pos: u32=0
+	for i in 0..<30:
+		if src.len-pos<2: return false
+		let hook=gc_load_test_hook(kind: as_u32(src[pos]))
+		let count=as_u32(src[pos+1])
+		pos+=2
+		if count>4 or src.len-pos<28+2*count: return false
+		for j in 0..<count*2: paths[j]=src[pos+j]
+		pos+=count*2
+		for j in 0..<28: header[j]=as_u8(src[pos+j])
+		pos+=28
+		let src_header=header.as_slice()
+		let names=paths.as_slice().take(count*2)
+		let saved=gc_saves_head(src: src_header)
+		let at=15*i
+		let accepted=gc_load_accepts(hook:, paths: names, logic: saved.logic, content: saved.content, current_logic: 3, current_content: 7)
+		dst[at]=as_u64(accepted)
+		dst[at+1]=as_u64(gc_load_accepts(hook:, paths: names, logic: saved.logic, content: saved.content, current_logic: saved.logic, current_content: saved.content))
+		dst[at+2]=as_u64(gc_load_accepts(hook:, paths: names, logic: saved.logic, content: saved.content, current_logic: 4, current_content: 7))
+		dst[at+3]=0
+		dst[at+4]=0
+		for mode in 0..<2:
+			var step=gc_load_select(hook:, paths: names, src: src_header, mode:)
+			if step.at!=0 or step.report!=(mode==1) or step.fault!=0: return false
+			if step.continued:
+				dst[at+3]=hook.logic
+				dst[at+4]=hook.content
+			if step.stage==1:
+				if not gc_load_prepared(hook:, edit step:, code: 0, at: 0): return false
+				if step.stage!=3: return false
+			let n=at+5+5*mode
+			dst[n]=as_u64(step.code)
+			dst[n+1]=step.logic
+			dst[n+2]=step.content
+			dst[n+3]=as_u64(hook.installed and step.code==0)
+			dst[n+4]=as_u64(hook.installed and step.code==0 and accepted)
+	return pos==src.len
+
+pub fn test_gc_load_direct() -> bool:
+	facets no_gc, fuel
+	let src=b"EXACT3GS\x05\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x07\x00\x00\x00\x00\x00\x00\x00"
+	var paths: FixedArray[u64, 4]=fixed_new()
+	paths[0]=4
+	paths[1]=7
+	paths[2]=1
+	paths[3]=7
+	var hook=gc_load_test_hook(kind: 1)
+	let names=paths.as_slice()
+	var a=gc_load_select(hook:, paths: names, src:, mode: 0)
+	if a.stage!=1 or a.report or a.path!=2 or not a.continued or a.logic!=1 or a.content!=7: return false
+	if not gc_load_prepared(hook:, edit step: a, code: 0, at: 0): return false
+	if a.stage!=3 or a.logic!=3 or a.content!=7 or a.code!=0: return false
+	if gc_load_prepared(hook:, edit step: a, code: 0, at: 0): return false
+	hook.fault=11
+	var fault=gc_load_select(hook:, paths: names, src:, mode: 1)
+	if fault.fault!=11 or not fault.report or not fault.continued: return false
+	if not gc_load_prepared(hook:, edit step: fault, code: 0, at: 0): return false
+	if fault.stage!=3 or fault.logic!=1 or fault.content!=7: return false
+	hook.fault=10
+	var close=gc_load_select(hook:, paths: names, src:, mode: 1)
+	if not gc_load_prepared(hook:, edit step: close, code: 0, at: 0): return false
+	return close.logic==3 and close.fault==10 and close.content==7
+
+pub fn test_gc_load_no_steps() -> bool:
+	facets no_gc, fuel
+	let src=b"EXACT3GS\x03\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x07\x00\x00\x00\x00\x00\x00\x00"
+	var path: FixedArray[u64, 2]=fixed_new()
+	path[0]=1
+	path[1]=7
+	var hook=gc_load_test_hook(kind: 0)
+	hook.fault=11
+	hook.invalid=true
+	hook.invalid_chain=true
+	if gc_load_check(hook:)!=0: return false
+	if gc_load_accepts(hook:, paths: path.as_slice(), logic: 1, content: 7, current_logic: 3, current_content: 7): return false
+	var a=gc_load_select(hook:, paths: path.as_slice(), src:, mode: 0)
+	if a.stage!=2 or a.report or a.continued or a.path!=0 or a.fault!=0: return false
+	if gc_load_prepared(hook:, edit step: a, code: 0, at: 0): return false
+	var count=gc_load_select(hook:, paths: path.as_slice(), src:, mode: 2)
+	if count.stage!=1 or count.report or count.continued: return false
+	if not gc_load_prepared(hook:, edit step: count, code: 0, at: 0): return false
+	if count.logic!=1 or count.content!=7 or count.stage!=3: return false
+	let report=gc_load_select(hook:, paths: path.as_slice(), src:, mode: 1)
+	if report.stage!=1 or not report.report or report.path!=0: return false
+	hook=gc_load_test_hook(kind: 1)
+	let no=gc_load_select(hook:, paths: path.as_slice().take(0), src:, mode: 0)
+	return no.stage==2 and no.code==0 and no.path==0 and not no.continued
+
+pub fn test_gc_load_error_order() -> bool:
+	facets no_gc, fuel
+	var path: FixedArray[u64, 2]=fixed_new()
+	let paths=path.as_slice()
+	let src=b"EXACT3GS\x03\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x07\x00\x00\x00\x00\x00\x00\x00"
+	let direct=gc_load_select(hook: gc_load_test_hook(kind: 5), paths:, src: b"x", mode: 1)
+	if direct.stage!=0 or direct.code!=138 or direct.at!=0 or direct.continued: return false
+	let chain=gc_load_select(hook: gc_load_test_hook(kind: 4), paths:, src: b"x", mode: 1)
+	if chain.stage!=0 or chain.code!=139: return false
+	let hook=gc_load_test_hook(kind: 2)
+	let bad=gc_load_select(hook:, paths:, src: b"x", mode: 1)
+	if bad.stage!=0 or bad.code!=1 or bad.at!=0: return false
+	let end=gc_load_select(hook:, paths:, src: src.take(26), mode: 0)
+	if end.stage!=0 or end.code!=3 or end.at!=26: return false
+	var report=gc_load_select(hook:, paths:, src:, mode: 1)
+	if not gc_load_prepared(hook:, edit step: report, code: 5, at: 19): return false
+	if report.stage!=0 or report.code!=5 or report.at!=19 or report.logic!=1: return false
+	return not gc_load_prepared(hook:, edit step: report, code: 0, at: 0)

@@ -1,0 +1,15 @@
+// Borrow UTF-8 key spans in the same packed format as the core book.
+// Emit one advice suffix in lists' declared order, even with repeated keys.
+// Discard the destination on an invalid span or insufficient capacity.
+@export_abi
+pub fn cp_admission_repair(select: u32, pool: Slice[u8], spans: Slice[u64], edit dst: Slice[u8]) -> u32:
+	var mask:u64=0
+	for i in 0..<spans.len:
+		let at=as_u32(spans[i])
+		let size=as_u32(spans[i]>>32)
+		if at>pool.len or size>pool.len-at: return 4294967295
+		let key=pool.tail(at).take(size)
+		let repair=cp_lists_repair_for(key)
+		mask=mask|cp_admission_advice(select:,repair:,key:)
+	if (mask>>63)!=0: return cp_admission_list_entry(edit dst:)
+	return cp_lists_repair(mask:,selected:select,edit dst:)

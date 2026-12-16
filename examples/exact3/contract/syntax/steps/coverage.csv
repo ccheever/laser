@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/syntax/src/parser/json.rs,154,src,complete,3,steps/storage.lsrk steps/entry.lsrk steps/json.lsrk,Token JSON and HTTP answers. Expected numbers keep source spelling.
+contract/syntax/src/parser/json.rs,154,src,complete,3,steps/storage.lsrk steps/entry.lsrk steps/json.lsrk,Token JSON and HTTP answers with ASCII header case and DEL checks. Expected numbers keep source spelling.
 contract/syntax/src/parser/layout_step.rs,160,src,complete,3,steps/storage.lsrk steps/entry.lsrk steps/layout_step.lsrk,Point and box comparisons plus keyboard waits.
 contract/syntax/src/parser/media_session.rs,115,src,complete,3,steps/storage.lsrk steps/entry.lsrk steps/media_session.lsrk,Action and seconds validation plus field expectations.
-contract/syntax/src/parser/midi.rs,191,src,complete,3,steps/storage.lsrk steps/entry.lsrk steps/midi.lsrk,Touching hex bytes and device preferences.
+contract/syntax/src/parser/midi.rs,191,src,complete,3,steps/storage.lsrk steps/entry.lsrk steps/midi.lsrk,Touching hex bytes and device preferences with Unicode port trimming.
 contract/syntax/src/parser/sounds.rs,107,src,complete,3,steps/storage.lsrk steps/entry.lsrk steps/sounds.lsrk,Sound declarations and ordered voice clauses.
-contract/syntax/src/parser/steps.rs,1454,src,complete,3,steps/storage.lsrk steps/entry.lsrk steps/steps.lsrk steps/blocks.lsrk steps/launch.lsrk steps/fonts.lsrk steps/state.lsrk steps/expect.lsrk steps/requests.lsrk steps/gestures.lsrk,Step dispatch and nested perf blocks. Font and test declarations. Launch selectors. Expression overflow refused at allocation.
+contract/syntax/src/parser/steps.rs,1454,src,complete,3,steps/storage.lsrk steps/entry.lsrk steps/steps.lsrk steps/blocks.lsrk steps/launch.lsrk steps/fonts.lsrk steps/state.lsrk steps/expect.lsrk steps/requests.lsrk steps/gestures.lsrk,Step dispatch and nested perf blocks. Font and test declarations. Launch selectors. UTF-8 byte and validated string entries. Expression overflow refused at allocation.

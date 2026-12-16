@@ -1,5 +1,16 @@
 ## For the lead
 
+### Round 2 at 03cc742837
+
+The production joins and both ledger statuses are unchanged. The
+Linux group report now includes 488 targeted cases, 106 supplemental
+cases, 594 on Wasm, 258 owner sequences, 40 targeted mutations and
+26 binding operations with 26 bypasses rejected. The extra 15 phase
+traces add 4,306 steps. The test for an invalid group transition
+adds one private case. Regenerate the parent reports and macOS
+comparison with these inputs. The earlier integration steps below
+still apply at this revision.
+
 ### Placement.coverage after 3dfd1fda9d
 
 The published API covers every placement requirement. The standalone

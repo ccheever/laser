@@ -1,0 +1,13 @@
+index {'native64': {'approved': 54, 'residual': 61}, 'wasm32': {'approved': 54, 'residual': 61}}
+stable children, 128 nodes, 4000 calls, borrowed storage, ns
+K table bytes 1544, Rust table bytes 11352
+pair 0 Rust 4999995 K 19548884
+pair 1 Rust 27051808 K 34048038
+pair 2 Rust 1955999 K 66191285
+pair 3 Rust 17984401 K 38768258
+pair 4 Rust 1870629 K 58193920
+pair 5 Rust 5883247 K 45585662
+pair 6 Rust 7044371 K 40706183
+pair 7 Rust 7013553 K 28491576
+pair 8 Rust 9969495 K 36505962
+pair 9 Rust 2937416 K 35289874

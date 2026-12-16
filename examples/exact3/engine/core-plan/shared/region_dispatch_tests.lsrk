@@ -1,0 +1,66 @@
+from "types.lsrk" import CpProduct, CpKeptLinks
+from "region_dispatch.lsrk" import cp_kept_target, cp_edge_missing, cp_repeated_step
+
+pub fn test_cp_kept_target() -> bool:
+	facets no_gc, fuel
+	let links=CpKeptLinks(fns: 7, rows: 0, occurrences: 99, occurrence: 0xffffffff)
+	if cp_kept_target(links:, render: 5, op: 0, forest: true)!=0x500000000: return false
+	if cp_kept_target(links:, render: 5, op: 1, forest: true)!=0: return false
+	if cp_kept_target(links:, render: 5, op: 2, forest: true)!=0x6300000000: return false
+	if cp_kept_target(links:, render: 5, op: 3, forest: true)!=0xffffffff00000000: return false
+	for i in 0..<4:
+		let status=cp_kept_target(links:, render: 5, op: i, forest: false)
+		if i==1:
+			if status!=1: return false
+		else if status!=2: return false
+	return cp_kept_target(links:, render: 5, op: 4, forest: true)==3
+
+pub fn test_cp_edge_table() -> bool:
+	facets no_gc, fuel
+	let product=CpProduct(flex: 0, grid: 1, buttons: 0, bound_edges: 9)
+	let edges=b"\xff\xff\x02\x01\x02\x01\x00\x00"
+	for mask in 0..<16:
+		let width=(mask&1)!=0
+		let style=(mask&2)!=0
+		let linked=(mask&4)!=0
+		let selection=(mask&8)<<1
+		let missing=cp_edge_missing(product:, table: 9, selection:, id: 513, linked:, width:, style:, edges:)
+		if (missing==1)!=(mask>=13): return false
+	for id in 0..<65536:
+		let result=cp_edge_missing(product:, table: 9, selection: 16, id:, linked: true, width: true, style: false, edges:)
+		if (result==0)!=(id==0 or id==258 or id==65535): return false
+	if cp_edge_missing(product:, table: 9, selection: 16, id: 65536, linked: true, width: false, style: true, edges:)!=2: return false
+	if cp_edge_missing(product:, table: 9, selection: 16, id: 0, linked: true, width: false, style: true, edges: b"x")!=2: return false
+	return cp_edge_missing(product:, table: 8, selection: 16, id: 0, linked: true, width: false, style: true, edges:)==2
+
+pub fn test_cp_repeated_order() -> bool:
+	facets no_gc, fuel
+	for mask in 0..<128:
+		let semantic=(mask&1)!=0
+		let host_style=(mask&2)!=0
+		let descriptions=(mask&4)!=0
+		let declared=(mask&8)!=0
+		let paint=(mask&16)!=0
+		let value=(mask&32)!=0
+		let selection=(mask&64)<<1
+		var step=cp_repeated_step(selection:, phase: 0, semantic:, host_style:, descriptions:, declared:, paint:, value:, failed: false)
+		if semantic and host_style:
+			if step!=0: return false
+			continue
+		if step==1:
+			if (mask&69)!=69: return false
+			step=cp_repeated_step(selection:, phase: step, semantic:, host_style:, descriptions:, declared:, paint:, value:, failed: false)
+		else if (mask&69)==69: return false
+		if host_style:
+			if step!=2: return false
+			step=cp_repeated_step(selection:, phase: step, semantic:, host_style:, descriptions:, declared:, paint:, value:, failed: false)
+			if (mask&24)!=24:
+				if step!=7: return false
+				continue
+			if value:
+				if step!=3: return false
+			else if step!=4: return false
+		else if step!=5: return false
+		if cp_repeated_step(selection:, phase: step, semantic:, host_style:, descriptions:, declared:, paint:, value:, failed: true)!=8: return false
+		if cp_repeated_step(selection:, phase: step, semantic:, host_style:, descriptions:, declared:, paint:, value:, failed: false)!=6: return false
+	return true

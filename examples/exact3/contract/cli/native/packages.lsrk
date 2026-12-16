@@ -1,0 +1,126 @@
+from "exports.lsrk" import cli_manifest_decode, cli_manifest_member
+from "text.lsrk" import base_compare, base_find, base_validate
+from "shared.lsrk" import CliBound
+
+const CLI_IMPL_NONE: u32=4294967295
+
+// Android wins even on unusual triples containing both names.
+@export_abi
+pub fn cli_plan_packages(triple: Slice[u8]) -> u32:
+	if base_find(s: triple, needle: b"android", start: 0)>=0: return 0
+	if base_find(s: triple, needle: b"windows", start: 0)>=0: return 2
+	return 1
+
+fn cli_impl_member(nodes: Slice[u32], buf: Slice[u8], obj: u32, key: Slice[u8]) -> u32:
+	return cli_manifest_member(nodes:, buf:, obj:, key:, flag: 0)
+
+fn cli_impl_matches(nodes: Slice[u32], buf: Slice[u8], item: u32, text: Slice[u8]) -> bool:
+	if item==CLI_IMPL_NONE or nodes[item]!=6: return false
+	let start=nodes[item+4]
+	return nodes[item+5]-start==text.len and buf.eq_at(start,text)
+
+fn cli_impl_first(nodes: Slice[u32], list: u32) -> u32:
+	if list==CLI_IMPL_NONE or nodes[list]!=1 or list+7==nodes[list+6]: return CLI_IMPL_NONE
+	return list+7
+
+fn cli_impl_covers(nodes: Slice[u32], buf: Slice[u8], obj: u32, name, target: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let kind=cli_impl_member(nodes:,buf:,obj:,key: b"kind")
+	if not cli_impl_matches(nodes:,buf:,item: kind,text: b"implementation"): return false
+	let iface=cli_impl_member(nodes:,buf:,obj:,key: b"implements")
+	if iface==CLI_IMPL_NONE or nodes[iface]!=6: return false
+	let a=nodes[iface+4]
+	var b=nodes[iface+5]
+	// rsplit_once('@') also splits the leading @ of a bare scoped name.
+	for j in a..<nodes[iface+5]:
+		if buf[j]==64: b=j
+	if b-a!=name.len or not buf.eq_at(a,name): return false
+	let targets=cli_impl_member(nodes:,buf:,obj:,key: b"targets")
+	var i=cli_impl_first(nodes:,list: targets)
+	if i==CLI_IMPL_NONE: return false
+	while i<nodes[targets+6]:
+		if cli_impl_matches(nodes:,buf:,item: i,text: target): return true
+		i=nodes[i+6]
+	return false
+
+// Ordered located declarations from the packages producer. An explicitly
+// named but absent package has no row. Otherwise direct candidates precede
+// carried export rows. The caller filters out the interface itself, failed
+// lookups and carried files whose name does not end in exact.json.
+// Output contains the selected ordinal and file/class ranges on success.
+// On ambiguity the first two ordinals identify the conflicting packages.
+@export_abi
+pub fn cli_bound(name, target, raw: Slice[u8], named: bool, direct: u32, edit nodes: Slice[u32], edit buf: Slice[u8], edit answer: Slice[u32], edit error: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if answer.len<5: return -1
+	if base_validate(name)!=as_u64(name.len) or base_validate(target)!=as_u64(target.len): return -2
+	let size=cli_manifest_decode(s: raw,edit nodes:,edit buf:,edit dst: error)
+	if size<0: return size
+	if nodes[0]!=1: return -2
+	var selected=CLI_IMPL_NONE
+	var i: u32=7
+	var index: u32=0
+	while i<nodes[6]:
+		if index>=direct and selected!=CLI_IMPL_NONE: break
+		if cli_impl_covers(nodes:,buf:,obj: i,name:,target:):
+			if selected!=CLI_IMPL_NONE:
+				answer[1]=index
+				return -5
+			selected=i
+			answer[0]=index
+			if named or index>=direct: break
+		else if named:
+			return -4
+		i=nodes[i+6]
+		index+=1
+	if selected==CLI_IMPL_NONE:
+		if named: return -3
+		return 0
+	let platform=cli_impl_member(nodes:,buf:,obj: selected,key: b"platform")
+	if not cli_impl_matches(nodes:,buf:,item: platform,text: b"linux") and not cli_impl_matches(nodes:,buf:,item: platform,text: b"windows"): return 0
+	let sources=cli_impl_member(nodes:,buf:,obj: selected,key: b"sources")
+	let files=cli_impl_member(nodes:,buf:,obj: sources,key: b"rust")
+	let file=cli_impl_first(nodes:,list: files)
+	if file==CLI_IMPL_NONE or nodes[file]!=6: return 0
+	let typ=cli_impl_member(nodes:,buf:,obj: selected,key: b"class")
+	if typ==CLI_IMPL_NONE or nodes[typ]!=6: return -6
+	answer[1]=nodes[file+4]
+	answer[2]=nodes[file+5]
+	answer[3]=nodes[typ+4]
+	answer[4]=nodes[typ+5]
+	return 1
+
+pub fn cli_bound_row(extension, root, class_id: u32) -> CliBound:
+	return CliBound(extension:, root:, class: class_id)
+
+// 0 keep, 1 append target override, 2 refuse implicit swap.
+@export_abi
+pub fn cli_implementation_imports(owner, selected: Slice[u8], present, explicit: bool) -> u32:
+	if present and base_compare(a: owner,b: selected)==0: return 0
+	if explicit: return 1
+	return 2
+
+@export_abi
+pub fn cli_write_desktop_packages(platform, previous, text: Slice[u8], read_ok: bool) -> bool:
+	if base_compare(a: platform,b: b"linux")!=0 and base_compare(a: platform,b: b"windows")!=0: return false
+	return not read_ok or base_compare(a: previous,b: text)!=0
+
+// One underscore per non-ASCII scalar, including a multi-byte scalar.
+@export_abi
+pub fn cli_native_module(extension: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(extension)!=as_u64(extension.len): return -2
+	let prefix=b"exact_package_"
+	if dst.len<prefix.len: return -1
+	for i in 0..<prefix.len: dst[i]=prefix[i]
+	var n=prefix.len
+	for i in 0..<extension.len:
+		let c=extension[i]
+		if c>=128 and c<192: continue
+		if n==dst.len: return -1
+		if (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122):
+			dst[n]=c
+		else:
+			dst[n]=95
+		n+=1
+	return as_i64(n)

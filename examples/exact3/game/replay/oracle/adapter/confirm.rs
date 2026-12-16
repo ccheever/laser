@@ -24,9 +24,8 @@ fn confirm_content(&mut self, through: Tick, seed: bool) -> Result<(), Error> {
             0 => return Ok(()),
             1 => crate::recorder::validate_content(
                 self.frames
-                    .iter()
-                    .filter(|(tick, _)| gr_in_span(*tick, q.tick, q.through + 1).unwrap())
-                    .flat_map(|(_, frames)| frames)
+                    .confirmed(q.tick,q.through)
+                    .flatten()
                     .flat_map(Frame::events),
                 seed,
             )?,

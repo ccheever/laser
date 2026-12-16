@@ -13,7 +13,7 @@
             }
             let pending=iter.next().unwrap();
             index+=1;
-            let (tag, node, generation, engine, known, session, kind, phase) = match pending {
+            let (tag, node, generation, engine, known, session, kind, phase) = match &pending {
                 Pending::Shown(_, shown, Event::Text { .. }, ..) => {
                     (1, shown.node, shown.generation, true, true, 0, 0, 0)
                 }

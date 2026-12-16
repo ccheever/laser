@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+ledger.lsrk	5	1	>	>=	refused	5	if table.len<2 or table[0]>as_u64(table.len/3) or table[1]>as_u64(table.len/3): return ~0
+ledger.lsrk	9	1	not	(removed)	refused	3	if not lo_policy_map(table: used, text:): return ~0
+ledger.lsrk	15	1	s.start+s.count>end	true	refused	3	if s.start+s.count>end: end=s.start+s.count
+ledger.lsrk	22	1	fields.len<3	true	refused	6	if fields.len<3: return ~0
+ledger.lsrk	23	1	table.len<2 or table[0]>as_u64((table.len-2)/3)	true	refused	3	if table.len<2 or table[0]>as_u64((table.len-2)/3): return LO_POLICY_ERROR
+ledger.lsrk	42	1	merged.len==0	true	refused	3	if merged.len==0: return true
+ledger.lsrk	60	1	or	and	refused	3	if index>=5 or status>1 or replies[index].status!=2: return false
+ledger.lsrk	78	1	<	<=	refused	3	else if i<2:
+ledger.lsrk	92	1	result==~as_u64(0)	true	refused	3	if result==~as_u64(0): state[10]=0
+ledger.lsrk	92	1	result==~as_u64(0)	false	refused	3	if result==~as_u64(0): state[10]=0

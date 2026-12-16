@@ -1,0 +1,103 @@
+// Import the shared Plan operations. Row descriptors and string spans
+// both refer to data, so a lent row can be copied on first edit.
+from "plan.lsrk" import plan_pool, plan_str, plan_edit_add_hatch, plan_edit_add_view, plan_edit_module_substitute, plan_edit_tool_face, plan_view_by_tag, plan_packages_by_extension
+
+fn plan_semantics_projected(data: Slice[u8], split: u32, edit tables: Arena[PlanTable], edit cells: Arena[u64], edit spans: Arena[PlanText]) -> bool:
+	facets no_gc, fuel
+	if split>data.len: return false
+	if not plan_semantics_load(edit tables:, edit cells:, data: data.take(split), owned: false): return false
+	var r=plan_sticky_new(plan_reader_new())
+	r.pos=split
+	while r.pos<data.len:
+		let s=plan_texts_input_string(edit r:, data:)
+		if plan_sticky_failed(r) or not spans.push(s): return false
+	return true
+
+@export_abi
+pub fn plan_semantics_catalog(data: Slice[u8], split: u32, tag: Slice[u8], list: bool, edit result: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var spans: Arena[PlanText]=arena_new(0)
+	var owned: Arena[u8]=arena_new(0)
+	if not plan_semantics_projected(data:, split:, edit tables:, edit cells:, edit spans:): return PLAN_NONE
+	if not list: return plan_view_by_tag(tables:, cells:, spans:, owned:, data:, tag:)
+	var pairs: Arena[u64]=arena_new(0)
+	if not plan_packages_by_extension(tables:, cells:, spans:, owned:, data:, edit dst: pairs): return PLAN_NONE
+	if pairs.len>result.len: return PLAN_NONE
+	for j in 0..<pairs.len: result[j]=pairs.at(j)
+	return pairs.len
+
+// Publish only the affected row and newly interned suffix. Keep the
+// identity of an existing pooled prefix as required by Strings::identity.
+// result[12] is the table operation (zero for a bad index), [13] the
+// affected row. An index panic happens after interning in Rust.
+@export_abi
+pub fn plan_semantics_apply(data: Slice[u8], split: u32, name, extension, package, binds, agent: Slice[u8], ends: Slice[u32], op: u32, i: u64, edit scratch, edit output: Slice[u8], edit result: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if result.len<14: return PLAN_NONE
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var spans: Arena[PlanText]=arena_new(0)
+	var owned: Arena[u8]=arena_new(0)
+	if not plan_semantics_projected(data:, split:, edit tables:, edit cells:, edit spans:): return PLAN_NONE
+	let n=spans.len
+	var pool: PlanStrings=plan_pool(spans:)
+	if pool.count!=n: return PLAN_NONE
+	result[12]=op
+	if op==1:
+		if i>65535: return PLAN_NONE
+		let at=plan_hatches_of(tables:).rows
+		if not plan_edit_add_hatch(edit tables:, edit cells:, edit pool:, edit spans:, edit owned:, data:, word: name, platforms: as_u32(i)): return PLAN_NONE
+		let t=plan_hatches_of(tables:)
+		if t.rows!=at+1: return PLAN_NONE
+		let row=plan_hatches_read(t:, cells:, data:, id: at)
+		result[0]=row.word.index
+		result[1]=row.platforms
+		result[13]=at
+	else if op==2:
+		let at=plan_views_of(tables:).rows
+		if not plan_edit_add_view(edit tables:, edit cells:, edit pool:, edit spans:, edit owned:, data:, tag: name, extension:, package:, displayed: i!=0, binds:, ends:, agent:, edit scratch:): return PLAN_NONE
+		let t=plan_views_of(tables:)
+		if t.rows!=at+1: return PLAN_NONE
+		let row=plan_views_read(t:, cells:, data:, id: at)
+		result[0]=row.tag.index
+		result[1]=row.extension.index
+		result[2]=row.package.index
+		result[3]=0
+		if row.displayed: result[3]=1
+		result[4]=row.binds.index
+		result[5]=row.agent.index
+		result[13]=at
+	else if op==3:
+		let ok=plan_edit_module_substitute(edit tables:, edit cells:, edit pool:, edit spans:, edit owned:, data:, i:, json: name)
+		let t=plan_modules_of(tables:)
+		if not ok:
+			if i<as_u64(t.rows): return PLAN_NONE
+			result[12]=0
+		else:
+			if i>=as_u64(t.rows): return PLAN_NONE
+			let row=plan_modules_read(t:, cells:, data:, id: as_u32(i))
+			result[0]=row.substitute.index
+			result[13]=as_u32(i)
+	else if op==4:
+		let ok=plan_edit_tool_face(edit tables:, edit cells:, edit pool:, edit spans:, edit owned:, data:, i:, json: name)
+		let t=plan_tools_of(tables:)
+		if not ok:
+			if i<as_u64(t.rows): return PLAN_NONE
+			result[12]=0
+		else:
+			if i>=as_u64(t.rows): return PLAN_NONE
+			let row=plan_tools_read(t:, cells:, data:, id: as_u32(i))
+			result[0]=row.face.index
+			result[13]=as_u32(i)
+	else: return PLAN_NONE
+	let count=spans.len-n
+	if count>5 or output.len<owned.len: return PLAN_NONE
+	result[6]=0
+	for j in 0..<count:
+		let s=plan_str(spans:, id: n+j)
+		if s.lent: return PLAN_NONE
+		result[7+j]=s.offset+s.len
+	if not plan_writer_into_vec(edit dst: owned, edit result: output): return PLAN_NONE
+	return count

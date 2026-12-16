@@ -1,3 +1,5 @@
+draw.lsrk
+turn.lsrk
 vendor/math/text.lsrk
 vendor/math/digest.lsrk
 vendor/math/codec.lsrk
@@ -17,3 +19,5 @@ assets.lsrk
 private.lsrk
 launch.lsrk
 view.lsrk
+turn_test.lsrk
+draw_test.lsrk

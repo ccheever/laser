@@ -160,7 +160,9 @@ def link(work,overlay,challenge=False):
         i=binding.index('let st = unsafe { laser_'+name+'(')
         j=binding.index('    Ok(out_ret)',i)
         hook='    trace_result('+code+');\n'
-        if challenge:hook+='    let out_ret=challenged('+code+',out_ret);\n'
+        if challenge:
+            dst='dst' if code=='op' else '&mut []'
+            hook+=f'    let out_ret=challenged({code},out_ret,{dst});\n'
         binding=binding[:j]+hook+binding[j:]
     if challenge:binding=binding.replace('pub mod ffi {','pub mod ffi {\n'+(here/'challenge.rs').read_text())
     binding=binding.replace('pub mod ffi {','pub mod ffi {\n'+(here/'trace.rs').read_text())

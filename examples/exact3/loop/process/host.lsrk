@@ -27,4 +27,19 @@ pub fn lo_process_home(root, cargo, home: Slice[u8], has_cargo, has_home: bool, 
 @export_abi
 pub fn lo_process_usage(user_s, user_us, system_s, system_us: u64) -> u64:
 	facets no_gc, fuel
-	return user_s*1000000+user_us+system_s*1000000+system_us
+	return (user_s*%1000000)+%user_us+%(system_s*%1000000)+%system_us
+
+// Report Rust's first overflow before publishing the wrapped total.
+// 1 is addition, 2 is multiplication. The host's overflow-checks
+// setting determines whether the corresponding operation unwinds.
+@export_abi
+pub fn lo_process_usage_overflow(user_s, user_us, system_s, system_us: u64) -> u32:
+	facets no_gc, fuel
+	if user_s>18446744073709: return 2
+	let u=user_s*1000000
+	if user_us>0xffffffffffffffff-u: return 1
+	if system_s>18446744073709: return 2
+	let v=system_s*1000000
+	if system_us>0xffffffffffffffff-v: return 1
+	if u+user_us>0xffffffffffffffff-(v+system_us): return 1
+	return 0

@@ -36,7 +36,7 @@ def compile_k():
     stage_imports(Path(".."),build)
     vendor=Path("vendor/base/text.lsrk")
     matched=[p.parent.name for p in sorted(Path("../../base/snapshot").glob("*/text.lsrk")) if p.read_bytes()==vendor.read_bytes()]
-    assert matched
+    assert matched and matched[-1]==sorted(Path("../../base/snapshot").glob("[0-9][0-9][0-9]"))[-1].name
     print("text.lsrk matches",matched)
     stage["base"]=matched
     shutil.copy(vendor,build)
@@ -102,41 +102,46 @@ def suite():
     stage["generated"]=dict(valid=valid,invalid=invalid)
     stage["sources"]=dict(saved=saved,invalid=rejected)
     assert valid+invalid==saved+rejected==1000000
-    stage["rejected"]=[]
     # Use compact deterministic traces for the seeds. The two large storm
     # cases exercise queue pressure once per arm above.
     import re
     compact=re.sub(r"@export_abi\npub fn test_ses_carrier_trace_(6|7)\(\) -> bool:\n\treturn ses_c_trace\([^\n]*\)\n","",code)
-    for i,line in enumerate(Path("oracle/seeds.tsv").read_text().splitlines()):
-        label,old,new=line.split("\t")
-        assert code.count(old)==1,(label,code.count(old))
-        filename=f"seed_{i}.lsrk"
-        (build/filename).write_text(compact.replace(old,new))
-        result=json.loads(run(laser,"test",filename,"--pilot-fuel","200000000","--json",expect=False))
-        assert not result.get("entry_errors"),label
-        if result.get("test_report_version")==2:
-            assert [(x["path"],x["status"]) for x in result["entries"]]==[(filename,"complete")],label
-        assert result["failed"]>0 and not result["fuel_exhausted"],label
-        stage["rejected"].append(label)
+    from faults import batch, rejected
+    seeded, faults = batch(compact)
+    from sweep import verify, directed
+    stage["startup_sweep"]=verify(pin)
+    cached=directed(seeded)
+    if cached is None:
+        (build/"seeds.lsrk").write_text(seeded)
+        result=json.loads(run(laser,"test","seeds.lsrk","--pilot-fuel","200000000",
+                              "--native-timeout-ms","3600000","--json",expect=False))
+        stage["rejected"]=rejected(result,faults)
+        stage["fault_tests"]={key:result[key] for key in ("passed","failed","arms")}
+    else:
+        assert cached["rejected"]==[label for label,_ in faults]
+        stage.update(rejected=cached["rejected"],fault_tests=cached["fault_tests"])
+        stage["directed_replay"]=cached["sha256"]
     from adapter.probe import probe
-    stage["adapter_skips"]=probe(tree,build,run)
+    stage["adapter_skips"],stage["adapter_replacements"],stage["callback_events"]=probe(tree,build,run)
     assert subprocess.check_output([laser,"--version"],text=True).strip()==version
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 
 if __name__=="__main__":
     compile_k()
-    if sys.argv[1:] not in (["build"],["pipe"]): suite()
-    if not sys.argv[1:] or sys.argv[1:]==["pipe"]:
+    pipe = sys.argv[1:] in (["pipe"], ["pipe-opt"])
+    if not pipe and sys.argv[1:]!=["build"]: suite()
+    if not sys.argv[1:] or pipe:
         from adapter.integration import integrated
         # The test-only unmatched seed lives outside the product module.
         overlay=build/"adapter"
         overlay.mkdir(exist_ok=True)
-        for f in ("types.lsrk","text.lsrk","carrying.lsrk","starts.lsrk"):
-            shutil.copy(build/f,overlay)
+        from assembly import stage_imports
+        stage_imports(Path(".."),overlay)
+        shutil.copy(build/"text.lsrk",overlay)
         (overlay/"channel.lsrk").write_text(sources()+"\n"+Path("oracle/seed_hook.lsrk").read_text())
         run(laser,"build","channel.lsrk","--lean","--release","--emit-abi",".","--static-lib","libcarrier.a",cwd=overlay)
         if sys.argv[1:]:
             from adapter.pipe import run as run_pipe
-            run_pipe(tree,overlay,build.parent)
+            run_pipe(tree,overlay,build.parent,optimize=sys.argv[1:]==["pipe-opt"])
         elif not integrated(tree,overlay,evidence):
             raise SystemExit(1)

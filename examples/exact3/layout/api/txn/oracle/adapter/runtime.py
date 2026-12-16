@@ -26,7 +26,8 @@ def instrument(work):
     source=(out/"txn.rs").read_text()
     assert names==faults.changes.keys(),names^faults.changes.keys()
     rollback=(package/"src/incremental/rollback.rs").read_text()
-    source,guards=faults.inject_sites(source,rollback)
+    review=(package/"src/incremental/revalidate.rs").read_text()
+    source,guards=faults.inject_sites(source,rollback,review)
     for name in sorted(names):
         marker="    let st = unsafe { laser_"+name+"("
         assert source.count(marker)==1,name
@@ -82,13 +83,15 @@ def probe():
         refused.append(name)
     print("refused",len(refused),"adapter skips",flush=True)
     assert not missing,missing
-    results=faults.probe(trace)
+    results,bypasses=faults.probe(trace)
     return dict(fault="return ContractViolation before the generated K call",refused=refused,
                 changed_successful_results=faults.changes,substitution_outcomes=results,
+                rejected_bypasses=bypasses,
                 alternate_results=faults.alternatives,changed_writes=faults.writes)
 
 def extra(work,env):
     from workspace import mirror
+    import profiles
     fixture="".join(Path(__file__).with_name(name).read_text() for name in ("extra.rs","mixed.rs"))
     command=["cargo","test","--offline","--locked","-p","exact-layout","--lib",
              "txn_runtime_observations","--","--nocapture"]
@@ -118,7 +121,7 @@ def extra(work,env):
     reference=mirror("txn_original")
     rows,expected_polls=observe(reference,stock)
     (out/"extra.txt").write_text("\n".join(rows)+"\n")
-    actual,polls=observe(work,env)
+    actual,polls=observe(work,profiles.settings(env,True))
     assert expected_polls and polls==expected_polls,(expected_polls,polls)
     (out/"mixed.txt").write_text("\n".join(polls)+"\n")
     rounds=len({row.split()[2] for row in polls})
@@ -138,8 +141,8 @@ def extra(work,env):
             path.unlink()
     failures=errors(reference,stock)
     (out/"refusals.txt").write_text(failures)
-    assert failures and errors(work,env)==failures
+    assert failures and errors(work,profiles.settings(env,True))==failures
     for name in ("extra.txt","refusals.txt"):
         assert (out/name).read_bytes()==Path(__file__).with_name(name).read_bytes(),name
-    return dict(command=" ".join(command),rows=len(rows),
+    return dict(command=" ".join(command),rows=len(rows),overflow=profiles.compare(reference,stock,work,env),
                 journal=dict(command=" ".join(stress),rounds=rounds,polls=len(polls)),errors=" ".join(example),panics=len(failures.splitlines()))

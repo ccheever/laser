@@ -1,0 +1,36 @@
+pub fn test_overflow_policy() -> bool:
+	let max: u64=0xffffffffffffffff
+	var d: FixedArray[u8, 52]=fixed_new()
+	if gm_drain_policy(serial: max, checked: true, edit d: d.as_mut_slice()).action!=10: return false
+	let start=gm_drain_policy(serial: max, checked: false, edit d: d.as_mut_slice())
+	if start.id!=0 or start.action!=1: return false
+	var j=gm_block_policy(serial: max, count: 2, checked: false)
+	if j.id!=0 or j.action!=1: return false
+	j=gm_clock(job: gm_requested(j), start: 1, finish: 0, wall: max)
+	if j.cpu!=max or j.wall!=max or j.action!=2: return false
+	j.checked=true
+	if gm_clock(job: j, start: 1, finish: 0, wall: 0).action!=20: return false
+	if gm_clock(job: j, start: 0, finish: 1, wall: 0).action!=10: return false
+	if gm_clock(job: j, start: 0, finish: 0, wall: 1).action!=10: return false
+	j.checked=false
+	j=gm_clock(job: j, start: 0, finish: 2, wall: 3)
+	if j.cpu!=1 or j.wall!=2: return false
+	j=gm_requested(gm_start(mode: 3, id: 1, count: 0))
+	j.checked=false
+	j=gm_send(j:, tag: 2, index: 7)
+	return j.action==2 and j.left==max and j.pixels==7
+
+pub fn test_reply_precedence() -> bool:
+	let first=gm_requested(gm_first())
+	let read=gm_requested(gm_start(mode: 3, id: 1, count: 0))
+	if gm_reply(job: read, id: 2, tag: 1, index: 0, generation: 0, token: 0).action!=13: return false
+	if gm_reply(job: first, id: 2, tag: 1, index: 0, generation: 0, token: 0).action!=12: return false
+	if gm_reply(job: first, id: 2, tag: 3, index: 24, generation: 0, token: 0).action!=13: return false
+	if gm_reply(job: first, id: 1, tag: 3, index: 24, generation: 0, token: 0).action!=21: return false
+	if gm_send(j: first, tag: 2, index: 0).action!=15: return false
+	return gm_reply(job: read, id: 2, tag: 2, index: 0, generation: 0, token: 0).action==13
+
+pub fn test_count_precedence() -> bool:
+	var pixels: FixedArray[u8, 262144]=fixed_new()
+	pixels[3]=255
+	return gm_pixel_result(pixels.as_slice())==4294967298

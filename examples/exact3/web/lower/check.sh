@@ -12,6 +12,9 @@ if ! command -v "$linker" >/dev/null; then
     chmod +x "$TMPDIR/$linker"
     export PATH="$PATH:$TMPDIR"
 fi
+if [[ ${1:-} == parity ]]; then
+    exec python3 -B oracle/parity.py
+fi
 if [[ ${1:-} == joined ]]; then
     exec python3 -B oracle/combined.py
 fi

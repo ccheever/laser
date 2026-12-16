@@ -1,0 +1,17 @@
+// Include both shared and disjoint bits in the effect and low tick words.
+pub fn test_fx_seed() -> bool:
+	let v=FX_SEED
+	if v.len==0 or v.len%40!=0: return false
+	var g: FixedArray[u32, 19]=fixed_new()
+	for i in 0..<v.len/40:
+		let r=v.tail(i*40)
+		g[0]=r.read_u32_le(0)
+		g[2]=r.read_u32_le(4)
+		g[3]=r.read_u32_le(8)
+		g[18]=r.read_u32_le(12)
+		g[8]=r.read_u32_le(16)
+		let a=r.read_u32_le(20)
+		let b=r.read_u32_le(24)
+		let key=r.tail(36)
+		if fx_seed(g: g.as_slice(), a:, b:, key: key.take(r.read_u32_le(32)))!=r.read_u32_le(28): return false
+	return true

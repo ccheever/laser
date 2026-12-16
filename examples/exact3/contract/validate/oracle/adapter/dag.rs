@@ -1,6 +1,10 @@
 use super::{bindings, text, word, Tape};
+use std::cell::RefCell;
 pub struct DagArena {
-    image: Vec<u32>,
+    // K's workspace, lent to K on every call and kept between calls: the
+    // arena ends at word 1. node() and structurally_equal() take &self in
+    // Rust, and K leaves the arena unchanged for them.
+    work: RefCell<(Vec<u32>, Vec<u8>)>,
     // Stable Rust references for node(). Only K can append to the view.
     view: Vec<DagNode>,
     pub hash_cons: bool,
@@ -53,48 +57,58 @@ fn read_node(s: &mut &[u8]) -> DagNode {
 }
 impl DagArena {
     pub fn new(hash_cons: bool) -> Self {
-        let mut a = Self {
-            image: vec![],
-            view: vec![],
-            hash_cons,
-            created: 0,
-        };
-        let t = a.request();
-        let (h, _) = a.call(t, &[]);
-        a.image = h;
-        a
+        // vl_run builds the empty arena and its index.
+        let mut t = Tape::new(3);
+        t.cells[65] = hash_cons as u32;
+        t.cells[66] = t.list([]);
+        let bytes = t.finish();
+        let mut cap = 1024;
+        loop {
+            let mut h = vec![0; cap];
+            let mut d = vec![0; cap];
+            if bindings::vl_run(&bytes, &mut h, &mut d).unwrap() != u32::MAX {
+                return Self {
+                    work: RefCell::new((h, d)),
+                    view: vec![],
+                    hash_cons,
+                    created: 0,
+                };
+            }
+            cap *= 2;
+        }
     }
     fn request(&self) -> Tape {
         let mut t = Tape::new(3);
-        if !self.image.is_empty() {
-            t.cells.clone_from(&self.image);
-        }
+        t.origin = self.work.borrow().0[1] - 80;
         t.cells[65] = self.hash_cons as u32;
         let [lo, hi] = split(NodeId(self.created));
         t.cells[67] = lo;
         t.cells[68] = hi;
         t
     }
-    fn call(&self, mut t: Tape, cmd: &[u32]) -> (Vec<u32>, Vec<u8>) {
-        let cmds = if cmd.is_empty() {
-            vec![]
-        } else {
-            vec![t.row(cmd)]
-        };
-        t.cells[66] = t.list(cmds);
-        let bytes = t.finish();
-        let mut cap = 1024.max(bytes.len());
+    // K's answer bytes. `build` writes one command into a request whose
+    // rows start where the arena ends. A refusal leaves the arena as it was
+    // (a hash table K grew may stay, moving the end): grow the loans, build
+    // the request again and ask again.
+    fn call(&self, build: impl Fn(&mut Tape) -> Vec<u32>) -> Vec<u8> {
         loop {
-            let mut h = vec![0; cap];
-            let mut d = vec![0; cap];
-            let n = bindings::vl_run(&bytes, &mut h, &mut d).unwrap();
+            let mut t = self.request();
+            let cmd = build(&mut t);
+            let cmds = vec![t.row(&cmd)];
+            t.cells[66] = t.list(cmds);
+            let bytes = t.finish();
+            let mut work = self.work.borrow_mut();
+            let (h, d) = &mut *work;
+            let n = bindings::vl_resume(&bytes, h, d).unwrap();
             if n == u32::MAX {
-                cap *= 2;
+                let grow = |len: usize| len.checked_mul(2).unwrap().max(bytes.len() + 1024);
+                let (hn, dn) = (grow(h.len()), grow(d.len()));
+                h.resize(hn, 0);
+                d.resize(dn, 0);
                 continue;
             }
-            h.truncate(h[1] as usize);
-            d.truncate(n as usize);
-            return (h, d);
+            assert!(n != u32::MAX - 1, "invalid arena request");
+            return d[..n as usize].to_vec();
         }
     }
     // K answers with status 0, or u32::MAX and the text of Rust's panic.
@@ -107,8 +121,7 @@ impl DagArena {
             None
         }
     }
-    fn publish(&mut self, h: Vec<u32>, mut s: &[u8], panic: Option<String>) {
-        self.image = h;
+    fn publish(&mut self, mut s: &[u8], panic: Option<String>) {
         self.created = usize::try_from(wide(&mut s)).unwrap();
         for _ in 0..word(&mut s) {
             self.view.push(read_node(&mut s));
@@ -118,22 +131,20 @@ impl DagArena {
             panic!("{msg}");
         }
     }
-    fn make(&mut self, t: Tape, cmd: &[u32]) -> NodeId {
-        let (h, d) = self.call(t, cmd);
+    fn make(&mut self, build: impl Fn(&mut Tape) -> Vec<u32>) -> NodeId {
+        let d = self.call(build);
         let mut s = &d[..];
         let panic = Self::status(&mut s);
         let id = if panic.is_none() { node_id(&mut s) } else { NodeId(0) };
-        self.publish(h, s, panic);
+        self.publish(s, panic);
         id
     }
     pub fn mk(&mut self, node: DagNode) -> NodeId {
-        let mut t = self.request();
-        let a = t.dag_node(&node);
-        self.make(t, &[0, a, 0, 0])
+        self.make(|t| vec![0, t.dag_node(&node), 0, 0])
     }
     pub fn node(&self, id: NodeId) -> &DagNode {
         let [lo, hi] = split(id);
-        let (_, d) = self.call(self.request(), &[4, lo, hi]);
+        let d = self.call(|_| vec![4, lo, hi]);
         let mut s = &d[..];
         if let Some(msg) = Self::status(&mut s) {
             panic!("{msg}");
@@ -142,15 +153,15 @@ impl DagArena {
     }
     pub fn mk_ternary(&mut self, c: NodeId, t: NodeId, e: NodeId) -> NodeId {
         let ([c0, c1], [t0, t1], [e0, e1]) = (split(c), split(t), split(e));
-        self.make(self.request(), &[1, c0, c1, t0, t1, e0, e1])
+        self.make(|_| vec![1, c0, c1, t0, t1, e0, e1])
     }
     pub fn mk_and(&mut self, a: NodeId, b: NodeId) -> NodeId {
         let ([a0, a1], [b0, b1]) = (split(a), split(b));
-        self.make(self.request(), &[2, a0, a1, b0, b1])
+        self.make(|_| vec![2, a0, a1, b0, b1])
     }
     pub fn mk_not(&mut self, a: NodeId) -> NodeId {
         let [a0, a1] = split(a);
-        self.make(self.request(), &[3, a0, a1])
+        self.make(|_| vec![3, a0, a1])
     }
     pub fn merge_writes(
         &mut self,
@@ -159,17 +170,15 @@ impl DagArena {
         tw: &BTreeMap<u32, NodeId>,
         ew: &BTreeMap<u32, NodeId>,
     ) -> BTreeMap<u32, NodeId> {
-        let mut t = self.request();
         let [c0, c1] = split(cond);
-        let cmd = [5, c0, c1, t.writes(base), t.writes(tw), t.writes(ew)];
-        let (h, d) = self.call(t, &cmd);
+        let d = self.call(|t| vec![5, c0, c1, t.writes(base), t.writes(tw), t.writes(ew)]);
         let mut s = &d[..];
         let panic = Self::status(&mut s);
         let mut rows = BTreeMap::new();
         while panic.is_none() && word(&mut s) != 0 {
             rows.insert(word(&mut s), node_id(&mut s));
         }
-        self.publish(h, s, panic);
+        self.publish(s, panic);
         rows
     }
     pub fn structurally_equal(
@@ -178,9 +187,7 @@ impl DagArena {
         b: &BodyObs,
         declared: &BTreeSet<u32>,
     ) -> Result<(), String> {
-        let mut t = self.request();
-        let cmd = [6, t.obs(a), t.obs(b), t.list(declared.iter().copied())];
-        let (_, d) = self.call(t, &cmd);
+        let d = self.call(|t| vec![6, t.obs(a), t.obs(b), t.list(declared.iter().copied())]);
         let mut s = &d[..];
         if let Some(msg) = Self::status(&mut s) {
             panic!("{msg}");

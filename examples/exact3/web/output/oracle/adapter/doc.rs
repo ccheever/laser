@@ -4,10 +4,11 @@ pub(crate) fn bytes(write: impl FnMut(&mut [u8])->Result<i64,k::LaserError>) -> 
     with_space(256,write)
 }
 pub(crate) fn with_space(capacity:usize,mut write: impl FnMut(&mut [u8])->Result<i64,k::LaserError>) -> Vec<u8> {
-    let mut buf=vec![0;capacity.max(1)];
+    let limit=u32::MAX as usize;
+    let mut buf=vec![0;capacity.clamp(1,limit)];
     loop {
         match write(&mut buf).unwrap() {
-            -1=>buf.resize(buf.len().checked_mul(2).unwrap(),0),
+            -1 if buf.len()<limit=>buf.resize(buf.len().saturating_mul(2).min(limit),0),
             n=>{buf.truncate(usize::try_from(n).unwrap());return buf}
         }
     }

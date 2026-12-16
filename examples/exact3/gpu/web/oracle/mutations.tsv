@@ -1,0 +1,13 @@
+mode: 2, web: false)	mode: 0, web: false)
+return gd_encode(edit w:, edit dst:, mode: 2, web: true)	return gd_encode(edit w:, edit dst:, mode: 0, web: true)
+if kind==2: return 6	if kind==2: return 5
+if result==2: return wb_absent	if result==2: return wb_invalid
+if result==1: return wb_error	if result==1: return wb_busy
+if s[2]<5: s[0]=11	if s[2]<4: s[0]=11
+text: b"isFallbackAdapter"	text: b"fallback"
+w[w[c+1]+1]=generation	w[w[c+1]+1]=0
+text: b"frame refused: "	text: b"refused: "
+request==0 or s[0]!=request	request==0 and s[0]!=request
+request==0 or s[0]!=request	false
+return gd_decode(edit w:, src:, mode: 2, web: false)	return gd_decode(edit w:, src:, mode: 2, web: true)
+return gd_encode(edit w:, edit dst:, mode: 2, web: true)	return gd_encode(edit w:, edit dst:, mode: 2, web: false)

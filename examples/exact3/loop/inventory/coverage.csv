@@ -1,0 +1,11 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+loop/build.rs,35,build,partial,2,build.lsrk hash.lsrk lockfiles.lsrk,K orders raw paths and hashes lossy names and frames and emits Cargo directives. Rust calls read_dir and is_dir and read. Aggregate SHA input limited to one u32 loan.
+loop/src/lib.rs,83,src,partial,2,paths.lsrk cache.lsrk diagnostic.lsrk lockfiles.lsrk,K schedules read and write visitors and classifies absence and IO and corruption. Rust retains generic serde schemas and Path display and filesystem calls.
+loop/src/tree.rs,290,src,partial,2,hash.lsrk tree.lsrk inventory_walk.lsrk prefetch.lsrk snapshot.lsrk catalog.lsrk directories.lsrk lockfiles.lsrk,K owns input index and directory traversal. Rust retains OnceLock bytes and tempfile and OS files and Git execution.
+loop/src/work.rs,107,src,partial,2,work.lsrk,K owns sorted listing storage and all additions. Rust still dispatches caller closures and serializes Counts and executes processes.
+loop/src/work/selection_tests.rs,32,test,complete,2,selection.lsrk,K controls all six counters and overflow and CAS retry and read order. Rust lends six platform atomics and performs relaxed load and compare_exchange_weak.
+loop/src/lock.rs,72,src,partial,2,lock.lsrk project.lsrk hidden.lsrk,K parses TOML and searches sorted keys and computes closure and debug projection. Rust maps the empty key panic. Whole-document event capacity remains.
+loop/src/lockfiles.rs,88,src,partial,2,paths.lsrk lockfiles.lsrk report.lsrk,K owns checks and typed report events and UTF-8 errors. Rust executes Git and Cargo and filesystem calls and materializes Value. Aggregate u32 loan.
+loop/tests/lockfiles.rs,99,test,replayed,1,lockfiles.lsrk,Three CLI tests through adapter. Only cost fixtures replayed on all three arms.
+loop/src/tests/lock.rs,261,test,replayed,1,lock.lsrk project.lsrk lockfiles.lsrk,All six through adapted crate. Gate paths require other groups.
+loop/src/tests/work_law.rs,225,test,replayed,1,hash.lsrk tree.lsrk work.lsrk inventory_walk.lsrk,All seven through adapter including the ignored indexed repository case.
