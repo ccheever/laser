@@ -1,0 +1,11 @@
+// K-specific loan preconditions are exercised by the Wasm ABI controls.
+@export_abi
+pub fn test_gv_walk_busy_retirement() -> bool:
+	var q: FixedArray[u64,5]=fixed_new()
+	q[1]=7
+	q[2]=6
+	q[4]=8
+	if gv_walk_install(edit q: q.as_mut_slice())!=0 or q[1]!=7 or q[2]!=6: return false
+	q[2]=4294967295
+	q[3]=2
+	return gv_walk_install(edit q: q.as_mut_slice())==0 and q[1]==7 and q[2]==4294967295

@@ -84,6 +84,103 @@
       0
     ]
   },
+  "model": {
+    "lean": {
+      "approved": 111,
+      "total": 140,
+      "residual": 29
+    },
+    "profiles": [
+      {
+        "fenced": true,
+        "images": 3,
+        "first": 280,
+        "prefixes": 70154,
+        "states": 699,
+        "compound": 512,
+        "abandonments": 1090,
+        "witnesses": 5
+      },
+      {
+        "fenced": false,
+        "images": 3,
+        "first": 266,
+        "prefixes": 60760,
+        "states": 707,
+        "compound": 418,
+        "abandonments": 414,
+        "witnesses": 5
+      },
+      {
+        "fenced": true,
+        "images": 2,
+        "first": 275,
+        "prefixes": 65452,
+        "states": 752,
+        "compound": 483,
+        "abandonments": 1046,
+        "witnesses": 5
+      },
+      {
+        "fenced": true,
+        "images": 64,
+        "first": 1012,
+        "prefixes": 1012,
+        "states": 48,
+        "compound": 0,
+        "abandonments": 5,
+        "witnesses": 5
+      }
+    ],
+    "checks": 807829,
+    "refused": [
+      "gv_present_queued",
+      "gv_walk_gate",
+      "gv_walk_install",
+      "gv_walk_result"
+    ],
+    "trace_sha256": "09d3cbb11c410d932e301a0b2eba97b902dc3c7aaa33bc4a568842b7a6380479",
+    "replay": {
+      "vectors": 427,
+      "tests": 38,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    }
+  },
+  "portable_overlay": {
+    "tests": [
+      "a_closed_diagnostic_pipe_preserves_the_unfinished_generation",
+      "a_turned_surface_is_refused_by_name_until_the_identity",
+      "a_window_resized_before_loss_can_be_repaired_after_recovery",
+      "another_images_memory_error_keeps_the_previous_fence",
+      "blocking_presentation_sample",
+      "every_three_image_order_closes_each_given_fence",
+      "ffi::idle_alone_cannot_release_a_chain_with_a_given_fence",
+      "seeded_turn_the_executor_cannot_see_is_not_refused - should panic",
+      "timing::tests::a_zero_actual_present_time_is_not_reported",
+      "timing::tests::seeded_unbounded_timing_queue_is_refused - should panic",
+      "timing::tests::seeded_zero_actual_present_time_is_a_shown_time - should panic",
+      "timing::tests::the_eleventh_picture_evicts_the_oldest"
+    ],
+    "calls": {
+      "gv_present_acquire": 9026,
+      "gv_present_extent": 4295,
+      "gv_present_queued": 3218,
+      "gv_queue_faults": 3847,
+      "gv_walk_gate": 579
+    },
+    "stops": [
+      "gv_present_acquire",
+      "gv_present_extent",
+      "gv_present_queued",
+      "gv_queue_faults",
+      "gv_walk_gate"
+    ],
+    "physical_discovered": 0
+  },
   "commands": [
     {
       "command": "rustc --version",
@@ -140,6 +237,78 @@
     {
       "command": "GV_BYPASS=gv_present_queued $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/6209d21c574216e3/out/gv_driver-6209d21c574216e3 --test-threads=1 ffi::",
       "exit": 101
+    },
+    {
+      "command": "$LASER build $S/unit.lsrk --release --lean --emit-abi $S/abi --static-lib $S/libunit.a",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 --crate-type=rlib --crate-name bridge $S/bridge.rs -L native=$S -lstatic=unit -o $S/libbridge.rlib",
+      "exit": 0
+    },
+    {
+      "command": "cargo rustc --offline --locked --release --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test gv_model --message-format=json -- --extern bridge=$S/libbridge.rlib",
+      "exit": 0
+    },
+    {
+      "command": "GV_TRACE=$S/trace GV_ROWS=$S/rows $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/d343712843c5a32d/out/gv_model-d343712843c5a32d --exact walk_model::prefixes --nocapture --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "GV_TRACE=$S/skip-trace GV_ROWS=$S/rows GV_BYPASS=gv_present_queued $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/d343712843c5a32d/out/gv_model-d343712843c5a32d --exact walk_model::prefixes --nocapture --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_TRACE=$S/skip-trace GV_ROWS=$S/rows GV_BYPASS=gv_walk_gate $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/d343712843c5a32d/out/gv_model-d343712843c5a32d --exact walk_model::prefixes --nocapture --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_TRACE=$S/skip-trace GV_ROWS=$S/rows GV_BYPASS=gv_walk_install $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/d343712843c5a32d/out/gv_model-d343712843c5a32d --exact walk_model::prefixes --nocapture --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_TRACE=$S/skip-trace GV_ROWS=$S/rows GV_BYPASS=gv_walk_result $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/d343712843c5a32d/out/gv_model-d343712843c5a32d --exact walk_model::prefixes --nocapture --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "$LASER test $S/replay.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked --release --manifest-path $RUST_TREE/gpu/Cargo.toml -p exact-gpu-vulkan --test presentation -- --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked --release --manifest-path $RUST_TREE/gpu/Cargo.toml -p exact-gpu-vulkan --lib --features surface-tests -- --list",
+      "exit": 0
+    },
+    {
+      "command": "cargo rustc --offline --locked --release --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test presentation --message-format=json -- --extern bridge=$S/libbridge.rlib",
+      "exit": 0
+    },
+    {
+      "command": "GV_WALK_CALLS=$S/overlay-calls $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/75e8395ad461a886/out/presentation-75e8395ad461a886 --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "GV_WALK_STOP=gv_present_acquire $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/75e8395ad461a886/out/presentation-75e8395ad461a886 --exact blocking_presentation_sample --nocapture",
+      "exit": 86
+    },
+    {
+      "command": "GV_WALK_STOP=gv_present_extent $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/75e8395ad461a886/out/presentation-75e8395ad461a886 --exact blocking_presentation_sample --nocapture",
+      "exit": 86
+    },
+    {
+      "command": "GV_WALK_STOP=gv_present_queued $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/75e8395ad461a886/out/presentation-75e8395ad461a886 --exact blocking_presentation_sample --nocapture",
+      "exit": 86
+    },
+    {
+      "command": "GV_WALK_STOP=gv_queue_faults $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/75e8395ad461a886/out/presentation-75e8395ad461a886 --exact blocking_presentation_sample --nocapture",
+      "exit": 86
+    },
+    {
+      "command": "GV_WALK_STOP=gv_walk_gate $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/75e8395ad461a886/out/presentation-75e8395ad461a886 --exact blocking_presentation_sample --nocapture",
+      "exit": 86
     }
   ]
 }

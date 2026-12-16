@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-gpu/vulkan/tests/support/presentation_alphabet.rs,329,test,untouched,0,,Native walk enumeration needs the enabled WSI phases.
-gpu/vulkan/tests/support/presentation_model.rs,497,test,untouched,0,,In-memory state model remains a Rust oracle. The physical walk cases are outstanding.
-gpu/vulkan/tests/support/presentation_walk.rs,993,test,untouched,0,,"Replay of each physical prefix requires Windows, Android or Linux presentation support."
-gpu/vulkan/tests/support/presentation_witnesses.rs,184,test,untouched,0,,Physical witness sequences depend on the WSI walk.
+gpu/vulkan/tests/support/presentation_alphabet.rs,329,test,partial,1,oracle/adapter/rows.lsrk ../present/present.lsrk,Rust events and continuations run against K result and recovery gates on synthetic profiles. Physical enumeration pending.
+gpu/vulkan/tests/support/presentation_model.rs,497,test,partial,1,oracle/adapter/rows.lsrk ../present/present.lsrk,Rust state transitions drive K generation and surface installation. Full owner comparisons pending.
+gpu/vulkan/tests/support/presentation_walk.rs,993,test,partial,1,oracle/adapter/rows.lsrk ../present/present.lsrk,Replayed model prefixes and first continuation pairs. Physical replay and seeds pending.
+gpu/vulkan/tests/support/presentation_witnesses.rs,184,test,partial,1,oracle/adapter/rows.lsrk ../present/present.lsrk,Five directed paths through Rust model and K gates. Real idle worker and settle tests pending.
 gpu/vulkan/tests/presentation.rs,573,test,replayed,2,../present/present.lsrk,Every direct test in the portable sample reached K. The present group owns the implementation and vectors.
 gpu/vulkan/tests/presentation/driver.rs,488,test,replayed,2,../present/present.lsrk,Idle-only case compares pending fence and acquisition with K. Rust asserts premature destruction and collects the fence.

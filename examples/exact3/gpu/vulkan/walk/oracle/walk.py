@@ -4,7 +4,13 @@ from pathlib import Path
 here=Path.cwd()
 sys.path.insert(0,str(here.parent/"oracle"))
 os.chdir(here.parent/"present")
+bench = sys.argv[1:]==["bench"]
+if bench: sys.argv.pop()
 import group as g
+if bench:
+    from walk_bench import benchmark
+    benchmark(g,here)
+    sys.exit(0)
 assert g.mode=="check"
 data=dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],host=platform.system()+" "+platform.machine(),
           rustc=g.run(["rustc","--version"],"rustc").strip(),owner="present")
@@ -38,5 +44,9 @@ else:
     data["mutations"]=result
 from driver import driver
 data["driver"]=driver(g,here)
+from model import run
+data["model"]=run(g,here,os.environ.get("GV_RECORD")=="1")
+import integrate
+data["portable_overlay"]=integrate.run(g)
 data["commands"]=g.commands
 (here/"evidence.json").write_text(json.dumps(data,indent=2)+"\n")

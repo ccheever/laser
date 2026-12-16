@@ -25,3 +25,21 @@ to compile. Restoring the original present.rs isolated the driver.
 An injected wrong pending bit then gave “driver differential” followed
 by “panic in a destructor during cleanup”. The probe saves its observation
 across the original wait and makes the comparison after cleanup.
+
+## Model and portable production overlay
+
+The Rust walker can supply visit and count_states independently of a
+Vulkan installation. The model harness keeps those functions intact.
+It compares all calls to the available K row methods in order, plus the
+actual rendered image's pending bit where the model presents. The vector
+file collapses identical calls only after each has passed natively.
+The trace digest covers events, answers, both windows and the intervening
+comparisons. No K code computes the full model answer.
+
+The original twelve portable tests also pass against five K calls in a
+scratch overlay. The Rust test bodies are byte-identical. The production
+queue remains Rust outside these calls. Initial staging identified two
+differences from a single-module build. The K constructor requires fields
+in the published order and the graph build reports LEAN totals in its
+summary. The local benchmark module was renamed to avoid shadowing by
+the lead's bench.py.

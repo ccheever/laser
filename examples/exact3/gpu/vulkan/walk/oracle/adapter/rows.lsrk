@@ -1,0 +1,44 @@
+from "shared.lsrk" import GvError
+from "native_result.lsrk" import GvNativeOutcome, gv_native_error, gv_native_outcome, gv_native_lost
+from "generation.lsrk" import GvGenerationState, gv_generation_next
+from "context.lsrk" import GvContextLease, gv_context_observe, gv_context_can_release
+from "surface.lsrk" import GvSurfaceEntry, gv_surface_install
+
+// Test-only scalar loans to the lead's published row methods.
+fn gv_walk_context(idle, lost: u32) -> GvContextLease:
+	return GvContextLease(generation: 0, instance: 0, physical: 0, device: 0, queue: 0, family: 0, profile: 0, properties: 0, compiler: 0, memory: 0, idle:, lost:)
+
+@export_abi
+pub fn gv_walk_gate(edit q: Slice[u64]) -> u32:
+	requires q.len==5
+	var row=GvGenerationState(session: 0, generation: as_u32(q[0]), context: 0, surfaces: 0, pending: as_u32(q[3]), reason_start: 0, reason_count: 0, lost: as_u32(q[1]))
+	let status=gv_generation_next(edit row:)
+	q[3]=as_u64(row.pending)
+	q[4]=0
+	if gv_context_can_release(gv_walk_context(idle: as_u32(q[2]), lost: 0)): q[4]=1
+	return status
+
+@export_abi
+pub fn gv_walk_result(edit q: Slice[u64]) -> u32:
+	requires q.len==6
+	let e=gv_native_error(kind: 2, native: as_i32(as_u32(q[1])), a: 0, b: 0)
+	let row=gv_native_outcome(point: as_u32(q[0]), e:, n: 0)
+	var cx=gv_walk_context(idle: 0, lost: as_u32(q[2]))
+	q[3]=as_u64(row.point)
+	q[4]=as_u64(as_u32(row.error.native))
+	q[5]=0
+	if gv_context_observe(edit row: cx, result: row.error.native): q[5]=1
+	q[2]=as_u64(cx.lost)
+	if gv_native_lost(row.error): return 1
+	return 0
+
+@export_abi
+pub fn gv_walk_install(edit q: Slice[u64]) -> u32:
+	requires q.len==5
+	var row=GvSurfaceEntry(view: as_u32(q[0]), native: 0, width: 0, height: 0, format: 0, chain: as_u32(q[1]), retired: as_u32(q[2]), readback: 0, status: as_u32(q[3]))
+	let ok=gv_surface_install(edit row:, chain: as_u32(q[4]))
+	q[1]=as_u64(row.chain)
+	q[2]=as_u64(row.retired)
+	q[3]=as_u64(row.status)
+	if ok: return 1
+	return 0
