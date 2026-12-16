@@ -19,3 +19,22 @@ def ordinary(lines,literal):
         cases.append(test+'\treturn true\n')
     assert len(cases)==4
     return cases
+
+def registration(lines,literal):
+    row,=[s for s in lines if s.startswith('registered ')]
+    _,name,shape,hz,digest,*entries=row.split()
+    assert len(entries)==8 and int(digest)!=0
+    size=len(shape)//2
+    test='''pub fn test_gc_content_registered() -> bool:
+	facets no_gc, fuel
+	var lists: FixedArray[u64, 8]=fixed_new()
+	var settings: FixedArray[u64, 4]=fixed_new()
+	var shape: FixedArray[u8, 32]=fixed_new()
+'''
+    for i,word in enumerate(entries):
+        test+=f'\tlists[{i}]={word}\n'
+    test+=f'''	let n=gc_content_registered(name: {literal(name)}, installed: lists.as_slice(), edit settings: settings.as_mut_slice(), edit shape: shape.as_mut_slice())
+	if n!={size} or not shape.as_slice().eq_at(0, {literal(shape)}): return false
+	return settings[0]=={hz} and settings[2]=={entries[0]} and settings[3]=={entries[4]}
+'''
+    return test

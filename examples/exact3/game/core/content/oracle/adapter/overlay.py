@@ -134,6 +134,15 @@ replace('authoring.rs','            let mut d = self.clone();','\n        }',"""
             crate::content_k::gc_authoring_description_digest(&self.content_encoding(false)).unwrap()""")
 
 replace('authoring.rs','    fn eligible(listed:', '    pub(super) fn describe', (here/'eligible.rs').read_text())
+sub('authoring.rs','pub use described::{','pub use described::{\n    describe_ordinary,')
+sub('authoring.rs','        let reg = G::registration();',"""
+        build::<G,A>(check, G::registration(), None)
+    }
+""" + (here/'registered.rs').read_text() + """
+    fn build<G: Game,A: Authored>(check: bool, reg: crate::Registration, mut args: Option<Shape>) -> Result<Description,String> {""")
+sub('authoring.rs','            let node = d.node(&shape(), about());',"""
+            let shape = if role == Role::Args { args.take().unwrap_or_else(shape) } else { shape() };
+            let node = d.node(&shape, about());""")
 sub('authoring.rs','!self.tools.iter().any(|t| t.role == Role::Commands)',
     'crate::content_k::gc_authoring_description_commands(&self.tools.iter().map(|t|t.role as u32).collect::<Vec<_>>()).unwrap()')
 sub('authoring.rs','let at = 2 * (c.class != Class::Saved) as usize + (c.writer == By::Engine) as usize;',

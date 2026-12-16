@@ -842,3 +842,25 @@ the live prefix of the shared row arena. The focused Cargo target
 passed all 21 cases. The new setup bypass failed the original
 sealed-argument test. The additional harness exercises the closed
 game explicitly. The open game's erased setup pointer remains Rust.
+
+## Registration and Args shape at 03cc742837
+
+[Observed] Ordinary binds the original list name with its package
+prefix, exact-game-core::reference::content for the stock harvest.
+K checks the core and game IDs and every member count before lending
+the descriptor to the typed projection. The first attempt passed all
+wire bytes but the authoring digest changed from 5622215898583403911
+to 90407239713098448. Shape::decode sets names to the empty string.
+Keeping the record name from Named and the field spelling from the
+compiled game restored the original digest. The complete oracle
+stream now matches and skipping gc_content_registered changes it.
+
+[Observed] Both generated sibling dependencies include GDReader, so
+one combined import failed with a conflicting declaration. The check
+uses two entry files in one laser test invocation. The first version
+of the second test used the reserved name out and failed with LSR0002.
+Its JSON reported four passes, zero failures and one rejected entry.
+The fixed input uses header. Both entries must finish with every test
+passed. An initial mutation driver named a private test twice and
+stopped with LSR0102 before seeding. Its unique name now covers short
+outputs, mismatched counts and the unqualified list name.

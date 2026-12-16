@@ -274,3 +274,16 @@ faults.extend([
     (['gc_content_setup_word'],'bits: origin.setup.value','bits: 0',508),
     (['gc_content_setup_word'],'if value.code!=0: return false','if false: return false',508),
 ])
+registered='gc_content_registered'
+faults.extend([
+    ([registered],'gc_game_register_new(GC_CONTENT_ORDINARY)','gc_game_register_new(1)',509),
+    ([registered], 'name:)', 'name: b"content")',509),
+    ([registered], 'game: reg.game', 'game: 3',509),
+    ([registered], 'settings[2]=lists.at(0).id', 'settings[2]=lists.at(1).id',509),
+    ([registered], 'as_u64(reg.hz)', 'as_u64(reg.page_rows)',509),
+    ([registered], 'as_u64(reg.page_rows)', 'as_u64(reg.hz)',510),
+    ([registered], 'if n==4294967295: return 0','if false: return 0',510),
+])
+for expr in ['installed[i*4]!=item.id','installed[i*4+1]!=as_u64(item.columns)',
+             'installed[i*4+2]!=as_u64(item.looks)','installed[i*4+3]!=as_u64(item.resources)']:
+    faults.append(([registered],expr,'false',510))

@@ -3,7 +3,30 @@ pub fn harvest() {
     record_loaded();
     arguments();
     let content = exact_game_core::authoring::describe::<Content<0x35>, ()>().unwrap();
-    let normal = exact_game_core::authoring::describe::<Ordinary, ()>().unwrap();
+    let name = concat!(env!("CARGO_PKG_NAME"), "::", module_path!());
+    #[cfg(not(content_adapter))]
+    let (normal, shape) = {
+        let mut writer = exact_game_core::data::Writer::new();
+        Args::shape().encode(&mut writer);
+        (exact_game_core::authoring::describe::<Ordinary, ()>().unwrap(), writer.into_bytes())
+    };
+    #[cfg(content_adapter)]
+    let (normal, shape) = exact_game_core::authoring::describe_ordinary::<Ordinary>(name, list(), stringify!(bytes)).unwrap();
+    let mut installed = Vec::new();
+    for item in &normal.lists {
+        installed.push(item.id);
+        for sort in [0, 4, 5] {
+            let count = normal.columns.iter().filter(|c| {
+                let class = c.sort as u32;
+                normal.lists[c.list as usize].id == item.id &&
+                    (if sort == 0 { class < 4 } else { class == sort })
+            }).count();
+            installed.push(count as u64);
+        }
+    }
+    print!("registered {} {} {} {}", crate::hex(name.as_bytes()), crate::hex(&shape), normal.hz, normal.digest());
+    for v in installed { print!(" {v}"); }
+    println!();
     let supplied = content
         .columns
         .iter()

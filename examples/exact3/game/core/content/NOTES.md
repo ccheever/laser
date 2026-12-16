@@ -31,6 +31,15 @@ evolution and captured setup state. A list ID cannot distinguish
 Ordinary from a computed game that uses the same Blob declaration.
 Keep pending input and argument ranks paired in History.
 
+The authoring bridge now binds Ordinary using the originating list
+module including its package prefix. K verifies the compiled IDs
+and member counts and writes the Args wire shape. Wire omits names.
+We still need the registration to expose the record and field names,
+units, defaults, hints, resource Shape and About, tool entries and
+asset finalization for each compiled game. The typed bridge supplies
+the Ordinary spellings from Named and its compiled field. Other games
+still need an explicit binding to their own lists and game tag.
+
 ## Lending the stores
 
 The caller lends a live prefix of the six-word directory, its byte store
