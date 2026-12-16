@@ -1,6 +1,6 @@
 # Store integration notes
 
-The lead retains base. The other seven groups are open and ready in [GROUPS.tsv](GROUPS.tsv). Each has an existing directory, ledger and tests. Continue from that work. Only the coordinator assigns lanes. Use [the shared layouts and operations](EXPORTS.md#store-group-imports) before adding a stand-in. The root harness joins all groups. Keep group-local source and vectors under the assigned directory. A change to the shared join or root adapter belongs in a request under `## For the lead` in the group’s NOTES.md.
+The lead is taking the groups in [GROUPS.tsv](GROUPS.tsv) in dependency order until a group lane becomes available. Each has an existing directory, ledger and tests. Continue from that work. Only the coordinator assigns lanes. Use [the shared layouts and operations](EXPORTS.md#store-group-imports) before adding a stand-in. The root harness joins all groups. Keep group-local source and vectors under the assigned directory. A change to the shared join or root adapter belongs in a request under `## For the lead` in the group’s NOTES.md.
 
 See [native imports](PLAN.md#native-record-imports) for generating fields.lsrk in scratch. The name, field order, widths and hash of types.lsrk have not changed. The join resolves direct fields.lsrk and operations.lsrk imports. The harness stages one copy of each provider even if several groups use it. For a standalone test put both files beside your client in scratch.
 

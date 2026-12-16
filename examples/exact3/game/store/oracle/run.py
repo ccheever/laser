@@ -273,6 +273,8 @@ def check(bench):
         info['check'] = 'failed'
         print(run('./check.sh', '--joined', fresh, cwd=Path(group).resolve()).strip())
         info['check'] = 'passed'
+    from checkpoint import save
+    save(lane, work, dict(report,commands=steps))
     print(report['totals'])
 
 

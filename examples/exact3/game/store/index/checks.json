@@ -4,7 +4,8 @@
     "idxstage",
     "idxdense",
     "idxslot",
-    "idxmap"
+    "idxmap",
+    "idxcontract"
   ],
   "owners": []
 }

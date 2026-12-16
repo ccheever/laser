@@ -82,8 +82,18 @@ fn sparse_path(index: u32) -> (usize, usize, usize, usize) {
     s = s.replace('self.rebuild = true;', 'crate::k::gs_prepared(&mut self.state, 7, 0).unwrap();')
     s = s.replace('self.peak = self.peak.max(self.next.len());',
                   'crate::k::gs_prepared(&mut self.state, 6, self.next.len() as u64).unwrap();')
-    s = s.replace('self.peak > 4 * held', 'self.state[3] as usize > 4 * held')
-    s = s.replace('self.peak = held;', 'self.state[3] = held as u64;')
+    s = body(s, 'contract', '''
+        let held = self.planned_len(epoch);
+        let plan = crate::k::gs_prepared_contract(self.state[3], held as u64,
+                                                   usize::MAX as u64, retain).unwrap();
+        match plan.present {
+            0 => {}
+            1 => {
+                self.compact(epoch);
+                self.state[3] = plan.value;
+            }
+            _ => panic!("attempt to multiply with overflow"),
+        }''')
     s = body(s, 'peak', '        self.state[3] as usize')
     for name, count, locating in [('dense','arrivals','false'),('dense_arrival','count','true')]:
         s = body(s, name, f'        crate::k::gs_prepared_dense(held as u64, {count} as u64, {locating}).unwrap()')

@@ -6,6 +6,7 @@ pub fn gs_index_slot(held, free, added, limit: u64, edit answer: Slice[u64]) -> 
 	if added<free:
 		answer[0]=free-added-1
 		return 1
+	if added>limit: return 0
 	if held>limit-added: return 0
 	answer[0]=held+added-free
 	return 2

@@ -8,7 +8,7 @@ Frozen types SHA-256 is `8a9160f1a510f9ceae8e9122d3e47420f81f94a370dc2a1fe5a4514
 
 Each group has its own coverage.csv. The root header has no duplicate claims. File paths in the K column are relative to the crate directory. The root checks the ledger union against the complete pinned Rust file inventory. A group check starts the combined command, which generates inputs once, builds K, executes Rust tests and calls each participating group's check with fresh measurements. The group checks its own paths, named replay families, native owners and bypass results before writing evidence. Independent incoming group scripts continue to run separately.
 
-The lead retains base. The other seven groups are open and ready for the coordinator to assign. Each directory already contains an implementation and ledger to continue from. The current assignment is in [GROUPS.tsv](GROUPS.tsv). Prerequisite operations can be used as soon as their joined check passes. The coverage ledger records what is ready for use.
+No group lane was available after the handoff. The lead is taking the remaining groups in dependency order against published interfaces. The earlier work and its ledger stay in each group directory. The current assignment is in [GROUPS.tsv](GROUPS.tsv). Prerequisite operations can be used as soon as their joined check passes. The coverage ledger records what is ready for use.
 
 ## Join and dependencies
 

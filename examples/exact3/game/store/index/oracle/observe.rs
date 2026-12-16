@@ -135,4 +135,28 @@ pub fn observe() {
             map.peak()
         );
     }
+    for peak in [0_u32, 1, 3, 4, 5, 8, 9, 16, 17, 32, 33, 64, 65] {
+        for held in 0..=peak {
+            for retain in [false, true] {
+                let mut map = PreparedMap::default();
+                for key in 0..peak {
+                    map.insert(1, key, key);
+                }
+                map.commit(1);
+                map.settle();
+                map.take_replayed();
+                for key in held..peak {
+                    map.remove(2, &key);
+                }
+                map.contract(2, retain);
+                assert_eq!(map.len(), peak as usize);
+                assert_eq!(map.planned_len(2), held as usize);
+                let changed = map.peak() != peak as usize;
+                println!("idxcontract,{peak},{held},{},{},{}", retain as u32, map.peak(), changed as u32);
+                map.commit(2);
+                map.settle();
+                assert!(map.keys().copied().eq(0..held));
+            }
+        }
+    }
 }

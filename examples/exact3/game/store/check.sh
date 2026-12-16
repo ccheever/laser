@@ -8,6 +8,10 @@ if [[ -n "${LANE_ROOT:-}" && -f "$LANE_ROOT/lane-env.sh" && "$PWD" == "$LANE_ROO
 elif [[ -z "${STORE_STAGED:-}" ]]; then
     exec python3 oracle/portable.py "$@"
 fi
+if [[ "${1:-}" = groups && -f "$LANE_ROOT/scratch/store-joined-check/checkpoint.json" ]]; then
+    exec python3 oracle/checkpoint.py
+fi
+if [[ "${1:-}" = groups ]]; then shift; fi
 if [[ "${1:-}" = audit ]]; then
     shift
     exec python3 oracle/audit.py "$@"

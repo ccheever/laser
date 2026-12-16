@@ -10,7 +10,7 @@ import sys
 from groups import coverage
 
 
-def verify(group, fresh):
+def verify(group, fresh, report=None):
     folder = Path(group)
     with Path('GROUPS.tsv').open() as f:
         spec = next(r for r in csv.DictReader(f, delimiter='\t') if r['group'] == group)
@@ -80,9 +80,14 @@ def verify(group, fresh):
         assert cases['passed'] == len(cases['cases']) > 0
         assert cases['omissions'] == sum(len(v['rejected']) for v in cases['cases'].values())
         result['rung3']['tools'] = {k: cases[k] for k in ('passed', 'omissions', 'test_sha256')}
+    if (folder/'oracle/cases.tsv').exists():
+        from cases import replay
+        results = replay(folder, report)
+        result['rung3']['case_replay'] = results
+        print(group, results['passed'], 'stock and adapted cases,', results['omissions'], 'omissions')
     print(group, len(rows), 'paths,', len(names), 'families,', len(entries), 'bypasses')
     (folder/'evidence.json').write_text(json.dumps(result, indent=2)+'\n')
 
 
 if __name__ == '__main__':
-    verify(sys.argv[1], json.loads(Path(sys.argv[2]).read_text()))
+    verify(sys.argv[1], json.loads(Path(sys.argv[2]).read_text()), Path(sys.argv[2]))
