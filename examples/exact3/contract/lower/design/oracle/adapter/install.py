@@ -85,6 +85,9 @@ def link(src,work,observe=False):
         # A zero kept count asks the fold caller to retry forever on
         # an invalid design. Use its terminal no-retry answer instead.
         skipped='u64::from(u32::MAX)' if match[1]=='cl_theme_fold' else 'Default::default()'
+        # Binding slot zero is the actual successful result in the adapter.
+        # Replace it with a different slot even after K filled the captures.
+        if match[1]=='cl_theme_commit_scan': skipped='1'
         return match[0][:-len(match[2])]+f"""
     static SKIP: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     if *SKIP.get_or_init(|| std::env::var("DESIGN_SKIP").as_deref()==Ok("{match[1]}")) {{
@@ -93,6 +96,12 @@ def link(src,work,observe=False):
         return Ok({skipped});
     }}
 {match[2]}
+    static REPLACE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    if *REPLACE.get_or_init(|| std::env::var("DESIGN_REPLACE").as_deref()==Ok("{match[1]}")) {{
+        let marker=std::env::var_os("DESIGN_BYPASS_MARKER").unwrap();
+        std::fs::write(marker,b"{match[1]}").unwrap();
+        return Ok({skipped});
+    }}
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {{
         if let Some(dir)=std::env::var_os("DESIGN_TRACE") {{
