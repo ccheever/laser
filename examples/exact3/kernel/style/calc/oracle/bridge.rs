@@ -2,6 +2,17 @@ use super::*;
 use crate::wire::codec::{Reader, Writer};
 use laser_style as k;
 
+// The ABI has one u32 extent. Reject oversized text before the
+// generated binding could turn an overflowing length into a trap.
+pub(super) fn input_len(len: usize) -> Option<u32> {
+    u32::try_from(len).ok()
+}
+
+pub(super) fn input(s: &str) -> Option<&[u8]> {
+    input_len(s.len())?;
+    Some(s.as_bytes())
+}
+
 pub(super) fn grow(length: usize) -> usize {
     let next = length.saturating_mul(2).min(u32::MAX as usize);
     assert!(length < next, "calculation exceeds one K slice");
@@ -143,7 +154,7 @@ pub(super) fn undefined(n: &Held, env: &Env) -> bool {
 }
 
 pub(super) fn convert(row: StyleId, text: String) -> Option<Dimension> {
-    let value = match k::ks_calc_request(text.as_bytes(), row as u32, true, &mut [0; 3]).unwrap() {
+    let value = match k::ks_calc_request(input(&text)?, row as u32, true, &mut [0; 3]).unwrap() {
         1 => crate::StyleValue::Text(text.into()),
         3 => crate::StyleValue::Auto,
         _ => return None,
@@ -329,11 +340,12 @@ pub(super) fn print_words(tree: &[u64], out: &mut String) {
 }
 
 pub(super) fn build(text: &str, mode: u32) -> Result<Vec<u64>, u32> {
+    let source = input(text).ok_or(18u32)?;
     let mut capacity = 64;
     loop {
         let mut dst = vec![0; capacity];
         let result = k::ks_calc_build(
-            text.as_bytes(),
+            source,
             mode,
             env::linked(),
             &mut vec![0; capacity],

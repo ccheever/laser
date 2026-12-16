@@ -3,6 +3,10 @@ use exact_kernel_style::style::calc::ks_observe as q;
 fn main() {
     // All lengths are encoded directly. A too-long length takes precedence
     // over a short body and an invalid first byte.
+    let limit = u32::MAX as usize;
+    for len in [limit - 1, limit, limit + 1, usize::MAX] {
+        println!("transport {len} {:?}", q::input_len(len));
+    }
     let max = 1u32 << 24;
     for n in [max - 1, max, max + 1, u32::MAX] {
         let mut bytes = vec![9];

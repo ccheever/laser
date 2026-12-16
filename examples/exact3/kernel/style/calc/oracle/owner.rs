@@ -1,10 +1,10 @@
 use super::{bridge, env, parse, Node, Refused};
 
 pub(crate) fn substitutes(text: &str) -> Result<bool, Refused> {
+    let s = bridge::input(text).ok_or_else(|| parse::why_code(18))?;
     let mut raw = vec![0; 64];
     loop {
-        match laser_style::ks_calc_owner_decision(text.as_bytes(), env::linked(), &mut raw).unwrap()
-        {
+        match laser_style::ks_calc_owner_decision(s, env::linked(), &mut raw).unwrap() {
             0 => return Ok(false),
             64 => return Ok(true),
             u32::MAX => raw.resize(bridge::grow(raw.len()), 0),

@@ -1,8 +1,8 @@
 pub(crate) fn names_math(text: &str) -> bool {
-    laser_style::ks_calc_top(text.as_bytes()).unwrap() != 0
+    super::bridge::input(text).is_some_and(|s| laser_style::ks_calc_top(s).unwrap() != 0)
 }
 pub(crate) fn is_env(text: &str) -> bool {
-    laser_style::ks_calc_top(text.as_bytes()).unwrap() == 9
+    super::bridge::input(text).is_some_and(|s| laser_style::ks_calc_top(s).unwrap() == 9)
 }
 
 pub(super) fn why_code(code: u32) -> Refused {
@@ -110,10 +110,17 @@ pub(crate) fn signed(
     }
 }
 pub(super) fn is_keyword(text: &str, word: &str) -> bool {
-    laser_style::ks_calc_keyword(text.as_bytes(), word.as_bytes()).unwrap()
+    let Some(s) = super::bridge::input(text) else {
+        return false;
+    };
+    let Some(w) = super::bridge::input(word) else {
+        return false;
+    };
+    laser_style::ks_calc_keyword(s, w).unwrap()
 }
 pub(crate) fn substitutes(text: &str) -> Result<bool, Refused> {
-    match laser_style::ks_calc_fallback(text.as_bytes(), env::linked()).unwrap() {
+    let s = super::bridge::input(text).ok_or_else(|| why_code(18))?;
+    match laser_style::ks_calc_fallback(s, env::linked()).unwrap() {
         0 => Ok(false),
         64 => Ok(true),
         code => Err(why_code(code)),
