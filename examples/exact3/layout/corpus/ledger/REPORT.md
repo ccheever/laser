@@ -55,6 +55,11 @@ in 167 sources with 28 imported records. Both builds reported 9,756
 approved and 3,479 residual sites. The shared suite passed 47 tests
 on each of the three backends and 47 in Wasm.
 
+The connected library reported 4,809 approved and 2,207 residual sites
+on each target. The corpus trace visited 51 K symbols, including the
+digest projection. The final group check exited successfully because
+it verifies exact agreement with stock, including the failure below.
+
 The paired strata benchmark included tree packing. Five pairs gave
 medians of 31.56 ms in Rust and 166.99 ms through K. Both arms peaked
 at 106,752 KiB RSS. See bench.json for the raw observations.

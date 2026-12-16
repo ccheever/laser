@@ -4,7 +4,7 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
-  "source_sha256": "bb914397768d115f99d8332efd161836c7d2e3a95f72ea23adffc2e7bf01b617",
+  "source_sha256": "54f07a429f050dbafbc7c38effdf590bd3d9834f68baa0ebe7cffd4e45479e5c",
   "records": 392,
   "commands": [
     "cargo test --target-dir $CARGO_TARGET_DIR/layout-corpus-oracle --no-run --bin exact-layout-corpus --release --locked --offline -p exact-layout-corpus --message-format=json",
@@ -28,7 +28,50 @@
     "cargo test --offline --locked --release --no-fail-fast --target-dir $TMPDIR/stock-target -p exact-layout-corpus -- --test-threads=2 --show-output",
     "cargo test --offline --locked --release --no-fail-fast --target-dir $TMPDIR/stock-target -p exact-layout-parity -- --test-threads=2 --show-output",
     "cargo test --offline --locked --release --no-fail-fast --target-dir $TMPDIR/adapter-target -p exact-layout-corpus -- --test-threads=2 --show-output",
-    "cargo test --offline --locked --release --no-fail-fast --target-dir $TMPDIR/adapter-target -p exact-layout-parity -- --test-threads=2 --show-output"
+    "cargo test --offline --locked --release --no-fail-fast --target-dir $TMPDIR/adapter-target -p exact-layout-parity -- --test-threads=2 --show-output",
+    "$TMPDIR/stock-target/release/exact-layout-corpus",
+    "$TMPDIR/adapter-target/release/exact-layout-corpus",
+    "$TMPDIR/stock-target/release/exact-layout-corpus unknown",
+    "$TMPDIR/adapter-target/release/exact-layout-corpus unknown",
+    "$TMPDIR/stock-target/release/exact-layout-corpus capture no-such-family",
+    "$TMPDIR/adapter-target/release/exact-layout-corpus capture no-such-family",
+    "$TMPDIR/stock-target/release/exact-layout-corpus case bad",
+    "$TMPDIR/adapter-target/release/exact-layout-corpus case bad",
+    "$TMPDIR/stock-target/release/exact-layout-corpus cluster a b",
+    "$TMPDIR/adapter-target/release/exact-layout-corpus cluster a b",
+    "$TMPDIR/stock-target/release/exact-layout-corpus",
+    "$TMPDIR/adapter-target/release/exact-layout-corpus",
+    "$TMPDIR/adapter-target/release/exact-layout-corpus",
+    "$TMPDIR/adapter-target/release/exact-layout-corpus",
+    "$TMPDIR/adapter-target/release/build/exact-layout-corpus/39deed6cc68ea4fc/out/exact_layout_corpus-39deed6cc68ea4fc --exact reduce::tests::cluster_keys_keep_declaration_values_and_the_delta",
+    "$TMPDIR/adapter-target/release/build/exact-layout-corpus/39deed6cc68ea4fc/out/exact_layout_corpus-39deed6cc68ea4fc --exact reduce::tests::cluster_keys_keep_declaration_values_and_the_delta",
+    "cargo test --target-dir $CARGO_TARGET_DIR/layout-corpus-oracle --no-run --bin exact-layout-corpus --release --locked --offline -p exact-layout-corpus --message-format=json",
+    "rustc $TMPDIR/ledger_guard-src/corpus/src/probe.rs --cfg test --edition=2024 -Awarnings -O -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/block-buffer/0f1695b95f9ecd8f/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/cfg-if/8f8bb75a5f92ed2e/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/cpufeatures/a95e9d2ebf1c6665/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/crypto-common/76fad13ea0077166/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/digest/77fb9202ebb54354/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout/c3586b50bb90cd45/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-block/c6936c1583be60c4/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-columns/96e10ec8b7aff51a/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-flex/ad569ad896098049/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-grid/f055866b32a7d85b/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-unit/77cb3c86c02bbfee/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text/074090f8755e1a90/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text-balance/004f26057cce2bbd/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text-tables/35f2eeea6c87149d/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/foldhash/f5319617809a4989/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/generic-array/ccc9053093aed494/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/hashbrown/ea3522439f45b300/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/itoa/2f88c0ec8c5ed536/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/memchr/bd9f24bc6c6fd417/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/serde_core/36c04b071d1b050d/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/serde_json/a3e231e752f4e9ef/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/sha2/e083a895975bf193/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/typenum/c578accf84de2b49/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/version_check/2842dc2337f832e9/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/zmij/e5b9eb56c1bbaf1b/out --extern exact_layout=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout/c3586b50bb90cd45/out/libexact_layout-c3586b50bb90cd45.rlib --extern exact_layout_block=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-block/c6936c1583be60c4/out/libexact_layout_block-c6936c1583be60c4.rlib --extern exact_layout_columns=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-columns/96e10ec8b7aff51a/out/libexact_layout_columns-96e10ec8b7aff51a.rlib --extern exact_layout_flex=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-flex/ad569ad896098049/out/libexact_layout_flex-ad569ad896098049.rlib --extern exact_layout_grid=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-grid/f055866b32a7d85b/out/libexact_layout_grid-f055866b32a7d85b.rlib --extern exact_text=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text/074090f8755e1a90/out/libexact_text-074090f8755e1a90.rlib --extern exact_text_balance=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text-balance/004f26057cce2bbd/out/libexact_text_balance-004f26057cce2bbd.rlib --extern serde_json=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/serde_json/a3e231e752f4e9ef/out/libserde_json-a3e231e752f4e9ef.rlib --extern sha2=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/sha2/e083a895975bf193/out/libsha2-e083a895975bf193.rlib -Lnative=$TMPDIR -lstatic=ledger -o $TMPDIR/ledger_guard",
+    "$TMPDIR/ledger_guard",
+    "$TMPDIR/ledger_guard shape",
+    "$TMPDIR/ledger_guard difference",
+    "$TMPDIR/ledger_guard runs",
+    "$TMPDIR/ledger_guard check_floor",
+    "$TMPDIR/ledger_guard plan",
+    "$TMPDIR/ledger_guard fields",
+    "$TMPDIR/ledger_guard verdict",
+    "$TMPDIR/ledger_guard matched",
+    "$TMPDIR/ledger_guard strata",
+    "$TMPDIR/ledger_guard row",
+    "$TMPDIR/ledger_guard index",
+    "$TMPDIR/ledger_guard score",
+    "$TMPDIR/ledger_guard parse",
+    "$TMPDIR/ledger_guard parse_table",
+    "$TMPDIR/ledger_guard declarations",
+    "$TMPDIR/ledger_guard simpler",
+    "$TMPDIR/ledger_guard score_tree",
+    "$TMPDIR/ledger_guard candidates",
+    "$TMPDIR/ledger_guard recoverable",
+    "$TMPDIR/ledger_guard binding",
+    "$TMPDIR/ledger_guard verify_clusters",
+    "$TMPDIR/ledger_guard publish",
+    "$TMPDIR/ledger_guard reduction",
+    "$TMPDIR/ledger_guard measure"
   ],
   "rung": 2,
   "replay": {
@@ -37,20 +80,20 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 484,
+    "passed": 490,
     "failed": 0
   },
   "native": {
-    "approved": 2410,
-    "total": 3506,
-    "residual": 1096
+    "approved": 2627,
+    "total": 3868,
+    "residual": 1241
   },
   "wasm32": {
-    "approved": 3171,
-    "total": 4321,
-    "residual": 1150
+    "approved": 3472,
+    "total": 4776,
+    "residual": 1304
   },
-  "wasm_tests": 484,
+  "wasm_tests": 490,
   "differential": {
     "bad_good_cli": [
       750511,
@@ -106,6 +149,24 @@
     "bypass_refused": true
   },
   "mutations": {
+    "mask": {
+      "was": "projected[p+13]=as_i32(row.piece_first)",
+      "became": "projected[p+13]=frames[p+13]",
+      "failed": 1,
+      "tests": 1
+    },
+    "session": {
+      "was": "count!=r.count",
+      "became": "count==r.count",
+      "failed": 1,
+      "tests": 2
+    },
+    "plan": {
+      "was": "info[i*2+1]=child.child_count",
+      "became": "info[i*2+1]=0",
+      "failed": 1,
+      "tests": 1
+    },
     "attribution": {
       "was": "row[0]!=35 and base_compare",
       "became": "row[0]==35 and base_compare",
@@ -161,16 +222,16 @@
       "tests": 2
     },
     "witness": {
-      "was": "if got[i]!=want[i]",
-      "became": "if got[i]==want[i]",
-      "failed": 1,
+      "was": "if lc_reduce_kept(want:, got:):",
+      "became": "if not lc_reduce_kept(want:, got:):",
+      "failed": 2,
       "tests": 2
     },
     "recover": {
-      "was": "as_u32(frames[first])==count",
-      "became": "as_u32(frames[first])!=count",
+      "was": "as_u32(frames[row.first])==count",
+      "became": "as_u32(frames[row.first])!=count",
       "failed": 3,
-      "tests": 13
+      "tests": 15
     },
     "promotion": {
       "was": "if op==2: span[1]=first+1",
@@ -187,8 +248,8 @@
     "rank": {
       "was": "return a[i]>b[i]",
       "became": "return a[i]<b[i]",
-      "failed": 2,
-      "tests": 2
+      "failed": 1,
+      "tests": 1
     },
     "refresh": {
       "was": "if r.expected!=0:",
@@ -257,8 +318,8 @@
       "tests": 28
     },
     "scenario": {
-      "was": "if col==1 and r[1]>0",
-      "became": "if col==0 and r[1]>0",
+      "was": "index: 26+scenario",
+      "became": "index: 25+scenario",
       "failed": 26,
       "tests": 29
     },
@@ -281,8 +342,8 @@
       "tests": 21
     },
     "refused": {
-      "was": "return as_i32(tag+1)",
-      "became": "return as_i32(tag)",
+      "was": "return as_i32(reading.tag+1)",
+      "became": "return as_i32(reading.tag)",
       "failed": 6,
       "tests": 21
     },
@@ -293,8 +354,8 @@
       "tests": 22
     },
     "visible": {
-      "was": "if boxes==1",
-      "became": "if boxes==2",
+      "was": "if visible.len==1",
+      "became": "if visible.len==2",
       "failed": 3,
       "tests": 33
     },
@@ -307,8 +368,8 @@
     "splice": {
       "was": "children[2*i]!=target",
       "became": "children[2*i]==target",
-      "failed": 1,
-      "tests": 2
+      "failed": 2,
+      "tests": 3
     },
     "grid": {
       "was": "props[i]==43 and not item",
@@ -597,7 +658,7 @@
           "lc_ledger_difference",
           "lc_ledger_finish",
           "lc_ledger_from_reading",
-          "lc_ledger_index",
+          "lc_ledger_hook",
           "lc_ledger_matched_seeds",
           "lc_ledger_recoverable",
           "lc_ledger_row",
@@ -614,8 +675,8 @@
           "lc_reduce_binding",
           "lc_reduce_candidate",
           "lc_reduce_change",
-          "lc_reduce_edits",
           "lc_reduce_order",
+          "lc_reduce_plan",
           "lc_reduce_verify_clusters",
           "lc_representatives_declarations",
           "lc_representatives_fields",
@@ -698,17 +759,73 @@
       "captures",
       "ledger"
     ],
-    "sha256": "33d8ca0917d00bd47ac9a5121f11399047a6f6d38cd68daa97ab03ddc1a1041c",
+    "sha256": "582fd8df8a18ff7568015e8f99fd380696f6901554a5f7e4a08cc498950ace81",
     "native": {
-      "approved": 4498,
-      "total": 6516,
-      "residual": 2018
+      "approved": 4809,
+      "total": 7016,
+      "residual": 2207
     },
     "wasm32": {
-      "approved": 4498,
-      "total": 6516,
-      "residual": 2018
+      "approved": 4809,
+      "total": 7016,
+      "residual": 2207
     }
   },
-  "rung3_passed": false
+  "process": {
+    "argv": [
+      [],
+      [
+        "unknown"
+      ],
+      [
+        "capture",
+        "no-such-family"
+      ],
+      [
+        "case",
+        "bad"
+      ],
+      [
+        "cluster",
+        "a",
+        "b"
+      ]
+    ],
+    "replacements_refused": [
+      "lc_main_run",
+      "lc_run",
+      "lc_main_status",
+      "lc_shape_key"
+    ]
+  },
+  "rung3_passed": false,
+  "adapter_controls": {
+    "entries": 24,
+    "refused": [
+      "shape",
+      "difference",
+      "runs",
+      "check_floor",
+      "plan",
+      "fields",
+      "verdict",
+      "matched",
+      "strata",
+      "row",
+      "index",
+      "score",
+      "parse",
+      "parse_table",
+      "declarations",
+      "simpler",
+      "score_tree",
+      "candidates",
+      "recoverable",
+      "binding",
+      "verify_clusters",
+      "publish",
+      "reduction",
+      "measure"
+    ]
+  }
 }
