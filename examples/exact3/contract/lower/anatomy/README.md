@@ -90,8 +90,8 @@ pairs with the same graph as reach and emits one selection byte per
 chain. Its span and reason helpers receive ordered diagnostics with
 canonical IDs. The caller supplies both candidate and previous fold graphs.
 
-The oracle's Rust scaffolding has 1,601 lines including benchmark code.
-The adapter has 372 Rust and 316 Python lines. Neither is part of the
+The oracle's Rust scaffolding has 1,630 lines including benchmark code.
+The adapter has 372 Rust and 323 Python lines. Neither is part of the
 ported line count.
 
 ## Component inputs

@@ -93,5 +93,34 @@ fn check_storage() -> usize {
 fn main() {
     let storage = check_storage();
     let words = check_words();
-    println!("{storage} {words}");
+    let determinants = check_determinants();
+    println!("{storage} {words} {determinants}");
+}
+
+// The public Rust entry takes a transform string. The projected K entry
+// takes the kernel's determinant as a separate f64. Inject raw bit patterns
+// at the exact branch that consumes that determinant in the Rust checker.
+fn check_determinants() -> usize {
+    let edge = 1e-12f64.to_bits();
+    let special = [
+        0.0f64.to_bits(), (-0.0f64).to_bits(), f64::INFINITY.to_bits(),
+        f64::NEG_INFINITY.to_bits(), f64::NAN.to_bits(), 0xfff0_0000_0000_0001,
+        1, (1u64 << 63) | 1, f64::MAX.to_bits(), f64::MIN.to_bits(),
+        edge-1, edge, edge+1, (1u64<<63) | (edge-1), (1u64<<63) | edge,
+    ];
+    let mut state=0x1139_a412u64;
+    let mut dst=[0u8;128];
+    let mut count=0;
+    for i in 0..1_000_000 {
+        state=state.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let bits=special.get(i).copied().unwrap_or(state);
+        let det=f64::from_bits(bits);
+        let value="matrix";
+        let want=reference_det("transform",value,det).unwrap_or_default();
+        let got=k::cl_anatomy_slot_denied(b"transform",value.as_bytes(),4,det,&mut dst);
+        assert_eq!(got,Ok(want.len() as u32),"det {bits:016x} at {i}");
+        assert_eq!(&dst[..want.len()],want.as_bytes(),"det {bits:016x} at {i}");
+        count+=1;
+    }
+    count
 }

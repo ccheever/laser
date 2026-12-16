@@ -293,3 +293,24 @@ name. A tag spelling the same name does not create an edge. The 256
 queries use the unmodified Rust uses function. This changes the
 incoming edges of the provider walk, while discovery of resources
 and action bindings still needs the complete component environment.
+
+## Native limits and numeric inputs on 3214567e
+
+The native harness consumes the same static library as the adapter.
+A seeded million strings exercise both word and group, including invalid
+UTF-8, non-ASCII, empty, control bytes and long accepted strings. The
+transform check takes an extra f64 because the kernel still evaluates
+the matrix. A million raw bit patterns include signed zeros, both
+infinities, NaNs, signed subnormals and the neighboring values of the
+area threshold. Compare the full result bytes with Rust's unchanged
+determinant branch. This does not test the SVG parser or matrix algebra.
+All three million comparisons and 15 storage limits passed. The latter
+include a depth of 4,096, short working storage and invalid offsets.
+A successful run does not establish R11 for every remaining parser.
+
+The initial integration attempt did not compile after a nested unwrap in
+the label conversion. It confused the adapter seed injector. The checked
+key conversion now precedes the call. The intermediate 254-test build
+also failed the Wasm cutpoint check on the class list comparison. A
+separate comparison helper keeps the same exact and short-buffer trials.
+The resulting full suite passed 321 tests per engine on 2,419 vectors.

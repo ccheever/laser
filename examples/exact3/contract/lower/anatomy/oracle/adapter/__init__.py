@@ -168,7 +168,14 @@ def limits(tree,work,run,lib):
     start=source.index('fn word(')
     word=source[start:source.index('\n}',start)+2]
     groups=next(line for line in source.splitlines() if line.startswith('pub const GROUPS:'))
-    (work/'limits.rs').write_text(groups+'\n'+word+'\n'+(here.parent/'limits.rs').read_text())
+    slot=(tree/'contract/lower/src/anatomy/slot.rs').read_text()
+    start=slot.index('pub fn denied(')
+    unread=next(line for line in slot[start:].splitlines() if 'let unread =' in line)
+    branch=slot.index('match det.is_finite()',start)
+    end=slot.index('\n            }',branch)
+    reference=('fn reference_det(row:&str,v:&str,det:f64)->Option<String>{\n'
+               +unread+'\n'+slot[branch:end]+'\n}\n')
+    (work/'limits.rs').write_text(reference+groups+'\n'+word+'\n'+(here.parent/'limits.rs').read_text())
     run('rustc','--edition=2024','-O','limits.rs','-o','limits','-L','.', '-l','static='+lib)
-    storage,words=map(int,run('./limits',log='limits.log').split())
-    return dict(storage=storage,word=words,group=words)
+    storage,words,determinants=map(int,run('./limits',log='limits.log').split())
+    return dict(storage=storage,word=words,group=words,determinant=determinants)
