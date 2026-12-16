@@ -89,6 +89,36 @@ drafts that exceed the u32 interface remain a limitation. See the lane
 BLOCKERS.md for the reproducer. No equivalence is claimed beyond that
 interface.
 
+## Current adapter comparison
+
+The [gate](oracle/adapter/gate.py) uses the same test commands and
+requires the target inventory, failure names and panic sites to match
+the pristine controls. Restoring each of six original modules or
+altering any of 65 call sites failed the overlay check. Generating
+each of 33 variants with one original Rust entry restored also failed
+before Rust compilation. These are structural checks. Separately, all
+55 visited K calls were suppressed in individual runs of the unchanged
+test binaries. The receipt check caught every omission. Thirty-three
+skips left the original Rust assertions green. Replacing each of five
+WebFile answers after a successful ABI call caused a failed test or
+changed publication.
+
+The assigned suites passed 25 tests, and exact-web-bake passed seven.
+Both routes runs had 86 passes, five failures and 21 ignored, code 101.
+The names and panic sites matched. Cargo's failures remain failures.
+
+The [first clean run](audit-recorder-first.json) at d99419365e exited
+1. Pristine Rust had 1,041 passes and 43 failures across 88 targets.
+The adapted build had 1,040 passes and 44 failures. Both ignored 250.
+The sole additional failure was every_mechanism_and_pair_publishes at
+web/tests/mechanism_matrix.rs line 208. The diagnostic was TextColor
+BadColor on dynamic-property+design-mode. The [earlier audit](audit-first.json)
+saw the same failure in stock Rust on nontext-input+design-token.
+I repeated the unchanged adapted binary on that test alone and it
+passed, with 73 mechanisms, 2,628 pairs and 6,486 documents. The
+isolated repeat exercised 23 K entries. This shows variation. It does
+not determine the cause of the first mismatch.
+
 # Earlier response before 706f048172
 
 The reviewer found four untested edits and no wrong K output on the
