@@ -8,7 +8,7 @@ Shipping and all unported behavior stay in Rust.
 
 ## Landed group coverage
 
-At 31a620780c all 12 groups report coverage. Each writer records only
+At 2eb275736a all 12 groups report coverage. Each writer records only
 its own paths. The joined build checks the assignments, rejects duplicate
 claims and reports all 61 paths in combined.reported_coverage. The
 inventory counts the final empty segment in each file. Some group ledgers
@@ -1425,6 +1425,10 @@ saved child rows, paged removal at the maximum slot index and the
 transaction journal with three leaf states. The rollback and discard
 cases call both la_tree_bind_removed and la_tree_take_removed from
 tree/provider.lsrk through the production undo code.
+Three more tree tests cover the [top frame](tree/windows.lsrk),
+its spare words and anonymous styles. A nested walk can visit child
+0xffffffff. Only the measured inline iterator treats that position
+as its terminal marker. A push alone can write the second frame.
 Only the independent consumer tests use the reference loops from
 tree/undo.lsrk. The shared field journal keeps its published name
 `fields.lsrk` in the same folder as the generated record module.

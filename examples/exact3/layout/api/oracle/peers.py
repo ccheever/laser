@@ -72,6 +72,14 @@ def check(wire, combined):
     journal_tests=journal.count("pub fn test_la_tree_")
     assert journal_tests==6
     source.append(journal)
+    # The producer's wide frame and anonymous style projection use the
+    # actual child cursor and shared style constructor in the linked entry.
+    windows="\n".join([
+        selection("tree/oracle/children.lsrk","test_la_tree_frame_limits","test_la_tree_anonymous_fields"),
+        selection("tree/oracle/regressions.lsrk","test_la_tree_frame_spare")])
+    window_tests=windows.count("pub fn test_la_tree_")
+    assert window_tests==3
+    source.append(windows)
     private=len(private_names())
     pairs,projection_batches,projection_tests=projections()
     source.append(projection_tests)
@@ -86,9 +94,11 @@ def check(wire, combined):
     path=OUT/"peers.lsrk"
     path.write_text("\n".join(source))
     result=laser_test(path)
-    assert result["ok"] and result["passed"]==batches+private+projection_batches+journal_tests and result["failed"]==0,result
+    expected=batches+private+projection_batches+journal_tests+window_tests
+    assert result["ok"] and result["passed"]==expected and result["failed"]==0,result
     assert set(result["arms"])=={"native-o3","native-asan-ubsan","pilot"}
-    combined["calls"]={**counts,"batches":batches,"tree_journal_tests":journal_tests,"private_session_tests":private,
+    combined["calls"]={**counts,"batches":batches,"tree_journal_tests":journal_tests,
+                       "tree_window_tests":window_tests,"private_session_tests":private,
                        "projection_pairs":pairs,"projection_batches":projection_batches,"arms":result["arms"]}
     combined["commands"].append("laser test peers.lsrk --target=native64 --native-timeout-ms 3600000 --json")
     print("joined replay",combined["calls"],flush=True)
