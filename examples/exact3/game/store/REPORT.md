@@ -17,19 +17,19 @@ The ledgers report 3 complete sources, 27 partial sources, 23 replayed test file
 
 ## Staffing and case replay
 
-The coordinator can assign holds, store, save, marks, query and paged. The lead retains base and index. The 19:28 Pacific sync was already up to date at aa4e82d684. No incoming group changes or type requests appeared in either merge. Each row has the original file set, prerequisites and a verified implementation to build on. See [GROUPS.tsv](GROUPS.tsv) and [the blockers by file](BLOCKERS.md#remaining-ownership-by-file). Each partial file still needs its recorded host or compiler capability.
+The coordinator can assign holds, store, save, marks, query and paged. The lead retains base and index. The 19:28 and 19:48 Pacific syncs were already up to date at aa4e82d684. Neither sync brought group changes or type requests. Each row has the original file set, prerequisites and a verified implementation to build on. See [GROUPS.tsv](GROUPS.tsv) and [the blockers by file](BLOCKERS.md#remaining-ownership-by-file). Each partial file still needs its recorded host or compiler capability.
 
 | Group | Cases traced individually | Omissions detected |
 |---|---:|---:|
 | [base](base/evidence.json) | 16 | 36 |
-| [index](index/evidence.json) | 10 | 34 |
+| [index](index/evidence.json) | 10 | 38 |
 | [holds](holds/evidence.json) | 181 | 355 |
 | [store](store/evidence.json) | 71 | 140 |
 | [save](save/evidence.json) | 16 | 31 |
 | [marks](marks/evidence.json) | 11 | 17 |
 | [query](query/evidence.json) | 19 | 38 |
 | [paged](paged/evidence.json) | 26 | 45 |
-| Total | 350 | 696 |
+| Total | 350 | 700 |
 
 Case counts overlap the workspace tests. Their probes are independent reruns, with separate calls for each test. A Rust-only case earns no K credit. An omission must fail a test, change a checked verdict histogram or change the site or message of a caught panic. Files with unreplayed Miri-only cases remain at rung 0 even where every native case passed.
 
@@ -43,33 +43,39 @@ An initial omission in the wide shape test produced `AssertionError: ('wide', 's
 
 [The 18 new operations](EXPORTS.md#remaining-store-callbacks) cover the remaining entries in the shared inventory. The source-level limits on generic calls, destructive cleanup and Rust loans still apply. The [provider](shared/groups/callbacks.lsrk) and its [client](shared/groups/callbacks_test.lsrk) use frozen record layouts. All 39 eligible original records and the 17 extensions crossed modules. The [remaining sum field](BLOCKERS.md#importing-the-complete-record-set-on-3214567e) still prevents importing GsProgress. The 12 tests of the two operation clients passed together both joined and imported. Lean approved 96 of 101 sites in the new callback client on each target. The remaining checks stay enabled. They overlap the 29 shared entries below.
 
-The first callback sweep reported `40 seeded, 38 refused, 0 timed out, 2 SURVIVED`. Separate lengths for generations and reference counts and an empty span at the capacity limit exposed the two mistakes. The revised test includes the [stock Rust observation](oracle/callbacks.rs). The [new sweep](shared/groups/callbacks-audit.json) rejected 40 of 40 changes in its fast stage. The main check verified the earlier 304 targeted rejection results by regenerating each program and checking its hash, compiler pin, test runner and vendors. It ran the native and Wasm suites and the Rust comparison again.
+The first callback sweep reported `40 seeded, 38 refused, 0 timed out, 2 SURVIVED`. Separate lengths for generations and reference counts and an empty span at the capacity limit exposed the two mistakes. The revised test includes the [stock Rust observation](oracle/callbacks.rs). The [new sweep](shared/groups/callbacks-audit.json) rejected 40 of 40 changes in its fast stage. Before the index update the main check verified 304 targeted rejection results by regenerating each program and checking its hash, compiler pin, test runner and vendors. It ran the native and Wasm suites and the Rust comparison again.
+
+## Indexed batch state
+
+The lead-owned index now uses K to start edit epochs, count reserved and removed slots, gate arrivals and settlement, compute reserve space and close the phase after band publication. It retains the original fields for Rust tests that observe the pending epoch. Rust still owns typed storage, comparisons, user callbacks and panic delivery. The 36 new observations include missed removals and abandonment. All ten index cases passed, including the two ignored hourly cases, with 38 detected omissions. A substituted successful ABI response carrying an invalid verdict also failed the abandoned-band test.
+
+The first integration attempts found `AssertionError: Group vectors differ from the original Rust execution`, `E0063: missing fields free and values` and `E0609: no field epoch`. The [research notes](research.md#state-of-an-indexed-batch) give the output and fixes. The corrected runs preserve all original test bodies and the exact expected panic payload. Nine additional targeted mutations were detected. The [separate sweep](index/oracle/edits-audit.json) reported `40 seeded, 37 refused, 0 timed out, 3 SURVIVED`. All three equality cases give identical results, with the calculations in [the ledger](mutation-survivors.tsv). The final run verified the isolated inputs from the completed mutation stage by hash and repeated the full positive and Rust comparisons.
 
 ## Current integrated checkpoint
 
-The integrated check used Update 7, `3214567e`. After the staffing change, I merged the published branch and ran the full check for all eight groups. The [consumer check](oracle/adapter/consumers.py) verified 135 bindings at 166 call sites. It rejected 30 individual file restorations and a source edit that called K and then returned Rust’s occupancy result.
+The integrated check used Update 7, `3214567e`. After the staffing change, I merged the published branch and ran the full check for all eight groups. The [consumer check](oracle/adapter/consumers.py) verified 136 bindings at 167 call sites. It rejected 30 individual file restorations and a source edit that called K and then returned Rust’s occupancy result.
 
-All 135 linked entries have runtime omission controls. The 14 runtime result replacements below use deliberately wrong answers. For changes that would return the identical Rust answer after a K call, the additional protection is a comparison of emitted source to reviewed source. I did not compile 135 separate Rust-answer variants. The [negative control](BLOCKERS.md#fallback-negative-control) passed without a K call as expected. The [Miri probe](BLOCKERS.md#expected-miri-refusals-through-the-store-abi) stopped on the foreign function before checking the intentionally invalid references.
+All 136 linked entries have runtime omission controls. The 15 runtime result replacements below use deliberately wrong answers. For changes that would return the identical Rust answer after a K call, the additional protection is a comparison of emitted source to reviewed source. I did not compile 136 separate Rust-answer variants. The [negative control](BLOCKERS.md#fallback-negative-control) passed without a K call as expected. The [Miri probe](BLOCKERS.md#expected-miri-refusals-through-the-store-abi) stopped on the foreign function before checking the intentionally invalid references.
 
-The paged change added two Lean approvals each to joined native, portable native and portable Wasm. No approval count decreased relative to the query check.
+The index edit transitions added 22 Lean approvals each on joined native, portable native and portable Wasm. No previously measured approval count decreased.
 
 On compiler `3214567e` the [inventory](SEAMS.tsv) ranks outstanding shared work by Rust lines at the start of this pass. Waiting sets overlap. [Exports](EXPORTS.md) gives the contracts. [Requests to game/data](NEEDS.md) cover types that belong to the dependency. The three completed sources are present_work.rs, column_stats.rs and paged_cursor.rs. K owns the counter arena and the [K page loan](shared/loan.lsrk). This includes the cursor's lazy write, span validation and marks. The underlying PagedVec still uses Rust for generic leaf storage, allocation and the typed borrow at the ABI.
 
 | Check | Result |
 |---|---|
-| Portable replay | 9,154 vectors across 59 families with 59 isolated positive controls |
-| Optimized native, sanitizers and Pilot | 88 main, 36 bounded and 29 shared client entries |
+| Portable replay | 9,190 vectors across 60 families with 60 isolated positive controls |
+| Optimized native, sanitizers and Pilot | 89 main, 36 bounded and 29 shared client entries |
 | Native owner sessions | Slab, directory, holds and work passed |
-| Wasm in Node | 124 exports including 29 dynamic owner tests, plus 56 record round trips and 29 shared client tests |
+| Wasm in Node | 125 exports including 29 dynamic owner tests, plus 56 record round trips and 29 shared client tests |
 | Generated comparisons | 7,000,000 inputs including refusals |
-| Deliberate faults | 304 previously detected K mutations verified by input hash, 135 skipped calls and 14 replaced results detected |
+| Deliberate faults | 313 previously detected K mutations verified by input hash, 136 skipped calls and 15 replaced results detected |
 | Rust store and core | Release checks passed. 370 and 887 tests passed, 5 and 19 ignored, none failed. |
 
-The joined native build compiled 529 declarations with 28 imports. Lean approved 525 of 717 sites in that entry and 465 of 622 on portable native, 465 of 622 on portable Wasm. Unproved sites retain runtime checks. The published modules have separate tests and proof counts in [evidence.json](evidence.json).
+The joined native build compiled 530 declarations with 28 imports. Lean approved 547 of 744 sites in that entry and 487 of 649 on portable native, 487 of 649 on portable Wasm. Unproved sites retain runtime checks. The published modules have separate tests and proof counts in [evidence.json](evidence.json).
 
-The [latest rounded-key sample](bench.json) recorded a median paired K time change of -19.53% and a Rust repeat change of -0.02%. Peak RSS was 1,998,848 bytes for Rust and 1,998,848 bytes for K. The [initial sample](bench-initial.json) gave +20.47%. These figures cover only one million rounded numeric keys. Shared-host timing varies.
+The [latest rounded-key sample](bench.json) recorded a median paired K time change of -19.08% and a Rust repeat change of +0.36%. Peak RSS was 1,998,848 bytes for Rust and 1,998,848 bytes for K. The [initial sample](bench-initial.json) gave +20.47%. These figures cover only one million rounded numeric keys. Shared-host timing varies.
 
-After merging aa4e82d684, `npm run check` passed in 25.31 seconds. All seven budget categories, 22 cap tests, issue format and 2,371 references in 337 LLP documents passed with no unchecked references.
+After the new index transitions, `npm run check` passed in 20.97 seconds. All seven budget categories, 22 cap tests, issue format and 2,371 references in 337 LLP documents passed with no unchecked references.
 
 On Update 6 the first repository-wide rerun alongside the integrated check ended with `Gate exceeded its 60-second budget. 4 check(s) failed in 60.12s.` The budget scan passed. The cap tests, issue scan and reference scan reported `ETIMEDOUT`. The retry after the Rust suite passed in 25.14 seconds. All 22 cap tests, issue format and 2,169 references passed with zero unchecked references.
 
@@ -109,7 +115,7 @@ The original eight group directories contain their own checks, ledgers and evide
 | Group ledger | Files reaching rung 3 | Portable families | Portable rows | Detected call skips |
 |---|---:|---:|---:|---:|
 | [base](base/coverage.csv) | 7 of 7 | 25 | 4,393 | 73 |
-| [index](index/coverage.csv) | 7 of 7 | 6 | 771 | 9 |
+| [index](index/coverage.csv) | 7 of 7 | 7 | 807 | 10 |
 | [holds](holds/coverage.csv) | 8 of 9 | 2 | 44 | 8 |
 | [store](store/coverage.csv) | 6 of 7 | 4 | 343 | 8 |
 | [save](save/coverage.csv) | 9 of 10 | 6 | 1,432 | 7 |

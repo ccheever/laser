@@ -158,6 +158,7 @@
       },
       "sources": [
         "index/bands.lsrk",
+        "index/edits.lsrk",
         "index/indexed.lsrk",
         "index/prepared.lsrk",
         "index/sparse.lsrk",
@@ -516,6 +517,11 @@
     "verified_mutations": 40,
     "audit_sha256": "ba0e83fae8b72d4334630b55efb5d4d35dffd3104b397d6602476d2d8384e536"
   },
+  "indexed_edits": {
+    "audit_sha256": "6a23f25219fe655a3ada304923b87a13310d1791646e49d39bb1b8c7f81ff8c1",
+    "seeded": 40,
+    "refused": 37
+  },
   "shared": {
     "shared/kind.lsrk": {
       "source_sha256": "f5db923f6ab02e5e32a29d8926ca803a443acd53de0eecf32d232acbf449e14c",
@@ -666,12 +672,12 @@
     }
   },
   "joined": {
-    "declarations": 529,
-    "source_sha256": "4da179f7146a0deecb826887222b4be23155579c581771fac56aff4ca5ad78ae",
+    "declarations": 530,
+    "source_sha256": "a142c076d56c901652192bbf69938a66b84ae470faefd1115f0a10cfc814e7cb",
     "native64": {
-      "approved": 525,
-      "residual": 192,
-      "functions": 223
+      "approved": 547,
+      "residual": 197,
+      "functions": 224
     },
     "imports": [
       "GsSpan",
@@ -705,7 +711,7 @@
     ],
     "built": true
   },
-  "source_sha256": "e9acda94f0a48e915ca567fd31511e584054d1326dd7c9ec7c8579caf75e3141",
+  "source_sha256": "5923a0a90b64beb351c5b5b6ef216f5f3116a5976080f2b842b72b2c236a7103",
   "replay_imports": [
     "GsSpan",
     "GsEntity",
@@ -783,6 +789,7 @@
       "idxslot": 47,
       "idxmap": 3,
       "idxcontract": 540,
+      "idxedits": 36,
       "backing": 42,
       "deriveops": 72,
       "watchops": 6,
@@ -800,8 +807,8 @@
       "binding": 11,
       "poisoned": 2
     },
-    "sha256": "fed9a9be7d71701434e21d1e47084fc6d972247a39943a7f6e463d18c614ec07",
-    "tests": 59,
+    "sha256": "7fcb25966d184a7f8053d81ee95d46fee9b9850bf5edbc8a9618a7f4c37c7209",
+    "tests": 60,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -999,6 +1006,15 @@
       "contract_limit",
       "contract_threshold",
       "contract_publish",
+      "edit_epoch",
+      "edit_clear",
+      "edit_add",
+      "edit_remove",
+      "edit_arrivals",
+      "edit_growth",
+      "edit_saturation",
+      "edit_settle",
+      "edit_publish",
       "backing_first",
       "backing_second",
       "backing_hole",
@@ -1110,6 +1126,7 @@
       "idxdense",
       "idxmap",
       "idxcontract",
+      "idxedits",
       "backing",
       "deriveops",
       "watchops",
@@ -1150,6 +1167,7 @@
         "identity",
         "idxcontract",
         "idxdense",
+        "idxedits",
         "idxmap",
         "idxpage",
         "idxslot",
@@ -1249,6 +1267,15 @@
         "derive_watch",
         "distance_axes",
         "drop_policy",
+        "edit_add",
+        "edit_arrivals",
+        "edit_clear",
+        "edit_epoch",
+        "edit_growth",
+        "edit_publish",
+        "edit_remove",
+        "edit_saturation",
+        "edit_settle",
         "entity_display",
         "entity_order",
         "entity_shape",
@@ -1479,17 +1506,17 @@
   ],
   "rung1": {
     "native64": {
-      "approved": 465,
-      "residual": 157,
-      "functions": 191
+      "approved": 487,
+      "residual": 162,
+      "functions": 192
     },
     "wasm32": {
-      "approved": 465,
-      "residual": 157,
-      "functions": 191
+      "approved": 487,
+      "residual": 162,
+      "functions": 192
     }
   },
-  "wasm_tests": 59,
+  "wasm_tests": 60,
   "page": {
     "rejected": [
       "slab_retain",
@@ -1788,7 +1815,7 @@
       }
     },
     "bypass": {
-      "controls": 25,
+      "controls": 26,
       "rejected": [
         "directory.gs_at",
         "directory.gs_len",
@@ -1924,6 +1951,7 @@
         "store.gs_clone_step",
         "store.gs_destroy_step",
         "store.gs_prepared_contract",
+        "store.gs_index_edits",
         "store.gs_paged_schema"
       ],
       "replaced": [
@@ -1940,6 +1968,7 @@
         "store.gs_clone_step",
         "store.gs_destroy_step",
         "store.gs_prepared_contract",
+        "store.gs_index_edits",
         "store.gs_paged_schema"
       ]
     },
@@ -1958,11 +1987,11 @@
     }
   },
   "totals": {
-    "portable_rows": 9154,
-    "three_arm_tests": 88,
+    "portable_rows": 9190,
+    "three_arm_tests": 89,
     "bounded_three_arm_tests": 36,
-    "wasm_tests": 124,
-    "rejected": 304
+    "wasm_tests": 125,
+    "rejected": 313
   },
   "commands": {
     "setup": [
@@ -2325,6 +2354,9 @@
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/007ad19f74b43ef2/out/exact_game_store-007ad19f74b43ef2 --test-threads=1 --nocapture --exact prepared::tests::contraction_settles_the_spare_index_without_another_edit",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_prepared_contract $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/007ad19f74b43ef2/out/exact_game_store-007ad19f74b43ef2 --test-threads=1 --nocapture --exact prepared::tests::contraction_settles_the_spare_index_without_another_edit",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_prepared_contract $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/007ad19f74b43ef2/out/exact_game_store-007ad19f74b43ef2 --test-threads=1 --nocapture --exact prepared::tests::contraction_settles_the_spare_index_without_another_edit",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/007ad19f74b43ef2/out/exact_game_store-007ad19f74b43ef2 --test-threads=1 --nocapture --exact indexed::bands_test::an_abandoned_band_never_publishes_and_order_crosses_empty_bands",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_index_edits $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/007ad19f74b43ef2/out/exact_game_store-007ad19f74b43ef2 --test-threads=1 --nocapture --exact indexed::bands_test::an_abandoned_band_never_publishes_and_order_crosses_empty_bands",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_index_edits $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/007ad19f74b43ef2/out/exact_game_store-007ad19f74b43ef2 --test-threads=1 --nocapture --exact indexed::bands_test::an_abandoned_band_never_publishes_and_order_crosses_empty_bands",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/2bfc1d1ed38f0b61/out/paged-2bfc1d1ed38f0b61 --test-threads=1 --nocapture --exact paged_vec_of_zero_width_items_is_refused_in_shape",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_paged_schema $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/2bfc1d1ed38f0b61/out/paged-2bfc1d1ed38f0b61 --test-threads=1 --nocapture --exact paged_vec_of_zero_width_items_is_refused_in_shape",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_paged_schema $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/2bfc1d1ed38f0b61/out/paged-2bfc1d1ed38f0b61 --test-threads=1 --nocapture --exact paged_vec_of_zero_width_items_is_refused_in_shape"

@@ -1,7 +1,7 @@
 {
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "source_sha256": "e9acda94f0a48e915ca567fd31511e584054d1326dd7c9ec7c8579caf75e3141",
+  "source_sha256": "5923a0a90b64beb351c5b5b6ef216f5f3116a5976080f2b842b72b2c236a7103",
   "test_sha256": "2892e21b209bc38e85e8b3943a640ede3ea8287d7d4443366ff0bc8e08d59698",
   "command": "./check.sh",
   "stock_command": [

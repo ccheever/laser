@@ -57,8 +57,9 @@
   },
   "sources": {
     "index/bands.lsrk": "77eb81e5da87ec035316cad3c023e6332ba4821425bfcb4e72f381895f79ae4a",
+    "index/edits.lsrk": "5ed944c3bd2951ac1514b26351b6727d7e21167b70052d21bc5d25d78cccbd81",
     "index/indexed.lsrk": "e34ef4be368383d5e99d7d729ec2a805fee29ecee3254b6fb5179de82e6f376d",
-    "index/oracle/replay.lsrk": "4faa112737f1b3638144dcc01cf403f5d63b5b5f68300daf6a29263f30b3ca25",
+    "index/oracle/replay.lsrk": "32a4d4cd44761f93ebfd471fa6324972f743bacf37c9ae682027bbc26db00613",
     "index/prepared.lsrk": "d6630c96ba4c6c32789c1538e6cfe73bc50e0541c53a1656b1dc70dfd0fdb937",
     "index/sparse.lsrk": "c1a363e3c1368ea7569f609ff40b6d264804c85bca9f01da2a090280beae5c45",
     "index/staging.lsrk": "882407aab7d764fee4d12d9488bd90d8ff1070e4ced7ae85542bd104f1c12528"
@@ -66,23 +67,23 @@
   "scope": "Only operations named in coverage.csv. Lean and Rust suite totals cover the shared build.",
   "rung1": {
     "native64": {
-      "approved": 465,
-      "residual": 157,
-      "functions": 191
+      "approved": 487,
+      "residual": 162,
+      "functions": 192
     },
     "wasm32": {
-      "approved": 465,
-      "residual": 157,
-      "functions": 191
+      "approved": 487,
+      "residual": 162,
+      "functions": 192
     }
   },
   "joined": {
-    "declarations": 529,
-    "source_sha256": "4da179f7146a0deecb826887222b4be23155579c581771fac56aff4ca5ad78ae",
+    "declarations": 530,
+    "source_sha256": "a142c076d56c901652192bbf69938a66b84ae470faefd1115f0a10cfc814e7cb",
     "native64": {
-      "approved": 525,
-      "residual": 192,
-      "functions": 223
+      "approved": 547,
+      "residual": 197,
+      "functions": 224
     },
     "imports": [
       "GsSpan",
@@ -273,7 +274,8 @@
       "idxdense": 80,
       "idxslot": 47,
       "idxmap": 3,
-      "idxcontract": 540
+      "idxcontract": 540,
+      "idxedits": 36
     },
     "arms": [
       "native-o3",
@@ -286,7 +288,8 @@
       "idxdense",
       "idxslot",
       "idxmap",
-      "idxcontract"
+      "idxcontract",
+      "idxedits"
     ],
     "wasm_exports": [
       "test_gs_idxpage",
@@ -294,7 +297,8 @@
       "test_gs_idxdense",
       "test_gs_idxslot",
       "test_gs_idxmap",
-      "test_gs_idxcontract"
+      "test_gs_idxcontract",
+      "test_gs_idxedits"
     ],
     "rejected": {
       "idxpage": [
@@ -331,6 +335,17 @@
         "contract_limit",
         "contract_threshold",
         "contract_publish"
+      ],
+      "idxedits": [
+        "edit_epoch",
+        "edit_clear",
+        "edit_add",
+        "edit_remove",
+        "edit_arrivals",
+        "edit_growth",
+        "edit_saturation",
+        "edit_settle",
+        "edit_publish"
       ]
     }
   },
@@ -357,7 +372,8 @@
       "store.gs_sparse_path",
       "store.gs_staging_compact",
       "store.gs_staging_contract",
-      "store.gs_prepared_contract"
+      "store.gs_prepared_contract",
+      "store.gs_index_edits"
     ],
     "shared_generated": {
       "seed": 293797955,
@@ -404,43 +420,47 @@
         "src/prepared_arrival_tests.rs": "c8bf77021f9698fa9999462737690cc66830a4b68f90a3fa730f822e83478521"
       },
       "host_only": [],
-      "plan_sha256": "12216fd8a3ca8a37cc8eef17cdbcb9a058daf47e6afdeb26616e1cdb14972529",
+      "plan_sha256": "3533c21aed4e022d083b30a2ea3ec75b0bd8ae47ba012194e5906208c0e6ab2d",
       "cases": {
         "lib/indexed::bands_test::an_abandoned_band_never_publishes_and_order_crosses_empty_bands": {
           "rejected": [
+            "store.gs_index_edits",
             "store.gs_band_commit",
             "store.gs_index_slot",
             "store.gs_prepared",
             "store.gs_staging_contract"
           ],
-          "reached": 4
+          "reached": 5
         },
         "lib/indexed::bands_test::dense_arrivals_leave_other_bands_in_place": {
           "rejected": [
+            "store.gs_index_edits",
             "store.gs_band_commit",
             "store.gs_index_slot",
             "store.gs_prepared",
             "store.gs_staging_contract"
           ],
-          "reached": 4
+          "reached": 5
         },
         "lib/indexed::bands_test::every_banded_commit_matches_individual_ordered_edits": {
           "rejected": [
+            "store.gs_index_edits",
             "store.gs_band_commit",
             "store.gs_index_slot",
             "store.gs_prepared",
             "store.gs_staging_contract"
           ],
-          "reached": 5
+          "reached": 6
         },
         "lib/indexed::bands_test::the_ordered_reference_refuses_dropped_and_abandoned_edits": {
           "rejected": [
+            "store.gs_index_edits",
             "store.gs_band_commit",
             "store.gs_index_slot",
             "store.gs_prepared",
             "store.gs_staging_contract"
           ],
-          "reached": 5
+          "reached": 6
         },
         "lib/prepared::arrival_tests::abandoning_a_dense_merge_keeps_the_published_index": {
           "rejected": [
@@ -501,7 +521,7 @@
         }
       },
       "passed": 10,
-      "omissions": 34
+      "omissions": 38
     }
   },
   "commands": {
@@ -865,6 +885,9 @@
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/007ad19f74b43ef2/out/exact_game_store-007ad19f74b43ef2 --test-threads=1 --nocapture --exact prepared::tests::contraction_settles_the_spare_index_without_another_edit",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_prepared_contract $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/007ad19f74b43ef2/out/exact_game_store-007ad19f74b43ef2 --test-threads=1 --nocapture --exact prepared::tests::contraction_settles_the_spare_index_without_another_edit",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_prepared_contract $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/007ad19f74b43ef2/out/exact_game_store-007ad19f74b43ef2 --test-threads=1 --nocapture --exact prepared::tests::contraction_settles_the_spare_index_without_another_edit",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/007ad19f74b43ef2/out/exact_game_store-007ad19f74b43ef2 --test-threads=1 --nocapture --exact indexed::bands_test::an_abandoned_band_never_publishes_and_order_crosses_empty_bands",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_index_edits $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/007ad19f74b43ef2/out/exact_game_store-007ad19f74b43ef2 --test-threads=1 --nocapture --exact indexed::bands_test::an_abandoned_band_never_publishes_and_order_crosses_empty_bands",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_index_edits $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/007ad19f74b43ef2/out/exact_game_store-007ad19f74b43ef2 --test-threads=1 --nocapture --exact indexed::bands_test::an_abandoned_band_never_publishes_and_order_crosses_empty_bands",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/2bfc1d1ed38f0b61/out/paged-2bfc1d1ed38f0b61 --test-threads=1 --nocapture --exact paged_vec_of_zero_width_items_is_refused_in_shape",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_paged_schema $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/2bfc1d1ed38f0b61/out/paged-2bfc1d1ed38f0b61 --test-threads=1 --nocapture --exact paged_vec_of_zero_width_items_is_refused_in_shape",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_paged_schema $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/2bfc1d1ed38f0b61/out/paged-2bfc1d1ed38f0b61 --test-threads=1 --nocapture --exact paged_vec_of_zero_width_items_is_refused_in_shape"
