@@ -1,0 +1,154 @@
+{
+  "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "mode": "k-only",
+  "rung1_2": {
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 856,
+    "modules": {
+      "fixture": {
+        "passed": 69,
+        "wasm": 69,
+        "verify": {
+          "approved": 333,
+          "residual": 6
+        },
+        "native_build": {
+          "approved": 396,
+          "residual": 47
+        },
+        "wasm_build": {
+          "approved": 396,
+          "residual": 47
+        }
+      },
+      "repairs": {
+        "passed": 10,
+        "wasm": 10,
+        "verify": {
+          "approved": 234,
+          "residual": 26
+        },
+        "native_build": {
+          "approved": 439,
+          "residual": 84
+        },
+        "wasm_build": {
+          "approved": 439,
+          "residual": 84
+        }
+      },
+      "reports": {
+        "passed": 189,
+        "wasm": 189,
+        "verify": {
+          "approved": 1498,
+          "residual": 522
+        },
+        "native_build": {
+          "approved": 1498,
+          "residual": 522
+        },
+        "wasm_build": {
+          "approved": 1498,
+          "residual": 522
+        }
+      },
+      "scans": {
+        "passed": 329,
+        "wasm": 329,
+        "verify": {
+          "approved": 840,
+          "residual": 93
+        },
+        "native_build": {
+          "approved": 926,
+          "residual": 145
+        },
+        "wasm_build": {
+          "approved": 926,
+          "residual": 145
+        }
+      },
+      "trees": {
+        "passed": 259,
+        "wasm": 259,
+        "verify": {
+          "approved": 2397,
+          "residual": 604
+        },
+        "native_build": {
+          "approved": 2628,
+          "residual": 796
+        },
+        "wasm_build": {
+          "approved": 2628,
+          "residual": 796
+        }
+      }
+    }
+  },
+  "corpus_sha256": "1b27563c586a812e686d6f564d0160f9ede7d7e16225a71ccb0b6808bddcabe5",
+  "mutations": {
+    "fixture": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "ledger_sha256": "fa61b175ae3a9748f5a73843766eff8b14f255055cf181cbd78599975cbde796",
+      "total": 40,
+      "refused": 40,
+      "survivors": []
+    },
+    "repairs": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "ledger_sha256": "8ac20fe0f407f08044b750541bed0570758c6477b956f3603c0da939634bfd04",
+      "total": 40,
+      "refused": 39,
+      "survivors": [
+        "10"
+      ]
+    },
+    "scan": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "ledger_sha256": "6b6958bb69a38bd8452c2f5134433ea6141b44f7640e41742526dbc2fb33b49c",
+      "total": 29,
+      "refused": 29,
+      "survivors": []
+    },
+    "window": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "ledger_sha256": "e7e03ea879d34a08c4999924923c7553b189e25392e110969f06946cde887cd4",
+      "total": 40,
+      "refused": 40,
+      "survivors": []
+    }
+  },
+  "commands": [
+    "$LASER --version",
+    "$LASER test fixture.lsrk repairs.lsrk reports.lsrk scans.lsrk trees.lsrk --json --pilot-fuel 300000000",
+    "$LASER verify fixture.lsrk --lean",
+    "$LASER build fixture.lsrk --lean --release --static-lib libfixture.a --emit-abi abi",
+    "$LASER build fixture.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o fixture.wasm  <all test names>",
+    "node ./oracle/wasm.js fixture.wasm <all test names>",
+    "$LASER verify repairs.lsrk --lean",
+    "$LASER build repairs.lsrk --lean --release --static-lib librepairs.a --emit-abi abi",
+    "$LASER build repairs.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o repairs.wasm  <all test names>",
+    "node ./oracle/wasm.js repairs.wasm test_cli_vnext_cases_repair_limits test_cli_vnext_cases_repair_precedence test_cli_vnext_cases_pass_149 test_cli_vnext_cases_pass_150 test_cli_vnext_cases_pass_153 test_cli_vnext_cases_pass_156 test_cli_vnext_cases_pass_157 test_cli_vnext_cases_pass_160 test_cli_vnext_cases_pass_165 test_cli_vnext_cases_pass_169",
+    "$LASER verify reports.lsrk --lean",
+    "$LASER build reports.lsrk --lean --release --static-lib libreports.a --emit-abi abi",
+    "$LASER build reports.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o reports.wasm  <all test names>",
+    "node ./oracle/wasm.js reports.wasm <all test names>",
+    "$LASER verify scans.lsrk --lean",
+    "$LASER build scans.lsrk --lean --release --static-lib libscans.a --emit-abi abi",
+    "$LASER build scans.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o scans.wasm  <all test names>",
+    "node ./oracle/wasm.js scans.wasm <all test names>",
+    "$LASER verify trees.lsrk --lean",
+    "$LASER build trees.lsrk --lean --release --static-lib libtrees.a --emit-abi abi",
+    "$LASER build trees.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o trees.wasm  <all test names>",
+    "node ./oracle/wasm.js trees.wasm <all test names>",
+    "$LASER build scanner.lsrk --release --lean --static-lib libscanner.a --emit-abi abi",
+    "$LASER build edits.lsrk --release --lean --static-lib libedits.a --emit-abi abi"
+  ]
+}

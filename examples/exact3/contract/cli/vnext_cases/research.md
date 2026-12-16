@@ -9,7 +9,7 @@ storage, malformed text and bad expectations. No compiler result is
 credited to this lexical comparison.
 
 Source order follows the syntax owner's shared declarations, grammar
-table, text helpers and raw scanner, then scan.lsrk and the vector tests.
+table, text helpers and raw scanner, then scan.lsrk, window.lsrk and the vector tests.
 The owners' K files under vendor are unchanged. Base snapshot 007
 supplies UTF-8 validation and digit classification via sibling imports.
 The syntax fragments use two-space indentation and private record types,
@@ -74,12 +74,52 @@ nodes and 253,544 leaves. Three trees are unbalanced. These are queries
 on Rust trees. Grammar event production is still outside the fixture.
 The code under vendor remains byte-identical to its producers.
 
-The differential tests include 68 fixture checks, nine repair checks,
-189 shared report checks, 326 raw scanner checks and 259 tree queries.
-The separate native generator starts at seed 0x122312591261. It
-compares every field for 6,648,346 tokens and checks the first invalid
-byte and refusal status on 21,740 of its 1,000,000 inputs. The latter
-use Rust UTF-8 validation because scan_raw takes a valid string.
+The differential tests include 69 fixture checks, 10 repair checks,
+189 shared report checks, 329 scanner checks and 259 tree queries.
+All 325 distinct sources run through the original scanner and a second
+time through K in two-token pages. The native generator starts at seed
+0x122312591261. Its first million inputs are unchanged. Ten nested
+templates and ten long sources exercise stack retries and page boundaries.
+The two scanner paths agreed with Rust on 6,894,446 tokens. The 21,740
+invalid sources use Rust UTF-8 validation because scan_raw takes a string.
+
+## Audit changes
+
+The original adapter allocated five words for every input byte. Its
+output loan would have exceeded the ABI at 858,993,460 bytes even for
+a single identifier. The replacement lends up to 4,096 tokens at once.
+K advances the original source cursor and retains line, column and the
+index flag across pages. A full stack returns the completed prefix and
+leaves the next token unconsumed. The adapter grows the stack only as far
+as the source length and retries. A continuation belongs to the same
+immutable, validated snapshot. It cannot be used with a different input.
+
+Tests use a short stack, a short page, mid-scalar restart, invalid UTF-8,
+and positions next to the u32 limit. The Rust adapter checks the source
+length before allocation and converts the K position overflow refusal to
+a panic. The binding covers a single source of at most u32::MAX bytes.
+The test uses synthetic near-limit cursors and does not allocate a 4 GiB
+file. Rust's wider host strings and any release-mode position wrap beyond
+this domain remain outside the comparison. No size or offset is silently
+narrowed by the adapter. The property, availability and repair tests
+also check exact fit, one byte short and competing refusal reasons.
+
+The native comparison runs a million cases for each of view_id, text_of,
+EmptySource.query, single-file edit application and public CST queries.
+The fixture oracle uses unmodified Rust helper bodies with a small model
+of the runner's property interface. The repair oracle uses the original
+private apply_replacements body and the public sha256_revision function.
+It supplies ordered, disjoint edits and checks stale revision precedence
+separately. These results do not cover unsorted or overlapping suggestions.
+The tree generator compares the public Rust methods on nested child lists
+including offsets above 2^32. JSON serialization remains in the Rust
+oracle. There is no serde derive in the adapter.
+
+The three historical unchecked invariants attributed to this crate were
+in vendored route code. This group has no route copy or local floating
+point arithmetic. The updated record support did not remove the need for
+compiler results or for an actual file transaction. Local scan position
+and all repair output decisions stay in K.
 
 ## Evidence limits and missed faults
 
@@ -94,10 +134,13 @@ This proves linkage and tests the adapter in isolation. It cannot prove
 that every dependent assertion exercises a particular K operation.
 
 The mutation sweep uses two workers and at most 40 changes per local K
-file. It covers all fixture and repair vectors and two short compiler
-inputs plus the scanner refusal checks. Its cache covers the K compiler
-pin, mutation command, joined sources, test code, input and answer bytes
-used in the sweep, base files and sweep script. A mutation changing the
+file. The fast stage uses only this module's committed vector replay and
+refusals. The scanner fast stage takes two short inputs. Any survivors
+also face all 325 recorded sources. Each ledger header contains the
+compiler pin, commands and SHA-256 digests of both joined programs split
+around the subject, the subject itself, the base files and the sweep script.
+The joined programs include test code, vectors and vendored syntax code.
+The normal check compares these hashes before accepting a ledger. A mutation changing the
 scanner loop divisor from four to five originally survived. A one-token
 input with a wrong final column now exposes it. The remaining survivor
 changes a failure return after a fixed-size digest. See the equivalence
@@ -117,12 +160,12 @@ per sample. The two optimized implementations have the same borrowed
 UTF-8 input and 32-byte output storage. The benchmark checks result
 bytes and count, warms up once and rotates Rust, K through its ABI and
 a second Rust measurement. Across nine samples the medians in
-oracle/bench.csv were 2,814,583 ns, 6,735,125 ns and 3,047,750 ns
-respectively. K took 2.39 times the first Rust median. The measurement
+oracle/bench.csv were 2,613,292 ns, 5,327,833 ns and 2,721,417 ns
+respectively. K took 2.04 times the first Rust median. The measurement
 includes the ABI cost and ran on a shared machine. It excludes the
 runner's lookup, String allocation and the compiler. Neither measured
 kernel requires heap storage. Separate fresh process runs recorded
-2,064,384 bytes peak resident memory each via wait4. That process
+2,064,384 bytes for Rust and 2,048,000 bytes for K via wait4. That process
 measurement includes startup and cannot resolve small storage differences.
 
 The Darwin linker, edit-parameter syntax and Wasm arena boundary all

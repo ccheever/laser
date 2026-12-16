@@ -3,43 +3,44 @@
   "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "rung1_2": {
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 851,
+    "passed": 856,
     "modules": {
       "fixture": {
-        "passed": 68,
-        "wasm": 68,
+        "passed": 69,
+        "wasm": 69,
         "verify": {
-          "approved": 304,
+          "approved": 333,
           "residual": 6
         },
         "native_build": {
-          "approved": 367,
+          "approved": 396,
           "residual": 47
         },
         "wasm_build": {
-          "approved": 367,
+          "approved": 396,
           "residual": 47
         }
       },
       "repairs": {
-        "passed": 9,
-        "wasm": 9,
+        "passed": 10,
+        "wasm": 10,
         "verify": {
-          "approved": 205,
+          "approved": 234,
           "residual": 26
         },
         "native_build": {
-          "approved": 410,
+          "approved": 439,
           "residual": 84
         },
         "wasm_build": {
-          "approved": 410,
+          "approved": 439,
           "residual": 84
         }
       },
@@ -60,19 +61,19 @@
         }
       },
       "scans": {
-        "passed": 326,
-        "wasm": 326,
+        "passed": 329,
+        "wasm": 329,
         "verify": {
-          "approved": 469,
-          "residual": 80
+          "approved": 840,
+          "residual": 93
         },
         "native_build": {
-          "approved": 555,
-          "residual": 132
+          "approved": 926,
+          "residual": 145
         },
         "wasm_build": {
-          "approved": 555,
-          "residual": 132
+          "approved": 926,
+          "residual": 145
         }
       },
       "trees": {
@@ -125,17 +126,29 @@
     }
   },
   "generator": {
-    "inputs": 1000000,
+    "inputs": 1000020,
     "invalid": 21740,
-    "tokens": 6648346
+    "tokens": 6894446,
+    "paged_inputs": 1000020,
+    "deep_templates": 10,
+    "view_id": 1000000,
+    "text_of": 1000000,
+    "query": 1000000,
+    "apply": 1000000,
+    "stale": 54476,
+    "cst_query": 1000000
   },
   "mutations": {
     "fixture": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "ledger_sha256": "fa61b175ae3a9748f5a73843766eff8b14f255055cf181cbd78599975cbde796",
       "total": 40,
       "refused": 40,
       "survivors": []
     },
     "repairs": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "ledger_sha256": "8ac20fe0f407f08044b750541bed0570758c6477b956f3603c0da939634bfd04",
       "total": 40,
       "refused": 39,
       "survivors": [
@@ -143,18 +156,31 @@
       ]
     },
     "scan": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "ledger_sha256": "6b6958bb69a38bd8452c2f5134433ea6141b44f7640e41742526dbc2fb33b49c",
       "total": 29,
       "refused": 29,
+      "survivors": []
+    },
+    "window": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "ledger_sha256": "e7e03ea879d34a08c4999924923c7553b189e25392e110969f06946cde887cd4",
+      "total": 40,
+      "refused": 40,
       "survivors": []
     }
   },
   "adapter_controls": {
-    "entry": "scan_raw",
+    "entries": [
+      "scan_raw"
+    ],
+    "entry_count": 1,
     "poison_reached": true,
     "rejected": [
       "skipped",
       "discarded"
-    ]
+    ],
+    "refused": 2
   },
   "integration": {
     "scope": "raw scanner only",
@@ -268,7 +294,7 @@
     "$LASER verify repairs.lsrk --lean",
     "$LASER build repairs.lsrk --lean --release --static-lib librepairs.a --emit-abi abi",
     "$LASER build repairs.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o repairs.wasm  <all test names>",
-    "node ./oracle/wasm.js repairs.wasm test_cli_vnext_cases_repair_limits test_cli_vnext_cases_pass_149 test_cli_vnext_cases_pass_150 test_cli_vnext_cases_pass_153 test_cli_vnext_cases_pass_156 test_cli_vnext_cases_pass_157 test_cli_vnext_cases_pass_160 test_cli_vnext_cases_pass_165 test_cli_vnext_cases_pass_169",
+    "node ./oracle/wasm.js repairs.wasm test_cli_vnext_cases_repair_limits test_cli_vnext_cases_repair_precedence test_cli_vnext_cases_pass_149 test_cli_vnext_cases_pass_150 test_cli_vnext_cases_pass_153 test_cli_vnext_cases_pass_156 test_cli_vnext_cases_pass_157 test_cli_vnext_cases_pass_160 test_cli_vnext_cases_pass_165 test_cli_vnext_cases_pass_169",
     "$LASER verify reports.lsrk --lean",
     "$LASER build reports.lsrk --lean --release --static-lib libreports.a --emit-abi abi",
     "$LASER build reports.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o reports.wasm  <all test names>",
@@ -282,13 +308,19 @@
     "$LASER build trees.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o trees.wasm  <all test names>",
     "node ./oracle/wasm.js trees.wasm <all test names>",
     "$LASER build scanner.lsrk --release --lean --static-lib libscanner.a --emit-abi abi",
+    "$LASER build edits.lsrk --release --lean --static-lib libedits.a --emit-abi abi",
     "rustc --edition=2024 -O generate.rs <Cargo dependencies> -L native=. -lstatic=scanner -o generate",
     "./generate",
+    "rustc --edition=2024 -O property_inputs.rs <Cargo dependencies> -L native=. -lstatic=fixture -o property_inputs",
+    "./property_inputs",
+    "rustc --edition=2024 -O edit_inputs.rs <Cargo dependencies> -L native=. -lstatic=edits -o edit_inputs",
+    "./edit_inputs",
+    "rustc --edition=2024 -O tree_inputs.rs <Cargo dependencies> -L native=. -lstatic=trees -o tree_inputs",
+    "./tree_inputs",
     "$LASER build changed.lsrk --release --lean --static-lib libchanged.a --emit-abi changed",
     "rustc --edition=2024 probe.rs <Cargo dependencies> -L native=. -lstatic=changed -o probe",
     "rustc --edition=2024 probe.rs <Cargo dependencies> -L native=. -lstatic=changed -o probe",
     "rustc --edition=2024 probe.rs <Cargo dependencies> -L native=. -lstatic=changed -o probe",
-    "kmutate <file>.lsrk --root . --jobs 2 --max 40 --run <fixed vector replay> (hash cache in oracle/*.tsv)",
     "rustc --version"
   ]
 }

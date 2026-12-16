@@ -30,7 +30,10 @@ joining the syntax producer. No second tree schema is needed.
 The scanner adapter replaces the body in contract-syntax for this
 experiment only. The syntax owner retains its coverage. Combine through
 the syntax owner's adapter when both groups are linked, so the scanner
-is linked once.
+is linked once. The scanner adapter now uses cli_vnext_page to avoid
+multiplying the source size by five before creating a u32-length loan.
+The caller must keep the same immutable snapshot across retries. Scratch
+outputs are under `$CARGO_TARGET_DIR/vnext-audit/full`.
 
 ## Failure set at the pin
 
