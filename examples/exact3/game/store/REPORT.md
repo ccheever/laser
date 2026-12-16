@@ -17,7 +17,7 @@ The ledgers report 3 complete sources, 27 partial sources, 23 replayed test file
 
 ## Staffing and case replay
 
-The coordinator can assign holds, store, save, marks, query and paged. The lead retains base and index. The 19:28 and 19:48 Pacific syncs were already up to date at aa4e82d684. Neither sync brought group changes or type requests. Each row has the original file set, prerequisites and a verified implementation to build on. See [GROUPS.tsv](GROUPS.tsv) and [the blockers by file](BLOCKERS.md#remaining-ownership-by-file). Each partial file still needs its recorded host or compiler capability.
+The coordinator can assign holds, store, save, marks, query and paged. The lead retains base and index. The 19:28, 19:48, 20:08 and 20:20 Pacific syncs were already up to date at aa4e82d684. The holds and store sessions were active during this interval. No group session was active at the last sync. No new store commit or type request had reached the published branch. The combined results cover the eight implementations in this checkout. Any unpublished group work remains outside these results. Each row has the original file set, prerequisites and a verified implementation to build on. See [GROUPS.tsv](GROUPS.tsv) and [the blockers by file](BLOCKERS.md#remaining-ownership-by-file). Each partial file still needs its recorded host or compiler capability.
 
 | Group | Cases traced individually | Omissions detected |
 |---|---:|---:|
@@ -75,9 +75,11 @@ The joined native build compiled 530 declarations with 28 imports. Lean approved
 
 The [latest rounded-key sample](bench.json) recorded a median paired K time change of -19.08% and a Rust repeat change of +0.36%. Peak RSS was 1,998,848 bytes for Rust and 1,998,848 bytes for K. The [initial sample](bench-initial.json) gave +20.47%. These figures cover only one million rounded numeric keys. Shared-host timing varies.
 
-After the new index transitions, `npm run check` passed in 20.97 seconds. All seven budget categories, 22 cap tests, issue format and 2,371 references in 337 LLP documents passed with no unchecked references.
+After the reproducibility check, `npm run check` passed in 20.47 seconds. All seven budget categories, 22 cap tests, issue format and 2,371 references in 337 LLP documents passed with no unchecked references.
 
 On Update 6 the first repository-wide rerun alongside the integrated check ended with `Gate exceeded its 60-second budget. 4 check(s) failed in 60.12s.` The budget scan passed. The cap tests, issue scan and reference scan reported `ETIMEDOUT`. The retry after the Rust suite passed in 25.14 seconds. All 22 cap tests, issue format and 2,169 references passed with zero unchecked references.
+
+A follow-up group run reproduced all outcomes but added eight command entries from the root to each group report. The driver now passes the same pre-group command log to the groups in both modes and keeps the complete command list in the root evidence. On 09a3277c55 a full `./check.sh` and a subsequent `./check.sh groups` produced identical SHA-256 hashes for all 11 evidence files, including the tools and game/core clients.
 
 ## Consumer publication
 

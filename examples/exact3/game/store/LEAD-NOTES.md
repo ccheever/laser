@@ -96,6 +96,10 @@ Import [shared/loan.lsrk](shared/loan.lsrk) for GsRowLoan. In paged_cursor.rs th
 
 The existing directory and cursor calls are included in the combined build. No pending request.
 
+## Integration at 20:20 Pacific on December 15
+
+The coordinator branch still points to aa4e82d684. No new store group commits or requests arrived in the four follow-up syncs. The full run passed and the group rerun produced byte-identical evidence. The latest index adapter preserves the original epoch field read by the abandoned-band law. For new group work, integrate the actual source and keep the root-generated reports together with the matching compiler pin and case plans.
+
 ## Shared harness at d59c5c6c0
 
 The lead added gs_stats_empty, gs_stats_snapshot, gs_stats_copy, gs_stats_written, gs_stats_touch and gs_stats_batch in base/column_stats.lsrk. They use the existing GsColumnStats. The root adapter exercises those calls in a scratch copy of column.rs and column/codec.rs. Store and save can use these transitions directly. Please flag overlap in NOTES.md when integrating an adapter. The frozen shared declarations are unchanged.
