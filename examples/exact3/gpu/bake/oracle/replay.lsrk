@@ -13,7 +13,8 @@ fn gb_compare(input, expected: Slice[u8]) -> bool:
 pub fn test_coordinate_refusals() -> bool:
 	facets no_gc, fuel
 	var w: FixedArray[u32, 6]=fixed_new()
-	if gb_coordinate(edit words: w.as_mut_slice(), count: 4)!=0: return false
+	if gb_coordinate(edit words: w.as_mut_slice(), count: 3)!=0: return false
+	if gb_coordinate(edit words: w.as_mut_slice().take_mut(4), count: 4)!=4: return false
 	if gb_coordinate(edit words: w.as_mut_slice(), count: 7)!=0: return false
 	if gb_coordinate(edit words: w.as_mut_slice(), count: 6)!=0: return false
 	w[5]=131072
@@ -46,10 +47,10 @@ pub fn test_coordinate_no_space() -> bool:
 	w[24]=4
 	w[25]=4
 	if gb_coordinate(edit words: w.as_mut_slice().take_mut(29), count: 26)!=0: return false
+	w[24]=4
+	w[25]=4
 	w[3]=4294967295
-	if gb_coordinate(edit words: w.as_mut_slice(), count: 26)!=0: return false
-	w[3]=0
-	return gb_coordinate(edit words: w.as_mut_slice(), count: 26)==0
+	return gb_coordinate(edit words: w.as_mut_slice(), count: 26)==30 and w[3]==0 and w[23]==4294967295
 
 fn gb_unpack(bytes: Slice[u8], edit dst: Slice[u32]) -> u32:
 	facets no_gc, fuel

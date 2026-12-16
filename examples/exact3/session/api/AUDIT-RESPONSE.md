@@ -1,5 +1,76 @@
 # Session API audit response
 
+## Round 5
+
+### F1. Positional diagnostics and peer drift
+
+I first harvested the new Rust answers in 3302a98e74. Exactly eight
+of 317 tests failed with the old reader. Cases 200–203 and 210–213
+exercise the positional finding, a nested consequence, WorkHandle and
+Reply containing OpenDone. Each appears once at EOF and once with LF.
+
+The fix in c1504851cf uses the integrated diagnostic reader and its
+dependencies unchanged. The old object-only reader rejected a positional
+array. Both packages now compare the complete vendor inventory, including
+files outside the join, against base 007 and the provider paths in
+aa4e82d684. The checks cover 47 peers and eight base files in the API
+and 77 peers and seven base files in the engine. The API no longer ships
+the removed diagnostic SHA source. The engine uses the session host's
+own vendored copy for its launch helper. Only the scratch join strips
+imports and normalizes indentation.
+
+The installed reader must expose a changed byte from the K diagnostic
+and detect deliberate corruption that falls back to the original frame.
+The independent generated comparison varies the diagnostic identifier,
+direct versus nested positional findings and both frame endings on
+one million inputs.
+
+### F2. Ended field and positional cursor
+
+M5 skips a token starting with 0 even if it is a floating point number.
+The new Rust cases cover 0, 0.5, 0e0, 0.0, 1 and 0E+1 with and without
+LF. test_wire205 rejects M5. The installed probe compares the original
+error kind, message, position and unread bytes. A separate success
+probe changes the normalized Ended bytes and compares the typed value.
+The generated loop also checks zero, float spellings and the upper
+integer boundary one million times.
+
+M6 is rejected by test_sa_member_end_cursor. Generated schema rows
+have no trailing separator. After scanning the last name the cursor
+ordinarily reaches length plus one. The private test passes a final
+separator, so the cursor equals the length. One value is accepted and
+an extra value must be rejected. Public vectors also test positional
+Ended rows at and beyond their arity.
+
+### Further boundaries and remaining scope
+
+A sampled change let the absent-handler sentinel reach an out-of-bounds
+load. test_sa_missing_handler now checks a valid value, the end position
+and the failure sentinel. A mutation that removed an arena push stalled
+an early sweep. I stopped it and bounded growth by the number of missing
+bytes. A missing push now fails test_format_record. The redundant
+postcondition survivor is explained in mutation-survivors.tsv.
+
+Output and temporary storage requests now saturate at the u32 limit
+before exhaustion. The tests exercise the last growth and refusal using
+lengths only. I did not allocate multi-gigabyte values. The native Rust
+Vec can still exceed the K slice limit. The three source rows remain
+partial. Rust owns the open Serde bridge, 16 derives, foreign payloads,
+error construction, stream effects, large loans and original-frame
+recovery. See coverage.csv for each source and research.md for results.
+
+### Clean rerun
+
+The archive at d107cc1037 passed the standalone K build without
+RUST_TREE. The full check passed 319 cases on native O3, ASan/UBSan,
+Pilot and Wasm, followed by verification of the recorded 93 directed
+refusals and 36 sampled changes. The unmodified reply-limit test
+and all 14 dependent engine tests passed. All 279 Rust answers matched.
+The check caught skips of 15 required bindings and 61 isolated skips
+across 25 operations. No ordinary read needed original-frame recovery.
+It caught all six deliberate corruptions. All four coverage rows now
+have rung 3 evidence. The test stays replayed.
+
 ## Round 4
 
 The reviewer found no different answer. The fourth audit refuted

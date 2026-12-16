@@ -1,119 +1,104 @@
-from "shared.lsrk" import CliRequest, CliCompletion
-from "cursor.lsrk" import base_append
+// Admission selects either a whole-app compile, a compile with a design
+// overlay, or an isolated scratch app. Only the whole app has its own
+// Contract sources and can check params and package overlays.
+@export_abi
+pub fn cli_forma_admission(params, failed, packages: bool) -> bool:
+	return params or failed or packages
 
-// Each icon contributes its resolved path, SVG spelling and optional
-// package root as ranks in the corresponding sorted string table.
-// Zero in the path column denotes an icon with no readable SVG.
-// Zero root is None. Stable equal rows have indistinguishable loans.
-fn cli_svg_order(rows: Slice[u32],a,b: u32) -> i32:
-	facets no_gc, fuel
-	for i in 0..<3:
-		if rows[3*a+i]<rows[3*b+i]: return -1
-		if rows[3*a+i]>rows[3*b+i]: return 1
+// Scratch copy state [previous request, SVG index, SVG count, error].
+// Input kind 1 is package-confined. Missing assets are diagnosed by
+// lowering. A local read failure must remove the scratch directory first.
+@export_abi
+pub fn cli_forma_admission_with_overlay(edit state: Slice[u32], app, overlay: bool, packages: Slice[u8], result: u32) -> u32:
+	if state.len<4: return 15
+	let op=state[0]
+	var row=state[1]
+	let count=state[2]
+	if packages.len!=count or row>count or op>12 or (op>=5 and op<=9 and row==count): return 15
+	var next: u32=0
+	var asset=false
+	if op==0:
+		if app:
+			next=11
+			if overlay: next=10
+		else: next=1
+	else if op==1:
+		next=2
+	else if op==12:
+		if state[3]!=0: return 14
+		return 13
+	else if op==11:
+		if app: return 13
+		next=12
+	else if op==10:
+		next=11
+	else if (op==5 or op==6) and result!=0:
+		// Package read denied or the local path is not a file.
+		row+=1
+		asset=true
+	else if result!=0:
+		state[3]=op
+		next=12
+	else if op==4:
+		asset=true
+	else if op==9:
+		row+=1
+		asset=true
+	else if op==5:
+		next=8
+	else:
+		next=op+1
+	if asset:
+		if row==count: next=11
+		else if packages[row]!=0: next=5
+		else: next=6
+	state[0]=next
+	state[1]=row
+	return next
+
+// The caller lends raw path bytes and a presence bit for the optional
+// root. IDs refer to tuples of (asset path, SVG name, optional root).
+fn cli_fs_svg_cmp(data: Slice[u8], spans: Slice[u32], a,b: u32) -> i32:
+	facets fuel
+	for k in 0..<3:
+		let l=7*a+2*k
+		let r=7*b+2*k
+		if k==2:
+			if spans[l+2]<spans[r+2]: return -1
+			if spans[l+2]>spans[r+2]: return 1
+		let left=data.tail(spans[l]).take(spans[l+1])
+		let right=data.tail(spans[r]).take(spans[r+1])
+		let c=base_compare(a: left,b: right)
+		if c!=0: return c
 	return 0
 
-pub fn cli_forma_svgs(rows: Slice[u32],edit order: Slice[u32]) -> i64:
-	facets no_gc, fuel
-	if rows.len%3!=0: return -2
-	var used: u32=0
-	for i in 0..<(rows.len/3):
-		if rows[3*i]==0: continue
-		var pos=used
-		for k in 0..<used:
-			let c=cli_svg_order(rows:,a: order[k],b: i)
-			if c==0:
-				pos=4294967295
-				break
-			if c>0:
-				pos=k
-				break
-		if pos==4294967295: continue
-		if used==order.len: return -1
-		for k in 0..<(used-pos): order[used-k]=order[used-k-1]
-		order[pos]=i
-		used+=1
-	return as_i64(used)
-
-// 1 fresh compile session, 2 overlay, 3 compile real application,
-// 4 remove old temp, 5 mkdir, 6 design, 7 empty view, 8 confined
-// read, 9 is_file, 10 read, 11 mkdir parents, 12 write icon,
-// 13 compile temporary application, 14 cleanup. Preserve the compiler
-// outcome through cleanup, including failures constructing fixtures.
-pub record CliFormaAdmission:
-	session: u32
-	generation: u32
-	sequence: u32
-	op: u32
-	overlay: bool
-	index: u32
-	failed: u32
-	diagnostics: u32
-
-pub fn cli_forma_admission(session,generation: u32,app,overlay: bool) -> CliFormaAdmission:
-	var op: u32=4
-	if app: op=1
-	return CliFormaAdmission(session:,generation:,sequence: 1,op:,overlay: app and overlay,index: 0,failed: 0,diagnostics: 0)
-
-pub fn cli_forma_admission_request(job: CliFormaAdmission) -> CliRequest:
-	return CliRequest(session: job.session,generation: job.generation,sequence: job.sequence,op: job.op,handle: job.index,flags: job.failed,start: 0,length: 0,offset: 0)
-
-pub fn cli_forma_empty_app(edit dst: Slice[u8]) -> i64:
-	facets no_gc, fuel
-	var pos: FixedArray[u32,2]=fixed_new()
-	if not base_append(s: b"component App\n  view\n    column\n",edit dst:,edit state: pos.as_mut_slice()): return -1
-	return as_i64(pos[0])
-
-fn cli_admission_icon(job: CliFormaAdmission,packages: Slice[u8]) -> u32:
-	facets no_gc, fuel
-	if job.index>=packages.len: return 13
-	if packages[job.index]!=0: return 8
-	return 9
-
-fn cli_admission_after(edit job: CliFormaAdmission,result: i64,packages: Slice[u8]) -> u32:
-	facets no_gc, fuel
-	let op=job.op
-	if op==14: return 0
-	if op==4: return 5
-	if (op==8 and result<0) or (op==9 and result<=0) or (op==12 and result>=0):
-		job.index+=1
-		return cli_admission_icon(job:,packages:)
-	if result<0:
-		job.failed=op
-		if op<4: return 0
-		return 14
-	if op==1 and not job.overlay: return 3
-	if op==3 or op==13:
-		job.diagnostics=as_u32(result)
-		if op==3: return 0
-		return 14
-	if op==7: return cli_admission_icon(job:,packages:)
-	if op==8: return 11
-	return op+1
-
-pub fn cli_forma_admission_complete(edit job: CliFormaAdmission,done: CliCompletion,packages: Slice[u8]) -> bool:
-	facets no_gc, fuel
-	if done.session!=job.session or done.generation!=job.generation or done.sequence!=job.sequence: return false
-	if job.op==0 or job.sequence==4294967295 or job.index>packages.len: return false
-	if job.op>=8 and job.op<=12 and job.index==packages.len: return false
-	if (job.op==3 or job.op==13) and done.result>4294967295: return false
-	job.sequence+=1
-	job.op=cli_admission_after(edit job:,result: done.result,packages:)
-	return true
-
-pub fn cli_forma_design_error(file: Slice[u8]) -> bool:
-	facets no_gc, fuel
-	return file.len>=9 and file.eq_at(file.len-9,b"app.forma")
-
-// On an application compile preserve all diagnostics and their files.
-// In a temporary build return design diagnostics only. If that set is
-// empty the first unrelated error stopped the build before the design.
-pub fn cli_forma_refusals(app: bool,design: Slice[u8],edit selected: Slice[u32]) -> i64:
-	facets no_gc, fuel
-	var used: u32=0
-	for i in 0..<design.len:
-		if not app and design[i]==0: continue
-		if used==selected.len: return -1
-		selected[used]=i
-		used+=1
-	if used==0 and design.len!=0: return -2
-	return as_i64(used)
+@export_abi
+pub fn cli_forma_svgs(data: Slice[u8], spans: Slice[u32], edit ids: Slice[u32]) -> i64:
+	facets fuel
+	if spans.len%7!=0: return -2
+	let n=spans.len/7
+	var count: u32=0
+	for i in 0..<n:
+		let p=i*7
+		if spans[p+6]>1: return -2
+		for k in 0..<3:
+			let j=p+2*k
+			let start=spans[j]
+			let length=spans[j+1]
+			if start>data.len or length>data.len-start: return -2
+			if k==1 and base_validate(data.tail(start).take(length))!=as_u64(length): return -2
+		var lo: u32=0
+		var hi=count
+		while lo<hi:
+			let mid=lo+(hi-lo)/2
+			if cli_fs_svg_cmp(data:,spans:,a: ids[mid],b: i)<0: lo=mid+1
+			else: hi=mid
+		if lo<count and cli_fs_svg_cmp(data:,spans:,a: ids[lo],b: i)==0: continue
+		if count==ids.len: return -1
+		var j=count
+		while j>lo:
+			ids[j]=ids[j-1]
+			j-=1
+		ids[lo]=i
+		count+=1
+	return as_i64(count)

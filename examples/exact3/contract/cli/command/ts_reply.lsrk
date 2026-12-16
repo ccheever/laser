@@ -1,234 +1,48 @@
-from "debug_str.lsrk" import cli_debug_str
-from "number.lsrk" import base_display, base_digits
-from "exports.lsrk" import cli_manifest_decode, cli_manifest_member
-from "pull.lsrk" import base_pull
-from "ts.lsrk" import cli_ts_hex, cli_ts_header
-from "cursor.lsrk" import base_append
+from "json.lsrk" import base_unquote
 
-const CLI_TS_NONE: u32=4294967295
+// Recognize the externally tagged successful driver result. A non-Ok
+// result (-2) requires Serde's diagnostic path. -1 retries on larger loans.
+// Only the first three strings have consumers, but validate every element
+// before reporting its count. Embedded NUL is ordinary string content.
+fn cli_ts_space(raw: Slice[u8], pos: u32) -> u32:
+	var at=pos
+	while at<raw.len:
+		let c=raw[at]
+		if c!=32 and c!=9 and c!=10 and c!=13: break
+		at+=1
+	return at
 
-// The caller loans a decoded object and its seven-word node table.
-// Serde's Value::as_u64 ignores floats, negatives and malformed fields.
-// Read the numeric bits only for the selected node, including duplicates.
-fn cli_ts_position(s: Slice[u8], target: u32) -> u64:
+@export_abi
+pub fn cli_command_ts_reply(raw: Slice[u8], edit dst: Slice[u8], edit ends: Slice[u32]) -> i64:
 	facets no_gc, fuel
-	if target==CLI_TS_NONE: return 4294967296
-	var state: FixedArray[u32,135]=fixed_new()
-	var pos: u32=0
-	while true:
-		let tag=base_pull(s:,edit state: state.as_mut_slice())
-		if tag==0 or tag>=16: return 4294967296
-		if tag==2 or tag==4 or tag==5: continue
-		if pos==target:
-			if tag!=9 or state[6]!=0: return 4294967296
-			return as_u64(state[5])
-		pos+=7
-	return 4294967296
-
-fn cli_ts_member(nodes: Slice[u32], text: Slice[u8], obj: u32, key: Slice[u8]) -> u32:
-	facets no_gc, fuel
-	return cli_manifest_member(nodes:,buf: text,obj:,key:,flag: 0)
-
-fn cli_ts_copy(nodes: Slice[u32], text: Slice[u8], key: u32, fallback: Slice[u8], edit dst: Slice[u8],edit used: Slice[u32]) -> bool:
-	facets no_gc, fuel
-	if key==CLI_TS_NONE or nodes[key]!=6:
-		return base_append(s: fallback,edit dst:,edit state: used)
-	let lo=nodes[key+4]
-	return base_append(s: text.tail(lo).take(nodes[key+5]-lo),edit dst:,edit state: used)
-
-fn cli_ts_fault(message: Slice[u8],edit dst: Slice[u8],edit meta: Slice[u32]) -> i32:
-	facets no_gc, fuel
-	var used: FixedArray[u32,2]=fixed_new()
-	if not base_append(s: b"contract-ts-driver",edit dst: dst,edit state: used.as_mut_slice()): return -1
-	meta[0]=used[0]
-	if not base_append(s: message,edit dst: dst,edit state: used.as_mut_slice()): return -1
-	meta[1]=used[0]
-	meta[2]=used[0]
-	return 0
-
-fn cli_ts_refusal(s: Slice[u8],nodes: Slice[u32],text: Slice[u8],obj: u32,edit dst: Slice[u8],edit meta: Slice[u32]) -> i32:
-	facets no_gc, fuel
-	var used: FixedArray[u32,2]=fixed_new()
-	let code=cli_ts_member(nodes:,text:,obj:,key: b"code")
-	let message=cli_ts_member(nodes:,text:,obj:,key: b"message")
-	if not cli_ts_copy(nodes:,text:,key: code,fallback: b"contract-ts-driver",edit dst: dst,edit used: used.as_mut_slice()): return -1
-	meta[0]=used[0]
-	if not cli_ts_copy(nodes:,text:,key: message,fallback: b"invalid TypeScript driver refusal",edit dst: dst,edit used: used.as_mut_slice()): return -1
-	meta[1]=used[0]
-	let loc=cli_ts_member(nodes:,text:,obj:,key: b"location")
-	let file=cli_ts_member(nodes:,text:,obj: loc,key: b"file")
-	if file!=CLI_TS_NONE and nodes[file]==6:
-		let line=cli_ts_position(s:,target: cli_ts_member(nodes:,text:,obj: loc,key: b"line"))
-		let col=cli_ts_position(s:,target: cli_ts_member(nodes:,text:,obj: loc,key: b"col"))
-		if line<4294967296 and col<4294967296:
-			if not cli_ts_copy(nodes:,text:,key: file,fallback: b"",edit dst: dst,edit used: used.as_mut_slice()): return -1
-			meta[3]=1
-			meta[4]=as_u32(line)
-			meta[5]=as_u32(col)
-	meta[2]=used[0]
-	return 0
-
-
-// serde decodes Result before deserializing its payload. The syntax
-// checker supplies diagnostics for malformed JSON. These checks cover
-// the enum and element types that a generic JSON tree cannot reject.
-fn cli_ts_type(tag: u32,state: Slice[u32],decoded: Slice[u8],edit dst: Slice[u8],edit pos: Slice[u32]) -> bool:
-	facets no_gc, fuel
-	if tag==1: return base_append(s: b"sequence",edit dst:,edit state: pos)
-	if tag==3: return base_append(s: b"map",edit dst:,edit state: pos)
-	if tag==7: return base_append(s: b"null",edit dst:,edit state: pos)
-	if tag==8: return base_append(s: b"boolean `true`",edit dst:,edit state: pos)
-	if tag==12: return base_append(s: b"boolean `false`",edit dst:,edit state: pos)
-	if tag==6:
-		if not base_append(s: b"string ",edit dst:,edit state: pos): return false
-		let amount=cli_debug_str(s: decoded,edit dst: dst.tail_mut(pos[0]))
-		if amount==0: return false
-		pos[0]+=amount
-		return true
-	let bits=as_u64(state[5])|(as_u64(state[6])<<32)
-	var n: i64=0
-	if tag==11:
-		if not base_append(s: b"floating point `",edit dst:,edit state: pos): return false
-		n=base_display(bits:,single: false,json: true,edit dst: dst.tail_mut(pos[0]))
-	else:
-		if not base_append(s: b"integer `",edit dst:,edit state: pos): return false
-		n=base_digits(bits:,is_signed: tag==10,edit dst: dst.tail_mut(pos[0]))
-	if n<0: return false
-	pos[0]+=as_u32(n)
-	return base_append(s: b"`",edit dst:,edit state: pos)
-
-fn cli_ts_at(s: Slice[u8],limit: u32,edit dst: Slice[u8],edit pos: Slice[u32]) -> bool:
-	facets no_gc, fuel
-	var line: u64=1
-	var col: u64=0
-	for i in 0..<limit:
-		if s[i]==10:
-			line+=1
-			col=0
-		else:
-			col+=1
-	if not base_append(s: b" at line ",edit dst:,edit state: pos): return false
-	let a=base_digits(bits: line,is_signed: false,edit dst: dst.tail_mut(pos[0]))
-	if a<0: return false
-	pos[0]+=as_u32(a)
-	if not base_append(s: b" column ",edit dst:,edit state: pos): return false
-	let b=base_digits(bits: col,is_signed: false,edit dst: dst.tail_mut(pos[0]))
-	if b<0: return false
-	pos[0]+=as_u32(b)
-	return true
-
-fn cli_ts_invalid(s: Slice[u8],problem,tag,cursor: u32,state: Slice[u32],text: Slice[u8],edit dst: Slice[u8],edit meta: Slice[u32]) -> i32:
-	facets no_gc, fuel
-	var pos: FixedArray[u32,2]=fixed_new()
-	if not base_append(s: b"contract-ts-driver",edit dst:,edit state: pos.as_mut_slice()): return -1
-	meta[0]=pos[0]
-	if not base_append(s: b"invalid TypeScript driver result: ",edit dst:,edit state: pos.as_mut_slice()): return -1
-	if problem==1:
-		if not base_append(s: b"expected value",edit dst:,edit state: pos.as_mut_slice()): return -1
-	else if problem==2:
-		if not base_append(s: b"unknown variant `",edit dst:,edit state: pos.as_mut_slice()): return -1
-		if not base_append(s: text,edit dst:,edit state: pos.as_mut_slice()): return -1
-		if not base_append(s: b"`, expected `Ok` or `Err`",edit dst:,edit state: pos.as_mut_slice()): return -1
-	else if problem==3:
-		if not base_append(s: b"invalid type: unit variant, expected newtype variant",edit dst:,edit state: pos.as_mut_slice()): return -1
-	else:
-		if not base_append(s: b"invalid type: ",edit dst:,edit state: pos.as_mut_slice()): return -1
-		if not cli_ts_type(tag:,state:,decoded: text,edit dst:,edit pos: pos.as_mut_slice()): return -1
-		if problem==4:
-			if not base_append(s: b", expected a sequence",edit dst:,edit state: pos.as_mut_slice()): return -1
-		else:
-			if not base_append(s: b", expected a string",edit dst:,edit state: pos.as_mut_slice()): return -1
-	if problem!=3:
-		if not cli_ts_at(s:,limit: cursor,edit dst:,edit pos: pos.as_mut_slice()): return -1
-	meta[1]=pos[0]
-	meta[2]=pos[0]
-	return 0
-
-fn cli_ts_shape(s: Slice[u8],nodes: Slice[u32],text: Slice[u8],edit dst: Slice[u8],edit meta: Slice[u32]) -> i32:
-	facets no_gc, fuel
-	var state: FixedArray[u32,135]=fixed_new()
-	let root=base_pull(s:,edit state: state.as_mut_slice())
-	var key: u32=0
-	if root==3:
-		let field=base_pull(s:,edit state: state.as_mut_slice())
-		if field!=5: return cli_ts_invalid(s:,problem: 1,tag: field,cursor: state[0],state: state.as_slice(),text: b"",edit dst:,edit meta:)
-		key=7
-	else if root!=6:
-		return cli_ts_invalid(s:,problem: 1,tag: root,cursor: state[3]+1,state: state.as_slice(),text: b"",edit dst:,edit meta:)
-	var lo=nodes[4]
-	var hi=nodes[5]
-	if key!=0:
-		lo=nodes[9]
-		hi=nodes[10]
-	let name=text.tail(lo).take(hi-lo)
-	let ok=name.len==2 and name.eq_at(0,b"Ok")
-	if not ok and (name.len!=3 or not name.eq_at(0,b"Err")):
-		return cli_ts_invalid(s:,problem: 2,tag: root,cursor: state[0],state: state.as_slice(),text: name,edit dst:,edit meta:)
-	if key==0: return cli_ts_invalid(s:,problem: 3,tag: root,cursor: 0,state: state.as_slice(),text: b"",edit dst:,edit meta:)
-	var tag=base_pull(s:,edit state: state.as_mut_slice())
-	var problem: u32=0
-	if ok:
-		if tag!=1:
-			problem=4
-		else:
-			tag=base_pull(s:,edit state: state.as_mut_slice())
-			while tag==6:
-				tag=base_pull(s:,edit state: state.as_mut_slice())
-			if tag!=2: problem=5
-	if problem!=0:
-		var cursor=state[0]
-		if tag==1 or tag==3: cursor=state[3]
-		return cli_ts_invalid(s:,problem:,tag:,cursor:,state: state.as_slice(),text: text.tail(nodes[11]).take(nodes[12]-nodes[11]),edit dst:,edit meta:)
-	if nodes[13]!=nodes[6]:
-		while state[1]>1:
-			let more=base_pull(s:,edit state: state.as_mut_slice())
-			if more==0 or more>=16: return -1
-		var cursor=state[0]
-		while cursor<s.len and s[cursor]!=44: cursor+=1
-		return cli_ts_invalid(s:,problem: 1,tag:,cursor:,state: state.as_slice(),text: b"",edit dst:,edit meta:)
-	return 1
-
-// 1 success, 0 diagnostic, -1 loan too small. On success meta[0..3]
-// holds the exclusive ends of the bundle, manifest and optional IBC.
-// On refusal they delimit code, message and optional file. meta[3..6]
-// stores the file flag, line and column. The caller retains the module.
-pub fn cli_ts_reply(s: Slice[u8],edit nodes: Slice[u32],edit text: Slice[u8],edit dst: Slice[u8],edit meta: Slice[u32]) -> i32:
-	facets no_gc, fuel
-	if meta.len<6: return -1
-	for j in 0..<6:
-		meta[j]=0
-	var err: FixedArray[u8,256]=fixed_new()
-	let n=cli_manifest_decode(s:,edit nodes:,edit buf: text,edit dst: err.as_mut_slice())
-	if n<=-10:
-		var used: FixedArray[u32,2]=fixed_new()
-		if not base_append(s: b"contract-ts-driver",edit dst: dst,edit state: used.as_mut_slice()): return -1
-		meta[0]=used[0]
-		if not base_append(s: b"invalid TypeScript driver result: ",edit dst: dst,edit state: used.as_mut_slice()): return -1
-		if not base_append(s: err.as_slice().take(as_u32(-10-n)),edit dst: dst,edit state: used.as_mut_slice()): return -1
-		meta[1]=used[0]
-		meta[2]=used[0]
-		return 0
-	if n<7: return -1
-	let shape=cli_ts_shape(s:,nodes:,text:,edit dst:,edit meta:)
-	if shape!=1: return shape
-	if nodes[7]!=1 or nodes[10]-nodes[9]!=2:
-		return cli_ts_refusal(s:,nodes:,text:,obj: 7,edit dst:,edit meta:)
-	let count=(as_u32(n)-14)/7
-	if count<2:
-		return cli_ts_fault(message: b"invalid TypeScript driver result: expected bundle and manifest",edit dst:,edit meta:)
-	if count>3:
-		return cli_ts_fault(message: b"invalid TypeScript driver result: unexpected extra payload",edit dst:,edit meta:)
-	var written: FixedArray[u32,2]=fixed_new()
-	for j in 0..<2:
-		if not cli_ts_copy(nodes:,text:,key: 14+7*j,fallback: b"",edit dst: dst,edit used: written.as_mut_slice()): return -1
-		meta[j]=written[0]
-	meta[2]=written[0]
-	if count==3:
-		let hex=text.tail(nodes[32]).take(nodes[33]-nodes[32])
-		var len=cli_ts_hex(text: hex,edit dst: dst.tail_mut(written[0]),edit err: err.as_mut_slice())
-		if len>=0:
-			len=cli_ts_header(data: dst.tail(written[0]).take(as_u32(len)),edit err: err.as_mut_slice())
-		if len== -1: return -1
-		if len<0: return cli_ts_fault(message: err.as_slice().take(as_u32(-2-len)),edit dst:,edit meta:)
-		meta[2]+=as_u32(len)
-	return 1
+	if ends.len<3: return -1
+	var next: FixedArray[u32,1]=fixed_new()
+	var i=cli_ts_space(raw:, pos: 0)
+	if i==raw.len or raw[i]!=123: return -2
+	i=cli_ts_space(raw:, pos: i+1)
+	let key=base_unquote(s: raw, start: i, edit next: next.as_mut_slice(), edit dst:)
+	if key==-1: return -1
+	if key!=2 or not dst.eq_at(0,b"Ok"): return -2
+	i=cli_ts_space(raw:, pos: next[0])
+	if i==raw.len or raw[i]!=58: return -2
+	i=cli_ts_space(raw:, pos: i+1)
+	if i==raw.len or raw[i]!=91: return -2
+	i=cli_ts_space(raw:, pos: i+1)
+	var count: u32=0
+	var written: u32=0
+	if i<raw.len and raw[i]!=93:
+		while i<raw.len:
+			let n=base_unquote(s: raw, start: i, edit next: next.as_mut_slice(), edit dst: dst.tail_mut(written))
+			if n<0: return n
+			written+=as_u32(n)
+			if count<3: ends[count]=written
+			count+=1
+			i=cli_ts_space(raw:, pos: next[0])
+			if i==raw.len or raw[i]!=44: break
+			i=cli_ts_space(raw:, pos: i+1)
+			if i==raw.len: return -2
+	if i==raw.len or raw[i]!=93: return -2
+	i=cli_ts_space(raw:, pos: i+1)
+	if i==raw.len or raw[i]!=125: return -2
+	if cli_ts_space(raw:, pos: i+1)!=raw.len: return -2
+	return as_i64(count)

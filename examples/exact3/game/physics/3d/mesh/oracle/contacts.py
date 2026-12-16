@@ -28,6 +28,7 @@ def checks():
     return source+"\n"+Path("terrain/oracle/replay.lsrk").read_text()+"\n"+Path("mesh/oracle/exchange/storage.lsrk").read_text()
 
 def parity():
+    from transport import joined
     wasm_linker()
     probe=checks()
     code=joined(probe)+"\n"+probe

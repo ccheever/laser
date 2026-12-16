@@ -1,0 +1,10 @@
+record CliProbeRow:
+  name: u32
+
+fn cli_probe_count(rows: Slice[CliProbeRow]) -> u32:
+  return rows.len
+
+pub fn cli_probe_arena(name: u32) -> u32:
+  var rows: Arena[CliProbeRow]=arena_new(0)
+  if not rows.push(CliProbeRow(name: name)): return 0
+  return cli_probe_count(rows.as_slice())

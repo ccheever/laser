@@ -9,10 +9,11 @@ import sys
 
 root = Path('holds')
 here = root/'oracle'
-rust = Path(os.environ['RUST_TREE']).resolve()
 target = Path(os.environ['CARGO_TARGET_DIR']).resolve()
 mode = next(iter(sys.argv[1:]), '')
-folders = {'bench':'holds-benchmark', 'delivery':'holds-delivery', 'join':'holds-join'}
+if mode not in ('audit','join'):
+    rust = Path(os.environ['RUST_TREE']).resolve()
+folders = {'lending':'holds-lending','audit':'holds-audit','bench':'holds-benchmark', 'delivery':'holds-delivery', 'join':'holds-join'}
 work = target.parent/folders.get(mode, 'holds-check')
 work.mkdir(parents=True, exist_ok=True)
 os.environ.setdefault('LANE_ROOT', str(work))
@@ -134,6 +135,8 @@ def generated():
 
 
 def check():
+    report['removed_calls_rejected']=overlay['preflight'](rust,work)
+    print('Removed calls refused',len(report['removed_calls_rejected']),flush=True)
     driver.phase='oracle'
     report['rustc']=run('rustc','--version').strip()
     report['base_snapshots']=verify_snapshots()
@@ -151,12 +154,19 @@ def check():
     report['owner']=check_owner('holds',work,run,verify,digest)
     runpy.run_path(str(here/'slot_check.py'))['check'](work,run)
     report['owner']['slot_projection']='passed'
+    report['boundaries']=runpy.run_path(str(here/'review/boundaries.py'))['check'](work,driver)
+    print('Lending and release',report['boundaries'],flush=True)
     print('Owner',report['owner'],flush=True)
     driver.phase='rung3'
     report['rung3']=overlay['compare'](rust,work,target,run)
     rows=list(csv.DictReader((root/'coverage.csv').open()))
     group=next(r for r in csv.DictReader(Path('GROUPS.tsv').open(),delimiter='\t') if r['group']=='holds')
-    assert sorted(r['rust_path'] for r in rows)==sorted(group['paths'].split(','))
+    assigned=group['paths'].split(',')
+    assert sorted(r['rust_path'] for r in rows)==sorted(assigned)
+    for ledger in Path('.').rglob('coverage.csv'):
+        if ledger!=root/'coverage.csv':
+            with ledger.open() as table:
+                assert not set(assigned).intersection(r['rust_path'] for r in csv.DictReader(table)),ledger
     for row in rows:
         assert int(row['rust_lines'])==len((rust/row['rust_path']).read_bytes().split(b'\n'))
         assert all(Path(name).is_file() for name in row['k_paths'].split())
@@ -168,6 +178,9 @@ def check():
 
 
 if __name__=='__main__':
+    if mode=='lending':
+        runpy.run_path(str(here/'review/reference.py'))['compare'](rust,work,driver)
+        sys.exit(0)
     if mode=='join':
         runpy.run_path(str(here/'join.py'))['check'](driver,work)
         sys.exit(0)

@@ -13,11 +13,9 @@ fn panic_text(e: Box<dyn std::any::Any + Send>) -> String {
         .map(|s| s.to_string())
         .or_else(|| e.downcast_ref::<String>().cloned())
         .unwrap_or_default();
-    if text.starts_with("attempt to ") && text.ends_with(" with overflow") {
-        format!("panic {text}")
-    } else {
-        "panic".into()
-    }
+    // The whole message: the adapter performs Rust's own overflowing
+    // operation or index, so the text is Rust's.
+    format!("panic {text}")
 }
 
 macro_rules! observed {
@@ -92,6 +90,10 @@ fn frozen(n: i32, w: i128) -> Track {
 // each collect vary. Every call is caught; the public state and queries are
 // printed after the last one, also when it panicked.
 fn audit_axis(id: &str, count: usize, coverage: &[(i64, i64)], items: usize, span: Range<usize>) {
+    audit_axis_basis(id, count, coverage, items, span, Some(168));
+}
+
+fn audit_axis_basis(id: &str, count: usize, coverage: &[(i64, i64)], items: usize, span: Range<usize>, basis: Option<i32>) {
     let raw = LayoutUnit::from_raw;
     let mut tree = SimpleTree::default();
     let node = tree.insert(
@@ -125,7 +127,7 @@ fn audit_axis(id: &str, count: usize, coverage: &[(i64, i64)], items: usize, spa
     let lent = Some(&map);
     let repeat = RepeatPlan::default();
     let end = count as i64;
-    let mut s = AxisSizing::new(0..end, raw(7), Some(raw(168)), [raw(0), LayoutUnit::MAX], false, ContentAlign::Evenly);
+    let mut s = AxisSizing::new(0..end, raw(7), basis.map(raw), [raw(0), LayoutUnit::MAX], false, ContentAlign::Evenly);
     s.fit_range = Some(0..end);
     let mut c = Contribution::default();
     c.minimum = raw(11);
@@ -383,10 +385,17 @@ pub fn run() {
         audit_axis(&format!("F4 {a} {b}"), 2, &[(0, a), (1, b)], 0, 0..1);
     }
     // F5: empty contribution spans, including one at the end line, and item
-    // counts beyond u32. A reversed span is a named limit: K refuses it where
-    // Rust panics some calls later.
+    // counts beyond u32.
     for span in [0..0, 1..1, 2..2, 0..2] {
         audit_axis(&format!("F5 {span:?}"), 2, &[(0, 1), (2, -1)], 1, span);
+    }
+    // Reversed spans, which Rust files with length 0. Across flexible tracks
+    // its spread subtracts in usize and scans past the end; an indefinite
+    // axis also searches the reversed range until it indexes past the
+    // tracks. Spans past the prefix rows panic on the index.
+    for span in [1..0, 2..1, 2..0, 3..1, 0..3, 4..0] {
+        audit_axis(&format!("reversed {span:?}"), 3, &[(0, 1)], 1, span.clone());
+        audit_axis_basis(&format!("reversed indefinite {span:?}"), 3, &[(0, 1)], 1, span, None);
     }
     for items in [(1 << 32) - 1, 1 << 32, (1 << 32) + 1, usize::MAX] {
         audit_axis(&format!("F5 items {items}"), 0, &[], items, 0..0);

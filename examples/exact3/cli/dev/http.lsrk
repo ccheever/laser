@@ -1,0 +1,170 @@
+// Parsing never owns a socket. Operation 1 asks for the remaining
+// time, 2 for the current buffered chunk. st[7] reports how many
+// bytes to consume, even on line overflow. A partial line persists
+// across interrupts, but the request deadline never restarts.
+fn xdh_fold(a,b: Slice[u8]) -> bool:
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		var c=a[i]
+		if c>=65 and c<=90: c+=32
+		if c!=b[i]: return false
+	return true
+
+fn xdh_authority(s: Slice[u8],port: u32) -> bool:
+	facets fuel
+	var i: u32=0
+	if s.len>=9 and (xdh_fold(a: s.take(9),b: b"localhost") or s.eq_at(0,b"127.0.0.1")): i=9
+	else if s.len>=5 and s.eq_at(0,b"[::1]"): i=5
+	else: return false
+	if i==s.len: return port==80
+	if s[i]!=58: return false
+	var digits: FixedArray[u8,10]=fixed_new()
+	var p: u32=0
+	if not xds_unsigned(edit d: digits.as_mut_slice(),edit p:,x: as_u64(port)): return false
+	return xdw_eq(a: s.tail(i+1),b: digits.as_slice().take(p))
+
+fn xdh_name(c: u8) -> bool:
+	if (c>=65 and c<=90) or (c>=97 and c<=122) or (c>=48 and c<=57): return true
+	let extra=b"!#$%&'*+-.^_\x60|~"
+	for i in 0..<extra.len:
+		if extra[i]==c: return true
+	return false
+
+fn xdh_find(s: Slice[u8],a: u32,c: u8) -> u32:
+	for i in a..<s.len:
+		if s[i]==c: return i
+	return s.len
+
+fn xdh_request(s: Slice[u8],edit st: Slice[u32],edit req: Slice[u8]) -> u32:
+	if not xds_location(loc: s): return 11
+	let m=xdh_find(s:,a: 0,c: 32)
+	if m==0: return 12
+	if m==s.len: return 13
+	let t=xdh_find(s:,a: m+1,c: 32)
+	if t==m+1: return 13
+	if t==s.len: return 14
+	let v=xdh_find(s:,a: t+1,c: 32)
+	let version=s.tail(t+1).take(v-t-1)
+	if not xdw_eq(a: version,b: b"HTTP/1.0") and not xdw_eq(a: version,b: b"HTTP/1.1"): return 14
+	if v!=s.len: return 15
+	for i in 0..<t:
+		req[i]=s[i]
+	st[4]=m
+	st[5]=t
+	return 1
+
+fn xdh_header(s: Slice[u8],port: u32,edit st: Slice[u32]) -> u32:
+	facets fuel
+	let flags=st[6]
+	if s.len==0:
+		if (flags&1)==0: return 23
+		if (flags&8)==0: return 24
+		if (flags&2)!=0 and (flags&16)==0: return 25
+		if (flags&4)!=0 and (flags&32)==0: return 26
+		return 3
+	if st[3]>=64: return 16
+	st[3]+=1
+	let k=xdh_find(s:,a: 0,c: 58)
+	if k==s.len: return 17
+	if k==0: return 18
+	for i in 0..<k:
+		if not xdh_name(c: s[i]): return 18
+	var start=k+1
+	var end=start
+	for i in k+1..<s.len:
+		let c=s[i]
+		if (c<32 and c!=9) or c==127: return 19
+		if c!=32 and c!=9: end=i+1
+		else if i==start:
+			start+=1
+			end=start
+	let key=s.take(k)
+	let value=s.tail(start).take(end-start)
+	if xdh_fold(a: key,b: b"host"):
+		if (flags&1)!=0: return 20
+		st[6]=flags|1
+		if xdh_authority(s: value,port:): st[6]=st[6]|8
+	else if xdh_fold(a: key,b: b"origin"):
+		if (flags&2)!=0: return 21
+		st[6]=flags|2
+		if value.len>=7 and xdh_fold(a: value.take(7),b: b"http://") and xdh_authority(s: value.tail(7),port:): st[6]=st[6]|16
+	else if xdh_fold(a: key,b: b"sec-fetch-site"):
+		if (flags&4)!=0: return 22
+		st[6]=flags|4
+		if xdh_fold(a: value,b: b"same-origin") or xdh_fold(a: value,b: b"none"): st[6]=st[6]|32
+	return 1
+
+fn xdh_chunk(kind,port: u32,s: Slice[u8],edit line: Slice[u8],edit req: Slice[u8],edit st: Slice[u32]) -> u32:
+	facets fuel
+	if kind==1: return 1
+	if kind==2: return 4
+	if kind!=0: return 6
+	if s.len==0: return 5
+	var limit: u32=32768-st[2]
+	if limit>8192: limit=8192
+	if st[1]>limit: return 0
+	let lf=xdh_find(s:,a: 0,c: 10)
+	var take=lf
+	if lf<s.len: take+=1
+	else if take>limit+1-st[1]: take=limit+1-st[1]
+	st[7]=take
+	if take>limit-st[1]: return 7
+	for i in 0..<take:
+		line[st[1]+i]=s[i]
+	st[1]+=take
+	if lf==s.len: return 1
+	let n=st[1]
+	st[1]=0
+	st[2]+=n
+	if base_validate(s: line.take(n))!=as_u64(n): return 8
+	var end=n-1
+	if end!=0 and line[end-1]==13: end-=1
+	if xdh_find(s: line.take(end),a: 0,c: 13)!=end: return 10
+	if st[4]==0: return xdh_request(s: line.take(end),edit st:,edit req:)
+	return xdh_header(s: line.take(end),port:,edit st:)
+
+@export_abi
+pub fn xcli_http_next(op,kind,port: u32,s: Slice[u8],edit line: Slice[u8],edit req: Slice[u8],edit st: Slice[u32]) -> u32:
+	facets fuel
+	if line.len<8192 or req.len<8192 or st.len<8 or op>2 or st[0]!=op or st[2]>32768: return 0
+	st[7]=0
+	var next: u32=1
+	if op==1:
+		next=2
+		if kind!=0: next=4
+	else if op==2: next=xdh_chunk(kind:,port:,s:,edit line:,edit req:,edit st:)
+	st[0]=next
+	return next
+
+@export_abi
+pub fn xcli_http_issue(tag: u32,edit d: Slice[u8]) -> u64:
+	var p: u32=0
+	var ok=false
+	var code: u64=400
+	if tag==4: code=408
+	if tag==7 or tag==16: code=431
+	if tag==21 or tag==22 or tag>=24: code=403
+	if tag==4: ok=xd_put(edit d:,edit p:,s: b"request timed out")
+	if tag==5: ok=xd_put(edit d:,edit p:,s: b"truncated HTTP header")
+	if tag==6: ok=xd_put(edit d:,edit p:,s: b"read error")
+	if tag==7: ok=xd_put(edit d:,edit p:,s: b"request header too large")
+	if tag==8: ok=xd_put(edit d:,edit p:,s: b"request header must be UTF-8")
+	if tag==10: ok=xd_put(edit d:,edit p:,s: b"bare CR in HTTP header line")
+	if tag==11: ok=xd_put(edit d:,edit p:,s: b"control character in request line")
+	if tag==12: ok=xd_put(edit d:,edit p:,s: b"missing HTTP method")
+	if tag==13: ok=xd_put(edit d:,edit p:,s: b"missing HTTP request target")
+	if tag==14: ok=xd_put(edit d:,edit p:,s: b"unsupported HTTP version")
+	if tag==15: ok=xd_put(edit d:,edit p:,s: b"malformed HTTP request line")
+	if tag==16: ok=xd_put(edit d:,edit p:,s: b"too many headers")
+	if tag==17: ok=xd_put(edit d:,edit p:,s: b"malformed header")
+	if tag==18: ok=xd_put(edit d:,edit p:,s: b"malformed header name")
+	if tag==19: ok=xd_put(edit d:,edit p:,s: b"control character in header value")
+	if tag==20: ok=xd_put(edit d:,edit p:,s: b"duplicate Host header")
+	if tag==21: ok=xd_put(edit d:,edit p:,s: b"duplicate Origin header")
+	if tag==22: ok=xd_put(edit d:,edit p:,s: b"duplicate Sec-Fetch-Site header")
+	if tag==23: ok=xd_put(edit d:,edit p:,s: b"missing Host header")
+	if tag==24: ok=xd_put(edit d:,edit p:,s: b"Host must name this loopback dev server")
+	if tag==25: ok=xd_put(edit d:,edit p:,s: b"Origin must match this loopback dev server")
+	if tag==26: ok=xd_put(edit d:,edit p:,s: b"cross-site dev server request refused")
+	if not ok: return 0
+	return (code<<32)|as_u64(p)

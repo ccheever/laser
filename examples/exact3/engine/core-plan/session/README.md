@@ -1306,3 +1306,382 @@ still receive unsupported operations, exhausted scratch space
 and calls that must preserve shared child identities. The call
 generator checks values, failure, program counters and store
 counts with seed 0xda7a55c01507.
+
+## Mounted bodies
+
+Operations 177 through 180 store two immutable tables in the
+traversal arena. Kind zero holds unsettled derives in increasing
+id order. Kind one holds every action in plan order. Complete
+the first table before starting the second. The first message
+word is always the kind. Supply ten message words.
+
+* Op 177 takes a row count in word one and reserves the directory.
+* Op 178 takes the id and instruction count in words one and two.
+  It reserves room for the entire body before installing the row.
+* Op 179 takes the next instruction offset within this table in
+  word one. Args carry consecutive pc and operand pairs. An empty
+  body needs no page. The last received pair seals a complete table.
+* Op 180 takes the id and instruction offset within that body.
+  A zero first result means absent. Otherwise subtract one for
+  the instruction count. Word one gives the first callback ordinal
+  in this page, followed by up to four full pc and operand pairs.
+
+Unfinished rows and partial tables are unreadable. The mount
+passes each linked lowerer result once and retains a flat list of
+typed function pointers. The evaluator borrows a reconstruction
+of the selected action. The scope returns its own reference-counted
+projection of an unsettled body so a nested call can outlive
+another lookup. Dropping the owner releases the tables.
+
+## Custom evaluator dispatch
+
+`cp_session_action_mode` consumes the decision from the marker
+lookup. Mode 7 stays marked. With no markers, bit zero reports
+a custom lowerer and bit one a custom evaluator. Either bit
+requests mode 5, which lends the installed body to the evaluator.
+With neither bit set, mode 6 can try the bounded interpreters.
+The adapter identifies the two standard function addresses.
+Trace 181 covers all four products with a real scalar action.
+
+## Resize transactions
+
+A geometry uses the high bit for presence, bits 32 and 33 for
+dual-screen and hinge presence and the low word for width. The
+next word packs hinge x below hinge width. Pass old and offered
+pairs to `cp_session_resize_geometry`. A full sample takes the
+offered geometry unchanged. A point update revalidates the old
+hinge against the new width with the route provider. The caller
+saves the old pair only for a staged replacement.
+
+`cp_session_resize_edit` requests each provider call by position.
+Stop at the first refusal. The direct path of `cp_session_resize_path`
+can require saved pane styles. The sampled path uses the settlement
+writer and its style transaction. After the call, bits 4, 8 and
+16 request restoring the geometry, saved styles and old viewport
+respectively. The turn, style application and root font providers
+still carry their original typed values.
+
+## Host data changes
+
+`cp_session_host_change` sequences the data book and live clock.
+Kind zero is a terminal surface, one a complete host facts image,
+two a window page, three a list of source names and four a read
+of the current facts. Keep the data, book and live flags stable.
+Enter with request zero and a false reply. The result names the
+next request.
+
+* 1 and 2 exchange a surface or facts image. Reply true for a
+  previous image. Request 3 exchanges a page, including an
+  absent previous value. Request 4 exchanges the clock context.
+  Acknowledge both exchanges. Request 5 returns the result of a
+  presentation-only clock update directly.
+* 6 and 7 select window and source rows. Reply true for nonempty
+  selections. Requests 8 through 10 settle the surface rows, host
+  fact rows or selected rows respectively. Reply with acceptance.
+* 11 through 14 restore the surface, facts, page or clock. Return
+  true after each restoration. Requests 15 and 16 finish unchanged
+  and changed. Request 17 propagates the saved settlement error.
+  Request 18 lends the current host image. Zero rejects the request.
+
+Trace 183 uses the five original methods and providers that can
+refuse settlement. The public probes also call the real data book.
+
+## Modal bounds
+
+Op 184 tests the saved modal map across a style turn. The style
+provider lends ascending group IDs and packed positive point units
+with room for one more pair. K checks the loan, compares the rounded
+pair and stages an insertion, replacement or removal using the shared
+pane table. Absent routers, group zero, invalid dimensions, no mounted
+state and unchanged pairs preserve their original precedence.
+The provider applies the trial image and may also discard stale groups
+or change saved styles. K consumes the acknowledgment once and directs
+restoration of the complete style snapshot on failure. The persistent
+map and the style callbacks still belong to the styles provider.
+
+## Live-time publication
+
+Op 185 compares both clock entry points in turns.rs. K skips missing
+or unchanged live contexts, selects the caller or current context
+and supplies the exact clock bits for the presentation turn.
+The core stages a private Names copy and the clock provider produces
+its replacement snapshot. K consumes the reply even on refusal.
+Success publishes both images even when the provider changed no text.
+A tick always returns the empty slot list. A caller changing the
+context sees the provider's text change flag. The adapter retains
+typed references to Names, TimeContext and the core turn.
+
+## Router admission at settlement
+
+Op 186 exercises the decision between folding writes and staging
+the root font. K validates only a proposed router value. An absent
+link or route table refuses a proposal. Given an admitted value,
+K requests the old and new decodes only for an action reporting
+a reset. A missing decode keeps the admission and suppresses the
+reset. Request 4 uses the mounted owner's visit check, op 44,
+across every retained tab. Guard redirects reuse the admission
+check with reset detection off. The link callback, router values
+and decode results are still typed loans.
+
+## Focused turn checks
+
+Run `./check.sh turns` from this directory. The command writes
+`turns-evidence.json` with the compiler and Exact3 pins, the hashes
+of the joined implementation and committed vector file, native and
+wasm32 controls and one native run per selected mutation. It extracts
+each independent entry point with its dependencies and the same binary
+traces, decoder and comparison used in the full replay. The full
+`./check.sh replay` also harvests Rust inputs and tests owner state.
+The default command continues to test every seed in the full join.
+
+## Mutation effects before the write fold
+
+Op 187 compares the prefix from the book request through type
+checking. K requests effects only with DATA and a mounted book.
+It appends the optional value after ordinary writes, then assigns
+Refresh to every supplied resource. The shared demand merge uses
+full-width resource IDs and collapses duplicates before handing
+the map back. A type fault retains the exact position and cause.
+Only the successful terminal state permits the subsequent fold.
+The book still owns the prepared mutations. The bridge lends the
+typed values and projects the merged demands back to Rust.
+
+## Deterministic action math
+
+The value evaluator routes min, max, sin, cos and range to the
+vendored core-eval ce_math. Its angle reduction and sine and cosine
+kernels come from base snapshot 007. The range path charges the
+evaluator and returns a fresh list. If the result cannot fit in
+the bounded heap, the typed evaluator handles the original action.
+Invalid counts leave no staged store. Op 112 includes public stored
+bytes as well as loan order and write sites. The independent
+generator compares the lowered evaluator with the native K ABI
+on signed zero, finite random bits and arguments near quadrants.
+
+## Action formatting
+
+Op 112 now compares number and Boolean toString, toFixed and
+formatDecimal. K uses the core-eval digit validator and decimal
+writer. Integer minor units permit 0 through 20 places and fixed
+numbers permit 0 through 100. Invalid precision requests preserve
+the typed evaluator's trap path. A string conversion of existing
+text keeps the input's identity. The private test checks the
+source reference, length and embedded NUL.
+
+## Borrowed plan value inputs
+
+cp_session_pack_value encodes one borrowed node. Start with a
+zeroed 35-word cursor and keep its destination across calls.
+The first three words hold the byte count, depth and next child
+index. Each of the next 31 holds a count and cursor for one
+parent. Return 1 requests its next child. Return 0 completes
+exactly one tree. Return 6 with a nonzero last word gives the
+minimum capacity for retrying this node. With a zero last word
+the walk cannot proceed at this depth. Return 8 rejects malformed
+input. A rejected or unfinished tree cannot be published.
+
+The tags are 0 number bits, 1 Boolean, 2 UTF-8 bytes, 3 unit,
+4 absent, 5 present, 6 list and 7 record. Pass byte length for
+text, child count for lists and records, and zero for tags 3–5.
+The caller lends child references and preserves the original
+source of each top-level loan. The K evaluator tracks up to 256
+requests, including widths and names. The command queue can
+borrow a slice as a list without allocating a temporary Value.
+The typed direct and command paths allow 65,536 bytes per tree
+and fall back to a borrowed view for larger inputs.
+
+## Host revision loans
+
+The nine HostPublication words use the upstream engine/core
+scene layout. cp_session_take_request returns 1 for a numbered
+revision and lends the recovery marker and epoch to freeze_reader.
+Use cp_session_taken with its result. On refusal the previous
+flight, recovery, dirty and route flags all survive.
+
+cp_session_settle_receipt returns 0 for an already acknowledged
+nonzero revision, 34 for a stale base, 1 for an acknowledgement
+and 2 for a whole republication. Only the latter two issue a
+reader operation. Pass the original revision, request, provider
+status and recovery epoch to cp_session_receipt_reply. A failed
+operation keeps the previous flight. The separate core ABI in
+oracle/host_provider.py compiles these same functions with the
+upstream owner for the disposable Exact3 overlay. It keeps the
+provider's accessor methods and the Rust core's reader loans.
+
+## Candidate writes
+
+cp_session_clock_changed selects clock readers by numeric time.
+After the fold, start with three zero words. cp_session_stage_request
+takes an id and the slot owner's presence. Its result chooses
+Candidate::stage (1) or Context::stage (2). The provider lends
+one value. cp_session_stage_reply advances the accepted count
+only on success. A refusal seals the cursor at the first failed
+write and returns 3. Repeated ids, out-of-order writes, a mismatched
+reply or another call after refusal return 8.
+
+## Precommit command order
+
+Start cp_session_precommit with a zeroed three-word cursor and
+failed set to false. Return 1 requests root font staging. Supply
+the remaining command count, which can shrink, on its reply.
+Return 2 validates the URL on the command at cursor word one.
+Return 3 completes, 4 propagates a font fault and 5 reports router
+refusal. The routing pass observes the command list after font
+edits. The later guard verdict can still drop an accepted window.
+
+## Route guard reads
+
+cp_session_guard_view uses two cursor words. Pass 2^32 for
+an absent router or hold index. Request 1 reads the candidate
+slot and 2 reads the committed slot named by word one. Supply
+reply 1 for a miss, 2 for a present value other than true or 3
+for Boolean true. Keep the requested router loan until the
+guard provider returns. Result 3 skips guard evaluation, 4
+evaluates without a previous hold and 5 evaluates with a hold.
+
+## Design replacement
+
+cp_session_design_site accepts three one-based node ids. A repeated
+occurrence wins over a fixed node, then a declaration. Only a
+declaration discards the synthetic list viewport. Bit 33 asks the
+host to keep the occurrence context. Zero means no site and all
+bits set reports an invalid id.
+
+cp_session_design_table selects the table visible during a turn.
+Next values 0, 1 and 2 mean keep, remove and replace. A removal
+still uses the old table while staging. cp_session_design_step
+requests one style operand (1), one dynamic field (2), completion
+(3) or refusal (4). After the core verdict cp_session_design_publish
+returns a bit mask for the plan (1), table (2) and theme (4).
+Zero leaves every handle in place.
+
+## Terminal reload at mount
+
+cp_session_carry_slot takes two zeroed cursor words for the pending
+request and the previous slot index. Hold both plans, the initializer
+and any reload seed across the exchange. Request 1 checks eligibility
+with the data group's cp_session_data_snapshot. Return the Boolean
+in reply. Request 2 records an absent initializer and finishes.
+Request 3 records the initializer and obtains the new slot name.
+For request 4 lend the old name at the cursor index. The first
+matching name ends the search. Requests 5 and 6 take the structural
+compatibility and conformance replies, in order. Result 7 installs
+the old value and reports a carry, 8 reports a reset and 9 keeps
+the initializer without reporting. An invalid cursor returns 10.
+
+## Boot execution
+
+Pass the ordered vertices and cut from cp_session_boot_order to
+cp_session_boot_step. Without guards pass the original vertices
+and u64::MAX. Start with four zero cursor words and reply zero.
+The cursor stores the request, next position, current derive or
+resource id, and whether the guard was issued. Return 1 requests
+guard enforcement, 2 a derive and 3 a resource question. Returns
+4 and 6 request a kept and a carried lookup. Returns 5 and 7
+install the result, with 7 also recording the carry. Reply 1 on
+success or a miss, 2 for Ask or a match and 3 on failure. Return
+8 indicates misuse, 9 completes and 10 propagates the saved fault.
+
+## Terminal source batches
+
+cp_session_refresh_batch takes one UTF-8 pool with caller filters
+first and resource names next. Give one exclusive end offset per
+name. K validates the offsets before writing, leaves the filter
+prefix intact and packs selected resource ids into the suffix.
+It returns the id count or u64::MAX for invalid input.
+
+## Persistent modal bounds
+
+CpSession stores sorted group and bounds pairs after the action
+bodies and before the guard sets. A trial follows the committed
+range. The saved property operands stay with the style provider.
+
+* Op 198 looks up the group in word zero. It returns the number of
+  groups and packed width and height, or zero for a missing group.
+* Op 199 takes group, router presence, bounds presence and the two
+  point values as f32 bits. Result word zero says whether a layout
+  turn was opened. Status 5 rejects invalid dimensions.
+* Op 200 snapshots the current map before resize or settlement.
+* Op 201 keeps only the projected zero-based groups in args. The
+  stored key is the saturating one-based u32 representation.
+* Op 202 accepts or discards the trial according to word zero.
+  Both outcomes drop the obsolete range without allocating.
+
+The only active view during layout is the trial. A second begin
+or a second finish returns 8. The caller retains the old property
+operands until the core verdict. A failed allocation returns 6
+without moving the active guard set or the agenda.
+
+## Root font state
+
+The mounted session keeps the host size, preference tag and full
+payload. The three tags are host (0), fixed f32 bits (1) and f64
+share bits (2). Tag 3 means no provider registered. The typed root
+slots stay with the layout callback.
+
+* Op 203 registers the initial host once and selects the host size.
+* Op 204 commits a tag and payload after successful settlement.
+* Op 205 returns the current tag, payload and host.
+* Op 206 takes the resize verdict and proposed host. Refusal preserves
+  the previous host and preference.
+* Op 207 resolves the current preference against an offered host.
+  Words above the f32 range carry the invalid-plan and font-range
+  errors from the styles provider.
+
+Op 208 is an oracle trace for the styles command batch. It checks
+the pending preference and applied points, journal and retained
+counts, and every disposition against the pinned stage method.
+
+## Split geometry transaction
+
+A geometry uses two u64 words. The first carries width in bits
+0 through 31, dual screen in bit 32, hinge presence in bit 33 and
+geometry presence in bit 63. The second holds the hinge x position
+and width in that order. Zero width with a present hinge is a crease.
+A pair of zeros means no geometry.
+
+* Op 210 registers the initial pair at mount.
+* Op 211 reads the active pair. During a turn this is the trial.
+* Op 212 offers a pair and route split presence. It returns one
+  in word zero only if column styles need to be reapplied.
+* Op 213 offers an optional pair, router presence, whole sample
+  flag and the signed layout width as raw u32 bits. Point resizes
+  revalidate the existing hinge. Whole samples use their supplied
+  pair. A result of one opens a trial even for an equal replacement.
+* Op 214 publishes the trial on one and discards it on zero.
+
+A nested offer or repeated finish returns 8. The direct update opens
+a modal bounds trial before column layout, as resize and settlement
+do. The property provider retains the typed style snapshot.
+
+The resize_session entry uses cp_session_points and
+cp_session_resize_reply. A failure from the core returns its original
+verdict. Other action failures return InvalidPlan. Op 209 replays
+the API against the pinned Rust method with a recording sample loan.
+
+## Layout edit batches
+
+cp_session_layout_step owns the order and stopping point of
+set_intrinsic_sizes and set_covered_headers. The single measurement
+entry offers a singleton iterator. The cursor starts with two zeros.
+Replies are start (0), item or success (1), exhausted (2) and fault
+(3). A request of 1 pulls one measurement. Request 2 applies that
+item, including an explicit clear. Requests 3 and 4 uncover and
+cover the header at the ordinal in cursor word one. The ordinal is
+relative to the corresponding slice. A return of 0 ends the turn
+and 7 propagates the provider fault. An invalid reply returns 8.
+A failed edit never requests the next measurement. Op 215 compares
+the pull count, ordered slot and generation pairs, flags and faults.
+
+## Event delivery
+
+cp_session_event_step runs inside a sampled turn. Modes 0 through
+2 append extras, control values and reorder data respectively.
+Modes 3 and 4 lend the optional value to the event handler. Reply
+one denotes success, two an argument trap and three another error.
+Start with a zero cursor and reply zero. Request 1 resolves the
+handler with no payload and request 2 supplies the optional value.
+Request 3 invokes the action with the selected prefix of extras in
+cursor word one. Result 4 returns the changed root slots, 5 returns
+the error intact and 6 unwraps the argument trap for dispatch.
+Invalid replies return 8. Op 216 compares all five public methods.

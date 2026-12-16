@@ -1,7 +1,7 @@
 # Effects handoff
 
 The lead's group supplied the starting oracle, shared declarations and
-release manifest. The group still uses that driver. The eight release
+release manifest. The group still uses that driver. The nine release
 files join in [manifest order](join.txt) with the clipboard and schema
 providers, base 007 and the lead's diagnostics. The current checks use the
 published types unchanged. The launch, loader, plan decoder and value library have
@@ -42,8 +42,12 @@ The shared packet store now backs the started queue and the shared
 abort and exchange APIs drive dispatch. A single AhPacketBank caps
 aggregate waiting payloads at u32::MAX bytes. To represent larger
 Rust queues, please expose segmented packet ranges, incremental append
-and read, and a retirement cursor keyed by the original ID. The
-ordered loan table also needs an explicit replace result at rollover
-when an ID is still occupied. The transport currently reserves zero
-as the exhausted status. A separate status and a build-selected
-overflow policy would permit zero as a live ID.
+and read, and a retirement cursor keyed by the original ID.
+ID zero is now legal. K issues an explicit replacement result and
+retains a superseded start until dispatch or cancellation. The
+adapter releases the previous loan at that request. No additional
+slot-table API is needed for rollover.
+
+The two size witnesses in [repro](repro/) exercise the actual shared
+entries without allocating GiB of memory. Run `python3 repro/check.py`
+from this directory with the pinned lane environment.

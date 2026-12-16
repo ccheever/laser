@@ -10,6 +10,7 @@ impl AndroidMeasure for FixedMeasure {
             size.to_bits(),
             line.to_bits(),
             width.to_bits(),
+            cfg!(target_arch = "aarch64"),
             &mut out
         )
         .unwrap());
@@ -46,42 +47,59 @@ impl<M: AndroidMeasure> CachedMeasure<M> {
 impl<M: AndroidMeasure> StyledPlatform for CachedMeasure<M> {
     fn measure(&self, r: &Measurement<'_>) -> Metrics {
         let (text, styles, offer, width) = rows(r);
-        let mut key = vec![0; 32 + text.len() + 14 * r.runs.len()];
+        let count = k::ah_measure_runs(
+            cfg!(any(feature = "inline-text", not(exact_native))),
+            u32::try_from(r.runs.len()).unwrap(),
+        )
+        .unwrap() as usize;
+        let text = &text[..styles[7 * count] as usize];
+        let styles = &styles[..7 + 7 * count];
+        let mut key = vec![0; 32 + text.len() + 14 * count];
         let mut selected = [0];
         let n =
-            k::ah_measure_measure_paragraph(&text, &styles, offer, width, &mut key, &mut selected)
+            k::ah_measure_measure_paragraph(text, styles, offer, width, &mut key, &mut selected)
                 .unwrap();
         key.truncate(usize::try_from(n).unwrap());
-        {
-            let Storage { table, bytes } = &mut *self.cache.borrow_mut();
-            table.resize(40964, 0);
-            table[0] = self.clock.get();
-            let mut out = [0; 3];
-            let hit = k::ah_measure_lookup(table, bytes, &key, &mut out).unwrap();
-            self.clock.set(table[0]);
-            match hit {
-                1 => return from_bits(out),
-                0 => {}
+        // Each call owns its own continuation. Keep no RefCell guard
+        // live while calling the platform, which can measure again.
+        let mut st = [0; 6];
+        let mut output = [0; 3];
+        let mut op = k::ah_measure_start(&mut st, selected[0], &key).unwrap();
+        loop {
+            let (response, used) = match op {
+                1 => {
+                    let Storage { table, bytes } = &mut *self.cache.borrow_mut();
+                    table.resize(40964, 0);
+                    table[0] = self.clock.get();
+                    let status = k::ah_measure_lookup(table, bytes, &key, &mut output).unwrap();
+                    self.clock.set(table[0]);
+                    (status, 0)
+                }
+                2 => {
+                    let style = match st[1] {
+                        0 => r.paragraph.strut,
+                        n => r.runs[n as usize - 1].style,
+                    };
+                    output = bits(self.inner.measure_paragraph(
+                        std::str::from_utf8(text).unwrap(),
+                        style,
+                        &key[st[3] as usize..],
+                        f32::from_bits(st[2]),
+                    ));
+                    (1, self.cache.borrow().table[3])
+                }
+                3 => {
+                    let Storage { table, bytes } = &mut *self.cache.borrow_mut();
+                    bytes.resize(st[5] as usize, 0);
+                    (
+                        k::ah_measure_insert(table, bytes, &key, &output).unwrap(),
+                        0,
+                    )
+                }
+                4 => return from_bits(output),
                 _ => unreachable!(),
-            }
+            };
+            op = k::ah_measure_continue(&mut st, op, response, used).unwrap();
         }
-        let style = match selected[0] {
-            0 => r.paragraph.strut,
-            n => r.runs[n as usize - 1].style,
-        };
-        let width = f32::from_le_bytes(key[24..28].try_into().unwrap());
-        let metrics = self.inner.measure_paragraph(
-            std::str::from_utf8(&text).unwrap(),
-            style,
-            &key[32 + text.len()..],
-            width,
-        );
-        let Storage { table, bytes } = &mut *self.cache.borrow_mut();
-        bytes.resize(table[3] as usize + key.len(), 0);
-        assert_eq!(
-            k::ah_measure_insert(table, bytes, &key, &bits(metrics)).unwrap(),
-            1
-        );
-        metrics
     }
 }

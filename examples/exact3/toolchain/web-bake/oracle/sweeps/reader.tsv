@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+reader.lsrk	41	1	not wb_has(edit r:, n:)	false	refused	15	if not wb_has(edit r:, n:): return 0
+reader.lsrk	99	1	kind==1	false	refused	28	if kind==1:
+reader.lsrk	103	1	kind==2	true	refused	22	if kind==2:
+reader.lsrk	110	1	shift>=limit	true	refused	23	if shift>=limit:
+reader.lsrk	123	1	==	!=	refused	16	if kind==0: return wb_sx(x: result, bits: 32)&0xffffffff
+reader.lsrk	123	1	kind==0	false	SURVIVED	403	if kind==0: return wb_sx(x: result, bits: 32)&0xffffffff
+reader.lsrk	126	1	==	!=	refused	22	if (b&128)==0:
+reader.lsrk	159	1	r.code!=0	false	SURVIVED	401	if r.code!=0: return 0

@@ -75,7 +75,8 @@ supplies a live checked lowering job for a general expression.
   list. The expanded and rewritten bodies are still Rust loans.
 * Lines 503–749 still borrow the file-function expansion, checked
   parameter and result types, lexical parent and open writer. K now
-  patches and interns completed expressions in the projected code pool.
+  emits unary, field, call, template, local, derive and status fragments,
+  patches jumps and interns bodies in the projected code pool.
   The general visitor still selects instructions and places labels while
   lowering children. The builder stores live in Rust between calls.
   K assigns local slots and resolves ordinary names from raw frames.
@@ -93,3 +94,14 @@ supplies a live checked lowering job for a general expression.
 Run `./check.sh replay` for the checked scope reproducer and service
 tests. The live comparison also repeats one nested function body and
 exercises errors on the left, right and nested ternary exits.
+
+
+The open and closed body projections rebuild the code index on each
+admission. N distinct ten-byte bodies require reading 5*N*(N-1) old
+bytes in total. See the measurements in research.md. Pass persistent
+Plan code, span and link arenas from the builder owner to avoid this.
+The projected input planes have u32 lengths. Growth now uses a final
+partial doubling up to u32::MAX, tested by compile-time assertions.
+Projections beyond that ABI still fail. No >4 GiB projection or
+multi-billion-element source was attempted. These limits are separate
+from the checked field, argument, local and collection operand widths.

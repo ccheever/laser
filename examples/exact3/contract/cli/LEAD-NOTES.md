@@ -16,6 +16,65 @@ a consumer uses it under comparison. Waiting paths and sizes preserve
 the initial scope for the coordinator. Current row status comes from
 the group ledgers. Every path below is relative to contract/cli.
 
+## Integration at 2eb275736a
+
+The earlier lead snapshot dd0ada13d6 and this integration independently
+ported six groups. All 42 conflicted paths and the six full directories
+now match the integration side. GROUPS.tsv returns the overlapping
+groups to their independent writers. The coverage below counts only
+the merged ledgers. No group evidence was combined by hand.
+
+The merged ledgers have 44 complete sources, 130 partial rows,
+175 replayed test files and 23 untouched test files. The partial
+rows span 72,673 assigned lines. The three rung 3 rows are snapshot
+tests. The crate has not reached rung 3.
+
+| Rung | Files | Assigned Rust lines |
+|---|---:|---:|
+| 0 | 45 | 19,045 |
+| 1 | 35 | 15,807 |
+| 2 | 289 | 131,640 |
+| 3 | 3 | 2,030 |
+| 4 | 0 | 0 |
+
+The independent group commits are 5e22de29f2 for command, 165d71558e
+for component_cases, 8b6adf1f30 for forma_server, 866744a68c for
+preflight_cases, 7a016f03b7 for runtime_cases and 349b5b4842 for
+vnext_cases. The watch lane arrived with e28935d268. Its separate
+work supersedes the lead's scratch experiments.
+
+### Forma server handoff
+
+The lead ledger still held this group at the time of the merge.
+The group lane already had an independent implementation. The
+group's own files remain intact. The following table preserves
+the status and notes from both writers for each of the nine paths.
+The lead column is historical. The two line counts in the original
+records differ by one because the assignment includes the final
+empty segment. Both versions use the same Rust files.
+
+| Rust path under contract/cli | Group lane at 8b6adf1f30 | Lead at dd0ada13d6 |
+|---|---|---|
+| `src/forma.rs` | partial, rung 2. K dispatches and parses local designs and modes. K formats and selects SVGs and diagnostics and writes summaries and eval lines. Rust retains params_of and fold_with and icon Home and compile results and IR JSON plus std::fs and stdout. | partial, rung 2. K owns argv and delegate selection, associated designs, mode and output policy, admission and diagnostics. Compilation, package folding and evaluation are provider calls. Final IR assembly and evaluation line formatting remain under verification. |
+| `src/forma_serve.rs` | partial, rung 2. K owns framing and routing and SHA256 plus revision and journal decisions and the client and inverse arenas. Rust retains the watcher and snapshots and method JSON and journal validation plus std::fs and process locks. | complete, rung 2. K sequences lock, snapshot, recovery, read and write operations, retains history and constructs the wire reply. File and provider operations return completions. No live CLI adapter yet. |
+| `tests/it/forma_cli.rs` | replayed, rung 1. Seven binary cases plus three direct imports. K parses each input design and the edited result. Rust imports CSS and JSON and applies and compiles the edits. | replayed, rung 2. Replay captured argv, files and design choices. Compiler and evaluator results enter through provider boundaries. |
+| `tests/it/forma_serve.rs` | replayed, rung 1. All 22 cases enter K through the adapter. Rust still supplies method results. | replayed, rung 2. Replay recorded arguments, inputs and messages. Compare full frames using original provider fields, including events. Crash has no reply. |
+| `tests/it/forma_serve_base.rs` | replayed, rung 1. Four cases use K in the server. The fifth feeds three K-parsed designs to stock check_design. Rust retains the vocabulary and semantic check. | replayed, rung 2. Replay recorded arguments, inputs and messages. Compare full frames using original provider fields, including events. Crash has no reply. |
+| `tests/it/forma_serve_contract.rs` | replayed, rung 1. All 8 cases enter K through the adapter. Rust still supplies method results. | replayed, rung 2. Replay recorded arguments, inputs and messages. Compare full frames using original provider fields, including events. Crash has no reply. |
+| `tests/it/forma_serve_rows.rs` | replayed, rung 1. All 16 cases enter K through the adapter. Rust still supplies method results. | replayed, rung 2. Replay recorded arguments, inputs and messages. Compare full frames using original provider fields, including events. Crash has no reply. |
+| `tests/it/forma_serve_shadow_columns.rs` | replayed, rung 1. All 6 cases enter K through the adapter. Rust still supplies method results. | replayed, rung 2. Replay recorded arguments, inputs and messages. Compare full frames using original provider fields, including events. Crash has no reply. |
+| `tests/it/forma_serve_slots.rs` | replayed, rung 1. Ten server cases and two native timing cases. K indexes slot chains and selects reachable chains. Rust provides folded values and checks the selected rows. | replayed, rung 2. Replay recorded arguments, inputs and messages. Compare full frames using original provider fields, including events. Crash has no reply. |
+
+The group can retrieve the lead implementations of startup, commit,
+recovery, parent directory publication, snapshot checking, read and
+transaction sequencing and the joined stream tests from the first
+parent at dd0ada13d6. These use a different input layout. Keep the
+group's host bindings and compare individual operations before adoption.
+The earlier lead result at 73b61bddb1 was 3,828 comparisons per target,
+749 refusals from 760 seeded changes and eleven explained equivalents.
+The later presentation probe found a gap in space handling in its test
+inputs. The lead added a trailing space before this merge.
+
 ## Integration at 566a11f06f
 
 The grants and render lanes own their evidence. This merge retained
@@ -123,9 +182,12 @@ cl_cli_row_controls. See [the fixture discrepancy](NEEDS.md).
 
 ## Group handoff
 
-Paths, corpus_cases, motion_cases, control_cases, list_cases, route_cases, media_cases, layout_cases, style_cases, warning_cases, diag_cases, vnext_cases, runtime_cases, component_cases, preflight_cases and command are done through rung 2.
-The lead is working on forma_server.
-All open rows are ready to start.
+Eleven groups are done through rung 2. All 37 open groups now have
+their own implementation, checker and coverage ledger. No group
+remains unstaffed. The integration branch includes command,
+component_cases, forma_server, preflight_cases, runtime_cases and
+vnext_cases from the group lanes. Their ledgers and evidence now
+govern those areas. The watch lane owns forma_watch.
 Use [GROUPS.tsv](GROUPS.tsv) for assignment and [PLAN.md](PLAN.md)
 for the interface and release rules. A directory containing only
 coverage.csv has no implementation yet. Keep ownership of the
@@ -1274,3 +1336,10 @@ tokens. One original TypeScript publication case returned early
 because its native tool pack was absent. The probe replayed the five
 fixture writes independently. This gives no evidence of a live
 tool-pack run. The command adapter is still pending.
+
+### Combined run on the 2eb275736a resolution
+
+The first run reached the adapter suite when interrupted. Its stock
+suite recorded 2,275 passing, 116 failing and 4 ignored, with all 19
+dependent cases passing. The full driver restarted in scratch. The
+previous lead evidence remains historical until the fresh report lands.

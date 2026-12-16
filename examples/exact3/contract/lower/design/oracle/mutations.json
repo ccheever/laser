@@ -1679,5 +1679,178 @@
         "suite": "f7f10e7702b2a04bef68c96380b66b6847d017d4ebcf0ec8246ea8abbc7c475e"
       }
     ]
+  },
+  "scan_fonts.lsrk": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "source": "2c15a87bca864ed0705cbca823f0f8988fff6717b332771a285a67fec75660c0",
+    "tests": "7c2290894c5b09ee7e7cb426e8b1a27c5d7316c50826e05675f9cb2ece8b5a53",
+    "vectors": "2d92357464ced63a5cd7e9f3babe9c5cee3ba737117e0aef4edd690849de0118",
+    "graph": "bdcbacbf35f9cec668f9a36a42d1af3910d0d52902ff65c30b4f2a3ee865f2a6",
+    "command": "kmutate scan_fonts.lsrk --root . --seed 1121 --max 4 --out $TRIAL/samples.tsv --run if [ -f \"${LANE_ROOT:-}/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py",
+    "cases": [
+      {
+        "file": "scan_fonts.lsrk",
+        "line": "7",
+        "class": "1",
+        "was": "not known",
+        "became": "false",
+        "result": "refused",
+        "seconds": "164",
+        "source": "if not known: return 0",
+        "tests": 26,
+        "failures": [
+          "test_cl_design_4",
+          "test_cl_design_9"
+        ],
+        "column": 6,
+        "suite": "cdcf3946ee6d36ed1116782e8f992203329cc3de92daea1f6325c679b02e2320"
+      },
+      {
+        "file": "scan_fonts.lsrk",
+        "line": "13",
+        "class": "1",
+        "was": "end<start or end>names.len",
+        "became": "true",
+        "result": "refused",
+        "seconds": "85",
+        "source": "if end<start or end>names.len: return 0xffffffffffffffff",
+        "tests": 26,
+        "failures": [
+          "test_cl_design_1",
+          "test_cl_design_2",
+          "test_cl_design_3",
+          "test_cl_design_6",
+          "test_cl_design_7",
+          "test_cl_design_8"
+        ],
+        "column": 8,
+        "suite": "541924b78abd85be3cb6ab6dc82d151323b5d200cd102393d6ced85f7084b8c1"
+      },
+      {
+        "file": "scan_fonts.lsrk",
+        "line": "22",
+        "class": "1",
+        "was": "start!=names.len",
+        "became": "true",
+        "result": "refused",
+        "seconds": "96",
+        "source": "if start!=names.len: return 0xffffffffffffffff",
+        "tests": 26,
+        "failures": [
+          "test_cl_design_0",
+          "test_cl_design_1",
+          "test_cl_design_2",
+          "test_cl_design_3",
+          "test_cl_design_5",
+          "test_cl_design_6",
+          "test_cl_design_7",
+          "test_cl_design_8"
+        ],
+        "column": 6,
+        "suite": "e1c355d1597db8da5cfb76f7bb67f7b4bbc4d4f196e4c1895cbd506c087d14e7"
+      },
+      {
+        "file": "scan_fonts.lsrk",
+        "line": "34",
+        "class": "1",
+        "was": "not ",
+        "became": "",
+        "result": "refused",
+        "seconds": "10",
+        "source": "if not available: return 2",
+        "tests": 26,
+        "failures": [
+          "test_cl_design_0",
+          "test_cl_design_1",
+          "test_cl_design_2",
+          "test_cl_design_3",
+          "test_cl_design_4",
+          "test_cl_design_5",
+          "test_cl_design_6",
+          "test_cl_design_7",
+          "test_cl_design_8",
+          "test_cl_design_9"
+        ],
+        "column": 6,
+        "suite": "ec624b32cb76971cc11a18016ae9620473ae3ea243b18ba1de93bed6d4b63707"
+      }
+    ]
+  },
+  "declared.lsrk": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "source": "dab3c75472be80d3e49db9149d1f30f77222741821b1117d846103bb0755e7fe",
+    "tests": "be522d0b640e94dde12d7061981ef6589f82d4b42b4152cecde08f41b93cd13f",
+    "vectors": "3e673a13967c70e138438dcadc5c0c4cb8f3ac953676385cde5795891cfff685",
+    "graph": "bdcbacbf35f9cec668f9a36a42d1af3910d0d52902ff65c30b4f2a3ee865f2a6",
+    "command": "kmutate declared.lsrk --root . --seed 1121 --max 4 --out $TRIAL/samples.tsv --run if [ -f \"${LANE_ROOT:-}/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py",
+    "cases": [
+      {
+        "file": "declared.lsrk",
+        "line": "28",
+        "class": "1",
+        "was": "left!=right or x.font.stack!=y.font.stack or x.count!=y.count",
+        "became": "false",
+        "result": "refused",
+        "seconds": "14",
+        "source": "if left!=right or x.font.stack!=y.font.stack or x.count!=y.count: return 1",
+        "tests": 34,
+        "failures": [
+          "test_cl_design_1",
+          "test_cl_design_14"
+        ],
+        "column": 8,
+        "suite": "a95ccd665e74b1e415831394803af4a7d0872c4ced045f97a671092a955e4597"
+      },
+      {
+        "file": "declared.lsrk",
+        "line": "28",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "16",
+        "source": "if left!=right or x.font.stack!=y.font.stack or x.count!=y.count: return 1",
+        "tests": 34,
+        "failures": [
+          "test_cl_design_1"
+        ],
+        "column": 20,
+        "suite": "d134d063b2f3f136f1a831b1add11cadd9667b8df2dcfd7eeb2bb49b59971f3a"
+      },
+      {
+        "file": "declared.lsrk",
+        "line": "40",
+        "class": "1",
+        "was": "rows.len%3!=0 or old>n or names.len>folded.len",
+        "became": "false",
+        "result": "refused",
+        "seconds": "15",
+        "source": "if rows.len%3!=0 or old>n or names.len>folded.len: return CL_NONE",
+        "tests": 34,
+        "failures": [
+          "test_cl_design_0",
+          "test_cl_design_7"
+        ],
+        "column": 6,
+        "suite": "eb6dbf8d7e0f66f59cfcb3c0f6236dfc31214236fcc3a3e00f9df96ad5b308c0"
+      },
+      {
+        "file": "declared.lsrk",
+        "line": "69",
+        "class": "1",
+        "was": "pos!=names.len or first!=faces.len",
+        "became": "false",
+        "result": "refused",
+        "seconds": "15",
+        "source": "if pos!=names.len or first!=faces.len: return CL_NONE",
+        "tests": 34,
+        "failures": [
+          "test_cl_design_0",
+          "test_cl_design_7"
+        ],
+        "column": 6,
+        "suite": "3758e1e30d4fc2f4c882e64eef486fcbd8689e719efcd8ea6c593b4c4169a61d"
+      }
+    ]
   }
 }

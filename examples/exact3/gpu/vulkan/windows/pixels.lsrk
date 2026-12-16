@@ -1,0 +1,37 @@
+// Native readback coordinates for a caller-owned tile. The K consumer
+// walks the output in scan order. Input and output pixels are raw RGBA.
+@export_abi
+pub fn gv_windows_pixels(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<5: return 3
+	let t=q[0]
+	if t!=1 and t!=2 and t!=4 and t!=8 and t!=256: return 4
+	if q[1]>4294967295 or q[2]>4294967295: return 3
+	let w=as_u32(q[1])
+	let h=as_u32(q[2])
+	let count=q[1]*q[2]
+	if count>as_u64((q.len-5)/2): return 3
+	var width=w
+	var height=h
+	if t==2 or t==8:
+		width=h
+		height=w
+	q[3]=as_u64(width)
+	q[4]=as_u64(height)
+	if width==0: return 0
+	for k in 0..<as_u32(count):
+		let x=k%width
+		let y=k/width
+		var sx=x
+		var sy=y
+		if t==2:
+			sx=w-1-y
+			sy=x
+		else if t==4:
+			sx=w-1-x
+			sy=h-1-y
+		else if t==8:
+			sx=y
+			sy=h-1-x
+		q[5+as_u32(count)+k]=q[5+sy*w+sx]
+	return 0

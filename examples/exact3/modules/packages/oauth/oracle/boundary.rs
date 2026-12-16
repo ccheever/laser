@@ -50,7 +50,7 @@ fn reducer_epoch_overflow() {
         if op == "refresh" {
             assert_eq!(step.unwrap().0.session["epoch"], u64::MAX);
         } else {
-            assert_eq!(step.is_err(), cfg!(debug_assertions));
+            assert_eq!(step.is_err(), overflow_checked());
             if let Ok((next, _)) = step {
                 assert_eq!(next.session["epoch"], 0);
             }
@@ -75,4 +75,32 @@ fn claim_error_details() {
         check(br#"{"iss":"x","aud":"a","exp":-7}"#),
         OAuthError::TokenExpired { exp: -7, now: 0 }
     ));
+}
+
+#[test]
+fn last_binding_capacity() {
+    assert_eq!(crate::store::grow(1 << 30), 1 << 31);
+    assert_eq!(crate::store::grow(1 << 31), u32::MAX as usize);
+    assert_eq!(crate::store::grow(u32::MAX as usize - 1), u32::MAX as usize);
+}
+
+fn overflow_checked() -> bool {
+    std::panic::catch_unwind(|| std::hint::black_box(usize::MAX) + 1).is_err()
+}
+
+#[test]
+fn arithmetic_build_policy() {
+    if let Ok(expect) = std::env::var("EXACT_EXPECT_CHECKS") {
+        assert_eq!(overflow_checked(), expect == "on");
+        assert_ne!(cfg!(debug_assertions), overflow_checked());
+    }
+}
+
+#[test]
+fn refused_scheme_diagnostic() {
+    let error =
+        crate::validate_endpoint_origin("FtP://Example", &Default::default(), false).unwrap_err();
+    assert!(
+        matches!(error, crate::OAuthError::UngrantedOrigin(s) if s == "scheme ftp refused for FtP://Example")
+    );
 }

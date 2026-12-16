@@ -34,3 +34,11 @@ fn queued_across_threads() {
         assert!(!compiler.with_session(|s| s.dispatch(0, ticket, 1, &mut [0; 4]).unwrap()));
     }
 }
+
+use worker_bridge::compiler::host::Session;
+
+#[test]
+fn product_growth() {
+    let cx = Context::new();
+    cx.compiler().with_session(outstanding_products);
+}

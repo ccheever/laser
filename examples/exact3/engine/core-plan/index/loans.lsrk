@@ -1,0 +1,63 @@
+// Synchronous loans for callers of the joined owner. The owner retains
+// every arena. A borrowed key or fingerprint lasts for this call only.
+from "types.lsrk" import CpAnchor, CpSpan, CpRowHeight
+from "index_types.lsrk" import CpIndexWork, CpIndexReserve, CpIndexResolver, CpIndexDebug
+from "index_views.lsrk" import cp_index_reserve, cp_index_observe, cp_index_request, cp_index_answer, cp_index_ordered_key, cp_index_debug, cp_index_debug_row
+
+pub fn cp_index_key_span(ends: Slice[u32], size, row: u32) -> u64:
+	facets no_gc
+	let span=cp_index_ordered_key(ends:, size:, row:)
+	return (as_u64(span.first)<<32)|as_u64(span.count)
+
+pub fn cp_index_decode(words: Slice[u64], edit offsets: Slice[u32]) -> bool:
+	facets no_gc
+	var view=CpIndexDebug(rows: 0, base: 0, heights: 0, sums: 0, measured: 0, work: 0)
+	if offsets.len!=6 or not cp_index_debug(edit view:, words:): return false
+	offsets[0]=view.rows
+	offsets[1]=view.base
+	offsets[2]=view.heights
+	offsets[3]=view.sums
+	offsets[4]=view.measured
+	offsets[5]=view.work
+	return true
+
+pub fn cp_index_decode_row(words: Slice[u64], row: u32, edit result_words: Slice[u64]) -> bool:
+	facets no_gc
+	var view=CpIndexDebug(rows: 0, base: 0, heights: 0, sums: 0, measured: 0, work: 0)
+	if result_words.len!=3 or not cp_index_debug(edit view:, words:) or row>=view.rows: return false
+	let height=cp_index_debug_row(view:, words:, row:)
+	result_words[0]=height.height_bits
+	result_words[1]=height.generation
+	result_words[2]=height.measured_epoch
+	return true
+
+// The callback runs between request and answer. The caller consumes
+// a successful ticket by replacing it with CP_MISS.
+pub fn cp_index_ticket(fields: Slice[u64], viewport: f64) -> u32:
+	facets no_gc
+	if fields.len<6 or fields[0]>0xffffffff or fields[3]>1: return 0xffffffff
+	let anchor=CpAnchor(row: as_u32(fields[0]), prefix_bits: fields[1], within_bits: fields[2], follows_end: as_u8(fields[3]), beyond_bits: fields[4], raw_bits: fields[5])
+	let request=cp_index_request(anchor:, viewport:)
+	if request.waiting: return request.old
+	return 0xffffffff
+
+pub fn cp_index_reply(edit ticket: Slice[u32], old, position: u32) -> u64:
+	facets no_gc
+	if ticket.len!=1: return 0xffffffffffffffff
+	var request=CpIndexResolver(old: ticket[0], waiting: ticket[0]!=0xffffffff, answer: 0xffffffff)
+	if not cp_index_answer(edit request:, old:, position:): return 0xffffffffffffffff
+	ticket[0]=0xffffffff
+	return as_u64(request.answer)
+
+fn cp_index_base(first, n: u32, entries: u64) -> u32:
+	facets no_gc, fuel
+	let plan=cp_index_reserve(first:, limit: 0xffffffff, length: as_u64(n), entries:, narrow: CP_INDEX_NARROW)
+	return plan.base
+
+pub fn cp_index_charge(edit counter: Slice[u64], delta: u64) -> bool:
+	facets no_gc
+	if counter.len!=1: return false
+	var work=CpIndexWork(entries: counter[0])
+	cp_index_observe(edit work:, delta:)
+	counter[0]=work.entries
+	return true

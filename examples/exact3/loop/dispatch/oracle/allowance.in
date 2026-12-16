@@ -1,0 +1,15 @@
+pub fn test_lo_dispatch_options()->bool:
+	facets fuel
+	var a:FixedArray[u64,1]=fixed_new()
+	var dst:FixedArray[u8,32]=fixed_new()
+	if lo_dispatch_option(source:0,name:b"n",value:b"+1",maximum:1,edit answer:a.as_mut_slice(),edit dst:dst.as_mut_slice())!=0 or a[0]!=1: return false
+	if lo_dispatch_option(source:0,name:b"n",value:b"+2",maximum:1,edit answer:a.as_mut_slice(),edit dst:dst.as_mut_slice())!=2: return false
+	return dst.as_slice().eq_at(0,b"n needs a positive integer")
+
+pub fn test_lo_dispatch_duration()->bool:
+	facets fuel
+	var a:FixedArray[u64,2]=fixed_new()
+	var tags:FixedArray[u64,1]=fixed_new()
+	tags[0]=21
+	if lo_dispatch_allowance(declared:0.0,wall:901.125,build:0.0,measured:true,publisher:false,text:b"build:apple-catalogue",exclusive:tags.as_slice(),edit dst:a.as_mut_slice())!=0: return false
+	return a[0]==5400000000000 and a[1]==3604500000000 and lo_dispatch_extend(run:1,extra:1,nanos:1,more:2)

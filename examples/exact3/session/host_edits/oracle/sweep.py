@@ -16,7 +16,7 @@ def main(names):
         dest.mkdir(exist_ok=True)
         for key,content in inputs(name,experiments[name]).items():
             (dest/key).write_bytes(content)
-        sweep(name,dest,wasm=name!="undo")
+        sweep(name,dest)
 
 
 if __name__=="__main__":

@@ -740,3 +740,156 @@ Rust substitutions and ten more pairs in the build driver. All eleven
 cancellation traces matched. Other passes covered 10,800 digest cases,
 1,112,064 Unicode scalars, 33 depths, 240 Wasm wire cases and 30 Wasm
 arena cases. The Rust-free emitter also succeeded.
+
+## Independent audit of the build on 3214567e
+
+[observed] The auditor confirmed the four coverage rows and found three
+gaps in diagnostics and comparison evidence. No seeded change in this
+audit produced a wrong accepted answer. The earlier 569-site number
+describes an older cohort. Reading the TSV by filename showed 609 sites
+on the superseded compiler plus the 80 driver and handoff sites on this
+pin. The fresh 17-file sweep reproduced all 609 results including the
+15 equivalences. Elapsed seconds changed.
+
+### First error and publication order
+
+[observed] I first compared stderr from the two real binaries. The
+bad codec case printed “schema refusal -5” instead of naming the codec.
+The new K path repeats parsing only after failure. It checks the whole
+deserialized shape before semantic validation. Generated input 293
+had both an ill-typed enum and an invalid field codec. Treating the
+field first gave a different answer. A later case contained a newline
+inside the name, which the first Rust comparison truncated. The replay
+now retains embedded newlines.
+
+[observed] A header codec colliding with a bad owned field then failed
+native case 98. Rust checks lent widths before headers and ordinary
+fields after them. A 129th table with a malformed enum, operand or
+function must fail validation before any table count check. A valid
+129-table input passed the message comparison but failed the file
+comparison. Only the stock build had published the three collection
+files. The K response now selects operation 7 for validation or 17
+for the later limit. All 86 cases agreed in the paired driver run,
+including the emitted files, Cargo directives and normalized causes.
+
+[observed] One split cost was the separate collection schema. Small
+schemas exercise validation without the collection dependency. To get
+the late refusal from stock I had to use the pin with 129 tables, then
+replay that codec limit against a compact 129-table K fixture. Three
+published files are checked even on that refusal. The adapter also needs the stage of the failure to handle
+errors in another group's output before a pending count failure. K
+passes the operation through an edited slice. No new shared record or generated type was needed.
+
+### Measurements after the audit
+
+[observed] The [11 core digest pairs](oracle/audit8-digest.csv) retain
+the previous order of shipping Rust, direct K, Rust repeat and the
+hosted Value path. Their medians were 187,048, 582,239, 196,774 and
+719,566 ns. Median paired ratios to Rust and approximate 95% bootstrap
+intervals were 3.26 [2.79, 4.27], 1.02 [0.99, 1.33] for the control
+and 3.84 [3.80, 4.46]. The heap probe gave 381,269, 476,872 and
+903,699 peak requested bytes with 3,056, 3 and 3,069 allocations or
+reallocations. All returned to zero retained bytes.
+
+[observed] The [preliminary build](oracle/audit8-build-before.csv)
+had a median hosted to stock time ratio of 1.17 [0.91, 1.31]. After
+correcting publication order, the [final 31 pairs](oracle/audit8-build.csv)
+gave 98.92 ms stock and 88.16 ms hosted, with a median paired ratio of
+0.88 [0.75, 1.11]. Median process peaks were 6,144,000 and 4,653,056
+bytes from wait4, with paired ratio 0.75 [0.74, 0.77]. Each sample uses
+fresh optimized processes, alternating order after one warmup pair.
+The cost includes filesystem calls and process startup. Outside the
+timed region the check compares the three collection products byte for
+byte and the format module by public surface and constants. Intervals
+resample paired ratios with replacement 10,000 times using Python
+Random(715), taking the 250th and 9,750th sorted medians.
+
+[inferred] Shared machine contention and different sizes of the two
+runtime bridges preclude a speed claim. The change in direction between
+build runs illustrates the uncertainty. The digest regression alone
+prevents adoption. Keep shipping Rust and profile canonicalization,
+hashing, buffer reuse and conversion in the integrated pass. The lane
+excludes external panels, other agents and remote commands.
+
+### Syntax and ownership at the build boundary
+
+[observed] The implementation uses a caller-owned destination, a
+one-word edit slice for the failing operation and a signed byte count.
+The first call to a new helper named stop before expected although its
+declaration had them reversed. The compiler refused this with LSR0109.
+Reordering the declaration fixed it. Keeping the positional check
+catches mistakes where adjacent arguments have the same type.
+
+[inferred] A small fixed-width return record would make this interface
+easier to read. This port needs no new language rule. The explicit
+stage and count let the host handle capacity and preserve Rust's
+side effects without retaining a pointer into a K call. The growable
+loan question for Rows remains separate. Returning an owned arena
+would change who must release it.
+
+[observed] The full repository wrapper exceeded its 60-second budget
+twice. The components reported “spawnSync … ETIMEDOUT”. All four
+passed independently. The caps scan covered seven categories, caps
+tests passed 22/22, issue format passed, and the reference checker
+found 2,371 references in 337 LLP documents across 66,341 files with
+zero errors and zero unchecked. These individual passes do not clear
+the combined timeout.
+
+### Final audit run from the archive
+
+[observed] The clean archive passed 100 commands on compiler
+3214567e49a7c269f30b969994aa3e2fde1541a2. Its local binary SHA-256 was
+5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901. The whole check verified
+the compiler pin and binary against every recorded cohort. Changing
+either value in a separate negative control stopped the check.
+The 20 K files have 729 sampled faults, with 712 refused and
+17 documented equivalents. No sampled fault timed out.
+
+There were 298 passes per backend including repeated short tests,
+110 native limit tests, 110 native cause tests, 30 explicit
+fault refusals and 10,800 digest comparisons. Native64 and wasm32
+Lean approvals were identical on both targets, with schema 1,603/2,553, wire 25/35, rows 3,160/4,251.
+The 141-source plan join passed native Lean with 7,395/10,712 approved.
+Rust-free emit passed. Wasm passed 240 wire and 30 store checks.
+
+Both stock and hosted Cargo passed 164 exact-plan tests including all
+5 digest tests, with 3 existing ignores, and 3 exact-plan-observe
+tests with 0 ignored. The 18 generated workloads compared
+18,000,000 results. The build accepted 589,599 and refused
+410,401. Diagnostic causes matched. All 86 real build variants matched
+on the recorded comparisons, 10 accepted and 76 refused.
+The direct probes caught 30 omissions and 30 result changes.
+The driver caught 11 more pairs and matched 11 cancellations.
+Both stock substitutions and all three public surface faults failed.
+
+### Follow-up on the partial row
+
+[observed] After the audit commit 5701e8bffb I rechecked the shared
+publication and the last ownership barrier. Run
+`python3 -B repro/compare.py` with the full check environment.
+The test builds the literal Rows module emitted by stock build/rows.rs.
+Rust clones a loan, materializes the other descriptor, clones the
+owned vector, edits one item, swaps two mutable vectors, takes one
+and appends to the empty replacement. The stock test passed.
+
+[observed] The corresponding K consumer passed on native-o3,
+native-asan-ubsan and Pilot. It imports the published implementation
+and holds both runs in a single arena. A failed copy preserves the
+original cells. The successful copy and two descriptor exchanges
+isolate the edits. A different row width or wire stride prevents the
+exchange. The session retains five cells and the original static
+loan still reads the input. These are separate reproducer results,
+outside the 100-command receipt.
+
+[observed] Returning the caller's arena still fails on this compiler
+with LSR1012. Descriptor exchange works within one session and layout.
+It cannot transfer storage to an unrestricted Rust vector that can
+outlive the session or acquire an independent allocation. The file
+remains partial at rung 2. No production source, mutation input or
+shared declaration changed in this follow-up.
+
+[observed] With the reproducer staged the repository wrapper passed
+budgets, all 22 caps tests and issue format. It stopped after 60.01 s
+with “LLP references and metadata: spawnSync python3 ETIMEDOUT”.
+The independent ref-check passed on the same files with 337 LLP docs,
+2,371 references in 66,345 files, zero errors and zero unchecked.

@@ -1,6 +1,8 @@
 file	line	was	became	equivalence
-store.lsrk	95	done==25	false	For done 25 the default next is already 26. No earlier branch of del_activate assigns another value for this completion.
 manifest.lsrk	22	cmp==2	false	Both sets are projected in BTreeSet order. Once the available key exceeds the required key, no later key can equal it. Continuing to the end returns the same first missing offset.
 wire.lsrk	36	>	>=	First comparison (pos > dst.len). At equality no space remains and the next check refuses because decimal output always needs at least one byte. The change to the second comparison fails the exact-fit test.
 wire.lsrk	45	>	>=	At p equal to dst.len the remaining capacity is zero. The next check refuses fewer than 64 bytes before any write.
-faults.lsrk	118	kind==1	true	Formatting a numeric ID into private scratch also for non-Ibex rows has no effect. Only the Ibex branch reads that scratch. Two u32 decimal values and a colon fit in 21 bytes.
+boot.lsrk	44	<	<=	The only changed comparison is for stamp equal to first. The original del_window returns true at elapsed zero for every first including u64 max. Both expressions therefore return 1.
+faults.lsrk	153	count==0	false	With zero queries, failure to build the private index returns zero and success runs zero lookups before returning count, also zero. No frames are written. The extra private allocation can cost time.
+faults.lsrk	159	kind==1	true	A numeric key now also renders a private Ibex key. Two decimal u32 fields and the colon always fit in 21 bytes. Only kind 1 uses the bytes or their length.
+faults.lsrk	172	<	<=	The previous branch already handled row.code equal to ids[i]. Both comparisons are identical for the remaining unequal operands.

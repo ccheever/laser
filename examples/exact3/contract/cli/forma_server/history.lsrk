@@ -1,89 +1,174 @@
-from "number.lsrk" import base_digits
-from "cursor.lsrk" import base_append
+from "receipts.lsrk" import CliFsReceipt, CliFsPart
 
-// The session retains client bytes, and tickets for the snapshots and
-// restore operations. Ticket zero is reserved. The caller releases the
-// returned ticket after eviction or a successful undo. The sequence also
-// counts temporary files, so an id need not follow its predecessor by one.
-pub record CliFormaHistory:
-	named: bool
-	client: u32
-	count: u32
-	next: u64
+// Slot zero owns the index, name counter and hello state. Positive
+// slots retain the individual edits. A fresh slot is filled before
+// publication and the old one is released only after publication.
+owner CliFsHistory:
+	directory: Arena[CliFsReceipt]=arena_new(0)
+	parts: Arena[CliFsPart]=arena_new(0)
+	bytes: Arena[u8]=arena_new(0)
+	prefix: Arena[u8]=arena_new(0)
+	counter: u64=0
+	named: bool=false
 
-pub fn cli_forma_history() -> CliFormaHistory:
-	return CliFormaHistory(named: false,client: 0,count: 0,next: 0)
+	fn start(name: Slice[u8]) -> bool:
+		facets fuel
+		if prefix.len!=0 or name.len==0: return false
+		for i in 0..<name.len:
+			if not prefix.push(name[i]): return false
+		return true
 
-// Missing or null leaves the prior hello in place. Tag 6 is a string.
-pub fn cli_forma_hello(edit job: CliFormaHistory,tag: u32,name: Slice[u8],edit held: Slice[u8]) -> i64:
-	facets no_gc, fuel
-	if tag==7: return 0
-	if tag!=6: return -2
-	if name.len>held.len: return -1
-	for i in 0..<name.len: held[i]=name[i]
-	job.named=true
-	job.client=name.len
-	return 0
+	// op 0 records an explicit hello client, 1 reads it and 2
+	// borrows a request-local override. Empty is distinct from absent.
+	fn writer(op: u32, value: Slice[u8], edit dst: Slice[u8]) -> i64:
+		facets fuel
+		if prefix.len==0 or op>2: return -2
+		if op==0:
+			bytes.clear()
+			for i in 0..<value.len:
+				if not bytes.push(value[i]): return -2
+			named=true
+			return 0
+		if op==2:
+			if value.len<=dst.len:
+				for i in 0..<value.len:
+					dst[i]=value[i]
+			return as_i64(value.len)
+		if not named: return -1
+		if bytes.len<=dst.len:
+			for i in 0..<bytes.len:
+				dst[i]=bytes.at(i)
+		return as_i64(bytes.len)
 
-pub fn cli_forma_writer(job: CliFormaHistory,tag: u32,name,held: Slice[u8],edit dst: Slice[u8]) -> i64:
-	facets no_gc, fuel
-	if tag==6:
-		if name.len>dst.len: return -1
-		for i in 0..<name.len: dst[i]=name[i]
-		return as_i64(name.len)
-	if tag!=7: return -2
-	if not job.named: return -3
-	if job.client>held.len or job.client>dst.len: return -1
-	for i in 0..<job.client: dst[i]=held[i]
-	return as_i64(job.client)
+	fn vacant() -> u32:
+		facets fuel
+		var used: FixedArray[u8,258]=fixed_new()
+		for i in 0..<directory.len:
+			let r=directory.at(i)
+			used[r.slot]=1
+		for i in 1..<258:
+			if used[i]==0: return i
+		return 0
 
-pub fn cli_forma_inverse_id(session: Slice[u8],number: u64,edit dst: Slice[u8]) -> i64:
-	facets no_gc, fuel
-	var pos: FixedArray[u32,2]=fixed_new()
-	if not base_append(s: b"inv-",edit dst:,edit state: pos.as_mut_slice()): return -1
-	if not base_append(s: session,edit dst:,edit state: pos.as_mut_slice()): return -1
-	if not base_append(s: b"-",edit dst:,edit state: pos.as_mut_slice()): return -1
-	let n=base_digits(bits: number,is_signed: false,edit dst: dst.tail_mut(pos[0]))
-	if n<0: return -1
-	return as_i64(pos[0])+n
+	// A zero slot issues a temporary filename only. Otherwise append
+	// a receipt. Result packs retired slot and initialized byte count.
+	fn issue(slot: u32, edit dst: Slice[u8]) -> u64:
+		facets fuel
+		if prefix.len==0 or counter==18446744073709551615 or slot>257: return 0
+		let serial=counter+1
+		var n=serial
+		var digits: FixedArray[u8,20]=fixed_new()
+		var count: u32=0
+		while n!=0:
+			digits[count]=as_u8(n%10)+48
+			count+=1
+			n=n/10
+		var extra: u32=5
+		if slot==0: extra=11
+		if dst.len<extra+count or dst.len-extra-count<prefix.len: return 0
+		var old: u32=0
+		if slot!=0:
+			var ids: FixedArray[u64,256]=fixed_new()
+			for i in 0..<directory.len:
+				let r=directory.at(i)
+				if r.slot==slot: return 0
+				ids[i]=r.serial
+			let pos=cli_fs_issued(edit order: ids.as_mut_slice(),count: directory.len,id: serial,remove: false)
+			if pos<0: return 0
+			if pos==0 and directory.len!=0:
+				let first=directory.at(0)
+				old=first.slot
+				for j in 1..<directory.len:
+					directory[j-1]=directory.at(j)
+				if not directory.pop(): return 0
+			if not directory.push(CliFsReceipt(serial:,slot:)): return 0
+		var p: u32=0
+		if slot==0:
+			let stem=b"forma-"
+			for i in 0..<stem.len:
+				dst[i]=stem[i]
+			p=stem.len
+		else:
+			let stem=b"inv-"
+			for i in 0..<stem.len:
+				dst[i]=stem[i]
+			p=stem.len
+		for i in 0..<prefix.len:
+			dst[p]=prefix.at(i)
+			p+=1
+		dst[p]=45
+		p+=1
+		for i in 0..<count:
+			dst[p]=digits[count-i-1]
+			p+=1
+		if slot==0:
+			let suffix=b".tmp"
+			for j in 0..<suffix.len:
+				dst[p]=suffix[j]
+				p+=1
+		counter=serial
+		return (as_u64(old)<<32)|as_u64(p)
 
-pub fn cli_forma_inverse_find(job: CliFormaHistory,session,id: Slice[u8],numbers: Slice[u64]) -> i64:
-	facets no_gc, fuel
-	if job.count>numbers.len or id.len<6 or session.len>id.len-6: return -1
-	if not id.eq_at(0,b"inv-") or not id.eq_at(4,session) or id[4+session.len]!=45: return -1
-	let suffix=id.tail(5+session.len)
-	var digits: FixedArray[u8,20]=fixed_new()
-	for i in 0..<job.count:
-		let size=base_digits(bits: numbers[i],is_signed: false,edit dst: digits.as_mut_slice())
-		if size==as_i64(suffix.len) and digits.as_slice().eq_at(0,suffix): return as_i64(i)
-	return -1
+	// Exact byte identity. Reject aliases such as padded decimal, a
+	// signed number, or a valid serial belonging to a previous server.
+	fn select(id: Slice[u8], consume: bool) -> u32:
+		facets fuel
+		if id.len<6 or prefix.len==0 or prefix.len>id.len-6: return 0
+		if not id.eq_at(0,b"inv-"): return 0
+		for i in 0..<prefix.len:
+			if id[i+4]!=prefix.at(i): return 0
+		let p=prefix.len+5
+		if id[p-1]!=45 or id[p]==48: return 0
+		var n: u64=0
+		for i in p..<id.len:
+			if id[i]<48 or id[i]>57: return 0
+			let d=as_u64(id[i])-48
+			if n>1844674407370955161 or (n==1844674407370955161 and d>5): return 0
+			n=n*10+d
+		var lo: u32=0
+		var hi=directory.len
+		while lo<hi:
+			let mid=lo+(hi-lo)/2
+			let r=directory.at(mid)
+			if r.serial<n: lo=mid+1
+			else: hi=mid
+		if lo==directory.len: return 0
+		let hit=directory.at(lo)
+		if hit.serial!=n: return 0
+		if consume:
+			for i in lo+1..<directory.len:
+				directory[i-1]=directory.at(i)
+			if not directory.pop(): return 0
+		return hit.slot
 
-fn cli_forma_drop(edit job: CliFormaHistory,index: u32,edit numbers: Slice[u64],edit tickets: Slice[u32]) -> u32:
-	facets no_gc, fuel
-	let removed=tickets[index]
-	for i in (index+1)..<job.count:
-		numbers[i-1]=numbers[i]
-		tickets[i-1]=tickets[i]
-	job.count-=1
-	return removed
+	// One payload arena holds the after-path, digest, restore headers
+	// (path and three scalars), and zero or more UTF-8 lines per restore.
+	fn append(kind, line, remove, newline: u32, text: Slice[u8]) -> bool:
+		facets fuel
+		if prefix.len!=0 or kind>3 or newline>1: return false
+		if text.len>0xffffffff-bytes.len: return false
+		if parts.len==0:
+			if kind!=0: return false
+		else:
+			let last=parts.at(parts.len-1)
+			if (kind==1)!=(last.kind==0): return false
+			if kind==3 and last.kind<2: return false
+		let start=bytes.len
+		for i in 0..<text.len:
+			if not bytes.push(text[i]): return false
+		return parts.push(CliFsPart(start:,size: text.len,kind:,line:,remove:,newline:))
 
-// Return the ticket to release, zero when nothing left the store, or
-// a negative refusal without advancing either the store or the clock.
-pub fn cli_forma_issue(edit job: CliFormaHistory,clock: u64,ticket: u32,edit numbers: Slice[u64],edit tickets: Slice[u32]) -> i64:
-	facets no_gc, fuel
-	if ticket==0 or clock<job.next or clock==0xffffffffffffffff: return -2
-	if job.count>256 or numbers.len<256 or tickets.len<256: return -1
-	var released: u32=0
-	if job.count==256: released=cli_forma_drop(edit job:,index: 0,edit numbers:,edit tickets:)
-	job.next=clock+1
-	numbers[job.count]=job.next
-	tickets[job.count]=ticket
-	job.count+=1
-	return as_i64(released)
-
-pub fn cli_forma_undo_finish(edit job: CliFormaHistory,number: u64,ok: bool,edit numbers: Slice[u64],edit tickets: Slice[u32]) -> u32:
-	facets no_gc, fuel
-	if not ok or job.count>numbers.len or job.count>tickets.len: return 0
-	for i in 0..<job.count:
-		if numbers[i]==number: return cli_forma_drop(edit job:,index: i,edit numbers:,edit tickets:)
-	return 0
+	fn read_part(i: u32, edit meta: Slice[u32], edit dst: Slice[u8]) -> u32:
+		facets fuel
+		if i>=parts.len: return 0
+		if meta.len<5: return 3
+		let r=parts.at(i)
+		meta[0]=r.kind
+		meta[1]=r.line
+		meta[2]=r.remove
+		meta[3]=r.newline
+		meta[4]=r.size
+		if dst.len<r.size: return 2
+		for j in 0..<r.size:
+			dst[j]=bytes.at(r.start+j)
+		return 1

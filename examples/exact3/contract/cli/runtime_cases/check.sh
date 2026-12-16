@@ -1,12 +1,13 @@
-#!/usr/bin/env bash
+#!/bin/sh
 set -eu
-if [ -n "${LANE_ROOT:-}" ] && [ -f "$LANE_ROOT/lane-env.sh" ]; then
-    source "$LANE_ROOT/lane-env.sh"
-    export RUST_TREE="${RUST_TREE:-$LANE_ROOT/rust}"
-fi
-: "${RUST_TREE:?}" "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
 cd "$(dirname "$0")"
-export PYTHONDONTWRITEBYTECODE=1 CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_RELEASE_LTO=false
-python3 ../oracle/snapshot.py
-ulimit -c 0
-exec python3 -u oracle/driver.py "$@"
+: "${CARGO_TARGET_DIR:?}" "${LASER:?}" "${LASER_CACHE_DIR:?}" "${LASER_LEAN_CHECK:?}"
+case "${1:-check}" in
+    build|local|bench|audit|trial|fast|replay) ;;
+    *) if [ -z "${RUST_TREE:-}" ] && [ -n "${LANE_ROOT:-}" ]; then export RUST_TREE="$LANE_ROOT/rust"; fi
+       : "${RUST_TREE:?point RUST_TREE at the pinned Exact3 checkout}" ;;
+esac
+export TMPDIR="$CARGO_TARGET_DIR/runtime-tmp" CARGO_PROFILE_TEST_DEBUG=0
+export CARGO_PROFILE_RELEASE_LTO=false PYTHONDONTWRITEBYTECODE=1
+mkdir -p "$TMPDIR"
+exec python3 -B oracle/check.py "$@"

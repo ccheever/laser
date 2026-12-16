@@ -23,8 +23,7 @@ The live adapter still lends the Arc identity comparison.
 The following requests concern general game support beyond the
 closed contracts in [SEAMS.tsv](../SEAMS.tsv).
 
-* Looks needs a LookRows loan with the
-  producer's bake operation and storage for open values. The
+* Looks still needs the producer's bake operation and storage for open values. The
   owner must retain the producer's clone, comparison and release
   semantics. A comparison can unwind after earlier rows become visible.
   Keep the committed camera across retry as observed by
@@ -37,6 +36,48 @@ closed contracts in [SEAMS.tsv](../SEAMS.tsv).
   operation parameter works for closed bodies. A live slot can come
   from any consumer and must be retained for later calls. See
   [the slot probe](repro/view.lsrk).
+
+### Live and detached presentation through 9103dc16d5
+
+Views consumes shared/breaks.lsrk with the lead's break_ops. The
+single world session owns the old Epochs index and the live rows.
+The hierarchy request list stays separate. The proof takes an
+independent preview before the live pass. Each native publication
+site takes the live list through the same K transfer function.
+A reset drops the owner. The duplicate seed writes directly past
+the index, as it does with the original vector. This is a scratch
+integration of the unmodified Tree provider and Frames consumers.
+Please expose a single common session to all three groups at the
+final join. Transfers above i32::MAX elements need page loans with
+commit after the last page. Draining individual pages early would
+lose notifications on a short transfer.
+
+For sim/presentation.rs both branches and the view now read
+through the same held directory. A missing directory still needs
+the game's static bake. Please publish the typed listing and bake
+provider and the real staged group operations described below.
+GcHeldDirectory supplies immutable reads, without typed world
+publication, game execution, or a representation of arbitrary
+Authored values. The previous request for a scalar LookRows
+lookup is satisfied.
+
+### ViewTick held directory through 9103dc16d5
+
+Views imports GcHeldRow and GcHeldDirectory with gc_held_empty,
+gc_held_set and gc_held_get from shared/held.lsrk. The active
+LookRows loan lasts through the view call. Style has a registered
+u32 conversion. K returns an index into a typed loan for other
+rows. Concrete type tokens belong to the directory and zero means
+the type was absent. The failed lookup sentinel is checked in K.
+
+For view.rs please supply a producer-specific bridge from an open
+LookRow to owned fields and back with its real Clone behavior.
+The directory cannot reconstruct arbitrary T from an index. The
+read-only LookBake supplies sorted hashed IDs and encoded bytes,
+without spellings or typed values. The general fallback still
+needs the listing, decoder and canonical row schema. Frames still
+uses the input Held projection to compute invalidations. Share its
+completed loan with Views once the native group session is joined.
 
 ### Published look providers on 3dfd1fda9d
 
@@ -91,7 +132,7 @@ the following operations.
   game equality for open payloads only after comparing keys and
   changed serials. An open operation may panic or observe its own
   history. A numeric slot alone cannot implement that callback.
-* Supply the real game Read, producer, LookRows and bake loans
+* Supply the real game Read, producer, open values and bake loans
   on each branch. The current tag 4 only handles resize. See the
   [scope probe](repro/presentation.lsrk). Please also expose a
   segmented capture API. The native owner ABI currently requires

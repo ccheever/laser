@@ -1,0 +1,52 @@
+// Freeze the table for the life of this read. Change revision on any
+// append, rollback or reuse. A CalcId fits in u32, but the final prefix
+// can extend up to 63 entries beyond its starting ID.
+pub record LaCalcWindow:
+	session: u64
+	revision: u64
+	count: u64
+	id: u32
+	used: u32
+	pending: u32
+
+pub fn la_calc_window(session,revision,count: u64, id: u32) -> LaCalcWindow:
+	return LaCalcWindow(session:, revision:, count:, id:, used: 0, pending: 1)
+
+// One plus the absolute row to lend. A zero request with pending
+// operands means the table is truncated. Never multiply a CalcId by 7.
+pub fn la_calc_page_request(window: LaCalcWindow) -> u64:
+	if window.pending==0 or as_u64(window.used)+as_u64(window.pending)>64: return 0
+	let next=as_u64(window.id)+as_u64(window.used)
+	if next>=window.count: return 0
+	return next+1
+
+// Lend the page containing one requested row. A failed transfer changes
+// neither the cursor nor the prefix. Keep dst across requests. Resolve
+// dst.take(window.used*7) at local ID zero only when pending reaches zero.
+pub fn la_calc_page_read(edit window: LaCalcWindow, session,revision,first: u64, page: Slice[u32], edit dst: Slice[u32]) -> bool:
+	facets fuel
+	if session!=window.session or revision!=window.revision: return false
+	let request=la_calc_page_request(window)
+	if request<=first or window.used>=dst.len/7: return false
+	let offset=request-1-first
+	if offset>=as_u64(page.len/7): return false
+	let at=as_u32(offset)*7
+	let fraction=as_u64(page[at+2])|(as_u64(page[at+3])<<32)
+	var needed=window.pending-1
+	if (fraction&0x7fffffffffffffff)==0x7ff0000000000000:
+		// insert() masks a linear infinite fraction with NaN pixels.
+		// Only comparisons with positive header pixels open children.
+		let px=f64_from_bits(as_u64(page[at])|(as_u64(page[at+1])<<32))
+		if px>=1.0:
+			let code=as_u32(f64_to_i32_sat(px))
+			let tag=code&7
+			let n=code>>3
+			if tag==0 or n==0 or px!=u32_to_f64(code): return false
+			if (tag==3 and n!=3) or (tag>3 and n!=2): return false
+			needed+=n
+	if needed>63-window.used or as_u64(needed)>window.count-request: return false
+	for i in 0..<7:
+		dst[window.used*7+i]=page[at+i]
+	window.used+=1
+	window.pending=needed
+	return true

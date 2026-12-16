@@ -1,70 +1,77 @@
-from "radix.lsrk" import base_nibble
+from "codec.lsrk" import base_unhex
 from "number.lsrk" import base_digits
-from "cursor.lsrk" import base_append
+from "shared.lsrk" import CliBuiltTs
 
-// A nonnegative result publishes the complete bytecode. Negative
-// results reserve -1 for a short buffer and encode errors as -2-len.
-fn cli_ts_error(text: Slice[u8], edit err: Slice[u8]) -> i64:
-	facets no_gc, fuel
+// Validate the decoded Ok array before publishing any result. -1 asks
+// for larger storage, -2 publishes only the diagnostic prefix.
+fn cli_ts_error(text: Slice[u8], edit err: Slice[u8], edit size: Slice[u32]) -> i64:
 	if text.len>err.len: return -1
 	for i in 0..<text.len:
 		err[i]=text[i]
-	return -2-as_i64(text.len)
+	size[0]=text.len
+	return -2
 
-pub fn cli_ts_header(data: Slice[u8], edit err: Slice[u8]) -> i64:
-	facets no_gc, fuel
-	if data.len<6 or not data.eq_at(0,b"IBC0"):
-		return cli_ts_error(text: b"invalid ibex3 bytecode header from TypeScript driver",edit err:)
-	let version=data.read_u16_le(4)
-	if version==2: return as_i64(data.len)
-	var state: FixedArray[u32,2]=fixed_new()
-	if not base_append(s: b"TypeScript driver emitted IBC v", edit dst: err, edit state: state.as_mut_slice()): return -1
-	let n=base_digits(bits: as_u64(version),is_signed: false,edit dst: err.tail_mut(state[0]))
-	if n<0: return -1
-	state[0]+=as_u32(n)
+fn cli_ts_version(version: u32, edit err: Slice[u8], edit size: Slice[u32]) -> i64:
+	let head=b"TypeScript driver emitted IBC v"
 	let tail=b", but this build requires IBC v2; rebuild ts-tools or set EXACT_TS_TOOLS_DIR to a directory with a matching bin/exact-ts-build"
-	if not base_append(s: tail, edit dst: err, edit state: state.as_mut_slice()): return -1
-	return -2-as_i64(state[0])
+	if head.len>err.len: return -1
+	let n=base_digits(bits: as_u64(version), is_signed: false, edit dst: err.tail_mut(head.len))
+	if n<0: return -1
+	let start=head.len+as_u32(n)
+	if tail.len>err.len-start: return -1
+	for i in 0..<head.len:
+		err[i]=head[i]
+	for i in 0..<tail.len:
+		err[start+i]=tail[i]
+	size[0]=start+tail.len
+	return -2
 
-pub fn cli_ts_hex(text: Slice[u8], edit dst: Slice[u8], edit err: Slice[u8]) -> i64:
+@export_abi
+pub fn cli_command_ts_build(parts: u32, hex: Slice[u8], edit bytes: Slice[u8], edit err: Slice[u8], edit size: Slice[u32]) -> i64:
 	facets no_gc, fuel
-	if (text.len&1)!=0: return cli_ts_error(text: b"odd-length hex bytecode payload",edit err:)
-	let n=text.len/2
-	if n>dst.len: return -1
-	for i in 0..<n:
-		let high=base_nibble(c: as_u32(text[i*2]))
-		let low=base_nibble(c: as_u32(text[i*2+1]))
-		if high>=16 or low>=16: return cli_ts_error(text: b"invalid hex digit in bytecode payload",edit err:)
-		dst[i]=as_u8(high*16+low)
-	return as_i64(n)
+	if size.len==0: return -1
+	if parts<2: return cli_ts_error(text: b"invalid TypeScript driver result: expected bundle and manifest", edit err:, edit size:)
+	if parts==2: return 0
+	if parts>3: return cli_ts_error(text: b"invalid TypeScript driver result: unexpected extra payload", edit err:, edit size:)
+	if hex.len%2!=0: return cli_ts_error(text: b"odd-length hex bytecode payload", edit err:, edit size:)
+	// base_unhex accepts a leading plus for each pair. Rust to_digit
+	// requires two actual digits, including in the first position.
+	for i in 0..<hex.len:
+		if hex[i]==43: return cli_ts_error(text: b"invalid hex digit in bytecode payload", edit err:, edit size:)
+	let n=base_unhex(s: hex, edit dst: bytes)
+	if n==-1: return -1
+	if n<0: return cli_ts_error(text: b"invalid hex digit in bytecode payload", edit err:, edit size:)
+	if n<6 or not bytes.eq_at(0,b"IBC0"):
+		return cli_ts_error(text: b"invalid ibex3 bytecode header from TypeScript driver", edit err:, edit size:)
+	let version=as_u32(bytes[4])+256*as_u32(bytes[5])
+	if version!=2: return cli_ts_version(version:, edit err:, edit size:)
+	return n
 
-// The host reports the environment, canonicalizes the requested path
-// and checks is_file. Empty overrides fall through to the cache.
-pub fn cli_ts_driver(root,cache,home,profile: Slice[u8], have_cache,have_home,have_profile,windows: bool, edit dst: Slice[u8]) -> i64:
-	facets no_gc, fuel
-	var state: FixedArray[u32,2]=fixed_new()
-	if root.len!=0:
-		if not base_append(s: root, edit dst:, edit state: state.as_mut_slice()): return -1
-		if root[root.len-1]!=47:
-			if not base_append(s: b"/", edit dst:, edit state: state.as_mut_slice()): return -1
-	else:
-		if have_cache:
-			if not base_append(s: cache, edit dst:, edit state: state.as_mut_slice()): return -1
-			if cache.len!=0 and cache[cache.len-1]!=47:
-				if not base_append(s: b"/", edit dst:, edit state: state.as_mut_slice()): return -1
-		else:
-			if have_home:
-				if not base_append(s: home, edit dst:, edit state: state.as_mut_slice()): return -1
-			else if have_profile:
-				if not base_append(s: profile, edit dst:, edit state: state.as_mut_slice()): return -1
-			else:
-				return -2
-			let n=state[0]
-			if n!=0 and dst[n-1]!=47:
-				if not base_append(s: b"/", edit dst:, edit state: state.as_mut_slice()): return -1
-			if not base_append(s: b".cache/", edit dst:, edit state: state.as_mut_slice()): return -1
-		if not base_append(s: b"exact/ts-tools/", edit dst:, edit state: state.as_mut_slice()): return -1
-	if not base_append(s: b"bin/exact-ts-build", edit dst:, edit state: state.as_mut_slice()): return -1
-	if windows:
-		if not base_append(s: b".exe", edit dst:, edit state: state.as_mut_slice()): return -1
-	return as_i64(state[0])
+// Sidecars are already ordered by the build owner. Preserve its map
+// before admission ordering and put the optional declaration last.
+pub fn cli_command_ts_publish(built: CliBuiltTs, sidecars: Slice[u32], declaration: u32, edit ids: Slice[u32]) -> i64:
+	let absent: u32=4294967295
+	if built.bundle==absent or built.manifest==absent: return -2
+	var extra: u32=2
+	if built.bytecode!=absent: extra+=1
+	if declaration!=absent: extra+=1
+	let count=cli_ts_sidecar_count(sidecars: sidecars.len, extra:, capacity: ids.len)
+	if count<0: return count
+	ids[0]=built.bundle
+	ids[1]=built.manifest
+	var pos: u32=2
+	if built.bytecode!=absent:
+		ids[2]=built.bytecode
+		pos+=1
+	for i in 0..<sidecars.len:
+		ids[pos+i]=sidecars[i]
+	pos+=sidecars.len
+	if declaration!=absent:
+		ids[pos]=declaration
+		pos+=1
+	return as_i64(pos)
+
+pub fn cli_ts_sidecar_count(sidecars, extra, capacity: u32) -> i64:
+	if sidecars>4294967295-extra: return -3
+	if sidecars+extra>capacity: return -1
+	return as_i64(sidecars+extra)

@@ -1,6 +1,0 @@
-from "options.lsrk" import CliBuildArgs, cli_build_options
-
-fn cli_equal_arg(data: Slice[u8], at: u32, value: Slice[u8]) -> bool:
-	facets no_gc, fuel
-	if at>=data.len or value.len>=data.len-at: return false
-	return data[at+value.len]==0 and data.eq_at(at,value)

@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+wmsg.lsrk	217	1	>=	>	SURVIVED	501	if ty>=as_u64(idx[WB_H_NTYPES]) or base>=idx.len or as_u32(ty)>=idx.len-base: return WB_BAD
+wmsg.lsrk	258	1	code==WE_BAD_VALTYPE	true	refused	23	if code==WE_BAD_VALTYPE: return wb_put(edit dst:, at:, s: b"invalid value type")
+wmsg.lsrk	281	1	==	!=	refused	46	if code==WE_SHARED_COMPOSITE: return wb_put(edit dst:, at:, s: b"shared composite types require the shared-everything-threads proposal")
+wmsg.lsrk	281	1	code==WE_SHARED_COMPOSITE	true	refused	29	if code==WE_SHARED_COMPOSITE: return wb_put(edit dst:, at:, s: b"shared composite types require the shared-everything-threads proposal")
+wmsg.lsrk	306	1	code==WE_UNDECLARED	true	refused	25	if code==WE_UNDECLARED: return wb_put(edit dst:, at:, s: b"undeclared function reference")
+wmsg.lsrk	344	1	code==WE_FB_SUB or code==WE_FC_SUB or code==WE_FE_SUB	true	refused	20	if code==WE_FB_SUB or code==WE_FC_SUB or code==WE_FE_SUB:
+wmsg.lsrk	357	1	code==WE_SIMD_OP	false	refused	30	if code==WE_SIMD_OP: n=wb_put(edit dst:, at: n, s: b"unexpected SIMD opcode: 0x")
+wmsg.lsrk	412	1	code==WE_ELEM_TYPE	false	SURVIVED	508	if code==WE_ELEM_TYPE:

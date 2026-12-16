@@ -1,73 +1,75 @@
 from "json.lsrk" import base_quote
-from "cursor.lsrk" import base_append
-from "root.lsrk" import cli_parent
-from "plan_sources.lsrk" import plan_host_owned_source
+from "text.lsrk" import base_validate
+from "stdlib.lsrk" import plan_source_host_owned
 
-fn cli_ts_string(s: Slice[u8], edit dst: Slice[u8], edit state: Slice[u32]) -> bool:
-	facets no_gc, fuel
-	let n=base_quote(s:,edit dst: dst.tail_mut(state[0]))
-	if n<0: return false
-	state[0]+=as_u32(n)
+fn cli_ts_write(text: Slice[u8], edit dst: Slice[u8], edit at: u32) -> bool:
+	if text.len>dst.len-at: return false
+	for i in 0..<text.len:
+		dst[at+i]=text[i]
+	at+=text.len
 	return true
 
-fn cli_ts_bool(value: bool, edit dst: Slice[u8], edit state: Slice[u32]) -> bool:
-	facets no_gc, fuel
-	if value: return base_append(s: b"true",edit dst:,edit state:)
-	return base_append(s: b"false",edit dst:,edit state:)
+fn cli_ts_quote(text: Slice[u8], edit dst: Slice[u8], edit at: u32) -> bool:
+	let n=base_quote(s: text, edit dst: dst.tail_mut(at))
+	if n<0: return false
+	at+=as_u32(n)
+	return true
 
-// Each pair is the offset and length of a plan source name in text.
-// Supplied contains the source indices of module and fetch rows.
-// Check names, including equal names at distinct source indices.
-fn cli_ts_supplied(name,text: Slice[u8], names,supplied: Slice[u32]) -> bool:
-	facets no_gc, fuel
-	for i in 0..<supplied.len:
-		let at=supplied[i]*2
-		if names[at+1]==name.len and text.eq_at(names[at],name): return true
+fn cli_ts_bool(value: bool, edit dst: Slice[u8], edit at: u32) -> bool:
+	if value: return cli_ts_write(text: b"true", edit dst:, edit at:)
+	return cli_ts_write(text: b"false", edit dst:, edit at:)
+
+// A module or fetch blocks every source with that name, even if its
+// source index differs. The producer lends only offsets and row IDs.
+fn cli_ts_excluded(name, names: Slice[u8], ends, blocked: Slice[u32]) -> bool:
+	if plan_source_host_owned(name): return true
+	for i in 0..<blocked.len:
+		let index=blocked[i]
+		var start: u32=0
+		if index!=0: start=ends[index-1]
+		if ends[index]-start==name.len and names.eq_at(start,name): return true
 	return false
 
-fn cli_ts_indices(names,supplied: Slice[u32]) -> bool:
+// Match the sorted keys of the pinned serde_json Map. Embedded NULs
+// belong to the field, so source names use end offsets, not separators.
+// -1 requests a larger output loan. -2 rejects malformed input rows.
+@export_abi
+pub fn cli_command_ts_request(dir, types, dep, names: Slice[u8], ends, blocked: Slice[u32], has_dep, dev, skip: bool, edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
-	if (names.len&1)!=0: return false
-	for i in 0..<supplied.len:
-		if supplied[i]>=names.len/2: return false
-	return true
-
-fn cli_ts_sources(text: Slice[u8],names,supplied: Slice[u32],edit dst: Slice[u8],edit pos: Slice[u32]) -> i64:
-	facets no_gc, fuel
+	if base_validate(dir)!=as_u64(dir.len) or base_validate(types)!=as_u64(types.len): return -2
+	if has_dep and base_validate(dep)!=as_u64(dep.len): return -2
+	var start: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>names.len: return -2
+		if base_validate(names.tail(start).take(end-start))!=as_u64(end-start): return -2
+		start=end
+	if start!=names.len: return -2
+	for i in 0..<blocked.len:
+		if blocked[i]>=ends.len: return -2
+	var at: u32=0
+	if not cli_ts_write(text: b"{\x22app_dir\x22:", edit dst:, edit at:): return -1
+	if not cli_ts_quote(text: dir, edit dst:, edit at:): return -1
+	if not cli_ts_write(text: b",\x22contract_dts\x22:", edit dst:, edit at:): return -1
+	if not cli_ts_quote(text: types, edit dst:, edit at:): return -1
+	if not cli_ts_write(text: b",\x22dep_root\x22:", edit dst:, edit at:): return -1
+	if has_dep:
+		if not cli_ts_quote(text: dep, edit dst:, edit at:): return -1
+	else if not cli_ts_write(text: b"null", edit dst:, edit at:): return -1
+	if not cli_ts_write(text: b",\x22dev\x22:", edit dst:, edit at:): return -1
+	if not cli_ts_bool(value: dev, edit dst:, edit at:): return -1
+	if not cli_ts_write(text: b",\x22skip_typecheck\x22:", edit dst:, edit at:): return -1
+	if not cli_ts_bool(value: skip, edit dst:, edit at:): return -1
+	if not cli_ts_write(text: b",\x22sources\x22:[", edit dst:, edit at:): return -1
 	var comma=false
-	for i in 0..<(names.len/2):
-		let start=names[2*i]
-		let size=names[2*i+1]
-		if start>text.len or size>text.len-start: return -2
-		let name=text.tail(start).take(size)
-		if plan_host_owned_source(name:) or cli_ts_supplied(name:,text:,names:,supplied:): continue
-		if comma:
-			if not base_append(s: b",",edit dst:,edit state: pos): return -1
-		if not cli_ts_string(s: name,edit dst:,edit state: pos): return -1
-		comma=true
-	if not base_append(s: b"]}",edit dst:,edit state: pos): return -1
-	return as_i64(pos[0])
-
-pub fn cli_ts_request(module,types,dep: Slice[u8], have_dep,dev,skip: bool, text: Slice[u8], names,supplied: Slice[u32], edit dst: Slice[u8]) -> i64:
-	facets no_gc, fuel
-	if not cli_ts_indices(names:,supplied:): return -2
-	var pos: FixedArray[u32,2]=fixed_new()
-	if not base_append(s: b"{\"app_dir\":",edit dst:,edit state: pos.as_mut_slice()): return -1
-	let n=cli_parent(path: module)
-	if n==0 or n>module.len:
-		if not cli_ts_string(s: b".",edit dst:,edit state: pos.as_mut_slice()): return -1
-	else:
-		if not cli_ts_string(s: module.take(n),edit dst:,edit state: pos.as_mut_slice()): return -1
-	if not base_append(s: b",\"contract_dts\":",edit dst:,edit state: pos.as_mut_slice()): return -1
-	if not cli_ts_string(s: types,edit dst:,edit state: pos.as_mut_slice()): return -1
-	if not base_append(s: b",\"dep_root\":",edit dst:,edit state: pos.as_mut_slice()): return -1
-	if have_dep:
-		if not cli_ts_string(s: dep,edit dst:,edit state: pos.as_mut_slice()): return -1
-	else:
-		if not base_append(s: b"null",edit dst:,edit state: pos.as_mut_slice()): return -1
-	if not base_append(s: b",\"dev\":",edit dst:,edit state: pos.as_mut_slice()): return -1
-	if not cli_ts_bool(value: dev,edit dst:,edit state: pos.as_mut_slice()): return -1
-	if not base_append(s: b",\"skip_typecheck\":",edit dst:,edit state: pos.as_mut_slice()): return -1
-	if not cli_ts_bool(value: skip,edit dst:,edit state: pos.as_mut_slice()): return -1
-	if not base_append(s: b",\"sources\":[",edit dst:,edit state: pos.as_mut_slice()): return -1
-	return cli_ts_sources(text:,names:,supplied:,edit dst:,edit pos: pos.as_mut_slice())
+	start=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		let name=names.tail(start).take(end-start)
+		if not cli_ts_excluded(name:, names:, ends:, blocked:):
+			if comma and not cli_ts_write(text: b",", edit dst:, edit at:): return -1
+			if not cli_ts_quote(text: name, edit dst:, edit at:): return -1
+			comma=true
+		start=end
+	if not cli_ts_write(text: b"]}", edit dst:, edit at:): return -1
+	return as_i64(at)

@@ -1,12 +1,2 @@
 file	line	was	became	reason
-journal.lsrk	39	<	<=	A successful parse of any JSON value emits a root node of seven words. Empty input and invalid JSON return a negative error. No parse returns zero.
-design.lsrk	32	>	>=	When size equals dst.len the remaining capacity is zero. The following test always rejects it because the appended app.contract takes 12 or 13 bytes. Exact fits of the full destination are checked separately.
-startup.lsrk	8	>	>=	A path the exact length of its canonical root is either unequal or the root itself. The latter is rejected for having no relative file component both for / and for longer roots.
-admission.lsrk	27	>	>=	The preceding equality branch breaks out of this loop for c equal to zero. The remaining comparisons see only positive or negative ordering.
-publication.lsrk	15	<	<=	A valid JSON string always has two quotes and nonnegative payload length. base_quote returns at least two on success and a negative error on failure.
-publication.lsrk	60	>	>=	Validated filenames have only normal relative components. cli_parent drops at least the last component, so the parent is always strictly shorter. The invalid sentinel exceeds the input length.
-publication.lsrk	70	<	<=	The immediately preceding c==0 branch breaks on a duplicate directory. This comparison only sees strictly positive or negative ordering.
-publication.lsrk	10	false	true	base_append sets the sticky cursor error on failure. All subsequent key writes and the mandatory closing brace use this same cursor and fail. Swept every insufficient capacity of a one-record output.
-channel.lsrk	45	>	>=	Frame 7 already chose the buffer growth branch. Only frames above 7 reach this comparison and satisfy either predicate, while frames 0 through 2 satisfy neither.
-channel.lsrk	83	tag>=16	false	A parser failure is sticky. base_pull returns the same error on every following call. The byte bound then returns invalid without publishing the loan. The mutation loses early exit only.
-channel.lsrk	83	>=	>	Error 16 is EOF inside an array. The pull reader retains that code in state[7]. Retrying cannot yield a valid event, so the byte bound returns the same invalid result. The unfinished array case covers this input.
+protocol.lsrk	59	false	true	The zeroed pull cursor starts at depth and phase zero. EOF requires phase one. The first successful token therefore assigns object from tag before its first read. Earlier exits for blank input, bad encoding, parser error or lack of progress never inspect object.

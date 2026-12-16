@@ -1,0 +1,70 @@
+// AtJob, AtRequest, then five typed slots in acquisition order. The final
+// cell is the stack depth. Only the owning build may edit these words.
+// 28 parent, 29 manifest, 30 launch link, 31 worlds, 32 contacts, 33 drop.
+fn at_products_ask(edit j: Slice[u64], operation, handle, argument: u64) -> u32:
+	j[1]+=1
+	j[3]=operation
+	j[9]=j[0]
+	j[10]=j[1]
+	j[11]=operation
+	j[12]=handle
+	j[13]=argument
+	j[14]=0
+	j[15]=0
+	j[16]=0
+	return 1
+
+// Return 0 on retirement, 1 with an effect, 2 on protocol misuse, or 3
+// for more credit. A pending completion is consumed even on cancellation.
+// Drop requests cannot fail and consume no build credit.
+@export_abi
+pub fn at_products_inputs(edit j: Slice[u64], c: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if j.len!=23 or c.len!=8: return 2
+	if j[0]==0 or j[2]>5 or j[22]>5 or j[6]>5: return 2
+	let op=j[3]
+	if op==0:
+		if c[2]!=0: return 2
+		if j[1]==0:
+			j[8]=0xffffffff
+			for i in 17..<22:
+				j[i]=0xffffffff
+	else:
+		if c[0]!=j[0] or c[1]!=j[1] or c[2]!=op or c[3]!=j[12]: return 2
+		if op==33:
+			if j[22]==0 or c[5]!=0: return 2
+			j[22]-=1
+			j[17+as_u32(j[22])]=0xffffffff
+		else:
+			if op!=28+j[2] or j[7]==0: return 2
+			if c[5]==0 and c[6]>=0xffffffff: return 2
+			j[6]+=1
+			j[7]-=1
+			if c[5]!=0:
+				j[4]=1
+			else:
+				j[17+as_u32(j[2])]=c[6]
+				j[22]+=1
+				j[2]+=1
+		j[3]=0
+		j[11]=0
+	if j[5]!=0 and j[4]==0: j[4]=2
+	if j[4]!=0:
+		if j[22]!=0:
+			let slot=j[22]-1
+			let handle=j[17+as_u32(slot)]
+			return at_products_ask(edit j:, operation: 33, handle:, argument: slot)
+		j[2]=6
+		return 0
+	let phase=j[2]
+	if phase==5:
+		j[8]=j[18]
+		j[2]=6
+		return 0
+	if j[7]==0: return 3
+	// The parent and worlds slots remain absent until their respective
+	// completions. Only the contacts request sees a populated worlds slot.
+	var handle=j[17]
+	if phase>=2: handle=j[18]
+	let worlds=j[20]
+	return at_products_ask(edit j:, operation: 28+phase, handle:, argument: worlds)

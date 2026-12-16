@@ -33,3 +33,44 @@ pub fn test_plan_full_width_owner() -> bool:
 	if plan_owner_region(regions: arms.as_slice(), present: true, owner: 2)!=8589934592: return false
 	if plan_owner_region(regions: arms.as_slice(), present: true, owner: PLAN_NONE)!=8589934592: return false
 	return plan_owner_region(regions: arms.as_slice(), present: false, owner: 0)==4294967296
+
+pub fn test_plan_site_boundary() -> bool:
+	let before=plan_semantics_site_error(site: 2, first: 3)
+	let first=plan_semantics_site_error(site: 3, first: 3)
+	let after=plan_semantics_site_error(site: 4, first: 3)
+	if before.table!=PLAN_TABLE_NODES or before.row!=2: return false
+	if first.table!=PLAN_TABLE_REGIONS or first.row!=0: return false
+	return after.table==PLAN_TABLE_REGIONS and after.row==1
+
+// A Format-7 table cannot reach this count. Exercise the K guard with
+// synthetic descriptors, before reading or allocating any rows.
+pub fn test_plan_site_overflow() -> bool:
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	if not plan_semantics_load(edit tables:, edit cells:, data: b"", owned: false): return false
+	if plan_semantics_depth(tables:, cells:, data: b"").tag!=0: return false
+	tables[PLAN_TABLE_NODES].rows=PLAN_NONE
+	tables[PLAN_TABLE_REGIONS].rows=1
+	return plan_semantics_depth(tables:, cells:, data: b"").tag==plan_semantics_full().tag
+
+// Parent-first input fills the depth cache. Child-first input must
+// instead walk the entire chain before it can pop a single site.
+fn plan_guard_chain(length: u32) -> bool:
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	if not plan_semantics_load(edit tables:, edit cells:, data: b"", owned: true): return false
+	var t=plan_rows_new(PLAN_LAYOUT_NODES)
+	let empty=PlanRange(start: 0, len: 0)
+	for i in 0..<length:
+		var parent=i+1
+		if parent==length: parent=PLAN_NONE
+		let node=PlanNodesRow(node_type: 0, parent:, arm: PLAN_NONE, order: 0, bindings: empty, handlers: empty, surface: PLAN_NONE)
+		if not plan_nodes_append(edit t:, edit cells:, data: b"", value: node, limit: PLAN_NONE): return false
+	tables[PLAN_TABLE_NODES]=t
+	let e=plan_semantics_depth(tables:, cells:, data: b"")
+	if length==256 and e.tag!=0: return false
+	if length==257 and (e.tag!=PLAN_SITE_TOO_DEEP or e.table!=PLAN_TABLE_NODES or e.row!=0): return false
+	return true
+
+pub fn test_plan_reverse_chain() -> bool:
+	return plan_guard_chain(length: 256) and plan_guard_chain(length: 257)

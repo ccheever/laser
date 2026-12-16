@@ -385,3 +385,76 @@ replace('lib','        let mut source = String::from(', '        let seed = self
 patch('lib','self.ordered_instance("exact.post")','self.ordered_instance('+literals['GP_CHANNEL']+')')
 patch('scale','view.instance("exact.scene_scale")','view.instance('+literals['GP_SCALE_CHANNEL']+')')
 (src/'scale.wgsl').write_text(json.loads(literals['GP_SCALE_SOURCE']))
+
+# Renderer keys come from the same vendored implementation as the renderer.
+replace('lib','            source.push_str(&match seed {','            source.push_str(&shader_stage', '''            let ns=numbered("post_",number,"");
+            let text=self.snippet.source();
+            let mut tokens=Vec::new();
+            let mut position=0;
+            loop {
+                let token=bindings::rc_next_token(text.as_bytes(),position).unwrap();
+                if token==0 {break}
+                tokens.push(token);
+                position=token as u32;
+            }
+            let mut flags=vec![0;tokens.len()];
+            let mut scope=|dst:&mut [u8]|bindings::rc_scope(text.as_bytes(),ns.as_bytes(),&tokens,seed,&mut flags,dst).unwrap();
+            let n=scope(&mut []);
+            if n==u64::MAX-1 {panic!("effect `{}` has no `fn effect`",self.name)}
+            if n>>63!=0 {
+                let pair=tokens[n as u32 as usize];
+                let name=&text[(pair>>32) as usize..pair as u32 as usize];
+                panic!("E0276: effect `{}` declares `{name}` in a function, and its module declares `{name}`: rename one, since a module declaration's references are namespaced by name",self.name);
+            }
+            let mut result=vec![0;n as usize];
+            assert_eq!(scope(&mut result),n);
+            source.push_str(std::str::from_utf8(&result).unwrap());
+''')
+patch('lib','self.snippet.blend::<SLOTS>(bytes, phase)','''{
+                let fields=self.snippet.fields();
+                let steps=fields.iter().map(|f|u8::from(f.blend==ParameterKind::Step)).collect::<Vec<_>>();
+                let mut values=[0;4*SLOTS];
+                assert!(bindings::rc_snippet_blend(SLOTS as u32,phase.to_bits(),&steps,bytes,&mut values).unwrap());
+                fields.iter().zip(values.chunks_exact(4)).map(|(f,v)|exact_game_render_core::SnippetValue{
+                    name:f.name, stepped:f.blend==ParameterKind::Step,value:std::array::from_fn(|i|f32::from_bits(v[i]))
+                }).collect()
+            }''')
+patch('lib','    values: Vec<[f32; 4]>,','    lanes: [u32;32], used: u32,')
+body('lib','fn push(&mut self, value:', '''let used=bindings::gp_append(self.used,&value.map(f32::to_bits),&mut self.lanes).unwrap();
+        assert_ne!(used,0,"an effect has at most eight parameter fields");
+        self.used=used;''')
+replace('lib','    assert_eq!(\n        a.values.len(),','    let fields=snippet.fields()', '''    assert_eq!(a.used as usize,E::FIELDS.len(),"effect `{}` must classify every parameter field",E::NAME);
+    assert_eq!(a.used,b.used,"an effect's fields are fixed");
+''')
+patch('lib','&words(&a),&words(&b)','&a.lanes[..4*a.used as usize],&b.lanes[..4*b.used as usize]')
+patch('lib','self.entries.iter().position(|entry| entry.id == look)','self.native.0.lookup(0,look).unwrap().checked_sub(1).map(|id|id as usize)')
+# Commit membership after validation. A refused declaration may be retried.
+patch('lib','self.native.0.declare(0,E::ID).unwrap()==0','self.native.0.lookup(0,E::ID).unwrap()==0')
+patch('lib','self.entries.push(Entry::new::<E>());','''let entry=Entry::new::<E>();
+        assert_eq!(self.native.0.declare(0,E::ID).unwrap(),0);
+        self.entries.push(entry);''')
+patch('steps','if depth && !drop_single_depth {','if crate::bindings::gp_single(depth,drop_single_depth).unwrap() {')
+patch('steps','if scratch || n % 2 == 1 {','let flags=crate::bindings::gp_pipeline(n as u32,scratch,step.filtered).unwrap(); if flags&1!=0 {')
+patch('steps','if step.filtered || scratch {','if flags&!1!=0 {')
+patch('steps','color_only: scratch,','color_only: flags&2!=0,')
+patch('steps','step.filtered.then_some(6)','u8::try_from(flags>>8).ok().filter(|&n|n!=0).map(Into::into)')
+patch('lib','if n % 2 == 1 {','if bindings::gp_pipeline(n as u32,false,false).unwrap()&1!=0 {')
+replace('scale','        let mut passes =','        Some(passes)', '''        let mut passes=Vec::new();
+        loop {
+            let op=crate::bindings::gp_scale_order(passes.len() as u32,size.is_some(),has_hud).unwrap();
+            passes.push(match op {
+                0=>break,
+                1=>ScheduledPass::color(),
+                2=>ScheduledPass::color().target(PassTarget::Color("scene",size.unwrap())),
+                3=>ScheduledPass::color().named("post").color_only().reads(&["scene"]).effect(0),
+                4=>schedule::hud_pass(),
+                _=>unreachable!(),
+            });
+        }
+''')
+for item,default in [('struct ToneMap','crate::unpack2(&crate::values(2,0,0))'),('enum ToneCurve','ToneMap::default().curve')]:
+    start='#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Data)]\npub '+item
+    patch('builtins',start,start.replace('Default, ',''))
+    with (src/'builtins.rs').open('a') as f:
+        print('impl Default for '+item.split()[1]+'{fn default()->Self{'+default+'}}',file=f)
+patch('builtins','    #[default]\n','')

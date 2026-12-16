@@ -314,3 +314,71 @@ key conversion now precedes the call. The intermediate 254-test build
 also failed the Wasm cutpoint check on the class list comparison. A
 separate comparison helper keeps the same exact and short-buffer trials.
 The resulting full suite passed 321 tests per engine on 2,419 vectors.
+
+### Component membership
+
+The standalone join now uses the lead's component name stage. Its
+transitive exports originally collided with the flat foundation join.
+Importing base_validate across the sibling boundary also lost the local
+no_alloc proof in the style lookups. Keeping the foundation text bodies
+private and importing the single staged cursor resolved both issues.
+The production join includes 2,175 approved sites out of 3,712 on
+3214567e. This count includes the staged dependencies.
+
+The comparison includes package order reversals, private and exported
+components, exact and near prefixes, Unicode, an empty string and absent
+identities. The File adapter still interns incoming strings, allocates
+the two output buffers and owns the job that consumes them. The
+synchronous arena does not retain generation identity after return.
+No speed comparison was made for naming. The reach16 baseline covers
+only slot reach.
+
+### Same-package provider traversal
+
+The native test link reported `ld64.lld: error: duplicate symbol:
+laser_base_alphanumeric` and the other text functions even after
+their visibility changed. The isolated assembler now qualifies these
+local names. The group manifest and shared modules remain unchanged.
+
+The provider adapter builds an edge list only on demand. It queries
+K for names shared by a view dictionary and the component table,
+retaining duplicate declarations. This avoids a dense adjacency matrix.
+K already had a tested nearest-provider walk. The adapter now supplies
+its actual package IDs from the shared arena instead of re-comparing
+package spellings in Rust. The extra dictionary and eager per-round
+viewport evaluations are unmeasured integration costs.
+
+### Evidence for the name decisions
+
+The new native comparisons ran one million generated inputs each for
+component membership and parameter refusals. The membership harness
+takes the original Rust filter up to platform dispatch and the library
+predicate from described. It also has 48 fixed File cases using the
+real description API. The parameter run compares the whole param_lines
+result, including IDs, message bytes and spans. Non-UTF-8 probes use
+the refusal contract because a Rust string cannot carry those bytes.
+The membership sweep rejected all 36 candidates with zero timeouts.
+The retained hashes cover the assembled vector tests, their dependencies
+and compiler. The generated ABI still needs each borrowed table to fit
+a u32 slice. No claim is made for larger file generations.
+
+### Integrated results on 31a620780c
+
+The first Wasm attempt rejected the combined flag and pair comparison
+in cl_anatomy_test_membership at the Lean cutpoint. Separating the
+ordered pair check kept the full comparison. The linked harvest
+matched 2,467 rows. All 327 tests passed on each of the native,
+ASan/UBSan, Pilot and Wasm builds. The Wasm build approved 5,735 of
+7,485 sites. The 36 membership mutations were refused again after
+the helper change. All 26 fault families produced a failing test.
+The additional failing prefix prior belongs to a private regression.
+
+The overlay passed 205 contract-lower tests with three ignored, all 25
+exact-core-eval tests and 40 tests from three CLI modules. The rows_of
+trace counted 51, zero and 987 calls respectively. The dependent count
+alone cannot demonstrate anatomy coverage. The CLI tests separately
+refused a skip and a replaced answer for each of 18 adapter calls.
+The native run compared five million generated inputs across word,
+group, transform determinant, membership and parameter decisions and
+ran 15 storage probes. These totals do not establish the unconverted
+branches of the four source files. See NOTES.md for required inputs.

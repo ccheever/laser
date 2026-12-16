@@ -1,134 +1,108 @@
-from "text.lsrk" import base_compare
+from "text.lsrk" import base_validate
 
-// Each string slot is the byte index of its first byte in the NUL-
-// terminated argv loan. The sentinel also distinguishes Some("").
+// argv is a sequence of NUL-terminated strings. A present argument
+// always has room for its terminator, so even "" has a unique offset.
 const CLI_ARG_NONE: u32=4294967295
 
-pub record CliBuildArgs:
-	valid: bool
-	input: u32
-	output: u32
-	json: bool
-	errors_only: bool
-	map: bool
-	stdin: bool
-	stdin_as: u32
-	entry: u32
-	terminal: bool
-	dev: bool
-	skip_typecheck: bool
-	dep_root: u32
-	target: u32
+pub fn cli_args_valid(args: Slice[u8]) -> bool:
+	if args.len==0: return true
+	return args[args.len-1]==0 and base_validate(args)==as_u64(args.len)
 
-fn cli_arg_is(s,word: Slice[u8]) -> bool:
+pub fn cli_arg_end(args: Slice[u8], at: u32) -> u32:
 	facets no_gc, fuel
-	return base_compare(a: s,b: word)==0
+	var i=at
+	while i<args.len and args[i]!=0:
+		i+=1
+	return i
 
-pub fn cli_module_target(s: Slice[u8]) -> bool:
-	facets no_gc, fuel
-	if cli_arg_is(s:,word: b"ios") or cli_arg_is(s:,word: b"macos"): return true
-	if cli_arg_is(s:,word: b"tvos") or cli_arg_is(s:,word: b"android"): return true
-	if cli_arg_is(s:,word: b"web") or cli_arg_is(s:,word: b"linux"): return true
-	return cli_arg_is(s:,word: b"windows")
+pub fn cli_arg_eq(arg, word: Slice[u8]) -> bool:
+	return arg.len==word.len and arg.eq_at(0,word)
 
-pub fn cli_build_options(args: Slice[u8]) -> CliBuildArgs:
+pub fn cli_arg_target(arg: Slice[u8]) -> bool:
+	return cli_arg_eq(arg:, word: b"ios") or cli_arg_eq(arg:, word: b"macos") or cli_arg_eq(arg:, word: b"tvos") or cli_arg_eq(arg:, word: b"android") or cli_arg_eq(arg:, word: b"web") or cli_arg_eq(arg:, word: b"linux") or cli_arg_eq(arg:, word: b"windows")
+
+// Flags 1..32 are independent. The other values identify operands.
+fn cli_build_flag(arg: Slice[u8]) -> u32:
+	if cli_arg_eq(arg:, word: b"--json"): return 1
+	if cli_arg_eq(arg:, word: b"--errors-only"): return 2
+	if cli_arg_eq(arg:, word: b"--map"): return 4
+	if cli_arg_eq(arg:, word: b"--stdin"): return 8
+	if cli_arg_eq(arg:, word: b"--dev"): return 16
+	if cli_arg_eq(arg:, word: b"--skip-typecheck"): return 32
+	if cli_arg_eq(arg:, word: b"-o"): return 64
+	if cli_arg_eq(arg:, word: b"--entry"): return 65
+	if cli_arg_eq(arg:, word: b"--stdin-as"): return 66
+	if cli_arg_eq(arg:, word: b"--dep-root"): return 67
+	if cli_arg_eq(arg:, word: b"--surface"): return 68
+	if cli_arg_eq(arg:, word: b"--target"): return 69
+	return 0
+
+// No publication until the constraints spanning multiple flags pass.
+// 0 is success, 2 is usage, -1 short storage, -2 malformed argv.
+@export_abi
+pub fn cli_build_options(args: Slice[u8], edit dst: Slice[u32]) -> i32:
 	facets no_gc, fuel
-	let none=CLI_ARG_NONE
-	var row=CliBuildArgs(valid: false,input: none,output: none,json: false,errors_only: false,map: false,stdin: false,stdin_as: none,entry: none,terminal: false,dev: false,skip_typecheck: false,dep_root: none,target: none)
-	var next: u32=0
-	var pending: u32=0
-	var surface=false
-	for i in 0..<args.len:
-		if args[i]!=0: continue
-		let at=next
-		let s=args.tail(at).take(i-at)
-		next=i+1
-		let flag=s.len>0 and s[0]==45
-		if pending!=0:
-			if flag: return row
-			if pending==1:
-				row.dep_root=at
-			else if pending==2:
-				row.stdin_as=at
-			else if pending==3:
-				row.output=at
-			else if pending==4:
-				row.entry=at
-			else if pending==5:
-				if cli_arg_is(s:,word: b"terminal"):
-					row.terminal=true
-				else if not cli_arg_is(s:,word: b"gui"):
-					return row
-			else:
-				if not cli_module_target(s:): return row
-				row.target=at
-			pending=0
-		else if not flag:
-			if row.input!=none: return row
-			row.input=at
-		else if not row.json and cli_arg_is(s:,word: b"--json"):
-			row.json=true
-		else if not row.errors_only and cli_arg_is(s:,word: b"--errors-only"):
-			row.errors_only=true
-		else if not row.map and cli_arg_is(s:,word: b"--map"):
-			row.map=true
-		else if not row.stdin and cli_arg_is(s:,word: b"--stdin"):
-			row.stdin=true
-		else if not row.dev and cli_arg_is(s:,word: b"--dev"):
-			row.dev=true
-		else if not row.skip_typecheck and cli_arg_is(s:,word: b"--skip-typecheck"):
-			row.skip_typecheck=true
-		else if row.dep_root==none and cli_arg_is(s:,word: b"--dep-root"):
-			pending=1
-		else if not row.stdin and cli_arg_is(s:,word: b"--stdin-as"):
-			row.stdin=true
-			pending=2
-		else if row.output==none and cli_arg_is(s:,word: b"-o"):
-			pending=3
-		else if row.entry==none and cli_arg_is(s:,word: b"--entry"):
-			pending=4
-		else if not surface and cli_arg_is(s:,word: b"--surface"):
-			surface=true
-			pending=5
-		else if row.target==none and cli_arg_is(s:,word: b"--target"):
-			pending=6
+	if dst.len<8: return -1
+	if not cli_args_valid(args): return -2
+	var input=CLI_ARG_NONE
+	var output=CLI_ARG_NONE
+	var entry=CLI_ARG_NONE
+	var overlay=CLI_ARG_NONE
+	var dep=CLI_ARG_NONE
+	var target=CLI_ARG_NONE
+	var profile: u32=0
+	var flags: u32=0
+	var i: u32=0
+	while i<args.len:
+		let at=i
+		let stop=cli_arg_end(args:, at:)
+		let arg=args.tail(at).take(stop-at)
+		let flag=cli_build_flag(arg)
+		i=stop+1
+		if flag==0:
+			if args[at]==45 or input!=CLI_ARG_NONE: return 2
+			input=at
+			continue
+		if flag<64:
+			if (flags&flag)!=0: return 2
+			flags=flags|flag
+			continue
+		if i==args.len or args[i]==45: return 2
+		let end=cli_arg_end(args:, at: i)
+		let value=args.tail(i).take(end-i)
+		if flag==64:
+			if output!=CLI_ARG_NONE: return 2
+			output=i
+		else if flag==65:
+			if entry!=CLI_ARG_NONE: return 2
+			entry=i
+		else if flag==66:
+			if (flags&8)!=0: return 2
+			flags=flags|8
+			overlay=i
+		else if flag==67:
+			if dep!=CLI_ARG_NONE: return 2
+			dep=i
+		else if flag==68:
+			if profile!=0: return 2
+			if cli_arg_eq(arg: value, word: b"gui"): profile=1
+			else if cli_arg_eq(arg: value, word: b"terminal"): profile=2
+			else: return 2
 		else:
-			return row
-	if next!=args.len or pending!=0 or row.input==none: return row
-	if (row.map or row.entry!=none) and row.output==none: return row
-	if row.entry!=none and (row.map or row.stdin or surface): return row
-	if row.skip_typecheck and not row.dev: return row
-	row.valid=true
-	return row
-
-pub record CliPreflightArgs:
-	op: u32
-	json: bool
-	target: u32
-
-pub fn cli_preflight_options(args: Slice[u8]) -> CliPreflightArgs:
-	facets no_gc, fuel
-	var row=CliPreflightArgs(op: 2,json: false,target: CLI_ARG_NONE)
-	var pos: u32=0
-	var pending=false
-	for i in 0..<args.len:
-		if args[i]!=0: continue
-		let at=pos
-		let s=args.tail(at).take(i-at)
-		pos=i+1
-		if at==0:
-			if pos==args.len and (cli_arg_is(s:,word: b"--help") or cli_arg_is(s:,word: b"-h")):
-				row.op=1
-				return row
-		else if pending:
-			if not cli_module_target(s:): return row
-			row.target=at
-			pending=false
-		else if not row.json and cli_arg_is(s:,word: b"--json"):
-			row.json=true
-		else if row.target==CLI_ARG_NONE and cli_arg_is(s:,word: b"--target"):
-			pending=true
-		else:
-			return row
-	if pos!=0 and pos==args.len and not pending: row.op=0
-	return row
+			if target!=CLI_ARG_NONE or not cli_arg_target(value): return 2
+			target=i
+		i=end+1
+	if input==CLI_ARG_NONE: return 2
+	if ((flags&4)!=0 or entry!=CLI_ARG_NONE) and output==CLI_ARG_NONE: return 2
+	if entry!=CLI_ARG_NONE and ((flags&12)!=0 or profile!=0): return 2
+	if (flags&48)==32: return 2
+	dst[0]=input
+	dst[1]=output
+	dst[2]=flags
+	dst[3]=overlay
+	dst[4]=entry
+	dst[5]=0
+	if profile==2: dst[5]=1
+	dst[6]=dep
+	dst[7]=target
+	return 0

@@ -1,0 +1,164 @@
+from "projection_ops.lsrk" import GcLooksDirectoryAction, gc_looks_directory_project
+
+// A sealed list numbers equal static names alike. The immutable value
+// key names a whole Publish (including its bytes, shape and refusal).
+pub record GcProjectionValue:
+	name: u32
+	value: u64
+	born: u64
+
+// Each column has its own active prefix. The name directory indexes
+// live values. Pending sets hold slots, withdrawals retain names.
+pub record GcProjectionCell:
+	at: u32
+	live: GcProjectionValue
+	slot: u64
+	removed: u32
+	log: GcProjectionValue
+	stated: bool
+	serial: u64
+
+pub record GcProjection:
+	look: u64
+	names: u32
+	serial: u64
+	live: u32
+	logged: u32
+	pending: u32
+	cursor: u32
+	reserved: bool
+
+pub fn gc_projection_new(look: u64, names: u32) -> GcProjection:
+	return GcProjection(look:, names:, serial: 0, live: 0, logged: 0, pending: 0, cursor: 0, reserved: false)
+
+fn gc_projection_grow(edit cells: Arena[GcProjectionCell], need: u32) -> bool:
+	facets no_gc, fuel
+	let value=GcProjectionValue(name: 0, value: 0, born: 0)
+	let empty=GcProjectionCell(at: 4294967295, live: value, slot: 0, removed: 4294967295, log: value, stated: false, serial: 0)
+	for i in cells.len..<need:
+		if not cells.push(empty): return false
+	return true
+
+// Both roots pin their immutable table. Copy the detached directory
+// before editing it. Discard a failed destination.
+pub fn gc_projection_copy(p: GcProjection, edit src: Arena[GcProjectionCell], edit dst: Arena[GcProjectionCell], edit candidate: GcProjection) -> bool:
+	facets no_gc, fuel
+	if not gc_projection_grow(edit cells: dst, need: src.len): return false
+	for i in 0..<src.len: dst[i]=src.at(i)
+	candidate=p
+	return true
+
+pub fn gc_projection_find(p: GcProjection, edit cells: Arena[GcProjectionCell], name: u32) -> u32:
+	if name>=p.names or name>=cells.len: return 4294967295
+	let at=cells.at(name).at
+	if at>=p.live or at>=cells.len: return 4294967295
+	if cells.at(at).live.name!=name: return 4294967295
+	return at
+
+// Looks advances the serial first. Keep the prior turn's events until
+// the following begin. Changes stay in their original emission order.
+pub fn gc_projection_begin(edit p: GcProjection, edit cells: Arena[GcProjectionCell], serial: u64) -> bool:
+	facets no_gc, fuel
+	if p.logged>cells.len: return false
+	var first: u32=0
+	for i in 0..<p.logged:
+		if cells.at(i).serial+%1>=serial: break
+		first=i+1
+	if first!=0:
+		for i in first..<p.logged:
+			let src=cells.at(i)
+			var dst=cells.at(i-first)
+			dst.log=src.log
+			dst.serial=src.serial
+			dst.stated=src.stated
+			cells[i-first]=dst
+		p.logged-=first
+	p.serial=serial
+	return true
+
+pub fn gc_projection_prepare(edit p: GcProjection) -> unit:
+	p.pending=0
+	p.cursor=0
+	p.reserved=false
+
+// MAX means a set, resolved only after the new Looks rows commit.
+pub fn gc_projection_record(edit p: GcProjection, edit cells: Arena[GcProjectionCell], look, slot: u64, removed: u32) -> bool:
+	facets no_gc, fuel
+	if look!=p.look: return true
+	if removed!=4294967295 and removed>=p.names: return false
+	if p.reserved or p.pending==4294967295: return false
+	if not gc_projection_grow(edit cells:, need: p.pending+1): return false
+	var row=cells.at(p.pending)
+	row.slot=slot
+	row.removed=removed
+	cells[p.pending]=row
+	p.pending+=1
+	return true
+
+// Plan the three vector reservations before requesting any space.
+// The sentinel is wider than every valid arena extent, including MAX.
+pub fn gc_projection_extent(p: GcProjection) -> u64:
+	var count=p.live
+	if p.logged>count: count=p.logged
+	if p.pending>4294967295-count: return 18446744073709551615
+	var need=count+p.pending
+	if p.names>need: need=p.names
+	return as_u64(need)
+
+pub fn gc_projection_reserve(edit p: GcProjection, edit cells: Arena[GcProjectionCell]) -> bool:
+	facets no_gc, fuel
+	let extent=gc_projection_extent(p:)
+	if extent==18446744073709551615: return false
+	if not gc_projection_grow(edit cells:, need: as_u32(extent)): return false
+	p.reserved=p.pending!=0
+	return true
+
+fn gc_projection_index(edit cells: Arena[GcProjectionCell], name, at: u32) -> unit:
+	var row=cells.at(name)
+	row.at=at
+	cells[name]=row
+
+// Apply exactly the next operation to a private, reserved candidate.
+// The caller lends the committed slot for a set. No slot is read for a
+// removal. Release the old publication only after the whole frame seals.
+pub fn gc_projection_publish(edit p: GcProjection, edit cells: Arena[GcProjectionCell], slot: u64, current: GcProjectionValue) -> bool:
+	if not p.reserved or p.cursor>=p.pending: return false
+	if p.pending>cells.len or p.names>cells.len or p.logged>=cells.len or p.live>=cells.len: return false
+	let pending=cells.at(p.cursor)
+	let stated=pending.removed==4294967295
+	var change=current
+	if stated:
+		if pending.slot!=slot or current.name>=p.names: return false
+	else:
+		if pending.removed>=p.names: return false
+		change=GcProjectionValue(name: pending.removed, value: 0, born: 0)
+	var at=gc_projection_find(p:, edit cells:, name: change.name)
+	var prior: u64=0
+	if at==4294967295: at=p.live
+	else: prior=cells.at(at).live.born
+	let step=gc_looks_directory_project(stated:, ready: true, live: as_u64(p.live), slot: as_u64(at), serial: p.serial, prior:)
+	if stated:
+		change.born=step.born
+		if step.action==1: p.live+=1
+		var cell=cells.at(at)
+		cell.live=change
+		cells[at]=cell
+		gc_projection_index(edit cells:, name: change.name, at:)
+	else if step.action!=0:
+		p.live-=1
+		gc_projection_index(edit cells:, name: change.name, at: 4294967295)
+		if step.action==4:
+			let last=cells.at(p.live).live
+			var moved=cells.at(at)
+			moved.live=last
+			cells[at]=moved
+			gc_projection_index(edit cells:, name: last.name, at:)
+	var entry=cells.at(p.logged)
+	entry.log=change
+	entry.stated=stated
+	entry.serial=p.serial
+	cells[p.logged]=entry
+	p.logged+=1
+	p.cursor+=1
+	if p.cursor==p.pending: gc_projection_prepare(edit p:)
+	return true

@@ -50,16 +50,10 @@ pub fn detent_out_of_order<'a>(words: &[&'a str]) -> Option<&'a str> {
 }
 
 fn schema_rows(name: &str) -> &'static [StyleId] {
-    use std::collections::HashMap;
-    use std::sync::{Mutex, OnceLock};
-    static POOL: OnceLock<Mutex<HashMap<Vec<u8>, &'static [StyleId]>>> = OnceLock::new();
     let mut buf = [0; 256];
     let n = crate::cl_ffi::cl_vocab_shorthand_rows(name.as_bytes(), &mut buf).unwrap() as usize;
     assert!(n > 0);
-    let wire = &buf[..n];
-    let mut pool = POOL.get_or_init(Default::default).lock().unwrap();
-    pool.entry(wire.to_vec()).or_insert_with(|| {
-        let ids: Vec<_> = wire.iter().map(|&id| StyleId::ALL[id as usize]).collect();
-        Box::leak(ids.into_boxed_slice())
-    })
+    let first = crate::cl_ffi::base_find(SHORTHAND_IDS, &buf[..n], 0).unwrap();
+    let start = usize::try_from(first).unwrap();
+    &SHORTHAND_ROWS[start..start + n]
 }

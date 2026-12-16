@@ -61,11 +61,11 @@ Set `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR` and `CARGO_TARGET_DIR` to the
 
 - `./check.sh build` joins the committed files listed in `modules`, verifies both targets with Lean and builds the native ABI and freestanding Wasm without reading Rust.
 - `./check.sh` runs the stock crate tests, records Rust vectors, checks optimized, sanitizer and Pilot results, runs Wasm and rejects seeded mutations. It runs the original tests and one dependent in a separate Cargo workspace under `$CARGO_TARGET_DIR/exact3/kinematic`. It checks the regenerated Rust vectors against the committed fixture and writes `evidence.json` and `vectors.txt` under `$CARGO_TARGET_DIR/exact3/kinematic`. The tracked files are read-only inputs.
-- `./check.sh replay` replays the committed vectors and private checks in all three native arms. The per-file sample uses `kmutate FILE.lsrk --root . --max 40 --seed 1 --run "unset SDKROOT && ./check.sh mutant"` on each top-level implementation file. The mutant command joins the copied modules, runs every committed vector and private case, and fails on the first mismatch. See `oracle/kmutate.tsv` and `mutation-survivors.tsv`.
-- For the compile-time Grid and Limits constants use `kmutate bench_constants.lsrk --root . --run "python3 oracle/constant_check.py"`. The check executes the actual binding and compares each value against the pinned Rust declaration.
+- `./check.sh replay` replays the committed vectors and private checks in all three native arms. For the changed file the command was `kmutate refusal.lsrk --root . --max 40 --jobs 2 --fast "K_FOCUS=1 ./check.sh mutant" --run "./check.sh mutant"`. The fast stage selects that file’s cases. The second stage checks all committed cases. `oracle/sweep.json` records current input hashes. The remaining rows of `oracle/kmutate.tsv` carry their own historical pins. See `mutation-survivors.tsv` for equivalences.
+- For the compile-time Grid and Limits constants use `kmutate bench_constants.lsrk --root . --max 40 --jobs 2 --fast "python3 oracle/constant_check.py" --run "python3 oracle/constant_check.py"`. The check executes the actual binding and compares each value against the pinned Rust declaration.
 - `./check.sh bench` checks paired checksums and writes timing and process memory samples to `$CARGO_TARGET_DIR/exact3/kinematic/bench.txt`.
 
-The oracle contains 1,533 source lines and the adapter contains 1,198 more, counting Python, Rust, JavaScript and K under `oracle/`. These counts exclude fixtures, logs, generated bindings and vendor snapshots. None of this scaffolding contributes to the port.
+The oracle contains 1,633 source lines and the adapter contains 1,458 more, counting Python, Rust, JavaScript and K under `oracle/`. These counts exclude fixtures, logs, generated bindings and vendor snapshots. None of this scaffolding contributes to the port.
 
 The overlay checks the original tests byte for byte and records successful K calls by test thread and function. The test rows describe native execution. A trace shows which cases reached K and which functions ran across each suite. It cannot establish that every assertion depends on K. See `research.md` for the scope of the standalone comparisons and the mixed services.
 
@@ -75,12 +75,18 @@ The replay compares arithmetic NaNs by class. Every other numeric result is chec
 
 K sorts complete hit records with raw ordering keys. It applies the stable motion permutation in place, gathers contact candidates, writes the pair count and keeps a KinMark through restore. The host owns the World and resource handles. K drives all 9,000 timed queries and emits the three timing lines. The benchmark uses a host clock and stdout.
 
-Laser `3214567e49a7c269f30b969994aa3e2fde1541a2`, `rustc 1.100.1 (20ddd0171 2026-11-25)` and Exact3 `fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f` ran on macOS-27.2.1-arm64-arm-64bit. All 126 comparisons ran on optimized native, ASan/UBSan, Pilot and Node Wasm. The generated native comparison checked 9,000,000 input/function pairs.
+Laser `3214567e49a7c269f30b969994aa3e2fde1541a2`, `rustc 1.100.1 (20ddd0171 2026-11-25)` and Exact3 `fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f` ran on macOS-27.2.1-arm64-arm-64bit. All 133 comparisons ran on optimized native, ASan/UBSan, Pilot and Node Wasm. The generated native comparison checked 9,000,000 input/function pairs.
 
-The native harness requires 2,874 test and function pairs in `oracle/adapter/calls.json`. The original tests reached 86 of 115 local exports. Supplemental checks and examples exercise the remainder. The harness corrupts 8 individual results and checks the observable failure. The earlier review is in [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md).
+The native harness requires 3,074 test and function pairs in `oracle/adapter/calls.json`. The original tests reached 86 of 115 local exports. Supplemental checks and examples exercise the remainder. The harness corrupts eight individual results and checks the observable failure. The delivery probe also corrupts the E0320 float mask. The audit response is in [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md).
 
 The following files retain a Rust boundary.
 
 - `src/character.rs` — K sorts complete hit rows and moves motion payloads stably in place. Rust lends initialized row storage, derives Data for Character, reads World change marks and dispatches open Collide and Source callbacks.
 - `src/lib.rs` — K owns KinMark through save and restore, configuration, seeds, counters, revision flags and Body/Riding encoding. Rust retains Core map and Any handles, component_schema decode and migration, and the Limits const bound.
 - `src/touching.rs` — K gathers sorted unique candidates, encodes pair counts and keys and directs deltas and publication. Core still owns PagedMap, changes, Rc source snapshots, key decode and the Data schema for Pair and Touching.
+
+### Return paths
+
+The harness checks the generated consumers against the reviewed sources in `oracle/adapter/consumers.json`. The source checks rejected both restoring the stock body and retaining the K call before returning the stock body in 55 changed methods with matching Rust names and occurrence counts. These variants stop before Rust typechecking. Extra helpers and methods with changed multiplicity have no individual stock substitution. The complete generated modules are still checked.
+
+In a fresh test process for each of 115 local bindings reached by the original tests, supplemental tests and examples, the wrapper calls K, traces success and replaces the returned value with an error. Each run must fail the selected test or example with that error. The separate value controls alter successful results and check specific Rust assertions. The evidence lists these three checks separately.

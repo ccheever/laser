@@ -7,6 +7,36 @@ Saves retains pending streams separately from the emitted digest.
 
 ## For the lead
 
+### Detached messages and cues at 9103dc16d5
+
+Delivery uses the published [mail](../shared/mail.lsrk) provider for
+all detached transfers. Keep GcPending private and detached.lsrk
+outside the flat join. The existing combined join includes mail once.
+The scratch overlay links libpending.a. Its owner builder places the
+separate field and method sets of GcPending and GcDetached in one
+allocation. A second native session exceeded the joined save loader's
+128-allocation limit. The native builder uses the lead's internal
+projection because it only accepts declaration siblings. Portable
+tests import mail, mail_ops and data_shape directly. libdetached.a
+is only used in the standalone grammar differential.
+
+History can use the same private Outbox for take, discard, clone and
+comparison. Each fork gets a distinct image identity. Restoring on
+the same Outbox retains the image identity and replaces the live
+numbering cache. Saves and autosaves can call checkpoint() to get
+both canonical lists and their digest from one loan. open() admits
+both lists before replacing any live rows. Never retain a row offset
+after the read. gc_mail_capture and reader return own the lifetime
+of these rows. The Rust buffers exchange data between the two private
+sets of arenas and expose the public return types.
+
+No new storage API is needed. Keep src/outbox.rs partial. The open
+typed decoder and derive paths described below still need callers'
+constructors, recoverable reads and alternate wire plans. The
+generated native owner binding also refuses a single slice longer
+than i32::MAX. Extending the underlying transfer to wider streams
+needs a segmented owner read and capture or a wider binding.
+
 ### Published Data provider at aa4e82d684
 
 [registered.lsrk](registered.lsrk) imports the original
@@ -50,7 +80,7 @@ For the Message / Cue backing entry in SEAMS.tsv, the Delivery
 adapter now supplies the storage for its Outbox clients. Simulation
 and Saves read digest() from that session and transfer only detached
 images. Verify downstream owners separately before closing the shared
-seam. The delivery-audit example instruments 11 additional owner calls
+seam. The delivery-audit example instruments the live and detached owner calls
 via the resolved integrated directory. The public records GcTick,
 GcEntity, GcSpan, GcMessage, GcCueKey and GcCue come from types.lsrk
 via oracle/imports.py. No layout change is needed.

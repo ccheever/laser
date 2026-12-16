@@ -91,10 +91,26 @@ def replay(source, counts):
     return tests
 
 
+prior = None
+
+
 def test(source, name, failure=False):
+    import refusals
+    global prior
+    if prior is None:
+        prior = refusals.load(pin, rust_pin)
     path = name + ".lsrk"
     (scratch / path).write_text(source)
+    if failure:
+        row = prior.previous(path, source.encode())
+        if row:
+            count, key = row
+            commands.append(f"{refusals.reused}{path} {key}")
+            print(name, count, "failures verified by input hash", flush=True)
+            return count
     result = checked(run, laser, path, failure=failure)
+    if not failure:
+        prior.control(path, source.encode())
     print(name, result["passed"], "passed", result["failed"], "failed", flush=True)
     return result["failed" if failure else "passed"]
 
@@ -219,6 +235,7 @@ def main():
     commands.clear()
     integration = integrate(run)
     import runtime_calls
+    combined["bidi_owners"] = json.loads((scratch/"bidi_owners.json").read_text())
     combined["extra_calls"] = runtime_calls.extra(run, scratch/"stock", scratch/"integrated", False)
     combined['native'] = runtime_calls.audit(['core','flow',*groups.sections()])
     integrated_commands = commands.copy()
@@ -237,7 +254,8 @@ def main():
                               for name in counts}),
             "3": dict(commands=integrated_commands, tests=integration,
                       bypassed=["Unicode allocation and publication", "grapheme", "linebreak (excluding css)", "Work::due", "Work::due_chunk",
-                                "Items::push_text, virtual scalars, UTF-16 map and cell predicates",
+                                "Items::push_text, inline stack, borrowed edge queries, item predicates, virtual scalars, UTF-16 map and cell predicates",
+                                "paragraph direction, isolate sequences, visual order and CSS projection",
                                 "plain and projected cells, side-table selection, shape indices and style queries",
                                 "byte index construction and lookup",
                                 "whitespace collapse, mode policies, phase_one, phase_two and collapse_normal",

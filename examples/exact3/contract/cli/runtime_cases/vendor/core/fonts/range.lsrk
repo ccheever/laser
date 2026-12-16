@@ -1,0 +1,31 @@
+// The widest field sample uses ten whole sizes in signed 26.6 units.
+// Units are nonnegative, leaving the high bit for a refusal.
+const CORE_FONT_SIZE_END: f64=3355443.0
+const CORE_FONT_REFUSED: u64=0x8000000000000000
+
+@export_abi
+pub fn core_range_font_size(bits: u64) -> u64:
+	facets no_gc
+	let points=f64_from_bits(bits)
+	if not (points>=0.0 and points<=CORE_FONT_SIZE_END): return CORE_FONT_REFUSED
+	let units=f64_to_i32_sat(points*64.0+0.5)
+	let size=f64_to_f32(points)
+	let result=as_u64(as_u32(units))<<32
+	if size==f64_to_f32(i32_to_f64(units)/64.0): return result
+	return result|as_u64(f32_to_bits(size))
+
+@export_abi
+pub fn core_font_points(units: i32, precise: u32) -> u32:
+	facets no_gc
+	if precise!=0: return precise
+	return f32_to_bits(f64_to_f32(i32_to_f64(units))/64.0)
+
+// Test magnitude after multiplying at binary32 precision. The sign of
+// an accepted negative zero must survive the round trip through the ABI.
+@export_abi
+pub fn core_em_length(size, multiple: u32) -> u64:
+	facets no_gc
+	let product=f32_to_bits(f32_from_bits(size)*f32_from_bits(multiple))
+	let abs=f32_from_bits(product&0x7fffffff)
+	if f32_to_f64(abs)*64.0+0.5<2147483648.0: return as_u64(product)
+	return CORE_FONT_REFUSED

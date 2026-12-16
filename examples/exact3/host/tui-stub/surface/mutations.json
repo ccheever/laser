@@ -5,33 +5,47 @@
     "signature": {
       "input_sha256": "dc1cdb19ef2b804c66a170432c28c208108dd77b8434317f8bcf48612c8946b7",
       "sampled": 40,
-      "refused": 40
+      "refused": 40,
+      "fast": false,
+      "harness_sha256": "5c7f497e4a61bc2f40417b6b88d62d0fc12545b455fc2030ade7babcaf4b3da5"
     },
     "frames": {
-      "input_sha256": "31a5e459ed710f6fe32c5e94206801b45ec4ed8d577abc6e3060e693a1ad5fbd",
+      "input_sha256": "99ad491c869113a7b3ae996307e3ece31e530a89a16b1a49af6e08cfe3da3b0e",
       "sampled": 40,
-      "refused": 37
+      "refused": 40,
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "fast": true,
+      "harness_sha256": "dac61a66da8f8e9ba785db52eb4db35760429d754c37cf3d9790468bea7d9d3f"
     },
     "session": {
       "input_sha256": "9905bfcaaa3262bafbda6fb429d800587b0d17cf896e430956697e84fa8d8564",
       "sampled": 40,
-      "refused": 40
+      "refused": 40,
+      "fast": false,
+      "harness_sha256": "5c7f497e4a61bc2f40417b6b88d62d0fc12545b455fc2030ade7babcaf4b3da5"
     },
     "conversion": {
       "input_sha256": "3ff3e1ff531d820701185b92337118a2a05bf7add4d73c0b932bcc900a39ea34",
       "sampled": 40,
       "refused": 40,
-      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "fast": false,
+      "harness_sha256": "5c7f497e4a61bc2f40417b6b88d62d0fc12545b455fc2030ade7babcaf4b3da5"
     },
     "properties": {
       "input_sha256": "fe7192490493c0a0268c462d67860f715899db57e5d06471ca3a149fe7a06c2c",
       "sampled": 40,
-      "refused": 40
+      "refused": 40,
+      "fast": false,
+      "harness_sha256": "5c7f497e4a61bc2f40417b6b88d62d0fc12545b455fc2030ade7babcaf4b3da5"
     },
     "args": {
-      "input_sha256": "652fa670092d10c278a9f456d8bedcb65316839d6055f678a954e48904a92bfb",
+      "input_sha256": "719c8004c2cb5e5bf4a54e655ae46ddfb7b2b31ba4e89131774cb0c87894ae84",
       "sampled": 40,
-      "refused": 40
+      "refused": 40,
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "fast": true,
+      "harness_sha256": "dac61a66da8f8e9ba785db52eb4db35760429d754c37cf3d9790468bea7d9d3f"
     },
     "registry": {
       "input_sha256": "abbf46b24255489bbf25d2618915126d4a867785fbd4b8e5ca28d23d0e7ac63a",
@@ -41,7 +55,9 @@
       "bounded_refusals": [
         "90",
         "128"
-      ]
+      ],
+      "fast": false,
+      "harness_sha256": "84a55795ea19a10dbeae0af6545e3e378c6473c640f982f6ad503edc675eba2a"
     },
     "transport": {
       "input_sha256": "b8445cc4295c566f002b2eee6cbc4fe37306fbf3840bbad7fccc5847fd27fa5f",
@@ -54,17 +70,18 @@
         "53",
         "83",
         "95"
-      ]
+      ],
+      "fast": false,
+      "harness_sha256": "b98bef606c4bf5cbd93b0fbe624c1212caf045900cd563441706d7dd116e5b27"
     },
     "messages": {
-      "input_sha256": "5b45e6a3ca2485df37dca8505eaee648fb95117c4b47a6af568a6271e37610cf",
+      "input_sha256": "100930916f9307af326c2f3796e788b4e1f576e2f200fc7f7f8dffaf976c78e1",
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "sampled": 40,
-      "refused": 39,
-      "bounded_refusals": [
-        "14",
-        "43"
-      ]
+      "refused": 40,
+      "bounded_refusals": [],
+      "fast": true,
+      "harness_sha256": "eddf5d3d66af7401a141ff4ccd5901c9b68a0c6de43f4b692d6c3f2bf558c535"
     }
   }
 }

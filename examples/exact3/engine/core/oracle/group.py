@@ -95,11 +95,21 @@ if mode=="mutate":
     for stem in sys.argv[3:] or sources(name):
         cmd=f'python3 oracle/group_audit.py {name} {out}/tests.lsrk {stem}'
         try:
-            print(run("kmutate",stem+".lsrk","--root",".","--run",cmd,"--jobs","1","--timeout","120","--out",out/(Path(stem).name+".tsv"),cwd=src))
+            # The group's K replay is its cheapest refusing stage: no Rust build.
+            print(run("kmutate",stem+".lsrk","--root",".","--fast",cmd,"--run",cmd,"--max","40","--jobs","2","--timeout","120","--out",out/(Path(stem).name+".tsv"),cwd=src))
         except subprocess.CalledProcessError:
             failed=True
     sys.exit(int(failed))
 evidence["mutations"]=[]
+# A refused seed is recorded under the hash of the compiler binary and the
+# whole faulted unit, which embeds the K file, its tests, the vectors and
+# the shared and vendored K. An unchanged fault is not rebuilt (WORKAROUNDS,
+# "Mutation sweeps cost half of the fleet's CPU", item 3). A survivor is
+# never recorded, so it runs every time.
+seed_cache=Path(os.environ["LASER_CACHE_DIR"])/"refused-seeds"
+seed_cache.mkdir(parents=True,exist_ok=True)
+compiler=digest(laser)
+evidence["mutations_cached"]=0
 with (oracle/"seeds.tsv").open() as f:
     baselines={}
     survivors=[]
@@ -113,7 +123,13 @@ with (oracle/"seeds.tsv").open() as f:
         else:
             focused=baselines[key]
         assert focused.count(before)==1,before
-        Path("fault.lsrk").write_text(focused.replace(before,after))
+        fault=focused.replace(before,after)
+        recorded=seed_cache/(hashlib.sha256((compiler+"\0"+fault).encode()).hexdigest()+".json")
+        if recorded.is_file():
+            evidence["mutations"].append([key,before,after])
+            evidence["mutations_cached"]+=1
+            continue
+        Path("fault.lsrk").write_text(fault)
         result=subprocess.run([laser,"test","fault.lsrk","--target=native64"],text=True,capture_output=True)
         transcript=result.stdout+result.stderr
         if not result.returncode or f"FAIL test_core_{name}_{key}:" not in transcript or "FuelExhausted" in transcript:
@@ -121,7 +137,8 @@ with (oracle/"seeds.tsv").open() as f:
             survivors.append((key,before,after))
             continue
         evidence["mutations"].append([key,before,after])
-print("rejected",len(evidence["mutations"]))
+        recorded.write_text(json.dumps(dict(group=name,key=key,before=before,after=after,compiler=compiler))+"\n")
+print("rejected",len(evidence["mutations"]),"of which recorded earlier",evidence["mutations_cached"])
 assert not survivors,survivors
 evidence["rungs"]["2"].append(dict(command="$LASER test fault.lsrk --target=native64",rejected=len(evidence["mutations"])))
 if mode=="test": sys.exit()

@@ -1,0 +1,107 @@
+from "records.lsrk" import PlanAsm, PlanText, PlanStrings, PlanCodePatch, PlanCode
+from "bindings.lsrk" import ClBindingBatch
+from "dataset_plan.lsrk" import plan_asm_new, plan_builder_str, plan_asm_str, plan_asm_native_props, plan_asm_finish, plan_builder_code
+from "dataset_ops.lsrk" import cl_dataset_typed_resume, cl_dataset_binding_resume, cl_dataset_attach, cl_text
+
+// One expression may borrow this assembler at a time. Keep labels and
+// patch locations relative to the whole body, including earlier keys.
+pub record ClDatasetWriter:
+  generation: u64
+  revision: u32
+  builder: u32
+  scope: u32
+  assembly: PlanAsm
+  count: u32
+  written: u32
+  cursor: u32
+  pending: u32
+  end: u32
+  phase: u32
+
+// Start from cl_dataset_bindings with no prior replies. Phases 1 and
+// 2 request a key and expression. 3 can finish, 4 has attached, 0 drops.
+pub fn cl_dataset_write_begin(generation: u64, revision, builder, scope: u32, order, meta: Slice[u32]) -> ClDatasetWriter:
+  requires revision<4294967295 and builder<4294967295 and scope<4294967295
+  let none: u32=4294967295
+  var w=ClDatasetWriter(generation:, revision:, builder:, scope:, assembly: plan_asm_new(), count: 0, written: 0, cursor: 0, pending: none, end: 0, phase: 0)
+  if meta.len<4 or meta[0]>order.len/3 or meta[1]>1 or meta[3]!=0: return w
+  w.count=meta[0]
+  w.written=meta[1]
+  if w.count==0:
+    w.phase=3
+  else if meta[2]==order[2] and meta[2]!=none:
+    w.phase=1
+  return w
+
+fn cl_dataset_active(w: ClDatasetWriter, generation: u64, builder, scope: u32) -> bool:
+  return w.generation==generation and w.builder==builder and w.scope==scope
+
+// A missing handle means no expression loan. The parent must discard
+// the private builder on allocation failure, including an interned key.
+pub fn cl_dataset_write_key(edit w: ClDatasetWriter, generation: u64, builder, scope: u32, keys: Slice[u8], order: Slice[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], edit body: Arena[u8]) -> u32:
+  facets fuel
+  let none: u32=4294967295
+  if not cl_dataset_active(w:, generation:, builder:, scope:) or w.phase!=1: return none
+  if w.count>order.len/3 or w.cursor>=w.count or body.len!=w.end: return none
+  let p=w.cursor*3
+  let a=order[p]
+  let b=order[p+1]
+  let attr=order[p+2]
+  if a>=b or b>keys.len or attr==none: return none
+  let name=keys.take(b).tail(a)
+  if not cl_text(name): return none
+  w.phase=0
+  let key=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: name)
+  if key==none or not plan_asm_str(state: w.assembly, edit dst: body, value: key): return none
+  w.pending=attr
+  w.end=body.len
+  w.phase=2
+  return attr
+
+// Compile the original expression on w.assembly, body, labels and
+// patches without Return. A failed expression preserves its own error.
+// Status 3 asks for the next key, 0 ends input, 1 rejects this value
+// and 5 rejects a stale or malformed reply without consuming the loan.
+pub fn cl_dataset_write_reply(edit w: ClDatasetWriter, generation: u64, builder, scope, attr, ty: u32, ok: bool, body: Arena[u8], order, types: Slice[u32]) -> u32:
+  facets fuel
+  if not cl_dataset_active(w:, generation:, builder:, scope:) or w.phase!=2 or attr!=w.pending: return 5
+  if ok and (body.len<=w.end or w.assembly.finished): return 5
+  var meta: FixedArray[u32,4]=fixed_new()
+  meta[0]=w.count
+  meta[1]=w.written
+  meta[2]=attr
+  meta[3]=w.cursor
+  var status: u32=5
+  if ok:
+    status=cl_dataset_typed_resume(order:, types:, generation: w.revision, ty:, edit meta: meta.as_mut_slice())
+  else:
+    status=cl_dataset_binding_resume(order:, reply: 12, edit meta: meta.as_mut_slice())
+  if status==5: return 5
+  w.phase=0
+  if status==1: return 1
+  w.cursor=meta[3]
+  w.end=body.len
+  w.pending=4294967295
+  w.phase=1
+  if status==0: w.phase=3
+  return status
+
+// The member count already fits the u32 operand because order contains
+// three words per member. Publish into this element's existing batch.
+// cl_admit_bindings later attaches all its rows to the same builder.
+pub fn cl_dataset_write_finish(edit w: ClDatasetWriter, generation: u64, builder, scope: u32, edit body: Arena[u8], labels: Arena[u64], patches: Arena[PlanCodePatch], edit code: Arena[u8], edit bodies: Arena[PlanText], edit links: Arena[u32], edit batch: ClBindingBatch, edit cells: Arena[u64], limit: u32) -> PlanCode:
+  facets fuel
+  let none: u32=4294967295
+  let bad=PlanCode(offset: none, len: 0)
+  if not cl_dataset_active(w:, generation:, builder:, scope:) or w.phase!=3 or batch.generation!=generation: return bad
+  if w.cursor!=w.count or body.len!=w.end: return bad
+  w.phase=0
+  var asm=w.assembly
+  if not plan_asm_native_props(state: asm, edit dst: body, value: w.count): return bad
+  if not plan_asm_finish(edit state: asm, edit dst: body, labels:, patches:): return bad
+  let value=plan_builder_code(edit code:, edit bodies:, edit links:, body:)
+  if value.offset==none: return bad
+  if not cl_dataset_attach(edit batch:, edit cells:, generation:, offset: value.offset, length: value.len, written: w.written!=0, limit:): return bad
+  w.assembly=asm
+  w.phase=4
+  return value

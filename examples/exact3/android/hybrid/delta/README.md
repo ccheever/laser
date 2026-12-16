@@ -51,13 +51,61 @@ A direct writer receives only its reservation. Feature writers that
 still expect a Vec produce an independent section first. K copies and
 commits the section. Only the completed prefix can reach flight.
 
+## Retained state
+
+Each session supplies independent K directories for sent generations,
+the ordered root row, child lists, authored inertness and quiet intervals.
+The two inertness walks use a K stack of ID and parent-state pairs.
+The visited directory marks roots before descendants and retires
+with the draft. A directory lookup returns a borrowed word range. Presence is distinct
+from length, so an empty child list is different from an absent parent.
+The quiet comparison uses both unmodified float words. A changed sign
+of zero counts as a change. The flight reset clears the same stores
+that the encoder reads. An ordinary removal erases sent generation
+and children. A node replaced in place keeps its previous inert bit
+until the replacement has been compared.
+
+The engine enumerates identifiers into a separate draft. The K label
+store owns UTF-8 bytes and the last offset and length for each ID.
+Publish the draft when the engine returns a cursor. Discard it on a
+cache hit. The metadata writer and dialog projections borrow the same
+published text without reconstructing the Rust map.
+
+For reparenting, the snapshot lends children and current generations.
+The adapter pairs each one with the previous generation loan. K compares
+each parent or root list independently, using a permutation from
+base_sort32 to search the old list with base_lower32. It reports a
+move only for a newly attached ID with a live row and the same sent
+generation. The output follows the input order, including duplicates.
+The Rust fixture records each original loop's output before comparing
+the combined reparenting list in the integration tests.
+
+## Paint, ink and feature order
+
+The paint projection accepts zero or eighteen source words. K selects
+the active background and four border colours. Widths and radii keep
+their original bits. Text colour presence is independent of the ARGB
+value. A raster image skips authored text colour. A symbol can use
+that colour, an explicit image tint or a later surface fallback.
+The caller applies dynamic roles before the fallback check.
+
+K also chooses which tail writers to call and in which order. The
+feature word names motion, navigation, Tier-2 text, video, vectors,
+transforms, dialogs and native views. Gestures and valued entries
+are unconditional. A whole frame requests the motion snapshot.
+The entry controller removes hidden rows from back targeting and
+applies the guard to the first surviving top.
+
 ## Boundaries
 
 Rust still gathers IDs from the snapshot, reads the engine test-ID
-cursor, maintains the backing maps and forwards feature calls. It
+cursor, enumerates invalidations and calls the feature encoders. It
 provides inherited state, dynamic colour and material results,
-symbol bytes and quiet intervals. The caller decides which tables
-to visit for invalidation. K merges the raw mask events, compares
+symbol bytes and quiet intervals. K also retains covered roots, entry membership and scrollable IDs.
+The entry walk needs the ordered union of old and new IDs. Covered
+roots use the symmetric difference to select geometry updates.
+K selects reparented roots and quiet-band notifications,
+merges mask events, compares
 generation and child state, chooses the node order, computes scroll
 bounds and emits the wire sections. The shared field and delta
 writers call the same colour conversion.
@@ -70,18 +118,36 @@ tests. Add `audit` for fresh mechanical edits, or `bench` for nine
 paired timings of 200,000 length-prefixed UTF-8 writes. Use the root
 `./check.sh jvm` for the opt-in Android canvas and host suites.
 
-The implementation spans 444 K lines in six files. Replay and
-boundary checks use 461 K lines. The temporary
-adapter has 433 Rust lines. Observers, boundaries and the seeded
-generator add 178 Rust lines. Setup and scratch-package substitutions
-use 189 Python lines and the launcher uses ten shell lines. The
-common driver and generated bindings are separate.
+The implementation spans 659 K lines in ten files. Replay and
+boundary checks use 734 K lines. The temporary adapter has 743 Rust
+lines. Observers, boundaries and seeded generators add 555 Rust
+lines. Setup, scratch-package substitutions and input checks use
+569 Python lines. The launcher uses ten shell lines. The common
+driver and generated bindings are separate.
 
-The group check captured 14,363 observations and replayed 2,579
-distinct inputs in 16 cases on all three builds and in the Wasm
-trace. The seeded comparison passed a million strings including
-27,040 empty and 785,574 containing a zero byte, plus a million
-colour words. The adapter refused all 24 early returns. The tests
-rejected all 20 directed changes and 129 of 130 sampled edits.
-The remaining comparison follows an early return on equality.
-See [evidence.json](evidence.json) and the [sample review](mutation-survivors.tsv).
+The group checks retain all 2,579 previous observations and cover
+35 additional root, movement and quiet cases, plus 516 set cases.
+These include both merge modes on every pair of subsets of four
+IDs. The native retained-state test compares a million updates
+with Rust maps and sets. It compares old child lists, the presence
+of empty values, changed generations, deletion, and the complete
+ordered result of a union or symmetric difference at each step.
+The earlier string and colour streams compare another million
+inputs each. The mask check adds 17 stream cases and the gesture projection
+adds 65 more. K chooses sections for each of the 25 input streams.
+An authored gesture edit may contain an empty string. A new node
+inherits only a nonempty gesture. The gesture planner sorts an
+index permutation to identify duplicates and returns marks in the
+original order. A whole frame selects only the node entries. In
+a separate million generated streams, a Rust set model compares
+the marks and the untouched output suffix. This model supplements
+the original encoder observations.
+
+The 59 additional observations cover 19 paint projections, 36 ink
+decisions and four feature sequences. The K boundary cases also
+check all 256 feature masks with and without entries on both whole
+and incremental frames. This exercises the planner independently of
+the host build flags.
+
+The four new K files have separate samples of 40 edits.
+The input digests are in [oracle/sweep.json](oracle/sweep.json).

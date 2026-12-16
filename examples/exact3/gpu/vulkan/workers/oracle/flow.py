@@ -42,7 +42,7 @@ BEFORE = {
 
 def inventory():
     groups = {}
-    methods = set(re.findall(r"^\s+fn (\w+)\(",Path("compiler_owner.lsrk").read_text(),re.M))
+    methods = set(re.findall(r"^\s+fn (\w+)\(",Path("owner/compiler_owner.lsrk").read_text(),re.M))
     for file in sorted(Path("oracle/adapter").glob("*")):
         group = {"kept":"threads","thread_join":"threads","warm":"launch",
                  "cache":"cache","pipelines":"pipeline"}[file.stem]

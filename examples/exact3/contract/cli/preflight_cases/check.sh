@@ -1,12 +1,8 @@
-#!/usr/bin/env bash
-set -eu
-if [ -n "${LANE_ROOT:-}" ] && [ -f "$LANE_ROOT/lane-env.sh" ]; then
-    source "$LANE_ROOT/lane-env.sh"
-    export RUST_TREE="${RUST_TREE:-$LANE_ROOT/rust}"
-fi
-: "${RUST_TREE:?}" "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
+#!/bin/bash
+set -euo pipefail
 cd "$(dirname "$0")"
-export PYTHONDONTWRITEBYTECODE=1 CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_RELEASE_LTO=false
-python3 ../oracle/snapshot.py
-ulimit -c 0
-exec python3 -u oracle/driver.py "$@"
+: "${CARGO_TARGET_DIR:?}" "${LASER:?}" "${LASER_CACHE_DIR:?}" "${LASER_LEAN_CHECK:?}"
+export TMPDIR="$CARGO_TARGET_DIR/preflight_cases"
+mkdir -p "$TMPDIR"
+export PYTHONPATH="$PWD/oracle"
+python3 -B -c 'from check import main; main()' "$@"

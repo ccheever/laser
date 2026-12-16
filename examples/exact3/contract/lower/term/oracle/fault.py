@@ -6,7 +6,7 @@ from join import library, src
 work = Path(os.environ['TERM_MUTATION_WORK'])
 code = (work/'prefix').read_text()+library(True)
 # Entry points wasm.js calls. A change of list builds a fresh module.
-EXPORTS = ('check','check_warnings','plan_warnings','plan_warnings_mapped','append_warnings','warning_id','site_bound_holds_for_all_admitted_values')
+EXPORTS = ('check','check_warnings','plan_warnings','plan_warnings_mapped','append_warnings','warning_id','site_bound_holds_for_all_admitted_values','emit')
 dest = work/hashlib.sha256((code+repr(EXPORTS)).encode()).hexdigest()
 dest.mkdir(exist_ok=True)
 (work/'last').write_text(dest.name)

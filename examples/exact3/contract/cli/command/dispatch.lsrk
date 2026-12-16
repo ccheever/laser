@@ -1,265 +1,245 @@
-from "text.lsrk" import base_compare
+from "options.lsrk" import cli_arg_end, cli_args_valid, cli_arg_eq, cli_arg_target, cli_build_options
 
-// NUL-terminated argv stays live through the last command request.
-// Slots are offsets into it. NONE means no argument. For stdin check,
-// NONE selects app.contract. For Lean it selects the name program.
-// mode 0 usage, 1 help, 2 run, 3 conflicting check flags.
-// Flags: 1 stdin, 2 json, 4 fix, 8 verify, 16 editor, 32 check,
-// 64 canonical, 128 stdout, 256 uses, 512 components.
-const CLI_NO_ARG: u32=4294967295
-
-pub record CliCommand:
-	id: u32
-	mode: u32
-	rest: u32
-	input: u32
-	name: u32
-	output: u32
-	flags: u32
-
-fn cli_command_empty(id,rest: u32) -> CliCommand:
-	return CliCommand(id:,mode: 0,rest:,input: CLI_NO_ARG,name: CLI_NO_ARG,output: CLI_NO_ARG,flags: 0)
-
-fn cli_command_is(s,w: Slice[u8]) -> bool:
-	facets no_gc, fuel
-	return base_compare(a: s,b: w)==0
-
-fn cli_command_help(s: Slice[u8]) -> bool:
-	facets no_gc, fuel
-	return cli_command_is(s:,w: b"-h") or cli_command_is(s:,w: b"--help")
-
-fn cli_command_id(s: Slice[u8]) -> u32:
-	facets no_gc, fuel
-	let names=b"build check preflight migrate symbols sources fmt test lean verify vocab previews why gallery forma types rust "
-	var at: u32=0
-	var id: u32=1
-	for i in 0..<names.len:
-		if names[i]!=32: continue
-		if i-at==s.len and names.eq_at(at,s): return id
-		id+=1
-		at=i+1
+// Job IDs follow Rust's run match. Unrecognized or absent verbs share
+// the top-level usage. Offsets within a job refer to the verb-free tail.
+fn cli_command_id(arg: Slice[u8]) -> u32:
+	if cli_arg_eq(arg:, word: b"build"): return 1
+	if cli_arg_eq(arg:, word: b"check"): return 2
+	if cli_arg_eq(arg:, word: b"preflight"): return 3
+	if cli_arg_eq(arg:, word: b"migrate"): return 4
+	if cli_arg_eq(arg:, word: b"symbols"): return 5
+	if cli_arg_eq(arg:, word: b"sources"): return 6
+	if cli_arg_eq(arg:, word: b"fmt"): return 7
+	if cli_arg_eq(arg:, word: b"test"): return 8
+	if cli_arg_eq(arg:, word: b"lean"): return 9
+	if cli_arg_eq(arg:, word: b"verify"): return 10
+	if cli_arg_eq(arg:, word: b"vocab"): return 11
+	if cli_arg_eq(arg:, word: b"previews"): return 12
+	if cli_arg_eq(arg:, word: b"why"): return 13
+	if cli_arg_eq(arg:, word: b"gallery"): return 14
+	if cli_arg_eq(arg:, word: b"forma"): return 15
+	if cli_arg_eq(arg:, word: b"types"): return 16
+	if cli_arg_eq(arg:, word: b"rust"): return 17
 	return 0
 
-fn cli_query_args(args: Slice[u8], initial: CliCommand) -> CliCommand:
-	facets no_gc, fuel
-	var row=initial
-	let previews=row.id==12
-	var next=row.rest
-	var alternate=CLI_NO_ARG
-	var pending: u32=0
-	var invalid=false
-	for i in row.rest..<args.len:
-		if args[i]!=0: continue
-		let at=next
-		let s=args.tail(at).take(i-at)
-		next=i+1
-		if cli_command_help(s:):
-			row.mode=1
-			return row
-		if pending==1:
-			alternate=at
-		else if pending==2:
-			row.name=at
-		else if cli_command_is(s:,w: b"--stdin-as"):
-			row.flags=row.flags|1
-			pending=1
-			continue
-		else if previews and cli_command_is(s:,w: b"--filter"):
-			pending=2
-			continue
-		else if cli_command_is(s:,w: b"--stdin"):
-			row.flags=row.flags|1
-		else if cli_command_is(s:,w: b"--json"):
-			if previews: row.flags=row.flags|2
-		else if previews and cli_command_is(s:,w: b"--verify"):
-			row.flags=row.flags|8
-		else if s.len!=0 and s[0]==45:
-			invalid=true
-		else if row.input==CLI_NO_ARG:
-			row.input=at
-		else if not previews and row.name==CLI_NO_ARG:
-			row.name=at
-		else:
-			invalid=true
-		pending=0
-	if invalid or pending!=0: return row
-	if previews:
-		if row.input==CLI_NO_ARG: row.input=alternate
-	else if row.name==CLI_NO_ARG:
-		row.name=row.input
-		row.input=alternate
-		if row.name==CLI_NO_ARG: return row
-	if row.input!=CLI_NO_ARG: row.mode=2
-	return row
+fn cli_command_help(arg: Slice[u8]) -> bool:
+	return cli_arg_eq(arg:, word: b"--help") or cli_arg_eq(arg:, word: b"-h")
 
-fn cli_check_lean_args(args: Slice[u8], initial: CliCommand) -> CliCommand:
+// Output action 0 starts the job. 1, 2 are help and usage. Build
+// JSON usage and check --fix conflicting with stdin have distinct text.
+pub fn cli_build_run(args: Slice[u8], edit job: Slice[u32]) -> u32:
 	facets no_gc, fuel
-	var row=initial
-	let check=row.id==2
-	var next=row.rest
-	var alternate=CLI_NO_ARG
-	var pending: u32=0
-	for i in row.rest..<args.len:
-		if args[i]!=0: continue
-		let at=next
-		let s=args.tail(at).take(i-at)
-		next=i+1
-		if pending==1:
-			alternate=at
-		else if pending==2:
-			row.output=at
-		else if pending==3:
-			row.name=at
-		else if cli_command_help(s:):
-			row.mode=1
-			return row
-		else if check and cli_command_is(s:,w: b"--stdin-as"):
-			pending=1
-			continue
-		else if check and cli_command_is(s:,w: b"--json"):
-			row.flags=row.flags|2
-		else if check and cli_command_is(s:,w: b"--stdin"):
-			row.flags=row.flags|1
-		else if check and cli_command_is(s:,w: b"--fix"):
-			row.flags=row.flags|4
-		else if not check and cli_command_is(s:,w: b"--components"):
-			row.flags=row.flags|512
-		else if not check and cli_command_is(s:,w: b"-o"):
-			pending=2
-			continue
-		else if not check and cli_command_is(s:,w: b"--name"):
-			pending=3
-			continue
-		else if (s.len==0 or s[0]!=45) and row.input==CLI_NO_ARG:
-			row.input=at
-		else:
-			return row
-		pending=0
-	if pending!=0: return row
-	if (row.flags&1)!=0:
-		if (row.flags&4)!=0:
-			row.mode=3
-			return row
-		if alternate!=CLI_NO_ARG: row.input=alternate
-	else if row.input==CLI_NO_ARG:
-		return row
-	row.mode=2
-	return row
-
-fn cli_format_args(args: Slice[u8], initial: CliCommand) -> CliCommand:
-	facets no_gc, fuel
-	var row=initial
-	var next=row.rest
-	var words: u32=0
-	for i in row.rest..<args.len:
-		if args[i]!=0: continue
-		let at=next
-		let s=args.tail(at).take(i-at)
-		next=i+1
-		words+=1
-		if cli_command_help(s:) and words==1 and next==args.len:
-			row.mode=1
-			return row
-		if cli_command_is(s:,w: b"--canonical"):
-			row.flags=row.flags|64
-		else if cli_command_is(s:,w: b"--check") and (row.flags&160)==0:
-			row.flags=row.flags|32
-		else if cli_command_is(s:,w: b"--stdout") and (row.flags&160)==0:
-			row.flags=row.flags|128
-		else if cli_command_is(s:,w: b"--uses"):
-			row.flags=row.flags|256
-		else if row.input==CLI_NO_ARG and (s.len==0 or s[0]!=45):
-			row.input=at
-		else:
-			return row
-	if row.input==CLI_NO_ARG or ((row.flags&256)!=0 and words!=2): return row
-	row.mode=2
-	return row
-
-fn cli_short_args(args: Slice[u8], initial: CliCommand) -> CliCommand:
-	facets no_gc, fuel
-	var row=initial
-	var next=row.rest
-	var words: u32=0
-	var prev_name=false
-	var duplicate=false
-	var first_output=false
-	var first_help=false
-	var first_flag=false
-	var second_output=false
-	var second_name=false
-	var last_flag=false
-	var middle=CLI_NO_ARG
-	for i in row.rest..<args.len:
-		if args[i]!=0: continue
-		let at=next
-		let s=args.tail(at).take(i-at)
-		next=i+1
-		let flag=s.len>0 and s[0]==45
-		if row.id==5:
-			let is_value=prev_name
-			prev_name=cli_command_is(s:,w: b"--name")
-			if not is_value and cli_command_is(s:,w: b"--stdin"):
-				if (row.flags&1)!=0: duplicate=true
-				row.flags=row.flags|1
-				continue
-			if not is_value and cli_command_is(s:,w: b"--editor"):
-				if (row.flags&16)!=0: duplicate=true
-				row.flags=row.flags|16
-				continue
-		if row.id==16 and cli_command_is(s:,w: b"--check"):
-			if row.flags!=0: return row
-			row.flags=32
-			continue
-		words+=1
-		if words==1:
-			row.input=at
-			first_help=cli_command_help(s:)
-			first_output=cli_command_is(s:,w: b"-o")
-			first_flag=flag or (row.id==8 and s.len==0)
-		else if words==2:
-			middle=at
-			second_output=cli_command_is(s:,w: b"-o")
-			second_name=cli_command_is(s:,w: b"--name")
-		else if words==3:
-			row.output=at
-			last_flag=flag
-		else:
-			return row
-	if words==1 and first_help:
-		row.mode=1
-		return row
-	if duplicate: return row
-	if row.id==14:
-		if words!=3: return row
-		if not second_output:
-			if not first_output: return row
-			row.input=row.output
-			row.output=middle
-	else:
-		if first_flag: return row
-		if words==3 and row.id==5 and second_name:
-			row.name=row.output
-			row.output=CLI_NO_ARG
-		else if words!=1:
-			if words!=3 or row.id<16 or not second_output or last_flag: return row
-	row.mode=2
-	return row
-
-pub fn cli_dispatch(args: Slice[u8]) -> CliCommand:
-	facets no_gc, fuel
-	if args.len==0 or args[args.len-1]!=0: return cli_command_empty(id: 0,rest: 0)
+	if job.len<8 or not cli_args_valid(args): return 5
+	let status=cli_build_options(args:, edit dst: job)
+	if status==0: return 0
 	var i: u32=0
-	while i<args.len and args[i]!=0: i+=1
-	let s=args.take(i)
-	let id=cli_command_id(s:)
-	var row=cli_command_empty(id:,rest: i+1)
+	while i<args.len:
+		let stop=cli_arg_end(args:, at: i)
+		let arg=args.tail(i).take(stop-i)
+		if i==0 and stop+1==args.len and cli_command_help(arg): return 1
+		if cli_arg_eq(arg:, word: b"--json"): return 3
+		i=stop+1
+	return 2
+
+pub fn cli_build_preflight(args: Slice[u8], edit job: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if job.len<8 or not cli_args_valid(args): return 5
+	if args.len==0: return 2
+	var i=cli_arg_end(args:, at: 0)+1
+	if i==args.len and cli_command_help(args.take(i-1)): return 1
+	var target: u32=4294967295
+	var json: u32=0
+	while i<args.len:
+		let stop=cli_arg_end(args:, at: i)
+		let arg=args.tail(i).take(stop-i)
+		i=stop+1
+		if json==0 and cli_arg_eq(arg:, word: b"--json"):
+			json=1
+		else if target==4294967295 and cli_arg_eq(arg:, word: b"--target"):
+			if i==args.len: return 2
+			target=i
+			let end=cli_arg_end(args:, at: i)
+			if not cli_arg_target(args.tail(i).take(end-i)): return 2
+			i=end+1
+		else: return 2
+	job[0]=0
+	job[2]=json
+	job[7]=target
+	return 0
+
+// Stored once for the accepted command. Each offset refers to the
+// immutable tail after the verb. No handler needs to parse argv again.
+record CliCommandRoute:
+	input: u32
+	output: u32
+	flags: u32
+	overlay: u32
+	name: u32
+
+// Unlike check and lean, previews and why recognize help even inside
+// a flag operand. Symbols protects the token right after every --name.
+fn cli_command_scan(id: u32, args: Slice[u8], edit job: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let none: u32=4294967295
+	let preview=id==12 or id==13
+	if preview:
+		var next: u32=0
+		while next<args.len:
+			let end=cli_arg_end(args:, at: next)
+			if cli_command_help(args.tail(next).take(end-next)): return 1
+			next=end+1
+	var rest: FixedArray[u32,3]=fixed_new()
+	var count: u32=0
+	var i: u32=0
+	var route=CliCommandRoute(input: none, output: none, flags: 0, overlay: none, name: none)
+	var protect=false
+	var duplicate=false
+	while i<args.len:
+		let at=i
+		let stop=cli_arg_end(args:, at: i)
+		let arg=args.tail(i).take(stop-i)
+		i=stop+1
+		if (id==2 or id==9) and cli_command_help(arg): return 1
+		if id==5:
+			let allowed=not protect
+			protect=cli_arg_eq(arg:, word: b"--name")
+			if allowed and cli_arg_eq(arg:, word: b"--editor"):
+				if (route.flags&2)!=0: duplicate=true
+				route.flags=route.flags|2
+				continue
+			if allowed and cli_arg_eq(arg:, word: b"--stdin"):
+				if (route.flags&8)!=0: duplicate=true
+				route.flags=route.flags|8
+				continue
+		if id==16 or id==17:
+			if cli_arg_eq(arg:, word: b"--check"):
+				if id!=16 or route.flags!=0: return 2
+				route.flags=1
+				continue
+		if id==2 or preview:
+			if cli_arg_eq(arg:, word: b"--stdin"):
+				route.flags=route.flags|8
+				continue
+			if cli_arg_eq(arg:, word: b"--json"):
+				if id!=13: route.flags=route.flags|1
+				continue
+			if id==2 and cli_arg_eq(arg:, word: b"--fix"):
+				route.flags=route.flags|2
+				continue
+			if id==12 and cli_arg_eq(arg:, word: b"--verify"):
+				route.flags=route.flags|2
+				continue
+			if cli_arg_eq(arg:, word: b"--stdin-as"):
+				if i==args.len: return 2
+				route.overlay=i
+				if preview: route.flags=route.flags|8
+				i=cli_arg_end(args:, at: i)+1
+				continue
+		if id==9 and cli_arg_eq(arg:, word: b"--components"):
+			route.flags=route.flags|1
+			continue
+		if (id==9 and cli_arg_eq(arg:, word: b"--name")) or (id==12 and cli_arg_eq(arg:, word: b"--filter")):
+			if i==args.len: return 2
+			route.name=i
+			i=cli_arg_end(args:, at: i)+1
+			continue
+		if id==9 and cli_arg_eq(arg:, word: b"-o"):
+			if i==args.len: return 2
+			route.output=i
+			i=cli_arg_end(args:, at: i)+1
+			continue
+		if id==7:
+			if cli_arg_eq(arg:, word: b"--canonical"):
+				route.flags=route.flags|1
+				continue
+			if cli_arg_eq(arg:, word: b"--stdout") or cli_arg_eq(arg:, word: b"--check"):
+				if (route.flags&6)!=0: return 2
+				if cli_arg_eq(arg:, word: b"--check"): route.flags=route.flags|2
+				else: route.flags=route.flags|4
+				continue
+		if preview or id==2 or id==9:
+			if args[at]==45 or (count!=0 and id!=13): return 2
+		if count==3: return 2
+		rest[count]=at
+		count+=1
+
+	if count!=0:
+		route.input=rest[0]
+		let end=cli_arg_end(args:, at: route.input)
+		if count==1 and cli_command_help(args.tail(route.input).take(end-route.input)):
+			if id!=7 or route.flags==0: return 1
+	if duplicate: return 2
+	if id==14:
+		if count!=3: return 2
+		if cli_command_word(args:, at: rest[1], word: b"-o"): route.output=rest[2]
+		else if cli_command_word(args:, at: rest[0], word: b"-o"):
+			route.input=rest[2]
+			route.output=rest[1]
+		else: return 2
+	else if id==7 and count==2 and route.flags==0:
+		if args[rest[0]]==45 and args[rest[1]]!=45:
+			route.input=rest[1]
+			if not cli_command_word(args:, at: rest[0], word: b"--uses"): return 2
+		else if args[rest[0]]==45 or not cli_command_word(args:, at: rest[1], word: b"--uses"): return 2
+		route.flags=8
+	else if id==2 and (route.flags&8)!=0:
+		if (route.flags&2)!=0: return 4
+		if route.overlay!=none: route.input=route.overlay
+	else if id==13:
+		if count==2: route.name=rest[1]
+		else if count==1 and route.overlay!=none:
+			route.name=route.input
+			route.input=route.overlay
+		else: return 2
+	else if id==12 and count==0 and route.overlay!=none:
+		route.input=route.overlay
+	else:
+		if count==0 or args[route.input]==45: return 2
+		if id==8 and args[route.input]==0: return 2
+		if count!=1:
+			if count!=3: return 2
+			if id==5 and cli_command_word(args:, at: rest[1], word: b"--name"): route.name=rest[2]
+			else if (id==16 or id==17) and cli_command_word(args:, at: rest[1], word: b"-o") and args[rest[2]]!=45: route.output=rest[2]
+			else: return 2
+	job[0]=route.input
+	job[1]=route.output
+	job[2]=route.flags
+	job[3]=route.overlay
+	job[4]=route.name
+	return 0
+
+fn cli_command_word(args: Slice[u8], at: u32, word: Slice[u8]) -> bool:
+	let end=cli_arg_end(args:, at:)
+	return cli_arg_eq(arg: args.tail(at).take(end-at), word:)
+
+fn cli_command_select(argv: Slice[u8], edit job: Slice[u32]) -> i32:
+	requires job.len>=10
+	if not cli_args_valid(argv): return -2
+	for i in 0..<8:
+		job[i]=4294967295
+	let end=cli_arg_end(args: argv, at: 0)
+	let verb=argv.take(end)
+	let id=cli_command_id(verb)
+	job[8]=id
 	if id==0:
-		if i+1==args.len and cli_command_help(s:): row.mode=1
-		return row
-	if id==2 or id==9: return cli_check_lean_args(args:,initial: row)
-	if id==7: return cli_format_args(args:,initial: row)
-	if id==12 or id==13: return cli_query_args(args:,initial: row)
-	if id==5 or id==6 or id==8 or id==14 or id>=16: return cli_short_args(args:,initial: row)
-	row.mode=2
-	return row
+		if argv.len!=0 and end+1==argv.len and cli_command_help(verb): return 1
+		return 2
+	job[9]=end+1
+	let args=argv.tail(end+1)
+	if id==1: return as_i32(cli_build_run(args:, edit job:))
+	if id==3: return as_i32(cli_build_preflight(args:, edit job:))
+	if id==4 or id==10 or id==11 or id==15: return 0
+	return as_i32(cli_command_scan(id:, args:, edit job:))
+
+// Successful jobs use words 0 through 7 for their operands. Terminal
+// actions instead publish a stream handle and process exit status.
+@export_abi
+pub fn cli_main(argv: Slice[u8], edit job: Slice[u32]) -> i32:
+	if job.len<10: return -1
+	let action=cli_command_select(argv:, edit job:)
+	if action<=0: return action
+	job[0]=2
+	job[1]=2
+	if action==1 or action==3: job[0]=1
+	if action==1: job[1]=0
+	return action

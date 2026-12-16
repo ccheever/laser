@@ -69,8 +69,14 @@ impl Samples {
         let e = self.entries.get_mut(index)?;
         let mut w = words(e);
         let (types, fields, names) = super::cd_tables(plan);
+        // Let the caller's overflow setting govern the panic, before
+        // any mutation. Only an unchecked build reaches the wrapping step.
+        let action=if e.seq==u64::MAX {
+            let _=e.seq+1;
+            3
+        } else {1};
         let dst = crate::cd_output(|dst| {let n = crate::k::cd_poll_event(
-            1,
+            action,
             &[],
             0,
             e.ty.0,

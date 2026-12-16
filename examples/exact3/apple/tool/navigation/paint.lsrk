@@ -1,0 +1,43 @@
+// RGB occupies the low three bytes in sample order. Alpha is ignored.
+@export_abi
+pub fn at_navigation_rgb(r,g,b: u64) -> u32:
+	if r>255 or g>255 or b>255: return 0xffffffff
+	return as_u32(r)|(as_u32(g)<<8)|(as_u32(b)<<16)
+
+@export_abi
+pub fn at_navigation_near(a,b,limit: u32) -> bool:
+	facets fuel
+	for channel in 0..<3:
+		let x=(a>>(channel*8))&255
+		let y=(b>>(channel*8))&255
+		if x>y:
+			if x-y>limit: return false
+		else if y-x>limit: return false
+	return true
+
+@export_abi
+pub fn at_navigation_pixel(pixels: Slice[u8], width, height, channels, x, y: u32) -> u32:
+	if x>=width or y>=height or (channels!=3 and channels!=4): return 0xffffffff
+	if as_u64(width)*as_u64(height)>as_u64(pixels.len/channels): return 0xffffffff
+	let p=(y*width+x)*channels
+	return at_navigation_rgb(r: as_u64(pixels[p]), g: as_u64(pixels[p+1]), b: as_u64(pixels[p+2]))
+
+// The caller supplies the clipped frame in device pixels. Return the
+// background in the low word and the visible ink count in the high word.
+@export_abi
+pub fn at_navigation_label(pixels: Slice[u8], width,height,channels,x0,y0,x1,y1: u32, shown: bool) -> u64:
+	facets fuel
+	if x0>=width or y0>=height or x1>width or y1>height: return 0xffffffffffffffff
+	var x=x0
+	if x1>2 and x1-2>x0: x=x1-2
+	var y=height-1
+	if height-y0>2: y=y0+2
+	let bg=at_navigation_pixel(pixels:,width:,height:,channels:,x:,y:)
+	if bg==0xffffffff: return 0xffffffffffffffff
+	var ink: u64=0
+	if shown and x0<x1 and y0<y1:
+		for j in y0..<y1:
+			for i in x0..<x1:
+				let rgb=at_navigation_pixel(pixels:,width:,height:,channels:,x: i,y: j)
+				if not at_navigation_near(a: rgb,b: bg,limit: 70): ink+=1
+	return (ink<<32)|as_u64(bg)

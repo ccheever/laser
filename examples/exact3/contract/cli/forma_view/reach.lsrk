@@ -1,0 +1,109 @@
+fn cli_fv_holds(s: Slice[u8], axes: Arena[u32], tuple: u64, key: u32) -> bool:
+	facets fuel
+	var rest=tuple
+	var j=axes.len
+	var holds=false
+	while j>0:
+		j-=1
+		let i=axes.at(j)
+		let radix=as_u64(cli_fv_word(s:,i: i+1))
+		if cli_fv_same(s:,i:,j: key):
+			holds=cli_fv_same(s:,i: i+2+as_u32(rest%radix),j: key+1)
+		rest=rest/radix
+	return holds
+
+// A more specific matching line wins. Equal specificity leaves the
+// earliest matching line in place. Null denotes the default.
+pub fn cli_fv_branch_of(s: Slice[u8], tuple: u64, edit dst: Slice[u8]) -> i64:
+	let n=cli_fv_size(s)
+	if n<2: return -2
+	let count=cli_fv_word(s:,i: 0)
+	var axes: Arena[u32]=arena_new(0)
+	var k: u32=1
+	for i in 0..<count:
+		if n-k<2: return -2
+		let radix=cli_fv_word(s:,i: k+1)
+		if radix==0 or radix>n-k-2: return -2
+		if not axes.push(k): return -3
+		k+=radix+2
+	if cli_fv_when_end(s:,first: k)!=n: return -2
+	let rows=cli_fv_word(s:,i: k)
+	k+=1
+	var best=rows
+	var most: u32=0
+	for i in 0..<rows:
+		let terms=cli_fv_word(s:,i: k+1)
+		var holds=true
+		for j in 0..<terms:
+			if not cli_fv_holds(s:,axes:,tuple:,key: k+2+2*j):
+				holds=false
+				break
+		if holds and (best==rows or terms>most):
+			most=terms
+			best=i
+		k+=2+2*terms
+	var p: i64=0
+	if best==rows:
+		cli_fv_put(edit dst:,edit p:,v: b"null")
+	else:
+		cli_fv_num(edit dst:,edit p:,x: best)
+	return p
+
+fn cli_fv_seen(s: Slice[u8], ids: Arena[u32], name: u32) -> bool:
+	for j in 0..<ids.len:
+		if cli_fv_same(s:,i: ids.at(j),j: name): return true
+	return false
+
+// Both union and tuple reads arrive as rows of (name, direct count,
+// named count, direct..., named...). Resolve edges by name inside K.
+// A heap stack keeps deep chains independent of the native stack.
+pub fn cli_fv_bases(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let n=cli_fv_size(s)
+	if n==0: return -2
+	var rows: Arena[u32]=arena_new(0)
+	var k: u32=1
+	while k<n:
+		if n-k<3: return -2
+		let a=cli_fv_word(s:,i: k+1)
+		let b=cli_fv_word(s:,i: k+2)
+		if a>n-k-3 or b>n-k-3-a: return -2
+		if not rows.push(k): return -3
+		k+=3+a+b
+	var stack: Arena[u32]=arena_new(0)
+	var visited: Arena[u32]=arena_new(0)
+	var result: Arena[u32]=arena_new(0)
+	if not stack.push(0): return -3
+	var top: u32=1
+	while top>0:
+		top-=1
+		let name=stack.at(top)
+		if cli_fv_seen(s:,ids: visited,name:): continue
+		if not visited.push(name): return -3
+		for i in 0..<rows.len:
+			let r=rows.at(i)
+			if not cli_fv_same(s:,i: name,j: r): continue
+			let a=cli_fv_word(s:,i: r+1)
+			let b=cli_fv_word(s:,i: r+2)
+			let start=r+3
+			let end=start+a+b
+			for j in start..<end:
+				let off=cli_fv_start(s:,i: j)
+				if off<2: return -2
+				if j>=start+a and not cli_fv_scale_name(s.tail(off).take(cli_fv_word(s:,i: j))): continue
+				if not cli_fv_seen(s:,ids: result,name: j):
+					if not result.push(j): return -3
+			for j in 0..<b:
+				let child=end-1-j
+				if top<stack.len:
+					stack[top]=child
+				else if not stack.push(child): return -3
+				top+=1
+			break
+	var p: i64=0
+	cli_fv_put(edit dst:,edit p:,v: b"[")
+	for j in 0..<result.len:
+		if j>0: cli_fv_put(edit dst:,edit p:,v: b",")
+		cli_fv_field(edit dst:,edit p:,s:,i: result.at(j))
+	cli_fv_put(edit dst:,edit p:,v: b"]")
+	return p
