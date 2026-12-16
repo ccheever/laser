@@ -1,5 +1,5 @@
 """Seed a changed answer for each of the writer families."""
-import os, re, json, subprocess as sp, csv, tempfile
+import os, re, json, subprocess as sp, csv, hashlib
 from pathlib import Path as P
 
 SEEDS=[
@@ -70,11 +70,26 @@ def complete_files():
         return {name for row in csv.DictReader(f) if row['status']=='complete'
                 for name in row['k_paths'].split()}
 
+def fingerprint():
+    # Hash the complete test graph, not just the file receiving the fault.
+    h=hashlib.sha256()
+    for key in ('K_PIN','EXACT3_PIN'):
+        h.update(os.environ[key].encode()+b'\0')
+    files=[P('check.sh'),P('order'),*P('.').glob('*.lsrk')]
+    for root in ('oracle','vendor','linked'):
+        files.extend(p for p in P(root).rglob('*') if p.is_file() and '__pycache__' not in p.parts)
+    files.extend(map(P,('../types.lsrk','../chunks/chunk_policy.lsrk',
+                        '../sanitize/sanitize.lsrk','../oracle/join.py','../oracle/owners.py')))
+    for path in sorted(files):
+        h.update(str(path).encode()+b'\0'+hashlib.sha256(path.read_bytes()).digest())
+    return h.hexdigest()
+
 def campaign(d,mode,requested):
+    identity=fingerprint()
     audit=mode=='audit'
     selected=complete_files() if audit else {p.name for p in P('.').glob('*.lsrk')}
     if requested:
-        assert set(requested)<=selected
+        assert set(requested)<={p.name for p in P(".").glob("*.lsrk")}
         selected=set(requested)
     assert selected and all(P(p).is_file() for p in selected)
     limits=[] if audit else ['--max','5']
@@ -89,6 +104,7 @@ def campaign(d,mode,requested):
         path.unlink(missing_ok=True)
         p=sp.run(['kmutate',file,'--root','.','--jobs','1','--timeout','3600',*limits,'--run',cmd,'--out',path],env=env)
         paths.append((file,path,p.returncode))
+    assert identity==fingerprint(), "inputs changed during campaign"
     report(d,paths,mode,requested)
 
 def report(d,paths,mode,requested):
@@ -100,7 +116,7 @@ def report(d,paths,mode,requested):
         counts[file.name]=dict(seeded=len(rows),refused=sum(r['result']=='refused' for r in rows))
         survivors.extend(r for r in rows if r['result']!='refused')
     if mode=='audit': assert set(counts)==(set(requested) or complete_files())
-    result=dict(compiler=os.environ['K_PIN'],command=' '.join(['./check.sh',mode,*requested]),files=counts,survivors=survivors)
+    result=dict(input_sha256=fingerprint(),compiler=os.environ['K_PIN'],command=' '.join(['./check.sh',mode,*requested]),files=counts,survivors=survivors)
     (d/('audit.json' if mode=='audit' else 'mutations.json')).write_text(json.dumps(result,indent=2)+'\n')
     print(result)
     for row in survivors:

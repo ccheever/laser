@@ -36,12 +36,18 @@ pub(crate) fn plan_uses_sdui(plan: &crate::plan::Plan<'_>) -> bool {
 }
 
 pub(crate) fn rewrite_dynamic_styles_to_cssom(source: &str) -> String {
+    if source.len() > LIMIT - 64 {
+        return css_windows(source, 1 << 20);
+    }
     let mut cap = source.len() + 64;
     loop {
         let mut buf = vec![0; cap];
         let n = surfaces::web_rewrite_dynamic_styles_to_cssom(source.as_bytes(), &mut buf).unwrap();
         if n == -1 {
-            cap = cap.checked_mul(2).unwrap();
+            if cap == LIMIT {
+                return css_windows(source, 1 << 20);
+            }
+            cap = grow(cap);
             continue;
         }
         buf.truncate(n.try_into().unwrap());
@@ -112,4 +118,28 @@ pub(crate) fn attach(
             .collect();
         return Ok(());
     }
+}
+
+fn css_windows(source: &str, window: usize) -> String {
+    let bytes = source.as_bytes();
+    let extra = surfaces::web_surfaces_css_lookahead().unwrap() as usize;
+    let mut state = [0];
+    let mut result = Vec::new();
+    let mut buf = vec![0; window + extra];
+    for scan in [1, 0] {
+        for start in (0..bytes.len()).step_by(window) {
+            let count = window.min(bytes.len() - start);
+            let input = &bytes[start..bytes.len().min(start + count + extra)];
+            loop {
+                let n = surfaces::web_surfaces_css_part(input, count as u32, scan, &mut state, &mut buf).unwrap();
+                if n == -1 {
+                    buf.resize(grow(buf.len()), 0);
+                    continue;
+                }
+                result.extend_from_slice(&buf[..usize::try_from(n).unwrap()]);
+                break;
+            }
+        }
+    }
+    String::from_utf8(result).unwrap()
 }

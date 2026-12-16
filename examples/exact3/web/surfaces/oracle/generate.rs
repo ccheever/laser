@@ -142,6 +142,10 @@ fn main() {
             css[next(&mut seed) % css.len()]
         );
         let expected = reference::rewrite_dynamic_styles_to_cssom(&js);
+        assert_eq!(adapted::publish::css_windows(&js, 13 + i % 91), expected, "CSS windows {i} {js:?}");
+        if i % 17 == 0 {
+            assert_eq!(adapted::publish::css_windows(&expected, 103), expected, "repeat CSS windows {i}");
+        }
         let n = surfaces::web_rewrite_dynamic_styles_to_cssom(js.as_bytes(), &mut dst).unwrap();
         assert_eq!(&dst[..n as usize], expected.as_bytes(), "css {i} {js:?}");
         let mut html = String::from("<head></head>");
