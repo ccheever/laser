@@ -77,8 +77,9 @@ value after a nested expansion. K selects props, closes action values
 over hidden parameters, checks shadowing and schedules sharing. The
 K stack now captures lexical environments, providers and outer fills.
 Rust still marshals substitution environments to the peer, drives the
-continuations, caches derives and parses generated screens. Checked and mapped expansion are consequently
-not standalone K entries.
+continuations and parses generated screens. The stage now stores
+resolved derives and clock readers in K. Checked and mapped expansion
+still depend on Rust for the outer driver.
 
 The temporary normalizer object format let the group build against
 real shared type ordinals before the result schema and substitute
@@ -133,11 +134,11 @@ and requires an assertion failure on its own replay. The additional
 [bounded kmutate sweep](oracle/sweep.tsv) records the final sample
 per implementation file. It spans several iterations as the suite
 grew. The counts per file are the sample limits. The original name
-pass used 40. Other samples use two to six. Rerun a file using the
+pass used 40. Other samples use three to six. Rerun a file using the
 recipe in README.md with the indicated limit. Unchanged baselines
 passed before seeding. Every file had at least one rejected mutation.
 
-Of 111 sampled changes, 105 were refused, five preserved the logical
+Of 112 sampled changes, 106 were refused, five preserved the logical
 results for the reasons in mutation-survivors.tsv, and one hung.
 Changing the nonempty work-list check in cs_mounts to allow zero
 causes repeated pops from an empty list. It reached the 300-second
@@ -209,19 +210,72 @@ referenced a removed Rust region table (E0609). The unused Rust
 arm methods were removed. One trial omitted scope from the scratch
 join (E0425 for cs_implicit_notfound). check.sh includes scope.
 
+## Audit corrections
+
+A missing mutable context initially stopped the cache adapter at E0596.
+The scratch sharing call now borrows the expansion workspace for edits.
+The cache stores successful empty lists and separates component names,
+including distinct handles with identical text. A failed resolution
+leaves no entry. The clock reader list is computed only on first use.
+A large test dispatcher failed Lean cutpoint checking. Moving the
+cache branch to cs_in_cache_probe preserved the comparisons and allowed
+verification to finish.
+
+The first bypass pass accepted skipping operation 58. A compiled child
+with a retained use of a second compiled component and a none argument
+now tests the last typing pass. The first publication retry change
+timed out on a bypass of operation 44. The adapter now checks the
+returned root before publication. Valid short output loans can retry
+even when the workspace cursor is still live. Each loan grows up to
+u32::MAX. Packed row ends and counts are checked before conversion.
+The native driver tests arithmetic near that limit without allocating
+a multi-gigabyte document. It tests truncated and malformed cursors,
+an unknown operation and a valid minimal loan. Six Rust expansions at
+depths 32 and 33 check successful lookup, missing names and cycles,
+including the precedence of the depth diagnostic.
+
+The first mutation pass accepted disabling operation 42. The helper
+already ran through the compiled-body planner. Its direct entry now
+has separate cases for an accepted reply, an extra declaration and
+an error. Three more cases cover operation 41. The six cases extend
+the previous corpus without changing its prefix. The manifest hashes
+both versions. Only entry.lsrk needed another sweep. The unchanged
+base, shared join, scripts and earlier sample pin are recorded in the
+sweep manifests. Historical samples are distinct from this pass.
+
+A reference scan found that rename jobs still wrote the peer reply in
+the adapter. Operation 96 now applies that reply through the existing
+K helper and returns the installed handle. The new action case found
+two diagnostics in the full Rust result. Preparation reports the bad
+argument and the subsequent resolve call reports the unknown action
+placeholder. The probe compares both diagnostics in order, as well as
+the lifted actions. Each diagnostic code emitted by this group now
+appears in the stock answer inventory. The separate depth probe checks
+both sides of 256 view sites directly and across a use.
+
+After adding the rename operation, the new dispatch sample accepted
+disabling operation 57. The existing integration control caught that
+change but the standalone replay called the helper directly. An extra
+case now passes a completed child reply to that operation. The same
+seed failed on the new vector. The two earlier corpora remain recorded
+by their original digests.
+
 ## Final check
 
-The 94-source joined graph certified 7,740 of 10,782 sites with
-Lean. The smaller replay graph certified 3,299 of 3,713 with 414
+The 94-source joined graph certified 7,758 of 10,800 sites with
+Lean. The smaller replay graph certified 3,332 of 3,748 with 416
 residual. The integrated graph including the document reader certified
-7,907 of 11,123. The exact compiler, Rust version and graph digests
+7,925 of 11,141. The exact compiler, Rust version and graph digests
 are recorded in evidence.json.
 
-All 349 structural queries and 44 name cases passed native O3,
+All 369 structural queries and 44 name cases passed native O3,
 ASan/UBSan, Pilot and Wasm. The native driver tested 21 expansion
 publications with short loans. All 167 syntax tests and one dependent
 validation test passed. Nine intentional bypasses each failed the
-selected unchanged test. All 30 targeted Wasm faults were rejected.
-The final bounded sweep covered only the 12 edited production K files.
-All 36 samples were rejected. The remaining entries in the historical
-ledger concern unchanged files.
+selected unchanged test. Separate negative controls rejected all 73
+installed entries across 70 operations. Each name function matched a
+million generated inputs. All 36 targeted Wasm faults were rejected.
+The bounded sweep sampled three faults per file in staging.lsrk,
+entry.lsrk, prepare.lsrk, selective.lsrk and rename.lsrk across the
+two passes. All 15 final samples were rejected. The other 17 files
+retain their earlier samples.
