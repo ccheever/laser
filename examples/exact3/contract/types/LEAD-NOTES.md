@@ -632,3 +632,10 @@ used here. The driver still needs the upstream operations in NEEDS.md.
 requests, scope of site capture, expansion choice and terminal
 decisions. K calls use a separate three-word continuation per file.
 The joined adapter supplies declarations and syntax operations.
+
+At 17:50 Pacific the local merge still reported `03cc742837`
+current. The three missing operations in NEEDS.md remain open.
+The driver now calls Plan's published `plan_runner_owned_source`
+on each source use. That predicate does not expose the standard
+library signature table. The syntax template tokenizer also
+cannot supply caller links for an expanded component file.

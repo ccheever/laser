@@ -2020,3 +2020,19 @@ rejection only. Both source signature tests passed native O3,
 ASan/UBSan, Pilot and Wasm. The name lookup sweep refused 39 of 40.
 At exactly the size of the suffix, no prefix can fit even with an
 empty name. Both programs return the same refusal before writing.
+
+The [declaration integration](oracle/decl-joined.json) at `648342fefb`
+passed 53 shared tests per target and the 50,570 joined Wasm
+observations. Lean approved 8,662 sites with 7,533 retained on
+both targets. Stock and joined Cargo passed the same 78 type,
+two analyzer and 205 lower tests, with three lower tests ignored.
+The suite detected 66 suppressed calls, five substituted results,
+13 publication skips and all 14 type boundary changes. Refinement
+agreed on two successes and 16 refusals. All 29 scope and three
+page tests were matched by case name and outcome.
+
+The first source use audit refused 38 changes. A signed flag on
+`base_digits` is inert because the count was widened from u32 to
+u64. A stricter capacity comparison did change the answer for an
+empty source name. The added test asks for exactly enough bytes
+to display the two arities and no bytes for a name.
