@@ -1486,7 +1486,11 @@ An audit build calls the same stock driver with one Rust binding
 returning zero before entering K. Each omitted call must change the
 result or trigger a Rust panic. The normal suites use unmodified
 generated bindings. A failed group check keeps its exit code
-and any fresh counts. The combined Wasm module runs the storage
+and any fresh counts. The joined and full checks also run the scene
+driver on combined.wasm. It compares all 123 canonical snapshots, 154
+receipt diffs and 31 line encodings with the archived Rust vectors.
+The full scene suite separately regenerates that archive.
+The combined Wasm module runs the storage
 boundary checks and replays all 1,914 rows of oracle/storage/typed.xz.
 The first 1,620 use typed page and counter bindings. The last 294
 use the fragment ownership map. The full gate regenerates these

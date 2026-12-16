@@ -1,6 +1,8 @@
 """Replay requests across producer boundaries on the complete joined entry."""
-from collections import defaultdict
+from collections import Counter, defaultdict
+import hashlib
 import json
+import lzma
 from pathlib import Path
 import struct
 
@@ -8,7 +10,7 @@ from projection import projections
 from session import fixtures, private_names
 from seams import selection
 from laser_tests import laser_test
-from run import OUT
+from run import OUT, run
 
 
 def tree_journal():
@@ -27,7 +29,24 @@ def tree_journal():
                   "test_la_tree_node_journal")])
 
 
+def scene_replay(combined):
+    # Reuse the producer's driver on the whole crate. Preserve wide integer
+    # words as decimal strings through JSON.parse before conversion to BigInt.
+    raw=lzma.decompress(Path("scene/oracle/vectors.xz").read_bytes())
+    vectors=json.loads(raw,parse_int=lambda n: n if len(n)>=16 else int(n))
+    counts=Counter(row[0] for row in vectors)
+    expected={"canonical":counts[0],"receipts":counts[1],"lines":counts[2]}
+    inputs=OUT/"scene-input.json"
+    inputs.write_text(json.dumps(vectors,separators=(",",":")))
+    checked=int(run("node","scene/oracle/wasm.mjs",OUT/"combined.wasm",inputs,capture=True))
+    assert all(expected.values()) and checked==sum(expected.values()),(checked,expected)
+    combined["scene"]={**expected,"checked":checked,"sha256":hashlib.sha256(raw).hexdigest()}
+    combined["commands"].append("node scene/oracle/wasm.mjs combined.wasm scene-input.json")
+    print("joined wasm32 scene",combined["scene"],flush=True)
+
+
 def check(wire, combined):
+    scene_replay(combined)
     cases=defaultdict(list)
     counts={"host":0,"forward":0}
     for row in struct.iter_unpack("<129I",wire.read_bytes()):
