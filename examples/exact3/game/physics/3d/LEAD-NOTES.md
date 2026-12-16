@@ -1106,3 +1106,19 @@ and let the field walk retain its separate sorted sets.
 For `src/ccd.rs` (740), record every uncertified key and increment
 the distinct counter only on result 1. Search from the length
 saved at substep entry to test local membership. Reset at substep zero.
+
+## Geometry callbacks
+
+### mesh
+
+In `src/geometry/mesh.rs` (1,155), pass the three placed corners
+from `p3_mesh_query_corner` to `p3_visit_triangle` in
+`shared/visitors.lsrk`. Preserve binary64 placement. For shadow
+axes request both orientations only for the other convex's edges.
+
+### geometry
+
+In `src/geometry/query_shapes.rs` (109), emit the ordinary convex
+once with `p3_visit_core`. For each triangle visit, retain winding
+and build edges with `p3_visit_corner`. The visit arena preserves
+multiplicity across the whole query.

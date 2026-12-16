@@ -896,3 +896,11 @@ The direct module passed 3 tests on all three arms and the Wasm replay.
 Both targets approved 7 sites and retained 0.
 Wasm rejected 1 invalid calls. Waiting counts overlap.
 No row was promoted by publication alone.
+
+## TriMesh3D.query_triangles.visit, shadow_axes.visit, query_parts.visit publication
+
+`shared/visitors.lsrk` covers TriMesh3D.query_triangles.visit (1,264 lines), shadow_axes.visit (1,155 lines), query_parts.visit (109 lines).
+The direct module passed 3 tests on all three arms and the Wasm replay.
+Both targets approved 25 sites and retained 0.
+Wasm rejected 4 invalid calls. Waiting counts overlap.
+No row was promoted by publication alone.

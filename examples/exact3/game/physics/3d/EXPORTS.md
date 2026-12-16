@@ -506,3 +506,16 @@ arenas for ordered sets and delivery logs.
 | `p3_key_record(edit rows, key)` | Append to an unsorted log, returning 1 on first occurrence, 0 for a repeat and 2 on refusal. |
 | `p3_key_find(rows, start, key)` | Search from start through the end, returning length on a miss. |
 | `p3_key_clear(edit rows)` | Empty the arena and return its former length. |
+
+## Triangle, convex and axis visits
+
+Import `P3PartVisit` and `P3ShadowAxis` from `shared/visitors.lsrk`.
+Slots below 0xffffffff identify the source part.
+
+| Operation | Contract |
+|---|---|
+| `p3_visit_triangle(slot, ax, ay, az, bx, by, bz, cx, cy, cz)` | Retain all three placed f64 points in order. |
+| `p3_visit_core(slot)` | Refer to the placed convex at slot. |
+| `p3_visit_part(edit rows, part)` | Append one hit in visit order. Repeats are significant. |
+| `p3_visit_corner(edge, end)` | Return the start or end of triangle edge 0 through 2 with wraparound. |
+| `p3_visit_axis(axis, convex_edge, edit dst)` | Deliver a single axis or a convex side followed by its negative. Return vector count or zero on short output, without a partial write. |
