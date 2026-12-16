@@ -48,8 +48,8 @@ uses at most 163,842 bytes of scratch output.
 
 The same window selector bounds deterministic shaping in either
 direction. K emits absolute clusters and the remaining range. Run
-validation overlaps one glyph per window so an inversion on a boundary
-cannot disappear. The 14 smaller cases split supplementary characters,
+validation carries the previous cluster from K across each window
+to catch inversions at the boundary. The 14 smaller cases split supplementary characters,
 escapes and combining marks, check both flag arrays and swap adjacent
 clusters at the validation boundary. Paragraph comparison borrows the
 two inputs separately. I did not allocate an 858 MB shaped run or

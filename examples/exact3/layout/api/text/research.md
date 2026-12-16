@@ -23,7 +23,7 @@ paragraph 10,000 times including backing allocation, after one warm-up pair.
 Rust from &str reserves 352 bytes plus Rc and String metadata. K receives
 352 zeroed bytes and uses three u32 directory words plus local temporaries.
 Both paths check the same accumulated hash. The Rust control repeats the
-Rust side after each pair. The medians were 11.17 ms Rust, 12.58 ms K and 11.22 ms Rust control.
+Rust side after each pair. The medians were 12.72 ms Rust, 14.79 ms K and 12.70 ms Rust control.
 K pays for UTF-8 validation, zero fill and the binding. No attribution
 or adoption claim follows from seven pairs on a shared machine.
 
@@ -133,8 +133,8 @@ fixed-vector and generated-value comparisons.
 
 The debug driver checks context boundaries, a stale glyph cursor,
 wrong hash, missing line ID, a cache mismatch, unwinding initialization
-and append workloads. The cache uses opaque type tokens. K determines
-whether a projected table matches before Rust obtains the typed borrow.
+and append workloads. Rust checks the projected borrow once and
+supplies its availability to the K slot operation.
 The counter in the callback detects a second projection. The glyph hash
 probe records the actual Hasher writes and the final digest.
 
@@ -307,3 +307,61 @@ This behavior is measured on Linux x86-64. The generator also checks
 both paragraph constructors, changes each glyph component independently,
 compares equality and unused hash credit, and varies each position of
 the ordering key, including endpoints above u32 and shared paragraphs.
+
+
+## Current mutation sample
+
+Only the three changed K implementations were swept again on
+3214567e49a7c269f30b969994aa3e2fde1541a2. Each unmodified control
+passed first. The five earlier files from 91ed8193 and two unchanged
+files from 3214567e keep the samples described above. The three
+new searches had zero outer timeouts.
+
+| Implementation | Command rejected | Follow-up test | Equivalent |
+|---|---:|---:|---:|
+| index, paragraph, debug, lines, intern | 178 | 19 | 3 |
+| shaper.lsrk | 37 | 3 | 0 |
+| oracle/line_abi.lsrk | 22 | 18 | 0 |
+| oracle/owner.lsrk | 37 | 2 | 1 |
+| oracle/adapter_ops.lsrk | 35 | 4 | 1 |
+| oracle/shape_abi.lsrk | 39 | 0 | 1 |
+| Total | 348 | 46 | 6 |
+
+The 120 new changes yielded 111 command rejections. An overflowing
+payload reservation and a zero-block cancellation needed two new
+owner witnesses. Four weakened preconditions now have negative tests
+that require a contract error on the original and a successful return
+on the mutated path. Both conjunctions on line 34 are tested separately.
+The other three accepted edits either close a zero lease, change a flag
+ignored for both ordering tags, or fall through to the same poll_text
+result. [The equivalence ledger](mutation-survivors.tsv) retains four
+historical entries outside this 400-change sample. Nonzero command
+statuses include build failures and time limits as detailed above.
+
+## Verified archive 2a6a74b9c5
+
+I ran the full check, the standalone build without RUST_TREE and
+the paired benchmark from a Linux x86-64 archive with LANE_ROOT
+and KPORT unset, reusing the Cargo target. The API source tree had
+identical file names and bytes after all three runs. The pins were
+K 3214567e49a7c269f30b969994aa3e2fde1541a2 and
+Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f, with
+rustc 1.100.1 (20ddd0171 2026-11-25). The portable library had
+1,332 of 2,446 approved and 1,114 residual checks on native64 and
+1,332 of 2,446 approved and 1,114 residual checks on wasm32.
+The native owner is built separately.
+
+Optimized native, ASan/UBSan and Pilot each passed 589 text tests,
+six owner tests and one graph test. The negative checks caught 50
+seeded changes, 112 Wasm path changes and 12 owner changes. Wasm and
+the adapted release executable matched 498 stock vectors. The generator
+checked 1,112,064 scalars, 2,048 surrogates, 1,200,000 mixed valid
+inputs, 1,200,000 malformed strings, 1,200,000 ordering comparisons
+and 30 focused float cases.
+
+Stock and adapted Rust each passed 115 exact-layout tests, 12
+exact-text-typeset tests and six refusal and workload tests. Each
+release build passed 14 window cases and produced 430,000,002 Debug
+bytes. The dispatch check compared 49 wide cases and detected 72
+Rust substitutions and 72 altered K answers. See evidence.json for
+the commands and digests.

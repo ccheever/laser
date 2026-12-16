@@ -11,7 +11,7 @@
   "laser_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "joined_sha256": "8ffc5ab6cec59a30ea926505f41a5eea013cddbb8a4301d6f5e952a2ea0d2078",
+  "joined_sha256": "3566d5c59b8f7269262ec2803cc6366820e8f5be53dd3c6657f485cf83437728",
   "rung1": {
     "commands": [
       "laser verify text.lsrk --target={native64,wasm32} --lean --json",
@@ -20,16 +20,16 @@
       "laser build owned.lsrk --owner LaTextStorage --release --lean --emit-abi . --static-lib libowned.a"
     ],
     "native64": {
-      "approved": 1297,
-      "total": 2397,
-      "residual": 1100
+      "approved": 1332,
+      "total": 2446,
+      "residual": 1114
     },
     "wasm32": {
-      "approved": 1297,
-      "total": 2397,
-      "residual": 1100
+      "approved": 1332,
+      "total": 2446,
+      "residual": 1114
     },
-    "owner_sha256": "22ec83ba8a21941b3fdea197219d5e3dbe22f65ed25a088bc6d97496d6feb879"
+    "owner_sha256": "5b887c8b16001f9e3850d6932eb8c19496f2fbf5673a3f218f87c2347b0895af"
   },
   "debug_table_sha256": "532d95848c14b78f13712d5b264d953be54b799e14757e17a0e0d47c683ee988",
   "rung2": {
@@ -48,7 +48,7 @@
     ],
     "cases": 498,
     "test": {
-      "passed": 584,
+      "passed": 589,
       "failed": 0,
       "arms": [
         "native-o3",
@@ -57,7 +57,7 @@
       ]
     },
     "owner": {
-      "passed": 5,
+      "passed": 6,
       "failed": 0,
       "arms": [
         "native-o3",
@@ -65,9 +65,12 @@
         "pilot"
       ]
     },
-    "owner_witnesses_rejected": 10,
+    "owner_witnesses_rejected": 12,
     "generated": {
       "seed": 20261215,
+      "ordering_seed": 20261216,
+      "ordering_cases": 1200000,
+      "float_cases": 30,
       "scalars": 1112064,
       "surrogates": 2048,
       "generated_text_shape_line": 1200000,
@@ -326,7 +329,7 @@
       }
     ],
     "mutations_rejected": 50,
-    "witnesses_rejected": 108,
+    "witnesses_rejected": 112,
     "wasm_vectors": 498,
     "vectors_sha256": "3a015a354f0fa1d56ce2ae48d15a654c1aebd62318000805abee4f6d076d3b8d",
     "line_vectors": 35,
@@ -353,8 +356,8 @@
     "suites": {
       "routes": {
         "wide_cases": 49,
-        "skips_rejected": 68,
-        "answers_rejected": 68,
+        "skips_rejected": 72,
+        "answers_rejected": 72,
         "entries": [
           "font",
           "default_font",
@@ -404,6 +407,10 @@
           "capabilities",
           "glyph_eq",
           "glyph_hash",
+          "row_eq",
+          "extension_eq",
+          "range_eq",
+          "atomic_eq",
           "bounds",
           "empty_hash",
           "is_empty",
