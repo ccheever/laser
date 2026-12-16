@@ -23,8 +23,12 @@ with (out/"rows").open("w") as f:
 (out/"calls.rs").write_text("match name {\n"+"".join(f'    "{name}" => k::{name}(&mut q),\n' for name in names)+'    _=>panic!()\n}\n')
 args=["rustc","--edition=2024","-O","oracle/linked.rs","-L",f"native={target}","-lstatic=vulkan","-o",out/"native"]
 g.run(args,"linked-build",env={"GV_INTERFACE":str(target/"abi/vulkan.rs"),"GV_CALLS":str(out/"calls.rs")})
+report=json.loads((target/"build.json").read_text())["joined"]
+providers=report["providers_sha256"]
+assert providers and all(hashlib.sha256((target/name).read_bytes()).hexdigest()==h for name,h in providers.items())
+assert hashlib.sha256((target/"vulkan.lsrk").read_bytes()).hexdigest()==report["sha256"]
 data={"compiler":os.environ["K_PIN"],"exact3":os.environ["EXACT3_PIN"],"entries":names,
-      "sha256":{name:hashlib.sha256((target/name).read_bytes()).hexdigest() for name in ("vulkan.lsrk","interfaces.lsrk","shared.lsrk")}}
+      "sha256":{name:hashlib.sha256((target/name).read_bytes()).hexdigest() for name in ("vulkan.lsrk",*sorted(providers))}}
 for arm,cmd in [("native64",[out/"native"]),("wasm32",["node","oracle/linked.cjs",target/"vulkan.wasm"])]:
     data[arm]=int(g.run([*cmd,out/"rows"],"joined-"+arm))
     assert data[arm]==len(rows)

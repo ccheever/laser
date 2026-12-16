@@ -1,10 +1,12 @@
 {
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "files": {
-    "frame.lsrk": "ecea993633e77be8e348885111bbce35fa193d487421cf1da72e7af201c9dd65",
-    "prefix": "5748680a35ffcd969b2ebcec37de9d4d02b26c6e764924eb0bfb4a0a992a62f4",
+    "flight_loans.lsrk": "a73f902e143ebce2bdf6757a3665b75c17c2845a729566905f4df68ef8dba0c1",
+    "frame.lsrk": "805fcc5adda800cbfbd572d95cfebf8de70ce6c351b8552889008015c4c87dc1",
+    "prefix": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
     "presentation.lsrk": "1656fff4641ab0fd916901d9eeb68ed726aa94bb5dadf2659ebcbee930c21457",
-    "tests": "ca9dee40f859878986ed9b090f8d76219e75a1d8a987eb324d1a4ad9a0343cca",
+    "surface.lsrk": "b3d1a6e2d56bfdbb60474c5d0fe0ccb3d89f0e8aa4a913313e620dfff8f547e6",
+    "tests": "23ee7719802326977f413342c57d2085f3197743644c53069b3610eeca212c1e",
     "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
   },
   "command": [
@@ -27,17 +29,10 @@
     "--out",
     "../mutants.tsv"
   ],
-  "inputs_sha256": "348eb0a0e72d03ee0578174b79d19b0e29750ac0cb92b88b5cad6ea48c7681f6",
+  "inputs_sha256": "5eb013af3cac4b2ef874d4a4ee5ecd1470239a2f6ca452c40b40d223d17046d6",
   "seeded": 40,
-  "refused": 39,
-  "fast_refused": 39,
-  "full_runs": 1,
-  "equivalent": [
-    [
-      "140",
-      ">",
-      ">=",
-      "if pixel>4: align=pixel"
-    ]
-  ]
+  "refused": 40,
+  "fast_refused": 40,
+  "full_runs": 0,
+  "equivalent": []
 }

@@ -3,8 +3,8 @@ upload.lsrk	30	>	>=	At start equal to length the second comparison refuses every
 upload.lsrk	37	>	>=	Clamping a piece already equal to UPLOAD_RUN leaves the length unchanged.
 image.lsrk	25	<	<=	When the block size is exactly four the assigned alignment is already four.
 image.lsrk	28	>	>=	At equal capacity no bytes remain. The next check refuses a positive row and zero dimensions were already refused.
-frame.lsrk	140	>	>=	The readback alignment starts at four. Assigning pixel width when it is also four leaves it unchanged.
 render.lsrk	36	false	true	Every first admitted draw requires a pipeline. The first pipeline overwrites dynamic before any draw can read it.
 lease.lsrk	89	drained!=0	false	The session owns a 27-word cache initialized empty. Only pool operations change occupancy and keep it at most four. The drain opcode is the constant two. None of the three refusal conditions can hold.
 lease.lsrk	114	taken!=0	false	The same private cache has sufficient space and occupancy from zero through four. Take sets opcode zero and cannot return an error.
 dispatch.lsrk	17	result!=0	false	The internal selector receives ten words and only a family from one through six. Neither selector refusal applies.
+registry.lsrk	36	current==descriptors.len or last!=req.group	true	Repeating a successful immutable descriptor lookup for the same group returns the same row. The original borrows once per group. No lookup has a side effect and errors exit immediately.

@@ -74,3 +74,17 @@ pub fn test_gv_commands_frame_picture_cursor() -> bool:
 	q[19]=4294967295
 	q[37]=23
 	return gv_commands_frame(edit q:q.as_mut_slice())==2
+
+pub fn test_gv_commands_frame_write_runs() -> bool:
+	var q: FixedArray[u64,97]=fixed_new()
+	q[0]=49
+	q[13]=10
+	q[14]=17
+	q[19]=1
+	q[25]=10
+	q[26]=19
+	q[31]=1
+	q[37]=0
+	q[38]=19
+	if gv_commands_frame(edit q:q.as_mut_slice())!=0: return false
+	return q[1]==7 and q[49]==10 and q[50]==17 and q[53]==10 and q[54]==19 and q[57]==40

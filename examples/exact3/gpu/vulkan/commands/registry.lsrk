@@ -1,0 +1,94 @@
+from "objects.lsrk" import GvObjectEntry, gv_objects_find, gv_objects_store
+from "shared.lsrk" import GvMinimum
+from "validation_view.lsrk" import GvViewCursor, GvDescriptorView, GvBindingView, gv_view_open, gv_view_read
+from "pass_bindings.lsrk" import GvPassBinding, gv_pass_bindings_find, gv_pass_bindings_store
+
+// One immutable directory for the admitted pass. The object generation
+// belongs to a handle. Only the descriptor generation pins the registry.
+fn gv_commands_bound(desc: GvDescriptorView, rows: Arena[GvBindingView], req: GvMinimum, invalid,small: u32) -> u32:
+	facets fuel
+	requires invalid!=0
+	var cursor=gv_view_open(generation:desc.generation, start:desc.bindings, count:desc.binding_count, capacity:rows.len, invalid:)
+	if cursor.error!=0: return cursor.error
+	while cursor.next<cursor.end:
+		let index=cursor.next
+		let b=rows.at(index)
+		let error=gv_view_read(edit cursor:, generation:desc.generation, index:, error:b.error, invalid:)
+		if error!=0: return error
+		if b.kind==0 and b.binding==req.binding:
+			if b.bytes<req.bytes: return small
+			return 0
+	return small
+
+fn gv_commands_validate(pipeline: GvDescriptorView, generation,invalid,small: u32, pass_groups: Arena[GvPassBinding], objects: Arena[GvObjectEntry], descriptors: Arena[GvDescriptorView], bindings: Arena[GvBindingView], minimums: Arena[GvMinimum]) -> u32:
+	facets fuel
+	requires invalid!=0
+	var header=gv_view_open(generation:, start:0, count:1, capacity:1, invalid:)
+	let error=gv_view_read(edit cursor:header, generation:pipeline.generation, index:0, error:pipeline.error, invalid:)
+	if error!=0: return error
+	var keys=gv_view_open(generation:, start:pipeline.minimums, count:pipeline.minimum_count, capacity:minimums.len, invalid:)
+	if keys.error!=0: return keys.error
+	var current=descriptors.len
+	var last: u32=0
+	while keys.next<keys.end:
+		let key=keys.next
+		let req=minimums.at(key)
+		if current==descriptors.len or last!=req.group:
+			let pos=gv_pass_bindings_find(rows:pass_groups, pass_id:0, space:0, slot:req.group)
+			if pos==pass_groups.len: return invalid
+			let bound=pass_groups.at(pos)
+			let id=gv_objects_find(rows:objects, namespace:0, id:bound.resource)
+			if id==objects.len: return invalid
+			let item=objects.at(id)
+			if item.generation!=bound.generation: return invalid
+			current=item.payload
+			let desc=descriptors.at(current)
+			var group=gv_view_open(generation:, start:current, count:1, capacity:descriptors.len, invalid:)
+			let failure=gv_view_read(edit cursor:group, generation:desc.generation, index:current, error:desc.error, invalid:)
+			if failure!=0: return failure
+			last=req.group
+		let result=gv_commands_bound(desc:descriptors.at(current), rows:bindings, req:, invalid:, small:)
+		if result!=0: return result
+		let advance=gv_view_read(edit cursor:keys, generation:, index:key, error:0, invalid:)
+		if advance!=0: return advance
+	return 0
+
+// Header: registry and pipeline generations, pipeline error, directory,
+// binding and minimum lengths, invalid and short-buffer errors, result.
+// The directory contains slot, object id and generation, descriptor
+// generation and error, binding span and raw set. Binding kind 0 is buffer.
+@export_abi
+pub fn gv_commands_minimums(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<9: return 3
+	for i in 0..<8:
+		if q[i]>4294967295: return 4
+	if q[6]==0 or q[7]==0: return 4
+	if 9+8*q[3]+7*q[4]+3*q[5]>as_u64(q.len): return 3
+	let generation=as_u32(q[0])
+	let invalid=as_u32(q[6])
+	let small=as_u32(q[7])
+	var pass_groups: Arena[GvPassBinding]=arena_new(0)
+	var objects: Arena[GvObjectEntry]=arena_new(0)
+	var descriptors: Arena[GvDescriptorView]=arena_new(0)
+	var bindings: Arena[GvBindingView]=arena_new(0)
+	var minimums: Arena[GvMinimum]=arena_new(0)
+	var p: u32=9
+	for i in 0..<as_u32(q[3]):
+		let id=as_u32(q[p+1])
+		let epoch=as_u32(q[p+2])
+		let binding=GvPassBinding(pass_id:0, space:0, slot:as_u32(q[p]), resource:id, generation:epoch, offset:0, length:0, whole:1, checked:0)
+		if not gv_pass_bindings_store(edit rows:pass_groups, item:binding): return 3
+		let entry=GvObjectEntry(namespace:0, id:, generation:epoch, native:q[p+7], payload:i, retained:0, staged:0)
+		if not gv_objects_store(edit rows:objects, item:entry): return 3
+		if not descriptors.push(GvDescriptorView(generation:as_u32(q[p+3]), bindings:as_u32(q[p+5]), binding_count:as_u32(q[p+6]), mips:0, mip_count:0, minimums:0, minimum_count:0, error:as_u32(q[p+4]))): return 3
+		p+=8
+	for i in 0..<as_u32(q[4]):
+		if not bindings.push(GvBindingView(binding:as_u32(q[p]), kind:as_u32(q[p+1]), handle:as_u32(q[p+2]), generation:as_u32(q[p+3]), offset:q[p+4], bytes:q[p+5], error:as_u32(q[p+6]))): return 3
+		p+=7
+	for i in 0..<as_u32(q[5]):
+		if not minimums.push(GvMinimum(group:as_u32(q[p]), binding:as_u32(q[p+1]), bytes:q[p+2])): return 3
+		p+=3
+	let pipeline=GvDescriptorView(generation:as_u32(q[1]), bindings:0, binding_count:0, mips:0, mip_count:0, minimums:0, minimum_count:minimums.len, error:as_u32(q[2]))
+	q[8]=as_u64(gv_commands_validate(pipeline:, generation:, invalid:, small:, pass_groups:, objects:, descriptors:, bindings:, minimums:))
+	return 0

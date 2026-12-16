@@ -6,11 +6,25 @@ operands and descriptor spans at an admitted command index, without
 advancing the caller. Until then the command group accepts typed loans
 from a scratch adapter. The exchange schema stays unchanged.
 
-The root build at 31a620780c stops with
-`workers/join.txt omits ['workers/compiler.lsrk', 'workers/compiler_owner.lsrk', 'workers/handoff.lsrk', 'workers/warm_queue.lsrk']`.
-Admission also has image, maps, property, select and stream outside
-join.txt. Please distinguish standalone owners from production roots in
-the combined inventory. No group manifest was edited outside commands.
+At 2eb275736a the parent build stops with
+`workers/join.txt omits ['workers/owner/compiler.lsrk', 'workers/owner/compiler_owner.lsrk', 'workers/owner/handoff.lsrk', 'workers/owner/warm_queue.lsrk']`.
+The worker files moved to owner/, access now includes owner/ directly
+in join.txt and windows imports surface.lsrk as surface_entry.lsrk.
+The command graph stages those paths in scratch. Please reconcile the
+inventory and alias in the parent builder.
+
+For encode, render and compute the new immutable descriptors work on
+loaned rows. To populate them on the live path please expose the sorted
+GvMinimum span, original binding number, kind, handle generation,
+offset and bytes per GvBindingView before the runtime Group projection
+loses them. Group.buffers only has index, access scope and write flag.
+Keep the registry generation and first owner error through that call.
+The staging and timestamp owners must also supply the current idle
+lists, destination readback slots and completed serial for each actual
+flight. The isolated handoff checks one offered pool and ordered reads.
+Hazard history, legacy cache eviction and allocation drops remain with
+their respective owners. The recording path needs their live handles
+and ordered results to run its requests.
 
 The command join needs core slots and the vendored device geometry
 functions gd_pixel, gd_bytes, gd_row, gd_rows and gd_compressed. The

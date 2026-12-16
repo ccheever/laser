@@ -345,3 +345,28 @@ The two controls each refused 23 substitutions. Mutation campaigns
 refused 671 of 680. See mutation-survivors.tsv for the rest.
 Lean approved 1,300 of 2,214 extended and 3,559 of 5,329 manifest sites.
 The stock and overlay suites retained the same outcomes.
+
+## Recording, transfers and descriptor loans
+
+The frame now indexes the logical surface independently of the acquired
+image extent and keeps the readback ID in a full-width slot. The new
+handoff differential uses the original Belt, timestamp begin/end and
+native_result code with inert platform calls. It checks submitted and
+aborted chunks, loan identity, error variants, pair limits and overflow.
+The registry probe extracts the original minimum-size loop from
+preflight.rs. Its K reader borrows each group once, scans bindings in
+owner order and returns the first provider error before later minima.
+These are component comparisons. The live recording queue still needs
+the device cursor and owner loans listed in NOTES.md.
+
+The initial mutation campaigns exposed missing guards for consecutive
+writes to different buffers, stale encoders and the zero-row directory.
+The new tests exercise these directly. The shared provider modules are
+imported unchanged. Only the scratch manifest normalizes owner paths.
+
+The full check measured 1,288 fixed vectors and 242 tests on
+each native arm and Wasm, plus 18,000,000 generated comparisons.
+The two controls each refused 25 substitutions. Mutation campaigns
+refused 751 of 760. See mutation-survivors.tsv for the rest.
+Lean approved 1,440 of 2,468 extended and 5,438 of 8,370 manifest sites.
+The stock and overlay suites retained the same outcomes.

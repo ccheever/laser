@@ -3,6 +3,10 @@ def stage(crate):
     def take(name, first, last=None):
         s=(src/name).read_text()
         return s[s.index(first):s.index(last) if last else None]
+    (src/"minimums.rs").write_text("impl Snapshot {fn check(&self,index:u32,view:&Self)->Result<(),String>{\n"+
+        take("preflight.rs","        for (&(group, slot), &minimum)","        self.sampling(pipeline, view)?;")+"Ok(())}}\n")
+    (src/"handoff.rs").write_text(take("transfer.rs","#[derive(Default)]","impl Transfers {")+
+        take("timestamps.rs","pub(super) const MAX_TIMESTAMP_PASSES","    pub(super) fn finish(")+"}\n")
     (src/"pool_body.rs").write_text(take("ffi/commands.rs","pub struct SharedPool","impl Context {"))
     (src/"state.rs").write_text(take("render.rs","fn rect("))
     (src/"mip_size.rs").write_text("impl View {"+take("resources.rs","    pub fn mip_size(","pub(super) struct Sampler"))

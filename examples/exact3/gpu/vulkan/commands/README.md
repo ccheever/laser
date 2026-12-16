@@ -9,7 +9,7 @@ objects and lends admitted command data through recording.
 | Rust module and items | K counterpart | State and lifetime |
 |---|---|---|
 | encode · Work, classify, records_after_skipped_acquires | GvWork, gv_classify, gv_commands_classify | A caller lends one command at a time for lazy classification or the complete span for classification plus skipped acquire and target checks |
-| encode · UPLOAD_RUN, Recording, new, run, access, transfers, present_held | GvRecording, gv_commands_frame, gv_commands_image, gv_record_step, gv_commands_upload | One private recording owns ordered effects, upload regions and leases until abort or transfer to flight. Access owns hazards, belt and query storage |
+| encode · UPLOAD_RUN, Recording, new, run, access, transfers, present_held | GvRecording, gv_commands_frame, gv_commands_minimums, gv_commands_handoff, gv_commands_image, gv_record_step, gv_commands_upload | One private recording owns ordered effects, upload regions and leases until abort or transfer to flight. Access owns hazards, belt and query storage |
 | encode · zero_compressed_block | gv_commands_zero | Two immutable little-endian words per format |
 | render · pass | gv_commands_scopes, gv_commands_render, gv_commands_viewport | A pass owns changed bindings, layout, dynamic constants, draws and counters. Objects lends attachment and pipeline data |
 | compute · pass | gv_commands_compute | One pass owns descriptor and pipeline state and requests hazard operations from access before each dispatch |
@@ -81,7 +81,8 @@ to the draw span. The combined walk emits the draw trace after the
 default scissor and before ending the pass. Compute uses the same event width. The frame planner takes a
 thirteen-word header, unsorted picture rows and command rows, each
 twelve words, and emits four-word events. K builds a sorted GvPictureEntry arena
-and retains acquisition ordinals for readback. It scans for matching
+and retains acquisition ordinals. GvSurfaceEntry holds the logical
+readback extent and indexes full-width GvReadbackSlot IDs. It scans for matching
 pass ends and consecutive writes. The optional length hint is checked
 when present. A value of u32::MAX skips the hint.
 
@@ -93,6 +94,14 @@ Word 6 tracks drawer allocation, 7 counts retained leases, 8 and 9
 describe the borrowed target and filterability, 10 enables timestamps
 and 11 counts pictures. The frame trace is private. A failure prefix
 is for cleanup and diagnosis only. It must never be executed twice.
+
+The minimums reader takes a pinned registry generation, a pipeline
+descriptor, a pass slot directory, bindings and sorted minimums. An
+error token in word 8 is the first failure in lookup order. The
+handoff reader consumes a 32-word header and 12 words per staging
+chunk. It checks the complete pool identity at retirement, projects
+the timestamp query pair limit, and separates returned chunks from
+retained reads. The query fixture offers one free pool per call.
 
 ### Request numbers
 
@@ -171,9 +180,9 @@ The K tests import the lead's slots, device geometry, flight and picture
 records, view and encoder leases and the admission pass checks. No new dependency snapshot is
 maintained here. See [NOTES.md](NOTES.md) for missing connections.
 
-There are 1,600 production K lines. Scaffolding includes
-2,091 Rust fixture lines, 301 generator lines, 238 adapter lines,
-109 other Rust lines including the benchmark, 646 K guard lines,
-515 Python lines, 24 JavaScript lines and 26 shell lines.
+There are 1,796 production K lines. Scaffolding includes
+2,234 Rust fixture lines, 323 generator lines, 238 adapter lines,
+109 other Rust lines including the benchmark, 777 K guard lines,
+559 Python lines, 24 JavaScript lines and 26 shell lines.
 These counts exclude generated bindings, extractions, reproducers,
 vectors, saved reports and the parent harness.

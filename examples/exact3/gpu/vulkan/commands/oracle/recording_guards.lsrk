@@ -1,0 +1,68 @@
+pub fn test_gv_commands_handoff_bounds() -> bool:
+	var a: FixedArray[u64,31]=fixed_new()
+	if gv_commands_handoff(edit q:a.as_mut_slice())!=3: return false
+	var q: FixedArray[u64,43]=fixed_new()
+	q[7]=1
+	if gv_commands_handoff(edit q:q.as_mut_slice())!=3: return false
+	q[7]=0
+	for i in 0..<4:
+		var j=i+4
+		if i>=2: j+=4
+		q[j]=2
+		if gv_commands_handoff(edit q:q.as_mut_slice())!=4: return false
+		q[j]=0
+	q[12]=40
+	if gv_commands_handoff(edit q:q.as_mut_slice())!=4: return false
+	q[12]=39
+	q[13]=4
+	if gv_commands_handoff(edit q:q.as_mut_slice())!=4: return false
+	q[13]=3
+	q[18]=4294967296
+	if gv_commands_handoff(edit q:q.as_mut_slice())!=4: return false
+	q[18]=4294967295
+	q[19]=4294967296
+	if gv_commands_handoff(edit q:q.as_mut_slice())!=4: return false
+	q[19]=4294967295
+	return gv_commands_handoff(edit q:q.as_mut_slice())==0 and q[24]==2048 and q[25]==4294965247
+
+pub fn test_gv_commands_handoff_identity() -> bool:
+	var q: FixedArray[u64,44]=fixed_new()
+	q[0]=42
+	q[3]=4294967297
+	q[4]=1
+	q[5]=1
+	q[6]=42
+	q[7]=1
+	q[8]=42
+	q[9]=4294967297
+	q[10]=1
+	for i in 6..<12:
+		if i!=7:
+			let saved=q[i]
+			q[i]=0
+			if i==6: q[i]=41
+			if i==9: q[i]=1
+			if i==11: q[i]=1
+			if gv_commands_handoff(edit q:q.as_mut_slice())!=4: return false
+			q[i]=saved
+	q[34]=2
+	if gv_commands_handoff(edit q:q.as_mut_slice())!=4: return false
+	q[34]=1
+	q[36]=2
+	if gv_commands_handoff(edit q:q.as_mut_slice())!=4: return false
+	q[36]=1
+	q[35]=18446744073709551615
+	if gv_commands_handoff(edit q:q.as_mut_slice())!=0 or q[41]!=q[35]: return false
+	q[5]=0
+	q[11]=1
+	return gv_commands_handoff(edit q:q.as_mut_slice())==4
+
+pub fn test_gv_commands_handoff_wrong_encoder() -> bool:
+	var encoder=GvEncoderLease(buffer:3, device:1, pool:7, serial:4, dedicated:1, held:1)
+	var loan=GvFlightLoan(serial:5, encoder:2, pool:7, dedicated:1, readbacks:0, readback_count:0, accepted:1, retired:0)
+	if gv_commands_complete_loan(edit encoder:, edit loan:, serial:5, pool:7, completed:6, index:2, dedicated:1): return false
+	if encoder.held!=1 or loan.retired!=0: return false
+	encoder.serial=5
+	encoder.held=0
+	if gv_commands_complete_loan(edit encoder:, edit loan:, serial:5, pool:7, completed:6, index:2, dedicated:1): return false
+	return loan.retired==0

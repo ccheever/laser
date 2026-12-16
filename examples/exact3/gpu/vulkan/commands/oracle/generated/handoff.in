@@ -1,0 +1,12 @@
+#[test]
+fn generated_handoff(){
+    let mut seed=0xb728_7ad5;
+    let mut n=0u64;
+    for _ in 0..crate::trials(){
+        let x=crate::next(&mut seed);
+        run(x,x&8!=0,(x%6) as usize,(x>>8) as u32%70,[0,64,128,512][(x>>16) as usize%4],
+            (x>>36)%4,(x>>32) as i32);
+        n+=1;
+    }
+    println!("generated handoff {n}");
+}

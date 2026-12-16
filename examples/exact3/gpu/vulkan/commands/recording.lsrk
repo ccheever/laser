@@ -1,0 +1,88 @@
+from "flight.lsrk" import GvFlightEntry
+from "encoder.lsrk" import GvEncoderLease, gv_encoder_release
+from "flight_loans.lsrk" import GvFlightLoan, GvReadbackSlot, gv_loan_slot, gv_loan_retire
+from "shared.lsrk" import GvRead, GvError
+from "native_result.lsrk" import GvNativeOutcome, gv_native_error, gv_native_lost, gv_native_outcome
+from "staging_belt.lsrk" import GvStagingChunk, gv_staging_belt_return
+from "query_pool.lsrk" import GvQueryPoolLease, gv_query_pool_take, gv_query_pool_needed
+
+// A front flight owns its readback directory through the last reply.
+// The submitting queue keeps rejected resources. An accepted completion
+// must match the encoder's actual pool and dedicated bit before any drop.
+fn gv_commands_complete_loan(edit encoder: GvEncoderLease, edit loan: GvFlightLoan, serial,pool,completed: u64, index,dedicated: u32) -> bool:
+	requires dedicated<2
+	if encoder.held==0 or encoder.serial!=serial or completed<serial: return false
+	if encoder.pool!=pool or encoder.dedicated!=dedicated: return false
+	if not gv_loan_retire(edit loan:, serial:, encoder:index, pool:, dedicated:): return false
+	return gv_encoder_release(edit row:encoder, completed:)
+
+fn gv_commands_queries(edit q: Slice[u64]) -> u32:
+	facets fuel
+	requires q.len>=32
+	let passes=as_u32(q[18])
+	var pools: Arena[GvQueryPoolLease]=arena_new(0)
+	if q[19]!=0:
+		if not pools.push(GvQueryPoolLease(pool:q[20], capacity:as_u32(q[19]), passes:0, overflow:0, busy:0)): return 3
+	let pos=gv_query_pool_take(edit rows:pools, passes:)
+	var pool=GvQueryPoolLease(pool:q[21], capacity:gv_query_pool_needed(passes:), passes:0, overflow:0, busy:1)
+	if pos<pools.len: pool=pools.at(pos)
+	pool.passes=passes
+	if pool.passes>pool.capacity/2: pool.passes=pool.capacity/2
+	if pool.passes>2048: pool.passes=2048
+	pool.overflow=passes-pool.passes
+	q[22]=pool.pool
+	q[23]=as_u64(pool.capacity)
+	q[24]=as_u64(pool.passes)
+	q[25]=as_u64(pool.overflow)
+	return 0
+
+@export_abi
+pub fn gv_commands_handoff(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<32: return 3
+	if q[7]>as_u64((q.len-32)/12): return 3
+	if q[4]>1 or q[5]>1 or q[10]>1 or q[11]>1: return 4
+	if q[12]>=40 or q[13]>=4 or q[18]>4294967295 or q[19]>4294967295: return 4
+	let n=as_u32(q[7])
+	var enc=GvEncoderLease(buffer:q[2], device:0, pool:q[3], serial:q[0], dedicated:as_u32(q[4]), held:1)
+	let flight=GvFlightEntry(serial:q[0], submission:q[1], encoder:0, passes:as_u32(q[18]), leases:0, transfers:n, timestamps:0, completed:0)
+	var loan=GvFlightLoan(serial:flight.serial, encoder:flight.encoder, pool:enc.pool, dedicated:enc.dedicated, readbacks:0, readback_count:flight.transfers, accepted:as_u32(q[5]), retired:as_u32(q[11]))
+	if loan.accepted!=0:
+		if not gv_commands_complete_loan(edit encoder:enc, edit loan:, serial:q[8], pool:q[9], completed:q[6], index:flight.encoder, dedicated:as_u32(q[10])): return 4
+	else if loan.retired!=0: return 4
+	var slots: Arena[GvReadbackSlot]=arena_new(0)
+	var reads: Arena[GvRead]=arena_new(0)
+	var chunks: Arena[GvStagingChunk]=arena_new(0)
+	for i in 0..<n:
+		let at=32+i*12
+		if q[at+2]>1 or q[at+4]>1: return 4
+		if not chunks.push(GvStagingChunk(buffer:q[at], capacity:q[at+1], used:0, prepared:1, recycled:as_u32(q[at+2]), idle:0)): return 3
+		if not slots.push(GvReadbackSlot(serial:flight.serial, id:q[at+3])): return 3
+		if not reads.push(GvRead(kind:as_u32(q[at+4]), transfer:i, readback:i, width:as_u32(q[at+5]), height:as_u32(q[at+6]), format:as_u32(q[at+7]))): return 3
+	let status=gv_commands_queries(edit q:)
+	if status!=0: return status
+	let error=gv_native_error(kind:as_u32(q[13]), native:as_i32(as_u32(q[14])), a:as_u32(q[15]), b:as_u32(q[16]))
+	let outcome=gv_native_outcome(point:as_u32(q[12]), e:error, n:as_u32(q[17]))
+	q[26]=0
+	if gv_native_lost(e:outcome.error): q[26]=1
+	q[27]=as_u64(outcome.text_len)
+	q[28]=as_u64(loan.retired)
+	q[29]=as_u64(enc.held)
+	q[30]=0
+	q[31]=0
+	for i in 0..<reads.len:
+		let at=32+i*12
+		let read=reads.at(i)
+		var chunk=chunks.at(read.transfer)
+		if loan.retired!=0:
+			let slot=gv_loan_slot(rows:slots, loan:, slot:read.readback)
+			if slot==slots.len: return 4
+			let reply=slots.at(slot)
+			q[at+9]=reply.id
+			q[at+10]=as_u64(read.kind)
+			if read.kind!=0: q[at+11]=as_u64(read.width)*as_u64(read.height)
+			q[30]+=1
+		if gv_staging_belt_return(edit row:chunk, accepted:loan.accepted!=0):
+			q[at+8]=chunk.buffer
+			q[31]+=1
+	return 0

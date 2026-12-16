@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-gpu/vulkan/src/encode.rs,723,src,partial,2,commands.lsrk classify.lsrk upload.lsrk image.lsrk frame.lsrk,K orders GvPictureEntry rows and consumes passes and upload runs. Device cursor and live resource payloads await providers. Host maps staging via ash.
+gpu/vulkan/src/encode.rs,723,src,partial,2,commands.lsrk classify.lsrk upload.lsrk image.lsrk frame.lsrk recording.lsrk registry.lsrk,K indexes surfaces and readbacks and checks flow of descriptor errors and flight loans. The live queue still needs the immutable device cursor and resource directory.
 gpu/vulkan/src/render.rs,441,src,partial,2,commands.lsrk render.lsrk scopes.lsrk,K owns typed view resolution and mip size plus draw and scope order. Legacy framebuffer handles and ash rendering structures still need the pass owner.
 gpu/vulkan/src/compute.rs,129,src,complete,2,compute.lsrk,K owns pass progress and binding maps plus ordered access and dispatch requests. Caller supplies admitted resources and executes effects.
 gpu/vulkan/src/ffi/compute.rs,68,src,complete,2,compute.lsrk,K selects compute binding and dispatch arguments and publishes or reclaims pipeline results. Host owns raw Vulkan dispatch.

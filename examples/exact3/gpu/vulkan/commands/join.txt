@@ -15,3 +15,5 @@ lease.lsrk
 copies.lsrk
 dispatch.lsrk
 views.lsrk
+recording.lsrk
+registry.lsrk
