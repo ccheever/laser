@@ -10,12 +10,14 @@ int main(int argc, char **argv) {
     bool guard = false;
     if (laser_test_cs_su_capacity(&guard) || !guard) return 1;
     if (laser_test_cs_su_free_miss(&guard) || !guard) return 1;
+    if (laser_test_cs_su_resolve_stack(&guard) || !guard) return 1;
+    if (laser_test_cs_su_lifted_dispatch(&guard) || !guard) return 1;
     while (getline(&line,&cap,stdin)>0) {
         char *start = line;
         uint32_t expected = 0, answer = 0;
         if (argc == 1) {
             expected = strtoul(line, &start, 10);
-            if (*start++ != ' ') return 2;
+            if (*start++ != '|') return 2;
         }
         unsigned n = strcspn(start,"\r\n");
         if (n%2) return 2;

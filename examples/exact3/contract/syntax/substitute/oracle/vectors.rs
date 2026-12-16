@@ -58,7 +58,18 @@ fn share(e: &Expr) {
     let mut w = Input::new(6);
     w.p[6] = w.put(e);
     let answers = replies.into_inner();
-    w.p[7] = w.list(answers.iter().map(|(_, v)| u32::from(*v)).collect());
+    // Withhold replies in turn. A matching result alone would miss a
+    // callback on the wrong name if it returned the same boolean.
+    let replies = w.list(Vec::new());
+    w.p[7] = replies;
+    for (i, (name, reply)) in answers.iter().enumerate() {
+        let d = w.invoke();
+        assert_eq!(d.p[17], 40);
+        assert_eq!(d.p[21] as usize, i);
+        assert_eq!(&d.get::<String>(d.p[19]), name);
+        w.edges.push(u32::from(*reply));
+        w.ranges[2 * replies as usize + 1] += 1;
+    }
     w.p[20] = w.put(&expected);
     let d = w.invoke();
     assert_eq!(d.p[17], 0);

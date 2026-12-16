@@ -22,7 +22,7 @@ fn main() {
     if std::env::args().len() == 1 {
         for n in names {
             println!(
-                "{} {}",
+                "{}|{}",
                 shown(&n).len(),
                 n.as_bytes()
                     .iter()
