@@ -36,6 +36,14 @@ The production group needs no additional frozen declarations.
 
 ## For the lead
 
+The aggregate provider check on aa4e82d684 stops at
+`game/core/shared/records.lsrk differs from its provider`. Game Data
+added 49 record lines and extended shapes_test, values_test and
+diagnostics_test by 112, 73 and 63 lines. Please refresh those four
+published files together. The three production function files
+already match. Schema uses the exact Core publication.
+
+
 **Data after the shared publication.** The alternate Rust entry now
 routes all ten aggregate calls from data and both derive_names calls
 through the registered graph reader and writer, installing canonical
@@ -176,9 +184,8 @@ the existing schema selector. No change to shared types is needed.
 The typed gameplay surface remains open. K hooks are indices, so a
 closed game needs a generated dispatch owner for maker, boundary, kind,
 decode and rebuild calls. Current integration still invokes the real
-Rust callbacks through the scratch adapter. For engine marks, supply
-merged store rows including restore and fallback marks. The K filter
-takes effective presence and live identity separately.
+Rust callbacks through the scratch adapter. For engine marks, supply both sets of stamps and presence masks.
+K now computes effective presence before the live identity check.
 
 ## Activity and typed access
 

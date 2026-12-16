@@ -993,3 +993,52 @@ imports, rebuilt the replay text and cross-checked the logs with
 the receipt. The ledger accepted 166 paths. The repository checks
 passed 22 size tests, issue formatting and 2,305 document references
 across 337 LLP documents.
+
+## Shared types on aa4e82d684
+
+The six body IDs suffice to test construction, saved sections and
+boundaries together. The original counter test supplies two factories
+of one Rust type. Reversing them changes the first lookup. Sorting
+the arena in place would make this depend on save order. Instead the
+K session stores slot numbers in a six-entry name index. The load
+uses a second arena since a trailing-byte error occurs after the
+callback can have changed its slot. The original callback comparison
+includes the exact failing slot, position, error offset and published
+bytes after the refusal.
+
+The live run planner consumes the installed Kind. A separate path feeds
+registered shapes to Game Data with a planned bit for each variant and
+capacity for each capped node. The fixed legacy vectors retain their
+original capacity-only transport. A wire declaration needs a header
+of 12 words and eight words per wire byte, even when the decoded tree
+is much smaller. Depth 65 is accepted through the existing structural
+K reader. The detached journal retains the offset and length of each
+canonical row through installation. Its insertion scans earlier rows,
+so large batches may be quadratic. Its live alternate entry installs
+one span at a time. Arbitrary registered decoders still need typed
+dispatch and retain their original ordering in the Store entry.
+
+The engine adapter lends primary and fallback stamps separately.
+The restore floor overrides stamp probes. A fallback whose marks are
+old can still keep a removed row effectively present. K reports work
+for the logical probes. Rust copies the available stamps into arrays
+even for a sparse word, so the counters alone cannot predict runtime.
+The typed World write guard and references returned by Pages require
+the original backing and lifetime. The separate byte read takes a
+K hold, resolves initialized rows and releases it before returning.
+
+The declaration probe pins the prior directory and restores a separate
+edited page. The comparison tracks container depth and sequence index
+while consuming two registered event streams. An option contributes
+no path element. A change of variant names the enum itself. A change
+within a variant includes its tag. Labels come from the same declared
+graph. The retained entry returns only a path, with MAX for no path.
+A million generated pairs gave 367849 different paths, 167210 equal
+values and 464941 failures of Rust's reader. The last two classes both
+map to no path. The earlier differential continues to check the
+formatted values and paths independently.
+
+The aggregate provider identity gate failed before compilation because
+Core's records and three test files lag Game Data. The production shapes,
+values and diagnostics files match. The group uses the published Core
+siblings unchanged. Only the lead can update the aggregate copies.

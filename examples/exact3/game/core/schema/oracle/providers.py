@@ -96,3 +96,20 @@ def declarations(root, rust, game):
             assert ('1 passed' in trial.stdout and trial.returncode==0) if mode in ('normal','discard') else (
                 '1 failed' in trial.stdout and 'assertion' in trial.stdout and trial.returncode),trial.stdout
     return dict(pairs=8,metadata=12,skip_refused=2,alteration_refused=2,discard_refused=2)
+
+
+def paired(root):
+    """Report the path projection separately from full reader errors."""
+    work = Path.cwd()
+    game = Path(os.environ["RUST_TREE"])/"game"
+    libs = [Path(f) for line in Path("cargo.log").read_text().splitlines() if line.startswith("{")
+            for f in json.loads(line).get("filenames", [])]
+    core = next(p for p in libs if p.name == "libexact_game_core.rlib")
+    args = ["rustc", "--edition=2021", "-O", "--extern", f"exact_game_core={core}"]
+    args.extend("-Ldependency="+str(p) for p in {p.parent for p in libs})
+    args.extend(["-Lnative="+str(work), "-lstatic=schema", root/"oracle/paired.rs", "-o", work/"paired"])
+    env = dict(os.environ, SCHEMA_ABI=str(work/"abi/schema.rs"), CARGO_PKG_NAME="exact-game-core")
+    subprocess.run(args,cwd=game,env=env,check=True)
+    counts = json.loads(subprocess.check_output([work/"paired"],text=True))
+    assert len(counts)==3 and min(counts)>0 and sum(counts)==1_000_000
+    return dict(different=counts[0],equal=counts[1],malformed=counts[2])
