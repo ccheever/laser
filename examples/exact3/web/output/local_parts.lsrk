@@ -1,0 +1,297 @@
+// Local scripts larger than an ABI slice. st[1] is a u64 byte offset.
+// Each loan starts there and has at least 16 bytes unless it ends the
+// script. Stop before a split scalar or operator. A name longer than the
+// longest recognized word (11 ASCII bytes) can be skipped incrementally.
+// st[8] previous tag, st[9] lexical mode, st[10] regex class.
+// Modes 1..4 skip identifier, line comment, block comment and flags.
+// Other nonzero modes carry the literal delimiter.
+fn web_output_scan_part(s: Slice[u8], last: bool, edit st: Slice[u64], edit pos: u32) -> u32:
+	facets no_gc, fuel
+	while pos<s.len:
+		if not last and s.len-pos<16: return 256
+		let c=as_u32(s[pos])
+		let mode=as_u32(st[9])
+		if mode==2:
+			if c==10: st[9]=0
+			pos+=1
+			continue
+		if mode==3:
+			if s.len-pos>=2 and s.eq_at(pos,b"*/"):
+				pos+=2
+				st[9]=0
+			else: pos+=1
+			continue
+		if mode==4:
+			let lower=c|32
+			if lower>=97 and lower<=122:
+				pos+=1
+				continue
+			st[9]=0
+			return 0
+		if mode>4:
+			pos+=1
+			if c==92:
+				if pos<s.len: pos+=1
+				continue
+			if mode==47 and c==91: st[10]=1
+			if mode==47 and c==93: st[10]=0
+			if mode==96 and c==36 and pos<s.len and s[pos]==123:
+				pos+=1
+				st[9]=0
+				return 258
+			if c==mode and st[10]==0:
+				if mode==47:
+					st[9]=4
+					continue
+				st[9]=0
+				return 0
+			continue
+		let scalar=base_scalar(s:, at: pos)
+		let x=as_u32(scalar)
+		if mode==1:
+			if web_output_ident(x:):
+				pos=as_u32(scalar>>32)
+				continue
+			st[9]=0
+			return 0
+		let begin=pos
+		pos=as_u32(scalar>>32)
+		if base_whitespace(x): continue
+		if c==47 and pos<s.len:
+			if s[pos]==47:
+				st[9]=2
+				pos+=1
+				continue
+			if s[pos]==42:
+				st[9]=3
+				pos+=1
+				continue
+		if c==125 and st[6]!=0 and st[4]==st[7]:
+			st[9]=96
+			return 259
+		if c==96 or c==39 or c==34 or (c==47 and web_output_regex(as_u32(st[8]))):
+			st[9]=as_u64(c)
+			st[10]=0
+			continue
+		if s.len-begin>=3 and s.eq_at(begin,b"..."):
+			pos=begin+3
+			return 0
+		if s.len-begin>=2:
+			if s.eq_at(begin,b"?."):
+				pos=begin+2
+				return 46
+			if s.eq_at(begin,b"++") or s.eq_at(begin,b"--"):
+				pos=begin+2
+				return 0
+		if web_output_ident(x:):
+			while pos<s.len and pos-begin<=11:
+				let next=base_scalar(s:, at: pos)
+				if not web_output_ident(as_u32(next)): break
+				pos=as_u32(next>>32)
+			if pos-begin>11:
+				st[9]=1
+				continue
+			return web_output_keyword(s.tail(begin).take(pos-begin))
+		if x>=32 and x<128: return x
+		return 0
+	if not last: return 256
+	let pending=st[9]
+	st[9]=0
+	if pending==0 or pending==2 or pending==3: return 257
+	return 0
+
+fn web_output_part_error(tag: u64, edit dst: Slice[u8]) -> i64:
+	let words=b"routeGates requestFor carry encode reconcile scalar array field basis sync idle scan send gates release schedule decodeReply jsonError conclude deliver complete land "
+	var start: u32=0
+	for i in 0..<words.len:
+		if words[i]==32:
+			let name=words.tail(start).take(i-start)
+			if as_u64(web_output_keyword(name))==tag:
+				var n=web_output_put(edit dst:, pos: 0, s: b"Local continuation references omitted ")
+				n=web_output_put(edit dst:, pos: n, s: name)
+				return web_output_put(edit dst:, pos: n, s: b"; select the request delivery template")
+			start=i+1
+	return -2
+
+// Each row is [tag, lexical parent, opening link or close, names, declaration].
+// Zero is the root. An open template borrows its link and declaration fields
+// for the enclosing template and the scope to resume at its closing brace.
+// K requests one row and two successors. The host lends zero-filled storage
+// at new indexes. No Rust tokenizer, scope stack or depth limit is needed.
+fn web_output_part_lex(s: Slice[u8], last: bool, edit st: Slice[u64], edit row: Slice[u64]) -> i64:
+	var pos: u32=0
+	let tag=web_output_scan_part(s:, last:, edit st:, edit pos:)
+	st[1]+=as_u64(pos)
+	if tag==256: return -4
+	if tag==257:
+		st[2]=5
+		st[0]=1
+		st[8]=255
+		return -4
+	if tag==259:
+		st[2]=2
+		st[0]=st[6]
+		return -4
+	let i=st[0]
+	st[3]=i
+	row[0]=as_u64(tag)
+	row[1]=st[4]
+	if tag==258:
+		row[0]=44
+		row[2]=st[6]
+		row[4]=st[7]
+		st[6]=i
+		st[7]=st[4]
+	st[8]=row[0]
+	if tag==123: st[4]=i
+	if tag==40 or tag==91 or tag==123:
+		row[2]=st[5]
+		st[5]=i
+	if tag==125 and st[4]!=0:
+		st[0]=st[4]
+		st[2]=3
+	else if (tag==41 or tag==93 or tag==125) and st[5]!=0:
+		st[0]=st[5]
+		st[2]=4
+	else: st[0]=i+1
+	return -4
+
+// After a name binding, process any pending function parameters.
+fn web_output_part_next(edit st: Slice[u64]) -> i64:
+	if st[17]!=0:
+		st[0]=st[17]+1
+		st[2]=6
+	else:
+		st[0]=st[11]
+		st[2]=5
+	return -4
+
+fn web_output_part_decl(edit st: Slice[u64], edit row: Slice[u64]) -> i64:
+	let i=st[0]
+	let count=st[3]
+	let tag=row[0]
+	if i>count:
+		st[0]=1
+		st[2]=9
+		st[8]=255
+		return -4
+	let in_for=st[12]==131 and st[8]==40
+	let close=st[19]
+	st[12]=st[8]
+	st[8]=tag
+	st[19]=row[2]
+	st[11]=i+1
+	st[15]=row[1]
+	st[16]=0
+	let next=row[5]
+	if tag>=128 and tag<=130 and i<count:
+		st[13]=i+1
+		st[14]=i+2
+		if (next==91 or next==123) and row[7]>i+1: st[14]=row[7]+1
+		if in_for and close>i:
+			st[17]=close
+			st[18]=0
+			return web_output_part_next(edit st:)
+		st[0]=i+1
+		st[2]=7
+		return -4
+	if tag==132:
+		if i==count: return -3
+		var args: u64=i+1
+		var end=row[7]
+		if next!=40:
+			args+=1
+			end=row[12]
+		if end>args:
+			st[17]=end
+			st[18]=args+1
+		if next!=40:
+			st[13]=i+1
+			st[14]=i+2
+			st[0]=i+1
+			st[2]=7
+			return -4
+	return web_output_part_next(edit st:)
+
+// Status -4 requests the next loans at st[0] and st[1]. Status -3
+// reproduces Rust's bounds panic at st[3]. Nonnegative is the result size.
+// st[2] phase, [3] word count, [4..7] scope, bracket and template heads.
+// [11..19] declaration cursor, lookbehind, bind range, target scope,
+// pending mask, closing token, argument start and previous closing token.
+@export_abi
+pub fn web_local_delivery_part(s: Slice[u8], last: bool, edit st: Slice[u64], edit row: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if st.len<20 or row.len<15: return -2
+	let phase=st[2]
+	let i=st[0]
+	if phase==0:
+		st[0]=1
+		st[2]=1
+		st[8]=255
+		return -4
+	if phase==1:
+		if not last and s.len<16: return -2
+		return web_output_part_lex(s:, last:, edit st:, edit row:)
+	if phase==2:
+		st[6]=row[2]
+		st[7]=row[4]
+	else if phase==3:
+		st[4]=row[1]
+		if st[5]!=0:
+			st[0]=st[5]
+			st[2]=4
+			return -4
+	else if phase==4:
+		st[5]=row[2]
+		row[2]=st[3]
+	else if phase==5:
+		return web_output_part_decl(edit st:, edit row:)
+	else if phase==6:
+		let end=st[17]
+		st[17]=0
+		if row[0]==123:
+			if i==st[3]: return -3
+			st[15]=i
+			if st[18]!=0:
+				st[13]=st[18]
+				st[14]=end
+		else if st[18]!=0: return web_output_part_next(edit st:)
+		st[16]=0
+		st[0]=st[13]
+		st[2]=7
+		return -4
+	else if phase==7:
+		if i<st[14]:
+			if row[0]>0 and row[0]<=22 and row[5]!=58:
+				row[4]=1
+				st[16]=st[16]|(as_u64(1)<<as_u32(row[0]))
+			st[0]=i+1
+			return -4
+		st[0]=st[15]
+		st[2]=8
+		return -4
+	else if phase==8:
+		row[3]=row[3]|st[16]
+		return web_output_part_next(edit st:)
+	else if phase==9:
+		if i>st[3]: return 0
+		let prev=st[8]
+		st[8]=row[0]
+		st[11]=i+1
+		st[0]=i+1
+		if row[0]==0 or row[0]>22 or row[4]!=0 or prev==46: return -4
+		if (prev==123 or prev==44) and row[5]==58: return -4
+		st[0]=row[1]
+		st[2]=10
+		return -4
+	else if phase==10:
+		if (row[3]&(as_u64(1)<<as_u32(st[8])))!=0:
+			st[0]=st[11]
+			st[2]=9
+		else if i==0: return web_output_part_error(tag: st[8], edit dst:)
+		else: st[0]=row[1]
+		return -4
+	else: return -2
+	st[0]=st[3]+1
+	st[2]=1
+	return -4
