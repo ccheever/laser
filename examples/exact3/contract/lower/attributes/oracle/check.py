@@ -176,7 +176,7 @@ faults=[
 ]
 # Keep the new Plan faults separate from earlier changes affecting
 # the same observations. Each run needs a distinct failure per edit.
-for key,path,sample in [('seeded','fault.lsrk',faults),('publication','publication-fault.lsrk',publication_faults)]:
+for key,path,sample in [('seeded','fault.lsrk',faults),('publication','publication_fault.lsrk',publication_faults)]:
     mutant=body
     assert len({g for _,_,g in sample})==len(sample)
     for old,new,group in sample:
